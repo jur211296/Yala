@@ -88,7 +88,7 @@ struct BandejaUnirAlLlegarTests {
         #expect(applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context) == 1)
         #expect(notice(noticeText("42.50"), at: day20(13, 6), context: context) == 1)
         #expect(BankEmailDraftService.materialize([dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20")],
-                                                  context: context) == 1)
+                                                  context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 1)
 
         let drafts = try pending(context)
         #expect(drafts.count == 1, "tres fuentes del mismo pago, un pendiente")
@@ -114,7 +114,7 @@ struct BandejaUnirAlLlegarTests {
 
         #expect(applePay("S/89.90", merchant: "Wong", at: day20(23, 50, day: 15), context: context) == 1)
         _ = BankEmailDraftService.materialize([dto(amount: 89.9, merchant: "WONG SUPERMERCADO", date: "2026-11-16")],
-                                              context: context)
+                                              context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         #expect(try pending(context).count == 1)
     }
 
@@ -126,7 +126,7 @@ struct BandejaUnirAlLlegarTests {
 
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
         _ = BankEmailDraftService.materialize([dto(amount: 42.51, merchant: "STARBUCKS", date: "2026-11-20")],
-                                              context: context)
+                                              context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try pending(context).first)
         #expect(try pending(context).count == 1)
         #expect(draft.amount == -42.51)
@@ -161,7 +161,7 @@ struct BandejaUnirAlLlegarTests {
 
         _ = applePay("S/12.00", merchant: "Tambo", at: day20(8, 10), context: context)
         _ = applePay("S/12.00", merchant: "Tambo", at: day20(18, 40), context: context)
-        _ = BankEmailDraftService.materialize([dto(amount: 12, merchant: "TAMBO", date: "2026-11-20")], context: context)
+        _ = BankEmailDraftService.materialize([dto(amount: 12, merchant: "TAMBO", date: "2026-11-20")], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let drafts = try pending(context)
         #expect(drafts.count == 2)
         #expect(drafts.filter { $0.joinRecordRaw != nil }.count == 1)
@@ -175,7 +175,7 @@ struct BandejaUnirAlLlegarTests {
 
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
         _ = BankEmailDraftService.materialize(
-            [dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20", kind: "income")], context: context)
+            [dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20", kind: "income")], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         #expect(try pending(context).count == 2)
     }
 
@@ -189,7 +189,7 @@ struct BandejaUnirAlLlegarTests {
         // Con dos cuentas en soles Apple Pay no elige cuenta; el correo tampoco (sin banco ni últimos 4 que casen).
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
         _ = BankEmailDraftService.materialize(
-            [dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20", bank: nil, last4: nil)], context: context)
+            [dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20", bank: nil, last4: nil)], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         #expect(try pending(context).count == 2)
     }
 
@@ -219,7 +219,7 @@ struct BandejaUnirAlLlegarTests {
         try context.save()
 
         _ = BankEmailDraftService.materialize([dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20")],
-                                              context: context)
+                                              context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         #expect(try pending(context).count == 2)
         #expect(holder.joinRecordRaw == future)
         #expect(InboxJoinedSourcesSection.sources(of: holder) == nil, "sin «Separar» para lo que no se entiende")
@@ -235,11 +235,11 @@ struct BandejaUnirAlLlegarTests {
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
 
         let ai = dto(amount: 42.5, merchant: "Starbucks", date: "2026-11-20", source: "ai", receivedAt: day20(14, 0))
-        #expect(BankEmailDraftService.materialize([ai], context: context) == 1)
+        #expect(BankEmailDraftService.materialize([ai], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 1)
         #expect(try pending(context).count == 1)
 
         // Otro aparato que vuelve a traer la cola (el `ack` no llegó): lo reconoce dentro del registro de unión.
-        #expect(BankEmailDraftService.materialize([ai], context: context) == 0)
+        #expect(BankEmailDraftService.materialize([ai], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 0)
         #expect(try pending(context).count == 1)
     }
 
@@ -251,7 +251,7 @@ struct BandejaUnirAlLlegarTests {
 
         let email = dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20")
         let ai = dto(amount: 42.5, merchant: "Starbucks", date: "2026-11-20", source: "ai", receivedAt: day20(14, 0))
-        #expect(BankEmailDraftService.materialize([email, ai], context: context) == 2)
+        #expect(BankEmailDraftService.materialize([email, ai], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 2)
         let drafts = try pending(context)
         #expect(drafts.count == 1)
         #expect(drafts.first?.note == "Starbucks", "el comercio de la IA gana al texto del banco")
@@ -267,7 +267,7 @@ struct BandejaUnirAlLlegarTests {
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
         _ = notice(noticeText("42.50"), at: day20(13, 6), context: context)
         _ = BankEmailDraftService.materialize([dto(amount: 42.51, merchant: "STARBUCKS", date: "2026-11-20")],
-                                              context: context)
+                                              context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let holder = try #require(try pending(context).first)
         #expect(holder.amount == -42.51)
 
@@ -288,7 +288,7 @@ struct BandejaUnirAlLlegarTests {
         _ = makeTestAccount(context: context, name: "BCP Visa", currencyCode: "PEN")
         try context.save()
         _ = BankEmailDraftService.materialize([dto(amount: 42.5, merchant: "STARBUCKS", date: "2026-11-20")],
-                                              context: context)
+                                              context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let emailDate = try #require(try pending(context).first?.date)
         _ = applePay("S/42.50", merchant: "Starbucks", at: day20(13, 5), context: context)
         let holder = try #require(try pending(context).first)

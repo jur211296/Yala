@@ -16,13 +16,30 @@ import type { ManagedRoute } from "../ai/routes";
  * Llama al adaptador de OpenAI que ya usa el proxy (`ai/providers`): mismo proveedor que la política de privacidad
  * nombra, sin proveedor nuevo.
  */
-/** Tope propio de la lectura del correo: el JSON de un movimiento cabe en ~120 tokens; 400 deja margen al razonamiento. */
-export const MAIL_READ_MAX_OUTPUT_TOKENS = 400;
+/**
+ * Tope propio de la lectura del correo. El JSON de un movimiento cabía en ~120 tokens; con la clase de tarjeta y la
+ * propuesta de categoría y cuenta (2.3, aviso-banco-push) cabe en ~200, y 600 deja el mismo margen al razonamiento.
+ */
+export const MAIL_READ_MAX_OUTPUT_TOKENS = 600;
 
 export const MAIL_READ_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["is_transaction", "kind", "amount", "currency", "merchant", "date", "bank", "account_last4"],
+  required: [
+    "is_transaction",
+    "kind",
+    "amount",
+    "currency",
+    "merchant",
+    "date",
+    "bank",
+    "account_last4",
+    "account_kind",
+    "subcategory",
+    "subcategory_confidence",
+    "account",
+    "account_confidence",
+  ],
   properties: {
     is_transaction: { type: "boolean" },
     kind: { type: ["string", "null"], enum: ["expense", "income", null] },
@@ -32,6 +49,13 @@ export const MAIL_READ_SCHEMA = {
     date: { type: ["string", "null"] },
     bank: { type: ["string", "null"] },
     account_last4: { type: ["string", "null"] },
+    // Con qué se hizo el movimiento, si el aviso lo dice (2.3, aviso-banco-push): separa «BCP Crédito» de «BCP Débito».
+    account_kind: { type: ["string", "null"], enum: ["credit_card", "debit_card", "account", "wallet", null] },
+    // Solo con la lista de la persona (`MailContext`): un nombre copiado de ella, o null. Sin lista, null.
+    subcategory: { type: ["string", "null"] },
+    subcategory_confidence: { type: "number" },
+    account: { type: ["string", "null"] },
+    account_confidence: { type: "number" },
   },
 } as const;
 
@@ -71,9 +95,19 @@ export const MAIL_READ_SYSTEM_PROMPT = [
   "- bank: el banco o la billetera que manda el aviso (p. ej. «BCP», «Interbank», «Yape»). null si no se sabe.",
   "- account_last4: los 4 últimos dígitos de la tarjeta o la cuenta del movimiento si el aviso los trae (****1234 → «1234»).",
   "  null si no.",
+  "- account_kind: credit_card si el aviso dice tarjeta de crédito; debit_card si dice tarjeta de débito; account si",
+  "  habla de una cuenta (de ahorros, corriente, sueldo) sin tarjeta; wallet si es una billetera (Yape, Plin). null si",
+  "  no lo dice.",
   "- Si el correo es un reenvío, lee el aviso original que va dentro e ignora la cabecera del reenvío.",
   "- No inventes: un dato que no está en el correo es null.",
+  "- subcategory y account: solo si al final viene la lista de la persona. Copia exacto un nombre de esa lista o null;",
+  "  sin lista, null y confianza 0. subcategory es la categoría del gasto o ingreso según el comercio (Tambo es una tienda,",
+  "  Uber es transporte); si el comercio no dice nada (un código de pasarela como «MP*XXXX»), null. account es la cuenta",
+  "  que nombra el aviso por banco, tipo y últimos 4 dígitos; si dudas entre dos, null.",
+  "- subcategory_confidence y account_confidence: de 0 a 1, cuánto te fías del nombre elegido (0 si es null).",
 ].join("\n");
+
+export type AccountKind = "credit_card" | "debit_card" | "account" | "wallet";
 
 export interface MailReading {
   isTransaction: boolean;
@@ -84,6 +118,34 @@ export interface MailReading {
   date: string | null;
   bank: string | null;
   accountLast4: string | null;
+  accountKind: AccountKind | null;
+  /** Nombre de la lista de la persona que propone la IA, validado contra esa lista (null si no está en ella). */
+  subcategory: string | null;
+  subcategoryConfidence: number;
+  account: string | null;
+  accountConfidence: number;
+}
+
+/**
+ * Lo que la app subió de la persona para que la lectura proponga categoría y cuenta (`POST /mail/context`). Solo
+ * nombres, la clase y la divisa de cada cuenta: nunca saldos ni números de cuenta.
+ */
+export interface MailContext {
+  expenseSubcategories: string[];
+  incomeSubcategories: string[];
+  accounts: { name: string; kind: string; currency: string }[];
+}
+
+/** El bloque que se añade al mensaje del sistema con las listas, o "" sin nada que proponer. */
+export function contextBlock(ctx: MailContext | null): string {
+  if (!ctx) return "";
+  const parts: string[] = [];
+  if (ctx.expenseSubcategories.length > 0) parts.push(`Subcategorías de GASTO de la persona: ${ctx.expenseSubcategories.join(", ")}`);
+  if (ctx.incomeSubcategories.length > 0) parts.push(`Subcategorías de INGRESO de la persona: ${ctx.incomeSubcategories.join(", ")}`);
+  if (ctx.accounts.length > 0) {
+    parts.push(["Cuentas de la persona (nombre | clase | divisa):", ...ctx.accounts.map((a) => `- ${a.name} | ${a.kind} | ${a.currency}`)].join("\n"));
+  }
+  return parts.length === 0 ? "" : `\n\nLista de la persona:\n${parts.join("\n")}`;
 }
 
 /** Lo que el registro de uso de S1 necesita de la llamada (nunca contenido). */
@@ -100,10 +162,15 @@ export type ReadOutcome =
   /** `providerFailed`: 5xx, 429, 408 o red. El uso del cupo se devuelve (molde de `refundQuota` del proxy). */
   | { ok: false; providerFailed: boolean; status: number; call?: ReadCall };
 
-export async function readBankEmail(text: string, ctx: AdapterContext, today: string): Promise<ReadOutcome> {
+export async function readBankEmail(
+  text: string,
+  ctx: AdapterContext,
+  today: string,
+  personContext: MailContext | null = null,
+): Promise<ReadOutcome> {
   const body = {
     messages: [
-      { role: "system", content: `${MAIL_READ_SYSTEM_PROMPT}\n\nHoy es ${today}.` },
+      { role: "system", content: `${MAIL_READ_SYSTEM_PROMPT}\n\nHoy es ${today}.${contextBlock(personContext)}` },
       { role: "user", content: text },
     ],
   };
@@ -119,7 +186,7 @@ export async function readBankEmail(text: string, ctx: AdapterContext, today: st
     const providerFailed = result.status >= 500 || result.status === 429 || result.status === 408;
     return { ok: false, providerFailed, status: result.status, call };
   }
-  const reading = parseReading(contentOf(result.body));
+  const reading = parseReading(contentOf(result.body), personContext);
   if (!reading) return { ok: false, providerFailed: false, status: 422, call };
   return { ok: true, reading, usage: result.usage, call };
 }
@@ -138,7 +205,7 @@ const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const LAST4 = /^\d{4}$/;
 
 /** Valida y normaliza lo que contestó el modelo. Un campo que no casa con su forma se trata como no dicho. */
-export function parseReading(content: string): MailReading | null {
+export function parseReading(content: string, personContext: MailContext | null = null): MailReading | null {
   let raw: Record<string, unknown>;
   try {
     raw = JSON.parse(content) as Record<string, unknown>;
@@ -157,6 +224,16 @@ export function parseReading(content: string): MailReading | null {
   const last4 = str(raw.account_last4, 100);
   const amount = typeof raw.amount === "number" && Number.isFinite(raw.amount) && raw.amount > 0 ? Math.round(raw.amount * 100) / 100 : null;
   const kind = raw.kind === "expense" || raw.kind === "income" ? raw.kind : null;
+  const accountKind =
+    raw.account_kind === "credit_card" || raw.account_kind === "debit_card" || raw.account_kind === "account" || raw.account_kind === "wallet"
+      ? raw.account_kind
+      : null;
+  // Un nombre que no está en la lista que se mandó se trata como no dicho: la app no confía en uno inventado.
+  const subcategory = pickListed(str(raw.subcategory), [
+    ...(personContext?.expenseSubcategories ?? []),
+    ...(personContext?.incomeSubcategories ?? []),
+  ]);
+  const account = pickListed(str(raw.account), personContext?.accounts.map((a) => a.name) ?? []);
   return {
     isTransaction: raw.is_transaction,
     kind: raw.is_transaction ? kind : null,
@@ -166,7 +243,23 @@ export function parseReading(content: string): MailReading | null {
     date: date && ISO_DATE.test(date) ? date : null,
     bank: str(raw.bank, 40),
     accountLast4: last4 && LAST4.test(last4) ? last4 : null,
+    accountKind,
+    subcategory,
+    subcategoryConfidence: subcategory ? confidence(raw.subcategory_confidence) : 0,
+    account,
+    accountConfidence: account ? confidence(raw.account_confidence) : 0,
   };
+}
+
+function confidence(v: unknown): number {
+  return typeof v === "number" && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
+}
+
+/** El nombre tal como está en la lista (sin distinguir mayúsculas), o null si no está. */
+function pickListed(name: string | null, list: string[]): string | null {
+  if (!name) return null;
+  const wanted = name.trim().toLocaleLowerCase("es");
+  return list.find((n) => n.trim().toLocaleLowerCase("es") === wanted) ?? null;
 }
 
 /** Un movimiento que la Bandeja puede enseñar: tiene que ser un movimiento y traer importe. */

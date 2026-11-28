@@ -74,6 +74,11 @@ const reading = (over: Partial<Record<string, unknown>> = {}): ReadOutcome => ({
     date: "2026-11-04",
     bank: "BCP",
     accountLast4: "4321",
+    accountKind: null,
+    subcategory: null,
+    subcategoryConfidence: 0,
+    account: null,
+    accountConfidence: 0,
     ...over,
   },
 });
@@ -158,7 +163,21 @@ describe("la lectura con IA", () => {
 
   it("valida lo que contesta el modelo", () => {
     const r = parseReading(JSON.stringify({ is_transaction: true, kind: "expense", amount: -3, currency: "soles", merchant: "  ", date: "4/11/2026", bank: "BCP", account_last4: "12345" }));
-    expect(r).toEqual({ isTransaction: true, kind: "expense", amount: null, currency: null, merchant: null, date: null, bank: "BCP", accountLast4: null });
+    expect(r).toEqual({
+      isTransaction: true,
+      kind: "expense",
+      amount: null,
+      currency: null,
+      merchant: null,
+      date: null,
+      bank: "BCP",
+      accountLast4: null,
+      accountKind: null,
+      subcategory: null,
+      subcategoryConfidence: 0,
+      account: null,
+      accountConfidence: 0,
+    });
     expect(parseReading("no es json")).toBeNull();
     expect(parseReading(JSON.stringify({ kind: "expense" }))).toBeNull();
   });
@@ -190,7 +209,20 @@ describe("la entrada de Email Routing", () => {
     const rows = sqlite.prepare("SELECT payload FROM mail_drafts WHERE user_id = ?").all(SUB) as { payload: string }[];
     expect(rows).toHaveLength(1);
     const payload = JSON.parse(rows[0].payload) as Record<string, unknown>;
-    expect(payload).toEqual({ kind: "expense", amount: 45.9, currency: "PEN", merchant: "TAMBO SAN ISIDRO", date: "2026-11-04", bank: "BCP", account_last4: "4321" });
+    expect(payload).toEqual({
+      kind: "expense",
+      amount: 45.9,
+      currency: "PEN",
+      merchant: "TAMBO SAN ISIDRO",
+      date: "2026-11-04",
+      bank: "BCP",
+      account_last4: "4321",
+      account_kind: null,
+      suggested_subcategory: null,
+      suggested_subcategory_confidence: 0,
+      suggested_account: null,
+      suggested_account_confidence: 0,
+    });
     expect(rows[0].payload).not.toContain("consumo con tu Tarjeta"); // ni el asunto
   });
 

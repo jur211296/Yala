@@ -53,6 +53,8 @@ struct InboxDraftEditSheet: View {
 
     // Raw text expansion
     @State private var showRawText = false
+    /// Se guardaron los 4 dígitos del aviso en la cuenta (2.3): la oferta pasa a confirmación.
+    @State private var savedLast4 = false
 
     /// La tarjeta de la cuenta elegida, con sus líneas (la principal primero). Vacía si no tiene líneas. La cápsula de
     /// moneda las ofrece: elegir una moneda es elegir su línea (hoja B1; antes, las pastillas PEN · USD).
@@ -581,6 +583,65 @@ struct InboxDraftEditSheet: View {
 
             // Source indicator
             sourceIndicator
+
+            // Aviso del banco (2.3): la cuenta puesta no tenía los 4 dígitos del aviso; se ofrece guardarlos.
+            last4Offer
+        }
+    }
+
+    /// «¿Guardar la terminación ••9523 en BCP Crédito?» con un botón: así el próximo aviso de esa tarjeta elige la cuenta
+    /// solo (paso de los 4 dígitos de `CuentaSolaAlLeer`). Solo en un borrador del correo, con cuenta puesta y sin
+    /// «Número de cuenta» guardado en ella (`AvisoBancoIALogica.digitosParaGuardar`).
+    @ViewBuilder
+    private var last4Offer: some View {
+        if savedLast4 {
+            Text(L10n.AvisoBanco.Digitos.guardado)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, DS.Spacing.xl)
+                .accessibilityIdentifier("draft_editor_last4_saved")
+        } else if draft.sourceType == .emailAlert, let account = selectedAccount,
+                  let digits = AvisoBancoIALogica.digitosParaGuardar(evidencia: draft.evidence, numeroDeCuenta: account.accountNumber) {
+            VStack(spacing: DS.Spacing.sm) {
+                Text(L10n.AvisoBanco.Digitos.titulo(digits, account.name))
+                    .font(DS.Typography.label)
+                    .multilineTextAlignment(.center)
+                Text(L10n.AvisoBanco.Digitos.detalle)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button {
+                    saveLast4(digits, in: account)
+                } label: {
+                    Text(L10n.AvisoBanco.Digitos.guardar)
+                        .font(DS.Typography.label)
+                        .padding(.horizontal, DS.Spacing.lg)
+                        .padding(.vertical, DS.Spacing.xs)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("draft_editor_last4_save")
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("draft_editor_last4_offer")
+        }
+    }
+
+    private func saveLast4(_ digits: String, in account: Account) {
+        let previous = account.accountNumber
+        account.accountNumber = AvisoBancoIALogica.numeroDeCuentaGuardado(digits)
+        do {
+            SaveBreadcrumb.willSave("InboxDraftEditSheet.saveLast4")
+            try modelContext.save()
+            SaveBreadcrumb.didSave("InboxDraftEditSheet.saveLast4")
+            DS.Haptic.success()
+            savedLast4 = true
+        } catch {
+            account.accountNumber = previous
+            #if DEBUG
+            print("InboxDraftEditSheet: Error saving last4: \(error)")
+            #endif
         }
     }
 

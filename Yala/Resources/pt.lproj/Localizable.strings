@@ -10328,3 +10328,19 @@
 "pasos23.greeting.hello" = "Olá";
 "pasos23.greeting.helloName" = "Olá, %@";
 "pasos23.greeting.subtitle" = "Sete passos curtos para deixar o Yala do seu jeito.";
+
+/* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
+"notifications.bankMail.title" = "Nova movimentação do banco";
+"notifications.bankMail.expense" = "%1$@ em %2$@. Toque para revisar.";
+"notifications.bankMail.expenseNoMerchant" = "Gasto de %@. Toque para revisar.";
+"notifications.bankMail.income" = "Você recebeu %1$@ de %2$@. Toque para revisar.";
+"notifications.bankMail.incomeNoMerchant" = "Você recebeu %@. Toque para revisar.";
+"avisoBanco.sugeridoIA" = "Sugerido pela Yala IA";
+"avisoBanco.permiso.titulo" = "Quer um aviso quando chegar uma movimentação?";
+"avisoBanco.permiso.mensaje" = "Quando seu banco enviar um aviso, a Yala vai mandar uma notificação para você revisar na Caixa de Entrada.";
+"avisoBanco.permiso.permitir" = "Avise-me";
+"avisoBanco.permiso.ahoraNo" = "Agora não";
+"avisoBanco.digitos.titulo" = "Salvar o final ••%1$@ em %2$@?";
+"avisoBanco.digitos.detalle" = "Assim, da próxima vez que chegar um aviso desse cartão, esta conta será escolhida sozinha.";
+"avisoBanco.digitos.guardar" = "Salvar";
+"avisoBanco.digitos.guardado" = "Salvo: da próxima vez é escolhida sozinha.";

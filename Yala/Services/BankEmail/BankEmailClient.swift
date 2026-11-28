@@ -7,11 +7,13 @@
 //                                 (el código, que Gmail ya no manda, o el enlace de confirmación).
 //    - `GET  /mail/drafts`      → los movimientos que el gateway leyó de los avisos reenviados.
 //    - `POST /mail/drafts/ack`  → la app ya los creó en la Bandeja: el gateway los borra.
+//    - `POST /mail/context`     → los nombres de subcategorías y cuentas para que la lectura proponga (2.3,
+//                                 `AvisoBancoContexto`).
 //
 //  La cola es COMÚN (decisión D9 del plan de Yala web): por `/mail/drafts` llega también lo apuntado en Yala web
 //  (`source: "web"`) y lo que apuntó la IA de la persona por el conector (`source: "ai"`, `apuntar_movimiento`).
 //
-//  Las tres rutas pasan por `requireUserAndAttest` (`gateway/src/mail/routes.ts`, que reusa la guard de
+//  Las cuatro rutas pasan por `requireUserAndAttest` (`gateway/src/mail/routes.ts`, que reusa la guard de
 //  `groups/routes.ts`): producción pasa `AttestSessionProvider.live`; el default `{ nil }` es solo para tests
 //  (`AttestWiringTests` cuenta la construcción). Sin logging de datos: logs bajo `#if DEBUG`.
 //
@@ -95,9 +97,21 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
     var accountName: String? = nil
     var subcategoryName: String? = nil
     var client: String? = nil
+    /// Aviso del banco (2.3): con qué se hizo, si el aviso lo dice (`credit_card`, `debit_card`, `account`, `wallet`).
+    var accountKind: String? = nil
+    /// Lo que propuso la IA de la lectura con la lista de la persona (Pro o el cupo de prueba). Nombres de esa lista.
+    var suggestedSubcategory: String? = nil
+    var suggestedSubcategoryConfidence: Double? = nil
+    var suggestedAccount: String? = nil
+    var suggestedAccountConfidence: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, kind, amount, currency, merchant, date, bank, source, client
+        case accountKind = "account_kind"
+        case suggestedSubcategory = "suggested_subcategory"
+        case suggestedSubcategoryConfidence = "suggested_subcategory_confidence"
+        case suggestedAccount = "suggested_account"
+        case suggestedAccountConfidence = "suggested_account_confidence"
         case receivedAtMs = "received_at_ms"
         case accountLast4 = "account_last4"
         case accountRef = "account_ref"
@@ -114,7 +128,7 @@ final class BankEmailClient {
     private let attestProvider: @MainActor () async -> String?
     private let urlSession: SyncHTTPSession
 
-    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: las tres rutas exigen attest
+    /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: las cuatro rutas exigen attest
     /// (`gateway/src/mail/routes.ts`, `requireUserAndAttest`). Producción pasa `AttestSessionProvider.live`.
     init(
         baseURL: URL = ProxyConfig.baseURL,
@@ -142,6 +156,12 @@ final class BankEmailClient {
     func ack(ids: [String]) async throws {
         guard !ids.isEmpty else { return }
         _ = try await send(method: "POST", path: "mail/drafts/ack", body: ["ids": ids])
+    }
+
+    /// Sube la lista de nombres para la IA de la lectura (`AvisoBancoContexto.Lista.cuerpo`). Pasa por el mismo `send`,
+    /// así que lleva el attest como las demás.
+    func uploadContext(_ body: [String: Any]) async throws {
+        _ = try await send(method: "POST", path: "mail/context", body: body)
     }
 
 

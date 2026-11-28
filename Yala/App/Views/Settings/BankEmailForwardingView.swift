@@ -13,6 +13,7 @@
 //
 
 import SwiftData
+import UserNotifications
 import SwiftUI
 
 /// ¿Sale la fila en Ajustes? Pura, para los tests.
@@ -232,7 +233,11 @@ final class BankEmailModel {
         do {
             let info = try await address()
             phase = .ready(info)
-            if !UITestHooks.bankEmailFake { BankEmailSetupStore.markSetUp() }
+            if !UITestHooks.bankEmailFake {
+                BankEmailSetupStore.markSetUp()
+                // Con el reenvío preparado, el token de push se registra ya (2.3): el gateway necesita a quién avisar.
+                PushTokenRegistrar.shared.attemptUpload()
+            }
         } catch {
             #if DEBUG
             print("BankEmailModel: Error: \(error)")
@@ -459,6 +464,9 @@ struct BankEmailGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var showSupport = false
+    /// El aviso propio antes del permiso de notificaciones (2.3, aviso-banco-push): sale al terminar el último paso de
+    /// configuración (el filtro en Gmail, la regla en Outlook e iCloud) si iOS aún no preguntó.
+    @State private var showNotifyPermission = false
 
     var body: some View {
         YalaStepGuide(
@@ -480,6 +488,46 @@ struct BankEmailGuideView: View {
         .sheet(isPresented: $showSupport) {
             SupportFormSheet()
         }
+        .alert(L10n.AvisoBanco.Permiso.titulo, isPresented: $showNotifyPermission) {
+            Button(L10n.AvisoBanco.Permiso.ahoraNo, role: .cancel) {}
+            Button(L10n.AvisoBanco.Permiso.permitir) {
+                Task { await requestNotifyPermission() }
+            }
+        } message: {
+            Text(L10n.AvisoBanco.Permiso.mensaje)
+        }
+    }
+
+    /// El último paso de configuración marca «hecho» y, si iOS aún no preguntó por las notificaciones, explica para qué
+    /// las queremos antes de que salga el aviso del sistema.
+    private func configStepAction() -> StepGuideStep.Action {
+        StepGuideStep.Action(title: L10n.StepGuide.markDone, systemImage: "checkmark", perform: { markDone in
+            markDone()
+            Task { @MainActor in
+                if AvisoBancoPush.pidePermiso(estado: await notifyPermissionState()) { showNotifyPermission = true }
+            }
+        })
+    }
+
+    private func notifyPermissionState() async -> AvisoBancoPush.EstadoPermiso {
+        #if DEBUG
+        if let fake = UITestHooks.bankEmailNotifyPermission { return fake }
+        #endif
+        switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+        case .notDetermined: return .sinPreguntar
+        case .denied: return .denegado
+        default: return .concedido
+        }
+    }
+
+    /// El aviso del sistema y, si la persona dice que sí, el registro del token para que el gateway pueda avisar.
+    private func requestNotifyPermission() async {
+        #if DEBUG
+        if UITestHooks.bankEmailNotifyPermission != nil { return }
+        #endif
+        guard await NotificationService.shared.requestPermission() else { return }
+        UIApplication.shared.registerForRemoteNotifications()
+        PushTokenRegistrar.shared.attemptUpload()
     }
 
     private var steps: [StepGuideStep] {
@@ -502,8 +550,11 @@ struct BankEmailGuideView: View {
 
             list.append(gmailConfirmStep)
 
-            list.append(StepGuideStep(
-                id: 3, title: L10n.CorreosBancoGuia.Gmail.filterTitle, detail: L10n.CorreosBancoGuia.findBank + "\n\n" + L10n.CorreosBancoGuia.Gmail.filterDetail))
+            var filter = StepGuideStep(
+                id: 3, title: L10n.CorreosBancoGuia.Gmail.filterTitle, detail: L10n.CorreosBancoGuia.findBank + "\n\n" + L10n.CorreosBancoGuia.Gmail.filterDetail)
+            // Al terminar el paso 4 (el filtro), el permiso de notificaciones (2.3, aviso-banco-push).
+            filter.action = configStepAction()
+            list.append(filter)
         case .outlook:
             var rule = StepGuideStep(
                 id: 1, title: L10n.CorreosBancoGuia.ruleTitle, detail: L10n.CorreosBancoGuia.findBank + "\n\n" + L10n.CorreosBancoGuia.outlookRuleDetail)

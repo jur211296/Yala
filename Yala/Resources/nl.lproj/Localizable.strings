@@ -10340,3 +10340,19 @@
 "pasos23.greeting.hello" = "Hoi";
 "pasos23.greeting.helloName" = "Hoi, %@";
 "pasos23.greeting.subtitle" = "Zeven korte stappen om Yala naar jouw hand te zetten.";
+
+/* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
+"notifications.bankMail.title" = "Nieuwe banktransactie";
+"notifications.bankMail.expense" = "%1$@ bij %2$@. Tik om te controleren.";
+"notifications.bankMail.expenseNoMerchant" = "Uitgave van %@. Tik om te controleren.";
+"notifications.bankMail.income" = "Je hebt %1$@ ontvangen van %2$@. Tik om te controleren.";
+"notifications.bankMail.incomeNoMerchant" = "Je hebt %@ ontvangen. Tik om te controleren.";
+"avisoBanco.sugeridoIA" = "Voorgesteld door Yala AI";
+"avisoBanco.permiso.titulo" = "Wil je een melding als er een transactie binnenkomt?";
+"avisoBanco.permiso.mensaje" = "Als je bank je een bericht stuurt, geeft Yala je een melding zodat je het in je Inbox kunt controleren.";
+"avisoBanco.permiso.permitir" = "Meld het me";
+"avisoBanco.permiso.ahoraNo" = "Niet nu";
+"avisoBanco.digitos.titulo" = "Einde ••%1$@ opslaan bij %2$@?";
+"avisoBanco.digitos.detalle" = "De volgende keer dat er een bericht van die kaart binnenkomt, wordt deze rekening automatisch gekozen.";
+"avisoBanco.digitos.guardar" = "Opslaan";
+"avisoBanco.digitos.guardado" = "Opgeslagen: de volgende keer wordt hij automatisch gekozen.";

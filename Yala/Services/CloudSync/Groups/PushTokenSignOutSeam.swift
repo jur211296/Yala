@@ -38,13 +38,18 @@ enum PushTokenSignOutSeam {
     static var hasSession: @MainActor () -> Bool = { CloudAuthService.shared.hasSession }
     /// El token capturado sobrevive al sign-out (sirve para re-registro con la próxima cuenta) — NO se borra.
     static var storedToken: @MainActor () -> String? = { PushTokenRegistrar.shared.storedToken }
+    static var bankEmailSetUp: @MainActor () -> Bool = { BankEmailSetupStore.isSetUp() }
 
     // MARK: - API
 
     /// Desregistra el push token de la sesión saliente (best-effort, timeout-acotado). No-op sin flag /
     /// sesión / token.
     static func clearForSignOut() async {
-        guard CloudSyncFlags.groupsBackendEnabled, hasSession(),
+        // Con el reenvío del banco también (2.3): el token se registró por él y la cuenta saliente no debe seguir
+        // recibiendo los avisos de su banco en este teléfono.
+        guard AvisoBancoPush.registraToken(
+                gruposEncendido: CloudSyncFlags.groupsBackendEnabled, reenvioConfigurado: bankEmailSetUp()),
+              hasSession(),
               let token = storedToken(), !token.isEmpty else { return }
 
         await withTaskGroup(of: Void.self) { group in

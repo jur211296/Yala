@@ -1147,6 +1147,14 @@ final class UITestHooks {
     /// recurrentes, `DevSeedRecurringChanges`). Aditivo al perfil.
     nonisolated static var seedRecurringChanges: Bool { hasArg("-uitest-seed-s2-changes") }
     nonisolated static var bankEmailFakeGmailCode: Bool { hasArg("-uitest-bank-email-gmail-code") }
+    /// Aviso del banco (2.3): finge el estado del permiso de notificaciones al terminar la guía de reenvío.
+    /// `-uitest-bank-email-notify-ask` = iOS aún no preguntó (sale el aviso propio); `-uitest-bank-email-notify-granted` =
+    /// ya concedido (no sale). Con el seam, «Avisarme» no llama al permiso real. Solo DEBUG.
+    nonisolated static var bankEmailNotifyPermission: AvisoBancoPush.EstadoPermiso? {
+        if hasArg("-uitest-bank-email-notify-ask") { return .sinPreguntar }
+        if hasArg("-uitest-bank-email-notify-granted") { return .concedido }
+        return nil
+    }
     /// `-uitest-bank-email-gmail-link`: con `-uitest-bank-email`, el enlace de confirmación de Gmail ya recibido (la forma
     /// que tiene el correo de Gmail desde 2025: sin código). `-uitest-bank-email-gmail-link-after N`: llega en la búsqueda
     /// número N, para ver «Buscando…» y «Todavía no llegó» antes. `-uitest-bank-email-search-fails`: la búsqueda falla.

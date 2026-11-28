@@ -10340,3 +10340,19 @@
 "pasos23.greeting.hello" = "你好";
 "pasos23.greeting.helloName" = "你好，%@";
 "pasos23.greeting.subtitle" = "七个简短步骤，让 Yala 更适合你。";
+
+/* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
+"notifications.bankMail.title" = "新的银行交易";
+"notifications.bankMail.expense" = "在%2$@消费%1$@。轻点查看。";
+"notifications.bankMail.expenseNoMerchant" = "支出%@。轻点查看。";
+"notifications.bankMail.income" = "收到来自%2$@的%1$@。轻点查看。";
+"notifications.bankMail.incomeNoMerchant" = "收到%@。轻点查看。";
+"avisoBanco.sugeridoIA" = "Yala AI 建议";
+"avisoBanco.permiso.titulo" = "有交易到达时要通知你吗？";
+"avisoBanco.permiso.mensaje" = "当银行给你发送通知时，Yala 会提醒你，以便你在收件箱中查看。";
+"avisoBanco.permiso.permitir" = "通知我";
+"avisoBanco.permiso.ahoraNo" = "以后再说";
+"avisoBanco.digitos.titulo" = "将尾号••%1$@保存到%2$@？";
+"avisoBanco.digitos.detalle" = "下次收到这张卡的通知时，会自动选择这个账户。";
+"avisoBanco.digitos.guardar" = "保存";
+"avisoBanco.digitos.guardado" = "已保存：下次会自动选择。";

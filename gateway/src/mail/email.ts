@@ -4,7 +4,8 @@ import { recordUsage, usageRecord, usageSink, type AIUsageSink } from "../ai/usa
 import { codeFromRecipient, mailConfig } from "./address";
 import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
 import { parseMail, textForModel, type ParsedMail } from "./mime";
-import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type ReadOutcome } from "./read";
+import { notifyBankMailDraft } from "./notify";
+import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
 import {
   countReceived,
   countSkipped,
@@ -12,9 +13,11 @@ import {
   getAddressByCode,
   insertDraft,
   markSeen,
+  readMailContext,
   refundTrial,
   reserveTrial,
   saveGmailConfirmation,
+  type DraftPayload,
 } from "./store";
 
 /**
@@ -28,7 +31,9 @@ import {
  *   5. El mismo aviso dos veces (Message-ID) se lee una vez.
  *   6. Pro por CUENTA, o el cupo de prueba (5 correos leídos). Sin ninguno, no se lee: se cuenta para avisar en la app.
  *   7. La IA lee el aviso. Un fallo del proveedor devuelve el cupo y olvida el «visto» para que un reenvío lo reintente.
- *   8. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja.
+ *   8. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja, y se avisa al iPhone
+ *      (2.3, `notify.ts`). Con la lista de la persona (`/mail/context`), la lectura del paso 7 propone además categoría
+ *      y cuenta en la misma llamada.
  *
  * Nunca se loguea ni se guarda el correo: los logs llevan el desenlace y, como mucho, los tokens.
  */
@@ -54,7 +59,11 @@ export interface IncomingMail {
 }
 
 export interface MailDeps {
-  read?: (text: string, env: Env, today: string) => Promise<ReadOutcome>;
+  read?: (text: string, env: Env, today: string, context: MailContext | null) => Promise<ReadOutcome>;
+  /** La lista de la persona para la IA (`POST /mail/context`); por defecto la del KV. */
+  context?: (env: Env, userId: string) => Promise<MailContext | null>;
+  /** El aviso al iPhone (2.3); por defecto el de `notify.ts`. Nunca lanza. */
+  notify?: (env: Env, userId: string, draftId: string, payload: DraftPayload) => Promise<number>;
   now?: () => number;
   /** Registro de uso de S1 (`ai/usage.ts`); por defecto el de `env`. */
   usage?: AIUsageSink;
@@ -64,7 +73,8 @@ export interface MailDeps {
 export const MAIL_USAGE_TASK = "mail.read";
 export const MAIL_USAGE_CATEGORY = "mail";
 
-const defaultRead = (text: string, env: Env, today: string) => readBankEmail(text, { keys: { openai: env.OPENAI_API_KEY } }, today);
+const defaultRead = (text: string, env: Env, today: string, context: MailContext | null) =>
+  readBankEmail(text, { keys: { openai: env.OPENAI_API_KEY } }, today, context);
 
 export async function processIncomingMail(msg: IncomingMail, env: Env, deps: MailDeps = {}): Promise<MailOutcome> {
   const now = deps.now?.() ?? Date.now();
@@ -102,8 +112,10 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     return "quota_exhausted";
   }
 
+  // Pro o el cupo de prueba: con la lista de la persona, la MISMA lectura propone categoría y cuenta (2.3).
+  const context = await (deps.context ?? readMailContext)(env, address.user_id);
   const startedAt = Date.now();
-  const outcome = await read(textForModel(mail), env, new Date(now).toISOString().slice(0, 10));
+  const outcome = await read(textForModel(mail), env, new Date(now).toISOString().slice(0, 10), context);
   if (outcome.call) {
     recordUsage(
       deps.usage ?? usageSink(env),
@@ -133,20 +145,23 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   const r = outcome.reading;
   if (!isUsableReading(r) || r.amount === null) return "not_transaction";
 
-  await insertDraft(
-    env,
-    address.user_id,
-    {
-      kind: r.kind,
-      amount: r.amount,
-      currency: r.currency,
-      merchant: r.merchant,
-      date: r.date,
-      bank: r.bank,
-      account_last4: r.accountLast4,
-    },
-    now,
-  );
+  const payload: DraftPayload = {
+    kind: r.kind,
+    amount: r.amount,
+    currency: r.currency,
+    merchant: r.merchant,
+    date: r.date,
+    bank: r.bank,
+    account_last4: r.accountLast4,
+    account_kind: r.accountKind,
+    suggested_subcategory: r.subcategory,
+    suggested_subcategory_confidence: r.subcategoryConfidence,
+    suggested_account: r.account,
+    suggested_account_confidence: r.accountConfidence,
+  };
+  const draftId = await insertDraft(env, address.user_id, payload, now);
+  // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.
+  await (deps.notify ?? notifyBankMailDraft)(env, address.user_id, draftId, payload);
   return "draft";
 }
 

@@ -175,7 +175,7 @@ struct AIConnectorMaterializeTests {
         let created = BankEmailDraftService.materialize([connectorDTO(
             accountID: w.soles.shortcutID.uuidString, accountName: "BCP Soles",
             subcategoryID: w.restaurantes.shortcutID.uuidString, subcategoryName: "Restaurantes"
-        )], context: w.context)
+        )], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         #expect(created == 1)
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.sourceType == .aiConnector)
@@ -194,7 +194,7 @@ struct AIConnectorMaterializeTests {
 
     @Test func sinIds_porNombre_ySinAmbiguedad() throws {
         let w = try world()
-        _ = BankEmailDraftService.materialize([connectorDTO(accountName: "bbva", subcategoryName: "restaurantes")], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(accountName: "bbva", subcategoryName: "restaurantes")], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.shortcutID == w.bbva.shortcutID)
         #expect(draft.subcategory?.shortcutID == w.restaurantes.shortcutID)
@@ -202,7 +202,7 @@ struct AIConnectorMaterializeTests {
 
     @Test func sinCuenta_ySinUnaUnicaEnSoles_laPide_enLaDivisaQueDijoLaIA() throws {
         let w = try world()
-        _ = BankEmailDraftService.materialize([connectorDTO(currency: "PEN")], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(currency: "PEN")], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account == nil)
         #expect(draft.needsUserInput.contains(DraftInputRequirement.account))
@@ -213,14 +213,14 @@ struct AIConnectorMaterializeTests {
 
     @Test func enDolares_sinCuenta_vaALaUnicaEnDolares() throws {
         let w = try world()
-        _ = BankEmailDraftService.materialize([connectorDTO(amount: 12.5, currency: "USD")], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(amount: 12.5, currency: "USD")], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.shortcutID == w.dolares.shortcutID)
     }
 
     @Test func unaCuentaEnOtraDivisa_noSePone() throws {
         let w = try world()
-        _ = BankEmailDraftService.materialize([connectorDTO(currency: "USD", accountID: w.soles.shortcutID.uuidString)], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(currency: "USD", accountID: w.soles.shortcutID.uuidString)], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account == nil)
         #expect(draft.displayCurrencyCode == "USD")
@@ -228,11 +228,11 @@ struct AIConnectorMaterializeTests {
 
     @Test func unaSubcategoriaDeIngreso_noVaAUnGasto() throws {
         let w = try world()
-        _ = BankEmailDraftService.materialize([connectorDTO(subcategoryID: w.sueldo.shortcutID.uuidString)], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(subcategoryID: w.sueldo.shortcutID.uuidString)], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let gasto = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(gasto.subcategory == nil)
         try w.context.delete(model: InboxDraft.self)
-        _ = BankEmailDraftService.materialize([connectorDTO(kind: "income", amount: 3000, subcategoryID: w.sueldo.shortcutID.uuidString)], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(kind: "income", amount: 3000, subcategoryID: w.sueldo.shortcutID.uuidString)], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let ingreso = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(ingreso.subcategory?.shortcutID == w.sueldo.shortcutID)
         #expect(ingreso.amount == 3000)
@@ -242,20 +242,20 @@ struct AIConnectorMaterializeTests {
         let w = try world()
         let dto = connectorDTO(receivedAtMs: 1_793_900_000_123)
         // El iPhone lo creó y el `ack` no llegó: el iPad recibe por el sync su borrador y la cola se lo vuelve a dar.
-        #expect(BankEmailDraftService.materialize([dto], context: w.context) == 1)
+        #expect(BankEmailDraftService.materialize([dto], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 1)
         let first = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(abs(first.createdAt.timeIntervalSince1970 - 1_793_900_000.123) < 0.000_5)
-        #expect(BankEmailDraftService.materialize([dto], context: w.context) == 0)
+        #expect(BankEmailDraftService.materialize([dto], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 0)
         #expect(try w.context.fetch(FetchDescriptor<InboxDraft>()).count == 1)
         // Otro movimiento distinto que llegó en otro instante sí entra.
-        #expect(BankEmailDraftService.materialize([connectorDTO(id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", receivedAtMs: 1_793_900_060_000)], context: w.context) == 1)
+        #expect(BankEmailDraftService.materialize([connectorDTO(id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc", receivedAtMs: 1_793_900_060_000)], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 1)
     }
 
     @Test func unaCuentaArchivada_noSeElige() throws {
         let w = try world()
         w.soles.isArchived = true
         try w.context.save()
-        _ = BankEmailDraftService.materialize([connectorDTO(accountID: w.soles.shortcutID.uuidString)], context: w.context)
+        _ = BankEmailDraftService.materialize([connectorDTO(accountID: w.soles.shortcutID.uuidString)], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try w.context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account == nil)
     }
@@ -265,7 +265,7 @@ struct AIConnectorMaterializeTests {
         let banco = connectorDTO(id: "dddddddd-dddd-4ddd-8ddd-dddddddddddd", client: nil, source: nil)
         let web = connectorDTO(id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee", client: nil, source: "web")
         let ia = connectorDTO()
-        #expect(BankEmailDraftService.materialize([banco, web, ia], context: w.context) == 3)
+        #expect(BankEmailDraftService.materialize([banco, web, ia], context: w.context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 3)
         let drafts = try w.context.fetch(FetchDescriptor<InboxDraft>())
         #expect(drafts.filter { $0.sourceType == .aiConnector }.count == 1)
         #expect(drafts.filter { $0.sourceType == .emailAlert }.count == 1)

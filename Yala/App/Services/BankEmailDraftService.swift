@@ -71,6 +71,9 @@ enum BankEmailDraftService {
         defer { inFlight = false }
 
         let client = makeClient()
+        // La lista de nombres para que la lectura del correo proponga categoría y cuenta (2.3): solo con el reenvío
+        // preparado, y solo si cambió o pasaron 7 días.
+        if isSetUp { await AvisoBancoContextoSubida.subirSiToca(context: context, client: client) }
         let drafts: [BankEmailDraftDTO]
         do {
             drafts = try await client.drafts()
@@ -97,6 +100,15 @@ enum BankEmailDraftService {
         return created ?? 0
     }
 
+    /// El push del aviso del banco (2.3) despertó a la app: trae ya lo de la cola, sin esperar a los 2 minutos del sondeo
+    /// de la IA. Las demás puertas de `shouldSync` siguen mandando (datos en la nube, sesión, sin borrado armado, import
+    /// asentado). Devuelve cuántos creó.
+    @discardableResult
+    static func syncFromPush(context: ModelContext) async -> Int {
+        lastQueuePoll = nil
+        return await syncIfNeeded(context: context)
+    }
+
     /// Lo que no entró al volver a primer plano porque el import seguía activo, ahora que se asentó. No hace nada si la
     /// última vuelta no se saltó por eso.
     @discardableResult
@@ -106,7 +118,8 @@ enum BankEmailDraftService {
     }
 
     /// Crea los borradores y guarda. `nil` si el guardado falló (se deshacen solo los de aquí y no se confirma nada).
-    static func materialize(_ dtos: [BankEmailDraftDTO], context: ModelContext) -> Int? {
+    /// `defaults`: dónde se apuntan el localizador del aviso y la marca «Sugerido» (los tests pasan uno aislado).
+    static func materialize(_ dtos: [BankEmailDraftDTO], context: ModelContext, defaults: UserDefaults = .standard) -> Int? {
         guard !dtos.isEmpty else { return 0 }
         let accounts = DraftBuilder.fetchActiveAccounts(context: context)
         var inserted: [InboxDraft] = []
@@ -127,11 +140,14 @@ enum BankEmailDraftService {
             // Lo apuntado en Yala web trae la cuenta y la subcategoría elegidas (lote 1, `WebDraftLogic`).
             let fromWeb = WebDraftLogic.isWeb(source: dto.source)
             let chosenAccount = fromWeb ? WebDraftLogic.account(ref: dto.accountRef, in: accounts, id: \.shortcutID) : nil
+            // El correo del banco (2.3): la escalera, la clase del aviso y, con Pro, lo que propuso la IA de la lectura.
+            let emailChoice = fromWeb ? nil : emailAccount(for: dto, fields: fields, accounts: accounts)
             let account = chosenAccount
-                ?? DraftBuilder.findAccount(
+                ?? emailChoice?.account
+                ?? (emailChoice?.blocksFallback == true ? nil : DraftBuilder.findAccount(
                     paymentMention: fields.accountMention, last4: dto.accountLast4, dictatedCurrency: fields.currencyCode,
-                    in: accounts)
-                ?? fields.currencyCode.flatMap { DraftBuilder.findAccount(byCurrency: $0, in: accounts) }
+                    in: accounts))
+                ?? (emailChoice?.blocksFallback == true ? nil : fields.currencyCode.flatMap { DraftBuilder.findAccount(byCurrency: $0, in: accounts) })
 
             var subcategory: Subcategory?
             var subcategoryConfidence: Double?
@@ -161,6 +177,17 @@ enum BankEmailDraftService {
                     break
                 }
             }
+            // La IA de la lectura solo si el historial del comercio no dio nada (2.3; solo llega con Pro o el cupo de prueba).
+            var subcategoryFromAI = false
+            if !fromWeb, AvisoBancoIALogica.usaCategoriaDeIA(
+                historialDio: subcategory != nil, iaCategoria: dto.suggestedSubcategory,
+                iaConfianza: dto.suggestedSubcategoryConfidence ?? 0),
+               let hint = dto.suggestedSubcategory,
+               let match = DraftBuilder.matchSubcategoryByHint(hint: hint, isExpense: fields.amount < 0, context: context) {
+                subcategory = match
+                subcategoryConfidence = dto.suggestedSubcategoryConfidence
+                subcategoryFromAI = true
+            }
 
             let draft = InboxDraft(
                 note: fields.note,
@@ -183,6 +210,16 @@ enum BankEmailDraftService {
             context.insert(draft)
             inserted.append(draft)
             arrivals.append(InboxArrivalJoin.Arrival(draft: draft, currencyCode: fields.currencyCode, last4: dto.accountLast4))
+            if !fromWeb {
+                // La notificación de este aviso abre ESTE borrador (`AvisoBancoPush.Localizador`), y lo que propuso la
+                // IA lleva su marca en la Bandeja mientras siga puesto (`AvisoBancoSugeridos`).
+                AvisoBancoPush.Localizador.apuntar(mailDraftID: dto.id, createdAt: draft.createdAt, defaults: defaults)
+                AvisoBancoSugeridos.apuntar(
+                    AvisoBancoSugeridos.Marca(
+                        cuenta: emailChoice?.viaIA == true ? account?.shortcutID.uuidString : nil,
+                        categoria: subcategoryFromAI ? subcategory?.shortcutID.uuidString : nil),
+                    createdAt: draft.createdAt, defaults: defaults)
+            }
         }
 
         // Bandeja sin duplicados (lote 2): el mismo consumo que ya llegó por otra fuente (Apple Pay, el aviso del banco, o
@@ -202,6 +239,37 @@ enum BankEmailDraftService {
             return nil
         }
         return inserted.count
+    }
+
+    /// La cuenta de un borrador del correo (2.3, aviso-banco-push): la escalera común con lo leído, la clase del aviso
+    /// para separar entre varias que casan, la divisa y, si nada de eso decide, lo que propuso la IA de la lectura.
+    /// `blocksFallback`: dos reglas del usuario chocan, y entonces tampoco vale la regla de la única cuenta en la divisa.
+    static func emailAccount(
+        for dto: BankEmailDraftDTO, fields: BankEmailDraftLogic.DraftFields, accounts: [Account]
+    ) -> (account: Account?, viaIA: Bool, blocksFallback: Bool) {
+        let live = accounts.filter { !$0.isArchived && !$0.isSystemAccount }
+        let candidates = DraftBuilder.cuentaSolaCandidates(in: live)
+        let lectura = CuentaSolaAlLeer.leerConRegla(
+            mention: fields.accountMention, last4: dto.accountLast4, merchant: fields.note.isEmpty ? nil : fields.note,
+            among: candidates).lectura
+        let origen = AvisoBancoIALogica.elegirCuenta(
+            lectura: lectura,
+            clase: dto.accountKind.flatMap(AvisoBancoIALogica.ClaseAviso.init(rawValue:)),
+            divisa: fields.currencyCode,
+            iaCuenta: dto.suggestedAccount,
+            iaConfianza: dto.suggestedAccountConfidence ?? 0,
+            candidatas: candidates)
+        switch origen {
+        case .telefono(let id):
+            return (DraftBuilder.routedAccount(id, currency: fields.currencyCode, in: live), false, false)
+        case .ia(let id):
+            let routed = DraftBuilder.routedAccount(id, currency: fields.currencyCode, in: live)
+            return (routed, routed != nil, false)
+        case .choqueReglas:
+            return (nil, false, true)
+        case .ninguna:
+            return (nil, false, false)
+        }
     }
 
     /// Tu IA registra en Yala (2.3): los borradores de lo que Claude, ChatGPT o Grok apuntó por el conector, sin insertar.

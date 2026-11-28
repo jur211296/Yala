@@ -14,6 +14,7 @@ import type { Env } from "../env";
 import { jsonError } from "../errors";
 import { postgrestHeaders } from "../sync/userauth";
 import { requireUserAndAttest } from "../groups/routes";
+import { forgetMailPushToken, rememberMailPushToken } from "../mail/store";
 
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -58,6 +59,13 @@ export async function handlePushRegister(c: Ctx): Promise<Response> {
     serverCanary(c.env, "pushTokenRegisterFailed", String(res.status));
     return jsonError("yala_unavailable", "registro falló", res.status >= 500 ? 502 : 400);
   }
+  // El aviso del banco (2.3) lo manda el Worker del correo, que no tiene la sesión de la persona: el token se refleja en
+  // el KV de la cuenta. Un fallo aquí no tumba el registro de Grupos, que ya salió bien.
+  try {
+    await rememberMailPushToken(c.env, auth.sub, deviceToken, platform);
+  } catch {
+    console.log("[push-register] reflejo del token en KV falló");
+  }
   return c.json({ registered: true });
 }
 
@@ -83,6 +91,11 @@ export async function handlePushUnregister(c: Ctx): Promise<Response> {
   if (!res.ok) {
     console.log(`[push-unregister] delete upstream ${res.status}`);
     return jsonError("yala_unavailable", "desregistro falló", res.status >= 500 ? 502 : 400);
+  }
+  try {
+    await forgetMailPushToken(c.env, auth.sub, deviceToken);
+  } catch {
+    console.log("[push-unregister] borrado del token en KV falló");
   }
   return c.json({ unregistered: true });
 }

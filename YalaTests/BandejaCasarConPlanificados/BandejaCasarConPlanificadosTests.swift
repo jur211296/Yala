@@ -50,7 +50,7 @@ struct BandejaCasarConPlanificadosTests {
         let data = try! JSONSerialization.data(withJSONObject: json)
         // swiftlint:disable:next force_try
         let dto = try! JSONDecoder().decode(BankEmailDraftDTO.self, from: data)
-        return BankEmailDraftService.materialize([dto], context: context)
+        return BankEmailDraftService.materialize([dto], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
     }
 
     private func payment(
