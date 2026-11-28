@@ -1,9 +1,11 @@
 ---
 name: decisiones-py-no-esta-en-la-max
-description: El pie de lanzar-sesion pide `decisiones.py incorporar-lote` al commitear decisiones de Jürgen; en la Max ese script no existe (medido 2026-11-10).
+description: decisiones.py SÍ está en la Max desde algún momento tras el 21-nov (medido 2026-11-28); antes no estaba. Cómo incorporar y cómo leer el registro.
 metadata:
   type: reference
 ---
+
+**28-nov: ya está.** `~/.claude/scripts/decisiones.py` existe en la Max: `pendientes --proyecto yala` da el JSON con `decisionId` y `clave`, e `incorporar --id <decisionId> --repo ~/Yala --ref <url del PR>` contesta `incorporada`. Lo de abajo es histórico.
 
 `python3 ~/.claude/scripts/decisiones.py incorporar-lote …` (lo pide el bloque «Decisiones de Jürgen pendientes» que
 añade `lanzar-sesion`) **no existe en la Max**: `~/.claude/scripts/` trae `checkpoint_nocturno.py` y otros 50, pero no
