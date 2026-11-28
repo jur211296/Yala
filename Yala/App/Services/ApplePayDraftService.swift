@@ -67,6 +67,8 @@ struct ApplePayDraftService {
         }
 
         var createdDrafts: [InboxDraft] = []
+        // Los que se quedan sin cuenta o sin categoría: con Pro, la IA propone después de guardar (2.3).
+        var aiPending: [ApplePayIASugerencia.Pendiente] = []
         var arrivals: [InboxArrivalJoin.Arrival] = []
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
@@ -144,6 +146,10 @@ struct ApplePayDraftService {
             )
             context.insert(draft)
             createdDrafts.append(draft)
+            if matchedAccount == nil || matchedSubcategory == nil, !merchant.isEmpty {
+                aiPending.append(ApplePayIASugerencia.Pendiente(
+                    draft: draft, tarjeta: payload.card, comercio: merchant, importe: payload.rawAmount))
+            }
             // La moneda que dijo el pago; con un `$` o `kr` sueltos, la de la cuenta que se le puso.
             arrivals.append(InboxArrivalJoin.Arrival(
                 draft: draft, currencyCode: parsed.ambiguousSymbol == nil ? parsed.currency : nil, last4: payload.card))
@@ -180,6 +186,9 @@ struct ApplePayDraftService {
         // Save OK → borrar las keys materializadas. Residual documentado: un crash entre este save
         // y el remove reprocesaría los pagos → borrador duplicado (recuperable), nunca pérdida.
         ApplePayPendingStore.remove(keys: materializedKeys, defaults: pendingStoreDefaults)
+        // Con Pro, lo que faltó lo propone la IA (2.3, aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya
+        // no es un borrador propio: se salta.
+        ApplePayIASugerencia.lanzar(aiPending.filter { !joined.isAbsorbed($0.draft) }, context: context)
         return createdDrafts.count
     }
 

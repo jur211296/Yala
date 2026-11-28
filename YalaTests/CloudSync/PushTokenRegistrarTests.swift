@@ -57,11 +57,27 @@ struct PushTokenRegistrarTests {
         let defaults = makeIsolatedDefaults()
         defaults.set("tok", forKey: PushTokenRegistrar.tokenKey)
         let stub = StubHTTPSession()
-        let sut = PushTokenRegistrar(defaults: defaults, client: makeRegistrarClient(stub), hasSession: { true })
+        let sut = PushTokenRegistrar(
+            defaults: defaults, client: makeRegistrarClient(stub), hasSession: { true }, bankEmailSetUp: { false })
 
         sut.attemptUpload()
         await sut._testUploadTask?.value   // nil (guard cortó antes del Task) → no-op
         #expect(stub.callCount == 0)
+    }
+
+    /// Aviso del banco (2.3): con Grupos apagado, quien configuró el reenvío del banco también registra su token.
+    @Test func attemptUpload_flagOff_conElReenvioDelBanco_sube() async {
+        CloudSyncFlags.groupsBackendEnabled = false
+        defer { CloudSyncFlags._testResetGroupsBackendEnabledOverride() }
+        let defaults = makeIsolatedDefaults()
+        defaults.set("tok", forKey: PushTokenRegistrar.tokenKey)
+        let stub = StubHTTPSession()
+        let sut = PushTokenRegistrar(
+            defaults: defaults, client: makeRegistrarClient(stub), hasSession: { true }, bankEmailSetUp: { true })
+
+        sut.attemptUpload()
+        await sut._testUploadTask?.value
+        #expect(stub.callCount == 1)
     }
 
     @Test func attemptUpload_noSession_noNetwork() async {

@@ -211,6 +211,36 @@ struct InboxDraftRowView: View {
         } else {
             originCapsule(name: draft.sourceDisplayName, icon: draft.sourceIcon)
         }
+        // Lo que propuso Yala IA en un aviso del banco o un Apple Pay (2.3), mientras siga puesto (`AvisoBancoSugeridos`).
+        if showsAISuggestion {
+            aiSuggestionCapsule
+        }
+    }
+
+    /// ¿Enseña «Sugerido por Yala IA»? Solo pendiente y solo si la cuenta o la categoría que propuso la IA siguen puestas.
+    private var showsAISuggestion: Bool {
+        guard draft.status == .pending else { return false }
+        return AvisoBancoSugeridos.enseña(
+            AvisoBancoSugeridos.marca(createdAt: draft.createdAt),
+            cuentaActual: draft.account?.shortcutID.uuidString,
+            categoriaActual: draft.subcategory?.shortcutID.uuidString)
+    }
+
+    private var aiSuggestionCapsule: some View {
+        HStack(spacing: DS.Spacing.xxs) {
+            Image(systemName: "sparkles")
+                .font(DS.Typography.captionSmall)
+                .accessibilityHidden(true)
+            Text(L10n.AvisoBanco.sugeridoIA)
+                .font(DS.Typography.captionSmall)
+                .lineLimit(1)
+        }
+        .foregroundStyle(.secondary)
+        .padding(.horizontal, DS.Spacing.sm)
+        .padding(.vertical, DS.Spacing.xxs)
+        .background(Capsule().fill(Color.secondary.opacity(0.12)))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("inbox_draft_ai_suggested")
     }
 
     private func originCapsule(name: String, icon: String) -> some View {

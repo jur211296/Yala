@@ -1377,6 +1377,10 @@ final class AppBootstrapper {
         if UITestHooks.seedRecurringChanges {
             DevSeedRecurringChanges.create(in: context)
         }
+        // Aviso del banco (2.3): un borrador del correo con la cuenta que propuso la IA. Aditivo.
+        if AvisoBancoPushUITestSeed.isRequested {
+            AvisoBancoPushUITestSeed.create(in: context)
+        }
         #endif
         // Fila envenenada por el chat viejo (tasa 1,0 sobre un monto convertido correcto). Aditiva
         // e independiente del arg anterior: aquélla siembra filas sanas-pero-aproximadas y ésta el
@@ -2519,6 +2523,26 @@ final class AppBootstrapper {
     /// Skips the first `.active` (that's the cold launch, already covered by appLaunched);
     /// subsequent ones are genuine warm resumes.
     private var hasSeenInitialActive = false
+
+    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app: trae la cola con el contexto del arranque.
+    /// Sin contexto montado (el arranque no llegó a configurarlo) no hace nada: el borrador llega al abrir. Acotado por
+    /// `timeout` porque iOS corta la ventana de segundo plano.
+    func syncBankEmailFromPush(timeout: Duration) async -> Int {
+        guard let context = remoteChangeModelContext else { return 0 }
+        let work = Task { @MainActor in await BankEmailDraftService.syncFromPush(context: context) }
+        let watchdog = Task {
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return // cancelado porque el trabajo terminó antes: no hay nada que cortar
+            }
+            work.cancel()
+        }
+        let created = await work.value
+        watchdog.cancel()
+        if created > 0 { sessionState.incrementDataVersion() }
+        return created
+    }
 
     /// Llamar cuando la app se activa (scenePhase == .active)
     func handleBecameActive(context: ModelContext) {

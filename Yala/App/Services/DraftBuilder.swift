@@ -176,6 +176,14 @@ struct DraftBuilder {
         }
     }
 
+    /// La cuenta que eligió el aviso del banco (`AvisoBancoIALogica.elegirCuenta`), enrutada por la divisa leída como
+    /// cualquier resultado de la escalera. `nil` si no existe o no tiene esa divisa.
+    static func routedAccount(_ id: UUID, currency: String?, in accounts: [Account]) -> Account? {
+        let live = accounts.filter { !$0.isArchived && !$0.isSystemAccount }
+        let code = currency?.uppercased().trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return routed(id, currencyCode: code, in: live)
+    }
+
     /// La cuenta elegida, o su línea en la divisa (tarjeta con varias divisas). `nil` si no tiene esa divisa.
     private static func routed(_ id: UUID, currencyCode code: String, in live: [Account]) -> Account? {
         guard let chosen = live.first(where: { $0.shortcutID == id }) else { return nil }

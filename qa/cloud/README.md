@@ -1640,6 +1640,12 @@ exige que cada nombre salga aquí:
 | `webGroupsWriteLimited` | Yala web (staging): una escritura en Grupos topó con el límite por cuenta | — |
 | `webGroupsWriteRejected` | Yala web (staging): PostgREST rechazó una escritura en Grupos | `entidad/status` o `invite/status` |
 | `webGroupsWritten` | Yala web (staging): salió una escritura en Grupos | `expense`, `settlement:confirmed`, `settlement:pending`, `invite` |
+| `bankMailPushDelivered` | aviso del banco (2.3): un movimiento leído de un correo entró en la cola | `double1` = avisos entregados |
+| `bankMailApnsNotConfigured` | aviso del banco sin `APNS_KEY_ID`/`APNS_AUTH_KEY` | — |
+| `bankMailNoTokens` | la cuenta no tiene ningún token reflejado en el KV | — |
+| `bankMailTokensUnreadable` | los tokens de la cuenta no se dejaron leer del KV | — |
+| `bankMailPushTokenPruned` | token muerto del aviso del banco, borrado del KV | motivo |
+| `bankMailApnsSendFailed` | APNs no entregó el aviso del banco por algo que no es un token muerto | `status/reason` |
 
 ```sql
 -- ¿Están llegando los avisos de Grupos? Entregados frente a fallos, por día.

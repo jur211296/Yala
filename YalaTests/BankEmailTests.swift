@@ -219,7 +219,7 @@ struct BankEmailMaterializeTests {
         context.insert(dolares)
         try context.save()
 
-        let created = BankEmailDraftService.materialize([dto(currency: "USD", bank: nil, last4: nil)], context: context)
+        let created = BankEmailDraftService.materialize([dto(currency: "USD", bank: nil, last4: nil)], context: context, defaults: makeIsolatedDefaults(prefix: "bankEmailMaterialize"))
         #expect(created == 1)
         let drafts = try context.fetch(FetchDescriptor<InboxDraft>())
         let draft = try #require(drafts.first)
@@ -234,7 +234,7 @@ struct BankEmailMaterializeTests {
         context.insert(Account(name: "Ahorros", currencyCode: "PEN", colorHex: "#000", iconName: "creditcard", type: "bank"))
         try context.save()
 
-        _ = BankEmailDraftService.materialize([dto(currency: "USD", bank: nil, last4: nil)], context: context)
+        _ = BankEmailDraftService.materialize([dto(currency: "USD", bank: nil, last4: nil)], context: context, defaults: makeIsolatedDefaults(prefix: "bankEmailMaterialize"))
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account == nil)
         #expect(draft.needsUserInput.contains(DraftInputRequirement.account))
@@ -250,7 +250,7 @@ struct BankEmailMaterializeTests {
         context.insert(Account(name: "BCP", currencyCode: "PEN", colorHex: "#000", iconName: "creditcard", type: "bank"))
         try context.save()
 
-        _ = BankEmailDraftService.materialize([dto(currency: "PEN", bank: "BCP", last4: nil)], context: context)
+        _ = BankEmailDraftService.materialize([dto(currency: "PEN", bank: "BCP", last4: nil)], context: context, defaults: makeIsolatedDefaults(prefix: "bankEmailMaterialize"))
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.name == "BCP")
     }

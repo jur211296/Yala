@@ -102,6 +102,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if let statisticsRequest = StatisticsDeepLink.request(fromDeepLink: destination) {
             StatisticsDeepLinkTarget.shared.request(statisticsRequest)
         }
+        // El aviso del banco (`inbox/mail/<id>`, 2.3): la Bandeja abre ese borrador en cuanto existe (si la app estaba
+        // cerrada, lo trae la vuelta a primer plano).
+        if let mailDraftID = AvisoBancoPush.mailDraftID(fromDeepLink: destination) {
+            AvisoBancoApertura.shared.pedir(mailDraftID: mailDraftID)
+        }
         // El aviso de un grupo (`groups/<id>`) del servidor: el grupo se abre con el cambio que avisa, no con lo de antes
         // (card th4n).
         if awaitsRemoteChange, case .groupDetail(let groupID) = dest {
@@ -138,6 +143,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // Informe con pestaña y período: "statistics/<pestaña>[/<período>]" (L11-2). La petición la apunta `routeTap`.
         if StatisticsDeepLink.request(fromDeepLink: destination) != nil {
             return .statistics
+        }
+        // Aviso del banco: "inbox/mail/{id}" abre la Bandeja; el borrador lo apunta `routeTap` (2.3).
+        if AvisoBancoPush.mailDraftID(fromDeepLink: destination) != nil {
+            return .inbox
         }
 
         switch destination {

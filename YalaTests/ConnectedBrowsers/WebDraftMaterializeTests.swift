@@ -53,7 +53,7 @@ struct WebDraftMaterializeTests {
         try context.save()
 
         let dto = try webDTO(account: elegida.shortcutID.uuidString, subcategory: sub.shortcutID.uuidString)
-        #expect(BankEmailDraftService.materialize([dto], context: context) == 1)
+        #expect(BankEmailDraftService.materialize([dto], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado")) == 1)
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.shortcutID == elegida.shortcutID)
         #expect(draft.subcategory?.shortcutID == sub.shortcutID)
@@ -72,7 +72,7 @@ struct WebDraftMaterializeTests {
         try context.save()
 
         let dto = try webDTO(account: "99999999-9999-4999-8999-999999999999", subcategory: "88888888-8888-4888-8888-888888888888", currency: "USD")
-        _ = BankEmailDraftService.materialize([dto], context: context)
+        _ = BankEmailDraftService.materialize([dto], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.account?.shortcutID == dolares.shortcutID)
         #expect(draft.subcategory == nil)
@@ -91,13 +91,13 @@ struct WebDraftMaterializeTests {
         try context.save()
 
         // Oculta: no vale aunque el id case.
-        _ = BankEmailDraftService.materialize([try webDTO(subcategory: oculta.shortcutID.uuidString)], context: context)
+        _ = BankEmailDraftService.materialize([try webDTO(subcategory: oculta.shortcutID.uuidString)], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         // Un ingreso no se pone en una subcategoría de gasto.
         let ingreso = try JSONDecoder().decode(BankEmailDraftDTO.self, from: JSONSerialization.data(withJSONObject: [
             "id": "dddddddd-dddd-4ddd-8ddd-dddddddddddd", "received_at_ms": 1_800_000_000_000.0, "kind": "income", "amount": 50.0,
             "currency": "PEN", "date": "2027-01-15", "source": "web", "subcategory_ref": deGasto.shortcutID.uuidString,
         ]))
-        _ = BankEmailDraftService.materialize([ingreso], context: context)
+        _ = BankEmailDraftService.materialize([ingreso], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let drafts = try context.fetch(FetchDescriptor<InboxDraft>())
         #expect(drafts.count == 2)
         #expect(drafts.allSatisfy { $0.subcategory?.shortcutID != oculta.shortcutID })
@@ -114,7 +114,7 @@ struct WebDraftMaterializeTests {
 
     @Test func unIngresoDeLaWeb_entraEnPositivo() throws {
         let context = try makeTestContext()
-        _ = BankEmailDraftService.materialize([try webDTO(kind: "income", amount: 100)], context: context)
+        _ = BankEmailDraftService.materialize([try webDTO(kind: "income", amount: 100)], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.amount == 100)
     }
@@ -125,7 +125,7 @@ struct WebDraftMaterializeTests {
         context.insert(cuenta)
         try context.save()
         // Un `account_ref` sin `source: "web"` no se mira: el correo no elige cuenta.
-        _ = BankEmailDraftService.materialize([try webDTO(account: cuenta.shortcutID.uuidString, source: nil)], context: context)
+        _ = BankEmailDraftService.materialize([try webDTO(account: cuenta.shortcutID.uuidString, source: nil)], context: context, defaults: makeIsolatedDefaults(prefix: "materializeAislado"))
         let draft = try #require(try context.fetch(FetchDescriptor<InboxDraft>()).first)
         #expect(draft.sourceType == .emailAlert)
         #expect(draft.evidence == nil)

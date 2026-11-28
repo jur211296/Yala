@@ -10340,3 +10340,19 @@
 "pasos23.greeting.hello" = "こんにちは";
 "pasos23.greeting.helloName" = "こんにちは、%@さん";
 "pasos23.greeting.subtitle" = "Yalaを自分好みにする7つの短いステップ。";
+
+/* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
+"notifications.bankMail.title" = "銀行の新しい取引";
+"notifications.bankMail.expense" = "%2$@で%1$@。タップして確認してください。";
+"notifications.bankMail.expenseNoMerchant" = "%@の支出。タップして確認してください。";
+"notifications.bankMail.income" = "%2$@から%1$@を受け取りました。タップして確認してください。";
+"notifications.bankMail.incomeNoMerchant" = "%@を受け取りました。タップして確認してください。";
+"avisoBanco.sugeridoIA" = "Yala AIの提案";
+"avisoBanco.permiso.titulo" = "取引が届いたら通知しましょうか？";
+"avisoBanco.permiso.mensaje" = "銀行からお知らせが届くと、Yalaが通知を送ります。受信箱で確認できます。";
+"avisoBanco.permiso.permitir" = "通知する";
+"avisoBanco.permiso.ahoraNo" = "今はしない";
+"avisoBanco.digitos.titulo" = "末尾••%1$@を%2$@に保存しますか？";
+"avisoBanco.digitos.detalle" = "次回このカードのお知らせが届いたとき、この口座が自動で選ばれます。";
+"avisoBanco.digitos.guardar" = "保存";
+"avisoBanco.digitos.guardado" = "保存しました：次回は自動で選ばれます。";

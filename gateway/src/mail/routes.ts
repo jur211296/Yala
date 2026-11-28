@@ -4,7 +4,16 @@ import { getAccountEntitlement, isAccountProActive } from "../db";
 import { jsonError } from "../errors";
 import { requireUserAndAttest } from "../groups/routes";
 import { formatAddress, mailConfig } from "./address";
-import { ackDrafts, getOrCreateAddress, GMAIL_CODE_TTL_MS, listDrafts, TRIAL_LIMIT, type MailAddressRow } from "./store";
+import {
+  ackDrafts,
+  getOrCreateAddress,
+  GMAIL_CODE_TTL_MS,
+  listDrafts,
+  parseMailContext,
+  saveMailContext,
+  TRIAL_LIMIT,
+  type MailAddressRow,
+} from "./store";
 
 /**
  * Rutas de la app para el correo del banco. Guard: `requireUserAndAttest` (datos financieros personales, como
@@ -13,6 +22,8 @@ import { ackDrafts, getOrCreateAddress, GMAIL_CODE_TTL_MS, listDrafts, TRIAL_LIM
  *   POST /mail/address        → crea (si hace falta) y devuelve la dirección, el cupo y la confirmación de Gmail.
  *   GET  /mail/drafts         → los movimientos leídos que esperan a la app.
  *   POST /mail/drafts/ack     → {ids:[…]} la app ya los creó en su Bandeja: se borran del servidor.
+ *   POST /mail/context        → los nombres de subcategorías y cuentas para que la lectura proponga (2.3). Solo nombres,
+ *                               clase y divisa; caduca a los 90 días si la app no lo renueva.
  */
 type Ctx = Context<{ Bindings: Env }>;
 
@@ -64,4 +75,24 @@ export async function handleMailDraftsAck(c: Ctx): Promise<Response> {
   if (ids.length === 0 || ids.length > 100) return jsonError("yala_bad_request", "ids inválidos (1-100 UUID)", 400);
   const deleted = await ackDrafts(c.env, auth.sub, ids);
   return c.json({ deleted });
+}
+
+/** Tope del cuerpo de `/mail/context`: 200 subcategorías y 40 cuentas de 60 caracteres caben de sobra en 32 KB. */
+const MAIL_CONTEXT_MAX_BYTES = 32 * 1024;
+
+export async function handleMailContext(c: Ctx): Promise<Response> {
+  const auth = await requireUserAndAttest(c);
+  if (auth instanceof Response) return auth;
+  const text = await c.req.text();
+  if (text.length > MAIL_CONTEXT_MAX_BYTES) return jsonError("yala_bad_request", "lista demasiado grande", 413);
+  let raw: unknown;
+  try {
+    raw = JSON.parse(text);
+  } catch {
+    return jsonError("yala_bad_request", "JSON inválido", 400);
+  }
+  const ctx = parseMailContext(raw);
+  if (!ctx) return jsonError("yala_bad_request", "lista inválida", 400);
+  await saveMailContext(c.env, auth.sub, ctx);
+  return c.json({ saved: true, subcategories: ctx.expenseSubcategories.length + ctx.incomeSubcategories.length, accounts: ctx.accounts.length });
 }

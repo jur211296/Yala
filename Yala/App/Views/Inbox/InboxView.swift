@@ -543,11 +543,40 @@ struct InboxView: View {
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
                 viewModel.setContext(modelContext)
+                openRequestedBankEmailDraft()
             }
             .onChange(of: sessionState.dataVersion) { _, _ in
                 viewModel.loadData()
+                openRequestedBankEmailDraft()
+            }
+            .onChange(of: AvisoBancoApertura.shared.pendiente) { _, _ in
+                openRequestedBankEmailDraft()
             }
         }
+    }
+
+    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si la app aún no lo creó (estaba cerrada), la
+    /// petición espera: la vuelta a primer plano lo trae, sube `dataVersion` y se vuelve a mirar. Si se creó pero ya no
+    /// está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    private func openRequestedBankEmailDraft() {
+        guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
+              let createdAt = AvisoBancoPush.Localizador.createdAt(mailDraftID: mailDraftID) else { return }
+        let from = createdAt.addingTimeInterval(-0.001)
+        let to = createdAt.addingTimeInterval(0.001)
+        let pending = DraftStatus.pending.rawValue
+        let found: InboxDraft?
+        do {
+            found = try modelContext.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
+                $0.createdAt >= from && $0.createdAt <= to && $0.statusRaw == pending
+            })).first
+        } catch {
+            #if DEBUG
+            print("InboxView: Error: \(error)")
+            #endif
+            return
+        }
+        AvisoBancoApertura.shared.consumir()
+        if let found { openDraftAfterDelay(found) }
     }
 
     // MARK: - Selection Bar

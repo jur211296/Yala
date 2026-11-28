@@ -25,7 +25,7 @@ import { handleDebugPush } from "./push/routes";
 import { handleDebugSentry } from "./debugSentry";
 import { sentryOptions } from "./sentry";
 import { handlePushRegister, handlePushUnregister } from "./push/register";
-import { handleMailAddress, handleMailDrafts, handleMailDraftsAck } from "./mail/routes";
+import { handleMailAddress, handleMailContext, handleMailDrafts, handleMailDraftsAck } from "./mail/routes";
 import { handleEmail } from "./mail/email";
 import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
 import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
@@ -114,6 +114,7 @@ app.post("/groups/rpc/:fn", handleGroupsRpc);
 app.post("/mail/address", handleMailAddress);
 app.get("/mail/drafts", handleMailDrafts);
 app.post("/mail/drafts/ack", handleMailDraftsAck);
+app.post("/mail/context", handleMailContext);
 
 // --- Comercios en común (2.3): aporte semanal anónimo «comercio → tipo» y la lista común (src/comercios-comun/) ---
 app.post("/comercios-comun/aportes", handleComerciosAportes);
