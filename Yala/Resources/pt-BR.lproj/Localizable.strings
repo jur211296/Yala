@@ -7999,6 +7999,8 @@
 "cashflow.l18.month.spentShare" = "Você já gastou %d%% do que planejou";
 /* Flujo de caja: en un ingreso, lo que falta recibir */
 "cashflow.l18.row.toReceive" = "Falta receber";
+"cashflow.l18.row.toReceivePast" = "Faltou receber";
+"cashflow.l18.others.left" = "Faltam %@";
 /* Flujo de caja: en un ingreso, lo recibido de más */
 "cashflow.l18.row.receivedExtra" = "Recebeu a mais";
 /* Flujo de caja: una línea con un monto nuevo desde un mes; %@ = «noviembre» */
@@ -8796,6 +8798,8 @@
 "trend.projected.source.plan" = "Estimado com seu plano de fluxo de caixa";
 "trend.projected.source.rhythm" = "Estimado com seu ritmo de gastos";
 "trend.projected.source.scheduled" = "Estimado com seus pagamentos planejados";
+"trend.projected.source.detectedIncome" = "Estimado com seus pagamentos planejados e suas receitas fixas";
+"trend.projected.source.rhythmAndDetectedIncome" = "Estimado com seu ritmo de gastos e suas receitas fixas";
 "trend.projected.link.setup" = "Refinar com um plano de fluxo de caixa";
 "trend.projected.link.plan" = "Ver seu plano de fluxo de caixa";
 "trend.projected.setupNote" = "Com seu plano, “Ver projeção” em Tendências e no Painel estima o resto do mês com estes valores.";

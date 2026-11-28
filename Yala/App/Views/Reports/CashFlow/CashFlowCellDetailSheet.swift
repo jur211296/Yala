@@ -270,13 +270,15 @@ struct CashFlowCellDetailSheet: View {
             // Con texto grande la fila no cabe y partía las palabras («Prome-dio»): el método baja bajo el rótulo.
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: DS.Spacing.xs) {
-                    methodLabel
+                    methodLabel.fixedSize()
                     Spacer(minLength: DS.Spacing.sm)
-                    methodValue(lr: lr)
+                    methodValue(lr: lr).fixedSize()
                 }
+                // Apilada, cada texto puede pasar a otra línea: con `.fixedSize()` también aquí, la fila medía más que
+                // la pantalla en el SE con texto al máximo y la hoja entera se salía por la izquierda.
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    methodLabel
-                    methodValue(lr: lr)
+                    methodLabel.fixedSize(horizontal: false, vertical: true)
+                    methodValue(lr: lr).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Text(howText(lr: lr))
@@ -320,7 +322,6 @@ struct CashFlowCellDetailSheet: View {
         Text(L10n.UXL18.howItsCalculated)
             .font(DS.Typography.label)
             .foregroundStyle(.secondary)
-            .fixedSize()
     }
 
     private func methodValue(lr: CashFlowLineResult) -> some View {
@@ -334,7 +335,6 @@ struct CashFlowCellDetailSheet: View {
         return Text(name)
             .font(DS.Typography.label)
             .foregroundStyle(.primary)
-            .fixedSize()
             .accessibilityIdentifier("cashflow_detail_method")
     }
 
@@ -488,12 +488,13 @@ struct CashFlowCellDetailSheet: View {
             // «Llevas S/ 600 de S/ 900» en una línea; si no cabe (texto grande), «de S/ 900» baja entero.
             ViewThatFits(in: .horizontal) {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                    soFarAmount(real: real, lr: lr)
-                    ofLimitText(lr: lr)
+                    soFarAmount(real: real, lr: lr).fixedSize()
+                    ofLimitText(lr: lr).fixedSize()
                 }
+                // Apilada sin `.fixedSize()` horizontal: «de S/ 900» puede partirse y la cifra baja bajo «Llevas».
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    soFarAmount(real: real, lr: lr)
-                    ofLimitText(lr: lr)
+                    soFarAmount(real: real, lr: lr, stacked: true)
+                    ofLimitText(lr: lr).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -553,22 +554,31 @@ struct CashFlowCellDetailSheet: View {
         }
     }
 
-    private func soFarAmount(real: Double, lr: CashFlowLineResult) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-            Text(L10n.FlujoDetalleLinea.llevas(esIngreso: lr.isIncome))
-                .font(DS.Typography.body)
-                .foregroundStyle(.secondary)
-            AmountText(value: real, currencyCode: currencyCode, font: DS.Typography.headline.monospacedDigit())
-                .accessibilityIdentifier("cashflow_detail_real_amount")
+    private func soFarAmount(real: Double, lr: CashFlowLineResult, stacked: Bool = false) -> some View {
+        let label = Text(L10n.FlujoDetalleLinea.llevas(esIngreso: lr.isIncome))
+            .font(DS.Typography.body)
+            .foregroundStyle(.secondary)
+        let amount = AmountText(value: real, currencyCode: currencyCode, font: DS.Typography.headline.monospacedDigit())
+            .accessibilityIdentifier("cashflow_detail_real_amount")
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                label
+                amount
+            }
+            .fixedSize()
+            if stacked {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    label.fixedSize(horizontal: false, vertical: true)
+                    amount
+                }
+            }
         }
-        .fixedSize()
     }
 
     private func ofLimitText(lr: CashFlowLineResult) -> some View {
         Text(L10n.FlujoDetalleLinea.deLimite(appPreferences.currency(lr.plannedAmount, currencyCode: currencyCode)))
             .font(DS.Typography.body)
             .foregroundStyle(.secondary)
-            .fixedSize()
     }
 
     /// Mes cerrado: «Gastaste S/ 820 de S/ 900» y cuánto más o menos que el límite.

@@ -8011,6 +8011,8 @@
 "cashflow.l18.month.spentShare" = "予定の%d%%を使いました";
 /* Flujo de caja: en un ingreso, lo que falta recibir */
 "cashflow.l18.row.toReceive" = "未受取";
+"cashflow.l18.row.toReceivePast" = "受け取れなかった額";
+"cashflow.l18.others.left" = "残り %@";
 /* Flujo de caja: en un ingreso, lo recibido de más */
 "cashflow.l18.row.receivedExtra" = "予定より多く受取";
 /* Flujo de caja: una línea con un monto nuevo desde un mes; %@ = «noviembre» */
@@ -8808,6 +8810,8 @@
 "trend.projected.source.plan" = "キャッシュフロー計画から推定";
 "trend.projected.source.rhythm" = "支出ペースから推定";
 "trend.projected.source.scheduled" = "予定の支払いから推定";
+"trend.projected.source.detectedIncome" = "予定の支払いと定期収入から推定";
+"trend.projected.source.rhythmAndDetectedIncome" = "支出ペースと定期収入から推定";
 "trend.projected.link.setup" = "キャッシュフロー計画で精度を上げる";
 "trend.projected.link.plan" = "キャッシュフロー計画を見る";
 "trend.projected.setupNote" = "計画があると、推移とパネルの「予測を表示」は、月の残りをこの金額で見積もります。";

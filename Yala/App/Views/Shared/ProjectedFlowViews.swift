@@ -55,6 +55,7 @@ struct ProjectedFlowCaption: View {
     @Query private var plans: [CashFlowPlan]
     @Environment(SceneNavigation.self) private var navigation
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(projection: ProjectedFlowCalculator.Projection, currencyCode: String) {
         self.projection = projection
@@ -67,20 +68,32 @@ struct ProjectedFlowCaption: View {
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                    Text(MonthEndBalanceLogic.closingLabel(metric: projection.metric, endDate: projection.endDate))
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.thSecondaryText)
-                    AmountText(
-                        value: projection.closingValue,
-                        currencyCode: currencyCode,
-                        font: DS.Typography.subheadlineEmphasized,
-                        isEstimate: projection.isApproximate
-                    )
+                let label = Text(MonthEndBalanceLogic.closingLabel(metric: projection.metric, endDate: projection.endDate))
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.thSecondaryText)
+                let amount = AmountText(
+                    value: projection.closingValue,
+                    currencyCode: currencyCode,
+                    font: DS.Typography.subheadlineEmphasized,
+                    isEstimate: projection.isApproximate
+                )
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Texto al máximo en el SE: al lado, la cifra se cortaba («S/ 6….77») y el rótulo partía
+                    // «noviembre» con guion. La cifra baja a su propia línea, entera.
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        label.fixedSize(horizontal: false, vertical: true)
+                        amount
+                    }
+                } else {
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                        label
+                        amount
+                    }
                 }
                 Text(L10n.ProjectedFlow.source(projection.source))
                     .font(DS.Typography.captionSmall)
                     .foregroundStyle(.thSecondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("trend_projected_caption")

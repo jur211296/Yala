@@ -127,7 +127,11 @@ enum ProjectedFlowBuilder {
             case .expense: return expenseSource
             case .balance:
                 if incomeSource == .plan || expenseSource == .plan { return .plan }
-                if incomeSource == .rhythm || expenseSource == .rhythm { return .rhythm }
+                let rhythm = expenseSource == .rhythm
+                let detected = incomeSource == .detectedIncome
+                if rhythm && detected { return .rhythmAndDetectedIncome }
+                if rhythm { return .rhythm }
+                if detected { return .detectedIncome }
                 return .scheduledOnly
             }
         }
@@ -182,8 +186,10 @@ enum ProjectedFlowBuilder {
         } else if let others = othersRemaining(inputs, occurrences: occurrences, motor: motor) {
             remaining = others
             // El gasto estimado se sigue nombrando «tu ritmo de gasto»: la mediana es lo que gastas en un mes normal. Los
-            // ingresos fijos detectados no tienen rótulo propio todavía (card aparte): el de ingresos no cambia.
+            // ingresos fijos detectados se nombran en el rótulo (card «Ver proyectado: el rótulo no nombra los ingresos
+            // fijos detectados», 28-nov-2026).
             if others.hasExpenseLines { expenseSource = .rhythm }
+            if others.hasIncomeLines { incomeSource = .detectedIncome }
         }
         if let remaining {
             if remaining.isApproximate { isApproximate = true }

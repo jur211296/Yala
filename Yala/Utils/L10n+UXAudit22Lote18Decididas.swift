@@ -171,6 +171,10 @@ extension L10n {
         }
         static var toReceive: String { l18("cashflow.l18.row.toReceive") }
         static var receivedExtra: String { l18("cashflow.l18.row.receivedExtra") }
+        /// «Te faltó recibir»: lo que no llegó de un ingreso en un mes que ya cerró (en pasado, como «Te sobró»).
+        static var toReceivePast: String { l18("cashflow.l18.row.toReceivePast") }
+        /// «Faltan S/ 3,000.00» bajo la cifra de «Ingresos/Gastos no considerados» del mes en curso.
+        static func othersLeft(_ amount: String) -> String { String(format: l18("cashflow.l18.others.left"), amount) }
         /// «Desde noviembre» (subtítulo de una línea con un cambio «desde este mes»).
         static func fromMonth(_ month: String) -> String { String(format: l18("cashflow.l18.row.fromMonth"), month) }
 

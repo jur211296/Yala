@@ -46,6 +46,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (190)
 
 | id | status | path |
+| 2026-11-27-arreglos-finde-flujo-de-caja-y-detalles | done | tickets/done/2026-11-27-arreglos-finde-flujo-de-caja-y-detalles.md |
 | 2026-11-27-aviso-banco-push | done | tickets/done/2026-11-27-aviso-banco-push.md |
 | 2026-11-26-actualizar-videos-tutoriales-2-3 | done | tickets/done/2026-11-26-actualizar-videos-tutoriales-2-3.md |
 | 2026-11-26-deuda-gate-y-docs-2-3 | done | tickets/done/2026-11-26-deuda-gate-y-docs-2-3.md |

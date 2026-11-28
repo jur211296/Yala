@@ -1481,29 +1481,17 @@ struct AccountFormView: View {
         }
     }
 
-    // MARK: - Static Formatters
-
-    private static let currencyFormatter: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.maximumFractionDigits = 2
-        return f
-    }()
-
     // MARK: Helpers
 
+    /// El formato de moneda de la app («S/ -1,626.50»), el mismo que la hoja de la cuenta: con el `NumberFormatter` del
+    /// sistema el mismo saldo salía «-S/ 1626.50» aquí y «S/ -1,626.50» en la hoja (barrido antes de la build 7).
     private func formatAmount(_ amount: Double, currency: CurrencyCode) -> String {
-        Self.currencyFormatter.currencyCode = currency.rawValue
-        let shown = CurrencyFormattingHelper.isShownAsZero(amount, using: Self.currencyFormatter) ? 0 : amount
-        return Self.currencyFormatter.string(from: NSNumber(value: shown)) ?? "0.00"
+        appPreferences.currency(amount, currencyCode: currency.rawValue)
     }
 
+    /// La diferencia de un ajuste, siempre con su signo: «S/ +200.00» o «S/ -200.00» (sin signo si se pinta como cero).
     private func formatAdjustment(_ amount: Double, currency: CurrencyCode) -> String {
-        Self.currencyFormatter.currencyCode = currency.rawValue
-        let shown = CurrencyFormattingHelper.isShownAsZero(amount, using: Self.currencyFormatter) ? 0 : amount
-        let sign = shown >= 0 ? "+" : ""
-        let formatted = Self.currencyFormatter.string(from: NSNumber(value: shown)) ?? "0.00"
-        return sign + formatted
+        appPreferences.currency(amount, currencyCode: currency.rawValue, forceSign: true)
     }
 
     // MARK: Guardado

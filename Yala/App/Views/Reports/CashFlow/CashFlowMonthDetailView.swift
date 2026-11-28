@@ -415,17 +415,35 @@ struct CashFlowMonthDetailView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(DS.Semantic.neutralBackground))
-                    Text(label)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    let displayAmount = result.realAmount ?? result.plannedAmount
-                    AmountText(
-                        value: displayAmount,
-                        currencyCode: currencyCode,
-                        font: DS.Typography.headline.monospacedDigit(),
-                        tint: .secondary
-                    )
+                    AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xxs) {
+                        Text(label)
+                            .font(DS.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } trailing: {
+                        let figures = CashFlowOthersRowLogic.figures(for: result, monthIsCurrent: month.isCurrent)
+                        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
+                               spacing: DS.Spacing.xxs) {
+                            AmountText(
+                                value: figures.shown,
+                                currencyCode: currencyCode,
+                                font: DS.Typography.headline.monospacedDigit(),
+                                tint: .secondary
+                            )
+                            // Mes en curso: lo que falta, que el total de la sección ya suma (card «"Ingresos no
+                            // considerados" del mes en curso enseña S/ 0 con un fijo por llegar», 28-nov-2026).
+                            if let left = figures.left {
+                                // Sin «≈»: esa marca es de una cifra convertida a una tasa aproximada, no de lo que falta.
+                                Text(L10n.UXL18.othersLeft(appPreferences.currency(left, currencyCode: currencyCode)))
+                                .font(DS.Typography.captionSmall)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("\(identifier)_left")
+                            }
+                        }
+                        .layoutPriority(1)
+                    }
                     Image(systemName: "chevron.right")
                         .font(DS.Typography.caption)
                         .foregroundStyle(.tertiary)
@@ -447,25 +465,40 @@ struct CashFlowMonthDetailView: View {
             // Lo anima la implícita de `incomeCollapsed` / `expenseCollapsed` (card oxyr).
             isCollapsed.wrappedValue.toggle()
         } label: {
-            HStack(spacing: DS.Spacing.sm) {
-                Text(title)
-                    .font(DS.Typography.title3.weight(.bold))
-                    .foregroundStyle(.primary)
-
-                Spacer()
-
-                AmountText(
-                    value: total,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.headline.monospacedDigit()
-                )
-
-                Image(systemName: isCollapsed.wrappedValue ? "chevron.down" : "chevron.up")
-                    .font(DS.Typography.label)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Color.primary)
-                    .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
-                    .glassEffect(.regular.interactive(), in: Circle())
+            let titleText = Text(title)
+                .font(DS.Typography.title3.weight(.bold))
+                .foregroundStyle(.primary)
+            let totalText = AmountText(
+                value: total,
+                currencyCode: currencyCode,
+                font: DS.Typography.headline.monospacedDigit()
+            )
+            let chevron = Image(systemName: isCollapsed.wrappedValue ? "chevron.down" : "chevron.up")
+                .font(DS.Typography.label)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.primary)
+                .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
+                .glassEffect(.regular.interactive(), in: Circle())
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Texto al máximo en el SE: el título partía con guion («In-gre-») y el total se cortaba. El total
+                    // baja a su propia línea, entero.
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        HStack(spacing: DS.Spacing.sm) {
+                            titleText
+                            Spacer(minLength: DS.Spacing.sm)
+                            chevron
+                        }
+                        totalText
+                    }
+                } else {
+                    HStack(spacing: DS.Spacing.sm) {
+                        titleText
+                        Spacer()
+                        totalText
+                        chevron
+                    }
+                }
             }
             .contentShape(Rectangle())
         }
@@ -498,5 +531,28 @@ struct CashFlowMonthDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isIncome ? "cashflow_add_line_income" : "cashflow_add_line_expense")
+    }
+}
+
+/// Las cifras de la fila «Ingresos/Gastos no considerados». Lo real del mes y, en el mes en curso, lo que falta: el total
+/// de la sección suma lo esperado (lo real más lo que falta), así que con un ingreso fijo por llegar la fila decía «S/ 0»
+/// mientras el total ya lo contaba. Ahora dice «S/ 0 · Faltan S/ 3,000».
+enum CashFlowOthersRowLogic {
+    struct Figures: Equatable {
+        /// La cifra de la fila: lo real en un mes con movimientos; lo esperado en uno que viene.
+        let shown: Double
+        /// Lo que falta en el mes en curso, si falta algo.
+        let left: Double?
+    }
+
+    static func figures(for result: CashFlowOtherResult, monthIsCurrent: Bool) -> Figures {
+        figures(real: result.realAmount, planned: result.plannedAmount, left: result.leftAmount,
+                monthIsCurrent: monthIsCurrent)
+    }
+
+    static func figures(real: Double?, planned: Double, left: Double, monthIsCurrent: Bool) -> Figures {
+        guard let real else { return Figures(shown: planned, left: nil) }
+        let falta = monthIsCurrent && left > 0.005 ? left : nil
+        return Figures(shown: real, left: falta)
     }
 }
