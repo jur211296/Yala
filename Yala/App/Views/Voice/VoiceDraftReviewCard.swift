@@ -60,6 +60,10 @@ struct VoiceDraftReviewCard: View {
     @Environment(\.yalaTheme) private var theme
     /// La hoja de la foto se ve grande: la tarjeta lleva el fondo de card del Panel (encargo del 27-nov-2026).
     @Environment(\.estoLeiEnGrande) private var largePresentation
+    /// Con texto de accesibilidad la moneda sube encima del monto y los chips van uno por fila (pase de estrés del
+    /// 25-nov-2026, iPhone SE a AX5): en una sola fila el monto encogía por debajo de la descripción y «Hoy» y «Cuenta» se
+    /// quedaban en el icono. Con el texto de siempre no cambia nada.
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     @Query(filter: #Predicate<Account> { !$0.isArchived }) private var allAccounts: [Account]
     @Query(filter: #Predicate<Subcategory> { $0.isVisible == true }) private var allSubcategories: [Subcategory]
@@ -191,6 +195,8 @@ struct VoiceDraftReviewCard: View {
         Button(action: onOpenDetails) {
             Image(systemName: "chevron.right")
                 .font(DS.Typography.headline)
+                // Con el texto al máximo el glifo crecía más que su columna y quedaba sobre el borde de la tarjeta.
+                .dynamicTypeSize(...DynamicTypeSize.accessibility1)
                 .foregroundStyle(.secondary)
                 .frame(
                     minWidth: EstoLeiCardLayout.chevronHitTarget,
@@ -243,7 +249,12 @@ struct VoiceDraftReviewCard: View {
     /// La cápsula de moneda de B1, con el menú de Nuevo registro.
     private var amountLine: some View {
         // La cápsula centrada en vertical con el monto: por la línea de base quedaba muy abajo (Jürgen, 25-nov-2026).
-        HStack(alignment: .center, spacing: DS.Spacing.sm) {
+        // Con texto de accesibilidad, encima: el monto se queda la línea entera y no encoge por debajo de la descripción.
+        // Los mismos hijos en las dos formas (`AnyLayout`), así que cambiar el tamaño del texto no los rehace.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .center, spacing: DS.Spacing.xs))
+            : AnyLayout(HStackLayout(alignment: .center, spacing: DS.Spacing.sm))
+        return layout {
             AmountCurrencyCapsule(
                 label: appPreferences.currencyIdentifier(for: currencyCode),
                 options: currencyOptions,
@@ -317,35 +328,58 @@ struct VoiceDraftReviewCard: View {
 
     // MARK: - Hoy · Cuenta · #
 
+    @ViewBuilder
     private var bottomRow: some View {
-        let presentation = accountChipPresentation
-        return OneLineChipRow(spacing: DS.Spacing.sm) {
-            RecordDateValueChip(text: ChatDraftFormatting.dateLabel(draft.effectiveDate)) {
-                activeField = .date
+        if dynamicTypeSize.isAccessibilitySize {
+            // Uno por fila, enteros: en una sola línea encogían hasta el icono y media letra. Y pueden encoger un poco antes
+            // de cortarse: en el SE a AX5, «Cuenta» sola en su fila se quedaba en «Cuenta…» por unos puntos.
+            VStack(spacing: DS.Spacing.sm) {
+                dateChip
+                accountChip
+                tagsChip
             }
-            .accessibilityIdentifier("voice_draft_chip_date")
-
-            RecordValueChip(
-                icon: "creditcard",
-                iconColor: draft.account.map { Color(hex: $0.colorHex) },
-                text: presentation.titulo,
-                isSet: draft.account != nil,
-                isMissing: presentation.estilo == .falta
-            ) {
-                activeField = .account
+            .minimumScaleFactor(0.7)
+            .frame(maxWidth: .infinity)
+        } else {
+            OneLineChipRow(spacing: DS.Spacing.sm) {
+                dateChip
+                accountChip
+                    .shrinksInChipRow()
+                tagsChip
             }
-            // En el chip dice «Cuenta», que no se corta (Jürgen, 25-nov-2026); VoiceOver sigue oyendo qué hacer.
-            .accessibilityLabel(presentation.accessibilityLabel
-                ?? (draft.account == nil ? L10n.Chat.Draft.selectAccount : presentation.titulo))
-            .accessibilityIdentifier("voice_draft_chip_account")
-            .shrinksInChipRow()
-
-            TagCountChip(tags: currentTags) {
-                activeField = .tags
-            }
-            .accessibilityIdentifier("voice_draft_chip_tags")
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var dateChip: some View {
+        RecordDateValueChip(text: ChatDraftFormatting.dateLabel(draft.effectiveDate)) {
+            activeField = .date
+        }
+        .accessibilityIdentifier("voice_draft_chip_date")
+    }
+
+    private var accountChip: some View {
+        let presentation = accountChipPresentation
+        return RecordValueChip(
+            icon: "creditcard",
+            iconColor: draft.account.map { Color(hex: $0.colorHex) },
+            text: presentation.titulo,
+            isSet: draft.account != nil,
+            isMissing: presentation.estilo == .falta
+        ) {
+            activeField = .account
+        }
+        // En el chip dice «Cuenta», que no se corta (Jürgen, 25-nov-2026); VoiceOver sigue oyendo qué hacer.
+        .accessibilityLabel(presentation.accessibilityLabel
+            ?? (draft.account == nil ? L10n.Chat.Draft.selectAccount : presentation.titulo))
+        .accessibilityIdentifier("voice_draft_chip_account")
+    }
+
+    private var tagsChip: some View {
+        TagCountChip(tags: currentTags) {
+            activeField = .tags
+        }
+        .accessibilityIdentifier("voice_draft_chip_tags")
     }
 
     private var savedLine: some View {

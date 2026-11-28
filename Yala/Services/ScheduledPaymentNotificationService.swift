@@ -141,7 +141,7 @@ final class ScheduledPaymentNotificationService {
 
         await notifyOverduePayments(payments: payments, paidStatus: paidStatus, today: today)
         await notifyDuePayments(context: context, paidDayKeys: paidDayKeys, today: today)
-        await notifyUpcomingPayments(payments: payments, paidStatus: paidStatus, today: today)
+        await notifyUpcomingPayments(payments: payments, paidStatus: paidStatus, today: today, context: context)
 
         // Re-verificación ADYACENTE al save (patrón gate-junto-al-save del repo): entre el
         // gate de entrada y aquí hubo N awaits al notification center — un import de CloudKit
@@ -237,24 +237,40 @@ final class ScheduledPaymentNotificationService {
     }
 
     /// Notify payments that are due in X days (based on notifyDaysBefore)
-    private func notifyUpcomingPayments(payments: [ScheduledPayment], paidStatus: [String: Int], today: Date) async {
+    ///
+    /// La fecha avisada se busca en el MES DE ESA FECHA, no en el de hoy (`ScheduledPaymentUpcomingNoticeLogic`): el 30
+    /// de noviembre, el pago del 1 de diciembre con aviso «1 día antes» no salía porque solo se miraba noviembre. Y lo
+    /// pagado se lee del mismo mes: con el de hoy, el pago de noviembre callaba el aviso del de diciembre.
+    private func notifyUpcomingPayments(
+        payments: [ScheduledPayment], paidStatus: [String: Int], today: Date, context: ModelContext
+    ) async {
         let calendar = Calendar.current
-        let startOfToday = calendar.startOfDay(for: today)
-        let sevenDaysFromNow = calendar.date(byAdding: .day, value: 7, to: today) ?? today
+        var paidStatusByMonth: [Date: [String: Int]] = [:]
+        if let thisMonth = calendar.dateInterval(of: .month, for: today)?.start {
+            paidStatusByMonth[thisMonth] = paidStatus
+        }
 
         for payment in payments {
-            guard payment.notifyDaysBefore > 0 else { continue }
-
-            let dates = ScheduledPaymentDateCalculator.paymentDatesInMonth(
-                params: payment.dateCalculatorParams, month: today
+            let dates = ScheduledPaymentUpcomingNoticeLogic.dueDates(
+                params: payment.dateCalculatorParams,
+                daysBefore: payment.notifyDaysBefore,
+                today: today,
+                calendar: calendar
             )
 
-            for date in dates where date <= sevenDaysFromNow {
-                let startOfDueDate = calendar.startOfDay(for: date)
-                let daysUntilDue = calendar.dateComponents([.day], from: startOfToday, to: startOfDueDate).day ?? 0
-                guard daysUntilDue == payment.notifyDaysBefore else { continue }
+            for date in dates {
                 guard !payment.isDateSkipped(date) else { continue }
-                guard !isPaid(payment, paidStatus: paidStatus) else { continue }
+                guard let month = calendar.dateInterval(of: .month, for: date)?.start else { continue }
+                let monthStatus: [String: Int]
+                if let cached = paidStatusByMonth[month] {
+                    monthStatus = cached
+                } else {
+                    monthStatus = ScheduledPaymentPaidStatusHelper.loadPaidStatus(
+                        for: payments, month: date, context: context
+                    )
+                    paidStatusByMonth[month] = monthStatus
+                }
+                guard !isPaid(payment, paidStatus: monthStatus) else { continue }
 
                 guard !tracker.hasNotifiedForDate(
                     paymentID: payment.id,
@@ -262,6 +278,7 @@ final class ScheduledPaymentNotificationService {
                     type: .daysBefore
                 ) else { continue }
 
+                let daysUntilDue = payment.notifyDaysBefore
                 guard await sendPaymentNotification(payment: payment, type: .dueSoon(days: daysUntilDue)) else { continue }
                 tracker.markNotified(paymentID: payment.id, date: today, type: .daysBefore)
             }
@@ -549,5 +566,30 @@ final class ScheduledPaymentNotificationService {
             #endif
             return []
         }
+    }
+}
+
+/// Qué fechas de un pago caen justo `daysBefore` días después de `today`: las que avisa «N días antes».
+///
+/// Se calcula el día objetivo (`today` + N días de calendario) y se piden las fechas del MES DEL OBJETIVO. Mirar solo el
+/// mes de hoy perdía todo aviso que cruza el fin de mes: el 30 de noviembre, el pago del 1 de diciembre; el 31, el del
+/// día 1; el 26 de febrero, el del 1 de marzo. Un solo mes por llamada, así que una fecha no puede salir dos veces.
+///
+/// Conserva el tope histórico de una semana: una antelación de más de 7 días no avisa. El editor ofrece 14 y 30, y ya
+/// no avisaban antes de este cambio (la ventana de 7 días del cálculo viejo); queda anotado aparte, no se cambia aquí.
+enum ScheduledPaymentUpcomingNoticeLogic {
+    static let maxDaysBefore = 7
+
+    static func dueDates(
+        params: ScheduledPaymentDateCalculator.PaymentParams,
+        daysBefore: Int,
+        today: Date,
+        calendar: Calendar = .current
+    ) -> [Date] {
+        guard daysBefore > 0, daysBefore <= maxDaysBefore else { return [] }
+        let startOfToday = calendar.startOfDay(for: today)
+        guard let target = calendar.date(byAdding: .day, value: daysBefore, to: startOfToday) else { return [] }
+        return ScheduledPaymentDateCalculator.paymentDatesInMonth(params: params, month: target, calendar: calendar)
+            .filter { calendar.isDate($0, inSameDayAs: target) }
     }
 }
