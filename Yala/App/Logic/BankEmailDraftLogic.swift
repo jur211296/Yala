@@ -92,3 +92,27 @@ enum BankEmailSetupStore {
     static func isSetUp(defaults: UserDefaults = .standard) -> Bool { defaults.bool(forKey: key) }
     static func markSetUp(defaults: UserDefaults = .standard) { defaults.set(true, forKey: key) }
 }
+
+/// Todo lo que este teléfono guarda del reenvío del correo del banco: la marca de que la dirección ya existe
+/// (`BankEmailSetupStore`), los ids de borradores ya creados (`BankEmailCreatedIDsStore`) y el avance de las tres guías
+/// del reenvío (Gmail, Outlook e iCloud). «Vaciar datos», el cierre de sesión y «Eliminar cuenta» lo retiran por aquí
+/// (`DataWipeService.removeRowDerivedKeys`): sin esto, quien vaciaba la app seguía con el reenvío dado por preparado y la
+/// app volvía a preguntar al gateway por el correo de la vida anterior (hallazgo del 28-nov-2026).
+///
+/// Las claves `bankEmail.*` se barren por PREFIJO, no por lista: una clave nueva con ese prefijo entra sola. Las guías
+/// se nombran aparte porque su clave es la de `StepGuideProgressStore` (`stepGuide.progress.<guía>`).
+nonisolated enum BankEmailLocalState {
+    static let keyPrefix = "bankEmail."
+
+    static var guideProgressKeys: [String] {
+        [StepGuideProgressStore.bankEmailGmail, StepGuideProgressStore.bankEmailOutlook, StepGuideProgressStore.bankEmailICloud]
+            .map(StepGuideProgressStore.key)
+    }
+
+    static func removeAll(from defaults: UserDefaults) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(keyPrefix) {
+            defaults.removeObject(forKey: key)
+        }
+        guideProgressKeys.forEach { defaults.removeObject(forKey: $0) }
+    }
+}
