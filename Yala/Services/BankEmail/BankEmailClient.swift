@@ -3,8 +3,8 @@
 //  Yala
 //
 //  Cliente HTTP del correo del banco por reenvío (2.3) contra el gateway (`gateway/src/mail/routes.ts`):
-//    - `POST /mail/address`     → la dirección `auto+<código>@yalainbox.com`, el cupo de prueba y la confirmación de Gmail
-//                                 (el código, que Gmail ya no manda, o el enlace de confirmación).
+//    - `POST /mail/address`     → la dirección `auto+<código>@yalainbox.com` y la confirmación de Gmail (el código, que
+//                                 Gmail ya no manda, o el enlace de confirmación).
 //    - `GET  /mail/drafts`      → los movimientos que el gateway leyó de los avisos reenviados.
 //    - `POST /mail/drafts/ack`  → la app ya los creó en la Bandeja: el gateway los borra.
 //    - `POST /mail/context`     → los nombres de subcategorías y cuentas para que la lectura proponga (2.3,
@@ -32,6 +32,10 @@ enum BankEmailClientError: Error, Equatable {
 }
 
 /// Lo que devuelve `POST /mail/address`.
+///
+/// Sin cupo desde el 2026-11-29: el correo del banco es gratis y sin límite para todos. El gateway sigue mandando `pro`,
+/// `trial_limit`, `trial_used` y `skipped_quota` (fijos) para las builds viejas, que los piden; esta no los declara, así
+/// que una respuesta con ellos, sin ellos o con el cupo viejo agotado se lee igual (`CorreoBancoGratisTests`).
 struct BankEmailAddressInfo: Decodable, Equatable, Sendable {
     struct GmailConfirmation: Decodable, Equatable, Sendable {
         let code: String
@@ -56,20 +60,13 @@ struct BankEmailAddressInfo: Decodable, Equatable, Sendable {
     }
 
     let address: String
-    let pro: Bool
-    let trialLimit: Int
-    let trialUsed: Int
-    let skippedQuota: Int
     let lastReceivedAtMs: Double?
     let gmailConfirmation: GmailConfirmation?
     /// Opcional también en el JSON: un gateway sin desplegar no lo manda.
     var gmailLink: GmailLink? = nil
 
     enum CodingKeys: String, CodingKey {
-        case address, pro
-        case trialLimit = "trial_limit"
-        case trialUsed = "trial_used"
-        case skippedQuota = "skipped_quota"
+        case address
         case lastReceivedAtMs = "last_received_at_ms"
         case gmailConfirmation = "gmail_confirmation"
         case gmailLink = "gmail_link"
@@ -99,7 +96,7 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
     var client: String? = nil
     /// Aviso del banco (2.3): con qué se hizo, si el aviso lo dice (`credit_card`, `debit_card`, `account`, `wallet`).
     var accountKind: String? = nil
-    /// Lo que propuso la IA de la lectura con la lista de la persona (Pro o el cupo de prueba). Nombres de esa lista.
+    /// Lo que propuso la IA de la lectura con la lista de la persona (para todos desde el 2026-11-29). Nombres de esa lista.
     var suggestedSubcategory: String? = nil
     var suggestedSubcategoryConfidence: Double? = nil
     var suggestedAccount: String? = nil

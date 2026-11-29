@@ -159,7 +159,7 @@ export interface ReadCall {
 
 export type ReadOutcome =
   | { ok: true; reading: MailReading; usage: Usage | null; call?: ReadCall }
-  /** `providerFailed`: 5xx, 429, 408 o red. El uso del cupo se devuelve (molde de `refundQuota` del proxy). */
+  /** `providerFailed`: 5xx, 429, 408 o red. El «visto» se olvida para que un reenvío lo reintente. */
   | { ok: false; providerFailed: boolean; status: number; call?: ReadCall };
 
 export async function readBankEmail(

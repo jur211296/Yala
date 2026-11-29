@@ -1,6 +1,7 @@
 /**
  * D1 de verdad (SQLite en memoria, `node:sqlite`) con la migración del correo aplicada. Los tests del correo comprueban
- * SQL que cuenta (cupo, techo diario, «visto»), así que un fake que solo registre statements no probaría nada.
+ * SQL que cuenta (techo diario, «visto», la limpieza de `0008_correo_banco_gratis.sql`), así que un fake que solo
+ * registre statements no probaría nada.
  */
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
@@ -8,10 +9,15 @@ import { fileURLToPath } from "node:url";
 
 type Row = Record<string, unknown>;
 
+/** El SQL de una migración del gateway, para aplicarla sobre datos ya sembrados (`sqlite.exec`). */
+export function mailMigrationSql(file: string): string {
+  return readFileSync(fileURLToPath(new URL(`../migrations/${file}`, import.meta.url)), "utf8");
+}
+
 export function makeMailD1(extraSql: string[] = []): { db: D1Database; sqlite: DatabaseSync } {
   const sqlite = new DatabaseSync(":memory:");
   for (const file of ["0003_mail_forwarding.sql", "0006_mail_gmail_link.sql"]) {
-    sqlite.exec(readFileSync(fileURLToPath(new URL(`../migrations/${file}`, import.meta.url)), "utf8"));
+    sqlite.exec(mailMigrationSql(file));
   }
   sqlite.exec(
     "CREATE TABLE account_entitlements (user_id TEXT PRIMARY KEY, entitlement_product TEXT, entitlement_expires_at INTEGER, original_transaction_id TEXT NOT NULL, bound_via TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)",

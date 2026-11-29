@@ -2,8 +2,8 @@
 //  BankEmailForwardingView.swift
 //  Yala
 //
-//  «Correo del banco» (2.3): la dirección `auto+<código>@yalainbox.com` de la persona, su cupo de prueba y una guía por
-//  pasos para reenviar los avisos del banco desde Gmail, Outlook o iCloud Mail. Solo sale con los datos en la nube y
+//  «Correo del banco» (2.3): la dirección `auto+<código>@yalainbox.com` de la persona (gratis y sin cupo desde el
+//  2026-11-29) y una guía por pasos para reenviar los avisos del banco desde Gmail, Outlook o iCloud Mail. Solo sale con los datos en la nube y
 //  sesión (la fila de Ajustes la gatea `BankEmailEntryLogic.showsRow`).
 //
 //  La guía es un `YalaStepGuide`: se hace fuera de Yala, en el correo de la persona. El paso de Gmail que confirma la
@@ -275,11 +275,22 @@ final class BankEmailModel {
     /// La dirección fija de `-uitest-bank-email`: sin red ni cuenta.
     static func uiTestInfo(withGmailCode: Bool, withGmailLink: Bool = false) -> BankEmailAddressInfo {
         let now = Date.now.timeIntervalSince1970 * 1000
-        return BankEmailAddressInfo(
-            address: "auto+k7m2xq9wpb@yalainbox.com", pro: false, trialLimit: 5, trialUsed: 2, skippedQuota: 0,
-            lastReceivedAtMs: nil,
-            gmailConfirmation: withGmailCode ? .init(code: "482913765", receivedAtMs: now) : nil,
-            gmailLink: withGmailLink ? .init(url: uiTestGmailLink, receivedAtMs: now) : nil)
+        let code = withGmailCode ? #"{"code":"482913765","received_at_ms":\#(now)}"# : "null"
+        let link = withGmailLink ? #"{"url":"\#(uiTestGmailLink)","received_at_ms":\#(now)}"# : "null"
+        // La respuesta de un servidor VIEJO a una cuenta sin Pro con el cupo agotado y 10 correos sin leer (el caso de la
+        // captura de Jürgen, 29-nov-2026): así `CorreoBancoGratisUITests` distingue la pantalla sin cupo de la de antes.
+        let json = """
+        {"address":"auto+k7m2xq9wpb@yalainbox.com","pro":false,"trial_limit":5,"trial_used":5,"skipped_quota":10,
+         "last_received_at_ms":null,"gmail_confirmation":\(code),"gmail_link":\(link)}
+        """
+        do {
+            return try JSONDecoder().decode(BankEmailAddressInfo.self, from: Data(json.utf8))
+        } catch {
+            #if DEBUG
+            print("BankEmailModel: Error: la dirección de prueba no decodifica: \(error)")
+            #endif
+            return BankEmailAddressInfo(address: "auto+k7m2xq9wpb@yalainbox.com", lastReceivedAtMs: nil, gmailConfirmation: nil)
+        }
     }
 
     var info: BankEmailAddressInfo? {
@@ -405,25 +416,9 @@ struct BankEmailForwardingView: View {
                 .listRowSeparator(.hidden)
             }
 
+            // Sin cupo ni «Ver Yala Pro» desde el 2026-11-29: el correo del banco es gratis y sin límite para todos.
             YalaSettingsSection(L10n.BankEmail.addressCaption) {
                 addressContent
-            } footer: {
-                if let info = model.info {
-                    Text(BankEmailCopy.quotaLine(info))
-                        .accessibilityIdentifier("bank_email_quota")
-                }
-            }
-
-            if let info = model.info, !info.pro, info.trialUsed >= info.trialLimit {
-                YalaSettingsSection {
-                    NavigationLink {
-                        SubscriptionView(source: "bankEmail")
-                    } label: {
-                        Text(L10n.BankEmail.seePro)
-                            .foregroundStyle(.thAccentText)
-                    }
-                    .accessibilityIdentifier("bank_email_see_pro")
-                }
             }
 
             YalaSettingsSection(L10n.BankEmail.guidesCaption) {
@@ -500,19 +495,6 @@ struct BankEmailForwardingView: View {
                 .accessibilityIdentifier("bank_email_copy")
             }
         }
-    }
-}
-
-/// Textos que dependen del estado. Puros, para los tests.
-enum BankEmailCopy {
-    static func quotaLine(_ info: BankEmailAddressInfo) -> String {
-        if info.pro { return L10n.BankEmail.proLine }
-        if info.trialUsed >= info.trialLimit {
-            return info.skippedQuota > 0
-                ? L10n.BankEmail.trialExhausted + " " + L10n.BankEmail.skipped(info.skippedQuota)
-                : L10n.BankEmail.trialExhausted
-        }
-        return L10n.BankEmail.trialUsed(info.trialUsed, info.trialLimit)
     }
 }
 

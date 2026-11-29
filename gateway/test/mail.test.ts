@@ -1,7 +1,7 @@
 /**
  * Correo del banco por reenvío (2.3). Lo que fija, por gravedad si se rompiera:
- *  - el cupo de prueba: 5 correos leídos sin Pro y ni uno más; un fallo del proveedor devuelve el uso;
- *  - una dirección que no es nuestra se rechaza sin leer nada, y el código de Gmail no gasta cupo ni pasa por la IA;
+ *  - un fallo del proveedor deja reintentar el mismo aviso (sin cupo desde el 2026-11-29: `correo-banco-gratis.test.ts`);
+ *  - una dirección que no es nuestra se rechaza sin leer nada, y el código de Gmail no pasa por la IA;
  *  - la cola es de la CUENTA: `ack` con el id de otra cuenta no borra nada;
  *  - la lectura sale con su propio tope de tokens y el texto recortado (hasta reconciliar con S1);
  *  - el correo no se guarda: en D1 solo queda el movimiento.
@@ -16,7 +16,7 @@ import { MAX_TEXT_CHARS, parseMail, textForModel } from "../src/mail/mime";
 import { MAIL_READ_MAX_OUTPUT_TOKENS, parseReading, readBankEmail, type ReadOutcome } from "../src/mail/read";
 import { processIncomingMail, MAX_RAW_BYTES, MAIL_USAGE_TASK, type IncomingMail } from "../src/mail/email";
 import type { AIUsageRecord } from "../src/ai/usage";
-import { getOrCreateAddress, TRIAL_LIMIT } from "../src/mail/store";
+import { getOrCreateAddress } from "../src/mail/store";
 import { makeMailD1 } from "./mail.fakeD1";
 
 const SUB = "11111111-2222-3333-4444-555555555555";
@@ -226,40 +226,16 @@ describe("la entrada de Email Routing", () => {
     expect(rows[0].payload).not.toContain("consumo con tu Tarjeta"); // ni el asunto
   });
 
-  it("respeta el cupo de 5 correos leídos sin Pro", async () => {
-    const { env, sqlite, to } = await setup();
-    const read = vi.fn(async () => reading());
-    for (let i = 0; i < TRIAL_LIMIT; i++) {
-      const raw = BCP_PURCHASE.replace("bcp-1@example.test", `bcp-${i}@example.test`);
-      expect(await processIncomingMail(incoming(to, raw), env, { read })).toBe("draft");
-    }
-    const sixth = BCP_PURCHASE.replace("bcp-1@example.test", "bcp-6@example.test");
-    expect(await processIncomingMail(incoming(to, sixth), env, { read })).toBe("quota_exhausted");
-    expect(read).toHaveBeenCalledTimes(TRIAL_LIMIT);
-    const row = sqlite.prepare("SELECT trial_used, skipped_quota FROM mail_addresses WHERE user_id = ?").get(SUB) as Record<string, number>;
-    expect(row).toEqual({ trial_used: 5, skipped_quota: 1 });
-  });
-
-  it("un correo que no es movimiento también gasta cupo", async () => {
+  it("un correo que no es movimiento no deja nada en la cola", async () => {
     const { env, sqlite, to } = await setup();
     expect(await processIncomingMail(incoming(to, BCP_PURCHASE), env, { read: async () => reading({ isTransaction: false, amount: null, kind: null }) })).toBe("not_transaction");
-    expect((sqlite.prepare("SELECT trial_used FROM mail_addresses").get() as { trial_used: number }).trial_used).toBe(1);
+    expect(sqlite.prepare("SELECT count(*) AS n FROM mail_drafts").get()).toEqual({ n: 0 });
   });
 
-  it("con Pro no hay cupo", async () => {
-    const { env, sqlite, to } = await setup(true);
-    for (let i = 0; i < TRIAL_LIMIT + 3; i++) {
-      const raw = BCP_PURCHASE.replace("bcp-1@example.test", `p-${i}@example.test`);
-      expect(await processIncomingMail(incoming(to, raw), env, { read: async () => reading() })).toBe("draft");
-    }
-    expect((sqlite.prepare("SELECT trial_used FROM mail_addresses").get() as { trial_used: number }).trial_used).toBe(0);
-  });
-
-  it("un fallo del proveedor devuelve el cupo y deja reintentar el mismo aviso", async () => {
-    const { env, sqlite, to } = await setup();
+  it("un fallo del proveedor deja reintentar el mismo aviso", async () => {
+    const { env, to } = await setup();
     const failed: ReadOutcome = { ok: false, providerFailed: true, status: 503 };
     expect(await processIncomingMail(incoming(to, BCP_PURCHASE), env, { read: async () => failed })).toBe("provider_failed");
-    expect((sqlite.prepare("SELECT trial_used FROM mail_addresses").get() as { trial_used: number }).trial_used).toBe(0);
     expect(await processIncomingMail(incoming(to, BCP_PURCHASE), env, { read: async () => reading() })).toBe("draft");
   });
 
@@ -271,7 +247,7 @@ describe("la entrada de Email Routing", () => {
     expect(read).toHaveBeenCalledTimes(1);
   });
 
-  it("guarda el código de Gmail sin IA ni cupo", async () => {
+  it("guarda el código de Gmail sin IA", async () => {
     const { env, sqlite, to } = await setup();
     const read = vi.fn();
     const raw = rawMail({ from: "Gmail Team <forwarding-noreply@google.com>", subject: "(#123456789) Gmail Forwarding Confirmation - Receive Mail from yo@gmail.com", text: "Confirmation code: 123456789" });
@@ -341,13 +317,14 @@ describe("las rutas de la app", () => {
     return { call, sqlite };
   }
 
-  it("crea una sola dirección por cuenta y dice el cupo", async () => {
+  it("crea una sola dirección por cuenta, sin cupo", async () => {
     const { call } = await appWith();
     const a = (await (await call("POST", "/mail/address", "jwt-a")).json()) as Record<string, unknown>;
     const b = (await (await call("POST", "/mail/address", "jwt-a")).json()) as Record<string, unknown>;
     expect(a.address).toMatch(/^auto\+[a-z2-9]{10}@yalainbox\.com$/);
     expect(b.address).toBe(a.address);
-    expect(a).toMatchObject({ pro: false, trial_limit: 5, trial_used: 0, gmail_confirmation: null });
+    // Sin Pro: los cuatro campos del cupo van fijos para las builds viejas (ver `correo-banco-gratis.test.ts`).
+    expect(a).toMatchObject({ pro: true, trial_used: 0, skipped_quota: 0, gmail_confirmation: null });
   });
 
   it("sin JWT, 401", async () => {

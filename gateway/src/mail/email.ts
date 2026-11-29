@@ -1,6 +1,4 @@
 import type { Env } from "../env";
-import { conReintentoD1 } from "../d1-reintento";
-import { getAccountEntitlement, isAccountProActive } from "../db";
 import { recordUsage, usageRecord, usageSink, type AIUsageSink } from "../ai/usage";
 import { codeFromRecipient, mailConfig } from "./address";
 import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
@@ -9,14 +7,11 @@ import { notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
 import {
   countReceived,
-  countSkipped,
   forgetSeen,
   getAddressByCode,
   insertDraft,
   markSeen,
   readMailContext,
-  refundTrial,
-  reserveTrial,
   saveGmailConfirmation,
   type DraftPayload,
 } from "./store";
@@ -28,13 +23,17 @@ import {
  *   1. ¿Es nuestra la dirección? Si no, se rechaza (rebota a quien la mandó).
  *   2. Tamaño: un aviso de banco pesa unos KB; más de 256 KB se rechaza sin leerlo.
  *   3. Techo diario por dirección (50).
- *   4. La confirmación de Gmail (código y/o enlace): se guarda y termina. No pasa por la IA ni gasta cupo.
+ *   4. La confirmación de Gmail (código y/o enlace): se guarda y termina. No pasa por la IA.
  *   5. El mismo aviso dos veces (Message-ID) se lee una vez.
- *   6. Pro por CUENTA, o el cupo de prueba (5 correos leídos). Sin ninguno, no se lee: se cuenta para avisar en la app.
- *   7. La IA lee el aviso. Un fallo del proveedor devuelve el cupo y olvida el «visto» para que un reenvío lo reintente.
- *   8. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja, y se avisa al iPhone
- *      (2.3, `notify.ts`). Con la lista de la persona (`/mail/context`), la lectura del paso 7 propone además categoría
+ *   6. La IA lee el aviso. Un fallo del proveedor olvida el «visto» para que un reenvío lo reintente.
+ *   7. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja, y se avisa al iPhone
+ *      (2.3, `notify.ts`). Con la lista de la persona (`/mail/context`), la lectura del paso 6 propone además categoría
  *      y cuenta en la misma llamada.
+ *
+ * Gratis y sin cupo para todos desde el 2026-11-29 (decisión de Jürgen): ni Pro ni cupo de prueba deciden si se lee.
+ * Los frenos que quedan son los de arriba: dirección, tamaño, techo diario y duplicado. Hasta ese día había un cupo de
+ * 5 correos sin Pro, y el Pro se miraba solo por CUENTA (`account_entitlements`): el de TestFlight, que es Sandbox, nunca
+ * llega ahí en producción (`sync/entitlement.ts`), así que un tester Pro se quedaba sin leer.
  *
  * Nunca se loguea ni se guarda el correo: los logs llevan el desenlace y, como mucho, los tokens.
  */
@@ -46,7 +45,6 @@ export type MailOutcome =
   | "daily_cap"
   | "gmail_code"
   | "duplicate"
-  | "quota_exhausted"
   | "provider_failed"
   | "unreadable"
   | "not_transaction"
@@ -107,14 +105,7 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   const hash = await messageHash(mail);
   if (!(await markSeen(env, address.user_id, hash, now))) return "duplicate";
 
-  const ent = await conReintentoD1(() => getAccountEntitlement(env, address.user_id), { etiqueta: "mail-entitlement" });
-  const pro = isAccountProActive(ent, now);
-  if (!pro && !(await reserveTrial(env, address.user_id))) {
-    await countSkipped(env, address.user_id);
-    return "quota_exhausted";
-  }
-
-  // Pro o el cupo de prueba: con la lista de la persona, la MISMA lectura propone categoría y cuenta (2.3).
+  // Para todos: con la lista de la persona, la MISMA lectura propone categoría y cuenta (2.3).
   const context = await (deps.context ?? readMailContext)(env, address.user_id);
   const startedAt = Date.now();
   const outcome = await read(textForModel(mail), env, new Date(now).toISOString().slice(0, 10), context);
@@ -136,7 +127,6 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   }
   if (!outcome.ok) {
     if (outcome.providerFailed) {
-      if (!pro) await refundTrial(env, address.user_id);
       await forgetSeen(env, address.user_id, hash);
       console.log(`[mail] provider_failed status=${outcome.status}`);
       return "provider_failed";

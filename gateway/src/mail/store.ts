@@ -18,7 +18,6 @@ function d1<T>(etiqueta: string, fn: () => Promise<T>): Promise<T> {
   return conReintentoD1(fn, { etiqueta: `mail-${etiqueta}` });
 }
 
-export const TRIAL_LIMIT = 5;
 export const DAILY_CAP = 50;
 export const DRAFT_TTL_MS = 30 * 24 * 3600 * 1000;
 /** Un código de Gmail es útil unas horas: pasado un día ya no se enseña. */
@@ -28,6 +27,7 @@ export interface MailAddressRow {
   user_id: string;
   code: string;
   created_at: number;
+  /** Del cupo de prueba retirado el 2026-11-29 (`0008_correo_banco_gratis.sql`). Ya no se escriben ni se leen. */
   trial_used: number;
   skipped_quota: number;
   gmail_code: string | null;
@@ -107,28 +107,6 @@ export async function forgetSeen(env: Env, userId: string, messageHash: string):
   );
 }
 
-/** Reserva un uso del cupo de prueba. `false` si ya se gastaron los 5. */
-export async function reserveTrial(env: Env, userId: string): Promise<boolean> {
-  const res = await d1("reserve-trial", () =>
-    env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used + 1 WHERE user_id = ? AND trial_used < ?")
-      .bind(userId, TRIAL_LIMIT)
-      .run(),
-  );
-  return (res.meta?.changes ?? 0) > 0;
-}
-
-export async function refundTrial(env: Env, userId: string): Promise<void> {
-  await d1("refund-trial", () =>
-    env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used - 1 WHERE user_id = ? AND trial_used > 0").bind(userId).run(),
-  );
-}
-
-export async function countSkipped(env: Env, userId: string): Promise<void> {
-  await d1("count-skipped", () =>
-    env.DB.prepare("UPDATE mail_addresses SET skipped_quota = skipped_quota + 1 WHERE user_id = ?").bind(userId).run(),
-  );
-}
-
 /**
  * Lo que trajo el ÚLTIMO correo de Gmail: código y enlace juntos, con su hora. Uno que falte se guarda como `null`: el
  * correo nuevo es de la petición más reciente, y un código de una petición vieja ya no confirma esta.
@@ -151,7 +129,7 @@ export interface DraftPayload {
   account_last4: string | null;
   /** Con qué se hizo, si el aviso lo dice (2.3). Ausente en lo encolado antes: la app lo trata como no dicho. */
   account_kind?: "credit_card" | "debit_card" | "account" | "wallet" | null;
-  /** Lo que propuso la IA de la lista de la persona (Pro o cupo de prueba). Ausente o null: no propuso. */
+  /** Lo que propuso la IA de la lista de la persona (para todos desde el 2026-11-29). Ausente o null: no propuso. */
   suggested_subcategory?: string | null;
   suggested_subcategory_confidence?: number;
   suggested_account?: string | null;
