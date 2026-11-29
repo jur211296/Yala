@@ -49,6 +49,8 @@ extension L10n {
             case .plan: return lpf("trend.projected.source.plan")
             case .rhythm: return lpf("trend.projected.source.rhythm")
             case .scheduledOnly: return lpf("trend.projected.source.scheduled")
+            case .detectedIncome: return lpf("trend.projected.source.detectedIncome")
+            case .rhythmAndDetectedIncome: return lpf("trend.projected.source.rhythmAndDetectedIncome")
             }
         }
     }

@@ -165,7 +165,9 @@ struct FlujoConsumidoresParidadTests {
         #expect(abs(panel.incomeLeft) < 0.001, "Sin plan, los ingresos sin línea no se proyectan (P6)")
         // Falta salir: 40 de «otros» (mediana 390 − 350 que ya lleva el mes), el alquiler del 25 y lo fechado.
         #expect(abs(panel.expenseLeft - (40 + 800 + 150)) < 0.001, "Falta salir: \(panel.expenseLeft)")
-        #expect(panel.source == .rhythm, "El gasto estimado sigue nombrándose «tu ritmo de gasto»")
+        // El gasto estimado sigue nombrándose «tu ritmo de gasto», y el sueldo fijo detectado entra en el rótulo del
+        // saldo (card «Ver proyectado: el rótulo no nombra los ingresos fijos detectados», 28-nov-2026).
+        #expect(panel.source == .rhythmAndDetectedIncome)
 
         let widget = try Self.widget(e)
         #expect(abs(widget - panel.closing) < 0.001, "El widget de Saldo acaba el mes en la cifra del Panel")
@@ -203,7 +205,10 @@ struct FlujoConsumidoresParidadTests {
         #expect(abs((built.flows[Self.calendar.startOfDay(for: Self.date(2026, 12, 1))]?.income ?? 0) - 3_000) < 0.001,
                 "Diciembre: el sueldo fijo en su día")
         #expect(abs(december.reduce(0.0) { $0 + (built.flows[$1]?.income ?? 0) } - 3_000) < 0.001)
-        #expect(built.incomeSource == .scheduledOnly)
+        // El sueldo fijo detectado se nombra en el rótulo de Ingresos: antes decía «Estimado con tus pagos planificados».
+        #expect(built.incomeSource == .detectedIncome)
+        #expect(built.source(for: .income) == .detectedIncome)
+        #expect(built.source(for: .balance) == .rhythmAndDetectedIncome)
     }
 
     // MARK: - Con plan

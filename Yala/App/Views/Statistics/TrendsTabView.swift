@@ -510,6 +510,10 @@ struct TrendsTabView: View {
                     liveAnchorIsApproximate: trendsViewModel.trendLiveAnchorIsApproximate,
                     projectedPoints: isShowingProjection ? (trendsViewModel.projection?.points ?? []) : []
                 )
+                // Texto al máximo: las fechas del eje se pisaban («1 nov30 15 nov»). Las etiquetas de la gráfica se
+                // quedan en el tamaño por defecto, que es el que mide el eje para repartir sus marcas; la
+                // gráfica entera se lee con VoiceOver («Describir gráfica»).
+                .dynamicTypeSize(...DynamicTypeSize.large)
                 }
                 if isShowingProjection, let projection = trendsViewModel.projection {
                     ProjectedFlowCaption(projection: projection, currencyCode: defaultCurrencyCode)
@@ -1013,9 +1017,12 @@ struct TrendsTabView: View {
         case .cashFlowNoIncome:
             return L10n.Stats.Trends.Insight.cashFlowNoIncome
         case .weekdayPeak(let weekday, let average, let currencyCode):
+            // Espacio duro entre el símbolo y la cifra: en el SE «gastas S/» quedaba al final de una línea y la cifra en
+            // la siguiente (barrido antes de la build 7).
             return L10n.Stats.Trends.Insight.weekdayPeak(
                 weekdayName(weekday),
                 appPreferences.currency(average, currencyCode: currencyCode)
+                    .replacingOccurrences(of: " ", with: "\u{00A0}")
             )
         }
     }

@@ -8011,6 +8011,8 @@
 "cashflow.l18.month.spentShare" = "已花掉计划的%d%%";
 /* Flujo de caja: en un ingreso, lo que falta recibir */
 "cashflow.l18.row.toReceive" = "待收入";
+"cashflow.l18.row.toReceivePast" = "未收到";
+"cashflow.l18.others.left" = "还差 %@";
 /* Flujo de caja: en un ingreso, lo recibido de más */
 "cashflow.l18.row.receivedExtra" = "多收到";
 /* Flujo de caja: una línea con un monto nuevo desde un mes; %@ = «noviembre» */
@@ -8808,6 +8810,8 @@
 "trend.projected.source.plan" = "根据你的现金流计划估算";
 "trend.projected.source.rhythm" = "根据你的支出节奏估算";
 "trend.projected.source.scheduled" = "根据你的计划付款估算";
+"trend.projected.source.detectedIncome" = "根据你的计划付款和固定收入估算";
+"trend.projected.source.rhythmAndDetectedIncome" = "根据你的支出节奏和固定收入估算";
 "trend.projected.link.setup" = "用现金流计划让估算更准";
 "trend.projected.link.plan" = "查看你的现金流计划";
 "trend.projected.setupNote" = "有了计划，趋势和面板中的「显示预测」会用这些金额估算本月剩余部分。";

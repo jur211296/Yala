@@ -8011,6 +8011,8 @@
 "cashflow.l18.month.spentShare" = "Je hebt %d%% uitgegeven van wat je plande";
 /* Flujo de caja: en un ingreso, lo que falta recibir */
 "cashflow.l18.row.toReceive" = "Nog te ontvangen";
+"cashflow.l18.row.toReceivePast" = "Niet ontvangen";
+"cashflow.l18.others.left" = "Nog %@";
 /* Flujo de caja: en un ingreso, lo recibido de más */
 "cashflow.l18.row.receivedExtra" = "Extra ontvangen";
 /* Flujo de caja: una línea con un monto nuevo desde un mes; %@ = «noviembre» */
@@ -8808,6 +8810,8 @@
 "trend.projected.source.plan" = "Geschat met je kasstroomplan";
 "trend.projected.source.rhythm" = "Geschat met je uitgavenritme";
 "trend.projected.source.scheduled" = "Geschat met je geplande betalingen";
+"trend.projected.source.detectedIncome" = "Geschat met je geplande betalingen en vaste inkomsten";
+"trend.projected.source.rhythmAndDetectedIncome" = "Geschat met je uitgavenritme en vaste inkomsten";
 "trend.projected.link.setup" = "Verfijn met een kasstroomplan";
 "trend.projected.link.plan" = "Bekijk je kasstroomplan";
 "trend.projected.setupNote" = "Met je plan schat „Prognose tonen” in Trends en Panel de rest van de maand met deze bedragen.";

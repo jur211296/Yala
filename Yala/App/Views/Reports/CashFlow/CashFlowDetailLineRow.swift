@@ -253,9 +253,16 @@ struct CashFlowDetailLineRow: View {
         // estimado de la zona (decisión 31 de 2.3). Pasarse o recibir de más ya es real.
         if month.isCurrent && !isOver { return L10n.CashFlowPlan.estimateLeft }
         if lineResult.isIncome {
-            return isOver ? L10n.UXL18.receivedExtra : L10n.UXL18.toReceive
+            return Self.incomeLabel(isOver: isOver, monthIsPast: month.isPast)
         }
         return Self.expenseLabel(isOver: isOver, monthIsPast: month.isPast)
+    }
+
+    /// Un ingreso por debajo de lo planeado en un mes que ya cerró dice «Te faltó recibir», en pasado: ya no va a llegar
+    /// en ese mes. Gemelo de `expenseLabel` («Te quedan» → «Te sobró»).
+    static func incomeLabel(isOver: Bool, monthIsPast: Bool) -> String {
+        if isOver { return L10n.UXL18.receivedExtra }
+        return monthIsPast ? L10n.UXL18.toReceivePast : L10n.UXL18.toReceive
     }
 
     /// Un gasto por debajo de lo planeado en un mes que ya cerró dice «Te sobró», no «Te quedan»: ese dinero ya no se

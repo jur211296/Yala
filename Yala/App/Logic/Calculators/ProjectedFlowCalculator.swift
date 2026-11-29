@@ -36,6 +36,11 @@ enum ProjectedFlowCalculator {
         case rhythm
         /// Ni plan ni historia suficiente: solo pagos planificados y movimientos con fecha futura.
         case scheduledOnly
+        /// Sin plan, con ingresos fijos detectados en tus registros y sin gasto variable que estimar: los pagos
+        /// planificados y esos ingresos (card «Ver proyectado: el rótulo no nombra los ingresos fijos detectados»).
+        case detectedIncome
+        /// Sin plan, en el saldo: el ritmo de gasto y los ingresos fijos detectados a la vez.
+        case rhythmAndDetectedIncome
     }
 
     /// Lo que se pinta: un punto por día (o por grupo) desde hoy, la cifra al cierre y si alguna tasa fue aproximada.

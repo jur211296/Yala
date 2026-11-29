@@ -19,6 +19,8 @@ struct FlujoDetalleMesGrupoView<Fila: View>: View {
     let onToggle: () -> Void
     @ViewBuilder let fila: (CashFlowLineResult) -> Fila
 
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             cabecera
@@ -40,33 +42,30 @@ struct FlujoDetalleMesGrupoView<Fila: View>: View {
 
     private var cabecera: some View {
         Button(action: onToggle) {
-            HStack(spacing: DS.Spacing.sm) {
-                ZStack {
-                    Circle()
-                        .fill(colorHex.map { Color(hex: $0) } ?? Color.secondary.opacity(0.2))
-                        .frame(width: 28, height: 28)
-                    Image(systemName: iconName ?? "folder")
-                        .font(DS.Typography.captionSmall)
-                        .foregroundStyle(colorHex == nil ? Color.secondary : Color.white)
+            if dynamicTypeSize.isAccessibilitySize {
+                // Texto al máximo: el total baja bajo el nombre, entero, en vez de cortarse al lado.
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        icono
+                        nombre
+                        Spacer(minLength: DS.Spacing.sm)
+                        chevron
+                    }
+                    total
                 }
-                .accessibilityHidden(true)
-                Text(grupo.nombre)
-                    .font(DS.Typography.subheadlineEmphasized)
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                Spacer(minLength: DS.Spacing.sm)
-                AmountText(
-                    value: grupo.total,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.subheadlineEmphasized.monospacedDigit()
-                )
-                Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
-                    .font(DS.Typography.captionSmall.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
+                .padding(.vertical, DS.Spacing.xxs)
+                .contentShape(Rectangle())
+            } else {
+                HStack(spacing: DS.Spacing.sm) {
+                    icono
+                    nombre
+                    Spacer(minLength: DS.Spacing.sm)
+                    total
+                    chevron
+                }
+                .padding(.vertical, DS.Spacing.xxs)
+                .contentShape(Rectangle())
             }
-            .padding(.vertical, DS.Spacing.xxs)
-            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
@@ -74,6 +73,40 @@ struct FlujoDetalleMesGrupoView<Fila: View>: View {
         .accessibilityValue(isCollapsed ? L10n.UXL20D.collapsed : L10n.UXL20D.expanded)
         .accessibilityHint(L10n.FlujoDetalleMes.lineas(grupo.lineas.count))
         .accessibilityIdentifier("cashflow_group_header")
+    }
+
+    private var icono: some View {
+        ZStack {
+            Circle()
+                .fill(colorHex.map { Color(hex: $0) } ?? Color.secondary.opacity(0.2))
+                .frame(width: 28, height: 28)
+            Image(systemName: iconName ?? "folder")
+                .font(DS.Typography.captionSmall)
+                .foregroundStyle(colorHex == nil ? Color.secondary : Color.white)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private var nombre: some View {
+        Text(grupo.nombre)
+            .font(DS.Typography.subheadlineEmphasized)
+            .foregroundStyle(.primary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+    }
+
+    private var total: some View {
+        AmountText(
+            value: grupo.total,
+            currencyCode: currencyCode,
+            font: DS.Typography.subheadlineEmphasized.monospacedDigit()
+        )
+    }
+
+    private var chevron: some View {
+        Image(systemName: isCollapsed ? "chevron.down" : "chevron.up")
+            .font(DS.Typography.captionSmall.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
     }
 
     /// Lo real de cada subcategoría de una línea por categoría (la línea ya dice su total).
