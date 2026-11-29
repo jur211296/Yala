@@ -1,5 +1,5 @@
 //
-//  ArreglosFinde23CapturasUITests.swift
+//  ArreglosFinde23TextosCapturasUITests.swift
 //  YalaUITests
 //
 //  Capturas del antes y el después del lote «Arreglos 2.3 (3 de 3)». Solo guardan imágenes y no afirman nada del arreglo,
@@ -9,7 +9,7 @@
 
 import XCTest
 
-final class ArreglosFinde23CapturasUITests: XCTestCase {
+final class ArreglosFinde23TextosCapturasUITests: XCTestCase {
     private var dir: String? { ProcessInfo.processInfo.environment["YALA_CAPTURE_DIR"].flatMap { $0.isEmpty ? nil : $0 } }
     private var prefix: String { ProcessInfo.processInfo.environment["YALA_CAPTURE_PREFIX"] ?? "despues" }
 
