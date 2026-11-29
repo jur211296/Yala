@@ -133,7 +133,8 @@ struct ResumenAccion: Equatable, Identifiable {
     var count: Int = 0
     var until: Date? = nil
     var percent: Double = 0
-    /// `amount` lleva «≈»: hoy solo el promedio diario de `.spendingUp`.
+    /// `amount` lleva «≈». El promedio diario de `.spendingUp` lo trae de su entrada; lo que falta pagar y las cifras de un
+    /// presupuesto los pone `Commitments.markingApproximate`.
     var isApproximate: Bool = false
 
     var id: String {

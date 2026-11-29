@@ -311,7 +311,8 @@ struct BudgetsListView: View {
                             summary: summary,
                             currencyCode: summary.budget.currencyCode,
                             showsDaysLeft: sectionDaysLeft(section) == nil,
-                            showsRemainingLabel: !sectionShowsRemainingLabel(section) || sectionIsClosed(section) == nil
+                            showsRemainingLabel: !sectionShowsRemainingLabel(section) || sectionIsClosed(section) == nil,
+                            spentApproximateMagnitude: viewModel.spentApproximateMagnitudes[summary.budget.persistentModelID] ?? 0
                         )
                         // Clic secundario en el iPad, pulsación larga en el iPhone: el editor de siempre.
                         .contextMenu {

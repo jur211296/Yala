@@ -88,6 +88,24 @@ final class BudgetsViewModel {
 
     /// Budgets grouped by status
     var groupedBudgets: [(status: BudgetStatus, budgets: [BudgetSummary])] = []
+
+    /// Cuánto de lo gastado de cada presupuesto de `groupedBudgets` salió de una tasa aproximada (suma de magnitudes). La
+    /// fila decide con `ApproximateMarkThreshold` el «≈» de cada cifra que enseña (lo gastado y lo que queda o lo que te
+    /// pasaste), contra esa cifra. Aparte de `BudgetSummary` para no cambiar el modelo que comparten más pantallas.
+    private(set) var spentApproximateMagnitudes: [PersistentIdentifier: Double] = [:]
+
+    /// Qué cifras de la fila de un presupuesto llevan «≈»: lo gastado, contra lo gastado, y lo que queda (o lo que te
+    /// pasaste), contra su valor absoluto, que es lo que se enseña en grande (`ApproximateMarkThreshold`). La misma regla
+    /// que «Para decidir hoy» del Resumen (`BudgetAtRisk.marksApproximate(shown:)`).
+    static func rowApproximateMarks(
+        limit: Double, spent: Double, approximateMagnitude: Double
+    ) -> (spent: Bool, remaining: Bool) {
+        let remaining = BudgetRemainingLogic.remaining(limit: limit, spent: spent)
+        return (
+            ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: spent),
+            ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: remaining)
+        )
+    }
     /// `true` tras la primera carga de la lista (card 1jvv): antes, una lista vacía es «aún no ha cargado», no «sin
     /// presupuestos», y el relevo con el vacío no se anima.
     private(set) var hasLoadedOnce = false
@@ -399,7 +417,8 @@ final class BudgetsViewModel {
         budgets: [Budget],
         transactions: [TransactionItem],
         accounts: [Account],
-        defaultCurrencyCode: String
+        defaultCurrencyCode: String,
+        converter: CurrencyConverting? = nil
     ) {
         // Use budgets as-is (already filtered by BudgetsListView)
         // Neteo del bridge de grupos construido UNA vez del set amplio recibido.
@@ -407,13 +426,20 @@ final class BudgetsViewModel {
             GroupBridgeStatsAdjustment.build(from: transactions, context: $0)
         } ?? .none
         // Calculate summary for each budget
+        var approximateMagnitudes: [PersistentIdentifier: Double] = [:]
         let summaries = budgets.compactMap { budget -> BudgetSummary? in
-            let spent = getBudgetSpending(
+            // La misma suma que `getBudgetSpending`, con la calidad de cada conversión para el «≈» de lo gastado.
+            let checked = Self.calculateSpendingChecked(
                 budget: budget,
                 transactions: transactions,
-                defaultCurrencyCode: defaultCurrencyCode,
-                adjustment: adjustment
+                interval: getBudgetDateInterval(budget: budget),
+                adjustment: adjustment,
+                converter: converter
             )
+            let spent = checked.spent
+            if checked.approximateMagnitude > 0 {
+                approximateMagnitudes[budget.persistentModelID] = checked.approximateMagnitude
+            }
             let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
             let daysRemaining = getDaysRemaining(budget: budget)
             let spentToday = Self.calculateSpentToday(
@@ -439,6 +465,8 @@ final class BudgetsViewModel {
                 spentToday: spentToday
             )
         }
+
+        if approximateMagnitudes != spentApproximateMagnitudes { spentApproximateMagnitudes = approximateMagnitudes }
 
         // Group by status
         let grouped = Dictionary(grouping: summaries) { $0.status }
@@ -801,11 +829,30 @@ final class BudgetsViewModel {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting? = nil
     ) -> Double {
+        calculateSpendingChecked(
+            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment, converter: converter
+        ).spent
+    }
+
+    /// `calculateSpending` y la parte de lo gastado que salió de una tasa aproximada (suma de magnitudes, el numerador
+    /// de `ApproximateMarkThreshold`). La misma suma: lo que cambia es que cada conversión dice su calidad.
+    static func calculateSpendingChecked(
+        budget: Budget,
+        transactions: [TransactionItem],
+        interval: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        converter: CurrencyConverting? = nil
+    ) -> (spent: Double, approximateMagnitude: Double) {
         let filtered = filterTransactions(transactions, forBudget: budget, in: interval, adjustment: adjustment)
 
-        return filtered.reduce(0.0) { sum, tx in
-            sum + abs(budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
+        var spent = 0.0
+        var approximate = 0.0
+        for tx in filtered {
+            let checked = budgetAmountChecked(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter)
+            spent += abs(checked.value)
+            approximate += checked.approximateMagnitude
         }
+        return (spent, approximate)
     }
 
     /// Lo gastado HOY en el presupuesto, con la misma regla que `calculateSpending` y recortado a su período. 0 si hoy no
@@ -837,18 +884,31 @@ final class BudgetsViewModel {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting? = nil
     ) -> Double {
+        budgetAmountChecked(of: tx, in: budgetCurrencyCode, adjustment: adjustment, converter: converter).value
+    }
+
+    /// `budgetAmount` y cuánto de él salió de una tasa aproximada: en la misma divisa, nada; convertido, todo si la tasa
+    /// actual no es exacta (`convertCheckedWithLatestRate`).
+    @MainActor
+    static func budgetAmountChecked(
+        of tx: TransactionItem,
+        in budgetCurrencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        converter: CurrencyConverting? = nil
+    ) -> (value: Double, approximateMagnitude: Double) {
         // Monto nativo YA neteado a `-myShare` para la pata real Caso A (identidad en el resto).
         let native = adjustment.amount(tx)
         if tx.currencyCode == budgetCurrencyCode {
-            return native
+            return (native, 0)
         }
         let resolvedConverter = converter ?? CurrencyConverter.shared
-        let converted = resolvedConverter.convertWithLatestRate(
+        let outcome = resolvedConverter.convertCheckedWithLatestRate(
             Decimal(native),
             from: tx.currencyCode,
             to: budgetCurrencyCode
         )
-        return NSDecimalNumber(decimal: converted).doubleValue
+        let value = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (value, outcome.quality.isExact ? 0 : abs(value))
     }
 
     // MARK: - Budget Status Determination

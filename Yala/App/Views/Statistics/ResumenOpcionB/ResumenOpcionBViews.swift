@@ -352,7 +352,7 @@ struct ResumenDecidirSeccion: View {
         case .budgetAtRisk(let name):
             return ResumenOpcionBText.Decide.budgetAtRiskTitle(name, percent: L10n.UXL11D.percent(action.percent))
         case .toPay:
-            return ResumenOpcionBText.Decide.toPayTitle(money(action.amount))
+            return ResumenOpcionBText.Decide.toPayTitle(money(action.amount, isEstimate: action.isApproximate))
         case .spendingUp:
             return ResumenOpcionBText.Decide.spendingUpTitle(L10n.UXL11D.percent(action.percent))
         }
@@ -363,12 +363,14 @@ struct ResumenDecidirSeccion: View {
         switch action.kind {
         case .budgetOver:
             let currency = action.budget?.currencyCode
-            return ResumenOpcionBText.Decide.budgetOverDetail(amount: money(action.amount, currency), until: until ?? "")
+            return ResumenOpcionBText.Decide.budgetOverDetail(
+                amount: money(action.amount, currency, isEstimate: action.isApproximate), until: until ?? "")
         case .budgetAtRisk:
             let currency = action.budget?.currencyCode
             if let perDay = action.budget?.perDay {
                 return ResumenOpcionBText.Decide.budgetPerDay(
-                    remaining: money(action.amount, currency), perDay: money(perDay, currency), until: until ?? "")
+                    remaining: money(action.amount, currency, isEstimate: action.isApproximate),
+                    perDay: money(perDay, currency, isEstimate: action.isApproximate), until: until ?? "")
             }
             return ResumenOpcionBText.Decide.budgetSpent(until: until ?? "")
         case .toPay:

@@ -16,6 +16,17 @@ struct BudgetRowView: View {
     var showsDaysLeft = true
     /// «Te quedan» sobre la cifra; la lista lo quita cuando ya lo dice el título de la sección.
     var showsRemainingLabel = true
+    /// Cuánto de lo gastado salió de una tasa aproximada (`BudgetsViewModel.spentApproximateMagnitudes`): cada cifra de la
+    /// fila decide su «≈» contra lo que enseña.
+    var spentApproximateMagnitude: Double = 0
+
+    private var approximateMarks: (spent: Bool, remaining: Bool) {
+        BudgetsViewModel.rowApproximateMarks(
+            limit: summary.budget.limitAmount, spent: summary.spent, approximateMagnitude: spentApproximateMagnitude)
+    }
+
+    private var spentIsApproximate: Bool { approximateMarks.spent }
+    private var remainingIsApproximate: Bool { approximateMarks.remaining }
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -77,7 +88,8 @@ struct BudgetRowView: View {
                             currencyCode: currencyCode,
                             daysRemaining: summary.daysRemaining,
                             alignment: .trailingUnlessStacked(dynamicTypeSize),
-                            showsLabel: showsRemainingLabel
+                            showsLabel: showsRemainingLabel,
+                            isEstimate: remainingIsApproximate
                         )
                     }
                 }
@@ -133,7 +145,8 @@ struct BudgetRowView: View {
             spent: summary.spent,
             limit: summary.budget.limitAmount,
             currencyCode: currencyCode,
-            suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil
+            suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil,
+            spentIsEstimate: spentIsApproximate
         )
     }
 
@@ -155,14 +168,14 @@ struct BudgetRowView: View {
         let limit = summary.budget.limitAmount
         let label = BudgetRemainingLogic.figureLabel(limit: limit, spent: summary.spent, daysRemaining: summary.daysRemaining)
         let amount = appPreferences.currency(abs(BudgetRemainingLogic.remaining(limit: limit, spent: summary.spent)),
-                                             currencyCode: currencyCode)
+                                             currencyCode: currencyCode, isEstimate: remainingIsApproximate)
         return "\(L10n.UXL9.figureLabel(label)) \(amount)"
     }
 
     // MARK: - Formatters
 
     private var formattedSpent: String {
-        appPreferences.currency(summary.spent, currencyCode: currencyCode)
+        appPreferences.currency(summary.spent, currencyCode: currencyCode, isEstimate: spentIsApproximate)
     }
 
     private var formattedLimit: String {
