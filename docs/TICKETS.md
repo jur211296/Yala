@@ -52,7 +52,8 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-29-memoria-por-ciclo-ruidosa-en-la-suite-entera | backlog | tickets/backlog/2026-11-29-memoria-por-ciclo-ruidosa-en-la-suite-entera.md |
 | 2026-11-27-arreglos-finde-idioma-bienvenida-y-tutoriales | done | tickets/done/2026-11-27-arreglos-finde-idioma-bienvenida-y-tutoriales.md |
 | 2026-11-27-finde-cuenta-y-gateway | done | tickets/done/2026-11-27-finde-cuenta-y-gateway.md |
-| 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se | backlog | tickets/backlog/2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se.md |
+| 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se | done | tickets/done/2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se.md |
+| 2026-11-29-textos-grandes-panel-y-registro | done | tickets/done/2026-11-29-textos-grandes-panel-y-registro.md |
 | 2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande | done | tickets/done/2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande.md |
 | 2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco | done | tickets/done/2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco.md |
 | 2026-11-28-avisos-14-y-30-dias-de-un-pago-no-llegan | done | tickets/done/2026-11-28-avisos-14-y-30-dias-de-un-pago-no-llegan.md |

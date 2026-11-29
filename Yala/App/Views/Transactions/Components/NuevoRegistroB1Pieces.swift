@@ -121,6 +121,78 @@ struct AmountWithEstimateLayout: Layout {
     }
 }
 
+// MARK: - La cápsula de moneda y el monto
+
+/// «S/ ▾» (primer hijo) y el campo del monto (segundo), centrados en vertical uno junto al otro, como el `HStack` de
+/// siempre. Con `stacksWhenTight` (texto de accesibilidad) y sin ancho para los dos en `maxWidth`, la cápsula va encima
+/// del monto, los dos centrados: con CHF a AccessibilityXL «Fr. ▾ 1,249.50» pasaba el ancho de la pantalla. Los mismos
+/// hijos en las dos formas, así el campo no pierde el foco ni lo escrito al cambiar.
+struct AmountCapsuleRowLayout: Layout {
+    var spacing: CGFloat = DS.Spacing.sm
+    var stacksWhenTight = false
+    /// El ancho de la fila. Hace falta aparte porque quien la mide (`AmountWithEstimateLayout`) le propone `.unspecified`.
+    var maxWidth: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        if isInline(sizes, proposal: proposal) {
+            let width = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(0, sizes.count - 1))
+            return CGSize(width: width, height: sizes.map(\.height).max() ?? 0)
+        }
+        let height = sizes.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, sizes.count - 1))
+        return CGSize(width: sizes.map(\.width).max() ?? 0, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        if isInline(sizes, proposal: proposal) {
+            let total = sizes.map(\.width).reduce(0, +) + spacing * CGFloat(max(0, sizes.count - 1))
+            var x = bounds.midX - total / 2
+            for (subview, size) in zip(subviews, sizes) {
+                subview.place(at: CGPoint(x: x, y: bounds.midY - size.height / 2), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+        } else {
+            var y = bounds.minY
+            for (subview, size) in zip(subviews, sizes) {
+                subview.place(at: CGPoint(x: bounds.midX - size.width / 2, y: y), proposal: ProposedViewSize(size))
+                y += size.height + spacing
+            }
+        }
+    }
+
+    private func isInline(_ sizes: [CGSize], proposal: ProposedViewSize) -> Bool {
+        guard stacksWhenTight else { return true }
+        let available = [proposal.width, maxWidth].compactMap { $0 }.filter { $0.isFinite && $0 > 0 }.min()
+        guard let available else { return true }
+        return AmountCapsuleRowFit.isInline(widths: sizes.map(\.width), spacing: spacing, available: available)
+    }
+}
+
+/// La regla de la fila «S/ ▾ 1,249.50» con texto de accesibilidad: en fila si caben los dos, si no apilada; y el tamaño
+/// de letra del monto que cabe solo en el ancho de la fila.
+nonisolated enum AmountCapsuleRowFit {
+    static func isInline(widths: [CGFloat], spacing: CGFloat, available: CGFloat) -> Bool {
+        widths.reduce(0, +) + spacing * CGFloat(max(0, widths.count - 1)) <= available
+    }
+
+    /// Lo que baja la letra del monto como mucho para seguir en fila junto a la cápsula; si haría falta más, se apila.
+    static let minimumInlineRatio: CGFloat = 0.7
+
+    /// El tamaño de letra del monto. `preferred`: el de siempre. `widthPerPoint`: lo que mide el texto del monto por punto
+    /// de letra. `rowWidth` y `capsuleWidth`: los anchos medidos; `margin`, el aire para el cursor. Si cabe en fila, el de
+    /// siempre; si cabe en fila bajando hasta `minimumInlineRatio`, ese; si no, el que cabe solo en el ancho de la fila
+    /// (apilado bajo la cápsula). Sin anchos medidos, el de siempre; nunca más grande.
+    static func fontSize(preferred: CGFloat, widthPerPoint: CGFloat, rowWidth: CGFloat, capsuleWidth: CGFloat,
+                         spacing: CGFloat, margin: CGFloat) -> CGFloat {
+        guard rowWidth > 0, widthPerPoint > 0 else { return preferred }
+        let inline = floor((rowWidth - capsuleWidth - spacing - margin) / widthPerPoint)
+        if inline >= preferred { return preferred }
+        if capsuleWidth > 0, inline >= preferred * minimumInlineRatio { return inline }
+        return min(preferred, floor((rowWidth - margin) / widthPerPoint))
+    }
+}
+
 // MARK: - Chips neutros de la fila de abajo
 
 /// Un chip de la fila de abajo como valor ya puesto: cápsula neutra (`.thCard`), texto principal y solo el icono en su

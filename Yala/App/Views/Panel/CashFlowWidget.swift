@@ -774,7 +774,15 @@ struct CashFlowWidget: View {
                                 dataPointCount: activeChartData.count
                             )
 
-                            AxisValueLabel(anchor: anchor) {
+                            // Las etiquetas que se pisarían se quitan con sus marcos de verdad, quedándose antes la
+                            // primera y la última: «22 nov» y «29 nov» se pisaban también con texto normal (Swift Charts
+                            // mete la última dentro del borde y crece hacia la de al lado). Los datos no cambian.
+                            AxisValueLabel(
+                                anchor: anchor,
+                                collisionResolution: .greedy(
+                                    priority: date == centeredDates.first || date == centeredDates.last ? 1 : 0,
+                                    minimumSpacing: DS.Spacing.xs)
+                            ) {
                                 Text(smartAxisLabel(for: date))
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(.thSecondaryText)

@@ -48,7 +48,11 @@ struct ScheduledPaymentsWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: size == .small)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        // Como mínimo el alto de la pareja, y lo que le dé la fila del par si su pareja crece (texto grande): con el alto
+        // fijo, Presupuestos crecía a su lado y el par quedaba desparejo.
+        .frame(minHeight: size == .small ? WidgetSize.smallHeight : nil)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel_scheduled_card")
     }
 
     // MARK: - Small Layout (PP2-06b)

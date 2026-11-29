@@ -43,14 +43,16 @@ struct FlujoDetalleMesGrupoView<Fila: View>: View {
     private var cabecera: some View {
         Button(action: onToggle) {
             if dynamicTypeSize.isAccessibilitySize {
-                // Texto al máximo: el total baja bajo el nombre, entero, en vez de cortarse al lado.
+                // Texto al máximo: el total baja bajo el nombre, entero, en vez de cortarse al lado; y el icono sube
+                // encima del nombre, que a su lado se quedaba sin ancho y se partía con guion («Alimen-tación»), como
+                // los nombres de línea del mes.
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     HStack(spacing: DS.Spacing.sm) {
                         icono
-                        nombre
                         Spacer(minLength: DS.Spacing.sm)
                         chevron
                     }
+                    nombre
                     total
                 }
                 .padding(.vertical, DS.Spacing.xxs)
@@ -87,11 +89,15 @@ struct FlujoDetalleMesGrupoView<Fila: View>: View {
         .accessibilityHidden(true)
     }
 
+    /// Con texto de accesibilidad, en las líneas que necesite y sin pasar de `accessibility2`: con el texto al máximo una
+    /// palabra larga («Entretenimiento») no cabe entera en el ancho de un iPhone SE y se partiría con guion.
     private var nombre: some View {
         Text(grupo.nombre)
             .font(DS.Typography.subheadlineEmphasized)
             .foregroundStyle(.primary)
-            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 2)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
     }
 
     private var total: some View {
