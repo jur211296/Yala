@@ -95,6 +95,32 @@ struct EmpujonFinDeArranqueTests {
         try await Task.sleep(for: .milliseconds(250))
     }
 
+    /// Los dos contadores del PROCESO que entran en la firma del Panel (`StoreSaveCounter`, `StoreRemoteChangeCounter`).
+    private func contadoresDelProceso() -> (guardados: Int, remotos: Int) {
+        (StoreSaveCounter.shared.count, StoreRemoteChangeCounter.shared.count)
+    }
+
+    /// `settle`, pero solo da la carga por buena si ningún guardado ni aviso de la nube del proceso llegó mientras se hacía.
+    ///
+    /// Esos contadores son del proceso entero: en la suite completa, un guardado tardío de otra suite (una tarea que guarda
+    /// después de que su test acabó, o el eco `.NSPersistentStoreRemoteChange` de un guardado, que llega en otro hilo)
+    /// puede caer entre la firma de la carga y el empujón. Entonces el Panel hace bien en recargar: el mundo cambió. Se
+    /// vio el 28-nov-2026 (ticket `empujon-fin-de-arranque-rojo-en-suite-completa`): 0 empujones absorbidos y un cálculo
+    /// de más en la suite completa, verde sola. La precondición del caso es «nada cambió», así que se comprueba en vez de
+    /// suponerla: si algo se movió, se vuelve a cargar. Entre la comprobación y el empujón no hay ningún `await`, así que
+    /// nada puede colarse.
+    private func settleEnCalma(_ viewModel: PanelViewModel) async throws {
+        var movido: [String] = []
+        for _ in 0..<6 {
+            let antes = contadoresDelProceso()
+            try await settle(viewModel)
+            let despues = contadoresDelProceso()
+            if despues == antes { return }
+            movido.append("guardados \(antes.guardados)→\(despues.guardados), nube \(antes.remotos)→\(despues.remotos)")
+        }
+        Issue.record("El proceso no dejó de guardar en seis cargas seguidas: \(movido.joined(separator: "; "))")
+    }
+
     /// Lo que hace el arranque (paso 19) y lo que oye el Panel (`PanelDataObservers`).
     private func empujon(_ viewModel: PanelViewModel) {
         EmpujonFinDeArranque.subir(session)
@@ -104,7 +130,7 @@ struct EmpujonFinDeArranqueTests {
     @Test("Con el Panel cargado, el empujón no pide otro cálculo y volver al Panel no recarga")
     func panelCargado_elEmpujonNoRecalcula() async throws {
         let (viewModel, _) = try await makePanel()
-        try await settle(viewModel)
+        try await settleEnCalma(viewModel)
         let empezados = viewModel.debugCalculationsStarted
         let absorbidos = viewModel.debugEmpujonesAbsorbidos
 
@@ -121,14 +147,25 @@ struct EmpujonFinDeArranqueTests {
     func aMitadDeLaCarga_unSoloCalculo() async throws {
         // Varios tramos de lectura (`transactionSliceSize`), para que la carga dure y el empujón caiga dentro.
         let (viewModel, _) = try await makePanel(movimientos: PanelViewModel.transactionSliceSize * 3 + 10)
-        let empezados = viewModel.debugCalculationsStarted
-        let terminados = viewModel.debugCalculationRuns
-
-        viewModel.reloadAndRecalculate()
-        for _ in 0..<500 where !viewModel.debugHayCargaEnCurso {
-            try await Task.sleep(for: .milliseconds(1))
+        // Como en `settleEnCalma`: si un guardado o un aviso del proceso cae entre la firma de la carga y el empujón, el
+        // Panel hace bien en recargar y el caso no mide lo que dice; se espera a que la carga termine y se repite.
+        var empezados = 0
+        var terminados = 0
+        var enCalma = false
+        for _ in 0..<6 {
+            empezados = viewModel.debugCalculationsStarted
+            terminados = viewModel.debugCalculationRuns
+            let antes = contadoresDelProceso()
+            viewModel.reloadAndRecalculate()
+            for _ in 0..<500 where !viewModel.debugHayCargaEnCurso {
+                try await Task.sleep(for: .milliseconds(1))
+            }
+            try #require(viewModel.debugHayCargaEnCurso, "la carga por tramos no llegó a empezar")
+            if contadoresDelProceso() == antes { enCalma = true; break }
+            try await waitForCompleted(viewModel, reaching: terminados + 1)
+            try await Task.sleep(for: .milliseconds(250))
         }
-        try #require(viewModel.debugHayCargaEnCurso, "la carga por tramos no llegó a empezar")
+        try #require(enCalma, "el proceso no dejó de guardar en seis cargas seguidas")
         empujon(viewModel)
         try await waitForCompleted(viewModel, reaching: terminados + 1)
         try await Task.sleep(for: .milliseconds(500))

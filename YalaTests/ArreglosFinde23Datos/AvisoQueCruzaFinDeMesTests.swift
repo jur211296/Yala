@@ -98,9 +98,11 @@ struct AvisoQueCruzaFinDeMesTests {
         #expect(Self.dueDates(params, daysBefore: 1, today: Self.date(2026, 11, 30)).count == 1)
     }
 
+    /// Desde el 29-nov-2026 el tope es 30 (la antelación más larga del editor); 14 y 30 avisan y los fija
+    /// `AvisosCatorceYTreintaDiasTests`. Aquí queda lo que sigue fuera: más de 30 y el cero.
     @Test func antelacionFueraDelTope_noAvisa_comoAntes() {
         let params = Self.monthly(day: 15, anchor: Self.date(2026, 12, 15), createdAt: Self.date(2026, 6, 1))
-        #expect(Self.dueDates(params, daysBefore: 14, today: Self.date(2026, 12, 1)).isEmpty)
+        #expect(Self.dueDates(params, daysBefore: 31, today: Self.date(2026, 11, 14)).isEmpty)
         #expect(Self.dueDates(params, daysBefore: 0, today: Self.date(2026, 12, 15)).isEmpty)
     }
 

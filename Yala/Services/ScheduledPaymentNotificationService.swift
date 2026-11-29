@@ -575,10 +575,12 @@ final class ScheduledPaymentNotificationService {
 /// mes de hoy perdía todo aviso que cruza el fin de mes: el 30 de noviembre, el pago del 1 de diciembre; el 31, el del
 /// día 1; el 26 de febrero, el del 1 de marzo. Un solo mes por llamada, así que una fecha no puede salir dos veces.
 ///
-/// Conserva el tope histórico de una semana: una antelación de más de 7 días no avisa. El editor ofrece 14 y 30, y ya
-/// no avisaban antes de este cambio (la ventana de 7 días del cálculo viejo); queda anotado aparte, no se cambia aquí.
+/// El tope es la antelación más larga que ofrece el editor (30 días). Hasta el 29-nov-2026 era una semana, herencia de
+/// la ventana de 7 días del cálculo viejo, y las opciones «14» y «30» del editor se guardaban pero nunca avisaban. El
+/// tope solo protege de un valor que no salió del editor (un dato raro que bajó por la nube): el cálculo en sí no
+/// depende de él, porque siempre mira un único mes, el del día objetivo.
 enum ScheduledPaymentUpcomingNoticeLogic {
-    static let maxDaysBefore = 7
+    static let maxDaysBefore = 30
 
     static func dueDates(
         params: ScheduledPaymentDateCalculator.PaymentParams,
