@@ -36,14 +36,17 @@ struct CashFlowDetailLineRow: View {
         } label: {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
                 AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.sm) {
-                    categoryIcon
-                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                        Text(lineResult.name)
-                            .font(DS.Typography.headline)
-                            .foregroundStyle(.primary)
-                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
-                        subtitle
-                        limitCaption
+                    // Con texto de accesibilidad el icono va encima del nombre: a su lado, el nombre se quedaba sin
+                    // ancho y se partía con guion («Manteni-miento», «Super-mercados»). A tamaño normal, en fila.
+                    if dynamicTypeSize.isAccessibilitySize {
+                        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                            categoryIcon
+                            lineTexts
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        categoryIcon
+                        lineTexts
                     }
                 } trailing: {
                     trailingFigure
@@ -87,6 +90,21 @@ struct CashFlowDetailLineRow: View {
                 }
                 .accessibilityIdentifier("cashflow_line_delete")
             }
+        }
+    }
+
+    /// Nombre de la línea, pagos y límite. Con texto de accesibilidad, el nombre en las líneas que necesite, sin el icono
+    /// al lado y sin pasar de `accessibility2`: con el texto al máximo, «Mantenimiento» pide ~340 pt y la tarjeta de un
+    /// iPhone SE tiene ~290, así que se partía con guion aunque tuviera todo el ancho (medido en las capturas del lote).
+    private var lineTexts: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(lineResult.name)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 3 : 1)
+                .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+            subtitle
+            limitCaption
         }
     }
 

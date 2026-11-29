@@ -61,7 +61,31 @@ nonisolated enum BankNoticeStatus: Equatable {
 
 /// Un aviso de ejemplo por banco, para «Probar con un aviso de ejemplo»: corre la lectura sin guardar nada. Son los
 /// formatos de las reglas (`BankNoticeRules`), con cifras ficticias.
+///
+/// `text(for:)` es lo que LEE la prueba, y va en español: las reglas solo entienden los avisos de los bancos de Perú, que
+/// llegan en español. Lo que se ENSEÑA va en el idioma de la app (`BankNoticeChoiceLogic.displayText`) con las mismas
+/// piezas (`parts(for:)`), así que el resultado de la prueba casa con el texto que se ve.
 nonisolated enum BankNoticeSamples {
+    /// Lo que no se traduce de un ejemplo: el importe con su moneda, el comercio o la persona, y los cuatro últimos
+    /// dígitos de la tarjeta (vacío si el aviso no la nombra).
+    struct Parts: Equatable {
+        let amount: String
+        let who: String
+        let card: String
+    }
+
+    static func parts(for bank: BankNoticeBank) -> Parts {
+        switch bank {
+        case .bcp: return Parts(amount: "S/ 45.90", who: "TAMBO+ MIRAFLORES", card: "4821")
+        case .yape: return Parts(amount: "S/ 10.00", who: "JUAN PEREZ", card: "")
+        case .plin: return Parts(amount: "S/ 15.00", who: "ANA TORRES", card: "")
+        case .interbank: return Parts(amount: "S/ 32.50", who: "WONG BENAVIDES", card: "1234")
+        case .bbva: return Parts(amount: "S/ 58.00", who: "PLAZA VEA SURCO", card: "5678")
+        case .scotiabank: return Parts(amount: "S/ 120.00", who: "PRIMAX JAVIER PRADO", card: "9012")
+        case .other: return Parts(amount: "S/ 25.00", who: "STARBUCKS LARCOMAR", card: "3456")
+        }
+    }
+
     static func text(for bank: BankNoticeBank) -> String {
         switch bank {
         case .bcp:

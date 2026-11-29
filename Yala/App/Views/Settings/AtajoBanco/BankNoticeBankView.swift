@@ -56,11 +56,20 @@ struct BankNoticeBankView: View {
             regionCode: Locale.current.region?.identifier, mainCurrencyCode: appPreferences.defaultCurrencyCode.rawValue)
     }
 
-    /// El aviso de ejemplo, en la moneda que toca: soles con los bancos de Perú; si no, la principal de Yala.
+    /// El aviso de ejemplo que LEE la prueba, en la moneda que toca: soles con los bancos de Perú; si no, la principal de
+    /// Yala. En español: las reglas solo entienden español.
     private var sampleText: String {
         BankNoticeChoiceLogic.sampleText(
             for: bank, regionCode: Locale.current.region?.identifier,
             mainCurrencyCode: appPreferences.defaultCurrencyCode.rawValue)
+    }
+
+    /// El mismo aviso tal como se ENSEÑA: en el idioma de la app, con el mismo importe, comercio y tarjeta.
+    private var sampleDisplayText: String {
+        BankNoticeChoiceLogic.displayText(
+            for: bank, regionCode: Locale.current.region?.identifier,
+            mainCurrencyCode: appPreferences.defaultCurrencyCode.rawValue,
+            text: { L10n.CapturaAtajoParte2.Bank.sample($0, $1) })
     }
 
     private var name: String { Self.displayName(bank, offersPeruvianBanks: offersPeruvianBanks) }
@@ -334,12 +343,13 @@ struct BankNoticeBankView: View {
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.thSecondaryText)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(sampleText.replacingOccurrences(of: "\n", with: " · "))
+                Text(sampleDisplayText.replacingOccurrences(of: "\n", with: " · "))
                     .font(DS.Typography.labelSmall)
                     .foregroundStyle(.thSecondaryText)
                     .padding(DS.Spacing.sm)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: DS.Radius.md).fill(Color(uiColor: .tertiarySystemFill)))
+                    .accessibilityIdentifier("bank_notice_sample")
                 if let testResult {
                     Label(testResult, systemImage: "text.viewfinder")
                         .font(DS.Typography.bodyBold)

@@ -57,6 +57,15 @@
 "atajoParte2.bank.test.section" = "用示例通知试一试";
 "atajoParte2.bank.test.detail" = "读取一条 %@ 的示例通知，让你看到结果。不会保存任何内容。";
 "atajoParte2.bank.test.button" = "试一试";
+"atajoParte2.bank.sample.yourBank" = "你的银行";
+"atajoParte2.bank.sample.cardTitle" = "银行卡消费";
+"atajoParte2.bank.sample.other" = "你用尾号 ****%3$@ 的卡在 %2$@ 支付了 %1$@。";
+"atajoParte2.bank.sample.bcp" = "你用 BCP 借记卡 ****%3$@ 在 %2$@ 消费了 %1$@。";
+"atajoParte2.bank.sample.yape" = "Yape！%2$@ 向你付款 %1$@";
+"atajoParte2.bank.sample.plin" = "你通过 Plin 向 %2$@ 转账 %1$@。";
+"atajoParte2.bank.sample.interbank" = "用你的卡 ****%3$@ 在 %2$@ 消费 %1$@。";
+"atajoParte2.bank.sample.bbva" = "用你的卡 ****%3$@ 在 %2$@ 消费 %1$@，已批准。";
+"atajoParte2.bank.sample.scotiabank" = "用你的卡 ****%3$@ 在 %2$@ 扣款 %1$@。";
 "atajoParte2.bank.test.expense" = "在 %2$@ 支出 %1$@";
 "atajoParte2.bank.test.income" = "来自 %2$@ 的收入 %1$@";
 "atajoParte2.bank.test.amountOnly" = "交易 %@";

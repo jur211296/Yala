@@ -134,6 +134,12 @@ extension L10n {
             static var testSection: String { string("bank.test.section") }
             static func testDetail(_ bank: String) -> String { format("bank.test.detail", bank) }
             static var testButton: String { string("bank.test.button") }
+            /// El aviso de ejemplo en el idioma de la app (`BankNoticeChoiceLogic.displayText`): `bank.sample.<clave>` con
+            /// el importe, el comercio o la persona y la tarjeta, en ese orden (`%1$@`, `%2$@`, `%3$@`).
+            static func sample(_ key: String, _ arguments: [String], resolution: LocaleResolution = LanguageManager.resolved) -> String {
+                String(format: string("bank.sample.\(key)", resolution: resolution), locale: resolution.locale,
+                       arguments: arguments)
+            }
             /// «Gasto de S/ 45,90 en TAMBO+ MIRAFLORES».
             static func testExpense(_ amount: String, _ merchant: String) -> String { format("bank.test.expense", amount, merchant) }
             static func testIncome(_ amount: String, _ who: String) -> String { format("bank.test.income", amount, who) }

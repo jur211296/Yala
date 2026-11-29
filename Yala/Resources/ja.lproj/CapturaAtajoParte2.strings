@@ -57,6 +57,15 @@
 "atajoParte2.bank.test.section" = "サンプルの通知で試す";
 "atajoParte2.bank.test.detail" = "%@のサンプル通知を読み取って結果をお見せします。何も保存されません。";
 "atajoParte2.bank.test.button" = "試す";
+"atajoParte2.bank.sample.yourBank" = "利用中の銀行";
+"atajoParte2.bank.sample.cardTitle" = "カードのご利用";
+"atajoParte2.bank.sample.other" = "%2$@で%1$@をカード ****%3$@ でお支払いしました。";
+"atajoParte2.bank.sample.bcp" = "BCPデビットカード ****%3$@ で%2$@にて%1$@をご利用になりました。";
+"atajoParte2.bank.sample.yape" = "Yape! %2$@さんから%1$@の支払いが届きました";
+"atajoParte2.bank.sample.plin" = "Plinで%2$@さんに%1$@を送りました。";
+"atajoParte2.bank.sample.interbank" = "カード ****%3$@ で%2$@にて%1$@のお買い物。";
+"atajoParte2.bank.sample.bbva" = "カード ****%3$@ で%2$@にて%1$@のお買い物が承認されました。";
+"atajoParte2.bank.sample.scotiabank" = "カード ****%3$@ で%2$@にて%1$@のご利用。";
 "atajoParte2.bank.test.expense" = "%2$@で%1$@の支出";
 "atajoParte2.bank.test.income" = "%2$@から%1$@の収入";
 "atajoParte2.bank.test.amountOnly" = "%@の取引";

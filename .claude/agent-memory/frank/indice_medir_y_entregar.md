@@ -151,3 +151,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Time Profiler de un test en el simulador](reference_time_profiler_de_un_test_en_el_simulador.md) — attach con --device; bucle antes/después por variable de entorno.
 - [Mutantes: revertir por texto, no con checkout](feedback_mutantes_se_revierten_por_texto.md) — git checkout se lleva el trabajo sin commitear; casi pasa el 27-nov.
 - [Tramo sin ceder: corta a 3 ms](feedback_tramo_sin_ceder_se_corta_a_3_ms.md) — a 1,5 ms el muestreo parte tramos de una vez; a 3 ms el «después» sale por lo alto.
+- [Mutante con productos mixtos](reference_mutante_con_productos_mixtos.md) — runner nuevo + Yala.app vieja: ¿cae el test con la app de antes?, sin recompilar la base.

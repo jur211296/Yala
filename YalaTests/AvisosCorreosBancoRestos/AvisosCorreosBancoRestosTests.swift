@@ -62,12 +62,15 @@ struct AvisosCorreosBancoRestosTests {
         }
     }
 
-    /// La pantalla del banco enseña y prueba el ejemplo de la regla, no el fijo en soles.
+    /// La pantalla del banco prueba el ejemplo de la regla, no el fijo en soles. Desde el 29-nov lo ENSEÑA en el idioma
+    /// de la app (`displayText`, con las mismas piezas) y la prueba sigue leyendo el de la regla, en español.
     @Test func laPantallaDelBanco_usaElEjemploSegunLaRegion() throws {
         let view = try Self.source("Yala/App/Views/Settings/AtajoBanco/BankNoticeBankView.swift")
         #expect(!view.contains("BankNoticeSamples.text(for:"))
         #expect(view.contains("BankNoticeChoiceLogic.sampleText("))
-        #expect(view.components(separatedBy: "sampleText.replacingOccurrences").count - 1 == 1)
+        #expect(view.contains("BankNoticeChoiceLogic.displayText("))
+        #expect(view.components(separatedBy: "sampleDisplayText.replacingOccurrences").count - 1 == 1)
+        #expect(!view.contains("Text(sampleText"))
         #expect(view.contains("text: sampleText, bankHint: bank"))
     }
 

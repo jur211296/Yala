@@ -36,8 +36,16 @@ struct RecordsQuickCategorySheet: View {
     @State private var scrollPosition = ScrollPosition(idType: PersistentIdentifier.self)
     /// Cada pedido de desplazamiento la sube: solo cuenta el último (la hoja cambia de alto varias veces al crecer).
     @State private var revealGeneration = 0
+    /// Dónde está cada tarjeta y cada grupo de subcategorías dentro del contenido, y cuánto se ve: para parar el
+    /// desplazamiento en el borde de una fila (`RecordsQuickCategoryDetentLogic.revealTop`).
+    @State private var tileTops: [Int: CGFloat] = [:]
+    @State private var groupFrames: [PersistentIdentifier: CGRect] = [:]
+    @State private var scrollMetrics: QuickCategoryScrollMetrics?
+    /// Aire bajo el último grupo para poder parar en el borde de una fila. Se vacía al no quedar nada elegido.
+    @State private var extraBottomRoom: CGFloat = 0
 
     private let sizing = SelectorSheetSizing.mediumFirst
+    private static let contentSpace = "records_quick_category_content"
     private typealias Entry = RecordsQuickCategorySelectionLogic.Entry<PersistentIdentifier, PersistentIdentifier>
     private typealias Logic = RecordsQuickCategorySelectionLogic
 
@@ -87,7 +95,7 @@ struct RecordsQuickCategorySheet: View {
                         ),
                         spacing: DS.Spacing.sm
                     ) {
-                        ForEach(offered, id: \.category.persistentModelID) { item in
+                        ForEach(Array(offered.enumerated()), id: \.element.category.persistentModelID) { index, item in
                             let itemEntry = entry(item.category, item.subs)
                             TutorialSelectableTile(
                                 icon: item.category.iconName ?? "tag.fill",
@@ -98,6 +106,9 @@ struct RecordsQuickCategorySheet: View {
                             ) {
                                 chooseCategory(Logic.togglingCategory(itemEntry, in: expanded))
                             }
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.frame(in: .named(Self.contentSpace)).minY
+                            } action: { tileTops[index] = $0 }
                         }
                     }
 
@@ -110,14 +121,23 @@ struct RecordsQuickCategorySheet: View {
                         ForEach(chosen, id: \.category.persistentModelID) { item in
                             subcategoryGroup(item.category, item.subs, expanded: expanded)
                                 .id(item.category.persistentModelID)
+                                .onGeometryChange(for: CGRect.self) {
+                                    $0.frame(in: .named(Self.contentSpace))
+                                } action: { groupFrames[item.category.persistentModelID] = $0 }
                         }
                     }
                 }
                 .scrollTargetLayout()
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.vertical, DS.Spacing.lg)
+                .coordinateSpace(.named(Self.contentSpace))
+                .padding(.bottom, extraBottomRoom)
             }
             .scrollPosition($scrollPosition)
+            .onScrollGeometryChange(for: QuickCategoryScrollMetrics.self) { geometry in
+                QuickCategoryScrollMetrics(
+                    container: geometry.containerSize.height, content: geometry.contentSize.height)
+            } action: { _, metrics in scrollMetrics = metrics }
             .onChange(of: revealTarget) { _, target in reveal(target) }
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { _ in heightChanged() }
             .yalaScreenBackground(sizing.background(
@@ -185,6 +205,7 @@ struct RecordsQuickCategorySheet: View {
 
     private func write(_ newExpanded: Set<PersistentIdentifier>) {
         expanded = newExpanded
+        if newExpanded.isEmpty { extraBottomRoom = 0 }
     }
 
     /// Tocar una tarjeta: si elige una categoría nueva, sus subcategorías salen debajo y la hoja sube a grande.
@@ -219,17 +240,31 @@ struct RecordsQuickCategorySheet: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
             guard generation == revealGeneration, let target = revealTarget else { return }
             revealTarget = nil
-            let isLastGroup = offered.last { Logic.isChosen(entry($0.category, $0.subs), in: expanded) }?
-                .category.persistentModelID == target
-            dsWithAnimation(reduceMotion) {
-                // El último grupo, hasta el final: así queda entero sobre «Listo» (anclado al id quedaba debajo de la
-                // barra). Uno de en medio, al centro.
-                if isLastGroup {
-                    scrollPosition.scrollTo(edge: .bottom)
-                } else {
-                    scrollPosition.scrollTo(id: target, anchor: .center)
-                }
-            }
+            revealAligned(target)
+        }
+    }
+
+    /// Baja lo justo para que el grupo quepa entero sobre «Listo» y se para en el borde de una fila: la fila de arriba se
+    /// ve entera o no se ve (`RecordsQuickCategoryDetentLogic.revealTop`). Antes bajaba hasta el final y la dejaba medio
+    /// tapada por la barra de la hoja. Sin medidas todavía, el grupo al centro, como antes.
+    private func revealAligned(_ target: PersistentIdentifier) {
+        guard let group = groupFrames[target], let metrics = scrollMetrics else {
+            dsWithAnimation(reduceMotion) { scrollPosition.scrollTo(id: target, anchor: .center) }
+            return
+        }
+        // `containerSize` ya viene sin la barra de arriba ni la de «Listo» (medido en el iPhone SE: 519 pt de un marco de
+        // 647, con 70 y 58 de barras). Restarlas otra vez bajaba una fila de más.
+        let viewport = metrics.container
+        let columns = TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize)
+        let top = RecordsQuickCategoryDetentLogic.revealTop(
+            rowTops: RecordsQuickCategoryDetentLogic.rowTops(tileTops: tileTops, columns: columns),
+            groupTop: group.minY, groupBottom: group.maxY, viewport: viewport, margin: DS.Spacing.sm)
+        extraBottomRoom = RecordsQuickCategoryDetentLogic.extraBottomRoom(
+            revealTop: top, contentHeight: metrics.content - extraBottomRoom, viewport: viewport, slack: DS.Spacing.xl)
+        // Una vuelta después: el aire nuevo tiene que estar en el contenido antes de bajar hasta él.
+        DispatchQueue.main.async {
+            // `scrollTo(y:)` cuenta desde debajo de la barra de arriba (medido: pedido 162, el borde visible quedó en 162).
+            dsWithAnimation(reduceMotion) { scrollPosition.scrollTo(y: top) }
         }
     }
 
@@ -281,4 +316,12 @@ private struct RecordsQuickSubcategoryCircle: View {
         .accessibilityAddTraits(isOn ? [.isButton, .isSelected] : .isButton)
         .accessibilityIdentifier("records_quick_subcategory")
     }
+}
+
+/// Lo que mide el desplazamiento de la hoja de «Categoría ▾»: el alto que se ve entre la barra de arriba y la de «Listo»
+/// (`containerSize` ya viene sin ellas) y el alto del contenido. Sin el desplazamiento a propósito: cambiaría en cada
+/// fotograma y repintaría la hoja mientras se mueve.
+private struct QuickCategoryScrollMetrics: Equatable {
+    let container: CGFloat
+    let content: CGFloat
 }

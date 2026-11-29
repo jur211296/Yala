@@ -105,6 +105,9 @@ struct RecordsQuickCategoryDetentWiringTests {
         let code = try Self.source()
         #expect(code.contains("RecordsQuickCategoryDetentLogic.newlyChosen("))
         #expect(code.contains(".id(item.category.persistentModelID)"))
-        #expect(code.contains("scrollPosition.scrollTo(edge: .bottom)"))
+        // Desde el 29-nov baja lo justo y se para en el borde de una fila (`revealTop`): «hasta el final» dejaba la fila
+        // de arriba medio tapada por la barra de la hoja. Lo fija `FiltroCategoriasPrimeraFilaTests`.
+        #expect(code.contains("RecordsQuickCategoryDetentLogic.revealTop("))
+        #expect(code.contains("scrollPosition.scrollTo(y:"))
     }
 }

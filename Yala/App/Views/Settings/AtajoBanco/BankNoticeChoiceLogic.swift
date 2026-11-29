@@ -37,8 +37,36 @@ nonisolated enum BankNoticeChoiceLogic {
         guard bank == .other, !offersPeruvianBanks(regionCode: regionCode, mainCurrencyCode: mainCurrencyCode) else {
             return BankNoticeSamples.text(for: bank)
         }
+        let parts = genericParts(regionCode: regionCode, mainCurrencyCode: mainCurrencyCode)
+        return "Tu banco\nPagaste \(parts.amount) en \(parts.who) con tu tarjeta ****\(parts.card)."
+    }
+
+    /// El aviso de ejemplo de fuera de Perú: la moneda principal y un comercio genérico.
+    static func genericParts(regionCode: String?, mainCurrencyCode: String?) -> BankNoticeSamples.Parts {
         let code = sampleCurrencyCode(regionCode: regionCode, mainCurrencyCode: mainCurrencyCode)
-        return "Tu banco\nPagaste \(code) \(sampleAmount(currencyCode: code)) en CAFE CENTRAL con tu tarjeta ****3456."
+        return BankNoticeSamples.Parts(amount: "\(code) \(sampleAmount(currencyCode: code))", who: "CAFE CENTRAL", card: "3456")
+    }
+
+    /// El aviso de ejemplo tal como se ENSEÑA: en el idioma de la app, con el importe, el comercio y la tarjeta de
+    /// `sampleText` (que es lo que lee la prueba, en español: las reglas solo entienden español). Título y cuerpo van en
+    /// líneas aparte, como en `sampleText`. Los nombres de marca del título no se traducen.
+    /// - Parameter text: el texto de una clave (`bank.sample.<clave>`) con sus argumentos ya puestos.
+    static func displayText(
+        for bank: BankNoticeBank, regionCode: String?, mainCurrencyCode: String?,
+        text: (_ key: String, _ arguments: [String]) -> String
+    ) -> String {
+        let generic = bank == .other && !offersPeruvianBanks(regionCode: regionCode, mainCurrencyCode: mainCurrencyCode)
+        let parts = generic
+            ? genericParts(regionCode: regionCode, mainCurrencyCode: mainCurrencyCode)
+            : BankNoticeSamples.parts(for: bank)
+        let arguments = [parts.amount, parts.who, parts.card]
+        let title: String
+        switch bank {
+        case .other: title = text("yourBank", [])
+        case .bcp: title = text("cardTitle", [])
+        case .yape, .plin, .interbank, .bbva, .scotiabank: title = bank.brandName
+        }
+        return title + "\n" + text(bank.rawValue, arguments)
     }
 
     /// La moneda del ejemplo fuera de Perú: la principal de Yala; sin ella, la de la región del iPhone; sin las dos, USD.
