@@ -19,6 +19,7 @@ struct InboxDraftEditSheet: View {
     @Environment(SessionState.self) private var sessionState
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
 
     @Bindable var draft: InboxDraft
 
@@ -102,6 +103,8 @@ struct InboxDraftEditSheet: View {
     @State private var eligibleGroups: [SplitGroup] = []
     /// El grupo elegido en el chip de grupo (22-nov-2026): con él, «Guardar» convierte el borrador en gasto de ese grupo.
     @State private var chosenGroupID: UUID?
+    /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026).
+    @State private var showsSharedSheet = false
 
     // Callbacks
     var onApproved: (() -> Void)?
@@ -570,6 +573,8 @@ struct InboxDraftEditSheet: View {
     /// abajo, con la cuenta y el «#».
     private var centralContent: some View {
         VStack(spacing: DS.Spacing.xl) {
+            // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): «Yo» o lo elegido.
+            if showsGroupChip { groupChip }
             TextField(L10n.Transaction.description, text: $note)
                 .recordDescriptionStyle()
                 .autocorrectionDisabled(false)
@@ -822,24 +827,38 @@ struct InboxDraftEditSheet: View {
 
     // MARK: - Bottom Chips
 
-    /// La fila de abajo de la hoja B1, siempre en una línea: Hoy · Cuenta · # · Grupo. Sin grupo elegido, si «Grupo» no
-    /// cabe, el chip enseña solo su ícono. Con un grupo elegido enseña su nombre y, si no cabe, encoge con la cuenta
-    /// (truncan los dos). Si aún no cabe, encoge la cuenta y trunca su nombre. Una tarjeta con varias monedas dice la
-    /// tarjeta; su línea la elige la cápsula de moneda. Lo que falta para aprobar, con el borde de acento.
-    @ViewBuilder
+    /// La fila de abajo de la hoja B1, siempre en una línea: Hoy · Cuenta · #. Si no cabe, encoge la cuenta y trunca su
+    /// nombre. Una tarjeta con varias monedas dice la tarjeta; su línea la elige la cápsula de moneda. Lo que falta para
+    /// aprobar, con el borde de acento. El grupo ya no va aquí: el botón «Compartido» está arriba de la descripción
+    /// (Jürgen, 29-nov-2026, opción B).
     private var bottomChips: some View {
-        Group {
-            if chosenGroup != nil {
-                bottomChipRow(groupIconOnly: false)
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    bottomChipRow(groupIconOnly: false)
-                    bottomChipRow(groupIconOnly: true)
-                }
-            }
-        }
-        .padding(.horizontal, DS.Spacing.lg)
+        bottomChipRow
+            .padding(.horizontal, DS.Spacing.lg)
         .onChange(of: isExpense) { _, _ in releaseGroupIfItNoLongerFits() }
+        .modifier(sharedSheet)
+    }
+
+    /// La hoja del botón «Compartido», colgada de la fila y no de la pila (el presupuesto del type-checker del CI).
+    private var sharedSheet: CompartidoHojaPresentacion {
+        CompartidoHojaPresentacion(
+            isPresented: $showsSharedSheet,
+            groups: eligibleGroups,
+            selectedGroupID: chosenGroup?.id,
+            onCreateGroup: createGroupAction,
+            onClear: clearSharedTarget,
+            onPick: chooseSharedTarget
+        )
+    }
+
+    /// «Crear grupo» solo con el editor presentado: empujado desde «Esto leí», cerrarlo vuelve a lo leído y la hoja de la
+    /// foto taparía la de crear grupo.
+    private var createGroupAction: (() -> Void)? {
+        guard onBack == nil else { return nil }
+        return { createGroupFromSharedSheet() }
+    }
+
+    private func clearSharedTarget() {
+        chooseGroup(nil)
     }
 
     private var showsGroupChip: Bool {
@@ -853,7 +872,7 @@ struct InboxDraftEditSheet: View {
         )
     }
 
-    private func bottomChipRow(groupIconOnly: Bool) -> some View {
+    private var bottomChipRow: some View {
         OneLineChipRow(spacing: DS.Spacing.sm) {
             RecordDateValueChip(text: dateChipText) {
                 dismissKeyboard()
@@ -883,52 +902,30 @@ struct InboxDraftEditSheet: View {
                 showTagSelector = true
             }
             .accessibilityIdentifier("draft_editor_tags_chip")
-
-            // El grupo (22-nov-2026, sustituye a «Convertir a gasto compartido»): elegido aquí, «Guardar» lo convierte.
-            if showsGroupChip {
-                groupChip(iconOnly: groupIconOnly)
-                    .shrinksInChipRow(chosenGroup != nil)
-            }
         }
     }
 
-    /// El chip de grupo: un menú con los grupos donde se puede apuntar el gasto y, con uno elegido, «Sin grupo».
-    private func groupChip(iconOnly: Bool) -> some View {
-        let chosen = chosenGroup
-        return Menu {
-            ForEach(eligibleGroups, id: \.id) { group in
-                Button {
-                    chooseGroup(group.id)
-                } label: {
-                    if group.id == chosen?.id {
-                        Label(group.name, systemImage: "checkmark")
-                    } else {
-                        Text(group.name)
-                    }
-                }
-            }
-            if chosen != nil {
-                Divider()
-                Button {
-                    chooseGroup(nil)
-                } label: {
-                    Label(L10n.BandejaChipGrupo.none, systemImage: "person")
-                }
-                .accessibilityIdentifier("draft_editor_group_none")
-            }
-        } label: {
-            RecordValueChipLabel(
-                icon: "person.2",
-                iconColor: chosen.map { Color(hex: $0.colorHex) },
-                text: iconOnly ? nil : (chosen?.name ?? L10n.BandejaChipGrupo.chip),
-                isSet: chosen != nil
-            )
+    /// El botón «Compartido» (Compartido estándar, 29-nov-2026; reemplaza al chip «Grupo» del 22-nov): abre la hoja
+    /// «Grupo | Persona». Lo elegido se ve en el botón y «Guardar» lo convierte, como antes; «No compartir» lo quita.
+    private var groupChip: some View {
+        CompartidoBoton(eleccion: chosenGroup.map { CompartidoEleccion($0) }) {
+            dismissKeyboard()
+            showsSharedSheet = true
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.BandejaChipGrupo.chip)
-        .accessibilityValue(chosen?.name ?? "")
-        .accessibilityHint(L10n.BandejaChipGrupo.chipHint)
         .accessibilityIdentifier("draft_editor_group_chip")
+    }
+
+    /// Lo elegido en la hoja. Una persona recién creada no estaba entre los elegibles: se suma para que el botón la vea.
+    private func chooseSharedTarget(_ group: SplitGroup) {
+        if !eligibleGroups.contains(where: { $0.id == group.id }) { eligibleGroups.append(group) }
+        chooseGroup(group.id)
+    }
+
+    /// «Crear grupo» (opción A de Jürgen, 29-nov-2026): lo editado se queda en el borrador, el editor se cierra y
+    /// Compartido abre crear grupo; el borrador sigue en la Bandeja.
+    private func createGroupFromSharedSheet() {
+        if initialStatus == .pending, hasUnsavedChanges() { saveDraft() }
+        AccesoCompartidoCrearGrupo.pedir(navigation: navigation, cerrando: { close() })
     }
 
     private func chooseGroup(_ id: UUID?) {
@@ -1484,4 +1481,5 @@ struct InboxDraftEditSheet: View {
 #Preview {
     InboxDraftEditSheet(draft: InboxDraft())
         .modelContainer(for: [InboxDraft.self, Account.self, Category.self, Tag.self], inMemory: true)
+        .environment(SceneNavigation())
 }

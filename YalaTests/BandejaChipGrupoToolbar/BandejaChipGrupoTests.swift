@@ -88,13 +88,22 @@ struct BandejaChipGrupoWiringTests {
 
     private static let editor = "Yala/App/Views/Inbox/InboxDraftEditSheet.swift"
 
-    @Test func editor_yaNoTieneElEnlaceDeConvertir_yTieneElChipEnLaFila() throws {
+    /// Desde el 29-nov-2026 (Compartido estándar, opción B de Jürgen) el chip es el botón «Compartido» y va arriba de la
+    /// descripción, no en la fila de abajo.
+    @Test func editor_yaNoTieneElEnlaceDeConvertir_yTieneElBotonSobreLaDescripcion() throws {
         let source = try Self.code(Self.editor)
         #expect(!source.contains("inbox_convert_to_shared_button"), "Volvió el enlace «Convertir a gasto compartido».")
         #expect(!source.contains("L10n.Inbox.convertToShared"), "Volvió el texto del enlace de convertir.")
-        let chipRow = try #require(source.range(of: "private func bottomChipRow"))
-        let chip = try #require(source.range(of: "groupChip(iconOnly: groupIconOnly)"))
-        #expect(chipRow.lowerBound < chip.lowerBound, "El chip de grupo va en la fila de chips de abajo.")
+        let central = try #require(source.range(of: "private var centralContent"))
+        let chip = try #require(source.range(of: "if showsGroupChip { groupChip }"))
+        let description = try #require(source.range(of: "TextField(L10n.Transaction.description"))
+        #expect(central.lowerBound < chip.lowerBound && chip.lowerBound < description.lowerBound,
+                "El botón «Compartido» va arriba de la descripción.")
+        let row = try #require(source.range(of: "private var bottomChipRow"))
+        let chipDefinition = try #require(source.range(of: "private var groupChip: some View"))
+        #expect(row.lowerBound < chipDefinition.lowerBound)
+        let rowBody = String(source[row.upperBound..<chipDefinition.lowerBound])
+        #expect(!rowBody.contains("groupChip"), "El grupo volvió a la fila de abajo.")
         #expect(source.contains("\"draft_editor_group_chip\""))
     }
 

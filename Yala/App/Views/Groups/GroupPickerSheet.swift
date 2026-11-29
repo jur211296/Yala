@@ -10,6 +10,9 @@
 //  dos por dentro) salen con su inicial y «Persona», y arriba «Escribir un nombre» da de alta a alguien nuevo. Es la
 //  MISMA hoja para Nuevo gasto, Voz, Foto e Yala IA: Jürgen pidió que Personas use las pantallas de Grupos, sin otras.
 //
+//  Compartido estándar (29-nov-2026): por dentro es la hoja «Grupo | Persona» con bolitas (`CompartidoHojaContenido`), la
+//  misma desde todos los accesos. Las bolitas conservan el id de las filas de antes (`group_picker_row_<id>`).
+//
 
 import SwiftUI
 
@@ -28,13 +31,15 @@ struct GroupPickerSheet: View {
     /// Compartido: «Escribir un nombre». Con él la hoja se titula «¿Con quién?» y ofrece dar de alta a una persona; quien
     /// presenta la hoja la cierra y la crea (pide la cuenta si hace falta). `nil` = el selector de grupo de siempre.
     var onNewPerson: ((String) -> Void)? = nil
+    /// Compartido estándar (29-nov-2026): «Crear grupo» arriba en Grupo. Quien presenta la hoja la cierra y lleva a crear el
+    /// grupo en Compartido. `nil` = sin esa acción.
+    var onCreateGroup: (() -> Void)? = nil
+    /// «No compartir», con algo ya elegido (la Bandeja). `nil` = sin esa acción.
+    var onClear: (() -> Void)? = nil
     var opensAtMediumHeight = false
     let onSelect: (SplitGroup) -> Void
 
     @State private var selectedDetent: PresentationDetent = .medium
-    @State private var isWritingName = false
-    @State private var newName = ""
-    @FocusState private var nameFocused: Bool
 
     private var background: YalaBackgroundVariant {
         guard opensAtMediumHeight else { return .subtle }
@@ -44,37 +49,19 @@ struct GroupPickerSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: DS.Spacing.xxl) {
-                    if onNewPerson != nil {
-                        CompartidoNewPersonBox(
-                            isWriting: $isWritingName, name: $newName, focused: $nameFocused, onAdd: addPerson)
-                    }
-                    if !groups.isEmpty {
-                        SectionBox(title: "") {
-                            VStack(spacing: DS.Spacing.none) {
-                                ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
-                                    if index > 0 {
-                                        SubsectionDivider()
-                                    }
-                                    GroupPickerRow(
-                                        group: group,
-                                        subtitle: group.isPerson
-                                            ? L10n.Compartido.personSubtitle
-                                            : L10n.Groups.Member.activeCount(memberCount(group)),
-                                        isSelected: group.id == selectedGroupID
-                                    ) {
-                                        onSelect(group)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                CompartidoHojaContenido(
+                    groups: groups,
+                    selectedGroupID: selectedGroupID,
+                    onSelect: onSelect,
+                    onNewPerson: onNewPerson,
+                    onCreateGroup: onCreateGroup,
+                    onClear: onClear
+                )
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.vertical, DS.Spacing.xxl)
             }
             .yalaScreenBackground(background)
-            .navigationTitle(onNewPerson == nil ? L10n.Groups.selectGroup : L10n.Compartido.whoTitle)
+            .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -88,17 +75,9 @@ struct GroupPickerSheet: View {
         .dismissKeyboardOnTap()
     }
 
-    /// «Añadir»: el nombre limpio a quien presenta la hoja. Si ya tienes a alguien con ese nombre, se elige esa persona.
-    private func addPerson() {
-        guard let name = CompartidoPersonaAltaLogic.cleanName(newName), let onNewPerson else { return }
-        let known = groups.map { (id: $0.id, name: $0.name, isPerson: $0.isPerson) }
-        if let existing = CompartidoPersonaAltaLogic.existingPerson(named: name, among: known),
-           let person = groups.first(where: { $0.id == existing }) {
-            onSelect(person)
-            return
-        }
-        DS.Haptic.selection()
-        onNewPerson(name)
+    /// Con personas o con «Escribir un nombre», «¿Con quién lo compartes?»; el selector de grupo de siempre si no.
+    private var title: String {
+        onNewPerson != nil || groups.contains(where: \.isPerson) ? L10n.AccesoCompartido.hojaTitulo : L10n.Groups.selectGroup
     }
 }
 
@@ -114,50 +93,5 @@ private struct GroupPickerDetents: ViewModifier {
         } else {
             content
         }
-    }
-}
-
-// MARK: - Group Picker Row
-
-private struct GroupPickerRow: View {
-    let group: SplitGroup
-    let subtitle: String
-    let isSelected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: DS.Spacing.md) {
-                if group.isPerson {
-                    CompartidoPersonAvatar(name: group.name, seed: group.cloudKitZoneID)
-                } else {
-                    GroupIconBadge(colorHex: group.colorHex, iconName: group.iconName)
-                }
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(group.name)
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.primary)
-
-                    Text(subtitle)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                Spacer()
-
-                if isSelected {
-                    Image(systemName: "checkmark")
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(.thAccentText)
-                }
-            }
-            .padding(.horizontal, DS.Spacing.lg)
-            .padding(.vertical, DS.Spacing.md)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("group_picker_row_\(group.id.uuidString)")
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

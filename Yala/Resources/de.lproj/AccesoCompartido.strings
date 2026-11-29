@@ -1,0 +1,22 @@
+/*
+  AccesoCompartido.strings
+  Yala
+
+  El botón «Compartido» de la fila de chips y la hoja «Grupo | Persona» (encargo «Compartido estándar», 29-nov-2026).
+  Tabla propia, fuera de Localizable.strings.
+*/
+
+"accesoCompartido.boton" = "Geteilt";
+"accesoCompartido.yo" = "Ich";
+"accesoCompartido.botonHint" = "Wähle eine Gruppe oder eine Person, um diese Ausgabe zu teilen";
+"accesoCompartido.hojaTitulo" = "Mit wem teilst du sie?";
+"accesoCompartido.segmentos" = "Teilen mit";
+"accesoCompartido.grupo" = "Gruppe";
+"accesoCompartido.persona" = "Person";
+"accesoCompartido.crearGrupo" = "Gruppe erstellen";
+"accesoCompartido.crearGrupoHint" = "Öffnet Geteilt, um die Gruppe zu erstellen";
+"accesoCompartido.vacioGrupo" = "Du hast noch keine Gruppen. Erstelle eine, um Ausgaben unter mehreren Personen aufzuteilen.";
+"accesoCompartido.vacioPersona" = "Du hast noch keine Personen. Gib einen Namen ein, um eine Ausgabe mit jemandem zu teilen.";
+"accesoCompartido.quitar" = "Nicht teilen";
+"accesoCompartido.elegido" = "Ausgewählt";
+"accesoCompartido.miParteNuevo" = "Um sie zu teilen, entferne „Mein Anteil“: Eine geteilte Ausgabe teilt den Gesamtbetrag auf.";

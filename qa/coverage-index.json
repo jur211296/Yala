@@ -4863,6 +4863,20 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/ArreglosFinde23TextosUITests + unit:YalaTests/ArreglosFinde23Textos — 2026-11-28 (arreglos 2.3, 3 de 3): «Siri y Atajos» y la pestaña Buscar en el idioma de Yala; pie de «Tu Yala» por el destino de los datos y no por la sesión del llavero; cuatro pasos de tutoriales con los botones de hoy; «Bandeja»; un solo permiso de Yala IA con cuenta en la nube (opción A); Gmail con authuser=<correo>, campo de cuenta, «Ya la confirmé en Gmail» y pasos reales; esqueleto del Panel con forma de datos.",
       "lastVerified": "2026-11-28"
+    },
+    {
+      "area": "compartido-estandar-boton-y-hoja",
+      "codeGlobs": [
+        "Yala/App/Views/Compartido/AccesoCompartido/**",
+        "Yala/App/Logic/Compartido/AccesoCompartido/**",
+        "Yala/App/Views/Groups/GroupPickerSheet.swift",
+        "Yala/App/Views/Shared/FABStackView.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/CompartidoEstandarUITests + unit:YalaTests/CompartidoEstandar/AccesoCompartidoLogicTests | 2026-11-29 (Compartido estándar): un solo botón «Compartido» arriba de la descripción en Nuevo registro, Editar gasto, Bandeja, Esto leí (Foto y Voz) y el gasto dentro de Compartido («Yo» sin elección; avatar y nombre con ella) que abre la hoja «Grupo | Persona» con bolitas por actividad reciente; elegir lleva al formulario compartido con lo escrito (medido en XCUITest: el monto viaja). El menú del + ya no ofrece «Grupo».",
+      "owner": "frank",
+      "lastVerified": "2026-11-29"
     }
   ]
 }

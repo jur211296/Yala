@@ -38,6 +38,11 @@ struct GroupExpenseComposerView: View {
     /// Personas creadas desde «¿Con quién?» mientras el formulario estaba abierto.
     @State private var createdPeople: [SplitGroup] = []
     @State private var pendingNewPersonName: String?
+    /// «Crear grupo» en la hoja: al cerrarse, este formulario se cierra y Compartido abre crear grupo (decisión de Jürgen
+    /// del 29-nov-2026, opción A: lo escrito no viaja; al crearlo, el gasto del grupo nuevo).
+    @State private var wantsNewGroup = false
+    @Environment(\.dismiss) private var dismiss
+    @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
     @State private var personError: String?
     @State private var showsPersonError = false
     @Environment(\.modelContext) private var modelContext
@@ -79,13 +84,17 @@ struct GroupExpenseComposerView: View {
             )
             .id(selectedGroup.id)
         }
-        .sheet(isPresented: $showGroupPicker, onDismiss: createPendingPerson) {
+        .sheet(isPresented: $showGroupPicker, onDismiss: pickerDismissed) {
             GroupPickerSheet(
                 groups: groups + createdPeople,
                 selectedGroupID: selectedGroup.id,
                 memberCount: memberCount,
                 onNewPerson: { name in
                     pendingNewPersonName = name
+                    showGroupPicker = false
+                },
+                onCreateGroup: {
+                    wantsNewGroup = true
                     showGroupPicker = false
                 },
                 opensAtMediumHeight: true
@@ -102,6 +111,16 @@ struct GroupExpenseComposerView: View {
         } message: {
             Text(personError ?? "")
         }
+    }
+
+    /// Lo que pidió la hoja antes de cerrarse: crear un grupo o una persona.
+    private func pickerDismissed() {
+        if wantsNewGroup {
+            wantsNewGroup = false
+            AccesoCompartidoCrearGrupo.pedir(navigation: navigation, cerrando: { dismiss() })
+            return
+        }
+        createPendingPerson()
     }
 
     /// «Escribir un nombre» en «¿Con quién?»: la persona se crea al cerrarse el selector y el formulario pasa a ella con
@@ -128,9 +147,10 @@ struct GroupExpenseComposerView: View {
         }
     }
 
-    /// Editable solo si hay más de un grupo elegible (si hay uno solo, no hay a dónde cambiar).
+    /// Editable salvo con el reparto de un recibo (va por los miembros de SU grupo). Con un solo grupo también: la hoja
+    /// ofrece una persona, «Escribir un nombre» y «Crear grupo» (Compartido estándar, 29-nov-2026).
     private var chipMode: GroupContextChipMode {
-        groups.count > 1 && receiptSplit == nil ? .editable { written in
+        receiptSplit == nil ? .editable { written in
             pendingCarryOver = written
             showGroupPicker = true
         } : .readOnly
