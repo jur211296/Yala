@@ -60,5 +60,5 @@ Subíndice de `MEMORY.md` (2026-11-05).
 - [Sentry: commits entre máquinas](reference_sentry_commits_entre_maquinas.md) — archivar en otra máquina rompe set-commits; los dSYM suben igual.
 - [Probar el reenvío de Gmail](reference_probar_el_reenvio_de_gmail.md) — correo a staging desde el Gmail de Jürgen, leer Email Routing por GraphQL; la página de Reenvío engaña recién cargada.
 - [astro check se cuelga: usa build](reference_astro_check_se_cuelga_usa_build.md) — en Web/ espera instalar @astrojs/check sin CPU; `npx astro build` valida en 2 s.
-- [El gateway desplegado no es 2.3](reference_el_gateway_desplegado_no_es_2_3.md) — lee el mensaje de `wrangler deployments list`; despliega esa base + tu fichero, no el worktree.
+- [El gateway desplegado no es 2.3](reference_el_gateway_desplegado_no_es_2_3.md) — lee el mensaje de `wrangler deployments list`; despliega esa base + tu fichero; compárala byte a byte con content/v2.
 - [iPhone SE en la Max](reference_iphone_se_en_la_max.md) — SE (3.ª gen) 27.2 por UDID para texto grande; la oferta final de Pro cae ahí por tamaño.
