@@ -209,7 +209,7 @@ struct ArreglosFinde23GmailTests {
 
     private func info(last: Double?, code: Double? = nil, link: Double? = nil) -> BankEmailAddressInfo {
         BankEmailAddressInfo(
-            address: "auto+x@yalainbox.com", pro: false, trialLimit: 5, trialUsed: 0, skippedQuota: 0,
+            address: "auto+x@yalainbox.com",
             lastReceivedAtMs: last,
             gmailConfirmation: code.map { .init(code: "123", receivedAtMs: $0) },
             gmailLink: link.map { .init(url: "https://mail-settings.google.com/mail/vf-x", receivedAtMs: $0) })
