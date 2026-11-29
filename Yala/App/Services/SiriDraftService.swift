@@ -84,6 +84,8 @@ struct SiriDraftService {
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
         var accepted: [InboxDraft] = []
+        // Avisos que se limpian solos (2.3): de qué dictado sale cada borrador, para retirar su aviso al resolverlo.
+        var linked: [(reference: String, keys: [String])] = []
 
         for (key, entry) in pending {
             let fallbackDate = Date(timeIntervalSince1970: entry.savedAt)
@@ -104,6 +106,7 @@ struct SiriDraftService {
                 continue
             }
             accepted.append(contentsOf: candidates)
+            linked.append((NotificacionesQueSeLimpian.referenciaSiri(entry.id), candidates.map { ClaveBorrador.de($0.createdAt) }))
             materializedKeys.append(key)
         }
 
@@ -134,6 +137,9 @@ struct SiriDraftService {
         // Save OK → borrar las keys materializadas. Residual documentado: un crash entre este save y
         // el remove reprocesaría el dictado, pero el dedup del próximo pase lo absorbe.
         SiriPendingStore.remove(keys: materializedKeys, defaults: pendingStoreDefaults)
+        for link in linked {
+            VinculosDeAvisos.apuntar(referencia: link.reference, claves: link.keys)
+        }
         return accepted.count
     }
 

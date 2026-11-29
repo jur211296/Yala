@@ -150,14 +150,13 @@ struct ApplePayTransactionIntent: AppIntent {
         // Telemetría propia: «usó Siri y Atajos» (la automatización de Apple Pay corre en Atajos). Uno al día.
         MetricsService.used(.siriAtajos)
         // Encolar el gasto para que la app lo materialice como borrador al abrir.
-        ApplePayPendingStore.append(
-            ApplePayPendingExpense(
-                rawAmount: amountString,
-                merchant: merchantText.isEmpty ? nil : merchantText,
-                savedAt: Date.now.timeIntervalSince1970,
-                card: cardText.isEmpty ? nil : cardText
-            )
+        let pendingExpense = ApplePayPendingExpense(
+            rawAmount: amountString,
+            merchant: merchantText.isEmpty ? nil : merchantText,
+            savedAt: Date.now.timeIntervalSince1970,
+            card: cardText.isEmpty ? nil : cardText
         )
+        ApplePayPendingStore.append(pendingExpense)
         IntentSignalBreadcrumb.set("applePay")
 
         // «Pago de S/ 25,90 en Tambo por revisar · Tócalo para aprobarlo.» (auditoría UX 2.2, lote 15, L15-8): es un
@@ -179,13 +178,39 @@ struct ApplePayTransactionIntent: AppIntent {
         // `await` (no Task.detached): sendNotification solo consulta permisos +
         // notificationCenter.add() (~ms), muy por debajo del budget, y await garantiza el envío
         // antes de que el proceso del intent termine.
+        // Avisos que se limpian solos (2.3): el aviso dice de qué entrada de la cola sale su borrador, y la app apunta el
+        // borrador al crearlo (`ApplePayDraftService`); así se retira cuando el borrador se aprueba, se rechaza o se une.
+        let reference = NotificacionesQueSeLimpian.referenciaApplePay(pendingExpense.id)
+        // Notificación sin duplicar (2.3): si el mismo pago ya está en la Bandeja por el correo o el aviso del banco, el
+        // aviso dice que ya está unido en vez de «por revisar».
+        let joined = Self.joinedNotice(
+            amount: -abs(parsed.amount), currency: parsed.ambiguousSymbol == nil ? parsed.currency : nil,
+            merchant: merchantText, card: cardText, at: Date(timeIntervalSince1970: pendingExpense.savedAt))
         await NotificationService.shared.sendNotification(
-            title: notifTitle,
-            body: L10n.Shortcut.Notification.applePayBody,
-            deepLink: "inbox"
+            title: joined?.titulo ?? notifTitle,
+            body: joined?.cuerpo ?? L10n.Shortcut.Notification.applePayBody,
+            deepLink: "inbox",
+            identifier: NotificacionesQueSeLimpian.identificador(referencia: reference),
+            userInfo: [NotificacionesQueSeLimpian.clavePendiente: reference],
+            threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: reference)
         )
 
         return .result()
+    }
+
+    /// El texto de unión si el pago calza fuerte con un pendiente de la Bandeja (`NotificacionSinDuplicar`, el mismo
+    /// resumen que lee la extensión del correo). `nil`: el aviso de siempre.
+    private static func joinedNotice(
+        amount: Double, currency: String?, merchant: String, card: String, at date: Date
+    ) -> (titulo: String, cuerpo: String)? {
+        guard let folder = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) else { return nil }
+        let arrival = NotificacionSinDuplicar.Llegada(
+            fuente: .applePay, importe: amount, moneda: currency, fecha: date, conHora: true,
+            cuenta: TarjetasConocidas.cuenta(de: card.isEmpty ? nil : card),
+            ultimos4: InboxMatchLogic.normalizedLast4(card), comercio: merchant.isEmpty ? nil : merchant, referencia: nil)
+        guard case .unido = NotificacionSinDuplicar.decidir(
+            arrival, resumen: ResumenBandejaAlmacen.leerResumen(en: folder)) else { return nil }
+        return NotificacionSinDuplicar.textoDeUnion(arrival, bundle: LanguageManager.bundle)
     }
 
     // MARK: - Helpers
@@ -199,7 +224,9 @@ struct ApplePayTransactionIntent: AppIntent {
         await NotificationService.shared.sendNotification(
             title: L10n.Shortcut.Notification.errorTitle,
             body: L10n.Shortcut.Notification.errorBody,
-            deepLink: nil
+            deepLink: nil,
+            // Un error del atajo no es de ningún borrador ni se retira al abrir Yala (`NotificacionesQueSeLimpian`).
+            userInfo: [NotificacionesQueSeLimpian.claveTipo: NotificacionesQueSeLimpian.tipoErrorAtajo]
         )
     }
 
@@ -318,11 +345,12 @@ struct SiriNaturalEntryIntent: AppIntent {
         // (sin dedup, igual que ApplePay), así que el conteo hablado coincide con lo que llega a la
         // Bandeja (salvo un reproceso raro tras crash, que duplicaría — recuperable).
         MetricsService.used(.siriAtajos)
-        SiriPendingStore.append(SiriPendingEntry(
+        let pendingEntry = SiriPendingEntry(
             rawText: finalText,
             transactions: validParsed,
             savedAt: Date.now.timeIntervalSince1970
-        ))
+        )
+        SiriPendingStore.append(pendingEntry)
         IntentSignalBreadcrumb.set("siriNatural")
 
         // Step 6: Notificación local (la app refresca la Bandeja al abrir).
@@ -332,10 +360,15 @@ struct SiriNaturalEntryIntent: AppIntent {
         let notifBody = isOfflineFallback && aiConsentAccepted && route == .server
             ? String(localized: "shortcut.siriNatural.notification.bodyOffline")
             : String(localized: "shortcut.siriNatural.notification.body \(firstNote)")
+        // Avisos que se limpian solos (2.3): de qué entrada salen los borradores (`SiriDraftService` los apunta al crearlos).
+        let siriReference = NotificacionesQueSeLimpian.referenciaSiri(pendingEntry.id)
         await NotificationService.shared.sendNotification(
             title: String(localized: "shortcut.siriNatural.notification.title"),
             body: notifBody,
-            deepLink: "inbox"
+            deepLink: "inbox",
+            identifier: NotificacionesQueSeLimpian.identificador(referencia: siriReference),
+            userInfo: [NotificacionesQueSeLimpian.clavePendiente: siriReference],
+            threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: siriReference)
         )
 
         // Step 7: Speak-back + snippet visual del primer movimiento (datos del PARSEO — cuenta/

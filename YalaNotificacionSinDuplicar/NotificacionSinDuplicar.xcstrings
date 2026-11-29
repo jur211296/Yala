@@ -1,0 +1,720 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "notificacionSinDuplicar.applePay.gasto": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ausgabe von %1$@ bei %2$@ kam auch über Apple Pay und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay also sent %1$@ at %2$@. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay also sent %1$@ at %2$@. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dépense de %1$@ chez %2$@ est aussi arrivée par Apple Pay. Elle est déjà regroupée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La spesa di %1$@ presso %2$@ è arrivata anche da Apple Pay ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@での%1$@の支出がApple Payでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De uitgave van %1$@ bij %2$@ kwam ook via Apple Pay binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek %1$@ w %2$@ przyszedł też z Apple Pay i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %1$@ em %2$@ também chegou pelo Apple Pay e já está unido."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A despesa de %1$@ em %2$@ também chegou pelo Apple Pay e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %1$@ em %2$@ também chegou pelo Apple Pay e já está unido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在%2$@消费%1$@的 Apple Pay 记录也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.applePay.gastoSinComercio": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ausgabe von %@ kam auch über Apple Pay und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay also sent %@. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Pay also sent %@. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por Apple Pay el gasto de %@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dépense de %@ est aussi arrivée par Apple Pay. Elle est déjà regroupée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La spesa di %@ è arrivata anche da Apple Pay ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の支出がApple Payでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De uitgave van %@ kwam ook via Apple Pay binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek %@ przyszedł też z Apple Pay i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %@ também chegou pelo Apple Pay e já está unido."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A despesa de %@ também chegou pelo Apple Pay e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %@ também chegou pelo Apple Pay e já está unido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费%1$@的 Apple Pay 记录也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.correo.gasto": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ausgabe von %1$@ bei %2$@ kam auch per E-Mail und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %1$@ at %2$@ also came in. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %1$@ at %2$@ also came in. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %1$@ en %2$@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dépense de %1$@ chez %2$@ est aussi arrivée par e-mail. Elle est déjà regroupée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La spesa di %1$@ presso %2$@ è arrivata anche per e-mail ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@での%1$@の支出がメールでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De uitgave van %1$@ bij %2$@ kwam ook per e-mail binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek %1$@ w %2$@ przyszedł też e-mailem i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %1$@ em %2$@ também chegou por e-mail e já está unido."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A despesa de %1$@ em %2$@ também chegou por e-mail e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %1$@ em %2$@ também chegou por e-mail e já está unido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在%2$@消费%1$@的银行邮件也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.correo.gastoSinComercio": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ausgabe von %@ kam auch per E-Mail und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %@ also came in. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %@ also came in. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el gasto de %@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La dépense de %@ est aussi arrivée par e-mail. Elle est déjà regroupée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La spesa di %@ è arrivata anche per e-mail ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の支出がメールでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De uitgave van %@ kwam ook per e-mail binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wydatek %@ przyszedł też e-mailem i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %@ também chegou por e-mail e já está unido."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A despesa de %@ também chegou por e-mail e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O gasto de %@ também chegou por e-mail e já está unido."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "消费%1$@的银行邮件也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.correo.ingreso": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einnahme von %1$@ von %2$@ kam auch per E-Mail und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %1$@ from %2$@ also came in. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %1$@ from %2$@ also came in. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %1$@ de %2$@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %1$@ de %2$@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %1$@ de %2$@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %1$@ de %2$@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le revenu de %1$@ de %2$@ est aussi arrivé par e-mail. Il est déjà regroupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'entrata di %1$@ da %2$@ è arrivata anche per e-mail ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@からの%1$@の収入がメールでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De inkomst van %1$@ van %2$@ kwam ook per e-mail binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpływ %1$@ od %2$@ przyszedł też e-mailem i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A entrada de %1$@ de %2$@ também chegou por e-mail e já está unida."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A receita de %1$@ de %2$@ também chegou por e-mail e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A entrada de %1$@ de %2$@ também chegou por e-mail e já está unida."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来自%2$@的%1$@收入邮件也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.correo.ingresoSinComercio": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Einnahme von %@ kam auch per E-Mail und ist schon zusammengeführt."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %@ also came in. It's already merged."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The bank email for %@ also came in. It's already merged."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %@, ya está unido."
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %@, ya está unido."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %@, ya está unido."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También te llegó por correo el ingreso de %@, ya está unido."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le revenu de %@ est aussi arrivé par e-mail. Il est déjà regroupé."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L'entrata di %@ è arrivata anche per e-mail ed è già unita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@の収入がメールでも届きました。すでにまとめてあります。"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De inkomst van %@ kwam ook per e-mail binnen en is al samengevoegd."
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wpływ %@ przyszedł też e-mailem i jest już połączony."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A entrada de %@ também chegou por e-mail e já está unida."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A receita de %@ também chegou por e-mail e já está agrupada."
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A entrada de %@ também chegou por e-mail e já está unida."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@收入的邮件也到了，已经合并。"
+          }
+        }
+      }
+    },
+    "notificacionSinDuplicar.titulo": {
+      "comment": "Notificación sin duplicar (2.3): aviso cuyo gasto ya está unido en la Bandeja.",
+      "extractionState": "manual",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schon im Posteingang"
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your Inbox"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already in your Inbox"
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu Bandeja"
+          }
+        },
+        "es-AR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu Bandeja"
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu bandeja"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya está en tu Bandeja"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déjà dans la boîte de réception"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Già nella Posta in arrivo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信箱にすでにあります"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Staat al in je inbox"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Już jest w skrzynce"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já está na sua Caixa de Entrada"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já está na tua Caixa de Entrada"
+          }
+        },
+        "pt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Já está na sua Caixa de Entrada"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已在收件箱中"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

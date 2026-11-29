@@ -62,6 +62,32 @@ export function bankMailDeepLink(draftId: string): string {
   return `inbox/mail/${draftId}`;
 }
 
+/**
+ * Lo que la extensión de notificaciones del iPhone (`YalaNotificacionSinDuplicar`, 2.3) necesita para saber si este gasto
+ * ya está en la Bandeja por Apple Pay o por el aviso del banco: importe, tipo, moneda, comercio, últimos 4 y fecha, tal
+ * como los leyó la cola. Viaja SOLO en el payload de APNs, igual que el texto del aviso: no se guarda aparte ni se loguea.
+ */
+export interface BankMailMatch {
+  amount: number;
+  kind: "expense" | "income" | null;
+  currency: string | null;
+  merchant: string | null;
+  last4: string | null;
+  date: string | null;
+}
+
+export function bankMailMatch(payload: DraftPayload): BankMailMatch {
+  const merchant = payload.merchant?.replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX) ?? "";
+  return {
+    amount: Math.abs(payload.amount),
+    kind: payload.kind,
+    currency: payload.currency,
+    merchant: merchant.length > 0 ? merchant : null,
+    last4: payload.account_last4,
+    date: payload.date,
+  };
+}
+
 export function bankMailPushPayload(draftId: string, payload: DraftPayload): Record<string, unknown> {
   return {
     aps: {
@@ -69,8 +95,11 @@ export function bankMailPushPayload(draftId: string, payload: DraftPayload): Rec
       sound: "default",
       "thread-id": BANK_MAIL_THREAD_ID,
       "content-available": 1,
+      // La extensión del iPhone puede cambiar el texto antes de enseñarlo: «ya está unido» si el gasto ya llegó por otra
+      // fuente. Sin la extensión (o si falla), iOS enseña el aviso tal cual.
+      "mutable-content": 1,
     },
-    yala: { kind: BANK_MAIL_PUSH_KIND, mailDraftId: draftId },
+    yala: { kind: BANK_MAIL_PUSH_KIND, mailDraftId: draftId, match: bankMailMatch(payload) },
     deepLink: bankMailDeepLink(draftId),
   };
 }

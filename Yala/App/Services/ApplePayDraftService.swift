@@ -72,6 +72,8 @@ struct ApplePayDraftService {
         var arrivals: [InboxArrivalJoin.Arrival] = []
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
+        // Avisos que se limpian solos (2.3): de qué pago encolado sale cada borrador.
+        var linked: [(reference: String, key: String)] = []
 
         for (key, payload) in pending {
             // Descartar montos no parseables o cero (un pago real nunca es 0; ej. auth/hold).
@@ -101,6 +103,11 @@ struct ApplePayDraftService {
             let matchedAccount = Self.accountFromCard(
                 payload.card, merchant: payload.merchant, currency: currency, in: realAccounts)
                 ?? Self.matchedAccount(currency: currency, cardAccount: cardAccount, in: realAccounts)
+            // Notificación sin duplicar (2.3): la tarjeta que decide sola la cuenta queda recordada para el aviso del atajo.
+            if let card = payload.card, !card.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let byCard = Self.accountFromCard(card, currency: currency, in: realAccounts) {
+                TarjetasConocidas.apuntar(tarjeta: card, cuenta: byCard.shortcutID)
+            }
 
             // Subcategoría por merchant (MerchantMemory) — preserva el routing de confianza del
             // intent viejo (autoAssign → 0.95, suggest → 0.8).
@@ -153,6 +160,7 @@ struct ApplePayDraftService {
             // La moneda que dijo el pago; con un `$` o `kr` sueltos, la de la cuenta que se le puso.
             arrivals.append(InboxArrivalJoin.Arrival(
                 draft: draft, currencyCode: parsed.ambiguousSymbol == nil ? parsed.currency : nil, last4: payload.card))
+            linked.append((NotificacionesQueSeLimpian.referenciaApplePay(payload.id), ClaveBorrador.de(draft.createdAt)))
             materializedKeys.append(key)
         }
 
@@ -186,6 +194,11 @@ struct ApplePayDraftService {
         // Save OK → borrar las keys materializadas. Residual documentado: un crash entre este save
         // y el remove reprocesaría los pagos → borrador duplicado (recuperable), nunca pérdida.
         ApplePayPendingStore.remove(keys: materializedKeys, defaults: pendingStoreDefaults)
+        // El borrador absorbido por la Bandeja ya no existe (su clave se tomó antes de unir): la limpieza lo ve resuelto y
+        // retira el aviso «por revisar» del atajo, porque el gasto ya está en el pendiente que lo sostiene.
+        for link in linked {
+            VinculosDeAvisos.apuntar(referencia: link.reference, claves: [link.key])
+        }
         // Con Pro, lo que faltó lo propone la IA (2.3, aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya
         // no es un borrador propio: se salta.
         ApplePayIASugerencia.lanzar(aiPending.filter { !joined.isAbsorbed($0.draft) }, context: context)

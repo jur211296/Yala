@@ -369,8 +369,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     ///   Todo caller que deduplique por "ya notifiqué" DEBE marcar su dedup únicamente con `true`:
     ///   marcar tras un `false` quema la supresión del día sin banner entregado (bug del ticket
     ///   pagos-planificados-notifs-incoherentes-y-dedup-sin-entrega).
+    ///   - identifier: el identificador del aviso. Sin él, uno al azar (`notification-<UUID>`). Los avisos de un borrador
+    ///     usan `draft-<referencia>` (`NotificacionesQueSeLimpian.identificador`) para poder retirarlos al resolverlo.
+    ///   - userInfo: lo que se suma al `userInfo` además del `deepLink` (`yala.pendingId`, `yala.kind`…).
+    ///   - threadIdentifier: el hilo del Centro de Notificaciones (por borrador en los avisos de un borrador).
     @discardableResult
-    func sendNotification(title: String, body: String, deepLink: String? = nil) async -> Bool {
+    func sendNotification(
+        title: String, body: String, deepLink: String? = nil, identifier: String? = nil,
+        userInfo extraUserInfo: [String: String] = [:], threadIdentifier: String? = nil
+    ) async -> Bool {
         let settings = await notificationCenter.notificationSettings()
         let authorized = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         #if DEBUG
@@ -386,15 +393,22 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         content.body = body
         content.sound = .default
 
+        var info: [String: String] = extraUserInfo
         if let deepLink = deepLink {
-            content.userInfo = ["deepLink": deepLink]
+            info["deepLink"] = deepLink
+        }
+        if !info.isEmpty {
+            content.userInfo = info
+        }
+        if let threadIdentifier {
+            content.threadIdentifier = threadIdentifier
         }
 
         // Trigger in 1 second
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
 
         let request = UNNotificationRequest(
-            identifier: "notification-\(UUID().uuidString)",
+            identifier: identifier ?? "notification-\(UUID().uuidString)",
             content: content,
             trigger: trigger
         )
@@ -638,6 +652,71 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// entregados llevan montos y nombres de comercios de la cuenta saliente y no deben sobrevivirle.
     func clearDeliveredNotifications() {
         notificationCenter.removeAllDeliveredNotifications()
+        // El resumen de la Bandeja que lee la extensión de notificaciones lleva importes y comercios de la misma cuenta.
+        AvisosDeBandeja.borrarTodo()
+    }
+
+    // MARK: - Avisos que se limpian solos (2.3)
+
+    /// Retira lo que ya no sirve: con `incluyeGenerales` (al pasar a primer plano), las generales entregadas; siempre, los
+    /// avisos de borradores que ya no están en `pendientes` (claves de `ClaveBorrador`). Best-effort: no bloquea nada.
+    func limpiarAvisos(pendientes: Set<String>, incluyeGenerales: Bool) async {
+        let avisos = await avisosParaLimpiar()
+        let vinculos = vinculosDeAvisos()
+        let intocables: Set<String> = [SetupCompleteTrialOfferLogic.reminderIdentifier]
+        let ids = incluyeGenerales
+            ? NotificacionesQueSeLimpian.alAbrir(avisos, pendientes: pendientes, vinculos: vinculos, intocables: intocables)
+            : NotificacionesQueSeLimpian.trasCambio(avisos, pendientes: pendientes, vinculos: vinculos, intocables: intocables)
+        retirar(ids, de: avisos)
+    }
+
+    /// Retira los avisos de estos borradores, sigan o no pendientes (guardado editado, aprobado, rechazado, borrado).
+    func limpiarAvisos(deBorradores claves: Set<String>) async {
+        guard !claves.isEmpty else { return }
+        let avisos = await avisosParaLimpiar()
+        let ids = NotificacionesQueSeLimpian.deBorradores(
+            claves, en: avisos, vinculos: vinculosDeAvisos(), intocables: [SetupCompleteTrialOfferLogic.reminderIdentifier])
+        retirar(ids, de: avisos)
+    }
+
+    private func retirar(_ ids: [String], de avisos: [NotificacionesQueSeLimpian.Aviso]) {
+        guard !ids.isEmpty else { return }
+        let elegidos = Set(ids)
+        let entregados = avisos.filter { $0.entregado && elegidos.contains($0.id) }.map(\.id)
+        let agendados = avisos.filter { !$0.entregado && elegidos.contains($0.id) }.map(\.id)
+        if !entregados.isEmpty { notificationCenter.removeDeliveredNotifications(withIdentifiers: entregados) }
+        if !agendados.isEmpty { notificationCenter.removePendingNotificationRequests(withIdentifiers: agendados) }
+        #if DEBUG
+        print("NotifService: limpieza entregados=\(entregados.count) agendados=\(agendados.count)")
+        #endif
+    }
+
+    private func avisosParaLimpiar() async -> [NotificacionesQueSeLimpian.Aviso] {
+        let entregados = await notificationCenter.deliveredNotifications().map {
+            Self.aviso(de: $0.request, entregado: true)
+        }
+        let agendados = await notificationCenter.pendingNotificationRequests().map { Self.aviso(de: $0, entregado: false) }
+        return entregados + agendados
+    }
+
+    nonisolated static func aviso(de request: UNNotificationRequest, entregado: Bool) -> NotificacionesQueSeLimpian.Aviso {
+        let info = request.content.userInfo
+        let yala = info["yala"] as? [AnyHashable: Any]
+        return NotificacionesQueSeLimpian.Aviso(
+            id: request.identifier,
+            deepLink: info["deepLink"] as? String,
+            claveBorrador: info[NotificacionesQueSeLimpian.claveDraftID] as? String,
+            pendiente: info[NotificacionesQueSeLimpian.clavePendiente] as? String,
+            tipo: info[NotificacionesQueSeLimpian.claveTipo] as? String,
+            correo: AvisoBancoPush.mailDraftID(fromPush: info),
+            esRemoto: request.trigger is UNPushNotificationTrigger || yala != nil,
+            entregado: entregado)
+    }
+
+    private func vinculosDeAvisos() -> NotificacionesQueSeLimpian.Vinculos {
+        let correos = (UserDefaults.standard.dictionary(forKey: AvisoBancoPush.Localizador.key) as? [String: Double] ?? [:])
+            .mapValues { ClaveBorrador.de(Date(timeIntervalSinceReferenceDate: $0)) }
+        return NotificacionesQueSeLimpian.Vinculos(pendientes: VinculosDeAvisos.pendientes(), correos: correos)
     }
 
     /// Retira SOLO las notificaciones entregadas del dominio GRUPOS (deep link `groups/<uuid>`,
