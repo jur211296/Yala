@@ -20,6 +20,9 @@ struct MultiDraftReviewList: View {
     @Binding var selection: MultiDraftReviewLogic.Selection<PersistentIdentifier>
     /// La hoja de foto deja corregir la descripción tocándola (encargo del 2026-11-17); la de voz no lo pide.
     var editsNoteInPlace = false
+    /// «Compartido» de una fila (pulido del 29-nov-2026): lo que elige la hoja Grupo | Persona, para que quien presenta la
+    /// hoja lo convierta con su flujo, igual que en la tarjeta de un solo borrador. `nil` = sin botón.
+    var onShare: ((InboxDraft, SplitGroup) -> Void)? = nil
     /// «Ver todo» de una fila: el editor completo, dentro de la misma hoja.
     let onOpenDetails: (InboxDraft) -> Void
 
@@ -246,6 +249,7 @@ struct MultiDraftReviewList: View {
                                 DS.Haptic.selection()
                             },
                             onToggleExpanded: { toggleExpansion(id) },
+                            onShare: onShare.map { share in { group in share(draft, group) } },
                             onOpenDetails: { onOpenDetails(draft) }
                         )
                         // Deslizar para descartar o eliminar, solo en grande. La fila lleva el color del bloque debajo
@@ -323,6 +327,8 @@ private struct MultiDraftReviewRow: View {
     let isExpanded: Bool
     let onToggle: () -> Void
     let onToggleExpanded: () -> Void
+    /// «Compartido» de la fila desplegada: el mismo botón y la misma hoja que la tarjeta de un solo borrador.
+    let onShare: ((SplitGroup) -> Void)?
     let onOpenDetails: () -> Void
 
     @Environment(AppPreferences.self) private var appPreferences
@@ -353,8 +359,11 @@ private struct MultiDraftReviewRow: View {
                         // Desplegada, la fila es la tarjeta de un registro: descripción en dos líneas, «S/ ▾» y monto,
                         // categoría, Hoy · Cuenta · # y el chevron de «Ver todo» (Jürgen, 25-nov-2026: «como Nuevo
                         // registro, bien ordenada»). Crece desde la fila plegada, sin saltar.
+                        // «Compartido» va en la fila desplegada, arriba de la descripción como en «Ver todo» (pulido del
+                        // 29-nov-2026): plegada, la nota y el monto ya llenan la fila del iPhone SE.
                         VoiceDraftReviewCard(
-                            draft: draft, editsNoteInPlace: editsNoteInPlace, style: .row, onOpenDetails: onOpenDetails)
+                            draft: draft, editsNoteInPlace: editsNoteInPlace, style: .row, onShare: onShare,
+                            onOpenDetails: onOpenDetails)
                             .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
                             // La fila sigue existiendo para VoiceOver (y para quien cuenta las filas): su botón de fondo
                             // la lee entera y la pliega. El dedo lo reciben las piezas de la tarjeta.

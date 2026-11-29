@@ -467,7 +467,9 @@ struct VoiceRecordingView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
                     if isMulti {
                         if !drafts.isEmpty {
-                            MultiDraftReviewList(drafts: drafts, selection: $selection) { openEditor($0) }
+                            MultiDraftReviewList(drafts: drafts, selection: $selection, onShare: {
+                                conversionRequest = .init(draft: $0, groups: [$1])
+                            }) { openEditor($0) }
                         }
                     } else {
                         ForEach(drafts, id: \.persistentModelID) { draft in

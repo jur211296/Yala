@@ -4488,9 +4488,6 @@
 /* Singular label for a group (used in the group context chip on the expense form) */
 "groups.groupLabel" = "Grupa";
 
-/* FAB del Panel: opción para registrar un gasto de grupo */
-"panel.fabGroup" = "Grupa";
-
 // MARK: OpeningBalance-keys (saldo inicial)
 "subcategory.system.openingBalanceOwed" = "Saldo początkowe (należność)";
 "subcategory.system.openingBalanceDebt" = "Saldo początkowe (zadłużenie)";
@@ -4578,9 +4575,6 @@
 "scheduled.groupExpense.totalHint" = "Suma rachunku";
 "scheduled.groupExpense.sharedBadge" = "Wspólny";
 
-
-/* Botón en el editor de un borrador de la bandeja: redirige el gasto personal a un grupo compartido */
-"inbox.convertToShared" = "Zmień we wspólny wydatek";
 
 /* Face ID protection guide (settings) */
 "settings.faceIDProtection" = "Chroń za pomocą Face ID";
@@ -8134,9 +8128,6 @@
 
 /* L12-12 · el nombre de la persona dentro del formulario de su primer grupo. */
 "groups.d13.form.yourName" = "Twoje imię w grupie";
-
-/* L13-8 · «Grupo» del botón + sin ningún grupo. */
-"groups.d13.fab.noGroupsTitle" = "Aby podzielić wydatek, najpierw utwórz grupę";
 
 /* L13-8 · aviso arriba del gasto que se abre tras crear el grupo. */
 "groups.d13.expense.nowNotice" = "Teraz dodaj wydatek";

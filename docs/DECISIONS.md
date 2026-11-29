@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (150 entradas)
+## Índice (151 entradas)
 
 > **No hace falta leer este fichero entero** — son 365 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-11-29` [Todo en Compartido es gratis, Dividir una boleta incluido](#2026-11-29-todo-en-compartido-es-gratis-dividir-una-boleta-incluido)
 - `2026-11-29` [Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA](#2026-11-29-correo-del-banco-gratis-y-sin-lmite-para-todos-con-la-categora-y-la-cuenta-que-propone-la-ia)
 - `2026-11-26` [Lote del 26-nov (17:36-17:56): la persona como grupo de dos en Compartido, y los hallazgos A-D de la](#2026-11-26-lote-del-26-nov-1736-1756-la-persona-como-grupo-de-dos-en-compartido-y-los-hallazgos-a-d-de-la-flota)
 - `2026-11-25` [Lote del 25-nov (18:25-19:43): los hallazgos del iPhone 14 van en lotes, y Primeros pasos con el mes](#2026-11-25-lote-del-25-nov-1825-1943-los-hallazgos-del-iphone-14-van-en-lotes-y-primeros-pasos-con-el-mes-gratis-y-el-mazo-centrado)
@@ -176,6 +177,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-11-29] Todo en Compartido es gratis, Dividir una boleta incluido
+**Contexto:** Decisión de Jürgen en el chat del 29-nov (14:07, Lima), capturada por el bot dueño (ADR-082 de casa), al encolar los pendientes de Compartido estándar. La registra la sesión del pulido chico de 2.3, en la Mini.
+**Decisión:** Nada de Compartido va detrás de Pro: el botón «Compartido», la hoja Grupo | Persona, los grupos y las personas, y Dividir una boleta con sus tres entradas (lectura de foto, dictado por voz con IA y texto).
+**Razones:** No las dio. Va en la línea del correo del banco del mismo día (dar más sin barrera) y de «Grupos es el gancho».
+**Consecuencias:** Una función nueva de Compartido no lleva puerta Pro. El pulido chico de 2.3 la respeta: el botón de la lista de varios borradores no pide Pro.
+**Estado:** Activa
 
 ### [2026-11-29] Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA
 **Contexto:** Decisión de Jürgen en el chat del 29-nov (00:02, Lima), capturada por el bot dueño (ADR-082 de casa), a raíz de su bug del mismo día: siendo Pro, Correo del banco le decía que había gastado sus correos de prueba y 10 avisos se quedaron sin leer. La registra la sesión «Correo del banco gratis y Pro no reconocido».

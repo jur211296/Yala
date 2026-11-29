@@ -154,3 +154,5 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Mutante con productos mixtos](reference_mutante_con_productos_mixtos.md) — runner nuevo + Yala.app vieja: ¿cae el test con la app de antes?, sin recompilar la base.
 - [Comparar ubicaciones con estados reales](feedback_comparar_ubicaciones_con_estados_reales.md) — A | B del mismo build con interruptor; favoritos, teclado, texto grande y SE.
 - [El centinela no vigila un `timeout`](feedback_el_centinela_no_vigila_un_timeout.md) — `$!` tiene que ser el xcodebuild; con `timeout` delante sale 2 sin medir.
+- [Fichero vetado si el resultado lo pide](feedback_fichero_vetado_si_el_resultado_lo_pide.md) — pregunta A/B/C; 29-nov eligió A: líneas mínimas y anotarlo.
+- [La etiqueta de VoiceOver no mide el corte](reference_etiqueta_de_voiceover_no_mide_el_corte.md) — chip.label va entero aunque se vea «…»; medir por marco.

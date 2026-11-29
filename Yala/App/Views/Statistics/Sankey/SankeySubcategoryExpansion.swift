@@ -14,6 +14,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum SankeySubcategoryExpansion {
 
@@ -27,6 +28,11 @@ enum SankeySubcategoryExpansion {
 
     /// El gris de «Otros», el mismo de `SankeyFlowCalculator.otherColor`.
     static let othersColorHex = "#8E8E93"
+
+    /// Dónde va el botón bajo la gráfica: a la izquierda. El botón flotante de Yala IA vive abajo a la derecha de la pantalla
+    /// y, a la derecha, tapaba «Ver menos −» cada vez que el scroll lo dejaba cerca del borde de abajo (pulido del
+    /// 29-nov-2026). A la izquierda no coincide con él en ninguna posición.
+    static let toggleAlignment: SwiftUI.Alignment = .leading
 
     /// ¿Se enseña el botón? Solo donde no caben las cuatro columnas, con algo que desplegar y sin una categoría o
     /// subcategoría elegida (lo elegido ya despliega sus subcategorías, como antes).

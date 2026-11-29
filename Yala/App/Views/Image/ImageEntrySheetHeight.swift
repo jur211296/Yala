@@ -14,7 +14,8 @@
 //  también es `.large`.
 //
 //  La media altura de la hoja personal es `estoLeiPartial` (encargo del 2026-11-23): la `.medium` del sistema, salvo cuando
-//  no le cabe un registro con su nota y «Guardar», como en el iPhone SE. La foto de Grupos sigue con `.medium`.
+//  no le cabe un registro con su nota y «Guardar», como en el iPhone SE. La foto de Grupos usa la misma desde el
+//  29-nov-2026: con `.medium` cortaba la nota y «Guardar» en el SE.
 //
 
 import SwiftUI
@@ -22,7 +23,7 @@ import UIKit
 
 enum ImageEntrySheetHeightLogic {
     /// Los detents de la hoja: con varios registros que revisar, solo grande; en lo demás, media altura primero.
-    /// `partial` es la media altura que se ofrece: `.medium` en la foto de Grupos, `estoLeiPartial` en la personal.
+    /// `partial` es la media altura que se ofrece: `estoLeiPartial` en la foto personal y en la de Grupos.
     static func detents(
         showsSeveralToReview: Bool,
         dynamicTypeSize: DynamicTypeSize,
