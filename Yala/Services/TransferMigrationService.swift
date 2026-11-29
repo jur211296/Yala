@@ -28,13 +28,38 @@ import SwiftData
         print("[TransferMigration] Starting migration of positive transfers...")
         #endif
 
-        // Find the Income category and its transfer subcategory (por su papel, no por el nombre)
-        let incomeCategoryName = "Ingresos"
+        // Primero lo que habría que mover: sin transferencias positivas en «Otros» no hay nada que migrar, y no hace falta
+        // la subcategoría de destino. Antes se buscaba la subcategoría primero y, sin categoría «Ingresos» (una base sin
+        // categorías o en otro idioma), la consola repetía el aviso en cada aparición del Panel sin marcar nunca la
+        // migración (barrido del iPhone 14, 2.3).
+        let otrosCategoryName = "Otros"
+        let pending: [TransactionItem]
+        do {
+            var descriptor = FetchDescriptor<TransactionItem>()
+            let transferType = TransactionItem.adjustmentTypeTransfer
+            descriptor.predicate = #Predicate<TransactionItem> { $0.balanceAdjustmentType == transferType && $0.amount > 0 }
+            pending = try context.fetch(descriptor).filter {
+                $0.category?.name == otrosCategoryName && $0.subcategory?.systemRole == .transfer
+            }
+        } catch {
+            #if DEBUG
+            print("[TransferMigration] Error during migration: \(error)")
+            #endif
+            return
+        }
 
-        // Fetch Ingresos/Transferencia entre cuentas subcategory
+        guard !pending.isEmpty else {
+            #if DEBUG
+            print("[TransferMigration] No positive transfers needed migration")
+            #endif
+            UserDefaults.standard.set(true, forKey: migrationCompletedKey)
+            return
+        }
+
+        // Find the Income category and its transfer subcategory (por su papel, no por el nombre)
         guard let incomeTransferSubcategory = findOrCreateIncomeTransferSubcategory(
             in: context,
-            categoryName: incomeCategoryName
+            categoryName: "Ingresos"
         ) else {
             #if DEBUG
             print("[TransferMigration] Could not find or create income transfer subcategory")
@@ -42,41 +67,16 @@ import SwiftData
             return
         }
 
-        // Fetch all positive transfers currently in Otros
-        let otrosCategoryName = "Otros"
+        for transaction in pending {
+            transaction.category = incomeTransferSubcategory.category
+            transaction.subcategory = incomeTransferSubcategory
+        }
         do {
-            var descriptor = FetchDescriptor<TransactionItem>()
-            let transferType = TransactionItem.adjustmentTypeTransfer
-            descriptor.predicate = #Predicate<TransactionItem> { $0.balanceAdjustmentType == transferType && $0.amount > 0 }
-            let transferTransactions = try context.fetch(descriptor)
-
-            var migratedCount = 0
-            for transaction in transferTransactions {
-                // Check if this is a positive transfer in Otros
-                guard transaction.category?.name == otrosCategoryName,
-                      transaction.subcategory?.systemRole == .transfer
-                else { continue }
-
-                // Migrate to Ingresos/Transferencia entre cuentas
-                transaction.category = incomeTransferSubcategory.category
-                transaction.subcategory = incomeTransferSubcategory
-                migratedCount += 1
-            }
-
-            if migratedCount > 0 {
-                try context.save()
-                #if DEBUG
-                print("[TransferMigration] Migrated \(migratedCount) positive transfer(s) to Ingresos")
-                #endif
-            } else {
-                #if DEBUG
-                print("[TransferMigration] No positive transfers needed migration")
-                #endif
-            }
-
-            // Mark migration as completed
+            try context.save()
+            #if DEBUG
+            print("[TransferMigration] Migrated \(pending.count) positive transfer(s) to Ingresos")
+            #endif
             UserDefaults.standard.set(true, forKey: migrationCompletedKey)
-
         } catch {
             #if DEBUG
             print("[TransferMigration] Error during migration: \(error)")

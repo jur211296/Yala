@@ -102,6 +102,7 @@
 - [Sin teléfono: guion para otra sesión](feedback_sin_telefono_guion_para_otra_sesion.md) — no se espera el iPhone; pasos y resultado esperado en el cierre y la card.
 - [Gate tras el tope de pruebas UI](feedback_gate_tras_el_tope_de_pruebas_ui.md) — el gate completo se corre sin preguntar; va a «Decidido sin consultar».
 ## Cómo mido y cómo entrego
+- [Corrida colgada no avisa](feedback_corrida_colgada_no_avisa.md) — xcodebuild en fondo colgado tras enlazar 5 h: tope con kill y log que no crece = matar y reiniciar.
 - [Runner AX timeout tras la suite larga](feedback_runner_ax_timeout_tras_suite_larga.md) — cero casos y «AX loaded»: reinicia el simulador, no repitas igual.
 - [UI tras YalaTests entero: reinicia el simulador](reference_ui_tras_yalatests_entero_reinicia_el_simulador.md) — «AX loaded» = infraestructura; UI antes que unit.
 - [decisiones.py en la Max](reference_decisiones_py_no_esta_en_la_max.md) — desde el 28-nov sí está: pendientes + incorporar --id; antes faltaba.

@@ -1716,7 +1716,7 @@ struct ProfileView: View {
                 if !isGroupsOnlyShell {
                     SubsectionDivider()
                     profileRow(
-                        icon: "mic.badge.plus", title: String(localized: "settings.siriShortcuts"),
+                        icon: "mic.badge.plus", title: L10n.ArreglosFinde23.siriShortcutsRow,
                         iconColor: .blue, destination: .siriShortcuts)
                     .accessibilityIdentifier("profile_siri_shortcuts")
                     // Avisos del banco (2.3, B2): registran gastos personales desde Atajos; fuera en solo-grupos, como Siri.

@@ -440,7 +440,10 @@ struct PanelView: View {
                 .cloudAttestVerdictWatcher($attestVerdictIsTerminal)
                 // Card pz4v: mantiene al día el aviso de «inicia sesión» (los momentos, en el propio modifier).
                 .cloudSignInNoticeWatcher($syncSignInNotice)
-                .yalaSkeleton(!viewModel.isReady)
+                // Con datos en la última carga, la forma de un Panel con filas; si no, el esqueleto de siempre
+                // (`PanelSkeletonMemory`: el Panel vacío enseñaba «Crea tu primera cuenta» a quien ya tiene datos).
+                .panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,
+                                      showsDataShape: skeletonShowsDataShape)
                 // Title aparece solo tras scrollear (ver `showInlineTitle`),
                 // evitando duplicación con el saludo del hero al inicio.
                 .navigationTitle(showInlineTitle ? L10n.Panel.title(appPreferences.userName) : "")
@@ -784,6 +787,8 @@ struct PanelView: View {
 
     /// El centrado del mazo del paso 1: el alto visible, el bloque del saludo y el mazo, y lo que ya se bajó.
     @State private var panelVisibleHeight: CGFloat = 0
+    /// Leída una vez al montar el Panel: lo que dejó la última carga (`PanelSkeletonMemory`).
+    @State private var skeletonShowsDataShape = PanelSkeletonMemory.read()
     @State private var setupDeckBlockFrame: CGRect = .zero
     @State private var setupDeckAppliedOffset: CGFloat = 0
     private static let panelContentSpace = "panelContent"

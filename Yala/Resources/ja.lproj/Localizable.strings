@@ -2737,7 +2737,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "設定で「口座」を開き、+をタップして新しい口座を作成します。";
 "tutorials.createAccount.step1.desc" = "パネルの「資産状況」で口座を最後までスワイプし、「追加」をタップします。";
-"tutorials.createAccount.step2.desc" = "新しい口座の詳細を入力し、保存をタップします。";
+"tutorials.createAccount.step2.desc" = "新しい口座の詳細を入力し、「口座を作成」をタップします。";
 "tutorials.createCategories.step0.desc" = "設定で「カテゴリー」を開き、+をタップして新しいカテゴリーを作成します。";
 "tutorials.createCategories.step1.desc" = "カテゴリーを作成するには、必ずサブカテゴリーが関連付けられている必要があります。";
 "tutorials.createCategories.step2.desc" = "サブカテゴリーの作成はカテゴリーと同じくらい簡単: 名前を付け、必要度を選び、必要に応じてアイコンを変更します。";
@@ -2757,14 +2757,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "メニューで計画を選び、予定支払いタブで+ボタンを使って新規作成します。";
 "tutorials.createScheduledPayments.step1.desc" = "支払い名、金額、メモ(任意)、口座、サブカテゴリー、タグ(任意)を入力します。";
 "tutorials.createScheduledPayments.step2.desc" = "支払日と頻度を選択。最初の支払日を選び、当日や数日前に通知を受けたい場合は通知をオンにします。";
-"tutorials.createScheduledPayments.step3.desc" = "「その他のオプション」で、サブスクリプションの場合は「サブスクリプションですか？」をオンにします。";
+"tutorials.createScheduledPayments.step3.desc" = "最初の質問（支払いの種類）で、サブスクの場合は「サブスクです」をオンにします。";
 "tutorials.createScheduledPayments.step4.desc" = "予定支払いをタップすると、今後の支払い、すでに完了した支払いの確認、いつでも編集ができます。";
-"tutorials.createFavorites.step0.desc" = "新規記録で金額の下にある「お気に入り」をタップすると、入力中の内容をお気に入りとして保存できます。";
+"tutorials.createFavorites.step0.desc" = "新規記録で「···」をタップし、「お気に入りに保存」を選ぶと、入力中の内容を保存できます。";
 "tutorials.createFavorites.step1.desc" = "次回はフォーム上部の列にあるお気に入りをタップすると、保存した項目が自動で入力されます。";
 "tutorials.editPanel.step0.desc" = "メイン画面に移動すると、利用可能なすべてのウィジェットで支出のサマリーが表示されます。";
 "tutorials.editPanel.step1.desc" = "パネルの各セクションの横にある四角いボタンをタップすると、表示するウィジェットと順番を選べます。";
 "tutorials.editPanel.step2.desc" = "カスタマイズ内の「元のレイアウトに戻す」をタップすればいつでも既定の順序に戻せます。";
-"tutorials.panelFiltering.step0.desc" = "Yalaのインタラクティブグラフを最大限活用しましょう。ほぼすべてのパネルがカテゴリーや必要度でフィルター可能です。色々試して、自分に合うものを見つけてください。";
+"tutorials.panelFiltering.step0.desc" = "Yalaのインタラクティブグラフを最大限活用しましょう。ほぼすべてのグラフがサブカテゴリー、必要度、タグなどでフィルターできます。色々試して、自分に合うものを見つけてください。";
 "tutorials.panelFiltering.step1.desc" = "フィルターバーで適用中のフィルターをすべて確認できます。個別または一括でいつでも削除可能です。";
 "tutorials.panelFiltering.step2.desc" = "アプリの各ビューで、グラフを使って好みにフィルターできることが分かります。";
 "tutorials.panelFiltering.step3.desc" = "フィルターはすべてのビューに伝播するので、フィルターしたい対象のあらゆる指標を確認できます。";
@@ -10380,3 +10380,5 @@
 "finde23.scheduled.unpaid.delete" = "記録を削除";
 "finde23.scheduled.unpaid.keep" = "切り離して残す";
 "finde23.pro.trialReminderStep" = "トライアル終了前にお知らせします。";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "%1$@でいつでもオフにできます。Yala アカウントを参照させたくない場合は、「%2$@」だけをオフにしてください。";

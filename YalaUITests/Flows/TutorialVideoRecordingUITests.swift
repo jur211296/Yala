@@ -706,21 +706,25 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         XCTAssertTrue(modes.element(boundBy: 1).waitForExistence(timeout: 5), "Falta «Gráficas».")
         modes.element(boundBy: 1).tap()
         pause(1.2)
-        // Se desliza sobre el título de la tarjeta: el botón «Distribución por categoría» es el «?» de su ayuda.
-        let chart = app.staticTexts.matching(identifier: "distribution_page_category").firstMatch
+        // Cada página del carrusel es un contenedor de accesibilidad con su id (lote del 27-nov): se busca la página por
+        // ese id y lo de dentro por su etiqueta. Antes el título y las filas heredaban el id de la página y ya no casan.
+        let chart = app.otherElements["distribution_page_category"]
         XCTAssertTrue(chart.waitForExistence(timeout: 5), "No salió la gráfica de categorías.")
         chart.swipeLeft()
         pause(1.2)
-        let leyenda = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@",
-                                                       "distribution_page_subcategory", "Supermercados")).firstMatch
+        let leyenda = subcategoryLegendItem(app, "Supermercados")
         XCTAssertTrue(leyenda.waitForHittable(timeout: 5), "La gráfica no pasó a subcategorías.")
+    }
+
+    /// La fila `name` de la leyenda, dentro de la página de subcategorías del carrusel.
+    private func subcategoryLegendItem(_ app: XCUIApplication, _ name: String) -> XCUIElement {
+        app.otherElements["distribution_page_subcategory"]
+            .buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
     }
 
     /// Toca la subcategoría `name` en la leyenda de la gráfica: filtra.
     private func tapChartSubcategory(_ app: XCUIApplication, _ name: String) {
-        let item = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label BEGINSWITH %@",
-                                                    "distribution_page_subcategory", name)).firstMatch
-        tap(item, "«\(name)» en la gráfica")
+        tap(subcategoryLegendItem(app, name), "«\(name)» en la gráfica")
     }
 
     private func waitForFilterBand(_ app: XCUIApplication) {

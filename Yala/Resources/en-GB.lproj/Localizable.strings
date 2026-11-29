@@ -93,7 +93,7 @@
 "tutorials.createTags.step1.desc" = "Customise your tag to your liking: give it a name, icon, and colour.";
 "tutorials.createBudgets.step1.desc" = "Give it a name, amount, and define the period: weekly, monthly, yearly, or one-time (for a trip, event, etc.). Choose which accounts, categories, tags, and needs you want to track. Turn on notifications if you want alerts at certain thresholds.";
 "tutorials.createBudgets.step2.desc" = "Turn on ‘Show in widget’ to see it in the Budgets widget on the Panel.";
-"tutorials.createFavorites.step0.desc" = "In New Record, tap ‘Favourite’ below the amount to save what you’ve entered so far as a favourite.";
+"tutorials.createFavorites.step0.desc" = "In New Record, tap ‘···’ and choose ‘Save as favourite’ to save what you’ve entered so far.";
 "tutorials.createFavorites.step1.desc" = "Next time, tap the favourite in the row at the top of the form: the fields you saved fill in automatically.";
 "aiSettings.title" = "Yala AI tone";
 "aiConsent.processingMessage" = "Type it, say it or pick a photo of the receipt, and Yala records the expense. To do that it sends what you typed, the audio or the photo to an AI service, only at that moment. To pick the account, with a photo it also sends your account names and capture rules, never balances or account numbers. With your data in your Yala account, the AI can also read any of your data it needs to be precise and detailed. It’s not used to train the AI.";
@@ -3291,7 +3291,7 @@
 "tutorials.createAccount.step0.title" = "Create a new account";
 "tutorials.createAccount.step1.desc" = "On the Panel, under Your finances, swipe through your accounts to the end and tap Add.";
 "tutorials.createAccount.step1.title" = "Or create it from the Panel";
-"tutorials.createAccount.step2.desc" = "Fill in the details for your new account and tap Save.";
+"tutorials.createAccount.step2.desc" = "Fill in the details for your new account and tap ‘Create account’.";
 "tutorials.createAccount.step2.title" = "Fill in the details";
 "tutorials.createAccount.title" = "Create an account";
 "tutorials.createBudgets.completion.desc" = "With a budget, you see right away how much you have left to spend, and Yala lets you know when you're getting close to the limit.";
@@ -3339,7 +3339,7 @@
 "tutorials.createScheduledPayments.step1.title" = "Fill in the details";
 "tutorials.createScheduledPayments.step2.desc" = "Select the payment day and frequency. Choose when the first payment will be and turn on notifications if you want to be notified on the same day or days before.";
 "tutorials.createScheduledPayments.step2.title" = "Define the recurrence";
-"tutorials.createScheduledPayments.step3.desc" = "In ‘More options’, turn on ‘Is this a subscription?’ if it is one.";
+"tutorials.createScheduledPayments.step3.desc" = "In the first question, the type of payment, turn on ‘It’s a subscription’ if it is one.";
 "tutorials.createScheduledPayments.step3.title" = "Mark if it's a subscription";
 "tutorials.createScheduledPayments.step4.desc" = "By tapping a scheduled payment you can see upcoming payments, those already made, and edit it whenever you want.";
 "tutorials.createScheduledPayments.step4.title" = "Manage your payments";
@@ -3387,7 +3387,7 @@
 "tutorials.panelFiltering.completion.title" = "Now you know how to filter";
 "tutorials.panelFiltering.intro.desc" = "Filter by account, category, tag, or period for detailed analysis.";
 "tutorials.panelFiltering.intro.title" = "Filter to find";
-"tutorials.panelFiltering.step0.desc" = "Get the most out of Yala's interactive charts. Almost all panels are filterable by category, need, among others. Play with them and find what works best for you.";
+"tutorials.panelFiltering.step0.desc" = "Get the most out of Yala's interactive charts. Almost all of them can be filtered by subcategory, need or tag, among others. Play with them and find what works best for you.";
 "tutorials.panelFiltering.step0.title" = "Tap charts to filter";
 "tutorials.panelFiltering.step1.desc" = "You have a filter bar where you'll see all the applied filters. You can remove them individually or all at once whenever you want.";
 "tutorials.panelFiltering.step1.title" = "Check the filter bar";
@@ -9612,3 +9612,5 @@
 "finde23.scheduled.unpaid.delete" = "Delete the record";
 "finde23.scheduled.unpaid.keep" = "Keep it on its own";
 "finde23.pro.trialReminderStep" = "We'll remind you before the trial ends.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Turn it off at any time in %1$@. If you don’t want it to use your Yala account, turn off just ‘%2$@’.";

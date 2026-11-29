@@ -45,6 +45,18 @@ enum BankEmailProvider: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// Dónde se configura el reenvío, con la cuenta de Gmail elegida (`gmailAccount`). Medido en el iPhone 14 el
+    /// 28-nov-2026 con dos cuentas de Google en Safari: `?authuser=<correo>` abre la cuenta pedida aunque no sea la
+    /// primera (con la segunda llevó a su «Demuestra que eres tú», no a la primera); `u/<correo>` da «Temporary Error
+    /// (404)»; `u/0` abre siempre la primera, que es lo que le pasó a Jürgen. La sección (`#settings/fwdandpop`) solo
+    /// sobrevive si Safari pide la versión de escritorio para el sitio: los pasos lo explican.
+    func settingsURL(gmailAccount: String?) -> URL? {
+        guard self == .gmail, let account = BankEmailGmailAccount.normalized(gmailAccount),
+              let encoded = account.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(["+", "&", "="]))
+        else { return settingsURL }
+        return URL(string: "https://mail.google.com/mail/?authuser=\(encoded)#settings/fwdandpop")
+    }
+
     /// Dónde se configura el reenvío, en la web (las apps de los tres no lo permiten).
     var settingsURL: URL? {
         switch self {
@@ -52,6 +64,42 @@ enum BankEmailProvider: String, CaseIterable, Identifiable, Hashable {
         case .outlook: return URL(string: "https://outlook.live.com/mail/0/options/mail/rules")
         case .icloud: return URL(string: "https://www.icloud.com/mail")
         }
+    }
+}
+
+/// El correo de Gmail con el que se abre la configuración del reenvío. Se guarda solo en este teléfono, para no volver a
+/// pedirlo; arranca con el correo del inicio de sesión si es de Gmail.
+enum BankEmailGmailAccount {
+    static let key = "bankEmail.gmailAccount"
+
+    /// El correo limpio, o `nil` si no parece un correo (sin `@`, sin punto en el dominio, con espacios).
+    static func normalized(_ raw: String?) -> String? {
+        guard let raw else { return nil }
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let parts = value.split(separator: "@", omittingEmptySubsequences: false)
+        guard parts.count == 2, !parts[0].isEmpty, parts[1].contains("."), !parts[1].hasPrefix("."),
+              !parts[1].hasSuffix("."), !value.contains(" ") else { return nil }
+        return value
+    }
+
+    /// Guarda un correo válido; un campo vacío lo olvida. Lo que está a medio escribir no toca lo guardado.
+    static func save(_ value: String, defaults: UserDefaults = .standard) {
+        if let email = normalized(value) {
+            defaults.set(email, forKey: key)
+        } else if value.trimmingCharacters(in: .whitespaces).isEmpty {
+            defaults.removeObject(forKey: key)
+        }
+    }
+
+    static func stored(_ defaults: UserDefaults = .standard) -> String? { defaults.string(forKey: key) }
+
+    /// El de partida: el guardado; si no, el del inicio de sesión cuando es de Gmail.
+    static func initial(stored: String?, signInEmail: String?) -> String {
+        if let stored = normalized(stored) { return stored }
+        if let email = normalized(signInEmail), email.hasSuffix("@gmail.com") || email.hasSuffix("@googlemail.com") {
+            return email
+        }
+        return ""
     }
 }
 
@@ -161,6 +209,18 @@ enum GmailConfirmationStepLogic {
         case code(String)
         /// Nada todavía: buscar.
         case search
+        /// Ya llegan correos reenviados después de la confirmación: el reenvío funciona y el paso está hecho.
+        case alreadyWorking
+    }
+
+    /// ¿Llegó algún correo a la dirección de Yala DESPUÉS del de confirmación de Gmail? El servidor cuenta también el
+    /// propio correo de confirmación como recibido (`countReceived` corre antes de leerlo), así que «llegó algo» no basta:
+    /// tiene que ser posterior, con un segundo de margen. Sin confirmación apuntada no se puede saber y no se da por hecho.
+    static func forwardingAlreadyWorks(_ info: BankEmailAddressInfo?) -> Bool {
+        guard let info, let last = info.lastReceivedAtMs else { return false }
+        let confirmations = [info.gmailConfirmation?.receivedAtMs, info.gmailLink?.receivedAtMs].compactMap { $0 }
+        guard let confirmation = confirmations.max() else { return false }
+        return last > confirmation + 1000
     }
 
     /// Solo enlaces `https` de Gmail: lo que el servidor mande se abre en Safari, y nada más que Google.
@@ -174,6 +234,7 @@ enum GmailConfirmationStepLogic {
 
     /// El enlace primero: desde 2025 Gmail no tiene dónde escribir el código.
     static func offer(for info: BankEmailAddressInfo?) -> Offer {
+        if forwardingAlreadyWorks(info) { return .alreadyWorking }
         if let url = confirmationURL(info?.gmailLink?.url) { return .link(url) }
         if let code = info?.gmailConfirmation?.code { return .code(code) }
         return .search
@@ -467,6 +528,13 @@ struct BankEmailGuideView: View {
     /// El aviso propio antes del permiso de notificaciones (2.3, aviso-banco-push): sale al terminar el último paso de
     /// configuración (el filtro en Gmail, la regla en Outlook e iCloud) si iOS aún no preguntó.
     @State private var showNotifyPermission = false
+    /// El correo de Gmail con el que se abre la configuración (varias cuentas de Google en Safari, Jürgen 27-nov).
+    @State private var gmailAccount = BankEmailGmailAccount.initial(
+        stored: BankEmailGmailAccount.stored(),
+        signInEmail: CloudAuthService.shared.capturedEmail())
+
+    /// La URL de la configuración de este proveedor, con la cuenta de Gmail elegida.
+    private var providerSettingsURL: URL? { provider.settingsURL(gmailAccount: gmailAccount) }
 
     var body: some View {
         YalaStepGuide(
@@ -546,6 +614,7 @@ struct BankEmailGuideView: View {
         case .gmail:
             var add = StepGuideStep(id: 1, title: L10n.CorreosBancoGuia.Gmail.addTitle, detail: L10n.CorreosBancoGuia.Gmail.addDetail)
             add.action = openAction(title: L10n.BankEmail.openProvider(provider.name))
+            add.footnote = AnyView(GmailAccountField(account: $gmailAccount))
             list.append(add)
 
             list.append(gmailConfirmStep)
@@ -574,7 +643,25 @@ struct BankEmailGuideView: View {
     /// Paso 3 de Gmail. Con el enlace, abrirlo ES confirmar; con el código de antes, copiarlo; sin nada, buscar (solo y a
     /// mano) diciendo en qué está.
     private var gmailConfirmStep: StepGuideStep {
+        var step = gmailConfirmStepContent
+        // La salida que faltaba (Jürgen, 27-nov): con la dirección ya confirmada Gmail no manda otro correo, «Buscar
+        // ahora» no encuentra nada y el paso no tenía cómo seguir. Va en todas las variantes menos la que ya está hecha.
+        if GmailConfirmationStepLogic.offer(for: model.info) != .alreadyWorking {
+            step.secondaryAction = StepGuideStep.Action(
+                title: L10n.CorreosBancoGuia.Gmail.confirmAlreadyDone, systemImage: "checkmark",
+                perform: { markDone in markDone() })
+        }
+        return step
+    }
+
+    private var gmailConfirmStepContent: StepGuideStep {
         switch GmailConfirmationStepLogic.offer(for: model.info) {
+        case .alreadyWorking:
+            var step = StepGuideStep(id: 2, title: L10n.CorreosBancoGuia.Gmail.confirmTitle, detail: L10n.CorreosBancoGuia.Gmail.confirmWorking)
+            step.action = StepGuideStep.Action(title: L10n.Action.continueAction, systemImage: "checkmark", perform: { markDone in
+                markDone()
+            })
+            return step
         case .link(let url):
             var step = StepGuideStep(id: 2, title: L10n.CorreosBancoGuia.Gmail.confirmTitle, detail: L10n.CorreosBancoGuia.Gmail.confirmLink)
             step.action = StepGuideStep.Action(title: L10n.BankEmail.confirmInGoogle, systemImage: "checkmark.seal", perform: { markDone in
@@ -599,7 +686,7 @@ struct BankEmailGuideView: View {
                 perform: { _ in Task { await model.searchGmailConfirmationByHand() } },
                 isBusy: search.isSearching,
                 isEnabled: search.canSearchByHand)
-            step.footnote = AnyView(GmailConfirmationStatusView(model: model, gmailSettingsURL: provider.settingsURL))
+            step.footnote = AnyView(GmailConfirmationStatusView(model: model, gmailSettingsURL: providerSettingsURL))
             return step
         }
     }
@@ -607,11 +694,43 @@ struct BankEmailGuideView: View {
     /// Abrir la configuración ES el paso solo si iOS la abrió; el paso en sí se hace allí.
     private func openAction(title: String) -> StepGuideStep.Action {
         StepGuideStep.Action(title: title, systemImage: "arrow.up.forward.app", perform: { markDone in
-            guard let url = provider.settingsURL else { return }
+            guard let url = providerSettingsURL else { return }
             openURL(url) { accepted in
                 if accepted { markDone() }
             }
         })
+    }
+}
+
+/// Bajo «Abrir Gmail»: con qué cuenta de Google se abre. Con varias cuentas en Safari, `u/0` abría siempre la primera y
+/// Google pedía validar otra cuenta (Jürgen, 27-nov). Se guarda al escribir, solo en este teléfono.
+private struct GmailAccountField: View {
+    @Binding var account: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            Text(L10n.CorreosBancoGuia.Gmail.accountLabel)
+                .font(DS.Typography.caption.weight(.semibold))
+                .foregroundStyle(.thPrimaryText)
+            TextField(L10n.CorreosBancoGuia.Gmail.accountLabel, text: $account,
+                      prompt: Text(L10n.CorreosBancoGuia.Gmail.accountPlaceholder))
+                .labelsHidden()
+                .keyboardType(.emailAddress)
+                .textContentType(.emailAddress)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .padding(.horizontal, DS.Spacing.md)
+                .padding(.vertical, DS.Spacing.sm)
+                .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+                .accessibilityLabel(L10n.CorreosBancoGuia.Gmail.accountLabel)
+                .accessibilityIdentifier("bank_email_gmail_account")
+                .submitLabel(.done)
+                .onChange(of: account) { _, value in BankEmailGmailAccount.save(value) }
+            Text(L10n.CorreosBancoGuia.Gmail.accountHint)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.thSecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 

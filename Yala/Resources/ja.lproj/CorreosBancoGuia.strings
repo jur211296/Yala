@@ -14,13 +14,13 @@
 "correosGuia.copy.detail" = "「アドレスをコピー」をタップします。画面は何も変わりませんが、アドレスはメールに貼り付けられるよう保存されています。見失ったときは、上のアドレスの横にもコピーするボタンがあります。";
 
 "correosGuia.gmail.add.title" = "Gmail に Yala のアドレスを追加";
-"correosGuia.gmail.add.detail" = "1.「Gmail を開く」をタップします。Gmail が Safari の転送の設定で開きます。求められたらログインします。\n2. モバイル版が表示されたら、Safari のアドレスバーのボタンをタップして「デスクトップ用Webサイトを表示」を選びます。\n3.「転送先アドレスを追加」をタップします。\n4. 入力欄を長押しして「ペースト」をタップし、「次へ」をタップします。\n5. ウインドウが開いたら「続行」、次に「OK」をタップします。\n「受信メールをコピーして転送」は選ばないでください。すべてのメールが転送されてしまいます。銀行のお知らせはステップ 4 のフィルタで分けます。";
+"correosGuia.gmail.add.detail" = "1. 最初の1回だけ、Safariで：mail.google.com を開き、アドレスバーのメニューボタン（☰）をタップ、「Webサイト設定…」までスクロールして「デスクトップ用Webサイトを使用」をオンにします。これがないとGmailはモバイル版で開き、転送を設定できません。\n2. 下にGmailアドレスを入力し、「Gmail を開く」をタップします。「Forwarding and POP/IMAP」（日本語では「メール転送と POP/IMAP」）タブが開きます。ログインや本人確認を求められたら、同じアカウントで行ってください。\n3. 「Add a forwarding address」をタップし、Yalaのアドレスを貼り付けて「Next」をタップします。\n4. 開いたウインドウで「Proceed」、続けて「OK」をタップします。\nそのタブに着かない場合：右上の歯車 ⚙ →「See all settings」→「Forwarding and POP/IMAP」タブ。\nGoogleが別のアカウントを開いたり、別のアカウントの確認を求めたりした場合：Yalaに戻り、下のGmailアドレスを確認して、もう一度「Gmail を開く」をタップします。\n「Disable forwarding」を選んだままにしてください。「Forward a copy of incoming mail」だとすべてのメールが転送されます。銀行のメールはステップ4のフィルタで分けます。";
 "correosGuia.gmail.confirm.title" = "Gmail で Yala のアドレスを確認";
-"correosGuia.gmail.confirm.waiting" = "Gmail から Yala のアドレスに確認用リンクが届きます。Yala が数秒ごとに自動で探します。今すぐ探す場合は「今すぐ探す」をタップ。届いたら「Google で確認」をタップします。";
+"correosGuia.gmail.confirm.waiting" = "GmailがYalaのアドレスに確認リンクを送り、Yalaが数秒ごとに探します。届いたら「Google で確認」をタップしてください。\nGmailに「Invalid forwarding address. You already have all incoming mail forwarding to this address」と表示されたら、アドレスはすでに確認済みで新しいリンクは届きません。「Forwarding」で「Disable forwarding」を選び、「Save Changes」をタップしてから「Gmailで確認済み」をタップします。\n2分たっても届かない場合：GmailでYalaのアドレスの横にある「Remove address」をタップし、ステップ2と同じように追加し直して「今すぐ探す」をタップします。";
 "correosGuia.gmail.confirm.code" = "Gmail のコードは %@ です。\n1.「コードをコピー」をタップします。\n2. Gmail の同じ転送の画面に戻ります。\n3. 確認コードの欄にペーストして「確認」をタップします。欄が見えないときはページを再読み込みします。";
 "correosGuia.gmail.confirm.link" = "Gmail の確認用リンクが届きました。\n1. 「Google で確認」をタップします。Google のページが開き、確認を求められたら「確認」をタップします。\n2. Yala に戻って次のステップへ進みます。";
 "correosGuia.gmail.filter.title" = "銀行のお知らせ用のフィルタを作成";
-"correosGuia.gmail.filter.detail" = "1. Safari の Gmail で、上の検索バーに銀行のアドレスを入力します。\n2. 検索欄の右にあるオプションのボタンをタップし、「フィルタを作成」をタップします。\n3.「次のアドレスに転送する」にチェックを入れ、Yala のアドレスを選びます。\n4.「フィルタを作成」をタップします。\n銀行が複数のアドレスから送ってくる場合は、それぞれについて繰り返します。";
+"correosGuia.gmail.filter.detail" = "1. SafariのGmailで、検索欄の右にあるオプションボタン（「Show search options」）をタップします。\n2. 「From」に銀行のアドレスを入力し、「Create filter」をタップします。\n3. 「Forward it to」にチェックを入れ、Yalaのアドレスを選びます。\n4. 「Create filter」をタップします。\n銀行が複数のアドレスから送ってくる場合は、それぞれについて繰り返してください。";
 
 "correosGuia.rule.title" = "銀行のお知らせ用のルールを作成";
 "correosGuia.outlook.rule.detail" = "1.「Outlook を開く」をタップします。Outlook が Safari のルールの設定で開きます。求められたらサインインします。\n2.「新しいルールを追加」をタップし、名前（例：「Yala」）を付けます。\n3. 条件で「差出人」を選び、銀行のアドレスを入力します。\n4. アクションで「転送先」を選び、Yala のアドレスをペーストします。\n5.「保存」をタップします。";
@@ -31,3 +31,8 @@
 
 "correosGuia.stepGuide.reopen" = "このステップに戻る";
 "correosGuia.stepGuide.reopenHint" = "このステップをもう一度開いて、やり直したり残りを終えたりできます。";
+"correosGuia.gmail.account.label" = "Gmailアドレス";
+"correosGuia.gmail.account.placeholder" = "name@gmail.com";
+"correosGuia.gmail.account.hint" = "SafariにGoogleアカウントが複数ある場合は、銀行の通知を受け取るアカウントを入力してください。Yalaがそのアカウントで直接Gmailを開きます。";
+"correosGuia.gmail.confirm.alreadyDone" = "Gmailで確認済み";
+"correosGuia.gmail.confirm.working" = "転送されたメールがすでにYalaのアドレスに届いています。転送は確認済みです。フィルタに進んでください。";

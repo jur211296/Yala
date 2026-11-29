@@ -2718,7 +2718,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "Dans Réglages, ouvre Comptes et touche + pour en créer un nouveau.";
 "tutorials.createAccount.step1.desc" = "Sur le Panel, dans Tes finances, fais défiler tes comptes jusqu’au bout et touche Ajouter.";
-"tutorials.createAccount.step2.desc" = "Complète les informations pour ton nouveau compte et touche Enregistrer.";
+"tutorials.createAccount.step2.desc" = "Complète les informations de ton nouveau compte et touche « Créer le compte ».";
 "tutorials.createCategories.step0.desc" = "Dans Réglages, ouvre Catégories et touche + pour en créer une nouvelle.";
 "tutorials.createCategories.step1.desc" = "N'oublie pas qu'il doit toujours y avoir des sous-catégories associées à une catégorie pour pouvoir la créer.";
 "tutorials.createCategories.step2.desc" = "Créer des sous-catégories est aussi facile que créer des catégories : donne-lui un nom, choisis son besoin et modifie son icône si tu veux.";
@@ -2738,14 +2738,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "Dans le menu sélectionne Planification et assure-toi d'être dans l'onglet Paiements planifiés. Utilise le bouton + pour en créer un nouveau.";
 "tutorials.createScheduledPayments.step1.desc" = "Complète le nom de ton paiement, montant, note (optionnel), compte, sous-catégorie et étiquettes (optionnel).";
 "tutorials.createScheduledPayments.step2.desc" = "Sélectionne le jour du paiement et la périodicité. Choisis quand sera le premier paiement et active les notifications si tu veux être averti le jour même ou quelques jours avant.";
-"tutorials.createScheduledPayments.step3.desc" = "Dans « Plus d’options », active « Est-ce un abonnement? » si c'en est un.";
+"tutorials.createScheduledPayments.step3.desc" = "Dans la première question, celle du type de paiement, active « C’est un abonnement » si c’en est un.";
 "tutorials.createScheduledPayments.step4.desc" = "En touchant un paiement planifié tu pourras voir les futurs paiements, ceux déjà effectués et le modifier quand tu veux.";
-"tutorials.createFavorites.step0.desc" = "Dans Nouvel enregistrement, touche « Favori », sous le montant, pour enregistrer comme favori ce que tu as déjà saisi.";
+"tutorials.createFavorites.step0.desc" = "Dans Nouvel enregistrement, touche « ··· » puis choisis « Enregistrer en favori » pour garder ce que tu as déjà saisi.";
 "tutorials.createFavorites.step1.desc" = "La prochaine fois, touche le favori dans la rangée en haut du formulaire : les champs enregistrés se remplissent tout seuls.";
 "tutorials.editPanel.step0.desc" = "Va à l'écran principal où tu vois ton résumé de dépenses avec tous les widgets disponibles.";
 "tutorials.editPanel.step1.desc" = "Touche le bouton à petits carrés à côté de chaque section du Panel pour choisir quels widgets voir et dans quel ordre.";
 "tutorials.editPanel.step2.desc" = "N'oublie pas que tu peux toujours revenir à l'ordre par défaut en touchant « Réinitialiser la disposition » dans la personnalisation.";
-"tutorials.panelFiltering.step0.desc" = "Tire le meilleur parti des graphiques interactifs de Yala. Presque tous les panneaux sont filtrables par catégorie, besoin, entre autres. Joue avec eux et trouve ce qui te sert le mieux.";
+"tutorials.panelFiltering.step0.desc" = "Tire le meilleur parti des graphiques interactifs de Yala. Presque tous se filtrent par sous-catégorie, besoin ou étiquette, entre autres. Joue avec eux et trouve ce qui te sert le mieux.";
 "tutorials.panelFiltering.step1.desc" = "Tu as une barre de filtres où tu verras tous les filtres appliqués. Tu peux les retirer individuellement ou tous à la fois quand tu veux.";
 "tutorials.panelFiltering.step2.desc" = "Dans les différentes vues de l'application tu verras que tu peux filtrer comme tu veux avec les graphiques.";
 "tutorials.panelFiltering.step3.desc" = "Les filtres se propagent à toutes les vues de la même façon, ainsi tu peux voir toutes sortes de métriques pour ce que tu veux filtrer.";
@@ -10369,3 +10369,5 @@
 "finde23.scheduled.unpaid.delete" = "Supprimer l'opération";
 "finde23.scheduled.unpaid.keep" = "La garder à part";
 "finde23.pro.trialReminderStep" = "On te prévient avant la fin de l'essai.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Tu peux le désactiver quand tu veux dans %1$@. Si tu ne veux pas qu’il consulte ton compte Yala, désactive seulement « %2$@ ».";
