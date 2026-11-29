@@ -1,6 +1,6 @@
 ---
 id: 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se
-status: backlog
+status: done
 priority: medium
 area: "accesibilidad, nuevo registro"
 created: 2026-11-29
@@ -16,3 +16,11 @@ arriba en XCUITest (sobre el scroll y sobre la pregunta del monto) no la subiero
 
 Sin medir: si un dedo humano sí la desplaza (el gesto sintético puede no llegar al scroll del formulario). Primer paso:
 probarlo a mano en el simulador o en el iPhone. Lo que toca está en `NewTransactionView.swift` (`SaveAreaPlacement`).
+
+## Cierre (29-nov-2026)
+
+Medido en el SE (3.ª gen.) a AX5 sobre la app de `origin/2.3`: con arrastres largos de un dedo el chip de fecha sube a
+y 312, por encima de la barra (que empieza en 431), y tocarlo abre la fecha. No hacía falta tocar `SaveAreaPlacement`:
+los dos arrastres del XCUITest eran cortos y con pausa al final, y no llegaban. Lo fija
+`TextosGrandesPanelYRegistroUITests#test_3_chips_textoAlMaximo_seVenYSeTocan`, que compara con la línea de lo que falta
+(el borde de arriba de la barra) y no con el botón. Lote: `tickets/done/2026-11-29-textos-grandes-panel-y-registro.md`.

@@ -16,6 +16,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct RecordsQuickCategorySheet: View {
     let categories: [Category]
@@ -43,6 +44,8 @@ struct RecordsQuickCategorySheet: View {
     @State private var scrollMetrics: QuickCategoryScrollMetrics?
     /// Aire bajo el último grupo para poder parar en el borde de una fila. Se vacía al no quedar nada elegido.
     @State private var extraBottomRoom: CGFloat = 0
+    /// Lo que mide la rejilla a lo ancho: decide si la palabra más larga cabe entera en una tarjeta.
+    @State private var gridWidth: CGFloat = 0
 
     private let sizing = SelectorSheetSizing.mediumFirst
     private static let contentSpace = "records_quick_category_content"
@@ -91,7 +94,7 @@ struct RecordsQuickCategorySheet: View {
                     LazyVGrid(
                         columns: Array(
                             repeating: GridItem(.flexible(), spacing: DS.Spacing.sm),
-                            count: TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize)
+                            count: gridColumns
                         ),
                         spacing: DS.Spacing.sm
                     ) {
@@ -111,6 +114,7 @@ struct RecordsQuickCategorySheet: View {
                             } action: { tileTops[index] = $0 }
                         }
                     }
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
 
                     if !chosen.isEmpty {
                         Text(L10n.RecordsQuickFilters23.subcategoriesHint)
@@ -255,7 +259,7 @@ struct RecordsQuickCategorySheet: View {
         // `containerSize` ya viene sin la barra de arriba ni la de «Listo» (medido en el iPhone SE: 519 pt de un marco de
         // 647, con 70 y 58 de barras). Restarlas otra vez bajaba una fila de más.
         let viewport = metrics.container
-        let columns = TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize)
+        let columns = gridColumns
         let top = RecordsQuickCategoryDetentLogic.revealTop(
             rowTops: RecordsQuickCategoryDetentLogic.rowTops(tileTops: tileTops, columns: columns),
             groupTop: group.minY, groupBottom: group.maxY, viewport: viewport, margin: DS.Spacing.sm)
@@ -265,6 +269,29 @@ struct RecordsQuickCategorySheet: View {
         DispatchQueue.main.async {
             // `scrollTo(y:)` cuenta desde debajo de la barra de arriba (medido: pedido 162, el borde visible quedó en 162).
             dsWithAnimation(reduceMotion) { scrollPosition.scrollTo(y: top) }
+        }
+    }
+
+    /// Las columnas de la rejilla: las de siempre, o una menos mientras la palabra más larga de una categoría no quepa
+    /// entera en la tarjeta. «Entretenimiento» se partía con guion en el iPhone SE a tamaño normal («Entretenimien-to»).
+    private var gridColumns: Int {
+        QuickCategoryGridFit.columns(
+            base: TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize),
+            longestWordWidth: longestWordWidth,
+            gridWidth: gridWidth,
+            spacing: DS.Spacing.sm,
+            tilePadding: DS.Spacing.sm)
+    }
+
+    /// Lo que mide la palabra más larga de los nombres ofrecidos con la letra de la tarjeta (`caption` seminegrita) en el
+    /// tamaño de texto de la persona.
+    private var longestWordWidth: CGFloat {
+        let base = UIFont.preferredFont(
+            forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize)))
+        let font = UIFont.systemFont(ofSize: base.pointSize, weight: .semibold)
+        return QuickCategoryGridFit.longestWordWidth(in: offered.map(\.category.name)) { word in
+            ceil((word as NSString).size(withAttributes: [.font: font]).width)
         }
     }
 
@@ -324,4 +351,29 @@ private struct RecordsQuickSubcategoryCircle: View {
 private struct QuickCategoryScrollMetrics: Equatable {
     let container: CGFloat
     let content: CGFloat
+}
+
+/// Cuántas columnas caben sin partir una palabra con guion. Con la tarjeta más estrecha que la palabra más larga, iOS la
+/// parte («Entretenimien-to»); con una columna menos la palabra cabe entera, y el nombre pasa a dos líneas por palabras.
+nonisolated enum QuickCategoryGridFit {
+    /// `base`: las columnas de siempre para el tamaño de texto. Sin ancho medido aún, `base`. Nunca menos de una.
+    static func columns(base: Int, longestWordWidth: CGFloat, gridWidth: CGFloat, spacing: CGFloat,
+                        tilePadding: CGFloat) -> Int {
+        guard gridWidth > 0, base > 1 else { return max(1, base) }
+        var columns = base
+        while columns > 1 {
+            let tile = (gridWidth - spacing * CGFloat(columns - 1)) / CGFloat(columns)
+            if longestWordWidth <= tile - 2 * tilePadding { break }
+            columns -= 1
+        }
+        return columns
+    }
+
+    /// La palabra más larga de todos los nombres, medida con `width`.
+    static func longestWordWidth(in names: [String], width: (String) -> CGFloat) -> CGFloat {
+        names
+            .flatMap { $0.split(whereSeparator: { $0.isWhitespace || $0 == "-" || $0 == "/" }) }
+            .map { width(String($0)) }
+            .max() ?? 0
+    }
 }

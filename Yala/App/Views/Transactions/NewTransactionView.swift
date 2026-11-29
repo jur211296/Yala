@@ -7,6 +7,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 // MARK: - New Transaction View
 
@@ -56,6 +57,10 @@ struct NewTransactionView: View {
     @State private var deleteConfirmationText: (title: String, message: String)?
 
     @ScaledMetric(relativeTo: .largeTitle) private var baseAmountSize: CGFloat = 64 // A11Y-DT: @ScaledMetric
+    /// El ancho de la fila del monto: con texto de accesibilidad decide si la cápsula va al lado o encima y cuánto cabe.
+    @State private var amountRowWidth: CGFloat = 0
+    /// El ancho de la cápsula «S/ ▾»: el monto baja un poco de letra para seguir a su lado antes de apilarse.
+    @State private var amountCapsuleWidth: CGFloat = 0
 
     // Split calculator state
     @State private var splitFieldState = SplitCalculatorFieldState()
@@ -1284,6 +1289,22 @@ struct NewTransactionView: View {
         }
     }
 
+    /// El tamaño del monto: el de siempre y, con texto de accesibilidad, el que cabe (con CHF a AccessibilityXL «1,249.50»
+    /// medía más que la pantalla del iPhone 17 Pro). Primero baja un poco para seguir junto a la cápsula; si haría falta
+    /// más, la cápsula se apila y el monto cabe solo en la fila (`AmountCapsuleRowFit`). A tamaño normal, el de siempre.
+    private var fittedAmountFontSize: CGFloat {
+        let preferred = amountFontSize
+        guard dynamicTypeSize.isAccessibilitySize, amountRowWidth > 0 else { return preferred }
+        let text = viewModel.amountString.isEmpty ? "0.00" : viewModel.amountString
+        let reference: CGFloat = 100
+        let base = UIFont.systemFont(ofSize: reference, weight: .bold)
+        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: reference) } ?? base
+        let widthPerPoint = (text as NSString).size(withAttributes: [.font: font]).width / reference
+        return AmountCapsuleRowFit.fontSize(
+            preferred: preferred, widthPerPoint: widthPerPoint, rowWidth: amountRowWidth,
+            capsuleWidth: amountCapsuleWidth, spacing: DS.Spacing.sm, margin: DS.Spacing.lg)
+    }
+
     /// Dynamic font size for amount based on length (scales with Dynamic Type via baseAmountSize)
     private var amountFontSize: CGFloat {
         let length = viewModel.amountString.count
@@ -1308,25 +1329,32 @@ struct NewTransactionView: View {
                 foreignEstimate
             }
         }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { amountRowWidth = $0 }
         .padding(.horizontal, DS.Spacing.lg)
     }
 
     private var amountDisplayRow: some View {
         // La cápsula centrada en vertical con el monto: por la línea de base quedaba muy abajo (Jürgen, 25-nov-2026).
-        HStack(alignment: .center, spacing: DS.Spacing.sm) {
+        // Con texto de accesibilidad, si no caben a lo ancho, la cápsula sube encima del monto (`AmountCapsuleRowLayout`).
+        AmountCapsuleRowLayout(
+            spacing: DS.Spacing.sm,
+            stacksWhenTight: dynamicTypeSize.isAccessibilitySize,
+            maxWidth: amountRowWidth > 0 ? amountRowWidth : nil
+        ) {
             AmountCurrencyCapsule(
                 label: currencySymbol ?? displayCurrencyCode,
                 options: currencyCapsuleOptions,
                 current: displayCurrencyCode,
                 onChoose: chooseAmountCurrency
             )
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { amountCapsuleWidth = $0 }
 
             // «0.00» gris de ejemplo, no un monto escrito; al escribir toma el color del tipo (L2-16).
             TextField(
                 "", text: $viewModel.amountString, selection: $amountSelection,
                 prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
             )
-                .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
+                .font(.system(size: fittedAmountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(viewModel.amountColor)
                 .multilineTextAlignment(.center)
                 .amountKeyboard()
