@@ -356,24 +356,30 @@ struct TrendDataProcessor {
         valuationCap: Date,
         converter: CurrencyConverting
     ) -> Double {
+        // Cada movimiento se lee UNA vez de SwiftData (lote 9 de eficiencia, 28-nov-2026). Con 16.004 movimientos en el
+        // iPhone 14 esta función era un tramo de ~178 ms sin ceder, y un tercio era leer las propiedades del `@Model`
+        // (cada lectura arma su keypath): la fecha se leía tres veces, la divisa dos, y la cuenta archivada se preguntaba
+        // por movimiento. Las filas leídas (`FilaSaldo`) suman exactamente lo mismo y en el mismo orden.
+        //
         // Quien llama pasa las filas de las cuentas cuyo historial se ve (ya sin las excluidas), y una cuenta archivada
         // está ahí pero no suma en un saldo (`Account.sumsInBalance`, decisión 6 de 2.3). Sin este filtro la curva acababa
         // lejos de la cifra, que ya la deja fuera. Solo quita las archivadas: el resto del filtrado es de quien llama.
-        let transactions = transactions.filter { $0.account?.isArchivedByThePerson != true }
+        let filas = FilaSaldo.leer(transactions)
 
         // Start with 0 - initial balance is now a transaction
         var native: [String: Decimal] = [:]
 
         // Add transactions before interval
-        for transaction in transactions where transaction.date < interval.start {
-            LiveBalanceCalculator.addNative(transaction, to: &native)
+        for fila in filas where fila.fecha < interval.start {
+            LiveBalanceCalculator.addNative(moneda: fila.moneda, monto: fila.monto, to: &native)
         }
 
         // Group transactions by bucket date
+        var claves = ClaveDeBucket(grouping: grouping, calendar: calendar)
         let transactionsByBucket = Dictionary(
-            grouping: transactions.filter { interval.contains($0.date) }
-        ) { transaction in
-            grouping.dateKey(for: transaction.date, calendar: calendar)
+            grouping: filas.filter { interval.contains($0.fecha) }
+        ) { fila in
+            claves.clave(para: fila.fecha)
         }
 
         let sortedDates = buckets.keys.sorted()
@@ -383,7 +389,7 @@ struct TrendDataProcessor {
         // El último bucket acaba en el último movimiento, pero el saldo no cambia hasta el cierre: se valora al cierre.
         if let last = closings.indices.last { closings[last] = max(closings[last], valuationCap) }
         let valuation = BalanceValuation(
-            currencies: Set(transactions.map(\.currencyCode)),
+            currencies: Set(filas.map(\.moneda)),
             to: currencyCode,
             closingDates: closings,
             converter: converter,
@@ -393,9 +399,9 @@ struct TrendDataProcessor {
         // Fill buckets with cumulative balance
         var lastApproximateMagnitude: Double = 0
         for (index, date) in sortedDates.enumerated() {
-            if let txns = transactionsByBucket[date] {
-                for txn in txns {
-                    LiveBalanceCalculator.addNative(txn, to: &native)
+            if let filasDelBucket = transactionsByBucket[date] {
+                for fila in filasDelBucket {
+                    LiveBalanceCalculator.addNative(moneda: fila.moneda, monto: fila.monto, to: &native)
                 }
             }
             if index == sortedDates.count - 1 {
@@ -408,6 +414,66 @@ struct TrendDataProcessor {
             }
         }
         return lastApproximateMagnitude
+    }
+
+    /// Lo que la curva de saldo lee de un movimiento, leído una vez (lote 9 de eficiencia): su fecha, y lo que suma
+    /// `LiveBalanceCalculator.addNative(_:to:)` (divisa nativa e importe).
+    private struct FilaSaldo {
+        let fecha: Date
+        let moneda: String
+        let monto: Decimal
+
+        /// Los movimientos en su orden, sin los de una cuenta archivada por la persona (`isArchivedByThePerson`, que se
+        /// pregunta una vez por cuenta). Los que no tienen cuenta se quedan, como antes.
+        static func leer(_ transactions: [TransactionItem]) -> [FilaSaldo] {
+            var filas: [FilaSaldo] = []
+            filas.reserveCapacity(transactions.count)
+            var archivada: [ObjectIdentifier: Bool] = [:]
+            for transaction in transactions {
+                if let cuenta = transaction.account {
+                    let id = ObjectIdentifier(cuenta)
+                    let fuera: Bool
+                    if let yaLeida = archivada[id] {
+                        fuera = yaLeida
+                    } else {
+                        fuera = cuenta.isArchivedByThePerson
+                        archivada[id] = fuera
+                    }
+                    if fuera { continue }
+                }
+                filas.append(FilaSaldo(
+                    fecha: transaction.date, moneda: transaction.currencyCode, monto: Decimal(transaction.amount)
+                ))
+            }
+            return filas
+        }
+    }
+
+    /// `TrendGrouping.dateKey(for:calendar:)` sin preguntar al calendario por cada movimiento (lote 9 de eficiencia):
+    /// guarda la clave del último y el intervalo de su día (semana, mes, año) según el calendario, y la reutiliza
+    /// mientras la fecha caiga dentro. Todo instante de ese intervalo tiene la misma clave, porque la clave ES su inicio.
+    private struct ClaveDeBucket {
+        let grouping: TrendGrouping
+        let calendar: Calendar
+        private var ultima: (clave: Date, desde: Date, hasta: Date)?
+
+        init(grouping: TrendGrouping, calendar: Calendar) {
+            self.grouping = grouping
+            self.calendar = calendar
+        }
+
+        mutating func clave(para fecha: Date) -> Date {
+            if let ultima, fecha >= ultima.desde, fecha < ultima.hasta { return ultima.clave }
+            let clave = grouping.dateKey(for: fecha, calendar: calendar)
+            // Solo se guarda si el intervalo del calendario empieza en la clave: así ningún instante de dentro puede
+            // tener otra (el respaldo de `dateKey` sin intervalo no se reutiliza).
+            if let unidad = calendar.dateInterval(of: grouping.calendarComponent, for: fecha), unidad.start == clave {
+                ultima = (clave, unidad.start, unidad.end)
+            } else {
+                ultima = nil
+            }
+            return clave
+        }
     }
 
     /// Fill buckets with cumulative (running total) values for income/expense

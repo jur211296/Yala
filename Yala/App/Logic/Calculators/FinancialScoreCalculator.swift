@@ -171,7 +171,8 @@ enum FinancialScoreCalculator {
     /// La nota por partes (lote 4 de eficiencia, 26-nov-2026): `pasos` calcula cada parte (presupuesto, ritmo,
     /// compromisos, lo que te queda, alertas) y `resultado` las junta. `calculate` los corre seguidos; el Panel cede el
     /// hilo entre uno y otro (`CesionDelHilo`), porque con 16.004 movimientos la nota entera era un bloque de más de un
-    /// segundo. Mismos pasos y en el mismo orden: la misma nota.
+    /// segundo. Mismos pasos y en el mismo orden: la misma nota. Desde el lote 9 (28-nov-2026) Compromisos y las alertas
+    /// suman el historial en varios pasos, uno por tramo de `movimientosPorTramo`.
     struct Plan {
         let pasos: [() -> Void]
         let resultado: () -> FinancialScore
@@ -184,6 +185,21 @@ enum FinancialScoreCalculator {
         var commitments: Int?
         var savingsFigures: SavingsFigures?
         var alerts = FinancialScoreAlerts()
+        /// Lo que va sumando cada parte que recorre el historial por tramos (lote 9 de eficiencia).
+        var compromisos: CompromisosEnCurso?
+        var alertas: FinancialScoreAlertsLogic.AlertasPorTramos?
+    }
+
+    /// Cuántos movimientos suma cada tramo de Compromisos y de las alertas (lote 9 de eficiencia). Con 16.004 movimientos
+    /// en el iPhone 14 el saldo vivo cuesta ~13 µs por movimiento: un tramo de 1.024 son ~13 ms, por debajo de los 25 ms
+    /// a los que el Panel cede (`CesionDelHilo`).
+    static let movimientosPorTramo = 1_024
+
+    /// Los cortes de un recorrido de `total` elementos en tramos de `tamano`, en orden y sin huecos.
+    static func tramos(de total: Int, tamano: Int) -> [Range<Int>] {
+        guard total > 0 else { return [] }
+        let paso = max(1, tamano)
+        return stride(from: 0, to: total, by: paso).map { $0..<min($0 + paso, total) }
     }
 
     static func plan(
@@ -202,7 +218,8 @@ enum FinancialScoreCalculator {
         adjustment: GroupBridgeStatsAdjustment = .none,
         coverageAccounts: [Account]? = nil,
         countsSavings: Bool = true,
-        indice: IndiceFechasMovimientos<TransactionItem>? = nil
+        indice: IndiceFechasMovimientos<TransactionItem>? = nil,
+        movimientosPorTramo: Int = FinancialScoreCalculator.movimientosPorTramo
     ) -> Plan {
         // `indice` (lote 4 de eficiencia, 26-nov-2026): los movimientos de un intervalo sin recorrer el historial entero.
         // Devuelve los mismos elementos y en el mismo orden que el filtro por ese intervalo, así que cada parte de la nota
@@ -246,21 +263,39 @@ enum FinancialScoreCalculator {
             calendar: calendar
         )
         }
-        let pasoCompromisos: () -> Void = {
-        partes.commitments = calculateCommitments(
-            scheduledPayments: scheduledPayments,
-            paidAmounts: paidAmounts,
-            transactions: transactions,
-            accounts: coverageAccounts ?? Self.coverageAccounts(accounts, scope: .fromDefaults()),
-            interval: interval,
-            period: period,
-            preferredCurrencyCode: preferredCurrencyCode,
-            converter: converter,
-            now: now,
-            calendar: calendar,
-            adjustment: adjustment,
-            movimientosEn: movimientosEn
-        )
+        // Compromisos y alertas recorren el historial entero (el saldo de la cobertura y los saldos de las cuentas en rojo):
+        // van por tramos de `movimientosPorTramo`, un paso cada uno, y el Panel cede entre paso y paso si toca. Mismas
+        // sumas y en el mismo orden que de una vez (lote 9 de eficiencia, `YalaTests/Eficiencia9NotaCurvaYFoto/`).
+        let cortes = tramos(de: transactions.count, tamano: movimientosPorTramo)
+        let pasoCompromisosPreparar: () -> Void = {
+            partes.compromisos = prepararCompromisos(
+                scheduledPayments: scheduledPayments,
+                paidAmounts: paidAmounts,
+                accounts: coverageAccounts ?? Self.coverageAccounts(accounts, scope: .fromDefaults()),
+                interval: interval,
+                period: period,
+                preferredCurrencyCode: preferredCurrencyCode,
+                converter: converter,
+                now: now,
+                calendar: calendar
+            )
+        }
+        let pasosCompromisosTramos: [() -> Void] = cortes.map { corte in
+            {
+                guard var enCurso = partes.compromisos else { return }
+                partes.compromisos = nil  // sin copia del diccionario al sumar
+                for tx in transactions[corte] { enCurso.saldo.sumar(tx) }
+                partes.compromisos = enCurso
+            }
+        }
+        let pasoCompromisosCerrar: () -> Void = {
+            partes.commitments = partes.compromisos.map {
+                cerrarCompromisos(
+                    $0, transactions: transactions, preferredCurrencyCode: preferredCurrencyCode, converter: converter,
+                    adjustment: adjustment, movimientosEn: movimientosEn
+                )
+            }
+            partes.compromisos = nil
         }
         let pasoLoQueTeQueda: () -> Void = {
         partes.savingsFigures = countsSavings
@@ -278,21 +313,35 @@ enum FinancialScoreCalculator {
             )
             : nil
         }
-        let pasoAlertas: () -> Void = {
-        partes.alerts = FinancialScoreAlertsLogic.alerts(
-            transactions: transactions,
-            budgets: budgets,
-            accounts: accounts,
-            periodInterval: interval,
-            now: now,
-            calendar: calendar,
-            adjustment: adjustment,
-            converter: converter,
-            movimientosEn: movimientosEn
-        )
+        let pasoAlertasPreparar: () -> Void = {
+            partes.alertas = FinancialScoreAlertsLogic.AlertasPorTramos(
+                transactions: transactions,
+                budgets: budgets,
+                accounts: accounts,
+                periodInterval: interval,
+                now: now,
+                calendar: calendar,
+                adjustment: adjustment,
+                converter: converter,
+                movimientosEn: movimientosEn
+            )
+        }
+        let pasosAlertasTramos: [() -> Void] = cortes.map { corte in
+            {
+                guard var enCurso = partes.alertas, enCurso.sumaMovimientos else { return }
+                partes.alertas = nil  // sin copia del diccionario al sumar
+                for tx in transactions[corte] { enCurso.sumar(tx) }
+                partes.alertas = enCurso
+            }
+        }
+        let pasoAlertasCerrar: () -> Void = {
+            partes.alerts = partes.alertas?.resultado() ?? FinancialScoreAlerts()
+            partes.alertas = nil
         }
         return Plan(
-            pasos: [pasoPresupuesto, pasoRitmo, pasoCompromisos, pasoLoQueTeQueda, pasoAlertas],
+            pasos: [pasoPresupuesto, pasoRitmo, pasoCompromisosPreparar] + pasosCompromisosTramos
+                + [pasoCompromisosCerrar, pasoLoQueTeQueda, pasoAlertasPreparar] + pasosAlertasTramos
+                + [pasoAlertasCerrar],
             resultado: {
                 let savings = partes.savingsFigures?.rate.map { savingsScore(rate: $0) }
                 let total = computeTotal(
@@ -652,20 +701,29 @@ enum FinancialScoreCalculator {
 
     // MARK: - Commitments sub-score (antes Bills)
 
-    private static func calculateCommitments(
+    /// Compromisos en tres partes (lote 9 de eficiencia, 28-nov-2026): `prepararCompromisos` decide si la parte cuenta y
+    /// suma lo pendiente; el saldo de la cobertura se suma fila a fila (`CompromisosEnCurso.saldo`, el acumulador del
+    /// saldo vivo), y `cerrarCompromisos` junta cobertura y carga. Con 16.004 movimientos en el iPhone 14 el saldo de la
+    /// cobertura era un tramo de ~204 ms sin ceder: el Panel lo suma por tramos (`plan`). Un solo cuerpo: `calculate`
+    /// recorre los mismos pasos seguidos.
+    struct CompromisosEnCurso {
+        let cmtInterval: DateInterval
+        let pendingTotal: Double
+        var saldo: LiveBalanceCalculator.SumaSaldoVivo
+    }
+
+    /// `nil` si Compromisos no cuenta en este período (corto o sin pagos de gasto activos).
+    private static func prepararCompromisos(
         scheduledPayments: [ScheduledPayment],
         paidAmounts: [String: [PaidOccurrenceInfo]],
-        transactions: [TransactionItem],
         accounts: [Account],
         interval: DateInterval,
         period: DetailPeriod,
         preferredCurrencyCode: String,
         converter: CurrencyConverting,
         now: Date,
-        calendar: Calendar,
-        adjustment: GroupBridgeStatsAdjustment,
-        movimientosEn: ((DateInterval) -> [TransactionItem])? = nil
-    ) -> Int? {
+        calendar: Calendar
+    ) -> CompromisosEnCurso? {
         if isShortPeriod(period) { return nil }
 
         let active = scheduledPayments.filter {
@@ -695,27 +753,38 @@ enum FinancialScoreCalculator {
         // (`LiveBalanceCalculator.TodayCutoff`). Lo pendiente descuenta lo ya pagado con un movimiento enlazado aunque
         // su fecha sea futura: el alquiler apuntado hoy para el día 25 no está ni en el saldo de hoy ni en lo pendiente,
         // y con el saldo de hoy la cobertura salía mejor de lo real en su importe (review del 2026-10-18).
-        let liveBalance = LiveBalanceCalculator.liveBalance(
-            accounts: accounts,
-            transactions: transactions,
-            preferredCurrencyCode: preferredCurrencyCode,
-            asOf: .distantFuture,
-            converter: converter
+        // Es `LiveBalanceCalculator.liveBalance(accounts:transactions:…asOf: .distantFuture)`, fila a fila.
+        return CompromisosEnCurso(
+            cmtInterval: cmtInterval,
+            pendingTotal: pendingTotal,
+            saldo: LiveBalanceCalculator.SumaSaldoVivo(accounts: accounts, asOf: .distantFuture)
         )
+    }
+
+    private static func cerrarCompromisos(
+        _ enCurso: CompromisosEnCurso,
+        transactions: [TransactionItem],
+        preferredCurrencyCode: String,
+        converter: CurrencyConverting,
+        adjustment: GroupBridgeStatsAdjustment,
+        movimientosEn: ((DateInterval) -> [TransactionItem])? = nil
+    ) -> Int {
+        let liveBalance = (enCurso.saldo.desglose(preferredCurrencyCode: preferredCurrencyCode, converter: converter)
+            .convertedTotal as NSDecimalNumber).doubleValue
         let coverageScore = computeCoverageScore(
-            liveBalance: liveBalance, pendingTotal: pendingTotal
+            liveBalance: liveBalance, pendingTotal: enCurso.pendingTotal
         )
 
         // 2. Carga
         let income = sumIncomeTransactions(
-            movimientosEn?(cmtInterval) ?? transactions,
-            interval: cmtInterval,
+            movimientosEn?(enCurso.cmtInterval) ?? transactions,
+            interval: enCurso.cmtInterval,
             currencyCode: preferredCurrencyCode,
             adjustment: adjustment,
             converter: converter
         )
         let loadScore = computeLoadScore(
-            commitmentsTotal: pendingTotal, income: income
+            commitmentsTotal: enCurso.pendingTotal, income: income
         )
 
         let composite = (coverageScore + loadScore) / 2.0

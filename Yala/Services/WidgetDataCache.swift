@@ -1046,7 +1046,8 @@ enum WidgetDataCache {
         })
 
         // La proyección: los movimientos del motor del mes se convierten por tramos (`ProjectedFlowBuilder
-        // .PrecalculoMotor`) y el resto se arma de una vez.
+        // .PrecalculoMotor`) y el armado va en sus tres etapas (`ProjectedFlowBuilder.ArmadoPorEtapas`, lote 9), una por
+        // vuelta de esta etapa.
         var projectedFlow: WidgetProjectedFlow?
         var proyeccion: ProyeccionFoto?
         stages.append {
@@ -1216,13 +1217,17 @@ enum WidgetDataCache {
     }
 
     /// `buildProjectedFlow`, reanudable (lote 7 de eficiencia): la conversión de los movimientos del motor del mes va por
-    /// tramos (`ProjectedFlowBuilder.PrecalculoMotor`) y el resto se arma de una vez en `resultado()`.
+    /// tramos (`ProjectedFlowBuilder.PrecalculoMotor`). Desde el lote 9 (28-nov-2026) el armado también va por etapas
+    /// (`ProjectedFlowBuilder.ArmadoPorEtapas`: pagos planificados, fechados por delante, lo no planificado), una por
+    /// llamada a `avanzar()`: armado de una vez era el único bloque de más de 100 ms que le quedaba a la foto (153 ms con
+    /// 16.004 movimientos en el iPhone 14).
     @MainActor
     final class ProyeccionFoto {
         private let days: [Date]
         private let inputs: ProjectedFlowBuilder.Inputs?
         private let context: ModelContext
         private let precalculo: ProjectedFlowBuilder.PrecalculoMotor?
+        private var armado: ProjectedFlowBuilder.ArmadoPorEtapas?
 
         init(
             allTransactions: [TransactionItem],
@@ -1273,14 +1278,25 @@ enum WidgetDataCache {
             precalculo = ProjectedFlowBuilder.PrecalculoMotor(inputs, context: context)
         }
 
-        /// `true` si ya se puede armar.
+        /// Un tramo de la conversión o una etapa del armado. `true` si ya se puede pedir el resultado.
         func avanzar() -> Bool {
-            precalculo?.avanzar() ?? true
+            guard let inputs else { return true }
+            if let armado { return armado.avanzar() }
+            guard precalculo?.avanzar() ?? true else { return false }
+            armado = ProjectedFlowBuilder.ArmadoPorEtapas(inputs, context: context, motor: precalculo?.resultado)
+            return false
         }
 
         func resultado() -> WidgetProjectedFlow? {
             guard let inputs else { return nil }
-            let built = ProjectedFlowBuilder.build(inputs, context: context, motor: precalculo?.resultado)
+            let built: ProjectedFlowBuilder.Result
+            if let armado {
+                // Quien llama ya esperó a `avanzar() == true`; si no, se termina aquí, de una vez.
+                while !armado.avanzar() {}
+                built = armado.resultado
+            } else {
+                built = ProjectedFlowBuilder.build(inputs, context: context, motor: precalculo?.resultado)
+            }
             return WidgetProjectedFlow(
                 days: days.map { day in
                     let flow = built.flows[day] ?? ProjectedFlowCalculator.DayFlow()
