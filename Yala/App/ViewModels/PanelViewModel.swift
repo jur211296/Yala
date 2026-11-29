@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SwiftData
 import SwiftUI
@@ -3996,9 +3997,10 @@ final class PanelViewModel {
         // Por tramos, cediendo el hilo entre uno y otro, como la lectura de los movimientos (YALA-IOS-K). Las cifras son las
         // mismas: cada movimiento suma solo en lo suyo (`HeroBucketsCalculator.Accumulator`). Lo que se borró mientras se
         // esperaba se salta: leer un `@Model` borrado aborta en el iPhone (card f8rj).
-        // Se lee al copiar los movimientos, no al arrancar la tarea: un aviso que llegue entre medias tiene que verse.
-        let remoteChangesAtStart = StoreRemoteChangeCounter.shared.count
+        // Se arma al copiar los movimientos, no al arrancar la tarea: un aviso que llegue entre medias tiene que verse.
+        let watch = HeroStoreChangeWatch(storeIdentifier: source.first?.persistentModelID.storeIdentifier)
         heroSliceTask = Task { @MainActor [weak self] in
+            defer { watch.stop() }
             var accumulator = accumulator
             var start = source.startIndex
             var slices = 0
@@ -4009,9 +4011,10 @@ final class PanelViewModel {
                     self.heroSliceTask = nil
                     return
                 }
-                // El espejo de iCloud fundió cambios mientras se esperaba (no pasa por `ModelContext.didSave`): pudo
-                // borrar algo de lo que queda por leer. Se recarga y el hero sale de la vuelta siguiente.
-                guard StoreRemoteChangeCounter.shared.count == remoteChangesAtStart else {
+                // Algo pudo borrar lo que queda por leer: un guardado que borró movimientos, o el espejo de iCloud (sus
+                // avisos no traen un guardado del proceso). Se recarga y el hero sale de la vuelta siguiente. Un eco del
+                // motor de la nube o un ciclo vacío ya no cortan (`HeroStoreChangeWatch`).
+                guard !watch.shouldCut() else {
                     #if DEBUG
                     self.debugHeroCutsByRemoteChange += 1
                     #endif
@@ -4443,5 +4446,88 @@ struct PanelSessionFilterKey: Equatable {
         searchText = session.searchText
         excluded = session.excludedFilterSets
         trendMetric = session.selectedTrendMetric
+    }
+}
+
+/// Lo que mira el hero del Panel mientras se calcula por tramos para saber si lo que tiene en la mano pudo borrarse (card
+/// `tablero-un-ciclo-de-la-nube-a-mitad-del-calculo-g4a6`, medido el 21-nov-2026 con 20.000 movimientos).
+///
+/// Hasta el 29-nov el hero cortaba con cualquier `NSPersistentStoreRemoteChange`, y ese aviso llega también con los
+/// guardados del propio proceso: un ciclo de la nube, aunque viniera vacío, cortaba el hero y recargaba el Panel entero
+/// (unos 2,9 s más). Ahora corta solo con dos cosas, las que de verdad pueden borrar algo de lo que queda por leer:
+/// - **un guardado del proceso que borró movimientos** (`ModelContext.didSave` con algún `TransactionItem` en sus
+///   borrados), de cualquier contexto;
+/// - **avisos de cambio remoto del almacén de los movimientos que ningún guardado del proceso explica**: los funde el
+///   espejo de iCloud u otro proceso, que no publican `didSave`. Un aviso de otro almacén (sync-meta, Grupos) no cuenta.
+///
+/// El orden en que llegan un guardado y su aviso remoto no está garantizado: un aviso sin explicar tiene que verse en dos
+/// comprobaciones seguidas para cortar. El filtro por fila del hero (`isDeleted || modelContext == nil`) sigue debajo.
+@MainActor
+final class HeroStoreChangeWatch {
+
+    /// Avisos remotos del almacén del hero (o de almacén sin decir) y guardados del proceso que lo tocaron.
+    private(set) var remoteChanges = 0
+    private(set) var ownSaves = 0
+    /// Un guardado del proceso borró algún movimiento.
+    private(set) var deletedTransactions = false
+    /// La comprobación anterior ya vio avisos sin explicar.
+    private var unexplainedAtLastCheck = false
+
+    private let storeIdentifier: String?
+    private let center: NotificationCenter
+    nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+
+    private static let transactionEntity = String(describing: TransactionItem.self)
+
+    init(storeIdentifier: String?, center: NotificationCenter = .default) {
+        self.storeIdentifier = storeIdentifier
+        self.center = center
+        observers.append(center.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+        ) { [weak self] note in
+            let store = note.userInfo?[NSStoreUUIDKey] as? String
+            MainActor.assumeIsolated { self?.noteRemoteChange(store: store) }
+        })
+        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] note in
+            let info = note.userInfo ?? [:]
+            let ids = [ModelContext.NotificationKey.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+                .flatMap { info[$0.rawValue] as? [PersistentIdentifier] ?? [] }
+            let deleted = info[ModelContext.NotificationKey.deletedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
+            MainActor.assumeIsolated { self?.noteSave(touched: ids, deleted: deleted) }
+        })
+    }
+
+    deinit {
+        for observer in observers { center.removeObserver(observer) }
+    }
+
+    func stop() {
+        for observer in observers { center.removeObserver(observer) }
+        observers = []
+    }
+
+    /// ¿Hay que dejar lo que se tiene en la mano y recargar?
+    func shouldCut() -> Bool {
+        if deletedTransactions { return true }
+        let unexplained = remoteChanges > ownSaves
+        defer { unexplainedAtLastCheck = unexplained }
+        return unexplained && unexplainedAtLastCheck
+    }
+
+    private func belongsToHeroStore(_ store: String?) -> Bool {
+        // Sin saber de qué almacén es (un aviso sin `userInfo`, un almacén sin identificador), cuenta: el lado seguro.
+        guard let store, let storeIdentifier else { return true }
+        return store == storeIdentifier
+    }
+
+    private func noteRemoteChange(store: String?) {
+        if belongsToHeroStore(store) { remoteChanges += 1 }
+    }
+
+    private func noteSave(touched: [PersistentIdentifier], deleted: [PersistentIdentifier]) {
+        if deleted.contains(where: { $0.entityName == Self.transactionEntity }) { deletedTransactions = true }
+        // Un guardado sin identificadores (no debería pasar) explica un aviso: contarlo no corta, y el borrado de
+        // movimientos tiene su propia señal arriba.
+        if touched.isEmpty || touched.contains(where: { belongsToHeroStore($0.storeIdentifier) }) { ownSaves += 1 }
     }
 }
