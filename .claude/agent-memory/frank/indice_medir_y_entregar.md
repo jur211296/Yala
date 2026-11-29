@@ -153,3 +153,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Tramo sin ceder: corta a 3 ms](feedback_tramo_sin_ceder_se_corta_a_3_ms.md) — a 1,5 ms el muestreo parte tramos de una vez; a 3 ms el «después» sale por lo alto.
 - [Mutante con productos mixtos](reference_mutante_con_productos_mixtos.md) — runner nuevo + Yala.app vieja: ¿cae el test con la app de antes?, sin recompilar la base.
 - [Comparar ubicaciones con estados reales](feedback_comparar_ubicaciones_con_estados_reales.md) — A | B del mismo build con interruptor; favoritos, teclado, texto grande y SE.
+- [El centinela no vigila un `timeout`](feedback_el_centinela_no_vigila_un_timeout.md) — `$!` tiene que ser el xcodebuild; con `timeout` delante sale 2 sin medir.
