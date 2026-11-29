@@ -62,3 +62,14 @@ Relacionado: [[feedback-verificar-prod-del-gateway-con-token-acunado]].
 - **Diagnosticar D1 desde la Mini, solo lectura**: GraphQL `d1AnalyticsAdaptiveGroups` (por `databaseId`, por minuto) y
   `workersInvocationsAdaptive` (por `scriptName`). Un minuto sin consultas registradas con el error en Sentry = la cola de
   Cloudflare, no carga nuestra.
+
+- **Repetido el 2026-11-29 (robustez de avisos y correo): las credenciales cambiaron de sitio.** `wrangler` a secas ya
+  entraba en la cuenta de Yala (`whoami` → Admin@yala-app.pe, `86c270…`) y el token vigente estaba en
+  `~/.wrangler/config/default.toml`; el de `~/Library/Preferences/.wrangler` estaba caducado (10000 en `content/v2`).
+  Mira el `expiration_time` de los dos antes de elegir. Producción `355d70f5` se reconstruyó 0 líneas así:
+  `git archive 537c9b20b gateway shared-core mcp` + `src/mail/*`, `push/register`, `serverCanary`, `index` de
+  `a071a00b2e` + `metrics.ts` de **`7d12f4ff00`** (la de `a071a00b2e` daba 69 líneas) + el parche de `rpc.ts` de
+  `ac3ea7551e` + `src/mail/{email,routes,store,read}.ts` del merge del correo gratis + manifests de `537c9b20b`. Con
+  `node_modules` enlazado el bundle incrusta rutas absolutas: normaliza `(\.\./)+Users/…/(gateway|mcp)/node_modules/` en
+  los dos lados antes de comparar. Staging: el árbol de 2.3 con el `notify.ts` de `785dc62a3f` (el de Notificaciones 2.3 no
+  estaba desplegado en ningún lado).

@@ -154,3 +154,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Mutante con productos mixtos](reference_mutante_con_productos_mixtos.md) — runner nuevo + Yala.app vieja: ¿cae el test con la app de antes?, sin recompilar la base.
 - [Comparar ubicaciones con estados reales](feedback_comparar_ubicaciones_con_estados_reales.md) — A | B del mismo build con interruptor; favoritos, teclado, texto grande y SE.
 - [El centinela no vigila un `timeout`](feedback_el_centinela_no_vigila_un_timeout.md) — `$!` tiene que ser el xcodebuild; con `timeout` delante sale 2 sin medir.
+- [Fichero de otra sesión: ticket aparte](feedback_fichero_de_otra_sesion_ticket_aparte.md) — si el arreglo pide un fichero prohibido que otra sesión toca, no preguntes: ticket con prueba y sigue.
