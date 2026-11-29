@@ -283,6 +283,9 @@ final class DataWipeService {
         // `cloudSync.*` la saca del barrido de preferencias, así que sin esta línea sobrevivía a «Vaciar datos» y, tras
         // el onboarding nuevo, el arranque ofrecía «Terminar de borrar» sobre el corpus recién creado (review adversarial
         // del 2026-09-26, ticket `late-icloud-notice-exit-after-a-failed-wipe-leaves-the-blind-resume-armed`).
+        // La copia en memoria de «Pagos que se repiten» vuelve a leer lo que el PASO 2 dejó: la app sigue abierta.
+        RecurringProposalPreferences.shared.reloadFromDisk()
+
         StorageModePersistence.clearICloudCorpusWipeLeftHalfway()
         // Y el aviso de un borrado de iCloud cancelado en la nube que aún no se enseñó, por lo mismo: dice que algo de lo
         // que la persona iba a borrar puede seguir en su cuenta, y con las filas fuera ya no es verdad.
@@ -1252,6 +1255,9 @@ final class DataWipeService {
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.openingsKey) // Pista de los atajos del formulario (L2-8)
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.usedKey)
         defaults.removeObject(forKey: NewRecordDraftStore.key)    // Lo que se escribía en Nuevo registro (card 77j1)
+        // «Pagos que se repiten»: comercios descartados (con su nombre) y pospuestos. Sin esto, la persona siguiente veía
+        // ocultos los comercios que la anterior descartó (lote Arreglos 2.3, 1 de 3).
+        RecurringProposalPreferences.Keys.rowDerived.forEach { defaults.removeObject(forKey: $0) }
 
         // El estado del servicio de tipos de cambio. Sin esto, `preloadHistoricalIfNeeded` se salta el
         // histórico hasta 30 días después —la key la acaba de escribir el arranque que importó el corpus—
@@ -1428,6 +1434,7 @@ final class DataWipeService {
         // --- Preferencias de presupuestos ---
         defaults.removeObject(forKey: "budgets.hideInactive")   // Default: false
         defaults.removeObject(forKey: "budgetAlertsEnabled")    // Default: false
+        RecurringProposalPreferences.Keys.personPreferences.forEach { defaults.removeObject(forKey: $0) }  // «Proponer pagos que se repiten». Default: true
         defaults.removeObject(forKey: "groupSettlementRemindersEnabled")    // Default: false
 
         // --- Grupos (toggles personales de visibilidad/bridge) ---

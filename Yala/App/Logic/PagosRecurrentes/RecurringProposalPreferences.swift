@@ -25,6 +25,14 @@ final class RecurringProposalPreferences {
         static let isEnabled = "recurringProposals.isEnabled"
         static let dismissed = "recurringProposals.dismissed"
         static let snoozed = "recurringProposals.snoozed"
+
+        /// Lo que describe a los MOVIMIENTOS: los comercios descartados («No es fijo», con su nombre) y pospuestos. Se va
+        /// en todo borrado de filas, también en el que conserva los ajustes de la persona (`DataWipeService.removeRowDerivedKeys`).
+        static let rowDerived = [dismissed, snoozed]
+        /// Lo que describe a la PERSONA: el interruptor. Se va con el resto de sus preferencias.
+        static let personPreferences = [isEnabled]
+        /// Toda clave de este fichero. Una nueva entra en una de las dos listas, o «Vaciar datos» la deja atrás.
+        static let all = personPreferences + rowDerived
     }
 
     /// Un comercio marcado «No es fijo».
@@ -44,6 +52,14 @@ final class RecurringProposalPreferences {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        isEnabled = defaults.object(forKey: Keys.isEnabled) as? Bool ?? true
+        dismissed = Self.decode([DismissedEntry].self, from: defaults.data(forKey: Keys.dismissed)) ?? []
+        snoozed = Self.decode([String: Date].self, from: defaults.data(forKey: Keys.snoozed)) ?? [:]
+    }
+
+    /// Vuelve a leer del disco. La llama «Vaciar datos» tras borrar las claves: la app sigue abierta y, sin esto, la
+    /// copia en memoria seguía ocultando los comercios de la persona anterior hasta el siguiente arranque.
+    func reloadFromDisk() {
         isEnabled = defaults.object(forKey: Keys.isEnabled) as? Bool ?? true
         dismissed = Self.decode([DismissedEntry].self, from: defaults.data(forKey: Keys.dismissed)) ?? []
         snoozed = Self.decode([String: Date].self, from: defaults.data(forKey: Keys.snoozed)) ?? [:]
