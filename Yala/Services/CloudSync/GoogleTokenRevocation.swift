@@ -27,6 +27,14 @@
 //  sobreescribe (clear-before-write). Residual documentado (D1 del plan de sesión 1): post-reinstalación
 //  no hay sesión SDK restaurable ⇒ skip `no-sdk-session` — el grant queda vivo pero el token es inerte.
 //
+//  TOKEN GUARDADO (lote «Cuenta y gateway 2.3», decisión de Jürgen del 2026-10-26: «revocar por el token
+//  guardado»). Quien crea su cuenta con la credencial de Google reusada (vb1f) nace SIN sesión del SDK: la
+//  pantalla de entrar soltó la del intento con `GIDSignIn.signOut()`. Para ese caso, y para la reinstalación,
+//  el refresh token de Google del inicio interactivo se guarda junto al par (`GoogleRevocationTokenStore`,
+//  mismo Keychain y accesibilidad) y, sin sesión del SDK, se revoca con él en el endpoint de Google
+//  (`revokeAtGoogle`). Revocar el refresh token retira el permiso entero. Solo actúa con la entrada atada al
+//  MISMO par (googleUserID y sub): el match doble sigue mandando. El token jamás sale a un log ni a la URL.
+//
 
 import Foundation
 import GoogleSignIn
@@ -50,6 +58,13 @@ enum GoogleTokenRevocation {
         /// `disconnect()` del SDK (revoca el grant OAuth completo y firma out) → `true` solo si no lanzó.
         var disconnect: @MainActor () async -> Bool
         var clearPair: @MainActor () -> Void
+        /// El refresh token guardado con el par (lote «Cuenta y gateway 2.3»). Por defecto, ninguno: así los
+        /// tests que no lo nombran siguen describiendo el teléfono sin token guardado. Un Keychain que no se deja
+        /// leer es `.unreadable`, nunca `.absent`: leído como «no hay», el token se perdería con la purga del borrado.
+        var readStoredToken: @MainActor () -> GoogleRevocationTokenStore.Read = { .absent }
+        /// Revoca ese token en Google → `true` solo con 200.
+        var revokeStoredToken: @MainActor (String) async -> Bool = { _ in false }
+        var clearStoredToken: @MainActor () -> Void = {}
 
         nonisolated static let live = Dependencies(
             readPair: { GoogleUserPairStore().read() },
@@ -83,7 +98,10 @@ enum GoogleTokenRevocation {
                     return false
                 }
             },
-            clearPair: { GoogleUserPairStore().clear() }
+            clearPair: { GoogleUserPairStore().clear() },
+            readStoredToken: { GoogleRevocationTokenStore().read() },
+            revokeStoredToken: { await GoogleTokenRevocation.revokeAtGoogle($0) },
+            clearStoredToken: { GoogleRevocationTokenStore().clear() }
         )
     }
 
@@ -115,7 +133,21 @@ enum GoogleTokenRevocation {
         // rechazado o timeout) dispara el canario.
         let result: RevokeRace = await withTaskGroup(of: RevokeRace.self) { group in
             group.addTask { @MainActor in
-                guard let sdkUserID = await deps.sdkUserID() else { return .skippedNoSDKSession }
+                guard let sdkUserID = await deps.sdkUserID() else {
+                    // Sin sesión del SDK (alta con la credencial reusada, reinstalación): el token guardado, solo
+                    // si es del MISMO par. Una entrada de otro par no revoca nada (match doble, como el SDK).
+                    switch deps.readStoredToken() {
+                    case .absent:
+                        return .skippedNoSDKSession
+                    case .unreadable:
+                        return .storedTokenUnreadable
+                    case .entry(let stored):
+                        guard stored.googleUserID == pair.googleUserID, stored.sub == pair.sub else {
+                            return .skippedNoSDKSession
+                        }
+                        return await deps.revokeStoredToken(stored.token) ? .revokedWithStoredToken : .failedStoredToken
+                    }
+                }
                 // Match #2 (§0): la sesión SDK debe ser DEL MISMO humano que el par — JAMÁS disconnect
                 // sobre la sesión de otro (revocaría SU grant, no el de la cuenta que se borra).
                 guard sdkUserID == pair.googleUserID else { return .skippedStaleSDKSession }
@@ -134,10 +166,19 @@ enum GoogleTokenRevocation {
         }
 
         switch result {
-        case .disconnected:
-            // Éxito → el par muere con la cuenta (NO limpiar en fallo: queda custodiado para un retry).
+        case .disconnected, .revokedWithStoredToken:
+            // Éxito → el par y su token mueren con la cuenta (NO limpiar en fallo: quedan para un retry).
             deps.clearPair()
+            deps.clearStoredToken()
             CloudSyncBreadcrumb.googleDisconnected()
+        case .failedStoredToken:
+            CloudSyncBreadcrumb.googleRevokeFailed(reason: "stored-token")
+            MetricsService.googleRevokeFailed(reason: "stored-token")
+        case .storedTokenUnreadable:
+            // El Keychain no dejó leer el token: es un fallo, no «no hay token» (revisor del lote, ítem
+            // `lectura-fallida-no-es-vacio`). Nada se limpia: un reintento del borrado vuelve a probar.
+            CloudSyncBreadcrumb.googleRevokeFailed(reason: "stored-token-unreadable")
+            MetricsService.googleRevokeFailed(reason: "stored-token-unreadable")
         case .skippedNoSDKSession:
             // Post-reinstalación / SDK sin sesión persistida: grant vivo pero token inerte (residual
             // documentado). Estado legítimo — sin canario, sin limpiar.
@@ -158,6 +199,120 @@ enum GoogleTokenRevocation {
         case skippedNoSDKSession
         case skippedStaleSDKSession
         case disconnected
+        case revokedWithStoredToken
+        case failedStoredToken  // Google rechazó el token guardado
+        case storedTokenUnreadable  // el Keychain no dejó leerlo
         case failed  // disconnect rechazado / timeout
+    }
+
+    // MARK: - Revocación con el token guardado
+
+    /// Endpoint de revocación de Google (OAuth 2.0). Revocar un refresh token retira el permiso entero.
+    nonisolated static let revokeEndpoint = URL(string: "https://oauth2.googleapis.com/revoke")
+
+    /// La petición de revocación. El token va en el CUERPO (`application/x-www-form-urlencoded`), nunca en la URL:
+    /// una query acaba en logs de proxies y en el historial de `URLSession`.
+    nonisolated static func revokeRequest(token: String) -> URLRequest? {
+        guard let endpoint = revokeEndpoint else { return nil }
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        guard let encoded = token.addingPercentEncoding(withAllowedCharacters: allowed) else { return nil }
+        var request = URLRequest(url: endpoint)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+        request.httpBody = Data("token=\(encoded)".utf8)
+        return request
+    }
+
+    /// Revoca `token` en Google. `true` solo con 200. Sin logs del token, tampoco en DEBUG.
+    static func revokeAtGoogle(_ token: String, session: URLSession = .shared) async -> Bool {
+        guard let request = revokeRequest(token: token) else { return false }
+        do {
+            let (_, response) = try await session.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            #if DEBUG
+            print("GoogleTokenRevocation: revoke con el token guardado → HTTP \(status)")
+            #endif
+            return status == 200
+        } catch {
+            #if DEBUG
+            print("GoogleTokenRevocation: revoke con el token guardado falló: \(type(of: error))")
+            #endif
+            return false
+        }
+    }
+}
+
+/// **El refresh token de Google con que se revoca el permiso sin sesión del SDK** (lote «Cuenta y gateway 2.3»).
+/// Keychain propio de auth (`com.yala.cloudauth`, AfterFirstUnlockThisDeviceOnly — `CloudAuthKeychainStorage`), atado
+/// al par (googleUserID, sub) que lo produjo. Lo escribe `CloudAuthService` en el MISMO punto que el par, con
+/// clear-before-write (molde `GoogleUserPairStore`): todo estado intermedio es vacío o una entrada completa del mismo
+/// inicio de sesión. Lo borra la revocación que sale bien.
+nonisolated struct GoogleRevocationTokenStore {
+
+    static let tokenKey = "cloudauth.googleRevokeToken"
+    static let userIDKey = "cloudauth.googleRevokeToken.googleUserID"
+    static let subKey = "cloudauth.googleRevokeToken.sub"
+
+    struct Entry: Equatable {
+        let token: String
+        let googleUserID: String
+        let sub: String
+    }
+
+    /// Lo que dio la lectura. `unreadable` (el Keychain lanzó) no es `absent`: quien decide algo con el token lo
+    /// trata como fallo.
+    enum Read: Equatable {
+        case absent
+        case entry(Entry)
+        case unreadable
+    }
+
+    private let storage: CloudAuthKeychainStorage
+
+    init(storage: CloudAuthKeychainStorage = CloudAuthKeychainStorage()) {
+        self.storage = storage
+    }
+
+    /// La entrada completa; `.absent` si falta cualquiera de las tres keys (una entrada a medias por un kill entre
+    /// escrituras); `.unreadable` si el Keychain falla al leer.
+    func read() -> Read {
+        do {
+            guard
+                let tokenData = try storage.retrieve(key: Self.tokenKey),
+                let userData = try storage.retrieve(key: Self.userIDKey),
+                let subData = try storage.retrieve(key: Self.subKey),
+                let token = String(data: tokenData, encoding: .utf8), !token.isEmpty,
+                let user = String(data: userData, encoding: .utf8), !user.isEmpty,
+                let sub = String(data: subData, encoding: .utf8), !sub.isEmpty
+            else { return .absent }
+            return .entry(Entry(token: token, googleUserID: user, sub: sub))
+        } catch {
+            #if DEBUG
+            print("GoogleRevocationTokenStore.read: \(type(of: error))")
+            #endif
+            return .unreadable
+        }
+    }
+
+    /// Clear de la entrada previa y luego token → user → sub. Lanza si el Keychain falla al escribir.
+    func write(_ entry: Entry) throws {
+        clear()
+        try storage.store(key: Self.tokenKey, value: Data(entry.token.utf8))
+        try storage.store(key: Self.userIDKey, value: Data(entry.googleUserID.utf8))
+        try storage.store(key: Self.subKey, value: Data(entry.sub.utf8))
+    }
+
+    /// Borra las tres keys. Best-effort (itemNotFound es éxito en el storage).
+    func clear() {
+        for key in [Self.tokenKey, Self.userIDKey, Self.subKey] {
+            do {
+                try storage.remove(key: key)
+            } catch {
+                #if DEBUG
+                print("GoogleRevocationTokenStore.clear: \(type(of: error))")
+                #endif
+            }
+        }
     }
 }

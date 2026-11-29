@@ -60,6 +60,8 @@ const NO_KEY = [
   "create_group_invite",
   "approve_member",
   "remove_member",
+  // g23 (lote «Cuenta y gateway 2.3»): rechazar solo a quien sigue pendiente; texto plano.
+  "reject_member",
   "leave_group",
   "revoke_invite",
   "transfer_group_ownership",

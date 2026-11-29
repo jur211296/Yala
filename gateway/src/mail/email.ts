@@ -1,4 +1,5 @@
 import type { Env } from "../env";
+import { conReintentoD1 } from "../d1-reintento";
 import { getAccountEntitlement, isAccountProActive } from "../db";
 import { recordUsage, usageRecord, usageSink, type AIUsageSink } from "../ai/usage";
 import { codeFromRecipient, mailConfig } from "./address";
@@ -106,7 +107,8 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   const hash = await messageHash(mail);
   if (!(await markSeen(env, address.user_id, hash, now))) return "duplicate";
 
-  const pro = isAccountProActive(await getAccountEntitlement(env, address.user_id), now);
+  const ent = await conReintentoD1(() => getAccountEntitlement(env, address.user_id), { etiqueta: "mail-entitlement" });
+  const pro = isAccountProActive(ent, now);
   if (!pro && !(await reserveTrial(env, address.user_id))) {
     await countSkipped(env, address.user_id);
     return "quota_exhausted";

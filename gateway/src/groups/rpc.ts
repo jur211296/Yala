@@ -67,6 +67,10 @@ export const PARAM_ALLOWLIST: Record<string, Set<string>> = {
   join_group: new Set(["p_token", "p_display_name", "p_legacy_member_key"]),
   approve_member: new Set(["p_group_id", "p_member_key"]),
   remove_member: new Set(["p_group_id", "p_member_key"]),
+  // g23 (lote «Cuenta y gateway 2.3»): «Rechazar» una solicitud SIN poder expulsar a quien otro admin ya aprobó: solo
+  // escribe si sigue pendiente; si no, `changed: false` con su estado. NO escribe columnas † → fuera de
+  // RPC_NEEDS_ENC_KEY. ENTRADA → la corta el kill-switch, como remove_member. Avisa a la persona solo con `changed`.
+  reject_member: new Set(["p_group_id", "p_member_key"]),
   leave_group: new Set(["p_group_id"]),
   revoke_invite: new Set(["p_token"]),
   update_member_display_name: new Set(["p_group_id", "p_display_name"]),
@@ -89,7 +93,7 @@ export const PARAM_ALLOWLIST: Record<string, Set<string>> = {
 };
 
 // G7: RPCs que escriben columnas † → se les inyecta la llave de cifrado (p_key) tras el filtro de la allowlist.
-// p_key NO está en PARAM_ALLOWLIST (el cliente jamás la manda). approve/remove/leave/revoke/create_invite/
+// p_key NO está en PARAM_ALLOWLIST (el cliente jamás la manda). approve/remove/reject/leave/revoke/create_invite/
 // set_member_role NO escriben † → sin llave.
 const RPC_NEEDS_ENC_KEY = new Set([
   "create_group",
@@ -235,7 +239,7 @@ export function notifyMembershipChange(
   fn: string,
   out: unknown,
 ): void {
-  if (fn !== "join_group" && fn !== "approve_member" && fn !== "remove_member") return;
+  if (fn !== "join_group" && fn !== "approve_member" && fn !== "remove_member" && fn !== "reject_member") return;
 
   // **`c.executionCtx` LANZA si el Worker se invocó sin ExecutionContext.** En el runtime real siempre
   // existe, pero `app.fetch(req, env)` sin 3er argumento —como llaman varios tests— hace que Hono tire
@@ -294,7 +298,11 @@ export function notifyMembershipChange(
     return;
   }
 
-  // `approve_member` / `remove_member` → avisan a LA PERSONA afectada, que no es quien llama: aquí el
+  // `reject_member` (g23) solo avisa si de verdad rechazó: con `changed: false` la persona ya estaba dentro (otro admin
+  // la aprobó) o ya rechazada, y no hay nada que contarle. La AUSENCIA del campo avisa, como en `join_group`.
+  if (fn === "reject_member" && body.changed === false) return;
+
+  // `approve_member` / `remove_member` / `reject_member` → avisan a LA PERSONA afectada, que no es quien llama: aquí el
   // autor es el admin. Por eso la audiencia va por `member_key` y no excluye a nadie.
   //
   // El mismo texto neutro sirve para aprobado, rechazado y expulsado a propósito: una negativa no

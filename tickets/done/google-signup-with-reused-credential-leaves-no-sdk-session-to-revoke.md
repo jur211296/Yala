@@ -1,10 +1,10 @@
 ---
 id: google-signup-with-reused-credential-leaves-no-sdk-session-to-revoke
-status: backlog
+status: done
 priority: low
 area: "modo-nube, google, borrado de cuenta"
 created: 2026-10-14
-updated: 2026-10-14
+updated: 2026-11-29
 source: "Frank, implementando vb1f (entrar con Google cuando este iPhone ya tiene cuenta con Apple, opción C), 2026-10-14"
 ---
 
@@ -37,3 +37,11 @@ en el mismo teléfono: es otra decisión.
 1. No llamar a `GIDSignIn.signOut()` en la salida del «otro método» cuando la credencial se recoge para reusarla, y
    cerrarla si al final no se usa. Exige mirar el match doble de `GoogleTokenRevocation` contra ese caso.
 2. Aceptarlo como residual y escribirlo junto al de la reinstalación.
+
+## Resuelto (2026-11-29, lote «Cuenta y gateway 2.3»)
+
+Decisión de Jürgen del 26-oct: revocar por el token guardado. El refresh token de Google del inicio interactivo se guarda
+con el par (`GoogleRevocationTokenStore`, Keychain de auth), viaja con la credencial reusada al alta y, sin sesión del SDK,
+se revoca con `POST https://oauth2.googleapis.com/revoke` (token en el cuerpo, nunca en un log). Cubre también la
+reinstalación. Fuera, a propósito: `stale-sdk-session` (sesión del SDK de otra persona) sigue sin revocar. Prueba:
+`YalaTests/Finde23CuentaYGateway/GoogleRevokeWithStoredTokenTests`. Detalle en `tickets/done/2026-11-27-finde-cuenta-y-gateway.md`.

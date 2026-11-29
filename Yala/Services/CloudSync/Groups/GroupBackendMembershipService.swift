@@ -484,6 +484,13 @@ final class GroupBackendMembershipService {
         return try await client.removeMember(groupID: groupID, memberKey: memberKey)
     }
 
+    /// `reject_member` (g23): rechazar una solicitud sin poder expulsar a quien otro admin ya aprobó. ENTRADA: gate
+    /// compuesto, la corta el kill, como `remove`. Quien escribe `.rejected` en local es `GroupService.rejectMember`.
+    func reject(groupID: String, memberKey: String) async throws -> MemberActionResult {
+        try ensureEligible()
+        return try await client.rejectMember(groupID: groupID, memberKey: memberKey)
+    }
+
     /// L19-3: RPC only (`set_member_role`, g22_01). Es una ENTRADA más: gate compuesto, la corta el kill. Quien
     /// escribe el rol en local tras el éxito es `GroupService.changeRole`, no este service.
     func setRole(groupID: String, memberKey: String, role: String) async throws -> SetMemberRoleResult {
