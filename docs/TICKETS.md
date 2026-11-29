@@ -43,7 +43,7 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (207)
+## Index (208)
 
 | id | status | path |
 | 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador | backlog | tickets/backlog/2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador.md |
@@ -1633,3 +1633,4 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-28-notificacion-sin-duplicar-entre-fuentes | qa | tickets/qa/2026-11-28-notificacion-sin-duplicar-entre-fuentes.md |
 | 2026-11-29-notificaciones-que-se-limpian-solas | qa | tickets/qa/2026-11-29-notificaciones-que-se-limpian-solas.md |
 | 2026-11-29-calendario-pagos-planificados-opcion-a | done | tickets/done/2026-11-29-calendario-pagos-planificados-opcion-a.md |
+| 2026-11-29-pulido-ui-chico-2-3 | done | tickets/done/2026-11-29-pulido-ui-chico-2-3.md |
