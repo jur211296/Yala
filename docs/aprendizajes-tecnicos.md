@@ -16,9 +16,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (46 entradas)
+## Índice (47 entradas)
 
-> **No hace falta leer este fichero entero** — son 228 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 230 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Sync de Grupos (CKSyncEngine) NO debe arrancar/`save()` sobre el `mainContext` compartido antes](#sync-de-grupos-cksyncengine-no-debe-arrancarsave-sobre-el-maincontext-compartido-antes)
@@ -40,6 +40,7 @@
 - `—` [`accessibilityIdentifier` NO se propaga dentro de un `.alert` de SwiftUI: el botón existe en pantall](#accessibilityidentifier-no-se-propaga-dentro-de-un-alert-de-swiftui-el-botn-existe-en-pantalla-y-el-id-llega-vaco-al-rbol)
 - `—` [`xcodebuild test` REINSTALA la app del simulador: el QA que corres después del gate no mira tu](#xcodebuild-test-reinstala-la-app-del-simulador-el-qa-que-corres-despus-del-gate-no-mira-tu)
 - `—` [El árbol de accesibilidad del simulador se degrada tras muchos ciclos launch/stop y solo lo cura](#el-rbol-de-accesibilidad-del-simulador-se-degrada-tras-muchos-ciclos-launchstop-y-solo-lo-cura)
+- `2026-11-28` [El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pi](#el-ndice-de-analytics-engine-es-la-clave-de-muestreo-con-la-instalacin-como-ndice-una-rfaga-pierde-eventos-2026-11-28)
 - `2026-11-26` [iPhone: `devicectl device process launch` se come los argumentos de la app que empiezan por `-` (202](#iphone-devicectl-device-process-launch-se-come-los-argumentos-de-la-app-que-empiezan-por---2026-11-26)
 - `2026-11-20` [SwiftUI: un reloj por parte rehecho en `onChange` llega tarde al `.task(id:)`, y una pulsación larga](#swiftui-un-reloj-por-parte-rehecho-en-onchange-llega-tarde-al-taskid-y-una-pulsacin-larga-finita-no-avisa-al-soltar-2026-11-20)
 - `2026-11-17` [Qué hizo el espejo de iCloud con un store: se lee del propio SQLite, sin consola (2026-11-17)](#qu-hizo-el-espejo-de-icloud-con-un-store-se-lee-del-propio-sqlite-sin-consola-2026-11-17)
@@ -858,3 +859,28 @@ Dev abre el almacén real, no el de pruebas: un argumento que no llega no es un 
   internas del teclado; la corrida que iba a engancharse a ellas no llegó a lanzar la app. Si vuelve a salir, ese es
   el siguiente paso (`+[UIWindow allWindowsIncludingInternalWindows:onlyVisibleWindows:]` en el cuelgue), y no se
   persigue en el código de la pantalla.
+
+## Telemetría · Analytics Engine
+
+### El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pierde eventos (2026-11-28)
+
+**Qué se veía.** La app apuntaba como enviados eventos (`metrics.useDays`, `metrics.onceEmitted`, cola vacía) que no
+aparecían en `yala_metrics_staging`: `alta.paso.purpose`, `panel` y `primeros.pasos.ve` de una instalación nueva el 13-nov.
+La hipótesis del ticket era un lote rechazado con 400 por un evento inválido. **Era falsa**: un alta completa en el
+simulador contra staging no tuvo ni un 400 ni un evento inválido, y aun así AE guardó 12 de 14 eventos.
+
+**La causa.** `POST /metrics` escribía `indexes: [install]`, y en Workers Analytics Engine el índice es la clave con la que
+muestrea. Con varios datapoints del mismo índice en un instante —un lote, o dos lotes en el mismo segundo— AE guarda uno con
+`_sample_interval = 2` y descarta el otro. `sum(_sample_interval)` sigue cuadrando, pero **el evento descartado desaparece**:
+en la instalación del 13-nov las tres filas con peso 2 (`alta.paso.confirmation`, `register`, `alta.termina`) eran las que
+representaban a los tres «perdidos». Medido en staging con el mismo lote de 6 eventos: índice por instalación → 3 filas de
+peso 2; índice por evento → 6 filas de peso 1.
+
+**Arreglo.** `indexes: [install|e|n]` (`samplingIndex` en `gateway/src/metrics.ts`, ≤ 96 bytes). Ninguna consulta lee
+`index1`: el panel y el README agrupan por blobs.
+
+**Para no repetirlo.** Elige el índice de un dataset de AE pensando en qué filas pueden fundirse sin perder la pregunta que
+le vas a hacer, no en la cardinalidad: si vas a preguntar «¿qué hizo esta instalación?», cada evento distinto necesita su
+propio índice. `ai/usage.ts` (`indexes [task]`) y `serverCanary.ts`/`serverEvent.ts` (`indexes ["gateway"]`) solo se leen
+como sumas ponderadas; si un día se leen fila a fila, tienen el mismo problema. Y **una hipótesis sobre por qué falta una
+fila en AE se comprueba mirando `_sample_interval` de las vecinas** antes de buscar en el cliente.
