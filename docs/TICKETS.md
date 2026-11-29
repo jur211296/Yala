@@ -1626,3 +1626,5 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-27-ci-ui-rojo-y-testflight-2-3-build-12 | done | tickets/done/2026-11-27-ci-ui-rojo-y-testflight-2-3-build-12.md |
 | 2026-11-28-budget-at-limit-sonda-lee-un-gasto-10-veces-menor | backlog | tickets/backlog/2026-11-28-budget-at-limit-sonda-lee-un-gasto-10-veces-menor.md |
 | 2026-11-27-eficiencia-9-nota-de-salud-curva-y-foto | done | tickets/done/2026-11-27-eficiencia-9-nota-de-salud-curva-y-foto.md |
+| 2026-11-28-notificacion-sin-duplicar-entre-fuentes | qa | tickets/qa/2026-11-28-notificacion-sin-duplicar-entre-fuentes.md |
+| 2026-11-29-notificaciones-que-se-limpian-solas | qa | tickets/qa/2026-11-29-notificaciones-que-se-limpian-solas.md |

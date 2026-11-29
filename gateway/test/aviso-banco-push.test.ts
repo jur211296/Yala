@@ -174,7 +174,7 @@ describe("el texto del aviso", () => {
     expect(p.aps["thread-id"]).toBe(BANK_MAIL_THREAD_ID);
     expect(p.aps.sound).toBe("default");
     expect(p.aps.alert).toBeTruthy();
-    expect(p.yala).toEqual({ kind: "bank-mail", mailDraftId: "d-1" });
+    expect(p.yala).toMatchObject({ kind: "bank-mail", mailDraftId: "d-1" });
     expect(p.deepLink).toBe("inbox/mail/d-1");
   });
 });

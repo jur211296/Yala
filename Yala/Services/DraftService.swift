@@ -257,7 +257,9 @@ final class DraftService {
     ) throws -> TransactionItem {
         // Antes de aprobar: el borrador se borra al aprobarlo, y leer un `@Model` borrado aborta.
         let createsAnOwnRecord = Self.approvalCreatesAnOwnRecord(draft)
+        let noticeKey = ClaveBorrador.de(draft.createdAt)
         let transaction = try approveDraftCore(draft, currencyConverter: currencyConverter, splitLines: splitLines)
+        clearNotices(ofDraftKeys: [noticeKey])
         // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba.
         if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }
         return transaction
@@ -730,6 +732,7 @@ final class DraftService {
             await BudgetAlertService.shared.checkBudgetsAndNotify()
         }
 
+        clearNoticesOfResolvedDrafts()
         return BulkApproveOutcome(transactions: transactions, skippedPossibleDuplicates: skippedPossibleDuplicates)
     }
 
@@ -756,6 +759,7 @@ final class DraftService {
         draft.updatedAt = Date.now
 
         try context.save()
+        clearNotices(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)])
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -773,6 +777,7 @@ final class DraftService {
         }
 
         try context.save()
+        clearNoticesOfResolvedDrafts()
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -789,10 +794,12 @@ final class DraftService {
         }
         let context = try requireContext()
         let skipped = dismissScheduledOccurrence(of: draft, in: context)
+        let noticeKey = ClaveBorrador.de(draft.createdAt)
         // Poda la fila ANTES de borrar: desde el editor («Eliminar para siempre», lote 4) la fila sigue montada bajo la
         // hoja, y leía el `InboxDraft` borrado al volver a pintarse (crash de TestFlight 2.2 (2), card f8rj).
         deleteInboxDraftPruningRow(draft, in: context)
         try context.save()
+        clearNotices(ofDraftKeys: [noticeKey])
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -809,6 +816,7 @@ final class DraftService {
             deleteInboxDraftPruningRow(draft, in: context)
         }
         try context.save()
+        clearNoticesOfResolvedDrafts()
         if skipped { ScheduledPaymentNotificationService.shared.requestSummaryReplan() }
     }
 
@@ -952,6 +960,23 @@ final class DraftService {
         updateNeedsUserInput(draft)
 
         try context.save()
+        // Guardarlo editado es interactuar con él: su aviso ya no hace falta, aunque siga pendiente (2.3).
+        clearNotices(ofDraftKeys: [ClaveBorrador.de(draft.createdAt)])
+    }
+
+    // MARK: - Avisos que se limpian solos (2.3)
+
+    /// Retira los avisos de estos borradores (Centro de Notificaciones y agendados). Best-effort, fuera del guardado.
+    private func clearNotices(ofDraftKeys keys: Set<String>) {
+        guard !SwiftDataConfiguration.isRunningTests else { return }
+        Task { await NotificationService.shared.limpiarAvisos(deBorradores: keys) }
+    }
+
+    /// Tras un lote: retira los avisos de los borradores que ya no están pendientes. Los que el lote dejó en la Bandeja
+    /// (posible duplicado, grupo que no se descarta) conservan el suyo.
+    private func clearNoticesOfResolvedDrafts() {
+        guard !SwiftDataConfiguration.isRunningTests else { return }
+        Task { await AvisosDeBandeja.shared.actualizar(incluyeGenerales: false) }
     }
 
     // MARK: - Bulk Updates
