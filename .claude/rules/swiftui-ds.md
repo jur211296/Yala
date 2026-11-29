@@ -588,6 +588,14 @@ paths:
   bajaba. Un plazo fijo (0,35 s, 0,6 s) unas veces llegaba tarde y otras no. ⇒ se pide cuando el alto del scroll deja de
   cambiar (`onGeometryChange` + el último de varios pedidos, molde `RecordsQuickCategorySheet.scheduleReveal`). Y anclado
   por id con `.bottom`, el último bloque queda bajo una `.safeAreaBar`: para el final, `scrollTo(edge: .bottom)`.
+  **Y «hasta el final» deja una fila cortada bajo la barra de arriba según el alto del iPhone (29-nov-2026):** para parar
+  en un sitio exacto, `ScrollPosition.scrollTo(y:)` con dos medidas hechas en el iPhone SE (iOS 27.2):
+  `ScrollGeometry.containerSize` **ya viene sin las barras** (519 pt de un marco de 647, con 70 y 58 de barras: restarle
+  `contentInsets` otra vez sobra), y `scrollTo(y:)` **cuenta desde debajo de la barra de arriba** (pedido 162, el borde
+  visible quedó en 162; el `contentOffset` de la geometría dice 92). Para bajar más allá del final hace falta aire
+  debajo, y la hoja topa sin avisar si falta. Molde: `RecordsQuickCategorySheet.revealAligned` +
+  `RecordsQuickCategoryDetentLogic.revealTop`. Un `onScrollGeometryChange` que guarde el desplazamiento repinta en cada
+  fotograma: guarda solo lo que no cambia al desplazarse.
 
 - **`.presentationBackground(<material>)` como ESTILO impide presentar la hoja cuando la pide otra hoja que ya está
   sobre una hoja (medido el 2026-10-27, iOS 27.0).** En «Detalles» de un registro de Yala IA (hoja sobre la hoja del
