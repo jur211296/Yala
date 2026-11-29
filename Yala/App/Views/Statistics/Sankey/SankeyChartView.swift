@@ -274,9 +274,11 @@ struct SankeyChartView: View {
                 scrollIndicator
             }
 
+            // A la izquierda (pulido del 29-nov-2026): a la derecha quedaba bajo el botón flotante de Yala IA, que va abajo
+            // a la derecha, en cualquier posición del scroll que lo dejara cerca del borde de abajo.
             if showsSubcategoryToggle {
                 subcategoryToggle
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: SankeySubcategoryExpansion.toggleAlignment)
             }
         }
         .onAppear { layout = buildLayout() }
@@ -285,7 +287,7 @@ struct SankeyChartView: View {
         .onChange(of: showsExpandedSubcategories) { _, expanded in revealSubcategories(expanded) }
     }
 
-    /// «Ver subcategorías +» / «Ver menos −»: discreto, bajo la gráfica y a la derecha, donde acaba el flujo.
+    /// «Ver subcategorías +» / «Ver menos −»: discreto, bajo la gráfica y a la izquierda, lejos del botón de Yala IA.
     private var subcategoryToggle: some View {
         Button {
             DS.Haptic.selection()
