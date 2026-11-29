@@ -4815,6 +4815,25 @@
       "coverage": "xcuitest:YalaUITests/Finde23PulidoUITests + unit:YalaTests/AmountCaretAfterGroupingTests,BudgetSmallRemainingFitTests | 2026-11-29 (pulido 2.3 del fin de semana): el cursor del monto queda con lo mismo detrás al poner la coma de miles (teclear 1049500 daba «1,045,009»; en PEN y USD, borrando y con decimales); la tarjeta pequeña de Presupuestos del Panel mide como mínimo 192 pt y crece si su contenido lo pide (antes el par la recortaba: borde superior cortado y «Elegir cuáles» al ras), y «Te pasaste por» elige cifra entera, sin decimales o dos líneas; el saludo del paso 1 se topa en xxxLarge (en el iPhone SE a AX5, de 393 pt a menos de un cuarto de pantalla); el «≈ S/» con USD, EUR y CHF se mantuvo (capturas). Rojos en la base por el motivo esperado.",
       "owner": "frank",
       "lastVerified": "2026-11-29"
+    },
+    {
+      "area": "textos-grandes-tendencias-y-aproximados",
+      "codeGlobs": [
+        "Yala/App/Views/Statistics/TrendsTabView.swift",
+        "Yala/App/Views/Reports/CashFlow/CashFlowDetailLineRow.swift",
+        "Yala/App/Views/Reports/CashFlow/CashFlowCellDetailSheet.swift",
+        "Yala/App/Views/Records/QuickFilters/RecordsQuickCategorySheet.swift",
+        "Yala/App/Views/Records/QuickFilters/RecordsQuickCategoryDetentLogic.swift",
+        "Yala/App/Views/Settings/AtajoBanco/BankNoticeChoiceLogic.swift",
+        "Yala/App/Views/Settings/AtajoBanco/BankNoticeBankView.swift",
+        "Yala/App/Logic/AtajoBanco/BankNoticeStatus.swift",
+        "Yala/Utils/L10n+CapturaAtajoParte2.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/TextosGrandesRegresionUITests + unit:YalaTests/TextosGrandesCableadoTests,FiltroCategoriasPrimeraFilaTests,AvisoEjemploEnTuIdiomaTests,AvisosCorreosBancoRestosTests,RecordsQuickCategoryDetentWiringTests | 2026-11-29 (texto grande en Tendencias y Flujo de caja, filtro de categorías y aviso de ejemplo): con texto de accesibilidad el saldo de Tendencias va solo y la variación debajo (se cortaba en «S/8…75»), «Entradas y salidas» se queda en el tamaño por defecto y el día de la semana solo pone cifra al día más caro (se pisaban); en el Flujo de caja el icono de la línea sube encima del nombre, que se topa en accessibility2 («Manteni-miento»), y el mes del detalle de línea va encima de las flechas («noviem-bre»); el filtro de categorías baja lo justo y se para en el borde de una fila (medido en el SE: containerSize ya viene sin barras y scrollTo(y:) cuenta desde debajo de la barra); el aviso de ejemplo se enseña en los 16 idiomas y la prueba sigue leyendo el original en español. A tamaño normal no cambia (capturas en el iPhone SE). Contra la app de antes caen el detalle de línea (por el motivo esperado), Tendencias y el aviso (por los identificadores nuevos); el filtro no reproduce el corte en el SE.",
+      "owner": "frank",
+      "lastVerified": "2026-11-29"
     }
   ]
 }

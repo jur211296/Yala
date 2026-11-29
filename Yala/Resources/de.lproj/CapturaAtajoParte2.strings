@@ -57,6 +57,15 @@
 "atajoParte2.bank.test.section" = "Mit einer Beispielmitteilung testen";
 "atajoParte2.bank.test.detail" = "Liest eine Beispielmitteilung von %@, damit du das Ergebnis siehst. Es wird nichts gespeichert.";
 "atajoParte2.bank.test.button" = "Testen";
+"atajoParte2.bank.sample.yourBank" = "Deine Bank";
+"atajoParte2.bank.sample.cardTitle" = "Kartenzahlung";
+"atajoParte2.bank.sample.other" = "Du hast %1$@ bei %2$@ mit deiner Karte ****%3$@ bezahlt.";
+"atajoParte2.bank.sample.bcp" = "Du hast mit deiner BCP-Debitkarte ****%3$@ %1$@ bei %2$@ bezahlt.";
+"atajoParte2.bank.sample.yape" = "Yape! %2$@ hat dir eine Zahlung über %1$@ geschickt";
+"atajoParte2.bank.sample.plin" = "Du hast %2$@ %1$@ mit Plin geschickt.";
+"atajoParte2.bank.sample.interbank" = "Kauf über %1$@ bei %2$@ mit deiner Karte ****%3$@.";
+"atajoParte2.bank.sample.bbva" = "Kauf über %1$@ bei %2$@ mit deiner Karte ****%3$@ genehmigt.";
+"atajoParte2.bank.sample.scotiabank" = "Zahlung von %1$@ bei %2$@ mit deiner Karte ****%3$@.";
 "atajoParte2.bank.test.expense" = "Ausgabe von %1$@ bei %2$@";
 "atajoParte2.bank.test.income" = "Einnahme von %1$@ von %2$@";
 "atajoParte2.bank.test.amountOnly" = "Buchung über %@";

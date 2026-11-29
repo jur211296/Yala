@@ -57,6 +57,15 @@
 "atajoParte2.bank.test.section" = "Probeer een voorbeeldmelding";
 "atajoParte2.bank.test.detail" = "Leest een voorbeeldmelding van %@ zodat je het resultaat ziet. Er wordt niets bewaard.";
 "atajoParte2.bank.test.button" = "Probeer";
+"atajoParte2.bank.sample.yourBank" = "Je bank";
+"atajoParte2.bank.sample.cardTitle" = "Kaartbetaling";
+"atajoParte2.bank.sample.other" = "Je hebt %1$@ betaald bij %2$@ met je kaart ****%3$@.";
+"atajoParte2.bank.sample.bcp" = "Je hebt %1$@ betaald met je BCP-debitcard ****%3$@ bij %2$@.";
+"atajoParte2.bank.sample.yape" = "Yape! %2$@ heeft je een betaling van %1$@ gestuurd";
+"atajoParte2.bank.sample.plin" = "Je hebt %1$@ naar %2$@ gestuurd met Plin.";
+"atajoParte2.bank.sample.interbank" = "Aankoop van %1$@ bij %2$@ met je kaart ****%3$@.";
+"atajoParte2.bank.sample.bbva" = "Aankoop van %1$@ goedgekeurd bij %2$@ met je kaart ****%3$@.";
+"atajoParte2.bank.sample.scotiabank" = "Betaling van %1$@ bij %2$@ met je kaart ****%3$@.";
 "atajoParte2.bank.test.expense" = "Uitgave van %1$@ bij %2$@";
 "atajoParte2.bank.test.income" = "Inkomen van %1$@ van %2$@";
 "atajoParte2.bank.test.amountOnly" = "Transactie van %@";

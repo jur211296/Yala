@@ -396,68 +396,21 @@ struct TrendsTabView: View {
             // Header interno:
             //   left: trendType.displayName + KPI(.headline) + "vs S/ X" inline
             //   right: VariationChip(.medium) + "vs Abr 26" caption
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text(trendsViewModel.selectedMetric.displayName)
-                            .font(DS.Typography.subheadlineEmphasized)
-                            .foregroundStyle(.thPrimaryText)
-
-                        WidgetInfoButton(kind: .trend)
-                    }
-
-                    if hasTrendData {
-                        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                            AmountText(
-                                value: currentKPIValue,
-                                currencyCode: defaultCurrencyCode,
-                                font: DS.Typography.headline,
-                                isEstimate: currentKPIIsApproximate
-                            )
-
-                            if appPreferences.showVariations
-                                && trendsViewModel.detailPeriod != .allTime
-                                && !kpiIsLiveBalance,
-                               let prevTotal = previousPeriodTotal {
-                                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
-                                    Text(L10n.Common.vs)
-                                        .font(DS.Typography.caption)
-                                        .foregroundStyle(.thSecondaryText)
-                                    AmountText(
-                                        value: prevTotal,
-                                        currencyCode: defaultCurrencyCode,
-                                        font: DS.Typography.caption,
-                                        tint: .secondary
-                                    )
-                                }
-                            }
-                        }
-                    }
+            // Con texto de accesibilidad la cifra va sola a todo lo ancho y la variación debajo: al lado, el saldo se
+            // cortaba («S/ 7…70»). A tamaño normal, la fila de siempre.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    chartCardKPIBlock(stacked: true)
+                    chartCardVariationBlock(alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .top) {
+                    chartCardKPIBlock(stacked: false)
 
-                Spacer()
+                    Spacer()
 
-                // Sin nada en el período anterior no hay comparación que enseñar: antes salía «N/A» (decisión 27, F2).
-                if hasTrendData,
-                   appPreferences.showVariations
-                    && trendsViewModel.detailPeriod != .allTime,
-                   PreviousPeriodHelper.calculateVariation(
-                       currentAmount: currentPeriodTotal, previousAmount: previousPeriodTotal ?? 0) != nil {
-                    VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                        VariationChip(
-                            currentAmount: currentPeriodTotal,
-                            previousAmount: previousPeriodTotal,
-                            size: .medium,
-                            isExpenseContext: trendsViewModel.selectedMetric == .expense
-                        )
-
-                        Text(comparisonPeriodText)
-                            .font(DS.Typography.captionSmall)
-                            .foregroundStyle(.thSecondaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .accessibilityElement(children: .combine)
+                    chartCardVariationBlock(alignment: .trailing)
                 }
             }
 
@@ -532,6 +485,81 @@ struct TrendsTabView: View {
         // pestaña un `withAnimation` no anima.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsPreviousPeriod)
         .animation(reduceMotion ? nil : DS.Animation.appear, value: appPreferences.showsProjectedFlow)
+    }
+
+    /// Título, cifra y «vs S/ X» de la tarjeta de la gráfica. `stacked`: con texto de accesibilidad, «vs S/ X» baja bajo
+    /// la cifra y la cifra no se corta.
+    private func chartCardKPIBlock(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
+                Text(trendsViewModel.selectedMetric.displayName)
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .foregroundStyle(.thPrimaryText)
+
+                WidgetInfoButton(kind: .trend)
+            }
+
+            if hasTrendData {
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xxs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.xs))
+                layout {
+                    AmountText(
+                        value: currentKPIValue,
+                        currencyCode: defaultCurrencyCode,
+                        font: DS.Typography.headline,
+                        isEstimate: currentKPIIsApproximate
+                    )
+                    .fixedSize(horizontal: false, vertical: stacked)
+                    .accessibilityIdentifier("trends_chart_kpi")
+
+                    if appPreferences.showVariations
+                        && trendsViewModel.detailPeriod != .allTime
+                        && !kpiIsLiveBalance,
+                       let prevTotal = previousPeriodTotal {
+                        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
+                            Text(L10n.Common.vs)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(.thSecondaryText)
+                            AmountText(
+                                value: prevTotal,
+                                currencyCode: defaultCurrencyCode,
+                                font: DS.Typography.caption,
+                                tint: .secondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// La variación frente al período anterior y con qué se compara. Sin nada en el período anterior no hay comparación
+    /// que enseñar: antes salía «N/A» (decisión 27, F2).
+    @ViewBuilder
+    private func chartCardVariationBlock(alignment: HorizontalAlignment) -> some View {
+        if hasTrendData,
+           appPreferences.showVariations
+            && trendsViewModel.detailPeriod != .allTime,
+           PreviousPeriodHelper.calculateVariation(
+               currentAmount: currentPeriodTotal, previousAmount: previousPeriodTotal ?? 0) != nil {
+            VStack(alignment: alignment, spacing: DS.Spacing.xxs) {
+                VariationChip(
+                    currentAmount: currentPeriodTotal,
+                    previousAmount: previousPeriodTotal,
+                    size: .medium,
+                    isExpenseContext: trendsViewModel.selectedMetric == .expense
+                )
+
+                Text(comparisonPeriodText)
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.thSecondaryText)
+                    .lineLimit(alignment == .leading ? nil : 1)
+                    .minimumScaleFactor(alignment == .leading ? 1 : 0.7)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("trends_chart_variation")
+        }
     }
 
     /// F4 de la decisión 27 de 2.3: con la métrica Saldo, de dónde partió la curva y dónde está, con su %, la fila del
@@ -1105,6 +1133,7 @@ struct TrendsTabView: View {
             cashFlowViewSelector
 
             // Contenido NO envuelto — CashFlowWidget interno ya tiene su .solidCard(radius: DS.Panel.widgetRadius)
+            Group {
             switch cashFlowViewType {
             case .total:
                 if let summary = cashFlowSummary {
@@ -1133,6 +1162,12 @@ struct TrendsTabView: View {
                     cashFlowByCurrencyCarousel
                 }
             }
+            }
+            // Texto al máximo: las fechas del eje y las cifras de las barras se pisaban, y la cabecera de la tarjeta
+            // quedaba en «S/…». La tarjeta se queda en el tamaño por defecto, que es el que mide el eje para repartir sus
+            // fechas, como la gráfica de arriba (con el mayor tamaño que no es de accesibilidad, «22 nov» aún pisaba
+            // «29 nov» en el iPhone SE). El título de la sección sigue creciendo y la gráfica se lee entera con VoiceOver.
+            .dynamicTypeSize(...DynamicTypeSize.large)
         }
     }
 
@@ -1667,9 +1702,13 @@ struct TrendsTabView: View {
                 data: weekdaySpending,
                 currencyCode: defaultCurrencyCode,
                 showYAxis: false,
+                // Texto al máximo: siete importes no caben sobre siete barras y se pisaban. Solo lleva cifra el día más
+                // caro, que es el que cuenta la frase de debajo; VoiceOver lee los siete.
+                annotationTopCount: dynamicTypeSize.isAccessibilitySize ? 1 : nil,
                 chartHeight: 140,
                 annotationStyle: .wholeCurrency
             )
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
             if let priciest = WeekdayDataSufficiency.priciest(weekdaySpending) {
                 Label(priciestText(priciest), systemImage: "flame.fill")

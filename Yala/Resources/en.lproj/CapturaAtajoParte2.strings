@@ -57,6 +57,15 @@
 "atajoParte2.bank.test.section" = "Try a sample alert";
 "atajoParte2.bank.test.detail" = "Reads a sample %@ alert so you can see the result. Nothing is saved.";
 "atajoParte2.bank.test.button" = "Try";
+"atajoParte2.bank.sample.yourBank" = "Your bank";
+"atajoParte2.bank.sample.cardTitle" = "Card purchase";
+"atajoParte2.bank.sample.other" = "You paid %1$@ at %2$@ with your card ****%3$@.";
+"atajoParte2.bank.sample.bcp" = "You made a purchase of %1$@ with your BCP Debit Card ****%3$@ at %2$@.";
+"atajoParte2.bank.sample.yape" = "Yape! %2$@ sent you a payment of %1$@";
+"atajoParte2.bank.sample.plin" = "You sent %1$@ to %2$@ with Plin.";
+"atajoParte2.bank.sample.interbank" = "Purchase of %1$@ at %2$@ with your card ****%3$@.";
+"atajoParte2.bank.sample.bbva" = "Purchase of %1$@ approved at %2$@ with your card ****%3$@.";
+"atajoParte2.bank.sample.scotiabank" = "Charge of %1$@ at %2$@ with your card ****%3$@.";
 "atajoParte2.bank.test.expense" = "Expense of %1$@ at %2$@";
 "atajoParte2.bank.test.income" = "Income of %1$@ from %2$@";
 "atajoParte2.bank.test.amountOnly" = "Transaction of %@";

@@ -42,6 +42,7 @@ struct CashFlowCellDetailSheet: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.modelContext) private var modelContext
     @Environment(SceneNavigation.self) private var navigation
 
@@ -776,13 +777,33 @@ struct CashFlowCellDetailSheet: View {
         let index = keys.firstIndex(of: m.monthKey)
         let previous = index.flatMap { $0 > 0 ? keys[$0 - 1] : nil }
         let next = index.flatMap { $0 + 1 < keys.count ? keys[$0 + 1] : nil }
-        return HStack(spacing: DS.Spacing.sm) {
-            monthArrow("chevron.left", target: previous, label: L10n.FlujoDetalleLinea.mesAnterior, id: "cashflow_detail_previous_month")
-            Text(m.date.formatted(.dateTime.month(.wide).year()))
-                .font(DS.Typography.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .accessibilityIdentifier("cashflow_detail_month")
-            monthArrow("chevron.right", target: next, label: L10n.FlujoDetalleLinea.mesSiguiente, id: "cashflow_detail_next_month")
+        let title = Text(m.date.formatted(.dateTime.month(.wide).year()))
+            .font(DS.Typography.subheadline.weight(.semibold))
+            .accessibilityIdentifier("cashflow_detail_month")
+        // Con texto de accesibilidad el mes va solo, a todo lo ancho, y las flechas debajo: entre ellas no cabía y se
+        // partía con guion («noviem-bre»). A tamaño normal, la fila de siempre.
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: DS.Spacing.xs) {
+                    title
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
+                    HStack(spacing: DS.Spacing.sm) {
+                        monthArrow("chevron.left", target: previous, label: L10n.FlujoDetalleLinea.mesAnterior,
+                                   id: "cashflow_detail_previous_month")
+                        Spacer(minLength: DS.Spacing.sm)
+                        monthArrow("chevron.right", target: next, label: L10n.FlujoDetalleLinea.mesSiguiente,
+                                   id: "cashflow_detail_next_month")
+                    }
+                }
+            } else {
+                HStack(spacing: DS.Spacing.sm) {
+                    monthArrow("chevron.left", target: previous, label: L10n.FlujoDetalleLinea.mesAnterior, id: "cashflow_detail_previous_month")
+                    title
+                        .frame(maxWidth: .infinity)
+                    monthArrow("chevron.right", target: next, label: L10n.FlujoDetalleLinea.mesSiguiente, id: "cashflow_detail_next_month")
+                }
+            }
         }
     }
 
