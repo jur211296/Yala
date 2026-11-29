@@ -1,0 +1,115 @@
+// TEMPORAL — medición del lote 9 en el simulador. No se commitea.
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Yala
+
+@Suite("Medición temporal lote 9", .serialized)
+@MainActor
+struct MedicionTemporalLote9 {
+    typealias F = NotaCurvaYFotoFixture
+    let reloj = ContinuousClock()
+
+    func ms(_ d: Duration) -> Double {
+        Double(d.components.seconds) * 1000 + Double(d.components.attoseconds) / 1e15
+    }
+
+    func medir(_ cuerpo: () -> Void) -> Double {
+        let t0 = reloj.now
+        cuerpo()
+        return ms(reloj.now - t0)
+    }
+
+    @Test func medir16k() throws {
+        let hoy = Date.now
+        let d = F.datos(count: 16_002, hoy: hoy)
+        var lineas: [String] = ["movimientos=\(d.movimientos.count)"]
+        for vuelta in 1...3 {
+            // Nota: antes, de una vez
+            let tSaldoAntes = medir {
+                _ = LiveBalanceCalculator.liveBalance(accounts: d.cuentas, transactions: d.movimientos,
+                                                      preferredCurrencyCode: "PEN", asOf: .distantFuture,
+                                                      converter: F.conversor)
+            }
+            let tCuentasAntes = medir {
+                _ = AlertasNotaPreLote9.negativeAccounts(accounts: d.cuentas, transactions: d.movimientos, now: hoy,
+                                                         converter: F.conversor)
+            }
+            // Nota: después, paso a paso (el mayor)
+            let plan = FinancialScoreCalculator.plan(
+                transactions: d.movimientos, budgets: d.presupuestos, scheduledPayments: d.pagos, accounts: d.cuentas,
+                paidAmounts: [:], period: .thisMonth, preferredCurrencyCode: "PEN", converter: F.conversor, now: hoy,
+                coverageAccounts: d.cuentas
+            )
+            var pasos: [Double] = []
+            for paso in plan.pasos { pasos.append(medir { paso() }) }
+            let nTramos = FinancialScoreCalculator.tramos(de: d.movimientos.count,
+                                                         tamano: FinancialScoreCalculator.movimientosPorTramo).count
+            let tramosComp = Array(pasos[3..<(3 + nTramos)])
+            let inicioAl = 3 + nTramos + 3
+            let tramosAl = Array(pasos[inicioAl..<(inicioAl + nTramos)])
+            lineas.append(String(format: "v%d nota antes: saldo cobertura %.1f ms · cuentas en rojo %.1f ms", vuelta,
+                                 tSaldoAntes, tCuentasAntes))
+            lineas.append(String(format: "v%d nota después: tramo cobertura máx %.1f (de %d) · tramo cuentas máx %.1f · paso más largo %.1f",
+                                 vuelta, tramosComp.max() ?? 0, nTramos, tramosAl.max() ?? 0, pasos.max() ?? 0))
+
+            // Curva
+            for (nombre, intervalo, grouping) in [
+                ("todo/día", DateInterval(start: .distantPast, end: hoy), TrendGrouping.day),
+                ("este mes/día", DetailPeriod.thisMonth.dateInterval(now: hoy), TrendGrouping.day)
+            ] {
+                let tA = medir {
+                    _ = CurvaPreLote9.processTrendData(
+                        transactions: d.movimientos, accounts: d.cuentas, metric: .balance, period: .allTime,
+                        grouping: grouping, interval: intervalo, currencyCode: "PEN", converter: F.conversor)
+                }
+                let tD = medir {
+                    _ = TrendDataProcessor.processTrendData(
+                        transactions: d.movimientos, accounts: d.cuentas, metric: .balance, period: .allTime,
+                        grouping: grouping, interval: intervalo, currencyCode: "PEN", converter: F.conversor)
+                }
+                // La pasada de totales de `processTrendData` (no cambia): se resta para estimar `fillBalanceBuckets`.
+                let tTotales = medir {
+                    var ingreso = 0.0
+                    for tx in d.movimientos.filter({ intervalo.contains($0.date) }) where !(tx.balanceAdjustmentType != nil) {
+                        let monto = CashFlowCalculator.resolvedAmount(tx, currencyCode: "PEN", adjustment: .none,
+                                                                      converter: F.conversor).value
+                        if TransactionClassificationLogic.isIncome(tx) { ingreso += monto }
+                        _ = tx.date
+                    }
+                    _ = ingreso
+                }
+                lineas.append(String(format: "v%d curva %@: antes %.1f ms · después %.1f ms · pasada de totales %.1f ms",
+                                     vuelta, nombre, tA, tD, tTotales))
+            }
+
+            // Proyección
+            let cal = Calendar.current
+            let mes = try #require(cal.dateInterval(of: .month, for: hoy))
+            let anio = try #require(cal.dateInterval(of: .year, for: hoy))
+            let semana = try #require(cal.date(byAdding: .day, value: 8, to: cal.startOfDay(for: hoy)))
+            let horizonte = DateInterval(start: mes.start, end: max(anio.end, semana).addingTimeInterval(-1))
+            let entrada = ProjectedFlowBuilder.Inputs(
+                today: hoy, calendar: cal, overdueWindowStart: mes.start,
+                days: ProjectedFlowCalculator.futureDays(in: horizonte, today: hoy, calendar: cal),
+                allTransactions: d.movimientos,
+                countedTransactions: d.movimientos.filter { $0.account != nil && $0.account?.isArchivedByThePerson != true },
+                hasSessionFilters: false, scheduledPayments: d.pagos, paymentFilter: .none, currencyCode: "PEN",
+                adjustment: .none, converter: F.conversor)
+            let pre = ProjectedFlowBuilder.PrecalculoMotor(entrada, context: nil)
+            while !pre.avanzar() {}
+            let motor = pre.resultado
+            let tPA = medir { _ = ArmadoProyeccionPreLote9.build(entrada, context: nil, motor: motor) }
+            let armado = ProjectedFlowBuilder.ArmadoPorEtapas(entrada, context: nil, motor: motor)
+            var etapas: [Double] = []
+            var fin = false
+            while !fin { etapas.append(medir { fin = armado.avanzar() }) }
+            lineas.append(String(format: "v%d proyección antes %.1f ms · después etapas %@", vuelta, tPA,
+                                 etapas.map { String(format: "%.1f", $0) }.joined(separator: " / ")))
+        }
+        let texto = lineas.joined(separator: "\n")
+        print("MEDICION-LOTE9\n" + texto + "\nFIN-MEDICION")
+        try texto.write(toFile: NSTemporaryDirectory() + "medicion-lote9.txt", atomically: true, encoding: .utf8)
+    }
+}

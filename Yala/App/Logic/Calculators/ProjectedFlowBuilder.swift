@@ -144,67 +144,112 @@ enum ProjectedFlowBuilder {
     }
 
     /// Lo mismo, con la conversión de los movimientos del motor del mes hecha por tramos que ceden el hilo principal
-    /// (lote 7 de eficiencia): es lo que el Panel calcula dentro de su recálculo por etapas.
+    /// (lote 7 de eficiencia): es lo que el Panel calcula dentro de su recálculo por etapas. Desde el lote 9 cede también
+    /// entre las tres etapas del armado (`ArmadoPorEtapas`), si el tramo ya pasó de su límite.
     static func build(_ inputs: Inputs, context: ModelContext?, cesion: CesionDelHilo) async throws -> Result {
         let precalculo = PrecalculoMotor(inputs, context: context)
         while !precalculo.avanzar() { try await cesion.ceder() }
-        return build(inputs, context: context, motor: precalculo.resultado)
+        let armado = ArmadoPorEtapas(inputs, context: context, motor: precalculo.resultado)
+        while !armado.avanzar() { try await cesion.cederSiToca() }
+        return armado.resultado
     }
 
     /// `motor`: los movimientos del motor del mes ya convertidos (`PrecalculoMotor`); `nil` los convierte aquí, de una vez.
     static func build(_ inputs: Inputs, context: ModelContext?, motor: MovimientosMotor?) -> Result {
-        guard !inputs.days.isEmpty else {
-            return Result(flows: [:], incomeSource: .scheduledOnly, expenseSource: .scheduledOnly, isApproximate: false)
-        }
-        var flows: [Date: DayFlow] = [:]
-        var isApproximate = false
+        let armado = ArmadoPorEtapas(inputs, context: context, motor: motor)
+        while !armado.avanzar() {}
+        return armado.resultado
+    }
 
-        // 1. Pagos planificados, en su día o mañana si vencieron sin registrarse.
-        let occurrences = scheduledOccurrences(inputs)
-        for occurrence in occurrences {
-            flows[occurrence.day, default: DayFlow()] += occurrence.flow
-            if occurrence.isApproximate { isApproximate = true }
+    /// El armado de `build` en tres etapas, una por llamada a `avanzar()` (lote 9 de eficiencia, 28-nov-2026): pagos
+    /// planificados, movimientos ya fechados por delante y lo no planificado. Con 16.004 movimientos en el iPhone 14 el
+    /// armado entero era un bloque de ~110-150 ms en la foto de los widgets; por etapas, quien lo usa cede entre una y
+    /// otra. Es el ÚNICO cuerpo del armado: `build` lo recorre de una vez, así que las tres vías dan lo mismo.
+    @MainActor
+    final class ArmadoPorEtapas {
+        private let inputs: Inputs
+        private let context: ModelContext?
+        private let motor: MovimientosMotor?
+        private var etapa = 0
+        private var flows: [Date: DayFlow] = [:]
+        private var isApproximate = false
+        private var occurrences: [Occurrence] = []
+        private var incomeSource: ProjectedFlowCalculator.Source = .scheduledOnly
+        private var expenseSource: ProjectedFlowCalculator.Source = .scheduledOnly
+
+        init(_ inputs: Inputs, context: ModelContext?, motor: MovimientosMotor?) {
+            self.inputs = inputs
+            self.context = context
+            self.motor = motor
+            // Sin días no hay nada que armar.
+            if inputs.days.isEmpty { etapa = 3 }
         }
 
-        // 2. Movimientos ya fechados por delante (respuesta 7A: entran en la proyección).
-        let futureDated = futureDatedFlows(inputs)
-        for (day, flow) in futureDated.flows { flows[day, default: DayFlow()] += flow }
-        if futureDated.isApproximate { isApproximate = true }
-
-        // 3. Lo no planificado, del motor del mes del flujo de caja (`FlujoMotorMes`). Con plan y sin filtros, lo que les
-        // falta a las líneas y, en gastos, «otros» por la mediana de 6 meses (S1 del replanteo, 18-nov-2026). Sin plan, o
-        // con filtros que el plan no sabe repartir, el mismo motor sin líneas: «otros» por la mediana (S6). En los dos,
-        // los ingresos sin línea no se proyectan (P6). Hasta S6, sin plan seguía el ritmo de los últimos 90 días, por
-        // día y por lado: el sueldo se proyectaba aunque no fuera a llegar y un gasto puntual se repartía en el mes.
-        var incomeSource: ProjectedFlowCalculator.Source = .scheduledOnly
-        var expenseSource: ProjectedFlowCalculator.Source = .scheduledOnly
-        var remaining: PlanRemaining?
-        if !inputs.hasSessionFilters, let plan = planRemaining(inputs, occurrences: occurrences, context: context) {
-            remaining = plan
-            incomeSource = .plan
-            expenseSource = .plan
-        } else if let others = othersRemaining(inputs, occurrences: occurrences, motor: motor) {
-            remaining = others
-            // El gasto estimado se sigue nombrando «tu ritmo de gasto»: la mediana es lo que gastas en un mes normal. Los
-            // ingresos fijos detectados se nombran en el rótulo (card «Ver proyectado: el rótulo no nombra los ingresos
-            // fijos detectados», 28-nov-2026).
-            if others.hasExpenseLines { expenseSource = .rhythm }
-            if others.hasIncomeLines { incomeSource = .detectedIncome }
+        /// Hace la etapa siguiente. `true` si ya está todo (también al terminar la última).
+        func avanzar() -> Bool {
+            switch etapa {
+            case 0:
+                // 1. Pagos planificados, en su día o mañana si vencieron sin registrarse.
+                occurrences = ProjectedFlowBuilder.scheduledOccurrences(inputs)
+                for occurrence in occurrences {
+                    flows[occurrence.day, default: DayFlow()] += occurrence.flow
+                    if occurrence.isApproximate { isApproximate = true }
+                }
+            case 1:
+                // 2. Movimientos ya fechados por delante (respuesta 7A: entran en la proyección).
+                let futureDated = ProjectedFlowBuilder.futureDatedFlows(inputs)
+                for (day, flow) in futureDated.flows { flows[day, default: DayFlow()] += flow }
+                if futureDated.isApproximate { isApproximate = true }
+            case 2:
+                armarLoNoPlanificado()
+            default:
+                return true
+            }
+            etapa += 1
+            return etapa >= 3
         }
-        if let remaining {
-            if remaining.isApproximate { isApproximate = true }
-            let spread = ProjectedFlowCalculator.spread(
-                remainingByMonth: remaining.remainingByMonth, over: inputs.days, today: inputs.today,
-                calendar: inputs.calendar
-            )
-            for (day, flow) in spread { flows[day, default: DayFlow()] += flow }
-            // Los fijos detectados que llegan una vez al mes, en su día (o mañana si ya pasó sin llegar).
-            for (day, flow) in dayPlacedFlows(remaining.byDayOfMonth, inputs: inputs) {
-                flows[day, default: DayFlow()] += flow
+
+        /// 3. Lo no planificado, del motor del mes del flujo de caja (`FlujoMotorMes`). Con plan y sin filtros, lo que les
+        /// falta a las líneas y, en gastos, «otros» por la mediana de 6 meses (S1 del replanteo, 18-nov-2026). Sin plan, o
+        /// con filtros que el plan no sabe repartir, el mismo motor sin líneas: «otros» por la mediana (S6). En los dos,
+        /// los ingresos sin línea no se proyectan (P6). Hasta S6, sin plan seguía el ritmo de los últimos 90 días, por
+        /// día y por lado: el sueldo se proyectaba aunque no fuera a llegar y un gasto puntual se repartía en el mes.
+        private func armarLoNoPlanificado() {
+            var remaining: PlanRemaining?
+            if !inputs.hasSessionFilters,
+               let plan = ProjectedFlowBuilder.planRemaining(inputs, occurrences: occurrences, context: context) {
+                remaining = plan
+                incomeSource = .plan
+                expenseSource = .plan
+            } else if let others = ProjectedFlowBuilder.othersRemaining(
+                inputs, occurrences: occurrences, motor: motor
+            ) {
+                remaining = others
+                // El gasto estimado se sigue nombrando «tu ritmo de gasto»: la mediana es lo que gastas en un mes normal.
+                // Los ingresos fijos detectados se nombran en el rótulo (card «Ver proyectado: el rótulo no nombra los
+                // ingresos fijos detectados», 28-nov-2026).
+                if others.hasExpenseLines { expenseSource = .rhythm }
+                if others.hasIncomeLines { incomeSource = .detectedIncome }
+            }
+            if let remaining {
+                if remaining.isApproximate { isApproximate = true }
+                let spread = ProjectedFlowCalculator.spread(
+                    remainingByMonth: remaining.remainingByMonth, over: inputs.days, today: inputs.today,
+                    calendar: inputs.calendar
+                )
+                for (day, flow) in spread { flows[day, default: DayFlow()] += flow }
+                // Los fijos detectados que llegan una vez al mes, en su día (o mañana si ya pasó sin llegar).
+                for (day, flow) in ProjectedFlowBuilder.dayPlacedFlows(remaining.byDayOfMonth, inputs: inputs) {
+                    flows[day, default: DayFlow()] += flow
+                }
             }
         }
 
-        return Result(flows: flows, incomeSource: incomeSource, expenseSource: expenseSource, isApproximate: isApproximate)
+        /// Lo armado. Antes de terminar, lo que lleve (quien lo usa espera a `avanzar() == true`).
+        var resultado: Result {
+            Result(flows: flows, incomeSource: incomeSource, expenseSource: expenseSource,
+                   isApproximate: isApproximate)
+        }
     }
 
     // MARK: - Pagos planificados

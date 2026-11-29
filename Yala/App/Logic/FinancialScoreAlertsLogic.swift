@@ -38,7 +38,8 @@ struct FinancialScoreAlerts: Equatable {
 enum FinancialScoreAlertsLogic {
 
     /// Las alertas de hoy. Vacías si el período de la nota no incluye hoy: una alerta de hoy bajo «Mes pasado» hablaría
-    /// de otra cosa que la nota.
+    /// de otra cosa que la nota. Recorre los movimientos de una vez con `AlertasPorTramos`, el mismo cuerpo que la nota
+    /// del Panel recorre por tramos.
     static func alerts(
         transactions: [TransactionItem],
         budgets: [Budget],
@@ -50,16 +51,59 @@ enum FinancialScoreAlertsLogic {
         converter: CurrencyConverting,
         movimientosEn: ((DateInterval) -> [TransactionItem])? = nil
     ) -> FinancialScoreAlerts {
-        guard periodInterval.contains(now) else { return FinancialScoreAlerts() }
-        return FinancialScoreAlerts(
-            overBudgets: overBudgets(
+        var enCurso = AlertasPorTramos(
+            transactions: transactions, budgets: budgets, accounts: accounts, periodInterval: periodInterval,
+            now: now, calendar: calendar, adjustment: adjustment, converter: converter, movimientosEn: movimientosEn
+        )
+        if enCurso.sumaMovimientos {
+            for tx in transactions { enCurso.sumar(tx) }
+        }
+        return enCurso.resultado()
+    }
+
+    /// Las alertas, con las cuentas en rojo sumadas fila a fila (lote 9 de eficiencia, 28-nov-2026). Con 16.004
+    /// movimientos en el iPhone 14 los saldos por cuenta de la nota eran un tramo de ~140 ms sin ceder: el Panel suma por
+    /// tramos y cede entre uno y otro (`FinancialScoreCalculator.plan`). Los presupuestos pasados se calculan al empezar:
+    /// buscan por intervalo (`movimientosEn`) y no recorren el historial entero.
+    struct AlertasPorTramos {
+        /// `nil` si el período no incluye hoy: no hay alertas.
+        private let overBudgets: [String]?
+        private var cuentasEnRojo: SumaCuentasEnRojo?
+
+        init(
+            transactions: [TransactionItem],
+            budgets: [Budget],
+            accounts: [Account],
+            periodInterval: DateInterval,
+            now: Date,
+            calendar: Calendar,
+            adjustment: GroupBridgeStatsAdjustment,
+            converter: CurrencyConverting,
+            movimientosEn: ((DateInterval) -> [TransactionItem])? = nil
+        ) {
+            guard periodInterval.contains(now) else {
+                overBudgets = nil
+                cuentasEnRojo = nil
+                return
+            }
+            overBudgets = FinancialScoreAlertsLogic.overBudgets(
                 transactions: transactions, budgets: budgets, now: now, calendar: calendar,
                 adjustment: adjustment, converter: converter, movimientosEn: movimientosEn
-            ),
-            negativeAccounts: negativeAccounts(
-                accounts: accounts, transactions: transactions, now: now, converter: converter
             )
-        )
+            cuentasEnRojo = SumaCuentasEnRojo(accounts: accounts, now: now, converter: converter)
+        }
+
+        /// Si hace falta recorrer los movimientos: sin cuentas que mirar, no.
+        var sumaMovimientos: Bool { cuentasEnRojo != nil }
+
+        mutating func sumar(_ tx: TransactionItem) {
+            cuentasEnRojo?.sumar(tx)
+        }
+
+        func resultado() -> FinancialScoreAlerts {
+            guard let overBudgets else { return FinancialScoreAlerts() }
+            return FinancialScoreAlerts(overBudgets: overBudgets, negativeAccounts: cuentasEnRojo?.nombres() ?? [])
+        }
     }
 
     /// Lo gastado con la cuenta de Planificación (`BudgetsViewModel.calculateSpending`) en el período EN CURSO de cada
@@ -101,18 +145,39 @@ enum FinancialScoreAlertsLogic {
         now: Date,
         converter: CurrencyConverting
     ) -> [String] {
-        let watched = accounts.filter { isWatched($0) }
-        guard !watched.isEmpty else { return [] }
-        let balances = AccountBalanceCalculator.batchCalculateBalances(
-            accounts: watched, transactions: transactions, asOf: now, converter: converter
-        )
-        return watched
-            .filter { account in
-                let value = ((balances[account.persistentModelID] ?? 0) as NSDecimalNumber).doubleValue
-                return value < 0 && !CurrencyFormattingHelper.isShownAsZero(value)
-            }
-            .map(\.name)
-            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        guard var suma = SumaCuentasEnRojo(accounts: accounts, now: now, converter: converter) else { return [] }
+        for tx in transactions { suma.sumar(tx) }
+        return suma.nombres()
+    }
+
+    /// Las cuentas en rojo, fila a fila: la regla entera de `negativeAccounts`. Los saldos son los de
+    /// `AccountBalanceCalculator.SumaSaldosPorCuenta`, la misma suma de la tarjeta de cada cuenta. `nil` si no hay
+    /// ninguna cuenta que mirar.
+    struct SumaCuentasEnRojo {
+        private let watched: [Account]
+        private var saldos: AccountBalanceCalculator.SumaSaldosPorCuenta
+
+        init?(accounts: [Account], now: Date, converter: CurrencyConverting) {
+            let watched = accounts.filter { FinancialScoreAlertsLogic.isWatched($0) }
+            guard !watched.isEmpty else { return nil }
+            self.watched = watched
+            saldos = AccountBalanceCalculator.SumaSaldosPorCuenta(accounts: watched, asOf: now, converter: converter)
+        }
+
+        mutating func sumar(_ tx: TransactionItem) {
+            saldos.sumar(tx)
+        }
+
+        func nombres() -> [String] {
+            let balances = saldos.saldos
+            return watched
+                .filter { account in
+                    let value = ((balances[account.persistentModelID] ?? 0) as NSDecimalNumber).doubleValue
+                    return value < 0 && !CurrencyFormattingHelper.isShownAsZero(value)
+                }
+                .map(\.name)
+                .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+        }
     }
 
     static func isWatched(_ account: Account) -> Bool {
