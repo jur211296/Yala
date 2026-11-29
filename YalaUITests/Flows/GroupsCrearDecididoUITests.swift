@@ -101,30 +101,6 @@ final class GroupsCrearDecididoUITests: XCTestCase {
                       "Tras aceptar, la cadena no volvió al formulario de grupo (L12-11).")
     }
 
-    /// **L13-8 · «Grupo» del botón + sin ningún grupo explica el paso que falta** y lleva al formulario; cancelarlo no
-    /// deja un gasto pedido que salte después.
-    func test_panelGroupWithoutGroups_offersCreateGroup() {
-        let app = XCUIApplication()
-        app.launchForUITest(seed: "minimal", cloudSession: true, groupsConsent: true)
-
-        app.revealPanelFAB().tap()
-        let groupOption = app.buttons["panel_fab_group"]
-        XCTAssertTrue(groupOption.waitForExistence(timeout: 5), "No apareció la opción «Grupo» del botón +.")
-        groupOption.tap()
-
-        let title = app.staticTexts["group_needed_title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10),
-                      "Sin grupos, «Grupo» no explicó que primero hay que crear uno (L13-8).")
-        app.buttons["group_needed_create"].tap()
-        // Desde el encargo del 17-nov, «Crear grupo» abre el asistente por pasos; este caso mira el formulario.
-        app.pasarDelAsistenteAlFormularioDeGrupo()
-
-        let nameInput = app.textFields["group_form_name_input"]
-        XCTAssertTrue(nameInput.waitForExistence(timeout: 15), "«Crear grupo» no abrió el formulario de grupo.")
-        XCTAssertFalse(app.textFields["group_expense_amount"].exists,
-                       "El gasto se abrió antes de crear el grupo.")
-    }
-
     // MARK: - Helpers
 
     private func openNewGroupForm(in app: XCUIApplication) {

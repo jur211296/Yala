@@ -13,6 +13,7 @@ import SwiftUI
 /// Vista minimalista para registrar una nueva transacción
 struct NewTransactionView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -134,6 +135,10 @@ struct NewTransactionView: View {
     /// Los grupos donde puedes apuntar un gasto. Vacío ⇒ no se ofrece.
     @State private var groupConversionGroups: [SplitGroup] = []
     @State private var groupConversionRequest: PersonalToGroupConversionRequest?
+    /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026) y, en un registro nuevo, el paso al formulario
+    /// compartido con lo escrito.
+    @State private var showsSharedSheet = false
+    @State private var newRecordSharedRequest: NuevoRegistroACompartidoRequest?
 
     // Prefill parameters
     let prefillAccountID: PersistentIdentifier?
@@ -804,6 +809,14 @@ struct NewTransactionView: View {
                 splitCalculatorSheetContent
             }
             .personalToGroupConversionFlow($groupConversionRequest, onFinished: afterGroupConversion)
+            .modifier(CompartidoAccesoRegistro(
+                showsSheet: $showsSharedSheet,
+                newRecordRequest: $newRecordSharedRequest,
+                groups: groupConversionGroups,
+                onCreateGroup: createGroupFromSharedSheet,
+                onPick: sharedTargetPicked,
+                onNewRecordFinished: afterGroupConversion
+            ))
             .modifier(NewTransactionClosePresentations(
                 hasUnsavedInput: hasUnsavedInput,
                 showDiscardAlert: $showDiscardAlert,
@@ -1123,6 +1136,10 @@ struct NewTransactionView: View {
                     .accessibilityIdentifier("new_transaction_date_chip")
                     .disabled(isBridgedReadOnly)
             }
+
+            // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): la fila de abajo queda como antes y la
+            // cuenta se lee entera; «Yo» mientras el gasto es solo tuyo.
+            sharedButton
 
             descriptionBlock
                 .disabled(isBridgedReadOnly)
@@ -1457,82 +1474,115 @@ struct NewTransactionView: View {
         }
     }
 
-    // MARK: - Convertir a gasto compartido (2.3)
+    // MARK: - Compartido (2.3; botón estándar desde el 29-nov-2026)
 
-    /// «Convertir a gasto compartido», bajo las acciones: solo al editar un gasto personal guardado y con un grupo donde
-    /// apuntarlo (`PersonalToGroupConversionLogic`). Con «Mi parte» o con cambios sin guardar se ve apagado y dice por qué.
-    /// No va en la fila de acciones: con Duplicar, Eliminar, Mi parte, Favorito y Recurrente una sexta no cabe en un
-    /// iPhone SE.
+    /// Cómo va el botón «Compartido»: en un registro guardado, las reglas de convertir de siempre
+    /// (`PersonalToGroupConversionLogic`); en uno nuevo, un gasto con algún grupo o persona, apagado con «Mi parte».
+    private var sharedButtonState: AccesoCompartidoLogic.EstadoBoton {
+        guard !isBridgedReadOnly else { return .oculto }
+        if isEditingSavedRecord {
+            return AccesoCompartidoLogic.estadoEditar(
+                veredicto: groupConversionVerdict, esGasto: viewModel.transactionType == .expense,
+                hayDestinos: !groupConversionGroups.isEmpty, haySinGuardar: hasUnsavedInput)
+        }
+        return AccesoCompartidoLogic.estadoNuevoRegistro(
+            esGasto: viewModel.transactionType == .expense, esTransferencia: viewModel.isTransfer,
+            hayDestinos: !groupConversionGroups.isEmpty, usaMiParte: viewModel.hasSplitData)
+    }
+
+    /// El botón «Compartido», arriba de la descripción (reemplaza al enlace «Convertir a gasto compartido», que iba bajo
+    /// las acciones). Conserva los identificadores de antes: el de editar y su motivo.
     @ViewBuilder
-    private var groupConversionEntry: some View {
-        if isEditingSavedRecord, !isBridgedReadOnly, groupConversionVerdict != .notOffered,
-           !groupConversionGroups.isEmpty, viewModel.transactionType == .expense {
-            // Lo sin guardar primero: el veredicto se leyó del registro GUARDADO, así que quien acaba de quitar «Mi parte»
-            // tiene que guardar, no quitarla otra vez.
-            let hint: String? = hasUnsavedInput
-                ? L10n.Groups.Convert.saveFirstHint
-                : (groupConversionVerdict == .blockedByPersonalSplit ? L10n.Groups.Convert.personalSplitHint : nil)
-            VStack(spacing: DS.Spacing.xs) {
-                Button {
-                    startGroupConversion()
-                } label: {
-                    Label(L10n.Inbox.convertToShared, systemImage: "person.2")
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(hint == nil ? AnyShapeStyle(.thAccentText) : AnyShapeStyle(.tertiary))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, DS.Spacing.sm)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(hint != nil)
-                .accessibilityIdentifier("new_transaction_convert_to_group")
-                if let hint {
-                    Text(hint)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, DS.Spacing.lg)
-                        .accessibilityIdentifier("new_transaction_convert_to_group_hint")
-                }
+    private var sharedButton: some View {
+        let state = sharedButtonState
+        if state != .oculto {
+            CompartidoBoton(apagado: state != .activo) {
+                openSharedSheet()
             }
-            .padding(.top, DS.Spacing.sm)
+            .accessibilityIdentifier(isEditingSavedRecord ? "new_transaction_convert_to_group" : "new_transaction_shared_button")
         }
     }
 
-    /// Una vez al abrir: si el registro se puede pasar a un grupo y a cuáles. Un fallo al leer los grupos no ofrece nada.
+    /// Por qué el botón va apagado, bajo las acciones (donde iba el enlace).
+    @ViewBuilder
+    private var groupConversionEntry: some View {
+        if case .apagado(let motivo) = sharedButtonState {
+            Text(sharedDisabledReason(motivo))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.sm)
+                .accessibilityIdentifier("new_transaction_convert_to_group_hint")
+        }
+    }
+
+    private func sharedDisabledReason(_ motivo: AccesoCompartidoLogic.Motivo) -> String {
+        switch motivo {
+        case .sinGuardar: L10n.Groups.Convert.saveFirstHint
+        case .miParte: isEditingSavedRecord ? L10n.Groups.Convert.personalSplitHint : L10n.AccesoCompartido.miParteNuevo
+        }
+    }
+
+    /// Una vez al abrir: dónde se puede apuntar el gasto y, en un registro guardado, si se puede pasar a un grupo. Un
+    /// fallo al leer los grupos no ofrece nada.
     private func resolveGroupConversion() {
+        loadSharedTargets()
         guard isEditingSavedRecord, let tx = readableTransactionToEdit else {
             groupConversionVerdict = .notOffered
             return
         }
         groupConversionVerdict = GroupExpenseService.conversionVerdict(for: tx)
-        guard groupConversionVerdict != .notOffered else { return }
+    }
+
+    private func loadSharedTargets() {
         do {
             groupConversionGroups = try GroupService.shared.eligibleGroupsForExpense(context: modelContext)
         } catch {
             #if DEBUG
-            print("NewTransactionView: Error: fetching groups for the conversion: \(error)")
+            print("NewTransactionView: Error: fetching groups for the shared button: \(error)")
             #endif
             groupConversionGroups = []
         }
     }
 
     /// Los grupos se vuelven a leer al tocar: con el editor abierto te pudieron sacar de uno, y su fila ya no existe.
-    private func startGroupConversion() {
-        guard let tx = readableTransactionToEdit,
-              GroupExpenseService.conversionVerdict(for: tx) == .eligible else { return }
-        do {
-            groupConversionGroups = try GroupService.shared.eligibleGroupsForExpense(context: modelContext)
-        } catch {
-            #if DEBUG
-            print("NewTransactionView: Error: refetching groups for the conversion: \(error)")
-            #endif
-            groupConversionGroups = []
+    private func openSharedSheet() {
+        if isEditingSavedRecord {
+            guard let tx = readableTransactionToEdit,
+                  GroupExpenseService.conversionVerdict(for: tx) == .eligible else { return }
         }
+        loadSharedTargets()
         guard !groupConversionGroups.isEmpty else { return }
         dismissKeyboard()
-        groupConversionRequest = PersonalToGroupConversionRequest(transaction: tx, groups: groupConversionGroups)
+        showsSharedSheet = true
+    }
+
+    /// Lo elegido en la hoja, ya cerrada. Un registro guardado sigue la conversión de siempre con ese grupo; uno nuevo
+    /// pasa al formulario compartido con lo escrito.
+    private func sharedTargetPicked(_ group: SplitGroup) {
+        if isEditingSavedRecord {
+            guard let tx = readableTransactionToEdit,
+                  GroupExpenseService.conversionVerdict(for: tx) == .eligible else { return }
+            groupConversionRequest = PersonalToGroupConversionRequest(transaction: tx, groups: [group])
+        } else {
+            newRecordSharedRequest = NuevoRegistroACompartidoRequest(
+                group: group,
+                amount: viewModel.amount,
+                currencyCode: viewModel.amountCurrencyCode,
+                note: viewModel.note,
+                date: viewModel.transactionDate,
+                account: viewModel.selectedAccount,
+                subcategory: viewModel.selectedSubcategory
+            )
+        }
+    }
+
+    /// «Crear grupo» (opción A de Jürgen, 29-nov-2026): el formulario se cierra y Compartido abre crear grupo; lo escrito
+    /// en un registro nuevo no viaja, y un registro guardado queda como estaba.
+    private func createGroupFromSharedSheet() {
+        AccesoCompartidoCrearGrupo.pedir(navigation: navigation, cerrando: { dismiss() })
     }
 
     /// Al cerrar la revisión: si se pasó, el editor se cierra (el registro ya es del grupo) y sale el aviso con «Ver»;
@@ -3148,4 +3198,5 @@ private struct NewTransactionFormFollowers: ViewModifier {
 #Preview {
     NewTransactionView()
         .previewAppPreferences()
+        .environment(SceneNavigation())
 }

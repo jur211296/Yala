@@ -52,6 +52,9 @@ struct VoiceDraftReviewCard: View {
     /// La hoja de foto deja corregir la descripción tocándola (encargo del 2026-11-17); la de voz no lo pide.
     var editsNoteInPlace = false
     var style: EstoLeiCardStyle = .card
+    /// Compartido estándar (29-nov-2026): lo elegido en el botón «Compartido» de la fila de chips. La hoja que contiene la
+    /// tarjeta lo convierte con su flujo de siempre (`DraftGroupConversionFlow`), que marca lo registrado. `nil` = sin botón.
+    var onShare: ((SplitGroup) -> Void)? = nil
     /// «Ver todo»: el editor completo del borrador, dentro de la misma hoja.
     let onOpenDetails: () -> Void
 
@@ -70,6 +73,9 @@ struct VoiceDraftReviewCard: View {
     @Query private var allTags: [Tag]
 
     @State private var activeField: ChatDraftField?
+    /// Los grupos y personas donde se puede apuntar el gasto, para el botón «Compartido».
+    @State private var shareTargets: [SplitGroup] = []
+    @State private var showsShareSheet = false
     @State private var isEditingNote = false
     /// El monto grande de la tarjeta: más pequeño que el de B1 (64), que ocupa la hoja entera.
     @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 40 // A11Y-DT: @ScaledMetric
@@ -115,6 +121,44 @@ struct VoiceDraftReviewCard: View {
             )
             .environment(\.cuentaSolaAlLeerSelector, CuentaSolaAlLeerSelectorPista.pista(for: cuentaSolaEleccion))
         }
+        .compartidoHoja(isPresented: $showsShareSheet, groups: shareTargets) { onShare?($0) }
+        .task(id: draft.persistentModelID) { loadShareTargets() }
+    }
+
+    // MARK: - Compartido
+
+    /// El botón sale donde convertir un borrador se ofrece (`DraftConversionEligibilityLogic`): un gasto pendiente de una
+    /// fuente convertible, con monto y con algún grupo o persona. Guardado, ya no.
+    private var showsShareButton: Bool {
+        guard onShare != nil, !isSaved else { return false }
+        return DraftConversionEligibilityLogic.canOffer(
+            sourceType: draft.sourceType, isExpense: isExpense, hasAmount: draft.amount != nil,
+            hasEligibleGroups: !shareTargets.isEmpty, status: draft.status)
+    }
+
+    private var shareChip: some View {
+        CompartidoBoton {
+            activeField = nil
+            showsShareSheet = true
+        }
+        .accessibilityIdentifier("voice_draft_chip_shared")
+    }
+
+    /// Solo para un candidato barato (fuente convertible y pendiente): evita leer los grupos en lo demás.
+    private func loadShareTargets() {
+        guard onShare != nil, DraftConversionEligibilityLogic.convertibleSources.contains(draft.sourceType),
+              draft.status == .pending else {
+            shareTargets = []
+            return
+        }
+        do {
+            shareTargets = try GroupService.shared.eligibleGroupsForExpense(context: modelContext)
+        } catch {
+            #if DEBUG
+            print("VoiceDraftReviewCard: Error: fetching groups for the shared button: \(error)")
+            #endif
+            shareTargets = []
+        }
     }
 
     /// La fila desplegada de la hoja de varios: lo de la tarjeta, centrado, y el chevron de «Ver todo» a la derecha,
@@ -143,6 +187,8 @@ struct VoiceDraftReviewCard: View {
             // Lo de arriba deja sitio al chevron a cada lado; la fila de chips va a todo el ancho, por debajo de él, o
             // el chip de la cuenta se cortaba («Selecciona…», medido en el iPhone 14).
             VStack(spacing: DS.Spacing.md) {
+                // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B).
+                if showsShareButton { shareChip }
                 descriptionLine
                 amountLine
                 categoryBlock

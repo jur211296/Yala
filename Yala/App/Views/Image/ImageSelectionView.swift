@@ -760,7 +760,9 @@ struct ImageSelectionView: View {
                         }
                     } else {
                         ForEach(drafts, id: \.persistentModelID) { draft in
-                            VoiceDraftReviewCard(draft: draft, editsNoteInPlace: true) {
+                            VoiceDraftReviewCard(draft: draft, editsNoteInPlace: true, onShare: { group in
+                                conversionRequest = DraftGroupConversionRequest(draft: draft, groups: [group])
+                            }) {
                                 openEditor(draft)
                             }
                             .estoLeiDeslizable(

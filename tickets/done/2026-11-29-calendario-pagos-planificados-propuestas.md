@@ -26,4 +26,9 @@ distinguen y el monto bajo los logos se confunde con el número del día. Encarg
 
 Jürgen elige en la card de decisión del tablero; la implementación va en otro encargo.
 
+## Decisión (Jürgen, 29-nov-2026, 07:45 Lima)
+
+Jürgen eligió la **opción A** (mosaico 2×2) de `docs/diseno/calendario-pagos-planificados`. Se implementa en 2.3, en un
+encargo propio. Incorporada desde la sesión «Compartido estándar».
+
 Artifact: https://claude.ai/artifact/7v8huHDJTuAAqwia9ZYouw

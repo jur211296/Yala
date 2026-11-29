@@ -6,7 +6,6 @@
 //  Used by PanelView, DetailContainerView, and RecordsStandaloneView.
 //
 
-import SwiftData
 import SwiftUI
 
 struct FABStackView: View {
@@ -44,11 +43,6 @@ struct FABStackView: View {
     @State private var menuBeating = false
     @State private var showAIConsentAlert = false
     @State private var pendingAIInput: PendingAIInput = .voice
-    /// L13-8 · «Grupo» sin ningún grupo: la hoja que explica el paso que falta.
-    @State private var showGroupNeeded = false
-    /// L13-8 · «Crear grupo» de esa hoja; se lleva a cabo en su `onDismiss`, con la hoja ya fuera.
-    @State private var createGroupAfterSheet = false
-    @Environment(\.modelContext) private var modelContext
 
     // MARK: - Environment
 
@@ -112,17 +106,6 @@ struct FABStackView: View {
             .onChange(of: navigation.selectedMainTab) { _, _ in
                 guard showFABMenu else { return }
                 dismissMenu()
-            }
-            .sheet(isPresented: $showGroupNeeded, onDismiss: {
-                guard createGroupAfterSheet else { return }
-                createGroupAfterSheet = false
-                navigation.navigateToGroupsAndCreateGroupForExpense()
-            }) {
-                GroupNeededForExpenseSheet {
-                    createGroupAfterSheet = true
-                    showGroupNeeded = false
-                }
-                .yalaSheetDetents([.medium])
             }
             .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { input in
                 switch input {
@@ -232,23 +215,8 @@ struct FABStackView: View {
 
     private var menuButtons: some View {
         VStack(spacing: DS.Spacing.sm) {
-            // "Grupo" (registrar un gasto de grupo): el tap navega al tab Grupos y abre el
-            // composer allí — el host queda desacoplado de los datos de grupos. Estuvo gateada
-            // por el código beta hasta 2.1; hoy Grupos está abierto para todos y se muestra
-            // siempre.
-            fabMenuButton(icon: "person.2.fill", text: L10n.Panel.fabGroup, color: .priorityNeedNew) {
-                dismissMenu()
-                // UX 2.2 · L13-8 (decisión B de Jürgen): sin ningún grupo, una hoja dice que primero hay que crear uno.
-                // Antes llevaba al estado vacío de Grupos sin explicarlo y dejaba el gasto pedido para cuando hubiera
-                // grupo, aunque fuera horas después.
-                if hasNoActiveGroups() {
-                    showGroupNeeded = true
-                } else {
-                    navigation.navigateToGroupsAndComposeExpense()
-                }
-            }
-            .accessibilityIdentifier("panel_fab_group")
-
+            // Sin «Grupo» desde el 29-nov-2026 (pedido de Jürgen): lo compartido se hace con el botón «Compartido» de cada
+            // registro. El de dentro de un grupo, que apunta un gasto de ese grupo, no es este menú y se queda.
             fabMenuButton(icon: "waveform", text: L10n.Panel.fabVoice, color: .hotPink, isLocked: isVoiceLocked) {
                 dismissMenu()
                 if isVoiceLocked {
@@ -284,22 +252,6 @@ struct FABStackView: View {
         // Con el texto de accesibilidad las opciones llegan casi al ancho de la pantalla: el mismo margen que a la derecha.
         .padding(.leading, dynamicTypeSize.isAccessibilitySize ? DS.Spacing.xl : 0)
         .transition(Self.fabScaleTransition)
-    }
-
-    /// ¿No hay ningún grupo vivo (ni archivado ni borrado para todos)? Un fetch que falla cuenta como «hay»: así el toque
-    /// hace lo de siempre en vez de afirmar algo que no se pudo leer.
-    private func hasNoActiveGroups() -> Bool {
-        var descriptor = FetchDescriptor<SplitGroup>(
-            predicate: #Predicate<SplitGroup> { !$0.isArchived && !$0.isHiddenForAll })
-        descriptor.fetchLimit = 1
-        do {
-            return try modelContext.fetchCount(descriptor) == 0
-        } catch {
-            #if DEBUG
-            print("FABStackView: Error contando grupos: \(error)")
-            #endif
-            return false
-        }
     }
 
     // MARK: - Lo que falta (card 7jfp)

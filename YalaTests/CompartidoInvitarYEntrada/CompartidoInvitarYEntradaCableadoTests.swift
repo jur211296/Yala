@@ -33,12 +33,19 @@ struct CompartidoInvitarYEntradaCableadoTests {
             .joined(separator: " ")
     }
 
+    /// Desde el 29-nov-2026 (Compartido estándar) la hoja es «Grupo | Persona» con bolitas (`CompartidoHojaContenido`):
+    /// «Escribir un nombre» sigue saliendo solo con su acción, y la persona se pinta con sus iniciales.
     @Test func picker_offersWriteAName_onlyWithTheNewPersonCallback() throws {
         let picker = try code("Yala/App/Views/Groups/GroupPickerSheet.swift")
-        #expect(picker.contains("if onNewPerson != nil { CompartidoNewPersonBox("))
-        #expect(picker.contains("onNewPerson == nil ? L10n.Groups.selectGroup : L10n.Compartido.whoTitle"))
-        // Una persona se pinta con su inicial y «Persona»; un grupo, como siempre.
-        #expect(picker.contains("group.isPerson ? L10n.Compartido.personSubtitle"))
+        #expect(picker.contains("CompartidoHojaContenido("))
+        #expect(picker.contains("onNewPerson: onNewPerson"))
+        #expect(picker.contains("? L10n.AccesoCompartido.hojaTitulo : L10n.Groups.selectGroup"))
+        let content = try code("Yala/App/Views/Compartido/AccesoCompartido/CompartidoHojaContenido.swift")
+        let guardRange = try #require(content.range(of: "if onNewPerson != nil {"))
+        let box = try #require(content.range(of: "CompartidoNewPersonBox("))
+        #expect(guardRange.lowerBound < box.lowerBound, "«Escribir un nombre» solo con la acción de quien presenta.")
+        let avatar = try code("Yala/App/Views/Compartido/AccesoCompartido/CompartidoBoton.swift")
+        #expect(avatar.contains("if eleccion.esPersona {"), "Una persona se pinta con sus iniciales.")
     }
 
     /// Las cuatro entradas de captura llegan al MISMO selector: el compositor de Nuevo gasto, el camino de Voz/Foto/IA y
@@ -69,14 +76,6 @@ struct CompartidoInvitarYEntradaCableadoTests {
     @Test func addPerson_opensTheNameSheet_notTheGroupForm() throws {
         let tab = try code("Yala/App/Views/Groups/GroupsContainerView.swift")
         #expect(tab.contains("private func addPerson() { personFlow.showAddPerson = true }"))
-    }
-
-    @Test func groupNeededSheet_offersToLogWithAPerson_first() throws {
-        let sheet = try code("Yala/App/Views/Groups/GroupNeededForExpenseSheet.swift")
-        let withPerson = try #require(sheet.range(of: "group_needed_with_person"))
-        let create = try #require(sheet.range(of: "group_needed_create"))
-        #expect(withPerson.lowerBound < create.lowerBound)
-        #expect(sheet.contains("navigation.navigateToGroupsAndComposeExpense()"))
     }
 
     @Test func createdSheet_ofAPerson_usesItsOwnTexts() throws {

@@ -728,14 +728,22 @@ struct GroupExpenseFormView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityIdentifier("group_expense_group_chip")
                 .accessibilityLabel("\(L10n.Groups.groupLabel): \(group.name)")
-        case .editable(let onTap):
-            Button {
+        case .editable:
+            // Compartido estándar (29-nov-2026): el mismo botón «Compartido» que el resto de registros, arriba de la
+            // descripción como en todas las pantallas (Jürgen, opción B).
+            sharedChip
+        }
+    }
+
+    /// El grupo o la persona elegidos, con el mismo botón que el resto de registros (Compartido estándar, 29-nov-2026).
+    /// Solo cuando se puede cambiar: al tocarlo entrega lo escrito, que viaja a lo que se elija.
+    @ViewBuilder
+    private var sharedChip: some View {
+        if case .editable(let onTap) = groupChip {
+            CompartidoBoton(eleccion: CompartidoEleccion(group)) {
                 dismissKeyboard()
                 onTap(viewModel.carryOver)
-            } label: {
-                groupChipLabel(showsChevron: true)
             }
-            .buttonStyle(.plain)
             .accessibilityIdentifier("group_expense_group_chip")
             .accessibilityLabel("\(L10n.Groups.groupLabel): \(group.name)")
         }

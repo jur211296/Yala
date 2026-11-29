@@ -471,7 +471,7 @@ struct VoiceRecordingView: View {
                         }
                     } else {
                         ForEach(drafts, id: \.persistentModelID) { draft in
-                            VoiceDraftReviewCard(draft: draft) {
+                            VoiceDraftReviewCard(draft: draft, onShare: { conversionRequest = .init(draft: draft, groups: [$0]) }) {
                                 openEditor(draft)
                             }
                         }
