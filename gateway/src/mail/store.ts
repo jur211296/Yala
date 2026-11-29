@@ -1,9 +1,22 @@
+import { conReintentoD1, esD1Saturada } from "../d1-reintento";
 import type { Env } from "../env";
 import { generateCode } from "./address";
 import type { GmailConfirmationParts } from "./gmail";
 import type { MailContext } from "./read";
 
 /** D1 del correo del banco (`migrations/0003_mail_forwarding.sql`). */
+
+/**
+ * **Cada sentencia (o batch) del correo va con reintento ante D1 saturada** (lote «Cuenta y gateway 2.3»; el 25-nov
+ * `/mail/drafts` cayó en la misma traza que `/account/entitlement`). Hasta ese lote las rutas del correo respondían el
+ * 503 de `app.onError` pero no reintentaban: la app esperaba a su siguiente vuelta. Se envuelve una sola sentencia o un
+ * batch (atómico en D1) a la vez, y por eso repetirla es seguro: la saturación significa que NO llegó a ejecutarse
+ * (`d1-reintento.ts`). Un error que no es de saturación sube a la primera, como antes. Agotados los intentos sube el
+ * último y `app.onError` lo convierte en 503 con `Retry-After`.
+ */
+function d1<T>(etiqueta: string, fn: () => Promise<T>): Promise<T> {
+  return conReintentoD1(fn, { etiqueta: `mail-${etiqueta}` });
+}
 
 export const TRIAL_LIMIT = 5;
 export const DAILY_CAP = 50;
@@ -27,11 +40,15 @@ export interface MailAddressRow {
 }
 
 export async function getAddressByUser(env: Env, userId: string): Promise<MailAddressRow | null> {
-  return env.DB.prepare("SELECT * FROM mail_addresses WHERE user_id = ?").bind(userId).first<MailAddressRow>();
+  return d1("address-by-user", () =>
+    env.DB.prepare("SELECT * FROM mail_addresses WHERE user_id = ?").bind(userId).first<MailAddressRow>(),
+  );
 }
 
 export async function getAddressByCode(env: Env, code: string): Promise<MailAddressRow | null> {
-  return env.DB.prepare("SELECT * FROM mail_addresses WHERE code = ?").bind(code).first<MailAddressRow>();
+  return d1("address-by-code", () =>
+    env.DB.prepare("SELECT * FROM mail_addresses WHERE code = ?").bind(code).first<MailAddressRow>(),
+  );
 }
 
 /** La dirección de la cuenta, creándola si no existe. Idempotente: dos llamadas a la vez dejan una sola fila. */
@@ -41,10 +58,14 @@ export async function getOrCreateAddress(env: Env, userId: string, now = Date.no
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = generateCode();
     try {
-      await env.DB.prepare("INSERT OR IGNORE INTO mail_addresses (user_id, code, created_at) VALUES (?, ?, ?)")
-        .bind(userId, code, now)
-        .run();
-    } catch {
+      await d1("address-create", () =>
+        env.DB.prepare("INSERT OR IGNORE INTO mail_addresses (user_id, code, created_at) VALUES (?, ?, ?)")
+          .bind(userId, code, now)
+          .run(),
+      );
+    } catch (e) {
+      // La saturación que agotó sus intentos sube (503 con Retry-After): no es un choque de código.
+      if (esD1Saturada(e)) throw e;
       continue; // choque del UNIQUE de `code` (≈0): otro código
     }
     const row = await getAddressByUser(env, userId);
@@ -56,44 +77,56 @@ export async function getOrCreateAddress(env: Env, userId: string, now = Date.no
 /** Cuenta un correo recibido contra el techo diario. `false` si ya se pasó (no se lee). */
 export async function countReceived(env: Env, userId: string, now = Date.now()): Promise<boolean> {
   const day = new Date(now).toISOString().slice(0, 10);
-  const res = await env.DB.prepare(
-    `UPDATE mail_addresses
-        SET day_count = CASE WHEN day_key = ?1 THEN day_count + 1 ELSE 1 END,
-            day_key = ?1,
-            last_received_at = ?2
-      WHERE user_id = ?3 AND (day_key IS NOT ?1 OR day_count < ?4)`,
-  )
-    .bind(day, now, userId, DAILY_CAP)
-    .run();
+  const res = await d1("count-received", () =>
+    env.DB.prepare(
+      `UPDATE mail_addresses
+          SET day_count = CASE WHEN day_key = ?1 THEN day_count + 1 ELSE 1 END,
+              day_key = ?1,
+              last_received_at = ?2
+        WHERE user_id = ?3 AND (day_key IS NOT ?1 OR day_count < ?4)`,
+    )
+      .bind(day, now, userId, DAILY_CAP)
+      .run(),
+  );
   return (res.meta?.changes ?? 0) > 0;
 }
 
 /** `true` la primera vez que se ve este aviso; `false` si es repetido. */
 export async function markSeen(env: Env, userId: string, messageHash: string, now = Date.now()): Promise<boolean> {
-  const res = await env.DB.prepare("INSERT OR IGNORE INTO mail_seen (user_id, message_hash, seen_at) VALUES (?, ?, ?)")
-    .bind(userId, messageHash, now)
-    .run();
+  const res = await d1("mark-seen", () =>
+    env.DB.prepare("INSERT OR IGNORE INTO mail_seen (user_id, message_hash, seen_at) VALUES (?, ?, ?)")
+      .bind(userId, messageHash, now)
+      .run(),
+  );
   return (res.meta?.changes ?? 0) > 0;
 }
 
 export async function forgetSeen(env: Env, userId: string, messageHash: string): Promise<void> {
-  await env.DB.prepare("DELETE FROM mail_seen WHERE user_id = ? AND message_hash = ?").bind(userId, messageHash).run();
+  await d1("forget-seen", () =>
+    env.DB.prepare("DELETE FROM mail_seen WHERE user_id = ? AND message_hash = ?").bind(userId, messageHash).run(),
+  );
 }
 
 /** Reserva un uso del cupo de prueba. `false` si ya se gastaron los 5. */
 export async function reserveTrial(env: Env, userId: string): Promise<boolean> {
-  const res = await env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used + 1 WHERE user_id = ? AND trial_used < ?")
-    .bind(userId, TRIAL_LIMIT)
-    .run();
+  const res = await d1("reserve-trial", () =>
+    env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used + 1 WHERE user_id = ? AND trial_used < ?")
+      .bind(userId, TRIAL_LIMIT)
+      .run(),
+  );
   return (res.meta?.changes ?? 0) > 0;
 }
 
 export async function refundTrial(env: Env, userId: string): Promise<void> {
-  await env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used - 1 WHERE user_id = ? AND trial_used > 0").bind(userId).run();
+  await d1("refund-trial", () =>
+    env.DB.prepare("UPDATE mail_addresses SET trial_used = trial_used - 1 WHERE user_id = ? AND trial_used > 0").bind(userId).run(),
+  );
 }
 
 export async function countSkipped(env: Env, userId: string): Promise<void> {
-  await env.DB.prepare("UPDATE mail_addresses SET skipped_quota = skipped_quota + 1 WHERE user_id = ?").bind(userId).run();
+  await d1("count-skipped", () =>
+    env.DB.prepare("UPDATE mail_addresses SET skipped_quota = skipped_quota + 1 WHERE user_id = ?").bind(userId).run(),
+  );
 }
 
 /**
@@ -101,9 +134,11 @@ export async function countSkipped(env: Env, userId: string): Promise<void> {
  * correo nuevo es de la petición más reciente, y un código de una petición vieja ya no confirma esta.
  */
 export async function saveGmailConfirmation(env: Env, userId: string, parts: GmailConfirmationParts, now = Date.now()): Promise<void> {
-  await env.DB.prepare("UPDATE mail_addresses SET gmail_code = ?, gmail_link = ?, gmail_code_at = ? WHERE user_id = ?")
-    .bind(parts.code, parts.link, now, userId)
-    .run();
+  await d1("gmail-confirmation", () =>
+    env.DB.prepare("UPDATE mail_addresses SET gmail_code = ?, gmail_link = ?, gmail_code_at = ? WHERE user_id = ?")
+      .bind(parts.code, parts.link, now, userId)
+      .run(),
+  );
 }
 
 export interface DraftPayload {
@@ -125,9 +160,11 @@ export interface DraftPayload {
 
 export async function insertDraft(env: Env, userId: string, payload: DraftPayload, now = Date.now()): Promise<string> {
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
-    .bind(id, userId, now, JSON.stringify(payload))
-    .run();
+  await d1("insert-draft", () =>
+    env.DB.prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
+      .bind(id, userId, now, JSON.stringify(payload))
+      .run(),
+  );
   return id;
 }
 
@@ -139,10 +176,14 @@ export interface StoredDraft {
 
 /** Los borradores de la cuenta, del más viejo al más nuevo. Los de más de 30 días se borran antes de leer. */
 export async function listDrafts(env: Env, userId: string, now = Date.now()): Promise<StoredDraft[]> {
-  await env.DB.prepare("DELETE FROM mail_drafts WHERE user_id = ? AND created_at < ?").bind(userId, now - DRAFT_TTL_MS).run();
-  const res = await env.DB.prepare("SELECT id, created_at, payload FROM mail_drafts WHERE user_id = ? ORDER BY created_at LIMIT 100")
-    .bind(userId)
-    .all<{ id: string; created_at: number; payload: string }>();
+  await d1("drafts-expire", () =>
+    env.DB.prepare("DELETE FROM mail_drafts WHERE user_id = ? AND created_at < ?").bind(userId, now - DRAFT_TTL_MS).run(),
+  );
+  const res = await d1("drafts-list", () =>
+    env.DB.prepare("SELECT id, created_at, payload FROM mail_drafts WHERE user_id = ? ORDER BY created_at LIMIT 100")
+      .bind(userId)
+      .all<{ id: string; created_at: number; payload: string }>(),
+  );
   const out: StoredDraft[] = [];
   for (const row of res.results ?? []) {
     try {
@@ -157,18 +198,21 @@ export async function listDrafts(env: Env, userId: string, now = Date.now()): Pr
 /** Borra los borradores que la app ya creó. Solo los de ESTA cuenta: un id ajeno no hace nada. */
 export async function ackDrafts(env: Env, userId: string, ids: string[]): Promise<number> {
   if (ids.length === 0) return 0;
-  const stmts = ids.map((id) => env.DB.prepare("DELETE FROM mail_drafts WHERE id = ? AND user_id = ?").bind(id, userId));
-  const results = await env.DB.batch(stmts);
+  const results = await d1("drafts-ack", () =>
+    env.DB.batch(ids.map((id) => env.DB.prepare("DELETE FROM mail_drafts WHERE id = ? AND user_id = ?").bind(id, userId))),
+  );
   return results.reduce((n, r) => n + (r.meta?.changes ?? 0), 0);
 }
 
 /** Borrado de cuenta: dirección, cola, vistos, la lista para la IA y los tokens de aviso. Lo llama `/account/delete`. */
 export async function deleteMailData(env: Env, userId: string): Promise<void> {
-  await env.DB.batch([
-    env.DB.prepare("DELETE FROM mail_drafts WHERE user_id = ?").bind(userId),
-    env.DB.prepare("DELETE FROM mail_seen WHERE user_id = ?").bind(userId),
-    env.DB.prepare("DELETE FROM mail_addresses WHERE user_id = ?").bind(userId),
-  ]);
+  await d1("delete-account", () =>
+    env.DB.batch([
+      env.DB.prepare("DELETE FROM mail_drafts WHERE user_id = ?").bind(userId),
+      env.DB.prepare("DELETE FROM mail_seen WHERE user_id = ?").bind(userId),
+      env.DB.prepare("DELETE FROM mail_addresses WHERE user_id = ?").bind(userId),
+    ]),
+  );
   // Sin binding de KV (algunos tests) no hay nada que borrar; en los dos entornos desplegados siempre está. Lo que
   // quedara caduca solo (90 y 60 días).
   if (!env.KV) return;

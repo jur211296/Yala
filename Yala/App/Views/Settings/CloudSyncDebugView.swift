@@ -609,10 +609,13 @@ struct CloudSyncDebugView: View {
     @State private var confirmEscapeHatch = false
     @State private var confirmDeleteMarker = false
     @State private var confirmPurgeFX = false
+    #if DEBUG
     // Spike S7: override de fase simulada (nil = sin override = producción `.notStarted`) + quiescencia
-    // viva (refrescada cada 1s) para mostrar en vivo la decisión del gate §i.9.
+    // viva (refrescada cada 1s) para mostrar en vivo la decisión del gate §i.9. Solo en DEBUG: el override
+    // (`MigrationPhaseStore.SimulatedPhase`) solo existe ahí, y sin el `#if` Release-Dev no compilaba.
     @State private var selectedS7Phase: MigrationPhaseStore.SimulatedPhase?
     @State private var s7Quiescent = false
+    #endif
     // DIFERIDOS #34: espejo del toggle de simulación del kill-switch (se hidrata en .task).
     @State private var simulateRemoteOff = false
     @State private var forceAICloudExplore = false
@@ -632,7 +635,9 @@ struct CloudSyncDebugView: View {
                 pushCard
                 migrationCard
                 reverseCard
+                #if DEBUG
                 spikeS7Card
+                #endif
                 #if DEBUG
                 // SPIKE R3 — quitar al cerrar R4. Gateado por el launch arg: sin `-spike-r3` el panel
                 // queda EXACTAMENTE como estaba.
@@ -661,6 +666,7 @@ struct CloudSyncDebugView: View {
             await model.refreshAttest()
             await model.refreshCredential()
         }
+        #if DEBUG
         .task {
             // Spike S7: refleja el override persistido al abrir + refresca la quiescencia viva (1s) para
             // que la decisión del gate se muestre en vivo.
@@ -670,6 +676,7 @@ struct CloudSyncDebugView: View {
                 do { try await Task.sleep(for: .seconds(1)) } catch { break }
             }
         }
+        #endif
         .task {
             // Migración I10: crea el modelo con el mainContext + refresca el estado vivo cada 1s.
             if migration == nil { migration = CloudSyncMigrationPanelModel(context: modelContext) }
@@ -976,12 +983,15 @@ struct CloudSyncDebugView: View {
                 StorageModePersistence.armSignOutWipe()
                 model.lastMessage = "signOutWipeArmed=true. RELANZA: el boot borra YalaModel+YalaSyncMeta y resetea a .icloud fresh."
             }
+            #if DEBUG
             // Fix carrera 2026-07-14: fuerza la fase terminal SIN armar el wipe ni tocar
             // credenciales — verifica en sim el cover de dueño único (esta sheet debe
             // cerrarse sola, el cover del root presentar) y el exit(0) al ir a background.
+            // Solo en DEBUG: `_debugForceAwaitingRelaunch` solo existe ahí (Release-Dev no compilaba).
             actionButton("Force awaitingRelaunch (solo fase, sin wipe)", disabled: false) {
                 CloudSessionSignOut.shared._debugForceAwaitingRelaunch()
             }
+            #endif
         }
         .padding(.horizontal, DS.Spacing.lg)
     }
@@ -1027,6 +1037,8 @@ struct CloudSyncDebugView: View {
     }
 
     // MARK: - Spike S7 (gate §i.9 de los 3 BGTasks + fase simulada)
+
+    #if DEBUG
 
     /// La `MigrationPhase` que el gate verá (= exactamente lo que `MigrationPhaseStore.currentPhaseRead`
     /// devuelve con este override; nil = producción `.notStarted`).
@@ -1153,6 +1165,8 @@ struct CloudSyncDebugView: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl))
         .padding(.horizontal, DS.Spacing.lg)
     }
+
+    #endif
 
     private func actionButton(
         _ title: String, disabled: Bool, action: @escaping () async -> Void

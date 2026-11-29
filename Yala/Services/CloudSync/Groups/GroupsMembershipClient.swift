@@ -311,6 +311,7 @@ final class GroupsMembershipClient {
     ///   join_group                   | SÍ               | ya-member → mismo member_key (idempotente)
     ///   approve_member               | SÍ               | status ya active → no-op server-side
     ///   remove_member                | SÍ               | ya removed → no-op / mismo estado
+    ///   reject_member                | SÍ               | ya no pendiente → changed:false sin escribir (g23)
     ///   leave_group                  | SÍ               | ya left → no-op / mismo estado
     ///   revoke_invite                | SÍ               | ya revocado → no-op
     ///   update_member_display_name   | SÍ               | last-write del mismo valor
@@ -574,6 +575,17 @@ final class GroupsMembershipClient {
 
     func removeMember(groupID: String, memberKey: String) async throws -> MemberActionResult {
         let data = try await callWithRetry(fn: "remove_member", args: [
+            "p_group_id": groupID, "p_member_key": memberKey,
+        ])
+        return try decode(MemberActionResult.self, from: data)
+    }
+
+    /// `reject_member` (g23, lote «Cuenta y gateway 2.3»): rechaza la solicitud SOLO si sigue pendiente en el servidor.
+    /// Si otro admin ya la aprobó, no escribe nada y devuelve el estado que tiene (`active`) con `changed: false`; la
+    /// respuesta tiene la forma de `remove_member` más ese campo, que aquí no hace falta leer: decide `status`. Pasa por
+    /// `callWithRetry` como los demás, así que lleva la cabecera de App Attest del `call` común.
+    func rejectMember(groupID: String, memberKey: String) async throws -> MemberActionResult {
+        let data = try await callWithRetry(fn: "reject_member", args: [
             "p_group_id": groupID, "p_member_key": memberKey,
         ])
         return try decode(MemberActionResult.self, from: data)

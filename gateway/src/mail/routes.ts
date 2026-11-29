@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { Env } from "../env";
+import { conReintentoD1 } from "../d1-reintento";
 import { getAccountEntitlement, isAccountProActive } from "../db";
 import { jsonError } from "../errors";
 import { requireUserAndAttest } from "../groups/routes";
@@ -47,7 +48,9 @@ export async function handleMailAddress(c: Ctx): Promise<Response> {
   const auth = await requireUserAndAttest(c);
   if (auth instanceof Response) return auth;
   const row = await getOrCreateAddress(c.env, auth.sub);
-  const pro = isAccountProActive(await getAccountEntitlement(c.env, auth.sub));
+  // El derecho Pro con el mismo reintento ante D1 saturada que el resto del correo (`store.ts`, `d1`).
+  const ent = await conReintentoD1(() => getAccountEntitlement(c.env, auth.sub), { etiqueta: "mail-entitlement" });
+  const pro = isAccountProActive(ent);
   return c.json(addressBody(row, c.env, pro));
 }
 

@@ -46,6 +46,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (201)
 
 | id | status | path |
+| 2026-11-27-finde-cuenta-y-gateway | done | tickets/done/2026-11-27-finde-cuenta-y-gateway.md |
 | 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se | backlog | tickets/backlog/2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se.md |
 | 2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande | done | tickets/done/2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande.md |
 | 2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco | done | tickets/done/2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco.md |
@@ -507,7 +508,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | cloud-attest-notice-does-not-cover-a-gateway-rejected-token | backlog | tickets/backlog/cloud-attest-notice-does-not-cover-a-gateway-rejected-token.md |
 | cloud-engine-can-start-with-a-reverse-abort-pending | backlog | tickets/backlog/cloud-engine-can-start-with-a-reverse-abort-pending.md |
 | cloud-fx-rates-blob-two-faces | done | tickets/done/cloud-fx-rates-blob-two-faces.md |
-| cloud-group-reject-can-expel-a-member-approved-on-another-device | backlog | tickets/backlog/cloud-group-reject-can-expel-a-member-approved-on-another-device.md |
+| cloud-group-reject-can-expel-a-member-approved-on-another-device | done | tickets/done/cloud-group-reject-can-expel-a-member-approved-on-another-device.md |
 | cloud-group-reject-request-always-fails | done | tickets/done/cloud-group-reject-request-always-fails.md |
 | cloud-hydration-banner-does-not-see-data-that-arrives-after-mount | backlog | tickets/backlog/cloud-hydration-banner-does-not-see-data-that-arrives-after-mount.md |
 | cloud-hydration-spinner-keeps-spinning-with-the-engine-stopped | backlog | tickets/backlog/cloud-hydration-spinner-keeps-spinning-with-the-engine-stopped.md |
@@ -730,7 +731,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | gateway-typecheck-roto-y-fuera-del-ci | discarded | tickets/discarded/gateway-typecheck-roto-y-fuera-del-ci.md |
 | generated-index-lands-above-yaml-frontmatter | done | tickets/done/generated-index-lands-above-yaml-frontmatter.md |
 | goldens-de-staging-solo-pasan-a-trozos | done | tickets/done/goldens-de-staging-solo-pasan-a-trozos.md |
-| google-signup-with-reused-credential-leaves-no-sdk-session-to-revoke | backlog | tickets/backlog/google-signup-with-reused-credential-leaves-no-sdk-session-to-revoke.md |
+| google-signup-with-reused-credential-leaves-no-sdk-session-to-revoke | done | tickets/done/google-signup-with-reused-credential-leaves-no-sdk-session-to-revoke.md |
 | gpt-4-1-nano-shuts-down-on-october-23 | done | tickets/done/gpt-4-1-nano-shuts-down-on-october-23.md |
 | group-badge-missing-outside-records | backlog | tickets/backlog/group-badge-missing-outside-records.md |
 | group-balance-service-shares-not-deduped | backlog | tickets/backlog/group-balance-service-shares-not-deduped.md |
