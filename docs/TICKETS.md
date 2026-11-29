@@ -1616,6 +1616,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-27-tendencias-enlace-al-plan-queda-bajo-la-barra | done | tickets/done/2026-11-27-tendencias-enlace-al-plan-queda-bajo-la-barra.md |
 | 2026-11-26-flujo-de-caja-duplicado-y-promedios | done | tickets/done/2026-11-26-flujo-de-caja-duplicado-y-promedios.md |
 | 2026-11-27-trabas-flujo-proyeccion-y-convertir-a-compartido | done | tickets/done/2026-11-27-trabas-flujo-proyeccion-y-convertir-a-compartido.md |
+| 2026-11-28-cambio-de-periodo-sin-datos-viejos | done | tickets/done/2026-11-28-cambio-de-periodo-sin-datos-viejos.md |
 | 2026-11-27-textos-reparto-y-ayuda-distribucion | done | tickets/done/2026-11-27-textos-reparto-y-ayuda-distribucion.md |
 | 2026-11-27-pulido-ui-grupos-vacio-y-esto-lei | done | tickets/done/2026-11-27-pulido-ui-grupos-vacio-y-esto-lei.md |
 | 2026-11-27-arreglos-flujo-tendencias-y-ayuda-distribucion | done | tickets/done/2026-11-27-arreglos-flujo-tendencias-y-ayuda-distribucion.md |
