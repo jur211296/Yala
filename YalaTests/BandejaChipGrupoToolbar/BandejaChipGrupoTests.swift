@@ -7,7 +7,7 @@
 //
 //  - `InboxDraftGroupChipLogic`: cuándo sale el chip, qué pide «Guardar» con grupo, cuándo se ofrece el recurrente.
 //  - Cableado (source-scan) del editor: sin los dos enlaces de antes, el chip en la fila y el recurrente en el menú.
-//  - Los textos nuevos en su tabla, en los 16 idiomas.
+//  - Los textos del chip (`bandejaChipGrupo.*`) se retiraron el 29-nov-2026 con el botón «Compartido»: ya no se usaban.
 //
 
 import Foundation
@@ -128,25 +128,3 @@ struct BandejaChipGrupoWiringTests {
         #expect(!afterActions.contains("approvesIntoRecurring = true"), "Volvió el enlace del recurrente abajo.")
     }
 }
-
-@Suite("Bandeja · chip de grupo — textos")
-struct BandejaChipGrupoTextosTests {
-
-    private static let locales = [
-        "de", "en-GB", "en", "es-419", "es-AR", "es-ES", "es", "fr", "it", "ja", "nl", "pl", "pt-BR", "pt-PT", "pt",
-        "zh-Hans",
-    ]
-
-    @Test(arguments: locales)
-    func laTablaTieneLasTresClaves(_ locale: String) throws {
-        let path = try #require(Bundle(for: BundleMarker.self).path(forResource: locale, ofType: "lproj")
-            ?? Bundle.main.path(forResource: locale, ofType: "lproj"))
-        let table = try #require(Bundle(path: path))
-        for key in ["bandejaChipGrupo.chip", "bandejaChipGrupo.chipHint", "bandejaChipGrupo.none"] {
-            let value = table.localizedString(forKey: key, value: "__FALTA__", table: L10n.BandejaChipGrupo.tabla)
-            #expect(value != "__FALTA__" && !value.isEmpty, "Falta \(key) en \(locale).")
-        }
-    }
-}
-
-private final class BundleMarker {}

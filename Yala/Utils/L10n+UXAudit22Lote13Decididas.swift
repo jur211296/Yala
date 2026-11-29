@@ -47,10 +47,8 @@ extension L10n {
 
         static var yourName: String { l13d("groups.d13.form.yourName") }
 
-        // MARK: - L13-8 · «Grupo» del botón + sin grupos
+        // MARK: - L13-8 · el gasto que se abre tras crear el grupo
 
-        /// «Para dividir un gasto, primero crea un grupo».
-        static var noGroupsTitle: String { l13d("groups.d13.fab.noGroupsTitle") }
         /// «Ahora apunta el gasto»: arriba del gasto que se abre tras crear el grupo.
         static var expenseNowNotice: String { l13d("groups.d13.expense.nowNotice") }
     }
