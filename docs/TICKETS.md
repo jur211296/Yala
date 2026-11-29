@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (190)
+## Index (191)
 
 | id | status | path |
+| 2026-11-27-finde-grupos-telemetria-y-pdf | done | tickets/done/2026-11-27-finde-grupos-telemetria-y-pdf.md |
 | 2026-11-27-aviso-banco-push | done | tickets/done/2026-11-27-aviso-banco-push.md |
 | 2026-11-26-actualizar-videos-tutoriales-2-3 | done | tickets/done/2026-11-26-actualizar-videos-tutoriales-2-3.md |
 | 2026-11-26-deuda-gate-y-docs-2-3 | done | tickets/done/2026-11-26-deuda-gate-y-docs-2-3.md |
@@ -1124,7 +1125,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | pay-now-uitest-stops-on-the-possible-duplicate-notice-in-2-3 | done | tickets/done/pay-now-uitest-stops-on-the-possible-duplicate-notice-in-2-3.md |
 | paywall-inbox-routing-uitest-misses-the-held-paywall-in-a-batch | done | tickets/done/paywall-inbox-routing-uitest-misses-the-held-paywall-in-a-batch.md |
 | paywall-storekit-alert-is-never-cleared | done | tickets/done/paywall-storekit-alert-is-never-cleared.md |
-| pdf-pages-render-without-a-pixel-ceiling | backlog | tickets/backlog/pdf-pages-render-without-a-pixel-ceiling.md |
+| pdf-pages-render-without-a-pixel-ceiling | done | tickets/done/pdf-pages-render-without-a-pixel-ceiling.md |
 | pdf-statement-pages-without-currency-pick-no-account | backlog | tickets/backlog/pdf-statement-pages-without-currency-pick-no-account.md |
 | pdf-statement-reads-only-the-first-page | done | tickets/done/pdf-statement-reads-only-the-first-page.md |
 | pending-reverse-complete-runs-with-whatever-session-is-live | backlog | tickets/backlog/pending-reverse-complete-runs-with-whatever-session-is-live.md |
