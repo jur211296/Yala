@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (206)
+## Index (207)
 
 | id | status | path |
+| 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador | backlog | tickets/backlog/2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador.md |
 | 2026-11-29-correo-banco-gratis-y-pro-no-reconocido | done | tickets/done/2026-11-29-correo-banco-gratis-y-pro-no-reconocido.md |
 | 2026-11-29-textos-sin-uso-cupo-correo-banco | backlog | tickets/backlog/2026-11-29-textos-sin-uso-cupo-correo-banco.md |
 | 2026-11-29-memoria-por-ciclo-ruidosa-en-la-suite-entera | backlog | tickets/backlog/2026-11-29-memoria-por-ciclo-ruidosa-en-la-suite-entera.md |
