@@ -109,8 +109,8 @@ struct XNativaHojaFotoWiringTests {
 
     @Test func soloLaHojaDeFotoEditaLaDescripcion() throws {
         let photo = Self.codeOnly(try Self.repoFile("Yala/App/Views/Image/ImageSelectionView.swift"))
-        #expect(photo.contains("MultiDraftReviewList(drafts: drafts, selection: $selection, editsNoteInPlace: true)"))
-        // Desde el 29-nov-2026 la tarjeta de Foto recibe además la acción del botón «Compartido» (`onShare:`).
+        // Desde el 29-nov-2026 la lista de varios y la tarjeta de Foto reciben además la acción de «Compartido» (`onShare:`).
+        #expect(photo.contains("MultiDraftReviewList(drafts: drafts, selection: $selection, editsNoteInPlace: true, onShare:"))
         #expect(photo.contains("VoiceDraftReviewCard(draft: draft, editsNoteInPlace: true, onShare:"))
         let voice = Self.codeOnly(try Self.repoFile("Yala/App/Views/Voice/VoiceRecordingView.swift"))
         #expect(!voice.contains("editsNoteInPlace"), "La hoja de voz no pidió editar en línea.")

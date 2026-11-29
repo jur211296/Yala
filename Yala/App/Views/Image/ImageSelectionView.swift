@@ -754,7 +754,9 @@ struct ImageSelectionView: View {
                     // La descripción se corrige ahí mismo al tocarla; «Ver todo» abre el editor completo en la misma hoja.
                     if isMulti {
                         if !drafts.isEmpty {
-                            MultiDraftReviewList(drafts: drafts, selection: $selection, editsNoteInPlace: true) {
+                            MultiDraftReviewList(drafts: drafts, selection: $selection, editsNoteInPlace: true, onShare: { draft, group in
+                                conversionRequest = DraftGroupConversionRequest(draft: draft, groups: [group])
+                            }) {
                                 openEditor($0)
                             }
                         }

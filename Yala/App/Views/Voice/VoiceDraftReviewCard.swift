@@ -167,6 +167,8 @@ struct VoiceDraftReviewCard: View {
     /// entera de 44, la fila de chips se quedaba corta y «Cuenta» se cortaba (medido en el iPhone 14).
     private var rowLayout: some View {
         VStack(spacing: DS.Spacing.sm) {
+            // «Compartido» arriba de la descripción, como en la tarjeta (pulido del 29-nov-2026).
+            if showsShareButton { shareChip }
             descriptionLine
             amountLine
             categoryBlock
