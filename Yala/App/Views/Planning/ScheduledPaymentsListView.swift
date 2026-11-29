@@ -7,7 +7,8 @@
 //
 //  Auditoría UX 2.2, lote 10 (Jürgen, 2026-10-15): la lista separa lo que falta de lo hecho (L10-1 B) y suma la línea
 //  de tiempo como otra vista (L10-1 C); la cabecera contesta «¿cuánto me falta?» (L10-2 B); el calendario pinta un
-//  punto por estado con leyenda y el importe del día (L10-3 B).
+//  punto por estado con leyenda y el importe del día (L10-3 B). Desde el 29-nov-2026 el calendario es la opción A:
+//  celda alta con mosaico de logos, sin montos, estado con forma y el mes en tres cápsulas.
 //
 
 import SwiftData
@@ -30,6 +31,7 @@ struct ScheduledPaymentsListView: View {
     @Namespace private var viewModeNamespace
 
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// La cifra de «Te falta pagar», que crece con el texto de accesibilidad (`HeroFigureFonts`).
     private var heroFigureFonts = HeroFigureFonts()
@@ -467,19 +469,111 @@ struct ScheduledPaymentsListView: View {
         .accessibilityIdentifier("scheduled_timeline_row")
     }
 
-    // MARK: - Calendar (L10-3 B)
+    // MARK: - Calendar (opción A, Jürgen 29-nov-2026)
 
+    /// A todo el ancho y sin tarjeta: el mes en tres cápsulas arriba, celdas altas con el día y un mosaico de logos (sin
+    /// montos: se confundían con el número del día), y debajo la lista del día elegido con su total.
     private var calendarContent: some View {
         VStack(spacing: DS.Spacing.md) {
+            monthTotalsCapsules
+                .padding(.horizontal, DS.Spacing.lg)
             calendarGrid
+                .padding(.horizontal, DS.Spacing.sm)
             monthPaymentsList
+                .padding(.horizontal, DS.Spacing.lg)
         }
-        .padding(.horizontal, DS.Spacing.lg)
     }
 
     private var summariesByDay: [Int: [ScheduledPaymentSummary]] {
         Dictionary(grouping: monthSummaries) { Calendar.current.component(.day, from: $0.dueDate) }
     }
+
+    /// Alto de una celda: con texto de accesibilidad crece (≈86 pt) para que quepa el día más grande; el mosaico no crece.
+    private var calendarCellHeight: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 86 : 72
+    }
+
+    // MARK: Cápsulas del mes
+
+    private var monthTotals: ScheduledPaymentCalendarLogic.MonthTotals {
+        let target = currencyCode
+        let items = monthSummaries.map { summary in
+            ScheduledPaymentCalendarLogic.MonthItem(
+                amount: summary.displayAmount,
+                currencyCode: summary.displayCurrencyCode,
+                isIncome: summary.payment.isIncome,
+                isActive: summary.payment.isActive,
+                isPaid: summary.isPaidForMonth,
+                isSkipped: summary.isSkippedForMonth,
+                isOverdue: summary.rowState == .overdue
+            )
+        }
+        // La misma conversión que la cabecera (`ScheduledPaymentsViewModel.ensureMonthlyTotalsCached`).
+        return ScheduledPaymentCalendarLogic.monthTotals(items) { amount, source in
+            guard source != target, amount > 0 else { return amount }
+            let converted = CurrencyConverter.shared.convertWithLatestRate(
+                Decimal(amount), from: source, to: target, context: modelContext
+            )
+            return NSDecimalNumber(decimal: converted).doubleValue
+        }
+    }
+
+    /// Pagado, por pagar y vencido; la de vencido solo si hay algo vencido. Si no caben en una fila, una debajo de otra.
+    private var monthTotalsCapsules: some View {
+        let totals = monthTotals
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: DS.Spacing.sm) { monthCapsules(totals) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) { monthCapsules(totals) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .contain)
+    }
+
+    @ViewBuilder
+    private func monthCapsules(_ totals: ScheduledPaymentCalendarLogic.MonthTotals) -> some View {
+        totalCapsule(
+            Image(systemName: "checkmark.circle.fill"), primary: .white, secondary: theme.accent,
+            label: L10n.UXL10.statePaid, value: totals.paid, id: "scheduled_calendar_total_paid"
+        )
+        totalCapsule(
+            Image(systemName: "circle"), primary: .secondary, secondary: .secondary,
+            label: L10n.UXL10.sectionToPay, value: totals.toPay, id: "scheduled_calendar_total_to_pay"
+        )
+        if totals.overdue > 0 {
+            totalCapsule(
+                Image(systemName: "exclamationmark.circle.fill"), primary: .white, secondary: Color.hotPink,
+                label: L10n.UXL10.stateOverdue, value: totals.overdue, id: "scheduled_calendar_total_overdue"
+            )
+        }
+    }
+
+    private func totalCapsule(
+        _ image: Image, primary: Color, secondary: Color, label: String, value: Double, id: String
+    ) -> some View {
+        let amount = appPreferences.currency(value, currencyCode: currencyCode)
+        return HStack(spacing: DS.Spacing.xs) {
+            image
+                .font(DS.Typography.labelSmall)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(primary, secondary)
+            Text(amount)
+                .font(DS.Typography.labelSmall)
+                .fontWeight(.semibold)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+        .padding(.horizontal, DS.Spacing.md)
+        .padding(.vertical, DS.Spacing.sm)
+        .background(Capsule().fill(Color(.tertiarySystemFill)))
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(amount)
+        .accessibilityIdentifier(id)
+    }
+
+    // MARK: Rejilla
 
     private var calendarGrid: some View {
         let calendar = Calendar.current
@@ -502,10 +596,10 @@ struct ScheduledPaymentsListView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.xs), count: 7), spacing: DS.Spacing.xs) {
                 ForEach(Array(cellData.enumerated()), id: \.offset) { _, dayOrNil in
                     if let day = dayOrNil {
-                        calendarDayCell(day: day, summaries: byDay[day] ?? [])
+                        calendarDayCell(day: day, summaries: byDay[day]?.sorted { $0.dueDate < $1.dueDate } ?? [])
                     } else {
                         Color.clear
-                            .frame(minHeight: 50)
+                            .frame(height: calendarCellHeight)
                     }
                 }
             }
@@ -513,11 +607,8 @@ struct ScheduledPaymentsListView: View {
             ScheduledPaymentCalendarLegend()
                 .padding(.top, DS.Spacing.xs)
         }
-        // El día elegido se rellena animado (card C2); la lista de debajo cambia en seco.
+        // El día elegido se marca animado (card C2); la lista de debajo cambia en seco.
         .dsAnimation(DS.Animation.selection, value: selectedDay, reduceMotion: reduceMotion)
-        .padding(DS.Spacing.md)
-        .background(.thCard)
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
     }
 
     private var weekdayHeaders: some View {
@@ -537,85 +628,145 @@ struct ScheduledPaymentsListView: View {
         }
     }
 
+    /// Una celda: el día arriba a la izquierda (hoy, en cápsula del acento), la marca de estado arriba a la derecha y el
+    /// mosaico de logos debajo. Sin montos.
     private func calendarDayCell(day: Int, summaries: [ScheduledPaymentSummary]) -> some View {
         let isToday = isCurrentDay(day)
         let isSelected = selectedDay == day
         let hasPayments = !summaries.isEmpty
-        let dayAmount = ScheduledPaymentListLogic.dayAmount(summaries.map { ($0.displayAmount, $0.displayCurrencyCode) })
+        let mark = ScheduledPaymentCalendarLogic.dayMark(
+            summaries.map { ScheduledPaymentListLogic.dotStatus(for: $0.rowState) }
+        )
 
         return Button {
             selectedDay = selectedDay == day ? nil : day
         } label: {
-            VStack(spacing: DS.Spacing.xxs) {
-                Text("\(day)")
-                    .font(.caption2.weight(isToday || isSelected ? .bold : .medium))
-                    .foregroundStyle(isSelected ? theme.onAccent : (isToday ? theme.accentText : .secondary))
-
-                if hasPayments {
-                    // Cada marca es un logo o un icono con su aro (card 9nn7 y encargo del 24-nov-2026): caben dos por celda.
-                    let markLimit = Self.calendarMarkLimit
-                    HStack(spacing: 3) {
-                        ForEach(Array(summaries.prefix(markLimit).enumerated()), id: \.offset) { _, summary in
-                            calendarMark(summary, isSelected: isSelected)
-                        }
-                        if summaries.count > markLimit {
-                            Text("+\(summaries.count - markLimit)")
-                                .font(.system(size: 8, weight: .medium)) // A11Y-DT: fixed size — calendar micro-badge
-                                .foregroundStyle(isSelected ? theme.onAccent.opacity(0.8) : .secondary)
-                        }
+            VStack(spacing: DS.Spacing.none) {
+                HStack(alignment: .top, spacing: DS.Spacing.none) {
+                    calendarDayNumber(day, isToday: isToday)
+                    Spacer(minLength: DS.Spacing.none)
+                    if let mark {
+                        ScheduledPaymentCalendarDayMarkView(mark: mark)
                     }
-                    // El importe del día, cuando cabe y comparte divisa (L10-3).
-                    if let dayAmount {
-                        Text(YalaFormatter.amountCompactTable(value: dayAmount.value))
-                            .font(.system(size: 9, weight: .medium)) // A11Y-DT: fixed size — cifra del día en la celda
-                            .foregroundStyle(isSelected ? theme.onAccent.opacity(0.9) : .secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
+                }
+                Spacer(minLength: DS.Spacing.none)
+                if let mosaic = ScheduledPaymentCalendarLogic.mosaic(count: summaries.count) {
+                    calendarMosaic(summaries, mosaic: mosaic)
+                        .frame(maxWidth: .infinity)
+                }
+                Spacer(minLength: DS.Spacing.none)
+            }
+            .padding(DS.Spacing.xs)
+            .frame(maxWidth: .infinity)
+            .frame(height: calendarCellHeight)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)
+                    .fill(cellBackground(isSelected: isSelected, hasPayments: hasPayments))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous)
+                    .strokeBorder(isSelected ? theme.accent : Color.clear, lineWidth: 2)
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(calendarDayAccessibilityLabel(day: day, summaries: summaries))
+        .accessibilityValue(calendarDayAccessibilityValue(mark))
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier("scheduled_calendar_day_\(day)")
+    }
+
+    private func calendarDayNumber(_ day: Int, isToday: Bool) -> some View {
+        Text(verbatim: "\(day)")
+            .font(DS.Typography.labelSmall)
+            .fontWeight(isToday ? .bold : .semibold)
+            .monospacedDigit()
+            .foregroundStyle(isToday ? theme.onAccent : Color.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+            .padding(.horizontal, isToday ? DS.Spacing.xs : DS.Spacing.none)
+            .background {
+                if isToday {
+                    Capsule().fill(theme.accent)
+                }
+            }
+            // Crece con el texto hasta lo que cabe en la celda alta.
+            .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+    }
+
+    /// Un pago: su logo de 26 pt. De 2 a 4: rejilla de 20 pt (dos por fila). Con 5 o más: tres logos y «+N».
+    @ViewBuilder
+    private func calendarMosaic(
+        _ summaries: [ScheduledPaymentSummary], mosaic: ScheduledPaymentCalendarLogic.Mosaic
+    ) -> some View {
+        let shown = Array(summaries.prefix(mosaic.logos))
+        if !mosaic.isGrid, let only = shown.first {
+            calendarMark(only, diameter: mosaic.diameter)
+        } else {
+            let slots = mosaic.logos + (mosaic.overflow > 0 ? 1 : 0)
+            let rows = (slots + 1) / 2
+            VStack(spacing: DS.Spacing.xxs) {
+                ForEach(0..<rows, id: \.self) { row in
+                    HStack(spacing: DS.Spacing.xxs) {
+                        ForEach(row * 2..<min(row * 2 + 2, slots), id: \.self) { index in
+                            if index < shown.count {
+                                calendarMark(shown[index], diameter: mosaic.diameter)
+                            } else {
+                                calendarOverflowBadge(mosaic.overflow, diameter: mosaic.diameter)
+                            }
+                        }
                     }
                 }
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, DS.Spacing.xs)
-            .frame(minHeight: 50)
-            .background(
-                RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous)
-                    .fill(backgroundColor(isToday: isToday, isSelected: isSelected, hasPayments: hasPayments))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.xs, style: .continuous)
-                    .stroke(isSelected ? theme.accent : Color.clear, lineWidth: 2)
-            )
         }
-        .buttonStyle(.plain)
     }
 
-    /// Marcas por celda del calendario. Desde que todo pago lleva logo o icono (encargo del 24-nov-2026) son todas de
-    /// 15 pt: tres no caben en la celda de un iPhone.
-    static let calendarMarkLimit = 2
+    private func calendarOverflowBadge(_ count: Int, diameter: CGFloat) -> some View {
+        Text(verbatim: "+\(count)")
+            .font(.system(size: 9, weight: .bold, design: .rounded)) // A11Y-DT: «+N» del mosaico, del tamaño del logo
+            .foregroundStyle(.primary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .frame(width: diameter, height: diameter)
+            .background(Circle().fill(Color(.systemGray3)))
+            .accessibilityHidden(true)
+    }
 
-    /// La marca de un pago en su día: su logo (o su inicial) o, sin logo, el icono de su subcategoría, con un aro del
-    /// color del estado (pagado, vencido, pendiente), para no perder lo que decían los puntos.
+    /// La marca de un pago en su día: su logo (o su inicial) o, sin logo, el icono de su subcategoría, del mismo tamaño.
+    /// Pagado, atenuado.
     @ViewBuilder
-    private func calendarMark(_ summary: ScheduledPaymentSummary, isSelected: Bool) -> some View {
-        let stateColor = isSelected
-            ? theme.onAccent
-            : ScheduledPaymentListLogic.dotStatus(for: summary.rowState).color(accent: theme.accent)
+    private func calendarMark(_ summary: ScheduledPaymentSummary, diameter: CGFloat) -> some View {
+        let isDimmed = summary.rowState == .paid
         if let logo = PagoLogoComercio.logo(for: summary.payment) {
-            PaymentLogoCalendarMark(logo: logo, stateColor: stateColor)
+            PaymentLogoCalendarMark(logo: logo, diameter: diameter, isDimmed: isDimmed)
         } else {
-            PaymentIconCalendarMark(icon: summary.icon, colorHex: summary.color, stateColor: stateColor)
+            PaymentIconCalendarMark(icon: summary.icon, colorHex: summary.color, diameter: diameter, isDimmed: isDimmed)
         }
     }
 
-    private func backgroundColor(isToday: Bool, isSelected: Bool, hasPayments: Bool) -> Color {
+    private func cellBackground(isSelected: Bool, hasPayments: Bool) -> Color {
         if isSelected {
-            return theme.accent
-        } else if isToday {
-            return theme.accent.opacity(0.08)
+            return theme.accent.opacity(0.18)
         } else if hasPayments {
             return Color(.tertiarySystemFill).opacity(0.7)
         } else {
             return Color(.tertiarySystemFill).opacity(0.3)
+        }
+    }
+
+    /// VoiceOver: la fecha y los pagos de ese día (la celda ya no enseña nombres ni montos).
+    private func calendarDayAccessibilityLabel(day: Int, summaries: [ScheduledPaymentSummary]) -> String {
+        let date = selectedDayLabel(day: day)
+        guard !summaries.isEmpty else { return date }
+        return ([date] + summaries.map(\.payment.name)).joined(separator: ", ")
+    }
+
+    private func calendarDayAccessibilityValue(_ mark: ScheduledPaymentCalendarLogic.DayMark?) -> String {
+        switch mark {
+        case .overdue: return L10n.UXL10.stateOverdue
+        case .allPaid: return L10n.UXL10.statePaid
+        case nil: return ""
         }
     }
 
@@ -629,6 +780,15 @@ struct ScheduledPaymentsListView: View {
                calendar.component(.year, from: today) == calendar.component(.year, from: displayedMonth)
     }
 
+    // MARK: Lista del día
+
+    /// El total del día elegido, una cifra por divisa («S/ 1,525.80 + US$ 17.99»).
+    private func dayTotalText(_ summaries: [ScheduledPaymentSummary]) -> String {
+        ScheduledPaymentCalendarLogic.dayTotals(summaries.map { ($0.displayAmount, $0.displayCurrencyCode) })
+            .map { appPreferences.currency($0.value, currencyCode: $0.currencyCode) }
+            .joined(separator: " + ")
+    }
+
     private var monthPaymentsList: some View {
         let summaries: [ScheduledPaymentSummary]
         if let selectedDay {
@@ -639,10 +799,18 @@ struct ScheduledPaymentsListView: View {
 
         return VStack(alignment: .leading, spacing: DS.Spacing.md) {
             if let day = selectedDay {
-                HStack {
-                    Text(selectedDayLabel(day: day))
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(.primary)
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text(selectedDayLabel(day: day))
+                            .font(DS.Typography.headline)
+                            .foregroundStyle(.primary)
+                        if !summaries.isEmpty {
+                            Text(dayTotalText(summaries))
+                                .font(DS.Typography.subheadline)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("scheduled_calendar_day_total")
+                        }
+                    }
 
                     Spacer()
 
@@ -654,6 +822,7 @@ struct ScheduledPaymentsListView: View {
                             .foregroundStyle(theme.accentText)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("scheduled_calendar_show_all")
                 }
             }
 
@@ -671,7 +840,7 @@ struct ScheduledPaymentsListView: View {
                 }
             }
         }
-        .padding(.top, DS.Spacing.md)
+        .padding(.top, DS.Spacing.xs)
     }
 
     private func selectedDayLabel(day: Int) -> String {

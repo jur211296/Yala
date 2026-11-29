@@ -22,6 +22,12 @@ enum ScheduledPaymentDateCalculator {
         let selectedWeekdays: String?
         let yearlyMonth: Int?
         let yearlyDay: Int?
+        /// La fecha de inicio, cuando se conoce: ninguna fecha FUTURA sale antes de ella. No se guarda aparte (es el primer
+        /// `nextDueDate`), así que el puente la da solo mientras nada ha movido la próxima fecha
+        /// (`ScheduledPayment.knownStartDate`). `nil` = solo `createdAt` limita, como antes.
+        var startDate: Date? = nil
+        /// «Hoy», para el límite del inicio: solo se quitan las fechas posteriores a hoy (ver `applyPostFilters`).
+        var today: Date = .now
     }
 
     // MARK: - Public API
@@ -245,6 +251,15 @@ enum ScheduledPaymentDateCalculator {
         let createdDay = calendar.startOfDay(for: params.createdAt)
         var filtered = dates.filter { $0 >= createdDay }
 
+        // Un pago con fecha de inicio futura no enseña fechas anteriores a ella (encargo del 29-nov-2026). Solo las
+        // FUTURAS: una fecha que ya pasó y quedó antes de la próxima pudo procesarse con un movimiento enlazado, que
+        // avanza la próxima fecha sin escribir `lastPaidDate` (`processDuePayments`, `hasLinkedTransaction`), y quitarla
+        // escondería un pago hecho. Una fecha futura no se procesa nunca sin pagarla o saltarla, que apagan el límite.
+        if let startDay = params.startDate.map({ calendar.startOfDay(for: $0) }) {
+            let todayDay = calendar.startOfDay(for: params.today)
+            filtered = filtered.filter { $0 >= startDay || $0 <= todayDay }
+        }
+
         // BUG-25: endDate is inclusive (payment on the last day counts)
         if let endDay = params.endDate.map({ calendar.startOfDay(for: $0) }) {
             filtered = filtered.filter { $0 <= endDay }
@@ -270,7 +285,20 @@ extension ScheduledPayment {
             dayOfMonth: dayOfMonth,
             selectedWeekdays: selectedWeekdays,
             yearlyMonth: yearlyMonth,
-            yearlyDay: yearlyDay
+            yearlyDay: yearlyDay,
+            startDate: knownStartDate
         )
+    }
+
+    /// La fecha de inicio, si todavía se sabe cuál es. No hay campo propio: el editor guarda el primer vencimiento en
+    /// `nextDueDate`, y ese valor solo se mueve al marcar una fecha pagada (`lastPaidDate`), al saltarla
+    /// (`skippedDates`), al reanudar tras una pausa o al encontrar un movimiento ya enlazado. Mientras no haya pagos ni
+    /// saltos, la próxima fecha ES el inicio. Una fecha vencida sin pagar no mueve `nextDueDate` (el borrador de la
+    /// Bandeja no lo avanza hasta aprobarse), así que sigue saliendo: el límite solo quita lo anterior a ella.
+    var knownStartDate: Date? {
+        guard lastPaidDate == nil, skippedDatesRaw.isEmpty else { return nil }
+        // Una serie que termina antes de su próxima fecha empezó antes de ella: ahí la próxima fecha no es el inicio.
+        if let endDate, endDate < nextDueDate { return nil }
+        return nextDueDate
     }
 }
