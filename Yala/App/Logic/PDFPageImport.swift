@@ -62,11 +62,23 @@ enum PDFPageImport {
         return document.isLocked || document.pageCount > 0
     }
 
-    /// Una página a 2× para que el texto de un extracto se lea. La foto se reduce después al lado mayor de la pasarela.
-    static func render(_ page: PDFPage) -> UIImage {
-        let bounds = page.bounds(for: .mediaBox)
-        let size = CGSize(width: bounds.width * 2, height: bounds.height * 2)
-        return page.thumbnail(of: size, for: .mediaBox)
+    /// Techo de una página pintada (ticket `pdf-pages-render-without-a-pixel-ceiling`, lote 4 de 2.3): el lado mayor con
+    /// que entra una foto para leerla (`PhotoIntake.currentIntakeMaxEdge()`, de 2048 a 4096 px). Un PDF hecho de una foto de
+    /// 48 MP trae un mediaBox de 8064 × 6048 puntos (medido con `PDFPage(image:)`, `PDFPageCeilingTests`), y a 2× eran
+    /// 16128 × 12096 píxeles: unos 780 MB por página, y hasta diez por tanda. Con el techo, como mucho 64 MB por página, y
+    /// lo que se pinta de más se tiraba igual: la foto se reduce después a ese mismo lado mayor.
+    nonisolated static func renderPixelSize(mediaBox: CGSize, maxEdge: Int) -> CGSize {
+        let longest = max(mediaBox.width, mediaBox.height)
+        guard longest.isFinite, longest > 0, maxEdge > 0 else { return .zero }
+        let scale = min(2, CGFloat(maxEdge) / longest)
+        return CGSize(width: (mediaBox.width * scale).rounded(.down), height: (mediaBox.height * scale).rounded(.down))
+    }
+
+    /// Una página a 2× para que el texto de un extracto se lea, sin pasar del lado mayor con que entra una foto. La foto se
+    /// reduce después a ese mismo lado mayor.
+    static func render(_ page: PDFPage, maxEdge: Int = PhotoIntake.currentIntakeMaxEdge()) -> UIImage {
+        // `thumbnail(of:)` pinta a escala 1: el tamaño pedido son los píxeles que salen (medido en `PDFPageCeilingTests`).
+        page.thumbnail(of: renderPixelSize(mediaBox: page.bounds(for: .mediaBox).size, maxEdge: maxEdge), for: .mediaBox)
     }
 }
 
