@@ -52,6 +52,8 @@ struct AsistentePagoPlanificadoView: View {
     @State private var cuentaPorDefecto: Account?
     @FocusState private var nombreEnfocado: Bool
     @FocusState private var montoEnfocado: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var montoSeleccion: TextSelection?
 
     private var paso: Logica.Paso { estado.navegador.actual }
     private var draft: FirstScheduledPaymentDraft { estado.draft }
@@ -210,12 +212,14 @@ struct AsistentePagoPlanificadoView: View {
                         .font(DS.Typography.title2)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
-                    TextField("", text: $estado.montoTexto, prompt: Text(verbatim: "0").yalaFieldPrompt())
+                    TextField("", text: $estado.montoTexto, selection: $montoSeleccion,
+                              prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))
                         .yalaFieldText()
                         .amountKeyboard()
                         .focused($montoEnfocado)
                         .onChange(of: estado.montoTexto) { _, nuevo in filtrarMonto(nuevo) }
+                        .onChange(of: montoEnfocado) { _, enfocado in if !enfocado { montoSeleccion = nil } }
                         .accessibilityLabel(A.montoPregunta)
                         .accessibilityIdentifier("asistente_pago_monto")
                 }
@@ -568,8 +572,10 @@ struct AsistentePagoPlanificadoView: View {
     }
 
     private func filtrarMonto(_ texto: String) {
-        let filtrado = AmountInputHelper.filterAmountInput(texto)
-        if filtrado != texto { estado.montoTexto = filtrado }
+        // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+        guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: montoSeleccion) else { return }
+        estado.montoTexto = reformateado.text
+        if montoEnfocado { montoSeleccion = reformateado.selection }
     }
 
     private func seguir() {

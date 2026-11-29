@@ -101,6 +101,8 @@ struct GroupExpenseFormView: View {
 
     @State private var viewModel: GroupExpenseViewModel
     @FocusState private var focusedField: ExpenseField?
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     // Sheets
     @State private var showCurrencyPicker = false
@@ -640,7 +642,8 @@ struct GroupExpenseFormView: View {
             // El rosa del gasto de los tres formularios de registro (registro unificado); antes, el acento del tema. Sin
             // monto, el «0.00» es el ejemplo gris de Nuevo registro, no una cifra escrita. (Cambiar el color de un campo
             // mientras se escribe no se aplica hasta salir de él: por eso el gris va en el ejemplo y no en el texto.)
-            TextField("", text: $viewModel.amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+            TextField("", text: $viewModel.amountString, selection: $amountSelection,
+                      prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.recordFormAmount(isIncome: false))
                 .multilineTextAlignment(.center)
@@ -660,6 +663,7 @@ struct GroupExpenseFormView: View {
                         viewModel.amountString = ""
                     }
                     if newFocus != .amount {
+                        amountSelection = nil
                         // Vacío o en cero se queda vacío y enseña el ejemplo gris (antes se escribía «0.00» de verdad).
                         if viewModel.amountString.isEmpty || viewModel.amount == 0 {
                             viewModel.amountString = ""
@@ -669,10 +673,11 @@ struct GroupExpenseFormView: View {
                     }
                 }
                 .onChange(of: viewModel.amountString) { _, newValue in
-                    let filtered = AmountInputHelper.filterAmountInput(newValue)
-                    if filtered != newValue {
-                        viewModel.amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    viewModel.amountString = reformatted.text
+                    if focusedField == .amount { amountSelection = reformatted.selection }
                 }
         }
         .padding(.bottom, DS.Spacing.xs)

@@ -39,6 +39,8 @@ struct AsistenteFavoritoView: View {
     @State private var editorViewModel = FavoriteEditorViewModel()
     @FocusState private var nombreEnfocado: Bool
     @FocusState private var montoEnfocado: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var montoSeleccion: TextSelection?
 
     private var paso: Logica.Paso { estado.navegador.actual }
     private var pasos: [Logica.Paso] { estado.pasos }
@@ -191,11 +193,13 @@ struct AsistenteFavoritoView: View {
                     .font(DS.Typography.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("", text: $estado.montoTexto, prompt: Text(verbatim: "0").foregroundStyle(.tertiary))
+                TextField("", text: $estado.montoTexto, selection: $montoSeleccion,
+                          prompt: Text(verbatim: "0").foregroundStyle(.tertiary))
                     .font(DS.Typography.largeTitle.weight(.bold))
                     .amountKeyboard()
                     .focused($montoEnfocado)
                     .onChange(of: estado.montoTexto) { _, nuevo in filtrarMonto(nuevo) }
+                    .onChange(of: montoEnfocado) { _, enfocado in if !enfocado { montoSeleccion = nil } }
                     .accessibilityLabel(A.montoPregunta(estado.tipo))
                     .accessibilityIdentifier("asistente_favorito_monto")
             }
@@ -367,8 +371,10 @@ struct AsistenteFavoritoView: View {
     }
 
     private func filtrarMonto(_ texto: String) {
-        let filtrado = AmountInputHelper.filterAmountInput(texto)
-        if filtrado != texto { estado.montoTexto = filtrado }
+        // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+        guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: montoSeleccion) else { return }
+        estado.montoTexto = reformateado.text
+        if montoEnfocado { montoSeleccion = reformateado.selection }
     }
 
     private func seguir() {

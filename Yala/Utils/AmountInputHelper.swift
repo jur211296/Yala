@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import SwiftUI
 
 enum AmountInputHelper {
 
@@ -93,6 +94,40 @@ enum AmountInputHelper {
             if isSignificant(character) { behind -= 1 }
         }
         return offset
+    }
+
+    /// La pieza común de los campos de monto (encargo del 29-nov-2026): filtra lo escrito con `filterAmountInput` y
+    /// devuelve el texto nuevo y el cursor recolocado con `caretOffset(afterReformatting:…)`, para que la coma de miles
+    /// no lo haga retroceder. `nil` si el filtro no cambia nada: así no se toca la selección del sistema. El campo asigna
+    /// el texto y, si sigue con el foco, la selección.
+    static func reformatKeepingCaret(
+        _ newValue: String, selection: TextSelection?
+    ) -> (text: String, selection: TextSelection)? {
+        let filtered = filterAmountInput(newValue)
+        guard filtered != newValue else { return nil }
+        let caret = caretOffset(
+            afterReformatting: newValue, caretOffset: caretOffset(of: selection, in: newValue), into: filtered)
+        return (filtered, TextSelection(insertionPoint: filtered.index(filtered.startIndex, offsetBy: caret)))
+    }
+
+    /// El cursor de `selection` en `text`, en caracteres; sin selección, al final. El índice puede venir del texto de antes
+    /// (más largo, tras borrar): `utf16Offset(in:)` con un índice fuera del texto CIERRA la app («String index is out of
+    /// bounds», medido en esta prueba el 29-nov-2026), así que antes se compara con el final —comparar índices no valida
+    /// nada— y uno que no cae en una frontera de este texto se lee como el final.
+    static func caretOffset(of selection: TextSelection?, in text: String) -> Int {
+        guard let selection else { return text.count }
+        let caret: String.Index
+        switch selection.indices {
+        case .selection(let range):
+            caret = range.upperBound
+        case .multiSelection(let ranges):
+            guard let last = ranges.ranges.last else { return text.count }
+            caret = last.upperBound
+        @unknown default:
+            return text.count
+        }
+        guard caret <= text.endIndex, let aligned = String.Index(caret, within: text) else { return text.count }
+        return text.distance(from: text.startIndex, to: aligned)
     }
 
     /// Una posición en UTF-16 pasada a caracteres, acotada al texto. La selección de un `TextField` llega como índice

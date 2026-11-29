@@ -25,6 +25,8 @@ struct TransferAmountInputView: View {
     @FocusState private var isAmountFieldFocused: Bool
     @FocusState private var isDestFieldFocused: Bool
     @State private var amountSelection: TextSelection?
+    /// El cursor del importe de destino: al reformatear con la coma de miles se recoloca (`AmountInputHelper`).
+    @State private var destinationSelection: TextSelection?
 
     /// Símbolo o código según la preferencia de formato de moneda (UX 2.2 · L2-18): antes, siempre el código.
     private func currencyLabel(_ account: Account?) -> String {
@@ -107,6 +109,7 @@ struct TransferAmountInputView: View {
                 prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
             )
                 .accessibilityLabel(amountAccessibilityLabel(.source))
+                .accessibilityIdentifier("transfer_source_amount")
                 .font(.system(size: heroAmountSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.hotPink)
                 .multilineTextAlignment(.center)
@@ -133,10 +136,11 @@ struct TransferAmountInputView: View {
                     }
                 }
                 .onChange(of: viewModel.amountString) { _, newValue in
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        viewModel.amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    viewModel.amountString = reformatted.text
+                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -164,8 +168,12 @@ struct TransferAmountInputView: View {
                 .foregroundStyle(Color.electricIndigo.opacity(0.7))
                 .accessibilityHidden(true)
 
-            TextField("", text: $destinationAmountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+            TextField(
+                "", text: $destinationAmountString, selection: $destinationSelection,
+                prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
+            )
                 .accessibilityLabel(amountAccessibilityLabel(.destination))
+                .accessibilityIdentifier("transfer_destination_amount")
                 .font(.system(size: heroAmountSize, weight: .bold, design: .rounded))
                 .foregroundStyle(Color.electricIndigo)
                 .multilineTextAlignment(.center)
@@ -183,6 +191,7 @@ struct TransferAmountInputView: View {
                     }
                     // Format on blur
                     if !isFocused {
+                        destinationSelection = nil
                         if Self.isEmptyAmount(destinationAmountString) {
                             destinationAmountString = ""
                         } else {
@@ -200,9 +209,12 @@ struct TransferAmountInputView: View {
                 .onChange(of: destinationAmountString) { _, newValue in
                     // Only sync to model if USER IS editing it
                     if isDestFieldFocused {
-                        let filtered = filterAmountInput(newValue)
-                        if filtered != newValue {
-                            destinationAmountString = filtered
+                        var filtered = newValue
+                        if let reformatted = AmountInputHelper.reformatKeepingCaret(
+                            newValue, selection: destinationSelection) {
+                            filtered = reformatted.text
+                            destinationAmountString = reformatted.text
+                            destinationSelection = reformatted.selection
                         }
 
                         let amount = AmountInputHelper.parseDecimal(filtered)

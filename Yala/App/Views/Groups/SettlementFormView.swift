@@ -69,6 +69,8 @@ struct SettlementFormView: View {
     /// Lote 12.3 (card rhgi, molde de L13-9): «Apuntar pago» siempre activo; tocarlo sin importe marca el campo y lo dice.
     @State private var showsMissingAmount = false
     @FocusState private var amountFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
     /// La hoja de fecha de Nuevo registro (Hoy / Ayer / Anteayer y el calendario), desde «Hoy» de la fila de abajo (B1).
     @State private var showDatePicker = false
     @ScaledMetric(relativeTo: .largeTitle) private var baseAmountSize: CGFloat = 56 // A11Y-DT: @ScaledMetric
@@ -410,7 +412,8 @@ struct SettlementFormView: View {
                     onChoose: { _ in }
                 )
 
-                TextField("", text: $amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+                TextField("", text: $amountString, selection: $amountSelection,
+                          prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                     .font(.system(size: baseAmountSize, weight: .bold, design: .rounded))
                     .foregroundStyle(.primary)
                     .multilineTextAlignment(.center)
@@ -424,11 +427,15 @@ struct SettlementFormView: View {
                                         : L10n.GroupsNecesarias06.amountEmptyA11y)
                     .accessibilityIdentifier("settlement_form_amount")
                     .onChange(of: amountString) { oldValue, newValue in
-                        let filtered = AmountInputHelper.filterAmountInput(newValue)
-                        if filtered != newValue {
-                            amountString = filtered
+                        // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                        if let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) {
+                            amountString = reformatted.text
+                            if amountFocused { amountSelection = reformatted.selection }
                         }
                         followTypedAmount(from: oldValue)
+                    }
+                    .onChange(of: amountFocused) { _, focused in
+                        if !focused { amountSelection = nil }
                     }
             }
             .frame(maxWidth: .infinity)
