@@ -98,24 +98,136 @@ extension ScheduledPaymentDotStatus {
     }
 }
 
-/// La leyenda de una línea bajo el calendario.
+// MARK: - Calendario, opción A (Jürgen, 29-nov-2026)
+
+/// Lo que decide el calendario de Pagos planificados en su opción A: el mosaico de logos de una celda, la marca de estado
+/// del día, los totales del mes en tres cápsulas y el total del día elegido. Sin vistas, para probarlo solo.
+enum ScheduledPaymentCalendarLogic {
+
+    /// Cómo se reparten los logos de un día en su celda.
+    struct Mosaic: Equatable {
+        /// Logos que se pintan.
+        let logos: Int
+        /// Pagos que no caben y van como «+N» en el cuarto hueco (0 = no hay «+N»).
+        let overflow: Int
+        /// Diámetro de cada logo.
+        let diameter: CGFloat
+        /// `true` = rejilla 2×2; `false` = un solo logo centrado.
+        let isGrid: Bool
+    }
+
+    static let singleLogoDiameter: CGFloat = 26
+    static let gridLogoDiameter: CGFloat = 20
+
+    /// Un pago: un logo de 26 pt. De 2 a 4: mosaico 2×2 de 20 pt. Con 5 o más: tres logos y «+N» en el cuarto hueco.
+    static func mosaic(count: Int) -> Mosaic? {
+        switch count {
+        case ..<1: return nil
+        case 1: return Mosaic(logos: 1, overflow: 0, diameter: singleLogoDiameter, isGrid: false)
+        case 2...4: return Mosaic(logos: count, overflow: 0, diameter: gridLogoDiameter, isGrid: true)
+        default: return Mosaic(logos: 3, overflow: count - 3, diameter: gridLogoDiameter, isGrid: true)
+        }
+    }
+
+    /// La marca de estado de un día, arriba a la derecha de la celda.
+    enum DayMark: Equatable {
+        case overdue
+        case allPaid
+    }
+
+    /// Primero vencido (basta uno); luego todo pagado (todos lo están). Si hay algo pendiente y nada vencido, sin marca.
+    static func dayMark(_ statuses: [ScheduledPaymentDotStatus]) -> DayMark? {
+        guard !statuses.isEmpty else { return nil }
+        if statuses.contains(.overdue) { return .overdue }
+        if statuses.allSatisfy({ $0 == .paid }) { return .allPaid }
+        return nil
+    }
+
+    /// Lo que cuenta de una fecha del mes para las cápsulas.
+    struct MonthItem {
+        let amount: Double
+        let currencyCode: String
+        let isIncome: Bool
+        let isActive: Bool
+        let isPaid: Bool
+        let isSkipped: Bool
+        let isOverdue: Bool
+    }
+
+    struct MonthTotals: Equatable {
+        let paid: Double
+        let toPay: Double
+        let overdue: Double
+    }
+
+    /// Las tres cápsulas del mes, con la regla de la cabecera (`ScheduledPaymentsViewModel.monthlyTotalPaid`/`Pending`):
+    /// sin ingresos ni fechas saltadas; lo pagado cuenta siempre, lo pendiente solo si el pago está activo. «Por pagar» es
+    /// lo pendiente que aún no venció; lo vencido va aparte. `convert` pasa un importe a la divisa de las cápsulas.
+    static func monthTotals(_ items: [MonthItem], convert: (Double, String) -> Double) -> MonthTotals {
+        var paid = 0.0, toPay = 0.0, overdue = 0.0
+        for item in items {
+            guard !item.isSkipped, !item.isIncome, item.isPaid || item.isActive else { continue }
+            let value = convert(abs(item.amount), item.currencyCode)
+            if item.isPaid {
+                paid += value
+            } else if item.isOverdue {
+                overdue += value
+            } else {
+                toPay += value
+            }
+        }
+        return MonthTotals(paid: paid, toPay: toPay, overdue: overdue)
+    }
+
+    /// El total del día elegido, una cifra por divisa y en el orden en que aparecen: no se convierte, para que la cabecera
+    /// diga lo mismo que las filas de debajo.
+    static func dayTotals(_ amounts: [(amount: Double, currencyCode: String)]) -> [(value: Double, currencyCode: String)] {
+        var order: [String] = []
+        var sums: [String: Double] = [:]
+        for entry in amounts {
+            if sums[entry.currencyCode] == nil { order.append(entry.currencyCode) }
+            sums[entry.currencyCode, default: 0] += abs(entry.amount)
+        }
+        return order.map { ($0, sums[$0] ?? 0) }.map { (value: $0.1, currencyCode: $0.0) }
+    }
+}
+
+/// La marca de estado de un día del calendario, con forma además de color: ✓ todo pagado, ! algo vencido.
+struct ScheduledPaymentCalendarDayMarkView: View {
+    let mark: ScheduledPaymentCalendarLogic.DayMark
+
+    @Environment(\.yalaTheme) private var theme
+
+    var body: some View {
+        Image(systemName: mark == .overdue ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+            .font(.system(size: 13, weight: .bold)) // A11Y-DT: marca de la celda del calendario, tamaño fijo como el mosaico
+            .symbolRenderingMode(.palette)
+            .foregroundStyle(.white, mark == .overdue ? Color.hotPink : theme.accent)
+            .accessibilityHidden(true)
+    }
+}
+
+/// La leyenda de una línea bajo el calendario, con las mismas marcas que las celdas.
 struct ScheduledPaymentCalendarLegend: View {
     @Environment(\.yalaTheme) private var theme
 
     var body: some View {
         HStack(spacing: DS.Spacing.lg) {
-            item(.paid, L10n.UXL10.statePaid)
-            item(.overdue, L10n.UXL10.stateOverdue)
-            item(.pending, L10n.UXL10.statePending)
+            item(Image(systemName: "checkmark.circle.fill"), L10n.UXL10.statePaid, primary: .white, secondary: theme.accent)
+            item(Image(systemName: "exclamationmark.circle.fill"), L10n.UXL10.stateOverdue, primary: .white, secondary: Color.hotPink)
+            item(Image(systemName: "circle"), L10n.UXL10.statePending, primary: .secondary, secondary: .secondary)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("scheduled_calendar_legend")
     }
 
-    private func item(_ status: ScheduledPaymentDotStatus, _ label: String) -> some View {
+    private func item(_ image: Image, _ label: String, primary: Color, secondary: Color) -> some View {
         HStack(spacing: DS.Spacing.xs) {
-            Circle().fill(status.color(accent: theme.accent)).frame(width: 8, height: 8)
+            image
+                .font(DS.Typography.captionSmall)
+                .symbolRenderingMode(.palette)
+                .foregroundStyle(primary, secondary)
                 .accessibilityHidden(true)
             Text(label)
                 .font(DS.Typography.captionSmall)

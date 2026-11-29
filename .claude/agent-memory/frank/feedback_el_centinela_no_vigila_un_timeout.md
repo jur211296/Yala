@@ -1,15 +1,16 @@
 ---
 name: el-centinela-no-vigila-un-timeout
-description: `sim-libre.sh --vigilar` sale 2 si le pasas el PID de `timeout`/subshell en vez del xcodebuild; lanza sim-lock sin `timeout` delante cuando vigilas
+description: sim-libre.sh --vigilar necesita el PID del xcodebuild; envuelto en `timeout` vigila el timeout y sale 2 sin medir nada
 metadata:
   type: feedback
 ---
 
-Con `timeout N bash qa/scripts/sim-lock.sh -- xcodebuild … &` y `pgrep -f "xcodebuild …"`, el pgrep casa también con la
-línea de `timeout` (lleva el mismo texto) y el centinela vigila ese PID: sale **2** («murió sin ejecutar tests») aunque
-la corrida pase entera. Medido el 2026-11-05 en el lote N4, dos veces.
+Para vigilar la corrida de interfaz del gate, lanza `bash qa/scripts/sim-lock.sh -- xcodebuild … &` sin `timeout`
+delante y pasa `$!` al centinela. Con `timeout 2400 bash sim-lock.sh -- …`, `$!` es el PID de `timeout` (no hace `exec`):
+el centinela esperó 17 min «a que tu corrida tome el turno» y salió 2 («no vigiló NADA»), con la corrida verde.
 
-**Why:** un 2 no es un veredicto; hubo que justificarlo en el PR con «sin reinicios y única sesión».
+**Why:** medido el 2026-11-29 en el gate del calendario opción A; el veredicto se salvó solo porque era la única sesión de
+Yala en la Max.
 
-**How to apply:** para vigilar, lanza `bash qa/scripts/sim-lock.sh -- xcodebuild … &` sin `timeout` delante y pasa
-`$!`; o filtra el pgrep a `^/Applications/Xcode.app/.*/xcodebuild`.
+**How to apply:** el tope de tiempo va en el `timeout` de la herramienta Bash, no en el comando. Relacionado:
+[[gate-en-serie-tambien-contra-ti]].

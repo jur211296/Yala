@@ -66,10 +66,12 @@ struct SubscriptionBrandBadge: View {
     }
 }
 
-/// La marca de un pago en una celda del calendario: el logo (o su inicial) en 12 pt y un aro del color del estado.
+/// La marca de un pago en una celda del calendario (opción A, 29-nov-2026): el logo (o su inicial) a 26 pt si es el único
+/// pago del día, o a 20 pt en el mosaico. Pagado, atenuado; el estado del día lo dice la marca de la celda, con forma.
 struct PaymentLogoCalendarMark: View {
     let logo: PaymentLogo
-    let stateColor: Color
+    let diameter: CGFloat
+    var isDimmed: Bool = false
 
     @Environment(\.yalaTheme) private var theme
 
@@ -80,45 +82,47 @@ struct PaymentLogoCalendarMark: View {
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .frame(width: 12, height: 12)
+                    .frame(width: diameter, height: diameter)
                     .clipShape(Circle())
             } else if let assetName = logo.assetName {
                 Image(assetName)
                     .resizable()
                     .interpolation(.high)
                     .scaledToFill()
-                    .frame(width: 12, height: 12)
+                    .frame(width: diameter, height: diameter)
                     .clipShape(Circle())
             } else {
                 let fill = Color(hex: logo.colorHex)
-                Circle().fill(fill).frame(width: 12, height: 12)
+                Circle().fill(fill).frame(width: diameter, height: diameter)
                 Text(verbatim: String(logo.monogram.prefix(1)))
-                    .font(.system(size: 7, weight: .heavy, design: .rounded)) // A11Y-DT: micro-marca del calendario
+                    .font(.system(size: diameter * 0.5, weight: .heavy, design: .rounded)) // A11Y-DT: marca del calendario, escala con el círculo
                     .foregroundStyle(theme.onFill(fill))
             }
-            Circle().stroke(stateColor, lineWidth: 1.5).frame(width: 15, height: 15)
+            Circle().strokeBorder(Color(.separator), lineWidth: 0.5).frame(width: diameter, height: diameter)
         }
-        .frame(width: 15, height: 15)
+        .frame(width: diameter, height: diameter)
+        .opacity(isDimmed ? 0.45 : 1)
         .accessibilityHidden(true)
     }
 }
 
-/// La marca de un pago SIN logo en una celda del calendario: el icono de su subcategoría en 12 pt, sobre el color de su
-/// categoría, con el mismo aro del estado que la del logo (encargo del 24-nov-2026; antes era un punto).
+/// La marca de un pago SIN logo en una celda del calendario: el icono de su subcategoría sobre el color de su categoría,
+/// del mismo tamaño que la del logo.
 struct PaymentIconCalendarMark: View {
     let icon: String
     let colorHex: String
-    let stateColor: Color
+    let diameter: CGFloat
+    var isDimmed: Bool = false
 
     var body: some View {
         ZStack {
-            Circle().fill(Color(hex: colorHex)).frame(width: 12, height: 12)
+            Circle().fill(Color(hex: colorHex)).frame(width: diameter, height: diameter)
             Image(systemName: icon)
-                .font(.system(size: 6.5, weight: .bold)) // A11Y-DT: micro-marca del calendario
+                .font(.system(size: diameter * 0.46, weight: .bold)) // A11Y-DT: marca del calendario, escala con el círculo
                 .foregroundStyle(.white)
-            Circle().stroke(stateColor, lineWidth: 1.5).frame(width: 15, height: 15)
         }
-        .frame(width: 15, height: 15)
+        .frame(width: diameter, height: diameter)
+        .opacity(isDimmed ? 0.45 : 1)
         .accessibilityHidden(true)
     }
 }

@@ -13,7 +13,9 @@
  *   el de `next_due_date` es múltiplo de `n`.
  * - Anual: `yearly_month`/`yearly_day` (o los de `next_due_date`), el 29 de febrero en el 28 si el año no es bisiesto,
  *   en los años cuyo desfase es múltiplo de `n`.
- * - Después: nada antes del día de `created_at` ni después del de `end_date` (inclusivo).
+ * - Después: nada antes del día de `created_at` ni después del de `end_date` (inclusivo), y nada antes de la fecha de
+ *   inicio cuando se conoce si la fecha es posterior a hoy (`knownStartDay`, port de `ScheduledPayment.knownStartDate`,
+ *   29-nov-2026).
  *
  * Las fechas saltadas (`skipped_dates_raw`) no son del calculador: las quita `upcomingCharges`, como la lista del
  * iPhone (`ScheduledPayment.isDateSkipped`).
@@ -68,7 +70,13 @@ export function parseWeekdays(raw: string[] | string | null | undefined): Set<nu
 }
 
 /** Los días de cobro de `p` en el mes de `month` (YYYY-MM-DD de cualquier día del mes), ordenados. */
-export function paymentDatesInMonth(p: ScheduleRow, month: Day, tz: string, firstWeekday: 1 | 2 = 2): Day[] {
+export function paymentDatesInMonth(
+  p: ScheduleRow,
+  month: Day,
+  tz: string,
+  firstWeekday: 1 | 2 = 2,
+  today: Day = dayInZone(new Date().toISOString(), tz),
+): Day[] {
   if (!p.next_due_date) return [];
   const anchor = dayInZone(p.next_due_date, tz);
   const mStart = monthStart(month);
@@ -78,7 +86,7 @@ export function paymentDatesInMonth(p: ScheduleRow, month: Day, tz: string, firs
 
   if (p.is_recurring === false) {
     if (anchor >= mStart && anchor <= mEnd) dates.push(anchor);
-    return postFilter(dates, p, tz);
+    return postFilter(dates, p, tz, today);
   }
 
   const interval = Math.max(1, p.recurrence_interval ?? 1);
@@ -133,14 +141,32 @@ export function paymentDatesInMonth(p: ScheduleRow, month: Day, tz: string, firs
     default:
       return [];
   }
-  return postFilter(dates, p, tz);
+  return postFilter(dates, p, tz, today);
 }
 
-function postFilter(dates: Day[], p: ScheduleRow, tz: string): Day[] {
+/**
+ * La fecha de inicio, si todavía se sabe (port de `ScheduledPayment.knownStartDate`). No hay campo propio: el primer
+ * vencimiento se guarda en `next_due_date`, que solo se mueve al pagar (`last_paid_date`), al saltar
+ * (`skipped_dates_raw`) o al reanudar. Sin pagos ni saltos, `next_due_date` ES el inicio. Una serie que termina antes de
+ * su próxima fecha empezó antes de ella.
+ */
+export function knownStartDay(p: ScheduleRow, tz: string): Day | null {
+  if (!p.next_due_date || p.last_paid_date) return null;
+  if (csv(p.skipped_dates_raw).some((v) => v.trim() !== "")) return null;
+  if (p.end_date && Date.parse(p.end_date) < Date.parse(p.next_due_date)) return null;
+  return dayInZone(p.next_due_date, tz);
+}
+
+function postFilter(dates: Day[], p: ScheduleRow, tz: string, today: Day): Day[] {
   let out = dates;
   if (p.created_at) {
     const created = dayInZone(p.created_at, tz);
     out = out.filter((d) => d >= created);
+  }
+  // Solo las fechas futuras: una pasada antes de la próxima pudo procesarse con un movimiento enlazado (ver la app).
+  const start = knownStartDay(p, tz);
+  if (start) {
+    out = out.filter((d) => d >= start || d <= today);
   }
   if (p.end_date) {
     const end = dayInZone(p.end_date, tz);

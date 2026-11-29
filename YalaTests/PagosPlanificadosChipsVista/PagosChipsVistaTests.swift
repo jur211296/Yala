@@ -129,9 +129,12 @@ struct PagosIconoSinLogoTests {
         #expect(recurrente.icon != suscripcion.icon)
     }
 
-    @Test("El calendario pone dos marcas por celda: todas son de logo o ícono, del mismo tamaño")
+    /// Desde la opción A (29-nov-2026) la celda lleva un mosaico: hasta cuatro marcas, o tres y «+N». El reparto lo fija
+    /// `YalaTests/CalendarioPagosOpcionA/`.
+    @Test("El calendario pone hasta cuatro marcas por celda: todas son de logo o ícono, del mismo tamaño")
     func limiteDelCalendario() {
-        #expect(ScheduledPaymentsListView.calendarMarkLimit == 2)
+        #expect(ScheduledPaymentCalendarLogic.mosaic(count: 4)?.logos == 4)
+        #expect(ScheduledPaymentCalendarLogic.mosaic(count: 9)?.logos == 3)
     }
 }
 
@@ -181,7 +184,7 @@ struct PagosChipsVistaCableadoTests {
     func iconoSinLogoEnLasTresVistas() throws {
         let code = Self.codeOnly(try Self.source(Self.lista))
         #expect(code.contains("PagoIconoRespaldo(icon: summary.icon, colorHex: summary.color, diameter: DS.Icon.badgeSmall)"))
-        #expect(code.contains("PaymentIconCalendarMark(icon: summary.icon, colorHex: summary.color, stateColor: stateColor)"))
+        #expect(code.contains("PaymentIconCalendarMark(icon: summary.icon, colorHex: summary.color, diameter: diameter, isDimmed: isDimmed)"))
         // El punto suelto de antes ya no se pinta.
         #expect(!code.contains(".frame(width: 6, height: 6)"))
         let fila = Self.codeOnly(try Self.source("Yala/App/Views/Planning/ScheduledPaymentRowView.swift"))
