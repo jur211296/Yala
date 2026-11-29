@@ -23,4 +23,8 @@ Medido el 2026-11-11 (lote de Estadísticas con diez años, Mini, iPhone 14 por 
   Las notificaciones (Slack) salen en las capturas: mira antes de guardar. El OCR de `tap_text` falla a ratos
   (`CRImageReaderError`): usa refs de `list_elements` o ids.
 
+- **Optimizar las pruebas por línea de comandos tampoco vale** (28-nov, lote 9): `xcodebuild … SWIFT_OPTIMIZATION_LEVEL=-O
+  build-for-testing` llega a los paquetes SPM y el compilador revienta en `IssueReporting` (`SwiftTesting.swift`, IRGen).
+  Con el iPhone ocupado, se midió en el simulador en Debug y se calibró con las cifras del aparato del lote anterior.
+
 Relacionado: [[conducir-el-iphone-real-con-device-mcp]], [[medir-un-cuelgue-de-tipos-con-sample]].
