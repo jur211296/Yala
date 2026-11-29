@@ -245,6 +245,17 @@ struct ProTrialTimeline: View {
     @Environment(\.yalaTheme) private var theme
 
     let offer: ProPlanOffer
+    /// Hay permiso de avisos: la prueba se puede prometer con aviso antes del cobro. Nunca se pide aquí (Y23-17).
+    @State private var canRemind = false
+
+    /// El día del aviso: dos días antes del cobro, a las 10:00 (`SetupCompleteTrialOfferLogic.reminderDate`), solo si
+    /// hay permiso y la fecha es futura. Es la misma que agenda `StoreKitManager` al confirmarse la compra.
+    private var reminderDate: Date? {
+        guard canRemind, let chargeDate = offer.firstChargeDate,
+              let date = SetupCompleteTrialOfferLogic.reminderDate(chargeDate: chargeDate, calendar: .current),
+              SetupCompleteTrialOfferLogic.schedulesReminder(at: date, now: .now) else { return nil }
+        return date
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
@@ -254,6 +265,12 @@ struct ProTrialTimeline: View {
                 .accessibilityAddTraits(.isHeader)
             step(icon: "lock.open.fill", color: .hotPink,
                  when: L10n.UXPro.trialTodayTitle, what: L10n.UXPro.trialTodayBody)
+            // «Te avisamos antes de que termine la prueba» (lote 5 de 2.3), con el día del aviso.
+            if let reminderDate {
+                step(icon: "bell.fill", color: .orange,
+                     when: ProPresentation.longDate(reminderDate), what: L10n.Finde23.trialReminderStep)
+                    .accessibilityIdentifier("pro_trial_timeline_reminder")
+            }
             if let chargeDate = offer.firstChargeDate {
                 step(icon: "calendar", color: theme.accent,
                      when: ProPresentation.longDate(chargeDate),
@@ -268,6 +285,17 @@ struct ProTrialTimeline: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous))
         .accessibilityIdentifier("pro_trial_timeline")
+        .task {
+            #if DEBUG
+            // `-uitest-notifications-authorized`: el simulador no deja dar el permiso de avisos sin el diálogo de iOS.
+            if UITestHooks.isActive, ProcessInfo.processInfo.arguments.contains("-uitest-notifications-authorized") {
+                canRemind = true
+                return
+            }
+            #endif
+            canRemind = SetupCompleteTrialOfferLogic.canScheduleReminder(
+                await NotificationService.shared.checkPermissionStatus())
+        }
     }
 
     private func step(icon: String, color: Color, when: String, what: String) -> some View {

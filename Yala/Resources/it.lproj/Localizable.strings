@@ -10358,3 +10358,23 @@
 "avisoBanco.digitos.detalle" = "La prossima volta che arriva un avviso di questa carta, questo conto verrà scelto da solo.";
 "avisoBanco.digitos.guardar" = "Salva";
 "avisoBanco.digitos.guardado" = "Salvato: la prossima volta viene scelto da solo.";
+
+/* Lote 5 de 2.3 (28-nov-2026): Estadísticas con pocos datos, deshacer «Apuntar», «Ya no está pagado» y el aviso de la prueba de Pro */
+"finde23.stats.variationNew" = "Nuova";
+"finde23.stats.weekday.waitTitle %@" = "Disponibile il %@";
+"finde23.stats.weekday.waitBody %d" = "Per sapere in che giorno spendi di più servono 4 settimane di registrazioni. Ne hai %d su 4.";
+"finde23.stats.weekday.shortCaption %d" = "In questi %d giorni hai speso";
+"finde23.stats.weekday.priciestOnce %@ %@" = "Hai speso di più il %1$@: %2$@. È stato un solo giorno.";
+"finde23.stats.weekday.priciestFew %@ %@ %d" = "Hai speso di più il %1$@: %2$@ in media, su %3$d giorni.";
+"finde23.stats.highestDay.once %@" = "%@ · un solo giorno";
+"finde23.stats.highestDay.few %@ %d" = "%1$@ · media di %2$d giorni";
+"finde23.stats.cashFlowSurplusSoFar %d" = "Le tue entrate coprono il %d%% di quanto hai speso finora: sei in positivo.";
+"finde23.stats.cashFlowDeficitSoFar %d" = "Le tue entrate coprono il %d%% di quanto hai speso finora: hai speso più di quanto è entrato.";
+"finde23.scheduled.recorded %@ %@" = "Hai registrato %1$@ su %2$@";
+"finde23.scheduled.recordedNoAccount %@" = "Hai registrato %@";
+"finde23.scheduled.unpaid.titleExpense" = "Cosa facciamo con la spesa?";
+"finde23.scheduled.unpaid.titleIncome" = "Cosa facciamo con l'entrata?";
+"finde23.scheduled.unpaid.message %@" = "Questo pagamento non conterà più come pagato. Eliminiamo la registrazione di %@ o la teniamo a parte, senza questo pagamento?";
+"finde23.scheduled.unpaid.delete" = "Elimina la registrazione";
+"finde23.scheduled.unpaid.keep" = "Tienila a parte";
+"finde23.pro.trialReminderStep" = "Ti avviseremo prima che finisca la prova.";

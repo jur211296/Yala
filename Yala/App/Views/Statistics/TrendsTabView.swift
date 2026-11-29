@@ -98,6 +98,9 @@ struct TrendsTabView: View {
     @State private var previousCashFlowByCurrency: [String: CashFlowSummary] = [:]
 
     @State private var weekdaySpending: [WeekdaySpending] = []
+    /// El primer registro de la persona, sin filtros: la tarjeta del día espera cuatro semanas de historia (F1 de la
+    /// decisión 27 de 2.3). Sale del mismo cálculo que `weekdaySpending` y viaja en el snapshot.
+    @State private var firstRecordDate: Date?
 
     // Custom period picker state
     @State private var showCustomPeriodPicker: Bool = false
@@ -434,15 +437,17 @@ struct TrendsTabView: View {
 
                 Spacer()
 
+                // Sin nada en el período anterior no hay comparación que enseñar: antes salía «N/A» (decisión 27, F2).
                 if hasTrendData,
                    appPreferences.showVariations
-                    && trendsViewModel.detailPeriod != .allTime {
+                    && trendsViewModel.detailPeriod != .allTime,
+                   PreviousPeriodHelper.calculateVariation(
+                       currentAmount: currentPeriodTotal, previousAmount: previousPeriodTotal ?? 0) != nil {
                     VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
                         VariationChip(
                             currentAmount: currentPeriodTotal,
                             previousAmount: previousPeriodTotal,
                             size: .medium,
-                            showNAWhenNil: true,
                             isExpenseContext: trendsViewModel.selectedMetric == .expense
                         )
 
@@ -515,6 +520,7 @@ struct TrendsTabView: View {
                 // gráfica entera se lee con VoiceOver («Describir gráfica»).
                 .dynamicTypeSize(...DynamicTypeSize.large)
                 }
+                balanceStartEndRow
                 if isShowingProjection, let projection = trendsViewModel.projection {
                     ProjectedFlowCaption(projection: projection, currencyCode: defaultCurrencyCode)
                 }
@@ -526,6 +532,28 @@ struct TrendsTabView: View {
         // pestaña un `withAnimation` no anima.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsPreviousPeriod)
         .animation(reduceMotion ? nil : DS.Animation.appear, value: appPreferences.showsProjectedFlow)
+    }
+
+    /// F4 de la decisión 27 de 2.3: con la métrica Saldo, de dónde partió la curva y dónde está, con su %, la fila del
+    /// Panel (decisión 11, opción B). El inicio es el primer punto de la curva: Estadísticas respeta los filtros y el
+    /// «Empezaste con» del flujo de caja no.
+    @ViewBuilder
+    private var balanceStartEndRow: some View {
+        if trendsViewModel.selectedMetric == .balance,
+           let summary = PanelTrendSummaryLogic.startEnd(
+               rawPoints: displayedRawTrendPoints,
+               liveAnchor: trendsViewModel.trendLiveAnchor,
+               today: .now,
+               calendar: .current
+           ) {
+            TrendsBalanceStartEndRow(
+                summary: summary,
+                currencyCode: defaultCurrencyCode,
+                // La marca del final es la del número que se pinta: con saldo vivo, la suya; en un período cerrado, la del
+                // cierre (`trendFinalBalanceIsApproximate`, la misma que usa la fila del Panel y el KPI de esta tarjeta).
+                endIsApproximate: trendsViewModel.trendFinalBalanceIsApproximate
+            )
+        }
     }
 
     /// Enciende o apaga «Ver proyectado»; encenderla apaga «Ver el mes anterior» (respuesta 8A).
@@ -680,7 +708,9 @@ struct TrendsTabView: View {
             historyUnit: TrendHistoryLogic.unit(for: trendsViewModel.detailPeriod),
             cashFlowSummary: cashFlowSummary,
             weekdaySpending: weekdaySpending,
-            currencyCode: defaultCurrencyCode
+            currencyCode: defaultCurrencyCode,
+            weekdayCardShown: weekdayWaiting == nil,
+            periodInProgress: trendsViewModel.panelDateInterval.contains(.now)
         )
     }
 
@@ -1014,6 +1044,14 @@ struct TrendsTabView: View {
             return L10n.Stats.Trends.Insight.cashFlowSurplus(ratio)
         case .cashFlowDeficit(let ratio):
             return L10n.Stats.Trends.Insight.cashFlowDeficit(ratio)
+        case .cashFlowSurplusSoFar(let ratio):
+            return L10n.Finde23.cashFlowSurplusSoFar(ratio)
+        case .cashFlowDeficitSoFar(let ratio):
+            return L10n.Finde23.cashFlowDeficitSoFar(ratio)
+        case .weekdayPeakOnce(let weekday, let amount, let currencyCode):
+            return L10n.Finde23.priciestOnce(weekdayName(weekday), insightAmount(amount, currencyCode))
+        case .weekdayPeakFew(let weekday, let average, let days, let currencyCode):
+            return L10n.Finde23.priciestFew(weekdayName(weekday), insightAmount(average, currencyCode), days)
         case .cashFlowNoIncome:
             return L10n.Stats.Trends.Insight.cashFlowNoIncome
         case .weekdayPeak(let weekday, let average, let currencyCode):
@@ -1025,6 +1063,11 @@ struct TrendsTabView: View {
                     .replacingOccurrences(of: " ", with: "\u{00A0}")
             )
         }
+    }
+
+    /// Un monto dentro de una frase, con espacio duro entre el símbolo y la cifra (como `weekdayPeak`).
+    private func insightAmount(_ value: Double, _ currencyCode: String) -> String {
+        appPreferences.currency(value, currencyCode: currencyCode).replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
     private func durationText(_ periods: Int, _ unit: TrendHistoryUnit) -> String {
@@ -1503,7 +1546,8 @@ struct TrendsTabView: View {
             comparisonYDomain: comparisonYDomain,
             currentPeriodTotal: currentPeriodTotal,
             previousPeriodTotal: previousPeriodTotal,
-            weekdaySpending: weekdaySpending
+            weekdaySpending: weekdaySpending,
+            firstRecordDate: firstRecordDate
         )
     }
 
@@ -1524,6 +1568,7 @@ struct TrendsTabView: View {
         currentPeriodTotal = saved.currentPeriodTotal
         previousPeriodTotal = saved.previousPeriodTotal
         weekdaySpending = saved.weekdaySpending
+        firstRecordDate = saved.firstRecordDate
         cardsCalculated = true
         return true
     }
@@ -1535,8 +1580,11 @@ struct TrendsTabView: View {
     private func calculateWeekdayData() {
         guard !allTransactions.isEmpty else {
             weekdaySpending = []
+            firstRecordDate = nil
             return
         }
+        let first = allTransactions.lazy.map(\.date).min()
+        if first != firstRecordDate { firstRecordDate = first }
 
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
         let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
@@ -1555,6 +1603,11 @@ struct TrendsTabView: View {
 
     // MARK: - Weekday Chart Section (title afuera + header interno con KPI estilo Panel-Small)
 
+    /// La tarjeta del día espera sus cuatro semanas de historia (F1): `nil` si ya puede salir.
+    private var weekdayWaiting: WeekdayDataSufficiency.Waiting? {
+        WeekdayDataSufficiency.waiting(firstRecordDate: firstRecordDate, today: .now)
+    }
+
     @ViewBuilder
     private var weekdayChartSection: some View {
         if weekdaySpending.contains(where: { $0.average > 0 }) {
@@ -1568,8 +1621,14 @@ struct TrendsTabView: View {
                     Spacer()
                 }
 
-                weekdayCardBody
-                    .panelCard()
+                Group {
+                    if let waiting = weekdayWaiting {
+                        WeekdayWaitingCard(waiting: waiting)
+                    } else {
+                        weekdayCardBody
+                    }
+                }
+                .panelCard()
             }
         }
     }
@@ -1578,7 +1637,9 @@ struct TrendsTabView: View {
     private var weekdayCardBody: some View {
         // Gasto de una semana tipo = suma del promedio de cada día (mismo cálculo que el widget del Panel).
         let weeklyAverage = weekdaySpending.reduce(0) { $0 + $1.average }
-        let topDay = weekdaySpending.filter { $0.average > 0 }.max(by: { $0.average < $1.average })
+        // Con menos de cuatro semanas en el período no hay «semana tipo»: la cifra es lo gastado en esos días (F2).
+        let shortDays = WeekdayDataSufficiency.shortPeriodDays(weekdaySpending)
+        let headline = shortDays == nil ? weeklyAverage : WeekdayDataSufficiency.periodTotal(weekdaySpending)
 
         // UX 2.2 · L11-11 (variante 1, decisión de Jürgen del 2026-10-15): «En una semana gastas S/ 2,425» en vez de
         // «Promedio diario S/ 2,425 /semana»; barras con su importe en moneda y sin decimales, el día más caro en rosa,
@@ -1586,7 +1647,7 @@ struct TrendsTabView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 HStack(spacing: DS.Spacing.xs) {
-                    Text(L10n.UXL11.weekdayWeeklyCaption)
+                    Text(shortDays.map { L10n.Finde23.weekdayShortCaption($0) } ?? L10n.UXL11.weekdayWeeklyCaption)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
 
@@ -1594,12 +1655,13 @@ struct TrendsTabView: View {
                 }
 
                 AmountText(
-                    value: weeklyAverage,
+                    value: headline,
                     currencyCode: defaultCurrencyCode,
                     font: DS.Typography.title, secondaryFont: DS.Typography.headline
                 )
             }
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("weekday_headline")
 
             WeekdayBarChart(
                 data: weekdaySpending,
@@ -1609,12 +1671,26 @@ struct TrendsTabView: View {
                 annotationStyle: .wholeCurrency
             )
 
-            if let top = topDay {
-                Label(L10n.UXL11.priciestWeekday(top.weekday), systemImage: "flame.fill")
+            if let priciest = WeekdayDataSufficiency.priciest(weekdaySpending) {
+                Label(priciestText(priciest), systemImage: "flame.fill")
                     .font(DS.Typography.caption.weight(.semibold))
                     .foregroundStyle(Color.emphasisPinkText)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("weekday_priciest_line")
             }
+        }
+    }
+
+    /// La frase del día más caro, con cuántas veces salió ese día en el período (F2): «Los jueves son tu día más caro»
+    /// solo con cuatro o más.
+    private func priciestText(_ priciest: WeekdayDataSufficiency.Priciest) -> String {
+        switch priciest {
+        case .usual(let weekday):
+            return L10n.UXL11.priciestWeekday(weekday)
+        case .once(let weekday, let amount):
+            return L10n.Finde23.priciestOnce(weekdayName(weekday), insightAmount(amount, defaultCurrencyCode))
+        case .few(let weekday, let average, let days):
+            return L10n.Finde23.priciestFew(weekdayName(weekday), insightAmount(average, defaultCurrencyCode), days)
         }
     }
 
@@ -2057,6 +2133,7 @@ struct TrendsCardsSnapshot {
     let currentPeriodTotal: Double
     let previousPeriodTotal: Double?
     let weekdaySpending: [WeekdaySpending]
+    let firstRecordDate: Date?
 }
 
 /// El análisis con IA de Tendencias sale solo para Pro con la IA aceptada (encargo `estadisticas-ia-automatica`): al

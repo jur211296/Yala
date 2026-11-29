@@ -373,13 +373,62 @@ final class ScheduledPaymentsViewModel {
         currencyConverter: CurrencyConverter
     ) throws -> TransactionItem? {
         guard let context = modelContext else { return nil }
-        let transaction = try ScheduledPaymentPayNow.recordPaymentNow(
+        guard let recorded = try ScheduledPaymentPayNow.recordPaymentNowUndoable(
             payment, occurrence: occurrence, amount: amount, draftService: draftService,
             currencyConverter: currencyConverter, context: context)
-        guard transaction != nil else { return nil }
+        else { return nil }
+        // El detalle lo recoge al cerrarse la hoja y enseña «Apuntaste … · Deshacer» (decisión 24 de 2.3, D1).
+        recordedPaymentAwaitingNotice = recorded.undo
         loadPayments()
         calculatePaymentData(payments: allPayments)
-        return transaction
+        return recorded.transaction
+    }
+
+    // MARK: - Deshacer «Apuntar» y «Ya no está pagado» (decisión 24 de 2.3, D1 + D2)
+
+    /// Lo último que apuntó «Apuntarlo ahora», hasta que el detalle enseñe su aviso. Se consume una vez.
+    @ObservationIgnored private(set) var recordedPaymentAwaitingNotice: RecordedPaymentUndo?
+
+    /// Lo apuntado que espera su aviso, consumido: un segundo cierre de la hoja no vuelve a enseñarlo.
+    func takeRecordedPaymentAwaitingNotice() -> RecordedPaymentUndo? {
+        defer { recordedPaymentAwaitingNotice = nil }
+        return recordedPaymentAwaitingNotice
+    }
+
+    /// «Deshacer» del aviso «Apuntaste …»: el registro creado espera su borrado con su propio aviso «Eliminaste … ·
+    /// Deshacer», como en Registros (`RecordPendingDeletion`); al vencer, `undoRecordedPayment` lo borra y devuelve el
+    /// pago y el borrador a como estaban. `refresh` repinta el detalle.
+    func requestUndoRecordedPayment(_ undo: RecordedPaymentUndo, name: String, refresh: @escaping @MainActor () -> Void) {
+        guard let context = modelContext else { return }
+        RecordPendingDeletion.shared.request(
+            id: undo.transactionID,
+            transferPairID: nil,
+            name: name,
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+        ) { [weak self] in
+            ScheduledPaymentPayNow.undoRecordedPayment(undo, context: context)
+            self?.loadPayments()
+            if let self { self.calculatePaymentData(payments: self.allPayments) }
+            refresh()
+        }
+    }
+
+    /// «Ya no está pagado → Borrar el registro»: los registros de esa fecha esperan su borrado con «Deshacer», como en
+    /// Registros. Mientras esperan no se ven en ninguna pantalla, así que la fecha ya sale sin pagar.
+    func requestDeleteUnpaidRecords(
+        _ entries: [(id: PersistentIdentifier, transferPairID: String?, name: String)],
+        refresh: @escaping @MainActor () -> Void
+    ) {
+        guard let context = modelContext, !entries.isEmpty else { return }
+        RecordPendingDeletion.shared.requestBatch(
+            entries,
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+        ) { [weak self] stillPending in
+            ScheduledPaymentPayNow.deleteRecords(Array(stillPending), context: context)
+            self?.loadPayments()
+            if let self { self.calculatePaymentData(payments: self.allPayments) }
+            refresh()
+        }
     }
 
     /// Deshace un alta a medias: si el borrador se CREÓ para «Pagar ahora» (`draftForPaying` con `isNew`) y la persona

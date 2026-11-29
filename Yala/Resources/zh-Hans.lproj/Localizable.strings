@@ -10360,3 +10360,23 @@
 "avisoBanco.digitos.detalle" = "下次收到这张卡的通知时，会自动选择这个账户。";
 "avisoBanco.digitos.guardar" = "保存";
 "avisoBanco.digitos.guardado" = "已保存：下次会自动选择。";
+
+/* Lote 5 de 2.3 (28-nov-2026): Estadísticas con pocos datos, deshacer «Apuntar», «Ya no está pagado» y el aviso de la prueba de Pro */
+"finde23.stats.variationNew" = "新";
+"finde23.stats.weekday.waitTitle %@" = "%@ 可用";
+"finde23.stats.weekday.waitBody %d" = "要知道你哪一天花得最多，需要 4 周的记录。目前已有 %d/4 周。";
+"finde23.stats.weekday.shortCaption %d" = "这 %d 天你花了";
+"finde23.stats.weekday.priciestOnce %@ %@" = "你在%1$@花得最多：%2$@。只有一天的数据。";
+"finde23.stats.weekday.priciestFew %@ %@ %d" = "你在%1$@花得最多：平均 %2$@，共 %3$d 天。";
+"finde23.stats.highestDay.once %@" = "%@ · 仅一天";
+"finde23.stats.highestDay.few %@ %d" = "%1$@ · %2$d 天平均";
+"finde23.stats.cashFlowSurplusSoFar %d" = "你的收入覆盖了目前支出的 %d%%：处于盈余。";
+"finde23.stats.cashFlowDeficitSoFar %d" = "你的收入覆盖了目前支出的 %d%%：花的比进账多。";
+"finde23.scheduled.recorded %@ %@" = "已在 %2$@ 记录 %1$@";
+"finde23.scheduled.recordedNoAccount %@" = "已记录 %@";
+"finde23.scheduled.unpaid.titleExpense" = "这笔支出怎么处理？";
+"finde23.scheduled.unpaid.titleIncome" = "这笔收入怎么处理？";
+"finde23.scheduled.unpaid.message %@" = "这笔付款将不再算作已付。要删除 %@ 的记录，还是保留为独立记录、不再关联这笔付款？";
+"finde23.scheduled.unpaid.delete" = "删除记录";
+"finde23.scheduled.unpaid.keep" = "保留为独立记录";
+"finde23.pro.trialReminderStep" = "试用结束前我们会提醒你。";

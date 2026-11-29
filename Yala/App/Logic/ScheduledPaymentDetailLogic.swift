@@ -19,6 +19,7 @@
 //
 
 import Foundation
+import SwiftData
 
 enum ScheduledPaymentDetailLogic {
 
@@ -298,5 +299,58 @@ enum ScheduledPaymentDateText {
         f.locale = locale
         f.setLocalizedDateFormatFromTemplate(template)
         return f
+    }
+}
+
+// MARK: - Deshacer «Apuntarlo ahora» (decisión 24 de la revisión 2.3, D1)
+
+/// Lo que «Ya lo pagué → Apuntarlo ahora» cambió, para deshacerlo: el registro creado (por su identificador: el deshacer
+/// nunca borra otro de la misma fecha), cómo estaba el pago y cómo estaba el borrador de esa fecha.
+struct RecordedPaymentUndo: Equatable {
+    let transactionID: PersistentIdentifier
+    let paymentID: UUID
+    let draftID: PersistentIdentifier
+    /// El borrador se creó para apuntar (no esperaba en la Bandeja): al deshacer se borra.
+    let draftWasNew: Bool
+    let previousNextDueDate: Date
+    let previousLastPaidDate: Date?
+    /// Cómo quedó el pago al apuntar: si al deshacer sigue así, vuelve a lo de antes; si otro lo movió, no se toca.
+    let recordedNextDueDate: Date
+    let recordedLastPaidDate: Date?
+    let previousDraftAmount: Double?
+    let draftHadAccount: Bool
+    let draftHadSubcategory: Bool
+    /// Para el aviso: «Apuntaste S/ 45.00 en BCP».
+    let amount: Double
+    let currencyCode: String
+    let accountName: String?
+}
+
+enum RecordedPaymentUndoLogic {
+    struct Schedule: Equatable {
+        let nextDueDate: Date
+        let lastPaidDate: Date?
+    }
+
+    /// La fecha y el último pago a los que vuelve el pago al deshacer, o `nil` si alguien los movió después de apuntar
+    /// (otro pago apuntado, un salto, la edición del pago): entonces se dejan como están, porque volver atrás se
+    /// comería ese cambio.
+    static func restoredSchedule(
+        _ undo: RecordedPaymentUndo, currentNextDueDate: Date, currentLastPaidDate: Date?
+    ) -> Schedule? {
+        guard currentNextDueDate == undo.recordedNextDueDate, currentLastPaidDate == undo.recordedLastPaidDate else {
+            return nil
+        }
+        return Schedule(nextDueDate: undo.previousNextDueDate, lastPaidDate: undo.previousLastPaidDate)
+    }
+
+    /// Qué registros de una fecha deja ir «Ya no está pagado» (decisión 24, D2): los mismos que desenlaza
+    /// `unlinkTransactionsForDate` (enlazados al pago y del mismo día). «Borrar el registro» solo se ofrece si todos se
+    /// pueden borrar desde aquí; uno de grupo se borra desde su grupo.
+    static func unpaidRecords<ID: Hashable>(
+        linked: [(id: ID, date: Date, deletable: Bool)], on day: Date, calendar: Calendar = .current
+    ) -> (ids: [ID], allDeletable: Bool) {
+        let sameDay = linked.filter { calendar.isDate($0.date, inSameDayAs: day) }
+        return (sameDay.map(\.id), !sameDay.isEmpty && sameDay.allSatisfy(\.deletable))
     }
 }

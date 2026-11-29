@@ -22,12 +22,14 @@ struct TrendInsightLogicTests {
         #expect(result == .onset)
     }
 
-    @Test func finding_zeroPrevious_returnsStable() {
-        // Edge case: división por cero — sin variation calculable, defaults a stable.
+    @Test func finding_zeroPrevious_returnsOnset() {
+        // Sin nada en el período anterior no hay comparación: decía «se mantiene estable» la primera semana de uso
+        // (decisión 27 de la revisión 2.3, F2). Con los dos en 0 sí es estable.
         let result = TrendInsightLogic.finding(
             metric: .expense, currentTotal: 100, previousTotal: 0
         )
-        #expect(result == .stable(metric: .expense))
+        #expect(result == .onset)
+        #expect(TrendInsightLogic.finding(metric: .expense, currentTotal: 0, previousTotal: 0) == .stable(metric: .expense))
     }
 
     @Test func finding_variationUnder5Percent_returnsStable() {
