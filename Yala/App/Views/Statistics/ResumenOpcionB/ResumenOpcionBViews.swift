@@ -21,6 +21,9 @@ struct ResumenSaludFranja: View {
 
     @Environment(SceneNavigation.self) private var navigation
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// La nota es de otro período: el elegido se está calculando. La misma señal que el hero (`StatsHeroPendingLogic`):
+    /// al cambiar de período, la nota de antes salía un momento bajo el rótulo nuevo (PR del barrido de la build 8).
+    @Environment(\.statsHeroFiguresPending) private var figuresPending
 
     // A11Y-DT: el anillo crece con el tamaño del texto, como el de la tarjeta del Panel.
     @ScaledMetric(relativeTo: .title2) private var ringSize: CGFloat = 46
@@ -28,6 +31,35 @@ struct ResumenSaludFranja: View {
     @State private var presentedSheet: FinancialScoreDetailKind?
 
     var body: some View {
+        content
+            // Mientras llega la nota del período nuevo, esqueleto: ni se lee ni se toca la de antes. Modificadores fijos
+            // con valor condicional, para no rehacer la franja (y su hoja) al entrar y salir del esqueleto.
+            .yalaSkeleton(figuresPending)
+            .allowsHitTesting(!figuresPending)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
+            // Por fuera del esqueleto: puesto dentro, el árbol seguía enseñando la franja con su nota (medido en XCUITest).
+            .accessibilityHidden(figuresPending)
+            .overlay {
+                if figuresPending {
+                    Color.clear
+                        .accessibilityElement()
+                        .accessibilityLabel("\(L10n.Panel.Health.cardTitle), \(L10n.Common.loading)")
+                        .accessibilityIdentifier("insights_health_strip_pending")
+                }
+            }
+            .sheet(item: $presentedSheet) { kind in
+                FinancialScoreDetailSheet(
+                    kind: kind,
+                    score: value(for: kind),
+                    onPrimaryCTA: primaryCTA(for: kind),
+                    breakdown: score,
+                    hasBudgets: hasBudgets
+                )
+            }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             Button {
                 presentedSheet = .total
@@ -64,17 +96,6 @@ struct ResumenSaludFranja: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("health_unseen")
             }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
-        .sheet(item: $presentedSheet) { kind in
-            FinancialScoreDetailSheet(
-                kind: kind,
-                score: value(for: kind),
-                onPrimaryCTA: primaryCTA(for: kind),
-                breakdown: score,
-                hasBudgets: hasBudgets
-            )
         }
     }
 
@@ -119,7 +140,8 @@ struct ResumenSaludFranja: View {
     private var ring: some View {
         ZStack {
             ScoreRingView(
-                progress: (score.total.map { Double($0) / 100.0 }) ?? 0,
+                // En espera, el anillo vacío: con el de la nota vieja se adivinaba la cifra bajo el esqueleto.
+                progress: figuresPending ? 0 : (score.total.map { Double($0) / 100.0 }) ?? 0,
                 size: ringSize,
                 lineWidth: ringSize * 0.11,
                 foreground: ringForeground
@@ -138,7 +160,7 @@ struct ResumenSaludFranja: View {
 
     /// Relleno sólido del tono de la nota, sin degradado (regla de Jürgen).
     private var ringForeground: AnyShapeStyle {
-        guard let total = score.total else { return AnyShapeStyle(DS.Semantic.disabledForeground.opacity(0.4)) }
+        guard !figuresPending, let total = score.total else { return AnyShapeStyle(DS.Semantic.disabledForeground.opacity(0.4)) }
         return AnyShapeStyle(FinancialScoreTint.color(for: total))
     }
 
@@ -188,7 +210,8 @@ struct ResumenSaludFranja: View {
                         .monospacedDigit()
                         .foregroundStyle(part.value == nil ? DS.Semantic.disabledForeground : Color.primary)
                 }
-                ScoreBarTrack(value: part.value)
+                // En espera, el carril sin relleno: el largo de la barra vieja también es la nota de antes.
+                ScoreBarTrack(value: figuresPending ? nil : part.value)
             }
             .contentShape(Rectangle())
         }

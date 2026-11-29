@@ -4666,9 +4666,9 @@
         "P23-RESUMEN-B-01"
       ],
       "classification": "deterministic",
-      "coverage": "xcuitest:YalaUITests/Flows/UXAudit22Lote11DecididasUITests#test_summary_showsWhatYouStillHaveToPay_asADecisionWithItsAmount + #test_weightLine_showsTheTopCategory_andTheNeedBar + unit:YalaTests/EstadisticasResumenOpcionB/EstadisticasResumenOpcionBTests | 2026-11-24 (opción B · Decidir, Jürgen 23-nov): franja de salud con la parte que más baja la nota (weakestPart), «Para decidir hoy» (orden pasado → ≥90 % → falta pagar → 80–90 % → gasto diario ≥5 %; máx. 3; solo con período que llega a hoy), gastos hormiga protagonista con ritmo del mes, Registros por comercio (efímero, cápsula «Solo X»), fila «Ir a», «Lo que más pesa» con la barra de necesidad. Fuera: Categoría/Subcategoría principal, caja ancha de Promedio diario, secciones plegables de pagos, presupuestos y necesidad.",
+      "coverage": "xcuitest:YalaUITests/Flows/UXAudit22Lote11DecididasUITests#test_summary_showsWhatYouStillHaveToPay_asADecisionWithItsAmount + #test_weightLine_showsTheTopCategory_andTheNeedBar + unit:YalaTests/EstadisticasResumenOpcionB/EstadisticasResumenOpcionBTests | 2026-11-24 (opción B · Decidir, Jürgen 23-nov): franja de salud con la parte que más baja la nota (weakestPart), «Para decidir hoy» (orden pasado → ≥90 % → falta pagar → 80–90 % → gasto diario ≥5 %; máx. 3; solo con período que llega a hoy), gastos hormiga protagonista con ritmo del mes, Registros por comercio (efímero, cápsula «Solo X»), fila «Ir a», «Lo que más pesa» con la barra de necesidad. Fuera: Categoría/Subcategoría principal, caja ancha de Promedio diario, secciones plegables de pagos, presupuestos y necesidad. | 2026-11-29 (cambio de período sin datos viejos): la franja de salud sale en esqueleto, sin toque y con anillo y barras vacíos mientras la nota es de otro período (statsHeroFiguresPending, la señal del hero). unit:YalaTests/CambioDePeriodoSinDatosViejos/CambioDePeriodoSinDatosViejosTests · xcuitest:YalaUITests/CambioDePeriodoSinDatosViejos/FranjaSaludCambioDePeriodoUITests",
       "owner": "frank",
-      "lastVerified": "2026-11-24"
+      "lastVerified": "2026-11-29"
     },
     {
       "area": "bugs-barrido-build-8",
