@@ -91,7 +91,18 @@ export async function countReceived(env: Env, userId: string, now = Date.now()):
   return (res.meta?.changes ?? 0) > 0;
 }
 
-/** `true` la primera vez que se ve este aviso; `false` si es repetido. */
+/** ¿Ya se vio este aviso? Solo lee: el «visto» de un movimiento se escribe con su borrador (`insertDraftOnce`). */
+export async function isSeen(env: Env, userId: string, messageHash: string): Promise<boolean> {
+  const row = await d1("is-seen", () =>
+    env.DB.prepare("SELECT 1 AS seen FROM mail_seen WHERE user_id = ? AND message_hash = ?").bind(userId, messageHash).first(),
+  );
+  return row !== null;
+}
+
+/**
+ * `true` la primera vez que se ve este aviso; `false` si es repetido. Solo para los avisos que NO dejan borrador (no es
+ * un movimiento, no se pudo leer): así un reenvío no se vuelve a leer. El de un movimiento va con `insertDraftOnce`.
+ */
 export async function markSeen(env: Env, userId: string, messageHash: string, now = Date.now()): Promise<boolean> {
   const res = await d1("mark-seen", () =>
     env.DB.prepare("INSERT OR IGNORE INTO mail_seen (user_id, message_hash, seen_at) VALUES (?, ?, ?)")
@@ -144,6 +155,34 @@ export async function insertDraft(env: Env, userId: string, payload: DraftPayloa
       .run(),
   );
   return id;
+}
+
+/**
+ * El borrador de un aviso y su «visto», en UNA transacción (robustez de avisos y correo, 29-nov-2026). Antes el «visto»
+ * se escribía al llegar y el borrador después de leerlo: si D1 se saturaba entre los dos y agotaba sus reintentos, el
+ * aviso quedaba visto y sin borrador, y la reentrega se descartaba como repetida. Así no existe un «visto» sin su
+ * borrador. El borrador solo entra si el aviso no estaba visto: si otro reparto del mismo aviso se adelantó, devuelve
+ * `null` y no crea nada. El batch es atómico en D1, así que repetirlo ante la saturación es seguro.
+ */
+export async function insertDraftOnce(
+  env: Env,
+  userId: string,
+  messageHash: string,
+  payload: DraftPayload,
+  now = Date.now(),
+): Promise<string | null> {
+  const id = crypto.randomUUID();
+  const [draft] = await d1("insert-draft-once", () =>
+    env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO mail_drafts (id, user_id, created_at, payload)
+         SELECT ?1, ?2, ?3, ?4
+          WHERE NOT EXISTS (SELECT 1 FROM mail_seen WHERE user_id = ?2 AND message_hash = ?5)`,
+      ).bind(id, userId, now, JSON.stringify(payload), messageHash),
+      env.DB.prepare("INSERT OR IGNORE INTO mail_seen (user_id, message_hash, seen_at) VALUES (?, ?, ?)").bind(userId, messageHash, now),
+    ]),
+  );
+  return (draft?.meta?.changes ?? 0) > 0 ? id : null;
 }
 
 export interface StoredDraft {

@@ -7,9 +7,9 @@ import { notifyBankMailDraft } from "./notify";
 import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
 import {
   countReceived,
-  forgetSeen,
   getAddressByCode,
-  insertDraft,
+  insertDraftOnce,
+  isSeen,
   markSeen,
   readMailContext,
   saveGmailConfirmation,
@@ -24,11 +24,13 @@ import {
  *   2. Tamaño: un aviso de banco pesa unos KB; más de 256 KB se rechaza sin leerlo.
  *   3. Techo diario por dirección (50).
  *   4. La confirmación de Gmail (código y/o enlace): se guarda y termina. No pasa por la IA.
- *   5. El mismo aviso dos veces (Message-ID) se lee una vez.
- *   6. La IA lee el aviso. Un fallo del proveedor olvida el «visto» para que un reenvío lo reintente.
+ *   5. El mismo aviso dos veces (Message-ID) se lee una vez. Aquí solo se COMPRUEBA: el «visto» se escribe al final.
+ *   6. La IA lee el aviso. Un fallo del proveedor no deja «visto»: un reenvío lo reintenta.
  *   7. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja, y se avisa al iPhone
  *      (2.3, `notify.ts`). Con la lista de la persona (`/mail/context`), la lectura del paso 6 propone además categoría
- *      y cuenta en la misma llamada.
+ *      y cuenta en la misma llamada. El borrador y su «visto» se guardan en una sola transacción (`insertDraftOnce`):
+ *      con D1 saturada nunca queda un aviso visto sin borrador, y la reentrega lo crea. Lo que no es un movimiento
+ *      deja su «visto» solo, para no volver a leerlo.
  *
  * Gratis y sin cupo para todos desde el 2026-11-29 (decisión de Jürgen): ni Pro ni cupo de prueba deciden si se lee.
  * Los frenos que quedan son los de arriba: dirección, tamaño, techo diario y duplicado. Hasta ese día había un cupo de
@@ -103,7 +105,7 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   }
 
   const hash = await messageHash(mail);
-  if (!(await markSeen(env, address.user_id, hash, now))) return "duplicate";
+  if (await isSeen(env, address.user_id, hash)) return "duplicate";
 
   // Para todos: con la lista de la persona, la MISMA lectura propone categoría y cuenta (2.3).
   const context = await (deps.context ?? readMailContext)(env, address.user_id);
@@ -127,15 +129,18 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
   }
   if (!outcome.ok) {
     if (outcome.providerFailed) {
-      await forgetSeen(env, address.user_id, hash);
       console.log(`[mail] provider_failed status=${outcome.status}`);
       return "provider_failed";
     }
+    await markSeen(env, address.user_id, hash, now);
     console.log(`[mail] unreadable status=${outcome.status}`);
     return "unreadable";
   }
   const r = outcome.reading;
-  if (!isUsableReading(r) || r.amount === null) return "not_transaction";
+  if (!isUsableReading(r) || r.amount === null) {
+    await markSeen(env, address.user_id, hash, now);
+    return "not_transaction";
+  }
 
   const payload: DraftPayload = {
     kind: r.kind,
@@ -151,7 +156,9 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     suggested_account: r.account,
     suggested_account_confidence: r.accountConfidence,
   };
-  const draftId = await insertDraft(env, address.user_id, payload, now);
+  const draftId = await insertDraftOnce(env, address.user_id, hash, payload, now);
+  // Otro reparto del mismo aviso guardó el suyo mientras este se leía: no hay segundo borrador ni segundo aviso.
+  if (draftId === null) return "duplicate";
   // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.
   await (deps.notify ?? notifyBankMailDraft)(env, address.user_id, draftId, payload);
   return "draft";

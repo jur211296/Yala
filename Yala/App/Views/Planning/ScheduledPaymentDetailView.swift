@@ -699,11 +699,9 @@ struct ScheduledPaymentDetailView: View {
             noticeIdentifier: "scheduled_recorded_notice",
             undoIdentifier: "scheduled_recorded_undo"
         ) {
-            // El borrado espera su propio aviso «Eliminaste … · Deshacer», como en Registros. Una vuelta del main actor
-            // después: el botón del aviso lo cierra justo tras esta acción, y se llevaba el aviso nuevo con él.
-            Task { @MainActor in
-                viewModel.requestUndoRecordedPayment(undo, name: "\(payment.name) · \(amount)", refresh: refreshPaymentData)
-            }
+            // El borrado espera su propio aviso «Eliminaste … · Deshacer», como en Registros. El cierre de este aviso ya
+            // no se lleva el nuevo (`TurnoDelAviso`), así que se pide en el acto.
+            viewModel.requestUndoRecordedPayment(undo, name: "\(payment.name) · \(amount)", refresh: refreshPaymentData)
         }
     }
 
