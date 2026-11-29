@@ -2719,7 +2719,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "Öffne in den Einstellungen Konten und tippe auf +, um ein neues zu erstellen.";
 "tutorials.createAccount.step1.desc" = "Wische im Panel unter Deine Finanzen durch deine Konten bis zum Ende und tippe auf Hinzufügen.";
-"tutorials.createAccount.step2.desc" = "Fülle die Daten für dein neues Konto aus und tippe auf Speichern.";
+"tutorials.createAccount.step2.desc" = "Fülle die Daten für dein neues Konto aus und tippe auf „Konto erstellen“.";
 "tutorials.createCategories.step0.desc" = "Öffne in den Einstellungen Kategorien und tippe auf +, um eine neue zu erstellen.";
 "tutorials.createCategories.step1.desc" = "Denke daran, dass einer Kategorie immer Unterkategorien zugeordnet sein müssen, um sie erstellen zu können.";
 "tutorials.createCategories.step2.desc" = "Unterkategorien zu erstellen ist genauso einfach wie Kategorien zu erstellen: gib einen Namen ein, wähle den Bedarf und ändere bei Bedarf das Symbol.";
@@ -2739,14 +2739,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "Wähle im Menü Planung und stelle sicher, dass du auf dem Tab Geplante Zahlungen bist. Nutze die Schaltfläche +, um eine neue zu erstellen.";
 "tutorials.createScheduledPayments.step1.desc" = "Fülle den Namen deiner Zahlung, Betrag, Notiz (optional), Konto, Unterkategorie und Tags (optional) aus.";
 "tutorials.createScheduledPayments.step2.desc" = "Wähle den Tag der Zahlung und die Häufigkeit. Wähle, wann die erste Zahlung sein wird, und aktiviere Benachrichtigungen, wenn du am selben Tag oder Tage vorher benachrichtigt werden möchtest.";
-"tutorials.createScheduledPayments.step3.desc" = "Aktiviere unter „Weitere Optionen“ die Option „Ist dies ein Abonnement?“, wenn es eines ist.";
+"tutorials.createScheduledPayments.step3.desc" = "Aktiviere in der ersten Frage, der zur Art der Zahlung, „Es ist ein Abo“, wenn es eines ist.";
 "tutorials.createScheduledPayments.step4.desc" = "Wenn du auf eine geplante Zahlung tippst, kannst du die zukünftigen und die bereits getätigten Zahlungen sehen und sie jederzeit bearbeiten.";
-"tutorials.createFavorites.step0.desc" = "Tippe in „Neuer Eintrag“ unter dem Betrag auf „Favorit“, um deine bisherigen Eingaben als Favoriten zu speichern.";
+"tutorials.createFavorites.step0.desc" = "Tippe in „Neuer Eintrag“ auf „···“ und wähle „Als Favorit sichern“, um deine bisherigen Eingaben zu speichern.";
 "tutorials.createFavorites.step1.desc" = "Tippe beim nächsten Mal in der Leiste oben im Formular auf den Favoriten: Die gespeicherten Felder füllen sich automatisch aus.";
 "tutorials.editPanel.step0.desc" = "Gehe zum Hauptbildschirm, wo du deine Ausgabenübersicht mit allen verfügbaren Widgets siehst.";
 "tutorials.editPanel.step1.desc" = "Tippe auf die Kästchen-Schaltfläche neben jedem Bereich des Panels, um zu wählen, welche Widgets du siehst und in welcher Reihenfolge.";
 "tutorials.editPanel.step2.desc" = "Denke daran, dass du jederzeit zur Standardreihenfolge zurückkehren kannst, indem du innerhalb der Anpassung auf \"Ursprüngliche Anordnung wiederherstellen\" tippst.";
-"tutorials.panelFiltering.step0.desc" = "Hol das Beste aus den interaktiven Diagrammen von Yala heraus. Fast alle Panels können nach Kategorie, Bedarf und mehr gefiltert werden. Spiele mit ihnen und finde heraus, was dir am meisten nützt.";
+"tutorials.panelFiltering.step0.desc" = "Hol das Beste aus den interaktiven Diagrammen von Yala heraus. Fast alle lassen sich nach Unterkategorie, Bedarf, Tag und mehr filtern. Spiele mit ihnen und finde heraus, was dir am meisten nützt.";
 "tutorials.panelFiltering.step1.desc" = "Du hast eine Filterleiste, in der du alle angewendeten Filter sehen wirst. Du kannst sie einzeln oder alle auf einmal entfernen, wann immer du möchtest.";
 "tutorials.panelFiltering.step2.desc" = "In den verschiedenen Ansichten der App wirst du sehen, dass du nach Belieben mit den Diagrammen filtern kannst.";
 "tutorials.panelFiltering.step3.desc" = "Die Filter breiten sich gleichermaßen auf alle Ansichten aus, sodass du alle Arten von Metriken für alles sehen kannst, was du filtern möchtest.";
@@ -10368,3 +10368,5 @@
 "finde23.scheduled.unpaid.delete" = "Eintrag löschen";
 "finde23.scheduled.unpaid.keep" = "Ohne Zahlung behalten";
 "finde23.pro.trialReminderStep" = "Wir erinnern dich, bevor der Test endet.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Du kannst es jederzeit ausschalten unter %1$@. Wenn es dein Yala-Konto nicht abfragen soll, schalte nur „%2$@“ aus.";

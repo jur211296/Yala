@@ -2784,7 +2784,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "In Settings, go to Accounts and tap + to create a new one.";
 "tutorials.createAccount.step1.desc" = "On the Panel, under Your finances, swipe through your accounts to the end and tap Add.";
-"tutorials.createAccount.step2.desc" = "Fill in the details for your new account and tap Save.";
+"tutorials.createAccount.step2.desc" = "Fill in the details for your new account and tap “Create account”.";
 "tutorials.createCategories.step0.desc" = "In Settings, go to Categories and tap + to create a new one.";
 "tutorials.createCategories.step1.desc" = "Remember that there must always be subcategories associated with a category to be able to create it.";
 "tutorials.createCategories.step2.desc" = "Creating subcategories is as easy as creating categories: give it a name, choose its need, and optionally change its icon.";
@@ -2804,14 +2804,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "In the menu select Planning and make sure you're on the Scheduled Payments tab. Use the + button to create a new one.";
 "tutorials.createScheduledPayments.step1.desc" = "Fill in your payment name, amount, note (optional), account, subcategory, and tags (optional).";
 "tutorials.createScheduledPayments.step2.desc" = "Select the payment day and frequency. Choose when the first payment will be and turn on notifications if you want to be notified on the same day or days before.";
-"tutorials.createScheduledPayments.step3.desc" = "In “More options”, turn on “Is this a subscription?” if it is one.";
+"tutorials.createScheduledPayments.step3.desc" = "In the first question, the type of payment, turn on “It’s a subscription” if it is one.";
 "tutorials.createScheduledPayments.step4.desc" = "By tapping a scheduled payment you can see upcoming payments, those already made, and edit it whenever you want.";
-"tutorials.createFavorites.step0.desc" = "In New Record, tap “Favorite” below the amount to save what you’ve entered so far as a favorite.";
+"tutorials.createFavorites.step0.desc" = "In New Record, tap “···” and choose “Save as favorite” to save what you’ve entered so far.";
 "tutorials.createFavorites.step1.desc" = "Next time, tap the favorite in the row at the top of the form: the fields you saved fill in automatically.";
 "tutorials.editPanel.step0.desc" = "Go to the main screen where you see your expense summary with all available widgets.";
 "tutorials.editPanel.step1.desc" = "Tap the grid button next to each Panel section to choose which widgets to see and in what order.";
 "tutorials.editPanel.step2.desc" = "Remember you can always return to the default order by tapping \"Reset to original layout\" within customization.";
-"tutorials.panelFiltering.step0.desc" = "Get the most out of Yala's interactive charts. Almost all panels are filterable by category, need, among others. Play with them and find what works best for you.";
+"tutorials.panelFiltering.step0.desc" = "Get the most out of Yala's interactive charts. Almost all of them can be filtered by subcategory, need or tag, among others. Play with them and find what works best for you.";
 "tutorials.panelFiltering.step1.desc" = "You have a filter bar where you'll see all the applied filters. You can remove them individually or all at once whenever you want.";
 "tutorials.panelFiltering.step2.desc" = "In the different views of the app you'll see you can filter to your liking with the charts.";
 "tutorials.panelFiltering.step3.desc" = "Filters propagate to all views equally, so you can see all kinds of metrics for whatever you want to filter.";
@@ -10374,3 +10374,5 @@
 "finde23.scheduled.unpaid.delete" = "Delete the record";
 "finde23.scheduled.unpaid.keep" = "Keep it on its own";
 "finde23.pro.trialReminderStep" = "We'll remind you before the trial ends.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Turn it off anytime in %1$@. If you don’t want it to use your Yala account, turn off just “%2$@”.";

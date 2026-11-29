@@ -25,6 +25,12 @@ struct YalaAIOnboardingView: View {
     @Environment(\.openURL) private var openURL
 
     @State private var currentStep: Step = .hero
+    /// Con cuenta en la nube y el camino ampliado disponible, esta pantalla da también el permiso de la nube (opción A de
+    /// Jürgen, 28-nov-2026): antes salía después, en la primera pregunta, como un segundo aviso seguido. Solo si aún no lo
+    /// contestó: aceptado o rechazado en Ajustes, no se vuelve a pedir aquí.
+    @State private var includesCloudExplore = YalaIAOnboardingConsentScope.includesCloudExplore(
+        available: YalaIAChatRouting.cloudExploreAvailableNow(),
+        consent: YalaIACloudExploreConsentStore.read())
 
     private enum Step: Int, CaseIterable {
         case hero = 1
@@ -259,11 +265,25 @@ struct YalaAIOnboardingView: View {
                         title: L10n.UXL14.consentUseTitle,
                         body: L10n.UXL14.consentUseBody
                     )
+                    // El texto del aviso «Yala IA con tu cuenta de Yala», entero y sin cambiar: es el mismo permiso.
+                    if includesCloudExplore {
+                        consentRow(
+                            icon: "person.crop.circle.fill",
+                            fill: .selectedIndigoFill,
+                            title: L10n.AIConsent.cloudExploreTitle,
+                            body: L10n.AIConsent.cloudExploreMessage
+                        )
+                        .accessibilityIdentifier("yala_ai_onboarding_consent_cloud")
+                    }
                     consentRow(
                         icon: "hand.raised.fill",
                         fill: .emphasisPinkFill,
                         title: L10n.UXL14.consentDecideTitle,
-                        body: L10n.UXL14.consentDecideBody("\(L10n.Profile.title) › \(L10n.Settings.aiPrivacy)")
+                        body: includesCloudExplore
+                            ? L10n.ArreglosFinde23.aiConsentDecideCloudBody(
+                                path: "\(L10n.Profile.title) › \(L10n.Settings.aiPrivacy)",
+                                row: L10n.AIPrivacy.cloudExploreRow)
+                            : L10n.UXL14.consentDecideBody("\(L10n.Profile.title) › \(L10n.Settings.aiPrivacy)")
                     )
                 }
                 .padding(DS.Spacing.lg)
@@ -351,7 +371,17 @@ struct YalaAIOnboardingView: View {
             // «Aceptar y empezar»: el permiso se guarda aquí, con el mismo valor que guardaba el aviso. La presentación
             // vista la persiste el launcher al recibir `.complete`.
             appPreferences.aiChatConsentAccepted = true
+            // Opción A: el mismo «Aceptar y empezar» da el permiso de la nube cuando la pantalla lo enseñó.
+            if includesCloudExplore { YalaIACloudExploreConsentStore.write(.accepted) }
             onResult(.complete)
         }
+    }
+}
+
+/// Qué permisos enseña «Antes de empezar». Pura, para los tests.
+enum YalaIAOnboardingConsentScope {
+    /// El de la nube va aquí solo si el camino existe y la persona aún no lo contestó.
+    static func includesCloudExplore(available: Bool, consent: YalaIACloudExploreConsent?) -> Bool {
+        YalaIAChatRouteLogic.needsCloudExploreConsentPrompt(available: available, consent: consent)
     }
 }

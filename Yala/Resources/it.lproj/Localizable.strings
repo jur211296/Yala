@@ -2719,7 +2719,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "In Impostazioni, apri Conti e tocca + per crearne uno nuovo.";
 "tutorials.createAccount.step1.desc" = "Nel Panel, in Le tue finanze, scorri i tuoi conti fino alla fine e tocca Aggiungi.";
-"tutorials.createAccount.step2.desc" = "Completa i dati per il tuo nuovo conto e tocca Salva.";
+"tutorials.createAccount.step2.desc" = "Completa i dati del tuo nuovo conto e tocca «Crea conto».";
 "tutorials.createCategories.step0.desc" = "In Impostazioni, apri Categorie e tocca + per crearne una nuova.";
 "tutorials.createCategories.step1.desc" = "Ricorda che devono sempre esserci sottocategorie associate a una categoria per poterla creare.";
 "tutorials.createCategories.step2.desc" = "Creare sottocategorie è facile come creare categorie: dagli un nome, scegli la sua necessità e se vuoi modifica la sua icona.";
@@ -2739,14 +2739,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "Nel menu seleziona Pianificazione e assicurati di essere nella scheda Pagamenti Pianificati. Usa il pulsante + per crearne uno nuovo.";
 "tutorials.createScheduledPayments.step1.desc" = "Completa il nome del tuo pagamento, importo, nota (opzionale), conto, sottocategoria e tag (opzionale).";
 "tutorials.createScheduledPayments.step2.desc" = "Seleziona il giorno del pagamento e la periodicità. Scegli quando sarà il primo pagamento e attiva le notifiche se vuoi essere avvisato lo stesso giorno o giorni prima.";
-"tutorials.createScheduledPayments.step3.desc" = "In «Altre opzioni», attiva «È un abbonamento?» se lo è.";
+"tutorials.createScheduledPayments.step3.desc" = "Nella prima domanda, quella sul tipo di pagamento, attiva «È un abbonamento» se lo è.";
 "tutorials.createScheduledPayments.step4.desc" = "Toccando un pagamento pianificato potrai vedere i pagamenti futuri, quelli già effettuati e modificarlo quando vuoi.";
-"tutorials.createFavorites.step0.desc" = "In Nuova registrazione, tocca «Preferito», sotto l'importo, per salvare come preferito ciò che hai inserito finora.";
+"tutorials.createFavorites.step0.desc" = "In Nuova registrazione, tocca «···» e scegli «Salva come preferito» per salvare ciò che hai inserito finora.";
 "tutorials.createFavorites.step1.desc" = "La prossima volta, tocca il preferito nella riga in alto del modulo: i campi che hai salvato si compilano da soli.";
 "tutorials.editPanel.step0.desc" = "Vai alla schermata principale dove vedi il riepilogo delle spese con tutti i widget disponibili.";
 "tutorials.editPanel.step1.desc" = "Tocca il pulsante a quadratini accanto a ogni sezione del Panel per scegliere quali widget vedere e in che ordine.";
 "tutorials.editPanel.step2.desc" = "Ricorda che puoi sempre tornare all'ordine predefinito toccando \"Ripristina layout originale\" all'interno della personalizzazione.";
-"tutorials.panelFiltering.step0.desc" = "Sfrutta al massimo i grafici interattivi di Yala. Quasi tutti i pannelli sono filtrabili per categoria, necessità, tra gli altri. Gioca con loro e trova ciò che ti serve di più.";
+"tutorials.panelFiltering.step0.desc" = "Sfrutta al massimo i grafici interattivi di Yala. Quasi tutti si possono filtrare per sottocategoria, necessità o etichetta, tra gli altri. Gioca con loro e trova ciò che ti serve di più.";
 "tutorials.panelFiltering.step1.desc" = "Hai una barra dei filtri dove vedrai tutti i filtri applicati. Puoi rimuoverli individualmente o tutti insieme quando vuoi.";
 "tutorials.panelFiltering.step2.desc" = "Nelle diverse viste dell'applicazione vedrai che puoi filtrare a tuo piacimento con i grafici.";
 "tutorials.panelFiltering.step3.desc" = "I filtri si propagano a tutte le viste allo stesso modo, così puoi vedere tutti i tipi di metriche per qualsiasi cosa tu voglia filtrare.";
@@ -10378,3 +10378,5 @@
 "finde23.scheduled.unpaid.delete" = "Elimina la registrazione";
 "finde23.scheduled.unpaid.keep" = "Tienila a parte";
 "finde23.pro.trialReminderStep" = "Ti avviseremo prima che finisca la prova.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Puoi disattivarlo quando vuoi in %1$@. Se non vuoi che consulti il tuo account Yala, disattiva solo «%2$@».";

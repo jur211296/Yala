@@ -35,6 +35,8 @@ extension L10n {
             "guideLine", "findBank", "copy.title", "copy.detail",
             "gmail.add.title", "gmail.add.detail", "gmail.confirm.title", "gmail.confirm.waiting", "gmail.confirm.code", "gmail.confirm.link",
             "gmail.filter.title", "gmail.filter.detail",
+            "gmail.account.label", "gmail.account.placeholder", "gmail.account.hint", "gmail.confirm.alreadyDone",
+            "gmail.confirm.working",
             "rule.title", "outlook.rule.detail", "icloud.rule.detail",
             "wait.title", "wait.detail", "stepGuide.reopen", "stepGuide.reopenHint",
         ]
@@ -54,6 +56,14 @@ extension L10n {
             static var confirmLink: String { string("gmail.confirm.link") }
             static var filterTitle: String { string("gmail.filter.title") }
             static var filterDetail: String { string("gmail.filter.detail") }
+            /// El correo de Gmail con el que se abre la configuración (varias cuentas de Google en Safari).
+            static var accountLabel: String { string("gmail.account.label") }
+            static var accountPlaceholder: String { string("gmail.account.placeholder") }
+            static var accountHint: String { string("gmail.account.hint") }
+            /// La salida del paso 3 cuando la dirección ya estaba confirmada y Gmail no manda otro correo.
+            static var confirmAlreadyDone: String { string("gmail.confirm.alreadyDone") }
+            /// El paso 3 cuando ya llegan correos reenviados después de la confirmación.
+            static var confirmWorking: String { string("gmail.confirm.working") }
         }
 
         static var ruleTitle: String { string("rule.title") }

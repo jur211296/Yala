@@ -1617,7 +1617,7 @@
 "accessibility.widgetFixed" = "Widget fijo, siempre visible";
 "accessibility.favoriteTemplates" = "Plantillas favoritas";
 "accessibility.exceeded" = "Excedido";
-"accessibility.inbox" = "Bandeja de entrada";
+"accessibility.inbox" = "Bandeja";
 "accessibility.nextPeriod" = "Período siguiente";
 "accessibility.previousPeriod" = "Período anterior";
 "accessibility.widgetPreferences" = "Preferencias de widgets";
@@ -2305,7 +2305,7 @@
 "tutorials.panelFiltering.completion.desc" = "Combina filtros para ver justo lo que buscas. Se aplican en todas las pantallas a la vez.";
 
 // 11. inboxApproval (4 steps)
-"tutorials.inboxApproval.title" = "Bandeja de entrada";
+"tutorials.inboxApproval.title" = "Bandeja";
 "tutorials.inboxApproval.intro.title" = "Tu bandeja inteligente";
 "tutorials.inboxApproval.intro.desc" = "Revisa y guarda lo que Yala apuntó por ti: lo que dictas o fotografías, los pagos de Apple Pay y los pagos que vencen.";
 "tutorials.inboxApproval.step0.title" = "Lo que llega a la Bandeja";
@@ -2327,7 +2327,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "En Ajustes, entra en Cuentas y toca + para crear una nueva.";
 "tutorials.createAccount.step1.desc" = "En el Panel, dentro de Tus finanzas, desliza tus cuentas hasta el final y toca Agregar.";
-"tutorials.createAccount.step2.desc" = "Completa los datos para tu nueva cuenta y toca Guardar.";
+"tutorials.createAccount.step2.desc" = "Completa los datos de tu nueva cuenta y toca «Crear cuenta».";
 "tutorials.createCategories.step0.desc" = "En Ajustes, entra en Categorías y toca + para crear una nueva.";
 "tutorials.createCategories.step1.desc" = "Recuerda que siempre debe haber subcategorías asociadas a una categoría para poder crearla.";
 "tutorials.createCategories.step2.desc" = "Crear subcategorías es tan fácil como crear categorías: ponle nombre, elige su necesidad y si quieres modifica su icono.";
@@ -2347,14 +2347,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "En el menú selecciona Planificación y asegúrate de estar en la pestaña de Pagos Planificados. Usa el botón + para crear uno nuevo.";
 "tutorials.createScheduledPayments.step1.desc" = "Completa el nombre de tu pago, monto, nota (opcional), cuenta, subcategoría y etiquetas (opcional).";
 "tutorials.createScheduledPayments.step2.desc" = "Selecciona el día del pago y la periodicidad. Elige cuándo será el primer pago y activa las notificaciones si quieres que te avise el mismo día o días antes.";
-"tutorials.createScheduledPayments.step3.desc" = "En «Más opciones», activa «¿Es una suscripción?» si lo es.";
+"tutorials.createScheduledPayments.step3.desc" = "En la primera pregunta, la del tipo de pago, activa «Es una suscripción» si lo es.";
 "tutorials.createScheduledPayments.step4.desc" = "Al tocar un pago planificado podrás ver los futuros pagos, los ya realizados y editarlo cuando quieras.";
-"tutorials.createFavorites.step0.desc" = "En Nuevo registro, toca «Favorito», debajo del monto, para guardar como favorito lo que llevas escrito.";
+"tutorials.createFavorites.step0.desc" = "En Nuevo registro, toca «···» y elige «Guardar como favorito» para guardar lo que llevas escrito.";
 "tutorials.createFavorites.step1.desc" = "La próxima vez, toca el favorito en la fila de arriba del formulario: los campos que guardaste se completan solos.";
 "tutorials.editPanel.step0.desc" = "Ve a la pantalla principal donde ves tu resumen de gastos con todos los widgets disponibles.";
 "tutorials.editPanel.step1.desc" = "Toca el botón de cuadritos junto a cada sección del Panel para elegir qué widgets ver y en qué orden.";
 "tutorials.editPanel.step2.desc" = "Recuerda que siempre puedes volver al orden predeterminado tocando \"Restablecer disposición original\" dentro de la personalización.";
-"tutorials.panelFiltering.step0.desc" = "Saca el máximo provecho a los gráficos interactivos de Yala. Casi todos los paneles son filtrables por categoría, necesidad, entre otros. Juega con ellos y encuentra lo que más te sirva.";
+"tutorials.panelFiltering.step0.desc" = "Saca el máximo provecho a los gráficos interactivos de Yala. Casi todos se pueden filtrar por subcategoría, necesidad o etiqueta, entre otros. Juega con ellos y encuentra lo que más te sirva.";
 "tutorials.panelFiltering.step1.desc" = "Cuentas con una barra de filtros donde irás viendo todos los filtros aplicados. Puedes removerlos individualmente o todos a la vez cuando quieras.";
 "tutorials.panelFiltering.step2.desc" = "En las distintas vistas de la aplicación verás que puedes ir filtrando a tu gusto con los gráficos.";
 "tutorials.panelFiltering.step3.desc" = "Los filtros se propagan a todas las vistas por igual, así puedes ver todo tipo de métricas para lo que sea que quieras filtrar.";
@@ -10389,3 +10389,5 @@
 "finde23.scheduled.unpaid.delete" = "Borrar el registro";
 "finde23.scheduled.unpaid.keep" = "Dejarlo suelto";
 "finde23.pro.trialReminderStep" = "Te avisamos antes de que termine la prueba.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Lo apagas cuando quieras en %1$@. Si no quieres que consulte tu cuenta de Yala, apaga solo «%2$@».";

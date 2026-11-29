@@ -22,6 +22,13 @@ struct WelcomeConversationView: View {
     let providerName: String?
     /// Dónde vivirán los datos: el pie de la tarjeta («En tu iCloud» / «En tu cuenta de Yala»).
     let livesInYalaAccount: Bool
+
+    /// El pie sale del destino de los datos que eligió la bienvenida (el alta con cuenta escribe `.cloud` antes de la
+    /// conversación), nunca de `CloudAuthService.hasSession`: la sesión del llavero sobrevive a una reinstalación y, con
+    /// iCloud, puede ser la de Grupos.
+    static func livesInYalaAccount(storageMode: StorageMode) -> Bool {
+        storageMode == .cloud
+    }
     // **Lo que trajo un resumen de iCloud no se propone** (recorrido de la bienvenida del 13-nov, E01 y E03). Quien
     // recupera sus datos sin el resumen completo pasa por aquí, y con el nombre recordado y la moneda preguntada la
     // conversación iba «a medias». Jürgen: «está bien que vuelva a preguntar, pero entonces que pregunte todo». Así que
@@ -175,6 +182,8 @@ struct WelcomeConversationView: View {
             .font(DS.Typography.caption)
             .foregroundStyle(.white.opacity(0.6))
             .padding(.top, DS.Spacing.xs)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("welcome_chat_destination")
         }
         .padding(DS.Spacing.md)
         .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))

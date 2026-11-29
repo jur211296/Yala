@@ -119,3 +119,39 @@ enum WelcomeGroupsDoorLanding {
         return isArmed
     }
 }
+
+// MARK: - El esqueleto del Panel con la forma de quien ya tiene datos
+
+/// Qué esqueleto pinta el Panel mientras carga (Jürgen, 28-nov-2026). El esqueleto es una copia redactada del Panel tal
+/// como está, y antes de la primera carga el Panel está vacío: quien usa Yala a diario veía al abrir el bloque rosado de
+/// «Crea tu primera cuenta». Esta marca recuerda solo si la última carga terminó con cuentas o registros —un `Bool`,
+/// sin ningún dato personal— y con ella el Panel pinta la forma de un Panel con filas (`PanelDataShapeSkeleton`).
+///
+/// Se corrige sola: una carga sin nada la apaga. Tras «Vaciar datos» el primer arranque puede enseñar una vez la forma con
+/// filas antes del Panel vacío, y se acepta. Bajo XCUITest no se lee del disco (`-uitest-reset` no limpia todos los
+/// `UserDefaults`): se pide con `-uitest-skeleton-had-data`, y sin él sale el esqueleto de siempre.
+enum PanelSkeletonMemory {
+    static let key = "panel.skeleton.hadDataOnLastLoad"
+
+    /// La regla: hay forma de Panel con datos si la carga terminó con alguna cuenta o algún registro.
+    static func hadData(accountCount: Int, transactionCount: Int) -> Bool {
+        accountCount > 0 || transactionCount > 0
+    }
+
+    static func read(_ defaults: UserDefaults = .standard) -> Bool {
+        if UITestHooks.isActive { return ProcessInfo.processInfo.arguments.contains("-uitest-skeleton-had-data") }
+        return defaults.bool(forKey: key)
+    }
+
+    /// `-uitest-panel-skeleton-hold`: deja el esqueleto puesto para medirlo y capturarlo (la carga dura milisegundos).
+    static var holdsForUITest: Bool {
+        UITestHooks.isActive && ProcessInfo.processInfo.arguments.contains("-uitest-panel-skeleton-hold")
+    }
+
+    /// Solo escribe si cambia: corre en cada carga del Panel.
+    static func record(accountCount: Int, transactionCount: Int, defaults: UserDefaults = .standard) {
+        let value = hadData(accountCount: accountCount, transactionCount: transactionCount)
+        guard defaults.bool(forKey: key) != value || defaults.object(forKey: key) == nil else { return }
+        defaults.set(value, forKey: key)
+    }
+}

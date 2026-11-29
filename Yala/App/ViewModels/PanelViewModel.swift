@@ -760,6 +760,8 @@ final class PanelViewModel {
         updateAccountDataWait()
         let ready = !accountDataWait.isWaiting
         if isReady != ready { isReady = ready }
+        // Qué esqueleto pinta el próximo arranque: la forma con filas si hoy hay datos (`PanelSkeletonMemory`).
+        if ready { PanelSkeletonMemory.record(accountCount: accounts.count, transactionCount: transactions.count) }
     }
 
     // MARK: - Espera de la cuenta (card c8i9)

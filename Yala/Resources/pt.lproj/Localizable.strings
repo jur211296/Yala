@@ -2719,7 +2719,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "Em Ajustes, entre em Contas e toque em + para criar uma nova.";
 "tutorials.createAccount.step1.desc" = "No Painel, em Suas finanças, deslize suas contas até o fim e toque em Adicionar.";
-"tutorials.createAccount.step2.desc" = "Preencha os dados da sua nova conta e toque em Salvar.";
+"tutorials.createAccount.step2.desc" = "Preencha os dados da sua nova conta e toque em “Criar conta”.";
 "tutorials.createCategories.step0.desc" = "Em Ajustes, entre em Categorias e toque em + para criar uma nova.";
 "tutorials.createCategories.step1.desc" = "Lembre-se de que sempre deve haver subcategorias associadas a uma categoria para poder criá-la.";
 "tutorials.createCategories.step2.desc" = "Criar subcategorias é tão fácil quanto criar categorias: dê um nome, escolha a necessidade e, se quiser, modifique o ícone.";
@@ -2739,14 +2739,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "No menu, selecione Planejamento e confira se está na aba Pagamentos Agendados. Use o botão + para criar um novo.";
 "tutorials.createScheduledPayments.step1.desc" = "Preencha o nome do seu pagamento, valor, nota (opcional), conta, subcategoria e etiquetas (opcional).";
 "tutorials.createScheduledPayments.step2.desc" = "Selecione o dia do pagamento e a periodicidade. Escolha quando será o primeiro pagamento e ative as notificações se quiser receber um aviso no mesmo dia ou dias antes.";
-"tutorials.createScheduledPayments.step3.desc" = "Em “Mais opções”, ative “É uma assinatura?” se for o caso.";
+"tutorials.createScheduledPayments.step3.desc" = "Na primeira pergunta, a do tipo de pagamento, ative “É uma assinatura” se for o caso.";
 "tutorials.createScheduledPayments.step4.desc" = "Ao tocar em um pagamento agendado, você poderá ver os pagamentos futuros, os já realizados e editá-lo quando quiser.";
-"tutorials.createFavorites.step0.desc" = "Em Novo registro, toque em “Favorito”, abaixo do valor, para salvar como favorito o que você já preencheu.";
+"tutorials.createFavorites.step0.desc" = "Em Novo registro, toque em “···” e escolha “Salvar como favorito” para salvar o que você já preencheu.";
 "tutorials.createFavorites.step1.desc" = "Da próxima vez, toque no favorito na fileira no topo do formulário: os campos que você salvou se preenchem sozinhos.";
 "tutorials.editPanel.step0.desc" = "Vá para a tela principal, onde você vê seu resumo de despesas com todos os widgets disponíveis.";
 "tutorials.editPanel.step1.desc" = "Toque no botão de quadradinhos ao lado de cada seção do Painel para escolher quais widgets ver e em que ordem.";
 "tutorials.editPanel.step2.desc" = "Lembre-se de que você sempre pode voltar à ordem padrão tocando em \"Restaurar layout original\" dentro da personalização.";
-"tutorials.panelFiltering.step0.desc" = "Tire o máximo proveito dos gráficos interativos do Yala. Quase todos os painéis são filtráveis por categoria, necessidade, entre outros. Brinque com eles e encontre o que mais te servir.";
+"tutorials.panelFiltering.step0.desc" = "Tire o máximo proveito dos gráficos interativos do Yala. Quase todos podem ser filtrados por subcategoria, necessidade ou etiqueta, entre outros. Brinque com eles e encontre o que mais te servir.";
 "tutorials.panelFiltering.step1.desc" = "Você conta com uma barra de filtros onde vai ver todos os filtros aplicados. Você pode removê-los individualmente ou todos de uma vez quando quiser.";
 "tutorials.panelFiltering.step2.desc" = "Nas diferentes telas do app, você verá que pode ir filtrando do seu jeito com os gráficos.";
 "tutorials.panelFiltering.step3.desc" = "Os filtros se aplicam a todas as telas por igual, assim você pode ver todo tipo de métrica para o que quiser filtrar.";
@@ -10368,3 +10368,5 @@
 "finde23.scheduled.unpaid.delete" = "Apagar o registro";
 "finde23.scheduled.unpaid.keep" = "Deixar avulso";
 "finde23.pro.trialReminderStep" = "Avisamos você antes do fim do teste.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Desative quando quiser em %1$@. Se não quiser que consulte sua conta do Yala, desative só “%2$@”.";

@@ -710,7 +710,7 @@
 "accessibility.filterScheduledSubscriptions" = "Filtro: suscripciones";
 "accessibility.filters" = "Filtros";
 "accessibility.importingHint" = "Importación en progreso";
-"accessibility.inbox" = "Bandeja de entrada";
+"accessibility.inbox" = "Bandeja";
 "accessibility.invalidThreshold" = "Ingresa un valor de umbral válido";
 "accessibility.maxCurrenciesSelected" = "Cantidad máxima de monedas seleccionada";
 "accessibility.metricBalance" = "Saldo";
@@ -3298,7 +3298,7 @@
 "tutorials.createAccount.step0.desc" = "En Ajustes, entrá en Cuentas y tocá + para crear una nueva.";
 "tutorials.createAccount.step0.title" = "Crea una nueva cuenta";
 "tutorials.createAccount.step1.title" = "O creala desde el Panel";
-"tutorials.createAccount.step2.desc" = "Completa los datos para tu nueva cuenta y toca Guardar.";
+"tutorials.createAccount.step2.desc" = "Completá los datos de tu nueva cuenta y tocá «Crear cuenta».";
 "tutorials.createAccount.step2.title" = "Completa los datos";
 "tutorials.createAccount.title" = "Crear una cuenta";
 "tutorials.createBudgets.completion.desc" = "Con un presupuesto ves al momento cuánto te queda para gastar, y Yala te avisa si te acercás al límite.";
@@ -3326,7 +3326,7 @@
 "tutorials.createFavorites.completion.title" = "Ya sabés cómo usar favoritos";
 "tutorials.createFavorites.intro.desc" = "Guardá gastos frecuentes como atajos: al elegirlos, el formulario se completa solo.";
 "tutorials.createFavorites.intro.title" = "¿Qué son los favoritos?";
-"tutorials.createFavorites.step0.desc" = "En Nuevo registro, tocá «Favorito», debajo del monto, para guardar como favorito lo que llevás escrito.";
+"tutorials.createFavorites.step0.desc" = "En Nuevo registro, tocá «···» y elegí «Guardar como favorito» para guardar lo que llevás escrito.";
 "tutorials.createFavorites.step0.title" = "Crea un favorito";
 "tutorials.createFavorites.step1.desc" = "La próxima vez, tocá el favorito en la fila de arriba del formulario: los campos que guardaste se completan solos.";
 "tutorials.createFavorites.step1.title" = "Úsalo rápidamente";
@@ -3350,7 +3350,7 @@
 "tutorials.createScheduledPayments.step1.desc" = "Completa el nombre de tu pago, monto, nota (opcional), cuenta, subcategoría y etiquetas (opcional).";
 "tutorials.createScheduledPayments.step1.title" = "Completa los datos";
 "tutorials.createScheduledPayments.step2.title" = "Define la recurrencia";
-"tutorials.createScheduledPayments.step3.desc" = "En «Más opciones», activá «¿Es una suscripción?» si lo es.";
+"tutorials.createScheduledPayments.step3.desc" = "En la primera pregunta, la del tipo de pago, activá «Es una suscripción» si lo es.";
 "tutorials.createScheduledPayments.step3.title" = "Marca si es suscripción";
 "tutorials.createScheduledPayments.step4.desc" = "Al tocar un pago planificado podrás ver los futuros pagos, los ya realizados y editarlo cuando quieras.";
 "tutorials.createScheduledPayments.step4.title" = "Gestiona tus pagos";
@@ -3390,14 +3390,14 @@
 "tutorials.inboxApproval.step2.title" = "Guardá varios a la vez";
 "tutorials.inboxApproval.step3.desc" = "Deslizá un borrador para descartarlo, o abrilo para completarlo y aprobarlo cuando quieras.";
 "tutorials.inboxApproval.step3.title" = "Gestiona tu bandeja";
-"tutorials.inboxApproval.title" = "Bandeja de entrada";
+"tutorials.inboxApproval.title" = "Bandeja";
 "tutorials.next" = "Siguiente";
 "tutorials.nextTutorial" = "Siguiente tutorial";
 "tutorials.panelFiltering.completion.desc" = "Combiná filtros para ver justo lo que buscás. Se aplican en todas las pantallas a la vez.";
 "tutorials.panelFiltering.completion.title" = "Ya sabés cómo filtrar";
 "tutorials.panelFiltering.intro.desc" = "Filtra por cuenta, categoría, etiqueta o período para análisis detallado.";
 "tutorials.panelFiltering.intro.title" = "Filtra para encontrar";
-"tutorials.panelFiltering.step0.desc" = "Sacale el máximo provecho a los gráficos interactivos de Yala. Casi todos los paneles son filtrables por categoría, necesidad, entre otros. Jugá con ellos y encontrá lo que más te sirva.";
+"tutorials.panelFiltering.step0.desc" = "Sacale el máximo provecho a los gráficos interactivos de Yala. Casi todos se pueden filtrar por subcategoría, necesidad o etiqueta, entre otros. Jugá con ellos y encontrá lo que más te sirva.";
 "tutorials.panelFiltering.step0.title" = "Toca los gráficos para filtrar";
 "tutorials.panelFiltering.step1.title" = "Revisa la barra de filtros";
 "tutorials.panelFiltering.step2.title" = "Filtra en cada vista";
@@ -9621,3 +9621,5 @@
 "finde23.scheduled.unpaid.delete" = "Borrar el registro";
 "finde23.scheduled.unpaid.keep" = "Dejarlo suelto";
 "finde23.pro.trialReminderStep" = "Te avisamos antes de que termine la prueba.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Lo apagás cuando quieras en %1$@. Si no querés que consulte tu cuenta de Yala, apagá solo «%2$@».";

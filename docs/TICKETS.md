@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (201)
+## Index (203)
 
 | id | status | path |
+| 2026-11-27-arreglos-finde-idioma-bienvenida-y-tutoriales | done | tickets/done/2026-11-27-arreglos-finde-idioma-bienvenida-y-tutoriales.md |
 | 2026-11-27-finde-cuenta-y-gateway | done | tickets/done/2026-11-27-finde-cuenta-y-gateway.md |
 | 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se | backlog | tickets/backlog/2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se.md |
 | 2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande | done | tickets/done/2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande.md |

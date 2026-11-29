@@ -14,13 +14,13 @@
 "correosGuia.copy.detail" = "Tap “Copy address”. You won't see anything change: the address is saved so you can paste it into your email. If you lose it, there's another button to copy it at the top, next to your address.";
 
 "correosGuia.gmail.add.title" = "Add your Yala address in Gmail";
-"correosGuia.gmail.add.detail" = "1. Tap “Open Gmail”. Gmail opens in Safari, on the forwarding section. Sign in if it asks you to.\n2. If you see the mobile version, tap the button in Safari's address bar and choose “Request Desktop Website”.\n3. Tap “Add a forwarding address”.\n4. Press and hold in the box, tap “Paste”, then “Next”.\n5. A window opens: tap “Proceed”, then “OK”.\nDon't select “Forward a copy of incoming mail”: that would send all your email. The filter in step 4 picks out your bank's alerts.";
+"correosGuia.gmail.add.detail" = "1. First time only, in Safari: open mail.google.com, tap the menu button in the address bar (☰), scroll to ‘Website Settings…’ and turn on ‘Use Desktop Website’. Without it, Gmail opens the mobile version, which can’t set up forwarding.\n2. Below, enter your Gmail address and tap ‘Open Gmail’. It opens on the ‘Forwarding and POP/IMAP’ tab. If Google asks you to sign in or to ‘Verify it’s you’, do it with that same account.\n3. Tap ‘Add a forwarding address’, paste your Yala address and tap ‘Next’.\n4. In the window that opens, tap ‘Proceed’ and then ‘OK’.\nIf you don’t land on that tab: tap the gear ⚙ at the top right, ‘See all settings’ and the ‘Forwarding and POP/IMAP’ tab.\nIf Google opens another account or asks you to verify another one: go back to Yala, check your Gmail address below and tap ‘Open Gmail’ again.\nKeep ‘Disable forwarding’ selected: ‘Forward a copy of incoming mail’ would send all your email. The filter in step 4 picks out your bank’s.";
 "correosGuia.gmail.confirm.title" = "Confirm your Yala address in Gmail";
-"correosGuia.gmail.confirm.waiting" = "Gmail sent a confirmation link to your Yala address, and Yala looks for it every few seconds. If you like, tap “Search now”. When it arrives, tap “Confirm on Google”.";
+"correosGuia.gmail.confirm.waiting" = "Gmail sends a confirmation link to your Yala address, and Yala looks for it every few seconds. When it arrives, tap ‘Confirm on Google’.\nIf Gmail says ‘Invalid forwarding address. You already have all incoming mail forwarding to this address’, your address was already confirmed and no new link will come: under ‘Forwarding’ select ‘Disable forwarding’, tap ‘Save Changes’ and then ‘I already confirmed it in Gmail’.\nIf nothing arrives within 2 minutes: in Gmail, next to your Yala address, tap ‘Remove address’, add it again as in step 2 and tap ‘Search now’.";
 "correosGuia.gmail.confirm.code" = "Your Gmail code is %@.\n1. Tap “Copy code”.\n2. Go back to Gmail, to the same forwarding screen.\n3. Paste the code in the confirmation box and tap “Verify”. If you don't see the box, reload the page.";
 "correosGuia.gmail.confirm.link" = "Gmail's confirmation link has arrived.\n1. Tap “Confirm on Google”. A Google page opens; if it asks you to confirm, tap “Confirm”.\n2. Come back to Yala for the next step.";
 "correosGuia.gmail.filter.title" = "Create a filter for your bank's alerts";
-"correosGuia.gmail.filter.detail" = "1. In Gmail, in Safari, type your bank's address in the search bar at the top.\n2. Tap the options button to the right of the search, then “Create filter”.\n3. Check “Forward it to” and choose your Yala address.\n4. Tap “Create filter”.\nIf your bank writes to you from several addresses, repeat these steps for each one.";
+"correosGuia.gmail.filter.detail" = "1. In Gmail, in Safari, tap the options button to the right of the search box (‘Show search options’).\n2. In ‘From’, type your bank’s address and tap ‘Create filter’.\n3. Tick ‘Forward it to’ and choose your Yala address.\n4. Tap ‘Create filter’.\nIf your bank writes from several addresses, repeat these steps for each one.";
 
 "correosGuia.rule.title" = "Create a rule for your bank's alerts";
 "correosGuia.outlook.rule.detail" = "1. Tap “Open Outlook”. Outlook opens in Safari, on the rules section. Sign in if it asks you to.\n2. Tap “Add new rule” and give it a name, for example “Yala”.\n3. For the condition, choose “From” and type your bank's address.\n4. For the action, choose “Forward to” and paste your Yala address.\n5. Tap “Save”.";
@@ -31,3 +31,8 @@
 
 "correosGuia.stepGuide.reopen" = "Back to this step";
 "correosGuia.stepGuide.reopenHint" = "Opens this step again so you can repeat it or finish what was missing.";
+"correosGuia.gmail.account.label" = "Your Gmail address";
+"correosGuia.gmail.account.placeholder" = "name@gmail.com";
+"correosGuia.gmail.account.hint" = "If you have several Google accounts in Safari, enter the one that gets your bank’s alerts: Yala opens Gmail straight in that account.";
+"correosGuia.gmail.confirm.alreadyDone" = "I already confirmed it in Gmail";
+"correosGuia.gmail.confirm.working" = "Forwarded emails are already reaching your Yala address: forwarding is confirmed. Continue with the filter.";

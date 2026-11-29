@@ -2737,7 +2737,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "在设置中进入“账户”，点按 + 新建一个。";
 "tutorials.createAccount.step1.desc" = "在面板的“你的财务”中，把账户滑到最后，点按“添加”。";
-"tutorials.createAccount.step2.desc" = "填写新账户的详情然后点击保存。";
+"tutorials.createAccount.step2.desc" = "填写新账户的详情，然后点击「创建账户」。";
 "tutorials.createCategories.step0.desc" = "在设置中进入“类别”，点按 + 新建一个。";
 "tutorials.createCategories.step1.desc" = "记住:类别必须始终关联子类别才能创建。";
 "tutorials.createCategories.step2.desc" = "创建子类别和创建类别一样简单:取个名字、选择需求,可选地修改图标。";
@@ -2757,14 +2757,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "在菜单选择「计划」并切到「计划付款」标签。用 + 按钮创建一个新付款。";
 "tutorials.createScheduledPayments.step1.desc" = "填写付款名称、金额、备注(可选)、账户、子类别和标签(可选)。";
 "tutorials.createScheduledPayments.step2.desc" = "选择付款日和频率。选择第一次付款时间,如果想在当天或前几天通知,打开通知。";
-"tutorials.createScheduledPayments.step3.desc" = "在「更多选项」中，如果是订阅，请打开「这是订阅吗?」。";
+"tutorials.createScheduledPayments.step3.desc" = "在第一个问题（付款类型）中，如果是订阅，请打开「这是订阅」。";
 "tutorials.createScheduledPayments.step4.desc" = "点击一笔计划付款可查看即将到来的付款、已付款,以及随时编辑。";
-"tutorials.createFavorites.step0.desc" = "在新记录中，点击金额下方的「收藏」，即可将已填写的内容保存为收藏。";
+"tutorials.createFavorites.step0.desc" = "在新记录中，点击「···」并选择「保存为收藏」，即可保存已填写的内容。";
 "tutorials.createFavorites.step1.desc" = "下次在表单顶部的那一行点击收藏，已保存的字段会自动填好。";
 "tutorials.editPanel.step0.desc" = "前往主屏幕,看到所有可用小组件的支出摘要。";
 "tutorials.editPanel.step1.desc" = "点按面板每个版块旁的方格按钮，选择要显示的小组件及其顺序。";
 "tutorials.editPanel.step2.desc" = "记住:在自定义中点击「恢复原始布局」即可恢复默认顺序。";
-"tutorials.panelFiltering.step0.desc" = "充分利用 Yala 的交互式图表。几乎所有面板都可按类别、需求等筛选。多多尝试,找到最适合你的。";
+"tutorials.panelFiltering.step0.desc" = "充分利用 Yala 的交互式图表。几乎所有图表都可按子类别、需求、标签等筛选。多多尝试，找到最适合你的。";
 "tutorials.panelFiltering.step1.desc" = "你有一个筛选栏显示所有已应用的筛选。你随时可以单个移除或一次清除全部。";
 "tutorials.panelFiltering.step2.desc" = "在应用的不同视图中,你都可以通过图表按你的喜好筛选。";
 "tutorials.panelFiltering.step3.desc" = "筛选会等同地传递到所有视图,因此你可以为任意筛选目标看到各种指标。";
@@ -10380,3 +10380,5 @@
 "finde23.scheduled.unpaid.delete" = "删除记录";
 "finde23.scheduled.unpaid.keep" = "保留为独立记录";
 "finde23.pro.trialReminderStep" = "试用结束前我们会提醒你。";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "随时可以在“%1$@”中关闭。如果不想让它查询你的 Yala 账户，只关闭“%2$@”即可。";

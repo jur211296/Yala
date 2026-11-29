@@ -1172,9 +1172,12 @@ struct ContentView: View {
     /// cuenta de Yala; con iCloud se escribe. Los efectos al terminar son los de siempre: es el mismo alta.
     @ViewBuilder
     private var onboardingCover: some View {
+        // El destino lo dice dónde se guardan los datos, no la sesión del llavero: el llavero sobrevive a desinstalar, y
+        // quien vuelve a entrar con iCloud veía «En tu cuenta de Yala» por la sesión vieja (barrido de la build 7).
+        let livesInYalaAccount = WelcomeConversationView.livesInYalaAccount(storageMode: StorageModePersistence.read())
         WelcomeConversationView(
-            providerName: CloudAuthService.shared.hasSession ? CloudAuthService.shared.capturedFullName() : nil,
-            livesInYalaAccount: CloudAuthService.shared.hasSession,
+            providerName: livesInYalaAccount ? CloudAuthService.shared.capturedFullName() : nil,
+            livesInYalaAccount: livesInYalaAccount,
             onCancel: {
                 // Resetea `hasShownWelcomeChooser` para que la bienvenida se vuelva
                 // a presentar (no salta al Chooser automáticamente).
@@ -4860,7 +4863,8 @@ struct MainTabView: View {
                 // Search tab with .search role - pinned to trailing edge.
                 // Hidden past the 5-item limit while a temporary tab is active.
                 if showsSearchTab {
-                    Tab(value: .search, role: .search) {
+                    // Con título propio en el idioma de Yala: sin él, iOS pone «Buscar» en el idioma del teléfono.
+                    Tab(L10n.Tab.search, systemImage: "magnifyingglass", value: .search, role: .search) {
                         GlobalSearchView()
                             .environment(\.isRootPageShown, displayedTab == .search)
                     }

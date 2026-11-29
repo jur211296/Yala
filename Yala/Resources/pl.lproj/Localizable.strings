@@ -2737,7 +2737,7 @@
 // Tutorial step descriptions (re-expanded)
 "tutorials.createAccount.step0.desc" = "W Ustawieniach wejdź w Konta i stuknij +, aby utworzyć nowe.";
 "tutorials.createAccount.step1.desc" = "W Panelu, w sekcji Twoje finanse, przesuń konta do końca i stuknij Dodaj.";
-"tutorials.createAccount.step2.desc" = "Wypełnij szczegóły nowego konta i stuknij Zapisz.";
+"tutorials.createAccount.step2.desc" = "Wypełnij szczegóły nowego konta i stuknij „Utwórz konto”.";
 "tutorials.createCategories.step0.desc" = "W Ustawieniach wejdź w Kategorie i stuknij +, aby utworzyć nową.";
 "tutorials.createCategories.step1.desc" = "Pamiętaj, że kategoria musi mieć przypisane podkategorie, aby można było ją utworzyć.";
 "tutorials.createCategories.step2.desc" = "Tworzenie podkategorii jest tak proste jak tworzenie kategorii: nadaj nazwę, wybierz potrzebę i opcjonalnie zmień ikonę.";
@@ -2757,14 +2757,14 @@
 "tutorials.createScheduledPayments.step0.desc" = "W menu wybierz Planowanie i upewnij się, że jesteś w zakładce Zaplanowane płatności. Użyj przycisku +, aby utworzyć nową.";
 "tutorials.createScheduledPayments.step1.desc" = "Wpisz nazwę płatności, kwotę, notatkę (opcjonalnie), konto, podkategorię i etykiety (opcjonalnie).";
 "tutorials.createScheduledPayments.step2.desc" = "Wybierz dzień płatności i częstotliwość. Wybierz, kiedy nastąpi pierwsza płatność, i włącz powiadomienia, jeśli chcesz przypomnienia tego samego dnia lub kilka dni wcześniej.";
-"tutorials.createScheduledPayments.step3.desc" = "W „Więcej opcji” włącz „Czy to subskrypcja?”, jeśli to subskrypcja.";
+"tutorials.createScheduledPayments.step3.desc" = "W pierwszym pytaniu, o rodzaj płatności, włącz „To subskrypcja”, jeśli to subskrypcja.";
 "tutorials.createScheduledPayments.step4.desc" = "Stukając zaplanowaną płatność, zobaczysz nadchodzące płatności, te już zrealizowane, i będziesz mógł ją edytować w każdej chwili.";
-"tutorials.createFavorites.step0.desc" = "Na ekranie Nowy wpis stuknij „Ulubione” pod kwotą, aby zapisać jako ulubioną to, co już wpisano.";
+"tutorials.createFavorites.step0.desc" = "Na ekranie Nowy wpis stuknij „···” i wybierz „Zapisz jako ulubiony”, aby zapisać to, co już wpisano.";
 "tutorials.createFavorites.step1.desc" = "Następnym razem stuknij ulubioną w rzędzie u góry formularza: zapisane pola wypełnią się same.";
 "tutorials.editPanel.step0.desc" = "Przejdź na ekran główny, gdzie widzisz podsumowanie wydatków ze wszystkimi dostępnymi widżetami.";
 "tutorials.editPanel.step1.desc" = "Stuknij przycisk z kwadracikami obok każdej sekcji Panelu, aby wybrać, które widżety widzieć i w jakiej kolejności.";
 "tutorials.editPanel.step2.desc" = "Pamiętaj, że zawsze możesz wrócić do domyślnej kolejności, dotykając „Przywróć układ domyślny” w personalizacji.";
-"tutorials.panelFiltering.step0.desc" = "Wykorzystaj w pełni interaktywne wykresy Yala. Niemal wszystkie panele można filtrować po kategorii, potrzebie i innych. Pobaw się nimi i znajdź to, co działa najlepiej.";
+"tutorials.panelFiltering.step0.desc" = "Wykorzystaj w pełni interaktywne wykresy Yala. Niemal wszystkie można filtrować po podkategorii, potrzebie, tagu i innych. Pobaw się nimi i znajdź to, co działa najlepiej.";
 "tutorials.panelFiltering.step1.desc" = "Masz pasek filtrów, gdzie zobaczysz wszystkie zastosowane. Możesz je usuwać pojedynczo lub wszystkie naraz w każdej chwili.";
 "tutorials.panelFiltering.step2.desc" = "W różnych widokach aplikacji zobaczysz, że możesz filtrować po swojemu poprzez wykresy.";
 "tutorials.panelFiltering.step3.desc" = "Filtry propagują się do wszystkich widoków, więc widzisz wszelkie wskaźniki dla tego, co chcesz filtrować.";
@@ -10380,3 +10380,5 @@
 "finde23.scheduled.unpaid.delete" = "Usuń wpis";
 "finde23.scheduled.unpaid.keep" = "Zostaw osobno";
 "finde23.pro.trialReminderStep" = "Przypomnimy Ci przed końcem okresu próbnego.";
+
+"arreglosFinde23.aiConsent.decideCloudBody" = "Wyłączysz to w każdej chwili w %1$@. Jeśli nie chcesz, by sprawdzało konto Yala, wyłącz tylko „%2$@”.";

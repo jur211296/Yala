@@ -45,6 +45,9 @@ struct StepGuideStep: Identifiable {
     /// Lo que va bajo el botón del paso activo: un estado que cambia (cuánto falta para volver a buscar) o una salida.
     /// Solo sale en el paso activo, como el botón.
     var footnote: AnyView?
+    /// Una salida más, menos destacada, bajo el botón del paso activo: cuando el paso puede estar ya hecho fuera de Yala
+    /// y el botón principal no lo sabe (la dirección de Gmail que ya estaba confirmada y no manda otro correo).
+    var secondaryAction: Action?
 }
 
 /// La cabecera: qué se hace y con qué datos.
@@ -207,6 +210,20 @@ struct YalaStepGuide<Preview: View>: View {
             if phase == .active {
                 activeButton(for: step, index: index)
                     .padding(.top, DS.Spacing.sm)
+                if let secondary = step.secondaryAction {
+                    Button {
+                        secondary.perform { advance(from: index) }
+                    } label: {
+                        Label(secondary.title, systemImage: secondary.systemImage)
+                            .font(DS.Typography.label)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(theme.accent)
+                    .foregroundStyle(.thAccentText)
+                    .disabled(!secondary.isEnabled)
+                    .accessibilityIdentifier("step_guide_secondary_action")
+                }
                 if let footnote = step.footnote {
                     footnote
                         .padding(.top, DS.Spacing.xs)
