@@ -543,6 +543,17 @@ paths:
   `AdaptiveRowStack`, o el mismo `if dynamicTypeSize.isAccessibilitySize` en línea cuando la fila lleva un
   `Spacer(minLength:)` distinto (el `HStack` de tamaño normal queda idéntico: `VoiceDraftReviewCard`,
   `ScheduledPaymentRowView`, `FavoriteRowView`). Dos botones en una fila van en `ViewThatFits` (fila; si no cabe, uno debajo del otro).
+- **Un modificador que se pone o se quita según un estado rehace la vista que envuelve, y le borra lo que se estaba
+  escribiendo (medido el 2026-11-27, iOS 27.2, PR de Grupos vacío y «Esto leí» en grande).** `if x { v.mod() } else { v }`,
+  un `ViewModifier` con dos ramas o cambiar de variante de `yalaScreenBackground` cambian la ESTRUCTURA de la vista: SwiftUI
+  la trata como otra, monta una nueva con su `@State` de cero y el campo pierde el foco y lo tecleado. En «Esto leí» la
+  tarjeta se rehacía al subir el teclado (la hoja pasaba a «grande» y cambiaba de fondo y de deslizar), y el campo en
+  edición desaparecía; lo cazó `XNativaHojaFotoUITests`. ⇒ **sobre lo editable, un modificador fijo con valor
+  condicional** (`.opacity(grande ? 1 : 0)`, `.padding(grande ? x : 0)`, una capa de fondo fija que solo cambia de
+  opacidad, el modificador del deslizar con UNA estructura encendida o apagada por parámetro); **si de verdad hace falta un
+  `if`, va FUERA del contenedor de lo editable**, nunca entre el campo y la raíz. Moldes: `ImageSelectionView` (capa
+  sólida) y `EstoLeiDeslizableModifier`. Va junto a la del contenido de una hoja que se rehace sin cerrarse (arriba, «Estado»).
+
 - **Cambiar el `foregroundStyle` de un `TextField` mientras tiene el foco no se ve hasta que lo pierde (medido el
   2026-11-01, iOS 27.0).** Un monto que pasaba de gris a rosa al escribir el primer dígito se quedó gris con «240»
   escrito. ⇒ el gris de «sin monto» va en el `prompt` (`Text(verbatim: "0.00").foregroundStyle(.tertiary)`) y el texto

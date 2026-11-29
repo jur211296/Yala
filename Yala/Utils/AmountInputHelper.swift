@@ -72,6 +72,43 @@ enum AmountInputHelper {
         return grouped
     }
 
+    /// Dónde va el cursor después de que `filterAmountInput` reescriba el monto (Jürgen, 28-nov-2026, en su iPhone): al
+    /// escribir el 4.º dígito aparecía la coma de miles y el cursor quedaba un espacio atrás, así que el dígito siguiente
+    /// caía antes del último. Cuenta los dígitos (y el decimal) que quedan DETRÁS del cursor una vez filtrado el texto, y
+    /// lo deja con esos mismos detrás: los separadores de miles que se pusieron o se quitaron no lo mueven, y lo que el
+    /// filtro descarta (un tercer decimal) tampoco cuenta. `caretOffset` y el resultado son posiciones en caracteres
+    /// (`Character`), no en UTF-16.
+    static func caretOffset(afterReformatting original: String, caretOffset: Int, into formatted: String) -> Int {
+        let decimalSeparator = Character(Locale.current.decimalSeparator ?? ".")
+        func isSignificant(_ character: Character) -> Bool { character.isNumber || character == decimalSeparator }
+        let caret = min(max(0, caretOffset), original.count)
+        // Lo que sobrevive delante del cursor es lo que el filtro deja de lo escrito hasta él.
+        let ahead = filterAmountInput(String(original.prefix(caret))).filter(isSignificant).count
+        var behind = max(0, formatted.filter(isSignificant).count - ahead)
+        guard behind > 0 else { return formatted.count }
+        var offset = formatted.count
+        for character in formatted.reversed() {
+            guard behind > 0 else { break }
+            offset -= 1
+            if isSignificant(character) { behind -= 1 }
+        }
+        return offset
+    }
+
+    /// Una posición en UTF-16 pasada a caracteres, acotada al texto. La selección de un `TextField` llega como índice
+    /// de `String`, que puede venir del texto de antes: se lee su posición y se acota, sin tocar el texto con él.
+    static func characterOffset(utf16Offset: Int, in text: String) -> Int {
+        var consumed = 0
+        var characters = 0
+        for character in text {
+            let width = character.utf16.count
+            guard consumed + width <= utf16Offset else { break }
+            consumed += width
+            characters += 1
+        }
+        return characters
+    }
+
     /// Parses a text field value to Double, handling locale grouping and decimal separators.
     static func parseDecimal(_ text: String, locale: Locale = .current) -> Double {
         let grouping = locale.groupingSeparator ?? ","

@@ -7,6 +7,7 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 struct BudgetsWidget: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,23 +50,29 @@ struct BudgetsWidget: View {
     }
 
     var body: some View {
-        Group {
-            if size == .small {
-                smallCardContent
-            } else {
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    headerSection
-                    if budgets.isEmpty {
-                        emptyState
-                    } else {
-                        budgetsList
+        // La pequeña mide como mínimo el alto de su pareja y crece si su contenido lo pide (nombres de dos líneas, el
+        // monto excedido en dos, texto grande). Con el alto fijo, lo que sobraba se repartía arriba y abajo y el par del
+        // Panel lo recortaba: borde superior cortado y «Elegir cuáles» al ras del fondo (pulido de 2.3, 29-nov-2026).
+        SmallCardMinHeightLayout(minHeight: size == .small ? WidgetSize.smallHeight : nil) {
+            Group {
+                if size == .small {
+                    smallCardContent
+                } else {
+                    VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                        headerSection
+                        if budgets.isEmpty {
+                            emptyState
+                        } else {
+                            budgetsList
+                        }
                     }
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .panelCard(small: size == .small)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .panelCard(small: size == .small)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel_budgets_card")
     }
 
     // MARK: - Header
@@ -179,23 +186,29 @@ struct BudgetsWidget: View {
                 smallEmptyState
             } else {
                 let visibleBudgets: [BudgetSummary] = budgets
+                // Con el enlace abajo, los huecos van más justos para que dos filas de una línea quepan en el alto de
+                // la pareja; sin él, los de siempre.
+                let showsChooseWhich = hasBudgetsButNoFavorites && onEditFavorites != nil
 
-                VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-                    PanelSmallWidgetHeader(
-                        title: L10n.WidgetType.budgets,
-                        accessibilityLabel: L10n.Panel.seeMoreHintBudgets,
-                        action: onShowMore,
-                        headerInfoButton: headerInfoButton
-                    )
-                    VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                        ForEach(Array(visibleBudgets.prefix(2))) { summary in
-                            smallBudgetRow(for: summary)
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: showsChooseWhich ? DS.Spacing.md : DS.Spacing.lg) {
+                        PanelSmallWidgetHeader(
+                            title: L10n.WidgetType.budgets,
+                            accessibilityLabel: L10n.Panel.seeMoreHintBudgets,
+                            action: onShowMore,
+                            headerInfoButton: headerInfoButton
+                        )
+                        VStack(alignment: .leading, spacing: showsChooseWhich ? DS.Spacing.sm : DS.Spacing.md) {
+                            ForEach(Array(visibleBudgets.prefix(2))) { summary in
+                                smallBudgetRow(for: summary)
+                            }
                         }
                     }
 
-                    // Sin favoritos, los dos más cerca de su límite y el enlace para elegirlos (UX 2.2 · L9-10).
+                    // Sin favoritos, los dos más cerca de su límite y el enlace para elegirlos (UX 2.2 · L9-10). Va al
+                    // fondo de la tarjeta; antes el `Spacer` sumaba dos huecos de más y el contenido no cabía.
                     if hasBudgetsButNoFavorites, let onEditFavorites {
-                        Spacer(minLength: 0)
+                        Spacer(minLength: DS.Spacing.sm)
                         chooseWhichButton(onEditFavorites)
                     }
                 }
@@ -253,16 +266,22 @@ struct BudgetsWidget: View {
                     }
                     .frame(width: 28, height: 6)
 
-                    // Lo que queda, con su rótulo (UX 2.2 · L9-10): antes era lo gastado, sin decir que lo era.
+                    // Lo que queda, con su rótulo (UX 2.2 · L9-10): antes era lo gastado, sin decir que lo era. La forma
+                    // que cabe la elige `SmallRemainingText`.
                     let remaining = BudgetRemainingLogic.remaining(limit: summary.budget.limitAmount, spent: summary.spent)
                     let isOver = BudgetRemainingLogic.isOver(limit: summary.budget.limitAmount, spent: summary.spent)
-                    Text("\(isOver ? L10n.UXL9.overLabel : L10n.UXL9.remainingLabel) \(AmountPrivacy.text(appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode), hidden: amountsHidden))")
-                        .font(DS.Typography.caption)
+                    let label = isOver ? L10n.UXL9.overLabel : L10n.UXL9.remainingLabel
+                    let figure = AmountPrivacy.text(
+                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode),
+                        hidden: amountsHidden)
+                    let wholeFigure = AmountPrivacy.text(
+                        CurrencyFormattingHelper.currency(
+                            abs(remaining), decimals: 0,
+                            identifier: appPreferences.currencyIdentifier(for: summary.budget.currencyCode),
+                            forceSign: false, isEstimate: false),
+                        hidden: amountsHidden)
+                    SmallRemainingText(label: label, figure: figure, wholeFigure: wholeFigure)
                         .foregroundStyle(isOver ? Color.overBudgetText : Color.secondary)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-
-                    Spacer(minLength: 0)
                 }
             }
         }
@@ -314,5 +333,105 @@ struct BudgetsWidget: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
+    }
+}
+
+// MARK: - Alto de la tarjeta pequeña
+
+/// La tarjeta pequeña mide como mínimo `minHeight` (el alto de su pareja en el Panel) y, si su contenido pide más, lo que
+/// pida. Al colocarla le propone el alto final: así el `Spacer` que baja «Elegir cuáles» y el centrado del vacío siguen
+/// funcionando con el mínimo. Sin mínimo (mediana y grande), se mide y se coloca como siempre.
+private struct SmallCardMinHeightLayout: Layout {
+    let minHeight: CGFloat?
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let card = subviews.first else { return .zero }
+        guard let minHeight else { return card.sizeThatFits(proposal) }
+        let ideal = card.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: proposal.width ?? ideal.width, height: max(minHeight, ideal.height))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard let card = subviews.first else { return }
+        card.place(at: bounds.origin, proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
+// MARK: - «Te pasaste por» de la fila pequeña
+
+/// Qué forma del «Te quedan / Te pasaste por» cabe en la fila de la tarjeta pequeña (pulido de 2.3, 29-nov-2026): la
+/// cifra entera en una línea; si no, sin decimales en una línea; y si tampoco, el rótulo arriba y la cifra entera debajo.
+/// «Te pasaste por S/ 846....» se cortaba, y bajar siempre a dos líneas hacía la tarjeta más alta que su pareja.
+nonisolated enum BudgetSmallRemainingFit: Equatable {
+    case full
+    case whole
+    case twoLines
+
+    /// Lo que encoge la línea antes de cambiar de forma: el mismo de siempre.
+    static let minimumScale: CGFloat = 0.7
+    /// En dos líneas, lo que puede encoger la cifra antes de cortarse (texto de accesibilidad en media columna).
+    static let lastResortScale: CGFloat = 0.5
+
+    /// `fullWidth` y `wholeWidth`: lo que mide cada línea sin encoger. Sin ancho medido aún, la de siempre.
+    static func choice(fullWidth: CGFloat, wholeWidth: CGFloat, available: CGFloat) -> BudgetSmallRemainingFit {
+        guard available > 0 else { return .full }
+        if fullWidth * minimumScale <= available { return .full }
+        if wholeWidth * minimumScale <= available { return .whole }
+        return .twoLines
+    }
+}
+
+/// El texto de la fila pequeña en la forma que cabe. Mide su hueco y lo que ocuparía cada línea con la fuente del
+/// tamaño de texto de la persona. VoiceOver lee siempre la cifra entera.
+private struct SmallRemainingText: View {
+    let label: String
+    let figure: String
+    let wholeFigure: String
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @State private var available: CGFloat = 0
+
+    var body: some View {
+        let font = UIFont.preferredFont(
+            forTextStyle: .caption1,
+            compatibleWith: UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(dynamicTypeSize)))
+        let fit = BudgetSmallRemainingFit.choice(
+            fullWidth: width(of: "\(label) \(figure)", font: font),
+            wholeWidth: width(of: "\(label) \(wholeFigure)", font: font),
+            available: available)
+        Group {
+            switch fit {
+            case .full:
+                oneLine("\(label) \(figure)")
+            case .whole:
+                oneLine("\(label) \(wholeFigure)")
+            case .twoLines:
+                // Con texto grande: el rótulo parte en las líneas que necesite y la cifra va entera si cabe encogida;
+                // si no, sin decimales, y como último recurso encoge más antes de cortarse.
+                let figureFits = width(of: figure, font: font) * BudgetSmallRemainingFit.minimumScale <= available
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: label)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: figureFits ? figure : wholeFigure)
+                        .lineLimit(1)
+                        .minimumScaleFactor(BudgetSmallRemainingFit.lastResortScale)
+                }
+            }
+        }
+        .font(DS.Typography.caption)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: "\(label) \(figure)"))
+    }
+
+    private func oneLine(_ text: String) -> some View {
+        Text(verbatim: text)
+            .lineLimit(1)
+            .minimumScaleFactor(BudgetSmallRemainingFit.minimumScale)
+    }
+
+    private func width(of text: String, font: UIFont) -> CGFloat {
+        ceil((text as NSString).size(withAttributes: [.font: font]).width)
     }
 }
