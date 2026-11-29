@@ -166,6 +166,10 @@ struct PanelView: View {
                 .accessibilityIdentifier("setup_deck_greeting_subtitle")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        // Con texto de accesibilidad el saludo se comía media pantalla y empujaba el mazo hacia abajo (barrido QA antes
+        // de la build 11): crece hasta el mayor tamaño normal y ahí se queda. Sus fuentes son estilos de texto, así que
+        // el tope las alcanza; a tamaño normal no cambia nada.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("setup_deck_greeting")
     }

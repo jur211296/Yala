@@ -4801,6 +4801,20 @@
       "coverage": "xcuitest:YalaUITests/EstoLeiTextoGrandeUITests + unit:YalaTests/ArreglosFinde23Datos/VaciarDatosBorraPagosQueSeRepitenTests,AvisoQueCruzaFinDeMesTests | 2026-11-28 (Arreglos 2.3, 1 de 3): «Vaciar datos» y «Eliminar cuenta» borran lo contestado en «Pagos que se repiten» (comercios descartados y pospuestos en todo borrado de filas; el interruptor con las preferencias) y recargan la copia en memoria; el aviso «N días antes» busca la fecha en el mes de esa fecha (30-nov avisa del 1-dic, 26/28-feb de marzo) y lee lo pagado de ese mes; «Esto leí» con texto de accesibilidad pone la moneda encima del monto, fecha, cuenta y # uno por fila y topa la flecha de «Ver todo». Medido en el iPhone SE (3.ª gen) y el 17 Pro a AX5 (antes 41,5 y 51 pt de monto frente a ~63 de una línea de la descripción; después 82). Mutantes verificados en rojo (mes de hoy, borrado sin las claves, tarjeta vieja).",
       "owner": "frank",
       "lastVerified": "2026-11-28"
+    },
+    {
+      "area": "finde-2-3-pulido-presupuestos-y-textos",
+      "codeGlobs": [
+        "Yala/App/Views/Panel/BudgetsWidget.swift",
+        "Yala/Utils/AmountInputHelper.swift",
+        "Yala/App/Views/Transactions/NewTransactionView.swift",
+        "Yala/App/Views/Panel/PanelView.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/Finde23PulidoUITests + unit:YalaTests/AmountCaretAfterGroupingTests,BudgetSmallRemainingFitTests | 2026-11-29 (pulido 2.3 del fin de semana): el cursor del monto queda con lo mismo detrás al poner la coma de miles (teclear 1049500 daba «1,045,009»; en PEN y USD, borrando y con decimales); la tarjeta pequeña de Presupuestos del Panel mide como mínimo 192 pt y crece si su contenido lo pide (antes el par la recortaba: borde superior cortado y «Elegir cuáles» al ras), y «Te pasaste por» elige cifra entera, sin decimales o dos líneas; el saludo del paso 1 se topa en xxxLarge (en el iPhone SE a AX5, de 393 pt a menos de un cuarto de pantalla); el «≈ S/» con USD, EUR y CHF se mantuvo (capturas). Rojos en la base por el motivo esperado.",
+      "owner": "frank",
+      "lastVerified": "2026-11-29"
     }
   ]
 }
