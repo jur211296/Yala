@@ -72,8 +72,10 @@ final class EstoLeiTextoGrandeUITests: XCTestCase {
         for (name, chip) in [("fecha", date), ("cuenta", account)] {
             XCTAssertTrue(card.insetBy(dx: -0.5, dy: -0.5).contains(chip), "El chip de \(name) \(chip) se sale de la tarjeta \(card).")
         }
-        // Legible: no se queda en el icono. «Cuenta» a AX5 mide bastante más que un icono con media letra.
-        XCTAssertGreaterThan(account.width, account.height * 2.5,
+        // Legible: no se queda en el icono. «Cuenta» a AX5 mide bastante más que un icono con media letra. Se compara con el
+        // alto de UNA línea (el chip de la fecha) y no con el del propio chip: desde el 29-nov-2026 un nombre largo parte
+        // en dos líneas y el chip crece en alto (arreglos chicos, cuenta larga en el SE).
+        XCTAssertGreaterThan(account.width, date.height * 2.5,
                              "El chip de cuenta (\(account.width)×\(account.height)) se quedó en el icono.")
 
         // La captura de los chips: se desplaza la hoja hasta que se ven.

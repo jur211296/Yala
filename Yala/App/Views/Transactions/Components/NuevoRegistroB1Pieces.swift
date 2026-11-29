@@ -149,6 +149,7 @@ struct RecordValueChip: View {
 /// Bandeja). `text == nil` = solo el ícono, cuando la fila no cabe con el texto.
 struct RecordValueChipLabel: View {
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let icon: String
     var iconColor: Color? = nil
     let text: String?
@@ -162,10 +163,13 @@ struct RecordValueChipLabel: View {
                 .foregroundStyle(isSet ? AnyShapeStyle(iconColor ?? .secondary) : AnyShapeStyle(.secondary))
                 .accessibilityHidden(true)
             if let text {
+                // Con texto de accesibilidad, hasta dos líneas antes de cortar: a AX5 en el SE «Cuenta Principal» no cabe en
+                // una y se quedaba en «Cuenta Pri…» (arreglos del 29-nov-2026). Con el texto normal, una, como siempre.
                 Text(text)
                     .font(DS.Typography.label)
                     .foregroundStyle(isSet ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
-                    .lineLimit(1)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: dynamicTypeSize.isAccessibilitySize)
             }
         }
         .padding(.horizontal, DS.FormRow.paddingV)

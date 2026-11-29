@@ -43,13 +43,17 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (197)
+## Index (201)
 
 | id | status | path |
+| 2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se | backlog | tickets/backlog/2026-11-29-nuevo-registro-ax5-chips-bajo-la-barra-en-se.md |
+| 2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande | done | tickets/done/2026-11-28-cuenta-larga-se-corta-en-se-con-texto-grande.md |
+| 2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco | done | tickets/done/2026-11-28-vaciar-datos-no-borra-claves-reenvio-correo-banco.md |
+| 2026-11-28-avisos-14-y-30-dias-de-un-pago-no-llegan | done | tickets/done/2026-11-28-avisos-14-y-30-dias-de-un-pago-no-llegan.md |
 | 2026-11-28-textos-grandes-tendencias-y-aproximados | done | tickets/done/2026-11-28-textos-grandes-tendencias-y-aproximados.md |
 | 2026-11-27-finde-pulido-presupuestos-y-textos | done | tickets/done/2026-11-27-finde-pulido-presupuestos-y-textos.md |
 | 2026-11-27-finde-estadisticas-planificacion-prueba-pro-y-ajustes | done | tickets/done/2026-11-27-finde-estadisticas-planificacion-prueba-pro-y-ajustes.md |
-| 2026-11-28-empujon-fin-de-arranque-rojo-en-suite-completa | backlog | tickets/backlog/2026-11-28-empujon-fin-de-arranque-rojo-en-suite-completa.md |
+| 2026-11-28-empujon-fin-de-arranque-rojo-en-suite-completa | done | tickets/done/2026-11-28-empujon-fin-de-arranque-rojo-en-suite-completa.md |
 | 2026-11-27-arreglos-finde-datos-avisos-y-esto-lei | done | tickets/done/2026-11-27-arreglos-finde-datos-avisos-y-esto-lei.md |
 | 2026-11-27-finde-grupos-telemetria-y-pdf | done | tickets/done/2026-11-27-finde-grupos-telemetria-y-pdf.md |
 | 2026-11-27-arreglos-finde-flujo-de-caja-y-detalles | done | tickets/done/2026-11-27-arreglos-finde-flujo-de-caja-y-detalles.md |

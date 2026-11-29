@@ -1258,6 +1258,9 @@ final class DataWipeService {
         // «Pagos que se repiten»: comercios descartados (con su nombre) y pospuestos. Sin esto, la persona siguiente veía
         // ocultos los comercios que la anterior descartó (lote Arreglos 2.3, 1 de 3).
         RecurringProposalPreferences.Keys.rowDerived.forEach { defaults.removeObject(forKey: $0) }
+        // El reenvío del correo del banco: la dirección dada por preparada, los borradores ya creados y el avance de sus
+        // guías. Sin esto sobrevivían a «Vaciar datos» y la app seguía preguntando al gateway por el correo de antes.
+        BankEmailLocalState.removeAll(from: defaults)
 
         // El estado del servicio de tipos de cambio. Sin esto, `preloadHistoricalIfNeeded` se salta el
         // histórico hasta 30 días después —la key la acaba de escribir el arranque que importó el corpus—
