@@ -187,7 +187,13 @@ final class GroupBackendMembershipService {
             // criterio ANY-row de la familia; la que se devuelve es la CANÓNICA (más antigua por `createdAt`,
             // el mismo criterio de `GroupService.group(for:)` y de `GroupsSyncClient.fetchSplitGroupRows`, o
             // el deep-link aterrizaría en una fila distinta de la que muestra la UI).
+            // Card «Crear grupo inserta antes de leer» (lote 4 de 2.3): las DOS lecturas van ANTES del primer insert, como en
+            // `createPersonGroup`. Con el insert del grupo delante de la lectura del dueño, una lectura que lanza dejaba el grupo
+            // insertado y sin guardar en el contexto COMPARTIDO, y el siguiente `save()` de cualquier pantalla lo subía con el
+            // autor normal: el drain lo capturaba como una edición local (medio alta sucia).
             let zoneRows = try Self.groupRows(zoneID: zoneID, context: context)
+            let memberRows = try Self.memberRows(
+                zoneID: zoneID, memberKey: result.memberKey, context: context)
             if zoneRows.isEmpty {
                 context.insert(group)
             }
@@ -212,9 +218,7 @@ final class GroupBackendMembershipService {
             // OWNER MEMBER — identidad = (zona, `member_key`), la misma que usa el apply del pull
             // (`GroupsSyncClient.fetchSplitMember`). El born-remote deriva su `id` del MISMO
             // `deterministicMemberID`, así que adoptarlo conserva la identidad local; reescribir el `id` de
-            // una fila existente rompería las referencias que ya cuelguen de ella.
-            let memberRows = try Self.memberRows(
-                zoneID: zoneID, memberKey: result.memberKey, context: context)
+            // una fila existente rompería las referencias que ya cuelguen de ella. (Leído arriba, antes del primer insert.)
             if memberRows.isEmpty {
                 // Identidad del namespace BACKEND; `memberKey`/`userID` = el `member_key` del server (= sub);
                 // `cloudKitUserRecordID` se queda "" (separación de canales — el sub jamás contamina CloudKit).
@@ -435,6 +439,11 @@ final class GroupBackendMembershipService {
 
     // MARK: - Resolución por identidad (post-`await`)
 
+    /// Seam SOLO de tests: la lectura del miembro por (zona, `member_key`) lanza, como un store que no se deja leer. Lanza un
+    /// `CocoaError` y no un error propio, para que el test pase solo si el `catch` real lo recorre. ESTÁTICO: resetéalo en
+    /// `defer` (las suites de este service van `.serialized`). Molde `GroupMerkleProjection._testThrowOnLeafFetchOf`.
+    static var _testThrowOnMemberFetch = false
+
     /// TODAS las filas de la zona, `createdAt` ASC. SIN truncar a una: existen `SplitGroup` distintos con el
     /// mismo `cloudKitZoneID` (`SplitGroupDeduplicationService`) y elegir una arbitraria es justo el molde
     /// que esta familia de fixes retiró. Gemelo de `GroupsSyncClient.fetchSplitGroupRows`.
@@ -451,7 +460,8 @@ final class GroupBackendMembershipService {
     private static func memberRows(
         zoneID: String, memberKey: String, context: ModelContext
     ) throws -> [SplitMember] {
-        try context.fetch(FetchDescriptor<SplitMember>(
+        if _testThrowOnMemberFetch { throw CocoaError(.fileReadCorruptFile) }
+        return try context.fetch(FetchDescriptor<SplitMember>(
             predicate: #Predicate { $0.groupZoneID == zoneID && $0.memberKey == memberKey }))
     }
 
