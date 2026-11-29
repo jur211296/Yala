@@ -10360,3 +10360,23 @@
 "avisoBanco.digitos.detalle" = "De volgende keer dat er een bericht van die kaart binnenkomt, wordt deze rekening automatisch gekozen.";
 "avisoBanco.digitos.guardar" = "Opslaan";
 "avisoBanco.digitos.guardado" = "Opgeslagen: de volgende keer wordt hij automatisch gekozen.";
+
+/* Lote 5 de 2.3 (28-nov-2026): Estadísticas con pocos datos, deshacer «Apuntar», «Ya no está pagado» y el aviso de la prueba de Pro */
+"finde23.stats.variationNew" = "Nieuw";
+"finde23.stats.weekday.waitTitle %@" = "Beschikbaar op %@";
+"finde23.stats.weekday.waitBody %d" = "Om te weten op welke dag je het meest uitgeeft, zijn 4 weken aan invoer nodig. Je hebt er %d van 4.";
+"finde23.stats.weekday.shortCaption %d" = "In deze %d dagen gaf je uit";
+"finde23.stats.weekday.priciestOnce %@ %@" = "Je gaf het meest uit op %1$@: %2$@. Het was één dag.";
+"finde23.stats.weekday.priciestFew %@ %@ %d" = "Je gaf het meest uit op %1$@: gemiddeld %2$@, over %3$d dagen.";
+"finde23.stats.highestDay.once %@" = "%@ · één dag";
+"finde23.stats.highestDay.few %@ %d" = "%1$@ · gemiddelde van %2$d dagen";
+"finde23.stats.cashFlowSurplusSoFar %d" = "Je inkomsten dekken %d%% van wat je tot nu toe uitgaf: je staat in de plus.";
+"finde23.stats.cashFlowDeficitSoFar %d" = "Je inkomsten dekken %d%% van wat je tot nu toe uitgaf: je gaf meer uit dan er binnenkwam.";
+"finde23.scheduled.recorded %@ %@" = "Je hebt %1$@ vastgelegd op %2$@";
+"finde23.scheduled.recordedNoAccount %@" = "Je hebt %@ vastgelegd";
+"finde23.scheduled.unpaid.titleExpense" = "Wat doen we met de uitgave?";
+"finde23.scheduled.unpaid.titleIncome" = "Wat doen we met de inkomsten?";
+"finde23.scheduled.unpaid.message %@" = "Deze betaling telt niet meer als betaald. Verwijderen we de invoer van %@ of houden we die los, zonder deze betaling?";
+"finde23.scheduled.unpaid.delete" = "Invoer verwijderen";
+"finde23.scheduled.unpaid.keep" = "Los houden";
+"finde23.pro.trialReminderStep" = "We herinneren je voordat de proefperiode eindigt.";

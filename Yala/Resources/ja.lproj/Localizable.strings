@@ -10360,3 +10360,23 @@
 "avisoBanco.digitos.detalle" = "次回このカードのお知らせが届いたとき、この口座が自動で選ばれます。";
 "avisoBanco.digitos.guardar" = "保存";
 "avisoBanco.digitos.guardado" = "保存しました：次回は自動で選ばれます。";
+
+/* Lote 5 de 2.3 (28-nov-2026): Estadísticas con pocos datos, deshacer «Apuntar», «Ya no está pagado» y el aviso de la prueba de Pro */
+"finde23.stats.variationNew" = "新規";
+"finde23.stats.weekday.waitTitle %@" = "%@に表示されます";
+"finde23.stats.weekday.waitBody %d" = "一番お金を使う曜日を知るには、4週間分の記録が必要です。現在%d/4週です。";
+"finde23.stats.weekday.shortCaption %d" = "この%d日間の支出";
+"finde23.stats.weekday.priciestOnce %@ %@" = "一番使ったのは%1$@：%2$@。1日だけのデータです。";
+"finde23.stats.weekday.priciestFew %@ %@ %d" = "一番使ったのは%1$@：平均%2$@（%3$d日分）。";
+"finde23.stats.highestDay.once %@" = "%@・1日のみ";
+"finde23.stats.highestDay.few %@ %d" = "%1$@・%2$d日の平均";
+"finde23.stats.cashFlowSurplusSoFar %d" = "収入はこれまでの支出の%d%%をカバー：プラスです。";
+"finde23.stats.cashFlowDeficitSoFar %d" = "収入はこれまでの支出の%d%%をカバー：入ってきた額より多く使っています。";
+"finde23.scheduled.recorded %@ %@" = "%2$@に%1$@を記録しました";
+"finde23.scheduled.recordedNoAccount %@" = "%@を記録しました";
+"finde23.scheduled.unpaid.titleExpense" = "この支出をどうしますか？";
+"finde23.scheduled.unpaid.titleIncome" = "この収入をどうしますか？";
+"finde23.scheduled.unpaid.message %@" = "この支払いは支払済みとして扱われなくなります。%@の記録を削除しますか？それともこの支払いと切り離して残しますか？";
+"finde23.scheduled.unpaid.delete" = "記録を削除";
+"finde23.scheduled.unpaid.keep" = "切り離して残す";
+"finde23.pro.trialReminderStep" = "トライアル終了前にお知らせします。";

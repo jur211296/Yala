@@ -9592,3 +9592,23 @@
 "avisoBanco.digitos.detalle" = "Next time an alert from that card arrives, this account will be picked automatically.";
 "avisoBanco.digitos.guardar" = "Save";
 "avisoBanco.digitos.guardado" = "Saved: next time it’s picked automatically.";
+
+/* Lote 5 de 2.3 (28-nov-2026): Estadísticas con pocos datos, deshacer «Apuntar», «Ya no está pagado» y el aviso de la prueba de Pro */
+"finde23.stats.variationNew" = "New";
+"finde23.stats.weekday.waitTitle %@" = "Available on %@";
+"finde23.stats.weekday.waitBody %d" = "To know which day you spend the most, Yala needs 4 weeks of records. You have %d of 4.";
+"finde23.stats.weekday.shortCaption %d" = "In these %d days you spent";
+"finde23.stats.weekday.priciestOnce %@ %@" = "You spent the most on %1$@: %2$@. It was a single day.";
+"finde23.stats.weekday.priciestFew %@ %@ %d" = "You spent the most on %1$@: %2$@ on average, over %3$d days.";
+"finde23.stats.highestDay.once %@" = "%@ · a single day";
+"finde23.stats.highestDay.few %@ %d" = "%1$@ · average of %2$d days";
+"finde23.stats.cashFlowSurplusSoFar %d" = "Your income covers %d%% of what you've spent so far: you're in the green.";
+"finde23.stats.cashFlowDeficitSoFar %d" = "Your income covers %d%% of what you've spent so far: you've spent more than came in.";
+"finde23.scheduled.recorded %@ %@" = "You recorded %1$@ in %2$@";
+"finde23.scheduled.recordedNoAccount %@" = "You recorded %@";
+"finde23.scheduled.unpaid.titleExpense" = "What should we do with the expense?";
+"finde23.scheduled.unpaid.titleIncome" = "What should we do with the income?";
+"finde23.scheduled.unpaid.message %@" = "This payment will no longer count as paid. Should we delete the %@ record or keep it on its own, without this payment?";
+"finde23.scheduled.unpaid.delete" = "Delete the record";
+"finde23.scheduled.unpaid.keep" = "Keep it on its own";
+"finde23.pro.trialReminderStep" = "We'll remind you before the trial ends.";

@@ -49,4 +49,7 @@ enum ProfileDestination: Hashable {
     case yalaAccount
     /// «Tu IA» (2.3, «Conecta tu IA»): conectar Claude, ChatGPT o Grok, qué puede hacer y desconectarla. Gratis.
     case conectaTuIA
+    /// «Pagos que se repiten» (lote 5 de 2.3): el interruptor de las propuestas y lo descartado, donde lo pone la
+    /// definición. La misma pantalla que abren la tarjeta y el pie de Pagos planificados.
+    case recurringProposals
 }

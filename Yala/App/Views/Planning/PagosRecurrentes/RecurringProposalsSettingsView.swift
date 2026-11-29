@@ -3,49 +3,64 @@
 //  Yala
 //
 //  «Pagos que se repiten» (lote S1): apagar las propuestas y arrepentirse de lo descartado. La definición la pone en
-//  Ajustes; mientras esa fila no existe se abre desde la tarjeta y desde el pie de Pagos planificados (Paso 0, D4).
+//  Ajustes, y desde el lote 5 de 2.3 tiene ahí su fila (Ajustes › Organización), empujada en la pila de Ajustes. La
+//  tarjeta y el pie de Pagos planificados la siguen abriendo en hoja, con su «Listo».
 //
 
 import SwiftUI
 
 struct RecurringProposalsSettingsView: View {
+    /// En hoja (la tarjeta y el pie de Pagos planificados) lleva su pila y «Listo»; empujada en Ajustes, la pila es la de
+    /// Ajustes y se vuelve con su «‹».
+    enum Presentation { case sheet, pushed }
+
     @Environment(\.dismiss) private var dismiss
     @State private var isEnabled = RecurringProposalPreferences.shared.isEnabled
+    var presentation: Presentation = .sheet
 
     private var preferences: RecurringProposalPreferences { .shared }
 
     var body: some View {
-        NavigationStack {
-            YalaSettingsList {
-                YalaSettingsSection {
-                    YalaSettingsToggleRow(
-                        PagosRecurrentesText.settingsToggle,
-                        isOn: $isEnabled
-                    )
-                    .accessibilityIdentifier("recurring_settings_toggle")
-                    .onChange(of: isEnabled) { _, enabled in preferences.setEnabled(enabled) }
-                } footer: {
-                    Text(PagosRecurrentesText.settingsFooter)
-                }
-
-                if !preferences.dismissed.isEmpty {
-                    YalaSettingsSection(PagosRecurrentesText.settingsDismissed) {
-                        ForEach(preferences.dismissed) { entry in
-                            dismissedRow(entry)
+        switch presentation {
+        case .sheet:
+            NavigationStack {
+                content
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            YalaToolbarTextButton(PagosRecurrentesText.settingsDone) { dismiss() }
+                                .accessibilityIdentifier("recurring_settings_done")
                         }
+                    }
+            }
+        case .pushed:
+            content
+        }
+    }
+
+    private var content: some View {
+        YalaSettingsList {
+            YalaSettingsSection {
+                YalaSettingsToggleRow(
+                    PagosRecurrentesText.settingsToggle,
+                    isOn: $isEnabled
+                )
+                .accessibilityIdentifier("recurring_settings_toggle")
+                .onChange(of: isEnabled) { _, enabled in preferences.setEnabled(enabled) }
+            } footer: {
+                Text(PagosRecurrentesText.settingsFooter)
+            }
+
+            if !preferences.dismissed.isEmpty {
+                YalaSettingsSection(PagosRecurrentesText.settingsDismissed) {
+                    ForEach(preferences.dismissed) { entry in
+                        dismissedRow(entry)
                     }
                 }
             }
-            .yalaScreenBackground(.subtle)
-            .navigationTitle(PagosRecurrentesText.settingsTitle)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    YalaToolbarTextButton(PagosRecurrentesText.settingsDone) { dismiss() }
-                        .accessibilityIdentifier("recurring_settings_done")
-                }
-            }
         }
+        .yalaScreenBackground(.subtle)
+        .navigationTitle(PagosRecurrentesText.settingsTitle)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     private func dismissedRow(_ entry: RecurringProposalPreferences.DismissedEntry) -> some View {

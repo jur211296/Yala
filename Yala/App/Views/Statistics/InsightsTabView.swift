@@ -583,7 +583,7 @@ struct InsightsTabView: View {
                     icon: "calendar.circle.fill",
                     label: L10n.Insights.highestAvgWeekday,
                     value: bestDay.weekdayName.capitalized,
-                    secondary: appPreferences.currency(bestDay.average, currencyCode: defaultCurrencyCode)
+                    secondary: highestDayDetail(bestDay)
                 )
             }
             if let highest = stats.highestExpense {
@@ -604,6 +604,20 @@ struct InsightsTabView: View {
             }
         }
         .accessibilityIdentifier("insights_figures")
+    }
+
+    /// El detalle de «Día de más gasto»: con menos de cuatro apariciones de ese día en el período, cuántas fueron
+    /// («S/ 2,314 · un solo día»), para no presentar como costumbre lo que pasó una vez (decisión 27 de 2.3, F2).
+    private func highestDayDetail(_ day: HighestAvgWeekdayInfo) -> String {
+        switch day.dayOccurrences {
+        case 1:
+            return L10n.Finde23.highestDayOnce(appPreferences.currency(day.total, currencyCode: defaultCurrencyCode))
+        case 2..<4:
+            return L10n.Finde23.highestDayFew(
+                appPreferences.currency(day.average, currencyCode: defaultCurrencyCode), day.dayOccurrences)
+        default:
+            return appPreferences.currency(day.average, currencyCode: defaultCurrencyCode)
+        }
     }
 
     /// «Promedio diario» en celda chica, con su variación debajo si la hay.

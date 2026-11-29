@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Compact chip showing percentage variation (e.g., "+12.5%", "-3.2%", "N/A")
+/// Compact chip showing percentage variation (e.g., "+12.5%", "-3.2%", «Nueva»)
 struct VariationChip: View {
 
     // MARK: - Settings
@@ -18,14 +18,15 @@ struct VariationChip: View {
 
     // MARK: - Properties
 
-    /// The variation percentage (nil shows "N/A" or hides based on showNAWhenNil)
+    /// The variation percentage (nil: «Nueva» in a row or nothing, based on showNAWhenNil and size)
     let variation: Double?
 
     /// Size of the chip
     var size: ChipSize = .small
 
-    /// If true, shows "N/A" when variation is nil. If false, hides completely.
-    /// Use true for row items (categories, etc.), false for headers.
+    /// Sin nada en el período anterior: con `true`, una fila (`.small`) dice «Nueva» y una cabecera (`.medium`) no pinta
+    /// nada. Hasta el lote 5 de 2.3 las dos decían «N/A» (decisión 27 de la revisión 2.3, F2: con una semana de datos,
+    /// cada fila de Estadísticas decía «N/A»). Con `false`, nada.
     var showNAWhenNil: Bool = false
 
     /// If true, colors are inverted for expense context:
@@ -128,22 +129,15 @@ struct VariationChip: View {
                 .accessibilityLabel(Self.accessibilityText(for: variation))
         } else if showNAWhenNil && usesWords {
             wordChip(L10n.UXL18.changeNew)
-        } else if showNAWhenNil {
-            // Show "N/A" for items without previous data (when comparison is active)
-            Text("N/A")
-                .font(size.font)
-                .foregroundStyle(DS.Semantic.disabledForeground)
-                .padding(.horizontal, size.horizontalPadding)
-                .padding(.vertical, size.verticalPadding)
-                .background(
-                    Capsule()
-                        .fill(DS.Semantic.neutralBackground)
-                )
+        } else if showNAWhenNil && size == .small {
+            // Una categoría, subcategoría o necesidad sin gasto en el período anterior: «Nueva» (F2).
+            wordChip(L10n.Finde23.variationNew)
+                .accessibilityIdentifier("variation_chip_new")
         }
-        // When variation is nil and showNAWhenNil is false, show nothing (for headers)
+        // Una cabecera de total sin período anterior no tiene comparación que enseñar: nada (antes, «N/A»).
     }
 
-    /// «igual» / «nuevo»: el mismo gris que «N/A», sin color de bueno o malo.
+    /// «igual» / «nuevo» / «Nueva»: gris, sin color de bueno o malo.
     private func wordChip(_ text: String) -> some View {
         Text(text)
             .font(size.font)

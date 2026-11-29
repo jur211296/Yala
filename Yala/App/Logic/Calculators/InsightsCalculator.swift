@@ -95,6 +95,11 @@ struct HighestExpenseInfo {
 struct HighestAvgWeekdayInfo {
     let weekdayName: String
     let average: Double
+    /// Cuántas veces salió ese día en el período: con menos de cuatro, Resumen lo dice («un solo día», «promedio de 3
+    /// días»; decisión 27 de 2.3, F2). Cuatro por defecto: lo que se construya sin él se lee como hasta ahora.
+    var dayOccurrences: Int = WeekdayDataSufficiency.requiredDays / 7
+    /// Lo gastado ese día del período en total (con una sola aparición es la cifra que se enseña).
+    var total: Double = 0
 }
 
 struct Commitments {
@@ -393,7 +398,9 @@ struct InsightsCalculator {
             guard let best = weekdaySpending.max(by: { $0.average < $1.average }), best.average > 0 else { return nil }
             let symbols = Calendar.current.weekdaySymbols
             guard best.weekday >= 1, best.weekday <= 7 else { return nil }
-            return HighestAvgWeekdayInfo(weekdayName: symbols[best.weekday - 1], average: best.average)
+            return HighestAvgWeekdayInfo(
+                weekdayName: symbols[best.weekday - 1], average: best.average,
+                dayOccurrences: best.dayOccurrences, total: best.total)
         }()
 
         // Quick Stats

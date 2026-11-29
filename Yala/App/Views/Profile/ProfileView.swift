@@ -1415,6 +1415,8 @@ struct ProfileView: View {
                 ComerciosEnComunAjustesView()
             case .conectaTuIA:
                 ConectaTuIAView()
+            case .recurringProposals:
+                RecurringProposalsSettingsView(presentation: .pushed)
             case .permissions:
                 PermissionsSettingsView()
             case .usageMode:
@@ -1480,7 +1482,7 @@ struct ProfileView: View {
              .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode:
             true
         case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .comerciosEnComun,
-             .storageMode, .conectaTuIA,
+             .storageMode, .conectaTuIA, .recurringProposals,
              .yalaAccount:
             false
         }
@@ -1638,6 +1640,13 @@ struct ProfileView: View {
                     icon: "star.fill", title: L10n.Lote23Chico.favoriteRecords, iconColor: .yellow,
                     destination: .favorites)
                     .accessibilityIdentifier("profile_favorites")
+                // «Pagos que se repiten» (lote 5 de 2.3): el interruptor de las propuestas y lo descartado, donde lo pone
+                // la definición. La tarjeta y el pie de Pagos planificados siguen abriendo la misma pantalla.
+                SubsectionDivider()
+                profileRow(
+                    icon: "repeat", title: PagosRecurrentesText.settingsTitle, iconColor: .teal,
+                    destination: .recurringProposals)
+                    .accessibilityIdentifier("profile_recurring_proposals")
             }
         }
             Text(L10n.Lote23Chico.organizationFooter)
