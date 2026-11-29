@@ -1,7 +1,5 @@
 import type { Context } from "hono";
 import type { Env } from "../env";
-import { conReintentoD1 } from "../d1-reintento";
-import { getAccountEntitlement, isAccountProActive } from "../db";
 import { jsonError } from "../errors";
 import { requireUserAndAttest } from "../groups/routes";
 import { formatAddress, mailConfig } from "./address";
@@ -12,7 +10,6 @@ import {
   listDrafts,
   parseMailContext,
   saveMailContext,
-  TRIAL_LIMIT,
   type MailAddressRow,
 } from "./store";
 
@@ -20,7 +17,7 @@ import {
  * Rutas de la app para el correo del banco. Guard: `requireUserAndAttest` (datos financieros personales, como
  * `/sync/*`); el `user_id` sale SIEMPRE del JWT, nunca del cuerpo.
  *
- *   POST /mail/address        → crea (si hace falta) y devuelve la dirección, el cupo y la confirmación de Gmail.
+ *   POST /mail/address        → crea (si hace falta) y devuelve la dirección y la confirmación de Gmail.
  *   GET  /mail/drafts         → los movimientos leídos que esperan a la app.
  *   POST /mail/drafts/ack     → {ids:[…]} la app ya los creó en su Bandeja: se borran del servidor.
  *   POST /mail/context        → los nombres de subcategorías y cuentas para que la lectura proponga (2.3). Solo nombres,
@@ -28,14 +25,21 @@ import {
  */
 type Ctx = Context<{ Bindings: Env }>;
 
-export function addressBody(row: MailAddressRow, env: Env, pro: boolean, now = Date.now()): Record<string, unknown> {
+/**
+ * El correo del banco es gratis y sin cupo desde el 2026-11-29. Las builds de 2.3 ya repartidas por TestFlight decodifican
+ * `pro`, `trial_limit`, `trial_used` y `skipped_quota` como OBLIGATORIOS (sin ellos no pintan la dirección), así que se
+ * siguen mandando con los valores que en esas builds no enseñan cupo agotado, «sin leerse» ni «Ver Yala Pro»: con
+ * `pro: true` su `BankEmailCopy.quotaLine` sale por la primera rama y el botón del paywall exige `!pro`. El límite va
+ * además fuera de alcance por si una build mirara el cupo sin `pro`. La app nueva no lee ninguno de los cuatro.
+ */
+export const LEGACY_COMPAT_QUOTA = { pro: true, trial_limit: 2_147_483_647, trial_used: 0, skipped_quota: 0 } as const;
+
+/** El tercer parámetro (el Pro de la cuenta) ya no decide nada; se conserva para no cambiar a quien lo llama. */
+export function addressBody(row: MailAddressRow, env: Env, _pro = true, now = Date.now()): Record<string, unknown> {
   const gmailFresh = row.gmail_code_at !== null && now - row.gmail_code_at < GMAIL_CODE_TTL_MS;
   return {
     address: formatAddress(row.code, mailConfig(env)),
-    pro,
-    trial_limit: TRIAL_LIMIT,
-    trial_used: Math.min(row.trial_used, TRIAL_LIMIT),
-    skipped_quota: row.skipped_quota,
+    ...LEGACY_COMPAT_QUOTA,
     last_received_at_ms: row.last_received_at,
     // Solo con código: la build 8 decodifica `code` como obligatorio, y un `null` le tumbaría la dirección entera.
     gmail_confirmation: gmailFresh && row.gmail_code !== null ? { code: row.gmail_code, received_at_ms: row.gmail_code_at } : null,
@@ -48,10 +52,7 @@ export async function handleMailAddress(c: Ctx): Promise<Response> {
   const auth = await requireUserAndAttest(c);
   if (auth instanceof Response) return auth;
   const row = await getOrCreateAddress(c.env, auth.sub);
-  // El derecho Pro con el mismo reintento ante D1 saturada que el resto del correo (`store.ts`, `d1`).
-  const ent = await conReintentoD1(() => getAccountEntitlement(c.env, auth.sub), { etiqueta: "mail-entitlement" });
-  const pro = isAccountProActive(ent);
-  return c.json(addressBody(row, c.env, pro));
+  return c.json(addressBody(row, c.env));
 }
 
 export async function handleMailDrafts(c: Ctx): Promise<Response> {

@@ -2,7 +2,9 @@
 //  L10n+BankEmail.swift
 //  Yala
 //
-//  «Correo del banco» (2.3): la dirección de reenvío, el cupo de prueba y las guías de Gmail, Outlook e iCloud Mail.
+//  «Correo del banco» (2.3): la dirección de reenvío y las guías de Gmail, Outlook e iCloud Mail. Sin cupo desde el
+//  2026-11-29: las claves del cupo (`bankEmail.seePro`, `.proLine`, `.trialExhausted`, `.skipped`, `.trialUsed`) ya no
+//  tienen accesor y se borran de los 16 idiomas en `tickets/backlog/2026-11-29-textos-sin-uso-cupo-correo-banco.md`.
 //
 
 import Foundation
@@ -33,11 +35,8 @@ extension L10n {
         static var retry: String { bankEmailString("bankEmail.retry") }
         static var copyAddress: String { bankEmailString("bankEmail.copyAddress") }
         static var copied: String { bankEmailString("bankEmail.copied") }
-        static var seePro: String { bankEmailString("bankEmail.seePro") }
         static var guidesCaption: String { bankEmailString("bankEmail.guidesCaption") }
         static var privacyFooter: String { bankEmailString("bankEmail.privacyFooter") }
-        static var proLine: String { bankEmailString("bankEmail.proLine") }
-        static var trialExhausted: String { bankEmailString("bankEmail.trialExhausted") }
         static var guarantee: String { bankEmailString("bankEmail.guarantee") }
         static var copyCode: String { bankEmailString("bankEmail.copyCode") }
         static var checkCode: String { bankEmailString("bankEmail.checkCode") }
@@ -47,8 +46,6 @@ extension L10n {
         static var gmailGaveUpOffline: String { bankEmailString("bankEmail.gmailGaveUpOffline") }
         static func gmailNotYet(_ seconds: Int) -> String { String(format: bankEmailString("bankEmail.gmailNotYet"), seconds) }
         static func gmailSearchFailed(_ seconds: Int) -> String { String(format: bankEmailString("bankEmail.gmailSearchFailed"), seconds) }
-        static func skipped(_ count: Int) -> String { String(format: bankEmailString("bankEmail.skipped"), count) }
-        static func trialUsed(_ used: Int, _ limit: Int) -> String { String(format: bankEmailString("bankEmail.trialUsed"), used, limit) }
         static func guideTitle(_ provider: String) -> String { String(format: bankEmailString("bankEmail.guideTitle"), provider) }
         static func openProvider(_ provider: String) -> String { String(format: bankEmailString("bankEmail.openProvider"), provider) }
     }

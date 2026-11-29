@@ -109,24 +109,8 @@ struct BankEmailGatesTests {
     }
 }
 
-@Suite("Correo del banco · la línea del cupo")
-struct BankEmailCopyTests {
-    private func info(pro: Bool, used: Int, skipped: Int = 0) throws -> BankEmailAddressInfo {
-        let json = """
-        {"address":"auto+abcdefghjk@yalainbox.com","pro":\(pro),"trial_limit":5,"trial_used":\(used),
-         "skipped_quota":\(skipped),"last_received_at_ms":null,"gmail_confirmation":null}
-        """
-        return try JSONDecoder().decode(BankEmailAddressInfo.self, from: Data(json.utf8))
-    }
-
-    @Test func pro_trialEnCurso_yAgotado() throws {
-        #expect(BankEmailCopy.quotaLine(try info(pro: true, used: 5)) == L10n.BankEmail.proLine)
-        #expect(BankEmailCopy.quotaLine(try info(pro: false, used: 2)) == L10n.BankEmail.trialUsed(2, 5))
-        #expect(BankEmailCopy.quotaLine(try info(pro: false, used: 5)) == L10n.BankEmail.trialExhausted)
-        #expect(BankEmailCopy.quotaLine(try info(pro: false, used: 5, skipped: 3))
-                == L10n.BankEmail.trialExhausted + " " + L10n.BankEmail.skipped(3))
-    }
-}
+// La suite «la línea del cupo» se retiró el 2026-11-29 con el cupo (correo del banco gratis y sin límite): lo que la
+// pantalla ya no enseña lo fija `CorreoBancoGratis/CorreoBancoGratisTests.swift`.
 
 // MARK: - Transporte
 
@@ -182,8 +166,8 @@ struct BankEmailClientTests {
     @Test func leeLaDireccion_yElCodigoDeGmail() async throws {
         let session = MailStubSession()
         session.body = Data("""
-        {"address":"auto+abcdefghjk@yalainbox.com","pro":false,"trial_limit":5,"trial_used":1,"skipped_quota":0,
-         "last_received_at_ms":1793800000000,"gmail_confirmation":{"code":"123456789","received_at_ms":1793800000000}}
+        {"address":"auto+abcdefghjk@yalainbox.com","last_received_at_ms":1793800000000,
+         "gmail_confirmation":{"code":"123456789","received_at_ms":1793800000000}}
         """.utf8)
         let client = BankEmailClient(baseURL: base, tokenProvider: { "jwt" }, urlSession: session)
         let info = try await client.address()

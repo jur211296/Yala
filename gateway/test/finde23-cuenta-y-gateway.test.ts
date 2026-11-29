@@ -172,24 +172,24 @@ describe("correo del banco · D1 saturada (punto 4)", () => {
     expect(d1.sqlite.prepare("SELECT count(*) AS n FROM mail_drafts").get()).toEqual({ n: 1 });
   });
 
-  it("POST /mail/address: la dirección se crea UNA vez aunque el alta se sature, y el Pro también reintenta", async () => {
+  // Desde el 2026-11-29 la ruta ya no lee el derecho Pro (correo gratis y sin cupo, `correo-banco-gratis.test.ts`):
+  // queda la mitad del alta, y que la ruta no toque `account_entitlements`.
+  it("POST /mail/address: la dirección se crea UNA vez aunque el alta se sature", async () => {
     const d1 = mailD1Saturable();
-    // Falla la primera inserción y la primera lectura del derecho Pro.
     let insertFallo = false;
-    let proFallo = false;
-    d1.saturarPrimeras(2, (op, sql) => {
+    d1.saturarPrimeras(1, (op, sql) => {
       if (!insertFallo && sql.startsWith("INSERT OR IGNORE INTO mail_addresses")) return (insertFallo = true);
-      if (!proFallo && sql.includes("account_entitlements")) return (proFallo = true);
       return false;
     });
 
     const res = await addressPost(mailEnv(d1.db));
 
     expect(res.status).toBe(200);
-    expect(insertFallo && proFallo).toBe(true);
+    expect(insertFallo).toBe(true);
     expect(d1.sqlite.prepare("SELECT count(*) AS n FROM mail_addresses WHERE user_id = ?").get(SUB)).toEqual({ n: 1 });
+    expect(d1.llamadas.some((l) => l.sql.includes("account_entitlements"))).toBe(false);
     const body = (await res.json()) as { address: string; pro: boolean };
-    expect(body.pro).toBe(false);
+    expect(body.pro).toBe(true);
   });
 
   it("la saturación que agota sus intentos en el alta NO se toma por un choque de código: sube como 503", async () => {
@@ -244,7 +244,7 @@ describe("correo del banco · D1 saturada (punto 4)", () => {
     const d1 = mailD1Saturable();
     const env = mailEnv(d1.db);
     const row = await getOrCreateAddress(env, SUB);
-    // Pro: así no hay cupo de prueba de por medio.
+    // Pro: ya no cambia nada (sin cupo desde el 2026-11-29); se conserva para no tocar el escenario.
     d1.sqlite
       .prepare(
         "INSERT INTO account_entitlements (user_id, entitlement_product, entitlement_expires_at, original_transaction_id, bound_via, created_at, updated_at) VALUES (?, 'com.yala.pro.yearly', ?, 'txn', 'test', 0, 0)",
