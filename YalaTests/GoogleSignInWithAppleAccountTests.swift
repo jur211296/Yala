@@ -281,12 +281,18 @@ struct GoogleCredentialReuseWiringTests {
         let reused = Self.lines(try Self.body(
             of: "private func signInWithReusedGoogleCredential(_ credential: GoogleSignInCredential) async -> Bool {",
             in: Self.authPath))
-        #expect(reused.contains("try await completeGoogleSignIn(credential)"))
+        // Lote «Cuenta y gateway 2.3»: el canje lleva además el refresh token con que se revoca el permiso de Google.
+        #expect(reused.contains("try await completeGoogleSignIn(credential, refreshToken: refreshToken)"))
         let exchange = Self.lines(try Self.body(
-            of: "private func completeGoogleSignIn(_ credential: GoogleSignInCredential) async throws {", in: Self.authPath))
+            of: "private func completeGoogleSignIn(_ credential: GoogleSignInCredential, refreshToken: String?) async throws {",
+            in: Self.authPath))
         #expect(exchange.contains { $0.contains("signInWithIdToken(") })
-        #expect(exchange.last == "lastGoogleCredential = currentUserID.map { (credential, $0) }",
-                "se guarda al final, con la sesión ya abierta y atada a su `sub`")
+        // Al final, con la sesión ya abierta: la credencial atada a su `sub` y, detrás, su refresh token, que vive y
+        // muere con ella.
+        #expect(Array(exchange.suffix(2)) == [
+            "lastGoogleCredential = currentUserID.map { (credential, $0) }",
+            "lastGoogleRefreshToken = lastGoogleCredential == nil ? nil : refreshToken",
+        ], "se guarda al final, con la sesión ya abierta y atada a su `sub`")
     }
 
     /// La credencial no sobrevive a lo que la invalida: otro inicio de sesión (Apple o la hoja de Google), el cierre de
@@ -294,10 +300,11 @@ struct GoogleCredentialReuseWiringTests {
     @Test("se olvida al empezar otro inicio de sesión, al cerrar sesión y al recogerla")
     func credentialIsForgottenWhereItMustBe() throws {
         let file = Self.lines(try Self.source(Self.authPath))
-        #expect(file.filter { $0 == "lastGoogleCredential = nil" }.count == 4)
+        // Cuatro sitios que la olvidan más el `defer` de la recogida, que desde el lote «Cuenta y gateway 2.3» olvida
+        // también el refresh token y ocupa su propia línea.
+        #expect(file.filter { $0 == "lastGoogleCredential = nil" }.count == 5)
         let appleWeb = Self.lines(try Self.body(of: "func signInWithAppleOnTheWeb() async throws {", in: Self.authPath))
         #expect(appleWeb.contains("lastGoogleCredential = nil"), "Apple en la web también es otro inicio de sesión")
-        #expect(file.filter { $0 == "defer { lastGoogleCredential = nil }" }.count == 1)
         let apple = Self.lines(try Self.body(of: "func signInWithApple() async throws {", in: Self.authPath))
         #expect(apple.contains("lastGoogleCredential = nil"))
         let google = Self.lines(try Self.body(of: "func signInWithGoogle() async throws {", in: Self.authPath))
@@ -309,7 +316,11 @@ struct GoogleCredentialReuseWiringTests {
         #expect(clear < guardClient)
         let take = Self.lines(try Self.body(
             of: "func takeGoogleCredentialForReuse(now: Date = Date()) -> GoogleSignInCredential? {", in: Self.authPath))
-        #expect(take.first == "defer { lastGoogleCredential = nil }")
+        // La olvida pase lo que pase: un `defer` que la borra, puesto antes de cualquier salida.
+        let deferStart = try #require(take.firstIndex(of: "defer {"))
+        #expect(take[deferStart + 1] == "lastGoogleCredential = nil")
+        let firstExit = try #require(take.firstIndex { $0.hasPrefix("guard ") || $0.hasPrefix("return ") })
+        #expect(deferStart < firstExit)
         #expect(take.contains("stored.credential, boundToSub: stored.sub, liveSub: currentUserID, now: now)"))
     }
 }
