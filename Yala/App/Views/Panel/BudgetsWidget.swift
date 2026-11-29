@@ -215,6 +215,9 @@ struct BudgetsWidget: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
+        // El mismo tope que su pareja (Pagos planificados): en media columna, pasado AX1 el título salía «Pr e…» y el
+        // monto se partía con guion («Te pa-sas por») o encogía a la mitad. La tarjeta sigue creciendo hasta AX1.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
     }
 
     @ViewBuilder
@@ -348,7 +351,9 @@ private struct SmallCardMinHeightLayout: Layout {
         guard let card = subviews.first else { return .zero }
         guard let minHeight else { return card.sizeThatFits(proposal) }
         let ideal = card.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
-        return CGSize(width: proposal.width ?? ideal.width, height: max(minHeight, ideal.height))
+        // Si la fila del par le propone más alto (su pareja crece con el texto grande), lo llena: así las dos miden igual.
+        let offered = proposal.height.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        return CGSize(width: proposal.width ?? ideal.width, height: max(minHeight, ideal.height, offered))
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {

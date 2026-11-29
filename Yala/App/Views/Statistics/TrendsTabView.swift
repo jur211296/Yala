@@ -1196,7 +1196,12 @@ struct TrendsTabView: View {
     }
 
     private var cashFlowViewSelector: some View {
-        HStack(spacing: DS.Spacing.sm) {
+        // Con texto de accesibilidad, uno debajo del otro: en fila no cabían y salía «To… · Po… · Po…». Los mismos
+        // botones en las dos formas, así la cápsula elegida sigue deslizándose.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+        return layout {
             ForEach(CashFlowViewType.allCases) { viewType in
                 cashFlowViewButton(for: viewType)
             }
@@ -1234,7 +1239,7 @@ struct TrendsTabView: View {
             Text(viewType.title)
                 .font(DS.Typography.caption)
                 .fontWeight(.semibold)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .foregroundStyle(isSelected ? theme.onAccent : theme.secondaryText)
                 .padding(.horizontal, DS.Spacing.md)
                 .padding(.vertical, DS.Spacing.xs)
