@@ -63,3 +63,4 @@ Subíndice de `MEMORY.md` (2026-11-05).
 - [El gateway desplegado no es 2.3](reference_el_gateway_desplegado_no_es_2_3.md) — lee el mensaje de `wrangler deployments list`; despliega esa base + tu fichero; compárala byte a byte con content/v2.
 - [iPhone SE en la Max](reference_iphone_se_en_la_max.md) — SE (3.ª gen) 27.2 por UDID para texto grande; la oferta final de Pro cae ahí por tamaño.
 - [pgrep en una espera se encuentra a sí misma](feedback_pgrep_en_una_espera_se_encuentra_a_si_misma.md) — `until ! pgrep -f patrón` en segundo plano no acaba: espera por una línea del log.
+- [preguntar-bot no tiene --help](reference_preguntar_bot_no_tiene_help.md) — el texto entra como consulta; en nocturno se guarda y hay que borrarla.
