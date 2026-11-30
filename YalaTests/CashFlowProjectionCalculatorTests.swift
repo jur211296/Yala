@@ -91,6 +91,13 @@ struct CashFlowProjectionCalculatorTests {
         return calendar.date(from: components)!
     }
 
+    /// El día 15 del mes en curso, a mediodía. El último día del mes el mes en curso ya no proyecta nada (no quedan
+    /// días), así que una prueba que lea lo planeado de `months[0]` con el reloj caía cada fin de mes (CI de 2.3,
+    /// 30-nov-2026). La pasan las pruebas que miden lo planeado del mes en curso.
+    private var midMonth: Date {
+        calendar.date(byAdding: DateComponents(day: 14, hour: 12), to: currentMonthStart) ?? currentMonthStart
+    }
+
     // MARK: - 1. Empty plan
 
     @Test func emptyPlan_projectionWithZeros() {
@@ -420,7 +427,7 @@ struct CashFlowProjectionCalculatorTests {
             plan: plan, lines: [line], transactions: [],
             allExpenseCategories: [], scheduledPayments: [],
             monthsBack: 0, monthsAhead: 0,
-            currencyCode: "USD", converter: MockCurrencyConverter()
+            currencyCode: "USD", converter: MockCurrencyConverter(), now: midMonth
         )
 
         #expect(result.months[0].incomeLines.count == 1)
@@ -524,7 +531,7 @@ struct CashFlowProjectionCalculatorTests {
             plan: plan, lines: [income, expense], transactions: [],
             allExpenseCategories: [], scheduledPayments: [],
             monthsBack: 0, monthsAhead: 0,
-            currencyCode: "USD", converter: MockCurrencyConverter()
+            currencyCode: "USD", converter: MockCurrencyConverter(), now: midMonth
         )
 
         #expect(abs(result.months[0].netFlow - 3500) < 0.01)
@@ -716,7 +723,7 @@ struct CashFlowProjectionCalculatorTests {
             plan: plan, lines: [income, expense], transactions: [],
             allExpenseCategories: [], scheduledPayments: [],
             monthsBack: 0, monthsAhead: 2,
-            currencyCode: "USD", converter: MockCurrencyConverter()
+            currencyCode: "USD", converter: MockCurrencyConverter(), now: midMonth
         )
 
         // 3 months of income: 3000 * 3 = 9000

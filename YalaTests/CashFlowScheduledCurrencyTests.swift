@@ -21,6 +21,12 @@ struct CashFlowScheduledCurrencyTests {
         calendar.date(from: calendar.dateComponents([.year, .month], from: .now))!
     }
 
+    /// El día 15 del mes en curso, a mediodía. El último día del mes el pago del día 10 sin registrar pasa al mes que
+    /// viene y ese mes sumaba dos pagos (CI de 2.3, 30-nov-2026): el «ahora» de la proyección es fijo.
+    private var midMonth: Date {
+        calendar.date(byAdding: DateComponents(day: 14, hour: 12), to: currentMonthStart) ?? currentMonthStart
+    }
+
     /// Pago mensual el día 10, creado mucho antes: el mes que viene tiene exactamente un pago.
     private func makeMonthlyPayment(amount: Double, currencyCode: String) -> ScheduledPayment {
         let due = calendar.date(byAdding: .day, value: 9, to: currentMonthStart)!
@@ -64,7 +70,7 @@ struct CashFlowScheduledCurrencyTests {
             lines: [line], transactions: [],
             allExpenseCategories: [], scheduledPayments: [payment],
             monthsBack: 0, monthsAhead: 1,
-            currencyCode: planCurrency, converter: converter
+            currencyCode: planCurrency, converter: converter, now: midMonth
         )
         return projection.months[1].expenseLines[0]
     }
@@ -125,7 +131,7 @@ struct CashFlowScheduledCurrencyTests {
             lines: [line], transactions: [],
             allExpenseCategories: [], scheduledPayments: [payment],
             monthsBack: 0, monthsAhead: 1,
-            currencyCode: "PEN", converter: MockCurrencyConverter(fixedRate: 3.75)
+            currencyCode: "PEN", converter: MockCurrencyConverter(fixedRate: 3.75), now: midMonth
         )
         #expect(abs(projection.months[1].totalExpense - 375) < 0.001)
     }
