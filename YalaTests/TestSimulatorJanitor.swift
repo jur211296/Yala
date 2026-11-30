@@ -34,6 +34,18 @@
 //     empezar y se devuelven al salir, para que una corrida no deje la bienvenida marcada como vista. La mitad
 //     de los XCUITest (los `@AppStorage` de `ContentView`) no es de este proceso: ticket aparte.
 //
+//   · El barrido masivo retira FICHEROS, no dominios (29-nov-2026). Al salir, el conserje vaciaba cada dominio
+//     apuntado con `removePersistentDomain` + `CFPreferencesAppSynchronize` (unos 3.400 por corrida entera). Cada una
+//     de esas escrituras, hechas al salir el proceso, deja en el `cfprefsd` del simulador un descriptor abierto sobre
+//     `Library/Preferences` que no se suelta: medido con `lsof` en la Max, una corrida entera lo dejó en 265 (247 sobre
+//     esa carpeta) y el tope ronda 256. Desde ahí `cfprefsd` contesta «Too many open files» y «Couldn't write values…
+//     Path not accessible» a todo proceso, también al de la corrida siguiente, hasta reiniciar el simulador: los
+//     `removeObject` no llegan y caen los casos que afirman un borrado de `UserDefaults` (los cinco rojos de la segunda
+//     corrida del 27-nov: idioma, restauración de activación, borrado remoto, aislamiento). Con 400 dominios: la API
+//     dejó 248 descriptores y 158 avisos; borrar solo el `.plist`, 7 y ninguno, y un dominio de nombre fijo retirado
+//     así se lee vacío en la corrida siguiente (`cfprefsd` no sirve la copia vieja). `removeDefaultsDomain` sigue con
+//     la API para quien necesite el dominio vacío DENTRO del proceso; el barrido usa `retireDefaultsDomainFile`.
+//
 //  CÓMO SE ENGANCHA. Lo arma `TestProcessGuard` —el `NSPrincipalClass` del bundle, que XCTest instancia
 //  antes del primer test— con su `atexit`. Al armarse, además, retira lo que dejó apuntado en el
 //  manifiesto un proceso anterior que MURIÓ (crash, watchdog, `Restarting after unexpected exit`):
@@ -87,6 +99,16 @@ enum TestSimulatorJanitor {
         }
     }
 
+    /// Retira el `.plist` de un dominio sin pasar por `cfprefsd`. Es lo que usa el barrido masivo (al salir, el
+    /// manifiesto al arrancar y los `test.*` sueltos): miles de `removePersistentDomain` al salir agotan los descriptores
+    /// del `cfprefsd` del simulador (cabecera). No vacía la copia en memoria de ESTE proceso: para eso,
+    /// `removeDefaultsDomain`.
+    nonisolated static func retireDefaultsDomainFile(_ name: String) {
+        let plist = defaultsPlistURL(name)
+        guard FileManager.default.fileExists(atPath: plist.path) else { return }
+        _ = removeItem(plist)
+    }
+
     nonisolated static func defaultsPlistURL(_ name: String) -> URL {
         FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Preferences/\(name).plist")
@@ -130,7 +152,7 @@ enum TestSimulatorJanitor {
             return
         }
         for name in names where name.hasPrefix(strayDefaultsPrefix) && name.hasSuffix(".plist") {
-            removeDefaultsDomain(String(name.dropLast(".plist".count)))
+            retireDefaultsDomainFile(String(name.dropLast(".plist".count)))
         }
     }
 
@@ -254,7 +276,7 @@ enum TestSimulatorJanitor {
         lock.lock(); defer { lock.unlock() }
         for line in readManifest() {
             let value = String(line.dropFirst(2))
-            if line.hasPrefix("d ") { removeDefaultsDomain(value) }
+            if line.hasPrefix("d ") { retireDefaultsDomainFile(value) }
             if line.hasPrefix("s "), FileManager.default.fileExists(atPath: value) {
                 _ = removeItem(URL(fileURLWithPath: value))
             }
@@ -278,7 +300,7 @@ enum TestSimulatorJanitor {
         #if DEBUG
         let summary = "suites=\(defaultsSuites.count) pendientes=\(pendingDirectories.count) alSalir=\(exitOnlyDirectories.count)"
         #endif
-        for name in defaultsSuites { removeDefaultsDomain(name) }
+        for name in defaultsSuites { retireDefaultsDomainFile(name) }
         defaultsSuites.removeAll()
         // Un directorio cuyo store sigue ABIERTO no se borra ni al salir: el SQLite de Apple vigila el fichero y avisa
         // en el mismo instante del `unlink` (medido el 2026-11-04: 64 de los 67 avisos que quedaban salían aquí, de
