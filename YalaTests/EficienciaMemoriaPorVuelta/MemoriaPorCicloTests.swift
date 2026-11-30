@@ -118,6 +118,28 @@ struct MemoriaPorCicloTests {
         return huellas
     }
 
+    /// Mide hasta `intentos` veces seguidas (sobre el mismo trabajo, sin reiniciar nada) y para en la primera que cumple.
+    ///
+    /// Lote de pruebas inestables 2.3: en el CI la huella del proceso la mueve también lo que hace la app anfitriona al
+    /// arrancar (tipos de cambio, Spotlight, avisos) y lo que dejan otras suites. Del 29 al 30-nov la prueba cayó 5 veces en
+    /// 23 corridas, y en una cayó también repetida sola. Ese ruido es un escalón que no se repite; una fuga crece en CADA
+    /// ciclo, así que también en el intento siguiente. Repetir no le quita la garantía: con una fuga por recarga no cumple
+    /// ningún intento (lo fija el control, que exige lo contrario con la misma regla).
+    private func medir(intentos: Int = 3, cumple: ([Double]) -> Bool,
+                       _ trabajo: () async throws -> Void) async throws -> (cumplio: Bool, intentos: [[Double]]) {
+        var vistos: [[Double]] = []
+        for _ in 0..<intentos {
+            let huellas = try await huellaPorCiclo(trabajo)
+            vistos.append(huellas)
+            if cumple(huellas) { return (true, vistos) }
+        }
+        return (false, vistos)
+    }
+
+    private func describir(_ intentos: [[Double]]) -> String {
+        intentos.map { "[\(describir($0))]" }.joined(separator: " · ")
+    }
+
     /// Lo que crece del ciclo 2 al último.
     private func crecimiento(_ huellas: [Double]) -> Double {
         guard huellas.count >= 2, let ultimo = huellas.last else { return .nan }
@@ -149,15 +171,14 @@ struct MemoriaPorCicloTests {
         context.autosaveEnabled = false
         viewModel.setContext(context, defaultCurrencyCode: "PEN", sessionState: session)
 
-        let huellas = try await huellaPorCiclo {
+        let medida = try await medir(cumple: { crecimiento($0) <= Self.toleranciaMiB }) {
             let antes = viewModel.debugCalculationRuns
             viewModel.reloadAndRecalculate()
             try await esperarCalculo(viewModel, hasta: antes + 1)
         }
 
         #expect(viewModel.transactions.count == Self.movimientos, "cada vuelta recargó el historial entero")
-        #expect(crecimiento(huellas) <= Self.toleranciaMiB,
-                "la memoria crece con cada recarga del Panel: \(describir(huellas)) MiB")
+        #expect(medida.cumplio, "la memoria crece con cada recarga del Panel en todos los intentos: \(describir(medida.intentos)) MiB")
     }
 
     // MARK: - Spotlight
@@ -171,14 +192,13 @@ struct MemoriaPorCicloTests {
         context.autosaveEnabled = false
 
         var leidas = 0
-        let huellas = try await huellaPorCiclo {
+        let medida = try await medir(cumple: { crecimiento($0) <= Self.toleranciaMiB }) {
             let entradas = try await SpotlightIndexService.desiredEntries(context: context, spotlightContext: appCompleta)
             leidas = entradas.filter { $0.kind == .transaction }.count
         }
 
         #expect(leidas == Self.movimientos, "cada lectura recorrió el historial entero")
-        #expect(crecimiento(huellas) <= Self.toleranciaMiB,
-                "la memoria crece con cada lectura de Spotlight: \(describir(huellas)) MiB")
+        #expect(medida.cumplio, "la memoria crece con cada lectura de Spotlight en todos los intentos: \(describir(medida.intentos)) MiB")
     }
 
     // MARK: - Control positivo
@@ -191,7 +211,7 @@ struct MemoriaPorCicloTests {
 
         // La fuga que sospechaba el informe: cada recarga lee en un contexto nuevo y nadie suelta el anterior.
         var retenidos: [(ModelContext, [TransactionItem])] = []
-        let huellas = try await huellaPorCiclo {
+        let medida = try await medir(cumple: { crecimiento($0) > Self.toleranciaMiB }) {
             let context = ModelContext(container)
             context.autosaveEnabled = false
             var descriptor = FetchDescriptor<TransactionItem>(sortBy: [SortDescriptor(\.date, order: .reverse)])
@@ -202,8 +222,8 @@ struct MemoriaPorCicloTests {
             retenidos.append((context, filas))
         }
 
-        #expect(retenidos.count == Self.ciclos)
-        #expect(crecimiento(huellas) > Self.toleranciaMiB,
-                "el instrumento no ve la fuga de control (\(describir(huellas)) MiB): los casos de arriba no prueban nada")
+        #expect(retenidos.count == Self.ciclos * medida.intentos.count)
+        #expect(medida.cumplio,
+                "el instrumento no ve la fuga de control (\(describir(medida.intentos)) MiB): los casos de arriba no prueban nada")
     }
 }
