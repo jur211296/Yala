@@ -161,3 +161,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Tras un mutante, recompila antes de capturar](feedback_tras_un_mutante_recompila_antes_de_capturar.md) — restaurar el fuente no restaura el .app: el «después» enseñaba el mutante.
 - [El CI compila con otro Xcode](reference_ci_compila_con_otro_xcode.md) — 27.1 en el runner, 27.2 en la Mini: un rojo de compilación puede no salir en local.
 - [cfprefsd del simulador con lsof](reference_cfprefsd_del_simulador_con_lsof.md) — rojos de UserDefaults en la 2.ª corrida seguida: descriptores de cfprefsd; reiniciar cura.
+- [Notas de TestFlight sin emoji; runner sin máquina](reference_notas_testflight_sin_emoji_y_runner_sin_maquina.md) — whatsNew rechaza 👤; «not acquired» se relanza; «tests» solo resume.

@@ -1,0 +1,19 @@
+Novedades desde la build 2.3 (12):
+• Todo Compartido es gratis, también «Dividir una boleta» por foto, voz y texto (cada boleta usa el cupo diario de recibos).
+• Un solo botón para compartir en todos los registros: la cápsula «Yo» con el ícono de persona, sobre la descripción, abre una hoja con Grupo | Persona. El «+» del Panel ya no ofrece «Grupo».
+• Dividir una boleta: «Por líneas» pasa a «Personalizado», puedes escribir o dictar cómo se divide, y las propinas y servicios van en % o monto, se editan y suman.
+• Añadir e invitar a una persona ya debería funcionar: el servidor quedó al día.
+• Correo del banco gratis y sin límite, con aviso al instante aunque Yala esté cerrada. Distingue crédito de débito y guarda los 4 dígitos de la tarjeta.
+• Un gasto, un aviso: si el mismo pago llega por Apple Pay y por el correo del banco, el segundo aviso dice que ya está en tu Bandeja. Los avisos de gastos resueltos se limpian solos.
+• Bandeja: un cargo en otra moneda se une solo o pregunta «¿Es el mismo gasto?».
+• Pagos planificados: calendario nuevo con logos y sin montos en la celda, «Apuntarlo ahora» se puede deshacer, y los avisos a 14 y 30 días llegan.
+• Estadísticas no saca conclusiones con pocos datos, y marca con «≈» las cifras con tasa aproximada.
+• El cursor del monto ya no se atrasa al aparecer la coma de miles.
+• Más fluidez con historiales grandes, y texto grande sin cifras cortadas ni palabras partidas.
+
+Qué probar:
+1. Compartido › Personas › «Añadir persona»: crea una e invítala con su enlace.
+2. Divide una boleta real con «Personalizado» y dicta el reparto con una propina.
+3. Registra un gasto y compártelo con la cápsula «Yo».
+4. Si tienes el correo del banco activo, paga con la tarjeta: debe llegar un solo aviso.
+Si algo falla, envía una captura desde TestFlight.
