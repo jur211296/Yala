@@ -484,7 +484,9 @@ struct InsightsTabView: View {
             dailyVariation: data.periodSummary.dailyAverageVariation,
             showsVariations: appPreferences.showVariations
         )
-        return ResumenDecidirLogic.actions(input)
+        // «≈» en lo que falta pagar y en las cifras de un presupuesto (lo que queda, lo pasado, por día).
+        return c.markingApproximate(
+            ResumenDecidirLogic.actions(input), showsPayments: showsPayments, showsSubscriptions: showsSubscriptions)
     }
 
     private func openDecision(_ destination: ResumenDestino) {
@@ -743,7 +745,8 @@ struct InsightsTabView: View {
                 AmountText(
                     value: ants.total,
                     currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.cardHeroAmount, secondaryFont: DS.Typography.cardHeroAmountSecondary
+                    font: DS.Typography.cardHeroAmount, secondaryFont: DS.Typography.cardHeroAmountSecondary,
+                    isEstimate: ants.isApproximate
                 )
                 Text(ResumenOpcionBText.Ant.caption(
                     threshold: appPreferences.currency(ants.threshold, currencyCode: defaultCurrencyCode)))
@@ -800,13 +803,15 @@ struct InsightsTabView: View {
     /// Lo que oye VoiceOver del total: la frase de siempre («S/ 567 en 24 compras pequeñas») y el ritmo.
     private func antSummaryLabel(_ ants: AntExpensesSummary) -> String {
         let summary = L10n.Insights.antExpensesSummary(
-            total: appPreferences.currency(ants.total, currencyCode: defaultCurrencyCode), count: ants.count)
+            total: appPreferences.currency(ants.total, currencyCode: defaultCurrencyCode, isEstimate: ants.isApproximate),
+            count: ants.count)
         return [summary, antPaceText(ants)].compactMap { $0 }.joined(separator: ". ")
     }
 
     /// Una fila por comercio: nombre, un punto por compra y el total. Tocarla abre sus registros.
     private func antRow(_ group: AntExpenseGroup) -> some View {
-        let total = appPreferences.currency(group.total, currencyCode: defaultCurrencyCode)
+        // Con la misma marca que el total de la tarjeta: es la misma cuenta, fila a fila.
+        let total = appPreferences.currency(group.total, currencyCode: defaultCurrencyCode, isEstimate: group.isApproximate)
         return Button {
             onShowMerchantRecords(RecordsMerchantFilter(label: group.label, keys: [group.key]))
         } label: {

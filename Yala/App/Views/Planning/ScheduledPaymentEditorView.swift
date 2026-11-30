@@ -165,6 +165,8 @@ struct ScheduledPaymentEditorView: View {
     // Focus state
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
     @FocusState private var isNoteFieldFocused: Bool
 
     private var today: Date {
@@ -397,7 +399,7 @@ struct ScheduledPaymentEditorView: View {
                                 .font(DS.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        TextField("0.00", text: $amount)
+                        TextField("0.00", text: $amount, selection: $amountSelection)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.system(size: scaledAmountSize, weight: .bold))
@@ -408,16 +410,18 @@ struct ScheduledPaymentEditorView: View {
                                 if isFocused && (amount == "0" || amount == "0.00" || amount == "0,00") {
                                     amount = ""
                                 }
+                                if !isFocused { amountSelection = nil }
                                 if !isFocused && !amount.isEmpty {
                                     let value = AmountInputHelper.parseDecimal(amount)
                                     amount = AmountInputHelper.formatWithGrouping(value)
                                 }
                             }
                             .onChange(of: amount) { _, newValue in
-                                let filtered = AmountInputHelper.filterAmountInput(newValue)
-                                if filtered != newValue {
-                                    amount = filtered
-                                }
+                                // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                                guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                    newValue, selection: amountSelection) else { return }
+                                amount = reformatted.text
+                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                         missingBadge(amount.isEmpty || AmountInputHelper.parseDecimal(amount) <= 0)
                     }

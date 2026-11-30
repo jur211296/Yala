@@ -128,7 +128,9 @@ struct InsightsBudgetPlanningParityTests {
         let start = try #require(source.range(of: "var budgetsAtRisk: [BudgetAtRisk] = []"))
         let end = try #require(source.range(of: "let row = BudgetAtRisk(", range: start.upperBound..<source.endIndex))
         let body = String(source[start.upperBound..<end.lowerBound])
-        #expect(body.contains("BudgetsViewModel.calculateSpending("))
+        // La misma suma que Planificación: `calculateSpending` o su variante con la calidad de cada conversión
+        // (`calculateSpendingChecked`, de la que aquella es un envoltorio; card x5b0, 29-nov-2026).
+        #expect(body.contains("BudgetsViewModel.calculateSpending(") || body.contains("BudgetsViewModel.calculateSpendingChecked("))
         #expect(body.contains("transactions: allTransactions"))
         #expect(!body.contains(".filter"))
         #expect(!body.contains("budget.category"))

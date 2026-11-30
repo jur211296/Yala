@@ -36,6 +36,8 @@ struct AsistentePresupuestoView: View {
     @State private var creando = false
     @State private var fallo = false
     @FocusState private var topeEnfocado: Bool
+    /// El cursor del tope: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var topeSeleccion: TextSelection?
     @FocusState private var nombreEnfocado: Bool
 
     private var paso: Logica.Paso { estado.navegador.actual }
@@ -234,13 +236,14 @@ struct AsistentePresupuestoView: View {
                         .font(DS.Typography.title2)
                         .foregroundStyle(.secondary)
                         .accessibilityHidden(true)
-                    TextField("", text: $estado.topeTexto,
+                    TextField("", text: $estado.topeTexto, selection: $topeSeleccion,
                               prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))
                         .yalaFieldText()
                         .amountKeyboard()
                         .focused($topeEnfocado)
                         .onChange(of: estado.topeTexto) { _, nuevo in filtrarTope(nuevo) }
+                        .onChange(of: topeEnfocado) { _, enfocado in if !enfocado { topeSeleccion = nil } }
                         .accessibilityLabel(pregunta)
                         .accessibilityIdentifier("asistente_presupuesto_tope")
                 }
@@ -533,8 +536,10 @@ struct AsistentePresupuestoView: View {
     }
 
     private func filtrarTope(_ texto: String) {
-        let filtrado = AmountInputHelper.filterAmountInput(texto)
-        if filtrado != texto { estado.topeTexto = filtrado }
+        // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+        guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: topeSeleccion) else { return }
+        estado.topeTexto = reformateado.text
+        if topeEnfocado { topeSeleccion = reformateado.selection }
     }
 
     private func seguir() {

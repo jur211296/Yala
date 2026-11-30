@@ -20,6 +20,8 @@ struct BudgetRemainingFigure: View {
     var amountFont: Font = DS.Typography.headline
     /// «Te quedan» sobre la cifra. La lista lo dice una vez en el título de la sección; «Te pasaste por» sale siempre.
     var showsLabel = true
+    /// La cifra salió en parte de una tasa aproximada y pesa en ella (`ApproximateMarkThreshold`): lleva «≈».
+    var isEstimate = false
 
     @Environment(AppPreferences.self) private var appPreferences
 
@@ -54,7 +56,7 @@ struct BudgetRemainingFigure: View {
 
 extension BudgetRemainingFigure {
     fileprivate var amountText: some View {
-        Text(appPreferences.currency(abs(remaining), currencyCode: currencyCode))
+        Text(appPreferences.currency(abs(remaining), currencyCode: currencyCode, isEstimate: isEstimate))
             .font(amountFont)
             .monospacedDigit()  // las cifras de la columna cuadran fila a fila
             .foregroundStyle(isOver ? Color.overBudgetText : Color.primary)
@@ -71,6 +73,8 @@ struct BudgetSpentLine: View {
     /// Lo que va tras el «·» (los días, o el porcentaje en el Panel). `nil` = nada.
     var suffix: String?
     var font: Font = DS.Typography.captionSmall
+    /// Lo gastado salió en parte de una tasa aproximada y pesa (`ApproximateMarkThreshold`): lleva «≈». El límite no.
+    var spentIsEstimate = false
 
     @Environment(AppPreferences.self) private var appPreferences
 
@@ -92,7 +96,7 @@ struct BudgetSpentLine: View {
 
     private func text(decimals: Int) -> String {
         let identifier = appPreferences.currencyIdentifier(for: currencyCode)
-        let spentText = CurrencyFormattingHelper.currency(spent, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: false)
+        let spentText = CurrencyFormattingHelper.currency(spent, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: spentIsEstimate)
         let limitText = CurrencyFormattingHelper.currency(limit, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: false)
         let base = L10n.UXL9.spentOfLimit(spentText, limitText)
         guard let suffix, !suffix.isEmpty else { return base }

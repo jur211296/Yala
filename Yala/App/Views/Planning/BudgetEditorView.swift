@@ -79,6 +79,8 @@ struct BudgetEditorView: View {
     // Focus state
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     // Guards the account→currency derivation so it only runs on real user
     // interaction, never while loadBudgetData() populates selectedAccounts.
@@ -245,7 +247,7 @@ struct BudgetEditorView: View {
                         Text("\(L10n.UXL9.limitLabel) · \(currencyCode)")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
-                        TextField("0.00", text: $limitAmount)
+                        TextField("0.00", text: $limitAmount, selection: $amountSelection)
                             .accessibilityIdentifier("budget_amount_field")
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -255,16 +257,18 @@ struct BudgetEditorView: View {
                                 if isFocused && (limitAmount == "0" || limitAmount == "0.00" || limitAmount == "0,00") {
                                     limitAmount = ""
                                 }
+                                if !isFocused { amountSelection = nil }
                                 if !isFocused && !limitAmount.isEmpty {
                                     let amount = AmountInputHelper.parseDecimal(limitAmount)
                                     limitAmount = AmountInputHelper.formatWithGrouping(amount)
                                 }
                             }
                             .onChange(of: limitAmount) { _, newValue in
-                                let filtered = AmountInputHelper.filterAmountInput(newValue)
-                                if filtered != newValue {
-                                    limitAmount = filtered
-                                }
+                                // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                                guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                    newValue, selection: amountSelection) else { return }
+                                limitAmount = reformatted.text
+                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                     }
                 }

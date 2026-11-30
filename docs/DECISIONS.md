@@ -4,7 +4,7 @@
 
 ## Índice (151 entradas)
 
-> **No hace falta leer este fichero entero** — son 365 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 366 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `2026-11-29` [Todo en Compartido es gratis, Dividir una boleta incluido](#2026-11-29-todo-en-compartido-es-gratis-dividir-una-boleta-incluido)
@@ -182,7 +182,7 @@ Cada decisión sigue esta estructura:
 **Contexto:** Decisión de Jürgen en el chat del 29-nov (14:07, Lima), capturada por el bot dueño (ADR-082 de casa), al encolar los pendientes de Compartido estándar. La registra la sesión del pulido chico de 2.3, en la Mini.
 **Decisión:** Nada de Compartido va detrás de Pro: el botón «Compartido», la hoja Grupo | Persona, los grupos y las personas, y Dividir una boleta con sus tres entradas (lectura de foto, dictado por voz con IA y texto).
 **Razones:** No las dio. Va en la línea del correo del banco del mismo día (dar más sin barrera) y de «Grupos es el gancho».
-**Consecuencias:** Una función nueva de Compartido no lleva puerta Pro. El pulido chico de 2.3 la respeta: el botón de la lista de varios borradores no pide Pro.
+**Consecuencias:** Una función nueva de Compartido no lleva puerta Pro. El pulido chico de 2.3 la respeta: el botón de la lista de varios borradores no pide Pro. Lo vigente al registrarla: el cupo diario de recibos del gateway sigue siendo 5 al día en Free y 50 en Pro (cubo `receipt`), y al agotarse la app ofrece «Ver Yala Pro» (`DividirBoletaFlowView`, `onSeePro`). Si «nada detrás de Pro» incluye quitar esa diferencia de cupo o esa oferta, es trabajo aparte y está pendiente de que Jürgen lo confirme.
 **Estado:** Activa
 
 ### [2026-11-29] Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA

@@ -32,6 +32,11 @@ struct AntExpenseGroup: Equatable {
     var categoryLabel: String? = nil
     /// Cada compra del grupo (fecha e importe en la divisa de la pantalla), de la más reciente a la más antigua. Ídem.
     var purchases: [AntPurchase] = []
+    /// La parte de `total` que salió de una tasa aproximada (suma de magnitudes): el numerador del «≈».
+    var approximateMagnitude: Double = 0
+
+    /// El total del grupo lleva «≈» (`ApproximateMarkThreshold` contra el total que enseña la fila).
+    var isApproximate: Bool { ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: total) }
 }
 
 /// Una compra pequeña suelta: lo que el modo nube deja leer a la IA para precisar.
@@ -62,6 +67,12 @@ struct AntExpensesSummary: Equatable {
     /// El ritmo del mes que enseña el Resumen (`AntExpensesPaceLogic`); lo rellena `InsightsCalculator`, que conoce el
     /// período. `nil` si no hay ritmo que decir.
     var pace: AntExpensesPace? = nil
+    /// La parte de `total` que salió de una tasa aproximada (suma de magnitudes dudosas de sus compras).
+    var approximateMagnitude: Double = 0
+
+    /// El total lleva «≈»: la parte aproximada pesa en él (`ApproximateMarkThreshold`). Solo el total: el ritmo del mes
+    /// no lleva la marca (decisión 31 de 2.3).
+    var isApproximate: Bool { ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: total) }
 }
 
 enum AntExpensesCalculator {
@@ -77,14 +88,17 @@ enum AntExpensesCalculator {
     ///   - transactions: los movimientos YA filtrados al período y a la sesión.
     ///   - amountOf: la magnitud en la divisa de la pantalla (la parte propia en un gasto de grupo).
     ///   - isSuppressed: las patas de Grupos que la pantalla no cuenta.
+    ///   - approximateOf: cuánto de esa magnitud salió de una tasa aproximada (el numerador del «≈»). Sin él, nada.
     ///   - dayCount: los días sobre los que se reparte el período (el mismo denominador del promedio diario).
     static func calculate(
         transactions: [TransactionItem],
         amountOf: (TransactionItem) -> Double,
         isSuppressed: (TransactionItem) -> Bool = { _ in false },
+        approximateOf: (TransactionItem) -> Double = { _ in 0 },
         dayCount: Int
     ) -> AntExpensesSummary? {
-        let expenses = smallExpenseCandidates(transactions: transactions, amountOf: amountOf, isSuppressed: isSuppressed)
+        let expenses = smallExpenseCandidates(
+            transactions: transactions, amountOf: amountOf, isSuppressed: isSuppressed, approximateOf: approximateOf)
 
         guard expenses.count >= minExpenses else { return nil }
         let threshold = median(expenses.map(\.amount))
@@ -95,11 +109,12 @@ enum AntExpensesCalculator {
         guard !groups.isEmpty else { return nil }
         let total = groups.reduce(0) { $0 + $1.total }
         let count = groups.reduce(0) { $0 + $1.count }
+        let approximate = groups.reduce(0) { $0 + $1.approximateMagnitude }
         let days = max(1, dayCount)
         let monthlyEstimate = days > monthDays ? total / Double(days) * 30 : nil
         return AntExpensesSummary(
             total: total, count: count, groups: groups, threshold: threshold, monthlyEstimate: monthlyEstimate,
-            candidates: all)
+            candidates: all, approximateMagnitude: approximate)
     }
 
     /// Las compras pequeñas (hasta `threshold`) de otro conjunto de movimientos, agrupadas con la misma regla y sin
@@ -111,7 +126,8 @@ enum AntExpensesCalculator {
         isSuppressed: (TransactionItem) -> Bool = { _ in false },
         threshold: Double
     ) -> [AntExpenseGroup] {
-        let expenses = smallExpenseCandidates(transactions: transactions, amountOf: amountOf, isSuppressed: isSuppressed)
+        let expenses = smallExpenseCandidates(
+            transactions: transactions, amountOf: amountOf, isSuppressed: isSuppressed, approximateOf: { _ in 0 })
         return grouped(expenses.filter { $0.amount <= threshold })
     }
 
@@ -121,13 +137,15 @@ enum AntExpensesCalculator {
         let amount: Double
         let date: Date
         let categoryLabel: String?
+        let approximate: Double
     }
 
     /// Los gastos que pueden ser hormiga, con su grupo. La regla de qué entra está en la cabecera del fichero.
     private static func smallExpenseCandidates(
         transactions: [TransactionItem],
         amountOf: (TransactionItem) -> Double,
-        isSuppressed: (TransactionItem) -> Bool
+        isSuppressed: (TransactionItem) -> Bool,
+        approximateOf: (TransactionItem) -> Double
     ) -> [SmallExpense] {
         var expenses: [SmallExpense] = []
         for tx in transactions {
@@ -142,7 +160,8 @@ enum AntExpensesCalculator {
             guard amount > 0 else { continue }
             expenses.append(SmallExpense(
                 key: group.key, label: group.label, amount: amount, date: tx.date,
-                categoryLabel: tx.subcategory?.name ?? tx.category?.name))
+                categoryLabel: tx.subcategory?.name ?? tx.category?.name,
+                approximate: abs(approximateOf(tx))))
         }
         return expenses
     }
@@ -155,6 +174,7 @@ enum AntExpensesCalculator {
             var purchases: [AntPurchase] = []
             var count = 0
             var total = 0.0
+            var approximate = 0.0
         }
         var byKey: [String: Entry] = [:]
         for expense in expenses {
@@ -164,6 +184,7 @@ enum AntExpensesCalculator {
             entry.purchases.append(AntPurchase(date: expense.date, amount: expense.amount))
             entry.count += 1
             entry.total += expense.amount
+            entry.approximate += expense.approximate
             byKey[expense.key] = entry
         }
 
@@ -172,7 +193,8 @@ enum AntExpensesCalculator {
                 return AntExpenseGroup(
                     key: key, label: mostUsed(value.labels) ?? key, count: value.count, total: value.total,
                     spellings: value.labels, categoryLabel: mostUsed(value.categories),
-                    purchases: value.purchases.sorted { $0.date > $1.date })
+                    purchases: value.purchases.sorted { $0.date > $1.date },
+                    approximateMagnitude: value.approximate)
             }
             .sorted { lhs, rhs in
                 if lhs.total != rhs.total { return lhs.total > rhs.total }

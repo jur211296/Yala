@@ -51,6 +51,8 @@ struct InboxDraftEditSheet: View {
     // Focus state
     @FocusState private var isNoteFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     // Raw text expansion
     @State private var showRawText = false
@@ -745,7 +747,8 @@ struct InboxDraftEditSheet: View {
                 onChoose: chooseAmountCurrency
             )
 
-            TextField("", text: $amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+            TextField("", text: $amountString, selection: $amountSelection,
+                      prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(amountColor)
                 .multilineTextAlignment(.center)
@@ -758,6 +761,7 @@ struct InboxDraftEditSheet: View {
                         amountString = ""
                     }
                     if !isFocused {
+                        amountSelection = nil
                         if amountString.isEmpty || AmountInputHelper.parseDecimal(amountString) == 0 {
                             amountString = ""
                         } else {
@@ -767,10 +771,11 @@ struct InboxDraftEditSheet: View {
                     }
                 }
                 .onChange(of: amountString) { _, newValue in
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    amountString = reformatted.text
+                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -1063,10 +1068,6 @@ struct InboxDraftEditSheet: View {
         } else {
             return Self.mediumDateFormatter.string(from: transactionDate)
         }
-    }
-
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
     }
 
     private func dismissKeyboard() {

@@ -53,6 +53,27 @@ final class DividirBoletaSinGrupoUITests: XCTestCase {
         XCTAssertTrue(app.buttons["dividir_boleta_review_continue"].waitForExistence(timeout: 20), "No llegó la revisión.")
     }
 
+    /// Cuántas tarjetas de grupo hay cuando el conteo deja de moverse: el mismo número en lecturas seguidas durante
+    /// `quiet` segundos, con un techo. Mientras la hoja se cierra con un fundido, el árbol puede salir duplicado un
+    /// instante (regla del fundido, `.claude/rules/swiftui-ds.md`) y una lectura suelta contaba 2 donde hay 1. Un grupo de
+    /// más de verdad no se va al esperar: el conteo estable sigue alto y la aserción cae igual.
+    private func settledCount(_ query: XCUIElementQuery, quiet: TimeInterval = 1.5, timeout: TimeInterval = 15) -> Int {
+        let deadline = Date().addingTimeInterval(timeout)
+        var last = query.count
+        var stableSince = Date()
+        while Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            let now = query.count
+            if now != last {
+                last = now
+                stableSince = Date()
+            } else if Date().timeIntervalSince(stableSince) >= quiet {
+                return now
+            }
+        }
+        return last
+    }
+
     /// La revisión es una lista que monta solo lo visible: baja con arrastres cortos hasta que la fila exista.
     private func label(_ app: XCUIApplication, _ id: String) -> String {
         let element = app.descendants(matching: .any)[id].firstMatch
@@ -150,7 +171,7 @@ final class DividirBoletaSinGrupoUITests: XCTestCase {
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         let cards = app.descendants(matching: .any).matching(identifier: "group_card")
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15), "Falta el grupo sembrado.")
-        let groupsBefore = cards.count
+        let groupsBefore = settledCount(cards)
 
         let entry = app.buttons["groups_dividir_boleta"]
         XCTAssertTrue(entry.waitForHittable(timeout: 10), "Falta «Dividir una boleta» bajo la fila de Grupos.")
@@ -191,6 +212,7 @@ final class DividirBoletaSinGrupoUITests: XCTestCase {
 
         app.buttons["dividir_boleta_done"].tap()
         XCTAssertTrue(entry.waitForHittable(timeout: 10), "«Listo» vuelve a Grupos.")
-        XCTAssertEqual(cards.count, groupsBefore, "Dividir una boleta no crea ningún grupo.")
+        // Se cuenta con la hoja ya cerrada y el árbol asentado: una lectura en pleno fundido daba 2 (27 y 29-nov).
+        XCTAssertEqual(settledCount(cards), groupsBefore, "Dividir una boleta no crea ningún grupo.")
     }
 }

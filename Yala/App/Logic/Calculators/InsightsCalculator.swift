@@ -117,6 +117,10 @@ struct Commitments {
     var pendingSubscriptionsAmount: Double = 0
     var pendingOtherPaymentsCount: Int = 0
     var pendingOtherPaymentsAmount: Double = 0
+    /// La parte de cada importe pendiente que salió de una tasa aproximada (suma de magnitudes). Quien pinta «Lo que te
+    /// falta pagar» suma las que enseña y decide el «≈» contra la cifra que enseña (`ApproximateMarkThreshold`).
+    var pendingSubscriptionsApproximate: Double = 0
+    var pendingOtherPaymentsApproximate: Double = 0
 
     /// «Tus presupuestos»: TODOS los activos, de más a menos usado. `budgetsAtRisk` sigue siendo los de ≥ 50 % (lo leen
     /// Yala IA y las observaciones).
@@ -124,6 +128,31 @@ struct Commitments {
     /// Hasta cuándo se cuentan los pendientes (el final del período): «Pendientes: 5 · hasta el 30 nov.» de «Para decidir
     /// hoy» (Resumen, opción B).
     var pendingUntil: Date? = nil
+}
+
+extension Commitments {
+    /// Las acciones de «Para decidir hoy» con su «≈»: lo que falta pagar y las cifras que salen de lo gastado de un
+    /// presupuesto (lo que queda, lo que te pasaste, por día). La marca se decide contra la cifra que se enseña
+    /// (`ApproximateMarkThreshold`); el promedio diario trae la suya de antes.
+    func markingApproximate(_ actions: [ResumenAccion], showsPayments: Bool, showsSubscriptions: Bool) -> [ResumenAccion] {
+        let toPayApproximate = (showsPayments ? pendingOtherPaymentsApproximate : 0)
+            + (showsSubscriptions ? pendingSubscriptionsApproximate : 0)
+        return actions.map { action in
+            var marked = action
+            switch action.kind {
+            case .toPay:
+                marked.isApproximate = ApproximateMarkThreshold.marks(approximate: toPayApproximate, total: action.amount)
+            case .budgetOver(let name), .budgetAtRisk(let name):
+                // El presupuesto de la acción, entero (nombre, gastado, límite, días, divisa): dos con el mismo nombre
+                // y límite no se confunden.
+                let source = budgets.first { ResumenPresupuesto($0) == action.budget && $0.name == name }
+                marked.isApproximate = source?.marksApproximate(shown: action.amount) ?? false
+            case .spendingUp:
+                break
+            }
+            return marked
+        }
+    }
 }
 
 struct BudgetAtRisk: Identifiable {
@@ -141,6 +170,15 @@ struct BudgetAtRisk: Identifiable {
     var daysRemaining: Int = 0
     /// El último instante de su período en curso.
     var periodEnd: Date? = nil
+    /// La parte de `spent` que salió de una tasa aproximada (suma de magnitudes): el numerador del «≈» de cualquier
+    /// cifra que salga de lo gastado (lo que queda, lo que te pasaste, por día).
+    var spentApproximateMagnitude: Double = 0
+
+    /// ¿Lleva «≈» una cifra que sale de lo gastado? El denominador es la cifra que se enseña (`ApproximateMarkThreshold`:
+    /// cuando el número es una resta, su valor absoluto).
+    func marksApproximate(shown: Double) -> Bool {
+        ApproximateMarkThreshold.marks(approximate: spentApproximateMagnitude, total: shown)
+    }
 }
 
 struct NeedDistribution {
@@ -426,6 +464,9 @@ struct InsightsCalculator {
             transactions: periodTxns,
             amountOf: { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) },
             isSuppressed: { adjustment.isSuppressed($0) },
+            approximateOf: {
+                txAmountChecked($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter).approximate
+            },
             dayCount: daysInPeriod
         )
         // Para el consejo de la versión Pro con IA: las mismas compras pequeñas en el período anterior ALINEADO (el que
@@ -619,6 +660,36 @@ struct InsightsCalculator {
         )
     }
 
+    /// `txAmount` y cuánto de él salió de una tasa aproximada, con las ramas de `txAmount` y la regla de la duda de
+    /// `CashFlowCalculator.resolvedAmount`: en la misma divisa no hay conversión; leído del guardado, la duda es la del
+    /// `adjustment` (`Σ|patas provisionales|` en un gasto de grupo); reconvertido, la de ESA conversión.
+    /// `internal` para los tests (`ResumenAproximadosYEstabilidad`).
+    static func txAmountChecked(
+        _ tx: TransactionItem, currencyCode: String, adjustment: GroupBridgeStatsAdjustment, converter: CurrencyConverting
+    ) -> (amount: Double, approximate: Double) {
+        let native = adjustment.amount(tx)
+        if tx.currencyCode == currencyCode { return (abs(native), 0) }
+        if CashFlowCalculator.readsStoredAmount(tx, currencyCode: currencyCode, adjustment: adjustment) {
+            let magnitude = abs(adjustment.amountInPreferredCurrency(tx))
+            return (magnitude, adjustment.approximateMagnitude(tx, magnitude: magnitude))
+        }
+        let outcome = converter.convertChecked(Decimal(abs(native)), from: tx.currencyCode, to: currencyCode, on: tx.date)
+        let magnitude = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (magnitude, outcome.quality.isExact ? 0 : magnitude)
+    }
+
+    /// El importe de un pago planificado en la divisa de la pantalla (con la tasa de `date`, como `convertedAmount`) y
+    /// cuánto de él salió de una tasa aproximada.
+    private static func paymentAmountChecked(
+        _ payment: ScheduledPayment, currencyCode: String, on date: Date, converter: CurrencyConverting
+    ) -> (amount: Double, approximate: Double) {
+        if payment.currencyCode == currencyCode { return (abs(payment.amount), 0) }
+        let outcome = converter.convertChecked(
+            Decimal(abs(payment.amount)), from: payment.currencyCode, to: currencyCode, on: date)
+        let magnitude = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (magnitude, outcome.quality.isExact ? 0 : magnitude)
+    }
+
     // MARK: - Helpers
 
     private static func findHighestExpense(
@@ -718,6 +789,8 @@ struct InsightsCalculator {
         var pendingSubscriptionsAmount: Double = 0
         var pendingOtherCount = 0
         var pendingOtherAmount: Double = 0
+        var pendingSubscriptionsApproximate: Double = 0
+        var pendingOtherApproximate: Double = 0
 
         for payment in scheduledPayments {
             guard payment.isActive else { continue }
@@ -749,15 +822,19 @@ struct InsightsCalculator {
         )
         for occurrence in pending {
             let payment = occurrence.payment
-            let amount = convertedAmount(payment.amount, from: payment.currencyCode, to: currencyCode, on: now, converter: converter)
+            // `convertChecked` da el mismo importe que `convertedAmount` (misma tasa, misma fecha) y además su calidad.
+            let (amount, approximate) = paymentAmountChecked(
+                payment, currencyCode: currencyCode, on: now, converter: converter)
             pendingCount += 1
             pendingAmount += amount
             if payment.paymentCategory == PaymentCategory.subscription.rawValue {
                 pendingSubscriptionsCount += 1
                 pendingSubscriptionsAmount += amount
+                pendingSubscriptionsApproximate += approximate
             } else {
                 pendingOtherCount += 1
                 pendingOtherAmount += amount
+                pendingOtherApproximate += approximate
             }
         }
 
@@ -774,13 +851,14 @@ struct InsightsCalculator {
             guard budget.limitAmount > 0 else { continue }
 
             let budgetInterval = currentBudgetInterval(for: budget, now: now)
-            let spent = BudgetsViewModel.calculateSpending(
+            let checked = BudgetsViewModel.calculateSpendingChecked(
                 budget: budget,
                 transactions: allTransactions,
                 interval: budgetInterval,
                 adjustment: adjustment,
                 converter: converter
             )
+            let spent = checked.spent
 
             let usage = (spent / budget.limitAmount) * 100
             // Icon genérico en cold launch si M2M lazy nil — se auto-cura via hot
@@ -796,7 +874,8 @@ struct InsightsCalculator {
                 colorHex: budget.category?.colorHex ?? display.color,
                 currencyCode: budget.currencyCode,
                 daysRemaining: BudgetPeriodInterval.summaryDaysRemaining(now: now, in: budgetInterval, calendar: calendar),
-                periodEnd: budgetInterval.end
+                periodEnd: budgetInterval.end,
+                spentApproximateMagnitude: checked.approximateMagnitude
             )
             allBudgets.append(row)
             if usage >= 50 { budgetsAtRisk.append(row) }
@@ -816,6 +895,8 @@ struct InsightsCalculator {
             pendingSubscriptionsAmount: pendingSubscriptionsAmount,
             pendingOtherPaymentsCount: pendingOtherCount,
             pendingOtherPaymentsAmount: pendingOtherAmount,
+            pendingSubscriptionsApproximate: pendingSubscriptionsApproximate,
+            pendingOtherPaymentsApproximate: pendingOtherApproximate,
             budgets: allBudgets,
             pendingUntil: pendingPaymentsInterval.end
         )

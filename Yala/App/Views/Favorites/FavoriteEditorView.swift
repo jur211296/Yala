@@ -62,6 +62,8 @@ struct FavoriteEditorView: View {
 
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     /// Lo respondido en el asistente de «Nuevo favorito» antes de tocar «Usar formulario» (encargo del 17-nov). Con él,
     /// el formulario arranca relleno y la X o el gesto de bajar preguntan antes de tirarlo.
@@ -380,7 +382,8 @@ struct FavoriteEditorView: View {
                 onChoose: { _ in }
             )
 
-            TextField("", text: $amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+            TextField("", text: $amountString, selection: $amountSelection,
+                      prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: heroAmountSize, weight: .bold, design: .rounded))
                 .foregroundStyle(amountColor)
                 .multilineTextAlignment(.center)
@@ -392,6 +395,7 @@ struct FavoriteEditorView: View {
                         amountString = ""
                     }
                     if !isFocused {
+                        amountSelection = nil
                         if !amountString.isEmpty {
                             let amount = AmountInputHelper.parseDecimal(amountString)
                             amountString = AmountInputHelper.formatWithGrouping(amount)
@@ -399,10 +403,11 @@ struct FavoriteEditorView: View {
                     }
                 }
                 .onChange(of: amountString) { _, newValue in
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    amountString = reformatted.text
+                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -572,11 +577,6 @@ struct FavoriteEditorView: View {
 
     @State private var didApplyWizardPrefill = false
 
-    // MARK: - Helpers
-
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
-    }
 }
 
 /// Qué tipos ofrece el editor de favoritos y con qué nombre (decisión 70 de la revisión 2.3).
