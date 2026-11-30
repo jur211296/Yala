@@ -4260,7 +4260,7 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/Flows/Bienvenida23PlanificacionUITests#test_step3_budgetByCategories_withAlerts_inPanel_thenDeckMovesToStep4 | xcuitest:YalaUITests/Flows/Bienvenida23PlanificacionUITests#test_step4_paymentUtilities_monthly_reminder_thenDeckMovesToStep5 | xcuitest:YalaUITests/Flows/Bienvenida23PlanificacionUITests#test_step5_groupsTutorial_acceptThenNotNow_thenDeckMovesToStep6 | unit:YalaTests/Bienvenida23PasosPlanificacionTests | unit:YalaTests/Bienvenida23PasosPlanificacionGuardadoTests | 2026-11-12: bienvenida 2.3, lote 04 (Y23-11 primer presupuesto preguntando, Y23-12 primer pago planificado preguntando, Y23-13 Grupos como página del tutorial). El aviso de iOS de notificaciones, la hoja «¿Te avisamos antes de cada pago?», crear un grupo con cuenta real y unirse por enlace se prueban en el iPhone: guion en el ticket. | 2026-11-16: lo gastado con presupuesto de prueba y el resumen del pago salen a `TutorialPlanningMath` (TutorialQuestionPieces.swift), compartido con los guiados de Yala IA; mismo cálculo, sin cambio visible. | 2026-11-18: los textos de tipo, nombre propuesto y ejemplos, y la búsqueda de las subcategorías de cada tipo, pasan a estáticos para el asistente de «Nuevo pago planificado»; Primeros pasos no cambia.",
       "owner": "frank",
-      "lastVerified": "2026-11-25"
+      "lastVerified": "2026-11-29"
     },
     {
       "area": "voiceover-selectores-con-nombre-2-3",
