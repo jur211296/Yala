@@ -156,3 +156,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [El centinela no vigila un `timeout`](feedback_el_centinela_no_vigila_un_timeout.md) — `$!` tiene que ser el xcodebuild; con `timeout` delante sale 2 sin medir.
 - [Fichero vetado si el resultado lo pide](feedback_fichero_vetado_si_el_resultado_lo_pide.md) — pregunta A/B/C; 29-nov eligió A: líneas mínimas y anotarlo.
 - [La etiqueta de VoiceOver no mide el corte](reference_etiqueta_de_voiceover_no_mide_el_corte.md) — chip.label va entero aunque se vea «…»; medir por marco.
+- [Sonda de trabajo en una hoja (XCUITest)](reference_sonda_de_trabajo_en_una_hoja_xcuitest.md) — se lee sola con TimelineView; nada de swipeDown rápido en hojas; Picker inline sin id.
