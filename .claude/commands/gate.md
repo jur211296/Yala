@@ -5,11 +5,13 @@ allowed-tools: Bash(git:*), Bash(python3 -I /tmp/checklist-elegir.py:*), Agent, 
 
 Verificación completa de los cambios actuales. Sustituye a `/verify-ios` + `/test-smart` + `/swift-audit` corridos por separado. Un solo informe; el commit se apoya en él.
 
-Alcance = archivos modificados (staged + unstaged + sin trackear):
+Alcance = archivos modificados (staged + unstaged + sin trackear), **sin ningún borrado**:
 
 ```bash
-git status --porcelain | grep -v '^D ' | awk '{print $NF}' | sort -u
+{ git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u
 ```
+
+Los borrados quedan fuera, indexados (`D `) o no (` D`), y un renombrado entra con su nombre nuevo. Hasta el 29-nov-2026 el alcance salía de `git status --porcelain | grep -v '^D '`, que solo quitaba los borrados ya indexados: el `touch` recreaba vacío un borrado sin indexar, el build compilaba igual y caía un escáner de código que lee el árbol («Compartido estándar», 2026-11-27).
 
 **Los pasos 1-3 corren si hay `.swift` MODIFICADOS o si cambió algo que altera cómo se construye o se verifica el proyecto**: `*.xcscheme`, `*.pbxproj`, `*.xcconfig`, `Package.resolved`, `qa/scripts/*.sh`, o los hooks de `.claude/settings.json`.
 
@@ -24,7 +26,7 @@ Las dos schemes, porque `Yala Dev` compila con `DEV_BUILD` y `Debug-Dev` y ha oc
 **Antes de cada build, `touch` de los `.swift` del alcance.** El build es incremental: un fichero que no se recompila en esta corrida no vuelve a imprimir sus warnings, y si se compiló en una corrida anterior de la sesión el gate lo daba limpio sin haberlo medido (2026-09-10: dos warnings de ficheros tocados llegaron así hasta el commit). El `touch` obliga a recompilarlos y cuesta segundos; un `clean build` costaría minutos por scheme.
 
 ```bash
-git status --porcelain | grep -v '^D ' | awk '{print $NF}' | grep '\.swift$' | xargs touch
+{ git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u | grep '\.swift$' | tr '\n' '\0' | xargs -0 touch
 xcodebuild -scheme Yala -destination 'platform=iOS Simulator,name=iPhone 17 Pro' build 2>&1 \
   | grep -E "(error:|warning:|BUILD SUCCEEDED|BUILD FAILED)"
 ```
@@ -51,7 +53,7 @@ python3 -I qa/scripts/suites-de-fichero.py --only-testing YalaTests <fichero> [<
 `-only-testing` casa por el nombre del TIPO, y si no casa `xcodebuild` sale con `TEST SUCCEEDED` sin avisar. Medido el 2026-11-04 en `YalaTests`: 107 ficheros no declaran ninguna suite con su nombre y 201 declaran más de una, así que pedir el nombre del fichero o no corre nada o corre solo la primera (`Groups/GroupsOrganizerBranchTests.swift` declara cinco, ninguna `GroupsOrganizerBranchTests`), y un `grep "@Suite"` tampoco basta: `LocalizationParityTests.swift` declara tres suites sin `@Suite`. El ayudante da cada tipo de columna 0 con `@Suite` delante o algún `@Test` dentro; exit 1 si un fichero no declara ninguna (es un gap, regístralo). Su banco: `qa/scripts/suites-de-fichero-test.sh`.
 
 ```bash
-git status --porcelain | grep -v '^D ' | awk '{print $NF}' | grep '\.swift$' | xargs touch
+{ git diff --name-only --diff-filter=d HEAD; git ls-files --others --exclude-standard; } | sort -u | grep '\.swift$' | tr '\n' '\0' | xargs -0 touch
 bash qa/scripts/sim-lock.sh -- \
   xcodebuild -scheme Yala -destination 'platform=iOS Simulator,name=iPhone 17 Pro' \
   test -only-testing:YalaTests/<Suite> [-only-testing:...] > "$LOG" 2>&1     # LOG=$(mktemp -t gate-unit)

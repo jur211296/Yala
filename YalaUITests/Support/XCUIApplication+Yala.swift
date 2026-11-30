@@ -700,6 +700,12 @@ extension XCUIApplication {
                                       line: UInt = #line) {
         let capsule = buttons["new_transaction_currency_capsule"]
         XCTAssertTrue(capsule.waitForExistence(timeout: timeout), "Falta la cápsula de moneda.", file: file, line: line)
+        // Nuevo registro puede seguir moviéndose (la hoja subiendo, el teclado entrando) cuando la cápsula ya existe, y
+        // un toque sintetizado donde estaba se pierde sin error (lo señaló la revisión del PR del selector de cuenta y
+        // moneda, 2026-11-23). Se espera a que esté quieta y se pueda tocar, con tope corto; si el tope vence se toca
+        // igual, como antes, para que la espera no sea un rojo nuevo.
+        _ = waitForSettledLayout(of: capsule, timeout: min(timeout, 3))
+        _ = capsule.waitForHittable(timeout: min(timeout, 2))
         capsule.tap()
         let option = buttons["new_transaction_currency_option_\(code)"].firstMatch
         XCTAssertTrue(option.waitForExistence(timeout: timeout), "La cápsula no ofreció \(code).", file: file, line: line)

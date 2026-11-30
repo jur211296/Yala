@@ -1,6 +1,6 @@
 ---
 id: 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador
-status: backlog
+status: done
 priority: medium
 area: "qa, comercios-en-comun"
 created: 2026-11-29
@@ -40,3 +40,24 @@ La siembra de la prueba (`ComerciosEnComun.prepararParaUITest`, que además apag
 
 Mientras tanto, si sale rojo: `xcrun simctl uninstall <udid> com.jurgenschmidt.yala.dev` (con `sim-lock.sh`) limpia el
 estado heredado. Se hizo al acabar ese gate.
+
+## Cierre (29-nov-2026, sesión «Estabilidad de pruebas y gate»)
+
+**Medido primero, en la Max** (simulador propio, en reposo, con trazas temporales en `handleScenePhase`,
+`bootstrap()` y `handleBecameActive`): en los tres lanzamientos de la clase, `handleBecameActive` llegó entre 0,5 y 1 s
+después de empezar `bootstrap()` y antes de `uitest_ready`. La llegada tarde de la Mini **no se reprodujo**; su causa
+queda sin aislar.
+
+**Arreglo, que no depende de esa causa:**
+
+- `bootstrap()` siembra «Comercios en común» bajo XCUITest antes de su primer paso, así que la siembra (y el disco
+  apagado) llega siempre antes de `uitest_ready`. La de `handleBecameActive` se queda.
+- `-uitest-reset` borra `comercios-en-comun.json` (`ComerciosEnComun.borrarEstadoParaUITest()`).
+
+**Verificado:**
+
+- `ComerciosEnComunUITests` 3 de 3 corridas seguidas (9/9 casos), con `{"aporta":false}` plantado en el contenedor
+  antes de la segunda: el reset lo borró y «Aportar» salió encendido.
+- Con la siembra de `handleBecameActive` quitada a propósito (mutante), la clase siguió 3/3: la de `bootstrap()` basta.
+- `YalaTests/EstabilidadPruebasYGate/ComerciosEnComunSiembraDePruebaTests` (5 casos): cableado de las dos siembras y
+  del borrado, el borrado borra, y tras la siembra apagar «Aportar» no escribe a disco (con control sin sembrar).
