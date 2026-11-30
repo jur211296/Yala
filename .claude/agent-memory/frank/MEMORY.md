@@ -101,6 +101,7 @@
 - [QA en vivo: mira y sigue](feedback_qa_en_vivo_con_jurgen_mira_y_sigue.md) — si él prueba, sin popups ni toques; lo que destapa va a su card.
 - [Sin teléfono: guion para otra sesión](feedback_sin_telefono_guion_para_otra_sesion.md) — no se espera el iPhone; pasos y resultado esperado en el cierre y la card.
 - [Gate tras el tope de pruebas UI](feedback_gate_tras_el_tope_de_pruebas_ui.md) — el gate completo se corre sin preguntar; va a «Decidido sin consultar».
+- [Una línea fuera del toca](feedback_una_linea_fuera_del_toca.md) — se pregunta con la opción mínima; si nadie la tiene en su toca, sale A.
 ## Cómo mido y cómo entrego
 - [Corrida colgada no avisa](feedback_corrida_colgada_no_avisa.md) — xcodebuild en fondo colgado tras enlazar 5 h: tope con kill y log que no crece = matar y reiniciar.
 - [Runner AX timeout tras la suite larga](feedback_runner_ax_timeout_tras_suite_larga.md) — cero casos y «AX loaded»: reinicia el simulador, no repitas igual.
