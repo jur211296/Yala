@@ -183,7 +183,7 @@ extension InboxArrivalJoin {
     static func joinPlannedOnArrival(
         _ arrivingDraft: InboxDraft, facts: InboxJoinRecord.SourceFacts, candidate: InboxMatchLogic.Candidate,
         planned: inout InboxPlannedTargets, context: ModelContext, now: Date, calendar: Calendar,
-        outcome: inout Outcome
+        rates: InboxMatchLogic.RateConverter? = nil, outcome: inout Outcome
     ) -> InboxDraft? {
         let targets = planned.all()
         guard !targets.isEmpty else { return nil }
@@ -191,7 +191,7 @@ extension InboxArrivalJoin {
             amount: candidate.amount, currencyCode: candidate.currencyCode, date: candidate.date,
             accountID: candidate.accountID, merchants: [candidate.merchant].compactMap { $0 }, sources: [candidate.source])
         guard let match = BandejaPlanificadoMatchLogic.best(for: arrival, among: targets.map(\.planned),
-                                                            calendar: calendar),
+                                                            rates: rates, calendar: calendar),
               match.level == .strong,
               let target = targets.first(where: { $0.planned.paymentID == match.planned.paymentID }) else { return nil }
         guard let holder = absorbIntoPlanned(

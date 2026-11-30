@@ -68,12 +68,29 @@ enum InboxArrivalJoin {
         let updatedAt: Date
     }
 
+    // MARK: - Tasas
+
+    /// Las tasas con que el emparejador convierte un cargo en otra moneda: las del día del cargo, y si fue la exacta de ese
+    /// día (encargo «Repintado SE, Estadísticas y moneda en la Bandeja», 29-nov-2026). Hasta entonces la Bandeja no le
+    /// pasaba ninguna y un cargo en otra moneda ni se unía ni se preguntaba.
+    nonisolated static func appRates() -> InboxMatchLogic.RateConverter {
+        { @Sendable amount, from, to, date in
+            MainActor.assumeIsolated {
+                let converted = CurrencyConverter.shared.convertChecked(Decimal(amount), from: from, to: to, on: date)
+                return InboxMatchLogic.Conversion(
+                    amount: NSDecimalNumber(decimal: converted.amount).doubleValue,
+                    isExactRate: converted.quality.isExact)
+            }
+        }
+    }
+
     // MARK: - Unir al llegar
 
     /// Une los que llegan con los pendientes, sin guardar. Devuelve lo que hizo para que quien llama quite de sus altas lo
     /// absorbido y, si su guardado falla, llame a `revert`.
     static func joinBeforeSave(_ arrivals: [Arrival], context: ModelContext, now: Date = .now,
-                               calendar: Calendar = .current) -> Outcome {
+                               calendar: Calendar = .current,
+                               rates: InboxMatchLogic.RateConverter? = InboxArrivalJoin.appRates()) -> Outcome {
         var outcome = Outcome()
         let arriving = arrivals.filter { facts(for: $0) != nil }
         guard !arriving.isEmpty else { return outcome }
@@ -106,7 +123,7 @@ enum InboxArrivalJoin {
                     id: UUID(), facts: arrivalFacts, fields: fields(of: arrival.draft),
                     fallbackDate: arrival.draft.createdAt) else { continue }
             arrivalFactsByDraft[ObjectIdentifier(arrival.draft)] = arrivalFacts
-            let decision = InboxMatchLogic.decide(candidate, pending: consumptions, calendar: calendar)
+            let decision = InboxMatchLogic.decide(candidate, pending: consumptions, rates: rates, calendar: calendar)
             if case .join(let consumptionID) = decision,
                let index = consumptions.firstIndex(where: { $0.id == consumptionID }),
                let holder = holderByID[consumptionID] {
@@ -127,7 +144,7 @@ enum InboxArrivalJoin {
             // Lote 4: lo que no se unió a otra fuente y ES un pago planificado completa su borrador (o lo adelanta).
             if let holder = joinPlannedOnArrival(
                 arrival.draft, facts: arrivalFacts, candidate: candidate, planned: &planned, context: context,
-                now: now, calendar: calendar, outcome: &outcome) {
+                now: now, calendar: calendar, rates: rates, outcome: &outcome) {
                 context.delete(arrival.draft)
                 outcome.absorbed.append(arrival.draft)
                 if let joined = consumption(of: holder) {

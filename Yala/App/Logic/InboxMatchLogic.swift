@@ -18,7 +18,8 @@
 //  |----------|-------------------------------------------------------|-------------------------------------------------|
 //  | Tipo     | mismo signo                                           | —                                               |
 //  | Cuenta   | la misma, o una sin cuenta y los últimos 4 casan      | una sin cuenta y nada que la contradiga         |
-//  | Importe  | misma moneda (las dos dichas), ±0,01                  | misma moneda ±3 %, u otra moneda convertida ±4 % |
+//  | Importe  | misma moneda (las dos dichas), ±0,01; otra moneda     | misma moneda ±3 %, u otra moneda convertida ±4 % |
+//  |          | con la tasa EXACTA de ese día, ±1 % (29-nov, opción A) | (o con tasa aproximada)                         |
 //  | Tiempo   | ≤ 6 h con hora en los dos; con solo el día, ese día   | hasta 72 h (3 días de calendario si falta hora) |
 //  |          | o el siguiente al de la hora; sin hora en ninguno, el |                                                 |
 //  |          | mismo día                                             |                                                 |
@@ -103,6 +104,18 @@ nonisolated enum InboxMatchLogic {
     /// Convierte un importe de una moneda a otra con las tasas que tenga la app, o `nil` si no puede.
     typealias Converter = @Sendable (_ amount: Double, _ from: String, _ to: String) -> Double?
 
+    /// Un importe convertido y si la tasa fue la de ESE día (`RateQuality.exact`) o una aproximada (la anterior más
+    /// cercana, la tabla fija).
+    nonisolated struct Conversion: Equatable, Sendable {
+        let amount: Double
+        let isExactRate: Bool
+    }
+
+    /// Convierte con la tasa de una fecha y dice de dónde salió (encargo «Repintado SE, Estadísticas y moneda en la
+    /// Bandeja», 29-nov-2026). Hasta entonces nadie le pasaba tasas al emparejador y un cargo en otra moneda nunca se
+    /// unía ni se preguntaba. Un `Converter` sin fecha cuenta como tasa aproximada: solo pregunta.
+    typealias RateConverter = (_ amount: Double, _ from: String, _ to: String, _ on: Date) -> Conversion?
+
     nonisolated enum Level: Int, Comparable, Sendable {
         case none = 0
         case doubtful = 1
@@ -132,6 +145,8 @@ nonisolated enum InboxMatchLogic {
     static let strongAmountTolerance = 0.01
     static let doubtfulAmountFraction = 0.03
     static let otherCurrencyFraction = 0.04
+    /// Otra moneda con la tasa exacta de ese día: hasta aquí se une solo (opción A de Jürgen, 29-nov-2026).
+    static let otherCurrencyStrongFraction = 0.01
     static let strongTimeWindow: TimeInterval = 6 * 3600
     static let doubtfulTimeWindow: TimeInterval = 72 * 3600
     static let doubtfulDayWindow = 3
@@ -139,9 +154,10 @@ nonisolated enum InboxMatchLogic {
     // MARK: - Comparar dos
 
     static func compare(
-        _ a: Candidate, _ b: Candidate, converter: Converter? = nil, calendar: Calendar = .current
+        _ a: Candidate, _ b: Candidate, converter: Converter? = nil, rates: RateConverter? = nil,
+        calendar: Calendar = .current
     ) -> Comparison {
-        let amount = amountLevel(a, b, converter: converter)
+        let amount = amountLevel(a, b, converter: converter, rates: rates)
         let time = timeLevel(a, b, calendar: calendar)
         return Comparison(
             kind: kindLevel(a.amount, b.amount),
@@ -171,15 +187,21 @@ nonisolated enum InboxMatchLogic {
         return .doubtful
     }
 
-    static func amountLevel(_ a: Candidate, _ b: Candidate, converter: Converter?) -> (level: Level, gap: Double) {
+    /// Otra moneda: se convierte la de `a` (lo que llega) a la de `b` con la tasa del día de `a`. Fuerte solo con la tasa
+    /// exacta de ese día y ±1 %; dudosa hasta ±4 % o con una tasa aproximada.
+    static func amountLevel(
+        _ a: Candidate, _ b: Candidate, converter: Converter?, rates: RateConverter? = nil
+    ) -> (level: Level, gap: Double) {
         let first = abs(a.amount)
         let second = abs(b.amount)
         let larger = max(first, second)
         guard larger > 0 else { return (.none, 1) }
 
         if let from = a.currencyCode, let to = b.currencyCode, from != to {
-            guard second > 0, let converter, let converted = converter(first, from, to) else { return (.none, 1) }
-            let gap = abs(abs(converted) - second) / second
+            guard second > 0, let conversion = convert(first, from: from, to: to, on: a.date, converter: converter,
+                                                       rates: rates) else { return (.none, 1) }
+            let gap = abs(abs(conversion.amount) - second) / second
+            if conversion.isExactRate && gap <= otherCurrencyStrongFraction + 1e-9 { return (.strong, gap) }
             return (gap <= otherCurrencyFraction + 1e-9 ? .doubtful : .none, gap)
         }
         let difference = abs(first - second)
@@ -188,6 +210,15 @@ nonisolated enum InboxMatchLogic {
         let bothKnown = a.currencyCode != nil && b.currencyCode != nil
         if difference <= strongAmountTolerance + 1e-9 { return (bothKnown ? .strong : .doubtful, gap) }
         return (gap <= doubtfulAmountFraction + 1e-9 ? .doubtful : .none, gap)
+    }
+
+    /// La conversión de `amount`: con tasas fechadas si las hay; si no, con el conversor sin fecha, como aproximada.
+    static func convert(
+        _ amount: Double, from: String, to: String, on date: Date, converter: Converter?, rates: RateConverter?
+    ) -> Conversion? {
+        if let rates { return rates(amount, from, to, date) }
+        guard let converter, let converted = converter(amount, from, to) else { return nil }
+        return Conversion(amount: converted, isExactRate: false)
     }
 
     static func timeLevel(_ a: Candidate, _ b: Candidate, calendar: Calendar) -> (level: Level, gap: TimeInterval) {
@@ -372,7 +403,8 @@ nonisolated enum InboxMatchLogic {
 
     /// Lo que llega comparado con un consumo: contra lo que manda en él, y con su fuente ocupada si ya la tiene.
     static func compare(
-        _ candidate: Candidate, with consumption: Consumption, converter: Converter? = nil, calendar: Calendar = .current
+        _ candidate: Candidate, with consumption: Consumption, converter: Converter? = nil,
+        rates: RateConverter? = nil, calendar: Calendar = .current
     ) -> Comparison {
         let resolved = consumption.resolved
         let standIn = Candidate(
@@ -386,7 +418,7 @@ nonisolated enum InboxMatchLogic {
             last4: resolved.last4,
             merchant: resolved.merchant
         )
-        var comparison = compare(candidate, standIn, converter: converter, calendar: calendar)
+        var comparison = compare(candidate, standIn, converter: converter, rates: rates, calendar: calendar)
         comparison.sources = consumption.canAbsorb(candidate) ? .strong : .none
         return comparison
     }
@@ -412,13 +444,14 @@ nonisolated enum InboxMatchLogic {
         pending: [Consumption],
         saved: [Candidate] = [],
         converter: Converter? = nil,
+        rates: RateConverter? = nil,
         calendar: Calendar = .current
     ) -> Decision {
         let pendingBest = best(pending.map { consumption in
-            (consumption.id, compare(arriving, with: consumption, converter: converter, calendar: calendar))
+            (consumption.id, compare(arriving, with: consumption, converter: converter, rates: rates, calendar: calendar))
         })
         let savedBest = best(saved.map { movement in
-            (movement.id, compare(arriving, movement, converter: converter, calendar: calendar))
+            (movement.id, compare(arriving, movement, converter: converter, rates: rates, calendar: calendar))
         })
 
         if let pendingBest, pendingBest.level == .strong { return .join(consumptionID: pendingBest.id) }
@@ -471,11 +504,13 @@ nonisolated enum InboxMatchLogic {
         pending: [Consumption] = [],
         saved: [Candidate] = [],
         converter: Converter? = nil,
+        rates: RateConverter? = nil,
         calendar: Calendar = .current
     ) -> Outcome {
         var outcome = Outcome(consumptions: pending, questions: [])
         for arriving in arrivals {
-            let decision = decide(arriving, pending: outcome.consumptions, saved: saved, converter: converter, calendar: calendar)
+            let decision = decide(arriving, pending: outcome.consumptions, saved: saved, converter: converter, rates: rates,
+                                  calendar: calendar)
             switch decision {
             case .join(let consumptionID):
                 if let index = outcome.consumptions.firstIndex(where: { $0.id == consumptionID }),
