@@ -244,5 +244,16 @@ final class ComerciosEnComun {
         nuevo.avisoMostrado = true
         estado = nuevo
     }
+
+    /// Con `-uitest-reset`: borra el fichero de la app para que ninguna corrida herede el estado de otra.
+    static func borrarEstadoParaUITest() {
+        let url = defaultURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: url)
+        } catch {
+            print("ComerciosEnComun: Error borrando el estado de prueba: \(error)")
+        }
+    }
     #endif
 }
