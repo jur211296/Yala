@@ -58,7 +58,7 @@ extension L10n {
         static var whoAdd: String { s("who.add") }
         /// «Quitar a %@»
         static func whoRemove(_ a0: String) -> String { f("who.remove", a0) }
-        /// «Tú siempre estás. Los demás no necesitan Yala.»
+        /// «Tú ya estás. Suma a todos, tengan Yala o no.»
         static var whoPeopleFooter: String { s("who.peopleFooter") }
         /// «Ya hay alguien con ese nombre.»
         static var whoDuplicateName: String { s("who.duplicateName") }
@@ -66,14 +66,20 @@ extension L10n {
         static var whoModeSection: String { s("who.modeSection") }
         /// «Por igual»
         static var modeEqual: String { s("mode.equal") }
-        /// «Por líneas»
+        /// «Personalizado» (hasta el 29-nov-2026, «Por líneas»; la clave se queda)
         static var modeByLines: String { s("mode.byLines") }
-        /// «¿Quién comió qué? · opcional»
+        /// «Escribe cómo lo dividimos y lo hacemos por ti»
         static var whoPhraseSection: String { s("who.phraseSection") }
-        /// «Yo el ceviche, Carla el ají y la chicha entre todos»
+        /// «Ej.: Carla paga lo suyo, el resto entre todos y suma 10 % de propina»
         static var whoPhrasePlaceholder: String { s("who.phrasePlaceholder") }
-        /// «Si no lo dices, eliges en la revisión quién comió cada línea.»
+        /// «Es opcional: en la siguiente pantalla ves cada gasto y lo divides como quieras.»
         static var whoPhraseFooter: String { s("who.phraseFooter") }
+        /// «O dinos cómo lo dividimos»
+        static var whoVoiceButton: String { s("who.voiceButton") }
+        /// «Di quién paga qué, qué va entre todos o cuánto de propina.»
+        static var voiceHint: String { s("voice.hint") }
+        /// «No te entendimos. Inténtalo otra vez o escríbelo.»
+        static var voiceFailed: String { s("voice.failed") }
         /// «Repartir»
         static var whoSplit: String { s("who.split") }
         /// «Añade al menos a una persona más.»
@@ -88,10 +94,30 @@ extension L10n {
         static var reviewTitle: String { s("review.title") }
         /// «Lo que se pidió»
         static var reviewLinesSection: String { s("review.linesSection") }
-        /// «Toca una línea para elegir quién la comió.»
+        /// «Toca quién paga cada gasto para cambiarlo.»
         static var reviewLinesFooterByLines: String { s("review.linesFooterByLines") }
         /// «Por igual: todo se reparte entre todos.»
         static var reviewLinesFooterEqual: String { s("review.linesFooterEqual") }
+        /// «Quién lo paga» (el menú de cada gasto; el de Grupos dice «Quién comió esto»)
+        static var reviewWhoPaysMenu: String { s("review.whoPaysMenu") }
+        /// «Toca uno para editarlo. Lo impreso en la boleta no se suma hasta que elijas cómo se reparte.»
+        static var reviewExtrasFooter: String { s("review.extrasFooter") }
+        /// «Quién paga: %@»
+        static func reviewWhoPays(_ a0: String) -> String { f("review.whoPays", a0) }
+        /// «Nombre»
+        static var extraName: String { s("extra.name") }
+        /// «Porcentaje»
+        static var extraPercent: String { s("extra.percent") }
+        /// «Monto fijo»
+        static var extraAmount: String { s("extra.amount") }
+        /// «Equivale a %@ del subtotal.»
+        static func extraEquivalent(_ a0: String) -> String { f("extra.equivalent", a0) }
+        /// «Cómo se reparte»
+        static var extraShare: String { s("extra.share") }
+        /// «Valor»
+        static var extraValue: String { s("extra.value") }
+        /// «Toca para cambiar el nombre, el monto o el reparto.»
+        static var extraEditHint: String { s("extra.editHint") }
         /// «Ver cuánto le toca a cada uno»
         static var reviewContinue: String { s("review.continue") }
         /// «Reparto»

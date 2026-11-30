@@ -4488,9 +4488,6 @@
 /* Singular label for a group (used in the group context chip on the expense form) */
 "groups.groupLabel" = "グループ";
 
-/* FAB del Panel: opción para registrar un gasto de grupo */
-"panel.fabGroup" = "グループ";
-
 // MARK: OpeningBalance-keys (saldo inicial)
 "subcategory.system.openingBalanceOwed" = "開始残高（受け取り）";
 "subcategory.system.openingBalanceDebt" = "開始残高（支払い）";
@@ -4578,9 +4575,6 @@
 "scheduled.groupExpense.totalHint" = "請求額の合計";
 "scheduled.groupExpense.sharedBadge" = "共有";
 
-
-/* Botón en el editor de un borrador de la bandeja: redirige el gasto personal a un grupo compartido */
-"inbox.convertToShared" = "共有の支出に変換";
 
 /* Face ID protection guide (settings) */
 "settings.faceIDProtection" = "Face IDで保護";
@@ -8134,9 +8128,6 @@
 
 /* L12-12 · el nombre de la persona dentro del formulario de su primer grupo. */
 "groups.d13.form.yourName" = "グループでのあなたの名前";
-
-/* L13-8 · «Grupo» del botón + sin ningún grupo. */
-"groups.d13.fab.noGroupsTitle" = "支出を分けるには、まずグループを作成してください";
 
 /* L13-8 · aviso arriba del gasto que se abre tras crear el grupo. */
 "groups.d13.expense.nowNotice" = "では支出を入力しましょう";

@@ -43,9 +43,12 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (207)
+## Index (211)
 
 | id | status | path |
+| 2026-11-29-dividir-boleta-personalizado-y-voz | done | tickets/done/2026-11-29-dividir-boleta-personalizado-y-voz.md |
+| dividir-boleta-dictation-and-photo-cost-two-receipts | backlog | tickets/backlog/dividir-boleta-dictation-and-photo-cost-two-receipts.md |
+| dividir-boleta-pull-down-discards-the-split | backlog | tickets/backlog/dividir-boleta-pull-down-discards-the-split.md |
 | 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador | backlog | tickets/backlog/2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador.md |
 | 2026-11-29-correo-banco-gratis-y-pro-no-reconocido | done | tickets/done/2026-11-29-correo-banco-gratis-y-pro-no-reconocido.md |
 | 2026-11-29-textos-sin-uso-cupo-correo-banco | backlog | tickets/backlog/2026-11-29-textos-sin-uso-cupo-correo-banco.md |
@@ -1633,3 +1636,4 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-28-notificacion-sin-duplicar-entre-fuentes | qa | tickets/qa/2026-11-28-notificacion-sin-duplicar-entre-fuentes.md |
 | 2026-11-29-notificaciones-que-se-limpian-solas | qa | tickets/qa/2026-11-29-notificaciones-que-se-limpian-solas.md |
 | 2026-11-29-calendario-pagos-planificados-opcion-a | done | tickets/done/2026-11-29-calendario-pagos-planificados-opcion-a.md |
+| 2026-11-29-pulido-ui-chico-2-3 | done | tickets/done/2026-11-29-pulido-ui-chico-2-3.md |

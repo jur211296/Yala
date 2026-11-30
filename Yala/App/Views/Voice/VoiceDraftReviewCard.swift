@@ -167,6 +167,8 @@ struct VoiceDraftReviewCard: View {
     /// entera de 44, la fila de chips se quedaba corta y «Cuenta» se cortaba (medido en el iPhone 14).
     private var rowLayout: some View {
         VStack(spacing: DS.Spacing.sm) {
+            // «Compartido» arriba de la descripción, como en la tarjeta (pulido del 29-nov-2026).
+            if showsShareButton { shareChip }
             descriptionLine
             amountLine
             categoryBlock
@@ -387,11 +389,24 @@ struct VoiceDraftReviewCard: View {
             .minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity)
         } else {
-            OneLineChipRow(spacing: DS.Spacing.sm) {
-                dateChip
-                accountChip
-                    .shrinksInChipRow()
-                tagsChip
+            // En una línea si caben enteros. Si no (el iPhone SE: «Cuenta Princi…»), la cuenta baja a su propia línea,
+            // entera, debajo de «Hoy» y «#» (pulido del 29-nov-2026). El monto y la categoría no se mueven.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.sm) {
+                    dateChip
+                    accountChip
+                    tagsChip
+                }
+                VStack(spacing: DS.Spacing.sm) {
+                    HStack(spacing: DS.Spacing.sm) {
+                        dateChip
+                        tagsChip
+                    }
+                    OneLineChipRow(spacing: DS.Spacing.sm) {
+                        accountChip
+                            .shrinksInChipRow()
+                    }
+                }
             }
             .frame(maxWidth: .infinity)
         }

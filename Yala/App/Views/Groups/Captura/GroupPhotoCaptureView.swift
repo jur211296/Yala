@@ -28,7 +28,8 @@ struct GroupPhotoCaptureView: View {
 
     @State private var phrase = ""
     @FocusState private var phraseFocused: Bool
-    @State private var selectedDetent: PresentationDetent = .medium
+    /// La media altura de «Esto leí» (pulido del 29-nov-2026): en el iPhone SE la `.medium` cortaba la nota y «Guardar».
+    @State private var selectedDetent: PresentationDetent = ImageEntrySheetHeightLogic.estoLeiPartial
     @State private var pickedItem: PhotosPickerItem?
     @State private var showPhotosPicker = false
     @State private var showFileImporter = false
@@ -56,7 +57,9 @@ struct GroupPhotoCaptureView: View {
     private var isReview: Bool { model.phase == .review }
 
     private var sheetDetents: Set<PresentationDetent> {
-        ImageEntrySheetHeightLogic.detents(showsSeveralToReview: isReview, dynamicTypeSize: dynamicTypeSize)
+        ImageEntrySheetHeightLogic.detents(
+            showsSeveralToReview: isReview, dynamicTypeSize: dynamicTypeSize,
+            partial: ImageEntrySheetHeightLogic.estoLeiPartial)
     }
 
     var body: some View {

@@ -34,6 +34,8 @@ struct DividirBoletaFlowView: View {
     @State private var showFileImporter = false
     @State private var showCamera = false
     @State private var showUpgrade = false
+    /// «O dinos cómo lo dividimos».
+    @State private var showDictation = false
     @State private var showAIConsentAlert = false
     @State private var pendingAIInput: PendingAIInput = .image
 
@@ -87,6 +89,9 @@ struct DividirBoletaFlowView: View {
             model.split()
         }
         .proUpgradeSheet(isPresented: $showUpgrade, feature: .imageInput, context: .proFeature)
+        .sheet(isPresented: $showDictation) {
+            DividirBoletaDictationSheet { model.appendDictated($0) }
+        }
         .sheet(item: $shareItem, onDismiss: { shareItem = nil }) { item in
             ActivityView(activityItems: [item.image], completion: { _ in shareItem = nil })
         }
@@ -118,7 +123,7 @@ struct DividirBoletaFlowView: View {
                 .padding(.horizontal, DS.Spacing.xl)
                 .padding(.vertical, DS.Spacing.md)
             case .idle, .read:
-                DividirBoletaWhoStep(model: model, onSplit: requestRead)
+                DividirBoletaWhoStep(model: model, onSplit: requestRead, onDictate: { showDictation = true })
             }
         case .manualTotal:
             DividirBoletaManualTotalStep(currencyCode: model.effectiveCurrency) { model.useManualTotal($0) }

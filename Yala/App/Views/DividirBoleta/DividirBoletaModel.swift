@@ -47,6 +47,9 @@ final class DividirBoletaModel {
     var phrase = ""
     var lines: [ReceiptSplitLine] = []
     private(set) var unmatchedNames: [String] = []
+    /// Las propinas y servicios que añadió la persona: no son de la boleta, y el aviso de «el total impreso no cuadra»
+    /// no los cuenta.
+    private(set) var addedLineIDs: Set<UUID> = []
     private(set) var merchant: String?
     private(set) var readCurrency: String?
     private(set) var printedTotal: Double?
@@ -70,13 +73,49 @@ final class DividirBoletaModel {
     var canSplitPeople: Bool { people.count >= 2 }
     var isReading: Bool { readPhase == .reading }
 
-    var summary: DividirBoletaLogic.Summary? {
-        DividirBoletaLogic.summary(lines, people: people, mode: mode, payerID: payerID)
+    /// El reparto ya hecho, para la revisión y el resultado.
+    struct Calculation: Equatable {
+        /// Lo que le toca a cada uno, en céntimos.
+        let shares: [String: Int]
+        let totalCents: Int
+        let canContinue: Bool
+        let summary: DividirBoletaLogic.Summary?
     }
 
-    var shareCents: [String: Int] { DividirBoletaLogic.shareCents(lines, people: people, mode: mode) }
+    /// Lo que decide el reparto: si no cambia, el reparto tampoco.
+    private struct CalculationKey: Equatable {
+        let lines: [ReceiptSplitLine]
+        let people: [DividirBoletaPerson]
+        let mode: DividirBoletaMode
+        let payerID: String
+    }
 
-    var canContinueFromReview: Bool { DividirBoletaLogic.canSplit(lines, people: people, mode: mode) }
+    @ObservationIgnored private var cachedCalculation: (key: CalculationKey, value: Calculation)?
+
+    /// El reparto se calcula una vez por cambio (encargo del 29-nov-2026): la revisión lo leía una vez por fila de
+    /// «A cada uno», otra para el total, otra para el botón y otra para el borrador de mi parte, en cada pasada.
+    var calculation: Calculation {
+        let key = CalculationKey(lines: lines, people: people, mode: mode, payerID: payerID)
+        if let cachedCalculation, cachedCalculation.key == key { return cachedCalculation.value }
+        #if DEBUG
+        DividirBoletaRenderProbe.countShareCalculation()
+        #endif
+        let shares = DividirBoletaLogic.shareCents(lines, people: people, mode: mode)
+        let value = Calculation(
+            shares: shares,
+            totalCents: ReceiptSplitLogic.totalCents(DividirBoletaLogic.effectiveLines(lines, mode: mode)),
+            canContinue: !shares.isEmpty && !shares.values.contains { $0 < 0 },
+            summary: DividirBoletaLogic.summary(lines, people: people, mode: mode, payerID: payerID)
+        )
+        cachedCalculation = (key, value)
+        return value
+    }
+
+    var summary: DividirBoletaLogic.Summary? { calculation.summary }
+
+    var shareCents: [String: Int] { calculation.shares }
+
+    var canContinueFromReview: Bool { calculation.canContinue }
 
     var payer: DividirBoletaPerson? { people.first { $0.id == payerID } }
 
@@ -118,6 +157,14 @@ final class DividirBoletaModel {
         people.append(DividirBoletaPerson(name: name))
         DS.Haptic.selection()
         return true
+    }
+
+    /// Lo dictado se suma a lo que ya estaba escrito, que la persona puede corregir antes de «Repartir».
+    func appendDictated(_ text: String) {
+        let heard = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !heard.isEmpty else { return }
+        let current = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        phrase = current.isEmpty ? heard : "\(current) \(heard)"
     }
 
     /// Quita a alguien (nunca a mí). Sale también de las líneas y, si había pagado, paga «Yo».
@@ -172,9 +219,12 @@ final class DividirBoletaModel {
     /// Lo leído pasa a líneas con las personas de la boleta (el mismo casado de nombres que Grupos).
     func apply(_ response: ReceiptSplitResponse) {
         guard !Task.isCancelled else { return }
-        let draft = ReceiptSplitDraftLogic.draft(from: response, members: DividirBoletaLogic.matcherMembers(people))
+        // Lo que la frase dice de la propina, el servicio o los impuestos entra (encargo del 29-nov-2026).
+        let draft = ReceiptSplitDraftLogic.draft(
+            from: response, members: DividirBoletaLogic.matcherMembers(people), includesSaidExtras: true)
         lines = draft.lines
         unmatchedNames = draft.unmatchedNames
+        addedLineIDs = []
         merchant = response.merchant?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         readCurrency = response.currency.flatMap { CurrencyCode(rawValue: $0) != nil ? $0 : nil }
         printedTotal = response.printedTotal
@@ -200,6 +250,7 @@ final class DividirBoletaModel {
     private func clearRead() {
         readPhase = .idle
         lines = []
+        addedLineIDs = []
         unmatchedNames = []
         merchant = nil
         readCurrency = nil
@@ -218,6 +269,7 @@ final class DividirBoletaModel {
         guard amount >= 0.01 else { return }
         lines = [ReceiptSplitLine(description: L10n.DividirBoleta.manualLineName, amount: amount, kind: .item)]
         unmatchedNames = []
+        addedLineIDs = []
         merchant = nil
         readCurrency = nil
         printedTotal = nil
@@ -257,20 +309,26 @@ final class DividirBoletaModel {
         }
     }
 
+    /// Borrar un gasto rehace las propinas en %: la del 10 % sigue siendo el 10 % de lo que queda.
     func delete(_ ids: Set<UUID>) {
-        lines.removeAll { ids.contains($0.id) }
+        lines = ReceiptSplitLogic.refreshingPercents(lines.filter { !ids.contains($0.id) })
         DS.Haptic.warning()
     }
 
-    func addSurcharge(_ kind: ReceiptLineKind, percent: Int, share: ReceiptExtraShare) {
-        lines.append(ReceiptSplitLogic.surcharge(
-            kind: kind,
-            percent: percent,
-            description: L10n.ReceiptSplit.surchargeTitle(kind: kind, percent: percent),
-            share: share,
-            lines: lines
-        ))
-        DS.Haptic.selection()
+    /// Guarda la hoja de una propina, servicio o impuesto: nueva, o una que ya estaba (de la IA o de la persona).
+    func saveExtra(_ draft: DividirBoletaExtraDraft) {
+        var saved = draft
+        if saved.lineID == nil {
+            let id = UUID()
+            saved.lineID = id
+            addedLineIDs.insert(id)
+        }
+        lines = DividirBoletaLogic.applying(saved, to: lines)
+    }
+
+    /// Lo que suman las líneas que trajo la boleta (sin lo añadido a mano): es lo que se compara con el total impreso.
+    var readLinesTotal: Double {
+        ReceiptSplitLogic.readTotal(lines.filter { !addedLineIDs.contains($0.id) })
     }
 
     // MARK: - UI test
@@ -287,11 +345,14 @@ final class DividirBoletaModel {
         switch profile {
         case "trial": handle(ReceiptSplitError.network(ProxyErrorMapper.trialExhaustedResponse()))
         case "daily": handle(ReceiptSplitError.network(ProxyErrorMapper.quotaResponse(type: "yala_quota_daily")))
-        default: apply(Self.uiTestBoletaResponse)
+        case "boleta-propina": apply(Self.uiTestBoletaResponse(tipPeople: ["@all"]))
+        default: apply(Self.uiTestBoletaResponse())
         }
     }
 
-    static let uiTestBoletaResponse = ReceiptSplitResponse(
+    /// `tipPeople`: `["@all"]` imita la propina que la persona dijo en el texto (perfil `boleta-propina`).
+    static func uiTestBoletaResponse(tipPeople: [String] = []) -> ReceiptSplitResponse {
+        ReceiptSplitResponse(
         merchant: "Cevichería El Muelle",
         currency: "PEN",
         printedTotal: 260.70,
@@ -303,11 +364,62 @@ final class DividirBoletaModel {
             .init(description: "Chicha morada 1 L", amount: 24, kind: "item", people: []),
             .init(description: "Gaseosa 500 ml ×2", amount: 14, kind: "item", people: ["Carla", "Martín"]),
             .init(description: "Leche de tigre para compartir", amount: 28, kind: "item", people: ["Rocío", "@me"]),
-            .init(description: "Propina 10 %", amount: 23.70, kind: "tip", people: []),
+            .init(description: "Propina 10 %", amount: 23.70, kind: "tip", people: tipPeople),
         ]
-    )
+        )
+    }
     #endif
 }
+
+#if DEBUG
+/// Cuenta el trabajo de la revisión para medir su scroll (encargo del 29-nov-2026): pasadas del cuerpo de la revisión, de
+/// sus filas y repartos calculados. Cuenta en DEBUG; lo leen `PropinaYPorcentajeTests` y, con `-uitest-receipt-split`,
+/// `DividirBoletaPersonalizadoYVozUITests` con el botón oculto `dividir_boleta_probe` de la revisión.
+@MainActor
+enum DividirBoletaRenderProbe {
+    private(set) static var reviewBodies = 0
+    private(set) static var rowBodies = 0
+    private(set) static var shareCalculations = 0
+
+    static var isOn: Bool { UITestHooks.receiptSplitProfile != nil }
+
+    static func countReviewBody() { reviewBodies += 1 }
+    static func countRowBody() { rowBodies += 1 }
+    static func countShareCalculation() { shareCalculations += 1 }
+
+    /// Lo contado hasta ahora, sin poner a cero: lo lee la sonda a la vista (`DividirBoletaRenderProbeView`).
+    static var snapshot: String {
+        "body=\(reviewBodies) rows=\(rowBodies) shares=\(shareCalculations)"
+    }
+
+    /// Lo contado desde el último `snapshotAndReset()`.
+    static func snapshotAndReset() -> String {
+        let text = "body=\(reviewBodies) rows=\(rowBodies) shares=\(shareCalculations)"
+        reviewBodies = 0
+        rowBodies = 0
+        shareCalculations = 0
+        return text
+    }
+}
+#endif
+
+#if DEBUG
+/// La sonda a la vista de XCUITest: se relee sola cada medio segundo sin repintar la revisión, así que leerla no
+/// cambia lo que mide (tocar un botón oculto caía sobre «Ver cuánto le toca a cada uno»).
+struct DividirBoletaRenderProbeView: View {
+    var body: some View {
+        if DividirBoletaRenderProbe.isOn {
+            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+                Text(verbatim: "·")
+                    .font(DS.Typography.caption)
+                    .opacity(0.01)
+                    .accessibilityIdentifier("dividir_boleta_probe")
+                    .accessibilityValue(DividirBoletaRenderProbe.snapshot)
+            }
+        }
+    }
+}
+#endif
 
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
