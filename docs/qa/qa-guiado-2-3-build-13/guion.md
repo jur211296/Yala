@@ -53,6 +53,10 @@ El `toca:` del encargo no incluía `tickets/qa/`, así que no se movieron. Pasar
 `onboarding-2-3-single-provider-access`, `onboarding-2-3-getting-started-complete-and-pro-trial`,
 `2026-11-20-primeros-pasos-paso-7-implementacion` y `reverse-on-the-iphone-left-the-local-store-empty`.
 
+## Informe visual
+
+https://claude.ai/artifact/JqQd1i7EZUJWD3t4boiNcW (público)
+
 ## Evidencia
 
 `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/evidencia/`: «Dónde viven tus datos» en la nube, «Tu cuenta de
