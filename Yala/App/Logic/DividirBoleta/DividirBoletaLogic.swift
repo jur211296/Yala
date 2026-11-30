@@ -247,6 +247,96 @@ nonisolated enum DividirBoletaLogic {
     }
 }
 
+// MARK: - Propinas y servicios
+
+/// Lo que guarda la hoja de una propina, servicio o impuesto (encargo del 29-nov-2026): nueva (`lineID == nil`) o una que
+/// ya está, venga de la IA o de la persona. `value` es el % de lo consumido si `isPercent`, o el monto.
+nonisolated struct DividirBoletaExtraDraft: Equatable, Sendable {
+    var lineID: UUID?
+    var kind: ReceiptLineKind
+    var name: String
+    var isPercent: Bool
+    var value: Double
+    var share: ReceiptExtraShare
+    var assignees: Set<String> = []
+}
+
+nonisolated extension DividirBoletaLogic {
+
+    /// Una propina nueva: 10 % de lo consumido, en proporción (lo más justo cuando nadie dijo otra cosa).
+    static func newExtraDraft(name: String) -> DividirBoletaExtraDraft {
+        DividirBoletaExtraDraft(lineID: nil, kind: .tip, name: name, isPercent: true, value: 10, share: .proportional)
+    }
+
+    /// La hoja de una línea que ya está. Una sin incluir se abre en proporción: si la persona la edita, es para que cuente;
+    /// «Sin incluir» sigue en la hoja.
+    static func extraDraft(for line: ReceiptSplitLine) -> DividirBoletaExtraDraft {
+        DividirBoletaExtraDraft(
+            lineID: line.id,
+            kind: line.kind,
+            name: line.description,
+            isPercent: line.percent != nil,
+            value: line.percent ?? line.amount,
+            share: line.extraShare,
+            assignees: line.assignees
+        )
+    }
+
+    /// Guarda lo de la hoja: sustituye la línea que editaba o añade una nueva al final, y rehace los %.
+    static func applying(_ draft: DividirBoletaExtraDraft, to lines: [ReceiptSplitLine]) -> [ReceiptSplitLine] {
+        let name = draft.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let consumption = ReceiptSplitLogic.consumptionCents(lines)
+        let amount = draft.isPercent
+            ? Double(ReceiptSplitLogic.percentCents(draft.value, ofConsumption: consumption)) / 100
+            : (draft.value * 100).rounded() / 100
+        let line = ReceiptSplitLine(
+            id: draft.lineID ?? UUID(),
+            description: name,
+            amount: amount,
+            kind: draft.kind,
+            assignees: draft.share == .people ? draft.assignees : [],
+            extraShare: draft.share == .people && draft.assignees.isEmpty ? .excluded : draft.share,
+            percent: draft.isPercent ? draft.value : nil
+        )
+        var result = lines
+        if let index = result.firstIndex(where: { $0.id == line.id }) {
+            result[index] = line
+        } else {
+            result.append(line)
+        }
+        return ReceiptSplitLogic.refreshingPercents(result)
+    }
+
+    /// Lo escrito en el campo del valor: número positivo; un % no pasa de 100. Admite coma decimal.
+    static func parseValue(_ text: String, isPercent: Bool) -> Double? {
+        let normalized = text.replacingOccurrences(of: ",", with: ".").trimmingCharacters(in: .whitespaces)
+        guard let value = Double(normalized), value.isFinite, value >= 0.01 else { return nil }
+        if isPercent && value > 100 { return nil }
+        return value
+    }
+
+    /// El valor en el campo: «10» o «12.5» para un %, «23.70» para un monto.
+    static func valueText(_ value: Double, isPercent: Bool) -> String {
+        guard isPercent else { return String(format: "%.2f", value) }
+        let rounded = (value * 100).rounded() / 100
+        return rounded == rounded.rounded() ? String(Int(rounded)) : String(format: "%g", rounded)
+    }
+
+    /// Cambiar de % a monto (o al revés) conserva lo que vale: 10 % de 237,00 son 23,70 y 23,70 son el 10 %.
+    static func converted(_ value: Double, toPercent: Bool, consumptionCents: Int) -> Double {
+        if toPercent {
+            guard consumptionCents > 0 else { return value }
+            return ((value * 100 / Double(consumptionCents)) * 100 * 100).rounded() / 100
+        }
+        return Double(ReceiptSplitLogic.percentCents(value, ofConsumption: consumptionCents)) / 100
+    }
+
+    /// «10 %» o «12,5 %» junto al tipo de la línea en la revisión.
+    static func percentText(_ percent: Double) -> String {
+        "\(percent.formatted(.number.precision(.fractionLength(0...2)))) %"
+    }
+}
+
 // MARK: - Imagen para compartir
 
 /// Qué cuenta la imagen.

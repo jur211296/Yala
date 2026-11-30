@@ -52,6 +52,9 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
     /// La frase nombró en esta línea a alguien que no es del grupo: queda «entre todos» y la revisión la marca hasta
     /// que la persona elija quién la paga.
     var needsReview: Bool
+    /// Solo para extras: la línea es este % de lo consumido y su `amount` se rehace cuando cambia el consumo
+    /// (`ReceiptSplitLogic.refreshingPercents`). `nil` = monto fijo, como todo lo que lee la IA.
+    var percent: Double?
 
     init(
         id: UUID = UUID(),
@@ -60,7 +63,8 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         kind: ReceiptLineKind,
         assignees: Set<String> = [],
         extraShare: ReceiptExtraShare = .excluded,
-        needsReview: Bool = false
+        needsReview: Bool = false,
+        percent: Double? = nil
     ) {
         self.id = id
         self.description = description
@@ -69,6 +73,7 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         self.assignees = assignees
         self.extraShare = extraShare
         self.needsReview = needsReview
+        self.percent = percent
     }
 
     /// Si la línea cuenta en el gasto: el consumo siempre; un extra, si la persona lo incluyó.
@@ -133,6 +138,29 @@ nonisolated enum ReceiptSplitLogic {
         let consumption = lines.filter { !$0.kind.isExtra }.reduce(0) { $0 + cents($1.amount) }
         let value = (Double(consumption) * Double(percent) / 100).rounded() / 100
         return ReceiptSplitLine(description: description, amount: value, kind: kind, extraShare: share)
+    }
+
+    /// Lo consumido (las líneas que no son extras), en céntimos: la base de una propina o un servicio en %.
+    static func consumptionCents(_ lines: [ReceiptSplitLine]) -> Int {
+        lines.filter { !$0.kind.isExtra }.reduce(0) { $0 + cents($1.amount) }
+    }
+
+    /// `percent` % de lo consumido, redondeado al céntimo.
+    static func percentCents(_ percent: Double, ofConsumption consumption: Int) -> Int {
+        Int((Double(consumption) * percent / 100).rounded())
+    }
+
+    /// Rehace el monto de los extras en % con lo consumido de ahora: si se borra o cambia un gasto, la propina del 10 %
+    /// sigue siendo el 10 %.
+    static func refreshingPercents(_ lines: [ReceiptSplitLine]) -> [ReceiptSplitLine] {
+        guard lines.contains(where: { $0.percent != nil }) else { return lines }
+        let consumption = consumptionCents(lines)
+        return lines.map { line in
+            guard line.kind.isExtra, let percent = line.percent else { return line }
+            var copy = line
+            copy.amount = Double(percentCents(percent, ofConsumption: consumption)) / 100
+            return copy
+        }
     }
 
     /// Quiénes comen: los asignados a alguna línea de consumo, en el orden de `memberIDs`. Si nadie, el grupo entero.
@@ -297,18 +325,200 @@ nonisolated enum ReceiptPeopleMatcher {
         return resolution
     }
 
-    /// Un solo miembro o ninguno: el nombre completo igual, o la primera palabra igual a la primera del miembro.
+    /// Un solo miembro o ninguno. Por orden: el nombre completo igual, la primera palabra igual a la primera del miembro y,
+    /// si nada de eso casa, un parecido tolerante (`ReceiptNameTolerance`) que solo vale con una sola candidata.
     static func match(_ name: String, in members: [Member]) -> String? {
         let wanted = fold(name)
         let exact = members.filter { fold($0.name) == wanted }
         if exact.count == 1 { return exact[0].id }
         guard exact.isEmpty, let firstWanted = wanted.split(separator: " ").first else { return nil }
         let byFirst = members.filter { fold($0.name).split(separator: " ").first == firstWanted }
-        return byFirst.count == 1 ? byFirst[0].id : nil
+        if byFirst.count == 1 { return byFirst[0].id }
+        guard byFirst.isEmpty else { return nil }
+        let similar = members.filter { member in
+            guard let firstMember = fold(member.name).split(separator: " ").first else { return false }
+            return ReceiptNameTolerance.isSamePerson(said: String(firstWanted), member: String(firstMember))
+        }
+        return similar.count == 1 ? similar[0].id : nil
     }
 
     static func fold(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+// MARK: - Nombres parecidos
+
+/// Cuándo un nombre de la frase es la misma persona que uno de la lista aunque no se escriba igual (encargo del
+/// 29-nov-2026: «Nero» en la lista y «Negro» en lo dictado no se asociaban). La IA copia el nombre tal como lo oyó o lo
+/// leyó; aquí, sin IA, se acepta:
+/// - un apodo o diminutivo común del mismo nombre («Pepe» y «José», «Nacho» e «Ignacio»);
+/// - el diminutivo con -ito/-ita («Anita» y «Ana», «Carlitos» y «Carlos»), sin cruzar el género («Danielito» no es Daniela);
+/// - una letra de diferencia (dos desde ocho letras) tras igualar lo que suena igual (h muda, b/v, s/z/c, ll/y, k/c/qu),
+///   con la misma inicial y al menos cuatro letras.
+/// Y se rechazan las parejas que solo cambian el género («Mario» y «María», «Luis» y «Luisa», «Juan» y «Juana»): son
+/// personas distintas. Recibe palabras ya plegadas (`ReceiptPeopleMatcher.fold`), una por lado.
+nonisolated enum ReceiptNameTolerance {
+
+    static func isSamePerson(said: String, member: String) -> Bool {
+        guard !said.isEmpty, !member.isEmpty, said != member else { return said == member && !said.isEmpty }
+        if isGenderPair(said, member) { return false }
+        if shareNickname(said, member) { return true }
+        if isDiminutive(said, of: member) || isDiminutive(member, of: said) { return true }
+        return isTypo(said, member)
+    }
+
+    // MARK: Apodos
+
+    /// Nombre → apodos y diminutivos comunes (todo plegado: sin tildes ni mayúsculas).
+    static let nicknames: [String: [String]] = [
+        "jose": ["pepe", "pepito", "chepe"],
+        "francisco": ["paco", "pancho", "curro", "fran"],
+        "francisca": ["paca", "pancha", "fran"],
+        "ignacio": ["nacho"],
+        "luis": ["lucho", "luchito"],
+        "antonio": ["tono", "tonio", "toni", "tony"],
+        "guillermo": ["memo", "guille"],
+        "eduardo": ["lalo", "edu"],
+        "rosario": ["charo", "chayo"],
+        "guadalupe": ["lupe", "lupita"],
+        "concepcion": ["concha", "conchi", "conchita"],
+        "alejandro": ["alex", "ale"],
+        "alejandra": ["alex", "ale"],
+        "sofia": ["sofi"],
+        "carolina": ["caro"],
+        "daniel": ["dani"],
+        "daniela": ["dani"],
+        "gabriel": ["gabi"],
+        "gabriela": ["gabi"],
+        "valeria": ["vale"],
+        "valentina": ["vale", "valen"],
+        "matias": ["mati"],
+        "nicolas": ["nico"],
+        "rafael": ["rafa"],
+        "santiago": ["santi"],
+        "sebastian": ["seba", "sebas"],
+        "tomas": ["tomi"],
+        "manuel": ["manolo", "manu"],
+        "enrique": ["quique", "kike"],
+        "jesus": ["chucho", "chuy"],
+        "federico": ["fede"],
+        "javier": ["javi"],
+        "gonzalo": ["gonza"],
+        "micaela": ["mica"],
+        "florencia": ["flor"],
+        "agustin": ["agus"],
+        "agustina": ["agus"],
+        "rodrigo": ["rodri"],
+        "miguel": ["migue"],
+        "fernando": ["fer", "nando"],
+        "fernanda": ["fer"],
+        "roberto": ["beto", "rober"],
+        "alberto": ["beto"],
+        "humberto": ["beto"],
+        "patricia": ["paty", "pati"],
+        "mercedes": ["meche"],
+        "isabel": ["isa", "chabela"],
+        "margarita": ["marga"],
+        "victoria": ["vicky", "vicki"],
+        "cristina": ["cris"],
+        "cristian": ["cris"],
+        "christopher": ["chris"],
+        "michael": ["mike"],
+        "william": ["will", "bill"],
+        "robert": ["rob", "bob"],
+        "james": ["jim", "jimmy"],
+        "elizabeth": ["liz", "beth"],
+        "katherine": ["kate", "katie"],
+        "jennifer": ["jen", "jenny"],
+    ]
+
+    /// Palabra → nombres a los que pertenece (el nombre mismo incluido).
+    private static let nicknameIndex: [String: Set<String>] = {
+        var index: [String: Set<String>] = [:]
+        for (name, list) in nicknames {
+            index[name, default: []].insert(name)
+            for nick in list { index[nick, default: []].insert(name) }
+        }
+        return index
+    }()
+
+    static func shareNickname(_ lhs: String, _ rhs: String) -> Bool {
+        guard let left = nicknameIndex[lhs], let right = nicknameIndex[rhs] else { return false }
+        return !left.isDisjoint(with: right)
+    }
+
+    // MARK: Diminutivos
+
+    private static let maleSuffixes = ["citos", "cito", "itos", "ito"]
+    private static let femaleSuffixes = ["citas", "cita", "itas", "ita"]
+
+    /// «Anita» de «Ana», «Carlitos» de «Carlos», «Carmencita» de «Carmen»: la raíz del diminutivo es la del nombre sin su
+    /// última vocal (o su -os/-as). Un diminutivo masculino no es de un nombre que acaba en «a», ni uno femenino de uno
+    /// que acaba en «o».
+    static func isDiminutive(_ word: String, of name: String) -> Bool {
+        for (suffixes, forbidden) in [(maleSuffixes, ["a"]), (femaleSuffixes, ["o", "os"])] {
+            guard let suffix = suffixes.first(where: { word.hasSuffix($0) }) else { continue }
+            let stem = String(word.dropLast(suffix.count))
+            guard stem.count >= 2, !forbidden.contains(where: { name.hasSuffix($0) }) else { return false }
+            return stem == root(of: name)
+        }
+        return false
+    }
+
+    private static func root(of name: String) -> String {
+        for ending in ["os", "as"] where name.hasSuffix(ending) && name.count > 3 { return String(name.dropLast(2)) }
+        if let last = name.last, "aeiou".contains(last), name.count > 2 { return String(name.dropLast()) }
+        return name
+    }
+
+    // MARK: Erratas y lo que suena igual
+
+    /// «Mario»/«María», «Luis»/«Luisa»: solo cambia la vocal del final entre a y o, o uno es el otro con una «a» de más.
+    static func isGenderPair(_ lhs: String, _ rhs: String) -> Bool {
+        if lhs + "a" == rhs || rhs + "a" == lhs { return true }
+        guard lhs.count == rhs.count, lhs.count > 1, lhs.dropLast() == rhs.dropLast(),
+              let left = lhs.last, let right = rhs.last else { return false }
+        return Set([left, right]) == Set(["a", "o"])
+    }
+
+    static func isTypo(_ lhs: String, _ rhs: String) -> Bool {
+        let left = sound(lhs)
+        let right = sound(rhs)
+        if left == right { return true }
+        let longest = max(left.count, right.count)
+        guard min(lhs.count, rhs.count) >= 4, left.first == right.first else { return false }
+        let allowed = longest >= 8 ? 2 : 1
+        return editDistance(left, right, limit: allowed) <= allowed
+    }
+
+    /// Iguala lo que en español suena igual y quita letras dobles: «Jéssica» y «Yesica» quedan a una letra.
+    static func sound(_ word: String) -> String {
+        var text = word
+        for (from, to) in [("ch", "x"), ("ll", "y"), ("j", "y"), ("qu", "k"), ("ce", "se"), ("ci", "si"), ("h", ""), ("v", "b"), ("z", "s"),
+                           ("c", "k"), ("w", "gu")] {
+            text = text.replacingOccurrences(of: from, with: to)
+        }
+        var result = ""
+        for character in text where character != result.last { result.append(character) }
+        return result
+    }
+
+    /// Distancia de edición (inserción, borrado, cambio), cortada en `limit + 1`.
+    static func editDistance(_ lhs: String, _ rhs: String, limit: Int) -> Int {
+        let a = Array(lhs)
+        let b = Array(rhs)
+        guard abs(a.count - b.count) <= limit else { return limit + 1 }
+        var previous = Array(0...b.count)
+        for i in 1...max(a.count, 1) where !a.isEmpty {
+            var current = [i] + Array(repeating: 0, count: b.count)
+            for j in stride(from: 1, through: b.count, by: 1) {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                current[j] = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+            }
+            previous = current
+        }
+        return previous[b.count]
     }
 }

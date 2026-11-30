@@ -3,9 +3,8 @@
 //  Yala
 //
 //  Los pasos de «Dividir una boleta» antes del resultado: elegir la foto, ¿entre quiénes?, el total a mano cuando la IA
-//  no puede, y la revisión del reparto. La revisión repite la de Grupos (`GroupReceiptSplitReview`) con las personas de la
-//  boleta en vez de miembros guardados: aquella recibe `SplitMember` y no se toca, para que el reparto dentro de un grupo
-//  siga igual.
+//  no puede. La revisión vive en `DividirBoletaReviewStep.swift`. En estas pantallas nada va en el acento índigo: los
+//  acentos son primary (Jürgen, 29-nov-2026); el botón principal sigue siendo el de la app.
 //
 
 import SwiftUI
@@ -110,8 +109,9 @@ struct DividirBoletaWhoStep: View {
     @Bindable var model: DividirBoletaModel
     /// «Repartir»: la hoja mira el permiso de datos de IA y lee (o pasa a la revisión si ya leyó).
     let onSplit: () -> Void
+    /// «O dinos cómo lo dividimos»: la hoja abre el dictado.
+    let onDictate: () -> Void
 
-    @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
     @State private var newName = ""
@@ -181,11 +181,11 @@ struct DividirBoletaWhoStep: View {
             if model.readPhase == .read {
                 Text(L10n.DividirBoleta.whoPhotoRead)
                     .font(DS.Typography.badgeLabel)
-                    .foregroundStyle(theme.accentText)
+                    .foregroundStyle(Color.primary)
             } else {
                 Button(L10n.DividirBoleta.whoOtherPhoto) { model.chooseAnotherPhoto() }
                     .font(DS.Typography.badgeLabel)
-                    .foregroundStyle(theme.accentText)
+                    .foregroundStyle(Color.primary)
                     .buttonStyle(.borderless)
                     .accessibilityIdentifier("dividir_boleta_other_photo")
             }
@@ -219,9 +219,12 @@ struct DividirBoletaWhoStep: View {
                     .autocorrectionDisabled()
                     .submitLabel(.next)
                     .focused($nameFocused)
+                    // Intro con un nombre lo añade y sigue en el campo; con el campo vacío, baja el teclado (si no, tapaba
+                    // «Escribe cómo lo dividimos» y no había cómo quitarlo).
                     .onSubmit {
+                        let hadName = !newName.trimmingCharacters(in: .whitespaces).isEmpty
                         commitTypedName()
-                        nameFocused = true
+                        nameFocused = hadName
                     }
                     .padding(.horizontal, DS.Spacing.md)
                     .frame(minHeight: 44)
@@ -232,9 +235,9 @@ struct DividirBoletaWhoStep: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(DS.Typography.headline)
-                        .foregroundStyle(theme.onAccent)
+                        .foregroundStyle(.background)
                         .frame(width: 44, height: 44) // A11Y-DT: área de toque mínima
-                        .background(Circle().fill(theme.accent))
+                        .background(Circle().fill(Color.primary))
                 }
                 .buttonStyle(.plain)
                 .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -298,21 +301,52 @@ struct DividirBoletaWhoStep: View {
         }
     }
 
+    /// Cómo se divide, escrito o dicho (encargo del 29-nov-2026): no habla solo de comida, el micrófono va debajo y el
+    /// aviso de que es opcional se lee en primary, no en letra gris chica.
     private var phraseSection: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             sectionTitle(L10n.DividirBoleta.whoPhraseSection)
             TextField(L10n.DividirBoleta.whoPhrasePlaceholder, text: $model.phrase, axis: .vertical)
-                .lineLimit(1...4)
+                .lineLimit(1...6)
                 .focused($phraseFocused)
                 .padding(DS.Spacing.md)
                 .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
                 .accessibilityIdentifier("dividir_boleta_phrase")
-            Text(L10n.DividirBoleta.whoPhraseFooter)
-                .font(DS.Typography.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                phraseFocused = false
+                onDictate()
+            } label: {
+                Label(L10n.DividirBoleta.whoVoiceButton, systemImage: "mic.fill")
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .foregroundStyle(Color.primary)
+                    .padding(.horizontal, DS.Spacing.md)
+                    .frame(minHeight: 44) // A11Y-DT: área de toque mínima
+                    .background(Capsule().fill(Color.primary.opacity(0.09)))
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("dividir_boleta_dictate")
+            optionalNotice
         }
         .transition(.opacity)
+    }
+
+    private var optionalNotice: some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+            Image(systemName: "info.circle.fill")
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(Color.primary)
+                .accessibilityHidden(true)
+            Text(L10n.DividirBoleta.whoPhraseFooter)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(Color.primary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(DS.Spacing.md)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.thCard, in: RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("dividir_boleta_phrase_notice")
     }
 
     private func sectionTitle(_ text: String) -> some View {
@@ -323,7 +357,7 @@ struct DividirBoletaWhoStep: View {
     }
 }
 
-/// «Por igual» · «Por líneas».
+/// «Por igual» · «Personalizado».
 struct DividirBoletaModePicker: View {
     @Binding var mode: DividirBoletaMode
 
@@ -436,276 +470,5 @@ struct DividirBoletaManualTotalStep: View {
             .padding(.bottom, DS.Spacing.sm)
         }
         .onAppear { focused = true }
-    }
-}
-
-// MARK: - Revisión
-
-struct DividirBoletaReviewStep: View {
-    @Bindable var model: DividirBoletaModel
-    let onContinue: () -> Void
-
-    @Environment(AppPreferences.self) private var appPreferences
-    @Environment(\.yalaTheme) private var theme
-
-    private var items: [ReceiptSplitLine] { model.lines.filter { !$0.kind.isExtra } }
-    private var extras: [ReceiptSplitLine] { model.lines.filter(\.kind.isExtra) }
-    private var people: [DividirBoletaPerson] { model.people }
-
-    var body: some View {
-        List {
-            Section {
-                DividirBoletaModePicker(mode: $model.mode)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
-            }
-
-            if !model.unmatchedNames.isEmpty && model.mode == .byLines {
-                Section {
-                    Label(
-                        L10n.ReceiptSplit.unmatchedNames(model.unmatchedNames.formatted(.list(type: .and))),
-                        systemImage: "person.fill.questionmark"
-                    )
-                    .font(DS.Typography.subheadline)
-                    .accessibilityIdentifier("dividir_boleta_unmatched")
-                }
-            }
-
-            Section {
-                ForEach(items) { line in itemRow(line) }
-                    .onDelete { offsets in model.delete(Set(offsets.map { items[$0].id })) }
-            } header: {
-                Text(L10n.DividirBoleta.reviewLinesSection)
-            } footer: {
-                Text(model.mode == .byLines
-                     ? L10n.DividirBoleta.reviewLinesFooterByLines
-                     : L10n.DividirBoleta.reviewLinesFooterEqual)
-            }
-
-            Section {
-                ForEach(extras) { line in extraRow(line) }
-                    .onDelete { offsets in model.delete(Set(offsets.map { extras[$0].id })) }
-                surchargeMenu
-            } header: {
-                Text(L10n.ReceiptSplit.extrasSection)
-            } footer: {
-                Text(L10n.ReceiptSplit.extrasFooter)
-            }
-
-            Section {
-                ForEach(Array(people.enumerated()), id: \.element.id) { index, person in
-                    HStack(spacing: DS.Spacing.sm) {
-                        DividirBoletaAvatar(person: person, index: index)
-                        Text(person.isMe ? L10n.DividirBoleta.whoMe : person.name)
-                        Spacer()
-                        Text(money(model.shareCents[person.id] ?? 0))
-                            .monospacedDigit()
-                    }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("dividir_boleta_share_\(person.isMe ? "me" : person.name)")
-                }
-                HStack {
-                    Text(L10n.ReceiptSplit.total)
-                        .font(DS.Typography.headline)
-                    Spacer()
-                    Text(money(ReceiptSplitLogic.totalCents(DividirBoletaLogic.effectiveLines(model.lines, mode: model.mode))))
-                        .font(DS.Typography.headline)
-                        .monospacedDigit()
-                        .accessibilityIdentifier("dividir_boleta_total")
-                }
-            } header: {
-                Text(L10n.ReceiptSplit.perPersonSection)
-            } footer: {
-                if let mismatch = totalMismatch {
-                    Text(mismatch)
-                }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .accessibilityIdentifier("dividir_boleta_review")
-        .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
-            VStack(spacing: DS.Spacing.xs) {
-                if let reason = blockedReason {
-                    Text(reason)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                }
-                YalaPrimaryButton(
-                    L10n.DividirBoleta.reviewContinue,
-                    isDisabled: !model.canContinueFromReview,
-                    keepsDisabledToneInBar: true,
-                    action: onContinue
-                )
-                .accessibilityIdentifier("dividir_boleta_review_continue")
-            }
-            .padding(.horizontal, DS.Spacing.xl)
-            .padding(.bottom, DS.Spacing.sm)
-        }
-    }
-
-    private var blockedReason: String? {
-        let shares = model.shareCents
-        if shares.isEmpty { return L10n.ReceiptSplit.nothingToSplit }
-        if shares.values.contains(where: { $0 < 0 }) { return L10n.ReceiptSplit.negativeShare }
-        return nil
-    }
-
-    private var totalMismatch: String? {
-        guard let printed = model.printedTotal else { return nil }
-        let read = ReceiptSplitLogic.readTotal(model.lines)
-        guard abs(read - printed) >= 0.01 else { return nil }
-        return L10n.ReceiptSplit.printedTotalMismatch(
-            printed: appPreferences.currency(printed, currencyCode: model.effectiveCurrency, forceFullPrecision: true),
-            lines: appPreferences.currency(read, currencyCode: model.effectiveCurrency, forceFullPrecision: true))
-    }
-
-    // MARK: Filas
-
-    private func itemRow(_ line: ReceiptSplitLine) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(line.description)
-                    .font(DS.Typography.body)
-                Spacer(minLength: DS.Spacing.sm)
-                Text(money(ReceiptSplitLogic.cents(line.amount)))
-                    .monospacedDigit()
-            }
-            if model.mode == .byLines {
-                Menu {
-                    Button {
-                        model.setEveryone(for: line.id)
-                    } label: {
-                        if line.assignees.isEmpty {
-                            Label(L10n.ReceiptSplit.everyone, systemImage: "checkmark")
-                        } else {
-                            Text(L10n.ReceiptSplit.everyone)
-                        }
-                    }
-                    Section(L10n.ReceiptSplit.whoHadIt) {
-                        ForEach(people) { person in
-                            Button { model.toggle(person.id, in: line.id) } label: {
-                                if line.assignees.contains(person.id) {
-                                    Label(displayName(person), systemImage: "checkmark")
-                                } else {
-                                    Text(displayName(person))
-                                }
-                            }
-                        }
-                    }
-                } label: {
-                    chip(line.assignees.isEmpty ? L10n.ReceiptSplit.everyone : names(line.assignees), flagged: line.needsReview)
-                }
-                .accessibilityIdentifier("dividir_boleta_people_\(line.description)")
-            } else {
-                chip(L10n.ReceiptSplit.everyone, muted: true, showsChevron: false)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("dividir_boleta_line_\(line.description)")
-    }
-
-    private func extraRow(_ line: ReceiptSplitLine) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(alignment: .firstTextBaseline) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(line.description)
-                        .font(DS.Typography.body)
-                    Text(L10n.ReceiptSplit.kindLabel(line.kind))
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                }
-                Spacer(minLength: DS.Spacing.sm)
-                Text((line.kind == .discount ? "−" : "") + money(ReceiptSplitLogic.cents(line.amount)))
-                    .monospacedDigit()
-                    .foregroundStyle(line.isIncluded ? .primary : .secondary)
-            }
-            Menu {
-                shareButton(.excluded, title: L10n.ReceiptSplit.shareExcluded, line: line)
-                shareButton(.proportional, title: L10n.ReceiptSplit.shareProportional, line: line)
-                shareButton(.equal, title: L10n.ReceiptSplit.shareEqual, line: line)
-                Section(L10n.ReceiptSplit.sharePeople) {
-                    ForEach(people) { person in
-                        Button { model.toggleExtraPerson(person.id, in: line.id) } label: {
-                            if line.extraShare == .people, line.assignees.contains(person.id) {
-                                Label(displayName(person), systemImage: "checkmark")
-                            } else {
-                                Text(displayName(person))
-                            }
-                        }
-                    }
-                }
-            } label: {
-                chip(extraChipText(line), muted: !line.isIncluded)
-            }
-            .accessibilityIdentifier("dividir_boleta_extra_\(line.description)")
-        }
-    }
-
-    private func shareButton(_ share: ReceiptExtraShare, title: String, line: ReceiptSplitLine) -> some View {
-        Button {
-            model.setExtraShare(share, for: line.id)
-        } label: {
-            if line.extraShare == share {
-                Label(title, systemImage: "checkmark")
-            } else {
-                Text(title)
-            }
-        }
-    }
-
-    private var surchargeMenu: some View {
-        Menu {
-            surchargeOption(.tip, percent: 10)
-            surchargeOption(.tip, percent: 15)
-            surchargeOption(.service, percent: 10)
-        } label: {
-            Label(L10n.ReceiptSplit.addSurcharge, systemImage: "plus.circle")
-        }
-        .accessibilityIdentifier("dividir_boleta_add_surcharge")
-    }
-
-    private func surchargeOption(_ kind: ReceiptLineKind, percent: Int) -> some View {
-        Menu(L10n.ReceiptSplit.surchargeTitle(kind: kind, percent: percent)) {
-            Button(L10n.ReceiptSplit.shareProportional) { model.addSurcharge(kind, percent: percent, share: .proportional) }
-            Button(L10n.ReceiptSplit.shareEqual) { model.addSurcharge(kind, percent: percent, share: .equal) }
-        }
-    }
-
-    private func chip(_ text: String, muted: Bool = false, flagged: Bool = false, showsChevron: Bool = true) -> some View {
-        HStack(spacing: DS.Spacing.xxs) {
-            Image(systemName: flagged ? "person.fill.questionmark" : "person.2")
-            Text(text)
-                .lineLimit(2)
-            if showsChevron {
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(DS.Typography.caption)
-            }
-        }
-        .font(DS.Typography.caption)
-        .foregroundStyle(muted ? Color.secondary : theme.accentText)
-        .padding(.vertical, DS.Spacing.xxs)
-        .contentShape(Rectangle())
-    }
-
-    private func extraChipText(_ line: ReceiptSplitLine) -> String {
-        switch line.extraShare {
-        case .excluded: L10n.ReceiptSplit.shareExcluded
-        case .proportional: L10n.ReceiptSplit.shareProportional
-        case .equal: L10n.ReceiptSplit.shareEqual
-        case .people: line.assignees.isEmpty ? L10n.ReceiptSplit.shareExcluded : names(line.assignees)
-        }
-    }
-
-    private func displayName(_ person: DividirBoletaPerson) -> String {
-        person.isMe ? L10n.DividirBoleta.whoMe : person.name
-    }
-
-    private func names(_ ids: Set<String>) -> String {
-        people.filter { ids.contains($0.id) }.map(displayName).formatted(.list(type: .and))
-    }
-
-    private func money(_ cents: Int) -> String {
-        appPreferences.currency(Double(cents) / 100, currencyCode: model.effectiveCurrency, forceFullPrecision: true)
     }
 }

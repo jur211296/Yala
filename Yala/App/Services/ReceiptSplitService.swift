@@ -54,21 +54,27 @@ final class ReceiptSplitService {
     func systemPrompt(currency: VisionCurrencyContext) -> String {
         """
         You split a restaurant or shop receipt among friends. You get the receipt (a photo, or a dictated note that \
-        lists what was ordered) and, optionally, a sentence saying who had what.
+        lists what was ordered) and, optionally, a sentence saying how to split it. The sentence may be typed or \
+        dictated, and it can be about anything on the receipt, not only food: drinks, products, fees, a tip.
 
         Return every line of the receipt:
         - description: the item as printed or said, short. Keep its language. Include the quantity if it is printed \
         ("2 Pisco sour").
         - amount: the LINE TOTAL as a positive number (quantity × unit price), never negative, no currency symbol.
-        - kind: "item" for food, drinks and products; "tip" for tip or propina; "service" for service charge or \
+        - kind: "item" for food, drinks, products and anything else that was bought; "tip" for tip or propina; "service" for service charge or \
         cubierto; "tax" for taxes printed APART from the items (IGV, VAT, IVA, sales tax); "discount" for discounts \
         and promotions (amount positive). Do NOT add a tax line when the tax is already included in the item prices \
         (a receipt that only says "includes IGV" has no tax line). Never return the subtotal or the total as a line.
         - people: who pays this line, copying the names EXACTLY as written or said in the sentence ("Ana", "Luis"). \
         Use "@me" for the speaker ("yo", "me", "mine", "I", "eu", "ich"…). Use "@all" when the sentence says everyone \
         shares it ("todos", "entre todos", "everyone"). Several names = shared by them. Empty when the sentence says \
-        nothing about that line. Never invent a name that is not in the sentence. Tip, service, tax and discount \
-        lines always have people empty.
+        nothing about that line. Never invent a name that is not in the sentence; copy a name as written even if it \
+        looks misspelled or mistranscribed.
+        - Tip, service, tax and discount lines: people is ["@all"] when the sentence asks to add or share that charge, \
+        the names when the sentence says only they pay it, and empty when the sentence says nothing about it. When \
+        the sentence asks for a tip or service charge that is not printed ("add a 10% tip", "propina 20"), add it as \
+        its own line: amount is the money (a percentage is of the items' total), kind "tip" or "service", and people \
+        ["@all"] or the names.
 
         merchant: the place as printed, or null. printedTotal: the total printed on the receipt, or null.
         currency: an ISO 4217 code from symbols or words, or null. "S/" → "PEN", "€" → "EUR", "US$" → "USD", \
@@ -142,8 +148,8 @@ final class ReceiptSplitService {
     static func userText(phrase: String) -> String {
         let trimmed = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed.isEmpty
-            ? "Split this receipt. Nobody said who had what."
-            : "Split this receipt. Who had what: \(trimmed)"
+            ? "Split this receipt. Nobody said how to split it."
+            : "Split this receipt. How to split it: \(trimmed)"
     }
 
     private func send(_ query: ChatQuery, with client: OpenAI) async throws -> ReceiptSplitResponse {
@@ -200,12 +206,31 @@ nonisolated enum ReceiptSplitDraftLogic {
         var unmatchedNames: [String]
     }
 
-    static func draft(from response: ReceiptSplitResponse, members: [ReceiptPeopleMatcher.Member]) -> Draft {
+    /// `includesSaidExtras`: una propina, servicio, impuesto o descuento que la FRASE menciona (`@all` o nombres) entra
+    /// incluido, en proporción o «solo para» esos nombres; uno que la frase no menciona sigue sin incluir (Jürgen,
+    /// 2026-11-05). Lo pide «Dividir una boleta» (encargo del 29-nov-2026: la propina que Jürgen escribió no sumaba);
+    /// Grupos sigue con todos los extras sin incluir.
+    static func draft(
+        from response: ReceiptSplitResponse,
+        members: [ReceiptPeopleMatcher.Member],
+        includesSaidExtras: Bool = false
+    ) -> Draft {
         var unmatched: [String] = []
         let lines = response.lines.map { line -> ReceiptSplitLine in
             var kind = ReceiptLineKind(rawValue: line.kind) ?? .item
             // Un consumo en negativo («PROMO 2x1 -12») es un descuento: cobrarlo en positivo subiría el gasto.
             if kind == .item, line.amount < 0 { kind = .discount }
+            if kind.isExtra, includesSaidExtras {
+                let said = saidExtra(line, members: members)
+                for name in said.unmatched where !unmatched.contains(name) { unmatched.append(name) }
+                return ReceiptSplitLine(
+                    description: line.description.trimmingCharacters(in: .whitespacesAndNewlines),
+                    amount: abs(line.amount),
+                    kind: kind,
+                    assignees: said.share == .people ? said.memberIDs : [],
+                    extraShare: said.share
+                )
+            }
             let resolution = kind.isExtra
                 ? ReceiptPeopleMatcher.Resolution(memberIDs: [], unmatched: [])
                 : ReceiptPeopleMatcher.resolve(line.people, members: members)
@@ -222,5 +247,21 @@ nonisolated enum ReceiptSplitDraftLogic {
             )
         }
         return Draft(lines: lines, unmatchedNames: unmatched)
+    }
+
+    /// Cómo entra un extra según lo que dijo la frase: nada → sin incluir; «todos» → en proporción; solo nombres de la
+    /// boleta → «solo para» ellos; con un nombre que no es de nadie → en proporción (se dijo que va), y el nombre a la lista
+    /// de los que no casaron.
+    static func saidExtra(
+        _ line: ReceiptSplitResponse.Line,
+        members: [ReceiptPeopleMatcher.Member]
+    ) -> (share: ReceiptExtraShare, memberIDs: Set<String>, unmatched: [String]) {
+        let people = line.people.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard !people.isEmpty else { return (.excluded, [], []) }
+        let resolution = ReceiptPeopleMatcher.resolve(people, members: members)
+        if people.contains(ReceiptPeopleMatcher.allToken) || resolution.memberIDs.isEmpty || !resolution.unmatched.isEmpty {
+            return (.proportional, [], resolution.unmatched)
+        }
+        return (.people, resolution.memberIDs, [])
     }
 }
