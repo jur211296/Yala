@@ -3,7 +3,7 @@
 //  Yala
 //
 //  Los textos del botón «Compartido» y de su hoja (`accesoCompartido.*` en `AccesoCompartido.strings`, los 16 idiomas),
-//  leídos con el idioma de la app (variante → padre → main → la clave), como `L10n.BandejaChipGrupo`.
+//  leídos con el idioma de la app (variante → padre → main → la clave), como `L10n.BandejaUnir`.
 //
 
 import Foundation

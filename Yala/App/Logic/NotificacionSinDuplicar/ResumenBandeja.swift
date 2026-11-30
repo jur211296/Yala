@@ -28,11 +28,31 @@ nonisolated struct ResumenBandeja: Codable, Equatable, Sendable {
     var version: Int
     var escritoEn: Date
     var consumos: [Consumo]
+    /// Las tasas EXACTAS de los días de los pendientes (pulido 2.3, 30-nov-2026): con ellas la extensión compara un
+    /// cargo en otra moneda con la misma regla que la Bandeja. Opcional: un resumen escrito antes se sigue leyendo, y
+    /// sin tasa del día el aviso sale aparte, como antes.
+    var tasas: [TasasDelDia]?
 
-    init(version: Int = ResumenBandeja.versionActual, escritoEn: Date, consumos: [Consumo]) {
+    init(version: Int = ResumenBandeja.versionActual, escritoEn: Date, consumos: [Consumo], tasas: [TasasDelDia]? = nil) {
         self.version = version
         self.escritoEn = escritoEn
         self.consumos = consumos
+        self.tasas = tasas
+    }
+
+    /// Cuánto vale una unidad de cada moneda en `aMoneda` un día, con la tasa exacta de ese día. Solo entra lo exacto: una
+    /// tasa aproximada o arrastrada la Bandeja solo la usa para preguntar, y el aviso sale aparte igual sin ella.
+    nonisolated struct TasasDelDia: Codable, Equatable, Sendable {
+        /// `AAAA-MM-DD` en el calendario del teléfono (`ResumenBandeja.clave(dia:calendar:)`).
+        let dia: String
+        let aMoneda: String
+        let factores: [String: Double]
+    }
+
+    /// La clave del día de una fecha en el calendario del teléfono: la app escribe y la extensión lee con la misma.
+    static func clave(dia fecha: Date, calendar: Calendar) -> String {
+        let partes = calendar.dateComponents([.year, .month, .day], from: fecha)
+        return String(format: "%04d-%02d-%02d", partes.year ?? 0, partes.month ?? 0, partes.day ?? 0)
     }
 
     /// Un pendiente de la Bandeja y lo que ya tiene unido.

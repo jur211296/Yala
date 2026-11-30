@@ -21,6 +21,17 @@ struct AsistenteOpcion: View {
 
     @Environment(\.yalaTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.colorScheme) private var colorScheme
+
+    /// La frase de la opción elegida en tema claro (pulido 2.3, 30-nov-2026): el gris secundario sobre el relleno lavanda
+    /// medía 3,09:1 en el iPhone SE («Se renueva cada mes» bajo «Mensual»). Con el texto principal al 62 % pasa de 4,5:1
+    /// (`AsistenteOpcionContrasteTests`). Sin elegir, y en oscuro, el secundario de siempre.
+    static let opacidadDetalleElegidaClaro = 0.62
+
+    private var estiloDetalle: AnyShapeStyle {
+        guard elegida, colorScheme == .light else { return AnyShapeStyle(.secondary) }
+        return AnyShapeStyle(Color.primary.opacity(Self.opacidadDetalleElegidaClaro))
+    }
 
     var body: some View {
         Button {
@@ -45,7 +56,7 @@ struct AsistenteOpcion: View {
                     if let detalle {
                         Text(detalle)
                             .font(DS.Typography.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(estiloDetalle)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }

@@ -3,7 +3,7 @@
 //  Yala
 //
 //  Los textos de «Comercios en común» (`comerciosComun.*` en `ComerciosEnComun.strings`, los 16 idiomas), leídos con
-//  el idioma de la app (variante → padre → main → la clave), como `L10n.BandejaChipGrupo`. Y el aviso de una vez.
+//  el idioma de la app (variante → padre → main → la clave), como `L10n.BandejaUnir`. Y el aviso de una vez.
 //
 
 import Foundation

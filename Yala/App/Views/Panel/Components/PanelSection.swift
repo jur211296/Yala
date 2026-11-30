@@ -72,8 +72,8 @@ struct PanelSection<Content: View, Footer: View>: View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 HStack(spacing: DS.Spacing.xs) {
-                    Text(title)
-                        .font(DS.Typography.title3)
+                    // Sin guion con texto grande (pulido 2.3): «Planifica-ción» en el SE al máximo.
+                    TextoSinPartirPalabras(texto: title, fuente: DS.Typography.title3)
                     if let titleAccessory {
                         titleAccessory
                     }

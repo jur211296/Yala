@@ -77,10 +77,13 @@ struct InsightsBudgetPlanningParityTests {
         )
     }
 
-    private func insights(_ s: Scenario, criteria: FilterCriteria = FilterCriteria()) -> Commitments {
+    /// Sin filtro por defecto. El valor por defecto va dentro y no en la firma: un `FilterCriteria()` en la firma se
+    /// evalúa fuera del hilo principal y el compilador avisa (su `init` es del hilo principal).
+    private func insights(_ s: Scenario, criteria: FilterCriteria? = nil) -> Commitments {
         InsightsCalculator.calculate(
             transactions: s.txs, accounts: [s.account], categories: s.categories, budgets: s.budgets,
-            scheduledPayments: [], period: .thisMonth, criteria: criteria, currencyCode: "PEN", customRange: nil
+            scheduledPayments: [], period: .thisMonth, criteria: criteria ?? FilterCriteria(), currencyCode: "PEN",
+            customRange: nil
         ).commitments
     }
 

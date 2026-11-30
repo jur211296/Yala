@@ -71,11 +71,27 @@ nonisolated enum NotificacionSinDuplicar {
             consumos.append(armado)
         }
         guard let llegando = candidato(de: llegada.miembro) else { return .original }
-        if case .join(let id) = InboxMatchLogic.decide(llegando, pending: consumos, calendar: calendar),
+        // Otra moneda: la misma regla que la Bandeja, con las tasas exactas que dejó la app. Sin la del día, `nil`, y el
+        // emparejador lo deja en «no casa»: el aviso sale aparte, nunca con una tasa inventada.
+        let tasas = convertidorDeTasas(resumen.tasas, calendar: calendar)
+        if case .join(let id) = InboxMatchLogic.decide(llegando, pending: consumos, rates: tasas, calendar: calendar),
            let clave = porID[id] {
             return .unido(clave: clave)
         }
         return .original
+    }
+
+    /// El conversor que ve la extensión: solo la tasa exacta del día de la fecha que se convierte, de la tabla del
+    /// resumen. Cualquier otra cosa es `nil`.
+    static func convertidorDeTasas(_ tasas: [ResumenBandeja.TasasDelDia]?, calendar: Calendar = .current)
+        -> InboxMatchLogic.RateConverter {
+        let tabla = tasas ?? []
+        return { importe, desde, hacia, fecha in
+            let dia = ResumenBandeja.clave(dia: fecha, calendar: calendar)
+            guard let fila = tabla.first(where: { $0.dia == dia && $0.aMoneda == hacia.uppercased() }),
+                  let factor = fila.factores[desde.uppercased()], factor.isFinite, factor > 0 else { return nil }
+            return InboxMatchLogic.Conversion(amount: importe * factor, isExactRate: true)
+        }
     }
 
     static func candidato(de miembro: ResumenBandeja.Miembro) -> InboxMatchLogic.Candidate? {

@@ -24,10 +24,16 @@ enum AppConstants {
         return url
     }
 
-    /// Returns locale prefix for web URLs (empty for es, "en/" for English, etc.)
+    /// El prefijo de idioma de las páginas legales de la web («» en español, «en/» en inglés…).
     private static var localePath: String {
-        guard let localization = Bundle.main.preferredLocalizations.first else { return "" }
-        // El idioma BASE: «es-419» o «pt-BR» caían al `default` y abrían la página en inglés.
+        webLocalePath(forLocalization: Bundle.main.preferredLocalizations.first)
+    }
+
+    /// Solo los idiomas con página propia en `yala-app.pe` (medido con curl el 30-nov-2026: español en la raíz, y
+    /// en/de/fr/it/pt; ja, zh, nl y pl dan 404). El resto cae al inglés. Por el idioma BASE: «es-419» o «pt-BR» caían al
+    /// `default` y abrían la página en inglés.
+    static func webLocalePath(forLocalization localization: String?) -> String {
+        guard let localization else { return "" }
         switch LanguageManager.baseLanguageCode(of: localization) {
         case "es": return ""
         case "en": return "en/"
