@@ -64,3 +64,15 @@ Capturas: Conecta tu IA · Sin repetidos · Divide con una persona · Yala IA ·
 - **en-US** (149): Trips, shared flats or a lunch split two ways: log who paid and Yala tells you who owes whom, in a group or with one person, even without Yala. Free.
 
 «Voz · anota hablando» y «Yala IA · escríbele»: mismo texto, capturas de la 2.3.
+## Vídeos de vista previa 2.3
+
+Cuatro escenas con pantallas reales de la 2.3 (tu IA anota y apruebas · por foto · por voz · una persona en
+Compartido), 29,2 s, 30 fps, H.264, AAC estéreo mudo. En la Max, `~/Claude/marketing/app-store/2-3/privacidad-y-opcionales/video/entrega/`:
+
+| Vídeo | Va en |
+|---|---|
+| `yala-vista-previa-2.3-es-iphone-886x1920.mp4` / `-es-ipad-1200x1600.mp4` | es-MX, es-ES |
+| `yala-vista-previa-2.3-en-iphone-886x1920.mp4` / `-en-ipad-1200x1600.mp4` | en-US, de, fr, it, nl, pl, ja, zh-Hans (hoy ya usan el inglés en el iPhone) |
+
+El inglés es provisional: los dos gastos de ejemplo que apunta la IA salen en español en la app en inglés. en-GB,
+pt-BR y pt-PT siguen con el de la 2.2 hasta que Jürgen decida.
