@@ -162,3 +162,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [El CI compila con otro Xcode](reference_ci_compila_con_otro_xcode.md) — 27.1 en el runner, 27.2 en la Mini: un rojo de compilación puede no salir en local.
 - [cfprefsd del simulador con lsof](reference_cfprefsd_del_simulador_con_lsof.md) — rojos de UserDefaults en la 2.ª corrida seguida: descriptores de cfprefsd; reiniciar cura.
 - [Notas de TestFlight sin emoji; runner sin máquina](reference_notas_testflight_sin_emoji_y_runner_sin_maquina.md) — whatsNew rechaza 👤; «not acquired» se relanza; «tests» solo resume.
+- [QA guiado: lo que ya probó lo da por bueno](feedback_qa_guiado_lo_que_ya_probo_lo_da_por_bueno.md) — bugs al vuelo a card; «dala por done» cierra; él elige versión; fuera del guion, una a una.
