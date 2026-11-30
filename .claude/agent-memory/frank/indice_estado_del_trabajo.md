@@ -117,3 +117,4 @@ Subíndice de `MEMORY.md` (2026-11-05). **Memorias de proyecto: congeladas a su 
 - [Convertir a grupo en cuarentena](project_convertir_a_grupo_en_cuarentena.md) — 25-nov: hasta el 9-dic; arreglo sin ver el fallo; 3 nocturnas verdes → fuera.
 - [Notas de la guía piden despliegues](project_notas_de_la_guia_piden_despliegues.md) — 27-nov: sus «mejorar» en la guía de novedades suelen ser «despleguemos»; sepáralas de bugs e ideas.
 - [El Pro de Jürgen es Sandbox](project_el_pro_de_jurgen_es_sandbox.md) — 29-nov: TestFlight no llega a `account_entitlements` en prod; lo que mire Pro solo por cuenta le dice Free.
+- [Comercios: siembra tardía no reproducida](project_comercios_siembra_tardia_no_reproducida.md) — 29-nov: en la Max llegó a tiempo; el arreglo no depende de la causa.
