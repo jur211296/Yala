@@ -124,10 +124,10 @@ nonisolated enum BandejaPlanificadoMatchLogic {
 
     static func compare(
         _ arrival: Arrival, _ planned: Planned, converter: InboxMatchLogic.Converter? = nil,
-        calendar: Calendar = .current
+        rates: InboxMatchLogic.RateConverter? = nil, calendar: Calendar = .current
     ) -> Comparison {
         let days = InboxMatchLogic.dayDifference(from: planned.occurrence, to: arrival.date, calendar: calendar)
-        let amount = amountLevel(arrival, planned, converter: converter)
+        let amount = amountLevel(arrival, planned, converter: converter, rates: rates)
         return Comparison(
             identity: identityLevel(merchants: arrival.merchants, name: planned.name, aliases: planned.aliases),
             kind: InboxMatchLogic.kindLevel(arrival.amount, planned.amount == 0 ? arrival.amount : planned.amount),
@@ -159,14 +159,17 @@ nonisolated enum BandejaPlanificadoMatchLogic {
         return arriving == planned ? .strong : .doubtful
     }
 
+    /// Otra moneda: se convierte con la tasa del día del cargo (`rates`) y, como mucho, se pregunta.
     static func amountLevel(
-        _ arrival: Arrival, _ planned: Planned, converter: InboxMatchLogic.Converter?
+        _ arrival: Arrival, _ planned: Planned, converter: InboxMatchLogic.Converter?,
+        rates: InboxMatchLogic.RateConverter? = nil
     ) -> (level: Level, gap: Double) {
         var real = abs(arrival.amount)
         var cap: Level = .strong
         if let from = arrival.currencyCode, let to = planned.currencyCode, from != to {
-            guard let converter, let converted = converter(real, from, to) else { return (.none, 1) }
-            real = abs(converted)
+            guard let conversion = InboxMatchLogic.convert(
+                real, from: from, to: to, on: arrival.date, converter: converter, rates: rates) else { return (.none, 1) }
+            real = abs(conversion.amount)
             cap = .doubtful
         } else if arrival.currencyCode == nil || planned.currencyCode == nil {
             // Un `$` suelto puede ser otra moneda con el mismo número: no une solo.
@@ -204,11 +207,11 @@ nonisolated enum BandejaPlanificadoMatchLogic {
     /// ocurrencia más cercana y luego el importe más parecido.
     static func best(
         for arrival: Arrival, among planned: [Planned], converter: InboxMatchLogic.Converter? = nil,
-        calendar: Calendar = .current
+        rates: InboxMatchLogic.RateConverter? = nil, calendar: Calendar = .current
     ) -> Match? {
         var winner: Match?
         for candidate in planned {
-            let comparison = compare(arrival, candidate, converter: converter, calendar: calendar)
+            let comparison = compare(arrival, candidate, converter: converter, rates: rates, calendar: calendar)
             guard comparison.level > .none else { continue }
             guard let incumbent = winner else {
                 winner = Match(planned: candidate, comparison: comparison)
@@ -241,12 +244,13 @@ nonisolated enum BandejaPlanificadoMatchLogic {
     /// contestaron con «No» (índice de llegada, pago).
     static func questions(
         arrivals: [Arrival], planned: [Planned], excluded: (Int, UUID) -> Bool = { _, _ in false },
-        converter: InboxMatchLogic.Converter? = nil, calendar: Calendar = .current
+        converter: InboxMatchLogic.Converter? = nil, rates: InboxMatchLogic.RateConverter? = nil,
+        calendar: Calendar = .current
     ) -> [Question] {
         var options: [(question: Question, comparison: Comparison)] = []
         for (index, arrival) in arrivals.enumerated() {
             for candidate in planned where !excluded(index, candidate.paymentID) {
-                let comparison = compare(arrival, candidate, converter: converter, calendar: calendar)
+                let comparison = compare(arrival, candidate, converter: converter, rates: rates, calendar: calendar)
                 guard comparison.level > .none else { continue }
                 options.append((Question(arrival: index, paymentID: candidate.paymentID, level: comparison.level),
                                 comparison))
