@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (213)
+## Index (214)
 
 | id | status | path |
+| 2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda | backlog | tickets/backlog/2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda.md |
 | 2026-11-29-cursor-del-monto-campos-fuera-del-lote | backlog | tickets/backlog/2026-11-29-cursor-del-monto-campos-fuera-del-lote.md |
 | 2026-11-29-resumen-aproximados-y-estabilidad | done | tickets/done/2026-11-29-resumen-aproximados-y-estabilidad.md |
 | 2026-11-29-repintado-se-estadisticas-y-moneda-bandeja | done | tickets/done/2026-11-29-repintado-se-estadisticas-y-moneda-bandeja.md |

@@ -30,6 +30,9 @@ struct SetupChecklistCard: View {
     // MARK: - State
 
     @State private var showCelebration = false
+    /// El alto del scroll del Panel, para saber si la pantalla es baja (`OfertaFinalEnPantallaBaja`). 0: sin medir.
+    @State private var altoDelPanel: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.self) private var environment
 
     /// Si el texto sobre el acento es claro (blanco en los temas índigo) u oscuro (negro en Teal, Rosa y Minimalista).
@@ -191,6 +194,12 @@ struct SetupChecklistCard: View {
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("setup_deck_done_title")
+            // Con pantalla baja (iPhone SE) la oferta va aquí, antes de lo que quedó para después: así «Empezar mi mes
+            // gratis» se ve sin bajar (robustez de avisos y correo, 29-nov-2026).
+            if offerGoesFirst {
+                freeMonthOffer
+                    .transition(.opacity)
+            }
             Text(doneMessage)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.thSecondaryText)
@@ -203,11 +212,18 @@ struct SetupChecklistCard: View {
                 SetupDeckStepsRow(steps: manager.steps, current: nil, caption: "", onOpen: onStepTapped)
             }
             if showsOfferInCard {
-                freeMonthOffer
-                    .transition(.opacity)
+                if !offerGoesFirst {
+                    freeMonthOffer
+                        .transition(.opacity)
+                }
             } else {
                 closeButton
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.bounds(of: .scrollView)?.height ?? 0
+        } action: { alto in
+            altoDelPanel = alto
         }
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsOfferInCard)
         .frame(maxWidth: .infinity)
@@ -218,6 +234,13 @@ struct SetupChecklistCard: View {
     }
 
     private var laterSteps: [SetupStepID] { SetupDeckProgressLogic.later(manager.steps) }
+
+    /// ¿Va la oferta delante de lo que quedó para después? Solo con pantalla baja y texto normal.
+    private var offerGoesFirst: Bool {
+        OfertaFinalEnPantallaBaja.ofertaPrimero(
+            conOferta: showsOfferInCard, conPendientes: !laterSteps.isEmpty, altoDelPanel: altoDelPanel,
+            textoDeAccesibilidad: dynamicTypeSize.isAccessibilitySize)
+    }
 
     private var closeButton: some View {
         Button(L10n.Action.close) { manager.dismissCompleted() }

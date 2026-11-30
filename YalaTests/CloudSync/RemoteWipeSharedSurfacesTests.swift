@@ -64,12 +64,23 @@ struct RemoteWipeSignalSurfacesTests {
         }
         let context = try makeContext(dir)
 
-        // Lo que dejó el dueño: sus subcategorías en el snapshot de Siri.
+        // Lo que dejó el dueño: sus subcategorías en el snapshot de Siri, con una marca única de esta corrida.
+        //
+        // **Por qué la marca (robustez de avisos y correo, 29-nov-2026).** El snapshot vive en el App Group REAL del
+        // simulador, que comparte con otros procesos: la app de una prueba de interfaz lo escribe al sembrar
+        // (`AppBootstrapper.applyUITestSeed` → `SiriIntentContextCache.refresh`), y lo mismo la de otra sesión en el
+        // mismo simulador. Esta prueba afirmaba «vacío» y falló 2 de 4 corridas en el árbol de un lote mientras pasaba
+        // sola: el cuerpo es síncrono en el main actor y las pruebas de este proceso corren en serie, así que lo único que
+        // podía escribir entre el borrado y la lectura era otro proceso (inferido; no se reprodujo en 1 batería entera
+        // ni en las 10 corridas sueltas). Lo que el ticket pide es que **lo del dueño** no sobreviva, y eso se afirma con
+        // la marca: un snapshot ajeno no la lleva. Con el código de antes (sin `clear()` en el PASO 3) la marca sigue ahí
+        // y el caso sale rojo igual que antes.
+        let marca = "Gimnasio de Ana \(UUID().uuidString)"
         SiriIntentContextCache.write(SiriIntentContext(
-            expenseSubcategories: ["Gimnasio de Ana"], incomeSubcategories: ["Sueldo de Ana"],
+            expenseSubcategories: [marca], incomeSubcategories: ["Sueldo de Ana"],
             defaultCurrency: "PEN", hasRealAccount: true))
         // Control del escenario: con el snapshot vacío desde el principio el caso no probaría nada.
-        #expect(SiriIntentContextCache.read() != nil)
+        #expect(SiriIntentContextCache.read()?.expenseSubcategories == [marca])
 
         try withStandardRestored {
             try DataWipeService.wipeLocallyForRemoteWipeSignal(
@@ -77,7 +88,8 @@ struct RemoteWipeSignalSurfacesTests {
                 rescheduleReminders: { _ in })
         }
 
-        #expect(SiriIntentContextCache.read() == nil, "Siri sigue ofreciendo las subcategorías del dueño.")
+        #expect(SiriIntentContextCache.read()?.expenseSubcategories.contains(marca) != true,
+                "Siri sigue ofreciendo las subcategorías del dueño.")
         // El snapshot del widget NO se afirma aquí, aunque esta rama también lo vacía: `widget_data_cache` lo
         // reescriben los ViewModels de otras suites que corren en paralelo, y la aserción daría rojos sueltos. Lo
         // fija `RemoteWipeSurfacesWiringTests.elBorradoVaciaElSnapshotDeSiriJuntoAlDelWidget`.
