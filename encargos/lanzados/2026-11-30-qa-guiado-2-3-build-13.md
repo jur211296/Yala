@@ -40,3 +40,10 @@ Pedido de Jürgen (30-nov, 16:30 Lima): cuando cierre todo lo que está en cola,
 - Guion (10 escenarios): montaje A (correo del banco: push, IA sin Pro, un solo aviso, avisos que se limpian), montaje B (dictado de Dividir una boleta) y los cuatro montajes de las builds 7 y 8 que nunca se corrieron (entrar con Apple en la app y la web, Conecta tu IA, Pro con Sandbox, Volver a tu iCloud).
 - Fuera del guion: vistos buenos sin iPhone (gastos hormiga, logos, sugerencias, Yala IA medio de pago, estilos de la bienvenida, repartir un recibo), lo que espera infraestructura (buzón, telemetría, gateway, MCP), accesibilidad y texto grande, y lo que el barrido de la build 13 cerró por pruebas. «Añadir e invitar a una persona» queda fuera: producción sigue en Grupos v3 hasta desplegar (barrido, hallazgo 2).
 - Las 49 cards «FUERA» del chequeo se le dicen a Jürgen en una línea; él decide.
+
+## Resultado
+
+- Pasaron 9 de 10 en el iPhone 14 con la build 13 (dos, Pro con Sandbox y Volver a tu iCloud, dadas por buenas por Jürgen sin repetir).
+- Falló el dictado de «Dividir una boleta», con dos cards de 2.3; su card sigue en qa.
+- 10 cards nuevas (5 de 2.3, 5 de 2.4). Detalle: `docs/qa/qa-guiado-2-3-build-13/guion.md`.
+- Con OK de Jürgen se revisaron las 43 cards fuera del guion: 38 a done, 5 siguen en qa con nota.
