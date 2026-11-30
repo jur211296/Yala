@@ -12,5 +12,7 @@ merge de 2.3 sobre la rama de «Cambiar de cuenta», lo saqué con `git diff --c
 
 **Why:** un fichero vacío compila, así que el build no lo delata; solo lo ve un escáner que lee el árbol.
 
-**How to apply:** tras un merge, usa el comando del gate tal cual, o `--diff-filter=d`. Si cae un source-scan por un fichero
+**How to apply:** desde el 29-nov-2026 el gate saca el alcance con `git diff --name-only --diff-filter=d HEAD` más los sin
+trackear, que deja fuera todo borrado (indexado o no); antes `grep -v '^D '` solo quitaba los indexados y un ` D` se
+recreaba vacío («Compartido estándar»). Tras un merge, usa el comando del gate tal cual. Si cae un source-scan por un fichero
 vacío, mira `git status --porcelain | grep '^??'` antes de culpar al merge. Relacionado: [[gate-globs-ancho-subconjunto]].

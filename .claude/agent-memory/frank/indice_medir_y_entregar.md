@@ -159,3 +159,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [La etiqueta de VoiceOver no mide el corte](reference_etiqueta_de_voiceover_no_mide_el_corte.md) — chip.label va entero aunque se vea «…»; medir por marco.
 - [Sonda de trabajo en una hoja (XCUITest)](reference_sonda_de_trabajo_en_una_hoja_xcuitest.md) — se lee sola con TimelineView; nada de swipeDown rápido en hojas; Picker inline sin id.
 - [El CI compila con otro Xcode](reference_ci_compila_con_otro_xcode.md) — 27.1 en el runner, 27.2 en la Mini: un rojo de compilación puede no salir en local.
+- [cfprefsd del simulador con lsof](reference_cfprefsd_del_simulador_con_lsof.md) — rojos de UserDefaults en la 2.ª corrida seguida: descriptores de cfprefsd; reiniciar cura.
