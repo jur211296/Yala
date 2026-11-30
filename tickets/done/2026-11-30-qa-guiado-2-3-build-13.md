@@ -23,4 +23,4 @@ Sesión con Jürgen en el iPhone 14 de QA, con Yala 2.3 (13) de TestFlight. El d
 - **Falló (1):** el dictado de «Dividir una boleta» reparte mal dos cosas, con cards de 2.3.
 - **Cards nuevas:** 5 de 2.3 (botón sin grupos, propina a partes iguales, Primeros pasos que reaparece, nombre dictado,
   teclado) y 5 de 2.4 (texto de cortesía, recibo de ejemplo, aviso de presupuesto sin permiso, «Volver a Pro», ofertas).
-- **Tablero:** 51 cards de 2.3 pasaron de «in qa» a done, 13 por la sesión y 38 por la revisión de lo que el guion no traía.
+- **Tablero:** 51 cards pasaron de «in qa» a done, 13 por la sesión y 38 por la revisión de lo que el guion no traía.
