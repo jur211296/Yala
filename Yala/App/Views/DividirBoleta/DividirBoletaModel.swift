@@ -404,18 +404,39 @@ enum DividirBoletaRenderProbe {
 #endif
 
 #if DEBUG
-/// La sonda a la vista de XCUITest: se relee sola cada medio segundo sin repintar la revisión, así que leerla no
-/// cambia lo que mide (tocar un botón oculto caía sobre «Ver cuánto le toca a cada uno»).
+/// La sonda a la vista de XCUITest: su valor se lee al consultarla, sin repintar nada, así que leerla no cambia lo que
+/// mide (tocar un botón oculto caía sobre «Ver cuánto le toca a cada uno»).
+///
+/// Hasta el 30-nov-2026 se releía con un `TimelineView` cada medio segundo, y ese repintado no dejaba reposar la app en
+/// toda la revisión: con iOS 27.2 cada toque de XCUITest esperaba 60 s a que la app quedara quieta (lote de pruebas
+/// inestables 2.3). Una vista de UIKit que devuelve el recuento en su `accessibilityValue` da lo mismo sin animar.
 struct DividirBoletaRenderProbeView: View {
     var body: some View {
         if DividirBoletaRenderProbe.isOn {
-            TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                Text(verbatim: "·")
-                    .font(DS.Typography.caption)
-                    .opacity(0.01)
-                    .accessibilityIdentifier("dividir_boleta_probe")
-                    .accessibilityValue(DividirBoletaRenderProbe.snapshot)
-            }
+            ProbeLabel()
+                .frame(width: 1, height: 1)
+                .accessibilityIdentifier("dividir_boleta_probe")
+        }
+    }
+
+    private struct ProbeLabel: UIViewRepresentable {
+        func makeUIView(context: Context) -> LiveValueView { LiveValueView() }
+        func updateUIView(_ uiView: LiveValueView, context: Context) {}
+    }
+
+    final class LiveValueView: UIView {
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isAccessibilityElement = true
+            accessibilityTraits = .staticText
+            accessibilityLabel = "·"
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override var accessibilityValue: String? {
+            get { DividirBoletaRenderProbe.snapshot }
+            set {}
         }
     }
 }

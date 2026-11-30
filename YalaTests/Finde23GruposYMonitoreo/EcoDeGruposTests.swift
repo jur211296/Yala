@@ -142,9 +142,14 @@ struct EcoDeGruposTests {
         return { GroupsPendingBridgeIntent.defaults = previousDefaults }
     }
 
+    /// La hora fija de los gastos del fixture (30-nov-2026, 12:00 UTC, en un milisegundo exacto). Con el reloj, la fracción
+    /// de milisegundo salía al azar y la prueba del eco caía 1 vez de cada ~100 (lote de pruebas inestables 2.3).
+    nonisolated static let fixedInstant = Date(timeIntervalSince1970: 1_795_003_200.250)
+
     /// Un gasto de grupo con sus dos repartos, guardado como lo guarda el formulario (autor normal, el drain lo captura).
     @discardableResult
-    private func saveGroupExpense(_ context: ModelContext, amount: Double = 40) throws -> SplitExpense {
+    private func saveGroupExpense(_ context: ModelContext, amount: Double = 40,
+                                  at instant: Date = EcoDeGruposTests.fixedInstant) throws -> SplitExpense {
         if try context.fetchCount(FetchDescriptor<SplitGroup>()) == 0 {
             let group = SplitGroup(name: "Viaje")
             group.cloudKitZoneID = zone
@@ -153,6 +158,8 @@ struct EcoDeGruposTests {
         }
         let expense = SplitExpense(groupZoneID: zone, amount: amount, currencyCode: "PEN",
                                    expenseDescription: "Cena", paidByMemberID: me)
+        expense.date = instant
+        expense.createdAt = instant
         context.insert(expense)
         context.insert(SplitShare(expenseID: expense.id, memberID: me, amount: amount / 2, groupZoneID: zone))
         context.insert(SplitShare(expenseID: expense.id, memberID: "otro", amount: amount / 2, groupZoneID: zone))
@@ -226,6 +233,29 @@ struct EcoDeGruposTests {
         #expect(expense.amount == 40)
         #expect(try context.fetchCount(FetchDescriptor<SplitExpense>()) == 1)
         #expect(try context.fetchCount(FetchDescriptor<SplitShare>()) == 2)
+    }
+
+    /// Lote de pruebas inestables 2.3: la causa del rojo 1 de 4. Una hora local en el último 1 % de su milisegundo
+    /// (aquí, 0,995 ms) viaja truncada; el eco baja con ese milisegundo y tiene que seguir siendo el eco.
+    @Test(arguments: [0.000_995, 0.000_999_9, 0.000_5, 0.0])
+    func echoOfAnOwnExpense_atTheEdgeOfAMillisecond_isStillTheEcho(fraction: Double) async throws {
+        let restore = isolateWorld(); defer { restore() }
+        let dir = try freshDir(); defer { discardTestStoreDirectory(dir) }
+        let context = try makeContext(dir)
+        let server = EchoGroupsServer(memberships: [zone])
+        let bumps = Counter()
+        let client = makeClient(server, bumps: bumps)
+
+        let expense = try saveGroupExpense(context, at: Self.fixedInstant.addingTimeInterval(fraction))
+        try bridgeLocally(expense, context)
+        await upload(client, context)
+        let outcome = await client.pullUntilExhausted(context: context)
+        guard case .completed(_, let applied) = outcome else {
+            Issue.record("el pull no terminó: \(outcome)"); return
+        }
+        #expect(applied == 3, "el servidor no devolvió el eco: la medición no mide nada")
+        #expect(bumps.count == 0, "el eco de un gasto propio volvió a recalcular la app (fracción \(fraction))")
+        #expect(!pendingBridge().contains(expense.id), "el eco volvió a puentear un gasto que no cambió")
     }
 
     // MARK: - (2) Lo de otro aparato sí avisa, y la edición se puentea
@@ -404,5 +434,29 @@ struct EcoDeGruposTests {
         #expect(GroupExpenseEchoSnapshot(a) == GroupExpenseEchoSnapshot(b))
         b.amount = 2
         #expect(GroupExpenseEchoSnapshot(a) != GroupExpenseEchoSnapshot(b))
+    }
+
+    /// Lote de pruebas inestables 2.3. La fecha que se compara es la que viaja: la local se trunca como al subir
+    /// (`CanonicalTime.physicalMillis`), y la que bajó vuelve a su milisegundo aunque, leída como `Double`, quede un pelo por
+    /// debajo (pasa en ~4 % de las fechas de 1975-2000 o de 2035-2045; medido sobre 30 millones).
+    @Test func millis_isTheMillisecondThatTravels_bothWays() {
+        // Local en el último 1 % del milisegundo: el margen de antes la subía al siguiente.
+        for fraction in [0.000_99, 0.000_995, 0.000_999_9] {
+            let local = Date(timeIntervalSince1970: 1_795_003_200.123 + fraction)
+            #expect(GroupPageEchoTally.millis(local) == CanonicalTime.physicalMillis(from: local),
+                    "fracción \(fraction): la comparación no usa el milisegundo que subió")
+        }
+        // Lo que baja: cada milisegundo vuelve a sí mismo, también donde la coma flotante lo deja por debajo.
+        var cayeronDebajo = 0
+        var noVuelven: [Int64] = []
+        for start: Int64 in [189_302_400_000, 1_795_003_200_000, 2_082_758_400_000] {   // 1976, 2026, 2036
+            for m in start..<(start + 20_000) {
+                let bajada = Date(timeIntervalSince1970: Double(m) / 1000)
+                if CanonicalTime.physicalMillis(from: bajada) != m { cayeronDebajo += 1 }
+                if GroupPageEchoTally.millis(bajada) != m { noVuelven.append(m) }
+            }
+        }
+        #expect(noVuelven.isEmpty, "\(noVuelven.count) fechas bajadas no vuelven a su milisegundo, p. ej. \(noVuelven.prefix(3))")
+        #expect(cayeronDebajo > 0, "control: ninguna fecha cayó por debajo, el caso de la coma flotante no se ejerce")
     }
 }

@@ -4912,11 +4912,19 @@ struct GroupPageEchoTally {
         return expenses.count + settlements.count > before
     }
 
-    /// Las fechas viajan TRUNCADAS al milisegundo (`CanonicalTime.physicalMillis`): la de este teléfono lleva más precisión,
-    /// y compararla tal cual haría «distinto» todo eco. Se trunca igual, con 10 µs de margen: la fecha que bajó, leída como
-    /// `Double`, puede quedar un pelo por debajo de su milisegundo y truncarse al anterior. Redondear en vez de truncar
-    /// fallaba en la mitad de los ecos (medido: la prueba del eco salía roja una vez de cada dos).
-    static func millis(_ date: Date) -> Int64 { Int64((date.timeIntervalSince1970 * 1000 + 0.01).rounded(.down)) }
+    /// El milisegundo que viaja. Las fechas suben TRUNCADAS (`CanonicalTime.physicalMillis`): la de este teléfono lleva más
+    /// precisión, y compararla tal cual haría «distinto» todo eco. Redondear fallaba en la mitad de los ecos.
+    ///
+    /// Lo que bajó es exactamente `WireValueDecoder.date` de su milisegundo, y leído como `Double` puede quedar un pelo por
+    /// debajo y truncarse al anterior (~4 % de las fechas de 1975-2000 y de 2035-2045; medido sobre 30 millones). Por eso
+    /// se reconoce el milisegundo siguiente solo si la fecha es JUSTO la que produce bajarlo. Hasta el 30-nov-2026 eso se
+    /// hacía con 10 µs de margen antes de truncar, y el margen subía al milisegundo siguiente toda hora local de su último
+    /// 1 %: ese eco propio contaba como cambio, recalculaba la app y se volvía a puentear (1 fecha de cada ~100).
+    static func millis(_ date: Date) -> Int64 {
+        let truncado = CanonicalTime.physicalMillis(from: date)
+        let siguiente = truncado + 1
+        return Date(timeIntervalSince1970: Double(siguiente) / 1000) == date ? siguiente : truncado
+    }
 }
 
 /// Lo que `applyExpense` escribe de un gasto, para saber si un delta lo cambió.
