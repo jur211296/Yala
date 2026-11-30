@@ -70,5 +70,8 @@ Ver `tanda.md` en esta carpeta.
 
 ## Capturas
 
+Artifact del barrido (público): https://claude.ai/artifact/VebAn5WjSisRP3S2AVmTUA
+
+
 `~/Claude/entregas/2026-11-29-barrido-qa-2-3-build-13/evidencia/`: `se-oscuro-00…07` (control, Compartido, Dividir una
 boleta y el formulario compartido en el SE, tema oscuro) y `se-texto-grande-02`, `06` y `07` (con texto AX XL).

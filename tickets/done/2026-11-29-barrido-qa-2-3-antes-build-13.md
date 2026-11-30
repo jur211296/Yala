@@ -32,4 +32,10 @@ de la prueba nueva, que no desplaza hasta lo que queda bajo el pliegue: no son d
 corre en el CI (necesita `TEST_RUNNER_TEXTO_GRANDE=1`).
 
 **Suite completa:** la corrida de CI despachada sobre la misma punta de `2.3`
-(https://github.com/jur211296/Yala/actions/runs/46347355757). Resultado por tanda: ver abajo, al cierre.
+(https://github.com/jur211296/Yala/actions/runs/46347355757). Al cerrar este barrido (29-nov, 23:50 Lima): build,
+build compartido de interfaz y unitarias tanda 1 en verde; unitarias 2-3 en cola; interfaz tandas 1-3 corriendo y 4-14 en
+cola. No se esperó entera (horas en cola): la sesión de arreglo del CI la lee al terminar.
+
+Referencia para esa sesión: la corrida completa anterior (29-nov, sobre el merge de los arreglos de datos y avisos) solo
+cayó en la tanda 2 de interfaz por infraestructura (`ListArtifacts` agotó sus 5 intentos al bajar un artefacto), sin
+ninguna prueba en rojo; la del 28-nov sobre la base de la build 12, verde.
