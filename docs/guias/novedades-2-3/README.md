@@ -1,9 +1,10 @@
-# Guía de novedades 2.3 (TestFlight 2.3 (12))
+# Guía de novedades 2.3 (TestFlight 2.3 (13))
 
-Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (12) de
-TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/9f7BMc2FVzXqysUL4RXkA8
-(publicada desde la Max el 28-nov, pública con enlace). Las 304 notas que dejó en la guía de la build 11 se copiaron a
-esta por id. Las versiones anteriores quedan en https://claude.ai/artifact/NqVZFcKkUpXLP6p44QFtzJ (2.3 (11), de otra
+Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (13) de
+TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr
+(publicada desde la Mini el 30-nov, pública con enlace). Las 304 notas de la guía de la build 12 se copiaron a esta por
+id. Las versiones anteriores quedan en https://claude.ai/artifact/9f7BMc2FVzXqysUL4RXkA8 (2.3 (12), de otra cuenta: por
+eso la build 13 estrena URL), https://claude.ai/artifact/NqVZFcKkUpXLP6p44QFtzJ (2.3 (11), de otra
 cuenta: esta sesión solo podía leerla, por eso la build 12 estrena URL), https://claude.ai/artifact/G74UBFLDowih9f2Rt5xaoS
 (hasta la 2.3 (10)) y https://claude.ai/artifact/3PhSbBHvWRMX3pohZw5Gty (2.3 (7)).
 
@@ -159,3 +160,19 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
   y el paso de las pestañas pasa a decir «Panel · Compartido · Registros».
 - **Plantilla:** build 12 en las etiquetas y la cabecera, y una nota sobre Personas en «Antes de empezar».
 - **Script:** `actualizar_2026_11_27_build12.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 30-nov-2026 (TestFlight 2.3 (13))
+
+- **Alcance:** los PR mergeados en `2.3` desde el corte de la 2.3 (12) (#1215) hasta el de la 2.3 (13), con los cinco que
+  quedaban abiertos (avisos y correo, «≈», pruebas estables, barrido y CI del último día del mes). 28 PR revisados: 30
+  ítems nuevos de 20 PR, 4 cambios sobre ítems existentes (Dividir una boleta con «Personalizado» y gratis, Compartido
+  gratis, «Añadir persona» pasa a «listo» y el correo del banco gratis) y 8 PR descartados con su motivo en
+  `delta_2026_11_30_build13.json`.
+- **Medido en producción el 30-nov:** `/config` del gateway con `groupsManifestVersion` 4 (era 3 en la build 12), por eso
+  «Añadir persona» pasa a «listo» sin probarse en un teléfono; `aiCloudExploreRolloutPercent` 100 y
+  `appleWebSignInRolloutPercent` 0; `mcp.yala-app.pe` y `app.yala-app.pe` responden 200.
+- **iCloud:** la build 13 no escribe campos nuevos; Producción de `yala` y `yala_dev` coincide con el repo
+  (`cktool export-schema`, 30-nov).
+- **Recorrido del usuario antiguo:** suma 6 pasos (cápsula de Compartido, boleta con voz, añadir persona, calendario,
+  deshacer «Apuntar» y un gasto con un solo aviso).
+- **Script:** `actualizar_2026_11_30_build13.py` aplica el delta (ya aplicado; no se repite).

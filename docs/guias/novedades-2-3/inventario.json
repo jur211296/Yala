@@ -566,8 +566,8 @@
   "id": "788-1",
   "orden": 0,
   "build": "1",
-  "nuevo_guia": false,
-  "cambio_guia": ""
+  "nuevo_guia": true,
+  "cambio_guia": "Cambia en la 2.3 (13): gratis y sin cupo para todos, y avisa al instante con una notificación (ver 1225-1 y 1217-1)."
  },
  {
   "pr": 801,
@@ -2523,8 +2523,8 @@
   "id": "933-1",
   "orden": 20,
   "build": "1",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (12): la pestaña Grupos se llama «Compartido» (ver 1198-1)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "pr": 933,
@@ -3416,8 +3416,8 @@
   "id": "969-1",
   "orden": 0,
   "build": "1",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (12): sin con quién apuntar, los cuatro botones abren primero «¿Con quién?», con grupos y personas (ver 1202-2)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "pr": 969,
@@ -5183,8 +5183,8 @@
   "como_probar": "Con muchos registros y widgets en la pantalla de inicio, guarda un gasto y sigue tocando la app enseguida.",
   "orden": 0,
   "build": "5",
-  "nuevo_guia": true,
-  "cambio_guia": "Mejora en la 2.3 (12): los widgets se preparan por partes también al abrir Yala en frío (ver 1208-1 y 1212-1)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1068-1",
@@ -5810,8 +5810,8 @@
   "como_probar": "Con tu historial completo, abre Flujo de caja y una línea, y vuelve al Panel: no debe quedarse congelado.",
   "orden": 0,
   "build": "6",
-  "nuevo_guia": true,
-  "cambio_guia": "Mejora en la 2.3 (12): la proyección inteligente ya no traba y los meses del plan se calculan más rápido (ver 1207-1 y 1210-1)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1083-2",
@@ -6608,8 +6608,8 @@
   "como_probar": "Lee un recibo con foto y toca «Ver todo»; luego vuelve con «‹».",
   "orden": 0,
   "build": "7",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (12): en grande, fondo sólido, tarjetas como los widgets del Panel y deslizar para descartar o eliminar (ver 1211-2 y 1211-3)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1124-2",
@@ -7102,8 +7102,8 @@
   "como_probar": "Guarda un gasto en un grupo y aprueba dos borradores juntos en la Bandeja.",
   "orden": 0,
   "build": "8",
-  "nuevo_guia": true,
-  "cambio_guia": "Arreglado en la 2.3 (12): la fila «División» dice el reparto real, «Todo de Ana» o «Todo tuyo» (ver 1209-1)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1159-1",
@@ -7634,8 +7634,8 @@
   "como_probar": "Deja Yala abierta en el Panel un par de minutos sin tocarla: el punto «Hoy» late dos veces y para, y el teléfono no se calienta.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1194-1",
@@ -7645,16 +7645,16 @@
   "seccion": "ambos",
   "tipo": "funcion",
   "ruta": "+ › Foto › «Dividir una boleta» (bajo Cámara, Fotos y Archivo); Compartido › «Dividir una boleta» (bajo la fila de acciones)",
-  "que_cambio": "Sacas o eliges la foto de la boleta, escribes entre quiénes (tú siempre; los demás con solo su nombre, sin grupo ni cuenta de Yala) y eliges «Por igual» o «Por líneas», con una frase opcional de quién comió qué. Al tocar «Repartir», Yala la lee y te deja revisar quién comió cada línea; propina, servicio e impuestos llegan sin incluir hasta que los eliges. Si la IA no puede leerla, «Apuntarlo a mano» pide el total y lo reparte por igual.",
+  "que_cambio": "Sacas o eliges la foto de la boleta, escribes entre quiénes (tú siempre; los demás con solo su nombre, sin grupo ni cuenta de Yala) y eliges «Por igual» o «Personalizado». Puedes escribir o dictar cómo se divide. Al tocar «Repartir», Yala la lee y te deja revisar quién pagó cada gasto; propinas, servicio e impuestos se editan en % o monto. Si la IA no puede leerla, «Apuntarlo a mano» pide el total y lo reparte por igual. Gratis, como todo Compartido: foto, voz y texto.",
   "por_que": "Dividir la cuenta de un almuerzo con gente que no usa Yala sin tener que crear un grupo.",
   "estado": "listo",
-  "activar": "Cada boleta usa una lectura del cupo de recibos de Grupos (5 al día gratis, 50 con Pro).",
+  "activar": "Cada boleta usa una lectura del cupo diario de recibos de Compartido (5 al día gratis, 50 con Pro); no pide Pro.",
   "pro": false,
-  "como_probar": "+ › Foto › «Dividir una boleta», saca la foto de una boleta con varias líneas, añade dos nombres, elige «Por líneas» y toca «Repartir».",
+  "como_probar": "Compartido › «Dividir una boleta», saca la foto de una boleta con varias líneas, añade dos nombres, elige «Personalizado» y toca «Repartir».",
   "orden": 50.7,
   "build": "12",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "cambio_guia": "Cambia en la 2.3 (13): «Por líneas» pasa a «Personalizado», el reparto se puede escribir o dictar y todo Compartido es gratis (ver 1238-1)."
  },
  {
   "id": "1194-2",
@@ -7672,8 +7672,8 @@
   "como_probar": "Al final de «Dividir una boleta», cambia quién pagó y mira la frase; luego comparte la imagen con «Con detalle» en el diseño Boleta.",
   "orden": 50.8,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1194-3",
@@ -7691,8 +7691,8 @@
   "como_probar": "Divide una boleta y toca «Registrar mi parte»; mándala a la Bandeja y apruébala desde ahí.",
   "orden": 50.9,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1195-1",
@@ -7710,8 +7710,8 @@
   "como_probar": "En un grupo de dos personas, abre Nuevo gasto y toca la división.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1195-2",
@@ -7729,8 +7729,8 @@
   "como_probar": "Abre un gasto de grupo que sea todo de otra persona y mira la etiqueta junto a «Reparto»; luego sube la hoja en el tema Oscuro.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1196-1",
@@ -7748,8 +7748,8 @@
   "como_probar": "Con tu historial completo, sal a otra app y vuelve varias veces: Yala responde al instante.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1197-1",
@@ -7767,8 +7767,8 @@
   "como_probar": "Abre Yala desde cero, sal al banco a los 3 segundos y vuelve: no arranca de nuevo.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1198-1",
@@ -7781,13 +7781,13 @@
   "que_cambio": "La pestaña y su título se llaman «Compartido» en todos los idiomas, y la barra que ordenaste se conserva. Bajo el título, los chips «Grupos | Personas», como en Planificación. En los dos chips arriba sigue igual: «Te deben en total», la fila «Nuevo gasto · Voz · Foto · Yala IA» y «Dividir una boleta». En Grupos, la lista de siempre; en la barra, «Añadir persona» ocupa el lugar de «Nuevo grupo» cuando eliges Personas.",
   "por_que": "Llevar lo que compartes con una persona, no solo con un grupo.",
   "estado": "listo",
-  "activar": "",
+  "activar": "Gratis para todos, sin Yala Pro.",
   "pro": false,
   "como_probar": "Abre la pestaña Compartido y cambia entre los chips Grupos y Personas.",
   "orden": 20.1,
   "build": "12",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "cambio_guia": "Cambia en la 2.3 (13): todo Compartido es gratis, también Dividir una boleta por foto, voz y texto."
  },
  {
   "id": "1198-2",
@@ -7805,8 +7805,8 @@
   "como_probar": "Con alguien que esté en dos de tus grupos, mira su tarjeta en Personas: sale una vez, con los dos grupos.",
   "orden": 50.2,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1199-1",
@@ -7824,8 +7824,8 @@
   "como_probar": "Con tu historial completo, cambia el período del Panel y desplázate enseguida: no se congela.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1200-1",
@@ -7843,8 +7843,8 @@
   "como_probar": "Abre en Personas a alguien que esté en dos grupos y cambia el filtro de «Todos los grupos» a uno solo.",
   "orden": 50.3,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1200-2",
@@ -7862,8 +7862,8 @@
   "como_probar": "Con una persona que te debe en dos grupos, toca «Saldar todo» y mira que aparezca un pago en cada grupo.",
   "orden": 50.4,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1201-1",
@@ -7881,8 +7881,8 @@
   "como_probar": "Desplázate rápido por Registros con tu historial completo: va fluido.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1202-1",
@@ -7900,8 +7900,8 @@
   "como_probar": "En una instalación sin grupos, abre Compartido: ves los chips y la fila de captura, sin que te pida la cuenta.",
   "orden": 27.2,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1202-2",
@@ -7919,8 +7919,8 @@
   "como_probar": "En Compartido toca Nuevo gasto y mira la lista de «¿Con quién?»; elige un grupo.",
   "orden": 50.5,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1202-3",
@@ -7932,14 +7932,14 @@
   "ruta": "Compartido › Personas › «Añadir persona»; + › Grupo (sin grupos) › «Apuntarlo con una persona»",
   "que_cambio": "«Añadir persona» pide su nombre y luego abre la hoja de invitar de siempre. La persona aparece en Personas aunque aún no tengan gastos. Quien abre el enlace ve «<tu nombre> te invita a Yala», entra con «Unirme a Yala» sin esperar aprobación y lee «Ya estás conectado con <tu nombre>»; a ti te llega un aviso. Un tercero con el mismo enlace no entra. Sin grupos, la hoja «Grupo» del + ofrece primero «Apuntarlo con una persona» y después «Crear grupo».",
   "por_que": "Llevar las cuentas con una persona, estilo Splitwise, sin crear un grupo de dos.",
-  "estado": "todavia_no",
-  "activar": "Necesita el servidor nuevo de Compartido (la marca de persona y el alta con su lugar reservado), que hoy solo está en pruebas. En TestFlight, contra producción, crear o invitar a una persona falla hasta que se despliegue. La página web de la invitación sale con la próxima versión de la web.",
+  "estado": "listo",
+  "activar": "Producción con Grupos v4 desde el 30-nov (medido en /config). Sin probar todavía en un teléfono.",
   "pro": false,
   "como_probar": "Solo en Yala Dev contra pruebas: «Añadir persona», escribe un nombre, comparte el enlace y ábrelo en otro teléfono.",
   "orden": 50.6,
   "build": "12",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "cambio_guia": "Cambia en la 2.3 (13): el servidor de producción ya habla el contrato de Grupos v4 (medido el 30-nov). Debería funcionar; falta probarlo en el teléfono."
  },
  {
   "id": "1205-1",
@@ -7957,8 +7957,8 @@
   "como_probar": "Abre Ajustes › Tutoriales y el de crear una cuenta: el vídeo muestra el asistente por pasos.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1206-1",
@@ -7976,8 +7976,8 @@
   "como_probar": "En tu plan, toca Agregar línea › Desde mis gastos y busca una subcategoría que ya tenga línea: dice «En tu plan» y está apagada.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1207-1",
@@ -7995,8 +7995,8 @@
   "como_probar": "Con tu historial completo, abre Flujo de caja y toca enseguida: responde.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1207-2",
@@ -8014,8 +8014,8 @@
   "como_probar": "Activa Ajustes del iPhone › Accesibilidad › Movimiento › Reducir movimiento y dicta un gasto: el punto rojo no late.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1208-1",
@@ -8033,8 +8033,8 @@
   "como_probar": "Cierra Yala del todo, ábrela y toca enseguida: responde mientras carga.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1209-1",
@@ -8052,8 +8052,8 @@
   "como_probar": "En un grupo, guarda un gasto que sea todo de otra persona y mira la fila «División».",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1209-2",
@@ -8071,8 +8071,8 @@
   "como_probar": "Abre Distribución › Gráficas y toca el «?» de la torta de categorías.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1210-1",
@@ -8090,8 +8090,8 @@
   "como_probar": "Con tu plan y tu historial completo, cambia de mes en Flujo de caja: responde al toque.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1211-1",
@@ -8109,8 +8109,8 @@
   "como_probar": "Crea un grupo nuevo y ábrelo antes de apuntar nada.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1211-2",
@@ -8128,8 +8128,8 @@
   "como_probar": "Lee una foto y toca la descripción para que suba el teclado: la tarjeta se distingue del fondo.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1211-3",
@@ -8147,8 +8147,8 @@
   "como_probar": "Lee una foto con varios gastos, estira la hoja y desliza una tarjeta a la izquierda.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1212-1",
@@ -8166,8 +8166,8 @@
   "como_probar": "Abre Yala desde cero con tu historial completo y compara el saldo con el de la build anterior: es el mismo.",
   "orden": 0,
   "build": "12",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1213-1",
@@ -8185,7 +8185,577 @@
   "como_probar": "Con dos cuentas en negativo que se llamen igual, abre Tu salud financiera en el Panel.",
   "orden": 0,
   "build": "12",
+  "nuevo_guia": false,
+  "cambio_guia": ""
+ },
+ {
+  "id": "1217-1",
+  "pr": 1217,
+  "titulo": "Correo del banco: aviso al instante aunque Yala esté cerrada",
+  "area": "Bandeja y Yala IA",
+  "seccion": "ambos",
+  "tipo": "funcion",
+  "ruta": "Notificación «Nuevo movimiento del banco» › Bandeja",
+  "que_cambio": "Cuando llega un correo del banco reenviado desde Gmail, llega una notificación aunque Yala esté cerrada: «Nuevo movimiento del banco · S/ 69.00 en MP*BENINO. Tócalo para revisarlo.» Al tocarla se abre la Bandeja en ese borrador. Si llegan varios, se agrupan. Al terminar el paso de Gmail de la guía de reenvío, Yala explica para qué quiere avisar y pide el permiso (o «Ahora no»).",
+  "por_que": "El movimiento esperaba en la Bandeja hasta que abrías Yala.",
+  "estado": "activable",
+  "activar": "Necesita el correo del banco configurado (Ajustes › Correo del banco).",
+  "pro": false,
+  "como_probar": "Con el reenvío activo, haz una compra con la tarjeta y espera la notificación; tócala.",
+  "orden": 0,
+  "build": "13",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (12)."
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1217-2",
+  "pr": 1217,
+  "titulo": "Correo del banco: elige bien entre crédito y débito, y guarda los 4 dígitos",
+  "area": "Bandeja y Yala IA",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Bandeja › borrador del correo del banco",
+  "que_cambio": "El aviso dice si fue tarjeta de crédito o de débito, y eso separa «BCP Crédito» de «BCP Débito». Si la cuenta elegida no tenía la terminación, el borrador ofrece «¿Guardar la terminación ••9523 en BCP Credito?»; con eso, el siguiente aviso de esa tarjeta se asigna solo. Si el historial del comercio no decide, Yala IA propone subcategoría y cuenta entre las tuyas, con «Sugerido por Yala IA».",
+  "por_que": "Con varias cuentas del mismo banco, el borrador caía en la equivocada.",
+  "estado": "activable",
+  "activar": "Necesita el correo del banco configurado.",
+  "pro": false,
+  "como_probar": "Reenvía un aviso de una tarjeta de crédito cuando tienes dos cuentas del mismo banco: mira qué cuenta elige.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1225-1",
+  "pr": 1225,
+  "titulo": "Correo del banco gratis y sin límite",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Ajustes › Correo del banco",
+  "que_cambio": "Todos los avisos del banco se leen, sin cupo de prueba y sin Pro, y Yala IA propone categoría y cuenta para todos. Ajustes › Correo del banco ya no tiene la línea de correos de prueba, «Correos que llegaron sin leerse» ni «Ver Yala Pro». Los avisos que no se leyeron por el cupo se pueden reenviar: se leen una vez, sin duplicar.",
+  "por_que": "Decisión del 29-nov: el correo del banco es gratis para todos. Apple Pay con IA sigue siendo Pro.",
+  "estado": "activable",
+  "activar": "Necesita el correo del banco configurado.",
+  "pro": false,
+  "como_probar": "Con una cuenta sin Pro, reenvía un aviso del banco: llega a la Bandeja con su categoría propuesta.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1227-1",
+  "pr": 1227,
+  "titulo": "Un gasto, un aviso: Apple Pay y correo del banco ya no avisan dos veces",
+  "area": "Bandeja y Yala IA",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Notificaciones de Apple Pay y del correo del banco",
+  "que_cambio": "Cuando el mismo pago llega por Apple Pay y por el correo del banco, el segundo aviso ya no repite «tienes un gasto»: dice «Ya está en tu Bandeja · También te llegó por correo el gasto de S/ 69.00 en Benino, ya está unido.» Lo mismo al revés, si Yala ya sabe a qué cuenta va esa tarjeta de Wallet. Es la primera build con la extensión de avisos que lo hace posible.",
+  "por_que": "El mismo gasto llegaba como dos notificaciones.",
+  "estado": "activable",
+  "activar": "Necesita Apple Pay con el atajo y el correo del banco configurados.",
+  "pro": false,
+  "como_probar": "Paga con Apple Pay con una tarjeta cuyo banco te reenvía el aviso: debe llegar un aviso y luego «Ya está en tu Bandeja».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1227-2",
+  "pr": 1227,
+  "titulo": "Los avisos se limpian solos",
+  "area": "Bandeja y Yala IA",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Centro de Notificaciones",
+  "que_cambio": "Los avisos generales (recordatorio de registrar, resúmenes, «hoy gastaste», alertas de presupuesto) desaparecen del Centro de Notificaciones al abrir Yala. Los de un gasto (Apple Pay, Siri, correo del banco) desaparecen al aprobarlo, rechazarlo, borrarlo, unirlo o guardarlo editado, también si se resolvió en otro teléfono. Lo agendado, Grupos y el aviso de la prueba de Pro no se tocan.",
+  "por_que": "Los avisos de gastos ya resueltos se quedaban en la pantalla de bloqueo.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con un aviso de gasto en la pantalla de bloqueo, apruébalo en la Bandeja y baja el Centro de Notificaciones.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1235-1",
+  "pr": 1235,
+  "titulo": "Avisos y correo más robustos",
+  "area": "Bandeja y Yala IA",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Pagos planificados › Apuntar · Bandeja",
+  "que_cambio": "Tras «Apuntaste … · Deshacer» en un pago planificado, tocar «Deshacer» deja «Eliminaste … · Deshacer» con su propio botón. Un correo del banco ya no se pierde si el servidor se satura un instante. El aviso de un correo creado en otro teléfono se limpia también en este al resolverlo aquí. La oferta de Pro al final de Primeros pasos se ve entera en el iPhone SE.",
+  "por_que": "Arreglos encontrados en la revisión de 2.3.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pagos planificados › un pago › «Apuntarlo ahora» › «Deshacer»: el aviso nuevo trae su propio «Deshacer».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1232-1",
+  "pr": 1232,
+  "titulo": "Compartido: un solo botón en todos los registros, con la hoja Grupo | Persona",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "funcion",
+  "ruta": "Nuevo registro, Editar gasto, Bandeja, «Esto leí» › cápsula «👤 Yo» arriba de la descripción",
+  "que_cambio": "En Nuevo registro, Editar gasto, la Bandeja, «Esto leí» (Foto y Voz) y el gasto dentro de Compartido hay una cápsula arriba de la descripción: dice «👤 Yo» mientras el gasto es solo tuyo y, al elegir un grupo o una persona, muestra su avatar y nombre. Al tocarla se abre una hoja con Grupo | Persona: en Grupo, «Crear grupo» y los grupos; en Persona, «Escribir un nombre» y las personas, ordenados por el gasto más reciente. Elegir lleva al formulario compartido con lo ya escrito. También en la lista de varios borradores de Voz y Foto. Gratis, como todo Compartido.",
+  "por_que": "Compartir un gasto se hacía distinto en cada pantalla.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Nuevo registro › escribe un monto › toca «👤 Yo» › Persona › elige a alguien: el formulario compartido conserva el monto.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1232-2",
+  "pr": 1232,
+  "titulo": "El «+» del Panel, Estadísticas y Registros ya no ofrece «Grupo»",
+  "area": "Nuevo registro",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Botón «+» del Panel, Estadísticas y Registros",
+  "que_cambio": "Compartir se hace con la cápsula del registro. El «+» de dentro de un grupo se queda.",
+  "por_que": "Dos caminos para lo mismo.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Toca el «+» del Panel: ya no hay opción «Grupo».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1238-1",
+  "pr": 1238,
+  "titulo": "Dividir una boleta: «Personalizado» y escribe o dicta cómo se divide",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "funcion",
+  "ruta": "Compartido › «Dividir una boleta»",
+  "que_cambio": "«Por líneas» pasa a «Personalizado». «Escribe cómo lo dividimos y lo hacemos por ti» (opcional) acepta texto, y «O dinos cómo lo dividimos» abre el micrófono: lo dicho se suma al texto y se puede corregir. Al «Repartir», Yala IA lee juntos la foto y el texto. Los nombres se reconocen con tolerancia («Pepe» con «José», «Anita» con «Ana»), sin que la lista salga del teléfono. Quién paga cada gasto se ve primero en la revisión.",
+  "por_que": "Pedido tras probarlo con la boleta de una cevichería.",
+  "estado": "listo",
+  "activar": "Cada boleta usa una lectura del cupo diario de recibos de Compartido (5 al día gratis, 50 con Pro); no pide Pro.",
+  "pro": false,
+  "como_probar": "Compartido › «Dividir una boleta» › foto de una boleta › dicta «Ana pidió el ceviche, la propina solo entre Luis y yo» › «Repartir».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1238-2",
+  "pr": 1238,
+  "titulo": "Dividir una boleta: propinas y servicios en % o monto, que se editan y suman",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Dividir una boleta › revisión › propina o servicio",
+  "que_cambio": "La propina que el texto o la voz mencionan entra sola y suma en el total y en «A cada uno». Toda propina, servicio o impuesto se edita al tocarlo (nombre, % del subtotal o monto, y cómo se reparte) y se borra. Puede haber varias a la vez.",
+  "por_que": "La propina dicha no sumaba en el total.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "En la revisión de una boleta, añade una propina del 10 % y mira «A cada uno».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1239-1",
+  "pr": 1239,
+  "titulo": "Bandeja: un cargo en otra moneda se une solo o pregunta",
+  "area": "Bandeja y Yala IA",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Bandeja › cargo en dólares contra un registro en soles",
+  "que_cambio": "Un cargo en otra moneda (correo del banco, Apple Pay o aviso) contra un registro en soles ya no queda suelto: con la tasa exacta del día, una diferencia de 1 % o menos y la misma cuenta, hora y comercio, se une solo; si no, pregunta «¿Es el mismo gasto?». Con tasa aproximada siempre pregunta. Un pago planificado en otra moneda también pregunta.",
+  "por_que": "El mismo gasto en dos monedas quedaba duplicado en la Bandeja.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Registra un gasto en soles y deja que llegue el aviso del mismo cargo en dólares.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1224-1",
+  "pr": 1224,
+  "titulo": "Estadísticas no afirma de más con pocos datos",
+  "area": "Estadísticas",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Estadísticas › Resumen y Tendencias",
+  "que_cambio": "La gráfica de saldo dice de dónde partió y dónde está («22 nov S/ 12,191 → hoy S/ 9,943 · −18.4 %»). «Gasto por día de la semana» espera 4 semanas de registros y dice cuándo estará. Con un período corto: «En estos 7 días gastaste» y «Fue un solo día». Ninguna fila dice «N/A»: lo que no tenía gasto antes dice «Nueva». «Tu mes en pocas palabras» ya no dice «se mantiene estable» sin período anterior ni «cerraste» con el mes a medias.",
+  "por_que": "Con pocos registros, Estadísticas sacaba conclusiones que no se sostenían.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "En una cuenta nueva con una semana de registros, abre Estadísticas › Resumen y Tendencias.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1224-2",
+  "pr": 1224,
+  "titulo": "«Apuntarlo ahora» se puede deshacer y «Ya no está pagado» pregunta",
+  "area": "Planificación",
+  "seccion": "existente",
+  "tipo": "funcion",
+  "ruta": "Pagos planificados › un pago › «Apuntarlo ahora» / «Ya no está pagado»",
+  "que_cambio": "Tras apuntar: «Apuntaste S/ 150.00 en Cuenta Principal · Deshacer», que borra solo el registro creado y devuelve el pago a su fecha. «Ya no está pagado» pregunta: «Borrar el registro», «Dejarlo suelto» o «Cancelar».",
+  "por_que": "Apuntar por error no tenía vuelta atrás.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pagos planificados › un pago › «Apuntarlo ahora» › «Deshacer».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1224-3",
+  "pr": 1224,
+  "titulo": "Aviso antes de que termine la prueba de Pro, en cualquier compra",
+  "area": "Ajustes y Pro",
+  "seccion": "nuevo",
+  "tipo": "funcion",
+  "ruta": "Compra de Yala Pro con prueba gratis",
+  "que_cambio": "Toda compra que empieza la prueba agenda un aviso 2 días antes del cobro, a las 10:00. «Así funciona la prueba» añade «Te avisamos antes de que termine la prueba» con su fecha, si tienes los avisos permitidos.",
+  "por_que": "Antes solo lo agendaba la oferta del final de Primeros pasos.",
+  "estado": "listo",
+  "activar": "En TestFlight la compra es de prueba (Sandbox).",
+  "pro": true,
+  "como_probar": "Empieza la prueba de Pro desde Ajustes y revisa «Así funciona la prueba».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1224-4",
+  "pr": 1224,
+  "titulo": "«Pagos que se repiten» en Ajustes › Organización",
+  "area": "Ajustes y Pro",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Ajustes › Organización › Pagos que se repiten",
+  "que_cambio": "Tiene su fila debajo de «Registros favoritos». La tarjeta y el pie de Pagos planificados la siguen abriendo.",
+  "por_que": "Solo se llegaba desde Pagos planificados.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Ajustes › Organización › Pagos que se repiten.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1233-1",
+  "pr": 1233,
+  "titulo": "Calendario de Pagos planificados: logos sin montos y el mes en tres cápsulas",
+  "area": "Planificación",
+  "seccion": "ambos",
+  "tipo": "visual",
+  "ruta": "Pagos planificados › calendario",
+  "que_cambio": "La celda enseña el día y los logos, sin monto. El calendario va a todo el ancho. Con 5 pagos o más, tres logos y «+N». El estado se ve con forma: ✓ pagado, ! vencido. Hoy va en cápsula índigo. Arriba, pagado, por pagar y vencido suman lo mismo que «Te falta pagar». Al tocar un día, la lista lleva su total en la cabecera.",
+  "por_que": "Opción A que eligió Jürgen el 29-nov: el monto se confundía con el número del día.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pagos planificados › vista de calendario › toca un día con varios pagos.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1233-2",
+  "pr": 1233,
+  "titulo": "Un pago con inicio futuro no aparece antes de empezar",
+  "area": "Planificación",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Pagos planificados, Panel, Flujo de caja, avisos y widget",
+  "que_cambio": "Un pago creado hoy con inicio dentro de dos meses ya no aparece en los meses de en medio: ni en el calendario, la lista, los totales, el Panel, el flujo de caja, los avisos ni el widget.",
+  "por_que": "Contaba pagos que aún no empezaban.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Crea un pago mensual que empiece en febrero y mira diciembre en el calendario.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1228-1",
+  "pr": 1228,
+  "titulo": "Los avisos de un pago a 14 y 30 días llegan",
+  "area": "Planificación",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Editar pago › Avisar",
+  "que_cambio": "«Avisar 14 días antes» y «30 días antes» avisan ese día, como las opciones de 1 a 7. Y el aviso «N días antes» de un pago del día 1 llega a fin del mes anterior (también 31-dic → 1-ene).",
+  "por_que": "Esas opciones nunca avisaban.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pon «Avisar 14 días antes» a un pago de dentro de dos semanas.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1218-1",
+  "pr": 1218,
+  "titulo": "«Vaciar datos» y «Eliminar cuenta» no dejan nada atrás",
+  "area": "Ajustes y Pro",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Ajustes › Vaciar datos / Eliminar cuenta",
+  "que_cambio": "Se borran los comercios descartados de «Pagos que se repiten» y todo el estado del correo del banco (reenvío preparado, borradores creados y el avance de sus guías).",
+  "por_que": "La siguiente persona del teléfono heredaba esos datos.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Vacía datos con el correo del banco configurado y abre Ajustes › Correo del banco: empieza de cero.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1237-1",
+  "pr": 1237,
+  "titulo": "«≈» en el Resumen y Planificación con tasas aproximadas",
+  "area": "Estadísticas",
+  "seccion": "existente",
+  "tipo": "texto",
+  "ruta": "Estadísticas › Resumen · Planificación",
+  "que_cambio": "Con una tasa de cambio aproximada, el Resumen marca con «≈» los gastos hormiga, lo que falta pagar y las cifras de un presupuesto en «Para decidir hoy». En Planificación, lo gastado y la cifra grande de cada presupuesto. Con tasas exactas no sale ninguna marca.",
+  "por_que": "Esas cifras mezclaban monedas sin avisar que eran aproximadas.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con cuentas en dos monedas y la tasa del día sin bajar, abre Estadísticas › Resumen.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1237-2",
+  "pr": 1237,
+  "titulo": "El cursor del monto ya no retrocede en ningún campo",
+  "area": "Nuevo registro",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Nuevo registro, transferencias, Bandeja, favoritos, Grupos, presupuestos, pagos planificados",
+  "que_cambio": "Al aparecer la coma de miles, el cursor se quedaba un espacio atrás: tecleando 1, 0, 4, 9, 5, 0, 0 salía «1,045,009». Ahora sale «1,049,500» en todos los campos de monto, también al borrar y con decimales.",
+  "por_que": "Montos mal escritos sin darse cuenta.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Teclea 1049500 en el monto de una transferencia.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1223-1",
+  "pr": 1223,
+  "titulo": "Cuenta: cancelar Apple sin error, rechazar sin expulsar y Google revocado al borrar",
+  "area": "Bienvenida y cuenta",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Bienvenida · Compartido › solicitudes · Ajustes › Eliminar cuenta",
+  "que_cambio": "Cancelar el inicio de sesión con Apple ya no muestra un error. Rechazar una solicitud en un grupo ya no expulsa a quien otro admin aprobó desde otro teléfono. Borrar la cuenta retira el permiso de Google también a quien entró con Google reusando la sesión anterior.",
+  "por_que": "Arreglos de la revisión de cuenta de 2.3.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "En la bienvenida, toca «Continuar con Apple» y cancela.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1222-1",
+  "pr": 1222,
+  "titulo": "Idioma, tutoriales, Yala IA en la nube y Gmail",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "texto",
+  "ruta": "Ajustes · Buscar · Tutoriales · Correo del banco › Gmail",
+  "que_cambio": "Con Yala en otro idioma que el iPhone, «Siri y Atajos» y la pestaña Buscar salen en el idioma de Yala. Cuatro textos de tutoriales reescritos. Con cuenta en la nube, «Antes de empezar» de Yala IA explica también la nube, con un solo «Aceptar y empezar». El reenvío desde Gmail pide la cuenta de Gmail y lleva directo a «Reenvío y correo POP/IMAP», con salida «Ya la confirmé en Gmail». Quien ya tenía datos ve la carga del Panel con la forma de su Panel.",
+  "por_que": "Pulido de la revisión de 2.3.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Ajustes › Correo del banco › Gmail: elige la cuenta y sigue los pasos.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1219-1",
+  "pr": 1219,
+  "titulo": "Flujo de caja: «Faltan S/ X» y «Te faltó recibir»",
+  "area": "Flujo de caja",
+  "seccion": "existente",
+  "tipo": "texto",
+  "ruta": "Flujo de caja › mes en curso y meses cerrados",
+  "que_cambio": "«Ingresos/Gastos no considerados» ya no dice «S/ 0» cuando falta un ingreso fijo: dice lo real y «Faltan S/ X». En meses cerrados, un ingreso que no llegó entero dice «Te faltó recibir». «Ver proyectado» sin plan nombra los ingresos fijos detectados.",
+  "por_que": "La fila no sumaba lo mismo que el total.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Flujo de caja › mes en curso con un sueldo que aún no llega.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1221-1",
+  "pr": 1221,
+  "titulo": "Panel, widgets y Estadísticas más fluidos con historiales grandes",
+  "area": "Panel",
+  "seccion": "existente",
+  "tipo": "rendimiento",
+  "ruta": "Panel · widgets · Estadísticas",
+  "que_cambio": "Con muchos movimientos, la nota de salud, la proyección de los widgets y la curva de saldo se calculan por tramos y la app responde a los toques mientras tanto. Un ciclo de la nube a mitad del cálculo ya no recarga el Panel entero, y volver a Resumen o Distribución no recalcula por guardados que esas pantallas no leen. La nota de salud espera en esqueleto al cambiar de período en vez de enseñar la anterior.",
+  "por_que": "Con 16.000 movimientos la app dejaba de responder unos instantes. Ninguna cifra cambia.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con un historial grande, cambia de período en Estadísticas y toca la pantalla mientras carga.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1229-1",
+  "pr": 1229,
+  "titulo": "Texto grande: Panel, Nuevo registro, Tendencias y Flujo de caja",
+  "area": "Panel",
+  "seccion": "ambos",
+  "tipo": "accesibilidad",
+  "ruta": "Panel › Planificación · Nuevo registro · Tendencias · Flujo de caja · «Esto leí»",
+  "que_cambio": "Con el texto al máximo, las cifras se leen enteras, las palabras ya no se parten con guion («Manteni-miento»), las fechas de «Entradas y salidas» no se pisan (tampoco a tamaño normal), el monto de Nuevo registro cabe junto a su moneda, el nombre largo de una cuenta parte en dos líneas y las tarjetas de Presupuestos y Pagos planificados miden lo mismo. A tamaño normal no cambia nada más.",
+  "por_que": "En el iPhone SE con texto grande había cifras cortadas y palabras partidas.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Ajustes del iPhone › Pantalla › Tamaño del texto al máximo y recorre el Panel.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1226-1",
+  "pr": 1226,
+  "titulo": "Tarjeta de Presupuestos del Panel entera y «Te pasaste» sin cortar",
+  "area": "Panel",
+  "seccion": "existente",
+  "tipo": "visual",
+  "ruta": "Panel › Planificación › Presupuestos",
+  "que_cambio": "La tarjeta pequeña ya no sale con el borde de arriba cortado. «Te pasaste por S/ 846....» va entera si cabe; si no, sin decimales.",
+  "por_que": "La cifra se cortaba.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pasa un presupuesto de su límite y mira la tarjeta del Panel.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1229-2",
+  "pr": 1229,
+  "titulo": "Filtro de categorías de Registros: subcategorías enteras sobre «Listo»",
+  "area": "Registros",
+  "seccion": "existente",
+  "tipo": "visual",
+  "ruta": "Registros › filtro de categorías",
+  "que_cambio": "Al elegir una categoría, la hoja baja lo justo para que las subcategorías quepan enteras y se para en el borde de una fila. El ejemplo de «Avisos del banco» sale en el idioma de la app.",
+  "por_que": "Quedaba una fila medio tapada.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Registros › filtro › elige una categoría con muchas subcategorías.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1236-1",
+  "pr": 1236,
+  "titulo": "Pulido: chip de la cuenta en el SE, «Ver menos» del Sankey y foto de Grupos",
+  "area": "Estadísticas",
+  "seccion": "existente",
+  "tipo": "visual",
+  "ruta": "«Esto leí» · Estadísticas › Distribución · Compartido › Foto",
+  "que_cambio": "Si «Hoy · Cuenta · #» no cabe en una línea, la cuenta baja a la suya. Yala IA ya no tapa «Ver menos −» del Sankey: el control pasa a la izquierda. La foto de Grupos usa la media altura de «Esto leí» y su nota entra entera con texto grande.",
+  "por_que": "Cortes y solapes en el iPhone SE.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Estadísticas › Distribución › despliega el Sankey y toca «Ver menos».",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
+ },
+ {
+  "id": "1220-1",
+  "pr": 1220,
+  "titulo": "Grupos y PDF: alta sin medias y lectura sin agotar memoria",
+  "area": "Grupos",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Compartido › Crear grupo · Foto › PDF",
+  "que_cambio": "Crear un grupo ya no puede dejarlo a medio guardar. Guardar un gasto de grupo recalcula las pantallas una vez, no dos. Leer un PDF hecho de una foto grande ya no pide ~780 MB por página.",
+  "por_que": "Arreglos de estabilidad del lote 4.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Crea un grupo nuevo y apunta un gasto en él.",
+  "orden": 0,
+  "build": "13",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (13)."
  }
 ]
