@@ -1642,3 +1642,4 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-29-pulido-ui-chico-2-3 | done | tickets/done/2026-11-29-pulido-ui-chico-2-3.md |
 | 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador | done | tickets/done/2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador.md |
 | 2026-11-29-estabilidad-pruebas-y-gate | done | tickets/done/2026-11-29-estabilidad-pruebas-y-gate.md |
+| 2026-11-29-testflight-2-3-build-13 | done | tickets/done/2026-11-29-testflight-2-3-build-13.md |
