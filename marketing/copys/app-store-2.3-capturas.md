@@ -1,6 +1,17 @@
 # Capturas de la App Store 2.3 · propuesta (30-nov-2026)
 
-**Propuesta para que Jürgen elija. No se ha subido nada a App Store Connect.** Después de elegir, Dan carga.
+**Orden aprobado por Jürgen el 30-nov-2026 (10:58):** el de abajo, con la suplente 14 «Dividir una boleta» en el lugar de
+la 09 «Multimoneda». Final: 01 Yala IA · 02 Por foto · 03 Conecta tu IA · 04 Por voz · 05 Estadísticas · 06 Dividir gastos ·
+07 Presupuestos · 08 Tus cuentas · 09 Dividir una boleta · 10 Recordatorios. Jürgen autorizó (10:59) que Dan vaya cargando
+en la 2.3 las novedades, la descripción y las capturas aprobadas, sin enviar a revisión.
+
+**Otros idiomas (Jürgen, 30-nov-2026, a media tarde):** en inglés (en-US y los idiomas que usan sus capturas, en-GB
+incluido) y en portugués (pt-BR y pt-PT), la 09 sigue siendo **Multimoneda**. «Dividir una boleta» va solo en español:
+la pantalla sale de un gancho de pruebas con una cevichería de Lima en soles, igual en todos los idiomas.
+
+El set final, renumerado 01–10 en iPhone 6,9", 6,5" e iPad 13", vive en la Max en
+`~/Claude/marketing/app-store/2-3/screenshots/final/es/`; la guía de carga para Dan, en
+`~/Claude/marketing/app-store/2-3/faltantes-carga/PARA-DAN.md`.
 
 Láminas, pantallas y el molde modificado: `~/Claude/marketing/app-store/2-3/screenshots/` (en la Max). Las pantallas son
 de `origin/2.3` del 30-nov, compiladas fuera del repo. Español primero; los otros idiomas, en `OTROS-IDIOMAS.md` de esa
@@ -46,6 +57,9 @@ Sale «Por captura» (la 04 de la 2.2): es la misma lectura de imagen que «Por 
 ## Antes de publicar
 
 - **Personas en producción.** El 26-nov, el alta de una persona (marca de persona de Grupos v4) estaba en staging y no en
-  producción. La 06 promete dividir con una persona: Frank confirma que funciona en producción antes de subirla.
+  producción, y el 29-nov a la noche seguía igual. **Medido el 30-nov a media mañana:** el `/config` público del gateway
+  de producción ya da `groupsManifestVersion: 4`, igual que staging, y su `predeploy` no deja desplegar v4 sin la columna
+  `is_person` en la base. Falta solo la prueba de una persona real en la build de TestFlight (un minuto, en el iPhone).
+  `gateway/RUNBOOK.md` y `docs/RUNBOOK-staging-ddl.md` (entrada g37_01) siguen diciendo «producción pendiente».
 - **El molde del repo no se tocó.** Los cambios (láminas nuevas por clave, el id nuevo de la voz) viven en la copia de la
   Max y quedan como propuesta para Frank, si se quiere que `ficha-app-store/` saque las 15 solo.
