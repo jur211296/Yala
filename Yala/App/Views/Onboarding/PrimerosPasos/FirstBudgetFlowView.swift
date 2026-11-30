@@ -214,7 +214,7 @@ struct FirstBudgetFlowView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm),
                                      count: TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize)),
                       spacing: DS.Spacing.sm) {
-                ForEach(categories) { category in
+                ForEach(categories, id: \.persistentModelID) { category in
                     let spent = spentThisMonth(subcategoryIDs: subcategoryIDs(of: category))
                     TutorialSelectableTile(
                         icon: category.iconName ?? "tag.fill",

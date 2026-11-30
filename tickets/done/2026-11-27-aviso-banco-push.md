@@ -21,8 +21,9 @@ notificación push apenas llega» y «Pro: la IA propone categoría y cuenta en 
 2. Al terminar el último paso de la guía de reenvío, Yala explica para qué quiere avisar y pide el permiso.
 3. El borrador del correo elige la cuenta también cuando el banco tiene varias con su nombre: el aviso dice si fue
    tarjeta de crédito o débito, y eso separa «BCP Crédito» de «BCP Débito».
-4. Con Pro (y en el cupo de prueba del correo), si el historial del comercio no da la categoría o la cuenta no sale
-   clara, la IA propone una de las de la persona. Igual con Apple Pay, solo con Pro. Lo propuesto lleva «Sugerido por
+4. Si el historial del comercio no da la categoría o la cuenta no sale clara, la IA propone una de las de la persona:
+   en el correo, para todos y sin límite desde el 29-nov-2026 (antes, con Pro o en el cupo de prueba); en Apple Pay,
+   solo con Pro. Lo propuesto lleva «Sugerido por
    Yala IA» en la Bandeja.
 5. Si la cuenta elegida no tenía guardados los 4 últimos dígitos del aviso, el borrador ofrece guardarlos.
 
@@ -61,10 +62,12 @@ tarjeta como desempate determinista, y la marca «Sugerido» apuntada en el tel�
 
 ## Device-QA pendiente (Jürgen, cuando pueda)
 
-1. Yala Dev en el iPhone 14 con una cuenta de staging **con categorías** y Pro encendido (toggle de Dev).
-2. Reenvía un aviso de un comercio sin historial → la notificación llega; en la Bandeja el borrador trae categoría con
-   «Sugerido por Yala IA».
-3. Paga con Apple Pay un comercio nuevo (atajo de Apple Pay) → el borrador trae categoría y cuenta propuestas con la
-   misma marca. Sin Pro, no trae propuesta.
+1. Yala Dev en el iPhone 14 con una cuenta de staging **con categorías**. Para el correo no hace falta Pro: desde el
+   29-nov-2026 todo lo del correo del banco es gratis y sin límite, también la categoría y la cuenta que propone la IA
+   (decisión de Jürgen; lo implementó el PR «Correo del banco gratis»). Pro solo para el paso 3.
+2. **Sin Pro**, reenvía un aviso de un comercio sin historial → la notificación llega; en la Bandeja el borrador trae
+   categoría con «Sugerido por Yala IA».
+3. Con Pro encendido (toggle de Dev), paga con Apple Pay un comercio nuevo (atajo de Apple Pay) → el borrador trae
+   categoría y cuenta propuestas con la misma marca. Sin Pro, no trae propuesta: Apple Pay con IA sigue siendo Pro.
 4. Producción: con TestFlight y tu cuenta real, reenvía un aviso → llega la notificación (aquí el APNs es el de
    producción, que en staging no se pudo probar).

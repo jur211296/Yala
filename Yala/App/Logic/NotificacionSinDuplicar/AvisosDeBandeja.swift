@@ -66,8 +66,22 @@ final class AvisosDeBandeja {
         if let carpeta = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) {
             ResumenBandejaAlmacen.escribirResumen(Self.resumen(de: pendientes, cuentas: cuentas, ahora: .now), en: carpeta)
         }
+        Self.apuntarCorreosCompartidos(pendientes)
         let claves = Set(pendientes.map { ClaveBorrador.de($0.createdAt) })
         await NotificationService.shared.limpiarAvisos(pendientes: claves, incluyeGenerales: incluyeGenerales)
+    }
+
+    /// Un borrador de correo que creó OTRO teléfono llega por la nube con el id del correo como identidad
+    /// (`CorreoCompartido`): aquí se apunta su pareja, para que su aviso se limpie también en este teléfono al resolverlo.
+    static func apuntarCorreosCompartidos(_ pendientes: [InboxDraft], defaults: UserDefaults = .standard) {
+        let correo = DraftSourceType.emailAlert.rawValue
+        let apuntadas = defaults.dictionary(forKey: AvisoBancoPush.Localizador.key) as? [String: Double] ?? [:]
+        let leidos = pendientes.map {
+            CorreoCompartido.Pendiente(esCorreo: $0.sourceTypeRaw == correo, syncID: $0.syncID, creadoEn: $0.createdAt)
+        }
+        for pareja in CorreoCompartido.parejasPorApuntar(leidos, apuntadas: apuntadas) {
+            AvisoBancoPush.Localizador.apuntar(mailDraftID: pareja.mailDraftID, createdAt: pareja.creadoEn, defaults: defaults)
+        }
     }
 
     /// Los borradores pendientes, o `nil` si la lectura falla.

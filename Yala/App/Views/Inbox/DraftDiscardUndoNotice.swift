@@ -39,6 +39,9 @@ enum DraftDiscardUndoNotice {
 
     private static var window: NoticePassthroughWindow?
     private static var hideTask: Task<Void, Never>?
+    /// El turno de cada aviso: el botón, ⌘Z y el temporizador cierran solo el suyo, nunca uno que salió durante su acción
+    /// (robustez de avisos y correo, 29-nov-2026; `TurnoDelAviso`).
+    private static var turnos = TurnoDelAviso()
     /// El «Deshacer» del aviso de un borrado en pantalla: ⌘Z lo pulsa mientras dura (UX 2.2 · L15-13).
     private static var activeUndo: (@MainActor () -> Void)?
 
@@ -80,6 +83,9 @@ enum DraftDiscardUndoNotice {
         // Uno nuevo sustituye al de antes en el acto: fundirlos dejaría dos textos uno encima de otro.
         hide(animated: false)
         guard let scene = targetScene() else { return }
+        // El turno se abre ANTES de montar los botones: sus cierres lo capturan. Si la acción de un botón pide otro aviso,
+        // ese abre el siguiente turno y el cierre de este ya no lo toca.
+        let turno = turnos.abrir()
 
         let window = NoticePassthroughWindow(windowScene: scene)
         let host = UIHostingController(
@@ -91,8 +97,8 @@ enum DraftDiscardUndoNotice {
                 undoIdentifier: undoIdentifier,
                 secondaryTitle: onSecondary == nil ? nil : secondaryTitle,
                 secondaryIdentifier: secondaryIdentifier,
-                onSecondary: onSecondary.map { action in { action(); hide() } },
-                onUndo: onUndo.map { action in { action(); hide() } }
+                onSecondary: onSecondary.map { action in { action(); hide(turno: turno) } },
+                onUndo: onUndo.map { action in { action(); hide(turno: turno) } }
             ))
         )
         host.view.backgroundColor = .clear
@@ -101,7 +107,7 @@ enum DraftDiscardUndoNotice {
         if undoesDeletion, let onUndo {
             activeUndo = {
                 onUndo()
-                hide()
+                hide(turno: turno)
             }
             UndoNoticeState.shared.isActive = true
         }
@@ -126,11 +132,17 @@ enum DraftDiscardUndoNotice {
             } catch {
                 return
             }
-            hide()
+            hide(turno: turno)
         }
     }
 
     static func hide() {
+        hide(animated: true)
+    }
+
+    /// Cierra el aviso solo si sigue siendo el del `turno`: el que pidió la acción de un botón se queda.
+    private static func hide(turno: Int) {
+        guard turnos.puedeCerrar(turno) else { return }
         hide(animated: true)
     }
 

@@ -76,6 +76,11 @@ final class OfertaProMazoCentradoUITests: XCTestCase {
     // MARK: - C · El mes gratis en la tarjeta final
 
     /// Con derecho: la oferta va dentro de la tarjeta final y su botón abre la hoja con los planes.
+    ///
+    /// «El botón cabe sin bajar» vale con texto normal en el iPhone 17 Pro **y en el iPhone SE (3.ª gen)**: en el SE la
+    /// oferta sube delante de lo que quedó para después (`OfertaFinalEnPantallaBaja`; robustez de avisos y correo,
+    /// 29-nov-2026). Corre también por UDID en el SE. **Con texto de accesibilidad se acepta desplazar**: todo crece, la
+    /// tarjeta no se reordena y el botón queda más abajo; por eso este caso no lanza con un tamaño de texto grande.
     func test_final_conDerecho_ofertaEnLaTarjeta() {
         let app = launch(["-uitest-setup-deck-at", "8", "-uitest-fake-prices"])
         let cta = element(app, "setup_deck_offer_cta")

@@ -250,7 +250,8 @@ describe("correo del banco · D1 saturada (punto 4)", () => {
         "INSERT INTO account_entitlements (user_id, entitlement_product, entitlement_expires_at, original_transaction_id, bound_via, created_at, updated_at) VALUES (?, 'com.yala.pro.yearly', ?, 'txn', 'test', 0, 0)",
       )
       .run(SUB, Date.now() + 86_400_000);
-    d1.saturarPrimeras(1, (_op, sql) => sql.startsWith("INSERT INTO mail_drafts"));
+    // Desde el 29-nov-2026 el movimiento y su «visto» se guardan en un batch (`insertDraftOnce`): se satura ese batch.
+    d1.saturarPrimeras(1, (op) => op === "batch");
 
     const raw = [
       "From: BCP <notificaciones@notificacionesbcp.com.pe>",
@@ -295,7 +296,7 @@ describe("correo del banco · D1 saturada (punto 4)", () => {
       notify: async () => 0,
     } as never);
 
-    expect(d1.llamadas.some((l) => l.fallo && l.sql.startsWith("INSERT INTO mail_drafts"))).toBe(true);
+    expect(d1.llamadas.some((l) => l.fallo && l.op === "batch")).toBe(true);
     expect(String(outcome)).not.toMatch(/error/i);
     expect(d1.sqlite.prepare("SELECT count(*) AS n FROM mail_drafts WHERE user_id = ?").get(SUB)).toEqual({ n: 1 });
   });

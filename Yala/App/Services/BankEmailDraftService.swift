@@ -211,6 +211,9 @@ enum BankEmailDraftService {
             inserted.append(draft)
             arrivals.append(InboxArrivalJoin.Arrival(draft: draft, currencyCode: fields.currencyCode, last4: dto.accountLast4))
             if !fromWeb {
+                // El id del correo es la identidad del borrador en la nube: el otro teléfono de la cuenta lo reconoce por
+                // él y limpia su aviso al resolverlo allí (`CorreoCompartido`, robustez de avisos y correo, 29-nov-2026).
+                if let identidad = CorreoCompartido.identidad(mailDraftID: dto.id) { draft.syncID = identidad }
                 // La notificación de este aviso abre ESTE borrador (`AvisoBancoPush.Localizador`), y lo que propuso la
                 // IA lleva su marca en la Bandeja mientras siga puesto (`AvisoBancoSugeridos`).
                 AvisoBancoPush.Localizador.apuntar(mailDraftID: dto.id, createdAt: draft.createdAt, defaults: defaults)
