@@ -16,9 +16,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (47 entradas)
+## Índice (48 entradas)
 
-> **No hace falta leer este fichero entero** — son 230 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 231 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Sync de Grupos (CKSyncEngine) NO debe arrancar/`save()` sobre el `mainContext` compartido antes](#sync-de-grupos-cksyncengine-no-debe-arrancarsave-sobre-el-maincontext-compartido-antes)
@@ -40,6 +40,7 @@
 - `—` [`accessibilityIdentifier` NO se propaga dentro de un `.alert` de SwiftUI: el botón existe en pantall](#accessibilityidentifier-no-se-propaga-dentro-de-un-alert-de-swiftui-el-botn-existe-en-pantalla-y-el-id-llega-vaco-al-rbol)
 - `—` [`xcodebuild test` REINSTALA la app del simulador: el QA que corres después del gate no mira tu](#xcodebuild-test-reinstala-la-app-del-simulador-el-qa-que-corres-despus-del-gate-no-mira-tu)
 - `—` [El árbol de accesibilidad del simulador se degrada tras muchos ciclos launch/stop y solo lo cura](#el-rbol-de-accesibilidad-del-simulador-se-degrada-tras-muchos-ciclos-launchstop-y-solo-lo-cura)
+- `2026-11-29` [Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)](#vdeo-contar-fotogramas-de-simctl-io-recordvideo-cuenta-el-parpadeo-del-cursor-2026-11-29)
 - `2026-11-28` [El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pi](#el-ndice-de-analytics-engine-es-la-clave-de-muestreo-con-la-instalacin-como-ndice-una-rfaga-pierde-eventos-2026-11-28)
 - `2026-11-26` [iPhone: `devicectl device process launch` se come los argumentos de la app que empiezan por `-` (202](#iphone-devicectl-device-process-launch-se-come-los-argumentos-de-la-app-que-empiezan-por---2026-11-26)
 - `2026-11-20` [SwiftUI: un reloj por parte rehecho en `onChange` llega tarde al `.task(id:)`, y una pulsación larga](#swiftui-un-reloj-por-parte-rehecho-en-onchange-llega-tarde-al-taskid-y-una-pulsacin-larga-finita-no-avisa-al-soltar-2026-11-20)
@@ -817,6 +818,18 @@ ocupa su hueco. Saltando a ese instante con `-ss` **antes** de `-i` (un salto po
 **Qué hacer.** Antes de montar, reconstruir la toma con un salto por fotograma a 15 fps y montar sobre esa copia. La receta
 está en `docs/verificacion-google/video-v4-2026-11-16.md` («Cómo se rehace»). Y revisar el montaje con fotogramas del
 resultado, no solo con la tira de la grabación cruda: la tira hecha con `-ss` engaña, porque ella sí ve lo que el montaje pierde.
+
+### Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)
+
+**Qué pasó.** El PR de Compartido estándar midió «Nuevo registro se repinta sin parar en el iPhone SE: 81 fotogramas en 8
+s» y le atribuyó una prueba de 876 s. Medido otra vez el 29-nov: con el monto vacío, 1 fotograma; con «84» escrito, 82.
+Los 82 llegan en tandas de 5 a ~38 ms con pausas de 0,2 y 0,5 s (ciclo de 1 s), y el único píxel que cambia es el del
+cursor del sistema, que en iOS 27 parpadea con un fundido. `Self._printChanges()` en el `body`: 0 repintados en esos 8 s.
+La prueba de 876 s pasaba ese día en 43 s y ningún paso esperaba más de 1,1 s.
+
+**Para no repetirlo.** Un recuento de fotogramas con un campo enfocado mide el cursor. Antes de llamarlo bucle, compara
+dos fotogramas (`magick a.png b.png -compose difference -composite -threshold 30% -trim info:`) y mira dónde cae el
+cambio; el testigo de un repintado es `Self._printChanges()`, no el vídeo.
 
 ### SwiftUI: un reloj por parte rehecho en `onChange` llega tarde al `.task(id:)`, y una pulsación larga finita no avisa al soltar (2026-11-20)
 

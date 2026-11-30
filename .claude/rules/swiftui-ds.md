@@ -559,6 +559,16 @@ paths:
   escrito. ⇒ el gris de «sin monto» va en el `prompt` (`Text(verbatim: "0.00").foregroundStyle(.tertiary)`) y el texto
   lleva su color fijo, como Nuevo registro.
 
+- **Un `TextField` de SwiftUI que se reformatea mientras se escribe (miles, máscara) pierde la tecla que llega durante el
+  reformateo, y desde SwiftUI no hay arreglo (medido el 2026-11-29, iOS 27.2, monto de Nuevo registro).** El `onChange`
+  reescribe el texto y SwiftUI lo empuja al campo una vuelta después (14 ms medidos); una tecla que cae en ese hueco no
+  llega al binding: dos ⌫ seguidos sobre «1,049,500» dejaban «104,950» 1 de cada 3 ráfagas en el 17 Pro (en el SE,
+  20/20 bien). Dos salidas probadas que NO sirven: reformatear en el setter del binding (el campo no recibe el texto
+  transformado y se queda con el crudo: «1049500» acababa en «049») y no fijar el cursor cuando queda al final (el campo
+  conserva la posición vieja y los dígitos caen en medio: «1,045,009»). ⇒ el arreglo de raíz es un `UITextField` con el
+  formato en `textField(_:shouldChangeCharactersIn:replacementString:)`, que formatea en el mismo toque. Repro y sus
+  medidas: ticket `2026-11-29-repintado-se-estadisticas-y-moneda-bandeja` (punto 2).
+
 - **`.fixedSize()` en un control ensancha la columna ENTERA cuando el control no cabe (medido 2026-09-28).** La píldora del período (`PeriodSelectorLabel`) con ancho fijo mide más que un iPhone SE a AX5, y su `VStack` padre crece con ella: el Panel y Registros perdían los márgenes y todo el contenido se cortaba contra los dos bordes, no solo la píldora. ⇒ **a tamaños de accesibilidad, `.fixedSize(horizontal: false, vertical: true)`**, para que el texto pase a dos líneas. El síntoma engaña: parece un problema de cada fila, y es de una sola pieza de arriba.
 
 - **`.dynamicTypeSize(...)` dentro del `body` NO topa una fuente `.system(size: X)` con `X` un `@ScaledMetric` (medido 2026-09-28).** El `@ScaledMetric` se resuelve con el entorno de FUERA del `body` y la fuente de tamaño fijo no mira el entorno: 33 de los 41 topes en AX1 que había en el repo no hacían nada. Si un tamaño escalado necesita techo, se topa el propio valor, no la vista.

@@ -123,7 +123,8 @@ final class InboxViewModel {
             drafts.append(draft)
         }
         let pairs = InboxSameExpensePairing.pairs(
-            entries, distinct: InboxSameExpenseDistinct.pairs(distinctDefaults), calendar: calendar
+            entries, distinct: InboxSameExpenseDistinct.pairs(distinctDefaults), rates: InboxArrivalJoin.appRates(),
+            calendar: calendar
         ).map { InboxSameExpensePair(holder: drafts[$0.holder], arriving: drafts[$0.arriving]) }
         if pairs != sameExpensePairs { sameExpensePairs = pairs }
     }
@@ -155,7 +156,7 @@ final class InboxViewModel {
                     answered.contains(InboxPlannedDistinct.pairKey(
                         draftKey: InboxSameExpenseDistinct.draftKey(of: drafts[index]), paymentID: paymentID))
                 },
-                calendar: calendar)
+                rates: InboxArrivalJoin.appRates(), calendar: calendar)
             for question in questions {
                 guard let target = all.first(where: { $0.planned.paymentID == question.paymentID }) else { continue }
                 let plannedDraft = target.draft.flatMap { paired.contains($0.persistentModelID) ? nil : $0 }
@@ -612,7 +613,10 @@ nonisolated enum InboxSameExpensePairing {
         let level: InboxMatchLogic.Level
     }
 
-    static func pairs(_ entries: [Entry], distinct: Set<String>, calendar: Calendar = .current) -> [Pair] {
+    static func pairs(
+        _ entries: [Entry], distinct: Set<String>, rates: InboxMatchLogic.RateConverter? = nil,
+        calendar: Calendar = .current
+    ) -> [Pair] {
         var options: [(pair: Pair, comparison: InboxMatchLogic.Comparison, createdAt: Date)] = []
         for first in entries.indices {
             for second in entries.indices where second > first {
@@ -629,7 +633,8 @@ nonisolated enum InboxSameExpensePairing {
                 }
                 let holder = arriving == first ? second : first
                 let comparison = InboxMatchLogic.compare(
-                    entries[arriving].consumption.holder, with: entries[holder].consumption, calendar: calendar)
+                    entries[arriving].consumption.holder, with: entries[holder].consumption, rates: rates,
+                    calendar: calendar)
                 guard comparison.level > .none else { continue }
                 options.append((Pair(holder: holder, arriving: arriving, level: comparison.level), comparison,
                                 entries[holder].createdAt))

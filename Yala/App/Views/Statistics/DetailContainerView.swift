@@ -839,7 +839,7 @@ struct DetailContainerView: View {
     private func currentCalculationStamp() -> StatisticsCalculationStamp {
         StatisticsCalculationStamp(
             dataVersion: sessionState.dataVersion,
-            storeSaves: StoreSaveCounter.shared.count,
+            storeSaves: StatisticsDataSaveCounter.shared.count,
             day: Calendar.current.startOfDay(for: .now),
             sessionFilters: PanelSessionFilterKey(sessionState),
             comparisonMode: sessionState.comparisonMode,
