@@ -119,6 +119,14 @@ final class AppBootstrapper {
         SessionState.shared.installCurrenciesWithRecordsSource(context)
 
         let uiTestActive = UITestHooks.isActive
+        #if DEBUG
+        // «Comercios en común» bajo XCUITest: estado en memoria y sin disco desde el arranque. La siembra de
+        // `handleBecameActive` sola dependía de que la escena llegara a `.active` antes de que la prueba tocara Perfil, y
+        // si no llegaba, apagar «Aportar» se guardaba en disco (29-nov-2026). `bootstrap()` corre antes de `uitest_ready`.
+        if uiTestActive {
+            ComerciosEnComun.shared.prepararParaUITest(UserDefaults.standard.string(forKey: "uitest-comercios-comun-lista"))
+        }
+        #endif
         // Nota: applyUITestHooksEarly (reset/pro/skip-onboarding) se aplica en
         // YalaApp.init(), ANTES del primer render — no aquí. En el .task de bootstrap
         // competía con el .task de ContentView.checkInitialSyncState, que leía
@@ -913,6 +921,9 @@ final class AppBootstrapper {
             }
             // Lo mismo con el estado del atajo del banco (B2): bancos activados, contadores y pausa viven en el App Group.
             BankNoticeActivityStore.removeAll()
+            // «Comercios en común» guarda en su propio fichero, fuera del almacén: un `aporta = false` que escribió una
+            // prueba apagaba «Aportar» en las corridas siguientes de cualquier sesión (29-nov-2026).
+            ComerciosEnComun.borrarEstadoParaUITest()
             // Estado limpio entre tests: el wipe de SwiftData no toca UserDefaults, así que
             // un test que reordena/oculta tabs (TabBarConfigView) contaminaría a los demás.
             // La barra de antes (`[.panel, .statistics, .planning]`), o la de una instalación nueva de 2.3 con
