@@ -4914,6 +4914,18 @@
       "coverage": "xcuitest:YalaUITests/PulidoUIChico23UITests + unit:YalaTests/PulidoUIChico23/PulidoUIChico23Tests | 2026-11-29 (pulido chico de 2.3, medido en el iPhone SE): la fila desplegada de la lista de varios borradores de Voz y Foto lleva «Compartido» y abre la hoja Grupo | Persona; el chip de la cuenta baja entero a su línea cuando «Hoy · Cuenta · #» no cabe; «Ver menos −» del Sankey va a la izquierda y no queda bajo el botón flotante; la foto de Grupos usa la media altura de «Esto leí» (con texto XXL la nota ya no se corta). Fuera los textos de «Grupo» sin uso en los 16 idiomas.",
       "owner": "frank",
       "lastVerified": "2026-11-29"
+    },
+    {
+      "area": "nuevo-registro-quieto-se-y-estadisticas-guardados",
+      "codeGlobs": [
+        "Yala/App/Views/Transactions/NewTransactionView.swift",
+        "Yala/App/Views/Statistics/Components/StatisticsPageMemory.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/NuevoRegistroQuietoSEUITests + unit:YalaTests/EstadisticasGuardadosQueLeeTests | 2026-11-29 (Repintado SE, Estadísticas y moneda en la Bandeja): en el iPhone SE ningún paso de Nuevo registro con el teclado abierto espera (medido: ≤1,1 s por paso; los ~80 fotogramas en 8 s son el parpadeo del cursor del sistema, 0 repintados del formulario). Estadísticas recarga al volver solo con guardados que tocan lo que lee (`StatisticsDataSaveCounter`): con un guardado de la nube cada 20 s, de 4 de 4 vueltas recalculando a 0 de 4.",
+      "lastVerified": "2026-11-29",
+      "owner": "frank"
     }
   ]
 }

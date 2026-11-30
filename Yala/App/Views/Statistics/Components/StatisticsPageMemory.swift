@@ -81,3 +81,55 @@ final class StatsMoneyTodayMemory {
         return figure
     }
 }
+
+/// Los guardados de SwiftData que pueden cambiar lo que Estadísticas lee (encargo «Repintado SE, Estadísticas y moneda en
+/// la Bandeja», punto 3, 29-nov-2026). La firma de entrada contaba CUALQUIER guardado (`StoreSaveCounter`), y con la
+/// nube activa un guardado que solo toca la Bandeja, un comercio aprendido o el estado del motor hacía recargar y
+/// recalcular la pasada entera al volver a Resumen o a Distribución (medido en el simulador: 4 de 4 vueltas con un
+/// guardado de ese tipo cada 20 s, 0 de 2 sin ellos). Cuenta todo guardado salvo el que SOLO toca modelos que Estadísticas
+/// no lee: un modelo nuevo cuenta hasta que alguien lo añada a la lista, y un aviso que no se deja leer, también.
+@MainActor
+final class StatisticsDataSaveCounter {
+
+    static let shared = StatisticsDataSaveCounter()
+
+    private(set) var count = 0
+    private var observer: NSObjectProtocol?
+
+    /// Lo que Estadísticas no lee: la Bandeja, lo que aprende de los comercios, los favoritos, los avisos, y el estado de
+    /// la sincronización y de la migración.
+    nonisolated static let unreadEntities: Set<String> = [
+        "InboxDraft", "MerchantMemory", "FavoritePayment", "NotificationItem",
+        "SyncCursor", "SyncOutbox", "SyncUnitClock", "SyncDanglingRef", "SyncQuarantine", "SyncIdentity",
+        "CloudMigrationMarker", "MigrationState", "GroupSyncCursor", "GroupSyncOutbox", "SpikeR3Row",
+    ]
+
+    init(center: NotificationCenter = .default) {
+        observer = center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] note in
+            let counts = Self.touchesStatistics(entityNames: Self.entityNames(in: note.userInfo))
+            MainActor.assumeIsolated { if counts { self?.count &+= 1 } }
+        }
+    }
+
+    /// Los modelos que tocó un guardado, o `nil` si el aviso no se deja leer (o lo invalidó todo).
+    nonisolated static func entityNames(in userInfo: [AnyHashable: Any]?) -> [String]? {
+        guard let userInfo else { return nil }
+        if userInfo[ModelContext.NotificationKey.invalidatedAllIdentifiers.rawValue] != nil { return nil }
+        let keys: [ModelContext.NotificationKey] = [.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+        var names: [String] = []
+        var readAny = false
+        for key in keys {
+            guard let value = userInfo[key.rawValue] else { continue }
+            guard let identifiers = value as? [PersistentIdentifier] else { return nil }
+            readAny = true
+            names.append(contentsOf: identifiers.map(\.entityName))
+        }
+        return readAny ? names : nil
+    }
+
+    /// `true` si el guardado puede cambiar lo que Estadísticas lee: no se sabe qué tocó, o tocó algo fuera de la lista.
+    nonisolated static func touchesStatistics(entityNames: [String]?) -> Bool {
+        guard let entityNames else { return true }
+        return entityNames.contains { !unreadEntities.contains($0) }
+    }
+}
