@@ -1,16 +1,20 @@
 ---
 name: sentry-commits-entre-maquinas
-description: Archivar en una máquina distinta de la build anterior hace fallar set-commits de Sentry (la release previa apunta a un commit local de la otra); los dSYM sí suben
+description: set-commits de Sentry fallaba en la Mini por el clon parcial sin árboles, no por el worktree; desde el 1-dic el script trae antes lo que falta
 metadata:
   type: reference
 ---
 
-Medido el 2026-11-24 con la 2.3 (8), archivada en la Mini tras una 2.3 (7) archivada en la Max.
+Medido el 2026-11-24 (build 8) y de nuevo el 2026-12-01 (build 14, pulido chico).
 
-- El post-action del archivado sube los 3 dSYM sin problema, pero `set-commits --local` falla: «Could not find the SHA of
-  the previous release». Con `--ignore-missing` tampoco: «object not found», porque la release anterior quedó atada a un
-  commit que solo existía en el árbol de archivado de la Max (base + PR en cola, sin push).
-- No bloquea nada: la simbolización depende de los dSYM, no de los commits. Se anota en «Encontrado» y se sigue.
+- El 24-nov creí que era por archivar en otra máquina. El 1-dic se midió la causa: **el repo de la Mini es un clon
+  parcial con `partialclonefilter=tree:0`** (sin árboles, `remote.origin.promisor=true`). git los baja a demanda;
+  la librería de git de sentry-cli no, y aborta con «object not found». Falla igual en el árbol principal de la Mini;
+  en la Max (clon completo) funciona desde cualquier worktree.
+- Arreglo: `scripts/sentry-subir-dsym.sh` trae antes, de una vez, los objetos que faltan de los últimos 200 commits.
+  Para probarlo, un worktree `--no-checkout` sobre `origin/1.0` en la Mini (ahí faltaban objetos; en 2.3 no) y una
+  release desechable `…@0.0.0+prueba-…` que se borra con `sentry-cli releases delete`.
+- El token por ssh a la Mini va por stdin (`read -r T` con `<<< "$T"`); el Llavero no abre por ssh.
 
-**How to apply:** si vuelve a salir, no lo persigas en la subida. Si algún día importa la lista de commits por release,
-archiva sobre un commit empujado (o crea la release con `--initial-depth`). Relacionado: [[reference-sentry-tokens-y-api]].
+**How to apply:** si vuelve a fallar, mira primero `git config --get remote.origin.partialclonefilter` en la máquina
+que archivó. Relacionado: [[reference-sentry-tokens-y-api]].
