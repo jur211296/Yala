@@ -57,7 +57,7 @@ Subíndice de `MEMORY.md` (2026-11-05).
 - [Cambiar una variable del Worker sin redesplegar](reference_cambiar_una_variable_del_worker_sin_redesplegar.md) — PATCH de settings con «inherit»; la respuesta trae solo el cambiado; etag para probar el mismo código.
 - [Barrido desde la Mini: límites](reference_barrido_en_la_mini_limites.md) — sin Duo ni app Simulator; Device MCP un aparato; iPhone 14 en es-ES y sin giro.
 - [DerivedData fuera del worktree](feedback_deriveddata_fuera_del_worktree.md) — dentro, el sello del gate hashea 26.000 ficheros y se cuelga; info/exclude del worktree no vale.
-- [Sentry: commits entre máquinas](reference_sentry_commits_entre_maquinas.md) — archivar en otra máquina rompe set-commits; los dSYM suben igual.
+- [Sentry: commits y clon parcial](reference_sentry_commits_entre_maquinas.md) — la Mini es clon sin árboles; el script trae lo que falta desde el 1-dic.
 - [Probar el reenvío de Gmail](reference_probar_el_reenvio_de_gmail.md) — correo a staging desde el Gmail de Jürgen, leer Email Routing por GraphQL; la página de Reenvío engaña recién cargada.
 - [astro check se cuelga: usa build](reference_astro_check_se_cuelga_usa_build.md) — en Web/ espera instalar @astrojs/check sin CPU; `npx astro build` valida en 2 s.
 - [El gateway desplegado no es 2.3](reference_el_gateway_desplegado_no_es_2_3.md) — lee el mensaje de `wrangler deployments list`; despliega esa base + tu fichero; compárala byte a byte con content/v2.

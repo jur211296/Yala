@@ -138,3 +138,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de conducir el simulador o
 - [Borrado armado que deja la suite](reference_simulador_con_borrado_armado_por_tests.md) — cloudSync.signOutWipeArmed=true calla widget y resumen en QA a mano; se quita con plistlib.
 - [Contar repintados en el simulador](reference_contar_repintados_en_el_simulador.md) — 80 fotogramas = cursor; grabador colgado; NSLog con console-pty; axe no cambia chips.
 - [El «antes» por XCUITest si axe no toca](reference_antes_por_xcuitest_cuando_axe_no_toca.md) — axe no abría Nuevo registro en el SE; caso con YALA_CAPTURE antes de editar.
+- [capturas/ está versionada](feedback_capturas_del_repo_estan_versionadas.md) — trae antes.png de otras sesiones: nada de rm con comodín ni pisar nombres.
