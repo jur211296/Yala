@@ -169,6 +169,9 @@ struct DividirBoletaExtraSheet: View {
             }
             .scrollContentBackground(.hidden)
             .scrollDismissesKeyboard(.interactively)
+            // Tocar fuera del campo baja el teclado (QA guiado de la 2.3 build 13). Es una List: el `onTapGesture` de
+            // `dismissKeyboardOnTap()` se comería los toques de las filas, así que va el reconocedor que no los quita.
+            .dividirBoletaDismissesKeyboardOnOutsideTap()
             .accessibilityIdentifier("dividir_boleta_extra_sheet")
             .tint(Color.primary)
             .navigationTitle(isNew ? L10n.ReceiptSplit.addSurcharge : L10n.ReceiptSplit.kindLabel(draft.kind))

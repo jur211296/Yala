@@ -328,6 +328,19 @@ nonisolated enum ReceiptPeopleMatcher {
     /// Un solo miembro o ninguno. Por orden: el nombre completo igual, la primera palabra igual a la primera del miembro y,
     /// si nada de eso casa, un parecido tolerante (`ReceiptNameTolerance`) que solo vale con una sola candidata.
     static func match(_ name: String, in members: [Member]) -> String? {
+        if let id = matchWithoutArticle(name, in: members) { return id }
+        // «el negro», «la Carla»: la IA copia lo dicho con su artículo (medido contra staging el 30-nov-2026, QA guiado
+        // de la 2.3 build 13) y la primera palabra era el artículo. Si con él no casa, se prueba sin él.
+        let words = fold(name).split(separator: " ")
+        guard words.count > 1, articles.contains(String(words[0])) else { return nil }
+        return matchWithoutArticle(words.dropFirst().joined(separator: " "), in: members)
+    }
+
+    /// Artículos que pueden ir delante de un nombre en los idiomas de la app (ya plegados).
+    static let articles: Set<String> = ["el", "la", "los", "las", "o", "a", "os", "as", "il", "lo", "le", "les", "der",
+                                        "die", "das", "the", "de", "het"]
+
+    private static func matchWithoutArticle(_ name: String, in members: [Member]) -> String? {
         let wanted = fold(name)
         let exact = members.filter { fold($0.name) == wanted }
         if exact.count == 1 { return exact[0].id }

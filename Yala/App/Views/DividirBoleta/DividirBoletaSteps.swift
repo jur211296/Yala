@@ -132,6 +132,8 @@ struct DividirBoletaWhoStep: View {
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.top, DS.Spacing.sm)
             .padding(.bottom, DS.Spacing.xl)
+            // Tocar fuera del campo baja el teclado (QA guiado de la 2.3 build 13); los botones de dentro ganan su toque.
+            .dismissKeyboardOnTap()
         }
         .scrollDismissesKeyboard(.interactively)
         .dsAnimation(DS.Animation.appear, value: model.mode, reduceMotion: reduceMotion)
@@ -458,6 +460,7 @@ struct DividirBoletaManualTotalStep: View {
             }
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.top, DS.Spacing.md)
+            .dismissKeyboardOnTap()
         }
         .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) {
             YalaPrimaryButton(L10n.DividirBoleta.whoSplit, icon: "divide", isDisabled: amount == nil, keepsDisabledToneInBar: true) {

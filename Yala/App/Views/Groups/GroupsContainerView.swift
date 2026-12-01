@@ -148,8 +148,15 @@ struct GroupsContainerView: View {
                     // un SE no cabe sin desplazarse. Cuando cabe, queda centrada y sin scroll.
                     GeometryReader { proxy in
                         ScrollView {
-                            emptyState(standardAccessibilityID: "groups_empty_state", hasArchivedGroups: false)
-                                .frame(minHeight: proxy.size.height)
+                            VStack(spacing: DS.Spacing.xl) {
+                                emptyState(standardAccessibilityID: "groups_empty_state", hasArchivedGroups: false)
+                                // «Dividir una boleta» no pide grupo ni cuenta: también sin grupos (QA guiado de la 2.3
+                                // build 13, 30-nov-2026; en Free era la única entrada).
+                                DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
+                                    .frame(maxWidth: DS.Adaptive.readableWidth)
+                                    .padding(.horizontal, DS.Spacing.lg)
+                            }
+                            .frame(minHeight: proxy.size.height)
                         }
                         .scrollBounceBehavior(.basedOnSize)
                     }
@@ -158,6 +165,9 @@ struct GroupsContainerView: View {
                     // Only archived groups exist
                     VStack(spacing: DS.Spacing.xl) {
                         emptyState(standardAccessibilityID: nil, hasArchivedGroups: true)
+                        DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
+                            .frame(maxWidth: DS.Adaptive.readableWidth)
+                            .padding(.horizontal, DS.Spacing.lg)
                         if let archived = viewModel.archivedSummary {
                             ArchivedDebtLine(summary: archived)
                                 .padding(.horizontal, DS.Spacing.lg)
@@ -1060,6 +1070,9 @@ struct GroupsContainerView: View {
             VStack(spacing: DS.Spacing.xxl) {
                 GroupQuickActionsRow(identifierPrefix: "groups", onNewExpense: startNewExpense, onReceipt: startReceiptSplit)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                // Bajo la fila, como con grupos (maqueta 1A): sin grupos no salía, y en Free era la única entrada (QA
+                // guiado de la 2.3 build 13, 30-nov-2026).
+                DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
                 if compartidoChip == .people {
                     CompartidoEmptyChipCard(
                         systemImage: "person.fill", tint: .incomeFill,

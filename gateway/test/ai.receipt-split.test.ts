@@ -251,3 +251,32 @@ describe("receipt.voice · una nota con las líneas y el reparto", () => {
     expect(body.response_format).toMatchObject({ type: "json_schema", json_schema: { name: "receipt_split", strict: true } });
   });
 });
+
+/**
+ * QA guiado de la 2.3 build 13 (30-nov-2026): «propina a partes iguales» se repartía según lo que consumió cada uno. La
+ * línea lleva `chargeSplit` ("equal", "proportional" o null), y la app lo lee opcional y lo mapea a `ReceiptExtraShare`.
+ * Golden del contrato: el esquema estricto lo exige en cada línea, el prompt de la app (leído del Swift) lo pide con las
+ * dos palabras, y el decodificador de la app lo declara opcional para seguir leyendo el gateway de hoy.
+ */
+describe("receipt · cómo se reparte un cargo (chargeSplit)", () => {
+  const swift = readFileSync(new URL("../../Yala/App/Services/ReceiptSplitService.swift", import.meta.url) as unknown as string, "utf8");
+
+  it("el esquema estricto lo exige en cada línea, anulable y con dos valores", async () => {
+    await chat(RECEIPT_PHOTO, { "X-Yala-Task": "receipt.photo" }, "pro");
+    const body = sent[0]?.json as Record<string, any>;
+    const line = body.response_format.json_schema.schema.properties.lines.items;
+    expect(line.required).toContain("chargeSplit");
+    expect(line.properties.chargeSplit).toEqual({ type: ["string", "null"], enum: ["equal", "proportional", null] });
+  });
+
+  it("el prompt de la app lo pide con sus dos valores y el ejemplo lo deja en null", () => {
+    expect(swift).toContain("- chargeSplit:");
+    expect(swift).toContain('"equal"');
+    expect(swift).toContain('"proportional"');
+    expect(swift).toMatch(/"people": \[\], "chargeSplit": null\}/);
+  });
+
+  it("la app lo decodifica opcional: el gateway desplegado hoy no lo manda", () => {
+    expect(swift).toMatch(/var chargeSplit: String\? = nil/);
+  });
+});
