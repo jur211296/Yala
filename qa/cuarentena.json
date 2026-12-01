@@ -24,6 +24,41 @@
       "ticket": "2026-11-25-ui-nocturna-intermitentes",
       "entrada": "2026-11-25",
       "motivo": "Rojo 3/3 en la nocturna el 22 y 23-nov y rescatada el 24-nov, mismo mensaje y misma causa probable que test_convertingTheBus_toAGroup. Sale el 2026-12-09, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaUITests/CreditCardStatementUITests/test_cashFlow_showsTheCardPaymentInItsMonth()",
+      "dueno": "frank",
+      "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
+      "entrada": "2026-12-01",
+      "motivo": "Rojo 3/3 en la nocturna del 30-nov (pago de la tarjeta el 11-dic, mes siguiente): buscaba en este mes, bajaba y tocaba la cápsula del siguiente sin volver arriba. Ahora calcula el mes del pago y va a él antes de bajar. En local pasa, pero hoy el pago cae en este mes y el camino del mes siguiente no se pudo correr. Sale cuando una nocturna de los días 19 a 31 la dé verde."
+    },
+    {
+      "prueba": "YalaUITests/FlujoCambiarLimiteUITests/test_soloEsteMes_conCero_cambiaSoloEseMes()",
+      "dueno": "frank",
+      "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
+      "entrada": "2026-12-01",
+      "motivo": "Rojo 3/3 en la nocturna del 1-dic: lo guardado era el mismo límite. Causa probable: el toque al centro del campo dejaba el cursor delante, los borrados no hacían nada y «02,200» se filtraba a 2,200. Ahora toca el borde derecho y comprueba el 0 antes de guardar. En local pasa antes y después (iOS 27.2). Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaUITests/ArchivedAccountKeepsHistoryUITests/test_archivingAnAccount_keepsExcludeOff_andItsRecordsStayInRegistros()",
+      "dueno": "frank",
+      "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
+      "entrada": "2026-12-01",
+      "motivo": "Rojo 3/3 en la nocturna del 1-dic: «Failed to determine hittability of profile_avatar» al preguntar isHittable con el avatar sin marco válido. Ahora solo lo pregunta con el marco dentro de la ventana. En local pasa antes y después. Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaUITests/SiriIntentsUITests/test_openAccount_opensItsDetailSheet()",
+      "dueno": "frank",
+      "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
+      "entrada": "2026-12-01",
+      "motivo": "Rojo una vez en la nocturna del 1-dic («Siri no ve ninguna cuenta»): la foto de cuentas que lee Siri aún no estaba escrita. Ahora la vuelve a leer hasta 15 s. En local pasa antes y después. Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaUITests/TextosGrandesRegresionUITests/test_avisoDeEjemplo_enIngles_vaEnIngles_yLaPruebaLoLee()",
+      "dueno": "frank",
+      "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
+      "entrada": "2026-12-01",
+      "motivo": "Rojo en todas las nocturnas desde el 29-nov: leía el ícono de la etiqueta («Text In A Viewfinder») en vez del texto, porque los dos llevan el identificador. Ahora lee el texto. En local (iOS 27.2) el primero ya era el texto, así que el fallo del runner (iOS 27.0) no se pudo repetir. Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
     }
   ]
 }

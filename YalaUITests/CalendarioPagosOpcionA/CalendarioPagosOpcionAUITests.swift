@@ -4,7 +4,9 @@
 //
 //  Calendario de Pagos planificados, opción A (Jürgen, 29-nov-2026): el mes en tres cápsulas sobre el calendario y, al
 //  tocar un día, la lista de ese día con su total en la cabecera. Seed `minimal` sembrado como si hoy fuera el día 1
-//  (`-uitest-scheduled-seed-day 1`): hay fechas vencidas cualquier día que corra, así que sale la cápsula de vencido.
+//  (`-uitest-scheduled-seed-day 1`): el primer pago del seed vence el día 3, así que del día 5 en adelante hay fechas
+//  vencidas y sale su cápsula; los días 1 y 2 no hay ninguna y la cápsula no sale (la nocturna del 1-dic-2026 lo pilló:
+//  la prueba daba por hecho que siempre había vencidos). Los días 3 y 4 no se afirma: depende de la hora.
 //
 
 import XCTest
@@ -40,7 +42,12 @@ final class CalendarioPagosOpcionAUITests: XCTestCase {
         app.buttons["scheduled_view_mode_calendar"].tap()
         XCTAssertTrue(element(app, "scheduled_calendar_total_paid").waitForExistence(timeout: 5), "Falta la cápsula de pagado.")
         XCTAssertTrue(element(app, "scheduled_calendar_total_to_pay").exists, "Falta la cápsula de por pagar.")
-        XCTAssertTrue(element(app, "scheduled_calendar_total_overdue").exists, "Con fechas vencidas falta su cápsula.")
+        let today = Calendar.current.component(.day, from: Date())
+        if today >= 5 {
+            XCTAssertTrue(element(app, "scheduled_calendar_total_overdue").exists, "Con fechas vencidas falta su cápsula.")
+        } else if today <= 2 {
+            XCTAssertFalse(element(app, "scheduled_calendar_total_overdue").exists, "Sin nada vencido sobra su cápsula.")
+        }
         XCTAssertTrue(element(app, "scheduled_calendar_legend").exists, "El calendario no lleva leyenda.")
         // Sin día elegido no hay total del día.
         XCTAssertFalse(element(app, "scheduled_calendar_day_total").exists)

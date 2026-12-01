@@ -114,7 +114,9 @@ final class TextosGrandesRegresionUITests: XCTestCase {
         XCTAssertTrue(sample.label.contains("You paid USD 25.00 at CAFE CENTRAL"), "No va en inglés: \(sample.label)")
         XCTAssertFalse(sample.label.contains("Pagaste"), "Sigue en español: \(sample.label)")
         app.buttons["bank_notice_test_button"].tap()
-        let result = app.descendants(matching: .any)["bank_notice_test_result"].firstMatch
+        // El texto, no el ícono: la etiqueta lleva el identificador en los dos, y en inglés el primero que salía era el
+        // ícono («Text In A Viewfinder»). Rojo de todas las nocturnas hasta el 1-dic-2026.
+        let result = app.staticTexts["bank_notice_test_result"].firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 10), "La prueba no dio resultado.")
         XCTAssertTrue(result.label.contains("CAFE CENTRAL") && result.label.contains("25"),
                       "La prueba no leyó el importe y el comercio del ejemplo: \(result.label)")

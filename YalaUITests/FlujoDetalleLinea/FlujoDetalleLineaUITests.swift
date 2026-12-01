@@ -68,6 +68,20 @@ final class FlujoDetalleLineaUITests: XCTestCase {
 
         let sheet = app.scrollViews["cashflow_cell_detail"]
         let dia = app.descendants(matching: .any).matching(identifier: "cashflow_line_records_day").firstMatch
+        // Los primeros días del mes la línea aún no tiene registros en el mes en curso y la lista dice que está vacía
+        // (la nocturna del 1-dic-2026 salió roja por eso): se mira un mes con registros tocando su barra, como en
+        // `test_unSoloCambiar_yTocarUnMesCambiaLosRegistros`. El orden que se afirma abajo es el mismo.
+        if !dia.exists, app.descendants(matching: .any)["cashflow_line_records_empty"].firstMatch.exists {
+            var drags = 0
+            while grafica.frame.maxY > app.frame.height * 0.7, drags < 6 {
+                let from = sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.75))
+                from.press(forDuration: 0.05, thenDragTo: sheet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+                drags += 1
+            }
+            grafica.coordinate(withNormalizedOffset: CGVector(dx: 2.5 / 6 * 0.86, dy: 0.55)).tap()
+            XCTAssertTrue(app.buttons["cashflow_line_records_back"].waitForExistence(timeout: 5),
+                          "Tocar un mes no cambió la lista de registros.")
+        }
         var tries = 0
         while !dia.exists, tries < 6 { sheet.swipeUp(); tries += 1 }
         XCTAssertTrue(dia.waitForExistence(timeout: 3), "No hay registros agrupados por día.")
