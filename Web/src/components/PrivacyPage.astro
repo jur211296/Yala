@@ -1,6 +1,6 @@
 ---
 import type { LegalLanguage } from '../i18n/translations';
-import { getLegalTranslation, isLegalOnlyLanguage } from '../i18n/translations';
+import { getLegalTranslation, isLegalOnlyLanguage, legalOnlyHome } from '../i18n/translations';
 
 interface Props {
   lang: LegalLanguage;
@@ -9,7 +9,7 @@ interface Props {
 const { lang } = Astro.props;
 const t = getLegalTranslation(lang);
 // nl, pl, ja y zh-Hans solo tienen privacidad y términos: su «volver al inicio» va a la portada en inglés.
-const homeUrl = lang === 'es' ? '/' : isLegalOnlyLanguage(lang) ? '/en/' : `/${lang}/`;
+const homeUrl = lang === 'es' ? '/' : isLegalOnlyLanguage(lang) ? legalOnlyHome[lang] : `/${lang}/`;
 // **negrita** → <strong>, como en el resto de secciones.
 // [texto](https://…) → enlace (la declaración de Uso Limitado de Google lo exige enlazado).
 const md = (text: string) => text
