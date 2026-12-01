@@ -150,7 +150,7 @@ struct AsistentePresupuestoView: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: DS.Spacing.sm),
                                      count: TutorialGridColumns.count(3, dynamicTypeSize: dynamicTypeSize)),
                       spacing: DS.Spacing.sm) {
-                ForEach(categorias) { categoria in
+                ForEach(categorias, id: \.persistentModelID) { categoria in
                     let gastado = gastadoEsteMes(subcategorias: subcategorias(de: categoria))
                     TutorialSelectableTile(
                         icon: categoria.iconName ?? "tag.fill",

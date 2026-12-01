@@ -245,7 +245,7 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/AsistentePresupuestoUITests | 2026-11-18 (encargo del 17-nov): «Nuevo presupuesto» abre el asistente por pasos; recorrido completo hasta crear, «Usar formulario» con lo respondido, cerrar con respuestas pregunta, Atrás y volver al resumen. Editar sigue en el formulario. unit:YalaTests/AsistentePresupuesto/AsistentePresupuestoTests (navegador compartido, reglas, paso al formulario, textos en 16 idiomas). | 2026-11-24 (pedido del 23-nov): en «¿Cuáles?» tocar una categoría saca debajo sus subcategorías marcadas; desmarcarlas todas desmarca la categoría. xcuitest:YalaUITests/PresupuestoGuiadoSubcategoriasUITests. unit:YalaTests/PresupuestoGuiadoSubcategorias/PresupuestoGuiadoSubcategoriasTests (reglas de la selección, gastado del mes pasado con lo marcado, paso al formulario, cableado).",
       "owner": "",
-      "lastVerified": "2026-11-24"
+      "lastVerified": "2026-11-30"
     },
     {
       "area": "group-creation-wizard",
@@ -4534,7 +4534,7 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/PrimerosPasosPulido/PrimerosPasosPulidoCapturasUITests · unit:YalaTests/PrimerosPasosPulido/PrimerosPasosPulidoTests (contraste AA de los campos en los diez temas, textos en 16 idiomas, límite gratis real, guía de Más, cableado). | device-qa: la flecha de la guía de Más en el iPhone (en el simulador ya caía bien). | 2026-11-25 (lote 2 de la observación del iPhone 14, guías que señalan bien): historias de Primeros pasos con el gesto en toda la zona (alto mínimo del scroll); paso 6 con Más desplazado lleva Estadísticas a la vista y al terminar vuelve al Panel. xcuitest:YalaUITests/GuiasSenalanBien/GuiasSenalanBienUITests#test_paso6_conMasDesplazado_enfocaEstadisticas_yVuelveAlPanel · unit:YalaTests/GuiasSenalanBien/GuiasSenalanBienTests",
       "owner": "frank",
-      "lastVerified": "2026-11-25"
+      "lastVerified": "2026-11-30"
     },
     {
       "area": "primeros-pasos-paso-7-2-3",
