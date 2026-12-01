@@ -76,3 +76,16 @@ Compartido), 29,2 s, 30 fps, H.264, AAC estéreo mudo. En la Max, `~/Claude/mark
 
 El inglés es provisional: los dos gastos de ejemplo que apunta la IA salen en español en la app en inglés. en-GB,
 pt-BR y pt-PT siguen con el de la 2.2 hasta que Jürgen decida.
+
+## Enlaces legales por idioma (1-dic-2026)
+
+Desde el 1-dic, yala-app.pe tiene privacidad y términos propios en neerlandés, polaco, japonés y chino simplificado
+(`/nl/`, `/pl/`, `/ja/`, `/zh-Hans/`), además de los que ya había (raíz en español, `/en/`, `/de/`, `/fr/`, `/it/`, `/pt/`).
+
+- **Pie de la descripción:** cada idioma enlaza a su página. Los `.txt` corregidos están en la Max, en
+  `~/Claude/marketing/app-store/2-3/faltantes-carga/textos/<locale>/descripcion.txt` (tabla en `PARA-DAN.md` §2 bis).
+- **URL de la política de privacidad de la ficha** (Información de la app, por idioma): hoy nl-NL, pl, ja y zh-Hans
+  apuntan a `https://yala-app.pe/en/privacy` (leído de ASC el 30-nov). Propuesta: `https://yala-app.pe/nl/privacy`,
+  `/pl/privacy`, `/ja/privacy` y `/zh-Hans/privacy`. pt-PT se queda en `/pt/privacy`, que es portugués de Brasil.
+
+Ninguna de las dos cosas está cargada: las carga Dan con el OK de Jürgen.
