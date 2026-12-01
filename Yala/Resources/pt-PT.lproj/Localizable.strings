@@ -504,7 +504,7 @@
    Los overrides regionales de esta variante estan ARRIBA de este bloque.
    Regenerado desde pt-BR.lproj — ver planning/L10N.md.
    ================================================================ */
-"Record from Apple Pay the fields amount: ${amount} and merchant: ${merchant}" = "Registrar do Apple Pay os campos valor: ${amount} e comerciante: ${merchant}";
+"Record from Apple Pay the fields amount: ${amount} and merchant: ${merchant}" = "Registar do Apple Pay os campos valor: ${amount} e comerciante: ${merchant}";
 "accessibility.accountRow %@ %@" = "Conta %@, moeda %@";
 "accessibility.approveCompleteHint" = "Para guardar, preenche conta, valor e categoria";
 "accessibility.authenticating" = "Autenticando";
@@ -1370,7 +1370,7 @@
 "empty.noAccounts" = "Ainda não há contas";
 "empty.noCategories" = "Ainda não há categorias";
 "empty.noData" = "Ainda não há dados para mostrar";
-"empty.noExpenses" = "Ainda não há despesas registradas";
+"empty.noExpenses" = "Ainda não há despesas registadas";
 "empty.noFavorites" = "Ainda não há favoritos";
 "empty.noSubcategories" = "Ainda não há subcategorias";
 "empty.noTags" = "Ainda não há etiquetas";
@@ -1577,7 +1577,7 @@
 "guide.tagsSettings.message" = "As etiquetas são transversais: podes marcar qualquer gasto como 'fixo', 'partilhado' ou o que precisares. Um gasto pode ter várias etiquetas.";
 "guide.tagsSettings.title" = "Tags para tudo";
 "guide.transaction.message" = "Indica o valor, a conta e em que foi. O resto é opcional.";
-"guide.transaction.title" = "Registre um gasto ou receita";
+"guide.transaction.title" = "Regista um gasto ou receita";
 "guide.trends.message" = "Este gráfico acompanha o teu saldo, as tuas receitas ou as tuas despesas ao longo do tempo. Se a linha sobe, esse número cresceu.";
 "guide.trends.title" = "Como está o teu dinheiro?";
 "icloud.dataFoundAction" = "Continuar";
@@ -2799,8 +2799,8 @@
 "shortcut.applePay.param.amount.description" = "O valor da transação (do Wallet)";
 "shortcut.applePay.param.merchant" = "Comerciante";
 "shortcut.applePay.param.merchant.description" = "O nome do comerciante";
-"shortcut.applePay.shortTitle" = "Registrar pagamento Apple Pay";
-"shortcut.applePay.title" = "Registrar pagamento Apple Pay";
+"shortcut.applePay.shortTitle" = "Registar pagamento Apple Pay";
+"shortcut.applePay.title" = "Registar pagamento Apple Pay";
 "shortcut.error.consentRequired" = "Aceita o consentimento de IA na app antes de usar este atalho.";
 "shortcut.error.database" = "Não foi possível aceder à base de dados";
 "shortcut.error.noAccount" = "Nenhuma conta disponível. Cria uma conta primeiro.";
@@ -2812,11 +2812,11 @@
 "shortcut.quickExpense.description" = "Cria um novo registo no Yala com valor, conta, categoria e etiqueta.";
 "shortcut.quickExpense.shortTitle" = "Novo registo";
 "shortcut.quickExpense.title" = "Novo registo";
-"shortcut.siriNatural.description" = "Registre gastos com linguagem natural usando Siri";
+"shortcut.siriNatural.description" = "Regista gastos em linguagem natural com a Siri";
 "shortcut.siriNatural.dialog.askText" = "O que queres registar?";
-"shortcut.siriNatural.error.noText" = "Nenhum texto fornecido para registrar.";
+"shortcut.siriNatural.error.noText" = "Nenhum texto fornecido para registar.";
 "shortcut.siriNatural.error.parsingFailed" = "Não consegui entender o texto. Tente algo como: 50 em café.";
-"shortcut.siriNatural.error.parsingFailedHelp" = "Não entendi. Tente: 'Anota 50 reais em café' ou 'Registra 25 reais em almoço'";
+"shortcut.siriNatural.error.parsingFailedHelp" = "Não percebi. Experimenta: 'Anota 5 euros em café' ou 'Regista 12 euros no almoço'";
 "shortcut.siriNatural.error.proRequired" = "Ativa o Yala Pro para usar o registo com a Siri.";
 "shortcut.siriNatural.notification.body %@" = "Foi criado um rascunho para: %@. Revê-o na tua caixa de entrada.";
 "shortcut.siriNatural.notification.bodyOffline" = "Um rascunho básico foi criado (offline). Complete os detalhes.";
@@ -3036,7 +3036,7 @@
 "subcategory.rent" = "Aluguer ou hipoteca";
 "subcategory.rentalIncome" = "Rendimentos de arrendamento";
 "subcategory.restaurants" = "Restaurantes";
-"subcategory.rideshare" = "Táxis & apps de transporte";
+"subcategory.rideshare" = "Táxis & TVDE";
 "subcategory.salary" = "Salário";
 "subcategory.sales" = "Vendas";
 "subcategory.selectDestination" = "Selecionar destino";
@@ -3258,7 +3258,7 @@
 "tutorials.applePay.step0.title" = "Abre Atalhos";
 "tutorials.applePay.step1.desc" = "Toca em +, escolhe Wallet e seleciona os cartões que usas. Se aparecer, escolhe Executar imediatamente.";
 "tutorials.applePay.step1.title" = "Cria a automatização";
-"tutorials.applePay.step2.desc" = "Se pedir, toca em Criar novo atalho. Procura Yala e escolhe o atalho «Registrar pagamento Apple Pay».";
+"tutorials.applePay.step2.desc" = "Se pedir, toca em Criar novo atalho. Procura Yala e escolhe o atalho «Registar pagamento Apple Pay».";
 "tutorials.applePay.step2.title" = "Seleciona o atalho do Yala";
 "tutorials.applePay.step3.desc" = "Em Valor seleciona Entrada do atalho e depois Quantidade. Em Comerciante seleciona Entrada do atalho e depois Comerciante. Se aparecer «Mostrar ao executar», desativa-o.";
 "tutorials.applePay.step3.title" = "Configura os parâmetros";
@@ -8388,7 +8388,7 @@
 "bienvenida23.demo.you" = "Tu";
 "bienvenida23.demo.paidSplit" = "Pagaste tu · entre 3";
 "bienvenida23.demo.voiceSaid" = "“Gastei %@ em táxi”";
-"bienvenida23.demo.voiceDone" = "Pronto, registrei.";
+"bienvenida23.demo.voiceDone" = "Pronto, registei.";
 "bienvenida23.demo.perMonth" = "%@ por mês";
 "bienvenida23.demo.spentSoFar" = "Já vão %@";
 "bienvenida23.demo.left" = "Restam";
