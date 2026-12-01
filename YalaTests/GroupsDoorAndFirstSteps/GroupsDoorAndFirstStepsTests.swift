@@ -7,7 +7,8 @@
 //
 //  · E13 · «¡Hola de nuevo!» desde la puerta de Grupos sin «Restaurar desde iCloud» ni la nota del faro, y sus dos
 //    entradas por el acceso único (el consentimiento dentro de la hoja que sigue a la firma, no en una hoja aparte).
-//  · E03 · quien recupera sus datos responde las tres preguntas enteras: la conversación no propone nada de lo restaurado.
+//  · E03 · quien recupera sus datos responde las tres preguntas enteras. Desde el pulido de la build 14 (1-dic-2026) lo
+//    que trajo la copia (nombre y moneda) se PROPONE en esas preguntas, nunca se salta ninguna.
 //  · E14 · «Ver los 7 pasos» abre grande y cualquier paso sin hacer se abre tocándolo; la guía de foco retira la
 //    tarjeta «Este es tu resumen»; las partes del paso 7 duran más; los puntos de un tutorial son sus pasos.
 //
@@ -108,16 +109,17 @@ struct GroupsDoorExistingChooserTests {
 @Suite("E03 · quien recupera sus datos responde las tres preguntas enteras")
 struct ConversationAsksEverythingTests {
 
-    @Test("la conversación no recibe ni propone lo que trajo el resumen de iCloud")
-    func conversationIgnoresTheRestoredSummary() throws {
+    @Test("la conversación propone lo que trajo la copia de iCloud, sin saltarse ninguna pregunta")
+    func conversationProposesTheRestoredSummary() throws {
         let view = try Source.code("Yala/App/Views/Onboarding/WelcomeConversationView.swift")
-        #expect(!view.contains("prefilledData"))
-        #expect(!view.contains("restoredName:"))
-        #expect(view.contains("WelcomeConversationLogic.proposedName(fromProviderName: providerName)"))
-        #expect(view.contains("WelcomeConversationLogic.proposedCurrency(restoredCode: nil, region: regionCurrency)"))
+        #expect(view.contains("WelcomeConversationLogic.proposedName(providerName: providerName, restoredName: restoredName)"))
+        #expect(view.contains("WelcomeConversationLogic.proposedCurrency(restoredCode: restoredCurrencyCode, region: regionCurrency)"))
+        // Las tres preguntas siguen: la conversación arranca siempre en el nombre.
+        #expect(view.contains("@State private var step: Step = .name"))
         let cover = try Source.body(of: "private var onboardingCover: some View {", in: try Source.code("Yala/App/ContentView.swift"))
         #expect(cover.contains("WelcomeConversationView("))
-        #expect(!cover.contains("prefilledData:"))
+        #expect(cover.contains("restoredName: prefilledOnboardingData?.userName"))
+        #expect(cover.contains("restoredCurrencyCode: prefilledOnboardingData?.primaryCurrencyCode"))
     }
 
     @Test("con el nombre del proveedor, se propone igual que a cualquiera")

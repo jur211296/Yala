@@ -608,7 +608,7 @@ struct RemoteWipeSignalWiringTests {
         let inicio = try #require(boot.range(of: "func retryPendingBridges(context: ModelContext) async {"))
         let cuerpo = boot[inicio.upperBound...]
         let poda = try #require(cuerpo.range(of: llamada), "retryPendingBridges no poda los borradores")
-        for antes in ["guard await awaitPersonalStoreReady() else", "guard GroupTransactionBridge.isDomainOpenForBridge() else",
+        for antes in ["guard await awaitPersonalStoreReady(for: context) else", "guard GroupTransactionBridge.isDomainOpenForBridge() else",
                       "GroupsBridgeRestoreConvergence.convergeIfPending(context: context)",
                       "GroupsRemoteWipeDivision.takeOverIfOverdue(context: context)"] {
             let r = try #require(cuerpo.range(of: antes), "no existe «\(antes)» en retryPendingBridges")
@@ -718,7 +718,7 @@ struct RemoteWipeSignalWiringTests {
         let inicio = try #require(boot.range(of: "func retryPendingBridges(context: ModelContext) async {"))
         let cuerpo = boot[inicio.upperBound...]
         let resuelve = try #require(cuerpo.range(of: llamada), "retryPendingBridges no resuelve el reparto")
-        for antes in ["guard await awaitPersonalStoreReady() else", "guard GroupTransactionBridge.isDomainOpenForBridge() else"] {
+        for antes in ["guard await awaitPersonalStoreReady(for: context) else", "guard GroupTransactionBridge.isDomainOpenForBridge() else"] {
             let r = try #require(cuerpo.range(of: antes), "no existe «\(antes)» en retryPendingBridges")
             #expect(r.upperBound <= resuelve.lowerBound, "el reparto se resuelve antes de «\(antes)»")
         }
@@ -740,7 +740,7 @@ struct RemoteWipeSignalWiringTests {
         let inicio = try #require(boot.range(of: "func retryPendingBridges(context: ModelContext) async {"))
         let cuerpo = boot[inicio.upperBound...]
         let retoma = try #require(cuerpo.range(of: llamada), "retryPendingBridges no retoma lo prometido")
-        for antes in ["guard await awaitPersonalStoreReady() else", "guard GroupTransactionBridge.isDomainOpenForBridge() else",
+        for antes in ["guard await awaitPersonalStoreReady(for: context) else", "guard GroupTransactionBridge.isDomainOpenForBridge() else",
                       "GroupsRemoteWipeDivision.resolveIfArrived()",
                       "GroupsBridgeRestoreConvergence.convergeIfPending(context: context)"] {
             let r = try #require(cuerpo.range(of: antes), "no existe «\(antes)» en retryPendingBridges")

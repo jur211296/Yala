@@ -161,7 +161,7 @@ struct ChatSignSweepNewInstallTests {
             source.range(of: "private func repairUnsignedChatExpensesIfNeeded(context: ModelContext) async"))
         let body = source[function.upperBound...]
         let arm = try #require(body.range(of: "ChatUnsignedExpenseRepairService.armWindowCloseIfNeeded()"))
-        let wait = try #require(body.range(of: "await awaitPersonalStoreReady()"))
+        let wait = try #require(body.range(of: "await awaitPersonalStoreReady(for: context)"))
         #expect(arm.lowerBound < wait.lowerBound)
     }
 }
