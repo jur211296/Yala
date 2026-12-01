@@ -94,6 +94,32 @@ fi
 # `--ignore-missing` (desde el 2026-12-01): la build 13 no asoció nada porque el último commit de la release anterior
 # se archivó en un worktree y no está en este historial; sin el flag sentry-cli aborta, con él toma los últimos commits.
 # Un fallo aquí avisa y no deshace la subida de los dSYM.
+#
+# Clon parcial (desde el 2026-12-01): el repo de la Mini se clonó sin árboles (`remote.origin.promisor=true`,
+# `partialclonefilter=tree:0`). git los baja a demanda, pero la librería de git de sentry-cli no sabe hacerlo y aborta
+# con «object not found» (build 14). No era el worktree: falla igual en el árbol principal de la Mini y funciona en un
+# worktree de la Max, que es un clon completo. Antes de asociar se traen los objetos que faltan en los últimos
+# commits, con la misma orden de fetch que usa git por dentro; cada ronda baja un nivel de carpetas.
+precalentar_arboles() {
+  local repo="$1" commits="${SENTRY_COMMITS_PRECALENTAR:-200}" ronda faltan
+  [[ "$(git -C "$repo" config --get remote.origin.promisor 2>/dev/null)" == "true" ]] || return 0
+  for ronda in 1 2 3 4 5 6 7 8; do
+    faltan="$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-list --objects --missing=print --max-count="$commits" HEAD \
+      2>/dev/null | sed -n 's/^?//p')"
+    if [[ -z "$faltan" ]]; then
+      echo "🌳 Clon parcial: los últimos $commits commits ya tienen sus árboles."
+      return 0
+    fi
+    echo "🌳 Clon parcial: trayendo $(printf '%s\n' "$faltan" | wc -l | tr -d ' ') objetos que faltan (ronda $ronda)."
+    if ! printf '%s\n' "$faltan" | git -C "$repo" -c fetch.negotiationAlgorithm=noop fetch origin --no-tags \
+         --no-write-fetch-head --recurse-submodules=no --filter=blob:none --stdin >/dev/null 2>&1; then
+      echo "⚠️  No pude traer los árboles que faltan: sentry-cli puede fallar al asociar." >&2
+      return 0
+    fi
+  done
+  echo "⚠️  Siguen faltando árboles tras 8 rondas: sentry-cli puede fallar al asociar." >&2
+}
+
 archivo="${ARCHIVE_PATH:-}"
 if [[ -z "$archivo" && "$modo" == "manual" && "$1" == *.xcarchive ]]; then
   archivo="${1%/}"
@@ -106,6 +132,7 @@ if [[ -n "$archivo" && -f "$plist" ]]; then
   if [[ -n "$bundle" && -n "$version" && -n "$build" ]]; then
     release="$bundle@$version+$build"
     repo="$(cd "$(dirname "$0")/.." && pwd)"
+    precalentar_arboles "$repo"
     echo "🔗 Asociando commits a la release $release"
     if (cd "$repo" && sentry-cli releases --org "$SENTRY_ORG_SLUG" --project "$SENTRY_PROJECT_SLUG" \
           new "$release" >/dev/null 2>&1; \
