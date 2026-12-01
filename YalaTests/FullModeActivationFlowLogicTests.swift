@@ -167,13 +167,15 @@ struct FullModeActivationFlowLogicTests {
         let history = try #require(plan.firstIndex(of: .applyHistoryChoice))
         #expect(activate < persist, "las preferencias de [P] acabarían en el iCloud-KV y no en la cuenta")
         #expect(activate < history, "los toggles de visibilidad, idem")
-        #expect(plan.last == .completeActivation)
-        #expect(!plan.contains(.convergeGroupsBridge), "sin restaurar no hay nada duplicado que converger")
+        let complete = try #require(plan.firstIndex(of: .completeActivation))
+        #expect(plan.last == .convergeGroupsBridge, "lo de la etapa solo-grupos pasa a la forma de Yala completo")
+        #expect(complete == plan.count - 2)
     }
 
-    @Test("privado: sin servidor que tocar")
+    @Test("privado: sin servidor que tocar, y converge al final")
     func privatePlan() {
-        #expect(Logic.commitPlan(for: .freshPrivate) == [.persistOnboarding, .applyHistoryChoice, .completeActivation])
+        #expect(Logic.commitPlan(for: .freshPrivate)
+                == [.persistOnboarding, .applyHistoryChoice, .completeActivation, .convergeGroupsBridge])
     }
 
     /// Sin sesión privada todavía, el bridge BORRA la transacción real de cada gasto que re-puentea: las
@@ -199,12 +201,12 @@ struct FullModeActivationFlowLogicTests {
         }
     }
 
-    @Test("solo lo restaurado deja la convergencia como intención durable")
-    func durableConvergence_onlyForRestoredPlans() {
+    @Test("todo plan deja la convergencia como intención durable")
+    func durableConvergence_forEveryPlan() {
         #expect(Logic.needsDurableConvergence(Logic.commitPlan(for: .restored(Self.summary))))
         #expect(Logic.needsDurableConvergence(Logic.restoredWithoutOnboardingPlan))
-        #expect(!Logic.needsDurableConvergence(Logic.commitPlan(for: .freshPrivate)))
-        #expect(!Logic.needsDurableConvergence(Logic.commitPlan(for: .freshCloud)))
+        #expect(Logic.needsDurableConvergence(Logic.commitPlan(for: .freshPrivate)))
+        #expect(Logic.needsDurableConvergence(Logic.commitPlan(for: .freshCloud)))
     }
 
     // MARK: - La promoción
@@ -703,7 +705,10 @@ struct FullModeActivationWiringTests {
         try Self.expectOrder("GroupsBridgeRestoreConvergenceStore.markPending()", before: "Task { @MainActor in",
                              in: run, "un kill entre el modo y la convergencia dejaría cada gasto dos veces")
         let execute = try Self.body(of: "private func execute(", in: src)
-        #expect(execute.contains("GroupsBridgeRestoreConvergence.runAfterActivation(context:"))
+        // Por la puerta del arranque, que espera lo que manda en cada modo: una espera solo al import de iCloud no llega
+        // nunca en la nube y la convergencia se quedaba para el arranque siguiente (barrido 2.3, 1-dic-2026).
+        #expect(execute.contains("await AppBootstrapper.shared.convergeGroupsBridgeInSession(context: context)"))
+        #expect(!execute.contains("waitForImportQuiescence"))
 
         let boot = try Self.body(of: "func retryPendingBridges(context: ModelContext) async {",
                                  in: try Self.code("Yala/App/AppBootstrapper.swift"))
@@ -734,9 +739,11 @@ struct FullModeActivationWiringTests {
             "GroupsPendingBridgeIntent.arm(expenseIDs: unattended, settlementIDs: unattendedSettlements, channel: .backend)",
             before: "GroupsBridgeRestoreConvergenceStore.clear(defaults)", in: converge,
             "retirar la intención antes de entregar lo pendiente lo perdería")
-        let after = try Self.body(of: "static func runAfterActivation(", in: src)
-        try Self.expectOrder("waitForImportQuiescence", before: "convergeIfPending(", in: after,
-                             "recién restaurado, el import puede seguir en curso")
+        // La espera del store listo es la del arranque, la misma para la activación (cableado en el test de arriba).
+        let inSession = try Self.body(of: "func convergeGroupsBridgeInSession(",
+                                      in: try Self.code("Yala/App/AppBootstrapper.swift"))
+        try Self.expectOrder("guard await awaitPersonalStoreReady(for: context) else", before: "convergeIfPending(",
+                             in: inSession, "recién activada o restaurada, el store puede seguir asentándose")
     }
 
     /// Con una activación privada a medias el bridge no crea nada, y lee las marcas del `defaults` que le pasan:

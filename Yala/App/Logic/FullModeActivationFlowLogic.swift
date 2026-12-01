@@ -188,7 +188,8 @@ enum FullModeActivationFlowLogic {
         case applyHistoryChoice
         /// Modo `.completed`, barra de pestañas, y fuera las marcas de la activación.
         case completeActivation
-        /// Converger los gastos de grupo con el corpus restaurado (`GroupsBridgeRestoreConvergence`).
+        /// Re-puentear los gastos de grupo con la sesión ya completa (`GroupsBridgeRestoreConvergence`): converge con el
+        /// corpus restaurado y deja lo de la etapa solo-grupos con la forma de Yala completo.
         case convergeGroupsBridge
     }
 
@@ -205,12 +206,19 @@ enum FullModeActivationFlowLogic {
     ///   sesión todavía en solo-grupos el bridge BORRA toda transacción real del gasto que re-puentea
     ///   (`GroupTransactionBridge.createGroupsOnlyCaseAVirtualPair`), o sea las que el usuario había
     ///   clasificado en su vida anterior y acaban de volver de iCloud.
+    /// - **Nube y privado nuevos también convergen, al final** (barrido de la 2.3 antes de la build 15, 1-dic-2026). Lo
+    ///   que el bridge escribió en la etapa solo-grupos (el par virtual de `createGroupsOnlyCaseAVirtualPair`) no es la
+    ///   forma de Yala completo: el primer re-puente de ese gasto en modo completo —volver a entrar, otro teléfono, o que
+    ///   alguien lo edite— lo retira y deja el borrador de «¿de qué cuenta salió?». Medido en el iPhone 14: la pizza de
+    ///   S/ 48 traída al activar salió de las finanzas al cerrar sesión y volver a entrar, y apareció en la Bandeja. Sin
+    ///   converger aquí, este teléfono enseña otra cosa que los demás hasta que algo re-puentee ese gasto.
     static func commitPlan(for source: OnboardingSource) -> [CommitStep] {
         switch source {
         case .freshPrivate:
-            return [.persistOnboarding, .applyHistoryChoice, .completeActivation]
+            return [.persistOnboarding, .applyHistoryChoice, .completeActivation, .convergeGroupsBridge]
         case .freshCloud:
-            return [.promote, .activateCloudStorage, .persistOnboarding, .applyHistoryChoice, .completeActivation]
+            return [.promote, .activateCloudStorage, .persistOnboarding, .applyHistoryChoice, .completeActivation,
+                    .convergeGroupsBridge]
         case .restored:
             return [.persistOnboarding, .completeActivation, .convergeGroupsBridge]
         }
