@@ -1,0 +1,88 @@
+# CI de macOS: por qué cada PR tarda cerca de una hora, y qué hacer (1-dic-2026)
+
+Solo propuesta: no cambia workflows, runners ni tests. Lo decide Jürgen.
+
+**Página visual para decidir, con un sí / no / después por opción:**
+https://claude.ai/artifact/KMLqvXT2rWpDyaF2kV2mGC (su fuente es `propuesta.html`).
+
+## Cómo se midió
+
+- API de Actions de `jur211296/Yala`, workflow `QA` (`qa.yml`): **331 runs** del 24-nov al 1-dic
+  (199 de PR, 118 de push a 2.3, 9 nocturnas lanzadas por el vigilante, 5 del cron de respaldo) y
+  los tiempos de cada job y de cada paso. Las cifras van del lunes 24-nov 00:00 al lunes 1-dic 00:00
+  de Lima (7 días).
+- Logs completos de tres builds del 1-dic (dos PR y un push) para ver qué se recompila.
+- Un job repetido por «Re-run» aparece dos veces en la API con los mismos tiempos: se cuenta una vez.
+- Scripts y cifras: `medicion/bajar_runs.py` (baja runs y jobs) y `medicion/cifras.py` (las cuentas).
+  El resultado está en `medicion/cifras-2026-11-24-al-30.json`.
+
+## Lo medido
+
+**No es un solo trabajo de macOS a la vez: son cinco**, el tope de GitHub para cuentas Free, Pro y
+Team (Enterprise llega a 50). En la semana nunca hubo más de 5 a la vez, y el 1-dic a las 09:30 había
+5 corriendo y 6 en cola.
+
+La sensación de «uno a la vez» tiene otra causa: **un PR que compila ocupa 1 macOS ~26 min (build) y
+después 3 a la vez ~22 min (las tandas de unit)**. Con cinco plazas cabe un PR en fase de pruebas y dos
+compilando. El siguiente espera.
+
+| Qué | Valor |
+|---|---|
+| PR que compila, de nacer a `tests` | p50 **59 min** · p90 112 · máx 211 (105 PR) |
+| PR solo de docs | ~2 min (no usa macOS) |
+| Cola del build de un PR | p50 0,1 · p90 25 · máx 64 min |
+| Cola de una tanda de unit de un PR | p50 0,1 · p90 36 · máx 110 min |
+| Jornada (07-21 Lima) con los 5 macOS ocupados | 15,7 % del tiempo; con 4 o 5, 27 % |
+| Consumo de macOS | 4 250 min/día: PR 37 %, nocturna 37 %, push a 2.3 26 % |
+
+### Cuatro causas, por peso
+
+1. **El push a 2.3 repite todo tras cada merge.** 83 pushes compilaron en la semana: 2 150 min de
+   build y **5 487 min de tandas de unit** (un 18 % de todo el macOS) para volver a correr las mismas
+   pruebas que el PR acababa de pasar.
+2. **La caché se restaura pero casi no recorta.** Restaurar tarda 1,9 min y el build de un PR sigue en
+   **24 min de mediana**: 93 de 135 builds de PR pasaron de 18 min. En los logs del 1-dic, el build de
+   25 min recompiló `YalaTests` entero (847 de sus 853 ficheros dejaron línea de compilación) y el de
+   10 min solo tocó dos. Las pruebas importan la app con `@testable import`, y cualquier cambio que
+   ellas vean del módulo de la app las vuelve a compilar todas (inferido de los logs; lo describía ya
+   `.claude/rules/ci-qa.md`, «el build recompila todas las pruebas unitarias»).
+3. **La nocturna se mete en la mañana.** Nace entre las 20:03 y las 22:53 y en 5 de 9 noches terminó
+   después de las 07:00 (07:27, 08:22, 09:14, 09:24 y 11:57). Son 1 393 min de macOS a la semana
+   dentro de la jornada, con 3 plazas suyas (`max-parallel: 3`). Sus 14 tandas de interfaz esperan
+   126 min de mediana en su propia cola.
+4. **Los rebases relanzan el CI entero.** 84 ramas de PR con código produjeron 150 runs que compilan:
+   66 de más, la mayoría tras rebasar por los índices compartidos. Los runs sustituidos y cancelados
+   gastaron además 1 769 min de macOS.
+
+Fijos de cada tanda: arrancar el simulador cuesta 3,8-4 min p50 (×3 por PR).
+
+## Opciones
+
+| # | Opción | Ahorro estimado | Coste | Riesgo |
+|---|---|---|---|---|
+| 1 | **Push a 2.3: solo compilar y guardar la caché**, sin las tres tandas | −5 500 min/sem (−18 %); 3 plazas libres ~25 min tras cada merge | 0 USD · ~2 h | El commit del merge no repite las unit; las corre la nocturna esa misma noche |
+| 2 | **Nocturna con `max-parallel: 4`** (hoy 3) | Termina ~1,5-2 h antes: fuera de la jornada casi todas las noches (estimado) | 0 USD · ~1 h | De noche, un PR tiene 1 plaza en vez de 2 |
+| 3 | **Que un cambio no recompile todas las pruebas** (sacar la lógica pura a un paquete o módulo propio y probarlo allí) | Build de PR de ~24 a ~10 min en ~2 de cada 3 PR: −14 min por PR y ~−1 900 min/sem | 0 USD · varios días | Refactor grande del proyecto; va con su card y maqueta de estructura |
+| 4 | **Repetir solo lo que cambió tras un rebase de índices** (si desde el último verde solo cambiaron `docs/`, `tickets/` o el índice de cobertura, reusar el veredicto) | Parte de los 66 runs de más | 0 USD · ~1 día | Hay que probar bien la regla: un falso «no cambió nada» deja pasar código sin pruebas |
+| 5 | **Dos tandas en vez de tres** | Un PR ocupa 2 plazas: caben dos PR en pruebas | 0 USD · ~1 h | Cada PR +8 min aprox.; no lo recomiendo solo |
+| 6 | **Más plazas: repo en una organización con GitHub Enterprise Cloud** | Tope de 5 a 50 macOS: la cola desaparece | ~21 USD por usuario al mes (precio de lista, a confirmar). Los minutos siguen gratis en un repo público | Hay que transferir el repo: Vercel, secretos, reglas, webhooks y los scripts que nombran `jur211296/Yala` |
+| 7 | Runner propio en la Mini o la Max | Plazas extra sin tope de GitHub | 0 USD | Repo público (código de terceros en la Mac) y la Mini ya corre los simuladores de las sesiones. No recomendado |
+
+## Recomendación
+
+**1 y 2 ya, a 0 USD**: atacan las dos causas que más pesan en la jornada y no tocan lo que frena el
+merge (`tests` sigue igual en los PR). Con las dos, ~18 % menos minutos de macOS y la mañana libre
+de nocturna casi todas las noches (estimado).
+**3, como card aparte**: es lo único que baja el tiempo de cada PR, pero es un refactor del proyecto.
+**6 solo si, tras 1 y 2, el p90 de un PR sigue por encima de ~60 min**: es la única que quita la cola de
+raíz, y la decisión es de gasto y de mover el repo.
+
+## Lo que no se pudo medir
+
+- La factura de Actions (a `gh` le falta el permiso `user`). El repo es público y usa runners de GitHub
+  estándar, así que lo esperable es 0 USD; se confirma en Settings → Billing.
+- El efecto exacto de 1 y 2 en la cola: es una estimación sobre el consumo de la semana, no una
+  simulación.
+
+Fuentes de los límites y precios: [límites de Actions](https://docs.github.com/en/actions/reference/limits),
+[precios de runners](https://docs.github.com/en/billing/reference/actions-runner-pricing).
