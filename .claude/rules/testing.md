@@ -10,7 +10,7 @@ paths:
 
 ## Índice de reglas (51)
 
-> Este fichero son **64 KB en 51 reglas largas**. No lo leas entero: localiza la regla
+> Este fichero son **65 KB en 51 reglas largas**. No lo leas entero: localiza la regla
 > aquí y lee **solo su tramo** con `sed -n '<linea>,<linea+N>p'`.
 > Los números de línea se desplazan al editar — regenera con
 > `python3 scripts/indexar_doc.py <fichero> --apply`.
@@ -37,37 +37,37 @@ paths:
 | `L191` | `XCUIApplication.open(_:)` RELANZA la app: es un arranque en frío, no un enlace en caliente (medido el 2026-10-10). | 633 B |
 | `L193` | Un `accessibilityIdentifier` aplicado a un CONTENEDOR pisa el de sus hijos, así que el id declarado en el componente pue | 783 B |
 | `L195` | Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-1 | 513 B |
-| `L197` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 2.4 KB |
-| `L219` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
-| `L221` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
-| `L223` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
-| `L225` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
-| `L227` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
-| `L229` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
-| `L234` | Se finge la sesión, no se relajan las aserciones | 485 B |
-| `L236` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
-| `L238` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
-| `L240` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
-| `L248` | `-uitest-fake-icloud` no sirve para esto | 245 B |
-| `L252` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
-| `L254` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
-| `L256` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
-| `L260` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.8 KB |
-| `L267` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
-| `L269` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
-| `L271` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.5 KB |
-| `L273` | NO apagar el simulador entre corridas. | 386 B |
-| `L275` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
-| `L277` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
-| `L279` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
-| `L281` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
-| `L283` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
-| `L285` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
-| `L287` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1.2 KB |
-| `L289` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
-| `L291` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.1 KB |
-| `L293` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
-| `L295` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
+| `L197` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 3.0 KB |
+| `L224` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
+| `L226` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
+| `L228` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
+| `L230` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
+| `L232` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
+| `L234` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
+| `L239` | Se finge la sesión, no se relajan las aserciones | 485 B |
+| `L241` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
+| `L243` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
+| `L245` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
+| `L253` | `-uitest-fake-icloud` no sirve para esto | 245 B |
+| `L257` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
+| `L259` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
+| `L261` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
+| `L265` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.8 KB |
+| `L272` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
+| `L274` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
+| `L276` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.5 KB |
+| `L278` | NO apagar el simulador entre corridas. | 386 B |
+| `L280` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
+| `L282` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
+| `L284` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
+| `L286` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
+| `L288` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
+| `L290` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
+| `L292` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1.2 KB |
+| `L294` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
+| `L296` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.1 KB |
+| `L298` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
+| `L300` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
 
 <!-- INDICE:fin -->
 
@@ -204,10 +204,15 @@ Reglas mínimas. (Hasta el 2026-11-17 aquí se citaba `TESTING-STRATEGY.md` y su
   el escenario lo cree el test o un seam (`-uitest-scheduled-due-today`, fechar la copia a mano).
   **Lo mismo bajo una `.safeAreaBar(edge: .bottom)` con el teclado abierto (medido el 2026-11-09, iOS 27.2).** En el
   paso del saldo del onboarding, «Calcúlalo conmigo» quedaba bajo «Siguiente»; XCUITest no la desplazaba (la barra deja
-  ver el scroll) y el toque avanzaba al paso 6: `BalanceCalculatorReopenUITests` cayó 3/3 cada noche desde el cambio a
-  barra del 5-nov. ⇒ tras `typeText` en una pantalla con barra abajo (onboarding, Nuevo registro, Nuevo gasto de
-  Grupos, `YalaStepGuide`), cierra el teclado (arrastre hacia abajo y espera `app.keyboards.count == 0`) antes de tocar
-  lo que está debajo del campo.
+  ver el scroll) y el toque avanzaba al paso 6 (aquella prueba se retiró con el onboarding viejo). ⇒ tras `typeText` en
+  una pantalla con barra abajo (Nuevo registro, Nuevo gasto de Grupos, `YalaStepGuide`), cierra el teclado antes de
+  tocar lo que está debajo del campo, **tocando un texto que no es control** (en Nuevo registro, la pregunta del monto
+  `new_transaction_amount_question`) tras `waitForSettledLayout`, y espera
+  `app.keyboards.firstMatch.waitForNonExistence(timeout: 5)` con su aserto. Sin campo de varias líneas, el Intro
+  (`typeText("\n")`) también vale. **Nunca con un arrastre hacia abajo**: Nuevo registro y Nuevo gasto son hojas y ahí ese
+  arrastre pregunta «¿Descartar?» (párrafo siguiente). Moldes al 2026-12-01: `TextosGrandesPanelYRegistroUITests.closeKeyboard`
+  y `ReusarRegistroGruposUITests.cerrarTeclado`. En el iPad el teclado numérico flotante tapa la pregunta: ahí se toca el
+  título de la barra (`FormClarity23UITests.dismissKeyboard`).
   **Pero en una HOJA no se baja el teclado arrastrando la barra de navegación (medido el 2026-11-11, iOS 27.2, lote 2.3
   de Grupos).** Ese arrastre es intentar cerrar la hoja: en «Nuevo gasto», «Saldar» y «Saldo inicial», con algo escrito,
   sale «¿Descartar…?» (`onSheetDismissAttempt`) y tapa el toque siguiente; XCTest a veces la cierra solo con su manejador
