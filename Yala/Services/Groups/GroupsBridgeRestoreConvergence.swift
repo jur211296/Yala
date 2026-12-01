@@ -192,17 +192,8 @@ enum GroupsBridgeRestoreConvergence {
 
     private static let logger = Logger(subsystem: "com.yala", category: "CloudSync")
 
-    /// Desde la activación, recién restaurado: espera a que el import de CloudKit se asiente —un `save()`
-    /// durante un import es el SIGTRAP que el gate de quiescencia existe para evitar— y converge. Si no se
-    /// asienta en el tope, lo deja para el arranque siguiente, que lo reintenta con su propio gate.
-    static func runAfterActivation(context: ModelContext, defaults: UserDefaults = .standard) async {
-        guard GroupsBridgeRestoreConvergenceStore.isPending(defaults) else { return }
-        guard await iCloudSyncService.shared.waitForImportQuiescence(timeout: 30) else {
-            logger.notice("GroupsBridgeRestoreConvergence deferred reason=importNotQuiescent")
-            return
-        }
-        convergeIfPending(context: context, defaults: defaults)
-    }
+    // Desde la activación se llega por `AppBootstrapper.convergeGroupsBridgeInSession`, con la puerta del store listo del
+    // arranque. Hasta el 1-dic-2026 había aquí una espera propia al import de CloudKit, que en la nube no llega nunca.
 
     /// Converge si la intención está puesta, y la retira solo si terminó. **Precondición del llamador:** haber
     /// probado que el store personal está listo (la quiescencia del import).

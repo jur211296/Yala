@@ -466,8 +466,11 @@ struct FullModeActivationView: View {
             case .completeActivation:
                 completeFullActivation()
             case .convergeGroupsBridge:
+                // Por la puerta del arranque y no por una espera propia: la que había esperaba al import de iCloud, que en
+                // la activación en la nube no llega nunca, y la convergencia se quedaba para el arranque siguiente. Esta
+                // espera lo que manda en cada modo (el motor o el import) y avisa a las pantallas al terminar.
                 let context = modelContext
-                Task { @MainActor in await GroupsBridgeRestoreConvergence.runAfterActivation(context: context) }
+                Task { @MainActor in await AppBootstrapper.shared.convergeGroupsBridgeInSession(context: context) }
             }
         }
         if promotion != nil {
