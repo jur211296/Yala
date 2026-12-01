@@ -2097,9 +2097,13 @@ struct NewTransactionView: View {
     }
 
     /// «Guardar S/ 45.50»: con el monto y su moneda (B1). Sin monto, «Guardar» a secas; con texto grande, también.
+    /// El número va con la regla del campo del monto (`MontoDelBotonGuardar`), no con la del idioma: en español
+    /// «1049.50» salía sin separador junto a un campo que decía «1,049.50» (pulido de la build 14).
     private var registerButtonTitle: String {
         guard viewModel.amount > 0, !dynamicTypeSize.isAccessibilitySize else { return L10n.Action.save }
-        return String(format: NuevoRegistroB1Text.string("save.withAmount"), formattedAmount(viewModel.amount))
+        let importe = MontoDelBotonGuardar.importe(
+            viewModel.amount, identificador: appPreferences.currencyIdentifier(for: displayCurrencyCode))
+        return String(format: NuevoRegistroB1Text.string("save.withAmount"), importe)
     }
 
     /// Apagado en gris; completo, relleno del acento con el blanco encima ≥ 4,5:1 (L2-20), y crece un instante al quedar

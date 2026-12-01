@@ -286,7 +286,7 @@ final class AppBootstrapper {
         //     `!uiTestActive` como sus vecinos: los seeds de UI se leen con esa deducción.
         if !uiTestActive {
             Task { @MainActor in
-                guard await awaitPersonalStoreReady() else {
+                guard await awaitPersonalStoreReady(for: context) else {
                     SaveBreadcrumb.deferred("AppBootstrapper.subcategorySystemRoles", "import not quiescent")
                     return
                 }
@@ -569,7 +569,7 @@ final class AppBootstrapper {
         // 16.4.5. Safety net: hidden groups + removed-self cleanup que el observer pudo perder.
         // Corre ANTES de retryPendingBridges para que el bridge guard `isHiddenForAll` aplique.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.freezeOrphanedGroups", "import not quiescent")
                 return
             }
@@ -581,7 +581,7 @@ final class AppBootstrapper {
         // Task-wrapped (no sync) para no bloquear cold launch en DBs grandes; downstream steps
         // (16.5 retryPendingBridges, etc.) no dependen del resultado.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.reconcileTransferPairs", "import not quiescent")
                 return
             }
@@ -594,7 +594,7 @@ final class AppBootstrapper {
         //      enseñan el superviviente mientras tanto (ticket
         //      `cashflow-two-devices-with-the-same-month-adjustment-end-up-with-two`).
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.cashFlowOverrideDuplicates", "import not quiescent")
                 return
             }
@@ -606,7 +606,7 @@ final class AppBootstrapper {
         //      teléfono dejó la marca; detrás de la puerta como el resto de guardados del arranque.
         Task { @MainActor in
             guard NewCategoryDraftMark.isArmed() else { return }
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.newCategoryDraftSweep", "import not quiescent")
                 return
             }
@@ -631,7 +631,7 @@ final class AppBootstrapper {
         // Sin el segundo, el barrido corre siempre ANTES del primer pull —`startIfEligible` es síncrono en
         // el paso G2 y su ciclo tarda un viaje de red— y decidiría con el store de Grupos a medio poblar.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.orphanedBridgedTxSweep", "import not quiescent")
                 return
             }
@@ -657,7 +657,7 @@ final class AppBootstrapper {
         // Sin orden respecto del barrido de huérfanas, y no hace falta: sus conjuntos de zonas son DISJUNTOS
         // por construcción — aquel excluye las zonas sin canal backend, este actúa solo sobre ellas.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.legacyGroupsRetirement", "import not quiescent")
                 return
             }
@@ -676,7 +676,7 @@ final class AppBootstrapper {
         // Covers kill-app between acceptShare and performSilentSetup (SplitMember
         // would otherwise stay with the "Usuario" default forever). Idempotent.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.reconcileCurrentUserDisplayName", "import not quiescent")
                 return
             }
@@ -704,7 +704,7 @@ final class AppBootstrapper {
             if routesInviteNow {
                 storeReady = true
             } else {
-                storeReady = await awaitPersonalStoreReady()
+                storeReady = await awaitPersonalStoreReady(for: context)
             }
             guard storeReady else {
                 SaveBreadcrumb.deferred("AppBootstrapper.groupJoinReconcile", "import not quiescent")
@@ -719,7 +719,7 @@ final class AppBootstrapper {
         // como los demás Tasks de boot).
         if CloudSyncFlags.groupsBackendEnabled && !uiTestActive && GroupBatchLeaveStore.hasUnfinishedWork() {
             Task { @MainActor in
-                guard await awaitPersonalStoreReady() else {
+                guard await awaitPersonalStoreReady(for: context) else {
                     SaveBreadcrumb.deferred("AppBootstrapper.groupBatchLeaveResume", "import not quiescent")
                     return
                 }
@@ -735,7 +735,7 @@ final class AppBootstrapper {
             // Best-effort a propósito (era un `try?`, ahora con log dentro del seam): sin iCloud el canal
             // backend sigue resolviendo la identidad por el `sub` de la cuenta Yala.
             await GroupICloudIdentitySeed.seedIfNeededBestEffort()
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.refreshCurrentUserFlags", "import not quiescent")
                 return
             }
@@ -794,7 +794,7 @@ final class AppBootstrapper {
         // graph. Idempotent: if the import doesn't settle in time, the sentinel stays unset and it
         // retries next launch.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else { return }
+            guard await awaitPersonalStoreReady(for: context) else { return }
             migrateShareGroupZoneIDs(context: context)
         }
 
@@ -2166,7 +2166,25 @@ final class AppBootstrapper {
     /// (`SyncQuiescenceCoordinator`). Los call-sites internos de boot-save llaman a ESTE wrapper para que
     /// la coexistencia futura no exija tocarlos de nuevo. `awaitPersonalImportForBootSave` se mantiene
     /// (lo llama el wrapper).
-    private func awaitPersonalStoreReady() async -> Bool {
+    ///
+    /// **Y al terminar la espera, mira que `context` siga siendo el del almacén montado** (Sentry YALA-IOS-18,
+    /// build 2.3 (13), 30-nov-2026). La espera dura hasta 120 s, y en ese rato la persona puede cerrar sesión o
+    /// borrar su cuenta en la nube: el almacén se cambia en caliente (`PersonalContainerSwap`), el arranque vuelve
+    /// a correr con el nuevo y las tareas del viejo siguen vivas con su contexto. Al despertar, la de los ajustes
+    /// del flujo de caja hizo `fetch` sobre el almacén soltado y SwiftData abortó (EXC_BREAKPOINT, sin nada que
+    /// atrapar), 10 s después de `account/delete`. Con otro almacén montado devuelve `false`: la tarea no hace
+    /// nada y su trabajo lo hace la del arranque nuevo. Va aquí y no en cada tarea para que una tarea nueva lo
+    /// herede sin acordarse (`BootStoreLivenessTests`).
+    private func awaitPersonalStoreReady(for context: ModelContext) async -> Bool {
+        let ready = await awaitPersonalStoreQuiescence()
+        guard BootStoreLiveness.isMounted(context) else {
+            SaveBreadcrumb.deferred("AppBootstrapper.awaitPersonalStoreReady", "store swapped while waiting")
+            return false
+        }
+        return ready
+    }
+
+    private func awaitPersonalStoreQuiescence() async -> Bool {
         switch StorageModeSignalRouter.quiescenceSource(mode: CloudSyncFlags.storageMode) {
         case .icloudImport:
             return await awaitPersonalImportForBootSave()
@@ -2301,7 +2319,7 @@ final class AppBootstrapper {
         // Solo lee el iCloud-KV y las marcas: no escribe en el store, así que no espera al gate.
         GroupsRemoteWipeDivision.resolveIfArrived()
         guard GroupsBridgeRestoreConvergenceStore.isPending() else { return }
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             logger.notice("convergeGroupsBridgeInSession deferred — personal store not ready")
             return
         }
@@ -2316,7 +2334,7 @@ final class AppBootstrapper {
         // ventana de quietud, no solo el primer evento), para que el `save()` no caiga sobre un grafo a
         // medio importar (`_assertionFailure`). Idempotente: `bridgePending` queda true y reintenta al
         // próximo arranque si el import no se asentó.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             logger.notice("retryPendingBridges deferred — personal import not quiescent")
             return
         }
@@ -3471,7 +3489,7 @@ final class AppBootstrapper {
     /// (`AccountLineService.repairStaleLineNames`). Sin flag: sin nada que arreglar no escribe, y así alcanza a las líneas
     /// que llegan después por sincronización. Si el import no se asienta, espera al próximo arranque.
     private func repairStaleLineNamesIfNeeded(context: ModelContext) async {
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred("AppBootstrapper.repairStaleLineNames", "import not quiescent")
             return
         }
@@ -3504,7 +3522,7 @@ final class AppBootstrapper {
         // Gate de quiescencia: el bulk recalc (`CurrencyChangeService.updateAllTransactions`) guarda
         // `TransactionItem` (store personal); durante el import del restore dispararía el assert.
         // Espera a que el import asiente y corre esta sesión; si no asienta, NO setea el flag → reintenta.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred("AppBootstrapper.migrateToLiveBalance", "import not quiescent")
             return
         }
@@ -3560,7 +3578,7 @@ final class AppBootstrapper {
         // Gate de quiescencia: el barrido escribe `TransactionItem` (store personal) y hace `save()`;
         // durante el import del restore eso dispara el `_assertionFailure` interno de SwiftData. Si el
         // import no asienta, NO se marca el flag → reintenta en el próximo arranque.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred(
                 "AppBootstrapper.repairUnsignedChatExpenses", "import not quiescent")
             return
@@ -3977,5 +3995,23 @@ final class AppBootstrapper {
             #endif
             return []
         }
+    }
+}
+
+/// ¿El contexto con el que una tarea del arranque se puso a esperar sigue siendo el del almacén montado?
+///
+/// Tras un cambio de almacén en caliente (cerrar sesión o borrar la cuenta en la nube), el contexto viejo sigue vivo en
+/// las tareas que lo capturaron, pero su contenedor ya se soltó: cualquier `fetch` sobre él aborta en SwiftData (Sentry
+/// YALA-IOS-18). Se compara por identidad con el `mainContext` del contenedor montado, sin guardar una referencia al
+/// contenedor (retenerlo impediría el cambio). Sin almacén montado (la ventana del cambio), tampoco vale.
+@MainActor
+enum BootStoreLiveness {
+    static func isMounted(_ context: ModelContext, mountedContainer: ModelContainer?) -> Bool {
+        guard let mountedContainer else { return false }
+        return mountedContainer.mainContext === context
+    }
+
+    static func isMounted(_ context: ModelContext) -> Bool {
+        isMounted(context, mountedContainer: PersonalContainerHost.shared.container)
     }
 }

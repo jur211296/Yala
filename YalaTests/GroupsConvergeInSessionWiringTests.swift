@@ -62,7 +62,7 @@ struct GroupsConvergeInSessionWiringTests {
         let steps = [
             "GroupsRemoteWipeDivision.resolveIfArrived()",
             "guard GroupsBridgeRestoreConvergenceStore.isPending() else { return }",
-            "guard await awaitPersonalStoreReady() else {",
+            "guard await awaitPersonalStoreReady(for: context) else {",
             "guard GroupsBridgeRestoreConvergence.convergeIfPending(context: context) else { return }",
             "SessionState.shared.incrementDataVersion()",
         ]
