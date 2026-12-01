@@ -4574,9 +4574,9 @@
       ],
       "scenarioIDs": [],
       "classification": "deterministic",
-      "coverage": "xcuitest:YalaUITests/ConectaTuIAUITests + xcuitest:YalaUITests/Bienvenida23FinalUITests#test_step7_withTheYalaAccount_theMailIsTheFourthOfSixStories_andYourAIIsTheLast + unit:YalaTests/ConectaTuIA/ConectaTuIATests + mcp:mcp/test/conectaTuIA | 2026-11-23 (encargo «Conecta tu IA», opción C de Jürgen): Ajustes › Tu IA explica cómo conectar Claude, ChatGPT o Grok con la dirección del conector, qué puede hacer y, con la cuenta de Yala, lista las IA conectadas con «Desconectar» (GET/DELETE /connections del conector, solo con la sesión de la app); sin la cuenta avisa y apaga los pasos. La Bandeja vacía tiene la puerta «Apunta desde tu IA» (hoja con la misma página), la fila de un borrador de IA dice su nombre (Claude, ChatGPT, Grok; «Tu IA» si no se conoce) y sale el chip «De tu IA». Paso 7 de Primeros pasos: sexta manera «Tu IA» con la cuenta de Yala. Seams: -uitest-conecta-tu-ia-demo, -uitest-inbox-empty, -uitest-inbox-ai-drafts. Worker: 34 tests (connections y páginas con marca) + e2e contra staging (test/e2e/conectaTuIA.e2e.test.ts).",
+      "coverage": "xcuitest:YalaUITests/ConectaTuIAUITests + xcuitest:YalaUITests/Bienvenida23FinalUITests#test_step7_withTheYalaAccount_theMailIsTheFourthOfSixStories_andYourAIIsTheLast + unit:YalaTests/ConectaTuIA/ConectaTuIATests + mcp:mcp/test/conectaTuIA + unit:YalaTests/GastosEjemploIAIdioma/GastosEjemploIAIdiomaTests | 2026-11-23 (encargo «Conecta tu IA», opción C de Jürgen): Ajustes › Tu IA explica cómo conectar Claude, ChatGPT o Grok con la dirección del conector, qué puede hacer y, con la cuenta de Yala, lista las IA conectadas con «Desconectar» (GET/DELETE /connections del conector, solo con la sesión de la app); sin la cuenta avisa y apaga los pasos. La Bandeja vacía tiene la puerta «Apunta desde tu IA» (hoja con la misma página), la fila de un borrador de IA dice su nombre (Claude, ChatGPT, Grok; «Tu IA» si no se conoce) y sale el chip «De tu IA». Paso 7 de Primeros pasos: sexta manera «Tu IA» con la cuenta de Yala. Seams: -uitest-conecta-tu-ia-demo, -uitest-inbox-empty, -uitest-inbox-ai-drafts. Worker: 34 tests (connections y páginas con marca) + e2e contra staging (test/e2e/conectaTuIA.e2e.test.ts). | 2026-12-01 (pulido «gastos de ejemplo»): los dos borradores de ejemplo de la semilla («Almuerzo equipo», «Taxi aeropuerto») leen el texto del idioma de la app en los 16 idiomas; en español no cambian (las pruebas de interfaz corren fijas en español).",
       "owner": "",
-      "lastVerified": "2026-11-23"
+      "lastVerified": "2026-12-01"
     },
     {
       "area": "cuenta-sola-al-leer",
@@ -4989,6 +4989,20 @@
       "coverage": "xcuitest:YalaUITests/PulidoTextoGrandeLimpiezaOtraMoneda23UITests + unit:YalaTests/AvisoOtraMonedaTests,EnlacesLegalesPorIdiomaTests,TextoSinPartirPalabrasTests,AsistenteOpcionContrasteTests | 2026-11-30 (pulido 2.3): con el texto al máximo en el iPhone SE «Planificación», «Presupuestos» y los accesos de Resumen («Tendencias», «Distribución», «Registros») ya no se parten con guion; en la hoja de fecha «Hoy» y «Anteayer» van apilados y enteros (afirmado: cada atajo a lo ancho); la frase de la opción elegida del asistente pasa de 3,09:1 a 5,67:1 en tema claro; cada idioma abre una página legal que existe; el aviso sin duplicar une un cargo en otra moneda solo con la tasa exacta del día y ±1 %, como la Bandeja.",
       "owner": "frank",
       "lastVerified": "2026-11-30"
+    },
+    {
+      "area": "arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14",
+      "codeGlobs": [
+        "Yala/App/Views/Transactions/Components/MontoDelBotonGuardar.swift",
+        "Yala/App/Views/Transactions/Components/NombreDeRejillaSinPartir.swift",
+        "Yala/App/Views/Transactions/SubcategorySelectorSheet.swift",
+        "Yala/App/Views/Onboarding/WelcomeConversationView.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/ArregloCierreYPulidoBuild14/PulidosBuild14UITests · unit:YalaTests/ArregloCierreYPulidoBuild14/CierreAlCambiarElAlmacenTests,MontoDelBotonGuardarTests,NombreDeRejillaSinPartirTests,ConversacionProponeLoRestauradoTests — 2026-12-01 (cierre YALA-IOS-18 y pulidos de la build 14): las 17 tareas diferidas del arranque no leen del almacén que se cambió en caliente (borrar la cuenta en la nube); el botón «Guardar» de Nuevo registro agrupa el monto como el campo (también con es_ES@rg=pezzzz, el iPhone de QA); la rejilla de categorías no parte «Supermercados» con guion (SE y 17 Pro); «Traer mis datos» con el perfil a medias propone el nombre y la moneda de la copia.",
+      "owner": "frank",
+      "lastVerified": "2026-12-01"
     }
   ]
 }

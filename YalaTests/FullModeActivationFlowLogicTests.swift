@@ -708,7 +708,7 @@ struct FullModeActivationWiringTests {
         let boot = try Self.body(of: "func retryPendingBridges(context: ModelContext) async {",
                                  in: try Self.code("Yala/App/AppBootstrapper.swift"))
         let converge = "GroupsBridgeRestoreConvergence.convergeIfPending(context: context)"
-        try Self.expectOrder("guard await awaitPersonalStoreReady() else", before: converge, in: boot,
+        try Self.expectOrder("guard await awaitPersonalStoreReady(for: context) else", before: converge, in: boot,
                              "un `save()` durante el import es el SIGTRAP del gate de quiescencia")
         try Self.expectOrder("guard GroupTransactionBridge.isDomainOpenForBridge() else", before: converge, in: boot,
                              "con el dominio cerrado no se re-puentea nada")

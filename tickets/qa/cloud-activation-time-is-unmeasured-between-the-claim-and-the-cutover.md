@@ -79,3 +79,7 @@ Con un build de 2.3 que traiga este arreglo, activar la nube con pocos datos en 
 `yala_metrics_staging` la serie de esa instalación: `upload>verify` debería quedar en decenas de segundos,
 `cloudSnapshotPageUploaded` con ~3 páginas de `exchange_rates` y `cloudSnapshotDuplicateRatesFused` con las filas
 borradas.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: la medición en la flota (telemetría de activaciones reales); no se puede medir en el simulador. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

@@ -35,3 +35,7 @@ Código: `DescriptionSuggestionLogic`; tests `DescriptionSuggestionLogicTests` y
 3. Debajo aparecen cápsulas con descripciones tuyas. Toca una: el campo queda con ese texto exacto.
 4. Cambia a **Ingreso** y escribe dos letras de un ingreso tuyo: solo salen descripciones de ingresos.
 5. Responde: **¿las sugerencias son las que esperabas y en buen orden? (sí / no)**.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: el visto bueno de Jürgen a las sugerencias de descripción. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

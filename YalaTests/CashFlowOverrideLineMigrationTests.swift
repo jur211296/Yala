@@ -407,7 +407,7 @@ struct CashFlowOverrideLineMigrationTests {
         ])
         let full = try #require(calls.last?.offset)
         let before = code[max(0, full - 5)..<full].joined(separator: " ")
-        #expect(before.contains("guard await awaitPersonalStoreReady() else {"), "\(before)")
+        #expect(before.contains("guard await awaitPersonalStoreReady(for: context) else {"), "\(before)")
         #expect(before.contains("Task { @MainActor in"), "\(before)")
     }
 

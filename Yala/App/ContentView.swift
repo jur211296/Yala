@@ -1178,6 +1178,8 @@ struct ContentView: View {
         WelcomeConversationView(
             providerName: livesInYalaAccount ? CloudAuthService.shared.capturedFullName() : nil,
             livesInYalaAccount: livesInYalaAccount,
+            restoredName: prefilledOnboardingData?.userName,
+            restoredCurrencyCode: prefilledOnboardingData?.primaryCurrencyCode,
             onCancel: {
                 // Resetea `hasShownWelcomeChooser` para que la bienvenida se vuelva
                 // a presentar (no salta al Chooser automáticamente).

@@ -1,11 +1,12 @@
 ---
 id: group-expense-from-a-receipt-with-ai
-status: qa
+status: done
 priority: high
 area: groups
 created: 2026-11-05
-updated: 2026-11-05
+updated: 2026-12-01
 source: tablero-grupos-repartir-un-recibo-con-ia-foto-o-fu74 (decisión de Jürgen del 21-oct; encargo 2026-11-05-grupos-repartir-recibo-con-ia)
+card: tablero-grupos-repartir-un-recibo-con-ia-foto-o-fu74
 ---
 
 # Grupos: repartir un recibo con IA (foto o voz)
@@ -41,3 +42,7 @@ Gasta una foto (o una nota de voz) de la prueba gratuita; agotada, ofrece Yala P
   espera la propuesta visual que elija Jürgen. La lógica de reparto (`ReceiptSplitLogic`) queda lista para reusarla.
 - El gateway no está desplegado: hasta `deploy:staging`, la lectura contesta «No pude leer el recibo» (entrada en
   `gateway/RUNBOOK.md`).
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: Barrido profundo de la 2.3 antes de la build 14 (1-dic-2026; `~/Claude/entregas/2026-12-01-barrido-qa-profundo-2-3-antes-build-14/barrido-lista.md`): voz y foto reales hechas por Jürgen el 30-nov; la revisión del recibo de grupo y Dividir una boleta en verde en el simulador.

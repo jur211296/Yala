@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (226)
+## Index (227)
 
 | id | status | path |
+| 2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14 | done | tickets/done/2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14.md |
 | 2026-12-01-pulido-docs-gate-y-sentry | done | tickets/done/2026-12-01-pulido-docs-gate-y-sentry.md |
 | 2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales | done | tickets/done/2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales.md |
 | 2026-12-01-promover-cuarentena-a-bloquear | done | tickets/done/2026-12-01-promover-cuarentena-a-bloquear.md |
@@ -151,7 +152,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | nuevo-registro-exito-no-aparece | done | tickets/done/nuevo-registro-exito-no-aparece.md |
 | 2026-11-22-tasas-de-cambio-lote | done | tickets/done/2026-11-22-tasas-de-cambio-lote.md |
 | conecta-tu-ia-maqueta-visual-y-pantallas-web | done | tickets/done/conecta-tu-ia-maqueta-visual-y-pantallas-web.md |
-| 2026-11-22-conecta-tu-ia-diseno | qa | tickets/qa/2026-11-22-conecta-tu-ia-diseno.md |
+| 2026-11-22-conecta-tu-ia-diseno | done | tickets/done/2026-11-22-conecta-tu-ia-diseno.md |
 | 2026-11-22-importar-registros-lote-1 | done | tickets/done/2026-11-22-importar-registros-lote-1.md |
 | 2026-11-25-recurrente-desde-registro-uitest-rojo-de-madrugada | backlog | tickets/backlog/2026-11-25-recurrente-desde-registro-uitest-rojo-de-madrugada.md |
 | cloud-upload-of-thousands-of-rows-takes-minutes | backlog | tickets/backlog/cloud-upload-of-thousands-of-rows-takes-minutes.md |
@@ -209,7 +210,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-19-panel-progresivo-primeros-pasos | done | tickets/done/2026-11-19-panel-progresivo-primeros-pasos.md |
 | 2026-11-19-primeros-pasos-pulido | done | tickets/done/2026-11-19-primeros-pasos-pulido.md |
 | 2026-11-20-oferta-de-un-mes-se-cae-en-silencio | done | tickets/done/2026-11-20-oferta-de-un-mes-se-cae-en-silencio.md |
-| 2026-11-20-primeros-pasos-paso-7-implementacion | qa | tickets/qa/2026-11-20-primeros-pasos-paso-7-implementacion.md |
+| 2026-11-20-primeros-pasos-paso-7-implementacion | done | tickets/done/2026-11-20-primeros-pasos-paso-7-implementacion.md |
 | 2026-11-20-pie-de-ajustes-dice-planificacion-con-la-barra-de-2-3 | backlog | tickets/backlog/2026-11-20-pie-de-ajustes-dice-planificacion-con-la-barra-de-2-3.md |
 | 2026-11-19-cerrar-sesion-cuenta-vacia-893-cambios | done | tickets/done/2026-11-19-cerrar-sesion-cuenta-vacia-893-cambios.md |
 | 2026-11-20-registros-fluidez | done | tickets/done/2026-11-20-registros-fluidez.md |
@@ -362,7 +363,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | ai-calls-have-no-output-token-cap | done | tickets/done/ai-calls-have-no-output-token-cap.md |
 | ai-chat-reads-heavier-than-a-messaging-app | done | tickets/done/ai-chat-reads-heavier-than-a-messaging-app.md |
 | ai-comments-ignore-the-app-language | done | tickets/done/ai-comments-ignore-the-app-language.md |
-| ai-connector-drafts-in-the-inbox | qa | tickets/qa/ai-connector-drafts-in-the-inbox.md |
+| ai-connector-drafts-in-the-inbox | done | tickets/done/ai-connector-drafts-in-the-inbox.md |
 | ai-every-call-sends-its-task-and-passes-the-bench | done | tickets/done/ai-every-call-sends-its-task-and-passes-the-bench.md |
 | ai-insights-error-card-shows-raw-english-errors | done | tickets/done/ai-insights-error-card-shows-raw-english-errors.md |
 | ai-model-choice-lives-in-the-app-binary | done | tickets/done/ai-model-choice-lives-in-the-app-binary.md |
@@ -513,7 +514,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | claim-takeover-races-the-leader-cutover-without-cas | backlog | tickets/backlog/claim-takeover-races-the-leader-cutover-without-cas.md |
 | claude-mcp-activate-oauth-in-staging | done | tickets/done/claude-mcp-activate-oauth-in-staging.md |
 | claude-mcp-connected-apps-in-the-app | done | tickets/done/claude-mcp-connected-apps-in-the-app.md |
-| claude-mcp-consent-with-apple-and-google | qa | tickets/qa/claude-mcp-consent-with-apple-and-google.md |
+| claude-mcp-consent-with-apple-and-google | done | tickets/done/claude-mcp-consent-with-apple-and-google.md |
 | claude-mcp-numbers-match-the-app | done | tickets/done/claude-mcp-numbers-match-the-app.md |
 | claude-mcp-oauth-token-can-change-the-account | done | tickets/done/claude-mcp-oauth-token-can-change-the-account.md |
 | claude-mcp-production-auth-hardening | in-progress | tickets/in-progress/claude-mcp-production-auth-hardening.md |
@@ -764,7 +765,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | group-expense-detail-like-record-detail | backlog | tickets/backlog/group-expense-detail-like-record-detail.md |
 | group-expense-draft-is-deleted-with-its-sheet-open-when-the-expense-is-gone | done | tickets/done/group-expense-draft-is-deleted-with-its-sheet-open-when-the-expense-is-gone.md |
 | group-expense-edit-save-disabled-without-saying-the-account-is-missing | done | tickets/done/group-expense-edit-save-disabled-without-saying-the-account-is-missing.md |
-| group-expense-from-a-receipt-with-ai | qa | tickets/qa/group-expense-from-a-receipt-with-ai.md |
+| group-expense-from-a-receipt-with-ai | done | tickets/done/group-expense-from-a-receipt-with-ai.md |
 | group-expense-retry-after-a-failed-save-duplicates-the-expense | done | tickets/done/group-expense-retry-after-a-failed-save-duplicates-the-expense.md |
 | group-expense-success-claims-a-bridge-write-that-did-not-happen | done | tickets/done/group-expense-success-claims-a-bridge-write-that-did-not-happen.md |
 | group-expense-views-redesign | done | tickets/done/group-expense-views-redesign.md |
@@ -1102,12 +1103,12 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | notifications-not-delivered-testflight | done | tickets/done/notifications-not-delivered-testflight.md |
 | old-receivers-of-a-keeping-wipe-delete-the-origin-reminders | done | tickets/done/old-receivers-of-a-keeping-wipe-delete-the-origin-reminders.md |
 | onboarding-2-3-arrival-and-getting-started-deck | done | tickets/done/onboarding-2-3-arrival-and-getting-started-deck.md |
-| onboarding-2-3-bank-email-step | qa | tickets/qa/onboarding-2-3-bank-email-step.md |
+| onboarding-2-3-bank-email-step | done | tickets/done/onboarding-2-3-bank-email-step.md |
 | onboarding-2-3-default-tabs-and-where-things-live | done | tickets/done/onboarding-2-3-default-tabs-and-where-things-live.md |
 | onboarding-2-3-first-account-questions | done | tickets/done/onboarding-2-3-first-account-questions.md |
 | onboarding-2-3-first-budget-questions | done | tickets/done/onboarding-2-3-first-budget-questions.md |
 | onboarding-2-3-first-scheduled-payment-questions | done | tickets/done/onboarding-2-3-first-scheduled-payment-questions.md |
-| onboarding-2-3-getting-started-complete-and-pro-trial | qa | tickets/qa/onboarding-2-3-getting-started-complete-and-pro-trial.md |
+| onboarding-2-3-getting-started-complete-and-pro-trial | done | tickets/done/onboarding-2-3-getting-started-complete-and-pro-trial.md |
 | onboarding-2-3-groups-entry | done | tickets/done/onboarding-2-3-groups-entry.md |
 | onboarding-2-3-groups-tutorial-step | done | tickets/done/onboarding-2-3-groups-tutorial-step.md |
 | onboarding-2-3-learn-to-record-cleanup | done | tickets/done/onboarding-2-3-learn-to-record-cleanup.md |
@@ -1116,7 +1117,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | onboarding-2-3-permissions-inside-the-tutorial | done | tickets/done/onboarding-2-3-permissions-inside-the-tutorial.md |
 | onboarding-2-3-private-icloud-entry | done | tickets/done/onboarding-2-3-private-icloud-entry.md |
 | onboarding-2-3-showcase-and-access-buttons | done | tickets/done/onboarding-2-3-showcase-and-access-buttons.md |
-| onboarding-2-3-single-provider-access | qa | tickets/qa/onboarding-2-3-single-provider-access.md |
+| onboarding-2-3-single-provider-access | done | tickets/done/onboarding-2-3-single-provider-access.md |
 | onboarding-2-3-three-question-conversation | done | tickets/done/onboarding-2-3-three-question-conversation.md |
 | onboarding-2-3-where-money-goes-step | done | tickets/done/onboarding-2-3-where-money-goes-step.md |
 | onboarding-2-3-write-without-opening-step | done | tickets/done/onboarding-2-3-write-without-opening-step.md |
@@ -1335,7 +1336,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | reverse-mount-can-reimport-a-late-leader-identity | backlog | tickets/backlog/reverse-mount-can-reimport-a-late-leader-identity.md |
 | reverse-of-a-migrated-account-sums-records-written-after-the-migration | backlog | tickets/backlog/reverse-of-a-migrated-account-sums-records-written-after-the-migration.md |
 | reverse-offered-on-a-device-without-icloud | backlog | tickets/backlog/reverse-offered-on-a-device-without-icloud.md |
-| reverse-on-the-iphone-left-the-local-store-empty | qa | tickets/qa/reverse-on-the-iphone-left-the-local-store-empty.md |
+| reverse-on-the-iphone-left-the-local-store-empty | done | tickets/done/reverse-on-the-iphone-left-the-local-store-empty.md |
 | reverse-blocked-after-history-purge-needs-a-recovery-path | backlog | tickets/backlog/reverse-blocked-after-history-purge-needs-a-recovery-path.md |
 | reverse-pre-mount-ceiling-charges-a-stall-to-whoever-stops-it-last | done | tickets/done/reverse-pre-mount-ceiling-charges-a-stall-to-whoever-stops-it-last.md |
 | reverse-pre-mount-ceiling-has-no-alert-and-leaves-network-verify-out | done | tickets/done/reverse-pre-mount-ceiling-has-no-alert-and-leaves-network-verify-out.md |
@@ -1648,11 +1649,12 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-27-ci-ui-rojo-y-testflight-2-3-build-12 | done | tickets/done/2026-11-27-ci-ui-rojo-y-testflight-2-3-build-12.md |
 | 2026-11-28-budget-at-limit-sonda-lee-un-gasto-10-veces-menor | backlog | tickets/backlog/2026-11-28-budget-at-limit-sonda-lee-un-gasto-10-veces-menor.md |
 | 2026-11-27-eficiencia-9-nota-de-salud-curva-y-foto | done | tickets/done/2026-11-27-eficiencia-9-nota-de-salud-curva-y-foto.md |
-| 2026-11-28-notificacion-sin-duplicar-entre-fuentes | qa | tickets/qa/2026-11-28-notificacion-sin-duplicar-entre-fuentes.md |
-| 2026-11-29-notificaciones-que-se-limpian-solas | qa | tickets/qa/2026-11-29-notificaciones-que-se-limpian-solas.md |
+| 2026-11-28-notificacion-sin-duplicar-entre-fuentes | done | tickets/done/2026-11-28-notificacion-sin-duplicar-entre-fuentes.md |
+| 2026-11-29-notificaciones-que-se-limpian-solas | done | tickets/done/2026-11-29-notificaciones-que-se-limpian-solas.md |
 | 2026-11-29-calendario-pagos-planificados-opcion-a | done | tickets/done/2026-11-29-calendario-pagos-planificados-opcion-a.md |
 | 2026-11-29-pulido-ui-chico-2-3 | done | tickets/done/2026-11-29-pulido-ui-chico-2-3.md |
 | 2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador | done | tickets/done/2026-11-29-comercios-en-comun-uitest-ensucia-el-simulador.md |
 | 2026-11-29-estabilidad-pruebas-y-gate | done | tickets/done/2026-11-29-estabilidad-pruebas-y-gate.md |
 | 2026-11-29-testflight-2-3-build-13 | done | tickets/done/2026-11-29-testflight-2-3-build-13.md |
 | 2026-11-30-testflight-2-3-build-14 | done | tickets/done/2026-11-30-testflight-2-3-build-14.md |
+| 2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa | done | tickets/done/2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa.md |

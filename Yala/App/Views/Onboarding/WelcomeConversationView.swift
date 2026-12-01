@@ -29,10 +29,12 @@ struct WelcomeConversationView: View {
     static func livesInYalaAccount(storageMode: StorageMode) -> Bool {
         storageMode == .cloud
     }
-    // **Lo que trajo un resumen de iCloud no se propone** (recorrido de la bienvenida del 13-nov, E01 y E03). Quien
-    // recupera sus datos sin el resumen completo pasa por aquí, y con el nombre recordado y la moneda preguntada la
-    // conversación iba «a medias». Jürgen: «está bien que vuelva a preguntar, pero entonces que pregunte todo». Así que
-    // pregunta las tres como a cualquiera: el nombre que trae Google o Apple, si lo hay, y la moneda de la región.
+    /// Lo que trajo la copia de iCloud al «Traer mis datos» con el perfil a medias (`ContentView.prefilledOnboardingData`):
+    /// el nombre guardado y la moneda principal. **Se proponen, no se saltan** (pulido de la build 14, 1-dic-2026): el
+    /// resumen saludaba con el nombre y la conversación lo volvía a preguntar en blanco. La conversación sigue haciendo
+    /// las tres preguntas, como pidió Jürgen el 13-nov («que pregunte todo»), pero con lo de la copia como propuesta.
+    var restoredName: String? = nil
+    var restoredCurrencyCode: String? = nil
     /// «Atrás» en la primera pregunta: vuelve a la bienvenida sin guardar nada.
     var onCancel: (() -> Void)? = nil
     /// Activar la parte personal desde solo Grupos (`FullModeActivationView`) usa esta misma conversación, y no es un
@@ -68,12 +70,12 @@ struct WelcomeConversationView: View {
     private let regionCurrency = CurrencyDefaults.detectCurrencyFromRegion()
 
     private var proposedName: String? {
-        WelcomeConversationLogic.proposedName(fromProviderName: providerName)
+        WelcomeConversationLogic.proposedName(providerName: providerName, restoredName: restoredName)
     }
 
-    /// La moneda propuesta: la de la región, como a cualquiera que entra (ver arriba: nada a medias).
+    /// La moneda propuesta: la de la copia si la trae; si no, la de la región.
     private var proposedCurrency: (currency: CurrencyCode, fromRegion: Bool) {
-        WelcomeConversationLogic.proposedCurrency(restoredCode: nil, region: regionCurrency)
+        WelcomeConversationLogic.proposedCurrency(restoredCode: restoredCurrencyCode, region: regionCurrency)
     }
 
     var body: some View {
