@@ -17,3 +17,10 @@ datos de prueba).
 `-destination 'platform=iOS Simulator,id=<udid>'` (solo arm64) y luego `test-without-building` con el id de cada
 aparato. Mira `df -h /` antes de crear un simulador temporal (el iPad de capturas) y bórralo al acabar.
 Relacionado: [[gate-con-la-derived-data-de-xcodebuildmcp]], [[capturas-con-conductor-xcuitest]].
+
+**Repetido el 30-nov (Dividir una boleta, Mini):** la nota no salió porque el índice se corta; el genérico tardó
+~30 min con `-jobs 2` (dos arquitecturas) frente a ~10 con el id. Antes del primer build, `grep -ril generic` aquí.
+Y el mismo día el disco llegó a 118 MB libres a mitad de la suite unitaria del gate (`No space left on device` al
+compilar `YalaTests` en Debug): con 19 GB al arrancar, el genérico (+4 GB de x86_64) y el build de la scheme `Yala`
+(+3 GB en `Debug-iphonesimulator`) no cabían juntos. Tras verificar el paso 1, borra `Debug-iphonesimulator` y corre la
+unitaria con `Yala Dev` y `test-without-building`.
