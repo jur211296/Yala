@@ -73,9 +73,15 @@ Compartido), 29,2 s, 30 fps, H.264, AAC estéreo mudo. En la Max, `~/Claude/mark
 |---|---|
 | `yala-vista-previa-2.3-es-iphone-886x1920.mp4` / `-es-ipad-1200x1600.mp4` | es-MX, es-ES |
 | `yala-vista-previa-2.3-en-iphone-886x1920.mp4` / `-en-ipad-1200x1600.mp4` | en-US, de, fr, it, nl, pl, ja, zh-Hans (hoy ya usan el inglés en el iPhone) |
+| `yala-vista-previa-2.3-en-GB-iphone-886x1920.mp4` / `-en-GB-ipad-1200x1600.mp4` | en-GB (libras) |
+| `yala-vista-previa-2.3-pt-BR-iphone-886x1920.mp4` / `-pt-BR-ipad-1200x1600.mp4` | pt-BR |
+| `yala-vista-previa-2.3-pt-PT-iphone-886x1920.mp4` / `-pt-PT-ipad-1200x1600.mp4` | pt-PT |
 
-El inglés es provisional: los dos gastos de ejemplo que apunta la IA salen en español en la app en inglés. en-GB,
-pt-BR y pt-PT siguen con el de la 2.2 hasta que Jürgen decida.
+Los gastos de ejemplo que apunta la IA salen en el idioma de cada vídeo: «Team lunch» y «Airport taxi» en inglés
+(rehecho el 1-dic; antes salían en español), «Almoço da equipe» en pt-BR y «Almoço da equipa» en pt-PT. La app
+todavía los siembra en español en todos los idiomas: en la grabación se traducen en los datos del simulador, sin
+tocar el código. El de pt-PT se rehízo el 1-dic con la subcategoría «Táxis & TVDE», el nombre corregido en la app;
+el anterior, con «Táxis & apps de transporte», queda de respaldo en la Max hasta que salga la build con el cambio.
 
 ## Enlaces legales por idioma (1-dic-2026)
 

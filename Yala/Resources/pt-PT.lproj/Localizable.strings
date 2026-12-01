@@ -2812,11 +2812,11 @@
 "shortcut.quickExpense.description" = "Cria um novo registo no Yala com valor, conta, categoria e etiqueta.";
 "shortcut.quickExpense.shortTitle" = "Novo registo";
 "shortcut.quickExpense.title" = "Novo registo";
-"shortcut.siriNatural.description" = "Registre gastos com linguagem natural usando Siri";
+"shortcut.siriNatural.description" = "Regista gastos em linguagem natural com a Siri";
 "shortcut.siriNatural.dialog.askText" = "O que queres registar?";
-"shortcut.siriNatural.error.noText" = "Nenhum texto fornecido para registrar.";
+"shortcut.siriNatural.error.noText" = "Nenhum texto fornecido para registar.";
 "shortcut.siriNatural.error.parsingFailed" = "Não consegui entender o texto. Tente algo como: 50 em café.";
-"shortcut.siriNatural.error.parsingFailedHelp" = "Não entendi. Tente: 'Anota 50 reais em café' ou 'Registra 25 reais em almoço'";
+"shortcut.siriNatural.error.parsingFailedHelp" = "Não percebi. Experimenta: 'Anota 5 euros em café' ou 'Regista 12 euros no almoço'";
 "shortcut.siriNatural.error.proRequired" = "Ativa o Yala Pro para usar o registo com a Siri.";
 "shortcut.siriNatural.notification.body %@" = "Foi criado um rascunho para: %@. Revê-o na tua caixa de entrada.";
 "shortcut.siriNatural.notification.bodyOffline" = "Um rascunho básico foi criado (offline). Complete os detalhes.";
@@ -3036,7 +3036,7 @@
 "subcategory.rent" = "Aluguer ou hipoteca";
 "subcategory.rentalIncome" = "Rendimentos de arrendamento";
 "subcategory.restaurants" = "Restaurantes";
-"subcategory.rideshare" = "Táxis & apps de transporte";
+"subcategory.rideshare" = "Táxis & TVDE";
 "subcategory.salary" = "Salário";
 "subcategory.sales" = "Vendas";
 "subcategory.selectDestination" = "Selecionar destino";
