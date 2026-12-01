@@ -2,7 +2,7 @@
 # La línea `Verificado:` de cada commit (2026-11-17, propuesta P3 de verificación).
 #
 #   bash qa/scripts/verificado-en-commit.sh sellar --build N --unit N --interfaz N --indice si|no \
-#        [--revisor N --hallazgos N --aceptados N]
+#        [--rojos-interfaz N] [--revisor N --hallazgos N --aceptados N]
 #   bash qa/scripts/verificado-en-commit.sh resellar      # tras un commit de una tanda: nueva huella, mismo resumen
 #   bash qa/scripts/verificado-en-commit.sh linea         # la línea que llevaría el commit ahora
 #   bash qa/scripts/verificado-en-commit.sh hook <fichero-del-mensaje> [origen] [sha]
@@ -14,7 +14,10 @@
 # EL SELLO (`.claude/sessions/tests-passed`). Línea 1: la huella del árbol (`worktree-stamp.sh`),
 # que es lo único que lee `precommit-gate.sh`. Línea 2: el resumen, con formato fijo y contable:
 #   Verificado: build 2/2 · unit 14 suites · interfaz 6 clases · índice ✓
-# y, si corrió el revisor con checklist del paso 4 bis (P4, en observar), un segmento más:
+# Con `--rojos-interfaz N` (desde el 2026-12-01) y N > 0, la interfaz dice cuántos rojos salieron en la corrida y se
+# arreglaron antes de sellar: `interfaz 6 clases (2 rojos arreglados)`. Sin él, el sello verde no decía que hubo rojos,
+# y esos rojos no quedaban en ninguna parte. Con 0, la línea no cambia.
+# Y, si corrió el revisor con checklist del paso 4 bis (P4, en observar), un segmento más:
 #   … · índice ✓ · revisor 4 ítems, 2 hallazgos, 1 aceptado
 # `--revisor` exige `--hallazgos` y `--aceptados` (aceptados ≤ hallazgos). Sin `--revisor`, sin
 # segmento: el revisor no aplicó (nada de lógica cara en el diff) o el gate es anterior.
@@ -48,7 +51,7 @@ SELLO=".claude/sessions/tests-passed"
 STAMP="${VERIFICADO_STAMP:-qa/scripts/worktree-stamp.sh}"
 
 uso() {
-  echo "uso: $0 sellar --build N --unit N --interfaz N --indice si|no [--revisor N --hallazgos N --aceptados N] | resellar | linea | hook <fichero> [origen] [sha]" >&2
+  echo "uso: $0 sellar --build N --unit N --interfaz N --indice si|no [--rojos-interfaz N] [--revisor N --hallazgos N --aceptados N] | resellar | linea | hook <fichero> [origen] [sha]" >&2
   exit 2
 }
 entero() { case "${1:-}" in ''|*[!0-9]*) return 1 ;; esac; return 0; }
@@ -92,12 +95,13 @@ linea() {
 case "${1:-}" in
   sellar)
     shift
-    build="" unit="" interfaz="" indice="" revisor="" hallazgos="" aceptados=""
+    build="" unit="" interfaz="" indice="" rojos="0" revisor="" hallazgos="" aceptados=""
     while [ $# -gt 0 ]; do
       case "$1" in
         --build) build="${2:-}"; shift 2 ;;
         --unit) unit="${2:-}"; shift 2 ;;
         --interfaz) interfaz="${2:-}"; shift 2 ;;
+        --rojos-interfaz) rojos="${2:-}"; shift 2 ;;
         --indice) indice="${2:-}"; shift 2 ;;
         --revisor) revisor="${2:-}"; shift 2 ;;
         --hallazgos) hallazgos="${2:-}"; shift 2 ;;
@@ -105,9 +109,11 @@ case "${1:-}" in
         *) uso ;;
       esac
     done
-    entero "$build" && entero "$unit" && entero "$interfaz" || uso
+    entero "$build" && entero "$unit" && entero "$interfaz" && entero "$rojos" || uso
     [ "$build" -le 2 ] || uso
     case "$indice" in si) ind="✓" ;; no) ind="✗" ;; *) uso ;; esac
+    roj=""
+    [ "$rojos" -gt 0 ] && roj=" ($(plural "$rojos" "rojo arreglado" "rojos arreglados"))"
     rev=""
     if [ -n "$revisor$hallazgos$aceptados" ]; then
       entero "$revisor" && entero "$hallazgos" && entero "$aceptados" || uso
@@ -117,8 +123,8 @@ case "${1:-}" in
     h="$(huella)"
     [ -n "$h" ] || { echo "verificado-en-commit: no pude calcular la huella del árbol" >&2; exit 1; }
     mkdir -p "$(dirname "$SELLO")"
-    printf '%s\nVerificado: build %s/2 · unit %s · interfaz %s · índice %s%s\n' \
-      "$h" "$build" "$(plural "$unit" suite suites)" "$(plural "$interfaz" clase clases)" "$ind" "$rev" > "$SELLO"
+    printf '%s\nVerificado: build %s/2 · unit %s · interfaz %s%s · índice %s%s\n' \
+      "$h" "$build" "$(plural "$unit" suite suites)" "$(plural "$interfaz" clase clases)" "$roj" "$ind" "$rev" > "$SELLO"
     sed -n '2p' "$SELLO"
     ;;
   resellar)
