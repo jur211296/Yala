@@ -86,12 +86,17 @@ export const RECEIPT_SPLIT_SCHEMA = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["description", "amount", "kind", "people"],
+          required: ["description", "amount", "kind", "people", "chargeSplit"],
           properties: {
             description: { type: "string" },
             amount: { type: "number" },
             kind: { type: "string", enum: ["item", "tip", "tax", "service", "discount"] },
             people: { type: "array", items: { type: "string" } },
+            // Cómo se reparte una propina, un servicio o un impuesto según la frase (QA guiado de la 2.3 build 13,
+            // 30-nov-2026: «propina a partes iguales» acababa en proporción): "equal" o "proportional", y null si la
+            // frase no lo dice o la línea es un consumo o un descuento. La app lo lee opcional: sin él (gateway de
+            // antes), sigue en proporción.
+            chargeSplit: { type: ["string", "null"], enum: ["equal", "proportional", null] },
           },
         },
       },

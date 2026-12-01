@@ -24,6 +24,10 @@ nonisolated struct ReceiptSplitResponse: Codable, Equatable, Sendable {
         let kind: String
         /// Los nombres de la frase («Ana»), `@me` para quien habla y `@all` para «todos». Vacío si la frase no dice.
         let people: [String]
+        /// En una propina, servicio o impuesto: `equal` si la frase dice «a partes iguales», `proportional` si dice «según
+        /// lo que consumió cada uno», `nil` si no lo dice (QA guiado de la 2.3 build 13, 30-nov-2026). Opcional a
+        /// propósito: el gateway desplegado antes de este campo no lo manda, y sin él el reparto sigue en proporción.
+        var chargeSplit: String? = nil
     }
 
     let merchant: String?
@@ -75,6 +79,11 @@ final class ReceiptSplitService {
         the sentence asks for a tip or service charge that is not printed ("add a 10% tip", "propina 20"), add it as \
         its own line: amount is the money (a percentage is of the items' total), kind "tip" or "service", and people \
         ["@all"] or the names.
+        - chargeSplit: for tip, service and tax lines, how the sentence says to split that charge: "equal" when it \
+        says equal parts ("a partes iguales", "por igual", "equally", "evenly"), "proportional" when it says by what \
+        each one consumed ("según lo que consumió cada uno", "proporcional", "proportionally"). null when the sentence \
+        does not say how, and always null for item and discount lines. A charge split equally among everyone still \
+        has people ["@all"].
 
         merchant: the place as printed, or null. printedTotal: the total printed on the receipt, or null.
         currency: an ISO 4217 code from symbols or words, or null. "S/" → "PEN", "€" → "EUR", "US$" → "USD", \
@@ -85,9 +94,9 @@ final class ReceiptSplitService {
 
         Respond ONLY with valid JSON:
         {"merchant": "La Lucha", "currency": "PEN", "printedTotal": 91.0, "lines": [
-          {"description": "Pizza familiar", "amount": 40.0, "kind": "item", "people": ["Luis", "@me"]},
-          {"description": "Lomo saltado", "amount": 35.0, "kind": "item", "people": ["Ana"]},
-          {"description": "2 Chicha morada", "amount": 16.0, "kind": "item", "people": []}
+          {"description": "Pizza familiar", "amount": 40.0, "kind": "item", "people": ["Luis", "@me"], "chargeSplit": null},
+          {"description": "Lomo saltado", "amount": 35.0, "kind": "item", "people": ["Ana"], "chargeSplit": null},
+          {"description": "2 Chicha morada", "amount": 16.0, "kind": "item", "people": [], "chargeSplit": null}
         ]}
         """
     }
@@ -249,19 +258,31 @@ nonisolated enum ReceiptSplitDraftLogic {
         return Draft(lines: lines, unmatchedNames: unmatched)
     }
 
-    /// Cómo entra un extra según lo que dijo la frase: nada → sin incluir; «todos» → en proporción; solo nombres de la
-    /// boleta → «solo para» ellos; con un nombre que no es de nadie → en proporción (se dijo que va), y el nombre a la lista
-    /// de los que no casaron.
+    /// Cómo entra un extra según lo que dijo la frase: nada → sin incluir; «todos» → en proporción, o a partes iguales si
+    /// la frase lo dijo (`chargeSplit`); solo nombres de la boleta → «solo para» ellos; con un nombre que no es de nadie →
+    /// como «todos» (se dijo que va), y el nombre a la lista de los que no casaron.
     static func saidExtra(
         _ line: ReceiptSplitResponse.Line,
         members: [ReceiptPeopleMatcher.Member]
     ) -> (share: ReceiptExtraShare, memberIDs: Set<String>, unmatched: [String]) {
         let people = line.people.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
-        guard !people.isEmpty else { return (.excluded, [], []) }
+        // Solo un cargo (propina, servicio, impuesto) se reparte así; un descuento no.
+        let isCharge = [.tip, .service, .tax].contains(ReceiptLineKind(rawValue: line.kind))
+        let said = isCharge ? SaidChargeSplit(rawValue: line.chargeSplit ?? "") : nil
+        // «La propina a partes iguales» sin nombres también dice que entra.
+        guard !people.isEmpty || said != nil else { return (.excluded, [], []) }
+        let everyone: ReceiptExtraShare = said == .equal ? .equal : .proportional
+        guard !people.isEmpty else { return (everyone, [], []) }
         let resolution = ReceiptPeopleMatcher.resolve(people, members: members)
         if people.contains(ReceiptPeopleMatcher.allToken) || resolution.memberIDs.isEmpty || !resolution.unmatched.isEmpty {
-            return (.proportional, [], resolution.unmatched)
+            return (everyone, [], resolution.unmatched)
         }
         return (.people, resolution.memberIDs, [])
+    }
+
+    /// Los dos valores de `chargeSplit`. Otro texto no cuenta: sin él, la proporción de siempre.
+    enum SaidChargeSplit: String {
+        case equal
+        case proportional
     }
 }
