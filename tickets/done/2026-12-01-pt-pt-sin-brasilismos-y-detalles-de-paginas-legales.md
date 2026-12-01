@@ -47,3 +47,13 @@ idioma, verificadas en producción con `curl`.
   «seção», «cole seu endereço», «Salvar») y `FlujoDetalleLinea.strings` («Buscar um pagamento»).
 - `shortcut.siriNatural.error.parsingFailed` y `bodyOffline` / `success.offline` aún tratan de «você» («Tente»,
   «Complete»); están en la lista de descartadas de la revisión de traducciones.
+
+## Decisiones de Jürgen del 1-dic (07:29) que acompañan a este encargo
+
+- Dan recarga en App Store Connect, como borrador, las descripciones de los 11 idiomas con el pie nuevo y pone las
+  URLs de privacidad propias de nl, pl, ja y zh-Hans de Yala 2.3. Es un paso de Dan fuera del repo; los textos ya
+  estaban listos del encargo de las páginas legales.
+- Dan sube a App Store Connect los vídeos nuevos de vista previa de 2.3: el de inglés para en-US, de, fr, it, nl, pl,
+  ja y zh-Hans, y el de respaldo de pt-PT hasta que la build traiga la corrección. También fuera del repo.
+- Frank encola en marketing esta corrección (pt-PT de la app, flecha doble y meta descripción por idioma): es este
+  encargo, cumplido.
