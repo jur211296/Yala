@@ -34,7 +34,9 @@ final class ArchivedAccountKeepsHistoryUITests: XCTestCase {
         guard app.waitForUITestReady() else { return XCTFail("uitest_ready ausente — bootstrap/seed no completó.") }
         snapshot(app, "1-panel-antes-de-archivar")
 
-        app.openProfile()
+        let avatar = app.buttons["profile_avatar"]
+        XCTAssertTrue(waitForAvatarAtHand(avatar, timeout: 15), "El avatar de Perfil no quedó a mano en el Panel.")
+        avatar.tap()
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(account)"]
         guard row.waitForExistence(timeout: 5) else { return XCTFail("El seed no dejó «\(account)».") }
@@ -62,8 +64,7 @@ final class ArchivedAccountKeepsHistoryUITests: XCTestCase {
         // 2026-11-11, dos corridas). Con la hoja abierta el Panel sigue ENTERO en el árbol de accesibilidad por debajo,
         // así que nada de lo que sigue se afirma hasta tener el Panel alcanzable de verdad.
         app.buttons["toolbar_save_button"].tap()
-        let avatar = app.buttons["profile_avatar"]
-        if !avatar.waitForHittable(timeout: 4) {
+        if !waitForAvatarAtHand(avatar, timeout: 4) {
             // La barra de Cuentas, no la del Panel de debajo, que también está en el árbol.
             let back = app.navigationBars["Cuentas"].buttons.firstMatch
             XCTAssertTrue(back.waitForHittable(timeout: 5), "No quedó a mano el «‹» de Cuentas.")
@@ -72,7 +73,7 @@ final class ArchivedAccountKeepsHistoryUITests: XCTestCase {
             XCTAssertTrue(close.waitForHittable(timeout: 5), "No quedó a mano «Cerrar» en Ajustes.")
             close.tap()
         }
-        XCTAssertTrue(avatar.waitForHittable(timeout: 10), "El Panel no quedó a la vista.")
+        XCTAssertTrue(waitForAvatarAtHand(avatar, timeout: 10), "El Panel no quedó a la vista.")
 
         // Que el Panel siga contando lo que salió de la cuenta archivada (Taxi 25 + Teléfono 33) lo fija
         // `ArchivedAccountKeepsHistoryTests`: desde el 2026-11-16 el hero ya no tiene la píldora de gastos que se miraba aquí.
@@ -86,6 +87,23 @@ final class ArchivedAccountKeepsHistoryUITests: XCTestCase {
         XCTAssertTrue(taxi.waitForExistence(timeout: 10), "El gasto «Taxi» de la cuenta archivada desapareció de Registros.")
         XCTAssertTrue(taxi.waitForHittable(timeout: 5), "«Taxi» está en el árbol pero no a la vista en Registros.")
         snapshot(app, "4-registros-tras-archivar")
+    }
+
+    /// El avatar a mano: con marco dentro de la ventana y `isHittable`. `waitForHittable` a secas pregunta `isHittable`
+    /// también cuando el avatar está en el árbol sin marco válido (el Panel debajo de una hoja, o rehaciéndose), y entonces
+    /// XCTest no devuelve `false`: falla la prueba con «Failed to determine hittability… Activation point invalid». Así
+    /// salió roja tres veces en la nocturna del 1-dic-2026. Aquí `isHittable` solo se pregunta con el marco ya válido.
+    private func waitForAvatarAtHand(_ avatar: XCUIElement, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if avatar.exists {
+                let frame = avatar.frame
+                let window = XCUIApplication().windows.firstMatch.frame
+                if !frame.isEmpty, window.contains(CGPoint(x: frame.midX, y: frame.midY)), avatar.isHittable { return true }
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        } while Date() < deadline
+        return false
     }
 
     private func snapshot(_ app: XCUIApplication, _ name: String) {
