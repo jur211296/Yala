@@ -183,7 +183,8 @@ export const translations = {
 
     // Privacy Page
     privacyPageTitle: 'Política de Privacidad - Yala',
-    privacyBackHome: '← Volver a Inicio',
+    privacyMetaDescription: 'Cómo trata Yala tus datos: qué se queda en tu dispositivo o en tu iCloud, qué sube a la nube si la activas y cómo exportarlos o borrarlos.',
+    privacyBackHome: 'Volver a Inicio',
     privacyLastUpdate: 'Última actualización: Noviembre 2026',
     privacyH1: 'Política de Privacidad',
     privacyIntroTitle: '1. Tu privacidad importa',
@@ -226,7 +227,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: 'Términos de Uso - Yala',
-    termsBackHome: '← Volver a Inicio',
+    termsMetaDescription: 'Términos de uso de Yala: qué ofrece la app, la suscripción Pro, los Grupos y tus derechos y responsabilidades al usarla.',
+    termsBackHome: 'Volver a Inicio',
     termsLastUpdate: 'Última actualización: Noviembre 2026',
     termsH1: 'Términos de Uso de Yala',
     termsIntroTitle: '1. Aceptación de los términos',
@@ -262,7 +264,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Ayuda y Soporte - Yala',
-    supportBackHome: '← Volver a Inicio',
+    supportBackHome: 'Volver a Inicio',
     supportH1: 'Centro de Ayuda',
     supportIntro: '¿Tienes alguna pregunta? Estamos aquí para ayudarte. Revisa las preguntas frecuentes o escríbenos directamente.',
     supportEmail: 'admin@yala-app.pe',
@@ -566,7 +568,8 @@ export const translations = {
     footerContact: 'Contact',
     footerMadeIn: 'Made with ♥ by an indie team',
     privacyPageTitle: 'Privacy Policy - Yala',
-    privacyBackHome: '← Back to Home',
+    privacyMetaDescription: 'How Yala handles your data: what stays on your device or in your iCloud, what goes to the cloud if you turn it on, and how to export or delete it.',
+    privacyBackHome: 'Back to Home',
     privacyLastUpdate: 'Last updated: November 2026',
     privacyH1: 'Privacy Policy',
     privacyIntroTitle: '1. Your privacy matters',
@@ -609,7 +612,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: 'Terms of Use - Yala',
-    termsBackHome: '← Back to Home',
+    termsMetaDescription: 'Yala\'s terms of use: what the app offers, the Pro subscription, Groups, and your rights and responsibilities when you use it.',
+    termsBackHome: 'Back to Home',
     termsLastUpdate: 'Last updated: November 2026',
     termsH1: 'Yala Terms of Use',
     termsIntroTitle: '1. Acceptance of Terms',
@@ -645,7 +649,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Help & Support - Yala',
-    supportBackHome: '← Back to Home',
+    supportBackHome: 'Back to Home',
     supportH1: 'Help Center',
     supportIntro: 'Got a question? We\'re here to help. Check the FAQs below or write to us directly.',
     supportEmail: 'admin@yala-app.pe',
@@ -949,7 +953,8 @@ export const translations = {
     footerContact: 'Kontakt',
     footerMadeIn: 'Mit ♥ von einem Indie-Team gemacht',
     privacyPageTitle: 'Datenschutzrichtlinie - Yala',
-    privacyBackHome: '← Zurück',
+    privacyMetaDescription: 'Wie Yala mit deinen Daten umgeht: was auf deinem Gerät oder in deiner iCloud bleibt, was in die Cloud geht und wie du sie exportierst oder löschst.',
+    privacyBackHome: 'Zurück',
     privacyLastUpdate: 'Zuletzt aktualisiert: November 2026',
     privacyH1: 'Datenschutzrichtlinie',
     privacyIntroTitle: '1. Deine Privatsphäre ist wichtig',
@@ -992,7 +997,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: 'Nutzungsbedingungen - Yala',
-    termsBackHome: '← Zurück',
+    termsMetaDescription: 'Nutzungsbedingungen von Yala: was die App bietet, das Pro-Abo, Gruppen sowie deine Rechte und Pflichten bei der Nutzung.',
+    termsBackHome: 'Zurück',
     termsLastUpdate: 'Zuletzt aktualisiert: November 2026',
     termsH1: 'Nutzungsbedingungen von Yala',
     termsIntroTitle: '1. Annahme der Bedingungen',
@@ -1028,7 +1034,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Hilfe & Support - Yala',
-    supportBackHome: '← Zurück',
+    supportBackHome: 'Zurück',
     supportH1: 'Hilfezentrum',
     supportIntro: 'Hast du eine Frage? Wir helfen gerne. Schau dir die FAQs an oder schreib uns direkt.',
     supportEmail: 'admin@yala-app.pe',
@@ -1332,7 +1338,8 @@ export const translations = {
     footerContact: 'Contact',
     footerMadeIn: 'Fait avec ♥ par une équipe indie',
     privacyPageTitle: 'Politique de Confidentialité - Yala',
-    privacyBackHome: '← Retour',
+    privacyMetaDescription: 'Comment Yala traite tes données : ce qui reste sur ton appareil ou ton iCloud, ce qui va dans le cloud si tu l\'actives, et comment les exporter.',
+    privacyBackHome: 'Retour',
     privacyLastUpdate: 'Dernière mise à jour : Novembre 2026',
     privacyH1: 'Politique de Confidentialité',
     privacyIntroTitle: '1. Ta vie privée compte',
@@ -1375,7 +1382,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: "Conditions d'Utilisation - Yala",
-    termsBackHome: '← Retour',
+    termsMetaDescription: 'Conditions d\'utilisation de Yala : ce que propose l\'app, l\'abonnement Pro, les Groupes, et tes droits et responsabilités.',
+    termsBackHome: 'Retour',
     termsLastUpdate: 'Dernière mise à jour : Novembre 2026',
     termsH1: "Conditions d'Utilisation de Yala",
     termsIntroTitle: '1. Acceptation des conditions',
@@ -1411,7 +1419,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Aide & Support - Yala',
-    supportBackHome: '← Retour',
+    supportBackHome: 'Retour',
     supportH1: 'Centre d\'aide',
     supportIntro: 'Une question ? Nous sommes là pour vous aider. Consultez la FAQ ou écrivez-nous directement.',
     supportEmail: 'admin@yala-app.pe',
@@ -1715,7 +1723,8 @@ export const translations = {
     footerContact: 'Contatto',
     footerMadeIn: 'Fatto con ♥ da un team indie',
     privacyPageTitle: 'Informativa sulla Privacy - Yala',
-    privacyBackHome: '← Torna',
+    privacyMetaDescription: 'Come Yala tratta i tuoi dati: cosa resta sul tuo dispositivo o nel tuo iCloud, cosa va nel cloud se lo attivi e come esportarli o eliminarli.',
+    privacyBackHome: 'Torna',
     privacyLastUpdate: 'Ultimo aggiornamento: Novembre 2026',
     privacyH1: 'Informativa sulla Privacy',
     privacyIntroTitle: '1. La tua privacy conta',
@@ -1758,7 +1767,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: "Termini d'Uso - Yala",
-    termsBackHome: '← Torna',
+    termsMetaDescription: 'Termini d\'uso di Yala: cosa offre l\'app, l\'abbonamento Pro, i Gruppi e i tuoi diritti e responsabilità quando la usi.',
+    termsBackHome: 'Torna',
     termsLastUpdate: 'Ultimo aggiornamento: Novembre 2026',
     termsH1: "Termini d'Uso di Yala",
     termsIntroTitle: '1. Accettazione dei termini',
@@ -1794,7 +1804,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Aiuto & Supporto - Yala',
-    supportBackHome: '← Indietro',
+    supportBackHome: 'Indietro',
     supportH1: 'Centro assistenza',
     supportIntro: 'Hai una domanda? Siamo qui per aiutarti. Consulta le FAQ o scrivici direttamente.',
     supportEmail: 'admin@yala-app.pe',
@@ -2098,7 +2108,8 @@ export const translations = {
     footerContact: 'Contato',
     footerMadeIn: 'Feito com ♥ por um time indie',
     privacyPageTitle: 'Política de Privacidade - Yala',
-    privacyBackHome: '← Voltar',
+    privacyMetaDescription: 'Como o Yala trata seus dados: o que fica no seu aparelho ou no seu iCloud, o que vai para a nuvem se você ativar e como exportar ou apagar.',
+    privacyBackHome: 'Voltar',
     privacyLastUpdate: 'Última atualização: Novembro 2026',
     privacyH1: 'Política de Privacidade',
     privacyIntroTitle: '1. Sua privacidade importa',
@@ -2141,7 +2152,8 @@ export const translations = {
 
     // Terms Page
     termsPageTitle: 'Termos de Uso - Yala',
-    termsBackHome: '← Voltar',
+    termsMetaDescription: 'Termos de uso do Yala: o que o app oferece, a assinatura Pro, os Grupos e seus direitos e responsabilidades ao usá-lo.',
+    termsBackHome: 'Voltar',
     termsLastUpdate: 'Última atualização: Novembro 2026',
     termsH1: 'Termos de Uso do Yala',
     termsIntroTitle: '1. Aceitação dos termos',
@@ -2177,7 +2189,7 @@ export const translations = {
 
     // Support Page
     supportPageTitle: 'Ajuda & Suporte - Yala',
-    supportBackHome: '← Voltar',
+    supportBackHome: 'Voltar',
     supportH1: 'Central de Ajuda',
     supportIntro: 'Tem alguma dúvida? Estamos aqui para ajudar. Confira as perguntas frequentes ou escreva-nos diretamente.',
     supportEmail: 'admin@yala-app.pe',
@@ -2404,6 +2416,7 @@ const legalKeys = [
   'privacyIntroText',
   'privacyIntroTitle',
   'privacyLastUpdate',
+  'privacyMetaDescription',
   'privacyNotDoBullet1',
   'privacyNotDoBullet2',
   'privacyNotDoBullet3',
@@ -2442,6 +2455,7 @@ const legalKeys = [
   'termsLastUpdate',
   'termsLawText',
   'termsLawTitle',
+  'termsMetaDescription',
   'termsPageTitle',
   'termsServiceText',
   'termsServiceTitle',
@@ -2465,7 +2479,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
   nl: {
     privacyAnalyticsText: 'Om te weten hoeveel mensen Yala gebruiken en of de belangrijkste functies werken, stuurt de app minimale technische signalen naar onze server (Cloudflare Workers Analytics Engine). We gebruiken geen analytics-SDK van derden.\n\n• Er gaan maar drie soorten signalen mee: een **dagelijkse ping** (om het aantal actieve gebruikers per dag te tellen), de **aanmelding** wanneer je de eerste configuratie afrondt of het cloudaccount activeert, en **technische meldingen** over de synchronisatie, de migratie, Groepen en het verwijderen van het account. Nooit de inhoud van je gegevens: geen bedragen, geen namen, geen notities, geen categorieën.\n• Elke verzending bevat de versie van de app en een **installatie-ID**: een hash van een willekeurige waarde die op je telefoon wordt aangemaakt. Die is niet gekoppeld aan je account of je e-mailadres, en zorgt ervoor dat we dezelfde telefoon niet twee keer tellen.\n• Deze signalen worden 90 dagen bewaard.\n• Ze worden verstuurd zodra de app verbinding heeft: er is op dit moment geen instelling om ze uit te zetten.\n• Ze worden niet gedeeld met derden en niet gebruikt voor advertenties.',
     privacyAnalyticsTitle: '7. Eigen analytics',
-    privacyBackHome: '← Terug naar de startpagina',
+    privacyBackHome: 'Terug naar de startpagina',
     privacyChangesText: 'Als we dit beleid bijwerken, publiceren we de wijzigingen op deze pagina.',
     privacyChangesTitle: '13. Wijzigingen in dit beleid',
     privacyCloudText: 'Het cloudaccount is optioneel en gratis. Als je het activeert:\n\n• **Wat er wordt geüpload:** al je Yala-gegevens: rekeningen (met hun naam en, als je het hebt ingevuld, hun nummer), transacties met hun notities, categorieën, labels, budgetten, geplande betalingen, cashflow, concepten in de Inbox (met de oorspronkelijke tekst die je hebt gedeeld) en je app-voorkeuren.\n• **Wat er niet wordt geüpload:** de foto\'s van je bonnetjes. Die blijven alleen op het apparaat waarop je ze hebt bewaard.\n• **Waar:** op de servers van Yala, die Supabase als database gebruiken in de regio us-east-1 (Verenigde Staten).\n• **Wie ze kan zien:** jij en ons team, dat ze kan inzien om je support en slimme functies te bieden. We gebruiken geen end-to-end-versleuteling.\n• **Inloggen:** met je Apple- of Google-account. We ontvangen je e-mailadres en de basisprofielgegevens die Apple of Google bij het inloggen meestuurt. Er is geen Yala-wachtwoord en geen herstel via e-mail: als je de toegang tot dat Apple- of Google-account kwijtraakt, verlies je de toegang tot je gegevens in de cloud, dus het is verstandig ze vooraf te exporteren.\n• **Je apparaat:** bij het activeren van het account stuurt Yala de identificatiecode van dit apparaat voor de app (IDFV), die dient om de overstap naar de cloud tussen je apparaten te coördineren.\n• **Terug naar de privémodus:** je kunt altijd terug naar je iCloud, zonder iets te verliezen. De kopie die op onze servers stond, blijft bewaard, zonder te worden bijgewerkt, totdat je je account verwijdert (sectie 12).',
@@ -2494,6 +2508,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyNotDoBullet5: 'We lezen je e-mail niet verder dan de meldingen van je bank, en nooit voor advertenties of om AI-modellen te trainen',
     privacyNotDoTitle: '10. Wat we NIET doen',
     privacyPageTitle: 'Privacybeleid - Yala',
+    privacyMetaDescription: 'Hoe Yala met je gegevens omgaat: wat op je apparaat of in je iCloud blijft, wat naar de cloud gaat als je die aanzet en hoe je ze exporteert.',
     privacyProText: 'De functies met kunstmatige intelligentie (AI) zijn optioneel. De eerste keer vragen we je toestemming en leggen we uit wat er wordt verstuurd, en je kunt die toestemming intrekken via Profiel → „AI-privacy & gegevens”. Wat ze versturen, gaat eerst via onze server (gehost bij Cloudflare), die het doorstuurt naar **OpenAI**, onze AI-provider:\n\n• **Yala AI (chat):** je vraag, de eerdere vragen en antwoorden van dezelfde dag en een samenvatting van je financiële situatie van de afgelopen 13 maanden: saldi en namen van je rekeningen, totalen per categorie, winkels waar je vaak komt (gehaald uit je notities), labels, budgetten en terugkerende betalingen, en enkele voorbeeldtransacties uit je belangrijkste categorieën (datum, bedrag, winkel en rekening), plus de taal en het land van je apparaat.\n• **Analyses en samenvattingen:** totalen en trends per categorie, budgetten en terugkerende betalingen.\n• **Spraak:** je audio-opname, samen met de namen van je winkels en subcategorieën, zodat de transcriptie ze herkent. Daarna de getranscribeerde tekst, je subcategorieën en de valuta\'s van je rekeningen, om er een transactie van te maken.\n• **Foto\'s en screenshots:** de afbeelding die je kiest, opnieuw gecomprimeerd (en verkleind als die groot is) en zonder metadata, zoals de gps-locatie, de datum of het cameramodel, voordat die wordt verstuurd.\n• **Bankmail (als je het activeert, met het cloudaccount):** de meldingen van je bank die je doorstuurt naar je Yala-adres (auto+…@yalainbox.com) komen binnen op onze server, die de tekst ervan naar OpenAI stuurt om de transactie eruit te halen: bedrag, valuta, winkel, datum, bank en de laatste 4 cijfers van de kaart of rekening. We bewaren de e-mail niet, en ook het onderwerp en de afzender niet: alleen die transactie, totdat je app die ophaalt voor je Inbox, of maximaal 30 dagen. Van de e-mail waarmee Gmail het doorstuuradres bevestigt, bewaren we alleen de code, om die in de app te tonen. Stuur alleen de meldingen van je bank door: wat je doorstuurt, wordt gelezen.\n\nOpenAI verwerkt deze gegevens om het antwoord te genereren en **gebruikt deze gegevens niet om zijn modellen te trainen**, volgens het beleid van OpenAI voor zijn API. Onze server bewaart de inhoud van je verzoeken niet: hij registreert alleen technische gegevens van elke aanroep (soort taak, model, duur, grootte en resultaat), die in geen enkele database van ons terechtkomen, en houdt per apparaat een gebruiksteller bij om de daglimieten toe te passen. Je kunt Yala gebruiken zonder ook maar één AI-functie te activeren.\n\nVoor de **wisselkoersen** raadpleegt de app onze server, die ze opvraagt bij exchangerate.host. Er gaan alleen valutacodes (bijvoorbeeld USD of PEN) en datums mee, nooit je bedragen.',
     privacyProTitle: '6. Yala AI, spraak, foto\'s en wisselkoersen',
     privacyProvidersText: 'Om Yala te laten werken, gebruiken we deze providers. Elk ervan krijgt alleen wat nodig is voor zijn deel:\n\n• **Supabase:** database en inloggen voor het cloudaccount en Groepen, in de regio us-east-1 (Verenigde Staten).\n• **Cloudflare:** host onze server, die als brug dient voor de AI, de wisselkoersen, de synchronisatie en Groepen, en bewaart de eigen analytics. Ontvangt ook de e-mails die je doorstuurt naar je Yala-adres.\n• **OpenAI:** verwerkt wat je naar de AI-functies stuurt (sectie 6).\n• **Apple:** iCloud en CloudKit in de privémodus, App Attest, de meldingen, Inloggen met Apple, de aankopen in de App Store en de controle op updates.\n• **Google:** Inloggen met Google.\n• **exchangerate.host:** wisselkoersen. Ontvangt alleen valutacodes en datums, vanaf onze server; geen enkel gegeven van jou.\n• **Vercel:** host deze website (yala-app.pe), inclusief de uitnodigingspagina\'s voor groepen.\n\nSommige van deze providers verwerken gegevens buiten je land, bijvoorbeeld in de Verenigde Staten.',
@@ -2506,7 +2521,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyTrustBadge2: 'Anonieme analytics',
     termsAccountText: 'Je kunt Yala gebruiken **zonder een account aan te maken**: je gegevens blijven op je apparaat en in je privé-iCloud. Voor het **cloudaccount** en voor **Groepen** moet je inloggen met Apple of Google. Er is geen Yala-wachtwoord en geen herstel via e-mail, dus je bent zelf verantwoordelijk voor het behouden van de toegang tot dat Apple- of Google-account. De toegang tot de App is persoonlijk en niet overdraagbaar, en je bent verantwoordelijk voor de beveiliging van je apparaat en de vergrendeling ervan (zoals Face ID). Je kunt je account altijd verwijderen in de App, via Profiel → „Je Yala-account” → „Mijn account verwijderen”.',
     termsAccountTitle: '3. Account en toegang',
-    termsBackHome: '← Terug naar de startpagina',
+    termsBackHome: 'Terug naar de startpagina',
     termsChangesText: 'We kunnen deze Gebruiksvoorwaarden af en toe bijwerken. Over belangrijke wijzigingen informeren we je via een update van de App. Als je Yala na die wijzigingen blijft gebruiken, aanvaard je daarmee de nieuwe voorwaarden.',
     termsChangesTitle: '11. Wijzigingen in deze voorwaarden',
     termsContactText: 'Als je vragen hebt over deze voorwaarden, schrijf ons dan op:',
@@ -2526,6 +2541,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     termsLawText: 'Op deze Voorwaarden is het recht van de Republiek Peru van toepassing. Elk geschil wordt beslecht door de bevoegde rechtbanken van Lima, Peru.',
     termsLawTitle: '12. Toepasselijk recht',
     termsPageTitle: 'Gebruiksvoorwaarden - Yala',
+    termsMetaDescription: 'Gebruiksvoorwaarden van Yala: wat de app biedt, het Pro-abonnement, Groepen en je rechten en plichten bij het gebruik.',
     termsServiceText: 'Yala is een app voor **persoonlijke financiën** waarmee je je uitgaven, inkomsten, budgetten en rekeningen kunt registreren en ordenen – in je privé-iCloud of in je Yala-cloudaccount –, uitgaven in groepen kunt verdelen en **Yala AI** kunt raadplegen, onze assistent met kunstmatige intelligentie. De App werkt als een hulpmiddel om te registreren en inzichtelijk te maken, **niet als financieel advies**. De financiële beslissingen die je neemt op basis van de informatie in Yala zijn uitsluitend je eigen verantwoordelijkheid.',
     termsServiceTitle: '2. Beschrijving van de dienst',
     termsSubscriptionText: 'Yala biedt een gratis versie (tot 4 rekeningen en 3 budgetten, met een proef van 5 spraaknotities en 5 foto\'s bij „Aan de slag”) en een Pro-abonnement, dat die limieten opheft en de Pro-functies ontgrendelt, waaronder de AI, met dagelijkse gebruikslimieten om de dienst te beschermen. Het cloudaccount is gratis, en al je gegevens exporteren in CSV of Excel ook. Abonnementen worden beheerd via de App Store van Apple; betalingen, verlengingen en opzeggingen vallen onder het beleid daarvan. Je kunt op elk moment opzeggen via de instellingen van je Apple-account.',
@@ -2544,7 +2560,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
   pl: {
     privacyAnalyticsText: 'Żeby wiedzieć, ile osób korzysta z Yala i czy jej kluczowe funkcje działają, aplikacja wysyła minimalne sygnały techniczne na nasz serwer (Cloudflare Workers Analytics Engine). Nie używamy żadnego zewnętrznego SDK analitycznego.\n\n• Wysyłane są tylko trzy rodzaje sygnałów: **codzienny ping** (żeby liczyć aktywnych użytkowników dziennie), **rejestracja**, gdy kończysz początkową konfigurację lub aktywujesz konto w chmurze, oraz **komunikaty techniczne** dotyczące synchronizacji, migracji, Grup i usuwania konta. Nigdy treść twoich danych: ani kwoty, ani nazwy, ani notatki, ani kategorie.\n• Każde wysłanie zawiera wersję aplikacji i **identyfikator instalacji**: hash losowej wartości tworzonej na twoim telefonie. Nie jest powiązany z twoim kontem ani adresem e-mail i służy do tego, żeby nie liczyć dwa razy tego samego telefonu.\n• Te sygnały przechowujemy przez 90 dni.\n• Są wysyłane zawsze, gdy aplikacja ma połączenie z internetem: obecnie nie ma ustawienia, które pozwala je wyłączyć.\n• Nie udostępniamy ich podmiotom trzecim ani nie używamy ich do reklam.',
     privacyAnalyticsTitle: '7. Własna analityka',
-    privacyBackHome: '← Wróć do strony głównej',
+    privacyBackHome: 'Wróć do strony głównej',
     privacyChangesText: 'Jeśli zaktualizujemy tę politykę, opublikujemy zmiany na tej stronie.',
     privacyChangesTitle: '13. Zmiany w tej polityce',
     privacyCloudText: 'Konto w chmurze jest opcjonalne i bezpłatne. Jeśli je aktywujesz:\n\n• **Co jest wysyłane:** wszystkie twoje dane z Yala: konta (z nazwą i, jeśli go zapisałeś, numerem), wpisy z notatkami, kategorie, etykiety, budżety, zaplanowane płatności, przepływ środków, szkice ze Skrzynki (z oryginalnym tekstem, który udostępniłeś) i twoje preferencje w aplikacji.\n• **Co nie jest wysyłane:** zdjęcia twoich paragonów. Zostają tylko na urządzeniu, na którym je zapisałeś.\n• **Gdzie:** na serwerach Yala, które korzystają z Supabase jako bazy danych w regionie us-east-1 (Stany Zjednoczone).\n• **Kto może je zobaczyć:** ty i nasz zespół, który może je przeglądać, żeby udzielić ci wsparcia i zapewnić inteligentne funkcje. Nie stosujemy szyfrowania end-to-end.\n• **Logowanie:** przez twoje konto Apple lub Google. Otrzymujemy twój adres e-mail i podstawowe dane profilu, które Apple lub Google przekazują przy logowaniu. Nie ma hasła Yala ani odzyskiwania dostępu przez e-mail: jeśli stracisz dostęp do tego konta Apple lub Google, stracisz dostęp do swoich danych w chmurze, więc warto je wcześniej wyeksportować.\n• **Twoje urządzenie:** przy aktywacji konta Yala wysyła identyfikator tego urządzenia dla aplikacji (IDFV), który służy do koordynowania przejścia do chmury między twoimi urządzeniami.\n• **Powrót do trybu prywatnego:** możesz wrócić do swojego iCloud, kiedy chcesz, niczego nie tracąc. Kopia, która była na naszych serwerach, pozostaje zapisana, bez aktualizacji, dopóki nie usuniesz konta (sekcja 12).',
@@ -2573,6 +2589,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyNotDoBullet5: 'Nie czytamy twojej poczty poza powiadomieniami z twojego banku i nigdy nie robimy tego w celach reklamowych ani do trenowania modeli AI',
     privacyNotDoTitle: '10. Czego NIE robimy',
     privacyPageTitle: 'Polityka prywatności - Yala',
+    privacyMetaDescription: 'Jak Yala przetwarza twoje dane: co zostaje na urządzeniu lub w iCloud, co trafia do chmury, jeśli ją włączysz, i jak je wyeksportować lub usunąć.',
     privacyProText: 'Funkcje sztucznej inteligencji (AI) są opcjonalne. Za pierwszym razem prosimy cię o zgodę i wyjaśniamy, co jest wysyłane, a zgodę możesz wycofać w sekcji Profil → „Prywatność AI i dane”. To, co te funkcje wysyłają, trafia najpierw na nasz serwer (hostowany w Cloudflare), który przekazuje to do **OpenAI**, naszego dostawcy AI:\n\n• **Yala AI (czat):** twoje pytanie, wcześniejsze pytania i odpowiedzi z tego samego dnia oraz podsumowanie twojej sytuacji finansowej z ostatnich 13 miesięcy: salda i nazwy twoich kont, sumy według kategorii, najczęstsi sprzedawcy (wyodrębnieni z twoich notatek), etykiety, budżety i płatności cykliczne, a także kilka przykładowych wpisów z twoich głównych kategorii (data, kwota, sprzedawca i konto), do tego język i kraj ustawione na twoim urządzeniu.\n• **Analizy i podsumowania:** sumy i trendy według kategorii, budżety i płatności cykliczne.\n• **Głos:** twoje nagranie audio wraz z nazwami twoich sprzedawców i podkategorii, żeby transkrypcja je rozpoznała. Następnie przetranskrybowany tekst, twoje podkategorie i waluty twoich kont, żeby zamienić go na wpis.\n• **Zdjęcia i zrzuty ekranu:** wybrany przez ciebie obraz, przed wysłaniem ponownie skompresowany (i pomniejszony, jeśli jest duży) i pozbawiony metadanych, takich jak lokalizacja GPS, data czy model aparatu.\n• **Poczta z banku (jeśli ją włączysz, przy koncie w chmurze):** powiadomienia z twojego banku, które przekazujesz na swój adres Yala (auto+…@yalainbox.com), trafiają na nasz serwer, który wysyła ich tekst do OpenAI, żeby wyodrębnić wpis: kwotę, walutę, sprzedawcę, datę, bank i 4 ostatnie cyfry karty lub numeru konta. Nie przechowujemy wiadomości e-mail ani jej tematu, ani nadawcy: tylko ten wpis, dopóki twoja aplikacja nie pobierze go do twojej Skrzynki, lub maksymalnie przez 30 dni. Z wiadomości, w której Gmail potwierdza adres przekazywania, zachowujemy tylko kod, żeby pokazać ci go w aplikacji. Przekazuj tylko powiadomienia z twojego banku: odczytywane jest to, co przekazujesz.\n\nOpenAI przetwarza te dane, żeby wygenerować odpowiedź, i zgodnie z polityką OpenAI dotyczącą jej API **nie używa tych danych do trenowania swoich modeli**. Nasz serwer nie przechowuje treści twoich żądań: rejestruje tylko dane techniczne każdego wywołania (rodzaj zadania, model, czas trwania, rozmiar i wynik), które nie trafiają do żadnej naszej bazy danych, i prowadzi licznik użycia dla każdego urządzenia, żeby stosować dzienne limity. Możesz korzystać z Yala bez włączania żadnej funkcji AI.\n\nW przypadku **kursów walut** aplikacja odpytuje nasz serwer, który pobiera je z exchangerate.host. Przesyłane są tylko kody walut (na przykład USD lub PEN) i daty, nigdy twoje kwoty.',
     privacyProTitle: '6. Yala AI, głos, zdjęcia i kursy walut',
     privacyProvidersText: 'Żeby Yala działała, korzystamy z tych dostawców. Każdy otrzymuje tylko to, czego potrzebuje do swojej części:\n\n• **Supabase:** baza danych i logowanie dla konta w chmurze i dla Grup, w regionie us-east-1 (Stany Zjednoczone).\n• **Cloudflare:** hostuje nasz serwer, który pośredniczy w obsłudze AI, kursów walut, synchronizacji i Grup, oraz przechowuje własną analitykę. Odbiera też wiadomości e-mail, które przekazujesz na swój adres Yala.\n• **OpenAI:** przetwarza to, co wysyłasz do funkcji AI (sekcja 6).\n• **Apple:** iCloud i CloudKit w trybie prywatnym, App Attest, powiadomienia, Zaloguj się przez Apple, zakupy w App Store i sprawdzanie aktualizacji.\n• **Google:** Zaloguj się przez Google.\n• **exchangerate.host:** kursy walut. Otrzymuje tylko kody walut i daty, z naszego serwera; żadnych twoich danych.\n• **Vercel:** hostuje tę stronę (yala-app.pe), w tym strony zaproszeń do grup.\n\nNiektórzy z tych dostawców przetwarzają dane poza twoim krajem, na przykład w Stanach Zjednoczonych.',
@@ -2585,7 +2602,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyTrustBadge2: 'Anonimowa analityka',
     termsAccountText: 'Możesz korzystać z Yala **bez zakładania konta**: twoje dane zostają na twoim urządzeniu i w twoim prywatnym iCloud. Do **konta w chmurze** i do **Grup** musisz zalogować się przez Apple lub Google. Nie ma hasła Yala ani odzyskiwania dostępu przez e-mail, więc odpowiadasz za zachowanie dostępu do tego konta Apple lub Google. Dostęp do Aplikacji jest osobisty i nieprzenoszalny, a ty odpowiadasz za bezpieczeństwo swojego urządzenia i jego blokady (np. Face ID). Możesz usunąć konto w dowolnym momencie w Aplikacji, w sekcji Profil → „Twoje konto Yala” → „Usuń moje konto”.',
     termsAccountTitle: '3. Konto i dostęp',
-    termsBackHome: '← Wróć do strony głównej',
+    termsBackHome: 'Wróć do strony głównej',
     termsChangesText: 'Możemy od czasu do czasu aktualizować niniejsze Warunki korzystania. O istotnych zmianach powiadomimy cię poprzez aktualizację Aplikacji. Dalsze korzystanie z Yala po wprowadzeniu tych zmian oznacza akceptację nowych warunków.',
     termsChangesTitle: '11. Zmiany w tych warunkach',
     termsContactText: 'Jeśli masz pytania dotyczące tych warunków, napisz do nas na adres:',
@@ -2605,6 +2622,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     termsLawText: 'Niniejsze Warunki podlegają prawu Republiki Peru. Wszelkie spory będą rozstrzygane przez właściwe sądy w Limie, w Peru.',
     termsLawTitle: '12. Prawo właściwe',
     termsPageTitle: 'Warunki korzystania - Yala',
+    termsMetaDescription: 'Warunki korzystania z Yala: co oferuje aplikacja, subskrypcja Pro, Grupy oraz twoje prawa i obowiązki podczas korzystania z niej.',
     termsServiceText: 'Yala to aplikacja do **finansów osobistych**, która pozwala ci zapisywać i porządkować wydatki, dochody, budżety i konta — w twoim prywatnym iCloud lub na twoim koncie Yala w chmurze — dzielić wydatki w grupach i korzystać z **Yala AI**, naszego asystenta opartego na sztucznej inteligencji. Aplikacja działa jako narzędzie do zapisywania i wizualizacji danych, **a nie jako doradztwo finansowe**. Decyzje finansowe, które podejmujesz na podstawie informacji z Yala, są wyłącznie twoją odpowiedzialnością.',
     termsServiceTitle: '2. Opis usługi',
     termsSubscriptionText: 'Yala oferuje wersję bezpłatną (do 4 kont i 3 budżetów, z próbą 5 notatek głosowych i 5 zdjęć w etapie „Pierwsze kroki”) oraz subskrypcję Pro, która znosi te limity i odblokowuje funkcje Pro, w tym AI, z dziennymi limitami użycia, które chronią usługę. Konto w chmurze jest bezpłatne, podobnie jak eksport wszystkich twoich danych do CSV lub Excel. Subskrypcje są zarządzane przez App Store firmy Apple; płatności, odnowienia i anulowania podlegają zasadom Apple. Możesz anulować subskrypcję w dowolnym momencie w ustawieniach swojego konta Apple.',
@@ -2623,7 +2641,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
   ja: {
     privacyAnalyticsText: 'Yala を利用している人数や、重要な機能が正しく動作しているかを把握するため、アプリは最小限の技術的なシグナルを当社のサーバー（Cloudflare Workers Analytics Engine）に送信します。第三者の分析 SDK は一切使用していません。\n\n• 送信されるシグナルは3種類だけです。**毎日の ping**（1日あたりのアクティブユーザー数を数えるため）、初期設定の完了時やクラウドアカウントの有効化時の**新規登録**、そして同期・移行・グループ・アカウント削除に関する**技術的な通知**です。データの内容は決して送信されません。金額も、名前も、メモも、カテゴリーも含まれません。\n• 各送信には、アプリのバージョンと**インストール識別子**が含まれます。これはスマートフォン上で生成されるランダムな値のハッシュです。アカウントやメールアドレスとは紐付いておらず、同じスマートフォンを二重に数えないために使われます。\n• これらのシグナルは90日間保存されます。\n• アプリがインターネットに接続しているときは常に送信されます。現時点では、無効にする設定はありません。\n• 第三者と共有したり、広告に利用したりすることはありません。',
     privacyAnalyticsTitle: '7. 自社アナリティクス',
-    privacyBackHome: '← ホームに戻る',
+    privacyBackHome: 'ホームに戻る',
     privacyChangesText: '本ポリシーを更新した場合は、変更内容をこのページに掲載します。',
     privacyChangesTitle: '13. 本ポリシーの変更',
     privacyCloudText: 'クラウドアカウントは任意で、無料です。有効にした場合：\n\n• **アップロードされるもの：** Yala のすべてのデータです。口座（名前と、記録している場合はその番号）、メモ付きの記録、カテゴリー、タグ、予算、予定支払い、キャッシュフロー、受信箱のドラフト（共有した元のテキストを含む）、アプリの設定が含まれます。\n• **アップロードされないもの：** レシートの写真です。保存したデバイスにのみ残ります。\n• **保存場所：** Yala のサーバーです。データベースとして Supabase を使用しており、リージョンは us-east-1（アメリカ合衆国）です。\n• **閲覧できる人：** ご本人と当社のチームです。当社のチームは、サポートやスマート機能を提供するためにデータを閲覧することがあります。エンドツーエンド暗号化は使用していません。\n• **サインイン：** Apple または Google のアカウントで行います。当社は、メールアドレスと、サインイン時に Apple または Google が含める基本的なプロフィール情報を受け取ります。Yala 独自のパスワードやメールによるアカウント復旧はありません。その Apple または Google のアカウントにアクセスできなくなると、クラウド上のデータにもアクセスできなくなるため、事前にエクスポートしておくことをおすすめします。\n• **お使いのデバイス：** アカウントを有効にすると、Yala はこのデバイスのアプリ用識別子（IDFV）を送信します。これは、お使いのデバイス間でクラウドへの移行を調整するために使われます。\n• **プライベートモードに戻す：** いつでも、何も失わずに iCloud に戻せます。当社のサーバーにあったコピーは、更新されないまま、アカウントを削除するまで保存されます（第12項）。',
@@ -2652,6 +2670,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyNotDoBullet5: '銀行からの通知以外のメールは読みません。また、広告や AI モデルのトレーニングのためにメールを読むことは決してありません',
     privacyNotDoTitle: '10. 当社が行わないこと',
     privacyPageTitle: 'プライバシーポリシー - Yala',
+    privacyMetaDescription: 'Yala があなたのデータをどう扱うか：端末や iCloud に残るもの、クラウドを有効にしたときに送られるもの、書き出しと削除の方法。',
     privacyProText: '人工知能（AI）機能は任意です。初回利用時に許可をお願いし、何が送信されるかを説明します。許可はプロフィール →「AIプライバシーとデータ」でいつでも取り消せます。送信される内容は、まず当社のサーバー（Cloudflare でホスト）を経由し、当社の AI プロバイダーである **OpenAI** に転送されます。\n\n• **Yala AI（チャット）：** 質問、同じ日の過去の質問と回答、そして過去13か月の家計状況の要約です。要約には、口座の残高と名前、カテゴリー別の合計、よく利用する店舗（メモから抽出）、タグ、予算、定期的な支払い、主なカテゴリーの記録の例（日付、金額、店舗、口座）のほか、デバイスの言語と国が含まれます。\n• **分析と要約：** カテゴリー別の合計と傾向、予算、定期的な支払いです。\n• **音声：** 録音した音声と、文字起こしで正しく認識できるようにするための店舗名とサブカテゴリー名です。その後、記録に変換するため、文字起こしされたテキスト、サブカテゴリー、口座の通貨を送信します。\n• **写真とスクリーンショット：** 選んだ画像です。送信前に再圧縮し（大きい場合は縮小し）、GPS の位置情報、日付、カメラの機種などのメタデータを削除します。\n• **銀行からのメール（クラウドアカウントで有効にした場合）：** Yala のアドレス（auto+…@yalainbox.com）に転送した銀行からの通知は当社のサーバーに届き、サーバーはそのテキストを OpenAI に送信して記録を抽出します。抽出するのは、金額、通貨、店舗、日付、銀行、カードまたは口座の下4桁です。メール本体、件名、送信者は保存しません。保存するのはその記録だけで、アプリが受信箱に取り込むまで、最長でも30日間です。Gmail が転送先アドレスを確認するために送るメールについては、アプリに表示するためのコードのみを保存します。転送するのは銀行からの通知だけにしてください。転送された内容が読み取られます。\n\nOpenAI はこれらのデータを回答の生成のために処理し、OpenAI の API に関するポリシーにより、**これらのデータをモデルのトレーニングに使用しません**。当社のサーバーはリクエストの内容を保存しません。各通信の技術的なデータ（タスクの種類、モデル、処理時間、サイズ、結果）のみを記録し、これは当社のどのデータベースにも保存されません。また、1日の利用上限を適用するため、デバイスごとの利用回数カウンターを保持します。AI 機能を一切有効にせずに Yala を使うこともできます。\n\n**為替レート**については、アプリが当社のサーバーに問い合わせ、サーバーが exchangerate.host から取得します。送信されるのは通貨コード（例：USD や PEN）と日付だけで、金額は決して送信されません。',
     privacyProTitle: '6. Yala AI、音声、写真、為替レート',
     privacyProvidersText: 'Yala を動かすために、以下のプロバイダーを利用しています。各プロバイダーは、担当する部分に必要なものだけを受け取ります。\n\n• **Supabase：** クラウドアカウントとグループのデータベースおよびサインイン。リージョンは us-east-1（アメリカ合衆国）です。\n• **Cloudflare：** 当社のサーバーをホストしています。このサーバーは AI、為替レート、同期、グループの中継役を担い、自社アナリティクスを保存します。また、Yala のアドレスに転送されたメールも受け取ります。\n• **OpenAI：** AI 機能に送信された内容を処理します（第6項）。\n• **Apple：** プライベートモードでの iCloud と CloudKit、App Attest、通知、Apple でサインイン、App Store での購入、アップデートの確認。\n• **Google：** Google でサインイン。\n• **exchangerate.host：** 為替レート。当社のサーバーから通貨コードと日付のみを受け取り、ユーザーのデータは一切受け取りません。\n• **Vercel：** このウェブサイト（yala-app.pe）をホストしています。グループへの招待ページも含まれます。\n\nこれらのプロバイダーの一部は、お住まいの国以外（例：アメリカ合衆国）でデータを処理します。',
@@ -2664,7 +2683,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyTrustBadge2: '匿名のアナリティクス',
     termsAccountText: 'Yala は**アカウントを作成せずに**利用できます。その場合、データはお使いのデバイスとプライベートな iCloud に保存されます。**クラウドアカウント**と**グループ**を使うには、Apple または Google でサインインする必要があります。Yala 独自のパスワードやメールによるアカウント復旧はないため、その Apple または Google のアカウントへのアクセスを維持する責任はユーザーにあります。本アプリへのアクセスは個人に限られ、他人に譲渡することはできません。また、デバイスとそのロック（Face ID など）の安全を保つ責任もユーザーにあります。アカウントは、本アプリのプロフィール →「Yala アカウント」→「アカウントを削除」からいつでも削除できます。',
     termsAccountTitle: '3. アカウントとアクセス',
-    termsBackHome: '← ホームに戻る',
+    termsBackHome: 'ホームに戻る',
     termsChangesText: '当社は本利用規約を随時更新することがあります。重要な変更がある場合は、本アプリのアップデートを通じてお知らせします。変更後も Yala を引き続き利用することにより、新しい規約に同意したものとみなされます。',
     termsChangesTitle: '11. 本規約の変更',
     termsContactText: '本規約についてご質問がある場合は、こちらまでご連絡ください：',
@@ -2684,6 +2703,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     termsLawText: '本規約はペルー共和国の法律に準拠します。一切の紛争は、ペルー・リマの管轄裁判所において解決されるものとします。',
     termsLawTitle: '12. 準拠法',
     termsPageTitle: '利用規約 - Yala',
+    termsMetaDescription: 'Yala の利用規約：アプリでできること、Pro サブスクリプション、グループ、ご利用時の権利と責任について。',
     termsServiceText: 'Yala は、支出、収入、予算、口座を記録・整理し（プライベートな iCloud または Yala のクラウドアカウントで）、グループで支出を分け合い、当社の AI アシスタントである **Yala AI** に相談できる**個人向け家計管理**アプリです。本アプリは記録と可視化のためのツールとして機能するものであり、**金融に関する助言を提供するものではありません**。Yala の情報に基づいて行う金銭上の判断は、すべてユーザーご自身の責任となります。',
     termsServiceTitle: '2. サービスの内容',
     termsSubscriptionText: 'Yala には、無料版（口座は4つ、予算は3つまで。「はじめに」で音声メモ5件と写真5枚をお試しできます）と Pro サブスクリプションがあります。Pro はこれらの上限を取り除き、AI を含む Pro 機能を利用できるようにします（サービス保護のため、1日の利用上限があります）。クラウドアカウントは無料で、すべてのデータを CSV または Excel でエクスポートすることも無料です。サブスクリプションは Apple の App Store を通じて管理され、支払い、更新、キャンセルは App Store のポリシーに従います。キャンセルは、Apple アカウントの設定からいつでも行えます。',
@@ -2702,7 +2722,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
   'zh-Hans': {
     privacyAnalyticsText: '为了了解有多少人在用 Yala、关键功能是否正常运行，App 会向我们的服务器（Cloudflare Workers Analytics Engine）发送最少量的技术信号。我们不使用任何第三方分析 SDK。\n\n• 只会发送三类信号：**每日 ping**（用于统计每天的活跃用户数）、你完成初始设置或开通云端账户时的**注册信号**，以及关于同步、迁移、「群组」和账户删除的**技术提示**。绝不包含你数据的内容：没有金额、名称、备注，也没有类别。\n• 每次发送都附带 App 版本和一个**安装标识符**：它是在你手机上生成的随机值的哈希。它与你的账户和电子邮件都不关联，用来避免把同一部手机统计两次。\n• 这些信号保存 90 天。\n• 只要 App 联网就会发送：目前没有关闭它们的设置。\n• 它们不会与第三方共享，也不会用于广告。',
     privacyAnalyticsTitle: '7. 自有分析',
-    privacyBackHome: '← 返回首页',
+    privacyBackHome: '返回首页',
     privacyChangesText: '如果我们更新本政策，会在此页面发布变更内容。',
     privacyChangesTitle: '13. 本政策的变更',
     privacyCloudText: '云端账户是可选的，并且免费。如果你开通它：\n\n• **会上传什么：**你在 Yala 中的全部数据：账户（包括名称，以及你填写过的账号）、交易及其备注、类别、标签、预算、计划付款、现金流、「收件箱」中的草稿（包括你分享的原始文本）以及你的 App 偏好设置。\n• **不会上传什么：**你的收据照片。它们只留在你保存它们的那台设备上。\n• **存放在哪里：**Yala 的服务器上，使用 Supabase 作为数据库，位于 us-east-1 区域（美国）。\n• **谁能看到：**你和我们的团队；团队可以查看这些数据，以便为你提供支持和智能功能。我们不使用端到端加密。\n• **登录：**使用你的 Apple 或 Google 账户。我们会收到你的电子邮件，以及 Apple 或 Google 在登录时提供的基本个人资料信息。Yala 没有自己的密码，也不支持通过电子邮件找回：如果你失去了该 Apple 或 Google 账户的访问权限，也就失去了对云端数据的访问权限，所以最好提前导出数据。\n• **你的设备：**开通账户时，Yala 会发送本设备针对该 App 的标识符（IDFV），用于在你的各台设备之间协调迁移到云端的过程。\n• **回到私密模式：**你可以随时切回你的 iCloud，不会丢失任何数据。我们服务器上原有的副本会继续保留，但不再更新，直到你删除账户（第 12 节）。',
@@ -2731,6 +2751,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyNotDoBullet5: '除了你银行发来的通知，我们不会读取你的邮件，并且绝不会将其用于广告或训练 AI 模型',
     privacyNotDoTitle: '10. 我们不做的事',
     privacyPageTitle: '隐私政策 - Yala',
+    privacyMetaDescription: 'Yala 如何处理你的数据：哪些留在你的设备或 iCloud 中，开启云端账户后上传哪些内容，以及如何导出或删除。',
     privacyProText: '人工智能（AI）功能是可选的。第一次使用时，我们会征求你的许可并说明会发送哪些内容；你可以在「个人资料」→「AI 隐私与数据」中撤回许可。这些功能发送的内容会先经过我们的服务器（托管在 Cloudflare 上），再由服务器转发给我们的 AI 服务提供商 **OpenAI**：\n\n• **Yala AI（聊天）：**你的问题、同一天内之前的问题和回答，以及你过去 13 个月财务状况的摘要：账户余额和名称、各类别总额、常去商家（从你的备注中提取）、标签、预算和定期付款，以及你主要类别中的部分示例交易（日期、金额、商家和账户），此外还有你设备的语言和国家/地区。\n• **分析与摘要：**各类别的总额和趋势、预算和定期付款。\n• **语音：**你的录音，以及你的商家和子类别名称，以便转写时能识别它们。之后会发送转写出的文本、你的子类别和你各账户的货币，以便将其转换为一笔交易。\n• **照片和截图：**你选择的图片，在发送前会重新压缩（较大时会缩小），并去除元数据，例如 GPS 位置、日期或相机型号。\n• **银行邮件（如果你开启了此功能，需使用云端账户）：**你转发到你的 Yala 地址（auto+…@yalainbox.com）的银行通知会到达我们的服务器，服务器将其文本发送给 OpenAI 以提取交易信息：金额、货币、商家、日期、银行，以及卡号或账号的后 4 位。我们不保存邮件本身，也不保存其主题或发件人：只保存这笔交易，直到你的 App 将其取回放入「收件箱」，最长 30 天。对于 Gmail 用来确认转发地址的邮件，我们只保存其中的验证码，以便在 App 中显示给你。请只转发银行通知：你转发什么，我们就读取什么。\n\nOpenAI 处理这些数据以生成回复，并且根据 OpenAI 针对其 API 的政策，**不会使用这些数据训练其模型**。我们的服务器不保存你请求的内容：只记录每次调用的技术数据（任务类型、模型、耗时、大小和结果），这些数据不会进入我们的任何数据库；服务器还会按设备记录使用次数，以执行每日限额。你可以在不开启任何 AI 功能的情况下使用 Yala。\n\n对于**汇率**，App 会查询我们的服务器，由服务器向 exchangerate.host 获取汇率。只会传输货币代码（例如 USD 或 PEN）和日期，绝不包含你的金额。',
     privacyProTitle: '6. Yala AI、语音、照片和汇率',
     privacyProvidersText: '为了让 Yala 正常运行，我们使用以下服务提供商。每家只接收其负责部分所需的信息：\n\n• **Supabase：**云端账户和「群组」的数据库与登录服务，位于 us-east-1 区域（美国）。\n• **Cloudflare：**托管我们的服务器，该服务器作为 AI、汇率、同步和「群组」的中转，并保存自有分析数据。它还会接收你转发到你的 Yala 地址的邮件。\n• **OpenAI：**处理你发送给 AI 功能的内容（第 6 节）。\n• **Apple：**私密模式下的 iCloud 和 CloudKit、App Attest、通知、通过 Apple 登录、App Store 购买以及更新检查。\n• **Google：**通过 Google 登录。\n• **exchangerate.host：**汇率。它只从我们的服务器接收货币代码和日期，不接收你的任何数据。\n• **Vercel：**托管本网站（yala-app.pe），包括群组邀请页面。\n\n其中一些服务提供商会在你所在国家/地区以外处理数据，例如在美国。',
@@ -2743,7 +2764,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     privacyTrustBadge2: '匿名分析',
     termsAccountText: '你**无需创建账户**即可使用 Yala：你的数据会留在你的设备和你的私密 iCloud 中。使用**云端账户**和**群组**需要用 Apple 或 Google 登录。Yala 没有自己的密码，也不支持通过电子邮件找回，因此你有责任保持对该 Apple 或 Google 账户的访问。本 App 的使用权限仅限你本人，不得转让；你有责任保障你设备的安全及其锁定方式（例如 Face ID）。你可以随时在本 App 中删除账户，路径为「个人资料」→「你的 Yala 账户」→「删除我的账户」。',
     termsAccountTitle: '3. 账户与访问',
-    termsBackHome: '← 返回首页',
+    termsBackHome: '返回首页',
     termsChangesText: '我们可能会不时更新本使用条款。如有重大变更，我们会通过 App 更新通知你。在变更后继续使用 Yala，即表示你接受新条款。',
     termsChangesTitle: '11. 本条款的变更',
     termsContactText: '如对本条款有疑问，请写信给我们：',
@@ -2763,6 +2784,7 @@ const legalOnlyTranslations: Record<LegalOnlyLanguage, LegalTexts> = {
     termsLawText: '本条款受秘鲁共和国法律管辖。任何争议均由秘鲁利马有管辖权的法院解决。',
     termsLawTitle: '12. 适用法律',
     termsPageTitle: '使用条款 - Yala',
+    termsMetaDescription: 'Yala 使用条款：应用提供的功能、Pro 订阅、群组，以及你在使用时的权利与责任。',
     termsServiceText: 'Yala 是一款**个人理财**应用，让你记录和整理你的支出、收入、预算和账户（在你的私密 iCloud 中，或在你的 Yala 云端账户中），在群组中分摊支出，并咨询 **Yala AI**，即我们的人工智能助手。本 App 是一款记录和可视化工具，**并非理财咨询服务**。你根据 Yala 中的信息作出的财务决定，完全由你自己负责。',
     termsServiceTitle: '2. 服务说明',
     termsSubscriptionText: 'Yala 提供免费版（最多 4 个账户和 3 个预算，并在「入门」中可试用 5 条语音笔记和 5 张照片）以及 Pro 订阅。Pro 订阅会取消这些限制并解锁 Pro 功能，其中包括 AI；为保护服务，AI 设有每日使用限额。云端账户是免费的，以 CSV 或 Excel 导出你的全部数据也是免费的。订阅通过 Apple 的 App Store 管理；付款、续订和取消均受其政策约束。你可以随时在你的 Apple 账户设置中取消。',
