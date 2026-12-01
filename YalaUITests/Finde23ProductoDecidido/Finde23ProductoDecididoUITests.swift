@@ -56,10 +56,12 @@ final class Finde23ProductoDecididoUITests: XCTestCase {
         return target.exists
     }
 
-    private func launchStatistics(_ app: XCUIApplication, tab: String) {
-        // «Este mes»: con «Todo el tiempo» no hay período anterior y Distribución no pinta chips de cambio.
+    /// `period`: «Este mes» por defecto, porque con «Todo el tiempo» no hay período anterior y Distribución no pinta chips
+    /// de cambio. Lo que necesita la semana entera del seed pide «Últimos 7 días»: los primeros días del mes, «Este mes»
+    /// solo trae un día y la gráfica de saldo no tiene de dónde partir (nocturna del 1-dic-2026).
+    private func launchStatistics(_ app: XCUIApplication, tab: String, period: String = "thisMonth") {
         app.launchForUITest(seed: "minimal", deeplinkURL: "yaladev://statistics/\(tab)",
-                            extraArguments: ["-defaultPeriod", "thisMonth"])
+                            extraArguments: ["-defaultPeriod", period])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
     }
 
@@ -172,7 +174,7 @@ final class Finde23ProductoDecididoUITests: XCTestCase {
     /// F1 + F4: con una semana de registros, la tarjeta del día dice cuándo estará y la gráfica de saldo, cuánto cambió.
     func test_tendencias_conUnaSemana_esperaYDiceCuantoCambio() {
         let app = XCUIApplication()
-        launchStatistics(app, tab: "trends")
+        launchStatistics(app, tab: "trends", period: "last7Days")
         XCTAssertTrue(element(app, "stats_tab_trends").waitForExistence(timeout: 15), "La tab Tendencias no montó.")
         XCTAssertTrue(element(app, "trends_balance_start_end").waitForExistence(timeout: 15),
                       "La gráfica de saldo no dice de dónde partió y dónde está.")
