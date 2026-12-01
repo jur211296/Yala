@@ -38,8 +38,9 @@ function providerListsByLocale(): string[] {
 }
 
 describe("la política nombra a todo proveedor de IA activo", () => {
-  it("se leen las listas de proveedores de los seis idiomas de la web", () => {
-    expect(providerListsByLocale()).toHaveLength(6);
+  it("se leen las listas de proveedores de los diez idiomas de la web", () => {
+    // es, en, de, fr, it y pt, más nl, pl, ja y zh-Hans, que desde el 1-dic-2026 tienen privacidad propia.
+    expect(providerListsByLocale()).toHaveLength(10);
   });
 
   it("cada proveedor de una fila activa sale en la lista de proveedores de cada idioma", () => {
