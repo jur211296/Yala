@@ -1,11 +1,12 @@
 ---
 id: 2026-11-22-conecta-tu-ia-diseno
-status: qa
+status: done
 priority: medium
 area: "design, ai-connector"
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-12-01
 source: "encargo 2026-11-23-conecta-tu-ia-diseno-opciones (decisiones de Jürgen t1900u, t1901u y t1902u del 2026-11-22)"
+card: tablero-conecta-tu-ia-maqueta-visual-2-3-opcione-55is
 ---
 
 # «Conecta tu IA»: tres opciones para elegir (app y web del conector)
@@ -87,3 +88,7 @@ marca en la Bandeja lo que apunta la IA y cómo quedan con marca de Yala las pan
 4. Pídele a Claude «apunta 25 de almuerzo»: en la Bandeja la fila dice «Claude» y sale el chip «De tu IA».
 5. «Tu IA» › «Desconectar» › confirmar: la fila se va; en Claude, la siguiente pregunta pide volver a conectar.
 6. Con un usuario en iCloud: «Tu IA» dice «Primero, pasa tus datos a tu cuenta de Yala» y los pasos salen apagados.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 8: «Conecta tu IA» con Claude pasó (Jürgen ya lo había probado en su cuenta).

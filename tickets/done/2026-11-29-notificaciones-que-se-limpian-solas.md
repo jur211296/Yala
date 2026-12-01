@@ -1,10 +1,10 @@
 ---
 id: 2026-11-29-notificaciones-que-se-limpian-solas
-status: qa
+status: done
 priority: high
 area: "notificaciones, bandeja"
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-12-01
 source: "pedido de Jürgen del 29-nov-2026 00:23 Lima, entra en 2.3 en el mismo PR que la notificación sin duplicar"
 qa-status: needs-testing
 qa-notes: logica cubierta por tests; falta verlo en el iPhone 14 con un aviso real del atajo
@@ -47,3 +47,7 @@ borrador, Siri con varios borradores, claves y vínculos.
 2. Aprueba ese borrador en la Bandeja y baja el Centro de Notificaciones: el aviso ya no está.
 3. Espera un recordatorio general (o el resumen del día) y abre Yala: desaparece al entrar.
 4. Con un aviso de grupo entregado, abre Yala: el de grupo se queda.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 4: los avisos de gastos resueltos se limpian solos. Pasó. Sin card propia (entró con la notificación sin duplicar).
