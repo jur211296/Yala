@@ -113,6 +113,7 @@ final class UsageModeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Bus"].firstMatch.waitForExistence(timeout: 10),
                       "Los registros no volvieron tras «Seguir donde lo dejé».")
         XCTAssertFalse(app.buttons["onboarding_next_button"].exists, "La vuelta repitió la bienvenida.")
+        XCTAssertFalse(app.staticTexts["welcome_chat_question"].exists, "La vuelta repitió la bienvenida.")
         attach(app, "6-vuelta-panel")
     }
 
@@ -148,6 +149,7 @@ final class UsageModeUITests: XCTestCase {
         XCTAssertFalse(prefilled.isEmpty || prefilled == "Nombre de la cuenta",
                        "La cuenta principal no trae el nombre de antes.")
         XCTAssertFalse(app.buttons["onboarding_next_button"].exists, "Empezar de cero repitió la bienvenida.")
+        XCTAssertFalse(app.staticTexts["welcome_chat_question"].exists, "Empezar de cero repitió la bienvenida.")
         attach(app, "8-cuenta-principal")
         app.buttons["usage_mode_account_start"].tap()
 

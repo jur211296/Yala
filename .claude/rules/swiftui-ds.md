@@ -955,6 +955,11 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
     (`SceneNavigation.isEditingTabBarLayout`) la barra se queda con la que tenía (`TabBarLayoutFreeze`): remontarla al
     guardar cerraba el editor de golpe. Un escritor nuevo de la configuración con la app abierta pasa por ahí, no la
     cambia en sitio. Test: `CustomTabBarUITests`.
+  - **Y no en la misma vuelta que cambia la shell** (medido el 2026-11-30, iOS 27.2, activar la parte personal): con
+    la barra de antes de 2.3 guardada, terminar la activación escribía la barra por defecto a la vez que el eje pasaba
+    de solo Grupos a completo, y la app se cerraba (`-[_UITabModel _setSelectedItem:…]`). Cada cambio solo lo aguanta;
+    los dos juntos, no. ⇒ un escritor de la configuración que vaya con un cambio de shell la guarda después
+    (`FullModeActivationTabBarReset`). Test: `ActivarParteConversacionUITests`.
   El orden es el mismo en los dos tamaños y en el iPhone la barra no cambia (medido al píxel). **Barra lateral plana,
   sin `TabSection`**: una sección que solo exista en regular cambia el árbol en cada redimensionado, y una permanente
   reordena la barra del iPhone, que el usuario ordena a mano (`TabBarConfigView`).
