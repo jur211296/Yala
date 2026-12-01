@@ -137,3 +137,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de conducir el simulador o
 - [Probar una extensión de avisos en el simulador](reference_probar_una_extension_de_avisos_en_el_simulador.md) — simctl push sin permiso falla; -uitest nunca lo pide; concédelo antes de la suite.
 - [Borrado armado que deja la suite](reference_simulador_con_borrado_armado_por_tests.md) — cloudSync.signOutWipeArmed=true calla widget y resumen en QA a mano; se quita con plistlib.
 - [Contar repintados en el simulador](reference_contar_repintados_en_el_simulador.md) — 80 fotogramas = cursor; grabador colgado; NSLog con console-pty; axe no cambia chips.
+- [El «antes» por XCUITest si axe no toca](reference_antes_por_xcuitest_cuando_axe_no_toca.md) — axe no abría Nuevo registro en el SE; caso con YALA_CAPTURE antes de editar.

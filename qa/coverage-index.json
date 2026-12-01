@@ -245,7 +245,7 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/AsistentePresupuestoUITests | 2026-11-18 (encargo del 17-nov): «Nuevo presupuesto» abre el asistente por pasos; recorrido completo hasta crear, «Usar formulario» con lo respondido, cerrar con respuestas pregunta, Atrás y volver al resumen. Editar sigue en el formulario. unit:YalaTests/AsistentePresupuesto/AsistentePresupuestoTests (navegador compartido, reglas, paso al formulario, textos en 16 idiomas). | 2026-11-24 (pedido del 23-nov): en «¿Cuáles?» tocar una categoría saca debajo sus subcategorías marcadas; desmarcarlas todas desmarca la categoría. xcuitest:YalaUITests/PresupuestoGuiadoSubcategoriasUITests. unit:YalaTests/PresupuestoGuiadoSubcategorias/PresupuestoGuiadoSubcategoriasTests (reglas de la selección, gastado del mes pasado con lo marcado, paso al formulario, cableado).",
       "owner": "",
-      "lastVerified": "2026-11-24"
+      "lastVerified": "2026-11-30"
     },
     {
       "area": "group-creation-wizard",
@@ -4534,7 +4534,7 @@
       "classification": "deterministic",
       "coverage": "xcuitest:YalaUITests/PrimerosPasosPulido/PrimerosPasosPulidoCapturasUITests · unit:YalaTests/PrimerosPasosPulido/PrimerosPasosPulidoTests (contraste AA de los campos en los diez temas, textos en 16 idiomas, límite gratis real, guía de Más, cableado). | device-qa: la flecha de la guía de Más en el iPhone (en el simulador ya caía bien). | 2026-11-25 (lote 2 de la observación del iPhone 14, guías que señalan bien): historias de Primeros pasos con el gesto en toda la zona (alto mínimo del scroll); paso 6 con Más desplazado lleva Estadísticas a la vista y al terminar vuelve al Panel. xcuitest:YalaUITests/GuiasSenalanBien/GuiasSenalanBienUITests#test_paso6_conMasDesplazado_enfocaEstadisticas_yVuelveAlPanel · unit:YalaTests/GuiasSenalanBien/GuiasSenalanBienTests",
       "owner": "frank",
-      "lastVerified": "2026-11-25"
+      "lastVerified": "2026-11-30"
     },
     {
       "area": "primeros-pasos-paso-7-2-3",
@@ -4939,6 +4939,24 @@
       "coverage": "xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (oferta final en el SE), YalaUITests/Finde23ProductoDecidido/Finde23ProductoDecididoUITests#test_apuntar_dejaDeshacer_yDeshacerDevuelveLaFecha (el aviso «Deshacer» no se lleva al siguiente) · unit:YalaTests/RobustezAvisosYCorreo/TurnoDelAvisoTests,CorreoCompartidoTests,OfertaFinalEnPantallaBajaTests — 2026-11-29 (robustez de avisos y correo): el aviso «Deshacer» cierra solo su turno; el aviso del correo de otro teléfono se limpia aquí; la oferta final sube en pantalla baja.",
       "owner": "frank",
       "lastVerified": "2026-11-29"
+    },
+    {
+      "area": "pulido-2-3-texto-grande-limpieza-otra-moneda",
+      "codeGlobs": [
+        "Yala/App/Views/Panel/Components/TextoSinPartirPalabras.swift",
+        "Yala/App/Views/Panel/Components/PanelSmallWidgetHeader.swift",
+        "Yala/App/Views/Panel/Components/PanelSection.swift",
+        "Yala/App/Views/Shared/ContextualGuideBanner.swift",
+        "Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift",
+        "Yala/App/Views/Transactions/Components/DatePickerSheet.swift",
+        "Yala/App/Views/Shared/AsistenteCreacion/AsistenteCreacionPiezas.swift",
+        "Yala/Utils/AppConstants.swift",
+        "Yala/App/Logic/NotificacionSinDuplicar/*.swift"
+      ],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/PulidoTextoGrandeLimpiezaOtraMoneda23UITests + unit:YalaTests/AvisoOtraMonedaTests,EnlacesLegalesPorIdiomaTests,TextoSinPartirPalabrasTests,AsistenteOpcionContrasteTests | 2026-11-30 (pulido 2.3): con el texto al máximo en el iPhone SE «Planificación», «Presupuestos» y los accesos de Resumen («Tendencias», «Distribución», «Registros») ya no se parten con guion; en la hoja de fecha «Hoy» y «Anteayer» van apilados y enteros (afirmado: cada atajo a lo ancho); la frase de la opción elegida del asistente pasa de 3,09:1 a 5,67:1 en tema claro; cada idioma abre una página legal que existe; el aviso sin duplicar une un cargo en otra moneda solo con la tasa exacta del día y ±1 %, como la Bandeja.",
+      "owner": "frank",
+      "lastVerified": "2026-11-30"
     }
   ]
 }

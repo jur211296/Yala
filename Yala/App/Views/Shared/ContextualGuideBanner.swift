@@ -96,8 +96,8 @@ struct ContextualGuideBanner: View {
                 }
                 .foregroundStyle(theme.accentText)
 
-                Text(title)
-                    .font(DS.Typography.headline)
+                // Sin guion con texto grande (pulido 2.3): una palabra larga del título baja de letra entera.
+                TextoSinPartirPalabras(texto: title, fuente: DS.Typography.headline)
                     .foregroundStyle(.thPrimaryText)
 
                 Text(message)

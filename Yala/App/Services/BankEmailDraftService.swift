@@ -140,7 +140,7 @@ enum BankEmailDraftService {
             // Lo apuntado en Yala web trae la cuenta y la subcategoría elegidas (lote 1, `WebDraftLogic`).
             let fromWeb = WebDraftLogic.isWeb(source: dto.source)
             let chosenAccount = fromWeb ? WebDraftLogic.account(ref: dto.accountRef, in: accounts, id: \.shortcutID) : nil
-            // El correo del banco (2.3): la escalera, la clase del aviso y, con Pro, lo que propuso la IA de la lectura.
+            // El correo del banco (2.3): la escalera, la clase del aviso y lo que propuso la IA de la lectura (para todos desde el 29-nov-2026).
             let emailChoice = fromWeb ? nil : emailAccount(for: dto, fields: fields, accounts: accounts)
             let account = chosenAccount
                 ?? emailChoice?.account
@@ -177,7 +177,7 @@ enum BankEmailDraftService {
                     break
                 }
             }
-            // La IA de la lectura solo si el historial del comercio no dio nada (2.3; solo llega con Pro o el cupo de prueba).
+            // La IA de la lectura solo si el historial del comercio no dio nada (2.3; llega para todos, sin cupo, desde el 29-nov-2026).
             var subcategoryFromAI = false
             if !fromWeb, AvisoBancoIALogica.usaCategoriaDeIA(
                 historialDio: subcategory != nil, iaCategoria: dto.suggestedSubcategory,

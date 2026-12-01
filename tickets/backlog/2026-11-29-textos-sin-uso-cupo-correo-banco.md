@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: "l10n, bank-email"
 created: 2026-11-29
-updated: 2026-11-29
+updated: 2026-11-30
 source: "encargo 2026-11-29-correo-banco-gratis-y-pro-no-reconocido (correo del banco gratis y sin cupo, decisión de Jürgen del 29-nov)"
 ---
 
@@ -35,8 +35,9 @@ Al borrarlas, correr la batería de paridad (`/l10n-check`): las cinco tienen qu
   reenvío y una huella de cada aviso». Inglés (línea ~610): «the trial email counter». Es la política de privacidad: un
   cambio en `Web/` que deba verse ya es un hotfix sobre `1.0` (`docs/FLUJO-RAMAS-Y-HOTFIX.md`); las columnas siguen en la
   base (sin datos nuevos), así que no es urgente.
-- `Yala/App/Services/BankEmailDraftService.swift:180`, comentario: «solo llega con Pro o el cupo de prueba». Ahora llega
-  para todos. Solo es un comentario (el fichero lo tenía otra sesión).
+- ~~`Yala/App/Services/BankEmailDraftService.swift:180`, comentario: «solo llega con Pro o el cupo de prueba».~~ Corregido
+  el 30-nov-2026 (pulido 2.3), junto con el de `AvisoBancoIALogica.swift` y otro del mismo fichero («con Pro, lo que
+  propuso la IA»). Las claves de `Localizable.strings` siguen pendientes.
 
 Ninguna lista de beneficios Pro (paywall, «Yala Pro», oferta de primeros pasos, web) presentaba el correo como beneficio Pro:
 revisado el 29-nov (`FeatureGateService.ProFeature`, `OfertaProBeneficios*`, `PulidoPrimerosPasosPaywall`, `Novedades23`,

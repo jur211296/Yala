@@ -23,11 +23,10 @@ struct PanelSmallWidgetHeader: View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
             // Dos líneas: en un iPhone de 390 pt, «Pagos planificados» salía «Pagos plani…» a tamaño normal (QA físico
             // 2.2, iPhone 14). El título que cabe en una línea no cambia.
-            Text(title)
-                .font(DS.Typography.subheadlineEmphasized)
+            // Sin guion con texto grande (pulido 2.3): «Presu-puestos» salía partido. Si la palabra más larga no cabe,
+            // va entera en su línea y más pequeña (`TextoSinPartirPalabras`); si cabe, el texto de siempre.
+            TextoSinPartirPalabras(texto: title, fuente: DS.Typography.subheadlineEmphasized, lineas: 2)
                 .foregroundStyle(.primary)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
 
             if let headerInfoButton {
                 headerInfoButton
