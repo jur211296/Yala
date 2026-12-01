@@ -22,6 +22,10 @@ En el barrido de QA del 2026-10-15 recorrí ~40 pantallas con `axe` (CLI en `/op
   perdía. Si un toque «no hace nada», prueba los tres antes de culpar a la app. **Los botones de cristal de la barra de
   Registros (iOS 27.2, 2026-11-11) no respondieron a `axe tap` ni por id ni por punto; `axe touch --down --up --delay
   0.15` sí**, y lo mismo las filas y los botones de una alerta: para capturas del «antes», empieza por `touch`.
+  **«¿Entre quiénes?» de Dividir una boleta (iOS 27.2, 2026-12-01):** `axe key 40` (Intro) no envía el nombre y el
+  siguiente se pega detrás («NeroAna»); el «+» no responde con `axe tap` por defecto ni con el teclado cerrado de forma
+  fiable. Lo que funcionó cada vez: `axe type` → toque fuera (200,250) para bajar el teclado → `axe tap -x 360 -y 334
+  --tap-style physical`. Y ojo con `$VAR` de flags en zsh: no se parte, pásalos literales.
 - **Escribir:** `axe type` no escribe tildes ni «ñ» («No keycode found for character: 'é'»): escribe sin ellas.
 - **Ver:** `simctl io <U> screenshot` + `sips -Z 700` a JPEG; las coordenadas de la imagen × (402/ancho) dan puntos.
 - **El importe del formulario de gasto de grupo no se deja escribir a mano (medido el 2026-10-21, iOS 27.0):** tras
