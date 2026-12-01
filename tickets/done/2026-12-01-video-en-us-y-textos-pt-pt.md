@@ -5,7 +5,7 @@ priority: medium
 area: "l10n, marketing"
 created: 2026-12-01
 updated: 2026-12-01
-card: pendiente
+card: tablero-vista-previa-2-3-en-us-y-pt-pt-rehechas-v16x
 source: "pedido de Jürgen en el chat de Lola, 1-dic-2026 06:07"
 ---
 
