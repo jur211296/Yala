@@ -44,3 +44,7 @@ pintar, costo de IA con la tabla de precios del banco y altas contadas por perso
 - Un resumen semanal con IA (decisión 4 = A: solo plantillas).
 - Que el panel distinga una prueba que pasa a pago de una renovación.
 - Ticket del hallazgo de camino: `born-cloud-signup-sends-two-registrations`.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: la decisión de Jürgen sobre la telemetría propia. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

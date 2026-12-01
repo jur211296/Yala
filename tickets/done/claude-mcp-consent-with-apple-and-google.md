@@ -1,11 +1,12 @@
 ---
 id: claude-mcp-consent-with-apple-and-google
-status: qa
+status: done
 priority: low
 area: cloud
 created: 2026-09-26
-updated: 2026-11-05
+updated: 2026-12-01
 source: encargo 2026-09-26-plugin-claude-mcp-fase0-spike (residual, fase 1)
+card: tablero-conectar-yala-en-claude-iniciando-sesion-r8hi
 ---
 
 # Conectar Claude iniciando sesión con Apple o Google
@@ -58,3 +59,7 @@ correcto. Falta volver de Apple con una cuenta real.
 3. Pulsa **Continuar** y luego **Continuar con Apple**. Entra con tu Apple ID.
 4. Si tu cuenta de staging tiene la nube, Claude Code dice que se conectó; si no, la página dice «Esta cuenta todavía
    no usa la nube de Yala». Cualquiera de las dos cierra la prueba de Apple.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 8: conectar Yala en Claude iniciando sesión. Pasó; card en done.

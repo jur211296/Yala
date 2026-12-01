@@ -1,13 +1,14 @@
 ---
 id: 2026-11-28-notificacion-sin-duplicar-entre-fuentes
-status: qa
+status: done
 priority: high
 area: "bandeja, notificaciones, gateway"
 created: 2026-11-28
-updated: 2026-11-29
+updated: 2026-12-01
 source: "decisión de Jürgen del 28-nov-2026 12:35 Lima (t2048u), entra en 2.3"
 qa-status: needs-testing
 qa-notes: falta la prueba en el iPhone 14 con un push real del correo; en el simulador no se pudo conceder el permiso de avisos
+card: tablero-notificacion-sin-duplicar-si-el-gasto-ya-y81t
 ---
 # Notificación sin duplicar entre Apple Pay, correo y aviso del banco
 
@@ -61,3 +62,7 @@ Benino, ya está unido.» (título «Ya está en tu Bandeja»).
    el gasto de … en …, ya está unido.»
 5. Reenvía otro correo de un gasto distinto: debe llegar el aviso de siempre («Nuevo movimiento del banco»).
 6. Abre la Bandeja: un solo borrador del pago con sus dos fuentes.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 3: un gasto, un aviso con Apple Pay y el correo del mismo pago. Pasó.

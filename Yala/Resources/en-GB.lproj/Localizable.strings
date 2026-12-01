@@ -9605,3 +9605,7 @@
 "finde23.pro.trialReminderStep" = "We'll remind you before the trial ends.";
 
 "arreglosFinde23.aiConsent.decideCloudBody" = "Turn it off at any time in %1$@. If you don’t want it to use your Yala account, turn off just ‘%2$@’.";
+
+/* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
+"devseed.drafts.teamLunch" = "Team lunch";
+"devseed.drafts.airportTaxi" = "Airport taxi";

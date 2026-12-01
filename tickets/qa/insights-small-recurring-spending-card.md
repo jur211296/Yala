@@ -38,3 +38,7 @@ IA**, que va en su propio ticket (`insights-ant-expenses-ai-version-for-pro`).
 3. Debajo está **Gastos hormiga**. Mira las tres filas: ¿son de verdad tus gastos pequeños y repetidos (café, pasajes, delivery)?
 4. Cambia el período a **Todo el tiempo**: la tarjeta añade «≈ S/ … al mes».
 5. Responde: **¿las tres compras que nombra tienen sentido? (sí / no)** y si el tope del pie (la «compra pequeña») te parece razonable.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: el visto bueno de Jürgen a la tarjeta de gastos hormiga. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)
