@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "Wijzig";
 "pagoLogoPropio.footer" = "Kies een foto uit je bibliotheek: hij wordt rond bijgesneden, net als de andere logo's. Kies een andere optie om hem te verwijderen.";
 "pagoLogoPropio.unreadable" = "We konden die foto niet gebruiken. Probeer een andere.";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "Foto aanpassen";
+"pagoLogoPropio.adjustHelp" = "Sleep om hem te verplaatsen en knijp of gebruik de schuifregelaar om in of uit te zoomen. Wat binnen de cirkel valt, is je logo.";
+"pagoLogoPropio.adjustArea" = "Logofoto";
+"pagoLogoPropio.preview" = "Zo ziet het eruit";
+"pagoLogoPropio.size" = "Grootte";
+"pagoLogoPropio.use" = "Gebruik";
+"pagoLogoPropio.moveUp" = "Omhoog";
+"pagoLogoPropio.moveDown" = "Omlaag";
+"pagoLogoPropio.moveLeft" = "Naar links";
+"pagoLogoPropio.moveRight" = "Naar rechts";

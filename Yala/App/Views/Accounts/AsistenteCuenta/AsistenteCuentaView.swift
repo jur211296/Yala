@@ -31,6 +31,8 @@ struct AsistenteCuentaView: View {
     @State private var fallo = false
     @State private var eligeOtraMoneda = false
     @FocusState private var campo: Campo?
+    /// El cursor del saldo: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var saldoSeleccion: TextSelection?
 
     private enum Campo: Hashable { case nombre, saldo }
 
@@ -212,12 +214,14 @@ struct AsistenteCuentaView: View {
                     .font(DS.Typography.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
-                TextField("", text: $estado.saldoTexto, prompt: Text(verbatim: "0").yalaFieldPrompt())
+                TextField("", text: $estado.saldoTexto, selection: $saldoSeleccion,
+                          prompt: Text(verbatim: "0").yalaFieldPrompt())
                     .font(DS.Typography.largeTitle.weight(.bold))
                     .yalaFieldText()
                     .amountKeyboard()
                     .focused($campo, equals: .saldo)
                     .onChange(of: estado.saldoTexto) { _, nuevo in filtrarSaldo(nuevo) }
+                    .onChange(of: campo == .saldo) { _, enfocado in if !enfocado { saldoSeleccion = nil } }
                     .accessibilityLabel(pregunta)
                     .accessibilityIdentifier("asistente_cuenta_saldo")
             }
@@ -345,8 +349,10 @@ struct AsistenteCuentaView: View {
     }
 
     private func filtrarSaldo(_ texto: String) {
-        let filtrado = AmountInputHelper.filterAmountInput(texto)
-        if filtrado != texto { estado.saldoTexto = filtrado }
+        // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+        guard let reformateado = AmountInputHelper.reformatKeepingCaret(texto, selection: saldoSeleccion) else { return }
+        estado.saldoTexto = reformateado.text
+        if campo == .saldo { saldoSeleccion = reformateado.selection }
     }
 
     private func seguir() {

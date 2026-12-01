@@ -51,7 +51,6 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado | backlog | tickets/backlog/2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado.md |
 | 2026-11-30-pruebas-inestables-y-lentas-2-3 | done | tickets/done/2026-11-30-pruebas-inestables-y-lentas-2-3.md |
 | 2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda | backlog | tickets/backlog/2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda.md |
-| 2026-11-29-cursor-del-monto-campos-fuera-del-lote | backlog | tickets/backlog/2026-11-29-cursor-del-monto-campos-fuera-del-lote.md |
 | 2026-11-29-resumen-aproximados-y-estabilidad | done | tickets/done/2026-11-29-resumen-aproximados-y-estabilidad.md |
 | 2026-11-29-repintado-se-estadisticas-y-moneda-bandeja | done | tickets/done/2026-11-29-repintado-se-estadisticas-y-moneda-bandeja.md |
 | 2026-11-29-dividir-boleta-personalizado-y-voz | done | tickets/done/2026-11-29-dividir-boleta-personalizado-y-voz.md |
@@ -195,6 +194,8 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-20-oferta-pro-primeros-pasos-mas-beneficios | done | tickets/done/2026-11-20-oferta-pro-primeros-pasos-mas-beneficios.md |
 | 2026-11-20-oferta-pro-primeros-pasos-mas-beneficios-maquetas | done | tickets/done/2026-11-20-oferta-pro-primeros-pasos-mas-beneficios-maquetas.md |
 | 2026-11-20-web-promete-beneficios-pro-que-la-app-no-tiene | backlog | tickets/backlog/2026-11-20-web-promete-beneficios-pro-que-la-app-no-tiene.md |
+| 2026-11-30-logo-propio-ajustar-foto | done | tickets/done/2026-11-30-logo-propio-ajustar-foto.md |
+| 2026-11-29-cursor-del-monto-campos-fuera-del-lote | done | tickets/done/2026-11-29-cursor-del-monto-campos-fuera-del-lote.md |
 | 2026-11-19-pago-planificado-logo-propio-foto | done | tickets/done/2026-11-19-pago-planificado-logo-propio-foto.md |
 | 2026-11-19-primeros-pasos-paso-7-y-prueba-maquetas | done | tickets/done/2026-11-19-primeros-pasos-paso-7-y-prueba-maquetas.md |
 | 2026-11-19-solo-gastos-primeros-pasos | done | tickets/done/2026-11-19-solo-gastos-primeros-pasos.md |

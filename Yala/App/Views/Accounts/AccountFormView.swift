@@ -51,6 +51,10 @@ struct AccountFormView: View {
     /// hoja saca su contenido de este estado (`swiftui-ds.md`, hojas vacías).
     @State private var lineOfferTarget: AccountLineOfferTarget?
     @FocusState private var focusedField: Field?
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var balanceSelection: TextSelection?
+    /// El cursor del límite: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var creditLimitSelection: TextSelection?
     /// Crear abre a media altura (ticket `account-form-as-medium-detent-sheet`) y se puede tirar hacia arriba; editar abre
     /// a pantalla completa (S30, Jürgen 2026-10-30): ahí se revisa todo lo de la cuenta, no un solo campo.
     @State private var selectedDetent: PresentationDetent
@@ -984,7 +988,7 @@ struct AccountFormView: View {
                             .accessibilityHidden(true)
                     }
 
-                    TextField("", text: $viewModel.balanceText)
+                    TextField("", text: $viewModel.balanceText, selection: $balanceSelection)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(DS.Typography.largeTitle)
@@ -993,6 +997,7 @@ struct AccountFormView: View {
                 }
                 .onChange(of: focusedField) { _, newField in
                     let isFocused = newField == .balance
+                    if !isFocused { balanceSelection = nil }
                     // When field gains focus, clear placeholder values
                     if isFocused
                         && (viewModel.balanceText == "0" || viewModel.balanceText == "0.00" || viewModel.balanceText == "0,00")
@@ -1006,10 +1011,11 @@ struct AccountFormView: View {
                     }
                 }
                 .onChange(of: viewModel.balanceText) { _, newValue in
-                    let filtered = AmountInputHelper.filterAmountInput(newValue)
-                    if filtered != newValue {
-                        viewModel.balanceText = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                        newValue, selection: balanceSelection) else { return }
+                    viewModel.balanceText = reformatted.text
+                    if focusedField == .balance { balanceSelection = reformatted.selection }
                 }
             }
         }
@@ -1424,7 +1430,7 @@ struct AccountFormView: View {
                     .foregroundStyle(.primary)
             } trailing: {
                 HStack(spacing: DS.Spacing.xs) {
-                    TextField(L10n.LimiteTarjeta.opcional, text: $viewModel.creditLimitText)
+                    TextField(L10n.LimiteTarjeta.opcional, text: $viewModel.creditLimitText, selection: $creditLimitSelection)
                         .amountKeyboard()
                         .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
                         .focused($focusedField, equals: .creditLimit)
@@ -1443,10 +1449,14 @@ struct AccountFormView: View {
         }
         .padding()
         .onChange(of: viewModel.creditLimitText) { _, newValue in
-            let filtered = AmountInputHelper.filterAmountInput(newValue)
-            if filtered != newValue { viewModel.creditLimitText = filtered }
+            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+            guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                newValue, selection: creditLimitSelection) else { return }
+            viewModel.creditLimitText = reformatted.text
+            if focusedField == .creditLimit { creditLimitSelection = reformatted.selection }
         }
         .onChange(of: focusedField) { old, new in
+            if new != .creditLimit { creditLimitSelection = nil }
             // Al salir del campo, el número con sus separadores; un 0 se lee como «sin límite» y se vacía.
             guard old == .creditLimit, new != .creditLimit else { return }
             viewModel.creditLimitText = LimiteTarjetaLogica.texto(LimiteTarjetaLogica.desdeTexto(viewModel.creditLimitText))

@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "変更";
 "pagoLogoPropio.footer" = "ライブラリから写真を選んでください。ほかのロゴと同じように円形に切り抜かれます。外すには別のオプションを選んでください。";
 "pagoLogoPropio.unreadable" = "その写真は使えませんでした。別の写真をお試しください。";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "写真を調整";
+"pagoLogoPropio.adjustHelp" = "ドラッグして動かし、ピンチまたはスライダーで拡大・縮小できます。円の内側がロゴになります。";
+"pagoLogoPropio.adjustArea" = "ロゴの写真";
+"pagoLogoPropio.preview" = "表示イメージ";
+"pagoLogoPropio.size" = "サイズ";
+"pagoLogoPropio.use" = "使用";
+"pagoLogoPropio.moveUp" = "上に移動";
+"pagoLogoPropio.moveDown" = "下に移動";
+"pagoLogoPropio.moveLeft" = "左に移動";
+"pagoLogoPropio.moveRight" = "右に移動";

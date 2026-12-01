@@ -136,4 +136,23 @@ enum PagoLogoPropioText {
     static var footer: String { string("footer") }
     /// Cuando la foto elegida no se pudo leer.
     static var unreadable: String { string("unreadable") }
+
+    // Ajustar la foto antes de guardarla (`PagoLogoPropioAjusteView`, 30-nov-2026).
+    /// Título de la pantalla de ajuste.
+    static var adjustTitle: String { string("adjustTitle") }
+    /// Cómo se mueve y se acerca la foto.
+    static var adjustHelp: String { string("adjustHelp") }
+    /// Etiqueta de accesibilidad del área donde se ajusta la foto.
+    static var adjustArea: String { string("adjustArea") }
+    /// Cabecera de la vista previa: cómo queda en la lista de pagos.
+    static var preview: String { string("preview") }
+    /// El deslizador del tamaño.
+    static var size: String { string("size") }
+    /// El botón que guarda el recorte.
+    static var use: String { string("use") }
+    /// Acciones de VoiceOver para mover la foto.
+    static var moveUp: String { string("moveUp") }
+    static var moveDown: String { string("moveDown") }
+    static var moveLeft: String { string("moveLeft") }
+    static var moveRight: String { string("moveRight") }
 }

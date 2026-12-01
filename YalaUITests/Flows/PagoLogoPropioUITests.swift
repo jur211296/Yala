@@ -50,15 +50,23 @@ final class PagoLogoPropioUITests: XCTestCase {
     /// la app (medido el 2026-11-20, iOS 27.2): se toca por coordenadas, en la columna izquierda a un 42 % del alto,
     /// que cae en una foto con el aviso de «Acceso privado» arriba (primera fila) y sin él (segunda). Se reintenta
     /// hasta que el logo aparece en el editor: la galería tarda en montarse y el primer toque puede llegar antes.
+    /// Desde el 30-nov-2026 la foto elegida pasa por «Ajustar foto» (`PagoLogoPropioAjusteView`): solo «Usar» la guarda,
+    /// así que en cuanto sale esa pantalla se confirma ahí, sin tocar más la galería.
     private func pickAPhoto(_ app: XCUIApplication, badge: XCUIElement) {
         let usePhoto = app.buttons["scheduled_logo_option_use_photo"]
         XCTAssertTrue(usePhoto.waitForExistence(timeout: 5), "No está «Usar una foto».")
         keepScreenshot(app, "1-selector")
         usePhoto.tap()
         let cell = app.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.42))
+        let useAdjusted = app.buttons["logo_photo_adjust_use"]
         for attempt in 0..<5 {
             // La espera entre intentos es la del propio logo: si ya salió, no hay otro toque.
             if badge.waitForExistence(timeout: attempt == 0 ? 3 : 4) { return }
+            if useAdjusted.exists {
+                keepScreenshot(app, "3-ajustar")
+                useAdjusted.tap()
+                continue
+            }
             if attempt == 0 { keepScreenshot(app, "2-galeria") }
             cell.tap()
         }

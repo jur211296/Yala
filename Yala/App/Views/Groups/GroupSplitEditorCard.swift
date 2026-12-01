@@ -282,12 +282,12 @@ struct GroupSplitMemberList: View {
                     .font(DS.Typography.body)
                     .foregroundStyle(.secondary)
                 splitField(id: id, keyPath: \.exactAmounts, keyboard: .decimalPad,
-                           filter: { AmountInputHelper.filterAmountInput($0) })
+                           reformat: { AmountInputHelper.reformatKeepingCaret($0, selection: $1) })
             }
         case .percentage:
             HStack(spacing: DS.Spacing.xs) {
                 splitField(id: id, keyPath: \.percentages, keyboard: .decimalPad,
-                           filter: { AmountInputHelper.filterAmountInput($0) })
+                           reformat: { AmountInputHelper.reformatKeepingCaret($0, selection: $1) })
                 Text("%")
                     .font(DS.Typography.body)
                     .foregroundStyle(.secondary)
@@ -295,7 +295,7 @@ struct GroupSplitMemberList: View {
         case .shares:
             HStack(spacing: DS.Spacing.xs) {
                 splitField(id: id, keyPath: \.sharesCounts, keyboard: .numberPad,
-                           filter: { AmountInputHelper.filterIntegerInput($0) })
+                           reformat: { Self.reformatShares($0, selection: $1) })
                 Text(L10n.Split.sharesUnit(sharesShown(for: id)))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
@@ -326,7 +326,7 @@ struct GroupSplitMemberList: View {
         id: String,
         keyPath: ReferenceWritableKeyPath<GroupExpenseViewModel, [String: String]>,
         keyboard: UIKeyboardType,
-        filter: @escaping (String) -> String
+        reformat: @escaping @MainActor (String, TextSelection?) -> (text: String, selection: TextSelection)?
     ) -> some View {
         let memberName = viewModel.memberNameLookup[id] ?? id
         let dynamicPlaceholder = GroupSplitPlaceholderLogic.placeholder(
@@ -359,17 +359,14 @@ struct GroupSplitMemberList: View {
                     splitSelections[id] = nil
                 }
                 .onChange(of: viewModel[keyPath: keyPath][id] ?? "") { _, newValue in
-                    let filtered = filter(newValue)
-                    if filtered != newValue {
-                        viewModel[keyPath: keyPath][id] = filtered
-                        // El filtro reescribe el número (coma de miles, tercer decimal, ceros delante): la posición que
-                        // iOS guardó era del texto de antes. El cursor va al final del nuevo, donde lo dejaba UIKit
-                        // cuando el campo no tenía `selection`.
-                        if focusedMember == id {
-                            splitSelections[id] = TextSelection(insertionPoint: filtered.endIndex)
-                        } else {
-                            splitSelections[id] = nil
-                        }
+                    // El filtro reescribe el número (coma de miles, tercer decimal, ceros delante): la posición que iOS
+                    // guardó era del texto de antes. El cursor se recoloca con lo mismo detrás (la pieza común): al
+                    // final, con la coma de miles, se quedaba un espacio atrás si se escribía en medio.
+                    let reformatted = reformat(newValue, splitSelections[id])
+                    let filtered = reformatted?.text ?? newValue
+                    if let reformatted {
+                        viewModel[keyPath: keyPath][id] = reformatted.text
+                        splitSelections[id] = focusedMember == id ? reformatted.selection : nil
                     }
                     // Inclusión implícita: con valor participa, vacío se excluye.
                     viewModel.setParticipation(id, included: !filtered.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -377,6 +374,15 @@ struct GroupSplitMemberList: View {
                 .accessibilityLabel("\(viewModel.splitType.displayName) \(memberName)")
         }
         .frame(minWidth: 56, alignment: .trailing)
+    }
+
+    /// Las partes son enteras y sin separadores: el filtro solo quita lo que no es dígito, y el cursor va al final.
+    private static func reformatShares(
+        _ newValue: String, selection: TextSelection?
+    ) -> (text: String, selection: TextSelection)? {
+        let filtered = AmountInputHelper.filterIntegerInput(newValue)
+        guard filtered != newValue else { return nil }
+        return (filtered, TextSelection(insertionPoint: filtered.endIndex))
     }
 
     // MARK: - Binding Helper

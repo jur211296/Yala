@@ -11,6 +11,9 @@
 //  `brandLogoID` en «sin logo», para que una versión vieja enseñe el icono por defecto; elegir cualquier otra opción
 //  quita la foto. Una sola fila: la foto elegida con «Cambiar» a su derecha, nunca un botón debajo de otro.
 //
+//  Desde el 30-nov-2026 la foto elegida no se guarda al instante: se abre la pantalla de ajuste
+//  (`PagoLogoPropioAjusteView`) para moverla y acercarla con vista previa, y solo «Usar» la guarda.
+//
 
 import PhotosUI
 import SwiftUI
@@ -27,6 +30,10 @@ struct MerchantLogoPickerSheet: View {
     @State private var query = ""
     @State private var photoItem: PhotosPickerItem?
     @State private var photoUnreadable = false
+    /// La foto elegida, esperando a que la persona la ajuste. Mientras, el pago no cambia.
+    @State private var photoToAdjust: PagoLogoPropioFotoParaAjustar?
+    /// Lo que decidió la pantalla de ajuste; se aplica al cerrarse.
+    @State private var adjustOutcome: PagoLogoPropioAjusteDesenlace?
 
     private var automatic: PaymentLogo? { PaymentLogoResolver.automatic(name: paymentName) }
 
@@ -92,6 +99,12 @@ struct MerchantLogoPickerSheet: View {
                 }
             }
             .onChange(of: photoItem) { _, item in loadPhoto(item) }
+            .sheet(item: $photoToAdjust, onDismiss: applyAdjustOutcome) { foto in
+                PagoLogoPropioAjusteView(foto: foto, nombreDelPago: paymentName) { desenlace in
+                    adjustOutcome = desenlace
+                    photoToAdjust = nil
+                }
+            }
             .alert(PagoLogoPropioText.unreadable, isPresented: $photoUnreadable) {
                 Button(L10n.Common.ok, role: .cancel) {}
             }
@@ -153,14 +166,15 @@ struct MerchantLogoPickerSheet: View {
         }
     }
 
-    /// Lee la foto elegida fuera del hilo principal, la deja en 256 × 256 px y la guarda como logo del pago.
+    /// Lee la foto elegida fuera del hilo principal (reducida al leerla, `PhotoIntake`) y abre la pantalla de ajuste.
+    /// Aún no se guarda nada: eso lo decide «Usar».
     private func loadPhoto(_ item: PhotosPickerItem?) {
         guard let item else { return }
         Task {
-            var stored: Data?
+            var read: UIImage?
             do {
                 if let raw = try await item.loadTransferable(type: Data.self) {
-                    stored = await Self.prepare(raw)
+                    read = await Self.read(raw)
                 }
             } catch {
                 #if DEBUG
@@ -168,21 +182,29 @@ struct MerchantLogoPickerSheet: View {
                 #endif
             }
             photoItem = nil
-            guard let stored else {
+            guard let read else {
                 photoUnreadable = true
                 DS.Haptic.error()
                 return
             }
-            customLogoData = stored
-            brandLogoID = SubscriptionBrandCatalog.noneID
-            DS.Haptic.selection()
-            dismiss()
+            adjustOutcome = nil
+            photoToAdjust = PagoLogoPropioFotoParaAjustar(imagen: read)
         }
     }
 
     @concurrent
-    private static func prepare(_ raw: Data) async -> Data? {
-        PagoLogoPropioFoto.datosParaGuardar(desde: raw)
+    private static func read(_ raw: Data) async -> UIImage? {
+        PhotoIntake.image(from: raw, maxEdge: PagoLogoPropioFoto.ladoDeLectura)
+    }
+
+    /// Al cerrarse el ajuste: con «Usar», la foto recortada pasa a ser el logo del pago y el selector se cierra; con
+    /// «Cancelar» (o sin desenlace), el pago queda como estaba y el selector sigue abierto.
+    private func applyAdjustOutcome() {
+        defer { adjustOutcome = nil }
+        guard let cambios = adjustOutcome?.cambios else { return }
+        customLogoData = cambios.customLogoData
+        brandLogoID = cambios.brandLogoID
+        dismiss()
     }
 
     private func choiceRow<Label: View>(
