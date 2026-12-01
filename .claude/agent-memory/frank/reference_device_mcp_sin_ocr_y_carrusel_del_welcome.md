@@ -30,3 +30,6 @@ Remedido el 2026-11-19 (misma pareja):
   `devicectl device install app`; el `.app` sale en `/Volumes/ExtDev/DerivedData/…/Debug-Dev-iphoneos/` (míralo en el log).
 
 Ver [[conducir-el-iphone-real-con-device-mcp]].
+- **La voz real no se automatiza** (1-dic, Mini): con el dictado de Dividir una boleta abierto, `say -v Paulina …` desde la
+  Mini no llega al iPhone 14 (onda plana 25 s). Cuenta la voz como cubierta si el dictado no cambió y ya pasó con
+  Jürgen; si no, es de su iPhone. Y `Reconnect` (reconnect_device) le quita el espejo al Device Hub sin cerrarlo.
