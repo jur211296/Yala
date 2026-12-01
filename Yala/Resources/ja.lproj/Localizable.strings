@@ -9850,7 +9850,7 @@
 "connectedBrowsers.link.doneButton" = "完了";
 "connectedBrowsers.link.problem.invalidCode" = "Yala web のコードではありません。8 文字か確認してください。";
 "connectedBrowsers.link.problem.expired" = "コードの有効期限が切れたか、すでに使われています。Yala web で新しいコードを表示してください。";
-"connectedBrowsers.link.problem.noCloud" = "このアカウントは Yala クラウドを使っていません。Yala web を使うには「ストレージ」でオンにしてください。";
+"connectedBrowsers.link.problem.noCloud" = "データはあなたの iCloud にあります。Yala web を使うには、「ストレージ」で Yala アカウントに移してください。";
 "connectedBrowsers.link.problem.sessionExpired" = "クラウドのセッションが切れました。「Yala アカウント」で再度ログインしてください。";
 "connectedBrowsers.link.problem.network" = "Yala web に接続できませんでした。もう一度お試しください。";
 

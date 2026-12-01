@@ -20,7 +20,7 @@
 "correosGuia.gmail.confirm.code" = "Your Gmail code is %@.\n1. Tap “Copy code”.\n2. Go back to Gmail, to the same forwarding screen.\n3. Paste the code in the confirmation box and tap “Verify”. If you don't see the box, reload the page.";
 "correosGuia.gmail.confirm.link" = "Gmail's confirmation link has arrived.\n1. Tap “Confirm on Google”. A Google page opens; if it asks you to confirm, tap “Confirm”.\n2. Come back to Yala for the next step.";
 "correosGuia.gmail.filter.title" = "Create a filter for your bank's alerts";
-"correosGuia.gmail.filter.detail" = "1. In Gmail, in Safari, tap the options button to the right of the search box (“Show search options”).\n2. In “From”, type your bank’s address and tap “Create filter”.\n3. Tick “Forward it to” and choose your Yala address.\n4. Tap “Create filter”.\nIf your bank writes from several addresses, repeat these steps for each one.";
+"correosGuia.gmail.filter.detail" = "1. In Gmail, in Safari, tap the options button to the right of the search box (“Show search options”).\n2. In “From”, type your bank’s address and tap “Create filter”.\n3. Check “Forward it to” and choose your Yala address.\n4. Tap “Create filter”.\nIf your bank writes from several addresses, repeat these steps for each one.";
 
 "correosGuia.rule.title" = "Create a rule for your bank's alerts";
 "correosGuia.outlook.rule.detail" = "1. Tap “Open Outlook”. Outlook opens in Safari, on the rules section. Sign in if it asks you to.\n2. Tap “Add new rule” and give it a name, for example “Yala”.\n3. For the condition, choose “From” and type your bank's address.\n4. For the action, choose “Forward to” and paste your Yala address.\n5. Tap “Save”.";
