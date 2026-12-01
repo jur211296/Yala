@@ -216,18 +216,9 @@
 "yalaAI.onboarding.step4.focusSaverQuote" = "Reduz 10%% nos restaurantes: poupas %@ por mês.";
 "yalaAI.onboarding.step4.focusCautiousQuote" = "Atenção: vais mais rápido que o mês passado nas entregas.";
 
-"onboarding.startUsingYala" = "Começar a usar o Yala";
 
 // onboarding-restyle iter1
 "onboarding.balanceGuideHint" = "Guiamos-te passo a passo";
-"onboarding.balanceManualOption" = "Conheço o meu saldo";
-"onboarding.balanceManualHint" = "Introduzes manualmente";
-"onboarding.balanceGuidedIncompleteHint" = "Ainda não terminaste o cálculo. Toca para retomar.";
-"onboarding.privacyLocalShort" = "Dados na tua conta";
-"onboarding.privacyNoTrackingShort" = "Sem rastreio nem anúncios";
-"onboarding.privacyIcloudShort" = "Acesso com a tua conta";
-"onboarding.privacyAIShort" = "IA através do nosso servidor";
-"onboarding.privacyAIDetail" = "Tu decides se a queres usar";
 
 "stats.sankey.subtitle" = "Distribuição do fluxo";
 
@@ -1995,27 +1986,17 @@
 "onboarding.accountBalanceHintCreditCard" = "O que gastaste com este cartão até hoje. Não precisa ser exato, podes ajustá-lo depois.";
 "onboarding.accountBalanceHintGeneral" = "Pensa em quanto dinheiro tens disponível hoje somando todos os teus meios de pagamento. Uma estimativa serve.";
 "onboarding.accountBalanceHintSavings" = "O total que tens poupado nesta conta. Não precisa ser exato, podes ajustá-lo depois.";
-"onboarding.accountBalanceLabel" = "Saldo inicial";
 "onboarding.accountBalanceLearnMore" = "Vamos calcular o teu saldo juntos";
 "onboarding.accountBalanceSkipHint" = "Se não sabes, deixa em 0 e ajusta depois na conta.";
-"onboarding.accountCurrencyLabel" = "Moeda da conta";
 "onboarding.accountImportTip" = "Em Definições > Importar podes importar registos para qualquer conta.";
 "onboarding.accountMoreTip" = "Podes adicionar mais contas quando quiseres. Cria pelo menos uma por moeda se usas várias.";
-"onboarding.accountNameLabel" = "Nome da conta";
-"onboarding.accountNamePlaceholder" = "Ex.: A minha conta principal";
 "onboarding.accountSubtitle" = "Uma conta representa onde guardas o teu dinheiro. Cada conta tem uma única moeda.";
 "onboarding.accountTitle" = "A tua primeira conta";
 "onboarding.accountType.cashHint" = "Notas e moedas que tens contigo";
 "onboarding.accountType.checkingHint" = "A tua conta bancária do dia a dia";
 "onboarding.accountType.creditHint" = "O que compras com ele e ainda deves ao banco";
 "onboarding.accountType.savingsHint" = "Onde guardas as tuas poupanças";
-"onboarding.accountType.subtitle" = "Escolhe a conta com que começas. Depois podes adicionar mais no teu perfil.";
-"onboarding.accountType.title" = "Onde está o teu dinheiro?";
 "onboarding.accountTypeLabel" = "Tipo de conta";
-"onboarding.accounts.single" = "Tudo junto numa só conta";
-"onboarding.accounts.singleDesc" = "Uma conta principal por moeda onde incluis todo o teu dinheiro";
-"onboarding.balance.subtitle" = "Um valor aproximado chega. Não sabes? Escreve 0 e ajusta depois.";
-"onboarding.balance.title" = "Quanto tens nesta conta?";
 "onboarding.budgetAmountLabel" = "Montante mensal";
 "onboarding.budgetAmountPlaceholder" = "Ex.: 500";
 "onboarding.budgetCategoryLabel" = "Em que categoria?";
@@ -2064,29 +2045,11 @@
 "onboarding.calc.title" = "Ajudamos-te a calcular o teu saldo";
 "onboarding.calc.useBalance" = "Usar este saldo";
 "onboarding.calc.yourBalance" = "O teu saldo →";
-"onboarding.categories.viewSubs" = "Ver subcategorias";
-"onboarding.categoriesCustom" = "Categorias personalizadas";
-"onboarding.categoriesDefault" = "Categorias padrão";
-"onboarding.categoriesInfo" = "Cada categoria inclui subcategorias mais detalhadas. Podes vê-las e personalizá-las em Definições > Categorias.";
-"onboarding.categoriesNo" = "Sem categorias, eu crio as minhas";
-"onboarding.categoriesRecommended" = "Recomendado";
-"onboarding.categoriesSubtitle" = "Preparamos categorias comuns para ajudar a organizar as tuas despesas desde o primeiro dia.";
-"onboarding.categoriesTitle" = "Categorias para começar";
-"onboarding.categoriesYes" = "Começar com estas categorias";
 "onboarding.confirm.accountLabel" = "Conta";
 "onboarding.confirm.balanceLabel" = "Saldo";
 "onboarding.confirm.currencyLabel" = "Moeda";
 "onboarding.confirm.modeLabel" = "Modo";
-"onboarding.confirm.motivationDayToDay" = "O teu plano financeiro começa agora!";
-"onboarding.confirm.motivationExpenses" = "Pronto para entender os teus gastos!";
-"onboarding.confirm.motivationFullControl" = "Tudo sob controlo a partir de hoje!";
-"onboarding.confirm.title" = "Eis o teu Yala";
-"onboarding.currencyName.subtitleSeparate" = "Dá-lhe um nome e escolhe a moeda que usa.";
-"onboarding.currencyName.subtitleSingle" = "Vamos focar-nos na tua moeda mais importante. Esta será a conta onde geres o teu dinheiro.";
-"onboarding.currencyName.titleSeparate" = "Dá uma identidade à tua conta";
-"onboarding.currencyName.titleSingle" = "Vamos criar a tua conta principal";
 "onboarding.currencySubtitle" = "Seleciona a moeda que usas com mais frequência.";
-"onboarding.currencyTitle" = "Moeda principal";
 "onboarding.expensesOnlyDescAll" = "Despesas, receitas, transferências e saldos das tuas contas";
 "onboarding.expensesOnlyDescExpenses" = "Regista apenas o que gastas, sem complicações";
 "onboarding.expensesOnlyOptionAll" = "Controlo total";
@@ -2096,9 +2059,6 @@
 "onboarding.finish" = "Começar";
 "onboarding.languageSubtitle" = "O Yala ainda não está no idioma do teu dispositivo. Escolhe um: podes mudá-lo quando quiseres em Definições > Personalização.";
 "onboarding.languageTitle" = "Escolhe o teu idioma";
-"onboarding.nameHint" = "Pode ser o teu nome, apelido ou como preferires";
-"onboarding.nameLabel" = "Como queres que te chamemos?";
-"onboarding.namePlaceholder" = "O teu nome";
 "onboarding.notificationsDeselectAll" = "Desativar tudo";
 "onboarding.notificationsSelectAll" = "Ativar tudo";
 "onboarding.notificationsSkip" = "Agora não, obrigado";
@@ -2110,14 +2070,7 @@
 "onboarding.privacyLocal" = "Os teus dados financeiros ficam na tua conta";
 "onboarding.privacyNoTracking" = "Sem rastreio nem anúncios";
 "onboarding.privacySubtitle" = "Já podes começar a usar o Yala";
-"onboarding.privacyTitle" = "A tua privacidade";
 "onboarding.privacyTutorialsHint" = "Descobre os tutoriais e dicas do Yala";
-"onboarding.purpose.control" = "Gerir o meu dinheiro";
-"onboarding.purpose.controlDesc" = "Gastos, rendimentos e quanto tens";
-"onboarding.purpose.expenses" = "Só anotar os meus gastos";
-"onboarding.purpose.expensesDesc" = "Regista o que gastas e pronto";
-"onboarding.purpose.title" = "O que gostarias de fazer com o Yala?";
-"onboarding.recommended" = "Recomendada";
 "onboarding.secondaryHint" = "%d de %d selecionadas";
 "onboarding.secondarySubtitle" = "Usas outras moedas? Seleciona até 2 para ver taxas de câmbio.";
 "onboarding.secondaryTitle" = "Moedas secundárias";
@@ -2134,8 +2087,6 @@
 "onboarding.usageMode.fullControl" = "Saldo real";
 "onboarding.usageMode.fullControl.desc" = "Incluis tudo no teu saldo — contas, cartões e o que vai e vem com outras pessoas. O número que vês é o que realmente é teu.";
 "onboarding.usageMode.fullControl.quote" = "\"Quero um único número que conte tudo: o que tenho, o que devo e o que me devem\"";
-"onboarding.welcomeSubtitle" = "Só alguns passos para personalizar o Yala para ti.";
-"onboarding.welcomeTitle" = "Vamos organizar o teu dinheiro";
 "panel.accounts" = "Contas";
 "panel.aiConsentRequired" = "Ativa IA em Definições → Observações com IA";
 "panel.aiInsightsDescription" = "Comentários inteligentes sobre as tuas finanças";
@@ -5844,25 +5795,19 @@
 "welcome.mirrorRelaunch.privacyNote" = "É assim que o Yala se liga ao teu iCloud e os teus dados ficam sempre privados: mais ninguém os consegue ler, nem nós.";
 
 /* Onboarding purpose step: the choice can be changed later in Personalization (UX 2.2 L1-5) */
-"onboarding.purpose.changeLaterHint" = "Podes mudar quando quiseres em Definições > Personalização.";
 
 /* Onboarding currency step, expenses-only mode: title (UX 2.2 L1-11) */
-"onboarding.currencyName.titleExpenses" = "Em que moeda gastas?";
 
 /* Onboarding currency step, expenses-only mode: subtitle (UX 2.2 L1-11) */
-"onboarding.currencyName.subtitleExpenses" = "Os teus gastos ficam anotados nesta moeda. Se quiseres, muda o nome da conta.";
 
 /* UX 2.2 · L1UI (auditoría del onboarding, lote 1) */
 "onboarding.balanceGuided.title" = "Não sabes o teu saldo?";
 "onboarding.balanceGuided.subtitle" = "Toca aqui e ajudamos-te a calculá-lo";
 "onboarding.balance.placeholder" = "Ex.: 1500";
-"onboarding.balance.requiredHint" = "Escreve o teu saldo (ou 0) para continuar";
-"onboarding.progress.step" = "Passo **%1$lld** de %2$lld";
 "onboarding.calc.result.balance" = "O teu saldo";
 "onboarding.calc.result.available" = "O teu disponível";
 "onboarding.calc.creditCard.owed" = "Deves";
 "onboarding.calc.creditCard.formula" = "Limite **%1$@**  −  Disponível **%2$@**";
-"onboarding.accountName.allTogether" = "O meu dinheiro %@";
 "account.deleteConfirmTitle" = "Eliminar “%@”?";
 "account.deleteConfirmMessageEmpty" = "Esta conta não tem registos. Não é possível desfazer.";
 

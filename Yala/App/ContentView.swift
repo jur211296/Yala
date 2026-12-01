@@ -45,8 +45,8 @@ struct ContentView: View {
     /// presentación (molde showSignOutRelaunchCover). DARK en prod.
     @State private var showForceUpdateCover: Bool = false
     @State private var showInviteRecovery: Bool = false
-    /// Prefilled summary from iCloud restore (rama B). Pasado a OnboardingView
-    /// como `prefilledData`. Reseteado tras data wipe para evitar values stale.
+    /// Prefilled summary from iCloud restore (rama B). Lo pasaba al onboarding de pasos, retirado el 1-dic-2026.
+    /// Reseteado tras data wipe para evitar values stale.
     @State private var prefilledOnboardingData: ICloudAccountSummary?
     @State private var showSplash: Bool = true
     @State private var splashOpacity: Double = 1
@@ -1077,7 +1077,7 @@ struct ContentView: View {
                 case .onboarding:
                     prefilledOnboardingData = summary
                     showOnboarding = true
-                    // Parte F: el re-emit ocurre en el onComplete del OnboardingView
+                    // Parte F: el re-emit ocurre al terminar el alta (`onboardingCover`)
                     // (hasCompletedOnboarding=true ahí → reconnect, no re-oferta).
                 }
             },
@@ -1162,13 +1162,12 @@ struct ContentView: View {
         .environment(SessionState.shared)
     }
 
-    /// El onboarding de 8 pasos. Extraído del `body` a una property porque la cadena de ese `body` está en
-    /// el límite del type-checker: con este `OnboardingView` inline —medido cuando además llevaba el
-    /// callback de la card «Solo grupos», retirada el 2026-09-10— la compilación muere con «unable to
-    /// type-check this expression in reasonable time». Es el mismo motivo por el que la mitad de las
-    /// presentaciones de esta vista viven en `ViewModifier`s separados.
+    /// El alta. Extraído del `body` a una property porque la cadena de ese `body` está en el límite del type-checker:
+    /// con el onboarding de entonces inline —medido cuando además llevaba el callback de la card «Solo grupos»,
+    /// retirada el 2026-09-10— la compilación muere con «unable to type-check this expression in reasonable time». Es
+    /// el mismo motivo por el que la mitad de las presentaciones de esta vista viven en `ViewModifier`s separados.
     /// **Bienvenida 2.3 (Y23-04): el alta es la conversación de tres preguntas**, no el onboarding de ocho pasos (que
-    /// sigue vivo para la activación de Yala completo). Propone el nombre que trajo Google o Apple si hay sesión de
+    /// se retiró el 1-dic-2026). Propone el nombre que trajo Google o Apple si hay sesión de
     /// cuenta de Yala; con iCloud se escribe. Los efectos al terminar son los de siempre: es el mismo alta.
     @ViewBuilder
     private var onboardingCover: some View {
@@ -3351,7 +3350,7 @@ struct ContentView: View {
             return
         }
         #if DEBUG
-        // uitest: ir directo al OnboardingView (salta Welcome Hero/Chooser) para
+        // uitest: ir directo al alta (salta Welcome Hero/Chooser) para
         // testear el flujo de onboarding aislado.
         if UITestHooks.startAtOnboarding {
             showOnboarding = true

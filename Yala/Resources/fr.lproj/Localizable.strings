@@ -1761,11 +1761,6 @@
 
 // MARK: - Onboarding
 
-"onboarding.welcomeTitle" = "Organisons ton argent ensemble";
-"onboarding.welcomeSubtitle" = "Quelques étapes pour personnaliser Yala rien que pour toi.";
-"onboarding.nameLabel" = "Comment veux-tu qu'on t'appelle ?";
-"onboarding.namePlaceholder" = "Ton nom";
-"onboarding.currencyTitle" = "Devise principale";
 "onboarding.currencySubtitle" = "Sélectionne la devise que tu utilises le plus souvent.";
 "onboarding.secondaryTitle" = "Devises secondaires";
 "onboarding.secondarySubtitle" = "Utilises-tu d'autres devises ? Sélectionne jusqu'à 2 pour voir les taux de change.";
@@ -1773,19 +1768,11 @@
 "onboarding.periodTitle" = "Période par défaut";
 "onboarding.periodSubtitle" = "Quelle plage de temps préfères-tu voir à l'ouverture de l'application ?";
 "onboarding.finish" = "Commencer";
-"onboarding.startUsingYala" = "Commencer à utiliser Yala";
-"onboarding.categoriesTitle" = "Catégories pour commencer";
-"onboarding.categoriesSubtitle" = "Nous avons préparé des catégories courantes pour organiser tes dépenses dès le premier jour.";
-"onboarding.categoriesYes" = "Commencer avec ces catégories";
-"onboarding.categoriesNo" = "Sans catégories, je crée les miennes";
-"onboarding.categoriesRecommended" = "Recommandé";
-"onboarding.categoriesInfo" = "Chaque catégorie comprend des sous-catégories plus détaillées. Tu pourras les consulter et les personnaliser dans Réglages > Catégories.";
 "onboarding.notificationsTitle" = "On te prévient ?";
 "onboarding.notificationsSubtitle" = "Active les rappels qui te sont utiles. Tu peux les modifier à tout moment.";
 "onboarding.notificationsSkip" = "Pas maintenant, merci";
 "onboarding.notificationsSelectAll" = "Tout activer";
 "onboarding.notificationsDeselectAll" = "Tout désactiver";
-"onboarding.recommended" = "Recommandée";
 "onboarding.languageTitle" = "Choisis ta langue";
 "onboarding.languageSubtitle" = "Yala n'est pas encore disponible dans la langue de ton appareil. Choisis-en une : tu pourras la changer quand tu veux dans Réglages > Personnalisation.";
 
@@ -1806,21 +1793,14 @@
 "onboarding.usageMode.fullControl" = "Solde réel";
 "onboarding.usageMode.fullControl.quote" = "\"Je veux un seul chiffre qui compte tout : ce que j'ai, ce que je dois et ce qu'on me doit\"";
 "onboarding.usageMode.fullControl.desc" = "Tu inclus tout dans ton solde — comptes, cartes et ce qui va et vient avec d'autres personnes. Le chiffre que tu vois est ce qui est vraiment à toi.";
-"onboarding.privacyTitle" = "Ta confidentialité";
 "onboarding.privacySubtitle" = "Tu peux commencer à utiliser Yala";
 "onboarding.privacyLocal" = "Tes données financières sont stockées dans ton compte";
 "onboarding.privacyNoTracking" = "Ni suivi, ni publicité";
 "onboarding.privacyIcloud" = "Tu accèdes à tes données avec ton compte";
-"onboarding.categoriesDefault" = "Catégories par défaut";
-"onboarding.categoriesCustom" = "Catégories personnalisées";
 "onboarding.privacyTutorialsHint" = "Découvre les tutoriels et conseils de Yala";
 "onboarding.accountTitle" = "Ton premier compte";
 "onboarding.accountSubtitle" = "Un compte représente où tu gardes ton argent. Chaque compte a une seule devise.";
 "onboarding.accountTypeLabel" = "Type de compte";
-"onboarding.accountNameLabel" = "Nom du compte";
-"onboarding.accountNamePlaceholder" = "Ex : Mon compte principal";
-"onboarding.accountCurrencyLabel" = "Devise du compte";
-"onboarding.accountBalanceLabel" = "Solde initial";
 "onboarding.accountBalanceHint" = "Ton solde actuel approximatif. Courant : fonds disponibles. Épargne : ce que tu as épargné.";
 "onboarding.accountBalanceSkipHint" = "Si tu ne sais pas, laisse à 0 et ajuste plus tard dans le compte.";
 "onboarding.accountBalanceHintGeneral" = "Pense à combien d'argent tu as disponible aujourd'hui en comptant tous tes moyens de paiement. Une approximation suffit.";
@@ -1829,14 +1809,6 @@
 "onboarding.accountBalanceHintSavings" = "Le total que tu as épargné sur ce compte. Pas besoin d'être exact, tu pourras l'ajuster plus tard.";
 "onboarding.accountBalanceLearnMore" = "Calculons ton solde ensemble";
 "onboarding.balanceGuideHint" = "Nous te guidons étape par étape";
-"onboarding.balanceManualOption" = "Je connais mon solde";
-"onboarding.balanceManualHint" = "Tu le saisis toi-même";
-"onboarding.balanceGuidedIncompleteHint" = "Tu n'as pas terminé le calcul. Appuie pour le reprendre.";
-"onboarding.privacyLocalShort" = "Données dans ton compte";
-"onboarding.privacyNoTrackingShort" = "Sans suivi ni publicités";
-"onboarding.privacyIcloudShort" = "Accès avec ton compte";
-"onboarding.privacyAIShort" = "IA via notre serveur";
-"onboarding.privacyAIDetail" = "Tu décides si tu l'utilises";
 "onboarding.accountBalanceGuideTitle" = "Comment calculer mon solde ?";
 "onboarding.accountBalanceGuideIntro" = "Ton solde initial indique à Yala avec combien d'argent tu démarres. Pas besoin d'être exact au centime — une approximation suffit. Voici comment y réfléchir selon le type de compte que tu as choisi.";
 "onboarding.accountBalanceGuideGeneral" = "Si tu utilises un compte général pour regrouper tous tes moyens de paiement dans une devise, ton solde reflète combien d'argent tu as disponible.\n\nPour le calculer, additionne tout : comptes courants, épargne, espèces. Si tu as des dépenses en cours sur des cartes de crédit, tu peux les soustraire pour une image plus précise — ou suivre chaque carte comme un compte séparé plus tard.\n\nCe chiffre final est ton solde initial.";
@@ -1902,38 +1874,17 @@
 "onboarding.budgetMoreTip" = "Tu peux créer d'autres budgets ou modifier les existants dans Planification > Budgets.";
 "onboarding.budgetPreviewLabel" = "Voici à quoi ressemblera ton budget";
 // Purpose step (binary)
-"onboarding.purpose.title" = "Que voudrais-tu faire avec Yala ?";
-"onboarding.purpose.expenses" = "Juste noter mes dépenses";
-"onboarding.purpose.expensesDesc" = "Enregistre ce que tu dépenses et c'est tout";
-"onboarding.purpose.control" = "Gérer mon argent";
-"onboarding.purpose.controlDesc" = "Dépenses, revenus et combien tu as";
 // Accounts step (binary)
-"onboarding.accounts.single" = "Tout ensemble sur un seul compte";
-"onboarding.accounts.singleDesc" = "Un compte principal par devise où tu inclus tout ton argent";
 // Account type step
-"onboarding.accountType.title" = "Où est ton argent ?";
-"onboarding.accountType.subtitle" = "Choisis le compte avec lequel tu commences. Tu pourras en ajouter d'autres dans ton profil.";
 "onboarding.accountType.checkingHint" = "Ton compte bancaire du quotidien";
 "onboarding.accountType.savingsHint" = "Là où tu gardes tes économies";
 "onboarding.accountType.creditHint" = "Ce que tu achètes avec et que tu dois encore à la banque";
 "onboarding.accountType.cashHint" = "Billets et pièces que tu as sur toi";
 // Name hint
-"onboarding.nameHint" = "Ça peut être ton prénom, surnom ou ce que tu préfères";
-"onboarding.categories.viewSubs" = "Voir les sous-catégories";
-"onboarding.currencyName.titleSingle" = "Créons ton compte principal";
-"onboarding.currencyName.subtitleSingle" = "Concentrons-nous sur ta devise la plus importante. Ce sera le compte où tu gères ton argent.";
-"onboarding.currencyName.titleSeparate" = "Donne une identité à ton compte";
-"onboarding.currencyName.subtitleSeparate" = "Donne-lui un nom et choisis la devise qu'il utilise.";
-"onboarding.balance.title" = "Combien as-tu sur ce compte ?";
-"onboarding.balance.subtitle" = "Une estimation suffit. Tu ne sais pas ? Écris 0 et ajuste plus tard.";
-"onboarding.confirm.title" = "Voici ton Yala";
 "onboarding.confirm.accountLabel" = "Compte";
 "onboarding.confirm.currencyLabel" = "Devise";
 "onboarding.confirm.balanceLabel" = "Solde";
 "onboarding.confirm.modeLabel" = "Mode";
-"onboarding.confirm.motivationExpenses" = "Prêt à comprendre tes dépenses !";
-"onboarding.confirm.motivationDayToDay" = "Ton plan financier commence maintenant !";
-"onboarding.confirm.motivationFullControl" = "Tout sous contrôle dès aujourd'hui !";
 "onboarding.tutorialsTitle" = "Apprends à utiliser Yala";
 "onboarding.tutorialsSubtitle" = "Des guides courts pour tirer le meilleur de tes finances";
 "onboarding.tutorialsExplore" = "Explorer les tutoriels";
@@ -6596,25 +6547,19 @@
 "welcome.mirrorRelaunch.privacyNote" = "C'est ainsi que Yala se connecte à ton iCloud et que tes données restent toujours privées : personne d'autre ne peut les lire, pas même nous.";
 
 /* Onboarding purpose step: the choice can be changed later in Personalization (UX 2.2 L1-5) */
-"onboarding.purpose.changeLaterHint" = "Tu pourras le changer quand tu veux dans Réglages > Personnalisation.";
 
 /* Onboarding currency step, expenses-only mode: title (UX 2.2 L1-11) */
-"onboarding.currencyName.titleExpenses" = "Dans quelle devise dépenses-tu ?";
 
 /* Onboarding currency step, expenses-only mode: subtitle (UX 2.2 L1-11) */
-"onboarding.currencyName.subtitleExpenses" = "Tes dépenses sont notées dans cette devise. Si tu veux, renomme le compte.";
 
 /* UX 2.2 · L1UI (auditoría del onboarding, lote 1) */
 "onboarding.balanceGuided.title" = "Tu ne connais pas ton solde ?";
 "onboarding.balanceGuided.subtitle" = "Touche ici, on t'aide à le calculer";
 "onboarding.balance.placeholder" = "Ex. 1500";
-"onboarding.balance.requiredHint" = "Saisis ton solde (ou 0) pour continuer";
-"onboarding.progress.step" = "Étape **%1$lld** sur %2$lld";
 "onboarding.calc.result.balance" = "Ton solde";
 "onboarding.calc.result.available" = "Ton disponible";
 "onboarding.calc.creditCard.owed" = "Tu dois";
 "onboarding.calc.creditCard.formula" = "Limite **%1$@**  −  Disponible **%2$@**";
-"onboarding.accountName.allTogether" = "Mon argent %@";
 "account.deleteConfirmTitle" = "Supprimer « %@ » ?";
 "account.deleteConfirmMessageEmpty" = "Ce compte n'a aucun enregistrement. Cette action est irréversible.";
 

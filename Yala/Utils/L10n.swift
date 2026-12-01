@@ -6700,21 +6700,6 @@ enum L10n {
     // MARK: - Onboarding
 
     enum Onboarding {
-        static var welcomeTitle: String {
-            ls("onboarding.welcomeTitle", comment: "")
-        }
-        static var welcomeSubtitle: String {
-            ls("onboarding.welcomeSubtitle", comment: "")
-        }
-        static var nameLabel: String {
-            ls("onboarding.nameLabel", comment: "")
-        }
-        static var namePlaceholder: String {
-            ls("onboarding.namePlaceholder", comment: "")
-        }
-        static var currencyTitle: String {
-            ls("onboarding.currencyTitle", comment: "")
-        }
         static var currencySubtitle: String {
             ls("onboarding.currencySubtitle", comment: "")
         }
@@ -6736,27 +6721,6 @@ enum L10n {
         static var finish: String {
             ls("onboarding.finish", comment: "")
         }
-        static var startUsingYala: String {
-            ls("onboarding.startUsingYala", comment: "")
-        }
-        static var categoriesTitle: String {
-            ls("onboarding.categoriesTitle", comment: "")
-        }
-        static var categoriesSubtitle: String {
-            ls("onboarding.categoriesSubtitle", comment: "")
-        }
-        static var categoriesYes: String {
-            ls("onboarding.categoriesYes", comment: "")
-        }
-        static var categoriesNo: String {
-            ls("onboarding.categoriesNo", comment: "")
-        }
-        static var categoriesRecommended: String {
-            ls("onboarding.categoriesRecommended", comment: "")
-        }
-        static var categoriesInfo: String {
-            ls("onboarding.categoriesInfo", comment: "")
-        }
         static var notificationsTitle: String {
             ls("onboarding.notificationsTitle", comment: "")
         }
@@ -6771,9 +6735,6 @@ enum L10n {
         }
         static var notificationsDeselectAll: String {
             ls("onboarding.notificationsDeselectAll", comment: "")
-        }
-        static var recommended: String {
-            ls("onboarding.recommended", comment: "")
         }
         static var languageTitle: String {
             ls("onboarding.languageTitle", comment: "")
@@ -6810,13 +6771,10 @@ enum L10n {
         static var usageModeFullControl: String { ls("onboarding.usageMode.fullControl", comment: "") }
         static var usageModeFullControlQuote: String { ls("onboarding.usageMode.fullControl.quote", comment: "") }
         static var usageModeFullControlDesc: String { ls("onboarding.usageMode.fullControl.desc", comment: "") }
-        static var privacyTitle: String { ls("onboarding.privacyTitle", comment: "") }
         static var privacySubtitle: String { ls("onboarding.privacySubtitle", comment: "") }
         static var privacyLocal: String { ls("onboarding.privacyLocal", comment: "") }
         static var privacyNoTracking: String { ls("onboarding.privacyNoTracking", comment: "") }
         static var privacyIcloud: String { ls("onboarding.privacyIcloud", comment: "") }
-        static var categoriesDefault: String { ls("onboarding.categoriesDefault", comment: "") }
-        static var categoriesCustom: String { ls("onboarding.categoriesCustom", comment: "") }
         static var privacyTutorialsHint: String { ls("onboarding.privacyTutorialsHint", comment: "") }
         static var tutorialsTitle: String { ls("onboarding.tutorialsTitle", comment: "") }
         static var tutorialsSubtitle: String { ls("onboarding.tutorialsSubtitle", comment: "") }
@@ -6827,10 +6785,6 @@ enum L10n {
         static var accountTitle: String { ls("onboarding.accountTitle", comment: "") }
         static var accountSubtitle: String { ls("onboarding.accountSubtitle", comment: "") }
         static var accountTypeLabel: String { ls("onboarding.accountTypeLabel", comment: "") }
-        static var accountNameLabel: String { ls("onboarding.accountNameLabel", comment: "") }
-        static var accountNamePlaceholder: String { ls("onboarding.accountNamePlaceholder", comment: "") }
-        static var accountCurrencyLabel: String { ls("onboarding.accountCurrencyLabel", comment: "") }
-        static var accountBalanceLabel: String { ls("onboarding.accountBalanceLabel", comment: "") }
         static var accountBalanceHint: String { ls("onboarding.accountBalanceHint", comment: "") }
         static var accountBalanceSkipHint: String { ls("onboarding.accountBalanceSkipHint", comment: "") }
         static var accountBalanceHintGeneral: String { ls("onboarding.accountBalanceHintGeneral", comment: "") }
@@ -6839,22 +6793,10 @@ enum L10n {
         static var accountBalanceHintSavings: String { ls("onboarding.accountBalanceHintSavings", comment: "") }
         static var accountBalanceLearnMore: String { ls("onboarding.accountBalanceLearnMore", comment: "") }
         static var balanceGuideHint: String { ls("onboarding.balanceGuideHint", comment: "") }
-        static var balanceManualOption: String { ls("onboarding.balanceManualOption", comment: "") }
-        static var balanceManualHint: String { ls("onboarding.balanceManualHint", comment: "") }
-        static var balanceGuidedIncompleteHint: String { ls("onboarding.balanceGuidedIncompleteHint", comment: "") }
         // UX 2.2 · L1UI (pasada UI del lote 1)
         static var balanceGuidedTitle: String { ls("onboarding.balanceGuided.title", comment: "") }
         static var balanceGuidedSubtitle: String { ls("onboarding.balanceGuided.subtitle", comment: "") }
         static var balancePlaceholder: String { ls("onboarding.balance.placeholder", comment: "") }
-        static var balanceRequiredHint: String { ls("onboarding.balance.requiredHint", comment: "") }
-        /// «Paso **N** de M», con el número en markdown para pintarlo en negrita.
-        static var progressStepFormat: String { ls("onboarding.progress.step", comment: "") }
-        static var accountNameAllTogetherFormat: String { ls("onboarding.accountName.allTogether", comment: "") }
-        static var privacyLocalShort: String { ls("onboarding.privacyLocalShort", comment: "") }
-        static var privacyNoTrackingShort: String { ls("onboarding.privacyNoTrackingShort", comment: "") }
-        static var privacyIcloudShort: String { ls("onboarding.privacyIcloudShort", comment: "") }
-        static var privacyAIShort: String { ls("onboarding.privacyAIShort", comment: "") }
-        static var privacyAIDetail: String { ls("onboarding.privacyAIDetail", comment: "") }
         static var accountBalanceGuideTitle: String { ls("onboarding.accountBalanceGuideTitle", comment: "") }
         static var accountBalanceGuideIntro: String { ls("onboarding.accountBalanceGuideIntro", comment: "") }
         static var accountBalanceGuideGeneral: String { ls("onboarding.accountBalanceGuideGeneral", comment: "") }
@@ -6916,50 +6858,16 @@ enum L10n {
         static var accountImportTip: String { ls("onboarding.accountImportTip", comment: "") }
         static var accountMoreTip: String { ls("onboarding.accountMoreTip", comment: "") }
 
-        // Purpose step (binary: solo gastos vs control)
-        static var purposeTitle: String { ls("onboarding.purpose.title", comment: "") }
-        static var purposeExpenses: String { ls("onboarding.purpose.expenses", comment: "") }
-        static var purposeExpensesDesc: String { ls("onboarding.purpose.expensesDesc", comment: "") }
-        static var purposeControl: String { ls("onboarding.purpose.control", comment: "") }
-        static var purposeControlDesc: String { ls("onboarding.purpose.controlDesc", comment: "") }
-        /// Que el modo se cambia luego (UX 2.2 · L1-5): quita el miedo a equivocarse al elegir.
-        static var purposeChangeLaterHint: String { ls("onboarding.purpose.changeLaterHint", comment: "") }
-        // «Todo junto en una sola cuenta»: primera opción del paso «¿Dónde está tu dinero?» (UX 2.2 · L1-9).
-        static var accountsSingle: String { ls("onboarding.accounts.single", comment: "") }
-        static var accountsSingleDesc: String { ls("onboarding.accounts.singleDesc", comment: "") }
         // «¿Dónde está tu dinero?»: una sola cuenta o un tipo de cuenta (antes, dos pasos)
-        static var accountTypeTitle: String { ls("onboarding.accountType.title", comment: "") }
-        static var accountTypeSubtitle: String { ls("onboarding.accountType.subtitle", comment: "") }
         static var accountTypeCheckingHint: String { ls("onboarding.accountType.checkingHint", comment: "") }
         static var accountTypeSavingsHint: String { ls("onboarding.accountType.savingsHint", comment: "") }
         static var accountTypeCreditHint: String { ls("onboarding.accountType.creditHint", comment: "") }
         static var accountTypeCashHint: String { ls("onboarding.accountType.cashHint", comment: "") }
-        // Name hint
-        static var nameHint: String { ls("onboarding.nameHint", comment: "") }
-        // Categories subcategory view
-        static var categoriesViewSubs: String { ls("onboarding.categories.viewSubs", comment: "") }
-        // (v1 goal/style/accountGuided keys removed — unused in v2)
-        // Currency + Name step (adaptive by account organization)
-        static var currencyNameTitleSingle: String { ls("onboarding.currencyName.titleSingle", comment: "") }
-        static var currencyNameSubtitleSingle: String { ls("onboarding.currencyName.subtitleSingle", comment: "") }
-        static var currencyNameTitleSeparate: String { ls("onboarding.currencyName.titleSeparate", comment: "") }
-        static var currencyNameSubtitleSeparate: String { ls("onboarding.currencyName.subtitleSeparate", comment: "") }
-        /// «Solo gastos» tiene su propio copy (UX 2.2 · L1-11): el de una sola cuenta habla de «llevar el control»,
-        /// justo lo que esa persona acaba de decir que no quiere.
-        static var currencyNameTitleExpenses: String { ls("onboarding.currencyName.titleExpenses", comment: "") }
-        static var currencyNameSubtitleExpenses: String { ls("onboarding.currencyName.subtitleExpenses", comment: "") }
-        // Balance step
-        static var balanceTitle: String { ls("onboarding.balance.title", comment: "") }
-        static var balanceSubtitle: String { ls("onboarding.balance.subtitle", comment: "") }
         // Confirmation step
-        static var confirmTitle: String { ls("onboarding.confirm.title", comment: "") }
         static var confirmAccountLabel: String { ls("onboarding.confirm.accountLabel", comment: "") }
         static var confirmCurrencyLabel: String { ls("onboarding.confirm.currencyLabel", comment: "") }
         static var confirmBalanceLabel: String { ls("onboarding.confirm.balanceLabel", comment: "") }
         static var confirmModeLabel: String { ls("onboarding.confirm.modeLabel", comment: "") }
-        static var confirmMotivationExpenses: String { ls("onboarding.confirm.motivationExpenses", comment: "") }
-        static var confirmMotivationDayToDay: String { ls("onboarding.confirm.motivationDayToDay", comment: "") }
-        static var confirmMotivationFullControl: String { ls("onboarding.confirm.motivationFullControl", comment: "") }
 
         // Quick Budget step
         static var budgetTitle: String { ls("onboarding.budgetTitle", comment: "") }

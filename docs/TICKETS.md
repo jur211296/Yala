@@ -46,6 +46,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (222)
 
 | id | status | path |
+| 2026-12-01-retirar-onboarding-viejo-y-paso-5-del-mazo | done | tickets/done/2026-12-01-retirar-onboarding-viejo-y-paso-5-del-mazo.md |
 | 2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales | done | tickets/done/2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales.md |
 | 2026-12-01-paginas-legales-nl-pl-ja-zh-y-enlaces-del-pie | done | tickets/done/2026-12-01-paginas-legales-nl-pl-ja-zh-y-enlaces-del-pie.md |
 | 2026-11-30-dividir-boleta-bugs-qa-guiado-2-3 | done | tickets/done/2026-11-30-dividir-boleta-bugs-qa-guiado-2-3.md |

@@ -217,10 +217,11 @@ struct PanelView: View {
         }
     }
 
-    /// Paso 5 (Y23-13): si ya vio el onboarding de Grupos, el paso se da por hecho y un aviso lo dice; si no, su
-    /// onboarding como página del tutorial.
+    /// Paso 5 (Y23-13): si ya conoce Grupos (vio su onboarding o está en un grupo), el paso se da por hecho y un aviso
+    /// lo dice; si no, su onboarding como página del tutorial.
     private func startGroupsStep() {
-        switch GroupsTutorialLogic.entry(hasShownGroupsOnboarding: appPreferences.hasShownGroupsOnboarding) {
+        switch GroupsTutorialLogic.entry(hasShownGroupsOnboarding: appPreferences.hasShownGroupsOnboarding,
+                                         groupCount: setupGroupCount()) {
         case .alreadySeen:
             SetupChecklistManager.shared.markCompleted(.groups)
             SavedRecordNotice.showInfo(message: L10n.PrimerosPasos23.Groups.alreadySeen)
@@ -490,6 +491,9 @@ struct PanelView: View {
         .placeGuidePanelHost(isPageShown: isRootPageShown)
         // Paso 5 (Y23-13): «Tus grupos, a un toque» al volver de crear o unirse a un grupo.
         .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+        // Lo que la persona hizo en otra pestaña (unirse a un grupo, crearlo) da pasos por hechos al volver: el Panel
+        // sigue montado y su `onAppear` no vuelve a correr (card del paso 5, 1-dic-2026).
+        .modifier(SetupStepsRedetectOnShow(isPageShown: isRootPageShown, detect: detectSetupSteps))
         // Panel progresivo: lo que el mazo abre o cierra cambia las secciones que se pintan, y los consejos de TipKit.
         .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
         .onAppear {
@@ -1199,5 +1203,22 @@ private struct PanelAccountAlertOpening: ViewModifier {
             print("PanelAccountAlertOpening: Error: \(error)")
             #endif
         }
+    }
+}
+
+/// Vuelve a mirar qué pasos de Primeros pasos ya cumplen los datos cada vez que el Panel se ve. La página del Panel sigue
+/// montada al cambiar de pestaña, así que su `onAppear` no corre al volver, y los grupos no están en
+/// `setupDetectionKey`: quien se unía a un grupo desde Grupos volvía al Panel con el paso 5 por hacer.
+private struct SetupStepsRedetectOnShow: ViewModifier {
+    let isPageShown: Bool
+    let detect: () -> Void
+
+    func body(content: Content) -> some View {
+        content.onChange(of: isPageShown) { _, shown in redetect(shown) }
+    }
+
+    private func redetect(_ shown: Bool) {
+        guard shown else { return }
+        detect()
     }
 }

@@ -238,13 +238,12 @@ struct FullModeActivationView: View {
                 onRetry: {},
                 onLeave: { cancelActivation() })
         case .legacyOnboarding:
-            OnboardingView(
-                prefilledData: prefilledSummary,
-                backgroundStyle: .themedPanel,
-                mode: .fullActivation,
-                onCancel: { onComplete() },
-                onComplete: { completeFullActivation() })
-            .onAppear { cleanupResidualGeneralAccount() }
+            // Con la sesión privada ya viva no hay nada que activar. Hasta el 1-dic-2026 montaba el onboarding de
+            // pasos, que se retiró: la hoja solo se abre sin sesión privada (`ContentView`, `.presentFullModeActivation`,
+            // y con ella abre la vuelta), así que aquí solo se llega si la sesión nace entre la petición y el montaje.
+            // Se cierra sin tocar nada, como hacía su «Cancelar».
+            Color.clear
+                .onAppear { onComplete() }
         }
     }
 

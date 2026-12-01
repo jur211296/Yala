@@ -115,8 +115,8 @@ struct Bienvenida23PasosPlanificacionTests {
 
     /// Ficha: «Con el flag en sí, el paso se salta».
     @Test func groups_alreadySeen_skipsTheTutorial() {
-        #expect(GroupsTutorialLogic.entry(hasShownGroupsOnboarding: true) == .alreadySeen)
-        #expect(GroupsTutorialLogic.entry(hasShownGroupsOnboarding: false) == .showTutorial)
+        #expect(GroupsTutorialLogic.entry(hasShownGroupsOnboarding: true, groupCount: 0) == .alreadySeen)
+        #expect(GroupsTutorialLogic.entry(hasShownGroupsOnboarding: false, groupCount: 0) == .showTutorial)
     }
 
     /// Ficha: «en no, crea o se une y queda marcado». Omitir antes del consentimiento o volver atrás no lo marca.

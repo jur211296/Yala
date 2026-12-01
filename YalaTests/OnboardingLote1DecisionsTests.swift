@@ -17,14 +17,9 @@ import Testing
 @Suite("UX 2.2 · L1-9 · «¿Dónde está tu dinero?»")
 struct OnboardingAccountChoiceLogicTests {
 
-    @Test("al entrar del alta nueva no hay nada elegido, y «Siguiente» espera")
+    @Test("al entrar del alta nueva no hay nada elegido")
     func freshEntry_hasNoChoice() {
         #expect(OnboardingAccountChoiceLogic.selectedChoice(mode: .fullControl, accountType: .general) == nil)
-        #expect(OnboardingNextEnablement.isNextDisabled(
-            step: .accountType, userName: "QA", accountName: "",
-            isAccountTypeValid: OnboardingAccountChoiceLogic.selectedChoice(
-                mode: .fullControl, accountType: .general) != nil,
-            initialBalanceText: ""))
     }
 
     @Test("«Todo junto» guarda lo mismo que «una sola cuenta» de antes")

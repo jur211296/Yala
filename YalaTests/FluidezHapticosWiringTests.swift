@@ -218,17 +218,6 @@ struct FluidezHapticosWiringTests {
 
     // MARK: - C4 · onboarding y pagos
 
-    @Test func onboarding_vibratesOnChoosingAdvancingAndFinishing() throws {
-        let lines = try Self.code("Yala/App/Views/Onboarding/OnboardingView.swift")
-        #expect(lines.contains("return Button(action: { DS.Haptic.selection(); action() }) {"))
-        #expect(lines.contains("DS.Haptic.light()"))
-        guard let save = Self.index(of: "try modelContext.save()", in: lines) else {
-            Issue.record("Sin el guardado del onboarding.")
-            return
-        }
-        #expect(lines[save + 1] == "DS.Haptic.success()", "Terminar el onboarding ya no vibra éxito tras guardar.")
-    }
-
     @Test func scheduledPayments_vibrateOnPaidSavedDeletedAndPaused() throws {
         let sheet = try Self.code("Yala/App/Views/Planning/Components/ScheduledPaymentPaidSheet.swift")
         #expect(sheet.contains("DS.Haptic.success()"), "Marcar pagado ya no vibra.")

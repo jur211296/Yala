@@ -63,9 +63,6 @@
 "accessibility.favoriteTemplates" = "Favourite templates";
 "accessibility.colorOption %@" = "Colour %@";
 "accessibility.selectColor" = "Select colour";
-"onboarding.welcomeTitle" = "Let's get your money organised";
-"onboarding.categoriesSubtitle" = "We've prepared common categories to help you organise your expenses from day one.";
-"onboarding.categoriesInfo" = "Each category includes more detailed subcategories. You can view and customise them in Settings > Categories.";
 "onboarding.expensesOnlySubtitle" = "Choose how you want to organise your money. You can change this later in Settings.";
 "image.errorNoConnection" = "No internet connection. You need a connection to analyse images.";
 "tips.section.organize" = "Organise your money";
@@ -281,18 +278,9 @@
 "yalaAI.onboarding.step4.focusSaverQuote" = "Cut restaurants by 10%% and save %@ a month.";
 "yalaAI.onboarding.step4.focusCautiousQuote" = "Heads up: you're pacing faster than last month on takeaway.";
 
-"onboarding.startUsingYala" = "Start using Yala";
 
 // onboarding-restyle iter1
 "onboarding.balanceGuideHint" = "We'll guide you step by step";
-"onboarding.balanceManualOption" = "I know my balance";
-"onboarding.balanceManualHint" = "Type it in yourself";
-"onboarding.balanceGuidedIncompleteHint" = "You haven't finished the calculation. Tap to pick it up again.";
-"onboarding.privacyLocalShort" = "Data in your account";
-"onboarding.privacyNoTrackingShort" = "No tracking or ads";
-"onboarding.privacyIcloudShort" = "Access with your account";
-"onboarding.privacyAIShort" = "AI through our server";
-"onboarding.privacyAIDetail" = "You decide whether to use it";
 
 "stats.sankey.subtitle" = "Flow distribution";
 
@@ -2026,27 +2014,17 @@
 "onboarding.accountBalanceHintCreditCard" = "What you've spent with this card so far. It doesn't need to be exact — you can adjust it later.";
 "onboarding.accountBalanceHintGeneral" = "Think about how much money you have available today across all your payment methods. A rough estimate is fine.";
 "onboarding.accountBalanceHintSavings" = "The total you have saved in this account. It doesn't need to be exact — you can adjust it later.";
-"onboarding.accountBalanceLabel" = "Initial balance";
 "onboarding.accountBalanceLearnMore" = "Let's figure out your balance together";
 "onboarding.accountBalanceSkipHint" = "If you don't know, leave it at 0 and adjust later in the account.";
-"onboarding.accountCurrencyLabel" = "Account currency";
 "onboarding.accountImportTip" = "In Settings > Import you can import records to any of your accounts.";
 "onboarding.accountMoreTip" = "You can add more accounts anytime. Create at least one per currency if you use multiple.";
-"onboarding.accountNameLabel" = "Account name";
-"onboarding.accountNamePlaceholder" = "E.g.: My main account";
 "onboarding.accountSubtitle" = "An account represents where you keep your money. Each account has a single currency.";
 "onboarding.accountTitle" = "Your first account";
 "onboarding.accountType.cashHint" = "Bills and coins you have on hand";
 "onboarding.accountType.checkingHint" = "Your everyday bank account";
 "onboarding.accountType.creditHint" = "What you buy with it and still owe the bank";
 "onboarding.accountType.savingsHint" = "Where you keep your savings";
-"onboarding.accountType.subtitle" = "Choose the account you'll start with. You can add more in your profile later.";
-"onboarding.accountType.title" = "Where's your money?";
 "onboarding.accountTypeLabel" = "Account type";
-"onboarding.accounts.single" = "Everything together in one account";
-"onboarding.accounts.singleDesc" = "One main account per currency where you include all your money";
-"onboarding.balance.subtitle" = "An estimate is fine. Not sure? Enter 0 and adjust it later.";
-"onboarding.balance.title" = "How much do you have in this account?";
 "onboarding.budgetAmountLabel" = "Monthly amount";
 "onboarding.budgetAmountPlaceholder" = "E.g.: 500";
 "onboarding.budgetCategoryLabel" = "Which category?";
@@ -2095,27 +2073,11 @@
 "onboarding.calc.title" = "We'll help you calculate your balance";
 "onboarding.calc.useBalance" = "Use this balance";
 "onboarding.calc.yourBalance" = "Your balance →";
-"onboarding.categories.viewSubs" = "View subcategories";
-"onboarding.categoriesCustom" = "Custom categories";
-"onboarding.categoriesDefault" = "Default categories";
-"onboarding.categoriesNo" = "No categories, I'll make my own";
-"onboarding.categoriesRecommended" = "Recommended";
-"onboarding.categoriesTitle" = "Categories to start";
-"onboarding.categoriesYes" = "Start with these categories";
 "onboarding.confirm.accountLabel" = "Account";
 "onboarding.confirm.balanceLabel" = "Balance";
 "onboarding.confirm.currencyLabel" = "Currency";
 "onboarding.confirm.modeLabel" = "Mode";
-"onboarding.confirm.motivationDayToDay" = "Your financial plan starts now!";
-"onboarding.confirm.motivationExpenses" = "Ready to understand your spending!";
-"onboarding.confirm.motivationFullControl" = "Everything under control from today!";
-"onboarding.confirm.title" = "Here's your Yala setup";
-"onboarding.currencyName.subtitleSeparate" = "Give it a name and choose the currency it uses.";
-"onboarding.currencyName.subtitleSingle" = "Let's focus on your most important currency. This will be the account where you track your money.";
-"onboarding.currencyName.titleSeparate" = "Give your account an identity";
-"onboarding.currencyName.titleSingle" = "Let's create your main account";
 "onboarding.currencySubtitle" = "Select the currency you use most frequently.";
-"onboarding.currencyTitle" = "Your main currency";
 "onboarding.expensesOnlyDescAll" = "Expenses, income, transfers and account balances";
 "onboarding.expensesOnlyDescExpenses" = "Track only what you spend, no complications";
 "onboarding.expensesOnlyOptionAll" = "Full control";
@@ -2124,9 +2086,6 @@
 "onboarding.finish" = "Let's Go";
 "onboarding.languageSubtitle" = "Yala isn't available in your device's language yet. Pick one: you can change it anytime in Settings > Personalization.";
 "onboarding.languageTitle" = "Choose your language";
-"onboarding.nameHint" = "It can be your name, nickname, or whatever you prefer";
-"onboarding.nameLabel" = "What should we call you?";
-"onboarding.namePlaceholder" = "Your name";
 "onboarding.notificationsDeselectAll" = "Disable all";
 "onboarding.notificationsSelectAll" = "Enable all";
 "onboarding.notificationsSkip" = "Not now, thanks";
@@ -2138,14 +2097,7 @@
 "onboarding.privacyLocal" = "Your financial data is stored in your account";
 "onboarding.privacyNoTracking" = "No tracking or ads";
 "onboarding.privacySubtitle" = "You're ready to start using Yala";
-"onboarding.privacyTitle" = "Your privacy";
 "onboarding.privacyTutorialsHint" = "Discover Yala's tutorials and tips";
-"onboarding.purpose.control" = "Manage my money";
-"onboarding.purpose.controlDesc" = "Expenses, income, and how much you have";
-"onboarding.purpose.expenses" = "Just track my expenses";
-"onboarding.purpose.expensesDesc" = "Record what you spend and that's it";
-"onboarding.purpose.title" = "What would you like to do with Yala?";
-"onboarding.recommended" = "Recommended";
 "onboarding.secondaryHint" = "%d of %d selected";
 "onboarding.secondarySubtitle" = "Do you use other currencies? Select up to 2 to see exchange rates.";
 "onboarding.secondaryTitle" = "Secondary currencies";
@@ -2162,7 +2114,6 @@
 "onboarding.usageMode.fullControl" = "Real balance";
 "onboarding.usageMode.fullControl.desc" = "You include everything in your balance — accounts, cards and what comes and goes with other people. The number you see is what's truly yours.";
 "onboarding.usageMode.fullControl.quote" = "\"I want a single number that counts everything: what I have, what I owe and what I'm owed\"";
-"onboarding.welcomeSubtitle" = "Just a few steps to set up Yala for you.";
 "panel.accounts" = "Accounts";
 "panel.aiConsentRequired" = "Enable AI in Settings → AI Observations";
 "panel.aiInsightsDescription" = "Smart comments about your finances";
@@ -5839,25 +5790,19 @@
 "welcome.mirrorRelaunch.privacyNote" = "That's how Yala connects to your iCloud and keeps your data private: nobody else can read it, not even us.";
 
 /* Onboarding purpose step: the choice can be changed later in Personalization (UX 2.2 L1-5) */
-"onboarding.purpose.changeLaterHint" = "You can change this anytime in Settings > Personalization.";
 
 /* Onboarding currency step, expenses-only mode: title (UX 2.2 L1-11) */
-"onboarding.currencyName.titleExpenses" = "What currency do you spend in?";
 
 /* Onboarding currency step, expenses-only mode: subtitle (UX 2.2 L1-11) */
-"onboarding.currencyName.subtitleExpenses" = "Your expenses are recorded in this currency. You can rename the account if you like.";
 
 /* UX 2.2 · L1UI (auditoría del onboarding, lote 1) */
 "onboarding.balanceGuided.title" = "Don't know your balance?";
 "onboarding.balanceGuided.subtitle" = "Tap here and we'll help you work it out";
 "onboarding.balance.placeholder" = "e.g. 1500";
-"onboarding.balance.requiredHint" = "Enter your balance (or 0) to continue";
-"onboarding.progress.step" = "Step **%1$lld** of %2$lld";
 "onboarding.calc.result.balance" = "Your balance";
 "onboarding.calc.result.available" = "Your available";
 "onboarding.calc.creditCard.owed" = "You owe";
 "onboarding.calc.creditCard.formula" = "Limit **%1$@**  −  Available **%2$@**";
-"onboarding.accountName.allTogether" = "My money %@";
 "account.deleteConfirmTitle" = "Delete ‘%@’?";
 "account.deleteConfirmMessageEmpty" = "It has no records. This can't be undone.";
 

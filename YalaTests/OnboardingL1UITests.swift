@@ -4,7 +4,7 @@
 //
 //  La lógica de la pasada UI del lote 1 de la auditoría UX 2.2 (2026-10-13), variantes elegidas por Jürgen:
 //   · L1UI-3 la calculadora «Todo junto» dice qué suma y qué resta, y el total sale de esos mismos términos.
-//   · L1UI-8 la cuenta de «Todo junto» se llama «Mi dinero <Divisa>».
+//   (L1UI-8, el nombre de la primera cuenta, se fue con el onboarding de pasos el 1-dic-2026.)
 //
 
 import Foundation
@@ -65,46 +65,5 @@ struct BalanceCalculatorTermsLogicTests {
             .appendingPathComponent("Yala/App/Views/Shared/BalanceCalculatorSheet.swift"), encoding: .utf8)
         #expect(source.contains("BalanceCalculatorTermsLogic.total(generalTerms)"))
         #expect(!source.contains("bank + savings + cash - creditSpending"))
-    }
-}
-
-@Suite("UX 2.2 · L1UI-8 · el nombre de la primera cuenta")
-struct OnboardingAccountNameLogicTests {
-
-    private func name(_ mode: OnboardingUsageMode) -> String {
-        OnboardingAccountNameLogic.suggestedName(
-            mode: mode, accountTypeName: "Ahorros", currencyName: "Soles",
-            allTogetherFormat: "Mi dinero %@", expensesWord: "Gastos")
-    }
-
-    @Test("«Todo junto» se llama «Mi dinero Soles»")
-    func allTogether_isMyMoney() {
-        #expect(name(.dayToDay) == "Mi dinero Soles")
-    }
-
-    @Test("«Solo anotar mis gastos» sigue en «Gastos Soles»")
-    func expensesOnly_keepsExpenses() {
-        #expect(name(.expensesOnly) == "Gastos Soles")
-    }
-
-    @Test("cada cuenta por separado lleva su tipo")
-    func separate_keepsTheType() {
-        #expect(name(.fullControl) == "Ahorros Soles")
-    }
-
-    @Test("la clave de «Mi dinero» lleva la divisa en los 16 idiomas")
-    func allTogetherKey_hasThePlaceholderEverywhere() throws {
-        let resources = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Yala/Resources")
-        let locales = try FileManager.default.contentsOfDirectory(atPath: resources.path)
-            .filter { $0.hasSuffix(".lproj") && $0 != "Base.lproj" }
-        #expect(locales.count == 16)
-        for locale in locales {
-            let url = resources.appendingPathComponent(locale).appendingPathComponent("Localizable.strings")
-            let dict = try #require(NSDictionary(contentsOf: url) as? [String: String], "\(locale)")
-            let value = try #require(dict["onboarding.accountName.allTogether"], "\(locale)")
-            #expect(value.components(separatedBy: "%@").count == 2, "\(locale): \(value)")
-        }
     }
 }

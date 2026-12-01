@@ -290,7 +290,6 @@ struct GroupsGateWiringTests {
         source.components(separatedBy: needle).count - 1
     }
 
-    private static let onboardingView = "Yala/App/Views/Onboarding/OnboardingView.swift"
     private static let contentView = "Yala/App/ContentView.swift"
     private static let containerView = "Yala/App/Views/Groups/GroupsContainerView.swift"
     private static let organizerOnboarding = "Yala/Services/Groups/GroupsOrganizerOnboarding.swift"
@@ -305,25 +304,24 @@ struct GroupsGateWiringTests {
     /// cross-device del daño ya no es posible. Lo que sigue en pie, y es lo que este caso protege, es la
     /// otra: escribir el alta —el dominio de Grupos adoptado y el eje apagado— antes de saber si la ruta
     /// es la buena, desde una pantalla que no tiene identidad en mano.
-    @Test("MUTACIÓN (a): `completeGroupsOnlyOnboarding` no vuelve, y OnboardingView no escribe el alta")
-    func onboardingViewNoLongerWritesTheTrio() throws {
-        let code = try Self.code(Self.onboardingView)
-
-        #expect(!code.contains("func completeGroupsOnlyOnboarding"), """
-            resucitarla reabre el bug entero: escribía `userName`, `defaultCurrencyCode`, `defaultPeriod`, \
-            `onboardingMode = .groupInvite` EMPUJADO al iKV, `groupsBetaUnlocked` y \
-            `hasCompletedOnboarding` sin sesión, sin consent y sin canal comprobado.
-            """)
-
-        // Las escrituras del alta, nombradas una a una. El escáner es por SÍMBOLO y no por función, así
-        // que también caza a quien las devuelva desde una rama nueva con otro nombre.
-        #expect(!code.contains("hasPrivateSession = false"), """
-            OnboardingView volvió a apagar el eje 1 por su cuenta. Quien lo apaga es el alta solo-grupos, \
-            al final de su cadena y con identidad en mano; desde aquí es una decisión tomada antes de \
-            saber por dónde va la ruta.
-            """)
-        #expect(!code.contains("AppPreferences.Keys.groupsBetaUnlocked"),
-                "OnboardingView volvió a desbloquear el dominio Grupos sin identidad")
+    @Test("MUTACIÓN (a): `completeGroupsOnlyOnboarding` no vuelve")
+    func completeGroupsOnlyOnboardingDoesNotComeBack() throws {
+        // Hasta el 1-dic-2026 este caso leía `OnboardingView`, que se retiró entero (ya no se alcanzaba). La función
+        // vivía allí; ahora se busca en toda la app, para que tampoco vuelva desde otra pantalla.
+        let root = Self.repoRoot.appendingPathComponent("Yala")
+        let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: nil)
+        var leidos = 0
+        while let url = enumerator?.nextObject() as? URL {
+            guard url.pathExtension == "swift" else { continue }
+            let code = try String(contentsOf: url, encoding: .utf8)
+            leidos += 1
+            #expect(!code.contains("func completeGroupsOnlyOnboarding"), """
+                \(url.lastPathComponent): resucitarla reabre el bug entero: escribía `userName`, `defaultCurrencyCode`, \
+                `defaultPeriod`, `onboardingMode = .groupInvite` EMPUJADO al iKV, `groupsBetaUnlocked` y \
+                `hasCompletedOnboarding` sin sesión, sin consent y sin canal comprobado.
+                """)
+        }
+        #expect(leidos > 100, "Solo se leyeron \(leidos) ficheros: ¿cambió la ruta?")
     }
 
     /// **La rama del organizador se enciende en UN solo sitio: la puerta del Welcome.** Hasta el 2026-09-10

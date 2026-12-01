@@ -799,9 +799,9 @@ struct FullModeActivationWiringTests {
         #expect(scanned >= 500, "el escáner solo leyó \(scanned) ficheros — no mide el árbol real")
         #expect(activationSheets == ["ContentView.swift"])
         // Bienvenida 2.3 (Y23-04): el alta del Welcome es la conversación de tres preguntas, y desde el 30-nov-2026 también
-        // el onboarding de la activación. El de ocho pasos queda solo en el recorrido de antes (`legacyOnboarding`).
-        #expect(onboardings == ["FullModeActivationView.swift": 1], """
-            `OnboardingView` se monta solo en la activación. Encontrado: \(onboardings)
+        // el onboarding de la activación. El de ocho pasos se retiró el 1-dic-2026: ya no se monta en ningún sitio.
+        #expect(onboardings.isEmpty, """
+            `OnboardingView` se retiró y no se monta. Encontrado: \(onboardings)
             """)
     }
 }

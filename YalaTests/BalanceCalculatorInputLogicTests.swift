@@ -63,15 +63,9 @@ struct BalanceCalculatorInputLogicTests {
             .joined(separator: "\n")
     }
 
-    @Test("El onboarding prefija con el formato de la calculadora y la calculadora lee con la misma lógica")
+    /// El prefijo con formato lo escribía el onboarding de pasos, retirado el 1-dic-2026; la lectura sigue en la hoja.
+    @Test("La calculadora lee con la misma lógica")
     func wiring() throws {
-        let onboarding = try Self.code("Yala/App/Views/Onboarding/OnboardingView.swift")
-        let inicio = try #require(onboarding.range(of: "private func prefillCalculatorFromInitialBalance()"))
-        let fin = try #require(onboarding.range(of: "switch selectedAccountType", range: inicio.upperBound..<onboarding.endIndex))
-        let cuerpo = onboarding[inicio.upperBound..<fin.lowerBound]
-        #expect(cuerpo.contains("BalanceCalculatorInputLogic.prefillText(for: amount)"))
-        #expect(!cuerpo.contains("formatWithGrouping"))
-
         let sheet = try Self.code("Yala/App/Views/Shared/BalanceCalculatorSheet.swift")
         #expect(sheet.contains("BalanceCalculatorInputLogic.parse(text)"))
     }

@@ -169,7 +169,6 @@ struct PanelCreateCategoriesTests {
     /// El «Sí» del onboarding y «Crear categorías» del selector son peticiones: si vuelven a la semilla automática, el
     /// centinela de una vida anterior las deja sin efecto otra vez.
     @Test(arguments: [
-        "Yala/App/Views/Onboarding/OnboardingView.swift",
         "Yala/App/Views/Transactions/SubcategorySelectorSheet.swift",
     ])
     func lasPeticionesDeCategorias_noPasanPorElCentinela(_ path: String) throws {

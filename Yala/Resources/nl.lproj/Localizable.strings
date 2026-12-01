@@ -1760,11 +1760,6 @@
 
 // MARK: - Onboarding
 
-"onboarding.welcomeTitle" = "Laten we je geld op orde krijgen";
-"onboarding.welcomeSubtitle" = "Slechts een paar stappen om Yala voor jou in te stellen.";
-"onboarding.nameLabel" = "Hoe mogen we je noemen?";
-"onboarding.namePlaceholder" = "Je naam";
-"onboarding.currencyTitle" = "Je hoofdvaluta";
 "onboarding.currencySubtitle" = "Kies de valuta die je het vaakst gebruikt.";
 "onboarding.secondaryTitle" = "Secundaire valuta's";
 "onboarding.secondarySubtitle" = "Gebruik je andere valuta's? Selecteer er maximaal 2 om wisselkoersen te zien.";
@@ -1772,19 +1767,11 @@
 "onboarding.periodTitle" = "Standaardperiode";
 "onboarding.periodSubtitle" = "Welk tijdsbereik zie je het liefst bij het openen van de app?";
 "onboarding.finish" = "We gaan ervoor";
-"onboarding.startUsingYala" = "Yala starten";
-"onboarding.categoriesTitle" = "Categorieën om mee te beginnen";
-"onboarding.categoriesSubtitle" = "We hebben veelgebruikte categorieën klaargezet zodat je vanaf dag één je uitgaven kunt ordenen.";
-"onboarding.categoriesYes" = "Begin met deze categorieën";
-"onboarding.categoriesNo" = "Geen categorieën, ik maak ze zelf";
-"onboarding.categoriesRecommended" = "Aanbevolen";
-"onboarding.categoriesInfo" = "Elke categorie heeft uitgebreide subcategorieën. Je kunt ze bekijken en aanpassen via Instellingen > Categorieën.";
 "onboarding.notificationsTitle" = "Op de hoogte blijven?";
 "onboarding.notificationsSubtitle" = "Zet de herinneringen aan die je helpen. Je kunt ze altijd wijzigen.";
 "onboarding.notificationsSkip" = "Nu niet, bedankt";
 "onboarding.notificationsSelectAll" = "Alles inschakelen";
 "onboarding.notificationsDeselectAll" = "Alles uitschakelen";
-"onboarding.recommended" = "Aanbevolen";
 "onboarding.languageTitle" = "Kies je taal";
 "onboarding.languageSubtitle" = "Yala is nog niet beschikbaar in de taal van je toestel. Kies er een: je kunt het altijd wijzigen via Instellingen > Personalisatie.";
 
@@ -1805,13 +1792,10 @@
 "onboarding.usageMode.fullControl" = "Echt saldo";
 "onboarding.usageMode.fullControl.quote" = "\"Ik wil één getal dat alles meetelt: wat ik heb, wat ik schuldig ben en wat ze mij schuldig zijn\"";
 "onboarding.usageMode.fullControl.desc" = "Je telt alles mee in je saldo — rekeningen, kaarten en wat heen en weer gaat met andere mensen. Het getal dat je ziet is wat echt van jou is.";
-"onboarding.privacyTitle" = "Je privacy";
 "onboarding.privacySubtitle" = "Je kunt nu beginnen met Yala";
 "onboarding.privacyLocal" = "Je financiële gegevens worden in je account bewaard";
 "onboarding.privacyNoTracking" = "Geen tracking of advertenties";
 "onboarding.privacyIcloud" = "Je opent je gegevens met je account";
-"onboarding.categoriesDefault" = "Standaardcategorieën";
-"onboarding.categoriesCustom" = "Aangepaste categorieën";
 "onboarding.privacyTutorialsHint" = "Ontdek de tutorials en tips van Yala";
 "onboarding.tutorialsTitle" = "Leer Yala gebruiken";
 "onboarding.tutorialsSubtitle" = "Korte gidsen om het beste uit je financiën te halen";
@@ -1820,10 +1804,6 @@
 "onboarding.accountTitle" = "Je eerste rekening";
 "onboarding.accountSubtitle" = "Een rekening staat voor de plek waar je je geld bewaart. Elke rekening heeft één valuta.";
 "onboarding.accountTypeLabel" = "Type rekening";
-"onboarding.accountNameLabel" = "Naam van rekening";
-"onboarding.accountNamePlaceholder" = "Bijv.: Mijn hoofdrekening";
-"onboarding.accountCurrencyLabel" = "Valuta van rekening";
-"onboarding.accountBalanceLabel" = "Beginsaldo";
 "onboarding.accountBalanceHint" = "Je actuele geschatte saldo. Betaalrekening: beschikbaar geld. Spaarrekening: wat je gespaard hebt.";
 "onboarding.accountBalanceSkipHint" = "Weet je het niet zeker? Laat het op 0 staan en pas het later aan in de rekening.";
 "onboarding.accountBalanceHintGeneral" = "Denk na over hoeveel geld je vandaag beschikbaar hebt over al je betaalmiddelen. Een ruwe schatting volstaat.";
@@ -1832,14 +1812,6 @@
 "onboarding.accountBalanceHintSavings" = "Het totaal dat je op deze rekening gespaard hebt. Hoeft niet exact — je kunt het later aanpassen.";
 "onboarding.accountBalanceLearnMore" = "Laten we je saldo samen uitrekenen";
 "onboarding.balanceGuideHint" = "We helpen je stap voor stap";
-"onboarding.balanceManualOption" = "Ik ken mijn saldo";
-"onboarding.balanceManualHint" = "Je voert het zelf in";
-"onboarding.balanceGuidedIncompleteHint" = "Je hebt de berekening niet afgerond. Tik om verder te gaan.";
-"onboarding.privacyLocalShort" = "Gegevens in je account";
-"onboarding.privacyNoTrackingShort" = "Geen tracking of advertenties";
-"onboarding.privacyIcloudShort" = "Toegang met je account";
-"onboarding.privacyAIShort" = "AI via onze server";
-"onboarding.privacyAIDetail" = "Jij bepaalt of je het gebruikt";
 "onboarding.accountBalanceGuideTitle" = "Hoe bereken ik mijn saldo?";
 "onboarding.accountBalanceGuideIntro" = "Je beginsaldo vertelt Yala met hoeveel geld je begint. Het hoeft niet tot op de cent te kloppen — een ruwe schatting is prima. Hier lees je hoe je erover kunt nadenken, afhankelijk van het type rekening dat je hebt gekozen.";
 "onboarding.accountBalanceGuideGeneral" = "Als je een algemene rekening gebruikt om al je betaalmiddelen in één valuta te bundelen, weerspiegelt je saldo hoeveel geld je beschikbaar hebt.\n\nTel alles op: betaalrekeningen, spaarrekeningen, contant geld. Heb je openstaande creditcardkosten, dan kun je die aftrekken voor een nauwkeuriger beeld — of later elke kaart als aparte rekening bijhouden.\n\nDat eindgetal is je beginsaldo.";
@@ -1905,41 +1877,20 @@
 "onboarding.budgetPreviewLabel" = "Zo gaat je budget eruitzien";
 
 // Purpose step (binary)
-"onboarding.purpose.title" = "Wat zou je met Yala willen doen?";
-"onboarding.purpose.expenses" = "Alleen mijn uitgaven volgen";
-"onboarding.purpose.expensesDesc" = "Boek wat je uitgeeft, meer niet";
-"onboarding.purpose.control" = "Mijn geld beheren";
-"onboarding.purpose.controlDesc" = "Uitgaven, inkomsten en hoeveel je hebt";
 // Accounts step (binary)
-"onboarding.accounts.single" = "Alles samen op één rekening";
-"onboarding.accounts.singleDesc" = "Eén hoofdrekening per valuta waar je al je geld bundelt";
 // Account type step
-"onboarding.accountType.title" = "Waar staat je geld?";
-"onboarding.accountType.subtitle" = "Kies de rekening waarmee je begint. Later kun je er meer toevoegen via je profiel.";
 "onboarding.accountType.checkingHint" = "Je dagelijkse bankrekening";
 "onboarding.accountType.savingsHint" = "Waar je je spaargeld bewaart";
 "onboarding.accountType.creditHint" = "Wat je ermee koopt en nog aan de bank verschuldigd bent";
 "onboarding.accountType.cashHint" = "Bankbiljetten en munten die je bij je hebt";
 // Name hint
-"onboarding.nameHint" = "Het kan je naam, bijnaam of wat je maar wilt zijn";
-"onboarding.categories.viewSubs" = "Subcategorieën bekijken";
 // Currency + Name step (adaptive)
-"onboarding.currencyName.titleSingle" = "Laten we je hoofdrekening maken";
-"onboarding.currencyName.subtitleSingle" = "We focussen op je belangrijkste valuta. Dit wordt de rekening waar je je geld bijhoudt.";
-"onboarding.currencyName.titleSeparate" = "Geef je rekening een identiteit";
-"onboarding.currencyName.subtitleSeparate" = "Geef hem een naam en kies de valuta die hij gebruikt.";
 // Balance step
-"onboarding.balance.title" = "Hoeveel heb je op deze rekening?";
-"onboarding.balance.subtitle" = "Een schatting is prima. Weet je het niet? Vul 0 in en pas het later aan.";
 // Confirmation step
-"onboarding.confirm.title" = "Hier is je Yala-instelling";
 "onboarding.confirm.accountLabel" = "Rekening";
 "onboarding.confirm.currencyLabel" = "Valuta";
 "onboarding.confirm.balanceLabel" = "Saldo";
 "onboarding.confirm.modeLabel" = "Modus";
-"onboarding.confirm.motivationExpenses" = "Klaar om je uitgaven te begrijpen!";
-"onboarding.confirm.motivationDayToDay" = "Je financieel plan begint nu!";
-"onboarding.confirm.motivationFullControl" = "Vanaf vandaag alles onder controle!";
 
 // MARK: - Bulk Edit
 "bulkEdit.currencyWarning" = "Wijziging van rekening rekent de bedragen om naar de valuta van de nieuwe rekening, tegen de wisselkoers van de datum van elke boeking.";
@@ -6607,25 +6558,19 @@
 "welcome.mirrorRelaunch.privacyNote" = "Zo maakt Yala verbinding met je iCloud en blijven je gegevens altijd privé: niemand anders kan ze lezen, wij ook niet.";
 
 /* Onboarding purpose step: the choice can be changed later in Personalization (UX 2.2 L1-5) */
-"onboarding.purpose.changeLaterHint" = "Je kunt dit altijd wijzigen via Instellingen > Personalisatie.";
 
 /* Onboarding currency step, expenses-only mode: title (UX 2.2 L1-11) */
-"onboarding.currencyName.titleExpenses" = "In welke valuta geef je uit?";
 
 /* Onboarding currency step, expenses-only mode: subtitle (UX 2.2 L1-11) */
-"onboarding.currencyName.subtitleExpenses" = "Je uitgaven worden in deze valuta genoteerd. Wil je, geef de rekening dan een andere naam.";
 
 /* UX 2.2 · L1UI (auditoría del onboarding, lote 1) */
 "onboarding.balanceGuided.title" = "Weet je je saldo niet?";
 "onboarding.balanceGuided.subtitle" = "Tik hier en we helpen je het uit te rekenen";
 "onboarding.balance.placeholder" = "Bijv. 1500";
-"onboarding.balance.requiredHint" = "Vul je saldo in (of 0) om verder te gaan";
-"onboarding.progress.step" = "Stap **%1$lld** van %2$lld";
 "onboarding.calc.result.balance" = "Je saldo";
 "onboarding.calc.result.available" = "Je beschikbaar";
 "onboarding.calc.creditCard.owed" = "Je bent schuldig";
 "onboarding.calc.creditCard.formula" = "Limiet **%1$@**  −  Beschikbaar **%2$@**";
-"onboarding.accountName.allTogether" = "Mijn geld %@";
 "account.deleteConfirmTitle" = "‘%@’ verwijderen?";
 "account.deleteConfirmMessageEmpty" = "Deze rekening heeft geen boekingen. Dit kan niet ongedaan worden gemaakt.";
 

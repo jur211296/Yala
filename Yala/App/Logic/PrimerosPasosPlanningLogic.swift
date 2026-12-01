@@ -265,14 +265,17 @@ nonisolated enum GroupsTutorialLogic {
 
     /// Lo que pasa al tocar el paso 5 del mazo.
     enum Entry: Equatable {
-        /// Ya vio el onboarding de Grupos: el paso se da por hecho y un aviso lo dice.
+        /// Ya conoce Grupos: el paso se da por hecho y un aviso lo dice.
         case alreadySeen
-        /// No lo vio: su onboarding, como página del tutorial.
+        /// No lo conoce: su onboarding, como página del tutorial.
         case showTutorial
     }
 
-    static func entry(hasShownGroupsOnboarding: Bool) -> Entry {
-        hasShownGroupsOnboarding ? .alreadySeen : .showTutorial
+    /// Conoce Grupos quien vio su onboarding **o quien ya está en un grupo** (card del 1-dic-2026). La marca sola no
+    /// basta: el invitado por enlace la escribe directo en disco (`GroupInviteOnboardingView`) y las preferencias en
+    /// memoria siguen en `false` hasta reabrir la app, así que a quien ya usaba Grupos se le enseñaba la intro entera.
+    static func entry(hasShownGroupsOnboarding: Bool, groupCount: Int) -> Entry {
+        hasShownGroupsOnboarding || groupCount > 0 ? .alreadySeen : .showTutorial
     }
 
     /// Cómo termina el tutorial de Grupos.
