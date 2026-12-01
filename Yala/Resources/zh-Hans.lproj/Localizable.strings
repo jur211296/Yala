@@ -10373,3 +10373,7 @@
 "finde23.pro.trialReminderStep" = "试用结束前我们会提醒你。";
 
 "arreglosFinde23.aiConsent.decideCloudBody" = "随时可以在“%1$@”中关闭。如果不想让它查询你的 Yala 账户，只关闭“%2$@”即可。";
+
+/* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
+"devseed.drafts.teamLunch" = "团队午餐";
+"devseed.drafts.airportTaxi" = "机场出租车";

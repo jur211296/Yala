@@ -1,14 +1,15 @@
 ---
 id: reverse-on-the-iphone-left-the-local-store-empty
-status: qa
+status: done
 priority: high
 area: "modo-nube, migración"
 created: 2026-11-16
-updated: 2026-11-17
+updated: 2026-12-01
 qa-status: needs-testing
 qa-date: 2026-11-17
 qa-notes: causa reproducida y medida en el iPhone 14; arreglo con tests y gate en verde; falta la vuelta de punta a punta con el arreglo (guion abajo)
 source: "prueba de punta a punta del encargo «Nube 2.3: los cinco bugs media» (iPhone 14, Yala Dev, staging)"
+card: tablero-tras-volver-a-tu-icloud-el-iphone-se-que-b23b
 ---
 
 # Tras «Volver a tu iCloud», el iPhone se quedó sin ningún dato y salió «Datos no disponibles»
@@ -95,3 +96,7 @@ verificación y salió por su techo («No pudimos pasar tus datos a tu cuenta de
 
 **Y el caso del teléfono que ya purgó** (no se puede montar a mano, lo cubren los tests): verás en vez del botón
 «En este dispositivo no puedes volver a tu iCloud: se perdería lo que hiciste en tu cuenta de Yala…».
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 10: «Volver a tu iCloud» sin perder datos, dada por buena por Jürgen sin repetir; card en done.

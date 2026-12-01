@@ -1,14 +1,15 @@
 ---
 id: onboarding-2-3-getting-started-complete-and-pro-trial
-status: qa
+status: done
 priority: high
 area: onboarding, pro
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-01
 source: tablero-bienvenida-2-3-final-primeros-pasos-comp-l1c5 (docs/onboarding-2-3/SPEC.md, Y23-18)
 qa-status: partial
 qa-date: 2026-11-12
 qa-notes: simulador iPhone 17 Pro iOS 27.2 - tarjeta «¡Primeros pasos completos!» con chispas, la oferta a los 1,6 s con el anual preseleccionado y la línea de tiempo, «Seguir con la versión gratis» sin Pro y la compra fingida con «¡Listo! Tienes Pro» y Voz/Foto/Yala IA sin candado; XCUITest y unit. Falta con la App Store de verdad (TestFlight + Sandbox): la hoja de pago real y el aviso del día antes del cobro
+card: tablero-bienvenida-2-3-final-primeros-pasos-comp-l1c5
 ---
 # Bienvenida 2.3 · Final · Primeros pasos completos y prueba de Pro (Y23-18)
 
@@ -51,3 +52,7 @@ Yala Dev no activa Pro con una compra real, así que esto va con el build de Tes
 Pruebas: `YalaTests/Bienvenida23FinalTests` (offer_*, reminder_*) y
 `YalaUITests/Flows/Bienvenida23FinalUITests#test_final_offer_keepFree_closesWithoutPro` /
 `#test_final_offer_confirmedPurchase_showsProIsOn`.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 9: Pro con la compra de Sandbox, dada por buena por Jürgen sin repetir (la cuenta de Sandbox ya había usado la prueba).

@@ -656,7 +656,7 @@ struct GroupsDetachedLedgerBootWiringTests {
         let pair = try #require(body.range(of: """
             GroupsDetachedBridgeLedger.reviveVanished(context: context) GroupsPendingBridgeResume.resumeIfNeeded(context: context)
             """), "el arranque ya no revisa el libro justo antes del retome")
-        let storeGate = try #require(body.range(of: "guard await awaitPersonalStoreReady() else {"))
+        let storeGate = try #require(body.range(of: "guard await awaitPersonalStoreReady(for: context) else {"))
         let domainGate = try #require(body.range(of: "guard GroupTransactionBridge.isDomainOpenForBridge() else {"))
         #expect(storeGate.upperBound < pair.lowerBound && domainGate.upperBound < pair.lowerBound,
                 "la revisión del libro corre antes de los gates de retryPendingBridges")

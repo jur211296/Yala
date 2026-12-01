@@ -61,3 +61,7 @@ Las decisiones del encargo (Paso 0) están en `encargos/lanzados/2026-11-22-ia-a
      minuto.
 - **Medición de dos semanas de la IA ampliada** (hechaCuando de su card, decisión 3A): revisar la cuota y el coste
   de `chat.explore` en `yala_ai_usage` hacia el 2026-12-06.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: el despliegue de producción de Dan (gateway y conector) para probarlo en los navegadores. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

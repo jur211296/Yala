@@ -49,3 +49,7 @@ límite se guarda en un campo nuevo de la cuenta, sincronizado. La hoja ya traí
 2. La hoja de la tarjeta dice «… % usado · … disponible de 8,000.00» (si la tarjeta tiene día de corte y una sola divisa).
 3. Equipo B, tras unos minutos: la misma tarjeta enseña la misma línea; Editar enseña 8,000.00.
 4. En B, borrar el límite y guardar. En A, la línea desaparece.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: la prueba con dos equipos y el despliegue del gateway (Dan). (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

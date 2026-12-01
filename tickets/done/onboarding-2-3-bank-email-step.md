@@ -1,11 +1,12 @@
 ---
 id: onboarding-2-3-bank-email-step
-status: qa
+status: done
 priority: high
 area: onboarding, gateway
 created: 2026-11-12
-updated: 2026-11-13
+updated: 2026-12-01
 source: tablero-bienvenida-2-3-correo-automatico-i9d8 (docs/onboarding-2-3/SPEC.md, Y23-19)
+card: tablero-bienvenida-2-3-correo-automatico-i9d8
 ---
 # Bienvenida 2.3 · Correo automático en el paso 7 (Y23-19)
 
@@ -75,3 +76,7 @@ Con el arreglo del bloqueo de 15 min el teléfono ya entra en la cuenta con grup
    `~/Claude/entregas/2026-11-13-bloqueo-15-min-conectando-grupos/evidencia/despues-2.png`.
 4. Paso 7 de Primeros pasos con cinco maneras: **sin correr** (fuera del encargo de la sesión del bloqueo). Queda para la
    próxima tanda.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: Barrido profundo de la 2.3 antes de la build 14 (1-dic-2026; `~/Claude/entregas/2026-12-01-barrido-qa-profundo-2-3-antes-build-14/barrido-lista.md`): Jürgen confirmó el correo automático en TestFlight (producción) el 30-nov, y el paso 7 con «Tu correo» pasa en `Bienvenida23FinalUITests`.

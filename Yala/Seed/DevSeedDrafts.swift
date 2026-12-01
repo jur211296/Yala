@@ -15,8 +15,8 @@ struct DevSeedDrafts {
 
     // Notas fijas (no localizadas) → el accessibilityIdentifier de la fila
     // (`inbox_draft_row_<note>`) es estable entre locales para los XCUITests.
-    static let draftNoteA = "Almuerzo equipo"
-    static let draftNoteB = "Taxi aeropuerto"
+    static var draftNoteA: String { L10n.SeedDrafts.teamLunch }
+    static var draftNoteB: String { L10n.SeedDrafts.airportTaxi }
 
     /// Días que el borrador B queda ATRÁS respecto de hoy. Expuesto para que un XCUITest
     /// pueda calcular la fecha esperada sin duplicar la constante.

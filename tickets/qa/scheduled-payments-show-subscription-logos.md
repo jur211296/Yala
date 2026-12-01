@@ -40,3 +40,7 @@ Código: `SubscriptionBrandCatalog`, `SubscriptionBrandBadge`; tests `Subscripti
 4. Completa monto, cuenta y categoría y guarda.
 5. Mira la lista, luego **Línea de tiempo** y **Calendario** (botones a la derecha de «Este mes»): el pago lleva su logo en las tres.
 6. Responde: **¿se ve bien el logo en las tres vistas? (sí / no)** y si echas de menos algún servicio en la lista.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: el visto bueno de Jürgen a los logos en pagos planificados. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

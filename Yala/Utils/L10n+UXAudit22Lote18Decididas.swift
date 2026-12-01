@@ -212,3 +212,16 @@ extension L10n {
         static func inSixMonths(_ amount: String) -> String { String(format: l18("cashflow.l18.add.inSixMonths"), amount) }
     }
 }
+
+// MARK: - Gastos de ejemplo de la Bandeja
+
+extension L10n {
+    /// Los dos gastos de ejemplo que la IA deja en la Bandeja de la semilla (`DevSeedDrafts`). Salían siempre en español
+    /// (se vio al grabar la vista previa 2.3 en inglés); van aquí, con la búsqueda variante → padre de este fichero, para
+    /// que pt-PT herede el de `pt` mientras no tenga el suyo. En español siguen siendo «Almuerzo equipo» y «Taxi
+    /// aeropuerto»: las pruebas de interfaz corren fijas en español y buscan la fila por ese texto.
+    enum SeedDrafts {
+        static var teamLunch: String { l18("devseed.drafts.teamLunch") }
+        static var airportTaxi: String { l18("devseed.drafts.airportTaxi") }
+    }
+}

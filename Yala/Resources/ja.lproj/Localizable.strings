@@ -10373,3 +10373,7 @@
 "finde23.pro.trialReminderStep" = "トライアル終了前にお知らせします。";
 
 "arreglosFinde23.aiConsent.decideCloudBody" = "%1$@でいつでもオフにできます。Yala アカウントを参照させたくない場合は、「%2$@」だけをオフにしてください。";
+
+/* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
+"devseed.drafts.teamLunch" = "チームランチ";
+"devseed.drafts.airportTaxi" = "空港までのタクシー";

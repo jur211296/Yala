@@ -1,12 +1,13 @@
 ---
 id: onboarding-2-3-single-provider-access
-status: qa
+status: done
 priority: high
 area: "bienvenida 2.3, cuenta de Yala"
 created: 2026-11-12
-updated: 2026-11-12
+updated: 2026-12-01
 source: "docs/onboarding-2-3/SPEC.md, card Y23-02 · lote 02 de la bienvenida 2.3"
 qa-status: needs-testing
+card: tablero-bienvenida-2-3-acceso-con-google-o-apple-11hi
 ---
 
 # Acceso con Google o Apple: un botón que crea o entra
@@ -29,3 +30,7 @@ El simulador no inicia sesión: las dos hojas se vieron con `-uitest-unified-acc
    entramos?». Toca «Cargar mis datos y entrar»: «Conectando con tu cuenta…» y entra con tus datos.
 5. Borra Yala Dev. Toca «Entrar con Apple» con un Apple ID sin cuenta de Yala, y luego «Usar otra cuenta»: vuelve a la
    vitrina. Vuelve a tocar «Entrar con Google»: tiene que abrir la hoja de Google (no seguir con la sesión de Apple).
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 6: entrar con Apple a la cuenta creada con Google da «Ya tienes una cuenta» con el correo, la misma cuenta. Pasó.

@@ -1,11 +1,12 @@
 ---
 id: 2026-11-20-primeros-pasos-paso-7-implementacion
-status: qa
+status: done
 priority: high
 area: "onboarding, primeros-pasos, pro"
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-01
 source: "encargo 2026-11-20-primeros-pasos-paso-7-hoja-coach-tips-y-oferta-pro; Jürgen eligió B en los cuatro temas (20-nov, 06:05)"
+card: tablero-primeros-pasos-paso-7-como-historias-pro-ds65
 ---
 
 # Primeros pasos: paso 7 como historias, progreso en el mazo, sin coach tips de Ajustes y oferta Pro tras el paso 2
@@ -48,3 +49,7 @@ El simulador no prueba la compra real ni Siri. Datos dev: se pueden borrar.
    historias que no avanzan solas; «Enséñame cómo» abre el mini tutorial; en Siri, decir «Oye Siri, nuevo registro en
    Yala» abre Nuevo registro. «Terminar» completa el mazo **sin** volver a ofrecer el mes.
 6. Si en el paso 3 se cerró la oferta con «Ahora no»: el final del paso 7 tampoco la ofrece.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 9 (Pro con la compra de Sandbox, dada por buena por Jürgen); el barrido profundo de la 2.3 antes de la build 14 (1-dic-2026; `~/Claude/entregas/2026-12-01-barrido-qa-profundo-2-3-antes-build-14/barrido-lista.md`) corrió el paso 7 con «Tu correo» y la oferta final sin Pro en `Bienvenida23FinalUITests`, en verde.

@@ -1,11 +1,12 @@
 ---
 id: ai-connector-drafts-in-the-inbox
-status: qa
+status: done
 priority: high
 area: cloud, mcp, inbox
 created: 2026-11-05
-updated: 2026-11-05
+updated: 2026-12-01
 source: encargo 2026-11-05-tu-ia-registra-en-yala (card «Tu IA registra en Yala», decisión de Jürgen del 21-oct)
+card: tablero-tu-ia-registra-en-yala-claude-y-chatgpt-o9b0
 ---
 
 # Tu IA registra en Yala: Claude, ChatGPT y Grok dejan borradores en la Bandeja
@@ -66,3 +67,7 @@ cambiar ni borrar nada.
 - Ver qué IA está conectada y desconectarla desde Ajustes: `claude-mcp-connected-apps-in-the-app`.
 - Deduplicar si la IA repite la misma llamada: no hay clave de idempotencia; cada llamada es un borrador.
 - Dos aparatos que traen la cola a la vez, antes de que el sync lleve el borrador del uno al otro, crean dos.
+
+## Cierre de QA (2026-12-01)
+
+Pasó. Evidencia: QA guiado de la 2.3 build 13 en el iPhone 14 (30-nov-2026, Jürgen tocando y Frank midiendo; `~/Claude/entregas/2026-11-30-qa-guiado-2-3-build-13/qa-guiado-2-3-build-13.md`), prueba 8: Conecta tu IA con Claude, los borradores llegan a la Bandeja. Pasó; card en done.
