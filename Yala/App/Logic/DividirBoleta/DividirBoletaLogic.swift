@@ -9,6 +9,8 @@
 //  - «Por igual» reparte todas las líneas de consumo entre todos, se lea lo que se lea de la frase.
 //  - Quién pagó: lo que cada uno le debe a esa persona. Si pagó otra, mi parte es lo que yo le debo.
 //  - El desglose por persona (qué le tocó de cada línea), que es lo que enseña la imagen «Con detalle».
+//  - «Entre todos» son TODAS las personas de «¿Entre quiénes?», no solo las nombradas en alguna línea como en Grupos
+//    (`ReceiptEveryone.allPeople`, barrido de la 2.3 del 1-dic-2026). Lo mismo para un extra a partes iguales.
 //
 //  Sin IA ni vistas: lo fijan los tests de `YalaTests/DividirBoletaSinGrupo/`.
 //
@@ -32,7 +34,7 @@ nonisolated struct DividirBoletaPerson: Identifiable, Equatable, Hashable, Senda
 nonisolated enum DividirBoletaMode: String, CaseIterable, Sendable {
     /// Todo entre todos, a partes iguales (con el céntimo que sobra a los primeros).
     case equal
-    /// Cada línea a quien la comió; sin nadie, entre todos. Es el reparto de Grupos.
+    /// Cada línea a quien la comió; sin nadie, entre todas las personas de la boleta.
     case byLines
 }
 
@@ -42,6 +44,8 @@ nonisolated enum DividirBoletaLogic {
     static let maxPeople = 20
     /// Hasta cuántas letras por nombre (lo que cabe en una fila de la imagen).
     static let maxNameLength = 24
+    /// «Entre todos» es toda la boleta: las personas de «¿Entre quiénes?», también las que ninguna línea nombra.
+    static let everyone = ReceiptEveryone.allPeople
 
     // MARK: - Nombres al vuelo
 
@@ -96,7 +100,7 @@ nonisolated enum DividirBoletaLogic {
     ) -> [String: Int] {
         let ids = people.map(\.id)
         var result: [String: Int] = [:]
-        for part in ReceiptSplitLogic.shares(effectiveLines(lines, mode: mode), memberIDs: ids) {
+        for part in ReceiptSplitLogic.shares(effectiveLines(lines, mode: mode), memberIDs: ids, everyone: everyone) {
             result[part.memberID] = Int((part.amount * 100).rounded())
         }
         return result
@@ -180,7 +184,7 @@ nonisolated enum DividirBoletaLogic {
         let ids = people.map(\.id)
         let lines = effectiveLines(lines, mode: mode)
         guard !ids.isEmpty, ReceiptSplitLogic.totalCents(lines) > 0 else { return [:] }
-        let diners = ReceiptSplitLogic.diners(lines, memberIDs: ids)
+        let diners = ReceiptSplitLogic.diners(lines, memberIDs: ids, everyone: everyone)
         var result: [String: [Part]] = [:]
         var consumed: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
@@ -516,7 +520,7 @@ nonisolated enum DividirBoletaImageBuilder {
 
         let effective = DividirBoletaLogic.effectiveLines(lines, mode: mode)
         let ids = people.map(\.id)
-        let diners = ReceiptSplitLogic.diners(effective, memberIDs: ids)
+        let diners = ReceiptSplitLogic.diners(effective, memberIDs: ids, everyone: DividirBoletaLogic.everyone)
         let lineRows: [DividirBoletaImageContent.LineRow] = kind == .detailed
             ? effective.filter(\.isIncluded).map { line in
                 let payers = line.kind.isExtra
