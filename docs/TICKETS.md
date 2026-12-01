@@ -43,10 +43,11 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (219)
+## Index (221)
 
 | id | status | path |
 | 2026-11-30-dividir-boleta-bugs-qa-guiado-2-3 | done | tickets/done/2026-11-30-dividir-boleta-bugs-qa-guiado-2-3.md |
+| 2026-11-30-activar-parte-personal-bienvenida-2-3 | done | tickets/done/2026-11-30-activar-parte-personal-bienvenida-2-3.md |
 | 2026-11-30-pulido-2-3-texto-grande-limpieza-y-aviso-otra-moneda | done | tickets/done/2026-11-30-pulido-2-3-texto-grande-limpieza-y-aviso-otra-moneda.md |
 | 2026-11-30-arreglo-compilacion-pulido-2-3 | done | tickets/done/2026-11-30-arreglo-compilacion-pulido-2-3.md |
 | 2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado | backlog | tickets/backlog/2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado.md |

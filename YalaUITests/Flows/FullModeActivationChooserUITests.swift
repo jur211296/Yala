@@ -47,8 +47,8 @@ final class FullModeActivationChooserUITests: XCTestCase {
                       "La activación no enseñó la card «Tu cuenta en tu iCloud privado».")
         XCTAssertTrue(app.buttons["welcome_new_cloud"].exists,
                       "La activación no enseñó la card «Tu cuenta en la nube».")
-        XCTAssertFalse(app.buttons["onboarding_next_button"].exists,
-                       "El onboarding personal apareció sin que nadie eligiera dónde viven los datos.")
+        XCTAssertFalse(app.staticTexts["welcome_chat_question"].exists,
+                       "La conversación personal apareció sin que nadie eligiera dónde viven los datos.")
     }
 
     /// Privado → la puerta de iCloud (bajo XCUITest deja pasar sin tocar la red) → el onboarding personal.
@@ -59,8 +59,9 @@ final class FullModeActivationChooserUITests: XCTestCase {
         XCTAssertTrue(privateCard.waitForExistence(timeout: 10))
         privateCard.tap()
 
-        XCTAssertTrue(app.buttons["onboarding_next_button"].waitForExistence(timeout: 15),
-                      "Elegir privado no llevó al onboarding personal.")
+        // Desde el 30-nov-2026 el onboarding personal es la conversación de la bienvenida 2.3 (Y23-04).
+        XCTAssertTrue(app.staticTexts["welcome_chat_question"].waitForExistence(timeout: 15),
+                      "Elegir privado no llevó a la conversación personal.")
     }
 
     /// **Sin App Attest, la activación tampoco ofrece la nube** (ticket
@@ -70,7 +71,7 @@ final class FullModeActivationChooserUITests: XCTestCase {
     func test_withoutAppAttest_theActivationDoesNotOfferTheCloud() {
         let app = launchGroupsOnlyAndOpenTheActivation(attestSupport: false)
 
-        XCTAssertTrue(app.buttons["onboarding_next_button"].waitForExistence(timeout: 15), """
+        XCTAssertTrue(app.staticTexts["welcome_chat_question"].waitForExistence(timeout: 15), """
             Sin App Attest la activación no fue directa al onboarding privado. Si se ve la elección privado / nube, la \
             puerta del attest no esconde la nube en «Activar Yala completo».
             """)

@@ -35,6 +35,12 @@ struct WelcomeConversationView: View {
     // pregunta las tres como a cualquiera: el nombre que trae Google o Apple, si lo hay, y la moneda de la región.
     /// «Atrás» en la primera pregunta: vuelve a la bienvenida sin guardar nada.
     var onCancel: (() -> Void)? = nil
+    /// Activar la parte personal desde solo Grupos (`FullModeActivationView`) usa esta misma conversación, y no es un
+    /// alta: ni el embudo de pasos ni el «registro completado» cuentan como alta nueva (`MetricsUseFeature.closesSignUp`).
+    var registrationMode: OnboardingFlowMode = .initial
+    /// Quien necesita correr el guardado en su propio orden lo recibe aquí en vez de que la conversación lo haga sola: la
+    /// activación a la nube promociona la cuenta ANTES de escribir nada personal. `nil` = guardar y seguir, como el alta.
+    var beforeCommit: ((_ commit: @escaping () -> Void) -> Void)? = nil
     var onComplete: () -> Void
 
     @Environment(\.modelContext) private var modelContext
@@ -476,7 +482,8 @@ struct WelcomeConversationView: View {
 
     /// Embudo del alta: el paso al que se llegó, con los nombres del onboarding de siempre.
     private func recordStepReached(_ reached: Step) {
-        guard let feature = MetricsUseFeature.onboardingStep(trackingName: reached.trackingName) else { return }
+        guard MetricsUseFeature.closesSignUp(mode: registrationMode.rawValue),
+              let feature = MetricsUseFeature.onboardingStep(trackingName: reached.trackingName) else { return }
         MetricsService.used(feature)
     }
 
@@ -505,10 +512,19 @@ struct WelcomeConversationView: View {
         guard !hasCompleted, let tracking else { return }
         hasCompleted = true
         let chosenCurrency = currency ?? proposedCurrency.currency
-        WelcomeConversationCommit.commit(
-            name: name, currency: chosenCurrency, tracking: tracking,
-            context: modelContext, sessionState: sessionState)
-        onComplete()
+        let chosenName = name
+        let mode = registrationMode
+        let context = modelContext
+        let session = sessionState
+        let finish = onComplete
+        // Lo elegido se copia ahora: el guardado puede correr más tarde (la activación lo pone detrás de la promoción).
+        let commit = {
+            WelcomeConversationCommit.commit(
+                name: chosenName, currency: chosenCurrency, tracking: tracking, mode: mode,
+                context: context, sessionState: session)
+            finish()
+        }
+        if let beforeCommit { beforeCommit(commit) } else { commit() }
     }
 }
 
@@ -516,6 +532,7 @@ struct WelcomeConversationView: View {
 enum WelcomeConversationCommit {
     @MainActor
     static func commit(name: String?, currency: CurrencyCode, tracking: WelcomeConversationLogic.Tracking,
+                       mode: OnboardingFlowMode = .initial,
                        context: ModelContext, sessionState: SessionState) {
         let sync = PreferenceSyncService.shared
         let finalName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
@@ -540,7 +557,7 @@ enum WelcomeConversationCommit {
             #endif
         }
 
-        MetricsService.localRegistrationCompleted(mode: OnboardingFlowMode.initial.rawValue)
+        MetricsService.localRegistrationCompleted(mode: mode.rawValue)
         UserDefaults.standard.set(true, forKey: "hasCompletedOnboarding")
         PreferenceSyncService.shared.signalOnboardingCompleted()
 

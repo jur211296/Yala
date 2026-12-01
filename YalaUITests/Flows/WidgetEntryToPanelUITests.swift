@@ -85,7 +85,8 @@ final class WidgetEntryToPanelUITests: XCTestCase {
         openFromOutside("yaladev://new-transaction")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "El enlace no trajo Yala delante.")
 
-        let activation = app.buttons["onboarding_next_button"]
+        // La activación abre la conversación de la bienvenida 2.3 (card de activar la parte personal, 30-nov-2026).
+        let activation = app.staticTexts["welcome_chat_question"]
         let appeared = activation.waitForExistence(timeout: 15)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "nuevo-registro-en-solo-grupos"

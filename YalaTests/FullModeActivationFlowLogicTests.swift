@@ -551,9 +551,9 @@ struct FullModeActivationWiringTests {
         #expect(prefill.contains("case .restored(let summary): return summary"))
         #expect(prefill.contains("case .freshPrivate, .freshCloud: return prefilledSummary"))
         let onboarding = try Self.body(of: "private func onboarding(_ source:", in: src)
-        try Self.expectOrder("if let prefill = prefill(for: source)", before: "OnboardingView(", in: onboarding,
-                             "sin prefill el onboarding arranca en el paso equivocado")
-        #expect(onboarding.contains("prefilledData: prefill,"))
+        try Self.expectOrder("if let prefill = prefill(for: source)", before: "WelcomeConversationView(", in: onboarding,
+                             "sin prefill la conversación no tiene el nombre de Grupos que proponer")
+        #expect(onboarding.contains("groupsName: prefill.userName)"))
     }
 
     /// Las cuatro superficies, cada una con SU campo: un swap dejaría una visible con «No».
@@ -798,9 +798,9 @@ struct FullModeActivationWiringTests {
         }
         #expect(scanned >= 500, "el escáner solo leyó \(scanned) ficheros — no mide el árbol real")
         #expect(activationSheets == ["ContentView.swift"])
-        // Bienvenida 2.3 (Y23-04): el alta del Welcome es la conversación de tres preguntas; el onboarding de ocho pasos
-        // queda solo en la activación (su onboarding y el recorrido de antes).
-        #expect(onboardings == ["FullModeActivationView.swift": 2], """
+        // Bienvenida 2.3 (Y23-04): el alta del Welcome es la conversación de tres preguntas, y desde el 30-nov-2026 también
+        // el onboarding de la activación. El de ocho pasos queda solo en el recorrido de antes (`legacyOnboarding`).
+        #expect(onboardings == ["FullModeActivationView.swift": 1], """
             `OnboardingView` se monta solo en la activación. Encontrado: \(onboardings)
             """)
     }
