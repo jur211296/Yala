@@ -139,10 +139,16 @@ mergeaba en verde y nadie se enteraba.
 - `ci-reintentar-rojos.sh --cuarentena` juzga cada rescate: en la lista, aviso con dueño y días;
   fuera, aviso «Rescate fuera de cuarentena» en el PR (anotación) y en el resumen del job. Los
   arranques fallidos del simulador no pasan por la lista: son infraestructura.
-- **Modo observar hasta el 1-dic-2026**: el rescate fuera de lista se anota y no frena. El
-  interruptor es `_meta.modo` (`observar` → `bloquear`) en el fichero de 2.3; la promoción es una
-  sesión corta aparte, que decide también si un fichero ilegible debe bloquear (hoy cuenta como
-  lista vacía en observar, con un error visible).
+- **Modo observar**: el rescate fuera de lista se anota y no frena. El interruptor es `_meta.modo`
+  (`observar` → `bloquear`) en el fichero de 2.3. **El 1-dic-2026 no se promovió**: en dos semanas,
+  54 rescates fuera de lista en 47 corridas, 24 de 192 PR con unit (12,5 %; el criterio era ≤ 5 %), y
+  `PanelVueltaSinRecalcularTests` sin ticket ni dueño. La decisión es de Jürgen, con las opciones en
+  `docs/verificacion/medicion-2026-12-01/`. Esa misma sesión decide si un fichero ilegible bloquea
+  (hoy cuenta como lista vacía en observar, con un error visible; ojo: un `git fetch` caído también
+  deja el fichero ilegible).
+- **Antes de promover, mide**: `recoger.py` y `analizar.py` de esa carpeta sacan los rescates fuera
+  de lista por PR y familia de las anotaciones de los jobs. Una familia que cae a diario sin ticket
+  se apunta primero; promover con ella fuera pone en rojo PR que no la tocan.
 - **A los 14 días sin arreglo, la prueba se borra con su porqué** (o sale de la lista si ya está
   arreglada). El CI la lista como vencida en el resumen del job; no borra nada solo.
 - Banco: `cuarentena-test.sh` (valida la lista del árbol y el lector) y
