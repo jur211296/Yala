@@ -1,19 +1,22 @@
 ---
 import '../styles/global.css';
-import type { Language } from '../i18n/translations';
-import { languages } from '../i18n/translations';
+import type { Language, LegalLanguage } from '../i18n/translations';
+import { languages, translations } from '../i18n/translations';
 
 interface Props {
 	title: string;
 	description?: string;
-	lang?: Language;
+	lang?: LegalLanguage;
 }
 
-const {
-	title,
-	description = "Tu centro de control financiero con Yala IA y gastos compartidos. Registra en segundos, entiende en minutos.",
-	lang = 'es'
-} = Astro.props;
+const { title, lang = 'es' } = Astro.props;
+// Sin descripción propia, la de la portada en el idioma de la página: antes salía en español en todos
+// (1-dic-2026). Privacidad y términos pasan la suya; los idiomas solo legales siempre la pasan.
+const description =
+	Astro.props.description ??
+	(lang !== 'es' && lang in translations
+		? translations[lang as Language].description
+		: "Tu centro de control financiero con Yala IA y gastos compartidos. Registra en segundos, entiende en minutos.");
 
 const site = 'https://yala-app.pe';
 const APP_STORE_ID = '6758253109';
@@ -31,8 +34,8 @@ const localizedUrl = (l: Language) =>
 const alternates = knownBases.includes(basePath)
 	? langCodes.map((l) => ({ l, href: localizedUrl(l) }))
 	: [];
-const canonical = knownBases.includes(basePath) ? localizedUrl(lang) : site + rawPath;
-const ogLocale = ({ es: 'es_PE', en: 'en_US', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', pt: 'pt_BR' } as const)[lang];
+const canonical = knownBases.includes(basePath) ? localizedUrl(lang as Language) : site + rawPath;
+const ogLocale = ({ es: 'es_PE', en: 'en_US', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', pt: 'pt_BR' } as Record<string, string>)[lang];
 ---
 
 <!doctype html>
