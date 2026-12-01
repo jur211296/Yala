@@ -86,3 +86,13 @@ Medido el 2026-11-14 (pagos recurrentes S1):
 - **Para un «antes» y «después» con los mismos datos**: instala la build de la base (git archive), siembra con
   `-uitest -uitest-reset -uitest-skip-onboarding -uitest-seed realista`, prepara el estado, captura, e instala encima la
   build nueva con `devicectl device install app` (conserva los datos) y lanza sin `-uitest-reset`.
+
+Medido el 2026-12-01 (barrido antes de la build 15, Mini, iPhone 14 iOS 27.2.1):
+
+- **`pinch` sí llega a un `MagnifyGesture`** («Ajustar foto» del logo propio): el deslizador se movió con cada pellizco.
+  Un gesto de dos dedos ya no es motivo para dejarle una prueba a Jürgen.
+- **Los avisos del iPhone de Jürgen (calendario, Grok Bot, Slack) se ponen sobre la franja de arriba y se llevan el
+  toque**: dos veces abrió otra app. Antes de tocar por coordenada en los ~130 pt de arriba, una captura; si hay aviso,
+  espera o toca por `ref`. Nunca escribir en la app que se abra: volver con `launch_app`.
+- **`wait_for` y `tap_text` fallan a menudo con «Text recognition failed»** cuando el texto no está en el árbol:
+  `list_elements` con `since:` sirve de espera barata.
