@@ -1,4 +1,4 @@
-# Guía de novedades 2.3 (TestFlight 2.3 (13))
+# Guía de novedades 2.3 (TestFlight 2.3 (14))
 
 Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (13) de
 TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr
@@ -176,3 +176,18 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
 - **Recorrido del usuario antiguo:** suma 6 pasos (cápsula de Compartido, boleta con voz, añadir persona, calendario,
   deshacer «Apuntar» y un gasto con un solo aviso).
 - **Script:** `actualizar_2026_11_30_build13.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 1-dic-2026 (TestFlight 2.3 (14))
+
+- **Alcance:** los PR mergeados en `2.3` desde el corte de la 2.3 (13) (#1246) hasta el de la 2.3 (14) (merge de #1250).
+  10 PR revisados: 16 ítems nuevos de 6 PR (pulido de texto grande y aviso en otra moneda, eco de Grupos, cursor y logo
+  propio, Primeros pasos, Dividir una boleta y activar la parte personal), 1 cambio (el cursor del monto llega a los
+  campos que faltaban, `1237-2`) y 4 PR descartados con su motivo en `delta_2026_12_01_build14.json`.
+- **Fuera de la build:** #1253 (activar Yala completo con la conversación de la bienvenida) seguía en CI al archivar:
+  sus dos ítems van como «Aún no en TestFlight». «La propina a partes iguales» (`1252-3`) va como `todavia_no` hasta
+  que se despliegue el servidor de IA.
+- **iCloud:** la build 14 no escribe campos nuevos; Producción de `yala` y `yala_dev` tiene todos los campos de
+  desarrollo (`cktool export-schema`, 1-dic, medido antes y después de los merges).
+- **Recorridos:** el del usuario antiguo suma 5 pasos (boleta dictada con «el negro», boleta sin grupos, volver a la
+  cuenta sin Primeros pasos, logo propio y un aviso en otra moneda); el del nuevo, 1 (el recibo de ejemplo).
+- **Script:** `actualizar_2026_12_01_build14.py` aplica el delta (ya aplicado; no se repite).

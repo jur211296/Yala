@@ -1,0 +1,17 @@
+Novedades desde la build 2.3 (13):
+• Primeros pasos: vuelve «Usar el recibo de ejemplo» en la práctica de la foto y la franja de la voz se lee entera.
+• Si las notificaciones están apagadas y pides que Yala te avise, ahora te lo dice y te lleva a Configuración.
+• Al cerrar sesión y volver a entrar a tu cuenta, Primeros pasos ya no empieza de nuevo.
+• Dividir una boleta aparece también en Compartido sin grupos, tocar fuera cierra el teclado y al dictar «el negro» se asigna a Nero.
+• Logo propio de un pago: ajusta la foto (mover y acercar) antes de guardarla.
+• El cursor del monto ya no se atrasa con la coma de miles en ningún campo, también en cuentas, tasa de cambio, Grupos y flujo de caja.
+• Un solo aviso también cuando el mismo pago llega en otra moneda.
+• Con texto grande: títulos sin palabras partidas y «Hoy / Ayer / Anteayer» legibles en la fecha.
+
+Qué probar:
+1. Compartido › Dividir una boleta › una foto, pon «Nero» y otro nombre, y dicta «el ceviche para el negro»: el ceviche debe ir a Nero.
+2. Cierra sesión en tu cuenta de la nube y vuelve a entrar con Apple: debes llegar al Panel sin Primeros pasos.
+3. Con una cuenta de prueba: Ajustes › Tu cuenta de Yala › Eliminar mi cuenta. Al volver a entrar, Yala la trata como nueva.
+4. Planificación › un pago › Logo › Tu foto › Ajustar foto: pellizca para acercar y toca «Usar».
+Aún no entra: activar Yala completo desde solo Grupos con la conversación de la bienvenida (llega en la próxima build).
+Si algo falla, envía una captura desde TestFlight.
