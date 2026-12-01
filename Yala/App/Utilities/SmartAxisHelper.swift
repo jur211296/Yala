@@ -15,11 +15,12 @@ enum SmartAxisHelper {
 
     private static var formatterCache: [String: DateFormatter] = [:]
 
-    private static func cachedFormatter(format: String) -> DateFormatter {
-        let key = "\(format)_\(AppLocale.current.identifier)"
+    private static func cachedFormatter(format: String, locale requested: Locale? = nil) -> DateFormatter {
+        let locale = requested ?? AppLocale.current
+        let key = "\(format)_\(locale.identifier)"
         if let f = formatterCache[key] { return f }
         let f = DateFormatter()
-        f.locale = AppLocale.current
+        f.locale = locale
         // Plantilla, no formato fijo: el orden de día y mes es el de cada idioma («Oct 13» en en-US; lote 12.4).
         f.setLocalizedDateFormatFromTemplate(format)
         formatterCache[key] = f
@@ -131,13 +132,16 @@ enum SmartAxisHelper {
     ///   - startDate: First date in data (for span calculation)
     ///   - endDate: Last date in data (for span calculation)
     ///   - forceGrouping: Optional grouping to force format (overrides span-based logic)
+    ///   - locale: El idioma de la etiqueta; por defecto, el de la app (los tests lo fijan).
     /// - Returns: Formatted string for axis label
     static func formatAxisLabel(
         for date: Date,
         startDate: Date,
         endDate: Date,
-        forceGrouping: Calendar.Component? = nil
+        forceGrouping: Calendar.Component? = nil,
+        locale requested: Locale? = nil
     ) -> String {
+        let locale = requested ?? AppLocale.current
         let calendar = Calendar.current
         let span = endDate.timeIntervalSince(startDate)
         let days = span / 86400
@@ -166,10 +170,14 @@ enum SmartAxisHelper {
             dateFormat = spanBasedFormat(days: days, multipleYears: multipleYears, isSinglePoint: startDate == endDate)
         }
 
-        return cachedFormatter(format: dateFormat)
-            .string(from: date)
-            .lowercased()
-            .replacing(".", with: "")
+        return chartDateCased(cachedFormatter(format: dateFormat, locale: locale).string(from: date), locale: locale)
+    }
+
+    /// Una fecha corta de gráfica (eje o globo): en minúscula y sin puntos («oct 2024»), salvo en inglés, donde el mes
+    /// va con mayúscula como lo escribe el sistema («Oct 2024»; pulido del 1-dic-2026). Los demás idiomas, como antes.
+    nonisolated static func chartDateCased(_ text: String, locale: Locale) -> String {
+        let cased = locale.language.languageCode == .english ? text : text.lowercased()
+        return cased.replacing(".", with: "")
     }
 
     /// A partir de cuántos días de eje las marcas dicen solo el año: tres años (G2 de la decisión 28).

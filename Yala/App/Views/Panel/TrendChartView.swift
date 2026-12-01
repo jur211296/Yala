@@ -677,6 +677,19 @@ struct TrendChartView: View {
         return f
     }()
 
+    /// El mes del globo al agrupar por meses: «oct 2024», y en inglés «Oct 2024» (pulido del 1-dic-2026).
+    static func monthLabel(for date: Date, locale: Locale) -> String {
+        let formatter: DateFormatter
+        if locale.identifier == periodMonthFormatter.locale.identifier {
+            formatter = periodMonthFormatter
+        } else {
+            formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.setLocalizedDateFormatFromTemplate("MMMyyyy")
+        }
+        return SmartAxisHelper.chartDateCased(formatter.string(from: date), locale: locale)
+    }
+
     /// Format day as number only (1, 2, 3, etc.)
     private func formatDayNumber(_ date: Date) -> String {
         Self.dayNumberFormatter.string(from: date)
@@ -688,7 +701,7 @@ struct TrendChartView: View {
         case .day, .week:
             return PanelTrendSummaryLogic.shortDate(date, today: .now, calendar: .current, locale: AppLocale.current)
         case .month:
-            return Self.periodMonthFormatter.string(from: date).lowercased().replacing(".", with: "")
+            return Self.monthLabel(for: date, locale: AppLocale.current)
         case .year:
             return TrendGrouping.yearLabel(for: date)
         }
