@@ -35,6 +35,8 @@ struct ScheduledPaymentPaidSheet: View {
     @State private var showError = false
     @State private var selectedDetent: PresentationDetent = .medium
     @FocusState private var isAmountFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     private var isLargeDetent: Bool { selectedDetent == .large }
 
@@ -129,15 +131,19 @@ struct ScheduledPaymentPaidSheet: View {
                     Text(appPreferences.currencyIdentifier(for: payment.currencyCode))
                         .font(DS.Typography.title3)
                         .foregroundStyle(.secondary)
-                    TextField("0.00", text: $amountString)
+                    TextField("0.00", text: $amountString, selection: $amountSelection)
                         .keyboardType(.decimalPad)
                         .font(DS.Typography.title3.weight(.bold))
                         .focused($isAmountFocused)
                         .accessibilityIdentifier("scheduled_paid_amount_field")
                         .onChange(of: amountString) { _, newValue in
-                            let filtered = AmountInputHelper.filterAmountInput(newValue)
-                            if filtered != newValue { amountString = filtered }
+                            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                            guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                newValue, selection: amountSelection) else { return }
+                            amountString = reformatted.text
+                            if isAmountFocused { amountSelection = reformatted.selection }
                         }
+                        .onChange(of: isAmountFocused) { _, focused in if !focused { amountSelection = nil } }
                 }
                 .padding(DS.Spacing.md)
                 .background(RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous).fill(Color(.tertiarySystemFill)))

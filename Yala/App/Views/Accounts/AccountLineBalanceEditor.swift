@@ -19,6 +19,8 @@ struct AccountLineBalanceEditor: View {
     let onDelete: () -> Void
 
     @FocusState private var isFocused: Bool
+    /// El cursor del saldo: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var selection: TextSelection?
 
     var body: some View {
         // Un solo bloque: debajo va «Acciones» de la cuenta entera, y un segundo «Acciones» se leía repetido.
@@ -86,7 +88,7 @@ struct AccountLineBalanceEditor: View {
                         .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
                         .accessibilityHidden(true)
                 }
-                TextField("", text: $draft.text)
+                TextField("", text: $draft.text, selection: $selection)
                     .keyboardType(.decimalPad)
                     .multilineTextAlignment(.trailing)
                     .font(DS.Typography.largeTitle)
@@ -96,13 +98,16 @@ struct AccountLineBalanceEditor: View {
             }
         }
         .onChange(of: isFocused) { _, focused in
+            if !focused { selection = nil }
             if !focused && !draft.text.isEmpty {
                 draft.text = AmountInputHelper.formatWithGrouping(AmountInputHelper.parseDecimal(draft.text))
             }
         }
         .onChange(of: draft.text) { _, newValue in
-            let filtered = AmountInputHelper.filterAmountInput(newValue)
-            if filtered != newValue { draft.text = filtered }
+            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+            guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: selection) else { return }
+            draft.text = reformatted.text
+            if isFocused { selection = reformatted.selection }
         }
     }
 }

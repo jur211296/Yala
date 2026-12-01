@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "Change";
 "pagoLogoPropio.footer" = "Pick a photo from your library: it's cropped to a circle, like the other logos. To remove it, choose another option.";
 "pagoLogoPropio.unreadable" = "We couldn't use that photo. Try another one.";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "Adjust photo";
+"pagoLogoPropio.adjustHelp" = "Drag to move it, and pinch or use the slider to zoom in or out. What's inside the circle is your logo.";
+"pagoLogoPropio.adjustArea" = "Logo photo";
+"pagoLogoPropio.preview" = "How it will look";
+"pagoLogoPropio.size" = "Size";
+"pagoLogoPropio.use" = "Use";
+"pagoLogoPropio.moveUp" = "Move up";
+"pagoLogoPropio.moveDown" = "Move down";
+"pagoLogoPropio.moveLeft" = "Move left";
+"pagoLogoPropio.moveRight" = "Move right";

@@ -164,3 +164,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [cfprefsd del simulador con lsof](reference_cfprefsd_del_simulador_con_lsof.md) — rojos de UserDefaults en la 2.ª corrida seguida: descriptores de cfprefsd; reiniciar cura.
 - [Notas de TestFlight sin emoji; runner sin máquina](reference_notas_testflight_sin_emoji_y_runner_sin_maquina.md) — whatsNew rechaza 👤; «not acquired» se relanza; «tests» solo resume.
 - [QA guiado: lo que ya probó lo da por bueno](feedback_qa_guiado_lo_que_ya_probo_lo_da_por_bueno.md) — bugs al vuelo a card; «dala por done» cierra; él elige versión; fuera del guion, una a una.
+- [Integración en el scratchpad rompe los escaneos](feedback_integracion_en_el_scratchpad_rompe_los_escaneos.md) — /tmp vs /private/tmp: 19 rojos falsos en la unitaria; compila bajo /Users.

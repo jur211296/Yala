@@ -29,6 +29,8 @@ struct ExchangeRateCapsule: View {
     @State private var isEditing = false
     @State private var text = ""
     @FocusState private var isFocused: Bool
+    /// El cursor de la tasa: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var selection: TextSelection?
 
     /// Una tasa menor que 1 se enseña al revés («1 US$ = S/ 3.55» y no «1 S/ = 0.28 US$»), como hacía la transferencia.
     private var isInverted: Bool { rate > 0 && rate < 1 }
@@ -64,7 +66,7 @@ struct ExchangeRateCapsule: View {
                     if isEditing {
                         Text("1 \(appPreferences.currencyIdentifier(for: leftCode)) = \(appPreferences.currencyIdentifier(for: rightCode))")
                             .foregroundStyle(.secondary)
-                        TextField("", text: $text)
+                        TextField("", text: $text, selection: $selection)
                             .amountKeyboard()
                             .focused($isFocused)
                             .fixedSize()
@@ -98,17 +100,21 @@ struct ExchangeRateCapsule: View {
         .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .onChange(of: text) { _, newValue in
             guard isEditing else { return }
-            let filtered = AmountInputHelper.filterAmountInput(newValue)
-            if filtered != newValue {
-                text = filtered
+            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+            if let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: selection) {
+                text = reformatted.text
+                if isFocused { selection = reformatted.selection }
                 return
             }
-            let typed = AmountInputHelper.parseDecimal(filtered)
+            let typed = AmountInputHelper.parseDecimal(newValue)
             guard typed > 0 else { return }
             onRateChange(isInverted ? 1 / typed : typed)
         }
         .onChange(of: isFocused) { _, focused in
-            if !focused { isEditing = false }
+            if !focused {
+                isEditing = false
+                selection = nil
+            }
         }
     }
 

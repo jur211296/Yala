@@ -137,6 +137,17 @@ struct CursorDelMontoEnLosDemasCamposTests {
         "Yala/App/Views/Planning/AsistentePagoPlanificado/AsistentePagoPlanificadoView.swift",
         "Yala/App/Views/Records/BulkEditSheet.swift",
         "Yala/App/Views/Shared/SplitCalculatorSheet.swift",
+        // Los que quedaron fuera del lote (encargo del 30-nov-2026, ticket `cursor-del-monto-campos-fuera-del-lote`).
+        "Yala/App/Views/Accounts/AccountFormView.swift",
+        "Yala/App/Views/Accounts/AsistenteCuenta/AsistenteCuentaView.swift",
+        "Yala/App/Views/Accounts/AccountLineBalanceEditor.swift",
+        "Yala/App/Views/Transactions/Components/ExchangeRateCapsule.swift",
+        "Yala/App/Views/Planning/Components/ScheduledPaymentPaidSheet.swift",
+        "Yala/App/Views/Groups/GroupSplitEditorCard.swift",
+        "Yala/App/Views/Groups/SplitLines/GroupSplitLineSheet.swift",
+        "Yala/App/Views/Reports/CashFlow/CalculoMonto/FlujoCalculoMontoSheet.swift",
+        "Yala/App/Views/Reports/CashFlow/PagosDeLinea/FlujoPagosDeLineaCard.swift",
+        "Yala/App/Views/Transactions/NewTransactionView.swift",
     ]
 
     private func source(_ relative: String) throws -> String {
@@ -149,13 +160,39 @@ struct CursorDelMontoEnLosDemasCamposTests {
           arguments: campos)
     func cadaCampoUsaLaPiezaComun(_ fichero: String) throws {
         let code = try source(fichero)
-        #expect(code.contains("AmountInputHelper.reformatKeepingCaret("), "\(fichero) no recoloca el cursor")
-        #expect(!code.contains("AmountInputHelper.filterAmountInput(newValue)"),
+        #expect(code.contains("AmountInputHelper.reformatKeepingCaret"), "\(fichero) no recoloca el cursor")
+        // Ningún reformateo del monto sin cursor, se llame como se llame lo escrito (`newValue`, `nuevo`, `$0`…).
+        #expect(code.range(of: #"AmountInputHelper\.filterAmountInput\((newValue|new|nuevo|texto|\$0)\)"#,
+                           options: .regularExpression) == nil,
                 "\(fichero) sigue reformateando sin cursor")
-        #expect(!code.contains("AmountInputHelper.filterAmountInput(texto)"),
-                "\(fichero) sigue reformateando sin cursor")
-        #expect(code.range(of: #"(?s)TextField\(.{0,120}?text: [^,]+,\s*selection: "#, options: .regularExpression) != nil,
+        #expect(code.range(of: #"(?s)TextField\(.{0,120}?text: (?:[^,(]+\([^)]*\)|[^,(]+),\s*selection: "#, options: .regularExpression) != nil,
                 "\(fichero): el campo no recibe su selección")
+    }
+
+    @Test("Nuevo registro llama a la pieza común, sin su copia que leía el cursor sin guarda")
+    func nuevoRegistro_sinCopiaSinGuarda() throws {
+        let code = try source("Yala/App/Views/Transactions/NewTransactionView.swift")
+        #expect(!code.contains("utf16Offset(in:"), "la copia leía el cursor con utf16Offset sin comparar con el final")
+        #expect(!code.contains("func amountCaretOffset"))
+    }
+
+    @Test("El escaneo cubre todo campo de `Yala/App` que reformatea un monto")
+    func ningunCampoQuedaFuera() throws {
+        let root = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let app = root.appendingPathComponent("Yala/App")
+        let enumerator = FileManager.default.enumerator(at: app, includingPropertiesForKeys: nil)
+        var sinCursor: [String] = []
+        while let url = enumerator?.nextObject() as? URL {
+            guard url.pathExtension == "swift" else { continue }
+            let code = try String(contentsOf: url, encoding: .utf8)
+            // Un `onChange` que reescribe lo escrito con el filtro del monto, sin la pieza común.
+            if code.range(of: #"filtered = AmountInputHelper\.filterAmountInput\(|filtrado = AmountInputHelper\.filterAmountInput\("#,
+                          options: .regularExpression) != nil {
+                sinCursor.append(url.lastPathComponent)
+            }
+        }
+        #expect(sinCursor.isEmpty, "reformatean sin recolocar el cursor: \(sinCursor)")
     }
 
     @Test("Transferencias: los dos importes, origen y destino, pasan por la pieza común")

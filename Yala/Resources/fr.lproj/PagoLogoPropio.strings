@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "Changer";
 "pagoLogoPropio.footer" = "Choisis une photo de ta photothèque : elle est recadrée en cercle, comme les autres logos. Pour la retirer, choisis une autre option.";
 "pagoLogoPropio.unreadable" = "Impossible d'utiliser cette photo. Essaie avec une autre.";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "Ajuster la photo";
+"pagoLogoPropio.adjustHelp" = "Fais-la glisser pour la déplacer, et pince ou utilise le curseur pour zoomer ou dézoomer. Ce qui est dans le cercle, c'est ton logo.";
+"pagoLogoPropio.adjustArea" = "Photo du logo";
+"pagoLogoPropio.preview" = "Aperçu";
+"pagoLogoPropio.size" = "Taille";
+"pagoLogoPropio.use" = "Utiliser";
+"pagoLogoPropio.moveUp" = "Déplacer vers le haut";
+"pagoLogoPropio.moveDown" = "Déplacer vers le bas";
+"pagoLogoPropio.moveLeft" = "Déplacer vers la gauche";
+"pagoLogoPropio.moveRight" = "Déplacer vers la droite";
