@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "Zmień";
 "pagoLogoPropio.footer" = "Wybierz zdjęcie z biblioteki: zostanie przycięte do koła, jak inne loga. Aby je usunąć, wybierz inną opcję.";
 "pagoLogoPropio.unreadable" = "Nie udało się użyć tego zdjęcia. Spróbuj innego.";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "Dopasuj zdjęcie";
+"pagoLogoPropio.adjustHelp" = "Przeciągnij, aby je przesunąć, i uszczypnij lub użyj suwaka, aby przybliżyć lub oddalić. To, co jest w kole, będzie twoim logo.";
+"pagoLogoPropio.adjustArea" = "Zdjęcie logo";
+"pagoLogoPropio.preview" = "Tak to będzie wyglądać";
+"pagoLogoPropio.size" = "Rozmiar";
+"pagoLogoPropio.use" = "Użyj";
+"pagoLogoPropio.moveUp" = "Przesuń w górę";
+"pagoLogoPropio.moveDown" = "Przesuń w dół";
+"pagoLogoPropio.moveLeft" = "Przesuń w lewo";
+"pagoLogoPropio.moveRight" = "Przesuń w prawo";

@@ -1393,37 +1393,14 @@ struct NewTransactionView: View {
         .animation(.easeInOut(duration: DS.Animation.fast), value: viewModel.transactionType)
     }
 
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
-    }
-
     /// Solo dígitos y un separador decimal, con los de miles puestos. Con la coma de miles el cursor quedaba un espacio
-    /// atrás (Jürgen, 28-nov-2026): se recoloca con lo mismo detrás que tenía antes de reformatear.
+    /// atrás (Jürgen, 28-nov-2026): se recoloca con lo mismo detrás que tenía antes de reformatear. Va por la pieza
+    /// común, que lee el cursor con guarda: un índice del texto de antes, más largo, cerraba la app.
     private func reformatAmountKeepingCaret(_ newValue: String) {
-        let filtered = filterAmountInput(newValue)
-        guard filtered != newValue else { return }
-        let caret = AmountInputHelper.caretOffset(
-            afterReformatting: newValue, caretOffset: amountCaretOffset(in: newValue), into: filtered)
-        viewModel.amountString = filtered
+        guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) else { return }
+        viewModel.amountString = reformatted.text
         guard isAmountFieldFocused else { return }
-        amountSelection = TextSelection(insertionPoint: filtered.index(filtered.startIndex, offsetBy: caret))
-    }
-
-    /// El cursor del monto en `text`, en caracteres; sin selección, al final. El índice de la selección se lee por su
-    /// posición y se acota: puede venir de otro texto.
-    private func amountCaretOffset(in text: String) -> Int {
-        guard let amountSelection else { return text.count }
-        let caret: String.Index
-        switch amountSelection.indices {
-        case .selection(let range):
-            caret = range.upperBound
-        case .multiSelection(let ranges):
-            guard let last = ranges.ranges.last else { return text.count }
-            caret = last.upperBound
-        @unknown default:
-            return text.count
-        }
-        return AmountInputHelper.characterOffset(utf16Offset: caret.utf16Offset(in: text), in: text)
+        amountSelection = reformatted.selection
     }
 
     /// La divisa del monto, siempre (L2-16): la de la cuenta, o la principal si aún no hay. Símbolo o código según la
