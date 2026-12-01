@@ -2,11 +2,12 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (151 entradas)
+## Índice (152 entradas)
 
-> **No hace falta leer este fichero entero** — son 366 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 368 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-01` [Lote del 1-dic (09:53-09:57): cuarentena con fecha para bloquear, miles en 2.4 y barrido en el iPhon](#2026-12-01-lote-del-1-dic-0953-0957-cuarentena-con-fecha-para-bloquear-miles-en-24-y-barrido-en-el-iphone-14)
 - `2026-11-29` [Todo en Compartido es gratis, Dividir una boleta incluido](#2026-11-29-todo-en-compartido-es-gratis-dividir-una-boleta-incluido)
 - `2026-11-29` [Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA](#2026-11-29-correo-del-banco-gratis-y-sin-lmite-para-todos-con-la-categora-y-la-cuenta-que-propone-la-ia)
 - `2026-11-26` [Lote del 26-nov (17:36-17:56): la persona como grupo de dos en Compartido, y los hallazgos A-D de la](#2026-11-26-lote-del-26-nov-1736-1756-la-persona-como-grupo-de-dos-en-compartido-y-los-hallazgos-a-d-de-la-flota)
@@ -177,6 +178,13 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-01] Lote del 1-dic (09:53-09:57): cuarentena con fecha para bloquear, miles en 2.4 y barrido en el iPhone 14
+**Contexto:** Decisiones de Jürgen en el chat del 1-dic (09:53 y 09:57, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del pulido chico del 1-dic, que no las ejecuta.
+**Decisión:** (1) **Cuarentena de pruebas inestables, opción A**: se apuntan con dueño y ticket `PanelVueltaSinRecalcular`, `FotoWidgetPorEtapas` y `GroupsSyncClient`, y la cuarentena pasa a bloquear el **8-dic** si esa semana ningún PR cae por un rescate fuera de la lista; una lista ilegible bloquea. (2) **El formato de miles con idioma español y región Perú se resuelve en 2.4, no en 2.3**, con la regla que recomienda Frank: agrupar desde 4 cifras en toda la app, igual que los campos. (3) **El barrido de QA de Yala se hace en el iPhone 14 conectado por Device MCP**, no en el simulador por defecto; varias pruebas que quedaron para Jürgen el 30-nov se podían hacer solas, así que el barrido las cierra por su cuenta y le deja solo lo que de verdad exige a una persona.
+**Razones:** Las da Jürgen. (1) Una semana sin rescates fuera de lista prueba que la lista basta para bloquear. (3) El iPhone real ve lo que el simulador no, y el tiempo de Jürgen se gasta solo donde hace falta una persona.
+**Consecuencias:** (1) La card de cuándo pasa a bloquear la cuarentena queda resuelta con esta fecha. (2) La regla de miles va a la planificación de 2.4. (3) `/barrido-qa` usa el iPhone 14 por defecto; amplía la del 23-nov, que lo pedía solo para el recorrido de iPhone.
+**Estado:** Activa
 
 ### [2026-11-29] Todo en Compartido es gratis, Dividir una boleta incluido
 **Contexto:** Decisión de Jürgen en el chat del 29-nov (14:07, Lima), capturada por el bot dueño (ADR-082 de casa), al encolar los pendientes de Compartido estándar. La registra la sesión del pulido chico de 2.3, en la Mini.
