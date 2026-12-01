@@ -367,6 +367,14 @@ final class SetupChecklistManager {
         UserDefaults.standard.set(true, forKey: Keys.isNewInstall)
     }
 
+    /// Entró a una cuenta que ya existe (adoptar una cuenta de la nube, restaurar de iCloud): Primeros pasos no vuelve.
+    /// Retira el marcador de instalación nueva, que el borrado del cierre de sesión conserva a propósito: sin esto, cerrar
+    /// sesión y volver a entrar a la misma cuenta enseñaba el mazo desde el principio (QA guiado de la 2.3, build 13).
+    /// Es el trato de quien venía de una versión sin la lista (`isExistingUser`). Un alta nueva lo vuelve a poner.
+    func markAsReturningAccount() {
+        UserDefaults.standard.removeObject(forKey: Keys.isNewInstall)
+    }
+
     /// Auto-detect steps already completed based on existing data.
     ///
     /// - Parameters:

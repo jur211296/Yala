@@ -28,6 +28,8 @@ struct AsistenteCuentaView: View {
     @Environment(AppPreferences.self) private var appPreferences
 
     @State private var creando = false
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
     @State private var fallo = false
     @State private var eligeOtraMoneda = false
     @FocusState private var campo: Campo?
@@ -65,6 +67,7 @@ struct AsistenteCuentaView: View {
                 estado.moneda = codigo.rawValue
             }
         }
+        .tutorialRemindMeDeniedAlert($remindMeDenied)
         .alert(L10n.Common.error, isPresented: $fallo) {
             Button(L10n.Common.understood, role: .cancel) {}
         } message: {
@@ -370,16 +373,16 @@ struct AsistenteCuentaView: View {
         guard !creando else { return }
         creando = true
         Task { @MainActor in
-            var permitido = true
-            #if DEBUG
-            if !UITestHooks.isActive { permitido = await TutorialPermissionMoments.remindMeChosen() }
-            #else
-            permitido = await TutorialPermissionMoments.remindMeChosen()
-            #endif
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
             creando = false
             guard estado.navegador.actual == .recordatorio else { return }
-            estado.avisosPermitidos = permitido
-            estado.navegador.avanzar(en: estado.pasos)
+            estado.avisosPermitidos = outcome.allowed
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { estado.navegador.avanzar(en: estado.pasos) }
+            } else {
+                estado.navegador.avanzar(en: estado.pasos)
+            }
         }
     }
 

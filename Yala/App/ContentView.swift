@@ -4546,6 +4546,9 @@ fileprivate func applyEntryOnboardingEffects(_ kind: AppEntryKind) {
         // nadie que creara cuenta en él (`TabBarDefaultsMigration.markStartedWithWelcome23`).
         TabBarDefaultsMigration.markStartedWithWelcome23()
     }
+    if EntryOnboardingEffects.marksReturningAccount(kind) {
+        SetupChecklistManager.shared.markAsReturningAccount()
+    }
     // Telemetría del usuario nuevo (card 4b7h): quien vuelve con sus datos no manda «primeros».
     if kind == .reentry { NewUserMetrics.reentered() }
 }

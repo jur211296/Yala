@@ -35,7 +35,6 @@ struct RecordTutorialView: View {
     @State private var showsAIConsent = false
     @State private var pendingAIInput: PendingAIInput = .voice
     @State private var showsChatConsent = false
-    @State private var exampleImages: [UIImage]?
 
     private typealias T = L10n.PrimerosPasos23.Record
 
@@ -67,8 +66,10 @@ struct RecordTutorialView: View {
             )
         }
         .sheet(isPresented: $showsPhoto, onDismiss: { endTrial(.photo) }) {
+            // Las imágenes se cargan aquí dentro: en un `@State` aparte, la hoja llegaba sin ellas y sin «Usar el recibo de
+            // ejemplo» (QA guiado de la 2.3, build 13; la trampa de `.sheet(isPresented:)` de `swiftui-ds.md`).
             ImageSelectionView(
-                exampleImages: exampleImages,
+                exampleImages: Self.loadExampleImages(),
                 onSetupTrialCompleted: { id, _, kind, additional in
                     session.recordSaved(.photo, id: id, isDraft: kind == .draft, additionalIDs: additional)
                 },
@@ -325,7 +326,6 @@ struct RecordTutorialView: View {
             }
         case .photo:
             FeatureGateService.shared.enableSetupTrial(for: .imageInput)
-            exampleImages = Self.loadExampleImages()
             if appPreferences.aiDataConsentAccepted {
                 showsPhoto = true
             } else {
@@ -352,7 +352,6 @@ struct RecordTutorialView: View {
         case .voice: FeatureGateService.shared.disableSetupTrial(for: .voiceInput)
         case .photo:
             FeatureGateService.shared.disableSetupTrial(for: .imageInput)
-            exampleImages = nil
         case .ai: FeatureGateService.shared.disableSetupTrial(for: .chatAssistant)
         case .manual: break
         }

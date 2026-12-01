@@ -30,6 +30,8 @@ struct FirstAccountFlowView: View {
     @State private var step: Logic.Step = .kind
     @State private var history: [Logic.Step] = []
     @State private var draft = FirstAccountDraft(mainCurrency: CurrencyCode.usd.rawValue)
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
     @State private var didSeedDraft = false
     @State private var createdCount = 0
     @State private var lastCreatedName = ""
@@ -78,6 +80,7 @@ struct FirstAccountFlowView: View {
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsIntro)
         .yalaScreenBackground(.panel)
         .onAppear(perform: seedDraftIfNeeded)
+        .tutorialRemindMeDeniedAlert($remindMeDenied)
         // El hueco viaja en el cierre de la hoja: en el `onDismiss` de `.sheet(item:)` el `item` ya vale `nil` y la
         // moneda elegida no se aplicaba (review del lote). Cerrar sin elegir no cambia nada.
         .sheet(item: $currencyPickTarget) { target in
@@ -845,14 +848,13 @@ struct FirstAccountFlowView: View {
         DS.Haptic.selection()
         draft.reminderLead = lead
         Task { @MainActor in
-            #if DEBUG
-            if UITestHooks.isActive {
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { advance() }
+            } else {
                 advance()
-                return
             }
-            #endif
-            await TutorialPermissionMoments.remindMeChosen()
-            advance()
         }
     }
 

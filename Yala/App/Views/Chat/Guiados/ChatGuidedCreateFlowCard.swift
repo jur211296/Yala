@@ -45,6 +45,8 @@ struct ChatGuidedCreateFlowCard: View {
     @State private var showsOtherSubcategory = false
     @State private var otherSubcategory: Subcategory?
     @State private var isAskingPermission = false
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
     @FocusState private var focused: Field?
     @FocusState private var amountFieldFocused: Bool
 
@@ -66,7 +68,8 @@ struct ChatGuidedCreateFlowCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
-            header
+            // Fuera de la cadena del `body`, que ya va justa para el compilador del CI.
+            header.tutorialRemindMeDeniedAlert($remindMeDenied)
             preview
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 Text(questionTitle)
@@ -1060,14 +1063,15 @@ struct ChatGuidedCreateFlowCard: View {
         let step = state.step
         isAskingPermission = true
         Task { @MainActor in
-            #if DEBUG
-            if !UITestHooks.isActive { _ = await TutorialPermissionMoments.remindMeChosen() }
-            #else
-            _ = await TutorialPermissionMoments.remindMeChosen()
-            #endif
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
             isAskingPermission = false
             guard viewModel.guidedState(messageID: messageID)?.step == step else { return }
-            answer { $0.accountReminderLead = lead }
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { answer { $0.accountReminderLead = lead } }
+            } else {
+                answer { $0.accountReminderLead = lead }
+            }
         }
     }
 

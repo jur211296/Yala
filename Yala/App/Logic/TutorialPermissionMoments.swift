@@ -9,8 +9,9 @@
 //   · Voz o foto (paso 2): primero el aviso de IA de Yala («Yala lo apunta por ti», `AIConsentAlertModifier`), una sola
 //     vez; después, en voz, el aviso de iOS del micrófono. En foto, el de la cámara lo saca iOS al elegir «Cámara».
 //     Fotos/carrete NO se pide nunca: el selector del sistema no lo necesita.
-//   · «Sí, recuérdame» (la tarjeta de crédito del paso 1 y el aviso del presupuesto del paso 3): si iOS nunca preguntó,
-//     su aviso; si ya respondió, nada (el aviso de iOS sale UNA vez por app).
+//   · «Sí, recuérdame» (la tarjeta de crédito del paso 1, el aviso del presupuesto del paso 3, los asistentes y el chat):
+//     si iOS nunca preguntó, su aviso; si se negó, la misma alerta que los pagos, con «Ir a Configuración» (QA guiado de
+//     la 2.3, build 13: con «denegado» no salía nada y el aviso elegido no iba a llegar); si ya permitió, nada.
 //   · Pagos planificados (paso 4), al elegir un aviso: si iOS nunca preguntó, la hoja de la app «¿Te avisamos antes de
 //     cada pago?» y luego el de iOS; si se negó, la alerta «Activa las notificaciones» con «Ir a Configuración».
 //     «No me lo recuerdes» no gasta nada; «No permitir» de iOS sí.
@@ -65,9 +66,14 @@ nonisolated enum TutorialPermissionLogic {
         case settingsAlert
     }
 
-    /// «Sí, recuérdame» (pasos 1 y 3). Si iOS ya respondió, no se repite: ni el aviso ni una alerta.
+    /// «Sí, recuérdame» (pasos 1 y 3, asistentes y chat). Nunca preguntó → el aviso de iOS; se negó → la alerta que lleva
+    /// a Configuración (el aviso de iOS no se puede repetir); ya permitió → nada.
     static func afterYesRemindMe(status: UNAuthorizationStatus) -> NotificationAsk {
-        status == .notDetermined ? .systemPrompt : .nothing
+        switch status {
+        case .notDetermined: return .systemPrompt
+        case .denied: return .settingsAlert
+        default: return .nothing
+        }
     }
 
     /// Paso 4, al elegir el aviso del pago. Sin aviso elegido no se pide nada.
@@ -105,15 +111,33 @@ enum TutorialPermissionMoments {
         await AVAudioApplication.requestRecordPermission()
     }
 
-    /// «Sí, recuérdame»: pide el permiso de iOS si nunca se pidió. Devuelve si las notificaciones quedan permitidas.
-    @discardableResult
-    static func remindMeChosen() async -> Bool {
+    /// Lo que deja «Sí, recuérdame»: si las notificaciones quedan permitidas y si hay que enseñar la alerta que lleva a
+    /// Configuración (estaban negadas).
+    struct RemindMeOutcome: Equatable {
+        let allowed: Bool
+        let needsSettingsAlert: Bool
+    }
+
+    /// «Sí, recuérdame»: pide el permiso de iOS si nunca se pidió; si se negó, lo dice para que el llamador enseñe la
+    /// alerta (`tutorialRemindMeDeniedAlert`). Bajo XCUITest no pregunta a iOS: permitido, salvo
+    /// `-uitest-notifications-denied`, que lo da por negado.
+    static func remindMeChosen() async -> RemindMeOutcome {
+        #if DEBUG
+        if UITestHooks.isActive {
+            let denied = UITestHooks.notificationsDenied
+            return RemindMeOutcome(allowed: !denied, needsSettingsAlert: denied)
+        }
+        #endif
         let status = await NotificationService.shared.checkPermissionStatus()
         switch TutorialPermissionLogic.afterYesRemindMe(status: status) {
         case .systemPrompt:
-            return await NotificationService.shared.requestPermission()
-        default:
-            return status == .authorized || status == .provisional || status == .ephemeral
+            return RemindMeOutcome(allowed: await NotificationService.shared.requestPermission(), needsSettingsAlert: false)
+        case .settingsAlert:
+            return RemindMeOutcome(allowed: false, needsSettingsAlert: true)
+        case .nothing, .appSheetThenSystem:
+            return RemindMeOutcome(
+                allowed: status == .authorized || status == .provisional || status == .ephemeral,
+                needsSettingsAlert: false)
         }
     }
 
@@ -136,6 +160,39 @@ extension View {
     /// Configuración. Un solo modificador, para no alargar la cadena del `body` de quien la use.
     func tutorialNotificationRetry(ask: Binding<TutorialPermissionLogic.NotificationAsk>) -> some View {
         modifier(TutorialNotificationRetryModifier(ask: ask))
+    }
+
+    /// «Sí, recuérdame» con las notificaciones negadas: la misma alerta que los pagos, «Activa las notificaciones» con
+    /// «Ir a Configuración». Con un valor en `pending` sale; al cerrarse (por cualquiera de sus botones) corre lo que el
+    /// flujo hacía después y lo vacía. Así el paso siguiente no se presenta encima de la alerta.
+    func tutorialRemindMeDeniedAlert(_ pending: Binding<TutorialRemindMeDenied?>) -> some View {
+        modifier(TutorialRemindMeDeniedModifier(pending: pending))
+    }
+}
+
+/// Lo que espera a que se cierre la alerta de «Sí, recuérdame» con las notificaciones negadas.
+struct TutorialRemindMeDenied: Equatable {
+    let id = UUID()
+    let then: @MainActor () -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+}
+
+private struct TutorialRemindMeDeniedModifier: ViewModifier {
+    @Binding var pending: TutorialRemindMeDenied?
+    @State private var ask: TutorialPermissionLogic.NotificationAsk = .nothing
+
+    func body(content: Content) -> some View {
+        content
+            .tutorialNotificationRetry(ask: $ask)
+            .onChange(of: pending) { _, new in ask = new == nil ? .nothing : .settingsAlert }
+            .onChange(of: ask) { old, new in closed(old: old, new: new) }
+    }
+
+    private func closed(old: TutorialPermissionLogic.NotificationAsk, new: TutorialPermissionLogic.NotificationAsk) {
+        guard old == .settingsAlert, new == .nothing, let waiting = pending else { return }
+        pending = nil
+        waiting.then()
     }
 }
 

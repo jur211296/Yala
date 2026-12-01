@@ -4939,6 +4939,27 @@
       "coverage": "xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (oferta final en el SE), YalaUITests/Finde23ProductoDecidido/Finde23ProductoDecididoUITests#test_apuntar_dejaDeshacer_yDeshacerDevuelveLaFecha (el aviso «Deshacer» no se lleva al siguiente) · unit:YalaTests/RobustezAvisosYCorreo/TurnoDelAvisoTests,CorreoCompartidoTests,OfertaFinalEnPantallaBajaTests — 2026-11-29 (robustez de avisos y correo): el aviso «Deshacer» cierra solo su turno; el aviso del correo de otro teléfono se limpia aquí; la oferta final sube en pantalla baja.",
       "owner": "frank",
       "lastVerified": "2026-11-29"
+    },
+    {
+      "area": "primeros-pasos-bugs-qa-guiado-2-3",
+      "codeGlobs": [
+        "Yala/App/Views/Onboarding/PrimerosPasos/RecordTutorialView.swift",
+        "Yala/App/Views/Voice/VoiceRecordingView.swift",
+        "Yala/App/Logic/TutorialPermissionMoments.swift",
+        "Yala/App/Views/Onboarding/PrimerosPasos/FirstBudgetFlowView.swift",
+        "Yala/App/Views/Onboarding/PrimerosPasos/FirstAccountFlowView.swift",
+        "Yala/App/Views/Accounts/AsistenteCuenta/AsistenteCuentaView.swift",
+        "Yala/App/Views/Shared/AsistenteCreacion/Presupuesto/AsistentePresupuestoView.swift",
+        "Yala/App/Views/Chat/Guiados/ChatGuidedFlowCard.swift",
+        "Yala/App/Views/Chat/Guiados/ChatGuidedCreateFlowCard.swift",
+        "Yala/App/Models/SetupChecklistManager.swift",
+        "Yala/App/Logic/EntryOnboardingEffects.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/PrimerosPasosQAGuiado23/PrimerosPasosFotoYCortesiaUITests,PrimerosPasosAvisoNegadoUITests · unit:YalaTests/PrimerosPasosQAGuiado23/PrimerosPasosQAGuiado23Tests — 2026-11-30 (bugs de Primeros pasos del QA guiado de la 2.3, build 13): la foto de la práctica ofrece siempre «Usar el recibo de ejemplo» (3 de 3 vueltas, antes 0 de 3 con el consentimiento ya dado); la franja de cortesía de la voz se lee entera a 390 × 844 y en el SE; pedir un aviso con las notificaciones negadas enseña «Activa las notificaciones» en los seis flujos; quien vuelve a una cuenta que ya existe no ve Primeros pasos (los dos inicios de sesión reales, en el iPhone de Jürgen).",
+      "owner": "frank",
+      "lastVerified": "2026-11-30"
     }
   ]
 }
