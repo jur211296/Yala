@@ -20,7 +20,8 @@ Jürgen (nada en el iPhone, tres vistos buenos): `tanda.md`. Decisiones del Paso
 - **Flujos críticos repetidos:** Google por las dos puertas (nuevo y que vuelve, dos veces), crear grupo, gasto de grupo,
   registro personal, Dividir una boleta con foto y texto. La voz real no se pudo (el iPhone no oye el Mac); el dictado no
   cambió desde el QA guiado del 30-nov.
-- **Cards nuevas:** H7, los gastos de grupo traídos al activar desaparecen de tus finanzas al volver a entrar (alta,
-  2.3, consultada al bot); H6, Nuevo registro sin cuentas no deja crear una (media, 2.4); H8, redondeo por línea en
+- **Cards nuevas:** H7, los gastos de grupo traídos al activar cambiaban de forma al volver a entrar y pasaban a la
+  Bandeja (alta, 2.3; Jürgen pidió arreglarlo antes de la build 15: hecho en esta sesión, PR #1275, card en done); H6, Nuevo registro sin cuentas no deja crear una (media, 2.4); H8, redondeo por línea en
   Dividir una boleta (baja, 2.4).
-- Sin pruebas de interfaz ni unitarias en esta sesión: no hay cambios de código; los dos PR corren su CI.
+- Pruebas del barrido: ninguna de código (los dos PR de la mañana corren su CI). Las del arreglo de H7 van en su PR:
+  unitarias 122 en 10 suites e interfaz 47 en 13 clases, en verde.

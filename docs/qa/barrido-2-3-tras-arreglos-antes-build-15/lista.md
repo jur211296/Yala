@@ -25,7 +25,7 @@ paso; la parte del CI la aplica el encargo del CI de macOS.
 | **Dividir una boleta con foto y texto**: boleta real de S/ 175, Yo, Nero y Ana, «Nero paga el ceviche y el resto entre todos» | iPhone 14, staging | **Pasa**: Yo S/ 38.68, Nero S/ 97.67, Ana S/ 38.65 (suma 175.00), «Te deben S/ 136.32»; «Registrar mi parte» guarda S/ 38.68 · `06-*.png` · hallazgo H8 |
 | Dividir una boleta con voz | iPhone 14 | **No con voz real**: el iPhone no oye el altavoz del Mac. El dictado no cambia desde el 29-nov y Jürgen lo probó en su QA guiado del 30-nov; el arreglo actúa sobre el texto ya transcrito y la misma frase escrita pasa |
 | Usuario que vuelve por la puerta principal: cerrar sesión › Entrar con Google › Cargar mis datos y entrar | iPhone 14, staging, dos veces | Pasa: entra en segundos con sus registros · `07-*.png` |
-| Tras volver a entrar, el gasto de grupo traído al activar | iPhone 14 | **FALLA** (hallazgo H7): desaparece de Registros y el saldo sube S/ 48 |
+| Tras volver a entrar, el gasto de grupo traído al activar | iPhone 14 | **FALLA** (hallazgo H7): sale de Registros y del saldo (+S/ 48) y aparece en la Bandeja pidiendo la cuenta. **Arreglado en esta sesión** (abajo) |
 | Control: gasto de grupo hecho después de activar («Helado», reflejado en Efectivo), y otra vuelta de cerrar y entrar | iPhone 14 | Pasa: sigue en Registros y en el saldo |
 
 Tiempo en el iPhone 14: ~25 min. Pruebas de interfaz (XCUITest): ninguna en esta sesión; el presupuesto no aplicó.
@@ -34,7 +34,7 @@ Tiempo en el iPhone 14: ~25 min. Pruebas de interfaz (XCUITest): ninguna en esta
 
 | # | Qué | Prioridad | Card |
 |---|---|---|---|
-| H7 | **Al volver a entrar (o en otro teléfono), desaparecen de tus finanzas los gastos de grupo que trajiste al activar Yala completo desde solo Grupos.** El grupo no pierde nada; los gastos de grupo hechos después sí sobreviven. Causa sin medir. | alta, 2.3 | `tablero-al-volver-a-entrar-desaparecen-de-tus-fi-og2p` |
+| H7 | **Al volver a entrar (o en otro teléfono), los gastos de grupo que trajiste al activar Yala completo desde solo Grupos cambian de forma.** No se pierden: salen de las finanzas y vuelven como borrador de la Bandeja («¿de qué cuenta salió?»). Causa medida en el store del iPhone: la activación los dejaba con la forma de solo Grupos y el primer re-puente en Yala completo los convertía. Jürgen decidió que la build 15 espere el arreglo; hecho y probado en el iPhone 14 en esta sesión, en el PR «Activar Yala completo desde solo Grupos: lo traído ya no cambia al volver a entrar» (https://github.com/jur211296/Yala/pull/1275). Card en done. | alta, 2.3 | `tablero-al-volver-a-entrar-desaparecen-de-tus-fi-og2p` |
 | H6 | Nuevo registro sin ninguna cuenta: la hoja «Cuenta» dice «Aún no tienes cuentas» y no deja crear una. Igual que en la 2.2, pero en la 2.3 la bienvenida ya no crea cuenta. | media, 2.4 | `tablero-nuevo-registro-sin-cuentas-la-hoja-cuent-x40x` |
 | H8 | Dividir una boleta: el redondeo por línea deja siempre el céntimo de menos a la última persona (Ana paga 3 céntimos menos que Yo por lo mismo; la suma cuadra). | baja, 2.4 | `tablero-dividir-una-boleta-el-redondeo-por-linea-iwu8` |
 
@@ -70,4 +70,4 @@ Los ficheros de `tickets/qa/` no cambiaron desde el primer barrido y quedan fuer
 
 `~/Claude/entregas/2026-12-01-barrido-qa-2-3-tras-arreglos-antes-build-15/evidencia/` (capturas del iPhone 14 a
 1170×2532). Antes y después de los dos arreglos: `antes-1.png` / `despues-1.png` (reparto de la boleta) y
-`antes-2.png` / `despues-2.png` (Grupos con Google).
+`antes-2.png` / `despues-2.png` (Grupos con Google). H7: `antes-3-pizza-en-bandeja-tras-volver-a-entrar.png` frente a `despues-3a-tras-activar-panel.png`, `despues-3b-tras-activar-bandeja.png` y `despues-3c-tras-volver-a-entrar-bandeja.png` (con el arreglo, lo mismo al activar y al volver a entrar).

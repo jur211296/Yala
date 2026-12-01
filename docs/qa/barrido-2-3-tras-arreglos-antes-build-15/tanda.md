@@ -15,10 +15,11 @@ Las mismas tres del primer barrido; no cambiaron. Capturas en
 | Sugerencias de descripción en Nuevo registro | ¿Son las que esperabas, en ese orden, y te parece bien que al tocar una ponga también la categoría y la cuenta? | `01-*.png` |
 | Yala IA: medio de pago en el chat | ¿Te parece bien que pregunte «¿registrar o preguntar?» antes del borrador, y que el borrador salga con Yape? | `08-*.png` |
 
-## Una decisión para la build 15
+## El hallazgo que frena la build 15
 
-El hallazgo H7 (los gastos de grupo traídos al activar Yala completo desde solo Grupos desaparecen de tus finanzas al
-volver a entrar) se consultó al bot: ¿sale la build 15 igual y el arreglo va en la siguiente, o espera?
+H7 (los gastos de grupo traídos al activar Yala completo desde solo Grupos cambiaban de forma al volver a entrar y
+pasaban a la Bandeja) se consultó al bot. Decisión de Jürgen (16:14): la build 15 espera el arreglo. Está hecho y
+probado en el iPhone 14 en esta misma sesión, en su propio PR a 2.3 (https://github.com/jur211296/Yala/pull/1275, en cola de auto-merge); la build 15 sale cuando ese PR y los dos arreglos de la mañana entren.
 
 ## Lo que se queda y por qué
 
