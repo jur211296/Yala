@@ -91,6 +91,8 @@ fi
 # que forman el nombre con el que el SDK etiqueta los avisos (`com.jurgenschmidt.yala@2.3+5`). `--local` lee el git de
 # este repo y no pide ninguna credencial nueva. Para el «commit sospechoso» de cada aviso Sentry necesita además el
 # repositorio de GitHub conectado en su integración; sin ella la release lista los commits y nada más.
+# `--ignore-missing` (desde el 2026-12-01): la build 13 no asoció nada porque el último commit de la release anterior
+# se archivó en un worktree y no está en este historial; sin el flag sentry-cli aborta, con él toma los últimos commits.
 # Un fallo aquí avisa y no deshace la subida de los dSYM.
 archivo="${ARCHIVE_PATH:-}"
 if [[ -z "$archivo" && "$modo" == "manual" && "$1" == *.xcarchive ]]; then
@@ -108,7 +110,7 @@ if [[ -n "$archivo" && -f "$plist" ]]; then
     if (cd "$repo" && sentry-cli releases --org "$SENTRY_ORG_SLUG" --project "$SENTRY_PROJECT_SLUG" \
           new "$release" >/dev/null 2>&1; \
         sentry-cli releases --org "$SENTRY_ORG_SLUG" --project "$SENTRY_PROJECT_SLUG" \
-          set-commits "$release" --local --initial-depth 20); then
+          set-commits "$release" --local --initial-depth 20 --ignore-missing); then
       echo "✅ Commits asociados a $release."
     else
       echo "⚠️  Commits NO asociados a $release (mira arriba). Los dSYM sí se subieron." >&2
