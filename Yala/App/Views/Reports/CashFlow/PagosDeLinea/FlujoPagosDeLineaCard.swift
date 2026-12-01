@@ -23,6 +23,9 @@ struct FlujoPagosDeLineaCard: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var extraEnfocado: Bool
+    /// El cursor del extra: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var extraSeleccion: TextSelection?
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xl) {
@@ -207,17 +210,22 @@ struct FlujoPagosDeLineaCard: View {
                 .font(DS.Typography.body)
                 .foregroundStyle(.secondary)
                 .accessibilityHidden(true)
-            TextField(L10n.FlujoDetalleLinea.extraCampo, text: $extraTexto,
+            TextField(L10n.FlujoDetalleLinea.extraCampo, text: $extraTexto, selection: $extraSeleccion,
                       prompt: Text(verbatim: "0").foregroundStyle(.tertiary))
                 .amountKeyboard()
                 .font(DS.Typography.body.weight(.semibold))
                 .monospacedDigit()
                 .multilineTextAlignment(.trailing)
                 .frame(minWidth: 80)
+                .focused($extraEnfocado)
                 .onChange(of: extraTexto) { _, nuevo in
-                    let filtrado = AmountInputHelper.filterAmountInput(nuevo)
-                    if filtrado != nuevo { extraTexto = filtrado }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformateado = AmountInputHelper.reformatKeepingCaret(
+                        nuevo, selection: extraSeleccion) else { return }
+                    extraTexto = reformateado.text
+                    if extraEnfocado { extraSeleccion = reformateado.selection }
                 }
+                .onChange(of: extraEnfocado) { _, enfocado in if !enfocado { extraSeleccion = nil } }
                 .accessibilityIdentifier("cashflow_line_extra_amount")
         }
     }

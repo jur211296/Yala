@@ -44,6 +44,8 @@ struct FlujoCalculoMontoSheet: View {
     @State private var texto: String
     @State private var alcance: FlujoCambiarLimiteLogica.Alcance = .porDefecto
     @FocusState private var campoConFoco: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var montoSeleccion: TextSelection?
 
     /// «Pagos planificados» de una línea creada: los pagos elegidos (en orden) y el extra.
     @State private var pagosElegidos: [UUID]
@@ -459,6 +461,7 @@ struct FlujoCalculoMontoSheet: View {
                 TextField(
                     L10n.FlujoDetalleLinea.calculoCampoFijo,
                     text: $texto,
+                    selection: $montoSeleccion,
                     prompt: Text(verbatim: "0").foregroundStyle(.tertiary)
                 )
                 .amountKeyboard()
@@ -466,9 +469,13 @@ struct FlujoCalculoMontoSheet: View {
                 .monospacedDigit()
                 .focused($campoConFoco)
                 .onChange(of: texto) { _, nuevo in
-                    let filtrado = AmountInputHelper.filterAmountInput(nuevo)
-                    if filtrado != nuevo { texto = filtrado }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformateado = AmountInputHelper.reformatKeepingCaret(
+                        nuevo, selection: montoSeleccion) else { return }
+                    texto = reformateado.text
+                    if campoConFoco { montoSeleccion = reformateado.selection }
                 }
+                .onChange(of: campoConFoco) { _, enfocado in if !enfocado { montoSeleccion = nil } }
                 .accessibilityIdentifier("cashflow_method_manual_amount")
             }
             .padding(DS.Spacing.lg)

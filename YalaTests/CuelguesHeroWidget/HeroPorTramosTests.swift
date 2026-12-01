@@ -51,12 +51,15 @@ struct HeroPorTramosTests {
     func porTramos_daLasMismasCifrasQueDeUnaVez(slice: Int) throws {
         let dir = CuelguesFixture.freshDir(); defer { discardTestStoreDirectory(dir) }
         let container = try CuelguesFixture.makeContainer(dir)
-        let now = Date.now
+        // El «ahora» es el día 15 del mes a mediodía: con el reloj, el día 1 de madrugada el mes aún no tenía ingresos ni
+        // gastos y el control del fixture caía (suite completa del 1-dic-2026).
+        let calendar = Calendar.current
+        let monthStart = try #require(calendar.dateInterval(of: .month, for: .now)?.start)
+        let now = try #require(calendar.date(byAdding: DateComponents(day: 14, hour: 12), to: monthStart))
         try CuelguesFixture.seed(container, count: 1_500, now: now)
         let context = ModelContext(container)
         let all = try CuelguesFixture.allTransactions(context)
         let ids = Set(try context.fetch(FetchDescriptor<Account>()).map(\.persistentModelID))
-        let calendar = Calendar.current
         let month = try #require(calendar.dateInterval(of: .month, for: now))
         let monthInterval = DateInterval(start: month.start, end: month.end.addingTimeInterval(-1))
         let prevStart = try #require(calendar.date(byAdding: .month, value: -1, to: month.start))

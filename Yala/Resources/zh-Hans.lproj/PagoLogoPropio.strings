@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "更换";
 "pagoLogoPropio.footer" = "从照片图库中选择一张照片：它会像其他标志一样裁剪成圆形。要移除，请选择其他选项。";
 "pagoLogoPropio.unreadable" = "无法使用这张照片。请换一张试试。";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "调整照片";
+"pagoLogoPropio.adjustHelp" = "拖动可移动照片，双指捏合或使用滑块可放大或缩小。圆圈内的部分就是你的标志。";
+"pagoLogoPropio.adjustArea" = "标志照片";
+"pagoLogoPropio.preview" = "预览效果";
+"pagoLogoPropio.size" = "大小";
+"pagoLogoPropio.use" = "使用";
+"pagoLogoPropio.moveUp" = "上移";
+"pagoLogoPropio.moveDown" = "下移";
+"pagoLogoPropio.moveLeft" = "左移";
+"pagoLogoPropio.moveRight" = "右移";

@@ -50,6 +50,8 @@ struct GroupSplitLineSheet: View {
     @State private var showsSubcategorySelector = false
     @State private var showsAccountSelector = false
     @FocusState private var amountFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     @ScaledMetric(relativeTo: .largeTitle) private var amountSize: CGFloat = 44 // A11Y-DT: @ScaledMetric
 
@@ -169,16 +171,20 @@ struct GroupSplitLineSheet: View {
             Text(appPreferences.currencyIdentifier(for: currencyCode))
                 .font(.system(size: amountSize * 0.5, weight: .medium, design: .rounded))
                 .foregroundStyle(.secondary)
-            TextField("0", text: $draft.amountText)
+            TextField("0", text: $draft.amountText, selection: $amountSelection)
                 .keyboardType(.decimalPad)
                 .font(.system(size: amountSize, weight: .bold, design: .rounded))
                 .multilineTextAlignment(.center)
                 .fixedSize()
                 .focused($amountFocused)
                 .onChange(of: draft.amountText) { _, new in
-                    let filtered = AmountInputHelper.filterAmountInput(new)
-                    if filtered != new { draft.amountText = filtered }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                        new, selection: amountSelection) else { return }
+                    draft.amountText = reformatted.text
+                    if amountFocused { amountSelection = reformatted.selection }
                 }
+                .onChange(of: amountFocused) { _, focused in if !focused { amountSelection = nil } }
                 .accessibilityLabel(L10n.Transaction.amount)
                 .accessibilityIdentifier("split_line_amount")
         }

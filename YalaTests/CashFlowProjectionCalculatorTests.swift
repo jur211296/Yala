@@ -354,7 +354,8 @@ struct CashFlowProjectionCalculatorTests {
         let line = makeLine(name: "Food", method: .manual, manualAmount: 1000, category: cat)
         let plan = makePlan()
 
-        // Add a transaction in current month
+        // Add a transaction in current month. El «ahora» es el día 15 (`midMonth`): con el reloj, el día 1 el gasto del
+        // día 2 era futuro y no contaba (CI y suite completa del 1-dic-2026).
         let txDate = calendar.date(byAdding: .day, value: 1, to: currentMonthStart)!
         let tx = makeTransaction(amount: -400, date: txDate, category: cat)
 
@@ -362,7 +363,7 @@ struct CashFlowProjectionCalculatorTests {
             plan: plan, lines: [line], transactions: [tx],
             allExpenseCategories: [], scheduledPayments: [],
             monthsBack: 0, monthsAhead: 0,
-            currencyCode: "USD", converter: MockCurrencyConverter()
+            currencyCode: "USD", converter: MockCurrencyConverter(), now: midMonth
         )
 
         #expect(result.months[0].isCurrent == true)

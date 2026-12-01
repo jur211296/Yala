@@ -12,3 +12,15 @@
 "pagoLogoPropio.change" = "Mudar";
 "pagoLogoPropio.footer" = "Escolha uma fotografia da sua galeria: é recortada em círculo, como os outros logótipos. Para a retirar, escolha outra opção.";
 "pagoLogoPropio.unreadable" = "Não conseguimos usar essa fotografia. Experimente outra.";
+
+/* Ajustar la foto antes de guardarla (30-nov-2026). */
+"pagoLogoPropio.adjustTitle" = "Ajustar fotografia";
+"pagoLogoPropio.adjustHelp" = "Arraste para a mover e faça pinça ou use o controlo para aproximar ou afastar. O que fica dentro do círculo é o seu logótipo.";
+"pagoLogoPropio.adjustArea" = "Fotografia do logótipo";
+"pagoLogoPropio.preview" = "Assim vai ficar";
+"pagoLogoPropio.size" = "Tamanho";
+"pagoLogoPropio.use" = "Usar";
+"pagoLogoPropio.moveUp" = "Mover para cima";
+"pagoLogoPropio.moveDown" = "Mover para baixo";
+"pagoLogoPropio.moveLeft" = "Mover para a esquerda";
+"pagoLogoPropio.moveRight" = "Mover para a direita";
