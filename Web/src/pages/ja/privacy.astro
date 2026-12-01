@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PrivacyPage from '../../components/PrivacyPage.astro';
+import { getLegalTranslation } from '../../i18n/translations';
+
+// Idioma con páginas legales propias pero sin el resto del sitio traducido (ver legalOnlyLanguages).
+const t = getLegalTranslation('ja');
+---
+
+<Layout title={t.privacyPageTitle} lang="ja">
+  <PrivacyPage lang="ja" />
+</Layout>
