@@ -8287,7 +8287,7 @@
 "accessibility.chart.rest %@" = "el resto %@";
 "accessibility.chart.parts %@ %@" = "Total %1$@: %2$@.";
 "accessibility.chart.cashFlowNet %@ %@ %@" = "%1$@. %2$@ %3$@.";
-"accessibility.chart.weekdayTop %@ %@" = "Día de más gasto: %1$@, %2$@ de media.";
+"accessibility.chart.weekdayTop %@ %@" = "Día de más gasto: %1$@, %2$@ en promedio.";
 "accessibility.chart.weekdayLow %@ %@" = "Día de menos gasto: %1$@, %2$@.";
 "accessibility.chart.weekdayTitle" = "Gasto por día de la semana";
 "accessibility.chart.axisDate" = "Fecha";
@@ -9356,7 +9356,7 @@
 "iaGuided.category.nameTaken" = "Ya tienes una categoría con ese nombre. Elige otro.";
 "iaGuided.subcategory.taken" = "«%@» ya está en esta categoría.";
 "iaGuided.account.number.question" = "¿Quieres anotar los últimos 4 números?";
-"iaGuided.account.number.subtitle" = "Te ayuda a reconocerla. Si no hace falta, tócale «Saltar».";
+"iaGuided.account.number.subtitle" = "Te ayuda a reconocerla. Si no hace falta, tocá «Saltar».";
 "iaGuided.account.stats.question" = "¿Lo que pasa en esta cuenta cuenta en tus reportes?";
 "iaGuided.account.stats.yes" = "Sí, que cuente";
 "iaGuided.account.stats.no" = "No, déjala fuera de los reportes";
@@ -9396,7 +9396,7 @@
 "iaGuided.category.look.subtitle" = "Te propongo uno por el nombre. Toca otro si prefieres.";
 "iaGuided.category.look.other" = "Otro ícono o color";
 "iaGuided.category.subcategories.question" = "¿Qué entra en «%@»?";
-"iaGuided.category.subcategories.subtitle" = "Escribe al menos una y tócale «+». Así tus gastos quedan ordenados.";
+"iaGuided.category.subcategories.subtitle" = "Escribí al menos una y tocá «+». Así tus gastos quedan ordenados.";
 "iaGuided.subcategory.placeholder" = "Veterinario";
 "iaGuided.subcategory.add" = "Añadir subcategoría";
 "iaGuided.subcategory.remove" = "Quitar %@";
@@ -9446,13 +9446,13 @@
 "iaGuided.group.purpose.question" = "¿Para qué es el grupo?";
 "iaGuided.group.purpose.subtitle" = "Así le ponemos ícono y color. Se cambian cuando quieras.";
 "iaGuided.group.purpose.trip" = "Un viaje";
-"iaGuided.group.purpose.home" = "La casa o el depa";
+"iaGuided.group.purpose.home" = "La casa o el departamento";
 "iaGuided.group.purpose.couple" = "En pareja";
 "iaGuided.group.purpose.friends" = "Con amigos";
 "iaGuided.group.purpose.other" = "Otra cosa";
 "iaGuided.group.name.question" = "¿Cómo se llama?";
 "iaGuided.group.name.exampleTrip" = "Ej.: Viaje a Cusco";
-"iaGuided.group.name.exampleHome" = "Ej.: Depa Miraflores";
+"iaGuided.group.name.exampleHome" = "Ej.: Depto. Palermo";
 "iaGuided.group.name.exampleCouple" = "Ej.: Nosotros";
 "iaGuided.group.name.exampleFriends" = "Ej.: Los del cole";
 "iaGuided.group.name.exampleOther" = "Ej.: Mi grupo";

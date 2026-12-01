@@ -92,6 +92,15 @@ Desde el 1-dic, yala-app.pe tiene privacidad y términos propios en neerlandés,
   `~/Claude/marketing/app-store/2-3/faltantes-carga/textos/<locale>/descripcion.txt` (tabla en `PARA-DAN.md` §2 bis).
 - **URL de la política de privacidad de la ficha** (Información de la app, por idioma): hoy nl-NL, pl, ja y zh-Hans
   apuntan a `https://yala-app.pe/en/privacy` (leído de ASC el 30-nov). Propuesta: `https://yala-app.pe/nl/privacy`,
-  `/pl/privacy`, `/ja/privacy` y `/zh-Hans/privacy`. pt-PT se queda en `/pt/privacy`, que es portugués de Brasil.
+  `/pl/privacy`, `/ja/privacy` y `/zh-Hans/privacy`. pt-PT pasa a `/pt-pt/privacy` (abajo).
 
 Ninguna de las dos cosas está cargada: las carga Dan con el OK de Jürgen.
+
+**Actualización del 1-dic por la tarde (barrido de idiomas):**
+
+- nl, pl, ja y zh-Hans tienen además portada y soporte propios (`/nl/`, `/nl/support/` y equivalentes). Soporte y
+  Marketing de esas cuatro fichas dejan de apuntar a `/en/`.
+- pt-PT tiene privacidad y términos en portugués de Portugal: `/pt-pt/privacy` y `/pt-pt/terms`. El pie de su
+  descripción y su URL de privacidad pasan ahí. Soporte y Marketing de pt-PT siguen en `/pt/` (portugués de Brasil).
+- La lista exacta por idioma, para Dan: `~/Claude/marketing/app-store/2-3/faltantes-carga/URLS-SOPORTE-MARKETING-PRIVACIDAD.md`
+  (en la Max).

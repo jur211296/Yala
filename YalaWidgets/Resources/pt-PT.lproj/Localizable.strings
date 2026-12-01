@@ -7,9 +7,9 @@
 // MARK: - Gallery (widget gallery names and descriptions)
 "widget.gallery.scheduledPayments" = "Pagamentos agendados";
 "widget.gallery.scheduledPayments.desc" = "Os teus próximos pagamentos e subscrições. Toca para ver Pagamentos agendados.";
-"widget.gallery.quickManual" = "Novo registro";
-"widget.gallery.quickManual.desc" = "Regista uma despesa ou receita à mão. Toca para abrir Novo registro.";
-"widget.gallery.quickVoice" = "Registrar por voz";
+"widget.gallery.quickManual" = "Novo registo";
+"widget.gallery.quickManual.desc" = "Regista uma despesa ou receita à mão. Toca para abrir Novo registo.";
+"widget.gallery.quickVoice" = "Registar por voz";
 "widget.gallery.quickVoice.desc" = "Dita a tua despesa ou receita. Toca para começar a ditar.";
 "widget.gallery.quickImage" = "Foto ou ficheiro";
 "widget.gallery.quickImage.desc" = "Regista a partir de uma foto ou ficheiro. Toca para escolher.";
@@ -19,8 +19,8 @@
 "widget.gallery.balance.desc" = "O que tens nas tuas contas e a tendência. Toca para ver o Painel.";
 "widget.gallery.budgets" = "Orçamentos";
 "widget.gallery.budgets.desc" = "Como vão os teus orçamentos. Toca para ver Orçamentos.";
-"widget.gallery.latestRecords" = "Últimos Registros";
-"widget.gallery.latestRecords.desc" = "Os teus registos mais recentes. Toca para ver Registros.";
+"widget.gallery.latestRecords" = "Últimos registos";
+"widget.gallery.latestRecords.desc" = "Os teus registos mais recentes. Toca para ver Registos.";
 "widget.gallery.expense" = "Despesas";
 "widget.gallery.expense.desc" = "As tuas despesas do período. Toca para ver o Resumo de Estatísticas.";
 "widget.gallery.categoriesPie" = "Categorias em círculo";
@@ -48,20 +48,20 @@
 "widget.intent.balance.title" = "Saldo";
 "widget.intent.balance.desc" = "Mostra o que tens nas tuas contas";
 "widget.intent.expense.title" = "Despesas";
-"widget.intent.expense.desc" = "Mostra suas despesas totais";
+"widget.intent.expense.desc" = "Mostra as tuas despesas totais";
 "widget.intent.categoriesPie.title" = "Categorias em círculo";
 "widget.intent.categoriesPie.desc" = "Distribuição de despesas por categoria";
 "widget.intent.subcategoriesPie.title" = "Subcategorias em círculo";
 "widget.intent.subcategoriesPie.desc" = "Distribuição de despesas por subcategoria";
 "widget.intent.topCategories.title" = "Categorias com mais despesas";
-"widget.intent.topCategories.desc" = "Mostra suas categorias com mais despesas";
+"widget.intent.topCategories.desc" = "Mostra as tuas categorias com mais despesas";
 "widget.intent.topSubcategories.title" = "Subcategorias com mais despesas";
-"widget.intent.topSubcategories.desc" = "Mostra suas subcategorias com mais despesas";
+"widget.intent.topSubcategories.desc" = "Mostra as tuas subcategorias com mais despesas";
 "widget.intent.budgets.title" = "Orçamentos";
-"widget.intent.budgets.desc" = "Mostra seu progresso de orçamento";
+"widget.intent.budgets.desc" = "Mostra o progresso dos teus orçamentos";
 "widget.intent.scheduledPayments.title" = "Pagamentos agendados";
-"widget.intent.scheduledPayments.desc" = "Mostra seus próximos pagamentos agendados";
-"widget.intent.latestRecords.title" = "Últimos Registros";
+"widget.intent.scheduledPayments.desc" = "Mostra os teus próximos pagamentos agendados";
+"widget.intent.latestRecords.title" = "Últimos registos";
 "widget.intent.latestRecords.desc" = "Mostra os teus registos mais recentes";
 "widget.intent.accessoryBalance.title" = "Saldo";
 "widget.intent.accessoryBalance.desc" = "Saldo do período";
@@ -71,8 +71,8 @@
 "widget.intent.accessoryBudget.desc" = "Orçamento mais utilizado";
 "widget.intent.accessoryPayment.title" = "Próximo pagamento";
 "widget.intent.accessoryPayment.desc" = "Próximo pagamento agendado";
-"widget.intent.quickEntry.title" = "Novo registro";
-"widget.intent.quickEntry.desc" = "Configure widgets de ação rápida para adicionar registros";
+"widget.intent.quickEntry.title" = "Novo registo";
+"widget.intent.quickEntry.desc" = "Configura widgets de ação rápida para adicionar registos";
 
 // MARK: - Selection Mode
 "widget.selection.mode.type" = "Mostrar";
@@ -90,7 +90,7 @@
 // MARK: - UI (texts in widget views)
 "widget.ui.noPayments" = "Sem pagamentos pendentes";
 "widget.ui.noBudgets" = "Sem orçamentos";
-"widget.ui.noRecords" = "Sem registros";
+"widget.ui.noRecords" = "Sem registos";
 "widget.ui.noExpenses" = "Sem despesas";
 "widget.ui.noData" = "Sem dados";
 "widget.ui.notEnoughData" = "Dados insuficientes";
@@ -102,12 +102,12 @@
 "widget.ui.cashFlow" = "Entradas e saídas";
 "widget.ui.total" = "Total";
 "widget.ui.ofLimit" = "de %@";
-"widget.ui.newRecord" = "Novo registro";
-"widget.ui.voiceRecord" = "Registrar por voz";
+"widget.ui.newRecord" = "Novo registo";
+"widget.ui.voiceRecord" = "Registar por voz";
 "widget.ui.scanReceipt" = "Foto ou ficheiro";
 "widget.ui.upcomingPayments" = "Pagamentos agendados";
 "widget.ui.budgets" = "Orçamentos";
-"widget.ui.latestRecords" = "Últimos Registros";
+"widget.ui.latestRecords" = "Últimos registos";
 "widget.ui.categories" = "Categorias";
 "widget.ui.subcategories" = "Subcategorias";
 "widget.ui.topCategories" = "Categorias com mais despesas";
@@ -122,7 +122,7 @@
 
 // MARK: - Period (period selector)
 "widget.period.type" = "Período";
-"widget.period.sameAsApp" = "Igual ao app";
+"widget.period.sameAsApp" = "Igual à app";
 "widget.period.thisWeek" = "Esta Semana";
 "widget.period.last7Days" = "Últimos 7 Dias";
 "widget.period.last30Days" = "Últimos 30 Dias";
@@ -135,14 +135,14 @@
 // MARK: - Payment Category
 "widget.paymentCategory.all" = "Todos";
 "widget.paymentCategory.recurring" = "Recorrentes";
-"widget.paymentCategory.subscription" = "Assinaturas";
+"widget.paymentCategory.subscription" = "Subscrições";
 
 // MARK: - Control Widgets
-"widget.control.voiceExpense" = "Registrar por voz";
-"widget.control.voiceExpense.desc" = "Dite seu registro para o Yala";
+"widget.control.voiceExpense" = "Registar por voz";
+"widget.control.voiceExpense.desc" = "Dita o teu registo para o Yala";
 "widget.control.photoExpense" = "Foto ou ficheiro";
 "widget.control.photoExpense.desc" = "Regista com uma foto ou um ficheiro no Yala";
-"widget.control.newRecord" = "Novo registro";
+"widget.control.newRecord" = "Novo registo";
 "widget.control.newRecord.desc" = "Regista uma despesa ou receita à mão";
 
 /* MARK: Release 2.0 — a11y & UI keys */
@@ -154,7 +154,7 @@
 "widget.ui.monthSummary" = "Resumo do mês";
 
 /* Widget en una sesión solo grupos: no hay finanzas personales que mostrar */
-"widget.groupsOnly.title" = "Ainda não tem finanças pessoais";
+"widget.groupsOnly.title" = "Ainda não tens finanças pessoais";
 
 /* Widget solo grupos: llamada a activar Yala completo (mismo texto que groups.activate.title) */
 "widget.groupsOnly.cta" = "Ativar Yala completo";
@@ -193,7 +193,7 @@
 "widget.payments.paid" = "Pago";
 "widget.payments.received" = "Recebido";
 "widget.payments.markPaid.intentTitle" = "Marcar um pagamento como pago";
-"widget.payments.markPaid.intentDescription" = "Marca como pago o pagamento de hoje sem abrir a Yala.";
+"widget.payments.markPaid.intentDescription" = "Marca como pago o pagamento de hoje sem abrir o Yala.";
 "widget.payments.markPaid.paramPayment" = "Pagamento";
 "widget.payments.markPaid.paramDate" = "Data";
 "widget.ui.yesterday" = "Ontem";
@@ -211,8 +211,8 @@
 /* Widget de Grupos 2.2 (S35f3): debes / te deben, como la lista de Grupos */
 "widget.gallery.groups" = "Grupos";
 "widget.gallery.groups.desc" = "Quanto deves e quanto te devem nos teus grupos. Toca num grupo para o abrir.";
-"widget.groups.iOwe" = "Você deve";
-"widget.groups.owedToMe" = "Te devem";
+"widget.groups.iOwe" = "Deves";
+"widget.groups.owedToMe" = "Devem-te";
 "widget.groups.allSettled" = "Tudo em dia!";
 "widget.groups.rowSettled" = "Em dia";
 "widget.empty.noGroupsYet" = "Ainda não tens grupos";

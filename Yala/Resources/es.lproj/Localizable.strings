@@ -8731,7 +8731,7 @@
 "receiptSplit.split" = "Repartir";
 "receiptSplit.voice.title" = "Dictar el recibo";
 "receiptSplit.voice.hint" = "Di lo que pidieron y quién comió qué";
-"receiptSplit.voice.example" = "Por ejemplo: «Pizza 40, lomo 35, dos chichas 16. Ana el lomo, Luis y yo la pizza».";
+"receiptSplit.voice.example" = "Por ejemplo: «Pizza 40, lomo 35, dos limonadas 16. Ana el lomo, Luis y yo la pizza».";
 "receiptSplit.voice.listening" = "Te escucho…";
 "receiptSplit.voice.stop" = "Listo";
 "receiptSplit.reading" = "Leyendo el recibo…";
@@ -9055,7 +9055,7 @@
 "accessibility.chart.rest %@" = "el resto %@";
 "accessibility.chart.parts %@ %@" = "Total %1$@: %2$@.";
 "accessibility.chart.cashFlowNet %@ %@ %@" = "%1$@. %2$@ %3$@.";
-"accessibility.chart.weekdayTop %@ %@" = "Día de más gasto: %1$@, %2$@ de media.";
+"accessibility.chart.weekdayTop %@ %@" = "Día de más gasto: %1$@, %2$@ en promedio.";
 "accessibility.chart.weekdayLow %@ %@" = "Día de menos gasto: %1$@, %2$@.";
 "accessibility.chart.weekdayTitle" = "Gasto por día de la semana";
 "accessibility.chart.axisDate" = "Fecha";
@@ -9336,7 +9336,7 @@
 "pasos23.record.voice.title" = "Con la voz";
 "pasos23.record.voice.message" = "Lo dices como se lo contarías a alguien y Yala lo apunta.";
 "pasos23.record.photo.title" = "Con una foto";
-"pasos23.record.photo.message" = "Un recibo, una captura del banco o un PDF. Yala saca el importe, el comercio y la fecha.";
+"pasos23.record.photo.message" = "Un recibo, una captura del banco o un PDF. Yala saca el monto, el comercio y la fecha.";
 "pasos23.record.ai.title" = "Con Yala IA";
 "pasos23.record.ai.message" = "Se lo escribes en el chat y te deja el registro listo para guardar.";
 "pasos23.record.tryFreeOnce" = "Aquí la pruebas gratis una vez.";
@@ -9350,8 +9350,8 @@
 "pasos23.record.now.voice" = "Ahora, con la voz";
 "pasos23.record.now.photo" = "Ahora, con una foto";
 "pasos23.record.now.ai" = "Ahora, con Yala IA";
-"pasos23.record.next.voice" = "Toca el micro y dilo como se lo contarías a alguien.";
-"pasos23.record.next.photo" = "Usa el recibo de ejemplo o una foto tuya: Yala saca el importe, el comercio y la fecha.";
+"pasos23.record.next.voice" = "Toca el micrófono y dilo como se lo contarías a alguien.";
+"pasos23.record.next.photo" = "Usa el recibo de ejemplo o una foto tuya: Yala saca el monto, el comercio y la fecha.";
 "pasos23.record.next.ai" = "Escríbele a Yala lo que pagaste y te deja el registro listo.";
 "pasos23.record.courtesyOnce" = "Prueba de cortesía: una vez, gratis.";
 "pasos23.record.try.voice" = "Probar con la voz";
@@ -10124,7 +10124,7 @@
 "iaGuided.category.nameTaken" = "Ya tienes una categoría con ese nombre. Elige otro.";
 "iaGuided.subcategory.taken" = "«%@» ya está en esta categoría.";
 "iaGuided.account.number.question" = "¿Quieres anotar los últimos 4 números?";
-"iaGuided.account.number.subtitle" = "Te ayuda a reconocerla. Si no hace falta, tócale «Saltar».";
+"iaGuided.account.number.subtitle" = "Te ayuda a reconocerla. Si no hace falta, toca «Saltar».";
 "iaGuided.account.stats.question" = "¿Lo que pasa en esta cuenta cuenta en tus reportes?";
 "iaGuided.account.stats.yes" = "Sí, que cuente";
 "iaGuided.account.stats.no" = "No, déjala fuera de los reportes";
@@ -10164,7 +10164,7 @@
 "iaGuided.category.look.subtitle" = "Te propongo uno por el nombre. Toca otro si prefieres.";
 "iaGuided.category.look.other" = "Otro ícono o color";
 "iaGuided.category.subcategories.question" = "¿Qué entra en «%@»?";
-"iaGuided.category.subcategories.subtitle" = "Escribe al menos una y tócale «+». Así tus gastos quedan ordenados.";
+"iaGuided.category.subcategories.subtitle" = "Escribe al menos una y toca «+». Así tus gastos quedan ordenados.";
 "iaGuided.subcategory.placeholder" = "Veterinario";
 "iaGuided.subcategory.add" = "Añadir subcategoría";
 "iaGuided.subcategory.remove" = "Quitar %@";
@@ -10214,13 +10214,13 @@
 "iaGuided.group.purpose.question" = "¿Para qué es el grupo?";
 "iaGuided.group.purpose.subtitle" = "Así le ponemos ícono y color. Se cambian cuando quieras.";
 "iaGuided.group.purpose.trip" = "Un viaje";
-"iaGuided.group.purpose.home" = "La casa o el depa";
+"iaGuided.group.purpose.home" = "La casa o el departamento";
 "iaGuided.group.purpose.couple" = "En pareja";
 "iaGuided.group.purpose.friends" = "Con amigos";
 "iaGuided.group.purpose.other" = "Otra cosa";
 "iaGuided.group.name.question" = "¿Cómo se llama?";
 "iaGuided.group.name.exampleTrip" = "Ej.: Viaje a Cusco";
-"iaGuided.group.name.exampleHome" = "Ej.: Depa Miraflores";
+"iaGuided.group.name.exampleHome" = "Ej.: Departamento Miraflores";
 "iaGuided.group.name.exampleCouple" = "Ej.: Nosotros";
 "iaGuided.group.name.exampleFriends" = "Ej.: Los del cole";
 "iaGuided.group.name.exampleOther" = "Ej.: Mi grupo";

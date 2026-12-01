@@ -51,7 +51,7 @@
 "flujoDetalleLinea.how.trend.isolated" = "A tendência dos últimos 6 meses, sem %@ por serem valores pontuais. Atualiza-se sozinha todos os meses.";
 "flujoDetalleLinea.how.fixed" = "Valor fixo: o mesmo número todos os meses.";
 "flujoDetalleLinea.how.fixedFrom" = "Valor fixo desde %@.";
-"flujoDetalleLinea.how.noData" = "Ainda não há meses com registros para calculá-lo.";
+"flujoDetalleLinea.how.noData" = "Ainda não há meses com registos para o calcular.";
 "flujoDetalleLinea.tip.isolated" = "Pontual: fora do cálculo";
 "flujoDetalleLinea.tip.hint" = "Mantém uma barra premida para ver o detalhe. Toca nela para ver os seus movimentos.";
 "flujoDetalleLinea.sel.back" = "Voltar a %@";
@@ -102,7 +102,7 @@
 "flujoDetalleLinea.calc.updates" = "Atualiza sozinho quando mudas um pagamento.";
 "flujoDetalleLinea.calc.empty" = "Escolhe pelo menos um pagamento ou soma um valor extra.";
 "flujoDetalleLinea.pick.title" = "Escolhe os pagamentos";
-"flujoDetalleLinea.pick.search" = "Buscar um pagamento";
+"flujoDetalleLinea.pick.search" = "Pesquisar um pagamento";
 "flujoDetalleLinea.pick.free" = "Sem linha";
 "flujoDetalleLinea.pick.taken" = "Noutra linha";
 "flujoDetalleLinea.pick.inLine" = "Em %@";
@@ -130,7 +130,7 @@
 "flujoDetalleLinea.convert.estimated" = "Estimado";
 "flujoDetalleLinea.convert.foot" = "Um mês fechado já não muda. O mês em curso usa os dias que já passaram e muda um pouco todos os dias. Os próximos meses usam a última taxa de câmbio conhecida.";
 "flujoDetalleLinea.convert.source" = "As taxas de câmbio são as que o Yala guarda todos os dias para converter os teus registos.";
-"flujoDetalleLinea.convert.approx" = "Os marcados com ≈ não têm taxas salvas naquele mês e usam a última conhecida.";
+"flujoDetalleLinea.convert.approx" = "Os marcados com ≈ não têm taxas guardadas nesse mês e usam a última conhecida.";
 "flujoDetalleLinea.convert.month.a11y" = "%1$@, %2$@: taxa de câmbio %3$@, %4$@";
 "flujoDetalleLinea.notice.deleted.fixed" = "O pagamento %1$@ foi apagado. O limite ficou fixo em %2$@.";
 "flujoDetalleLinea.notice.deleted" = "O pagamento %@ foi apagado. Já não soma nesta linha.";

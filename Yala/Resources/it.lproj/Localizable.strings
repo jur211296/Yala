@@ -9848,7 +9848,7 @@
 "connectedBrowsers.link.doneButton" = "Fine";
 "connectedBrowsers.link.problem.invalidCode" = "Questo non è un codice di Yala web. Controlla che abbia 8 caratteri.";
 "connectedBrowsers.link.problem.expired" = "Il codice è scaduto o è già stato usato. Chiedine un altro su Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Il tuo account non usa il cloud di Yala. Attivalo in Archiviazione per usare Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "I tuoi dati sono nel tuo iCloud. Per usare Yala web, passali al tuo account Yala in Archiviazione.";
 "connectedBrowsers.link.problem.sessionExpired" = "La tua sessione cloud è scaduta. Accedi di nuovo in Il tuo account Yala.";
 "connectedBrowsers.link.problem.network" = "Impossibile connettersi a Yala web. Riprova.";
 
@@ -10110,7 +10110,7 @@
 "iaGuided.favorite.header" = "Nuovo preferito";
 "iaGuided.account.limitReached" = "Hai già il massimo di conti del piano gratuito. Archiviane uno o passa a Yala Pro per crearne un altro.";
 "iaGuided.account.nameTaken" = "Hai già un conto con questo nome. Scegline un altro.";
-"iaGuided.category.nameTaken" = "Hai già una categoria con questo nome. Scegline un altro.";
+"iaGuided.category.nameTaken" = "Hai già una categoria con questo nome. Scegline un'altra.";
 "iaGuided.subcategory.taken" = "«%@» è già in questa categoria.";
 "iaGuided.account.number.question" = "Vuoi annotare le ultime 4 cifre?";
 "iaGuided.account.number.subtitle" = "Ti aiuta a riconoscerlo. Se non serve, tocca «Salta».";

@@ -2758,7 +2758,7 @@
 "tutorials.applePay.step0.desc" = "Abra o app Atalhos e entre em Automação. Se não a vir embaixo, está em Biblioteca.";
 "tutorials.applePay.step1.desc" = "Toque em +, escolha Wallet e selecione os cartões que você usa. Se aparecer, escolha Executar Imediatamente.";
 "tutorials.applePay.step2.desc" = "Se pedir, toque em Criar Novo Atalho. Procure Yala e escolha o atalho Registrar pagamento Apple Pay.";
-"tutorials.applePay.step3.desc" = "Em Valor selecione Entrada do Atalho e depois Quantidade. Em Comerciante selecione Entrada do Atalho e depois Comerciante. Se aparecer \"Mostrar ao Executar\", desative.";
+"tutorials.applePay.step3.desc" = "Em Valor selecione Entrada do Atalho e depois Quantidade. Em Comerciante selecione Entrada do Atalho e depois Comerciante. Se aparecer “Mostrar ao Executar”, desative.";
 "tutorials.applePay.completion.title" = "Apple Pay conectado!";
 "tutorials.applePay.completion.desc" = "Com isso, você já terá registros automáticos cada vez que usar o Apple Pay com os cartões selecionados. Cada pagamento criará um rascunho na sua caixa de entrada.";
 "subcategory.leasing" = "Leasing";
@@ -4640,7 +4640,7 @@
 "storage.consent.title" = "Seus dados na sua conta do Yala";
 "storage.consent.pointServers" = "Nosso time pode vê-los para te dar suporte e recursos inteligentes. Não usamos criptografia de ponta a ponta.";
 "storage.consent.pointPhotos" = "Não são salvas na sua conta do Yala nem aparecem em outros dispositivos. Se quiser mantê-las, salve-as antes de trocar de dispositivo.";
-"storage.consent.pointAccess" = "Sem depender do iCloud. Não há senha da Yala nem recuperação por e-mail: se perder esse acesso, exporte seus dados antes (Ajustes → Exportar registros).";
+"storage.consent.pointAccess" = "Sem depender do iCloud. Não há senha do Yala nem recuperação por e-mail: se perder esse acesso, exporte seus dados antes (Ajustes → Exportar registros).";
 "storage.consent.footer" = "Você pode voltar para o seu iCloud quando quiser, sem perder nada.";
 "storage.consent.privacyLink" = "Ver a política de privacidade";
 
@@ -5235,7 +5235,7 @@
 "storage.migrate.accountReuseNoteGeneric" = "Você vai usar sua conta Yala atual: assim seus dados e seus grupos ficam na mesma conta.";
 
 /* Storage migrate card, after the identity check refused the live account: it already has personal finances */
-"storage.migrate.refusedPersonalData" = "Sua conta Yala atual já tem finanças pessoais, então não pode receber as deste dispositivo. Para levar seus dados para outra conta, primeiro toque em “Trocar de conta”.";
+"storage.migrate.refusedPersonalData" = "Sua conta do Yala atual já tem finanças pessoais, então não pode receber as deste dispositivo. Para levar seus dados para outra conta, primeiro toque em “Trocar de conta”.";
 
 /* Storage migrate card, after the identity check refused the live account: the device's groups use another account */
 "storage.migrate.refusedOtherGroups" = "Seus grupos usam outra conta, e neste dispositivo só pode haver uma conta do Yala. Para passar seus dados para a sua conta do Yala, entre com a conta dos seus grupos ou toque antes em “Trocar de conta”.";
@@ -9771,7 +9771,7 @@
 "groups.saldar23.pendingOnDebt.one" = "Há um pagamento de %@ para confirmar";
 "groups.saldar23.pendingOnDebt.many" = "Há pagamentos de %@ para confirmar";
 "groups.saldar23.confirmOver.title" = "Confirmar este pagamento?";
-"groups.saldar23.confirmOver.settled" = "%1$@ já não te devia nada: outro pagamento quitou esta dívida. Se você confirmar estes %2$@, vai ficar pago a mais. Se for o mesmo pagamento anotado duas vezes, tire-o.";
+"groups.saldar23.confirmOver.settled" = "%1$@ não te devia mais nada: outro pagamento quitou esta dívida. Se você confirmar estes %2$@, vai ficar pago a mais. Se for o mesmo pagamento anotado duas vezes, tire-o.";
 "groups.saldar23.confirmOver.exceeds" = "%1$@ só tinha %2$@ para te pagar. Se você confirmar estes %3$@, vai ficar pago a mais.";
 "groups.saldar23.confirmOver.confirmAnyway" = "Confirmar mesmo assim";
 
@@ -9838,7 +9838,7 @@
 "connectedBrowsers.link.doneButton" = "OK";
 "connectedBrowsers.link.problem.invalidCode" = "Esse código não é do Yala web. Confira se ele tem 8 caracteres.";
 "connectedBrowsers.link.problem.expired" = "O código expirou ou já foi usado. Peça outro no Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Sua conta não usa a nuvem do Yala. Ative-a em Armazenamento para usar o Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Seus dados estão no seu iCloud. Para usar o Yala web, passe-os para a sua conta do Yala em Armazenamento.";
 "connectedBrowsers.link.problem.sessionExpired" = "Sua sessão da nuvem expirou. Entre de novo em Sua conta Yala.";
 "connectedBrowsers.link.problem.network" = "Não foi possível conectar ao Yala web. Tente de novo.";
 
