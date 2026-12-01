@@ -247,9 +247,13 @@ struct ReceiptPeopleMatcherTests {
             .appendingPathComponent("gateway/src/ai/schemas.ts")
         let ts = try String(contentsOf: url, encoding: .utf8)
         let start = try #require(ts.range(of: "export const RECEIPT_SPLIT_SCHEMA"))
-        let block = ts[start.upperBound...].prefix(1500)
+        let block = ts[start.upperBound...].prefix(2500)
         #expect(block.contains(#"required: ["merchant", "currency", "printedTotal", "lines"]"#))
-        #expect(block.contains(#"required: ["description", "amount", "kind", "people"]"#))
+        // `chargeSplit` (QA guiado de la 2.3 build 13): obligatorio y anulable en el esquema estricto, opcional en la app.
+        #expect(block.contains(#"required: ["description", "amount", "kind", "people", "chargeSplit"]"#))
+        #expect(block.contains(#"chargeSplit: { type: ["string", "null"], enum: ["equal", "proportional", null] }"#))
+        #expect(ReceiptSplitDraftLogic.SaidChargeSplit(rawValue: "equal") == .equal)
+        #expect(ReceiptSplitDraftLogic.SaidChargeSplit(rawValue: "proportional") == .proportional)
         #expect(block.contains(#"enum: ["item", "tip", "tax", "service", "discount"]"#))
         #expect(Set(ReceiptLineKind.allCases.map(\.rawValue)) == ["item", "tip", "tax", "service", "discount"])
     }

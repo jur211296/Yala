@@ -55,6 +55,8 @@ struct DividirBoletaResultStep: View {
             .padding(.horizontal, DS.Spacing.xl)
             .padding(.top, DS.Spacing.sm)
             .padding(.bottom, DS.Spacing.xl)
+            // Tocar fuera de «Tu nombre» baja el teclado (QA guiado de la 2.3 build 13).
+            .dismissKeyboardOnTap()
         }
         .accessibilityIdentifier("dividir_boleta_result")
         .safeAreaBar(edge: .bottom, spacing: DS.Spacing.sm) { bottomActions }
