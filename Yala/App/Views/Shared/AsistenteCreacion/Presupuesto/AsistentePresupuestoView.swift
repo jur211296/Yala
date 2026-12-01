@@ -34,6 +34,8 @@ struct AsistentePresupuestoView: View {
     @State private var movimientosDesde: Date?
     @State private var didLoad = false
     @State private var creando = false
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
     @State private var fallo = false
     @FocusState private var topeEnfocado: Bool
     /// El cursor del tope: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
@@ -69,6 +71,7 @@ struct AsistentePresupuestoView: View {
         }
         .onAppear(perform: cargar)
         .onChange(of: paso) { _, nuevo in alEntrar(en: nuevo) }
+        .tutorialRemindMeDeniedAlert($remindMeDenied)
         .alert(L10n.Common.error, isPresented: $fallo) {
             Button(L10n.Common.understood, role: .cancel) {}
         } message: {
@@ -568,16 +571,16 @@ struct AsistentePresupuestoView: View {
         guard !creando else { return }
         creando = true
         Task { @MainActor in
-            var permitido = true
-            #if DEBUG
-            if !UITestHooks.isActive { permitido = await TutorialPermissionMoments.remindMeChosen() }
-            #else
-            permitido = await TutorialPermissionMoments.remindMeChosen()
-            #endif
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
             creando = false
             guard estado.navegador.actual == .aviso else { return }
-            estado.avisosPermitidos = permitido
-            estado.navegador.avanzar(en: estado.pasos)
+            estado.avisosPermitidos = outcome.allowed
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { estado.navegador.avanzar(en: estado.pasos) }
+            } else {
+                estado.navegador.avanzar(en: estado.pasos)
+            }
         }
     }
 

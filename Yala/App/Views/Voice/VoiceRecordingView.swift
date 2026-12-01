@@ -103,13 +103,7 @@ struct VoiceRecordingView: View {
 
     var body: some View {
         ZStack {
-            VStack(spacing: DS.Spacing.none) {
-                header
-                content
-            }
-            .padding(.horizontal, DS.Spacing.xl)
-            .padding(.bottom, DS.Spacing.lg)
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            mainColumn
             // Con «Ver todo» abierto, lo entendido sigue montado debajo pero no se ve ni se toca.
             .opacity(editingDraft == nil ? 1 : 0)
             .allowsHitTesting(editingDraft == nil)
@@ -158,6 +152,32 @@ struct VoiceRecordingView: View {
         }
     }
 
+    /// La cabecera y el contenido. Fuera de lo entendido (que lleva su propio scroll), con el molde de `swiftui-ds.md`:
+    /// si cabe se ve igual que siempre; si no cabe (la prueba de cortesía a media altura en un iPhone SE), se desplaza en
+    /// vez de cortar la franja por arriba (QA guiado de la 2.3, build 13).
+    @ViewBuilder
+    private var mainColumn: some View {
+        if phase == .review {
+            column.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+            GeometryReader { proxy in
+                ScrollView {
+                    column.frame(maxWidth: .infinity, minHeight: proxy.size.height, alignment: .top)
+                }
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+    }
+
+    private var column: some View {
+        VStack(spacing: DS.Spacing.none) {
+            header
+            content
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+        .padding(.bottom, DS.Spacing.lg)
+    }
+
     private var isBusy: Bool {
         phase == .starting || phase == .listening || phase == .processing
     }
@@ -180,6 +200,24 @@ struct VoiceRecordingView: View {
             }
             .padding(.top, DS.Spacing.md)
         }
+        if !Self.headerRowIsEmpty(
+            hasCourtesyStrip: courtesyTrialText != nil, phase: phase, returnsToReview: returnsToReview) {
+            headerRow
+        }
+    }
+
+    /// En la prueba de cortesía, escuchando o procesando, la fila de la cabecera no lleva nada: «Omitir» está en la franja
+    /// y no hay X ni título. Vacía reservaba ~60 pt, y a media altura en un iPhone de 390 × 844 la franja salía cortada
+    /// por arriba (QA guiado de la 2.3, build 13).
+    private static func headerRowIsEmpty(hasCourtesyStrip: Bool, phase: Phase, returnsToReview: Bool) -> Bool {
+        guard hasCourtesyStrip, !returnsToReview else { return false }
+        switch phase {
+        case .starting, .listening, .processing: return true
+        case .review, .failure: return false
+        }
+    }
+
+    private var headerRow: some View {
         ZStack {
             if phase == .review {
                 Text(reviewTitle)

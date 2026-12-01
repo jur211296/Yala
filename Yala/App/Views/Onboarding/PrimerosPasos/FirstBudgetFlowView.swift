@@ -48,6 +48,8 @@ struct FirstBudgetFlowView: View {
     @State private var saveFailed = false
     /// Se pidió y concedió el permiso de notificaciones para el aviso: al guardar, se encienden las alertas de presupuesto.
     @State private var enablesBudgetAlerts = false
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
 
     // Datos de la persona.
     @State private var categories: [Category] = []
@@ -80,6 +82,7 @@ struct FirstBudgetFlowView: View {
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsIntro)
         .yalaScreenBackground(.panel)
         .onAppear(perform: loadIfNeeded)
+        .tutorialRemindMeDeniedAlert($remindMeDenied)
         .alert(L10n.Common.error, isPresented: $saveFailed) {
             Button(L10n.Common.understood, role: .cancel) {}
         } message: {
@@ -562,15 +565,15 @@ struct FirstBudgetFlowView: View {
             return
         }
         Task { @MainActor in
-            var allowed = true
-            #if DEBUG
-            if !UITestHooks.isActive { allowed = await TutorialPermissionMoments.remindMeChosen() }
-            #else
-            allowed = await TutorialPermissionMoments.remindMeChosen()
-            #endif
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
             guard step == .alert, draft.alert == alert else { return }
-            enablesBudgetAlerts = allowed
-            advance()
+            enablesBudgetAlerts = outcome.allowed
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { advance() }
+            } else {
+                advance()
+            }
         }
     }
 

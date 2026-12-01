@@ -50,6 +50,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-30-pulido-2-3-texto-grande-limpieza-y-aviso-otra-moneda | done | tickets/done/2026-11-30-pulido-2-3-texto-grande-limpieza-y-aviso-otra-moneda.md |
 | 2026-11-30-arreglo-compilacion-pulido-2-3 | done | tickets/done/2026-11-30-arreglo-compilacion-pulido-2-3.md |
 | 2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado | backlog | tickets/backlog/2026-11-30-mas-flotante-no-abre-su-menu-con-el-aviso-de-guardado.md |
+| 2026-11-30-primeros-pasos-bugs-qa-guiado-2-3 | done | tickets/done/2026-11-30-primeros-pasos-bugs-qa-guiado-2-3.md |
 | 2026-11-30-pruebas-inestables-y-lentas-2-3 | done | tickets/done/2026-11-30-pruebas-inestables-y-lentas-2-3.md |
 | 2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda | backlog | tickets/backlog/2026-11-30-dividir-boleta-conteo-de-grupos-inestable-en-tanda.md |
 | 2026-11-29-resumen-aproximados-y-estabilidad | done | tickets/done/2026-11-29-resumen-aproximados-y-estabilidad.md |

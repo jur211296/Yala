@@ -49,6 +49,8 @@ struct ChatGuidedFlowCard: View {
     @State private var endDateValue = Date.now
     /// Mientras iOS contesta el permiso de avisos, el segundo toque no contesta dos veces.
     @State private var isAskingPermission = false
+    /// «Sí, recuérdame» con las notificaciones negadas: la alerta que lleva a Configuración y lo que sigue al cerrarla.
+    @State private var remindMeDenied: TutorialRemindMeDenied?
     @FocusState private var amountFocused: Bool
     @FocusState private var nameFocused: Bool
     @FocusState private var dayFocused: Bool
@@ -68,6 +70,7 @@ struct ChatGuidedFlowCard: View {
             .task(id: state.id) { loadIfNeeded() }
             .onAppear(perform: syncFields)
             .onChange(of: state.step) { _, _ in syncFields() }
+            .tutorialRemindMeDeniedAlert($remindMeDenied)
             .sheet(isPresented: $showsOtherSubcategory, onDismiss: applyOtherSubcategory) {
                 SubcategorySelectorSheet(selectedSubcategory: $otherSubcategory, transactionType: .expense)
             }
@@ -1077,17 +1080,17 @@ struct ChatGuidedFlowCard: View {
         let step = state.step
         isAskingPermission = true
         Task { @MainActor in
-            var allowed = true
-            #if DEBUG
-            if !UITestHooks.isActive { allowed = await TutorialPermissionMoments.remindMeChosen() }
-            #else
-            allowed = await TutorialPermissionMoments.remindMeChosen()
-            #endif
+            let outcome = await TutorialPermissionMoments.remindMeChosen()
             isAskingPermission = false
             // Si mientras tanto la tarjeta cambió de pregunta, la respuesta ya no es de esta. Se lee el estado vivo del
             // hilo: `state` es la copia que capturó esta tarea.
             guard viewModel.guidedState(messageID: messageID)?.step == step else { return }
-            then(allowed)
+            // Con las notificaciones negadas, la alerta que lleva a Configuración; al cerrarla, sigue.
+            if outcome.needsSettingsAlert {
+                remindMeDenied = TutorialRemindMeDenied { then(outcome.allowed) }
+            } else {
+                then(outcome.allowed)
+            }
         }
     }
 

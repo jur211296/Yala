@@ -236,11 +236,11 @@ struct TutorialPermissions23Tests {
             == [.aiNotice])
     }
 
-    /// «Sí, recuérdame»: el aviso de iOS solo si nunca preguntó; si ya respondió, nada se repite.
+    /// «Sí, recuérdame»: el aviso de iOS solo si nunca preguntó; negado, la alerta que lleva a Configuración (QA 2.3).
     @Test func remindMe_asksTheSystemOnlyOnce() {
         #expect(TutorialPermissionLogic.afterYesRemindMe(status: .notDetermined) == .systemPrompt)
         #expect(TutorialPermissionLogic.afterYesRemindMe(status: .authorized) == .nothing)
-        #expect(TutorialPermissionLogic.afterYesRemindMe(status: .denied) == .nothing)
+        #expect(TutorialPermissionLogic.afterYesRemindMe(status: .denied) == .settingsAlert)
     }
 
     /// Paso 4: sin aviso elegido, nada; nunca preguntó → la hoja de la app y luego iOS; se negó → a Configuración.
