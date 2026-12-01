@@ -9850,7 +9850,7 @@
 "connectedBrowsers.link.doneButton" = "完成";
 "connectedBrowsers.link.problem.invalidCode" = "这不是 Yala web 的代码。请确认它有 8 个字符。";
 "connectedBrowsers.link.problem.expired" = "代码已过期或已被使用。请在 Yala web 上获取新的代码。";
-"connectedBrowsers.link.problem.noCloud" = "你的账户未使用 Yala 云。请在“存储”中开启后再使用 Yala web。";
+"connectedBrowsers.link.problem.noCloud" = "你的数据在你的 iCloud 中。要使用 Yala web，请在“存储”中将数据转到你的 Yala 账户。";
 "connectedBrowsers.link.problem.sessionExpired" = "你的云端会话已过期。请在“你的 Yala 账户”中重新登录。";
 "connectedBrowsers.link.problem.network" = "无法连接 Yala web。请重试。";
 

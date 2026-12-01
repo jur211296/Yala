@@ -38,7 +38,7 @@
 "conectaTuIA.connected.empty" = "Ninguna IA conectada todavía.";
 "conectaTuIA.connected.footer" = "Si acabas de conectar una, puede tardar un minuto en aparecer.";
 "conectaTuIA.connected.since" = "Conectada el %@";
-"conectaTuIA.connected.local" = "En tu computadora";
+"conectaTuIA.connected.local" = "En tu ordenador";
 "conectaTuIA.connected.lastDraft" = "último borrador %@";
 "conectaTuIA.connected.loadFailed" = "No se pudo cargar la lista. Revisa tu conexión e inténtalo de nuevo.";
 "conectaTuIA.disconnect" = "Desconectar";

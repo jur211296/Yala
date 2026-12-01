@@ -4772,7 +4772,7 @@
 "welcome.cloud.hydrationBanner" = "Downloading your data…";
 "welcome.cloud.cancelAdoptBody" = "This device didn’t change anything you have in your Yala account. You’ll go back to the start. Whenever you like, you can sign in to your account again from the start.";
 "welcome.cloud.cancelAdoptEffectBody" = "What you have on this device is still here, as before. You’ll go back to the start. Whenever you like, you can sign in to your account again from the start.";
-"welcome.cloud.cancelling" = "Cancelling…";
+"welcome.cloud.cancelling" = "Canceling…";
 
 /* Title of the proactive gate shown in the Groups tab when the device has no iCloud account */
 "groups.icloud.gate.title" = "Groups needs iCloud";
@@ -7202,7 +7202,7 @@
 "budgets.l9.days" = "%@ days";
 "budgets.l9.perDay" = "You can spend %@ a day";
 "budgets.l9.countsAllExpenses" = "Counts all your expenses";
-"budgets.l9.atLimit" = "Near your limit";
+"budgets.l9.atLimit" = "At your limit";
 "budgets.l9.reachedLimit" = "You reached your limit";
 "budgets.l9.overLimitWord" = "You went over";
 "budgets.l9.limitLabel" = "Limit";
@@ -9478,7 +9478,7 @@
 "pasos23.payment.example.utilities.1" = "Electricity";
 "pasos23.payment.example.utilities.2" = "Water";
 "pasos23.payment.example.utilities.3" = "Gas";
-"pasos23.payment.example.phone.1" = "Mobile";
+"pasos23.payment.example.phone.1" = "Cell phone";
 "pasos23.payment.example.phone.2" = "Internet";
 "pasos23.payment.example.phone.3" = "TV";
 "pasos23.payment.example.utilitySubscription.1" = "Cloud storage";
@@ -9844,7 +9844,7 @@
 "connectedBrowsers.link.doneButton" = "Done";
 "connectedBrowsers.link.problem.invalidCode" = "That isn't a Yala web code. Check it has 8 characters.";
 "connectedBrowsers.link.problem.expired" = "The code expired or was already used. Get a new one on Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Your account doesn't use the Yala cloud. Turn it on in Storage to use Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Your data is in your iCloud. To use Yala web, move it to your Yala account in Storage.";
 "connectedBrowsers.link.problem.sessionExpired" = "Your cloud session expired. Sign in again in Your Yala account.";
 "connectedBrowsers.link.problem.network" = "Couldn't reach Yala web. Please try again.";
 

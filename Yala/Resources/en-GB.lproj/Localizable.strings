@@ -115,7 +115,7 @@
 // MARK: - A0-Bridge Bridge messages
 "groups.bridge.deleteExpenseBlocked" = "This expense has later payments linked to it. Delete or adjust those payments first to remove it.";
 "groups.bridge.editFromGroup" = "This record syncs with a group. Edit it from the shared expense.";
-"groups.bridge.assignFromInbox" = "Assign a category from your Inbox to finalize it.";
+"groups.bridge.assignFromInbox" = "Assign a category from your Inbox to finalise it.";
 "groups.bridge.editSettlementInGroup" = "This record comes from a group payment. Edit it from the group.";
 "groups.bridge.activateTitle" = "Show in your accounts";
 "groups.bridge.activateBody" = "From now on, shared expenses will show up in your personal accounts. Previous expenses in your groups: %d. What should we do with them?";
@@ -543,7 +543,7 @@
 "groups.stats.thisMonth" = "This month";
 "groups.stats.thisYear" = "This year";
 "groups.stats.totalSpent" = "Total spent";
-"groups.stats.uncategorized" = "Uncategorized";
+"groups.stats.uncategorized" = "Uncategorised";
 "groups.summary.allSettled" = "All settled up!";
 "groups.summary.iOwe" = "You owe";
 "groups.summary.owedToMe" = "Owed to you";
@@ -989,15 +989,15 @@
 "cashFlowPlan.monthsWithActivity" = "%d of 12 months";
 "cashFlowPlan.noCategories" = "No categories with history";
 "cashFlowPlan.noScheduledPayments" = "No scheduled payments available";
-"cashFlowPlan.otherExpenses" = "Uncategorized expenses";
+"cashFlowPlan.otherExpenses" = "Uncategorised expenses";
 "cashFlowPlan.otherExpensesDesc" = "Expenses from categories without a line in your plan";
-"cashFlowPlan.otherIncome" = "Uncategorized income";
+"cashFlowPlan.otherIncome" = "Uncategorised income";
 "cashFlowPlan.othersDesc" = "These are expenses we found in your records that aren't in your plan. You can add them by tapping +.";
 "cashFlowPlan.othersHint" = "Don't worry if some are sporadic — just add the ones that repeat every month.";
 "cashFlowPlan.othersIncomeDesc" = "These are income entries we found in your records that aren't in your plan. You can add them by tapping +.";
 "cashFlowPlan.othersIncomeHint" = "Just add the ones that repeat every month.";
-"cashFlowPlan.othersIncomeTitle" = "Uncategorized income";
-"cashFlowPlan.othersTitle" = "Uncategorized expenses";
+"cashFlowPlan.othersIncomeTitle" = "Uncategorised income";
+"cashFlowPlan.othersTitle" = "Uncategorised expenses";
 "cashFlowPlan.overrideAmount" = "Amount";
 "cashFlowPlan.overrideMonth" = "Month";
 "cashFlowPlan.overrideScopeMessage" = "Do you want to apply this amount to this month only, or also to future months?";
@@ -1034,7 +1034,7 @@
 "cashFlowViewType.byAccount" = "By Account";
 "cashFlowViewType.byCurrency" = "By Currency";
 "cashFlowViewType.total" = "Total";
-"categories.noCategory" = "Uncategorized";
+"categories.noCategory" = "Uncategorised";
 "categories.others" = "Others";
 "categories.title" = "Categories";
 "categories.topSpending" = "Top Categories";
@@ -1171,7 +1171,7 @@
 "common.selectedValue" = "Selected Value";
 "common.status" = "Status";
 "common.success" = "Success";
-"common.uncategorized" = "Uncategorized";
+"common.uncategorized" = "Uncategorised";
 "common.understood" = "Understood";
 "common.unknownError" = "Something went wrong";
 "common.updatingRecords" = "Updating records...";
@@ -1679,7 +1679,7 @@
 "image.errorPhotoPermission" = "Photo permission denied. Enable it in Settings.";
 "image.errorSaveFailed" = "Could not save draft. Try again.";
 "image.errorTitle" = "Error";
-"image.errorUnrecognized" = "Unrecognized image type";
+"image.errorUnrecognized" = "Unrecognised image type";
 "image.example1" = "Photo of a grocery receipt";
 "image.example2" = "Screenshot of a bank transfer";
 "image.example3" = "Photo of several tickets from a trip";
@@ -1821,7 +1821,7 @@
 "insights.focus.cautious" = "Cautious";
 "insights.focus.cautious.desc" = "Early warnings and budgets at risk";
 "insights.focus.saver" = "Saver";
-"insights.focus.saver.desc" = "Prioritize saving opportunities";
+"insights.focus.saver.desc" = "Prioritise saving opportunities";
 "insights.focusLabel" = "Focus";
 "insights.funFact" = "Fun fact";
 "insights.generateAI" = "Generate smart observations";
@@ -2122,7 +2122,7 @@
 "onboarding.expensesOnlyOptionExpenses" = "Expenses only";
 "onboarding.expensesOnlyTitle" = "How do you want to use Yala?";
 "onboarding.finish" = "Let's Go";
-"onboarding.languageSubtitle" = "Yala isn't available in your device's language yet. Pick one: you can change it anytime in Settings > Personalization.";
+"onboarding.languageSubtitle" = "Yala isn't available in your device's language yet. Pick one: you can change it anytime in Settings > Personalisation.";
 "onboarding.languageTitle" = "Choose your language";
 "onboarding.nameHint" = "It can be your name, nickname, or whatever you prefer";
 "onboarding.nameLabel" = "What should we call you?";
@@ -2282,17 +2282,17 @@
 "panel.weekdayBar.smallTitle" = "Daily average";
 "panel.weekdaySubtitle" = "Average by day of the week";
 "panel.widgetInfo.addToPanel" = "Add to Panel";
-"panel.widgetInfo.budgets.chip1" = "Favorites";
+"panel.widgetInfo.budgets.chip1" = "Favourites";
 "panel.widgetInfo.budgets.chip2" = "Current period";
 "panel.widgetInfo.budgets.chip3" = "You can tap it";
 "panel.widgetInfo.budgets.howA" = "Tap a budget to filter the rest of the Panel by its category's or tag's records. Tap it again to clear the filter.";
 "panel.widgetInfo.budgets.howQ" = "How do I interact?";
-"panel.widgetInfo.budgets.regularWhatA" = "Your favorite budgets with the period's progress: how much you've spent, how much is left of the limit and the status (on track, tight or exceeded). The star in the header opens the screen where you choose which ones to mark as favorites.";
+"panel.widgetInfo.budgets.regularWhatA" = "Your favourite budgets with the period's progress: how much you've spent, how much is left of the limit and the status (on track, tight or exceeded). The star in the header opens the screen where you choose which ones to mark as favourites.";
 "panel.widgetInfo.budgets.regularWhatQ" = "What are you seeing?";
-"panel.widgetInfo.budgets.smallWhatA" = "Your two favorite budgets with the amount spent in the period and the percentage of the limit.";
+"panel.widgetInfo.budgets.smallWhatA" = "Your two favourite budgets with the amount spent in the period and the percentage of the limit.";
 "panel.widgetInfo.budgets.smallWhatQ" = "What are you seeing?";
-"panel.widgetInfo.budgets.title" = "Favorite budgets";
-"panel.widgetInfo.cashFlow.balanceA" = "Each flow entry is recorded at the exchange rate on the day it happened. Your balance reflects what you have today at the current rate. If you have accounts in different currencies, the difference is unrealized FX gain or loss.";
+"panel.widgetInfo.budgets.title" = "Favourite budgets";
+"panel.widgetInfo.cashFlow.balanceA" = "Each flow entry is recorded at the exchange rate on the day it happened. Your balance reflects what you have today at the current rate. If you have accounts in different currencies, the difference is unrealised FX gain or loss.";
 "panel.widgetInfo.cashFlow.balanceQ" = "Why doesn't total flow match my balance?";
 "panel.widgetInfo.cashFlow.chip1" = "Income";
 "panel.widgetInfo.cashFlow.chip2" = "Expenses";
@@ -2342,7 +2342,7 @@
 "panel.widgetInfo.expensesByNeed.mediumWhatQ" = "What are you seeing?";
 "panel.widgetInfo.expensesByNeed.smallHowA" = "Tap a row to filter the rest of the Panel by that need type. Tap it again to clear the filter.";
 "panel.widgetInfo.expensesByNeed.smallHowQ" = "How do I interact?";
-"panel.widgetInfo.expensesByNeed.smallWhatA" = "How your spending in the active period splits across need types: essential (the must-haves), priority (the important) and optional (the nice-to-haves). \"Unclassified\" only shows if you have uncategorized spending.";
+"panel.widgetInfo.expensesByNeed.smallWhatA" = "How your spending in the active period splits across need types: essential (the must-haves), priority (the important) and optional (the nice-to-haves). \"Unclassified\" only shows if you have uncategorised spending.";
 "panel.widgetInfo.expensesByNeed.smallWhatQ" = "What are you seeing?";
 "panel.widgetInfo.expensesByNeed.title" = "Distribution by need";
 "panel.widgetInfo.recentRecords.chip1" = "Records";
@@ -2520,7 +2520,7 @@
 "report.tab.cashFlow" = "Cash Flow";
 "report.tab.comparative" = "Comparative";
 "report.title" = "Financial Reports";
-"report.uncategorized" = "Uncategorized";
+"report.uncategorized" = "Uncategorised";
 "scheduled.advance" = "Pay now";
 "scheduled.associate.already" = "This expense is already linked";
 "scheduled.associate.candidatesHeader" = "Nearby expenses";
@@ -2673,7 +2673,7 @@
 "settings.categories" = "Categories";
 "settings.categoryHidden" = "(hidden)";
 "settings.chatAssistant" = "Ask Yala";
-"settings.colorfulIcons" = "Colorful Icons";
+"settings.colorfulIcons" = "Colourful Icons";
 "settings.colorfulIconsDisabledByTheme" = "Automatically disabled by the current theme.";
 "settings.contact" = "Contact Us";
 "settings.currency" = "Currency";
@@ -2730,9 +2730,9 @@
 "settings.light" = "Light";
 "settings.monday" = "Monday";
 "settings.notifications" = "Notifications";
-"settings.organization" = "Organization";
+"settings.organization" = "Organisation";
 "settings.permissions" = "Permissions";
-"settings.personalization" = "Personalization";
+"settings.personalization" = "Personalisation";
 "settings.personalizationDescription" = "Adjust how Yala works according to your preferences.";
 "settings.plannedPayments" = "Scheduled Payments";
 "settings.preferences" = "Preferences";
@@ -2782,7 +2782,7 @@
 "settings.widgetHints" = "Help hints";
 "settings.widgetHintsDescription" = "Shows the “?” button next to charts, explaining each one. You'll see it on the Panel, in Statistics and in Planning.";
 "settings.wipeData" = "Clear Data";
-"setup.collapse" = "Minimize";
+"setup.collapse" = "Minimise";
 "setup.complete.subtitle" = "You completed all steps. Yala is ready for you.";
 "setup.complete.title" = "You're all set! 🎉";
 "setup.continue" = "Continue";
@@ -3074,7 +3074,7 @@
 "subcategory.transferToSpecificDesc" = "Select a destination subcategory to move the records";
 "subcategory.transferToUnassigned" = "Move to Unassigned";
 "subcategory.transferToUnassignedDesc" = "Records will be moved to the \"Unassigned\" subcategory in Others";
-"subcategory.travel" = "Travel & vacations";
+"subcategory.travel" = "Travel & holidays";
 "subcategory.unassigned" = "Unassigned";
 "subcategory.utilities" = "Utilities";
 "subcategory.utilitySubs" = "Utility subscriptions";
@@ -3100,7 +3100,7 @@
 "subscription.feature.unlimitedAccounts" = "Unlimited accounts";
 "subscription.feature.unlimitedBudgets" = "Unlimited budgets";
 "subscription.feature.voice" = "Unlimited voice input";
-"subscription.legalFooter" = "Payment is charged to your Apple account. Subscription auto-renews unless canceled at least 24 hours before the end of the current period.";
+"subscription.legalFooter" = "Payment is charged to your Apple account. Subscription auto-renews unless cancelled at least 24 hours before the end of the current period.";
 "subscription.manageInAppStore" = "Manage in App Store";
 "subscription.paywallSubtitle" = "Take your finances to the next level with advanced tools";
 "subscription.paywallTitle" = "Unlock the full power of Yala";
@@ -3197,7 +3197,7 @@
 "tipkit.pro.voiceInput.title" = "Voice input";
 "tipkit.settings.accounts.title" = "Your accounts";
 "tipkit.settings.personalization.message" = "Adjust language, currency, and appearance to make Yala feel yours.";
-"tipkit.settings.personalization.title" = "Personalization";
+"tipkit.settings.personalization.title" = "Personalisation";
 "tipkit.settings.tutorials.message" = "Step-by-step guides to get the most out of Yala.";
 "tipkit.settings.tutorials.title" = "Tutorials";
 "tipkit.skip" = "Skip guide";
@@ -3216,7 +3216,7 @@
 "tips.siri.detail" = "Say: \"Note an expense in Yala\" then dictate the detail";
 "tips.siri.title" = "Note expenses by voice";
 "tips.subtitle" = "Get the most out of Yala";
-"tips.tags.detail" = "Use tags like \"Vacation\" or \"Home project\" to group expenses from different categories and see how much you've spent.";
+"tips.tags.detail" = "Use tags like \"Holiday\" or \"Home project\" to group expenses from different categories and see how much you've spent.";
 "tips.tags.title" = "Tag special expenses";
 "tips.voice.detail" = "Enable voice input and say something like \"Lunch 35 dollars\". Yala understands amounts, dates, and notes naturally.";
 "tips.voice.title" = "Dictate your expenses";
@@ -3282,7 +3282,7 @@
 "tutorials.category.advanced" = "Advanced";
 "tutorials.category.dailyUse" = "Daily use";
 "tutorials.category.gettingStarted" = "Getting started";
-"tutorials.category.personalization" = "Personalization";
+"tutorials.category.personalization" = "Personalisation";
 "tutorials.category.powerUser" = "Power user";
 "tutorials.createAccount.completion.title" = "Now you know how to create an account";
 "tutorials.createAccount.intro.desc" = "Set up your bank, wallet, or card to track where your money lives.";
@@ -3346,7 +3346,7 @@
 "tutorials.createScheduledPayments.title" = "Scheduled payments";
 "tutorials.createTags.completion.desc" = "Use tags to bring together the expenses of a trip, a project or an event, even if they're in different categories.";
 "tutorials.createTags.completion.title" = "Now you know how to create tags";
-"tutorials.createTags.intro.desc" = "Group expenses across categories — like \"Vacation\" for food, transport, and hotel.";
+"tutorials.createTags.intro.desc" = "Group expenses across categories — like \"Holiday\" for food, transport, and hotel.";
 "tutorials.createTags.intro.title" = "What are tags?";
 "tutorials.createTags.step0.desc" = "In Settings, go to Tags and tap + to create a new one.";
 "tutorials.createTags.step0.title" = "Go to Tags";
@@ -3357,7 +3357,7 @@
 "tutorials.editPanel.step0.desc" = "Go to the main screen where you see your expense summary with all available widgets.";
 "tutorials.editPanel.step0.title" = "Open the Panel";
 "tutorials.editPanel.step1.desc" = "Tap the grid button next to each Panel section to choose which widgets to see and in what order.";
-"tutorials.editPanel.step2.desc" = "Remember you can always return to the default order by tapping \"Reset to original layout\" within customization.";
+"tutorials.editPanel.step2.desc" = "Remember you can always return to the default order by tapping \"Reset to original layout\" within customisation.";
 "tutorials.editPanel.step2.title" = "Reset if you want";
 "tutorials.importData.completion.desc" = "When you import, Yala tells you what came in and what didn't. Check your records afterwards to confirm.";
 "tutorials.importData.completion.title" = "Now you know how to import your data";
@@ -4008,7 +4008,7 @@
 "welcome.cloud.hydrationBanner" = "Downloading your data…";
 "welcome.cloud.cancelAdoptBody" = "This device didn’t change anything you have in your Yala account. You’ll go back to the start. Whenever you like, you can sign in to your account again from the start.";
 "welcome.cloud.cancelAdoptEffectBody" = "What you have on this device is still here, as before. You’ll go back to the start. Whenever you like, you can sign in to your account again from the start.";
-"welcome.cloud.cancelling" = "Cancelling…";
+"welcome.cloud.cancelling" = "Canceling…";
 
 /* Title of the proactive gate shown in the Groups tab when the device has no iCloud account */
 "groups.icloud.gate.title" = "Groups needs iCloud";
@@ -5752,7 +5752,7 @@
 "account.currencyChange.draftsLine" = "Pending drafts in the Inbox: %1$d. They move to %2$@ using the exchange rate from their date.";
 
 /* Account currency change confirmation: header before the list of scheduled payments and favorites converted at today's rate. %@ = new currency code */
-"account.currencyChange.plansHeader" = "Scheduled payments and favorites that move to %@ using today's exchange rate:";
+"account.currencyChange.plansHeader" = "Scheduled payments and favourites that move to %@ using today's exchange rate:";
 
 /* Account currency change confirmation: one scheduled payment or favorite. %1$@ = its name, %2$@ = amount before, %3$@ = amount after */
 "account.currencyChange.planItem" = "• %1$@: %2$@ → %3$@";
@@ -5839,7 +5839,7 @@
 "welcome.mirrorRelaunch.privacyNote" = "That's how Yala connects to your iCloud and keeps your data private: nobody else can read it, not even us.";
 
 /* Onboarding purpose step: the choice can be changed later in Personalization (UX 2.2 L1-5) */
-"onboarding.purpose.changeLaterHint" = "You can change this anytime in Settings > Personalization.";
+"onboarding.purpose.changeLaterHint" = "You can change this anytime in Settings > Personalisation.";
 
 /* Onboarding currency step, expenses-only mode: title (UX 2.2 L1-11) */
 "onboarding.currencyName.titleExpenses" = "What currency do you spend in?";
@@ -6440,7 +6440,7 @@
 "budgets.l9.days" = "%@ days";
 "budgets.l9.perDay" = "You can spend %@ a day";
 "budgets.l9.countsAllExpenses" = "Counts all your expenses";
-"budgets.l9.atLimit" = "Near your limit";
+"budgets.l9.atLimit" = "At your limit";
 "budgets.l9.reachedLimit" = "You reached your limit";
 "budgets.l9.overLimitWord" = "You went over";
 "budgets.l9.limitLabel" = "Limit";
@@ -8716,7 +8716,7 @@
 "pasos23.payment.example.utilities.1" = "Electricity";
 "pasos23.payment.example.utilities.2" = "Water";
 "pasos23.payment.example.utilities.3" = "Gas";
-"pasos23.payment.example.phone.1" = "Mobile";
+"pasos23.payment.example.phone.1" = "Cell phone";
 "pasos23.payment.example.phone.2" = "Internet";
 "pasos23.payment.example.phone.3" = "TV";
 "pasos23.payment.example.utilitySubscription.1" = "Cloud storage";
@@ -9082,7 +9082,7 @@
 "connectedBrowsers.link.doneButton" = "Done";
 "connectedBrowsers.link.problem.invalidCode" = "That isn't a Yala web code. Check it has 8 characters.";
 "connectedBrowsers.link.problem.expired" = "The code expired or was already used. Get a new one on Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Your account doesn't use the Yala cloud. Turn it on in Storage to use Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Your data is in your iCloud. To use Yala web, move it to your Yala account in Storage.";
 "connectedBrowsers.link.problem.sessionExpired" = "Your cloud session expired. Sign in again in Your Yala account.";
 "connectedBrowsers.link.problem.network" = "Couldn't reach Yala web. Please try again.";
 
@@ -9337,7 +9337,7 @@
 /* Yala IA: guiados de cuenta, categoría y favorito */
 "iaGuided.account.intro" = "Let's create your account. I'll only ask what's missing.";
 "iaGuided.category.intro" = "Let's set up your category. I'll only ask what's missing.";
-"iaGuided.favorite.intro" = "Let's save your favorite. I'll only ask what's missing.";
+"iaGuided.favorite.intro" = "Let's save your favourite. I'll only ask what's missing.";
 "iaGuided.account.header" = "New account";
 "iaGuided.category.header" = "New category";
 "iaGuided.subcategories.header" = "New subcategories";
@@ -9347,7 +9347,7 @@
 "iaGuided.category.nameTaken" = "You already have a category with that name. Choose another.";
 "iaGuided.subcategory.taken" = "“%@” is already in this category.";
 "iaGuided.account.number.question" = "Want to add the last 4 digits?";
-"iaGuided.account.number.subtitle" = "It helps you recognize it. If you don't need it, tap “Skip”.";
+"iaGuided.account.number.subtitle" = "It helps you recognise it. If you don't need it, tap “Skip”.";
 "iaGuided.account.stats.question" = "Should this account count in your reports?";
 "iaGuided.account.stats.yes" = "Yes, count it";
 "iaGuided.account.stats.no" = "No, leave it out of reports";
@@ -9437,13 +9437,13 @@
 "iaGuided.group.purpose.question" = "What's the group for?";
 "iaGuided.group.purpose.subtitle" = "That picks its icon and colour. You can change them anytime.";
 "iaGuided.group.purpose.trip" = "A trip";
-"iaGuided.group.purpose.home" = "Home or apartment";
+"iaGuided.group.purpose.home" = "Home or flat";
 "iaGuided.group.purpose.couple" = "As a couple";
 "iaGuided.group.purpose.friends" = "With friends";
 "iaGuided.group.purpose.other" = "Something else";
 "iaGuided.group.name.question" = "What's it called?";
 "iaGuided.group.name.exampleTrip" = "E.g. Trip to Cusco";
-"iaGuided.group.name.exampleHome" = "E.g. Our apartment";
+"iaGuided.group.name.exampleHome" = "E.g. Our flat";
 "iaGuided.group.name.exampleCouple" = "E.g. Us two";
 "iaGuided.group.name.exampleFriends" = "E.g. School friends";
 "iaGuided.group.name.exampleOther" = "E.g. My group";

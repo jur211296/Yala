@@ -1096,7 +1096,7 @@
 "common.search" = "Pesquisar";
 "common.seeAll" = "Ver tudo";
 "common.select" = "Selecionar";
-"common.selectColor" = "Selecione uma cor";
+"common.selectColor" = "Seleciona uma cor";
 "common.selected" = "selecionados";
 "common.selectedDate" = "Data selecionada";
 "common.selectedValue" = "Valor selecionado";
@@ -1906,7 +1906,7 @@
 "notifications.empty.message" = "Configura lembretes para manteres as tuas finanças em dia";
 "notifications.empty.title" = "Sem notificações";
 "notifications.endOfDay.name" = "Fim do dia";
-"notifications.endOfDay.text" = "Como foi seu dia? 👋 Anota seus gastos antes de esquecer";
+"notifications.endOfDay.text" = "Como foi o teu dia? 👋 Anota as tuas despesas antes que te esqueças";
 "notifications.groups.fallbackGroup" = "Grupo";
 "notifications.groups.fallbackMember" = "Alguém";
 "notifications.groups.hint" = "Avisos quando outros membros registam gastos ou te pagam";
@@ -1934,7 +1934,7 @@
 "notifications.groups.newMember" = "🙌 %@ entrou no grupo";
 "notifications.groups.settlement" = "💸 %@ pagou-te %@!";
 "notifications.lunchTime.name" = "Hora do almoço";
-"notifications.lunchTime.text" = "O que você comeu? 🍽️ Anota enquanto está fresco";
+"notifications.lunchTime.text" = "O que comeste? 🍽️ Anota enquanto está fresco";
 "notifications.monthlyReport.hint" = "No %2$@ receberás um resumo de %1$@ do mês";
 "notifications.monthlyReport.name" = "Resumo mensal";
 "notifications.name" = "Nome";
@@ -2815,7 +2815,7 @@
 "shortcut.siriNatural.description" = "Regista gastos em linguagem natural com a Siri";
 "shortcut.siriNatural.dialog.askText" = "O que queres registar?";
 "shortcut.siriNatural.error.noText" = "Nenhum texto fornecido para registar.";
-"shortcut.siriNatural.error.parsingFailed" = "Não consegui entender o texto. Tente algo como: 50 em café.";
+"shortcut.siriNatural.error.parsingFailed" = "Não consegui entender o texto. Tenta algo como: 50 em café.";
 "shortcut.siriNatural.error.parsingFailedHelp" = "Não percebi. Experimenta: 'Anota 5 euros em café' ou 'Regista 12 euros no almoço'";
 "shortcut.siriNatural.error.proRequired" = "Ativa o Yala Pro para usar o registo com a Siri.";
 "shortcut.siriNatural.notification.body %@" = "Foi criado um rascunho para: %@. Revê-o na tua caixa de entrada.";
@@ -3161,7 +3161,7 @@
 "tipkit.cfTable.available.title" = "O que sobra";
 "tipkit.cfTable.cell.message" = "Toca em qualquer valor para ver de onde vem e como foi calculado.";
 "tipkit.cfTable.cell.title" = "Toca para ver mais";
-"tipkit.comparison.message" = "Escolha com o que comparar os seus números: com o período anterior ou com o mesmo período do ano passado.";
+"tipkit.comparison.message" = "Escolhe com o que comparar os teus números: com o período anterior ou com o mesmo período do ano passado.";
 "tipkit.comparison.title" = "Compara e aprende";
 "tipkit.done" = "Pronto";
 "tipkit.next" = "Próximo";
@@ -3211,7 +3211,7 @@
 "transaction.createAnother" = "Registar outro";
 "transaction.date" = "Data";
 "transaction.description" = "Descrição";
-"transaction.descriptionHint" = "Use @ conta, ! categoria, # etiqueta";
+"transaction.descriptionHint" = "Usa @ conta, ! categoria, # etiqueta";
 "transaction.destination" = "Destino";
 "transaction.destinationAccount" = "Conta de destino";
 "transaction.edit" = "Editar registo";
@@ -3223,7 +3223,7 @@
 "transaction.new" = "Novo registo";
 "transaction.newTransaction" = "Novo registo";
 "transaction.note" = "Nota";
-"transaction.notePlaceholder" = "Escreva uma nota";
+"transaction.notePlaceholder" = "Escreve uma nota";
 "transaction.origin" = "Origem";
 "transaction.recents" = "Recentes";
 "transaction.select" = "Selecionar";
@@ -3524,7 +3524,7 @@
 "widget.preferences.description" = "Escolhe o que queres ver no teu Painel e por que ordem.";
 "widget.recordsWillAppear" = "Quando tiveres registos, aparecerão aqui.";
 "widget.resetLayout" = "Repor a disposição original";
-"widget.selectCurrencies" = "Selecione até 2 moedas para comparar com %@";
+"widget.selectCurrencies" = "Seleciona até 2 moedas para comparar com %@";
 "widget.sizeLabel" = "Tamanho";
 "widget.subcategories" = "Subcategorias";
 "widget.summary" = "Resumo";
@@ -3604,7 +3604,7 @@
 /* Group-expense draft approved but its source expense was deleted remotely (no TX exists) */
 "inbox.errorGroupExpenseGone" = "Esta despesa partilhada já não existe no grupo.";
 "whatsNew.v20.groups.title" = "Grupos (Beta)";
-"whatsNew.v20.groups.description" = "Crie grupos para dividir despesas e o Yala calcula quem deve a quem.";
+"whatsNew.v20.groups.description" = "Cria grupos para dividir despesas e o Yala calcula quem deve a quem.";
 "whatsNew.v20.ai.title" = "Apresentamos-te o Yala IA";
 "whatsNew.v20.ai.description" = "O teu assistente financeiro com inteligência artificial. Faz perguntas sobre o teu dinheiro, pede-lhe que registe as tuas despesas e recebe análises claras do teu mês. Como um amigo que percebe de finanças, a uma mensagem de distância.";
 "whatsNew.v20.redesign.title" = "Visual totalmente novo";
@@ -3678,8 +3678,8 @@
 "groups.splitLines.kindTransfer" = "Carregamento";
 "groups.splitLines.transferTo %@" = "Carregamento em %@";
 "groups.splitLines.transferSubtitle" = "Não é despesa nem receita";
-"groups.splitLines.chooseCategory" = "Escolha a categoria";
-"groups.splitLines.chooseAccount" = "Escolha a conta";
+"groups.splitLines.chooseCategory" = "Escolhe a categoria";
+"groups.splitLines.chooseAccount" = "Escolhe a conta";
 "groups.splitLines.destinationUnavailable" = "Esta conta já não pode receber o carregamento";
 "groups.splitLines.sheetTitle" = "Linha";
 "groups.splitLines.from %@" = "de %@";
@@ -6241,10 +6241,10 @@
 "notificationPrimer.budget.benefit" = "Avisamos-te quando chegares às percentagens que escolheste. Sem esta permissão, o alerta não te chega.";
 "whatsNew.v22.dualCurrency.title" = "O seu cartão em duas moedas";
 "whatsNew.v22.dualCurrency.description" = "Se o seu cartão de crédito tem duas moedas, o Yala trata-o como um só: junto no Painel, nos seus relatórios e no que exporta.";
-"whatsNew.v22.siri.title" = "Pergunte à Siri";
+"whatsNew.v22.siri.title" = "Pergunta à Siri";
 "whatsNew.v22.siri.description" = "«Siri, quanto gastei no Yala?» ou «quanto tenho?», e ela responde sem abrir a app. Num iPhone com Apple Intelligence, registar com a Siri também é gratuito.";
 "whatsNew.v22.fasterEntry.title" = "Registar com menos toques";
-"whatsNew.v22.fasterEntry.description" = "A conta já vem escolhida, os seus favoritos estão a um toque e, ao guardar, um aviso permite-lhe editar ou anular.";
+"whatsNew.v22.fasterEntry.description" = "A conta já vem escolhida, os teus favoritos estão a um toque e, ao guardar, um aviso permite-te editar ou anular.";
 "whatsNew.v22.leftToPay.title" = "O que falta pagar";
 "whatsNew.v22.leftToPay.description" = "Pagamentos agendados mostra quanto falta pagar este mês, e marca um pagamento como feito com um toque.";
 "settings.whatsNew" = "Novidades";
@@ -6368,7 +6368,7 @@
 "import.preview.doubtfulLine" = "Linha %1$d: “%2$@” entra como %3$@";
 "import.preview.newAccountsHeader" = "Contas novas";
 "import.preview.newAccountsHint" = "São criadas ao importar, com saldo inicial zero.";
-"import.preview.newAccountsLimit" = "Contas novas que cabem no plano gratuito: %d. Escolha quais criar: as linhas das outras não entram.";
+"import.preview.newAccountsLimit" = "Contas novas que cabem no plano gratuito: %d. Escolhe quais criar: as linhas das outras não entram.";
 "import.preview.skippedSheets" = "Só a folha “%1$@” é lida. Estas outras também têm movimentos e não são importadas: %2$@.";
 "records.l8.deleteNamedTitle" = "Eliminar «%@»?";
 "records.l8.deleteTransferAlsoPair" = "A outra metade, na outra conta, também é eliminada.";
@@ -7905,7 +7905,7 @@
 "groups.bridge.draftReasonSplitLinesMismatch" = "A despesa em “%@” mudou e as tuas linhas já não somam a tua parte. Por agora fica numa só: escolhe a categoria.";
 "groups.expense.success.titleSaleCreated" = "Venda adicionada!";
 "groups.expense.success.titleSaleUpdated" = "Venda atualizada!";
-"bulkEdit.cannotEditSplitRecipeCategory" = "Um dos registos selecionados tem a sua parte dividida em linhas, e a categoria vem delas. Altera-a em «Dividir a tua parte», nos detalhes dele.";
+"bulkEdit.cannotEditSplitRecipeCategory" = "Um dos registos selecionados tem a tua parte dividida em linhas, e a categoria vem delas. Altera-a em «Dividir a tua parte», nos detalhes dele.";
 
 /* «Cuánto puedo gastar hoy» (2.3): el cupo del día de un presupuesto */
 "budgets.daily.plan" = "Faltam %1$@ e %2$@: cerca de %3$@ por dia.";
@@ -7944,7 +7944,7 @@
 "bankEmail.gmailGaveUpOffline" = "Não conseguimos ligar ao Yala em 2 minutos. Verifica a tua ligação e toca em “Procurar agora”.";
 
 /* Account form: the save failed after some changes were already applied in the app, so it must not say nothing was saved. */
-"account.saveErrorPartial" = "Não foi possível guardar tudo. Parte das alterações pode já estar visível; verifique a conta e guarde novamente.";
+"account.saveErrorPartial" = "Não foi possível guardar tudo. Parte das alterações pode já estar visível; verifica a conta e guarda outra vez.";
 
 /* Groups: «From a receipt» in a new group expense (2.3) */
 "receiptSplit.entry.hint" = "Lê um recibo por fotografia ou voz e divide-o por linha";
@@ -7958,25 +7958,25 @@
 "receiptSplit.phrase.footer" = "Opcional. O que ninguém citar é dividido entre todos.";
 "receiptSplit.split" = "Dividir";
 "receiptSplit.voice.title" = "Ditar o recibo";
-"receiptSplit.voice.hint" = "Diga o que pediram e quem comeu o quê";
+"receiptSplit.voice.hint" = "Diz o que pediram e quem comeu o quê";
 "receiptSplit.voice.example" = "Por exemplo: “Pizza 12, bife 15, duas imperiais 4. Ana o bife, o Luís e eu a pizza.”";
 "receiptSplit.voice.listening" = "A ouvir…";
 "receiptSplit.voice.stop" = "Pronto";
 "receiptSplit.reading" = "A ler o recibo…";
-"receiptSplit.review.title" = "Revise a divisão";
+"receiptSplit.review.title" = "Revê a divisão";
 "receiptSplit.review.lines" = "O que foi pedido";
-"receiptSplit.review.linesFooter" = "Toque em quem comeu cada artigo para mudar. Deslize para remover uma linha.";
+"receiptSplit.review.linesFooter" = "Toca em quem comeu cada artigo para mudar. Desliza para remover uma linha.";
 "receiptSplit.review.extras" = "Gorjeta, serviço e impostos";
-"receiptSplit.review.extrasFooter" = "Não são divididos automaticamente. Escolha como cada um entra, ou adicione uma gorjeta.";
+"receiptSplit.review.extrasFooter" = "Não são divididos automaticamente. Escolhe como cada um entra, ou adiciona uma gorjeta.";
 "receiptSplit.review.perPerson" = "Para cada um";
 "receiptSplit.review.everyone" = "Entre todos";
 "receiptSplit.review.whoHadIt" = "Quem comeu isto";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Usar esta divisão";
 "receiptSplit.review.nothingToSplit" = "Ainda não há nada para dividir.";
-"receiptSplit.review.negativeShare" = "Um desconto deixa alguém abaixo de zero. Mude a forma como é dividido.";
-"receiptSplit.review.totalMismatch" = "O recibo diz %@ e as linhas somam %@. Veja se falta ou sobra algo.";
-"receiptSplit.review.unmatched" = "Não encontrei %@ no grupo. As linhas ficaram entre todos: escolha quem paga.";
+"receiptSplit.review.negativeShare" = "Um desconto deixa alguém abaixo de zero. Muda a forma como é dividido.";
+"receiptSplit.review.totalMismatch" = "O recibo diz %@ e as linhas somam %@. Vê se falta ou sobra algo.";
+"receiptSplit.review.unmatched" = "Não encontrei %@ no grupo. As linhas ficaram entre todos: escolhe quem paga.";
 "receiptSplit.share.excluded" = "Não incluído";
 "receiptSplit.share.proportional" = "Conforme o que cada um consumiu";
 "receiptSplit.share.equal" = "Em partes iguais";
@@ -7991,7 +7991,7 @@
 "receiptSplit.failure.read.title" = "Não consegui ler o recibo";
 "receiptSplit.failure.read.message" = "Algo correu mal. Tenta de novo daqui a pouco.";
 "receiptSplit.failure.noLines.title" = "Não encontrei linhas com valor";
-"receiptSplit.failure.noLines.message" = "Experimente uma fotografia mais perto do recibo e com boa luz, ou dite-o.";
+"receiptSplit.failure.noLines.message" = "Experimenta uma fotografia mais perto do recibo e com boa luz, ou dita-o.";
 "receiptSplit.failure.dailyLimitFree.title" = "Já dividiste os recibos de hoje";
 "receiptSplit.failure.dailyLimitFree.message" = "Amanhã podes dividir mais recibos grátis. Com o Yala Pro tens muitos mais por dia.";
 "receiptSplit.failure.dailyLimit.title" = "Chegaste ao limite de recibos de hoje";
@@ -8001,8 +8001,8 @@
 "receiptSplit.text.placeholder" = "pizza 40 Ana e eu, bitoque 35 Beto, bebidas 18 todos";
 "receiptSplit.text.footer" = "Cada item com o valor e quem o consumiu. O que não tiver nome é dividido por todos.";
 "receiptSplit.failure.noLines.textMessage" = "Escreve cada item com o valor, por exemplo «pizza 40».";
-"receiptSplit.failure.noConnection.message" = "Ligue-se à internet para ler o recibo.";
-"receiptSplit.failure.mic.message" = "Dê permissão nas Definições para ditar o recibo.";
+"receiptSplit.failure.noConnection.message" = "Liga-te à internet para ler o recibo.";
+"receiptSplit.failure.mic.message" = "Dá permissão nas Definições para ditar o recibo.";
 
 /* Gastos hormiga (Insights, 2.3) */
 "insights.antExpenses.title" = "Gastos formiga";
@@ -8035,14 +8035,14 @@
 
 /* Flujo proyectado (card «Flujo proyectado en Tendencias y Panel», 2026-11-06) */
 "trend.projected.toggle" = "Ver projeção";
-"trend.projected.source.plan" = "Estimado com o seu plano de fluxo de caixa";
-"trend.projected.source.rhythm" = "Estimado com o seu ritmo de gastos";
+"trend.projected.source.plan" = "Estimado com o teu plano de fluxo de caixa";
+"trend.projected.source.rhythm" = "Estimado com o teu ritmo de gastos";
 "trend.projected.source.scheduled" = "Estimado com os seus pagamentos planeados";
 "trend.projected.source.detectedIncome" = "Estimado com os seus pagamentos planeados e as suas receitas fixas";
-"trend.projected.source.rhythmAndDetectedIncome" = "Estimado com o seu ritmo de gastos e as suas receitas fixas";
+"trend.projected.source.rhythmAndDetectedIncome" = "Estimado com o teu ritmo de gastos e as tuas receitas fixas";
 "trend.projected.link.setup" = "Afinar com um plano de fluxo de caixa";
-"trend.projected.link.plan" = "Ver o seu plano de fluxo de caixa";
-"trend.projected.setupNote" = "Com o seu plano, “Ver projeção” em Tendências e no Painel estima o resto do mês com estes valores.";
+"trend.projected.link.plan" = "Ver o teu plano de fluxo de caixa";
+"trend.projected.setupNote" = "Com o teu plano, “Ver projeção” em Tendências e no Painel estima o resto do mês com estes valores.";
 
 /* Button in the 'use another account' sign-in chooser: sign in with an Apple ID different from the one on this iPhone (opens Apple's web page). */
 "storage.signin.anotherAppleID" = "Outra conta Apple";
@@ -8068,7 +8068,7 @@
 "panel.sectionsConfig.resetOrder.title" = "Repor a ordem original?";
 
 /* Alert message: only the order of the Panel sections changes; which ones are on or off stays */
-"panel.sectionsConfig.resetOrder.message" = "As secções voltam à ordem original do Painel. As que ativou ou desativou ficam como estão.";
+"panel.sectionsConfig.resetOrder.message" = "As secções voltam à ordem original do Painel. As que ativaste ou desativaste ficam como estão.";
 
 /* Alert button that confirms resetting (Panel sections order or a section's widgets) */
 "panel.sectionsConfig.resetOrder.confirm" = "Repor";
@@ -8262,7 +8262,7 @@
 "records23.quick.subcategoriesHint" = "Toca numa subcategoria para a retirar ou voltar a pôr.";
 "records23.quick.more" = "Mais filtros";
 "records23.quick.accountsCount" = "%d contas";
-"records23.category.searchPrompt" = "Pesquise uma categoria";
+"records23.category.searchPrompt" = "Pesquisa uma categoria";
 "records23.category.noResults" = "Nenhuma categoria com «%@»";
 "records23.category.wholeCategory" = "Categoria inteira";
 "records23.category.expand" = "Ver subcategorias de %@";
@@ -8841,12 +8841,12 @@
 "iaGuided.payment.note.placeholder" = "Por exemplo, o número do contrato";
 "iaGuided.payment.tags.question" = "Queres pôr etiquetas?";
 "iaGuided.payment.every.title" = "De tempos a tempos";
-"iaGuided.payment.every.subtitle" = "A cada tantos dias, semanas ou meses";
+"iaGuided.payment.every.subtitle" = "De tantos em tantos dias, semanas ou meses";
 "iaGuided.payment.every.days" = "Dias";
 "iaGuided.payment.every.weeks" = "Semanas";
 "iaGuided.payment.every.months" = "Meses";
-"iaGuided.payment.every.monthsCount" = "a cada %d meses";
-"iaGuided.payment.every.count" = "A cada quantos";
+"iaGuided.payment.every.monthsCount" = "cada %d meses";
+"iaGuided.payment.every.count" = "De quantos em quantos";
 "iaGuided.payment.when.start" = "A partir de que dia?";
 "iaGuided.row.subcategories" = "Subcategorias";
 "iaGuided.row.dates" = "Datas";
@@ -8938,21 +8938,21 @@
 "pasos23.home.share.nextAction" = "Ver como partilhar";
 "pasos23.home.siri.nextAction" = "Ver o que dizer à Siri";
 "pasos23.home.mail.name" = "E-mail";
-"pasos23.home.mail.part.title" = "O seu e-mail, em automático";
-"pasos23.home.mail.part.message" = "Reencaminhe os avisos do seu banco para o seu endereço do Yala e cada movimento chega sozinho à Caixa de Entrada.";
-"pasos23.home.mail.part.mail" = "Compra de %@ com o seu cartão";
-"pasos23.home.mail.part.from" = "Aviso do seu banco";
-"pasos23.home.mail.part.push" = "Na sua Caixa de Entrada: %@, pronto a aprovar.";
-"pasos23.home.mail.title" = "O seu endereço do Yala";
-"pasos23.home.mail.subtitle" = "Crie um filtro no seu e-mail e os avisos do seu banco chegam à Caixa de Entrada como rascunho: nada é registado sem a sua aprovação.";
-"pasos23.home.mail.addressCaption" = "Reencaminhe os avisos para";
+"pasos23.home.mail.part.title" = "O teu e-mail, em automático";
+"pasos23.home.mail.part.message" = "Reencaminha os avisos do teu banco para o teu endereço do Yala e cada movimento chega sozinho à Caixa de Entrada.";
+"pasos23.home.mail.part.mail" = "Compra de %@ com o teu cartão";
+"pasos23.home.mail.part.from" = "Aviso do teu banco";
+"pasos23.home.mail.part.push" = "Na tua Caixa de Entrada: %@, pronto a aprovar.";
+"pasos23.home.mail.title" = "O teu endereço do Yala";
+"pasos23.home.mail.subtitle" = "Cria um filtro no teu e-mail e os avisos do teu banco chegam à Caixa de Entrada como rascunho: nada é registado sem a tua aprovação.";
+"pasos23.home.mail.addressCaption" = "Reencaminha os avisos para";
 "pasos23.home.mail.copy" = "Copiar";
-"pasos23.home.mail.step1" = "Copie o seu endereço do Yala.";
-"pasos23.home.mail.step2" = "Abra o seu e-mail na web (Gmail, Outlook ou iCloud Mail) e crie um filtro com o e-mail do seu banco como remetente.";
-"pasos23.home.mail.step3" = "Escolha reencaminhar para o seu endereço do Yala e guarde o filtro.";
-"pasos23.home.mail.step3.detail" = "No Gmail, adicione-o primeiro em Reencaminhamento: o código para o confirmar aparece em Definições › E-mails do banco.";
+"pasos23.home.mail.step1" = "Copia o teu endereço do Yala.";
+"pasos23.home.mail.step2" = "Abre o teu e-mail na web (Gmail, Outlook ou iCloud Mail) e cria um filtro com o e-mail do teu banco como remetente.";
+"pasos23.home.mail.step3" = "Escolhe reencaminhar para o teu endereço do Yala e guarda o filtro.";
+"pasos23.home.mail.step3.detail" = "No Gmail, adiciona-o primeiro em Reencaminhamento: o código para o confirmar aparece em Definições › E-mails do banco.";
 "pasos23.home.mail.soon" = "Em breve: ligar o Gmail e o Outlook diretamente, sem filtros.";
-"pasos23.home.mail.next" = "Os avisos do seu banco, diretamente na Caixa de Entrada.";
+"pasos23.home.mail.next" = "Os avisos do teu banco, diretamente na Caixa de Entrada.";
 "pasos23.home.mail.nextAction" = "Ver o meu endereço";
 "pasos23.final.done.title" = "Primeiros passos concluídos!";
 "pasos23.final.done.message" = "Já sabes o essencial do Yala. O resto vais descobrindo ao teu ritmo.";
@@ -9087,7 +9087,7 @@
 "connectedBrowsers.link.doneButton" = "OK";
 "connectedBrowsers.link.problem.invalidCode" = "Esse código não é do Yala web. Verifica se tem 8 caracteres.";
 "connectedBrowsers.link.problem.expired" = "O código expirou ou já foi usado. Pede outro no Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "A tua conta não usa a nuvem do Yala. Ativa-a em Armazenamento para usar o Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Os teus dados estão no teu iCloud. Para usar o Yala web, passa-os para a tua conta Yala em Armazenamento.";
 "connectedBrowsers.link.problem.sessionExpired" = "A tua sessão da nuvem expirou. Volta a entrar em A tua conta Yala.";
 "connectedBrowsers.link.problem.network" = "Não foi possível ligar ao Yala web. Tenta novamente.";
 
@@ -9292,11 +9292,11 @@
 
 /* Grupos 2.3 · Traer un grupo de Splitwise o Tricount (entrada en Crear grupo, vista previa, errores y emparejar) */
 "groups.import.entry.title" = "Trazer um grupo do Splitwise ou do Tricount";
-"groups.import.entry.subtitle" = "Escolha o ficheiro que exportou e continue com os mesmos saldos.";
+"groups.import.entry.subtitle" = "Escolhe o ficheiro que exportaste e continua com os mesmos saldos.";
 "groups.import.entry.chosenTitle" = "Saldos do %@ prontos";
-"groups.import.entry.chosenSubtitle" = "O seu saldo é definido ao criar o grupo. O de cada pessoa, quando entrar.";
+"groups.import.entry.chosenSubtitle" = "O teu saldo é definido ao criar o grupo. O de cada pessoa, quando entrar.";
 "groups.import.entry.remove" = "Remover";
-"groups.import.preview.title" = "Confirme antes de criar";
+"groups.import.preview.title" = "Confirma antes de criar";
 "groups.import.preview.source" = "Ficheiro do %@";
 "groups.import.preview.people" = "Pessoas";
 "groups.import.preview.expenses" = "Despesas";
@@ -9309,34 +9309,34 @@
 "groups.import.preview.currenciesNote" = "Cada moeda fica com o seu saldo, sem conversão.";
 "groups.import.preview.whoAreYou" = "Quem é neste grupo?";
 "groups.import.preview.notMe" = "Não estou neste grupo";
-"groups.import.preview.whoAreYouFooter" = "O seu saldo é definido ao criar o grupo. O dos outros, quando entrarem com o seu convite.";
+"groups.import.preview.whoAreYouFooter" = "O teu saldo é definido ao criar o grupo. O dos outros, quando entrarem com o teu convite.";
 "groups.import.preview.use" = "Usar estes saldos";
 "groups.import.preview.chooseFile" = "Escolher ficheiro";
-"groups.import.preview.howToExport" = "No Splitwise, abra o grupo e exporte-o como folha de cálculo (CSV). No Tricount, use o CSV do grupo.";
+"groups.import.preview.howToExport" = "No Splitwise, abre o grupo e exporta-o como folha de cálculo (CSV). No Tricount, usa o CSV do grupo.";
 "groups.import.preview.reading" = "A ler o ficheiro…";
-"groups.import.preview.pickYourself" = "Escolha quem é, ou «Não estou neste grupo».";
+"groups.import.preview.pickYourself" = "Escolhe quem és, ou «Não estou neste grupo».";
 "groups.import.error.title" = "Não conseguimos ler o ficheiro";
-"groups.import.error.unrecognized" = "Não parece um ficheiro do Splitwise nem do Tricount. Escolha o CSV que exportou do grupo.";
+"groups.import.error.unrecognized" = "Não parece um ficheiro do Splitwise nem do Tricount. Escolhe o CSV que exportaste do grupo.";
 "groups.import.error.noEntries" = "O ficheiro não tem nenhuma despesa.";
 "groups.import.error.unknownCurrency" = "O ficheiro usa uma moeda que o Yala ainda não tem: %@.";
 "groups.import.error.unreadableAmount" = "Não conseguimos ler um valor na linha %d.";
 "groups.import.error.rowDoesNotAddUp" = "A linha %d não bate certo: a divisão não soma o valor.";
 "groups.import.error.balancesDoNotAddUp" = "Os saldos em %@ não batem certo.";
-"groups.import.error.unreadableFile" = "O ficheiro não pode ser aberto. Escolha um CSV.";
+"groups.import.error.unreadableFile" = "O ficheiro não pode ser aberto. Escolhe um CSV.";
 "groups.import.error.tryAnother" = "Escolher outro ficheiro";
 "groups.import.pending.bannerTitle" = "Faltam saldos do %@";
 "groups.import.pending.bannerBody" = "Por associar: %@";
 "groups.import.pending.bannerAction" = "Associar";
 "groups.import.match.title" = "Associar pessoas";
-"groups.import.match.intro" = "Escolha quem é cada pessoa no grupo. Os saldos de quem ainda não entrou esperam aqui.";
+"groups.import.match.intro" = "Escolhe quem é cada pessoa no grupo. Os saldos de quem ainda não entrou esperam aqui.";
 "groups.import.match.notYet" = "Ainda não entrou";
 "groups.import.match.done" = "Saldo definido";
 "groups.import.match.apply" = "Definir saldos";
-"groups.import.match.waitingFooter" = "Quando mais alguém entrar, volte aqui para o associar.";
-"groups.import.match.failed" = "Não conseguimos definir todos os saldos. Tente novamente.";
+"groups.import.match.waitingFooter" = "Quando mais alguém entrar, volta aqui para o associar.";
+"groups.import.match.failed" = "Não conseguimos definir todos os saldos. Tenta novamente.";
 "groups.import.match.discard" = "Descartar os que faltam";
 "groups.import.match.discardTitle" = "Descartar os saldos que faltam?";
-"groups.import.match.discardBody" = "Os saldos já definidos ficam. Os que faltam terá de os adicionar à mão.";
+"groups.import.match.discardBody" = "Os saldos já definidos ficam. Os que faltam terás de os adicionar à mão.";
 "groups.import.match.pickerLabel" = "Quem é %@";
 
 /* Yala IA: guiados de cuenta, categoría y favorito */
@@ -9575,13 +9575,13 @@
 
 /* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
 "notifications.bankMail.title" = "Novo movimento do banco";
-"notifications.bankMail.expense" = "%1$@ em %2$@. Toque para rever.";
-"notifications.bankMail.expenseNoMerchant" = "Despesa de %@. Toque para rever.";
-"notifications.bankMail.income" = "Recebeu %1$@ de %2$@. Toque para rever.";
-"notifications.bankMail.incomeNoMerchant" = "Recebeu %@. Toque para rever.";
+"notifications.bankMail.expense" = "%1$@ em %2$@. Toca para rever.";
+"notifications.bankMail.expenseNoMerchant" = "Despesa de %@. Toca para rever.";
+"notifications.bankMail.income" = "Recebeste %1$@ de %2$@. Toca para rever.";
+"notifications.bankMail.incomeNoMerchant" = "Recebeste %@. Toca para rever.";
 "avisoBanco.sugeridoIA" = "Sugerido pela Yala IA";
-"avisoBanco.permiso.titulo" = "Quer ser avisado quando chegar um movimento?";
-"avisoBanco.permiso.mensaje" = "Quando o seu banco lhe enviar um aviso, a Yala envia-lhe uma notificação para o rever na Caixa de entrada.";
+"avisoBanco.permiso.titulo" = "Queres ser avisado quando chegar um movimento?";
+"avisoBanco.permiso.mensaje" = "Quando o teu banco te enviar um aviso, o Yala envia-te uma notificação para o reveres na Caixa de Entrada.";
 "avisoBanco.permiso.permitir" = "Avisar-me";
 "avisoBanco.permiso.ahoraNo" = "Agora não";
 "avisoBanco.digitos.titulo" = "Guardar o final ••%1$@ em %2$@?";
