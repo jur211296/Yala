@@ -12,55 +12,6 @@
   },
   "pruebas": [
     {
-      "prueba": "YalaTests/CurrencyConverterLatestRateArrivalTests/storeRemoteChange_dropsTheCache()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "20 rescates del 10 al 17-nov: el eco del propio guardado vacía la caché a destiempo. El arreglo está en el PR 1026; al mergearlo, sale de aquí."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterLatestRateArrivalTests/anySave_dropsTheCache()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "13 rescates del 10 al 17-nov, misma causa."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterLatestRateArrivalTests/theRatesNotification_stillDropsTheCache()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "8 rescates del 10 al 17-nov, misma causa."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterCacheTests/convertWithLatestRate_reusesCacheAcrossCalls()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "3 rescates del 10 al 17-nov, misma causa."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterLatestRateArrivalTests/todaysRowSavedByAnotherContext_isUsedInTheNextConversion()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "2 rescates del 10 al 17-nov, misma causa."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterRowMemoTests/aRemoteStoreChange_dropsWhatWasRead()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "2 rescates del 10 al 17-nov, misma causa."
-    },
-    {
-      "prueba": "YalaTests/CurrencyConverterRowMemoTests/theRatesNotification_dropsWhatWasRead()",
-      "dueno": "frank",
-      "ticket": "2026-11-17-verificacion-p1-divisas-inestables",
-      "entrada": "2026-11-17",
-      "motivo": "1 rescate del 10 al 17-nov, misma causa."
-    },
-    {
       "prueba": "YalaUITests/PersonalToGroupConversionUITests/test_convertingTheBus_toAGroup()",
       "dueno": "frank",
       "ticket": "2026-11-25-ui-nocturna-intermitentes",
