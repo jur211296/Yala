@@ -32,10 +32,23 @@ final class SiriIntentsUITests: XCTestCase {
         definitions = IntentDefinitions(bundleIdentifier: bundleIdentifier)
     }
 
+    /// Las cuentas que Siri ofrece. Salen de la foto que escribe la caché de los widgets (`WidgetDataCache`), que no
+    /// espera a `uitest_ready`: en un runner lento la primera lectura podía llegar antes y venir vacía (nocturna del 1-dic-2026, «Siri no ve
+    /// ninguna cuenta», solo esa vez). Se vuelve a leer hasta 15 s.
+    private func suggestedAccounts() async throws -> [AnyAppEntity] {
+        let deadline = Date().addingTimeInterval(15)
+        var accounts = try await definitions.entities["YalaAccountEntity"].suggestedEntities()
+        while accounts.isEmpty, Date() < deadline {
+            try await Task.sleep(for: .milliseconds(500))
+            accounts = try await definitions.entities["YalaAccountEntity"].suggestedEntities()
+        }
+        return accounts
+    }
+
     /// Siri encuentra las cuentas del Panel, por nombre y por id.
     func test_accountEntity_findsTheSeededAccounts() async throws {
         let accountDefinition = definitions.entities["YalaAccountEntity"]
-        let suggested = try await accountDefinition.suggestedEntities()
+        let suggested = try await suggestedAccounts()
         XCTAssertFalse(suggested.isEmpty, "Siri no ve ninguna cuenta: la foto no se escribió al arrancar.")
 
         let name: String = try suggested[0].name
@@ -53,14 +66,14 @@ final class SiriIntentsUITests: XCTestCase {
         _ = try await definitions.intents["SpendingQueryIntent"].makeIntent(period: lastMonth).run()
         _ = try await definitions.intents["BalanceQueryIntent"].makeIntent().run()
 
-        let account = try await definitions.entities["YalaAccountEntity"].suggestedEntities()
+        let account = try await suggestedAccounts()
         let first = try XCTUnwrap(account.first)
         _ = try await definitions.intents["BalanceQueryIntent"].makeIntent(account: first).run()
     }
 
     /// «Abrir cuenta» abre la ficha de esa cuenta, por el camino del aviso de la tarjeta.
     func test_openAccount_opensItsDetailSheet() async throws {
-        let account = try await definitions.entities["YalaAccountEntity"].suggestedEntities()
+        let account = try await suggestedAccounts()
         let first = try XCTUnwrap(account.first, "Siri no ve ninguna cuenta.")
         _ = try await definitions.intents["OpenAccountIntent"].makeIntent(target: first).run()
 

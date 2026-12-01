@@ -74,10 +74,14 @@ final class FlujoCambiarLimiteUITests: XCTestCase {
         only.tap()
         XCTAssertTrue(only.isSelected)
 
-        field.tap()
+        // El toque, en el borde derecho: deja el cursor al final y los borrados se llevan todo. Con un toque al centro el
+        // cursor puede caer delante del texto; los borrados no hacen nada y el «0» se escribe delante («02,200», que el
+        // filtro deja en 2,200). Así se lee el rojo de la nocturna del 1-dic-2026: lo guardado era el mismo límite.
+        field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
         let fieldText = (field.value as? String) ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: fieldText.count + 2))
         field.typeText("0")
+        XCTAssertEqual(field.value as? String, "0", "El campo no quedó en 0 antes de guardar.")
 
         let save = app.buttons["cashflow_method_save"]
         XCTAssertTrue(save.isEnabled, "0 se puede guardar.")

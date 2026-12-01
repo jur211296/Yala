@@ -73,14 +73,19 @@ final class FlujoNecesariasLote08UITests: XCTestCase {
         }
     }
 
-    /// Baja hasta la fila «Otros gastos» y la toca. Devuelve los importes de la hoja, de arriba abajo.
-    private func othersAmounts(_ app: XCUIApplication, shot: String) -> [String] {
+    /// Baja hasta la fila «Otros gastos» y la toca. Devuelve los importes de la hoja, de arriba abajo. Con `allowEmpty`,
+    /// una hoja vacía devuelve `[]` en vez de fallar.
+    private func othersAmounts(_ app: XCUIApplication, shot: String, allowEmpty: Bool = false) -> [String] {
         let row = app.buttons["cashflow_others_expense_row"]
         var drags = 0
         while !(row.exists && row.isHittable), drags < 10 { app.swipeUp(); drags += 1 }
         XCTAssertTrue(row.exists, "No está la fila «Otros gastos» en este mes.")
         row.tap()
         let amounts = app.descendants(matching: .any).matching(identifier: "cashflow_others_item_amount")
+        if allowEmpty, !amounts.firstMatch.waitForExistence(timeout: 8) {
+            app.swipeDown(velocity: .fast)
+            return []
+        }
         XCTAssertTrue(amounts.firstMatch.waitForExistence(timeout: 8), "La hoja de no considerados no enseña nada.")
         attach(shot, app)
         let labels = (0..<min(amounts.count, 6)).map { amounts.element(boundBy: $0).label }
@@ -98,7 +103,16 @@ final class FlujoNecesariasLote08UITests: XCTestCase {
         openFreshPlan(app)
 
         selectMonth(app, offset: 0)
-        let current = othersAmounts(app, shot: "no-considerados-mes-en-curso")
+        var current = othersAmounts(app, shot: "no-considerados-mes-en-curso", allowEmpty: true)
+        if current.isEmpty {
+            // Los primeros días del mes, el mes en curso aún no tiene gastos no considerados (la nocturna del 1-dic-2026
+            // salió roja por eso): se compara con dos meses atrás. Una hoja que leyera siempre el mes en curso saldría
+            // vacía abajo y también cae.
+            app.swipeDown()
+            app.swipeDown()
+            selectMonth(app, offset: -2)
+            current = othersAmounts(app, shot: "no-considerados-hace-dos-meses")
+        }
 
         app.swipeDown()
         app.swipeDown()
