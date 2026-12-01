@@ -63,7 +63,7 @@
 "groups.bridge.deactivateBody" = "Tens %d registos gerados por este grupo. Se os eliminares, o teu saldo de grupos será ajustado.";
 "groups.bridge.deactivateOptionDelete" = "Eliminá-los";
 "groups.bridge.deactivateOptionKeep" = "Manter como histórico";
-"groups.bridge.importing" = "Importando %d gastos…";
+"groups.bridge.importing" = "A importar %d gastos…";
 "groups.bridge.importError" = "Houve um problema ao importar. Tenta novamente.";
 "groups.bridge.upsellGroupInviteSettlement" = "Ativa o Yala completo para reconciliar este pagamento com a tua conta real.";
 
@@ -325,7 +325,7 @@
 "groups.expense.splitType" = "Tipo de divisão";
 "groups.expense.title" = "Nova despesa";
 "groups.expense.youAreOwed" = "Emprestaste";
-"groups.expense.youOwe" = "Te emprestaram";
+"groups.expense.youOwe" = "Emprestaram-te";
 "groups.expense.youPaid" = "Pagaste %@";
 "groups.form.currency" = "Moeda";
 "groups.form.defaultSplitType" = "Divisão padrão";
@@ -504,10 +504,10 @@
    Los overrides regionales de esta variante estan ARRIBA de este bloque.
    Regenerado desde pt-BR.lproj — ver planning/L10N.md.
    ================================================================ */
-"Record from Apple Pay the fields amount: ${amount} and merchant: ${merchant}" = "Registrar do Apple Pay os campos valor: ${amount} e comerciante: ${merchant}";
+"Record from Apple Pay the fields amount: ${amount} and merchant: ${merchant}" = "Registar do Apple Pay os campos valor: ${amount} e comerciante: ${merchant}";
 "accessibility.accountRow %@ %@" = "Conta %@, moeda %@";
 "accessibility.approveCompleteHint" = "Para guardar, preenche conta, valor e categoria";
-"accessibility.authenticating" = "Autenticando";
+"accessibility.authenticating" = "A autenticar";
 "accessibility.budgetRow %@ %d %@ %@" = "Orçamento %@, %d por cento gasto, %@ de %@";
 "accessibility.calendarDay %d" = "Dia %d";
 "accessibility.cancelPreview" = "Cancelar pré-visualização";
@@ -516,7 +516,7 @@
 "accessibility.cashFlowChart" = "Gráfico de fluxo de caixa";
 "accessibility.cashFlowSummary %@ %@" = "Receitas %@, Despesas %@";
 "accessibility.categoriesCount %d %@" = "%d categorias, total %@";
-"accessibility.categoriesLocked" = "Mostrando subcategorias da categoria selecionada";
+"accessibility.categoriesLocked" = "A mostrar subcategorias da categoria selecionada";
 "accessibility.categoryPieChart" = "Gráfico circular de despesas por categoria";
 "accessibility.clearFilters" = "Limpar filtros";
 "accessibility.clearSelection" = "Limpar seleção";
@@ -589,7 +589,7 @@
 "accessibility.subcategoriesCount %d %@" = "%d subcategorias, total %@";
 "accessibility.subcategoryPieChart" = "Gráfico circular de despesas por subcategoria";
 "accessibility.subscriptionToggle" = "Marcar como subscrição";
-"accessibility.systemMonochromeIcons" = "A configuração do sistema requer ícones monocromáticos";
+"accessibility.systemMonochromeIcons" = "A definição do sistema requer ícones monocromáticos";
 "accessibility.tabLimitReached" = "Limite de separadores atingido";
 "accessibility.tagPieChart" = "Gráfico circular de despesas por etiqueta";
 "accessibility.tagsCount %d %@" = "%d etiquetas, total %@";
@@ -648,7 +648,7 @@
 "account.type" = "Tipo";
 "account.type.cash" = "Dinheiro";
 "account.type.creditCard" = "Cartão de crédito";
-"account.type.current" = "Conta corrente";
+"account.type.current" = "Conta à ordem";
 "account.type.general" = "Geral";
 "account.type.investment" = "Investimento";
 "account.type.loan" = "Empréstimo";
@@ -715,7 +715,7 @@
 "alert.keepEditing" = "Continuar a editar";
 "alert.unsavedChanges" = "Tens alterações por guardar";
 "appUpdate.dismissButton" = "Agora não";
-"appUpdate.message" = "A versão %@ está pronta para download";
+"appUpdate.message" = "A versão %@ está pronta a descarregar";
 "appUpdate.title" = "Nova versão disponível";
 "appUpdate.updateButton" = "Atualizar";
 "balance.status.critical" = "Crítico";
@@ -752,9 +752,9 @@
 "budgets.detail.needs" = "Necessidades";
 "budgets.detail.notFound" = "Orçamento não encontrado";
 "budgets.detail.period" = "Período";
-"budgets.detail.status" = "Status";
+"budgets.detail.status" = "Estado";
 "budgets.detail.subcategories" = "Subcategorias";
-"budgets.detail.tags" = "Tags";
+"budgets.detail.tags" = "Etiquetas";
 "budgets.edit" = "Editar orçamento";
 "budgets.editor.amount.placeholder" = "Valor";
 "budgets.editor.basic.info" = "Informação básica";
@@ -862,7 +862,7 @@
 "cashFlowPlan.chartRollingAvg" = "Média móvel";
 "cashFlowPlan.chartSavings" = "Poupança mensal";
 "cashFlowPlan.chartSavingsSubtitle" = "Quanto poupas por mês vs o teu plano";
-"cashFlowPlan.chartsSectionTitle" = "Teu fluxo de caixa";
+"cashFlowPlan.chartsSectionTitle" = "O teu fluxo de caixa";
 "cashFlowPlan.chartsTitle" = "Gráficos";
 "cashFlowPlan.commentDefault" = "A tua projeção cobre %d meses à frente";
 "cashFlowPlan.commentHealthy" = "O teu plano está saudável — no final do período terias %@ acumulado";
@@ -876,7 +876,7 @@
 "cashFlowPlan.configureHorizon" = "Quantos meses ver";
 "cashFlowPlan.context" = "Contexto";
 "cashFlowPlan.contextHistory" = "Contexto histórico";
-"cashFlowPlan.createButton" = "Criar meu plano";
+"cashFlowPlan.createButton" = "Criar o meu plano";
 "cashFlowPlan.custom" = "Personalizado";
 "cashFlowPlan.customDesc" = "Seleciona meses específicos para calcular a média";
 "cashFlowPlan.deleteLineConfirmation" = "Eliminar esta linha do teu plano? Esta ação não pode ser desfeita.";
@@ -912,7 +912,7 @@
 "cashFlowPlan.monthSummaryUnder" = "Só %d%% gasto — estás a ir bem neste mês";
 "cashFlowPlan.monthlyAverage" = "Média mensal";
 "cashFlowPlan.monthsActive" = "meses";
-"cashFlowPlan.monthsAhead" = "Meses para frente";
+"cashFlowPlan.monthsAhead" = "Meses à frente";
 "cashFlowPlan.monthsBack" = "Meses para trás";
 "cashFlowPlan.monthsWithActivity" = "%d de 12 meses";
 "cashFlowPlan.noCategories" = "Sem categorias com histórico";
@@ -935,7 +935,7 @@
 "cashFlowPlan.pastMonth" = "Passado";
 "cashFlowPlan.plan" = "Estimado";
 "cashFlowPlan.promoteCategory" = "Adicionar ao plano";
-"cashFlowPlan.rangeLabel" = "Faixa";
+"cashFlowPlan.rangeLabel" = "Intervalo";
 "cashFlowPlan.real" = "Real";
 "cashFlowPlan.realIncome" = "Real";
 "cashFlowPlan.realVsPlan" = "Real vs Plano";
@@ -1093,7 +1093,7 @@
 "common.recent" = "Recentes";
 "common.remaining" = "Restante";
 "common.saveError" = "Não foi possível guardar as alterações. Tenta novamente.";
-"common.search" = "Buscar";
+"common.search" = "Pesquisar";
 "common.seeAll" = "Ver tudo";
 "common.select" = "Selecionar";
 "common.selectColor" = "Selecione uma cor";
@@ -1137,7 +1137,7 @@
 "currency.aud" = "dólar australiano";
 "currency.bob" = "boliviano";
 "currency.brl" = "real brasileiro";
-"currency.cad" = "dólar canadense";
+"currency.cad" = "dólar canadiano";
 "currency.chf" = "franco suíço";
 "currency.clp" = "peso chileno";
 "currency.cny" = "yuan chinês";
@@ -1370,7 +1370,7 @@
 "empty.noAccounts" = "Ainda não há contas";
 "empty.noCategories" = "Ainda não há categorias";
 "empty.noData" = "Ainda não há dados para mostrar";
-"empty.noExpenses" = "Ainda não há despesas registradas";
+"empty.noExpenses" = "Ainda não há despesas registadas";
 "empty.noFavorites" = "Ainda não há favoritos";
 "empty.noSubcategories" = "Ainda não há subcategorias";
 "empty.noTags" = "Ainda não há etiquetas";
@@ -1434,11 +1434,11 @@
 "faq.deleteData.a" = "Sim. Em Definições > Limpar dados podes eliminar toda a tua informação. Esta ação não pode ser desfeita, por isso recomendamos exportar uma cópia de segurança antes.";
 "faq.deleteData.q" = "Posso apagar todos os meus dados?";
 "faq.exportData.a" = "Vai a Definições > Exportar registos e escolhe o formato CSV ou Excel. Podes descarregar todos os teus registos para os analisar numa folha de cálculo ou guardar como cópia de segurança.";
-"faq.exportData.q" = "Como exporto meus dados?";
+"faq.exportData.q" = "Como exporto os meus dados?";
 "faq.howToRecord.a" = "No Painel, toca em Novo registo para escreveres o valor, ou em Voz ou Foto para o ditares ou leres um recibo. O Yala preenche os detalhes por ti.";
 "faq.howToRecord.q" = "Como registo um gasto?";
 "faq.importData.a" = "Sim. Vai a Definições > Importar ficheiro e envia um ficheiro CSV ou Excel. O Yala deteta as colunas automaticamente e deixa-te atribuir contas por moeda.";
-"faq.importData.q" = "Posso importar meus dados?";
+"faq.importData.q" = "Posso importar os meus dados?";
 "faq.multiCurrency.a" = "Sim. O Yala tem 54 moedas. Cada conta fica na sua própria moeda e o Yala converte os totais para a tua moeda principal. Escolhes a principal, e até 2 secundárias para comparar, em Definições > Moeda e câmbio.";
 "faq.multiCurrency.q" = "Posso usar várias moedas?";
 "faq.section.data" = "Os teus dados";
@@ -1553,7 +1553,7 @@
 "guide.budgetFilter.subcategory" = "na subcategoria %@";
 "guide.budgetFilter.tag" = "com a etiqueta %@";
 "guide.budgetFilter.tags" = "com as etiquetas %@";
-"guide.budgetFilter.title" = "O que esse orçamento cobre?";
+"guide.budgetFilter.title" = "O que cobre este orçamento?";
 "guide.budgets.message" = "Um orçamento é o máximo que queres gastar em algo. Exemplo: Não gastar mais de 500 em comida este mês.";
 "guide.budgets.title" = "Põe limite aos teus gastos";
 "guide.categories.message" = "Vê quanto gastas em cada coisa: comida, transporte, etc. A fatia maior mostra onde gastas mais.";
@@ -1575,9 +1575,9 @@
 "guide.scheduled.message" = "Pagas a Netflix todos os meses? A renda? Adiciona-os aqui e o Yala avisa-te antes do vencimento.";
 "guide.scheduled.title" = "Gastos que se repetem";
 "guide.tagsSettings.message" = "As etiquetas são transversais: podes marcar qualquer gasto como 'fixo', 'partilhado' ou o que precisares. Um gasto pode ter várias etiquetas.";
-"guide.tagsSettings.title" = "Tags para tudo";
+"guide.tagsSettings.title" = "Etiquetas para tudo";
 "guide.transaction.message" = "Indica o valor, a conta e em que foi. O resto é opcional.";
-"guide.transaction.title" = "Registre um gasto ou receita";
+"guide.transaction.title" = "Regista um gasto ou receita";
 "guide.trends.message" = "Este gráfico acompanha o teu saldo, as tuas receitas ou as tuas despesas ao longo do tempo. Se a linha sobe, esse número cresceu.";
 "guide.trends.title" = "Como está o teu dinheiro?";
 "icloud.dataFoundAction" = "Continuar";
@@ -1601,7 +1601,7 @@
 "icloud.noAccountWarning" = "Para guardares os teus dados no iCloud, inicia sessão com a tua Conta Apple no topo das Definições.";
 "icloud.privacyNote" = "Os teus dados são armazenados de forma privada na tua conta pessoal do iCloud. O Yala não tem acesso a eles.";
 "icloud.remoteOnboardingCompleted" = "Terminaste a configuração no teu outro dispositivo. Agora está tudo aqui.";
-"icloud.remoteWipe.cancel" = "Continuar aguardando";
+"icloud.remoteWipe.cancel" = "Continuar a aguardar";
 "icloud.remoteWipe.confirm" = "Recomeçar";
 "icloud.remoteWipe.message" = "O Yala foi esvaziado noutro dos teus dispositivos. Se foste tu, começa do zero aqui também; se não, espera: se foi um erro, os teus dados podem voltar.";
 "icloud.remoteWipe.title" = "Dados indisponíveis";
@@ -2105,7 +2105,7 @@
 "onboarding.notificationsSubtitle" = "Ativa os lembretes que te ajudam. Podes mudá-los quando quiseres.";
 "onboarding.notificationsTitle" = "Avisamos-te?";
 "onboarding.periodSubtitle" = "Que intervalo de tempo preferes ver ao abrires a app?";
-"onboarding.periodTitle" = "Período padrão";
+"onboarding.periodTitle" = "Período predefinido";
 "onboarding.privacyIcloud" = "Acedes aos teus dados com a tua conta";
 "onboarding.privacyLocal" = "Os teus dados financeiros ficam na tua conta";
 "onboarding.privacyNoTracking" = "Sem rastreio nem anúncios";
@@ -2246,7 +2246,7 @@
 "panel.seeMoreHint.trends" = "Abre o ecrã de Tendências";
 "panel.seeMoreInDistribution" = "Ver mais em Distribuição";
 "panel.seeMoreInTrends" = "Ver mais em Tendências";
-"panel.seeScheduledPayments" = "Ver pagamentos planejados";
+"panel.seeScheduledPayments" = "Ver pagamentos agendados";
 "panel.spent" = "Gasto";
 "panel.title" = "Painel de %@";
 "panel.totalBalance" = "Saldo Total";
@@ -2339,7 +2339,7 @@
 "panel.widgetInfo.scheduledPayments.mediumWhatA" = "A lista dos teus próximos pagamentos do mês, cada um com data, valor e estado: pendente, pago ou ignorado. O filtro à direita do título restringe a todos, recorrentes ou subscrições.";
 "panel.widgetInfo.scheduledPayments.smallHowA" = "Toca num dos ícones do filtro inferior para restringir a todos os pagamentos, apenas recorrentes ou apenas subscrições.";
 "panel.widgetInfo.scheduledPayments.smallWhatA" = "O que ainda falta pagar este mês em pagamentos planeados, com um anel de progresso da percentagem já paga e as contagens de pagamentos ativos e pendentes. O filtro abaixo alterna entre todos, recorrentes e subscrições.";
-"panel.widgetInfo.scheduledPayments.title" = "Pagamentos planejados";
+"panel.widgetInfo.scheduledPayments.title" = "Pagamentos agendados";
 "panel.widgetInfo.scheduledPayments.whatQ" = "O que estás a ver?";
 "panel.widgetInfo.subcategoriesPie.chip1" = "Subcategorias";
 "panel.widgetInfo.subcategoriesPie.chip2" = "Período atual";
@@ -2353,7 +2353,7 @@
 "panel.widgetInfo.subcategoriesPie.smallWhatA" = "Como os teus gastos se distribuem entre subcategorias no período ativo. Se tens uma categoria filtrada acima, só verás as dela.";
 "panel.widgetInfo.subcategoriesPie.smallWhatQ" = "O que estás a ver?";
 "panel.widgetInfo.subcategoriesPie.title" = "Distribuição por subcategoria";
-"panel.widgetInfo.tagsPie.chip1" = "Tags";
+"panel.widgetInfo.tagsPie.chip1" = "Etiquetas";
 "panel.widgetInfo.tagsPie.chip2" = "Período atual";
 "panel.widgetInfo.tagsPie.chip3" = "Podes tocar";
 "panel.widgetInfo.tagsPie.largeHowA" = "Toca numa fatia da rosquinha, numa bolha ou numa linha da legenda para veres só essa etiqueta; toca-lhe outra vez para voltares a ver tudo. Mantém uma bolha premida para ver o nome completo.";
@@ -2364,7 +2364,7 @@
 "panel.widgetInfo.tagsPie.smallHowQ" = "Como interajo?";
 "panel.widgetInfo.tagsPie.smallWhatA" = "Como os teus gastos se distribuem entre etiquetas no período ativo. As bolhas destacam as etiquetas com maior peso.";
 "panel.widgetInfo.tagsPie.smallWhatQ" = "O que estás a ver?";
-"panel.widgetInfo.tagsPie.title" = "Distribuição por tag";
+"panel.widgetInfo.tagsPie.title" = "Distribuição por etiqueta";
 "panel.widgetInfo.topCategories.chip1" = "Categorias";
 "panel.widgetInfo.topCategories.chip2" = "Período atual";
 "panel.widgetInfo.topCategories.chip3" = "Podes tocar";
@@ -2440,9 +2440,9 @@
 "profile.addPhoto" = "Adicionar foto";
 "profile.aliasAvailable" = "Alias disponível";
 "profile.aliasFutureNote" = "Nota: A validação de unicidade do alias estará disponível quando a funcionalidade de despesas partilhadas for implementada.";
-"profile.aliasHelper" = "3-20 caracteres. Somente letras, números e underscores.";
+"profile.aliasHelper" = "3-20 caracteres. Apenas letras, números e sublinhados.";
 "profile.aliasPlaceholder" = "usuario_123";
-"profile.allowedChars" = "Somente letras, números e underscores";
+"profile.allowedChars" = "Apenas letras, números e sublinhados";
 "profile.appearance" = "Aparência";
 "profile.changePhoto" = "Mudar foto";
 "profile.characters" = "caracteres";
@@ -2593,7 +2593,7 @@
 "scheduled.tab.all" = "Todos";
 "scheduled.tab.pickerLabel" = "Tipo de pagamento";
 "scheduled.tab.recurring" = "Recorrentes";
-"scheduled.tab.subscriptions" = "Assinaturas";
+"scheduled.tab.subscriptions" = "Subscrições";
 "scheduled.unlink" = "Já não está pago";
 "scheduled.variableAmount.badge" = "Estimado";
 "scheduled.variableAmount.helper" = "Poderás ajustar o valor real sempre que aprovares";
@@ -2626,7 +2626,7 @@
 "settings.appIcon" = "Ícone da app";
 "settings.appIconDescription" = "Escolhe o ícone que melhor se adapta ao teu estilo.";
 "settings.appIconTitle" = "Ícone da app";
-"settings.appLanguage" = "Idioma do app";
+"settings.appLanguage" = "Idioma da app";
 "settings.autoFocusAmount" = "Valor";
 "settings.autoFocusField" = "Abrir o teclado em";
 "settings.autoFocusFieldDescription" = "Ao criares um registo à mão, o teclado abre neste campo.";
@@ -2671,7 +2671,7 @@
 "settings.decimalsOne" = "1 decimal";
 "settings.decimalsTwo" = "2 decimais";
 "settings.defaultCurrency" = "Moeda padrão";
-"settings.defaultPeriod" = "Período padrão";
+"settings.defaultPeriod" = "Período predefinido";
 "settings.defaultPeriodDescription" = "É o período com que abrem o Painel, Registos e Estatísticas. Podes mudá-lo por uns momentos no seletor de período.";
 "settings.delete" = "Eliminar";
 "settings.deleteAllData" = "Limpar os meus dados";
@@ -2799,8 +2799,8 @@
 "shortcut.applePay.param.amount.description" = "O valor da transação (do Wallet)";
 "shortcut.applePay.param.merchant" = "Comerciante";
 "shortcut.applePay.param.merchant.description" = "O nome do comerciante";
-"shortcut.applePay.shortTitle" = "Registrar pagamento Apple Pay";
-"shortcut.applePay.title" = "Registrar pagamento Apple Pay";
+"shortcut.applePay.shortTitle" = "Registar pagamento Apple Pay";
+"shortcut.applePay.title" = "Registar pagamento Apple Pay";
 "shortcut.error.consentRequired" = "Aceita o consentimento de IA na app antes de usar este atalho.";
 "shortcut.error.database" = "Não foi possível aceder à base de dados";
 "shortcut.error.noAccount" = "Nenhuma conta disponível. Cria uma conta primeiro.";
@@ -2882,7 +2882,7 @@
 "split.tipExact" = "Insere diretamente o valor exato que te corresponde.";
 "split.tipPercentage" = "Insere a tua percentagem do total. Ideal para despesas domésticas partilhadas.";
 "split.tipShares" = "Divide por proporções. Por exemplo, se pagas 2 de 5 partes do total.";
-"split.title" = "Calcular minha parte";
+"split.title" = "Calcular a minha parte";
 "split.totalAmount" = "Valor total";
 "split.totalLabel" = "Total";
 "split.totalShares" = "Total de partes";
@@ -2914,7 +2914,7 @@
 "statistics.sankey.expenses" = "Despesas";
 "statistics.sankey.otherFunds" = "Outros fundos";
 "statistics.sankey.others" = "Outros";
-"statistics.sankey.planned" = "Planejados";
+"statistics.sankey.planned" = "Planeados";
 "statistics.sankey.plannedHint" = "Apenas pagamentos recorrentes e subscrições do mês em curso são incluídos.";
 "statistics.sankey.plannedRecurring" = "Recorrentes";
 "statistics.sankey.plannedSubscription" = "Subscrições";
@@ -2987,7 +2987,7 @@
 "subcategory.beauty" = "Beleza & estética";
 "subcategory.cannotDeleteMessage" = "Esta subcategoria tem %d registos. Move-os para outra subcategoria antes de a eliminar.";
 "subcategory.cannotDeleteTitle" = "Não é possível eliminar";
-"subcategory.clothing" = "Roupas & calçados";
+"subcategory.clothing" = "Roupa & calçado";
 "subcategory.consulting" = "Consultorias & trâmites";
 "subcategory.coupleDates" = "Saídas a dois";
 "subcategory.delete" = "Eliminar subcategoria";
@@ -2997,7 +2997,7 @@
 "subcategory.deleteTransactionsConfirm" = "Eliminar";
 "subcategory.deleteTransactionsConfirmTitle" = "Eliminar registos?";
 "subcategory.deleteTransactionsDesc" = "Todos os registos serão eliminados permanentemente";
-"subcategory.delivery" = "Delivery";
+"subcategory.delivery" = "Entregas ao domicílio";
 "subcategory.details" = "Detalhes da subcategoria";
 "subcategory.dividends" = "Juros & dividendos";
 "subcategory.editTitle" = "Editar subcategoria";
@@ -3006,17 +3006,17 @@
 "subcategory.fitness" = "Fitness & atividade física";
 "subcategory.freelance" = "Freelance & faturação";
 "subcategory.fuel" = "Combustível";
-"subcategory.giftIncome" = "Presentes & outras receitas";
-"subcategory.gifts" = "Presentes";
+"subcategory.giftIncome" = "Prendas & outras receitas";
+"subcategory.gifts" = "Prendas";
 "subcategory.health" = "Saúde & cuidados médicos";
-"subcategory.hobbies" = "Hobbies & games";
+"subcategory.hobbies" = "Hobbies & jogos";
 "subcategory.homeDecor" = "Casa & decoração";
-"subcategory.homeInsurance" = "Seguro residencial";
+"subcategory.homeInsurance" = "Seguro de habitação";
 "subcategory.insurance" = "Seguros";
 "subcategory.leasing" = "Leasing";
 "subcategory.leisureSubs" = "Subscrições de lazer";
 "subcategory.loans" = "Empréstimos & créditos";
-"subcategory.maintenance" = "Manutenção & reparos";
+"subcategory.maintenance" = "Manutenção & reparações";
 "subcategory.namePlaceholder" = "Nome da subcategoria";
 "subcategory.newTitle" = "Nova subcategoria";
 "subcategory.nightlife" = "Vida noturna & festas";
@@ -3040,13 +3040,13 @@
 "subcategory.salary" = "Salário";
 "subcategory.sales" = "Vendas";
 "subcategory.selectDestination" = "Selecionar destino";
-"subcategory.shows" = "Shows & eventos";
+"subcategory.shows" = "Espetáculos & eventos";
 "subcategory.sports" = "Desportos & recreação";
 "subcategory.streaming" = "Streaming & plataformas";
 "subcategory.subsidies" = "Subsídios & auxílios";
 "subcategory.supermarkets" = "Supermercados & mercearias";
 "subcategory.supplements" = "Suplementos alimentares";
-"subcategory.supportStaff" = "Funcionários domésticos";
+"subcategory.supportStaff" = "Empregados domésticos";
 "subcategory.taxes" = "Impostos";
 "subcategory.tech" = "Tecnologia & acessórios";
 "subcategory.transferHeader" = "Esta subcategoria tem registos";
@@ -3132,7 +3132,7 @@
 "tab.planning" = "Planeamento";
 "tab.records" = "Registos";
 "tab.reports" = "Relatórios";
-"tab.search" = "Buscar";
+"tab.search" = "Pesquisar";
 "tab.statistics" = "Estatísticas";
 "tag.color" = "Cor";
 "tag.colorSelected" = "Selecionado: %@";
@@ -3258,7 +3258,7 @@
 "tutorials.applePay.step0.title" = "Abre Atalhos";
 "tutorials.applePay.step1.desc" = "Toca em +, escolhe Wallet e seleciona os cartões que usas. Se aparecer, escolhe Executar imediatamente.";
 "tutorials.applePay.step1.title" = "Cria a automatização";
-"tutorials.applePay.step2.desc" = "Se pedir, toca em Criar novo atalho. Procura Yala e escolhe o atalho «Registrar pagamento Apple Pay».";
+"tutorials.applePay.step2.desc" = "Se pedir, toca em Criar novo atalho. Procura Yala e escolhe o atalho «Registar pagamento Apple Pay».";
 "tutorials.applePay.step2.title" = "Seleciona o atalho do Yala";
 "tutorials.applePay.step3.desc" = "Em Valor seleciona Entrada do atalho e depois Quantidade. Em Comerciante seleciona Entrada do atalho e depois Comerciante. Se aparecer «Mostrar ao executar», desativa-o.";
 "tutorials.applePay.step3.title" = "Configura os parâmetros";
@@ -3274,7 +3274,7 @@
 "tutorials.createAccount.intro.title" = "O que é uma conta?";
 "tutorials.createAccount.step0.desc" = "Nas Definições, entra em Contas e toca em + para criar uma nova.";
 "tutorials.createAccount.step0.title" = "Cria uma nova conta";
-"tutorials.createAccount.step1.desc" = "No Painel, em Tuas finanças, desliza as tuas contas até ao fim e toca em Adicionar.";
+"tutorials.createAccount.step1.desc" = "No Painel, em As tuas finanças, desliza as tuas contas até ao fim e toca em Adicionar.";
 "tutorials.createAccount.step1.title" = "Ou cria-a a partir do Painel";
 "tutorials.createAccount.step2.desc" = "Preenche os dados da tua nova conta e toca em «Criar conta».";
 "tutorials.createAccount.step2.title" = "Preenche os dados";
@@ -3289,7 +3289,7 @@
 "tutorials.createBudgets.step1.title" = "Configura o teu orçamento";
 "tutorials.createBudgets.step2.desc" = "Ativa «Mostrar no widget» para o veres no widget de Orçamentos do Painel.";
 "tutorials.createBudgets.step2.title" = "Mostra-o no Painel";
-"tutorials.createBudgets.step3.desc" = "Lembra-te que sempre poderás voltar para editar o teu orçamento tocando nele.";
+"tutorials.createBudgets.step3.desc" = "Lembra-te de que podes sempre voltar para editar o teu orçamento ao tocar nele.";
 "tutorials.createBudgets.step3.title" = "Edita-o quando quiseres";
 "tutorials.createBudgets.title" = "Criar orçamentos";
 "tutorials.createCategories.completion.desc" = "Com boas categorias, vês para onde vai o teu dinheiro. Podes editá-las ou criar mais quando quiseres.";
@@ -3320,7 +3320,7 @@
 "tutorials.createRecord.intro.title" = "Registo manual";
 "tutorials.createRecord.step0.desc" = "No Painel, toca em Novo registo. Para ditar ou ler um recibo, toca em Voz ou Foto.";
 "tutorials.createRecord.step0.title" = "Toca em Novo registo";
-"tutorials.createRecord.step1.desc" = "Podes registar despesas, receitas e inclusive transferências entre contas. As taxas de câmbio são calculadas automaticamente em tempo real.";
+"tutorials.createRecord.step1.desc" = "Podes registar despesas, receitas e até transferências entre contas. As taxas de câmbio são calculadas automaticamente em tempo real.";
 "tutorials.createRecord.step1.title" = "Escolhe o tipo de registo";
 "tutorials.createRecord.step2.desc" = "Preenche os campos obrigatórios: montante, conta e subcategoria. Também podes adicionar uma descrição e as etiquetas que quiseres.";
 "tutorials.createRecord.step2.title" = "Preenche os campos";
@@ -3360,7 +3360,7 @@
 "tutorials.editPanel.step0.title" = "Abre o Painel";
 "tutorials.editPanel.step1.desc" = "Toca no botão de quadradinhos ao lado de cada secção do Painel para escolheres que widgets ver e por que ordem.";
 "tutorials.editPanel.step1.title" = "Personaliza os widgets";
-"tutorials.editPanel.step2.desc" = "Lembra-te que sempre podes voltar à ordem predeterminada tocando em \"Restaurar layout original\" dentro da personalização.";
+"tutorials.editPanel.step2.desc" = "Lembra-te de que podes sempre voltar à ordem predefinida ao tocar em \"Repor a disposição original\" dentro da personalização.";
 "tutorials.editPanel.step2.title" = "Restabelece se quiseres";
 "tutorials.editPanel.title" = "Personalizar o Painel";
 "tutorials.importData.completion.desc" = "Ao importar, o Yala diz-te o que entrou e o que não entrou. Revê os teus registos depois para confirmar.";
@@ -3423,7 +3423,7 @@
 "voice.errorNoConnection" = "Sem ligação à internet. Precisas de ligação para usar esta função.";
 "voice.errorSaveFailed" = "Não foi possível guardar o rascunho. Tenta novamente.";
 "voice.example1" = "Gasto de 50 %@ no Starbucks para café";
-"voice.example2" = "Renda de 1000 %@ por trabalho freelance";
+"voice.example2" = "Receita de 1000 %@ por trabalho freelance";
 "voice.example3" = "Transferência de 200 %@ para conta poupança";
 "voice.exampleLabel" = "Exemplos";
 "voice.hintAmountExample" = "50 %@";
@@ -3443,7 +3443,7 @@
 "voice.title" = "Nota de voz";
 "voice.tryImage" = "Usar imagem";
 "voice.youCanSay" = "Podes dizer:";
-"voiceLanguage.appLanguage" = "Idioma do app";
+"voiceLanguage.appLanguage" = "Idioma da app";
 "weekday.friday" = "Sexta-feira";
 "weekday.monday" = "Segunda-feira";
 "weekday.saturday" = "Sábado";
@@ -3478,7 +3478,7 @@
 "whatsNew.v12.moreForYou.title" = "Mais para ti";
 "whatsNew.v12.scheduled.description" = "Agora com valores variáveis e a opção de saltar ocorrências.";
 "whatsNew.v12.scheduled.title" = "Pagamentos programados";
-"whatsNew.v12.themes.description" = "Personalize o app com os novos temas Minimalista e Translúcido.";
+"whatsNew.v12.themes.description" = "Personaliza a app com os novos temas Minimalista e Translúcido.";
 "whatsNew.v12.themes.title" = "Temas PRO";
 "widget.aiCapabilities.header" = "Capacidades com IA";
 "widget.alwaysVisible" = "Sempre visível";
@@ -3499,11 +3499,11 @@
 "widget.hint.cashFlow" = "Compara as tuas receitas e despesas para ver o fluxo líquido.";
 "widget.hint.categoriesPie" = "Distribuição percentual do gasto por categoria.";
 "widget.hint.exchangeRate" = "Taxas de câmbio atualizadas da tua moeda preferida.";
-"widget.hint.incomeAnalysis" = "Distribuição de receitas por categorias, subcategorias e tags.";
+"widget.hint.incomeAnalysis" = "Distribuição de receitas por categorias, subcategorias e etiquetas.";
 "widget.hint.needTrend" = "Classifica as tuas despesas como essenciais, prioritárias ou opcionais.";
 "widget.hint.recentRecords" = "Os teus registos mais recentes.";
 "widget.hint.scheduledPayments" = "Próximos pagamentos agendados e subscrições.";
-"widget.hint.spendingAnalysis" = "Distribuição de gastos por categorias, subcategorias, tags e tipo de gasto.";
+"widget.hint.spendingAnalysis" = "Distribuição de gastos por categorias, subcategorias, etiquetas e tipo de gasto.";
 "widget.hint.subcategoriesPie" = "Distribuição percentual do gasto por subcategoria.";
 "widget.hint.tagsPie" = "Distribuição do gasto por etiquetas atribuídas.";
 "widget.hint.topCategories" = "As categorias onde mais gastaste neste período.";
@@ -3523,7 +3523,7 @@
 "widget.ofTotal" = "do total";
 "widget.preferences.description" = "Escolhe o que queres ver no teu Painel e por que ordem.";
 "widget.recordsWillAppear" = "Quando tiveres registos, aparecerão aqui.";
-"widget.resetLayout" = "Restaurar layout original";
+"widget.resetLayout" = "Repor a disposição original";
 "widget.selectCurrencies" = "Selecione até 2 moedas para comparar com %@";
 "widget.sizeLabel" = "Tamanho";
 "widget.subcategories" = "Subcategorias";
@@ -3560,7 +3560,7 @@
 "split.typeEqualShort" = "Iguais";
 
 /* Split type short label (segmented control) */
-"split.typePercentageShort" = "Porcentagem";
+"split.typePercentageShort" = "Percentagem";
 
 /* Split type short label (segmented control) */
 "split.typeExactShort" = "Valor";
@@ -3670,7 +3670,7 @@
 "groups.expense.overAllocated %@" = "Excedeu em %@";
 
 /* Grupos B · tarjeta «Tu parte» y hoja de una línea */
-"groups.splitLines.title %@" = "Sua parte · %@";
+"groups.splitLines.title %@" = "A tua parte · %@";
 "groups.splitLines.addLine" = "Adicionar linha";
 "groups.splitLines.balanced" = "Bate certo";
 "groups.splitLines.missing %@" = "Faltam %@";
@@ -3683,14 +3683,14 @@
 "groups.splitLines.destinationUnavailable" = "Esta conta já não pode receber o carregamento";
 "groups.splitLines.sheetTitle" = "Linha";
 "groups.splitLines.from %@" = "de %@";
-"groups.splitLines.transferExplanation %@" = "Passa para a sua conta %@. Não conta como despesa nem como receita.";
-"groups.splitLines.transferExplanationNoAccount" = "Passa para uma conta sua. Não conta como despesa nem como receita.";
+"groups.splitLines.transferExplanation %@" = "Passa para a tua conta %@. Não conta como despesa nem como receita.";
+"groups.splitLines.transferExplanationNoAccount" = "Passa para uma conta tua. Não conta como despesa nem como receita.";
 "groups.splitLines.saveLine" = "Guardar linha";
 "groups.splitLines.deleteLine" = "Eliminar linha";
 "groups.splitLines.kindPicker" = "Tipo de linha";
 "groups.splitLines.splitAction" = "Dividir";
-"groups.splitLines.splitYourShare" = "Dividir sua parte";
-"groups.splitLines.yourShareTitle" = "Sua parte";
+"groups.splitLines.splitYourShare" = "Dividir a tua parte";
+"groups.splitLines.yourShareTitle" = "A tua parte";
 "groups.splitLines.summaryOwe %@ %@" = "Deves %1$@ a %2$@";
 "groups.splitLines.summaryRaises %@ %@" = "%1$@ sobe %2$@";
 
@@ -6284,7 +6284,7 @@
 "account.balanceEdit.howTitle" = "Como corrigimos?";
 "account.balanceEdit.byEntryTitle" = "Com um registo de ajuste";
 "account.balanceEdit.byEntryDesc" = "O Yala regista a diferença como um ajuste na data que escolheres. Usa-o se gastaste ou recebeste algo sem o registar.";
-"account.balanceEdit.initialTitle" = "Corrigindo o saldo de partida";
+"account.balanceEdit.initialTitle" = "A corrigir o saldo de partida";
 "account.balanceEdit.initialDesc" = "Mudamos o valor com que a conta começou, sem adicionar registos. Usa-o se o saldo de partida estava errado desde o início.";
 "account.balanceEdit.initialChange" = "Saldo de partida: %1$@ → %2$@";
 "account.balanceEdit.result" = "Ao guardar, “%1$@” fica em %2$@.";
@@ -7764,7 +7764,7 @@
 "storage.steps.uploadedCount" = "%1$@ de %2$@";
 
 /* Pendientes de Jürgen 2.2 (2026-10-23): idioma híbrido (L16-5) y Face ID en Permisos (L16-14) */
-"pj22.language.inIOSFooter" = "Abre as Definições, onde «Buscar» e as datas também mudam.";
+"pj22.language.inIOSFooter" = "Abre as Definições, onde «Pesquisar» e as datas também mudam.";
 "pj22.permissions.faceID" = "Face ID";
 "pj22.permissions.faceIDDetail" = "É o iOS que o ativa, para que só tu abras o Yala.";
 "pj22.permissions.faceIDSeeHow" = "Ver como";
@@ -7905,7 +7905,7 @@
 "groups.bridge.draftReasonSplitLinesMismatch" = "A despesa em “%@” mudou e as tuas linhas já não somam a tua parte. Por agora fica numa só: escolhe a categoria.";
 "groups.expense.success.titleSaleCreated" = "Venda adicionada!";
 "groups.expense.success.titleSaleUpdated" = "Venda atualizada!";
-"bulkEdit.cannotEditSplitRecipeCategory" = "Um dos registos selecionados tem a sua parte dividida em linhas, e a categoria vem delas. Altera-a em «Dividir sua parte», nos detalhes dele.";
+"bulkEdit.cannotEditSplitRecipeCategory" = "Um dos registos selecionados tem a sua parte dividida em linhas, e a categoria vem delas. Altera-a em «Dividir a tua parte», nos detalhes dele.";
 
 /* «Cuánto puedo gastar hoy» (2.3): el cupo del día de un presupuesto */
 "budgets.daily.plan" = "Faltam %1$@ e %2$@: cerca de %3$@ por dia.";
@@ -7989,7 +7989,7 @@
 "receiptSplit.kind.service" = "Serviço";
 "receiptSplit.kind.discount" = "Desconto";
 "receiptSplit.failure.read.title" = "Não consegui ler o recibo";
-"receiptSplit.failure.read.message" = "Algo deu errado. Tente de novo em instantes.";
+"receiptSplit.failure.read.message" = "Algo correu mal. Tenta de novo daqui a pouco.";
 "receiptSplit.failure.noLines.title" = "Não encontrei linhas com valor";
 "receiptSplit.failure.noLines.message" = "Experimente uma fotografia mais perto do recibo e com boa luz, ou dite-o.";
 "receiptSplit.failure.dailyLimitFree.title" = "Já dividiste os recibos de hoje";
@@ -8243,18 +8243,18 @@
 "subcategory.words.health" = "médico, consulta, clínica, hospital, dentista, exame";
 "subcategory.words.clothing" = "roupa, sapatilhas, sapatos, t-shirt, camisa, calças, vestido, casaco";
 "subcategory.words.tech" = "telemóvel, portátil, computador, auscultadores, carregador, tablet";
-"subcategory.words.gifts" = "presente, aniversário, lembrancinha, natal";
+"subcategory.words.gifts" = "prenda, presente, aniversário, lembrança, natal";
 "subcategory.words.beauty" = "cabeleireiro, barbearia, corte de cabelo, unha, manicure, spa, salão";
 "subcategory.words.rent" = "renda, casa, apartamento, condomínio";
 "subcategory.words.utilities" = "luz, eletricidade, água, gás, fatura";
 "subcategory.words.phone" = "tarifário, carregamento, internet, wifi, telemóvel, meo, nos, vodafone";
 "subcategory.words.streaming" = "netflix, spotify, disney, hbo, max, prime video, youtube, globoplay";
 "subcategory.words.bars" = "bar, cerveja, imperial, fino, copo, cocktail, vinho";
-"subcategory.words.shows" = "cinema, ingresso, show, teatro, filme";
+"subcategory.words.shows" = "cinema, bilhete, concerto, espetáculo, teatro, filme";
 "subcategory.words.travel" = "viagem, voo, passagem aérea, hotel, pousada, airbnb, férias";
 "subcategory.words.fitness" = "ginásio, musculação, crossfit, yoga, pilates, treino";
 "subcategory.words.education" = "escola, faculdade, universidade, curso, propinas, livros, aulas";
-"subcategory.words.petFood" = "ração, comida de cachorro, comida de gato, petisco";
+"subcategory.words.petFood" = "ração, comida de cão, comida de gato, petisco";
 "subcategory.words.salary" = "salário, ordenado, recibo de vencimento, pagamento";
 /* Revisión 2.3 · decisiones 15 y 16: chips rápidos de Registros, buscador de categorías y banda de filtros */
 "records23.quick.account" = "Conta";
@@ -8388,7 +8388,7 @@
 "bienvenida23.demo.you" = "Tu";
 "bienvenida23.demo.paidSplit" = "Pagaste tu · entre 3";
 "bienvenida23.demo.voiceSaid" = "“Gastei %@ em táxi”";
-"bienvenida23.demo.voiceDone" = "Pronto, registrei.";
+"bienvenida23.demo.voiceDone" = "Pronto, registei.";
 "bienvenida23.demo.perMonth" = "%@ por mês";
 "bienvenida23.demo.spentSoFar" = "Já vão %@";
 "bienvenida23.demo.left" = "Restam";
@@ -9400,7 +9400,7 @@
 "iaGuided.category.needs.subtitle" = "Assim o Yala mostra quanto vai para o essencial. O que não tocares fica sem classificar.";
 "iaGuided.favorite.type.question" = "O que registas com frequência?";
 "iaGuided.favorite.type.expense" = "Um gasto";
-"iaGuided.favorite.type.expenseHint" = "Como o café da manhã";
+"iaGuided.favorite.type.expenseHint" = "Como o pequeno-almoço";
 "iaGuided.favorite.type.income" = "Uma receita";
 "iaGuided.favorite.type.incomeHint" = "Como o teu salário";
 "iaGuided.favorite.type.transfer" = "Uma transferência";
