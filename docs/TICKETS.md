@@ -43,13 +43,14 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (227)
+## Index (228)
 
 | id | status | path |
-| 2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14 | done | tickets/done/2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14.md |
-| 2026-12-01-promover-cuarentena-a-bloquear | done | tickets/done/2026-12-01-promover-cuarentena-a-bloquear.md |
 | 2026-12-01-ui-en-rojo-nueve-tandas-2-3 | done | tickets/done/2026-12-01-ui-en-rojo-nueve-tandas-2-3.md |
+| 2026-12-01-limpieza-brasil-pt-pt-y-barrido-completo-de-idiomas | done | tickets/done/2026-12-01-limpieza-brasil-pt-pt-y-barrido-completo-de-idiomas.md |
+| 2026-12-01-promover-cuarentena-a-bloquear | done | tickets/done/2026-12-01-promover-cuarentena-a-bloquear.md |
 | 2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales | done | tickets/done/2026-12-01-pt-pt-sin-brasilismos-y-detalles-de-paginas-legales.md |
+| 2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14 | done | tickets/done/2026-12-01-arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14.md |
 | 2026-12-01-paginas-legales-nl-pl-ja-zh-y-enlaces-del-pie | done | tickets/done/2026-12-01-paginas-legales-nl-pl-ja-zh-y-enlaces-del-pie.md |
 | 2026-11-30-dividir-boleta-bugs-qa-guiado-2-3 | done | tickets/done/2026-11-30-dividir-boleta-bugs-qa-guiado-2-3.md |
 | 2026-11-30-activar-parte-personal-bienvenida-2-3 | done | tickets/done/2026-11-30-activar-parte-personal-bienvenida-2-3.md |

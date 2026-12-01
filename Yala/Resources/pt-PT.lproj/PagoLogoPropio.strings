@@ -6,16 +6,16 @@
   la app (`PagoLogoPropioText`).
 */
 
-"pagoLogoPropio.section" = "O seu próprio logótipo";
+"pagoLogoPropio.section" = "O teu próprio logótipo";
 "pagoLogoPropio.usePhoto" = "Usar uma fotografia";
-"pagoLogoPropio.yourPhoto" = "A sua fotografia";
+"pagoLogoPropio.yourPhoto" = "A tua fotografia";
 "pagoLogoPropio.change" = "Mudar";
-"pagoLogoPropio.footer" = "Escolha uma fotografia da sua galeria: é recortada em círculo, como os outros logótipos. Para a retirar, escolha outra opção.";
-"pagoLogoPropio.unreadable" = "Não conseguimos usar essa fotografia. Experimente outra.";
+"pagoLogoPropio.footer" = "Escolhe uma fotografia da tua galeria: é recortada em círculo, como os outros logótipos. Para a retirar, escolhe outra opção.";
+"pagoLogoPropio.unreadable" = "Não conseguimos usar essa fotografia. Experimenta outra.";
 
 /* Ajustar la foto antes de guardarla (30-nov-2026). */
 "pagoLogoPropio.adjustTitle" = "Ajustar fotografia";
-"pagoLogoPropio.adjustHelp" = "Arraste para a mover e faça pinça ou use o controlo para aproximar ou afastar. O que fica dentro do círculo é o seu logótipo.";
+"pagoLogoPropio.adjustHelp" = "Arrasta para a mover e faz pinça ou usa o controlo para aproximar ou afastar. O que fica dentro do círculo é o teu logótipo.";
 "pagoLogoPropio.adjustArea" = "Fotografia do logótipo";
 "pagoLogoPropio.preview" = "Assim vai ficar";
 "pagoLogoPropio.size" = "Tamanho";

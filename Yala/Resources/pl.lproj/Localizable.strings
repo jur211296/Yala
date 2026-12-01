@@ -6914,7 +6914,7 @@
 "panel.health.improve.budget" = "Aby podnieść ocenę: sprawdź budżet, który najbardziej przekraczasz.";
 
 /* Health: what would raise the score most (rhythm) */
-"panel.health.improve.activity" = "Aby podnieść ocenę: nie pozwól, by minęły więcej niż trzy dni bez zapisu.";
+"panel.health.improve.activity" = "Aby podnieść ocenę: nie pozwól, by minęło więcej niż trzy dni bez zapisu.";
 
 /* Health: what would raise the score most (commitments) */
 "panel.health.improve.bills" = "Aby podnieść ocenę: przejrzyj zaplanowane płatności; mocno obciążają saldo.";
@@ -9307,9 +9307,9 @@
 "pasos23.account.reminder.subtitleNoStatement" = "Ponieważ nie znamy dnia zamknięcia, powiadomimy Cię w dniu płatności i bez kwoty.";
 "pasos23.account.reminder.none" = "Nie przypominaj";
 "pasos23.account.done.title" = "Gotowe!";
-"pasos23.account.done.subtitle" = "„%@” jest już w Yala.";
-"pasos23.account.done.subtitleWith" = "„%1$@” jest już w Yala, z %2$@.";
-"pasos23.account.done.seeMyYala" = "Zobacz moją Yala";
+"pasos23.account.done.subtitle" = "„%@” jest już w Yali.";
+"pasos23.account.done.subtitleWith" = "„%1$@” jest już w Yali, z %2$@.";
+"pasos23.account.done.seeMyYala" = "Zobacz moją Yalę";
 "pasos23.account.done.another" = "Utwórz kolejne konto";
 "pasos23.account.card.placeholderName" = "Twoje konto";
 "pasos23.account.card.placeholderType" = "Typ";
@@ -9850,7 +9850,7 @@
 "connectedBrowsers.link.doneButton" = "Gotowe";
 "connectedBrowsers.link.problem.invalidCode" = "To nie jest kod Yala web. Sprawdź, czy ma 8 znaków.";
 "connectedBrowsers.link.problem.expired" = "Kod wygasł lub został już użyty. Wyświetl nowy w Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Twoje konto nie korzysta z chmury Yala. Włącz ją w Pamięci, aby używać Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Twoje dane są w Twoim iCloud. Aby używać Yala web, przenieś je na konto Yala w Pamięci.";
 "connectedBrowsers.link.problem.sessionExpired" = "Twoja sesja w chmurze wygasła. Zaloguj się ponownie w Twoim koncie Yala.";
 "connectedBrowsers.link.problem.network" = "Nie udało się połączyć z Yala web. Spróbuj ponownie.";
 

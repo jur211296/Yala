@@ -94,4 +94,4 @@
 "dividirBoleta.extra.value" = "Valor";
 "dividirBoleta.extra.editHint" = "Toca para cambiar el nombre, el importe o el reparto.";
 "dividirBoleta.review.whoPaysMenu" = "Quién lo paga";
-"dividirBoleta.review.extrasFooter" = "Toca uno para editarlo. Lo impreso en la boleta no se suma hasta que elijas cómo se reparte.";
+"dividirBoleta.review.extrasFooter" = "Toca uno para editarlo. Lo impreso en el ticket no se suma hasta que elijas cómo se reparte.";

@@ -523,7 +523,7 @@
 "budgets.includeSharedExpenses" = "Compter ma part des dépenses de groupe";
 "budgets.includeSharedExpensesHint" = "Désactivé, seules tes dépenses personnelles comptent.";
 "budgets.widget.noFavorites.title" = "Aucun favori";
-"budgets.widget.noFavorites.message" = "Marquez des budgets comme favoris dans Configurer le Panel > Budgets dans le Panel pour les voir ici.";
+"budgets.widget.noFavorites.message" = "Marque des budgets comme favoris dans Configurer le Panel > Budgets dans le Panel pour les voir ici.";
 "budgets.widget.selectFavorites" = "Sélectionner les favoris";
 "budgets.alerts.title" = "Alertes";
 "budgets.alerts.enable" = "Notifier à l'atteinte de la limite";
@@ -2127,7 +2127,7 @@
 "tips.budgets.detail" = "Définis combien tu veux dépenser par catégorie chaque mois. Yala t'alerte quand tu approches la limite.";
 "tips.tags.title" = "Étiquetez les dépenses spéciales";
 "tips.tags.detail" = "Utilisez des étiquettes comme \"Vacances\" ou \"Projet maison\" pour regrouper les dépenses de différentes catégories.";
-"tips.filters.title" = "Filtrez et comparez les périodes";
+"tips.filters.title" = "Filtre et compare les périodes";
 "tips.filters.detail" = "Utilise les filtres pour voir uniquement ce qui t'intéresse : par catégorie, étiquette, compte ou période. Compare mois par mois.";
 "tips.export.title" = "Exporte tes données";
 "tips.export.detail" = "Télécharge tes dépenses en CSV ou Excel depuis Réglages > Exporter. Idéal pour l'analyse en tableur ou tes archives.";
@@ -2846,7 +2846,7 @@
 
 // MARK: - AI Consent
 "aiConsent.processingTitle" = "Yala l’enregistre pour toi";
-"aiConsent.processingMessage" = "Écrivez, dictez ou choisissez une photo du reçu, et Yala enregistre la dépense. Pour cela, le texte, l’audio ou la photo est envoyé à un service d’IA, uniquement à ce moment-là. Pour choisir le compte, avec une photo il envoie aussi les noms de tes comptes et tes règles de saisie, jamais de soldes ni de numéros de compte. Avec tes données dans ton compte Yala, l’IA peut aussi lire toutes tes données nécessaires pour être précise et détaillée. Il ne sert pas à entraîner l’IA.";
+"aiConsent.processingMessage" = "Écris, dicte ou choisis une photo du reçu, et Yala enregistre la dépense. Pour cela, le texte, l’audio ou la photo est envoyé à un service d’IA, uniquement à ce moment-là. Pour choisir le compte, avec une photo il envoie aussi les noms de tes comptes et tes règles de saisie, jamais de soldes ni de numéros de compte. Avec tes données dans ton compte Yala, l’IA peut aussi lire toutes tes données nécessaires pour être précise et détaillée. Il ne sert pas à entraîner l’IA.";
 "aiConsent.insightsTitle" = "Résumé IA";
 "aiConsent.insightsMessage" = "Yala analyse tes finances et t’explique où tu en es. Pour cela, il envoie à un service d’IA un résumé — totaux et tendances par catégorie, budgets, paiements récurrents et les noms des petits achats que tu répètes, avec combien de fois et combien ils font —, pas ton historique complet d’enregistrements. Avec tes données dans ton compte Yala, il peut aussi lire tout ce qu’il faut pour être précis, comme chaque achat avec sa date et son montant. Il ne sert pas à entraîner l’IA.";
 "aiConsent.accept" = "Accepter et activer";
@@ -7136,7 +7136,7 @@
 "records.l8.changedTo" = "Maintenant : %@";
 "records.l8.changedToWithNeed" = "Maintenant : %1$@ (%2$@ · %3$@)";
 "records.l8.undo" = "Annuler";
-"records.l8.selectHint" = "Touchez les enregistrements ou « Sélectionner le jour »";
+"records.l8.selectHint" = "Touche les enregistrements ou « Sélectionner le jour »";
 "search.l8.recent" = "Récents";
 "filters.l8.discardTitle" = "Abandonner les filtres ?";
 "filters.l8.discardMessage" = "Tes choix ne seront pas appliqués.";
@@ -8211,7 +8211,7 @@
 /* Confirmación al aceptar una solicitud. %@ = nombre. */
 "groups.d14.requests.acceptConfirm" = "Accepter %@ dans le groupe ?";
 /* Volver a iCloud no disponible: la cuenta no nació ni migró en este dispositivo (ReverseEligibility.degradedNoMap) */
-"storage.revert.ineligibleOtherDevice" = "Tes données sont passées à ton compte Yala depuis un autre appareil : le retour à ton iCloud se fait donc depuis celui-ci, s’il a encore Yala. Ici, tu peux continuer à utiliser ton compte Yala.";
+"storage.revert.ineligibleOtherDevice" = "Tes données sont passées à ton compte Yala depuis un autre appareil : le retour à ton iCloud se fait donc depuis cet appareil-là, s’il a encore Yala. Ici, tu peux continuer à utiliser ton compte Yala.";
 /* Volver a iCloud no disponible: el espejo de iCloud vaciaría este teléfono al remontarlo (ReverseEligibility.mirrorHistoryExpired) */
 "storage.revert.ineligibleMirrorHistory" = "Sur cet appareil, tu ne peux pas revenir à ton iCloud : ce que tu as fait dans ton compte Yala serait perdu. Tes données y sont en sécurité et tu peux continuer à l’utiliser.";
 
@@ -8787,13 +8787,13 @@
 
 /* Flujo proyectado (card «Flujo proyectado en Tendencias y Panel», 2026-11-06) */
 "trend.projected.toggle" = "Voir la projection";
-"trend.projected.source.plan" = "Estimé avec votre plan de trésorerie";
-"trend.projected.source.rhythm" = "Estimé selon votre rythme de dépenses";
-"trend.projected.source.scheduled" = "Estimé avec vos paiements planifiés";
-"trend.projected.source.detectedIncome" = "Estimé avec vos paiements planifiés et vos revenus fixes";
-"trend.projected.source.rhythmAndDetectedIncome" = "Estimé selon votre rythme de dépenses et vos revenus fixes";
+"trend.projected.source.plan" = "Estimé avec ton plan de trésorerie";
+"trend.projected.source.rhythm" = "Estimé selon ton rythme de dépenses";
+"trend.projected.source.scheduled" = "Estimé avec tes paiements planifiés";
+"trend.projected.source.detectedIncome" = "Estimé avec tes paiements planifiés et tes revenus fixes";
+"trend.projected.source.rhythmAndDetectedIncome" = "Estimé selon ton rythme de dépenses et tes revenus fixes";
 "trend.projected.link.setup" = "Affiner avec un plan de trésorerie";
-"trend.projected.link.plan" = "Voir votre plan de trésorerie";
+"trend.projected.link.plan" = "Voir ton plan de trésorerie";
 "trend.projected.setupNote" = "Avec ton plan, « Voir la projection » dans Tendances et Panel estime le reste du mois avec ces montants.";
 
 /* Button in the 'use another account' sign-in chooser: sign in with an Apple ID different from the one on this iPhone (opens Apple's web page). */
@@ -8820,7 +8820,7 @@
 "panel.sectionsConfig.resetOrder.title" = "Rétablir l’ordre d’origine ?";
 
 /* Alert message: only the order of the Panel sections changes; which ones are on or off stays */
-"panel.sectionsConfig.resetOrder.message" = "Les sections reprennent l’ordre d’origine du Panel. Celles que vous avez activées ou désactivées restent telles quelles.";
+"panel.sectionsConfig.resetOrder.message" = "Les sections reprennent l’ordre d’origine du Panel. Celles que tu as activées ou désactivées restent telles quelles.";
 
 /* Alert button that confirms resetting (Panel sections order or a section's widgets) */
 "panel.sectionsConfig.resetOrder.confirm" = "Rétablir";
@@ -9035,8 +9035,8 @@
 "accessibility.chart.rest %@" = "le reste %@";
 "accessibility.chart.parts %@ %@" = "Total %1$@ : %2$@.";
 "accessibility.chart.cashFlowNet %@ %@ %@" = "%1$@. %2$@ %3$@.";
-"accessibility.chart.weekdayTop %@ %@" = "Jour où vous dépensez le plus : %1$@, %2$@ en moyenne.";
-"accessibility.chart.weekdayLow %@ %@" = "Jour où vous dépensez le moins : %1$@, %2$@.";
+"accessibility.chart.weekdayTop %@ %@" = "Jour où tu dépenses le plus : %1$@, %2$@ en moyenne.";
+"accessibility.chart.weekdayLow %@ %@" = "Jour où tu dépenses le moins : %1$@, %2$@.";
 "accessibility.chart.weekdayTitle" = "Dépenses par jour de la semaine";
 "accessibility.chart.axisDate" = "Date";
 "accessibility.chart.axisAmount" = "Montant";
@@ -9690,21 +9690,21 @@
 "pasos23.home.share.nextAction" = "Voir comment partager";
 "pasos23.home.siri.nextAction" = "Voir quoi dire à Siri";
 "pasos23.home.mail.name" = "E-mail";
-"pasos23.home.mail.part.title" = "Vos e-mails, en automatique";
-"pasos23.home.mail.part.message" = "Transférez les alertes de votre banque à votre adresse Yala et chaque opération arrive toute seule dans la Boîte de réception.";
+"pasos23.home.mail.part.title" = "Tes e-mails, en automatique";
+"pasos23.home.mail.part.message" = "Transfère les alertes de ta banque à ton adresse Yala et chaque opération arrive toute seule dans la Boîte de réception.";
 "pasos23.home.mail.part.mail" = "Paiement de %@ par carte";
-"pasos23.home.mail.part.from" = "Alerte de votre banque";
-"pasos23.home.mail.part.push" = "Dans votre Boîte de réception : %@, prêt à approuver.";
-"pasos23.home.mail.title" = "Votre adresse Yala";
-"pasos23.home.mail.subtitle" = "Créez un filtre dans votre messagerie et les alertes de votre banque arrivent en brouillon dans la Boîte de réception : rien n'est enregistré sans votre accord.";
-"pasos23.home.mail.addressCaption" = "Transférez vos alertes à";
+"pasos23.home.mail.part.from" = "Alerte de ta banque";
+"pasos23.home.mail.part.push" = "Dans ta Boîte de réception : %@, prêt à approuver.";
+"pasos23.home.mail.title" = "Ton adresse Yala";
+"pasos23.home.mail.subtitle" = "Crée un filtre dans ta messagerie et les alertes de ta banque arrivent en brouillon dans la Boîte de réception : rien n'est enregistré sans ton accord.";
+"pasos23.home.mail.addressCaption" = "Transfère tes alertes à";
 "pasos23.home.mail.copy" = "Copier";
-"pasos23.home.mail.step1" = "Copiez votre adresse Yala.";
-"pasos23.home.mail.step2" = "Ouvrez votre messagerie sur le web (Gmail, Outlook ou iCloud Mail) et créez un filtre avec l'adresse de votre banque comme expéditeur.";
-"pasos23.home.mail.step3" = "Choisissez de transférer à votre adresse Yala et enregistrez le filtre.";
-"pasos23.home.mail.step3.detail" = "Dans Gmail, ajoutez-la d'abord dans Transfert : le code de confirmation apparaît dans Réglages › E-mails de la banque.";
+"pasos23.home.mail.step1" = "Copie ton adresse Yala.";
+"pasos23.home.mail.step2" = "Ouvre ta messagerie sur le web (Gmail, Outlook ou iCloud Mail) et crée un filtre avec l'adresse de ta banque comme expéditeur.";
+"pasos23.home.mail.step3" = "Choisis de transférer à ton adresse Yala et enregistre le filtre.";
+"pasos23.home.mail.step3.detail" = "Dans Gmail, ajoute-la d'abord dans Transfert : le code de confirmation apparaît dans Réglages › E-mails de la banque.";
 "pasos23.home.mail.soon" = "Bientôt : connecter Gmail et Outlook directement, sans filtre.";
-"pasos23.home.mail.next" = "Les alertes de votre banque, directement dans votre Boîte de réception.";
+"pasos23.home.mail.next" = "Les alertes de ta banque, directement dans ta Boîte de réception.";
 "pasos23.home.mail.nextAction" = "Voir mon adresse";
 "pasos23.final.done.title" = "Premiers pas terminés !";
 "pasos23.final.done.message" = "Tu connais l’essentiel de Yala. Le reste, tu le découvres à ton rythme.";
@@ -9822,26 +9822,26 @@
 
 /* Yala web, lote 2: «Vincular un navegador» (entrar en la web con el QR) */
 "connectedBrowsers.link.row" = "Associer un navigateur";
-"connectedBrowsers.link.rowFooter" = "Ouvrez votre Yala sur un ordinateur sans saisir de mot de passe : scannez le code affiché par Yala web.";
+"connectedBrowsers.link.rowFooter" = "Ouvre ton Yala sur un ordinateur sans saisir de mot de passe : scanne le code affiché par Yala web.";
 "connectedBrowsers.link.title" = "Associer un navigateur";
-"connectedBrowsers.link.intro" = "Sur l’ordinateur, ouvrez Yala web et choisissez « Se connecter avec votre iPhone ». Pointez l’appareil photo vers le code.";
+"connectedBrowsers.link.intro" = "Sur l’ordinateur, ouvre Yala web et choisis « Se connecter avec ton iPhone ». Pointe l’appareil photo vers le code.";
 "connectedBrowsers.link.scanner" = "Appareil photo pour lire le code";
-"connectedBrowsers.link.typeHeader" = "Ou saisissez le code";
+"connectedBrowsers.link.typeHeader" = "Ou saisis le code";
 "connectedBrowsers.link.continue" = "Continuer";
 "connectedBrowsers.link.confirmHeader" = "Ouvrir Yala dans ce navigateur ?";
 "connectedBrowsers.link.whereCity" = "Demandé depuis %1$@ · code %2$@";
 "connectedBrowsers.link.whereNoCity" = "Code %@";
-"connectedBrowsers.link.warning" = "Ne confirmez que si vous voyez ce code sur votre propre écran. Personne chez Yala ne vous le demandera.";
+"connectedBrowsers.link.warning" = "Ne confirme que si tu vois ce code sur ton propre écran. Personne chez Yala ne te le demandera.";
 "connectedBrowsers.link.confirm" = "Confirmer avec Face ID";
-"connectedBrowsers.link.faceIDReason" = "Confirmez que vous voulez ouvrir votre Yala dans ce navigateur.";
+"connectedBrowsers.link.faceIDReason" = "Confirme que tu veux ouvrir ton Yala dans ce navigateur.";
 "connectedBrowsers.link.doneTitle" = "Navigateur associé";
-"connectedBrowsers.link.doneBody" = "%@ affiche maintenant votre Yala, en lecture seule. Vous pouvez le déconnecter d’ici à tout moment.";
+"connectedBrowsers.link.doneBody" = "%@ affiche maintenant ton Yala, en lecture seule. Tu peux le déconnecter d’ici à tout moment.";
 "connectedBrowsers.link.doneButton" = "OK";
-"connectedBrowsers.link.problem.invalidCode" = "Ce code n’est pas un code Yala web. Vérifiez qu’il a 8 caractères.";
-"connectedBrowsers.link.problem.expired" = "Le code a expiré ou a déjà été utilisé. Demandez-en un autre sur Yala web.";
-"connectedBrowsers.link.problem.noCloud" = "Votre compte n’utilise pas le cloud Yala. Activez-le dans Stockage pour utiliser Yala web.";
-"connectedBrowsers.link.problem.sessionExpired" = "Votre session cloud a expiré. Reconnectez-vous dans Votre compte Yala.";
-"connectedBrowsers.link.problem.network" = "Impossible de joindre Yala web. Réessayez.";
+"connectedBrowsers.link.problem.invalidCode" = "Ce code n’est pas un code Yala web. Vérifie qu’il a 8 caractères.";
+"connectedBrowsers.link.problem.expired" = "Le code a expiré ou a déjà été utilisé. Demande-en un autre sur Yala web.";
+"connectedBrowsers.link.problem.noCloud" = "Tes données sont dans ton iCloud. Pour utiliser Yala web, passe-les à ton compte Yala dans Stockage.";
+"connectedBrowsers.link.problem.sessionExpired" = "Ta session cloud a expiré. Reconnecte-toi dans Ton compte Yala.";
+"connectedBrowsers.link.problem.network" = "Impossible de joindre Yala web. Réessaie.";
 
 // MARK: - Atajo del banco (2.3, B1)
 "shortcut.bankNotice.title" = "Enregistrer une opération depuis un texte";
@@ -10101,7 +10101,7 @@
 "iaGuided.favorite.header" = "Nouveau favori";
 "iaGuided.account.limitReached" = "Tu as déjà le maximum de comptes du forfait gratuit. Archive-en un ou passe à Yala Pro pour en créer un autre.";
 "iaGuided.account.nameTaken" = "Tu as déjà un compte avec ce nom. Choisis-en un autre.";
-"iaGuided.category.nameTaken" = "Tu as déjà une catégorie avec ce nom. Choisis-en un autre.";
+"iaGuided.category.nameTaken" = "Tu as déjà une catégorie avec ce nom. Choisis-en une autre.";
 "iaGuided.subcategory.taken" = "« %@ » est déjà dans cette catégorie.";
 "iaGuided.account.number.question" = "Tu veux noter les 4 derniers chiffres ?";
 "iaGuided.account.number.subtitle" = "Ça t'aide à le reconnaître. Si tu n'en as pas besoin, touche « Passer ».";
@@ -10327,13 +10327,13 @@
 
 /* Aviso del banco por push y propuesta de la IA (2.3, aviso-banco-push) */
 "notifications.bankMail.title" = "Nouvelle opération bancaire";
-"notifications.bankMail.expense" = "%1$@ chez %2$@. Touchez pour la vérifier.";
-"notifications.bankMail.expenseNoMerchant" = "Dépense de %@. Touchez pour la vérifier.";
-"notifications.bankMail.income" = "Vous avez reçu %1$@ de %2$@. Touchez pour la vérifier.";
-"notifications.bankMail.incomeNoMerchant" = "Vous avez reçu %@. Touchez pour la vérifier.";
+"notifications.bankMail.expense" = "%1$@ chez %2$@. Touche pour la vérifier.";
+"notifications.bankMail.expenseNoMerchant" = "Dépense de %@. Touche pour la vérifier.";
+"notifications.bankMail.income" = "Tu as reçu %1$@ de %2$@. Touche pour la vérifier.";
+"notifications.bankMail.incomeNoMerchant" = "Tu as reçu %@. Touche pour la vérifier.";
 "avisoBanco.sugeridoIA" = "Suggéré par Yala IA";
-"avisoBanco.permiso.titulo" = "Voulez-vous être prévenu quand une opération arrive ?";
-"avisoBanco.permiso.mensaje" = "Quand votre banque vous envoie une alerte, Yala vous envoie une notification pour la vérifier dans la Boîte de réception.";
+"avisoBanco.permiso.titulo" = "Veux-tu être prévenu quand une opération arrive ?";
+"avisoBanco.permiso.mensaje" = "Quand ta banque t’envoie une alerte, Yala t’envoie une notification pour la vérifier dans la boîte de réception.";
 "avisoBanco.permiso.permitir" = "Me prévenir";
 "avisoBanco.permiso.ahoraNo" = "Plus tard";
 "avisoBanco.digitos.titulo" = "Enregistrer la fin ••%1$@ dans %2$@ ?";

@@ -70,7 +70,7 @@
 "panel.health.subScore.bills" = "Verpflichtungen";
 // Detail sheet — Gesamt
 "panel.health.total.sheet.title" = "Deine finanzielle Gesundheit";
-"panel.health.total.sheet.explanation" = "Deine Note setzt sich aus mehreren Teilen zusammen. Jeder zählt so viel, wie daneben steht; hat einer noch keine Daten, teilen die anderen sein Gewicht. Haben weniger als zwei Teile Daten, gibt es noch keine Note.";
+"panel.health.total.sheet.explanation" = "Deine Note setzt sich aus mehreren Teilen zusammen. Jedes zählt so viel, wie daneben steht; hat eines noch keine Daten, teilen die anderen sein Gewicht. Haben weniger als zwei Teile Daten, gibt es noch keine Note.";
 "panel.health.total.headline.high" = "Du machst das super!";
 "panel.health.total.headline.mid" = "Guter Rhythmus";
 "panel.health.total.headline.low" = "Kleine Schritte, große Wirkung";
@@ -9838,7 +9838,7 @@
 "connectedBrowsers.link.doneButton" = "Fertig";
 "connectedBrowsers.link.problem.invalidCode" = "Das ist kein Code von Yala web. Prüfe, ob er 8 Zeichen hat.";
 "connectedBrowsers.link.problem.expired" = "Der Code ist abgelaufen oder wurde schon verwendet. Hol dir in Yala web einen neuen.";
-"connectedBrowsers.link.problem.noCloud" = "Dein Konto nutzt die Yala-Cloud nicht. Aktiviere sie unter Speicher, um Yala web zu nutzen.";
+"connectedBrowsers.link.problem.noCloud" = "Deine Daten sind in deiner iCloud. Um Yala web zu nutzen, bring sie unter Speicher in dein Yala-Konto.";
 "connectedBrowsers.link.problem.sessionExpired" = "Deine Cloud-Sitzung ist abgelaufen. Melde dich unter Dein Yala-Konto erneut an.";
 "connectedBrowsers.link.problem.network" = "Keine Verbindung zu Yala web. Versuche es noch einmal.";
 
