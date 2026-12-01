@@ -455,11 +455,18 @@ struct ResumenIrA: View {
                                 .font(DS.Typography.body)
                                 .foregroundStyle(theme.accentText)
                                 .accessibilityHidden(true)
-                            Text(destination.title)
-                                .font(DS.Typography.captionSmall)
-                                .foregroundStyle(.primary)
-                                .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
-                                .minimumScaleFactor(0.8)
+                            // Con texto de accesibilidad, sin guion (pulido 2.3, 30-nov-2026): «Presu-puestos»,
+                            // «Tenden-cias» en el SE. La palabra entera, más pequeña si no cabe.
+                            if dynamicTypeSize.isAccessibilitySize {
+                                TextoSinPartirPalabras(texto: destination.title, fuente: DS.Typography.captionSmall)
+                                    .foregroundStyle(.primary)
+                            } else {
+                                Text(destination.title)
+                                    .font(DS.Typography.captionSmall)
+                                    .foregroundStyle(.primary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                            }
                         }
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .padding(.vertical, DS.Spacing.sm)

@@ -140,3 +140,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de diseñar un arreglo con
 - [Banco: cada «cae» exige su motivo](feedback_banco_cae_exige_su_motivo.md) — sin el texto del error, 22 casos cayeron por una avería del banco y salieron verdes.
 - [Lo que sale de Yala Dev hereda lo solo-Dev](feedback_una_funcion_que_sale_de_yala_dev_hereda_lo_solo_dev.md) — Face ID solo en Debug-Dev: vincular un navegador cerraba la app de producción.
 - [Un respaldo que recalcula esconde al mutante](feedback_un_respaldo_que_recalcula_esconde_al_mutante.md) — compara también lo precargado: las tasas pisadas salían verdes.
+- [Hallazgo mal ubicado: mide y pide](feedback_hallazgo_mal_ubicado_se_mide_y_se_pide.md) — el fichero del encargo puede no ser; A/B al bot, Jürgen elige A.

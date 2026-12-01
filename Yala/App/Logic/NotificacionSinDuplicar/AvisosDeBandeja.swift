@@ -64,7 +64,11 @@ final class AvisosDeBandeja {
               let pendientes = Self.pendientes(in: context) else { return }
         let cuentas = DraftBuilder.fetchActiveAccounts(context: context)
         if let carpeta = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) {
-            ResumenBandejaAlmacen.escribirResumen(Self.resumen(de: pendientes, cuentas: cuentas, ahora: .now), en: carpeta)
+            var resumen = Self.resumen(de: pendientes, cuentas: cuentas, ahora: .now)
+            resumen.tasas = Self.tablaDeTasas(consumos: resumen.consumos, ahora: .now) { codigos, aMoneda, fechas in
+                CurrencyConverter.shared.rateFactors(for: codigos, to: aMoneda, on: fechas)
+            }
+            ResumenBandejaAlmacen.escribirResumen(resumen, en: carpeta)
         }
         Self.apuntarCorreosCompartidos(pendientes)
         let claves = Set(pendientes.map { ClaveBorrador.de($0.createdAt) })
@@ -116,6 +120,46 @@ final class AvisosDeBandeja {
             return ResumenBandeja.Consumo(clave: ClaveBorrador.de(draft.createdAt), miembros: miembros)
         }
         return ResumenBandeja(escritoEn: ahora, consumos: consumos)
+    }
+
+    // MARK: - Las tasas del día (pulido 2.3, 30-nov-2026)
+
+    /// Las tasas que lee el aviso para un cargo en otra moneda. Las mismas que usa la Bandeja al unir
+    /// (`InboxArrivalJoin.appRates`, `CurrencyConverter` con la fecha del cargo), pero solo las EXACTAS: con una
+    /// aproximada la Bandeja pregunta, y entonces el aviso sale aparte igual. Por cada moneda de un pendiente reciente,
+    /// el día del pendiente y sus vecinos (el correo trae el día del cargo a mediodía), leídos al mediodía local
+    /// (`BalanceValuation.rateDay`). Pendientes más viejos que la ventana del emparejador no piden nada.
+    static func tablaDeTasas(
+        consumos: [ResumenBandeja.Consumo], ahora: Date, calendar: Calendar = .current,
+        factores: (Set<String>, String, [Date]) -> [Date: [String: RateFactor]]
+    ) -> [ResumenBandeja.TasasDelDia] {
+        let desde = ahora.addingTimeInterval(-(InboxMatchLogic.doubtfulTimeWindow + 86_400))
+        var diasPorMoneda: [String: Set<Date>] = [:]
+        for miembro in consumos.flatMap(\.miembros) {
+            guard let moneda = miembro.moneda?.uppercased(), miembro.fecha >= desde else { continue }
+            for salto in -1...1 {
+                guard let dia = calendar.date(byAdding: .day, value: salto, to: miembro.fecha),
+                      let mediodia = calendar.date(bySettingHour: 12, minute: 0, second: 0,
+                                                   of: calendar.startOfDay(for: dia)) else { continue }
+                diasPorMoneda[moneda, default: []].insert(mediodia)
+            }
+        }
+        var tabla: [ResumenBandeja.TasasDelDia] = []
+        for (moneda, dias) in diasPorMoneda.sorted(by: { $0.key < $1.key }) {
+            let otras = Set(CurrencyCode.allCases.map(\.rawValue)).subtracting([moneda])
+            let fechas = dias.sorted()
+            let leidas = factores(otras, moneda, fechas)
+            for fecha in fechas {
+                var porMoneda: [String: Double] = [:]
+                for (codigo, tasa) in leidas[fecha] ?? [:] where tasa.quality.isExact {
+                    let valor = NSDecimalNumber(decimal: tasa.factor).doubleValue
+                    if valor.isFinite, valor > 0 { porMoneda[codigo] = valor }
+                }
+                tabla.append(ResumenBandeja.TasasDelDia(
+                    dia: ResumenBandeja.clave(dia: fecha, calendar: calendar), aMoneda: moneda, factores: porMoneda))
+            }
+        }
+        return tabla
     }
 
     /// Los últimos 4 del número de cada cuenta, solo si la escalera de la app (`DraftBuilder.findAccount`) lleva esos 4 a

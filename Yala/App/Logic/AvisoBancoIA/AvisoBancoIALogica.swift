@@ -3,8 +3,8 @@
 //  Yala
 //
 //  Lo que llega por correo del banco y por Apple Pay elige cuenta y categoría con lo que ya sabe el teléfono y, si eso no
-//  alcanza, con lo que propone la IA (2.3, aviso-banco-push; decisión de Jürgen del 27-nov: solo Pro, y el cupo de
-//  prueba del correo).
+//  alcanza, con lo que propone la IA (2.3, aviso-banco-push). Desde el 29-nov-2026 el correo del banco y su IA son gratis y
+//  sin cupo para todos.
 //
 //  Orden de mando, de lo más seguro a lo menos:
 //  - Cuenta: la escalera común (`CuentaSolaAlLeer`: reglas, 4 dígitos, nombre, palabras), luego la CLASE del aviso
@@ -62,7 +62,7 @@ nonisolated enum AvisoBancoIALogica {
     static let confianzaMinima = 0.5
 
     /// La cuenta del borrador. `lectura` es lo que decidió la escalera con lo leído (`CuentaSolaAlLeer.leerConRegla`);
-    /// `iaCuenta` y `iaConfianza`, lo que propuso la IA (solo llega con Pro o el cupo de prueba).
+    /// `iaCuenta` y `iaConfianza`, lo que propuso la IA (llega para todos: el correo es gratis y sin cupo desde el 29-nov-2026).
     /// `divisa` desempata entre varias que casan si solo una es de esa divisa, como la escalera de siempre.
     static func elegirCuenta(
         lectura: CuentaSolaAlLeer.Lectura,
