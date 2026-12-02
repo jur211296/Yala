@@ -1111,3 +1111,63 @@ private struct StaleMigrationCancelAlert: ViewModifier {
         }
     }
 }
+
+// MARK: - El camino del organizador, a salvo de «Vuelve a abrir Yala»
+
+/// El camino que la persona eligió en la puerta de Grupos de la vitrina —«Solo crear mi cuenta» o crear un grupo— y el
+/// proveedor que tocó, guardados en disco para que sobrevivan a la vuelta al neutro de la puerta.
+///
+/// Por qué (card «tras «Vuelve a abrir Yala» en la puerta de Grupos se pierden Google preelegido y «Solo crear mi cuenta»»,
+/// iPhone 14, 1-dic-2026): los dos vivían solo en memoria (el `@State` del Welcome y el de `ContentView`). La puerta pide
+/// reabrir la app y el arranque siguiente retoma LA PUERTA (`WelcomePendingDestinationStore`, `.groupsOrganizer`), pero
+/// el destino no lleva carga: la hoja de Grupos salía con los dos botones en vez de lanzar Google, y la rama terminaba en
+/// «Nuevo grupo» en vez de en la pregunta del nombre.
+///
+/// Se escribe al elegir el camino (antes de la puerta, porque con el cambio de almacén en caliente la jerarquía se desmonta
+/// en la vuelta del arm y nada posterior llega), se lee solo si el Welcome no lo tiene en memoria (el que acaba de montarse
+/// tras reabrir) y se borra al seguir y al volver desde la puerta. Caduca a la hora: reabrir es cosa de segundos, y una
+/// elección vieja no debe decidir una entrada nueva. No está en el barrido de preferencias del borrado a propósito, igual
+/// que el destino pendiente: el borrado es justo lo que tiene que atravesar.
+nonisolated enum WelcomeGroupsOrganizerResume {
+    struct Path: Equatable, Sendable {
+        var accountOnly: Bool
+        var provider: CloudSignInProvider?
+    }
+
+    static let accountOnlyKey = "welcome.groupsOrganizer.accountOnly"
+    static let providerKey = "welcome.groupsOrganizer.provider"
+    static let savedAtKey = "welcome.groupsOrganizer.savedAt"
+    /// Cuánto vale lo guardado.
+    static let lifetime: TimeInterval = 60 * 60
+
+    static func remember(_ path: Path, defaults: UserDefaults = .standard, now: Date = .now) {
+        defaults.set(path.accountOnly, forKey: accountOnlyKey)
+        defaults.set(path.provider?.rawValue, forKey: providerKey)
+        defaults.set(now.timeIntervalSince1970, forKey: savedAtKey)
+    }
+
+    /// Lo guardado, o `nil` si no hay nada o caducó.
+    static func load(defaults: UserDefaults = .standard, now: Date = .now) -> Path? {
+        guard defaults.object(forKey: savedAtKey) != nil else { return nil }
+        let savedAt = Date(timeIntervalSince1970: defaults.double(forKey: savedAtKey))
+        guard now.timeIntervalSince(savedAt) >= 0, now.timeIntervalSince(savedAt) <= lifetime else { return nil }
+        return Path(
+            accountOnly: defaults.bool(forKey: accountOnlyKey),
+            provider: defaults.string(forKey: providerKey).flatMap(CloudSignInProvider.init(rawValue:)))
+    }
+
+    static func forget(defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: accountOnlyKey)
+        defaults.removeObject(forKey: providerKey)
+        defaults.removeObject(forKey: savedAtKey)
+    }
+
+    /// El camino con que sigue la puerta. Lo elegido en ESTE Welcome manda (`chosenAccountOnly` no es `nil`); si no hay
+    /// nada elegido —el Welcome se montó ya en la puerta, tras reabrir—, lo guardado; sin nada, crear un grupo con el
+    /// proveedor que traiga el Welcome.
+    static func path(chosenAccountOnly: Bool?, provider: CloudSignInProvider?, stored: Path?) -> Path {
+        if let chosenAccountOnly { return Path(accountOnly: chosenAccountOnly, provider: provider) }
+        if let stored { return stored }
+        return Path(accountOnly: false, provider: provider)
+    }
+}

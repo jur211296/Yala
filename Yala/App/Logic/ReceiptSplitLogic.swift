@@ -67,6 +67,11 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
     /// Solo para extras: la línea es este % de lo consumido y su `amount` se rehace cuando cambia el consumo
     /// (`ReceiptSplitLogic.refreshingPercents`). `nil` = monto fijo, como todo lo que lee la IA.
     var percent: Double?
+    /// Solo para consumo: la persona DIJO «entre todos» (la frase) o lo ELIGIÓ en la revisión. Sin asignados, la línea es
+    /// de todo el grupo y no solo de los que comen (opción C de Jürgen, 1-dic-2026: en un grupo de 3, «el lomo para Ana y
+    /// el agua entre todos» reparte el agua entre las tres). Sin la marca, una línea sin asignar sigue la regla de los
+    /// comensales (`ReceiptEveryone.diners`). Con asignados no cuenta.
+    var saysEveryone: Bool
 
     init(
         id: UUID = UUID(),
@@ -76,7 +81,8 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         assignees: Set<String> = [],
         extraShare: ReceiptExtraShare = .excluded,
         needsReview: Bool = false,
-        percent: Double? = nil
+        percent: Double? = nil,
+        saysEveryone: Bool = false
     ) {
         self.id = id
         self.description = description
@@ -86,7 +92,11 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
         self.extraShare = extraShare
         self.needsReview = needsReview
         self.percent = percent
+        self.saysEveryone = saysEveryone
     }
+
+    /// Una línea de consumo sin asignados que la persona dijo o eligió «entre todos».
+    var isForEveryone: Bool { !kind.isExtra && assignees.isEmpty && saysEveryone }
 
     /// Si la línea cuenta en el gasto: el consumo siempre; un extra, si la persona lo incluyó.
     var isIncluded: Bool {
@@ -133,10 +143,36 @@ nonisolated enum ReceiptSplitLogic {
 
     static func total(_ lines: [ReceiptSplitLine]) -> Double { Double(totalCents(lines)) / 100 }
 
-    /// Lo que suman TODAS las líneas leídas, incluidas o no: es lo que se compara con el total impreso.
+    /// Lo que suman TODAS las líneas leídas, incluidas o no.
     static func readTotal(_ lines: [ReceiptSplitLine]) -> Double {
         Double(lines.reduce(0) { $0 + signedCents($1) }) / 100
     }
+
+    /// Lo que suman las líneas leídas para compararlo con el total impreso. Si quitar alguna propina o servicio deja la
+    /// suma igual al total impreso, esa suma: es un cargo que pidió la persona («suma 10 por ciento de propina», el atajo
+    /// de Grupos) y no venía en el recibo, así que no es un error de lectura. Si no, la suma de todas, como antes.
+    ///
+    /// Barrido de la 2.3 en el iPhone 14 (1-dic-2026): boleta de S/ 175 sin propina impresa y la frase pidiendo un 10 %;
+    /// la revisión avisaba «el recibo dice S/ 175 y las líneas suman S/ 192.50». La IA no dice si una propina estaba
+    /// impresa o la añadió por la frase, así que se prueba sin cada combinación de propinas y servicios (hasta 4 líneas:
+    /// 16 sumas). Un consumo mal leído sigue avisando, porque ninguna combinación lo compensa.
+    static func readTotal(_ lines: [ReceiptSplitLine], against printed: Double?) -> Double {
+        let all = lines.reduce(0) { $0 + signedCents($1) }
+        guard let printed else { return Double(all) / 100 }
+        let target = Int((printed * 100).rounded())
+        let charges = lines.filter { $0.kind == .tip || $0.kind == .service }.map(signedCents)
+        guard all != target, !charges.isEmpty, charges.count <= maxChargesTriedAgainstPrinted else {
+            return Double(all) / 100
+        }
+        for mask in 1..<(1 << charges.count) {
+            let removed = charges.indices.filter { mask & (1 << $0) != 0 }.reduce(0) { $0 + charges[$1] }
+            if all - removed == target { return Double(target) / 100 }
+        }
+        return Double(all) / 100
+    }
+
+    /// Hasta cuántas propinas y servicios se prueban quitar al comparar con el total impreso.
+    static let maxChargesTriedAgainstPrinted = 4
 
     /// Una propina o un servicio que no venía en el recibo: `percent` % del consumo, con el reparto que la persona
     /// eligió en el atajo (nunca uno por defecto: Jürgen, 2026-11-05).
@@ -176,13 +212,14 @@ nonisolated enum ReceiptSplitLogic {
     }
 
     /// Quiénes comen: los asignados a alguna línea de consumo, en el orden de `memberIDs`. Si nadie, el grupo entero.
-    /// Con `.allPeople`, todos los de `memberIDs`.
+    /// Con `.allPeople`, o con una línea que la persona dijo «entre todos» (`isForEveryone`), todos los de `memberIDs`:
+    /// esa línea la comparte todo el grupo, así que todos comen.
     static func diners(
         _ lines: [ReceiptSplitLine],
         memberIDs: [String],
         everyone: ReceiptEveryone = .diners
     ) -> [String] {
-        guard everyone == .diners else { return memberIDs }
+        guard everyone == .diners, !lines.contains(where: \.isForEveryone) else { return memberIDs }
         let named = Set(lines.filter { !$0.kind.isExtra }.flatMap(\.assignees))
         let ordered = memberIDs.filter { named.contains($0) }
         return ordered.isEmpty ? memberIDs : ordered
@@ -325,6 +362,8 @@ nonisolated enum ReceiptPeopleMatcher {
         var memberIDs: Set<String>
         /// Nombres de la frase que no casan con nadie del grupo (o con más de uno): la revisión los enseña.
         var unmatched: [String]
+        /// La frase dijo «todos» (`@all`) para esta línea (`ReceiptSplitLine.saysEveryone`).
+        var saysEveryone = false
     }
 
     static func resolve(_ names: [String], members: [Member]) -> Resolution {
@@ -345,6 +384,7 @@ nonisolated enum ReceiptPeopleMatcher {
         }
         // «Todos» gana: la línea queda sin asignados, que es «entre todos».
         if everyone { resolution.memberIDs = [] }
+        resolution.saysEveryone = everyone
         return resolution
     }
 

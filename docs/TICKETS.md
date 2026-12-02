@@ -47,6 +47,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 
 | id | status | path |
 | 2026-12-01-dividir-boleta-entre-todos-a-todos | done | tickets/done/2026-12-01-dividir-boleta-entre-todos-a-todos.md |
+| 2026-12-01-lote-bugs-barrido-build-15 | done | tickets/done/2026-12-01-lote-bugs-barrido-build-15.md |
 | 2026-12-01-pulido-docs-gate-y-sentry | done | tickets/done/2026-12-01-pulido-docs-gate-y-sentry.md |
 | 2026-12-01-limpieza-brasil-pt-pt-y-barrido-completo-de-idiomas | done | tickets/done/2026-12-01-limpieza-brasil-pt-pt-y-barrido-completo-de-idiomas.md |
 | 2026-12-01-grupos-solo-crear-cuenta-con-google | done | tickets/done/2026-12-01-grupos-solo-crear-cuenta-con-google.md |

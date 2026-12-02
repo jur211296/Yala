@@ -166,8 +166,9 @@ struct WelcomeFlowContainer: View {
     /// tocado, o `nil` si se llegó por otro sitio), así que nunca se hereda el de un intento anterior.
     @State private var groupsProvider: CloudSignInProvider?
     /// Y23-06 · el camino que abrió la puerta de crear: crear un grupo o «Solo crear mi cuenta». Lo escriben las dos
-    /// filas antes de abrir la puerta.
-    @State private var organizerAccountOnly = false
+    /// filas antes de abrir la puerta; `nil` = nadie lo eligió en este Welcome (se montó ya en la puerta, tras reabrir), y
+    /// entonces vale lo guardado (`WelcomeGroupsOrganizerResume`).
+    @State private var organizerAccountOnly: Bool?
     /// De dónde se abrió la puerta privada: el sub-elector «Elige dónde guardar tus datos» o la vitrina. Lo escribe la
     /// única puerta de entrada (`handleNewOption(.privateAccount)`); al re-montar el cover arranca en la vitrina.
     @State private var privateGateOpenedFromNewChooser = false
@@ -304,6 +305,7 @@ struct WelcomeFlowContainer: View {
                     // solo si la puerta abre.
                     onCreate: {
                         organizerAccountOnly = false
+                        WelcomeGroupsOrganizerResume.remember(.init(accountOnly: false, provider: groupsProvider))
                         chooseGroupsPath(.altaCaminoGrupoCrear) { goTo(.groupsGate(purpose: .createGroup)) }
                     },
                     onJoin: {
@@ -314,6 +316,7 @@ struct WelcomeFlowContainer: View {
                     // Y23-06 · «Solo crear mi cuenta»: la misma puerta que crear; la rama termina en Grupos vacío.
                     onAccountOnly: groupsProvider == nil ? nil : {
                         organizerAccountOnly = true
+                        WelcomeGroupsOrganizerResume.remember(.init(accountOnly: true, provider: groupsProvider))
                         chooseGroupsPath(.altaCaminoGrupoCrear) { goTo(.groupsGate(purpose: .createGroup)) }
                     },
                     onBack: { goTo(groupsChooserOrigin) },
@@ -350,13 +353,21 @@ struct WelcomeFlowContainer: View {
                         } else if let groupID = purpose.invitedGroupID {
                             onGroupsGateInviteProceed(groupID)
                         } else {
+                            // Tras «Vuelve a abrir Yala» el Welcome nace en la puerta sin lo elegido: lo trae el disco.
+                            let path = WelcomeGroupsOrganizerResume.path(
+                                chosenAccountOnly: organizerAccountOnly, provider: groupsProvider,
+                                stored: WelcomeGroupsOrganizerResume.load())
+                            WelcomeGroupsOrganizerResume.forget()
                             // En una línea con el portal: lo exige el escáner de R2 (`NeutralMountRelaunchZeroTests`).
-                            leaveWelcome(to: .groupsOrganizer) { onSelectGroupsOrganizer(organizerAccountOnly, groupsProvider) }
+                            leaveWelcome(to: .groupsOrganizer) { onSelectGroupsOrganizer(path.accountOnly, path.provider) }
                         }
                     },
                     // La entrada con otra cuenta vuelve a donde se abrió: «¡Hola de nuevo!» (o su bypass), o el chooser si
                     // llegó por el faro o desde Grupos, como hacía el «Volver» del bloqueo.
-                    onBack: { goTo(groupsGateBackStep(purpose)) },
+                    onBack: {
+                        if purpose == .createGroup { WelcomeGroupsOrganizerResume.forget() }
+                        goTo(groupsGateBackStep(purpose))
+                    },
                     onNeutralReturnArmed: { onGroupsGateNeutralReturnArmed(purpose) }
                 )
                 .transition(.opacity)
