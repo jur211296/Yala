@@ -211,7 +211,14 @@ enum CategoryDeduplicationService {
         switch decision {
         case .run:
             lastDedupRunAt = .now
+            // Lote L07: lo que guarde la deduplicación va firmado como mantenimiento de la app, para que el cierre de
+            // sesión no lo cuente como un cambio de la persona (`PrivateSignOutExportGateLogic.appMaintenanceAuthor`).
+            // Solo si el contexto no traía cambios de la persona sin guardar: los guardados de la deduplicación se los
+            // llevarían firmados y el cierre de sesión dejaría de contarlos (review del lote L07).
+            let previousAuthor = context.author
+            if !context.hasChanges { context.author = PrivateSignOutExportGateLogic.appMaintenanceAuthor }
             runAllDeduplication(in: context)
+            context.author = previousAuthor
             // Detección Account/Tag: una vez por sesión basta (telemetría read-only; el
             // primer pase post-migración ya tiene el sync convergido — momento ideal).
             if !accountTagDuplicatesReported {

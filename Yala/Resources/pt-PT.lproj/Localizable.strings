@@ -6942,6 +6942,8 @@
 "l20n.sheet.photosDetail" = "O Yala não as guarda nem as envia para a tua conta.";
 "l20n.relaunch.almostTitle" = "Quase lá";
 "l20n.relaunch.doneSignedOut" = "Sessão encerrada";
+"l07.relaunch.doneGroupsReady" = "Este dispositivo está pronto para o teu grupo";
+"l07.relaunch.doneAccountReady" = "Este dispositivo está pronto para entrares na tua conta";
 "l20n.relaunch.afterSignOut" = "Quando a voltares a abrir, o Yala acaba de retirar os teus dados deste dispositivo.";
 "l20n.relaunch.afterGroupsOnly" = "Os teus dados pessoais continuam neste dispositivo.";
 "l20n.relaunch.doneInCloud" = "Os teus dados já estão na tua conta Yala";

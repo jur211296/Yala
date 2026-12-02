@@ -1838,6 +1838,10 @@ struct ContentView: View {
         // encendida haría que un cancel del cover devolviera al usuario al Welcome de grupos.
         groupsOrganizerFlowActive = false
         navigation.selectedMainTab = .groups
+        // Lote L07 (ticket `groups-organizer-intent-is-lost-on-relaunch`): si el adopt termina pidiendo relanzar, la
+        // pestaña y la rama se pierden con el proceso. La intención queda en disco y el arranque la retoma
+        // (`runReturningUserPostChecks`); si el adopt termina aquí mismo, el cierre del cover la retira.
+        GroupsOrganizerRelaunchIntent.record()
         // El proveedor con el que ACABA de firmar, leído del Keychain. `.apple` como último recurso: el
         // `Entry` solo elige el copy y el botón del intro, y ese intro no se muestra —`runSignInFlow` salta
         // el sign-in con la sesión viva—, así que un fallback aquí no puede mandar a nadie al proveedor
@@ -3279,6 +3283,12 @@ struct ContentView: View {
         // líder anterior quizá aún tiene en vuelo. El swap de contenedor sí lo repite: es un arranque nuevo.
         guard SceneRegistry.shared.claimBootChecks(generation: PersonalContainerHost.shared.generation) else { return }
         resumeFullModeActivationIfPending()
+        // Lote L07: quien venía a crear su primer grupo y tuvo que reabrir Yala tras entrar con su cuenta aterriza en
+        // Grupos con el formulario, como si no hubiera relanzado. `pendingNewGroupForm` lo consume la pestaña al montarse.
+        if GroupsOrganizerRelaunchIntent.consume() {
+            navigation.selectedMainTab = .groups
+            navigation.pendingNewGroupForm = true
+        }
         // Card y2vg: un arranque EN SEGUNDO PLANO (iOS relanza la app tras actualizar, o para una tarea de fondo, y
         // reconecta la escena que seguía en el selector) no decide la hoja: se decide en la primera activación. Si no,
         // el arranque se gastaba sin que nadie viera Novedades, y al abrir la app el proceso ya había hecho sus
@@ -3688,6 +3698,9 @@ private struct WelcomeFlowModifier: ViewModifier {
     private func welcomeCoverDidDismiss() {
         guard WelcomeCoverContentLogic.runsCloudSignInDismissFallback(last: lastWelcomeCoverContent) else { return }
         resetCloudSignInEntry()
+        // Lote L07: la entrada a la cuenta se cerró en este proceso, así que el adopt del organizador (si lo había)
+        // terminó o se abandonó sin relanzar. La intención durable solo sirve a un relanzamiento: aquí se retira.
+        GroupsOrganizerRelaunchIntent.clear()
         // R2: `!showOnboarding` es el término nuevo. El alta born-cloud que NO relanza cierra
         // este cover y enciende el onboarding en la misma vuelta; sin este término, el respaldo
         // devolvería al usuario al chooser encima del onboarding que acaba de abrirse — dos

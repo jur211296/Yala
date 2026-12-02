@@ -7705,6 +7705,8 @@
 "l20n.sheet.photosDetail" = "Yalaは写真を保存せず、アカウントにもアップロードしません。";
 "l20n.relaunch.almostTitle" = "あと少しです";
 "l20n.relaunch.doneSignedOut" = "サインアウトしました";
+"l07.relaunch.doneGroupsReady" = "この端末はグループの準備ができました";
+"l07.relaunch.doneAccountReady" = "この端末でアカウントにログインする準備ができました";
 "l20n.relaunch.afterSignOut" = "もう一度開くと、Yala がこの端末からデータを取り除き終えます。";
 "l20n.relaunch.afterGroupsOnly" = "個人のデータはこの端末に残ります。";
 "l20n.relaunch.doneInCloud" = "データはすでにあなたの Yala アカウントにあります";

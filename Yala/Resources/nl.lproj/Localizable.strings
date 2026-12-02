@@ -7705,6 +7705,8 @@
 "l20n.sheet.photosDetail" = "Yala bewaart ze niet en uploadt ze niet naar je account.";
 "l20n.relaunch.almostTitle" = "Bijna klaar";
 "l20n.relaunch.doneSignedOut" = "Afgemeld";
+"l07.relaunch.doneGroupsReady" = "Dit apparaat is klaar voor je groep";
+"l07.relaunch.doneAccountReady" = "Dit apparaat is klaar om in te loggen op je account";
 "l20n.relaunch.afterSignOut" = "Als je de app opnieuw opent, haalt Yala je gegevens helemaal van dit apparaat.";
 "l20n.relaunch.afterGroupsOnly" = "Je persoonlijke gegevens blijven op dit apparaat.";
 "l20n.relaunch.doneInCloud" = "Je gegevens staan al in je Yala-account";

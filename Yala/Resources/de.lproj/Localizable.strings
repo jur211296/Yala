@@ -7693,6 +7693,8 @@
 "l20n.sheet.photosDetail" = "Yala speichert sie nicht und lädt sie nicht in dein Konto hoch.";
 "l20n.relaunch.almostTitle" = "Fast geschafft";
 "l20n.relaunch.doneSignedOut" = "Abgemeldet";
+"l07.relaunch.doneGroupsReady" = "Dieses Gerät ist bereit für deine Gruppe";
+"l07.relaunch.doneAccountReady" = "Dieses Gerät ist bereit für die Anmeldung bei deinem Konto";
 "l20n.relaunch.afterSignOut" = "Wenn du sie wieder öffnest, entfernt Yala deine Daten vollständig von diesem Gerät.";
 "l20n.relaunch.afterGroupsOnly" = "Deine persönlichen Daten bleiben auf diesem Gerät.";
 "l20n.relaunch.doneInCloud" = "Deine Daten sind schon in deinem Yala-Konto";

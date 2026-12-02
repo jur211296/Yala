@@ -1,10 +1,10 @@
 ---
 id: groups-organizer-intent-is-lost-on-relaunch
-status: backlog
+status: done
 priority: low
 area: "onboarding, groups"
 created: 2026-09-10
-updated: 2026-10-08
+updated: 2026-12-02
 source: "medido durante `cloud-sign-in-discovers-account-kind` (bloque [I])"
 ---
 
@@ -56,3 +56,13 @@ antes de ese barrido es exactamente lo que ese ticket existe para deshacer.
 - La dependencia que bloqueaba el ticket (`shell-derives-from-two-session-axes`) ya está en `done`, así que se puede hacer.
 
 Triage 2026-10-08: abierto · low → low · la intención del organizador sigue viviendo en memoria y se pierde si el adopt pide relanzar; la persona la retoma desde la pestaña Grupos.
+
+## Resuelto (2026-12-02, lote L07 · primer uso sin tropiezos)
+
+Testigo durable propio, `GroupsOrganizerRelaunchIntent` (`UserDefaults.standard`, caduca a las 24 h). Lo apunta
+`ContentView.adoptCompleteAccountFromGroups`; si el adopt termina en el mismo proceso, el cierre del cover de la entrada
+lo retira (`welcomeCoverDidDismiss`); tras el relanzamiento lo consume `runReturningUserPostChecks`, que deja Grupos
+seleccionado y `pendingNewGroupForm` puesto (lo abre la pestaña al montarse, el camino de siempre). No se usó
+`WelcomePendingDestinationStore`: ese destino decide el montaje del almacén. Pin:
+`YalaTests/PrimerUsoSinTropiezos/PrimerGrupoTrasRelanzarTests` (lógica y cableado). Sin prueba en el iPhone: el adopt
+que pide relanzar necesita una cuenta de Yala completo con espejo; queda cubierto por la lógica y el cableado.
