@@ -11,8 +11,11 @@ on:
   # La rama de trabajo va a mano: GitHub no admite expresiones en este filtro. Al publicar una
   # version y cambiar la rama por defecto, cambia este valor y el de `on.push` de
   # `nocturna-vigilante.yml` (los demas workflows leen la rama por defecto solos).
+  # `2.3.1` y `2.4` (2026-12-02, lote de ramas de la 2.4): ramas de integración aparte de la rama por
+  # defecto. Su push guarda la caché de compilación que leen sus PR (un PR lee las de su base) y, al no
+  # ser la rama por defecto, corre las tandas de unit enteras como `1.0`: la nocturna solo cubre `2.3`.
   push:
-    branches: ["2.3", "1.0"]
+    branches: ["2.3", "2.3.1", "2.4", "1.0"]
   pull_request:
   # La suite de UI entera NO corre en el PR: corre aqui, una vez al dia sobre la rama por defecto
   # (decision del owner, 2026-09-06). El PR tiene que dar senal dentro de una sesion de
@@ -130,6 +133,10 @@ jobs:
       # más no da error, sale verde sin probar nada. El banco extrae el `case` de este fichero.
       - name: Allowlist del job changes (ci-allowlist-test.sh)
         run: bash qa/scripts/ci-allowlist-test.sh
+      # Las ramas que vigila el push de arriba (2026-12-02): `2.3.1` y `2.4` se abrieron sin entrar
+      # aquí. Los rulesets los comprueba el mismo banco con `--rulesets`, en local (piden admin).
+      - name: Ramas del push (ci-ramas-test.sh)
+        run: bash qa/scripts/ci-ramas-test.sh
       # El comprobador de las tandas de QA. Contra el guion real NO corre aquí (cada PR que mueve un
       # ticket a `qa/` saldría rojo); corre su banco, con repos y tablero de juguete.
       - name: Comprobador de la tanda de QA (guion-tanda-check.py)
@@ -532,8 +539,8 @@ jobs:
   # guarda la caché para los PR siguientes, y no corre `unit`. `tests` queda en verde si el build
   # compiló y en rojo si no; el aviso solo sale si el build cayó. Las unit del commit del merge las
   # corre la nocturna esa misma noche. Un PR no cambia nada: `solo_compila` nunca vale `true` fuera de
-  # un push, y `tests` sigue siendo el veredicto de build + tres tandas. El push a `1.0` (hotfix) no es
-  # la rama por defecto y sigue corriendo todo.
+  # un push, y `tests` sigue siendo el veredicto de build + tres tandas. El push a `1.0` (hotfix), a `2.3.1`
+  # o a `2.4` no es la rama por defecto y sigue corriendo todo: ninguna nocturna cubre esas ramas.
   build:
     name: Unit tests (build)
     needs: changes
@@ -729,7 +736,7 @@ jobs:
       #
       # La clave lleva el Xcode exacto (su build) y el `Package.resolved`; el commit la hace única.
       # Se restaura la más reciente con el mismo Xcode y paquetes o, si no hay, con el mismo Xcode.
-      # Guarda el push a 2.3 o 1.0 y la nocturna; un PR solo si no encontró nada (si guardaran todos,
+      # Guarda el push a 2.3, 2.3.1, 2.4 o 1.0 y la nocturna; un PR solo si no encontró nada (si guardaran todos,
       # llenarían los 10 GB del repo y echarían la de 2.3, que es la que sirve a los demás). Un PR lee
       # las cachés de su rama base.
       #
