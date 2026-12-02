@@ -50,6 +50,11 @@ name: Vigilante de la nocturna
 # y el vigilante cuenta runs (`schedule`/`workflow_dispatch`), no jobs. Si algún día las tandas se
 # reparten en noches o crons distintos, esto sí deja de valer: un run diario ya no sería la suite
 # entera.
+#
+# DESDE EL 2026-12-01 UNA NOCTURNA PERDIDA CUESTA MÁS. El push a la rama de trabajo ya no corre las
+# tandas de unit, solo compila (ver «EL PUSH A LA RAMA DE TRABAJO SOLO COMPILA» en `qa.yml`): la
+# nocturna es la única corrida de unit sobre el código ya mergeado. Si un día no nace, faltan la UI
+# y también las unit de los merges de ese día. Y corre la UI con `max-parallel: 4` (antes 3).
 
 on:
   schedule:
