@@ -8584,8 +8584,8 @@
   "como_probar": "Teclea 1049500 en el saldo de una cuenta nueva y en la tasa de cambio de Nuevo registro.",
   "orden": 0,
   "build": "13",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (14): el arreglo llega a los diez campos de monto que faltaban (ver 1254)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1223-1",
@@ -8774,8 +8774,8 @@
   "como_probar": "Con el texto al máximo (Ajustes del iPhone › Pantalla y brillo › Tamaño del texto), abre el Panel y Estadísticas › Resumen.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1247-2",
@@ -8793,8 +8793,8 @@
   "como_probar": "Con el texto al máximo, abre Nuevo registro y toca la fecha.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1247-3",
@@ -8812,8 +8812,8 @@
   "como_probar": "En tema claro, crea un presupuesto con el asistente y elige «Mensual».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1247-4",
@@ -8831,8 +8831,8 @@
   "como_probar": "Paga en dólares con una tarjeta que tenga Apple Pay y correo del banco: debe llegar un solo aviso.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1248-1",
@@ -8850,8 +8850,8 @@
   "como_probar": "Registra varios gastos seguidos en un grupo y revisa que cada uno salga una sola vez en Registros.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1254-1",
@@ -8869,8 +8869,8 @@
   "como_probar": "Elige una foto como logo de un pago, pellizca para acercarla, muévela y toca «Usar».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1250-1",
@@ -8888,8 +8888,8 @@
   "como_probar": "En Primeros pasos, abre la práctica de la foto: debe salir «Usar el recibo de ejemplo».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1250-2",
@@ -8907,8 +8907,8 @@
   "como_probar": "En Primeros pasos, abre la práctica de la voz y mira la franja de arriba.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1250-3",
@@ -8926,8 +8926,8 @@
   "como_probar": "Apaga las notificaciones de Yala, crea un presupuesto con el asistente y elige que te avise.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1250-4",
@@ -8945,8 +8945,8 @@
   "como_probar": "Cierra sesión en tu cuenta de la nube y vuelve a entrar con Apple a la misma.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1252-1",
@@ -8964,8 +8964,8 @@
   "como_probar": "En una cuenta sin grupos, abre Compartido: debe salir «Dividir una boleta».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1252-2",
@@ -8983,8 +8983,8 @@
   "como_probar": "Escribe un nombre en «¿Entre quiénes?» y toca fuera del campo.",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1252-3",
@@ -9002,8 +9002,8 @@
   "como_probar": "Personalizado › escribe «la propina a partes iguales» › Repartir: la propina dice «A partes iguales».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1252-4",
@@ -9021,8 +9021,8 @@
   "como_probar": "Con Nero entre los nombres, dicta «el ceviche para el negro» y toca «Repartir».",
   "orden": 0,
   "build": "14",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (14)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1253-1",
@@ -9034,14 +9034,14 @@
   "ruta": "Solo Grupos › Activar Yala completo",
   "que_cambio": "Quien usa Yala solo para Grupos y toca «Activar Yala completo» contesta las tres preguntas en chat de la bienvenida 2.3 (nombre, moneda, qué llevar) en vez del onboarding de seis pasos. Propone el nombre de tu cuenta o el de Grupos y la moneda de tu región, y llega al Panel con Primeros pasos.",
   "por_que": "La activación usaba el onboarding viejo, distinto de la bienvenida.",
-  "estado": "todavia_no",
-  "activar": "No entró en la 2.3 (14): su PR seguía abierto al archivar. Llega en la próxima build.",
+  "estado": "listo",
+  "activar": "",
   "pro": false,
   "como_probar": "Con una cuenta que solo usa Grupos, toca «Activar Yala completo» y contesta las tres preguntas.",
   "orden": 0,
-  "build": "no",
+  "build": "15",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: aún no en TestFlight."
+  "cambio_guia": "Cambia en la 2.3 (15): ya está en TestFlight."
  },
  {
   "id": "1253-2",
@@ -9053,13 +9053,241 @@
   "ruta": "Solo Grupos › Activar Yala completo › final",
   "que_cambio": "En un teléfono que tuvo Yala antes de la 2.3, terminar la activación cerraba la app. Ya no.",
   "por_que": "La app se cerraba justo al terminar.",
-  "estado": "todavia_no",
-  "activar": "No entró en la 2.3 (14): su PR seguía abierto al archivar. Llega en la próxima build.",
+  "estado": "listo",
+  "activar": "",
   "pro": false,
   "como_probar": "En un teléfono con Yala 2.2 antes, activa la parte personal desde solo Grupos hasta el final.",
   "orden": 0,
-  "build": "no",
+  "build": "15",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: aún no en TestFlight."
+  "cambio_guia": "Cambia en la 2.3 (15): ya está en TestFlight."
+ },
+ {
+  "id": "1262-1",
+  "pr": 1262,
+  "titulo": "Eliminar tu cuenta en la nube ya no cierra la app",
+  "area": "Bienvenida y cuenta",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Ajustes › Tu cuenta de Yala › Eliminar mi cuenta",
+  "que_cambio": "Al tocar «Eliminar mi cuenta», Yala cambia sus datos y vuelve a arrancar sin cerrarse. Antes, unos segundos después, la app se cerraba sola.",
+  "por_que": "Borrar la cuenta terminaba en un cierre de la app.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con una cuenta de prueba en la nube: Ajustes › Tu cuenta de Yala › Eliminar mi cuenta, y espera unos segundos en la pantalla siguiente.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1262-2",
+  "pr": 1262,
+  "titulo": "«Guardar» muestra el monto igual que el campo",
+  "area": "Nuevo registro",
+  "seccion": "ambos",
+  "tipo": "visual",
+  "ruta": "Nuevo registro › botón Guardar",
+  "que_cambio": "El botón «Guardar» escribe el monto con el mismo separador de miles y decimales que el campo («Guardar S/ 1,049.50»). Antes, con algunas combinaciones de idioma y región, salía «1049.50».",
+  "por_que": "El monto del botón y el del campo no se parecían.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "En Nuevo registro, teclea 1049.50 y mira el botón «Guardar».",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1262-3",
+  "pr": 1262,
+  "titulo": "Hoja «Categoría»: nombres largos sin guion",
+  "area": "Nuevo registro",
+  "seccion": "ambos",
+  "tipo": "visual",
+  "ruta": "Hoja «Categoría» (Nuevo registro, presupuestos, pagos planificados y demás)",
+  "que_cambio": "«Supermercados y tiendas» y otros nombres largos ya no se parten con guion: pasan a dos líneas entre palabras y, si hace falta, la letra baja un poco.",
+  "por_que": "Las palabras partidas se leían mal.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Abre la hoja «Categoría» desde Nuevo registro y busca «Supermercados y tiendas».",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1262-4",
+  "pr": 1262,
+  "titulo": "Traer tus datos de iCloud propone tu nombre y tu moneda",
+  "area": "Bienvenida y cuenta",
+  "seccion": "nuevo",
+  "tipo": "mejora",
+  "ruta": "Bienvenida › Traer mis datos (copia de iCloud con el perfil a medias)",
+  "que_cambio": "Si la copia de iCloud trae tu nombre o tu moneda, la conversación de la bienvenida te los propone en vez de preguntarte en blanco. Siguen siendo las mismas tres preguntas.",
+  "por_que": "Te pedía otra vez datos que la app ya tenía.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Reinstala Yala en un teléfono con copia en iCloud, elige traer tus datos y mira la primera pregunta.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1257-1",
+  "pr": 1257,
+  "titulo": "Portugués de Portugal: «registar» y «Táxis & TVDE»",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Toda la app en portugués de Portugal",
+  "que_cambio": "En portugués de Portugal la app dice «registar» (no «registrar»), la subcategoría de transporte es «Táxis & TVDE» y Siri pone ejemplos en euros.",
+  "por_que": "Quedaban palabras de Brasil.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Pon el iPhone en portugués (Portugal) y abre Registros vacío y la categoría Transporte.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1261-1",
+  "pr": 1261,
+  "titulo": "Portugués de Portugal sin palabras de Brasil",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Toda la app en portugués de Portugal",
+  "que_cambio": "73 textos pasan a la forma europea: «Roupa & calçado», «Prendas», «A tua parte», «A importar…», «Etiquetas», «Subscrições», «Pesquisar», «pequeno-almoço» y otros.",
+  "por_que": "Una persona de Portugal leía la app en portugués de Brasil.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con el iPhone en portugués (Portugal), recorre categorías, Compartido y Ajustes.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1270-1",
+  "pr": 1270,
+  "titulo": "Cada idioma con sus palabras",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "mejora",
+  "ruta": "Toda la app y el widget, en los 16 idiomas",
+  "que_cambio": "Inglés británico con su ortografía (también el widget) y el de EE. UU. sin formas británicas; español de España sin «celular» ni «boleta»; español latinoamericano sin palabras de un solo país ni de España; argentino con voseo; francés con «tu» en los 41 textos nuevos de la 2.3; portugués de Portugal sin Brasil en avisos, guía del correo del banco, flujo de caja, Dividir una cuenta, Salud financiera, Pro, importar y widget; concordancias en alemán, francés, italiano, neerlandés y polaco. Una prueba nueva evita que vuelvan.",
+  "por_que": "Cada variante mezclaba palabras de otras.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Cambia el idioma de Yala a inglés (Reino Unido) o español (España) y recorre Panel, Registros y el widget.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1270-2",
+  "pr": 1270,
+  "titulo": "Aviso de Yala web igual en los 13 idiomas",
+  "area": "Ajustes y Pro",
+  "seccion": "existente",
+  "tipo": "mejora",
+  "ruta": "Ajustes › Yala web",
+  "que_cambio": "El aviso de Yala web ya no habla de «la nube de Yala» y dice en los 13 idiomas lo mismo que en español.",
+  "por_que": "El texto se había quedado atrás en otros idiomas.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con Yala en inglés, abre Ajustes › Yala web y lee el aviso.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1268-1",
+  "pr": 1268,
+  "titulo": "En inglés, el mes de las gráficas con mayúscula",
+  "area": "Estadísticas",
+  "seccion": "ambos",
+  "tipo": "visual",
+  "ruta": "Tendencias, Panel, flujo de caja y demás gráficas por meses",
+  "que_cambio": "Con la app en inglés, el eje y el globo de las gráficas por meses dicen «Oct 2024» en vez de «oct 2024». En español y los demás idiomas, igual que antes.",
+  "por_que": "En inglés los meses van con mayúscula.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con Yala en inglés, abre Estadísticas › Tendencias por meses.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1272-1",
+  "pr": 1272,
+  "titulo": "Dividir una boleta: «Entre todos» es toda la mesa",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Compartido › Dividir una boleta › Personalizado",
+  "que_cambio": "Lo marcado «Entre todos» se reparte entre todas las personas de «¿Entre quiénes?», también cuando otra línea va a una sola. Antes, con una sola persona nombrada en la frase, todo lo compartido se le cargaba a ella y los demás quedaban en S/ 0. Vale para la frase escrita o dictada, la revisión, el resultado y la imagen para compartir; la propina «a partes iguales» también.",
+  "por_que": "El reparto dejaba a casi todos en cero.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con tú, Nero y otra persona, escribe «Nero paga el ceviche y el resto entre todos» y toca «Repartir»: los tres pagan su parte y Nero, además, el ceviche.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1273-1",
+  "pr": 1273,
+  "titulo": "Grupos con Google: «Solo crear mi cuenta» ya entra",
+  "area": "Grupos",
+  "seccion": "nuevo",
+  "tipo": "arreglo",
+  "ruta": "Bienvenida › Dividir gastos con amigos › Entrar con Google",
+  "que_cambio": "Un usuario nuevo que entra a Grupos con Google y elige «Solo crear mi cuenta» o «Crear mi primer grupo» entra en segundos. Antes, «Conecta tu cuenta» se quedaba girando para siempre. Si el servidor tarda más de 20 s, sale el mensaje de error y reintentar no vuelve a pedir Google.",
+  "por_que": "Quien llegaba por Grupos con Google no podía entrar.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con una cuenta de Google sin Yala: bienvenida › Dividir gastos con amigos › Entrar con Google › Solo crear mi cuenta.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+ },
+ {
+  "id": "1275-1",
+  "pr": 1275,
+  "titulo": "Los gastos de grupo traídos al activar Yala completo ya no cambian después",
+  "area": "Bienvenida y cuenta",
+  "seccion": "existente",
+  "tipo": "arreglo",
+  "ruta": "Solo Grupos › Activar Yala completo › ¿Traemos tus gastos de grupo? › Sí",
+  "que_cambio": "Al terminar la activación, lo que pagaste tú va a la Bandeja para que elijas la cuenta y lo que pagaron otros queda como tu parte en «Grupos». Antes se veía bien justo al activar, pero al volver a entrar o en otro teléfono esos gastos salían de tus finanzas, el saldo cambiaba y aparecían en la Bandeja.",
+  "por_que": "El teléfono que activaba enseñaba otra cosa que los demás.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Desde solo Grupos con gastos, activa Yala completo, trae los gastos de grupo, cierra sesión y vuelve a entrar: deben verse igual.",
+  "orden": 0,
+  "build": "15",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
  }
 ]

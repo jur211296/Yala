@@ -1,4 +1,4 @@
-# Guía de novedades 2.3 (TestFlight 2.3 (14))
+# Guía de novedades 2.3 (TestFlight 2.3 (15))
 
 Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (13) de
 TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr
@@ -191,3 +191,14 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
 - **Recorridos:** el del usuario antiguo suma 5 pasos (boleta dictada con «el negro», boleta sin grupos, volver a la
   cuenta sin Primeros pasos, logo propio y un aviso en otra moneda); el del nuevo, 1 (el recibo de ejemplo).
 - **Script:** `actualizar_2026_12_01_build14.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 1-dic-2026, noche (TestFlight 2.3 (15))
+
+- **Alcance:** los PR mergeados en `2.3` desde el corte de la 2.3 (14) hasta el de la 2.3 (15) (merge de #1272).
+  Entraron todos los que Jürgen pidió esperar: #1272, #1273 y #1275.
+- **Delta:** `delta_2026_12_01_build15.json`, 12 ítems nuevos de 9 PR, 2 cambios (los dos de #1253 pasan de «Aún no en
+  TestFlight» a la 15) y 8 PR descartados por no cambiar nada que el usuario vea. Los ítems de idiomas van en el área
+  «Ajustes y Pro», porque la plantilla no tiene un área propia de idiomas.
+- **iCloud:** la build 15 no escribe campos nuevos; Producción de `yala` y `yala_dev` tiene todos los campos de
+  desarrollo (`cktool export-schema`, 1-dic). Ningún PR de la build toca modelos.
+- **Script:** `actualizar_2026_12_01_build15.py` aplica el delta (ya aplicado; no se repite).
