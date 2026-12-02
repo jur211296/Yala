@@ -137,6 +137,7 @@
 - [La decisión vive en la nota de la card](feedback_la_decision_vive_en_la_nota_de_la_card.md) — `listar --json` no trae `note`: `tablero ver` antes de lanzar.
 - [Agentes en paralelo: textos por JSON](feedback_agentes_en_paralelo_merge_de_textos.md) — textos como JSON + script, no `union`; el barrido cazó 6 defectos que no ven.
 - [Prefs del simulador y NavigationLink](reference_simulador_prefs_y_navigationlink.md) — plist con el simulador apagado; axe no abre un link en hoja.
+- [Prefs por argumento de lanzamiento](reference_prefs_por_argumento_de_lanzamiento.md) — `simctl spawn defaults` no llega a la app; `-clave valor` + `--console-pty`.
 - [axe no ve las hojas](feedback_axe_no_ve_las_hojas.md) — árbol de debajo; filas de List con el tap de MCP.
 - [Plegar la lista de un split en el iPad](reference_plegar_la_lista_de_un_split_en_el_ipad.md) — `ToggleSideBar` abre la barra de páginas; la lista se pliega por «Ocultar barra lateral».
 - [Línea de tiempo de una activación](reference_linea_de_tiempo_de_una_activacion.md) — AE por instalación + `cloudMigrationStep`; el `gt_30s` del export no es duración.
