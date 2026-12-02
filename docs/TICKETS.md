@@ -46,6 +46,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (231)
 
 | id | status | path |
+| 2026-12-02-analisis-flotante-vs-botones-hero | backlog | tickets/backlog/2026-12-02-analisis-flotante-vs-botones-hero.md |
 | 2026-12-01-barrido-qa-2-3-final-antes-build-16 | done | tickets/done/2026-12-01-barrido-qa-2-3-final-antes-build-16.md |
 | 2026-12-01-dividir-boleta-entre-todos-a-todos | done | tickets/done/2026-12-01-dividir-boleta-entre-todos-a-todos.md |
 | 2026-12-01-lote-bugs-barrido-build-15 | done | tickets/done/2026-12-01-lote-bugs-barrido-build-15.md |
