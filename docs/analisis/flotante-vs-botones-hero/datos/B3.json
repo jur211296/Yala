@@ -1,0 +1,1217 @@
+[
+ {
+  "escenario": "E1",
+  "pantalla": "Panel",
+  "hora": "08:55:17",
+  "dur_s": 2.19,
+  "hilo_ms": 839,
+  "hilo_pct": 38.4,
+  "fotogramas": 124,
+  "pasadas_mediana": 36.5,
+  "pasadas_max": 58,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 1,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 33,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    325
+   ],
+   [
+    "sistema: commit de Core Animation",
+    179
+   ],
+   [
+    "sistema: scroll",
+    111
+   ],
+   [
+    "sistema: cristal",
+    83
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    81
+   ],
+   [
+    "ls",
+    5
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Registros",
+  "hora": "08:55:23",
+  "dur_s": 2.09,
+  "hilo_ms": 854,
+  "hilo_pct": 40.8,
+  "fotogramas": 107,
+  "pasadas_mediana": 19,
+  "pasadas_max": 49,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 3,
+  "tirones_ms": 50,
+  "peor_ms": 17,
+  "tirones_app": 3,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    352
+   ],
+   [
+    "sistema: commit de Core Animation",
+    274
+   ],
+   [
+    "sistema: scroll",
+    85
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    61
+   ],
+   [
+    "sistema: cristal",
+    33
+   ],
+   [
+    "ls",
+    3
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Est-Resumen",
+  "hora": "08:55:34",
+  "dur_s": 2.35,
+  "hilo_ms": 2351,
+  "hilo_pct": 100.0,
+  "fotogramas": 50,
+  "pasadas_mediana": 2.0,
+  "pasadas_max": 2,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 0,
+  "tirones_ms": 0,
+  "peor_ms": 0,
+  "tirones_app": 0,
+  "termico": "Nominal",
+  "top": [
+   [
+    "specialized static BudgetsViewModel.filterTransactions",
+    1238
+   ],
+   [
+    "Budget.spendingAccountIDs",
+    322
+   ],
+   [
+    "LiveBalanceCalculator.SumaSaldoVivo.sumar",
+    128
+   ],
+   [
+    "static FinancialScoreCalculator.lastRecordDate",
+    108
+   ],
+   [
+    "specialized HeroBucketsCalculator.Accumulator.add<A>",
+    103
+   ],
+   [
+    "specialized static TransactionClassificationLogic.isIncome",
+    75
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Est-Tendencias",
+  "hora": "08:55:43",
+  "dur_s": 2.25,
+  "hilo_ms": 1410,
+  "hilo_pct": 62.8,
+  "fotogramas": 134,
+  "pasadas_mediana": 34.0,
+  "pasadas_max": 69,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 33,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    163
+   ],
+   [
+    "sistema: commit de Core Animation",
+    106
+   ],
+   [
+    "sistema: scroll",
+    65
+   ],
+   [
+    "esperando (mach_msg)",
+    65
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    48
+   ],
+   [
+    "libobjcMsgSend7.dylib: objc_msgSend",
+    36
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Est-Distribucion",
+  "hora": "08:55:49",
+  "dur_s": 2.23,
+  "hilo_ms": 1032,
+  "hilo_pct": 46.2,
+  "fotogramas": 121,
+  "pasadas_mediana": 35,
+  "pasadas_max": 55,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 3,
+  "tirones_ms": 50,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Nominal",
+  "top": [
+   [
+    "sistema: commit de Core Animation",
+    160
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    103
+   ],
+   [
+    "sistema: scroll",
+    99
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    55
+   ],
+   [
+    "esperando (mach_msg)",
+    51
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    26
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Presupuestos",
+  "hora": "08:56:00",
+  "dur_s": 2.28,
+  "hilo_ms": 1181,
+  "hilo_pct": 51.9,
+  "fotogramas": 129,
+  "pasadas_mediana": 29,
+  "pasadas_max": 43,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 3,
+  "tirones_ms": 67,
+  "peor_ms": 33,
+  "tirones_app": 3,
+  "termico": "Nominal",
+  "top": [
+   [
+    "sistema: commit de Core Animation",
+    87
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    79
+   ],
+   [
+    "sistema: scroll",
+    74
+   ],
+   [
+    "esperando (mach_msg)",
+    69
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    53
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    47
+   ]
+  ]
+ },
+ {
+  "escenario": "E1",
+  "pantalla": "Pagos",
+  "hora": "08:56:09",
+  "dur_s": 2.15,
+  "hilo_ms": 841,
+  "hilo_pct": 39.2,
+  "fotogramas": 124,
+  "pasadas_mediana": 27.5,
+  "pasadas_max": 40,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 1,
+  "tirones_ms": 17,
+  "peor_ms": 17,
+  "tirones_app": 1,
+  "termico": "Nominal",
+  "top": [
+   [
+    "sistema: commit de Core Animation",
+    156
+   ],
+   [
+    "sistema: scroll",
+    154
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    139
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    74
+   ],
+   [
+    "esperando (mach_msg)",
+    31
+   ],
+   [
+    "libobjcMsgSend7.dylib: objc_msgSend",
+    12
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Panel",
+  "hora": "08:56:12",
+  "dur_s": 1.36,
+  "hilo_ms": 1090,
+  "hilo_pct": 80.2,
+  "fotogramas": 81,
+  "pasadas_mediana": 47,
+  "pasadas_max": 77,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 35,
+  "scroll_aviso_ms": 0,
+  "tirones": 6,
+  "tirones_ms": 100,
+  "peor_ms": 17,
+  "tirones_app": 5,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    408
+   ],
+   [
+    "sistema: commit de Core Animation",
+    139
+   ],
+   [
+    "sistema: cristal",
+    63
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    46
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    27
+   ],
+   [
+    "sistema: scroll",
+    27
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Registros",
+  "hora": "08:56:14",
+  "dur_s": 1.35,
+  "hilo_ms": 1334,
+  "hilo_pct": 99.0,
+  "fotogramas": 81,
+  "pasadas_mediana": 33,
+  "pasadas_max": 65,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 282,
+  "scroll_aviso_ms": 0,
+  "tirones": 1,
+  "tirones_ms": 17,
+  "peor_ms": 17,
+  "tirones_app": 1,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    284
+   ],
+   [
+    "LiveBalanceCalculator.SumaSaldoVivo.sumar",
+    269
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    147
+   ],
+   [
+    "Account.sumsInBalance.getter",
+    129
+   ],
+   [
+    "closure #2 in RecordsViewModel.applyFilters",
+    111
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    53
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Panel",
+  "hora": "08:56:15",
+  "dur_s": 1.35,
+  "hilo_ms": 1330,
+  "hilo_pct": 98.6,
+  "fotogramas": 81,
+  "pasadas_mediana": 32,
+  "pasadas_max": 74,
+  "botones_ms": 2,
+  "cuerpo_dueno_ms": 292,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 33,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    309
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    197
+   ],
+   [
+    "closure #2 in RecordsViewModel.applyFilters",
+    188
+   ],
+   [
+    "Account.keepsHistory.getter",
+    75
+   ],
+   [
+    "closure #2 in RecordsQuickFilterBar.categoryLabel.getter",
+    54
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    54
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Registros",
+  "hora": "08:56:17",
+  "dur_s": 1.41,
+  "hilo_ms": 1406,
+  "hilo_pct": 99.4,
+  "fotogramas": 85,
+  "pasadas_mediana": 38,
+  "pasadas_max": 65,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 289,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 33,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Nominal",
+  "top": [
+   [
+    "LiveBalanceCalculator.SumaSaldoVivo.sumar",
+    276
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    270
+   ],
+   [
+    "Account.sumsInBalance.getter",
+    138
+   ],
+   [
+    "closure #2 in RecordsViewModel.applyFilters",
+    134
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    102
+   ],
+   [
+    "Account.keepsHistory.getter",
+    63
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Panel",
+  "hora": "08:56:18",
+  "dur_s": 1.38,
+  "hilo_ms": 1164,
+  "hilo_pct": 84.5,
+  "fotogramas": 83,
+  "pasadas_mediana": 23,
+  "pasadas_max": 57,
+  "botones_ms": 1,
+  "cuerpo_dueno_ms": 58,
+  "scroll_aviso_ms": 0,
+  "tirones": 7,
+  "tirones_ms": 117,
+  "peor_ms": 17,
+  "tirones_app": 6,
+  "termico": "Nominal",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    417
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    113
+   ],
+   [
+    "sistema: commit de Core Animation",
+    105
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    56
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    44
+   ],
+   [
+    "sistema: cristal",
+    41
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Registros",
+  "hora": "08:56:20",
+  "dur_s": 1.36,
+  "hilo_ms": 1347,
+  "hilo_pct": 99.3,
+  "fotogramas": 81,
+  "pasadas_mediana": 36,
+  "pasadas_max": 65,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 310,
+  "scroll_aviso_ms": 0,
+  "tirones": 1,
+  "tirones_ms": 17,
+  "peor_ms": 17,
+  "tirones_app": 1,
+  "termico": "Nominal",
+  "top": [
+   [
+    "LiveBalanceCalculator.SumaSaldoVivo.sumar",
+    290
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    214
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    155
+   ],
+   [
+    "Account.sumsInBalance.getter",
+    153
+   ],
+   [
+    "closure #2 in RecordsViewModel.applyFilters",
+    113
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    55
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Tendencias",
+  "hora": "08:56:28",
+  "dur_s": 1.36,
+  "hilo_ms": 737,
+  "hilo_pct": 54.4,
+  "fotogramas": 83,
+  "pasadas_mediana": 46,
+  "pasadas_max": 70,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 3,
+  "tirones_ms": 150,
+  "peor_ms": 117,
+  "tirones_app": 2,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    209
+   ],
+   [
+    "sistema: commit de Core Animation",
+    118
+   ],
+   [
+    "sistema: cristal",
+    60
+   ],
+   [
+    "sistema: scroll",
+    48
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    27
+   ],
+   [
+    "esperando (mach_msg)",
+    17
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Distribución",
+  "hora": "08:56:31",
+  "dur_s": 1.37,
+  "hilo_ms": 956,
+  "hilo_pct": 69.8,
+  "fotogramas": 80,
+  "pasadas_mediana": 39.0,
+  "pasadas_max": 57,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 1,
+  "scroll_aviso_ms": 0,
+  "tirones": 7,
+  "tirones_ms": 117,
+  "peor_ms": 17,
+  "tirones_app": 6,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    108
+   ],
+   [
+    "sistema: commit de Core Animation",
+    92
+   ],
+   [
+    "sistema: scroll",
+    35
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    35
+   ],
+   [
+    "esperando (mach_msg)",
+    33
+   ],
+   [
+    "sistema: cristal",
+    27
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Resumen",
+  "hora": "08:56:33",
+  "dur_s": 1.35,
+  "hilo_ms": 898,
+  "hilo_pct": 66.4,
+  "fotogramas": 82,
+  "pasadas_mediana": 40.0,
+  "pasadas_max": 59,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 1,
+  "scroll_aviso_ms": 0,
+  "tirones": 4,
+  "tirones_ms": 67,
+  "peor_ms": 17,
+  "tirones_app": 4,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    101
+   ],
+   [
+    "sistema: commit de Core Animation",
+    90
+   ],
+   [
+    "esperando (mach_msg)",
+    44
+   ],
+   [
+    "sistema: scroll",
+    35
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    35
+   ],
+   [
+    "sistema: cristal",
+    27
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Tendencias",
+  "hora": "08:56:35",
+  "dur_s": 1.43,
+  "hilo_ms": 892,
+  "hilo_pct": 62.2,
+  "fotogramas": 87,
+  "pasadas_mediana": 45,
+  "pasadas_max": 62,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 33,
+  "peor_ms": 17,
+  "tirones_app": 2,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    188
+   ],
+   [
+    "sistema: commit de Core Animation",
+    95
+   ],
+   [
+    "esperando (mach_msg)",
+    41
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    30
+   ],
+   [
+    "sistema: cristal",
+    29
+   ],
+   [
+    "sistema: scroll",
+    28
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Distribución",
+  "hora": "08:56:37",
+  "dur_s": 1.37,
+  "hilo_ms": 808,
+  "hilo_pct": 59.0,
+  "fotogramas": 81,
+  "pasadas_mediana": 37,
+  "pasadas_max": 57,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 1,
+  "scroll_aviso_ms": 0,
+  "tirones": 4,
+  "tirones_ms": 67,
+  "peor_ms": 17,
+  "tirones_app": 4,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    106
+   ],
+   [
+    "sistema: commit de Core Animation",
+    105
+   ],
+   [
+    "sistema: scroll",
+    42
+   ],
+   [
+    "sistema: cristal",
+    34
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    31
+   ],
+   [
+    "esperando (mach_msg)",
+    29
+   ]
+  ]
+ },
+ {
+  "escenario": "E2",
+  "pantalla": "Chip-Resumen",
+  "hora": "08:56:39",
+  "dur_s": 1.37,
+  "hilo_ms": 888,
+  "hilo_pct": 65.1,
+  "fotogramas": 82,
+  "pasadas_mediana": 37.0,
+  "pasadas_max": 63,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 6,
+  "tirones_ms": 100,
+  "peor_ms": 17,
+  "tirones_app": 5,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    104
+   ],
+   [
+    "sistema: commit de Core Animation",
+    91
+   ],
+   [
+    "sistema: scroll",
+    36
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    35
+   ],
+   [
+    "esperando (mach_msg)",
+    31
+   ],
+   [
+    "sistema: cristal",
+    25
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Pagos",
+  "hora": "08:56:42",
+  "dur_s": 1.7,
+  "hilo_ms": 895,
+  "hilo_pct": 52.6,
+  "fotogramas": 86,
+  "pasadas_mediana": 30.0,
+  "pasadas_max": 36,
+  "botones_ms": 1,
+  "cuerpo_dueno_ms": 29,
+  "scroll_aviso_ms": 0,
+  "tirones": 1,
+  "tirones_ms": 33,
+  "peor_ms": 33,
+  "tirones_app": 1,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    183
+   ],
+   [
+    "sistema: commit de Core Animation",
+    172
+   ],
+   [
+    "sistema: scroll",
+    59
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    49
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    33
+   ],
+   [
+    "DetailContainerViewModel.computeTransactionDateRange",
+    27
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Resumen",
+  "hora": "08:56:46",
+  "dur_s": 1.63,
+  "hilo_ms": 1016,
+  "hilo_pct": 62.2,
+  "fotogramas": 82,
+  "pasadas_mediana": 46.0,
+  "pasadas_max": 56,
+  "botones_ms": 1,
+  "cuerpo_dueno_ms": 30,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 267,
+  "peor_ms": 150,
+  "tirones_app": 1,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    231
+   ],
+   [
+    "sistema: commit de Core Animation",
+    115
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    50
+   ],
+   [
+    "esperando (mach_msg)",
+    48
+   ],
+   [
+    "sistema: scroll",
+    37
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    25
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Pagos",
+  "hora": "08:56:50",
+  "dur_s": 1.72,
+  "hilo_ms": 1016,
+  "hilo_pct": 59.2,
+  "fotogramas": 78,
+  "pasadas_mediana": 32.0,
+  "pasadas_max": 36,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 27,
+  "scroll_aviso_ms": 0,
+  "tirones": 4,
+  "tirones_ms": 300,
+  "peor_ms": 250,
+  "tirones_app": 3,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    217
+   ],
+   [
+    "sistema: commit de Core Animation",
+    70
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    48
+   ],
+   [
+    "sistema: scroll",
+    45
+   ],
+   [
+    "esperando (mach_msg)",
+    33
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    32
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Resumen",
+  "hora": "08:56:54",
+  "dur_s": 1.71,
+  "hilo_ms": 1041,
+  "hilo_pct": 60.8,
+  "fotogramas": 80,
+  "pasadas_mediana": 43.0,
+  "pasadas_max": 59,
+  "botones_ms": 1,
+  "cuerpo_dueno_ms": 30,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 267,
+  "peor_ms": 250,
+  "tirones_app": 1,
+  "termico": "Fair",
+  "top": [
+   [
+    "sistema: commit de Core Animation",
+    164
+   ],
+   [
+    "SwiftUI: actualizar el grafo",
+    139
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    48
+   ],
+   [
+    "esperando (mach_msg)",
+    41
+   ],
+   [
+    "sistema: scroll",
+    28
+   ],
+   [
+    "sistema: cristal",
+    25
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Pagos",
+  "hora": "08:56:57",
+  "dur_s": 1.73,
+  "hilo_ms": 930,
+  "hilo_pct": 53.7,
+  "fotogramas": 85,
+  "pasadas_mediana": 31,
+  "pasadas_max": 35,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 29,
+  "scroll_aviso_ms": 0,
+  "tirones": 5,
+  "tirones_ms": 333,
+  "peor_ms": 150,
+  "tirones_app": 3,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    196
+   ],
+   [
+    "sistema: commit de Core Animation",
+    164
+   ],
+   [
+    "sistema: scroll",
+    60
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    49
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    32
+   ],
+   [
+    "esperando (mach_msg)",
+    29
+   ]
+  ]
+ },
+ {
+  "escenario": "E3",
+  "pantalla": "Resumen",
+  "hora": "08:57:01",
+  "dur_s": 1.69,
+  "hilo_ms": 1128,
+  "hilo_pct": 66.6,
+  "fotogramas": 84,
+  "pasadas_mediana": 42.0,
+  "pasadas_max": 59,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 29,
+  "scroll_aviso_ms": 0,
+  "tirones": 7,
+  "tirones_ms": 367,
+  "peor_ms": 150,
+  "tirones_app": 4,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    184
+   ],
+   [
+    "sistema: commit de Core Animation",
+    161
+   ],
+   [
+    "closure #1 in SessionState.installAccountLinesSource",
+    50
+   ],
+   [
+    "esperando (mach_msg)",
+    37
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    32
+   ],
+   [
+    "sistema: scroll",
+    32
+   ]
+  ]
+ },
+ {
+  "escenario": "E4",
+  "pantalla": "Panel",
+  "hora": "08:57:07",
+  "dur_s": 14.13,
+  "hilo_ms": 8735,
+  "hilo_pct": 61.8,
+  "fotogramas": 657,
+  "pasadas_mediana": 37,
+  "pasadas_max": 53,
+  "botones_ms": 1,
+  "cuerpo_dueno_ms": 5,
+  "scroll_aviso_ms": 1,
+  "tirones": 30,
+  "tirones_ms": 667,
+  "peor_ms": 67,
+  "tirones_app": 27,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    1215
+   ],
+   [
+    "sistema: commit de Core Animation",
+    636
+   ],
+   [
+    "esperando (mach_msg)",
+    367
+   ],
+   [
+    "libobjcMsgSend.dylib: objc_msgSend",
+    338
+   ],
+   [
+    "sistema: cristal",
+    322
+   ],
+   [
+    "libobjcMsgSend7.dylib: objc_msgSend",
+    206
+   ]
+  ]
+ },
+ {
+  "escenario": "E4",
+  "pantalla": "Registros",
+  "hora": "08:57:26",
+  "dur_s": 14.07,
+  "hilo_ms": 5346,
+  "hilo_pct": 38.0,
+  "fotogramas": 444,
+  "pasadas_mediana": 35.0,
+  "pasadas_max": 55,
+  "botones_ms": 0,
+  "cuerpo_dueno_ms": 0,
+  "scroll_aviso_ms": 0,
+  "tirones": 2,
+  "tirones_ms": 67,
+  "peor_ms": 50,
+  "tirones_app": 2,
+  "termico": "Fair",
+  "top": [
+   [
+    "SwiftUI: actualizar el grafo",
+    1600
+   ],
+   [
+    "sistema: commit de Core Animation",
+    815
+   ],
+   [
+    "sistema: cristal",
+    439
+   ],
+   [
+    "sistema: scroll",
+    331
+   ],
+   [
+    "sistema: ciclo de pantalla",
+    289
+   ],
+   [
+    "esperando (mach_msg)",
+    136
+   ]
+  ]
+ }
+]
