@@ -1,4 +1,4 @@
-# Guía de novedades 2.3 (TestFlight 2.3 (15))
+# Guía de novedades 2.3 (TestFlight 2.3 (16))
 
 Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (13) de
 TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr
@@ -202,3 +202,14 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
 - **iCloud:** la build 15 no escribe campos nuevos; Producción de `yala` y `yala_dev` tiene todos los campos de
   desarrollo (`cktool export-schema`, 1-dic). Ningún PR de la build toca modelos.
 - **Script:** `actualizar_2026_12_01_build15.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 2-dic-2026, madrugada (TestFlight 2.3 (16))
+
+- **Alcance:** los PR mergeados en `2.3` desde el corte de la 2.3 (15) hasta el de la 2.3 (16) (merge de #1278, el lote
+  de cuatro bugs del barrido). Es la última build antes de producción.
+- **Delta:** `delta_2026_12_01_build16.json`, 4 ítems nuevos de #1278 (Temas en «Sistema», propina pedida, Grupos tras
+  reabrir y «entre todos» en un gasto de grupo desde un recibo) y 3 PR descartados por no cambiar la app.
+- **iCloud:** la build 16 no escribe campos nuevos; Producción de `yala` y `yala.groups` tiene los mismos campos que
+  desarrollo (`cktool export-schema`, 1-dic, 23:51). La instantánea de Grupos del repo sigue con los dos campos de
+  `SplitMember` que ningún código usa.
+- **Script:** `actualizar_2026_12_01_build16.py` aplica el delta (ya aplicado; no se repite).
