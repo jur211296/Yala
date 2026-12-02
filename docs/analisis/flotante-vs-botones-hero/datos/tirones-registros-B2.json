@@ -1,0 +1,72 @@
+[
+ {
+  "ventana": "E1:Registros",
+  "t": 0.666,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 27,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 10,
+  "commit": 6
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.783,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 43,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 13,
+  "commit": 14
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.816,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 32,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 7,
+  "commit": 8
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 1.533,
+  "ms": 17,
+  "desc": "",
+  "hilo_ms": 44,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 16,
+  "commit": 19
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 1.549,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 34,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 10,
+  "commit": 19
+ }
+]

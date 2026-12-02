@@ -1,0 +1,72 @@
+[
+ {
+  "ventana": "E1:Registros",
+  "t": 0.115,
+  "ms": 33,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 67,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 26,
+  "transicion": 15,
+  "commit": 9
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.765,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 46,
+  "flotante": 0,
+  "cristal": 1,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 13,
+  "commit": 15
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.932,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 36,
+  "flotante": 0,
+  "cristal": 1,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 15,
+  "commit": 14
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.949,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 31,
+  "flotante": 0,
+  "cristal": 1,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 9,
+  "commit": 10
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 1.816,
+  "ms": 133,
+  "desc": "Potentially expensive app update(s), Potentially expensive render, 36 offscreen passes)",
+  "hilo_ms": 153,
+  "flotante": 0,
+  "cristal": 1,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 26,
+  "transicion": 8,
+  "commit": 16
+ }
+]
