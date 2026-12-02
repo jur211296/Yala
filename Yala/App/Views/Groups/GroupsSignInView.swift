@@ -79,8 +79,13 @@ struct GroupsSignInView: View {
     /// tiene que relanzarla.
     @State private var didStartPreselected = false
     @State private var signInFailed = false
-    /// Task del SIWA en vuelo — se cancela al desmontar (nace de un callback, no de `.task`).
-    @State private var signInTask: Task<Void, Never>?
+    /// La tarea del inicio de sesión en vuelo y quién decide cancelarla (nace de un callback, no de `.task`). Ya no la
+    /// cancela cualquier `onDisappear`: medido en el iPhone 14 el 2026-12-01, la hoja desaparece y reaparece en 7 ms al
+    /// presentarse con el proveedor elegido en la vitrina, y ese parpadeo dejaba «Conecta tu cuenta» girando sin fin.
+    @State private var taskOwner = GroupsSignInTaskOwner()
+    /// El origen de la sesión que se abrió en esta hoja (o que ya estaba). Lo conserva el reintento tras un error con la
+    /// sesión ya viva, que no vuelve a firmar: solo vuelve a descubrir.
+    @State private var liveSessionOrigin: SessionOrigin?
 
     var body: some View {
         NavigationStack {
@@ -173,12 +178,18 @@ struct GroupsSignInView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    YalaToolbarTextButton(L10n.Common.cancel) { dismiss() }
-                        .accessibilityIdentifier("groups_signin_cancel")
+                    YalaToolbarTextButton(L10n.Common.cancel) {
+                        // Cancelar corta en el acto: esperar al plazo del parpadeo dejaría que un inicio de sesión que
+                        // aterrizara en ese rato avisara al productor como bueno con la hoja ya cerrándose.
+                        taskOwner.cancel()
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("groups_signin_cancel")
                 }
             }
         }
         .onAppear {
+            taskOwner.appeared()
             // Belt del productor: con sesión viva la vista nunca debió presentarse — cerrar
             // y continuar (jamás re-ofrecer sign-in con sesión).
             //
@@ -191,22 +202,18 @@ struct GroupsSignInView: View {
                 // un viaje de red con los dos botones y el «Cancelar» tapeables: un tap en Apple firmaría
                 // ENCIMA de una sesión viva, y un tap en Cancelar mataría el Task y el productor trataría
                 // como cancelada una sesión que era buena.
-                isSigningIn = true
-                signInTask?.cancel()
-                signInTask = Task { @MainActor in
-                    let destino = await resolveDestination()
-                    guard !Task.isCancelled else { return }
-                    isSigningIn = false
-                    onAuthenticated(destino, .alreadyOpen)
-                }
+                //
+                // Con un inicio de sesión ya en vuelo no se arranca otro: es la hoja que reaparece tras el parpadeo con la
+                // sesión recién abierta AQUÍ, y relanzar la tarea la avisaría como `.alreadyOpen`.
+                guard !isSigningIn else { return }
+                resumeAlreadyOpenSession()
             } else if let preselectedProvider, !didStartPreselected {
                 didStartPreselected = true
                 startSignIn(provider: preselectedProvider)
             }
         }
         .onDisappear {
-            signInTask?.cancel()
-            signInTask = nil
+            taskOwner.disappeared()
         }
     }
 
@@ -215,19 +222,25 @@ struct GroupsSignInView: View {
     /// llega TIPADO (`.cancelled`) → botón de vuelta SIN mensaje de error; fallo real → error visible.
     private func startSignIn(provider: CloudSignInProvider) {
         guard !isSigningIn else { return }
+        // Reintento tras un error con la sesión YA abierta (el descubrimiento no volvió a tiempo): no se firma otra vez
+        // encima de una sesión viva, se vuelve a descubrir con el origen que tenía. La que ya estaba al abrir la hoja
+        // vuelve por el cinturón; la que se abrió AQUÍ, por este mismo camino sin la firma.
+        if CloudAuthService.shared.hasSession, liveSessionOrigin == .alreadyOpen {
+            return resumeAlreadyOpenSession()
+        }
+        let signsIn = !CloudAuthService.shared.hasSession
         isSigningIn = true
         signInFailed = false
-        signInTask?.cancel()
-        signInTask = Task { @MainActor in
+        taskOwner.start {
             do {
-                try await CloudAuthService.shared.signIn(with: provider)
-                guard !Task.isCancelled else { return }
+                if signsIn {
+                    try await CloudAuthService.shared.signIn(with: provider)
+                    guard !Task.isCancelled else { return }
+                }
                 // [I] · el descubrimiento va DENTRO de este Task, antes de avisar al productor. Fuera
                 // —en el closure del callback— habría carrera: el `onDismiss` del sheet corre en cuanto
                 // `showGroupsSignIn` baja, y llegaría al ruteo con el destino todavía sin resolver.
-                let destino = await resolveDestination()
-                guard !Task.isCancelled else { return }
-                isSigningIn = false
+                guard let destino = await discoverWithCeiling(origin: .signedInHere) else { return }
                 onAuthenticated(destino, .signedInHere)
             } catch CloudAuthError.cancelled {
                 guard !Task.isCancelled else { return }
@@ -242,6 +255,37 @@ struct GroupsSignInView: View {
             }
         }
     }
+
+    /// El cinturón: la sesión ya estaba al abrir la hoja (o es la de un reintento de ese mismo caso). Descubre y avisa
+    /// con `.alreadyOpen`, sin ofrecer los botones mientras tanto.
+    private func resumeAlreadyOpenSession() {
+        isSigningIn = true
+        signInFailed = false
+        taskOwner.start {
+            guard let destino = await discoverWithCeiling(origin: .alreadyOpen) else { return }
+            onAuthenticated(destino, .alreadyOpen)
+        }
+    }
+
+    /// Con la sesión viva: descubre el destino con techo. **Si el descubrimiento no vuelve a tiempo, la hoja sale con el
+    /// error reintentable** en vez de girar para siempre (encargo del 2026-12-01), y devuelve `nil`; también con la tarea
+    /// cancelada. Reintentar no vuelve a firmar.
+    private func discoverWithCeiling(origin: SessionOrigin) async -> CloudIdentityRoutingLogic.Destination? {
+        liveSessionOrigin = origin
+        let destino = await GroupsSignInCeiling.bounded(GroupsSignInCeiling.discovery) {
+            await resolveDestination()
+        }
+        guard !Task.isCancelled else { return nil }
+        isSigningIn = false
+        guard let destino else {
+            #if DEBUG
+            print("GroupsSignInView: el descubrimiento no volvió en \(GroupsSignInCeiling.discovery)")
+            #endif
+            signInFailed = true
+            return nil
+        }
+        return destino
+    }
 }
 
 // MARK: - Bloque [I] · el descubrimiento
@@ -255,6 +299,8 @@ extension GroupsSignInView {
     /// arranque siguiente. La alternativa —parar el recorrido— dejaría a un invitado sin poder unirse
     /// porque el gateway tosió, y la matriz de escenarios pide justo lo contrario para cualquier [I] sin
     /// red: «error reintentable, sin crear ni borrar nada». Aquí no hay nada que crear ni borrar todavía.
+    /// Lo que no contesta NUNCA —ni respuesta ni error— no llega a esta degradación: lo corta el techo de
+    /// `discoverWithCeiling` (`GroupsSignInCeiling.discovery`) con el error reintentable de la hoja.
     ///
     /// El estado del dispositivo se lee VIVO, en el instante de la decisión: entre montar el sheet y firmar
     /// puede haber terminado un restore de iCloud, y con él aparece una sesión privada que no estaba.
@@ -291,6 +337,109 @@ extension GroupsSignInView {
             // (`StorageMigrationIdentityGateLogic.check`).
             isAssociatedGroupsAccount: GroupsAccountAssociation.shared.isAssociated(
                 sub: userID ?? CloudAuthService.shared.currentUserID))
+    }
+}
+
+// MARK: - La tarea y su techo
+
+/// **Quién cancela el inicio de sesión de la hoja.** Lo cancela «Cancelar» en el acto, o que la hoja deje de verse de
+/// verdad. Un `onDisappear` seguido de un `onAppear` dentro de `disappearGrace` es un parpadeo de la presentación y NO
+/// cancela nada.
+///
+/// Medido en el iPhone 14 (iOS 27.2.1) el 2026-12-01, por el camino de la bienvenida «Dividir gastos con amigos» ›
+/// «Entrar con Google» › «Solo crear mi cuenta»: la hoja hizo `onAppear` → `onDisappear` (7 ms) → `onAppear` (32 ms)
+/// con el mismo `@State`. El `onDisappear` cancelaba la tarea. Google seguía abierto porque su SDK no mira la
+/// cancelación, pero el canje con Supabase salía `NSURLErrorCancelled` y la tarea terminaba sin apagar el indicador.
+/// Con una sesión que sí entraba, terminaba en el `guard !Task.isCancelled` sin avisar a nadie.
+///
+/// Es una clase y no un `@State` de valor porque la espera del plazo la lee DESPUÉS de que la vista pueda haberse ido.
+@MainActor
+final class GroupsSignInTaskOwner {
+    /// Muy por encima del parpadeo medido (~40 ms) y por debajo de lo que tarda en cerrarse una hoja de verdad.
+    nonisolated static let disappearGrace: Duration = .milliseconds(600)
+
+    private(set) var task: Task<Void, Never>?
+    private(set) var isShown = false
+    private var appearances = 0
+    private let grace: Duration
+
+    init(grace: Duration = disappearGrace) {
+        self.grace = grace
+    }
+
+    func appeared() {
+        isShown = true
+        appearances += 1
+    }
+
+    /// Cancela solo si, pasado el plazo, la hoja sigue sin verse y no volvió a aparecer entretanto. Captura `self` fuerte
+    /// a propósito: la hoja cerrada puede soltar su estado antes de que venza el plazo, y la tarea no puede quedarse viva.
+    func disappeared() {
+        isShown = false
+        let seen = appearances
+        let grace = grace
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: grace)
+            } catch {
+                return
+            }
+            guard !self.isShown, self.appearances == seen else { return }
+            self.cancel()
+        }
+    }
+
+    /// Arranca una tarea nueva y cancela la anterior, si la había.
+    func start(_ work: @escaping @MainActor () async -> Void) {
+        task?.cancel()
+        task = Task { @MainActor in await work() }
+    }
+
+    func cancel() {
+        task?.cancel()
+        task = nil
+    }
+}
+
+/// El techo de la espera tras firmar. Lo que corre después de la hoja de Google es red: `GET /account/exists` y, si el
+/// token vence, su renovación. Ninguna de las dos tiene un plazo propio que esta hoja controle.
+@MainActor
+enum GroupsSignInCeiling {
+    /// `exists` contesta en ~1 s (medido el 2026-12-01 contra staging); 20 s es una red muy mala, no una cuenta nueva.
+    nonisolated static let discovery: Duration = .seconds(20)
+
+    /// Devuelve lo que devuelva `work`, o `nil` si vence `ceiling` antes. Con una continuación y no con un `TaskGroup`: el
+    /// grupo esperaría al hijo colgado al cerrarse (regla de `gateway-attest.md`, molde de `GroupsSignInSettle`).
+    static func bounded<T: Sendable>(_ ceiling: Duration,
+                                     _ work: @escaping @MainActor () async -> T) async -> T? {
+        let once = ResumeOnce<T>()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<T?, Never>) in
+            once.continuation = continuation
+            once.timer = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: ceiling)
+                } catch {
+                    return
+                }
+                once.resume(nil)
+            }
+            Task { @MainActor in
+                let value = await work()
+                once.resume(value)
+            }
+        }
+    }
+
+    @MainActor
+    private final class ResumeOnce<T: Sendable> {
+        var continuation: CheckedContinuation<T?, Never>?
+        var timer: Task<Void, Never>?
+        func resume(_ value: T?) {
+            timer?.cancel()
+            timer = nil
+            continuation?.resume(returning: value)
+            continuation = nil
+        }
     }
 }
 
