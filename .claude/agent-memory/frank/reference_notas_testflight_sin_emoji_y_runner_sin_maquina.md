@@ -17,3 +17,8 @@ Medido el 30-nov-2026 al subir la 2.3 (13):
   `tests` es el agregador: falla sin esa anotación y no cuenta como rojo real. #1237 necesitó cuatro intentos.
 
 Relacionado: [[feedback_rerun_no_recoge_el_arreglo_de_la_base]], [[feedback_upload_ok_no_es_build_aceptado]].
+
+Medido el 2-dic-2026 al subir la 2.3 (16): `asc builds upload --wait --test-notes` sale con exit 0 en cuanto
+App Store Connect **descubre** la build («waiting for processing…»), no cuando la procesa; las notas sí quedan
+cargadas. Deja además un segundo registro de subida en `AWAITING_UPLOAD` sin archivo: no es un fallo. El veredicto
+lo dan `asc builds list` (`VALID`) y `asc builds uploads list` (`COMPLETE`).

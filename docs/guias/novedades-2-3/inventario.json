@@ -9040,8 +9040,8 @@
   "como_probar": "Con una cuenta que solo usa Grupos, toca «Activar Yala completo» y contesta las tres preguntas.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (15): ya está en TestFlight."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1253-2",
@@ -9059,8 +9059,8 @@
   "como_probar": "En un teléfono con Yala 2.2 antes, activa la parte personal desde solo Grupos hasta el final.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Cambia en la 2.3 (15): ya está en TestFlight."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1262-1",
@@ -9078,8 +9078,8 @@
   "como_probar": "Con una cuenta de prueba en la nube: Ajustes › Tu cuenta de Yala › Eliminar mi cuenta, y espera unos segundos en la pantalla siguiente.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1262-2",
@@ -9097,8 +9097,8 @@
   "como_probar": "En Nuevo registro, teclea 1049.50 y mira el botón «Guardar».",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1262-3",
@@ -9116,8 +9116,8 @@
   "como_probar": "Abre la hoja «Categoría» desde Nuevo registro y busca «Supermercados y tiendas».",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1262-4",
@@ -9135,8 +9135,8 @@
   "como_probar": "Reinstala Yala en un teléfono con copia en iCloud, elige traer tus datos y mira la primera pregunta.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1257-1",
@@ -9154,8 +9154,8 @@
   "como_probar": "Pon el iPhone en portugués (Portugal) y abre Registros vacío y la categoría Transporte.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1261-1",
@@ -9173,8 +9173,8 @@
   "como_probar": "Con el iPhone en portugués (Portugal), recorre categorías, Compartido y Ajustes.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1270-1",
@@ -9192,8 +9192,8 @@
   "como_probar": "Cambia el idioma de Yala a inglés (Reino Unido) o español (España) y recorre Panel, Registros y el widget.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1270-2",
@@ -9211,8 +9211,8 @@
   "como_probar": "Con Yala en inglés, abre Ajustes › Yala web y lee el aviso.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1268-1",
@@ -9230,8 +9230,8 @@
   "como_probar": "Con Yala en inglés, abre Estadísticas › Tendencias por meses.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1272-1",
@@ -9249,8 +9249,8 @@
   "como_probar": "Con tú, Nero y otra persona, escribe «Nero paga el ceviche y el resto entre todos» y toca «Repartir»: los tres pagan su parte y Nero, además, el ceviche.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1273-1",
@@ -9268,8 +9268,8 @@
   "como_probar": "Con una cuenta de Google sin Yala: bienvenida › Dividir gastos con amigos › Entrar con Google › Solo crear mi cuenta.",
   "orden": 0,
   "build": "15",
-  "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "nuevo_guia": false,
+  "cambio_guia": ""
  },
  {
   "id": "1275-1",
@@ -9287,7 +9287,83 @@
   "como_probar": "Desde solo Grupos con gastos, activa Yala completo, trae los gastos de grupo, cierra sesión y vuelve a entrar: deben verse igual.",
   "orden": 0,
   "build": "15",
+  "nuevo_guia": false,
+  "cambio_guia": ""
+ },
+ {
+  "id": "1278-1",
+  "pr": 1278,
+  "titulo": "Temas: «Sistema» ya no deja el texto en blanco",
+  "area": "Ajustes y Pro",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Ajustes › Temas › Sistema",
+  "que_cambio": "Con el iPhone en claro y la hoja Temas abierta en un tema oscuro (Liquid Glass u Oscuro), elegir «Sistema» pasa la hoja a claro al momento y el texto se lee sin cerrarla. Antes, la hoja seguía oscura con el texto en blanco sobre fondo claro.",
+  "por_que": "La hoja de Temas no seguía al sistema hasta cerrarla.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con el iPhone en claro y Yala en Liquid Glass: Ajustes › Temas › Sistema, y lee la hoja sin cerrarla.",
+  "orden": 0,
+  "build": "16",
   "nuevo_guia": true,
-  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (15)."
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (16)."
+ },
+ {
+  "id": "1278-2",
+  "pr": 1278,
+  "titulo": "Dividir una boleta: la propina que pides no da aviso de total",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Compartido › Dividir una boleta, y Grupos › Nuevo gasto › Desde un recibo",
+  "que_cambio": "Una propina o servicio que pides en la frase («suma 10 % de propina») o con «+ Propina» ya no dispara «el recibo dice S/ 175 y las líneas suman S/ 192.50». Si un plato se leyó mal, el aviso sigue saliendo.",
+  "por_que": "La app avisaba de un error que no existía.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con una boleta de S/ 175, di o escribe «suma 10 % de propina» y toca Repartir: sale S/ 192.50 sin aviso.",
+  "orden": 0,
+  "build": "16",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (16)."
+ },
+ {
+  "id": "1278-3",
+  "pr": 1278,
+  "titulo": "Grupos: al reabrir Yala se recuerda lo que elegiste",
+  "area": "Bienvenida y cuenta",
+  "seccion": "nuevo",
+  "tipo": "arreglo",
+  "ruta": "Bienvenida › Dividir gastos con amigos › Entrar con Google › Vuelve a abrir Yala",
+  "que_cambio": "Si Yala te pide volver a abrir la app a mitad de la entrada por Grupos, al reabrir sigue con Google sola y, si elegiste «Solo crear mi cuenta», termina en la pregunta de tu nombre. Antes volvía a mostrar los dos botones y podía acabar en «Nuevo grupo».",
+  "por_que": "Reabrir la app hacía repetir lo ya elegido.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "Con Yala recién instalada: Dividir gastos con amigos › Entrar con Google › Solo crear mi cuenta; cuando pida volver a abrir, ciérrala y ábrela.",
+  "orden": 0,
+  "build": "16",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (16)."
+ },
+ {
+  "id": "1278-4",
+  "pr": 1278,
+  "titulo": "Gasto de grupo desde un recibo: «entre todos» es todo el grupo",
+  "area": "Grupos",
+  "seccion": "ambos",
+  "tipo": "arreglo",
+  "ruta": "Grupos › Nuevo gasto › Desde un recibo",
+  "que_cambio": "Lo que dices «entre todos», o eliges así en la revisión, se reparte entre todas las personas del grupo. En un grupo de 3, «el lomo para Ana y el agua entre todos» reparte el agua entre los tres y el lomo a Ana. Antes, Ana pagaba todo. Sin decir «entre todos», se reparte entre los que comieron, como antes.",
+  "por_que": "El reparto le cargaba todo a una persona.",
+  "estado": "listo",
+  "activar": "",
+  "pro": false,
+  "como_probar": "En un grupo de 3, Nuevo gasto › Desde un recibo con «el lomo para Ana y el agua entre todos».",
+  "orden": 0,
+  "build": "16",
+  "nuevo_guia": true,
+  "cambio_guia": "Nuevo en la guía: llegó en la 2.3 (16)."
  }
 ]
