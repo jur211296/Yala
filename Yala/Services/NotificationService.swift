@@ -942,9 +942,17 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let duplicates = NotificationDeduplicationLogic.indicesToDelete(candidates).map { all[$0] }
         guard !duplicates.isEmpty else { return }
         let identifiers = duplicates.flatMap { Self.scheduledRequestIdentifiers(for: $0.id) }
+        let hadChangesBeforeDedup = context.hasChanges
         for duplicate in duplicates {
             context.delete(duplicate)
         }
+        // Lote L07: firmado como mantenimiento de la app, para que el cierre de sesión no lo cuente como un cambio de la
+        // persona (`PrivateSignOutExportGateLogic.appMaintenanceAuthor`).
+        // Solo si el contexto no traía cambios de la persona sin guardar: este `save()` los guardaría firmados y el cierre
+        // de sesión dejaría de contarlos (review del lote L07). Con cambios suyos, el guardado va sin firma, como antes.
+        let previousAuthor = context.author
+        if !hadChangesBeforeDedup { context.author = PrivateSignOutExportGateLogic.appMaintenanceAuthor }
+        defer { context.author = previousAuthor }
         do {
             SaveBreadcrumb.willSave("NotificationService.dedupe")
             try context.save()

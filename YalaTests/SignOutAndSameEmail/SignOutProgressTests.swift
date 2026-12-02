@@ -104,7 +104,8 @@ struct SignOutSwapInFlightWiringTests {
     func relaunchScreen_saysWhatHappened() throws {
         let view = Self.squashed(try Self.source("Yala/App/Views/Settings/SignOutRelaunchView.swift"))
         #expect(view.contains("done: [doneLine]"))
-        #expect(view.contains("AccountDeletionService.shared.phase == .awaitingRelaunch ? L10n.UXCS.relaunchAccountDeleted"))
+        // Desde el lote L07 (2-dic-2026) la línea es un `if` y luego la de la puerta de Grupos; el borrado sigue mandando.
+        #expect(view.contains("if AccountDeletionService.shared.phase == .awaitingRelaunch { return L10n.UXCS.relaunchAccountDeleted }"))
         #expect(view.contains("CloudSessionSignOut.personalMountAttachesMirror ? L10n.UXCS.relaunchAfterSignOutICloud"))
     }
 }

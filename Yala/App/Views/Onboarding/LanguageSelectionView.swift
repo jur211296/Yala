@@ -60,6 +60,8 @@ struct LanguageSelectionView: View {
             // Continue button — fijo abajo, visible con cualquier número de idiomas y tamaño de letra.
             YalaPrimaryButton(L10n.Action.next) {
                 LanguageManager.overrideLanguage = selectedLanguage
+                // Lo eligió la persona: el reinicio de una alta solo-grupos posterior lo conserva (lote L07).
+                LanguageChosenAtEntryMark.record(selectedLanguage)
                 onComplete()
             }
             .accessibilityIdentifier("language_selection_next")

@@ -38,6 +38,15 @@
 //     subcategoría de serie o de sistema; aviso de serie con sus valores de serie). Si la persona lo editó, cuenta.
 //  Un borrado cuenta siempre (salvo de tipos de cambio): no se sabe si lo borrado estaba ya en iCloud.
 //
+//  **Y el mantenimiento que la app hace tras importar** (lote L07, 2-dic-2026; card «Instalación nueva por «Dividir gastos
+//  con amigos»: un minuto de espera y el aviso de que se perderán 82 cambios»). Medido en el iPhone 14 con una instalación
+//  nueva sobre un iCloud con datos: 679 «pendientes», ninguno de la persona (664 copias `tagIDs` reconstruidas, 5 `Tag.id`
+//  reparados, 7 avisos de serie deduplicados, un borrador de un pago programado y su anotación en cuenta y subcategoría).
+//  Tampoco cuentan: las copias CSV y los ids que solo repara la app (`appMaintainedAttributes`), el lado «muchos» de una
+//  relación uno-a-muchos (`oneToManyInverseSides`), las deduplicaciones que la app firma
+//  (`PrivateSignOutExportGateLogic.appMaintenanceAuthor`) y el borrador de un pago programado que nadie tocó. Un borrado
+//  de la persona sigue contando siempre.
+//
 
 import Foundation
 import SwiftData
@@ -81,6 +90,21 @@ enum PersonalExportPendingCounter {
         // Altas y el resto por separado: una alta sin nada después puede ser algo que la app creó sola.
         var inserted: Set<PersistentIdentifier> = []
         var touched: Set<PersistentIdentifier> = []
+        // Lote L07 · lo que borró una deduplicación firmada (`appMaintenanceAuthor`): ni su borrado ni su alta son de la
+        // persona. El alta, aunque fuera de antes, ya no existe; si llegó a iCloud, la deduplicación de los otros
+        // teléfonos la vuelve a quitar.
+        var removedByApp: Set<PersistentIdentifier> = []
+        for transaction in transactions where transaction.author == PrivateSignOutExportGateLogic.appMaintenanceAuthor {
+            for change in transaction.changes {
+                if case .delete = change { removedByApp.insert(change.changedPersistentIdentifier) }
+            }
+        }
+        // Lote L07 · el lado «muchos» de una relación uno-a-muchos (`Account.inboxDrafts`) solo anota lo que cambió en el
+        // otro lado, que ya cuenta por sí mismo. Se lee del esquema, así que una relación nueva entra sola.
+        let inverseSides = oneToManyInverseSides(context: context)
+        #if DEBUG
+        var why: [PersistentIdentifier: String] = [:]
+        #endif
         for transaction in transactions where PrivateSignOutExportGateLogic.isPendingLocalWrite(
             timestamp: transaction.timestamp,
             author: transaction.author,
@@ -95,16 +119,37 @@ enum PersonalExportPendingCounter {
                     inserted.insert(identifier)
                 case .delete:
                     touched.insert(identifier)
+                    #if DEBUG
+                    why[identifier] = "delete (autor \(transaction.author ?? "ninguno"))"
+                    #endif
                 case .update(let update):
-                    if personUpdatedAttributeCount(update) > 0 { touched.insert(identifier) }
+                    let ignored = inverseSides[identifier.entityName] ?? []
+                    if personUpdatedAttributeCount(update, ignoringNames: ignored) > 0 {
+                        touched.insert(identifier)
+                        #if DEBUG
+                        why[identifier] = "update " + personUpdatedAttributeNames(update, ignoringNames: ignored)
+                        #endif
+                    }
                 @unknown default:
                     touched.insert(identifier)  // un cambio que no sabemos leer cuenta: el lado seguro
                 }
             }
         }
         let onlyInserted = inserted.subtracting(touched)
-        let appDefaults = untouchedAppDefaults(among: onlyInserted, context: context)
+        let appDefaults = untouchedAppDefaults(among: onlyInserted, context: context).union(removedByApp)
         let pending = inserted.union(touched).subtracting(appDefaults).count
+        #if DEBUG
+        // Lote L07 · el desglose de lo que se cuenta, por entidad y motivo: «82 cambios» en una instalación nueva no se
+        // podía explicar sin él. Solo en DEBUG, en la consola del proceso.
+        if pending > 0 {
+            var lines: [String: Int] = [:]
+            for id in inserted.union(touched).subtracting(appDefaults) {
+                lines["\(id.entityName) · \(why[id] ?? "insert")", default: 0] += 1
+            }
+            let detail = lines.sorted { $0.key < $1.key }.map { "\($0.value)× \($0.key)" }.joined(separator: " | ")
+            print("PersonalExportPendingCounter: \(pending) pendientes (ancla \(confirmedExportStart.map { "\($0)" } ?? "ninguna")): \(detail)")
+        }
+        #endif
         if confirmedExportStart == nil { return pending == 0 ? 0 : nil }
         return pending
     }
@@ -138,6 +183,14 @@ enum PersonalExportPendingCounter {
             where serie[notification.typeRaw] == NotificationDefaultShape(notification) {
                 defaults.insert(notification.persistentModelID)
             }
+            // Lote L07 · el borrador que la app deja sola para un pago programado que venció (`ScheduledPaymentDraftService`).
+            // Cualquier teléfono con ese pago lo vuelve a dejar; si la persona lo tocó, ya no es un alta sola y cuenta.
+            let payments = Set(try context.fetch(FetchDescriptor<ScheduledPayment>()).map { $0.id.uuidString })
+            for draft in try context.fetch(FetchDescriptor<InboxDraft>(
+                predicate: #Predicate { $0.sourceScheduledPaymentID != nil }))
+            where draft.sourceScheduledPaymentID.map(payments.contains) == true {
+                defaults.insert(draft.persistentModelID)
+            }
             return candidates.intersection(defaults)
         } catch {
             #if DEBUG
@@ -168,11 +221,62 @@ enum PersonalExportPendingCounter {
     /// Atributos que solo escribe la app, y que cualquier teléfono vuelve a calcular igual al arrancar. Medido en el
     /// simulador (2026-11-19): el segundo arranque de una cuenta nueva escribe el papel de sistema de tres subcategorías de
     /// serie (`SubcategorySystemRoleBackfill`, en cada arranque), y sin esto salían como «3 cambios por subir».
-    static let appMaintainedAttributes: Set<AnyKeyPath> = [\Subcategory.systemRoleRaw]
+    ///
+    /// **Lote L07 (2-dic-2026), medido en el iPhone 14 con una instalación nueva sobre un iCloud con datos:** tras importar,
+    /// `migrateShortcutIDsAndRebuildCSVMirrors` repara las etiquetas con id repetido (`Tag.id`) y reconstruye las copias
+    /// CSV de las etiquetas, cuentas y subcategorías (664 registros con `tagIDs`). La persona no escribe nunca un `id` ni una
+    /// copia sola: cuando cambia etiquetas o filtros, cambia también la relación real (`tags`, `subcategories`…), y esa
+    /// cuenta.
+    static let appMaintainedAttributes: Set<AnyKeyPath> = [
+        \Subcategory.systemRoleRaw,
+        \Tag.id,
+        \TransactionItem.tagIDs, \InboxDraft.tagIDs, \FavoritePayment.tagIDs, \ScheduledPayment.tagIDs,
+        \Budget.subcategoryIDs, \Budget.accountIDs, \Budget.tagIDs,
+    ]
+
+    /// Por entidad, los nombres de sus relaciones «a muchos» cuyo inverso es «a uno»: el lado que solo anota.
+    /// Las de muchos-a-muchos (`TransactionItem.tags`) NO entran: ahí el cambio de la persona vive en los dos lados.
+    static func oneToManyInverseSides(context: ModelContext) -> [String: Set<String>] {
+        let schema = context.container.schema
+        let byName = Dictionary(schema.entities.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var sides: [String: Set<String>] = [:]
+        for entity in schema.entities {
+            for relationship in entity.relationships where !relationship.isToOneRelationship {
+                guard let destination = byName[relationship.destination] else { continue }
+                let inverse = destination.relationships.first { other in
+                    other.destination == entity.name
+                        && (other.name == relationship.inverseName || other.inverseName == relationship.name)
+                }
+                if let inverse, inverse.isToOneRelationship {
+                    sides[entity.name, default: []].insert(relationship.name)
+                }
+            }
+        }
+        return sides
+    }
+
+    /// El nombre de la propiedad de un keypath de historial: `\Account.inboxDrafts` → `inboxDrafts`.
+    static func attributeName(_ keyPath: AnyKeyPath) -> String {
+        let text = String(describing: keyPath)
+        return text.split(separator: ".").last.map(String.init) ?? text
+    }
 
     /// Abre el existencial del update para contar sus atributos (el tipo del modelo es su `associatedtype`), sin los que
     /// solo escribe la app (`appMaintainedAttributes`).
-    private static func personUpdatedAttributeCount<U: HistoryUpdate>(_ update: U) -> Int {
-        update.updatedAttributes.filter { !appMaintainedAttributes.contains($0) }.count
+    private static func personUpdatedAttributeCount<U: HistoryUpdate>(_ update: U, ignoringNames: Set<String>) -> Int {
+        personAttributes(update.updatedAttributes.map { $0 as AnyKeyPath }, ignoringNames: ignoringNames).count
     }
+
+    /// Los atributos de un cambio que cuentan como de la persona. Puro sobre keypaths, para probarlo sin historial.
+    static func personAttributes(_ keyPaths: [AnyKeyPath], ignoringNames: Set<String>) -> [AnyKeyPath] {
+        keyPaths.filter { !appMaintainedAttributes.contains($0) && !ignoringNames.contains(attributeName($0)) }
+    }
+
+    #if DEBUG
+    /// Los atributos que cuentan, para el desglose de la consola.
+    private static func personUpdatedAttributeNames<U: HistoryUpdate>(_ update: U, ignoringNames: Set<String>) -> String {
+        personAttributes(update.updatedAttributes.map { $0 as AnyKeyPath }, ignoringNames: ignoringNames)
+            .map { String(describing: $0) }.sorted().joined(separator: ",")
+    }
+    #endif
 }

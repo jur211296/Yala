@@ -7699,6 +7699,8 @@
 "l20n.sheet.photosDetail" = "Yala doesn't keep them or upload them to your account.";
 "l20n.relaunch.almostTitle" = "Almost done";
 "l20n.relaunch.doneSignedOut" = "Signed out";
+"l07.relaunch.doneGroupsReady" = "This device is ready for your group";
+"l07.relaunch.doneAccountReady" = "This device is ready to sign in to your account";
 "l20n.relaunch.afterSignOut" = "When you open it again, Yala finishes removing your data from this device.";
 "l20n.relaunch.afterGroupsOnly" = "Your personal data stays on this device.";
 "l20n.relaunch.doneInCloud" = "Your data is already in your Yala account";

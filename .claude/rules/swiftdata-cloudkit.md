@@ -42,7 +42,7 @@ paths:
 
 ## Índice de reglas (119)
 
-> Este fichero son **328 KB en 119 reglas largas**. No lo leas entero: localiza la regla
+> Este fichero son **330 KB en 119 reglas largas**. No lo leas entero: localiza la regla
 > aquí y lee **solo su tramo** con `sed -n '<linea>,<linea+N>p'`.
 > Los números de línea se desplazan al editar — regenera con
 > `python3 scripts/indexar_doc.py <fichero> --apply`.
@@ -142,32 +142,32 @@ paths:
 | `L1752` | El testigo del mount MIENTE en los hosts de test, y por eso `attachesCloudKitMirror` necesita un seam en cualquier gate  | 2.6 KB |
 | `L1754` | Una salida que borra lo local con el espejo montado borra ARCHIVOS antes del mount, nunca FILAS, y solo después de confi | 1.7 KB |
 | `L1756` | Lo que espera en el App Group no está en el historial: el cierre privado lo materializa ANTES de contar, y con el borrad | 281 B |
-| `L1758` | Lo que la app escribe sola no es un cambio de la persona para el cierre privado (2026-11-19). | 916 B |
-| `L1767` | `CKDatabase.modifyRecordZones` solo LANZA por un fallo de la operación entera: los fallos por ZONA llegan dentro del tup | 1.1 KB |
-| `L1769` | Un campo Codable NUEVO y no opcional en el snapshot del App Group apaga TODOS los widgets, y el DTO está DUPLICADO en do | 2.1 KB |
-| `L1771` | «ARCHIVOS, nunca FILAS» es una regla sobre el ESPEJO, y el store de Grupos tiene otro camino de salida: su DRAIN. Ahí lo | 4.6 KB |
-| `L1773` | Un token que no llega NO es una sesión caducada: pregúntale al SDK si la conserva (2026-09-15). | 221 B |
-| `L1775` | El canal personal separa lo mismo desde el 2026-09-16, y cada sitio decide por su cuenta | 212 B |
-| `L1777` | La puerta para volver a entrar en la nube es UNA, y el aviso del cierre la nombra (2026-09-25). | 2.1 KB |
-| `L1798` | Que `signOut()` volviera no dice que la sesión se fuera: pregúntale a su valor de retorno (2026-09-26). | 3.1 KB |
-| `L1826` | Tras un borrado de filas que conserva los grupos (`.importedRows`), las patas de las liquidaciones vuelven por la CONVER | 2.4 KB |
-| `L1828` | «Vaciar datos» de Ajustes es el TERCER borrado que conserva los grupos, y pide lo mismo (2026-09-27). | 2.2 KB |
-| `L1829` | El dispositivo que RECIBE la señal de «Vaciar datos» pide la convergencia SOLO si su borrado se lleva lo que el origen y | 267 B |
-| `L1830` | Aprobar el borrador de una liquidación deja una MARCA: un borrador aprobado NUEVO, enlazado a la transacción real (2026- | 5.2 KB |
-| `L1831` | Si cambia el importe de una liquidación ya aprobada, el Inbox AVISA, y el aviso no se enlaza a la transacción (2026-10-0 | 1.7 KB |
-| `L1832` | El receptor tardío de «Vaciar datos» se lleva solo lo que existía al vaciar: corta por la hora de la señal (2026-09-28). | 3.6 KB |
-| `L1833` | El libro de conservados al desasociar frena el puente solo mientras el movimiento conservado SIGUE en el Panel (2026-10- | 3.3 KB |
-| `L1834` | Una fila de grupo SIN cuenta se clasifica con UNA regla, y «no se sabe» no se toca (2026-10-16). | 2.5 KB |
-| `L1835` | «Vaciar datos» dice QUÉ repone, y el receptor del orden normal repone el resto (2026-09-28). | 3.1 KB |
-| `L1836` | Y lo que el origen promete y no repone, lo repone el receptor pasadas 72 horas (2026-09-28). | 2.8 KB |
-| `L1837` | «Vaciar datos» ya no repite la bienvenida, y el receptor tiene que conservar lo mismo que el origen (2026-10-29). | 1.7 KB |
-| `L1852` | El outbox de Grupos tiene DUEÑO por fila, y la subida solo manda lo de la sesión (2026-09-28). | 7.8 KB |
-| `L1924` | El sello del claim se olvida cuando el teléfono cambia de persona (2026-09-29). | 2.4 KB |
-| `L1947` | La pantalla de la ida y la vuelta pinta pasos con su cifra, y la cifra solo INFORMA (2026-10-23). | 1.8 KB |
-| `L1965` | El drain no carga tablas ENTERAS en cada vuelta: corre en el hilo principal (2026-10-31, YALA-IOS-2). | 2.0 KB |
-| `L1985` | La subida de la ida funde las tasas duplicadas ANTES del baseline del historial (2026-11-05, card i9wh). | 5.9 KB |
-| `L2041` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | 3.4 KB |
-| `L2072` | El ciclo de la nube solo avisa a la app si el pull cambió algo: el eco de lo propio no cuenta (2026-11-21, YALA-IOS-A). | 1.8 KB |
+| `L1758` | Lo que la app escribe sola no es un cambio de la persona para el cierre privado (2026-11-19). | 2.4 KB |
+| `L1780` | `CKDatabase.modifyRecordZones` solo LANZA por un fallo de la operación entera: los fallos por ZONA llegan dentro del tup | 1.1 KB |
+| `L1782` | Un campo Codable NUEVO y no opcional en el snapshot del App Group apaga TODOS los widgets, y el DTO está DUPLICADO en do | 2.1 KB |
+| `L1784` | «ARCHIVOS, nunca FILAS» es una regla sobre el ESPEJO, y el store de Grupos tiene otro camino de salida: su DRAIN. Ahí lo | 4.6 KB |
+| `L1786` | Un token que no llega NO es una sesión caducada: pregúntale al SDK si la conserva (2026-09-15). | 221 B |
+| `L1788` | El canal personal separa lo mismo desde el 2026-09-16, y cada sitio decide por su cuenta | 212 B |
+| `L1790` | La puerta para volver a entrar en la nube es UNA, y el aviso del cierre la nombra (2026-09-25). | 2.1 KB |
+| `L1811` | Que `signOut()` volviera no dice que la sesión se fuera: pregúntale a su valor de retorno (2026-09-26). | 3.1 KB |
+| `L1839` | Tras un borrado de filas que conserva los grupos (`.importedRows`), las patas de las liquidaciones vuelven por la CONVER | 2.4 KB |
+| `L1841` | «Vaciar datos» de Ajustes es el TERCER borrado que conserva los grupos, y pide lo mismo (2026-09-27). | 2.2 KB |
+| `L1842` | El dispositivo que RECIBE la señal de «Vaciar datos» pide la convergencia SOLO si su borrado se lleva lo que el origen y | 267 B |
+| `L1843` | Aprobar el borrador de una liquidación deja una MARCA: un borrador aprobado NUEVO, enlazado a la transacción real (2026- | 5.2 KB |
+| `L1844` | Si cambia el importe de una liquidación ya aprobada, el Inbox AVISA, y el aviso no se enlaza a la transacción (2026-10-0 | 1.7 KB |
+| `L1845` | El receptor tardío de «Vaciar datos» se lleva solo lo que existía al vaciar: corta por la hora de la señal (2026-09-28). | 3.6 KB |
+| `L1846` | El libro de conservados al desasociar frena el puente solo mientras el movimiento conservado SIGUE en el Panel (2026-10- | 3.3 KB |
+| `L1847` | Una fila de grupo SIN cuenta se clasifica con UNA regla, y «no se sabe» no se toca (2026-10-16). | 2.5 KB |
+| `L1848` | «Vaciar datos» dice QUÉ repone, y el receptor del orden normal repone el resto (2026-09-28). | 3.1 KB |
+| `L1849` | Y lo que el origen promete y no repone, lo repone el receptor pasadas 72 horas (2026-09-28). | 2.8 KB |
+| `L1850` | «Vaciar datos» ya no repite la bienvenida, y el receptor tiene que conservar lo mismo que el origen (2026-10-29). | 1.7 KB |
+| `L1865` | El outbox de Grupos tiene DUEÑO por fila, y la subida solo manda lo de la sesión (2026-09-28). | 7.8 KB |
+| `L1937` | El sello del claim se olvida cuando el teléfono cambia de persona (2026-09-29). | 2.4 KB |
+| `L1960` | La pantalla de la ida y la vuelta pinta pasos con su cifra, y la cifra solo INFORMA (2026-10-23). | 1.8 KB |
+| `L1978` | El drain no carga tablas ENTERAS en cada vuelta: corre en el hilo principal (2026-10-31, YALA-IOS-2). | 2.0 KB |
+| `L1998` | La subida de la ida funde las tasas duplicadas ANTES del baseline del historial (2026-11-05, card i9wh). | 5.9 KB |
+| `L2054` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | 3.4 KB |
+| `L2085` | El ciclo de la nube solo avisa a la app si el pull cambió algo: el eco de lo propio no cuenta (2026-11-21, YALA-IOS-A). | 1.8 KB |
 
 <!-- INDICE:fin -->
 
@@ -1763,6 +1763,19 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   (hoy `Subcategory.systemRoleRaw`, que escribe el arranque) no es tocar. ⇒ **un sembrado o una reparación nueva que
   escriba en el store personal en cada alta o arranque entra en esas listas**, o vuelve a inflar el contador; un borrado
   cuenta siempre. Pin: `CerrarSesionCuentaVaciaTests`.
+  **Y lo que la app repara tras importar de iCloud tampoco (lote L07, 2-dic-2026).** Medido en el iPhone 14 con una
+  instalación nueva sobre un iCloud con datos: 679 «pendientes» y ninguno de la persona (copias `tagIDs` reconstruidas,
+  `Tag.id` reparados, avisos de serie deduplicados, el borrador de un pago programado y su anotación en la cuenta), y la
+  puerta de Grupos del Welcome esperaba el export y avisaba de «cambios que se perderán». Ahora no cuentan: las copias CSV y
+  los ids que solo repara la app (`appMaintainedAttributes`), el lado «muchos» de un uno-a-muchos, leído del esquema
+  (`oneToManyInverseSides`; un muchos-a-muchos como `TransactionItem.tags` sí cuenta), lo que guarda una deduplicación
+  firmada con `PrivateSignOutExportGateLogic.appMaintenanceAuthor` (y el alta de lo que borró) y el borrador de un pago
+  programado que nadie tocó. ⇒ **una deduplicación nueva que borre en el store personal firma su guardado con ese autor**
+  (hoy `NotificationService.deduplicateNotifications` y `CategoryDeduplicationService.runDedupIfQuiescent`), y **una copia
+  CSV nueva entra en `appMaintainedAttributes`**; sin firma, un borrado suyo y uno de la persona son iguales en el
+  historial. El autor solo lo lee el contador: el espejo y los dos motores miran otros. El almacén vive en el App Group y
+  sobrevive a desinstalar la app: para medir una instalación limpia, reabre antes Yala para que corra el borrado armado.
+  Pin: `YalaTests/PrimerUsoSinTropiezos/InstalacionNuevaSinCambiosFalsosTests`.
 
 - **`CKDatabase.modifyRecordZones` solo LANZA por un fallo de la operación entera: los fallos por ZONA llegan dentro del tuple, en silencio (2026-09-10).** La firma async devuelve `(saveResults:, deleteResults:)`, dos diccionarios de `Result`, y descartarlos con `_ = try await …` convierte un `zoneBusy`, un `quotaExceeded` o una red que se cae a medio batch en un **éxito reportado**. En el borrado del corpus personal eso era: se retiraba el arm, nadie reintentaba, y en el camino que además vacía el store local la persona se quedaba **sin sus datos locales Y con el corpus viejo entero en iCloud** — la peor combinación posible. Es la misma familia que el `recordZoneChanges` de al lado, que devuelve `modificationResultsByID: [CKRecord.ID: Result<…>]` y sí hay que desempaquetar. ⇒ **toda API de CloudKit que devuelva `Result` por elemento se recorre; `try` no cubre lo parcial.** Y al clasificar el fallo, `String(describing: type(of: error))` colapsa todo a `"CKError"`: usa `error.code.rawValue`, que no lleva PII y es lo único que distingue una cuota agotada de una red caída en el canario.
 

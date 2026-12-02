@@ -82,6 +82,13 @@ nonisolated enum PrivateSignOutExportGateLogic {
     /// (`…import`, `…export`, `…setup`). Lo que el espejo escribe BAJÓ de iCloud: no está pendiente de subir.
     static let mirrorAuthorPrefix = "NSCloudKitMirroringDelegate"
 
+    /// Autor con el que la app firma las deduplicaciones que hace sola tras importar (avisos y categorías de serie que
+    /// llegaron repetidos de iCloud). Lote L07 (2-dic-2026): sin firma, un borrado de la deduplicación y uno de la persona
+    /// eran iguales en el historial, y una instalación nueva esperaba y avisaba de «cambios que se perderán» que nadie
+    /// hizo. Esas transacciones no son de la persona y no cuentan como pendientes. Solo lo lee este contador: el espejo las
+    /// exporta igual y el motor de la nube las sube igual (miran otros autores).
+    static let appMaintenanceAuthor = "yala.appMaintenance"
+
     /// ¿Esta transacción del historial es un cambio LOCAL que el espejo aún podría no haber subido?
     ///
     /// El borde es `>=` a propósito: una transacción confirmada en el mismo instante en que arrancó el export
@@ -97,7 +104,7 @@ nonisolated enum PrivateSignOutExportGateLogic {
     /// Sin ancla (nunca se vio un export con éxito) todo lo local cuenta aquí, y es el contador quien
     /// convierte eso en «no se puede dar un número» (`PersonalExportPendingCounter`).
     static func isPendingLocalWrite(timestamp: Date, author: String?, confirmedExportStart: Date?) -> Bool {
-        if let author, author.hasPrefix(mirrorAuthorPrefix) { return false }
+        if let author, author.hasPrefix(mirrorAuthorPrefix) || author == appMaintenanceAuthor { return false }
         guard let confirmedExportStart else { return true }
         return timestamp >= confirmedExportStart
     }

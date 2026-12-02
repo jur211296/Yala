@@ -869,10 +869,11 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | groups-only-private-restart-skips-the-wipe-alert | done | tickets/done/groups-only-private-restart-skips-the-wipe-alert.md |
 | groups-only-second-launch-mounts-icloud-mirror | done | tickets/done/groups-only-second-launch-mounts-icloud-mirror.md |
 | groups-only-session-storage-screen-says-data-lives-in-icloud | done | tickets/done/groups-only-session-storage-screen-says-data-lives-in-icloud.md |
-| groups-only-sign-up-drops-a-language-chosen-just-before-it | backlog | tickets/backlog/groups-only-sign-up-drops-a-language-chosen-just-before-it.md |
+| groups-only-sign-up-drops-a-language-chosen-just-before-it | done | tickets/done/groups-only-sign-up-drops-a-language-chosen-just-before-it.md |
 | groups-opening-balance-edit-can-duplicate-a-pair | done | tickets/done/groups-opening-balance-edit-can-duplicate-a-pair.md |
 | groups-organizer-gate-unavailable-sends-to-settings-from-the-welcome | backlog | tickets/backlog/groups-organizer-gate-unavailable-sends-to-settings-from-the-welcome.md |
-| groups-organizer-intent-is-lost-on-relaunch | backlog | tickets/backlog/groups-organizer-intent-is-lost-on-relaunch.md |
+| groups-organizer-intent-is-lost-on-relaunch | done | tickets/done/groups-organizer-intent-is-lost-on-relaunch.md |
+| plus-first-tap-misses-with-the-recurring-saved-notice | backlog | tickets/backlog/plus-first-tap-misses-with-the-recurring-saved-notice.md |
 | groups-outbox-rows-without-a-live-session-have-no-exit | done | tickets/done/groups-outbox-rows-without-a-live-session-have-no-exit.md |
 | groups-outbox-rows-without-a-provable-owner-never-upload | backlog | tickets/backlog/groups-outbox-rows-without-a-provable-owner-never-upload.md |
 | groups-own-debt-checks-still-count-rounding-residue | done | tickets/done/groups-own-debt-checks-still-count-rounding-residue.md |
@@ -986,7 +987,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | invite-link-five-causes-one-message | done | tickets/done/invite-link-five-causes-one-message.md |
 | invite-link-on-a-fresh-install-shows-the-welcome-first | done | tickets/done/invite-link-on-a-fresh-install-shows-the-welcome-first.md |
 | invite-neutral-gate-forgets-the-group-card-answer | done | tickets/done/invite-neutral-gate-forgets-the-group-card-answer.md |
-| invite-neutral-gate-reopens-the-welcome-without-recomputing-readiness | backlog | tickets/backlog/invite-neutral-gate-reopens-the-welcome-without-recomputing-readiness.md |
+| invite-neutral-gate-reopens-the-welcome-without-recomputing-readiness | done | tickets/done/invite-neutral-gate-reopens-the-welcome-without-recomputing-readiness.md |
 | invite-on-a-fresh-install-mounts-the-icloud-mirror-after-a-relaunch | done | tickets/done/invite-on-a-fresh-install-mounts-the-icloud-mirror-after-a-relaunch.md |
 | invite-paste-under-join-button-on-iphone-18-pro | backlog | tickets/backlog/invite-paste-under-join-button-on-iphone-18-pro.md |
 | invite-recovery-relaunches-for-a-mirror-it-never-uses | done | tickets/done/invite-recovery-relaunches-for-a-mirror-it-never-uses.md |

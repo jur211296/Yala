@@ -1,10 +1,10 @@
 ---
 id: invite-neutral-gate-reopens-the-welcome-without-recomputing-readiness
-status: backlog
+status: done
 priority: low
 area: "groups, routing"
 created: 2026-10-01
-updated: 2026-10-08
+updated: 2026-12-02
 source: "review adversarial de `superseding-intent-can-strand-the-sign-out-coordinator`, lente de router"
 ---
 
@@ -35,3 +35,11 @@ para un intent que la va a reabrir.
 - El handler de `.presentGroupsInviteNeutralGate` (`ContentView`, dentro del `switch` de intents) sigue igual: escribe `welcomeFlowInitialStep` y `showWelcomeFlow = true`, sin llamar a `updateContentViewReadiness()`. Ningún commit posterior al 2026-10-01 tocó ese intent salvo el de varias ventanas de iPad (`133437905`).
 
 Triage 2026-10-08: abierto · low → low · El handler de `.presentGroupsInviteNeutralGate` en `ContentView` sigue reabriendo el Welcome (`showWelcomeFlow = true`) sin recomputar la readiness; sigue inferido, sin XCUITest que lo mida.
+
+## Resuelto antes de este ticket (medido 2026-12-02, lote L07)
+
+Ya no se reproduce en el código: desde el 13-oct (`30c403f1c`, ticket
+`drained-notice-lets-the-next-intent-drain-before-the-matrix-blocks`) `drainContentViewIntents` termina con
+`defer { updateContentViewReadiness() }`, que re-mide la matriz tras el manejador; con el Welcome reabierto
+(`showWelcomeFlow = true`) el blocker `welcomeFlow` vuelve a tapar `.contentView` en esa misma vuelta, sin depender del
+`onChange`. Se cierra sin reescribir nada, con un pin del cableado (`PrimerGrupoTrasRelanzarTests.laPuertaDelInvitado_bloqueaLaColaEnLaMismaVuelta`).

@@ -7705,6 +7705,8 @@
 "l20n.sheet.photosDetail" = "Yala ich nie przechowuje ani nie przesyła na Twoje konto.";
 "l20n.relaunch.almostTitle" = "Prawie gotowe";
 "l20n.relaunch.doneSignedOut" = "Wylogowano";
+"l07.relaunch.doneGroupsReady" = "To urządzenie jest gotowe na Twoją grupę";
+"l07.relaunch.doneAccountReady" = "To urządzenie jest gotowe do zalogowania na Twoje konto";
 "l20n.relaunch.afterSignOut" = "Gdy otworzysz ją ponownie, Yala dokończy usuwanie Twoich danych z tego urządzenia.";
 "l20n.relaunch.afterGroupsOnly" = "Twoje dane osobiste zostają na tym urządzeniu.";
 "l20n.relaunch.doneInCloud" = "Twoje dane są już na Twoim koncie Yala";
