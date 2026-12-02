@@ -168,3 +168,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Integración en el scratchpad rompe los escaneos](feedback_integracion_en_el_scratchpad_rompe_los_escaneos.md) — /tmp vs /private/tmp: 19 rojos falsos en la unitaria; compila bajo /Users.
 - [Bug grave del barrido: se arregla en la sesión](feedback_bug_grave_del_barrido_se_arregla_en_la_sesion.md) — Jürgen pidió arreglar y probar el bug que frenaba la build 15 en la misma sesión; mide el store antes de decir «se pierde».
 - [«Reabre Yala» en el iPhone pide reinstalar](reference_reabre_yala_en_el_iphone_pide_reinstalar.md) — tras cerrar sesión no sale; devicectl uninstall+install; región es-ES = «ticket».
+- [El revisor pide más interfaz que el tope](feedback_tope_de_interfaz_por_el_revisor.md) — 2-dic: Jürgen las quiere corridas aunque pase del tope; preguntar y anotarlo.
