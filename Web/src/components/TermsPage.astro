@@ -81,43 +81,55 @@ const privacyUrl = lang === 'es' ? '/privacy' : `/${lang}/privacy`;
         <p class="text-neutral-300 leading-relaxed" set:html={t.termsGroupsText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
       </section>
 
-      <!-- 7. IP -->
+      <!-- 7. Lecturas automáticas (2.3) -->
+      <section class="mb-8">
+        <h2 class="text-xl font-semibold text-white mb-3">{t.termsAutoTitle}</h2>
+        <p class="text-neutral-300 leading-relaxed" set:html={t.termsAutoText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
+      </section>
+
+      <!-- 8. Tu IA (2.3) -->
+      <section class="mb-8">
+        <h2 class="text-xl font-semibold text-white mb-3">{t.termsConnectTitle}</h2>
+        <p class="text-neutral-300 leading-relaxed" set:html={t.termsConnectText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
+      </section>
+
+      <!-- 9. IP -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsIpTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.termsIpText}</p>
       </section>
 
-      <!-- 7. Subscriptions -->
+      <!-- 10. Subscriptions -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsSubscriptionTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.termsSubscriptionText}</p>
       </section>
 
-      <!-- 8. Disclaimer -->
+      <!-- 11. Disclaimer -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsDisclaimerTitle}</h2>
         <p class="text-neutral-300 leading-relaxed" set:html={t.termsDisclaimerText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
       </section>
 
-      <!-- 9. Termination -->
+      <!-- 12. Termination -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsTerminationTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.termsTerminationText}</p>
       </section>
 
-      <!-- 10. Changes -->
+      <!-- 13. Changes -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsChangesTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.termsChangesText}</p>
       </section>
 
-      <!-- 11. Governing Law -->
+      <!-- 14. Governing Law -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsLawTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.termsLawText}</p>
       </section>
 
-      <!-- 12. Contact -->
+      <!-- 15. Contact -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.termsContactTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">
