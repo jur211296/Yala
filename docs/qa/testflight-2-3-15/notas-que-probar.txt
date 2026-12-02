@@ -1,0 +1,17 @@
+Novedades desde la build 2.3 (14):
+• Activar Yala completo desde solo Grupos: ahora es la conversación de la bienvenida (nombre, moneda, qué llevar) y ya no cierra la app al terminar.
+• Los gastos de grupo que traes al activar Yala completo se quedan igual al volver a entrar o en otro teléfono: lo que pagaste tú va a la Bandeja para elegir la cuenta.
+• Grupos con Google: «Solo crear mi cuenta» y «Crear mi primer grupo» ya entran, sin quedarse girando en «Conecta tu cuenta».
+• Dividir una boleta: lo marcado «Entre todos» se reparte entre todas las personas de la mesa, también cuando otra línea va a una sola.
+• Eliminar tu cuenta en la nube ya no cierra la app.
+• Nuevo registro: «Guardar» muestra el monto con el mismo separador que el campo, y la hoja «Categoría» ya no parte los nombres largos con guion.
+• Traer tus datos de iCloud propone tu nombre y tu moneda en la conversación.
+• Idiomas: portugués de Portugal sin palabras de Brasil, cada variante de inglés y de español con sus palabras, francés con «tu» y, en inglés, los meses de las gráficas con mayúscula.
+
+Qué probar primero:
+Nada obligatorio en el teléfono: los arreglos de esta build ya pasaron en el iPhone 14 de pruebas.
+Solo mira, para darnos tu visto bueno de diseño:
+1. Planificación › Pagos planificados: los logos de suscripción en la lista, la línea de tiempo y el calendario. ¿Falta algún servicio?
+2. Nuevo registro › escribe en la descripción: ¿las sugerencias son las que esperas? Al tocar una pone también la categoría y la cuenta.
+3. Yala IA › escribe «25 almuerzo yape»: pregunta «¿registrar o preguntar?» antes del borrador, y el borrador sale con Yape.
+Si algo falla, envía una captura desde TestFlight.
