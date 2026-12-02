@@ -10,8 +10,8 @@
 //  Tres reglas que fijan los tests (`ReceiptSplitLogicTests`):
 //  - Se calcula en céntimos enteros y la suma de las partes es SIEMPRE el total de lo incluido: el céntimo que sobra de
 //    partir 10,00 entre tres va al primero en el orden de los miembros.
-//  - Una línea de consumo sin nadie asignado es «entre todos»: los que aparecen en alguna línea, o todo el grupo si
-//    nadie aparece.
+//  - Una línea de consumo sin nadie asignado es «entre todos»: en Grupos, los que aparecen en alguna línea, o todo el
+//    grupo si nadie aparece; en «Dividir una boleta», todas las personas de «¿Entre quiénes?» (`ReceiptEveryone`).
 //  - Propina, servicio, impuestos y descuentos NO se reparten solos (Jürgen, 2026-11-05): llegan sin incluir y la
 //    persona elige cómo (`ReceiptExtraShare`).
 //
@@ -37,6 +37,18 @@ nonisolated enum ReceiptExtraShare: String, CaseIterable, Sendable {
     case equal
     /// A partes iguales entre los asignados de la línea (sin ninguno, fuera del gasto).
     case people
+}
+
+/// Entre quiénes va lo que nadie tiene asignado: una línea de consumo «entre todos» y un extra a partes iguales o en
+/// proporción.
+nonisolated enum ReceiptEveryone: Sendable {
+    /// Los que aparecen en alguna línea de consumo; si nadie aparece, todos. Es la regla de Grupos: el grupo puede tener
+    /// miembros que no estuvieron en la mesa, y un recibo no se les carga.
+    case diners
+    /// Todas las personas, aparezcan o no en alguna línea. Es la de «Dividir una boleta»: las personas de «¿Entre
+    /// quiénes?» son las de la mesa (barrido de la 2.3, 1-dic-2026: con una sola persona nombrada, «entre todos» era
+    /// esa persona y las demás quedaban en cero).
+    case allPeople
 }
 
 /// Una línea del recibo en la revisión. `amount` siempre en positivo; un descuento resta por su `kind`.
@@ -164,7 +176,13 @@ nonisolated enum ReceiptSplitLogic {
     }
 
     /// Quiénes comen: los asignados a alguna línea de consumo, en el orden de `memberIDs`. Si nadie, el grupo entero.
-    static func diners(_ lines: [ReceiptSplitLine], memberIDs: [String]) -> [String] {
+    /// Con `.allPeople`, todos los de `memberIDs`.
+    static func diners(
+        _ lines: [ReceiptSplitLine],
+        memberIDs: [String],
+        everyone: ReceiptEveryone = .diners
+    ) -> [String] {
+        guard everyone == .diners else { return memberIDs }
         let named = Set(lines.filter { !$0.kind.isExtra }.flatMap(\.assignees))
         let ordered = memberIDs.filter { named.contains($0) }
         return ordered.isEmpty ? memberIDs : ordered
@@ -177,10 +195,15 @@ nonisolated enum ReceiptSplitLogic {
     }
 
     /// Cuánto le toca a cada uno, en el orden de `memberIDs`, sin los que quedan a cero. La suma es el total exacto.
-    /// Un total que no es positivo (descuentos mayores que el consumo) no se reparte: devuelve vacío.
-    static func shares(_ lines: [ReceiptSplitLine], memberIDs: [String]) -> [(memberID: String, amount: Double)] {
+    /// Un total que no es positivo (descuentos mayores que el consumo) no se reparte: devuelve vacío. `everyone` dice
+    /// entre quiénes va lo que nadie tiene asignado.
+    static func shares(
+        _ lines: [ReceiptSplitLine],
+        memberIDs: [String],
+        everyone: ReceiptEveryone = .diners
+    ) -> [(memberID: String, amount: Double)] {
         guard !memberIDs.isEmpty, totalCents(lines) > 0 else { return [] }
-        let diners = diners(lines, memberIDs: memberIDs)
+        let diners = diners(lines, memberIDs: memberIDs, everyone: everyone)
         var consumed: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
             let payers = payers(of: line, diners: diners, memberIDs: memberIDs)
