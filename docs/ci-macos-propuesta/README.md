@@ -2,6 +2,20 @@
 
 Solo propuesta: no cambia workflows, runners ni tests. Lo decide Jürgen.
 
+## Aplicado (1-dic-2026)
+
+Jürgen eligió lo recomendado el 1-dic. **Aplicadas las opciones 1 y 2**, a 0 USD; las demás no se tocan.
+
+- **1 · El push a 2.3 solo compila.** Corre el build y guarda la caché; no corre las tres tandas de
+  unit. `tests` sale verde si compiló y rojo si no. Las unit del commit del merge las corre la
+  nocturna esa noche. Los PR no cambian: `tests` sigue siendo build + tres tandas y sigue frenando el
+  merge. El push a `1.0` (hotfix) sigue corriendo todo. Detalle: «EL PUSH A LA RAMA DE TRABAJO SOLO
+  COMPILA» en `.github/workflows/qa.yml`.
+- **2 · Nocturna con `max-parallel: 4`** en las tandas de UI (antes 3).
+- **Seguimiento:** medir una semana después (hacia el 8-dic) con los mismos scripts de `medicion/`:
+  consumo de macOS, cola de un PR y hora de fin de la nocturna. Card «Medir el CI de macOS una semana
+  después de aplicar push solo compila y nocturna con 4».
+
 **Página visual para decidir, con un sí / no / después por opción:**
 https://claude.ai/artifact/KMLqvXT2rWpDyaF2kV2mGC (su fuente es `propuesta.html`).
 

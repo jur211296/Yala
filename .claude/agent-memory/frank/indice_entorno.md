@@ -65,3 +65,4 @@ Subíndice de `MEMORY.md` (2026-11-05).
 - [pgrep en una espera se encuentra a sí misma](feedback_pgrep_en_una_espera_se_encuentra_a_si_misma.md) — `until ! pgrep -f patrón` en segundo plano no acaba: espera por una línea del log.
 - [preguntar-bot no tiene --help](reference_preguntar_bot_no_tiene_help.md) — el texto entra como consulta; en nocturno se guarda y hay que borrarla.
 - [Locale del iPhone 14 y el simulador](reference_locale_del_iphone_14_y_el_simulador.md) — es_ES@rg=pezzzz, medido en Sentry; el simulador no lo reproduce por argumentos.
+- [Token de gh sin permiso workflow](reference_token_gh_sin_permiso_workflow.md) — 1-dic, Mini: un push a .github/workflows/ se rechaza; lo arregla Jürgen con gh auth refresh -s workflow.

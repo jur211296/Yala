@@ -6,6 +6,8 @@ on:
   # uno encola el runner de simulador. Medido el 2026-09-01 sobre un mismo commit: 97,4 min
   # (push) + 102,4 min (pull_request). El commit que se mergea lo vuelve a cubrir el push
   # sobre la rama de trabajo, así que no se pierde cobertura: se deja de pagarla dos veces.
+  # Desde el 2026-12-01 el push a la rama de trabajo SOLO COMPILA (ver «EL PUSH A LA RAMA DE
+  # TRABAJO SOLO COMPILA», sobre el job `build`); el de `1.0` sigue corriendo los unit.
   # La rama de trabajo va a mano: GitHub no admite expresiones en este filtro. Al publicar una
   # version y cambiar la rama por defecto, cambia este valor y el de `on.push` de
   # `nocturna-vigilante.yml` (los demas workflows leen la rama por defecto solos).
@@ -365,6 +367,10 @@ jobs:
       # `false` solo cuando este run es el `schedule` de respaldo y la nocturna del día ya nació (la
       # lanzó el vigilante). Lo leen `ui-build` y, a través de él, `ui`. Vacío = corre (falla cerrado).
       nocturna: ${{ steps.decide.outputs.nocturna }}
+      # `true` solo en el push a la rama por defecto (la de trabajo, hoy `2.3`): compila y guarda la
+      # caché, sin las tandas de `unit`. Vacío o `false` = corren (falla cerrado). Ver «EL PUSH A LA
+      # RAMA DE TRABAJO SOLO COMPILA», sobre el job `build`.
+      solo_compila: ${{ steps.decide.outputs.solo_compila }}
     steps:
       # Solo para el respaldo de la nocturna: trae `ci-vigilante-nocturna.sh` y el cron de este fichero.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -376,8 +382,17 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           PUSH_BASE: ${{ github.event.before }}
+          RAMA_POR_DEFECTO: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+
+          # Antes de decidir nada más: las salidas tempranas (`run_suite`, `exit 0`) no lo saltan.
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$RAMA_POR_DEFECTO" ] && [ "$GITHUB_REF_NAME" = "$RAMA_POR_DEFECTO" ]; then
+            echo "solo_compila=true" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Push a $GITHUB_REF_NAME::SOLO COMPILA — las tandas de unit las corrió el PR y las corre la nocturna."
+          else
+            echo "solo_compila=false" >> "$GITHUB_OUTPUT"
+          fi
 
           # Única salida posible cuando no hay certeza. Cualquier error no capturado
           # tumba el step, y el `if:` de `tests` también lee eso como "corre".
@@ -509,6 +524,16 @@ jobs:
   #     (`ci-unit-resultado.sh`). Deja al aviso las mismas salidas de siempre.
   # Ocupa 3 de los 5 macOS de la cuenta mientras corren las tandas: por eso la nocturna se lanza a
   # una hora fija fuera de la jornada (ver `nocturna-vigilante.yml`).
+  #
+  # EL PUSH A LA RAMA DE TRABAJO SOLO COMPILA (2026-12-01, decisión de Jürgen; opción 1 de
+  # `docs/ci-macos-propuesta/README.md`). Medido del 24-nov al 1-dic: 83 pushes a 2.3 compilaron y
+  # corrieron 5 487 min de tandas de unit (un 18 % de todo el macOS) para repetir lo que el PR acababa
+  # de pasar. Desde ese día el push a la rama POR DEFECTO (`changes.solo_compila`) corre `build`, que
+  # guarda la caché para los PR siguientes, y no corre `unit`. `tests` queda en verde si el build
+  # compiló y en rojo si no; el aviso solo sale si el build cayó. Las unit del commit del merge las
+  # corre la nocturna esa misma noche. Un PR no cambia nada: `solo_compila` nunca vale `true` fuera de
+  # un push, y `tests` sigue siendo el veredicto de build + tres tandas. El push a `1.0` (hotfix) no es
+  # la rama por defecto y sigue corriendo todo.
   build:
     name: Unit tests (build)
     needs: changes
@@ -808,8 +833,10 @@ jobs:
 
   unit:
     name: Unit tests (tanda ${{ matrix.tanda }})
-    needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    needs: [changes, build]
+    # Ni en el push a la rama de trabajo: solo compila (ver «EL PUSH A LA RAMA DE TRABAJO SOLO
+    # COMPILA», sobre `build`). `!= 'true'`: si `changes` no dejó la salida, las tandas corren.
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.changes.outputs.solo_compila != 'true' }}
     runs-on: xcode-27
     # Simulador hasta 25 (en segundo plano, a la vez que la descarga) + pure-logic 40 + context-based
     # 10. Con un tercio de la suite, cada tanda corre ~8-10 min de tests (pure-logic entero: 23 de
@@ -1046,6 +1073,9 @@ jobs:
       unit_context: ${{ steps.veredicto.outputs.unit_context }}
       unit_context_rojos: ${{ steps.veredicto.outputs.unit_context_rojos }}
       ui_tocaba: ${{ steps.contexto.outputs.ui_tocaba }}
+      # `true` solo si este run es el push que solo compila Y el build salió en verde: el aviso se
+      # salta con eso. Si el build cayó queda vacío y el aviso dice que la suite no llegó a correr.
+      solo_compila: ${{ steps.solo_compila.outputs.solo_compila }}
     env:
       # Unica fuente de «esta corrida lleva UI» para el JOB `aviso` de mas abajo, que la lee
       # para no confundir «saltado a proposito» con «no llego a correr» — dos cosas que en
@@ -1072,6 +1102,7 @@ jobs:
       # `ci-unit-resultado-test.sh`; `ci-unit-bloqueante-test.sh` vigila que este paso siga aquí.
       - name: Veredicto de los unit (ci-unit-resultado.sh)
         id: veredicto
+        if: ${{ needs.changes.outputs.solo_compila != 'true' }}
         env:
           TANDAS: "1 2 3"
           BUILD: ${{ needs.build.result }}
@@ -1085,6 +1116,23 @@ jobs:
           CONTEXTO: ${{ needs.unit.outputs.contexto }}
           CONTEXTO_ROJOS: ${{ needs.unit.outputs.contexto_rojos }}
         run: bash qa/scripts/ci-unit-resultado.sh
+      # El push a la rama de trabajo solo compila: el veredicto es el del build. Falla cerrado igual:
+      # cualquier cosa que no sea `success` es rojo.
+      - name: Veredicto del push que solo compila
+        id: solo_compila
+        if: ${{ needs.changes.outputs.solo_compila == 'true' }}
+        env:
+          BUILD: ${{ needs.build.result }}
+        run: |
+          {
+            echo "### Unit tests"
+            echo "Push a la rama de trabajo: solo compila. Build: \`${BUILD:-sin resultado}\`. Las tandas las corren el PR y la nocturna."
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BUILD" != success ]; then
+            echo "::error title=tests::En rojo — el build del push acabó en '${BUILD:-vacío}'."
+            exit 1
+          fi
+          echo "solo_compila=true" >> "$GITHUB_OUTPUT"
 
   # --------------------------------------------------------------------------------
   # SUITE DE UI, SOLO EN LA NOCTURNA, PARTIDA EN TANDAS PARALELAS  (2026-10-09)
@@ -1214,6 +1262,13 @@ jobs:
   # no la acortaria: el limite de `macOS` simultaneos de la cuenta las pondria en cola igual, y por
   # delante de los PR.
   #
+  # `max-parallel: 4` DESDE EL 2026-12-01 (decisión de Jürgen; opción 2 de
+  # `docs/ci-macos-propuesta/README.md`). Desde el 21-nov la nocturna la lanza el vigilante a las 21:17,
+  # pero con 3 a la vez y catorce tandas terminó después de las 07:00 en 5 de 9 noches (24-nov al 1-dic)
+  # y se comía la mañana. Con 4 son cuatro oleadas en vez de cinco: termina ~1,5-2 h antes (estimado).
+  # A cambio, mientras corre la UI un PR tiene una plaza de macOS en vez de dos. Si vuelve a meterse en
+  # la jornada, primero mira la hora a la que nació (vigilante) antes de subir este número.
+  #
   # CALENTAR EL SIMULADOR. `ci-simulador.sh` deja el device sin arrancar; lo arrancaba el primer
   # test. Y la primera corrida tras arrancar un simulador de iOS 27 falla de verdad (regla de
   # `testing.md`): el primer caso de la tanda 1 (`AIConsentAlertUITests`) cayo al menos una vez
@@ -1281,9 +1336,8 @@ jobs:
     strategy:
       # Una tanda que falla no puede cancelar a las otras: perderiamos su parte de la suite.
       fail-fast: false
-      # Ver «POR QUE OCHO», «POR QUE NUEVE» y «POR QUE CATORCE»: tres a la vez deja un `macOS` libre
-      # para el CI de los PR.
-      max-parallel: 3
+      # Ver «POR QUE OCHO», «POR QUE NUEVE», «POR QUE CATORCE» y «`max-parallel: 4`».
+      max-parallel: 4
       matrix:
         tanda: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]
     env:
@@ -1508,7 +1562,10 @@ jobs:
     # hay suite de la que informar y un aviso ahi seria ruido en cada PR de documentacion
     # — y un canal que grita cuando no pasa nada se acaba silenciando, que es el mismo
     # final que el canal mudo, por el otro extremo.
-    if: ${{ !cancelled() && needs.tests.result != 'skipped' }}
+    #
+    # Y se salta el push que solo compila con el build en verde (2026-12-01): no corrió ninguna tanda
+    # a propósito y no hay nada que contar. Si el build cayó, `solo_compila` llega vacío y avisa.
+    if: ${{ !cancelled() && needs.tests.result != 'skipped' && needs.tests.outputs.solo_compila != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
