@@ -122,7 +122,8 @@ struct GroupReceiptSplitReview: View {
             }
             Menu {
                 Button {
-                    model.setAssignees([], for: line.id)
+                    // Elegido «Entre todos»: la línea es de todo el grupo, no solo de los que comen (opción C, 1-dic-2026).
+                    model.update(line.id) { $0.assignees = []; $0.needsReview = false; $0.saysEveryone = true }
                 } label: {
                     if line.assignees.isEmpty {
                         Label(L10n.ReceiptSplit.everyone, systemImage: "checkmark")
@@ -248,7 +249,7 @@ struct GroupReceiptSplitReview: View {
 
     private var totalMismatch: String? {
         guard let printedTotal = model.printedTotal else { return nil }
-        let read = ReceiptSplitLogic.readTotal(model.lines)
+        let read = ReceiptSplitLogic.readTotal(model.lines, against: printedTotal)
         guard abs(read - printedTotal) >= 0.01 else { return nil }
         return L10n.ReceiptSplit.printedTotalMismatch(printed: money(printedTotal), lines: money(read))
     }

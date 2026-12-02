@@ -12,8 +12,9 @@
 //  arroz. Lo esperado: Yo 38.67, Nero 97.67 y Ana 38.66 (116 entre tres son 38,666…; el céntimo que sobra va a los
 //  primeros, la regla de siempre, y la suma es exactamente 175).
 //
-//  Grupos «Desde un recibo» NO cambia: allí los miembros son todo el grupo y no hay «¿Entre quiénes?», así que «entre
-//  todos» sigue siendo los que comen. Lo fija el último caso.
+//  Grupos «Desde un recibo» va por otra regla: allí los miembros son todo el grupo y no hay «¿Entre quiénes?». Una línea
+//  sin asignar y sin decir «entre todos» sigue con los que comen; dicho o elegido, es todo el grupo (opción C de Jürgen,
+//  1-dic-2026, `LoteBugsBarridoBuild15/EntreTodosEsTodoElGrupoTests`). Lo fija el último caso.
 //
 
 import Foundation
@@ -183,19 +184,22 @@ struct EntreTodosEsTodaLaMesaTests {
         #expect(aCadaUno(model) == ["Yo": 11600 + 1160, "Nero": 5900 + 590, "Ana": 0])
     }
 
-    // MARK: - Grupos no cambia
+    // MARK: - Grupos: sin decir «entre todos», los que comen; dicho, todo el grupo
 
-    @Test("Grupos «Desde un recibo» sigue repartiendo «entre todos» entre los que comen")
+    @Test("Grupos «Desde un recibo»: una línea sin asignar y sin decir «entre todos» sigue con los que comen")
     func gruposSigueConLosComensales() {
         let me = UUID().uuidString, ana = UUID().uuidString, beto = UUID().uuidString
-        let lines = [
+        var lines = [
             ReceiptSplitLine(description: "Lomo", amount: 20, kind: .item, assignees: [ana]),
             ReceiptSplitLine(description: "Agua", amount: 10, kind: .item),
             ReceiptSplitLine(description: "Propina", amount: 3, kind: .tip, extraShare: .equal),
         ]
-        let parts = Dictionary(uniqueKeysWithValues: ReceiptSplitLogic.shares(lines, memberIDs: [me, ana, beto])
-            .map { ($0.memberID, Int(($0.amount * 100).rounded())) })
-        #expect(parts == [ana: 3300])
+        let parts = { Dictionary(uniqueKeysWithValues: ReceiptSplitLogic.shares(lines, memberIDs: [me, ana, beto])
+            .map { ($0.memberID, Int(($0.amount * 100).rounded())) }) }
+        #expect(parts() == [ana: 3300])
+        // Dicho o elegido «entre todos» (opción C de Jürgen, 1-dic-2026): el agua y la propina, entre las tres.
+        lines[1].saysEveryone = true
+        #expect(parts() == [ana: 2000 + 333 + 100, me: 334 + 100, beto: 333 + 100])
     }
 
     // MARK: - Textos de la imagen

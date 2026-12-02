@@ -843,6 +843,11 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   la ventana y, al CAMBIAR de tema, en cada controlador presentado. ⇒ una escena nueva pasa por `rootView`, y una hoja
   que fuerce su propio modo con `preferredColorScheme` lo pierde si el tema cambia con ella abierta. Pin:
   `ThemeWindowStyleTests` y `TemasRepintadoUITests` (mide los píxeles del texto).
+  **Y con «Sistema» suelta también el modo que guardó la PRESENTACIÓN (1-dic-2026, medido con una sonda):** SwiftUI
+  escribe el modo del tema en los `traitOverrides` del `UIPresentationController` de la hoja al presentarla y no lo
+  retira cuando `preferredColorScheme` vuelve a `nil`; con la hoja abierta en un tema oscuro y el aparato en claro, el
+  texto quedaba en blanco sobre claro. Una prueba de tema abre la hoja también en el de fábrica (Liquid Glass) y fija el
+  aparato con `XCUIDevice.shared.appearance`. Pin: `TemasSistemaEnClaroUITests`.
 - **`Color.incomeAmount` es adaptativo desde el 2026-10-25**: #0F7A80 en claro y el turquesa de marca (#00C2CB) en
   oscuro, donde el fijo daba 3,3:1. Como RELLENO con texto blanco encima, `Color.incomeFill` (fijo, 5,1:1): el
   adaptativo se aclara en oscuro y el blanco encima dejaría de leerse.

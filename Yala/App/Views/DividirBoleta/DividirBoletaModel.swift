@@ -326,9 +326,10 @@ final class DividirBoletaModel {
         lines = DividirBoletaLogic.applying(saved, to: lines)
     }
 
-    /// Lo que suman las líneas que trajo la boleta (sin lo añadido a mano): es lo que se compara con el total impreso.
+    /// Lo que suman las líneas que trajo la boleta (sin lo añadido a mano): es lo que se compara con el total impreso. Una
+    /// propina que pidió la frase tampoco cuenta si sin ella cuadra (`ReceiptSplitLogic.readTotal(_:against:)`).
     var readLinesTotal: Double {
-        ReceiptSplitLogic.readTotal(lines.filter { !addedLineIDs.contains($0.id) })
+        ReceiptSplitLogic.readTotal(lines.filter { !addedLineIDs.contains($0.id) }, against: printedTotal)
     }
 
     // MARK: - UI test

@@ -252,7 +252,8 @@ nonisolated enum ReceiptSplitDraftLogic {
                 amount: abs(line.amount),
                 kind: kind,
                 assignees: needsReview ? [] : resolution.memberIDs,
-                needsReview: needsReview
+                needsReview: needsReview,
+                saysEveryone: resolution.saysEveryone
             )
         }
         return Draft(lines: lines, unmatchedNames: unmatched)
