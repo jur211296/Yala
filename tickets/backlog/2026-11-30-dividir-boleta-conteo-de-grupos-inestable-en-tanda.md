@@ -5,7 +5,7 @@ priority: low
 area: pruebas
 owner: frank
 created: 2026-11-30
-updated: 2026-11-30
+updated: 2026-12-01
 source: gate del relanzamiento que destrabó el conflicto del PR #1237
 ---
 # «Dividir una boleta no crea ningún grupo» todavía cuenta 2 tarjetas en una tanda larga
@@ -31,3 +31,7 @@ Lo que se vio y lo que no:
 Hecho cuando: la aserción espera a que la hoja haya desaparecido del árbol (por ejemplo, a que
 `dividir_boleta_done` deje de existir) antes de contar, o cuenta solo las tarjetas de la lista de Grupos, y la clase
 pasa 5 de 5 dentro de una tanda de interfaz larga, no solo aislada.
+
+**Otra vez el 1-dic** (gate del lote de bugs del barrido antes de la 2.3 final, 10 clases, ~21 min, centinela limpio):
+la misma aserción, `("2") is not equal to ("1")`, con todo el reparto anterior en verde. El cambio de esa sesión no toca
+Grupos ni la creación de grupos (solo cómo se compara el total impreso). Aislada justo después pasó (1 de 1, 43 s). Dos caídas en tanda en dos días: candidata a la cuarentena si vuelve.
