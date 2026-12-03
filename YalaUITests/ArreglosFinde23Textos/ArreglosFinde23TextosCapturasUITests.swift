@@ -111,9 +111,7 @@ final class ArreglosFinde23TextosCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: ["-uitest-ai-cloud-explore", "-uitest-fake-cloud-session", "-uitest-pro"])
         _ = app.waitForUITestReady()
-        let entry = app.buttons["panel_action_ai"]
-        guard entry.waitForExistence(timeout: 15) else { return }
-        entry.tap()
+        guard app.openYalaAIFromFAB() else { return }  // Yala IA, en la hoja del «+»
         let next = app.buttons["yala_ai_onboarding_continue"]
         for _ in 0..<3 where next.waitForExistence(timeout: 5) { next.tap(); sleep(1) }
         _ = app.buttons["yala_ai_onboarding_accept"].waitForExistence(timeout: 5)

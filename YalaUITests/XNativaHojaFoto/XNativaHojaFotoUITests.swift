@@ -23,9 +23,9 @@ final class XNativaHojaFotoUITests: XCTestCase {
                             extraArguments: ["-uitest-image-result", profile,
                                              "-uitest-image-autoclose-seconds", autoCloseSeconds])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let action = app.buttons["stats_action_image"]
-        XCTAssertTrue(action.waitForHittable(timeout: 15), "Falta la acción de foto de Registros (stats_action_image).")
-        action.tap()
+        let action = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(action.waitForHittable(timeout: 15), "Falta el «+» de Registros (fab_new_transaction).")
+        app.openImageEntryFromFAB()
         XCTAssertTrue(app.buttons["image_source_photos"].waitForExistence(timeout: 15), "La hoja no abrió eligiendo.")
         return app
     }

@@ -56,7 +56,7 @@ final class CloudAdoptOfferUITests: XCTestCase {
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap no completó.")
 
         // El mismo ancla que `PanelDashboardUITests`: con ella a la vista, el Panel ya pintó su cabecera y sus avisos.
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10),
                       "El Panel no cargó: la ausencia del aviso no diría nada.")
         XCTAssertFalse(app.buttons["cloud_adopt_offer_action"].exists,
                        "Sin marcador de otro dispositivo, el Panel propone activar la nube.")

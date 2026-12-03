@@ -59,7 +59,7 @@ final class CambioDePeriodoCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", extraArguments: ["-userTheme", "1"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10))
         amount.tap()

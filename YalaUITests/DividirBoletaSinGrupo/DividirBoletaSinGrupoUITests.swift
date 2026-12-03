@@ -92,9 +92,9 @@ final class DividirBoletaSinGrupoUITests: XCTestCase {
         app.launchForUITest(pro: true, deeplink: "records", aiConsent: true,
                             extraArguments: ["-uitest-receipt-split", "boleta", "-userName", "Jürgen"] + themeArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let action = app.buttons["stats_action_image"]
+        let action = app.buttons["fab_new_transaction"]
         XCTAssertTrue(action.waitForHittable(timeout: 15), "Falta la acción de foto de Registros.")
-        action.tap()
+        app.openImageEntryFromFAB()
 
         let entry = app.buttons["image_dividir_boleta"]
         XCTAssertTrue(entry.waitForHittable(timeout: 15), "Falta «Dividir una boleta» bajo las fichas.")
@@ -156,7 +156,7 @@ final class DividirBoletaSinGrupoUITests: XCTestCase {
         attach(app, "09-mi-parte-en-bandeja")
 
         app.buttons["dividir_boleta_done"].tap()
-        XCTAssertTrue(app.buttons["stats_action_image"].waitForHittable(timeout: 10),
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForHittable(timeout: 10),
                       "«Listo» cierra la boleta y también la hoja de foto.")
         XCTAssertFalse(app.buttons["image_source_photos"].exists)
     }

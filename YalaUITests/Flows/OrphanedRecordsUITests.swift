@@ -60,7 +60,7 @@ final class OrphanedRecordsUITests: XCTestCase {
         app.launchForUITest(seed: "cuenta-con-movimientos")
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         // Algo del Panel que sí está, para que la ausencia diga algo.
-        XCTAssertTrue(app.descendants(matching: .any)["panel_quick_actions"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["panel_hero_figure"].waitForExistence(timeout: 10),
                       "El Panel no llegó a pintarse.")
         XCTAssertFalse(app.buttons["orphaned_records_banner"].waitForExistence(timeout: 4),
                        "Sin movimientos sin cuenta no debía salir el aviso.")

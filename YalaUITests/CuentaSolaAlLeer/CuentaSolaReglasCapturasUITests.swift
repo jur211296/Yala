@@ -46,9 +46,9 @@ final class CuentaSolaReglasCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "ficha", extraArguments: theme)
         XCTAssertTrue(app.waitForUITestReady())
-        let foto = app.buttons["panel_action_image"]
+        let foto = app.buttons["fab_new_transaction"]
         XCTAssertTrue(foto.waitForExistence(timeout: 10))
-        foto.tap()
+        app.openImageEntryFromFAB()
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 8), "No salió el permiso.")
         pause(1)
         shot(app, "permiso")
@@ -112,7 +112,7 @@ final class CuentaSolaReglasCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "ficha", extraArguments: ["-defaultPeriod", "last30Days"] + extra + theme)
         XCTAssertTrue(app.waitForUITestReady())
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10))
         let first = app.buttons["panel_account_card_0"]
         if !first.waitForExistence(timeout: 3) { app.buttons["panel_panorama_header"].tap() }
         XCTAssertTrue(first.waitForExistence(timeout: 5))

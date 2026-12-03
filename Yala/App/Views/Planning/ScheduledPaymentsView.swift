@@ -12,9 +12,7 @@ struct ScheduledPaymentsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(SceneNavigation.self) private var navigation
     @Environment(SessionState.self) private var sessionState
-    @Environment(\.yalaTheme) private var theme
     @Environment(\.scenePhase) private var scenePhase
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Environment(AppPreferences.self) private var appPreferences
 
@@ -24,8 +22,6 @@ struct ScheduledPaymentsView: View {
     @State private var paymentEditorClosedToken = 0
     /// El pago recién creado, para avisar al cerrar el editor cuándo es su primer pago (UX 2.2 · L10-5).
     @State private var newlySavedPaymentID: UUID?
-    /// El «+» flotante, solo cuando el scroll se lleva «Nuevo pago planificado» de arriba (card kzhe).
-    @State private var showFloatingNew = false
     /// «Desde un registro» (encargo del 15-nov): el selector de registros que lleva al editor prellenado.
     @State private var showsRecordPicker = false
     /// Lo respondido en el asistente de «Nuevo pago planificado». Vive aquí, en quien presenta la hoja, y se olvida al
@@ -62,27 +58,16 @@ struct ScheduledPaymentsView: View {
                         tab: viewModel.selectedTab,
                         currencyCode: appPreferences.defaultCurrencyCode.rawValue,
                         onRefresh: { refreshData() },
-                        showsFloatingNew: $showFloatingNew,
                         onCreateFromRecord: { showsRecordPicker = true }
                     )
 
                     // Volver a encender las propuestas o recuperar lo descartado sin banner a la vista (lote S1).
                     RecurringProposalsFooterLink()
                 }
-                // El sitio del «+» flotante, debajo de todo y solo lo de un botón: el último pago y el enlace del pie
-                // suben por encima de él. Antes iban 100 pt entre la lista y el enlace (encargo del 24-nov-2026).
-                .padding(.bottom, DS.Button.fabStackClearance(buttons: 1))
-            }
-
-            // FAB button for new payment: solo cuando el scroll se lleva el botón de arriba (card kzhe).
-            if showFloatingNew {
-                newPaymentFAB
-                    .transition(.opacity)
+                // Sin «+» flotante en esta página (Jürgen, 2-dic-2026): bajo el enlace del pie, solo el aire de siempre.
+                .padding(.bottom, DS.Spacing.xxl)
             }
         }
-        // El flotante entra y sale fundiéndose al desplazar. Implícita: el `withAnimation` de quien lo enciende no
-        // anima dentro de una pestaña (card 8atf).
-        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)
         .yalaScreenBackground(.panel)
         // Crear abre el asistente por pasos, con «Usar formulario» arriba (encargo del 17-nov); editar sigue abriendo el
         // formulario.
@@ -169,29 +154,6 @@ struct ScheduledPaymentsView: View {
         .accessibilityIdentifier("scheduled_tab_picker")
     }
 
-
-    // MARK: - New Payment FAB
-
-    private var newPaymentFAB: some View {
-        VStack {
-            Spacer()
-
-            HStack {
-                Spacer()
-
-                CircularPlusFAB(
-                    tint: theme.accent,
-                    accessibilityLabel: L10n.Accessibility.newPayment,
-                    accessibilityIdentifier: "scheduled_payments_create_fab"
-                ) {
-                    viewModel.createNewPayment()
-                }
-                .dsFloatingShadow()
-            }
-            .padding(.trailing, DS.Spacing.xl)
-            .padding(.bottom, DS.Spacing.xxl)
-        }
-    }
 
     // MARK: - Filtered Payments
 

@@ -61,9 +61,9 @@ final class CursorDelMontoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "minimal")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 15), "Sin el botón de nuevo registro en el Panel.")
-        new.tap()
+        app.openNewRecordFromFAB()
         app.chooseNewTransactionType("transfer")
         // El importe propio de la transferencia sale con dos monedas: de la cuenta en soles a la de dólares del seed.
         _ = app.openSelectorFirstRow(chip: "new_transaction_source_chip", rowPrefix: "account_selector_row_")
@@ -83,7 +83,7 @@ final class CursorDelMontoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: "budgets")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let create = app.buttons["budgets_create_button"]
+        let create = app.buttons["budgets_create_fab"]
         XCTAssertTrue(create.waitForExistence(timeout: 15), "No apareció «Nuevo presupuesto».")
         create.tap()
         let next = app.buttons["asistente_next"]

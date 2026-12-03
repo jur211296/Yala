@@ -89,17 +89,24 @@ final class GroupReceiptSplitUITests: XCTestCase {
         XCTAssertFalse(app.buttons["group_expense_from_receipt"].exists, "«Desde un recibo» sigue en Nuevo gasto.")
     }
 
-    /// Voz y Foto en el inicio de Grupos, junto a «Nuevo gasto»; Foto abre la hoja (con varios grupos, tras elegirlo).
+    /// Gasto, Voz, Foto y Yala IA en la hoja del «+» de Grupos (variante B, 2-dic-2026: la fila de arriba se quitó y
+    /// flota un solo «+»); Foto abre la hoja del recibo (con varios grupos, tras elegirlo).
     func test_groupsHome_photo_opensTheReceipt() {
         let app = launchGroups()
-        XCTAssertTrue(app.buttons["groups_action_new_expense"].waitForExistence(timeout: 10), "No está «Nuevo gasto».")
-        XCTAssertTrue(app.buttons["groups_receipt_voice"].exists, "No está Voz en el inicio de Grupos.")
-        XCTAssertTrue(app.buttons["groups_receipt_ai"].exists, "No está Yala IA en el inicio de Grupos.")
+        let plus = app.buttons["groups_fab_new"]
+        XCTAssertTrue(plus.waitForExistence(timeout: 10), "No está el «+» de Grupos.")
+        XCTAssertFalse(app.buttons["groups_fab_ai"].exists, "Yala IA volvió a flotar suelto en el inicio de Grupos.")
         XCTAssertTrue(app.buttons["groups_toolbar_new_group"].exists, "«Nuevo grupo» no está en la barra.")
-        XCTAssertFalse(app.buttons["groups_action_new_group"].exists, "«Nuevo grupo» sigue en la fila con grupos.")
-        let photo = app.buttons["groups_receipt_photo"]
-        XCTAssertTrue(photo.exists, "No está Foto en el inicio de Grupos.")
+        XCTAssertFalse(app.buttons["groups_action_new_expense"].exists, "Con grupos volvió la fila de botones.")
+        XCTAssertTrue(plus.waitForHittable(timeout: 5), "El «+» de Grupos no se puede tocar.")
+        plus.tap()
+        XCTAssertTrue(app.buttons["groups_fab_new_expense"].waitForExistence(timeout: 5), "No está «Nuevo gasto» en el «+».")
+        XCTAssertTrue(app.buttons["groups_fab_voice"].exists, "No está Voz en el «+» de Grupos.")
+        XCTAssertTrue(app.buttons["groups_fab_ai"].exists, "No está Yala IA en la hoja del «+» de Grupos.")
+        let photo = app.buttons["groups_fab_photo"]
+        XCTAssertTrue(photo.exists, "No está Foto en el «+» de Grupos.")
         attach(app, "inicio-grupos")
+        XCTAssertTrue(photo.waitForHittable(timeout: 5), "Foto del «+» no se puede tocar.")
         photo.tap()
         let library = app.buttons["group_photo_source_photos"]
         let pickerRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "group_picker_row_")).firstMatch

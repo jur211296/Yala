@@ -66,14 +66,11 @@ final class InboxNewItemsModalUITests: XCTestCase {
         //
         // Así que se afirma la propiedad de verdad: el Panel vuelve a responder. Si el cover queda
         // pegado, ningún reintento consigue nada y esto es rojo — que es exactamente el bug 2.0.5.
-        // Se tapea la píldora `panel_action_new` de la fila del hero, NO el FAB flotante. Desde
-        // a4445a26 (2026-09-02) el flotante no está montado con el Panel arriba del todo, y aquí
-        // no se puede bajar a buscarlo: el scroll es un GESTO, y si el cover se come los gestos
-        // —que es exactamente el bug que este test caza— el rojo saldría como «no apareció el
-        // FAB», culpando al rediseño en vez de al cover. La píldora está visible desde el primer
-        // fotograma y abre el formulario directamente, sin menú intermedio, así que mide el tap
-        // y solo el tap. Un cambio de vehículo, no de propiedad.
-        let nuevoRegistro = app.buttons["panel_action_new"]
+        // Se tapea el «+» flotante y su opción «Manual». Desde la variante B (2-dic-2026) el «+» está montado y a
+        // la vista desde el primer fotograma, sin bajar: el scroll es un GESTO, y si el cover se come los gestos —que es
+        // exactamente el bug que este test caza— el rojo saldría por otro sitio. Antes se tapeaba la píldora de la fila
+        // del hero por eso mismo; la fila ya no existe. Un cambio de vehículo, no de propiedad.
+        let nuevoRegistro = app.buttons["fab_new_transaction"]
         XCTAssertTrue(
             nuevoRegistro.waitForExistence(timeout: 30),
             "No se descubrió el Panel tras cerrar el modal."
@@ -87,9 +84,13 @@ final class InboxNewItemsModalUITests: XCTestCase {
         // estar vivo— sin cronometrar el desmontaje.
         let amount = app.textFields["new_transaction_amount"]
         var responded = false
+        let manual = app.buttons["fab_manual"]
         for _ in 0..<10 {
             if amount.exists { responded = true; break }
-            nuevoRegistro.tap()
+            // Sin aserción por intento: un toque perdido es justo lo que se reintenta. Con el menú ya abierto no se
+            // vuelve a tocar el «+», que lo cerraría.
+            if !manual.exists { nuevoRegistro.tap() }
+            if manual.waitForExistence(timeout: 4) { manual.tap() }
             if amount.waitForExistence(timeout: 4) { responded = true; break }
         }
         XCTAssertTrue(

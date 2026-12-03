@@ -37,12 +37,12 @@ final class FormClarity23UITests: XCTestCase {
         return app
     }
 
-    /// «Nuevo» de la fila de acciones del Panel, que está en iPhone y en iPad (el «+» flotante no sale en ancho regular).
+    /// «Nuevo registro» desde el «+» del Panel, que sale en iPhone y en iPad (variante B, 2-dic-2026: ya no hay fila de acciones).
     private func openForm(_ app: XCUIApplication) {
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 10), "No apareció «Nuevo» en el Panel.")
         XCTAssertTrue(new.waitForHittable(timeout: 10), "«Nuevo» existe pero no se puede tocar.")
-        new.tap()
+        app.openNewRecordFromFAB()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
     }
 
@@ -184,10 +184,10 @@ final class FormClarity23UITests: XCTestCase {
             XCTAssertTrue(voice.waitForExistence(timeout: 5), "No se expandió el menú del «+» (fab_voice).")
             voice.tap()
         } else {
-            let voice = app.buttons["panel_action_voice"]
+            let voice = app.buttons["fab_new_transaction"]
             XCTAssertTrue(voice.waitForExistence(timeout: 10), "No apareció Voz en el Panel.")
             XCTAssertTrue(voice.waitForHittable(timeout: 10), "Voz existe pero no se puede tocar.")
-            voice.tap()
+            app.openVoiceEntryFromFAB()
         }
         XCTAssertTrue(app.buttons["upgrade_prompt_not_now"].waitForExistence(timeout: 10), "No salió el muro de Pro.")
     }

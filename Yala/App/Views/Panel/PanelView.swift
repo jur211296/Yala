@@ -28,9 +28,6 @@ struct PanelView: View {
     let viewModel: PanelViewModel
     @Binding var sheets: PanelSheetState
 
-    /// La pantalla tiene poco alto: Yala IA y «+» en fila (UX 2.2 · L15-14).
-    @State private var fabShortContainer = false
-
     /// **El veredicto de App Attest de ESTE teléfono.** Es lo único del aviso que no se puede leer reactivamente:
     /// sale de `UserDefaults` y depende del reloj. Lo mantiene al día `cloudAttestVerdictWatcher`; las otras dos
     /// condiciones las lee `CloudAttestNotice.isShowing` vivas, en el body (ticket
@@ -76,18 +73,6 @@ struct PanelView: View {
     private static let inlineTitleShowAt: CGFloat = 8
     private static let inlineTitleHideAt: CGFloat = 0
 
-    /// Los botones flotantes sólo aparecen cuando el scroll se lleva la fila de
-    /// acciones del hero (`PanelQuickActionsRow`). Arriba sobran —las acciones
-    /// están a la vista, y ahí es donde tapaban cifras—; a partir de media
-    /// pantalla hacen falta, porque este Panel son cuatro pantallas de scroll y
-    /// subir del todo para registrar un gasto se paga todos los días.
-    ///
-    /// Mismos dos umbrales con histéresis que el título de la barra, y por el
-    /// mismo motivo: con un solo umbral, el scroll inercial cerca del límite
-    /// hace parpadear el botón.
-    @State private var showFloatingActions = false
-    private static let floatingActionsShowAt: CGFloat = 180
-    private static let floatingActionsHideAt: CGFloat = 150
 
     /// Check if voice input is locked (Pro feature)
     private var isVoiceLocked: Bool {
@@ -303,36 +288,6 @@ struct PanelView: View {
             "ExampleImages/example-transaction-list-\(suffix)"
         ].compactMap { UIImage(named: $0) }
         return images.isEmpty ? nil : images
-    }
-
-    // MARK: - Entrada de registros (fila de acciones y FAB comparten decisión)
-
-    /// Voz e imagen: gate Pro → consentimiento de datos → acción. `PanelView` es
-    /// el ÚNICO dueño de esta decisión a propósito. `FABStackView` monta su
-    /// propia `.aiConsentAlert` para su menú; si la fila de acciones montara
-    /// otra, serían dos anchors ante el mismo estado —regla 4 de presentaciones—
-    /// así que la fila sólo llama aquí y la alerta sigue siendo la de
-    /// `PanelSheetsModifier`. Mismo reparto que ya usaba `handleSetupStep`.
-    private func startAIEntry(_ input: PendingAIInput) {
-        switch input {
-        case .voice where isVoiceLocked:
-            sheets.showUpgradeForVoice = true
-            return
-        case .image where isImageLocked:
-            sheets.showUpgradeForImage = true
-            return
-        default:
-            break
-        }
-        guard appPreferences.aiDataConsentAccepted else {
-            sheets.pendingAIInput = input
-            sheets.showAIConsentAlert = true
-            return
-        }
-        switch input {
-        case .voice: sheets.showVoiceRecording = true
-        case .image: sheets.showImageSelection = true
-        }
     }
 
     /// Chat: gate Pro → onboarding/consentimiento → chat. Reusa el pure-logic
@@ -846,26 +801,8 @@ struct PanelView: View {
                         .headerBandColumn(.leading)
                         }
 
-                        if !isQuietArrival {
-                        PanelQuickActionsRow(
-                            canCreateRecords: viewModel.canUseVoiceInput,
-                            hasAccounts: viewModel.accounts.contains { !$0.isArchived },
-                            onCreateFirstAccount: { sheets.accountFormSheet = AccountFormSheet(account: nil) },
-                            needsCategories: viewModel.quickActionsState == .needsCategories,
-                            onCreateCategories: { createCategoriesFromPanel() },
-                            isVoiceLocked: isVoiceLocked,
-                            isImageLocked: isImageLocked,
-                            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                            isChatVisible: appPreferences.chatFABVisible,
-                            onManualTap: { sheets.showNewTransaction = true },
-                            onVoiceTap: { startAIEntry(.voice) },
-                            onImageTap: { startAIEntry(.image) },
-                            onChatTap: { startChat() }
-                        )
-                        .headerBandColumn(.leading)
-                        }
 
-                        // Primeros pasos (Y23-05): el mazo, debajo de las acciones; en la llegada, la única acción.
+                        // Primeros pasos (Y23-05): el mazo, debajo del saldo; en la llegada, la única acción.
                         if showsSetupDeck {
                             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                                 if centersSetupDeck {
@@ -977,9 +914,9 @@ struct PanelView: View {
                     .environment(\.hidesPeriodVariations, PanelEarlyMonthLogic.hidesVariations(
                         period: sessionState.selectedPeriod, now: .now, calendar: .current
                     ))
-                    // Al final del scroll están a la vista Yala IA y «+» (`showFloatingActions`): el último widget
-                    // sube por encima de los dos.
-                    .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                    // El «+» flota siempre (variante B, Jürgen 2-dic-2026): el último widget
+                    // sube justo por encima de él.
+                    .padding(.bottom, DS.Button.compactFabClearance)
                 }
                 .scrollViewGlassEdges(horizontalMargin: DS.Adaptive.horizontalPadding(sizeClass))
                 // El alto entre las barras, para centrar el mazo del paso 1: el marco del scroll ya acaba en la barra de
@@ -996,16 +933,6 @@ struct PanelView: View {
                     if showInlineTitle != shouldShowTitle {
                         // En seco: el título de la barra es de UIKit y ninguna implícita lo funde (card oxyr).
                         showInlineTitle = shouldShowTitle
-                    }
-
-                    // Los flotantes entran cuando la fila de acciones sale por
-                    // arriba, y se van cuando vuelve. Dos umbrales, no uno.
-                    let shouldShowFABs = showFloatingActions
-                        ? offsetY > Self.floatingActionsHideAt
-                        : offsetY >= Self.floatingActionsShowAt
-                    if showFloatingActions != shouldShowFABs {
-                        // Lo anima la implícita de `showFloatingActions` (card oxyr).
-                        showFloatingActions = shouldShowFABs
                     }
                 }
                 .refreshable {
@@ -1030,47 +957,36 @@ struct PanelView: View {
                 }
             }
 
-            // Botón flotante de nuevo registro + Chat FAB. Sólo mientras la
-            // fila de acciones del hero NO esté a la vista (ver
-            // `showFloatingActions`): con las dos a la vez, la acción principal
-            // saldría dos veces en la misma pantalla. El tour Pro ya no los
-            // fuerza: señala la fila de acciones de arriba (UX 2.2 · L5-12).
-            if showFloatingActions && !isQuietArrival {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        FABStackView(
-                            canUseVoiceInput: viewModel.canUseVoiceInput,
-                            isVoiceLocked: isVoiceLocked,
-                            isImageLocked: isImageLocked,
-                            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                            chatFABVisible: appPreferences.chatFABVisible,
-                            isShortContainer: fabShortContainer,
-                            missingStep: viewModel.quickActionsState,
-                            onResolveMissingStep: { resolveMissingStepFromFAB() },
-                            onVoiceTap: { sheets.showVoiceRecording = true },
-                            onImageTap: { sheets.showImageSelection = true },
-                            onManualTap: { sheets.showNewTransaction = true },
-                            onUpgradeVoice: { sheets.showUpgradeForVoice = true },
-                            onUpgradeImage: { sheets.showUpgradeForImage = true },
-                            // Misma decisión que la fila de acciones del hero, en
-                            // un solo sitio: `FABStackView` ya gatea el Pro antes
-                            // de llamar aquí y `startChat()` lo vuelve a comprobar
-                            // sin efecto, para que la fila pueda usar el helper.
-                            onChatTap: { startChat() },
-                            onUpgradeChat: { sheets.showUpgradeForChat = true }
-                        )
-                    }
-                }
-                // Con poco alto, los dos botones van en fila (UX 2.2 · L15-14).
-                .measuresShortContainer($fabShortContainer)
+            // El «+» flota siempre (variante B del análisis «flotante vs botones del hero», Jürgen 2-dic-2026):
+            // sin la fila bajo el saldo, el Panel gana alto y el scroll deja de cambiar estado al cruzar un umbral. Solo
+            // se esconden en la llegada callada de Primeros pasos, donde el mazo es la única acción.
+            if !isQuietArrival {
+                FABStackView(
+                    canUseVoiceInput: viewModel.canUseVoiceInput,
+                    isVoiceLocked: isVoiceLocked,
+                    isImageLocked: isImageLocked,
+                    isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
+                    chatFABVisible: appPreferences.chatFABVisible,
+                    missingStep: viewModel.quickActionsState,
+                    onResolveMissingStep: { resolveMissingStepFromFAB() },
+                    onVoiceTap: { sheets.showVoiceRecording = true },
+                    onImageTap: { sheets.showImageSelection = true },
+                    onManualTap: { sheets.showNewTransaction = true },
+                    onUpgradeVoice: { sheets.showUpgradeForVoice = true },
+                    onUpgradeImage: { sheets.showUpgradeForImage = true },
+                    // Misma decisión que la fila de acciones del hero, en
+                    // un solo sitio: `FABStackView` ya gatea el Pro antes
+                    // de llamar aquí y `startChat()` lo vuelve a comprobar
+                    // sin efecto, para que la fila pueda usar el helper.
+                    onChatTap: { startChat() },
+                    onUpgradeChat: { sheets.showUpgradeForChat = true }
+                )
                 .transition(.opacity)
             }
         }
-        // Los flotantes entran y salen fundiéndose al desplazar, y el título pequeño también. Implícita: el
-        // `withAnimation` del scroll no anima dentro de una pestaña (card 8atf).
-        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingActions)
+        // Los flotantes entran fundiéndose al terminar la llegada callada. Implícita: un `withAnimation` no anima
+        // dentro de una pestaña (card 8atf).
+        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: isQuietArrival)
     }
 
     private func scrollToTodayFXHint(_ proxy: ScrollViewProxy) {

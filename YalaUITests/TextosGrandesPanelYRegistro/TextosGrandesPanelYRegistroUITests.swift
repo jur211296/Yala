@@ -121,9 +121,9 @@ final class TextosGrandesPanelYRegistroUITests: XCTestCase {
     // MARK: - 2 · La fila del monto con CHF
 
     private func openNewRecord(_ app: XCUIApplication) -> XCUIElement {
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 15), "Sin el botón de nuevo registro en el Panel.")
-        new.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "No se abrió Nuevo registro.")
         return amount

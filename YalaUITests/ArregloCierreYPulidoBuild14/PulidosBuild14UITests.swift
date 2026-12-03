@@ -31,9 +31,9 @@ final class PulidosBuild14UITests: XCTestCase {
         app.launchForUITest(extraArguments: ["-AppleLanguages", "(es-ES)", "-AppleLocale", "es_ES@rg=pezzzz"])
         XCTAssertTrue(app.waitForUITestReady())
 
-        let nuevo = app.buttons["panel_action_new"]
+        let nuevo = app.buttons["fab_new_transaction"]
         XCTAssertTrue(nuevo.waitForExistence(timeout: 10))
-        nuevo.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5))
         amount.tap()

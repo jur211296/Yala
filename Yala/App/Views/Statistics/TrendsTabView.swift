@@ -156,8 +156,6 @@ struct TrendsTabView: View {
             VStack(spacing: DS.Spacing.md) {
                 StatsGuideSlot()
                 heroSummary
-                // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                StatsQuickActionsSlot()
                 filterBarPanel
 
                 // Hero siempre montado: period menu accesible incluso con 0 tx.
@@ -186,9 +184,9 @@ struct TrendsTabView: View {
                             StatisticsCardsSkeleton()
                         }
                     }
-                    // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-                    // por encima de los dos (mismo margen que `RecordsTabView`).
-                    .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                    // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+                    // por encima de él (mismo margen que `RecordsTabView`).
+                    .padding(.bottom, DS.Button.compactFabClearance)
                 }
             }
             .padding(.top, DS.Spacing.sm)

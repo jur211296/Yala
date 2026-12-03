@@ -36,20 +36,11 @@ final class ImageEntryReviewUITests: XCTestCase {
         return app
     }
 
-    /// En el iPhone, por el menú del flotante, como siempre. En el iPad el Panel cabe sin scroll y el flotante no entra
-    /// nunca (medido el 2026-11-05, iPad Pro 13, iOS 27.2: 8 de 8 rojos), así que se entra por la acción de imagen de
-    /// la fila del Panel, como `ReceiptDropUITests`. Esta suite prueba la hoja de imagen, no el menú del flotante.
+    /// Por el menú del «+», en el iPhone y en el iPad: desde la variante B (2-dic-2026) el flotante está siempre y ya no
+    /// hay fila de acciones bajo el hero. Esta suite prueba la hoja de imagen, no el menú del flotante.
     private func openImageEntry(_ app: XCUIApplication) {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            let image = app.buttons["panel_action_image"]
-            XCTAssertTrue(image.waitForHittable(timeout: 10), "Falta la acción de imagen del Panel (panel_action_image).")
-            image.tap()
-            return
-        }
-        app.revealPanelFAB().tap()
-        let image = app.buttons["fab_image"]
-        XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
-        image.tap()
+        app.revealPanelFAB()
+        app.openImageEntryFromFAB()
     }
 
     private func waitForReview(_ app: XCUIApplication) {

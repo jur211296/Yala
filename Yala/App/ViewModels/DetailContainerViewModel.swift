@@ -216,7 +216,15 @@ final class DetailContainerViewModel {
     ///
     /// Una pasada (mínimo y máximo), no un `sorted()`: Registros y Estadísticas lo leen en su `body`, así que corre en
     /// cada repintado sobre todo el histórico (2026-10-30, encargo `eficiencia-carga-por-vista`). Mismo resultado.
+    ///
+    /// Desde el 2-dic-2026 (fluidez del Panel y del scroll) se guarda con la `dataGeneration` que lo calculó: la pasada
+    /// leía la fecha de SwiftData de cada movimiento en cada repintado (~26 ms con 16.004 en el iPhone 14, y Registros
+    /// repinta al desplazarse). Toda recarga que cambie una fecha cambia la generación (edición en sitio incluida, por
+    /// `dataVersion`), así que lo guardado nunca es de otros datos. Sin movimientos no se guarda: «hoy» cambia.
     func computeTransactionDateRange() -> (start: Date, end: Date) {
+        if let cached = cachedDateRange, cached.generation == dataGeneration, !allTransactions.isEmpty {
+            return cached.range
+        }
         guard var start = allTransactions.first?.date else { return (Date.now, Date.now) }
         var end = start
         for tx in allTransactions.dropFirst() {
@@ -224,6 +232,12 @@ final class DetailContainerViewModel {
             if date < start { start = date }
             if date > end { end = date }
         }
+        dateRangeComputations &+= 1
+        cachedDateRange = (dataGeneration, (start, end))
         return (start, end)
     }
+
+    @ObservationIgnored private var cachedDateRange: (generation: Int, range: (start: Date, end: Date))?
+    /// Cuántas veces recorrió el historial de verdad (testigo de `YalaTests/FluidezPanelScroll/`).
+    @ObservationIgnored private(set) var dateRangeComputations = 0
 }

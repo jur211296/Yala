@@ -31,8 +31,6 @@ struct GroupsContainerView: View {
     @State private var viewModel = GroupsViewModel()
     /// Lo que tenía el mundo al irse la app: volver solo recarga si cambió (`FrescuraAlVolver`, lote 1 de eficiencia).
     @State private var frescura = FrescuraAlVolver()
-    /// El «+» flotante, solo cuando el scroll se lleva los botones de arriba (card kzhe).
-    @State private var showFloatingActions = false
     /// La primera carga llegó en el `onAppear` de la pestaña, sin que el indicador se pintara: no se funde (card hsqm).
     @State private var firstLoadArrivedOnAppear = false
     @State private var isPresentingSettings = false
@@ -196,12 +194,8 @@ struct GroupsContainerView: View {
                                 }
                             }
 
-                            // La acción principal arriba, bajo el resumen, como en el Panel; el flotante solo al bajar
-                            // (card kzhe).
-                            topActions
-
-                            // «Dividir una boleta» bajo la fila (maqueta 1A, 26-nov-2026): sin elegir grupo, con nombres
-                            // al vuelo.
+                            // «Dividir una boleta» bajo el resumen (maqueta 1A, 26-nov-2026): sin elegir grupo, con
+                            // nombres al vuelo. La fila de acciones que iba encima se quitó (variante B, 2-dic-2026).
                             DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
 
                             // Nudge banner
@@ -255,7 +249,7 @@ struct GroupsContainerView: View {
                             chipContent
                         }
                         .padding(.top, DS.Spacing.sm)
-                        .padding(.bottom, DS.Spacing.safeBottom)
+                        .padding(.bottom, DS.Button.compactFabClearance)
                         // El aviso de grupos se funde al cerrarlo y la lista sube. Implícita: el `withAnimation` del
                         // aviso no anima dentro de una pestaña (card 8atf).
                         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: showNudgeBanner)
@@ -285,16 +279,12 @@ struct GroupsContainerView: View {
                     .transition(.identity)
                 }
 
-                // FAB — new group. Solo con grupos activos y cuando el scroll se lleva los botones de arriba (card kzhe).
-                // Con solo archivados no: esa pantalla no se desplaza y su tarjeta ya ofrece crear el grupo.
-                if !viewModel.activeGroups.isEmpty && showFloatingActions {
+                // El «+», siempre a la vista con la lista de grupos (variante B, Jürgen 2-dic-2026): hace lo que hacía la fila
+                // de arriba, que se quitó; Yala IA va en su hoja.
+                if !viewModel.activeGroups.isEmpty {
                     newGroupFAB
-                        .transition(.opacity)
                 }
             }
-            // El flotante entra y sale fundiéndose al desplazar. Implícita: el `withAnimation` de quien lo enciende no
-            // anima dentro de una pestaña (card 8atf).
-            .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingActions)
             // La primera carga: del spinner a la lista (o al vacío) fundiéndose, no de golpe (card C7).
             .animation(reduceMotion || firstLoadArrivedOnAppear ? nil : DS.Animation.appear, value: viewModel.hasLoadedOnce)
             .safeAreaInset(edge: .top) { joinIntentBanner }
@@ -1095,7 +1085,7 @@ struct GroupsContainerView: View {
                 }
             }
             .padding(.top, DS.Spacing.sm)
-            .padding(.bottom, DS.Spacing.safeBottom)
+            .padding(.bottom, DS.Button.compactFabClearance)
         }
         .scrollViewGlassEdges()
         .navigationChipsInset { CompartidoChipsBar(selection: $compartidoChip) }
@@ -1513,24 +1503,9 @@ struct GroupsContainerView: View {
         RouterEntryGate.shared.submit(.presentGroupsConsent(pendingJoin: ""))
     }
 
-    // MARK: - Acciones de arriba (card kzhe)
+    // MARK: - Acciones
 
-    /// Bajo el resumen, la fila de personal (Jürgen, 2026-11-14): «Nuevo gasto», Voz, Foto y Yala IA. «Nuevo grupo» vive
-    /// en la barra de arriba; sin grupo donde apuntar, la fila es solo «Nuevo grupo», como antes.
-    @ViewBuilder
-    private var topActions: some View {
-        // Compartido lote 3: la fila de captura siempre, también sin grupo donde apuntar: «Nuevo gasto» pregunta
-        // «¿Con quién?» y deja escribir un nombre. «Nuevo grupo» sigue en la barra de arriba.
-        Group {
-            GroupQuickActionsRow(identifierPrefix: "groups", onNewExpense: startNewExpense, onReceipt: startReceiptSplit)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        // Sin margen propio (card rj3b, 2026-10-28): el del scroll ya lo pone; con los dos, «Nuevo gasto» y «Nuevo grupo»
-        // quedaban 16 pt más adentro que las tarjetas de grupo, que son la referencia.
-        .revealsFloatingActionWhenScrolledAway($showFloatingActions)
-    }
-
-    /// «Nuevo gasto», de arriba o del flotante: el composer con los grupos donde se puede apuntar.
+    /// «Nuevo gasto», del flotante: el composer con los grupos donde se puede apuntar.
     private func startNewExpense() {
         let eligibles = viewModel.eligibleGroupsForExpense()
         // Compartido lote 3: sin nadie con quien apuntar, «¿Con quién?» primero (con «Escribir un nombre»).
@@ -1543,7 +1518,7 @@ struct GroupsContainerView: View {
         }
     }
 
-    /// Voz o Foto de arriba: con un solo grupo elegible, directo a él; con varios, «¿En qué grupo?» con el último marcado.
+    /// Voz, Foto o Yala IA del flotante: con un solo grupo elegible, directo a él; con varios, «¿En qué grupo?» con el último marcado.
     private func startReceiptSplit(_ source: GroupReceiptEntryKind) {
         let eligibles = viewModel.eligibleGroupsForExpense()
         if CompartidoEntradaLogic.start(eligibleCount: eligibles.count) == .askWho {
@@ -1564,58 +1539,30 @@ struct GroupsContainerView: View {
 
     // MARK: - FAB
 
+    /// El «+» de Compartido, el mismo de Panel y Registros (`BotonMas`): Gasto, Voz, Foto y Yala IA, sin candados (en
+    /// Grupos la IA es gratis con cupo diario). «Nuevo grupo» va en la barra. Sin grupo donde apuntar, cada opción
+    /// pregunta «¿Con quién?», como la fila de captura.
     private var newGroupFAB: some View {
-        VStack {
-            Spacer()
-            HStack {
-                Spacer()
-                fabControl
+        BotonMas(
+            titulo: BotonMasText.groupTitle,
+            opciones: [
+                BotonMasOpcion(id: "groups_fab_new_expense", icono: "square.and.pencil",
+                               texto: L10n.Transaction.TransactionType.expense, relleno: .electricIndigo),
+                BotonMasOpcion(id: "groups_fab_voice", icono: "waveform", texto: L10n.Panel.fabVoice, relleno: .hotPink),
+                BotonMasOpcion(id: "groups_fab_photo", icono: "camera.fill", texto: L10n.Panel.fabImage, relleno: .teal),
+                BotonMasOpcion(id: "groups_fab_ai", icono: "sparkles", texto: L10n.Chat.assistantName,
+                               relleno: .proGoldOnCard, iconoColor: .black.opacity(0.78))
+            ],
+            idBoton: "groups_fab_new",
+            anclaGuia: "groups_fab_new",
+            etiqueta: L10n.Groups.Expense.newExpense
+        ) { id in
+            switch id {
+            case "groups_fab_voice": startReceiptSplit(.voice)
+            case "groups_fab_photo": startReceiptSplit(.photo)
+            case "groups_fab_ai": startReceiptSplit(.text)
+            default: startNewExpense()
             }
-            .padding(.trailing, DS.Spacing.xl)
-            .padding(.bottom, DS.Spacing.xxl)
-        }
-    }
-
-    /// Si no hay grupo donde el current user pueda crear un gasto, el FAB es el simple
-    /// de "Nuevo grupo". Si hay ≥1 elegible, despliega menú (Nuevo grupo / Nuevo gasto).
-    @ViewBuilder
-    private var fabControl: some View {
-        if viewModel.eligibleGroupsForExpense().isEmpty {
-            CircularPlusFAB(
-                tint: theme.accent,
-                accessibilityLabel: L10n.Groups.newGroup,
-                accessibilityIdentifier: "groups_fab_new"
-            ) {
-                Task { await requestCreateGroup() }
-            }
-            .dsFloatingShadow()
-        } else {
-            ExpandableFAB(
-                mainTint: theme.accent,
-                actions: [
-                    ExpandableFABAction(
-                        id: "newGroup",
-                        icon: "person.2.fill",
-                        text: L10n.Groups.newGroup,
-                        color: .electricIndigo,
-                        accessibilityIdentifier: "groups_fab_new_group"
-                    ) {
-                        Task { await requestCreateGroup() }
-                    },
-                    ExpandableFABAction(
-                        id: "newExpense",
-                        icon: "square.and.pencil",
-                        text: L10n.Groups.Expense.newExpense,
-                        color: .hotPink,
-                        accessibilityIdentifier: "groups_fab_new_expense"
-                    ) {
-                        startNewExpense()
-                    }
-                ],
-                mainAccessibilityLabel: L10n.Action.add,
-                closeAccessibilityLabel: L10n.Accessibility.closeMenu,
-                mainAccessibilityIdentifier: "groups_fab_new"
-            )
         }
     }
 }

@@ -76,8 +76,6 @@ struct InsightsTabView: View {
                 VStack(spacing: DS.Spacing.md) {
                     StatsGuideSlot()
                     heroSummary(data.periodSummary)
-                    // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                    StatsQuickActionsSlot()
                     filterBarPanel
 
                     if data.periodSummary.transactionCount == 0 {
@@ -140,9 +138,9 @@ struct InsightsTabView: View {
                         // 12 + 8 = 20 pt sobre la primera sección, el mismo aire que entre tarjetas: con 12 el título
                         // «Tu salud financiera» colgaba de la fila de acciones en vez de encabezar su tarjeta.
                         .padding(.top, DS.Spacing.sm)
-                        // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-                        // por encima de los dos (mismo margen que `RecordsTabView`).
-                        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                        // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+                        // por encima de él (mismo margen que `RecordsTabView`).
+                        .padding(.bottom, DS.Button.compactFabClearance)
                     }
                 }
                 .padding(.top, DS.Spacing.sm)

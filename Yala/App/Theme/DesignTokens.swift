@@ -423,6 +423,17 @@ enum DS {
             let count = CGFloat(max(buttons, 1))
             return count * fabSize + (count - 1) * Spacing.md + Spacing.xxl + Spacing.lg
         }
+
+        /// Diámetro del «+» único, pegado a la barra de pestañas (Jürgen, 2-dic-2026: más pequeño y fino que `fabSize`).
+        static let compactFabSize: CGFloat = 50
+
+        /// Lo que el «+» único deja entre su borde de abajo y la barra de pestañas.
+        static let compactFabLift: CGFloat = 13
+
+        /// Margen inferior del contenido de un scroll con el «+» único encima: lo justo para que la última fila suba por
+        /// encima del botón, con `Spacing.sm` de aire (Jürgen, 2-dic-2026: «reduzcámoslo lo más posible»). Como
+        /// `fabStackClearance`, va DENTRO del contenido y cuenta desde el borde de arriba de la barra de pestañas.
+        static let compactFabClearance: CGFloat = compactFabSize + compactFabLift + Spacing.sm
     }
 
     // MARK: - Icon Badge Dimensions

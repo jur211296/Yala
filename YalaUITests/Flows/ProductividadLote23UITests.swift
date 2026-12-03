@@ -112,9 +112,9 @@ final class ProductividadLote23UITests: XCTestCase {
         app.launchForUITest(seed: "realista")
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 10), "No apareció «Nuevo registro» en el Panel.")
-        new.tap()
+        app.openNewRecordFromFAB()
 
         let note = app.textFields["new_transaction_note"]
         XCTAssertTrue(note.waitForExistence(timeout: 5), "No se abrió el formulario.")

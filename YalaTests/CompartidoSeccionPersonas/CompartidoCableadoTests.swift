@@ -98,11 +98,11 @@ struct CompartidoCableadoTests {
         #expect(code.contains("CompartidoPeopleList(people: viewModel.compartidoPeople"))
         #expect(code.contains("\"compartido_toolbar_add_person\""))
         #expect(code.contains("\"groups_toolbar_new_group\""))
-        // La fila de captura y «Dividir una boleta» siguen fuera de la rama de los chips: iguales en los dos.
+        // «Dividir una boleta» sigue fuera de la rama de los chips: igual en los dos. La fila de captura de arriba se
+        // quitó con la variante B (2-dic-2026): sus acciones van en el «+» flotante.
         let peopleBranch = try #require(code.range(of: "if shownCompartidoChip == .people {"))
-        let quickActions = try #require(code.range(of: "topActions\n"))
         let receipt = try #require(code.range(of: "DividirBoletaEntryButton(identifier: \"groups_dividir_boleta\")"))
-        #expect(quickActions.lowerBound < peopleBranch.lowerBound)
+        #expect(!code.contains("private var topActions"))
         #expect(receipt.lowerBound < peopleBranch.lowerBound)
     }
 

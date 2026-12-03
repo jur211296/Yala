@@ -178,11 +178,13 @@ struct PanelCreateCategoriesTests {
         #expect(!code.contains("seedCategoriesIfNeeded("), "\(path) volvió a la semilla con centinela.")
     }
 
-    /// La fila del Panel recibe el estado y la salida: sin esto, el Panel volvería a la fila apagada.
+    /// El flotante del Panel recibe el estado y la salida: sin esto, el Panel volvería a un «+» que no lleva a nada.
+    /// Desde la variante B (2-dic-2026) no hay fila bajo el hero: el flotante es la única entrada.
     @Test func elPanel_pasaElEstadoSinCategoriasYSuSalida() throws {
         let code = try Self.code("Yala/App/Views/Panel/PanelView.swift")
-        #expect(code.contains("needsCategories: viewModel.quickActionsState == .needsCategories"))
-        #expect(code.contains("onCreateCategories: { createCategoriesFromPanel() }"))
+        #expect(code.contains("missingStep: viewModel.quickActionsState,"))
+        #expect(code.contains("onResolveMissingStep: { resolveMissingStepFromFAB() },"))
+        #expect(code.contains("case .needsCategories: createCategoriesFromPanel()"))
         #expect(code.contains("sheets.settingsInitialDestination = .categories"))
     }
 }

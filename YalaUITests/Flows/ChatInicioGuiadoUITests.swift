@@ -26,9 +26,7 @@ final class ChatInicioGuiadoUITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "minimal", deeplink: "records", aiChatReady: true,
                             extraArguments: ["-uitest-chat-suggestions", "-uitest-chat-reply", "pizza"] + extra)
         XCTAssertTrue(app.waitForUITestReady(timeout: 180), "uitest_ready ausente — bootstrap/seed no completó.")
-        let entry = app.buttons["stats_action_ai"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 20), "No aparece la entrada de Yala IA en Registros.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 20), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
         XCTAssertTrue(app.buttons["chat_log_expense"].waitForExistence(timeout: 10), "El inicio no trae sus botones.")
         return app
     }

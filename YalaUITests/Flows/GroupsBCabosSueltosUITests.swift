@@ -4,8 +4,7 @@
 //
 //  Grupos B · cabos sueltos (encargo 2026-11-02-grupos-b-cabos-sueltos): lo por cobrar fuera de Registros (00xj), editar
 //  la pata que lleva la receta abre «Partir» (6u5f), la entrada de una recarga lleva su grupo en Registros (oibr) y la
-//  página Registros con la fila de acciones arriba (97gc). Que su flotante salga al bajar lo fija
-//  `TopPrimaryActionUITests` (card rtyu).
+//  página Registros (97gc). Que su «+» esté siempre a la vista lo fija `TopPrimaryActionUITests` (variante B, 2-dic-2026).
 //
 //  Siembras: `-uitest-seed-group-sale` (una venta tuya a Ana, por cobrar, en «Ventas con Ana») y
 //  `-uitest-seed-group-split-lines` (el caso Pía: «Recarga Sip» S/ 510 en «Pía y yo», en la Bandeja).

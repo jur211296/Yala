@@ -59,10 +59,10 @@ final class ExternalEntryForeignSheetUITests: XCTestCase {
         XCTAssertTrue(statsTab.waitForExistence(timeout: 10), "No apareció el tab Estadísticas.")
         statsTab.tap()
 
-        // Desde la card kzhe «Nuevo registro» está arriba, bajo el hero, como en el Panel.
-        let newRecord = app.buttons["stats_action_new"]
-        XCTAssertTrue(newRecord.waitForExistence(timeout: 10), "Falta «Nuevo registro» arriba en Estadísticas (stats_action_new).")
-        newRecord.tap()
+        // Variante B: «Nuevo registro» está en el menú del «+», siempre a la vista.
+        let newRecord = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(newRecord.waitForExistence(timeout: 10), "Falta el «+» de Estadísticas (fab_new_transaction).")
+        app.openNewRecordFromFAB()
 
         let amountField = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amountField.waitForExistence(timeout: 10), "No se abrió Nuevo registro (new_transaction_amount).")

@@ -351,7 +351,12 @@ class SessionState {
 
     /// La selección tal como se PINTA: cada tarjeta una vez (sin las líneas cuya tarjeta también está). Para píldoras,
     /// contadores y marcas de «seleccionada»; para filtrar y sumar, `selectedAccountIDs`.
+    ///
+    /// Con ninguna o una cuenta elegida no hay línea que quitar (una tarjeta no es línea de sí misma), así que sale sin leer
+    /// las cuentas: lo leen los chips de Registros en su `body`, y el fetch de todas las cuentas era 0,1-0,15 s en cada
+    /// cambio de pestaña en el iPhone 14 (fluidez, 2-dic-2026).
     func shownAccountSelection(_ selection: Set<PersistentIdentifier>) -> Set<PersistentIdentifier> {
+        guard selection.count > 1 else { return selection }
         guard let linesByHead = accountLinesByHead?(), !linesByHead.isEmpty else { return selection }
         return AccountCardLogic.shownSelection(selection, linesByHead: linesByHead)
     }
