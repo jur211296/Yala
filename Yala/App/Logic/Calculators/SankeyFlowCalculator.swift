@@ -52,6 +52,10 @@ struct SankeyFlowCalculator {
     /// reconvertido desde el nativo si se guardó en otra divisa principal. Antes del 2026-10-10 se
     /// sumaba el guardado sin mirar su divisa y el flujo mezclaba escalas
     /// (`stats-aggregators-sum-stored-amounts-from-other-preferred-currencies`).
+    ///
+    /// `expensesOnly` («Solo gastos», lote B de la auditoría del 2026-12): el flujo empieza en «Gastos». Sin columna de
+    /// ingresos, sin «Otros fondos» que cubra la diferencia y sin el sobrante («Diferencia»/«Disponible»): en ese modo
+    /// no se registran ingresos y cualquiera de esos nodos hablaría de dinero que la persona no lleva en Yala.
     static func compute(
         transactions: [TransactionItem],
         interval: DateInterval,
@@ -62,7 +66,8 @@ struct SankeyFlowCalculator {
         plannedSplit: PlannedSplit = .unified,
         propagatePlannedToCategories: Bool = false,
         adjustment: GroupBridgeStatsAdjustment = .none,
-        periodIsClosed: Bool = false
+        periodIsClosed: Bool = false,
+        expensesOnly: Bool = false
     ) -> SankeyData {
 
         // Income aggregations — by subcategory, plus orphan-per-parent-category for tx without subcat.
@@ -95,6 +100,9 @@ struct SankeyFlowCalculator {
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
             ).value)
             guard amount > 0 else { continue }
+
+            // «Solo gastos»: un ingreso no entra en el flujo, con categoría o sin ella (la regla de `isIncome`).
+            if expensesOnly, TransactionClassificationLogic.isIncome(tx) { continue }
 
             guard let category = tx.category else {
                 if TransactionClassificationLogic.isIncome(tx) {
@@ -150,8 +158,9 @@ struct SankeyFlowCalculator {
         let recurringShown = recurringSum
         let subscriptionShown = plannedTotal - recurringSum
         let totalOutflow = totalExpense + plannedTotal
-        let surplus = max(0, totalIncome - totalOutflow)
-        let deficit = max(0, totalOutflow - totalIncome)
+        // «Solo gastos»: sin ingresos no hay sobrante ni déficit que pintar; el flujo empieza en la columna de «Gastos».
+        let surplus = expensesOnly ? 0 : max(0, totalIncome - totalOutflow)
+        let deficit = expensesOnly ? 0 : max(0, totalOutflow - totalIncome)
 
         // Build columns.
         let incomeNodes = buildIncomeColumn(

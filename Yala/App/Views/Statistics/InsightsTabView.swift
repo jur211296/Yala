@@ -70,6 +70,18 @@ struct InsightsTabView: View {
 
     // MARK: - Body
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             if let data = viewModel.insightData {
@@ -81,7 +93,7 @@ struct InsightsTabView: View {
                     if data.periodSummary.transactionCount == 0 {
                         YalaEmptyState(
                             icon: "sparkles",
-                            title: L10n.Insights.emptyTitle,
+                            title: expensesOnlyAwareEmptyTitle(L10n.Insights.emptyTitle),
                             message: L10n.Insights.emptyBody
                         )
                         .padding(.top, DS.Spacing.xxxxl)

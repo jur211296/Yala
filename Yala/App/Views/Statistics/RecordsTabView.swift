@@ -767,19 +767,34 @@ struct RecordsTabView: View {
             // Modo duplicados sin resultados: el encabezado de arriba sigue visible para desactivar.
             duplicatesEmptyState
         } else {
+            let empty = recordsEmpty
             YalaEmptyState(
                 icon: "list.bullet.rectangle",
-                title: L10n.Records.noRecords,
-                message: viewModel.hasActiveFilters
-                    ? L10n.Statistics.noRecordsFiltered
-                    : L10n.Statistics.noRecordsDescription,
-                actionTitle: viewModel.hasActiveFilters ? L10n.Filters.clearFilters : nil,
-                action: viewModel.hasActiveFilters ? {
+                title: empty.title,
+                message: empty.message,
+                actionTitle: empty.offersClearFilters ? L10n.Filters.clearFilters : nil,
+                action: empty.offersClearFilters ? {
                     viewModel.clearFilters()
                     onFilterChange()
                 } : nil
             )
         }
+    }
+
+    /// En «Solo gastos» el «Gasto» que fija el modo no cuenta como filtro: sin otro, la lista vacía dice «Sin gastos
+    /// aún» o «Sin gastos en este período» y no ofrece «Limpiar filtros» (lote C de la auditoría «Solo gastos», C2).
+    private var recordsEmpty: SoloGastosEstadisticasLogic.RecordsEmpty {
+        SoloGastosEstadisticasLogic.recordsEmpty(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            hasActiveFilters: viewModel.hasActiveFilters,
+            userFilterCount: viewModel.userFilterCount(isExpensesOnlyMode: sessionState.isExpensesOnlyMode),
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: L10n.Records.noRecords,
+            filteredMessage: L10n.Statistics.noRecordsFiltered,
+            emptyMessage: L10n.Statistics.noRecordsDescription
+        )
     }
 }
 

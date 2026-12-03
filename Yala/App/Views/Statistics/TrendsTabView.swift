@@ -149,6 +149,18 @@ struct TrendsTabView: View {
 
     // MARK: - Body
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         // El lector del scroll deja «Entradas y salidas» a la vista cuando lo pide el widget (UX 2.2 · L15-3).
         ScrollViewReader { scrollProxy in
@@ -162,7 +174,7 @@ struct TrendsTabView: View {
                 if hasNoData {
                     YalaEmptyState(
                         icon: "chart.line.uptrend.xyaxis",
-                        title: L10n.Empty.noData
+                        title: expensesOnlyAwareEmptyTitle(L10n.Empty.noData)
                     )
                     .padding(.top, DS.Spacing.xxxxl)
                 } else {
@@ -736,7 +748,8 @@ struct TrendsTabView: View {
             weekdaySpending: weekdaySpending,
             currencyCode: defaultCurrencyCode,
             weekdayCardShown: weekdayWaiting == nil,
-            periodInProgress: trendsViewModel.panelDateInterval.contains(.now)
+            periodInProgress: trendsViewModel.panelDateInterval.contains(.now),
+            expensesOnly: sessionState.isExpensesOnlyMode
         )
     }
 
@@ -980,7 +993,8 @@ struct TrendsTabView: View {
             previousTotal: comparable ? previousPeriodTotal : nil,
             history: trendsViewModel.historicalTotals,
             historyUnit: TrendHistoryLogic.unit(for: trendsViewModel.detailPeriod),
-            cashFlow: cashFlowSummary,
+            // «Solo gastos»: la IA tampoco recibe ingresos frente a gastos (la misma frase que calla la versión gratis).
+            cashFlow: sessionState.isExpensesOnlyMode ? nil : cashFlowSummary,
             weekdaySpending: weekdaySpending,
             weekdayNames: Dictionary(uniqueKeysWithValues: (1...7).map { ($0, weekdayName($0)) }),
             currencyCode: defaultCurrencyCode,
