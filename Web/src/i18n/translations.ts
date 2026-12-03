@@ -3939,11 +3939,27 @@ export function getTranslation(lang: Language) {
 // Alias for compatibility
 export const getTranslations = getTranslation;
 
+// El chino de un navegador al idioma de la web. Solo hay chino simplificado: zh, zh-CN, zh-SG y zh-Hans-* van a
+// 'zh-Hans'; el tradicional (zh-TW, zh-HK, zh-MO, zh-Hant-*) no tiene página y sigue con el siguiente idioma de la lista.
+// Antes se cortaba a dos letras («zh») y no casaba con 'zh-Hans': /invite salía en español (medido en producción el 2-dic-2026).
+export function chineseLanguage(tag: string): 'zh-Hans' | null {
+  const parts = tag.toLowerCase().split(/[-_]/);
+  if (parts[0] !== 'zh') return null;
+  if (parts.includes('hant') || ['tw', 'hk', 'mo'].includes(parts[1] ?? '')) return null;
+  return 'zh-Hans';
+}
+
 export function detectLanguage(acceptLanguage: string | null): Language {
   if (!acceptLanguage) return defaultLang;
   const supportedLangs = Object.keys(languages) as Language[];
-  const browserLangs = acceptLanguage.split(',').map(l => l.split(';')[0].trim().substring(0, 2));
-  for (const browserLang of browserLangs) {
+  const browserTags = acceptLanguage.split(',').map(l => l.split(';')[0].trim()).filter(Boolean);
+  for (const tag of browserTags) {
+    if (tag.toLowerCase().startsWith('zh')) {
+      const chinese = chineseLanguage(tag);
+      if (chinese) return chinese;
+      continue;
+    }
+    const browserLang = tag.substring(0, 2).toLowerCase();
     if (supportedLangs.includes(browserLang as Language)) {
       return browserLang as Language;
     }
