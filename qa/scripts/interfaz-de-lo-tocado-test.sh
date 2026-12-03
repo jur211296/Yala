@@ -347,6 +347,30 @@ if printf '%s\n' "$salida" | grep -qxE 'SubUITests|OtraUITests'; then mal "fuera
 git checkout -q c9
 espera "anfitrión sin ramas → el fichero entero" "$(sel --base base --cabeza HEAD)" "HostUITests AnchoUITests"
 
+# 23 · quitar comentarios (2026-12-03). El recorrido carácter a carácter pasó a una expresión regular
+# para que el banco no llegue al tope de 300 s del CI. Cada fila es la salida del recorrido viejo:
+# cadena que cierra en el salto de línea, `\` que se come la comilla o el salto, `/* */` que deja sus
+# saltos, `//` dentro de una cadena, comentario sin cerrar y `/*/`.
+resultado=$(python3 -I - "$PY" <<'PY'
+import importlib.util, sys
+s = importlib.util.spec_from_file_location('sel', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+tabla = [
+    ('"a//b" // c\nx', '"a//b" \nx'),
+    ('"abierta // no\nsig // si', '"abierta // no\nsig '),
+    ('a/*b\nc', 'a\n'),
+    ('p /* "x */ q "y', 'p  q "y'),
+    ('"esc\\" // c', '"esc\\" // c'),
+    ('"\\\n"//', '"\\\n"'),
+    ('/*/x*/y', 'y'),
+    ('a/*b\n*/c', 'a\nc'),
+    ('"\\', '"\\'),
+]
+mal = [(e, m.sin_comentarios(e), q) for e, q in tabla if m.sin_comentarios(e) != q]
+print('ok' if not mal else '; '.join(f'{e!r} → {o!r}, esperado {q!r}' for e, o, q in mal))
+PY
+)
+if [ "$resultado" = ok ]; then ok "comentarios fuera, cadenas intactas"; else mal "comentarios fuera, cadenas intactas" "$resultado"; fi
+
 cd "$RAIZ" || exit 1
 
 # ── Casos reales ───────────────────────────────────────────────────────────────────────────────
@@ -362,7 +386,13 @@ if [ "$REALES" = si ]; then
     # techo, clases que tienen que salir DENTRO
     for caso in "30 SplitCalculatorUITests" "40 SplitCalculatorUITests AccountCardPickersUITests"; do
       techo=${caso%% *}; dentro_esperadas=${caso#* }
+      t0=$SECONDS
       python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr"
+      # Techo por llamada (2026-12-03): antes del arreglo de `tipos()` cada una tardaba ~19 s en una
+      # Mac y el banco entero 246-301 s en el CI (tope 300). Hoy ~1 s en la Mac. Si una vuelve a pasar
+      # de 60 s, el banco lo dice con nombre antes de que el CI lo corte sin decir por qué.
+      seg=$((SECONDS - t0))
+      if [ "$seg" -gt 60 ]; then mal "#920 · techo $techo: la llamada tardó ${seg} s (más de 60)"; fi
       resultado=$(python3 - "$TMP/p920.json" $dentro_esperadas <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))
