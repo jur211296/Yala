@@ -1,6 +1,6 @@
 ---
 name: gate-apilado-sobre-otra-rama
-description: Encargo con depende: y la rama base aún en cola — apilar con reset --keep y elegir interfaz con --base de esa rama
+description: Lote apilado o de rama de integración (2.3.1, 2.4) — los selectores del gate van con --base de esa rama, no origin/2.3
 metadata:
   type: reference
 ---
@@ -13,3 +13,7 @@ Encargo con `depende:` cuyo PR aún no entró en 2.3 (25-nov, lote 4 sobre el lo
 
 **How to apply:** `interfaz-de-lo-tocado.py --base origin/<rama-de-abajo>`; al revisor de checklist, decirle que su
 alcance es `git diff origin/<rama-de-abajo>`. El PR se abre contra 2.3 y dice en la primera línea que va apilado.
+
+**Lo mismo con un lote de 2.3.1 o 2.4 (3-dic, lote E de Solo gastos):** los dos selectores siguen leyendo contra
+`origin/2.3` y arrastran todo lo que la rama de integración lleva encima (clases e ítems de checklist de otros lotes ya mergeados). Con
+`--base origin/2.3.1` (y `checklist-elegir.py --base origin/2.3.1 --reglas origin/2.3`) quedaron 21 clases y 0 ítems.

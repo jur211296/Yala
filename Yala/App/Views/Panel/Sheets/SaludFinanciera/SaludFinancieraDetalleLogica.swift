@@ -160,6 +160,11 @@ enum SaludFinancieraDetalleLogica {
             }
         }
 
+        /// El peso que enseña la cabecera, en %: en «Solo gastos», repartido entre las tres que cuentan.
+        func pesoVisible(isExpensesOnlyMode: Bool) -> Int {
+            FinancialScoreCalculator.shownWeightPercent(peso, isExpensesOnlyMode: isExpensesOnlyMode)
+        }
+
         /// Las que se pintan: sin «Lo que te queda» en «Solo gastos».
         static func visibles(isExpensesOnlyMode: Bool) -> [Seccion] {
             isExpensesOnlyMode ? allCases.filter { $0 != .teQueda } : allCases
