@@ -79,7 +79,7 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de conducir el simulador o
 - [Un flaky «de entorno» se mide a mano](feedback_el_flaky_de_entorno_se_mide_lanzando_a_mano.md) — N arranques con simctl + prints; el de la oferta en cola era producto.
 - [Conducir a mano ensucia aunque no teclees](feedback_conducir_a_mano_ensucia_aunque_no_teclees.md) — capturas con content_size/axe antes del gate: erase o capturar después.
 - [Conducir a mano contamina los unit](feedback_conducir_a_mano_contamina_los_unit.md) — un arranque en solo grupos dejó 16 rojos falsos; erase antes del gate.
-- [El tap de XcodeBuildMCP se pierde en pantallas vivas](feedback_el_tap_de_xcodebuildmcp_se_pierde_en_pantallas_vivas.md) — `touch` 0,1 s antes de culpar al botón.
+- [El tap de XcodeBuildMCP se pierde en pantallas vivas](feedback_el_tap_de_xcodebuildmcp_se_pierde_en_pantallas_vivas.md) — `touch` 0,1 s o `axe tap --tap-style physical` antes de culpar al botón; control con la build base.
 - [Los mutantes compilan solo YalaTests](feedback_mutantes_compilan_solo_yalatests.md) — sin `-only-testing` en el build, 15…
 - [El script de mutantes revierte mi trabajo](feedback_el_script_de_mutantes_revierte_mi_trabajo.md) — LÉELO antes de lanzar: copia, techo, y vaciar Dead/ por vuelta.
 - [Mutantes: sin diagnose y con copia](feedback_mutantes_sin_diagnose_y_con_copia.md) — iOS 27 gasta 600 s por mutante muerto; un corte deja el mutante puesto; en zsh la lista de copias va en array.

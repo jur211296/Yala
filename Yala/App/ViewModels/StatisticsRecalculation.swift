@@ -179,7 +179,10 @@ final class StatisticsRecalculation {
                 period: trends.detailPeriod,
                 customRange: trends.customDateRange,
                 preferredCurrencyCode: inputs.currencyCode,
-                adjustment: adjustment
+                adjustment: adjustment,
+                // Fluidez (2-dic-2026): sin índice, cada ciclo de cada presupuesto filtraba el historial entero
+                // (4,5 s en el iPhone 14 con 16.004 movimientos). El Panel ya lo pasaba.
+                indice: IndiceFechasMovimientos(inputs.transactions, fecha: \.date)
             )
         }
 

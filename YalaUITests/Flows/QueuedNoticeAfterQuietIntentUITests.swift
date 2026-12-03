@@ -35,7 +35,7 @@ final class QueuedNoticeAfterQuietIntentUITests: XCTestCase {
         // Con precios de prueba: sin ellos la oferta no sabe si hay prueba y se guarda para el arranque siguiente.
         app.launchForUITest(seed: "minimal", fakePrices: true)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap no completó.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 15), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 15), "La app no llegó al Panel.")
 
         openFromOutside("yaladev://uitest-notice?kind=quiet-then-trial-offer")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "El enlace no trajo Yala delante.")

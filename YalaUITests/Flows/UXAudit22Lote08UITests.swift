@@ -6,7 +6,6 @@
 //  - L15-13: borrar un registro deja unos segundos para deshacerlo con «Deshacer» del aviso (⌘Z se mide con HID).
 //  - L15-3: el enlace del widget «Entradas y salidas» abre Tendencias con esa tarjeta a la vista; el de subcategorías,
 //    Distribución con las subcategorías.
-//  - L15-14: con el iPhone girado, Yala IA y «+» van en fila abajo a la derecha.
 //
 //  Seed `realista` + Pro (`minimal` en los borrados).
 //
@@ -150,40 +149,5 @@ final class UXAudit22Lote08UITests: XCTestCase {
         XCTAssertTrue(
             window.contains(CGPoint(x: page.frame.midX, y: page.frame.midY)),
             "La gráfica de subcategorías no quedó a la vista: \(page.frame).")
-    }
-
-    // MARK: - L15-14
-
-    /// Con el iPhone girado (poco alto), Yala IA y «+» van en fila, «+» a la derecha. En vertical, uno encima del otro.
-    func test_landscapeIPhone_floatingButtonsGoInARow() throws {
-        guard UIDevice.current.userInterfaceIdiom == .phone else {
-            throw XCTSkip("El alto corto de este caso es el del iPhone girado.")
-        }
-        // Desde la card 97gc la página Registros no lleva flotantes: se mide en el Panel, donde salen al bajar.
-        let app = launch(deeplink: "panel")
-        let plus = app.revealPanelFAB()
-        let chat = app.buttons["fab_chat"]
-        XCTAssertTrue(plus.waitForExistence(timeout: 15) && chat.waitForExistence(timeout: 5), "Faltan los botones.")
-        XCTAssertLessThan(chat.frame.midY, plus.frame.midY - 20, "En vertical, Yala IA va encima de «+».")
-
-        // Primero que la ventana gire de verdad (molde de `IPhoneLandscapeUITests.rotate`), luego que los botones se
-        // recoloquen: medir a media rotación da marcos de la forma anterior.
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let window = app.windows.firstMatch
-        let turned = Date().addingTimeInterval(10)
-        while !(window.frame.width > window.frame.height), Date() < turned {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-        }
-        XCTAssertGreaterThan(window.frame.width, window.frame.height, "La ventana no giró: \(window.frame).")
-        let deadline = Date().addingTimeInterval(10)
-        while abs(chat.frame.midY - plus.frame.midY) > 2, Date() < deadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
-        }
-        XCTAssertEqual(chat.frame.midY, plus.frame.midY, accuracy: 2, "Girado, los dos botones no van en fila.")
-        XCTAssertLessThan(chat.frame.maxX, plus.frame.minX, "«+» tiene que ir a la derecha de Yala IA.")
-        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "L15-14-girado"
-        shot.lifetime = .keepAlways
-        add(shot)
     }
 }

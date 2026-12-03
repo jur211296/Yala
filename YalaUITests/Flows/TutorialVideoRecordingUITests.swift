@@ -321,14 +321,16 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         let app = launch()
         mark("start")
         pause(1.2)
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(2.5)
         mark("end")
     }
 
     func test_rec_createRecord_step1() {
         let app = launch()
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(1.5)
         mark("start")
         pause(0.6)
@@ -345,7 +347,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createRecord_step2() {
         let app = launch()
         sinEsperaDeQuietud()
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(1.5)
         mark("start")
         type(app.textFields["new_transaction_amount"], "45.90")
@@ -361,7 +364,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
 
     func test_rec_createRecord_step3() {
         let app = launch()
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(1.5)
         let note = app.textFields["new_transaction_note"]
         mark("start")
@@ -457,7 +461,7 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         pause(0.8)
         openPlanning(app, chip: "budgets")
         pause(1.5)
-        tap(app.buttons["budgets_create_button"], "el +")
+        tap(app.buttons["budgets_create_fab"], "el +")
         question(app, "¿Qué gastos cuenta?")
         pause(2)
         mark("end")
@@ -466,7 +470,7 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createBudgets_step1() {
         let app = launch()
         openPlanning(app, chip: "budgets")
-        tap(app.buttons["budgets_create_button"], "el +")
+        tap(app.buttons["budgets_create_fab"], "el +")
         question(app, "¿Qué gastos cuenta?")
         pause(1)
         mark("start")
@@ -525,7 +529,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         pause(0.8)
         openPlanning(app, chip: "scheduledPayments")
         pause(1.5)
-        tap(app.buttons["scheduled_payments_create_button"], "el +")
+        tap(app.buttons["scheduled_payments_create_fab"], "el +")
+        tap(app.buttons["scheduled_payments_create_button"], "Nuevo")
         question(app, "¿Qué pagas cada cierto tiempo?")
         pause(2)
         mark("end")
@@ -534,7 +539,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createScheduledPayments_step1() {
         let app = launch()
         openPlanning(app, chip: "scheduledPayments")
-        tap(app.buttons["scheduled_payments_create_button"], "el +")
+        tap(app.buttons["scheduled_payments_create_fab"], "el +")
+        tap(app.buttons["scheduled_payments_create_button"], "Nuevo")
         question(app, "¿Qué pagas cada cierto tiempo?")
         pause(1)
         mark("start")
@@ -552,7 +558,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createScheduledPayments_step2() {
         let app = launch()
         openPlanning(app, chip: "scheduledPayments")
-        tap(app.buttons["scheduled_payments_create_button"], "el +")
+        tap(app.buttons["scheduled_payments_create_fab"], "el +")
+        tap(app.buttons["scheduled_payments_create_button"], "Nuevo")
         question(app, "¿Qué pagas cada cierto tiempo?")
         tap(app.buttons["asistente_pago_tipo_rent"], "Alquiler")
         next(app, after: 0.3)
@@ -576,7 +583,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createScheduledPayments_step3() {
         let app = launch()
         openPlanning(app, chip: "scheduledPayments")
-        tap(app.buttons["scheduled_payments_create_button"], "el +")
+        tap(app.buttons["scheduled_payments_create_fab"], "el +")
+        tap(app.buttons["scheduled_payments_create_button"], "Nuevo")
         question(app, "¿Qué pagas cada cierto tiempo?")
         pause(1)
         mark("start")
@@ -614,7 +622,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     func test_rec_createFavorites_step0() {
         let app = launch()
         sinEsperaDeQuietud()
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(1.5)
         mark("start")
         type(app.textFields["new_transaction_amount"], "12.50")
@@ -629,7 +638,8 @@ final class TutorialVideoRecordingUITests: XCTestCase {
     /// La fila de favoritos de Nuevo registro: tocar uno completa el formulario.
     func test_rec_createFavorites_step1() {
         let app = launch(extra: ["-uitest-seed-extra-favorites", "3"])
-        tap(app.buttons["panel_action_new"], "Nuevo registro")
+        tap(app.buttons["fab_new_transaction"], "el +")
+        tap(app.buttons["fab_manual"], "Nuevo registro")
         pause(1.5)
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@",
                                                     "new_transaction_favorite_chip_")).firstMatch

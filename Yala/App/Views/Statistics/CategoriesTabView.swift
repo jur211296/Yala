@@ -301,8 +301,6 @@ struct CategoriesTabView: View {
             StatsGuideSlot()
             if pageCalculated {
                 heroSummary
-                // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                StatsQuickActionsSlot()
                 filterBarPanel
 
                 if hasNoData {
@@ -346,9 +344,9 @@ struct CategoriesTabView: View {
 
             distributionInsightCard
         }
-        // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-        // por encima de los dos (mismo margen que `RecordsTabView`).
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+        // por encima de él (mismo margen que `RecordsTabView`).
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     /// Date range of all transactions (for custom period picker limits)

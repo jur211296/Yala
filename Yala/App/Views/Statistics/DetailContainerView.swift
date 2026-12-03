@@ -28,12 +28,6 @@ struct DetailContainerView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - ViewModels
-
-    /// La pantalla tiene poco alto: Yala IA y «+» en fila (UX 2.2 · L15-14).
-    @State private var fabShortContainer = false
-    /// Yala IA y «+» flotantes solo cuando el scroll se lleva la fila de acciones del hero (card kzhe, el patrón del
-    /// Panel). Lo escribe la fila de cada subpestaña (`StatsQuickActionsSlot`).
-    @State private var showFloatingActions = false
     /// Las mismas claves que leen las guías de las cuatro pestañas (`ContextualGuideBanner.insights()`…), como hace
     /// PanelView con la suya: cerrar una tiene que animar también lo de debajo (card oxyr).
     @AppStorage("guide.insights.dismissed") private var insightsGuideDismissed = false
@@ -127,26 +121,10 @@ struct DetailContainerView: View {
         dataViewModel.canUseVoiceInput
     }
 
-    // MARK: - Acciones de arriba (card kzhe)
-
-    /// Lo que la fila del hero de cada subpestaña necesita. Mismos gates que el botón flotante, decididos aquí: la
-    /// fila solo pinta y llama.
-    private var statsQuickActions: StatsQuickActions {
-        StatsQuickActions(
-            canCreateRecords: canUseVoiceInput,
-            missingStep: dataViewModel.visibleMissingStep,
-            onCreateFirstAccount: { missingStepExit = .createAccount },
-            onCreateCategories: { createCategories() },
-            isVoiceLocked: isVoiceLocked,
-            isImageLocked: isImageLocked,
-            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-            isChatVisible: appPreferences.chatFABVisible,
-            onManualTap: { recordsViewModel.showNewTransaction = true },
-            onVoiceTap: { startAIEntry(.voice) },
-            onImageTap: { startAIEntry(.image) },
-            onChatTap: { startChat() },
-            showsFloating: $showFloatingActions
-        )
+    /// El «+» flota siempre, salvo en modo selección, revisando repetidos (ahí se revisa, no se apunta) o con
+    /// el registro abierto encima de la lista.
+    private var showsFloatingActions: Bool {
+        !recordsViewModel.isSelectionMode && !recordsViewModel.duplicateModeActive && !recordPaneCoversList
     }
 
     /// Lo que falta para registrar, desde el flotante: la misma salida que la fila (card 7jfp).
@@ -163,46 +141,6 @@ struct DetailContainerView: View {
         switch dataViewModel.createCategoriesAction() {
         case .seedDefaults: DS.Haptic.success()
         case .openCategoriesSettings: missingStepExit = .categoriesSettings
-        }
-    }
-
-    /// Voz y foto desde la fila: Pro → permiso de IA → la entrada. El mismo orden que `FABStackView` y que
-    /// `PanelView.startAIEntry`; el permiso lo pide el `aiConsentAlert` de esta vista.
-    private func startAIEntry(_ input: PendingAIInput) {
-        switch input {
-        case .voice where isVoiceLocked:
-            showUpgradeForVoice = true
-            return
-        case .image where isImageLocked:
-            showUpgradeForImage = true
-            return
-        default:
-            break
-        }
-        guard appPreferences.aiDataConsentAccepted else {
-            pendingAIInput = input
-            showAIConsentAlert = true
-            return
-        }
-        switch input {
-        case .voice: showVoiceRecording = true
-        case .image: showImageSelection = true
-        }
-    }
-
-    /// Yala IA: Pro → presentación, permiso o chat (`YalaAIOnboardingLogic`), como el flotante.
-    private func startChat() {
-        guard FeatureGateService.shared.canAccess(.chatAssistant) else {
-            showUpgradeForChat = true
-            return
-        }
-        switch YalaAIOnboardingLogic.nextScreen(
-            consentAccepted: appPreferences.aiChatConsentAccepted,
-            onboardingShown: appPreferences.hasShownYalaAIOnboarding
-        ) {
-        case .onboarding: showYalaAIOnboarding = true
-        case .chat:       showChatSheet = true
-        case .consent:    showChatConsentAlert = true
         }
     }
 
@@ -326,8 +264,6 @@ struct DetailContainerView: View {
                 if selectedTab != newValue { pages.jump(to: newValue) }
             }
             .onChange(of: selectedTab) { _, newTab in
-                // Cada subpestaña monta su scroll desde arriba, con su fila a la vista.
-                showFloatingActions = false
                 if newTab != .records {
                     recordsViewModel.exitDuplicateMode()   // modo efímero: se apaga al salir del tab Registros
                     // El filtro por comercio del Resumen, igual: al volver, la lista entera.
@@ -397,7 +333,6 @@ struct DetailContainerView: View {
             // pasaban por debajo al desplazar y quedaban cortadas (ticket
             // `statistics-summary-guide-banner-stays-pinned-over-the-cards`). Como la del Panel, se va con el contenido.
             tabContent
-                .environment(\.statsQuickActions, statsQuickActions)
                 // Tapadas por el esqueleto, las páginas siguen montadas y en el árbol de accesibilidad: VoiceOver leería
                 // cifras vacías y un toque las buscaría debajo. Hasta la primera pasada, fuera del árbol.
                 .accessibilityHidden(!hasCalculatedOnce)
@@ -416,58 +351,46 @@ struct DetailContainerView: View {
                 navigationChipsBar
             }
 
-            // Yala IA y «+» en las cuatro pestañas, no solo en Registros: en el Panel «Nuevo registro» está siempre a
-            // mano (la fila del hero o, al bajar, estos mismos flotantes), y Estadísticas lleva ya su hero
-            // (`HeroHeader`). Decisión del 2026-10-03, ticket `distribution-subviews-miss-the-new-panel-hero`.
-            // Desde la card kzhe, solo cuando el scroll se lleva la fila de acciones del hero: arriba la acción ya está a
-            // la vista y los flotantes tapaban la primera tarjeta.
-            // Un contenedor propio para los flotantes: su animación no alcanza al resto de la página, que cambia a la
-            // vez (`showFloatingActions` también baja al cambiar de chip, con el relevo de `StagedTabPages`).
+            // El «+» en las cuatro pestañas, no solo en Registros, y siempre a la vista: sin la fila bajo el hero
+            // (variante B del análisis «flotante vs botones del hero», Jürgen 2-dic-2026). Decisión del 2026-10-03,
+            // ticket `distribution-subviews-miss-the-new-panel-hero`.
+            // Un contenedor propio para los flotantes: su animación no alcanza al resto de la página.
             ZStack {
-                if showFloatingActions && !recordsViewModel.isSelectionMode && !recordPaneCoversList {
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            FABStackView(
-                                canUseVoiceInput: canUseVoiceInput,
-                                isVoiceLocked: isVoiceLocked,
-                                isImageLocked: isImageLocked,
-                                isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                                chatFABVisible: appPreferences.chatFABVisible,
-                                isShortContainer: fabShortContainer,
-                                missingStep: dataViewModel.visibleMissingStep,
-                                onResolveMissingStep: { resolveMissingStep() },
-                                onVoiceTap: { showVoiceRecording = true },
-                                onImageTap: { showImageSelection = true },
-                                onManualTap: { recordsViewModel.showNewTransaction = true },
-                                onUpgradeVoice: { showUpgradeForVoice = true },
-                                onUpgradeImage: { showUpgradeForImage = true },
-                                onChatTap: {
-                                    switch YalaAIOnboardingLogic.nextScreen(
-                                        consentAccepted: appPreferences.aiChatConsentAccepted,
-                                        onboardingShown: appPreferences.hasShownYalaAIOnboarding
-                                    ) {
-                                    case .onboarding: showYalaAIOnboarding = true
-                                    case .chat:       showChatSheet = true
-                                    case .consent:    showChatConsentAlert = true
-                                    }
-                                },
-                                onUpgradeChat: { showUpgradeForChat = true }
-                            )
-                        }
-                    }
-                    // Con poco alto, los dos botones van en fila (UX 2.2 · L15-14).
-                    .measuresShortContainer($fabShortContainer)
+                if showsFloatingActions {
+                    FABStackView(
+                        canUseVoiceInput: canUseVoiceInput,
+                        isVoiceLocked: isVoiceLocked,
+                        isImageLocked: isImageLocked,
+                        isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
+                        chatFABVisible: appPreferences.chatFABVisible,
+                        missingStep: dataViewModel.visibleMissingStep,
+                        onResolveMissingStep: { resolveMissingStep() },
+                        onVoiceTap: { showVoiceRecording = true },
+                        onImageTap: { showImageSelection = true },
+                        onManualTap: { recordsViewModel.showNewTransaction = true },
+                        onUpgradeVoice: { showUpgradeForVoice = true },
+                        onUpgradeImage: { showUpgradeForImage = true },
+                        onChatTap: {
+                            switch YalaAIOnboardingLogic.nextScreen(
+                                consentAccepted: appPreferences.aiChatConsentAccepted,
+                                onboardingShown: appPreferences.hasShownYalaAIOnboarding
+                            ) {
+                            case .onboarding: showYalaAIOnboarding = true
+                            case .chat:       showChatSheet = true
+                            case .consent:    showChatConsentAlert = true
+                            }
+                        },
+                        onUpgradeChat: { showUpgradeForChat = true }
+                    )
                     // Con el registro abierto al lado, los flotantes van sobre la lista, como en la página Registros.
                     .frame(width: recordsListWidth)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .transition(.opacity)
                 }
             }
-            // Entran y salen fundiéndose al desplazar, como en el Panel (card C2). Implícita: quien enciende
-            // `showFloatingActions` lo hace desde el scroll, dentro de la pestaña, donde un `withAnimation` no anima.
-            .animation(reduceMotion ? nil : DS.Animation.appear, value: showFloatingActions)
+            // Entran y salen fundiéndose al entrar y salir de la selección o del registro abierto. Implícita: dentro
+            // de la pestaña un `withAnimation` no anima.
+            .animation(reduceMotion ? nil : DS.Animation.appear, value: showsFloatingActions)
 
             // Modo selección: qué hacer y, con algo elegido, Eliminar y Editar (L8-12).
             if recordsViewModel.isSelectionMode {

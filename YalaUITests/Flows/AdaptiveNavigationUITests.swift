@@ -401,9 +401,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
 
         let rows = app.buttons.matching(identifier: "record_row")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 15), "No hay filas de registro.")
-        let chatEntry = app.buttons["stats_action_ai"]  // Registros sin flotante (card 97gc): la fila de arriba
-        XCTAssertTrue(chatEntry.waitForExistence(timeout: 10), "No aparece la entrada de Yala IA en Registros.")
-        chatEntry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 10), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
 
         let input = app.textFields["chat_input"]
         XCTAssertTrue(input.waitForExistence(timeout: 10), "No se abrió Yala IA.")
@@ -449,7 +447,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
     func test_panelHeader_putsYourFinancesBesideTheBalance_inWideWindow() {
         if expectsWideWindow { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = launch(deeplink: "panel")
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         let finances = label("Tus finanzas", in: app)
         XCTAssertTrue(newRecord.waitForExistence(timeout: 15), "No está la fila de acciones del Panel.")
         XCTAssertTrue(finances.waitForExistence(timeout: 10), "No está «Tus finanzas».")

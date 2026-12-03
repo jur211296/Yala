@@ -211,9 +211,9 @@ final class SharedImageEntryUITests: XCTestCase {
     /// c) Con el registro por imagen abierto en «elige una foto»: la foto compartida lo cierra y la lee (opción B).
     func test_imageEntryChoosingOpen_sharedImage_closesItAndStartsReading() {
         let app = launch()
-        let image = app.buttons["panel_action_image"]
-        XCTAssertTrue(image.waitForExistence(timeout: 10), "Falta el botón de imagen del Panel (panel_action_image).")
-        image.tap()
+        let image = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(image.waitForExistence(timeout: 10), "Falta el «+» del Panel (fab_new_transaction).")
+        app.openImageEntryFromFAB()
         XCTAssertTrue(app.staticTexts["image_choose_title"].waitForExistence(timeout: 10),
                       "No se abrió el registro por imagen en «elige una foto» (image_choose_title).")
 
@@ -228,9 +228,9 @@ final class SharedImageEntryUITests: XCTestCase {
     /// se lee al cerrarlo (lo que la opción B no toca).
     func test_halfFilledFormInThePanel_sharedImage_keepsTheFormAndReadsWhenClosed() {
         let app = launch()
-        let newRecord = app.buttons["panel_action_new"]
-        XCTAssertTrue(newRecord.waitForExistence(timeout: 10), "Falta «Nuevo registro» del Panel (panel_action_new).")
-        newRecord.tap()
+        let newRecord = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(newRecord.waitForExistence(timeout: 10), "Falta el «+» del Panel (fab_new_transaction).")
+        app.openNewRecordFromFAB()
         let amountField = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amountField.waitForExistence(timeout: 10), "No se abrió Nuevo registro (new_transaction_amount).")
         amountField.tap()

@@ -148,7 +148,7 @@ struct GroupCreateRoutingWiringTests {
 
     // MARK: - El choke-point: las SIETE entradas pasan por él
 
-    @Test("MUTACIÓN (c): las seis entradas de creación pasan por `requestCreateGroup`")
+    @Test("MUTACIÓN (c): las cuatro entradas de creación pasan por `requestCreateGroup`")
     func allEntryPointsGoThroughTheGate() throws {
         let code = try Self.code(Self.containerView)
 
@@ -160,8 +160,10 @@ struct GroupCreateRoutingWiringTests {
         // captura («Nuevo gasto» pregunta «¿Con quién?») y entra «Crear grupo» del vacío de la vista completa. El conteo
         // esperado es lo que impide que una entrada nueva se cuelgue del form sin pasar por el gate —
         // y lo que hace caer este test si alguien borra una llamada en vez de re-cablearla.
+        // Desde la variante B (2-dic-2026) son CUATRO: el «+» de Compartido abre su hoja de gasto (Gasto, Voz, Foto y Yala
+        // IA) y «Nuevo grupo» vive solo en la barra; el `CircularPlusFAB` y la opción del menú se fueron.
         let calls = code.components(separatedBy: "await requestCreateGroup()").count - 1
-        #expect(calls == 6, "se esperaban 6 entradas por el choke-point, encontradas: \(calls)")
+        #expect(calls == 4, "se esperaban 4 entradas por el choke-point, encontradas: \(calls)")
 
         // El gate es el ÚNICO que decide en esta vista: nadie puede leer la tabla por su cuenta y
         // saltarse el refresh forzado.

@@ -74,12 +74,21 @@ struct GroupReceiptSplitHomeWiringTests {
         #expect(form.contains("applyReceiptSplit(receiptSplit)"))
     }
 
-    @Test("el inicio de Grupos pinta la fila de personal y «Nuevo grupo» va en la barra")
+    /// Variante B (2-dic-2026): con grupos, la fila se fue y sus acciones van en la hoja del «+» flotante (`BotonMas`:
+    /// Gasto, Voz, Foto y Yala IA). Sin grupos, la vista completa sigue pintando la fila.
+    @Test("el inicio de Grupos lleva las acciones en el «+» y «Nuevo grupo» va en la barra")
     func groupsHomeHasTheRow() throws {
         let home = try source("Yala/App/Views/Groups/GroupsContainerView.swift")
-        let start = try #require(home.range(of: "private var topActions: some View {"))
-        let block = home[start.upperBound...].prefix(900)
-        #expect(block.contains("GroupQuickActionsRow(identifierPrefix: \"groups\""))
+        #expect(!home.contains("private var topActions: some View {"))
+        let empty = try #require(home.range(of: "private var compartidoEmptyFullView: some View {"))
+        #expect(home[empty.upperBound...].prefix(400).contains("GroupQuickActionsRow(identifierPrefix: \"groups\""))
+        let fab = try #require(home.range(of: "BotonMas("))
+        let menu = home[fab.upperBound...].prefix(2_000)
+        for id in ["groups_fab_new_expense", "groups_fab_voice", "groups_fab_photo", "groups_fab_ai"] {
+            #expect(menu.contains("\"\(id)\""), "falta \(id) en la hoja del «+»")
+        }
+        #expect(menu.contains("startReceiptSplit(.voice)") && menu.contains("startReceiptSplit(.photo)"))
+        #expect(!home.contains("groups_fab_new_group"), "«Nuevo grupo» vive en la barra")
         #expect(home.contains("\"groups_toolbar_new_group\""))
         #expect(home.contains(".groupReceiptSplitFlow("))
     }

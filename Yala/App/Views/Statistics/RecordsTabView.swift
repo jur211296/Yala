@@ -69,9 +69,6 @@ struct RecordsTabView: View {
                         .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.duplicateRemovalCount)
                     } else {
                         heroSummary
-                        // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe). En modo
-                        // duplicados no: ahí lo que se hace es revisar, no apuntar.
-                        StatsQuickActionsSlot()
                     }
 
                     if quickFiltersHostViewMode {
@@ -447,10 +444,9 @@ struct RecordsTabView: View {
         .padding(.top, DS.Spacing.sm)
         // Card C3: borrar, deshacer o añadir una fila se anima; cambiar de filtro o de período, no.
         .animatesRowEdits(ids: groups.flatMap { $0.records.map(\.persistentModelID) })
-        // Las dos páginas que montan esta lista (Registros y Estadísticas › Registros) le ponen encima Yala IA y
-        // «+»: al final del scroll, la última fila sube por encima de los dos. Dos aunque Yala IA esté oculto —
-        // sobrar 68 pt al final no se ve; quedarse corto tapa el importe.
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        // Las dos páginas que montan esta lista (Registros y Estadísticas › Registros) le ponen encima el «+»: al
+        // final del scroll, la última fila sube justo por encima de él.
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     private func recordRow(_ record: TransactionItem) -> some View {
@@ -586,7 +582,7 @@ struct RecordsTabView: View {
         }
         .padding(.top, DS.Spacing.sm)
         .animatesRowEdits(ids: rowIDs)
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     /// «No encontramos registros repetidos» y qué se miró, según los criterios de «Coincidir por».

@@ -580,9 +580,7 @@ final class IAGuiadosUITests: XCTestCase {
         app.launchForUITest(pro: true, seed: seed, deeplink: "records", aiChatReady: true, cloudSession: cloudSession,
                             groupsConsent: groupsConsent, extraArguments: ["-uitest-chat-suggestions"] + extra)
         XCTAssertTrue(app.waitForUITestReady(timeout: 180), "uitest_ready ausente — bootstrap/seed no completó.")
-        let entry = app.buttons["stats_action_ai"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 20), "No aparece la entrada de Yala IA en Registros.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 20), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
         XCTAssertTrue(app.textFields["chat_input"].waitForExistence(timeout: 10), "No se abrió Yala IA.")
         return app
     }

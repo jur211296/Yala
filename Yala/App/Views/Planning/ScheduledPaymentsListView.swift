@@ -21,8 +21,6 @@ struct ScheduledPaymentsListView: View {
     let tab: ScheduledPaymentsTab
     let currencyCode: String
     let onRefresh: () -> Void
-    /// `true` cuando el scroll se lleva «Nuevo pago planificado» de arriba: entonces sale el «+» flotante (card kzhe).
-    @Binding var showsFloatingNew: Bool
     /// «Reusar» (encargo del 15-nov; nombre del 17-nov): el selector de registros recientes para crear el recurrente a
     /// partir de uno. `nil`: no se ofrece.
     var onCreateFromRecord: (() -> Void)? = nil
@@ -120,13 +118,12 @@ struct ScheduledPaymentsListView: View {
             heroSection
                 .padding(.bottom, DS.Spacing.xs)
 
-            // La acción principal arriba, bajo el hero, como en el Panel; el flotante solo al bajar (card kzhe). A su lado,
-            // «Reusar» (encargo del 15-nov), siempre en la misma fila.
+            // La acción principal arriba, bajo el hero, y sin «+» flotante al bajar: la fila es la única entrada (Jürgen,
+            // 2-dic-2026, encargo de fluidez). A su lado, «Reusar» (encargo del 15-nov), siempre en la misma fila.
             createActions
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, DS.Spacing.lg)
             .padding(.bottom, DS.Spacing.xs)
-            .revealsFloatingActionWhenScrolledAway($showsFloatingNew)
 
             PeriodNavigationHeader(
                 currentLabel: viewModel.monthYearLabel,

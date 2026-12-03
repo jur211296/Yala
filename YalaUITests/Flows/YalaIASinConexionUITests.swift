@@ -26,10 +26,7 @@ final class YalaIASinConexionUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: pro, deeplink: "records", aiChatReady: aiChatReady, extraArguments: extra)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let entry = app.buttons["stats_action_ai"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 15), "No aparece la entrada de Yala IA en Registros.")
-        XCTAssertTrue(entry.waitForHittable(timeout: 10), "La entrada de Yala IA no se puede tocar.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 15), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
         return app
     }
 

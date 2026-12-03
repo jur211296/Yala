@@ -24,16 +24,10 @@ final class CuentaSolaReglasUITests: XCTestCase {
                 "-uitest-image-result", profile, "-uitest-image-autoclose-seconds", "4", "-cuentaSola.porqueVeces", "0",
             ])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            let image = app.buttons["panel_action_image"]
-            XCTAssertTrue(image.waitForHittable(timeout: 10))
-            image.tap()
-        } else {
-            app.revealPanelFAB().tap()
-            let image = app.buttons["fab_image"]
-            XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
-            image.tap()
-        }
+        app.revealPanelFAB().tap()
+        let image = app.buttons["fab_image"]
+        XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
+        image.tap()
         let photos = app.buttons["image_source_photos"]
         XCTAssertTrue(photos.waitForExistence(timeout: 15), "La hoja no abrió eligiendo (image_source_photos).")
         photos.tap()
@@ -94,7 +88,7 @@ final class CuentaSolaReglasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "ficha", extraArguments: ["-defaultPeriod", "last30Days"])
         XCTAssertTrue(app.waitForUITestReady())
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10))
         let first = app.buttons["panel_account_card_0"]
         if !first.waitForExistence(timeout: 3) { app.buttons["panel_panorama_header"].tap() }
         XCTAssertTrue(first.waitForExistence(timeout: 5), "No apareció la primera tarjeta.")

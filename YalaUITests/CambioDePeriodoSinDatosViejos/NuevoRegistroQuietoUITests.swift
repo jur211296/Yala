@@ -23,9 +23,9 @@ final class NuevoRegistroQuietoUITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "realista")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForExistence(timeout: 15), "Falta «Nuevo registro» en el Panel.")
-        newRecord.tap()
+        app.openNewRecordFromFAB()
 
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "La hoja de Nuevo registro no abrió.")
@@ -52,9 +52,9 @@ final class NuevoRegistroQuietoUITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "minimal")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForExistence(timeout: 15), "Falta «Nuevo registro» en el Panel.")
-        newRecord.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "La hoja de Nuevo registro no abrió.")
 
@@ -82,9 +82,9 @@ final class NuevoRegistroQuietoUITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "realista")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForExistence(timeout: 15), "Falta «Nuevo registro» en el Panel.")
-        newRecord.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "La hoja de Nuevo registro no abrió.")
         amount.tap()

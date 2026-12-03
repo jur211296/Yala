@@ -43,9 +43,11 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (235)
+## Index (237)
 
 | id | status | path |
+| 2026-12-02-fluidez-panel-y-scroll | qa | tickets/qa/2026-12-02-fluidez-panel-y-scroll.md |
+| 2026-12-02-xcuitest-esperas-de-60s-tras-escribir-el-monto | backlog | tickets/backlog/2026-12-02-xcuitest-esperas-de-60s-tras-escribir-el-monto.md |
 | 2026-12-02-analisis-flotante-vs-botones-hero | backlog | tickets/backlog/2026-12-02-analisis-flotante-vs-botones-hero.md |
 | 2026-12-02-auditoria-solo-gastos-2-4 | backlog | tickets/backlog/2026-12-02-auditoria-solo-gastos-2-4.md |
 | 2026-12-01-barrido-qa-2-3-final-antes-build-16 | done | tickets/done/2026-12-01-barrido-qa-2-3-final-antes-build-16.md |

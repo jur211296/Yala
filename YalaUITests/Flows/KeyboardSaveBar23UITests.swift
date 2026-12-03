@@ -38,10 +38,10 @@ final class KeyboardSaveBar23UITests: XCTestCase {
 
     /// «Nuevo» de la fila de acciones del Panel, que está en iPhone y en iPad.
     private func openForm(_ app: XCUIApplication) {
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 10), "No apareció «Nuevo» en el Panel.")
         XCTAssertTrue(new.waitForHittable(timeout: 10), "«Nuevo» existe pero no se puede tocar.")
-        new.tap()
+        app.openNewRecordFromFAB()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
     }
 

@@ -1,6 +1,6 @@
 ---
 name: el-tap-de-xcodebuildmcp-se-pierde-en-pantallas-vivas
-description: En una pantalla que se repinta ~10 veces por segundo (grabando), el `tap` de XcodeBuildMCP dice SUCCEEDED y no llega; `touch` down+up con 0,1 s sí
+description: Toques sintéticos que dicen SUCCEEDED y no llegan (XcodeBuildMCP en pantalla viva; axe tap también en quieta): touch 0,1 s o --tap-style physical
 metadata:
   type: feedback
 ---
@@ -20,3 +20,10 @@ abrir hipótesis sobre el código. XCUITest no tiene el problema (su `tap()` ya 
 QUIETA recién presentada (la de elegir fuente, sin nada animándose): `tap` → SUCCEEDED y la ráfaga de capturas
 enseñó la hoja intacta 14 fotogramas. `touch` 0,1 s funcionó a la primera las cinco veces. ⇒ en capturas de QA,
 `touch` por defecto, no como reintento.
+
+**Y con `axe tap` en pantalla QUIETA, medido el 2026-12-02 (chips de Estadísticas y «+» flotante, iOS 27.2).** Con la
+app al 0 % de CPU, `axe tap --id …` decía «completed successfully» en el punto exacto y el chip no cambiaba: con la build
+BASE, 1 ronda de 3 sin cambiar en 5 toques; con la nueva, 2 de 3. Parecía una regresión de la variante B y no lo era.
+`axe tap --tap-style physical` (pulsar y soltar): 3 de 3 al primer toque. ⇒ en guiones de capturas, `--tap-style
+physical` siempre, y comprueba el efecto en el árbol (`axe describe-ui`) antes de la foto; el control de la build base
+con el mismo guion es lo que separa un fallo del conductor de uno de la app.

@@ -69,12 +69,8 @@ final class EstoLeiCapturasUITests: XCTestCase {
             extraArguments: ["-uitest-image-result", profile, "-uitest-image-autoclose-seconds", "6",
                              "-cuentaSola.porqueVeces", "0"] + themeArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        if isPad {
-            XCTAssertTrue(tapWhenHittable(app.buttons["panel_action_image"], timeout: 15))
-        } else {
-            app.revealPanelFAB().tap()
-            XCTAssertTrue(tapWhenHittable(app.buttons["fab_image"]))
-        }
+        app.revealPanelFAB().tap()
+        XCTAssertTrue(tapWhenHittable(app.buttons["fab_image"]))
         XCTAssertTrue(tapWhenHittable(app.buttons["image_source_photos"], timeout: 15))
         XCTAssertTrue(app.staticTexts["image_review_title"].waitForExistence(timeout: 20))
         pause(1.5)
@@ -85,12 +81,8 @@ final class EstoLeiCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, aiConsent: true, extraArguments: ["-uitest-voice-result", profile] + themeArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        if isPad {
-            XCTAssertTrue(tapWhenHittable(app.buttons["panel_action_voice"], timeout: 15))
-        } else {
-            app.revealPanelFAB().tap()
-            XCTAssertTrue(tapWhenHittable(app.buttons["fab_voice"]))
-        }
+        app.revealPanelFAB().tap()
+        XCTAssertTrue(tapWhenHittable(app.buttons["fab_voice"]))
         XCTAssertTrue(tapWhenHittable(app.buttons["voice_done"], timeout: 15))
         XCTAssertTrue(app.staticTexts["voice_review_title"].waitForExistence(timeout: 20))
         pause(1.5)

@@ -19,7 +19,7 @@ final class CardDesignUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(seed: seed)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
         let card = app.buttons["panel_account_card_0"]
         if !card.waitForExistence(timeout: 3) {
             let header = app.buttons["panel_panorama_header"]

@@ -36,9 +36,9 @@ final class NuevoRegistroQuietoSEUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "minimal")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 15), "Sin el botón de nuevo registro en el Panel.")
-        new.tap()
+        app.openNewRecordFromFAB()
         let note = app.textFields["new_transaction_note"]
         XCTAssertTrue(note.waitForExistence(timeout: 10), "No se abrió Nuevo registro.")
         timed("tocar la descripción") { note.tap() }

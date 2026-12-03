@@ -53,12 +53,13 @@ final class CloudAttestPanelBannerUITests: XCTestCase {
         app.launchForUITest(seed: "minimal", cloudSession: true, groupsAttestTerminal: true)
 
         // Se espera a que el Panel REAL monte antes de afirmar la ausencia: sobre una pantalla a medio cargar, la
-        // ausencia se cumpliría sola. `panel_quick_actions` está dentro del mismo `VStack` que el aviso y justo
-        // debajo del hero, así que su presencia prueba que la pila ya se pintó.
-        let quickActions = app.descendants(matching: .any)["panel_quick_actions"].firstMatch
+        // ausencia se cumpliría sola. La cifra del hero (`panel_hero_figure`) está dentro de la misma pila que el aviso,
+        // justo debajo, así que su presencia prueba que la pila ya se pintó. (Hasta la variante B, 2-dic-2026, era la
+        // fila de acciones bajo el hero, que se quitó.)
+        let heroFigure = app.descendants(matching: .any)["panel_hero_figure"].firstMatch
         XCTAssertTrue(
-            quickActions.waitForExistence(timeout: 30),
-            "El Panel no llegó a montar su fila de acciones; la ausencia del aviso no mediría nada."
+            heroFigure.waitForExistence(timeout: 30),
+            "El Panel no llegó a montar la cifra del hero; la ausencia del aviso no mediría nada."
         )
 
         XCTAssertFalse(

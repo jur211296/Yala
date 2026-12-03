@@ -54,9 +54,8 @@ final class DemoIAPizzaUITests: XCTestCase {
         // Un año de vida personal tarda más en sembrarse que la semilla mínima.
         XCTAssertTrue(app.waitForUITestReady(timeout: 180), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        // 1 · Registros, con la entrada de Yala IA a la vista.
-        let chatEntry = app.buttons["stats_action_ai"]  // Registros sin flotante (card 97gc): la fila de arriba
-        XCTAssertTrue(chatEntry.waitForExistence(timeout: 20), "No aparece la entrada de Yala IA en Registros.")
+        // 1 · Registros, con el «+» a la vista (Yala IA va en su hoja).
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 20), "No aparece el «+» en Registros.")
         XCTAssertTrue(
             app.buttons.matching(identifier: "record_row").firstMatch.waitForExistence(timeout: 20),
             "Registros no enseña ningún movimiento de la semilla."
@@ -66,7 +65,7 @@ final class DemoIAPizzaUITests: XCTestCase {
         pausa(2.0)
 
         // 2 · Yala IA abierto, vacío.
-        chatEntry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(), "No se pudo elegir Yala IA en el «+».")
         let input = app.textFields["chat_input"]
         XCTAssertTrue(input.waitForExistence(timeout: 10), "No se abrió Yala IA.")
         XCTAssertTrue(
