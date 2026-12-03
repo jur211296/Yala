@@ -121,10 +121,13 @@ nonisolated enum AvisoBancoIALogica {
 
     // MARK: - Apple Pay
 
-    /// ¿Pide Apple Pay ayuda a la IA para este borrador? Solo con Pro y solo si falta algo: con cuenta y categoría
-    /// puestas, una llamada sería coste sin nada que ganar.
-    static func applePayPideIA(esPro: Bool, tieneCuenta: Bool, tieneCategoria: Bool, tieneComercio: Bool) -> Bool {
-        esPro && tieneComercio && (!tieneCuenta || !tieneCategoria)
+    /// ¿Pide Apple Pay ayuda a la IA para este borrador? Solo con Pro, solo con el permiso de IA aceptado en su texto
+    /// vigente (`AIConsentRevision.processing`, como la voz, la foto y Siri: sin él, el gasto no sale del teléfono) y
+    /// solo si falta algo: con cuenta y categoría puestas, una llamada sería coste sin nada que ganar.
+    static func applePayPideIA(
+        esPro: Bool, permisoIA: Bool, tieneCuenta: Bool, tieneCategoria: Bool, tieneComercio: Bool
+    ) -> Bool {
+        esPro && permisoIA && tieneComercio && (!tieneCuenta || !tieneCategoria)
     }
 
     /// La frase que se le pasa a la lectura de texto (`text.parse`) para un gasto de Apple Pay: importe, comercio y, si
