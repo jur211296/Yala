@@ -61,7 +61,7 @@ struct GroupsNecesarias23Lote01Tests {
         #expect(form.contains(
             "if let edit = expenseToEdit { if askBeforeReplacingOnEdit(edit) { return } } else if askBeforeReplacing() { return }"
         ))
-        #expect(form.contains("openingBalanceThatAddingWouldReplace("))
+        #expect(form.contains("openingBalancesThatAddingWouldReplace("))
         #expect(form.contains("openingBalancesThatEditingWouldReplace("))
         #expect(form.contains("replacing: editReplacements"))
         #expect(form.contains("Button(L10n.Groups.OpeningBalance.replaceConfirm) { performSave(afterConfirmation: true) }"))
