@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "期間内の入金と出金。タップすると推移で表示します。";
 "widget.gallery.balance" = "残高";
 "widget.gallery.balance.desc" = "口座にあるお金とその推移。タップするとパネルを表示します。";
+"widget.gallery.balance.desc.expensesOnly" = "期間内に使った金額とその積み上がり。タップするとパネルを表示します。";
 "widget.gallery.budgets" = "予算";
 "widget.gallery.budgets.desc" = "予算の進み具合。タップすると予算を表示します。";
 "widget.gallery.latestRecords" = "最新の記録";

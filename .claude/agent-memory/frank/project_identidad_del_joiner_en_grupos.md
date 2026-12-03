@@ -27,9 +27,10 @@ eran rutas distintas colgando de la misma identidad.
 - **El montaje de QA es el mismo para los tres, y la precondición es frágil:** B se une por enlace y
   **NO relanza la app** antes de que A cree el gasto. Si B relanza, el flag se enciende y no
   reproduce nada. Cuando Jürgen haga esa sesión de dos teléfonos, cubre los tres de una.
-- **Lo que quedó fuera a propósito** está en `joiner-flag-residuals-cosmetic-and-service-guard`
-  (`low`): badges «(tú)» y la red de servidor `cannotRemoveSelf`. Al alinearlos, **usar la unión
-  `flag || resuelto`, no la sustitución** — una zona migrada puede tener dos filas del mismo humano.
+- **Los badges «(tú)» y la red `cannotRemoveSelf` se cerraron el 3-dic (lote L08 de 2.3.1)** con la unión
+  `flag || resuelto`, nunca la sustitución: una zona migrada puede tener dos filas del mismo humano.
+  Lo único que queda es el limpiado de «me expulsaron» de AppBootstrapper, con decisión de Jürgen
+  tomada y sin implementar: `removed-self-cleanup-only-if-no-active-row` (backlog, low, con card).
 
 **Medido el 2026-09-05, contra el servidor, y vale para futuras dudas de este canal:** un miembro
 `pendingApproval` **sí** lee su propia fila (`is_group_member` incluye ese estado) y `member_key`

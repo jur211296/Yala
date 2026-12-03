@@ -179,6 +179,10 @@ final class ChatAssistantService {
         let language = AppLocale.current.identifier
         let country = Locale.current.region?.identifier ?? "US"
         let currencyDisplay = CurrencyCode(rawValue: currencyCode)?.symbol ?? currencyCode
+        // «Solo gastos», leído del App Group como el registro por chat: el contexto sale sin ingresos ni saldos y el
+        // prompt lleva su regla (lote D de la auditoría 2.4, C6).
+        let expensesOnly = UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier)?
+            .bool(forKey: AppPreferences.Keys.expensesOnlyMode) ?? false
 
         let context = contextBuilder.build(
             modelContext: modelContext,
@@ -193,7 +197,8 @@ final class ChatAssistantService {
             // el Panel (default ON): apagado, los movimientos de grupo no cuentan en lo que ve Yala IA.
             includeGroupTransactionsInStats: (UserDefaults.standard.object(
                 forKey: AppPreferences.Keys.includeGroupTransactionsInStats
-            ) as? Bool) ?? true
+            ) as? Bool) ?? true,
+            expensesOnly: expensesOnly
         )
 
         // Un contexto que no se puede preparar es un error, no «no hay datos»: sin llamar al modelo.
@@ -452,9 +457,25 @@ final class ChatAssistantService {
         )
         let dynamicPart = try buildSystemPromptDynamic(context: context, now: now)
 
-        // STATIC primero para que OpenAI cache el prefix estable.
-        return staticPart + "\n\n" + dynamicPart
+        // STATIC primero para que OpenAI cache el prefix estable. La regla de «Solo gastos» va tras él y solo con el
+        // modo: sin él, el prompt sale como siempre.
+        let modeRule = context.metadata.expensesOnly == true ? "\n\n" + Self.expensesOnlyRule : ""
+        return staticPart + modeRule + "\n\n" + dynamicPart
     }
+
+    /// Lo que la regla de «Solo gastos» empieza diciendo; lo buscan los tests.
+    static let expensesOnlyRuleMarker = "MODO SOLO GASTOS"
+
+    /// La persona usa «Solo gastos»: solo sigue sus gastos y no ve ingresos, transferencias ni saldos
+    /// (`settings.expensesOnlyModeDescription`). Manda sobre las reglas de ingresos y saldos (2, 14, 14b, 15b, 15e, 15f),
+    /// que hablan de datos que con el modo no vienen.
+    static let expensesOnlyRule = """
+    \(expensesOnlyRuleMarker) (manda sobre las reglas de ingresos y saldos):
+    - El usuario usa Yala en el modo «Solo gastos»: solo sigue lo que gasta y no ve ingresos, transferencias ni saldos. Por eso los datos no traen ingresos, saldos ni ahorro (`metadata.expenses_only` es `true`).
+    - Habla solo de lo que gastó: cuánto, en qué, contra qué período y contra sus presupuestos. Nunca supongas que no tiene ingresos ni que su saldo es cero.
+    - Si pregunta por sus ingresos, su saldo, cuánto dinero tiene o cuánto ahorró, dile en una frase que en «Solo gastos» Yala sigue solo sus gastos y que puede verlo desactivando el modo en Ajustes; después dale lo que sí sabes de sus gastos.
+    - Para «¿puedo gastar X?» o «¿cuánto puedo gastar por día?», usa solo lo que queda de sus presupuestos (`month_outlook.all_budgets_remaining`); sin presupuestos, di que sin saldo no puedes calcularlo.
+    """
 
     /// Bloque estable (cacheable): identidad, reglas, tono, focus, few-shot.
     /// Cambia solo cuando el user cambia tono/focus/idioma.

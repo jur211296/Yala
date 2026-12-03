@@ -1,10 +1,10 @@
 ---
 id: joiner-flag-residuals-cosmetic-and-service-guard
-status: backlog
+status: done
 priority: low
 area: groups
 created: 2026-09-05
-updated: 2026-10-08
+updated: 2026-12-03
 source: residual medido al cerrar group-joiner-flag-consumers-still-narrow
 ---
 
@@ -92,3 +92,20 @@ un patrón que ahí es correcto.
 - `AppBootstrapper` (bloque «Removed-self») sigue con el `#Predicate` original y el comentario que remite a este ticket: la decisión del 2026-09-06 («solo si ninguna fila mía está `active`», con `resolveAllCurrentUserMembers`) está tomada y sin implementar.
 
 Triage 2026-10-08: abierto · low → low · `GroupMemberRow`, `GroupSplitEditorCard`, `MemberPickerView`, `InviteLinkService` (×2) y `GroupService.removeMember` siguen leyendo `isCurrentUser` a pelo, y el cleanup de expulsado de `AppBootstrapper` sigue sin la regla que Jürgen decidió el 2026-09-06.
+
+## Cerrado · 2026-12-03 (lote L08 de 2.3.1)
+
+Los cinco consumidores reconocen la fila propia por la unión `flag || identidad resuelta`
+(`GroupExpenseService.resolveAllCurrentUserMembers`), el molde de `GroupMembersView`:
+
+- `GroupMemberRow`: el «(tú)» sale de `isSelf`, que ya calcula quien monta la lista.
+- `GroupSplitEditorCard`: `member.isCurrentUser || id == viewModel.currentUserMemberID`.
+- `MemberPickerView`: `selfMemberIDs` con la variante plural.
+- `InviteLinkService` (×2): la vista previa del enlace salta todas mis filas.
+- `GroupService.removeMember`: `cannotRemoveSelf` con la variante plural.
+
+Lo fija `L08MarcaTuTests` (escaneo de los cinco sitios, en `YalaTests/LoteL08DividirBoletaYCompartido/`).
+
+**Fuera de este cierre, a su propio ticket:** el limpiado de «me expulsaron» de `AppBootstrapper` (la
+decisión de Jürgen del 2026-09-06 sigue sin implementar). Borra el grupo y era ajeno al `toca` del lote:
+`tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`.

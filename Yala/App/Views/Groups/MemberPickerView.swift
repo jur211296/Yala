@@ -102,13 +102,19 @@ struct MemberPickerView: View {
         }
     }
 
+    /// Mis filas, por fila: el flag o la identidad resuelta (`resolveAllCurrentUserMembers`). El pull no enciende el flag
+    /// del recién llegado por enlace hasta reabrir la app, y su nombre salía sin «(tú)» (card del lote L08, 2.3.1).
+    private var selfMemberIDs: Set<String> {
+        Set(GroupExpenseService.resolveAllCurrentUserMembers(from: members).map(\.id.uuidString))
+    }
+
     private func memberName(_ member: SplitMember) -> some View {
         HStack(spacing: DS.Spacing.xs) {
             Text(member.resolvedDisplayName)
                 .font(DS.Typography.body)
                 .foregroundStyle(member.isActive ? .primary : .secondary)
 
-            if member.isCurrentUser {
+            if selfMemberIDs.contains(member.id.uuidString) {
                 Text(L10n.Groups.Member.you)
                     .font(DS.Typography.captionSmall)
                     .foregroundStyle(.secondary)

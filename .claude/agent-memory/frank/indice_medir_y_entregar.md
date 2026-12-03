@@ -124,7 +124,7 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [El título de Sentry no es la pantalla](feedback_el_titulo_de_sentry_no_es_la_pantalla.md) — 20-nov: lee la pila del evento antes de aceptar el área; el enlazador fusiona funciones gemelas.
 - [Síntoma visual: pregunta pronto con opciones](feedback_un_sintoma_visual_se_pregunta_con_opciones_pronto.md) — 20-nov: el rebote era un gesto que no medía; contestó en minutos.
 - [No editar con `xcodebuild test` compilando](feedback_no_editar_con_xcodebuild_test_compilando.md) — gate UI: build-for-testing + test-without-building; reinicia el sim tras YalaTests.
-- [Gate apilado sobre un PR abierto](feedback_gate_apilado_sobre_un_pr_abierto.md) — 21-nov: `--base <cabeza del PR de abajo>` en interfaz-de-lo-tocado y checklist; si no, 230 clases ajenas.
+- [Gate apilado sobre un PR abierto](feedback_gate_apilado_sobre_un_pr_abierto.md) — `--base <cabeza del PR de abajo>` u `origin/2.3.1` en interfaz-de-lo-tocado y checklist; si no, cientos de clases ajenas.
 - [Medir el CI con la API de Actions](reference_medir_el_ci_con_la_api_de_actions.md) — cola/prep/build por job; base por head_branch; reintentos inflan picos; factura sin scope user.
 - [La caché de DerivedData se mide en su ruta](feedback_la_cache_de_derived_data_se_mide_en_su_ruta.md) — copiada a otra ruta recompila entero (241 s vs 23 s); varios tipos de cambio.
 - [Contar recálculos con latido y sonda](reference_contar_recalculos_con_latido_y_sonda.md) — latido de 5 ms en el main actor + sonda de pila; separa escenarios del ciclo de 60 s.
@@ -170,3 +170,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [«Reabre Yala» en el iPhone pide reinstalar](reference_reabre_yala_en_el_iphone_pide_reinstalar.md) — tras cerrar sesión no sale; devicectl uninstall+install; región es-ES = «ticket».
 - [El revisor pide más interfaz que el tope](feedback_tope_de_interfaz_por_el_revisor.md) — 2-dic: Jürgen las quiere corridas aunque pase del tope; preguntar y anotarlo.
 - [«Solo gastos» a mano contamina la suite unit](feedback_solo_gastos_a_mano_contamina_la_suite_unit.md) — 18 rojos de ingresos tras capturas con -uitest-expenses-only; -uitest-reset antes.
+- [Selectores del gate miden contra 2.3](reference_selectores_del_gate_comparan_contra_2_3.md) — lote de 2.3.1/2.4: `--base origin/<rama>` en interfaz y checklist; el choque de turno_merge, contra tu diff.

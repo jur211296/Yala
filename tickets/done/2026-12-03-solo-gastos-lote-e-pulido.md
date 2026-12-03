@@ -24,7 +24,7 @@ card: tablero-solo-gastos-lote-e-pulido-signo-menos-te-pig6
 
 ## Evidencia
 
-- Capturas: `capturas/antes.png` y `capturas/despues.png`; el resto en
+- Capturas: `capturas/2026-12-03-solo-gastos-e-pulido/antes.png` y `capturas/2026-12-03-solo-gastos-e-pulido/despues.png`; el resto en
   `~/Claude/entregas/2026-12-03-solo-gastos-e-pulido/evidencia/`. El «antes» son las capturas de la auditoría.
 - Pruebas: `YalaTests/SoloGastosPulido` (cada regla en los dos modos, los 16 idiomas y el cableado de cada pantalla).
 

@@ -388,7 +388,11 @@ final class GroupService {
         try requireCurrentUserAdmin(in: group, context: context)
 
         guard member.groupZoneID == group.cloudKitZoneID else { throw GroupServiceError.memberNotInGroup }
-        guard !member.isCurrentUser else { throw GroupServiceError.cannotRemoveSelf }
+        // Por fila y con la identidad resuelta, no el flag pelado: el pull no enciende el flag del recién llegado por
+        // enlace, y una red que no reconoce al usuario deja de ser red (card del lote L08, 2.3.1).
+        guard GroupExpenseService.resolveAllCurrentUserMembers(from: [member]).isEmpty else {
+            throw GroupServiceError.cannotRemoveSelf
+        }
         guard !member.isGroupOwner else { throw GroupServiceError.ownerMemberImmutable }
         guard member.isActive else { return }
 

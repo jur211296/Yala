@@ -7625,6 +7625,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Nimm deine Einträge mit";
 "l20d.export.subtitle" = "Eine Datei zum Öffnen in Excel oder Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Enthält auch die Einnahmen, die du in „Nur Ausgaben“ nicht siehst.";
 "l20d.export.periodAll" = "Alles";
 "l20d.export.periodDates" = "Zeitraum…";
 "l20d.export.formatExcel" = "Excel";
@@ -8723,6 +8724,7 @@
 "receiptSplit.review.extrasFooter" = "Werden nicht automatisch aufgeteilt. Wähle, wie jede Position zählt, oder füge Trinkgeld hinzu.";
 "receiptSplit.review.perPerson" = "Pro Person";
 "receiptSplit.review.everyone" = "Alle";
+"receiptSplit.review.participants" = "Unter den Beteiligten";
 "receiptSplit.review.whoHadIt" = "Wer hatte das";
 "receiptSplit.review.total" = "Gesamt";
 "receiptSplit.review.use" = "Diese Aufteilung verwenden";

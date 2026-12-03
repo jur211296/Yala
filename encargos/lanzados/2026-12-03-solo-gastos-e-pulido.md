@@ -19,7 +19,7 @@ Cards del lote: «Solo gastos · Lote E: pulido (signo menos, textos y pesos de 
 5. Si otro lote ya tocó un archivo de la lista, rebasea antes de editar; con el modo desactivado nada cambia.
 
 ## Cómo trabajar
-- Pruébate sola al máximo, como en /barrido-qa: simulador, tests y capturas antes y después (`capturas/antes.png` y `capturas/despues.png` en el worktree, y lista esas rutas en el cierre). Puedes usar un segundo simulador si hace falta o el iPhone 14 por Device MCP (con su candado; si está ocupado, sigue con otra cosa o el simulador). Solo pasa a «in qa» a nombre de Jürgen lo que sí o sí necesita un iPhone real, con un guion corto; lo demás va a done con evidencia.
+- Pruébate sola al máximo, como en /barrido-qa: simulador, tests y capturas antes y después (`capturas/2026-12-03-solo-gastos-e-pulido/antes.png` y `capturas/2026-12-03-solo-gastos-e-pulido/despues.png` en el worktree, y lista esas rutas en el cierre). Puedes usar un segundo simulador si hace falta o el iPhone 14 por Device MCP (con su candado; si está ocupado, sigue con otra cosa o el simulador). Solo pasa a «in qa» a nombre de Jürgen lo que sí o sí necesita un iPhone real, con un guion corto; lo demás va a done con evidencia.
 - Presupuesto de pruebas de interfaz: corre solo las pruebas que toca el cambio y la suite completa una sola vez al final; si una falla 2 veces por timeout, anótala como inestable y sigue; tope de 30 min en pruebas de interfaz; ninguna espera de más de 3 min sin escribir avance; antes de compilar mira la carga de la máquina.
 - Textos nuevos en español neutro latinoamericano, con todas las localizaciones que ya tenga la app.
 - Cada cambio con su test que fije el comportamiento en el modo «Solo gastos» y que el modo normal no cambia.

@@ -2514,7 +2514,7 @@ final class AppBootstrapper {
             //
             // Alinear esto de verdad pide resolver TODAS mis filas de la zona, no una, y eso es un
             // consumidor nuevo del resolvedor que no existe todavía. Queda en
-            // `tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md`: el precio de dejarlo
+            // `tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`: el precio de dejarlo
             // es que a quien expulsan antes de su siguiente arranque no se le limpia el grupo — molesto,
             // recuperable y silencioso. El precio de equivocarse al alinearlo es un borrado.
             let removedSelfMembers = try context.fetch(FetchDescriptor<SplitMember>(

@@ -79,8 +79,11 @@ struct NombresToleranteTests {
     func tokensDeSiempre() {
         let resolution = ReceiptPeopleMatcher.resolve(["@me", "Negro"], members: members(["Nero"]))
         #expect(resolution.memberIDs == ["me", "Nero"])
-        let todos = ReceiptPeopleMatcher.resolve(["@all", "Negro"], members: members(["Nero"]))
+        let todos = ReceiptPeopleMatcher.resolve(["@all"], members: members(["Nero"]))
         #expect(todos.memberIDs.isEmpty)
+        #expect(todos.saysEveryone)
+        // Un nombre en la misma línea gana a «todos» (lote L08, 2.3.1).
+        #expect(ReceiptPeopleMatcher.resolve(["@all", "Negro"], members: members(["Nero"])).memberIDs == ["Nero"])
     }
 
     @Test("Dictar «Nero pagó el ceviche y la chicha entre todos» arma el reparto, también si se oyó «Negro»")

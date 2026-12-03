@@ -300,6 +300,20 @@ caso cuar_ilegible 0 2 "" "YalaTests/A/x()" --cuarentena "$E/c.json"
 afirma "ilegible: error con su título, y el rescate se anota en observar" \
   bash -c 'grep -q "::error title=Cuarentena ilegible::" "$0" && grep -q "Rescate fuera de cuarentena (observar)::YalaTests/A/x()" "$0"' "$T/cuar_ilegible/log"
 
+# 26 bis. Ilegible con `CUARENTENA_ILEGIBLE=bloquear` (lo que pone el workflow al promover, 2026-12-03):
+# lista vacía EN BLOQUEAR, así que el rescate es un rojo. Un fichero roto no apaga la cuarentena.
+prepara cuar_ilegible_bloquea
+printf 'ILEGIBLE' > "$E/c.json"
+vuelta 1 65 "Failed${TAB}A/x()"
+vuelta 2 0 "Passed${TAB}A/x()"
+CUARENTENA_ILEGIBLE=bloquear caso cuar_ilegible_bloquea 1 2 "YalaTests/A/x() (rescatado fuera de la cuarentena)" "YalaTests/A/x()" --cuarentena "$E/c.json"
+afirma "ilegible y bloquear: el error dice el modo y el rescate es rojo" \
+  bash -c 'grep -q "::error title=Cuarentena ilegible::.*en modo bloquear" "$0" && grep -q "::error title=Rescate fuera de cuarentena::YalaTests/A/x()" "$0"' "$T/cuar_ilegible_bloquea/log"
+
+# 26 ter. Un valor de `CUARENTENA_ILEGIBLE` que no es observar ni bloquear: llamada mal formada.
+prepara cuar_ilegible_mal
+CUARENTENA_ILEGIBLE=si caso cuar_ilegible_mal 2 0 "" "" --cuarentena "$E/c.json"
+
 # 27. Un arranque fallido rescatado no pasa por la cuarentena: es infraestructura.
 prepara cuar_arranque
 cuarentena "$E/c.json" bloquear "YalaTests/Otra/cosa()"

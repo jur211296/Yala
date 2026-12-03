@@ -31,6 +31,8 @@ extension L10n {
 
         static var exportTitle: String { l20d("l20d.export.title") }
         static var exportSubtitle: String { l20d("l20d.export.subtitle") }
+        /// K5 del lote D de «Solo gastos»: el archivo lleva también los ingresos que el modo esconde.
+        static var exportExpensesOnlyNote: String { l20d("l20d.export.expensesOnlyNote") }
         static var periodAll: String { l20d("l20d.export.periodAll") }
         static var periodDates: String { l20d("l20d.export.periodDates") }
         static var formatExcel: String { l20d("l20d.export.formatExcel") }

@@ -7637,6 +7637,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Neem je boekingen mee";
 "l20d.export.subtitle" = "Een bestand om te openen in Excel of Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Bevat ook de inkomsten die je in ‘Alleen uitgaven’ niet ziet.";
 "l20d.export.periodAll" = "Alles";
 "l20d.export.periodDates" = "Datums…";
 "l20d.export.formatExcel" = "Excel";
@@ -8735,6 +8736,7 @@
 "receiptSplit.review.extrasFooter" = "Worden niet vanzelf verdeeld. Kies per regel hoe die meetelt, of voeg fooi toe.";
 "receiptSplit.review.perPerson" = "Per persoon";
 "receiptSplit.review.everyone" = "Iedereen";
+"receiptSplit.review.participants" = "Onder de deelnemers";
 "receiptSplit.review.whoHadIt" = "Wie had dit";
 "receiptSplit.review.total" = "Totaal";
 "receiptSplit.review.use" = "Deze verdeling gebruiken";

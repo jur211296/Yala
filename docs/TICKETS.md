@@ -43,9 +43,12 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (243)
+## Index (246)
 
 | id | status | path |
+| ci-rojo-2-3-1 | done | tickets/done/ci-rojo-2-3-1.md |
+| 2026-12-03-solo-gastos-lote-d-fuera-de-pantalla | qa | tickets/qa/2026-12-03-solo-gastos-lote-d-fuera-de-pantalla.md |
+| 2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard | backlog | tickets/backlog/2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard.md |
 | 2026-12-03-solo-gastos-lote-e-pulido | done | tickets/done/2026-12-03-solo-gastos-lote-e-pulido.md |
 | 2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente | backlog | tickets/backlog/2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente.md |
 | 2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo.md |
@@ -615,7 +618,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | dangling-ref-pass-overwrites-a-pending-local-edit | backlog | tickets/backlog/dangling-ref-pass-overwrites-a-pending-local-edit.md |
 | dangling-ref-repair-is-lost-when-its-row-cannot-be-read | done | tickets/done/dangling-ref-repair-is-lost-when-its-row-cannot-be-read.md |
 | debounce-sync-imported-transactions | backlog | tickets/backlog/debounce-sync-imported-transactions.md |
-| debt-simplification-nondeterministic-ties | backlog | tickets/backlog/debt-simplification-nondeterministic-ties.md |
+| debt-simplification-nondeterministic-ties | done | tickets/done/debt-simplification-nondeterministic-ties.md |
 | debt-tracking | backlog | tickets/backlog/debt-tracking.md |
 | debug-panel-shows-a-counter-the-reverse-no-longer-moves | done | tickets/done/debug-panel-shows-a-counter-the-reverse-no-longer-moves.md |
 | declining-ai-consent-keeps-a-dropped-or-shared-photo-pending | backlog | tickets/backlog/declining-ai-consent-keeps-a-dropped-or-shared-photo-pending.md |
@@ -1030,7 +1033,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | iphone-large-text-sizes-break-layouts | done | tickets/done/iphone-large-text-sizes-break-layouts.md |
 | iphone-small-screens-and-safe-areas-audit | done | tickets/done/iphone-small-screens-and-safe-areas-audit.md |
 | iphone-supports-landscape-orientation | done | tickets/done/iphone-supports-landscape-orientation.md |
-| joiner-flag-residuals-cosmetic-and-service-guard | backlog | tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md |
+| joiner-flag-residuals-cosmetic-and-service-guard | done | tickets/done/joiner-flag-residuals-cosmetic-and-service-guard.md |
 | journal-unreadable-card-says-reopen-when-a-downgrade-needs-an-update | backlog | tickets/backlog/journal-unreadable-card-says-reopen-when-a-downgrade-needs-an-update.md |
 | keyboard-shortcut-command-f-uitest-goes-red-on-a-used-ipad-simulator | done | tickets/done/keyboard-shortcut-command-f-uitest-goes-red-on-a-used-ipad-simulator.md |
 | l10n-check-corre-13-de-17-tests | done | tickets/done/l10n-check-corre-13-de-17-tests.md |
@@ -1304,6 +1307,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | remote-wipe-signal-honored-by-any-session | done | tickets/done/remote-wipe-signal-honored-by-any-session.md |
 | remote-wipe-signal-is-burned-even-when-the-session-ignores-it | backlog | tickets/backlog/remote-wipe-signal-is-burned-even-when-the-session-ignores-it.md |
 | remove-device-data-row-leads-to-alerts-that-say-sign-out | done | tickets/done/remove-device-data-row-leads-to-alerts-that-say-sign-out.md |
+| removed-self-cleanup-only-if-no-active-row | backlog | tickets/backlog/removed-self-cleanup-only-if-no-active-row.md |
 | reopen-yala-mirror-off-in-place-needs-an-iphone-measurement | blocked | tickets/blocked/reopen-yala-mirror-off-in-place-needs-an-iphone-measurement.md |
 | reopen-yala-only-for-private-icloud | done | tickets/done/reopen-yala-only-for-private-icloud.md |
 | reopened-balance-calculator-reads-a-grouped-amount-as-zero | done | tickets/done/reopened-balance-calculator-reads-a-grouped-amount-as-zero.md |
@@ -1677,3 +1681,5 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa | done | tickets/done/2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa.md |
 | 2026-12-01-testflight-2-3-build-15 | done | tickets/done/2026-12-01-testflight-2-3-build-15.md |
 | 2026-12-01-testflight-2-3-build-16 | done | tickets/done/2026-12-01-testflight-2-3-build-16.md |
+| panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci | backlog | tickets/backlog/panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci.md |
+| groups-sync-client-loop-that-dies-late-test-rescued-in-ci | backlog | tickets/backlog/groups-sync-client-loop-that-dies-late-test-rescued-in-ci.md |

@@ -73,7 +73,9 @@ final class ReceiptSplitService {
         Use "@me" for the speaker ("yo", "me", "mine", "I", "eu", "ich"…). Use "@all" when the sentence says everyone \
         shares it ("todos", "entre todos", "everyone"). Several names = shared by them. Empty when the sentence says \
         nothing about that line. Never invent a name that is not in the sentence; copy a name as written even if it \
-        looks misspelled or mistranscribed.
+        looks misspelled or mistranscribed. A name goes with the line it is said with, and "entre todos" goes only \
+        with the lines it is said with, even without a comma: "Nero pagó el ceviche y la chicha entre todos" is \
+        ceviche ["Nero"] and chicha ["@all"]. Never put a name and "@all" on the same line.
         - Tip, service, tax and discount lines: people is ["@all"] when the sentence asks to add or share that charge, \
         the names when the sentence says only they pay it, and empty when the sentence says nothing about it. When \
         the sentence asks for a tip or service charge that is not printed ("add a 10% tip", "propina 20"), add it as \

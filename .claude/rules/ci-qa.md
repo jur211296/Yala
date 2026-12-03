@@ -133,27 +133,38 @@ Desde el 2026-11-17 (propuesta P1 de verificación, `docs/verificacion/`). Del 1
 rescates en 47 de 338 corridas, todos de la familia `CurrencyConverter*`: un rojo rescatado
 mergeaba en verde y nadie se enteraba.
 
-- **La lista es `qa/cuarentena.json`, y el CI la lee de `origin/2.3`, nunca del PR** (paso
-  «Cuarentena de pruebas inestables» de cada tanda del job `unit`). Apuntar una prueba es un PR propio a 2.3, con
-  dueño, ticket, fecha de entrada y motivo; no viaja dentro del PR que la rescata.
+- **La lista es `qa/cuarentena.json`, y el CI la lee de la RAMA BASE, nunca del PR** (paso
+  «Cuarentena de pruebas inestables» de cada tanda del job `unit`): la base del PR, o la propia rama en un
+  push o la nocturna. Hasta el 2026-12-03 se leía siempre de `origin/2.3`; con 2.3 congelada mientras
+  Apple la revisa, los PR a `2.3.1` y `2.4` se juzgaban con una lista que nadie podía tocar. Apuntar una
+  prueba es un PR propio a la rama de integración, con dueño, ticket, fecha de entrada y motivo; no viaja
+  dentro del PR que la rescata. **Cada rama de integración tiene su lista**: lo que se apunta en `2.3.1`
+  no llega a los PR de `2.4` hasta que `2.3.1` se mergea en `2.4`.
 - `ci-reintentar-rojos.sh --cuarentena` juzga cada rescate: en la lista, aviso con dueño y días;
   fuera, aviso «Rescate fuera de cuarentena» en el PR (anotación) y en el resumen del job. Los
   arranques fallidos del simulador no pasan por la lista: son infraestructura.
 - **Modo observar**: el rescate fuera de lista se anota y no frena. El interruptor es `_meta.modo`
-  (`observar` → `bloquear`) en el fichero de 2.3. **El 1-dic-2026 no se promovió**: en dos semanas,
+  (`observar` → `bloquear`) en el fichero de la rama base. **El 1-dic-2026 no se promovió**: en dos semanas,
   54 rescates fuera de lista en 47 corridas, 24 de 192 PR con unit (12,5 %; el criterio era ≤ 5 %), y
-  `PanelVueltaSinRecalcularTests` sin ticket ni dueño. La decisión es de Jürgen, con las opciones en
-  `docs/verificacion/medicion-2026-12-01/`. Esa misma sesión decide si un fichero ilegible bloquea
-  (hoy cuenta como lista vacía en observar, con un error visible; ojo: un `git fetch` caído también
-  deja el fichero ilegible).
+  `PanelVueltaSinRecalcularTests` sin ticket ni dueño (`docs/verificacion/medicion-2026-12-01/`).
+  **Jürgen eligió la opción A el 1-dic**: las tres familias vivas entran con dueño y ticket (hecho el
+  3-dic: `PanelVueltaSinRecalcularTests`, `FotoWidgetPorEtapasTests` y un caso de `GroupsSyncClientTests`,
+  vencen el 17-dic) y la cuarentena **se promueve el 8-dic si esa semana ningún PR cayó por un rescate
+  fuera de lista**; si cayó alguno, no se promueve y se le informa con las cifras.
+- **Una lista ilegible bloquea desde que se promueve** (decisión del 1-dic). Ilegible es JSON roto o un
+  `git fetch` de la base que falla 3 veces. El interruptor es `CUARENTENA_ILEGIBLE` (arriba de `qa.yml`):
+  en `observar` cuenta como lista vacía en observar, con error visible; en `bloquear`, como lista vacía en
+  bloquear (todo rescate, rojo). **Promover es cambiar las dos líneas en el mismo PR**: `_meta.modo` en la
+  lista de la rama de integración y `CUARENTENA_ILEGIBLE` en el workflow. Un fichero AUSENTE en la base
+  sigue contando en observar.
 - **Antes de promover, mide**: `recoger.py` y `analizar.py` de esa carpeta sacan los rescates fuera
   de lista por PR y familia de las anotaciones de los jobs. Una familia que cae a diario sin ticket
   se apunta primero; promover con ella fuera pone en rojo PR que no la tocan.
 - **A los 14 días sin arreglo, la prueba se borra con su porqué** (o sale de la lista si ya está
   arreglada). El CI la lista como vencida en el resumen del job; no borra nada solo.
 - Banco: `cuarentena-test.sh` (valida la lista del árbol y el lector) y
-  `ci-reintentar-rojos-test.sh`, casos 21-28. Los dos en `coverage-index`.
-- Solo la LISTA se lee de 2.3; el script que la aplica sigue siendo el del PR. Leer también las
+  `ci-reintentar-rojos-test.sh`, casos 21-28 (26 bis y ter, la lista ilegible). Los dos en `coverage-index`.
+- Solo la LISTA se lee de la rama base; el script que la aplica sigue siendo el del PR. Leer también las
   reglas del gate de la rama base es la propuesta P4.
 - **Vale también para la UI de la nocturna (2026-11-25).** Se apunta como `YalaUITests/Suite/test_caso()`
   (o `YalaUITests/Suite`). La prueba corre igual; si su rojo final está en la lista, el paso «Veredicto de

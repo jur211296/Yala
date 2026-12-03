@@ -9,8 +9,8 @@
 //
 //  La boleta es la de Punto Azul del barrido (S/ 175: el ceviche de 59 y el arroz de 56 se ven en las capturas); las
 //  otras tres líneas suman 60 y aquí son 24, 21 y 15, divisibles entre tres para que el único céntimo que sobra sea el del
-//  arroz. Lo esperado: Yo 38.67, Nero 97.67 y Ana 38.66 (116 entre tres son 38,666…; el céntimo que sobra va a los
-//  primeros, la regla de siempre, y la suma es exactamente 175).
+//  arroz. Lo esperado: Yo 38.67, Nero 97.67 y Ana 38.66 (116 entre tres son 38,666…; el céntimo que sobra va a quien
+//  menos céntimos de más lleva —desde el lote L08 de 2.3.1—, y la suma es exactamente 175).
 //
 //  Grupos «Desde un recibo» va por otra regla: allí los miembros son todo el grupo y no hay «¿Entre quiénes?». Una línea
 //  sin asignar y sin decir «entre todos» sigue con los que comen; dicho o elegido, es todo el grupo (opción C de Jürgen,
@@ -155,8 +155,9 @@ struct EntreTodosEsTodaLaMesaTests {
     @Test("Nadie nombrado: todo entre los tres, como siempre")
     func nadieNombrado() {
         let model = boleta(Self.puntoAzul(ceviche: []))
-        // Por línea: 59 → 1967/1967/1966, 56 → 1867/1867/1866, el resto exacto.
-        #expect(aCadaUno(model) == ["Yo": 1967 + 1867 + 2000, "Nero": 1967 + 1867 + 2000, "Ana": 1966 + 1866 + 2000])
+        // Por línea: 59 → 1967/1967/1966; en 56 los dos céntimos van a quien menos lleva (Ana y luego Yo, lote L08 de
+        // 2.3.1) → 1867/1866/1867; el resto exacto. Nadie paga más de 1 céntimo que otro.
+        #expect(aCadaUno(model) == ["Yo": 1967 + 1867 + 2000, "Nero": 1967 + 1866 + 2000, "Ana": 1966 + 1867 + 2000])
     }
 
     // MARK: - Propina
@@ -165,8 +166,8 @@ struct EntreTodosEsTodaLaMesaTests {
     func propinaPartesIguales() {
         let model = boleta(Self.puntoAzul(resto: ["@all"], propina: (["@all"], "equal")))
         #expect(model.lines.first { $0.kind == .tip }?.extraShare == .equal, "Control: llega a partes iguales.")
-        // 17,50 entre tres: 584 / 583 / 583.
-        #expect(aCadaUno(model) == ["Yo": 3867 + 584, "Nero": 9767 + 583, "Ana": 3866 + 583])
+        // 17,50 entre tres: el céntimo que sobra va a Ana, que es quien menos céntimos de más llevaba (lote L08, 2.3.1).
+        #expect(aCadaUno(model) == ["Yo": 3867 + 583, "Nero": 9767 + 583, "Ana": 3866 + 584])
         #expect(model.calculation.totalCents == 19250)
     }
 

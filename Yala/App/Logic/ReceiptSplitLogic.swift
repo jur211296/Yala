@@ -51,6 +51,14 @@ nonisolated enum ReceiptEveryone: Sendable {
     case allPeople
 }
 
+/// El rótulo de una línea de consumo sin asignados en Grupos (`ReceiptSplitLine.groupUnassignedLabel`).
+nonisolated enum ReceiptUnassignedLabel: Sendable {
+    /// «Entre todos»: la persona lo dijo o lo eligió, y es todo el grupo.
+    case everyone
+    /// «Entre los que participan»: los que aparecen en alguna línea (o el grupo entero si no aparece nadie).
+    case participants
+}
+
 /// Una línea del recibo en la revisión. `amount` siempre en positivo; un descuento resta por su `kind`.
 nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
     let id: UUID
@@ -97,6 +105,15 @@ nonisolated struct ReceiptSplitLine: Identifiable, Equatable, Sendable {
 
     /// Una línea de consumo sin asignados que la persona dijo o eligió «entre todos».
     var isForEveryone: Bool { !kind.isExtra && assignees.isEmpty && saysEveryone }
+
+    /// Qué dice el chip de una línea de consumo sin asignados en Grupos «Desde un recibo». Dicha o elegida «entre todos»
+    /// es de todo el grupo y dice «Entre todos»; sin la marca va a los que participan (`ReceiptEveryone.diners`), y
+    /// «Entre todos» mentía (decisión de Jürgen, 2-dic-2026: rótulo neutro, no ligado a comida). `nil` con asignados: el
+    /// chip dice sus nombres.
+    var groupUnassignedLabel: ReceiptUnassignedLabel? {
+        guard !kind.isExtra, assignees.isEmpty else { return nil }
+        return saysEveryone ? .everyone : .participants
+    }
 
     /// Si la línea cuenta en el gasto: el consumo siempre; un extra, si la persona lo incluyó.
     var isIncluded: Bool {
@@ -242,9 +259,10 @@ nonisolated enum ReceiptSplitLogic {
         guard !memberIDs.isEmpty, totalCents(lines) > 0 else { return [] }
         let diners = diners(lines, memberIDs: memberIDs, everyone: everyone)
         var consumed: [String: Int] = [:]
+        var leftovers: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
             let payers = payers(of: line, diners: diners, memberIDs: memberIDs)
-            for (id, part) in zip(payers, evenSplit(cents(line.amount), parts: payers.count)) {
+            for (id, part) in zip(payers, evenSplit(cents(line.amount), among: payers, leftovers: &leftovers)) {
                 consumed[id, default: 0] += part
             }
         }
@@ -261,10 +279,10 @@ nonisolated enum ReceiptSplitLogic {
                 parts = proportionalSplit(value, weights: diners.map { consumed[$0] ?? 0 })
             case .equal:
                 targets = diners
-                parts = evenSplit(value, parts: diners.count)
+                parts = evenSplit(value, among: diners, leftovers: &leftovers)
             case .people:
                 targets = memberIDs.filter { line.assignees.contains($0) }
-                parts = evenSplit(value, parts: targets.count)
+                parts = evenSplit(value, among: targets, leftovers: &leftovers)
             }
             for (id, part) in zip(targets, parts) { result[id, default: 0] += part }
         }
@@ -282,6 +300,31 @@ nonisolated enum ReceiptSplitLogic {
         let remainder = magnitude - base * parts
         let split = (0..<parts).map { base + ($0 < remainder ? 1 : 0) }
         return total < 0 ? split.map { -$0 } : split
+    }
+
+    /// Como `evenSplit(_:parts:)`, pero el céntimo que sobra ROTA a lo largo de la boleta: va a quien menos céntimos de
+    /// más lleva hasta ahora (`leftovers`, que se actualiza) y, en empate, al primero de `ids`. Con el reparto línea a línea
+    /// de antes, el sobrante iba siempre a los primeros y en cuatro líneas «Entre todos» la última persona pagaba 3 céntimos
+    /// menos que la primera por lo mismo (barrido de la 2.3, 1-dic-2026). Así la diferencia entre dos personas que comparten
+    /// las mismas líneas no pasa de un céntimo. Es estable: depende solo del orden de las líneas y de las personas. Un total
+    /// negativo (un descuento) no rota: un céntimo de descuento de más no es un céntimo que se paga.
+    static func evenSplit(_ total: Int, among ids: [String], leftovers: inout [String: Int]) -> [Int] {
+        guard total > 0, !ids.isEmpty else { return evenSplit(total, parts: ids.count) }
+        let base = total / ids.count
+        let remainder = total - base * ids.count
+        var split = Array(repeating: base, count: ids.count)
+        let receivers = ids.indices
+            .sorted { lhs, rhs in
+                let left = leftovers[ids[lhs], default: 0]
+                let right = leftovers[ids[rhs], default: 0]
+                return left == right ? lhs < rhs : left < right
+            }
+            .prefix(remainder)
+        for index in receivers {
+            split[index] += 1
+            leftovers[ids[index], default: 0] += 1
+        }
+        return split
     }
 
     /// Reparte `total` céntimos en proporción a `weights` por el mayor resto: la suma es exactamente `total`.
@@ -382,9 +425,10 @@ nonisolated enum ReceiptPeopleMatcher {
                 resolution.unmatched.append(name)
             }
         }
-        // «Todos» gana: la línea queda sin asignados, que es «entre todos».
-        if everyone { resolution.memberIDs = [] }
-        resolution.saysEveryone = everyone
+        // Un nombre de la línea gana a «todos» (card del barrido de la 2.3, 1-dic-2026): en «Nero pagó el ceviche y la chicha
+        // entre todos», sin coma, la IA puede devolver [Nero, @all] para el ceviche, y con «todos» ganando el ceviche quedaba
+        // «Entre todos». «Todos» solo manda cuando la línea no nombra a nadie del grupo.
+        resolution.saysEveryone = everyone && resolution.memberIDs.isEmpty
         return resolution
     }
 
