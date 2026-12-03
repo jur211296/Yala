@@ -1678,3 +1678,5 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa | done | tickets/done/2026-12-01-pulido-pruebas-en-tanda-gastos-ejemplo-y-tickets-qa.md |
 | 2026-12-01-testflight-2-3-build-15 | done | tickets/done/2026-12-01-testflight-2-3-build-15.md |
 | 2026-12-01-testflight-2-3-build-16 | done | tickets/done/2026-12-01-testflight-2-3-build-16.md |
+| panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci | backlog | tickets/backlog/panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci.md |
+| groups-sync-client-loop-that-dies-late-test-rescued-in-ci | backlog | tickets/backlog/groups-sync-client-loop-that-dies-late-test-rescued-in-ci.md |

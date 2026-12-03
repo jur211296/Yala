@@ -3,6 +3,11 @@
 #   gh pr list --state all --base 2.3 --search 'created:>=2026-11-17' -L 500 --json number,headRefName,state,createdAt,mergedAt,title,body,labels > prs.json
 #   python3 recoger.py .   (jobs y anotaciones de cada corrida; ~10 min)
 #   python3 analizar.py    (cifras de PR, push y minutos)
+# Para la promoción del 8-dic (2026-12-03): los PR ya no van a 2.3 sino a 2.3.1 y 2.4, así que sin `--base`
+# y desde el día en que la lista con las tres familias entró en 2.3.1 (el merge del PR del lote L06):
+#   gh run list --workflow qa.yml --created '>=<día del merge>' -L 1000 --json databaseId,event,headBranch,status,conclusion,createdAt,displayTitle,headSha > runs.json
+#   gh pr list --state all --search 'created:>=<día del merge>' -L 500 --json number,headRefName,baseRefName,state,createdAt,mergedAt,title,body,labels > prs.json
+# El criterio de Jürgen (opción A del 1-dic): ningún PR cayó por un rescate fuera de la lista esa semana.
 import json,glob,collections,re,statistics
 prs=json.load(open('prs.json')); rama2pr={p['headRefName']:p for p in prs}
 runs=[json.load(open(f)) for f in glob.glob('run-*.json')]
@@ -15,7 +20,7 @@ for r in runs:
     if not p: continue
     porpr[p['number']].append(r)
 conunit=[n for n,l in porpr.items() if any(unit_corrio(r) for r in l)]
-print('PR a 2.3 desde 17-nov:',len(prs),'con corrida PR:',len(porpr),'con unit corrido:',len(conunit))
+print('PR de la ventana:',len(prs),'con corrida PR:',len(porpr),'con unit corrido:',len(conunit))
 alguna=[n for n in conunit if any(fuera(r) for r in porpr[n])]
 ultima=[]
 for n in conunit:
@@ -26,9 +31,9 @@ print('PR cuya última corrida tuvo rescate fuera:',len(ultima),sorted(ultima),'
 # merged?
 st=collections.Counter(rama2pr_n['state'] for rama2pr_n in prs if rama2pr_n['number'] in alguna); print(st)
 # push to 2.3
-p23=[r for r in runs if r['run']['event']=='push' and r['run']['headBranch']=='2.3' and unit_corrio(r)]
+p23=[r for r in runs if r['run']['event']=='push' and r['run']['headBranch'] in ('2.3','2.3.1','2.4') and unit_corrio(r)]
 f23=[r for r in p23 if fuera(r)]
-print('push 2.3 con unit:',len(p23),'con rescate fuera:',len(f23))
+print('push a 2.3, 2.3.1 o 2.4 con unit:',len(p23),'con rescate fuera:',len(f23))
 # timing
 import datetime as dt
 def t(s): return dt.datetime.fromisoformat(s.replace('Z','+00:00'))
