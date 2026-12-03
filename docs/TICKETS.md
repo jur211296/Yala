@@ -43,10 +43,12 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (244)
+## Index (246)
 
 | id | status | path |
 | ci-rojo-2-3-1 | done | tickets/done/ci-rojo-2-3-1.md |
+| 2026-12-03-legal-y-privacidad-2-3-1 | qa | tickets/qa/2026-12-03-legal-y-privacidad-2-3-1.md |
+| 2026-12-03-dos-xcuitest-rojos-en-2-3-1-tras-el-mas-unico | backlog | tickets/backlog/2026-12-03-dos-xcuitest-rojos-en-2-3-1-tras-el-mas-unico.md |
 | 2026-12-03-solo-gastos-lote-d-fuera-de-pantalla | qa | tickets/qa/2026-12-03-solo-gastos-lote-d-fuera-de-pantalla.md |
 | 2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard | backlog | tickets/backlog/2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard.md |
 | 2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo.md |
