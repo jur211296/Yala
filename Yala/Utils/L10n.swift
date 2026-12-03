@@ -845,10 +845,6 @@ enum L10n {
             static var budgetCTACreate: String {
                 ls("panel.health.budget.cta.create", comment: "CTA label: Create first budget")
             }
-            // UX 2.2 · L3-13: con presupuestos creados este mes, la nota de presupuestos aún no cuenta.
-            static var budgetHeadlineStartsNextMonth: String {
-                ls("panel.health.budget.headline.startsNextMonth", comment: "Health budget sheet when budgets exist but none counts yet")
-            }
             // UX 2.2 · L3-14: de dónde sale la nota.
             static func partTitle(_ name: String, weight: Int) -> String {
                 String(format: ls("panel.health.part.title", comment: "Health breakdown row: part name and its weight. %1$@ = name, %2$d = percent"), name, weight)

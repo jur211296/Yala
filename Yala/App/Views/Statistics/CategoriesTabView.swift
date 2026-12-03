@@ -709,7 +709,8 @@ struct CategoriesTabView: View {
                 AmountText(
                     value: viewModel.sankeyData.totalExpense,
                     currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                    isEstimate: viewModel.sankeyData.totalExpenseIsApproximate
                 )
             }
 
@@ -1258,6 +1259,12 @@ struct CategoriesTabView: View {
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // El mismo texto que Observaciones: si se escribió con cifras que ya no son las de ahora, lo dice con su hora y
+            // «Actualizar», como allí (lote B de hallazgos 2.3.1). Con las mismas cifras no sale.
+            if let writtenAt = insightsViewModel.aiWrittenWithOlderDataAt {
+                AIStaleMarkView(writtenAt: writtenAt, viewModel: insightsViewModel, horizontalPadding: 0)
+            }
 
             // Footer balanceado: tag identitario izq + chip Regenerar der.
             HStack {

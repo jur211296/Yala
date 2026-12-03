@@ -24,7 +24,9 @@ struct WidgetInfoSheet<Preview: View>: View {
     @State private var shownSize: WidgetSize = .small
     @State private var contentWidth: CGFloat = 0
 
-    private var content: WidgetInfoContent { .content(for: kind) }
+    private var content: WidgetInfoContent {
+        .content(for: kind, isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode)
+    }
     private var widgetType: WidgetType? { kind.widgetType }
     /// La vista previa y la línea con sus números solo aplican cuando el kind mapea a un WidgetType del Panel y se
     /// pasó un viewModel.

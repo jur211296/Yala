@@ -219,9 +219,17 @@ enum ImportPreviewLogic {
         let excludedRows = preview.allRows.filter { row in row.newAccountKey.map(excludedKeys.contains) ?? false }
         let nameByKey = Dictionary(uniqueKeysWithValues: preview.newAccounts.map { ($0.key, $0.name) })
         let excludedNames = Set(excludedKeys.compactMap { nameByKey[$0] })
-        let notChosenLines = excludedRows.compactMap { row -> String? in
-            guard let key = row.newAccountKey, let name = nameByKey[key] else { return nil }
-            return ImportError.newAccountNotChosen(row: row.rowNumber, name: name).errorDescription
+        // Las filas de saldo inicial no van en `allRows`: sin sumarlas aquí, la de una cuenta no elegida desaparecía del
+        // anuncio sin salir en la lista de las que no entran (lote B de hallazgos 2.3.1). El import sí la rechaza igual.
+        let excludedInitialRows = preview.allInitialBalances.compactMap { balance -> (row: Int, key: String)? in
+            guard let key = balance.newAccountKey, excludedKeys.contains(key) else { return nil }
+            return (balance.rowNumber, key)
+        }
+        let notChosen = (excludedRows.compactMap { row in row.newAccountKey.map { (row: row.rowNumber, key: $0) } }
+            + excludedInitialRows).sorted { $0.row < $1.row }
+        let notChosenLines = notChosen.compactMap { entry -> String? in
+            guard let name = nameByKey[entry.key] else { return nil }
+            return ImportError.newAccountNotChosen(row: entry.row, name: name).errorDescription
         }
         var result = make(
             rows: kept,

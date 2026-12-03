@@ -90,6 +90,9 @@ struct SankeyData: Equatable {
     /// When `totalExpense + plannedTotal > totalIncome`, the gap is covered by the
     /// virtual "Otros fondos" income-column node so the Sankey balance stays honest.
     let pool: Double
+    /// «≈» del total de gastos que encabeza el flujo («Distribución del flujo»): la parte convertida con una tasa dudosa
+    /// pesa (`ApproximateMarkThreshold`, sobre las mismas filas y magnitudes que `totalExpense`; lote B de hallazgos 2.3.1).
+    var totalExpenseIsApproximate: Bool = false
 
     var hasFlow: Bool { totalIncome > 0 || totalExpense > 0 }
 
