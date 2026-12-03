@@ -371,6 +371,29 @@ PY
 )
 if [ "$resultado" = ok ]; then ok "comentarios fuera, cadenas intactas"; else mal "comentarios fuera, cadenas intactas" "$resultado"; fi
 
+# 24 · clon parcial (2026-12-03). El checkout del CI no trae el contenido de los ficheros de un commit
+# viejo, y `cat-file --batch` lo bajaba uno a uno: 105 s en la primera llamada real del banco. El
+# lector lo pide de una vez. Aquí, sin red: un clon `--filter=blob:none` del árbol de mentira por
+# file://, que lee todo igual que el original con UNA sola descarga.
+git config uploadpack.allowFilter true && git config uploadpack.allowAnySHA1InWant true
+if git clone -q --filter=blob:none --no-checkout "file://$A" "$TMP/parcial" 2>"$TMP/stderr"; then
+  resultado=$(cd "$TMP/parcial" && GIT_TRACE2="$TMP/traza-parcial" python3 -I - "$PY" "$A" <<'PY'
+import importlib.util, subprocess, sys
+s = importlib.util.spec_from_file_location('sel', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+d = m.DeGit('.', 'origin/base')
+d.precargar(d.ficheros)
+mal = [r for r in d.ficheros
+       if d.leer(r) != subprocess.run(['git', '-C', sys.argv[2], 'show', f'base:{r}'], capture_output=True, text=True).stdout]
+print('ok' if d.ficheros and not mal else f'{len(d.ficheros)} ficheros; distintos: {mal[:5]}')
+PY
+)
+  descargas=$(grep -c 'cmd_name fetch' "$TMP/traza-parcial" 2>/dev/null)
+  if [ "$resultado" = ok ] && [ "${descargas:-0}" -le 1 ]; then ok "clon parcial: se lee todo con una sola descarga"
+  else mal "clon parcial: se lee todo con una sola descarga" "lectura: $resultado · descargas: ${descargas:-0}"; fi
+else
+  mal "clon parcial: se lee todo con una sola descarga" "no se pudo clonar: $(cat "$TMP/stderr")"
+fi
+
 cd "$RAIZ" || exit 1
 
 # ── Casos reales ───────────────────────────────────────────────────────────────────────────────
@@ -387,19 +410,7 @@ if [ "$REALES" = si ]; then
     for caso in "30 SplitCalculatorUITests" "40 SplitCalculatorUITests AccountCardPickersUITests"; do
       techo=${caso%% *}; dentro_esperadas=${caso#* }
       t0=$SECONDS
-      # DIAGNÓSTICO TEMPORAL (2026-12-03): trazas de git y fotos de ps de cada llamada real.
-      echo "DIAG techo $techo · nproc $(nproc 2>/dev/null) · shallow $(git rev-parse --is-shallow-repository) · $(git count-objects -v | tr '\n' ' ')"
-      GIT_TRACE2_PERF="$TMP/trace-$techo" python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr" &
-      diag_pid=$!
-      while kill -0 "$diag_pid" 2>/dev/null; do
-        echo "--- t+$((SECONDS - t0)) s"; ps -eo pid,ppid,etimes,pcpu,stat,args --sort=-pcpu 2>/dev/null | head -7 | cut -c1-170
-        sleep 5
-      done > "$TMP/ps-$techo"
-      wait "$diag_pid"
-      echo "DIAG techo $techo: $((SECONDS - t0)) s; git más lentos:"
-      grep '| exit ' "$TMP/trace-$techo" 2>/dev/null | awk -F'|' '{print $6, $0}' | sort -rn | head -6 | cut -c1-200
-      grep -E '\| (start|exit) ' "$TMP/trace-$techo" 2>/dev/null | cut -c1-16,90-260 | head -30
-      echo "DIAG ps:"; head -60 "$TMP/ps-$techo"
+      python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr"
       # Techo por llamada (2026-12-03): antes del arreglo de `tipos()` cada una tardaba ~19 s en una
       # Mac y el banco entero 246-301 s en el CI (tope 300). Hoy ~1 s en la Mac. Si una vuelve a pasar
       # de 60 s, el banco lo dice con nombre antes de que el CI lo corte sin decir por qué.

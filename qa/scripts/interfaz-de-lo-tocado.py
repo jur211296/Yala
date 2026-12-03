@@ -329,17 +329,48 @@ class DeGit:
         self.repo, self.ref = repo, ref
         self.nombre = f'{ref} (de git)'
         sha = git('rev-parse', '--verify', f'{ref}^{{commit}}', repo=repo).strip()
-        self.ficheros = git('ls-tree', '-r', '--name-only', sha, repo=repo).split('\n')
+        self.oid = {}
+        for linea in git('ls-tree', '-r', sha, repo=repo).split('\n'):
+            cab, _, ruta = linea.partition('\t')
+            partes = cab.split()
+            if ruta and len(partes) == 3:
+                self.oid[ruta] = partes[2]
+        self.ficheros = list(self.oid)
         self.sha = sha
         self._cache = {}
 
     def listar(self, top):
         return [f for f in self.ficheros if f.startswith(top + '/')]
 
+    def traer_de_una_vez(self, rels):
+        """En un clon parcial (el checkout del CI), pide de UNA vez el contenido que falta.
+
+        Sin esto, `cat-file --batch` lo baja fichero a fichero, una petición HTTPS por cada uno:
+        medido el 2026-12-03 en el job `coverage-index`, 105,6 s en la primera llamada real del
+        banco (la segunda, con todo ya en local, ~2 s). En un clon completo no falta nada y no
+        hace nada. Si la petición falla, `cat-file` vuelve a bajarlos uno a uno: más lento, igual.
+        """
+        oids = sorted({self.oid[r] for r in rels if r in self.oid})
+        if not oids:
+            return
+        sin_red = dict(os.environ, GIT_NO_LAZY_FETCH='1')
+        check = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch-check'], env=sin_red,
+                               input=''.join(f'{o}\n' for o in oids), capture_output=True, text=True)
+        faltan = [l.split()[0] for l in check.stdout.split('\n') if l.endswith(' missing')]
+        if not faltan:
+            return
+        remotos = subprocess.run(['git', '-C', self.repo, 'config', '--get-regexp', r'^remote\..*\.promisor$'],
+                                 capture_output=True, text=True).stdout.split()
+        remoto = remotos[0][len('remote.'):-len('.promisor')] if remotos else 'origin'
+        subprocess.run(['git', '-C', self.repo, '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', remoto,
+                        '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', '--filter=blob:none',
+                        '--stdin'], input=''.join(f'{o}\n' for o in faltan), capture_output=True, text=True)
+
     def precargar(self, rels):
         faltan = [r for r in rels if r not in self._cache]
         if not faltan:
             return
+        self.traer_de_una_vez(faltan)
         entrada = ''.join(f'{self.sha}:{r}\n' for r in faltan).encode()
         out = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch'], input=entrada,
                              capture_output=True).stdout
