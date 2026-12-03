@@ -149,10 +149,18 @@ struct StatsHeroView<Period: View>: View {
     var body: some View {
         let figure = displayedFigure
         let isClosed = self.isClosed
+        // «Solo gastos» sin gastos (lote C, 2026-12): el rótulo se queda y en el sitio de la cifra va «Sin gastos aún» o
+        // «Sin gastos en este período». Fuera del modo, `nil` y el hero sigue como siempre (sin rótulo ni cifra).
+        let emptyText = SoloGastosEstadisticasLogic.heroEmptyText(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            caption: caption,
+            hasFigure: figure != nil,
+            isClosed: isClosed
+        )
         SummaryHeaderStack(isShort: isShort, verticalPadding: verticalPadding) {
             period
         } caption: {
-            if figure != nil {
+            if figure != nil || emptyText != nil {
                 HStack(spacing: DS.Spacing.xs) {
                     HeroHeaderLabel(text: caption.text(isClosed: isClosed))
                         .accessibilityIdentifier("stats_hero_caption")
@@ -177,6 +185,14 @@ struct StatsHeroView<Period: View>: View {
                 )
                 .accessibilityIdentifier(figureIdentifier)
                 .yalaSkeleton(figuresPending)
+            } else if let emptyText {
+                Text(emptyText.text)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
+                    .accessibilityIdentifier("stats_hero_empty")
+                    .yalaSkeleton(figuresPending)
             }
         } detail: {
             if figure != nil {
