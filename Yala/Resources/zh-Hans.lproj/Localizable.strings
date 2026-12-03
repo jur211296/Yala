@@ -8736,6 +8736,7 @@
 "receiptSplit.review.extrasFooter" = "不会自动分摊。请为每项选择计入方式，或添加小费。";
 "receiptSplit.review.perPerson" = "每人";
 "receiptSplit.review.everyone" = "所有人";
+"receiptSplit.review.participants" = "参与者分摊";
 "receiptSplit.review.whoHadIt" = "谁吃了这个";
 "receiptSplit.review.total" = "合计";
 "receiptSplit.review.use" = "使用此分摊";

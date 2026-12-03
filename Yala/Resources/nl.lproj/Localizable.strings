@@ -8736,6 +8736,7 @@
 "receiptSplit.review.extrasFooter" = "Worden niet vanzelf verdeeld. Kies per regel hoe die meetelt, of voeg fooi toe.";
 "receiptSplit.review.perPerson" = "Per persoon";
 "receiptSplit.review.everyone" = "Iedereen";
+"receiptSplit.review.participants" = "Onder de deelnemers";
 "receiptSplit.review.whoHadIt" = "Wie had dit";
 "receiptSplit.review.total" = "Totaal";
 "receiptSplit.review.use" = "Deze verdeling gebruiken";

@@ -8724,6 +8724,7 @@
 "receiptSplit.review.extrasFooter" = "Werden nicht automatisch aufgeteilt. Wähle, wie jede Position zählt, oder füge Trinkgeld hinzu.";
 "receiptSplit.review.perPerson" = "Pro Person";
 "receiptSplit.review.everyone" = "Alle";
+"receiptSplit.review.participants" = "Unter den Beteiligten";
 "receiptSplit.review.whoHadIt" = "Wer hatte das";
 "receiptSplit.review.total" = "Gesamt";
 "receiptSplit.review.use" = "Diese Aufteilung verwenden";

@@ -8736,6 +8736,7 @@
 "receiptSplit.review.extrasFooter" = "自動では割りません。それぞれの扱いを選ぶか、チップを追加してください。";
 "receiptSplit.review.perPerson" = "1人あたり";
 "receiptSplit.review.everyone" = "全員";
+"receiptSplit.review.participants" = "参加者で";
 "receiptSplit.review.whoHadIt" = "誰が食べた";
 "receiptSplit.review.total" = "合計";
 "receiptSplit.review.use" = "この割り勘を使う";

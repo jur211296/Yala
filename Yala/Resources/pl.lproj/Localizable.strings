@@ -8736,6 +8736,7 @@
 "receiptSplit.review.extrasFooter" = "Nie są dzielone automatycznie. Wybierz, jak liczy się każda pozycja, albo dodaj napiwek.";
 "receiptSplit.review.perPerson" = "Na osobę";
 "receiptSplit.review.everyone" = "Wszyscy";
+"receiptSplit.review.participants" = "Wśród uczestników";
 "receiptSplit.review.whoHadIt" = "Kto to zjadł";
 "receiptSplit.review.total" = "Suma";
 "receiptSplit.review.use" = "Użyj tego podziału";
