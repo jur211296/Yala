@@ -22,6 +22,8 @@ struct AccountFormView: View {
 
     @State private var viewModel: AccountFormViewModel
     @State private var showBalanceCalculator: Bool = false
+    /// «Agregar un gasto que faltó» de «Gastado hasta hoy» (solo gastos, lote A de la auditoría 2.4).
+    @State private var showsMissingExpense: Bool = false
     /// «Eliminar cuenta» pregunta antes de borrar (ticket `deleting-an-account-asks-nothing`).
     @State private var showDeleteConfirmation: Bool = false
     /// El nombre de la cuenta, copiado al pedir eliminarla. El título de la alerta se vuelve a evaluar al cerrarse, con la
@@ -223,6 +225,7 @@ struct AccountFormView: View {
                 // Antes del contexto: decide qué pide el campo del saldo al abrir una cuenta ya creada (L7-6), y el
                 // interruptor de «Tu dinero hoy», que entra en la foto de partida del formulario.
                 viewModel.editsTodayBalance = !sessionState.isExpensesOnlyMode
+                viewModel.hidesBalances = sessionState.isExpensesOnlyMode
                 viewModel.loadCountsInMoney(overrides: PanelMoneyScopeLogic.decode(appPreferences.panelMoneyAccountOverrides))
                 viewModel.setContext(modelContext)
                 // Auto-focus name field for new accounts (no con lo respondido en el asistente: ya trae nombre)
@@ -239,6 +242,11 @@ struct AccountFormView: View {
         // (decisión 7 de la revisión 2.3). En el iPhone es la hoja de siempre.
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
+        .modifier(MissingExpenseSheet(
+            isPresented: $showsMissingExpense,
+            accountID: viewModel.accountToEdit?.persistentModelID,
+            onDismissed: { viewModel.loadTransactions() }
+        ))
         .modifier(AccountRemovalPresentation(
             target: $removalTarget,
             accountWasRemoved: $accountWasRemoved,
@@ -379,37 +387,14 @@ struct AccountFormView: View {
                         if viewModel.selectedType == .creditCard && viewModel.ownsCardSettings {
                             creditCardSection
                         }
-                        // Una tarjeta con líneas: un segmento por divisa, y cada línea con su saldo inicial (S30).
-                        if viewModel.showsLineCurrencyPicker {
-                            lineCurrencyPicker
-                        }
-                        if let line = viewModel.selectedLine {
-                            // Sin borrador no se pinta nada: el bloque de la principal bajo el segmento de una línea
-                            // haría que lo escrito fuera a la cuenta equivocada.
-                            if let draft = viewModel.lineDraft(for: line) {
-                                AccountLineBalanceEditor(
-                                    draft: draft,
-                                    currencyCode: normalizeCurrencyCode(line.currencyCode),
-                                    isCreditCard: viewModel.selectedType == .creditCard,
-                                    onDelete: { requestDeleteLine(line) }
-                                )
-                                // Una vista por línea: con la misma, el foco y lo escrito pasaban de USD a EUR.
-                                .id(line.shortcutID)
+                        // «Solo gastos» (lote A de la auditoría 2.4): sin saldos. Al editar, «Gastado hasta hoy»; al crear,
+                        // nada (la cuenta nace en 0). Ni el segmento por divisa ni el saldo de cada línea.
+                        if viewModel.hidesBalances {
+                            if viewModel.balanceArea == .spentToDate {
+                                spentToDateSection
                             }
-                        } else if usesBalanceEditor {
-                            // «Editar el saldo» (pantalla 8 del rediseño, auditoría UX 2.2, L7-6).
-                            balanceEditSection
                         } else {
-                            if viewModel.showAdjustmentMode {
-                                adjustmentSection
-                            }
-                            balanceSection
-                        }
-
-                        // La ayuda para calcular el saldo, con la tarjeta rosa del onboarding (L7-2, variante 1):
-                        // el enlace índigo de 15 pt que había aquí no se veía, y es donde la gente se atasca.
-                        if !viewModel.isEditing && !sessionState.isExpensesOnlyMode {
-                            guidedBalanceCard
+                            balanceFields
                         }
 
                         if viewModel.isEditing {
@@ -431,6 +416,92 @@ struct AccountFormView: View {
                     .dismissKeyboardOnTap()
                 }
                 .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// El saldo fuera de «Solo gastos»: el segmento por divisa de una tarjeta con líneas, el editor que toque y la
+    /// ayuda para calcular el saldo al crear. Fuera de `formContent` para no alargar su expresión (`swiftui-ds.md`).
+    @ViewBuilder
+    private var balanceFields: some View {
+        // Una tarjeta con líneas: un segmento por divisa, y cada línea con su saldo inicial (S30).
+        if viewModel.showsLineCurrencyPicker {
+            lineCurrencyPicker
+        }
+        if let line = viewModel.selectedLine {
+            // Sin borrador no se pinta nada: el bloque de la principal bajo el segmento de una línea
+            // haría que lo escrito fuera a la cuenta equivocada.
+            if let draft = viewModel.lineDraft(for: line) {
+                AccountLineBalanceEditor(
+                    draft: draft,
+                    currencyCode: normalizeCurrencyCode(line.currencyCode),
+                    isCreditCard: viewModel.selectedType == .creditCard,
+                    onDelete: { requestDeleteLine(line) }
+                )
+                // Una vista por línea: con la misma, el foco y lo escrito pasaban de USD a EUR.
+                .id(line.shortcutID)
+            }
+        } else if usesBalanceEditor {
+            // «Editar el saldo» (pantalla 8 del rediseño, auditoría UX 2.2, L7-6).
+            balanceEditSection
+        } else {
+            if viewModel.showAdjustmentMode {
+                adjustmentSection
+            }
+            balanceSection
+        }
+
+        // La ayuda para calcular el saldo, con la tarjeta rosa del onboarding (L7-2, variante 1):
+        // el enlace índigo de 15 pt que había aquí no se veía, y es donde la gente se atasca.
+        if !viewModel.isEditing && !sessionState.isExpensesOnlyMode {
+            guidedBalanceCard
+        }
+    }
+
+    /// «Gastado hasta hoy» con «Solo gastos»: lo gastado en la cuenta, de solo lectura, y el botón para anotar un gasto
+    /// que faltó (lote A de la auditoría 2.4, R4). Sustituye a «Ajuste» y «Nuevo saldo», que hablaban de un saldo que el
+    /// modo no enseña.
+    private var spentToDateSection: some View {
+        let resumen = viewModel.gastadoHastaHoy
+        // Los importes siguen en la divisa de la cuenta hasta convertirlos, aunque el selector ya enseñe otra.
+        let currency = viewModel.balanceDisplayCurrency
+        return SectionBox(title: L10n.AsistenteCuenta.SoloGastos.gastadoHastaHoy) {
+            VStack(spacing: DS.Spacing.none) {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    Text(formatAmount(resumen.total, currency: currency))
+                        .font(DS.Typography.headline)
+                        .monospacedDigit()
+                        .foregroundStyle(.primary)
+                    if let desde = resumen.desde {
+                        Text(L10n.AsistenteCuenta.SoloGastos.desdeEsteMes(
+                            fecha: desde.formatted(
+                                .dateTime.day().month(.abbreviated).year().locale(LanguageManager.resolved.locale)
+                            ),
+                            monto: formatAmount(resumen.esteMes, currency: currency)
+                        ))
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding()
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("account_spent_to_date")
+
+                SubsectionDivider()
+
+                Button {
+                    showsMissingExpense = true
+                } label: {
+                    Label(L10n.AsistenteCuenta.SoloGastos.agregarGastoQueFalto, systemImage: "plus.circle")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding()
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.thAccentText)
+                .accessibilityIdentifier("account_add_missing_expense")
+            }
+        }
     }
 
     /// Algo escrito aquí, o lo respondido en el asistente: cerrar lo tiraría.
@@ -1943,6 +2014,31 @@ private struct AccountRemovalPresentation: ViewModifier {
                 account: target.account, name: target.name, currencyCode: target.currencyCode,
                 deleteAccount: deleteAccount
             ) { accountWasRemoved = true }
+        }
+    }
+}
+
+// MARK: - Gasto que faltó («Solo gastos»)
+
+/// «Agregar un gasto que faltó» de «Gastado hasta hoy»: Nuevo registro con la cuenta ya puesta. Al cerrarse, el
+/// formulario recarga sus movimientos para que la cifra incluya lo anotado. En un modificador propio: la cadena del
+/// `body` ya es larga para el compilador del CI (`swiftui-ds.md`).
+struct MissingExpenseSheet: ViewModifier {
+    @Binding var isPresented: Bool
+    let accountID: PersistentIdentifier?
+    let onDismissed: () -> Void
+    /// Lo escrito en el gasto que faltó mientras la hoja siga abierta: si SwiftUI rehace su contenido (entrada desde
+    /// fuera con el formulario a medias), el formulario lo retoma. Se descarta al cerrarse la hoja (`swiftui-ds.md`).
+    @State private var draft = NewRecordDraft()
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: {
+            draft.discard()
+            onDismissed()
+        }) {
+            NewTransactionView(prefillAccountID: accountID, draft: draft)
+                .newRecordSheetIdentity()
+                .presentationDetents([.large])
         }
     }
 }

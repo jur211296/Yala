@@ -27,3 +27,7 @@ BASE, 1 ronda de 3 sin cambiar en 5 toques; con la nueva, 2 de 3. Parecía una r
 `axe tap --tap-style physical` (pulsar y soltar): 3 de 3 al primer toque. ⇒ en guiones de capturas, `--tap-style
 physical` siempre, y comprueba el efecto en el árbol (`axe describe-ui`) antes de la foto; el control de la build base
 con el mismo guion es lo que separa un fallo del conductor de uno de la app.
+
+**Corroborado el 2026-12-03 (lote A de «Solo gastos», asistente de Nueva cuenta):** justo tras lanzar Yala y dentro de
+las hojas, `tap` de XcodeBuildMCP y `axe tap` se perdían a ratos. Entró siempre con `tap` + `preDelay: 0.5` +
+`postDelay: 1.5` sobre el `elementRef` de un `snapshot_ui` recién hecho (la referencia caduca: `SNAPSHOT_EXPIRED`).

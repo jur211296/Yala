@@ -19,6 +19,7 @@ struct NuevaCuentaHoja: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SessionState.self) private var sessionState
 
     var body: some View {
         ZStack {
@@ -38,6 +39,8 @@ struct NuevaCuentaHoja: View {
         // Quien presenta puede empezar antes (Ajustes); si no (el Panel, con varios caminos que abren la hoja), se
         // empieza aquí, una vez por presentación.
         .onAppear {
+            // Con «Solo gastos» el asistente no pregunta el saldo. Se fija en cada presentación: `empezar` no lo toca.
+            estado.soloGastos = sessionState.isExpensesOnlyMode
             guard !estado.empezado else { return }
             estado.empezar(monedaPrincipal: appPreferences.defaultCurrencyCode.rawValue,
                            nombresExistentes: nombresExistentes)

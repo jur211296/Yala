@@ -38,6 +38,9 @@ struct AccountAnalysisCharts: View {
                     period: period.rawValue,
                     grouping: analysis.cashFlowGrouping,
                     interval: interval,
+                    // Con «Solo gastos» no hay entradas que mostrar: «Gasto por día/semana/mes/año» (K3, lote A 2.4).
+                    customTitle: isExpensesOnlyMode
+                        ? L10n.AsistenteCuenta.SoloGastos.gastoPor(analysis.cashFlowGrouping) : nil,
                     displayMode: isExpensesOnlyMode ? .expense : .balance,
                     previousAmount: analysis.previousCashFlowAmount,
                     variationDisplay: .panelCompact,
