@@ -1,10 +1,10 @@
 ---
 id: debt-simplification-nondeterministic-ties
-status: backlog
+status: done
 priority: low
 area: groups
 created: 2026-09-07
-updated: 2026-10-08
+updated: 2026-12-03
 source: review adversarial de groups-shareable-summary (2026-09-07)
 ---
 
@@ -64,3 +64,13 @@ con el menor id. Es determinista, no cambia ningún importe y no toca el número
 - `DebtSimplificationService.simplifyForCurrency` sigue eligiendo con `netBalance.max(by:)` / `netBalance.min(by:)` sobre el `Dictionary`, sin desempate por `memberID`. Sin commits en el fichero desde el 2026-09-07.
 
 Triage 2026-10-08: abierto · low → low · sigue sin desempate determinista; los importes son correctos y solo cambia el reparto entre dos imágenes compartidas.
+
+## Cerrado · 2026-12-03 (lote L08 de 2.3.1)
+
+`DebtSimplificationService.pick` compara los saldos en céntimos (el ruido de coma flotante ya no
+decide) y, ante un empate, elige el id menor. Las divisas se recorren ordenadas. Con eso, «quién paga
+a quién» sale igual en cada apertura, en el resumen compartido y en cualquier dispositivo.
+
+Lo fija `L08EmpatesTests`: el caso de este ticket (Ana +150, Beto +50, Carla −100, Dani −100) en las
+seis permutaciones de entrada, un empate que solo existe en céntimos (0,3 frente a 0,1 + 0,2) y el
+orden de las divisas. Con los mutantes «sin céntimos» y «desempate invertido», los dos rojos.
