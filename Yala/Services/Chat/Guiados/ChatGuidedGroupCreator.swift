@@ -54,20 +54,21 @@ extension ChatGuidedCreator {
         return ChatGuidedCreation(id: group.id, name: group.name, dueDate: nil, zoneID: group.cloudKitZoneID)
     }
 
-    /// La deuda de antes que esta reemplazaría (la que ya tienen esas dos personas en esa moneda), para avisarlo en la
-    /// confirmación. `nil`: ninguna, o no se pudo mirar (el guardado lo dirá).
-    static func openingBalanceToReplace(_ answers: ChatGuidedAnswers, context: ModelContext) -> SplitExpense? {
+    /// Las deudas de antes que esta reemplazaría (las que ya tienen esas dos personas en esa moneda: con datos de antes
+    /// de la regla «uno por pareja» pueden ser varias, y se funden todas; hallazgo h-ccbb43d7c5), para avisarlo en la
+    /// confirmación. `[]`: ninguna, o no se pudo mirar (el guardado lo dirá).
+    static func openingBalancesToReplace(_ answers: ChatGuidedAnswers, context: ModelContext) -> [SplitExpense] {
         guard let debtor = answers.debtorMemberID, let creditor = answers.creditorMemberID, debtor != creditor,
-              let currency = answers.currencyCode else { return nil }
+              let currency = answers.currencyCode else { return [] }
         do {
             let group = try splitGroup(answers.groupZoneID, context: context)
-            return try GroupExpenseService.shared.openingBalanceThatAddingWouldReplace(
+            return try GroupExpenseService.shared.openingBalancesThatAddingWouldReplace(
                 in: group, debtorMemberID: debtor, creditorMemberID: creditor, currencyCode: currency)
         } catch {
             #if DEBUG
             print("ChatGuidedCreator: Error: looking for an opening balance to replace: \(error)")
             #endif
-            return nil
+            return []
         }
     }
 
