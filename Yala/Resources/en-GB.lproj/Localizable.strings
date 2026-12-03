@@ -1780,6 +1780,7 @@
 "inbox.reject" = "Discard";
 "inbox.returnToPending" = "Back to pending";
 "inbox.saveLater" = "Leave for later";
+"inbox.planned.linkExisting" = "I already recorded it: choose the record";
 "inbox.sourceApplePay" = "Apple Pay";
 "inbox.sourceAutomation" = "Automation";
 "inbox.sourceEmail" = "Email";

@@ -856,6 +856,11 @@ final class UITestHooks {
     /// producción (`BandejaIAServicio`).
     nonisolated static var bandejaIAFake: Bool { hasArg("-uitest-bandeja-ia") }
 
+    /// `-uitest-inbox-apple-pair` (lote L09): Apple One (-14,58, vence mañana) e iCloud+ (-12,76, vence hoy) planificados
+    /// y dos correos «APPLE.COM/BILL»: -14,80 ayer a las 23:50 y -12,72 hoy a la 1:00. La pareja la decide el emparejador
+    /// de producción: por importe, aunque el de -12,72 llegue más cerca de Apple One.
+    nonisolated static var seedInboxApplePair: Bool { hasArg("-uitest-inbox-apple-pair") }
+
     /// «Conecta tu IA»: `-uitest-inbox-empty` deja la Bandeja sin los dos borradores de la semilla (para ver su puerta), y
     /// `-uitest-inbox-ai-drafts` los siembra como apuntados por una IA, «Claude» y «ChatGPT» (la etiqueta y el filtro
     /// «De tu IA»). Solo cambian el origen de la semilla; lo que se pinta lo decide producción.

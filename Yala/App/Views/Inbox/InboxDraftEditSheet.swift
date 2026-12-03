@@ -82,6 +82,22 @@ struct InboxDraftEditSheet: View {
     // Merchant Memory: track suggested subcategory to detect corrections
     @State private var merchantSuggestedSubcategory: Subcategory?
 
+    // Sugerencia en vivo al escribir la descripción (lote L09, `InboxLiveSuggestionLogic`).
+    @State private var lastSuggestedNote: String = ""
+    @State private var subcategoryChosenByHand = false
+    @State private var accountChosenByHand = false
+    @State private var accountCameFromSuggestion = false
+    @State private var subcategoryBeforeSelector: PersistentIdentifier?
+    @State private var accountBeforeSelector: PersistentIdentifier?
+    /// Cuentas de tus registros por descripción, del más reciente al más viejo. Se lee una vez al abrir, y solo si el
+    /// pendiente llegó sin cuenta.
+    @State private var accountHistory: [String: [PersistentIdentifier]] = [:]
+
+    // «Ya lo apunté: elegir el registro» (lote L09): asociar el pendiente de un pago planificado a un registro guardado.
+    @State private var linkExistingTarget: InboxLinkExistingTarget?
+    @State private var linkExistingViewModel = ScheduledPaymentsViewModel()
+    @State private var didLinkExisting = false
+
     // Track initial values to detect unsaved changes
     @State private var initialNote: String = ""
     @State private var initialAmountString: String = ""
@@ -268,6 +284,12 @@ struct InboxDraftEditSheet: View {
     private var mainNavigationStack: some View {
         NavigationStack {
             mainContent
+                .modifier(InboxLiveSuggestionObservers(
+                    note: note, draftID: draft.persistentModelID,
+                    onLoad: loadAccountHistory, onSettled: applyLiveSuggestion))
+                .modifier(InboxLinkExistingSheet(
+                    target: $linkExistingTarget, viewModel: linkExistingViewModel,
+                    onAssociated: { didLinkExisting = true }, onDismiss: closeIfLinkedExisting))
                 .navigationTitle(formTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbarContent }
@@ -277,12 +299,8 @@ struct InboxDraftEditSheet: View {
                 .sheet(isPresented: $showTagSelector) { tagSheet }
                 .sheet(isPresented: $showDatePicker) { dateSheet }
                 .sheet(isPresented: $showNeedSelector) { needSheet }
-                .onChange(of: showAccountSelector) { _, isPresenting in
-                    if isPresenting { dismissKeyboard() }
-                }
-                .onChange(of: showSubcategorySelector) { _, isPresenting in
-                    if isPresenting { dismissKeyboard() }
-                }
+                .onChange(of: showAccountSelector) { _, isPresenting in accountSelectorToggled(isPresenting) }
+                .onChange(of: showSubcategorySelector) { _, isPresenting in subcategorySelectorToggled(isPresenting) }
                 .onChange(of: showTagSelector) { _, isPresenting in
                     if isPresenting { dismissKeyboard() }
                 }
@@ -591,6 +609,9 @@ struct InboxDraftEditSheet: View {
             // Source indicator
             sourceIndicator
 
+            // «Ya lo apunté: elegir el registro» en un pago planificado (lote L09).
+            linkExistingButton
+
             // Aviso del banco (2.3): la cuenta puesta no tenía los 4 dígitos del aviso; se ofrece guardarlos.
             last4Offer
         }
@@ -713,6 +734,8 @@ struct InboxDraftEditSheet: View {
               let account = currencyAccounts.first(where: { $0.persistentModelID == id }) else { return }
         DS.Haptic.selection()
         selectedAccount = account
+        accountChosenByHand = true
+        accountCameFromSuggestion = false
     }
 
     private func loadCardMembers() {
@@ -829,6 +852,131 @@ struct InboxDraftEditSheet: View {
     }
 
     private var sourceTypeName: String { draft.sourceDisplayName }
+
+    // MARK: - Asociar un pago ya hecho (lote L09)
+
+    /// Solo en un pendiente de pago planificado abierto desde la Bandeja: desde «Pagar ahora» la persona viene a apuntarlo
+    /// y desde «Esto leí» no hay planificado.
+    private var offersLinkExisting: Bool {
+        initialStatus == .pending && payNowTitle == nil && onBack == nil && !draft.isFromGroup
+            && draft.sourceScheduledPaymentID != nil
+    }
+
+    @ViewBuilder
+    private var linkExistingButton: some View {
+        if offersLinkExisting {
+            Button(action: openLinkExisting) {
+                Text(L10n.Inbox.plannedLinkExisting)
+                    .font(DS.Typography.label)
+                    .foregroundStyle(theme.accentText)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.vertical, DS.Spacing.xs)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("draft_editor_link_existing")
+        }
+    }
+
+    /// Abre «Ya lo apunté» del pago planificado para la fecha del pendiente.
+    private func openLinkExisting() {
+        dismissKeyboard()
+        guard let id = draft.sourceScheduledPaymentID.flatMap(UUID.init(uuidString:)) else { return }
+        do {
+            var descriptor = FetchDescriptor<ScheduledPayment>(predicate: #Predicate<ScheduledPayment> { $0.id == id })
+            descriptor.fetchLimit = 1
+            guard let payment = try modelContext.fetch(descriptor).first else { return }
+            linkExistingViewModel.setContext(modelContext)
+            didLinkExisting = false
+            linkExistingTarget = InboxLinkExistingTarget(payment: payment, occurrence: draft.effectiveDate)
+        } catch {
+            #if DEBUG
+            print("InboxDraftEditSheet: Error fetching the planned payment to link: \(error)")
+            #endif
+        }
+    }
+
+    /// Asociado el registro, el pago avanzó y su pendiente se retiró (`associateTransaction`): la hoja se cierra.
+    private func closeIfLinkedExisting() {
+        guard didLinkExisting else { return }
+        didLinkExisting = false
+        close()
+    }
+
+    // MARK: - Sugerencia en vivo (lote L09)
+
+    private func subcategorySelectorToggled(_ isPresenting: Bool) {
+        if isPresenting {
+            dismissKeyboard()
+            subcategoryBeforeSelector = selectedSubcategory?.persistentModelID
+        } else if selectedSubcategory?.persistentModelID != subcategoryBeforeSelector {
+            subcategoryChosenByHand = true
+        }
+    }
+
+    private func accountSelectorToggled(_ isPresenting: Bool) {
+        if isPresenting {
+            dismissKeyboard()
+            accountBeforeSelector = selectedAccount?.persistentModelID
+        } else if selectedAccount?.persistentModelID != accountBeforeSelector {
+            accountChosenByHand = true
+            accountCameFromSuggestion = false
+        }
+    }
+
+    /// Tus registros con descripción, los más recientes, para saber en qué cuenta sueles apuntar cada una. Solo hace falta
+    /// si el pendiente llegó sin cuenta: la que trajo la fuente no se reemplaza.
+    private func loadAccountHistory() {
+        guard draft.account == nil, initialStatus == .pending else { return }
+        var descriptor = FetchDescriptor<TransactionItem>(
+            predicate: #Predicate<TransactionItem> { $0.note != nil },
+            sortBy: [SortDescriptor(\.date, order: .reverse)])
+        descriptor.fetchLimit = InboxLiveSuggestionLogic.historyFetchLimit
+        do {
+            let records = try modelContext.fetch(descriptor).compactMap { tx -> InboxLiveSuggestionLogic.Record<PersistentIdentifier>? in
+                guard let text = tx.note, tx.balanceAdjustmentType == nil, let account = tx.account,
+                      !account.isSystemAccount, !account.isArchived else { return nil }
+                return .init(note: text, accountID: account.persistentModelID, date: tx.date)
+            }
+            accountHistory = InboxLiveSuggestionLogic.history(records)
+        } catch {
+            #if DEBUG
+            print("InboxDraftEditSheet: Error reading the account memory: \(error)")
+            #endif
+        }
+    }
+
+    /// La descripción quedó quieta (`InboxLiveSuggestionLogic.debounce`): subcategoría y cuenta de la memoria para lo
+    /// escrito, sin pisar lo elegido a mano ni la cuenta con la que llegó el pendiente.
+    private func applyLiveSuggestion() {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed != lastSuggestedNote else { return }
+        lastSuggestedNote = trimmed
+        guard !trimmed.isEmpty, initialStatus == .pending else { return }
+
+        let suggested: Subcategory?
+        switch MerchantMemoryService(modelContext: modelContext).suggest(for: trimmed, isExpense: isExpense) {
+        case .suggest(let subcategory), .autoAssign(let subcategory): suggested = subcategory
+        case .none: suggested = nil
+        }
+        if let suggested, InboxLiveSuggestionLogic.subcategoryToApply(
+            suggested: suggested.persistentModelID, current: selectedSubcategory?.persistentModelID,
+            chosenByHand: subcategoryChosenByHand) != nil {
+            selectedSubcategory = suggested
+            merchantSuggestedSubcategory = suggested
+        }
+
+        let remembered = InboxLiveSuggestionLogic.accountFromHistory(
+            accountHistory[InboxLiveSuggestionLogic.historyKey(trimmed)] ?? [])
+        if let id = InboxLiveSuggestionLogic.accountToApply(
+            suggested: remembered, current: selectedAccount?.persistentModelID,
+            currentCameFromSuggestion: accountCameFromSuggestion, chosenByHand: accountChosenByHand),
+           let account = currencyAccounts.first(where: { $0.persistentModelID == id }) {
+            selectedAccount = account
+            accountCameFromSuggestion = true
+        }
+    }
 
     // MARK: - Bottom Chips
 
@@ -1116,6 +1264,9 @@ struct InboxDraftEditSheet: View {
                 break
             }
         }
+
+        // La sugerencia en vivo solo mira lo que la persona escribe después (lote L09).
+        lastSuggestedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
 
         // Save initial values for change detection
         initialNote = note

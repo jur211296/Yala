@@ -2027,6 +2027,7 @@
 "inbox.createAnyway" = "Salvar mesmo assim";
 "inbox.bulkDuplicates.skipped" = "Não salvos, possível duplicado: %d";
 "inbox.saveLater" = "Deixar para depois";
+"inbox.planned.linkExisting" = "Já registrei: escolher o registro";
 "inbox.deleteTitle" = "Excluir rascunho";
 "inbox.deleteMessage" = "Esta ação não pode ser desfeita.";
 "inbox.reject" = "Descartar";
