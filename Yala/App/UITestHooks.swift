@@ -956,16 +956,20 @@ final class UITestHooks {
             ApplePayPendingStore.append(ApplePayPendingExpense(
                 rawAmount: amount, merchant: "APPLE.COM/BILL", savedAt: at.timeIntervalSince1970))
         }
-        // Recién sembrado, la importación puede no estar quieta y Apple Pay aplaza la cola (gate de quiescencia): se espera
-        // a que lo esté, como mucho 10 s, DENTRO del arranque. Drenado después, con la app en pantalla, el aviso de los
-        // borradores nuevos cerraba la Bandeja que el XCUITest acababa de abrir (medido el 2026-12-03).
-        for _ in 0..<20 where !(iCloudSyncService.shared.isImportQuiescent && PrivateSessionMark.hasPrivateSession()) {
-            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
-        }
+        // Recién sembrado, la importación puede no estar quieta (Apple Pay aplaza la cola) o la sesión privada no estar
+        // escrita todavía (el drenaje deja la cola en el App Group): se reintenta el drenaje, como mucho 10 s, DENTRO del
+        // arranque. Drenado después, con la app en pantalla, el aviso de los borradores nuevos cerraba la Bandeja que el
+        // XCUITest acababa de abrir (medido el 2026-12-03). La espera pregunta al propio drenaje y no repite sus gates: así
+        // esta semilla no es un lector más de la marca de sesión privada (censo de `PrivateSessionMarkTests`).
         // `wipeArmed: false`: una prueba anterior puede dejar armado el borrado del cierre de sesión en los ajustes del
         // simulador (`cloudSync.signOutWipeArmed`), que `-uitest-reset` no retira, y entonces el drenaje no materializa
         // nada (medido el 2026-12-03). La semilla no cierra ninguna sesión: ese arm no es de esta prueba.
-        let creados = InboundCaptureDrain.drain(context: context, wipeArmed: false)
+        var creados = 0
+        for intento in 0..<20 {
+            creados = InboundCaptureDrain.drain(context: context, wipeArmed: false)
+            if creados > 0 || intento == 19 { break }
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        }
         print("UITestHooks.materializeBandejaIAApple: \(creados) cobros a la Bandeja")
     }
 
