@@ -387,7 +387,19 @@ if [ "$REALES" = si ]; then
     for caso in "30 SplitCalculatorUITests" "40 SplitCalculatorUITests AccountCardPickersUITests"; do
       techo=${caso%% *}; dentro_esperadas=${caso#* }
       t0=$SECONDS
-      python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr"
+      # DIAGNÓSTICO TEMPORAL (2026-12-03): trazas de git y fotos de ps de cada llamada real.
+      echo "DIAG techo $techo · nproc $(nproc 2>/dev/null) · shallow $(git rev-parse --is-shallow-repository) · $(git count-objects -v | tr '\n' ' ')"
+      GIT_TRACE2_PERF="$TMP/trace-$techo" python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr" &
+      diag_pid=$!
+      while kill -0 "$diag_pid" 2>/dev/null; do
+        echo "--- t+$((SECONDS - t0)) s"; ps -eo pid,ppid,etimes,pcpu,stat,args --sort=-pcpu 2>/dev/null | head -7 | cut -c1-170
+        sleep 5
+      done > "$TMP/ps-$techo"
+      wait "$diag_pid"
+      echo "DIAG techo $techo: $((SECONDS - t0)) s; git más lentos:"
+      grep '| exit ' "$TMP/trace-$techo" 2>/dev/null | awk -F'|' '{print $6, $0}' | sort -rn | head -6 | cut -c1-200
+      grep -E '\| (start|exit) ' "$TMP/trace-$techo" 2>/dev/null | cut -c1-16,90-260 | head -30
+      echo "DIAG ps:"; head -60 "$TMP/ps-$techo"
       # Techo por llamada (2026-12-03): antes del arreglo de `tipos()` cada una tardaba ~19 s en una
       # Mac y el banco entero 246-301 s en el CI (tope 300). Hoy ~1 s en la Mac. Si una vuelve a pasar
       # de 60 s, el banco lo dice con nombre antes de que el CI lo corte sin decir por qué.
