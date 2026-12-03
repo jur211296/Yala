@@ -79,11 +79,12 @@ struct EntreTodosEsTodoElGrupoTests {
         #expect(cents(lines) == [ana: 3300 + 100, me: 300 + 100, beto: 300 + 100])
     }
 
-    @Test("«Todos» gana a los nombres de la misma línea y la marca queda puesta")
-    func todosGanaAlNombre() {
+    @Test("Un nombre gana a «todos» en la misma línea, sin marca; «todos» solo sigue marcando (lote L08, 2.3.1)")
+    func nombreGanaATodos() {
         let resolution = ReceiptPeopleMatcher.resolve(["Ana", "@all"], members: members)
-        #expect(resolution.memberIDs.isEmpty)
-        #expect(resolution.saysEveryone)
+        #expect(resolution.memberIDs == [ana])
+        #expect(!resolution.saysEveryone)
+        #expect(ReceiptPeopleMatcher.resolve(["@all"], members: members).saysEveryone)
         #expect(!ReceiptPeopleMatcher.resolve(["Ana"], members: members).saysEveryone)
     }
 

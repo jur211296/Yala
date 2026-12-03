@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "Ce qui est entré et sorti sur la période. Touche pour le voir dans Tendances.";
 "widget.gallery.balance" = "Solde";
 "widget.gallery.balance.desc" = "Ce que tu as sur tes comptes et sa tendance. Touche pour voir le Panel.";
+"widget.gallery.balance.desc.expensesOnly" = "Ce que tu as dépensé sur la période et comment ça s'accumule. Touche pour voir le Panel.";
 "widget.gallery.budgets" = "Budgets";
 "widget.gallery.budgets.desc" = "Où en sont tes budgets. Touche pour voir Budgets.";
 "widget.gallery.latestRecords" = "Derniers registres";

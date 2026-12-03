@@ -1137,7 +1137,10 @@ struct TrendsTabView: View {
             // «Entradas y salidas» y no «Flujo de Efectivo», que se confundía con el «Flujo de caja» de Reportes; y el
             // selector en texto, que los tres iconos no decían qué cambiaban (UX 2.2 · L11-10). El widget del Panel y
             // el de la pantalla de inicio se llaman igual desde L15-1.
-            Text(L10n.UXL11D.inAndOut)
+            // Con «Solo gastos» no hay entradas: «Gasto por día/semana/mes/año», según la agrupación de la gráfica
+            // (lote A de la auditoría 2.4).
+            Text(sessionState.isExpensesOnlyMode
+                 ? L10n.AsistenteCuenta.SoloGastos.gastoPor(cashFlowGrouping) : L10n.UXL11D.inAndOut)
                 .font(DS.Typography.headline)
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)

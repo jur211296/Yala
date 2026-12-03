@@ -94,6 +94,11 @@ struct BalanceEntry: TimelineEntry {
     /// «Mostrar proyectado»: el saldo esperado desde el día de la foto (el primero es la cifra) hasta el final del
     /// período. Vacío si está apagado o no quedan días.
     var projected: [WidgetTrendPoint] = []
+    /// «Solo gastos» (Lote D de la auditoría 2.4, R5): la cifra es lo gastado en el período, la curva su acumulado día
+    /// a día y la línea de abajo el promedio diario, como el widget de flujo desde 2.2. Sin saldo ni su variación.
+    var isExpensesOnly: Bool = false
+    /// Promedio diario de lo gastado: lo que se enseña en «Solo gastos» en lugar de la variación del saldo.
+    var dailyAverage: Double = 0
 
     static var placeholder: BalanceEntry {
         BalanceEntry(
@@ -142,6 +147,8 @@ struct BalanceWidgetProvider: AppIntentTimelineProvider {
     }
 
     private func createEntry(for configuration: BalanceWidgetIntent) -> BalanceEntry {
+        // «Solo gastos» oculta los saldos en toda la app: el widget pasa a enseñar lo gastado del período.
+        if WidgetDataService.isExpensesOnlyMode { return spentEntry(for: configuration) }
         let now = Date()
         let period = configuration.period.toWidgetPeriod
         let balance = WidgetDataService.getBalance(for: period)
@@ -182,6 +189,61 @@ struct BalanceWidgetProvider: AppIntentTimelineProvider {
         )
     }
 
+    /// «Solo gastos»: lo gastado en el período y su acumulado día a día, con las mismas cuentas que el widget de Gastos
+    /// (`ExpenseWidgetProvider`): mismo arranque de «Todo el tiempo», mismo final del período y el mismo proyectado.
+    private func spentEntry(for configuration: BalanceWidgetIntent) -> BalanceEntry {
+        let now = Date()
+        let period = configuration.period.toWidgetPeriod
+        let lastUpdated = WidgetDataService.getLastUpdated()
+        let asOf = lastUpdated ?? now
+        let calendar = WidgetDataService.widgetConfiguredCalendar()
+        let summary = WidgetDataService.calculateSummary(for: period)
+        let totalExpense = summary?.totalExpense ?? 0
+        let interval = period.dateInterval(now: asOf)
+        let daily = (summary?.cashFlowPoints ?? []).map { (date: $0.date, value: $0.expense) }
+        let start = period == .allTime
+            ? (daily.map(\.date).min().map { calendar.startOfDay(for: $0) } ?? interval.start)
+            : interval.start
+        let periodEnd = ExpenseWidgetProvider.fullPeriodEnd(for: period, interval: interval, asOf: asOf, calendar: calendar)
+        let periodDays = WidgetInsightsLogic.daysElapsed(from: start, to: periodEnd, calendar: calendar)
+        let elapsedDays = min(WidgetInsightsLogic.daysElapsed(from: start, to: min(interval.end, asOf), calendar: calendar),
+                              periodDays)
+        let cumulative = WidgetInsightsLogic.cumulativeByDay(daily, start: start, days: elapsedDays, calendar: calendar)
+        let trend = cumulative.enumerated().compactMap { index, value -> WidgetTrendPoint? in
+            guard let day = calendar.date(byAdding: .day, value: index, to: calendar.startOfDay(for: start)) else { return nil }
+            return WidgetTrendPoint(date: day, balance: value)
+        }
+        // «Mostrar proyectado»: lo que se espera gastar por día, acumulado sobre lo gastado (nunca el ingreso).
+        let projected: [WidgetTrendPoint]
+        if configuration.showProjected, !cumulative.isEmpty, let flow = WidgetDataService.getProjectedFlow() {
+            projected = WidgetInsightsLogic.projectedCumulative(
+                anchor: cumulative.last ?? 0,
+                deltas: flow.days.map { (date: $0.date, value: $0.expense) },
+                asOf: asOf,
+                end: periodEnd,
+                calendar: calendar
+            ).map { WidgetTrendPoint(date: $0.date, balance: $0.value) }
+        } else {
+            projected = []
+        }
+        return BalanceEntry(
+            date: now,
+            balance: totalExpense,
+            currencyCode: WidgetDataService.getPreferredCurrency(),
+            currencyDisplayFormat: WidgetDataService.getCurrencyDisplayFormat(),
+            trendData: trend,
+            isPlaceholder: false,
+            period: configuration.period,
+            balanceIsApproximate: summary?.expenseIsApproximate ?? false,
+            change: nil,
+            lastUpdated: lastUpdated,
+            projected: projected,
+            isExpensesOnly: true,
+            dailyAverage: WidgetInsightsLogic.dailyAverage(
+                total: totalExpense, start: start, end: interval.end, now: asOf, calendar: calendar)
+        )
+    }
+
     /// La variación del período contra el cierre anterior a su inicio: curva diaria para semanas y meses, mensual para
     /// los años (la semanal empieza en lunes y su cierre puede caer dentro del año).
     static func change(for period: WidgetPeriod, balance: Double, asOf: Date) -> Double? {
@@ -213,7 +275,12 @@ struct BalanceWidgetView: View {
 
 /// Lo que comparten los dos tamaños: el título, la variación y su tono.
 private extension BalanceEntry {
-    var title: String { String(localized: "widget.ui.balance", bundle: .main) }
+    var title: String {
+        isExpensesOnly
+            ? String(localized: "widget.ui.spent", bundle: .main)
+            : String(localized: "widget.ui.balance", bundle: .main)
+    }
+    var systemImage: String { isExpensesOnly ? "arrow.down.right" : "wallet.bifold.fill" }
     var periodName: String { period.toWidgetPeriod.localizedDisplayName }
 
     /// Hacia dónde se movió el saldo tal como se pinta la variación (sin decimales): `0` si se pinta como cero.
@@ -237,7 +304,7 @@ struct SmallBalanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.none) {
-            WidgetCardHeader(title: entry.title, systemImage: "wallet.bifold.fill", tint: WidgetColors.electricIndigo)
+            WidgetCardHeader(title: entry.title, systemImage: entry.systemImage, tint: WidgetColors.electricIndigo)
 
             Spacer(minLength: WidgetDS.Spacing.xs)
 
@@ -267,7 +334,7 @@ struct MediumBalanceView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: WidgetDS.Spacing.sm) {
-            WidgetCardHeader(title: entry.title, systemImage: "wallet.bifold.fill", tint: WidgetColors.electricIndigo) {
+            WidgetCardHeader(title: entry.title, systemImage: entry.systemImage, tint: WidgetColors.electricIndigo) {
                 WidgetHeaderDetail(text: entry.periodName)
             }
 
@@ -316,7 +383,13 @@ private struct BalanceChangeLine: View {
 
     var body: some View {
         HStack(spacing: WidgetDS.Spacing.xs) {
-            if let change = entry.change {
+            if entry.isExpensesOnly {
+                Text(String(format: String(localized: "widget.expense.perDay", bundle: .main), dailyAverageText))
+                    .font(WidgetDS.Typography.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else if let change = entry.change {
                 let runs = WidgetAmountSplitter.split(
                     value: abs(change),
                     symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
@@ -332,7 +405,7 @@ private struct BalanceChangeLine: View {
                                                     + runs.accessibilityFormatted,
                                                  entry.periodName)))
             }
-            if showsPeriod {
+            if showsPeriod && !entry.isExpensesOnly {
                 Text(entry.periodName)
                     .font(WidgetDS.Typography.captionSmall)
                     .foregroundStyle(.secondary)
@@ -340,6 +413,17 @@ private struct BalanceChangeLine: View {
                     .minimumScaleFactor(0.8)
             }
         }
+    }
+}
+
+private extension BalanceChangeLine {
+    /// «S/ 42» del promedio diario de «Solo gastos», sin decimales, como el widget de flujo.
+    var dailyAverageText: String {
+        WidgetAmountSplitter.split(
+            value: entry.dailyAverage,
+            symbol: CurrencySymbols.display(for: entry.currencyCode, format: entry.currencyDisplayFormat),
+            fractionDigits: 0
+        ).accessibilityFormatted
     }
 }
 
@@ -413,8 +497,10 @@ struct BalanceWidget: Widget {
                 .invitesToActivateFullWhenGroupsOnly()
                 .containerBackground(for: .widget) { WidgetCardBackground() }
         }
-        .configurationDisplayName("widget.gallery.balance")
-        .description("widget.gallery.balance.desc")
+        // En «Solo gastos» la galería tampoco habla de saldo: el widget enseña lo gastado.
+        .configurationDisplayName(WidgetDataService.isExpensesOnlyMode ? "widget.ui.spent" : "widget.gallery.balance")
+        .description(WidgetDataService.isExpensesOnlyMode
+                     ? "widget.gallery.balance.desc.expensesOnly" : "widget.gallery.balance.desc")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

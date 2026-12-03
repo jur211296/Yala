@@ -930,6 +930,8 @@ struct FirstAccountFlowView: View {
 struct FirstAccountCardPreview: View {
     let draft: FirstAccountDraft
     let suggestedName: String
+    /// Con «Solo gastos» la cuenta no tiene saldo que enseñar: la tarjeta va sin la línea «Saldo».
+    var showsBalance: Bool = true
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -964,22 +966,24 @@ struct FirstAccountCardPreview: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(balanceCaption(main))
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-                Text(amountText(main))
-                    .font(DS.Typography.title2.weight(.bold))
-                    .foregroundStyle(isCard && (draft.balances[main] ?? 0) != 0 ? Color.hotPink : .primary)
-                    .contentTransition(.numericText())
-            }
-            ForEach(Array(draft.currencies.dropFirst()), id: \.self) { code in
-                HStack {
-                    Text(T.cardLine((CurrencyCode(rawValue: code) ?? .usd).shortPluralName))
-                        .font(DS.Typography.subheadline)
+            if showsBalance {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(balanceCaption(main))
+                        .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
-                    Spacer()
-                    Text(amountText(code)).font(DS.Typography.subheadline.weight(.semibold))
+                    Text(amountText(main))
+                        .font(DS.Typography.title2.weight(.bold))
+                        .foregroundStyle(isCard && (draft.balances[main] ?? 0) != 0 ? Color.hotPink : .primary)
+                        .contentTransition(.numericText())
+                }
+                ForEach(Array(draft.currencies.dropFirst()), id: \.self) { code in
+                    HStack {
+                        Text(T.cardLine((CurrencyCode(rawValue: code) ?? .usd).shortPluralName))
+                            .font(DS.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                        Text(amountText(code)).font(DS.Typography.subheadline.weight(.semibold))
+                    }
                 }
             }
             if isCard, let daysLine {

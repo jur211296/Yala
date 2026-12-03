@@ -59,6 +59,14 @@ extension L10n {
         static var extrasFooter: String { lrs("receiptSplit.review.extrasFooter") }
         static var perPersonSection: String { lrs("receiptSplit.review.perPerson") }
         static var everyone: String { lrs("receiptSplit.review.everyone") }
+        /// «Entre los que participan»: una línea sin asignar en Grupos que nadie dijo ni eligió «entre todos».
+        static var participants: String { lrs("receiptSplit.review.participants") }
+        static func unassigned(_ label: ReceiptUnassignedLabel) -> String {
+            switch label {
+            case .everyone: everyone
+            case .participants: participants
+            }
+        }
         static var whoHadIt: String { lrs("receiptSplit.review.whoHadIt") }
         static var total: String { lrs("receiptSplit.review.total") }
         static var useSplit: String { lrs("receiptSplit.review.use") }

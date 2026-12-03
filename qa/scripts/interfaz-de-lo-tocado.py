@@ -120,26 +120,26 @@ def leer(ruta):
         return ''
 
 
+# Lo que `sin_comentarios` reconoce, en el orden en que lo miraba el recorrido carácter a carácter
+# que sustituye (2026-12-03): una cadena de una línea (cierra en `"`, en el salto de línea, que se
+# queda, o al final; `\` se come el carácter siguiente, sea cual sea), un `//` hasta el salto (que
+# se queda) y un `/* */` (o hasta el final si no cierra), que deja solo sus saltos de línea. Aquel
+# bucle en Python se llevaba ~11 s de cada llamada sobre el árbol real y, con `tipos()`, el banco
+# llegaba al tope de 300 s del CI. Este hace lo mismo en el motor de expresiones regulares.
+COMENTARIO_O_CADENA_RE = re.compile(r'"(?:[^"\\\n]|\\[\s\S]?)*(?:["\n]|\Z)|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+PALABRA_RE = re.compile(r'\w+')
+
+
+def _sin_comentario(m):
+    t = m.group(0)
+    if t[0] == '"':
+        return t
+    return '' if t[1] == '/' else '\n' * t.count('\n')
+
+
 def sin_comentarios(src):
     """Quita // y /* */ sin tocar las cadenas de una línea (aquí las cadenas son lo que se busca)."""
-    out, i, n = [], 0, len(src)
-    while i < n:
-        c = src[i]
-        if c == '"':
-            j = i + 1
-            while j < n and src[j] not in '"\n':
-                j += 2 if src[j] == '\\' else 1
-            out.append(src[i:j + 1]); i = j + 1
-        elif src.startswith('//', i):
-            j = src.find('\n', i)
-            i = n if j < 0 else j
-        elif src.startswith('/*', i):
-            j = src.find('*/', i + 2)
-            fin = n if j < 0 else j + 2
-            out.append('\n' * src.count('\n', i, fin)); i = fin
-        else:
-            out.append(c); i += 1
-    return ''.join(out)
+    return COMENTARIO_O_CADENA_RE.sub(_sin_comentario, src)
 
 
 def literales(src):
@@ -329,17 +329,48 @@ class DeGit:
         self.repo, self.ref = repo, ref
         self.nombre = f'{ref} (de git)'
         sha = git('rev-parse', '--verify', f'{ref}^{{commit}}', repo=repo).strip()
-        self.ficheros = git('ls-tree', '-r', '--name-only', sha, repo=repo).split('\n')
+        self.oid = {}
+        for linea in git('ls-tree', '-r', sha, repo=repo).split('\n'):
+            cab, _, ruta = linea.partition('\t')
+            partes = cab.split()
+            if ruta and len(partes) == 3:
+                self.oid[ruta] = partes[2]
+        self.ficheros = list(self.oid)
         self.sha = sha
         self._cache = {}
 
     def listar(self, top):
         return [f for f in self.ficheros if f.startswith(top + '/')]
 
+    def traer_de_una_vez(self, rels):
+        """En un clon parcial (el checkout del CI), pide de UNA vez el contenido que falta.
+
+        Sin esto, `cat-file --batch` lo baja fichero a fichero, una petición HTTPS por cada uno:
+        medido el 2026-12-03 en el job `coverage-index`, 105,6 s en la primera llamada real del
+        banco (la segunda, con todo ya en local, ~2 s). En un clon completo no falta nada y no
+        hace nada. Si la petición falla, `cat-file` vuelve a bajarlos uno a uno: más lento, igual.
+        """
+        oids = sorted({self.oid[r] for r in rels if r in self.oid})
+        if not oids:
+            return
+        sin_red = dict(os.environ, GIT_NO_LAZY_FETCH='1')
+        check = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch-check'], env=sin_red,
+                               input=''.join(f'{o}\n' for o in oids), capture_output=True, text=True)
+        faltan = [l.split()[0] for l in check.stdout.split('\n') if l.endswith(' missing')]
+        if not faltan:
+            return
+        remotos = subprocess.run(['git', '-C', self.repo, 'config', '--get-regexp', r'^remote\..*\.promisor$'],
+                                 capture_output=True, text=True).stdout.split()
+        remoto = remotos[0][len('remote.'):-len('.promisor')] if remotos else 'origin'
+        subprocess.run(['git', '-C', self.repo, '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', remoto,
+                        '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', '--filter=blob:none',
+                        '--stdin'], input=''.join(f'{o}\n' for o in faltan), capture_output=True, text=True)
+
     def precargar(self, rels):
         faltan = [r for r in rels if r not in self._cache]
         if not faltan:
             return
+        self.traer_de_una_vez(faltan)
         entrada = ''.join(f'{self.sha}:{r}\n' for r in faltan).encode()
         out = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch'], input=entrada,
                              capture_output=True).stdout
@@ -441,17 +472,19 @@ class Arbol:
     def tipos(self):
         """(tipo -> fichero que lo declara, tipo -> ficheros de la app que lo nombran)."""
         if self._tipos is None:
+            # Cada fichero se limpia UNA vez. Y los usos salen de cruzar sus palabras (`\w+`) con los
+            # tipos declarados: un nombre de tipo es `[A-Z]\w+`, así que casa con lo mismo que la
+            # alternancia `\b(Tipo1|Tipo2|…)\b` de antes, que con miles de tipos se llevaba ~16 s.
+            limpio = {rel: sin_comentarios(self.fuente(rel)) for rel in self.app}
             decl = {}
             for rel in self.app:
-                for t in TIPO_RE.findall(sin_comentarios(self.fuente(rel))):
+                for t in TIPO_RE.findall(limpio[rel]):
                     decl.setdefault(t, rel)
             usos = defaultdict(set)
-            if decl:
-                pat = re.compile(r'\b(' + '|'.join(sorted(map(re.escape, decl), key=len, reverse=True)) + r')\b')
-                for rel in self.app:
-                    for t in set(pat.findall(sin_comentarios(self.fuente(rel)))):
-                        if decl[t] != rel:
-                            usos[t].add(rel)
+            for rel in self.app:
+                for t in set(PALABRA_RE.findall(limpio[rel])) & decl.keys():
+                    if decl[t] != rel:
+                        usos[t].add(rel)
             self._tipos = (decl, usos)
         return self._tipos
 

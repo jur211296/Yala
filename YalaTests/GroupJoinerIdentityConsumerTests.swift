@@ -98,7 +98,7 @@ struct GroupJoinerIdentityConsumerTests {
         //
         // Alinearlo de verdad pide `resolveAllCurrentUserMembers` MÁS una decisión de producto que
         // nadie ha tomado: qué hacer cuando una fila mía está expulsada y otra activa. Vive en
-        // `tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md`.
+        // `tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`.
         ("Yala/App/AppBootstrapper.swift",
          "predicate: #Predicate { $0.isCurrentUser == true && $0.status == removedRaw }")
     ]

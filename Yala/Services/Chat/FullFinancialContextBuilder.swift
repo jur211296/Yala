@@ -48,6 +48,8 @@ final class FullFinancialContextBuilder {
         let includedGroupsInTotal: Bool
         /// El interruptor de Estadísticas con el que se calcularon los movimientos: si cambia, tampoco.
         let includedGroupTransactionsInStats: Bool
+        /// «Solo gastos»: la persona puede cambiarlo y preguntar dentro de los 60 s.
+        let expensesOnly: Bool
     }
 
     private var cache: CacheEntry?
@@ -67,6 +69,7 @@ final class FullFinancialContextBuilder {
         includeAnomalies: Bool,
         includeGroupsInTotal: Bool,
         includeGroupTransactionsInStats: Bool,
+        expensesOnly: Bool = false,
         now: Date = .now
     ) -> FullFinancialContext {
         let calendar = Calendar.current
@@ -94,6 +97,7 @@ final class FullFinancialContextBuilder {
             includeAnomalies: includeAnomalies,
             includeGroupsInTotal: includeGroupsInTotal,
             includeGroupTransactionsInStats: includeGroupTransactionsInStats,
+            expensesOnly: expensesOnly,
             adjustment: adjustment,
             now: now
         )
@@ -113,6 +117,10 @@ final class FullFinancialContextBuilder {
     ///
     /// `balanceLedger` son TODOS los movimientos, para los saldos. `nil` = los de `transactions` (los tests que ya pasan
     /// el libro entero).
+    ///
+    /// `expensesOnly` es «Solo gastos» (lote D de la auditoría 2.4, C6): los ingresos no entran en ninguna estadística
+    /// (comercios, etiquetas, patrones) y el JSON sale sin ingresos ni saldos (`ExpensesOnlyContextRedaction`). Lo que
+    /// se gastó no cambia. Sin el modo, nada cambia.
     func buildFromArrays(
         transactions: [TransactionItem],
         balanceLedger: [TransactionItem]? = nil,
@@ -128,6 +136,7 @@ final class FullFinancialContextBuilder {
         includeAnomalies: Bool,
         includeGroupsInTotal: Bool = true,
         includeGroupTransactionsInStats: Bool = true,
+        expensesOnly: Bool = false,
         adjustment: GroupBridgeStatsAdjustment = .none,
         now: Date = .now
     ) -> FullFinancialContext {
@@ -135,6 +144,7 @@ final class FullFinancialContextBuilder {
            now.timeIntervalSince(entry.timestamp) < Self.ttlSeconds,
            entry.includedGroupsInTotal == includeGroupsInTotal,
            entry.includedGroupTransactionsInStats == includeGroupTransactionsInStats,
+           entry.expensesOnly == expensesOnly,
            includeAnomalies == false || entry.includedAnomalies {
             return entry.context
         }
@@ -162,12 +172,13 @@ final class FullFinancialContextBuilder {
         // Lo que cuentan las estadísticas: con el interruptor de grupos apagado, sin movimientos de grupo
         // (pata real y pata de préstamo), con la misma regla que el Panel. Los presupuestos siguen con
         // `eligibleTx`: su pantalla no mira este interruptor sino el «incluir gastos compartidos» de cada uno.
+        // Con «Solo gastos», tampoco los ingresos (la regla de la app, `TransactionClassificationLogic`).
         let statsTx = eligibleTx.filter { tx in
             BridgedTransactionFilter.shouldInclude(
                 splitExpenseID: tx.splitExpenseID,
                 splitSettlementID: tx.splitSettlementID,
                 includeGroupsToggle: includeGroupTransactionsInStats
-            )
+            ) && !(expensesOnly && TransactionClassificationLogic.isIncome(tx))
         }
 
         let intervals = buildIntervals(now: now, calendar: calendar, endOfToday: cutoff.startOfTomorrow.addingTimeInterval(-1))
@@ -177,7 +188,7 @@ final class FullFinancialContextBuilder {
             intervals.currentMonth.contains($0.date) && !TransactionClassificationLogic.isIncome($0)
         }
 
-        let metadata = buildMetadata(
+        var metadata = buildMetadata(
             now: now,
             currency: currencyCode,
             currencyDisplay: currencyDisplay,
@@ -186,6 +197,7 @@ final class FullFinancialContextBuilder {
             excludedAccountNames: excludedAccountNames,
             calendar: calendar
         )
+        if expensesOnly { metadata.expensesOnly = true }
 
         let balances = buildBalances(
             accounts: PanelTotalAccountsLogic.countableAccounts(allAccounts),
@@ -339,7 +351,8 @@ final class FullFinancialContextBuilder {
             timestamp: now,
             includedAnomalies: includeAnomalies,
             includedGroupsInTotal: includeGroupsInTotal,
-            includedGroupTransactionsInStats: includeGroupTransactionsInStats
+            includedGroupTransactionsInStats: includeGroupTransactionsInStats,
+            expensesOnly: expensesOnly
         )
         return context
     }

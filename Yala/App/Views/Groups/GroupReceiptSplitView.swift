@@ -125,7 +125,7 @@ struct GroupReceiptSplitReview: View {
                     // Elegido «Entre todos»: la línea es de todo el grupo, no solo de los que comen (opción C, 1-dic-2026).
                     model.update(line.id) { $0.assignees = []; $0.needsReview = false; $0.saysEveryone = true }
                 } label: {
-                    if line.assignees.isEmpty {
+                    if line.isForEveryone {
                         Label(L10n.ReceiptSplit.everyone, systemImage: "checkmark")
                     } else {
                         Text(L10n.ReceiptSplit.everyone)
@@ -144,7 +144,7 @@ struct GroupReceiptSplitReview: View {
                 }
             } label: {
                 peopleChip(
-                    line.assignees.isEmpty ? L10n.ReceiptSplit.everyone : names(line.assignees),
+                    line.groupUnassignedLabel.map { L10n.ReceiptSplit.unassigned($0) } ?? names(line.assignees),
                     flagged: line.needsReview
                 )
             }

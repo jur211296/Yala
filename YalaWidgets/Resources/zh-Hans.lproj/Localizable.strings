@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "本期的收入与支出。轻点在趋势中查看。";
 "widget.gallery.balance" = "余额";
 "widget.gallery.balance.desc" = "你账户里的钱及其走势。轻点查看面板。";
+"widget.gallery.balance.desc.expensesOnly" = "本期已支出的金额及其累计走势。轻点查看面板。";
 "widget.gallery.budgets" = "预算";
 "widget.gallery.budgets.desc" = "你的预算进度。轻点查看预算。";
 "widget.gallery.latestRecords" = "最新记录";

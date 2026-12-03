@@ -38,6 +38,8 @@ extension L10n {
         static var tipoDetalle: String { s("kind.subtitle") }
         static var monedaDetalle: String { s("currency.subtitle") }
         static var monedaDetalleTarjeta: String { s("currency.subtitleCard") }
+        /// Con «Solo gastos» la moneda no es la del saldo: es en la que se anotan los gastos.
+        static var monedaDetalleSoloGastos: String { s("currency.subtitleExpensesOnly") }
         static var otraMoneda: String { s("currency.other") }
         static var otraMonedaPista: String { s("currency.otherHint") }
         static var nombreRepetido: String { s("name.taken") }
@@ -56,6 +58,30 @@ extension L10n {
         /// «Día 15».
         static func dia(_ dia: Int) -> String {
             String(format: s("summary.day"), locale: LanguageManager.resolved.locale, dia)
+        }
+
+        /// Los textos de «Solo gastos» en Editar cuenta y en la hoja de la cuenta (lote A de la auditoría 2.4).
+        enum SoloGastos {
+            static func string(_ key: String) -> String { AsistenteCuenta.string(key) }
+
+            static var gastadoHastaHoy: String { string("expensesOnly.spentToDate") }
+            static var agregarGastoQueFalto: String { string("expensesOnly.addMissing") }
+
+            /// «Desde el 25 nov 2026 · Este mes: S/ 50.00».
+            static func desdeEsteMes(fecha: String, monto: String) -> String {
+                String(format: string("expensesOnly.sinceThisMonth"), locale: LanguageManager.resolved.locale,
+                       fecha, monto)
+            }
+
+            /// El título de la gráfica de gastos: «Gasto por día», por semana, por mes o por año, como agrupa la gráfica.
+            static func gastoPor(_ grouping: TrendGrouping) -> String {
+                switch grouping {
+                case .day: return string("expensesOnly.perDay")
+                case .week: return string("expensesOnly.perWeek")
+                case .month: return string("expensesOnly.perMonth")
+                case .year: return string("expensesOnly.perYear")
+                }
+            }
         }
     }
 }

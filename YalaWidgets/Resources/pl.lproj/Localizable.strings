@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "Co wpłynęło i wypłynęło w okresie. Dotknij, aby zobaczyć to w Trendach.";
 "widget.gallery.balance" = "Saldo";
 "widget.gallery.balance.desc" = "Ile masz na kontach i jak to się zmienia. Dotknij, aby zobaczyć Panel.";
+"widget.gallery.balance.desc.expensesOnly" = "Twoje wydatki w okresie i jak rosną. Dotknij, aby zobaczyć Panel.";
 "widget.gallery.budgets" = "Budżety";
 "widget.gallery.budgets.desc" = "Jak idą twoje budżety. Dotknij, aby zobaczyć Budżety.";
 "widget.gallery.latestRecords" = "Ostatnie wpisy";

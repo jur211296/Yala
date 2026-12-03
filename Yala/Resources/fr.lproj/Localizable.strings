@@ -7626,6 +7626,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Emporte tes enregistrements";
 "l20d.export.subtitle" = "Un fichier à ouvrir dans Excel ou Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Inclut aussi les revenus que tu ne vois pas en « Dépenses uniquement ».";
 "l20d.export.periodAll" = "Tout";
 "l20d.export.periodDates" = "Dates…";
 "l20d.export.formatExcel" = "Excel";
@@ -8724,6 +8725,7 @@
 "receiptSplit.review.extrasFooter" = "Ils ne sont pas partagés automatiquement. Choisis comment chacun est compté, ou ajoute un pourboire.";
 "receiptSplit.review.perPerson" = "Par personne";
 "receiptSplit.review.everyone" = "Tout le monde";
+"receiptSplit.review.participants" = "Entre les participants";
 "receiptSplit.review.whoHadIt" = "Qui a pris ceci";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Utiliser ce partage";

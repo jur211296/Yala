@@ -74,6 +74,14 @@ on:
 #
 # Un run cancelado así NO avisa: el job `aviso` va con `!cancelled()`, que da `false` cuando se
 # cancela el RUN entero. Si hay algo que avisar, lo avisa el run del push nuevo.
+# CUARENTENA ILEGIBLE (2026-12-03). Si `qa/cuarentena.json` de la rama base no se puede leer (JSON
+# roto, o su `git fetch` falló 3 veces), cuenta como lista vacía EN ESTE MODO: `observar` anota y no
+# frena; `bloquear` pone en rojo cualquier rescate. Jürgen decidió el 1-dic que, al promover la
+# cuarentena a bloquear, una lista ilegible también bloquee: el mismo día que `_meta.modo` pasa a
+# `bloquear`, esta línea pasa a `bloquear`. Lo lee `qa/scripts/ci-reintentar-rojos.sh`.
+env:
+  CUARENTENA_ILEGIBLE: observar
+
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('qa-pr-{0}', github.event.pull_request.number) || format('qa-{0}', github.run_id) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -166,8 +174,8 @@ jobs:
       # último paso del job. Ver la cabecera de `bancos-en-fondo.sh`.
       - name: Cola del simulador (sim-lock.sh + sim-libre.sh), en segundo plano
         run: bash qa/scripts/bancos-en-fondo.sh lanzar qa/scripts/sim-lock-test.sh
-      # La cuarentena de pruebas inestables (2026-11-17). El job `tests` la lee de 2.3: si entrara
-      # rota, la lista quedaría vacía para todos los PR. Valida la del árbol y el lector.
+      # La cuarentena de pruebas inestables (2026-11-17). El job `tests` la lee de la rama base: si
+      # entrara rota, la lista quedaría ilegible para todos sus PR. Valida la del árbol y el lector.
       - name: Cuarentena de pruebas inestables (cuarentena-test.sh)
         run: bash qa/scripts/cuarentena-test.sh
       # El veredicto de las tandas de UI (cuarentena y cuelgues, 2026-11-25) y las fechas de los
@@ -848,6 +856,15 @@ jobs:
     # Simulador hasta 25 (en segundo plano, a la vez que la descarga) + pure-logic 40 + context-based
     # 10. Con un tercio de la suite, cada tanda corre ~8-10 min de tests (pure-logic entero: 23 de
     # mediana el 21-nov).
+    #
+    # UNA TANDA «CANCELADA A LOS 15 MIN» SIN PASOS NO ES UN TOPE NI UN CUELGUE (2026-12-03, ticket
+    # `ci-rojo-2-3-1`). La tanda 2 del push a 2.3.1 del 2-dic (run 46975431507) no corrió ningún paso:
+    # GitHub la anotó «The job was not acquired by Runner of type hosted even after multiple attempts»
+    # y la canceló a los 15 min. Del 19-nov al 2-dic pasó en 11 jobs `xcode-27` de 640 runs (build y
+    # las tres tandas, en PR y pushes). Las tandas estaban equilibradas (pure-logic 11-23,5 min, la 2
+    # nunca la más pesada) y lejos de sus topes: ni re-repartir ni subir topes lo evita. Se reconoce
+    # por la anotación del job (`gh api repos/<repo>/check-runs/<job>/annotations`) y por `steps: []`.
+    # Hoy se relanza a mano (`gh run rerun <run> --failed`); el relanzamiento solo está propuesto aparte.
     timeout-minutes: 75
     strategy:
       # Una tanda que falla no cancela las otras: sus rojos también tienen que salir.
@@ -924,23 +941,33 @@ jobs:
         timeout-minutes: 10
         run: mkdir -p .ddp/Build && tar -C .ddp/Build -xf unit-build.tar && rm unit-build.tar
       # CUARENTENA (2026-11-17, propuesta P1 de verificación). Un rescate de los dos pasos de unit
-      # solo vale si la prueba está en `qa/cuarentena.json`, y esa lista se lee de `origin/2.3`,
-      # NUNCA del PR: un PR no puede meterse en cuarentena a sí mismo. Si 2.3 aún no la tiene, el
-      # script la da por vacía y en observar; si el fetch falla, deja un fichero ilegible a
-      # propósito para que el aviso lo diga. Este paso no falla nunca: también escribe en el
+      # solo vale si la prueba está en `qa/cuarentena.json`, y esa lista se lee de la RAMA BASE
+      # (la del PR; en un push o la nocturna, la propia rama), NUNCA del PR: un PR no puede meterse
+      # en cuarentena a sí mismo. Hasta el 2026-12-03 se leía siempre de `origin/2.3`; con 2.3
+      # congelada mientras Apple la revisa, los PR a `2.3.1` y `2.4` se juzgaban con una lista que
+      # nadie podía tocar. Si la base aún no la tiene, el script la da por vacía y en observar; si
+      # el fetch falla 3 veces, deja un fichero ilegible a propósito, que cuenta en el modo de
+      # `CUARENTENA_ILEGIBLE` (arriba del todo). Este paso no falla nunca: también escribe en el
       # resumen del job el modo y las vencidas (≥ 14 días). Interruptor observar/bloquear:
-      # `_meta.modo` del propio fichero en 2.3. Regla: `.claude/rules/ci-qa.md`.
-      - name: Cuarentena de pruebas inestables (leída de 2.3)
+      # `_meta.modo` del propio fichero en la base. Regla: `.claude/rules/ci-qa.md`.
+      - name: Cuarentena de pruebas inestables (leída de la rama base)
         id: cuarentena
         run: |
           dest="$RUNNER_TEMP/cuarentena-2.3.json"
           rm -f "$dest"
-          if git fetch --no-tags --depth=1 origin 2.3; then
+          base="${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"
+          echo "Cuarentena leída de la rama base: $base"
+          leida=""
+          for _ in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$base"; then leida="si"; break; fi
+            sleep 10
+          done
+          if [ -n "$leida" ]; then
             if git cat-file -e FETCH_HEAD:qa/cuarentena.json 2>/dev/null; then
               git show FETCH_HEAD:qa/cuarentena.json > "$dest"
             fi
           else
-            printf 'ILEGIBLE: git fetch origin 2.3 falló\n' > "$dest"
+            printf 'ILEGIBLE: git fetch origin %s falló 3 veces\n' "$base" > "$dest"
           fi
           bash qa/scripts/ci-reintentar-rojos.sh --informe-cuarentena "$dest" || true
       - name: Simulador del runner
@@ -1252,7 +1279,7 @@ jobs:
   # Pasa en ~3 casos por noche, siempre distintos, y ninguno se repite. `-retry-tests-on-failure` NO
   # reintenta un caso cortado por tiempo: xcodebuild reinicia el runner, sigue con el resto y el caso
   # queda rojo. El paso «Veredicto de la tanda» (`ci-ui-veredicto.py`) relanza una vez, solo, cada
-  # caso cortado (como mucho 3), y lee `qa/cuarentena.json` de 2.3: un rojo en la lista o un cuelgue
+  # caso cortado (como mucho 3), y lee `qa/cuarentena.json` de la rama base: un rojo en la lista o un cuelgue
   # verde al repetirlo no pinta la tanda y sale aparte en el aviso (salidas `uiq_N`). Bajar el tope
   # no lo arreglaba: el caso verde mas lento sin esas esperas mide 444 s, y el rojo seguiria ahi.
   #
@@ -1406,18 +1433,25 @@ jobs:
       - name: Desempaquetar el build
         timeout-minutes: 10
         run: mkdir -p .ddp/Build && tar -C .ddp/Build -xf ui-build.tar && rm ui-build.tar
-      # La misma cuarentena que los unit, leída de 2.3 y nunca de la rama del run (ver el paso
+      # La misma cuarentena que los unit, leída de la rama base y nunca del PR (ver el paso
       # gemelo del job `unit`). Ver «CUARENTENA Y CUELGUES». No falla nunca.
-      - name: Cuarentena de pruebas inestables (leída de 2.3)
+      - name: Cuarentena de pruebas inestables (leída de la rama base)
         run: |
           dest="$RUNNER_TEMP/cuarentena-2.3.json"
           rm -f "$dest"
-          if git fetch --no-tags --depth=1 origin 2.3; then
+          base="${GITHUB_BASE_REF:-$GITHUB_REF_NAME}"
+          echo "Cuarentena leída de la rama base: $base"
+          leida=""
+          for _ in 1 2 3; do
+            if git fetch --no-tags --depth=1 origin "$base"; then leida="si"; break; fi
+            sleep 10
+          done
+          if [ -n "$leida" ]; then
             if git cat-file -e FETCH_HEAD:qa/cuarentena.json 2>/dev/null; then
               git show FETCH_HEAD:qa/cuarentena.json > "$dest"
             fi
           else
-            printf 'ILEGIBLE: git fetch origin 2.3 falló\n' > "$dest"
+            printf 'ILEGIBLE: git fetch origin %s falló 3 veces\n' "$base" > "$dest"
           fi
           bash qa/scripts/ci-reintentar-rojos.sh --informe-cuarentena "$dest" || true
       # Ver «CALENTAR EL SIMULADOR». Advisory como la UI: si falla, los tests arrancan el simulador

@@ -29,3 +29,13 @@
 "asistenteCuenta.summary.payment" = "Dzień płatności";
 "asistenteCuenta.summary.reminder" = "Przypomnienie";
 "asistenteCuenta.summary.day" = "Dzień %d";
+
+/* «Solo gastos»: crear y editar una cuenta sin saldos (lote A de la auditoría 2.4). */
+"asistenteCuenta.currency.subtitleExpensesOnly" = "W tej walucie zapisujesz wydatki.";
+"asistenteCuenta.expensesOnly.spentToDate" = "Wydano do dziś";
+"asistenteCuenta.expensesOnly.sinceThisMonth" = "Od %1$@ · W tym miesiącu: %2$@";
+"asistenteCuenta.expensesOnly.addMissing" = "Dodaj brakujący wydatek";
+"asistenteCuenta.expensesOnly.perDay" = "Wydatki dziennie";
+"asistenteCuenta.expensesOnly.perWeek" = "Wydatki tygodniowo";
+"asistenteCuenta.expensesOnly.perMonth" = "Wydatki miesięcznie";
+"asistenteCuenta.expensesOnly.perYear" = "Wydatki rocznie";
