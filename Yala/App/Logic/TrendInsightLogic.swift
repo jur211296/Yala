@@ -188,6 +188,7 @@ enum TrendInsightLogic {
     /// - Parameter weekdayCardShown: `false` mientras la tarjeta del día espera sus cuatro semanas (F1): «uno por gráfica
     ///   visible», así que su frase tampoco sale.
     /// - Parameter periodInProgress: el período llega a hoy; el flujo habla de lo que «llevas» (F2).
+    /// - Parameter expensesOnly: «Solo gastos»: sin la frase del flujo (ingresos frente a gastos).
     ///
     /// Sin frases que se contradicen (F2): con una racha («Tu saldo viene creciendo desde hace 3 meses»), la comparación
     /// «se mantiene estable» se calla. Las dos eran ciertas (períodos completos frente al actual) y juntas se leían como
@@ -203,7 +204,8 @@ enum TrendInsightLogic {
         weekdaySpending: [WeekdaySpending],
         currencyCode: String,
         weekdayCardShown: Bool = true,
-        periodInProgress: Bool = false
+        periodInProgress: Bool = false,
+        expensesOnly: Bool = false
     ) -> [TrendInsightBullet] {
         var result: [TrendInsightBullet] = []
         let trend = findingForTrend(metric: metric, history: history, unit: historyUnit)
@@ -216,7 +218,10 @@ enum TrendInsightLogic {
                 result.append(.init(id: .comparison, finding: comparison))
             }
         }
-        if let summary = cashFlowSummary,
+        // «Solo gastos» (lote B de la auditoría del 2026-12): sin ingresos que registrar, «Tus ingresos cubren el X %» y
+        // «no registraste ningún ingreso» hablan de dinero que la persona no lleva en Yala. Se calla la frase entera.
+        if !expensesOnly,
+           let summary = cashFlowSummary,
            let cashFlow = findingForCashFlow(summary: summary, periodInProgress: periodInProgress) {
             result.append(.init(id: .cashFlow, finding: cashFlow))
         }

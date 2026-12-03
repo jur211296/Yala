@@ -139,3 +139,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de conducir el simulador o
 - [Contar repintados en el simulador](reference_contar_repintados_en_el_simulador.md) — 80 fotogramas = cursor; grabador colgado; NSLog con console-pty; axe no cambia chips.
 - [El «antes» por XCUITest si axe no toca](reference_antes_por_xcuitest_cuando_axe_no_toca.md) — axe no abría Nuevo registro en el SE; caso con YALA_CAPTURE antes de editar.
 - [capturas/ está versionada](feedback_capturas_del_repo_estan_versionadas.md) — trae antes.png de otras sesiones: nada de rm con comodín ni pisar nombres.
+- [Chips de Estadísticas: ref y simctl](feedback_chips_de_estadisticas_por_ref_y_captura_por_simctl.md) — axe no cambió de chip; ref de snapshot_ui sí; la captura de MCP salió vieja.

@@ -856,6 +856,15 @@ jobs:
     # Simulador hasta 25 (en segundo plano, a la vez que la descarga) + pure-logic 40 + context-based
     # 10. Con un tercio de la suite, cada tanda corre ~8-10 min de tests (pure-logic entero: 23 de
     # mediana el 21-nov).
+    #
+    # UNA TANDA «CANCELADA A LOS 15 MIN» SIN PASOS NO ES UN TOPE NI UN CUELGUE (2026-12-03, ticket
+    # `ci-rojo-2-3-1`). La tanda 2 del push a 2.3.1 del 2-dic (run 46975431507) no corrió ningún paso:
+    # GitHub la anotó «The job was not acquired by Runner of type hosted even after multiple attempts»
+    # y la canceló a los 15 min. Del 19-nov al 2-dic pasó en 11 jobs `xcode-27` de 640 runs (build y
+    # las tres tandas, en PR y pushes). Las tandas estaban equilibradas (pure-logic 11-23,5 min, la 2
+    # nunca la más pesada) y lejos de sus topes: ni re-repartir ni subir topes lo evita. Se reconoce
+    # por la anotación del job (`gh api repos/<repo>/check-runs/<job>/annotations`) y por `steps: []`.
+    # Hoy se relanza a mano (`gh run rerun <run> --failed`); el relanzamiento solo está propuesto aparte.
     timeout-minutes: 75
     strategy:
       # Una tanda que falla no cancela las otras: sus rojos también tienen que salir.

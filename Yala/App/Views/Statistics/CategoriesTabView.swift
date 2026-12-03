@@ -204,6 +204,18 @@ struct CategoriesTabView: View {
         viewModel.selectedTransactionNatures == [.income]
     }
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         scrollBody
             .navigationDestination(item: $openCategoryDetail) { route in categoryDetailDestination(route) }
@@ -306,7 +318,7 @@ struct CategoriesTabView: View {
                 if hasNoData {
                     YalaEmptyState(
                         icon: "chart.pie",
-                        title: L10n.Empty.noData
+                        title: expensesOnlyAwareEmptyTitle(L10n.Empty.noData)
                     )
                     .padding(.top, DS.Spacing.xxxxl)
                 } else {

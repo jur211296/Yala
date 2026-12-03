@@ -208,7 +208,9 @@ struct ScheduledPaymentsListView: View {
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)
                     .accessibilityIdentifier("scheduled_hero_paid_of")
-                    Text(L10n.UXL10.heroScope)
+                    // Con «Solo gastos» no se habla de ingresos: «Sin pagos pausados» (lote E de la auditoría 2.4).
+                    Text(SoloGastosPulidoLogic.scheduledHeroScope(
+                        isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode))
                         .font(DS.Typography.captionSmall)
                         .foregroundStyle(.secondary)
                 }
@@ -386,7 +388,8 @@ struct ScheduledPaymentsListView: View {
     }
 
     private func timelineAmount(_ summary: ScheduledPaymentSummary, state: ScheduledPaymentRowState) -> some View {
-        Text(ScheduledPaymentRowView.amountText(summary, appPreferences: appPreferences))
+        Text(ScheduledPaymentRowView.amountText(
+            summary, appPreferences: appPreferences, isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode))
             .font(DS.Typography.label)
             .foregroundStyle(ScheduledPaymentRowView.amountColor(state: state, isIncome: summary.payment.isIncome))
             .lineLimit(1)

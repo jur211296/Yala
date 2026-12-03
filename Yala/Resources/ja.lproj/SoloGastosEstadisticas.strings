@@ -1,0 +1,11 @@
+/*
+  SoloGastosEstadisticas.strings
+  Yala
+
+  «Solo gastos» en Estadísticas sin gastos que enseñar (lote C de la auditoría «Solo gastos», 2026-12): el hero de
+  las cuatro pestañas, su cuerpo vacío y el vacío de Registros. Tabla propia, leída con el idioma de la app
+  (`SoloGastosEstadisticasText`).
+*/
+
+"soloGastosEstadisticas.noExpensesYet" = "まだ支出はありません";
+"soloGastosEstadisticas.noExpensesInPeriod" = "この期間の支出はありません";
