@@ -135,6 +135,8 @@ export interface DraftPayload {
   amount: number;
   currency: string | null;
   merchant: string | null;
+  /** El nombre comercial limpio (capa de IA liviana, 2.3.1). Ausente en lo encolado antes: la app usa `merchant`. */
+  merchant_name?: string | null;
   date: string | null;
   bank: string | null;
   account_last4: string | null;

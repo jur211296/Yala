@@ -98,6 +98,29 @@ final class BankEmailGuideUITests: XCTestCase {
         XCTAssertFalse(app.buttons["step_guide_reopen_1"].exists, "El paso 2 debía volver a pendiente.")
     }
 
+    /// Card «Reenvío desde Gmail» (2.3.1): el paso de agregar la dirección dice, con su aviso propio y a la vista, que
+    /// «Reenviar una copia del correo entrante» manda TODO el correo a Yala, no solo el del banco.
+    func test_gmailGuide_addStepWarnsThatGmailForwardsAllYourEmail() {
+        let app = launchAndOpenBankEmail(extra: ["-stepGuide.progress.bankEmailGmail", "1"])
+        app.buttons["bank_email_provider_gmail"].tap()
+        assertProgress("Paso 2 de 5", in: app)
+        let warning = app.descendants(matching: .any)["bank_email_gmail_forwards_everything"]
+        XCTAssertTrue(warning.waitForExistence(timeout: 5), "El paso 2 no avisa de que Gmail reenvía todo el correo.")
+        XCTAssertTrue(warning.label.contains("todo tu correo"), "El aviso no dice que va todo el correo: «\(warning.label)».")
+        XCTAssertTrue(warning.label.contains("no solo el de tu banco"), "El aviso no lo separa del banco: «\(warning.label)».")
+        // Va bajo el texto del paso, junto al botón que abre Gmail: se baja hasta él para la captura.
+        let window = app.windows.firstMatch.frame
+        var swipes = 0
+        while warning.frame.maxY > window.maxY - window.height * 0.25, swipes < 6 {
+            app.swipeUp()
+            swipes += 1
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "gmail-aviso-reenvia-todo"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     func test_outlookGuide_isARuleInThreeSteps() {
         let app = launchAndOpenBankEmail()
         app.buttons["bank_email_provider_outlook"].tap()

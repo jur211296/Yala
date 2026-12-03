@@ -19,7 +19,10 @@ import Foundation
 enum BankEmailDraftLogic {
 
     struct DraftFields: Equatable {
+        /// La descripción: el nombre limpio de la lectura si lo dio (2.3.1); si no, el comercio tal como vino.
         let note: String
+        /// El comercio tal como vino en el aviso («APPLE.COM/BILL»). Lo aprendido antes de 2.3.1 está con este nombre.
+        var rawMerchant: String = ""
         let amount: Double
         let date: Date
         let currencyCode: String?
@@ -33,6 +36,7 @@ enum BankEmailDraftLogic {
         let magnitude = abs(dto.amount)
         let signed = dto.kind == "income" ? magnitude : -magnitude
         let merchant = dto.merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let clean = BandejaIALogica.nombreValido(dto.merchantName)
         let bank = dto.bank?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         let last4 = dto.accountLast4 ?? ""
 
@@ -40,7 +44,8 @@ enum BankEmailDraftLogic {
         let evidenceParts = [bank, last4.isEmpty ? "" : "****\(last4)"].filter { !$0.isEmpty }
 
         return DraftFields(
-            note: merchant,
+            note: merchant.isEmpty ? "" : (clean ?? merchant),
+            rawMerchant: merchant,
             amount: signed,
             date: date(from: dto.date, receivedAtMs: dto.receivedAtMs, calendar: calendar),
             currencyCode: dto.currency.map { $0.uppercased() }.flatMap { $0.count == 3 ? $0 : nil },

@@ -147,6 +147,7 @@ export async function processIncomingMail(msg: IncomingMail, env: Env, deps: Mai
     amount: r.amount,
     currency: r.currency,
     merchant: r.merchant,
+    merchant_name: r.merchantName,
     date: r.date,
     bank: r.bank,
     account_last4: r.accountLast4,

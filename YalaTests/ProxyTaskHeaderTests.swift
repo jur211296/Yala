@@ -111,7 +111,7 @@ struct ProxyTaskHeaderTests {
             #expect(line.contains("category: \"\(task.category.rawValue)\""), "\(task.rawValue): el cubo de la app no es el del gateway")
             #expect(!line.contains("deducedOnly"), "\(task.rawValue) solo la deduce el gateway: con cabecera se ignoraría")
         }
-        #expect(ProxyTask.allCases.count == 16)
+        #expect(ProxyTask.allCases.count == 17)
     }
 
     @Test("cada tarea sale por el SDK con su X-Yala-Task, su cubo y el token")
@@ -379,6 +379,7 @@ struct ProxyTaskHeaderTests {
             ("Yala/Services/AntExpensesAIService.swift", "func generate(", ".insightsAnts"),
             ("Yala/App/Services/ReceiptSplitService.swift", "func readPhoto(", ".receiptPhoto"),
             ("Yala/App/Services/ReceiptSplitService.swift", "func readNote(", ".receiptVoice"),
+            ("Yala/App/Services/BandejaIAServicio.swift", "static func pedir(", ".inboxEnrich"),
         ]
         for item in expected {
             let source = try String(contentsOf: repoURL(item.file), encoding: .utf8)

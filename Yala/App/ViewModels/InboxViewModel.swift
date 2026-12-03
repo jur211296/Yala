@@ -150,12 +150,19 @@ final class InboxViewModel {
             var targets = InboxPlannedTargets(pending: readable, context: context, calendar: calendar)
             let all = targets.all()
             let answered = InboxPlannedDistinct.pairs(distinctDefaults)
+            // Capa de IA liviana (2.3.1): el planificado que la IA dijo que es cada cargo, como mucho una pregunta.
+            let byAI = BandejaIAParejas.todas(distinctDefaults)
+            var aiPairs: [Int: UUID] = [:]
+            for (index, draft) in drafts.enumerated() {
+                if let paymentID = byAI[BandejaIAParejas.clave(of: draft)] { aiPairs[index] = paymentID }
+            }
             let questions = BandejaPlanificadoMatchLogic.questions(
                 arrivals: arrivals, planned: all.map(\.planned),
                 excluded: { index, paymentID in
                     answered.contains(InboxPlannedDistinct.pairKey(
                         draftKey: InboxSameExpenseDistinct.draftKey(of: drafts[index]), paymentID: paymentID))
                 },
+                aiPairs: aiPairs,
                 rates: InboxArrivalJoin.appRates(), calendar: calendar)
             for question in questions {
                 guard let target = all.first(where: { $0.planned.paymentID == question.paymentID }) else { continue }

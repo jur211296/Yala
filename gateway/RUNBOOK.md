@@ -19,6 +19,18 @@ OK de producción de Jürgen, 21-nov 08:39). No es un pendiente: es la marcha at
   y `chat.explore` en `yala_ai_usage` (tokens y estado). Medido en staging: ~3.750 tokens de entrada (2.200 de caché) y
   ~60 de salida por pregunta, ≈ 0,0002 USD, ~4 s.
 
+**Pendiente (2026-12-02, rama 2.3.1): la capa de IA liviana de la Bandeja** (lote L10). Dos cosas, sin migración de D1:
+- **La lectura del correo devuelve `merchant_name`** (`src/mail/read.ts`): el nombre limpio va a la descripción del
+  borrador y al aviso push. Sin interruptor: es la misma llamada. Un Worker viejo no lo manda y la app usa `merchant`.
+- **La tarea `inbox.enrich`** (cubo `inbox`) **detrás de `BANDEJA_IA`**: `on` en staging, `off` en producción. Desplegar
+  staging deja la capa viva para Yala Dev; producción puede desplegarse con ella apagada (403 `yala_feature_off`).
+- **Encenderla en producción (lote Legal, cuando la política publicada en `1.0` diga qué viaja):** `BANDEJA_IA = "on"` en
+  `[env.production.vars]` (rompe `config.test.ts` a propósito: cámbialo en el mismo commit) y despliegue, o la variable
+  sola por la API de ajustes del Worker como `chat.explore`. La app la lee de `/config` en su siguiente refresco (6 h
+  como mínimo). Apagarla es la misma llamada con `"off"`: el gateway corta al instante.
+- **Comprobar:** `curl -s https://yala-gateway-staging.misty-surf-6866.workers.dev/config | jq .ai.bandejaIA` → `true`;
+  en producción → `false`. Y en `yala_ai_usage`, filas `inbox.enrich` con ~700 tokens de entrada y ~70 de salida.
+
 **Pendiente (2026-11-26, rama 2.3): Grupos v4, la marca de persona** (lote 1 de Compartido). El manifest de Grupos
 pasa a v4 con `split_groups.is_person`. **Antes de desplegar este Worker en un entorno, su base tiene que tener la columna**
 (`bash qa/cloud/g37_01-remote.sh <entorno> apply`; staging ya la tiene, producción no). Si no, el Merkle de Grupos de los

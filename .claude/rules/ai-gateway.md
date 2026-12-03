@@ -313,3 +313,30 @@ toca sin reabrirlo:
   reintente. El código de Gmail no pasa por la IA ni gasta, y no deja fila de uso.
 - **El correo no se guarda nunca**: ni cuerpo, ni asunto, ni remitente; ni en D1, ni en los logs (`[mail] outcome=…`),
   ni en la fila de uso (test). Lo que la política promete (sección 6 y «Conservación» de la web) depende de esto.
+
+## La capa de IA liviana de la Bandeja (`inbox.enrich`, 2.3.1, lote L10)
+
+Lo que llega por Apple Pay, el aviso o el correo del banco pasa, tras guardarse, por una llamada corta
+(`BandejaIAServicio` → `BandejaIALogica`): nombre limpio, subcategoría y cuenta de las listas de la persona y con qué
+planificado cercano se junta. Cinco cosas que no se tocan sin reabrirlo con Jürgen:
+
+- **Detrás del interruptor `BANDEJA_IA`** (`wrangler.toml`: `on` en staging, `off` en producción; `/config` →
+  `ai.bandejaIA`; `BandejaIAInterruptor`, fail-closed). Encendida manda a la IA el cargo de Apple Pay o del aviso y los
+  planificados cercanos (nombre, importe, fecha, nombre de la cuenta), que la política de privacidad aún no nombra: la
+  enciende el lote Legal al publicarla. Apagada, la app no manda nada y el gateway contesta 403 `yala_feature_off` sin
+  cuota ni modelo. `config.test.ts` se pone rojo si cambia el valor de producción.
+- **Gratis para todos con cupo diario** (cubo `inbox`: Free 40, Pro 200; criterio de precios del 29-nov). No gasta la
+  prueba de voz ni de foto. Encendida, sustituye a la sugerencia de Pro de Apple Pay (`ApplePayIASugerencia`), que queda
+  como camino con la capa apagada.
+- **La IA nunca une sola.** Su pareja se apunta en `BandejaIAParejas` (solo este teléfono; lo borra «Vaciar datos») y
+  entra por `aiPairs` en `BandejaPlanificadoMatchLogic.questions`: sube a «se pregunta» el planificado que eligió y, para
+  ese cargo, retira lo que solo casaba por nombre. Nunca a fuerte; un alias aprendido no lo toca. Es el punto de enganche
+  del lote de emparejar (L09).
+- **Solo rellena lo vacío**, con las reglas de `AvisoBancoIALogica` (confianza ≥ 0,5, marca «Sugerido»): la cuenta solo
+  si una palabra de su nombre está en el medio de pago; la descripción solo si la persona no la tocó. El correo del banco
+  limpia el nombre en su propia lectura (`merchant_name` de `mail/read.ts`, sin coste nuevo ni interruptor) y solo pide
+  la capa si hay planificados cerca. La memoria de comercios del correo se busca con el limpio y, si no da nada, con el
+  original (lo aprendido antes de 2.3.1).
+- **El banco mide con los casos de `bench/cases/inbox.enrich.json`**, y su «antes» (`reglas`) lo fija
+  `BandejaIABancoCasosTests` con la regla real. El mensaje de sistema se lee del Swift (`static let sistema = """`); el
+  del usuario lo replica `bench/lib/bandejaIA.ts`: si cambias `BandejaIALogica.peticion`, cambia la réplica.

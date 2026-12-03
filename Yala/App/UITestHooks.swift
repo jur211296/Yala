@@ -846,6 +846,16 @@ final class UITestHooks {
     /// nada: los cargos entran por la unión de producción (`InboxArrivalJoin`).
     nonisolated static var seedInboxPlannedMatch: Bool { hasArg("-uitest-inbox-planned-match") }
 
+    /// `-uitest-bandeja-ia-apple`: la semilla de borradores añade Apple One (−14,58) e iCloud (−12,76), fijos y que vencen
+    /// hoy, y dos cargos de Apple Pay «APPLE.COM/BILL» de −14,80 y −12,72 (el caso de la card de la capa de IA liviana,
+    /// 2-dic-2026). No decide nada: los cargos entran por la unión de producción.
+    nonisolated static var seedBandejaIAApple: Bool { hasArg("-uitest-bandeja-ia-apple") }
+
+    /// `-uitest-bandeja-ia`: enciende la capa de IA liviana de la Bandeja sin red, con la respuesta de
+    /// `BandejaIAUITestRespuesta` (nombre limpio y la pareja de importe más parecido). Lo que hace con la respuesta es lo de
+    /// producción (`BandejaIAServicio`).
+    nonisolated static var bandejaIAFake: Bool { hasArg("-uitest-bandeja-ia") }
+
     /// «Conecta tu IA»: `-uitest-inbox-empty` deja la Bandeja sin los dos borradores de la semilla (para ver su puerta), y
     /// `-uitest-inbox-ai-drafts` los siembra como apuntados por una IA, «Claude» y «ChatGPT» (la etiqueta y el filtro
     /// «De tu IA»). Solo cambian el origen de la semilla; lo que se pinta lo decide producción.
@@ -931,6 +941,36 @@ final class UITestHooks {
             rawAmount: "S/ 18,50", merchant: merchant, savedAt: Date.now.timeIntervalSince1970
         ))
         InboundCaptureDrain.drain(context: context)
+    }
+
+    /// `-uitest-bandeja-ia-apple`: los dos cobros de Apple Pay «APPLE.COM/BILL» del caso de la card (−14,80 ayer a las
+    /// 23:50 y −12,72 hoy a la 1:00), encolados como los deja la automatización de Wallet y drenados por el helper de
+    /// siempre, que guarda, une y, con `-uitest-bandeja-ia`, lanza la capa de IA liviana. Va tras la siembra, como
+    /// `materializeApplePayPayment`.
+    @MainActor
+    static func materializeBandejaIAApple(context: ModelContext) async {
+        // La cola del App Group sobrevive a `-uitest-reset`: lo que dejó una corrida anterior se retira antes de sembrar.
+        ApplePayPendingStore.remove(keys: ApplePayPendingStore.peekAll().map(\.key))
+        let today = Calendar.current.startOfDay(for: Date.now)
+        for (amount, at) in [("S/ 14.80", today.addingTimeInterval(-10 * 60)), ("S/ 12.72", today.addingTimeInterval(60 * 60))] {
+            ApplePayPendingStore.append(ApplePayPendingExpense(
+                rawAmount: amount, merchant: "APPLE.COM/BILL", savedAt: at.timeIntervalSince1970))
+        }
+        // Recién sembrado, la importación puede no estar quieta (Apple Pay aplaza la cola) o la sesión privada no estar
+        // escrita todavía (el drenaje deja la cola en el App Group): se reintenta el drenaje, como mucho 10 s, DENTRO del
+        // arranque. Drenado después, con la app en pantalla, el aviso de los borradores nuevos cerraba la Bandeja que el
+        // XCUITest acababa de abrir (medido el 2026-12-03). La espera pregunta al propio drenaje y no repite sus gates: así
+        // esta semilla no es un lector más de la marca de sesión privada (censo de `PrivateSessionMarkTests`).
+        // `wipeArmed: false`: una prueba anterior puede dejar armado el borrado del cierre de sesión en los ajustes del
+        // simulador (`cloudSync.signOutWipeArmed`), que `-uitest-reset` no retira, y entonces el drenaje no materializa
+        // nada (medido el 2026-12-03). La semilla no cierra ninguna sesión: ese arm no es de esta prueba.
+        var creados = 0
+        for intento in 0..<20 {
+            creados = InboundCaptureDrain.drain(context: context, wipeArmed: false)
+            if creados > 0 || intento == 19 { break }
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        }
+        print("UITestHooks.materializeBandejaIAApple: \(creados) cobros a la Bandeja")
     }
 
     /// El cambio de `-uitest-group-push-change` en el primer grupo sembrado («Viaje a Cusco»), guardado y anunciado por

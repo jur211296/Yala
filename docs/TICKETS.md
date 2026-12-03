@@ -43,7 +43,7 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (247)
+## Index (250)
 
 | id | status | path |
 | 2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo | backlog | tickets/backlog/2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo.md |
@@ -52,6 +52,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | ci-rojo-2-3-1 | done | tickets/done/ci-rojo-2-3-1.md |
 | 2026-12-03-solo-gastos-lote-d-fuera-de-pantalla | qa | tickets/qa/2026-12-03-solo-gastos-lote-d-fuera-de-pantalla.md |
 | 2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard | backlog | tickets/backlog/2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard.md |
+| 2026-12-03-destrabar-pr-bandeja-ia-liviana | done | tickets/done/2026-12-03-destrabar-pr-bandeja-ia-liviana.md |
 | 2026-12-03-solo-gastos-lote-e-pulido | done | tickets/done/2026-12-03-solo-gastos-lote-e-pulido.md |
 | 2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente | backlog | tickets/backlog/2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente.md |
 | 2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo.md |
