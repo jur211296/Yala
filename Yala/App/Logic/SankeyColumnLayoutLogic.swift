@@ -13,6 +13,9 @@
 //  - No caben y hay una categoría o subcategoría elegida: las cuatro, con las subcategorías de lo elegido, y se
 //    desplaza a lo ancho como antes.
 //
+//  En «Solo gastos» no hay columna de ingresos (lote B de la auditoría «Solo gastos», 2026-12): el flujo empieza en
+//  «Gastos» y los tres casos se calculan con las columnas que quedan.
+//
 
 import CoreGraphics
 
@@ -42,18 +45,19 @@ enum SankeyColumnLayoutLogic {
     /// - Parameters:
     ///   - containerWidth: el ancho que ocupa la gráfica; `0` mientras no se ha medido.
     ///   - hasCategorySelection: hay una categoría o subcategoría elegida (sus subcategorías ya dicen algo).
-    static func columns(containerWidth: CGFloat, hasCategorySelection: Bool) -> Columns {
-        let all = SankeyColumn.allCases
+    ///   - showsIncome: `false` en «Solo gastos»: la columna de ingresos no se pinta ni ocupa sitio.
+    static func columns(containerWidth: CGFloat, hasCategorySelection: Bool, showsIncome: Bool = true) -> Columns {
+        let all = SankeyColumn.allCases.filter { showsIncome || $0 != .income }
         guard containerWidth > 0 else {
             return uniform(all, width: scrollingColumnWidth, stacksLabels: false)
         }
 
-        let fittedFour = fittedWidth(count: all.count, in: containerWidth)
-        if fittedFour >= minimumFittedColumnWidth {
-            return uniform(all, width: fittedFour, stacksLabels: false)
+        let fittedAll = fittedWidth(count: all.count, in: containerWidth)
+        if fittedAll >= minimumFittedColumnWidth {
+            return uniform(all, width: fittedAll, stacksLabels: false)
         }
 
-        let three: [SankeyColumn] = [.income, .pool, .expenseCategory]
+        let three: [SankeyColumn] = [.income, .pool, .expenseCategory].filter { showsIncome || $0 != .income }
         let compact = proportionalWidths(three, in: containerWidth)
         if hasCategorySelection {
             // Las cuatro, con los anchos de las tres que caben: las subcategorías de lo elegido, a un deslizamiento.
