@@ -52,7 +52,7 @@ final class BandejaIACapaLivianaUITests: XCTestCase {
 
     func test_conCapa_cadaCobroConSuPlanificado_yNombreLimpio() {
         let app = XCUIApplication()
-        app.launchForUITest(extraArguments: ["-uitest-bandeja-ia-apple", "-uitest-bandeja-ia"])
+        app.launchForUITest(extraArguments: ["-uitest-bandeja-ia-apple", "-uitest-bandeja-ia", "-uitest-ai-consent"])
         openInbox(app)
 
         // La IA contesta después de guardar: la Bandeja se recarga sola cuando llegan las dos respuestas.

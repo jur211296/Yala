@@ -4,7 +4,9 @@
 //
 //  Capa de IA liviana de la Bandeja (2.3.1), de punta a punta con la IA fingida: dos cobros de Apple Pay «APPLE.COM/BILL»
 //  entran por `ApplePayDraftService` con Apple One e iCloud planificados; la capa limpia el nombre, apunta la pareja que
-//  dice la IA y la Bandeja (`InboxViewModel`) pregunta por las dos parejas correctas. Apagada, nada cambia.
+//  dice la IA y la Bandeja (`InboxViewModel`) pregunta por las dos parejas correctas. Apagada, nada cambia. Sin el
+//  permiso de IA aceptado con su texto vigente, ninguno de los tres caminos (Apple Pay, aviso y correo del banco) llama
+//  a la IA (decisión de Jürgen del 3-dic-2026).
 //
 
 import Foundation
@@ -18,9 +20,11 @@ import Testing
 struct BandejaIAServicioTests {
 
     private let applePayDefaults: UserDefaults
+    private let bankNoticeDefaults: UserDefaults
 
     init() {
         applePayDefaults = testDefaults(suiteName: "test.bandejaIA.applePay.\(UUID().uuidString)")!
+        bankNoticeDefaults = testDefaults(suiteName: "test.bandejaIA.bankNotice.\(UUID().uuidString)")!
         iCloudSyncService.shared._testReset()
     }
 
@@ -51,8 +55,9 @@ struct BandejaIAServicioTests {
         var falla = false
     }
 
-    private func encender(_ ia: IAFingida, almacen: UserDefaults = makeIsolatedDefaults()) {
+    private func encender(_ ia: IAFingida, almacen: UserDefaults = makeIsolatedDefaults(), permiso: Bool = true) {
         BandejaIAInterruptor.forzada = true
+        BandejaIAServicio.permisoIA = { permiso }
         BandejaIAServicio.almacen = almacen
         BandejaIAServicio.transporte = { cargo, peticion in
             ia.peticiones.append(peticion)
@@ -63,6 +68,7 @@ struct BandejaIAServicioTests {
 
     private func restaurar() {
         BandejaIAInterruptor.forzada = nil
+        BandejaIAServicio.permisoIA = { AIConsentRevision.hasCurrentProcessingConsent() }
         BandejaIAServicio.almacen = .standard
         BandejaIAServicio.transporte = { _, peticion in try await BandejaIAServicio.pedir(peticion) }
     }
@@ -217,5 +223,75 @@ struct BandejaIAServicioTests {
         #expect(BandejaIAParejas.todas(defaults) == ["applePay@1": b, "emailAlert@2": a])
         DataWipeService.removeRowDerivedKeys(from: defaults)
         #expect(BandejaIAParejas.todas(defaults).isEmpty)
+    }
+
+    // MARK: - El permiso de IA (decisión de Jürgen, 3-dic-2026)
+
+    enum Camino: String, CaseIterable, CustomTestStringConvertible {
+        case applePay, avisoBanco, correoBanco
+        var testDescription: String { rawValue }
+    }
+
+    /// Hace llegar un cargo por `camino` con Apple One e iCloud planificados y devuelve cuántas veces se llamó a la IA.
+    private func llamadas(por camino: Camino, permiso: Bool) async throws -> Int {
+        let context = try makeTestContext()
+        let ia = IAFingida()
+        encender(ia, permiso: permiso)
+        defer { restaurar() }
+        _ = try appleOneEiCloud(context)
+
+        switch camino {
+        case .applePay:
+            #expect(applePay("$14.80", at: dic(1, 23, 50), context: context) == 1)
+        case .avisoBanco:
+            let text = "Consumo con tu tarjeta\nRealizaste un consumo de S/ 12.50 con tu Tarjeta de Débito BCP ****4417 en TAMBO+ MIRAFLORES."
+            let reading = try #require(BankNoticeParser.read(text, bankHint: .bcp))
+            BankNoticePendingStore.append(
+                BankNoticePendingEntry(rawText: text, bank: .bcp, reading: reading, receivedAt: dic(2).timeIntervalSince1970),
+                defaults: bankNoticeDefaults)
+            #expect(BankNoticeDraftService.processPending(
+                context: context, pendingStoreDefaults: bankNoticeDefaults, importQuiescent: true) == 1)
+        case .correoBanco:
+            let json: [String: Any] = [
+                "id": UUID().uuidString.lowercased(), "received_at_ms": dic(2).timeIntervalSince1970 * 1000,
+                "kind": "expense", "amount": 14.8, "currency": "USD", "merchant": "APPLE.COM/BILL",
+                "date": "2026-12-02", "bank": "BCP", "account_last4": "4321",
+            ]
+            let dto = try JSONDecoder().decode(BankEmailDraftDTO.self, from: JSONSerialization.data(withJSONObject: json))
+            #expect(BankEmailDraftService.materialize([dto], context: context, defaults: makeIsolatedDefaults()) == 1)
+        }
+        await BandejaIAServicio.ultimaTanda?.value
+        return ia.peticiones.count
+    }
+
+    @Test("Sin el permiso de IA no sale nada a la IA, por ningún camino", arguments: Camino.allCases)
+    func sinPermiso_ceroLlamadas(_ camino: Camino) async throws {
+        #expect(try await llamadas(por: camino, permiso: false) == 0)
+    }
+
+    @Test("Con el permiso de IA, cada camino llama a la IA", arguments: Camino.allCases)
+    func conPermiso_llama(_ camino: Camino) async throws {
+        #expect(try await llamadas(por: camino, permiso: true) == 1)
+    }
+
+    @Test("Sin el permiso, Apple Pay no cae en la sugerencia de 2.3: la capa lo toma y el borrador queda como llegó")
+    func sinPermiso_applePayQuedaComoLlego() async throws {
+        let context = try makeTestContext()
+        let ia = IAFingida()
+        encender(ia, permiso: false)
+        defer { restaurar() }
+        let draft = InboxDraft(note: "APPLE.COM/BILL", amount: -14.80, date: dic(1), sourceType: .applePay,
+                               evidence: "APPLE.COM/BILL", status: .pending)
+        context.insert(draft)
+        try context.save()
+        let pendiente = BandejaIAServicio.Pendiente(draft: draft, via: .applePay, comercio: "APPLE.COM/BILL",
+                                                    divisa: "USD", medioDePago: nil)
+
+        #expect(BandejaIAServicio.lanzar([pendiente], context: context), "sin permiso la capa toma el cargo y no hace nada")
+        await BandejaIAServicio.ultimaTanda?.value
+        // Retirado entre la llegada y la llamada: `ordenar` vuelve a mirarlo.
+        #expect(await BandejaIAServicio.ordenar(pendiente, context: context) == false)
+        #expect(ia.peticiones.isEmpty)
+        #expect(draft.note == "APPLE.COM/BILL")
     }
 }

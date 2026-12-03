@@ -11,6 +11,9 @@
 //  `BandejaIAParejas` y la Bandeja la convierte en «¿Es tu pago X?».
 //
 //  Sin interruptor (`BandejaIAInterruptor`), sin red o con la IA caída, no pasa nada: siguen las reglas de siempre.
+//  Sin el permiso de IA aceptado con su texto vigente (`AIConsentRevision.hasCurrentProcessingConsent`, decisión de
+//  Jürgen del 3-dic-2026, como la sugerencia de Apple Pay) no sale nada a la IA por ningún camino: el borrador se queda
+//  con la lectura local, sin emparejar ni sugerir.
 //
 
 import Foundation
@@ -41,11 +44,17 @@ enum BandejaIAServicio {
             return try await pedir(peticion)
         }
 
+    /// ¿Aceptó la persona el permiso de IA con el texto vigente? Sustituible en los tests (mismo nombre y misma lectura
+    /// que `ApplePayIASugerencia.permisoIA`).
+    static var permisoIA: @MainActor () -> Bool = { AIConsentRevision.hasCurrentProcessingConsent() }
+
     /// ¿Toma la capa estos borradores? Con el interruptor apagado devuelve `false` y quien llama sigue con lo de antes.
+    /// Sin el permiso de IA los toma y no hace nada (`true`): así Apple Pay tampoco cae en la sugerencia de 2.3, que
+    /// también habla con la IA. El borrador se queda con la lectura local.
     @discardableResult
     static func lanzar(_ pendientes: [Pendiente], context: ModelContext) -> Bool {
         guard BandejaIAInterruptor.encendida else { return false }
-        guard !pendientes.isEmpty else { return true }
+        guard !pendientes.isEmpty, permisoIA() else { return true }
         let previa = ultimaTanda
         ultimaTanda = Task { @MainActor in
             // En serie también entre tandas: dos llegadas seguidas no piden a la vez por el mismo planificado.
@@ -72,6 +81,8 @@ enum BandejaIAServicio {
 
     /// Un cargo: pide, valida y aplica. `true` si cambió el borrador o apuntó una pareja.
     static func ordenar(_ p: Pendiente, context: ModelContext, now: Date = .now) async -> Bool {
+        // El permiso se vuelve a mirar aquí: entre la llegada y la llamada la persona pudo retirarlo.
+        guard permisoIA() else { return false }
         guard !p.draft.isDeleted, p.draft.modelContext != nil, p.draft.status == .pending,
               let amount = p.draft.amount else { return false }
 
