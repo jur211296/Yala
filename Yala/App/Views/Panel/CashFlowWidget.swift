@@ -446,7 +446,10 @@ struct CashFlowWidget: View {
     /// Copies the visual pattern of the `.medium` layout but without the side labels,
     /// so the compact card stays readable.
     private var smallSummaryBars: some View {
-        let maxVal = max(summary.totalIncome, summary.totalExpense)
+        // Con «Solo gastos» los ingresos no se ven: la escala es solo el gasto y su barra va entera (C4, lote A 2.4).
+        let maxVal = CashFlowBarScale.maximum(
+            income: summary.totalIncome, expense: summary.totalExpense, isExpensesOnlyMode: isExpensesOnlyMode
+        )
 
         return VStack(spacing: DS.Spacing.sm) {
             if !isExpensesOnlyMode {
@@ -922,8 +925,11 @@ struct CashFlowWidget: View {
             // Small & Medium - Summary Layout (With Bars)
             VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                 // Bars Section
-                // Calculate max value for normalization
-                let maxVal = max(summary.totalIncome, summary.totalExpense)
+                // Calculate max value for normalization. Con «Solo gastos», contra el gasto solo: los ingresos ocultos
+                // dejaban la barra de gastos a medias (C4, lote A 2.4).
+                let maxVal = CashFlowBarScale.maximum(
+                    income: summary.totalIncome, expense: summary.totalExpense, isExpensesOnlyMode: isExpensesOnlyMode
+                )
 
                 VStack(spacing: DS.Spacing.md) {
                     // Income Group (hidden in expenses-only mode)

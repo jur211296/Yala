@@ -43,9 +43,13 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (237)
+## Index (241)
 
 | id | status | path |
+| 2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo.md |
+| 2026-12-03-solo-gastos-editar-cuenta-otras-divisas | backlog | tickets/backlog/2026-12-03-solo-gastos-editar-cuenta-otras-divisas.md |
+| 2026-12-03-solo-gastos-lote-a-cuentas-sin-saldos | done | tickets/done/2026-12-03-solo-gastos-lote-a-cuentas-sin-saldos.md |
+| 2026-12-03-solo-gastos-primeros-pasos-pregunta-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-primeros-pasos-pregunta-el-saldo.md |
 | 2026-12-02-fluidez-panel-y-scroll | qa | tickets/qa/2026-12-02-fluidez-panel-y-scroll.md |
 | 2026-12-02-xcuitest-esperas-de-60s-tras-escribir-el-monto | backlog | tickets/backlog/2026-12-02-xcuitest-esperas-de-60s-tras-escribir-el-monto.md |
 | 2026-12-02-analisis-flotante-vs-botones-hero | backlog | tickets/backlog/2026-12-02-analisis-flotante-vs-botones-hero.md |

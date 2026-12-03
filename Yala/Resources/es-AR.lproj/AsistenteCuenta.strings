@@ -29,3 +29,13 @@
 "asistenteCuenta.summary.payment" = "Día de pago";
 "asistenteCuenta.summary.reminder" = "Recordatorio";
 "asistenteCuenta.summary.day" = "Día %d";
+
+/* «Solo gastos»: crear y editar una cuenta sin saldos (lote A de la auditoría 2.4). */
+"asistenteCuenta.currency.subtitleExpensesOnly" = "Es la moneda en la que anotás sus gastos.";
+"asistenteCuenta.expensesOnly.spentToDate" = "Gastado hasta hoy";
+"asistenteCuenta.expensesOnly.sinceThisMonth" = "Desde el %1$@ · Este mes: %2$@";
+"asistenteCuenta.expensesOnly.addMissing" = "Agregar un gasto que faltó";
+"asistenteCuenta.expensesOnly.perDay" = "Gasto por día";
+"asistenteCuenta.expensesOnly.perWeek" = "Gasto por semana";
+"asistenteCuenta.expensesOnly.perMonth" = "Gasto por mes";
+"asistenteCuenta.expensesOnly.perYear" = "Gasto por año";

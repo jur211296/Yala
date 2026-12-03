@@ -29,3 +29,13 @@
 "asistenteCuenta.summary.payment" = "支払日";
 "asistenteCuenta.summary.reminder" = "リマインダー";
 "asistenteCuenta.summary.day" = "%d日";
+
+/* «Solo gastos»: crear y editar una cuenta sin saldos (lote A de la auditoría 2.4). */
+"asistenteCuenta.currency.subtitleExpensesOnly" = "支出を記録する通貨です。";
+"asistenteCuenta.expensesOnly.spentToDate" = "これまでの支出";
+"asistenteCuenta.expensesOnly.sinceThisMonth" = "%1$@から · 今月: %2$@";
+"asistenteCuenta.expensesOnly.addMissing" = "記録し忘れた支出を追加";
+"asistenteCuenta.expensesOnly.perDay" = "日ごとの支出";
+"asistenteCuenta.expensesOnly.perWeek" = "週ごとの支出";
+"asistenteCuenta.expensesOnly.perMonth" = "月ごとの支出";
+"asistenteCuenta.expensesOnly.perYear" = "年ごとの支出";

@@ -39,6 +39,8 @@ final class AsistenteCuentaEstado {
     var avisosPermitidos = false
     /// Los nombres de las cuentas que ya existen: el nombre no puede repetir uno.
     private(set) var nombresExistentes: [String] = []
+    /// «Solo gastos» activo: sin la pregunta del saldo. Lo pone quien presenta la hoja; `empezar` no lo toca.
+    var soloGastos = false
     /// Ya se empezó para esta presentación: la hoja no vuelve a empezar si su contenido se rehace.
     private(set) var empezado = false
 
@@ -76,7 +78,7 @@ final class AsistenteCuentaEstado {
         return abs(AmountInputHelper.parseDecimal(limpio))
     }
 
-    var pasos: [Logica.Paso] { Logica.pasos(tipo: tipo, diaDePago: diaDePago) }
+    var pasos: [Logica.Paso] { Logica.pasos(tipo: tipo, diaDePago: diaDePago, soloGastos: soloGastos) }
 
     var respuestas: Logica.Respuestas {
         Logica.Respuestas(tipo: tipo, moneda: moneda, nombre: nombre, saldo: saldo, saldoNegativo: saldoNegativo,
@@ -113,7 +115,8 @@ final class AsistenteCuentaEstado {
 
     /// El saldo ya se contestó con «Siguiente», o se escribió algo en su pregunta.
     var saldoRespondido: Bool {
-        navegador.respondidos.contains(.saldo) || !saldoTexto.trimmingCharacters(in: .whitespaces).isEmpty
+        guard !soloGastos else { return false }
+        return navegador.respondidos.contains(.saldo) || !saldoTexto.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// «Usar formulario»: con algo respondido pasa lo respondido; sin nada, el formulario vacío de siempre.
