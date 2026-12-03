@@ -5,7 +5,7 @@ priority: medium
 area: groups
 created: 2026-12-03
 updated: 2026-12-03
-source: hallazgos de cierres aprobados por Jürgen el 3-dic para 2.3.1 (card tablero-hallazgos-de-cierres-lote-a-guardado; el punto que queda fuera: tickets/backlog/2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo.md)
+source: hallazgos de cierres aprobados por Jürgen el 3-dic para 2.3.1 (card tablero-hallazgos-de-cierres-lote-a-guardados-qu-1mja; el punto que queda fuera: tickets/backlog/2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo.md)
 ---
 
 # Lote A de hallazgos de 2.3.1: guardados que pierden o ensucian datos en Grupos y la Bandeja
