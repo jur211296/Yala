@@ -170,3 +170,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [«Reabre Yala» en el iPhone pide reinstalar](reference_reabre_yala_en_el_iphone_pide_reinstalar.md) — tras cerrar sesión no sale; devicectl uninstall+install; región es-ES = «ticket».
 - [El revisor pide más interfaz que el tope](feedback_tope_de_interfaz_por_el_revisor.md) — 2-dic: Jürgen las quiere corridas aunque pase del tope; preguntar y anotarlo.
 - [«Solo gastos» a mano contamina la suite unit](feedback_solo_gastos_a_mano_contamina_la_suite_unit.md) — 18 rojos de ingresos tras capturas con -uitest-expenses-only; -uitest-reset antes.
+- [Selectores del gate miden contra 2.3](reference_selectores_del_gate_comparan_contra_2_3.md) — lote de 2.3.1/2.4: `--base origin/<rama>` en interfaz y checklist; el choque de turno_merge, contra tu diff.
