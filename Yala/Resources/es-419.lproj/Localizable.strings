@@ -8745,6 +8745,7 @@
 "receiptSplit.review.extrasFooter" = "No se reparten solos. Elige cómo entra cada uno, o añade una propina.";
 "receiptSplit.review.perPerson" = "A cada uno";
 "receiptSplit.review.everyone" = "Entre todos";
+"receiptSplit.review.participants" = "Entre los que participan";
 "receiptSplit.review.whoHadIt" = "Quién comió esto";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Usar este reparto";

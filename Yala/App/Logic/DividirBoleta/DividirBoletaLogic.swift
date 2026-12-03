@@ -4,7 +4,7 @@
 //
 //  Dividir una boleta sin crear grupo (maqueta 1A, decisión de Jürgen del 26-nov-2026). Las personas se escriben al vuelo
 //  y no se guardan: son valores (`DividirBoletaPerson`), no `SplitMember`. El cálculo es el de Grupos
-//  (`ReceiptSplitLogic`, céntimos enteros, el céntimo que sobra al primero) y aquí solo se suma lo que A añade:
+//  (`ReceiptSplitLogic`, céntimos enteros, el céntimo que sobra rota entre las personas) y aquí solo se suma lo que A añade:
 //
 //  - «Por igual» reparte todas las líneas de consumo entre todos, se lea lo que se lea de la frase.
 //  - Quién pagó: lo que cada uno le debe a esa persona. Si pagó otra, mi parte es lo que yo le debo.
@@ -32,7 +32,7 @@ nonisolated struct DividirBoletaPerson: Identifiable, Equatable, Hashable, Senda
 
 /// Cómo se reparte la boleta.
 nonisolated enum DividirBoletaMode: String, CaseIterable, Sendable {
-    /// Todo entre todos, a partes iguales (con el céntimo que sobra a los primeros).
+    /// Todo entre todos, a partes iguales (el céntimo que sobra rota entre las personas).
     case equal
     /// Cada línea a quien la comió; sin nadie, entre todas las personas de la boleta.
     case byLines
@@ -187,9 +187,12 @@ nonisolated enum DividirBoletaLogic {
         let diners = ReceiptSplitLogic.diners(lines, memberIDs: ids, everyone: everyone)
         var result: [String: [Part]] = [:]
         var consumed: [String: Int] = [:]
+        // El céntimo que sobra rota igual que en `ReceiptSplitLogic.shares`: mismo orden de líneas, mismo contador.
+        var leftovers: [String: Int] = [:]
         for line in lines where !line.kind.isExtra {
             let payers = ReceiptSplitLogic.payers(of: line, diners: diners, memberIDs: ids)
-            for (id, part) in zip(payers, ReceiptSplitLogic.evenSplit(ReceiptSplitLogic.cents(line.amount), parts: payers.count)) {
+            let amount = ReceiptSplitLogic.cents(line.amount)
+            for (id, part) in zip(payers, ReceiptSplitLogic.evenSplit(amount, among: payers, leftovers: &leftovers)) {
                 consumed[id, default: 0] += part
                 result[id, default: []].append(Part(
                     lineID: line.id, description: line.description, kind: line.kind, cents: part, sharedBy: payers.count))
@@ -207,10 +210,10 @@ nonisolated enum DividirBoletaLogic {
                 parts = ReceiptSplitLogic.proportionalSplit(value, weights: diners.map { consumed[$0] ?? 0 })
             case .equal:
                 targets = diners
-                parts = ReceiptSplitLogic.evenSplit(value, parts: diners.count)
+                parts = ReceiptSplitLogic.evenSplit(value, among: diners, leftovers: &leftovers)
             case .people:
                 targets = ids.filter { line.assignees.contains($0) }
-                parts = ReceiptSplitLogic.evenSplit(value, parts: targets.count)
+                parts = ReceiptSplitLogic.evenSplit(value, among: targets, leftovers: &leftovers)
             }
             for (id, part) in zip(targets, parts) where part != 0 {
                 result[id, default: []].append(Part(

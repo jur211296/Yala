@@ -8724,6 +8724,7 @@
 "receiptSplit.review.extrasFooter" = "Não são divididos automaticamente. Escolha como cada um entra, ou adicione uma gorjeta.";
 "receiptSplit.review.perPerson" = "Para cada um";
 "receiptSplit.review.everyone" = "Entre todos";
+"receiptSplit.review.participants" = "Entre os participantes";
 "receiptSplit.review.whoHadIt" = "Quem comeu isto";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Usar esta divisão";

@@ -8725,6 +8725,7 @@
 "receiptSplit.review.extrasFooter" = "Ils ne sont pas partagés automatiquement. Choisis comment chacun est compté, ou ajoute un pourboire.";
 "receiptSplit.review.perPerson" = "Par personne";
 "receiptSplit.review.everyone" = "Tout le monde";
+"receiptSplit.review.participants" = "Entre les participants";
 "receiptSplit.review.whoHadIt" = "Qui a pris ceci";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Utiliser ce partage";

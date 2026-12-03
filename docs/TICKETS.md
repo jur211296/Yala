@@ -615,7 +615,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | dangling-ref-pass-overwrites-a-pending-local-edit | backlog | tickets/backlog/dangling-ref-pass-overwrites-a-pending-local-edit.md |
 | dangling-ref-repair-is-lost-when-its-row-cannot-be-read | done | tickets/done/dangling-ref-repair-is-lost-when-its-row-cannot-be-read.md |
 | debounce-sync-imported-transactions | backlog | tickets/backlog/debounce-sync-imported-transactions.md |
-| debt-simplification-nondeterministic-ties | backlog | tickets/backlog/debt-simplification-nondeterministic-ties.md |
+| debt-simplification-nondeterministic-ties | done | tickets/done/debt-simplification-nondeterministic-ties.md |
 | debt-tracking | backlog | tickets/backlog/debt-tracking.md |
 | debug-panel-shows-a-counter-the-reverse-no-longer-moves | done | tickets/done/debug-panel-shows-a-counter-the-reverse-no-longer-moves.md |
 | declining-ai-consent-keeps-a-dropped-or-shared-photo-pending | backlog | tickets/backlog/declining-ai-consent-keeps-a-dropped-or-shared-photo-pending.md |
@@ -1030,7 +1030,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | iphone-large-text-sizes-break-layouts | done | tickets/done/iphone-large-text-sizes-break-layouts.md |
 | iphone-small-screens-and-safe-areas-audit | done | tickets/done/iphone-small-screens-and-safe-areas-audit.md |
 | iphone-supports-landscape-orientation | done | tickets/done/iphone-supports-landscape-orientation.md |
-| joiner-flag-residuals-cosmetic-and-service-guard | backlog | tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md |
+| joiner-flag-residuals-cosmetic-and-service-guard | done | tickets/done/joiner-flag-residuals-cosmetic-and-service-guard.md |
 | journal-unreadable-card-says-reopen-when-a-downgrade-needs-an-update | backlog | tickets/backlog/journal-unreadable-card-says-reopen-when-a-downgrade-needs-an-update.md |
 | keyboard-shortcut-command-f-uitest-goes-red-on-a-used-ipad-simulator | done | tickets/done/keyboard-shortcut-command-f-uitest-goes-red-on-a-used-ipad-simulator.md |
 | l10n-check-corre-13-de-17-tests | done | tickets/done/l10n-check-corre-13-de-17-tests.md |
@@ -1304,6 +1304,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | remote-wipe-signal-honored-by-any-session | done | tickets/done/remote-wipe-signal-honored-by-any-session.md |
 | remote-wipe-signal-is-burned-even-when-the-session-ignores-it | backlog | tickets/backlog/remote-wipe-signal-is-burned-even-when-the-session-ignores-it.md |
 | remove-device-data-row-leads-to-alerts-that-say-sign-out | done | tickets/done/remove-device-data-row-leads-to-alerts-that-say-sign-out.md |
+| removed-self-cleanup-only-if-no-active-row | backlog | tickets/backlog/removed-self-cleanup-only-if-no-active-row.md |
 | reopen-yala-mirror-off-in-place-needs-an-iphone-measurement | blocked | tickets/blocked/reopen-yala-mirror-off-in-place-needs-an-iphone-measurement.md |
 | reopen-yala-only-for-private-icloud | done | tickets/done/reopen-yala-only-for-private-icloud.md |
 | reopened-balance-calculator-reads-a-grouped-amount-as-zero | done | tickets/done/reopened-balance-calculator-reads-a-grouped-amount-as-zero.md |

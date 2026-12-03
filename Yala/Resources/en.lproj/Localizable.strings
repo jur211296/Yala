@@ -8730,6 +8730,7 @@
 "receiptSplit.review.extrasFooter" = "They aren’t split automatically. Choose how each one is shared, or add a tip.";
 "receiptSplit.review.perPerson" = "Per person";
 "receiptSplit.review.everyone" = "Everyone";
+"receiptSplit.review.participants" = "Among participants";
 "receiptSplit.review.whoHadIt" = "Who had this";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Use this split";
