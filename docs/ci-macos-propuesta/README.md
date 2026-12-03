@@ -14,7 +14,39 @@ Jürgen eligió lo recomendado el 1-dic. **Aplicadas las opciones 1 y 2**, a 0 U
 - **2 · Nocturna con `max-parallel: 4`** en las tandas de UI (antes 3).
 - **Seguimiento:** medir una semana después (hacia el 8-dic) con los mismos scripts de `medicion/`:
   consumo de macOS, cola de un PR y hora de fin de la nocturna. Card «Medir el CI de macOS una semana
-  después de aplicar push solo compila y nocturna con 4».
+  después de aplicar push solo compila y nocturna con 4» Preparado abajo, en «Medición del 8-dic».
+
+## Medición del 8-dic: preparada, pendiente (3-dic-2026)
+
+Las dos opciones entraron en `2.3` el 1-dic a las 21:20 de Lima. La semana que se compara es **del 2-dic
+00:00 al 8-dic 00:00 de Lima** (6 días completos; las cifras por día se dividen por 6). Se mide el 8-dic,
+no antes: el 3-dic solo había un día y medio de datos, y no se dan cifras parciales.
+
+Los dos scripts ya aceptan la ventana (antes llevaban el 24-nov fijo):
+
+```
+mkdir -p /tmp/medicion-8-dic && cd /tmp/medicion-8-dic
+python3 <repo>/docs/ci-macos-propuesta/medicion/bajar_runs.py 2026-12-01
+python3 <repo>/docs/ci-macos-propuesta/medicion/cifras.py 2026-12-02 2026-12-08
+```
+
+Sin argumentos, `cifras.py` repite la semana de la propuesta (24-nov al 1-dic). El resultado va a
+`medicion/cifras-2026-12-02-al-07.json` y a una tabla aquí, al lado de la de «Lo medido».
+
+**Tres cosas cambiaron a la vez, y hay que separarlas al leer:**
+
+- **Desde el 2-dic casi todo el trabajo va a `2.3.1` y `2.4`, no a `2.3`** (Apple revisa la 2.3). El push a
+  esas dos ramas corre las tres tandas de unit enteras, como `1.0`: la opción 1 solo recorta el push a `2.3`,
+  que ya casi no recibe nada. Por eso `cifras.py` saca ahora `min_macos_push_por_rama`. Si el consumo del push
+  no baja, la causa es esta, no que la opción 1 no sirva. Medido el 2-dic, como ensayo del script: 170 min de
+  push a `2.3.1` y 48 a `2.3` (un día; no es la cifra de la semana).
+- **La nocturna solo cubre `2.3`**: lo que entra en `2.3.1` y `2.4` no tiene UI nocturna. Eso baja el
+  consumo de la nocturna sin que sea mérito de `max-parallel: 4`. La hora de fin (`nocturnas` en el JSON)
+  sí dice si la opción 2 sirve.
+- **Menos PR por día** mientras se reordena el trabajo por ramas: compara colas y p90, no totales.
+
+**Criterio** (card «Medir el CI de macOS una semana después…»): si el p90 de un PR que compila sigue por
+encima de ~60 min, se le propone a Jürgen la opción 6 con las cifras.
 
 **Página visual para decidir, con un sí / no / después por opción:**
 https://claude.ai/artifact/KMLqvXT2rWpDyaF2kV2mGC (su fuente es `propuesta.html`).

@@ -1,9 +1,9 @@
 {
   "_meta": {
-    "que": "Pruebas que el CI puede rescatar al repetirlas. El rescate de una prueba que no está aquí se marca. El CI lee este fichero de origin/2.3, nunca del PR: un PR no puede meterse en cuarentena a sí mismo.",
+    "que": "Pruebas que el CI puede rescatar al repetirlas. El rescate de una prueba que no está aquí se marca. El CI lee este fichero de la RAMA BASE (la del PR; en un push o la nocturna, la propia rama), nunca del PR: un PR no puede meterse en cuarentena a sí mismo. Hasta el 2026-12-03 lo leía siempre de origin/2.3.",
     "modo": "observar",
-    "modos": "observar = el rescate fuera de lista se anota en el resumen del job y en el PR, sin poner el CI en rojo · bloquear = el rescate fuera de lista pone el paso en rojo. Pasar de uno a otro es cambiar esta línea en 2.3.",
-    "bloquearDesde": "2026-12-01",
+    "modos": "observar = el rescate fuera de lista se anota en el resumen del job y en el PR, sin poner el CI en rojo · bloquear = el rescate fuera de lista pone el paso en rojo. Pasar de uno a otro es cambiar esta línea en la rama de integración (y, el mismo día, CUARENTENA_ILEGIBLE en .github/workflows/qa.yml, para que una lista ilegible también bloquee).",
+    "bloquearDesde": "2026-12-08",
     "caducidadDias": 14,
     "caducidad": "A los caducidadDias días en la lista sin arreglo, la prueba se borra con su porqué, o sale de aquí si ya está arreglada. El CI la lista como vencida en el resumen del job; no borra nada solo.",
     "campos": "prueba (YalaTests/Suite/caso() como la nombra el .xcresult, o YalaTests/Suite para la suite entera; para la UI, YalaUITests/Suite/test_caso() o YalaUITests/Suite) · dueno · ticket · entrada (AAAA-MM-DD) · motivo",
@@ -59,6 +59,27 @@
       "ticket": "2026-12-01-ui-en-rojo-nueve-tandas-2-3",
       "entrada": "2026-12-01",
       "motivo": "Rojo en todas las nocturnas desde el 29-nov: leía el ícono de la etiqueta («Text In A Viewfinder») en vez del texto, porque los dos llevan el identificador. Ahora lee el texto. En local (iOS 27.2) el primero ya era el texto, así que el fallo del runner (iOS 27.0) no se pudo repetir. Sale el 2026-12-15, o antes si tres nocturnas seguidas la dan verde."
+    },
+    {
+      "prueba": "YalaTests/PanelVueltaSinRecalcularTests",
+      "dueno": "frank",
+      "ticket": "panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci",
+      "entrada": "2026-12-03",
+      "motivo": "24 rescates fuera de lista del 27-nov al 3-dic, en 5 de sus 6 casos y todos los días con CI; ninguno quedó rojo tras repetirlo. Suite entera porque cae por casos distintos. Sale el 2026-12-17, o antes si su arreglo mergea y una semana de CI no la rescata."
+    },
+    {
+      "prueba": "YalaTests/FotoWidgetPorEtapasTests",
+      "dueno": "frank",
+      "ticket": "foto-widget-por-etapas-test-falls-under-load",
+      "entrada": "2026-12-03",
+      "motivo": "11 rescates del 21-nov al 1-dic; el arreglo del 27-nov no bastó (volvió el 1-dic). Cuenta vueltas del hilo principal y con la máquina cargada caben menos. Suite entera: antes cayeron otros de sus 4 casos. Sale el 2026-12-17, o antes si su arreglo mergea y una semana de CI no la rescata."
+    },
+    {
+      "prueba": "YalaTests/GroupsSyncClientTests/loopThatDiesLate_doesNotStealTheNewLoopsHandle()",
+      "dueno": "frank",
+      "ticket": "groups-sync-client-loop-that-dies-late-test-rescued-in-ci",
+      "entrada": "2026-12-03",
+      "motivo": "3 rescates el 23, 27 y 30-nov; los del 27 y 30 son este caso. Solo el caso, no la suite: tiene 112. Sale el 2026-12-17, o antes si su arreglo mergea y una semana de CI no la rescata."
     }
   ]
 }
