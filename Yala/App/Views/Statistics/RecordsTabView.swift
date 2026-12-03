@@ -469,7 +469,10 @@ struct RecordsTabView: View {
 
     /// Lo gastado, con el formato de importes de la app y en negativo, como las filas: «S/ -231.40».
     private func spentText(_ spent: Double) -> String {
-        appPreferences.currency(-spent, currencyCode: defaultCurrencyCode)
+        // Con «Solo gastos», sin «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+        appPreferences.currency(
+            SoloGastosPulidoLogic.shownAmount(-spent, isExpense: true, isExpensesOnlyMode: sessionState.isExpensesOnlyMode),
+            currencyCode: defaultCurrencyCode)
     }
 
     /// «Octubre 2026»: mayúscula solo en la primera letra, como el calendario.

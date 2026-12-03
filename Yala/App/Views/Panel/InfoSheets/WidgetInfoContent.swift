@@ -92,6 +92,13 @@ extension WidgetInfoKind {
         }
     }
 
+    /// El nombre del «?» para VoiceOver. Con «Solo gastos» la tendencia es de gastos, no de saldo: «Tendencia de gastos»
+    /// (lote E de la auditoría 2.4). Los demás, y sin el modo, el título de la hoja.
+    func accessibilityTitle(isExpensesOnlyMode: Bool) -> String {
+        if isExpensesOnlyMode, self == .trend { return SoloGastosPulidoText.trendInfoTitle }
+        return title
+    }
+
     /// Alto del previewBox del sheet pedagógico, calibrado al contenido más alto
     /// del kind. Evita que el preview se apriete (pies large + leyenda lateral,
     /// tops large con 5 filas + barras) o sobre todo en widgets con stacked chart.
