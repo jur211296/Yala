@@ -6885,6 +6885,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Llévate tus registros";
 "l20d.export.subtitle" = "Un archivo para abrir en Excel o Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Incluye también los ingresos que no ves en «Solo gastos».";
 "l20d.export.periodAll" = "Todo";
 "l20d.export.periodDates" = "Fechas…";
 "l20d.export.formatExcel" = "Excel";

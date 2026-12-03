@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "Wat er deze periode in- en uitging. Tik om het in Trends te zien.";
 "widget.gallery.balance" = "Saldo";
 "widget.gallery.balance.desc" = "Wat je op je rekeningen hebt en het verloop. Tik om het Panel te zien.";
+"widget.gallery.balance.desc.expensesOnly" = "Wat je deze periode hebt uitgegeven en hoe het oploopt. Tik om het Panel te zien.";
 "widget.gallery.budgets" = "Budgetten";
 "widget.gallery.budgets.desc" = "Hoe je budgetten ervoor staan. Tik om Budgetten te zien.";
 "widget.gallery.latestRecords" = "Recente boekingen";

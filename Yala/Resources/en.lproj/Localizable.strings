@@ -7631,6 +7631,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Take your records with you";
 "l20d.export.subtitle" = "A file to open in Excel or Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Also includes the income you don't see in “Expenses only”.";
 "l20d.export.periodAll" = "All";
 "l20d.export.periodDates" = "Dates…";
 "l20d.export.formatExcel" = "Excel";

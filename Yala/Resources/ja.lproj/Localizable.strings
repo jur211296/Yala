@@ -7637,6 +7637,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "記録を持ち出す";
 "l20d.export.subtitle" = "Excel や Google スプレッドシートで開けるファイルです。";
+"l20d.export.expensesOnlyNote" = "「支出のみ」では表示されない収入も含まれます。";
 "l20d.export.periodAll" = "すべて";
 "l20d.export.periodDates" = "期間を指定…";
 "l20d.export.formatExcel" = "Excel";

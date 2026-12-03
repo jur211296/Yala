@@ -223,6 +223,16 @@ struct ExportRecordsView: View {
             Text(L10n.UXL20D.exportSubtitle)
                 .font(DS.Typography.subheadline)
                 .foregroundStyle(.secondary)
+            // «Solo gastos» esconde los ingresos, pero el archivo los lleva (lote D de la auditoría 2.4, K5): se avisa
+            // y el archivo no cambia. Se lee del singleton porque las tres hojas que abren esta pantalla no garantizan
+            // `SessionState` en el entorno.
+            if SessionState.shared.isExpensesOnlyMode {
+                Label(L10n.UXL20D.exportExpensesOnlyNote, systemImage: "info.circle")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.top, DS.Spacing.xs)
+                    .accessibilityIdentifier("export_expenses_only_note")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
