@@ -6,7 +6,7 @@ area: estadisticas
 version: "2.3.1"
 created: 2026-12-03
 updated: 2026-12-03
-card: tablero-lote-b-de-hallazgos-2-3-1-textos-y-marca-7obc
+card: tablero-hallazgos-de-cierres-lote-b-textos-y-mar-fifv
 source: hallazgos aprobados por Jürgen el 3-dic para 2.3.1 (lote B, textos y marcas)
 ---
 # Textos y marcas desfasados con «Solo gastos», la nota de salud y las tasas aproximadas
