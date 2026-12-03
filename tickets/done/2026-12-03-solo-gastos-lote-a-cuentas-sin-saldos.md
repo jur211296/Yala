@@ -25,8 +25,8 @@ card: tablero-solo-gastos-lote-a-cuentas-sin-saldos-ed-9tbd
 ## Evidencia
 
 - Capturas: `capturas/solo-gastos-cuentas/antes.png` y `despues.png`.
-- Pruebas: `YalaTests/SoloGastosCuentas` (lógica y cableado) y `YalaUITests/SoloGastosCuentas` (6 casos, cada uno
-  con su gemelo sin el modo).
+- Pruebas: `YalaTests/SoloGastosCuentas` (lógica y cableado) y `YalaUITests/SoloGastosCuentas` (7 casos, cada uno
+  con su gemelo sin el modo, más el borrador del gasto que faltó).
 
 ## Hallazgos que salieron (ticket propio)
 
