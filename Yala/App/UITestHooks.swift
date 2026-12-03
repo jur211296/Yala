@@ -1318,6 +1318,11 @@ final class UITestHooks {
     /// card jqgy: en un grupo congelado, «Saldos iniciales» se ve pero no deja guardar.
     nonisolated static var inviteeGroupFrozen: Bool { hasArg("-uitest-invitee-frozen") }
 
+    /// `-uitest-opening-balance-legacy-pair`: en `grupos-invitado`, dos saldos iniciales de la MISMA pareja y moneda (Beto
+    /// le debe a Ana), como los que quedaron de antes de la regla «uno por pareja». Para el XCUITest de la pregunta de
+    /// «Reemplazar» al añadir (hallazgo h-ccbb43d7c5, lote A de 2.3.1): tiene que nombrar los dos.
+    nonisolated static var openingBalanceLegacyPair: Bool { hasArg("-uitest-opening-balance-legacy-pair") }
+
     /// Valor de `-uitest-opening-balance-server-rejection <código>` (`yala_opening_balance_not_admin|…_locked|
     /// …_group_closed`): al abrir un grupo, deja en el buzón ese rechazo del servidor como si acabara de volver de una
     /// subida (card 6n1o). Solo pone la ENTRADA: el código pasa por `OpeningBalanceServerRejectionLogic` y el aviso,

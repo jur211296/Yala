@@ -725,6 +725,24 @@ enum DevSeedGroups {
             ))
         }
 
+        // Hallazgo h-ccbb43d7c5: dos saldos de Beto con Ana en soles, de antes de la regla «uno por pareja». El viejo primero.
+        if UITestHooks.openingBalanceLegacyPair {
+            for (amount, secondsAgo) in [(50.0, 7_200.0), (30.0, 3_600.0)] {
+                let opening = SplitExpense(
+                    groupZoneID: zoneID, amount: amount, currencyCode: "PEN",
+                    expenseDescription: L10n.Groups.OpeningBalance.entryDescription,
+                    paidByMemberID: ana.id.uuidString, splitType: "exact",
+                    isOpeningBalance: true
+                )
+                opening.createdAt = Date.now.addingTimeInterval(-secondsAgo)
+                context.insert(opening)
+                context.insert(SplitShare(
+                    expenseID: opening.id, memberID: beto.id.uuidString, amount: amount,
+                    isPaid: false, groupZoneID: zoneID
+                ))
+            }
+        }
+
         do {
             try context.save()
         } catch {

@@ -635,8 +635,10 @@ struct ChatGuidedGroupFlowCard: View {
             .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
             .disabled(isBusy)
             if state.kind == .groupOpeningBalance,
-               let replaced = ChatGuidedCreator.openingBalanceToReplace(answers, context: modelContext) {
-                Label(G.debtReplaces(money(replaced.amount, code: replaced.currencyCode)), systemImage: "arrow.triangle.2.circlepath")
+               case let replaced = ChatGuidedCreator.openingBalancesToReplace(answers, context: modelContext),
+               !replaced.isEmpty {
+                Label(G.debtReplaces(replaced.map { money($0.amount, code: $0.currencyCode) }.joined(separator: "; ")),
+                      systemImage: "arrow.triangle.2.circlepath")
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
