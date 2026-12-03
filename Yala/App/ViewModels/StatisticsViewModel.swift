@@ -379,6 +379,8 @@ final class StatisticsViewModel: Filterable {
         let searchText: String
         /// Lo oculto de cada dimensión: ocultar una cuenta, etiqueta, categoría… cambia el flujo.
         let excluded: ExcludedEntitiesKey
+        /// «Solo gastos» quita la columna de ingresos y el sobrante: cambiar el modo recalcula el flujo.
+        let expensesOnly: Bool
     }
 
     /// Los excluidos de todas las dimensiones, como clave de recálculo.
@@ -408,7 +410,8 @@ final class StatisticsViewModel: Filterable {
             needs: selectedNeeds,
             amountCondition: amountCondition,
             searchText: searchText,
-            excluded: excludedEntitiesKey
+            excluded: excludedEntitiesKey,
+            expensesOnly: SessionState.shared.isExpensesOnlyMode
         )
     }
 
@@ -770,7 +773,8 @@ final class StatisticsViewModel: Filterable {
             plannedSplit: .byKind,
             propagatePlannedToCategories: true,
             adjustment: adjustment,
-            periodIsClosed: PeriodTenseLogic.isClosed(period: detailPeriod, customRange: customDateRange)
+            periodIsClosed: PeriodTenseLogic.isClosed(period: detailPeriod, customRange: customDateRange),
+            expensesOnly: SessionState.shared.isExpensesOnlyMode
         )
         if newData != sankeyData { sankeyData = newData }
     }
