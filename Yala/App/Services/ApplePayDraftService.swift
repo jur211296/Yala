@@ -69,6 +69,9 @@ struct ApplePayDraftService {
         var createdDrafts: [InboxDraft] = []
         // Los que se quedan sin cuenta o sin categoría: con Pro, la IA propone después de guardar (2.3).
         var aiPending: [ApplePayIASugerencia.Pendiente] = []
+        // Capa de IA liviana de la Bandeja (2.3.1): nombre limpio, categoría, cuenta y pareja con un planificado, gratis
+        // para todos. Encendida, sustituye a la sugerencia de Pro de arriba.
+        var bandeja: [BandejaIAServicio.Pendiente] = []
         var arrivals: [InboxArrivalJoin.Arrival] = []
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
@@ -157,6 +160,11 @@ struct ApplePayDraftService {
                 aiPending.append(ApplePayIASugerencia.Pendiente(
                     draft: draft, tarjeta: payload.card, comercio: merchant, importe: payload.rawAmount))
             }
+            if !merchant.isEmpty {
+                bandeja.append(BandejaIAServicio.Pendiente(
+                    draft: draft, via: .applePay, comercio: merchant,
+                    divisa: parsed.ambiguousSymbol == nil ? parsed.currency : nil, medioDePago: payload.card))
+            }
             // La moneda que dijo el pago; con un `$` o `kr` sueltos, la de la cuenta que se le puso.
             arrivals.append(InboxArrivalJoin.Arrival(
                 draft: draft, currencyCode: parsed.ambiguousSymbol == nil ? parsed.currency : nil, last4: payload.card))
@@ -199,9 +207,11 @@ struct ApplePayDraftService {
         for link in linked {
             VinculosDeAvisos.apuntar(referencia: link.reference, claves: [link.key])
         }
-        // Con Pro, lo que faltó lo propone la IA (2.3, aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya
-        // no es un borrador propio: se salta.
-        ApplePayIASugerencia.lanzar(aiPending.filter { !joined.isAbsorbed($0.draft) }, context: context)
+        // La capa de IA liviana si está encendida (2.3.1); si no, con Pro, lo que faltó lo propone la IA (2.3,
+        // aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya no es un borrador propio: se salta.
+        if !BandejaIAServicio.lanzar(bandeja.filter { !joined.isAbsorbed($0.draft) }, context: context) {
+            ApplePayIASugerencia.lanzar(aiPending.filter { !joined.isAbsorbed($0.draft) }, context: context)
+        }
         return createdDrafts.count
     }
 

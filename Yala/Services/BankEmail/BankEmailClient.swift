@@ -81,6 +81,9 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
     let amount: Double
     let currency: String?
     let merchant: String?
+    /// El nombre comercial limpio que dio la lectura (capa de IA liviana, 2.3.1): «Apple» para «APPLE.COM/BILL». Ausente
+    /// en lo encolado antes y en lo de Yala web o tu IA: la descripción usa `merchant`.
+    var merchantName: String? = nil
     let date: String?
     let bank: String?
     let accountLast4: String?
@@ -105,6 +108,7 @@ nonisolated struct BankEmailDraftDTO: Decodable, Equatable, Sendable {
     enum CodingKeys: String, CodingKey {
         case id, kind, amount, currency, merchant, date, bank, source, client
         case accountKind = "account_kind"
+        case merchantName = "merchant_name"
         case suggestedSubcategory = "suggested_subcategory"
         case suggestedSubcategoryConfidence = "suggested_subcategory_confidence"
         case suggestedAccount = "suggested_account"

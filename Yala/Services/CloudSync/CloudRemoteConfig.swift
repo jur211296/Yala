@@ -55,6 +55,9 @@ nonisolated struct RemoteFlagsSnapshot: Codable, Equatable {
     /// `cloud-sign-in-cannot-choose-another-apple-id`). Optional con default: snapshots viejos decodifican a nil, y nil
     /// vale el `absentDefault` de siempre (encendido en DEV, apagado en producción).
     var appleWebSignInRolloutPercent: Int? = nil
+    /// Capa de IA liviana de la Bandeja (2.3.1, interruptor `BANDEJA_IA` del gateway). Optional con default: snapshots
+    /// viejos decodifican a nil, y nil es APAGADA (`BandejaIAInterruptor`).
+    var bandejaIA: Bool? = nil
     var fetchedAt: Date
 }
 
@@ -74,6 +77,7 @@ nonisolated struct RemoteConfigWireResponse: Codable {
 
     struct AI: Codable {
         var photoMaxEdge: Int?
+        var bandejaIA: Bool?
     }
 
     var v: Int?
@@ -403,6 +407,7 @@ final class RemoteConfigClient {
                 photoMaxEdge: wire.ai?.photoMaxEdge,
                 aiCloudExploreRolloutPercent: wire.flags?.aiCloudExploreRolloutPercent,
                 appleWebSignInRolloutPercent: wire.flags?.appleWebSignInRolloutPercent,
+                bandejaIA: wire.ai?.bandejaIA,
                 fetchedAt: now
             )
             CloudRemoteConfigStore.writeSnapshot(snapshot, defaults: defaults)

@@ -128,6 +128,26 @@ struct DevSeedDrafts {
         if UITestHooks.seedInboxPlannedMatch {
             seedPlannedMatch(account: account, subcategory: subcategory, in: context)
         }
+        if UITestHooks.seedBandejaIAApple {
+            seedBandejaIAApple(account: account, subcategory: subcategory, in: context)
+        }
+    }
+
+    /// `-uitest-bandeja-ia-apple` (capa de IA liviana, 2.3.1): Apple One (−14,58) e iCloud (−12,76), fijos y que vencen hoy.
+    /// Sus dos cobros de Apple Pay los encola y drena `UITestHooks.materializeBandejaIAApple`, tras la siembra.
+    @MainActor
+    private static func seedBandejaIAApple(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        for (name, amount) in [("Apple One", 14.58), ("iCloud", 12.76)] {
+            let payment = ScheduledPayment(
+                name: name, amount: amount, currencyCode: account.currencyCode, account: account, subcategory: subcategory,
+                nextDueDate: today, dayOfMonth: calendar.component(.day, from: today), isVariableAmount: false)
+            context.insert(payment)
+            _ = ScheduledPaymentDraftService.createDraftForOccurrence(from: payment, date: today, context: context)
+        }
+        // Los dos pagos de Apple Pay entran después de la siembra (`UITestHooks.materializeBandejaIAApple`), como el seam de
+        // la notificación de Apple Pay: drenar dentro de la siembra no materializa nada.
     }
 
     /// `-uitest-inbox-planned-match` (lote 4 de la Bandeja sin duplicados). Los cargos entran por la unión de producción.

@@ -124,6 +124,8 @@ enum BankEmailDraftService {
         let accounts = DraftBuilder.fetchActiveAccounts(context: context)
         var inserted: [InboxDraft] = []
         var arrivals: [InboxArrivalJoin.Arrival] = []
+        // Capa de IA liviana (2.3.1): los del correo, para juntarlos con un planificado cercano tras guardar.
+        var bandeja: [BandejaIAServicio.Pendiente] = []
 
         // Lo que apuntó la IA tiene su propio paso (cuenta y subcategoría por id o por nombre, y el freno contra el
         // duplicado de otro aparato). Si sus lecturas fallan, no se crea nada de la vuelta y no se confirma nada.
@@ -166,7 +168,13 @@ enum BankEmailDraftService {
                 if subcategory != nil { subcategoryConfidence = 1.0 }
             }
             if subcategory == nil, !fields.note.isEmpty {
-                switch MerchantMemoryService(modelContext: context).suggest(for: fields.note, isExpense: fields.amount < 0) {
+                let memory = MerchantMemoryService(modelContext: context)
+                var suggestion = memory.suggest(for: fields.note, isExpense: fields.amount < 0)
+                // Con el nombre limpio (2.3.1), lo aprendido antes con el comercio tal como venía sigue valiendo.
+                if case .none = suggestion, !fields.rawMerchant.isEmpty, fields.rawMerchant != fields.note {
+                    suggestion = memory.suggest(for: fields.rawMerchant, isExpense: fields.amount < 0)
+                }
+                switch suggestion {
                 case .autoAssign(let sub):
                     subcategory = sub
                     subcategoryConfidence = 0.95
@@ -210,6 +218,11 @@ enum BankEmailDraftService {
             context.insert(draft)
             inserted.append(draft)
             arrivals.append(InboxArrivalJoin.Arrival(draft: draft, currencyCode: fields.currencyCode, last4: dto.accountLast4))
+            if !fromWeb, !fields.rawMerchant.isEmpty {
+                bandeja.append(BandejaIAServicio.Pendiente(
+                    draft: draft, via: .correoBanco, comercio: fields.rawMerchant, divisa: fields.currencyCode,
+                    medioDePago: fields.accountMention))
+            }
             if !fromWeb {
                 // El id del correo es la identidad del borrador en la nube: el otro teléfono de la cuenta lo reconoce por
                 // él y limpia su aviso al resolverlo allí (`CorreoCompartido`, robustez de avisos y correo, 29-nov-2026).
@@ -241,6 +254,7 @@ enum BankEmailDraftService {
             InboxArrivalJoin.revert(joined)
             return nil
         }
+        BandejaIAServicio.lanzar(bandeja.filter { !joined.isAbsorbed($0.draft) }, context: context)
         return inserted.count
     }
 

@@ -819,6 +819,8 @@ final class AppBootstrapper {
         if uiTestActive { await applyUITestSeed(context: context) }
         // Lote P1: el paso 4 (vencidos → borradores) no corre bajo test y la siembra llega después; con el seam, corre aquí.
         if uiTestActive, UITestHooks.processDueScheduled { processDueScheduledPayments(context: context) }
+        // Capa de IA liviana de la Bandeja (2.3.1): los dos cobros de Apple Pay del caso Apple One / iCloud, tras la siembra.
+        if uiTestActive, UITestHooks.seedBandejaIAApple { await UITestHooks.materializeBandejaIAApple(context: context) }
         // Toque fingido en la notificación de Apple Pay: el pago que la notificación anuncia (los borradores de la semilla
         // son manuales y el aviso no los cuenta), materializado como en el paso 4, y el paso 5 repetido ahora que hay
         // cuentas, delante del paso 20 como en producción.

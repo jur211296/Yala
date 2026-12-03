@@ -31,6 +31,7 @@ export const MAIL_READ_SCHEMA = {
     "amount",
     "currency",
     "merchant",
+    "merchant_name",
     "date",
     "bank",
     "account_last4",
@@ -46,6 +47,8 @@ export const MAIL_READ_SCHEMA = {
     amount: { type: ["number", "null"] },
     currency: { type: ["string", "null"] },
     merchant: { type: ["string", "null"] },
+    // El nombre comercial limpio, para la descripción del borrador (capa de IA liviana de la Bandeja, 2.3.1).
+    merchant_name: { type: ["string", "null"] },
     date: { type: ["string", "null"] },
     bank: { type: ["string", "null"] },
     account_last4: { type: ["string", "null"] },
@@ -91,6 +94,10 @@ export const MAIL_READ_SYSTEM_PROMPT = [
   "  inequívoco, su código. null si no se dice.",
   "- merchant: el comercio o la persona de la otra parte, tal como lo escribe el aviso, sin el texto de alrededor.",
   "  null si no lo dice.",
+  "- merchant_name: el mismo comercio con su nombre comercial limpio, como lo diría una persona: sin prefijos de pasarela",
+  "  (DP*, IZI*, MP*, PAYPAL *), sin sucursal, ciudad, número de tienda, razón social (SAC, SRL) ni dominio, y con",
+  "  mayúscula inicial. «APPLE.COM/BILL» → «Apple», «TAMBO+ MIRAFLORES» → «Tambo», «DLC*UBER RIDES» → «Uber». Si es una",
+  "  persona, su nombre tal cual. null si merchant es null o no dice quién cobró (un código sin marca).",
   "- date: la fecha del movimiento como YYYY-MM-DD. null si no la dice.",
   "- bank: el banco o la billetera que manda el aviso (p. ej. «BCP», «Interbank», «Yape»). null si no se sabe.",
   "- account_last4: los 4 últimos dígitos de la tarjeta o la cuenta del movimiento si el aviso los trae (****1234 → «1234»).",
@@ -115,6 +122,8 @@ export interface MailReading {
   amount: number | null;
   currency: string | null;
   merchant: string | null;
+  /** El nombre comercial limpio (2.3.1). null si el modelo no lo dio o merchant es null. */
+  merchantName: string | null;
   date: string | null;
   bank: string | null;
   accountLast4: string | null;
@@ -240,6 +249,7 @@ export function parseReading(content: string, personContext: MailContext | null 
     amount,
     currency: currency && ISO_CURRENCY.test(currency) ? currency : null,
     merchant: str(raw.merchant),
+    merchantName: str(raw.merchant) ? str(raw.merchant_name, 40) : null,
     date: date && ISO_DATE.test(date) ? date : null,
     bank: str(raw.bank, 40),
     accountLast4: last4 && LAST4.test(last4) ? last4 : null,

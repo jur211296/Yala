@@ -22,6 +22,7 @@ interface ConfigBody {
   };
   ai: {
     photoMaxEdge: number | null;
+    bandejaIA: boolean;
   };
   sync: {
     manifestVersion: number;
@@ -60,12 +61,21 @@ describe("GET /config — shape y semántica fail-closed", () => {
       // Sale de la fila photo.read (sesión 2): la app reduce la foto a esto antes de subirla.
       ai: {
         photoMaxEdge: 1536,
+        // Sin `BANDEJA_IA` en el env: apagada (fail-closed).
+        bandejaIA: false,
       },
       sync: {
         manifestVersion: 11,
         groupsManifestVersion: 4,
       },
     });
+  });
+
+  it("bandejaIA solo con \"on\" exacto (fail-closed: cualquier otro valor la deja apagada)", async () => {
+    for (const [raw, want] of [["on", true], ["off", false], ["ON", false], ["1", false], ["true", false], ["", false]] as const) {
+      const body = (await (await getConfig({ BANDEJA_IA: raw })).json()) as ConfigBody;
+      expect(body.ai.bandejaIA, `BANDEJA_IA=${JSON.stringify(raw)}`).toBe(want);
+    }
   });
 
   it("vars AUSENTES → 0 en los 4 percents + minSupportedBuild (fail-closed: nada enciende)", async () => {
@@ -214,6 +224,14 @@ describe("wrangler.toml · percents de rollout DESPLEGADOS en producción", () =
   // «Otra cuenta de Apple» (inicio de sesión web de Apple): pide el proveedor web de Apple en el Supabase del entorno.
   // Staging lo tiene; producción no (2026-11-06, decisión A de Jürgen). Encenderlo en producción es cambiar esta línea
   // DESPUÉS de configurar el Services ID y Supabase de producción, y rompe este test a propósito.
+  // Capa de IA liviana de la Bandeja (2.3.1): manda a la IA datos que la política todavía no nombra (el cargo de Apple
+  // Pay o del aviso del banco y los planificados cercanos). Encendida en staging para probar; en producción la enciende
+  // el lote Legal cuando la política esté publicada, y ese cambio rompe este test a propósito.
+  it("la Bandeja con IA está encendida en staging y apagada en producción", () => {
+    expect(varIn("vars", "BANDEJA_IA")).toBe("on");
+    expect(varIn("env.production.vars", "BANDEJA_IA")).toBe("off");
+  });
+
   it("«Otra cuenta de Apple» está encendido en staging y apagado en producción", () => {
     expect(varIn("vars", "APPLE_WEB_SIGN_IN_ROLLOUT_PERCENT")).toBe("100");
     expect(varIn("env.production.vars", "APPLE_WEB_SIGN_IN_ROLLOUT_PERCENT")).toBe("0");

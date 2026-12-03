@@ -114,6 +114,9 @@ nonisolated enum BandejaPlanificadoMatchLogic {
         /// Para elegir entre varios: días hasta la ocurrencia y diferencia de importe (fracción del planificado).
         var dayGap: Int
         var amountGap: Double
+        /// La capa de IA liviana de la Bandeja dijo que este cargo es este planificado (2.3.1). Solo se usa en las
+        /// preguntas: desempata a favor de la pareja de la IA entre opciones del mismo nivel.
+        var pairedByAI = false
 
         var level: Level { min(identity, kind, time, amount, account, sources) }
         /// Si casó por un alias aprendido y no solo por el nombre.
@@ -226,6 +229,7 @@ nonisolated enum BandejaPlanificadoMatchLogic {
 
     static func isBetter(_ lhs: Comparison, than rhs: Comparison) -> Bool {
         if lhs.level != rhs.level { return lhs.level > rhs.level }
+        if lhs.pairedByAI != rhs.pairedByAI { return lhs.pairedByAI }
         if lhs.dayGap != rhs.dayGap { return lhs.dayGap < rhs.dayGap }
         return lhs.amountGap < rhs.amountGap
     }
@@ -242,15 +246,22 @@ nonisolated enum BandejaPlanificadoMatchLogic {
     /// «¿Es tu pago X?» para los pendientes que casan con un planificado y no se unieron solos: uno a uno, la mejor pareja
     /// primero (un planificado recibe una sola pregunta, y cada pendiente también). `excluded` dice qué parejas ya se
     /// contestaron con «No» (índice de llegada, pago).
+    ///
+    /// `aiPairs` (capa de IA liviana, 2.3.1): por índice de llegada, el planificado que la IA dijo que es ese cargo. Es el
+    /// punto de enganche del lote de emparejar (L09): la IA nunca une sola, así que su pareja vale como mucho una pregunta.
     static func questions(
         arrivals: [Arrival], planned: [Planned], excluded: (Int, UUID) -> Bool = { _, _ in false },
+        aiPairs: [Int: UUID] = [:],
         converter: InboxMatchLogic.Converter? = nil, rates: InboxMatchLogic.RateConverter? = nil,
         calendar: Calendar = .current
     ) -> [Question] {
         var options: [(question: Question, comparison: Comparison)] = []
         for (index, arrival) in arrivals.enumerated() {
             for candidate in planned where !excluded(index, candidate.paymentID) {
-                let comparison = compare(arrival, candidate, converter: converter, rates: rates, calendar: calendar)
+                var comparison = compare(arrival, candidate, converter: converter, rates: rates, calendar: calendar)
+                if let paired = aiPairs[index] {
+                    comparison = applyingAIPair(comparison, chosenByAI: paired == candidate.paymentID)
+                }
                 guard comparison.level > .none else { continue }
                 options.append((Question(arrival: index, paymentID: candidate.paymentID, level: comparison.level),
                                 comparison))
@@ -271,5 +282,20 @@ nonisolated enum BandejaPlanificadoMatchLogic {
             chosen.append(option.question)
         }
         return chosen.sorted { $0.arrival < $1.arrival }
+    }
+
+    /// Lo que la pareja de la IA cambia en una comparación de un cargo con un planificado:
+    /// - el planificado que eligió: el nombre que no casaba pasa a dudoso (se pregunta) y gana desempates;
+    /// - los demás: lo que solo casaba por el nombre deja de casar (la IA dijo que es otro). Un alias aprendido no se toca.
+    /// Nunca sube nada a fuerte: con la IA, como mucho, se pregunta.
+    static func applyingAIPair(_ comparison: Comparison, chosenByAI: Bool) -> Comparison {
+        var out = comparison
+        if chosenByAI {
+            out.identity = max(out.identity, .doubtful)
+            out.pairedByAI = true
+        } else if out.identity == .doubtful {
+            out.identity = .none
+        }
+        return out
     }
 }
