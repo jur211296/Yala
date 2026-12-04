@@ -153,10 +153,15 @@ nonisolated enum ErrorReportingService {
 
     // MARK: - Limpieza
 
-    private static func scrub(_ event: Event) -> Event? {
+    /// Interna y no privada para que `SentrySinCiudadTests` lea lo que sale por el cable.
+    static func scrub(_ event: Event) -> Event? {
         // Del usuario solo viaja el id anónimo de la instalación: ni IP, ni correo, ni nombre, ni geolocalización.
-        let installID = event.user?.userId
-        event.user = installID.map { User(userId: $0) }
+        // Y siempre un `geo` vacío, también sin id: sin él, Sentry geolocaliza la IP de quien envía aunque `infer_ip`
+        // sea `never` (medido el 4-dic con eventos de prueba: llegaba «Lima»; con `geo` vacío, ninguna ciudad).
+        let user = User()
+        user.userId = event.user?.userId
+        user.geo = Geo()
+        event.user = user
         event.request = nil
         event.extra = nil
         event.serverName = nil
@@ -180,7 +185,8 @@ nonisolated enum ErrorReportingService {
         // El `userInfo` de un NSError viaja como contexto «user info» sin pasar por ningún filtro: medido, llevaba
         // el correo y el importe del error de prueba tal cual. Su texto ya va (limpio) en la excepción.
         event.context?.removeValue(forKey: "user info")
-        // Sin esto Sentry toma la IP de quien envía el evento y la geolocaliza (medido: «Lima» en el primer evento).
+        // Sin esto Sentry toma la IP de quien envía el evento y la guarda (medido: «Lima» en el primer evento).
+        // No basta para la ciudad: esa la corta el `geo` vacío de arriba.
         var sdk = event.sdk ?? [:]
         sdk["settings"] = ["infer_ip": "never"]
         event.sdk = sdk

@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (255)
+## Index (256)
 
 | id | status | path |
+| 2026-12-04-hallazgos-sueltos-favoritos-y-sentry | done | tickets/done/2026-12-04-hallazgos-sueltos-favoritos-y-sentry.md |
 | 2026-12-03-compartido-categoria-elegida-por-ti | done | tickets/done/2026-12-03-compartido-categoria-elegida-por-ti.md |
 | 2026-12-03-destrabe-diario | done | tickets/done/2026-12-03-destrabe-diario.md |
 | 2026-12-03-hallazgos-lote-e-permiso-y-bandeja | done | tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md |
@@ -211,7 +212,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-21-medir-ci-yala-tiempos | done | tickets/done/2026-11-21-medir-ci-yala-tiempos.md |
 | 2026-11-20-sentry-avisos-afinar | done | tickets/done/2026-11-20-sentry-avisos-afinar.md |
 | 2026-11-21-favoritos-fila-ver-todos-arriba | done | tickets/done/2026-11-21-favoritos-fila-ver-todos-arriba.md |
-| se-favorite-tap-does-not-select-the-amount | backlog | tickets/backlog/se-favorite-tap-does-not-select-the-amount.md |
+| se-favorite-tap-does-not-select-the-amount | done | tickets/done/se-favorite-tap-does-not-select-the-amount.md |
 | 2026-11-20-nuevo-registro-b1-en-bandeja-y-grupos | done | tickets/done/2026-11-20-nuevo-registro-b1-en-bandeja-y-grupos.md |
 | 2026-11-20-flujo-de-caja-fluidez | done | tickets/done/2026-11-20-flujo-de-caja-fluidez.md |
 | leaving-a-temporary-tab-shows-a-stray-back-chevron | backlog | tickets/backlog/leaving-a-temporary-tab-shows-a-stray-back-chevron.md |
