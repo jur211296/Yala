@@ -3,6 +3,8 @@ name: aviso-datos-borrados-va-por-la-cola
 description: PR #164 — el aviso de vaciado remoto dejó de encenderse desde una tarea de fondo y viaja por la cola del router; el brick de la matriz y su cura quedaron medidos con mutantes en simulador
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "aviso-datos-borrados-va-por-la-cola"
 ---
 
 El aviso «tus datos fueron eliminados de iCloud» ya no se enciende a pelo desde la gracia de cinco

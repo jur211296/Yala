@@ -3,6 +3,8 @@ name: una-parada-nueva-hereda-lo-que-el-camino-ya-hizo
 description: al poner un guard que para un camino a mitad, lista los efectos que la llamada ya ejecutó ANTES de parar; con la parada nueva se quedan puestos y alguien más los lee
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una parada nueva hereda lo que el camino ya hizo"
 ---
 
 Al añadir una parada (un `guard … else { return }`) detrás de una llamada con efectos, pregunta qué dejó hecho esa llamada

@@ -3,6 +3,8 @@ name: jurgen-levanta-sus-reglas
 description: Jürgen levanta explícitamente sus propias reglas de proceso cuando lo pide; y cuando propone un cambio, quiere la medición que lo contradice ANTES de que lo implementes, no después
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Levanta sus propias reglas"
 ---
 
 **Cuando Jürgen te pide algo que una regla tuya prohíbe, y te lo pide de forma directa, se hace.**

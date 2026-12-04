@@ -3,6 +3,8 @@ name: la-cache-de-derived-data-se-mide-en-su-ruta
 description: Medir en local si una caché de DerivedData sirve al CI — restáurala en la MISMA ruta y con el mismo checkout de ruta; copiarla a otra da un falso «no sirve».
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La caché de DerivedData se mide en su ruta"
 ---
 
 **Una caché de DerivedData se prueba restaurándola en la misma ruta que la generó.** El 21-nov, para

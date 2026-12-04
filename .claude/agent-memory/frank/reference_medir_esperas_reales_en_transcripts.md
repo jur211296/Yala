@@ -3,6 +3,8 @@ name: medir-esperas-reales-en-transcripts
 description: El tiempo real que las sesiones pasan esperando (merge, CI) sale de los transcripts de las dos máquinas, no de GitHub
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir esperas reales en transcripts"
 ---
 
 `esperar_merge.py` no deja log propio. Lo que hizo cada sesión vive en los transcripts:

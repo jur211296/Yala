@@ -3,6 +3,8 @@ name: el-historial-del-simulador-cuelga-el-soltar
 description: XCUITest que sueltan la cuenta de grupos se cuelgan 120 s si el almacén de pruebas del simulador acumuló historial; y el runner que no arranca con «AX loaded» tras la batería unitaria. Las dos se curan con el simulador.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El historial del simulador cuelga el soltar"
 ---
 
 Si los XCUITest que confirman «soltar la cuenta de grupos» caen a los ~120 s con «main thread busy for 30.0s» justo

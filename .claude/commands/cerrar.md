@@ -49,7 +49,7 @@ Solo dos superficies. Si ya están al día, dilo en una línea y sigue.
 - **El ticket** en `tickets/` del trabajo de esta sesión: ¿refleja lo hecho y su estado? Si pasó a QA, muévelo a `tickets/qa/` y `status: qa`.
 - **`README.md`**: solo si esta sesión creó o movió un documento de `docs/`. `python3 scripts/indice_readme.py --repo . --apply` regenera el índice de entrada; si no existe el fichero que enlazaba, la fila pasa a **pendiente** en vez de quedarse rota.
 - **`docs/glosario.md`**: solo si esta sesión añadió decisiones. `python3 scripts/glosario.py --repo . --apply` reescribe el bloque generado (término → dónde se decide) y deja intacta la cabecera a mano. Si no se tocó `DECISIONS.md`, no hay nada que hacer.
-- **`qa/coverage-index.json`**: obligatorio solo si se tocó código bajo `Yala/`. Actualiza `lastVerified` de las áreas afectadas y corre `bash qa/validate-coverage.sh`.
+- **`qa/coverage/<area>.json`**: obligatorio solo si se tocó código bajo `Yala/`. Actualiza `lastVerified` en el archivo de cada área afectada y corre `bash qa/validate-coverage.sh`.
 
 Una regla nueva y duradera va a `.claude/rules/` o a CLAUDE.md — una vez cada muchas sesiones, no en cada cierre. No inventes una para tener algo que escribir.
 

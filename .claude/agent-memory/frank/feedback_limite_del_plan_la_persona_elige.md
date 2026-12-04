@@ -3,6 +3,8 @@ name: limite-del-plan-la-persona-elige
 description: Cuando una función crearía más de lo que permite el plan gratuito, Jürgen prefiere que la persona elija qué entra; pedir Pro es la alternativa
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Límite del plan: la persona elige"
 ---
 
 Si una función choca con un límite del plan gratuito (p. ej. el import con columna `account` que crearía 7 cuentas

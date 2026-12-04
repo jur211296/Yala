@@ -3,6 +3,8 @@ name: la-segunda-capa-no-cubre-lo-que-dice
 description: Una defensa en profundidad puede no alcanzar al objeto que dice proteger — mide el ALCANCE de cada capa por separado antes de llamarla capa, y pregunta qué cuesta la que no sirve
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La segunda capa no cubre lo que dice"
 ---
 
 **Antes de llamar «segunda capa» a algo, mide si el objeto que quieres proteger cae DENTRO de su

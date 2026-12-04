@@ -3,6 +3,8 @@ name: gate-en-serie-tambien-contra-ti
 description: Los pasos del gate que usan el simulador o el DerivedData van en serie también entre tus propias corridas; en paralelo se agota la cola o se bloquea el build.db
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El gate en serie, también contra ti"
 ---
 
 No lances `gate-ci-checks.sh` ni un `xcodebuild build` mientras tu propia corrida de tests tiene el simulador o compila

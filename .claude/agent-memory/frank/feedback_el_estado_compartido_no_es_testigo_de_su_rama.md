@@ -3,6 +3,8 @@ name: el-estado-compartido-no-es-testigo-de-su-rama
 description: Un campo de estado que varias ramas escriben no puede servir de testigo de UNA de ellas — lo apaga cualquiera de las otras y el falso negativo es invisible; cómo medirlo antes de apoyarse en él
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El estado compartido no es testigo de su rama"
 ---
 
 Antes de usar un campo de estado como testigo de «está pasando X», **cuenta quién lo escribe**. Si

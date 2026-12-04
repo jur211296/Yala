@@ -3,6 +3,8 @@ name: iphone-se-en-la-max
 description: En la Max hay un iPhone SE (3rd generation) en iOS 27.2 creado el 29-nov-2026 para medir texto grande; se usa por UDID
 metadata:
   type: reference
+  indice: entorno
+  titulo: "iPhone SE en la Max"
 ---
 
 `iPhone SE (3rd generation)`, UDID `E8BFD9E9-EFE9-486E-A8AE-00A30CF75412`, runtime `iOS-27-2` (el mismo del 17 Pro).

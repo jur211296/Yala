@@ -3,6 +3,8 @@ name: el-generico-del-molde-no-es-generico-aqui
 description: Al copiar un mecanismo «con el molde de X», el texto que allí era neutro puede afirmar un plazo o una causa en la etapa nueva; léelo antes de llamarlo genérico.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El genérico del molde no es genérico aquí"
 ---
 
 Al trasladar el tercer reloj de la vuelta a la subida del snapshot (2026-09-23) di por hecho que `stalled` era «el

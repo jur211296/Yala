@@ -1,0 +1,21 @@
+{
+  "area": "share-extension-image-recovery",
+  "codeGlobs": [
+    "YalaShare/ShareViewController.swift",
+    "Yala/Services/SharedContainerService.swift",
+    "Yala/App/Logic/SharedImageRecoveryGate.swift",
+    "Yala/App/Logic/SharedImageBreadcrumb.swift",
+    "Yala/App/Logic/EntryReadinessLogic.swift",
+    "Yala/App/UITestSharedImageStage.swift",
+    "YalaShare/Info.plist",
+    "YalaWidgets/Utils/SharedImageBatch.swift"
+  ],
+  "scenarioIDs": [
+    "F-SHARE-IMG-01",
+    "F-SHARE-IMG-02"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/SharedImageEntryUITests + unit:YalaTests/SharedImageRecoveryGateTests,SharedContainerServiceTests,EntryReadinessLogicTests,SharedImageEntryWiringTests + manual (la extensión real en iPhone) | 2026-10-08: PendingImages/ admite también `.pdf` (el PDF soltado en el iPad se guarda entero); la recuperación y la purga del App Group lo ven. | 2026-10-10 (`share-image-reading-does-not-always-start`): la foto compartida arranca la lectura en frío, delante, en segundo plano y con una hoja abierta (espera y sale al cerrarla). Los enlaces que deciden con estado del arranque esperan a él (`EntryReadinessLogic`); el seam `?uitest-stage=readable` de `shared-image` deja el recibo en `PendingImages/` y `-uitest-reset` vacía esa carpeta. | 2026-10-11 (`entry-to-panel-closes-sheets-of-other-tabs`): con una hoja de otra pestaña abierta, la lectura ya no la tumba: espera y arranca al cerrarla (SharedImageEntryUITests#test_foreignSheetOpen_sharedImage_startsReadingWhenItCloses). | 2026-10-11 (`tablero-yala-no-aparece-al-compartir-varias-capt-3ut5`): varias fotos compartidas de una vez. Yala aparece hasta 100 (`NSExtensionActivationSupportsImageWithMaxCount`), la extensión guarda las 10 primeras como una tanda en el nombre de cada fichero (`SharedImageBatch`, `.part` hasta escribirlas todas) y la hoja de lectura las lee todas: cada una da sus borradores en la Bandeja; las que no entraron se avisan (`image_shared_left_out`). La puerta Pro se lleva la tanda entera. unit:YalaTests/SharedImageBatchTests (reparto, orden, tope, aviso, activación del Info.plist atada a la app, borrado de la tanda en disco) + xcuitest:SharedImageEntryUITests#test_threeSharedPhotos_eachOneIsRead,#test_moreSharedPhotosThanTheCap_readsTheFirstTen_andSaysHowManyWereLeft (seam `uitest-shared=N`). Manual: el menú de compartir real (Fotos, 3 seleccionadas) medido en simulador. || 2026-10-12 (`shared-photo-waits-silently-behind-an-open-panel-sheet`, opción B de Jürgen): una foto compartida que llega con una hoja del Panel SIN nada por guardar y SOLA en la ventana la cierra y empieza la lectura: la Bandeja, el registro por imagen en «elige una foto» (fuera de la práctica guiada) y el «?» de un widget sin un tamaño cambiado. Cualquier otra hoja (un formulario a medias, Ajustes, el chat, una de otra pestaña) o una de esas con algo encima (`ModalPresentationProbe.presentationDepth` > 1) sigue esperando. Decide `SharedPhotoPanelSheetLogic.sheetToClose` desde `PanelShell.closeDataFreeSheetForSharedPhoto`. Rojo antes/verde después: xcuitest:SharedImageEntryUITests#test_inboxOpen_sharedImage_closesTheInboxAndStartsReading,#test_widgetInfoOpen_sharedImage_closesItAndStartsReading,#test_imageEntryChoosingOpen_sharedImage_closesItAndStartsReading + #test_halfFilledFormInThePanel_sharedImage_keepsTheFormAndReadsWhenClosed (verde en los dos) + unit:YalaTests/SharedPhotoPanelSheetLogicTests. || 2026-10-17 (UX 2.2 · L4-10): la extensión acepta también UN PDF; la regla de activación es un predicado (`SUBQUERY` hasta 100 imágenes o un `com.adobe.pdf`) para que Yala no salga con un Word, y el PDF se guarda como `<UUID>.pdf` vía `.part`. unit:YalaTests/SharedImageBatchTests (predicado + PDF); manual: compartir un PDF desde Mail o Archivos en el iPhone. || 2026-10-25 (lote 12.6, fazw): siendo gratis, la foto compartida se retiene con «Función Pro» abierta; comprar la lee y «Ahora no» la descarta sin volver a sacar la puerta. xcuitest:YalaUITests/SharedImageEntryUITests#test_freeUser_sharedImage_purchaseFromTheGate_readsThePhoto + #test_freeUser_sharedImage_notNow_discardsIt_andTheGateDoesNotComeBack; unit:YalaTests/SharedImageProGateHoldTests.",
+  "owner": "",
+  "lastVerified": "2026-10-25"
+}

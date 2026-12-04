@@ -3,6 +3,8 @@ name: auditoria-ui-glass-se-queda-jerarquiza
 description: Criterio de Jürgen para auditar UI en Yala — el glass se queda, se jerarquiza con rellenos SÓLIDOS/contraste/movimiento; sin degradados ni brillos; instruir sin pasos extra; adaptar; Kargul; solo el lote
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Auditoría UI: el glass se queda, se jerarquiza"
 ---
 
 Al auditar la UI de Yala (auditoría UX 2.2, desde el lote 2):

@@ -3,6 +3,8 @@ name: la-correccion-de-la-lente-reintroduce-el-bug
 description: Aplicar el arreglo que una lente propone sin recorrer la población entera puede devolver el bug — y el rediseño que nace de una review necesita SU PROPIA review: la del 11-sep cazó dos ALTAS en mi corrección
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La corrección de la lente reintroduce el bug"
 ---
 
 **Cuando una lente adversarial dice «el predicado X está mal, usa Y», aplicar Y no cierra el hallazgo:

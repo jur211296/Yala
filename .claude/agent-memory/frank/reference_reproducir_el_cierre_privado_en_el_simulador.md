@@ -3,6 +3,8 @@ name: reproducir-el-cierre-privado-en-el-simulador
 description: Cómo hacer que el simulador (sin iCloud) enseñe la cifra «Cambios por subir» del cierre privado y contar qué escribió la app, con sqlite sobre el historial
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Reproducir el cierre privado en el simulador"
 ---
 
 El simulador no tiene iCloud, así que el cierre privado nunca ve un export y su contador da «no se puede contar» (sin cifra).

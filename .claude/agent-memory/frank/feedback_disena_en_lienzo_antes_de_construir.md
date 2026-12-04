@@ -3,6 +3,8 @@ name: disena-en-lienzo-antes-de-construir
 description: Cuando Jürgen no tiene diseño pensado, quiere 3-4 propuestas visuales en un lienzo y elegir con AskUserQuestion; el alcance crece por mensajes a media vuelta — parar código, rediseñar, partir en entregas
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Diseña en lienzo antes de construir"
 ---
 
 **Un encargo de UI con una cita vaga («más espacio, clic abre sheet…») acaba siendo una sesión de diseño: se le

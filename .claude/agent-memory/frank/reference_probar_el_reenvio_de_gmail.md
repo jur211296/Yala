@@ -3,6 +3,8 @@ name: reference-probar-el-reenvio-de-gmail
 description: Cómo provocar y leer el correo de confirmación de reenvío de Gmail contra staging sin tocar producción, y las dos trampas de la página de Ajustes de Gmail en Chrome
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Probar el reenvío de Gmail"
 ---
 
 Medido el 2026-11-24 (bug «Buscar el código» del paso 3 de Gmail).

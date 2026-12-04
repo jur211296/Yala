@@ -3,6 +3,8 @@ name: el-fixture-hereda-la-anatomia-de-produccion
 description: Un fixture que inventa la forma de sus filas en vez de copiar la que escribe producción da un veredicto falso — y el error se ve en el TOTAL, no en la fila; además tiene que ser DISCRIMINANTE y no solo "sembrar algo"
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El fixture hereda la anatomía de producción"
 ---
 
 **Cuando escribas un fixture de QA que reproduzca un estado que la app produce sola, cópiale la

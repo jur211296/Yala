@@ -1,0 +1,15 @@
+{
+  "area": "favorite-creation-wizard",
+  "codeGlobs": [
+    "Yala/App/Views/Favorites/AsistenteFavorito/**",
+    "Yala/App/Views/Favorites/FavoritesListView.swift",
+    "Yala/App/Views/Favorites/FavoriteEditorView.swift"
+  ],
+  "scenarioIDs": [
+    "F-FAV-01"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/AsistenteFavoritoUITests | 2026-11-18 (encargo del 17-nov): «Nuevo favorito» abre el asistente por pasos (tipo, categoría o cuentas de origen y destino, nombre, monto y resumen); recorrido de un gasto y de una transferencia hasta crear, «Usar formulario» con lo respondido y sin nada, cerrar con respuestas pregunta (también el formulario abierto desde el asistente). Editar y «Guardar como favorito» desde un registro siguen en el formulario. unit:YalaTests/AsistenteFavorito/AsistenteFavoritoTests (reglas, lo sugerido, navegador con estas preguntas, paso al formulario, estado, textos en 16 idiomas).",
+  "owner": "frank",
+  "lastVerified": "2026-11-18"
+}

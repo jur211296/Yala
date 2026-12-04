@@ -3,6 +3,8 @@ name: el-default-seguro-no-es-el-mismo-para-todos
 description: Un gate con default conservador puede tener un consumidor para el que ese mismo default es el peligroso — se separa en dos lecturas NOMBRADAS, y el que alcanza datos de fuera del dispositivo lleva la estricta
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El default seguro no es el mismo para todos"
 ---
 
 **Antes de darle un default a un dato ausente, recorre sus consumidores UNO A UNO y pregunta hacia

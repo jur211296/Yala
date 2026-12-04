@@ -3,6 +3,8 @@ name: el-flag-que-enciendo-lo-lee-la-hoja
 description: Al reusar un flag de presentación existente (showX + editingX), comprobar que la hoja LEE el estado que pongo; y que un atajo nuevo pase la misma puerta que el toque.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El flag que enciendo lo lee la hoja"
 ---
 
 Reusar `showBudgetEditor` + `editingBudget` desde un menú contextual parecía obvio: el VM tenía los dos. La hoja

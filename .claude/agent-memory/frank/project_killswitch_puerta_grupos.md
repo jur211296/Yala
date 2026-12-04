@@ -3,6 +3,8 @@ name: killswitch-puerta-grupos
 description: PR #146 — con el kill de la nube bajado la cuenta de grupos ya se puede soltar; el predicado del ticket era el equivocado y la review lo cazó con dos lentes; device-QA SÍ simulable
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "killswitch-puerta-grupos"
 ---
 
 **La fila «¿Dónde viven tus datos?» ya no desaparece cuando hay una cuenta de grupos que soltar, y la

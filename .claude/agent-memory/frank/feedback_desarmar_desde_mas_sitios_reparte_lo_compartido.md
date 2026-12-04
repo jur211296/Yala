@@ -3,6 +3,8 @@ name: desarmar-desde-mas-sitios-reparte-lo-compartido
 description: Al ampliar desde dónde se llama un desarme/clear, lee qué más retira por dentro — el 27-sep `clearICloudCorpusWipeArm` se llevaba un neutro durable que también era del cierre de sesión
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Desarmar desde más sitios reparte lo compartido"
 ---
 
 **Cuando un arreglo hace que un desarme corra en más sitios (quitar su condición, llamarlo desde más fases), abre el

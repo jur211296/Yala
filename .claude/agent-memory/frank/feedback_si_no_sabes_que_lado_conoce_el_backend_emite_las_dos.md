@@ -3,6 +3,8 @@ name: si-no-sabes-que-lado-conoce-el-backend-emite-las-dos
 description: Una traducción de identidad elige un lado; en el otro teléfono va al revés. Si el servidor tolera lo que sobra, emite las dos — y MÍDELO en el servidor antes
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Si no sabes qué lado conoce el backend, emite las dos"
 ---
 
 Diseñé «traducir el tombstone a la identidad del relevo» y la lente de pérdida de datos lo tumbó: el MISMO código corre en el

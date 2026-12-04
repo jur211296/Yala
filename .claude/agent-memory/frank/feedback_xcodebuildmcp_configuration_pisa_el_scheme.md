@@ -3,6 +3,8 @@ name: feedback-xcodebuildmcp-configuration-pisa-el-scheme
 description: No fijes `configuration: Debug` en los defaults de XcodeBuildMCP: Yala Dev se compila sin Debug-Dev (sin DEV_BUILD) y la nube sale apagada bajo -uitest
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "XcodeBuildMCP: la configuración pisa el scheme"
 ---
 
 El 2026-10-28 (S12k) puse `configuration: Debug` en `session_set_defaults` y corrí XCUITest con el scheme `Yala Dev`: 18

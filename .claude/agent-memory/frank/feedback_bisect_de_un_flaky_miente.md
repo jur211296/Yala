@@ -3,6 +3,8 @@ name: bisect-de-un-flaky-miente
 description: Bisecar un rojo no determinista produce correlaciones falsas convincentes — 4/6 con cambios contra 0/2 sin ellos, todo azar. Lo que zanja no es otra muestra: es la muestra IMPOSIBLE, un mutante inerte que falla igual. Y el rojo que se muda de test lo confirma gratis.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Bisecar un flaky miente"
 ---
 
 **Cuando el rojo que biseco no es determinista, el bisect me da una respuesta clara y equivocada.** La

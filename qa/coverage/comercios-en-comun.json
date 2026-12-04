@@ -1,0 +1,17 @@
+{
+  "area": "comercios-en-comun",
+  "codeGlobs": [
+    "Yala/Services/ComerciosEnComun/**",
+    "Yala/App/Views/Profile/ComerciosEnComunAjustesView.swift",
+    "Yala/Resources/*.lproj/ComerciosEnComun.strings"
+  ],
+  "scenarioIDs": [
+    "comercios-comun-linea-esto-lei",
+    "comercios-comun-sin-lista",
+    "comercios-comun-perfil-aportar"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/ComerciosEnComunUITests + unit:YalaTests/ComerciosEnComunNombreTests + YalaTests/ComerciosEnComunAporteTests + YalaTests/ComerciosEnComunSyncTests + YalaTests/ComerciosEnComunOrdenTests + YalaTests/ComerciosEnComunCableadoTests | 2026-11-22 (opciones recomendadas de la propuesta, decisión de Jürgen): lista anónima comercio → tipo en D1 del gateway (gateway/test/comercios-comun); el teléfono la baja entera una vez al día y propone sin poner sola; aporte en lote semanal (solo capturas, {comercio, tipo}); aviso una vez con «No aportar» y salida en Perfil › Comercios en común. Device-QA del envío real contra staging: pendiente en el ticket. || 2026-11-29 (estabilidad de pruebas): bajo XCUITest la siembra de prueba corre también en `bootstrap()` (no solo al pasar a activa) y `-uitest-reset` borra `comercios-en-comun.json`, así que una corrida ya no deja «Aportar» apagado a la siguiente. xcuitest:YalaUITests/ComerciosEnComunUITests 3 de 3 seguidas con el fichero viejo plantado + unit:YalaTests/EstabilidadPruebasYGate/ComerciosEnComunSiembraDePruebaTests.",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

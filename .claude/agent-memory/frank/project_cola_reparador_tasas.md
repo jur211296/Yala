@@ -3,6 +3,8 @@ name: cola-reparador-tasas
 description: PR #98 — la cola del reparador de tasas ya tiene salida; falta device-QA y el daño nº2 del ticket resultó falso
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "cola-reparador-tasas"
 ---
 
 `repair-queue-has-no-exit-for-partial-rate-rows` cerrado en código el 2026-09-08 (PR #98, rama

@@ -3,6 +3,8 @@ name: una-funcion-que-sale-de-yala-dev-hereda-lo-solo-dev
 description: Al sacar una función de Yala Dev a la app de producción, busca todo lo que solo tiene Dev (claves del Info.plist por configuración, #if DEV_BUILD): Face ID cerraba la app (22-nov)
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Lo que sale de Yala Dev hereda lo solo-Dev"
 ---
 
 «Navegadores conectados» salía de Yala Dev cambiando una URL, y el cambio parecía de una línea. La pista estaba en el

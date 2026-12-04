@@ -3,6 +3,8 @@ name: un-arreglo-en-n-sitios-se-prueba-en-los-n
 description: Un arreglo mecánico repetido en N sitios (18 ramas, 25 appliers) con un test en UNO deja 17 mutantes vivos si el gemelo viejo sigue compilando; se prueba en bucle y con un scan de la zona.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un arreglo en N sitios se prueba en los N"
 ---
 
 **Si el arreglo es el mismo gesto repetido en N sitios, el test recorre los N, y un scan de la zona fija que no quede

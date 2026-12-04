@@ -1,0 +1,23 @@
+{
+  "area": "finde-2-3-pulido-presupuestos-y-textos",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/BudgetsWidget.swift",
+    "Yala/Utils/AmountInputHelper.swift",
+    "Yala/App/Views/Transactions/NewTransactionView.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Accounts/AccountFormView.swift",
+    "Yala/App/Views/Accounts/AsistenteCuenta/AsistenteCuentaView.swift",
+    "Yala/App/Views/Accounts/AccountLineBalanceEditor.swift",
+    "Yala/App/Views/Transactions/Components/ExchangeRateCapsule.swift",
+    "Yala/App/Views/Planning/Components/ScheduledPaymentPaidSheet.swift",
+    "Yala/App/Views/Groups/GroupSplitEditorCard.swift",
+    "Yala/App/Views/Groups/SplitLines/GroupSplitLineSheet.swift",
+    "Yala/App/Views/Reports/CashFlow/CalculoMonto/FlujoCalculoMontoSheet.swift",
+    "Yala/App/Views/Reports/CashFlow/PagosDeLinea/FlujoPagosDeLineaCard.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CursorDelMontoCamposFuera23/CursorDelMontoCamposFueraUITests + unit:YalaTests/ResumenAproximadosYEstabilidad/CursorDelMontoEnLosDemasCamposTests | 2026-11-30 (cursor del monto en los campos que faltaban): formulario de cuenta (saldo y límite de la tarjeta), asistente de cuenta, saldo de una línea de tarjeta, tasa de cambio, «Apuntarlo ahora» de un pago hecho, reparto de Grupos (monto y %) y línea de reparto, y los dos montos del flujo de caja pasan por AmountInputHelper.reformatKeepingCaret; Nuevo registro llama a la pieza con guarda (su copia leía el cursor con utf16Offset sin guarda). El escaneo barre Yala/App. | xcuitest:YalaUITests/Finde23PulidoUITests + unit:YalaTests/AmountCaretAfterGroupingTests,BudgetSmallRemainingFitTests | 2026-11-29 (pulido 2.3 del fin de semana): el cursor del monto queda con lo mismo detrás al poner la coma de miles (teclear 1049500 daba «1,045,009»; en PEN y USD, borrando y con decimales); la tarjeta pequeña de Presupuestos del Panel mide como mínimo 192 pt y crece si su contenido lo pide (antes el par la recortaba: borde superior cortado y «Elegir cuáles» al ras), y «Te pasaste por» elige cifra entera, sin decimales o dos líneas; el saludo del paso 1 se topa en xxxLarge (en el iPhone SE a AX5, de 393 pt a menos de un cuarto de pantalla); el «≈ S/» con USD, EUR y CHF se mantuvo (capturas). Rojos en la base por el motivo esperado. | 2026-11-29 (card ajas): la pieza común AmountInputHelper.reformatKeepingCaret recoloca el cursor en transferencias (origen y destino), Bandeja, favoritos y su asistente, Grupos, liquidaciones, presupuestos (editor y asistente), pagos planificados (editor y asistente), edición en bloque y calculadora de partes. xcuitest:YalaUITests/ResumenAproximadosYEstabilidad/CursorDelMontoUITests + unit:YalaTests/ResumenAproximadosYEstabilidad/CursorDelMontoEnLosDemasCamposTests (teclado simulado + cableado de cada campo).",
+  "owner": "frank",
+  "lastVerified": "2026-12-03"
+}

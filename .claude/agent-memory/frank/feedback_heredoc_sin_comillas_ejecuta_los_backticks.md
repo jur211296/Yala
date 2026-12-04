@@ -3,6 +3,8 @@ name: heredoc-sin-comillas-ejecuta-los-backticks
 description: Texto markdown con `código` pasado por un heredoc SIN comillas: zsh ejecuta cada `…` como comando y lo borra del texto.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Heredoc sin comillas ejecuta los backticks"
 ---
 
 Un cuerpo de PR, un ticket o cualquier markdown con comillas invertidas se escribe con la herramienta Write o con un

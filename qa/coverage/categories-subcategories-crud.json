@@ -1,0 +1,20 @@
+{
+  "area": "categories-subcategories-crud",
+  "codeGlobs": [
+    "Yala/App/Views/Categories/**",
+    "Yala/App/Views/Settings/CategoriesSettingsListView.swift",
+    "Yala/App/Services/CategoryDeduplicationService.swift",
+    "Yala/App/Logic/SubcategoryDedupLogic.swift",
+    "Yala/App/Logic/SubcategoryDedupGate.swift",
+    "Yala/Seed/CategorySeed.swift",
+    "Yala/App/Views/Profile/ProfileView.swift"
+  ],
+  "scenarioIDs": [
+    "F-CAT-01",
+    "F-CAT-02"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CategoriesCrudUITests + 2026-08-05: el centinela del seed (`seedCategoriesExecuted`) pasa a estar namespaceado por STORE en `CategorySeedSentinel`. Bajo `-uitest` los datos viven en `YalaModel-UITest` y `UserDefaults.standard` es el MISMO almacén que el del arranque manual, así que con una key única una corrida de XCUITest dejaba el centinela puesto y la app abierta A MANO —store personal vacío— hacía early-return y se quedaba SIN categorías. unit:YalaTests/UITestSeamPersistenceIsolationTests (comportamiento + source-scan que prohíbe el literal suelto bajo Yala/) | 2026-10-18 (`multi-currency-accounts-1-model-and-sync`): `repairCollapsedIdentityUUIDs` reenlaza las líneas de tarjeta cuya principal cambia de `shortcutID` (solo con una candidata). unit:YalaTests/AccountLineServiceTests (`repairCollapsedIdentity_*`, `twoPhonesSameLine_*`). | 2026-10-14 (auditoría UX 2.2 lote 7): el «−» de Editar pregunta antes de borrar; los diálogos de borrar y descartar pasan a alerta (se ve Cancelar / Seguir editando). XCUI: test_minusOnACategory_asksBeforeDeleting. · 2026-10-17 (UX 2.2 · lote 7): «Ocultarla» y «Mover sus registros…» cuando no se puede borrar, «Eliminar» al fondo, «Usar al registrar» sin alerta, «Necesidad» explicada. unit:YalaTests/UXAudit22Lote7LogicTests (mover y borrar con huérfanos, planificados, favoritos y espejo de presupuesto). | 2026-10-26 (pt-pt-group-system-names-keep-the-brazilian-voce): el seed de Grupos y GroupBridgeSystemEntities aceptan el nombre viejo de una subcategoria de sistema (SystemSubcategoryNameLogic); unit SystemSubcategoryLegacyNameTests | 2026-10-31 (card gxa9, `more-forms-read-their-deleted-model-while-closing`): tras borrar desde el formulario, ni el formulario, ni su ViewModel, ni la lista que lo presentó leen el modelo borrado (iOS 27.x aborta; el simulador 27.0 no). Unit: DeletedModelMoreFormsReleaseTests; scans: DeletedModelMoreFormsGuardWiringTests. | 2026-11-06 (card k15r): SubcategoryDedupLogic expone categoryKey/identityKey sin @Model para la sonda de iCloud, misma fórmula; unit:YalaTests/ICloudCorpusCategoryTallyTests#key_matchesTheDeduplicator | 2026-11-14 (lote 1 de bugs de entrada, card «63 categorías y dos pantallas después 65»): `SubcategoryDedupLogic.visibleCount` cuenta las subcategorías de fábrica repetidas una vez, con la clave del deduplicador; lo usa el resumen de Restaurar. unit:YalaTests/BugsEntradaLote1 (RestoreCategoriesCountTests, contra `ICloudCorpusCategoryTally`).",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

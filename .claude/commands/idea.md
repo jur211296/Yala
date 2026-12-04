@@ -31,7 +31,7 @@ PASOS:
    - Frontmatter: `id`, `status: backlog`, `priority` si la clasificaste, `updated` (hoy), `source` si aplica
    - Título + descripción + contexto + dependencias
    - Si la idea bloquea el trabajo actual y espera a Jürgen, una tarjeta: `tablero crear --proyecto Yala --asignado jurgen --titulo "…" --fecha hoy --agente frank`
-   - Añadir la fila en `docs/TICKETS.md`
+   - Sin fila en ningún índice: `docs/TICKETS-INDEX.md` se regenera solo desde `tickets/`
 
 5. CONFIRMA:
    - "Idea capturada en tickets/backlog/<slug>.md. ¿Continuamos con el incremento actual?"

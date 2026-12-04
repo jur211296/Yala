@@ -3,6 +3,8 @@ name: reference-vista-previa-vercel-protegida
 description: La vista previa de Vercel de la web de Yala responde 302 al login; se lee con `vercel curl --deployment` sin depender de Chrome
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Vista previa de Vercel protegida"
 ---
 
 Las vistas previas de los PR que tocan `Web/` (`yala-app-git-<rama>-jur211296s-projects.vercel.app`) están tras la

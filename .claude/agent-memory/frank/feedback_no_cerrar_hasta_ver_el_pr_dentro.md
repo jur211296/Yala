@@ -3,6 +3,8 @@ name: no-cerrar-hasta-ver-el-pr-dentro
 description: Regla de Jürgen (19-nov 12:55): el auto-merge se arma pero la sesión no cierra hasta ver su PR (y cada PR que mergea) dentro de 2.3
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "No cerrar hasta ver el PR dentro"
 ---
 
 Se deja el auto-merge activado, pero **no se cierra hasta ver el PR mergeado en 2.3**, y lo mismo con cada PR

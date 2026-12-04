@@ -3,6 +3,8 @@ name: la-review-y-los-mutantes-no-comparten-arbol
 description: Dos fallos de proceso míos del 12-sep — una lente leyó un fichero MUTADO y reportó el mutante como defecto grave, y escribí dos scripts de parche que nunca ejecuté y di por aplicados
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La review y los mutantes no comparten árbol"
 ---
 
 **Una review adversarial y una tanda de mutantes no pueden correr sobre el mismo árbol, y un script

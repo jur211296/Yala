@@ -3,6 +3,8 @@ name: borrar-en-disco-lo-hace-el-bot
 description: Si el sandbox niega `rm` y hace falta espacio, pídele al bot de Frank que borre la ruta exacta; solo lo tuyo de esa sesión.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Borrar en disco: osascript, luego el bot"
 ---
 
 Cuando el sandbox niega un `rm` (pasa con `rm -rf` de DerivedData, aunque sea el que creó la propia sesión) y hace falta

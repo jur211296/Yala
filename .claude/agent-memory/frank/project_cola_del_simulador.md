@@ -3,6 +3,8 @@ name: cola-del-simulador
 description: PR #147 — el simulador se pide por turno (sim-lock.sh); la review cazó DOS llaves maestras mías, el lock destapó dos defectos del centinela que no se podían ver antes, y deja 4 tickets
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "cola-del-simulador"
 ---
 
 **Desde el 2026-09-12 toda corrida de `xcodebuild … test` del `/gate` y de `/l10n-check` va envuelta

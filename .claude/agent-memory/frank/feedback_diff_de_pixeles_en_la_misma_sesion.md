@@ -3,6 +3,8 @@ name: diff-de-pixeles-en-la-misma-sesion
 description: Un diff de píxeles antes/después solo vale con las dos versiones capturadas seguidas, en el mismo estado del simulador; el cristal cambia con Reducir movimiento
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Diff de píxeles en la misma sesión"
 ---
 
 Captura el «antes» y el «después» uno detrás del otro, con el mismo estado del simulador, y prueba antes que dos

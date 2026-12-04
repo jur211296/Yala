@@ -3,6 +3,8 @@ name: reference-contar-recalculos-con-latido-y-sonda
 description: Cómo contar recálculos del Panel y medir el bloqueo del hilo principal en un unit test (latido de 5 ms + sonda de pila), y qué engañó al medir YALA-IOS-A
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Contar recálculos con latido y sonda"
 ---
 
 Medido el 21-nov (encargo del congelamiento tras guardar con la nube). Molde en

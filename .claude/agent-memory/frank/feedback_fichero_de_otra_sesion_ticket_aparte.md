@@ -3,6 +3,8 @@ name: feedback-fichero-de-otra-sesion-ticket-aparte
 description: Si el arreglo pide un fichero prohibido que otra sesión de Yala cambia a la vez, no se pide permiso para tocarlo: ticket aparte con diagnóstico, prueba y corrección, y se sigue con el resto
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Fichero de otra sesión: ticket aparte"
 ---
 
 Cuando la causa de un punto vive en un fichero de «Qué NO hay que tocar» y otra sesión viva de Yala lo está cambiando

@@ -3,6 +3,8 @@ name: asociacion-cuenta-de-grupos
 description: Paso 10, PR #140 — la cuenta de grupos se ve y se suelta en la fila de storage; el «enlace dormido» del ticket era IMPOSIBLE (no hay ancla) y se sustituyó por un libro sellado; device-QA NO simulable
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "asociacion-cuenta-de-grupos"
 ---
 
 **En `2.1` por el PR #140 (2026-09-11): una sesión privada puede ver, soltar y volver a poner su

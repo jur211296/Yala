@@ -3,6 +3,8 @@ name: si-no-avanza-cierra-y-prioriza-el-bug
 description: Cuando una prueba en su iPhone choca con un bug grave ajeno al encargo, Jürgen prefiere cerrar dejando lo pendiente abierto y que la card del bug se trabaje primero
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Si no avanza, cierra y prioriza el bug"
 ---
 
 Si la prueba de un encargo queda parada por un bug grave que no es del encargo, no insistas en rodearlo: cierra con el PR

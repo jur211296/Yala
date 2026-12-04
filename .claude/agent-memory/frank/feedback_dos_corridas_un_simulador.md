@@ -3,6 +3,8 @@ name: dos-corridas-un-simulador
 description: Antes de creerme un rojo de XCUITest, vigilar la corrida ENTERA (no solo la foto de antes) — y saber que un rojo CON línea de fallo tampoco es veredicto si otra corrida instaló su app encima
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Dos corridas, un simulador"
 ---
 
 **Un rojo de XCUITest no se interpreta hasta saber (a) si había otra corrida encima y (b) si el caso

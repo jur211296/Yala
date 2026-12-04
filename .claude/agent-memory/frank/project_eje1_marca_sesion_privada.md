@@ -3,6 +3,8 @@ name: eje1-marca-sesion-privada
 description: PR #150 (paso 12, PR-A) — el eje 1 ya tiene fuente propia; eran 9 constructores y no 6, el barrido de M1 es el PR-B, y el device-QA NO es simulable
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "eje1-marca-sesion-privada"
 ---
 
 **El paso 12 del rediseño de sesiones sale partido en dos, y el PR-A (#150, 2026-09-12) es el que lo

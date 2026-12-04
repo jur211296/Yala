@@ -3,6 +3,8 @@ name: simulador-con-axe-si-device-mcp-espeja-el-iphone
 description: Con Device MCP gratis espejando el iPhone 14, el simulador se conduce con axe (toques por coordenadas) y simctl io screenshot; las hojas no salen en el árbol de axe.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Simulador con axe si Device MCP espeja el iPhone"
 ---
 
 Medido el 2026-11-14 en la Max: `take_screenshot` con el UDID del simulador falla con «Device MCP Free mirrors one device

@@ -3,6 +3,8 @@ name: presupuesto-de-grupo
 description: El tope de gasto por grupo está en prod (PR #91, g14_01). Qué queda abierto — device-QA, tres migraciones de staging y el despliegue del Worker que reenciende el Merkle.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "presupuesto-de-grupo"
 ---
 
 **Cerrado en código y aplicado en producción el 2026-09-07.** Un grupo puede tener un tope de gasto,

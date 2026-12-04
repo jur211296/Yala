@@ -3,6 +3,8 @@ name: los-datos-son-de-quien-tiene-la-sesion
 description: Apagar una defensa porque «los datos ya son de su dueño» exige que el dueño esté delante — con la sesión caída, el corpus es de nadie y entra otro
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Los datos son de quien tiene la sesión"
 ---
 
 Si abro una puerta con el argumento «lo que hay en el store es de la cuenta X, no hay a quién proteger», el término

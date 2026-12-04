@@ -3,6 +3,8 @@ name: como-antes-en-un-hallazgo-se-mide
 description: «(como antes)» en el texto de un hallazgo puede querer decir «ya pasaba», no «antes funcionaba»; el encargo lo reescribió como regresión. Se mide con git log -S antes de arreglarlo como tal.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "«Como antes» en un hallazgo se mide"
 ---
 
 «La hoja de voz con varios registros no pasa a pantalla grande sola (como antes)» lo dejé yo en un cierre del 22-nov

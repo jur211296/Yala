@@ -3,6 +3,8 @@ name: barrido-en-la-mini-limites
 description: Qué no se puede en un barrido desde la Mini (Duo, giro del iPhone 14, Device MCP gratis) y una trampa de idioma del iPhone 14
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Barrido desde la Mini: límites"
 ---
 
 Medido el 2026-11-23 (barrido de la 2.3 antes de la build 7, en la Mini):

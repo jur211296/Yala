@@ -3,6 +3,8 @@ name: capturas-por-xcuitest-ensucian-el-app-group
 description: Correr XCUITest que guardan registros antes de la suite unitaria deja lastUsedAccountID en el App Group del simulador y pone rojos SharedStateIsolationTests y ActivationRestoreDiscardTests
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Capturas por XCUITest ensucian el App Group"
 ---
 
 El 20-nov-2026, tras ocho corridas de capturas por XCUITest (guardaban registros), la suite unitaria entera dio 2 rojos:

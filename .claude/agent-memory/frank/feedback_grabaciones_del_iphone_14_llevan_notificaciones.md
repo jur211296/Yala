@@ -3,6 +3,8 @@ name: grabaciones-del-iphone-14-llevan-notificaciones
 description: Los vídeos y capturas del iPhone 14 por Device MCP recogen notificaciones personales de WhatsApp de Jürgen; no van a entregas sin revisarlas
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Grabaciones del iPhone 14 llevan notificaciones"
 ---
 
 El iPhone 14 de pruebas es también un teléfono con WhatsApp de Jürgen: medido el 2026-11-13, una grabación de 10 min con

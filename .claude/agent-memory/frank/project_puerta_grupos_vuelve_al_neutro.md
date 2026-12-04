@@ -3,6 +3,8 @@ name: puerta-grupos-vuelve-al-neutro
 description: La mitad 2 de «Vengo por un grupo» se cerró el 11-sep (PR #139) consumiendo el verbo del paso 9; la entrada por INVITACIÓN queda fuera con razón medida y falta el device-QA, que NO es simulable
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "puerta-grupos-vuelve-al-neutro"
 ---
 
 **`groups-entry-on-a-mirrored-store-still-blocks-the-owner` está en `qa/` desde el 2026-09-11, PR #139.**

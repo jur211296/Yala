@@ -3,6 +3,8 @@ name: cambiar-una-variable-del-worker-sin-redesplegar
 description: Subir un porcentaje o un kill-switch del gateway sobre la versión que ya corre, sin wrangler deploy: PATCH de settings con los demás bindings en «inherit» (medido el 22-nov en staging y producción)
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Cambiar una variable del Worker sin redesplegar"
 ---
 
 Cuando producción corre código que no está en ningún commit (el 22-nov: `86849564`, parche de una sesión pausada),

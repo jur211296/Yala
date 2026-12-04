@@ -3,6 +3,8 @@ name: revertir-sin-commit-destruye
 description: En un árbol sin commitear, `git checkout -- <fichero>` revierte a HEAD y se lleva el trabajo de la sesión. Para deshacer un experimento se usa una copia propia, no git. Me pasó el 2026-09-05 verificando mutantes.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Revertir sin commit destruye"
 ---
 
 **Para deshacer un cambio experimental sobre trabajo que aún no está commiteado, revierto desde una

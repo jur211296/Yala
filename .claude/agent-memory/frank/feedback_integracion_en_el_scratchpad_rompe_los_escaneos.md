@@ -3,6 +3,8 @@ name: integracion-en-el-scratchpad-rompe-los-escaneos
 description: Una copia de Yala en /private/tmp (scratchpad) hace caer ~19 escaneos de código de la unitaria por la ruta /tmp vs /private/tmp; compila la integración bajo /Users.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Integración en el scratchpad rompe los escaneos"
 ---
 
 Para probar varios PR juntos armé una integración local (`git worktree add` en el scratchpad + merge de los PR) y corrí

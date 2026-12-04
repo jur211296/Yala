@@ -3,6 +3,8 @@ name: qa-guiado-2-1-espera-tf19
 description: El QA guiado de 2.1 (sesión Yala--qa-guiado-2-1-tf17) sigue abierto a propósito; tras el TF19 (20-oct) espera 4 cards de 2.1 y un TestFlight 20 para otra tanda corta.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "QA guiado 2.1 sigue abierto"
 ---
 
 Sesión del QA guiado de 2.1 abierta a petición de Jürgen («no la cerremos aún, ya vendrán las cards que faltan»). PR
