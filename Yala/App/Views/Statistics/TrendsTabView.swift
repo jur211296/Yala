@@ -1481,9 +1481,14 @@ struct TrendsTabView: View {
     /// (`TrendDataProcessor.finalBalanceIsApproximate`, ticket `fx-historical-balance-curve-unmarked`). Al recorrer la
     /// curva con el dedo el número es otro punto y no se mide; ingresos y gastos no son este ticket.
     private var currentKPIIsApproximate: Bool {
-        trendsViewModel.selectedMetric == .balance
-            && trendsViewModel.focusedDate == nil
-            && trendsViewModel.trendFinalBalanceIsApproximate
+        // Con el dedo sobre la gráfica la cifra es la de un punto, que no se mide: sin marca.
+        guard trendsViewModel.focusedDate == nil else { return false }
+        switch trendsViewModel.selectedMetric {
+        case .balance: return trendsViewModel.trendFinalBalanceIsApproximate
+        // Ingresos y gastos del período, con la marca de su lado (lote B de hallazgos 2.3.1).
+        case .income: return trendsViewModel.totalIncomeIsApproximate
+        case .expense: return trendsViewModel.totalExpenseIsApproximate
+        }
     }
 
     private var kpiIsLiveBalance: Bool {

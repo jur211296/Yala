@@ -241,6 +241,11 @@ final class StatisticsViewModel: Filterable {
     /// Total expense for the current period (calculated from transactions)
     var totalExpense: Double = 0
 
+    /// «≈» de `totalIncome` / `totalExpense` (`SideApproximateMark`): el KPI de ingresos o de gastos de Tendencias lleva
+    /// la marca cuando la parte convertida con una tasa dudosa pesa en su lado (lote B de hallazgos 2.3.1).
+    var totalIncomeIsApproximate: Bool = false
+    var totalExpenseIsApproximate: Bool = false
+
     /// Current actual balance (sum of accounts' current balance)
     var currentBalance: Double = 0
 
@@ -502,6 +507,12 @@ final class StatisticsViewModel: Filterable {
             yDomain = result.yDomain
             if result.totalIncome != totalIncome { totalIncome = result.totalIncome }
             if result.totalExpense != totalExpense { totalExpense = result.totalExpense }
+            if result.totalIncomeIsApproximate != totalIncomeIsApproximate {
+                totalIncomeIsApproximate = result.totalIncomeIsApproximate
+            }
+            if result.totalExpenseIsApproximate != totalExpenseIsApproximate {
+                totalExpenseIsApproximate = result.totalExpenseIsApproximate
+            }
             if result.liveAnchor != trendLiveAnchor { trendLiveAnchor = result.liveAnchor }
             if result.liveAnchorNativeBalances != trendLiveAnchorBreakdown { trendLiveAnchorBreakdown = result.liveAnchorNativeBalances }
             if result.liveAnchorIsApproximate != trendLiveAnchorIsApproximate { trendLiveAnchorIsApproximate = result.liveAnchorIsApproximate }
@@ -912,16 +923,20 @@ final class StatisticsViewModel: Filterable {
         currencyCode: String,
         adjustment: GroupBridgeStatsAdjustment,
         converter: CurrencyConverting = CurrencyConverter.shared
-    ) -> (income: Double, expense: Double) {
+    ) -> (income: Double, expense: Double, marks: SideApproximateMark) {
         var income: Double = 0
         var expense: Double = 0
+        var marks = SideApproximateMark()
         for tx in filtered where tx.balanceAdjustmentType == nil && !adjustment.isSuppressed(tx) {
-            let value = CashFlowCalculator.resolvedAmount(
+            let resolved = CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value
-            if TransactionClassificationLogic.isIncome(tx) { income += value } else { expense -= value }
+            )
+            let isIncome = TransactionClassificationLogic.isIncome(tx)
+            if isIncome { income += resolved.value } else { expense -= resolved.value }
+            // «≈» del KPI por lado, como el hero (lote B de hallazgos 2.3.1).
+            marks.add(isIncome: isIncome, value: resolved.value, approximateMagnitude: resolved.approximateMagnitude)
         }
-        return (income, expense)
+        return (income, expense, marks)
     }
 
     /// Calculate total income, expense, and current balance
@@ -937,6 +952,12 @@ final class StatisticsViewModel: Filterable {
         )
         if totals.income != totalIncome { totalIncome = totals.income }
         if totals.expense != totalExpense { totalExpense = totals.expense }
+        if totals.marks.incomeIsApproximate != totalIncomeIsApproximate {
+            totalIncomeIsApproximate = totals.marks.incomeIsApproximate
+        }
+        if totals.marks.expenseIsApproximate != totalExpenseIsApproximate {
+            totalExpenseIsApproximate = totals.marks.expenseIsApproximate
+        }
 
         // KPI Saldo Actual: usa LiveBalanceCalculator (TC actual sobre saldo
         // nativo) en vez de sumar snapshots históricos — coherente con la

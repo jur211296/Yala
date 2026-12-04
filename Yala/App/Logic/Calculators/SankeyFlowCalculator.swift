@@ -87,6 +87,8 @@ struct SankeyFlowCalculator {
         // Hasta el 2026-10-23 se quedaba fuera y el flujo sumaba menos que el período (decisión A de Jürgen).
         var incomeUncategorized = 0.0
         var expenseUncategorized = 0.0
+        // Magnitud de lo convertido con una tasa dudosa en el lado del gasto: la marca «≈» de su total.
+        var expenseApproximate = 0.0
 
         for tx in transactions {
             guard tx.balanceAdjustmentType == nil else { continue }
@@ -96,9 +98,10 @@ struct SankeyFlowCalculator {
 
             // `adjustment` proyecta un gasto de grupo Caso A a "mi parte" (neto); `resolvedAmount`
             // lo lleva a `currencyCode` aunque la fila se guardara en otra divisa principal.
-            let amount = abs(CashFlowCalculator.resolvedAmount(
+            let resolved = CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value)
+            )
+            let amount = abs(resolved.value)
             guard amount > 0 else { continue }
 
             // «Solo gastos»: un ingreso no entra en el flujo, con categoría o sin ella (la regla de `isIncome`).
@@ -109,6 +112,7 @@ struct SankeyFlowCalculator {
                     incomeUncategorized += amount
                 } else {
                     expenseUncategorized += amount
+                    expenseApproximate += resolved.approximateMagnitude
                 }
                 continue
             }
@@ -127,6 +131,7 @@ struct SankeyFlowCalculator {
             } else {
                 expenseCatMap[catID] = category
                 expenseByCat[catID, default: 0] += amount
+                expenseApproximate += resolved.approximateMagnitude
                 if let subcategory = tx.subcategory {
                     let subID = subcategory.persistentModelID
                     expenseBySubcat[subID, default: 0] += amount
@@ -325,7 +330,8 @@ struct SankeyFlowCalculator {
             links: links,
             totalIncome: totalIncome,
             totalExpense: totalExpense,
-            pool: pool
+            pool: pool,
+            totalExpenseIsApproximate: ApproximateMarkThreshold.marks(approximate: expenseApproximate, total: totalExpense)
         )
     }
 

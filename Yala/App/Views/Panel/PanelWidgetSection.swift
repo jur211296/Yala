@@ -167,7 +167,8 @@ private struct PanelCategoriesSection: View {
             period: viewModel.selectedPeriod,
             previousTotalAmount: viewModel.previousCategoriesTotalAmount,
             showVariationHeader: showVariations && viewModel.selectedPeriod != .allTime,
-            variationDisplay: .panelCompact
+            variationDisplay: .panelCompact,
+            totalIsApproximate: viewModel.categoriesTotalIsApproximate
         )
     }
 
@@ -478,7 +479,9 @@ private struct PanelCashFlowSection: View {
                     previousAmount: nil,
                     selectedTransactionNatures: [],
                     showInfoHint: false,
-                    isExpensesOnlyMode: false
+                    // La vista previa enseña el widget como está en el Panel: con «Solo gastos», sin ingresos ni la barra
+                    // de gastos escalada contra ellos (lote B de hallazgos 2.3.1).
+                    isExpensesOnlyMode: sessionState.isExpensesOnlyMode
                 )
             }
         )

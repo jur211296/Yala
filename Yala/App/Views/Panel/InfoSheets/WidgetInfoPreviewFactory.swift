@@ -123,7 +123,8 @@ struct WidgetInfoPreviewFactory {
                 previousAmount: nil,
                 selectedTransactionNatures: [],
                 showInfoHint: false,
-                isExpensesOnlyMode: false
+                // Como el widget del Panel: con «Solo gastos», sin la fila de ingresos y la barra de gastos entera.
+                isExpensesOnlyMode: sessionState.isExpensesOnlyMode
             )
 
         case .latestRecords:
