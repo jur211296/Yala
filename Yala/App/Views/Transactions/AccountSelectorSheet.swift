@@ -24,6 +24,9 @@ struct AccountSelectorSheet: View {
     /// Tarjeta con varias divisas (entrega 3): la divisa del importe que se está registrando. Tocar una tarjeta guarda su
     /// línea en esa divisa (o la principal si no tiene). `nil` = guardar la cuenta tocada tal cual (transferencias).
     var routingCurrency: String?
+    /// La moneda del monto de un gasto o ingreso (Jürgen, 23-nov-2026): la hoja enseña solo las cuentas en ella. Si no
+    /// hay ninguna, enseña todas y lo dice arriba (`AccountSelectorCurrencyScope`). `nil` = todas (transferencias).
+    var currencyScope: String?
 
     /// Cómo abre la hoja (`SelectorSheetSizing`): `.mediumFirst` desde un registro nuevo, `.large` en el resto.
     var sizing: SelectorSheetSizing = .large
@@ -37,6 +40,9 @@ struct AccountSelectorSheet: View {
     @State private var selectedDetent: PresentationDetent = .medium
     @Environment(\.usesLargeSheets) private var usesLargeSheets
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Las cuentas que casan con lo leído en una foto (`CuentaSolaAlLeer`): van arriba con su motivo, y el resto debajo en
+    /// «Otras cuentas». Sin pista, la lista de siempre.
+    @Environment(\.cuentaSolaAlLeerSelector) private var cuentaSolaPista
 
     private var sheetBackground: YalaBackgroundVariant {
         guard sizing == .mediumFirst else { return .subtle }
@@ -53,6 +59,7 @@ struct AccountSelectorSheet: View {
         excludeAccount: Account? = nil,
         currencyFilter: String? = nil,
         routingCurrency: String? = nil,
+        currencyScope: String? = nil,
         sizing: SelectorSheetSizing = .large,
         offersCreatingAccount: Bool = false
     ) {
@@ -61,6 +68,7 @@ struct AccountSelectorSheet: View {
         self.excludeAccount = excludeAccount
         self.currencyFilter = currencyFilter
         self.routingCurrency = routingCurrency
+        self.currencyScope = currencyScope
         self.sizing = sizing
         self.offersCreatingAccount = offersCreatingAccount
     }
@@ -69,7 +77,7 @@ struct AccountSelectorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
-                    let filteredAccounts = viewModel.activeAccounts.filter { account in
+                    let candidates = viewModel.activeAccounts.filter { account in
                         if let exclude = excludeAccount,
                            account.persistentModelID == exclude.persistentModelID {
                             return false
@@ -79,6 +87,11 @@ struct AccountSelectorSheet: View {
                         }
                         return true
                     }
+                    let scoped = AccountSelectorCurrencyScope.shown(
+                        candidates, currencyCode: currencyScope, currencyOf: \.currencyCode)
+                    let filteredAccounts = scoped.accounts
+                    // Con una moneda que filtra de verdad, la lista es plana como con la divisa fija.
+                    let isFlatList = currencyFilter != nil || (currencyScope != nil && !scoped.isFallback)
 
                     if filteredAccounts.isEmpty, offersCreatingAccount {
                         YalaEmptyState(
@@ -92,40 +105,75 @@ struct AccountSelectorSheet: View {
                     } else if filteredAccounts.isEmpty {
                         YalaEmptyState.noAccounts()
                     } else {
+                        if scoped.isFallback, let currencyScope {
+                            Text(String(
+                                format: NuevoRegistroB1Text.string("accountSelector.noneInCurrency"),
+                                currencyScope.uppercased()))
+                                .font(DS.Typography.subheadline)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("account_selector_none_in_currency")
+                        }
                         // Con divisa fija (gastos de grupo, liquidaciones) la lista es plana: solo caben cuentas de esa
                         // divisa, y una línea sale con su nombre («Visa · USD»). Sin ella, cada tarjeta una vez con sus
                         // líneas debajo (entrega 3): la tarjeta va antes, así que la primera fila sigue siendo una cabeza.
-                        let cards = currencyFilter == nil
+                        let cards = !isFlatList
                             ? viewModel.cards(of: filteredAccounts)
                             : filteredAccounts.map { AccountCard(head: $0, lines: []) }
                         // Cada fila dice una sola divisa, la suya; la principal de una tarjeta con líneas la lleva además
                         // en el nombre («Sapphire · PEN»), como la línea de debajo (Jürgen, 6-nov).
                         let headsWithLines = viewModel.headsWithLines
-                        SectionBox(title: "") {
-                            VStack(spacing: DS.Spacing.none) {
-                                ForEach(
-                                    Array(cards.enumerated()),
-                                    id: \.element.head.persistentModelID
-                                ) { index, card in
-                                    if index > 0 {
-                                        SubsectionDivider()
-                                    }
-
-                                    AccountSelectorRow(
-                                        account: card.head,
-                                        displayName: viewModel.rowName(for: card.head, headsWithLines: headsWithLines),
-                                        isSelected: isSelected(card.head)
-                                    ) {
-                                        choose(card.head)
-                                    }
-
-                                    ForEach(card.lines, id: \.persistentModelID) { line in
+                        let pinned = pinnedRows(among: filteredAccounts)
+                        let otherCards = cards.filter { card in
+                            !pinned.contains { $0.account.persistentModelID == card.head.persistentModelID }
+                        }
+                        if let pista = cuentaSolaPista, !pinned.isEmpty {
+                            SectionBox(title: pista.titulo) {
+                                VStack(spacing: DS.Spacing.none) {
+                                    ForEach(Array(pinned.enumerated()), id: \.element.account.persistentModelID) { index, row in
+                                        if index > 0 {
+                                            SubsectionDivider()
+                                        }
                                         AccountSelectorRow(
-                                            account: line,
-                                            isSelected: isSelected(line),
-                                            isNestedLine: true
+                                            account: row.account,
+                                            displayName: viewModel.rowName(for: row.account, headsWithLines: headsWithLines),
+                                            isSelected: isSelected(row.account),
+                                            caption: row.motivo.map { "\(row.account.currencyCode) · \($0)" }
                                         ) {
-                                            choose(line)
+                                            choose(row.account)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if !otherCards.isEmpty {
+                            SectionBox(title: pinned.isEmpty ? "" : L10n.CuentaSolaAlLeer.Selector.others) {
+                                VStack(spacing: DS.Spacing.none) {
+                                    ForEach(
+                                        Array(otherCards.enumerated()),
+                                        id: \.element.head.persistentModelID
+                                    ) { index, card in
+                                        if index > 0 {
+                                            SubsectionDivider()
+                                        }
+
+                                        AccountSelectorRow(
+                                            account: card.head,
+                                            displayName: viewModel.rowName(for: card.head, headsWithLines: headsWithLines),
+                                            isSelected: isSelected(card.head)
+                                        ) {
+                                            choose(card.head)
+                                        }
+
+                                        ForEach(card.lines, id: \.persistentModelID) { line in
+                                            AccountSelectorRow(
+                                                account: line,
+                                                isSelected: isSelected(line),
+                                                isNestedLine: true
+                                            ) {
+                                                choose(line)
+                                            }
                                         }
                                     }
                                 }
@@ -192,9 +240,42 @@ struct AccountSelectorSheet: View {
         dismiss()
     }
 
+    /// Las filas de arriba (pista de `CuentaSolaAlLeer`), en su orden y entre las cuentas que la hoja enseña.
+    private func pinnedRows(among accounts: [Account]) -> [(account: Account, motivo: String?)] {
+        guard let pista = cuentaSolaPista else { return [] }
+        return pista.filas.compactMap { fila in
+            accounts.first { $0.shortcutID == fila.accountID }.map { ($0, fila.motivo) }
+        }
+    }
+
     private func isSelected(_ account: Account) -> Bool {
         guard let selected = selectedAccount else { return false }
         return selected.persistentModelID == account.persistentModelID
+    }
+}
+
+// MARK: - Cuentas por la moneda del monto
+
+/// Qué cuentas enseña el selector de cuenta de un gasto o ingreso según la moneda del monto (Jürgen, 23-nov-2026): solo
+/// las de esa moneda. Si no hay ninguna, todas, con `isFallback` para que la hoja lo diga: una hoja vacía no deja seguir.
+/// Sin moneda, todas. Genérico para probarlo sin SwiftData (`YalaTests/SelectorCuentaMoneda/`).
+nonisolated enum AccountSelectorCurrencyScope {
+    struct Shown<Element> {
+        let accounts: [Element]
+        /// No había cuentas en la moneda pedida y salen todas.
+        let isFallback: Bool
+    }
+
+    static func shown<Element>(
+        _ accounts: [Element], currencyCode: String?, currencyOf: (Element) -> String
+    ) -> Shown<Element> {
+        guard let currencyCode else { return Shown(accounts: accounts, isFallback: false) }
+        let wanted = currencyCode.uppercased()
+        let inCurrency = accounts.filter { currencyOf($0).uppercased() == wanted }
+        if inCurrency.isEmpty, !accounts.isEmpty {
+            return Shown(accounts: accounts, isFallback: true)
+        }
+        return Shown(accounts: inCurrency, isFallback: false)
     }
 }
 
@@ -208,6 +289,8 @@ struct AccountSelectorRow: View {
     let isSelected: Bool
     /// Una línea de la tarjeta de arriba: va sangrada y con el icono más pequeño.
     var isNestedLine: Bool = false
+    /// La línea de debajo del nombre; sin ella, la divisa. «PEN · Lo dice la imagen» en las filas de `CuentaSolaAlLeer`.
+    var caption: String? = nil
     let action: () -> Void
 
     @ScaledMetric(relativeTo: .body) private var iconSize: CGFloat = 36
@@ -233,7 +316,7 @@ struct AccountSelectorRow: View {
                         .font(isNestedLine ? DS.Typography.subheadline : DS.Typography.body)
                         .foregroundStyle(.primary)
 
-                    Text(account.currencyCode)
+                    Text(caption ?? account.currencyCode)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -258,7 +341,8 @@ struct AccountSelectorRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("account_selector_row_\(account.name)")
-        .accessibilityLabel(L10n.Accessibility.accountRow(name, account.currencyCode))
+        // Con motivo («PEN · Tu regla «zip»», `CuentaSolaAlLeer`), VoiceOver lo lee entero: sin él solo oía nombre y divisa.
+        .accessibilityLabel(L10n.Accessibility.accountRow(name, caption ?? account.currencyCode))
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

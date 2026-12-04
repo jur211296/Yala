@@ -77,10 +77,13 @@ struct InsightsBudgetPlanningParityTests {
         )
     }
 
-    private func insights(_ s: Scenario, criteria: FilterCriteria = FilterCriteria()) -> Commitments {
+    /// Sin filtro por defecto. El valor por defecto va dentro y no en la firma: un `FilterCriteria()` en la firma se
+    /// evalúa fuera del hilo principal y el compilador avisa (su `init` es del hilo principal).
+    private func insights(_ s: Scenario, criteria: FilterCriteria? = nil) -> Commitments {
         InsightsCalculator.calculate(
             transactions: s.txs, accounts: [s.account], categories: s.categories, budgets: s.budgets,
-            scheduledPayments: [], period: .thisMonth, criteria: criteria, currencyCode: "PEN", customRange: nil
+            scheduledPayments: [], period: .thisMonth, criteria: criteria ?? FilterCriteria(), currencyCode: "PEN",
+            customRange: nil
         ).commitments
     }
 
@@ -128,7 +131,9 @@ struct InsightsBudgetPlanningParityTests {
         let start = try #require(source.range(of: "var budgetsAtRisk: [BudgetAtRisk] = []"))
         let end = try #require(source.range(of: "let row = BudgetAtRisk(", range: start.upperBound..<source.endIndex))
         let body = String(source[start.upperBound..<end.lowerBound])
-        #expect(body.contains("BudgetsViewModel.calculateSpending("))
+        // La misma suma que Planificación: `calculateSpending` o su variante con la calidad de cada conversión
+        // (`calculateSpendingChecked`, de la que aquella es un envoltorio; card x5b0, 29-nov-2026).
+        #expect(body.contains("BudgetsViewModel.calculateSpending(") || body.contains("BudgetsViewModel.calculateSpendingChecked("))
         #expect(body.contains("transactions: allTransactions"))
         #expect(!body.contains(".filter"))
         #expect(!body.contains("budget.category"))

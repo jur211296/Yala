@@ -84,7 +84,7 @@ private final class FakeExecutor: MigrationWorkExecuting {
     var sweepOutcome: ZombieSweepOutcome = .completed(deleted: 0)
     var sweepCallCount = 0
     var sweptSinceSeqs: [Int64] = []
-    var verifyRebindsResult = 0
+    var verifyRebindsResult: Int? = 0
     var healDuplicatesResult = 0
     var reverseUploadStatuses: [ReverseUploadStatus] = [.drained]
     private var reverseUploadIndex = 0
@@ -252,10 +252,12 @@ private final class FakeExecutor: MigrationWorkExecuting {
         return outcome
     }
     func isMirrorConfirmedOn() -> Bool { mirrorOn }
+    var mirrorHistoryBlocks = false
+    func mirrorHistoryBlocksRemount() -> Bool { mirrorHistoryBlocks }
     func sweepZombies(sinceSeq: Int64) async -> ZombieSweepOutcome {
         sweepCallCount += 1; sweptSinceSeqs.append(sinceSeq); return sweepOutcome
     }
-    func verifyRebinds() -> Int { verifyRebindsResult }
+    func verifyRebinds() -> Int? { verifyRebindsResult }
     func healDuplicates() -> Int { healDuplicatesResult }
     func reverseUploadStatus() -> ReverseUploadStatus {
         guard !reverseUploadStatuses.isEmpty else { return .drained }
@@ -321,7 +323,7 @@ struct MigrationRunnerTests {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
-    private func cleanup(_ dir: URL) { try? FileManager.default.removeItem(at: dir) }
+    private func cleanup(_ dir: URL) { discardTestStoreDirectory(dir) }
 
     private func makeContext(_ dir: URL) throws -> ModelContext {
         let personalCfg = ModelConfiguration(
@@ -4185,6 +4187,34 @@ struct MigrationRunnerTests {
         }
     }
 
+    /// Ticket `reverse-on-the-iphone-left-the-local-store-empty`: una vuelta que ya estaba en curso al instalar el arreglo
+    /// no pasó por la elegibilidad. Si el espejo se encontraría su posición del historial caducada, el paso previo al
+    /// montaje sale a la nube por la salida de las fases previas: sin congelar, sin montar y con el servidor des-reservado.
+    /// El control (sonda sana) congela y sigue hacia el montaje.
+    @Test func resume_atFreeze_withAnExpiredMirrorHistory_leavesForTheCloudWithoutMounting() async throws {
+        for blocks in [true, false] {
+            let dir = freshDir(); defer { cleanup(dir) }
+            let context = try makeContext(dir)
+            let fake = FakeExecutor()
+            fake.mirrorHistoryBlocks = blocks
+            fake.freezeBackendOutcomes = [.completed]
+            try seedJournal(context, phase: .reverseFreezeBackend, reverseOriginRaw: "done")
+
+            await makeRunner(context, fake).resume()
+
+            let phase = try journal(context).readPhase().phase
+            if blocks {
+                #expect(phase == .done, "vuelve al origen, en la nube")
+                #expect(fake.freezeBackendCallCount == 0, "no congela la nube")
+                #expect(fake.count(.mountMirrorAndRelaunch) == 0, "no remonta el espejo")
+                #expect(fake.count(.reverseRollback) == 1, "des-reserva el servidor, best-effort")
+            } else {
+                #expect(fake.freezeBackendCallCount == 1, "control: con la sonda sana congela")
+                #expect(phase != .done, "control: y sigue hacia el montaje")
+            }
+        }
+    }
+
     /// Y es no-op donde la salida no existe: un toque que llega tarde —la vuelta ya montó el espejo, o ya salió—
     /// no puede sacar a nadie de un sitio en el que ya no está.
     @Test func cancelReverse_outsideTheFivePhasesThatOfferIt_isANoOp() async throws {
@@ -5495,6 +5525,33 @@ struct MigrationRunnerTests {
         let j = try journal(context)
         #expect(j.readPhase().phase == .notStarted)
         #expect(j.adoptClaimExitRaw == nil)
+    }
+
+    /// **«Cancelar» en la IDENTIDAD de un intento que entró como adopt deja la marca** (ticket
+    /// `welcome-cancel-during-the-identity-step-does-not-return-to-the-chooser`): es el relevo que recibe «Ya tengo una cuenta»
+    /// y para al 35 % probando el linaje. Sin la marca, la bienvenida se quedaba en la barra sin salida
+    /// (`WelcomeAdoptCancel.afterCancel` exige `.cancelled`). El control es la misma fase con «Migrar» y con la fila sin
+    /// intención: ninguna de las dos deja la marca.
+    @Test func identityCancel_ofAnAdoptIntent_leavesTheMark_andTheWelcomeGoesBack() async throws {
+        // La subida y el `cutover(.pending)` del relevo tienen el mismo callejón (review adversarial).
+        let phases: [MigrationPhase] = [.assigningIdentity, .uploadingSnapshot, .cutover(.pending)]
+        for phase in phases {
+        for (raw, expected) in [("adoptIfExisting", "cancelled"), ("migrateOnly", nil), (nil, nil)] as [(String?, String?)] {
+            let dir = freshDir(); defer { cleanup(dir) }
+            let context = try makeContext(dir)
+            let fake = FakeExecutor()
+            try seedJournal(context, phase: phase, leaderDeviceID: deviceID, forwardClaimIntentRaw: raw)
+
+            await makeRunner(context, fake).cancelMigration()
+            let j = try journal(context)
+            #expect(j.readPhase().phase == .notStarted, "\(raw ?? "nil"): cancelar en la identidad vuelve al inicio")
+            #expect(j.adoptClaimExitRaw == expected, "\(raw ?? "nil")")
+            let after = WelcomeAdoptCancel.afterCancel(
+                journaledPhase: j.readPhase().phase, adoptEffectJournaled: false,
+                adoptClaimExit: j.adoptClaimExitRaw.flatMap(AdoptClaimExit.init(rawValue:)), journalUnreadable: false)
+            #expect(after == (expected == nil ? .keepPolling : .back), "\(phase) \(raw ?? "nil")")
+        }
+        }
     }
 
     /// **La marca sobrevive a «Reintentar»** —es la salida hacia delante de la tarjeta de fallo— **y se va cuando otro claim

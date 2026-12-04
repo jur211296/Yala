@@ -82,3 +82,7 @@ Yala Dev, apaga el Pro de prueba; o usa una cuenta de pruebas sin suscripción).
 Qué devolver: tiempo y calidad (importe, gasto/ingreso, subcategoría) del teléfono frente al servidor en ES y EN, y si
 algún paso no hizo lo esperado. La señal `siriEntryRoute` / `siriOnDeviceParse` del panel de métricas lo confirma tras
 la prueba (aparece al volver a abrir Yala).
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: la decisión de Jürgen sobre el modelo del dispositivo para usuarios gratis. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

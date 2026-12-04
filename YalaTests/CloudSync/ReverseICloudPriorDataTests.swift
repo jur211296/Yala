@@ -53,6 +53,26 @@ struct ReverseICloudPriorDataLogicTests {
         #expect(ReverseICloudPriorDataLogic.gate(.failed("CKError.4")) == .cannotCheck("CKError.4"))
     }
 
+    /// Card dfja (lote N3): con el plazo sin avance de la revisión el aviso no culpa a la conexión. Cada motivo, su aviso;
+    /// las respuestas que no son un fallo no tienen aviso.
+    @Test func aStalledCheck_hasItsOwnNotice_otherFailuresKeepTheUsualOne() {
+        typealias L = ReverseICloudPriorDataLogic
+        #expect(L.checkFailedNotice(.cannotCheck(ICloudZoneScanEnd.stalledReason)) == .stalled)
+        #expect(L.checkFailedNotice(.cannotCheck("CKError.4")) == .cannotCheck)
+        #expect(L.checkFailedNotice(.cannotCheck("partialRecordFailure")) == .cannotCheck)
+        #expect(L.checkFailedNotice(.needsICloud) == .needsICloud)
+        #expect(L.checkFailedNotice(.proceed) == nil)
+        #expect(L.checkFailedNotice(.ask(corpus(transactions: 1))) == nil)
+        // El texto del plazo no es el de la conexión, y cada aviso tiene el suyo.
+        #expect(L.checkFailedBody(.stalled) == L10n.Storage.Revert.Prior.stalledBody)
+        #expect(L.checkFailedTitle(.stalled) == L10n.Storage.Revert.Prior.stalledTitle)
+        #expect(L.checkFailedBody(.cannotCheck) == L10n.Storage.Revert.Prior.checkFailedBody)
+        #expect(L.checkFailedTitle(.cannotCheck) == L10n.Storage.Revert.Prior.checkFailedTitle)
+        #expect(L.checkFailedBody(.needsICloud) == L10n.Storage.Revert.Prior.noAccountBody)
+        #expect(L.checkFailedTitle(.needsICloud) == L10n.Storage.Revert.Prior.noAccountTitle)
+        #expect(L10n.Storage.Revert.Prior.stalledBody != L10n.Storage.Revert.Prior.checkFailedBody)
+    }
+
     /// El caso del QA del 2026-10-15: solo 9 gastos de grupo de otra cuenta. Tiene que avisar, y por la casilla de los
     /// grupos sola: con otra casilla encendida al lado, un `hasAnyData` que olvidara los grupos pasaría igual.
     @Test func onlyGroupRecords_asks() {
@@ -97,20 +117,6 @@ struct ReverseICloudPriorDataLogicTests {
                 == [L10n.Welcome.PrivateICloud.foundAtLeast(20_000)])
         #expect(ReverseICloudPriorDataLogic.summaryParts(corpus(truncated: true))
                 == [L10n.Welcome.PrivateICloud.foundUnknownAmount])
-    }
-
-    /// Los registros de grupos se nombran aparte: llegan sin su grupo.
-    @Test func message_namesTheGroupRecordsOnlyWhenThereAreAny() {
-        let withGroups = ReverseICloudPriorDataLogic.message(corpus(transactions: 3, groups: 9))
-        #expect(withGroups.hasSuffix(L10n.Storage.Revert.Prior.groupsNote))
-        let withoutGroups = ReverseICloudPriorDataLogic.message(corpus(transactions: 3))
-        #expect(!withoutGroups.contains(L10n.Storage.Revert.Prior.groupsNote))
-        #expect(withoutGroups == L10n.Storage.Revert.Prior.body(L10n.Welcome.Restore.foundTransactions(3)))
-    }
-
-    /// Sin cifras que decir, el texto no promete números.
-    @Test func message_withoutFigures_usesTheBodyWithoutCount() {
-        #expect(ReverseICloudPriorDataLogic.message(corpus(other: 2)) == L10n.Storage.Revert.Prior.bodyNoCount)
     }
 
     @Test func canaryDetail() {
@@ -307,7 +313,7 @@ struct MirroredRecordNamesTests {
 
     /// Las filas con `ZCKRECORDNAME` y nada más: las `NULL` son exports pendientes, que iCloud todavía no tiene.
     @Test func readsTheRecordNames_skippingPendingExports() {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let url = makeDatabase(dir, [
             "CREATE TABLE ZTRANSACTIONITEM (Z_PK INTEGER)",
             "CREATE TABLE ANSCKRECORDZONEMETADATA (Z_PK INTEGER, ZCKRECORDZONENAME TEXT)",
@@ -321,7 +327,7 @@ struct MirroredRecordNamesTests {
 
     /// Un store que nunca montó el espejo no tiene la tabla: no conoce nada, y eso es una respuesta.
     @Test func aStoreThatNeverMirrored_knowsNothing() {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let url = makeDatabase(dir, ["CREATE TABLE ZTRANSACTIONITEM (Z_PK INTEGER)"])
         #expect(CKIdentityCapture.mirroredRecordNames(storeURL: url) == .names([]))
     }
@@ -329,26 +335,26 @@ struct MirroredRecordNamesTests {
     /// Con side-tables del espejo y sin la de metadatos, el formato cambió: no se sabe qué conoce, y «nada» llevaría el
     /// borrado a la copia propia.
     @Test func mirrorTablesWithoutTheMetadataTable_areUnreadable() {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let url = makeDatabase(dir, ["CREATE TABLE ANSCKRECORDZONEMETADATA (Z_PK INTEGER, ZCKRECORDZONENAME TEXT)"])
         #expect(CKIdentityCapture.mirroredRecordNames(storeURL: url) == .unreadable("meta-table-missing"))
     }
 
     @Test func aTableWithoutTheRecordNameColumn_isUnreadable() {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let url = makeDatabase(dir, ["CREATE TABLE ANSCKRECORDMETADATA (Z_PK INTEGER, ZENTITYPK INTEGER)"])
         #expect(CKIdentityCapture.mirroredRecordNames(storeURL: url) == .unreadable("meta-columns-missing"))
     }
 
     @Test func aMissingStore_isUnreadable() {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         #expect(CKIdentityCapture.mirroredRecordNames(storeURL: dir.appendingPathComponent("nada.sqlite"))
                 == .unreadable("open-failed"))
     }
 
     /// Un fichero que no es una base de datos no puede leerse como «el espejo no conoce nada».
     @Test func aFileThatIsNotADatabase_isUnreadable() throws {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let url = dir.appendingPathComponent("basura.sqlite")
         try Data(repeating: 0x41, count: 4096).write(to: url)
         #expect(CKIdentityCapture.mirroredRecordNames(storeURL: url) == .unreadable("schema-unreadable"))
@@ -399,54 +405,65 @@ struct ReverseICloudPriorDataWiringTests {
     private static let viewPath = "Yala/App/Views/Settings/StorageSettingsView.swift"
     private static let controllerPath = "Yala/Services/CloudSync/CloudMigrationController.swift"
 
-    /// El botón «Volver a iCloud» pasa por la pregunta. Las confirmaciones de siempre solo se abren cuando iCloud contestó
-    /// que no hay nada ajeno: con un `confirmRevert = true` en otro sitio, la vuelta podría empezar sin preguntar. Desde
-    /// UX 2.2 · L20-17 la confirmación es una sola, y la abren dos sitios: esta pregunta (nada ajeno) y «Sumarlos a mis
-    /// datos» (`chooseMergingPriorData`, fijado abajo).
-    @Test func theRevertButton_asksICloudBeforeTheConfirmations() throws {
+    /// El botón «Volver a tu iCloud» pasa por la pregunta, y solo su respuesta abre la hoja (revisión 2.3, decisión 53):
+    /// con un `returnRequest =` en otro sitio, la hoja podría abrirse sin preguntar y sin la fase de elegir.
+    @Test func theRevertButton_asksICloudBeforeTheSheet() throws {
         let view = try Self.source(Self.viewPath)
         let card = try Self.body(of: "private func revertCard(_ controller: CloudMigrationController) -> some View {",
                                  in: view)
         #expect(card.contains("Task { await beginRevert() }"))
-        #expect(Self.codeOnly(view).components(separatedBy: "confirmRevert = true").count - 1 == 2,
-                "la confirmación de volver se abre solo desde la pregunta y desde «Sumarlos a mis datos»")
+        #expect(Self.codeOnly(view).components(separatedBy: "returnRequest = ReturnToICloudRequest(").count - 1 == 2,
+                "la hoja de volver se abre solo desde la pregunta")
         let begin = try Self.body(of: "private func beginRevert() async {", in: view)
         #expect(begin == [
             "guard let controller else { return }",
-            "revertMergesPriorData = false",
-            "confirmRevert = false",
-            "showRevertPriorData = false",
+            "returnChoice = nil",
             "showRevertCheckFailed = false",
-            "switch await controller.checkICloudBeforeReverse() {",
+            "let gate = await controller.checkICloudBeforeReverse()",
+            "switch gate {",
             "case nil:",
             "return",
             "case .proceed:",
-            "confirmRevert = true",
+            "returnRequest = ReturnToICloudRequest(priorData: nil)",
             "case .ask(let corpus):",
-            "revertPriorData = corpus",
-            "showRevertPriorData = true",
-            "case .cannotCheck:",
-            "revertNeedsICloud = false",
-            "showRevertCheckFailed = true",
-            "case .needsICloud:",
-            "revertNeedsICloud = true",
+            "returnRequest = ReturnToICloudRequest(priorData: corpus)",
+            "case .cannotCheck, .needsICloud:",
+            "revertCheckFailedNotice = gate.flatMap(ReverseICloudPriorDataLogic.checkFailedNotice) ?? .cannotCheck",
             "showRevertCheckFailed = true",
             "}",
         ])
     }
 
-    /// Cada salida del aviso va a su acción: un swap entre «Sumarlos» y «Empezar sin ellos» compila y borra lo que la
-    /// persona quería sumar.
-    @Test func theDialogs_routeEachChoiceToItsAction() throws {
-        let view = Self.codeOnly(try Self.source(Self.viewPath))
-        #expect(view.contains("onMerge: chooseMergingPriorData,"))
-        #expect(view.contains("onDiscard: { Task { await controller?.startReverseDiscardingICloudPriorData() } },"))
+    /// Cada elección de la hoja va a su vuelta, y solo con la hoja ya abajo: un swap entre «Sumarlos» y «Empezar sin
+    /// ellos» compila y borra lo que la persona quería sumar.
+    @Test func theSheet_routesEachChoiceToItsReverse() throws {
+        let raw = try Self.source(Self.viewPath)
+        let view = Self.codeOnly(raw)
+        #expect(!view.contains(".confirmationDialog(L10n.Storage.Revert.Prior.title"), "volvió el globo de elegir")
+        #expect(!view.contains("StorageConfirmations"), "volvió el globo de confirmar")
+        #expect(view.contains(".sheet(item: $request, onDismiss: onDismissed) { request in"))
+        #expect(view.contains("ReturnToICloudSheet(request: request, onConfirm: onConfirm)"))
+        #expect(view.contains("onConfirm: chooseReturn,"))
+        #expect(view.contains("onDismissed: onReturnSheetDismissed,"))
         #expect(view.contains("onRetryCheck: retryRevertCheck))"))
-        #expect(view.contains("Button(L10n.Storage.Revert.Prior.merge) { onMerge() }"))
-        #expect(view.contains("Button(L10n.Storage.Revert.Prior.discard, role: .destructive) { confirmDiscard = true }"))
-        #expect(view.contains("Button(L10n.Storage.Revert.Prior.discardConfirm, role: .destructive) { onDiscard() }"))
-        let merge = try Self.body(of: "private func chooseMergingPriorData() {", in: try Self.source(Self.viewPath))
-        #expect(merge == ["revertMergesPriorData = true", "confirmRevert = true"])
+        let choose = try Self.body(of: "private func chooseReturn(_ choice: ReturnToICloudChoice) {", in: raw)
+        #expect(choose == ["returnChoice = choice", "returnRequest = nil"],
+                "confirmar quema el one-shot y baja la hoja; no empieza nada")
+        let dismissed = try Self.body(of: "private func onReturnSheetDismissed() {", in: raw)
+        #expect(Array(dismissed.prefix(2)) == ["guard let choice = returnChoice else { return }", "returnChoice = nil"])
+        // La vuelta solo empieza si la tarjeta que la ofrecía sigue ofreciéndola (review adversarial de la decisión 53).
+        #expect(dismissed.contains("controller.reverseEligibility() == .eligible else { return }"))
+        #expect(dismissed.contains("case .plain: await controller.startReverse()"))
+        #expect(dismissed.contains("case .mergePrior: await controller.startReverseMergingICloudPriorData()"))
+        #expect(dismissed.contains("case .discardPrior: await controller.startReverseDiscardingICloudPriorData()"))
+        // En la hoja, cada tarjeta lleva a la confirmación de SU elección.
+        let sheet = Self.codeOnly(try Self.source("Yala/App/Views/Settings/ReturnToICloudSheet.swift"))
+        let merge = try #require(sheet.range(of: "identifier: \"storage_revert_prior_merge\") {"))
+        let mergeNext = String(sheet[merge.upperBound...].prefix(80))
+        #expect(mergeNext.contains("go(to: .confirm(.mergePrior))"))
+        let discard = try #require(sheet.range(of: "identifier: \"storage_revert_prior_discard\") {"))
+        let discardNext = String(sheet[discard.upperBound...].prefix(80))
+        #expect(discardNext.contains("go(to: .confirm(.discardPrior))"))
     }
 
     /// Solo pregunta un teléfono nacido en la nube, y la sonda que produce el veredicto es la de lo ajeno.

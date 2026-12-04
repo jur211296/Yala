@@ -48,8 +48,31 @@ final class TransactionFormDecided02UITests: XCTestCase {
         app.descendants(matching: .any)[id].firstMatch
     }
 
+    /// Fuera el teclado con un toque en la pregunta del monto, que no es un control. Con el teclado abierto lo que falta
+    /// lo dice la barra de encima del teclado y la línea no está (G1, revisión 2.3): para leer la línea, se cierra.
+    private func dismissKeyboard(_ app: XCUIApplication) {
+        let question = element(app, "new_transaction_amount_question")
+        XCTAssertTrue(question.waitForExistence(timeout: 5), "Falta la pregunta del monto.")
+        question.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado no se cerró.")
+    }
+
     private func formIsGone(_ app: XCUIApplication, timeout: TimeInterval = 8) -> Bool {
         app.textFields["new_transaction_amount"].waitForNonExistence(timeout: timeout)
+    }
+
+    /// Llega al aviso breve: «Guardar», y en la pantalla de éxito «Recurrente › Cada mes», que cierra con «Guardado · se
+    /// repetirá cada mes». Desde el 2026-11-23 «Guardar» (`NuevoRegistroExitoSiempreUITests`) y «Hacer recurrente» del «···»
+    /// (`HacerRecurrenteExitoUITests`) enseñan la pantalla de éxito, así que el aviso solo sale por aquí, y sin «Deshacer»
+    /// ni «Editar»: el registro ya estaba guardado.
+    private func saveWithTheNotice(_ app: XCUIApplication) {
+        app.buttons["new_transaction_save"].tap()
+        let recurring = app.buttons["transaction_success_recurring"]
+        XCTAssertTrue(recurring.waitForExistence(timeout: 10), "Falta «Recurrente» en la pantalla de éxito.")
+        recurring.tap()
+        let monthly = app.buttons["recurring_quick_monthly"]
+        XCTAssertTrue(monthly.waitForExistence(timeout: 5), "Falta «Cada mes» en «Hacer recurrente».")
+        monthly.tap()
     }
 
     // MARK: - L2-1 · La cuenta viene puesta
@@ -82,6 +105,7 @@ final class TransactionFormDecided02UITests: XCTestCase {
         let before = line.label
 
         typeAmount(app, "25")
+        dismissKeyboard(app)
         XCTAssertTrue(line.waitForExistence(timeout: 3))
         XCTAssertNotEqual(line.label, before, "Con el monto puesto, la línea debía dejar de nombrarlo.")
 
@@ -96,8 +120,9 @@ final class TransactionFormDecided02UITests: XCTestCase {
     func test_missingLine_inATransfer_staysUntilBothAccountsAreChosen() {
         let app = launch() // dos cuentas y ninguna usada: origen y destino vacíos (L2-1)
         openForm(app)
-        app.buttons["new_transaction_type_transfer"].tap()
+        app.chooseNewTransactionType("transfer")
         typeAmount(app, "10")
+        dismissKeyboard(app)
         let line = element(app, "new_transaction_missing_line")
         XCTAssertTrue(line.waitForExistence(timeout: 5), "Sin origen ni destino, la línea debía nombrarlos.")
 
@@ -156,32 +181,9 @@ final class TransactionFormDecided02UITests: XCTestCase {
         XCTAssertTrue(formIsGone(app), "Editar sin cambiar nada y cerrar no debía preguntar.")
     }
 
-    /// Desde el cuarto: el formulario se cierra y sale el aviso; «Deshacer» devuelve el saldo.
-    func test_afterThreeRecords_noticeWithUndo_restoresTheBalance() {
-        // El aviso de 5 s se busca después de esperar a que se cierre el formulario: en el runner del CI no cabía
-        // (dispatch 40939651475 y nocturna del 24-oct). Regla del aviso de 5 s en `testing.md`.
-        let app = launch(seed: "una-cuenta", saved: 5, noticeSeconds: 30)
-        let expensePill = app.buttons["panel_hero_expense_pill"]
-        XCTAssertTrue(expensePill.waitForExistence(timeout: 10))
-        let emptyLabel = expensePill.label
-
-        openForm(app)
-        typeAmount(app, "25")
-        app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_save"].tap()
-
-        XCTAssertTrue(formIsGone(app), "Desde el cuarto registro el formulario se cierra al guardar.")
-        XCTAssertFalse(app.buttons["transaction_success_accept"].exists, "Desde el cuarto, sin pantalla completa.")
-        let undo = element(app, "saved_record_undo")
-        XCTAssertTrue(undo.waitForExistence(timeout: 3), "Salió sin el aviso con «Deshacer».")
-        XCTAssertTrue(element(app, "saved_record_edit").exists, "El aviso lleva «Editar».")
-        XCTAssertNotEqual(expensePill.label, emptyLabel, "El gasto guardado debía contar en el Panel.")
-
-        undo.tap()
-        let restored = NSPredicate(format: "label == %@", emptyLabel)
-        expectation(for: restored, evaluatedWith: expensePill)
-        waitForExpectations(timeout: 8)
-    }
+    // «Deshacer» y «Editar» del aviso de un registro nuevo se quedaron sin camino el 2026-11-23: «Guardar» y «Hacer
+    // recurrente» enseñan la pantalla de éxito, y el aviso que queda (la oferta «Recurrente» del éxito) llega con el
+    // registro ya guardado. Sus casos se retiraron; la lógica de deshacer sigue fijada en `UXAudit22Decidido02FormTests`.
 
     /// Review adversarial del 2026-10-22: la franja del aviso caía sobre el formulario siguiente. Abrir otro lo retira.
     func test_afterThreeRecords_openingAnotherFormRetiresTheNotice() {
@@ -191,8 +193,8 @@ final class TransactionFormDecided02UITests: XCTestCase {
         openForm(app)
         typeAmount(app, "25")
         app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_save"].tap()
-        XCTAssertTrue(formIsGone(app))
+        saveWithTheNotice(app)
+        XCTAssertTrue(formIsGone(app, timeout: 10))
         let notice = element(app, "saved_record_notice")
         XCTAssertTrue(notice.waitForExistence(timeout: 3), "Control: el aviso salió.")
 
@@ -216,8 +218,8 @@ final class TransactionFormDecided02UITests: XCTestCase {
         openForm(app)
         typeAmount(app, "25")
         app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_save"].tap()
-        XCTAssertTrue(formIsGone(app))
+        saveWithTheNotice(app)
+        XCTAssertTrue(formIsGone(app, timeout: 10))
         let notice = element(app, "saved_record_notice")
         XCTAssertTrue(notice.waitForExistence(timeout: 3), "Control: el aviso salió.")
 
@@ -238,30 +240,12 @@ final class TransactionFormDecided02UITests: XCTestCase {
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
     }
 
-    func test_afterThreeRecords_editFromTheNotice_opensTheRecord() {
-        // El aviso de 5 s se busca después de esperar a que se cierre el formulario: en el runner del CI no cabía
-        // (dispatch 40939651475 y nocturna del 24-oct). Regla del aviso de 5 s en `testing.md`.
-        let app = launch(seed: "una-cuenta", saved: 5, noticeSeconds: 30)
-        openForm(app)
-        typeAmount(app, "25")
-        app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_save"].tap()
-
-        let edit = element(app, "saved_record_edit")
-        XCTAssertTrue(edit.waitForExistence(timeout: 5), "Salió sin «Editar».")
-        // «Editar» no abre nada mientras el formulario aún se cierra (el ancla no está libre).
-        XCTAssertTrue(formIsGone(app))
-        edit.tap()
-        XCTAssertTrue(app.buttons["new_transaction_delete_action"].waitForExistence(timeout: 8),
-                      "«Editar» debía abrir el registro guardado en edición.")
-    }
-
     // MARK: - L2-6 · Transferencia con una sola cuenta
 
     func test_transferWithOneAccount_createAnother_comesBackAsDestination() {
         let app = launch(seed: "una-cuenta")
         openForm(app)
-        app.buttons["new_transaction_type_transfer"].tap()
+        app.chooseNewTransactionType("transfer")
 
         let destination = app.buttons["new_transaction_destination_chip"]
         XCTAssertTrue(destination.waitForExistence(timeout: 5))
@@ -309,7 +293,8 @@ final class TransactionFormDecided02UITests: XCTestCase {
         openForm(app)
         let chip = app.buttons["new_transaction_date_chip"]
         XCTAssertTrue(chip.waitForExistence(timeout: 5))
-        let today = chip.label
+        // Desde la hoja B1 el chip se lee «Fecha» y su valor es el día («Hoy»).
+        let today = chip.value as? String
         chip.tap()
 
         let yesterday = app.buttons["date_quick_yesterday"]
@@ -317,7 +302,7 @@ final class TransactionFormDecided02UITests: XCTestCase {
         yesterday.tap()
 
         XCTAssertTrue(yesterday.waitForNonExistence(timeout: 5), "Un toque en un atajo aplica y cierra la hoja.")
-        XCTAssertNotEqual(chip.label, today, "La fecha debía pasar a ayer.")
+        XCTAssertNotEqual(chip.value as? String, today, "La fecha debía pasar a ayer.")
     }
 
     func test_date_scheduledPaymentsLink_opensOnTop_andKeepsTheForm() {
@@ -365,6 +350,9 @@ final class TransactionFormDecided02UITests: XCTestCase {
 
         let save = app.buttons["new_transaction_save"]
         XCTAssertTrue(save.isEnabled, "Con el favorito puesto, «Guardar» debía estar activo.")
+        // El favorito abre el teclado en el importe y, desde la hoja B1, los favoritos se pliegan: se toca quieto.
+        _ = app.keyboards.firstMatch.waitForExistence(timeout: 2)
+        XCTAssertTrue(app.waitForSettledLayout(of: save), "«Guardar» no dejó de moverse.")
         save.tap()
         app.dismissTransactionSuccess()
     }
@@ -381,11 +369,16 @@ final class TransactionFormDecided02UITests: XCTestCase {
     func test_transferFavorite_setsBothAccounts() {
         let app = launch(seed: "formulario")
         openForm(app)
+        // Desde la decisión 69 de 2.3 la fila de favoritos solo enseña los del tipo elegido: en «Gasto», que es como abre
+        // el formulario, «Ahorro del mes» no sale (lo fija `FavoritesAlRegistrar23UITests`). Se entra por «Transferencia».
+        app.chooseNewTransactionType("transfer")
+        XCTAssertTrue(element(app, "new_transaction_missing_line").waitForExistence(timeout: 5),
+                      "Control: en «Transferencia» sin favorito faltan origen, destino o monto.")
         let saving = app.buttons["new_transaction_favorite_chip_Ahorro del mes"]
-        XCTAssertTrue(saving.waitForExistence(timeout: 5))
+        XCTAssertTrue(saving.waitForExistence(timeout: 5), "En «Transferencia» debía salir el favorito «Ahorro del mes».")
         saving.tap()
 
-        XCTAssertTrue(app.buttons["new_transaction_type_transfer"].isSelected, "Debía pasar a Transferencia.")
+        XCTAssertTrue(app.buttons["new_transaction_source_chip"].exists, "Debía quedarse en Transferencia.")
         XCTAssertTrue(element(app, "new_transaction_missing_line").waitForNonExistence(timeout: 5),
                       "Con origen, destino y monto no debía faltar nada.")
         XCTAssertTrue(app.buttons["new_transaction_save"].isEnabled)
@@ -393,22 +386,24 @@ final class TransactionFormDecided02UITests: XCTestCase {
 
     // MARK: - L2-15 · Hacer recurrente
 
-    func test_recurring_monthlyRow_createsThePayment_andClosesWithTheNotice() {
-        // El aviso de 5 s se busca después de esperar a que se cierre el formulario: en el runner del CI no cabía
-        // (dispatch 40939651475 y nocturna del 24-oct). Regla del aviso de 5 s en `testing.md`.
-        let app = launch(seed: "una-cuenta", noticeSeconds: 30)
+    /// Desde el 2026-11-23 la fila guarda y enseña la pantalla de éxito, no el aviso breve: el caso entero vive en
+    /// `HacerRecurrenteExitoUITests`; aquí queda que las cuatro filas salen y que el pago se crea.
+    func test_recurring_monthlyRow_createsThePayment_andShowsTheSuccessScreen() {
+        let app = launch(seed: "una-cuenta")
         openForm(app)
         typeAmount(app, "40")
         app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_recurring_action"].tap()
+        app.tapNewTransactionMoreAction("new_transaction_recurring_action")
 
         for id in ["recurring_quick_weekly", "recurring_quick_monthly", "recurring_quick_yearly", "recurring_quick_more"] {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 5), "Falta la fila \(id) en «Hacer recurrente».")
         }
         app.buttons["recurring_quick_monthly"].tap()
 
-        XCTAssertTrue(formIsGone(app, timeout: 10), "Tocar una frecuencia guarda, crea el pago y cierra.")
-        XCTAssertTrue(element(app, "saved_record_notice").waitForExistence(timeout: 5), "Salió sin el aviso.")
+        let accept = app.buttons["transaction_success_accept"]
+        XCTAssertTrue(accept.waitForExistence(timeout: 10), "Tocar una frecuencia guarda, crea el pago y enseña el éxito.")
+        accept.tap()
+        XCTAssertTrue(formIsGone(app, timeout: 10), "«Aceptar» no cerró la pantalla de éxito.")
 
         // El pago planificado existe: la app relanzada sobre el mismo almacén aterriza en Pagos planificados.
         let relaunch = XCUIApplication()
@@ -427,7 +422,7 @@ final class TransactionFormDecided02UITests: XCTestCase {
         note.typeText("Gimnasio")
         typeAmount(app, "120")
         app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
-        app.buttons["new_transaction_recurring_action"].tap()
+        app.tapNewTransactionMoreAction("new_transaction_recurring_action")
 
         let more = app.buttons["recurring_quick_more"]
         XCTAssertTrue(more.waitForExistence(timeout: 5))

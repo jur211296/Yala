@@ -62,10 +62,18 @@ struct FavoriteEditorView: View {
 
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
-    init(favorite: FavoritePayment? = nil) {
+    /// Lo respondido en el asistente de «Nuevo favorito» antes de tocar «Usar formulario» (encargo del 17-nov). Con él,
+    /// el formulario arranca relleno y la X o el gesto de bajar preguntan antes de tirarlo.
+    let wizardPrefill: FavoriteWizardPrefill?
+    @State private var showDiscardWizard = false
+
+    init(favorite: FavoritePayment? = nil, wizardPrefill: FavoriteWizardPrefill? = nil) {
         self.favorite = favorite
-        _isTransfer = State(initialValue: Self.isTransferFavorite(favorite))
+        self.wizardPrefill = favorite == nil ? wizardPrefill : nil
+        _opensAsTransfer = State(initialValue: Self.isTransferFavorite(favorite))
     }
 
     var body: some View {
@@ -75,7 +83,7 @@ struct FavoriteEditorView: View {
             GeometryReader { proxy in
                 ScrollView {
                     VStack(spacing: DS.Spacing.none) {
-                        // Transaction type selector (without transfer)
+                        // Gasto, Ingreso o Transferencia, como el formulario (decisión 70 de 2.3)
                         transactionTypeSelector
                             .padding(.top, DS.Spacing.sm)
 
@@ -119,7 +127,7 @@ struct FavoriteEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
-                        dismiss()
+                        if wizardPrefill != nil { showDiscardWizard = true } else { dismiss() }
                     }
                 }
 
@@ -218,11 +226,14 @@ struct FavoriteEditorView: View {
         } message: {
             Text(L10n.UXL7.Favorites.deleteConfirmMessage)
         }
+        .modifier(FavoriteWizardDiscardPresentation(isActive: wizardPrefill != nil, isPresented: $showDiscardWizard) {
+            dismiss()
+        })
         .onAppear {
             viewModel.setContext(modelContext)
             loadFavoriteData()
-            // Auto-focus name field for new favorites
-            if favorite == nil {
+            // Auto-focus name field for new favorites (con lo respondido en el asistente, el nombre ya viene)
+            if favorite == nil && wizardPrefill == nil {
                 Task {
                     try? await Task.sleep(for: .milliseconds(500))
                     isNameFieldFocused = true
@@ -238,16 +249,23 @@ struct FavoriteEditorView: View {
         }
     }
 
-    // MARK: - Transaction Type Selector (No Transfer)
+    // MARK: - Transaction Type Selector
 
+    /// Los tres tipos del formulario (decisión 70 de la revisión 2.3): antes, «Gastos · Ingresos» y una transferencia
+    /// solo se creaba desde el formulario.
     private var availableTransactionTypes: [TransactionType] {
-        sessionState.isExpensesOnlyMode ? [.expense] : [.expense, .income]
+        FavoriteEditorTypeLogic.availableTypes(isExpensesOnlyMode: sessionState.isExpensesOnlyMode)
     }
 
     /// El favorito que se edita es una transferencia (card 93ta). Se lee del FAVORITO y no del estado: un favorito de
     /// transferencia no se convierte en gasto o ingreso desde aquí. Copiado al crear la vista: «Eliminar» borra el
     /// favorito y el editor sigue presentado mientras se cierra, y en iOS 27.x leer un modelo borrado aborta (card 1w89).
-    @State private var isTransfer: Bool
+    @State private var opensAsTransfer: Bool
+
+    /// Origen y destino en vez de cuenta, categoría y etiquetas: un favorito de transferencia, o «Transferencia» elegida.
+    private var isTransfer: Bool {
+        opensAsTransfer || transactionType == .transfer
+    }
 
     /// Mira antes de leer: si quien presenta el editor lo vuelve a crear con el favorito ya borrado, el valor se ignora
     /// (manda el `@State` de la primera vez), pero la lectura correría igual.
@@ -260,10 +278,10 @@ struct FavoriteEditorView: View {
     private var transactionTypeSelector: some View {
         // Una transferencia no se cambia de tipo: sin selector, como el formulario cuando solo cabe un tipo
         // (`TransactionTypeSelectorView` también se esconde con uno).
-        if !isTransfer { expenseIncomeSelector }
+        if !opensAsTransfer { typeSelector }
     }
 
-    private var expenseIncomeSelector: some View {
+    private var typeSelector: some View {
         HStack(spacing: DS.Spacing.none) {
             ForEach(availableTransactionTypes, id: \.self) { type in
                 Button {
@@ -272,19 +290,24 @@ struct FavoriteEditorView: View {
                         selectedSubcategory = nil
                     }
                 } label: {
-                    Text(type == .expense ? L10n.Transaction.expense : L10n.Transaction.income)
-                        .font(DS.Typography.headline)
+                    // Con tres tipos, la letra y el margen del selector del formulario: «Transferencia» no cabía.
+                    Text(FavoriteEditorTypeLogic.title(for: type))
+                        .font(DS.Typography.subheadline)
+                        .fontWeight(transactionType == type ? .semibold : .regular)
                         .foregroundStyle(transactionType == type ? .white : .secondary)
+                        .lineLimit(1)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, DS.Chip.paddingH)
                         .background {
                             if transactionType == type {
                                 Capsule()
-                                    .fill(type == .expense ? Color.hotPink : Color.electricIndigo)
+                                    .fill(type.color)
                             }
                         }
                 }
                 .buttonStyle(.plain)
+                .accessibilityAddTraits(transactionType == type ? .isSelected : [])
+                .accessibilityIdentifier("favorite_editor_type_\(type.rawValue)")
             }
         }
         .padding(DS.Spacing.xs)
@@ -292,7 +315,7 @@ struct FavoriteEditorView: View {
             Capsule()
                 .fill(Color.primary.opacity(0.08))
         )
-        .padding(.horizontal, DS.Spacing.xxxxl + DS.Spacing.md)
+        .padding(.horizontal, DS.Spacing.lg)
     }
 
     // MARK: - Central Content
@@ -309,47 +332,70 @@ struct FavoriteEditorView: View {
                 .padding(.horizontal, DS.Spacing.xxxxl)
                 .tint(Color.primary)
 
-            // Description field
+            // La descripción, con el estilo de la hoja B1 de Nuevo registro.
             TextField(L10n.Favorites.descriptionPlaceholder, text: $note)
-                .font(DS.Typography.title)
-                .foregroundStyle(.primary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 280)
-                .tint(Color.primary)
+                .recordDescriptionStyle()
 
-            // Amount display
+            // El monto con la cápsula de moneda a su izquierda (B1).
             amountDisplay
 
-            // Nature chip (visible when subcategory is selected)
-            if selectedSubcategory != nil, transactionType != .income, !isTransfer {
-                NeedEditChip(
-                    need: selectedNeed ?? selectedSubcategory?.need ?? .unclassified
-                ) {
-                    showNeedSelector = true
-                }
-                .padding(.top, DS.Spacing.sm)
+            // La subcategoría bajo el monto, rellena, con «● Categoría · ● Necesidad ▾» (B1). Una transferencia no lleva.
+            if !isTransfer {
+                subcategoryBlock
             }
         }
     }
 
-    private var amountDisplay: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
-            Text(currencySymbol)
-                .font(.system(size: currencySymbolSize, weight: .medium, design: .rounded))
-                .foregroundStyle(amountColor.opacity(0.7))
+    private var subcategoryBlock: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            SelectionChip(
+                icon: "tag",
+                text: selectedSubcategory?.name ?? L10n.Transaction.subcategory,
+                isSelected: selectedSubcategory != nil,
+                color: subcategoryChipColor,
+                fillsWhenSelected: true
+            ) {
+                showSubcategorySelector = true
+            }
+            .accessibilityIdentifier("favorite_editor_subcategory_chip")
 
-            TextField("0.00", text: $amountString)
+            if let subcategory = selectedSubcategory {
+                CategoryNeedLine(
+                    category: subcategory.safeCategory,
+                    need: transactionType != .income ? (selectedNeed ?? subcategory.need) : nil,
+                    onNeedTap: { showNeedSelector = true }
+                )
+            }
+        }
+        .padding(.horizontal, DS.Spacing.xl)
+    }
+
+    private var amountDisplay: some View {
+        // La cápsula centrada en vertical con el monto, como en Nuevo registro (Jürgen, 25-nov-2026).
+        HStack(alignment: .center, spacing: DS.Spacing.sm) {
+            // La moneda es la de la cuenta: la cápsula la dice y no abre nada.
+            AmountCurrencyCapsule(
+                label: currencySymbol,
+                options: [],
+                current: selectedAccount?.currencyCode ?? CurrencyDefaults.defaultCode,
+                identifierPrefix: "favorite_editor",
+                onChoose: { _ in }
+            )
+
+            TextField("", text: $amountString, selection: $amountSelection,
+                      prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: heroAmountSize, weight: .bold, design: .rounded))
                 .foregroundStyle(amountColor)
                 .multilineTextAlignment(.center)
                 .keyboardType(.decimalPad)
                 .focused($isAmountFieldFocused)
-                .frame(width: 250)
+                .fixedSize(horizontal: true, vertical: false)
                 .onChange(of: isAmountFieldFocused) { _, isFocused in
                     if isFocused && (amountString == "0" || amountString == "0.00" || amountString == "0,00") {
                         amountString = ""
                     }
                     if !isFocused {
+                        amountSelection = nil
                         if !amountString.isEmpty {
                             let amount = AmountInputHelper.parseDecimal(amountString)
                             amountString = AmountInputHelper.formatWithGrouping(amount)
@@ -357,10 +403,11 @@ struct FavoriteEditorView: View {
                     }
                 }
                 .onChange(of: amountString) { _, newValue in
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    amountString = reformatted.text
+                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -377,91 +424,51 @@ struct FavoriteEditorView: View {
 
     // MARK: - Bottom Chips
 
-    /// El contenedor de los formularios de registro (registro unificado, 2026-10-31): filas que bajan cuando no caben, en
-    /// vez de una fila con desplazamiento lateral, y lo elegido relleno (`SelectionChip`).
+    /// La fila de abajo de la hoja B1, siempre en una línea: Cuenta · # (sin fecha: un favorito no la tiene). En una
+    /// transferencia, Origen · Destino. Si no cabe, se truncan los nombres de las cuentas.
     private var bottomChips: some View {
-        RecordSelectorChips(spacing: DS.Spacing.sm) {
+        OneLineChipRow(spacing: DS.Spacing.sm) {
             if isTransfer {
-                transferChips
-            } else {
-                expenseIncomeChips
-            }
-        }
-        .padding(.horizontal, DS.Spacing.xl)
-    }
-
-    /// Origen y destino, con los mismos colores e iconos que el formulario de registro (`NewTransactionView`). Sin
-    /// categoría ni etiquetas: una transferencia no las lleva.
-    @ViewBuilder
-    private var transferChips: some View {
-        SelectionChip(
-            icon: "arrow.up.circle",
-            text: selectedAccount?.name ?? L10n.Transaction.origin,
-            isSelected: selectedAccount != nil,
-            color: selectedAccount != nil ? Color.hotPink : nil,
-            fillsWhenSelected: true
-        ) {
-            showAccountSelector = true
-        }
-        .accessibilityIdentifier("favorite_editor_source_chip")
-
-        SelectionChip(
-            icon: "arrow.down.circle",
-            text: selectedDestinationAccount?.name ?? L10n.Transaction.destination,
-            isSelected: selectedDestinationAccount != nil,
-            color: selectedDestinationAccount != nil ? Color.electricIndigo : nil,
-            fillsWhenSelected: true
-        ) {
-            showDestinationAccountSelector = true
-        }
-        .accessibilityIdentifier("favorite_editor_destination_chip")
-    }
-
-    @ViewBuilder
-    private var expenseIncomeChips: some View {
-        // Account chip
-        SelectionChip(
-            icon: "creditcard",
-            text: selectedAccount?.name ?? L10n.Transaction.account,
-            isSelected: selectedAccount != nil,
-            color: selectedAccount.map { Color(hex: $0.colorHex) }
-        ) {
-            showAccountSelector = true
-        }
-
-        // Subcategory chip
-        SelectionChip(
-            icon: "tag",
-            text: selectedSubcategory?.name ?? L10n.Transaction.subcategory,
-            isSelected: selectedSubcategory != nil,
-            color: subcategoryChipColor
-        ) {
-            showSubcategorySelector = true
-        }
-        .accessibilityIdentifier("favorite_editor_subcategory_chip")
-
-        // Tags chips
-        if selectedTags.isEmpty {
-            SelectionChip(
-                icon: "number",
-                text: L10n.Transaction.tags,
-                isSelected: false,
-                color: nil
-            ) {
-                showTagSelector = true
-            }
-        } else {
-            ForEach(selectedTags, id: \.persistentModelID) { tag in
-                SelectionChip(
-                    icon: "number",
-                    text: tag.name,
-                    isSelected: true,
-                    color: theme.tagChip
+                RecordValueChip(
+                    icon: "arrow.up.circle",
+                    iconColor: Color.hotPink,
+                    text: selectedAccount?.name ?? L10n.Transaction.origin,
+                    isSet: selectedAccount != nil
                 ) {
+                    showAccountSelector = true
+                }
+                .accessibilityIdentifier("favorite_editor_source_chip")
+                .shrinksInChipRow()
+
+                RecordValueChip(
+                    icon: "arrow.down.circle",
+                    iconColor: Color.electricIndigo,
+                    text: selectedDestinationAccount?.name ?? L10n.Transaction.destination,
+                    isSet: selectedDestinationAccount != nil
+                ) {
+                    showDestinationAccountSelector = true
+                }
+                .accessibilityIdentifier("favorite_editor_destination_chip")
+                .shrinksInChipRow()
+            } else {
+                RecordValueChip(
+                    icon: "creditcard",
+                    iconColor: selectedAccount.map { Color(hex: $0.colorHex) },
+                    text: selectedAccount?.name ?? L10n.Transaction.account,
+                    isSet: selectedAccount != nil
+                ) {
+                    showAccountSelector = true
+                }
+                .accessibilityIdentifier("favorite_editor_account_chip")
+                .shrinksInChipRow()
+
+                TagCountChip(tags: selectedTags) {
                     showTagSelector = true
                 }
+                .accessibilityIdentifier("favorite_editor_tags_chip")
             }
         }
+        .padding(.horizontal, DS.Spacing.lg)
     }
 
     private var subcategoryChipColor: Color? {
@@ -498,6 +505,10 @@ struct FavoriteEditorView: View {
     // MARK: - Actions
 
     private func loadFavoriteData() {
+        if favorite == nil, let wizardPrefill {
+            applyWizardPrefill(wizardPrefill)
+            return
+        }
         guard let favorite = favorite else { return }
 
         name = favorite.name
@@ -549,13 +560,73 @@ struct FavoriteEditorView: View {
         }
     }
 
-    // MARK: - Helpers
+    /// Rellena el formulario con lo respondido en el asistente, una sola vez (un `onAppear` repetido no pisa lo que la
+    /// persona ya cambió aquí). Los ids salen de modelos ya cargados en este contexto: `registeredModel` no fabrica uno.
+    private func applyWizardPrefill(_ wizard: FavoriteWizardPrefill) {
+        guard !didApplyWizardPrefill else { return }
+        didApplyWizardPrefill = true
+        transactionType = wizard.type
+        name = wizard.name
+        if let amount = wizard.amount { amountString = AmountInputHelper.formatWithGrouping(amount) }
+        if let id = wizard.accountID { selectedAccount = modelContext.registeredModel(for: id) as Account? }
+        if let id = wizard.destinationAccountID {
+            selectedDestinationAccount = modelContext.registeredModel(for: id) as Account?
+        }
+        if let id = wizard.subcategoryID { selectedSubcategory = modelContext.registeredModel(for: id) as Subcategory? }
+    }
 
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
+    @State private var didApplyWizardPrefill = false
+
+}
+
+/// Qué tipos ofrece el editor de favoritos y con qué nombre (decisión 70 de la revisión 2.3).
+enum FavoriteEditorTypeLogic {
+    /// Los tres del formulario; con «Solo gastos», solo Gasto, como hasta ahora.
+    static func availableTypes(isExpensesOnlyMode: Bool) -> [TransactionType] {
+        isExpensesOnlyMode ? [.expense] : [.expense, .income, .transfer]
+    }
+
+    /// El nombre del formulario, en singular («Gasto», no «Gastos»).
+    static func title(for type: TransactionType) -> String {
+        type.displayName
     }
 }
 
 #Preview {
     FavoriteEditorView()
+}
+
+
+// MARK: - Lo que llega del asistente
+
+/// Lo respondido en el asistente de «Nuevo favorito», tal cual lo recibe el formulario
+/// (`AsistenteFavoritoLogica.alFormulario`). Lo que no se contestó va vacío y el formulario lo deja como siempre.
+struct FavoriteWizardPrefill: Equatable {
+    var type: TransactionType
+    var name: String
+    var amount: Double?
+    var subcategoryID: PersistentIdentifier?
+    var accountID: PersistentIdentifier?
+    var destinationAccountID: PersistentIdentifier?
+}
+
+/// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos
+/// que el asistente). En su propio modificador para no alargar el `body` (`swiftui-ds.md`, el compilador del CI).
+private struct FavoriteWizardDiscardPresentation: ViewModifier {
+    let isActive: Bool
+    @Binding var isPresented: Bool
+    let onDiscard: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onSheetDismissAttempt(isActive: isActive) { isPresented = true }
+            .alert(L10n.AsistenteFavorito.descartarTitulo, isPresented: $isPresented) {
+                Button(AsistenteCreacionTexto.descartar, role: .destructive, action: onDiscard)
+                    .accessibilityIdentifier("asistente_discard_confirm")
+                Button(AsistenteCreacionTexto.seguir, role: .cancel) {}
+                    .accessibilityIdentifier("asistente_discard_keep")
+            } message: {
+                Text(AsistenteCreacionTexto.descartarMensaje)
+            }
+    }
 }

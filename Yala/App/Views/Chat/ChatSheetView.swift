@@ -24,8 +24,11 @@ struct ChatSheetView: View {
     /// El tema elegido en la hoja de Temas sale al CERRARSE esa hoja: si toca preguntar N1, su aviso no puede pedirse
     /// con la hoja todavía arriba.
     @State private var topicAwaitingSheetDismissal: ChatTopicExample?
-    /// La ficha «Apunta un gasto» del saludo pone aquí el foco: el gasto se escribe en la caja de siempre.
+    /// Un ejemplo de «Anotaré un gasto» pone aquí el foco: el gasto se escribe en la caja de siempre.
     @FocusState private var isInputFocused: Bool
+    /// La rama del inicio que se abrió y la respuesta de la que cuelgan sus opciones (encargo del 17-nov). Vive aquí y no
+    /// en el mensaje: si el chat se cierra, al volver queda la conversación sin las opciones, un chat normal.
+    @State private var inicioOffer: ChatInicioOffer?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// Cómo está montado el chat. `.sheet`: la hoja de siempre, con su barra de navegación (iPhone, ventana
@@ -38,6 +41,16 @@ struct ChatSheetView: View {
         case column(onClose: () -> Void, insideNavigationStack: Bool)
     }
     var presentation: Presentation = .sheet
+    /// «Nuevo registro» del chat sin conexión (decisión 42 de 2.3): quien monta el chat lo cierra y abre el formulario.
+    /// `nil` = sin botón (un botón que no lleva a nada es peor que ninguno).
+    var onManualEntry: (() -> Void)?
+    /// La prueba de cortesía de Yala IA dentro de «Aprender a registrar» (Y23-09). `nil` fuera del tutorial.
+    var courtesyTrial: ChatCourtesyTrial?
+    /// La guía de foco sobre «Apunta un gasto» de la prueba: se apaga al tocarla u omitirla.
+    @State private var showsCourtesyGuide = true
+    @State private var courtesyGuideIndex = 0
+    /// Los registros guardados desde este chat que ya se avisaron a la prueba.
+    @State private var reportedSavedIDs: Set<PersistentIdentifier> = []
 
     var body: some View {
         Group {
@@ -59,7 +72,9 @@ struct ChatSheetView: View {
         .onAppear {
             // Antes que nada: el saldo total del chat sigue «Grupos en el total» del Panel.
             viewModel.setAppPreferences(appPreferences)
-            viewModel.setContext(modelContext)
+            // En la prueba de cortesía no se piden las sugerencias del saludo: son `chat.suggestions`, que el plan Free
+            // no tiene, y su 403 dejaba el chat en «no disponible» con la caja apagada (review del lote, Y23-09).
+            viewModel.setContext(modelContext, autoLoadSuggestions: courtesyTrial == nil)
             // setContext ya consume el signal persistido en UserDefaults; aquí
             // cubrimos el caso del signal in-memory llegado mientras el sheet
             // estaba abierto pero antes del primer .onChange.
@@ -72,6 +87,12 @@ struct ChatSheetView: View {
         }
         .onChange(of: sessionState.chatDraftSavedSignal) { _, _ in
             consumeChatDraftSavedSignal()
+        }
+        .onChange(of: savedTransactionIDs) { _, ids in reportCourtesySave(ids) }
+        // Al volver la conexión, el chat se reactiva solo (decisión 42 de 2.3).
+        .onChange(of: NetworkMonitor.shared.isConnected) { _, connected in
+            guard courtesyTrial == nil else { return }
+            Task { await viewModel.connectivityChanged(isConnected: connected) }
         }
     }
 
@@ -98,10 +119,29 @@ struct ChatSheetView: View {
     /// La conversación, la barra de escribir y sus hojas: lo mismo en la hoja y en la columna.
     private var chatContent: some View {
         VStack(spacing: DS.Spacing.none) {
-            if viewModel.messages.isEmpty {
-                emptyState
-            } else {
-                messagesView
+            if let courtesyTrial {
+                CourtesyTrialStrip(text: L10n.PrimerosPasos23.Record.trialAI, onSkip: courtesyTrial.onSkip)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.top, DS.Spacing.sm)
+            }
+            // El inicio se va y entra el hilo fundiéndose; con Reducir movimiento, en seco. `stateSwap`: el que se va
+            // deja de leerse y de tocarse desde el primer fotograma (dos cabeceras del hilo en el árbol, si no).
+            Group {
+                if viewModel.messages.isEmpty {
+                    emptyState
+                        .transition(.stateSwap)
+                } else {
+                    messagesView
+                        .transition(.stateSwap)
+                }
+            }
+            .dsAnimation(DS.Animation.appear, value: viewModel.messages.isEmpty, reduceMotion: reduceMotion)
+
+            // Sin conexión a mitad de conversación: la caja se apaga, así que se dice por qué y qué hacer.
+            if viewModel.availability == .offline && !viewModel.messages.isEmpty {
+                offlineState
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .readableChatWidth()
             }
 
             if let error = viewModel.errorMessage {
@@ -123,6 +163,13 @@ struct ChatSheetView: View {
         }
         .modifier(ChatFeedbackModifier(
             errorMessage: viewModel.errorMessage, isRecording: viewModel.isRecording, reduceMotion: reduceMotion))
+        .environment(\.chatDraftFullFormHidden, courtesyTrial != nil)
+        // Un guiado en curso se contesta tocando la tarjeta: el teclado de la caja de escribir (el de la frase que lo
+        // abrió) se cierra para no taparla. Va aquí y no en el hilo: el hilo aparece con el primer mensaje, y un
+        // `onChange` no se dispara al aparecer.
+        .onChange(of: lastGuidedProgress) { _, progress in
+            if progress.hasSuffix("-\(ChatGuidedStatus.inProgress.rawValue)") { isInputFocused = false }
+        }
         .dismissKeyboardOnTap()
         .yalaScreenBackground(.subtle)
         .sheet(isPresented: $showAISettingsSheet) {
@@ -233,26 +280,102 @@ struct ChatSheetView: View {
                 threadHeader
                     .padding(.top, DS.Spacing.md)
 
-                if viewModel.suggestionsFailed {
+                // Decisión 42 de 2.3: sin conexión se dice al abrir; con red y sin servidor, el mensaje de siempre.
+                switch viewModel.availability {
+                case .offline:
+                    ChatGreetingBubble(suggestions: [], isPreparing: false, onSelect: sendSuggestion)
+                    offlineState
+                case .serverDown:
                     ChatGreetingBubble(suggestions: [], isPreparing: false, onSelect: sendSuggestion)
                     unavailableState
-                } else {
-                    // UX 2.2 · L14-4: el saludo dice las dos cosas que hace, apuntar y preguntar.
-                    ChatTwoUsesGreeting(
-                        suggestions: Array(viewModel.suggestions.prefix(3)),
-                        isPreparing: viewModel.suggestions.isEmpty && viewModel.suggestionsLoading,
-                        onSelect: sendSuggestion,
-                        onLogExpense: { isInputFocused = true }
+                case .available:
+                    // Encargo del 17-nov: el saludo y solo los tres botones de color. La prueba de cortesía de Primeros
+                    // pasos solo apunta y pregunta: sin «Crea conversando».
+                    ChatInicioGreeting(
+                        branches: courtesyTrial == nil
+                            ? ChatInicioBranch.allCases : [.logExpense, .askFinances],
+                        onSelect: startInicioBranch
                     )
                 }
             }
             .padding(.horizontal, DS.Spacing.lg)
             .readableChatWidth()
         }
+        // Prueba de Yala IA (Y23-09): la guía de foco señala «Apunta un gasto», y tocarla es seguir.
+        .coachMarkOverlay(
+            steps: ChatCourtesyTrial.guideSteps,
+            isPresented: courtesyGuideBinding,
+            currentIndex: $courtesyGuideIndex,
+            onComplete: {}
+        )
+    }
+
+    /// La guía solo con la prueba puesta y el chat disponible.
+    private var courtesyGuideBinding: Binding<Bool> {
+        courtesyTrial != nil && viewModel.availability == .available ? $showsCourtesyGuide : .constant(false)
+    }
+
+    /// Los registros guardados desde las tarjetas de borrador de este chat.
+    private var savedTransactionIDs: [PersistentIdentifier] {
+        viewModel.messages.flatMap { message -> [PersistentIdentifier] in
+            (message.attachments ?? []).flatMap { attachment -> [PersistentIdentifier] in
+                if case .drafts(let drafts) = attachment { return drafts.compactMap(\.savedTransactionID) }
+                return []
+            }
+        }
+    }
+
+    /// Avisa a la prueba de cortesía del primer registro que se guardó de verdad desde el chat.
+    private func reportCourtesySave(_ ids: [PersistentIdentifier]) {
+        guard let courtesyTrial else { return }
+        for id in ids where !reportedSavedIDs.contains(id) {
+            reportedSavedIDs.insert(id)
+            courtesyTrial.onSaved(id)
+        }
     }
 
     private func sendSuggestion(_ suggestion: ChatSuggestion) {
         Task { await viewModel.sendSuggestion(suggestion) }
+    }
+
+    // MARK: - Inicio (encargo del 17-nov)
+
+    /// Un botón del inicio: los tres se van, la persona «dice» lo suyo y Yala contesta en el teléfono, sin la IA.
+    private func startInicioBranch(_ branch: ChatInicioBranch) {
+        showsCourtesyGuide = false
+        DS.Haptic.light()
+        guard let replyID = viewModel.appendLocalExchange(userText: branch.userMessage, reply: branch.reply) else { return }
+        inicioOffer = ChatInicioOffer(branch: branch, replyID: replyID)
+    }
+
+    /// Las opciones de la rama abierta, debajo de su respuesta, mientras sea lo último del hilo.
+    private var visibleInicioOffer: ChatInicioOffer? {
+        guard ChatInicioLogic.showsOptions(
+            inicioOffer,
+            lastMessageID: viewModel.messages.last?.id,
+            isLoading: viewModel.isLoading,
+            isAvailable: viewModel.isAIAvailable
+        ), let inicioOffer else { return nil }
+        // Sin preguntas de hoy (no llegaron, o la prueba de cortesía no las pide) no se pinta una ficha vacía.
+        if inicioOffer.branch == .askFinances, viewModel.suggestions.isEmpty, !viewModel.suggestionsLoading {
+            return nil
+        }
+        return inicioOffer
+    }
+
+    private func inicioOptions(_ offer: ChatInicioOffer) -> some View {
+        ChatInicioOptionsView(
+            branch: offer.branch,
+            suggestions: viewModel.suggestions,
+            isPreparing: viewModel.suggestions.isEmpty && viewModel.suggestionsLoading,
+            onExample: { example in
+                // Rellena la caja, sin enviar: la persona pone lo suyo antes.
+                viewModel.inputText = example
+                isInputFocused = true
+            },
+            onSuggestion: sendSuggestion,
+            onCreate: { option in viewModel.startGuidedFlow(option.kind, question: option.userMessage) }
+        )
     }
 
     /// Lo único que interrumpe el hilo: la fecha y, debajo, los dos avisos de la conversación en el mismo gris pequeño.
@@ -305,6 +428,46 @@ struct ChatSheetView: View {
         .accessibilityIdentifier("chat_new_conversation")
     }
 
+    /// Sin conexión (decisión 42 de 2.3, F1): el motivo real y una salida útil, apuntar a mano. Al volver la red el
+    /// chat se reactiva solo (`connectivityChanged`).
+    private var offlineState: some View {
+        VStack(spacing: DS.Spacing.md) {
+            Image(systemName: "wifi.slash")
+                .font(.system(size: 32)) // A11Y-DT: icono de estado, como el de «no disponible»
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+
+            VStack(spacing: DS.Spacing.xs) {
+                Text(L10n.Chat.errorOffline)
+                    .font(DS.Typography.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .accessibilityIdentifier("chat_offline_title")
+                Text(L10n.Chat.offlineBody)
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("chat_offline_body")
+            }
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+
+            if let onManualEntry {
+                Button(action: onManualEntry) {
+                    Text(L10n.Transaction.new)
+                        .font(DS.Typography.body.weight(.semibold))
+                        .foregroundStyle(theme.onAccent)
+                        .padding(.horizontal, DS.Spacing.lg)
+                        .padding(.vertical, DS.Spacing.sm)
+                        .background(Capsule().fill(theme.accent))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("chat_offline_new_record")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, DS.Spacing.lg)
+        .padding(.horizontal, DS.Spacing.lg)
+    }
+
     private var unavailableState: some View {
         VStack(spacing: DS.Spacing.md) {
             Image(systemName: "exclamationmark.triangle")
@@ -347,6 +510,13 @@ struct ChatSheetView: View {
                             .id(message.id)
                             // Cada mensaje entra subiendo y fundido, no de golpe (card pjum).
                             .transition(.opacity.combined(with: .move(edge: .bottom)))
+                    }
+
+                    // Las opciones del botón del inicio, bajo su respuesta; con el mensaje siguiente se van.
+                    if let offer = visibleInicioOffer {
+                        inicioOptions(offer)
+                            .id("inicioOptions")
+                            .transition(.stateSwap)
                     }
 
                     if viewModel.showContextHint {
@@ -401,6 +571,16 @@ struct ChatSheetView: View {
                     proxy.scrollTo(target, anchor: .bottom)
                 }
             }
+            .onChange(of: lastGuidedProgress) { _, _ in
+                // El guiado del último mensaje cambia de pregunta: su respuesta queda a la vista, abajo.
+                withAnimation(reduceMotion ? nil : .default) {
+                    if viewModel.turnCount > 0 {
+                        proxy.scrollTo("resetContext", anchor: .bottom)
+                    } else if let lastID = viewModel.messages.last?.id {
+                        proxy.scrollTo(lastID, anchor: .bottom)
+                    }
+                }
+            }
             .onChange(of: viewModel.isLoading) { _, isLoading in
                 // Con Reducir movimiento, sin desplazamiento animado (card oxyr).
                 if isLoading {
@@ -410,6 +590,15 @@ struct ChatSheetView: View {
                 }
             }
         }
+    }
+
+    /// La pregunta y el estado del guiado del último mensaje (vacío si no tiene): al cambiar, el hilo baja hasta él.
+    private var lastGuidedProgress: String {
+        guard let last = viewModel.messages.last else { return "" }
+        for attachment in last.attachments ?? [] {
+            if case .guided(let state) = attachment { return "\(state.step.rawValue)-\(state.status.rawValue)" }
+        }
+        return ""
     }
 
     /// El estado de cada borrador del hilo, en orden: cambia cuando uno se guarda, se descarta o falla.
@@ -514,8 +703,8 @@ struct ChatSheetView: View {
             .padding(.leading, DS.Spacing.lg)
             .padding(.trailing, DS.Spacing.xs)
             .padding(.vertical, DS.Spacing.xs)
-            .background(.thCard)
-            .clipShape(ChatBubbleShape())
+            // El fondo va en la forma, sin recortar: el recorte se comería el contorno del campo en el tema claro.
+            .background(.thCard, in: ChatBubbleShape())
         }
         // Con el tope no se atenúa la barra entera: el aviso de la caja tiene que leerse (contraste AA). Se atenúa el «+».
         .opacity(viewModel.isAIAvailable ? 1 : 0.5)
@@ -559,7 +748,10 @@ struct ChatSheetView: View {
     private var sendButton: some View {
         Button {
             DS.Haptic.light()
-            Task { await viewModel.sendQuestion(viewModel.inputText) }
+            // En la prueba de cortesía se apunta (Y23-09): «apuntar» solo lee la frase, que el plan Free tiene en su
+            // cupo de prueba; una pregunta pediría el chat, que es solo de Pro (`gateway/src/policy.ts`).
+            let forceIntent: ChatIntent? = courtesyTrial != nil ? .register : nil
+            Task { await viewModel.sendQuestion(viewModel.inputText, forceIntent: forceIntent) }
         } label: {
             Image(systemName: "arrow.up")
                 .font(.system(size: 16, weight: .bold)) // A11Y-DT: send icon

@@ -6,8 +6,10 @@
 //  This runs in the main app and pushes data to UserDefaults for widget access.
 //
 
+import CoreData
 import Foundation
 import SwiftData
+import UIKit
 import WidgetKit
 
 // MARK: - Codable DTOs for Widget Data
@@ -104,6 +106,19 @@ struct WidgetScheduledPayment: Codable {
 struct WidgetTrendPoint: Codable {
     let date: Date
     let balance: Double
+}
+
+/// «Mostrar proyectado» de los widgets Gasto y Saldo (card «Flujo proyectado en Tendencias y Panel», 2026-11-06): lo
+/// esperado por día desde mañana, sin filtros de sesión. Cada widget lo acumula sobre su propia curva.
+struct WidgetProjectedDay: Codable {
+    let date: Date
+    let income: Double
+    let expense: Double
+}
+
+struct WidgetProjectedFlow: Codable {
+    let days: [WidgetProjectedDay]
+    let isApproximate: Bool
 }
 
 /// Multi-granularity trend data for different periods
@@ -300,6 +315,10 @@ struct WidgetDataSnapshot: Codable {
     /// y el widget dice «Abre Yala para ver tus grupos».
     var groups: WidgetGroupsSummary? = nil
 
+    /// Lo esperado por día para «Mostrar proyectado» (Gasto y Saldo). **Opcional y con default**: una foto anterior
+    /// no lo trae y el widget dibuja solo la curva real.
+    var projectedFlow: WidgetProjectedFlow? = nil
+
 }
 
 // MARK: - WidgetDataCache
@@ -359,7 +378,234 @@ enum WidgetDataCache {
     /// para cualquier productor, presente o futuro, sin rastrear tareas ni mantener una lista.
     ///
     /// `clearCache()` NO lleva guard — retirar siempre es seguro, y es lo que los caminos de cierre piden.
+    ///
+    /// **Pide la foto; no la hace en el acto** (card `tablero-la-cache-de-los-widgets-bloquea-el-hilo-1hcz`). Rehacerla
+    /// cuesta ~0,27 s de hilo principal con 2.337 movimientos (medido el 2026-10-30), y se pedía tras cada alta, edición o
+    /// borrado y en el paso 9 del arranque, donde retrasaba que la escena pasara a activa. Ahora las peticiones de una
+    /// ventana de `rebuildDelay` se funden en UNA reconstrucción, que corre después del gesto (la hoja ya se cerró, el
+    /// Panel ya pintó). El contexto se guarda `weak`: el cambio de almacén comprueba que el contenedor viejo muere
+    /// (`PersonalContainerSwap.releaseForSwap`), y una referencia fuerte aquí lo retendría. La foto es la misma: la hace
+    /// `updateCacheNow`, el cuerpo de siempre con su puerta. Quien la necesita escrita antes de seguir —una tarea de
+    /// fondo que va a terminar, el paso a segundo plano— llama a `updateCacheNow` o a `flushPendingUpdate()`.
     static func updateCache(context: ModelContext) {
+        pendingContext = context
+        // Una petición que llega con la foto ya a medias puede traer algo que esa foto no leyó: otra al terminar.
+        if stagedBuildIsRunning { requestedDuringStagedBuild = true }
+        guard pendingRebuild == nil else { return }
+        #if DEBUG
+        debugRebuildWindowsOpened += 1
+        #endif
+        pendingRebuild = Task { @MainActor in
+            do { try await Task.sleep(for: rebuildDelay) } catch { return }
+            guard !Task.isCancelled else { return }
+            await rebuildPendingInStages()
+        }
+    }
+
+    /// La foto pedida, por etapas, cediendo el hilo principal entre una y otra (Sentry YALA-IOS-M, 2026-11-18): de un
+    /// tirón tardaba ~3 s con 20.000 movimientos en el simulador, y más en un iPhone con iOS 27.3. Se publica por el
+    /// camino de siempre (`updateCacheNow`, con su puerta del borrado armado), que la toma ya hecha.
+    ///
+    /// Mientras dura sigue contando como pedida (`hasPendingUpdate`): pasar a segundo plano la deja seguir, con el permiso
+    /// de segundo plano de iOS (`flushPendingUpdate`), y soltar el contenedor la olvida (`cancelPendingUpdate`). Si entre dos etapas se
+    /// guarda algo en SwiftData o el espejo de iCloud funde cambios, la foto a medias se tira y se pide otra: pudo ser un
+    /// borrado, y leer un `@Model` borrado aborta en el iPhone (card f8rj). Con cambios seguidos (una importación, el pull
+    /// de la nube) la foto espera a que paren o a que la app pase a segundo plano.
+    private static func rebuildPendingInStages() async {
+        guard let context = pendingContext else {
+            pendingRebuild = nil
+            return
+        }
+        // Con un borrado armado no se construye nada: la foto de una vez lo dice y no escribe.
+        guard !isWipeArmed else {
+            publishPendingNow()
+            return
+        }
+        let savesAtStart = StoreSaveCounter.shared.count
+        let remoteChangesAtStart = StoreRemoteChangeCounter.shared.count
+        stagedBuildIsRunning = true
+        requestedDuringStagedBuild = false
+        defer { stagedBuildIsRunning = false }
+        MarcasFotoWidgets.empezar()
+        let (stages, finish) = buildSnapshot(etapasDe: context, now: .now)
+        let reloj = ContinuousClock()
+        var tramos = 0
+        var tramoMasLargo: Duration = .zero
+        var primero = true
+        for stage in stages {
+            // Una etapa reanudable (lote 7 de eficiencia) se llama hasta que termina, cediendo entre tramo y tramo.
+            var terminada = false
+            while !terminada {
+                if !primero {
+                    // Un milisegundo y no `Task.yield()`: lo que hace falta es que el run loop atienda los toques.
+                    do { try await Task.sleep(for: stagePause) } catch { return }
+                    // Cancelada: quien canceló (el paso a segundo plano, el cambio de almacén) ya se hizo cargo.
+                    guard !Task.isCancelled else { return }
+                    // Lo que funde el espejo de iCloud no pasa por `ModelContext.didSave`: cuenta aparte. Se mira también
+                    // entre los tramos de una etapa: un borrado a mitad de la lectura de filas dejaría un `@Model` borrado
+                    // en la mano, y leerlo aborta en el iPhone (card f8rj).
+                    guard StoreSaveCounter.shared.count == savesAtStart,
+                          StoreRemoteChangeCounter.shared.count == remoteChangesAtStart,
+                          pendingContext === context else {
+                        #if DEBUG
+                        debugStagedBuildsRestarted += 1
+                        #endif
+                        pendingRebuild = nil
+                        if let latest = pendingContext { updateCache(context: latest) }
+                        return
+                    }
+                }
+                primero = false
+                let inicio = reloj.now
+                terminada = stage()
+                tramoMasLargo = max(tramoMasLargo, reloj.now - inicio)
+                tramos += 1
+            }
+        }
+        #if DEBUG
+        debugLastStagedBuildStages = stages.count
+        debugLastStagedBuildSlices = tramos
+        debugLastStagedBuildLongestSlice = tramoMasLargo
+        #endif
+        MarcasFotoWidgets.tramos(tramos, masLargo: tramoMasLargo)
+        let requestedAgain = requestedDuringStagedBuild
+        stagedSnapshot = (context: ObjectIdentifier(context), saves: savesAtStart, remoteChanges: remoteChangesAtStart,
+                          built: finish())
+        publishPendingNow()
+        stagedSnapshot = nil
+        if requestedAgain { updateCache(context: context) }
+    }
+
+    /// La foto que `rebuildPendingInStages` acaba de terminar, si es de ESTE contexto y nada se guardó desde que empezó.
+    /// Se toma una vez: después, `updateCacheNow` vuelve a hacer la foto en el acto.
+    private static func takeStagedSnapshot(for context: ModelContext) -> (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot)? {
+        guard let staged = stagedSnapshot else { return nil }
+        stagedSnapshot = nil
+        guard staged.context == ObjectIdentifier(context), staged.saves == StoreSaveCounter.shared.count,
+              staged.remoteChanges == StoreRemoteChangeCounter.shared.count else { return nil }
+        return staged.built
+    }
+
+    /// Lo que se cede entre dos etapas de la foto.
+    static let stagePause: Duration = .milliseconds(1)
+
+    /// Movimientos por tramo de la lectura de la foto: los del Panel (YALA-IOS-K), ~0,04 s cada uno en el iPhone 14.
+    static let lecturaPorTramo = PanelViewModel.transactionSliceSize
+
+    private static var stagedBuildIsRunning = false
+    private static var requestedDuringStagedBuild = false
+    private static var stagedSnapshot: (context: ObjectIdentifier, saves: Int, remoteChanges: Int,
+                                        built: (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot))?
+
+    #if DEBUG
+    /// Etapas de la última foto hecha por etapas, y fotos a medias tiradas porque algo se guardó. Solo para los tests.
+    private(set) static var debugLastStagedBuildStages = 0
+    private(set) static var debugStagedBuildsRestarted = 0
+    /// Tramos de la última foto por etapas (cada llamada a una etapa reanudable cuenta uno) y el más largo sin ceder.
+    private(set) static var debugLastStagedBuildSlices = 0
+    private(set) static var debugLastStagedBuildLongestSlice: Duration = .zero
+    /// `true` mientras una foto se hace por etapas.
+    static var debugIsStagedBuildRunning: Bool { stagedBuildIsRunning }
+    #endif
+
+    /// Cuánto se esperan más peticiones antes de rehacer la foto. Los widgets se recargan a petición de iOS, que no
+    /// promete hacerlo en el acto; un segundo no se nota en la pantalla de inicio y junta una ráfaga (importar, aprobar
+    /// varios borradores, guardar y cerrar la hoja de éxito).
+    static let rebuildDelay: Duration = .seconds(1)
+
+    private static var pendingRebuild: Task<Void, Never>?
+    private static weak var pendingContext: ModelContext?
+
+    #if DEBUG
+    /// Esperas abiertas: varias peticiones seguidas abren UNA. Solo para los tests.
+    private(set) static var debugRebuildWindowsOpened = 0
+    #endif
+
+    /// `true` mientras hay una foto pedida que aún no se hizo.
+    static var hasPendingUpdate: Bool { pendingRebuild != nil }
+
+    /// El paso a segundo plano (`YalaApp.handleScenePhase`): la foto pedida se termina YA, por etapas y con el permiso de
+    /// segundo plano de iOS, para que el widget no se quede sin el último cambio si iOS suspende la app.
+    ///
+    /// Hasta el lote 3 de eficiencia (26-nov-2026) se hacía de una vez en el hilo principal. Con 16.004 movimientos en el
+    /// iPhone 14 eso eran varios segundos justo cuando iOS pide la foto de la escena, y detrás del cálculo del Panel
+    /// pasaban de los 10 s: iOS cerró Yala (`0x8BADF00D`) en 4 de 5 arranques con salida a los 3 s
+    /// (`docs/qa/rendimiento-iphone14-2026-11-26/despues-eficiencia-3-no-morir-en-segundo-plano/`). Ahora cede el hilo entre
+    /// etapas (`rebuildPendingInStages`); si ya había una foto por etapas en marcha, sigue esa. Si iOS agota el permiso, la
+    /// foto se queda pedida para la próxima vez.
+    static func flushPendingUpdate() {
+        guard pendingContext != nil else {
+            pendingRebuild?.cancel()
+            pendingRebuild = nil
+            return
+        }
+        // Con un borrado armado la foto no se hace: lo dice `updateCacheNow`, en el acto y sin trabajo.
+        guard !isWipeArmed else {
+            publishPendingNow()
+            return
+        }
+        if !stagedBuildIsRunning || pendingRebuild == nil {
+            pendingRebuild?.cancel()
+            pendingRebuild = Task { @MainActor in await rebuildPendingInStages() }
+        }
+        guard let build = pendingRebuild else { return }
+        let assertion = BackgroundAssertion()
+        assertion.begin(name: "yala.widgets.foto") {
+            // Se acabó el permiso: la foto a medias se tira y queda pedida.
+            guard pendingRebuild == build else { return }
+            pendingRebuild?.cancel()
+            pendingRebuild = nil
+            if let context = pendingContext { updateCache(context: context) }
+        }
+        Task { @MainActor in
+            await build.value
+            assertion.end()
+        }
+    }
+
+    /// El permiso de iOS para seguir trabajando un rato en segundo plano, terminado una sola vez.
+    @MainActor
+    private final class BackgroundAssertion {
+        private var identifier: UIBackgroundTaskIdentifier = .invalid
+
+        func begin(name: String, onExpiration: @escaping @MainActor @Sendable () -> Void) {
+            identifier = UIApplication.shared.beginBackgroundTask(withName: name) { [weak self] in
+                MainActor.assumeIsolated {
+                    onExpiration()
+                    self?.end()
+                }
+            }
+        }
+
+        func end() {
+            guard identifier != .invalid else { return }
+            UIApplication.shared.endBackgroundTask(identifier)
+            identifier = .invalid
+        }
+    }
+
+    /// Hace YA la foto pedida, de una vez, si la hay. Lo llaman el final de la foto por etapas (que la toma hecha,
+    /// `takeStagedSnapshot`) y el borrado armado (que no la hace).
+    private static func publishPendingNow() {
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
+        guard let context = pendingContext else { return }
+        pendingContext = nil
+        updateCacheNow(context: context)
+    }
+
+    /// Olvida la foto pedida sin hacerla: al soltar el contenedor en un cambio de almacén, y al vaciar la caché (una
+    /// foto pedida antes del vaciado repoblaría lo que se acaba de retirar).
+    static func cancelPendingUpdate() {
+        pendingRebuild?.cancel()
+        pendingRebuild = nil
+        pendingContext = nil
+    }
+
+    /// La foto en el acto, con la puerta del borrado armado. Es el cuerpo que tenía `updateCache` hasta el 2026-11-04.
+    static func updateCacheNow(context: ModelContext) {
+        // Lo que se hace ahora cubre lo pedido antes.
+        cancelPendingUpdate()
         guard !isWipeArmed else {
             #if DEBUG
             print("WidgetDataCache: updateCache SUSPENDIDO — wipe armado")
@@ -368,7 +614,8 @@ enum WidgetDataCache {
         }
 
         // Lo que tarda en estar la foto que leen los widgets (y Siri): la extensión solo la decodifica.
-        let built = LoadTimeMarks.measure(.widgetCache) { buildSnapshot(context: context) }
+        // La de `rebuildPendingInStages` si la hay; si no, de una vez.
+        let built = LoadTimeMarks.measure(.widgetCache) { takeStagedSnapshot(for: context) ?? buildSnapshot(context: context) }
         saveSnapshot(built.widget)
         // Los grupos que lleva esta foto: `WidgetGroupsRefresh` la rehace solo si cambian después.
         WidgetGroupsRefresh.shared.notePublished(built.widget.groups)
@@ -425,6 +672,7 @@ enum WidgetDataCache {
     /// Variante con el store inyectado: la usan los tests de las purgas para medir el vaciado sin tocar el App Group real.
     /// No toca `groupsOnlySessionKey`: vaciar los datos no cambia QUIÉN usa el teléfono.
     static func clearCache(in defaults: UserDefaults?) {
+        cancelPendingUpdate()
         defaults?.removeObject(forKey: cacheKey)
         WidgetGroupsRefresh.shared.noteCleared()
         SiriFinanceSnapshotStore.clear(in: defaults)
@@ -463,91 +711,112 @@ enum WidgetDataCache {
 
     // MARK: - Private Helpers
 
+    /// Las etapas de la foto, en orden, y lo que la arma al final (Sentry YALA-IOS-M, 2026-11-18). Cada etapa es un
+    /// recorrido del historial (o unas lecturas) y deja su parte en las variables que comparten; ninguna lee algo que
+    /// la siguiente cambie, así que la foto es la misma se corran seguidas (`buildSnapshot(context:now:)`) o con el
+    /// hilo principal cedido entre una y otra (`rebuildPendingInStages`). Con un historial grande la foto entera tardaba
+    /// varios segundos de un tirón en el hilo principal y la app dejaba de responder.
+    ///
     /// `now` es el «ahora» de la foto: los ocho períodos, el mes de los pagos, Siri y `lastUpdated` salen de él. Los
     /// widgets miden los períodos a la hora de la foto (`lastUpdated`), así que un segundo reloj para ella haría que una
     /// foto empezada a las 23:59:59 del último día del mes y guardada pasada la medianoche leyera «Este mes» como el
     /// siguiente. Solo los tests lo fijan.
+    ///
+    /// **Etapas reanudables** (lote 7 de eficiencia, 27-nov-2026). Con 16.004 movimientos en el iPhone 14 la foto seguía
+    /// ocupando 5,7 s de hilo principal en el arranque, en bloques de hasta 1,3 s: cada etapa era de una vez, y cada uno
+    /// de los ocho períodos volvía a leer de SwiftData los 16 mil movimientos (Sentry YALA-IOS-16). Ahora los movimientos
+    /// se leen UNA vez a filas (`FilaFotoWidget`), y las etapas largas —leer las filas, los presupuestos, la curva y la
+    /// conversión de la proyección— devuelven `false` cuando su tramo pasa de ~20 ms (`RecorridoConReloj`) y siguen donde
+    /// se quedaron en la llamada siguiente. La foto de una vez las llama hasta que terminan; la foto por etapas cede el
+    /// hilo entre una llamada y otra. Cada etapa hace el mismo trabajo, en el mismo orden, se parta o no.
+    typealias EtapaFoto = @MainActor () -> Bool
+
     static func buildSnapshot(
-        context: ModelContext, now: Date = .now
-    ) -> (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot) {
-        // Fetch ALL transactions for correct balance calculation
-        let allTransactionsDescriptor = FetchDescriptor<TransactionItem>(
-            sortBy: [SortDescriptor(\.date, order: .reverse), SortDescriptor(\.createdAt, order: .reverse)]
-        )
+        etapasDe context: ModelContext, now: Date = .now
+    ) -> (etapas: [EtapaFoto], terminar: @MainActor () -> (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot)) {
+        var stages: [EtapaFoto] = []
+        // Una etapa de una vez: termina en la primera llamada.
+        func unaVez(_ cuerpo: @escaping @MainActor () -> Void) -> EtapaFoto { { cuerpo(); return true } }
 
+        // Fetch ALL transactions for correct balance calculation, por tramos (`LecturaMovimientosPorTramos`, la lectura
+        // del Panel): de una vez eran ~0,41 s con 16.004 movimientos en el iPhone 14 (lote 7 de eficiencia).
         var allTransactions: [TransactionItem] = []
-        do {
-            // Lo que espera su borrado con «Deshacer» no cuenta en los widgets (`RecordPendingDeletion`).
-            allTransactions = RecordPendingDeletion.shared.visible(try context.fetch(allTransactionsDescriptor))
-        } catch {
-            #if DEBUG
-            print("WidgetDataCache: Error fetching transactions: \(error)")
-            #endif
+        var lectura: LecturaMovimientosPorTramos?
+        stages.append {
+            let actual = lectura ?? LecturaMovimientosPorTramos(context: context, tamano: lecturaPorTramo)
+            lectura = actual
+            guard actual.leerTramo() else { return false }
+            if actual.fallo != nil {
+                #if DEBUG
+                print("WidgetDataCache: Error fetching transactions: \(String(describing: actual.fallo))")
+                #endif
+            } else {
+                // Lo que espera su borrado con «Deshacer» no cuenta en los widgets (`RecordPendingDeletion`).
+                allTransactions = RecordPendingDeletion.shared.visible(actual.vivos)
+            }
+            return true
         }
-
-        // Filter to last 90 days for widget display (max 500)
-        let ninetyDaysAgo = Calendar.current.date(byAdding: .day, value: -90, to: Date.now) ?? Date.now
-        let recentTransactions = Array(allTransactions.filter { $0.date >= ninetyDaysAgo }.prefix(500))
-
-        // Fetch active budgets
-        let budgetDescriptor = FetchDescriptor<Budget>(
-            predicate: #Predicate { $0.isActive },
-            sortBy: [SortDescriptor(\.name)]
-        )
 
         var budgets: [Budget] = []
-        do {
-            budgets = try context.fetch(budgetDescriptor)
-        } catch {
-            #if DEBUG
-            print("WidgetDataCache: Error fetching budgets: \(error)")
-            #endif
-        }
-
-        // Fetch active scheduled payments
-        let paymentDescriptor = FetchDescriptor<ScheduledPayment>(
-            predicate: #Predicate { $0.isActive },
-            sortBy: [SortDescriptor(\.nextDueDate)]
-        )
-
         var scheduledPayments: [ScheduledPayment] = []
-        do {
-            // Un pago que espera su borrado con «Deshacer» no cuenta en los widgets (`ScheduledPaymentPendingDeletion`).
-            scheduledPayments = ScheduledPaymentPendingDeletion.shared.visible(try context.fetch(paymentDescriptor))
-        } catch {
-            #if DEBUG
-            print("WidgetDataCache: Error fetching scheduled payments: \(error)")
-            #endif
-        }
-
-        // Fetch ALL accounts (including archived) — archived still count for total balance
-        let accountDescriptor = FetchDescriptor<Account>(
-            sortBy: [SortDescriptor(\.name)]
-        )
-
         var accounts: [Account] = []
-        do {
-            accounts = try context.fetch(accountDescriptor)
-        } catch {
-            #if DEBUG
-            print("WidgetDataCache: Error fetching accounts: \(error)")
-            #endif
-        }
+        var excludedAccountIDs: Set<PersistentIdentifier> = []
+        stages.append(unaVez {
+            // Fetch active budgets
+            let budgetDescriptor = FetchDescriptor<Budget>(
+                predicate: #Predicate { $0.isActive },
+                sortBy: [SortDescriptor(\.name)]
+            )
 
-        // Pre-filter: exclude transactions from accounts excluded from statistics
-        let excludedAccountIDs = Set(
-            accounts.filter { $0.excludeFromStatistics }.map { $0.persistentModelID }
-        )
-        let isEligible: (TransactionItem) -> Bool = { tx in
-            countsForWidgets(tx, excludedAccountIDs: excludedAccountIDs)
-        }
-        let eligibleTransactions = allTransactions.filter(isEligible)
-        let eligibleRecentTransactions = recentTransactions.filter(isEligible)
+            do {
+                budgets = try context.fetch(budgetDescriptor)
+            } catch {
+                #if DEBUG
+                print("WidgetDataCache: Error fetching budgets: \(error)")
+                #endif
+            }
+
+            // Fetch active scheduled payments
+            let paymentDescriptor = FetchDescriptor<ScheduledPayment>(
+                predicate: #Predicate { $0.isActive },
+                sortBy: [SortDescriptor(\.nextDueDate)]
+            )
+
+            do {
+                // Un pago que espera su borrado con «Deshacer» no cuenta en los widgets (`ScheduledPaymentPendingDeletion`).
+                scheduledPayments = ScheduledPaymentPendingDeletion.shared.visible(try context.fetch(paymentDescriptor))
+            } catch {
+                #if DEBUG
+                print("WidgetDataCache: Error fetching scheduled payments: \(error)")
+                #endif
+            }
+
+            // Fetch ALL accounts (including archived) — archived still count for total balance
+            let accountDescriptor = FetchDescriptor<Account>(
+                sortBy: [SortDescriptor(\.name)]
+            )
+
+            do {
+                accounts = try context.fetch(accountDescriptor)
+            } catch {
+                #if DEBUG
+                print("WidgetDataCache: Error fetching accounts: \(error)")
+                #endif
+            }
+
+            // Fuera los movimientos de las cuentas que ocultan su historial (`Account.keepsHistory`). Los de una cuenta
+            // archivada se quedan en ingresos y gastos; el saldo y su curva la dejan fuera (`LiveBalanceCalculator
+            // .entersBalance`, decisión 6 de 2.3). El filtro (`countsForWidgets`) se aplica sobre las filas.
+            excludedAccountIDs = Set(
+                accounts.filter { !$0.keepsHistory }.map { $0.persistentModelID }
+            )
+        })
 
         // Netea los gastos de grupo bridgeados a "mi parte" en las superficies de stats.
         // Se construye del set MÁS AMPLIO (`allTransactions`, antes del filtro de elegibilidad)
         // para garantizar AMBAS hermanas del bridge; el consumo usa el subset elegible.
-        let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: context)
+        var adjustment: GroupBridgeStatsAdjustment = .none
+        stages.append(unaVez { adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: context) })
 
         // La divisa principal, con la regla de toda la app si falta (`CurrencyDefaults.preferred`, card 2jj6). Hasta el
         // 2026-10-30 caía a dólares y reconvertía todo el histórico mientras la app pintaba soles.
@@ -557,95 +826,176 @@ enum WidgetDataCache {
         // saldo, curva) y cada conversión del converter compartido lee sus tasas del store.
         let converter: CurrencyConverting = SnapshotMemoizedConverter(base: CurrencyConverter.shared)
 
-        // Total balance: TC actual sobre saldo nativo (LiveBalanceCalculator).
-        // El widget consume este Double ya convertido — el calculator NO se
-        // expone al target widget extension.
-        let totalBalance = LiveBalanceCalculator.liveBalance(
-            accounts: accounts,
-            transactions: eligibleTransactions,
-            preferredCurrencyCode: preferredCurrency
-        )
-
-        // Build widget transactions (last 10 for display, from recent 90 days, excluyendo cuentas excluidas de stats)
-        let widgetTransactions = Array(eligibleRecentTransactions.prefix(10)).map { tx in
-            widgetTransaction(tx, currencyCode: preferredCurrency, converter: converter)
+        // Cada movimiento, leído una vez (`FilaFotoWidget`), por tramos.
+        var filas: [FilaFotoWidget] = []
+        var lector: LectorFilasFotoWidget?
+        var lecturaFilas: RecorridoConReloj?
+        stages.append {
+            let lectorActual = lector ?? LectorFilasFotoWidget(
+                currencyCode: preferredCurrency, adjustment: adjustment, converter: converter)
+            lector = lectorActual
+            let recorrido = lecturaFilas ?? RecorridoConReloj(total: allTransactions.count)
+            if lecturaFilas == nil { filas.reserveCapacity(allTransactions.count) }
+            lecturaFilas = recorrido
+            return recorrido.avanzar { indice in filas.append(lectorActual.leer(allTransactions[indice])) }
         }
 
-        // Build widget budgets with spent calculation
-        // For yearly/unique budgets, use allTransactions (90-day window is insufficient)
-        let widgetBudgets = budgets.map { budget in
-            let transactionsForBudget: [TransactionItem]
-            let periodType = BudgetPeriodType(rawValue: budget.periodType)
-            if periodType == .yearly || periodType == .unique {
-                transactionsForBudget = allTransactions
-            } else {
-                transactionsForBudget = recentTransactions
+        // Los últimos 90 días (máx. 500) y lo que entra en los widgets, sobre las filas: sin volver a leer fechas ni
+        // cuentas de SwiftData. `countsForWidgets` sobre la fila: con cuenta, y de una cuenta que no oculta su historial.
+        var recentTransactions: [TransactionItem] = []
+        var eligibleTransactions: [TransactionItem] = []
+        var eligibleRecentTransactions: [TransactionItem] = []
+        var filasElegibles: [FilaFotoWidget] = []
+        stages.append(unaVez {
+            let ninetyDaysAgo = Calendar.current.date(byAdding: .day, value: -90, to: Date.now) ?? Date.now
+            var recentIndices: [Int] = []
+            for indice in filas.indices where filas[indice].fecha >= ninetyDaysAgo {
+                recentIndices.append(indice)
+                if recentIndices.count == 500 { break }
             }
-            let spent = calculateBudgetSpent(budget: budget, transactions: transactionsForBudget, adjustment: adjustment)
-            let percentUsed = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100 : 0
-            // CSV mirror SSOT con fallback M2M para legacy budgets pre-deploy.
-            let (icon, color) = Budget.computeDisplayProperties(for: budget, in: context)
+            let excluded = excludedAccountIDs
+            let isEligible: (FilaFotoWidget) -> Bool = { fila in
+                countsForWidgets(accountID: fila.cuentaID, excludedAccountIDs: excluded)
+            }
+            recentTransactions = recentIndices.map { allTransactions[$0] }
+            eligibleRecentTransactions = recentIndices.filter { isEligible(filas[$0]) }.map { allTransactions[$0] }
+            var elegibles: [TransactionItem] = []
+            elegibles.reserveCapacity(allTransactions.count)
+            filasElegibles.reserveCapacity(filas.count)
+            for indice in filas.indices where isEligible(filas[indice]) {
+                elegibles.append(allTransactions[indice])
+                filasElegibles.append(filas[indice])
+            }
+            eligibleTransactions = elegibles
+        })
 
-            return WidgetBudget(
-                id: budget.id.uuidString,
-                name: budget.name,
-                limitAmount: budget.limitAmount,
-                spentAmount: spent,
-                currencyCode: budget.currencyCode,
-                periodType: budget.periodType,
-                percentUsed: percentUsed,
-                iconName: icon,
-                colorHex: color
-            )
+        var totalBalance: Double = 0
+        var widgetTransactions: [WidgetTransaction] = []
+        // Total balance: TC actual sobre saldo nativo (LiveBalanceCalculator). El widget consume este Double ya
+        // convertido — el calculator NO se expone al target widget extension. Sobre las filas elegibles (las mismas, en el
+        // mismo orden, que `eligibleTransactions`) y por tramos: de una vez eran ~200 ms con 16 k movimientos en el
+        // iPhone 14 (lote 8 de eficiencia). La suma es la de `liveBalance` (`SumaSaldoVivo`).
+        var sumaSaldo: LiveBalanceCalculator.SumaSaldoVivo?
+        var recorridoSaldo: RecorridoConReloj?
+        stages.append {
+            var suma = sumaSaldo ?? LiveBalanceCalculator.SumaSaldoVivo(accounts: accounts)
+            let recorrido = recorridoSaldo ?? RecorridoConReloj(total: filasElegibles.count, cadaCuantos: 128)
+            recorridoSaldo = recorrido
+            let terminado = recorrido.avanzar { indice in filasElegibles[indice].sumarSaldoVivo(a: &suma) }
+            sumaSaldo = suma
+            guard terminado else { return false }
+            let desglose = suma.desglose(preferredCurrencyCode: preferredCurrency, converter: CurrencyConverter.shared)
+            totalBalance = (desglose.convertedTotal as NSDecimalNumber).doubleValue
+
+            // Build widget transactions (last 10 for display, from recent 90 days, excluyendo cuentas excluidas de stats)
+            widgetTransactions = Array(eligibleRecentTransactions.prefix(10)).map { tx in
+                widgetTransaction(tx, currencyCode: preferredCurrency, converter: converter)
+            }
+            return true
         }
 
-        // Build widget scheduled payments
-        let today = Calendar.current.startOfDay(for: Date.now)
-        let widgetPayments = scheduledPayments.map { payment in
-            let (icon, color) = getPaymentDisplayProperties(payment: payment)
+        var widgetBudgets: [WidgetBudget] = []
+        var widgetPayments: [WidgetScheduledPayment] = []
+        var recorridoBudgets: RecorridoConReloj?
+        stages.append {
+            // Build widget budgets with spent calculation, uno a uno.
+            // For yearly/unique budgets, use allTransactions (90-day window is insufficient)
+            let recorrido = recorridoBudgets ?? RecorridoConReloj(total: budgets.count, cadaCuantos: 1)
+            recorridoBudgets = recorrido
+            let terminados = recorrido.avanzar { indice in
+                let budget = budgets[indice]
+                let transactionsForBudget: [TransactionItem]
+                let periodType = BudgetPeriodType(rawValue: budget.periodType)
+                if periodType == .yearly || periodType == .unique {
+                    transactionsForBudget = allTransactions
+                } else {
+                    transactionsForBudget = recentTransactions
+                }
+                let spent = calculateBudgetSpent(budget: budget, transactions: transactionsForBudget, adjustment: adjustment)
+                let percentUsed = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100 : 0
+                // CSV mirror SSOT con fallback M2M para legacy budgets pre-deploy.
+                let (icon, color) = Budget.computeDisplayProperties(for: budget, in: context)
 
-            return WidgetScheduledPayment(
-                id: payment.id.uuidString,
-                name: payment.name,
-                amount: payment.amount,
-                currencyCode: payment.currencyCode,
-                nextDueDate: payment.nextDueDate,
-                isOverdue: payment.nextDueDate < today,
-                paymentCategory: payment.paymentCategory,
-                isIncome: payment.transactionType == "income",
-                iconName: icon,
-                colorHex: color,
-                isVariableAmount: payment.isVariableAmount,
-                canMarkPaid: ScheduledPaymentWidgetPayLogic.canMarkPaid(
-                    isGroupPayment: payment.isGroupPayment, hasAccount: payment.account != nil,
-                    hasSubcategory: payment.subcategory != nil, isVariableAmount: payment.isVariableAmount)
-            )
+                widgetBudgets.append(WidgetBudget(
+                    id: budget.id.uuidString,
+                    name: budget.name,
+                    limitAmount: budget.limitAmount,
+                    spentAmount: spent,
+                    currencyCode: budget.currencyCode,
+                    periodType: budget.periodType,
+                    percentUsed: percentUsed,
+                    iconName: icon,
+                    colorHex: color
+                ))
+            }
+            guard terminados else { return false }
+
+            // Build widget scheduled payments
+            let today = Calendar.current.startOfDay(for: Date.now)
+            widgetPayments = scheduledPayments.map { payment in
+                let (icon, color) = getPaymentDisplayProperties(payment: payment)
+
+                return WidgetScheduledPayment(
+                    id: payment.id.uuidString,
+                    name: payment.name,
+                    amount: payment.amount,
+                    currencyCode: payment.currencyCode,
+                    nextDueDate: payment.nextDueDate,
+                    isOverdue: payment.nextDueDate < today,
+                    paymentCategory: payment.paymentCategory,
+                    isIncome: payment.transactionType == "income",
+                    iconName: icon,
+                    colorHex: color,
+                    isVariableAmount: payment.isVariableAmount,
+                    canMarkPaid: ScheduledPaymentWidgetPayLogic.canMarkPaid(
+                        isGroupPayment: payment.isGroupPayment, hasAccount: payment.account != nil,
+                        hasSubcategory: payment.subcategory != nil, isVariableAmount: payment.isVariableAmount)
+                )
+            }
+            return true
         }
 
-        // Build trend data with multiple granularities (uses eligible transactions)
-        let trendData = buildTrendData(
-            transactions: eligibleTransactions,
-            totalBalance: totalBalance,
-            currencyCode: preferredCurrency,
-            converter: converter
-        )
+        // Build trend data with multiple granularities (uses eligible transactions), por tramos.
+        var tendencia: TendenciaFoto?
+        stages.append {
+            let actual = tendencia ?? TendenciaFoto(
+                filas: filasElegibles, totalBalance: totalBalance, currencyCode: preferredCurrency, converter: converter)
+            tendencia = actual
+            return actual.avanzar()
+        }
 
         // Build account balances for widgets (only visible accounts shown as cards).
         // Cada card muestra el saldo en moneda NATIVA de la cuenta. Una sola
         // pasada O(N+M) sobre transactions vía batchCalculateBalances.
-        let visibleAccounts = filterVisibleAccountsForWidget(accounts)
-        let nativeBalancesByAccount = AccountBalanceCalculator.batchCalculateBalances(
-            accounts: visibleAccounts, transactions: allTransactions
-        )
-        let widgetAccountBalances = visibleAccounts.map { account in
-            let nativeBalance = nativeBalancesByAccount[account.persistentModelID] ?? 0
-            return WidgetAccountBalance(
-                id: account.persistentModelID.hashValue.description,
-                name: account.name,
-                balance: NSDecimalNumber(decimal: nativeBalance).doubleValue,
-                currencyCode: account.currencyCode,
-                isExcludedFromStats: account.excludeFromStatistics
-            )
+        // Sobre las filas (las mismas, en el mismo orden, que `allTransactions`) y por tramos: de una vez eran ~170 ms con
+        // 16 k movimientos en el iPhone 14 (lote 8 de eficiencia). La suma es la de `batchCalculateBalances`
+        // (`SumaSaldosPorCuenta`).
+        var nativeBalancesByAccount: [PersistentIdentifier: Decimal] = [:]
+        var widgetAccountBalances: [WidgetAccountBalance] = []
+        var cuentasVisibles: [Account]?
+        var sumaCuentas: AccountBalanceCalculator.SumaSaldosPorCuenta?
+        var recorridoCuentas: RecorridoConReloj?
+        stages.append {
+            let visibleAccounts = cuentasVisibles ?? filterVisibleAccountsForWidget(accounts)
+            cuentasVisibles = visibleAccounts
+            var suma = sumaCuentas ?? AccountBalanceCalculator.SumaSaldosPorCuenta(accounts: visibleAccounts)
+            let recorrido = recorridoCuentas ?? RecorridoConReloj(total: filas.count, cadaCuantos: 128)
+            recorridoCuentas = recorrido
+            let terminado = recorrido.avanzar { indice in filas[indice].sumarSaldoPorCuenta(a: &suma) }
+            sumaCuentas = suma
+            guard terminado else { return false }
+            nativeBalancesByAccount = suma.saldos
+            widgetAccountBalances = visibleAccounts.map { account in
+                let nativeBalance = nativeBalancesByAccount[account.persistentModelID] ?? 0
+                return WidgetAccountBalance(
+                    id: account.persistentModelID.hashValue.description,
+                    name: account.name,
+                    balance: NSDecimalNumber(decimal: nativeBalance).doubleValue,
+                    currencyCode: account.currencyCode,
+                    isExcludedFromStats: account.excludeFromStatistics
+                )
+            }
+            return true
         }
 
         // Get currency display format preference
@@ -664,85 +1014,148 @@ enum WidgetDataCache {
         // Un solo «ahora» para los ocho períodos y para la foto de Siri, que guarda el inicio de cada uno: con dos
         // relojes, un cálculo a caballo de medianoche del día 1 etiquetaría los totales de septiembre como de octubre.
         let periodsNow = now
+        // Un período por etapa, sobre las filas ya leídas: cada uno las recorre sin volver a SwiftData.
         for period in widgetPeriods {
-            let interval = period.dateInterval(now: periodsNow)
-            let summary = buildPeriodSummary(
-                transactions: eligibleTransactions,
-                periodStart: interval.start,
-                periodEnd: interval.end,
-                currencyCode: preferredCurrency,
-                allTransactionsForBalance: eligibleTransactions,
-                adjustment: adjustment,
-                converter: converter
-            )
-            periodSummaries[period.rawValue] = summary
+            stages.append(unaVez {
+                let interval = period.dateInterval(now: periodsNow)
+                let summary = buildPeriodSummary(
+                    filas: filasElegibles,
+                    periodStart: interval.start,
+                    periodEnd: interval.end,
+                    currencyCode: preferredCurrency,
+                    filasParaSaldo: filasElegibles,
+                    converter: converter
+                )
+                periodSummaries[period.rawValue] = summary
+            })
         }
-
-        // Legacy fields for backwards compatibility
-        let thisMonthSummary = periodSummaries[DetailPeriod.thisMonth.rawValue] ?? buildPeriodSummary(
-            transactions: eligibleRecentTransactions,
-            periodStart: Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: periodsNow)) ?? periodsNow,
-            periodEnd: periodsNow,
-            currencyCode: preferredCurrency,
-            adjustment: adjustment,
-            converter: converter
-        )
-
-        let allTimeSummary = periodSummaries[DetailPeriod.allTime.rawValue] ?? buildPeriodSummary(
-            transactions: eligibleTransactions,
-            periodStart: Date.distantPast,
-            periodEnd: periodsNow,
-            currencyCode: preferredCurrency,
-            adjustment: adjustment,
-            converter: converter
-        )
 
         // El mes de los pagos para el calendario del extragrande vertical de «Pagos planificados». Mismo «ahora» que
         // los períodos: a caballo de medianoche del día 1 no puede salir el calendario de un mes y los totales de otro.
-        let paymentsMonth = buildPaymentsMonth(
-            payments: scheduledPayments,
-            paid: ScheduledPaymentPaidStatusHelper.loadPaidAmounts(
-                for: scheduledPayments, month: periodsNow, context: context
-            ),
-            month: periodsNow,
-            currencyCode: preferredCurrency,
-            converter: converter
-        )
-
-        let widgetSnapshot = WidgetDataSnapshot(
-            lastUpdated: periodsNow,
-            preferredCurrencyCode: preferredCurrency,
-            currencyDisplayFormat: currencyDisplayFormat,
-            accountBalances: widgetAccountBalances,
-            totalBalance: totalBalance,
-            transactions: widgetTransactions,
-            budgets: widgetBudgets,
-            scheduledPayments: widgetPayments,
-            trendData: trendData,
-            thisMonthSummary: thisMonthSummary,
-            allTimeSummary: allTimeSummary,
-            periodSummaries: periodSummaries,
-            paymentsMonth: paymentsMonth,
-            groups: WidgetGroupsSnapshotBuilder.build(context: context)
-        )
-
-        // Siri: todas las cuentas (las archivadas hacen falta para leer bien las líneas de una tarjeta), con el saldo
-        // nativo de las que el Panel enseña. `SiriFinanceSnapshotBuilder` decide cuáles salen.
-        let siriAccounts = accounts.map { account in
-            SiriAccountInput(
-                node: AccountLineNode(account),
-                name: account.name,
-                excludedFromStatistics: account.excludeFromStatistics,
-                nativeBalance: NSDecimalNumber(decimal: nativeBalancesByAccount[account.persistentModelID] ?? 0).doubleValue
+        var paymentsMonth: WidgetPaymentsMonth?
+        stages.append(unaVez {
+            paymentsMonth = buildPaymentsMonth(
+                payments: scheduledPayments,
+                paid: ScheduledPaymentPaidStatusHelper.loadPaidAmounts(
+                    for: scheduledPayments, month: periodsNow, context: context
+                ),
+                month: periodsNow,
+                currencyCode: preferredCurrency,
+                converter: converter
             )
+        })
+
+        // La proyección: los movimientos del motor del mes se convierten por tramos (`ProjectedFlowBuilder
+        // .PrecalculoMotor`) y el armado va en sus tres etapas (`ProjectedFlowBuilder.ArmadoPorEtapas`, lote 9), una por
+        // vuelta de esta etapa.
+        var projectedFlow: WidgetProjectedFlow?
+        var proyeccion: ProyeccionFoto?
+        stages.append {
+            let actual = proyeccion ?? ProyeccionFoto(
+                allTransactions: allTransactions,
+                eligibleTransactions: eligibleTransactions,
+                scheduledPayments: scheduledPayments,
+                currencyCode: preferredCurrency,
+                adjustment: adjustment,
+                converter: converter,
+                context: context,
+                now: periodsNow
+            )
+            proyeccion = actual
+            guard actual.avanzar() else { return false }
+            projectedFlow = actual.resultado()
+            return true
         }
-        let siriSnapshot = SiriFinanceSnapshotBuilder.make(
-            widget: widgetSnapshot,
-            accounts: siriAccounts,
-            now: periodsNow,
-            calendar: userConfiguredCalendar()
-        )
-        return (widgetSnapshot, siriSnapshot)
+
+        return (stages, {
+            // Legacy fields for backwards compatibility
+            let thisMonthSummary = periodSummaries[DetailPeriod.thisMonth.rawValue] ?? buildPeriodSummary(
+                transactions: eligibleRecentTransactions,
+                periodStart: Calendar.current.date(from: Calendar.current.dateComponents([.year, .month], from: periodsNow)) ?? periodsNow,
+                periodEnd: periodsNow,
+                currencyCode: preferredCurrency,
+                adjustment: adjustment,
+                converter: converter
+            )
+
+            let allTimeSummary = periodSummaries[DetailPeriod.allTime.rawValue] ?? buildPeriodSummary(
+                transactions: eligibleTransactions,
+                periodStart: Date.distantPast,
+                periodEnd: periodsNow,
+                currencyCode: preferredCurrency,
+                adjustment: adjustment,
+                converter: converter
+            )
+
+            let widgetSnapshot = WidgetDataSnapshot(
+                lastUpdated: periodsNow,
+                preferredCurrencyCode: preferredCurrency,
+                currencyDisplayFormat: currencyDisplayFormat,
+                accountBalances: widgetAccountBalances,
+                totalBalance: totalBalance,
+                transactions: widgetTransactions,
+                budgets: widgetBudgets,
+                scheduledPayments: widgetPayments,
+                trendData: tendencia?.resultado ?? buildTrendData(
+                    transactions: eligibleTransactions, totalBalance: totalBalance,
+                    currencyCode: preferredCurrency, converter: converter
+                ),
+                thisMonthSummary: thisMonthSummary,
+                allTimeSummary: allTimeSummary,
+                periodSummaries: periodSummaries,
+                paymentsMonth: paymentsMonth ?? buildPaymentsMonth(
+                    payments: scheduledPayments,
+                    paid: ScheduledPaymentPaidStatusHelper.loadPaidAmounts(
+                        for: scheduledPayments, month: periodsNow, context: context
+                    ),
+                    month: periodsNow,
+                    currencyCode: preferredCurrency,
+                    converter: converter
+                ),
+                groups: WidgetGroupsSnapshotBuilder.build(context: context),
+                projectedFlow: projectedFlow
+            )
+
+            // Siri: todas las cuentas (las archivadas hacen falta para leer bien las líneas de una tarjeta), con el saldo
+            // nativo de las que el Panel enseña. `SiriFinanceSnapshotBuilder` decide cuáles salen.
+            let siriAccounts = accounts.map { account in
+                SiriAccountInput(
+                    node: AccountLineNode(account),
+                    name: account.name,
+                    excludedFromStatistics: account.excludeFromStatistics,
+                    nativeBalance: NSDecimalNumber(decimal: nativeBalancesByAccount[account.persistentModelID] ?? 0).doubleValue
+                )
+            }
+            let siriSnapshot = SiriFinanceSnapshotBuilder.make(
+                widget: widgetSnapshot,
+                accounts: siriAccounts,
+                now: periodsNow,
+                calendar: userConfiguredCalendar()
+            )
+            return (widgetSnapshot, siriSnapshot)
+        })
+    }
+
+    /// Las etapas como las ven los tests y la foto de una vez: cada una corre hasta el final.
+    static func buildSnapshot(
+        context: ModelContext, now: Date = .now, stages: inout [@MainActor () -> Void]
+    ) -> @MainActor () -> (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot) {
+        let (etapas, terminar) = buildSnapshot(etapasDe: context, now: now)
+        for etapa in etapas {
+            let corrida: @MainActor () -> Void = { while !etapa() {} }
+            stages.append(corrida)
+        }
+        return terminar
+    }
+
+    /// La foto de una vez: todas las etapas seguidas, en el mismo tramo del hilo principal. La usan el paso a segundo
+    /// plano (iOS puede suspender la app antes de que acabe una foto por etapas), las tareas de fondo y los tests.
+    static func buildSnapshot(
+        context: ModelContext, now: Date = .now
+    ) -> (widget: WidgetDataSnapshot, siri: SiriFinanceSnapshot) {
+        let (etapas, terminar) = buildSnapshot(etapasDe: context, now: now)
+        for etapa in etapas { while !etapa() {} }
+        return terminar()
     }
 
     /// Spent del budget vía SSOT `BudgetsViewModel.calculateSpending`.
@@ -781,12 +1194,130 @@ enum WidgetDataCache {
         )
     }
 
-    /// Si un movimiento entra en los widgets de inicio: con cuenta, y de una cuenta que cuenta para estadísticas. Es el
+    /// «Mostrar proyectado» de Gasto y Saldo: lo esperado cada día desde mañana hasta fin de año (o una semana, si el
+    /// año acaba antes), sin filtros de sesión y con las cuentas de los widgets. Cada widget toma los días de su
+    /// período y los acumula sobre su propia curva (`WidgetInsightsLogic.projectedCumulative`).
+    static func buildProjectedFlow(
+        allTransactions: [TransactionItem],
+        eligibleTransactions: [TransactionItem],
+        scheduledPayments: [ScheduledPayment],
+        currencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: any CurrencyConverting,
+        context: ModelContext,
+        now: Date
+    ) -> WidgetProjectedFlow? {
+        let proyeccion = ProyeccionFoto(
+            allTransactions: allTransactions, eligibleTransactions: eligibleTransactions,
+            scheduledPayments: scheduledPayments, currencyCode: currencyCode, adjustment: adjustment,
+            converter: converter, context: context, now: now
+        )
+        while !proyeccion.avanzar() {}
+        return proyeccion.resultado()
+    }
+
+    /// `buildProjectedFlow`, reanudable (lote 7 de eficiencia): la conversión de los movimientos del motor del mes va por
+    /// tramos (`ProjectedFlowBuilder.PrecalculoMotor`). Desde el lote 9 (28-nov-2026) el armado también va por etapas
+    /// (`ProjectedFlowBuilder.ArmadoPorEtapas`: pagos planificados, fechados por delante, lo no planificado), una por
+    /// llamada a `avanzar()`: armado de una vez era el único bloque de más de 100 ms que le quedaba a la foto (153 ms con
+    /// 16.004 movimientos en el iPhone 14).
+    @MainActor
+    final class ProyeccionFoto {
+        private let days: [Date]
+        private let inputs: ProjectedFlowBuilder.Inputs?
+        private let context: ModelContext
+        private let precalculo: ProjectedFlowBuilder.PrecalculoMotor?
+        private var armado: ProjectedFlowBuilder.ArmadoPorEtapas?
+
+        init(
+            allTransactions: [TransactionItem],
+            eligibleTransactions: [TransactionItem],
+            scheduledPayments: [ScheduledPayment],
+            currencyCode: String,
+            adjustment: GroupBridgeStatsAdjustment,
+            converter: any CurrencyConverting,
+            context: ModelContext,
+            now: Date
+        ) {
+            self.context = context
+            let calendar = Calendar.current
+            guard let month = calendar.dateInterval(of: .month, for: now),
+                  let year = calendar.dateInterval(of: .year, for: now),
+                  let weekAhead = calendar.date(byAdding: .day, value: 8, to: calendar.startOfDay(for: now)) else {
+                days = []
+                inputs = nil
+                precalculo = nil
+                return
+            }
+            let horizon = DateInterval(start: month.start, end: max(year.end, weekAhead).addingTimeInterval(-1))
+            let days = ProjectedFlowCalculator.futureDays(in: horizon, today: now, calendar: calendar)
+            self.days = days
+            guard !days.isEmpty else {
+                inputs = nil
+                precalculo = nil
+                return
+            }
+            let inputs = ProjectedFlowBuilder.Inputs(
+                today: now,
+                calendar: calendar,
+                overdueWindowStart: month.start,
+                days: days,
+                allTransactions: allTransactions,
+                // Sin las cuentas archivadas por la persona: no se van a mover, y el widget de Saldo acumula este ritmo
+                // sobre su cifra, que ya las deja fuera (decisión 6 de 2.3). Es lo que hace la proyección del saldo del
+                // Panel.
+                countedTransactions: eligibleTransactions.filter { $0.account?.isArchivedByThePerson != true },
+                hasSessionFilters: false,
+                scheduledPayments: scheduledPayments,
+                paymentFilter: .none,
+                currencyCode: currencyCode,
+                adjustment: adjustment,
+                converter: converter
+            )
+            self.inputs = inputs
+            precalculo = ProjectedFlowBuilder.PrecalculoMotor(inputs, context: context)
+        }
+
+        /// Un tramo de la conversión o una etapa del armado. `true` si ya se puede pedir el resultado.
+        func avanzar() -> Bool {
+            guard let inputs else { return true }
+            if let armado { return armado.avanzar() }
+            guard precalculo?.avanzar() ?? true else { return false }
+            armado = ProjectedFlowBuilder.ArmadoPorEtapas(inputs, context: context, motor: precalculo?.resultado)
+            return false
+        }
+
+        func resultado() -> WidgetProjectedFlow? {
+            guard let inputs else { return nil }
+            let built: ProjectedFlowBuilder.Result
+            if let armado {
+                // Quien llama ya esperó a `avanzar() == true`; si no, se termina aquí, de una vez.
+                while !armado.avanzar() {}
+                built = armado.resultado
+            } else {
+                built = ProjectedFlowBuilder.build(inputs, context: context, motor: precalculo?.resultado)
+            }
+            return WidgetProjectedFlow(
+                days: days.map { day in
+                    let flow = built.flows[day] ?? ProjectedFlowCalculator.DayFlow()
+                    return WidgetProjectedDay(date: day, income: flow.income, expense: flow.expense)
+                },
+                isApproximate: built.isApproximate
+            )
+        }
+    }
+
+    /// Si un movimiento entra en los widgets de inicio: con cuenta, y de una cuenta cuyo historial se ve. Es el
     /// filtro de cuentas elegibles de la app (Panel, Registros, Estadísticas), que deja fuera los movimientos sin cuenta.
     /// Hasta el 2026-10-23 los widgets sí los contaban y su «Este mes» no coincidía con el de la app.
     static func countsForWidgets(_ tx: TransactionItem, excludedAccountIDs: Set<PersistentIdentifier>) -> Bool {
-        guard let account = tx.account else { return false }
-        return !excludedAccountIDs.contains(account.persistentModelID)
+        countsForWidgets(accountID: tx.account?.persistentModelID, excludedAccountIDs: excludedAccountIDs)
+    }
+
+    /// La misma regla sobre la cuenta ya leída: la usa la foto sobre sus filas (`FilaFotoWidget.cuentaID`).
+    static func countsForWidgets(accountID: PersistentIdentifier?, excludedAccountIDs: Set<PersistentIdentifier>) -> Bool {
+        guard let accountID else { return false }
+        return !excludedAccountIDs.contains(accountID)
     }
 
     /// Ingreso o gasto con la regla de toda la app (`TransactionClassificationLogic`: la categoría manda; sin
@@ -858,70 +1389,151 @@ enum WidgetDataCache {
         currencyCode: String,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> WidgetTrendData {
-        let calendar = Calendar.current
+        // La tendencia no lee importes convertidos ni el ajuste de grupos: solo fecha, cuenta y nativo.
+        let filas = LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: .none, converter: converter,
+                                          resuelveImportes: false).leer(transactions)
+        let tendencia = TendenciaFoto(filas: filas, totalBalance: totalBalance, currencyCode: currencyCode,
+                                      converter: converter)
+        while !tendencia.avanzar() {}
+        return tendencia.resultado
+    }
 
-        // Lo que cambió cada día, en divisa NATIVA. Cada punto es el saldo al cierre de su día (o de su semana o
-        // mes) valorado con el tipo de cambio de esa fecha, la regla de la curva de la app (`BalanceValuation`,
-        // `panel-balance-chart-contradicts-its-own-figure`). El punto de hoy es `totalBalance`, el saldo vivo.
-        var nativeByDay: [Date: [String: Decimal]] = [:]
-        var totalNative: [String: Decimal] = [:]
-        // Solo las filas que entran en un saldo, como el saldo vivo (`LiveBalanceCalculator.entersBalance`): si no, el
-        // punto de hoy —que es ese saldo— y los de antes contarían filas distintas y la curva pintaría un escalón en hoy.
-        for tx in transactions where LiveBalanceCalculator.entersBalance(tx) {
-            let day = calendar.startOfDay(for: tx.date)
-            LiveBalanceCalculator.addNative(tx, to: &nativeByDay[day, default: [:]])
-            LiveBalanceCalculator.addNative(tx, to: &totalNative)
+    /// La curva de saldo de los widgets, reanudable (lote 7 de eficiencia): con 16 k movimientos cada punto recorre los
+    /// días con datos (~3.600), y los ~300 puntos de las tres curvas ocupaban ~0,5 s de una vez. `avanzar` calcula puntos
+    /// hasta que el tramo pasa de `RecorridoConReloj.limitePorDefecto`; la foto de una vez lo llama hasta el final. El
+    /// cálculo de cada punto es el de siempre, con la misma suma en el mismo orden.
+    @MainActor
+    final class TendenciaFoto {
+        private let calendar = Calendar.current
+        private let filas: [FilaFotoWidget]
+        private let totalBalance: Double
+        private let currencyCode: String
+        private let converter: CurrencyConverting
+        private var nativeByDay: [Date: [String: Decimal]] = [:]
+        private var totalNative: [String: Decimal] = [:]
+        private var closings: [[(date: Date, closing: Date)]] = []
+        private var valuation: BalanceValuation?
+        private var points: [[WidgetTrendPoint]] = [[], [], []]
+        private var serie = 0
+        private var recorrido: RecorridoConReloj?
+        /// Lote 8 de eficiencia: lo que antes hacía el `init` de una vez (~218 ms con 16 k movimientos en el iPhone 14)
+        /// va también por tramos: sumar las filas por día y leer las tasas de los cierres por tandas
+        /// (`BalanceValuation.LecturaDeTasas`). Mismo trabajo, en el mismo orden.
+        private var recorridoFilas: RecorridoConReloj?
+        private var lecturaDeTasas: BalanceValuation.LecturaDeTasas?
+        private var recorridoTasas: RecorridoConReloj?
+        /// Días de cierre por tanda de tasas: una tanda cuesta del orden de 10 ms en el iPhone 14.
+        nonisolated static let diasPorTanda = 24
+
+        init(filas: [FilaFotoWidget], totalBalance: Double, currencyCode: String, converter: CurrencyConverting) {
+            self.filas = filas
+            self.totalBalance = totalBalance
+            self.currencyCode = currencyCode
+            self.converter = converter
         }
 
-        // Find the earliest transaction date to avoid showing flat line before data exists
-        let earliestTransactionDate = transactions.map(\.date).min()
-        let daysOfData: Int
-        if let earliest = earliestTransactionDate {
-            // Acotado a 0: si todo el libro es futuro (lo más antiguo es de mañana o después), la cuenta sale negativa
-            // y `0..<días` revienta el proceso. La curva empieza hoy, como con un libro vacío.
-            daysOfData = max(0, calendar.dateComponents([.day], from: earliest, to: Date.now).day ?? 90)
-        } else {
-            daysOfData = 0
+        /// Lo que cambió cada día, en divisa NATIVA. Cada punto es el saldo al cierre de su día (o de su semana o mes)
+        /// valorado con el tipo de cambio de esa fecha, la regla de la curva de la app (`BalanceValuation`,
+        /// `panel-balance-chart-contradicts-its-own-figure`). El punto de hoy es `totalBalance`, el saldo vivo.
+        /// Solo las filas que entran en un saldo, como el saldo vivo (`LiveBalanceCalculator.entersBalance`): si no, el
+        /// punto de hoy —que es ese saldo— y los de antes contarían filas distintas y la curva pintaría un escalón.
+        private func sumarFila(_ indice: Int) {
+            let tx = filas[indice]
+            guard tx.entraEnSaldo else { return }
+            let day = calendar.startOfDay(for: tx.fecha)
+            tx.sumarNativo(a: &nativeByDay[day, default: [:]])
+            tx.sumarNativo(a: &totalNative)
         }
 
-        let dailyDays = min(daysOfData + 1, 90)  // +1 to include the first transaction day
-        let weeklyPeriods = min((daysOfData / 7) + 1, 104)
-        let monthlyPeriods = min((daysOfData / 30) + 1, 120)
+        /// Los cierres de las tres curvas y la lectura de sus tasas, con las filas ya sumadas.
+        private func prepararCierres() -> BalanceValuation.LecturaDeTasas {
+            let calendar = self.calendar
+            // Find the earliest transaction date to avoid showing flat line before data exists
+            let earliestTransactionDate = filas.map(\.fecha).min()
+            let daysOfData: Int
+            if let earliest = earliestTransactionDate {
+                // Acotado a 0: si todo el libro es futuro (lo más antiguo es de mañana o después), la cuenta sale
+                // negativa y `0..<días` revienta el proceso. La curva empieza hoy, como con un libro vacío.
+                daysOfData = max(0, calendar.dateComponents([.day], from: earliest, to: Date.now).day ?? 90)
+            } else {
+                daysOfData = 0
+            }
 
-        let dailyClosings = dailyTrendClosings(days: dailyDays, calendar: calendar)
-        let weeklyClosings = aggregatedTrendClosings(periods: weeklyPeriods, component: .weekOfYear, calendar: calendar)
-        let monthlyClosings = aggregatedTrendClosings(periods: monthlyPeriods, component: .month, calendar: calendar)
-        let valuation = BalanceValuation(
-            currencies: Set(totalNative.keys),
-            to: currencyCode,
-            closingDates: (dailyClosings + weeklyClosings + monthlyClosings).map(\.closing),
-            converter: converter,
-            calendar: calendar
-        )
+            let dailyDays = min(daysOfData + 1, 90)  // +1 to include the first transaction day
+            let weeklyPeriods = min((daysOfData / 7) + 1, 104)
+            let monthlyPeriods = min((daysOfData / 30) + 1, 120)
 
-        func points(_ closings: [(date: Date, closing: Date)]) -> [WidgetTrendPoint] {
-            closings.map { entry in
-                // El primero es hoy: el saldo vivo tal cual, que es el número que pinta el widget al lado.
-                if entry.closing >= calendar.startOfDay(for: Date.now) {
-                    return WidgetTrendPoint(date: entry.date, balance: totalBalance)
+            let dailyClosings = WidgetDataCache.dailyTrendClosings(days: dailyDays, calendar: calendar)
+            let weeklyClosings = WidgetDataCache.aggregatedTrendClosings(
+                periods: weeklyPeriods, component: .weekOfYear, calendar: calendar)
+            let monthlyClosings = WidgetDataCache.aggregatedTrendClosings(
+                periods: monthlyPeriods, component: .month, calendar: calendar)
+            closings = [dailyClosings, weeklyClosings, monthlyClosings]
+            return BalanceValuation.LecturaDeTasas(
+                currencies: Set(totalNative.keys),
+                to: currencyCode,
+                closingDates: (dailyClosings + weeklyClosings + monthlyClosings).map(\.closing),
+                converter: converter,
+                calendar: calendar
+            )
+        }
+
+        /// Calcula hasta agotar el tramo. `true` si ya están las tres curvas.
+        func avanzar() -> Bool {
+            if valuation == nil {
+                let filasSumadas = recorridoFilas ?? RecorridoConReloj(total: filas.count, cadaCuantos: 128)
+                recorridoFilas = filasSumadas
+                guard filasSumadas.avanzar({ sumarFila($0) }) else { return false }
+                var lectura = lecturaDeTasas ?? prepararCierres()
+                let tandas = recorridoTasas ?? RecorridoConReloj(
+                    total: (lectura.diasPendientes + Self.diasPorTanda - 1) / Self.diasPorTanda, cadaCuantos: 1)
+                recorridoTasas = tandas
+                let leidas = tandas.avanzar { _ in
+                    lectura.leerTanda(dias: Self.diasPorTanda)
                 }
-                var native = totalNative
-                for (day, delta) in nativeByDay where day > entry.closing {
-                    for (code, amount) in delta { native[code, default: 0] -= amount }
+                lecturaDeTasas = lectura
+                guard leidas else { return false }
+                valuation = BalanceValuation(lectura: lectura)
+                return false
+            }
+            guard let valuation else { return false }
+            while serie < closings.count {
+                let entradas = closings[serie]
+                let recorrido = self.recorrido ?? RecorridoConReloj(total: entradas.count, cadaCuantos: 4)
+                self.recorrido = recorrido
+                let terminada = recorrido.avanzar { indice in
+                    points[serie].append(point(entradas[indice], valuation: valuation))
                 }
-                return WidgetTrendPoint(date: entry.date, balance: valuation.doubleValue(native, at: entry.closing))
-            }.reversed()
+                guard terminada else { return false }
+                self.recorrido = nil
+                serie += 1
+            }
+            return true
         }
 
-        return WidgetTrendData(
-            dailyPoints: points(dailyClosings),
-            weeklyPoints: points(weeklyClosings),
-            monthlyPoints: points(monthlyClosings)
-        )
+        private func point(_ entry: (date: Date, closing: Date), valuation: BalanceValuation) -> WidgetTrendPoint {
+            // El primero es hoy: el saldo vivo tal cual, que es el número que pinta el widget al lado.
+            if entry.closing >= calendar.startOfDay(for: Date.now) {
+                return WidgetTrendPoint(date: entry.date, balance: totalBalance)
+            }
+            var native = totalNative
+            for (day, delta) in nativeByDay where day > entry.closing {
+                for (code, amount) in delta { native[code, default: 0] -= amount }
+            }
+            return WidgetTrendPoint(date: entry.date, balance: valuation.doubleValue(native, at: entry.closing))
+        }
+
+        var resultado: WidgetTrendData {
+            WidgetTrendData(
+                dailyPoints: points[0].reversed(),
+                weeklyPoints: points[1].reversed(),
+                monthlyPoints: points[2].reversed()
+            )
+        }
     }
 
     /// Los días de la curva diaria, de hoy hacia atrás: cada punto lleva la fecha del día y cierra al final de él.
-    private static func dailyTrendClosings(days: Int, calendar: Calendar) -> [(date: Date, closing: Date)] {
+    fileprivate static func dailyTrendClosings(days: Int, calendar: Calendar) -> [(date: Date, closing: Date)] {
         (0..<days).compactMap { daysAgo in
             guard let date = calendar.date(byAdding: .day, value: -daysAgo, to: Date.now) else { return nil }
             let day = calendar.startOfDay(for: date)
@@ -932,7 +1544,7 @@ enum WidgetDataCache {
 
     /// Las semanas o meses de la curva, del actual hacia atrás: cada punto lleva la fecha de inicio del periodo y
     /// cierra al final de él (el actual, ahora).
-    private static func aggregatedTrendClosings(
+    fileprivate static func aggregatedTrendClosings(
         periods: Int, component: Calendar.Component, calendar: Calendar
     ) -> [(date: Date, closing: Date)] {
         let today = Date.now
@@ -1045,9 +1657,34 @@ enum WidgetDataCache {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> WidgetPeriodSummary {
+        let lector = LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+        let filasSaldo = allTransactionsForBalance.map {
+            LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+                                  resuelveImportes: false).leer($0)
+        }
+        return buildPeriodSummary(
+            filas: lector.leer(transactions),
+            periodStart: periodStart,
+            periodEnd: periodEnd,
+            currencyCode: currencyCode,
+            filasParaSaldo: filasSaldo,
+            converter: converter
+        )
+    }
+
+    /// El resumen de un período sobre filas ya leídas (`FilaFotoWidget`, lote 7 de eficiencia): el cuerpo de siempre, con
+    /// cada lectura del movimiento cambiada por su campo. La foto lee las filas una vez y las reusa en los ocho períodos.
+    static func buildPeriodSummary(
+        filas: [FilaFotoWidget],
+        periodStart: Date,
+        periodEnd: Date,
+        currencyCode: String,
+        filasParaSaldo: [FilaFotoWidget]? = nil,
+        converter: CurrencyConverting = CurrencyConverter.shared
+    ) -> WidgetPeriodSummary {
         // Filter transactions for the period, excluding balance adjustments
-        let periodTransactions = transactions.filter { tx in
-            tx.date >= periodStart && tx.date <= periodEnd && tx.balanceAdjustmentType == nil
+        let periodTransactions = filas.filter { tx in
+            tx.fecha >= periodStart && tx.fecha <= periodEnd && !tx.esAjusteDeSaldo
         }
 
         // Calculate totals (income-aware): suprime la pata de préstamo derivada y
@@ -1070,18 +1707,16 @@ enum WidgetDataCache {
         var flowsByAccount: [PersistentIdentifier: (name: String, income: Double, expense: Double)] = [:]
 
         for tx in periodTransactions {
-            if adjustment.isSuppressed(tx) { continue }
+            if tx.suprimida { continue }
             // La regla de la app (`CashFlowCalculator.resolvedAmount`): el monto guardado si se
             // guardó en la divisa vigente —y entonces la señal es la del `adjustment`, que en un
             // gasto de grupo cuenta todas las patas—; si no, el nativo reconvertido con la tasa de
-            // su fecha, y la señal es la de esa conversión.
-            let resolved = CashFlowCalculator.resolvedAmount(
-                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            )
+            // su fecha, y la señal es la de esa conversión. Resuelto una vez, al leer la fila.
+            let resolved = tx.resuelto
             let amount = resolved.value
             let approximate = resolved.approximateMagnitude
             // Con signo, como el Flujo de caja de la app: una devolución en una categoría de gasto resta del gasto.
-            let isIncome = isIncomeTx(tx)
+            let isIncome = tx.esIngreso
             if isIncome {
                 totalIncome += amount
                 incomeApproximateMagnitude += approximate
@@ -1091,10 +1726,10 @@ enum WidgetDataCache {
                 expenseApproximateMagnitude += approximate
                 expenseTotalMagnitude += abs(amount)
             }
-            if let account = tx.account {
-                var flow = flowsByAccount[account.persistentModelID] ?? (account.name, 0, 0)
+            if let account = tx.cuenta, let accountID = tx.cuentaID {
+                var flow = flowsByAccount[accountID] ?? (account.name, 0, 0)
                 if isIncome { flow.income += amount } else { flow.expense -= amount }
-                flowsByAccount[account.persistentModelID] = flow
+                flowsByAccount[accountID] = flow
             }
         }
 
@@ -1126,7 +1761,7 @@ enum WidgetDataCache {
         // distintas no se cancelan entre sí. El denominador, en cambio, es el saldo mismo — ver el
         // comentario del `return`.
         var balanceApproximateMagnitude: Double = 0
-        if let allTx = allTransactionsForBalance {
+        if let allTx = filasParaSaldo {
             var native: [String: Decimal] = [:]
             // Las mismas filas que el saldo vivo y que la curva del widget (`LiveBalanceCalculator.entersBalance`): un
             // movimiento sin cuenta no está en ningún saldo, y contarlo aquí separaba la cifra del último punto de la
@@ -1135,8 +1770,8 @@ enum WidgetDataCache {
             // 2026-10-25) cuenta ese último segundo; uno que cierra en medianoche, no cuenta la medianoche.
             let nextSecond = periodEnd.addingTimeInterval(1)
             let exclusiveEnd = Calendar.current.startOfDay(for: nextSecond) == nextSecond ? nextSecond : periodEnd
-            for tx in allTx where tx.date < exclusiveEnd && LiveBalanceCalculator.entersBalance(tx) {
-                LiveBalanceCalculator.addNative(tx, to: &native)
+            for tx in allTx where tx.fecha < exclusiveEnd && tx.entraEnSaldo {
+                tx.sumarNativo(a: &native)
             }
             let closing = min(periodEnd, Date.now)
             let valuation = BalanceValuation(
@@ -1149,31 +1784,16 @@ enum WidgetDataCache {
 
         // Las categorías del gasto, en neto y todas: su suma es el total del desglose (card znu5). La foto lleva las 20
         // primeras (las tartas grandes) y el total, para que centro, «Otros» y porcentajes se midan contra lo mismo.
-        let categorySlices = categoryExpenseSlices(
-            transactions: periodTransactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-        )
+        let categorySlices = categoryExpenseSlices(filas: periodTransactions)
         let expenseBreakdownTotal = WidgetInsightsLogic.breakdownTotal(categorySlices.map(\.amount))
         let topCategories = Self.topCategories(from: categorySlices, breakdownTotal: expenseBreakdownTotal, limit: 20)
 
         // Las subcategorías, con el total de su propio desglose (top 20 para las tartas grandes).
-        let subcategoryBreakdown = subcategoryExpenseBreakdown(
-            transactions: periodTransactions,
-            limit: 20,
-            currencyCode: currencyCode,
-            adjustment: adjustment,
-            converter: converter
-        )
+        let subcategoryBreakdown = subcategoryExpenseBreakdown(filas: periodTransactions, limit: 20)
         let topSubcategories = subcategoryBreakdown.rows
 
         // Build cash flow by day
-        let cashFlowPoints = buildCashFlowByDay(
-            transactions: periodTransactions,
-            periodStart: periodStart,
-            periodEnd: periodEnd,
-            currencyCode: currencyCode,
-            adjustment: adjustment,
-            converter: converter
-        )
+        let cashFlowPoints = buildCashFlowByDay(filas: periodTransactions, periodStart: periodStart, periodEnd: periodEnd)
 
         return WidgetPeriodSummary(
             totalIncome: totalIncome,
@@ -1182,7 +1802,7 @@ enum WidgetDataCache {
             topCategories: topCategories,
             topSubcategories: topSubcategories,
             cashFlowPoints: cashFlowPoints,
-            periodBalance: allTransactionsForBalance != nil ? periodBalance : nil,
+            periodBalance: filasParaSaldo != nil ? periodBalance : nil,
             incomeIsApproximate: ApproximateMarkThreshold.marks(
                 approximate: incomeApproximateMagnitude, total: incomeTotalMagnitude
             ),
@@ -1203,7 +1823,7 @@ enum WidgetDataCache {
             // denominador honesto es lo que el usuario ve. Con `Σ|monto|` la marca no salía casi
             // nunca y fallaba justo en quien más historial tiene: 400 dudosos sobre un saldo de 500
             // dan un 80 %, pero sobre una facturación de 300.000 dan un 0,13 %.
-            periodBalanceIsApproximate: allTransactionsForBalance != nil
+            periodBalanceIsApproximate: filasParaSaldo != nil
                 ? ApproximateMarkThreshold.marks(
                     approximate: balanceApproximateMagnitude, total: periodBalance
                 )
@@ -1226,23 +1846,29 @@ enum WidgetDataCache {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> [(category: Category?, amount: Double)] {
+        categoryExpenseSlices(
+            filas: LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+                .leer(transactions)
+        )
+    }
+
+    /// Lo mismo sobre filas ya leídas (`FilaFotoWidget`).
+    static func categoryExpenseSlices(filas: [FilaFotoWidget]) -> [(category: Category?, amount: Double)] {
         var categories: [String: Category?] = [:]
         var contributions: [(key: String, expense: Double)] = []
 
-        for tx in transactions {
+        for tx in filas {
             // Skip balance adjustments
-            guard tx.balanceAdjustmentType == nil else { continue }
+            guard !tx.esAjusteDeSaldo else { continue }
             // Skip la pata de préstamo derivada (bridge) e income (clasif. por categoría)
-            guard !adjustment.isSuppressed(tx) else { continue }
-            guard !isIncomeTx(tx) else { continue }
-            let category = tx.category
+            guard !tx.suprimida else { continue }
+            guard !tx.esIngreso else { continue }
+            let category = tx.categoria
             // Una clave que ningún nombre de categoría puede tener (el nombre es texto del usuario).
-            let key = category?.name ?? uncategorizedWidgetKey
+            let key = tx.categoriaNombre ?? uncategorizedWidgetKey
             if categories[key] == nil { categories[key] = .some(category) }
             // Con signo, como el total del período: el gasto aporta en positivo y la devolución resta.
-            let value = CashFlowCalculator.resolvedAmount(
-                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value
+            let value = tx.resuelto.value
             contributions.append((key: key, expense: -value))
         }
 
@@ -1313,28 +1939,36 @@ enum WidgetDataCache {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> (rows: [WidgetSubcategory], total: Double) {
+        subcategoryExpenseBreakdown(
+            filas: LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+                .leer(transactions),
+            limit: limit
+        )
+    }
+
+    /// Lo mismo sobre filas ya leídas (`FilaFotoWidget`).
+    static func subcategoryExpenseBreakdown(filas: [FilaFotoWidget], limit: Int) -> (rows: [WidgetSubcategory], total: Double) {
         var subcategories: [String: (subcategory: Subcategory, category: Category)] = [:]
         var contributions: [(key: String, expense: Double)] = []
 
-        for tx in transactions {
+        for tx in filas {
             // Skip balance adjustments
-            guard tx.balanceAdjustmentType == nil else { continue }
+            guard !tx.esAjusteDeSaldo else { continue }
             // Skip la pata de préstamo derivada (bridge) e income (clasif. por categoría)
-            guard !adjustment.isSuppressed(tx) else { continue }
-            guard !isIncomeTx(tx) else { continue }
+            guard !tx.suprimida else { continue }
+            guard !tx.esIngreso else { continue }
             let key: String
-            if let subcategory = tx.subcategory, let category = tx.category {
-                key = "\(category.name)_\(subcategory.name)"
+            if let subcategory = tx.subcategoria, let category = tx.categoria,
+               let subcategoryName = tx.subcategoriaNombre, let categoryName = tx.categoriaNombre {
+                key = "\(categoryName)_\(subcategoryName)"
                 if subcategories[key] == nil { subcategories[key] = (subcategory, category) }
-            } else if let category = tx.category {
+            } else if let categoryName = tx.categoriaNombre {
                 // Sin subcategoría: su resto, por categoría (una clave que ningún nombre puede dar).
-                key = "\u{1}rest_\(category.name)"
+                key = "\u{1}rest_\(categoryName)"
             } else {
                 key = uncategorizedWidgetKey
             }
-            let value = CashFlowCalculator.resolvedAmount(
-                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value
+            let value = tx.resuelto.value
             contributions.append((key: key, expense: -value))
         }
 
@@ -1363,25 +1997,35 @@ enum WidgetDataCache {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> [WidgetCashFlowPoint] {
+        buildCashFlowByDay(
+            filas: LectorFilasFotoWidget(currencyCode: currencyCode, adjustment: adjustment, converter: converter)
+                .leer(transactions),
+            periodStart: periodStart,
+            periodEnd: periodEnd
+        )
+    }
+
+    /// Lo mismo sobre filas ya leídas (`FilaFotoWidget`).
+    static func buildCashFlowByDay(
+        filas: [FilaFotoWidget], periodStart: Date, periodEnd: Date
+    ) -> [WidgetCashFlowPoint] {
         let calendar = Calendar.current
 
         // Group transactions by day
         var dailyData: [Date: (income: Double, expense: Double)] = [:]
 
-        for tx in transactions {
+        for tx in filas {
             // Skip balance adjustments
-            guard tx.balanceAdjustmentType == nil else { continue }
+            guard !tx.esAjusteDeSaldo else { continue }
             // Suprime la pata de préstamo derivada (bridge): mata el ingreso fantasma +lent.
-            if adjustment.isSuppressed(tx) { continue }
+            if tx.suprimida { continue }
 
-            let day = calendar.startOfDay(for: tx.date)
-            let rawAmount = CashFlowCalculator.resolvedAmount(
-                tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value
+            let day = calendar.startOfDay(for: tx.fecha)
+            let rawAmount = tx.resuelto.value
 
             var existing = dailyData[day] ?? (income: 0, expense: 0)
             // Con signo, como los totales del período (`buildPeriodSummary`).
-            if isIncomeTx(tx) {
+            if tx.esIngreso {
                 existing.income += rawAmount
             } else {
                 existing.expense -= rawAmount
@@ -1484,5 +2128,25 @@ private final class SnapshotMemoizedConverter: CurrencyConverting {
     /// protocolo las pediría una a una.
     func rateFactors(for codes: Set<String>, to: String, on dates: [Date]) -> [Date: [String: RateFactor]] {
         base.rateFactors(for: codes, to: to, on: dates)
+    }
+}
+
+/// Cuántos avisos de cambio remoto del almacén (`NSPersistentStoreRemoteChange`) llegaron en este proceso desde la primera
+/// lectura. Es la señal de lo que funde el espejo de iCloud, que no publica `ModelContext.didSave` y por eso no lo cuenta
+/// `StoreSaveCounter`. La leen los cálculos que ceden el hilo a mitad (la foto de los widgets por etapas, el hero del
+/// Panel por tramos): si cambió, lo que tienen en la mano pudo borrarse, y leer un `@Model` borrado aborta en el iPhone.
+@MainActor
+final class StoreRemoteChangeCounter {
+
+    static let shared = StoreRemoteChangeCounter()
+
+    private(set) var count = 0
+    private var observer: NSObjectProtocol?
+
+    init(center: NotificationCenter = .default) {
+        // El aviso llega en la cola del coordinador del almacén: el contador vive en el main actor.
+        observer = center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.count &+= 1 }
+        }
     }
 }

@@ -109,8 +109,8 @@ enum CloudAuthError: Error, Equatable {
     case missingIdentityToken
     /// Un sign-in ya está en vuelo (los taps del panel son idempotentes por-flujo).
     case signInAlreadyInFlight
-    /// El usuario canceló el sheet de sign-in (Google) — la UI lo consume SIN alert (sesión 2;
-    /// el cancel de SIWA sigue llegando como `ASAuthorizationError` crudo, fuera de alcance).
+    /// El usuario canceló el sheet de sign-in — la UI lo consume SIN alert. Google desde la sesión 2;
+    /// Apple desde el lote «Cuenta y gateway 2.3» (`CloudAuthService.appleAuthorizationFailure`).
     case cancelled
     /// No hay view controller presentador para el sheet de Google (antes `preconditionFailure` —
     /// nota 5 post-implementación sesión 1: un throw permite a la UI degradar sin trap).
@@ -152,6 +152,13 @@ final class CloudAuthService: NSObject {
     /// sobrevive al proceso, la olvidan `takeGoogleCredentialForReuse()`, `signOut()` y el comienzo de cualquier otro
     /// inicio de sesión.
     private var lastGoogleCredential: (credential: GoogleSignInCredential, sub: String)?
+    /// El refresh token de Google del último canje interactivo, atado a esa credencial (mismo ciclo que
+    /// `lastGoogleCredential`). Sirve para guardar con el par el token con que se revoca el permiso sin sesión del
+    /// SDK (`GoogleRevocationTokenStore`, lote «Cuenta y gateway 2.3»). Solo en memoria.
+    private var lastGoogleRefreshToken: String?
+    /// El refresh token que acompaña a la credencial entregada para reusar (`takeGoogleCredentialForReuse`), por su
+    /// id token. Sobrevive al `signOut()` que la pantalla hace entre medias, a propósito: el alta reusada lo guarda.
+    private var refreshTokenHandedOutForReuse: (idToken: String, refreshToken: String)?
 
     /// Hook INYECTADO del canje SIWA (B1, AJUSTE #2 del review — layering): la composición de producción
     /// (`SIWAExchangeSeam.installProductionHook()`, un ÚNICO punto en AppBootstrapper) instala el closure
@@ -168,6 +175,9 @@ final class CloudAuthService: NSObject {
     /// en `signOut()`, a diferencia de los pares por-provider que sobreviven). Fuente para el
     /// `provider` del claim (`storedProvider()`).
     private static let keyProvider = "cloudauth.provider"
+    /// La sesión de Apple se abrió por el inicio de sesión WEB (`signInWithAppleOnTheWeb`), con un Apple ID que puede no
+    /// ser el del teléfono. Credencial de sesión, como `keyProvider`: muere con ella y con cualquier otro inicio de sesión.
+    private static let keyAppleOnTheWeb = "cloudauth.appleOnTheWeb"
 
     // MARK: - Init
 
@@ -347,6 +357,22 @@ final class CloudAuthService: NSObject {
     /// este device (o key perdida — los call-sites de claim caen a `?? "apple"` con residual anotado).
     func storedProvider() -> String? { readProfileString(Self.keyProvider) }
 
+    /// `true` si la sesión de Apple viva se abrió por el inicio de sesión web: su Apple ID puede no ser el del teléfono.
+    func sessionIsAppleOnTheWeb() -> Bool { readProfileString(Self.keyAppleOnTheWeb) == "1" }
+
+    /// El proveedor que puede servir de PRUEBA de que la sesión firmó con el Apple ID de este teléfono
+    /// (`BeaconOrphanLogic`, prueba 2). Una sesión de Apple abierta por la web no lo prueba: puede ser otro Apple ID, y
+    /// limpiar el faro con ella es irreversible y viaja a todos los dispositivos (ticket
+    /// `cloud-sign-in-cannot-choose-another-apple-id`, criterio «el faro no se limpia con una sesión de Apple que no es la
+    /// del Apple ID del teléfono»). Con esa sesión devuelve `nil`, que es «no sé»: la prueba 1 (mismo hash) sigue valiendo.
+    func storedProviderProvingThisDevicesAppleID() -> String? {
+        Self.providerProvingThisDevicesAppleID(stored: storedProvider(), appleOnTheWeb: sessionIsAppleOnTheWeb())
+    }
+
+    nonisolated static func providerProvingThisDevicesAppleID(stored: String?, appleOnTheWeb: Bool) -> String? {
+        appleOnTheWeb ? nil : stored
+    }
+
     /// Repone el proveedor de la cuenta de este teléfono tras cerrar una sesión de OTRA cuenta que entró por la puerta de
     /// «Dónde viven tus datos» (`CloudMigrationController.signInToResumeSync`, ticket
     /// `cloud-session-expiry-with-only-group-changes-has-no-sign-in-door`). `signOut()` lo borra —es credencial de sesión—, y
@@ -370,6 +396,7 @@ final class CloudAuthService: NSObject {
             throw CloudAuthError.signInAlreadyInFlight
         }
         lastGoogleCredential = nil
+        lastGoogleRefreshToken = nil
 
         let rawNonce = Self.randomNonceString()
         currentNonce = rawNonce
@@ -389,12 +416,80 @@ final class CloudAuthService: NSObject {
         }
     }
 
+    // MARK: - Sign in with Apple en la web (otro Apple ID)
+
+    /// Entrar con un Apple ID DISTINTO del del teléfono (ticket `cloud-sign-in-cannot-choose-another-apple-id`, decisión A
+    /// de Jürgen del 2026-11-06). El inicio nativo solo firma con el Apple ID del dispositivo; este abre la página de Apple
+    /// en una sesión de navegador del sistema SIN las cookies de Safari (`prefersEphemeralWebBrowserSession`), así que la
+    /// persona escribe el Apple ID que quiera. Supabase hace el intercambio (PKCE) con el Services ID web
+    /// (`pe.yala.app.web`), y la cuenta de Yala es la misma que por el nativo: Apple da el mismo identificador a las apps y
+    /// servicios del mismo equipo, y Supabase une por él.
+    ///
+    /// Lo que deja distinto del nativo, a propósito:
+    /// · **no guarda `keyAppleUserID`** y borra el de antes: `refreshCredentialStateIfNeeded` pregunta a iOS por ESE
+    ///   identificador, y para un Apple ID que no es el del teléfono iOS contesta `.notFound` y cerraría la sesión en el
+    ///   siguiente primer plano. Por lo mismo, la revocación de Apple del teléfono ya no la cierra;
+    /// · **deja la marca `keyAppleOnTheWeb`**, que apaga la prueba 2 del faro (`storedProviderProvingThisDevicesAppleID`);
+    /// · **sin canje del código de Apple** (`SIWAExchangeCapture`): lo consume Supabase. Al borrar la cuenta, la revocación
+    ///   del token de Apple no tendrá par para esta sesión (residual escrito en el ticket).
+    ///
+    /// Solo se ofrece con `CloudRemoteFlags.appleWebSignInEnabled`: producción no tiene el proveedor web configurado.
+    func signInWithAppleOnTheWeb() async throws {
+        guard let client else { throw CloudAuthError.notConfigured }
+        guard signInContinuation == nil, !googleSignInInFlight else {
+            throw CloudAuthError.signInAlreadyInFlight
+        }
+        guard let redirect = Self.appleWebRedirectURL() else { throw CloudAuthError.notConfigured }
+        // Comparte el candado del de Google: un inicio de Apple en vuelo y otro cualquiera jamás conviven.
+        googleSignInInFlight = true
+        defer { googleSignInInFlight = false }
+        lastGoogleCredential = nil
+        lastGoogleRefreshToken = nil
+
+        let previousUserID = currentUserID
+        do {
+            try await client.signInWithOAuth(provider: .apple, redirectTo: redirect, scopes: "name email") { session in
+                session.prefersEphemeralWebBrowserSession = true
+            }
+        } catch let error as ASWebAuthenticationSessionError where error.code == .canceledLogin {
+            throw CloudAuthError.cancelled
+        } catch {
+            CloudSyncBreadcrumb.authSignInFailed(reason: "apple-web")
+            throw error
+        }
+        CloudSyncBreadcrumb.authSignedIn()
+        AdoptSessionOwnership.record(nil)
+        sessionEpoch += 1
+        SessionSignInLog.recordSignIn(sub: currentUserID, previousSub: previousUserID, at: Date())
+        writeProfileString("apple", forKey: Self.keyProvider)
+        writeProfileString("1", forKey: Self.keyAppleOnTheWeb)
+        // El perfil y el `appleUserID` capturados eran del Apple ID del teléfono, no de esta sesión.
+        clearCapturedProfile()
+    }
+
+    /// `<esquema de la app>://auth-callback`. El esquema sale del Info.plist (`yala` en producción, `yaladev` en Yala Dev),
+    /// no del de Google, que también vive en `CFBundleURLTypes`. Tiene que estar en la lista de URL de vuelta permitidas
+    /// del Supabase del entorno, o GoTrue manda al `site_url` y la hoja no vuelve nunca.
+    nonisolated static func appleWebRedirectURL(infoDictionary: [String: Any]? = Bundle.main.infoDictionary) -> URL? {
+        guard let types = infoDictionary?["CFBundleURLTypes"] as? [[String: Any]] else { return nil }
+        let schemes = types.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }
+        guard let scheme = schemes.first(where: { !$0.isEmpty && !$0.hasPrefix("com.googleusercontent") }) else {
+            return nil
+        }
+        return URL(string: "\(scheme)://auth-callback")
+    }
+
     /// Despacho por provider (sesión 2 — un solo call-site para las vistas parametrizadas).
     ///
     /// `reusingGoogleCredential` (vb1f): con Google, se intenta primero esa credencial sin abrir la hoja; si no entra,
     /// la hoja de siempre. Con Apple se ignora.
+    ///
+    /// `appleOnTheWeb`: con Apple, firma por la web con otro Apple ID (`signInWithAppleOnTheWeb`) en vez del Apple ID del
+    /// teléfono. Lo pide «Otra cuenta de Apple» de la bienvenida (ticket `other-account-sign-in-bounces-to-welcome`). Con
+    /// Google se ignora. Pasa por aquí y no directo para conservar el seam de XCUITest y el derecho Pro de la cuenta.
     func signIn(with provider: CloudSignInProvider,
-                reusingGoogleCredential reusable: GoogleSignInCredential? = nil) async throws {
+                reusingGoogleCredential reusable: GoogleSignInCredential? = nil,
+                appleOnTheWeb: Bool = false) async throws {
         #if DEBUG
         // Seam de XCUITest (card er5c): sin hoja de Apple ni de Google. Sin token: nada sale a la red.
         if UITestHooks.fakeAccountExists != nil {
@@ -404,7 +499,8 @@ final class CloudAuthService: NSObject {
         }
         #endif
         switch provider {
-        case .apple: try await signInWithApple()
+        case .apple:
+            if appleOnTheWeb { try await signInWithAppleOnTheWeb() } else { try await signInWithApple() }
         case .google:
             if let reusable, await signInWithReusedGoogleCredential(reusable) { break }
             try await signInWithGoogle()
@@ -435,6 +531,7 @@ final class CloudAuthService: NSObject {
         googleSignInInFlight = true
         defer { googleSignInInFlight = false }
         lastGoogleCredential = nil
+        lastGoogleRefreshToken = nil
 
         let rawNonce = Self.randomNonceString()
 
@@ -478,7 +575,8 @@ final class CloudAuthService: NSObject {
             googleUserID: result.user.userID,
             email: profile.flatMap { $0.email.isEmpty ? nil : $0.email },
             fullName: profile.flatMap { $0.name.isEmpty ? nil : $0.name },
-            obtainedAt: Date()))
+            obtainedAt: Date()),
+            refreshToken: result.user.refreshToken.tokenString)
     }
 
     /// **vb1f (opción C) · inicia sesión con una credencial de Google que esta app YA obtuvo, sin abrir la hoja.** La
@@ -493,8 +591,13 @@ final class CloudAuthService: NSObject {
         guard client != nil, signInContinuation == nil, !googleSignInInFlight else { return false }
         googleSignInInFlight = true
         defer { googleSignInInFlight = false }
+        // El refresh token de ESE inicio interactivo, si es el que se entregó con esta credencial. Se consume aquí,
+        // entre o no el canje: si no entra, la hoja de siempre trae uno nuevo.
+        let handedOut = refreshTokenHandedOutForReuse
+        refreshTokenHandedOutForReuse = nil
+        let refreshToken = handedOut?.idToken == credential.idToken ? handedOut?.refreshToken : nil
         do {
-            try await completeGoogleSignIn(credential)
+            try await completeGoogleSignIn(credential, refreshToken: refreshToken)
             return true
         } catch {
             #if DEBUG
@@ -508,7 +611,7 @@ final class CloudAuthService: NSObject {
     /// El canje de una credencial de Google con Supabase y todo lo que nace con la sesión. **Un solo sitio para el canje
     /// interactivo y el reusado**: si fueran dos, el registro de sesiones, la época, la marca del adopt o el par de
     /// Google acabarían divergiendo en uno de ellos.
-    private func completeGoogleSignIn(_ credential: GoogleSignInCredential) async throws {
+    private func completeGoogleSignIn(_ credential: GoogleSignInCredential, refreshToken: String?) async throws {
         guard let client else { throw CloudAuthError.notConfigured }
         let idToken = credential.idToken
         let rawNonce = credential.rawNonce
@@ -536,6 +639,7 @@ final class CloudAuthService: NSObject {
         // (`GroupsOutboxOwnershipLogic.owner`, ticket `groups-outbox-rows-without-a-live-session-have-no-exit`).
         SessionSignInLog.recordSignIn(sub: currentUserID, previousSub: previousUserID, at: Date())
         writeProfileString("google", forKey: Self.keyProvider)
+        clearAppleOnTheWebMark()
 
         // Captura de perfil con la MISMA regla anti-sangrado que SIWA (helper compartido). La
         // identidad Google almacenada es el `googleUserID` del PAR (leída ANTES de re-escribirlo).
@@ -566,10 +670,12 @@ final class CloudAuthService: NSObject {
         // PAR (googleUserID, sub) — AJUSTE #1 del /review-plan: SOLO con AMBOS presentes
         // (`GIDGoogleUser.userID` es `String?`); si falta cualquiera ⇒ skip con breadcrumb, jamás un
         // par incompleto (el `disconnect()` de sesión 3 tiene skip natural sin par).
+        var pairWritten = false
         if let googleUserID, let sub = currentUserID {
             do {
                 try GoogleUserPairStore(storage: profileStore)
                     .write(.init(googleUserID: googleUserID, sub: sub))
+                pairWritten = true
             } catch {
                 #if DEBUG
                 print("CloudAuthService.signInWithGoogle: pair write failed: \(error)")
@@ -580,19 +686,52 @@ final class CloudAuthService: NSObject {
             CloudSyncBreadcrumb.googlePairCaptureSkipped(
                 reason: googleUserID == nil ? "no-google-user-id" : "no-sub")
         }
+        storeRevocationToken(refreshToken, pairWritten: pairWritten, googleUserID: googleUserID, sub: currentUserID)
 
         // vb1f: la credencial queda a mano, atada a ESTA sesión, por si la pantalla de entrar la necesita para el alta.
         lastGoogleCredential = currentUserID.map { (credential, $0) }
+        lastGoogleRefreshToken = lastGoogleCredential == nil ? nil : refreshToken
+    }
+
+    /// **El token con que se revoca el permiso de Google sin sesión del SDK** (lote «Cuenta y gateway 2.3»). Va con el
+    /// par y solo con él: con el par recién escrito y un refresh token, se guarda atado a ese par; en cualquier otro
+    /// caso se borra el que hubiera, para que nunca quede uno de otro inicio de sesión al lado de un par nuevo (la
+    /// revocación exige además que coincidan). El token no sale a ningún log.
+    private func storeRevocationToken(_ refreshToken: String?, pairWritten: Bool, googleUserID: String?, sub: String?) {
+        let store = GoogleRevocationTokenStore(storage: profileStore)
+        guard pairWritten, let refreshToken, !refreshToken.isEmpty, let googleUserID, let sub else {
+            store.clear()
+            return
+        }
+        do {
+            try store.write(.init(token: refreshToken, googleUserID: googleUserID, sub: sub))
+        } catch {
+            #if DEBUG
+            print("CloudAuthService: no se pudo guardar el token de revocación de Google: \(type(of: error))")
+            #endif
+            store.clear()
+            CloudSyncBreadcrumb.googlePairCaptureSkipped(reason: "revoke-token-keychain")
+        }
     }
 
     /// **vb1f · la credencial de Google del último canje, una sola vez.** Solo si la sesión viva es la que nació de ella
     /// (mismo `sub`) y aún está fresca (`GoogleCredentialReuseLogic`); en cualquier caso la olvida: sirve a UN alta,
     /// la siguiente. La llama la pantalla de entrar ANTES de soltar la sesión, porque `signOut()` también la olvida.
     func takeGoogleCredentialForReuse(now: Date = Date()) -> GoogleSignInCredential? {
-        defer { lastGoogleCredential = nil }
+        let refreshToken = lastGoogleRefreshToken
+        defer {
+            lastGoogleCredential = nil
+            lastGoogleRefreshToken = nil
+        }
+        refreshTokenHandedOutForReuse = nil
         guard let stored = lastGoogleCredential else { return nil }
-        return GoogleCredentialReuseLogic.reusable(
+        let reusable = GoogleCredentialReuseLogic.reusable(
             stored.credential, boundToSub: stored.sub, liveSub: currentUserID, now: now)
+        // El refresh token viaja con la credencial que se entrega, para que el alta reusada lo guarde con su par.
+        if let reusable, let refreshToken {
+            refreshTokenHandedOutForReuse = (reusable.idToken, refreshToken)
+        }
+        return reusable
     }
 
     /// ¿Es el error el CANCEL del usuario en el sheet de Google? Por NSError domain+code (AJUSTE #6
@@ -602,6 +741,22 @@ final class CloudAuthService: NSObject {
         let nsError = error as NSError
         return nsError.domain == kGIDSignInErrorDomain
             && nsError.code == GIDSignInError.canceled.rawValue
+    }
+
+    /// **El error con que termina el inicio de sesión de Apple.** El cancel del usuario
+    /// (`ASAuthorizationError.canceled`) es `CloudAuthError.cancelled`, como en Google: la UI lo consume sin
+    /// alert y no deja rastro de fallo. Hasta el lote «Cuenta y gateway 2.3» llegaba crudo y la puerta de
+    /// «Iniciar sesión» lo registraba como error. Por domain+code, igual que `isGoogleCancellation`: cubre el
+    /// enum bridgeado y un NSError crudo, y se fabrica en tests sin la hoja real.
+    nonisolated static func isAppleCancellation(_ error: Error) -> Bool {
+        let nsError = error as NSError
+        return nsError.domain == ASAuthorizationError.errorDomain
+            && nsError.code == ASAuthorizationError.canceled.rawValue
+    }
+
+    /// Traduce el error del delegate de Apple: el cancel a `CloudAuthError.cancelled`; el resto, tal cual.
+    nonisolated static func appleAuthorizationFailure(_ error: Error) -> Error {
+        isAppleCancellation(error) ? CloudAuthError.cancelled : error
     }
 
     /// Root/topmost view controller del key window — presentador del sheet web de Google (mismo
@@ -656,6 +811,7 @@ final class CloudAuthService: NSObject {
         sessionEpoch += 1
         // vb1f: la credencial de Google reusable muere con la sesión, también sin backend.
         lastGoogleCredential = nil
+        lastGoogleRefreshToken = nil
         guard let client else { return storedSessionIsGone }
         // La cuenta que se cierra, antes de cerrarla: el registro de sesiones vuelve a la de antes si se va de verdad.
         let closingUserID = currentUserID
@@ -690,6 +846,7 @@ final class CloudAuthService: NSObject {
             // Apple ID. Cubre de una vez los caminos de `CloudSessionSignOut` (todos llaman este `signOut()`).
             clearCapturedProfile()
             clearStoredProvider()
+            clearAppleOnTheWebMark()
             // Una sesión DE PASO que se cierra: lo que se escriba en grupos a partir de ahora vuelve a ser de la cuenta de antes
             // (`SessionSignInLog.recordSignOut`, ticket `groups-outbox-rows-without-a-live-session-have-no-exit`).
             if returningToPreviousAccount {
@@ -916,6 +1073,16 @@ final class CloudAuthService: NSObject {
         }
     }
 
+    private func clearAppleOnTheWebMark() {
+        do {
+            try profileStore.remove(key: Self.keyAppleOnTheWeb)
+        } catch {
+            #if DEBUG
+            print("CloudAuthService.clearAppleOnTheWebMark: \(error)")
+            #endif
+        }
+    }
+
     /// Borra email/fullName/appleUserID del Keychain propio (sign-out y cambio de cuenta).
     private func clearCapturedProfile() {
         for key in [Self.keyCapturedEmail, Self.keyCapturedFullName, Self.keyAppleUserID] {
@@ -1005,6 +1172,7 @@ extension CloudAuthService: ASAuthorizationControllerDelegate {
                     SessionSignInLog.recordSignIn(sub: self.currentUserID, previousSub: previousUserID, at: Date())
                     // Provider de la sesión (fuente del claim) — espejo del write en signInWithGoogle.
                     self.writeProfileString("apple", forKey: Self.keyProvider)
+                    self.clearAppleOnTheWebMark()
                     // Tras el exchange EXITOSO (hay JWT de Supabase para el Worker). Jamás bloquea/retrasa.
                     SIWAExchangeCapture.dispatch(
                         hook: self.siwaExchangeHook, codeData: siwaCodeData, appleUserID: appleUserID
@@ -1023,8 +1191,11 @@ extension CloudAuthService: ASAuthorizationControllerDelegate {
         didCompleteWithError error: Error
     ) {
         MainActor.assumeIsolated {
-            CloudSyncBreadcrumb.authSignInFailed(reason: "apple-authorization")
-            finishSignIn(.failure(error))
+            // Un cancel no es fallo: sin rastro, como Google.
+            if !Self.isAppleCancellation(error) {
+                CloudSyncBreadcrumb.authSignInFailed(reason: "apple-authorization")
+            }
+            finishSignIn(.failure(Self.appleAuthorizationFailure(error)))
         }
     }
 }

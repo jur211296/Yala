@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "Juntamos o mesmo gasto: %@";
+"bandejaUnir.separate" = "Separar";
+"bandejaUnir.separate.hint" = "Cada fonte volta como um pendente separado";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "Notificação do banco";
+"bandejaUnir.source.bankEmail" = "E-mail do banco";
+"bandejaUnir.source.web" = "Yala web";
+"bandejaUnir.source.ai" = "Sua IA";
+"bandejaUnir.source.manual" = "Manual";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "É o mesmo gasto?";
+"bandejaUnir.ask.same" = "É o mesmo";
+"bandejaUnir.ask.same.hint" = "Juntamos em um só pendente; você pode separar depois";
+"bandejaUnir.ask.distinct" = "São diferentes";
+"bandejaUnir.ask.distinct.hint" = "Ficam como dois pendentes e não perguntamos de novo";
+"bandejaUnir.recorded.title" = "Já registrado em %@";
+"bandejaUnir.recorded.a11y" = "Já registrado: %@";
+"bandejaUnir.recorded.discard" = "Descartar";
+"bandejaUnir.recorded.saveAnyway" = "Salvar mesmo assim";
+"bandejaUnir.recorded.saveAnyway.hint" = "Salva mesmo parecendo um que você já registrou";
+"bandejaUnir.row.sources.a11y" = "Chegou por %@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "É o teu pagamento «%@»?";
+"bandejaUnir.planned.ask.yes" = "Sim, é esse pagamento";
+"bandejaUnir.planned.ask.yes.hint" = "Juntamo-lo ao teu pagamento planeado e da próxima vez fazemos isso sozinhos";
+"bandejaUnir.planned.ask.no" = "Não é esse pagamento";
+"bandejaUnir.planned.ask.no.hint" = "Fica como um pendente à parte e não voltamos a perguntar";
+"bandejaUnir.planned.ask.detail" = "Planeado: %1$@ · vence a %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@ estimado";
+"bandejaUnir.planned.before.estimate" = "Antes %@ estimado";

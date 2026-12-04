@@ -43,14 +43,16 @@ final class GroupsCrearDecididoUITests: XCTestCase {
                       "La pestaña elegida no enseña su nombre.")
     }
 
-    /// **L12-3 · «Un último paso · Continuar» pasa a decir qué se acepta: «Ver y aceptar».**
+    /// **L12-3 · el botón dice adónde lleva.** Desde Compartido lote 3 (maqueta v2, 26-nov-2026) la pestaña sin grupos ya
+    /// no anuncia los pasos: el vacío del chip Grupos dice «Crear grupo», y el consentimiento se pide al tocarlo (antes del
+    /// formulario), no al entrar. El id del botón sigue siendo el del estado: lleva al mismo sitio.
     func test_needsConsentEmptyState_buttonSaysReviewAndAccept() {
         let app = XCUIApplication()
         app.launchForUITest(seed: nil, groupInvite: true, cloudSession: true)
 
         let cta = app.buttons["groups_empty_state_consent"].firstMatch
         XCTAssertTrue(cta.waitForExistence(timeout: 30), "Falta el estado vacío del consentimiento.")
-        XCTAssertEqual(cta.label, "Ver y aceptar", "El botón no dice adónde lleva (L12-3).")
+        XCTAssertEqual(cta.label, "Crear grupo", "El vacío de Grupos dice qué se consigue al tocarlo.")
     }
 
     /// **L12-9 · crear es escribir un nombre y guardar**: el nombre trae ejemplo y las tres opciones van plegadas en
@@ -60,6 +62,8 @@ final class GroupsCrearDecididoUITests: XCTestCase {
         app.launchForUITest(seed: "grupos", deeplink: "groups", cloudSession: true, groupsConsent: true)
 
         openNewGroupForm(in: app)
+        // «Nuevo grupo» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.pasarDelAsistenteAlFormularioDeGrupo()
 
         let nameInput = app.textFields["group_form_name_input"]
         XCTAssertTrue(nameInput.waitForExistence(timeout: 10), "No se abrió el formulario de grupo.")
@@ -91,37 +95,18 @@ final class GroupsCrearDecididoUITests: XCTestCase {
         XCTAssertTrue(accept.waitForExistence(timeout: 15), "«Nuevo grupo» sin consentimiento no lo pidió.")
         accept.tap()
 
+        // Desde el encargo del 17-nov, «Nuevo grupo» abre el asistente: la cadena vuelve a él, y de ahí al formulario.
+        app.pasarDelAsistenteAlFormularioDeGrupo()
         XCTAssertTrue(app.textFields["group_form_name_input"].waitForExistence(timeout: 15),
                       "Tras aceptar, la cadena no volvió al formulario de grupo (L12-11).")
-    }
-
-    /// **L13-8 · «Grupo» del botón + sin ningún grupo explica el paso que falta** y lleva al formulario; cancelarlo no
-    /// deja un gasto pedido que salte después.
-    func test_panelGroupWithoutGroups_offersCreateGroup() {
-        let app = XCUIApplication()
-        app.launchForUITest(seed: "minimal", cloudSession: true, groupsConsent: true)
-
-        app.revealPanelFAB().tap()
-        let groupOption = app.buttons["panel_fab_group"]
-        XCTAssertTrue(groupOption.waitForExistence(timeout: 5), "No apareció la opción «Grupo» del botón +.")
-        groupOption.tap()
-
-        let title = app.staticTexts["group_needed_title"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10),
-                      "Sin grupos, «Grupo» no explicó que primero hay que crear uno (L13-8).")
-        app.buttons["group_needed_create"].tap()
-
-        let nameInput = app.textFields["group_form_name_input"]
-        XCTAssertTrue(nameInput.waitForExistence(timeout: 15), "«Crear grupo» no abrió el formulario de grupo.")
-        XCTAssertFalse(app.textFields["group_expense_amount"].exists,
-                       "El gasto se abrió antes de crear el grupo.")
     }
 
     // MARK: - Helpers
 
     private func openNewGroupForm(in app: XCUIApplication) {
         // Desde la card kzhe «Nuevo grupo» está arriba, bajo el resumen.
-        let newGroup = app.buttons["groups_action_new_group"]
+        // Desde el 2026-11-14 «Nuevo grupo» va en la barra (con grupos) y en la fila solo sin grupos: vale cualquiera.
+        let newGroup = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["groups_toolbar_new_group", "groups_action_new_group"])).firstMatch
         XCTAssertTrue(newGroup.waitForExistence(timeout: 30), "No apareció «Nuevo grupo» arriba en Grupos.")
         newGroup.tap()
     }

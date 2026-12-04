@@ -70,7 +70,7 @@ Captura → Diseño → Construcción → Gate → Commit → QA → Cierre
 
 - **`/spec`** desarrolla el plan dentro del ticket en `tickets/`. Luego **Plan Mode + `/review-plan`** — su sección de "Diferidos" es lo que evita el retrabajo; no la saltes.
 - **Construcción**: sesión larga y autónoma. `/verify-ios` para el bucle corto de «¿compila?».
-- **Review adversarial** (varias lentes independientes + refutación por hallazgo) cuando el cambio toque lógica densa donde un bug sale caro: sync/race (CKShare, bridges, notificaciones), cálculos financieros, migraciones SwiftData, bridge SplitExpense ↔ TransactionItem. Para l10n, rebranding o polish visual no aporta.
+- **Revisión de lógica cara: un solo revisor con la checklist**, en el paso 4 bis de `/gate` (desde el 2026-11-17, en observar). Un script elige los ítems de `qa/checklist-confiabilidad.yaml` que dispara el diff —nube, dinero, migraciones, fechas, formulario de registro— y un agente `revisor-checklist` los repasa en hasta tres rondas; todo se lee de `origin/2.3`. Sustituye a la review «con varias lentes»: un revisor bien informado rinde más que varios en paralelo. Para l10n, rebranding o polish visual no aplica.
 - **`/gate`** antes de commitear: build ×2, unit, XCUITest de las áreas tocadas, audit y validación del índice. Sella el árbol; el hook de pre-commit comprueba ese sello.
 - **`/qa`** es por lotes: una sesión drena varios tickets `qa_`, no uno.
 - **QA de una versión con Jürgen: dos sesiones, en orden.** `/barrido-qa` prueba en el simulador lo que se pueda y le deja solo lo que pide su iPhone o su aprobación; después `/qa-guiado` lo guía paso a paso en el teléfono.
@@ -82,26 +82,26 @@ La rama depende de **dónde corre la sesión** —comprobable con un comando— 
 
 | Dónde corre | Cómo entrega |
 |---|---|
-| **Árbol principal** (`~/Yala`) | Commit directo en `2.2`. Sin rama y sin PR, **también para código**. |
+| **Árbol principal** (`~/Yala`) | Commit directo en `2.3`. Sin rama y sin PR, **también para código**. |
 | **Worktree** (`lanzar-sesion`, Grokbot) | Rama + PR, siempre. |
 
 Se comprueba con `git rev-parse --git-common-dir`: si devuelve algo distinto de `.git`, es worktree. «Quién está trabajando primero» NO es comprobable y por eso no es el criterio: dos sesiones que arranquen a la vez se creerían ambas la primera.
 
-Dos condiciones innegociables para commitear directo en `2.2`:
+Dos condiciones innegociables para commitear directo en `2.3`:
 
 1. **`/gate` en verde.** Sin PR, el gate es la única red que queda. Si no pasa, no hay commit.
 2. **El árbol es tuyo.** Si `git status` trae cambios que no son de esta sesión, parar y avisar. Dos sesiones sobre el mismo árbol se arrastran y el aislamiento por hunks no funciona.
 
-**Sin nada que compilar** —diffs que caen ENTEROS en `docs/` · `tickets/` · `marketing/` · `Web/` · `.github/` · `README.md` · `CLAUDE.md` · `LICENSE*`— va directo a `2.2` **desde cualquier sesión**, worktree incluido, y el gate salta a la validación del índice.
+**Sin nada que compilar** —diffs que caen ENTEROS en `docs/` · `tickets/` · `marketing/` · `Web/` · `.github/` · `README.md` · `CLAUDE.md` · `LICENSE*`— va directo a `2.3` **desde cualquier sesión**, worktree incluido, y el gate salta a la validación del índice.
 
 Esta lista **ya no es** «la del job `changes` de `.github/workflows/qa.yml` menos `.claude/`». Las dos responden preguntas distintas —«¿hay que compilar antes de commitear?» aquí, «¿puede este diff romper el build?» allí— y divergen en dos sitios, los dos a propósito:
 
 - **`.claude/` está aquí fuera y allí dentro.** Hooks, rules y permisos no rompen el build —por eso el CI los deja pasar— pero cambian cómo trabaja todo el mundo, así que van por PR.
 - **`.github/` está aquí dentro y allí fuera** (2026-09-03). En local no hay nada que compilar, así que el gate no aporta; en CI un cambio al workflow **tiene** que disparar la suite, o el CI dejaría de probar sus propios cambios — que es justo lo que hay que evitar después de un día ejecutando cero tests.
 
-**Ramas desde el 22-oct-2026** (2.1 publicada): `1.0` es la oficial de la app y de la web —Vercel publica desde ella—, solo admite PR con CI verde y recibe cada versión al publicarse. El trabajo se integra en `2.2`. Un arreglo urgente sobre lo publicado sale de `1.0`, se etiqueta `v2.1.x` y se mergea también a `2.2`: `docs/FLUJO-RAMAS-Y-HOTFIX.md`. Un cambio en `Web/` que deba verse ya es un hotfix: en `2.2` no se publica hasta la próxima versión.
+**Ramas desde el 12-nov-2026** (2.2 publicada; antes, desde el 22-oct con 2.1): `1.0` es la oficial de la app y de la web —Vercel publica desde ella—, solo admite PR con CI verde y recibe cada versión al publicarse. El trabajo se integra en `2.3`. Un arreglo urgente sobre lo publicado sale de `1.0`, se etiqueta `v2.2.x` y se mergea también a `2.3`: `docs/FLUJO-RAMAS-Y-HOTFIX.md`. Un cambio en `Web/` que deba verse ya es un hotfix: en `2.3` no se publica hasta la próxima versión.
 
-**El release sigue siendo de Jürgen**, y un PR abierto lo mergea él salvo que pida otra cosa. Un encargo en **MODO AUTÓNOMO ya lo pide**: ahí la sesión deja su propio PR **en cola de auto-merge** y cierra sin esperar al CI (ADR-054 de casa). GitHub lo mergea cuando pasan `tests` y `coverage-index`, que el ruleset de `2.2` exige. Mergear no es release; subir un build sigue siendo suyo. Lo que desaparece es el PR como trámite para el trabajo de una sesión única, no su criterio.
+**El release sigue siendo de Jürgen**, y un PR abierto lo mergea él salvo que pida otra cosa. Un encargo en **MODO AUTÓNOMO ya lo pide**: ahí la sesión deja su propio PR **en cola de auto-merge**, espera como mucho 5 min a saber si choca y cierra sin esperar al CI (ADR-054 y ADR-131 de casa). GitHub lo mergea cuando pasan `tests` y `coverage-index`, que el ruleset de `2.3` exige. Mergear no es release; subir un build sigue siendo suyo. Lo que desaparece es el PR como trámite para el trabajo de una sesión única, no su criterio.
 
 **Documentación: dos superficies, no cinco.** El ticket en `tickets/` (qué y por qué, mientras el trabajo vive) y la regla durable en `.claude/rules/` (lo que el yo-futuro no debe romper). Git y el cuerpo de cada PR ya guardan el qué y el cuándo; `docs/DECISIONS.md` es narrativa de proceso, no bitácora de cada commit.
 
@@ -127,7 +127,7 @@ Se bifurca según cómo se abrió la sesión, y eso se lee en el encargo o en el
 
 **MODO AUTÓNOMO.** Cuenta como tal un encargo con la sección «MODO AUTÓNOMO HASTA TERMINAR», una sesión de la cola en bypass, o Jürgen diciendo «autónomo» o «hasta el final». Ahí se sigue el tren entero sin checkpoints de proceso: implementar → `/gate` → commit → memoria al PR (`python3 scripts/memoria_al_pr.py llevar` antes del push y `limpiar --pr <n>` después; `/cerrar`, bloque 0) → PR → board y `docs/TICKETS.md` → `/cerrar-total` en **modo cola** (ADR-054 de casa, §3 bis del skill).
 
-- **El merge no se espera.** `/cerrar-total` hace `gh pr merge <n> --auto --merge` y comprueba la cola con `gh pr view <n> --json state,autoMergeRequest`: `autoMergeRequest` no nulo es «en cola». Sin tty, `--auto` no imprime nada; lo que vale es esa segunda línea. `MERGED` en el acto también vale. `OPEN` sin cola es un fallo y se dice.
+- **Espera corta, no el merge** (Jürgen, 25-nov-2026; ADR-131 de casa, que sustituye a ADR-125). `/cerrar-total` deja el auto-merge puesto (`gh pr merge <n> --auto --merge`) y espera **como mucho 5 min**, solo hasta que GitHub sepa si el PR choca con `2.3` (`esperar_merge.py`, §3 quater del skill). Si choca, la sesión rebasea sobre la base y empuja **una vez**; después cierra sin esperar al CI. Esperar el merge costaba ~70 h de sesión a la semana y en 70 de 74 PR con código acababa en el tope sin verlo. Lo de después lo recoge el vigía de PR de la Mini: un **conflicto de código** encola solo una sesión de arreglo (como mucho 2 por PR; después, card «Espera decisión»), y un **CI rojo propio** no lanza nada: queda en la lista de rojos de PR (`rojos_pr.py leer`), que Frank propone en lotes en sus resúmenes. Nunca `--admin` ni saltarse un check requerido. La espera no cuenta como sesión trabada.
 - **En modo cola no se borra la rama remota**: borrarla cierra el PR sin mergear. La borra GitHub al mergear.
 - **El parte va en el cuerpo del PR**, que es lo que sobrevive. En modo cola no se escribe estado en la rama principal.
 - **No** se pregunta «¿Sigo?» tras listar el plan, toque los ficheros que toque.

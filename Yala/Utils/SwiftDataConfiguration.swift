@@ -247,10 +247,13 @@ enum SwiftDataConfiguration {
     ///     de `deleteStoreFiles`) para no capturar el testigo antes de tiempo.
     ///  2. **El par de storage está en su estado virgen** (`.icloud` sin armar). Un par a medias o `.cloud`
     ///     ya escrito significa que este device YA eligió, y quien decide entonces es la rama del par.
-    ///  3. **El chooser del Welcome no se ha visto.** Es lo que hace que el neutro dure UN solo arranque:
-    ///     en cuanto el usuario elige, el flag queda `true` y el arranque siguiente vuelve a la tabla
-    ///     normal. Sin este término, un kill a mitad del Welcome con el archivo aún sin crear podría
-    ///     re-montar neutro indefinidamente.
+    ///  3. **El chooser del Welcome no se ha visto.** En cuanto el usuario elige, el flag queda `true` y el
+    ///     arranque siguiente vuelve a la tabla normal. Sin este término, un kill a mitad del Welcome con el
+    ///     archivo aún sin crear podría re-montar neutro indefinidamente.
+    ///
+    /// **Este predicado por sí solo dura UN arranque** (el montaje crea el archivo). Desde la card zlbn
+    /// (decisión de Jürgen del 2026-10-26) ese primer arranque arma además el neutro DURABLE
+    /// (`StorageModePersistence.settleFreshInstallNeutralMount`), que es lo que lo sostiene hasta que se elija.
     ///
     /// **Un device que acaba de ejecutar el wipe de cierre de sesión pasa este predicado, y es CORRECTO:**
     /// `performSignOutWipeIfArmed` borra los archivos, repone el par a `.icloud` y devuelve el device a
@@ -323,6 +326,26 @@ enum SwiftDataConfiguration {
     ) -> Bool {
         if groupsOnlySessionArmed && persistedMode == .icloud && !mirrorOffArmed { return true }
         return neutralMountArmed && !hasShownWelcomeChooser
+    }
+
+    /// **El borrado del corpus de iCloud que se quedó entre sus dos mitades** (ticket
+    /// `late-icloud-wipe-can-re-export-between-its-two-halves`). `ContentView.performICloudCorpusWipe` borra primero la
+    /// zona y después las filas del teléfono. Un kill entre las dos dejaba el corpus local ENTERO, y el arranque siguiente
+    /// montaba el espejo: `NSPersistentCloudKitContainer` veía la zona borrada, reseteaba su metadata y lo volvía a subir
+    /// antes de que la reanudación llegara a borrar nada. En la puerta del Welcome ya lo cubría el neutro durable que arma
+    /// el borrado; en el aviso tardío y en la activación de Yala completo ese neutro es inerte
+    /// (`hasShownWelcomeChooser` ya está puesto). Este término lo cubre sin mirar el chooser: mientras la marca de la zona
+    /// siga puesta, el store monta sin espejo y la reanudación borra sin nadie que re-exporte.
+    ///
+    /// **Se va sola**: las marcas se retiran al terminar el borrado o cuando la persona elige quedarse con lo que tiene
+    /// («a medias» → «Déjalo así»). Mientras tanto el aviso tardío pregunta en cada arranque. Confinado a `.icloud` sin armar, como el
+    /// término de solo-grupos y por las mismas dos razones: la ventana SERIO-1 del cutover y la reversa.
+    static func shouldMountNeutralForCorpusWipeCrossingTheZone(
+        corpusWipeCrossedTheZone: Bool,
+        persistedMode: StorageMode,
+        mirrorOffArmed: Bool
+    ) -> Bool {
+        corpusWipeCrossedTheZone && persistedMode == .icloud && !mirrorOffArmed
     }
 
     /// SERIO 1 del review adversarial (ciclo C): `storageMode == .cloud` por sí solo NO basta para
@@ -571,7 +594,7 @@ extension SwiftDataConfiguration {
     /// y sin `UNUserNotificationCenter`; el wrapper de producción mantiene los guards de test/uitest).
     ///
     /// `resetPrefs` es un seam OBLIGATORIO, no cosmético: `DataWipeService.resetForSignOutWipe()` toca
-    /// `ProfileImageStorage`/`AppRouter`/`ProTourManager`/`SetupChecklistManager`/`WidgetDataCache`/
+    /// `ProfileImageStorage`/`AppRouter`/`SetupChecklistManager`/`WidgetDataCache`/
     /// `Tips` y barre `UserDefaults.standard` — ejecutarlo bajo el runner destrozaría el estado del host.
     /// `clearGroupsConsent` lo es por lo mismo: `PreferenceSyncService` cablea `UserDefaults.standard` y
     /// `NSUbiquitousKeyValueStore.default` e ignoraría el `defaults` inyectado.
@@ -687,6 +710,10 @@ extension SwiftDataConfiguration {
         // volvería a `.iCloudMirror` en el arranque siguiente —el archivo del store YA existe, así que el
         // predicado de R2 no lo cubre— adjuntando el mirror al store vaciado del humano que se fue.
         StorageModePersistence.armNeutralMount(defaults)
+        // Card ij0i · y el iCloud-KV del Apple ID queda retenido hasta que alguien restaure o termine un onboarding: sin
+        // esto el arranque siguiente le devolvía a quien entra el nombre y la moneda de quien cerró. En los tres cierres
+        // (decisión del bot, 2026-11-05). Antes de `resetPrefs()`, que no toca `cloudSync.*`.
+        SignOutPreferenceHold.arm(defaults)
         // El neutro de SOLO-GRUPOS se retira aquí, y no es redundante con la línea de arriba: son dos
         // marcas con vidas distintas. Ésta no caduca con el chooser, así que sobrevivir a un wipe que
         // devuelve el device a «recién instalado» la dejaría decidiendo el mount de la vida siguiente —
@@ -969,13 +996,28 @@ extension SwiftDataConfiguration {
     /// R4 · adaptador de producción del NEUTRO DURABLE. Mismo contrato que su hermano: corre PRE-MOUNT y
     /// lee `hasShownWelcomeChooser` con el literal de la key porque esto se evalúa en `@main`, antes de que
     /// exista ningún `AppBootstrapper`.
+    ///
+    /// Suma el término del borrado que cruzó la zona (`shouldMountNeutralForCorpusWipeCrossingTheZone`): es otro hecho con
+    /// su propia evidencia, y va en `||` por lo mismo que el de solo-grupos.
     static func shouldMountNeutralDurable(_ defaults: UserDefaults = .standard) -> Bool {
-        shouldMountNeutralDurable(
+        let persistedMode = StorageModePersistence.read(defaults)
+        let mirrorOffArmed = StorageModePersistence.isMirrorOffArmed(defaults)
+        return shouldMountNeutralDurable(
             neutralMountArmed: StorageModePersistence.isNeutralMountArmed(defaults),
             hasShownWelcomeChooser: defaults.bool(forKey: "hasShownWelcomeChooser"),
             groupsOnlySessionArmed: StorageModePersistence.isGroupsOnlyNeutralMountArmed(defaults),
-            persistedMode: StorageModePersistence.read(defaults),
-            mirrorOffArmed: StorageModePersistence.isMirrorOffArmed(defaults))
+            persistedMode: persistedMode,
+            mirrorOffArmed: mirrorOffArmed)
+            || shouldMountNeutralForCorpusWipeCrossingTheZone(
+                corpusWipeCrossedTheZone: StorageModePersistence.hasICloudCorpusWipeCrossedTheZone(defaults),
+                persistedMode: persistedMode,
+                mirrorOffArmed: mirrorOffArmed)
+            // Card gd78: una entrada a una cuenta desde la bienvenida que se cerró antes de escribir el par sigue en el
+            // montaje con el que empezó. Sin este término el arranque montaba el espejo de iCloud a mitad del traspaso.
+            || WelcomeAdoptInFlight.holdsNeutralMount(
+                armed: WelcomeAdoptInFlight.isArmed(defaults),
+                persistedMode: persistedMode,
+                mirrorOffArmed: mirrorOffArmed)
     }
 
     // MARK: - Container CloudKit State
@@ -1036,12 +1078,19 @@ extension SwiftDataConfiguration {
     /// propone justamente lo que el ADR §2-3 dice que no debe pasarle (bajar el iCloud del Apple ID).
     /// Se pregunta por la MARCA y no por el mount, porque `.neutralNoMirror` también lo produce una
     /// instalación fresca, donde el aviso sí es correcto.
+    ///
+    /// **Y un CUARTO por la misma razón (2026-11-06, ticket `late-icloud-wipe-can-re-export-between-its-two-halves`):** el
+    /// neutro de un borrado que ya cruzó la zona tampoco caduca al reabrir —dura hasta que el borrado termina o la persona
+    /// decide—, así que el aviso saldría en cada arranque proponiendo justo lo que ese neutro evita. Con default `false`
+    /// para los tests que fijan los otros términos; producción lo pasa siempre (`AppBootstrapper`, con su scan).
     static func shouldOfferICloudRestart(mountedDecision: PersonalStoreDecision,
                                          mountedWithMirroring: Bool,
                                          iCloudAvailableNow: Bool,
-                                         groupsOnlySessionArmed: Bool) -> Bool {
+                                         groupsOnlySessionArmed: Bool,
+                                         corpusWipeCrossedTheZone: Bool = false) -> Bool {
         guard !mountedDecision.isCloudModeMount else { return false }
         guard !groupsOnlySessionArmed else { return false }
+        guard !corpusWipeCrossedTheZone else { return false }
         return !mountedWithMirroring && iCloudAvailableNow
     }
 
@@ -1067,11 +1116,21 @@ extension SwiftDataConfiguration {
         // producción hasta que el cutover de una migración real ejecute sus pasos.
         // R2: el término `freshInstall`. Se evalúa ANTES de capturar el testigo y sin construir ningún
         // container (la URL sale de una `ModelConfiguration` efímera, patrón `deleteStoreFiles`).
+        let freshInstall = isFreshInstallForNeutralMount()
+        // Card zlbn: el neutro de una instalación nueva dura hasta que se elija, no un arranque. Se arma (o se retira,
+        // con el onboarding ya hecho) ANTES de leer el neutro durable, para que este mismo arranque lo vea igual que
+        // el siguiente. `hasCompletedOnboarding` con el literal de la key, por lo mismo que `hasShownWelcomeChooser`.
+        StorageModePersistence.settleFreshInstallNeutralMount(
+            freshInstall: freshInstall,
+            hasCompletedOnboarding: UserDefaults.standard.bool(forKey: "hasCompletedOnboarding"))
+        // Card gd78: el traspaso que escribió su par ya no sostiene el neutro.
+        WelcomeAdoptInFlight.settle(persistedMode: StorageModePersistence.read(),
+                                    mirrorOffArmed: StorageModePersistence.isMirrorOffArmed())
         let decision = personalStoreDecision(
             storageMode: CloudSyncFlags.storageMode,
             mirrorOffArmed: StorageModePersistence.isMirrorOffArmed(),
             iCloudAvailable: isICloudAvailable(),
-            freshInstall: isFreshInstallForNeutralMount(),
+            freshInstall: freshInstall,
             neutralDurable: shouldMountNeutralDurable())
         capturePersonalStoreMountedDecisionOnce(decision)
         switch decision {

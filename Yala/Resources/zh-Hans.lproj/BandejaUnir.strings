@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "已合并同一笔支出：%@";
+"bandejaUnir.separate" = "拆分";
+"bandejaUnir.separate.hint" = "每个来源都会变回单独的待处理项";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "银行通知";
+"bandejaUnir.source.bankEmail" = "银行邮件";
+"bandejaUnir.source.web" = "Yala 网页版";
+"bandejaUnir.source.ai" = "你的 AI";
+"bandejaUnir.source.manual" = "手动";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "是同一笔支出吗？";
+"bandejaUnir.ask.same" = "是同一笔";
+"bandejaUnir.ask.same.hint" = "我们会把它们合并为一个待处理项，之后可以拆分";
+"bandejaUnir.ask.distinct" = "不是同一笔";
+"bandejaUnir.ask.distinct.hint" = "它们保留为两个待处理项，我们不会再问";
+"bandejaUnir.recorded.title" = "已于%@记录";
+"bandejaUnir.recorded.a11y" = "已记录：%@";
+"bandejaUnir.recorded.discard" = "丢弃";
+"bandejaUnir.recorded.saveAnyway" = "仍然保存";
+"bandejaUnir.recorded.saveAnyway.hint" = "即使与已记录的相似也会保存";
+"bandejaUnir.row.sources.a11y" = "来自%@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "这是你的“%@”付款吗？";
+"bandejaUnir.planned.ask.yes" = "是的，就是这笔";
+"bandejaUnir.planned.ask.yes.hint" = "我们会把它与你的计划付款合并，下次自动处理";
+"bandejaUnir.planned.ask.no" = "不是这笔付款";
+"bandejaUnir.planned.ask.no.hint" = "它会作为单独的待处理项保留，我们不会再问";
+"bandejaUnir.planned.ask.detail" = "计划：%1$@ · %2$@ 到期";
+"bandejaUnir.planned.amount.estimate" = "预计 %@";
+"bandejaUnir.planned.before.estimate" = "原为预计 %@";

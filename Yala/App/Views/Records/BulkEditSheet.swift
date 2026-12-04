@@ -774,6 +774,8 @@ struct BulkAmountEditorSheet: View {
 
     @State private var amountText: String = ""
     @FocusState private var isFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     private var typedAmount: Double { AmountInputHelper.parseDecimal(amountText) }
 
@@ -787,7 +789,7 @@ struct BulkAmountEditorSheet: View {
                             .foregroundStyle(.secondary)
                             .padding(.leading, DS.Spacing.lg)
                             .accessibilityHidden(true)
-                        TextField(appPreferences.number(0), text: $amountText)
+                        TextField(appPreferences.number(0), text: $amountText, selection: $amountSelection)
                             .accessibilityLabel(L10n.Transaction.amount)
                             .accessibilityIdentifier("bulk_amount_field")
                             .keyboardType(.decimalPad)
@@ -796,16 +798,18 @@ struct BulkAmountEditorSheet: View {
                             .padding(.vertical, DS.FormRow.paddingV)
                             .focused($isFocused)
                             .onChange(of: isFocused) { _, focused in
+                                if !focused { amountSelection = nil }
                                 if !focused && !amountText.isEmpty {
                                     let value = AmountInputHelper.parseDecimal(amountText)
                                     amountText = AmountInputHelper.formatWithGrouping(value)
                                 }
                             }
                             .onChange(of: amountText) { _, newValue in
-                                let filtered = AmountInputHelper.filterAmountInput(newValue)
-                                if filtered != newValue {
-                                    amountText = filtered
-                                }
+                                // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                                guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                    newValue, selection: amountSelection) else { return }
+                                amountText = reformatted.text
+                                if isFocused { amountSelection = reformatted.selection }
                             }
                     }
                 }

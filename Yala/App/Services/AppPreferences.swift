@@ -147,6 +147,15 @@ final class AppPreferences {
         }
     }
 
+    /// La personalización del perfil (2026-11-18): tipo de avatar, emoji, color del avatar y fondo de la tarjeta, un JSON
+    /// corto que se lee y se escribe con `ProfileStyleLogic`. El símbolo sigue en `userProfileIcon`. "" = el de siempre.
+    var userProfileStyle: String = "" {
+        didSet {
+            guard oldValue != userProfileStyle else { return }
+            persistString(userProfileStyle, forKey: Keys.userProfileStyle, synced: true)
+        }
+    }
+
     var colorfulIcons: Bool = true {
         didSet {
             guard oldValue != colorfulIcons else { return }
@@ -223,6 +232,24 @@ final class AppPreferences {
         }
     }
 
+    /// «Ver proyectado» en la gráfica de Tendencias y del Panel (card «Flujo proyectado en Tendencias y Panel»,
+    /// respuesta 9A): una sola clave para las dos pantallas, recordada en este dispositivo. Apagada por defecto.
+    var showsProjectedFlow: Bool = false {
+        didSet {
+            guard oldValue != showsProjectedFlow else { return }
+            persistBool(showsProjectedFlow, forKey: Keys.showsProjectedFlow, synced: false)
+        }
+    }
+
+    /// La vista de Pagos planificados (Lista, Línea de tiempo o Calendario), recordada en este dispositivo (encargo del
+    /// 24-nov-2026: hasta entonces vivía en el ViewModel y se perdía al salir de la pantalla).
+    var scheduledPaymentsViewMode: PaymentsViewMode = .list {
+        didSet {
+            guard oldValue != scheduledPaymentsViewMode else { return }
+            persistString(scheduledPaymentsViewMode.rawValue, forKey: Keys.scheduledPaymentsViewMode, synced: false)
+        }
+    }
+
     var averageLineMode: Int = 1 {
         didSet {
             guard oldValue != averageLineMode else { return }
@@ -263,11 +290,59 @@ final class AppPreferences {
         }
     }
 
+    /// Qué texto del permiso de voz y foto aceptó la persona (`AIConsentRevision.processing`). La versión 1 (21-nov-2026)
+    /// dice que con la foto viajan también los nombres de las cuentas y las reglas de captura; con la 0, en iCloud privado
+    /// la foto no los manda (decisión 1 de Jürgen). Lo escribe quien acepta el permiso.
+    var aiDataConsentVersion: Int = 0 {
+        didSet {
+            guard oldValue != aiDataConsentVersion else { return }
+            persistInt(aiDataConsentVersion, forKey: Keys.aiDataConsentVersion, synced: false)
+        }
+    }
+
+    /// Hasta qué versión del permiso de voz y foto se le volvió a preguntar a quien aceptó una anterior (una vez por
+    /// versión; «Ahora no» también cuenta).
+    var aiDataConsentAskedVersion: Int = 0 {
+        didSet {
+            guard oldValue != aiDataConsentAskedVersion else { return }
+            persistInt(aiDataConsentAskedVersion, forKey: Keys.aiDataConsentAskedVersion, synced: false)
+        }
+    }
+
+    /// El permiso de voz y foto aceptado con el texto vigente.
+    var hasCurrentAIDataConsent: Bool {
+        aiDataConsentAccepted && aiDataConsentVersion >= AIConsentRevision.processing
+    }
+
     var aiInsightsConsentAccepted: Bool = false {
         didSet {
             guard oldValue != aiInsightsConsentAccepted else { return }
             persistBool(aiInsightsConsentAccepted, forKey: Keys.aiInsightsConsentAccepted, synced: false)
         }
+    }
+
+    /// Qué texto del permiso de Estadísticas aceptó la persona (`AIConsentRevision`). El permiso era un `Bool` y el texto
+    /// cambió el 2026-11-06 (nombres de las compras pequeñas y la regla de la nube): quien aceptó el anterior tiene 0 y se
+    /// le vuelve a pedir para lo que el texto nuevo añade (decisión A de Jürgen). Lo escribe quien acepta el permiso.
+    var aiInsightsConsentVersion: Int = 0 {
+        didSet {
+            guard oldValue != aiInsightsConsentVersion else { return }
+            persistInt(aiInsightsConsentVersion, forKey: Keys.aiInsightsConsentVersion, synced: false)
+        }
+    }
+
+    /// Cuántas veces salió la línea de «por qué» de una cuenta elegida sola al leer una captura
+    /// (`CuentaSolaAlLeer.muestraPorque`): tres por persona y luego solo la estrella. De este aparato, sin sincronizar.
+    var cuentaSolaPorqueVeces: Int = 0 {
+        didSet {
+            guard oldValue != cuentaSolaPorqueVeces else { return }
+            persistInt(cuentaSolaPorqueVeces, forKey: Keys.cuentaSolaPorqueVeces, synced: false)
+        }
+    }
+
+    /// El permiso de Estadísticas aceptado con el texto vigente.
+    var hasCurrentAIInsightsConsent: Bool {
+        aiInsightsConsentAccepted && aiInsightsConsentVersion >= AIConsentRevision.insights
     }
 
     // DEPRECATED v2.0.x — feature toggle se acopla al consent. Ver `acceptAIInsightsConsent()`.
@@ -282,6 +357,7 @@ final class AppPreferences {
     /// que aún escriben `aiInsightsEnabled = true` durante la transición.
     func acceptAIInsightsConsent() {
         aiInsightsConsentAccepted = true
+        aiInsightsConsentVersion = AIConsentRevision.insights
         aiInsightsEnabled = true
     }
 
@@ -477,12 +553,22 @@ final class AppPreferences {
 
     /// Onboarding informativo de la sección Grupos (3 steps). Per-device (no synced) —
     /// cada device muestra una vez al user. Se setea con tap consciente en CTA Step 3
-    /// ("Ir a Grupos") o "Saltar" topRight. NO se setea con "X" topLeft (interrupción
-    /// accidental → reaparece al próximo tap del tab Grupos).
+    /// ("Ir a Grupos") o "Saltar" topRight, y con la SEGUNDA "X": la primera la aplaza
+    /// (`groupsOnboardingPostponedOnce`) y vuelve en la siguiente entrada a Grupos; la segunda
+    /// la da por vista (decisión de Jürgen, 2026-11-06, opción B).
     var hasShownGroupsOnboarding: Bool = false {
         didSet {
             guard oldValue != hasShownGroupsOnboarding else { return }
             persistBool(hasShownGroupsOnboarding, forKey: Keys.hasShownGroupsOnboarding, synced: false)
+        }
+    }
+
+    /// La bienvenida de Grupos ya se cerró UNA vez con la X: vuelve una vez más y la siguiente X la da por vista
+    /// (`GroupsOnboardingLogic.closeOutcome`). Per-device, como `hasShownGroupsOnboarding`.
+    var groupsOnboardingPostponedOnce: Bool = false {
+        didSet {
+            guard oldValue != groupsOnboardingPostponedOnce else { return }
+            persistBool(groupsOnboardingPostponedOnce, forKey: Keys.groupsOnboardingPostponedOnce, synced: false)
         }
     }
 
@@ -642,6 +728,24 @@ final class AppPreferences {
         }
     }
 
+    /// Qué cuentas suman en «Tu dinero hoy», la cifra chica del hero del Panel (2026-11-16). Solo guarda las que la persona
+    /// cambió respecto al valor de su tipo; se lee y se escribe con `PanelMoneyScopeLogic`. "" = nada cambiado.
+    var panelMoneyAccountOverrides: String = "" {
+        didSet {
+            guard oldValue != panelMoneyAccountOverrides else { return }
+            persistString(panelMoneyAccountOverrides, forKey: Keys.panelMoneyAccountOverrides, synced: true)
+        }
+    }
+
+    /// El diseño de la tarjeta de cada cuenta del carrusel «Tus finanzas» (2026-11-16). Solo guarda las cuentas que la
+    /// persona cambió; se lee y se escribe con `CardDesignLogic`. "" = todas con su diseño por defecto.
+    var accountCardDesigns: String = "" {
+        didSet {
+            guard oldValue != accountCardDesigns else { return }
+            persistString(accountCardDesigns, forKey: Keys.accountCardDesigns, synced: true)
+        }
+    }
+
     var panelSectionsHidden: [String] = [] {
         didSet {
             guard oldValue != panelSectionsHidden else { return }
@@ -684,6 +788,16 @@ final class AppPreferences {
         didSet {
             guard oldValue != panelAccountsCollapsed else { return }
             persistBool(panelAccountsCollapsed, forKey: Keys.panelAccountsCollapsed, synced: true)
+        }
+    }
+
+    /// El ojo junto a la cifra grande del Panel: con `true`, el Panel enseña sus montos como `•••••`
+    /// (`AmountPrivacy`). Se queda entre arranques —quien los oculta para usar la app en público espera encontrarlos
+    /// ocultos al volver— y NO se sincroniza: es la privacidad de este aparato, no de la cuenta.
+    var panelAmountsHidden: Bool = false {
+        didSet {
+            guard oldValue != panelAmountsHidden else { return }
+            persistBool(panelAmountsHidden, forKey: Keys.panelAmountsHidden, synced: false)
         }
     }
 
@@ -910,6 +1024,33 @@ final class AppPreferences {
         panelSectionsOrder = PanelDefaults.sectionsOrder.map(\.rawValue)
     }
 
+    /// Vuelve a sembrar los predeterminados del Panel cuando alguien acaba de BORRAR sus claves del disco con esta
+    /// instancia ya construida (el bloque `-uitest-reset` de `AppBootstrapper`).
+    ///
+    /// Sembrar a secas no basta, y por eso existe (ticket `uitest-relaunch-without-reset-can-lose-the-new-user-panel`):
+    /// la copia en memoria se cargó del disco ANTES del borrado, así que si ya valía lo mismo que los predeterminados
+    /// —lo normal tras una corrida anterior— cada `didSet` ve «sin cambio» y no escribe nada. El disco se quedaba sin
+    /// las secciones ocultas y sin el centinela, y el siguiente arranque sin `-uitest-reset` encontraba el blob de
+    /// tamaños `panel_widget_configs_v1` y tomaba la rama de ACTUALIZACIÓN de `PanelPreferencesMigration`: Panel con
+    /// todas las secciones. Salía en arranques alternos, porque la corrida que partía de un disco vacío sí escribía.
+    ///
+    /// Vacía la copia en memoria sin escribir (como la carga) y siembra por el camino normal, que ya escribe.
+    func reseedPanelDefaultsAfterDiskWipe() {
+        isLoadingFromDefaults = true
+        panelTendenciasOrder = []
+        panelTendenciasHidden = []
+        panelDistribucionOrder = []
+        panelDistribucionHidden = []
+        panelPlanificacionOrder = []
+        panelPlanificacionHidden = []
+        panelSectionsHidden = []
+        panelSectionsOrder = []
+        panelPrefsMigratedV2 = false
+        isLoadingFromDefaults = false
+        setupDefaultsForNewUser()
+        panelPrefsMigratedV2 = true
+    }
+
     /// Restablece los predeterminados de UNA sección: orden y ocultos vuelven a la
     /// tabla curada.
     ///
@@ -974,6 +1115,10 @@ final class AppPreferences {
         // cuyo iKV aún no bajó. El seed-fresco se difiere a AppBootstrapper post-sync (ver runIfNeeded).
         PanelPreferencesMigration.runIfNeeded(appPreferences: self, defaults: defaults, deferFreshSeed: true)
 
+        // Y23-15: la barra nueva solo para instalaciones nuevas; a quien ya usaba Yala se le deja la de antes. Antes de
+        // que ninguna vista lea `tabBarConfiguration`, y solo en el almacén real (los tests pasan el suyo).
+        if publishesToSync { TabBarDefaultsMigration.runIfNeeded(defaults: defaults) }
+
         registerObservers()
     }
 
@@ -1028,7 +1173,7 @@ final class AppPreferences {
     ///     copiaba al PERSISTENTE y se volvía permanente: es el bug de «tras un XCUITest, abrir Yala
     ///     Dev a mano se salta onboarding». Para un valor que ya estaba en disco el mismo `set` es
     ///     un no-op invisible, y por eso nadie lo vio en once meses.
-    ///  2. **TRÁFICO DE SYNC.** Las 37 `synced: true` llaman además a `PreferenceSyncService`. Medido
+    ///  2. **TRÁFICO DE SYNC.** Las 38 `synced: true` llaman además a `PreferenceSyncService`. Medido
     ///     contra el plist real del simulador: 6 keys re-empujaban a iKV en CADA lanzamiento (suelo,
     ///     no caso típico), con un `iKV.synchronize()` por key. Y como el `init` de este objeto corre
     ///     estructuralmente ANTES de `PreferenceSyncService.bootstrap()` (`AppBootstrapper:38` es
@@ -1075,6 +1220,8 @@ final class AppPreferences {
         }
         userAlias = defaults.string(forKey: Keys.userAlias) ?? ""
         userProfileIcon = defaults.string(forKey: Keys.userProfileIcon) ?? ""
+        // Sin la clave, el perfil de siempre: un borrado o un pull que la retira vuelve a él.
+        userProfileStyle = defaults.string(forKey: Keys.userProfileStyle) ?? ""
         if defaults.object(forKey: Keys.colorfulIcons) != nil {
             colorfulIcons = defaults.bool(forKey: Keys.colorfulIcons)
         }
@@ -1114,6 +1261,16 @@ final class AppPreferences {
         if defaults.object(forKey: Keys.showWidgetHints) != nil {
             showWidgetHints = defaults.bool(forKey: Keys.showWidgetHints)
         }
+        if defaults.object(forKey: Keys.showsProjectedFlow) != nil {
+            showsProjectedFlow = defaults.bool(forKey: Keys.showsProjectedFlow)
+        }
+        // Sin clave (borrada por «Vaciar datos» o por `-uitest-reset`) vuelve a la lista: si solo se asignara con la
+        // clave puesta, la vista leída antes del borrado sobreviviría en memoria.
+        let storedViewMode = defaults.string(forKey: Keys.scheduledPaymentsViewMode)
+            .flatMap(PaymentsViewMode.init(rawValue:)) ?? .list
+        if storedViewMode != scheduledPaymentsViewMode {
+            scheduledPaymentsViewMode = storedViewMode
+        }
         if defaults.object(forKey: Keys.averageLineMode) != nil {
             averageLineMode = defaults.integer(forKey: Keys.averageLineMode)
         }
@@ -1126,6 +1283,10 @@ final class AppPreferences {
         imageInputEnabled = defaults.bool(forKey: Keys.imageInputEnabled)
         aiDataConsentAccepted = defaults.bool(forKey: Keys.aiDataConsentAccepted)
         aiInsightsConsentAccepted = defaults.bool(forKey: Keys.aiInsightsConsentAccepted)
+        aiInsightsConsentVersion = defaults.integer(forKey: Keys.aiInsightsConsentVersion)
+        aiDataConsentVersion = defaults.integer(forKey: Keys.aiDataConsentVersion)
+        aiDataConsentAskedVersion = defaults.integer(forKey: Keys.aiDataConsentAskedVersion)
+        cuentaSolaPorqueVeces = defaults.integer(forKey: Keys.cuentaSolaPorqueVeces)
         aiInsightsEnabled = defaults.bool(forKey: Keys.aiInsightsEnabled)
         aiChatConsentAccepted = defaults.bool(forKey: Keys.aiChatConsentAccepted)
         aiCloudExploreConsent = YalaIACloudExploreConsentStore.read(defaults)
@@ -1174,6 +1335,7 @@ final class AppPreferences {
         hasShownWelcomeChooser = defaults.bool(forKey: Keys.hasShownWelcomeChooser)
         hasShownYalaAIOnboarding = defaults.bool(forKey: Keys.hasShownYalaAIOnboarding)
         hasShownGroupsOnboarding = defaults.bool(forKey: Keys.hasShownGroupsOnboarding)
+        groupsOnboardingPostponedOnce = defaults.bool(forKey: Keys.groupsOnboardingPostponedOnce)
         hasSeenTodayFXCoachMark = defaults.bool(forKey: Keys.hasSeenTodayFXCoachMark)
         lastSeenAppVersion = defaults.string(forKey: Keys.lastSeenAppVersion) ?? ""
         expensesOnlyMode = defaults.bool(forKey: Keys.expensesOnlyMode)
@@ -1229,6 +1391,16 @@ final class AppPreferences {
         if let value = parseList(defaults.string(forKey: Keys.panelSectionsHidden)) {
             panelSectionsHidden = value
         }
+        // Sin la clave, nada cambiado: un borrado o un pull que la retira vuelve a los valores de cada tipo.
+        let moneyOverrides = defaults.string(forKey: Keys.panelMoneyAccountOverrides) ?? ""
+        if moneyOverrides != panelMoneyAccountOverrides {
+            panelMoneyAccountOverrides = moneyOverrides
+        }
+        // Igual que la de arriba: sin la clave, todas las tarjetas vuelven a su diseño por defecto.
+        let cardDesigns = defaults.string(forKey: Keys.accountCardDesigns) ?? ""
+        if cardDesigns != accountCardDesigns {
+            accountCardDesigns = cardDesigns
+        }
         if let value = parseList(defaults.string(forKey: Keys.panelSectionsOrder)) {
             panelSectionsOrder = value
         }
@@ -1237,6 +1409,7 @@ final class AppPreferences {
         }
         panelPrefsMigratedV2 = defaults.bool(forKey: Keys.panelPrefsMigratedV2)
         panelAccountsCollapsed = loadBool(Keys.panelAccountsCollapsed, defaultIfMissing: true)
+        panelAmountsHidden = defaults.bool(forKey: Keys.panelAmountsHidden)
 
         if let stored = defaults.string(forKey: Keys.sankeyLabelMode),
            let mode = SankeyLabelMode(rawValue: stored) {
@@ -1281,6 +1454,7 @@ final class AppPreferences {
         // Identity
         userName = "Usuario"
         userProfileIcon = ""
+        userProfileStyle = ""
         colorfulIcons = true
 
         // Session / Period
@@ -1318,6 +1492,8 @@ final class AppPreferences {
         panelPlanificacionHidden = []
         panelSectionsHidden = []
         panelSectionsOrder = []
+        panelMoneyAccountOverrides = ""
+        accountCardDesigns = ""
         panelPrefsMigratedV2 = false
         panelAccountsCollapsed = true
     }
@@ -1388,6 +1564,7 @@ final class AppPreferences {
         static let userName = "userName"
         static let userAlias = "userAlias"
         static let userProfileIcon = "userProfileIcon"
+        static let userProfileStyle = "userProfileStyle"
         static let colorfulIcons = "colorfulIcons"
 
         // Session / Period
@@ -1400,6 +1577,8 @@ final class AppPreferences {
         // Widget / Trend
         static let showVariations = "showVariations"
         static let showWidgetHints = "showWidgetHints"
+        static let showsProjectedFlow = "showsProjectedFlow"
+        static let scheduledPaymentsViewMode = "scheduledPaymentsViewMode"
         static let averageLineMode = "averageLineMode"
 
         // Voice / Image / AI
@@ -1408,6 +1587,10 @@ final class AppPreferences {
         static let imageInputEnabled = "imageInputEnabled"
         static let aiDataConsentAccepted = "aiDataConsentAccepted"
         static let aiInsightsConsentAccepted = "aiInsightsConsentAccepted"
+        static let aiInsightsConsentVersion = "aiInsightsConsentVersion"
+        static let aiDataConsentVersion = "aiDataConsentVersion"
+        static let aiDataConsentAskedVersion = "aiDataConsentAskedVersion"
+        static let cuentaSolaPorqueVeces = "cuentaSola.porqueVeces"
         static let aiInsightsEnabled = "aiInsightsEnabled"
         static let aiInsightsMigratedV1 = "aiInsightsMigratedV1"
         static let aiTogglesRemovedV2 = "aiTogglesRemovedV2"
@@ -1447,6 +1630,7 @@ final class AppPreferences {
         static let hasShownWelcomeChooser = "hasShownWelcomeChooser"
         static let hasShownYalaAIOnboarding = "hasShownYalaAIOnboarding"
         static let hasShownGroupsOnboarding = "hasShownGroupsOnboarding"
+        static let groupsOnboardingPostponedOnce = "groupsOnboardingPostponedOnce"
         static let hasSeenTodayFXCoachMark = "hasSeenTodayFXCoachMark"
         /// ADOPCIÓN del dominio Grupos en ESTE dispositivo. Per-device, no sincronizada, NO se
         /// resetea en el wipe normal (exclusión deliberada, ver abajo) pero SÍ en el handover.
@@ -1505,6 +1689,8 @@ final class AppPreferences {
         static let panelPlanificacionHidden = "panelPlanificacionHidden"
         static let panelSectionsHidden = "panelSectionsHidden"
         static let panelSectionsOrder = "panelSectionsOrder"
+        static let panelMoneyAccountOverrides = "panelMoneyAccountOverrides"
+        static let accountCardDesigns = "accountCardDesigns"
         static let moreSectionOrder = "moreSectionOrder"
         static let panelPrefsMigratedV2 = "panelPrefsMigratedV2"
 
@@ -1546,6 +1732,7 @@ final class AppPreferences {
             ]
         }
         static let panelAccountsCollapsed = "panelAccountsCollapsed"
+        static let panelAmountsHidden = "panelAmountsHidden"
         static let sankeyLabelMode = "sankeyLabelMode"
 
         // Hero KPI Preferences (P20-04b)
@@ -1562,5 +1749,28 @@ final class AppPreferences {
         /// tocar SwiftData; la app los materializa como `InboxDraft` al abrir (ver `ApplePayPendingStore`
         /// / `ApplePayDraftService`). Acumula varios pagos hechos antes de abrir la app.
         nonisolated static let pendingApplePayExpenses = "pendingApplePayExpenses"
+    }
+}
+
+/// Las versiones del texto de cada permiso de IA. Sube la de un permiso cuando su texto prometa algo nuevo que la
+/// persona tiene que ver antes de que ocurra; quien aceptó una versión anterior vuelve a ver el permiso para lo nuevo.
+enum AIConsentRevision {
+    /// 2 = 2026-11-06: nombres de las compras pequeñas que se repiten, y en la nube todo lo que haga falta.
+    static let insights = 2
+
+    /// Permiso de voz y foto. 1 = 2026-11-21: con la foto viajan también los nombres de las cuentas y las reglas de
+    /// captura, nunca saldos ni números (parte 2 de la cuenta sola al leer).
+    static let processing = 1
+
+    /// El permiso de voz y foto aceptado con el texto vigente, leído del almacén.
+    static func hasCurrentProcessingConsent(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted)
+            && defaults.integer(forKey: AppPreferences.Keys.aiDataConsentVersion) >= processing
+    }
+
+    /// El permiso de Estadísticas aceptado con el texto vigente, leído del almacén (para quien no tiene `AppPreferences`).
+    static func hasCurrentInsightsConsent(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: AppPreferences.Keys.aiInsightsConsentAccepted)
+            && defaults.integer(forKey: AppPreferences.Keys.aiInsightsConsentVersion) >= insights
     }
 }

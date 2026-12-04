@@ -12,6 +12,8 @@ import SwiftUI
 struct TagsPieWidget: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
     let tags: [TagSpendingSummary]
     let currencyCode: String
 
@@ -33,11 +35,16 @@ struct TagsPieWidget: View {
     /// Show header even when `previousAmount` is nil (renders N/A).
     var showVariationHeader: Bool = false
     var variationDisplay: VariationDisplayConfig = .full
+    /// «≈» del total de la tarta (`PieTotalApproximateMark`, ticket `pie-header-total-unmarked`). Mide el total
+    /// ENTERO: con algo seleccionado la cifra pintada es solo esa parte, que no se mide, y sale sin marca.
+    var totalIsApproximate: Bool = false
 
     // Computed Properties
     private var totalExpense: Double {
         tags.reduce(0) { $0 + $1.amount }
     }
+
+    private var filteredTotalIsApproximate: Bool { selectedTagIDs.isEmpty && totalIsApproximate }
 
     private var filteredTotalExpense: Double {
         guard !selectedTagIDs.isEmpty else { return totalExpense }
@@ -460,7 +467,8 @@ struct TagsPieWidget: View {
                             legacyTitle: L10n.WidgetType.expensesByTag,
                             legacyMessage: L10n.Widget.Hint.tagsPie
                         )
-                    )
+                    ),
+                    isApproximate: filteredTotalIsApproximate
                 )
             } else {
                 // Original header without comparison
@@ -480,7 +488,7 @@ struct TagsPieWidget: View {
                         }
                         .padding(.bottom, DS.Spacing.xxs)
 
-                        Text(formattedCurrency(filteredTotalExpense))
+                        Text(formattedCurrency(filteredTotalExpense, isEstimate: filteredTotalIsApproximate))
                             .font(DS.Typography.headline)
                             .foregroundStyle(.primary)
                             .lineLimit(1)
@@ -528,15 +536,25 @@ struct TagsPieWidget: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.Accessibility.tagPieChart)
-            .accessibilityValue(safeData.isEmpty ? L10n.Accessibility.noData :
-                L10n.Accessibility.tagsCount(safeData.count, formattedCurrency(safeData.reduce(0) { $0 + $1.amount })))
+            // V1 + V2 de la decisión 26 de 2.3: el total y las partes con su porcentaje, no un recuento.
+            .accessibilityValue(ChartSpokenSummary.parts(
+                safeData.map { (name: $0.name, amount: $0.amount) },
+                format: appPreferences.chartAmountFormat(currencyCode: currencyCode, hidden: amountsHidden)
+            ))
+            .accessibilityChartDescriptor(ChartAccessibilityDescriptor.parts(
+                title: L10n.Accessibility.tagPieChart, xTitle: L10n.Accessibility.Chart.axisCategory,
+                items: safeData.map { (name: $0.name, amount: $0.amount) },
+                format: appPreferences.chartAmountFormat(currencyCode: currencyCode, hidden: amountsHidden)
+            ))
         }
     }
 
     // MARK: - Helpers
 
-    private func formattedCurrency(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currencyCode)
+    private func formattedCurrency(_ value: Double, isEstimate: Bool = false) -> String {
+        AmountPrivacy.text(
+            appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate), hidden: amountsHidden
+        )
     }
 
     private static let percentFormatter: NumberFormatter = {

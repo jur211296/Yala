@@ -44,23 +44,14 @@ struct PanelSheetsModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .sheet(item: $sheets.accountFormSheet) { sheet in
-                let names: [String] = {
-                    guard let editing = sheet.account else {
-                        return viewModel.accounts.map(\.name)
-                    }
-                    return viewModel.accounts
-                        .filter { $0.persistentModelID != editing.persistentModelID }
-                        .map(\.name)
-                }()
-                AccountFormView(
-                    existingNames: names,
-                    accountToEdit: sheet.account
-                )
-                .onDisappear {
-                    viewModel.reloadAndRecalculate()
-                }
-            }
+            // Primeros pasos 2.3: el paso 1, el tutorial del paso 2 y su cierre (Y23-07 a Y23-10).
+            .modifier(PrimerosPasosPanelPresentations(sheets: $sheets, viewModel: viewModel))
+            // Primeros pasos 2.3: los pasos 3, 4 y 5 (Y23-11 a Y23-13).
+            .modifier(PrimerosPasosPlanningPresentations(sheets: $sheets, viewModel: viewModel))
+            // Primeros pasos 2.3: el paso 7 (Y23-16).
+            .modifier(PrimerosPasosHomeScreenPresentation(sheets: $sheets))
+            // Crear abre el asistente por pasos (con «Usar formulario» dentro, encargo del 18-nov); editar, el formulario.
+            .modifier(PanelAccountSheet(sheets: $sheets, viewModel: viewModel))
             .sheet(item: $sheets.accountDetail) { presentation in
                 AccountDetailSheet(
                     account: presentation.account,
@@ -191,7 +182,11 @@ struct PanelSheetsModifier: ViewModifier {
                 .onDisappear { navigation.isInboxSheetVisible = false }
             }
             // Si se compra Pro en la hoja, al cerrarse se abre lo que se quería (UX 2.2 · L17-9).
-            .proUpgradeSheet(isPresented: $sheets.showUpgradeForVoice, feature: .voiceInput, context: .proFeature) {
+            // «Apuntarlo a mano» abre Nuevo registro, como el «+» (mejoras necesarias 2.3 · V3).
+            .proUpgradeSheet(
+                isPresented: $sheets.showUpgradeForVoice, feature: .voiceInput, context: .proFeature,
+                onManualEntry: { sheets.showNewTransaction = true }
+            ) {
                 openAIEntryAfterUnlock(.voice)
             }
             // Si la hoja salió por una foto compartida (card fazw), comprar abre el registro por imagen con esa foto y
@@ -199,6 +194,7 @@ struct PanelSheetsModifier: ViewModifier {
             .proUpgradeSheet(
                 isPresented: $sheets.showUpgradeForImage, feature: .imageInput, context: .proFeature,
                 onClosedWithoutUnlock: { SharedImageProGateHold.discard() },
+                onManualEntry: { sheets.showNewTransaction = true },
                 onUnlocked: {
                     if let shared = SharedImageProGateHold.takeForUnlock() {
                         navigation.pendingSharedImageURL = shared
@@ -210,7 +206,7 @@ struct PanelSheetsModifier: ViewModifier {
                 sheets.accountFormSheet = AccountFormSheet(account: nil)
             }
             // Yala IA: columna al lado en ventana ancha, la hoja de siempre en compacta.
-            .yalaAIChat(isPresented: $sheets.showChatSheet)
+            .yalaAIChat(isPresented: $sheets.showChatSheet, onManualEntry: { sheets.showNewTransaction = true })
             .yalaAIOnboardingSheet(
                 isPresented: $sheets.showYalaAIOnboarding,
                 pendingOpenChat: $sheets.pendingOpenChatAfterOnboarding,
@@ -218,9 +214,11 @@ struct PanelSheetsModifier: ViewModifier {
                 launcher: .panel,
                 onPersistFlag: { appPreferences.hasShownYalaAIOnboarding = true }
             )
-            .proUpgradeSheet(isPresented: $sheets.showUpgradeForChat, feature: .chatAssistant, context: .proFeature) {
-                openChatAfterUnlock()
-            }
+            .proUpgradeSheet(
+                isPresented: $sheets.showUpgradeForChat, feature: .chatAssistant, context: .proFeature,
+                onManualEntry: { sheets.showNewTransaction = true },
+                onUnlocked: { openChatAfterUnlock() }
+            )
             .chatConsentAlert(isPresented: $sheets.showChatConsentAlert) {
                 // Consent recién aceptado por el alert. Decidimos siguiente paso vía pure-logic.
                 switch YalaAIOnboardingLogic.nextScreen(
@@ -258,6 +256,7 @@ struct PanelSheetsModifier: ViewModifier {
             ) {
                 Button(L10n.SetupChecklist.practiceKeep, role: .cancel) {
                     TrialOfferMoments.notePracticeAnswered(sheets.practiceCleanupItem)
+                    NewUserMetrics.practiceAnswered(step: sheets.practiceCleanupItem?.stepID, kept: true)
                     sheets.practiceCleanupItem = nil
                 }
                 Button(L10n.SetupChecklist.practiceDelete, role: .destructive) {
@@ -265,6 +264,7 @@ struct PanelSheetsModifier: ViewModifier {
                         viewModel.deletePracticeItem(item)
                     }
                     TrialOfferMoments.notePracticeAnswered(sheets.practiceCleanupItem)
+                    NewUserMetrics.practiceAnswered(step: sheets.practiceCleanupItem?.stepID, kept: false)
                     sheets.practiceCleanupItem = nil
                     viewModel.reloadAndRecalculate()
                 }
@@ -350,5 +350,39 @@ struct PanelSheetsModifier: ViewModifier {
         }
 
         viewModel.reloadAndRecalculate()
+    }
+}
+
+/// La hoja de cuenta del Panel: el asistente por pasos al crear (encargo del 18-nov) y el formulario al editar. En su
+/// propio modificador: el `body` de `PanelSheetsModifier` ya va al límite de lo que tipa el compilador del CI
+/// (`swiftui-ds.md`), y lo respondido vive aquí, en quien presenta la hoja.
+private struct PanelAccountSheet: ViewModifier {
+    @Binding var sheets: PanelSheetState
+    let viewModel: PanelViewModel
+
+    @State private var newAccountWizard = AsistenteCuentaEstado()
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $sheets.accountFormSheet, onDismiss: { newAccountWizard.terminar() }) { sheet in
+                sheetContent(sheet)
+                    .onDisappear { viewModel.reloadAndRecalculate() }
+            }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: AccountFormSheet) -> some View {
+        if let editing = sheet.account {
+            AccountFormView(
+                existingNames: viewModel.accounts
+                    .filter { $0.persistentModelID != editing.persistentModelID }
+                    .map(\.name),
+                accountToEdit: editing
+            )
+        } else {
+            NuevaCuentaHoja(estado: newAccountWizard, nombresExistentes: viewModel.accounts.map(\.name)) {
+                sheets.accountFormSheet = nil
+            }
+        }
     }
 }

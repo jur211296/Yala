@@ -60,6 +60,12 @@ final class GroupExpenseService {
 
     // MARK: - Expense CRUD
 
+    #if DEBUG
+    /// Seam de tests: el próximo guardado de un gasto nuevo falla, para medir que reintentar no deja dos. Se apaga solo
+    /// tras usarse; estático, así que resetéalo en `defer`.
+    static var _testFailNextExpenseSave = false
+    #endif
+
     /// Create an expense with its shares, enqueue sync, and bridge to personal transaction.
     /// M6: `accountForCurrentUser` se pasa al bridge para crear TX cuenta real Caso A.
     @discardableResult
@@ -107,6 +113,7 @@ final class GroupExpenseService {
         context.insert(expense)
 
         // Create shares
+        var insertedShares: [SplitShare] = []
         for share in shares {
             let splitShare = SplitShare(
                 expenseID: expense.id,
@@ -115,11 +122,23 @@ final class GroupExpenseService {
                 groupZoneID: group.cloudKitZoneID
             )
             context.insert(splitShare)
+            insertedShares.append(splitShare)
         }
 
+        // Si el guardado falla, el gasto y sus repartos se retiran del contexto (ticket
+        // `group-expense-retry-after-a-failed-save-duplicates-the-expense`): seguirían pendientes de insertar y el
+        // siguiente guardado —el del reintento del formulario— escribiría los dos gastos. Mismo molde que `createSettlement`.
         do {
+            #if DEBUG
+            if Self._testFailNextExpenseSave {
+                Self._testFailNextExpenseSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
             try context.save()
         } catch {
+            for share in insertedShares { context.delete(share) }
+            context.delete(expense)
             throw GroupExpenseServiceError.saveFailed(error)
         }
 
@@ -224,6 +243,162 @@ final class GroupExpenseService {
         }
     }
 
+    // MARK: - Pasar un registro personal a un grupo (2.3)
+
+    #if DEBUG
+    /// Seam de tests: el guardado final de la conversión falla después de que el puente haya escrito, para medir el
+    /// `rollback()` (`docs/aprendizajes-tecnicos.md`, «`context.rollback()` aborta la app…»). Estático: resetéalo en `defer`.
+    static var _testFailConversionSave = false
+    #endif
+
+    /// Si un registro se puede pasar a un grupo desde su editor (`PersonalToGroupConversionLogic`).
+    static func conversionVerdict(for transaction: TransactionItem) -> PersonalToGroupConversionLogic.Verdict {
+        guard !transaction.isDeleted, transaction.modelContext != nil else { return .notOffered }
+        let account = transaction.account
+        let hasGroupPointer = transaction.splitExpenseID != nil || transaction.splitSettlementID != nil
+            || transaction.splitGroupZoneID != nil
+        return PersonalToGroupConversionLogic.verdict(
+            PersonalToGroupConversionLogic.Record(
+                amount: transaction.amount,
+                categoryIsIncome: transaction.category?.isIncome,
+                hasGroupPointer: hasGroupPointer,
+                isDerivedGroupLeg: GroupSplitLinesBridgeLogic.isDerivedMarker(transaction.splitLinesRaw)
+                    || GroupCollectedLegLogic.isBridgeWrittenSaleLeg(
+                        adjustmentType: transaction.balanceAdjustmentType, splitLinesRaw: transaction.splitLinesRaw),
+                isTransfer: transaction.transferPairID != nil,
+                isBalanceAdjustment: transaction.balanceAdjustmentType != nil,
+                hasAccount: account != nil,
+                accountIsSystem: account?.isSystemAccount == true,
+                accountIsArchived: account?.isArchived == true,
+                accountCurrencyMatches: account?.currencyCode == transaction.currencyCode,
+                usesPersonalSplit: transaction.splitTotalAmount != nil || transaction.splitMyValue != nil,
+                isGroupPaymentRecord: transaction.approvedDraft?.sourceType == .groupSettlement,
+                isConservedFromDetach: GroupsDetachedBridgeLedger.claimsMovement(transaction)
+            ),
+            hasPrivateSession: SessionState.shared.hasPrivateSession
+        )
+    }
+
+    /// Pasa un gasto personal ya registrado a un grupo: crea el gasto (pagaste tú, con el importe, la moneda y la fecha
+    /// del registro) y el registro pasa a ser su pata real, como al enlazar un movimiento desde la Bandeja
+    /// (`DraftService.linkGroupExpenseDraft`, L13-15). El puente lo conserva (preserve+update: cuenta, nota, etiquetas,
+    /// necesidad y subcategoría intactas, importe y fecha iguales) y solo añade el «Préstamo a grupos» de lo que te deben.
+    /// No queda un segundo gasto en tus cuentas ni en el grupo.
+    ///
+    /// **Un solo guardado.** Lo pendiente del contexto se guarda ANTES de empezar, así que un fallo a mitad (del puente o
+    /// del guardado) se deshace con `rollback()` sin llevarse ediciones ajenas: no hay `await` entre ese guardado y el
+    /// `rollback()`. El registro queda como estaba y no queda un gasto a medias.
+    ///
+    /// **Un registro que ya apunta a un gasto no se vuelve a pasar**: falla sin tocar nada, sea el mismo grupo o no. El
+    /// doble toque lo corta antes el formulario (`GroupExpenseViewModel.save`, que no vuelve a llamar tras convertir);
+    /// aquí llega solo un registro enlazado por OTRO camino (otra ventana, la Bandeja), y devolver ese gasto como si fuera
+    /// el nuevo descartaría en silencio el reparto que la persona acaba de elegir.
+    ///
+    /// Sin borrador en la Bandeja al convertir: el puente corre con `withSkippedDraftCleanup`, como el enlace de L13-15.
+    /// Un registro sin categoría, con el gasto también sin ella, puede volver a pedirla en un re-puente posterior (una
+    /// edición del grupo, el otro dispositivo), igual que cualquier gasto de grupo sin categoría.
+    @discardableResult
+    func convertPersonalTransaction(
+        _ transaction: TransactionItem,
+        to group: SplitGroup,
+        description: String,
+        subcategoryName: String?,
+        splitType: String,
+        shares: [(memberID: String, amount: Double)]
+    ) throws -> SplitExpense {
+        let context = try requireContext()
+
+        // Antes de leer nada del registro: borrado con la revisión abierta (otro dispositivo), leerlo aborta en iOS 27.x.
+        guard !transaction.isDeleted, transaction.modelContext != nil else { throw GroupExpenseServiceError.notConvertible }
+        guard !group.isDeleted, group.modelContext != nil else { throw GroupExpenseServiceError.groupUnavailable }
+        guard Self.conversionVerdict(for: transaction) == .eligible,
+              let account = transaction.account else { throw GroupExpenseServiceError.notConvertible }
+
+        let amount = abs(transaction.amount)
+        guard amount > 0 else { throw GroupExpenseServiceError.invalidAmount }
+        guard !shares.isEmpty else { throw GroupExpenseServiceError.noShares }
+        try validateSharesSum(shares, amount: amount)
+        guard !group.isHiddenForAll, !group.isArchived else { throw GroupExpenseServiceError.groupUnavailable }
+        try validateCurrentUserCanWrite(in: group)
+        // El pagador es quien pasa el registro: el dinero salió de su cuenta.
+        guard let me = try Self.resolveCurrentUserMember(inZone: group.cloudKitZoneID, context: context),
+              me.isActive else { throw GroupExpenseServiceError.inactiveMember }
+        let myID = me.id.uuidString
+        try validateMembersAreSelectable(
+            in: group, memberIDs: Set(shares.map(\.memberID) + [myID]), additionalAllowedMemberIDs: [])
+        // Sin puente que pueda atenderlo, el gasto existiría sin su registro: se cuenta dos veces o ninguna.
+        guard GroupTransactionBridge.shared.isReady, GroupTransactionBridge.isDomainOpenForBridge() else {
+            throw GroupExpenseServiceError.bridgeUnavailable
+        }
+        // Una categoría de ingreso haría del gasto una venta, y el puente borraría el registro (Grupos B · card 8).
+        if let matched = GroupTransactionBridge.matchSubcategory(name: subcategoryName, context: context),
+           !matched.isAnySystem, matched.safeCategory.isIncome {
+            throw GroupExpenseServiceError.notConvertible
+        }
+
+        // Las categorías de sistema de Grupos («Préstamo a grupos»), sembradas ANTES de escribir: su siembra guarda el
+        // contexto entero, y la primera vez en un teléfono la hacía el puente a mitad de la conversión, dejando el gasto y
+        // el enlace en disco aunque el guardado final fallara (medido con `_testFailConversionSave`).
+        seedSystemGroupCategoriesIfNeeded(in: context)
+        if context.hasChanges {
+            do { try context.save() } catch { throw GroupExpenseServiceError.saveFailed(error) }
+        }
+
+        let expense = SplitExpense(
+            groupZoneID: group.cloudKitZoneID,
+            amount: amount,
+            currencyCode: transaction.currencyCode,
+            expenseDescription: description,
+            note: nil,
+            date: transaction.date,
+            paidByMemberID: myID,
+            splitType: splitType,
+            subcategoryName: subcategoryName
+        )
+        expense.lastEditedByMemberID = currentUserMemberID(in: group)
+        context.insert(expense)
+        for share in shares {
+            context.insert(SplitShare(
+                expenseID: expense.id, memberID: share.memberID, amount: share.amount, groupZoneID: group.cloudKitZoneID))
+        }
+        let expenseID = expense.id.uuidString
+        transaction.splitExpenseID = expenseID
+        transaction.splitGroupZoneID = group.cloudKitZoneID
+        transaction.splitTotalAmount = amount
+        transaction.splitType = splitType
+
+        do {
+            let attended = try GroupTransactionBridge.shared.withSkippedDraftCleanup {
+                try GroupTransactionBridge.shared.bridgeExpense(
+                    expense, in: group, accountForCurrentUser: account, isRemoteSync: false, shouldSave: false)
+            }
+            // El registro tiene que seguir siendo la pata real: si el puente lo hubiera retirado, guardar lo borraría.
+            guard attended, !transaction.isDeleted, transaction.splitExpenseID == expenseID,
+                  transaction.account?.persistentModelID == account.persistentModelID else {
+                context.rollback()
+                throw GroupExpenseServiceError.bridgeUnavailable
+            }
+            #if DEBUG
+            if Self._testFailConversionSave { throw CocoaError(.fileWriteUnknown) }
+            #endif
+            try context.save()
+        } catch let error as GroupExpenseServiceError {
+            throw error
+        } catch {
+            #if DEBUG
+            print("GroupExpenseService: Error: converting a personal record to a group expense: \(error)")
+            #endif
+            context.rollback()
+            throw GroupExpenseServiceError.saveFailed(error)
+        }
+
+        requestSyncAfterLocalSave()
+        SessionState.shared.incrementDataVersion()
+        WidgetDataCache.updateCache(context: context)
+        Task { await BudgetAlertService.shared.checkBudgetsAndNotify() }
+        return expense
+    }
+
     /// Delete an expense and its shares.
     func deleteExpense(_ expense: SplitExpense, in group: SplitGroup) throws {
         let context = try requireContext()
@@ -313,6 +488,13 @@ final class GroupExpenseService {
             in: group, memberA: debtorMemberID, memberB: creditorMemberID, currencyCode: currencyCode
         ) {
             do {
+                // Los otros de esa pareja y moneda (datos de antes de la regla) se funden en éste: quien añade pone el
+                // saldo de la pareja, y el formulario ya preguntó si reemplazar (ticket
+                // `groups-opening-balance-edit-can-duplicate-a-pair`, camino 2).
+                let legacyDuplicates = try openingBalancesSharingPair(
+                    with: existing, in: group,
+                    debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode
+                )
                 try updateOpeningBalance(
                     existing,
                     in: group,
@@ -320,7 +502,8 @@ final class GroupExpenseService {
                     creditorMemberID: creditorMemberID,
                     amount: amount,
                     currencyCode: currencyCode,
-                    date: date
+                    date: date,
+                    replacing: legacyDuplicates
                 )
                 return existing
             } catch GroupExpenseServiceError.expenseHasAssociatedSettlements {
@@ -357,6 +540,16 @@ final class GroupExpenseService {
         memberB: String,
         currencyCode: String
     ) throws -> SplitExpense? {
+        let (edges, byID) = try openingBalanceEdges(in: group)
+        return OpeningBalanceEdgeLogic.replaceable(
+            among: edges, memberA: memberA, memberB: memberB, currencyCode: currencyCode
+        ).flatMap { byID[$0.id] }
+    }
+
+    /// Los saldos iniciales del grupo resueltos a sus dos personas, del más antiguo al más nuevo.
+    private func openingBalanceEdges(
+        in group: SplitGroup
+    ) throws -> (edges: [OpeningBalanceEdgeLogic.Edge], byID: [UUID: SplitExpense]) {
         let context = try requireContext()
         let zoneID = group.cloudKitZoneID
         let existing = try context.fetch(FetchDescriptor<SplitExpense>(
@@ -374,14 +567,111 @@ final class GroupExpenseService {
                 currencyCode: expense.currencyCode
             ))
         }
-        return OpeningBalanceEdgeLogic.replaceable(
-            among: edges, memberA: memberA, memberB: memberB, currencyCode: currencyCode
-        ).flatMap { byID[$0.id] }
+        return (edges, byID)
+    }
+
+    /// Los OTROS saldos iniciales de la pareja y moneda en las que quedaría `expense` (en cualquier sentido), sin él.
+    private func openingBalancesSharingPair(
+        with expense: SplitExpense,
+        in group: SplitGroup,
+        debtorMemberID: String,
+        creditorMemberID: String,
+        currencyCode: String
+    ) throws -> [SplitExpense] {
+        let (edges, byID) = try openingBalanceEdges(in: group)
+        let pair: Set<String> = [debtorMemberID, creditorMemberID]
+        return edges
+            .filter {
+                $0.id != expense.id && $0.currencyCode == currencyCode
+                    && Set([$0.debtorMemberID, $0.creditorMemberID]) == pair
+            }
+            .compactMap { byID[$0.id] }
+    }
+
+    /// Los saldos iniciales que guardar ESTA edición reemplazaría, o `[]` (ticket
+    /// `groups-opening-balance-edit-can-duplicate-a-pair`). Editar un saldo y ponerle una pareja y moneda que ya tienen
+    /// otro dejaba dos que se sumaban; ahora el formulario lo pregunta con la misma pregunta que al añadir, y al confirmar
+    /// `updateOpeningBalance(replacing:)` deja uno solo. Si un pago confirmado no deja editar, `[]`: el guardado dirá eso.
+    /// Solo lee.
+    func openingBalancesThatEditingWouldReplace(
+        _ expense: SplitExpense,
+        in group: SplitGroup,
+        debtorMemberID: String,
+        creditorMemberID: String,
+        currencyCode: String
+    ) throws -> [SplitExpense] {
+        try validateGroupIsWritable(group)
+        try validateCurrentUserCanManageOpeningBalances(in: group)
+        guard debtorMemberID != creditorMemberID else { return [] }
+        let others = try openingBalancesSharingPair(
+            with: expense, in: group,
+            debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode
+        )
+        guard !others.isEmpty else { return [] }
+        let locked = try openingBalanceEditIsLocked(
+            expense, in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID
+        )
+        return locked ? [] : others
+    }
+
+    /// El saldo inicial que `setOpeningBalance` con estos datos EDITARÍA en vez de crear otro, o `nil` (lote 2.3 de Grupos,
+    /// 10-nov). El formulario lo pregunta antes de guardar: hasta entonces el reemplazo pasaba sin avisar. Sigue el mismo
+    /// camino que `setOpeningBalance`: el de esa pareja y moneda (`openingBalanceToReplace`), salvo que un pago confirmado
+    /// no deje editarlo (entonces el nuevo va aparte y no reemplaza nada). Solo lee.
+    func openingBalanceThatAddingWouldReplace(
+        in group: SplitGroup,
+        debtorMemberID: String,
+        creditorMemberID: String,
+        currencyCode: String
+    ) throws -> SplitExpense? {
+        // Las mismas comprobaciones que `setOpeningBalance` hace antes de mirar nada: en un grupo congelado o sin permiso,
+        // el aviso de por qué no se puede, no la pregunta.
+        try validateGroupIsWritable(group)
+        try validateCurrentUserCanManageOpeningBalances(in: group)
+        guard debtorMemberID != creditorMemberID,
+              let existing = try openingBalanceToReplace(
+                in: group, memberA: debtorMemberID, memberB: creditorMemberID, currencyCode: currencyCode
+              ) else { return nil }
+        let locked = try openingBalanceEditIsLocked(
+            existing, in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID
+        )
+        return locked ? nil : existing
+    }
+
+    /// Quién debe en un saldo inicial: su única share. `nil` si no se puede leer.
+    func openingBalanceDebtorMemberID(of expense: SplitExpense) -> String? {
+        do {
+            return try fetchShares(for: expense).first?.memberID
+        } catch {
+            #if DEBUG
+            print("GroupExpenseService: Error: no se pudo leer el deudor del saldo inicial: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    /// El guard de `updateOpeningBalance`, compartido con la pregunta de reemplazo para que no diverjan: sobre la UNIÓN del
+    /// par ORIGINAL (lo que se va a mutar) y el par NUEVO.
+    private func openingBalanceEditIsLocked(
+        _ expense: SplitExpense,
+        in group: SplitGroup,
+        debtorMemberID: String,
+        creditorMemberID: String
+    ) throws -> Bool {
+        let oldEdgeMembers = Set(try fetchShares(for: expense).map(\.memberID) + [expense.paidByMemberID])
+        let guardMembers = oldEdgeMembers.union([debtorMemberID, creditorMemberID])
+        return try confirmedSettlementsBlock(forMembers: guardMembers, in: group)
     }
 
     /// Actualiza un saldo inicial existente (el dueño o un admin). Guard targeted: bloquea si una
     /// liquidación confirmada involucra al deudor o al acreedor de esta arista.
     /// `date` es la fecha del saldo (card t3fq): editarlo ya no lo devuelve a `group.createdAt`.
+    ///
+    /// **Uno por pareja y moneda también al editar** (ticket `groups-opening-balance-edit-can-duplicate-a-pair`): si la
+    /// pareja y moneda que quedan ya tienen otro saldo, solo se guarda si quien llama lo pasa en `replacing` (la persona
+    /// confirmó reemplazarlo; `openingBalancesThatEditingWouldReplace` dice cuáles). Entonces se guarda la edición y se
+    /// borran los otros, en ese orden: si el borrado fallara, quedan los dos visibles, no se pierde ninguno. Sin confirmar,
+    /// `openingBalancePairTaken` y no se toca nada.
     func updateOpeningBalance(
         _ expense: SplitExpense,
         in group: SplitGroup,
@@ -389,7 +679,8 @@ final class GroupExpenseService {
         creditorMemberID: String,
         amount: Double,
         currencyCode: String,
-        date: Date
+        date: Date,
+        replacing confirmedReplacements: [SplitExpense] = []
     ) throws {
         // Card jqgy: el freeze antes que el permiso y que el guard de liquidaciones (ver `setOpeningBalance`).
         try validateGroupIsWritable(group)
@@ -398,10 +689,19 @@ final class GroupExpenseService {
         // Guard sobre la UNIÓN del par ORIGINAL (lo que se va a mutar/borrar) y el par NUEVO:
         // editar para alejarse de un par ya saldado corromperia ese neto histórico tanto como
         // editar hacia él. (removeOpeningBalance solo necesita el par original.)
-        let oldEdgeMembers = Set(try fetchShares(for: expense).map(\.memberID) + [expense.paidByMemberID])
-        let guardMembers = oldEdgeMembers.union([debtorMemberID, creditorMemberID])
-        guard try !confirmedSettlementsBlock(forMembers: guardMembers, in: group) else {
+        guard try !openingBalanceEditIsLocked(
+            expense, in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID
+        ) else {
             throw GroupExpenseServiceError.expenseHasAssociatedSettlements
+        }
+        // Se relee aquí, no se fía de la lista de quien llama: lo que se borra es lo que hay ahora.
+        let sharingPair = try openingBalancesSharingPair(
+            with: expense, in: group,
+            debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode
+        )
+        let confirmedIDs = Set(confirmedReplacements.map(\.id))
+        guard sharingPair.allSatisfy({ confirmedIDs.contains($0.id) }) else {
+            throw GroupExpenseServiceError.openingBalancePairTaken
         }
 
         try updateExpense(
@@ -418,6 +718,12 @@ final class GroupExpenseService {
             shares: [(memberID: debtorMemberID, amount: amount)],
             accountForCurrentUser: nil
         )
+
+        guard !sharingPair.isEmpty else { return }
+        let context = try requireContext()
+        for replaced in sharingPair {
+            try performExpenseDeletion(replaced, in: group, context: context)
+        }
     }
 
     /// Elimina un saldo inicial existente (el dueño o un admin). Guard targeted (ver `updateOpeningBalance`).
@@ -469,11 +775,25 @@ final class GroupExpenseService {
 
     // MARK: - Settlement CRUD
 
+    #if DEBUG
+    /// Seam de tests: el próximo guardado de un pago nuevo falla, para medir que reintentar no deja dos. Se apaga solo
+    /// tras usarse; estático, así que resetéalo en `defer`.
+    static var _testFailNextSettlementSave = false
+    /// Seam de tests: el próximo guardado de `confirmSettlement` falla. Se apaga solo tras usarse; resetéalo en `defer`.
+    static var _testFailNextConfirmSave = false
+    #endif
+
     /// Create a settlement (payment from one member to another).
     @discardableResult
     /// Crea un settlement. A0-Bridge: si `accountForCurrentUser` proveído (Caso C proactivo
     /// con cuenta seleccionada en form) Y settlement nace con `isConfirmed=true`,
     /// el bridge se invoca al instante. Sino, el bridge se dispara en `confirmSettlement`.
+    ///
+    /// `confirmed: true` (ticket `settlement-retry-after-a-failed-confirmation-duplicates-the-payment`): «Apuntar pago»
+    /// nace confirmado en un solo guardado. Hasta el 2026-11-10 creaba y luego confirmaba con otro guardado; si fallaba el
+    /// segundo, la hoja dejaba reintentar con el pago ya creado y quedaban dos. Si el guardado falla, el pago se retira
+    /// del contexto: sin eso seguiría pendiente de insertar y el siguiente guardado (el del reintento) lo escribiría junto
+    /// al nuevo.
     func createSettlement(
         in group: SplitGroup,
         fromMemberID: String,
@@ -482,7 +802,8 @@ final class GroupExpenseService {
         currencyCode: String,
         note: String?,
         date: Date,
-        accountForCurrentUser: Account? = nil
+        accountForCurrentUser: Account? = nil,
+        confirmed: Bool = false
     ) throws -> SplitSettlement {
         let context = try requireContext()
 
@@ -502,11 +823,19 @@ final class GroupExpenseService {
         // Quien registra la liquidación = el usuario actual (autoexclusión del eco Caso D: registro
         // "X me pagó" y no me llega "X te pagó"). La atribución "X te pagó" sigue siendo fromMemberID.
         settlement.recordedByMemberID = currentUserMemberID(in: group)
+        settlement.isConfirmed = confirmed
         context.insert(settlement)
 
         do {
+            #if DEBUG
+            if Self._testFailNextSettlementSave {
+                Self._testFailNextSettlementSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
             try context.save()
         } catch {
+            context.delete(settlement)
             throw GroupExpenseServiceError.saveFailed(error)
         }
 
@@ -540,11 +869,22 @@ final class GroupExpenseService {
     ) throws {
         let context = try requireContext()
         try validateCurrentUserCanWrite(in: group)
+        let wasConfirmed = settlement.isConfirmed
         settlement.isConfirmed = true
 
+        // Si el guardado falla, la marca vuelve a como estaba (ticket
+        // `confirming-a-settlement-whose-save-fails-leaves-it-confirmed-without-bridge`): sin esto, el siguiente guardado
+        // de cualquier otra cosa escribía el pago confirmado sin haber pasado por el puente, y sin su movimiento personal.
         do {
+            #if DEBUG
+            if Self._testFailNextConfirmSave {
+                Self._testFailNextConfirmSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
             try context.save()
         } catch {
+            settlement.isConfirmed = wasConfirmed
             throw GroupExpenseServiceError.saveFailed(error)
         }
 
@@ -900,6 +1240,14 @@ enum GroupExpenseServiceError: LocalizedError {
     case invalidOpeningBalanceMembers
     /// G6-3: el grupo se migró a la nube de Yala y está congelado en este device — hay que volver a entrar.
     case movedToBackend
+    /// El registro ya no se puede pasar a un grupo (ya es de otro grupo, cambió o dejó de ser un gasto personal).
+    case notConvertible
+    /// El grupo se eliminó o se archivó con la revisión abierta.
+    case groupUnavailable
+    /// El puente no puede atender el gasto ahora (Grupos cerrado en este dispositivo, o tu miembro aún sin resolver).
+    case bridgeUnavailable
+    /// Editar un saldo inicial lo llevaría a una pareja y moneda que ya tienen otro, y nadie confirmó reemplazarlo.
+    case openingBalancePairTaken
     case saveFailed(Error)
 
     /// Lo que ve la persona. Los casos de programación (contexto, importes, repartos) y el fallo al
@@ -931,6 +1279,8 @@ enum GroupExpenseServiceError: LocalizedError {
             return L10n.Groups.OpeningBalance.errorSameMember
         case .movedToBackend:
             return L10n.Groups.Errors.movedToBackend
+        case .notConvertible, .groupUnavailable, .bridgeUnavailable, .openingBalancePairTaken:
+            return L10n.Groups.Errors.actionFailed
         case .saveFailed:
             return L10n.Groups.Errors.actionFailed
         }

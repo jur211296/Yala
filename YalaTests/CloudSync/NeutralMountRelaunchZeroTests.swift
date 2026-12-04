@@ -341,7 +341,10 @@ struct NeutralMountWiringTests {
     func personalConfiguration_asksThePredicate() throws {
         let src = try Self.source("Yala/Utils/SwiftDataConfiguration.swift")
         let config = try Self.body(of: "static var personalConfiguration: ModelConfiguration {", in: src)
-        #expect(config.contains("freshInstall: isFreshInstallForNeutralMount()"), """
+        // Desde la card zlbn el predicado se lee una vez (`let freshInstall`) y lo usan el neutro de la instalación nueva y
+        // la decisión.
+        #expect(config.contains("let freshInstall = isFreshInstallForNeutralMount()")
+                && config.contains("freshInstall: freshInstall,"), """
             La decisión tiene que recibir el predicado REAL. Cablearlo a `false` deja la quinta salida como
             código muerto con sus tablas en verde; cablearlo a `true` monta neutro a TODO el parque.
             """)
@@ -398,9 +401,10 @@ struct NeutralMountWiringTests {
         // `leaveWelcome`, nunca invocado a pelo. `onSelectGroupsOrganizer()` (G3) es el más reciente y el
         // único que además pasa por una PUERTA antes del portal — que la puerta exista no lo exime: sin
         // esta fila, cablear la card de crear directo al callback saldría del cover sin declarar destino.
+        // Bienvenida 2.3: el organizador lleva su camino y su proveedor, y el acceso único de la vitrina es la séptima.
         for exit in ["onSelectPrivateAccount()", "onSelectCloudAccount()", "onSelectExistingOption(option)",
                      "onBeaconRoutesToCloudSignIn(provider)", "onSelectBranch(",
-                     "onSelectGroupsOrganizer()"] {
+                     "onSelectGroupsOrganizer(", "onSelectUnifiedAccess(provider)"] {
             let occurrences = code.components(separatedBy: exit).count - 1
             #expect(occurrences >= 1, "salida no encontrada: \(exit) (¿renombrada?)")
             for range in code.ranges(of: exit) {

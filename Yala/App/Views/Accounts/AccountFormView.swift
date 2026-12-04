@@ -17,6 +17,8 @@ struct AccountFormView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(EntityDeletionService.self) private var deletionService
     @Environment(SessionState.self) private var sessionState
+    /// «Sumar en Tu dinero hoy» vive en una preferencia sincronizada, no en la cuenta (2026-11-16).
+    @Environment(AppPreferences.self) private var appPreferences
 
     @State private var viewModel: AccountFormViewModel
     @State private var showBalanceCalculator: Bool = false
@@ -49,6 +51,10 @@ struct AccountFormView: View {
     /// hoja saca su contenido de este estado (`swiftui-ds.md`, hojas vacías).
     @State private var lineOfferTarget: AccountLineOfferTarget?
     @FocusState private var focusedField: Field?
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var balanceSelection: TextSelection?
+    /// El cursor del límite: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var creditLimitSelection: TextSelection?
     /// Crear abre a media altura (ticket `account-form-as-medium-detent-sheet`) y se puede tirar hacia arriba; editar abre
     /// a pantalla completa (S30, Jürgen 2026-10-30): ahí se revisa todo lo de la cuenta, no un solo campo.
     @State private var selectedDetent: PresentationDetent
@@ -60,11 +66,15 @@ struct AccountFormView: View {
     @State private var lineBeingRemoved: UUID?
     @Environment(\.usesLargeSheets) private var usesLargeSheets
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    /// Abierto con «Usar formulario» desde el asistente de «Nueva cuenta» (encargo del 18-nov): llega grande, como el
+    /// asistente, y con lo respondido pregunta antes de descartar aunque no se haya tocado nada aquí.
+    private let openedFromWizard: Bool
+    private let hasPrefill: Bool
 
     /// Editar abre grande (S30). Al crear, con un tamaño de texto de accesibilidad, media altura enseña un solo campo: la
     /// hoja también abre grande.
     private var sheetDetents: Set<PresentationDetent> {
-        viewModel.isEditing || dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large]
+        viewModel.isEditing || openedFromWizard || dynamicTypeSize.isAccessibilitySize ? [.large] : [.medium, .large]
     }
 
     /// Grande si el usuario la arrastró o si no hay medium que mostrar: la ventana ancha
@@ -75,20 +85,44 @@ struct AccountFormView: View {
     }
 
     private enum Field {
-        case name, accountNumber, balance
+        case name, accountNumber, balance, creditLimit
     }
 
-    init(existingNames: [String], accountToEdit: Account? = nil) {
-        _selectedDetent = State(initialValue: accountToEdit == nil ? .medium : .large)
+    init(
+        existingNames: [String],
+        accountToEdit: Account? = nil,
+        prefill: AccountFormPrefill? = nil,
+        openedFromWizard: Bool = false
+    ) {
+        self.openedFromWizard = openedFromWizard
+        hasPrefill = prefill != nil && accountToEdit == nil
+        _selectedDetent = State(initialValue: accountToEdit == nil && !openedFromWizard ? .medium : .large)
         // Mira antes de leer: quien presenta el formulario puede volver a crearlo con la cuenta ya eliminada mientras se
         // cierra (manda el `@State` de la primera vez, pero el ViewModel se construye igual y lee la cuenta), y en iOS
         // 27.x leer un modelo borrado aborta (card 1w89). Esa construcción se descarta: da igual que sea un alta.
         let readableAccount = accountToEdit.flatMap { !$0.isDeleted && $0.modelContext != nil ? $0 : nil }
-        _viewModel = State(
-            initialValue: AccountFormViewModel(
-                accountToEdit: readableAccount,
-                existingNames: existingNames
-            ))
+        let model = AccountFormViewModel(accountToEdit: readableAccount, existingNames: existingNames)
+        if let prefill, readableAccount == nil { Self.apply(prefill, to: model) }
+        _viewModel = State(initialValue: model)
+    }
+
+    /// Lo respondido en el asistente, en los campos del formulario. Va antes del contexto: la foto de partida
+    /// (`hasUnsavedChanges`) lo incluye, y por eso la X pregunta con `hasPrefill`.
+    private static func apply(_ prefill: AccountFormPrefill, to model: AccountFormViewModel) {
+        model.name = prefill.name
+        model.selectedType = prefill.kind.accountType
+        model.selectedColorHex = prefill.kind.colorHex
+        model.customColor = Color(hex: prefill.kind.colorHex)
+        if let currency = CurrencyCode(rawValue: prefill.currencyCode) { model.selectedCurrency = currency }
+        if let magnitude = prefill.balanceMagnitude {
+            model.isPositive = !prefill.balanceIsNegative
+            model.balanceText = AmountInputHelper.formatWithGrouping(magnitude)
+        }
+        guard prefill.kind.isCard else { return }
+        model.creditCardStatementDay = prefill.statementDay
+        if let paymentDay = prefill.paymentDay { model.creditCardPaymentDay = paymentDay }
+        model.creditCardPaymentReminder = prefill.paymentDay != nil && prefill.reminderDaysBefore != nil
+        model.creditCardReminderDaysBefore = prefill.reminderDaysBefore ?? 0
     }
 
     // MARK: Body
@@ -183,13 +217,16 @@ struct AccountFormView: View {
             }
             .onChange(of: viewModel.selectedType) {
                 calcFieldState.reset()
+                viewModel.followTypeForCountsInMoney()
             }
             .onAppear {
-                // Antes del contexto: decide qué pide el campo del saldo al abrir una cuenta ya creada (L7-6).
+                // Antes del contexto: decide qué pide el campo del saldo al abrir una cuenta ya creada (L7-6), y el
+                // interruptor de «Tu dinero hoy», que entra en la foto de partida del formulario.
                 viewModel.editsTodayBalance = !sessionState.isExpensesOnlyMode
+                viewModel.loadCountsInMoney(overrides: PanelMoneyScopeLogic.decode(appPreferences.panelMoneyAccountOverrides))
                 viewModel.setContext(modelContext)
-                // Auto-focus name field for new accounts
-                if !viewModel.isEditing {
+                // Auto-focus name field for new accounts (no con lo respondido en el asistente: ya trae nombre)
+                if !viewModel.isEditing && !hasPrefill {
                     Task {
                         try? await Task.sleep(for: .milliseconds(500))
                         focusedField = .name
@@ -198,6 +235,9 @@ struct AccountFormView: View {
             }
         }
         .yalaSheetDetents(sheetDetents, selection: $selectedDetent)
+        // Tamaño de página, como Ajustes: en el iPad la ficha dejaba de ser una hoja centrada de media pantalla
+        // (decisión 7 de la revisión 2.3). En el iPhone es la hoja de siempre.
+        .presentationSizing(.page)
         .presentationDragIndicator(.visible)
         .modifier(AccountRemovalPresentation(
             target: $removalTarget,
@@ -222,7 +262,8 @@ struct AccountFormView: View {
                 Button(L10n.Common.understood, role: .cancel) {}
             },
             message: {
-                Text(L10n.Common.saveError)
+                // No «no se guardó»: parte de lo escrito puede verse ya en el resto de la app (decisión A del 2026-11-05).
+                Text(L10n.Account.saveErrorPartial)
             }
         )
         .modifier(SecondaryCurrencySuggestionAlert(
@@ -308,7 +349,7 @@ struct AccountFormView: View {
         // dejaría la cuenta en un estado que ninguna pantalla sabe leer. Y con algo escrito, el gesto de
         // cerrar pregunta antes de tirarlo, como la X (L7-5).
         // Con la cuenta ya creada (la pregunta de otra divisa) no queda nada que descartar.
-        .onSheetDismissAttempt(isActive: !isOfferingLine && (viewModel.isConvertingCurrency || viewModel.hasUnsavedChanges)) {
+        .onSheetDismissAttempt(isActive: !isOfferingLine && (viewModel.isConvertingCurrency || hasDiscardableChanges)) {
             guard !viewModel.isConvertingCurrency else { return }
             showDiscardChangesAlert = true
         }
@@ -320,6 +361,11 @@ struct AccountFormView: View {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
                         generalSection
+                        // Reglas de captura (parte 2 de la cuenta sola al leer): junto al número de cuenta, que también
+                        // elige la cuenta al leer.
+                        if viewModel.showsCaptureRules {
+                            CuentaSolaReglasSection(viewModel: viewModel)
+                        }
                         ContextualGuideBanner.accountForm(accountType: viewModel.selectedType)
                         currencySection
                         // Tarjeta con varias divisas: una línea dice de qué tarjeta es; una tarjeta de crédito (o una
@@ -380,14 +426,21 @@ struct AccountFormView: View {
                     }
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.vertical, DS.Spacing.xxl)
+                    // A tamaño de página (abajo, `presentationSizing`), el formulario a 700 pt y centrado.
+                    .readableColumn()
                     .dismissKeyboardOnTap()
                 }
                 .scrollDismissesKeyboard(.interactively)
     }
 
+    /// Algo escrito aquí, o lo respondido en el asistente: cerrar lo tiraría.
+    private var hasDiscardableChanges: Bool {
+        hasPrefill || viewModel.hasUnsavedChanges
+    }
+
     /// La X: con algo escrito pregunta «¿Descartar cambios?», como la Bandeja y Categorías (L7-5).
     private func requestClose() {
-        if !isOfferingLine && viewModel.hasUnsavedChanges {
+        if !isOfferingLine && hasDiscardableChanges {
             focusedField = nil
             showDiscardChangesAlert = true
         } else {
@@ -525,7 +578,20 @@ struct AccountFormView: View {
                         .keyboardType(.numbersAndPunctuation)
                         .focused($focusedField, equals: .accountNumber)
                 }
-                .padding()
+                .padding(.horizontal)
+                .padding(.top)
+                .padding(.bottom, DS.Spacing.xs)
+
+                // Para qué sirve el número aquí: sus últimos 4 eligen la cuenta al leer capturas y avisos
+                // (`CuentaSolaAlLeer`, 2026-11-20).
+                Text(L10n.CuentaSolaAlLeer.Account.numberHelp)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal)
+                    .padding(.bottom)
+                    .accessibilityIdentifier("account_number_help")
             }
         }
     }
@@ -760,7 +826,10 @@ struct AccountFormView: View {
                         Spacer()
                         Text(formatAmount(finalBalance, currency: viewModel.selectedCurrency))
                             .font(DS.Typography.headline)
-                            .foregroundStyle(finalBalance >= 0 ? Color.primary : DS.Semantic.errorForeground)
+                            .foregroundStyle(
+                                finalBalance >= 0 || CurrencyFormattingHelper.isShownAsZero(finalBalance)
+                                    ? Color.primary : DS.Semantic.errorForeground
+                            )
                     }
                     .padding()
                 }
@@ -840,15 +909,24 @@ struct AccountFormView: View {
     private var actionsSection: some View {
         SectionBox(title: L10n.Common.actions) {
             VStack(spacing: DS.Spacing.none) {
-                Toggle(isOn: $viewModel.excludeFromStatistics) {
-                    Text(L10n.Account.excludeFromStats)
+                // Con la cuenta archivada «Excluir» no haría nada: no suma en el saldo y su historial se ve igual
+                // (`AccountScopeLogic`, decisión 6 de 2.3). El valor guardado se conserva y vuelve a mandar al desarchivar.
+                if viewModel.showsCountsInMoneyToggle {
+                    countsInMoneyToggle
+
+                    SubsectionDivider()
                 }
-                .onChange(of: viewModel.excludeFromStatistics) { _, excluded in viewModel.excludeChanged(to: excluded) }
-                .accessibilityIdentifier("account_exclude_stats_toggle")
 
-                .padding()
+                if !viewModel.isArchived {
+                    Toggle(isOn: $viewModel.excludeFromStatistics) {
+                        Text(L10n.Account.excludeFromStats)
+                    }
+                    .accessibilityIdentifier("account_exclude_stats_toggle")
 
-                SubsectionDivider()
+                    .padding()
+
+                    SubsectionDivider()
+                }
 
                 Toggle(isOn: $viewModel.isArchived) {
                     Text(L10n.Account.archive)
@@ -858,17 +936,17 @@ struct AccountFormView: View {
 
                 .padding()
 
-                // Avisar sin confirmar: archivar no borra nada, cambia qué suma y qué se ve en
-                // Registros. El texto dice dónde se deshace: el toggle de arriba, en esta tarjeta.
-                if viewModel.showsArchiveExclusionNotice {
-                    Text(L10n.Account.archiveExcludedNotice)
+                // Avisar sin confirmar: archivar no borra nada; saca la cuenta del saldo, de las cuentas del Panel y del
+                // registro, y sus gastos e ingresos siguen contando.
+                if viewModel.showsArchiveKeepsHistoryNotice {
+                    Text(L10n.Account.archiveKeepsHistoryNotice)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal)
                         .padding(.bottom)
-                        .accessibilityIdentifier("account_archive_excluded_notice")
+                        .accessibilityIdentifier("account_archive_keeps_history_notice")
                 }
 
                 if viewModel.isEditing {
@@ -910,7 +988,7 @@ struct AccountFormView: View {
                             .accessibilityHidden(true)
                     }
 
-                    TextField("", text: $viewModel.balanceText)
+                    TextField("", text: $viewModel.balanceText, selection: $balanceSelection)
                         .keyboardType(.decimalPad)
                         .multilineTextAlignment(.trailing)
                         .font(DS.Typography.largeTitle)
@@ -919,6 +997,7 @@ struct AccountFormView: View {
                 }
                 .onChange(of: focusedField) { _, newField in
                     let isFocused = newField == .balance
+                    if !isFocused { balanceSelection = nil }
                     // When field gains focus, clear placeholder values
                     if isFocused
                         && (viewModel.balanceText == "0" || viewModel.balanceText == "0.00" || viewModel.balanceText == "0,00")
@@ -932,10 +1011,11 @@ struct AccountFormView: View {
                     }
                 }
                 .onChange(of: viewModel.balanceText) { _, newValue in
-                    let filtered = AmountInputHelper.filterAmountInput(newValue)
-                    if filtered != newValue {
-                        viewModel.balanceText = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                        newValue, selection: balanceSelection) else { return }
+                    viewModel.balanceText = reformatted.text
+                    if focusedField == .balance { balanceSelection = reformatted.selection }
                 }
             }
         }
@@ -1034,18 +1114,36 @@ struct AccountFormView: View {
                 .accessibilityIdentifier("account_more_options")
 
                 if showsMoreOptions {
+                    if viewModel.showsCountsInMoneyToggle {
+                        SubsectionDivider()
+                        countsInMoneyToggle
+                    }
                     SubsectionDivider()
                     Toggle(isOn: $viewModel.excludeFromStatistics) {
                         Text(L10n.Account.excludeFromStats)
-                    }
-                    .onChange(of: viewModel.excludeFromStatistics) { _, excluded in
-                        viewModel.excludeChanged(to: excluded)
                     }
                     .accessibilityIdentifier("account_exclude_stats_toggle")
                     .padding()
                 }
             }
         }
+    }
+
+    /// «Sumar en Tu dinero hoy»: si la cuenta cuenta como dinero para usar en la cifra chica del Panel. Por defecto
+    /// encendido, salvo en tarjetas de crédito (`PanelMoneyScopeLogic.countsByDefault`).
+    private var countsInMoneyToggle: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Toggle(isOn: $viewModel.countsInMoney) {
+                Text(L10n.SaldoPanel.countsToggle)
+            }
+            .accessibilityIdentifier("account_counts_in_money_toggle")
+            Text(L10n.SaldoPanel.countsHint)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding()
     }
 
     // MARK: - Editar el saldo (L7-6)
@@ -1273,6 +1371,10 @@ struct AccountFormView: View {
                         .padding(.horizontal)
                         .padding(.bottom)
                         .accessibilityIdentifier("account_cc_cycle_footer")
+
+                    SubsectionDivider()
+
+                    creditLimitRow
                 }
             }
 
@@ -1319,6 +1421,48 @@ struct AccountFormView: View {
         }
     }
 
+    /// El límite de la tarjeta (opcional, decisión de Jürgen del 22-nov-2026): con él, la hoja de la cuenta dice «X % usado ·
+    /// disponible de N». En la divisa de la cuenta, que va al lado del número.
+    private var creditLimitRow: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            AdaptiveRowStack(spacing: DS.Spacing.md) {
+                Text(L10n.LimiteTarjeta.campo)
+                    .foregroundStyle(.primary)
+            } trailing: {
+                HStack(spacing: DS.Spacing.xs) {
+                    TextField(L10n.LimiteTarjeta.opcional, text: $viewModel.creditLimitText, selection: $creditLimitSelection)
+                        .amountKeyboard()
+                        .multilineTextAlignment(dynamicTypeSize.isAccessibilitySize ? .leading : .trailing)
+                        .focused($focusedField, equals: .creditLimit)
+                        .accessibilityLabel(L10n.LimiteTarjeta.campo)
+                        .accessibilityIdentifier("account_cc_credit_limit")
+                    Text(viewModel.selectedCurrency.rawValue)
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
+                }
+            }
+            Text(L10n.LimiteTarjeta.pie)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("account_cc_credit_limit_footer")
+        }
+        .padding()
+        .onChange(of: viewModel.creditLimitText) { _, newValue in
+            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+            guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                newValue, selection: creditLimitSelection) else { return }
+            viewModel.creditLimitText = reformatted.text
+            if focusedField == .creditLimit { creditLimitSelection = reformatted.selection }
+        }
+        .onChange(of: focusedField) { old, new in
+            if new != .creditLimit { creditLimitSelection = nil }
+            // Al salir del campo, el número con sus separadores; un 0 se lee como «sin límite» y se vacía.
+            guard old == .creditLimit, new != .creditLimit else { return }
+            viewModel.creditLimitText = LimiteTarjetaLogica.texto(LimiteTarjetaLogica.desdeTexto(viewModel.creditLimitText))
+        }
+    }
+
     /// «Lo que gastes hasta el 15 lo pagas el 5 del mes siguiente.», o qué da el día de corte si no lo hay.
     private var cycleFooter: String {
         guard let statementDay = viewModel.creditCardStatementDay else {
@@ -1347,39 +1491,38 @@ struct AccountFormView: View {
         }
     }
 
-    // MARK: - Static Formatters
-
-    private static let currencyFormatter: NumberFormatter = {
-        let f = NumberFormatter()
-        f.numberStyle = .currency
-        f.maximumFractionDigits = 2
-        return f
-    }()
-
     // MARK: Helpers
 
+    /// El formato de moneda de la app («S/ -1,626.50»), el mismo que la hoja de la cuenta: con el `NumberFormatter` del
+    /// sistema el mismo saldo salía «-S/ 1626.50» aquí y «S/ -1,626.50» en la hoja (barrido antes de la build 7).
     private func formatAmount(_ amount: Double, currency: CurrencyCode) -> String {
-        Self.currencyFormatter.currencyCode = currency.rawValue
-        return Self.currencyFormatter.string(from: NSNumber(value: amount)) ?? "0.00"
+        appPreferences.currency(amount, currencyCode: currency.rawValue)
     }
 
+    /// La diferencia de un ajuste, siempre con su signo: «S/ +200.00» o «S/ -200.00» (sin signo si se pinta como cero).
     private func formatAdjustment(_ amount: Double, currency: CurrencyCode) -> String {
-        let sign = amount >= 0 ? "+" : ""
-        Self.currencyFormatter.currencyCode = currency.rawValue
-        let formatted = Self.currencyFormatter.string(from: NSNumber(value: amount)) ?? "0.00"
-        return sign + formatted
+        appPreferences.currency(amount, currencyCode: currency.rawValue, forceSign: true)
     }
 
     // MARK: Guardado
 
     private func saveAccount() {
         if viewModel.saveAccount(context: modelContext) {
+            persistCountsInMoney()
             DS.Haptic.success()
             if viewModel.secondaryCurrencySuggestion == nil {
                 closeOrOfferLine()
             }
             // else: alert will show and dismiss after user responds
         }
+    }
+
+    /// Tras guardar bien: «Sumar en Tu dinero hoy» va a su preferencia, con el `shortcutID` de la cuenta guardada (la
+    /// nueva ya lo tiene). Solo si el formulario lo enseñaba: en una archivada o excluida no hay nada que guardar.
+    private func persistCountsInMoney() {
+        guard let saved = viewModel.createdAccount ?? viewModel.accountToEdit else { return }
+        let next = viewModel.moneyOverridesAfterSave(for: saved, stored: appPreferences.panelMoneyAccountOverrides)
+        if next != appPreferences.panelMoneyAccountOverrides { appPreferences.panelMoneyAccountOverrides = next }
     }
 
     /// Tras guardar: si se acaba de crear una cuenta que puede tener líneas, la hoja pregunta por otra divisa
@@ -1414,6 +1557,7 @@ struct AccountFormView: View {
     ) {
         Task {
             if await viewModel.confirmCurrencyConversion(pending, context: modelContext) {
+                persistCountsInMoney()
                 if viewModel.secondaryCurrencySuggestion == nil {
                     dismiss()
                 }

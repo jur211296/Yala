@@ -2,7 +2,13 @@
 //  TransactionSaveFeedbackLogic.swift
 //  Yala
 //
-//  Qué ve la persona al guardar un registro (UX 2.2 · L2-5, decidido por Jürgen el 14-oct y cerrado el 21-oct).
+//  Qué ve la persona al guardar un registro. Desde el 2026-11-23 (decisión de Jürgen: «la pantalla de éxito aparece
+//  siempre al guardar un registro nuevo, sin excepciones») un registro nuevo enseña siempre la pantalla completa.
+//  Antes (UX 2.2 · L2-5, 14/21-oct) solo los tres primeros; desde el cuarto el formulario se cerraba con el aviso breve,
+//  y en la 2.3 se leyó como «la pantalla de éxito ya no sale».
+//  «Hacer recurrente» desde el «···» de Nuevo registro también enseña la pantalla completa (decisión de Jürgen del
+//  2026-11-23); el aviso breve «Guardado · se repetirá cada mes» queda para una edición y para la oferta de la propia
+//  pantalla de éxito, que ya se vio.
 //
 
 import Foundation
@@ -12,20 +18,22 @@ nonisolated enum TransactionSaveFeedbackLogic {
     enum Feedback: Equatable {
         /// La pantalla completa «¡Listo!» con el detalle.
         case fullScreen
-        /// El formulario se cierra y sale «Gasto guardado · S/ 12.00» con «Editar» y «Deshacer».
-        case savedNotice
         /// El formulario se cierra y sale «Cambios guardados».
         case editedNotice
+        /// El formulario se cierra y sale «Guardado · se repetirá cada mes» (o semana, o año).
+        case recurringNotice
     }
 
-    /// Registros con pantalla completa: los tres primeros.
-    static let fullScreenRecords = 3
+    /// - Parameter isEdit: se guardó una edición de un registro que ya existía.
+    static func feedback(isEdit: Bool) -> Feedback {
+        isEdit ? .editedNotice : .fullScreen
+    }
 
+    /// Lo que ve la persona tras «Hacer recurrente».
     /// - Parameters:
-    ///   - isEdit: se guardó una edición de un registro que ya existía.
-    ///   - savedCountAfterSave: `transactionsSavedCount` contando el que se acaba de guardar.
-    static func feedback(isEdit: Bool, savedCountAfterSave: Int) -> Feedback {
-        if isEdit { return .editedNotice }
-        return savedCountAfterSave <= fullScreenRecords ? .fullScreen : .savedNotice
+    ///   - isEdit: el registro ya existía antes de este guardado.
+    ///   - successScreenShown: se pidió desde la oferta «Recurrente» de la pantalla de éxito, que ya está a la vista.
+    static func recurringFeedback(isEdit: Bool, successScreenShown: Bool) -> Feedback {
+        (isEdit || successScreenShown) ? .recurringNotice : .fullScreen
     }
 }

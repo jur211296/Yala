@@ -10,6 +10,7 @@ import SwiftUI
 struct DatePickerSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Binding var selectedDate: Date
     var minDate: Date = .distantPast
     var maxDate: Date? = nil         // nil = Date.now at runtime (avoids stale capture)
@@ -119,8 +120,16 @@ struct DatePickerSheet: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    /// Con texto de accesibilidad, uno debajo del otro y a todo lo ancho (pulido 2.3, 30-nov-2026): en fila, en el SE al
+    /// máximo, «Hoy» salía «H» y «Anteayer» «An…». A tamaño normal, la fila de siempre.
+    private var quickPickLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+    }
+
     private var quickPickRow: some View {
-        HStack(spacing: DS.Spacing.sm) {
+        quickPickLayout {
             ForEach(DatePickerQuickPickLogic.Shortcut.allCases, id: \.self) { shortcut in
                 let date = DatePickerQuickPickLogic.date(for: shortcut)
                 let isChosen = Calendar.current.isDate(selectedDate, inSameDayAs: date)

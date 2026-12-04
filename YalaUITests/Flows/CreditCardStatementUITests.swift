@@ -98,19 +98,14 @@ final class CreditCardStatementUITests: XCTestCase {
         let app = launch()
         Self.openCashFlowPlan(app)
         let row = Self.findCardPaymentRow(app)
-        XCTAssertTrue(row.exists, "Ni este mes ni el siguiente traen el pago de la tarjeta.")
+        XCTAssertTrue(row.exists, "El mes del pago no trae la fila del pago de la tarjeta.")
         XCTAssertTrue(row.label.contains(card), "La fila no nombra la tarjeta: «\(row.label)».")
         XCTAssertTrue(row.label.contains("1,240") || row.label.contains("1.240"), "Falta lo facturado: «\(row.label)».")
     }
 
     /// Abre Flujo de caja (por la tarjeta de Más), salta la guía y crea el plan si hace falta.
     static func openCashFlowPlan(_ app: XCUIApplication) {
-        let moreTab = app.tabBars.buttons.element(boundBy: 3)
-        XCTAssertTrue(moreTab.waitForExistence(timeout: 10), "No apareció el tab Más.")
-        moreTab.tap()
-        let card = app.buttons["more_card_flujoDeCaja"]
-        XCTAssertTrue(card.waitForExistence(timeout: 5), "No apareció la card Flujo de Caja en Más.")
-        card.tap()
+        app.openReport("flujoDeCaja")
         XCTAssertTrue(app.descendants(matching: .any)["cashflow_setup_view"].firstMatch.waitForExistence(timeout: 15))
         if app.buttons["coach_mark_skip"].waitForExistence(timeout: 4) { app.buttons["coach_mark_skip"].tap() }
         let create = app.buttons["primary_button"]
@@ -119,30 +114,52 @@ final class CreditCardStatementUITests: XCTestCase {
         if app.buttons["coach_mark_skip"].waitForExistence(timeout: 4) { app.buttons["coach_mark_skip"].tap() }
     }
 
-    /// El pago cae este mes o el siguiente (el seed pone el corte hace ~10 días y el pago ~21 días después): busca la fila
-    /// en los dos, bajando hasta ella.
+    /// En qué mes cae el pago, contado desde el mes en curso (0 o 1), con las mismas cuentas que el seed `tarjeta-corte`
+    /// (`DevSeedAccountLines.createWithStatement`: corte hace ~10 días entre el 1 y el 28, pago ~21 días después) y que el
+    /// ciclo de la app (`CreditCardStatementLogic`: con el día de pago menor o igual al de corte, el pago va al mes
+    /// siguiente al corte).
+    static func paymentMonthOffset(now: Date = .now, calendar: Calendar = .current) -> Int {
+        let today = calendar.startOfDay(for: now)
+        func noon(_ offset: Int, from base: Date) -> Date {
+            let day = calendar.date(byAdding: .day, value: offset, to: base) ?? base
+            return calendar.date(bySettingHour: 12, minute: 0, second: 0, of: day) ?? day
+        }
+        var back = 10
+        while calendar.component(.day, from: noon(-back, from: today)) > 28 { back += 1 }
+        let statement = calendar.startOfDay(for: noon(-back, from: today))
+        let statementDay = calendar.component(.day, from: statement)
+        let paymentDay = min(28, calendar.component(.day, from: noon(21, from: statement)))
+        let statementMonths = calendar.dateComponents([.year, .month], from: statement)
+        let todayMonths = calendar.dateComponents([.year, .month], from: today)
+        let statementIndex = (statementMonths.year ?? 0) * 12 + (statementMonths.month ?? 0)
+        let todayIndex = (todayMonths.year ?? 0) * 12 + (todayMonths.month ?? 0)
+        return statementIndex + (paymentDay > statementDay ? 0 : 1) - todayIndex
+    }
+
+    /// Va al mes del pago ANTES de bajar —con la tira de meses arriba, a la vista— y baja hasta la fila. Antes buscaba en
+    /// este mes, bajaba y, sin volver arriba, tocaba la cápsula del siguiente: la nocturna del 30-nov-2026 (pago el
+    /// 11-dic) no encontró la fila en ninguno de los dos.
     static func findCardPaymentRow(_ app: XCUIApplication) -> XCUIElement {
         let row = app.descendants(matching: .any)["cashflow_card_payment_row"]
         let calendar = Calendar.current
-        for offset in 0...1 {
-            if offset > 0, let month = calendar.date(byAdding: .month, value: offset, to: .now) {
-                let parts = calendar.dateComponents([.year, .month], from: month)
-                let key = String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
-                let capsule = app.buttons["cashflow_month_capsule_\(key)"]
-                if capsule.waitForExistence(timeout: 3) { capsule.tap() }
-            }
-            var swipes = 0
-            while swipes < 6 && !(row.exists && app.windows.firstMatch.frame.contains(row.frame)) {
-                app.swipeUp(velocity: .slow)
-                swipes += 1
-            }
-            if row.exists { return row }
-            var back = 0
+        let offset = paymentMonthOffset()
+        if offset != 0, let month = calendar.date(byAdding: .month, value: offset, to: .now) {
+            let parts = calendar.dateComponents([.year, .month], from: month)
+            let key = String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
+            let capsule = app.buttons["cashflow_month_capsule_\(key)"]
+            XCTAssertTrue(capsule.waitForExistence(timeout: 5), "No está el mes del pago (\(key)) en la tira.")
             let title = app.staticTexts["cashflow_month_title"]
-            while back < 6 && !(title.exists && app.windows.firstMatch.frame.contains(title.frame)) {
-                app.swipeDown(velocity: .slow)
-                back += 1
-            }
+            let before = title.label
+            capsule.tap()
+            _ = XCTWaiter().wait(
+                for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: title)],
+                timeout: 5
+            )
+        }
+        var swipes = 0
+        while swipes < 8 && !(row.exists && app.windows.firstMatch.frame.contains(row.frame)) {
+            app.swipeUp(velocity: .slow)
+            swipes += 1
         }
         return row
     }

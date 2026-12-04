@@ -39,6 +39,9 @@ final class CashFlowPlanViewModel {
     private(set) var plan: CashFlowPlan?
     var hasPlan: Bool { plan != nil }
     private(set) var projection: CashFlowProjection?
+    /// «Al 30 de noviembre tendrías» del mes en curso, con su cuenta (decisión 30 de 2.3): la misma cifra que «Ver
+    /// proyectado» del Panel. `nil` sin plan o sin cuentas que sumen.
+    private(set) var monthEnd: MonthEndBalanceLogic.Result?
     /// Sube cuando un cambio del plan llega sin hoja de por medio que recalcule al cerrarse (borrar una
     /// línea desde su menú, guardar el horizonte). `CashFlowTableView` lo observa y recalcula: la proyección
     /// es un valor calculado y no ve sola que el plan cambió. Antes, la línea borrada seguía en pantalla y el
@@ -62,8 +65,6 @@ final class CashFlowPlanViewModel {
     private var lastDeviationKey: String = ""
 
     // UI state
-    var selectedLine: CashFlowLine?
-    var showLineConfig: Bool = false
     var showChartsSheet: Bool = false
     var showOthersBreakdown: Bool = false
     var showOthersIncomeBreakdown: Bool = false
@@ -78,8 +79,23 @@ final class CashFlowPlanViewModel {
         projection?.months.first { $0.monthKey == selectedMonthKey }
     }
 
+    /// Un cambio del plan hecho fuera de este fichero (las extensiones de `CashFlow/`: «Cálculo del monto», «Considerar
+    /// a futuro», agregar una subcategoría): el flujo de caja recalcula con `planRevision`, y sin esto la tarjeta del
+    /// detalle de una línea o el total de una hoja abierta seguían con la cifra de antes.
+    func marcarPlanCambiado() {
+        planRevision += 1
+    }
+
     func line(for lineID: UUID) -> CashFlowLine? {
         plan?.lines?.first { $0.id == lineID }
+    }
+
+    /// Un cambio del plan mueve «Ver proyectado» de Tendencias y de los widgets Gasto y Saldo (card «Flujo proyectado en
+    /// Tendencias y Panel»). Guardar solo no basta: Estadísticas recalcula por `dataVersion` y la foto de los widgets por
+    /// `updateCache` (el Panel ya lo veía por `StoreSaveCounter`). Lo encontró la review del 2026-11-06.
+    static func announcePlanChange(_ context: ModelContext) {
+        SessionState.shared.incrementDataVersion()
+        WidgetDataCache.updateCache(context: context)
     }
 
     func setContext(_ ctx: ModelContext) {
@@ -331,11 +347,29 @@ final class CashFlowPlanViewModel {
 
     // MARK: - Create Plan
 
-    func createPlan(startingBalance: Double) {
+    /// `typedIncome`: lo que la persona contestó a «¿Cuánto recibes al mes?» (decisión 33 de 2.3) cuando no había
+    /// ningún ingreso que sugerir. Entra como una línea de ingreso con ese monto fijo, atada a `incomeCategory` para que
+    /// el sueldo real cuente en ella al llegar (`CashFlowSetupLogic.typedIncomeCategory`).
+    func createPlan(startingBalance: Double, typedIncome: Double? = nil, incomeCategory: Category? = nil) {
         guard let ctx = modelContext else { return }
 
         let newPlan = CashFlowPlan(name: "", startingBalance: startingBalance)
         ctx.insert(newPlan)
+
+        var sortOffset = 0
+        if let typedIncome, typedIncome > 0 {
+            let line = CashFlowLine(
+                name: incomeCategory?.name ?? L10n.UXL18.typedIncomeLineName,
+                isIncome: true,
+                sortOrder: 0,
+                estimationMethod: .manual,
+                manualAmount: typedIncome,
+                category: incomeCategory
+            )
+            ctx.insert(line)
+            line.plan = newPlan
+            sortOffset = 1
+        }
 
         let selectedSuggestions = suggestedLines.filter(\.isSelected)
         for (index, suggestion) in selectedSuggestions.enumerated() {
@@ -343,7 +377,7 @@ final class CashFlowPlanViewModel {
             let line = CashFlowLine(
                 name: suggestion.name,
                 isIncome: suggestion.isIncome,
-                sortOrder: index,
+                sortOrder: index + sortOffset,
                 estimationMethod: method,
                 manualAmount: method == .manual ? suggestion.suggestedAmount : nil,
                 category: suggestion.category,
@@ -356,6 +390,7 @@ final class CashFlowPlanViewModel {
 
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error creating plan: \(error)")
@@ -368,17 +403,23 @@ final class CashFlowPlanViewModel {
 
     // MARK: - CRUD
 
-    func addLine(_ line: CashFlowLine) {
-        guard let ctx = modelContext, let plan else { return }
+    /// Agrega la línea al plan, salvo que otra ya cubra lo mismo (`FlujoLineasSinDuplicar`, el criterio del motor):
+    /// entonces no inserta nada y devuelve `false`. Cubre todos los caminos de «Agregar línea» y un doble toque.
+    @discardableResult
+    func addLine(_ line: CashFlowLine) -> Bool {
+        guard let ctx = modelContext, let plan else { return false }
+        if FlujoLineasSinDuplicar.existente(para: line, en: plan.lines ?? []) != nil { return false }
         ctx.insert(line)
         line.plan = plan
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error adding line: \(error)")
             #endif
         }
+        return true
     }
 
     func removeLine(_ line: CashFlowLine) {
@@ -386,6 +427,7 @@ final class CashFlowPlanViewModel {
         ctx.delete(line)
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error removing line: \(error)")
@@ -403,6 +445,7 @@ final class CashFlowPlanViewModel {
         }
         do {
             try modelContext?.save()
+            if let modelContext { Self.announcePlanChange(modelContext) }
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error reordering: \(error)")
@@ -415,13 +458,16 @@ final class CashFlowPlanViewModel {
         let visibleSubs = (category.subcategories ?? [])
             .filter(\.isVisible)
             .sorted { $0.sortOrder < $1.sortOrder }
-        let existingSubIDs = Set(
-            (plan.lines ?? []).filter(\.isEnabled)
-                .compactMap { $0.subcategory?.persistentModelID }
-        )
+        // Una línea por cosa, con el criterio del motor (`FlujoLineasSinDuplicar`): lo que ya tiene línea no se repite.
+        func yaEnElPlan(_ sub: Subcategory?) -> Bool {
+            FlujoLineasSinDuplicar.yaEnElPlan(
+                categoria: category, subcategoria: sub, esIngreso: category.isIncome, lineas: plan.lines ?? []
+            )
+        }
         var maxOrder = (plan.lines ?? []).map(\.sortOrder).max() ?? 0
 
         if visibleSubs.isEmpty {
+            guard !yaEnElPlan(nil) else { return }
             let line = CashFlowLine(
                 name: category.name, isIncome: category.isIncome,
                 sortOrder: maxOrder + 1, estimationMethod: .average6m,
@@ -430,7 +476,9 @@ final class CashFlowPlanViewModel {
             ctx.insert(line)
             line.plan = plan
         } else {
-            for sub in visibleSubs where !existingSubIDs.contains(sub.persistentModelID) {
+            let faltan = visibleSubs.filter { !yaEnElPlan($0) }
+            guard !faltan.isEmpty else { return }
+            for sub in faltan {
                 maxOrder += 1
                 let line = CashFlowLine(
                     name: sub.name, isIncome: category.isIncome,
@@ -444,6 +492,7 @@ final class CashFlowPlanViewModel {
 
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error promoting lines: \(error)")
@@ -470,6 +519,7 @@ final class CashFlowPlanViewModel {
 
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error setting override: \(error)")
@@ -495,6 +545,7 @@ final class CashFlowPlanViewModel {
         line.amountChangesRaw = CashFlowAmountChangeLogic.encode(updated)
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error setting amount from month onward: \(error)")
@@ -520,6 +571,7 @@ final class CashFlowPlanViewModel {
         line.amountChangesRaw = nil
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error changing estimation method: \(error)")
@@ -556,6 +608,7 @@ final class CashFlowPlanViewModel {
             existing.forEach { ctx.delete($0) }
             do {
                 try ctx.save()
+                Self.announcePlanChange(ctx)
             } catch {
                 #if DEBUG
                 print("CashFlowPlanViewModel: Error removing override: \(error)")
@@ -571,34 +624,61 @@ final class CashFlowPlanViewModel {
 
     // MARK: - Recalculate
 
+    /// Con qué se calculó la última proyección (encargo de fluidez del 20-nov-2026): con la misma firma, el mismo plan y
+    /// nada sin guardar, `recalculate(firma:)` no repite el cálculo. `nil` hasta el primero.
+    private var ultimaFirma: FlujoRecalculoFirma?
+    private var ultimoPlanID: PersistentIdentifier?
+    /// Cuántas proyecciones se calcularon de verdad. Lo leen los tests de `FlujoDeCajaFluidez`.
+    private(set) var proyeccionesCalculadas = 0
+
     func recalculate(
         transactions: [TransactionItem],
         allExpenseCategories: [Category],
         allIncomeCategories: [Category] = [],
         scheduledPayments: [ScheduledPayment],
         currencyCode: String,
-        converter: CurrencyConverting
+        converter: CurrencyConverting,
+        accounts: [Account] = [],
+        includeGroups: Bool = true,
+        firma: FlujoRecalculoFirma? = nil
     ) {
         guard let plan else {
             projection = nil
+            monthEnd = nil
+            ultimaFirma = nil
+            ultimoPlanID = nil
             return
         }
 
+        // Sin firma (quien llama quiere el cálculo sí o sí), se calcula. Con firma, solo si cambió algo de lo que lee.
+        if let firma {
+            let mismoPlan = ultimoPlanID == plan.persistentModelID
+            let debe = FlujoFluidezLogica.flujoDebeRecalcular(
+                ultima: mismoPlan ? ultimaFirma : nil,
+                actual: firma,
+                hayProyeccion: projection != nil,
+                hayCambiosSinGuardar: modelContext?.hasChanges ?? false
+            )
+            guard debe else {
+                // La proyección que se ve ya es la buena: la pantalla está lista (cierra la marca del chip).
+                LoadTimeMarks.ready(.cashFlow)
+                return
+            }
+        }
+        ultimaFirma = firma
+        ultimoPlanID = plan.persistentModelID
+        proyeccionesCalculadas += 1
+        let guardadosAlEmpezar = StoreSaveCounter.shared.count
+
+        // Límites móviles (19-nov-2026): las líneas que el P4 guardó como monto fijo vuelven a su promedio, una vez.
+        migrarLimitesSembradosSiHaceFalta(transactions: transactions, currencyCode: currencyCode)
+
         let lines = (plan.lines ?? []).filter(\.isEnabled)
 
-        let monthsAhead: Int
-        if FeatureGateService.shared.canAccess(.cashFlowAdvanced) {
-            monthsAhead = plan.defaultMonthsAhead
-        } else {
-            monthsAhead = min(3, plan.defaultMonthsAhead)
-        }
-
-        let monthsBack: Int
-        if FeatureGateService.shared.canAccess(.cashFlowAdvanced) {
-            monthsBack = plan.defaultMonthsBack
-        } else {
-            monthsBack = 0 // Free: only current month
-        }
+        // El horizonte entero es gratis a propósito (decisión 2 de la revisión 2.3, 2026-11-09): Free lo tiene desde 2.1,
+        // y el recorte a 3 meses adelante y ninguno atrás que había aquí nunca actuaba.
+        let monthsAhead = plan.defaultMonthsAhead
+        let monthsBack = plan.defaultMonthsBack
 
         // Netea los gastos de grupo bridgeados a "mi parte" en la proyección. Set AMPLIO
         // (`transactions`, con AMBAS hermanas); sin context cae al `build(from:)` puro.
@@ -606,10 +686,35 @@ final class CashFlowPlanViewModel {
             .map { GroupBridgeStatsAdjustment.build(from: transactions, context: $0) }
             ?? .build(from: transactions)
 
+        // Motor del mes (S1 del replanteo, 18-nov-2026): lo real son los movimientos de las cuentas que suman en el saldo
+        // del Panel, el saldo de cada mes sale de esas cuentas y los pagos pendientes, de los mismos pagos que «Al 30
+        // tendrías» (`MonthEndBalanceLogic`). Sin cuentas que sumen, todos los movimientos y sin saldo.
+        let now = Date.now
+        let calendar = Calendar.current
+        let scope = FlujoMotorMesEntrada.alcanceDelSaldo(
+            accounts: accounts, transactions: transactions, includeGroups: includeGroups
+        )
+        let balance = scope.map {
+            FlujoMotorMesEntrada.FuenteSaldo(
+                accounts: $0.accounts, transactions: $0.transactions, currencyCode: currencyCode, converter: converter
+            )
+        }
+        let lastMonth = calendar.date(
+            byAdding: .month, value: monthsAhead, to: calendar.dateInterval(of: .month, for: now)?.start ?? now
+        ) ?? now
+        let occurrences = FlujoMotorMesEntrada.ocurrencias(
+            allTransactions: transactions,
+            scheduledPayments: scheduledPayments,
+            paymentFilter: scope.map {
+                ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
+            } ?? .none,
+            currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+            lastMonth: lastMonth, now: now, calendar: calendar
+        )
         projection = CashFlowProjectionCalculator.calculate(
             plan: plan,
             lines: lines,
-            transactions: transactions,
+            transactions: scope?.transactions ?? transactions,
             allExpenseCategories: allExpenseCategories,
             allIncomeCategories: allIncomeCategories,
             scheduledPayments: scheduledPayments,
@@ -617,8 +722,31 @@ final class CashFlowPlanViewModel {
             monthsAhead: monthsAhead,
             currencyCode: currencyCode,
             adjustment: adjustment,
-            converter: converter
+            converter: converter,
+            balance: balance,
+            occurrences: occurrences,
+            historyTransactions: transactions,
+            now: now,
+            calendar: calendar
         )
+        monthEnd = MonthEndBalanceLogic.compute(
+            accounts: accounts,
+            transactions: transactions,
+            scheduledPayments: scheduledPayments,
+            currencyCode: currencyCode,
+            includeGroups: includeGroups,
+            adjustment: adjustment,
+            converter: converter,
+            context: modelContext,
+            now: now,
+            calendar: calendar
+        )
+        // Lo que el propio cálculo guardó (la migración de una vez de los límites, al abrir el plan) no cuenta como un
+        // cambio de fuera: sin esto, la siguiente aparición repetía el cálculo entero (medido: 838 ms al volver de
+        // Registros la primera vez).
+        if let firma {
+            ultimaFirma = firma.conGuardados(firma.storeSaves + StoreSaveCounter.shared.count - guardadosAlEmpezar)
+        }
         LoadTimeMarks.ready(.cashFlow)
     }
 
@@ -630,6 +758,7 @@ final class CashFlowPlanViewModel {
         plan.startingBalanceDate = date
         do {
             try plan.modelContext?.save()
+            if let planContext = plan.modelContext { Self.announcePlanChange(planContext) }
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error updating starting balance: \(error)")
@@ -644,6 +773,7 @@ final class CashFlowPlanViewModel {
         plan.showAccumulatedBalance = showAccumulatedBalance
         do {
             try plan.modelContext?.save()
+            if let planContext = plan.modelContext { Self.announcePlanChange(planContext) }
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error updating horizon: \(error)")
@@ -659,9 +789,12 @@ final class CashFlowPlanViewModel {
 
         // .cascade deleteRule handles lines and overrides automatically
         ctx.delete(plan)
+        // Lo apagado en «Considerar a futuro» era de este plan: el siguiente empieza con todo encendido (19-nov-2026).
+        FlujoFijosAFuturo.olvidarTodo()
 
         do {
             try ctx.save()
+            Self.announcePlanChange(ctx)
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error resetting plan: \(error)")
@@ -676,11 +809,10 @@ final class CashFlowPlanViewModel {
 
     func checkNewScheduledPayments(payments: [ScheduledPayment]) -> [ScheduledPayment] {
         guard let plan else { return [] }
-        let linkedPaymentIDs = Set(
-            (plan.lines ?? []).compactMap { $0.scheduledPayment?.persistentModelID }
-        )
+        // Todos los pagos de cada línea, no solo el de la relación (encargo del 2026-11-20).
+        let linkedPaymentIDs = Set((plan.lines ?? []).filter { !$0.isDeleted }.flatMap(\.scheduledPaymentIDs))
         return payments.filter { payment in
-            payment.isActive && !linkedPaymentIDs.contains(payment.persistentModelID)
+            payment.isActive && !linkedPaymentIDs.contains(payment.id)
         }
     }
 
@@ -742,7 +874,10 @@ final class CashFlowPlanViewModel {
         let months = projection.months
         guard !months.isEmpty else { return "" }
 
-        let negativeMonths = months.filter { ($0.accumulatedBalance ?? 0) < 0 }
+        // El saldo de los meses que vienen (el mes en curso incluido): uno cerrado ya pasó, y sin cuentas que sumen no
+        // hay saldo del que hablar (`accumulatedBalance == nil`). Antes leía `?? 0` y decía «tendrías S/ 0».
+        let ahead = Self.monthsWithBalanceAhead(months)
+        let negativeMonths = ahead.filter { ($0.accumulatedBalance ?? 0) < 0 }
         let currentMonth = months.first(where: { $0.isCurrent })
 
         // Check for months going negative
@@ -759,7 +894,7 @@ final class CashFlowPlanViewModel {
         }
 
         // All positive — good health
-        if negativeMonths.isEmpty, let lastMonth = months.last {
+        if negativeMonths.isEmpty, let lastMonth = ahead.last {
             let endBalance = YalaFormatterStatic.currency(value: lastMonth.accumulatedBalance ?? 0, currencyCode: currencyCode)
             return L10n.CashFlowPlan.commentHealthy(endBalance)
         }
@@ -768,22 +903,35 @@ final class CashFlowPlanViewModel {
         return L10n.CashFlowPlan.commentDefault(months.count)
     }
 
+    /// La frase de «Gastos por revisar». Las cifras son promedios por mes de `monthCount` meses (los de la gráfica), y la
+    /// frase lo dice (decisión 35 de la revisión 2.3); con un solo mes, ese mes es el actual y no hay promedio.
     static func generateDeviationRuleComment(
         _ deviations: [(name: String, amount: Double)],
+        monthCount: Int,
         currencyCode: String
     ) -> String {
         guard !deviations.isEmpty else { return "" }
 
         let top = deviations[0]
         let topFormatted = YalaFormatterStatic.currency(value: top.amount, currencyCode: currencyCode)
+        let averages = monthCount > 1
 
         if deviations.count == 1 {
-            return L10n.CashFlowPlan.deviationCommentSingle(top.name, topFormatted)
+            return averages
+                ? L10n.CashFlowPlan.deviationAverageSingle(monthCount, top.name, topFormatted)
+                : L10n.CashFlowPlan.deviationThisMonthSingle(top.name, topFormatted)
         }
 
         let totalExcess = deviations.reduce(0.0) { $0 + $1.amount }
         let totalFormatted = YalaFormatterStatic.currency(value: totalExcess, currencyCode: currencyCode)
-        return L10n.CashFlowPlan.deviationCommentMultiple(top.name, topFormatted, totalFormatted)
+        return averages
+            ? L10n.CashFlowPlan.deviationAverageMultiple(monthCount, top.name, topFormatted, totalFormatted)
+            : L10n.CashFlowPlan.deviationThisMonthMultiple(top.name, topFormatted, totalFormatted)
+    }
+
+    /// Los meses del mes en curso en adelante que llevan saldo.
+    static func monthsWithBalanceAhead(_ months: [CashFlowMonth]) -> [CashFlowMonth] {
+        months.filter { !$0.isPast && $0.accumulatedBalance != nil }
     }
 
     static func generateCombinedComment(
@@ -794,7 +942,10 @@ final class CashFlowPlanViewModel {
         let months = projection.months
         guard !months.isEmpty else { return "" }
 
-        let negativeMonths = months.filter { ($0.accumulatedBalance ?? 0) < 0 }
+        // El saldo de los meses que vienen (el mes en curso incluido): uno cerrado ya pasó, y sin cuentas que sumen no
+        // hay saldo del que hablar (`accumulatedBalance == nil`). Antes leía `?? 0` y decía «tendrías S/ 0».
+        let ahead = Self.monthsWithBalanceAhead(months)
+        let negativeMonths = ahead.filter { ($0.accumulatedBalance ?? 0) < 0 }
         let currentMonth = months.first(where: { $0.isCurrent })
         let hasSavings = !savings.isEmpty
         let avgActual = hasSavings ? savings.map(\.actual).reduce(0, +) / Double(savings.count) : 0
@@ -820,14 +971,14 @@ final class CashFlowPlanViewModel {
         }
 
         // 4. Actual savings beat plan
-        if hasSavings, avgActual >= avgPlanned, avgPlanned > 0, let lastMonth = months.last {
+        if hasSavings, avgActual >= avgPlanned, avgPlanned > 0, let lastMonth = ahead.last {
             let diff = YalaFormatterStatic.currency(value: avgActual - avgPlanned, currencyCode: currencyCode)
             let endBalance = YalaFormatterStatic.currency(value: lastMonth.accumulatedBalance ?? 0, currencyCode: currencyCode)
             return L10n.CashFlowPlan.commentSavingsAbove(diff, endBalance)
         }
 
         // 5. Healthy plan
-        if negativeMonths.isEmpty, let lastMonth = months.last {
+        if negativeMonths.isEmpty, let lastMonth = ahead.last {
             if hasSavings {
                 let avgFormatted = YalaFormatterStatic.currency(value: avgActual, currencyCode: currencyCode)
                 let endBalance = YalaFormatterStatic.currency(value: lastMonth.accumulatedBalance ?? 0, currencyCode: currencyCode)

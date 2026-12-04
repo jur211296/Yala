@@ -28,7 +28,10 @@ private func askPanelSegment(
     let choice = viewModel.segmentChoice(
         for: target,
         name: name,
-        amountText: amount.map { appPreferences.currency($0, currencyCode: currencyCode) }
+        // Con «Ocultar montos» la pregunta tampoco dice la cifra: es una hoja del Panel, y la hoja no lo cambia.
+        amountText: amount.map {
+            AmountPrivacy.text(appPreferences.currency($0, currencyCode: currencyCode), hidden: appPreferences.panelAmountsHidden)
+        }
     )
     if let ask {
         ask(choice)
@@ -280,7 +283,8 @@ private struct PanelCategoriesPieSection: View {
             period: viewModel.selectedPeriod,
             previousTotalAmount: viewModel.previousCategoriesTotalAmount,
             showVariationHeader: showVariations && viewModel.selectedPeriod != .allTime,
-            variationDisplay: .panelCompact
+            variationDisplay: .panelCompact,
+            totalIsApproximate: viewModel.categoriesTotalIsApproximate
         )
     }
 
@@ -337,7 +341,8 @@ private struct PanelSubcategoriesPieSection: View {
             period: viewModel.selectedPeriod,
             previousTotalAmount: viewModel.previousSubcategoriesTotalAmount,
             showVariationHeader: showVariations && viewModel.selectedPeriod != .allTime,
-            variationDisplay: .panelCompact
+            variationDisplay: .panelCompact,
+            totalIsApproximate: viewModel.subcategoriesTotalIsApproximate
         )
     }
 
@@ -396,7 +401,8 @@ private struct PanelTagsPieSection: View {
             customRange: sessionState.customDateRange,
             previousTotalAmount: viewModel.previousTagsTotalAmount,
             showVariationHeader: showVariations && viewModel.selectedPeriod != .allTime,
-            variationDisplay: .panelCompact
+            variationDisplay: .panelCompact,
+            totalIsApproximate: viewModel.tagsTotalIsApproximate
         )
     }
 
@@ -536,7 +542,7 @@ private struct PanelNeedTrendSection: View {
     var body: some View {
         NeedTrendWidget(
             trendPoints: viewModel.needTrendPoints,
-            selectedNeed: viewModel.selectedNeed,
+            selectedNeeds: viewModel.selectedNeeds,
             currencyCode: currencyCode,
             size: mapWidgetSize(size),
             grouping: viewModel.needGrouping,
@@ -571,7 +577,7 @@ private struct PanelNeedTrendSection: View {
                     : viewModel.needTrendPoints
                 NeedTrendWidget(
                     trendPoints: previewPoints,
-                    selectedNeed: nil,
+                    selectedNeeds: [],
                     currencyCode: currencyCode,
                     size: mapWidgetSize(previewSize),
                     grouping: viewModel.needGrouping,

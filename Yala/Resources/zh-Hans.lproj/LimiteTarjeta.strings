@@ -1,0 +1,12 @@
+/*
+  LimiteTarjeta.strings
+  Yala
+
+  El límite de una tarjeta de crédito en Editar cuenta (decisión de Jürgen del 22-nov-2026, opción A). Tabla propia,
+  fuera de Localizable.strings. Lo que la hoja de la cuenta dice con él va en HojaCuentaTarjeta.strings.
+*/
+
+"limiteTarjeta.field" = "信用卡额度";
+"limiteTarjeta.placeholder" = "可选";
+"limiteTarjeta.footer" = "Yala 会告诉你已用多少额度、还剩多少。";
+"limiteTarjeta.lineUsage.converted" = "约：包含你以 %@ 欠下的金额，按最新汇率换算。";

@@ -73,6 +73,8 @@ struct QuickStats {
     let highestExpense: HighestExpenseInfo?
     let highestAvgWeekday: HighestAvgWeekdayInfo?
     let subscriptionsTotal: Double
+    /// Gastos hormiga del período (`AntExpensesCalculator`); `nil` si no hay ninguno que enseñar.
+    var antExpenses: AntExpensesSummary? = nil
 
     /// La mayor categoría REAL: el trozo «Sin categoría» suma en el ranking, pero no es una categoría que nombrar.
     var topCategory: CategorySpendingSummary? { topCategories.first { !$0.isUncategorized } }
@@ -84,15 +86,20 @@ struct HighestExpenseInfo {
     let amount: Double
     /// Lo que se enseña en pantalla: la nota del gasto, o su subcategoría/categoría si no tiene.
     let note: String
-    /// Lo que viaja a la IA: subcategoría, categoría o «sin categoría». **Nunca la nota**, que es texto libre de la
-    /// persona y el permiso de Observaciones promete agregados (card `ve42`, ticket
-    /// `insights-cards-send-the-note-of-the-largest-expense`).
+    /// Lo que viaja a la IA: subcategoría, categoría o «sin categoría». **En privado, nunca la nota**, que es texto libre
+    /// de la persona (card `ve42`, ticket `insights-cards-send-the-note-of-the-largest-expense`). Con la cuenta en la
+    /// nube viaja también la nota (`InsightsViewModel.buildAggregatedData`, regla de `.claude/rules/ai-gateway.md`).
     let categoryLabel: String
 }
 
 struct HighestAvgWeekdayInfo {
     let weekdayName: String
     let average: Double
+    /// Cuántas veces salió ese día en el período: con menos de cuatro, Resumen lo dice («un solo día», «promedio de 3
+    /// días»; decisión 27 de 2.3, F2). Cuatro por defecto: lo que se construya sin él se lee como hasta ahora.
+    var dayOccurrences: Int = WeekdayDataSufficiency.requiredDays / 7
+    /// Lo gastado ese día del período en total (con una sola aparición es la cifra que se enseña).
+    var total: Double = 0
 }
 
 struct Commitments {
@@ -110,10 +117,42 @@ struct Commitments {
     var pendingSubscriptionsAmount: Double = 0
     var pendingOtherPaymentsCount: Int = 0
     var pendingOtherPaymentsAmount: Double = 0
+    /// La parte de cada importe pendiente que salió de una tasa aproximada (suma de magnitudes). Quien pinta «Lo que te
+    /// falta pagar» suma las que enseña y decide el «≈» contra la cifra que enseña (`ApproximateMarkThreshold`).
+    var pendingSubscriptionsApproximate: Double = 0
+    var pendingOtherPaymentsApproximate: Double = 0
 
     /// «Tus presupuestos»: TODOS los activos, de más a menos usado. `budgetsAtRisk` sigue siendo los de ≥ 50 % (lo leen
     /// Yala IA y las observaciones).
     var budgets: [BudgetAtRisk] = []
+    /// Hasta cuándo se cuentan los pendientes (el final del período): «Pendientes: 5 · hasta el 30 nov.» de «Para decidir
+    /// hoy» (Resumen, opción B).
+    var pendingUntil: Date? = nil
+}
+
+extension Commitments {
+    /// Las acciones de «Para decidir hoy» con su «≈»: lo que falta pagar y las cifras que salen de lo gastado de un
+    /// presupuesto (lo que queda, lo que te pasaste, por día). La marca se decide contra la cifra que se enseña
+    /// (`ApproximateMarkThreshold`); el promedio diario trae la suya de antes.
+    func markingApproximate(_ actions: [ResumenAccion], showsPayments: Bool, showsSubscriptions: Bool) -> [ResumenAccion] {
+        let toPayApproximate = (showsPayments ? pendingOtherPaymentsApproximate : 0)
+            + (showsSubscriptions ? pendingSubscriptionsApproximate : 0)
+        return actions.map { action in
+            var marked = action
+            switch action.kind {
+            case .toPay:
+                marked.isApproximate = ApproximateMarkThreshold.marks(approximate: toPayApproximate, total: action.amount)
+            case .budgetOver(let name), .budgetAtRisk(let name):
+                // El presupuesto de la acción, entero (nombre, gastado, límite, días, divisa): dos con el mismo nombre
+                // y límite no se confunden.
+                let source = budgets.first { ResumenPresupuesto($0) == action.budget && $0.name == name }
+                marked.isApproximate = source?.marksApproximate(shown: action.amount) ?? false
+            case .spendingUp:
+                break
+            }
+            return marked
+        }
+    }
 }
 
 struct BudgetAtRisk: Identifiable {
@@ -126,6 +165,20 @@ struct BudgetAtRisk: Identifiable {
     let colorHex: String?
     /// Moneda de `spent` y `limit`: la del presupuesto.
     var currencyCode: String = ""
+    /// Días que le quedan a su período, como `BudgetSummary.daysRemaining` (-1 cerrado, 0 sin empezar, > 0 en curso con
+    /// hoy incluido): lo que queda por día de «Para decidir hoy» (Resumen, opción B).
+    var daysRemaining: Int = 0
+    /// El último instante de su período en curso.
+    var periodEnd: Date? = nil
+    /// La parte de `spent` que salió de una tasa aproximada (suma de magnitudes): el numerador del «≈» de cualquier
+    /// cifra que salga de lo gastado (lo que queda, lo que te pasaste, por día).
+    var spentApproximateMagnitude: Double = 0
+
+    /// ¿Lleva «≈» una cifra que sale de lo gastado? El denominador es la cifra que se enseña (`ApproximateMarkThreshold`:
+    /// cuando el número es una resta, su valor absoluto).
+    func marksApproximate(shown: Double) -> Bool {
+        ApproximateMarkThreshold.marks(approximate: spentApproximateMagnitude, total: shown)
+    }
 }
 
 struct NeedDistribution {
@@ -232,6 +285,7 @@ struct InsightsCalculator {
         currentUserMemberIDs: Set<String> = [],
         includeBridgedGroupTx: Bool = true,
         adjustment: GroupBridgeStatsAdjustment = .none,
+        paidAmounts: [String: [PaidOccurrenceInfo]] = [:],
         now: Date = .now
     ) -> InsightData {
         // Filter transactions using FilterService
@@ -362,13 +416,19 @@ struct InsightsCalculator {
             amountsAreApproximate: cashFlow.amountsAreApproximate
         )
 
-        // Weekday Spending (computed before Quick Stats for highestAvgWeekday)
-        let weekdaySpending = WeekdaySpendingCalculator.calculate(
-            transactions: periodTxns,
-            interval: countingInterval,
+        // Weekday Spending (computed before Quick Stats for highestAvgWeekday). La misma entrada que «Gasto por día de la
+        // semana» de Tendencias: si no, «Día de más gasto» y «tu día más caro» podían nombrar días distintos.
+        let weekdaySpending = WeekdaySpendingCalculator.forStatistics(
+            transactions: transactions,
+            accounts: accounts,
+            criteria: criteria,
+            period: period,
+            interval: interval,
             currencyCode: currencyCode,
+            includeBridgedGroupTx: includeBridgedGroupTx,
             adjustment: adjustment,
-            converter: converter
+            converter: converter,
+            calendar: calendar
         )
 
         // Highest average weekday
@@ -376,7 +436,9 @@ struct InsightsCalculator {
             guard let best = weekdaySpending.max(by: { $0.average < $1.average }), best.average > 0 else { return nil }
             let symbols = Calendar.current.weekdaySymbols
             guard best.weekday >= 1, best.weekday <= 7 else { return nil }
-            return HighestAvgWeekdayInfo(weekdayName: symbols[best.weekday - 1], average: best.average)
+            return HighestAvgWeekdayInfo(
+                weekdayName: symbols[best.weekday - 1], average: best.average,
+                dayOccurrences: best.dayOccurrences, total: best.total)
         }()
 
         // Quick Stats
@@ -398,26 +460,57 @@ struct InsightsCalculator {
         let highestExpense = findHighestExpense(periodTxns, currencyCode: currencyCode, adjustment: adjustment, converter: converter)
         let subscriptionsTotal = calculateSubscriptionsTotal(scheduledPayments, currencyCode: currencyCode, converter: converter)
 
+        var antExpenses = AntExpensesCalculator.calculate(
+            transactions: periodTxns,
+            amountOf: { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) },
+            isSuppressed: { adjustment.isSuppressed($0) },
+            approximateOf: {
+                txAmountChecked($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter).approximate
+            },
+            dayCount: daysInPeriod
+        )
+        // Para el consejo de la versión Pro con IA: las mismas compras pequeñas en el período anterior ALINEADO (el que
+        // comparan las variaciones), con el tope de este período.
+        if hasPreviousPeriod, let threshold = antExpenses?.threshold {
+            antExpenses?.previousCandidates = AntExpensesCalculator.smallGroups(
+                transactions: prevTxns,
+                amountOf: { txAmount($0, currencyCode: currencyCode, adjustment: adjustment, converter: converter) },
+                isSuppressed: { adjustment.isSuppressed($0) },
+                threshold: threshold
+            )
+        }
+
+        // El ritmo del mes (Resumen, opción B): también en «Este mes» en curso y en los períodos cortos, no solo en los de
+        // más de 31 días como `monthlyEstimate`.
+        if let total = antExpenses?.total {
+            antExpenses?.pace = AntExpensesPaceLogic.pace(
+                total: total, period: period, countedDays: daysInPeriod, calendar: userConfiguredCalendar())
+        }
+
         let quickStats = QuickStats(
             dailyAverage: dailyAverageExpense,
             topCategories: Array(topCategories.prefix(5)),
             topSubcategories: Array(topSubcategories.prefix(5)),
             highestExpense: highestExpense,
             highestAvgWeekday: highestAvgWeekday,
-            subscriptionsTotal: subscriptionsTotal
+            subscriptionsTotal: subscriptionsTotal,
+            antExpenses: antExpenses
         )
 
         // Commitments. «Lo que te falta pagar» de un período EN CURSO cuenta hasta su final, no hasta hoy (decisión A de
         // Jürgen, 2026-10-27; ticket `insights-to-pay-this-month-leaves-out-the-rest-of-the-month`): el alquiler del 28,
         // visto el 27, no salía. Solo los pendientes; el resto de la pantalla sigue cerrando hoy.
+        let pendingCalendar = userConfiguredCalendar()
         let pendingPaymentsInterval = FinancialScoreCalculator.commitmentsInterval(
-            period: period, fallback: interval, now: now, calendar: userConfiguredCalendar())
+            period: period, fallback: interval, now: now, calendar: pendingCalendar)
         let commitments = calculateCommitments(
             budgets: budgets,
             scheduledPayments: scheduledPayments,
+            paidAmounts: paidAmounts,
             periodTxns: periodTxns,
             allTransactions: transactions,
             pendingPaymentsInterval: pendingPaymentsInterval,
+            calendar: pendingCalendar,
             currencyCode: currencyCode,
             adjustment: adjustment,
             converter: converter
@@ -567,6 +660,36 @@ struct InsightsCalculator {
         )
     }
 
+    /// `txAmount` y cuánto de él salió de una tasa aproximada, con las ramas de `txAmount` y la regla de la duda de
+    /// `CashFlowCalculator.resolvedAmount`: en la misma divisa no hay conversión; leído del guardado, la duda es la del
+    /// `adjustment` (`Σ|patas provisionales|` en un gasto de grupo); reconvertido, la de ESA conversión.
+    /// `internal` para los tests (`ResumenAproximadosYEstabilidad`).
+    static func txAmountChecked(
+        _ tx: TransactionItem, currencyCode: String, adjustment: GroupBridgeStatsAdjustment, converter: CurrencyConverting
+    ) -> (amount: Double, approximate: Double) {
+        let native = adjustment.amount(tx)
+        if tx.currencyCode == currencyCode { return (abs(native), 0) }
+        if CashFlowCalculator.readsStoredAmount(tx, currencyCode: currencyCode, adjustment: adjustment) {
+            let magnitude = abs(adjustment.amountInPreferredCurrency(tx))
+            return (magnitude, adjustment.approximateMagnitude(tx, magnitude: magnitude))
+        }
+        let outcome = converter.convertChecked(Decimal(abs(native)), from: tx.currencyCode, to: currencyCode, on: tx.date)
+        let magnitude = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (magnitude, outcome.quality.isExact ? 0 : magnitude)
+    }
+
+    /// El importe de un pago planificado en la divisa de la pantalla (con la tasa de `date`, como `convertedAmount`) y
+    /// cuánto de él salió de una tasa aproximada.
+    private static func paymentAmountChecked(
+        _ payment: ScheduledPayment, currencyCode: String, on date: Date, converter: CurrencyConverting
+    ) -> (amount: Double, approximate: Double) {
+        if payment.currencyCode == currencyCode { return (abs(payment.amount), 0) }
+        let outcome = converter.convertChecked(
+            Decimal(abs(payment.amount)), from: payment.currencyCode, to: currencyCode, on: date)
+        let magnitude = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (magnitude, outcome.quality.isExact ? 0 : magnitude)
+    }
+
     // MARK: - Helpers
 
     private static func findHighestExpense(
@@ -644,9 +767,11 @@ struct InsightsCalculator {
     private static func calculateCommitments(
         budgets: [Budget],
         scheduledPayments: [ScheduledPayment],
+        paidAmounts: [String: [PaidOccurrenceInfo]],
         periodTxns: [TransactionItem],
         allTransactions: [TransactionItem],
         pendingPaymentsInterval: DateInterval,
+        calendar: Calendar,
         currencyCode: String,
         adjustment: GroupBridgeStatsAdjustment,
         converter: CurrencyConverting
@@ -664,6 +789,8 @@ struct InsightsCalculator {
         var pendingSubscriptionsAmount: Double = 0
         var pendingOtherCount = 0
         var pendingOtherAmount: Double = 0
+        var pendingSubscriptionsApproximate: Double = 0
+        var pendingOtherApproximate: Double = 0
 
         for payment in scheduledPayments {
             guard payment.isActive else { continue }
@@ -680,17 +807,34 @@ struct InsightsCalculator {
                 }
             }
 
-            // Check if next due date is within period
-            if pendingPaymentsInterval.contains(payment.nextDueDate) {
-                pendingCount += 1
-                pendingAmount += amount
-                if payment.paymentCategory == PaymentCategory.subscription.rawValue {
-                    pendingSubscriptionsCount += 1
-                    pendingSubscriptionsAmount += amount
-                } else {
-                    pendingOtherCount += 1
-                    pendingOtherAmount += amount
-                }
+        }
+
+        // Lo que falta pagar: la misma cuenta que la nota y la hoja de Salud financiera
+        // (`FinancialScoreCalculator.pendingOccurrences`): solo gastos, cada ocurrencia del período, sin las saltadas ni
+        // las ya pagadas con un movimiento enlazado. Hasta el 2026-11-22 sumaba una vez cada pago activo cuyo
+        // `nextDueDate` caía dentro, también los de ingreso y los saltados (ticket
+        // `lo-que-te-falta-pagar-cuenta-ingresos-y-saltados`).
+        let expensePayments = scheduledPayments.filter {
+            $0.isActive && $0.transactionType != TransactionType.income.rawValue
+        }
+        let pending = FinancialScoreCalculator.pendingOccurrences(
+            active: expensePayments, paidAmounts: paidAmounts, interval: pendingPaymentsInterval, calendar: calendar
+        )
+        for occurrence in pending {
+            let payment = occurrence.payment
+            // `convertChecked` da el mismo importe que `convertedAmount` (misma tasa, misma fecha) y además su calidad.
+            let (amount, approximate) = paymentAmountChecked(
+                payment, currencyCode: currencyCode, on: now, converter: converter)
+            pendingCount += 1
+            pendingAmount += amount
+            if payment.paymentCategory == PaymentCategory.subscription.rawValue {
+                pendingSubscriptionsCount += 1
+                pendingSubscriptionsAmount += amount
+                pendingSubscriptionsApproximate += approximate
+            } else {
+                pendingOtherCount += 1
+                pendingOtherAmount += amount
+                pendingOtherApproximate += approximate
             }
         }
 
@@ -706,13 +850,15 @@ struct InsightsCalculator {
             guard budget.isActive else { continue }
             guard budget.limitAmount > 0 else { continue }
 
-            let spent = BudgetsViewModel.calculateSpending(
+            let budgetInterval = currentBudgetInterval(for: budget, now: now)
+            let checked = BudgetsViewModel.calculateSpendingChecked(
                 budget: budget,
                 transactions: allTransactions,
-                interval: currentBudgetInterval(for: budget, now: now),
+                interval: budgetInterval,
                 adjustment: adjustment,
                 converter: converter
             )
+            let spent = checked.spent
 
             let usage = (spent / budget.limitAmount) * 100
             // Icon genérico en cold launch si M2M lazy nil — se auto-cura via hot
@@ -726,7 +872,10 @@ struct InsightsCalculator {
                 spent: spent,
                 limit: budget.limitAmount,
                 colorHex: budget.category?.colorHex ?? display.color,
-                currencyCode: budget.currencyCode
+                currencyCode: budget.currencyCode,
+                daysRemaining: BudgetPeriodInterval.summaryDaysRemaining(now: now, in: budgetInterval, calendar: calendar),
+                periodEnd: budgetInterval.end,
+                spentApproximateMagnitude: checked.approximateMagnitude
             )
             allBudgets.append(row)
             if usage >= 50 { budgetsAtRisk.append(row) }
@@ -746,7 +895,10 @@ struct InsightsCalculator {
             pendingSubscriptionsAmount: pendingSubscriptionsAmount,
             pendingOtherPaymentsCount: pendingOtherCount,
             pendingOtherPaymentsAmount: pendingOtherAmount,
-            budgets: allBudgets
+            pendingSubscriptionsApproximate: pendingSubscriptionsApproximate,
+            pendingOtherPaymentsApproximate: pendingOtherApproximate,
+            budgets: allBudgets,
+            pendingUntil: pendingPaymentsInterval.end
         )
     }
 

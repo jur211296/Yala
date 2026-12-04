@@ -187,6 +187,9 @@ final class CloudSyncMigrationPanelModel {
     /// para que el device-QA vea POR QUÉ el cutover espera y cuánto lleva esperando.
     var markerClockLabel = "—"
     var icloudVerdictLabel = "—"
+    /// El techo de la vuelta antes del montaje: fase sellada, desde cuándo y cuánto lleva parada
+    /// (`CloudSyncDebugReverseClockLogic`). Lo que sustituye al contador de red, que la vuelta ya no mueve.
+    var reversePreMountClockLabel = "—"
     var outboxDiagLabel = "—"
     var quiescent = false
     var mountedModeLabel = "—"
@@ -348,9 +351,21 @@ final class CloudSyncMigrationPanelModel {
     /// `scanOrphanMetadata`/`computeDryRun`). El upload real lo cablea I14 en el flujo de adopt.
     func diffOrphansAdopt() async {
         isWorking = true; defer { isWorking = false }
-        guard let plan = await makeExecutor().adoptOrphanDryRun() else {
+        let plan: AdoptOrphanDiff.Plan
+        switch await makeExecutor().adoptOrphanDryRunOutcome() {
+        case .plan(let p):
+            plan = p
+        case .network:
             adoptDiffLabel = "transient (red) — reintenta"
             lastMessage = "Diff huérfanas (adopt): red caída al enumerar el backend"
+            return
+        case .enumerationIncomplete:
+            adoptDiffLabel = "enumeración incompleta — reintenta"
+            lastMessage = "Diff huérfanas (adopt): el Merkle no da la enumeración del backend por completa"
+            return
+        case .localUnreadable:
+            adoptDiffLabel = "inventario local ilegible"
+            lastMessage = "Diff huérfanas (adopt): no se pudo leer la base local de este dispositivo"
             return
         }
         let orphanLines = plan.orphans.sorted { $0.key < $1.key }
@@ -416,6 +431,15 @@ final class CloudSyncMigrationPanelModel {
             reverseEligibilityLabel = "reverseAlreadyTerminal · ya en icloudActive/reverseFailedRollback (nada que revertir)"
         case .mapUnreadable:
             reverseEligibilityLabel = "mapUnreadable · los testigos con ckRecordName no se dejaron contar (no elegible ahora)"
+        case .mirrorHistoryExpired, .mirrorHistoryUnreadable:
+            // `decide` no los devuelve: los añade `applyingMirrorHistory`, abajo.
+            reverseEligibilityLabel = "\(decision)"
+        }
+        // La posición del espejo en el historial (ticket `reverse-on-the-iphone-left-the-local-store-empty`).
+        let mirror = MirrorHistoryProbe.read(storeURL: SwiftDataConfiguration.personalConfiguration.url)
+        if decision == .eligible, ReverseEligibility.applyingMirrorHistory(decision, mirror) != .eligible {
+            reverseEligible = false
+            reverseEligibilityLabel = "mirrorHistory \(mirror) ⚠️ · remontar el espejo vaciaría el store (134301 → reset)"
         }
     }
 
@@ -549,13 +573,23 @@ final class CloudSyncMigrationPanelModel {
         guard let state = try? context.fetch(descriptor).first else {
             phaseLabel = "notStarted (sin journal)"
             pendingEffectsLabel = "—"; countersLabel = "—"; cursorLabel = "—"; startedAtLabel = "—"
+            reversePreMountClockLabel = "—"
             markerClockLabel = "—"; icloudVerdictLabel = "—"
             return
         }
         phaseLabel = "\(state.readPhase().phase)"
         let pending = state.readPendingEffects().map(\.rawValue)
         pendingEffectsLabel = pending.isEmpty ? "—" : pending.joined(separator: ", ")
-        countersLabel = "mismatch \(state.verifyMismatchRetries) · red \(state.verifyNetworkRetries) · leader \(state.leaderDeviceID ?? "—") · seqCut \(state.serverSeqCut)"
+        let phase = state.readPhase().phase
+        countersLabel = CloudSyncDebugReverseClockLogic.countersLabel(
+            phase: phase, mismatchRetries: state.verifyMismatchRetries, networkRetries: state.verifyNetworkRetries,
+            leaderDeviceID: state.leaderDeviceID, serverSeqCut: state.serverSeqCut)
+        reversePreMountClockLabel = CloudSyncDebugReverseClockLogic.clockLabel(.init(
+            phase: phase, sealedPhaseRaw: state.reversePreMountPhaseRaw, progressAt: state.reversePreMountProgressAt,
+            causeRaw: state.reversePreMountCauseRaw, causeAt: state.reversePreMountCauseAt,
+            causeAccruedSeconds: state.reversePreMountCauseAccruedSeconds,
+            definitiveAt: state.reversePreMountDefinitiveAt,
+            definitiveAccruedSeconds: state.reversePreMountDefinitiveAccruedSeconds), now: .now)
         cursorLabel = state.snapshotCursorJSON ?? "—"
         startedAtLabel = state.startedAt.map { $0.formatted(date: .omitted, time: .standard) } ?? "—"
         markerClockLabel = state.markerWrittenSince.map {
@@ -575,10 +609,13 @@ struct CloudSyncDebugView: View {
     @State private var confirmEscapeHatch = false
     @State private var confirmDeleteMarker = false
     @State private var confirmPurgeFX = false
+    #if DEBUG
     // Spike S7: override de fase simulada (nil = sin override = producción `.notStarted`) + quiescencia
-    // viva (refrescada cada 1s) para mostrar en vivo la decisión del gate §i.9.
+    // viva (refrescada cada 1s) para mostrar en vivo la decisión del gate §i.9. Solo en DEBUG: el override
+    // (`MigrationPhaseStore.SimulatedPhase`) solo existe ahí, y sin el `#if` Release-Dev no compilaba.
     @State private var selectedS7Phase: MigrationPhaseStore.SimulatedPhase?
     @State private var s7Quiescent = false
+    #endif
     // DIFERIDOS #34: espejo del toggle de simulación del kill-switch (se hidrata en .task).
     @State private var simulateRemoteOff = false
     @State private var forceAICloudExplore = false
@@ -598,7 +635,9 @@ struct CloudSyncDebugView: View {
                 pushCard
                 migrationCard
                 reverseCard
+                #if DEBUG
                 spikeS7Card
+                #endif
                 #if DEBUG
                 // SPIKE R3 — quitar al cerrar R4. Gateado por el launch arg: sin `-spike-r3` el panel
                 // queda EXACTAMENTE como estaba.
@@ -627,6 +666,7 @@ struct CloudSyncDebugView: View {
             await model.refreshAttest()
             await model.refreshCredential()
         }
+        #if DEBUG
         .task {
             // Spike S7: refleja el override persistido al abrir + refresca la quiescencia viva (1s) para
             // que la decisión del gate se muestre en vivo.
@@ -636,6 +676,7 @@ struct CloudSyncDebugView: View {
                 do { try await Task.sleep(for: .seconds(1)) } catch { break }
             }
         }
+        #endif
         .task {
             // Migración I10: crea el modelo con el mainContext + refresca el estado vivo cada 1s.
             if migration == nil { migration = CloudSyncMigrationPanelModel(context: modelContext) }
@@ -722,6 +763,7 @@ struct CloudSyncDebugView: View {
                     row("Fase", migration.phaseLabel)
                     row("Pending fx", migration.pendingEffectsLabel)
                     row("Contadores", migration.countersLabel)
+                    row("Techo vuelta", migration.reversePreMountClockLabel)
                     row("Cursor", migration.cursorLabel)
                     row("startedAt", migration.startedAtLabel)
                     row("Quiescent", migration.quiescent ? "SÍ" : "NO")
@@ -941,12 +983,15 @@ struct CloudSyncDebugView: View {
                 StorageModePersistence.armSignOutWipe()
                 model.lastMessage = "signOutWipeArmed=true. RELANZA: el boot borra YalaModel+YalaSyncMeta y resetea a .icloud fresh."
             }
+            #if DEBUG
             // Fix carrera 2026-07-14: fuerza la fase terminal SIN armar el wipe ni tocar
             // credenciales — verifica en sim el cover de dueño único (esta sheet debe
             // cerrarse sola, el cover del root presentar) y el exit(0) al ir a background.
+            // Solo en DEBUG: `_debugForceAwaitingRelaunch` solo existe ahí (Release-Dev no compilaba).
             actionButton("Force awaitingRelaunch (solo fase, sin wipe)", disabled: false) {
                 CloudSessionSignOut.shared._debugForceAwaitingRelaunch()
             }
+            #endif
         }
         .padding(.horizontal, DS.Spacing.lg)
     }
@@ -992,6 +1037,8 @@ struct CloudSyncDebugView: View {
     }
 
     // MARK: - Spike S7 (gate §i.9 de los 3 BGTasks + fase simulada)
+
+    #if DEBUG
 
     /// La `MigrationPhase` que el gate verá (= exactamente lo que `MigrationPhaseStore.currentPhaseRead`
     /// devuelve con este override; nil = producción `.notStarted`).
@@ -1118,6 +1165,8 @@ struct CloudSyncDebugView: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl))
         .padding(.horizontal, DS.Spacing.lg)
     }
+
+    #endif
 
     private func actionButton(
         _ title: String, disabled: Bool, action: @escaping () async -> Void

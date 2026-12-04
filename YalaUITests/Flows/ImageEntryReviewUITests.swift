@@ -22,19 +22,34 @@ final class ImageEntryReviewUITests: XCTestCase {
     /// Abre la hoja de imagen desde el FAB con el resultado fijo `profile` y toca Fotos.
     private func openAndRead(_ profile: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchForUITest(pro: true, aiConsent: true, extraArguments: ["-uitest-image-result", profile])
+        // Con todo guardado la hoja se cierra sola (encargo del 2026-11-17); el seam alarga la confirmación para leerla.
+        app.launchForUITest(pro: true, aiConsent: true,
+                            extraArguments: ["-uitest-image-result", profile, "-uitest-image-autoclose-seconds", "4"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        app.revealPanelFAB().tap()
-        let image = app.buttons["fab_image"]
-        XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
-        image.tap()
+        openImageEntry(app)
 
         let photos = app.buttons["image_source_photos"]
         XCTAssertTrue(photos.waitForExistence(timeout: 15), "La hoja no abrió eligiendo (image_source_photos).")
         XCTAssertTrue(app.buttons["image_source_file"].exists, "Archivo tiene que ofrecerse junto a Fotos.")
         photos.tap()
         return app
+    }
+
+    /// En el iPhone, por el menú del flotante, como siempre. En el iPad el Panel cabe sin scroll y el flotante no entra
+    /// nunca (medido el 2026-11-05, iPad Pro 13, iOS 27.2: 8 de 8 rojos), así que se entra por la acción de imagen de
+    /// la fila del Panel, como `ReceiptDropUITests`. Esta suite prueba la hoja de imagen, no el menú del flotante.
+    private func openImageEntry(_ app: XCUIApplication) {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            let image = app.buttons["panel_action_image"]
+            XCTAssertTrue(image.waitForHittable(timeout: 10), "Falta la acción de imagen del Panel (panel_action_image).")
+            image.tap()
+            return
+        }
+        app.revealPanelFAB().tap()
+        let image = app.buttons["fab_image"]
+        XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
+        image.tap()
     }
 
     private func waitForReview(_ app: XCUIApplication) {
@@ -45,7 +60,7 @@ final class ImageEntryReviewUITests: XCTestCase {
     }
 
     /// Sin cuenta atrás: al elegir, la hoja lee con la foto a la vista y Cancelar; después, lo leído completo se guarda
-    /// en la misma hoja y queda un solo botón para cerrar.
+    /// en la misma hoja y la hoja se cierra sola.
     func test_readsWithoutCountdown_andSavesInTheSameSheet() {
         let app = openAndRead("one")
 
@@ -67,10 +82,10 @@ final class ImageEntryReviewUITests: XCTestCase {
         )
         XCTAssertFalse(app.buttons["image_save"].exists, "Con todo guardado no debe quedar Guardar.")
 
-        let finish = app.buttons["image_finish"]
-        XCTAssertTrue(finish.waitForExistence(timeout: 5), "Falta Listo para cerrar (image_finish).")
-        finish.tap()
-        XCTAssertTrue(finish.waitForNonExistence(timeout: 10), "Listo no cerró la hoja.")
+        // Sin «Listo»: con todo guardado la hoja se cierra sola tras la confirmación.
+        XCTAssertFalse(app.buttons["image_finish"].exists, "Con todo guardado ya no se pide «Listo».")
+        XCTAssertTrue(app.staticTexts["image_review_title"].waitForNonExistence(timeout: 12),
+                      "Con todo guardado, la hoja tenía que cerrarse sola.")
     }
 
     /// Sin subcategoría, Guardar está apagado y la píldora en ámbar la ofrece; al elegirla, Guardar se enciende.
@@ -118,7 +133,8 @@ final class ImageEntryReviewUITests: XCTestCase {
         let app = openAndRead("partial")
         waitForReview(app)
 
-        XCTAssertEqual(app.buttons.matching(identifier: "voice_draft_row").count, 1, "Solo la foto leída da fila.")
+        XCTAssertEqual(app.descendants(matching: .any).matching(identifier: "voice_draft_card").count, 1,
+                       "Solo la foto leída da tarjeta.")
         XCTAssertTrue(
             app.otherElements["image_failed_photos"].waitForExistence(timeout: 5),
             "La foto que falló tenía que avisarse (image_failed_photos)."

@@ -119,6 +119,14 @@ final class AppBootstrapper {
         SessionState.shared.installCurrenciesWithRecordsSource(context)
 
         let uiTestActive = UITestHooks.isActive
+        #if DEBUG
+        // «Comercios en común» bajo XCUITest: estado en memoria y sin disco desde el arranque. La siembra de
+        // `handleBecameActive` sola dependía de que la escena llegara a `.active` antes de que la prueba tocara Perfil, y
+        // si no llegaba, apagar «Aportar» se guardaba en disco (29-nov-2026). `bootstrap()` corre antes de `uitest_ready`.
+        if uiTestActive {
+            ComerciosEnComun.shared.prepararParaUITest(UserDefaults.standard.string(forKey: "uitest-comercios-comun-lista"))
+        }
+        #endif
         // Nota: applyUITestHooksEarly (reset/pro/skip-onboarding) se aplica en
         // YalaApp.init(), ANTES del primer render — no aquí. En el .task de bootstrap
         // competía con el .task de ContentView.checkInitialSyncState, que leía
@@ -194,6 +202,9 @@ final class AppBootstrapper {
         //      Bajo `-uitest` start() es no-op (guard interno) — cero red en XCUITests.
         MetricsService.start()
         MetricsService.dailyActivePingIfNeeded()
+        // Lo que esperaba un «¿Era de prueba?» que no llegó a contestarse (iOS cerró Yala): se quedó (card 4b7h).
+        NewUserMetrics.releaseWaitingAtLaunch(
+            recordTutorialRunning: SetupChecklistManager.shared.isRecordTutorialRunning)
 
         // 0.55. Track session for upsell frequency capping
         ProUpsellService.shared.incrementSessionCount()
@@ -268,6 +279,21 @@ final class AppBootstrapper {
             }
         }
 
+        // 2d. El papel de las subcategorías de transferencia y de ajuste (ticket
+        //     `transfer-and-adjustment-subcategories-need-a-stable-role`). En CADA arranque —lo que llega sin papel
+        //     puede llegar por iCloud o por el canal del Modo Nube en cualquier momento— y tras la quiescencia: escribe
+        //     `Subcategory` del store personal. Mientras no corre, `Subcategory.systemRole` deduce el mismo papel.
+        //     `!uiTestActive` como sus vecinos: los seeds de UI se leen con esa deducción.
+        if !uiTestActive {
+            Task { @MainActor in
+                guard await awaitPersonalStoreReady(for: context) else {
+                    SaveBreadcrumb.deferred("AppBootstrapper.subcategorySystemRoles", "import not quiescent")
+                    return
+                }
+                SubcategorySystemRoleBackfill.run(context: context)
+            }
+        }
+
         // 3. Load subscription status
         await loadSubscriptionStatus()
 
@@ -332,8 +358,13 @@ final class AppBootstrapper {
         // resolver con fallback M2M.
         Task { @MainActor in
             let started = Date.now
+            // Card dtex: la cuenta la dice `hasICloudAccount` (token de Drive O CloudKit `.available`), no el token solo.
+            // Con iCloud Drive apagado y la sesión de iCloud abierta el espejo importa igual, y con el token esta
+            // migración corría sin esperar sobre un store a medio importar. La respuesta de CloudKit llega asíncrona:
+            // se espera con techo y, si no llega, decide el token como siempre.
+            await iCloudSyncService.shared.awaitCloudKitAccountStatus(timeout: Self.bootAccountStatusTimeout)
             let decision = MigrationGateLogic.shouldWaitForCloudKit(
-                isAccountAvailable: iCloudSyncService.shared.isAccountAvailable,
+                isAccountAvailable: iCloudSyncService.shared.hasICloudAccount,
                 hasCompletedFirstImport: iCloudSyncService.shared.hasCompletedFirstImport
             )
             var waitedForSync = false
@@ -357,6 +388,11 @@ final class AppBootstrapper {
             // clobbear la config que el sync aún no había bajado. Aquí (post-hook, o sin cuenta
             // iCloud vía el gate de arriba) la decisión sobre fresh-vs-existente ya es segura.
             PanelPreferencesMigration.runIfNeeded(appPreferences: appPreferences)
+            // La nota de salud a la vista, una vez, para quien nunca tocó Configurar Panel (opción A de Jürgen).
+            PanelPreferencesMigration.showHealthOnceIfUntouched(appPreferences: appPreferences)
+            // «Considerar a futuro» se guardaba solo en este teléfono: una vez, sube lo apagado al canal de preferencias
+            // (tras el primer import, como la siembra del Panel, para unir lo que ya llegó de otro teléfono).
+            FlujoFijosAFuturo.migrarLoLocalSiHaceFalta()
         }
 
         // 9. Update widget cache
@@ -458,7 +494,7 @@ final class AppBootstrapper {
                 cloudSyncFanOutObserver = NotificationCenter.default.addObserver(
                     forName: .cloudSyncAppliedRemoteChanges, object: nil, queue: .main
                 ) { _ in
-                    Task { @MainActor in SessionState.shared.markRemoteChangePending() }
+                    Task { @MainActor in RemoteChangesFanOut.receive(isApplicationActive: UIApplication.shared.applicationState == .active) }
                 }
             }
             Task { await CloudSyncRuntime.startShared(context: context) }
@@ -533,7 +569,7 @@ final class AppBootstrapper {
         // 16.4.5. Safety net: hidden groups + removed-self cleanup que el observer pudo perder.
         // Corre ANTES de retryPendingBridges para que el bridge guard `isHiddenForAll` aplique.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.freezeOrphanedGroups", "import not quiescent")
                 return
             }
@@ -545,7 +581,7 @@ final class AppBootstrapper {
         // Task-wrapped (no sync) para no bloquear cold launch en DBs grandes; downstream steps
         // (16.5 retryPendingBridges, etc.) no dependen del resultado.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.reconcileTransferPairs", "import not quiescent")
                 return
             }
@@ -558,11 +594,23 @@ final class AppBootstrapper {
         //      enseñan el superviviente mientras tanto (ticket
         //      `cashflow-two-devices-with-the-same-month-adjustment-end-up-with-two`).
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.cashFlowOverrideDuplicates", "import not quiescent")
                 return
             }
             CashFlowOverrideLineMigration.migrateIfNeeded(in: context, scope: .all)
+        }
+
+        // 16.4.10. La categoría nueva que quedó a medias al cerrarse la app: el «+» de Categorías la inserta sin nombre y
+        //      guardar su primera subcategoría la guarda así (lote 09 de mejoras necesarias 2.3). Solo mira si este
+        //      teléfono dejó la marca; detrás de la puerta como el resto de guardados del arranque.
+        Task { @MainActor in
+            guard NewCategoryDraftMark.isArmed() else { return }
+            guard await awaitPersonalStoreReady(for: context) else {
+                SaveBreadcrumb.deferred("AppBootstrapper.newCategoryDraftSweep", "import not quiescent")
+                return
+            }
+            NewCategoryDraftMark.sweepIfArmed(in: context)
         }
 
         // 16.5. Retry bridge operations that failed in a previous launch
@@ -583,7 +631,7 @@ final class AppBootstrapper {
         // Sin el segundo, el barrido corre siempre ANTES del primer pull —`startIfEligible` es síncrono en
         // el paso G2 y su ciclo tarda un viaje de red— y decidiría con el store de Grupos a medio poblar.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.orphanedBridgedTxSweep", "import not quiescent")
                 return
             }
@@ -609,7 +657,7 @@ final class AppBootstrapper {
         // Sin orden respecto del barrido de huérfanas, y no hace falta: sus conjuntos de zonas son DISJUNTOS
         // por construcción — aquel excluye las zonas sin canal backend, este actúa solo sobre ellas.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.legacyGroupsRetirement", "import not quiescent")
                 return
             }
@@ -628,7 +676,7 @@ final class AppBootstrapper {
         // Covers kill-app between acceptShare and performSilentSetup (SplitMember
         // would otherwise stay with the "Usuario" default forever). Idempotent.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.reconcileCurrentUserDisplayName", "import not quiescent")
                 return
             }
@@ -656,7 +704,7 @@ final class AppBootstrapper {
             if routesInviteNow {
                 storeReady = true
             } else {
-                storeReady = await awaitPersonalStoreReady()
+                storeReady = await awaitPersonalStoreReady(for: context)
             }
             guard storeReady else {
                 SaveBreadcrumb.deferred("AppBootstrapper.groupJoinReconcile", "import not quiescent")
@@ -671,7 +719,7 @@ final class AppBootstrapper {
         // como los demás Tasks de boot).
         if CloudSyncFlags.groupsBackendEnabled && !uiTestActive && GroupBatchLeaveStore.hasUnfinishedWork() {
             Task { @MainActor in
-                guard await awaitPersonalStoreReady() else {
+                guard await awaitPersonalStoreReady(for: context) else {
                     SaveBreadcrumb.deferred("AppBootstrapper.groupBatchLeaveResume", "import not quiescent")
                     return
                 }
@@ -687,7 +735,7 @@ final class AppBootstrapper {
             // Best-effort a propósito (era un `try?`, ahora con log dentro del seam): sin iCloud el canal
             // backend sigue resolviendo la identidad por el `sub` de la cuenta Yala.
             await GroupICloudIdentitySeed.seedIfNeededBestEffort()
-            guard await awaitPersonalStoreReady() else {
+            guard await awaitPersonalStoreReady(for: context) else {
                 SaveBreadcrumb.deferred("AppBootstrapper.refreshCurrentUserFlags", "import not quiescent")
                 return
             }
@@ -746,7 +794,7 @@ final class AppBootstrapper {
         // graph. Idempotent: if the import doesn't settle in time, the sentinel stays unset and it
         // retries next launch.
         Task { @MainActor in
-            guard await awaitPersonalStoreReady() else { return }
+            guard await awaitPersonalStoreReady(for: context) else { return }
             migrateShareGroupZoneIDs(context: context)
         }
 
@@ -763,10 +811,14 @@ final class AppBootstrapper {
         // montada (tab inicial de "Solo Grupos") pudo hacer su primer `loadData()` con el contexto
         // aún nil y quedar vacía. Un bump de dataVersion dispara su `.onChange` → recarga con éxito,
         // sin que el usuario tenga que cambiar de tab.
-        SessionState.shared.incrementDataVersion()
+        // Es un empujón, no un cambio de datos: el Panel no recalcula por él si nada cambió desde su carga
+        // (`EmpujonFinDeArranque`, lote 7 de eficiencia; antes, dos cálculos completos en cada arranque en frío).
+        EmpujonFinDeArranque.subir(SessionState.shared)
 
         #if DEBUG
         if uiTestActive { await applyUITestSeed(context: context) }
+        // Lote P1: el paso 4 (vencidos → borradores) no corre bajo test y la siembra llega después; con el seam, corre aquí.
+        if uiTestActive, UITestHooks.processDueScheduled { processDueScheduledPayments(context: context) }
         // Toque fingido en la notificación de Apple Pay: el pago que la notificación anuncia (los borradores de la semilla
         // son manuales y el aviso no los cuenta), materializado como en el paso 4, y el paso 5 repetido ahora que hay
         // cuentas, delante del paso 20 como en producción.
@@ -867,10 +919,28 @@ final class AppBootstrapper {
             for url in SharedContainerService.pendingImageURLs() {
                 SharedContainerService.removePendingImage(at: url)
             }
+            // Lo mismo con el estado del atajo del banco (B2): bancos activados, contadores y pausa viven en el App Group.
+            BankNoticeActivityStore.removeAll()
+            // «Comercios en común» guarda en su propio fichero, fuera del almacén: un `aporta = false` que escribió una
+            // prueba apagaba «Aportar» en las corridas siguientes de cualquier sesión (29-nov-2026).
+            ComerciosEnComun.borrarEstadoParaUITest()
             // Estado limpio entre tests: el wipe de SwiftData no toca UserDefaults, así que
             // un test que reordena/oculta tabs (TabBarConfigView) contaminaría a los demás.
-            // Restaurar el tab bar al default (`[.panel, .statistics, .planning]`).
-            UserDefaults.standard.removeObject(forKey: TabBarConfiguration.storageKey)
+            // La barra de antes (`[.panel, .statistics, .planning]`), o la de una instalación nueva de 2.3 con
+            // `-uitest-fresh-install` (Y23-15): las pruebas eligen Estadísticas y Planificación por la barra.
+            TabBarDefaultsMigration.applyForUITest(freshInstall: UITestHooks.freshInstall)
+            // La guía de «días después» sale una vez: su marca no viaja de una corrida a otra. Y el mazo de Primeros
+            // pasos solo se ve en una instalación marcada como nueva: su test la marca (Y23-05, Y23-15).
+            UserDefaults.standard.removeObject(forKey: LaterChartsGuideLogic.shownKey)
+            // Y23-18: qué oferta se pidió y el aviso prometido tampoco viajan de una corrida a otra.
+            UserDefaults.standard.removeObject(forKey: SetupCompleteTrialOfferLogic.pendingOfferKey)
+            UserDefaults.standard.removeObject(forKey: SetupCompleteTrialOfferLogic.reminderOwedKey)
+            UserDefaults.standard.removeObject(forKey: SetupCompleteTrialOfferLogic.offeredAfterRecordStepKey)
+            UserDefaults.standard.removeObject(forKey: SetupCompleteTrialOfferLogic.triedMethodsKey)
+            if UITestHooks.showsSetupDeck { SetupChecklistManager.shared.markAsNewInstall() }
+            if UITestHooks.showsSetupDeck, let position = UITestHooks.setupDeckPosition {
+                for step in SetupStepID.deck.prefix(max(0, position - 1)) { SetupChecklistManager.shared.markSkipped(step) }
+            }
             // El avance guardado de las guías por pasos (L15-10): un test que deja una a medias la abriría a medias en
             // el siguiente.
             StepGuideProgressStore.guideIDs.forEach { StepGuideProgressStore.clear($0) }
@@ -947,6 +1017,10 @@ final class AppBootstrapper {
             //    Medido el 2026-09-11: es lo que tumbaba el control negativo del seam. Misma familia
             //    que sus vecinas de aquí, con la diferencia de que ésta no la siembra un seam.
             GroupsDetachPendingPurge.clear()
+            //  · el espejo local de la asociación de Grupos: lo siembra `-uitest-groups-association` más abajo y es
+            //    `groups.*`, fuera de SwiftData. Pegado, la corrida siguiente vería «asociada sin sesión» donde espera
+            //    «sin cuenta». Solo el LOCAL: el iCloud-KV es del Apple ID y el seam no lo toca.
+            UserDefaults.standard.removeObject(forKey: GroupsAccountAssociation.localKey)
             //  · el testigo «la puerta de Grupos no pudo preparar este teléfono»: lo siembra
             //    `-uitest-groups-gate-wipe-failed` DESPUÉS de este bloque, y si su test cae antes de tocar «Volver» se
             //    quedaba en el simulador — `cloudSync.*`, fuera del barrido — y la puerta siguiente decía «no pudimos»
@@ -1012,8 +1086,9 @@ final class AppBootstrapper {
             //    al paso 8.5: así el estado de partida es el de una instalación recién
             //    hecha pase lo que pase con el iKV, que es lo único que hace honesto a
             //    un test de «lo que ve un usuario nuevo».
-            appPreferences.setupDefaultsForNewUser()
-            appPreferences.panelPrefsMigratedV2 = true
+            //    Y la copia en memoria se vacía antes: si ya valía lo mismo que los predeterminados, sembrar sobre
+            //    ella no escribía nada y el siguiente arranque sin reset enseñaba todas las secciones.
+            appPreferences.reseedPanelDefaultsAfterDiskWipe()
         }
         // Estado Pro determinista según el launch arg, EFÍMERO y sin rastro en disco.
         // Va incondicional (no solo bajo `-uitest-reset`): también hay que fijar el estado
@@ -1039,6 +1114,13 @@ final class AppBootstrapper {
         // vez del comportamiento.
         if UITestHooks.seedICloudIdentity {
             GroupICloudIdentitySeed.adopt(UITestHooks.uitestICloudRecordName)
+        }
+        // La asociación de Grupos, sembrada en local antes del primer render de Ajustes (ticket
+        // `uitest-seam-for-a-seeded-groups-association`). Con sesión fingida, la sección ofrece desasociar y la marca de un
+        // desasociar a medias se puede sellar; sin ella, es la celda del segundo móvil.
+        if UITestHooks.seedGroupsAssociation {
+            GroupsAccountAssociation.shared.seedLocalForUITest(
+                sub: UITestHooks.uitestGroupsAssociationSub, provider: "apple")
         }
         // El estado que deja el aviso tardío al conservar los grupos: la marca, atada a la sesión que haya —el llavero del
         // simulador puede guardar una real de otra corrida, y con «sin sesión» apuntado no valdría—. Va con el seed
@@ -1134,6 +1216,9 @@ final class AppBootstrapper {
         if UITestHooks.fakeICloudAvailable {
             iCloudSyncService.shared._uiTestSimulateAvailableAccount()
         }
+        if UITestHooks.fakeICloudDriveOff {
+            iCloudSyncService.shared._uiTestSimulateDriveOffWithAccount()
+        }
         // **«¿Espeja este arranque?» contesta la verdad del host de test: no.** El store `YalaModel-UITest` monta con
         // `cloudKitDatabase: .none`, pero sale de `personalConfiguration` ANTES de capturar la decisión del mount, así
         // que `personalStoreMountedDecision` se queda en `.iCloudMirror` y `mirrorWillSync()` decía `true` en toda
@@ -1177,6 +1262,42 @@ final class AppBootstrapper {
         }
     }
 
+    #if DEBUG
+    /// `-uitest-seed-ant-spellings`: cuatro compras pequeñas de este mes con dos grafías de la misma tienda
+    /// («Starbucks» ×2 y «STARBUCKS COFFEE» ×2). La regla fija no las junta (dos grupos de 2, por debajo de 3) y la
+    /// versión Pro con IA sí (ticket `insights-ant-expenses-ai-version-for-pro`). Va encima del perfil sembrado.
+    static func seedAntSpellings(in context: ModelContext) {
+        do {
+            let accounts = try context.fetch(FetchDescriptor<Account>())
+            let categories = try context.fetch(FetchDescriptor<Category>())
+            guard let account = accounts.first(where: { !$0.isSystemAccount && !$0.isArchived }),
+                  let category = categories.first(where: { !$0.isIncome })
+            else { return }
+            let calendar = Calendar.current
+            let now = Date.now
+            let dayOfMonth = calendar.component(.day, from: now)
+            let entries: [(String, Double, Int)] = [
+                ("Starbucks", 9, 0), ("Starbucks", 9, 1), ("STARBUCKS COFFEE", 11, 2), ("STARBUCKS COFFEE", 11, 3),
+            ]
+            for (note, amount, daysBack) in entries {
+                let back = min(daysBack, dayOfMonth - 1)
+                let date = calendar.date(byAdding: .day, value: -back, to: now) ?? now
+                let tx = TransactionItem(
+                    date: date, amount: -amount, currencyCode: account.currencyCode, note: note,
+                    category: category, account: account,
+                    amountInPreferredCurrency: -amount, preferredCurrencyCode: account.currencyCode
+                )
+                // Misma divisa que la cuenta: la conversión es exacta (`ManualWriteRateQualityTests`).
+                tx.isExchangeRateProvisional = false
+                context.insert(tx)
+            }
+            try context.save()
+        } catch {
+            print("AppBootstrapper: Error: \(error)")
+        }
+    }
+    #endif
+
     /// Tras `-uitest-reset`, DataWipeService borra `secondaryCurrencies`. El gráfico
     /// del Panel solo monta con al menos una secundaria. USD+EUR basta para Mini.
     /// Ticket: Bugs/qa_cloud-fx-rates-blob-dos-caras.md (F1).
@@ -1201,16 +1322,41 @@ final class AppBootstrapper {
         // totales del XCUI de clasificación → si ambos flags están, gana el desync (aislado).
         if let raw = UITestHooks.seedProfile, !UITestHooks.seedDesync {
             let profile = DevSeedProfile(rawValue: raw) ?? .realista
-            await DevSeedService().seed(in: context, profile: profile)
+            // Relanzar con el mismo perfil y sin `-uitest-reset` ya no duplica el corpus (`UITestSeedRelaunch`).
+            let relaunch = UITestSeedRelaunch.decide(
+                requested: profile.rawValue,
+                lastSeeded: UserDefaults.standard.string(forKey: UITestSeedRelaunch.lastSeededProfileKey),
+                storeHasCorpus: UITestSeedRelaunch.storeHasCorpus(in: context),
+                reset: UITestHooks.shouldReset)
+            switch relaunch {
+            case .seed:
+                await DevSeedService().seed(in: context, profile: profile)
+            case .skipAlreadySeeded:
+                #if DEBUG
+                print("UITestSeedRelaunch: «\(profile.rawValue)» ya está sembrado en este almacén — no se vuelve a sembrar. Para empezar de cero, -uitest-reset.")
+                #endif
+            case .seedOverExisting(let previous):
+                #if DEBUG
+                print("UITestSeedRelaunch: el almacén ya tiene datos (\(previous ?? "perfil sin marca")); «\(profile.rawValue)» se siembra ENCIMA. Para un almacén limpio, -uitest-reset.")
+                #endif
+                await DevSeedService().seed(in: context, profile: profile)
+            }
+            UserDefaults.standard.set(profile.rawValue, forKey: UITestSeedRelaunch.lastSeededProfileKey)
             // Tras `-uitest-reset`, DataWipeService borra `secondaryCurrencies` y el
             // gráfico del Panel no monta (empty state). Mismo patrón que skip-onboarding
             // re-setea flags tras el wipe. USD+EUR basta: el seed ya escribe esas tasas.
             // Ticket: Bugs/qa_cloud-fx-rates-blob-dos-caras.md (F1 Mini QA).
             Self.restoreUITestSecondaryCurrencies(into: UserDefaults.standard)
             SessionState.shared.needsExchangeRateWidgetRefresh = true
+            #if DEBUG
+            if UITestHooks.seedAntSpellings { Self.seedAntSpellings(in: context) }
+            // `-uitest-capture-rule "Cuenta|kind|valor"`: una regla de captura en esa cuenta (parte 2).
+            CuentaSolaAlLeerUITestPerfil.applyCaptureRuleArgument(context: context)
+            #endif
         }
-        // Registros que la persona ya lleva (UX 2.2 · L2-5): con 3 o más, guardar cierra con el aviso breve en vez de la
-        // pantalla completa. Tras el reset, que borra el contador.
+        // Registros que la persona ya lleva (UX 2.2 · L2-5). Desde el 2026-11-23 ya no decide qué se ve al guardar (la
+        // pantalla de éxito sale siempre): sirve para el respaldo del permiso de notificaciones. Tras el reset, que borra
+        // el contador.
         if let saved = UITestHooks.transactionsSavedCount {
             UserDefaults.standard.set(saved, forKey: NotificationPrimerMoments.savedRecordsKey)
             // Quien ya lleva esos registros ya pasó por el respaldo del permiso de notificaciones (sale en el tercero):
@@ -1237,6 +1383,16 @@ final class AppBootstrapper {
         if let iso = UITestHooks.foreignAccountCurrency {
             DevSeedService().seedForeignCurrencyAccount(currencyCode: iso, in: context)
         }
+        // Pagos que cambiaron de precio o dejaron de cobrarse (S2 de pagos recurrentes). Aditivo, como el anterior.
+        #if DEBUG
+        if UITestHooks.seedRecurringChanges {
+            DevSeedRecurringChanges.create(in: context)
+        }
+        // Aviso del banco (2.3): un borrador del correo con la cuenta que propuso la IA. Aditivo.
+        if AvisoBancoPushUITestSeed.isRequested {
+            AvisoBancoPushUITestSeed.create(in: context)
+        }
+        #endif
         // Fila envenenada por el chat viejo (tasa 1,0 sobre un monto convertido correcto). Aditiva
         // e independiente del arg anterior: aquélla siembra filas sanas-pero-aproximadas y ésta el
         // corpus contrario, el que el barrido `fxOneToOneRepairSweep.v2` cura en el sitio.
@@ -1248,14 +1404,40 @@ final class AppBootstrapper {
         if let iso = UITestHooks.groupBridgeFXCurrency {
             DevSeedService().seedGroupBridgeFXLegs(currencyCode: iso, in: context)
         }
+        // Nombres largos y etiquetas para la fila de abajo de Nuevo registro (hoja B1). Aditivo.
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-uitest-seed-long-names"), UITestHooks.isActive {
+            DevSeedLongNames.create(in: context)
+        }
+        // Favoritos de gasto de más, para medir la fila de Favoritos con 3, 5 o 10. Aditivo.
+        if let count = DevSeedExtraFavorites.requestedCount, UITestHooks.isActive {
+            DevSeedExtraFavorites.create(count: count, in: context)
+        }
+        #endif
         // Un gasto fechado mañana: el saldo de hoy lo deja fuera hasta su fecha (UX 2.2 · saldo de hoy).
         #if DEBUG
         if UITestHooks.seedFutureMovement {
             DevSeedFutureMovement.create(in: context)
         }
+        // Dos compras grandes de Fitness: los aislados de una línea por promedio del flujo de caja (19-nov-2026).
+        if UITestHooks.seedFlujoAislados {
+            DevSeedFlujoAislados.create(in: context)
+        }
         // Un «Bus» de hace un minuto: un registro conocido en «Este mes» sea el día que sea (card 30pv).
         if UITestHooks.seedTodayRecord {
             DevSeedTodayRecord.create(in: context)
+        }
+        // Un «Almuerzo de trabajo» de 45,90: «Buscar en Registros» lo encuentra por su importe (decisión 14 de 2.3).
+        if UITestHooks.seedRecordsSearch {
+            DevSeedRecordsSearch.create(in: context)
+        }
+        // Cuatro presupuestos con lo gastado exacto: al día, en el límite, justo al límite y pasado (decisión 23 de 2.3).
+        if UITestHooks.seedBudgetStates {
+            DevSeedBudgetStates.create(in: context)
+        }
+        // Un presupuesto pasado en 3 de los 4 meses anteriores: «Ajusta el límite a lo real» en la hoja de Salud.
+        if UITestHooks.seedBudgetOverLimitHistory {
+            DevSeedBudgetOverLimitHistory.create(in: context)
         }
         // Un gasto sin categoría: el trozo «Sin categoría» de la tarta y los rankings (decisión A, 2026-10-23).
         if UITestHooks.seedUncategorizedExpense {
@@ -1274,6 +1456,10 @@ final class AppBootstrapper {
         #if DEBUG
         if UITestHooks.seedGroupSplitLines {
             DevSeedGroupSplitLines.create(in: context)
+        }
+        // «Reusar» con gastos de grupo (encargo del 21-nov).
+        if UITestHooks.seedReusarGrupo {
+            DevSeedReusarGrupo.create(in: context)
         }
         #endif
         // Deeplink simulado en uitest: encola la navegación al tab destino (el gate la
@@ -1396,9 +1582,11 @@ final class AppBootstrapper {
         // alert de consentimiento (no graba/transcribe; solo abre la vista).
         if UITestHooks.aiConsent {
             appPreferences.aiDataConsentAccepted = true
+            appPreferences.aiDataConsentVersion = AIConsentRevision.processing
         }
         if UITestHooks.insightsAIConsent {
             appPreferences.aiInsightsConsentAccepted = true
+            appPreferences.aiInsightsConsentVersion = AIConsentRevision.insights
         }
         if UITestHooks.aiChatReady {
             appPreferences.aiChatConsentAccepted = true
@@ -1472,6 +1660,13 @@ final class AppBootstrapper {
         GroupTransactionBridge.shared.setContext(nil)
         WidgetGroupsRefresh.shared.setContext(nil)
         GroupNotificationService.shared.setContext(nil)
+        // Una foto de widgets pedida y aún sin hacer leería el contexto que se suelta (`WidgetDataCache.updateCache`).
+        WidgetDataCache.cancelPendingUpdate()
+        // Barrido del 14-nov (card p9q0): los dos avisos de Grupos reciben el contexto en el chequeo de avisos del arranque,
+        // que solo corre con las notificaciones permitidas. Sin soltarlos, el almacén seguía vivo, el cambio en caliente
+        // abortaba y cerrar sesión en la nube pedía «Vuelve a abrir Yala».
+        GroupSettlementReminderService.shared.setContext(nil)
+        GroupBudgetAlertService.shared.setContext(nil)
         // Los dos contextos que alimentan a los observers de proceso (los observers NO se retiran: son
         // por-proceso y leen estas propiedades, que el re-bootstrap repone).
         raceCleanerModelContext = nil
@@ -1732,6 +1927,10 @@ final class AppBootstrapper {
         // No se pierde nada: `iCloudMismatchAlreadyDetected` sigue en `false`, así que el foreground
         // siguiente lo vuelve a ofrecer si el veredicto de identidad fue que no había cambio.
         guard !appleIDChangeOffered, !appleIDChangeCheckInFlight else { return }
+        // Card gd78: con una entrada a una cuenta a medias el montaje neutro es a propósito (`WelcomeAdoptInFlight`), y
+        // «reinicia para sincronizar con iCloud» volvería a montar neutro: un aviso que no se puede cumplir. Sin marcar el
+        // «ya detectado»: cuando el traspaso aterrice o se deshaga, el primer plano siguiente vuelve a mirar.
+        guard !WelcomeAdoptInFlight.holdsNeutralMount() else { return }
 
         // R1 (relanzamiento cero): la decisión vive en `SwiftDataConfiguration.shouldOfferICloudRestart`
         // (pura, testeable) e incluye el término R9. Sus dos primeros inputs son testigos de lo que ESTE
@@ -1741,7 +1940,8 @@ final class AppBootstrapper {
             mountedDecision: SwiftDataConfiguration.personalStoreMountedDecision,
             mountedWithMirroring: SwiftDataConfiguration.containerWasCreatedWithCloudKit(),
             iCloudAvailableNow: SwiftDataConfiguration.isICloudAvailable(),
-            groupsOnlySessionArmed: StorageModePersistence.isGroupsOnlyNeutralMountArmed()) {
+            groupsOnlySessionArmed: StorageModePersistence.isGroupsOnlyNeutralMountArmed(),
+            corpusWipeCrossedTheZone: StorageModePersistence.hasICloudCorpusWipeCrossedTheZone()) {
             iCloudMismatchAlreadyDetected = true
             #if DEBUG
             print("AppBootstrapper: iCloud mismatch — container was local, iCloud now available")
@@ -1803,6 +2003,15 @@ final class AppBootstrapper {
                        InboundCaptureDrain.drain(context: ctx) > 0 {
                         bootstrapper.sessionState.incrementDataVersion()
                     }
+                    // La cola común de borradores (correo, web y lo que apuntó la IA de la persona) que no se recogió al
+                    // abrir porque el import seguía activo.
+                    if let ctx = bootstrapper.remoteChangeModelContext {
+                        Task { @MainActor in
+                            if await BankEmailDraftService.syncIfDeferredByImport(context: ctx) > 0 {
+                                bootstrapper.sessionState.incrementDataVersion()
+                            }
+                        }
+                    }
                     #if DEBUG
                     print("AppBootstrapper: Remote CloudKit change — trailing edge")
                     #endif
@@ -1849,15 +2058,24 @@ final class AppBootstrapper {
     /// genuinamente colgado (`isImporting` → no-quiescente) ES el crash. Por eso el tope total del poll
     /// (120s) solo TERMINA LA ESPERA (→ DEFER), jamás fuerza el save. El `forceFetchAndWait(15s)` inicial
     /// cuenta hacia la gracia de 60s (medida desde la entrada de la función).
+    /// Techo de la espera a la respuesta de CloudKit sobre la cuenta en las esperas del arranque (card dtex).
+    /// `accountStatus()` contesta en milisegundos con el daemon local; 5 s solo cubre el caso raro que no contesta.
+    static let bootAccountStatusTimeout: TimeInterval = 5
+
     private func awaitPersonalImportForBootSave() async -> Bool {
         let start = Date()
         let noImportGrace: TimeInterval = 60
         let totalPollCap: TimeInterval = 120
         let pollInterval: TimeInterval = 2
 
+        // Card dtex: la cuenta es `hasICloudAccount`, con la respuesta de CloudKit esperada con techo (cuenta hacia la
+        // gracia, como el `forceFetchAndWait` de abajo). Con el token solo, Drive apagado abría el gate en `.runNoAccount`
+        // mientras el espejo importaba: el save del arranque sobre un import a medio asentar que este gate existe para evitar.
+        await iCloudSyncService.shared.awaitCloudKitAccountStatus(timeout: Self.bootAccountStatusTimeout)
+
         func gateDecision() -> BootSaveGateLogic.Decision {
             BootSaveGateLogic.decide(
-                isAccountAvailable: iCloudSyncService.shared.isAccountAvailable,
+                isAccountAvailable: iCloudSyncService.shared.hasICloudAccount,
                 hasCompletedFirstImport: iCloudSyncService.shared.hasCompletedFirstImport,
                 hasObservedImportActivity: iCloudSyncService.shared.hasObservedImportActivity,
                 isQuiescent: iCloudSyncService.shared.isImportQuiescent,
@@ -1873,7 +2091,7 @@ final class AppBootstrapper {
 
         // 1) Esperar el primer import (restore lento). Estos ≤15s cuentan hacia la gracia de 60s.
         if MigrationGateLogic.shouldWaitForCloudKit(
-            isAccountAvailable: iCloudSyncService.shared.isAccountAvailable,
+            isAccountAvailable: iCloudSyncService.shared.hasICloudAccount,
             hasCompletedFirstImport: iCloudSyncService.shared.hasCompletedFirstImport
         ) == .waitForHook {
             _ = await iCloudSyncService.shared.forceFetchAndWait(timeout: 15)
@@ -1948,7 +2166,25 @@ final class AppBootstrapper {
     /// (`SyncQuiescenceCoordinator`). Los call-sites internos de boot-save llaman a ESTE wrapper para que
     /// la coexistencia futura no exija tocarlos de nuevo. `awaitPersonalImportForBootSave` se mantiene
     /// (lo llama el wrapper).
-    private func awaitPersonalStoreReady() async -> Bool {
+    ///
+    /// **Y al terminar la espera, mira que `context` siga siendo el del almacén montado** (Sentry YALA-IOS-18,
+    /// build 2.3 (13), 30-nov-2026). La espera dura hasta 120 s, y en ese rato la persona puede cerrar sesión o
+    /// borrar su cuenta en la nube: el almacén se cambia en caliente (`PersonalContainerSwap`), el arranque vuelve
+    /// a correr con el nuevo y las tareas del viejo siguen vivas con su contexto. Al despertar, la de los ajustes
+    /// del flujo de caja hizo `fetch` sobre el almacén soltado y SwiftData abortó (EXC_BREAKPOINT, sin nada que
+    /// atrapar), 10 s después de `account/delete`. Con otro almacén montado devuelve `false`: la tarea no hace
+    /// nada y su trabajo lo hace la del arranque nuevo. Va aquí y no en cada tarea para que una tarea nueva lo
+    /// herede sin acordarse (`BootStoreLivenessTests`).
+    private func awaitPersonalStoreReady(for context: ModelContext) async -> Bool {
+        let ready = await awaitPersonalStoreQuiescence()
+        guard BootStoreLiveness.isMounted(context) else {
+            SaveBreadcrumb.deferred("AppBootstrapper.awaitPersonalStoreReady", "store swapped while waiting")
+            return false
+        }
+        return ready
+    }
+
+    private func awaitPersonalStoreQuiescence() async -> Bool {
         switch StorageModeSignalRouter.quiescenceSource(mode: CloudSyncFlags.storageMode) {
         case .icloudImport:
             return await awaitPersonalImportForBootSave()
@@ -2069,13 +2305,36 @@ final class AppBootstrapper {
     /// Silent on retry-fail (the user already saw an alert at the original failure);
     /// flag stays true for the next launch until `maxAttempts` is exhausted.
     @MainActor
+    /// **La convergencia de los gastos de grupo, con la app ya montada** (ticket
+    /// `wipe-data-group-rows-return-only-on-the-next-cold-launch`). «Vaciar datos», «Empezar de cero» al volver de «Solo
+    /// grupos» y el borrado por la señal de otro dispositivo que deja a la persona dentro la piden, y hasta este cambio solo
+    /// la consumía el arranque (`retryPendingBridges`): Registros y el Panel se quedaban sin los gastos de grupo hasta
+    /// cerrar y abrir Yala. Con los MISMOS gates que el arranque —store listo y, dentro de `convergeIfPending`, sesión
+    /// privada y dominio abierto—, así que en solo-grupos la petición sigue dormida hasta activar Yala completo. Si el
+    /// store no está listo, la petición se queda y la consume el arranque siguiente, como antes.
+    ///
+    /// Como el arranque, primero recoge el reparto de un vaciado remoto que ya llegó (`resolveIfArrived`). Lo que el origen
+    /// prometió y no repuso (`takeOverIfOverdue`, 72 h) se queda en el arranque: aquí no puede haber vencido.
+    func convergeGroupsBridgeInSession(context: ModelContext) async {
+        // Solo lee el iCloud-KV y las marcas: no escribe en el store, así que no espera al gate.
+        GroupsRemoteWipeDivision.resolveIfArrived()
+        guard GroupsBridgeRestoreConvergenceStore.isPending() else { return }
+        guard await awaitPersonalStoreReady(for: context) else {
+            logger.notice("convergeGroupsBridgeInSession deferred — personal store not ready")
+            return
+        }
+        guard GroupsBridgeRestoreConvergence.convergeIfPending(context: context) else { return }
+        // El bridge guarda sin subir `dataVersion`, y Registros recarga por él.
+        SessionState.shared.incrementDataVersion()
+    }
+
     func retryPendingBridges(context: ModelContext) async {
         // El bridge crea TransactionItems personales y guarda el mainContext — diferir hasta que el
         // import personal esté QUIESCENTE (`awaitPersonalImportForBootSave` espera el primer import + la
         // ventana de quietud, no solo el primer evento), para que el `save()` no caiga sobre un grafo a
         // medio importar (`_assertionFailure`). Idempotente: `bridgePending` queda true y reintenta al
         // próximo arranque si el import no se asentó.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             logger.notice("retryPendingBridges deferred — personal import not quiescent")
             return
         }
@@ -2294,6 +2553,26 @@ final class AppBootstrapper {
     /// subsequent ones are genuine warm resumes.
     private var hasSeenInitialActive = false
 
+    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app: trae la cola con el contexto del arranque.
+    /// Sin contexto montado (el arranque no llegó a configurarlo) no hace nada: el borrador llega al abrir. Acotado por
+    /// `timeout` porque iOS corta la ventana de segundo plano.
+    func syncBankEmailFromPush(timeout: Duration) async -> Int {
+        guard let context = remoteChangeModelContext else { return 0 }
+        let work = Task { @MainActor in await BankEmailDraftService.syncFromPush(context: context) }
+        let watchdog = Task {
+            do {
+                try await Task.sleep(for: timeout)
+            } catch {
+                return // cancelado porque el trabajo terminó antes: no hay nada que cortar
+            }
+            work.cancel()
+        }
+        let created = await work.value
+        watchdog.cancel()
+        if created > 0 { sessionState.incrementDataVersion() }
+        return created
+    }
+
     /// Llamar cuando la app se activa (scenePhase == .active)
     func handleBecameActive(context: ModelContext) {
         // H4 (S2 del review): con el wipe de sign-out ARMADO (sesión cerrada, esperando
@@ -2304,6 +2583,9 @@ final class AppBootstrapper {
         // (`AppGroupInboundPurge`, ver su header) para que no se materialicen en la cuenta
         // siguiente — no las conserva para drenarlas tras el relanzamiento.
         guard !StorageModePersistence.isSignOutWipeArmed() else { return }
+
+        // El primer `active` del proceso es el del arranque, que ya pide las tasas de hoy (`loadExchangeRates`).
+        let isWarmStart = hasSeenInitialActive
 
         // Warm start: ping diario (dedup por día UTC — solo el primero del día encola)
         // + drain del spool de canarios pendientes (offline previo / kill).
@@ -2320,12 +2602,40 @@ final class AppBootstrapper {
         // Apply any pending remote CloudKit changes on foreground resume
         sessionState.applyPendingChangesIfNeeded()
 
+        // La zona del teléfono viaja como preferencia: el conector de Claude la usa para saber qué día es hoy y dónde
+        // empieza el mes. Solo escribe si cambió o si aún no llegó a esta cuenta.
+        if !UITestHooks.isActive { PreferenceSyncService.shared.reportDeviceTimeZoneIfNeeded() }
+
         // El saldo de los widgets corta en el día (movimientos con fecha futura fuera): si la foto es de otro día, se
         // rehace para que lo que llegó a su fecha entre.
         WidgetDataCache.refreshIfBuiltOnAnotherDay(context: context)
 
+        // Volver a la app en un día nuevo pide las tasas de hoy (ticket
+        // `volver-de-segundo-plano-en-un-dia-nuevo-no-trae-las-tasas`): sin esto, con la app viva en segundo plano el
+        // converter cambiaba de día, no encontraba la fila y convertía con la de ayer y «≈» hasta reiniciar en frío.
+        // `updateTodayIfNeeded` frena solo: con la fila de hoy no pide nada, y como mucho una petición por día. Solo en
+        // las vueltas, no en el arranque, que lo hace en su paso; sin red en XCUITest ni en los hosts de test.
+        if isWarmStart && !UITestHooks.isActive && !SwiftDataConfiguration.isRunningTests {
+            Task { await ExchangeRateService.shared.updateTodayIfNeeded(context: context) }
+        }
+
         // Lo que llegó sincronizado mientras la app no estaba delante entra (o sale) del índice de Spotlight (card ste6).
-        SpotlightIndexService.scheduleReconcile(context: context)
+        // Solo si algo cambió desde la última reconciliación (lote 1 de eficiencia, `SpotlightAlVolver`): leer todos
+        // los movimientos en cada vuelta costaba ~1,8 s con 16 k. Va detrás de `applyPendingChangesIfNeeded`, así que lo
+        // que bajó CloudKit ya subió `dataVersion`.
+        if SpotlightAlVolver.debeReconciliar(ahora: SpotlightIndexService.currentFirma()) {
+            SpotlightIndexService.scheduleReconcile(context: context)
+        }
+
+        // «Comercios en común» (2.3): el aviso de una vez, la lista común una vez al día y el lote semanal. Sin red en
+        // XCUITest: ahí la lista la siembra `-uitest-comercios-comun-lista` (vacía si no se pasa).
+        if UITestHooks.isActive {
+            #if DEBUG
+            ComerciosEnComun.shared.prepararParaUITest(UserDefaults.standard.string(forKey: "uitest-comercios-comun-lista"))
+            #endif
+        } else if !SwiftDataConfiguration.isRunningTests {
+            Task { await ComerciosEnComun.shared.sincronizarSiToca() }
+        }
 
         // Grupos B · card 10: lo cobrado de las ventas de grupo, una pasada por grupo con ventas. Funde las patas cobradas
         // que dos aparatos escribieron a la vez antes de verse. Sin ventas, dos consultas y nada más.
@@ -2399,6 +2709,16 @@ final class AppBootstrapper {
         // UI si crearon alguno (Bandeja/Registros reaccionan a `dataVersion`).
         if InboundCaptureDrain.drain(context: context) > 0 {
             sessionState.incrementDataVersion()
+        }
+        // Correo del banco por reenvío (2.3): los movimientos que el gateway leyó de los avisos reenviados pasan a la
+        // Bandeja. Solo pregunta con la dirección preparada y los datos en la nube (`BankEmailDraftService.shouldSync`).
+        // Lo apuntado en Yala web llega por la misma cola: antes, se pregunta a la web si hay sesiones abiertas (lote 1).
+        // Y lo que apuntó la IA de la persona por el conector también: sin correo ni web, pregunta cada 2 minutos.
+        Task { @MainActor in
+            let webConnected = await ConnectedBrowsersPresence.refreshIfDue(client: ConnectedBrowsersClient())
+            if await BankEmailDraftService.syncIfNeeded(context: context, webConnected: webConnected) > 0 {
+                sessionState.incrementDataVersion()
+            }
         }
         // Refrescar la caché de contexto del intent de Siri (subcategorías/divisa/cuentas).
         SiriIntentContextCache.refresh(context: context, defaultCurrency: appPreferences.defaultCurrencyCode.rawValue)
@@ -2509,6 +2829,12 @@ final class AppBootstrapper {
             print("AppBootstrapper: Unknown Control Center action: \(action)")
             #endif
         }
+    }
+
+    /// «Pruébalo ahora» de «¡Listo! Tienes Pro» (opción B de Jürgen, 20-nov-2026): abre voz o foto por la misma puerta
+    /// que el Centro de Control y Siri, con su consentimiento y su paso al Panel.
+    func performPanelAction(_ action: PanelAction) {
+        executeAction(action)
     }
 
     /// Enqueues a panel-action intent, respecting feature toggles and Pro gates.
@@ -2801,6 +3127,9 @@ final class AppBootstrapper {
         #if DEBUG
         print("AppBootstrapper: Received deep link: \(url.absoluteString)")
         #endif
+
+        // Telemetría propia: «abrió desde un widget» (uno al día). Solo los enlaces de la extensión llevan la marca.
+        if WidgetURLHelper.cameFromWidget(url) { MetricsService.used(.widget) }
 
         switch url.host {
         case "shared-image":
@@ -3160,7 +3489,7 @@ final class AppBootstrapper {
     /// (`AccountLineService.repairStaleLineNames`). Sin flag: sin nada que arreglar no escribe, y así alcanza a las líneas
     /// que llegan después por sincronización. Si el import no se asienta, espera al próximo arranque.
     private func repairStaleLineNamesIfNeeded(context: ModelContext) async {
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred("AppBootstrapper.repairStaleLineNames", "import not quiescent")
             return
         }
@@ -3193,7 +3522,7 @@ final class AppBootstrapper {
         // Gate de quiescencia: el bulk recalc (`CurrencyChangeService.updateAllTransactions`) guarda
         // `TransactionItem` (store personal); durante el import del restore dispararía el assert.
         // Espera a que el import asiente y corre esta sesión; si no asienta, NO setea el flag → reintenta.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred("AppBootstrapper.migrateToLiveBalance", "import not quiescent")
             return
         }
@@ -3242,10 +3571,14 @@ final class AppBootstrapper {
             !UserDefaults.standard.bool(forKey: ChatUnsignedExpenseRepairService.repairSweepKey)
         else { return }
 
+        // La ventana cierra AHORA, antes de la espera: lo que la persona registre mientras tanto ya
+        // lo escribió un build que firma y no debe voltearse.
+        ChatUnsignedExpenseRepairService.armWindowCloseIfNeeded()
+
         // Gate de quiescencia: el barrido escribe `TransactionItem` (store personal) y hace `save()`;
         // durante el import del restore eso dispara el `_assertionFailure` interno de SwiftData. Si el
         // import no asienta, NO se marca el flag → reintenta en el próximo arranque.
-        guard await awaitPersonalStoreReady() else {
+        guard await awaitPersonalStoreReady(for: context) else {
             SaveBreadcrumb.deferred(
                 "AppBootstrapper.repairUnsignedChatExpenses", "import not quiescent")
             return
@@ -3478,6 +3811,10 @@ final class AppBootstrapper {
         // Hasta el 2026-09-12, el CAJÓN de la sesión: las notificaciones se siembran en el store de quien
         // está dentro. Con un solo dominio, ese store es `.standard`.
         guard UserDefaults.standard.bool(forKey: "hasCompletedOnboarding") else { return }
+        // Card gd78 (medido en el iPhone 14 el 13-nov): con una entrada a una cuenta a medias el onboarding consta hecho
+        // (`onAdoptStarted` lo marca antes de conducir), y sembrar aquí dejaba 7 avisos locales sin linaje: el traspaso
+        // retomado se paraba en «no demuestra que los datos sean de la cuenta». Los avisos de la cuenta bajan con ella.
+        guard !WelcomeAdoptInFlight.holdsNeutralMount() else { return }
         NotificationService.shared.seedDefaultNotificationsIfNeeded(context: context)
     }
 
@@ -3658,5 +3995,23 @@ final class AppBootstrapper {
             #endif
             return []
         }
+    }
+}
+
+/// ¿El contexto con el que una tarea del arranque se puso a esperar sigue siendo el del almacén montado?
+///
+/// Tras un cambio de almacén en caliente (cerrar sesión o borrar la cuenta en la nube), el contexto viejo sigue vivo en
+/// las tareas que lo capturaron, pero su contenedor ya se soltó: cualquier `fetch` sobre él aborta en SwiftData (Sentry
+/// YALA-IOS-18). Se compara por identidad con el `mainContext` del contenedor montado, sin guardar una referencia al
+/// contenedor (retenerlo impediría el cambio). Sin almacén montado (la ventana del cambio), tampoco vale.
+@MainActor
+enum BootStoreLiveness {
+    static func isMounted(_ context: ModelContext, mountedContainer: ModelContainer?) -> Bool {
+        guard let mountedContainer else { return false }
+        return mountedContainer.mainContext === context
+    }
+
+    static func isMounted(_ context: ModelContext) -> Bool {
+        isMounted(context, mountedContainer: PersonalContainerHost.shared.container)
     }
 }

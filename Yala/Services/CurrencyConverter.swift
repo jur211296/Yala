@@ -6,6 +6,7 @@
 //  Uses stored exchange rates from ExchangeRateService.
 //
 
+import CoreData
 import Foundation
 import Observation
 import SwiftData
@@ -16,7 +17,7 @@ import os.lock
 extension Notification.Name {
     /// Posted by ExchangeRateService after persisting fresh today's exchange rates.
     /// Subscribers should invalidate any cached "latest rate" data and reload UI.
-    static let yalaExchangeRatesUpdated = Notification.Name("yalaExchangeRatesUpdated")
+    nonisolated static let yalaExchangeRatesUpdated = Notification.Name("yalaExchangeRatesUpdated")
 }
 
 // MARK: - Rate Quality
@@ -132,7 +133,39 @@ final class CurrencyConverter: CurrencyConverting {
     /// `nonisolated` initializer so the `nonisolated` `shared` singleton can be constructed off
     /// any actor. Every stored property has a default (or is optional → nil) and none require the
     /// main actor, so an empty nonisolated init is sound.
-    nonisolated init() {}
+    ///
+    /// `notificationCenter` existe para los tests y en producción es siempre `.default`. Un test que mire si la caché o
+    /// la memoria SIGUEN llenas le da un centro propio: en el proceso de los tests Core Data postea
+    /// `.NSPersistentStoreRemoteChange` en otro hilo, con retraso, tras cada `save()` —también el del propio fixture—, y
+    /// ese eco caía entre el llenado y la comprobación (65 rescates del CI en dos semanas; ticket
+    /// `verificacion-p1-divisas-inestables`). Lo que prueba el cableado con el centro real va en
+    /// `CurrencyConverterLatestRateArrivalTests` (sección «Cableado»).
+    nonisolated init(notificationCenter: NotificationCenter = .default) {
+        // Ver `rowMemoClock`: todo lo que pueda haber escrito una fila de tasas retira lo leído. Los observadores capturan
+        // solo el candado (`Sendable`), no `self`.
+        let clock = OSAllocatedUnfairLock<RowMemoClock>(initialState: RowMemoClock())
+        rowMemoClock = clock
+        // La caché de la tasa de hoy se retira con los MISMOS avisos (card «La tasa de hoy que llega por iCloud o por la
+        // nube no se usa hasta medianoche»): la fila de hoy también la escriben el espejo de iCloud y el pull del Modo
+        // Nube, que no postean `.yalaExchangeRatesUpdated`. Ver `latestRatesCache`.
+        let latest = OSAllocatedUnfairLock<CachedRates?>(initialState: nil)
+        latestRatesCache = latest
+        let drop: @Sendable (Notification) -> Void = { _ in
+            clock.withLock { $0.bump() }
+            latest.withLock { $0 = nil }
+        }
+        let center = notificationCenter
+        rowMemoNotificationCenter = notificationCenter
+        rowMemoObservers = [
+            center.addObserver(forName: .yalaExchangeRatesUpdated, object: nil, queue: nil, using: drop),
+            center.addObserver(forName: .NSPersistentStoreRemoteChange, object: nil, queue: nil, using: drop),
+            center.addObserver(forName: ModelContext.didSave, object: nil, queue: nil, using: drop),
+        ]
+    }
+
+    deinit {
+        for observer in rowMemoObservers { rowMemoNotificationCenter.removeObserver(observer) }
+    }
 
     // MARK: - Properties
 
@@ -140,13 +173,25 @@ final class CurrencyConverter: CurrencyConverting {
     private let baseCurrency = "USD"
 
     /// Thread-safe cache of latest exchange rates (TC actual). Read on every
-    /// `convertWithLatestRate` to avoid hitting SwiftData per call. Invalidated
-    /// cuando `ExchangeRateService` persiste rates frescos (via
-    /// `.yalaExchangeRatesUpdated`) y al cambiar de día (sin esa invalidación
-    /// implícita, una sesión que cruza medianoche seguiría usando los rates
-    /// del día anterior aunque `Date.now` ya apunte a uno nuevo).
+    /// `convertWithLatestRate` to avoid hitting SwiftData per call. Se retira al cambiar de día (sin eso, una sesión que
+    /// cruza medianoche seguiría usando los rates del día anterior aunque `Date.now` ya apunte a uno nuevo) y con los tres
+    /// avisos que retiran la memoria de filas (`init`): `.yalaExchangeRatesUpdated`, `ModelContext.didSave` de cualquier
+    /// contexto y `.NSPersistentStoreRemoteChange`.
+    ///
+    /// **Por qué no basta el aviso de tasas** (card «La tasa de hoy que llega por iCloud o por la nube no se usa hasta
+    /// medianoche», 2026-11-06): la fila de hoy también llega por el espejo de iCloud (otro teléfono la bajó primero) y por
+    /// el pull del Modo Nube, y ninguno lo postea. Las divisas que la caché ya había resuelto —con la fila vieja, con un
+    /// escalón anterior o con la tabla estática, marcadas aproximadas— se quedaban así hasta medianoche con la fila buena ya
+    /// en disco: «una fuente peor tapa una mejor» (`currency-fx.md`).
+    ///
+    /// **El coste, y por qué se acepta**: la caché existe porque `LiveBalanceCalculator` convierte M veces por render, y eso
+    /// se conserva: dentro de una pasada de cálculo no se guarda. Lo que cuesta retirarla es UNA lectura de la fila de hoy
+    /// en la siguiente conversión tras cada guardado o cambio del store, más volver a resolver las divisas que la fila de
+    /// hoy no trae (una consulta por divisa, que también se funde). Es el mismo precio que ya paga la memoria de filas, con
+    /// la misma frecuencia; no se filtra por entidad por la razón medida allí (Core Data postea el cambio del store también
+    /// en los guardados propios, y el import del espejo no dice qué tocó).
     @ObservationIgnored
-    private let latestRatesCache = OSAllocatedUnfairLock<CachedRates?>(initialState: nil)
+    private let latestRatesCache: OSAllocatedUnfairLock<CachedRates?>
 
     private struct CachedRates {
         var rates: [String: Double]
@@ -165,8 +210,167 @@ final class CurrencyConverter: CurrencyConverting {
         var origins: [String: RateQuality]
     }
 
+    /// Las filas de tasas ya leídas en ESTA pasada de cálculo, por fecha (card «Convertir importes de otra fecha hace un
+    /// fetch de tasas por llamada»).
+    ///
+    /// **Por qué existe.** `resolveRates` leía la fila del día —y, si le faltaba una divisa, hasta 30 anteriores— con un
+    /// `FetchDescriptor` y un decode JSON en CADA conversión. Lo pagan los importes que se reconvierten desde el nativo
+    /// (`CashFlowCalculator.resolvedAmount`, segunda rama), y en un arranque eran ~170 ms (Time Profiler, 2026-10-30).
+    ///
+    /// **Por qué dura una pasada y no hasta la notificación.** La fila del día no la escribe solo `ExchangeRateService`
+    /// (que postea `.yalaExchangeRatesUpdated`): también llega por el espejo de iCloud y por el pull del Modo Nube, que no
+    /// la postean. Una caché que viviera hasta la notificación TAPARÍA una fila mejor recién llegada con lo que leyó antes
+    /// —«una fuente peor tapa una mejor», `currency-fx.md`—. Así que se retira cuando el hilo principal pasa a otro trabajo
+    /// (una `Task` encolada al llenarla), y antes si algo pudo escribir una fila: la notificación, CUALQUIER guardado de
+    /// cualquier contexto, un cambio del store o un contexto distinto. Lo que la sostiene son esas retiradas; la de la
+    /// vuelta es el cinturón para un escritor que no avise. Con todo eso el peor caso es el de antes: volver a leer.
+    ///
+    /// **No se filtra por entidad, y se midió por qué** (2026-11-04): Core Data postea `.NSPersistentStoreRemoteChange`
+    /// también en los guardados PROPIOS, no solo en los imports del espejo, así que cualquier guardado retira la memoria
+    /// aunque no toque tasas. Un filtro por `ExchangeRate` en `ModelContext.didSave` no ahorraba nada, y se quitó. No
+    /// cuesta: dentro de una pasada de cálculo no se guarda. El aviso de guardado se queda porque es el que llega
+    /// SÍNCRONO dentro de `save()`. El de cambio del store llega en OTRO hilo, en carrera con la vuelta de `save()`
+    /// (medido el 2026-11-17 en un store en memoria: 40 de 40 guardados lo postean, de 2 ms antes a 0,2 ms después de
+    /// volver; en el runner del CI, más tarde), y es el único que oye un import del espejo de iCloud. Por eso un test que
+    /// mire si la memoria SIGUE llena no usa el centro real (`init(notificationCenter:)`).
+    ///
+    /// **Lo que no ve, a sabiendas** (lo fija `CurrencyConverterRowMemoTests.theRatesNotification_dropsWhatWasRead`): un
+    /// cambio SIN guardar en el mismo contexto, dentro de la misma pasada. El fetch de antes sí lo veía; hoy no hay
+    /// escritor de tasas que no guarde en el acto (`ExchangeRateService.persistRate`).
+    ///
+    /// Guarda las filas tal cual las devuelve la lectura, agrupadas por día, y decodifica cada día UNA vez, cuando hace
+    /// falta: la escalera de `resolveRates` sale en cuanto cubre lo que falta, así que decodificar las 30 anteriores de
+    /// golpe costaría más de lo que se ahorra (lo cazó la review). Las copias de un mismo día se funden con una regla fija
+    /// (`ExchangeRateDuplicateLogic.mergedDayRates`, ticket `duplicate-exchange-rate-rows-pick-an-arbitrary-rate`) y las
+    /// tasas inservibles se quedan fuera; las dos rutas siguen de acuerdo
+    /// (`CurrencyConverterLatestRateQualityTests.bothRoutesAgree`).
+    ///
+    /// El candado solo guarda la GENERACIÓN, que cualquier hilo puede subir; las filas viven en el hilo principal y valen
+    /// mientras la generación con la que se leyeron siga siendo la actual.
+    @ObservationIgnored
+    private let rowMemoClock: OSAllocatedUnfairLock<RowMemoClock>
+    @ObservationIgnored
+    private nonisolated(unsafe) let rowMemoObservers: [NSObjectProtocol]
+    /// Donde se registraron `rowMemoObservers` (`.default` salvo en los tests, ver `init`).
+    @ObservationIgnored
+    private nonisolated let rowMemoNotificationCenter: NotificationCenter
+
+    /// El contexto con el que se leyó lo que hay en la memoria: otro contexto puede ver otro store. Débil y comparado por
+    /// identidad, no por `ObjectIdentifier`: la dirección de un contexto liberado la puede reusar otro (en los tests,
+    /// uno por caso), y el identificador diría «el mismo».
+    @ObservationIgnored
+    private weak var rowMemoContext: ModelContext?
+    /// La generación con la que se llenaron los tres diccionarios de abajo.
+    @ObservationIgnored
+    private var rowMemoGenerationInUse = -1
+    /// Las tasas de la fila de cada fecha; `.some(nil)` = «leída, y no hay fila».
+    @ObservationIgnored
+    private var ownRowRates: [String: [String: Double]?] = [:]
+    /// Los días estrictamente anteriores a cada fecha, de la más reciente hacia atrás, con sus copias sin decodificar.
+    @ObservationIgnored
+    private var previousRowsByDate: [String: [DayCopies]] = [:]
+    /// Las tasas fundidas de cada día anterior, decodificadas la primera vez que la escalera lo mira. Por clave: un día
+    /// llega siempre con TODAS sus copias (`fetchRates(strictlyBefore:)` completa el día que corta el tope).
+    @ObservationIgnored
+    private var decodedPreviousDays: [String: [String: Double]] = [:]
+
+    /// Las filas de un mismo día. Casi siempre una; dos o más cuando el día llegó de varios dispositivos.
+    private struct DayCopies {
+        let dateKey: String
+        let copies: [ExchangeRate]
+    }
+
+    private nonisolated struct RowMemoClock {
+        /// Sube en cada retirada: lo leído con una generación anterior no vale.
+        var generation = 0
+        /// Ya hay una retirada encolada en el hilo principal.
+        var dropScheduled = false
+
+        mutating func bump() {
+            generation &+= 1
+            dropScheduled = false
+        }
+    }
+
+    /// Prepara la memoria para leer con `context` y devuelve la generación con la que se lee.
+    private func rowMemoGeneration(for context: ModelContext) -> Int {
+        if rowMemoContext !== context {
+            rowMemoContext = context
+            rowMemoClock.withLock { $0.bump() }
+        }
+        let (generation, needsDrop) = rowMemoClock.withLock { clock -> (Int, Bool) in
+            let needsDrop = !clock.dropScheduled
+            clock.dropScheduled = true
+            return (clock.generation, needsDrop)
+        }
+        if needsDrop {
+            // Cuando el hilo principal pase a otro trabajo. Solo retira si nadie lo hizo ya (misma generación).
+            let clock = rowMemoClock
+            Task { @MainActor in
+                clock.withLock { if $0.generation == generation { $0.bump() } }
+            }
+        }
+        if generation != rowMemoGenerationInUse {
+            ownRowRates = [:]
+            previousRowsByDate = [:]
+            decodedPreviousDays = [:]
+            rowMemoGenerationInUse = generation
+        }
+        return generation
+    }
+
+    /// `true` si nadie retiró la memoria desde que se leyó con `generation` (un guardado de otro hilo puede caer en medio
+    /// de un fetch): lo leído antes de una retirada no se guarda después.
+    private func rowMemoIsCurrent(_ generation: Int) -> Bool {
+        rowMemoClock.withLock { $0.generation == generation }
+    }
+
+    /// Las tasas de la fila de una fecha, leída y decodificada una vez por pasada.
+    private func rowRates(for dateKey: String, context: ModelContext) -> [String: Double]? {
+        let generation = rowMemoGeneration(for: context)
+        if let hit = ownRowRates[dateKey] { return hit }
+        let rates = fetchDayRates(for: dateKey, context: context)
+        if rowMemoIsCurrent(generation) { ownRowRates[dateKey] = .some(rates) }
+        return rates
+    }
+
+    /// Los días estrictamente anteriores a una fecha (las `carryForwardLookback` filas más recientes, con su último día
+    /// completo), de la más reciente hacia atrás, leídos una vez por pasada.
+    private func previousRows(strictlyBefore dateKey: String, context: ModelContext) -> [DayCopies] {
+        let generation = rowMemoGeneration(for: context)
+        if let hit = previousRowsByDate[dateKey] { return hit }
+        let rows = fetchRates(strictlyBefore: dateKey, limit: Self.carryForwardLookback, context: context)
+        let days = Dictionary(grouping: rows, by: \.dateKey)
+            .map { DayCopies(dateKey: $0.key, copies: $0.value) }
+            .sorted { $0.dateKey > $1.dateKey }
+        if rowMemoIsCurrent(generation) { previousRowsByDate[dateKey] = days }
+        return days
+    }
+
+    /// Las tasas fundidas de un día anterior, decodificadas la primera vez que se miran en la pasada.
+    private func decodedPreviousRates(_ day: DayCopies) -> [String: Double] {
+        if let hit = decodedPreviousDays[day.dateKey], rowMemoIsCurrent(rowMemoGenerationInUse) { return hit }
+        let rates = Self.mergedRates(day.copies)
+        if rowMemoIsCurrent(rowMemoGenerationInUse) { decodedPreviousDays[day.dateKey] = rates }
+        return rates
+    }
+
+    /// Las tasas servibles de las copias de UN día. Con una sola fila es su decode filtrado, como antes.
+    private static func mergedRates(_ copies: [ExchangeRate]) -> [String: Double] {
+        ExchangeRateDuplicateLogic.mergedDayRates(copies.map {
+            .init(syncID: $0.syncID?.uuidString.lowercased(), timestamp: $0.timestamp, rates: $0.decodedRates())
+        })
+    }
+
+    /// La clave de cada fila de tasas. Gregoriana y en `en_US_POSIX` pase lo que pase en el iPhone (ticket
+    /// `exchange-rate-date-keys-follow-the-phone-calendar`): sin fijarlas, `yyyy` es el año del calendario del sistema y
+    /// un iPhone en calendario budista buscaba y guardaba hoy como `2569-…`, una clave que ningún otro dispositivo ni la
+    /// nube conocen, y convertía con la tabla estática. Mismo formatter en `ExchangeRateService` y
+    /// `ExchangeRateAPIService`: si cambias uno, cambia los tres.
     private let dateFormatter: DateFormatter = {
         let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.calendar = Calendar(identifier: .gregorian)
         formatter.dateFormat = "yyyy-MM-dd"
         formatter.timeZone = TimeZone(identifier: "UTC")
         return formatter
@@ -279,7 +483,7 @@ final class CurrencyConverter: CurrencyConverting {
     }
 
     /// Converts using the most recent available rate (for "today" calculations).
-    /// Uses an in-memory cache invalidated by `.yalaExchangeRatesUpdated` to
+    /// Uses an in-memory cache (`latestRatesCache`, retirada con cualquier aviso que pueda traer una fila de tasas) to
     /// avoid SwiftData fetches on every call (LiveBalanceCalculator does
     /// M conversions per render).
     /// - Parameters:
@@ -364,6 +568,13 @@ final class CurrencyConverter: CurrencyConverting {
     var _testCacheState: [String: Double]? {
         latestRatesCache.withLock { $0?.rates }
     }
+
+    /// `true` si los avisos que retiran la caché y la memoria se oyen en `NotificationCenter.default`, que es donde los
+    /// postean Core Data, SwiftData y `ExchangeRateService`. Fija que el centro propio de `init` no se cuele fuera de los
+    /// tests.
+    var _testObservesDefaultCenter: Bool {
+        rowMemoNotificationCenter === NotificationCenter.default
+    }
     #endif
 
     /// Synchronous conversion using fallback rates (no database access).
@@ -441,8 +652,8 @@ final class CurrencyConverter: CurrencyConverting {
     /// misma. Si vuelve a tener un consumidor que persista, que use la calidad de `convertChecked`.
     func hasExactRate(for date: Date, needing codes: Set<String>, context: ModelContext) -> Bool {
         let dateKey = dateFormatter.string(from: date)
-        guard let row = fetchExchangeRate(for: dateKey, context: context) else { return false }
-        return codes.isSubset(of: Set(row.decodedRates().keys))
+        guard let rates = fetchDayRates(for: dateKey, context: context) else { return false }
+        return codes.isSubset(of: Set(rates.keys))
     }
 
     // MARK: - Private Helpers
@@ -480,7 +691,7 @@ final class CurrencyConverter: CurrencyConverting {
         // nunca contaba como ausente, y `performConversion` acababa devolviendo el monto CRUDO (o un
         // 0, si el cero estaba en la divisa de destino) etiquetado `.exact`. Tratarla como ausente
         // desde aquí deja que los escalones la rescaten, que es lo que ya hacen con una que falta.
-        var merged = (fetchExchangeRate(for: dateKey, context: context)?.decodedRates() ?? [:])
+        var merged = (rowRates(for: dateKey, context: context) ?? [:])
             .filter { Self.isUsableRate($0.value) }
         func missing() -> Set<String> { codes.subtracting(merged.keys) }
 
@@ -492,8 +703,8 @@ final class CurrencyConverter: CurrencyConverting {
         // una tasa real de otro día es mejor aproximación que la tabla estática, que no envejece.
         var carriedFrom: String?
         if !missing().isEmpty {
-            for previous in fetchRates(strictlyBefore: dateKey, limit: Self.carryForwardLookback, context: context) {
-                let previousRates = previous.decodedRates()
+            for previous in previousRows(strictlyBefore: dateKey, context: context) {
+                let previousRates = decodedPreviousRates(previous)
                 for code in missing() {
                     guard let rate = previousRates[code], Self.isUsableRate(rate) else { continue }
                     merged[code] = rate
@@ -553,22 +764,25 @@ final class CurrencyConverter: CurrencyConverting {
         // Las filas del rango y las anteriores que el escalón 2 puede pedir, en orden de fecha.
         let previous = fetchRates(strictlyBefore: minKey, limit: Self.carryForwardLookback, context: context)
         let inRange = fetchRates(from: minKey, through: maxKey, context: context)
-        // Sin quitar duplicados de una misma fecha (dos dispositivos pueden escribir la fila del día): el escalón 2 de
-        // `resolveRates` los recorre todos y cuenta cada uno en sus 30, y aquí tiene que ser igual. La fila «propia» de
-        // una fecha es la primera de su clave, como en `fetchExchangeRate`.
-        let rows: [(key: String, rates: [String: Double])] = (previous + inRange)
-            .sorted { $0.dateKey < $1.dateKey }
-            .map { ($0.dateKey, $0.decodedRates().filter { Self.isUsableRate($0.value) }) }
-        var rowIndexByKey: [String: Int] = [:]
-        for (index, row) in rows.enumerated() where rowIndexByKey[row.key] == nil { rowIndexByKey[row.key] = index }
+        // Las copias de un mismo día (dos dispositivos pueden escribir la fila del día) se funden con la misma regla que
+        // `rowRates` y `previousRows`. La ventana del escalón 2 se mide en FILAS, como en `fetchRates(strictlyBefore:)`:
+        // las 30 más recientes y, si la ventana corta un día, el día entero. Así las dos rutas miran los mismos días.
+        let keysByRow: [String] = (previous + inRange).map(\.dateKey).sorted()
+        let ratesByKey: [String: [String: Double]] = Dictionary(grouping: previous + inRange, by: \.dateKey)
+            .mapValues { Self.mergedRates($0) }
         let staticTable = fallbackRates
 
         var out: [Date: [String: RateFactor]] = [:]
         for (date, key) in keyed {
-            // Las filas estrictamente anteriores a la fecha, de la más reciente hacia atrás, como `fetchRates`.
-            let upper = rowIndexByKey[key] ?? rows.firstIndex { $0.key > key } ?? rows.count
-            let before = rows[..<upper].suffix(Self.carryForwardLookback).reversed()
-            let own = rowIndexByKey[key].map { rows[$0].rates } ?? [:]
+            // Los días estrictamente anteriores a la fecha, de la más reciente hacia atrás, como `previousRows`.
+            let upper = Self.firstIndex(notBefore: key, in: keysByRow)
+            var lower = max(0, upper - Self.carryForwardLookback)
+            while lower > 0, keysByRow[lower - 1] == keysByRow[lower] { lower -= 1 }
+            var seen = Set<String>()
+            let before: [(key: String, rates: [String: Double])] = keysByRow[lower..<upper].reversed()
+                .filter { seen.insert($0).inserted }
+                .map { ($0, ratesByKey[$0] ?? [:]) }
+            let own = ratesByKey[key] ?? [:]
 
             var byCode: [String: RateFactor] = [:]
             for rawCode in codes {
@@ -616,6 +830,18 @@ final class CurrencyConverter: CurrencyConverting {
         return out
     }
 
+    /// La primera posición de `sortedKeys` con una clave `>= key` (búsqueda binaria: una curva de «Todo» pide una
+    /// fecha por día).
+    private static func firstIndex(notBefore key: String, in sortedKeys: [String]) -> Int {
+        var low = 0
+        var high = sortedKeys.count
+        while low < high {
+            let mid = (low + high) / 2
+            if sortedKeys[mid] < key { low = mid + 1 } else { high = mid }
+        }
+        return low
+    }
+
     private func fetchRates(from fromKey: String, through toKey: String, context: ModelContext) -> [ExchangeRate] {
         let descriptor = FetchDescriptor<ExchangeRate>(
             predicate: #Predicate { $0.dateKey >= fromKey && $0.dateKey <= toKey },
@@ -636,13 +862,21 @@ final class CurrencyConverter: CurrencyConverting {
         limit: Int,
         context: ModelContext
     ) -> [ExchangeRate] {
+        #if DEBUG
+        _testRateRowFetches += 1
+        #endif
         var descriptor = FetchDescriptor<ExchangeRate>(
             predicate: #Predicate { $0.dateKey < dateKey },
             sortBy: [SortDescriptor(\ExchangeRate.dateKey, order: .reverse)]
         )
         descriptor.fetchLimit = limit
         do {
-            return try context.fetch(descriptor)
+            let rows = try context.fetch(descriptor)
+            // El tope corta por filas, y entre copias del mismo día el orden no está definido: si el corte cae dentro de
+            // un día, cada lectura se quedaría con unas copias distintas. Se completa ese último día entero.
+            guard rows.count == limit, let boundary = rows.last?.dateKey else { return rows }
+            let boundaryDay = FetchDescriptor<ExchangeRate>(predicate: #Predicate { $0.dateKey == boundary })
+            return rows.filter { $0.dateKey != boundary } + (try context.fetch(boundaryDay))
         } catch {
             #if DEBUG
             print("CurrencyConverter: Error fetching previous rates: \(error)")
@@ -665,7 +899,7 @@ final class CurrencyConverter: CurrencyConverting {
         if let cached = latestRatesCache.withLock({ $0 }), cached.dayKey == todayKey {
             return cached
         }
-        let row = fetchExchangeRate(for: todayKey, context: context)?.decodedRates() ?? [:]
+        let row = fetchDayRates(for: todayKey, context: context) ?? [:]
         let usable = row.filter { Self.isUsableRate($0.value) }
         let entry = CachedRates(
             rates: usable,
@@ -748,14 +982,26 @@ final class CurrencyConverter: CurrencyConverting {
         }
     }
 
-    private func fetchExchangeRate(for dateKey: String, context: ModelContext) -> ExchangeRate? {
+    #if DEBUG
+    /// Cuántos fetch de filas de tasas hizo este converter (la del día y las anteriores, por cualquier ruta: también
+    /// `rateFactors` y la caché de últimas tasas). Solo para tests.
+    @ObservationIgnored private(set) var _testRateRowFetches = 0
+    #endif
+
+    /// Las tasas servibles de un día, o `nil` si no hay fila. Con varias filas del mismo día las funde con una regla fija
+    /// (`ExchangeRateDuplicateLogic.mergedDayRates`); antes se quedaba con `results.first`, sin orden.
+    private func fetchDayRates(for dateKey: String, context: ModelContext) -> [String: Double]? {
+        #if DEBUG
+        _testRateRowFetches += 1
+        #endif
         let descriptor = FetchDescriptor<ExchangeRate>(
             predicate: #Predicate { $0.dateKey == dateKey }
         )
 
         do {
             let results = try context.fetch(descriptor)
-            return results.first
+            guard !results.isEmpty else { return nil }
+            return Self.mergedRates(results)
         } catch {
             #if DEBUG
             print("CurrencyConverter: Error fetching rate: \(error)")

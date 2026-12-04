@@ -35,7 +35,7 @@ final class WidgetEntryToPanelUITests: XCTestCase {
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
         // Estadísticas es el 2.º tab del config default [panel, statistics, planning].
-        let statsTab = app.tabBars.buttons.element(boundBy: 1)
+        let statsTab = app.tabEntry(.statistics)
         XCTAssertTrue(statsTab.waitForExistence(timeout: 10), "No apareció el tab Estadísticas.")
         statsTab.tap()
 
@@ -58,7 +58,7 @@ final class WidgetEntryToPanelUITests: XCTestCase {
         add(shot)
         XCTAssertTrue(appeared, "Con Estadísticas delante, \(what) pedido desde el widget tenía que abrirse.",
                       file: file, line: line)
-        XCTAssertTrue(app.tabBars.buttons.element(boundBy: 0).isSelected,
+        XCTAssertTrue(app.tabEntry(.panel).isSelected,
                       "Debajo de la hoja tenía que quedar el Panel.", file: file, line: line)
     }
 
@@ -85,7 +85,8 @@ final class WidgetEntryToPanelUITests: XCTestCase {
         openFromOutside("yaladev://new-transaction")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 15), "El enlace no trajo Yala delante.")
 
-        let activation = app.buttons["onboarding_next_button"]
+        // La activación abre la conversación de la bienvenida 2.3 (card de activar la parte personal, 30-nov-2026).
+        let activation = app.staticTexts["welcome_chat_question"]
         let appeared = activation.waitForExistence(timeout: 15)
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "nuevo-registro-en-solo-grupos"

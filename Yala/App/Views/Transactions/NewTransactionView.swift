@@ -7,14 +7,17 @@
 
 import SwiftData
 import SwiftUI
+import UIKit
 
 // MARK: - New Transaction View
 
 /// Vista minimalista para registrar una nueva transacción
 struct NewTransactionView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.yalaTheme) private var theme
     @Environment(SessionState.self) private var sessionState
@@ -30,12 +33,22 @@ struct NewTransactionView: View {
     private let draft: NewRecordDraft?
     @FocusState private var isNoteFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// Lo seleccionado en el importe: tras tocar un favorito, todo (F1, decisión 22 de 2.3).
+    @State private var amountSelection: TextSelection?
+    /// Un favorito pide el importe seleccionado con el teclado abierto; lo consume el campo de importe a la vista.
+    @State private var favoriteAmountSelectionRequest = false
+    /// El favorito se eligió en «Ver todos»: la petición espera a que se cierre la hoja.
+    @State private var favoriteAmountAwaitsSheetDismiss = false
 
     // Autocomplete mention state
     @State private var currentMentionState: MentionState?
 
     // Success screen state
     @State private var showSuccessScreen = false
+    /// «Favorito» de la pantalla de éxito ya se guardó (B1).
+    @State private var successFavorited = false
+    /// La frecuencia con que se guardó desde «Hacer recurrente»: la pantalla de éxito marca «Recurrente» con ella.
+    @State private var successRecurrence: RecurrenceType?
     @State private var successData: TransactionSuccessData?
     @State private var isCreatingAnother = false
     @State private var isEditingFromSuccess = false
@@ -44,6 +57,10 @@ struct NewTransactionView: View {
     @State private var deleteConfirmationText: (title: String, message: String)?
 
     @ScaledMetric(relativeTo: .largeTitle) private var baseAmountSize: CGFloat = 64 // A11Y-DT: @ScaledMetric
+    /// El ancho de la fila del monto: con texto de accesibilidad decide si la cápsula va al lado o encima y cuánto cabe.
+    @State private var amountRowWidth: CGFloat = 0
+    /// El ancho de la cápsula «S/ ▾»: el monto baja un poco de letra para seguir a su lado antes de apilarse.
+    @State private var amountCapsuleWidth: CGFloat = 0
 
     // Split calculator state
     @State private var splitFieldState = SplitCalculatorFieldState()
@@ -107,9 +124,26 @@ struct NewTransactionView: View {
     @State private var saveButtonPulse = false
     /// Con el teclado puesto, «Guardar» vuelve dentro del scroll (ver `saveArea`).
     @State private var isKeyboardVisible = false
+    /// El campo al que vuelve el teclado al cerrarse una hoja abierta desde la barra de encima del teclado (G1).
+    @State private var keyboardBarReturnField: KeyboardBarReturnField?
     /// Poco alto (un iPhone SE): menos aire entre bloques. Se mide sin contar el teclado, para que el formulario no se
     /// apriete al escribir en un iPhone grande.
     @State private var isCompactHeight = false
+    /// «Ahora en dólares (USD), la moneda de Ahorros USD» (mejoras necesarias 2.3 · M1): el importe ya escrito pasó a
+    /// otra moneda al elegir la cuenta. Lo decide `AmountCurrencyNoticeLogic`.
+    @State private var amountCurrencyNotice: AmountCurrencyNotice?
+
+    // MARK: «Convertir a gasto compartido» (2.3)
+
+    /// Si el registro guardado se puede pasar a un grupo; lo resuelve el `onAppear` (`resolveGroupConversion`).
+    @State private var groupConversionVerdict: PersonalToGroupConversionLogic.Verdict = .notOffered
+    /// Los grupos donde puedes apuntar un gasto. Vacío ⇒ no se ofrece.
+    @State private var groupConversionGroups: [SplitGroup] = []
+    @State private var groupConversionRequest: PersonalToGroupConversionRequest?
+    /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026) y, en un registro nuevo, el paso al formulario
+    /// compartido con lo escrito.
+    @State private var showsSharedSheet = false
+    @State private var newRecordSharedRequest: NuevoRegistroACompartidoRequest?
 
     // Prefill parameters
     let prefillAccountID: PersistentIdentifier?
@@ -125,6 +159,15 @@ struct NewTransactionView: View {
     let startsAsDuplicate: Bool
     @State private var didStartAsDuplicate = false
 
+    // MARK: «Aprender a registrar» (Y23-08)
+
+    /// Se avisa de lo guardado (todas sus filas: una transferencia son dos) a quien abrió el formulario desde el tutorial
+    /// del paso 2.
+    let onTutorialSaved: (([PersistentIdentifier]) -> Void)?
+    /// La guía de foco del tutorial está en marcha (`NewRecordTutorialGuide`). «Omitir guía» la apaga.
+    @State private var tutorialGuideActive: Bool
+    @State private var tutorialGuideIndex = 0
+
     init(
         prefillAccountID: PersistentIdentifier? = nil,
         prefillCategoryID: PersistentIdentifier? = nil,
@@ -132,8 +175,12 @@ struct NewTransactionView: View {
         prefillFromChatDraft: ChatDraftPrefill? = nil,
         transactionToEdit: TransactionItem? = nil,
         startsAsDuplicate: Bool = false,
-        draft: NewRecordDraft? = nil
+        draft: NewRecordDraft? = nil,
+        showsTutorialGuide: Bool = false,
+        onTutorialSaved: (([PersistentIdentifier]) -> Void)? = nil
     ) {
+        _tutorialGuideActive = State(initialValue: showsTutorialGuide)
+        self.onTutorialSaved = onTutorialSaved
         // El borrador solo vale para un registro nuevo sin precarga de chat: editar carga siempre el guardado.
         let draft = (transactionToEdit == nil && prefillFromChatDraft == nil && !startsAsDuplicate) ? draft : nil
         self.draft = draft
@@ -301,6 +348,16 @@ struct NewTransactionView: View {
         dismiss()
     }
 
+    /// «Tu parte» abierta desde la barra del teclado: si guardó, el editor se cierra como siempre; si no, el teclado vuelve.
+    private func closeEditorIfSplitWasSavedOrReturn() {
+        if splitLinesSavedFromEditor {
+            keyboardBarReturnField = nil
+            closeEditorIfSplitWasSaved()
+        } else {
+            returnToKeyboardBarField()
+        }
+    }
+
     /// Hidrata `cachedPendingGroupDraft` una vez al aparecer (evita fetch en hot path del body).
     private func loadPendingGroupDraftIfNeeded() {
         guard isBridgedReadOnly,
@@ -397,6 +454,7 @@ struct NewTransactionView: View {
         if showSuccessScreen, let data = successData {
             TransactionSuccessView(
                 data: data,
+                isFavorited: successFavorited,
                 onAccept: {
                     if viewModel.showNotificationPrimer {
                         showingNotificationPrimer = true
@@ -429,6 +487,8 @@ struct NewTransactionView: View {
                     formBaseline = newViewModel.formSnapshot
                     draft?.baseline = formBaseline
                     isCreatingAnother = true
+                    successFavorited = false
+                    successRecurrence = nil
                     dsWithAnimation(reduceMotion) {
                         showSuccessScreen = false
                         successData = nil
@@ -444,12 +504,33 @@ struct NewTransactionView: View {
                         showSuccessScreen = false
                         successData = nil
                     }
-                }
+                },
+                // Las dos ofertas del éxito (B1): abren las hojas de siempre sobre el registro ya guardado.
+                onFavorite: { viewModel.showSaveAsFavoriteSheet = true },
+                onRecurring: data.isTransfer ? nil : { showRecurringQuickSheet = true },
+                recurrence: successRecurrence
             )
             .transition(.opacity.combined(with: .scale(scale: 0.95)))
             .sheet(isPresented: $showingNotificationPrimer, onDismiss: { dismiss() }) {
                 NotificationPrimerSheet()
             }
+            .modifier(SuccessOfferSheets(
+                showsFavorite: $viewModel.showSaveAsFavoriteSheet,
+                showsRecurringQuick: $showRecurringQuickSheet,
+                showsRecurringEditor: $viewModel.showSaveAsRecurringSheet,
+                favorite: { successFavoriteSheetContent },
+                recurringQuick: { recurringQuickSheetContent },
+                recurringEditor: { recurringSheetContent },
+                onRecurringQuickDismiss: openFullRecurringEditorIfAsked,
+                onRecurringEditorDismiss: closeAfterRecurringEditorIfPending
+            ))
+            .modifier(NewTransactionClosePresentations(
+                hasUnsavedInput: false,
+                showDiscardAlert: $showDiscardAlert,
+                showPrimer: $primerBeforeClosing,
+                onDiscard: { dismiss() },
+                onPrimerClosed: finishAfterPrimer
+            ))
         } else {
             transactionFormView
                 .transition(.opacity)
@@ -466,21 +547,21 @@ struct NewTransactionView: View {
             // 2026-09-28). Ahora va en un scroll que solo se mueve si hace falta (`.basedOnSize`), con el
             // alto mínimo de la pantalla para que los `Spacer`s sigan repartiendo igual cuando cabe.
             GeometryReader { proxy in
+              ScrollViewReader { scroller in
                 ScrollView {
                     VStack(spacing: DS.Spacing.none) {
-                        // P1-3: oculto en read-only (no se cambia el tipo de TX bridgeada).
-                        if !isBridgedReadOnly {
-                            transactionTypeSelector
-                                .padding(.top, DS.Spacing.sm)
-                        }
+                        // El tipo ya no va en un segmentado: lo elige el título-menú de la barra (hoja B1).
 
-                        // Favoritos a un toque (UX 2.2 · L2-13). En edición no salen.
-                        if !isEditingSavedRecord && !isBridgedReadOnly && viewModel.editingTransaction == nil {
-                            FavoriteChipsRow(
+                        // Favoritos del tipo elegido (UX 2.2 · L2-13; decisión 69 de 2.3), de solo icono (B1). En edición no
+                        // salen. Con el teclado abierto se pliegan: así descripción y monto suben con aire sobre él (ajuste 1).
+                        if !isEditingSavedRecord && !isBridgedReadOnly && viewModel.editingTransaction == nil
+                            && !isKeyboardVisible {
+                            IconFavoritesRow(
+                                transactionType: viewModel.transactionType,
                                 onSelect: { prefillFromFavorite($0) },
                                 onSeeAll: { viewModel.showFavoritesSheet = true }
                             )
-                            .padding(.top, DS.Spacing.md)
+                            .padding(.top, DS.Spacing.sm)
                         }
 
                         // P1-3: banner CTA contextual cuando la TX es bridgeada.
@@ -499,31 +580,30 @@ struct NewTransactionView: View {
                         Group {
                             Spacer()
 
-                            // Central content area: campos del grupo (monto/fecha/tipo) — always
-                            // disabled si bridged (M5 + M6 Caso A: el grupo es la fuente de verdad).
+                            // Central content area. El disabled es GRANULAR (dentro de `centralContent`): monto, fecha
+                            // y descripción siempre apagados si bridged (M5 + M6 Caso A: el grupo es la fuente de
+                            // verdad); la subcategoría, que ahora vive aquí (B1), según `BridgedEditPolicy`.
                             centralContent(compact: isCompactHeight)
-                                .disabled(isBridgedReadOnly)
-                                .opacity(isBridgedReadOnly ? 0.5 : 1.0)
 
                             Spacer()
+                            // Con teclado, el bloque central sube: el doble de aire abajo que arriba (B1). Un marco
+                            // condicional en el espaciador de arriba se quedaba con todo el alto (medido en el 17 Pro).
+                            if isKeyboardVisible { Spacer() }
 
-                            // Bottom selection chips: el disabled es GRANULAR por chip según
-                            // `BridgedEditPolicy` (dentro de `bottomChips`): cuenta editable solo en
-                            // Caso A real; subcat/tags también en Caso B clasificable; nada en
-                            // derivadas/settlements. Sin `.disabled` de contenedor aquí.
-                            bottomChips
-                                .padding(.bottom, DS.Spacing.lg)
-
-                            // Con el teclado puesto, «Guardar» va con el contenido, como siempre: fijo encima del teclado
-                            // tapaba los chips de cuenta y categoría justo después de escribir el monto.
-                            if isKeyboardVisible {
-                                saveArea
+                            // La fila de abajo (Hoy · Cuenta · #), en una sola línea. Con el teclado puesto la lleva la
+                            // barra de encima del teclado, junto a «Agregar otro» y «Guardar» (B1).
+                            if !isKeyboardVisible {
+                                bottomChips
+                                    .padding(.bottom, DS.Spacing.lg)
                             }
                         }
                     }
                     .frame(minHeight: proxy.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
+                .modifier(TutorialGuideScrollFollower(scroller: scroller, target: tutorialGuideScrollTarget,
+                                                      reduceMotion: reduceMotion))
+              }
             }
             // «Guardar» y lo que falta para guardar (UX 2.2 · L2-2) van FUERA del scroll mientras no hay teclado, como los
             // botones de salida de las pantallas de éxito (`swiftui-ds.md`): con la equivalencia, la tasa, la pregunta del
@@ -533,12 +613,23 @@ struct NewTransactionView: View {
             .modifier(SaveAreaPlacement(
                 isKeyboardVisible: $isKeyboardVisible,
                 isCompactHeight: $isCompactHeight,
-                saveArea: saveArea
+                saveArea: saveArea,
+                keyboardBar: keyboardSaveBar
             ))
             .scaleEffect(duplicateAnimationVisible ? 1.0 : 0.92)
             .opacity(duplicateAnimationVisible ? 1.0 : 0.0)
             .dismissKeyboardOnTap()
             .yalaScreenBackground(.subtle)
+            .modifier(NewRecordTutorialGuideHost(
+                isActive: $tutorialGuideActive,
+                index: $tutorialGuideIndex,
+                isShowing: NewRecordTutorialGuide.isShowing(
+                    isActive: tutorialGuideActive, keyboardVisible: isKeyboardVisible, sheetOpen: isAnySelectorOpen),
+                hasAmount: viewModel.amount > 0,
+                hasCategory: viewModel.selectedSubcategory != nil,
+                hasSingleAccount: NewRecordTutorialGuide.hasSingleAccount(viewModel.accounts),
+                onWriteName: { isNoteFieldFocused = true }
+            ))
             .navigationTitle(formTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -550,8 +641,16 @@ struct NewTransactionView: View {
                     }
                     .accessibilityIdentifier("new_transaction_close")
                 }
+                // El título dice el tipo y, en un registro nuevo, abre el menú para cambiarlo (B1).
+                ToolbarItem(placement: .principal) {
+                    typeTitle
+                }
+                // «···»: Mi parte, favorito y recurrente; al editar, Duplicar y Eliminar (B1).
+                ToolbarItem(placement: .topBarTrailing) {
+                    moreOptionsMenu
+                }
             }
-            .sheet(isPresented: $viewModel.showAccountSelector) {
+            .sheet(isPresented: $viewModel.showAccountSelector, onDismiss: returnToKeyboardBarField) {
                 // M6: en edit Caso A bridgeado, limitar a cuentas de la misma moneda del expense
                 // (la moneda viene del grupo y no es editable desde aquí — read-only).
                 AccountSelectorSheet(
@@ -561,10 +660,13 @@ struct NewTransactionView: View {
                     // Tarjeta con varias divisas (entrega 3): elegir la tarjeta guarda su línea en la divisa del importe. En
                     // un gasto de grupo (Caso A) la divisa es la del grupo.
                     routingCurrency: isBridgedCasoA ? readableTransactionToEdit?.currencyCode : viewModel.currencyCode,
+                    // Solo las cuentas de la moneda junto al monto (Jürgen, 23-nov-2026); para cambiarla, la cápsula
+                    // «S/ ▾». En Caso A ya manda la divisa fija del grupo.
+                    currencyScope: isBridgedCasoA ? nil : viewModel.amountCurrencyCode,
                     sizing: .mediumFirst
                 )
             }
-            .sheet(isPresented: $viewModel.showSourceAccountSelector) {
+            .sheet(isPresented: $viewModel.showSourceAccountSelector, onDismiss: returnToKeyboardBarField) {
                 AccountSelectorSheet(
                     selectedAccount: $viewModel.sourceAccount,
                     title: L10n.Transaction.sourceAccount,
@@ -572,7 +674,7 @@ struct NewTransactionView: View {
                     sizing: .mediumFirst
                 )
             }
-            .sheet(isPresented: $viewModel.showDestinationAccountSelector) {
+            .sheet(isPresented: $viewModel.showDestinationAccountSelector, onDismiss: returnToKeyboardBarField) {
                 AccountSelectorSheet(
                     selectedAccount: $viewModel.destinationAccount,
                     title: L10n.Transaction.destinationAccount,
@@ -581,27 +683,27 @@ struct NewTransactionView: View {
                     offersCreatingAccount: true
                 )
             }
-            .sheet(isPresented: $viewModel.showSubcategorySelector) {
+            .sheet(isPresented: $viewModel.showSubcategorySelector, onDismiss: returnToKeyboardBarField) {
                 SubcategorySelectorSheet(
                     selectedSubcategory: $viewModel.selectedSubcategory,
                     transactionType: viewModel.transactionType,
                     sizing: .mediumFirst
                 )
             }
-            .sheet(isPresented: $viewModel.showTagSelector) {
+            .sheet(isPresented: $viewModel.showTagSelector, onDismiss: returnToKeyboardBarField) {
                 TagSelectorSheet(selectedTags: $viewModel.selectedTags, sizing: .mediumFirst)
             }
-            .sheet(isPresented: $showsSplitLinesFromEditor, onDismiss: closeEditorIfSplitWasSaved) {
+            .sheet(isPresented: $showsSplitLinesFromEditor, onDismiss: closeEditorIfSplitWasSavedOrReturn) {
                 if let expenseID = readableTransactionToEdit?.splitExpenseID {
                     GroupSplitLinesSheet(splitExpenseID: expenseID) { splitLinesSavedFromEditor = true }
                 }
             }
-            .sheet(isPresented: $viewModel.showFavoritesSheet) {
+            .sheet(isPresented: $viewModel.showFavoritesSheet, onDismiss: requestFavoriteAmountAfterSheet) {
                 FavoritesListView(mode: .select) { favorite in
                     prefillFromFavorite(favorite)
                 }
             }
-            .sheet(isPresented: $viewModel.showDatePicker) {
+            .sheet(isPresented: $viewModel.showDatePicker, onDismiss: returnToKeyboardBarField) {
                 DatePickerSheet(selectedDate: $viewModel.transactionDate, quickPick: true)
                     .onChange(of: viewModel.transactionDate) { _, _ in
                         Task {
@@ -711,6 +813,15 @@ struct NewTransactionView: View {
             .sheet(isPresented: $viewModel.showSplitCalculator) {
                 splitCalculatorSheetContent
             }
+            .personalToGroupConversionFlow($groupConversionRequest, onFinished: afterGroupConversion)
+            .modifier(CompartidoAccesoRegistro(
+                showsSheet: $showsSharedSheet,
+                newRecordRequest: $newRecordSharedRequest,
+                groups: groupConversionGroups,
+                onCreateGroup: createGroupFromSharedSheet,
+                onPick: sharedTargetPicked,
+                onNewRecordFinished: afterGroupConversion
+            ))
             .modifier(NewTransactionClosePresentations(
                 hasUnsavedInput: hasUnsavedInput,
                 showDiscardAlert: $showDiscardAlert,
@@ -719,20 +830,9 @@ struct NewTransactionView: View {
                 onPrimerClosed: finishAfterPrimer
             ))
             .sheet(isPresented: $showRecurringQuickSheet, onDismiss: openFullRecurringEditorIfAsked) {
-                RecurringQuickSheet(
-                    transactionDate: viewModel.transactionDate,
-                    onPick: { recurrence in
-                        pendingRecurrence = recurrence
-                        showRecurringQuickSheet = false
-                    },
-                    onMoreOptions: {
-                        opensFullRecurringEditor = true
-                        showRecurringQuickSheet = false
-                    }
-                )
+                recurringQuickSheetContent
             }
         }
-
         .onAppear {
             // La hoja se rehízo con el formulario a medias: se retoma lo escrito, sin volver a precargar (pisaría la
             // cuenta o la categoría que la persona ya eligió).
@@ -744,6 +844,7 @@ struct NewTransactionView: View {
             resolveBridgedPointer()
             resolveCategoryOpensSplit()
             loadPendingGroupDraftIfNeeded()
+            resolveGroupConversion()
             openAsDuplicateIfAsked()
             // Force expense type in expenses-only mode
             if sessionState.isExpensesOnlyMode {
@@ -766,7 +867,8 @@ struct NewTransactionView: View {
                 Task { await viewModel.loadForeignExchangeRate(context: modelContext, keepManual: true) }
             }
             // Auto-focus field based on user preference (only for new transactions)
-            if transactionToEdit == nil, appPreferences.autoFocusField != .none {
+            // Con la guía del tutorial, el teclado no sale solo: la guía empieza señalando el monto.
+            if transactionToEdit == nil, !tutorialGuideActive, appPreferences.autoFocusField != .none {
                 Task {
                     try? await Task.sleep(for: .milliseconds(50))
                     switch appPreferences.autoFocusField {
@@ -799,11 +901,161 @@ struct NewTransactionView: View {
         }
     }
 
-    /// «Editar registro», «Nuevo registro» o, tras Duplicar, «Duplicar registro»: que el título diga que es una copia
-    /// (L8-8). Antes la copia se titulaba «Nuevo registro».
+    /// «Nuevo gasto», «Editar ingreso» o, tras Duplicar, «Duplicar transferencia»: el título dice el tipo (B1) y que es
+    /// una copia (L8-8).
     private var formTitle: String {
-        if isDuplicating { return L10n.UXL8.duplicateTitle }
-        return isEditingSavedRecord ? L10n.Transaction.editTransaction : L10n.Transaction.newTransaction
+        NewRecordTitleLogic.title(type: viewModel.transactionType, mode: titleMode)
+    }
+
+    private var titleMode: NewRecordTitleLogic.Mode {
+        if isDuplicating { return .duplicate }
+        return isEditingSavedRecord ? .edit : .new
+    }
+
+    private var availableTypes: [TransactionType] {
+        sessionState.isExpensesOnlyMode ? [.expense] : TransactionType.allCases
+    }
+
+    /// El título de la barra. En un registro nuevo es un menú con los tres tipos (hace lo que hacía el segmentado); al
+    /// editar, tras Duplicar, en «solo gastos» y en lo que viene de un grupo es solo texto.
+    @ViewBuilder
+    private var typeTitle: some View {
+        let label = HStack(spacing: DS.Spacing.xs) {
+            Text(formTitle)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if NewRecordTitleLogic.opensTypeMenu(
+                mode: titleMode, isExpensesOnly: sessionState.isExpensesOnlyMode, isFromGroup: isBridgedReadOnly) {
+                Image(systemName: "chevron.down")
+                    .font(DS.Typography.labelSmall)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+        }
+        if NewRecordTitleLogic.opensTypeMenu(
+            mode: titleMode, isExpensesOnly: sessionState.isExpensesOnlyMode, isFromGroup: isBridgedReadOnly) {
+            Menu {
+                ForEach(availableTypes, id: \.self) { type in
+                    Button {
+                        guard type != viewModel.transactionType else { return }
+                        DS.Haptic.selection()
+                        viewModel.transactionType = type
+                        changedType(to: type)
+                    } label: {
+                        if type == viewModel.transactionType {
+                            Label(type.displayName, systemImage: "checkmark")
+                        } else {
+                            Label(type.displayName, systemImage: type.iconName)
+                        }
+                    }
+                    .accessibilityIdentifier("new_transaction_type_\(type.rawValue)")
+                }
+            } label: {
+                label
+                    .padding(.horizontal, DS.Spacing.sm)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // En la barra, un `Menu` toma el tinte del tema (índigo) aunque su etiqueta diga `.primary` (Jürgen, 20-nov).
+            .tint(Color.primary)
+            .accessibilityLabel(NuevoRegistroB1Text.string("title.a11yChangeType"))
+            .accessibilityValue(formTitle)
+            .accessibilityIdentifier("new_transaction_type_menu")
+        } else {
+            label
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("new_transaction_title")
+        }
+    }
+
+    /// «···» a la altura de la X y del mismo tamaño. Lleva un punto cuando «Mi parte» está puesta (lo único que queda
+    /// activo sin guardar: «Hacer recurrente» guarda al elegir la frecuencia).
+    private var moreOptionsMenu: some View {
+        Menu {
+            // «Mi parte» (L2-12), solo en gastos.
+            if viewModel.transactionType == .expense {
+                Button {
+                    viewModel.showSplitCalculator = true
+                } label: {
+                    Text(L10n.UXL2B.splitButton)
+                    Text(moreSplitState)
+                    Image(systemName: "percent")
+                }
+                .accessibilityIdentifier("new_transaction_split_action")
+            }
+
+            Button {
+                viewModel.showSaveAsFavoriteSheet = true
+            } label: {
+                Text(NuevoRegistroB1Text.string("more.favorite"))
+                Image(systemName: "star")
+            }
+            .accessibilityIdentifier("new_transaction_favorite_action")
+
+            // No en transferencias ni en lo que viene de un grupo (B7 del lote 2 de 2.2, L8-6).
+            if !viewModel.isTransfer && !isBridgedReadOnly {
+                Button {
+                    startRecurring()
+                } label: {
+                    Text(NuevoRegistroB1Text.string("more.recurring"))
+                    if readableTransactionToEdit?.scheduledPaymentID == nil {
+                        Text(NuevoRegistroB1Text.string("more.recurringState.once"))
+                    }
+                    Image(systemName: "repeat")
+                }
+                .accessibilityIdentifier("new_transaction_recurring_action")
+            }
+
+            // Duplicar y Eliminar solo mientras se edita el registro guardado, y nunca en lo que viene de un grupo
+            // (auditoría UX 2.2, lote 8; L8-6). Un huérfano sí los ofrece: es su salida.
+            if isEditingSavedRecord && !isBridgedReadOnly {
+                Divider()
+                Button(L10n.Action.duplicate, systemImage: "doc.on.doc") {
+                    duplicateTransaction()
+                }
+                .accessibilityIdentifier("new_transaction_duplicate_action")
+                Button(L10n.Action.delete, systemImage: "trash", role: .destructive) {
+                    askToDelete()
+                }
+                .accessibilityIdentifier("new_transaction_delete_action")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .overlay(alignment: .topTrailing) {
+                    if viewModel.hasSplitData {
+                        Circle()
+                            .fill(theme.accent)
+                            .frame(width: 8, height: 8)
+                            .offset(x: 6, y: -6)
+                            .accessibilityHidden(true)
+                    }
+                }
+        }
+        // «···» en primary, como el título: con el tinte del tema salía índigo (Jürgen, 20-nov).
+        .tint(Color.primary)
+        .disabled(isBridgedReadOnly)
+        .accessibilityLabel(NuevoRegistroB1Text.string("more.a11y"))
+        .accessibilityIdentifier("new_transaction_more")
+    }
+
+    /// «Todo es tuyo» o «Tu parte: S/ 7.25».
+    private var moreSplitState: String {
+        guard viewModel.hasSplitData else { return NuevoRegistroB1Text.string("more.splitState.all") }
+        return String(format: NuevoRegistroB1Text.string("more.splitState.mine"), formattedAmount(viewModel.amount))
+    }
+
+    /// «Hacer recurrente» (L2-15): la hoja corta si el registro está completo; si no, marca lo que falta.
+    private func startRecurring() {
+        if viewModel.canSave {
+            showRecurringQuickSheet = true
+        } else {
+            viewModel.showValidationErrors = true
+            DS.Haptic.error()
+            showToast(L10n.Validation.completeFieldsFirst)
+        }
     }
 
     /// Copia el título y el mensaje de la pregunta de borrado y la abre. Se copian aquí, con el registro vivo, porque la
@@ -819,22 +1071,17 @@ struct NewTransactionView: View {
         viewModel.showDeleteConfirmation = true
     }
 
-    // MARK: - Transaction Type Selector
+    // MARK: - Cambio de tipo
 
-    private var transactionTypeSelector: some View {
-        TransactionTypeSelectorView(
-            selectedType: $viewModel.transactionType,
-            availableTypes: sessionState.isExpensesOnlyMode ? [.expense] : TransactionType.allCases,
-            onTypeChange: { type in
-                viewModel.selectedSubcategory = nil
-                if type == .transfer {
-                    viewModel.prepareForTransfer(allAccounts: viewModel.accounts)
-                    Task {
-                        await viewModel.loadExchangeRate(context: modelContext)
-                    }
-                }
+    /// Lo que hacía el segmentado al cambiar de tipo: vacía la categoría y, en una transferencia, prepara origen y destino.
+    private func changedType(to type: TransactionType) {
+        viewModel.selectedSubcategory = nil
+        if type == .transfer {
+            viewModel.prepareForTransfer(allAccounts: viewModel.accounts)
+            Task {
+                await viewModel.loadExchangeRate(context: modelContext)
             }
-        )
+        }
     }
 
     // MARK: - Central Content
@@ -842,50 +1089,69 @@ struct NewTransactionView: View {
     /// - Parameter compact: con poco alto (un iPhone SE) el aire entre bloques baja de `xxl` a `md`, para que la pregunta
     ///   del monto, la pista y los chips en dos filas (lote decidido 2.2 · 02, sesión B) quepan sin desplazar: la card de
     ///   L2-10 pide «Etiquetas» a la vista sin deslizar también en el SE. En un iPhone normal no cambia nada.
-    private func centralContent(compact: Bool) -> some View {
-        VStack(spacing: compact ? DS.Spacing.md : DS.Spacing.xxl) {
-            // La fecha, encima de la descripción: la misma pastilla en los tres formularios (registro unificado).
-            RecordPillButton(icon: "calendar", text: dateChipText) {
-                viewModel.showDatePicker = true
+    /// Las descripciones anteriores como cápsulas. Tocar una pone su texto exacto.
+    private func descriptionSuggestionsRow(_ suggestions: [String]) -> some View {
+        // Centradas bajo el campo cuando caben; si no, se desplazan a los lados.
+        ViewThatFits(in: .horizontal) {
+            descriptionSuggestionChips(suggestions)
+                .padding(.horizontal, DS.Spacing.lg)
+            ScrollView(.horizontal, showsIndicators: false) {
+                descriptionSuggestionChips(suggestions)
+                    .padding(.horizontal, DS.Spacing.lg)
             }
-            .accessibilityIdentifier("new_transaction_date_chip")
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .fadesTowardVerticalBar()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(L10n.Transaction.descriptionSuggestions)
+        .accessibilityIdentifier("new_transaction_description_suggestions")
+    }
 
-            // Note field with mention detection and popover autocomplete
-            VStack(spacing: DS.Spacing.xs) {
-                // El campo da un ejemplo (UX 2.2 · L2-8): antes decía solo «Descripción».
-                TextField(L10n.Transaction.description, text: $viewModel.note, prompt: Text(L10n.UXL2B.noteExample))
-                    .recordDescriptionStyle()
-                    .autocorrectionDisabled(false)
-                    .focused($isNoteFieldFocused)
-                    .accessibilityIdentifier("new_transaction_note")
-                    .onChange(of: viewModel.note) { _, newValue in
-                        dsWithAnimation(reduceMotion) {
-                            // Disable #!@ shortcuts for transfers
-                            if viewModel.isTransfer {
-                                currentMentionState = nil
-                            } else {
-                                currentMentionState = MentionState.detect(in: newValue)
-                            }
-                        }
-                    }
-                    .popover(isPresented: showAutocompletePopover, arrowEdge: .bottom) {
-                        autocompletePopoverContent
-                            .presentationCompactAdaptation(.popover)
-                    }
-
-                // La pista de los atajos, en palabras llanas y una por apertura (L2-8). No en transferencias.
-                if !viewModel.isTransfer, let descriptionHint {
-                    Text(descriptionHint.hint)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.horizontal, DS.Spacing.xl)
-                        .accessibilityIdentifier("new_transaction_shortcut_hint")
+    private func descriptionSuggestionChips(_ suggestions: [String]) -> some View {
+        HStack(spacing: DS.Spacing.sm) {
+            ForEach(suggestions, id: \.self) { text in
+                Button {
+                    DS.Haptic.selection()
+                    // En un registro nuevo, también la cuenta, la subcategoría y las etiquetas en las que coinciden los
+                    // anteriores con ese texto, sin pisar lo elegido a mano (ajuste 4 de la hoja B1).
+                    viewModel.applyDescriptionSuggestion(
+                        text, baselineAccount: formBaseline?.account,
+                        autofills: transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly)
+                } label: {
+                    Text(text)
+                        .font(DS.Typography.subheadline)
+                        .lineLimit(1)
+                        .padding(.horizontal, DS.Spacing.md)
+                        .padding(.vertical, DS.Spacing.xs)
+                        .contentShape(Capsule())
                 }
+                .buttonStyle(.plain)
+                .glassEffect(.regular.interactive(), in: .capsule)
+                .accessibilityIdentifier("new_transaction_description_suggestion")
+            }
+        }
+    }
+
+    private func centralContent(compact: Bool) -> some View {
+        VStack(spacing: compact ? DS.Spacing.md : DS.Spacing.xl) {
+            // Transferencia: la fecha va sobre la descripción y la fila de abajo queda para las dos cuentas (ajuste 2 de
+            // Jürgen; sobre la descripción y no bajo la tasa, para no sumar una fila, 2026-11-20).
+            if viewModel.isTransfer {
+                RecordDateValueChip(text: dateChipText) { viewModel.showDatePicker = true }
+                    .accessibilityIdentifier("new_transaction_date_chip")
+                    .disabled(isBridgedReadOnly)
             }
 
-            // Amount display (Standard or Transfer), con la pregunta según el tipo encima (L2-16).
+            // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): la fila de abajo queda como antes y la
+            // cuenta se lee entera; «Yo» mientras el gasto es solo tuyo.
+            sharedButton
+
+            descriptionBlock
+                .disabled(isBridgedReadOnly)
+                .opacity(isBridgedReadOnly ? 0.5 : 1.0)
+
+            // El monto con la pregunta según el tipo encima (L2-16), la cápsula de moneda a su izquierda y, en otra
+            // moneda, el estimado pequeño a su derecha; debajo, la tasa en una sola fila (ajuste 5, B1).
             VStack(spacing: DS.Spacing.sm) {
                 Text(AmountQuestionLogic.question(for: viewModel.transactionType))
                     .font(DS.Typography.subheadline)
@@ -896,59 +1162,37 @@ struct NewTransactionView: View {
                 } else {
                     amountDisplay
                 }
+                // Sin la línea «Ahora en dólares (USD)…» (Jürgen, 20-nov): la cápsula «$» y el «≈ S/ …» ya lo dicen. A
+                // VoiceOver se le sigue anunciando el cambio (`amountCurrencyChanged`).
+                if viewModel.showsForeignEquivalence, viewModel.exchangeRate != 1.0 {
+                    foreignRateCapsule
+                }
+            }
+            .onChange(of: amountCurrencySnapshot) { old, new in amountCurrencyChanged(from: old, to: new) }
+            .disabled(isBridgedReadOnly)
+            .opacity(isBridgedReadOnly ? 0.5 : 1.0)
+
+            // La subcategoría sube bajo el monto (ajuste 2): el chip relleno de su color y, elegida, su categoría y su
+            // necesidad como texto con puntito (B1).
+            if !viewModel.isTransfer {
+                subcategoryBlock
             }
 
-            // La equivalencia en la divisa preferida y la tasa en cápsula, también al crear (L2-11). Usa la divisa del
-            // IMPORTE (`amountCurrencyCode`), no la de la cuenta: 50 USD en una cuenta en soles siguen siendo dólares.
-            if viewModel.showsForeignEquivalence, viewModel.exchangeRate != 1.0 {
-                foreignEquivalence
-            }
-
-            // Split indicator chip, con el total del que sale tu parte (L2-12).
+            // «Tu parte», con el total del que sale (L2-12). Se toca para cambiarla.
             if viewModel.hasSplitData, let desc = viewModel.splitChipText(format: { formattedAmount($0) }) {
                 Button { viewModel.showSplitCalculator = true } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: "percent")
-                            .font(DS.Typography.labelTiny)
-                        Text(desc)
-                            .font(DS.Typography.labelSmall)
-                    }
-                    .foregroundStyle(.secondary)
-                    .opacity(viewModel.isSplitStale ? 0.5 : 1.0)
-                    .padding(.horizontal, DS.Spacing.md)
-                    .padding(.vertical, DS.Spacing.xs)
-                    .background(Capsule().fill(Color.secondary.opacity(0.1)))
+                    Label(desc, systemImage: "percent")
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(.secondary)
+                        .opacity(viewModel.isSplitStale ? 0.5 : 1.0)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .padding(.top, DS.Spacing.sm)
+                .disabled(isBridgedReadOnly)
                 .accessibilityIdentifier("new_transaction_split_chip")
             }
 
-            // Category chip + Nature chip (visible when subcategory is selected, not for transfers)
-            // La necesidad elegida, rellena (L2-19); el chip de la categoría, a su izquierda, no (C no elegida). El mismo
-            // componente que la aprobación de la Bandeja (registro unificado).
-            if !viewModel.isTransfer, let subcategory = viewModel.selectedSubcategory {
-                RecordCategoryChips(
-                    category: subcategory.safeCategory,
-                    need: viewModel.transactionType != .income ? (viewModel.selectedNeed ?? subcategory.need) : nil,
-                    onNeedTap: { viewModel.showNeedSelector = true }
-                ) {
-                    if isEditingSavedRecord, readableTransactionToEdit?.scheduledPaymentID != nil {
-                        Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
-                            .font(DS.Typography.labelTiny)
-                            .foregroundStyle(.purple)
-                            .padding(DS.Spacing.xs)
-                            .accessibilityHidden(true)
-                            .background(
-                                Circle().fill(.purple.opacity(0.12))
-                            )
-                    }
-                }
-            }
-
-            // Quick actions bar
-            quickActionsBar
-                .padding(.top, compact ? DS.Spacing.none : DS.Spacing.lg)
+            groupConversionEntry
         }
         .onChange(of: viewModel.selectedSubcategory) { _, newSubcategory in
             // Sync nature when subcategory changes
@@ -958,6 +1202,107 @@ struct NewTransactionView: View {
                 viewModel.selectedNeed = nil
             }
         }
+    }
+
+    /// La descripción con su pista de atajos o las sugerencias de registros anteriores.
+    private var descriptionBlock: some View {
+        VStack(spacing: DS.Spacing.xs) {
+            // El campo da un ejemplo (UX 2.2 · L2-8): antes decía solo «Descripción».
+            TextField(L10n.Transaction.description, text: $viewModel.note, prompt: Text(L10n.UXL2B.noteExample))
+                .recordDescriptionStyle()
+                .autocorrectionDisabled(false)
+                .focused($isNoteFieldFocused)
+                .accessibilityIdentifier("new_transaction_note")
+                .coachMarkAnchor(NewRecordTutorialGuide.descriptionAnchor)
+                .onChange(of: viewModel.note) { _, newValue in
+                    dsWithAnimation(reduceMotion) {
+                        // Disable #!@ shortcuts for transfers
+                        if viewModel.isTransfer {
+                            currentMentionState = nil
+                        } else {
+                            currentMentionState = MentionState.detect(in: newValue)
+                        }
+                    }
+                }
+                .popover(isPresented: showAutocompletePopover, arrowEdge: .bottom) {
+                    autocompletePopoverContent
+                        .presentationCompactAdaptation(.popover)
+                }
+
+            // Sugerencias de registros anteriores mientras se escribe (card y6du, 2.3): ocupan el sitio de la
+            // pista, que vuelve en cuanto no hay nada que sugerir. Con una mención (#, !, @) manda su popover.
+            if isNoteFieldFocused, currentMentionState == nil, !viewModel.descriptionSuggestions.isEmpty {
+                descriptionSuggestionsRow(viewModel.descriptionSuggestions)
+            } else if !viewModel.isTransfer, let descriptionHint {
+                Text(descriptionHint.hint)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, DS.Spacing.xl)
+                    .accessibilityIdentifier("new_transaction_shortcut_hint")
+            }
+        }
+    }
+
+    /// El chip de subcategoría bajo el monto y, elegida, «● Alimentación · ● Opcional ▾». Editable según
+    /// `BridgedEditPolicy` (Caso A real y Caso B clasificable); la necesidad, solo fuera de un grupo, como antes.
+    private var subcategoryBlock: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            SelectionChip(
+                icon: "tag",
+                text: viewModel.selectedSubcategory?.name ?? L10n.Transaction.subcategory,
+                isSelected: viewModel.selectedSubcategory != nil,
+                color: subcategoryChipColor,
+                isMissing: viewModel.marksMissing(.category),
+                fillsWhenSelected: true
+            ) {
+                leaveKeyboardForSelector()
+                if categoryOpensSplit {
+                    showsSplitLinesFromEditor = true
+                } else {
+                    viewModel.showSubcategorySelector = true
+                }
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .accessibilityIdentifier("new_transaction_subcategory_chip")
+            .coachMarkAnchor(NewRecordTutorialGuide.categoryAnchor)
+            .disabled(!canEditBridgedSubcategoryAndTags)
+            .opacity(canEditBridgedSubcategoryAndTags ? 1.0 : 0.5)
+
+            if let subcategory = viewModel.selectedSubcategory {
+                CategoryNeedLine(
+                    category: subcategory.safeCategory,
+                    need: viewModel.transactionType != .income ? (viewModel.selectedNeed ?? subcategory.need) : nil,
+                    onNeedTap: { viewModel.showNeedSelector = true }
+                ) {
+                    if isEditingSavedRecord, readableTransactionToEdit?.scheduledPaymentID != nil {
+                        Image(systemName: "arrow.trianglehead.2.clockwise.rotate.90")
+                            .font(DS.Typography.labelTiny)
+                            .foregroundStyle(.purple)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .disabled(isBridgedReadOnly)
+                .padding(.horizontal, DS.Spacing.xl)
+            }
+        }
+    }
+
+    /// El tamaño del monto: el de siempre y, con texto de accesibilidad, el que cabe (con CHF a AccessibilityXL «1,249.50»
+    /// medía más que la pantalla del iPhone 17 Pro). Primero baja un poco para seguir junto a la cápsula; si haría falta
+    /// más, la cápsula se apila y el monto cabe solo en la fila (`AmountCapsuleRowFit`). A tamaño normal, el de siempre.
+    private var fittedAmountFontSize: CGFloat {
+        let preferred = amountFontSize
+        guard dynamicTypeSize.isAccessibilitySize, amountRowWidth > 0 else { return preferred }
+        let text = viewModel.amountString.isEmpty ? "0.00" : viewModel.amountString
+        let reference: CGFloat = 100
+        let base = UIFont.systemFont(ofSize: reference, weight: .bold)
+        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: reference) } ?? base
+        let widthPerPoint = (text as NSString).size(withAttributes: [.font: font]).width / reference
+        return AmountCapsuleRowFit.fontSize(
+            preferred: preferred, widthPerPoint: widthPerPoint, rowWidth: amountRowWidth,
+            capsuleWidth: amountCapsuleWidth, spacing: DS.Spacing.sm, margin: DS.Spacing.lg)
     }
 
     /// Dynamic font size for amount based on length (scales with Dynamic Type via baseAmountSize)
@@ -974,24 +1319,51 @@ struct NewTransactionView: View {
         return baseAmountSize * ratio
     }
 
+    /// La cápsula «S/ ▾» y el monto en una línea de base y, en otra moneda, el estimado «≈ S/ 91.50» pequeño a su
+    /// derecha; si no cabe a lo ancho (texto grande, un monto de muchas cifras), baja bajo el monto (ajuste 5, B1).
     private var amountDisplay: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
-            if let symbol = currencySymbol {
-                Text(symbol)
-                    .font(.system(size: amountFontSize * 0.44, weight: .medium, design: .rounded))
-                    .foregroundStyle(viewModel.amountColor.opacity(0.7))
-                    .contentTransition(.numericText())
+        AmountWithEstimateLayout(spacing: DS.Spacing.sm) {
+            amountDisplayRow
+                .coachMarkAnchor(NewRecordTutorialGuide.amountAnchor)
+            if viewModel.showsForeignEquivalence, viewModel.exchangeRate != 1.0 {
+                foreignEstimate
             }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { amountRowWidth = $0 }
+        .padding(.horizontal, DS.Spacing.lg)
+    }
+
+    private var amountDisplayRow: some View {
+        // La cápsula centrada en vertical con el monto: por la línea de base quedaba muy abajo (Jürgen, 25-nov-2026).
+        // Con texto de accesibilidad, si no caben a lo ancho, la cápsula sube encima del monto (`AmountCapsuleRowLayout`).
+        AmountCapsuleRowLayout(
+            spacing: DS.Spacing.sm,
+            stacksWhenTight: dynamicTypeSize.isAccessibilitySize,
+            maxWidth: amountRowWidth > 0 ? amountRowWidth : nil
+        ) {
+            AmountCurrencyCapsule(
+                label: currencySymbol ?? displayCurrencyCode,
+                options: currencyCapsuleOptions,
+                current: displayCurrencyCode,
+                onChoose: chooseAmountCurrency
+            )
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { amountCapsuleWidth = $0 }
 
             // «0.00» gris de ejemplo, no un monto escrito; al escribir toma el color del tipo (L2-16).
-            TextField("", text: $viewModel.amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
-                .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
+            TextField(
+                "", text: $viewModel.amountString, selection: $amountSelection,
+                prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary)
+            )
+                .font(.system(size: fittedAmountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(viewModel.amountColor)
                 .multilineTextAlignment(.center)
-                .keyboardType(.decimalPad)
+                .amountKeyboard()
                 .focused($isAmountFieldFocused)
                 .accessibilityIdentifier("new_transaction_amount")
                 .fixedSize(horizontal: true, vertical: false)  // Dynamic width based on content
+                .selectsAmountOnRequest(
+                    $favoriteAmountSelectionRequest, isActive: !viewModel.needsExchangeRate,
+                    select: focusAndSelectAmount)
                 .onChange(of: isAmountFieldFocused) { _, isFocused in
                     // When field gets focus and value is just "0" or "0.00", clear it
                     if isFocused
@@ -1001,6 +1373,7 @@ struct NewTransactionView: View {
                     }
                     // When field loses focus
                     if !isFocused {
+                        amountSelection = nil
                         if viewModel.amountString.isEmpty || viewModel.amount == 0 {
                             viewModel.amountString = ""
                         } else {
@@ -1010,10 +1383,7 @@ struct NewTransactionView: View {
                 }
                 .onChange(of: viewModel.amountString) { _, newValue in
                     // Filter to only allow digits and one decimal separator
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        viewModel.amountString = filtered
-                    }
+                    reformatAmountKeepingCaret(newValue)
                     // Mark split as stale only on manual edits
                     if isAmountFieldFocused && viewModel.hasSplitData {
                         viewModel.isSplitStale = true
@@ -1023,8 +1393,14 @@ struct NewTransactionView: View {
         .animation(.easeInOut(duration: DS.Animation.fast), value: viewModel.transactionType)
     }
 
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
+    /// Solo dígitos y un separador decimal, con los de miles puestos. Con la coma de miles el cursor quedaba un espacio
+    /// atrás (Jürgen, 28-nov-2026): se recoloca con lo mismo detrás que tenía antes de reformatear. Va por la pieza
+    /// común, que lee el cursor con guarda: un índice del texto de antes, más largo, cerraba la app.
+    private func reformatAmountKeepingCaret(_ newValue: String) {
+        guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection) else { return }
+        viewModel.amountString = reformatted.text
+        guard isAmountFieldFocused else { return }
+        amountSelection = reformatted.selection
     }
 
     /// La divisa del monto, siempre (L2-16): la de la cuenta, o la principal si aún no hay. Símbolo o código según la
@@ -1037,143 +1413,202 @@ struct NewTransactionView: View {
         appPreferences.currencyIdentifier(for: displayCurrencyCode)
     }
 
+    // MARK: - M1 · El cambio de moneda del importe, con palabras (mejoras necesarias 2.3)
+
+    /// La moneda del importe que se ve y el número escrito: lo que mira el aviso para saber si una cifra cambió de moneda.
+    private var amountCurrencySnapshot: AmountCurrencySnapshot {
+        AmountCurrencySnapshot(currencyCode: displayCurrencyCode, amount: viewModel.amount)
+    }
+
+    private func amountCurrencyChanged(from old: AmountCurrencySnapshot, to new: AmountCurrencySnapshot) {
+        let next = AmountCurrencyNoticeLogic.notice(
+            from: old, to: new, current: amountCurrencyNotice,
+            accountName: viewModel.selectedAccount?.name, isTransfer: viewModel.isTransfer)
+        guard next != amountCurrencyNotice else { return }
+        amountCurrencyNotice = next
+        // VoiceOver no ve cambiar el símbolo: se le dice, como al resto.
+        if let next, old.currencyCode.uppercased() != new.currencyCode.uppercased() {
+            AccessibilityNotification.Announcement(AmountCurrencyNoticeLogic.text(for: next)).post()
+        }
+    }
+
     /// Un importe con la divisa del formulario y la preferencia de símbolo o código.
     private func formattedAmount(_ value: Double) -> String {
         appPreferences.currency(value, currencyCode: displayCurrencyCode, forceFullPrecision: true)
     }
 
-    /// «≈ S/ 44.38» bajo el monto y la cápsula «Tipo de cambio de hoy: 1 US$ = S/ 3.55 ✎» (L2-11), el mismo componente que
-    /// la transferencia (L2-18). Sustituye al chip «≈ S/ 44.38 (TC: 3.55)», que solo salía al editar y decía «TC».
-    private var foreignEquivalence: some View {
+    /// Las monedas de la cápsula: en una transferencia la moneda la fijan sus dos cuentas, y en un gasto de grupo (Caso A)
+    /// la del grupo: ahí la cápsula no abre nada.
+    /// También sin cuenta elegida (Jürgen, 23-nov-2026): el selector de cuenta enseña solo las de la moneda del monto, y la
+    /// cápsula es la forma de pasar a otra. Elegir una moneda pone la primera cuenta en ella.
+    private var currencyCapsuleOptions: [AmountCurrencyOption] {
+        guard !viewModel.isTransfer, !isBridgedReadOnly else { return [] }
+        return viewModel.amountCurrencyOptions
+    }
+
+    private func chooseAmountCurrency(_ code: String) {
+        DS.Haptic.selection()
+        viewModel.chooseAmountCurrency(code)
+    }
+
+    /// «≈ S/ 44.38», pequeño junto al monto (ajuste 5). Usa la divisa del IMPORTE (`amountCurrencyCode`), no la de la
+    /// cuenta: 50 USD en una cuenta en soles siguen siendo dólares.
+    private var foreignEstimate: some View {
         let preferred = appPreferences.defaultCurrencyCode.rawValue
         let converted = viewModel.amount * viewModel.exchangeRate
-        return VStack(spacing: DS.Spacing.xs) {
-            Text("≈ \(appPreferences.currency(converted, currencyCode: preferred, forceFullPrecision: true))")
-                .font(DS.Typography.subheadline)
+        return Text("≈ \(appPreferences.currency(converted, currencyCode: preferred, forceFullPrecision: true))")
+            .font(DS.Typography.subheadline)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .contentTransition(.numericText(value: converted))
+            // Sin la animación detrás, `numericText` no rueda (card C2).
+            .animation(reduceMotion ? nil : DS.Animation.number, value: converted)
+            .accessibilityIdentifier("new_transaction_equivalence")
+    }
+
+    /// La cápsula «Tipo de cambio de hoy: 1 US$ = S/ 3.55 ✎» (L2-11), en una sola fila bajo el monto (ajuste 5).
+    private var foreignRateCapsule: some View {
+        ExchangeRateCapsule(
+            caption: ExchangeRateCaptionLogic.caption(for: viewModel.transactionDate),
+            captionInside: true,
+            fromCurrency: viewModel.amountCurrencyCode,
+            toCurrency: appPreferences.defaultCurrencyCode.rawValue,
+            rate: viewModel.exchangeRate
+        ) { newRate in
+            viewModel.setManualForeignRate(newRate)
+        }
+    }
+
+    // MARK: - Compartido (2.3; botón estándar desde el 29-nov-2026)
+
+    /// Cómo va el botón «Compartido»: en un registro guardado, las reglas de convertir de siempre
+    /// (`PersonalToGroupConversionLogic`); en uno nuevo, un gasto con algún grupo o persona, apagado con «Mi parte».
+    private var sharedButtonState: AccesoCompartidoLogic.EstadoBoton {
+        guard !isBridgedReadOnly else { return .oculto }
+        if isEditingSavedRecord {
+            return AccesoCompartidoLogic.estadoEditar(
+                veredicto: groupConversionVerdict, esGasto: viewModel.transactionType == .expense,
+                hayDestinos: !groupConversionGroups.isEmpty, haySinGuardar: hasUnsavedInput)
+        }
+        return AccesoCompartidoLogic.estadoNuevoRegistro(
+            esGasto: viewModel.transactionType == .expense, esTransferencia: viewModel.isTransfer,
+            hayDestinos: !groupConversionGroups.isEmpty, usaMiParte: viewModel.hasSplitData)
+    }
+
+    /// El botón «Compartido», arriba de la descripción (reemplaza al enlace «Convertir a gasto compartido», que iba bajo
+    /// las acciones). Conserva los identificadores de antes: el de editar y su motivo.
+    @ViewBuilder
+    private var sharedButton: some View {
+        let state = sharedButtonState
+        if state != .oculto {
+            CompartidoBoton(apagado: state != .activo) {
+                openSharedSheet()
+            }
+            .accessibilityIdentifier(isEditingSavedRecord ? "new_transaction_convert_to_group" : "new_transaction_shared_button")
+        }
+    }
+
+    /// Por qué el botón va apagado, bajo las acciones (donde iba el enlace).
+    @ViewBuilder
+    private var groupConversionEntry: some View {
+        if case .apagado(let motivo) = sharedButtonState {
+            Text(sharedDisabledReason(motivo))
+                .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
-                .contentTransition(.numericText(value: converted))
-                // Sin la animación detrás, `numericText` no rueda (card C2).
-                .animation(reduceMotion ? nil : DS.Animation.number, value: converted)
-                .accessibilityIdentifier("new_transaction_equivalence")
-            ExchangeRateCapsule(
-                caption: ExchangeRateCaptionLogic.caption(for: viewModel.transactionDate),
-                captionInside: true,
-                fromCurrency: viewModel.amountCurrencyCode,
-                toCurrency: preferred,
-                rate: viewModel.exchangeRate
-            ) { newRate in
-                viewModel.setManualForeignRate(newRate)
-            }
-        }
-        .padding(.top, DS.Spacing.sm)
-    }
-
-    // MARK: - Quick Actions Bar
-
-    private var quickActionsBar: some View {
-        HStack(spacing: DS.Spacing.xl) {
-            // Duplicar y Eliminar solo mientras se edita el registro guardado. Tras «Duplicar» el formulario ya es un
-            // registro NUEVO sin guardar, pero `transactionToEdit` sigue apuntando al original: Eliminar borraba el
-            // original que se acababa de duplicar (auditoría UX 2.2, lote 8).
-            //
-            // Y nunca en lo que viene de un grupo (`isBridgedReadOnly`, que incluye el Caso A): duplicarlo dejaría una
-            // copia huérfana sin `splitExpenseID` y borrarlo lo devolvería como borrador al siguiente sync. Antes salían
-            // al 40 % y sin responder; ahora no se ofrecen y el aviso de arriba dice dónde se borra (L8-6). Un huérfano
-            // (el gasto del grupo ya no existe) no cuenta como de grupo y sí los ofrece: es su salida.
-            if isEditingSavedRecord && !isBridgedReadOnly {
-                quickActionButton(
-                    icon: "doc.on.doc",
-                    label: L10n.Action.duplicate
-                ) {
-                    duplicateTransaction()
-                }
-                .accessibilityIdentifier("new_transaction_duplicate_action")
-            }
-
-            // Delete (only in edit mode)
-            if isEditingSavedRecord && !isBridgedReadOnly {
-                quickActionButton(
-                    icon: "trash",
-                    label: L10n.Action.delete
-                ) {
-                    askToDelete()
-                }
-                .accessibilityIdentifier("new_transaction_delete_action")
-            }
-
-            // «Mi parte» (L2-12; antes «Calcular», que no decía qué calculaba). Solo en gastos.
-            if viewModel.transactionType == .expense {
-                quickActionButton(
-                    icon: "percent",
-                    label: L10n.UXL2B.splitButton,
-                    fill: DS.FormAction.split
-                ) {
-                    viewModel.showSplitCalculator = true
-                }
-                .accessibilityIdentifier("new_transaction_split_action")
-            }
-
-            // Save as favorite
-            quickActionButton(
-                icon: "star",
-                label: L10n.Action.favorite,
-                fill: DS.FormAction.favorite
-            ) {
-                viewModel.showSaveAsFavoriteSheet = true
-            }
-            .accessibilityIdentifier("new_transaction_favorite_action")
-
-            // Save as recurring. No en transferencias: un pago planificado solo puede ser gasto o ingreso, y el
-            // editor recibía «transfer» con la cuenta vacía (la de una transferencia va en origen/destino), así
-            // que al guardar dejaba un pago planificado que no era ni una cosa ni la otra junto a la
-            // transferencia de hoy. Auditoría UX 2.2, lote 2, B7. Mismo criterio que «Calcular».
-            //
-            // Tampoco en lo que viene de un grupo: abría un pago planificado a partir de un gasto compartido (L8-6).
-            if !viewModel.isTransfer && !isBridgedReadOnly {
-                quickActionButton(
-                    icon: "repeat",
-                    label: L10n.Action.recurring,
-                    fill: DS.FormAction.recurring
-                ) {
-                    if viewModel.canSave {
-                        // La hoja corta «Hacer recurrente» (UX 2.2 · L2-15); el editor completo, desde «Más opciones…».
-                        showRecurringQuickSheet = true
-                    } else {
-                        viewModel.showValidationErrors = true
-                        DS.Haptic.error()
-                        showToast(L10n.Validation.completeFieldsFirst)
-                    }
-                }
-                .accessibilityIdentifier("new_transaction_recurring_action")
-            }
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.sm)
+                .accessibilityIdentifier("new_transaction_convert_to_group_hint")
         }
     }
 
-    /// Una acción del formulario. Con `fill`, ficha rellena de su color e icono blanco (L2-20): «Mi parte», «Favorito» y
-    /// «Recurrente» dejan de ser tres círculos grises iguales. Duplicar y Eliminar (al editar) siguen grises.
-    private func quickActionButton(
-        icon: String,
-        label: String,
-        fill: Color? = nil,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            VStack(spacing: DS.Spacing.xs) {
-                Image(systemName: icon)
-                    .font(DS.Typography.body)
-                    .foregroundStyle(fill == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.white))
-                    .frame(width: 48, height: 48)
-                    .background(
-                        Circle()
-                            .fill(fill.map { AnyShapeStyle($0) } ?? AnyShapeStyle(.thCard))
-                            .shadow(color: .black.opacity(fill == nil ? 0.08 : 0), radius: 4, y: 2)
-                    )
-                Text(label)
-                    .font(DS.Typography.captionSmall)
-                    .foregroundStyle(.secondary)
-            }
+    private func sharedDisabledReason(_ motivo: AccesoCompartidoLogic.Motivo) -> String {
+        switch motivo {
+        case .sinGuardar: L10n.Groups.Convert.saveFirstHint
+        case .miParte: isEditingSavedRecord ? L10n.Groups.Convert.personalSplitHint : L10n.AccesoCompartido.miParteNuevo
         }
-        .buttonStyle(BouncyButtonStyle())
+    }
+
+    /// Una vez al abrir: dónde se puede apuntar el gasto y, en un registro guardado, si se puede pasar a un grupo. Un
+    /// fallo al leer los grupos no ofrece nada.
+    private func resolveGroupConversion() {
+        loadSharedTargets()
+        guard isEditingSavedRecord, let tx = readableTransactionToEdit else {
+            groupConversionVerdict = .notOffered
+            return
+        }
+        groupConversionVerdict = GroupExpenseService.conversionVerdict(for: tx)
+    }
+
+    private func loadSharedTargets() {
+        do {
+            groupConversionGroups = try GroupService.shared.eligibleGroupsForExpense(context: modelContext)
+        } catch {
+            #if DEBUG
+            print("NewTransactionView: Error: fetching groups for the shared button: \(error)")
+            #endif
+            groupConversionGroups = []
+        }
+    }
+
+    /// Los grupos se vuelven a leer al tocar: con el editor abierto te pudieron sacar de uno, y su fila ya no existe.
+    private func openSharedSheet() {
+        if isEditingSavedRecord {
+            guard let tx = readableTransactionToEdit,
+                  GroupExpenseService.conversionVerdict(for: tx) == .eligible else { return }
+        }
+        loadSharedTargets()
+        guard !groupConversionGroups.isEmpty else { return }
+        dismissKeyboard()
+        showsSharedSheet = true
+    }
+
+    /// Lo elegido en la hoja, ya cerrada. Un registro guardado sigue la conversión de siempre con ese grupo; uno nuevo
+    /// pasa al formulario compartido con lo escrito.
+    private func sharedTargetPicked(_ group: SplitGroup) {
+        if isEditingSavedRecord {
+            guard let tx = readableTransactionToEdit,
+                  GroupExpenseService.conversionVerdict(for: tx) == .eligible else { return }
+            groupConversionRequest = PersonalToGroupConversionRequest(transaction: tx, groups: [group])
+        } else {
+            newRecordSharedRequest = NuevoRegistroACompartidoRequest(
+                group: group,
+                amount: viewModel.amount,
+                currencyCode: viewModel.amountCurrencyCode,
+                note: viewModel.note,
+                date: viewModel.transactionDate,
+                account: viewModel.selectedAccount,
+                subcategory: viewModel.selectedSubcategory
+            )
+        }
+    }
+
+    /// «Crear grupo» (opción A de Jürgen, 29-nov-2026): el formulario se cierra y Compartido abre crear grupo; lo escrito
+    /// en un registro nuevo no viaja, y un registro guardado queda como estaba.
+    private func createGroupFromSharedSheet() {
+        AccesoCompartidoCrearGrupo.pedir(navigation: navigation, cerrando: { dismiss() })
+    }
+
+    /// Al cerrar la revisión: si se pasó, el editor se cierra (el registro ya es del grupo) y sale el aviso con «Ver»;
+    /// si se canceló, el editor sigue igual y el registro no cambió. «Ver» va por el router, como el «Abrir grupo» del
+    /// aviso de un registro de grupo (`handleBridgedCTA`): el editor puede venir de otra hoja (la Bandeja, el flujo de
+    /// caja), y cambiar de pestaña por debajo de ella no se vería.
+    private func afterGroupConversion(_ group: SplitGroup?) {
+        // Sin háptico aquí: la revisión ya vibró al guardar (`GroupExpenseFormView.handleSave`).
+        guard let group else { return }
+        let zoneID = group.cloudKitZoneID
+        let name = group.name
+        dismiss()
+        DraftDiscardUndoNotice.show(
+            message: L10n.Groups.Convert.done(name),
+            systemImage: "person.2",
+            undoTitle: L10n.Inbox.movedToGroupView,
+            noticeIdentifier: "record_converted_to_group_notice",
+            undoIdentifier: "record_converted_to_group_view"
+        ) {
+            RouterEntryGate.shared.submit(.navigate(.groupDetail(groupID: zoneID)))
+        }
     }
 
     // MARK: - Sheet Content (extracted to help type-checker)
@@ -1197,25 +1632,61 @@ struct NewTransactionView: View {
         )
     }
 
+    /// La hoja corta «Hacer recurrente» (L2-15), desde «···» o desde la pantalla de éxito.
+    private var recurringQuickSheetContent: some View {
+        RecurringQuickSheet(
+            record: recurringFormRecord,
+            onPick: { recurrence in
+                pendingRecurrence = recurrence
+                showRecurringQuickSheet = false
+            },
+            onMoreOptions: {
+                opensFullRecurringEditor = true
+                showRecurringQuickSheet = false
+            }
+        )
+    }
+
+    /// «Favorito» desde la pantalla de éxito: al guardarlo, el botón pasa a «En favoritos».
+    private var successFavoriteSheetContent: some View {
+        SaveAsFavoriteSheet(
+            transactionType: viewModel.transactionType,
+            amount: viewModel.amount,
+            note: viewModel.note,
+            account: viewModel.isTransfer ? viewModel.sourceAccount : viewModel.selectedAccount,
+            destinationAccount: viewModel.isTransfer ? viewModel.destinationAccount : nil,
+            subcategory: viewModel.selectedSubcategory,
+            tags: viewModel.selectedTags,
+            needOverride: viewModel.selectedNeed,
+            currencyCode: viewModel.amountCurrencyCode,
+            onSaved: { _ in successFavorited = true }
+        )
+    }
+
+    /// Lo que el formulario tiene del registro, para «Hacer recurrente»: la hoja corta lo resume y sus dos salidas lo
+    /// copian entero (`RecurringFromRecordService.FormRecord`).
+    private var recurringFormRecord: RecurringFromRecordService.FormRecord {
+        RecurringFromRecordService.FormRecord(
+            transactionType: viewModel.transactionType,
+            amount: viewModel.amount,
+            currencyCode: viewModel.amountCurrencyCode,
+            note: viewModel.note,
+            account: viewModel.selectedAccount,
+            subcategory: viewModel.selectedSubcategory,
+            tags: viewModel.selectedTags,
+            need: viewModel.selectedNeed,
+            date: viewModel.transactionDate)
+    }
+
     private var recurringSheetContent: some View {
         ScheduledPaymentEditorView(
             payment: nil,
-            prefill: ScheduledPaymentPrefill(
-                transactionType: viewModel.transactionType.rawValue,
-                amount: AmountInputHelper.formatWithGrouping(viewModel.amount),
-                note: viewModel.note,
-                account: viewModel.selectedAccount,
-                subcategory: viewModel.selectedSubcategory,
-                tagIDs: Set(viewModel.selectedTags.map { $0.persistentModelID }),
-                needOverride: viewModel.selectedNeed,
-                // La divisa del importe, sin convertir (card 4k2q).
-                currencyCode: viewModel.amountCurrencyCode,
-                transactionDate: viewModel.transactionDate
-            ),
+            // Todo lo del registro, de la misma fuente que la opción rápida (23-nov).
+            prefill: RecurringFromRecordService.moreOptionsPrefill(from: recurringFormRecord),
             onSaved: { paymentID in
                 handleRecurringSaved(paymentID: paymentID, fromFullEditor: true)
             },
-            // El éxito lo vibra este formulario al cerrarse con el aviso (`closeAfterRecurringEditor`).
+            // El éxito lo vibra este formulario al cerrarse la hoja (`closeAfterRecurringEditor`): pantalla o aviso.
             hostVibratesOnSave: true
         )
     }
@@ -1269,150 +1740,78 @@ struct NewTransactionView: View {
 
     // MARK: - Bottom Chips
 
-    /// Los chips fluyen en dos filas en vez de hacer scroll horizontal (L2-10): «Etiquetas» siempre a la vista. Lo elegido
-    /// va relleno con su color y texto blanco (L2-19), con rebote y relleno animado (L2-21). El contenedor y la etiqueta
-    /// puesta son los de la aprobación de la Bandeja y Grupos (registro unificado): con una tarjeta con líneas, la última
-    /// línea cierra la fila y la categoría empieza otra.
+    /// La fila de abajo de la hoja B1, SIEMPRE en una línea (ajuste 1 de Jürgen): Hoy · Cuenta · # (en una
+    /// transferencia, Origen · Destino). Si no cabe, encoge y trunca el nombre de la cuenta; «Hoy» y «#2» conservan su
+    /// ancho (`OneLineChipRow`). El disabled es granular según `BridgedEditPolicy`: la cuenta, editable solo en Caso A
+    /// real; las etiquetas, también en Caso B clasificable; la fecha, nunca en lo que viene de un grupo.
     private var bottomChips: some View {
-        RecordSelectorChips(spacing: DS.Spacing.sm) {
-                // Account chip (or source/dest for transfers). En Caso B/derivadas/settlement la
-                // cuenta es de sistema por diseño → bloqueada; transfers no son bridgeadas.
-                Group {
-                    if viewModel.isTransfer {
-                        // Source account chip - pink
-                        SelectionChip(
-                            icon: "arrow.up.circle",
-                            text: viewModel.sourceAccount?.name ?? L10n.Transaction.origin,
-                            isSelected: viewModel.sourceAccount != nil,
-                            color: viewModel.sourceAccount != nil ? Color.hotPink : nil,
-                            isMissing: viewModel.marksMissing(.sourceAccount),
-                            fillsWhenSelected: true
-                        ) {
-                            dismissKeyboard()
-                            viewModel.showSourceAccountSelector = true
-                        }
-                        .accessibilityIdentifier("new_transaction_source_chip")
-
-                        // Destination account chip - purple
-                        SelectionChip(
-                            icon: "arrow.down.circle",
-                            text: viewModel.destinationAccount?.name ?? L10n.Transaction.destination,
-                            isSelected: viewModel.destinationAccount != nil,
-                            color: viewModel.destinationAccount != nil ? Color.electricIndigo : nil,
-                            isMissing: viewModel.marksMissing(.destinationAccount),
-                            fillsWhenSelected: true
-                        ) {
-                            dismissKeyboard()
-                            viewModel.showDestinationAccountSelector = true
-                        }
-                        .accessibilityIdentifier("new_transaction_destination_chip")
-
-                        // El aviso de cuentas iguales vive ahora en la línea de encima de «Guardar» (L2-2).
-                    } else {
-                        // Tarjeta con varias divisas (entrega 3): la pastilla dice la tarjeta, y al lado van sus divisas.
-                        // En un gasto de grupo (Caso A) la divisa es la del grupo y no se cambia desde aquí (el selector ya se
-                        // filtra a ella): sin pastillas (review del 2026-10-18).
-                        let cardMembers = canEditBridgedAccount && !isBridgedCasoA
-                            ? viewModel.cardMembers(of: viewModel.selectedAccount) : []
-                        SelectionChip(
-                            icon: "creditcard",
-                            text: cardMembers.first?.name ?? viewModel.selectedAccount?.name ?? L10n.Transaction.account,
-                            isSelected: viewModel.selectedAccount != nil,
-                            color: viewModel.selectedAccount.map { Color(hex: $0.colorHex) },
-                            isMissing: viewModel.marksMissing(.account),
-                            fillsWhenSelected: true
-                        ) {
-                            dismissKeyboard()
-                            viewModel.showAccountSelector = true
-                        }
-                        .accessibilityIdentifier("new_transaction_account_chip")
-
-                        ForEach(cardMembers, id: \.persistentModelID) { member in
-                            let isChosen = member.persistentModelID == viewModel.selectedAccount?.persistentModelID
-                            SelectionChip(
-                                icon: "banknote",
-                                text: member.currencyCode,
-                                isSelected: isChosen,
-                                color: isChosen ? Color(hex: member.colorHex) : nil,
-                                fillsWhenSelected: true
-                            ) {
-                                // La pastilla de divisa elige al tocarla: selección (card C4).
-                                if !isChosen { DS.Haptic.selection() }
-                                viewModel.selectCardMember(member)
-                            }
-                            .accessibilityLabel(L10n.Account.Lines.cardCurrencyChip(member.currencyCode))
-                            .accessibilityIdentifier("new_transaction_card_currency_\(member.currencyCode)")
-                            .endsSelectorRow(member.persistentModelID == cardMembers.last?.persistentModelID)
-                        }
-                    }
+        OneLineChipRow(spacing: DS.Spacing.sm) {
+            if viewModel.isTransfer {
+                RecordValueChip(
+                    icon: "arrow.up.circle",
+                    iconColor: Color.hotPink,
+                    text: viewModel.sourceAccount?.name ?? L10n.Transaction.origin,
+                    isSet: viewModel.sourceAccount != nil,
+                    isMissing: viewModel.marksMissing(.sourceAccount)
+                ) {
+                    leaveKeyboardForSelector()
+                    viewModel.showSourceAccountSelector = true
                 }
+                .accessibilityIdentifier("new_transaction_source_chip")
+                .shrinksInChipRow()
+
+                RecordValueChip(
+                    icon: "arrow.down.circle",
+                    iconColor: Color.electricIndigo,
+                    text: viewModel.destinationAccount?.name ?? L10n.Transaction.destination,
+                    isSet: viewModel.destinationAccount != nil,
+                    isMissing: viewModel.marksMissing(.destinationAccount)
+                ) {
+                    leaveKeyboardForSelector()
+                    viewModel.showDestinationAccountSelector = true
+                }
+                .accessibilityIdentifier("new_transaction_destination_chip")
+                .shrinksInChipRow()
+            } else {
+                // Hoy siempre primero (ajuste 3), como valor ya puesto.
+                RecordDateValueChip(text: dateChipText) {
+                    leaveKeyboardForSelector()
+                    viewModel.showDatePicker = true
+                }
+                .accessibilityIdentifier("new_transaction_date_chip")
+                .disabled(isBridgedReadOnly)
+                .opacity(isBridgedReadOnly ? 0.5 : 1.0)
+
+                // Una tarjeta con varias monedas dice la tarjeta; su línea la elige la cápsula de moneda (B1).
+                let cardMembers = canEditBridgedAccount && !isBridgedCasoA
+                    ? viewModel.cardMembers(of: viewModel.selectedAccount) : []
+                RecordValueChip(
+                    icon: "creditcard",
+                    iconColor: viewModel.selectedAccount.map { Color(hex: $0.colorHex) },
+                    text: cardMembers.first?.name ?? viewModel.selectedAccount?.name ?? L10n.Transaction.account,
+                    isSet: viewModel.selectedAccount != nil,
+                    isMissing: viewModel.marksMissing(.account)
+                ) {
+                    leaveKeyboardForSelector()
+                    viewModel.showAccountSelector = true
+                }
+                .accessibilityIdentifier("new_transaction_account_chip")
+                .coachMarkAnchor(NewRecordTutorialGuide.accountAnchor)
                 .disabled(!canEditBridgedAccount)
                 .opacity(canEditBridgedAccount ? 1.0 : 0.5)
+                .shrinksInChipRow()
 
-                // Subcategory chip (not for transfers) - uses category color when selected.
-                // Editable en Caso A real y Caso B clasificable; bloqueada en derivadas/settlement.
-                if !viewModel.isTransfer {
-                    SelectionChip(
-                        icon: "tag",
-                        text: viewModel.selectedSubcategory?.name ?? L10n.Transaction.subcategory,
-                        isSelected: viewModel.selectedSubcategory != nil,
-                        color: subcategoryChipColor,
-                        isMissing: viewModel.marksMissing(.category),
-                        fillsWhenSelected: true
-                    ) {
-                        dismissKeyboard()
-                        if categoryOpensSplit {
-                            showsSplitLinesFromEditor = true
-                        } else {
-                            viewModel.showSubcategorySelector = true
-                        }
-                    }
-                    .accessibilityIdentifier("new_transaction_subcategory_chip")
-                    .disabled(!canEditBridgedSubcategoryAndTags)
-                    .opacity(canEditBridgedSubcategoryAndTags ? 1.0 : 0.5)
+                // «#» con su número (B1): las pastillas con ✕ viven en la hoja de etiquetas.
+                TagCountChip(tags: viewModel.selectedTags) {
+                    leaveKeyboardForSelector()
+                    viewModel.showTagSelector = true
                 }
-
-                // Tags - individual chip per tag or default chip (not for transfers).
-                // Mismo permiso que subcategoría.
-                if !viewModel.isTransfer {
-                    Group {
-                    if viewModel.selectedTags.isEmpty {
-                        // Default chip when no tags selected
-                        SelectionChip(
-                            icon: "number",
-                            text: L10n.Transaction.tags,
-                            isSelected: false,
-                            color: nil
-                        ) {
-                            dismissKeyboard()
-                            viewModel.showTagSelector = true
-                        }
-                        .accessibilityIdentifier("new_transaction_tags_chip")
-                    } else {
-                        // Una pastilla por etiqueta puesta, rellena con su color y con su ✕ (L2-19).
-                        ForEach(viewModel.selectedTags, id: \.persistentModelID) { tag in
-                            SelectedTagChip(
-                                tag: tag,
-                                onOpen: {
-                                    dismissKeyboard()
-                                    viewModel.showTagSelector = true
-                                },
-                                onRemove: {
-                                    dsWithAnimation(reduceMotion) {
-                                        viewModel.selectedTags.removeAll { $0.persistentModelID == tag.persistentModelID }
-                                    }
-                                }
-                            )
-                        }
-                    }
-                    }
-                    .disabled(!canEditBridgedSubcategoryAndTags)
-                    .opacity(canEditBridgedSubcategoryAndTags ? 1.0 : 0.5)
-                }
+                .accessibilityIdentifier("new_transaction_tags_chip")
+                .disabled(!canEditBridgedSubcategoryAndTags)
+                .opacity(canEditBridgedSubcategoryAndTags ? 1.0 : 0.5)
+            }
         }
-        .padding(.horizontal, DS.Spacing.xl)
-        .animation(reduceMotion ? .easeInOut(duration: DS.Animation.fast) : .spring(response: 0.3, dampingFraction: 0.75),
-                   value: viewModel.selectedTags.map(\.persistentModelID))
+        .padding(.horizontal, DS.Spacing.lg)
     }
 
     private static let shortDateFormatter: DateFormatter = {
@@ -1464,7 +1863,7 @@ struct NewTransactionView: View {
     // MARK: - Transfer Amount Display
 
     private var transferAmountDisplay: some View {
-        TransferAmountInputView(viewModel: viewModel)
+        TransferAmountInputView(viewModel: viewModel, favoriteAmountSelectionRequest: $favoriteAmountSelectionRequest)
     }
 
     // MARK: - Autocomplete
@@ -1628,28 +2027,90 @@ struct NewTransactionView: View {
 
     // MARK: - Register Button
 
-    /// La línea de lo que falta (L2-2) y «Guardar».
+    /// La línea de lo que falta (L2-2) y, lado a lado, «Agregar otro» y «Guardar S/ 45.50» (B1). Nunca uno debajo del
+    /// otro: si no caben, «Agregar otro» queda como «+» con su etiqueta.
     private var saveArea: some View {
         VStack(spacing: DS.Spacing.none) {
             saveBlockedLine
 
-            // Register button: habilitado si algún campo personal es editable
-            // (Caso A y Caso B clasificable). Solo toca campos personales en
-            // SwiftData, no invoca service del grupo.
-            registerButton
-                .disabled(!canSaveBridged)
-                .opacity(canSaveBridged ? 1.0 : 0.5)
-                .overlay(alignment: .top) { savedToast }
+            // Habilitado si algún campo personal es editable (Caso A y Caso B clasificable). Solo toca campos personales
+            // en SwiftData, no invoca service del grupo.
+            saveButtonsRow
                 .padding(.horizontal, DS.Spacing.xl)
                 .padding(.bottom, DS.Spacing.xxl)
         }
+    }
+
+    /// «Agregar otro» solo en un registro nuevo: al editar se guarda lo que hay, y lo que viene de un grupo tampoco lo
+    /// ofrece.
+    private var offersAddAnother: Bool {
+        transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly && onTutorialSaved == nil
+    }
+
+    private var saveButtonsRow: some View {
+        ViewThatFits(in: .horizontal) {
+            saveButtons(addAnotherShowsTitle: true)
+            saveButtons(addAnotherShowsTitle: false)
+        }
+        .overlay(alignment: .top) { savedToast }
+    }
+
+    private func saveButtons(addAnotherShowsTitle: Bool) -> some View {
+        HStack(spacing: DS.Spacing.sm) {
+            if offersAddAnother {
+                addAnotherButton(showsTitle: addAnotherShowsTitle)
+            }
+            registerButton
+                .disabled(!canSaveBridged)
+                .opacity(canSaveBridged ? 1.0 : 0.5)
+        }
+    }
+
+    /// «Agregar otro»: guarda, vibra, avisa «Gasto guardado» y deja la hoja vacía con el mismo tipo, cuenta, moneda y
+    /// fecha. No pasa por la pantalla de éxito (B1).
+    private func addAnotherButton(showsTitle: Bool) -> some View {
+        let isDisabled = !viewModel.canSave || viewModel.isSaving
+        return Button {
+            saveTransaction(addAnother: true)
+        } label: {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: "plus")
+                    .font(DS.Typography.label)
+                    .accessibilityHidden(true)
+                if showsTitle {
+                    Text(NuevoRegistroB1Text.string("addAnother"))
+                        .font(DS.Typography.label)
+                        .lineLimit(1)
+                }
+            }
+            .foregroundStyle(isDisabled ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+            .padding(.horizontal, DS.Spacing.lg)
+            .frame(minWidth: 50, minHeight: 50)
+            .background(Capsule().fill(.thCard))
+            .contentShape(Capsule())
+            .fixedSize()
+        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
+        .accessibilityLabel(NuevoRegistroB1Text.string("addAnother"))
+        .accessibilityIdentifier("new_transaction_add_another")
+    }
+
+    /// «Guardar S/ 45.50»: con el monto y su moneda (B1). Sin monto, «Guardar» a secas; con texto grande, también.
+    /// El número va con la regla del campo del monto (`MontoDelBotonGuardar`), no con la del idioma: en español
+    /// «1049.50» salía sin separador junto a un campo que decía «1,049.50» (pulido de la build 14).
+    private var registerButtonTitle: String {
+        guard viewModel.amount > 0, !dynamicTypeSize.isAccessibilitySize else { return L10n.Action.save }
+        let importe = MontoDelBotonGuardar.importe(
+            viewModel.amount, identificador: appPreferences.currencyIdentifier(for: displayCurrencyCode))
+        return String(format: NuevoRegistroB1Text.string("save.withAmount"), importe)
     }
 
     /// Apagado en gris; completo, relleno del acento con el blanco encima ≥ 4,5:1 (L2-20), y crece un instante al quedar
     /// completo (L2-21, `celebrateCompleteIfNeeded`). Sin brillo.
     private var registerButton: some View {
         YalaPrimaryButton(
-            L10n.Action.save,
+            registerButtonTitle,
             icon: "checkmark.circle.fill",
             isDisabled: !viewModel.canSave || viewModel.isSaving,
             isLoading: viewModel.isSaving,
@@ -1660,8 +2121,59 @@ struct NewTransactionView: View {
             saveTransaction()
         }
         .accessibilityIdentifier("new_transaction_save")
+        .coachMarkAnchor(NewRecordTutorialGuide.saveAnchor)
         .scaleEffect(saveButtonPulse ? 1.03 : 1)
         .dsAnimation(.easeInOut(duration: 0.2), value: viewModel.canSave, reduceMotion: reduceMotion)
+    }
+
+    // MARK: - Barra sobre el teclado (B1; antes G1, decisión 20 de la revisión 2.3)
+
+    /// El campo que tenía el teclado cuando se tocó un chip de la barra: al cerrarse su hoja, el teclado vuelve ahí.
+    private enum KeyboardBarReturnField {
+        case amount, note
+    }
+
+    /// Con el teclado abierto, encima de él: la fila Hoy · Cuenta · # (o Origen · Destino) y debajo la pareja «Agregar
+    /// otro» y «Guardar» (B1). Sustituye a la fila y a los botones de abajo, que el teclado tapaba. Lo que falta no va en
+    /// una línea: lo marcan los chips con el borde de acento (la subcategoría, bajo el monto).
+    private var keyboardSaveBar: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            bottomChips
+            saveButtonsRow
+                .padding(.horizontal, DS.Spacing.lg)
+        }
+        .padding(.vertical, DS.Spacing.sm)
+        // Para las pruebas: el borde de arriba de la barra es lo que tapa al formulario con el teclado abierto.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("new_transaction_keyboard_bar")
+    }
+
+    /// Un chip de la fila abre su hoja: apunta qué campo tenía el teclado (al cerrarla se vuelve a escribir donde se
+    /// estaba, maqueta G1, pantalla 3) y lo cierra. Sin teclado no apunta nada.
+    private func leaveKeyboardForSelector() {
+        noteKeyboardReturnField()
+        dismissKeyboard()
+    }
+
+    private func noteKeyboardReturnField() {
+        if isAmountFieldFocused {
+            keyboardBarReturnField = .amount
+        } else if isNoteFieldFocused {
+            keyboardBarReturnField = .note
+        } else {
+            keyboardBarReturnField = nil
+        }
+    }
+
+    /// `onDismiss` de las hojas que abre la barra. Solo si la hoja se abrió desde ella: desde la fila del formulario
+    /// el teclado estaba cerrado y así se queda.
+    private func returnToKeyboardBarField() {
+        guard let field = keyboardBarReturnField else { return }
+        keyboardBarReturnField = nil
+        switch field {
+        case .amount: isAmountFieldFocused = true
+        case .note: isNoteFieldFocused = true
+        }
     }
 
     // MARK: - Actions
@@ -1672,7 +2184,8 @@ struct NewTransactionView: View {
         isAmountFieldFocused = false
     }
 
-    private func saveTransaction() {
+    /// - Parameter addAnother: «Agregar otro» (B1): tras guardar, la hoja queda vacía para el siguiente en vez de cerrar.
+    private func saveTransaction(addAnother: Bool = false) {
         // Antes de guardar: después `editingTransaction` ya apunta a lo guardado.
         let wasEdit = viewModel.editingTransaction != nil || viewModel.editingTransferPair != nil
         if let saved = viewModel.save(context: modelContext), let first = saved.first {
@@ -1716,32 +2229,96 @@ struct NewTransactionView: View {
                 )
             }
 
-            finishSave(saved: saved, wasEdit: wasEdit)
+            // «Aprender a registrar» (Y23-08): el registro de la manera «a mano» entra en la hoja del final.
+            if !wasEdit, let onTutorialSaved {
+                tutorialGuideActive = false
+                onTutorialSaved(saved.map(\.persistentModelID))
+            }
+
+            if addAnother && !wasEdit {
+                startAnotherAfterSave()
+            } else {
+                finishSave(wasEdit: wasEdit)
+            }
         }
     }
 
-    // MARK: - Tras guardar (UX 2.2 · L2-5)
+    /// «Agregar otro» (B1): vibra, avisa «Gasto guardado» y deja la hoja vacía con el mismo tipo, cuenta, moneda y fecha,
+    /// con el teclado en el monto. Un formulario nuevo de cero, como «Registrar otro»: el guardado deja al de ahora
+    /// apuntando al registro guardado.
+    private func startAnotherAfterSave() {
+        let type = viewModel.transactionType
+        let account = viewModel.selectedAccount
+        let source = viewModel.sourceAccount
+        let destination = viewModel.destinationAccount
+        let date = viewModel.transactionDate
+        let amountCurrency = viewModel.amountCurrencyCode
 
-    /// La pantalla completa «¡Listo!» solo mientras la persona lleve menos de 3 registros; después el formulario se
-    /// cierra y sale el aviso breve con «Editar» y «Deshacer». Una edición nunca enseña la pantalla completa: cierra con
-    /// «Cambios guardados».
-    private func finishSave(saved: [TransactionItem], wasEdit: Bool) {
-        let savedCount = UserDefaults.standard.integer(forKey: NotificationPrimerMoments.savedRecordsKey)
-        switch TransactionSaveFeedbackLogic.feedback(isEdit: wasEdit, savedCountAfterSave: savedCount) {
+        let next = NewTransactionViewModel()
+        next.setContext(modelContext)
+        next.transactionType = type
+        if type == .transfer {
+            next.sourceAccount = source
+            next.destinationAccount = destination
+        } else if let account {
+            next.selectedAccount = account
+            next.currencyCode = account.currencyCode
+            next.keepAmountCurrency(amountCurrency, for: account)
+        }
+        next.transactionDate = date
+        viewModel = next
+        draft?.adopt(next)
+        splitFieldState.reset()
+        formBaseline = next.formSnapshot
+        draft?.baseline = formBaseline
+
+        DS.Haptic.success()
+        showToast(addAnotherToast(for: type))
+        Task {
+            await next.loadExchangeRate(context: modelContext)
+            await next.loadForeignExchangeRate(context: modelContext, keepManual: true)
+        }
+        isAmountFieldFocused = true
+    }
+
+    private func addAnotherToast(for type: TransactionType) -> String {
+        switch type {
+        case .expense: return NuevoRegistroB1Text.string("saved.toast.expense")
+        case .income: return NuevoRegistroB1Text.string("saved.toast.income")
+        case .transfer: return NuevoRegistroB1Text.string("saved.toast.transfer")
+        }
+    }
+
+    /// Alguna hoja de selector está abierta encima del formulario: la guía se esconde mientras tanto.
+    /// Lo que señala la guía de foco mientras se ve. En un iPhone SE el formulario no cabe y la barra de «Guardar» tapaba el
+    /// chip de «Categoría» justo cuando la guía lo señalaba: el aro caía sobre «Guardar» y la capa de la guía no deja
+    /// desplazar a mano (medido el 2026-11-16, iOS 27.2). Con esto el formulario se desplaza hasta lo que se señala.
+    private var tutorialGuideScrollTarget: String? {
+        let showing = NewRecordTutorialGuide.isShowing(
+            isActive: tutorialGuideActive, keyboardVisible: isKeyboardVisible, sheetOpen: isAnySelectorOpen)
+        return NewRecordTutorialGuide.scrollTarget(isShowing: showing, index: tutorialGuideIndex)
+    }
+
+    private var isAnySelectorOpen: Bool {
+        viewModel.showAccountSelector || viewModel.showSubcategorySelector || viewModel.showTagSelector
+            || viewModel.showDatePicker || viewModel.showNeedSelector || viewModel.showFavoritesSheet
+            || viewModel.showSourceAccountSelector || viewModel.showDestinationAccountSelector
+    }
+
+    // MARK: - Tras guardar
+
+    /// Un registro nuevo enseña siempre la pantalla completa «¡Listo!» (decisión de Jürgen del 2026-11-23); una edición
+    /// cierra con «Cambios guardados».
+    private func finishSave(wasEdit: Bool) {
+        switch TransactionSaveFeedbackLogic.feedback(isEdit: wasEdit) {
         case .fullScreen:
+            successRecurrence = nil
             showTransactionSuccess()
-        case .editedNotice:
+        case .editedNotice, .recurringNotice:
             DS.Haptic.success()
             dismissKeyboard()
             dismiss()
             SavedRecordNotice.showEdited()
-        case .savedNotice:
-            let message = SavedRecordNotice.message(
-                for: viewModel.transactionType,
-                formattedAmount: appPreferences.currency(
-                    viewModel.amount, currencyCode: viewModel.amountCurrencyCode, forceFullPrecision: true)
-            )
-            closeWithSavedNotice(message: message, recordIDs: saved.map(\.persistentModelID), scheduledPaymentID: nil)
         }
     }
 
@@ -1785,7 +2362,9 @@ struct NewTransactionView: View {
         close?()
     }
 
-    private func showTransactionSuccess() {
+    /// - Parameter primer: el momento del permiso de notificaciones que se pide al salir de la pantalla («Aceptar»): el
+    ///   tercer registro, o el primer pago planificado si se guardó con «Hacer recurrente».
+    private func showTransactionSuccess(primer: NotificationPrimerContext = .records) {
         DS.Haptic.success()
         dismissKeyboard()
 
@@ -1823,7 +2402,7 @@ struct NewTransactionView: View {
             // Check notification primer AFTER animation completes (~800ms)
             try? await Task.sleep(for: .milliseconds(800))
             guard !Task.isCancelled else { return }
-            await viewModel.checkNotificationPrimer()
+            await viewModel.checkNotificationPrimer(primer)
         }
     }
 
@@ -2260,41 +2839,34 @@ struct NewTransactionView: View {
         let wasEdit = viewModel.editingTransaction != nil || viewModel.editingTransferPair != nil
         // Always save the transaction (new or edited) before linking
         let saved = viewModel.save(context: modelContext) ?? []
-        let txToLink = saved.first
-        txToLink?.scheduledPaymentID = paymentID.uuidString
+        guard let txToLink = saved.first else { return }
 
-        // Advance nextDueDate so the system doesn't create a duplicate draft
-        let paymentIDString = paymentID.uuidString
+        // El registro queda como el primer pago, ya pagado, y la próxima fecha avanza con la misma regla que «Hacer
+        // recurrente» de un registro guardado (23-nov): antes avanzaba una vez, y un registro de mañana dejaba mañana
+        // un borrador duplicado; uno de hace meses, borradores de lo de en medio.
         var recurrence: RecurrenceType = .monthly
-        do {
-            let descriptor = FetchDescriptor<ScheduledPayment>()
-            if let payment = try modelContext.fetch(descriptor).first(where: { $0.id.uuidString == paymentIDString }) {
-                recurrence = RecurrenceType(rawValue: payment.recurrenceType) ?? .monthly
-                let calendar = Calendar.current
-                if calendar.startOfDay(for: payment.nextDueDate) <= calendar.startOfDay(for: Date.now) {
-                    payment.lastPaidDate = Date.now
-                    ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment)
+        if let payment = RecurringFromRecordService.linkAsFirstPayment(
+            txToLink, paymentID: paymentID, context: modelContext) {
+            recurrence = RecurrenceType(rawValue: payment.recurrenceType) ?? .monthly
+        }
+        // Un registro nuevo enseña la pantalla de éxito, como el guardado normal, con «Recurrente» marcado (decisión de
+        // Jürgen del 2026-11-23). Sin el aviso breve: saldría duplicado con la pantalla.
+        if TransactionSaveFeedbackLogic.recurringFeedback(isEdit: wasEdit, successScreenShown: showSuccessScreen)
+            == .fullScreen {
+            if fromFullEditor {
+                // El editor completo ya pidió el permiso de notificaciones del pago: queda el respaldo de registros.
+                closeAfterRecurringEditor = {
+                    successRecurrence = recurrence
+                    showTransactionSuccess()
                 }
+            } else {
+                successRecurrence = recurrence
+                showTransactionSuccess(primer: .scheduledPayment)
             }
-        } catch {
-            #if DEBUG
-            print("NewTransactionView: Error fetching scheduled payment: \(error)")
-            #endif
+            return
         }
-
-        do {
-            try modelContext.save()
-            WidgetDataCache.updateCache(context: modelContext)
-            SessionState.shared.incrementDataVersion()
-        } catch {
-            #if DEBUG
-            print("NewTransactionView: Error linking to scheduled payment: \(error)")
-            #endif
-        }
-
-        // Cierra y enseña el aviso de L2-5 (UX 2.2 · L2-15): «Guardado · se repetirá cada mes». Antes, la pantalla
-        // completa de «¡Listo!». Sin «Deshacer» si el registro ya existía: se borraría lo que la persona tenía.
-        guard !saved.isEmpty else { return }
+        // Una edición, o la oferta de la propia pantalla de éxito: cierra con el aviso de L2-5 (UX 2.2 · L2-15),
+        // «Guardado · se repetirá cada mes». Sin «Deshacer» si el registro ya existía: se borraría lo que tenía.
         let message = SavedRecordNotice.recurringMessage(for: recurrence)
         let recordIDs = saved.map(\.persistentModelID)
         if fromFullEditor {
@@ -2347,39 +2919,9 @@ struct NewTransactionView: View {
     /// Una fila de la hoja corta: crea el pago planificado con la frecuencia y el ancla de la fecha del registro, guarda
     /// el de hoy y cierra con el aviso. El pago no crea registros: deja un borrador en la Bandeja y avisa el día.
     private func createRecurringPayment(_ recurrence: RecurrenceType) {
-        guard viewModel.canSave, let account = viewModel.selectedAccount else { return }
-        let anchor = RecurringQuickChoiceLogic.anchor(for: viewModel.transactionDate)
-        let editor = ScheduledPaymentEditorViewModel()
-        editor.setContext(modelContext, deletionService: deletionService)
-        let trimmedNote = viewModel.note.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = trimmedNote.isEmpty ? (viewModel.selectedSubcategory?.name ?? viewModel.transactionType.displayName) : trimmedNote
-        guard let paymentID = editor.savePayment(
-            existing: nil,
-            name: name,
-            amount: viewModel.amount,
-            note: viewModel.note,
-            // La divisa del importe, la que enseña la pantalla, sin convertir (card 4k2q).
-            currencyCode: viewModel.amountCurrencyCode,
-            transactionType: viewModel.transactionType.rawValue,
-            paymentCategory: .recurring,
-            account: account,
-            subcategory: viewModel.selectedSubcategory,
-            selectedTags: Set(viewModel.selectedTags.map(\.persistentModelID)),
-            isRecurring: true,
-            recurrenceType: recurrence,
-            recurrenceInterval: 1,
-            paymentDate: Calendar.current.startOfDay(for: viewModel.transactionDate),
-            dayOfMonth: anchor.dayOfMonth,
-            selectedWeekdays: [anchor.weekday],
-            yearlyMonth: anchor.month,
-            yearlyDay: anchor.dayOfMonth,
-            endDate: nil,
-            notifyOnDueDate: true,
-            notifyDaysBefore: 0,
-            isActive: true,
-            needOverride: viewModel.selectedNeed.flatMap {
-                $0 != viewModel.selectedSubcategory?.need ? $0.rawValue : nil
-            }
+        guard viewModel.canSave, viewModel.selectedAccount != nil else { return }
+        guard let paymentID = RecurringFromRecordService.createQuickPayment(
+            from: recurringFormRecord, recurrence: recurrence, context: modelContext, deletionService: deletionService
         ) else {
             // Sin háptico aquí: `ScheduledPaymentEditorViewModel.savePayment` ya vibra error() al fallar, y el éxito lo
             // vibra `closeWithSavedNotice` al cerrar con el aviso (card C4, uno por gesto).
@@ -2408,7 +2950,7 @@ struct NewTransactionView: View {
     }
 
     /// Un toque en un favorito rellena el formulario: tipo, cuenta, categoría, monto, descripción y etiquetas (UX 2.2 ·
-    /// L2-13). La persona toca «Guardar».
+    /// L2-13), y deja el monto seleccionado con el teclado abierto (F1, 2.3). La persona escribe encima o toca «Guardar».
     private func prefillFromFavorite(_ favorite: FavoritePayment) {
         if favorite.type == .transfer {
             prefillTransferFromFavorite(favorite)
@@ -2456,6 +2998,7 @@ struct NewTransactionView: View {
         if let note = favorite.note, !note.isEmpty {
             viewModel.note = note
         }
+        requestFavoriteAmountSelection()
     }
 
     /// Un favorito de transferencia pone el tipo con su origen y su destino (L2-14), por el mismo camino que elegir
@@ -2480,6 +3023,38 @@ struct NewTransactionView: View {
         Task {
             await viewModel.loadExchangeRate(context: modelContext)
         }
+        requestFavoriteAmountSelection()
+    }
+
+    /// F1 (decisión 22 de la revisión 2.3): tras rellenar con un favorito, el importe queda seleccionado con el teclado
+    /// abierto. Desde «Ver todos», cuando la hoja termina de cerrarse: con ella delante el campo no toma el foco.
+    private func requestFavoriteAmountSelection() {
+        amountSelection = nil
+        if viewModel.showFavoritesSheet {
+            favoriteAmountAwaitsSheetDismiss = true
+        } else {
+            favoriteAmountSelectionRequest = true
+        }
+    }
+
+    private func requestFavoriteAmountAfterSheet() {
+        guard favoriteAmountAwaitsSheetDismiss else { return }
+        favoriteAmountAwaitsSheetDismiss = false
+        favoriteAmountSelectionRequest = true
+    }
+
+    /// Foco en el importe y todo su texto seleccionado: escribir lo sustituye.
+    private func focusAndSelectAmount() {
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: FavoriteAmountSelection.focusDelay)
+            } catch {
+                return
+            }
+            isAmountFieldFocused = true
+            await Task.yield()
+            amountSelection = FavoriteAmountSelection.all(of: viewModel.amountString)
+        }
     }
 }
 
@@ -2494,13 +3069,16 @@ enum NewTransactionFormLayout {
     }
 }
 
-/// «Guardar» abajo, fuera del scroll, mientras no hay teclado; el teclado visto por sus notificaciones; y el alto del
-/// formulario sin contar el teclado (`NewTransactionFormLayout`). En su propio modificador: en la cadena del `body` el
-/// compilador tardaba 1,4 s en tipar la expresión (medido con `-warn-long-expression-type-checking`).
-private struct SaveAreaPlacement<SaveArea: View>: ViewModifier {
+/// «Guardar» abajo, fuera del scroll: sin teclado, la línea de lo que falta y el botón de siempre; con teclado, la barra
+/// fina con lo que falta y «Guardar», que el área segura del teclado deja justo encima de él (G1, decisión 20 de la
+/// revisión 2.3). El teclado se ve por sus notificaciones, y el alto del formulario se mide sin contar el teclado
+/// (`NewTransactionFormLayout`). En su propio modificador: en la cadena del `body` el compilador tardaba 1,4 s en tipar
+/// la expresión (medido con `-warn-long-expression-type-checking`).
+private struct SaveAreaPlacement<SaveArea: View, KeyboardBar: View>: ViewModifier {
     @Binding var isKeyboardVisible: Bool
     @Binding var isCompactHeight: Bool
     let saveArea: SaveArea
+    let keyboardBar: KeyboardBar
 
     func body(content: Content) -> some View {
         content
@@ -2514,7 +3092,9 @@ private struct SaveAreaPlacement<SaveArea: View>: ViewModifier {
 
     @ViewBuilder
     private var inset: some View {
-        if !isKeyboardVisible {
+        if isKeyboardVisible {
+            keyboardBar
+        } else {
             saveArea
         }
     }
@@ -2525,6 +3105,28 @@ private struct SaveAreaPlacement<SaveArea: View>: ViewModifier {
             .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
                 isCompactHeight = NewTransactionFormLayout.isCompact(height: height)
             }
+    }
+}
+
+/// Lleva el scroll del formulario hasta lo que señala la guía de foco cuando cambia de paso o vuelve a verse. Sin guía,
+/// `target` es `nil` y no hace nada. En su propio modificador: el `body` del formulario va al límite de lo que tipa el
+/// compilador del CI.
+private struct TutorialGuideScrollFollower: ViewModifier {
+    let scroller: ScrollViewProxy
+    let target: String?
+    let reduceMotion: Bool
+
+    func body(content: Content) -> some View {
+        content.onChange(of: target, initial: true) { _, newTarget in follow(newTarget) }
+    }
+
+    private func follow(_ target: String?) {
+        guard let target else { return }
+        // Una vuelta después: al cerrarse el teclado, el formulario aún está recolocándose cuando la guía vuelve.
+        Task { @MainActor in
+            await Task.yield()
+            dsWithAnimation(reduceMotion) { scroller.scrollTo(target, anchor: .center) }
+        }
     }
 }
 
@@ -2566,6 +3168,26 @@ private struct NewRecordDraftKeeper: ViewModifier {
     }
 }
 
+/// Las hojas de «Favorito» y «Recurrente» de la pantalla de éxito (B1). En su propio modificador: el `body` del formulario
+/// va al límite de lo que tipa el compilador del CI.
+private struct SuccessOfferSheets<Favorite: View, RecurringQuick: View, RecurringEditor: View>: ViewModifier {
+    @Binding var showsFavorite: Bool
+    @Binding var showsRecurringQuick: Bool
+    @Binding var showsRecurringEditor: Bool
+    @ViewBuilder let favorite: () -> Favorite
+    @ViewBuilder let recurringQuick: () -> RecurringQuick
+    @ViewBuilder let recurringEditor: () -> RecurringEditor
+    let onRecurringQuickDismiss: () -> Void
+    let onRecurringEditorDismiss: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showsFavorite) { favorite() }
+            .sheet(isPresented: $showsRecurringQuick, onDismiss: onRecurringQuickDismiss) { recurringQuick() }
+            .sheet(isPresented: $showsRecurringEditor, onDismiss: onRecurringEditorDismiss) { recurringEditor() }
+    }
+}
+
 private struct NewTransactionFormFollowers: ViewModifier {
     let account: PersistentIdentifier?
     let canSave: Bool
@@ -2585,4 +3207,5 @@ private struct NewTransactionFormFollowers: ViewModifier {
 #Preview {
     NewTransactionView()
         .previewAppPreferences()
+        .environment(SceneNavigation())
 }

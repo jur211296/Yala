@@ -241,6 +241,9 @@ struct AppPreferencesSyncedMirrorResetTests {
         .panelPlanificacionHidden: { $0.panelPlanificacionHidden },
         .panelSectionsHidden: { $0.panelSectionsHidden },
         .panelSectionsOrder: { $0.panelSectionsOrder },
+        .panelMoneyAccountOverrides: { $0.panelMoneyAccountOverrides },
+        .accountCardDesigns: { $0.accountCardDesigns },
+        .userProfileStyle: { $0.userProfileStyle },
         .budgetAlertsEnabled: { $0.budgetAlertsEnabled },
         .expensesOnlyMode: { $0.expensesOnlyMode },
         .colorfulIcons: { $0.colorfulIcons },
@@ -256,10 +259,12 @@ struct AppPreferencesSyncedMirrorResetTests {
         .averageLineMode: { $0.averageLineMode },
     ]
 
-    /// `financialMindset` vive en `SessionState`; el idioma, en `LanguageManager`; el consentimiento de la nube no
-    /// tiene copia en memoria.
+    /// `financialMindset` vive en `SessionState`; el idioma, en `LanguageManager`; el consentimiento de la nube y la
+    /// zona del teléfono (la escribe la app sola al volver a primer plano, para el conector de Claude) no tienen copia
+    /// en memoria; «Considerar a futuro» del flujo de caja tampoco (`FlujoFijosAFuturo` lee el almacén en cada cálculo).
     private static let mirroredElsewhere: Set<PrefSyncKey> = [
-        .financialMindset, .appLanguageOverride, .cloudConsentAcceptedAt, .cloudConsentTextVersion
+        .financialMindset, .appLanguageOverride, .cloudConsentAcceptedAt, .cloudConsentTextVersion, .timeZoneIdentifier,
+        .cashFlowFutureExcludedFixed,
     ]
 
     /// Un valor de dueño por key, válido para su tipo y distinto del de fábrica.
@@ -281,6 +286,10 @@ struct AppPreferencesSyncedMirrorResetTests {
                     AppPreferences.Keys.panelSectionsHidden, AppPreferences.Keys.panelSectionsOrder] {
             d.set("a,b", forKey: key)
         }
+        d.set("00000000-0000-0000-0000-00000000000A:1", forKey: AppPreferences.Keys.panelMoneyAccountOverrides)
+        d.set("{\"00000000-0000-0000-0000-00000000000A\":{\"ch\":true,\"t\":\"gold\"}}",
+              forKey: AppPreferences.Keys.accountCardDesigns)
+        d.set("{\"e\":\"🦊\",\"k\":\"emoji\"}", forKey: AppPreferences.Keys.userProfileStyle)
         d.set(true, forKey: AppPreferences.Keys.panelPrefsMigratedV2)
         d.set(true, forKey: AppPreferences.Keys.budgetAlertsEnabled)
         d.set(true, forKey: AppPreferences.Keys.expensesOnlyMode)
@@ -297,7 +306,7 @@ struct AppPreferencesSyncedMirrorResetTests {
         d.set(0, forKey: AppPreferences.Keys.averageLineMode)
     }
 
-    @Test("la tabla cubre las 36: cada key sincronizada tiene su copia aquí o declara dónde vive")
+    @Test("la tabla cubre todas: cada key sincronizada tiene su copia aquí o declara dónde vive")
     func theTableCoversEverySyncedKey() {
         #expect(Set(Self.mirrored.keys).isDisjoint(with: Self.mirroredElsewhere))
         #expect(Set(Self.mirrored.keys).union(Self.mirroredElsewhere) == Set(PrefSyncKey.allCases),

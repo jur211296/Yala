@@ -27,31 +27,71 @@ struct SankeyChartView: View {
     let onTapPoolNode: (String) -> Void
 
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.yalaTheme) private var theme
+
+    /// «Ver subcategorías»: la columna de subcategorías de todas las categorías, desplegada donde no caben las cuatro
+    /// (pedido de Jürgen del 23-nov-2026). Arranca plegada cada vez: el inicio es hasta las categorías.
+    @State private var subcategoriesExpanded = false
+    /// Para llevar la vista a las subcategorías al desplegarlas y volver al principio al replegarlas.
+    @State private var scrollPosition = ScrollPosition(edge: .leading)
 
     // MARK: - Layout constants
 
-    /// Uniform width across columns so long names (categorías + subcategorías)
-    /// don't truncate mid-word.
-    private let columnWidth: CGFloat = 220
-    private let columnGap: CGFloat = 10
     private let nodeWidth: CGFloat = 8
     private let nodeGap: CGFloat = 6
     private let minNodeHeight: CGFloat = 4
     /// Floor per node so even tiny amounts keep room for a readable caption.
-    /// `buildLayout` distributes leftover height proportionally on top of this.
-    private let minLabelHeight: CGFloat = 20
+    /// `buildLayout` distributes leftover height proportionally on top of this. Con la etiqueta en dos líneas (tres
+    /// columnas en el iPhone), el suelo sube para que nombre y cifra quepan.
+    private var minLabelHeight: CGFloat { columns.stacksLabels ? 28 : 20 }
     private let verticalPadding: CGFloat = 8
-    private let rowHeightEstimate: CGFloat = 24
+    private var rowHeightEstimate: CGFloat { columns.stacksLabels ? 32 : 24 }
     private let dimmedOpacity: Double = 0.25
 
-    private func originX(for column: SankeyColumn) -> CGFloat {
-        CGFloat(column.rawValue) * (columnWidth + columnGap)
+    /// El ancho que ocupa la gráfica, medido. Con él se decide cuántas columnas caben (`SankeyColumnLayoutLogic`).
+    @State private var containerWidth: CGFloat = 0
+
+    private var hasCategorySelection: Bool {
+        !selectedCategoryIDs.isEmpty || !selectedSubcategoryIDs.isEmpty
     }
 
-    private var totalWidth: CGFloat {
-        let count = CGFloat(SankeyColumn.allCases.count)
-        return count * columnWidth + (count - 1) * columnGap
+    /// ¿Caben las cuatro columnas sin desplazar? (el iPad). Ahí la columna de subcategorías ya se ve y no hay botón.
+    private var fitsAllColumns: Bool {
+        SankeyColumnLayoutLogic.columns(containerWidth: containerWidth, hasCategorySelection: false)
+            .visible.count == SankeyColumn.allCases.count
     }
+
+    private var showsSubcategoryToggle: Bool {
+        SankeySubcategoryExpansion.showsToggle(
+            fitsAllColumns: fitsAllColumns,
+            hasCategorySelection: hasCategorySelection,
+            hasSubcategories: SankeySubcategoryExpansion.hasSubcategories(poolFilteredData)
+        )
+    }
+
+    /// La columna de subcategorías desplegada con el botón (no por una categoría elegida).
+    private var showsExpandedSubcategories: Bool {
+        subcategoriesExpanded && showsSubcategoryToggle
+    }
+
+    /// Columnas visibles y su ancho (G3, decisión 28): en el iPhone, ingresos, flujo y categorías sin desplazar. Con
+    /// lo elegido o con «Ver subcategorías», las cuatro, desplazando a lo ancho.
+    private var columns: SankeyColumnLayoutLogic.Columns {
+        SankeyColumnLayoutLogic.columns(
+            containerWidth: containerWidth,
+            hasCategorySelection: hasCategorySelection || showsExpandedSubcategories
+        )
+    }
+
+    private func originX(for column: SankeyColumn) -> CGFloat {
+        columns.originX[column] ?? 0
+    }
+
+    private func columnWidth(for column: SankeyColumn) -> CGFloat {
+        columns.width[column] ?? SankeyColumnLayoutLogic.scrollingColumnWidth
+    }
+
+    private var totalWidth: CGFloat { columns.totalWidth }
 
     /// Adaptive height: reserves `minLabelHeight` on every node of the densest
     /// column PLUS a `flexBudget` of leftover space that gets prorated by
@@ -60,7 +100,7 @@ struct SankeyChartView: View {
     /// Cap sized for typical phones — past ~18 subcategorías the layout starts
     /// to degrade to pure proportional (small ones lose their floor).
     private var cardHeight: CGFloat {
-        let maxNodes = SankeyColumn.allCases
+        let maxNodes = columns.visible
             .map { visibleData.nodes(in: $0).count }
             .max() ?? 0
         let estimate = CGFloat(max(maxNodes, 3)) * rowHeightEstimate + verticalPadding * 2
@@ -76,7 +116,48 @@ struct SankeyChartView: View {
     ///   by links from the selected pool nodes (Hybrid: pool nodes stay visible with
     ///   dimming, cols downstream get filtered).
     /// - Cat/subcat selection restricts col 3 as before.
+    /// - «Ver subcategorías» ordena la columna 3 por categoría madre y agrupa la cola en «Otros».
     private var visibleData: SankeyData {
+        var kept = poolFilteredData
+
+        if showsExpandedSubcategories {
+            return SankeySubcategoryExpansion.expanded(kept)
+        }
+
+        // Cat/subcat filter (existing behavior, applied over pool-filtered universe)
+        guard !selectedCategoryIDs.isEmpty || !selectedSubcategoryIDs.isEmpty else {
+            return kept
+        }
+        let subcatNodes = kept.nodes(in: .expenseSubcategory)
+        let subcatNodeIDs = Set(subcatNodes.map(\.id))
+        let keptSubcatIDs = Set(subcatNodes.filter { sub in
+            if !selectedSubcategoryIDs.isEmpty {
+                guard let id = sub.persistentID else { return false }
+                return selectedSubcategoryIDs.contains(id)
+            }
+            if let parent = sub.parentCategoryID {
+                return selectedCategoryIDs.contains(parent)
+            }
+            return false
+        }.map(\.id))
+        let filteredLinks = kept.links.filter { link in
+            subcatNodeIDs.contains(link.targetID) ? keptSubcatIDs.contains(link.targetID) : true
+        }
+        let nodes = kept.nodes.filter { n in
+            n.column != .expenseSubcategory || keptSubcatIDs.contains(n.id)
+        }
+        kept = SankeyData(
+            nodes: nodes,
+            links: filteredLinks,
+            totalIncome: kept.totalIncome,
+            totalExpense: kept.totalExpense,
+            pool: kept.pool
+        )
+        return kept
+    }
+
+    /// Pool filter: restricts cols 2/3 to what the selected pool nodes reach.
+    private var poolFilteredData: SankeyData {
         var kept = data
 
         // Pool filter (applies first, narrows the universe of cats/subs)
@@ -128,36 +209,7 @@ struct SankeyChartView: View {
                 pool: kept.pool
             )
         }
-
-        // Cat/subcat filter (existing behavior, applied over pool-filtered universe)
-        guard !selectedCategoryIDs.isEmpty || !selectedSubcategoryIDs.isEmpty else {
-            return kept
-        }
-        let subcatNodes = kept.nodes(in: .expenseSubcategory)
-        let subcatNodeIDs = Set(subcatNodes.map(\.id))
-        let keptSubcatIDs = Set(subcatNodes.filter { sub in
-            if !selectedSubcategoryIDs.isEmpty {
-                guard let id = sub.persistentID else { return false }
-                return selectedSubcategoryIDs.contains(id)
-            }
-            if let parent = sub.parentCategoryID {
-                return selectedCategoryIDs.contains(parent)
-            }
-            return false
-        }.map(\.id))
-        let filteredLinks = kept.links.filter { link in
-            subcatNodeIDs.contains(link.targetID) ? keptSubcatIDs.contains(link.targetID) : true
-        }
-        let nodes = kept.nodes.filter { n in
-            n.column != .expenseSubcategory || keptSubcatIDs.contains(n.id)
-        }
-        return SankeyData(
-            nodes: nodes,
-            links: filteredLinks,
-            totalIncome: kept.totalIncome,
-            totalExpense: kept.totalExpense,
-            pool: kept.pool
-        )
+        return kept
     }
 
     // MARK: - Layout cache
@@ -165,6 +217,10 @@ struct SankeyChartView: View {
     @State private var layout: SankeyLayout?
     @State private var scrollProgress: CGFloat = 0
     @State private var visibleRatio: CGFloat = 1
+    /// Los bordes por los que queda Sankey por ver, que se funden en vez de partir las etiquetas en seco.
+    @State private var fadeEdges: SankeyEdgeFadeLogic.Edges = .none
+    /// El ancho del fundido, el de los carruseles (`fadesTowardVerticalBar`).
+    private let edgeFadeWidth: CGFloat = 32
 
     // MARK: - Body
 
@@ -183,14 +239,19 @@ struct SankeyChartView: View {
                     if let layout {
                         ForEach(layout.nodes, id: \.node.id) { placed in
                             nodeLabel(for: placed)
-                                .frame(width: columnWidth - nodeWidth - DS.Spacing.sm)
+                                .frame(width: max(columnWidth(for: placed.node.column) - nodeWidth - DS.Spacing.sm, 0))
                                 .position(x: placed.labelOrigin.x, y: placed.labelOrigin.y)
                         }
                     }
                 }
                 .frame(width: totalWidth, height: cardHeight)
             }
+            .scrollPosition($scrollPosition)
             .frame(height: cardHeight)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
+                if abs(width - containerWidth) > 0.5 { containerWidth = width }
+            }
+            .mask { edgeFadeMask }
             .onScrollGeometryChange(for: ScrollMetrics.self) { geom in
                 ScrollMetrics(
                     offsetX: geom.contentOffset.x,
@@ -203,14 +264,71 @@ struct SankeyChartView: View {
                 visibleRatio = m.contentW > 0
                     ? min(max(m.containerW / m.contentW, 0), 1)
                     : 1
+                let edges = SankeyEdgeFadeLogic.edges(
+                    offsetX: m.offsetX, contentWidth: m.contentW, containerWidth: m.containerW
+                )
+                if edges != fadeEdges { fadeEdges = edges }
             }
 
             if visibleRatio < 1 {
                 scrollIndicator
             }
+
+            // A la izquierda (pulido del 29-nov-2026): a la derecha quedaba bajo el botón flotante de Yala IA, que va abajo
+            // a la derecha, en cualquier posición del scroll que lo dejara cerca del borde de abajo.
+            if showsSubcategoryToggle {
+                subcategoryToggle
+                    .frame(maxWidth: .infinity, alignment: SankeySubcategoryExpansion.toggleAlignment)
+            }
         }
         .onAppear { layout = buildLayout() }
         .onChange(of: visibleData) { layout = buildLayout() }
+        .onChange(of: columns) { layout = buildLayout() }
+        .onChange(of: showsExpandedSubcategories) { _, expanded in revealSubcategories(expanded) }
+    }
+
+    /// «Ver subcategorías +» / «Ver menos −»: discreto, bajo la gráfica y a la izquierda, lejos del botón de Yala IA.
+    private var subcategoryToggle: some View {
+        Button {
+            DS.Haptic.selection()
+            subcategoriesExpanded.toggle()
+        } label: {
+            HStack(spacing: DS.Spacing.xxs) {
+                Text(subcategoriesExpanded ? SankeySubcategoriasText.hide : SankeySubcategoriasText.show)
+                    .lineLimit(1)
+                Image(systemName: subcategoriesExpanded ? "minus" : "plus")
+                    .imageScale(.small)
+            }
+            .font(DS.Typography.caption.weight(.semibold))
+            .foregroundStyle(theme.accentText)
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xs)
+            .background(Capsule().fill(.thSecondaryText.opacity(0.08)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(subcategoriesExpanded ? SankeySubcategoriasText.hide : SankeySubcategoriasText.show)
+        .accessibilityHint(subcategoriesExpanded ? SankeySubcategoriasText.hideHint : SankeySubcategoriasText.showHint)
+        .accessibilityIdentifier("sankey_subcategories_toggle")
+    }
+
+    /// Al desplegar, la vista va a las subcategorías (quedan a un deslizamiento a la derecha); al replegar, al principio.
+    /// Una vuelta del main actor después, cuando el ancho de cuatro columnas ya está puesto.
+    private func revealSubcategories(_ expanded: Bool) {
+        Task { @MainActor in
+            scrollPosition.scrollTo(edge: expanded ? .trailing : .leading)
+        }
+    }
+
+    /// Opaco en el centro y transparente hacia el borde por el que queda contenido (lote 07 de 2.3).
+    private var edgeFadeMask: some View {
+        HStack(spacing: 0) {
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+                .frame(width: fadeEdges.leading ? edgeFadeWidth : 0)
+            Rectangle().fill(.black)
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                .frame(width: fadeEdges.trailing ? edgeFadeWidth : 0)
+        }
     }
 
     private var scrollIndicator: some View {
@@ -239,7 +357,11 @@ struct SankeyChartView: View {
         let node = placed.node
         let valueString = formattedValue(for: node)
 
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+        // En tres columnas (iPhone) nombre y cifra no caben en una línea: la cifra baja debajo del nombre.
+        let labelLayout = columns.stacksLabels
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.xs))
+        labelLayout {
             Text(node.name)
                 .font(DS.Typography.captionSmall)
                 .fontWeight(.medium)
@@ -385,8 +507,9 @@ struct SankeyChartView: View {
 
     private func buildLayout() -> SankeyLayout {
         let source = visibleData
+        // Solo las columnas visibles: sin la de subcategorías, sus nodos y sus enlaces no se colocan.
         let columnBuckets: [(column: SankeyColumn, nodes: [SankeyNode])] =
-            SankeyColumn.allCases.map { ($0, source.nodes(in: $0)) }
+            columns.visible.map { ($0, source.nodes(in: $0)) }
 
         // Each column fills its full available height. Reserve `minLabelHeight`
         // per node first so even tiny amounts stay readable, then distribute
@@ -420,13 +543,14 @@ struct SankeyChartView: View {
 
         for (column, nodes) in columnBuckets {
             let colX = originX(for: column)
+            let colWidth = columnWidth(for: column)
             var y = verticalPadding
 
             for node in nodes {
                 let height = nodeHeights[node.id] ?? minNodeHeight
                 let rect = CGRect(x: colX, y: y, width: nodeWidth, height: height)
                 let labelOrigin = CGPoint(
-                    x: colX + nodeWidth + DS.Spacing.sm + (columnWidth - nodeWidth - DS.Spacing.sm) / 2,
+                    x: colX + nodeWidth + DS.Spacing.sm + (colWidth - nodeWidth - DS.Spacing.sm) / 2,
                     y: y + height / 2
                 )
                 let dim = dimOpacity(for: node)

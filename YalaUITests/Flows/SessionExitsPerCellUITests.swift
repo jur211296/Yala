@@ -225,7 +225,7 @@ final class SessionExitsPerCellUITests: XCTestCase {
 
         // La puerta va ANTES de la espera de iCloud: el aviso sale sin pasar por «Aún faltan cambios por subir».
         let migration = app.alerts.staticTexts
-            .matching(NSPredicate(format: "label CONTAINS %@", "en qué punto va el paso de tus datos entre iCloud y la nube"))
+            .matching(NSPredicate(format: "label CONTAINS %@", "en qué punto va el paso de tus datos entre tu iCloud y tu cuenta de Yala"))
             .firstMatch
         XCTAssertTrue(migration.waitForExistence(timeout: 15), """
             No salió el aviso de la migración: el cierre siguió con el registro de la migración ilegible, se paró en \
@@ -234,8 +234,11 @@ final class SessionExitsPerCellUITests: XCTestCase {
         XCTAssertFalse(app.descendants(matching: .any)["signout_relaunch_screen"].exists,
                        "Salió la pantalla de reabrir: el cierre armó el borrado. Borra el arm del simulador.")
 
-        // El reintento tiene puerta: cerrar el aviso devuelve el cierre a reposo y la hoja vuelve a abrir.
-        app.alerts.buttons.firstMatch.tap()
+        // El reintento tiene puerta: cerrar el aviso devuelve el cierre a reposo y la hoja vuelve a abrir. Se cierra por
+        // el identificador del «OK» de ESTE aviso (lote T4): prueba que llega al árbol dentro de un `.alert`.
+        let ok = app.alerts.buttons["signout_blocked_ok"].firstMatch
+        XCTAssertTrue(ok.waitForExistence(timeout: 5), "El «OK» del aviso de cierre bloqueado no lleva su identificador.")
+        ok.tap()
         scrollTo(app, "profile_security_signout").tap()
         XCTAssertTrue(app.buttons["destructive_scope_confirm"].waitForExistence(timeout: 10),
                       "Tras cerrar el aviso, «Cerrar sesión» no vuelve a abrir su hoja: el reintento no tiene puerta.")

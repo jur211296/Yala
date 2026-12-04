@@ -27,6 +27,13 @@ struct RecordsStandaloneView: View {
     /// Decide si tocar un registro lo abre en la columna de detalle o en la hoja de siempre.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
 
+    /// El size class con el que se monta la página. En una ventana ancha con la vista calendario, compacto (decisión 66
+    /// de 2.3): el calendario no se aprieta en la columna de la lista; la página va en una columna, como en el iPhone, y el
+    /// calendario a ancho legible. Lo abierto, en la hoja de siempre.
+    private var pageSizeClass: UserInterfaceSizeClass? {
+        RecordsCalendarPageLogic.pageSizeClass(window: horizontalSizeClass, viewMode: recordsViewModel.recordsViewMode)
+    }
+
     // MARK: - ViewModels
 
     /// La fila de acciones salió de la vista al bajar: entran Yala IA y «+» flotantes (card rtyu).
@@ -47,7 +54,13 @@ struct RecordsStandaloneView: View {
     @State private var recalculateTask: Task<Void, Never>?
     @State private var pendingReload = false
     @Environment(\.scenePhase) private var scenePhase
+    /// `false` con Registros montado detrás de otra pestaña: al volver a primer plano no calcula (lote 1 de eficiencia).
+    @Environment(\.isRootPageShown) private var isRootPageShown
     @State private var isInBackground = false
+    /// Lo que tenía el mundo al irse la app: volver solo recarga si cambió (`FrescuraAlVolver`, lote 1 de eficiencia).
+    @State private var frescura = FrescuraAlVolver()
+    /// Hay una pasada pedida que aún no terminó (en su espera, cortada por el freno o descartada con la app fuera).
+    @State private var calculationInFlight = false
     /// Qué columna enseña el split cuando está plegado (ventana compacta). `.detail` solo mientras hay
     /// un registro abierto en columna: al estrecharse la ventana, el registro sigue a la vista, empujado.
     @State private var compactColumn: NavigationSplitViewColumn = .sidebar
@@ -128,18 +141,18 @@ struct RecordsStandaloneView: View {
             .modifier(RecordsDetailColumnObservers(
                 recordsViewModel: recordsViewModel,
                 compactColumn: $compactColumn,
-                horizontalSizeClass: horizontalSizeClass,
+                horizontalSizeClass: pageSizeClass,
                 allTransactions: dataViewModel.allTransactions
             ))
             // Una ventana abierta con «Abrir en una ventana nueva» desde un registro aterriza con él abierto.
             .modifier(RecordsPendingRecordObserver(
                 recordsViewModel: recordsViewModel,
-                horizontalSizeClass: horizontalSizeClass,
+                horizontalSizeClass: pageSizeClass,
                 allTransactions: dataViewModel.allTransactions
             ))
             .onAppear {
                 dataViewModel.setContext(modelContext)
-                performRecalculation()
+                appearAfterSetContext()
             }
             .onDisappear {
                 recalculateTask?.cancel()
@@ -154,20 +167,7 @@ struct RecordsStandaloneView: View {
             .onChange(of: sessionState.dataVersion) { _, _ in
                 reloadAndRecalculate()
             }
-            .onChange(of: scenePhase) { _, newPhase in
-                switch newPhase {
-                case .background, .inactive:
-                    isInBackground = true
-                    recalculateTask?.cancel()
-                case .active:
-                    guard UIApplication.shared.applicationState == .active else { return }
-                    guard isInBackground else { return }
-                    isInBackground = false
-                    reloadAndRecalculate()
-                @unknown default:
-                    break
-                }
-            }
+            .onChange(of: scenePhase) { _, newPhase in handleScenePhase(newPhase) }
             .aiConsentAlert(isPresented: $showAIConsentAlert, pendingInput: $pendingAIInput) { input in
                 switch input {
                 case .voice: showVoiceRecording = true
@@ -192,7 +192,7 @@ struct RecordsStandaloneView: View {
     /// registro se abre en la columna de detalle; en compacta es una hoja y no hay «registro abierto» al que apuntar.
     private var recordCommands: RecordCommandActions? {
         guard navigation.selectedMainTab == .records,
-              horizontalSizeClass == .regular,
+              pageSizeClass == .regular,
               !recordsViewModel.isSelectionMode
         else { return nil }
         let record = openRecord
@@ -227,6 +227,16 @@ struct RecordsStandaloneView: View {
         } detail: {
             detailColumn
         }
+        .environment(\.horizontalSizeClass, pageSizeClass)
+        // Al pasar a la vista calendario en una ventana ancha, lo abierto en la columna de detalle se cierra: la página
+        // pasa a una columna y no tiene dónde enseñarlo al lado.
+        .onChange(of: recordsViewModel.recordsViewMode) { _, mode in closeOpenRecordForCalendarPage(mode) }
+    }
+
+    private func closeOpenRecordForCalendarPage(_ mode: RecordsViewMode) {
+        guard RecordsCalendarPageLogic.pageSizeClass(window: horizontalSizeClass, viewMode: mode) != horizontalSizeClass
+        else { return }
+        recordsViewModel.openRecordID = nil
     }
 
     @ViewBuilder
@@ -253,7 +263,8 @@ struct RecordsStandaloneView: View {
     }
 
     private var listColumn: some View {
-            RecordsTabView(
+            // La misma lista que Estadísticas › Registros (`Records/Compartida/`, decisión de Jürgen del 17-nov).
+            RecordsSharedList(
                 viewModel: recordsViewModel,
                 accounts: dataViewModel.accounts,
                 categories: dataViewModel.categories,
@@ -261,7 +272,12 @@ struct RecordsStandaloneView: View {
                 subcategories: dataViewModel.allSubcategories,
                 transactionDateRange: dataViewModel.computeTransactionDateRange(),
                 defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue,
-                onFilterChange: { recalculateData() }
+                allTransactions: dataViewModel.allTransactions,
+                dataGeneration: dataViewModel.dataGeneration,
+                onFilterChange: { recalculateData() },
+                loadFailed: dataViewModel.transactionsLoadFailed,
+                onRetryLoad: { reloadAndRecalculate() },
+                keepsCalendarAtReadableWidth: horizontalSizeClass == .regular
             )
             // La fila de acciones bajo la cabecera, la misma de Estadísticas › Registros (card 97gc). Al bajar y perderla
             // de vista, la fila enciende `showFloatingActions` y salen los flotantes, como en Estadísticas (card rtyu).
@@ -410,16 +426,11 @@ struct RecordsStandaloneView: View {
 
     @ToolbarContentBuilder
     private var normalModeToolbar: some ToolbarContent {
-        // «Seleccionar» a la vista, no solo dentro de «···» (L8-12).
-        ToolbarItem(placement: .topBarTrailing) {
-            RecordsSelectToolbarButton(viewModel: recordsViewModel)
-        }
-
-        ToolbarSpacer(.fixed, placement: .topBarTrailing)
-
-        ToolbarItem(placement: .topBarTrailing) {
-            RecordsOverflowMenu(viewModel: recordsViewModel)
-        }
+        // «Seleccionar» a la vista y «···», los mismos de Estadísticas › Registros (`RecordsToolbarItems`). En la columna
+        // de la lista del iPad, «Seleccionar» con icono: con el texto, el título no cabía (decisión 67 de 2.3). La
+        // columna de lista no tiene título grande (medido: `.large` no cambia nada ahí).
+        RecordsToolbarItems(
+            viewModel: recordsViewModel, accent: theme.accentText, selectIconOnly: pageSizeClass == .regular)
 
         // iOS 26 spacer creates separate glass groups
         ToolbarSpacer(.fixed, placement: .topBarTrailing)
@@ -433,23 +444,7 @@ struct RecordsStandaloneView: View {
 
     @ToolbarContentBuilder
     private var selectionModeToolbar: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) {
-            Button(L10n.Common.cancel) {
-                recordsViewModel.exitSelectionMode()
-            }
-        }
-
-        ToolbarItem(placement: .topBarTrailing) {
-            let allSelected = recordsViewModel.selectedRecordIDs.count ==
-                recordsViewModel.groupedRecords.flatMap(\.records).count
-            Button(allSelected ? L10n.Export.deselectAll : L10n.Export.selectAll) {
-                if allSelected {
-                    recordsViewModel.deselectAll()
-                } else {
-                    recordsViewModel.selectAll()
-                }
-            }
-        }
+        RecordsSelectionToolbar(viewModel: recordsViewModel)
     }
 
     // MARK: - Actions
@@ -466,6 +461,8 @@ struct RecordsStandaloneView: View {
 
     private func scheduleRecalculation(reload: Bool) {
         if reload { pendingReload = true }
+        // Pedida y no terminada: si el freno la descarta o la corta, la vuelta a primer plano la rehace.
+        calculationInFlight = true
         guard !isInBackground else { return }
         recalculateTask?.cancel()
         recalculateTask = Task { @MainActor in
@@ -477,6 +474,64 @@ struct RecordsStandaloneView: View {
                 pendingReload = false
             }
             performCalculation()
+            calculationInFlight = false
+        }
+    }
+
+    // MARK: - Vuelta a primer plano (lote 1 de eficiencia)
+
+    /// Lo que puede cambiar la lista sin que Registros lo oiga mientras la app está fuera.
+    private func currentFirma() -> FirmaAlVolver {
+        FirmaAlVolver.tomar(
+            dataVersion: sessionState.dataVersion, storeSaves: StoreSaveCounter.shared.count, now: .now, calendar: .current)
+    }
+
+    /// Irse pone el freno y apunta la firma; volver solo recarga si algo cambió, y oculta no calcula: lo hará al aparecer.
+    /// Antes cada vuelta recargaba y recalculaba la lista entera, también con Registros detrás de otra pestaña.
+    private func handleScenePhase(_ newPhase: ScenePhase) {
+        switch newPhase {
+        case .background, .inactive:
+            frescura.alIrse(currentFirma())
+            if recalculateTask != nil { recalculateTask?.cancel() }
+            isInBackground = true
+        case .active:
+            guard isInBackground else { return }
+            VueltaAPrimerPlano.alVolver(
+                "registros",
+                paginaVisible: isRootPageShown,
+                soltarFreno: { isInBackground = false },
+                comprobar: { reloadIfChangedWhileAway() },
+                alQuedarOculta: { frescura.alVolverOculta() }
+            )
+        @unknown default:
+            break
+        }
+    }
+
+    private func reloadIfChangedWhileAway() {
+        let reload = frescura.alVolverVisible(
+            ahora: currentFirma(),
+            trabajoSinTerminar: calculationInFlight || pendingReload,
+            cambiosSinGuardar: modelContext.hasChanges
+        )
+        #if DEBUG
+        print("RecordsStandaloneView: volver → \(reload ? "recarga" : "sin cambios, no recarga")")
+        #endif
+        if reload { reloadAndRecalculate() }
+    }
+
+    /// Aparecer tras una vuelta con la página oculta: recarga si algo cambió desde que la app se fue; si no, la pasada de
+    /// siempre sobre lo cargado.
+    private func appearAfterSetContext() {
+        let reload = frescura.alAparecer(
+            ahora: currentFirma(),
+            trabajoSinTerminar: calculationInFlight || pendingReload,
+            cambiosSinGuardar: modelContext.hasChanges
+        )
+        if reload == true {
+            reloadAndRecalculate()
+        } else {
+            performRecalculation()
         }
     }
 
@@ -562,14 +617,21 @@ private struct RecordsStandaloneSheets: ViewModifier {
                 ImageSelectionView()
             }
             // Si se compra Pro en la hoja, al cerrarse se abre lo que se quería (UX 2.2 · L17-9).
-            .proUpgradeSheet(isPresented: $showUpgradeForVoice, feature: .voiceInput, context: .proFeature) {
+            // «Apuntarlo a mano» abre Nuevo registro, como el «+» (mejoras necesarias 2.3 · V3).
+            .proUpgradeSheet(
+                isPresented: $showUpgradeForVoice, feature: .voiceInput, context: .proFeature,
+                onManualEntry: { recordsViewModel.showNewTransaction = true }
+            ) {
                 openAIEntryAfterUnlock(.voice)
             }
-            .proUpgradeSheet(isPresented: $showUpgradeForImage, feature: .imageInput, context: .proFeature) {
+            .proUpgradeSheet(
+                isPresented: $showUpgradeForImage, feature: .imageInput, context: .proFeature,
+                onManualEntry: { recordsViewModel.showNewTransaction = true }
+            ) {
                 openAIEntryAfterUnlock(.image)
             }
             // Yala IA: columna al lado en ventana ancha, la hoja de siempre en compacta.
-            .yalaAIChat(isPresented: $showChatSheet)
+            .yalaAIChat(isPresented: $showChatSheet, onManualEntry: { recordsViewModel.showNewTransaction = true })
             .yalaAIOnboardingSheet(
                 isPresented: $showYalaAIOnboarding,
                 pendingOpenChat: $pendingOpenChatAfterOnboarding,
@@ -577,9 +639,11 @@ private struct RecordsStandaloneSheets: ViewModifier {
                 launcher: .records,
                 onPersistFlag: { appPreferences.hasShownYalaAIOnboarding = true }
             )
-            .proUpgradeSheet(isPresented: $showUpgradeForChat, feature: .chatAssistant, context: .proFeature) {
-                openChatAfterUnlock()
-            }
+            .proUpgradeSheet(
+                isPresented: $showUpgradeForChat, feature: .chatAssistant, context: .proFeature,
+                onManualEntry: { recordsViewModel.showNewTransaction = true },
+                onUnlocked: { openChatAfterUnlock() }
+            )
             .chatConsentAlert(isPresented: $showChatConsentAlert) {
                 switch YalaAIOnboardingLogic.nextScreen(
                     consentAccepted: true,
@@ -634,8 +698,8 @@ private struct RecordsStandaloneSheets: ViewModifier {
             .modifier(RecordsBulkDeleteAlert(
                 isPresented: $showDeleteConfirmation,
                 viewModel: recordsViewModel
-            ) {
-                recordsViewModel.deleteSelected(context: modelContext)
+            ) { nameFor in
+                recordsViewModel.deleteSelected(context: modelContext, nameFor: nameFor)
                 reloadAndRecalculate()
             })
             .sheet(isPresented: $showBulkEditSheet) {

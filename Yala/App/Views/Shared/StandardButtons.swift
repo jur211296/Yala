@@ -33,6 +33,28 @@ struct YalaToolbarButton: View {
     }
 }
 
+/// Botón de TEXTO de la barra de arriba («Editar», «Cancelar», «Listo», «Aplicar»…): el texto en primary, el color de
+/// texto principal del tema, en claro y oscuro (Jürgen, 22-nov-2026). En la barra un `Button` toma el tinte de la app,
+/// que es el acento índigo; este lo fija a primary. Desactivado, el sistema lo pinta en gris como a cualquier botón.
+/// Todo botón de texto dentro de un `ToolbarItem` es este: lo fija `ToolbarTextoPrimaryTests`. Los de solo ícono son
+/// `YalaToolbarButton`, y el ✓ relleno, `YalaSaveButton`.
+struct YalaToolbarTextButton: View {
+    let title: String
+    var role: ButtonRole?
+    let action: () -> Void
+
+    init(_ title: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+        self.title = title
+        self.role = role
+        self.action = action
+    }
+
+    var body: some View {
+        Button(title, role: role, action: action)
+            .tint(Color.primary)
+    }
+}
+
 /// Botón circular de confirmación (Check)
 /// Diseño: SF Symbol `checkmark.circle.fill` con rendering palette (Blanco + Electric Indigo).
 struct YalaSaveButton: View {
@@ -43,6 +65,9 @@ struct YalaSaveButton: View {
     /// Override del identifier de accesibilidad. Útil cuando dos save buttons
     /// coexisten en sheets anidados (evita queries ambiguas en XCUITest).
     var accessibilityID: String = "toolbar_save_button"
+    /// Lo que dice VoiceOver. Por defecto «Guardar»; una hoja cuyos cambios ya se aplicaron al tocarlos y donde el ✓ solo
+    /// cierra pasa «Listo» (`L10n.Action.done`), como «Configurar Panel».
+    var accessibilityName: String? = nil
 
     var body: some View {
         Button(action: action) {
@@ -56,7 +81,7 @@ struct YalaSaveButton: View {
         .buttonStyle(.borderedProminent)
 
         .buttonBorderShape(.circle)
-        .accessibilityLabel(L10n.Action.save)
+        .accessibilityLabel(accessibilityName ?? L10n.Action.save)
         .accessibilityIdentifier(accessibilityID)
         .accessibilityHint(isDisabled ? (disabledHint ?? "") : "")
     }

@@ -288,6 +288,9 @@ enum EntityApplyMap {
             "cached_category_color_hex": Apply.textOpt(\.cachedCategoryColorHex),
             "cached_subcategory_icon": Apply.textOpt(\.cachedSubcategoryIcon),
             "cached_currency_code": Apply.textOpt(\.cachedCurrencyCode),
+            // Lo que la Bandeja unió al llegar (`since: 11`): solo llega si este teléfono pidió `v11`. Con la key presente
+            // manda el servidor, también con NULL (nada unido, o separado).
+            "join_record_raw": Apply.textOpt(\.joinRecordRaw),
             "source_scheduled_payment_ref": Apply.refUUIDStringOpt(\.sourceScheduledPaymentID),
             "split_expense_id": Apply.textOpt(\.splitExpenseID),
             "split_group_zone_id": Apply.textOpt(\.splitGroupZoneID),
@@ -522,6 +525,14 @@ enum EntityApplyMap {
             "split_type": Apply.textOpt(\.splitType),
             "split_participant_ids_raw": Apply.textOpt(\.splitParticipantIDsRaw),
             "split_values_raw": Apply.textOpt(\.splitValuesRaw),
+            // Logo propio (2026-11-20): una referencia NUEVA suelta la foto que había, y `PagoLogoPropioSync` baja la
+            // nueva. La misma (el eco de lo que este teléfono subió) no toca nada.
+            "custom_logo_ref": ColumnApplier { m, v, _ in
+                let ref = WireValueDecoder.string(v)
+                guard ref != m.customLogoRef else { return }
+                m.customLogoRef = ref
+                m.customLogoData = nil
+            },
         ]
     )
 
@@ -559,6 +570,12 @@ enum EntityApplyMap {
             // NULL es 0: así viaja el «mismo día» (`EntityEmissionMap.account`).
             "credit_card_statement_day": Apply.intOpt(\.creditCardStatementDay),
             "credit_card_reminder_days_before": Apply.intNullAsZero(\.creditCardReminderDaysBefore),
+            // Reglas de captura (`since: 9`): solo llegan si este teléfono pidió `v9`. Con la key presente manda el
+            // servidor, también con NULL (sin reglas).
+            "capture_rules_raw": Apply.textOpt(\.captureRulesRaw),
+            // El límite de la tarjeta (`since: 10`): solo llega si este teléfono pidió `v10`. Con la key presente manda el
+            // servidor, también con NULL (sin límite). Dinero: un no finito va a cuarentena, como el resto.
+            "credit_limit": Apply.moneyOpt(\.creditLimit),
         ]
     )
 
@@ -691,6 +708,10 @@ enum EntityApplyMap {
             "manual_amount": Apply.moneyOpt(\.manualAmount),
             "custom_months_raw": Apply.csvOpt(\.customMonthsRaw),
             "amount_changes_raw": Apply.textOpt(\.amountChangesRaw),
+            "scheduled_payment_ids_raw": Apply.textOpt(\.scheduledPaymentIDsRaw),
+            "limit_extra_amount": Apply.moneyOpt(\.limitExtraAmount),
+            "limit_currency_code": Apply.textOpt(\.limitCurrencyCode),
+            "limit_foreign_amount": Apply.moneyOpt(\.limitForeignAmount),
             "category_ref": ColumnApplier { m, v, ctx in
                 m.category = try resolveRef(v, entity: "cashflow_lines", column: "category_ref",
                                         rowSyncID: m.id, context: ctx) {
@@ -808,7 +829,10 @@ enum EntityApplyMap {
     /// El dangler de una (fila, columna), si existe. LANZA si no se puede leer: el que llama decide sobre ese
     /// registro (borrarlo, reapuntarlo o crear uno), y un `nil` por avería sería un duplicado o una nota perdida.
     private static func findDangler(rowSyncID: UUID, column: String, context: ModelContext) throws -> SyncDanglingRef? {
-        try fetchFirstOrThrow(FetchDescriptor<SyncDanglingRef>(
+        if let lookups = pageLookups, lookups.context === context, let hit = lookups.dangler(row: rowSyncID, column: column) {
+            return hit
+        }
+        return try fetchFirstOrThrow(FetchDescriptor<SyncDanglingRef>(
             predicate: #Predicate { $0.rowSyncID == rowSyncID && $0.column == column }
         ), context)
     }
@@ -818,6 +842,7 @@ enum EntityApplyMap {
     private static func clearDangler(rowSyncID: UUID, column: String, context: ModelContext) throws {
         if let existing = try findDangler(rowSyncID: rowSyncID, column: column, context: context) {
             context.delete(existing)
+            pageLookups(for: context)?.noteDanglerDeleted(existing, row: rowSyncID, column: column)
         }
     }
 
@@ -830,8 +855,10 @@ enum EntityApplyMap {
         if let existing = try findDangler(rowSyncID: rowSyncID, column: column, context: context) {
             existing.targetUUID = targetUUID
         } else {
-            context.insert(SyncDanglingRef(entityTable: entityTable, rowSyncID: rowSyncID,
-                                           column: column, targetUUID: targetUUID))
+            let dangler = SyncDanglingRef(entityTable: entityTable, rowSyncID: rowSyncID,
+                                          column: column, targetUUID: targetUUID)
+            context.insert(dangler)
+            pageLookups(for: context)?.noteDanglerInserted(dangler)
         }
     }
 
@@ -860,9 +887,14 @@ enum EntityApplyMap {
     ///
     /// Las dos lecturas son ESTRICTAS (`find*`): una que lanza devuelve `.unreadable`, nunca `.rowGone` ni
     /// `.targetMissing` — «no pude leer la fila» no es «la fila ya no existe».
-    static func reresolveDangler(_ dangler: SyncDanglingRef, context: ModelContext) -> DanglerOutcome {
+    ///
+    /// Con `batch`, las tres refs de un movimiento (categoría, subcategoría, cuenta) no se asignan aquí: se apuntan y el
+    /// pase las asigna en bloque al final (`DanglerRelationshipBatch.flush`). Sin él, como siempre.
+    static func reresolveDangler(
+        _ dangler: SyncDanglingRef, context: ModelContext, batch: DanglerRelationshipBatch? = nil
+    ) -> DanglerOutcome {
         do {
-            return try reresolveDanglerReadingStrictly(dangler, context: context)
+            return try reresolveDanglerReadingStrictly(dangler, context: context, batch: batch)
         } catch {
             #if DEBUG
             print("EntityApplyMap.reresolveDangler: lectura ilegible (\(dangler.entityTable).\(dangler.column)): \(error)")
@@ -872,24 +904,24 @@ enum EntityApplyMap {
     }
 
     private static func reresolveDanglerReadingStrictly(
-        _ dangler: SyncDanglingRef, context: ModelContext
+        _ dangler: SyncDanglingRef, context: ModelContext, batch: DanglerRelationshipBatch?
     ) throws -> DanglerOutcome {
         let target = dangler.targetUUID
         switch (dangler.entityTable, dangler.column) {
         case (transactionItem.table, "category_ref"):
             guard let row = try findTransactionItem(bySyncID: dangler.rowSyncID, context: context) else { return .rowGone }
             guard let t = try findCategory(bySyncID: target, context: context) else { return .targetMissing }
-            row.category = t
+            if let batch { batch.assign(row, category: t) } else { row.category = t }
             return .resolved
         case (transactionItem.table, "subcategory_ref"):
             guard let row = try findTransactionItem(bySyncID: dangler.rowSyncID, context: context) else { return .rowGone }
             guard let t = try findSubcategory(byShortcutID: target, context: context) else { return .targetMissing }
-            row.subcategory = t
+            if let batch { batch.assign(row, subcategory: t) } else { row.subcategory = t }
             return .resolved
         case (transactionItem.table, "account_ref"):
             guard let row = try findTransactionItem(bySyncID: dangler.rowSyncID, context: context) else { return .rowGone }
             guard let t = try findAccount(byShortcutID: target, context: context) else { return .targetMissing }
-            row.account = t
+            if let batch { batch.assign(row, account: t) } else { row.account = t }
             return .resolved
         case (inboxDraft.table, "account_ref"):
             guard let row = try findInboxDraft(bySyncID: dangler.rowSyncID, context: context) else { return .rowGone }
@@ -1161,79 +1193,92 @@ enum EntityApplyMap {
         lenient("TransactionItem") { try findTransactionItem(bySyncID: id, context: context) }
     }
     static func findTransactionItem(bySyncID id: UUID, context: ModelContext) throws -> TransactionItem? {
-        try fetchFirstOrThrow(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(TransactionItem.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchInboxDraft(bySyncID id: UUID, context: ModelContext) -> InboxDraft? {
         lenient("InboxDraft") { try findInboxDraft(bySyncID: id, context: context) }
     }
     static func findInboxDraft(bySyncID id: UUID, context: ModelContext) throws -> InboxDraft? {
-        try fetchFirstOrThrow(FetchDescriptor<InboxDraft>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(InboxDraft.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<InboxDraft>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchCategory(bySyncID id: UUID, context: ModelContext) -> Category? {
         lenient("Category") { try findCategory(bySyncID: id, context: context) }
     }
     static func findCategory(bySyncID id: UUID, context: ModelContext) throws -> Category? {
-        try fetchFirstOrThrow(FetchDescriptor<Category>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(Category.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<Category>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchFavoritePayment(bySyncID id: UUID, context: ModelContext) -> FavoritePayment? {
         lenient("FavoritePayment") { try findFavoritePayment(bySyncID: id, context: context) }
     }
     static func findFavoritePayment(bySyncID id: UUID, context: ModelContext) throws -> FavoritePayment? {
-        try fetchFirstOrThrow(FetchDescriptor<FavoritePayment>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(FavoritePayment.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<FavoritePayment>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchMerchantMemory(bySyncID id: UUID, context: ModelContext) -> MerchantMemory? {
         lenient("MerchantMemory") { try findMerchantMemory(bySyncID: id, context: context) }
     }
     static func findMerchantMemory(bySyncID id: UUID, context: ModelContext) throws -> MerchantMemory? {
-        try fetchFirstOrThrow(FetchDescriptor<MerchantMemory>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(MerchantMemory.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<MerchantMemory>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchExchangeRate(bySyncID id: UUID, context: ModelContext) -> ExchangeRate? {
         lenient("ExchangeRate") { try findExchangeRate(bySyncID: id, context: context) }
     }
     static func findExchangeRate(bySyncID id: UUID, context: ModelContext) throws -> ExchangeRate? {
-        try fetchFirstOrThrow(FetchDescriptor<ExchangeRate>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(ExchangeRate.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<ExchangeRate>(predicate: #Predicate { $0.syncID == id }), context)
     }
     static func fetchAccount(byShortcutID id: UUID, context: ModelContext) -> Account? {
         lenient("Account") { try findAccount(byShortcutID: id, context: context) }
     }
     static func findAccount(byShortcutID id: UUID, context: ModelContext) throws -> Account? {
-        try fetchFirstOrThrow(FetchDescriptor<Account>(predicate: #Predicate { $0.shortcutID == id }), context)
+        if let hit = pageLookup(Account.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<Account>(predicate: #Predicate { $0.shortcutID == id }), context)
     }
     static func fetchSubcategory(byShortcutID id: UUID, context: ModelContext) -> Subcategory? {
         lenient("Subcategory") { try findSubcategory(byShortcutID: id, context: context) }
     }
     static func findSubcategory(byShortcutID id: UUID, context: ModelContext) throws -> Subcategory? {
-        try fetchFirstOrThrow(FetchDescriptor<Subcategory>(predicate: #Predicate { $0.shortcutID == id }), context)
+        if let hit = pageLookup(Subcategory.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<Subcategory>(predicate: #Predicate { $0.shortcutID == id }), context)
     }
     static func fetchBudget(byID id: UUID, context: ModelContext) -> Budget? {
         lenient("Budget") { try findBudget(byID: id, context: context) }
     }
     static func findBudget(byID id: UUID, context: ModelContext) throws -> Budget? {
-        try fetchFirstOrThrow(FetchDescriptor<Budget>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(Budget.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<Budget>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchScheduledPayment(byID id: UUID, context: ModelContext) -> ScheduledPayment? {
         lenient("ScheduledPayment") { try findScheduledPayment(byID: id, context: context) }
     }
     static func findScheduledPayment(byID id: UUID, context: ModelContext) throws -> ScheduledPayment? {
-        try fetchFirstOrThrow(FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(ScheduledPayment.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchTag(byID id: UUID, context: ModelContext) -> Tag? {
         lenient("Tag") { try findTag(byID: id, context: context) }
     }
     static func findTag(byID id: UUID, context: ModelContext) throws -> Tag? {
-        try fetchFirstOrThrow(FetchDescriptor<Tag>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(Tag.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<Tag>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchNotificationItem(byID id: UUID, context: ModelContext) -> NotificationItem? {
         lenient("NotificationItem") { try findNotificationItem(byID: id, context: context) }
     }
     static func findNotificationItem(byID id: UUID, context: ModelContext) throws -> NotificationItem? {
-        try fetchFirstOrThrow(FetchDescriptor<NotificationItem>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(NotificationItem.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<NotificationItem>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchCashFlowPlan(byID id: UUID, context: ModelContext) -> CashFlowPlan? {
         lenient("CashFlowPlan") { try findCashFlowPlan(byID: id, context: context) }
     }
     static func findCashFlowPlan(byID id: UUID, context: ModelContext) throws -> CashFlowPlan? {
-        try fetchFirstOrThrow(FetchDescriptor<CashFlowPlan>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(CashFlowPlan.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<CashFlowPlan>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchCashFlowLine(byID id: UUID, context: ModelContext) -> CashFlowLine? {
         lenient("CashFlowLine") { try findCashFlowLine(byID: id, context: context) }
@@ -1251,7 +1296,8 @@ enum EntityApplyMap {
         lenient("GroupBridgePreference") { try findGroupBridgePreference(byID: id, context: context) }
     }
     static func findGroupBridgePreference(byID id: UUID, context: ModelContext) throws -> GroupBridgePreference? {
-        try fetchFirstOrThrow(FetchDescriptor<GroupBridgePreference>(predicate: #Predicate { $0.id == id }), context)
+        if let hit = pageLookup(GroupBridgePreference.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<GroupBridgePreference>(predicate: #Predicate { $0.id == id }), context)
     }
 
     /// `[Subcategory]` por sus `shortcutID` (CSV mirror de Budget). Fetch de TODAS + lookup en memoria
@@ -1260,7 +1306,8 @@ enum EntityApplyMap {
     static func findSubcategories(byShortcutIDs ids: [UUID], context: ModelContext) throws -> [Subcategory] {
         guard !ids.isEmpty else { return [] }
         var lookup: [UUID: Subcategory] = [:]
-        for s in try fetchAllOrThrow(FetchDescriptor<Subcategory>(), context) where lookup[s.shortcutID] == nil {
+        let all = try pageTable(Subcategory.self, context) ?? fetchAllOrThrow(FetchDescriptor<Subcategory>(), context)
+        for s in all where lookup[s.shortcutID] == nil {
             lookup[s.shortcutID] = s
         }
         return ids.compactMap { lookup[$0] }
@@ -1270,7 +1317,8 @@ enum EntityApplyMap {
     static func findAccounts(byShortcutIDs ids: [UUID], context: ModelContext) throws -> [Account] {
         guard !ids.isEmpty else { return [] }
         var lookup: [UUID: Account] = [:]
-        for a in try fetchAllOrThrow(FetchDescriptor<Account>(), context) where lookup[a.shortcutID] == nil {
+        let all = try pageTable(Account.self, context) ?? fetchAllOrThrow(FetchDescriptor<Account>(), context)
+        for a in all where lookup[a.shortcutID] == nil {
             lookup[a.shortcutID] = a
         }
         return ids.compactMap { lookup[$0] }
@@ -1281,7 +1329,8 @@ enum EntityApplyMap {
         lenient("SyncIdentity") { try findSyncIdentity(bySyncID: id, context: context) }
     }
     static func findSyncIdentity(bySyncID id: UUID, context: ModelContext) throws -> SyncIdentity? {
-        try fetchFirstOrThrow(FetchDescriptor<SyncIdentity>(predicate: #Predicate { $0.syncID == id }), context)
+        if let hit = pageLookup(SyncIdentity.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<SyncIdentity>(predicate: #Predicate { $0.syncID == id }), context)
     }
 
     /// `[Tag]` por sus `id` (CSV mirror). Fetch de TODOS + lookup en memoria (los Tags son pocos; evita
@@ -1289,7 +1338,7 @@ enum EntityApplyMap {
     /// puede leer.
     static func findTags(byIDs ids: [UUID], context: ModelContext) throws -> [Tag] {
         guard !ids.isEmpty else { return [] }
-        let lookup = Tag.byIDLookup(try fetchAllOrThrow(FetchDescriptor<Tag>(), context))
+        let lookup = Tag.byIDLookup(try pageTable(Tag.self, context) ?? fetchAllOrThrow(FetchDescriptor<Tag>(), context))
         return ids.compactMap { lookup[$0] }
     }
 
@@ -1299,6 +1348,7 @@ enum EntityApplyMap {
         _ descriptor: FetchDescriptor<T>, _ context: ModelContext
     ) throws -> T? {
         if _testThrowOnFetchOf.contains(String(describing: T.self)) { throw EntityApplyFetchError.unreadable(String(describing: T.self)) }
+        _testSingleRowFetches += 1
         var d = descriptor
         d.fetchLimit = 1
         return try context.fetch(d).first
@@ -1326,12 +1376,413 @@ enum EntityApplyMap {
         }
     }
 
+    // MARK: - Búsquedas de una página por LOTE (YALA-IOS-J, 2026-11-13)
+
+    /// Las búsquedas de la página que `applyPage` está aplicando, o del pase de refs colgadas, o `nil` fuera de ellos. Las
+    /// ponen y las quitan `CloudSyncEngine.applyPage` y `reresolveDanglingRefs` alrededor de su bucle; solo las consultan
+    /// las búsquedas de ESE contexto.
+    static var pageLookups: ApplyPageLookups?
+
+    /// Las búsquedas de la página en curso si son de `context`; si no, `nil`.
+    static func pageLookups(for context: ModelContext) -> ApplyPageLookups? {
+        guard let lookups = pageLookups, lookups.context === context else { return nil }
+        return lookups
+    }
+
+    /// Lo que la página ya tiene leído para `id`, o `nil` si no lo cubre (y entonces se busca como siempre).
+    private static func pageLookup<M: PersistentModel>(_ type: M.Type, _ id: UUID, _ context: ModelContext) -> M?? {
+        guard let lookups = pageLookups, lookups.context === context else { return nil }
+        return lookups.lookup(type, id)
+    }
+
+    /// La tabla ENTERA de `M` si la página la leyó de una vez (destinos de refs y M2M), o `nil`.
+    private static func pageTable<M: PersistentModel>(_ type: M.Type, _ context: ModelContext) -> [M]? {
+        guard let lookups = pageLookups, lookups.context === context else { return nil }
+        return lookups.wholeTable(type)
+    }
+
+    /// Lee por LOTE lo que una página va a buscar fila a fila: sus filas por tabla (un `IN` por tabla), sus identidades,
+    /// relojes por unidad y danglers, y las tablas pequeñas que sus refs apuntan (cuentas, categorías, subcategorías,
+    /// etiquetas) enteras.
+    ///
+    /// Sin esto, cada delta hacía de cinco a diez lecturas sueltas, y ninguna columna de búsqueda tiene índice: cada una
+    /// recorría la tabla entera. Una página de 500 cambios sobre 4.000 movimientos tardaba 2,8 s en el hilo principal
+    /// del simulador (4,8 s con 500 nuevos), y en el iPhone 14 de producción ~4 s por página durante toda la primera
+    /// bajada de la nube (YALA-IOS-J, y con ella YALA-IOS-A).
+    ///
+    /// **Una lectura por lote que falla NO lanza: deja esa tabla sin cubrir**, y la búsqueda de esa fila va al `fetch` de
+    /// siempre, que lanza como antes («no pude leer» nunca es «no hay nada»). Así la página falla exactamente donde
+    /// fallaba, y una tabla que la página no llega a necesitar no la tumba.
+    static func prepareLookups(for page: PulledPage, context: ModelContext) -> ApplyPageLookups {
+        let lookups = ApplyPageLookups(context: context)
+        var idsByTable: [String: [UUID]] = [:]
+        for delta in page.deltas where isWired(table: delta.entityType) {
+            idsByTable[delta.entityType, default: []].append(delta.syncID)
+        }
+        guard !idsByTable.isEmpty else { return lookups }
+        let pageIDs = Array(Set(idsByTable.values.joined()))
+
+        // Destinos de refs y M2M: tablas pequeñas, enteras.
+        lookups.loadWholeTable(Account.self, key: { $0.shortcutID }) { try fetchAllOrThrow(FetchDescriptor<Account>(), context) }
+        lookups.loadWholeTable(Category.self, key: { $0.syncID }) { try fetchAllOrThrow(FetchDescriptor<Category>(), context) }
+        lookups.loadWholeTable(Subcategory.self, key: { $0.shortcutID }) {
+            try fetchAllOrThrow(FetchDescriptor<Subcategory>(), context)
+        }
+        lookups.loadWholeTable(Tag.self, key: { $0.id }) { try fetchAllOrThrow(FetchDescriptor<Tag>(), context) }
+
+        // Las filas de la página, por tabla. `CashFlowLine` y `CashFlowOverride` no: los borra en cascada su plan, y esa
+        // cascada solo la ve un `fetch` (ver `ApplyPageLookups`).
+        for (table, ids) in idsByTable {
+            loadRows(table, ids: ids, into: lookups, context: context)
+        }
+
+        // Testigos de identidad, relojes por unidad y danglers de las filas de la página.
+        lookups.load(SyncIdentity.self, ids: pageIDs, key: { $0.syncID }) { chunk in
+            try fetchAllOrThrow(FetchDescriptor<SyncIdentity>(predicate: #Predicate { chunk.contains($0.syncID) }), context)
+        }
+        lookups.load(SyncUnitClock.self, ids: pageIDs, key: { $0.syncID }) { chunk in
+            try fetchAllOrThrow(FetchDescriptor<SyncUnitClock>(predicate: #Predicate { chunk.contains($0.syncID) }), context)
+        }
+        lookups.loadDanglers(rows: pageIDs) { chunk in
+            try fetchAllOrThrow(FetchDescriptor<SyncDanglingRef>(predicate: #Predicate { chunk.contains($0.rowSyncID) }), context)
+        }
+        return lookups
+    }
+
+    /// Lee por `IN` las filas `ids` de `table` en `lookups`. Sin caso: cuentas, categorías, subcategorías y etiquetas (van
+    /// enteras con `loadWholeTable`) y `CashFlowLine`/`CashFlowOverride` (los borra en cascada su plan): se buscan como
+    /// siempre. Lo comparten la página del apply y el pase de refs colgadas.
+    private static func loadRows(_ table: String, ids: [UUID], into lookups: ApplyPageLookups, context: ModelContext) {
+        switch table {
+        case transactionItem.table:
+            lookups.load(TransactionItem.self, ids: ids, key: { $0.syncID }) { chunk in
+                let keys = chunk.map { Optional($0) }
+                return try fetchAllOrThrow(FetchDescriptor<TransactionItem>(predicate: #Predicate { keys.contains($0.syncID) }), context)
+            }
+        case inboxDraft.table:
+            lookups.load(InboxDraft.self, ids: ids, key: { $0.syncID }) { chunk in
+                let keys = chunk.map { Optional($0) }
+                return try fetchAllOrThrow(FetchDescriptor<InboxDraft>(predicate: #Predicate { keys.contains($0.syncID) }), context)
+            }
+        case favoritePayment.table:
+            lookups.load(FavoritePayment.self, ids: ids, key: { $0.syncID }) { chunk in
+                let keys = chunk.map { Optional($0) }
+                return try fetchAllOrThrow(FetchDescriptor<FavoritePayment>(predicate: #Predicate { keys.contains($0.syncID) }), context)
+            }
+        case merchantMemory.table:
+            lookups.load(MerchantMemory.self, ids: ids, key: { $0.syncID }) { chunk in
+                let keys = chunk.map { Optional($0) }
+                return try fetchAllOrThrow(FetchDescriptor<MerchantMemory>(predicate: #Predicate { keys.contains($0.syncID) }), context)
+            }
+        case exchangeRate.table:
+            lookups.load(ExchangeRate.self, ids: ids, key: { $0.syncID }) { chunk in
+                let keys = chunk.map { Optional($0) }
+                return try fetchAllOrThrow(FetchDescriptor<ExchangeRate>(predicate: #Predicate { keys.contains($0.syncID) }), context)
+            }
+        case budget.table:
+            lookups.load(Budget.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<Budget>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        case scheduledPayment.table:
+            lookups.load(ScheduledPayment.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<ScheduledPayment>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        case notificationItem.table:
+            lookups.load(NotificationItem.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<NotificationItem>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        case cashFlowPlan.table:
+            lookups.load(CashFlowPlan.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<CashFlowPlan>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        case groupBridgePreference.table:
+            lookups.load(GroupBridgePreference.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<GroupBridgePreference>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        default:
+            break  // cuentas, categorías, subcategorías y etiquetas ya van enteras; el resto se busca como siempre.
+        }
+    }
+
+    /// Lee por LOTE lo que el pase final de refs colgadas (`CloudSyncEngine.reresolveDanglingRefs`) va a buscar de dos en dos
+    /// por dangler: la fila origen (un `IN` por tabla), los destinos que son filas de tablas grandes (movimientos, pagos
+    /// planificados, planes de flujo) y enteras las tablas pequeñas a las que apuntan las refs (cuentas, categorías,
+    /// subcategorías).
+    ///
+    /// Sin esto, el pase hacía dos lecturas sueltas por dangler, sin índice, en el hilo principal y al final de CADA ciclo de
+    /// la nube: 800 danglers sobre 4.000 movimientos eran 3,5 s en el simulador (YALA-IOS-13, 2026-11-20). Mismo contrato
+    /// que `prepareLookups`: una lectura por lote que falla deja la tabla sin cubrir y la búsqueda de esa fila va al `fetch`
+    /// de siempre, que lanza (`.unreadable`, el dangler se conserva). El pase solo fija relaciones y borra danglers, que
+    /// esta caché no guarda: lo que lee no cambia mientras vive.
+    static func prepareDanglerLookups(for danglers: [SyncDanglingRef], context: ModelContext) -> ApplyPageLookups {
+        let lookups = ApplyPageLookups(context: context)
+        guard !danglers.isEmpty else { return lookups }
+        // Enteras, solo las que algún dangler va a consultar: un dangler que nunca se resuelve no hace leer cuentas,
+        // categorías y subcategorías en cada ciclo si no apunta a ellas.
+        var whole: Set<DanglerWholeTable> = []
+        for dangler in danglers { whole.formUnion(danglerWholeTables(dangler)) }
+        if whole.contains(.account) {
+            lookups.loadWholeTable(Account.self, key: { $0.shortcutID }) { try fetchAllOrThrow(FetchDescriptor<Account>(), context) }
+        }
+        if whole.contains(.category) {
+            lookups.loadWholeTable(Category.self, key: { $0.syncID }) { try fetchAllOrThrow(FetchDescriptor<Category>(), context) }
+        }
+        if whole.contains(.subcategory) {
+            lookups.loadWholeTable(Subcategory.self, key: { $0.shortcutID }) {
+                try fetchAllOrThrow(FetchDescriptor<Subcategory>(), context)
+            }
+        }
+        var idsByTable: [String: [UUID]] = [:]
+        for dangler in danglers {
+            idsByTable[dangler.entityTable, default: []].append(dangler.rowSyncID)
+            if let targetTable = danglerTargetRowTable(dangler) {
+                idsByTable[targetTable, default: []].append(dangler.targetUUID)
+            }
+        }
+        for (table, ids) in idsByTable {
+            loadRows(table, ids: ids, into: lookups, context: context)
+        }
+        return lookups
+    }
+
+    enum DanglerWholeTable: Hashable { case account, category, subcategory }
+
+    /// Las tablas pequeñas, leídas enteras, que consulta la re-resolución de un dangler: la del destino de cada ref a
+    /// cuenta, categoría o subcategoría, y la de la fila origen cuando es una subcategoría. Espejo de las ramas de
+    /// `reresolveDanglerReadingStrictly`, como `danglerTargetRowTable`.
+    private static func danglerWholeTables(_ dangler: SyncDanglingRef) -> Set<DanglerWholeTable> {
+        switch (dangler.entityTable, dangler.column) {
+        case (subcategory.table, "category_ref"): return [.category, .subcategory]
+        case (_, "account_ref"), (_, "destination_account_ref"): return [.account]
+        case (_, "category_ref"), (_, "category_id"): return [.category]
+        case (_, "subcategory_ref"): return [.subcategory]
+        default: return []
+        }
+    }
+
+    /// La tabla del DESTINO de un dangler cuando el destino es una fila de las que se leen por `IN` (no una tabla que ya va
+    /// entera). Espejo de los destinos de `reresolveDanglerReadingStrictly`: un caso nuevo ahí con destino en otra tabla
+    /// grande se añade aquí, o su destino se sigue buscando fila a fila.
+    private static func danglerTargetRowTable(_ dangler: SyncDanglingRef) -> String? {
+        switch (dangler.entityTable, dangler.column) {
+        case (inboxDraft.table, "approved_transaction_ref"): return transactionItem.table
+        case (cashFlowLine.table, "scheduled_payment_ref"): return scheduledPayment.table
+        case (cashFlowLine.table, "plan_ref"): return cashFlowPlan.table
+        default: return nil  // cuentas, categorías y subcategorías van enteras; la línea del ajuste, como siempre (cascada)
+        }
+    }
+
     /// Tipos (nombre de clase) cuyas lecturas estrictas (`find*`, `fetchAllOrThrow` de los M2M, el registro
     /// `SyncDanglingRef`) y cuyo barrido `deleteLiveRows` LANZAN como si la base no se dejara leer. Vacío = nunca.
     /// SOLO tests (tickets `apply-overwrites-a-pending-local-write-without-its-guards` y
     /// `dangling-ref-repair-is-lost-when-its-row-cannot-be-read`).
     static var _testThrowOnFetchOf: Set<String> = []
+
+    /// Búsquedas de UNA fila que llegaron al almacén (`fetchFirstOrThrow`). Testigo de `SentryHangs2026Nov`: con las
+    /// búsquedas por lote, una página no hace una por delta. Solo lo leen y lo ponen a cero los tests.
+    static var _testSingleRowFetches = 0
+}
+
+/// Las refs de movimientos que el pase de refs colgadas resolvió, para asignarlas EN BLOQUE desde el lado de la lista
+/// (`Category.transactions`, `Subcategory.transactions`, `Account.transactions`).
+///
+/// Asignar `tx.category = c` una a una cuesta lo que mide la lista inversa de `c`: SwiftData la reescribe en cada asignación.
+/// Con una categoría de 3.200 movimientos eran ~3 ms por asignación en el simulador (200 asignaciones, 0,6 s); añadir los
+/// 200 de una vez a la lista, 0,009 s (YALA-IOS-13, 2026-11-20). El resultado es el mismo: SwiftData mantiene el otro lado.
+///
+/// Si el mismo movimiento recibe dos destinos para la misma columna (danglers duplicados, sin `.unique`), gana el último,
+/// como con la asignación suelta. Un movimiento que ya apunta a su destino no se vuelve a añadir.
+@MainActor
+final class DanglerRelationshipBatch {
+    private var category: [ObjectIdentifier: (row: TransactionItem, target: Category)] = [:]
+    private var subcategory: [ObjectIdentifier: (row: TransactionItem, target: Subcategory)] = [:]
+    private var account: [ObjectIdentifier: (row: TransactionItem, target: Account)] = [:]
+
+    func assign(_ row: TransactionItem, category target: Category) { category[ObjectIdentifier(row)] = (row, target) }
+    func assign(_ row: TransactionItem, subcategory target: Subcategory) { subcategory[ObjectIdentifier(row)] = (row, target) }
+    func assign(_ row: TransactionItem, account target: Account) { account[ObjectIdentifier(row)] = (row, target) }
+
+    /// Asignaciones hechas en bloque (las que no apuntaban ya a su destino) desde que el test lo puso a cero. Solo lo leen
+    /// y lo ponen a cero los tests.
+    static var _testBulkAssigned = 0
+
+    /// Asigna todo lo apuntado: una escritura de la lista por destino.
+    func flush() {
+        for (target, rows) in Self.byTarget(category.values.filter { $0.row.category !== $0.target }) {
+            target.transactions = (target.transactions ?? []) + rows
+            Self._testBulkAssigned += rows.count
+        }
+        for (target, rows) in Self.byTarget(subcategory.values.filter { $0.row.subcategory !== $0.target }) {
+            target.transactions = (target.transactions ?? []) + rows
+            Self._testBulkAssigned += rows.count
+        }
+        for (target, rows) in Self.byTarget(account.values.filter { $0.row.account !== $0.target }) {
+            target.transactions = (target.transactions ?? []) + rows
+            Self._testBulkAssigned += rows.count
+        }
+        category = [:]
+        subcategory = [:]
+        account = [:]
+    }
+
+    private static func byTarget<T: AnyObject>(
+        _ pairs: [(row: TransactionItem, target: T)]
+    ) -> [(T, [TransactionItem])] {
+        var order: [ObjectIdentifier] = []
+        var grouped: [ObjectIdentifier: (T, [TransactionItem])] = [:]
+        for pair in pairs {
+            let key = ObjectIdentifier(pair.target)
+            if grouped[key] == nil { order.append(key); grouped[key] = (pair.target, []) }
+            grouped[key]?.1.append(pair.row)
+        }
+        return order.compactMap { grouped[$0] }
+    }
 }
 
 /// Una lectura de la que depende el apply (búsqueda de fila, barrido) lanzó. El payload es el tipo, sin PII.
 enum EntityApplyFetchError: Error { case unreadable(String) }
+
+/// Lo que UNA página del apply tiene leído por lote (`EntityApplyMap.prepareLookups`). Contesta por las filas que CUBRE:
+/// las que pidió (aunque no existieran: «no está» también es respuesta) o, en una tabla leída entera, cualquiera. Lo que
+/// no cubre lo busca el llamador como siempre.
+///
+/// Se mantiene al día con lo que la propia página escribe: `noteInserted` (born-remote, testigo de identidad, dangler) y
+/// `noteDeleted` (tombstone). Lo que se escribe por otro camino se suelta con `forget`, y la siguiente búsqueda de esa
+/// fila vuelve al `fetch`. Una fila borrada no se devuelve (`isDeleted`). Los tipos que se borran en CASCADA
+/// (`CashFlowLine`, `CashFlowOverride`) no se cubren: esa propagación solo la ve un `fetch` del contexto.
+@MainActor
+final class ApplyPageLookups {
+    let context: ModelContext
+    /// Por tipo: filas por su clave. Varias por clave si el almacén las tiene repetidas (sin `.unique` por CloudKit).
+    private var rows: [ObjectIdentifier: [UUID: [any PersistentModel]]] = [:]
+    /// Por tipo: las claves que se pidieron y se leyeron. Una tabla entera las cubre todas (`wholeTables`).
+    private var covered: [ObjectIdentifier: Set<UUID>] = [:]
+    private var wholeTables: [ObjectIdentifier: [any PersistentModel]] = [:]
+    private var danglers: [DanglerKey: [SyncDanglingRef]] = [:]
+    private var danglerRows: Set<UUID> = []
+
+    private struct DanglerKey: Hashable { let row: UUID; let column: String }
+
+    /// Tamaño de cada `IN`: muy por debajo del límite de variables de SQLite.
+    nonisolated static let chunkSize = 400
+
+    /// Lecturas por lote hechas al preparar la página. Testigo de `SentryHangs2026Nov`: no depende de la página.
+    private(set) var batchReads = 0
+
+    init(context: ModelContext) { self.context = context }
+
+    // MARK: Carga
+
+    func loadWholeTable<M: PersistentModel>(_ type: M.Type, key: (M) -> UUID?, fetch: () throws -> [M]) {
+        let id = ObjectIdentifier(type)
+        do {
+            batchReads += 1
+            let models = try fetch()
+            var byKey: [UUID: [any PersistentModel]] = [:]
+            for model in models { if let k = key(model) { byKey[k, default: []].append(model) } }
+            rows[id] = byKey
+            wholeTables[id] = models
+        } catch {
+            forgetType(id)  // sin cubrir: la búsqueda de cada fila lanza como antes
+        }
+    }
+
+    func load<M: PersistentModel>(_ type: M.Type, ids: [UUID], key: (M) -> UUID?, fetch: ([UUID]) throws -> [M]) {
+        let id = ObjectIdentifier(type)
+        guard wholeTables[id] == nil, !ids.isEmpty else { return }
+        let unique = Array(Set(ids))
+        var byKey = rows[id] ?? [:]
+        do {
+            var start = 0
+            while start < unique.count {
+                let chunk = Array(unique[start..<min(start + Self.chunkSize, unique.count)])
+                batchReads += 1
+                for model in try fetch(chunk) { if let k = key(model) { byKey[k, default: []].append(model) } }
+                start += Self.chunkSize
+            }
+            rows[id] = byKey
+            covered[id, default: []].formUnion(unique)
+        } catch {
+            forgetType(id)
+        }
+    }
+
+    func loadDanglers(rows pageRows: [UUID], fetch: ([UUID]) throws -> [SyncDanglingRef]) {
+        let unique = Array(Set(pageRows))
+        var byKey: [DanglerKey: [SyncDanglingRef]] = [:]
+        do {
+            var start = 0
+            while start < unique.count {
+                let chunk = Array(unique[start..<min(start + Self.chunkSize, unique.count)])
+                batchReads += 1
+                for d in try fetch(chunk) { byKey[DanglerKey(row: d.rowSyncID, column: d.column), default: []].append(d) }
+                start += Self.chunkSize
+            }
+            danglers = byKey
+            danglerRows = Set(unique)
+        } catch {
+            danglers = [:]
+            danglerRows = []
+        }
+    }
+
+    // MARK: Consulta
+
+    /// `nil` = no cubierta (búscala como siempre); `.some(nil)` = leída y no está; `.some(m)` = la primera viva.
+    func lookup<M: PersistentModel>(_ type: M.Type, _ key: UUID) -> M?? {
+        let id = ObjectIdentifier(type)
+        guard wholeTables[id] != nil || covered[id]?.contains(key) == true else { return nil }
+        for model in rows[id]?[key] ?? [] {
+            if let typed = model as? M, !typed.isDeleted { return .some(typed) }
+        }
+        return .some(nil)
+    }
+
+    func wholeTable<M: PersistentModel>(_ type: M.Type) -> [M]? {
+        wholeTables[ObjectIdentifier(type)]?.compactMap { ($0 as? M).flatMap { $0.isDeleted ? nil : $0 } }
+    }
+
+    func dangler(row: UUID, column: String) -> SyncDanglingRef?? {
+        guard danglerRows.contains(row) else { return nil }
+        return .some(danglers[DanglerKey(row: row, column: column)]?.first { !$0.isDeleted })
+    }
+
+    // MARK: Lo que la página escribe
+
+    func noteInserted<M: PersistentModel>(_ model: M, key: UUID) {
+        let id = ObjectIdentifier(type(of: model))
+        guard wholeTables[id] != nil || covered[id]?.contains(key) == true else { return }
+        rows[id, default: [:]][key, default: []].append(model)
+        wholeTables[id]?.append(model)
+    }
+
+    /// Por IDENTIDAD, no por `isDeleted`: un objeto insertado y borrado en la misma página puede no decirlo.
+    func noteDeleted<M: PersistentModel>(_ model: M, key: UUID) {
+        let id = ObjectIdentifier(type(of: model))
+        rows[id]?[key]?.removeAll { ($0 as AnyObject) === model }
+        wholeTables[id]?.removeAll { ($0 as AnyObject) === model }
+    }
+
+    /// Una escritura de `key` por un camino que la página no sigue: la próxima búsqueda vuelve al `fetch`.
+    func forget<M: PersistentModel>(_ type: M.Type, key: UUID) {
+        let id = ObjectIdentifier(type)
+        if wholeTables[id] != nil { forgetType(id); return }
+        covered[id]?.remove(key)
+        rows[id]?[key] = nil
+    }
+
+    func noteDanglerInserted(_ dangler: SyncDanglingRef) {
+        guard danglerRows.contains(dangler.rowSyncID) else { return }
+        danglers[DanglerKey(row: dangler.rowSyncID, column: dangler.column), default: []].append(dangler)
+    }
+
+    func noteDanglerDeleted(_ dangler: SyncDanglingRef, row: UUID, column: String) {
+        danglers[DanglerKey(row: row, column: column)]?.removeAll { $0 === dangler }
+    }
+
+    private func forgetType(_ id: ObjectIdentifier) {
+        rows[id] = nil
+        covered[id] = nil
+        wholeTables[id] = nil
+    }
+}

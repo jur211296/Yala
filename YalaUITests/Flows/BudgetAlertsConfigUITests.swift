@@ -23,13 +23,12 @@ final class BudgetAlertsConfigUITests: XCTestCase {
     /// `[panel, statistics, planning]`, por índice para no acoplar al label) y
     /// abre el editor de un presupuesto nuevo (FAB de crear → BudgetEditorView).
     private func openNewBudgetEditor(_ app: XCUIApplication) {
-        let planningTab = app.tabBars.buttons.element(boundBy: 2)
+        let planningTab = app.tabEntry(.planning)
         XCTAssertTrue(planningTab.waitForExistence(timeout: 10), "No apareció el tab Planificación.")
         planningTab.tap()
 
-        let fab = app.buttons["budgets_create_button"]
-        XCTAssertTrue(fab.waitForExistence(timeout: 5), "No apareció budgets_create_button.")
-        fab.tap()
+        // «Nuevo presupuesto» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_button"])
 
         XCTAssertTrue(
             app.textFields["budget_name_field"].waitForExistence(timeout: 5),

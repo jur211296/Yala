@@ -141,6 +141,35 @@ nonisolated enum WelcomeAccountChoiceLogic {
         return ExistingAccountOrder(options: reordered, usedOnThisDevice: used)
     }
 
+    /// **«¡Hola de nuevo!» desde la puerta de Grupos** (recorrido de la bienvenida del 13-nov, E13; Jürgen: «Grupos no
+    /// tiene iCloud»). Quien llega por «¿Ya tienes una cuenta? Entra aquí» busca su cuenta de Yala, que es donde viven los
+    /// grupos: «Restaurar desde iCloud» no le lleva a ningún grupo, así que no se ofrece. Y tampoco la nota «La que
+    /// usaste en este dispositivo»: el faro que la pone dice con qué método se creó la cuenta PERSONAL de este Apple ID, no
+    /// con cuál entró este teléfono la última vez (con la última en Google, la nota salía bajo Apple). Sin entradas a una
+    /// cuenta visibles (el interruptor remoto apagado, o un XCUITest sin el opt-in) se queda lo que había: una puerta sin
+    /// ninguna opción no lleva a ninguna parte.
+    ///
+    /// Fuera de la puerta de Grupos, el orden del faro de siempre (`orderExistingOptions`).
+    static func existingChooserOrder(
+        _ options: [ExistingOption],
+        fromGroupsDoor: Bool,
+        beaconLinked: Bool,
+        beaconProvider: String?
+    ) -> ExistingAccountOrder {
+        guard fromGroupsDoor else {
+            return orderExistingOptions(options, beaconLinked: beaconLinked, beaconProvider: beaconProvider)
+        }
+        return ExistingAccountOrder(options: existingOptions(options, fromGroupsDoor: true), usedOnThisDevice: nil)
+    }
+
+    /// Las opciones de «¡Hola de nuevo!» según la puerta desde la que se llega (ver `existingChooserOrder`). La usa
+    /// también el bypass, para que el sub-chooser se salte con el mismo criterio con el que se pinta.
+    static func existingOptions(_ options: [ExistingOption], fromGroupsDoor: Bool) -> [ExistingOption] {
+        guard fromGroupsDoor else { return options }
+        let accounts = options.filter { $0 != .restoreICloud }
+        return accounts.isEmpty ? options : accounts
+    }
+
     /// Bypass del sub-chooser: con una sola opción visible se navega directo a ella.
     static func bypass<Option>(_ options: [Option]) -> Option? {
         options.count == 1 ? options.first : nil
@@ -242,8 +271,10 @@ nonisolated enum WelcomeAccountChoiceLogic {
 /// (`CloudBeacon.isCloudAccountLinked`) y el iCloud-KV de un móvil recién instalado llega cuando iOS
 /// quiere, por `didChangeExternallyNotification`. En esa ventana las dos señales dicen «no» por
 /// motivos distintos y el desenlace vuelve a ser `.notFound` con los datos intactos en el servidor.
-/// Es anterior a este ticket —el `.cloudPaused` del kill tenía el mismo hueco— y no se cierra aquí:
-/// ticket `restore-beacon-may-not-have-synced-yet-on-a-fresh-install`.
+/// Es anterior a este ticket —el `.cloudPaused` del kill tenía el mismo hueco—. **Desde el lote N3
+/// (2026-11-05) la pantalla lo repinta cuando el faro llega** (`afterLateBeacon`, ticket
+/// `restore-beacon-may-not-have-synced-yet-on-a-fresh-install`): el primer mensaje puede seguir siendo
+/// el equivocado durante esos segundos, y se corrige solo.
 ///
 /// **Deliberadamente NO sustituye a `.found`**: esto solo se consulta cuando la búsqueda no encontró
 /// nada. Un usuario de iCloud privado que además tenga el faro puesto (dos devices, dos modos) sigue
@@ -278,6 +309,28 @@ nonisolated enum WelcomeRestoreEmptyOutcome: Equatable {
         }
         guard cloudConfigKnown else { return .cloudUnverified }
         return .notFound
+    }
+
+    /// **Repintar cuando el faro llega TARDE** (card 14hc del lote N3, ticket
+    /// `restore-beacon-may-not-have-synced-yet-on-a-fresh-install`; decisión B de Jürgen del 2026-10-08: repintar al
+    /// llegar, sin alargar la espera de quien de verdad no tiene cuenta). En un móvil recién instalado el iCloud-KV llega
+    /// cuando iOS quiere, por `didChangeExternallyNotification`, y la búsqueda puede haber decidido antes con el faro en
+    /// blanco. Escuchan los dos desenlaces decididos SIN faro; `.cloudPaused` ya lo tiene.
+    static func listensForLateBeacon(_ outcome: WelcomeRestoreEmptyOutcome) -> Bool {
+        switch outcome {
+        case .notFound, .cloudUnverified: return true
+        case .cloudPaused: return false
+        }
+    }
+
+    /// El desenlace nuevo tras un cambio del iCloud-KV, o `nil` si no cambia nada. Se decide con la MISMA `resolve`:
+    /// solo el faro ha podido moverse, y la config y el kill se leen como estén en ese momento.
+    static func afterLateBeacon(current: WelcomeRestoreEmptyOutcome, beaconLinked: Bool, cloudConfigKnown: Bool,
+                                remoteCloudEnabled: Bool) -> WelcomeRestoreEmptyOutcome? {
+        guard listensForLateBeacon(current) else { return nil }
+        let next = resolve(beaconLinked: beaconLinked, cloudConfigKnown: cloudConfigKnown,
+                           remoteCloudEnabled: remoteCloudEnabled)
+        return next == current ? nil : next
     }
 }
 
@@ -448,10 +501,12 @@ enum WelcomeNewBranchRouter {
     /// pantallas tienen que leer la misma señal, o una encaminaría a Google y la otra marcaría Apple.
     static func existingOrder(
         beacon: CloudBeacon,
-        options: [WelcomeAccountChoiceLogic.ExistingOption]
+        options: [WelcomeAccountChoiceLogic.ExistingOption],
+        fromGroupsDoor: Bool = false
     ) -> WelcomeAccountChoiceLogic.ExistingAccountOrder {
-        WelcomeAccountChoiceLogic.orderExistingOptions(
+        WelcomeAccountChoiceLogic.existingChooserOrder(
             options,
+            fromGroupsDoor: fromGroupsDoor,
             beaconLinked: beacon.isCloudAccountLinked,
             beaconProvider: beacon.linkedProvider)
     }

@@ -311,6 +311,7 @@ final class GroupsMembershipClient {
     ///   join_group                   | SÍ               | ya-member → mismo member_key (idempotente)
     ///   approve_member               | SÍ               | status ya active → no-op server-side
     ///   remove_member                | SÍ               | ya removed → no-op / mismo estado
+    ///   reject_member                | SÍ               | ya no pendiente → changed:false sin escribir (g23)
     ///   leave_group                  | SÍ               | ya left → no-op / mismo estado
     ///   revoke_invite                | SÍ               | ya revocado → no-op
     ///   update_member_display_name   | SÍ               | last-write del mismo valor
@@ -326,7 +327,9 @@ final class GroupsMembershipClient {
     ///   record_groups_consent        | SÍ               | PK (user_id, text_version) + ON CONFLICT DO NOTHING
     ///                                |                  | → un ack perdido post-COMMIT no duplica ni re-fecha
     ///   groups_consent_state         | SÍ               | lectura pura
-    private static let neverRetryTransient: Set<String> = ["create_group", "create_group_invite"]
+    ///   create_person_group          | NUNCA            | como create_group (Compartido lote 3, g38_01): la zona
+    ///                                |                  | repetida da yala_group_exists; one-shot user-facing.
+    private static let neverRetryTransient: Set<String> = ["create_group", "create_person_group", "create_group_invite"]
 
     /// Envuelve `call` con retry SOLO de `.transient` ([R5]): delays fijos `[1s, 3s]` (3 intentos máx).
     /// JAMÁS reintenta `sessionExpired`/`permanentRejected`/`channelDisabled`/los `yala_*` mapeados/
@@ -488,7 +491,7 @@ final class GroupsMembershipClient {
         }
     }
 
-    // MARK: - Métodos tipados (13)
+    // MARK: - Métodos tipados (14)
 
     func createGroup(
         groupID: String,
@@ -513,6 +516,30 @@ final class GroupsMembershipClient {
             "p_simplify_debts": simplifyDebts,
             "p_show_debts_in_single_currency": showDebtsInSingleCurrency,
             "p_members_can_invite": membersCanInvite,
+        ])
+        return try decode(CreateGroupResult.self, from: data)
+    }
+
+    /// Compartido lote 3 (g38_01): crea una persona —un grupo de dos con `is_person`— con su sitio reservado
+    /// (`personMemberKey`, sin cuenta hasta que la persona abra el enlace). Va por `callWithRetry` → `call`, que pone el
+    /// header de App Attest como al resto: lo fija `CompartidoAltaPersonaTransporteTests`.
+    func createPersonGroup(
+        groupID: String,
+        name: String,
+        currencyCode: String,
+        iconName: String,
+        colorHex: String,
+        displayName: String,
+        personMemberKey: String
+    ) async throws -> CreateGroupResult {
+        let data = try await callWithRetry(fn: "create_person_group", args: [
+            "p_group_id": groupID,
+            "p_name": name,
+            "p_currency_code": currencyCode,
+            "p_icon_name": iconName,
+            "p_color_hex": colorHex,
+            "p_display_name": displayName,
+            "p_person_member_key": personMemberKey,
         ])
         return try decode(CreateGroupResult.self, from: data)
     }
@@ -548,6 +575,17 @@ final class GroupsMembershipClient {
 
     func removeMember(groupID: String, memberKey: String) async throws -> MemberActionResult {
         let data = try await callWithRetry(fn: "remove_member", args: [
+            "p_group_id": groupID, "p_member_key": memberKey,
+        ])
+        return try decode(MemberActionResult.self, from: data)
+    }
+
+    /// `reject_member` (g23, lote «Cuenta y gateway 2.3»): rechaza la solicitud SOLO si sigue pendiente en el servidor.
+    /// Si otro admin ya la aprobó, no escribe nada y devuelve el estado que tiene (`active`) con `changed: false`; la
+    /// respuesta tiene la forma de `remove_member` más ese campo, que aquí no hace falta leer: decide `status`. Pasa por
+    /// `callWithRetry` como los demás, así que lleva la cabecera de App Attest del `call` común.
+    func rejectMember(groupID: String, memberKey: String) async throws -> MemberActionResult {
+        let data = try await callWithRetry(fn: "reject_member", args: [
             "p_group_id": groupID, "p_member_key": memberKey,
         ])
         return try decode(MemberActionResult.self, from: data)

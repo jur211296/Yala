@@ -1,0 +1,21 @@
+muestras con fillBalanceBuckets 536
+  536 <deduplicated_symbol>
+  536 specialized static TrendDataProcessor.fillBalanceBuckets
+  536 static TrendDataProcessor.processTrendData
+  536 PanelViewModel.calculateTrendData
+  536 PanelViewModel.performCalculationInStages
+  536 PanelViewModel.finishRecalculation
+  536 closure #1 in PanelViewModel.scheduleRecalculation
+  536 completeTaskWithClosure
+  385 0x19c72848c
+  358 PanelViewModel.calculatePeriodComparisonWidget
+  228 0x19c719b70
+  178 _swift_getKeyPath
+  149 specialized _walkKeyPathPattern<A>
+  131 _resolveKeyPathGenericArgReference
+  130 swift_getTypeByMangledNameInEnvironment
+  115 swift_getTypeByMangledName
+   99 _getKeyPathClassAndInstanceSizeFromPattern
+   93 0x19c723c3c
+   82 0x19c72374c
+   81 swift_dynamicCast

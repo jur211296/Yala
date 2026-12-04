@@ -18,16 +18,19 @@ struct GroupsContainerView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
     @Environment(\.openURL) private var openURL
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.scenePhase) private var scenePhase
     /// Size class de la VENTANA (se lee fuera del split: dentro, la columna de lista es compacta). Decide si el grupo
     /// abierto va en la columna de detalle o empujado.
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// La pestaña está a la vista (`MainTabView`): la intro que espera al primer tirón no sale con otra pestaña delante.
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     // MARK: - State
 
     @State private var viewModel = GroupsViewModel()
+    /// Lo que tenía el mundo al irse la app: volver solo recarga si cambió (`FrescuraAlVolver`, lote 1 de eficiencia).
+    @State private var frescura = FrescuraAlVolver()
     /// El «+» flotante, solo cuando el scroll se lleva los botones de arriba (card kzhe).
     @State private var showFloatingActions = false
     /// La primera carga llegó en el `onAppear` de la pestaña, sin que el indicador se pintara: no se funde (card hsqm).
@@ -39,6 +42,9 @@ struct GroupsContainerView: View {
     /// Sube al cerrar la tarjeta de avisos: el contenedor la anima a ella y a lo que sube detrás (card C2).
     @State private var notificationsCardDismissals = 0
     @State private var showGroupsOnboarding = false
+    /// Card zkyg: la intro se aplazó al primer tirón de Grupos de esta entrada. Solo entonces se vuelve a decidir tras
+    /// el tirón: sin esta marca, una intro aplazada con la X volvía a salir en cuanto el tirón terminaba.
+    @State private var groupsOnboardingAwaitsPull = false
     // D2 (§3.3.3): banner one-shot de re-entrada tras "Cerrar sesión de grupos". Se arma con
     // `GroupsSignOutBannerMarker` (in-session, sobrevive el relaunch), se lee en la primera aparición del
     // tab (el `onAppear` no re-lee si ya está visible) y se quema en el `onAppear` del banner real.
@@ -60,6 +66,17 @@ struct GroupsContainerView: View {
     /// Payload del composer "Nuevo gasto": captura los grupos elegibles AL MOMENTO del tap.
     /// Evita que un `loadData()` remoto entre el tap y la presentación deje el sheet en blanco.
     @State private var expenseComposerPayload: ExpenseComposerPayload?
+    /// Voz y Foto de arriba: repartir un recibo con IA (2026-11-14).
+    @State private var receiptRequest: GroupReceiptRequest?
+    /// «Dividir una boleta» sin grupo (maqueta 1A, 26-nov-2026).
+    @State private var showDividirBoleta = false
+    /// Compartido (lote 1, 26-nov-2026): el chip elegido, «Grupos» o «Personas», y el pliegue de las liquidadas.
+    @State private var compartidoChip: CompartidoChip = .groups
+    /// Compartido (lote 2): la persona abierta desde su tarjeta.
+    @State private var openedPerson: CompartidoPersonasLogic.Person?
+    /// Compartido lote 3: dar de alta a una persona («Añadir persona», «¿Con quién?») y lo que sigue al crearla.
+    @State private var personFlow = CompartidoPersonFlowState()
+    @State private var showsSettledPeople = false
     /// El veredicto de App Attest de ESTE teléfono, y **solo el veredicto**. Es un `@State` porque
     /// `GroupsAttestStreakStore.isTerminal()` lee `UserDefaults` —que no repinta ninguna vista— y además depende
     /// del RELOJ: una racha de ayer se vuelve terminal sin que nadie escriba nada. Se recalcula en los CINCO
@@ -84,6 +101,9 @@ struct GroupsContainerView: View {
     /// L12-10 · el grupo que el formulario acaba de crear, apuntado ANTES de que la hoja se cierre. Al cerrarse pasa a
     /// `groupReadyToInvite` (encadenado por su `onDismiss`: dos hojas del mismo ancla a la vez no se presentan).
     @State private var groupAwaitingInviteSheet: SplitGroup?
+    /// Encargo del 17-nov · lo respondido en el asistente de «Nuevo grupo». Vive aquí, en quien presenta la hoja, y se
+    /// vuelve a empezar cada vez que se abre: el contenido de la hoja puede rehacerse y perder su `@State`.
+    @State private var newGroupWizard = AsistenteGrupoEstado()
     @State private var groupReadyToInvite: SplitGroup?
     #if DEBUG
     @State private var didPresentUITestCreatedSheet = false
@@ -118,13 +138,25 @@ struct GroupsContainerView: View {
                         // (`.identity`): el título grande vive en el scroll de la lista, y fundirla lo fundiría con ella.
                         .transition(.loadingPlaceholder)
                         .zIndex(1)
+                } else if viewModel.activeGroups.isEmpty && viewModel.archivedGroups.isEmpty && showsFullEmptyView {
+                    // Compartido lote 3 (maqueta v2, punto 6): sin grupos, la vista completa desde el primer día —chips,
+                    // fila de captura y un vacío por chip—. La cuenta se pide al crear, no al entrar.
+                    compartidoEmptyFullView
+                        .transition(.identity)
                 } else if viewModel.activeGroups.isEmpty && viewModel.archivedGroups.isEmpty {
                     // L12-2: la tarjeta con los pasos es más alta que el estado vacío de antes; con el texto grande o en
                     // un SE no cabe sin desplazarse. Cuando cabe, queda centrada y sin scroll.
                     GeometryReader { proxy in
                         ScrollView {
-                            emptyState(standardAccessibilityID: "groups_empty_state", hasArchivedGroups: false)
-                                .frame(minHeight: proxy.size.height)
+                            VStack(spacing: DS.Spacing.xl) {
+                                emptyState(standardAccessibilityID: "groups_empty_state", hasArchivedGroups: false)
+                                // «Dividir una boleta» no pide grupo ni cuenta: también sin grupos (QA guiado de la 2.3
+                                // build 13, 30-nov-2026; en Free era la única entrada).
+                                DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
+                                    .frame(maxWidth: DS.Adaptive.readableWidth)
+                                    .padding(.horizontal, DS.Spacing.lg)
+                            }
+                            .frame(minHeight: proxy.size.height)
                         }
                         .scrollBounceBehavior(.basedOnSize)
                     }
@@ -133,6 +165,9 @@ struct GroupsContainerView: View {
                     // Only archived groups exist
                     VStack(spacing: DS.Spacing.xl) {
                         emptyState(standardAccessibilityID: nil, hasArchivedGroups: true)
+                        DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
+                            .frame(maxWidth: DS.Adaptive.readableWidth)
+                            .padding(.horizontal, DS.Spacing.lg)
                         if let archived = viewModel.archivedSummary {
                             ArchivedDebtLine(summary: archived)
                                 .padding(.horizontal, DS.Spacing.lg)
@@ -164,6 +199,10 @@ struct GroupsContainerView: View {
                             // La acción principal arriba, bajo el resumen, como en el Panel; el flotante solo al bajar
                             // (card kzhe).
                             topActions
+
+                            // «Dividir una boleta» bajo la fila (maqueta 1A, 26-nov-2026): sin elegir grupo, con nombres
+                            // al vuelo.
+                            DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
 
                             // Nudge banner
                             if let nudge = NudgeService.shared.currentNudge, showNudgeBanner {
@@ -213,17 +252,7 @@ struct GroupsContainerView: View {
                             // venza descarta la fila, cancela ese task y `recordDismissed(...,
                             // autoDismissed: true)` no llega a correr: el aviso deja de retirarse
                             // solo y puede reaparecer. Eager, su reloj sigue siendo un reloj.
-                            LazyVStack(spacing: DS.Spacing.lg) {
-                                // Group cards
-                                ForEach(viewModel.activeGroups, id: \.id) { group in
-                                    groupCardRow(group: group)
-                                }
-
-                                // Archived groups
-                                if !viewModel.archivedGroups.isEmpty {
-                                    archivedGroupsSection
-                                }
-                            }
+                            chipContent
                         }
                         .padding(.top, DS.Spacing.sm)
                         .padding(.bottom, DS.Spacing.safeBottom)
@@ -236,6 +265,9 @@ struct GroupsContainerView: View {
                         .animation(reduceMotion ? nil : DS.Animation.appear, value: notificationsCardDismissals)
                     }
                     .scrollViewGlassEdges()
+                    // Compartido (lote 1, 26-nov-2026): los chips «Grupos | Personas» bajo el título grande, como los de
+                    // Planificación. Solo con la lista: sin grupos la pestaña sigue con su tarjeta de pasos.
+                    .navigationChipsInset { CompartidoChipsBar(selection: $compartidoChip) }
                     // Sin buscador propio (Jürgen, 2026-10-30): la búsqueda vive en la pestaña Buscar. Tampoco hay cajón
                     // en la barra, así que no vuelve el salto del resumen al entrar (el alto del cajón que se plegaba,
                     // PR #703). Lo fija `GroupsSearchDrawerWiringTests`.
@@ -286,6 +318,11 @@ struct GroupsContainerView: View {
             .navigationBarTitleDisplayMode(.large)
             .prefersToolbarItemsInVerticalBar()
             .toolbar {
+                // «Nuevo grupo» sale de la fila de arriba a la barra (Jürgen, 2026-11-14): la fila queda como la de
+                // personal. El + flotante lo sigue ofreciendo.
+                // Compartido: en el chip Personas, «Añadir persona» ocupa ese sitio.
+                ToolbarItem(placement: .topBarTrailing) { primaryToolbarButton }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
                         isPresentingGroupsSettings = true
@@ -310,7 +347,15 @@ struct GroupsContainerView: View {
                 viewModel.loadData()
                 presentCreatedGroupInviteIfPending()
             }) {
-                GroupFormView(group: nil, onCreated: { receiveCreatedGroup($0) })
+                // Encargo del 17-nov · crear abre el asistente por pasos; «Usar formulario» cambia a este formulario en la
+                // misma hoja, con lo respondido (por el entorno). Los dos avisan del grupo creado igual.
+                NuevoGrupoHoja(
+                    estado: newGroupWizard,
+                    alCrear: { receiveCreatedGroup($0) },
+                    alCerrar: { viewModel.showCreateGroup = false }
+                ) {
+                    GroupFormView(group: nil, onCreated: { receiveCreatedGroup($0) })
+                }
             }
             // L12-8 · los avisos de grupo se piden DENTRO de esta hoja (y de «Ya estás en «X»»), con su porqué: ya no hay
             // alerta suelta en la lista al aparecer el primer grupo.
@@ -326,10 +371,39 @@ struct GroupsContainerView: View {
                     memberNameLookup: { viewModel.memberNameLookup(for: $0) },
                     memberCount: { viewModel.memberCount(for: $0) },
                     notice: payload.notice,
+                    receiptSplit: payload.receiptSplit,
                     onSave: { viewModel.loadData() }
                 )
                 .yalaSheetDetents([.large])
             }
+            .sheet(isPresented: $showDividirBoleta) {
+                // En Yala completo se puede registrar mi parte; en «solo grupos», solo ver y compartir.
+                DividirBoletaFlowView(
+                    currencyCode: appPreferences.defaultCurrencyCode.rawValue,
+                    allowsRegistering: !sessionState.isGroupsFocusedShell,
+                    onFinished: {}
+                )
+            }
+            .groupReceiptSplitFlow(
+                request: $receiptRequest,
+                activeMembers: { viewModel.activeMembers(for: $0) },
+                memberCount: { viewModel.memberCount(for: $0) },
+                onReady: { group, template in
+                    expenseComposerPayload = ExpenseComposerPayload(groups: [group], initialGroup: group, receiptSplit: template)
+                },
+                onManualEntry: { group in
+                    expenseComposerPayload = ExpenseComposerPayload(groups: [group], initialGroup: group, receiptSplit: nil)
+                }
+            )
+            .modifier(CompartidoPersonFlowPresentations(
+                flow: personFlow,
+                knownGroups: viewModel.eligibleGroupsForExpense(),
+                memberCount: { viewModel.memberCount(for: $0) },
+                onCreate: { name, purpose in Task { await createPerson(name, then: purpose) } },
+                onPick: { group, purpose in continueAfterPerson(group, purpose) },
+                onInviteReady: { groupReadyToInvite = $0 }))
+            .onChange(of: sessionRevision) { _, _ in resumePendingPerson() }
+            .onChange(of: consentRevision) { _, _ in resumePendingPerson() }
             .navigationDestination(item: $viewModel.selectedGroup) { group in
                 // En ventana ancha el grupo va en la columna de detalle, junto a la lista y sin tapar la barra de
                 // navigación; en compacta, empujado como siempre.
@@ -344,6 +418,8 @@ struct GroupsContainerView: View {
                 // 2026-10-12). La identidad del grupo hace de cada grupo una vista nueva, como en Registros.
                 .id(group.persistentModelID)
             }
+            .compartidoPersonDestination(
+                person: $openedPerson, isWide: horizontalSizeClass == .regular, onClosed: { viewModel.loadData() })
             .onChange(of: viewModel.selectedGroup) { _, newValue in
                 // Al volver del detalle (pop → nil) refrescamos la lista, igual que el
                 // antiguo onDismiss del fullScreenCover.
@@ -356,6 +432,9 @@ struct GroupsContainerView: View {
                 // salía vacío ~0,15 s la primera vez que se entraba tras abrir la app. Solo esa animación: una
                 // transacción sin animaciones viajaba a los `onChange` que presentan la hoja de invitar o empujan el
                 // grupo pendiente (review del 2026-11-02). La carga tardía sigue fundiéndose.
+                #if DEBUG
+                CompartidoUITestSeed.plantIfRequested(context: modelContext)
+                #endif
                 let hadLoaded = viewModel.hasLoadedOnce
                 viewModel.setContext(modelContext)
                 if GroupsFirstLoadLogic.arrivedWithoutWaiting(
@@ -398,19 +477,20 @@ struct GroupsContainerView: View {
                     GroupsSyncClient.shared.startIfEligible(context: modelContext, trigger: "groups-tab")
                 }
                 // Traer cambios remotos de grupos al entrar al tab (el engine no auto-fetchea sin
-                // push; debounced + gateado por quiescencia dentro de syncNow), luego recarga.
+                // push; debounced + gateado por quiescencia dentro de syncNow), luego recarga. Card zkyg: después, la intro
+                // que esperaba a los grupos de la cuenta se decide, con la pestaña a la vista.
                 Task {
                     await viewModel.refreshFromCloud(force: false)
                     refreshAttestTerminalNotice()
+                    if groupsOnboardingAwaitsPull, isRootPageShown { evaluateGroupsOnboarding(afterFirstPull: true) }
                 }
                 refreshAttestTerminalNotice()
             }
             .groupsOnboardingSheet(
                 isPresented: $showGroupsOnboarding,
-                onPersistFlag: {
-                    seedSystemGroupCategoriesIfNeeded(in: modelContext)
-                    appPreferences.hasShownGroupsOnboarding = true
-                },
+                onPersistFlag: { markGroupsOnboardingSeen() },
+                // La X aplaza una vez y la segunda la da por vista (Jürgen, 2026-11-06, opción B).
+                onClose: { closeGroupsOnboardingWithX() },
                 // A1 (D-A7): el CTA de sign-in del cierre reusa el MISMO camino que el del
                 // empty state — un solo productor de `.presentGroupsSignIn`.
                 onRequestSignIn: { requestGroupsSignIn() }
@@ -419,20 +499,7 @@ struct GroupsContainerView: View {
                 showNudgeBanner = false
                 viewModel.cancelRecalculation()
             }
-            .onChange(of: scenePhase) { _, newPhase in
-                switch newPhase {
-                case .background, .inactive:
-                    viewModel.setBackground(true)
-                case .active:
-                    guard UIApplication.shared.applicationState == .active else { return }
-                    viewModel.setBackground(false)
-                    viewModel.reloadAndRecalculate()
-                    // Volver de background es el salto de reloj que hace terminal a una racha de ayer.
-                    refreshAttestTerminalNotice()
-                @unknown default:
-                    break
-                }
-            }
+            .onChange(of: scenePhase) { _, newPhase in handleScenePhase(newPhase) }
             .onChange(of: sessionState.dataVersion) {
                 // Sync remoto: debounced para coalescer ráfagas de cambios de CloudKit.
                 viewModel.reloadAndRecalculate()
@@ -562,14 +629,8 @@ struct GroupsContainerView: View {
         // ni al conectar la cuenta.
         let _ = consentRevision
         let _ = sessionRevision
-        let kind = GroupsEmptyStateLogic.decide(
-            flagOn: CloudSyncFlags.groupsBackendEnabled,
-            hasSeenEducational: hasSeenGroupsEducational,
-            hadSessionEver: GroupsSessionHistoryMarker.hadSessionEver(),
-            hasSession: CloudAuthService.shared.hasSession,
-            isConsented: GroupsConsentState.isAccepted,
-            hasAssociatedAccount: GroupsAccountAssociation.shared.hasAssociation
-        )
+        // Una sola decisión del vacío, compartida con la vista completa de Compartido (lote 3).
+        let kind = currentEmptyKind
         // L12-2: los cinco estados comparten la tarjeta; los del camino hacia el primer grupo marcan su paso.
         let card = GroupsEmptyStepsLogic.card(
             for: kind,
@@ -704,7 +765,7 @@ struct GroupsContainerView: View {
         }
     }
 
-    private func evaluateGroupsOnboarding() {
+    private func evaluateGroupsOnboarding(afterFirstPull: Bool = false) {
         #if DEBUG
         // F1c: en uitest no montar el onboarding informativo del tab (interceptaría taps).
         //
@@ -716,15 +777,36 @@ struct GroupsContainerView: View {
         // que ningún test existente cambia de comportamiento.
         if UITestHooks.isActive && !UITestHooks.groupsEducativo { return }
         #endif
+        // Card zkyg: quien ya tiene grupos no ve la intro; si aún pueden estar bajando, se decide tras el primer tirón.
+        let hasGroups = !viewModel.activeGroups.isEmpty || !viewModel.archivedGroups.isEmpty
+        groupsOnboardingAwaitsPull = !afterFirstPull && GroupsOnboardingLogic.decidesAfterFirstPull(
+            hasGroups: hasGroups,
+            channelCanBringGroups: CloudSyncFlags.groupsBackendEnabled && CloudAuthService.shared.hasSession)
+        if groupsOnboardingAwaitsPull { return }
         let shouldShow = GroupsOnboardingLogic.shouldShow(
             hasSeenEducational: hasSeenGroupsEducational,
             // Un formulario pedido (la rama de la bienvenida, L13-8 «Crear grupo», L12-11) cuenta como un destino
             // pendiente igual que un deeplink: el educativo es una hoja del mismo anchor y se lo comería.
             hasPendingGroupDeeplink: navigation.pendingGroupID != nil || navigation.pendingNewGroupForm
-                || navigation.pendingExpenseAfterNewGroup
+                || navigation.pendingExpenseAfterNewGroup,
+            hasGroups: hasGroups
         )
         if shouldShow {
             showGroupsOnboarding = true
+        }
+    }
+
+    private func markGroupsOnboardingSeen() {
+        seedSystemGroupCategoriesIfNeeded(in: modelContext)
+        appPreferences.hasShownGroupsOnboarding = true
+    }
+
+    private func closeGroupsOnboardingWithX() {
+        switch GroupsOnboardingLogic.closeOutcome(alreadyPostponed: appPreferences.groupsOnboardingPostponedOnce) {
+        case .postponeOnce:
+            appPreferences.groupsOnboardingPostponedOnce = true
+        case .markSeen:
+            markGroupsOnboardingSeen()
         }
     }
 
@@ -809,7 +891,14 @@ struct GroupsContainerView: View {
                 return
             }
         }
-        guard let initial = wantedGroup ?? eligibles.first else { return }
+        // Compartido lote 3: «Apuntarlo con una persona» de la hoja del + sin grupos llega aquí sin nadie elegible. Con
+        // la lista ya cargada y nada pendiente de aprobar, «¿Con quién?» en vez de esperar a un grupo que no va a llegar.
+        if wantedGroup == nil, eligibles.isEmpty, viewModel.hasLoadedOnce {
+            navigation.pendingNewGroupExpense = false
+            personFlow.ask(.newExpense)
+            return
+        }
+        guard let initial = wantedGroup ?? lastUsedOrFirst(of: eligibles) else { return }
         navigation.pendingNewGroupExpense = false
         navigation.pendingNewGroupExpenseGroupID = nil
         expenseComposerPayload = ExpenseComposerPayload(groups: eligibles, initialGroup: initial)
@@ -896,6 +985,194 @@ struct GroupsContainerView: View {
         }
     }
 
+    // MARK: - Compartido (lote 1)
+
+    /// Lo que va debajo de la fila de captura según el chip: la lista de grupos de siempre o la de Personas. Fuera del
+    /// `body` por el presupuesto del type-checker del CI (`swiftui-ds.md`).
+    @ViewBuilder
+    private var chipContent: some View {
+        if shownCompartidoChip == .people {
+            // Lo de arriba igual en los dos chips; debajo, una tarjeta por persona.
+            CompartidoPeopleList(people: viewModel.compartidoPeople, showsSettled: $showsSettledPeople,
+                                 onOpen: { openedPerson = $0 })
+        } else {
+            // LazyVStack sólo alrededor de las TARJETAS (ver el comentario de arriba, en el `body`).
+            LazyVStack(spacing: DS.Spacing.lg) {
+                ForEach(viewModel.listedActiveGroups, id: \.id) { group in
+                    groupCardRow(group: group)
+                }
+                if !viewModel.listedArchivedGroups.isEmpty {
+                    archivedGroupsSection
+                }
+            }
+        }
+    }
+
+    /// El primer botón de la barra: «Nuevo grupo» en Grupos, «Añadir persona» en Personas.
+    @ViewBuilder
+    private var primaryToolbarButton: some View {
+        if shownCompartidoChip == .people {
+            Button {
+                addPerson()
+            } label: {
+                Label(L10n.Compartido.addPerson, systemImage: "person.badge.plus")
+            }
+            .accessibilityIdentifier("compartido_toolbar_add_person")
+        } else {
+            Button {
+                Task { await requestCreateGroup() }
+            } label: {
+                Label(L10n.Groups.newGroup, systemImage: "person.2.badge.plus")
+            }
+            .accessibilityIdentifier("groups_toolbar_new_group")
+        }
+    }
+
+    /// El chip que se ve: los chips solo están con la lista de grupos; sin ella (cargando, sin grupos o solo archivados)
+    /// la pestaña es la de hoy y se porta como el chip Grupos.
+    private var shownCompartidoChip: CompartidoChip {
+        CompartidoChipLogic.shown(
+            selected: compartidoChip, hasLoaded: viewModel.hasLoadedOnce,
+            hasActiveGroups: !viewModel.activeGroups.isEmpty || showsFullEmptyView)
+    }
+
+    /// «Añadir persona» (lote 3): el nombre y, al crearla, la hoja de invitar con su texto de persona.
+    private func addPerson() {
+        personFlow.showAddPerson = true
+    }
+
+    // MARK: - Compartido (lote 3): persona nueva y entrada sin grupo
+
+    /// La vista completa sin grupos: lo decide `CompartidoEntradaLogic` con el mismo estado que la tarjeta de pasos.
+    private var showsFullEmptyView: Bool {
+        let _ = consentRevision
+        let _ = sessionRevision
+        return CompartidoEntradaLogic.showsFullView(
+            kind: currentEmptyKind,
+            flagOn: CloudSyncFlags.groupsBackendEnabled,
+            joinOnTheWay: GroupsJoinOnTheWayLogic.showsOnTheWay(phase: GroupJoinIntentTracker.shared.phase))
+    }
+
+    private var currentEmptyKind: GroupsEmptyStateLogic.Kind {
+        GroupsEmptyStateLogic.decide(
+            flagOn: CloudSyncFlags.groupsBackendEnabled,
+            hasSeenEducational: hasSeenGroupsEducational,
+            hadSessionEver: GroupsSessionHistoryMarker.hadSessionEver(),
+            hasSession: CloudAuthService.shared.hasSession,
+            isConsented: GroupsConsentState.isAccepted,
+            hasAssociatedAccount: GroupsAccountAssociation.shared.hasAssociation
+        )
+    }
+
+    /// Sin grupos ni personas: chips, la fila de captura de siempre y el vacío del chip elegido (maqueta v2, punto 6).
+    private var compartidoEmptyFullView: some View {
+        ScrollView {
+            VStack(spacing: DS.Spacing.xxl) {
+                GroupQuickActionsRow(identifierPrefix: "groups", onNewExpense: startNewExpense, onReceipt: startReceiptSplit)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // Bajo la fila, como con grupos (maqueta 1A): sin grupos no salía, y en Free era la única entrada (QA
+                // guiado de la 2.3 build 13, 30-nov-2026).
+                DividirBoletaEntryButton(identifier: "groups_dividir_boleta") { showDividirBoleta = true }
+                if compartidoChip == .people {
+                    CompartidoEmptyChipCard(
+                        systemImage: "person.fill", tint: .incomeFill,
+                        title: L10n.Compartido.emptyPeopleTitle, message: L10n.Compartido.emptyPeopleMessage,
+                        actionTitle: L10n.Compartido.emptyPeopleAction, actionIdentifier: "compartido_empty_people_action",
+                        action: startNewExpense)
+                } else {
+                    let kind = currentEmptyKind
+                    CompartidoEmptyChipCard(
+                        systemImage: "person.2.fill", tint: .electricIndigo,
+                        title: L10n.Compartido.emptyGroupsTitle, message: L10n.Compartido.emptyGroupsMessage,
+                        actionTitle: L10n.Compartido.emptyGroupsAction,
+                        actionIdentifier: CompartidoEntradaLogic.groupsCardIdentifier(kind: kind),
+                        action: { emptyGroupsAction(kind: kind) })
+                    #if DEBUG
+                    // Seam de la card nve0 (como en la tarjeta de pasos): el reloj de la sesión que llega tarde arranca
+                    // con «Crea tu cuenta» delante.
+                    .onAppear { if kind == .createAccount { CloudAuthService.shared.armUITestDelayedFakeSession() } }
+                    #endif
+                }
+            }
+            .padding(.top, DS.Spacing.sm)
+            .padding(.bottom, DS.Spacing.safeBottom)
+        }
+        .scrollViewGlassEdges()
+        .navigationChipsInset { CompartidoChipsBar(selection: $compartidoChip) }
+        .accessibilityIdentifier("compartido_empty_full")
+    }
+
+    /// «Crear grupo» del vacío: el mismo camino que «Nuevo grupo» (cuenta y consentimiento si faltan); sin haber visto
+    /// nunca qué es un grupo, primero eso, como la tarjeta de antes.
+    private func emptyGroupsAction(kind: GroupsEmptyStateLogic.Kind) {
+        if kind == .needsEducational {
+            showGroupsOnboarding = true
+        } else {
+            Task { await requestCreateGroup() }
+        }
+    }
+
+    /// Da de alta a la persona. Con la cuenta y el consentimiento ya, la crea; si falta algo, lo pide (las mismas hojas
+    /// que «Nuevo grupo») y la crea al volver (`resumePendingPerson`). Si dice que no, no se guarda nada.
+    private func createPerson(_ name: String, then purpose: CompartidoPersonFlowState.Purpose) async {
+        if !SwiftDataConfiguration.isUITesting {
+            await RemoteConfigClient.shared.refreshIfDue(force: true)
+        }
+        switch CompartidoPersonaAltaLogic.route(
+            flagOn: CloudSyncFlags.groupsBackendEnabled,
+            hasSession: CloudAuthService.shared.hasSession,
+            consentAccepted: GroupsConsentState.isAccepted
+        ) {
+        case .backend:
+            personFlow.pendingAfterIdentity = nil
+            personFlow.isCreating = true
+            defer { personFlow.isCreating = false }
+            do {
+                let person = try await CompartidoPersonaAlta.crear(
+                    nombre: name, moneda: appPreferences.defaultCurrencyCode.rawValue, contexto: modelContext)
+                viewModel.loadData()
+                DS.Haptic.success()
+                if !personFlow.deferIfSheetOpen(person, purpose: purpose) { continueAfterPerson(person, purpose) }
+            } catch {
+                #if DEBUG
+                print("GroupsContainerView: Error creating person: \(error)")
+                #endif
+                DS.Haptic.error()
+                personFlow.errorMessage = GroupActionErrorLogic.message(for: error)
+            }
+        case .channelOff:
+            DS.Haptic.error()
+            personFlow.showAddPerson = false
+            showChannelOffAlert = true
+        case .needsConsent:
+            personFlow.waitForIdentity(name: name, purpose: purpose)
+            requestGroupsConsent()
+        case .needsSignIn:
+            personFlow.waitForIdentity(name: name, purpose: purpose)
+            requestGroupsSignIn()
+        }
+    }
+
+    /// Al volver de crear la cuenta o aceptar el consentimiento, la persona que se estaba añadiendo (si no caducó).
+    private func resumePendingPerson() {
+        guard let pending = personFlow.takePendingIfFresh() else { return }
+        Task { await createPerson(pending.name, then: pending.purpose) }
+    }
+
+    /// Lo que sigue a tener a la persona: invitarla, o el gasto (Nuevo gasto, Voz, Foto o Yala IA) con ella.
+    private func continueAfterPerson(_ person: SplitGroup, _ purpose: CompartidoPersonFlowState.Purpose) {
+        switch purpose {
+        case .invite:
+            groupReadyToInvite = person
+        case .newExpense:
+            var eligibles = viewModel.eligibleGroupsForExpense()
+            if !eligibles.contains(where: { $0.id == person.id }) { eligibles.append(person) }
+            expenseComposerPayload = ExpenseComposerPayload(groups: eligibles, initialGroup: person)
+        case .receipt(let source):
+            receiptRequest = GroupReceiptRequest(groups: [person], preselected: person, source: source)
+        }
+    }
+
     // MARK: - Archived Groups
 
     private var archivedGroupsSection: some View {
@@ -909,7 +1186,7 @@ struct GroupsContainerView: View {
                         .foregroundStyle(.secondary)
                     Text(viewModel.showArchived
                          ? L10n.Groups.Settings.hideArchived
-                         : L10n.Groups.Settings.showArchivedCount(viewModel.archivedGroups.count))
+                         : L10n.Groups.Settings.showArchivedCount(viewModel.listedArchivedGroups.count))
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
                         // En seco: fundido, «Ocultar archivados» quedaría encima de «Mostrar archivados (N)».
@@ -920,7 +1197,7 @@ struct GroupsContainerView: View {
             .buttonStyle(.plain)
 
             if viewModel.showArchived {
-                ForEach(viewModel.archivedGroups, id: \.id) { group in
+                ForEach(viewModel.listedArchivedGroups, id: \.id) { group in
                     groupCardRow(group: group)
                         .opacity(0.6)
                 }
@@ -1092,6 +1369,47 @@ struct GroupsContainerView: View {
         }
     }
 
+    // MARK: - Vuelta a primer plano (lote 1 de eficiencia)
+
+    /// Irse pone el freno y apunta la firma; volver solo recarga si algo cambió mientras la app estaba fuera (un guardado
+    /// —también las páginas que baja la nube de Grupos sin subir `dataVersion`—, `dataVersion`, el día, o un recálculo que
+    /// el freno cortó). Oculta no calcula: su `onAppear` carga al volver a la pestaña. Antes cada vuelta recargaba todos
+    /// los grupos con sus gastos, repartos y liquidaciones.
+    private func handleScenePhase(_ newPhase: ScenePhase) {
+        switch newPhase {
+        case .background, .inactive:
+            frescura.alIrse(currentFirma())
+            viewModel.setBackground(true)
+        case .active:
+            VueltaAPrimerPlano.alVolver(
+                "grupos",
+                paginaVisible: isRootPageShown,
+                // Volver de background es el salto de reloj que hace terminal a una racha de ayer: el aviso se relee
+                // siempre, también con la pestaña oculta.
+                soltarFreno: {
+                    viewModel.setBackground(false)
+                    refreshAttestTerminalNotice()
+                },
+                comprobar: {
+                    let reload = frescura.alVolverVisible(
+                        ahora: currentFirma(),
+                        trabajoSinTerminar: viewModel.hasUnfinishedRecalculation,
+                        cambiosSinGuardar: modelContext.hasChanges)
+                    if reload { viewModel.reloadAndRecalculate() }
+                },
+                // Su `onAppear` ya carga siempre al volver a la pestaña: no hace falta apuntar nada, solo soltar la firma.
+                alQuedarOculta: { frescura = FrescuraAlVolver() }
+            )
+        @unknown default:
+            break
+        }
+    }
+
+    private func currentFirma() -> FirmaAlVolver {
+        FirmaAlVolver.tomar(
+            dataVersion: sessionState.dataVersion, storeSaves: StoreSaveCounter.shared.count, now: .now, calendar: .current)
+    }
+
     /// ¿Se enseña el aviso? El veredicto viene del `@State` —es lo único que no se puede leer reactivamente— y las
     /// otras tres condiciones se leen AQUÍ, vivas, para que el body las vuelva a mirar cada vez que se re-evalúa.
     ///
@@ -1154,8 +1472,10 @@ struct GroupsContainerView: View {
             consentAccepted: GroupsConsentState.isAccepted
         ) {
         case .backend:
-            // El anchor de ESTA vista abre el form; la creación la resuelve `GroupFormView.saveAsync`.
+            // El anchor de ESTA vista abre el asistente (o, con «Usar formulario», el form); la creación la resuelven
+            // `AsistenteGrupoView.crear` y `GroupFormView.saveAsync`.
             navigation.pendingCreateGroupAfterIdentity = false
+            newGroupWizard.empezar(moneda: appPreferences.defaultCurrencyCode)
             viewModel.showCreateGroup = true
         case .channelOff:
             // El copy que YA existe para este hecho, el de la puerta del Welcome (`welcome.groups.channelOff*`):
@@ -1195,32 +1515,14 @@ struct GroupsContainerView: View {
 
     // MARK: - Acciones de arriba (card kzhe)
 
-    /// Bajo el resumen. Con algún grupo donde apuntar, «Nuevo gasto» es la principal —es lo que más se hace aquí— y
-    /// «Nuevo grupo» va al lado en tarjeta; sin ninguno, solo «Nuevo grupo». Las mismas dos acciones que el flotante.
+    /// Bajo el resumen, la fila de personal (Jürgen, 2026-11-14): «Nuevo gasto», Voz, Foto y Yala IA. «Nuevo grupo» vive
+    /// en la barra de arriba; sin grupo donde apuntar, la fila es solo «Nuevo grupo», como antes.
+    @ViewBuilder
     private var topActions: some View {
-        let canAddExpense = !viewModel.eligibleGroupsForExpense().isEmpty
-        // A tamaños de accesibilidad las dos no caben a lo ancho y salían «Nu…» y «N…» (pase de estrés 2.2, card ysol):
-        // una debajo de otra. `AnyLayout` para que cambiar el tamaño de texto no cambie su identidad.
-        let layout = dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
-        return layout {
-            if canAddExpense {
-                TopPrimaryActionPill(
-                    title: L10n.Groups.Expense.newExpense,
-                    systemImage: "square.and.pencil",
-                    accessibilityIdentifier: "groups_action_new_expense",
-                    action: startNewExpense
-                )
-            }
-            TopPrimaryActionPill(
-                title: L10n.Groups.newGroup,
-                systemImage: "person.2.fill",
-                isPrimary: !canAddExpense,
-                accessibilityIdentifier: "groups_action_new_group"
-            ) {
-                Task { await requestCreateGroup() }
-            }
+        // Compartido lote 3: la fila de captura siempre, también sin grupo donde apuntar: «Nuevo gasto» pregunta
+        // «¿Con quién?» y deja escribir un nombre. «Nuevo grupo» sigue en la barra de arriba.
+        Group {
+            GroupQuickActionsRow(identifierPrefix: "groups", onNewExpense: startNewExpense, onReceipt: startReceiptSplit)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         // Sin margen propio (card rj3b, 2026-10-28): el del scroll ya lo pone; con los dos, «Nuevo gasto» y «Nuevo grupo»
@@ -1231,9 +1533,33 @@ struct GroupsContainerView: View {
     /// «Nuevo gasto», de arriba o del flotante: el composer con los grupos donde se puede apuntar.
     private func startNewExpense() {
         let eligibles = viewModel.eligibleGroupsForExpense()
-        if let first = eligibles.first {
-            expenseComposerPayload = ExpenseComposerPayload(groups: eligibles, initialGroup: first)
+        // Compartido lote 3: sin nadie con quien apuntar, «¿Con quién?» primero (con «Escribir un nombre»).
+        if CompartidoEntradaLogic.start(eligibleCount: eligibles.count) == .askWho {
+            personFlow.ask(.newExpense)
+            return
         }
+        if let initial = lastUsedOrFirst(of: eligibles) {
+            expenseComposerPayload = ExpenseComposerPayload(groups: eligibles, initialGroup: initial)
+        }
+    }
+
+    /// Voz o Foto de arriba: con un solo grupo elegible, directo a él; con varios, «¿En qué grupo?» con el último marcado.
+    private func startReceiptSplit(_ source: GroupReceiptEntryKind) {
+        let eligibles = viewModel.eligibleGroupsForExpense()
+        if CompartidoEntradaLogic.start(eligibleCount: eligibles.count) == .askWho {
+            personFlow.ask(.receipt(source))
+            return
+        }
+        guard let initial = lastUsedOrFirst(of: eligibles) else { return }
+        receiptRequest = GroupReceiptRequest(groups: eligibles, preselected: initial, source: source)
+    }
+
+    /// «Nuevo gasto» abre en el último grupo donde se apuntó un gasto; si ya no admite gastos, en el primero
+    /// (decisión 39 de 2.3, F3).
+    private func lastUsedOrFirst(of eligibles: [SplitGroup]) -> SplitGroup? {
+        let id = LastExpenseGroupMark.initialGroupID(
+            eligibleIDs: eligibles.map(\.id), lastID: LastExpenseGroupMark.lastGroupID())
+        return eligibles.first { $0.id == id }
     }
 
     // MARK: - FAB
@@ -1303,6 +1629,8 @@ private struct ExpenseComposerPayload: Identifiable {
     let initialGroup: SplitGroup
     /// L13-8 · aviso arriba del gasto («Ahora apunta el gasto») cuando se abre justo después de crear el grupo.
     var notice: String? = nil
+    /// El reparto que trae Voz o Foto: Nuevo gasto abre relleno.
+    var receiptSplit: GroupExpensePrefillTemplate? = nil
 }
 
 /// Card nve0 · los dos avisos que re-deciden el estado vacío: el consentimiento que cambia en disco y la sesión que entra o

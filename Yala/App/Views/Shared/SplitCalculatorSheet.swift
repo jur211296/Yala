@@ -81,6 +81,9 @@ struct SplitCalculatorSheet: View {
     }
 
     @FocusState private var focusedField: CalcField?
+    /// El cursor del campo de monto que tiene el foco: al reformatear con la coma de miles se recoloca
+    /// (`AmountInputHelper.reformatKeepingCaret`). Uno para todos: solo un campo escribe a la vez.
+    @State private var amountSelection: TextSelection?
 
     private enum CalcField: Hashable {
         case totalAmount
@@ -320,7 +323,7 @@ struct SplitCalculatorSheet: View {
                         .background(
                             Capsule().fill(
                                 fieldState.percentageText == "\(value)"
-                                    ? Color.hotPink
+                                    ? Color.emphasisPinkFill  // con blanco encima: 5,16:1 (hotPink daba 3,77)
                                     : Color.secondary.opacity(0.1)
                             )
                         )
@@ -363,18 +366,26 @@ struct SplitCalculatorSheet: View {
                             .font(DS.Typography.largeTitle)
                             .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
                     }
-                    TextField("", text: text)
+                    TextField("", text: text,
+                              selection: isAmount && focusedField == field ? $amountSelection : .constant(nil))
                         .font(DS.Typography.largeTitle)
                         .keyboardType(isAmount ? .decimalPad : .numberPad)
                         .multilineTextAlignment(.trailing)
                         .focused($focusedField, equals: field)
+                        .onChange(of: focusedField == field) { _, isFocused in
+                            if isFocused && isAmount { amountSelection = nil }
+                        }
                         .onChange(of: text.wrappedValue) { _, newValue in
-                            let filtered = isAmount
-                                ? AmountInputHelper.filterAmountInput(newValue)
-                                : AmountInputHelper.filterIntegerInput(newValue)
-                            if filtered != newValue {
-                                text.wrappedValue = filtered
+                            guard isAmount else {
+                                let filtered = AmountInputHelper.filterIntegerInput(newValue)
+                                if filtered != newValue { text.wrappedValue = filtered }
+                                return
                             }
+                            // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                            guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                newValue, selection: focusedField == field ? amountSelection : nil) else { return }
+                            text.wrappedValue = reformatted.text
+                            if focusedField == field { amountSelection = reformatted.selection }
                         }
                 }
 

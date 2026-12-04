@@ -1,0 +1,13 @@
+Novedades desde la build 2.3 (15):
+• Temas: con el iPhone en claro, elegir «Sistema» ya no deja el texto en blanco; la hoja se lee sin cerrarla.
+• Dividir una boleta: la propina o el servicio que pides («suma 10 % de propina» o «+ Propina») ya no da el aviso de que el total no cuadra. Si un plato se leyó mal, el aviso sigue saliendo.
+• Gasto de grupo desde un recibo: lo que dices «entre todos» se reparte entre todas las personas del grupo, no solo entre las que nombraste.
+• Grupos: si Yala te pide volver a abrirla a mitad de la entrada, al reabrir sigue con Google sola y respeta «Solo crear mi cuenta».
+
+Qué probar primero:
+Nada obligatorio en el teléfono: los cuatro arreglos y los flujos principales (entrar con Google, Grupos, Dividir una boleta, Nuevo registro, pagos planificados, Yala IA y Temas) ya pasaron en el iPhone 14 de pruebas.
+Solo mira, para darnos tu visto bueno de diseño:
+1. Planificación › Pagos planificados: los logos de suscripción en la lista, la línea de tiempo y el calendario. ¿Falta algún servicio?
+2. Nuevo registro › escribe en la descripción: ¿las sugerencias son las que esperas? Al tocar una pone también la categoría y la cuenta.
+3. Estadísticas › Resumen › Detalle, debajo de «Suscripciones»: ¿te gusta la tarjeta de gastos hormiga?
+Si algo falla, envía una captura desde TestFlight.

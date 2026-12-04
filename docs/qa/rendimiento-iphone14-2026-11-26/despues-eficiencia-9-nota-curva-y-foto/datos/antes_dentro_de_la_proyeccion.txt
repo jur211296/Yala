@@ -1,0 +1,21 @@
+muestras con ProyeccionFoto.resultado 110
+  110 specialized static ProjectedFlowBuilder.build
+  110 WidgetDataCache.ProyeccionFoto.resultado
+  110 closure #12 in static WidgetDataCache.buildSnapshot
+  110 partial apply for closure #12 in static WidgetDataCache.buildSnapshot
+  110 static WidgetDataCache.rebuildPendingInStages
+  110 <deduplicated_symbol>
+  110 completeTaskWithClosure
+   57 specialized static ProjectedFlowBuilder.othersRemaining
+   48 0x19c72848c
+   47 specialized static FlujoMotorMes.detectar
+   31 static FlujoMotorMes.calcular
+   29 specialized static ProjectedFlowBuilder.scheduledOccurrences
+   23 specialized static ProjectedFlowBuilder.futureDatedFlows
+   19 0x19c719b70
+   16 0x19c723c3c
+   16 static FlujoProyeccionInteligente.detectar
+   14 0x19c72374c
+   13 _swift_getKeyPath
+   12 bool swift::RefCounts<swift::RefCountBitsT<
+   12 swift_arrayDestroy

@@ -72,6 +72,8 @@ struct TrendsTabView: View {
     @State private var cashFlowByAccount: [PersistentIdentifier: CashFlowSummary] = [:]
     @State private var cashFlowByCurrency: [String: CashFlowSummary] = [:]
     @State private var cashFlowViewType: CashFlowViewType = .total
+    /// Lo que eligió `calculateCashFlowData` para «Entradas y salidas» (`cashFlowGrouping`).
+    @State private var cashFlowGroupingChoice: TrendGrouping = .day
     /// «Ver el mes anterior» encendido: la tarjeta de saldo superpone la curva punteada del período anterior (UX 2.2 ·
     /// L11-10). Apagado por defecto: la tarjeta enseña lo de siempre.
     @State private var showsPreviousPeriod = false
@@ -96,6 +98,9 @@ struct TrendsTabView: View {
     @State private var previousCashFlowByCurrency: [String: CashFlowSummary] = [:]
 
     @State private var weekdaySpending: [WeekdaySpending] = []
+    /// El primer registro de la persona, sin filtros: la tarjeta del día espera cuatro semanas de historia (F1 de la
+    /// decisión 27 de 2.3). Sale del mismo cálculo que `weekdaySpending` y viaja en el snapshot.
+    @State private var firstRecordDate: Date?
 
     // Custom period picker state
     @State private var showCustomPeriodPicker: Bool = false
@@ -103,6 +108,8 @@ struct TrendsTabView: View {
     // Debounce task for cashflow + period comparison recalculation.
     // Coalesces rapid onChange bursts (filter changes, bulk transaction inserts).
     @State private var recalcTask: Task<Void, Never>?
+    /// Las tarjetas ya tienen su primer cálculo; hasta entonces, esqueleto (G1 de la decisión 28).
+    @State private var cardsCalculated = false
 
     // Trend Insight Card (F4)
     @State private var showUpgradeSheet = false
@@ -147,6 +154,7 @@ struct TrendsTabView: View {
         ScrollViewReader { scrollProxy in
         ScrollView(.vertical, showsIndicators: false) {
             VStack(spacing: DS.Spacing.md) {
+                StatsGuideSlot()
                 heroSummary
                 // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
                 StatsQuickActionsSlot()
@@ -163,14 +171,21 @@ struct TrendsTabView: View {
                     // En ancha, todas las tarjetas en pares: con comparación [Tendencia | Comparación] como antes;
                     // sin ella, la tendencia ya no va sola a todo lo ancho, sino al lado del flujo de efectivo
                     // (ticket `ipad-and-duo-panel-and-statistics-use-the-width`).
-                    PairedCardsStack(rowSpacing: DS.Spacing.xl) {
-                        chartsLayout
-                        cashFlowWidget
-                            .id(StatisticsDeepLink.Focus.inAndOut)
-                        weekdayChartSection
-                        trendInsightCard            // mueve al final: cierre narrativo
+                    // Hasta el primer cálculo de la página, el esqueleto en el sitio de las tarjetas: sin él se veían vacías.
+                    Group {
+                        if cardsCalculated {
+                            PairedCardsStack(rowSpacing: DS.Spacing.xl) {
+                                chartsLayout
+                                cashFlowWidget
+                                    .id(StatisticsDeepLink.Focus.inAndOut)
+                                weekdayChartSection
+                                trendInsightCard            // mueve al final: cierre narrativo
+                            }
+                            .frame(maxWidth: .infinity)
+                        } else {
+                            StatisticsCardsSkeleton()
+                        }
                     }
-                    .frame(maxWidth: .infinity)
                     // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
                     // por encima de los dos (mismo margen que `RecordsTabView`).
                     .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
@@ -182,12 +197,14 @@ struct TrendsTabView: View {
         }
         .scrollViewGlassEdges()
         .onAppear {
-            // Initial computation must be synchronous so the first render shows real data
-            // rather than empty placeholders. Subsequent updates go through the debounce.
-            calculateCashFlowData()
-            calculatePeriodComparisonData()
-            calculateWeekdayData()
-            trendsAIContextVersion &+= 1
+            // Volver a la pestaña con lo mismo de antes (datos, período, filtros) enseña las tarjetas que ya se
+            // calcularon, sin repetir el cálculo (`StatisticsPageMemory`, encargo de fluidez del 24-nov-2026): cada vuelta
+            // a Tendencias costaba ~1,4 s de hilo principal en el iPhone 14 y trababa el primer scroll.
+            guard !restoreCardsFromMemory() else { return }
+            // G1 de la decisión 28: el primer cálculo ya no va aquí. Con diez años tardaba 1,4 s en el iPhone 14, y con
+            // la página montándose debajo (`StagedTabPages`) el chip no cambiaba hasta terminar. Ahora la página se
+            // enseña en el acto, con el esqueleto en sus tarjetas, y las cifras llegan una vuelta después.
+            scheduleTrendsRecalc(debounceMs: 30)
         }
         .onDisappear { recalcTask?.cancel() }
         .modifier(TrendsAIAutoTrigger(trendsAI: trendsAI, version: trendsAIContextVersion, request: makeTrendsAIAutoRequest))
@@ -233,137 +250,25 @@ struct TrendsTabView: View {
         return (start, end)
     }
 
-    // MARK: - Hero Summary (el del Panel: `HeroHeader`, compartido con las otras pestañas)
+    // MARK: - Hero Summary (el compartido de Estadísticas: `StatsHeroView`)
 
-    @ViewBuilder
+    /// «Tu dinero hoy» con la métrica Saldo; con Ingresos o Gastos, ese lado del período. Debajo, ingresos y gastos.
     private var heroSummary: some View {
         let summary = insightsViewModel.insightData?.periodSummary
-        let txCount = summary?.transactionCount ?? 0
-        let hasRecords = txCount > 0
-
-        HeroHeader {
-            // Qué es la cifra. Sigue a la métrica: `heroKPIValue` devuelve uno
-            // de tres números, así que el rótulo no puede ser fijo.
-            if hasRecords, summary != nil {
-                HeroHeaderLabel(text: StatsHeroCaptionLogic.trends(metric: trendsViewModel.selectedMetric).text)
-                    .accessibilityIdentifier("stats_hero_caption")
-            }
-        } period: {
+        let hasRecords = (summary?.transactionCount ?? 0) > 0
+        let expensesOnly = sessionState.isExpensesOnlyMode
+        return StatsHeroView(
+            caption: StatsHeroCaptionLogic.trends(metric: trendsViewModel.selectedMetric),
+            sideFigure: hasRecords ? summary.map {
+                StatsMoneyTodayLogic.Figure(value: heroKPIValue(for: $0), isApproximate: heroKPIIsApproximate(for: $0))
+            } : nil,
+            flow: summary.map { StatsHeroFlow($0) },
+            expensesOnlyVariation: expensesOnly && hasRecords ? .some(summary?.expenseVariation) : nil,
+            money: StatsHeroMoneySource(accounts: accounts, transactions: allTransactions, dataGeneration: dataGeneration),
+            currencyCode: defaultCurrencyCode,
+            verticalPadding: summaryVerticalPadding
+        ) {
             StatisticsPeriodControl(onCustomTapped: { showCustomPeriodPicker = true })
-        } content: {
-            if hasRecords, let summary {
-                // KPI period-specific (matches Insights hero). Card interno + chart
-                // preservan running balance — el hero refleja el agregado del período.
-                AmountText(
-                    value: heroKPIValue(for: summary),
-                    currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.panelHeroAmount, secondaryFont: DS.Typography.panelHeroAmountSecondary,
-                    isEstimate: heroKPIIsApproximate(for: summary),
-                    animatesValue: true
-                )
-
-                // En «Solo gastos» la fila de entradas y salidas repetía la cifra grande: queda su variación, con la
-                // lectura del Panel (decisión A de Jürgen del 2026-10-26).
-                if sessionState.isExpensesOnlyMode {
-                    ExpensesOnlyHeroVariation(variation: summary.expenseVariation)
-                } else {
-                    incomeExpenseChips(summary)
-                }
-            }
-
-            // La frase compara el BALANCE. En «Solo gastos» es el gasto en negativo y gastar más se leía «por debajo ·
-            // Ánimo»: fuera (decisión A de Jürgen del 2026-10-26); la variación ya la dice el chip.
-            if !sessionState.isExpensesOnlyMode, let summary, let text = heroVariationSubtitle(for: summary) {
-                Text(text)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        // Sin margen lateral propio: el del scroll ya pone el eje izquierdo del resto de la pantalla.
-        .heroVerticalPadding(summaryVerticalPadding)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// Subtitle motivacional específico de Trends — describe la variación del
-    /// balance del período (no del metric activo). 4 ramas: onset / stable /
-    /// up / down. `previousPeriodLabel` viene con prefix "vs " hardcoded en
-    /// `PreviousPeriodHelper.formatComparisonText`; lo strippeamos porque las
-    /// keys L10n ya incluyen "vs %@" en su forma natural por idioma.
-    private func heroVariationSubtitle(for summary: PeriodSummary) -> String? {
-        guard summary.transactionCount > 0 else { return nil }
-
-        let prev = strippedComparisonLabel(summary.previousPeriodLabel)
-
-        guard let variation = summary.balanceVariation else {
-            // «Todo el tiempo» no tiene con qué compararse y tampoco es «tu primer período»: lleva la línea del Resumen,
-            // el recuento de movimientos (auditoría UX 2.2 · lote 11 · B1).
-            if trendsViewModel.detailPeriod == .allTime {
-                switch RecordsMotivationalLogic.subtitle(forCount: summary.transactionCount) {
-                case .one: return L10n.Stats.Insights.motivationalOne
-                case .many(let n): return L10n.Stats.Insights.motivationalMany(n)
-                case nil: return nil
-                }
-            }
-            // Sin período previo comparable (primer mes, etc.).
-            return L10n.Stats.Trends.heroOnset
-        }
-
-        if abs(variation) < 5 {
-            return L10n.Stats.Trends.heroStable
-        }
-
-        let percent = Int(abs(variation).rounded())
-        return variation > 0
-            ? L10n.Stats.Trends.heroVarUp(percent, prev)
-            : L10n.Stats.Trends.heroVarDown(percent, prev)
-    }
-
-    @ViewBuilder
-    private func incomeExpenseChips(_ summary: PeriodSummary) -> some View {
-        // Con texto de accesibilidad entradas y salidas van en dos líneas (decisión A de Jürgen del
-        // 2026-10-12, `stats-hero-detail-row-truncates-at-accessibility-text`): en una sola, la cifra
-        // de salidas se quedaba en «……» y el chip de variación salía cortado contra el borde. Cada
-        // chip baja además bajo su cifra (`AmountWithChipStack`). A tamaño normal las dos piezas pintan
-        // el mismo `HStack` de siempre; es el molde del hero del Panel y de Registros.
-        AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
-            if !sessionState.isExpensesOnlyMode {
-                AmountWithChipStack {
-                    Image(systemName: "arrow.up.right")
-                        .font(DS.Typography.labelSmall)
-                        .foregroundStyle(Color.incomeGraph)
-                        .accessibilityHidden(true)
-                    AmountText(
-                        value: summary.totalIncome,
-                        currencyCode: defaultCurrencyCode,
-                        font: DS.Typography.subheadline, secondaryFont: DS.Typography.captionSmall,
-                        tint: .secondary,
-                        isEstimate: summary.incomeAmountsAreApproximate
-                    )
-                } chip: {
-                    if appPreferences.showVariations {
-                        VariationChip(variation: summary.incomeVariation, size: .small, isExpenseContext: false)
-                    }
-                }
-            }
-
-            AmountWithChipStack {
-                Image(systemName: "arrow.down.right")
-                    .font(DS.Typography.labelSmall)
-                    .foregroundStyle(Color.expenseGraph)
-                    .accessibilityHidden(true)
-                AmountText(
-                    value: summary.totalExpense,
-                    currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.subheadline, secondaryFont: DS.Typography.captionSmall,
-                    tint: .secondary,
-                    isEstimate: summary.expenseAmountsAreApproximate
-                )
-            } chip: {
-                if appPreferences.showVariations {
-                    VariationChip(variation: summary.expenseVariation, size: .small, isExpenseContext: true)
-                }
-            }
         }
     }
 
@@ -414,6 +319,33 @@ struct TrendsTabView: View {
         showsPreviousPeriod && canShowPreviousPeriod && hasComparisonData
     }
 
+    /// «Ver proyectado» tiene algo que enseñar: el período tiene días por delante (respuesta 3A).
+    private var canShowProjection: Bool {
+        trendsViewModel.projection != nil
+    }
+
+    /// La proyección se dibuja: encendida (preferencia compartida con el Panel), disponible y sin la curva del período
+    /// anterior encima (respuesta 8A: son excluyentes).
+    private var isShowingProjection: Bool {
+        appPreferences.showsProjectedFlow && canShowProjection && !isShowingPreviousPeriod
+    }
+
+    /// La curva real que se pinta: con la proyección, cortada en hoy (los movimientos con fecha futura van en la línea
+    /// punteada, respuesta 7A).
+    private var displayedTrendPoints: [BarPoint] {
+        guard isShowingProjection else { return trendsViewModel.trendPoints }
+        return ProjectedFlowCalculator.pointsUpToToday(
+            trendsViewModel.trendPoints, today: .now, grouping: trendsViewModel.trendGrouping, calendar: .current
+        )
+    }
+
+    private var displayedRawTrendPoints: [BarPoint] {
+        guard isShowingProjection else { return trendsViewModel.rawTrendPoints }
+        return ProjectedFlowCalculator.pointsUpToToday(
+            trendsViewModel.rawTrendPoints, today: .now, grouping: trendsViewModel.trendGrouping, calendar: .current
+        )
+    }
+
     /// Check if there's trend data to display
     private var hasTrendData: Bool {
         !trendsViewModel.trendPoints.isEmpty
@@ -439,6 +371,20 @@ struct TrendsTabView: View {
                 }
             }
 
+            // Decisión 29 de la revisión 2.3 (A): el mismo selector que Resumen y Distribución, que dice contra qué
+            // compara. Hasta ese día Tendencias no tenía ninguno y su comparación cambiaba sin avisar al elegir en otra
+            // pestaña. Sin `dataEnd`: compara hasta hoy, como las otras dos.
+            if canShowPreviousPeriod {
+                ComparisonModeSelector(
+                    period: trendsViewModel.detailPeriod,
+                    customRange: sessionState.customDateRange
+                )
+                // Medido en XCUITest (2 de 3 corridas, iOS 27.2): aquí el toque cambiaba la comparación —la tarjeta y
+                // la cifra de arriba pasaban al año anterior— y los chips y la frase se quedaban en «el mes anterior».
+                // Atado al modo, el selector se rehace con cada cambio. Causa sin aislar.
+                .id(sessionState.comparisonMode)
+            }
+
             chartCardBody
                 .panelCard()
         }
@@ -450,70 +396,32 @@ struct TrendsTabView: View {
             // Header interno:
             //   left: trendType.displayName + KPI(.headline) + "vs S/ X" inline
             //   right: VariationChip(.medium) + "vs Abr 26" caption
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Text(trendsViewModel.selectedMetric.displayName)
-                            .font(DS.Typography.subheadlineEmphasized)
-                            .foregroundStyle(.thPrimaryText)
-
-                        WidgetInfoButton(kind: .trend)
-                    }
-
-                    if hasTrendData {
-                        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                            AmountText(
-                                value: currentKPIValue,
-                                currencyCode: defaultCurrencyCode,
-                                font: DS.Typography.headline
-                            )
-
-                            if appPreferences.showVariations
-                                && trendsViewModel.detailPeriod != .allTime
-                                && !kpiIsLiveBalance,
-                               let prevTotal = previousPeriodTotal {
-                                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
-                                    Text(L10n.Common.vs)
-                                        .font(DS.Typography.caption)
-                                        .foregroundStyle(.thSecondaryText)
-                                    AmountText(
-                                        value: prevTotal,
-                                        currencyCode: defaultCurrencyCode,
-                                        font: DS.Typography.caption,
-                                        tint: .secondary
-                                    )
-                                }
-                            }
-                        }
-                    }
+            // Con texto de accesibilidad la cifra va sola a todo lo ancho y la variación debajo: al lado, el saldo se
+            // cortaba («S/ 7…70»). A tamaño normal, la fila de siempre.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    chartCardKPIBlock(stacked: true)
+                    chartCardVariationBlock(alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(alignment: .top) {
+                    chartCardKPIBlock(stacked: false)
 
-                Spacer()
+                    Spacer()
 
-                if hasTrendData,
-                   appPreferences.showVariations
-                    && trendsViewModel.detailPeriod != .allTime {
-                    VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
-                        VariationChip(
-                            currentAmount: currentPeriodTotal,
-                            previousAmount: previousPeriodTotal,
-                            size: .medium,
-                            showNAWhenNil: true,
-                            isExpenseContext: trendsViewModel.selectedMetric == .expense
-                        )
-
-                        Text(comparisonPeriodText)
-                            .font(DS.Typography.captionSmall)
-                            .foregroundStyle(.thSecondaryText)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .accessibilityElement(children: .combine)
+                    chartCardVariationBlock(alignment: .trailing)
                 }
             }
 
-            if hasTrendData, canShowPreviousPeriod {
-                showPreviousPeriodToggle
+            if hasTrendData, canShowPreviousPeriod || canShowProjection {
+                TrendTogglesRow {
+                    if canShowPreviousPeriod { showPreviousPeriodToggle }
+                } trailing: {
+                    if canShowProjection {
+                        ProjectedFlowToggle(isOn: isShowingProjection) { toggleProjection() }
+                    }
+                }
             }
 
             if hasTrendData, isShowingPreviousPeriod {
@@ -535,7 +443,8 @@ struct TrendsTabView: View {
                     trendType: mapMetricToTrendType(trendsViewModel.selectedMetric),
                     chartHeight: chartHeight,
                     period: trendsViewModel.detailPeriod,
-                    comparisonMode: sessionState.comparisonMode
+                    comparisonMode: sessionState.comparisonMode,
+                    untilToday: .now
                 )
                 }
                 .accessibilityIdentifier("trends_previous_period_chart")
@@ -543,10 +452,11 @@ struct TrendsTabView: View {
                 // Más alta en los iPhone grandes, con la misma proporción que en el pequeño (`AdaptiveChartHeight`).
                 AdaptiveChartHeight(base: 170) { chartHeight in
                 TrendChartView(
-                    trendPoints: trendsViewModel.trendPoints,
-                    rawPoints: trendsViewModel.rawTrendPoints,
+                    trendPoints: displayedTrendPoints,
+                    rawPoints: displayedRawTrendPoints,
                     yDomain: trendsViewModel.yDomain,
-                    grouping: .day,
+                    // Por mes con más de tres meses de datos (G2 de la decisión 28).
+                    grouping: trendsViewModel.trendGrouping,
                     interval: trendsViewModel.currentInterval,
                     currencyCode: defaultCurrencyCode,
                     trendType: mapMetricToTrendType(trendsViewModel.selectedMetric),
@@ -555,8 +465,17 @@ struct TrendsTabView: View {
                     chartHeight: chartHeight,
                     liveAnchor: trendsViewModel.trendLiveAnchor,
                     liveAnchorBreakdown: trendsViewModel.trendLiveAnchorBreakdown,
-                    liveAnchorIsApproximate: trendsViewModel.trendLiveAnchorIsApproximate
+                    liveAnchorIsApproximate: trendsViewModel.trendLiveAnchorIsApproximate,
+                    projectedPoints: isShowingProjection ? (trendsViewModel.projection?.points ?? []) : []
                 )
+                // Texto al máximo: las fechas del eje se pisaban («1 nov30 15 nov»). Las etiquetas de la gráfica se
+                // quedan en el tamaño por defecto, que es el que mide el eje para repartir sus marcas; la
+                // gráfica entera se lee con VoiceOver («Describir gráfica»).
+                .dynamicTypeSize(...DynamicTypeSize.large)
+                }
+                balanceStartEndRow
+                if isShowingProjection, let projection = trendsViewModel.projection {
+                    ProjectedFlowCaption(projection: projection, currencyCode: defaultCurrencyCode)
                 }
             } else {
                 chartEmptyState
@@ -565,6 +484,111 @@ struct TrendsTabView: View {
         // «Ver el mes anterior» funde una gráfica con la otra y la píldora se rellena (card C2). Implícita: en una
         // pestaña un `withAnimation` no anima.
         .animation(reduceMotion ? nil : DS.Animation.appear, value: showsPreviousPeriod)
+        .animation(reduceMotion ? nil : DS.Animation.appear, value: appPreferences.showsProjectedFlow)
+    }
+
+    /// Título, cifra y «vs S/ X» de la tarjeta de la gráfica. `stacked`: con texto de accesibilidad, «vs S/ X» baja bajo
+    /// la cifra y la cifra no se corta.
+    private func chartCardKPIBlock(stacked: Bool) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+            HStack(spacing: DS.Spacing.xs) {
+                Text(trendsViewModel.selectedMetric.displayName)
+                    .font(DS.Typography.subheadlineEmphasized)
+                    .foregroundStyle(.thPrimaryText)
+
+                WidgetInfoButton(kind: .trend)
+            }
+
+            if hasTrendData {
+                let layout = stacked
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.xxs))
+                    : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: DS.Spacing.xs))
+                layout {
+                    AmountText(
+                        value: currentKPIValue,
+                        currencyCode: defaultCurrencyCode,
+                        font: DS.Typography.headline,
+                        isEstimate: currentKPIIsApproximate
+                    )
+                    .fixedSize(horizontal: false, vertical: stacked)
+                    .accessibilityIdentifier("trends_chart_kpi")
+
+                    if appPreferences.showVariations
+                        && trendsViewModel.detailPeriod != .allTime
+                        && !kpiIsLiveBalance,
+                       let prevTotal = previousPeriodTotal {
+                        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
+                            Text(L10n.Common.vs)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(.thSecondaryText)
+                            AmountText(
+                                value: prevTotal,
+                                currencyCode: defaultCurrencyCode,
+                                font: DS.Typography.caption,
+                                tint: .secondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// La variación frente al período anterior y con qué se compara. Sin nada en el período anterior no hay comparación
+    /// que enseñar: antes salía «N/A» (decisión 27, F2).
+    @ViewBuilder
+    private func chartCardVariationBlock(alignment: HorizontalAlignment) -> some View {
+        if hasTrendData,
+           appPreferences.showVariations
+            && trendsViewModel.detailPeriod != .allTime,
+           PreviousPeriodHelper.calculateVariation(
+               currentAmount: currentPeriodTotal, previousAmount: previousPeriodTotal ?? 0) != nil {
+            VStack(alignment: alignment, spacing: DS.Spacing.xxs) {
+                VariationChip(
+                    currentAmount: currentPeriodTotal,
+                    previousAmount: previousPeriodTotal,
+                    size: .medium,
+                    isExpenseContext: trendsViewModel.selectedMetric == .expense
+                )
+
+                Text(comparisonPeriodText)
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.thSecondaryText)
+                    .lineLimit(alignment == .leading ? nil : 1)
+                    .minimumScaleFactor(alignment == .leading ? 1 : 0.7)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("trends_chart_variation")
+        }
+    }
+
+    /// F4 de la decisión 27 de 2.3: con la métrica Saldo, de dónde partió la curva y dónde está, con su %, la fila del
+    /// Panel (decisión 11, opción B). El inicio es el primer punto de la curva: Estadísticas respeta los filtros y el
+    /// «Empezaste con» del flujo de caja no.
+    @ViewBuilder
+    private var balanceStartEndRow: some View {
+        if trendsViewModel.selectedMetric == .balance,
+           let summary = PanelTrendSummaryLogic.startEnd(
+               rawPoints: displayedRawTrendPoints,
+               liveAnchor: trendsViewModel.trendLiveAnchor,
+               today: .now,
+               calendar: .current
+           ) {
+            TrendsBalanceStartEndRow(
+                summary: summary,
+                currencyCode: defaultCurrencyCode,
+                // La marca del final es la del número que se pinta: con saldo vivo, la suya; en un período cerrado, la del
+                // cierre (`trendFinalBalanceIsApproximate`, la misma que usa la fila del Panel y el KPI de esta tarjeta).
+                endIsApproximate: trendsViewModel.trendFinalBalanceIsApproximate
+            )
+        }
+    }
+
+    /// Enciende o apaga «Ver proyectado»; encenderla apaga «Ver el mes anterior» (respuesta 8A).
+    private func toggleProjection() {
+        let turningOn = !isShowingProjection
+        appPreferences.showsProjectedFlow = turningOn
+        if turningOn { showsPreviousPeriod = false }
     }
 
     private var chartEmptyState: some View {
@@ -579,6 +603,9 @@ struct TrendsTabView: View {
     /// sigue al período y al modo de comparación («Ver la semana anterior», «Ver el año anterior»).
     private var showPreviousPeriodToggle: some View {
         Button {
+            // Excluyente con «Ver proyectado» (respuesta 8A) sin tocar su preferencia: es compartida con el Panel, y
+            // mirar el mes anterior aquí no puede apagar la línea punteada allí. Mientras se ve el mes anterior, la
+            // proyección no se pinta (`isShowingProjection`); al apagarlo, vuelve.
             showsPreviousPeriod.toggle()
         } label: {
             HStack(spacing: DS.Spacing.xs) {
@@ -709,7 +736,9 @@ struct TrendsTabView: View {
             historyUnit: TrendHistoryLogic.unit(for: trendsViewModel.detailPeriod),
             cashFlowSummary: cashFlowSummary,
             weekdaySpending: weekdaySpending,
-            currencyCode: defaultCurrencyCode
+            currencyCode: defaultCurrencyCode,
+            weekdayCardShown: weekdayWaiting == nil,
+            periodInProgress: trendsViewModel.panelDateInterval.contains(.now)
         )
     }
 
@@ -729,10 +758,12 @@ struct TrendsTabView: View {
                 }
             }
         }
-        // Dos cambios que no pasan por `scheduleTrendsRecalc`: otro rango personalizado
+        // Dos cambios que no pasan por el `onChange` del período: otro rango personalizado
         // (el período sigue siendo `.custom`) y una edición que no cambia el número de
         // movimientos. Van aquí y no en la cadena del `body`, que ya va justa de tipado.
-        .onChange(of: sessionState.customDateRange) { resetTrendsAI() }
+        // El rango recalcula las tarjetas (también resetea la IA): con solo el reset, «tu día más caro» se quedaba con
+        // el rango anterior mientras Resumen ya usaba el nuevo (review del lote 02 de mejoras necesarias de 2.3).
+        .onChange(of: sessionState.customDateRange) { scheduleTrendsRecalc() }
         .onChange(of: sessionState.dataVersion) { resetTrendsAI() }
     }
 
@@ -1000,11 +1031,11 @@ struct TrendsTabView: View {
     /// callsite (helper pure-logic L10n-free).
     private func findingText(_ finding: TrendInsightFinding) -> String {
         let prev = strippedComparisonLabel(comparisonPeriodText)
-        let period = periodDisplayName
 
         switch finding {
         case .onset:
-            return L10n.Stats.Trends.Insight.onset(period)
+            // Sin el nombre del período: salía «Este es tu primer Este mes con Yala» (lote 07 de 2.3).
+            return L10n.Stats.Trends.Insight.onsetNoPrevious
         case .variationUp(let percent, let metric):
             switch metric {
             case .expense: return L10n.Stats.Trends.Insight.varUpExpense(percent, prev)
@@ -1041,14 +1072,30 @@ struct TrendsTabView: View {
             return L10n.Stats.Trends.Insight.cashFlowSurplus(ratio)
         case .cashFlowDeficit(let ratio):
             return L10n.Stats.Trends.Insight.cashFlowDeficit(ratio)
+        case .cashFlowSurplusSoFar(let ratio):
+            return L10n.Finde23.cashFlowSurplusSoFar(ratio)
+        case .cashFlowDeficitSoFar(let ratio):
+            return L10n.Finde23.cashFlowDeficitSoFar(ratio)
+        case .weekdayPeakOnce(let weekday, let amount, let currencyCode):
+            return L10n.Finde23.priciestOnce(weekdayName(weekday), insightAmount(amount, currencyCode))
+        case .weekdayPeakFew(let weekday, let average, let days, let currencyCode):
+            return L10n.Finde23.priciestFew(weekdayName(weekday), insightAmount(average, currencyCode), days)
         case .cashFlowNoIncome:
             return L10n.Stats.Trends.Insight.cashFlowNoIncome
         case .weekdayPeak(let weekday, let average, let currencyCode):
+            // Espacio duro entre el símbolo y la cifra: en el SE «gastas S/» quedaba al final de una línea y la cifra en
+            // la siguiente (barrido antes de la build 7).
             return L10n.Stats.Trends.Insight.weekdayPeak(
                 weekdayName(weekday),
                 appPreferences.currency(average, currencyCode: currencyCode)
+                    .replacingOccurrences(of: " ", with: "\u{00A0}")
             )
         }
+    }
+
+    /// Un monto dentro de una frase, con espacio duro entre el símbolo y la cifra (como `weekdayPeak`).
+    private func insightAmount(_ value: Double, _ currencyCode: String) -> String {
+        appPreferences.currency(value, currencyCode: currencyCode).replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
     private func durationText(_ periods: Int, _ unit: TrendHistoryUnit) -> String {
@@ -1086,6 +1133,7 @@ struct TrendsTabView: View {
             cashFlowViewSelector
 
             // Contenido NO envuelto — CashFlowWidget interno ya tiene su .solidCard(radius: DS.Panel.widgetRadius)
+            Group {
             switch cashFlowViewType {
             case .total:
                 if let summary = cashFlowSummary {
@@ -1114,6 +1162,12 @@ struct TrendsTabView: View {
                     cashFlowByCurrencyCarousel
                 }
             }
+            }
+            // Texto al máximo: las fechas del eje y las cifras de las barras se pisaban, y la cabecera de la tarjeta
+            // quedaba en «S/…». La tarjeta se queda en el tamaño por defecto, que es el que mide el eje para repartir sus
+            // fechas, como la gráfica de arriba (con el mayor tamaño que no es de accesibilidad, «22 nov» aún pisaba
+            // «29 nov» en el iPhone SE). El título de la sección sigue creciendo y la gráfica se lee entera con VoiceOver.
+            .dynamicTypeSize(...DynamicTypeSize.large)
         }
     }
 
@@ -1142,7 +1196,12 @@ struct TrendsTabView: View {
     }
 
     private var cashFlowViewSelector: some View {
-        HStack(spacing: DS.Spacing.sm) {
+        // Con texto de accesibilidad, uno debajo del otro: en fila no cabían y salía «To… · Po… · Po…». Los mismos
+        // botones en las dos formas, así la cápsula elegida sigue deslizándose.
+        let layout = dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
+            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
+        return layout {
             ForEach(CashFlowViewType.allCases) { viewType in
                 cashFlowViewButton(for: viewType)
             }
@@ -1180,7 +1239,7 @@ struct TrendsTabView: View {
             Text(viewType.title)
                 .font(DS.Typography.caption)
                 .fontWeight(.semibold)
-                .lineLimit(1)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                 .foregroundStyle(isSelected ? theme.onAccent : theme.secondaryText)
                 .padding(.horizontal, DS.Spacing.md)
                 .padding(.vertical, DS.Spacing.xs)
@@ -1362,18 +1421,10 @@ struct TrendsTabView: View {
         )
     }
 
-    /// Determine grouping for cash flow widget based on selected period
-    /// Matches PanelViewModel logic for consistent bar chart grouping
-    private var cashFlowGrouping: TrendGrouping {
-        switch trendsViewModel.detailPeriod {
-        case .thisWeek, .last7Days:
-            return .day  // Daily bars for week
-        case .thisMonth, .lastMonth, .last30Days:
-            return .day  // Daily bars for month
-        case .thisYear, .lastYear, .allTime, .custom:
-            return .month  // Monthly bars for year/all-time/custom
-        }
-    }
+    /// Agrupación de «Entradas y salidas»: día en los períodos cortos, mes en los largos y año con más de tres años de
+    /// datos (G2 de la decisión 28, `StatisticsChartGranularityLogic`). La decide `calculateCashFlowData`, que es quien
+    /// sabe cuánto tiempo cubren los datos.
+    private var cashFlowGrouping: TrendGrouping { cashFlowGroupingChoice }
 
     // MARK: - Helpers
 
@@ -1389,6 +1440,7 @@ struct TrendsTabView: View {
     /// distinta, **rotulada** — el rótulo lo deriva `StatsHeroCaptionLogic`.
     private func heroKPIValue(for summary: PeriodSummary) -> Double {
         switch trendsViewModel.selectedMetric {
+        // Con Saldo el hero enseña «Tu dinero hoy» (`StatsHeroView`) y no lee este valor.
         case .balance: return summary.netBalance
         case .income:  return summary.totalIncome
         case .expense: return summary.totalExpense
@@ -1410,6 +1462,15 @@ struct TrendsTabView: View {
     /// «vs S/ …» del período anterior, que es un punto de la curva valorado a las tasas de su día: puestos juntos,
     /// «S/ 75,945.25 vs S/ 75,774.00 · +6.1 %» no cuadraba. Igual que el Panel, que enseña la cifra y la variación de la
     /// curva sin el importe anterior (lote 11 · B5).
+    /// La marca del KPI de saldo: la del número que se pinta, hoy (saldo vivo) o al cierre de un período pasado
+    /// (`TrendDataProcessor.finalBalanceIsApproximate`, ticket `fx-historical-balance-curve-unmarked`). Al recorrer la
+    /// curva con el dedo el número es otro punto y no se mide; ingresos y gastos no son este ticket.
+    private var currentKPIIsApproximate: Bool {
+        trendsViewModel.selectedMetric == .balance
+            && trendsViewModel.focusedDate == nil
+            && trendsViewModel.trendFinalBalanceIsApproximate
+    }
+
     private var kpiIsLiveBalance: Bool {
         trendsViewModel.selectedMetric == .balance
             && trendsViewModel.focusedDate == nil
@@ -1464,9 +1525,16 @@ struct TrendsTabView: View {
         recalcTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(debounceMs)) } catch { return }
             guard !Task.isCancelled else { return }
+            // La firma se toma ANTES de calcular: es lo que el cálculo lee.
+            let key = cardsKey
             calculateCashFlowData()
             calculatePeriodComparisonData()
             calculateWeekdayData()
+            // Con los movimientos aún sin cargar (la primera entrada los trae después), el esqueleto se queda: si no, se
+            // veía un momento «sin flujo» antes de las cifras.
+            if !cardsCalculated, !allTransactions.isEmpty { cardsCalculated = true }
+            // Solo se recuerda un cálculo con datos: uno vacío dejaría las tarjetas sin esqueleto al volver.
+            if cardsCalculated { trendsViewModel.trendsCardsMemory.remember(cardsSnapshot, for: key) }
             // Y otra vez al terminar: un «Generar» tocado durante el debounce se
             // llevó los totales viejos con la etiqueta del período nuevo.
             trendsAI.reset()
@@ -1474,59 +1542,99 @@ struct TrendsTabView: View {
         }
     }
 
-    // MARK: - Weekday Spending Calculation
+    // MARK: - Lo calculado, entre cambios de chip (`StatisticsPageMemory`)
 
-    /// Calcula el promedio de gasto por día de la semana respetando los filtros activos.
-    /// Reusa el patrón de `calculateCashFlowData` (mismo intervalo + criteria).
-    private func calculateWeekdayData() {
-        guard !allTransactions.isEmpty else {
-            weekdaySpending = []
-            return
-        }
-
-        let baseInterval = trendsViewModel.panelDateInterval
-        let effectiveInterval: DateInterval = {
-            guard trendsViewModel.detailPeriod == .allTime else { return baseInterval }
-            let dates = allTransactions.map(\.date)
-            guard let first = dates.min(), let last = dates.max() else { return baseInterval }
-            let calendar = Calendar.current
-            let start = calendar.startOfDay(for: first)
-            let end = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: last)) ?? last
-            return DateInterval(start: start, end: end)
-        }()
-
-        var criteria = FilterCriteria(
+    /// Todo lo que las tarjetas leen para calcularse. Cada `onChange` que llama a `scheduleTrendsRecalc` tiene su campo
+    /// aquí: lo que recalcula la página montada es lo que invalida lo guardado (lo fija `EstadisticasFluidezCableadoTests`).
+    private var cardsKey: TrendsCardsKey {
+        TrendsCardsKey(
+            dataGeneration: dataGeneration,
+            detailPeriod: trendsViewModel.detailPeriod,
+            interval: trendsViewModel.panelDateInterval,
+            customDateRange: sessionState.customDateRange,
             selectedAccounts: trendsViewModel.selectedAccounts,
             selectedCategories: trendsViewModel.selectedCategories,
             selectedSubcategories: trendsViewModel.selectedSubcategories,
             selectedTags: trendsViewModel.selectedTags,
             selectedNeeds: trendsViewModel.selectedNeeds,
             selectedCurrencies: trendsViewModel.selectedCurrencies,
-            excludedAccounts: trendsViewModel.excludedAccounts,
-            excludedCategories: trendsViewModel.excludedCategories,
-            excludedSubcategories: trendsViewModel.excludedSubcategories,
-            excludedTags: trendsViewModel.excludedTags,
-            excludedNeeds: trendsViewModel.excludedNeeds,
-            excludedCurrencies: trendsViewModel.excludedCurrencies,
-            transactionTypeFilter: .all,
             amountCondition: trendsViewModel.amountCondition,
             searchText: trendsViewModel.searchText,
-            dateInterval: effectiveInterval
+            excludedFilterSets: sessionState.excludedFilterSets,
+            selectedMetric: trendsViewModel.selectedMetric,
+            comparisonMode: sessionState.comparisonMode,
+            selectedTransactionNatures: sessionState.selectedTransactionNatures,
+            currencyCode: defaultCurrencyCode,
+            includeGroupTransactionsInStats: appPreferences.includeGroupTransactionsInStats,
+            firstWeekday: userConfiguredCalendar().firstWeekday,
+            cashFlowAccountGrouping: cashFlowAccountGrouping
         )
-        criteria.populateTagUUIDs(fromCatalog: tags)
+    }
 
-        let filtered = FilterService.filterForTrends(
-            transactions: allTransactions,
-            accounts: accounts,
-            criteria: criteria
+    private var cardsSnapshot: TrendsCardsSnapshot {
+        TrendsCardsSnapshot(
+            hasAccountCards: hasAccountCards,
+            cashFlowGroupingChoice: cashFlowGroupingChoice,
+            cashFlowSummary: cashFlowSummary,
+            cashFlowByAccount: cashFlowByAccount,
+            cashFlowByCurrency: cashFlowByCurrency,
+            previousCashFlowSummary: previousCashFlowSummary,
+            previousCashFlowByAccount: previousCashFlowByAccount,
+            previousCashFlowByCurrency: previousCashFlowByCurrency,
+            currentPeriodPoints: currentPeriodPoints,
+            previousPeriodPoints: previousPeriodPoints,
+            comparisonYDomain: comparisonYDomain,
+            currentPeriodTotal: currentPeriodTotal,
+            previousPeriodTotal: previousPeriodTotal,
+            weekdaySpending: weekdaySpending,
+            firstRecordDate: firstRecordDate
         )
+    }
+
+    /// Enseña lo calculado la última vez si las entradas no cambiaron. `false` si no hay nada que valga: toca calcular.
+    private func restoreCardsFromMemory() -> Bool {
+        guard let saved = trendsViewModel.trendsCardsMemory.recall(cardsKey) else { return false }
+        hasAccountCards = saved.hasAccountCards
+        cashFlowGroupingChoice = saved.cashFlowGroupingChoice
+        cashFlowSummary = saved.cashFlowSummary
+        cashFlowByAccount = saved.cashFlowByAccount
+        cashFlowByCurrency = saved.cashFlowByCurrency
+        previousCashFlowSummary = saved.previousCashFlowSummary
+        previousCashFlowByAccount = saved.previousCashFlowByAccount
+        previousCashFlowByCurrency = saved.previousCashFlowByCurrency
+        currentPeriodPoints = saved.currentPeriodPoints
+        previousPeriodPoints = saved.previousPeriodPoints
+        comparisonYDomain = saved.comparisonYDomain
+        currentPeriodTotal = saved.currentPeriodTotal
+        previousPeriodTotal = saved.previousPeriodTotal
+        weekdaySpending = saved.weekdaySpending
+        firstRecordDate = saved.firstRecordDate
+        cardsCalculated = true
+        return true
+    }
+
+    // MARK: - Weekday Spending Calculation
+
+    /// Calcula el promedio de gasto por día de la semana respetando los filtros activos. Con la misma entrada que
+    /// «Día de más gasto» de Resumen (`WeekdaySpendingCalculator.forStatistics`): las dos pantallas nombran el mismo día.
+    private func calculateWeekdayData() {
+        guard !allTransactions.isEmpty else {
+            weekdaySpending = []
+            firstRecordDate = nil
+            return
+        }
+        let first = allTransactions.lazy.map(\.date).min()
+        if first != firstRecordDate { firstRecordDate = first }
 
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
         let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
 
-        let result = WeekdaySpendingCalculator.calculate(
-            transactions: filtered,
-            interval: effectiveInterval,
+        let result = WeekdaySpendingCalculator.forStatistics(
+            transactions: allTransactions,
+            accounts: accounts,
+            criteria: trendsViewModel.filterCriteria(withTagCatalog: tags),
+            period: trendsViewModel.detailPeriod,
+            interval: trendsViewModel.panelDateInterval,
             currencyCode: defaultCurrencyCode,
             adjustment: adjustment
         )
@@ -1534,6 +1642,11 @@ struct TrendsTabView: View {
     }
 
     // MARK: - Weekday Chart Section (title afuera + header interno con KPI estilo Panel-Small)
+
+    /// La tarjeta del día espera sus cuatro semanas de historia (F1): `nil` si ya puede salir.
+    private var weekdayWaiting: WeekdayDataSufficiency.Waiting? {
+        WeekdayDataSufficiency.waiting(firstRecordDate: firstRecordDate, today: .now)
+    }
 
     @ViewBuilder
     private var weekdayChartSection: some View {
@@ -1548,8 +1661,14 @@ struct TrendsTabView: View {
                     Spacer()
                 }
 
-                weekdayCardBody
-                    .panelCard()
+                Group {
+                    if let waiting = weekdayWaiting {
+                        WeekdayWaitingCard(waiting: waiting)
+                    } else {
+                        weekdayCardBody
+                    }
+                }
+                .panelCard()
             }
         }
     }
@@ -1558,7 +1677,9 @@ struct TrendsTabView: View {
     private var weekdayCardBody: some View {
         // Gasto de una semana tipo = suma del promedio de cada día (mismo cálculo que el widget del Panel).
         let weeklyAverage = weekdaySpending.reduce(0) { $0 + $1.average }
-        let topDay = weekdaySpending.filter { $0.average > 0 }.max(by: { $0.average < $1.average })
+        // Con menos de cuatro semanas en el período no hay «semana tipo»: la cifra es lo gastado en esos días (F2).
+        let shortDays = WeekdayDataSufficiency.shortPeriodDays(weekdaySpending)
+        let headline = shortDays == nil ? weeklyAverage : WeekdayDataSufficiency.periodTotal(weekdaySpending)
 
         // UX 2.2 · L11-11 (variante 1, decisión de Jürgen del 2026-10-15): «En una semana gastas S/ 2,425» en vez de
         // «Promedio diario S/ 2,425 /semana»; barras con su importe en moneda y sin decimales, el día más caro en rosa,
@@ -1566,7 +1687,7 @@ struct TrendsTabView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 HStack(spacing: DS.Spacing.xs) {
-                    Text(L10n.UXL11.weekdayWeeklyCaption)
+                    Text(shortDays.map { L10n.Finde23.weekdayShortCaption($0) } ?? L10n.UXL11.weekdayWeeklyCaption)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.thSecondaryText)
 
@@ -1574,27 +1695,46 @@ struct TrendsTabView: View {
                 }
 
                 AmountText(
-                    value: weeklyAverage,
+                    value: headline,
                     currencyCode: defaultCurrencyCode,
                     font: DS.Typography.title, secondaryFont: DS.Typography.headline
                 )
             }
             .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("weekday_headline")
 
             WeekdayBarChart(
                 data: weekdaySpending,
                 currencyCode: defaultCurrencyCode,
                 showYAxis: false,
+                // Texto al máximo: siete importes no caben sobre siete barras y se pisaban. Solo lleva cifra el día más
+                // caro, que es el que cuenta la frase de debajo; VoiceOver lee los siete.
+                annotationTopCount: dynamicTypeSize.isAccessibilitySize ? 1 : nil,
                 chartHeight: 140,
                 annotationStyle: .wholeCurrency
             )
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
 
-            if let top = topDay {
-                Label(L10n.UXL11.priciestWeekday(top.weekday), systemImage: "flame.fill")
+            if let priciest = WeekdayDataSufficiency.priciest(weekdaySpending) {
+                Label(priciestText(priciest), systemImage: "flame.fill")
                     .font(DS.Typography.caption.weight(.semibold))
                     .foregroundStyle(Color.emphasisPinkText)
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("weekday_priciest_line")
             }
+        }
+    }
+
+    /// La frase del día más caro, con cuántas veces salió ese día en el período (F2): «Los jueves son tu día más caro»
+    /// solo con cuatro o más.
+    private func priciestText(_ priciest: WeekdayDataSufficiency.Priciest) -> String {
+        switch priciest {
+        case .usual(let weekday):
+            return L10n.UXL11.priciestWeekday(weekday)
+        case .once(let weekday, let amount):
+            return L10n.Finde23.priciestOnce(weekdayName(weekday), insightAmount(amount, defaultCurrencyCode))
+        case .few(let weekday, let average, let days):
+            return L10n.Finde23.priciestFew(weekdayName(weekday), insightAmount(average, defaultCurrencyCode), days)
         }
     }
 
@@ -1612,6 +1752,16 @@ struct TrendsTabView: View {
         }
 
         let baseInterval = trendsViewModel.panelDateInterval
+        // Antes que nada de lo que agrupa: el año, el mes o el día según cuánto tiempo cubren los datos del período.
+        let grouping = StatisticsChartGranularityLogic.cashFlowGrouping(
+            period: trendsViewModel.detailPeriod,
+            dataSpanDays: StatisticsChartGranularityLogic.dataSpanDays(
+                earliestDate: StatisticsChartGranularityLogic.earliestDate(
+                    of: allTransactions.lazy.map(\.date), in: baseInterval),
+                interval: baseInterval
+            )
+        )
+        if grouping != cashFlowGroupingChoice { cashFlowGroupingChoice = grouping }
 
         // For All Time, calculate effective interval based on actual transactions
         let fetchedTransactions = allTransactions
@@ -1776,14 +1926,15 @@ struct TrendsTabView: View {
             accounts: accounts,
             criteria: previousCriteria
         )
-        // p20-15: recorte MTD/WTD/YTD. No-op en períodos cerrados.
-        let previousFiltered = DateAlignmentHelper.alignedPreviousItems(
+        // Hasta el día equivalente a hoy, como Resumen y Distribución (decisión 29 de la revisión 2.3); entero si el
+        // período ya cerró.
+        let previousFiltered = DateAlignmentHelper.previousItemsUntilToday(
             previousFilteredRaw,
-            currentDates: currentFiltered.map(\.date),
             currentInterval: currentInterval,
             previousInterval: previousInterval,
             period: trendsViewModel.detailPeriod,
-            comparisonMode: sessionState.comparisonMode
+            comparisonMode: sessionState.comparisonMode,
+            asOf: .now
         ) { $0.date }
 
         // 1. Calculate TOTAL previous period cash flow
@@ -1835,12 +1986,13 @@ struct TrendsTabView: View {
             customRange: sessionState.customDateRange
         )
 
-        // Get eligible accounts (archived accounts still count; same as StatisticsViewModel): incluidas y ocultas.
+        // Las cuentas cuyos movimientos se ven (`Account.keepsHistory`, como StatisticsViewModel): incluidas y ocultas.
+        // La curva de saldo deja fuera las archivadas en `TrendDataProcessor.fillBalanceBuckets`.
         let accountFilter = EntityFilter(
             included: trendsViewModel.selectedAccounts, excluded: trendsViewModel.excludedAccounts
         )
         let eligibleAccounts = accounts.filter { account in
-            !account.excludeFromStatistics && accountFilter.matches(account.persistentModelID)
+            account.keepsHistory && accountFilter.matches(account.persistentModelID)
         }
 
         // For balance: we need ALL transactions (no date filter) to calculate running balance
@@ -1959,13 +2111,15 @@ struct TrendsTabView: View {
         // datos del actual (MTD-vs-MTD, p20-15): == último punto VISIBLE de la curva
         // anterior, no el fin del período anterior COMPLETO. Antes usaba
         // `previousResult.points.last` (fin de mes) → descuadre KPI-vs-curva.
+        // Decisión 29 de la revisión 2.3: hasta el día equivalente a HOY, no al último día con datos.
         let newPreviousTotal = DateAlignmentHelper.alignedPreviousTotal(
             previousPoints: previousResult.points,
             currentPoints: currentResult.points,
             currentInterval: currentInterval,
             previousInterval: previousInterval,
             period: trendsViewModel.detailPeriod,
-            comparisonMode: sessionState.comparisonMode
+            comparisonMode: sessionState.comparisonMode,
+            untilToday: .now
         )
         if newPreviousTotal != previousPeriodTotal { previousPeriodTotal = newPreviousTotal }
 
@@ -1980,6 +2134,50 @@ struct TrendsTabView: View {
         }
     }
 
+}
+
+/// Las entradas de las tarjetas de Tendencias (`TrendsTabView.cardsKey`).
+struct TrendsCardsKey: Equatable {
+    let dataGeneration: Int
+    let detailPeriod: DetailPeriod
+    /// El intervalo del período: cambia con el día aunque el período elegido sea el mismo.
+    let interval: DateInterval
+    let customDateRange: DateInterval?
+    let selectedAccounts: Set<PersistentIdentifier>
+    let selectedCategories: Set<PersistentIdentifier>
+    let selectedSubcategories: Set<PersistentIdentifier>
+    let selectedTags: Set<PersistentIdentifier>
+    let selectedNeeds: Set<SubcategoryNeed>
+    let selectedCurrencies: Set<CurrencyCode>
+    let amountCondition: AmountFilterCondition
+    let searchText: String
+    let excludedFilterSets: SessionState.ExcludedFilterSets
+    let selectedMetric: TrendMetric
+    let comparisonMode: ComparisonMode
+    let selectedTransactionNatures: Set<TransactionNature>
+    let currencyCode: String
+    let includeGroupTransactionsInStats: Bool
+    let firstWeekday: Int
+    let cashFlowAccountGrouping: AccountCardGrouping
+}
+
+/// Lo que las tarjetas de Tendencias pintan tras calcularse.
+struct TrendsCardsSnapshot {
+    let hasAccountCards: Bool
+    let cashFlowGroupingChoice: TrendGrouping
+    let cashFlowSummary: CashFlowSummary?
+    let cashFlowByAccount: [PersistentIdentifier: CashFlowSummary]
+    let cashFlowByCurrency: [String: CashFlowSummary]
+    let previousCashFlowSummary: CashFlowSummary?
+    let previousCashFlowByAccount: [PersistentIdentifier: CashFlowSummary]
+    let previousCashFlowByCurrency: [String: CashFlowSummary]
+    let currentPeriodPoints: [BarPoint]
+    let previousPeriodPoints: [BarPoint]
+    let comparisonYDomain: ClosedRange<Double>
+    let currentPeriodTotal: Double
+    let previousPeriodTotal: Double?
+    let weekdaySpending: [WeekdaySpending]
+    let firstRecordDate: Date?
 }
 
 /// El análisis con IA de Tendencias sale solo para Pro con la IA aceptada (encargo `estadisticas-ia-automatica`): al

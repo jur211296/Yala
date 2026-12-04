@@ -34,6 +34,8 @@ struct AccountLineSyncTests {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("AccLine-\(UUID().uuidString)", isDirectory: true)
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Nadie lo borraba: se apunta para retirarlo cuando su store cierre (o al salir el proceso).
+        retireTestStoreDirectoryLater(dir)
         return dir
     }
 
@@ -58,7 +60,7 @@ struct AccountLineSyncTests {
     private func isolateCapability(backend level: Int?) -> () -> Void {
         let previous = SyncCapability.defaults
         let suite = "test.syncCapability.\(UUID().uuidString)"
-        let isolated = UserDefaults(suiteName: suite) ?? previous
+        let isolated = testDefaults(suiteName: suite) ?? previous
         SyncCapability.defaults = isolated
         if let level { isolated.set(level, forKey: SyncCapability.backendManifestVersionKey) }
         return {
@@ -144,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(7)
+        SyncCapability.recordBackendManifestVersion(11)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 6, "v6: la receta de líneas de tu parte (Grupos B, card 1)")
+        #expect(SyncCapability.declaredLevel == 11, "v11: lo que la Bandeja unió al llegar")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -191,10 +193,14 @@ struct AccountLineSyncTests {
         }
         #expect(fromManifest == EntityEmissionMap.sinceCatalog)
         #expect(fromManifest == [
-            "accounts": ["parent_account_id": 2, "credit_card_statement_day": 5, "credit_card_reminder_days_before": 5],
-            "cashflow_lines": ["amount_changes_raw": 3],
+            "accounts": ["parent_account_id": 2, "credit_card_statement_day": 5, "credit_card_reminder_days_before": 5,
+                         "capture_rules_raw": 9, "credit_limit": 10],
+            "cashflow_lines": ["amount_changes_raw": 3, "scheduled_payment_ids_raw": 8, "limit_extra_amount": 8,
+                               "limit_currency_code": 8, "limit_foreign_amount": 8],
             "favorite_payments": ["destination_account_ref": 4],
             "tx_items": ["split_lines_raw": 6],
+            "scheduled_payments": ["custom_logo_ref": 7],
+            "inbox_drafts": ["join_record_raw": 11],
         ], "control: el test lee algo")
         #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,
                 "subir el manifest sin subir lo que entiende el cliente (o al revés) deja una columna sin gate")

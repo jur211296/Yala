@@ -117,3 +117,7 @@ en el Welcome.
    «¿Dónde está tu dinero?» y las categorías, las opciones van en una sola tarjeta con líneas finas entre ellas.
    Toca varias: la marca de elegida aparece y se quita como antes.
 7. Termina el onboarding: llegas al Panel sin nada raro.
+
+## Revisión de QA (2026-12-01)
+
+Sigue en QA. Falta: las cuatro decisiones de Jürgen que el ticket lista. (barrido profundo de la 2.3 antes de la build 14, 1-dic-2026.)

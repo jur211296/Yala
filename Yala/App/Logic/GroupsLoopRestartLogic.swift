@@ -3,10 +3,15 @@
 //  Yala
 //
 //  Pure-logic gate for (re)starting the OWN cadence loop of the Groups→backend sync channel
-//  (`GroupsSyncClient.startIfEligible`). Extracted so the restart decision — INCLUDING the D8
-//  mount-mismatch guard that makes MID-SESSION calls safe (foreground resume / post-sign-in, the
-//  H-2026-07-18-4 fix) — is a single testable table instead of scattered guards. Molde: `SplitSyncStartGate`
-//  (pure, nonisolated, exhaustive table).
+//  (`GroupsSyncClient.startIfEligible`). Extracted so the restart decision is a single testable table instead of
+//  scattered guards (molde: `SplitSyncStartGate`, pure, nonisolated, exhaustive table).
+//
+//  **Las llamadas a MITAD de sesión (primer plano, tras un sign-in: H-2026-07-18-4) son seguras por otro motivo
+//  que el que esta cabecera daba hasta el 2026-11-06.** El guard «D8» de mount-mismatch (`secondaryActive &&
+//  !secondaryMounted`) salió de esta tabla el 2026-09-13 con la sesión de visita (783a4ec9b): sin ella hay UN solo
+//  store personal montado por proceso, así que la ventana que cerraba ya no existe. Lo que impide subir cambios de
+//  otra persona desde este teléfono es el dueño por fila del outbox (`GroupSyncOutbox.ownerUserID`, la subida solo
+//  manda las filas de la sesión). Medido leyendo el código el 2026-11-06, no en un aparato.
 //
 //  Scope: this decides ONLY whether the channel's OWN loop should (re)start now — y, desde el 2026-09-16, si
 //  el loop que YA vive hay que DESPERTARLO (`shouldWake`), porque estar vivo no es estar trabajando: puede
@@ -20,10 +25,36 @@ import Foundation
 
 nonisolated enum GroupsLoopRestartLogic {
 
+    /// Cómo corre el canal de Grupos una vez decidido arrancarlo (ticket
+    /// `can-run-domain-reads-the-filler-phase-before-the-journal-connects`).
+    enum LoopMode: Equatable {
+        /// El runtime personal cadencia y Grupos va de paso 5.6 (piggyback): sin loop propio.
+        case piggyback
+        /// Loop propio de Grupos.
+        case ownLoop
+        /// Todavía no se puede saber: modo `.cloud` y el journal sin conectar. Antes del paso 11 del arranque
+        /// `MigrationPhaseStore.currentPhaseRead` es el RELLENO `.notStarted`, que el candado del motor lee como fase
+        /// estable: con una fase transitoria de verdad, Grupos se iba de piggyback y el motor personal —ya con el journal—
+        /// no arrancaba. Se vuelve a decidir cuando el journal se conecta.
+        case decideAfterJournal
+    }
+
+    /// `personalCanRun` es `CloudSyncRuntime.canRunDomain()` y solo se consulta con el journal conectado: con el relleno su
+    /// respuesta no vale nada. Fuera de `.cloud` el candado no abre con ninguna fase, así que no hay nada que esperar.
+    static func loopMode(
+        runtimeEnabled: Bool, storageModeIsCloud: Bool, journalConnected: Bool, personalCanRun: () -> Bool
+    ) -> LoopMode {
+        guard runtimeEnabled, storageModeIsCloud else { return .ownLoop }
+        guard journalConnected else { return .decideAfterJournal }
+        return personalCanRun() ? .piggyback : .ownLoop
+    }
+
+
     /// ¿Debe `startIfEligible` (re)arrancar el loop propio del canal AHORA?
     ///
-    /// - `flagOn` — `CloudSyncFlags.groupsBackendEnabled`. Con el flag OFF (producción hoy) SIEMPRE
-    ///   `false` → byte-identidad DARK: el re-arranque en foreground / post-sign-in es un no-op.
+    /// - `flagOn` — `CloudSyncFlags.groupsBackendEnabled`. Con el flag OFF SIEMPRE `false`: el re-arranque en
+    ///   foreground / post-sign-in es un no-op. OFF hoy solo con el kill-switch remoto puesto: el default compilado es
+    ///   ON desde D-R1 paso 2 (2026-07-30) y el flag remoto solo puede apagarlo.
     /// - `hasSession` — hay sesión viva (`sessionCheck()`). Sin sesión no hay a quién sincronizar.
     /// - `loopAlive` — el loop ya vive (`loopTask != nil`): single-instance, no duplicar.
     ///

@@ -36,6 +36,14 @@ final class AdaptiveNavigationUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: deeplink)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
+        // «Ventana ancha» es el iPad a pantalla completa, y el iPad no siempre arranca así: con «Apps en ventanas» la
+        // ventana puede volver flotante y pequeña. Medido el 2026-11-05 (iPad Pro 13, iOS 27.2) con una traza del ancho
+        // en cada arranque de esta suite: `test_root…` arrancó en horizontal con la ventana a 375 pt justo detrás de un
+        // caso en vertical que la había dejado entera, y salió rojo («La barra lateral no enseña Registros»); el mismo
+        // par, corrido solo, pasó. Lo que el iPad hace con sus ventanas no es de Yala: se fija el punto de partida.
+        if expectsWideWindow, !app.windowIsFullScreen, app.hasResizableWindow {
+            app.maximizeWindow()
+        }
         return app
     }
 
@@ -50,18 +58,18 @@ final class AdaptiveNavigationUITests: XCTestCase {
             func sidebarEntry(_ label: String) -> XCUIElement {
                 app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label)).firstMatch
             }
-            for page in ["Panel", "Estadísticas", "Planificación", "Registros", "Reportes", "Grupos"] {
+            for page in ["Panel", "Estadísticas", "Planificación", "Registros", "Reportes", "Compartido"] {
                 XCTAssertTrue(sidebarEntry(page).waitForExistence(timeout: 10), "La barra lateral no enseña «\(page)».")
             }
             XCTAssertFalse(sidebarEntry("Más").exists, "«Más» no debería existir con barra lateral.")
-            sidebarEntry("Grupos").tap()
+            sidebarEntry("Compartido").tap()
             XCTAssertTrue(
-                app.navigationBars["Grupos"].waitForExistence(timeout: 10),
-                "Tocar Grupos en la barra lateral no abrió Grupos.")
+                app.navigationBars["Compartido"].waitForExistence(timeout: 10),
+                "Tocar Compartido en la barra lateral no abrió Compartido.")
         } else {
-            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 10), "No hay barra de pestañas en iPhone.")
-            XCTAssertTrue(app.tabBars.buttons["Más"].exists, "La barra de pestañas perdió «Más».")
-            XCTAssertFalse(app.tabBars.buttons["Registros"].exists, "Registros no está en la configuración por defecto.")
+            XCTAssertTrue(app.compactTabBar.waitForExistence(timeout: 10), "No hay barra de pestañas en iPhone.")
+            XCTAssertTrue(app.compactTabBar.buttons["Más"].exists, "La barra de pestañas perdió «Más».")
+            XCTAssertFalse(app.compactTabBar.buttons["Registros"].exists, "Registros no está en la configuración por defecto.")
         }
     }
 
@@ -190,6 +198,36 @@ final class AdaptiveNavigationUITests: XCTestCase {
         XCTAssertNotEqual(spent.label, first, "Los dos presupuestos sembrados gastan lo mismo: el caso no discrimina.")
     }
 
+    /// Planificación en ancho: cambiar de chip con algo abierto devuelve la columna de detalle a «Elige un presupuesto o
+    /// un pago». Antes se quedaba en negro con el triángulo amarillo de SwiftUI: el destino lo registraba la lista que se
+    /// desmonta al cambiar de chip (ticket `ipad-planning-chip-switch-leaves-a-detail-without-destination`). Los dos
+    /// sentidos: con un presupuesto abierto a Pagos, y con un pago abierto a Presupuestos.
+    func test_switchingPlanningChip_withSomethingOpen_returnsTheDetailToItsPlaceholder() throws {
+        guard expectsWideWindow else { throw XCTSkip("Solo en ventana ancha: en iPhone el detalle tapa los chips.") }
+        let app = launch(deeplink: "budgets")
+        let placeholder = app.descendants(matching: .any)["planning_detail_placeholder"].firstMatch
+        let budgetRows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'budget_row_'"))
+        XCTAssertTrue(budgetRows.firstMatch.waitForExistence(timeout: 15), "No hay presupuestos sembrados.")
+        budgetRows.element(boundBy: 0).tap()
+        let budgetDetail = app.scrollViews["budget_detail"]
+        XCTAssertTrue(budgetDetail.waitForExistence(timeout: 10), "No se abrió el detalle del presupuesto.")
+        XCTAssertFalse(placeholder.exists, "Precondición: con el presupuesto abierto no se ve el vacío.")
+
+        app.buttons["planning_chip_scheduledPayments"].tap()
+        XCTAssertTrue(placeholder.waitForExistence(timeout: 10), "Tras cambiar a Pagos, el detalle no volvió al vacío.")
+        XCTAssertFalse(budgetDetail.exists, "El presupuesto sigue abierto con la lista de Pagos.")
+
+        let paymentRow = app.buttons["scheduled_payment_row"].firstMatch
+        XCTAssertTrue(paymentRow.waitForHittable(timeout: 10), "No hay pagos planificados a la vista.")
+        paymentRow.tap()
+        let paymentDetail = app.descendants(matching: .any)["scheduled_detail_status"].firstMatch
+        XCTAssertTrue(paymentDetail.waitForExistence(timeout: 10), "No se abrió el detalle del pago.")
+
+        app.buttons["planning_chip_budgets"].tap()
+        XCTAssertTrue(placeholder.waitForExistence(timeout: 10), "Tras volver a Presupuestos, el detalle no volvió al vacío.")
+        XCTAssertFalse(paymentDetail.exists, "El pago sigue abierto con la lista de Presupuestos.")
+    }
+
     // MARK: - Fase 2
 
     /// Grupos: en ancho, el grupo se abre en la columna de detalle con la lista y la navegación de la app a la
@@ -218,7 +256,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
             XCTAssertFalse(app.buttons["group_detail_back"].exists, "En columna el grupo no lleva chevron de volver.")
         } else {
             XCTAssertFalse(card.isHittable, "En iPhone el grupo se empuja sobre la lista.")
-            XCTAssertFalse(app.tabBars.firstMatch.isHittable, "En iPhone el grupo abierto oculta la barra de pestañas.")
+            XCTAssertFalse(app.compactTabBar.isHittable, "En iPhone el grupo abierto oculta la barra de pestañas.")
             app.buttons["group_detail_back"].tap()
             XCTAssertTrue(card.waitForHittable(timeout: 5), "El chevron no volvió a la lista.")
         }
@@ -251,6 +289,12 @@ final class AdaptiveNavigationUITests: XCTestCase {
                 app.buttons["group_detail_back"].tap()
             }
             let target = card(name)
+            // Desde el 26-nov-2026 «Dividir una boleta» va bajo la fila de Grupos y en iPhone la tercera tarjeta queda
+            // bajo la barra de pestañas: se baja con arrastres cortos hasta poder tocarla.
+            for _ in 0..<4 where target.exists && !target.isHittable {
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+                start.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            }
             XCTAssertTrue(target.waitForHittable(timeout: 10), "No se ve la tarjeta de «\(name)» en la lista.")
             target.tap()
             XCTAssertTrue(app.navigationBars[name].waitForExistence(timeout: 10), "El título no pasó a «\(name)».")
@@ -330,10 +374,11 @@ final class AdaptiveNavigationUITests: XCTestCase {
         XCTAssertTrue(listRow.waitForExistence(timeout: 10), "No apareció la lista de Ajustes.")
         app.openSettingsSection("profile_personalization")
 
-        let firstRow = app.switches["personalization_row_expenses_only"]
+        // «Idioma de la app» es la primera fila desde que «Solo gastos» pasó a «Cómo usas Yala» (decisión 48 de 2.3).
+        let firstRow = app.buttons["personalization_row_app_language"]
         XCTAssertTrue(firstRow.waitForExistence(timeout: 10), "No se abrió Personalización.")
         let rowText = firstRow.staticTexts.firstMatch
-        XCTAssertTrue(rowText.exists, "La fila «Solo gastos» no tiene texto.")
+        XCTAssertTrue(rowText.exists, "La fila «Idioma de la app» no tiene texto.")
         // Donde lista y ajuste no caben a la vez (iPad mini en vertical) la lista flota y se aparta al abrir el ajuste:
         // no hay columna al lado que medir. Que la lista siga a la vista donde sí caben lo fija el caso de arriba.
         guard listRow.isHittable else {
@@ -380,7 +425,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
     // MARK: - Estrechar la ventana
 
     /// Las seis páginas, en la lateral y en el orden de siempre.
-    private let pages = ["Panel", "Estadísticas", "Planificación", "Registros", "Reportes", "Grupos"]
+    private let pages = ["Panel", "Estadísticas", "Planificación", "Registros", "Reportes", "Compartido"]
 
     /// Toca un chip de Estadísticas. En iPhone los últimos quedan fuera del carril horizontal: se desplaza hasta verlo.
     private func tapStatisticsChip(_ id: String, in app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
@@ -440,21 +485,24 @@ final class AdaptiveNavigationUITests: XCTestCase {
                 + "quedó en una barra aparte.")
     }
 
-    /// Fase 2b: Estadísticas › Resumen en pares en ancho: «Tu salud financiera» y «Resumen con IA» en la misma
-    /// fila. En iPhone, uno debajo de otro.
+    /// Fase 2b: Estadísticas › Resumen en pares en ancho. Desde la opción B (24-nov-2026) la franja de salud va con el
+    /// bloque que la sigue: «Para decidir hoy» si hay algo que decidir, y si no, «Resumen con IA». En iPhone, uno
+    /// debajo de otro.
     func test_statisticsSummary_pairsTheCards_inWideWindow() {
         if expectsWideWindow { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = launch(deeplink: "statistics")
-        let health = label("Tu salud financiera", in: app)
+        let health = app.buttons["insights_health_strip"]
         let smart = label("Resumen con IA", in: app)
         XCTAssertTrue(health.waitForExistence(timeout: 15), "No está «Tu salud financiera».")
         XCTAssertTrue(smart.waitForExistence(timeout: 10), "No está «Resumen con IA».")
+        let decide = app.descendants(matching: .any)["insights_decide"]
+        let partner = decide.exists ? decide : smart
 
         if expectsWideWindow {
-            XCTAssertGreaterThan(smart.frame.minX, health.frame.maxX, "«Resumen con IA» no está al lado de la salud financiera.")
-            XCTAssertLessThan(abs(smart.frame.midY - health.frame.midY), 60, "Las dos tarjetas no están en la misma fila.")
+            XCTAssertGreaterThan(partner.frame.minX, health.frame.maxX, "El bloque siguiente no está al lado de la salud financiera.")
+            XCTAssertLessThan(abs(partner.frame.minY - health.frame.minY), 60, "Las dos tarjetas no están en la misma fila.")
         } else {
-            XCTAssertGreaterThan(smart.frame.minY, health.frame.maxY, "En iPhone el Resumen dejó de ir en una columna.")
+            XCTAssertGreaterThan(partner.frame.minY, health.frame.maxY, "En iPhone el Resumen dejó de ir en una columna.")
         }
     }
 
@@ -550,6 +598,14 @@ final class AdaptiveNavigationUITests: XCTestCase {
             throw XCTSkip("El iPad no tiene «Apps en ventanas» (Ajustes → Multitarea y gestos): no hay ventana que estrechar.")
         }
         app.maximizeWindow()
+        // El iPad recuerda el tamaño de la ventana entre arranques. Si el caso cae con la ventana estrecha
+        // (`continueAfterFailure = false` corta antes de su `maximizeWindow()`), el siguiente test arrancaba estrecho:
+        // pestañas abajo y sin «Registros», y `test_rootShowsSidebar…` salía rojo solo detrás de estos casos
+        // (ticket `sidebar-test-fails-after-the-narrowing-cases-on-ipad`). Se devuelve aquí, pase lo que pase.
+        addTeardownBlock {
+            guard app.state == .runningForeground else { return }
+            app.maximizeWindow()
+        }
         return app
     }
 
@@ -568,15 +624,17 @@ final class AdaptiveNavigationUITests: XCTestCase {
             entry.tap()
 
             app.narrowWindow()
-            let tab = app.tabBars.buttons[page]
+            let tab = app.compactTabBar.buttons[page]
             XCTAssertTrue(tab.waitForExistence(timeout: 10), "Al estrechar con «\(page)», no hay pestaña «\(page)» abajo.")
             XCTAssertTrue(tab.isSelected, "Al estrechar con «\(page)», la pestaña seleccionada es otra.")
-            XCTAssertTrue(app.tabBars.buttons["Más"].exists, "La barra estrecha perdió «Más».")
+            XCTAssertTrue(app.compactTabBar.buttons["Más"].waitForExistence(timeout: 5),
+                          "La barra estrecha perdió «Más». Botones: \(app.compactTabBar.buttons.allElementsBoundByIndex.map(\.label)); "
+                          + "otros: \(app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "Más")).allElementsBoundByIndex.map { "\($0.elementType.rawValue)" })")
             XCTAssertEqual(app.state, .runningForeground, "La app se cerró al estrechar con «\(page)».")
 
             app.maximizeWindow()
             XCTAssertTrue(
-                app.tabBars.buttons["Más"].waitForNonExistence(timeout: 10),
+                app.compactTabBar.buttons["Más"].waitForNonExistence(timeout: 10),
                 "Al volver a ancho con «\(page)», «Más» sigue a la vista.")
             XCTAssertTrue(
                 sidebarEntry(pages.last ?? page, in: app).waitForExistence(timeout: 10),
@@ -607,7 +665,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
         XCTAssertTrue(periodPill.waitForExistence(timeout: 5), "El período no cambió.")
 
         app.narrowWindow()
-        XCTAssertTrue(app.tabBars.buttons["Estadísticas"].waitForExistence(timeout: 10), "Al estrechar no queda Estadísticas.")
+        XCTAssertTrue(app.compactTabBar.buttons["Estadísticas"].waitForExistence(timeout: 10), "Al estrechar no queda Estadísticas.")
         XCTAssertTrue(app.buttons["detail_chip_tendencias"].isSelected || app.otherElements["stats_tab_trends"].exists
             || app.descendants(matching: .any)["stats_tab_trends"].exists, "Al estrechar se perdió Tendencias.")
         XCTAssertTrue(periodPill.waitForExistence(timeout: 5), "Al estrechar se perdió el período.")
@@ -634,7 +692,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
     /// empujado, con su chevron de volver.
     func test_narrowingTheWindow_withAGroupOpen_keepsTheGroupPushed() throws {
         let app = try launchInResizableWindow(seed: "grupos")
-        let groups = sidebarEntry("Grupos", in: app)
+        let groups = sidebarEntry("Compartido", in: app)
         XCTAssertTrue(groups.waitForExistence(timeout: 10), "La barra lateral no enseña Grupos.")
         groups.tap()
         let card = app.descendants(matching: .any).matching(identifier: "group_card").firstMatch

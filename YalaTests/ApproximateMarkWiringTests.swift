@@ -44,19 +44,10 @@ struct ApproximateMarkWiringTests {
             El hero en modo Solo Gastos pinta `periodSummary.expense`: su marca tiene que ser la del
             gasto, no la del período entero.
             """)
-        // Desde el lote 3 de la auditoría UX 2.2 (L3-1/L3-3) la cifra del hero normal es el balance, o el lado que
-        // filtra la píldora puesta: cada caso con SU marca. Se fija el emparejamiento entero, no la presencia: con los
-        // casos intercambiados, un `contains` suelto seguiría verde.
-        #expect(src.contains("case .balance: return periodSummary.amountsAreApproximate"), """
-            El balance agrega los dos lados: su marca es la del período entero.
-            """)
-        #expect(src.contains("case .expense: return periodSummary.expenseApproximate"), """
-            Con «solo gastos» la cifra es el gasto: su marca es la del gasto.
-            """)
-        #expect(src.contains("case .income: return periodSummary.incomeApproximate"), """
-            Con «solo ingresos» la cifra es el ingreso: su marca es la del ingreso.
-            """)
-        #expect(src.contains("isEstimate: figureIsApproximate"), "La cifra grande no lee la marca de su caso.")
+        // Desde el 2026-11-16 la línea chica es «Tu dinero hoy», con la marca de SU cálculo, no la del saldo grande:
+        // puede salir con «≈» por una cuenta en dólares que la grande diluye, o al revés.
+        #expect(src.contains("isEstimate: moneyBalanceIsApproximate"), "«Tu dinero hoy» se pinta sin su marca.")
+        #expect(src.contains("isEstimate: totalBalanceIsApproximate"), "«Tu saldo hoy» se pinta sin su marca.")
     }
 
     /// VoiceOver tiene que oír lo mismo que se ve. La marca es información, y dejarla solo en el
@@ -82,9 +73,14 @@ struct ApproximateMarkWiringTests {
         let section = try Self.source("Yala/App/Views/Panel/Sections/PanelHeroSection.swift")
         #expect(section.contains("totalBalanceIsApproximate: viewModel.panelTotalBalanceIsApproximate"),
                 "El hero no recibe la marca del saldo total.")
+        // Desde la decisión 8 de 2.3 el saldo total es la cifra grande del hero («Tu saldo hoy» desde el 2026-11-16): la
+        // marca va en la cifra y en lo que oye VoiceOver.
         let hero = try Self.source("Yala/App/Views/Panel/HeroMonthView.swift")
-        #expect(hero.contains("appPreferences.currency(totalBalance, currencyCode: currencyCode, isEstimate: totalBalanceIsApproximate)"),
-                "«Tienes X en tus cuentas» pinta el saldo total sin su marca.")
+        let bigFigure = try #require(hero.range(of: "value: PanelHeroFigureLogic.bigFigureValue(totalBalance: totalBalance ?? 0),"))
+        #expect(String(hero[bigFigure.upperBound...].prefix(300)).contains("isEstimate: totalBalanceIsApproximate"),
+                "«Tienes hoy» pinta el saldo total sin su marca.")
+        let spoken = try #require(hero.range(of: "PanelHeroFigureLogic.bigFigureValue(totalBalance: totalBalance ?? 0),\n            currencyCode: currencyCode, isEstimate: totalBalanceIsApproximate"))
+        #expect(!spoken.isEmpty, "VoiceOver lee «Tienes hoy» sin su marca.")
         let help = try Self.source("Yala/App/Views/Panel/InfoSheets/WidgetInfoSheet.swift")
         #expect(help.contains("money(viewModel.panelTotalBalance, isEstimate: viewModel.panelTotalBalanceIsApproximate)"),
                 "La ayuda de la gráfica de saldo pinta el saldo total sin su marca.")
@@ -99,7 +95,7 @@ struct ApproximateMarkWiringTests {
     func trendsHeroPicksTheMetricMark() throws {
         let src = try Self.source("Yala/App/Views/Statistics/TrendsTabView.swift")
 
-        #expect(src.contains("isEstimate: heroKPIIsApproximate(for: summary)"), """
+        #expect(src.contains("isApproximate: heroKPIIsApproximate(for: $0)"), """
             Con `summary.amountsAreApproximate` a secas, un gasto mal convertido le pone «≈» al total
             de INGRESOS, donde no hubo ninguna conversión.
             """)
@@ -114,10 +110,13 @@ struct ApproximateMarkWiringTests {
         let src = try Self.source("Yala/App/Views/Statistics/InsightsTabView.swift")
         // Desde el 2026-10-26 la cifra es el gasto en «Solo gastos» (auditoría, decisión A): la marca sigue al número
         // en los dos modos, emparejada con él.
-        #expect(src.contains("value: expensesOnly ? summary.totalExpense : summary.netBalance"))
-        #expect(src.contains("isEstimate: expensesOnly ? summary.expenseAmountsAreApproximate : summary.amountsAreApproximate"), """
-            Pinta `summary.netBalance`, que agrega los dos lados (o el gasto en «Solo gastos»).
-            """)
+        // Desde el 20-nov-2026 la cifra de siempre es «Tu dinero hoy» (`StatsHeroView`), con la marca de su cálculo; en
+        // «Solo gastos», el gasto con la suya.
+        #expect(src.contains("StatsMoneyTodayLogic.Figure(value: summary.totalExpense, isApproximate: summary.expenseAmountsAreApproximate)"))
+        let hero = try Self.source("Yala/App/Views/Statistics/StatsHeroView.swift")
+        #expect(hero.contains("isEstimate: figure.isApproximate"), "La cifra del hero no lleva su marca.")
+        let money = try Self.source("Yala/App/Logic/StatsMoneyTodayLogic.swift")
+        #expect(money.contains("isApproximate: money.amountsAreApproximate"), "«Tu dinero hoy» se declara exacto.")
     }
 
     /// Y el productor del glifo, que es el eslabón que ningún test de la app ejercitaba: vaciar el
@@ -203,12 +202,14 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
     @Test("La etiqueta de accesibilidad del gráfico de flujo lleva la marca")
     func cashFlowChartAccessibilityCarriesTheMark() throws {
         let src = try Self.source("Yala/App/Views/Panel/CashFlowWidget.swift")
-        let label = try #require(src.range(of: "L10n.Accessibility.cashFlowSummary("))
-        // 700 y no 500: el bloque mide 454 caracteres hasta el segundo `isEstimate` y 501 hasta su
-        // final, así que con 500 el test se ponía rojo por el recorte y no por el cableado.
-        let scope = String(src[label.lowerBound...].prefix(700))
+        // Desde la decisión 26 de la revisión 2.3 la frase la arma `cashFlowSpokenSummary` (V1: entradas, salidas y lo
+        // que queda) y la pasa a `ChartSpokenSummary.cashFlow`, que lleva dentro `cashFlowSummary`.
+        let label = try #require(src.range(of: "private var cashFlowSpokenSummary: String {"))
+        let scope = String(src[label.lowerBound...].prefix(1_400))
         #expect(scope.contains("isEstimate: summary.incomeAmountsAreApproximate"))
         #expect(scope.contains("isEstimate: summary.expenseAmountsAreApproximate"))
+        #expect(scope.contains("ChartSpokenSummary.cashFlow("))
+        #expect(src.contains(".accessibilityValue(cashFlowSpokenSummary)"))
     }
 
     /// La peor omisión del ticket: la hoja existe PORQUE el saldo es multimoneda, y declaraba
@@ -266,10 +267,13 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
 
     @Test("El KPI de Distribución pasa la marca del régimen vivo")
     func distributionKPIPassesTheMark() throws {
+        // Desde el 20-nov-2026 el hero de Distribución enseña «Tu dinero hoy» por el hero compartido, con su marca; la suma
+        // de la tarta (fuera del modo saldo) no acumula calidad de conversión.
         let view = try Self.source("Yala/App/Views/Statistics/CategoriesTabView.swift")
-        #expect(view.contains("isEstimate: isBalanceMode ? (balanceKPI?.isApproximate ?? false) : false"), """
-            La marca sigue al número, que cambia de fuente con el modo.
-            """)
+        #expect(view.contains("isApproximate: StatsMoneyTodayLogic.sideMark("),
+                "La suma de la tarta perdió la marca de su flecha cuando dicen el mismo importe.")
+        let hero = try Self.source("Yala/App/Views/Statistics/StatsHeroView.swift")
+        #expect(hero.contains("isEstimate: figure.isApproximate"))
 
         let calc = try Self.source("Yala/App/Logic/Calculators/BalanceKPICalculator.swift")
         #expect(calc.contains("isApproximate: info.amountsAreApproximate"), """
@@ -282,47 +286,51 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
     func recordsPassesTheMark() throws {
         let src = try Self.code("Yala/App/Views/Statistics/RecordsTabView.swift")
         // La cifra grande es el gasto en «Solo gastos» (2026-10-26): la marca sigue al número, emparejada con él.
-        #expect(src.contains("value: expensesOnly ? recordsSummary.expense : recordsSummary.balance"))
-        #expect(src.contains("isEstimate: expensesOnly ? recordsSummary.expenseIsApproximate : recordsSummary.balanceIsApproximate"))
-        #expect(src.contains("isEstimate: recordsSummary.incomeIsApproximate"))
-        #expect(src.contains("isEstimate: recordsSummary.expenseIsApproximate"))
+        // Desde el 20-nov-2026 por el hero compartido: un lado con su marca, y las flechas con la suya.
+        #expect(src.contains("case .incomePeriod: .init(value: recordsSummary.income, isApproximate: recordsSummary.incomeIsApproximate)"))
+        #expect(src.contains("case .expensePeriod: .init(value: recordsSummary.expense, isApproximate: recordsSummary.expenseIsApproximate)"))
+        #expect(src.contains("incomeIsApproximate: recordsSummary.incomeIsApproximate"))
+        #expect(src.contains("expenseIsApproximate: recordsSummary.expenseIsApproximate"))
 
-        // Los dos chips van dentro de un `Button` cuyo `accessibilityLabel` TAPA la etiqueta que
+        // Las flechas de Registros van dentro de un `Button` cuyo `accessibilityLabel` TAPA la etiqueta que
         // `AmountText` se pone a sí mismo. Sin el `accessibilityValue`, VoiceOver no lee el número.
-        let value = src.components(separatedBy: ".accessibilityValue(appPreferences.currency(").count - 1
-        #expect(value == 2, "se esperaban 2 y hay \(value)")
+        let hero = try Self.code("Yala/App/Views/Statistics/StatsHeroView.swift")
+        let value = hero.components(separatedBy: ".accessibilityValue(spoken)").count - 1
+        #expect(value == 1, "el botón de Registros; se esperaba 1 y hay \(value)")
+        // Fuera del botón, la cifra dice su lado y su importe con la marca en la etiqueta.
+        #expect(hero.contains(".accessibilityLabel(\"\\(label), \\(spoken)\")"))
+        #expect(hero.contains("let spoken = appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate)"))
     }
 
     @Test("Estadísticas pasa la marca en los chips y en el promedio diario")
     func insightsSecondarySurfacesPassTheMark() throws {
         let src = try Self.code("Yala/App/Views/Statistics/InsightsTabView.swift")
-        let income = src.components(separatedBy: "isEstimate: summary.incomeAmountsAreApproximate").count - 1
+        // Los chips de ingresos y gastos los pinta el hero compartido desde el resumen (`StatsHeroFlow.init`).
+        let hero = try Self.code("Yala/App/Views/Statistics/StatsHeroView.swift")
+        #expect(hero.contains("incomeIsApproximate: summary.incomeAmountsAreApproximate"))
+        #expect(hero.contains("expenseIsApproximate: summary.expenseAmountsAreApproximate"))
+        #expect(src.contains("StatsHeroFlow(summary)"))
         let expense = src.components(separatedBy: "isEstimate: summary.expenseAmountsAreApproximate").count - 1
-        #expect(income == 1, "el chip de ingresos; hay \(income)")
-        #expect(expense == 2, """
-            El chip de gastos y el promedio diario, que es `totalExpense` dividido entre un entero
-            exacto. Hay \(expense).
+        #expect(expense == 1, """
+            El promedio diario, que es `totalExpense` dividido entre un entero exacto. Hay \(expense).
             """)
+        // Opción B del Resumen (24-nov): la acción «Gastas X % más por día» pinta el mismo promedio y lleva su marca.
+        #expect(src.contains("dailyAverageIsApproximate: data.periodSummary.expenseAmountsAreApproximate"))
+        let decide = try Self.code("Yala/App/Views/Statistics/ResumenOpcionB/ResumenOpcionBViews.swift")
+        #expect(decide.contains("money(action.amount, isEstimate: action.isApproximate)"))
     }
 
-    @Test("Tendencias y el hero del Panel marcan también sus chips")
+    @Test("Tendencias marca también sus chips, y el hero del Panel ya no tiene")
     func heroChipsPassTheMark() throws {
         let trends = try Self.source("Yala/App/Views/Statistics/TrendsTabView.swift")
-        #expect(trends.contains("isEstimate: summary.incomeAmountsAreApproximate"))
-        #expect(trends.contains("isEstimate: summary.expenseAmountsAreApproximate"))
+        #expect(trends.contains("flow: summary.map { StatsHeroFlow($0) }"), "Tendencias no pasa ingresos y gastos al hero.")
 
+        // El hero del Panel ya no tiene chips (2026-11-16): el gasto del período solo sale en «Solo gastos», con la marca
+        // del gasto en la cifra y en lo que oye VoiceOver. Es el MISMO número en los dos sitios.
         let hero = try Self.code("Yala/App/Views/Panel/HeroMonthView.swift")
-        #expect(hero.contains("isEstimate: periodSummary.incomeApproximate"))
-        // `expenseApproximate` sale 4 veces: hero de Solo Gastos, pill de gasto, la etiqueta de
-        // accesibilidad y la cifra con «solo gastos» puesto (UX 2.2 · L3-1/L3-3). La línea «Entró − salió» se
-        // quitó el 18-oct (decisión de Jürgen). Es el MISMO número en todas, y ese es el punto: hasta hoy la
-        // pill lo pintaba exacto mientras el hero de al lado lo pintaba con «≈».
         let expense = hero.components(separatedBy: "periodSummary.expenseApproximate").count - 1
-        #expect(expense == 4, "se esperaban 4 y hay \(expense)")
-        // La etiqueta de VoiceOver de cada pastilla lleva la marca de su importe: sin ella, VoiceOver leería exacto
-        // lo que en pantalla sale con «≈».
-        #expect(hero.contains("L10n.Panel.Hero.incomePill(appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate))"))
-        #expect(hero.contains("L10n.Panel.Hero.expensePill(appPreferences.currency(value, currencyCode: currencyCode, isEstimate: isEstimate))"))
+        #expect(expense == 2, "se esperaban 2 y hay \(expense)")
+        #expect(!hero.contains("panel_hero_income_pill"), "Las píldoras de ingresos y gastos volvieron al hero.")
     }
 
     /// El widget de inicio es el único donde la señal no existía: había que producirla.
@@ -508,9 +516,11 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         // El widget delega en el helper desde el 2026-10-11
         // (`widgets-sum-stored-amounts-from-other-preferred-currencies`), y su numerador sale de esa
         // MISMA resolución, como el hero.
-        (fichero: "Yala/Services/WidgetDataCache.swift",
-         desde: "static func buildPeriodSummary(", hasta: "var balanceApproximateMagnitude",
-         accessor: "let resolved = CashFlowCalculator.resolvedAmount("),
+        // Desde el lote 7 de eficiencia (2026-11-27) la foto resuelve cada fila UNA vez al leerla
+        // (`FilaFotoWidget`) y los períodos suman esa resolución (`tx.resuelto`).
+        (fichero: "Yala/App/Logic/FotoWidgetsArranque/FilaFotoWidget.swift",
+         desde: "func leer(_ tx: TransactionItem) -> FilaFotoWidget {", hasta: "let cuenta = tx.account",
+         accessor: "resuelto = CashFlowCalculator.resolvedAmount("),
         (fichero: "Yala/Services/WidgetDataCache.swift",
          desde: "static func buildPeriodSummary(", hasta: "var balanceApproximateMagnitude",
          accessor: "let approximate = resolved.approximateMagnitude"),
@@ -546,13 +556,28 @@ struct ApproximateMarkSecondarySurfacesWiringTests {
         let cache = try Self.code("Yala/Services/WidgetDataCache.swift")
 
         let saldo = try Self.scope(
-            cache, from: "if let allTx = allTransactionsForBalance {",
+            cache, from: "if let allTx = filasParaSaldo {",
             to: "let categorySlices = categoryExpenseSlices("
         )
-        #expect(saldo.contains("LiveBalanceCalculator.addNative(tx, to: &native)"), """
+        // Desde el lote 7 de eficiencia (2026-11-27) el saldo suma filas leídas una vez (`FilaFotoWidget`):
+        // `sumarNativo` es lo que `LiveBalanceCalculator.addNative` haría con el movimiento.
+        #expect(saldo.contains("tx.entraEnSaldo"))
+        #expect(saldo.contains("tx.sumarNativo(a: &native)"), """
             El saldo del período suma la fila ENTERA —los saldos reflejan montos reales, no «mi
             parte»—, en su divisa nativa: la regla del saldo vivo.
             """)
+        let fila = try Self.code("Yala/App/Logic/FotoWidgetsArranque/FilaFotoWidget.swift")
+        let vivo = try Self.code("Yala/App/Logic/Calculators/LiveBalanceCalculator.swift")
+        // Desde el lote 8 de eficiencia (27-nov-2026) `addNative(_:to:)` delega en `addNative(moneda:monto:to:)`, que es la
+        // que suma también el saldo vivo sobre lo ya leído (`SumaSaldoVivo`).
+        #expect(vivo.contains("addNative(moneda: transaction.currencyCode, monto: Decimal(transaction.amount), to: &nativeBalances)"))
+        #expect(vivo.contains("nativeBalances[moneda, default: 0] += monto"), """
+            `addNative` cambió: `FilaFotoWidget.sumarNativo` es su espejo y tiene que cambiar con él.
+            """)
+        #expect(fila.contains("saldos[monedaNativa, default: 0] += montoNativo"))
+        #expect(fila.contains("monedaNativa: tx.currencyCode,"))
+        #expect(fila.contains("montoNativo: Decimal(tx.amount),"))
+        #expect(fila.contains("entraEnSaldo: LiveBalanceCalculator.entersBalance(tx),"))
         #expect(saldo.contains("let converted = valuation.value(native, at: closing)"), """
             Y se valora al cierre del período con `BalanceValuation`: la tasa de ese día, o la regla del saldo vivo si
             el período llega a hoy.

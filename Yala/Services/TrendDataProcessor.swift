@@ -47,6 +47,12 @@ struct TrendDataProcessor {
         /// desglose porque lo pinta la misma pantalla: la hoja «¿Cuánto tienes hoy?». `false`
         /// cuando no hay anchor — sin número que marcar no hay marca.
         let liveAnchorIsApproximate: Bool
+        /// `true` si `finalBalance` —el número que se pinta como saldo del período— salió con una tasa que no era la
+        /// del día y esa parte pesa (`ApproximateMarkThreshold`). Con anchor vale lo mismo que `liveAnchorIsApproximate`;
+        /// en un período cerrado mide la calidad de las tasas del CIERRE (`BalanceValuation`), que es de donde sale el
+        /// último punto (ticket `fx-historical-balance-curve-unmarked`). Hasta el 2026-11-23 el período cerrado no se
+        /// medía y la marca desaparecía al pasar de «Este mes» a «Mes pasado». `false` fuera de `.balance`.
+        let finalBalanceIsApproximate: Bool
     }
 
     // MARK: - Main Processing Entry Point
@@ -131,7 +137,8 @@ struct TrendDataProcessor {
                 finalBalance: 0,
                 liveAnchor: nil,
                 liveAnchorNativeBalances: nil,
-                liveAnchorIsApproximate: false
+                liveAnchorIsApproximate: false,
+                finalBalanceIsApproximate: false
             )
         }
 
@@ -161,7 +168,8 @@ struct TrendDataProcessor {
                 finalBalance: 0,
                 liveAnchor: nil,
                 liveAnchorNativeBalances: nil,
-                liveAnchorIsApproximate: false
+                liveAnchorIsApproximate: false,
+                finalBalanceIsApproximate: false
             )
         }
 
@@ -184,9 +192,11 @@ struct TrendDataProcessor {
         }
 
         // 3. Fill buckets based on metric
+        // Magnitud dudosa del ÚLTIMO bucket de saldo (el que da `finalBalance` sin anchor).
+        var lastBalanceApproximateMagnitude: Double = 0
         switch metric {
         case .balance:
-            fillBalanceBuckets(
+            lastBalanceApproximateMagnitude = fillBalanceBuckets(
                 &buckets,
                 transactions: transactions,
                 interval: effectiveInterval,  // Use the matched interval
@@ -248,8 +258,11 @@ struct TrendDataProcessor {
         }
 
         // 5. Apply smoothing only for balance on long periods (visual only)
+        // Solo con puntos diarios: la media de 14 puntos sobre puntos por mes (Estadísticas con datos largos, G2 de la
+        // decisión 28) promediaría más de un año y aplanaría la curva.
         let shouldSmooth =
-            smoothingPeriods.contains(period)
+            grouping == .day
+            && smoothingPeriods.contains(period)
             && metric == .balance
             && rawPoints.count > smoothingThreshold
 
@@ -285,16 +298,26 @@ struct TrendDataProcessor {
         }
 
         let finalBalance = liveAnchor?.value ?? rawPoints.last?.value ?? 0
+        // La marca es del número que se pinta: con anchor, la del saldo vivo; sin él, la del cierre del último bucket,
+        // contra el saldo mostrado (es una resta: el denominador honesto es lo que se ve, no la suma que lo formó).
+        let finalBalanceIsApproximate: Bool
+        if liveAnchor != nil {
+            finalBalanceIsApproximate = liveAnchorIsApproximate
+        } else if metric == .balance, !rawPoints.isEmpty {
+            finalBalanceIsApproximate = ApproximateMarkThreshold.marks(
+                approximate: lastBalanceApproximateMagnitude, total: finalBalance
+            )
+        } else {
+            finalBalanceIsApproximate = false
+        }
 
-        // 6. yDomain: extiende para incluir el liveAnchor si cae fuera del
-        //    rango histórico (sino quedaría clipped al renderizarse).
-        var yDomain = TrendProcessingHelper.calculateYDomain(
-            for: rawPoints,
+        // 6. yDomain: cuenta también el liveAnchor, que puede caer fuera del rango histórico. Entra en el cálculo y no
+        //    se suma después: así el margen de los extremos también lo deja respirar, y el saldo de hoy no queda pegado
+        //    al borde de la gráfica (decisión 11 de la revisión 2.3; el eje sigue sin arrancar en cero).
+        let yDomain = TrendProcessingHelper.calculateYDomain(
+            for: liveAnchor.map { rawPoints + [$0] } ?? rawPoints,
             isExpense: metric == .expense
         )
-        if let anchorValue = liveAnchor?.value {
-            yDomain = expand(yDomain, toInclude: anchorValue)
-        }
 
         return TrendProcessingResult(
             points: chartPoints,
@@ -305,17 +328,12 @@ struct TrendDataProcessor {
             finalBalance: finalBalance,
             liveAnchor: liveAnchor,
             liveAnchorNativeBalances: liveAnchorNativeBalances,
-            liveAnchorIsApproximate: liveAnchorIsApproximate
+            liveAnchorIsApproximate: liveAnchorIsApproximate,
+            finalBalanceIsApproximate: finalBalanceIsApproximate
         )
     }
 
     // MARK: - Private Helpers
-
-    private static func expand(
-        _ range: ClosedRange<Double>, toInclude value: Double
-    ) -> ClosedRange<Double> {
-        min(range.lowerBound, value)...max(range.upperBound, value)
-    }
 
     /// Fill balance buckets with running balance calculation.
     ///
@@ -324,6 +342,10 @@ struct TrendDataProcessor {
     /// a hoy ES la cifra del saldo, y el de un periodo cerrado, lo que valía el saldo ese día. Hasta el 2026-10-16
     /// sumaba cada fila al tipo de su fecha, y con una cuenta en dólares la curva acababa lejos de la cifra
     /// (ticket `panel-balance-chart-contradicts-its-own-figure`).
+    ///
+    /// Devuelve la magnitud que salió de una tasa dudosa en el ÚLTIMO bucket (`BalanceValuation.value`): es la duda del
+    /// saldo de cierre de un período pasado (ticket `fx-historical-balance-curve-unmarked`).
+    @discardableResult
     private static func fillBalanceBuckets(
         _ buckets: inout [Date: Double],
         transactions: [TransactionItem],
@@ -333,20 +355,31 @@ struct TrendDataProcessor {
         currencyCode: String,
         valuationCap: Date,
         converter: CurrencyConverting
-    ) {
+    ) -> Double {
+        // Cada movimiento se lee UNA vez de SwiftData (lote 9 de eficiencia, 28-nov-2026). Con 16.004 movimientos en el
+        // iPhone 14 esta función era un tramo de ~178 ms sin ceder, y un tercio era leer las propiedades del `@Model`
+        // (cada lectura arma su keypath): la fecha se leía tres veces, la divisa dos, y la cuenta archivada se preguntaba
+        // por movimiento. Las filas leídas (`FilaSaldo`) suman exactamente lo mismo y en el mismo orden.
+        //
+        // Quien llama pasa las filas de las cuentas cuyo historial se ve (ya sin las excluidas), y una cuenta archivada
+        // está ahí pero no suma en un saldo (`Account.sumsInBalance`, decisión 6 de 2.3). Sin este filtro la curva acababa
+        // lejos de la cifra, que ya la deja fuera. Solo quita las archivadas: el resto del filtrado es de quien llama.
+        let filas = FilaSaldo.leer(transactions)
+
         // Start with 0 - initial balance is now a transaction
         var native: [String: Decimal] = [:]
 
         // Add transactions before interval
-        for transaction in transactions where transaction.date < interval.start {
-            LiveBalanceCalculator.addNative(transaction, to: &native)
+        for fila in filas where fila.fecha < interval.start {
+            LiveBalanceCalculator.addNative(moneda: fila.moneda, monto: fila.monto, to: &native)
         }
 
         // Group transactions by bucket date
+        var claves = ClaveDeBucket(grouping: grouping, calendar: calendar)
         let transactionsByBucket = Dictionary(
-            grouping: transactions.filter { interval.contains($0.date) }
-        ) { transaction in
-            grouping.dateKey(for: transaction.date, calendar: calendar)
+            grouping: filas.filter { interval.contains($0.fecha) }
+        ) { fila in
+            claves.clave(para: fila.fecha)
         }
 
         let sortedDates = buckets.keys.sorted()
@@ -356,7 +389,7 @@ struct TrendDataProcessor {
         // El último bucket acaba en el último movimiento, pero el saldo no cambia hasta el cierre: se valora al cierre.
         if let last = closings.indices.last { closings[last] = max(closings[last], valuationCap) }
         let valuation = BalanceValuation(
-            currencies: Set(transactions.map(\.currencyCode)),
+            currencies: Set(filas.map(\.moneda)),
             to: currencyCode,
             closingDates: closings,
             converter: converter,
@@ -364,13 +397,82 @@ struct TrendDataProcessor {
         )
 
         // Fill buckets with cumulative balance
+        var lastApproximateMagnitude: Double = 0
         for (index, date) in sortedDates.enumerated() {
-            if let txns = transactionsByBucket[date] {
-                for txn in txns {
-                    LiveBalanceCalculator.addNative(txn, to: &native)
+            if let filasDelBucket = transactionsByBucket[date] {
+                for fila in filasDelBucket {
+                    LiveBalanceCalculator.addNative(moneda: fila.moneda, monto: fila.monto, to: &native)
                 }
             }
-            buckets[date] = valuation.doubleValue(native, at: closings[index])
+            if index == sortedDates.count - 1 {
+                // El último punto: el mismo valor que `doubleValue`, con su parte dudosa.
+                let valued = valuation.value(native, at: closings[index])
+                buckets[date] = NSDecimalNumber(decimal: valued.total).doubleValue
+                lastApproximateMagnitude = NSDecimalNumber(decimal: valued.approximateMagnitude).doubleValue
+            } else {
+                buckets[date] = valuation.doubleValue(native, at: closings[index])
+            }
+        }
+        return lastApproximateMagnitude
+    }
+
+    /// Lo que la curva de saldo lee de un movimiento, leído una vez (lote 9 de eficiencia): su fecha, y lo que suma
+    /// `LiveBalanceCalculator.addNative(_:to:)` (divisa nativa e importe).
+    private struct FilaSaldo {
+        let fecha: Date
+        let moneda: String
+        let monto: Decimal
+
+        /// Los movimientos en su orden, sin los de una cuenta archivada por la persona (`isArchivedByThePerson`, que se
+        /// pregunta una vez por cuenta). Los que no tienen cuenta se quedan, como antes.
+        static func leer(_ transactions: [TransactionItem]) -> [FilaSaldo] {
+            var filas: [FilaSaldo] = []
+            filas.reserveCapacity(transactions.count)
+            var archivada: [ObjectIdentifier: Bool] = [:]
+            for transaction in transactions {
+                if let cuenta = transaction.account {
+                    let id = ObjectIdentifier(cuenta)
+                    let fuera: Bool
+                    if let yaLeida = archivada[id] {
+                        fuera = yaLeida
+                    } else {
+                        fuera = cuenta.isArchivedByThePerson
+                        archivada[id] = fuera
+                    }
+                    if fuera { continue }
+                }
+                filas.append(FilaSaldo(
+                    fecha: transaction.date, moneda: transaction.currencyCode, monto: Decimal(transaction.amount)
+                ))
+            }
+            return filas
+        }
+    }
+
+    /// `TrendGrouping.dateKey(for:calendar:)` sin preguntar al calendario por cada movimiento (lote 9 de eficiencia):
+    /// guarda la clave del último y el intervalo de su día (semana, mes, año) según el calendario, y la reutiliza
+    /// mientras la fecha caiga dentro. Todo instante de ese intervalo tiene la misma clave, porque la clave ES su inicio.
+    private struct ClaveDeBucket {
+        let grouping: TrendGrouping
+        let calendar: Calendar
+        private var ultima: (clave: Date, desde: Date, hasta: Date)?
+
+        init(grouping: TrendGrouping, calendar: Calendar) {
+            self.grouping = grouping
+            self.calendar = calendar
+        }
+
+        mutating func clave(para fecha: Date) -> Date {
+            if let ultima, fecha >= ultima.desde, fecha < ultima.hasta { return ultima.clave }
+            let clave = grouping.dateKey(for: fecha, calendar: calendar)
+            // Solo se guarda si el intervalo del calendario empieza en la clave: así ningún instante de dentro puede
+            // tener otra (el respaldo de `dateKey` sin intervalo no se reutiliza).
+            if let unidad = calendar.dateInterval(of: grouping.calendarComponent, for: fecha), unidad.start == clave {
+                ultima = (clave, unidad.start, unidad.end)
+            } else {
+                ultima = nil
+            }
+            return clave
         }
     }
 

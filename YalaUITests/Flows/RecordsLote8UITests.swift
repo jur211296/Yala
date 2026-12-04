@@ -32,13 +32,22 @@ final class RecordsLote8UITests: XCTestCase {
         app.buttons.matching(identifier: "record_row").firstMatch
     }
 
+    /// El primer gasto de la lista. La etiqueta empieza por el tipo si el registro no tiene nota («Gasto, S/ 20.00, …») y
+    /// lo lleva en segundo lugar si la tiene («Bus, Gasto, …»).
+    private func firstExpenseRow(_ app: XCUIApplication) -> XCUIElement {
+        app.buttons.matching(NSPredicate(
+            format: "identifier == 'record_row' AND (label BEGINSWITH 'Gasto, ' OR label CONTAINS ', Gasto, ')"))
+            .firstMatch
+    }
+
     // MARK: - L8-1
 
-    func test_more_recordsCardSitsRightUnderPanel() {
+    func test_more_recordsCardSitsRightUnderPanel() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        app.tabBars.buttons["Más"].tap()
+        try app.skipUnlessMoreTab("El orden de las tarjetas")
+        app.selectTab(.more)
 
         let panel = app.buttons["more_card_panel"]
         let records = app.buttons["more_card_records"]
@@ -95,11 +104,14 @@ final class RecordsLote8UITests: XCTestCase {
         duplicate.tap()
 
         XCTAssertTrue(app.buttons["new_transaction_save"].waitForExistence(timeout: 10), "Duplicar no abrió el editor.")
-        XCTAssertTrue(
-            app.navigationBars["Duplicar registro"].waitForExistence(timeout: 5),
-            "La copia no se titula «Duplicar registro».")
+        // Desde la hoja B1 el título dice el tipo: «Duplicar gasto», «Duplicar ingreso»…
+        let title = app.descendants(matching: .any)["new_transaction_title"].firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Falta el título de la copia.")
+        XCTAssertTrue(title.label.hasPrefix("Duplicar"), "La copia no se titula «Duplicar …» (\(title.label)).")
+        XCTAssertTrue(app.openNewTransactionMoreAction("new_transaction_favorite_action").waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["new_transaction_delete_action"].exists,
                        "La copia sin guardar no puede ofrecer Eliminar (borraría el original).")
+        app.dismissNewTransactionMoreMenu()
     }
 
     // MARK: - L8-7 desde el menú de la fila
@@ -126,17 +138,23 @@ final class RecordsLote8UITests: XCTestCase {
         // El aviso dura 5 s y entre que sale y se toca «Deshacer» se espera a que la hoja se cierre: en un runner frío del
         // CI no cabía (rojo 3 de 3 en las nocturnas del 23, 25 y 26-oct). Molde: `UXAudit22Lote08UITests`.
         let app = launchInRecords(extraArguments: ["-uitest-undo-notice-seconds", "30"])
-        firstRow(app).press(forDuration: 1.2)
+        // El primer GASTO, no la primera fila: la semilla `minimal` siembra una transferencia los días 10 y 25 y esos días
+        // encabeza la lista. A una transferencia el menú no le ofrece «Cambiar categoría» (su subcategoría es de
+        // sistema), y el caso caía 3 de 3 esos días (nocturnas del 10 y del 25-nov). Molde: `RecordsLote8BUITests`.
+        let expense = firstExpenseRow(app)
+        XCTAssertTrue(expense.waitForExistence(timeout: 10), "No hay ningún gasto en Registros.")
+        expense.press(forDuration: 1.2)
 
         let change = app.buttons["Cambiar categoría"].firstMatch
         XCTAssertTrue(change.waitForExistence(timeout: 5), "El menú no ofrece cambiar la categoría.")
         change.tap()
 
         // La hoja se titula «Cambiar categoría» desde el lote decidido 2.2 · 02 (`records.l8.changeSubcategoryTitle`),
-        // igual que la entrada del menú.
+        // igual que la entrada del menú. 10 s y no 5: en el runner frío la hoja tarda en subir tras cerrarse el menú
+        // (nocturna del 13-nov, día sin transferencia).
         let sheetTitle = app.navigationBars["Cambiar categoría"]
         let sheet = app.otherElements["record_subcategory_change_sheet"].firstMatch
-        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 5), "La hoja no se titula «Cambiar categoría».")
+        XCTAssertTrue(sheetTitle.waitForExistence(timeout: 10), "La hoja no se titula «Cambiar categoría».")
         XCTAssertTrue(app.descendants(matching: .any)["record_subcategory_change_record"].exists || sheet.exists,
                       "La hoja no dice qué registro cambia.")
 

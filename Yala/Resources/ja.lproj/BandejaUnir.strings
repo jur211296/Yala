@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "同じ支出をまとめました：%@";
+"bandejaUnir.separate" = "分ける";
+"bandejaUnir.separate.hint" = "それぞれのソースが別の保留項目に戻ります";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "銀行の通知";
+"bandejaUnir.source.bankEmail" = "銀行のメール";
+"bandejaUnir.source.web" = "Yala web";
+"bandejaUnir.source.ai" = "あなたのAI";
+"bandejaUnir.source.manual" = "手動";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "同じ支出ですか？";
+"bandejaUnir.ask.same" = "同じ";
+"bandejaUnir.ask.same.hint" = "1つの保留項目にまとめます。あとで分けられます";
+"bandejaUnir.ask.distinct" = "別の支出";
+"bandejaUnir.ask.distinct.hint" = "2つの保留項目のままにし、もう確認しません";
+"bandejaUnir.recorded.title" = "%@に記録済み";
+"bandejaUnir.recorded.a11y" = "記録済み：%@";
+"bandejaUnir.recorded.discard" = "破棄";
+"bandejaUnir.recorded.saveAnyway" = "このまま保存";
+"bandejaUnir.recorded.saveAnyway.hint" = "すでに記録したものに似ていても保存します";
+"bandejaUnir.row.sources.a11y" = "%@から届きました";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "これは「%@」の支払いですか？";
+"bandejaUnir.planned.ask.yes" = "はい、その支払いです";
+"bandejaUnir.planned.ask.yes.hint" = "予定の支払いとまとめます。次回からは自動で行います";
+"bandejaUnir.planned.ask.no" = "その支払いではありません";
+"bandejaUnir.planned.ask.no.hint" = "別の保留項目として残し、もう尋ねません";
+"bandejaUnir.planned.ask.detail" = "予定：%1$@・期日 %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@（見込み）";
+"bandejaUnir.planned.before.estimate" = "以前は%@（見込み）";

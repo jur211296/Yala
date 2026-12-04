@@ -31,83 +31,118 @@ struct RecordsTabView: View {
     let subcategories: [Subcategory]
     let transactionDateRange: (start: Date, end: Date)
     let defaultCurrencyCode: String
+    /// Todos los movimientos y las recargas del contenedor: de ahí sale «Tu dinero hoy» del hero.
+    let allTransactions: [TransactionItem]
+    let dataGeneration: Int
     var onFilterChange: () -> Void
+    /// La última lectura de los movimientos falló (decisión 78 de 2.3): con la lista vacía se enseña el error, no
+    /// «Sin registros». Lo da `DetailContainerViewModel.transactionsLoadFailed`.
+    var loadFailed: Bool = false
+    /// «Reintentar» del estado de error: vuelve a leer el almacén y recalcula.
+    var onRetryLoad: () -> Void = {}
+    /// Una ventana ancha (decisión 66 de 2.3): con la vista calendario la página va a una sola columna y su contenido,
+    /// al ancho legible. Desde el 17-nov, en Registros y en Estadísticas › Registros.
+    var keepsCalendarAtReadableWidth = false
 
     @State private var showCustomPeriodPicker: Bool = false
     /// El `ScrollView` tiene poco alto (iPhone girado): la cabecera va en banda (`SummaryHeaderStack`).
     @State private var isShortContainer = false
-    @State private var recordsViewMode: RecordsViewMode = .list
-    @State private var selectedCalendarDay: Date?
-    @State private var calendarMonth: Date = .now
     @Namespace private var viewModeNamespace
 
     var body: some View {
         ScrollView {
-            VStack(spacing: DS.Spacing.md) {
-                // L8-11: en modo duplicados el resumen del período («Neto del período · Sigue así») no dice nada de
-                // lo que se busca; lo sustituye el encabezado del modo, con el período para poder ampliar la búsqueda.
-                if viewModel.duplicateModeActive {
-                    DuplicateModeHeader(
-                        tally: viewModel.duplicateTally,
-                        // Con un día elegido en el calendario, solo los grupos que se ven (revisión del lote 8).
-                        onRemove: { viewModel.requestDuplicateRemoval(limitedToDay: keyboardDay) },
-                        onDeactivate: { viewModel.exitDuplicateMode() }
-                    ) {
-                        periodSelector
-                    }
-                    // Card 0mzg: el recuento y «Quitar repetidos» se van con la misma curva que la lista de abajo.
-                    .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.duplicateRemovalCount)
-                } else {
-                    heroSummary
-                    // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe). En modo
-                    // duplicados no: ahí lo que se hace es revisar, no apuntar.
-                    StatsQuickActionsSlot()
-                }
-
-                filterBarPanel
-
-                // Card C7: hasta el primer filtrado la lista vacía no es «Sin registros», es que aún no se ha cargado;
-                // no se enseña nada y la lista (o el vacío) entra fundiéndose. La pila de dentro lleva el mismo
-                // espaciado que la de fuera: no cambia nada de sitio.
-                // Card 1jvv: borrar el último registro o apuntar el primero releva la lista y «Sin registros»
-                // fundiéndose, en el sitio (`ZStack`); un filtro que vacía la lista sigue en seco.
-                ZStack(alignment: .top) {
-                    if !viewModel.hasAppliedFilters {
-                        EmptyView()
-                    } else if viewModel.groupedRecords.isEmpty {
-                        emptyStateContent
-                            .transition(.stateSwap)
-                    } else {
-                        VStack(spacing: DS.Spacing.md) {
-                            viewModeHeader
-
-                            if recordsViewMode == .calendar {
-                                RecordsCalendarView(
-                                    groups: viewModel.groupedRecords,
-                                    period: viewModel.period,
-                                    customDateRange: sessionState.customDateRange,
-                                    currencyCode: defaultCurrencyCode,
-                                    adjustment: viewModel.statsAdjustment,
-                                    selectedDay: $selectedCalendarDay,
-                                    calendarMonth: $calendarMonth
-                                )
-                                .padding(.horizontal, DS.Spacing.lg)
-
-                                calendarDaySummary
-                            }
-
-                            recordsListContent
+            ScrollViewReader { scrollProxy in
+                VStack(spacing: DS.Spacing.md) {
+                    StatsGuideSlot()
+                    // L8-11: en modo duplicados el resumen del período («Neto del período · Sigue así») no dice nada de
+                    // lo que se busca; lo sustituye el encabezado del modo, con el período para poder ampliar la búsqueda.
+                    if viewModel.duplicateModeActive {
+                        DuplicateModeHeader(
+                            tally: viewModel.duplicateTally,
+                            // Con un día elegido en el calendario, solo los grupos que se ven (revisión del lote 8).
+                            onRemove: { viewModel.requestDuplicateRemoval(limitedToDay: keyboardDay) },
+                            onDeactivate: { viewModel.exitDuplicateMode() }
+                        ) {
+                            periodSelector
                         }
-                        .transition(.stateSwap)
+                        // Card 0mzg: el recuento y «Quitar repetidos» se van con la misma curva que la lista de abajo.
+                        .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.duplicateRemovalCount)
+                    } else {
+                        heroSummary
+                        // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe). En modo
+                        // duplicados no: ahí lo que se hace es revisar, no apuntar.
+                        StatsQuickActionsSlot()
                     }
+
+                    if quickFiltersHostViewMode {
+                        // 16-nov: Cuenta · Categoría · Más filtros y, en la misma línea, Lista/Calendario.
+                        RecordsQuickFilterBar(
+                            viewModel: viewModel,
+                            accounts: accounts,
+                            categories: categories,
+                            subcategories: subcategories,
+                            onFilterChange: onFilterChange
+                        ) {
+                            if viewModel.hasAppliedFilters && listState != .failed {
+                                viewModeSelector
+                            }
+                        }
+                    }
+
+                    // Opción B del Resumen: «Solo Starbucks ✕» cuando se llegó tocando un gasto hormiga.
+                    if let merchant = viewModel.merchantFilter {
+                        RecordsMerchantFilterChip(filter: merchant) {
+                            viewModel.clearMerchantFilter()
+                            onFilterChange()
+                        }
+                    }
+
+                    filterBarPanel
+
+                    // Card C7: hasta el primer filtrado la lista vacía no es «Sin registros», es que aún no se ha cargado;
+                    // no se enseña nada y la lista (o el vacío) entra fundiéndose. La pila de dentro lleva el mismo
+                    // espaciado que la de fuera: no cambia nada de sitio.
+                    // Card 1jvv: borrar el último registro o apuntar el primero releva la lista y «Sin registros»
+                    // fundiéndose, en el sitio (`ZStack`); un filtro que vacía la lista sigue en seco.
+                    // Decisión 78 de 2.3: mientras carga, un indicador que asoma si tarda; si la lectura falló, el error
+                    // con «Reintentar» (`RecordsListStateLogic`).
+                    ZStack(alignment: .top) {
+                        if !viewModel.hasAppliedFilters {
+                            RecordsLoadingIndicator()
+                        } else if viewModel.groupedRecords.isEmpty {
+                            // Decisión 77 de 2.3: con la lista vacía el selector Lista/Calendario se queda (y el
+                            // calendario, si es el elegido). Con el error no: no hay nada que ver de ninguna forma.
+                            VStack(spacing: DS.Spacing.md) {
+                                if listState != .failed {
+                                    viewModeArea
+                                }
+                                emptyStateContent
+                            }
+                            .transition(.stateSwap)
+                        } else {
+                            VStack(spacing: DS.Spacing.md) {
+                                viewModeArea
+
+                                recordsListContent
+                            }
+                            .transition(.stateSwap)
+                        }
+                    }
+                    .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.hasAppliedFilters)
+                    .animatesEmptyStateSwap(
+                        ids: Array(viewModel.groupedRecords.lazy.flatMap { $0.records }.prefix(4).map(\.persistentModelID)),
+                        settled: viewModel.hasAppliedFilters
+                    )
                 }
-                .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.hasAppliedFilters)
-                .animatesEmptyStateSwap(
-                    ids: Array(viewModel.groupedRecords.lazy.flatMap { $0.records }.prefix(4).map(\.persistentModelID)),
-                    settled: viewModel.hasAppliedFilters
-                )
+                .padding(.top, DS.Spacing.sm)
+                .modifier(RecordsCalendarReadableWidth(
+                    isActive: keepsCalendarAtReadableWidth && viewModel.recordsViewMode == .calendar))
+                // C2: con el mes plegado a la semana, la semana sube arriba y la lista del día queda a la vista
+                // debajo, también con texto grande.
+                .onChange(of: viewModel.selectedCalendarDay) { _, day in
+                    scrollToFoldedWeek(day, proxy: scrollProxy)
+                }
             }
-            .padding(.top, DS.Spacing.sm)
         }
         .measuresShortContainer($isShortContainer)
         .scrollViewGlassEdges()
@@ -187,7 +222,7 @@ struct RecordsTabView: View {
     /// hero (`DailySpendingCalculator.dayTotals`), así que los días suman lo que dice el resumen del período.
     @ViewBuilder
     private var calendarDaySummary: some View {
-        if let day = selectedCalendarDay,
+        if let day = viewModel.selectedCalendarDay,
            let group = viewModel.groupedRecords.first(where: { Calendar.current.isDate($0.date, inSameDayAs: day) }) {
             let totals = DailySpendingCalculator.dayTotals(
                 records: group.records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode)
@@ -235,9 +270,18 @@ struct RecordsTabView: View {
         }
     }
 
+    static let calendarScrollID = "records_calendar_scroll_anchor"
+
+    /// Al elegir un día (C2, decisión 19 de 2.3) la semana plegada sube arriba de la pantalla; al soltarlo, nada se mueve.
+    /// En seco: dentro de una pestaña un `withAnimation` no anima (`TabImplicitAnimationsWiringTests`).
+    private func scrollToFoldedWeek(_ day: Date?, proxy: ScrollViewProxy) {
+        guard day != nil else { return }
+        proxy.scrollTo(Self.calendarScrollID, anchor: .top)
+    }
+
     /// El día al que ↑↓ se limitan: el elegido en la vista calendario (`displayedGroups`), o ninguno.
     private var keyboardDay: Date? {
-        recordsViewMode == .calendar ? selectedCalendarDay : nil
+        viewModel.recordsViewMode == .calendar ? viewModel.selectedCalendarDay : nil
     }
 
     // MARK: - Filter Bar (panel style)
@@ -255,7 +299,8 @@ struct RecordsTabView: View {
             onClearTransactionType: { viewModel.transactionTypeFilter = .all },
             onFilterChange: onFilterChange,
             panelStyle: true,
-            inlinePeriodSelector: false
+            inlinePeriodSelector: false,
+            hidesQuickFilterDimensions: !viewModel.duplicateModeActive
         )
     }
 
@@ -276,146 +321,53 @@ struct RecordsTabView: View {
 
     // MARK: - Hero Summary
 
+    /// El hero compartido de Estadísticas (`StatsHeroView`): «Tu dinero hoy», o el lado que deja un chip de naturaleza
+    /// (el gasto en «Solo gastos»). Debajo, ingresos y gastos de lo filtrado; tocar uno deja solo ese lado.
     private var heroSummary: some View {
+        let caption = StatsHeroCaptionLogic.records(
+            natures: viewModel.selectedTransactionNatures,
+            expensesOnly: sessionState.isExpensesOnlyMode
+        )
         let hasRecords = viewModel.filteredCount > 0
-
-        // En «Solo gastos» la cifra es lo gastado, como en el Panel (decisión A de Jürgen del 2026-10-26): el neto de
-        // siempre, sin ingresos, no diría nada. Antes el hero se quedaba sin cifra y la pantalla, coja.
-        let expensesOnly = sessionState.isExpensesOnlyMode
-        let showsFigure = hasRecords
-
-        // El hero del Panel (`HeroHeader`): rótulo y período arriba, cifra y detalle debajo, a la izquierda.
-        // Con poco alto (iPhone girado) va en banda: cifra y rótulo | período, entradas y salidas y recuento.
-        return SummaryHeaderStack(isShort: isShortContainer, verticalPadding: summaryVerticalPadding) {
+        let side: StatsMoneyTodayLogic.Figure? = switch caption {
+        case .incomePeriod: .init(value: recordsSummary.income, isApproximate: recordsSummary.incomeIsApproximate)
+        case .expensePeriod: .init(value: recordsSummary.expense, isApproximate: recordsSummary.expenseIsApproximate)
+        case .moneyToday, .totalPeriod: nil
+        }
+        return StatsHeroView(
+            caption: caption,
+            sideFigure: hasRecords ? side : nil,
+            flow: StatsHeroFlow(
+                income: recordsSummary.income,
+                expense: recordsSummary.expense,
+                incomeIsApproximate: recordsSummary.incomeIsApproximate,
+                expenseIsApproximate: recordsSummary.expenseIsApproximate
+            ),
+            money: StatsHeroMoneySource(accounts: accounts, transactions: allTransactions, dataGeneration: dataGeneration),
+            currencyCode: defaultCurrencyCode,
+            natureFilter: StatsHeroNatureFilter(
+                selected: viewModel.selectedTransactionNatures,
+                toggle: toggleNature
+            ),
+            isShort: isShortContainer,
+            verticalPadding: summaryVerticalPadding,
+            figureIdentifier: "records_summary_balance",
+            incomeIdentifier: "records_summary_income",
+            expenseIdentifier: "records_summary_expense"
+        ) {
             periodSelector
-        } caption: {
-            // Qué es la cifra. Con un chip de naturaleza activo el otro lado es
-            // 0 y `recordsSummary.balance` deja de ser un neto, así que el
-            // rótulo sigue al filtro; en «Solo gastos», siempre el gasto.
-            if showsFigure {
-                HeroHeaderLabel(text: StatsHeroCaptionLogic.records(
-                    natures: viewModel.selectedTransactionNatures,
-                    expensesOnly: expensesOnly
-                ).text)
-                    .accessibilityIdentifier("stats_hero_caption")
-            }
-        } figure: {
-            if showsFigure {
-                AmountText(
-                    value: expensesOnly ? recordsSummary.expense : recordsSummary.balance,
-                    currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.panelHeroAmount, secondaryFont: DS.Typography.panelHeroAmountSecondary,
-                    isEstimate: expensesOnly ? recordsSummary.expenseIsApproximate : recordsSummary.balanceIsApproximate,
-                    animatesValue: true
-                )
-                .accessibilityIdentifier("records_summary_balance")
-            }
-        } detail: {
-            // En «Solo gastos» la fila de entradas y salidas sería solo el gasto, que ya es la cifra grande.
-            if !expensesOnly {
-                incomeExpenseChips
-            }
-
-            if let subtitle = RecordsMotivationalLogic.subtitle(forCount: viewModel.filteredCount) {
-                Text(localizedMotivational(subtitle))
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    private func localizedMotivational(_ subtitle: RecordsHeroSubtitle) -> String {
-        switch subtitle {
-        case .one: return L10n.Stats.Records.motivationalOne
-        case .many(let n): return L10n.Stats.Records.motivationalMany(n)
         }
     }
 
-    // MARK: - Income / Expense Chips (tap-to-filter)
-
-    private var incomeExpenseChips: some View {
-        let isIncomeFiltered = viewModel.selectedTransactionNatures == [.income]
-        let isExpenseFiltered = viewModel.selectedTransactionNatures == [.expense]
-        let hasNeedFilter = isIncomeFiltered || isExpenseFiltered
-
-        // A tamaños de accesibilidad los dos importes van uno bajo otro (`AdaptiveRowStack`): en fila no
-        // cabían y se cortaban por el medio («S/1,…10»).
-        return AdaptiveRowStack(stackedAlignment: .center, spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
-            if !sessionState.isExpensesOnlyMode {
-                Button {
-                    if isIncomeFiltered {
-                        viewModel.selectedTransactionNatures.removeAll()
-                    } else {
-                        viewModel.selectedTransactionNatures = [.income]
-                    }
-                    onFilterChange()
-                } label: {
-                    HStack(spacing: DS.Spacing.xs) {
-                        Image(systemName: "arrow.up.right")
-                            .font(DS.Typography.labelSmall)
-                            .foregroundStyle(Color.incomeGraph)
-                            .accessibilityHidden(true)
-                        AmountText(
-                            value: recordsSummary.income,
-                            currencyCode: defaultCurrencyCode,
-                            font: DS.Typography.subheadline, secondaryFont: DS.Typography.captionSmall,
-                            tint: .secondary,
-                            isEstimate: recordsSummary.incomeIsApproximate,
-                            animatesValue: true
-                        )
-                        .accessibilityIdentifier("records_summary_income")
-                    }
-                    .opacity(hasNeedFilter && !isIncomeFiltered ? 0.3 : 1.0)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.Accessibility.metricIncome)
-                // El `accessibilityLabel` del Button TAPA la etiqueta que `AmountText` se pone a sí
-                // mismo, así que sin este `accessibilityValue` VoiceOver no lee el número —ni el
-                // «≈»— en un control que existe para enseñarlo.
-                .accessibilityValue(appPreferences.currency(
-                    recordsSummary.income, currencyCode: defaultCurrencyCode,
-                    isEstimate: recordsSummary.incomeIsApproximate
-                ))
-            }
-
-            Button {
-                if isExpenseFiltered {
-                    if !sessionState.isExpensesOnlyMode {
-                        viewModel.selectedTransactionNatures.removeAll()
-                    }
-                } else {
-                    viewModel.selectedTransactionNatures = [.expense]
-                }
-                onFilterChange()
-            } label: {
-                HStack(spacing: DS.Spacing.xs) {
-                    Image(systemName: "arrow.down.right")
-                        .font(DS.Typography.labelSmall)
-                        .foregroundStyle(Color.expenseGraph)
-                        .accessibilityHidden(true)
-                    AmountText(
-                        value: recordsSummary.expense,
-                        currencyCode: defaultCurrencyCode,
-                        font: DS.Typography.subheadline, secondaryFont: DS.Typography.captionSmall,
-                        tint: .secondary,
-                        isEstimate: recordsSummary.expenseIsApproximate,
-                        animatesValue: true
-                    )
-                    .accessibilityIdentifier("records_summary_expense")
-                }
-                .opacity(hasNeedFilter && !isExpenseFiltered ? 0.3 : 1.0)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.Accessibility.metricExpense)
-            .accessibilityValue(appPreferences.currency(
-                recordsSummary.expense, currencyCode: defaultCurrencyCode,
-                isEstimate: recordsSummary.expenseIsApproximate
-            ))
+    /// Tocar ingresos o gastos deja solo ese lado; tocarlo otra vez lo quita. En «Solo gastos» el gasto no se suelta.
+    private func toggleNature(_ nature: TransactionNature) {
+        if viewModel.selectedTransactionNatures == [nature] {
+            guard !(nature == .expense && sessionState.isExpensesOnlyMode) else { return }
+            viewModel.selectedTransactionNatures.removeAll()
+        } else {
+            viewModel.selectedTransactionNatures = [nature]
         }
-        // El importe que no filtra se atenúa animado (card C2). Implícita: en una pestaña un `withAnimation` no anima.
-        .dsAnimation(DS.Animation.selection, value: viewModel.selectedTransactionNatures, reduceMotion: reduceMotion)
+        onFilterChange()
     }
 
     private var recordsSummary: RecordsViewModel.RecordsSummary {
@@ -426,7 +378,7 @@ struct RecordsTabView: View {
 
     /// Grupos a mostrar: todos, o solo el día seleccionado en modo calendario.
     private var displayedGroups: [(date: Date, records: [TransactionItem])] {
-        guard recordsViewMode == .calendar, let day = selectedCalendarDay else {
+        guard viewModel.recordsViewMode == .calendar, let day = viewModel.selectedCalendarDay else {
             return viewModel.groupedRecords
         }
         return viewModel.groupedRecords.filter {
@@ -456,28 +408,39 @@ struct RecordsTabView: View {
     }
 
     private func recordsList(_ groups: [(date: Date, records: [TransactionItem])]) -> some View {
-        // Sin cabeceras fijas: la fecha no tiene fondo y, fija arriba, se escribía encima de las filas al hacer scroll.
-        LazyVStack(spacing: DS.Spacing.sm) {
-            ForEach(groups, id: \.date) { group in
-                Section {
-                    ForEach(group.records, id: \.persistentModelID) { record in
-                        RecordRowView(
-                            record: record,
-                            currencyCode: defaultCurrencyCode,
-                            isSelectionMode: viewModel.isSelectionMode,
-                            isSelected: viewModel.selectedRecordIDs.contains(
-                                record.persistentModelID),
-                            onTap: {
-                                viewModel.showRecordDetail(record)
-                            },
-                            onToggleSelection: {
-                                viewModel.toggleSelection(record.persistentModelID)
+        // Revisión 2.3, decisión 17 (T1 + T2): la lista va por meses. Lo único fijo es el separador de mes, con banda
+        // opaca (decisión 79), y solo cuando la lista cruza meses; la cabecera de día va con el scroll (desde 2.2: sin
+        // fondo, fija arriba, se escribía encima de las filas) y dice lo gastado ese día, con el año si no es el actual.
+        let months = RecordsMonthSectionsLogic.months(groups) { records in
+            DailySpendingCalculator.dayTotals(
+                records: records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode
+            ).expense
+        }
+        let showsSeparator = RecordsMonthSectionsLogic.showsMonthSeparator(monthCount: months.count)
+        let options = showsSeparator ? months.map(monthOption) : []
+        return ScrollViewReader { proxy in
+            LazyVStack(spacing: DS.Spacing.sm, pinnedViews: .sectionHeaders) {
+                ForEach(months, id: \.start) { month in
+                    Section {
+                        ForEach(month.days, id: \.date) { day in
+                            RecordDateSectionView(
+                                date: day.date,
+                                includesYear: RecordsMonthSectionsLogic.dayHeaderIncludesYear(day.date),
+                                spentText: RecordsMonthSectionsLogic.shownSpent(day.spent).map(spentText),
+                                showsWeekday: true,
+                                dayAction: viewModel.isSelectionMode
+                                    ? .init(isDaySelected: viewModel.isDayFullySelected(day.records)) {
+                                        viewModel.toggleDaySelection(day.records)
+                                    }
+                                    : nil
+                            )
+                            ForEach(day.records, id: \.persistentModelID) { record in
+                                recordRow(record)
                             }
-                        )
-                        .modifier(RecordRowContextMenu(record: record, viewModel: viewModel))
+                        }
+                    } header: {
+                        if showsSeparator { monthSeparator(month, options: options, proxy: proxy) }
                     }
-                } header: {
-                    RecordDateSectionView(date: group.date)
                 }
             }
         }
@@ -490,12 +453,89 @@ struct RecordsTabView: View {
         .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
     }
 
+    private func recordRow(_ record: TransactionItem) -> some View {
+        RecordRowView(
+            record: record,
+            currencyCode: defaultCurrencyCode,
+            isSelectionMode: viewModel.isSelectionMode,
+            isSelected: viewModel.selectedRecordIDs.contains(record.persistentModelID),
+            onTap: {
+                viewModel.showRecordDetail(record)
+            },
+            onToggleSelection: {
+                viewModel.toggleSelection(record.persistentModelID)
+            }
+        )
+        .modifier(RecordRowContextMenu(record: record, viewModel: viewModel))
+    }
+
+    // MARK: - Separador de mes (revisión 2.3, decisión 17, T2)
+
+    /// Lo gastado, con el formato de importes de la app y en negativo, como las filas: «S/ -231.40».
+    private func spentText(_ spent: Double) -> String {
+        appPreferences.currency(-spent, currencyCode: defaultCurrencyCode)
+    }
+
+    /// «Octubre 2026»: mayúscula solo en la primera letra, como el calendario.
+    private func monthTitle(_ start: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = AppLocale.current
+        formatter.setLocalizedDateFormatFromTemplate("MMMMyyyy")
+        return formatter.string(from: start).capitalizingFirstLetter(locale: AppLocale.current)
+    }
+
+    /// «182 registros · S/ -6,420.00»; sin gasto en el mes, solo el recuento.
+    private func monthSummary(_ month: RecordsMonthSectionsLogic.Month<TransactionItem>) -> String {
+        let count = L10n.UXL7.recordsCount(month.recordCount)
+        guard let spent = RecordsMonthSectionsLogic.shownSpent(month.spent) else { return count }
+        return "\(count) · \(spentText(spent))"
+    }
+
+    private func monthOption(_ month: RecordsMonthSectionsLogic.Month<TransactionItem>) -> RecordsMonthSeparator.Option {
+        RecordsMonthSeparator.Option(
+            id: month.start,
+            title: monthTitle(month.start),
+            summary: monthSummary(month)
+        )
+    }
+
+    private func monthSeparator(
+        _ month: RecordsMonthSectionsLogic.Month<TransactionItem>,
+        options: [RecordsMonthSeparator.Option],
+        proxy: ScrollViewProxy
+    ) -> some View {
+        RecordsMonthSeparator(
+            title: monthTitle(month.start),
+            summary: monthSummary(month),
+            monthKey: RecordsMonthSectionsLogic.monthKey(month.start),
+            options: options,
+            onSelect: { start in jumpToMonth(start, proxy: proxy) }
+        )
+    }
+
+    /// La lista es perezosa: el primer salto calcula con alturas estimadas de lo que aún no se pintó y se quedaba un
+    /// mes corto (medido: «diciembre de 2025» aterrizaba al final de enero de 2026). Se repite cuando las filas de
+    /// alrededor ya existen, y entonces cae en su sitio.
+    private func jumpToMonth(_ start: Date, proxy: ScrollViewProxy) {
+        proxy.scrollTo(start, anchor: .top)
+        Task { @MainActor in
+            for _ in 0..<2 {
+                do {
+                    try await Task.sleep(for: .milliseconds(80))
+                } catch {
+                    return
+                }
+                proxy.scrollTo(start, anchor: .top)
+            }
+        }
+    }
+
     // MARK: - Modo duplicados: un grupo por sección (L8-11)
 
     /// Los grupos que se enseñan: todos, o en la vista calendario con un día elegido, los que tienen algún registro de
     /// ese día (el grupo entero, para que se vea con qué casa).
     private var displayedDuplicateGroups: [[TransactionItem]] {
-        guard recordsViewMode == .calendar, let day = selectedCalendarDay else { return viewModel.duplicateGroups }
+        guard viewModel.recordsViewMode == .calendar, let day = viewModel.selectedCalendarDay else { return viewModel.duplicateGroups }
         return viewModel.duplicateGroups.filter { group in
             group.contains { Calendar.current.isDate($0.date, inSameDayAs: day) }
         }
@@ -603,6 +643,45 @@ struct RecordsTabView: View {
 
     /// Solo el selector Lista / Calendario, a la derecha. El rótulo «Registros» que iba a su izquierda repetía el
     /// título de la pantalla (o el chip de Estadísticas) y se quitó (auditoría UX 2.2, L8-1).
+    /// Qué enseña la lista según la carga (decisión 78 de 2.3).
+    private var listState: RecordsListState {
+        RecordsListStateLogic.state(
+            hasAppliedFilters: viewModel.hasAppliedFilters, loadFailed: loadFailed,
+            isEmpty: viewModel.groupedRecords.isEmpty)
+    }
+
+    /// El selector Lista/Calendario y, en modo calendario, el calendario con el resumen del día elegido.
+    @ViewBuilder
+    private var viewModeArea: some View {
+        // Con los chips rápidos a la vista, los botones van en su fila (16-nov); si no, en la suya, como siempre.
+        if !quickFiltersHostViewMode {
+            viewModeHeader
+        }
+
+        if viewModel.recordsViewMode == .calendar {
+            RecordsCalendarView(
+                groups: viewModel.groupedRecords,
+                period: viewModel.period,
+                customDateRange: sessionState.customDateRange,
+                currencyCode: defaultCurrencyCode,
+                adjustment: viewModel.statsAdjustment,
+                selectedDay: $viewModel.selectedCalendarDay,
+                calendarMonth: $viewModel.calendarMonth
+            )
+            .padding(.horizontal, DS.Spacing.lg)
+            // Ancla del scroll al elegir un día (C2): la semana plegada sube arriba (`scrollToFoldedWeek`).
+            .id(Self.calendarScrollID)
+
+            calendarDaySummary
+        }
+    }
+
+    /// Los chips rápidos se ven (fuera del modo duplicados) y llevan Lista/Calendario en su fila. En las dos pantallas
+    /// desde el 17-nov (antes, solo en la pestaña Registros: decisión 15 de 2.3, F2).
+    private var quickFiltersHostViewMode: Bool {
+        !viewModel.duplicateModeActive
+    }
+
     private var viewModeHeader: some View {
         HStack {
             Spacer()
@@ -622,15 +701,15 @@ struct RecordsTabView: View {
         }
         // El círculo se desliza de Lista a Calendario (card C2); la página cambia en seco, como con los chips: fundirla
         // dejaría las dos copias en el árbol de accesibilidad mientras dura.
-        .dsAnimation(DS.Animation.selection, value: recordsViewMode, reduceMotion: reduceMotion)
+        .dsAnimation(DS.Animation.selection, value: viewModel.recordsViewMode, reduceMotion: reduceMotion)
     }
 
     private func viewModeButton(for mode: RecordsViewMode) -> some View {
-        let isSelected = recordsViewMode == mode
+        let isSelected = viewModel.recordsViewMode == mode
         return Button {
-            recordsViewMode = mode
+            viewModel.recordsViewMode = mode
             if mode == .list {
-                selectedCalendarDay = nil
+                viewModel.selectedCalendarDay = nil
             } else {
                 clampCalendarMonthIfNeeded()
             }
@@ -662,7 +741,7 @@ struct RecordsTabView: View {
     /// Pone el mes visible (modo paginado) en el mes más reciente con datos.
     private func syncCalendarMonth() {
         guard let maxDate = viewModel.groupedRecords.map(\.date).max() else { return }
-        calendarMonth = Calendar.current.startOfDay(for: maxDate)
+        viewModel.calendarMonth = Calendar.current.startOfDay(for: maxDate)
     }
 
     /// Si tras cambiar filtros el mes visible quedó fuera del rango de datos, lo reencuadra.
@@ -670,14 +749,14 @@ struct RecordsTabView: View {
         let dates = viewModel.groupedRecords.map(\.date)
         guard let minDate = dates.min(), let maxDate = dates.max() else { return }
         let cal = Calendar.current
-        if calendarMonth < cal.startOfDay(for: minDate) || calendarMonth > maxDate {
-            calendarMonth = cal.startOfDay(for: maxDate)
+        if viewModel.calendarMonth < cal.startOfDay(for: minDate) || viewModel.calendarMonth > maxDate {
+            viewModel.calendarMonth = cal.startOfDay(for: maxDate)
         }
     }
 
     /// Al cambiar de periodo: limpia el día seleccionado y reencuadra el mes.
     private func resetCalendarState() {
-        selectedCalendarDay = nil
+        viewModel.selectedCalendarDay = nil
         syncCalendarMonth()
     }
 
@@ -685,7 +764,10 @@ struct RecordsTabView: View {
 
     @ViewBuilder
     private var emptyStateContent: some View {
-        if viewModel.duplicateModeActive {
+        if listState == .failed {
+            // Leer los movimientos falló: no es «Sin registros» (decisión 78 de 2.3).
+            RecordsLoadErrorState(onRetry: onRetryLoad)
+        } else if viewModel.duplicateModeActive {
             // Modo duplicados sin resultados: el encabezado de arriba sigue visible para desactivar.
             duplicatesEmptyState
         } else {
@@ -798,5 +880,19 @@ private struct DuplicateGroupHeader: View {
         guard let first = records.first?.date else { return nil }
         let calendar = Calendar.current
         return records.allSatisfy { calendar.isDate($0.date, inSameDayAs: first) } ? first : nil
+    }
+}
+
+/// Decisión 66 de 2.3: en la página de una columna del iPad, el calendario y su lista van al ancho legible. Fuera de esa
+/// página (iPhone, Estadísticas) no cambia nada.
+private struct RecordsCalendarReadableWidth: ViewModifier {
+    let isActive: Bool
+
+    /// Sin `if`: cambiar de lista a calendario no puede volver a montar la página. Inactivo, los dos marcos no limitan
+    /// nada (`nil`) y la página queda como estaba.
+    func body(content: Content) -> some View {
+        content
+            .frame(maxWidth: isActive ? DS.Adaptive.readableWidth : nil)
+            .frame(maxWidth: isActive ? .infinity : nil)
     }
 }

@@ -717,8 +717,12 @@ final class CloudSyncRuntime {
             return .transient
         }
         if !liveRows.isEmpty {
-            let (buildable, poison) = pushClient.partitionBuildable(liveRows)
+            var (buildable, poison) = pushClient.partitionBuildable(liveRows)
             if !poison.isEmpty { deadLetterPoison(poison, context: context) }
+            // Las altas que una baja posterior de la misma fila deja sin efecto no se suben (bugs de cuenta nube,
+            // 2026-11-25: tras «Vaciar datos», la mitad de la cola).
+            let dropped = engine.dropSupersededUpserts(from: buildable, context: context)
+            if !dropped.isEmpty { buildable.removeAll { dropped.contains($0.persistentModelID) } }
 
             // Gate de sesión expirada (pendientes + no-renovable → estado accionable, sin loop).
             // CONTRATO I7c (nota del review): el provider real DEBE devolver `canRenewSession == true`
@@ -733,7 +737,14 @@ final class CloudSyncRuntime {
             }
 
             if !buildable.isEmpty {
-                let pushOutcome = await pushClient.push(buildable)
+                // Antes de la primera bajada del proceso, dos trozos y a bajar (`SyncOutboxBacklogLogic.uploadsChunk`): con una
+                // cola grande el Panel esperaba la cuenta detrás de media hora de subida. El resto va en el ciclo siguiente.
+                let firstPullCompleted = coordinator.hasCompletedFirstPull
+                var chunkIndex = 0
+                let pushOutcome = await pushClient.push(buildable, continueWhile: {
+                    defer { chunkIndex += 1 }
+                    return SyncOutboxBacklogLogic.uploadsChunk(chunkIndex, firstPullCompleted: firstPullCompleted)
+                })
                 // SERIO-2: teardown durante el push suspendido → NO aplicar resultados (no purgar
                 // outbox/espejo bajo una sesión que ya no existe).
                 guard epoch == sessionEpoch else { return .coalesced }
@@ -776,13 +787,22 @@ final class CloudSyncRuntime {
         case .accountUnavailable: return .accountUnavailable
         }
 
-        // 5) Fan-out post-apply (§i.4): solo si llegó algo remoto.
-        if pagesApplied > 0 { fanOutRemoteChangesApplied() }
+        // 5) Fan-out post-apply (§i.4): solo si llegó algo remoto QUE CAMBIE ALGO. El eco de lo que este teléfono acaba de
+        //    subir no cuenta (YALA-IOS-A, 2026-11-21): el servidor lo devuelve en este mismo pull, y avisar por él
+        //    recalculaba todas las pantallas por segunda vez tras cada guardado —el formulario ya subió `dataVersion`—.
+        //    Con un historial grande, ese segundo recálculo congelaba la app unos segundos (`lastPullChangedLocalData`).
+        if pagesApplied > 0, engine.lastPullChangedLocalData { fanOutRemoteChangesApplied() }
 
         // 5.5) Prefs sync (I13): push del outbox de prefs + pull/merge, MISMA cadencia que el dominio
         //      (latencia ≈60s foreground — decisión v1, paridad con la latencia de dominio). Piggyback
         //      tras el push/pull de dominio. Aborta limpio si un teardown cambió la época.
         await syncPrefsOnce(epoch: epoch)
+        guard epoch == sessionEpoch else { return .coalesced }
+
+        // 5.55) Fotos de los logos propios de pagos planificados (2026-11-20): sube lo elegido aquí, baja lo elegido en
+        //       otro teléfono y borra lo que ya nadie nombra, solo con la cola del pull vaciada de verdad (no con el
+        //       `.completed` del tope de páginas: lo que no bajó no se nombra y se borraría). Nunca falla el ciclo.
+        await PagoLogoPropioSync.shared.runIfDue(context: context, pullComplete: pullOutcome.drainedTheQueue())
         guard epoch == sessionEpoch else { return .coalesced }
 
         // 5.6) Grupos piggyback (B2 [R3]): con el canal de Grupos encendido, su ciclo corre AQUÍ (misma

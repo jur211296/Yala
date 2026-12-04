@@ -63,14 +63,34 @@ struct ImageSelectionView: View {
     @State private var pdfPassword = ""
     @State private var readTask: Task<Void, Never>?
     @State private var drafts: [InboxDraft] = []
-    @State private var detailDraft: InboxDraft?
+    /// La cuenta elegida sola al leer (`CuentaSolaAlLeer`): lo que se enseña de cada borrador, y lo que dejó la última
+    /// lectura antes de saber qué borradores se enseñan.
+    @State private var cuentaSola = CuentaSolaAlLeerHoja()
+    @State private var cuentaSolaLeidas: [ObjectIdentifier: CuentaSolaAlLeer.Eleccion] = [:]
+    /// El borrador abierto con «Ver todo»: su editor completo va empujado dentro de esta misma hoja (opción A, Jürgen
+    /// 2026-11-22), con ‹ para volver a lo leído.
+    @State private var editingDraft: InboxDraft?
+    /// «Otra foto» con lo leído a la vista: lo que se lea ahora se SUMA a la hoja (recorrido A, paso 4).
+    @State private var appendsNextRead = false
+    /// Las fotos de esta vez a pantalla completa, desde las miniaturas de la barra.
+    @State private var showsPhotos = false
     /// Qué registros están marcados en la hoja de varios (`MultiDraftReviewList`). Todo sale marcado.
     @State private var selection = MultiDraftReviewLogic.Selection<PersistentIdentifier>()
     /// La hoja del borrador pidió convertirlo en un gasto de grupo (`DraftGroupConversionFlow`).
     @State private var conversionRequest: DraftGroupConversionRequest?
+    /// Lo que pasó a un gasto de grupo: su borrador ya no existe y la fila sale de esta copia, guardada.
+    @State private var registeredInGroup: [DraftRegisteredInGroup] = []
     @State private var saveFailed = false
     @State private var trialReported = false
-    @State private var selectedDetent: PresentationDetent = .medium
+    @State private var selectedDetent: PresentationDetent = ImageEntrySheetHeightLogic.estoLeiPartial
+    /// El borde de arriba de la hoja en la ventana, medido: decide el fondo junto con los detents.
+    @State private var sheetTop: CGFloat?
+    /// Deslizar una fila ya guardada pide confirmar el borrado de su registro, como «Eliminar» de un registro (encargo del
+    /// 27-nov-2026). Título y mensaje se copian al abrir la pregunta: si el registro se borra, no se vuelven a leer.
+    @State private var draftAwaitingRecordDelete: InboxDraft?
+    @State private var showsRecordDeleteConfirmation = false
+    @State private var recordDeleteTitle = ""
+    @State private var recordDeleteMessage = ""
 
     @State private var selectedPhotos: [PhotosPickerItem] = []
     @State private var showPhotosPicker = false
@@ -80,6 +100,16 @@ struct ImageSelectionView: View {
     /// «Apuntarlo a mano» (UX 2.2 · L4-3): cuando la foto o el archivo no se pueden leer, Nuevo registro sube encima y,
     /// al cerrarse, se cierra también esta hoja.
     @State private var showManualEntry = false
+    /// «Apuntarlo a mano» desde el muro de Pro con lo leído a la vista (el aviso de fotos que no entraron): al cerrar el
+    /// formulario se vuelve a «Lo leído», no se cierra la hoja (mejoras necesarias 2.3 · V3).
+    @State private var manualEntryReturnsToReview = false
+    /// El cierre automático tras guardar todo; se cancela si la hoja se va antes.
+    @State private var autoCloseTask: Task<Void, Never>?
+    /// La hoja ya se va a cerrar sola: no se ofrece «Listo» durante la confirmación.
+    @State private var isClosingAlone = false
+    /// «Dividir una boleta» abierta encima (maqueta 1A). Con «Listo», al cerrarse se cierra también esta hoja.
+    @State private var showDividirBoleta = false
+    @State private var dividirBoletaFinished = false
 
     /// Práctica guiada: recibos de ejemplo que se pueden leer sin tener uno a mano.
     var exampleImages: [UIImage]?
@@ -90,6 +120,13 @@ struct ImageSelectionView: View {
 
     /// Práctica guiada: «Ahora no».
     var onSetupTrialSkipped: (() -> Void)?
+
+    /// La prueba de cortesía de «Aprender a registrar» (Y23-09): con texto, arriba va la franja «Prueba de cortesía: la
+    /// foto, una vez gratis» con «Omitir», y de los ejemplos solo el recibo: «Usar el recibo de ejemplo».
+    var courtesyTrialText: String?
+    /// La prueba de cortesía: los borradores de más de una foto con varias líneas (se revisa el primero; los demás
+    /// quedan en la Bandeja). Van a «¿Borramos los de prueba?» con los demás.
+    var onCourtesyExtraDrafts: (([PersistentIdentifier]) -> Void)?
 
     private enum Phase: Equatable {
         case choose
@@ -104,23 +141,60 @@ struct ImageSelectionView: View {
     private let maxPhotos = PDFPageImport.maxPagesPerBatch
 
     var body: some View {
-        VStack(spacing: DS.Spacing.none) {
-            header
-            content
+        ZStack {
+            VStack(spacing: DS.Spacing.none) {
+                header
+                content
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .padding(.bottom, DS.Spacing.lg)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // Con «Ver todo» abierto, lo leído sigue montado debajo (su estado no se pierde) pero no se ve ni se toca.
+            .opacity(editingDraft == nil ? 1 : 0)
+            .allowsHitTesting(editingDraft == nil)
+            .accessibilityHidden(editingDraft != nil)
+
+            if let editingDraft {
+                InboxDraftEditSheet(
+                    draft: editingDraft,
+                    onConvertToGroupExpense: { converting, groups in
+                        conversionRequest = DraftGroupConversionRequest(draft: converting, groups: groups)
+                    },
+                    onBack: closeEditor
+                )
+                .transition(.move(edge: .trailing))
+                .zIndex(1)
+            }
         }
-        .padding(.horizontal, DS.Spacing.xl)
-        .padding(.bottom, DS.Spacing.lg)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .dsAnimation(.easeInOut(duration: 0.25), value: phase, reduceMotion: reduceMotion)
+        // Dónde está la hoja de verdad: a media altura lleva glass aunque solo se ofrezca grande (Jürgen, 25-nov-2026).
+        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { sheetTop = $0 }
+        // Vista grande con el detent de media altura (el teclado la sube, o la persona la estira), el fondo del sistema es
+        // gris y la tarjeta de lo leído salía del mismo gris: la captura de Jürgen del 27-nov-2026. Debajo va el fondo
+        // sólido del tema, encendido solo entonces. Una capa fija que cambia de opacidad y no otra variante de
+        // `yalaScreenBackground`: cambiar de variante cambia la estructura de la vista y la tarjeta se rehacía al subir el
+        // teclado, sin el campo en edición (medido con `XNativaHojaFotoUITests`).
+        .background {
+            theme.background
+                .ignoresSafeArea()
+                .opacity(isLargePresentation ? 1 : 0)
+                .accessibilityHidden(true)
+        }
         .yalaScreenBackground(
-            SelectorSheetSizing.mediumFirst.background(
+            ImageEntrySheetHeightLogic.background(
+                detents: sheetDetents,
                 selectedDetent: selectedDetent,
                 usesLargeSheets: usesLargeSheets,
-                dynamicTypeSize: dynamicTypeSize
+                sheetTop: sheetTop
             )
         )
-        .selectorSheetSizing(.mediumFirst, selectedDetent: $selectedDetent)
+        // Con varios leídos, la hoja pasa a grande sola: a media altura enseñaba una fila (decisión 80 de la revisión 2.3).
+        .yalaSheetDetents(sheetDetents, selection: $selectedDetent)
+        .onChange(of: needsLargeSheet) { _, large in growForSeveral(large) }
+        .growsSheetToLarge(when: needsLargeSheet)
         .interactiveDismissDisabled(phase == .reading)
+        // Cada fase y cada fallo se anuncia a VoiceOver (decisión 62 de la revisión 2.3).
+        .announcesEntryPhase(phaseAnnouncement)
         .photosPicker(
             isPresented: $showPhotosPicker,
             selection: $selectedPhotos,
@@ -138,16 +212,25 @@ struct ImageSelectionView: View {
                 .ignoresSafeArea()
         }
         // Si compra Pro ahí, al volver se lee lo que faltaba (UX 2.2 · L17-9).
-        .proUpgradeSheet(isPresented: $showUpgrade, feature: .imageInput, context: .proFeature) {
+        // «Apuntarlo a mano» va al mismo formulario que su botón de los fallos (mejoras necesarias 2.3 · V3).
+        .proUpgradeSheet(
+            isPresented: $showUpgrade, feature: .imageInput, context: .proFeature,
+            onManualEntry: openManualEntryFromProGate
+        ) {
             continueAfterProUnlock()
         }
-        .sheet(isPresented: $showManualEntry, onDismiss: { dismiss() }) {
+        .sheet(isPresented: $showManualEntry, onDismiss: manualEntryClosed) {
             NewTransactionView()
         }
-        .sheet(item: $detailDraft, onDismiss: afterDetails) { draft in
-            InboxDraftEditSheet(draft: draft, onConvertToGroupExpense: { converting, groups in
-                conversionRequest = DraftGroupConversionRequest(draft: converting, groups: groups)
-            })
+        .sheet(isPresented: $showsPhotos) {
+            EstoLeiPhotoViewer(images: images)
+        }
+        .sheet(isPresented: $showDividirBoleta, onDismiss: dividirBoletaClosed) {
+            DividirBoletaFlowView(
+                currencyCode: appPreferences.defaultCurrencyCode.rawValue,
+                allowsRegistering: true,
+                onFinished: { dividirBoletaFinished = true }
+            )
         }
         // «Convertir a gasto compartido» desde la hoja del borrador, como en la Bandeja (bug del 2026-11-03).
         .draftGroupConversionFlow($conversionRequest, onFinished: afterGroupConversion)
@@ -157,34 +240,145 @@ struct ImageSelectionView: View {
         .onAppear(perform: checkForSharedImage)
         .onDisappear(perform: tearDown)
         .modifier(ImageEntryChoosingPublisher(isChoosing: phase == .choose))
+        // «Recordar» tras corregir la cuenta y el permiso de voz y foto que se vuelve a pedir (parte 2).
+        .cuentaSolaReglasHoja($cuentaSola, isSetupTrial: isSetupTrial)
     }
 
     private var isSetupTrial: Bool { onSetupTrialCompleted != nil }
 
+    // MARK: - Altura de la hoja y anuncios
+
+    /// Lo leído trae más de un registro y la hoja lo está enseñando.
+    private var showsSeveralToReview: Bool { phase == .review && isMulti }
+
+    /// Varios que revisar o «Ver todo» abierto: la hoja va a grande.
+    private var needsLargeSheet: Bool { showsSeveralToReview || editingDraft != nil }
+
+    private var sheetDetents: Set<PresentationDetent> {
+        ImageEntrySheetHeightLogic.detents(
+            showsSeveralToReview: needsLargeSheet, dynamicTypeSize: dynamicTypeSize,
+            partial: ImageEntrySheetHeightLogic.estoLeiPartial)
+    }
+
+    /// SwiftUI no mueve la hoja por sí solo (`ImageEntrySheetHeight.swift`): la sube `growsSheetToLarge`. El elegido se
+    /// pone a grande para que coincida con el único detent que queda.
+    private func growForSeveral(_ several: Bool) {
+        guard several else { return }
+        selectedDetent = .large
+    }
+
+    /// Lo que VoiceOver oye al cambiar de fase: el título y, en un fallo, su porqué. Al abrir no se anuncia nada: el
+    /// título de «Elegir» ya tiene el foco.
+    private var phaseAnnouncement: String {
+        switch phase {
+        case .choose:
+            return EntryPhaseFeedbackLogic.announcement(title: L10n.Image.Entry.title)
+        case .password(let wrongPassword):
+            return EntryPhaseFeedbackLogic.announcement(
+                title: L10n.Image.Entry.passwordTitle, detail: wrongPassword ? L10n.Image.Entry.passwordWrong : nil)
+        case .reading:
+            return EntryPhaseFeedbackLogic.announcement(
+                title: readingImages.count > 1 ? L10n.Image.Entry.readingMany : L10n.Image.Entry.readingOne)
+        case .review:
+            return EntryPhaseFeedbackLogic.announcement(title: reviewTitle, detail: reviewProblems)
+        case .failure(let failure):
+            return EntryPhaseFeedbackLogic.announcement(title: failureTitle(failure), detail: failureMessage(failure))
+        }
+    }
+
+    /// Los fallos que lo leído enseña aparte: fotos que no se leyeron y un guardado que no salió.
+    private var reviewProblems: String? {
+        var problems: [String] = []
+        if let notice = ImageEntryFlowLogic.failedPhotosNotice(for: failedReasons) {
+            switch notice {
+            case .retry(let count): problems.append(L10n.Image.Entry.photosFailed(count))
+            case .dailyLimit(let count): problems.append(L10n.Image.Entry.dailyLimitLeftOut(count))
+            case .trialUsedUp(let count): problems.append(L10n.Image.Entry.trialLeftOut(count))
+            }
+        }
+        if saveFailed { problems.append(L10n.Chat.Draft.saveFailedGeneric) }
+        return problems.isEmpty ? nil : problems.joined(separator: " ")
+    }
+
     // MARK: - Cabecera
 
     /// Cerrar solo cuando no hay un Cancelar abajo; «Ahora no» de la práctica, mientras no haya nada que revisar.
+    /// Una sola fila, sin hueco arriba, como la barra de B1 (opción A de «Esto leí», 2026-11-22): la X del sistema a la
+    /// izquierda, el título de la fase al centro y, en «Esto leí», las fotos a la derecha para volver a verlas. Eligiendo
+    /// otra foto para sumar, ‹ en vez de la X vuelve a lo leído. Con «Omitir» la fila es «X … Omitir» y el título va en
+    /// el contenido, debajo: tres piezas no caben en una fila sin apretarse.
+    @ViewBuilder
     private var header: some View {
-        HStack {
-            if let skip = onSetupTrialSkipped, phase != .review, phase != .reading {
-                Button(L10n.SetupChecklist.skipStep) {
-                    skip()
-                    dismiss()
-                }
-                .font(DS.Typography.label)
-                .frame(minHeight: 44)
+        if let courtesyTrialText, let skip = onSetupTrialSkipped {
+            CourtesyTrialStrip(text: courtesyTrialText) {
+                skip()
+                dismiss()
             }
-            Spacer()
-            if phase != .reading {
-                YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
-                    dismiss()
+            .padding(.top, DS.Spacing.md)
+        }
+        ZStack {
+            if let headerTitle {
+                Text(headerTitle.text)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.thPrimaryText)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, DS.Spacing.xxxxl + DS.Spacing.md)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier(headerTitle.identifier)
+                    // Un título, una vista: al cambiar de fase no se funde con el anterior.
+                    .id(headerTitle.text)
+                    .transition(.asymmetric(insertion: .opacity, removal: .identity))
+            }
+            HStack(alignment: .center, spacing: DS.Spacing.md) {
+                if returnsToReview {
+                    EntrySheetBackButton(action: backToReview)
+                        .accessibilityIdentifier("image_back_to_review")
+                } else if phase != .reading {
+                    EntrySheetCloseButton { dismiss() }
+                        .accessibilityIdentifier("image_close")
                 }
-                .buttonStyle(.glass)
-                .accessibilityIdentifier("image_close")
+                Spacer(minLength: DS.Spacing.none)
+                if showsSkip, let skip = onSetupTrialSkipped {
+                    Button(L10n.SetupChecklist.skipStep) {
+                        skip()
+                        dismiss()
+                    }
+                    .font(DS.Typography.label)
+                    .frame(minHeight: 44)
+                } else if phase == .review {
+                    thumbnails
+                }
             }
         }
         .frame(minHeight: 44)
         .padding(.top, DS.Spacing.md)
+    }
+
+    /// Eligiendo otra foto para sumar a lo leído: ‹ vuelve ahí sin leer nada.
+    private var returnsToReview: Bool {
+        guard appendsNextRead, !drafts.isEmpty else { return false }
+        switch phase {
+        case .choose, .password: return true
+        case .reading, .review, .failure: return false
+        }
+    }
+
+    /// «Ahora no» de la práctica guiada, mientras no haya nada que revisar.
+    private var showsSkip: Bool {
+        courtesyTrialText == nil && onSetupTrialSkipped != nil && phase != .review && phase != .reading
+    }
+
+    /// El título que va en la fila de la X. Leyendo (sin X) y el fallo (icono centrado) llevan el suyo en el contenido.
+    private var headerTitle: (text: String, identifier: String)? {
+        guard !showsSkip else { return nil }
+        switch phase {
+        case .choose: return (L10n.Image.Entry.title, "image_choose_title")
+        case .password: return (L10n.Image.Entry.passwordTitle, "image_password_title")
+        case .review: return (reviewTitle, "image_review_title")
+        case .reading, .failure: return nil
+        }
     }
 
     @ViewBuilder
@@ -198,6 +392,7 @@ struct ImageSelectionView: View {
             readingContent
         case .review:
             reviewContent
+                .environment(\.cuentaSolaAlLeerHoja, cuentaSola)
         case .failure(let failure):
             failureContent(failure)
         }
@@ -208,22 +403,36 @@ struct ImageSelectionView: View {
     private var chooseContent: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text(L10n.Image.Entry.title)
-                    .font(DS.Typography.title3)
-                    .foregroundStyle(.thPrimaryText)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("image_choose_title")
-                Text(L10n.Image.Entry.subtitle)
+                if headerTitle == nil {
+                    Text(L10n.Image.Entry.title)
+                        .font(DS.Typography.title3)
+                        .foregroundStyle(.thPrimaryText)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("image_choose_title")
+                }
+                Text(returnsToReview ? L10n.EstoLei.appendNotePhoto : L10n.Image.Entry.subtitle)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier(returnsToReview ? "image_append_note" : "image_choose_subtitle")
             }
 
-            if let examples = exampleImages, !examples.isEmpty {
+            if courtesyTrialText == nil, let examples = exampleImages, !examples.isEmpty {
                 exampleRow(examples)
             }
 
             sourceTiles
+
+            // «Dividir una boleta» (maqueta 1A, 26-nov-2026): un camino aparte, fuera de la práctica guiada y de «Otra foto».
+            if !isSetupTrial && !returnsToReview {
+                DividirBoletaEntryButton(hint: L10n.DividirBoleta.entryHint, identifier: "image_dividir_boleta") {
+                    showDividirBoleta = true
+                }
+            }
+
+            if courtesyTrialText != nil, let receipt = exampleImages?.first {
+                exampleReceiptButton(receipt)
+            }
 
             if !isSetupTrial {
                 Text(L10n.Image.Entry.multipleHint)
@@ -327,6 +536,37 @@ struct ImageSelectionView: View {
         }
     }
 
+    /// «Usar el recibo de ejemplo» (Y23-09): la imagen de ejemplo de la app, para probar sin buscar una foto.
+    private func exampleReceiptButton(_ receipt: UIImage) -> some View {
+        Button {
+            startReading([receipt])
+        } label: {
+            HStack(spacing: DS.Spacing.md) {
+                Image(uiImage: receipt)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 60) // A11Y-DT: miniatura del recibo de ejemplo
+                    .clipShape(RoundedRectangle(cornerRadius: DS.Radius.sm, style: .continuous))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(L10n.PrimerosPasos23.Record.useExampleReceipt)
+                        .font(DS.Typography.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                    Text(L10n.PrimerosPasos23.Record.useExampleReceiptHint)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer(minLength: DS.Spacing.sm)
+                Image(systemName: "chevron.right").font(DS.Typography.caption).foregroundStyle(.tertiary)
+            }
+            .padding(DS.Spacing.md)
+            .background(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous).fill(.thCard))
+            .contentShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("image_example_receipt")
+    }
+
     private func exampleLabel(_ index: Int) -> String {
         let labels = [
             L10n.SetupChecklist.ImageTrial.exampleReceipt,
@@ -343,11 +583,13 @@ struct ImageSelectionView: View {
     private func passwordContent(wrongPassword: Bool) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                Text(L10n.Image.Entry.passwordTitle)
-                    .font(DS.Typography.title3)
-                    .foregroundStyle(.thPrimaryText)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("image_password_title")
+                if headerTitle == nil {
+                    Text(L10n.Image.Entry.passwordTitle)
+                        .font(DS.Typography.title3)
+                        .foregroundStyle(.thPrimaryText)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("image_password_title")
+                }
                 Text(L10n.Image.Entry.passwordMessage)
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
@@ -466,12 +708,20 @@ struct ImageSelectionView: View {
         drafts.filter { $0.status == .pending }
     }
 
+    /// Lo pasado a un grupo cuenta como guardado (bug del 2026-11-20).
     private var allSaved: Bool {
-        !drafts.isEmpty && pendingDrafts.isEmpty
+        DraftGroupConversionReviewLogic.allSaved(
+            pending: pendingDrafts.count, drafts: drafts.count, registeredInGroup: registeredInGroup.count)
     }
 
-    /// Con varios, la hoja elige: se guarda lo marcado y lo demás se queda en la Bandeja.
-    private var isMulti: Bool { drafts.count > 1 }
+    /// Las filas que enseña lo leído: los borradores y lo que ya pasó a un grupo.
+    private var rowCount: Int {
+        DraftGroupConversionReviewLogic.rowCount(drafts: drafts.count, registeredInGroup: registeredInGroup.count)
+    }
+
+    /// Con varios, la hoja elige: se guarda lo marcado y lo demás se queda en la Bandeja. Cuenta también lo que pasó a un
+    /// grupo, para que la hoja no cambie de forma al volver del formulario.
+    private var isMulti: Bool { rowCount > 1 }
 
     private var reviewItems: [MultiDraftReviewLogic.Item<PersistentIdentifier>] {
         MultiDraftReviewLogic.items(for: drafts, defaultCurrency: appPreferences.defaultCurrencyCode.rawValue)
@@ -480,7 +730,10 @@ struct ImageSelectionView: View {
     /// Lo que «Guardar» aprueba: con varios, solo los marcados; con uno, el pendiente.
     private var draftsToSave: [InboxDraft] {
         guard isMulti else { return pendingDrafts }
-        return pendingDrafts.filter { selection.contains($0.persistentModelID) }
+        // Lo que la lógica da por marcado, no la selección cruda: un incompleto sigue en ella aunque no cuente como
+        // marcado (Jürgen, 25-nov-2026), y aprobarlo falla y corta el resto.
+        let ids = Set(MultiDraftReviewLogic.toSave(reviewItems, selection).map(\.id))
+        return pendingDrafts.filter { ids.contains($0.persistentModelID) }
     }
 
     private var canSave: Bool {
@@ -491,35 +744,39 @@ struct ImageSelectionView: View {
 
     /// Sin nada más que hacer en la hoja: todo guardado o, con varios, lo marcado ya guardado.
     private var isFinished: Bool {
-        isMulti ? MultiDraftReviewLogic.isFinished(reviewItems, selection) : allSaved
+        isMulti && !drafts.isEmpty ? MultiDraftReviewLogic.isFinished(reviewItems, selection) : allSaved
     }
 
     private var reviewContent: some View {
         VStack(spacing: DS.Spacing.md) {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    HStack(spacing: DS.Spacing.md) {
-                        Text(reviewTitle)
-                            .font(DS.Typography.title3)
-                            .foregroundStyle(.thPrimaryText)
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("image_review_title")
-                        Spacer(minLength: DS.Spacing.sm)
-                        thumbnails
-                    }
-
-                    if dynamicTypeSize.isAccessibilitySize {
-                        missingHint
-                    }
-
+                    // La descripción se corrige ahí mismo al tocarla; «Ver todo» abre el editor completo en la misma hoja.
                     if isMulti {
-                        MultiDraftReviewList(drafts: drafts, selection: $selection) { detailDraft = $0 }
-                    } else {
-                        ForEach(drafts, id: \.persistentModelID) { draft in
-                            VoiceDraftReviewCard(draft: draft) {
-                                detailDraft = draft
+                        if !drafts.isEmpty {
+                            MultiDraftReviewList(drafts: drafts, selection: $selection, editsNoteInPlace: true, onShare: { draft, group in
+                                conversionRequest = DraftGroupConversionRequest(draft: draft, groups: [group])
+                            }) {
+                                openEditor($0)
                             }
                         }
+                    } else {
+                        ForEach(drafts, id: \.persistentModelID) { draft in
+                            VoiceDraftReviewCard(draft: draft, editsNoteInPlace: true, onShare: { group in
+                                conversionRequest = DraftGroupConversionRequest(draft: draft, groups: [group])
+                            }) {
+                                openEditor(draft)
+                            }
+                            .estoLeiDeslizable(
+                                EstoLeiDeslizarLogic.accion(for: draft),
+                                isEnabled: isLargePresentation,
+                                cornerRadius: EstoLeiCardLayout.cornerRadius(large: true)
+                            ) { swiped(draft, $0) }
+                        }
+                    }
+
+                    ForEach(registeredInGroup) { entry in
+                        DraftRegisteredInGroupRow(entry: entry)
                     }
 
                     if let notice = ImageEntryFlowLogic.failedPhotosNotice(for: failedReasons) {
@@ -544,10 +801,9 @@ struct ImageSelectionView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .scrollBounceBehavior(.basedOnSize)
-
-            if !dynamicTypeSize.isAccessibilitySize {
-                missingHint
-            }
+            // En grande: fondo de card del Panel y deslizar, en las dos formas de lo leído (encargo del 27-nov-2026).
+            .environment(\.estoLeiEnGrande, isLargePresentation)
+            .environment(\.estoLeiAlDeslizar, swiped)
 
             if saveFailed {
                 Text(L10n.Chat.Draft.saveFailedGeneric)
@@ -556,41 +812,121 @@ struct ImageSelectionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            actionsLayout {
-                if isFinished {
+            // Siempre en una fila, nunca un botón debajo de otro (opción A): con texto grande «Otra foto» se queda en su
+            // icono y «Guardar» encoge su texto en una línea.
+            HStack(spacing: DS.Spacing.md) {
+                if isClosingAlone {
+                    EmptyView()
+                } else if isFinished {
                     primaryButton(L10n.Action.done, isEnabled: true, identifier: "image_finish") {
                         dismiss()
                     }
                 } else {
-                    secondaryButton(L10n.Image.Entry.otherPhoto, identifier: "image_other_photo", action: chooseAnother)
-                    primaryButton(saveTitle, isEnabled: canSave, identifier: "image_save", action: saveAll)
+                    compactSecondaryButton(
+                        L10n.Image.Entry.otherPhoto, systemImage: "camera", identifier: "image_other_photo",
+                        action: otherPhotoTapped)
+                    primaryButton(saveTitle, isEnabled: canSave, identifier: "image_save", singleLine: true, action: saveAll)
                 }
             }
         }
-        .padding(.top, DS.Spacing.xs)
+        // Aire entre la cabecera (X, título y fotos) y la primera tarjeta: con 4 pt el borde de arriba se pegaba a la X y a
+        // la miniatura (encargo del 2026-11-23).
+        .padding(.top, EstoLeiCardLayout.airAboveFirstCard)
         .onChange(of: drafts.map(\.persistentModelID), initial: true) { _, ids in selection.sync(with: ids) }
-    }
-
-    /// «Completa los marcados en ámbar…». A tamaño normal va fijo encima de los botones; con texto de accesibilidad
-    /// ocupa cuatro líneas y, fijo abajo, dejaba la lista en una franja (pase de estrés 2.2, card 48ri): ahí entra en el
-    /// scroll, bajo el título.
-    @ViewBuilder
-    private var missingHint: some View {
-        if isMulti, !isFinished, MultiDraftReviewLogic.incompleteMarked(reviewItems, selection) > 0 {
-            Text(L10n.Voice.reviewMissingHint)
-                .font(DS.Typography.caption)
-                .foregroundStyle(DS.Semantic.warningForeground)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityIdentifier("multi_review_missing_hint")
+        // La pregunta de «Eliminar» de un registro (`RecordDeleteConfirmationText`), centrada y con Cancelar a la vista.
+        .alert(recordDeleteTitle, isPresented: $showsRecordDeleteConfirmation) {
+            Button(L10n.Action.cancel, role: .cancel) { draftAwaitingRecordDelete = nil }
+            Button(L10n.Action.delete, role: .destructive) { confirmRecordDelete() }
+        } message: {
+            Text(recordDeleteMessage)
         }
     }
 
-    /// Los botones de abajo, uno al lado del otro; con texto de accesibilidad, uno encima del otro a todo lo ancho, o
-    /// «Guardar 7 · S/ …» se partía por sílabas. `AnyLayout`: cambiar el tamaño de texto no cambia su identidad.
-    private var actionsLayout: AnyLayout {
-        dynamicTypeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(spacing: DS.Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: DS.Spacing.md))
+    // MARK: - Deslizar (encargo del 27-nov-2026)
+
+    /// Lo leído se pinta en grande: con la hoja vista grande, el fondo de card del Panel y el deslizar.
+    private var isLargePresentation: Bool {
+        ImageEntrySheetHeightLogic.showsLargePresentation(sheetTop: sheetTop, usesLargeSheets: usesLargeSheets)
+    }
+
+    private func swiped(_ draft: InboxDraft, _ accion: EstoLeiDeslizarLogic.Accion) {
+        switch accion {
+        case .descartar: discardSwiped(draft)
+        case .eliminar: askToDeleteRecord(of: draft)
+        }
+    }
+
+    /// Como «Descartar» del editor: a Archivados, con «Deshacer» en el aviso de siempre, sin pregunta.
+    private func discardSwiped(_ draft: InboxDraft) {
+        guard !draft.isDeleted, draft.modelContext != nil, draft.status == .pending else { return }
+        autoCloseTask?.cancel()
+        isClosingAlone = false
+        let service = DraftService.shared
+        let context = modelContext
+        service.setContext(context)
+        do {
+            try service.rejectDraft(draft)
+            DS.Haptic.warning()
+            DraftDiscardUndoNotice.show {
+                // Si en esos segundos se borró o cambió de estado por otro camino, no hay nada que deshacer.
+                guard !draft.isDeleted, draft.status == .rejected else { return }
+                service.setContext(context)
+                do {
+                    try service.returnToPending(draft)
+                    DS.Haptic.success()
+                } catch {
+                    #if DEBUG
+                    print("ImageSelectionView: Error undoing swiped discard: \(error)")
+                    #endif
+                }
+            }
+            afterSwipeRemoval()
+        } catch {
+            #if DEBUG
+            print("ImageSelectionView: Error discarding swiped draft: \(error)")
+            #endif
+        }
+    }
+
+    private func askToDeleteRecord(of draft: InboxDraft) {
+        guard !draft.isDeleted, draft.modelContext != nil, let record = draft.approvedTransaction,
+              !record.isDeleted, record.modelContext != nil
+        else { return }
+        recordDeleteTitle = RecordDeleteConfirmationText.title(for: record, preferences: appPreferences)
+        recordDeleteMessage = RecordDeleteConfirmationText.message(for: record)
+        draftAwaitingRecordDelete = draft
+        showsRecordDeleteConfirmation = true
+    }
+
+    private func confirmRecordDelete() {
+        let draft = draftAwaitingRecordDelete
+        draftAwaitingRecordDelete = nil
+        guard let draft, !draft.isDeleted, draft.modelContext != nil, let record = draft.approvedTransaction,
+              !record.isDeleted, record.modelContext != nil
+        else { return }
+        let id = draft.persistentModelID
+        do {
+            try EstoLeiBorrarRegistro.borrar(record, context: modelContext)
+            // Borrado al confirmarlo (mapa de `DS.Haptic`).
+            DS.Haptic.warning()
+            drafts.removeAll { $0.persistentModelID == id }
+            afterSwipeRemoval()
+        } catch {
+            #if DEBUG
+            print("ImageSelectionView: Error deleting the record of a swiped draft: \(error)")
+            #endif
+        }
+    }
+
+    /// Tras quitar una fila: sin filas, la hoja se cierra; con todo lo que queda guardado, se cierra como al guardar.
+    private func afterSwipeRemoval() {
+        drafts.removeAll { $0.isDeleted || $0.modelContext == nil || $0.status == .rejected }
+        guard phase == .review else { return }
+        switch EstoLeiDeslizarLogic.despuesDeQuitar(filasRestantes: rowCount, pendientesRestantes: pendingDrafts.count) {
+        case .cerrarHoja: dismiss()
+        case .cerrarComoAlGuardar: closeIfEverythingIsSaved()
+        case .seguir: break
+        }
     }
 
     /// Con varios y alguno sin marcar, la hoja dice que esos siguen en la Bandeja; si no, el aviso de siempre.
@@ -601,10 +937,23 @@ struct ImageSelectionView: View {
         return allSaved ? nil : L10n.Voice.reviewInboxNote
     }
 
-    /// Las fotos de esta vez, en pequeño; las que no se leyeron, atenuadas y con aviso.
+    /// Las fotos de esta vez, en pequeño (dos como mucho, para que el título quepa centrado); las que no se leyeron,
+    /// atenuadas. Tocarlas las abre a pantalla completa.
     private var thumbnails: some View {
+        Button {
+            showsPhotos = true
+        } label: {
+            thumbnailStack
+        }
+        .buttonStyle(.plain)
+        .disabled(images.isEmpty)
+        .accessibilityLabel(L10n.EstoLei.seePhotos)
+        .accessibilityIdentifier("image_review_photos")
+    }
+
+    private var thumbnailStack: some View {
         HStack(spacing: -DS.Spacing.md) {
-            ForEach(images.indices.prefix(4), id: \.self) { index in
+            ForEach(images.indices.prefix(2), id: \.self) { index in
                 let image = images[index]
                 let failed = failedImages.contains { $0 === image }
                 Image(uiImage: image)
@@ -620,7 +969,8 @@ struct ImageSelectionView: View {
                     .rotationEffect(.degrees(index.isMultiple(of: 2) ? -4 : 4))
             }
         }
-        .accessibilityHidden(true)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 
     /// Las fotos o páginas que no se leyeron. Si se acabó el cupo de prueba, reintentar no sirve: ofrece Yala Pro.
@@ -698,7 +1048,7 @@ struct ImageSelectionView: View {
 
     private var reviewTitle: String {
         if allSaved { return L10n.Chat.Draft.savedBadge }
-        return drafts.count > 1 ? L10n.Image.Entry.reviewTitleMany(drafts.count) : L10n.Image.Entry.reviewTitle
+        return rowCount > 1 ? L10n.Image.Entry.reviewTitleMany(rowCount) : L10n.Image.Entry.reviewTitle
     }
 
     /// Con varios, cuántos marcados y cuánto suman («Guardar 5 · S/ 224.81»); sin cifra si mezclan divisas.
@@ -763,7 +1113,7 @@ struct ImageSelectionView: View {
     private func failureActions(_ failure: ImageEntryFailure) -> some View {
         switch failure {
         case .cameraPermission:
-            secondaryButton(L10n.Image.Entry.otherPhoto, identifier: "image_other_photo", action: chooseAnother)
+            secondaryButton(L10n.Image.Entry.otherPhoto, identifier: "image_other_photo", action: otherPhotoTapped)
             primaryButton(L10n.Image.openSettings, isEnabled: true, identifier: "image_open_settings", action: openSystemSettings)
         case .serviceUnavailable, .dailyLimit:
             secondaryButton(L10n.Action.close, identifier: "image_failure_close") { dismiss() }
@@ -773,15 +1123,15 @@ struct ImageSelectionView: View {
             primaryButton(L10n.Voice.trialSeePro, isEnabled: true, identifier: "image_trial_see_pro") { showUpgrade = true }
         case .noAmount, .unreadable, .unreadableFile:
             secondaryButton(L10n.Voice.enterManually, identifier: "image_enter_manually") { showManualEntry = true }
-            primaryButton(L10n.Image.Entry.otherPhoto, isEnabled: true, identifier: "image_other_photo", action: chooseAnother)
+            primaryButton(L10n.Image.Entry.otherPhoto, isEnabled: true, identifier: "image_other_photo", action: otherPhotoTapped)
         case .noConnection, .generic, .saveFailed, .busy:
             if failure.retriesSamePhotos, !readingImages.isEmpty {
-                secondaryButton(L10n.Image.Entry.otherPhoto, identifier: "image_other_photo", action: chooseAnother)
+                secondaryButton(L10n.Image.Entry.otherPhoto, identifier: "image_other_photo", action: otherPhotoTapped)
                 primaryButton(L10n.Action.retry, isEnabled: true, identifier: "image_retry") {
                     startReading(readingImages)
                 }
             } else {
-                primaryButton(L10n.Image.Entry.otherPhoto, isEnabled: true, identifier: "image_other_photo", action: chooseAnother)
+                primaryButton(L10n.Image.Entry.otherPhoto, isEnabled: true, identifier: "image_other_photo", action: otherPhotoTapped)
             }
         }
     }
@@ -837,16 +1187,19 @@ struct ImageSelectionView: View {
 
     // MARK: - Botones
 
+    /// `singleLine`: en la fila de «Esto leí» el texto no se parte («Guardar 7 · S/ 248.71»), encoge.
     private func primaryButton(
         _ title: String,
         isEnabled: Bool,
         identifier: String,
+        singleLine: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
             Text(title)
                 .font(DS.Typography.body.weight(.semibold))
-                .lineLimit(2)
+                .lineLimit(singleLine ? 1 : 2)
+                .minimumScaleFactor(singleLine ? 0.7 : 1)
                 .multilineTextAlignment(.center)
                 // Apagado se VE apagado: con fondo explícito, `.disabled` no atenúa nada (#348).
                 .foregroundStyle(isEnabled ? theme.onAccent : Color.secondary)
@@ -878,6 +1231,34 @@ struct ImageSelectionView: View {
         .accessibilityIdentifier(identifier)
     }
 
+    /// El secundario de «Esto leí»: icono y texto a su medida, al lado de «Guardar», que se lleva el resto; con texto de
+    /// accesibilidad, solo el icono (`EstoLeiLogic.secondaryShowsTitle`).
+    private func compactSecondaryButton(
+        _ title: String, systemImage: String, identifier: String, action: @escaping () -> Void
+    ) -> some View {
+        let showsTitle = EstoLeiLogic.secondaryShowsTitle(isAccessibilitySize: dynamicTypeSize.isAccessibilitySize)
+        return Button(action: action) {
+            HStack(spacing: DS.Spacing.xs) {
+                Image(systemName: systemImage)
+                    .accessibilityHidden(true)
+                if showsTitle {
+                    Text(title)
+                        .lineLimit(1)
+                }
+            }
+            .font(DS.Typography.body.weight(.medium))
+            .foregroundStyle(.thPrimaryText)
+            .frame(minWidth: buttonHeight, minHeight: buttonHeight)
+            .padding(.horizontal, showsTitle ? DS.Spacing.lg : DS.Spacing.sm)
+            .background(Capsule().fill(Color(.tertiarySystemFill)))
+            .contentShape(Capsule())
+            .fixedSize(horizontal: true, vertical: false)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(identifier)
+    }
+
     // MARK: - Fuentes
 
     private func openPhotos() {
@@ -902,16 +1283,18 @@ struct ImageSelectionView: View {
     private func cameraFinished(_ image: UIImage?) {
         showCamera = false
         guard let image else { return }
-        startReading([image])
+        startReading([PhotoIntake.image(reducing: image, maxEdge: PhotoIntake.currentIntakeMaxEdge())])
     }
 
     private func loadPickedPhotos(_ items: [PhotosPickerItem]) {
         guard !items.isEmpty else { return }
         Task {
             var loaded: [UIImage] = []
+            let maxEdge = PhotoIntake.currentIntakeMaxEdge()
             for item in items {
                 do {
-                    if let data = try await item.loadTransferable(type: Data.self), let image = UIImage(data: data) {
+                    if let data = try await item.loadTransferable(type: Data.self),
+                       let image = await PhotoIntake.imageOffMainActor(from: data, maxEdge: maxEdge) {
                         loaded.append(image)
                     }
                 } catch {
@@ -1042,25 +1425,29 @@ struct ImageSelectionView: View {
             readSharedFiles(batch)
             return
         }
-        var loaded: [UIImage] = []
-        for member in batch {
-            do {
-                let data = try Data(contentsOf: member)
-                if let image = UIImage(data: data) {
-                    loaded.append(image)
+        // Las fotos se reducen fuera del hilo principal: una tanda de diez grandes congelaba la pantalla (YALA-IOS-B).
+        Task {
+            var loaded: [UIImage] = []
+            let maxEdge = PhotoIntake.currentIntakeMaxEdge()
+            for member in batch {
+                do {
+                    let data = try Data(contentsOf: member)
+                    if let image = await PhotoIntake.imageOffMainActor(from: data, maxEdge: maxEdge) {
+                        loaded.append(image)
+                    }
+                } catch {
+                    #if DEBUG
+                    print("ImageSelectionView: Error loading shared image \(member.lastPathComponent): \(error)")
+                    #endif
                 }
-            } catch {
-                #if DEBUG
-                print("ImageSelectionView: Error loading shared image \(member.lastPathComponent): \(error)")
-                #endif
+                SharedContainerService.removePendingImage(at: member)
             }
-            SharedContainerService.removePendingImage(at: member)
+            guard !loaded.isEmpty else {
+                phase = .failure(.unreadable)
+                return
+            }
+            startReading(loaded, sharedPhotosLeftOut: SharedImageBatch.leftOutCount(for: url))
         }
-        guard !loaded.isEmpty else {
-            phase = .failure(.unreadable)
-            return
-        }
-        startReading(loaded, sharedPhotosLeftOut: SharedImageBatch.leftOutCount(for: url))
     }
 
     /// Una tanda soltada con algún PDF: fotos y PDF juntos, por el mismo camino que varios archivos elegidos en Archivo.
@@ -1091,7 +1478,7 @@ struct ImageSelectionView: View {
                 openFiles([.pdf(data)])
                 return
             }
-            guard let image = UIImage(data: data) else {
+            guard let image = PhotoIntake.image(from: data, maxEdge: PhotoIntake.currentIntakeMaxEdge()) else {
                 phase = .failure(.unreadable)
                 return
             }
@@ -1114,6 +1501,18 @@ struct ImageSelectionView: View {
         sharedPhotosLeftOut sharedLeftOut: Int = 0
     ) {
         guard !batch.isEmpty else { return }
+        if appendsNextRead, !drafts.isEmpty {
+            appendsNextRead = false
+            images += batch
+            documentPages.formUnion(pages)
+            pagesLeftOut += leftOut
+            sharedPhotosLeftOut += sharedLeftOut
+            saveFailed = false
+            // Sin red, la lectura falla foto a foto y vuelve a lo leído con el aviso de las que no se leyeron.
+            beginReading(batch, appending: true)
+            return
+        }
+        appendsNextRead = false
         images = batch
         documentPages = pages
         pagesLeftOut = leftOut
@@ -1121,6 +1520,7 @@ struct ImageSelectionView: View {
         failedImages = []
         failedReasons = []
         drafts = []
+        registeredInGroup = []
         saveFailed = false
         guard networkMonitor.isConnected else {
             readingImages = batch
@@ -1169,6 +1569,8 @@ struct ImageSelectionView: View {
     }
 
     private func read(_ batch: [UIImage], appending: Bool) async {
+        // Telemetría propia: «usó esta función» (uno al día). Cuenta el intento, salga o no la lectura.
+        MetricsService.used(.leerFoto)
         // Foto de los pendientes ANTES de crear los nuevos, para que el auto-insert de SwiftData no se cuele en la
         // deduplicación.
         let existingDrafts = fetchPendingDrafts()
@@ -1240,9 +1642,14 @@ struct ImageSelectionView: View {
                 saveFailed = appending
                 return
             }
-            let combined = appending ? drafts + shown : shown
+            // Al sumar, lo que ya se enseñaba no se repite (la deduplicación puede devolverlo).
+            let combined = appending
+                ? EstoLeiLogic.appended(drafts, shown, id: { $0.persistentModelID })
+                : shown
             // La práctica guiada es de UN registro: se revisa el primero; los demás quedan en la Bandeja.
             drafts = isSetupTrial ? Array(combined.prefix(1)) : combined
+            applyCuentaSola(appending: appending)
+            if isSetupTrial, combined.count > 1 { onCourtesyExtraDrafts?(combined.dropFirst().map(\.persistentModelID)) }
             failedImages = failed
             failedReasons = reasons
             phase = .review
@@ -1284,9 +1691,53 @@ struct ImageSelectionView: View {
             return try await uiTestDrafts(profile, index: index)
         }
         #endif
-        let response = try await imageVisionService.analyze(image: image, currency: visionCurrencyContext())
+        let response = try await imageVisionService.analyze(
+            image: image, currency: visionCurrencyContext(), accounts: accountsForVision())
         guard !response.transactions.isEmpty, response.imageType != "unknown" else { return [] }
-        return VisionDraftFactory.makeDrafts(from: response, rawText: nil, context: modelContext)
+        return remember(VisionDraftFactory.makeDraftsWithAccountChoice(from: response, rawText: nil, context: modelContext))
+    }
+
+    /// Las cuentas que la IA de la foto puede proponer, con sus reglas: en la nube, o en iCloud privado con el permiso de
+    /// voz y foto aceptado en su versión que lo dice (`CuentaSolaAlLeerPeticion.Envio.foto`).
+    private func accountsForVision() -> [CuentaSolaAlLeerPeticion.Cuenta] {
+        let envio = CuentaSolaAlLeerPeticion.Envio.foto(
+            isCloud: CloudSyncFlags.storageMode == .cloud,
+            hasCurrentProcessingConsent: appPreferences.hasCurrentAIDataConsent)
+        guard envio != .nada else { return [] }
+        let candidates = DraftBuilder.cuentaSolaCandidates(in: DraftBuilder.fetchActiveAccounts(context: modelContext))
+        return CuentaSolaAlLeerPeticion.cuentas(from: candidates, envio: envio)
+    }
+
+    /// Guarda la elección de cuenta de cada borrador leído hasta saber cuáles se enseñan.
+    private func remember(_ made: [(draft: InboxDraft, eleccion: CuentaSolaAlLeer.Eleccion)]) -> [InboxDraft] {
+        for item in made { cuentaSolaLeidas[ObjectIdentifier(item.draft)] = item.eleccion }
+        return made.map(\.draft)
+    }
+
+    /// Pasa a la hoja la elección de los borradores que se enseñan. La línea de «por qué» sale en los elegidos solos
+    /// mientras la persona no la haya visto tres veces (`AppPreferences.cuentaSolaPorqueVeces`). Una lectura nueva que
+    /// no se añade empieza de cero: un borrador soltado puede dejar su identidad a otro.
+    private func applyCuentaSola(appending: Bool) {
+        let shown = Set(drafts.map { ObjectIdentifier($0) })
+        var hoja = CuentaSolaAlLeerHoja()
+        if appending {
+            hoja.elecciones = cuentaSola.elecciones.filter { shown.contains($0.key) }
+            hoja.conPorque = cuentaSola.conPorque.intersection(shown)
+            hoja.recordadas = cuentaSola.recordadas.filter { shown.contains($0.key) }
+            hoja.descartadas = cuentaSola.descartadas.intersection(shown)
+        }
+        for draft in drafts {
+            let id = ObjectIdentifier(draft)
+            guard hoja.elecciones[id] == nil, let eleccion = cuentaSolaLeidas[id] else { continue }
+            hoja.elecciones[id] = eleccion
+            if case .sola = eleccion.resultado,
+               CuentaSolaAlLeer.muestraPorque(vecesMostrada: appPreferences.cuentaSolaPorqueVeces) {
+                hoja.conPorque.insert(id)
+                appPreferences.cuentaSolaPorqueVeces += 1
+            }
+        }
+        cuentaSolaLeidas = [:]
+        cuentaSola = hoja
     }
 
     /// Las divisas del usuario para la lectura: la principal (decide qué es un «$» a secas) y las de sus cuentas activas.
@@ -1307,7 +1758,63 @@ struct ImageSelectionView: View {
         }
     }
 
-    /// «Otra foto»: lo pendiente de esta vez se descarta —si se quedara, la Bandeja acabaría con el mismo gasto dos
+    /// «Otra foto»: con lo leído a la vista, se elige otra y lo que se lea se SUMA a la hoja (recorrido A, paso 4): ya no
+    /// se borra nada, así que no hay que preguntar (sustituye a la decisión 81 de la revisión 2.3 en esta hoja). Desde un
+    /// fallo, sin nada leído, vuelve a elegir como siempre.
+    private func otherPhotoTapped() {
+        if phase == .review, !drafts.isEmpty {
+            autoCloseTask?.cancel()
+            isClosingAlone = false
+            appendsNextRead = true
+            phase = .choose
+        } else {
+            chooseAnother()
+        }
+    }
+
+    /// ‹ desde «Elegir» con lo leído esperando: vuelve sin leer nada.
+    private func backToReview() {
+        appendsNextRead = false
+        fileBatch = nil
+        pdfPassword = ""
+        phase = .review
+    }
+
+    // MARK: - «Dividir una boleta»
+
+    /// Con «Listo» la persona terminó: volver a la hoja de foto no tiene sentido. Cerrada con la X o deslizando, se vuelve.
+    private func dividirBoletaClosed() {
+        guard dividirBoletaFinished else { return }
+        dividirBoletaFinished = false
+        dismiss()
+    }
+
+    // MARK: - «Ver todo»
+
+    /// El editor completo del borrador, empujado dentro de esta hoja (opción A).
+    private func openEditor(_ draft: InboxDraft) {
+        autoCloseTask?.cancel()
+        isClosingAlone = false
+        dsWithAnimation(reduceMotion) {
+            editingDraft = draft
+        }
+    }
+
+    /// ‹ del editor (o lo que lo cierra: guardar, descartar, pasar a un grupo). Si el borrador se borró, sin animación:
+    /// el editor saliente no puede volver a pintarse con un modelo borrado (`swiftui-ds.md`, modelos borrados).
+    private func closeEditor() {
+        let deleted = editingDraft.map { $0.isDeleted || $0.modelContext == nil } ?? false
+        if deleted || reduceMotion {
+            editingDraft = nil
+        } else {
+            withAnimation(.easeInOut(duration: 0.25)) {
+                editingDraft = nil
+            }
+        }
+        afterDetails()
+    }
+
+    /// «Otra foto» desde un fallo: lo pendiente de esta vez se descarta —si se quedara, la Bandeja acabaría con el mismo gasto dos
     /// veces— y se vuelve a elegir. Lo ya guardado no se toca.
     private func chooseAnother() {
         let pending = pendingDrafts
@@ -1324,6 +1831,7 @@ struct ImageSelectionView: View {
             }
         }
         drafts = []
+        registeredInGroup = []
         images = []
         readingImages = []
         failedImages = []
@@ -1359,12 +1867,46 @@ struct ImageSelectionView: View {
         if !saveFailed {
             DS.Haptic.success()
         }
+        closeIfEverythingIsSaved()
     }
 
-    /// Tras el formulario de grupo: el borrador convertido ya no está, y el aviso dice adónde fue.
-    private func afterGroupConversion(_ group: SplitGroup?) {
+    /// Con todo guardado y nada más que avisar, la hoja enseña «Guardado» un instante y se cierra sola, sin «Listo»
+    /// (encargo «X nativa en la hoja de foto», 2026-11-17). Con algo pendiente o un error, se queda abierta.
+    private func closeIfEverythingIsSaved() {
+        let state = ImageEntryAutoCloseLogic.State(
+            draftCount: rowCount,
+            savedCount: DraftGroupConversionReviewLogic.savedCount(
+                approved: drafts.filter { $0.status == .approved }.count, registeredInGroup: registeredInGroup.count),
+            saveFailed: saveFailed,
+            failedPhotos: failedImages.count,
+            leftOut: pagesLeftOut + sharedPhotosLeftOut + sharedFilesLeftOut
+        )
+        guard phase == .review, ImageEntryAutoCloseLogic.closesAfterSaving(state) else { return }
+        autoCloseTask?.cancel()
+        isClosingAlone = true
+        autoCloseTask = Task { @MainActor in
+            do {
+                try await Task.sleep(for: ImageEntryAutoCloseLogic.delay)
+            } catch {
+                return
+            }
+            guard phase == .review, allSaved, editingDraft == nil else {
+                isClosingAlone = false
+                return
+            }
+            dismiss()
+        }
+    }
+
+    /// Tras el formulario de grupo: el borrador convertido sale marcado como guardado (de su copia: el borrador ya no
+    /// está) y el aviso dice adónde fue. Si era el último pendiente, la hoja se cierra como al guardar. Cancelado, nada.
+    private func afterGroupConversion(_ outcome: DraftGroupConversionOutcome?) {
+        if let registered = outcome?.registered {
+            let ids = DraftGroupConversionReviewLogic.registered(registeredInGroup.map(\.id), adding: registered.id)
+            if ids.count > registeredInGroup.count { registeredInGroup.append(registered) }
+        }
         afterDetails()
-        if let group {
+        if let group = outcome?.group {
             DraftGroupConversion.announce(group, navigation: navigation) { dismiss() }
         }
     }
@@ -1372,12 +1914,20 @@ struct ImageSelectionView: View {
     /// Al volver del formulario completo: si allí se aprobó, la fila ya sale guardada. Si se rechazó o se borró, sale
     /// de la lista; y si no queda ninguno, la hoja ya no tiene nada que enseñar.
     private func afterDetails() {
-        drafts.removeAll { $0.isDeleted || $0.status == .rejected }
+        // Tras guardar el borrado, `isDeleted` vuelve a `false` y el modelo se queda sin contexto: se miran los dos, y
+        // antes de leer nada más del borrador (leer uno borrado aborta en el teléfono).
+        drafts.removeAll { $0.isDeleted || $0.modelContext == nil || $0.status == .rejected }
         if let approved = drafts.first(where: { $0.status == .approved }), let transaction = approved.approvedTransaction {
             reportTrial(id: transaction.persistentModelID, name: approved.note, kind: .transaction)
         }
-        if drafts.isEmpty, phase == .review {
+        if DraftGroupConversionReviewLogic.closesEmpty(drafts: drafts.count, registeredInGroup: registeredInGroup.count),
+           phase == .review {
             dismiss()
+            return
+        }
+        // Si el último pendiente se guardó desde el formulario completo, cuenta igual que «Guardar».
+        if allSaved {
+            closeIfEverythingIsSaved()
         }
     }
 
@@ -1391,7 +1941,27 @@ struct ImageSelectionView: View {
 
     /// Al cerrar: corta lo que se estuviera leyendo y, en la práctica guiada, da el paso por cumplido con el borrador
     /// que quedó en la Bandeja.
+    private func openManualEntryFromProGate() {
+        manualEntryReturnsToReview = phase == .review
+        showManualEntry = true
+    }
+
+    /// Tras el formulario a mano se cierra la hoja, como siempre; si se abrió con lo leído a la vista, se vuelve ahí.
+    private func manualEntryClosed() {
+        if manualEntryReturnsToReview {
+            manualEntryReturnsToReview = false
+        } else {
+            dismiss()
+        }
+    }
+
     private func tearDown() {
+        autoCloseTask?.cancel()
+        autoCloseTask = nil
+        // Cerrar sin guardar: lo leído queda en la Bandeja, y el aviso lo dice con «Ver» (recorrido A, paso 5).
+        if EstoLeiLogic.showsInboxNoticeOnClose(pendingCount: pendingDrafts.count, isSetupTrial: isSetupTrial) {
+            EstoLeiInboxNotice.show(message: L10n.EstoLei.inboxNoticePhoto)
+        }
         readTask?.cancel()
         readTask = nil
         fileBatch = nil
@@ -1460,6 +2030,9 @@ struct ImageSelectionView: View {
         if profile == "many" {
             return uiTestManyDrafts(formatter: formatter)
         }
+        if CuentaSolaAlLeerUITestPerfil.handles(profile) {
+            return uiTestCuentaSolaDrafts(profile, today: today)
+        }
         let isFirst = index == 0
         // `pages`: un movimiento distinto por página, para que la deduplicación no junte dos páginas en uno.
         let perPage = profile.hasPrefix("pages")
@@ -1488,11 +2061,30 @@ struct ImageSelectionView: View {
             }
         }
         if profile != "incomplete" {
-            let subcategory = uiTestExpenseSubcategory()
+            // La segunda foto es la del taxi: va a su subcategoría de transporte, no a la de la comida.
+            let subcategory = uiTestExpenseSubcategory(isTaxi: !perPage && !isFirst)
             for draft in made where draft.subcategory == nil {
                 draft.subcategory = subcategory
                 draft.needsUserInput.removeAll { $0 == DraftInputRequirement.subcategory }
             }
+        }
+        return made
+    }
+
+    /// `cuenta-sola*`: un recibo con medio de pago (y la cuenta que diría la IA). La cuenta la elige la escalera real; la
+    /// subcategoría se rellena como en el perfil de siempre.
+    private func uiTestCuentaSolaDrafts(_ profile: String, today: String) -> [InboxDraft] {
+        let lectura = CuentaSolaAlLeerUITestPerfil.lectura(profile, context: modelContext)
+        let transaction = VisionTransaction(
+            amount: -L10n.UITestDemo.Photo.receiptTotal, date: today, merchant: L10n.UITestDemo.Photo.merchant, note: nil,
+            currency: uiTestAccountCurrency(), payment: lectura.payment, account: lectura.account)
+        let response = VisionResponse(
+            imageType: "receipt", transactions: [transaction], confidence: VisionConfidence(overall: 1, imageType: 1))
+        let made = remember(VisionDraftFactory.makeDraftsWithAccountChoice(from: response, rawText: nil, context: modelContext))
+        let subcategory = uiTestExpenseSubcategory(isTaxi: false)
+        for draft in made where draft.subcategory == nil {
+            draft.subcategory = subcategory
+            draft.needsUserInput.removeAll { $0 == DraftInputRequirement.subcategory }
         }
         return made
     }
@@ -1570,11 +2162,14 @@ struct ImageSelectionView: View {
         }
     }
 
-    private func uiTestExpenseSubcategory() -> Subcategory? {
+    private func uiTestExpenseSubcategory(isTaxi: Bool) -> Subcategory? {
         let descriptor = FetchDescriptor<Subcategory>(sortBy: [SortDescriptor(\.name)])
         do {
             let expense = try modelContext.fetch(descriptor).filter { $0.isVisible && !$0.safeCategory.isIncome }
-            return expense.first { $0.name.hasPrefix("Restaurant") } ?? expense.first
+            let food = expense.first { $0.name.hasPrefix("Restaurant") } ?? expense.first
+            guard isTaxi else { return food }
+            let name = UITestDemoSubcategoryLogic.taxiSubcategory(among: expense.map(\.name), fallback: food?.name)
+            return expense.first { $0.name == name } ?? food
         } catch {
             print("ImageSelectionView: Error fetching subcategories for the UI-test seam: \(error)")
             return nil
@@ -1610,12 +2205,10 @@ private struct ImageReadingPhoto: View {
                 }
             }
             .shadow(color: .black.opacity(0.25), radius: 12, y: 6)
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true)) {
-                    sweepDown = true
-                }
-            }
+            // La línea recorre la foto solo con la hoja a la vista y la app activa (encargo de trabas, 27-nov-2026; el
+            // mismo molde que la captura de Grupos).
+            .animation(sweepDown ? .easeInOut(duration: 1.6).repeatForever(autoreverses: true) : nil, value: sweepDown)
+            .animaSoloVisible($sweepDown, si: !reduceMotion)
             .accessibilityHidden(true)
     }
 }

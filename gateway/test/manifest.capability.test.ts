@@ -18,7 +18,12 @@
  * es todo menos esas dos, y `v5` el set completo.
  *
  * Desde el 2026-11-01 (Grupos B, card 1) hay una v6: `tx_items.split_lines_raw`, la receta de tu parte de un gasto de
- * grupo en líneas. `v5` es todo menos esa columna, y `v6` el set completo.
+ * grupo en líneas. `v5` es todo menos esa columna.
+ * Desde el 2026-11-20 hay una v7: `scheduled_payments.custom_logo_ref`, la referencia de la foto del logo propio de un
+ * pago planificado. `v6` es todo menos esa columna.
+ * Desde el 2026-11-20 (tarde) hay una v8: las cuatro columnas de los límites del flujo de caja atados a varios pagos
+ * planificados y en otra moneda (`cashflow_lines.scheduled_payment_ids_raw`, `limit_extra_amount`, `limit_currency_code`,
+ * `limit_foreign_amount`). `v7` es todo menos esas cuatro, y `v8` el set completo.
  */
 import { describe, expect, it } from "vitest";
 import { canonRowC1, merkleColumns } from "../src/sync/canon";
@@ -67,8 +72,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 6, y ninguna columna es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(6);
+  it("el Worker anuncia la versión 11, y ninguna columna es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(11);
     for (const spec of Object.values(manifest.entities)) {
       for (const c of Object.values(spec.columns) as Array<{ since?: number }>) {
         expect(c.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
@@ -76,7 +81,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5) y la receta de líneas (6)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10) y lo que la Bandeja unió (11)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -84,11 +89,19 @@ describe("capability-set por versión del manifest", () => {
       }
     }
     expect(later.sort()).toEqual([
+      "accounts.capture_rules_raw@9",
       "accounts.credit_card_reminder_days_before@5",
       "accounts.credit_card_statement_day@5",
+      "accounts.credit_limit@10",
       "accounts.parent_account_id@2",
       "cashflow_lines.amount_changes_raw@3",
+      "cashflow_lines.limit_currency_code@8",
+      "cashflow_lines.limit_extra_amount@8",
+      "cashflow_lines.limit_foreign_amount@8",
+      "cashflow_lines.scheduled_payment_ids_raw@8",
       "favorite_payments.destination_account_ref@4",
+      "inbox_drafts.join_record_raw@11",
+      "scheduled_payments.custom_logo_ref@7",
       "tx_items.split_lines_raw@6",
     ]);
   });
@@ -100,7 +113,9 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.cashflow_lines ?? [])]).not.toContain("amount_changes_raw");
     expect([...(cap.columns!.favorite_payments ?? [])]).not.toContain("destination_account_ref");
     expect([...(cap.columns!.tx_items ?? [])]).not.toContain("split_lines_raw");
-    const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items"]);
+    expect([...(cap.columns!.scheduled_payments ?? [])]).not.toContain("custom_logo_ref");
+    expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("join_record_raw");
+    const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items", "scheduled_payments", "inbox_drafts"]);
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       if (later.has(entity)) continue;
       expect([...(cap.columns![entity] ?? [])].sort()).toEqual(Object.keys(spec.columns).sort());
@@ -113,8 +128,10 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.accounts ?? [])]).toContain("parent_account_id");
     const lines = [...(cap.columns!.cashflow_lines ?? [])];
     expect(lines).not.toContain("amount_changes_raw");
+    // Sin amount_changes_raw (v3) ni las cuatro de los límites (v8): solo las columnas de la v1 y la v2.
     expect(lines.sort()).toEqual(
-      Object.keys(manifest.entities.cashflow_lines.columns).filter((c) => c !== "amount_changes_raw").sort(),
+      (Object.entries(manifest.entities.cashflow_lines.columns) as Array<[string, { since?: number }]>)
+        .filter(([, c]) => (c.since ?? 1) <= 2).map(([col]) => col).sort(),
     );
   });
 
@@ -137,7 +154,8 @@ describe("capability-set por versión del manifest", () => {
     expect(accounts).toContain("parent_account_id");
     expect(accounts.sort()).toEqual(
       Object.keys(manifest.entities.accounts.columns)
-        .filter((c) => c !== "credit_card_statement_day" && c !== "credit_card_reminder_days_before")
+        .filter((c) => c !== "credit_card_statement_day" && c !== "credit_card_reminder_days_before"
+          && c !== "capture_rules_raw" && c !== "credit_limit")
         .sort(),
     );
   });
@@ -153,10 +171,154 @@ describe("capability-set por versión del manifest", () => {
     );
   });
 
-  it("v6, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v6", "v99", "full", null]) {
+  it("v6 = todo menos el logo propio: la receta de líneas sí", () => {
+    const cap = resolveCapabilitySet("v6");
+    expect(cap.columns).toBeDefined();
+    expect([...(cap.columns!.tx_items ?? [])]).toContain("split_lines_raw");
+    const payments = [...(cap.columns!.scheduled_payments ?? [])];
+    expect(payments).not.toContain("custom_logo_ref");
+    expect(payments.sort()).toEqual(
+      Object.keys(manifest.entities.scheduled_payments.columns).filter((c) => c !== "custom_logo_ref").sort(),
+    );
+  });
+
+  it("el pull de v6 no baja la referencia del logo propio ni su unidad; el de v7 sí", () => {
+    const row = { sync_id: "6b2c3d4e-2222-4333-8444-a55566667777", name: "Colegio", custom_logo_ref: "0f5e8a1c-1d2e-4f30-8a4b-5c6d7e8f9a0b.jpg" };
+    const stored = { name: HLC, custom_logo_ref: HLC };
+    const v6 = projectRowToDelta("scheduled_payments", row, stored, resolveCapabilitySet("v6"));
+    expect(v6.fields).not.toHaveProperty("custom_logo_ref");
+    expect(v6.field_hlcs).not.toHaveProperty("custom_logo_ref");
+    expect(v6.fields.name).toBe("Colegio");
+    const v7 = projectRowToDelta("scheduled_payments", row, stored, resolveCapabilitySet("v7"));
+    expect(v7.fields.custom_logo_ref).toBe(row.custom_logo_ref);
+    expect(v7.field_hlcs.custom_logo_ref).toBe(HLC);
+  });
+
+  it("el Merkle de v6 no hashea el logo propio; el de v7 sí (como null en un pago sin foto)", () => {
+    const row = { sync_id: "6b2c3d4e-2222-4333-8444-a55566667777", name: "Alquiler", custom_logo_ref: null };
+    const v6 = merkleColumns("scheduled_payments", resolveCapabilitySet("v6"));
+    expect(v6).not.toContain("custom_logo_ref");
+    expect(canonRowC1("scheduled_payments", row, v6)).not.toContain("custom_logo_ref");
+    const v7 = merkleColumns("scheduled_payments", resolveCapabilitySet("v7"));
+    expect(v7).toContain("custom_logo_ref");
+    expect(canonRowC1("scheduled_payments", row, v7)).toContain('"custom_logo_ref":null');
+  });
+
+  it("un push con la referencia del logo propio tiene forma válida (columna safe), también al quitarla", () => {
+    expect(validateUpsertShape("scheduled_payments", { custom_logo_ref: "a.jpg" }, { custom_logo_ref: HLC })).toBeNull();
+    expect(validateUpsertShape("scheduled_payments", { custom_logo_ref: null }, { custom_logo_ref: HLC })).toBeNull();
+  });
+
+  it("v7 = todo menos las cuatro de los límites del flujo de caja: el logo propio sí", () => {
+    const cap = resolveCapabilitySet("v7");
+    expect(cap.columns).toBeDefined();
+    expect([...(cap.columns!.scheduled_payments ?? [])]).toContain("custom_logo_ref");
+    const lines = [...(cap.columns!.cashflow_lines ?? [])];
+    const v8 = ["scheduled_payment_ids_raw", "limit_extra_amount", "limit_currency_code", "limit_foreign_amount"];
+    for (const col of v8) expect(lines).not.toContain(col);
+    expect(lines).toContain("amount_changes_raw");
+    expect(lines.sort()).toEqual(
+      Object.keys(manifest.entities.cashflow_lines.columns).filter((c) => !v8.includes(c)).sort(),
+    );
+  });
+
+  it("el pull de v7 no baja los pagos, el extra ni la moneda del límite; el de v8 sí", () => {
+    const ids = "0a1b2c3d-1111-4222-8333-944455556666,1b2c3d4e-2222-4333-8444-a55566667777";
+    const row = {
+      sync_id: "7c3d4e5f-3333-4444-8555-b66677778888", name: "Suscripciones", scheduled_payment_ids_raw: ids,
+      limit_extra_amount: "30.0000", limit_currency_code: "USD", limit_foreign_amount: "500.0000",
+    };
+    const stored = {
+      name: HLC, scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC, limit_currency_code: HLC,
+      limit_foreign_amount: HLC,
+    };
+    const v7 = projectRowToDelta("cashflow_lines", row, stored, resolveCapabilitySet("v7"));
+    for (const col of ["scheduled_payment_ids_raw", "limit_extra_amount", "limit_currency_code", "limit_foreign_amount"]) {
+      expect(v7.fields).not.toHaveProperty(col);
+      expect(v7.field_hlcs).not.toHaveProperty(col);
+    }
+    expect(v7.fields.name).toBe("Suscripciones");
+    const v8 = projectRowToDelta("cashflow_lines", row, stored, resolveCapabilitySet("v8"));
+    expect(v8.fields.scheduled_payment_ids_raw).toBe(ids);
+    expect(v8.fields.limit_currency_code).toBe("USD");
+    expect(v8.field_hlcs.limit_foreign_amount).toBe(HLC);
+  });
+
+  it("el Merkle de v7 no hashea las cuatro columnas; el de v8 sí (como null en una línea sin ellas)", () => {
+    const row = {
+      sync_id: "7c3d4e5f-3333-4444-8555-b66677778888", name: "Renta", scheduled_payment_ids_raw: null,
+      limit_extra_amount: null, limit_currency_code: null, limit_foreign_amount: null,
+    };
+    const v7 = merkleColumns("cashflow_lines", resolveCapabilitySet("v7"));
+    expect(v7).not.toContain("limit_currency_code");
+    expect(canonRowC1("cashflow_lines", row, v7)).not.toContain("scheduled_payment_ids_raw");
+    const v8 = merkleColumns("cashflow_lines", resolveCapabilitySet("v8"));
+    expect(v8).toContain("limit_foreign_amount");
+    expect(canonRowC1("cashflow_lines", row, v8)).toContain('"scheduled_payment_ids_raw":null');
+  });
+
+  it("un push con las cuatro columnas tiene forma válida (columnas safe, cada una su unidad), también al vaciarlas", () => {
+    expect(validateUpsertShape("cashflow_lines", { limit_currency_code: "USD", limit_foreign_amount: "500.0000" },
+      { limit_currency_code: HLC, limit_foreign_amount: HLC })).toBeNull();
+    expect(validateUpsertShape("cashflow_lines", { scheduled_payment_ids_raw: null, limit_extra_amount: null },
+      { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
+  });
+
+  it("v11, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v11", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
+  });
+
+  // Las reglas de captura de una cuenta (v9, 2026-11-21, parte 2 de la cuenta sola al leer).
+  it("v8 no baja ni hashea las reglas de captura; v9 sí (como null en una cuenta sin reglas)", () => {
+    const rules = '[{"createdAt":"2026-11-21T00:00:00Z","id":"0f5e8a1c-1d2e-4f30-8a4b-5c6d7e8f9a0b","kind":"text","mode":"allWords","value":"zip"}]';
+    const row = { sync_id: "8d4e5f60-4444-4555-8666-c77788889999", name: "Zip Visa", capture_rules_raw: rules };
+    const stored = { name: HLC, capture_rules_raw: HLC };
+    const v8 = projectRowToDelta("accounts", row, stored, resolveCapabilitySet("v8"));
+    expect(v8.fields).not.toHaveProperty("capture_rules_raw");
+    expect(v8.field_hlcs).not.toHaveProperty("capture_rules_raw");
+    const v9 = projectRowToDelta("accounts", row, stored, resolveCapabilitySet("v9"));
+    expect(v9.fields.capture_rules_raw).toBe(rules);
+    expect(merkleColumns("accounts", resolveCapabilitySet("v8"))).not.toContain("capture_rules_raw");
+    const empty = { sync_id: row.sync_id, name: "Zip Visa", capture_rules_raw: null };
+    expect(canonRowC1("accounts", empty, merkleColumns("accounts", resolveCapabilitySet("v9")))).toContain('"capture_rules_raw":null');
+    expect(validateUpsertShape("accounts", { capture_rules_raw: null }, { capture_rules_raw: HLC })).toBeNull();
+  });
+
+  // Lo que la Bandeja unió al llegar (v11, 2026-11-24).
+  it("v10 no baja ni hashea lo que la Bandeja unió; v11 sí (como null en un borrador sin nada unido)", () => {
+    const record = '{"holderAfter":{"note":"Starbucks"},"members":[],"version":1}';
+    const row = { sync_id: "1f2e3d4c-6666-4777-8888-999900001111", note: "Starbucks", join_record_raw: record };
+    const stored = { note: HLC, join_record_raw: HLC };
+    const v10 = projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v10"));
+    expect(v10.fields).not.toHaveProperty("join_record_raw");
+    expect(v10.field_hlcs).not.toHaveProperty("join_record_raw");
+    const v11 = projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v11"));
+    expect(v11.fields.join_record_raw).toBe(record);
+    expect(merkleColumns("inbox_drafts", resolveCapabilitySet("v10"))).not.toContain("join_record_raw");
+    expect(merkleColumns("inbox_drafts", resolveCapabilitySet("v11"))).toContain("join_record_raw");
+    const empty = { sync_id: row.sync_id, note: "Starbucks", join_record_raw: null };
+    expect(canonRowC1("inbox_drafts", empty, merkleColumns("inbox_drafts", resolveCapabilitySet("v11")))).toContain('"join_record_raw":null');
+    expect(validateUpsertShape("inbox_drafts", { join_record_raw: null }, { join_record_raw: HLC })).toBeNull();
+    expect(validateUpsertShape("inbox_drafts", { join_record_raw: record }, { join_record_raw: HLC })).toBeNull();
+  });
+
+  // El límite de una tarjeta de crédito (v10, 2026-11-22).
+  it("v9 no baja ni hashea el límite de la tarjeta; v10 sí (como null en una cuenta sin límite)", () => {
+    const row = { sync_id: "9e5f6071-5555-4666-8777-d88899990000", name: "Visa QA", credit_limit: "8000.0000" };
+    const stored = { name: HLC, credit_limit: HLC };
+    const v9 = projectRowToDelta("accounts", row, stored, resolveCapabilitySet("v9"));
+    expect(v9.fields).not.toHaveProperty("credit_limit");
+    expect(v9.field_hlcs).not.toHaveProperty("credit_limit");
+    const v10 = projectRowToDelta("accounts", row, stored, resolveCapabilitySet("v10"));
+    expect(v10.fields).toHaveProperty("credit_limit");
+    expect(merkleColumns("accounts", resolveCapabilitySet("v9"))).not.toContain("credit_limit");
+    expect(merkleColumns("accounts", resolveCapabilitySet("v10"))).toContain("credit_limit");
+    const empty = { sync_id: row.sync_id, name: "Visa QA", credit_limit: null };
+    expect(canonRowC1("accounts", empty, merkleColumns("accounts", resolveCapabilitySet("v10")))).toContain('"credit_limit":null');
+    expect(validateUpsertShape("accounts", { credit_limit: null }, { credit_limit: HLC })).toBeNull();
+    expect(validateUpsertShape("accounts", { credit_limit: "8000.0000" }, { credit_limit: HLC })).toBeNull();
   });
 
   it("el pull de v5 no baja la receta de líneas ni su unidad; el de v6 sí", () => {

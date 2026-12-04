@@ -84,6 +84,38 @@ enum DeltaEmitter {
            let item = model as? TransactionItem, item.splitLinesRaw != nil, let syncID = item.syncID {
             SyncCapability.noteSuppressedSplitLines(syncID)
         }
+        // Y con los límites del flujo de caja con pagos y en otra moneda (v8, 2026-11-20): solo las columnas con valor,
+        // que es el NULL con el que nacen en el servidor.
+        if capabilityLevel < SyncCapability.cashFlowLimitsSince,
+           !changedColumns.isDisjoint(with: SyncCapability.cashFlowLimitColumns),
+           let line = model as? CashFlowLine {
+            var withValue: Set<String> = []
+            if line.scheduledPaymentIDsRaw != nil { withValue.insert("scheduled_payment_ids_raw") }
+            if line.limitExtraAmount != nil { withValue.insert("limit_extra_amount") }
+            if line.limitCurrencyCode != nil { withValue.insert("limit_currency_code") }
+            if line.limitForeignAmount != nil { withValue.insert("limit_foreign_amount") }
+            SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: withValue.intersection(changedColumns))
+        }
+        // Y con lo que la Bandeja unió al llegar (v11, 2026-11-24).
+        if capabilityLevel < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
+           let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {
+            SyncCapability.noteSuppressedInboxJoinRecord(draftSyncID)
+        }
+        // Y con el límite de una tarjeta (v10, 2026-11-22).
+        if capabilityLevel < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
+           let account = model as? Account, account.creditLimit != nil {
+            SyncCapability.noteSuppressedCreditLimit(account.shortcutID)
+        }
+        // Y con las reglas de captura de una cuenta (v9, 2026-11-21).
+        if capabilityLevel < SyncCapability.captureRulesSince, changedColumns.contains("capture_rules_raw"),
+           let account = model as? Account, account.captureRulesRaw != nil {
+            SyncCapability.noteSuppressedCaptureRules(account.shortcutID)
+        }
+        // Y con el logo propio de un pago planificado (v7, 2026-11-20).
+        if capabilityLevel < SyncCapability.customLogoSince, changedColumns.contains("custom_logo_ref"),
+           let payment = model as? ScheduledPayment, payment.customLogoRef != nil {
+            SyncCapability.noteSuppressedCustomLogo(payment.id)
+        }
         // 1) Índices de grupo desde los emisores: group_key → [columnas], y columna → group_key.
         var columnsByGroup: [String: [String]] = [:]
         var groupByColumn: [String: String] = [:]

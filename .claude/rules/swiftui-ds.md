@@ -59,6 +59,126 @@ paths:
 - **Corolario en Estadísticas (medido el 2026-10-09): la señal de «datos nuevos» es `DetailContainerViewModel.dataGeneration`, no `allTransactions.count` ni `dataVersion`.** `.count` no ve una edición en sitio (mismas filas) y `dataVersion` salta 150 ms antes de la recarga del contenedor, así que quien lo observe lee los arrays viejos. Y la señal no puede avanzar en cada recarga: el contenedor recarga **dos veces por alta** (al guardar, por `dataVersion`, y al cerrar la pantalla de éxito, por el `onDisappear` del sheet), y un contador por recarga duplicaba el recálculo de Distribución. Por eso solo avanza si la recarga trae algo (otro `dataVersion` o arrays distintos). Una pestaña que precalcule cuelga de ella (`CategoriesTabView` y, desde el 2026-10-25, `TrendsTabView`).
 
 
+- **Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).** La página sigue
+  montada y sus observadores recalculan con ella oculta, así que el `onAppear` solo recarga si cambió `dataVersion`, si
+  hubo CUALQUIER guardado de SwiftData en el proceso (`StoreSaveCounter`, `ModelContext.didSave` de cualquier contexto),
+  si cambió el día, si el contexto tiene cambios sin guardar o si un cálculo se canceló a medias
+  (`PanelReloadFreshness`). Ahorra ~0,7 s de hilo principal por vuelta con 2.337 movimientos. ⇒ **un escritor que
+  cambie lo que pinta el Panel sin GUARDAR y sin avisar no se ve al volver** (antes sí): guarda, o avisa. Y lo que
+  el cálculo lea fuera del almacén (una preferencia, el reloj) necesita su observador o entrar en la firma.
+  La espera de 150 ms del Panel es ahora FIJA desde la primera petición: lo que llega dentro se suma, no la reinicia.
+  **La recarga lee los movimientos por tramos y cede el hilo entre uno y otro (2026-11-13, YALA-IOS-K)**: leídos de una
+  vez, con un historial grande la app dejaba de responder más de 2 s (`PanelViewModel.fetchTransactionsInSlices`, tramos
+  de 1.500 por clave fecha + instante de creación, con `<=` en el borde y descarte por identidad). Durante la lectura
+  `recalculateTask` sigue puesto: un recálculo se suma al de esa vuelta y una recarga abre la siguiente
+  (`finishRecalculation`). **Tras cada `await` de la recarga, una tarea cancelada no toca `recalculateTask`** (quien la
+  canceló ya lo soltó) y un almacén soltado corta. Una lectura nueva de tabla entera en `loadData` pasa por tramos o se mide.
+  Pin: `YalaTests/SentryHangs2026Nov/PanelSlicedLoadTests`.
+  **El saldo grande no espera al pase por tramos del hero (barrido de la build 8, 24-nov-2026).** Cada guardado de
+  cualquier contexto sube `StoreRemoteChangeCounter`, y ese aviso corta el pase y lo vuelve a empezar: con guardados
+  seguidos (semilla, import) no termina nunca, y el Panel enseñaba todo menos el saldo. Fuera de «Solo gastos» el hero
+  sale en cuanto el saldo está calculado (`PanelHeroFigureLogic.showsHero`, `hasCalculatedBalance`). ⇒ una cifra nueva
+  del hero que salga de ese pase no se puede pintar «al terminar el pase» sin contar con eso. Pin:
+  `YalaTests/BugsBarridoBuild8/SaldoPanelConGuardadosSeguidosTests`.
+
+- **Entrar en Estadísticas no calcula en el `onAppear`, y solo calcula si cambió su firma (2026-11-11, G1 de la
+  decisión 28).** Medido en el iPhone 14 con diez años (Release optimizado): el `onAppear` bloqueaba 7,5 s y el cambio
+  de pestaña pedía otra pasada completa 150 ms después; volver a Resumen o a Distribución, otra. Ahora la entrada pasa
+  por `DetailContainerView.requestCalculationOnEntry` (una sola pasada, diferida, en tramos con
+  `StatisticsRecalculation.runInSteps`) y el esqueleto (`StatisticsLoadingSkeleton`) tapa las páginas hasta la primera.
+  Tendencias y Distribución hacen su primer cálculo una vuelta después de aparecer, con `StatisticsCardsSkeleton` en su
+  sitio. ⇒ **una entrada nueva de la pasada que pueda cambiar sin que un observador del contenedor lo oiga entra en
+  `StatisticsCalculationStamp`**, o volver a la pestaña enseña cifras viejas. Y la carga del histórico se movió del
+  `onAppear` a la pasada: como la página está montada desde el arranque, sus observadores piden pasadas aunque nunca se
+  haya abierto (cambiar el período en el Panel), y sin `hasEnteredOnce` cargaban y calculaban los diez años en segundo
+  plano. Una pasada nueva que cargue datos mira lo mismo. Pin: `StatisticsEntryFreshnessTests`,
+  `StatisticsRespondsWithSkeletonUITests` (seam `-uitest-stats-calculation-delay-seconds`, solo alarga la espera).
+  **Y volver a una página de Estadísticas no recalcula lo suyo si nada cambió (2026-11-24, encargo de fluidez).**
+  `StagedTabPages` desmonta la página que se va, y la que vuelve nacía sin su `@State`: medido con diez años, el 70 % del
+  hilo principal al alternar chips eran las tarjetas de Tendencias, el Sankey y «Tu dinero hoy» recalculándose igual.
+  Tendencias y Distribución guardan lo calculado con su firma en `StatisticsPageMemory` (en el `StatisticsViewModel` del
+  contenedor) y «Tu dinero hoy» va por `StatsMoneyTodayMemory` (por contenedor, por el entorno). ⇒ **un `onChange`
+  nuevo que recalcule una de esas páginas lleva su campo en la firma** (`cardsKey`, `distributionKey`, `sankeyKey`), y
+  un `@State` nuevo que salga del cálculo, en el snapshot y en la restauración; si no, volver al chip enseña cifras
+  viejas. Pin: `YalaTests/EstadisticasFluidez/` (el cableado lee cada `onChange` y lo busca en la firma).
+
+- **Las tres pestañas de Estadísticas comparan con el período anterior HASTA HOY (decisión 29 de la revisión 2.3,
+  2026-11-12).** La regla es la de Resumen, `DateAlignmentHelper.alignedPreviousInterval(asOf:)`: en un período en curso
+  el anterior llega al día equivalente a hoy; en uno cerrado, entero. Distribución y Tendencias cortaban en el último día
+  con movimientos, y la misma pantalla comparaba contra dos tramos. Una suma nueva del anterior en Estadísticas pasa por
+  `previousItemsUntilToday`, y una curva por `untilToday:`; el Panel sigue en el último día con datos (los parámetros son
+  opcionales a propósito). Las tres llevan `ComparisonModeSelector` sin `dataEnd`. En Tendencias va con
+  `.id(sessionState.comparisonMode)`: sin él, 2 de 3 corridas el toque cambiaba la tarjeta y los chips seguían en «el mes
+  anterior» (medido en el vídeo del XCUITest; causa sin aislar, Resumen y Distribución no se midieron igual). Pin:
+  `Estadisticas23ComparacionHastaHoyTests`, `Estadisticas23ComparacionVoiceOverUITests`.
+
+- **Una gráfica nueva dice su conclusión con cifras y publica su descripción de iOS (decisión 26 de la revisión 2.3,
+  2026-11-12).** `.accessibilityElement(children: .ignore)`, la etiqueta con el nombre, el valor con la frase de
+  `ChartSpokenSummary` (de dónde a dónde, el punto alto o bajo, las partes; nunca «7 puntos») y
+  `.accessibilityChartDescriptor(ChartAccessibilityDescriptor(...))`, que da a VoiceOver «Describir gráfica» y el sonido.
+  El descriptor tiene que importar **SwiftUI**: el protocolo que pide el modificador es el de SwiftUI, no el de
+  `Accessibility`, y con solo `Accessibility` el compilador dice que no conforma. Los montos van por
+  `appPreferences.chartAmountFormat` («Ocultar montos» incluido). Pin: `Estadisticas23GraficasVoiceOverTests` (las ocho
+  gráficas de Estadísticas y el Panel) y el árbol en `Estadisticas23ComparacionVoiceOverUITests`.
+- **Lo que baja la nube con la app delante recarga en el acto (2026-11-13, card c8i9).** El aviso del motor
+  (`.cloudSyncAppliedRemoteChanges`) pasa por `RemoteChangesFanOut`: con la app activa sube `dataVersion`; sin ella,
+  queda pendiente para volver a primer plano. Antes solo marcaba pendiente, y tras «¡Tu cuenta está lista!» el Panel y
+  Registros se quedaban vacíos con los datos ya en el teléfono. Y el Panel que carga VACÍO con el motor sin su primer
+  tirón enseña su esqueleto hasta que el tirón termina (`PanelAccountDataWait`, techo 60 s), no S/ 0. El aviso de
+  CloudKit (`NSPersistentStoreRemoteChange`) sigue solo marcando pendiente. Pin: `PanelWaitsForAccountDataTests`.
+  **Y tras «Empezar» la espera arranca aunque ya haya cuentas (2026-11-16, barrido final de 2.3):** medido en el iPhone 14,
+  al tocarlo habían llegado 2 de 6 cuentas y ningún movimiento, y «sin cuentas» no la encendía. `onFinishedToApp` arma
+  `AccountEntryPanelWait` (en memoria, caduca con el techo) y el Panel la consume al empezar a esperar. Una entrada nueva a
+  una cuenta que termine dentro del proceso la arma igual. Pin: `PanelWaitsAfterEmpezarTests`.
+
+- **Un `onChange(of:)` sobre un `@Observable` puede DORMIRSE tras volver a primer plano, y el que recalcula una pantalla
+  no puede depender de él (medido el 2026-11-05, iOS 27.2, lote P3, ticket
+  `panel-stayed-filtered-after-removing-the-account-chip`).** En `PanelShell`, tras ir a inicio y volver, SwiftUI dejó de
+  reevaluar el modificador cuando cambiaba SOLO `selectedAccountIDs`: quitar el chip escribía `1 → 0` sin que nada se
+  enterara, el `onChange` se quedaba con el 1 y los `0 → 1` siguientes le parecían «sin cambio». El Panel seguía
+  filtrado hasta relanzar (3 de 7 corridas de 10 rondas; con logs que leían la sesión en el `body` no salía: los logs
+  tapaban el fallo). ⇒ **el recálculo por filtros de sesión vive en el ViewModel**, con `withObservationTracking`
+  rearmado en cada cambio y una clave `Equatable` para no recalcular por escrituras del mismo valor
+  (`PanelViewModel.observeSessionFilters`, `PanelSessionFilterKey`). Estadísticas y Registros siguen con `onChange`:
+  medido el 2026-11-06 con el mismo conductor (`StatisticsRecordsFilterObservationUITests`), 0 fallos en 5 corridas de
+  10 rondas en Distribución y en Registros. No dependen solo de ese `onChange`: Distribución tiene además
+  `CategoriesFilterRecalcObservers`, y Registros recalcula al quitar el chip (`onFilterChange`), al cerrar Filtros y al
+  cambiar de pestaña. Quitar uno solo de esos caminos no lo tumba; quitar los dos, sí (mutante, ronda 1).
+
+- **La vuelta a `.active` de una pantalla con freno pasa por `ForegroundResume.whenApplicationActive` (2026-11-04,
+  card n34p).** El `guard UIApplication.shared.applicationState == .active else { return }` de antes se saltaba también
+  el `setBackground(false)` si la escena llegaba antes que la app, y la pantalla se quedaba sin recalcular hasta el
+  siguiente cambio de fase. Ahora espera a `didBecomeActive` y deja `DEFERRED <pantalla>` en Console.app (`com.yala` /
+  `ForegroundResume`): esa línea es la medida de si pasa en un aparato. Una pantalla nueva con freno lo usa; lo fija
+  `ForegroundResumeTests`. Y el freno del Panel deja calcular con la app `.inactive` en primer plano (el arranque en
+  frío antes de la primera activación); el paso a segundo plano lo sigue frenando `setBackground(true)` en `.inactive`.
+  **Y volver a `.active` ya no recarga por costumbre (2026-11-26, lote 1 de eficiencia):** las seis pantallas pasan por
+  `VueltaAPrimerPlano.alVolver` (`Logic/FrescuraAlVolver/`), que suelta el freno y, solo con la página a la vista y una
+  vuelta del main actor después, comprueba la firma de la pantalla; oculta, no calcula y lo hace al aparecer. Medido en el
+  iPhone 14 con 16 k: el bloqueo tras volver pasó de 9 s a 0 s. ⇒ **una pantalla nueva con freno vuelve por ahí, con su
+  firma** (la suya, o `FrescuraAlVolver` tomada al irse), y **lo que el freno descarta o corta con la app fuera se apunta**
+  (`PanelViewModel.hasInterruptedWork`, `RecalculationDebouncer.hasUnfinishedWork`): sin la recarga incondicional, un
+  recálculo de filtros o de tasas pedido con la app fuera se perdería. Pin: `YalaTests/EficienciaVolverSinRecalcular/`
+  (ningún `onChange(of: scenePhase)` de `Yala/App` recarga a pelo).
+  **Y al irse, nada largo de una vez en el hilo principal (2026-11-26, lote 3 de eficiencia).** iOS pide la foto de la
+  escena al pasar a segundo plano y cierra la app (`0x8BADF00D`) si el hilo no la atiende en 10 s: medido en el iPhone 14
+  con 16 k, abrir Yala en frío y salir a los 3 s la cerraba 4 de 5 veces (el cálculo del Panel y, detrás, la foto de los
+  widgets). Ahora el cálculo del Panel va por etapas que miran el freno entre una y otra
+  (`PanelViewModel.performCalculationInStages`), la foto de widgets al irse sigue por etapas con permiso de segundo plano
+  (`WidgetDataCache.flushPendingUpdate`) y Spotlight lee por tramos y se corta (`SpotlightIndexService`). ⇒ **un trabajo
+  nuevo que corra al pasar a segundo plano, o que pueda estar en vuelo en ese momento, cede el hilo y se corta**; si
+  necesita terminar fuera, por etapas y con `beginBackgroundTask`. Tirar para actualizar también mira la firma del Panel
+  (`refreshIfStale`). Pin: `YalaTests/EficienciaSegundoPlano/`.
+  **Y dentro de cada etapa, por tramos (2026-11-26, lote 4 de eficiencia).** El cálculo del Panel cede el hilo cada ~25 ms
+  (`CesionDelHilo`, `Logic/RecalculoPanel/`) y lo que busca por fecha va por un índice armado una vez por recálculo
+  (`IndiceFechasMovimientos`, que devuelve los movimientos en el orden original: las sumas no cambian). Medido en el
+  iPhone 14 con 16 k: bloqueos del Panel al arrancar de 16,7 s a 5,3 s. ⇒ **un recorrido nuevo del historial dentro del
+  cálculo va por `cesion.porTrozos` o pide su intervalo al índice**, nunca un `transactions.filter` de una vez, y **una
+  parte nueva se publica al final de su etapa**: si la cesión la corta, no publica. Con más cesiones, otra tarea puede
+  borrar un movimiento entre dos tramos: un guardado que deja borrado algo del cálculo lo corta y pide la recarga
+  (`lostRowsToADeletion`). Lo que sigue de una vez: la proyección del saldo (~0,9 s, motor del flujo de caja). Pin:
+  `YalaTests/EficienciaRecalculoPanel/`.
+
 - **«Solo grupos» tiene dos orígenes desde el 2026-10-26 (card p0iu), y la shell los lee juntos.** Sin sesión privada
   (`!hasPrivateSession`, el eje) o con sesión privada y «Solo grupos» elegido en «Cómo usas Yala» (`GroupsOnlyViewMark`,
   espejo `SessionState.prefersGroupsOnlyView`). ⇒ **un gate de SHELL o de visibilidad lee
@@ -75,6 +195,50 @@ paths:
 
 ## Gotchas de vistas
 
+- **Con Primeros pasos a medias el Panel es progresivo y nada enseña consejos (acuerdo de Jürgen del 19-nov-2026).** La
+  regla vive en `PrimerosPasosPanelGate` (`SetupDeckLogic.swift`): solo las secciones que el mazo ya abrió (la cuenta tras
+  el paso 1, también en «Solo gastos», que desde el 25-nov-2026 se hace de cero, sin cuenta creada sola; «Últimos
+  registros» tras el 2; Planificación tras un «Sí» en el 3 o el 4), sin
+  barra de filtros, sin tarjeta de tipo de cambio y solo los avisos de la nube y de versión nueva. **El saldo grande
+  tampoco sale antes de la cuenta** (`showsBalanceHero`, decisión 137, 22-nov-2026): al entrar, solo el mazo. Las guías de pantalla
+  con X, los coach marks, los consejos de TipKit y la guía de «días después» se callan con
+  `SetupChecklistManager.isPrimerosPasosShown` y no se dan por vistos. ⇒ **una sección, un aviso, una guía, un coach mark
+  o un `Tip` nuevos pasan por esa puerta**: un `PanelNotice` nuevo entra en `allows(_:)`, un `Tip` lleva la regla de
+  `PrimerosPasosTipGate`, y un coach mark que SEA parte de un paso lleva `partOfPrimerosPasos: true`. Pin:
+  `YalaTests/PanelProgresivo/`, `YalaTests/SoloGastosPrimerosPasos/`.
+  **La oferta del mes de Pro tampoco sale a mitad (opción B de Jürgen, 20-nov-2026):** con el mazo, su momento es el
+  final del paso 2 (`TrialOfferMoments.noteRecordStepFinished`, tras «¿Borramos los de prueba?» y la guía de la
+  Bandeja); guardar un registro no la pide (`TrialOfferMomentLogic.isHeldByPrimerosPasos`) y el final del paso 7 solo
+  la pide si aquella no salió. **Y no hay tour de Ajustes ni tour Pro**: lo de Pro se enseña en «¡Listo! Tienes Pro»
+  con `ProTryNowSection`, que abre la función al cerrarse la hoja. Un momento nuevo de oferta pasa por esa puerta; un
+  tour nuevo de Pro, no: se suma a «Pruébalo ahora». Pin: `YalaTests/PrimerosPasosPaso7/`.
+
+- **Una foto que la persona elige entra por `PhotoIntake`, nunca por `UIImage(data:)` (medido el 2026-11-12, YALA-IOS-B).**
+  `Image(uiImage:)` decodifica la foto a tamaño completo al pintarla, también en una miniatura, y la copia vive mientras
+  se ve: diez fotos de 48 MP subieron la app de 65 MB a 1.929 MB. `PhotoIntake.image(from:maxEdge:)` la reduce al leerla
+  (ImageIO) y `image(reducing:maxEdge:)` hace lo mismo con la de la cámara. Para leer, `currentIntakeMaxEdge()`; para
+  guardar, el tamaño con que se guarda. Una puerta nueva de fotos se añade a `PhotoIntakeTests.everyEntryGoesThroughIntake`.
+
+- **Una capa encima de una página de pestaña NO tapa las barras de UIKit, y el marco de un botón de la barra no está en
+  coordenadas de la ventana (medido el 2026-11-12, iOS 27.2, guías «dónde vive cada cosa», Y23-15).** La barra de
+  arriba y la de pestañas quedan por encima del contenido: un oscurecido de la página las deja encendidas y un recorte de
+  foco no puede rodear «Configurar Panel» ni la pestaña «Más». El `frame(in: .global)` medido con `onGeometryChange` en
+  un botón de la barra llegó con una y desplazada (la tarjeta se pintó encima de la barra). ⇒ la tarjeta se coloca con
+  el alto de la barra y el área segura de la página, y el marco medido solo da la x de la flecha (`PanelPlaceGuideLayer`);
+  la pestaña se localiza por su etiqueta en la `UITabBar` (`TabBarItemLocator`). Y el Panel pinta bajo la barra de
+  arriba: su área segura solo descuenta la hora.
+
+- **Un `Picker` segmentado NO pasa su título a accesibilidad; uno `.menu` con `.labelsHidden()` sí (medido el
+  2026-11-10, iOS 27.2, lote 04 de mejoras necesarias 2.3).** Con `Picker("Tipo de pago", …).pickerStyle(.segmented)`
+  el `TabGroup` salió con etiqueta vacía en `axe describe-ui`; con `.accessibilityLabel(…)` encima, «Tipo de pago». El
+  `.menu` del día del mes, con título y `.labelsHidden()`, sí lleva el nombre (XCUITest
+  `PlanningNecesariasLote04UITests#test_paymentEditor_selectorsHaveNames`). ⇒ un selector nuevo lleva título
+  siempre, nunca `Picker("")`; si es segmentado, además `.accessibilityLabel`. **Desde el 2026-11-12 lo fija un
+  barrido de `Yala/App`** (`VoiceOverSelectoresConNombreTests`): ningún `Picker`, `DatePicker`, `ColorPicker` ni
+  `Toggle` con título vacío. Lee el código con los espacios colapsados porque el título puede ir en otra línea: así
+  cazó la hora de las notificaciones, que el grep de una línea no veía. Un rótulo que es un `Text` aparte en la fila
+  no le llega al control: va también como título (con `.labelsHidden()`) y como `.accessibilityLabel`.
+
 - **Un freno «solo con la app activa» que DESCARTA la petición deja la pantalla sin cargar en el arranque del iPad
   (medido el 2026-11-05, iPad Pro 13, iOS 27.2, barrido final 2.2).** El Panel pedía su carga en el `onAppear` y en el
   cambio de fase a `.active`, y los dos llegaban antes de que `UIApplication.applicationState` fuera `.active`: el freno
@@ -85,6 +249,18 @@ paths:
   `UIApplication.didBecomeActiveNotification` en `PanelActivationObserver`). `RecalculationDebouncer` (Grupos) tiene el
   mismo freno sin repetición; en las capturas del barrido Grupos sí cargó al relanzar en el iPad (no se buscó la carrera
   a propósito). Pin: `PanelColdLaunchActivationTests`.
+- **Dos botones en la MISMA fila de una `List` llevan cada uno estilo propio (`.plain`, `.borderless`), nunca el automático
+  (medido el 2026-11-16, iPhone 14, card lplc).** Con el estilo automático, la fila entera pasa a ser zona de toque y el
+  centro de «Vaciar mis datos» abría «Exportar una copia antes» (3 de 3). **El simulador no lo reproduce**: un XCUITest
+  que tocaba el centro por coordenada salió verde también sin el arreglo. Se prueba en el teléfono. Pin:
+  `WipeButtonOwnTapWiringTests`.
+- **Un botón dentro de la etiqueta de otro botón no existe para XCUITest ni para VoiceOver, y un botón de fondo
+  (`.background { Button … }`) se queda el toque aunque haya otro encima (medido el 2026-11-17, iOS 27.2, hoja de foto).**
+  La descripción editable de «Esto leí» no salía en el árbol dentro del `Button` de la fila, y movida delante de un botón
+  de fondo, tocarla abría el formulario. Lo que funciona: la fila abre con `.onTapGesture` (el `Button` hijo gana su
+  toque), el botón de fondo lleva `.allowsHitTesting(false)` y solo sirve a VoiceOver (etiqueta de la fila entera e id
+  de siempre), y las piezas que no se tocan van con `.accessibilityHidden`. Y la zona del botón hijo, a lo ancho de su
+  línea: con un texto corto («Wong») el dedo caía al lado. Molde: `VoiceDraftReviewCard(editsNoteInPlace:)`.
 - **Un `PasteButton` con un `.onTapGesture` en un PADRE no recibe el dedo (medido el 2026-11-05, iPhone 14, iOS 27.2,
   QA de Grupos L12-16).** `.dismissKeyboardOnTap()` colgado del `ScrollView` de «Pega tu enlace de invitación» se quedaba
   con el toque y «Pegar» no hacía nada; quitado, pegaba. ⇒ en una pantalla con `PasteButton`, el gesto que oculta el
@@ -98,6 +274,11 @@ paths:
   valor de antes. Con un `@Observable` (Registros, `RecordsViewModel`) el mismo molde funciona. ⇒ **para presentar UN
   objeto, `.sheet(item:)`**; si hace falta encadenar otra presentación al cerrar, guarda el objeto en un estado aparte
   (`recordAwaitingEditor`) antes de vaciar el `item`. Pin: `UXAudit22Lote8CWiringTests`.
+  **Y es intermitente (medido el 2026-11-12, iOS 27.2, hoja de éxito de deslizar en la Bandeja):** con el molde viejo,
+  la primera vuelta de cada caso salió bien y la segunda vacía. Un XCUITest verde suelto no lo descarta: se mide con
+  `-test-iterations 3 -run-tests-until-failure`, y el pin barato es un scan del cableado (`InboxSwipeSuccessSheetWiringTests`).
+  Novedades (`ContentView`, `whatsNewData`) sigue con el molde: ticket
+  `whats-new-sheet-may-show-blank-like-the-inbox-swipe-sheet`.
 - **Una hoja que reescribe el registro que tiene abierto un editor deja al editor con datos viejos, y su «Guardar» los
   vuelve a escribir (review del 2026-11-02, card 6u5f).** «Tu parte» abierta desde el editor de la pata con receta pasa el
   puente, que le cambia el importe (al de la línea ancla) y, con una recarga de ancla, la convierte en transferencia; el
@@ -138,6 +319,12 @@ paths:
   **Y las dos pantallas llevan `.zIndex(1)` (medido el 2026-10-28, iOS 27.0, card feer)**: sin él, la que SALE se pinta
   por debajo del degradado opaco del `ZStack` y desaparece en un fotograma; solo se veía fundirse la que entraba. Vale
   para cualquier `ZStack` con un fondo opaco y un `switch` con `.transition` encima.
+- **`.allowsHitTesting(false)` en un fondo dentro de la etiqueta de un `Button` deja esa zona sin toque, aunque el contenedor
+  lleve `.contentShape` (medido el 2026-11-16, iOS 27.2, tarjetas personalizables).** Las miniaturas del editor de diseño
+  de tarjeta solo respondían sobre su texto: el toque sobre el dibujo (`CardBackgroundView`) no llegaba al botón. Un fondo
+  decorativo no se marca «no tocable»: basta `accessibilityHidden(true)` para que VoiceOver no lo lea. Y una vista que se
+  estira (`maxHeight: .infinity`, la tarjeta del carrusel) fija encima de un `ScrollView` se come media pantalla: ahí va
+  con `.fixedSize(horizontal: false, vertical: true)`.
 - **Un `.overlay` colgado DESPUÉS de `.glassEffect` no se ve: el cristal lo tapa (medido el 2026-10-17, iOS 27.0).** El
   contorno rojo de la cápsula de un filtro oculto estaba en el código y no salía en pantalla. Antes del `.glassEffect`,
   como contenido, sí (`FilterChipView`).
@@ -155,6 +342,16 @@ paths:
   globo anclado a media pantalla, sin «Cancelar». Se pasaron a `.alert`, que siempre pinta las dos salidas
   (`CashFlowPlanUITests#test_resetPlan_asksWithAVisibleCancel`). En XCUITest los botones de esa alerta salen
   duplicados en el árbol: `.firstMatch`.
+
+- **Una hoja colgada del contenido RAÍZ de una `NavigationStack` se reconstruye desde cero al cambiar el tamaño del
+  texto, sin cerrarse (medido el 2026-11-05, iPhone 17 Pro, iOS 27.2, card mbj6).** Exportar, abierta desde la lista de
+  Ajustes, pasaba de «Exportar 2 registros» a «Exportar 5» y plegaba «Más opciones»: su vista se desmonta y se vuelve a
+  montar con el `@State` nuevo. Ni la lista ni el `activeSheet` cambian; solo el contenido de la hoja. La hoja de Ajustes
+  que presenta el Panel (colgada FUERA de su pila) no lo sufre. ⇒ **una hoja con estado que la persona va rellenando
+  cuelga del CONTENEDOR de la pila**, como las alertas de abajo (molde: `ProfileView.settingsSheets`, pin
+  `ProfileSheetsAnchorWiringTests`). El XCUITest no puede cambiar el tamaño del texto con la app abierta: se mide con un
+  conductor que espera un fichero de señal mientras el host corre `simctl ui <udid> content_size extra-large`. Las demás
+  hojas colgadas de la raíz de una pila no están auditadas.
 
 - **Una `.alert` colgada de la RAÍZ de una `NavigationStack` no sale si hay una pantalla empujada encima, aunque una
   `.sheet` colgada del mismo sitio sí (medido el 2026-10-17, iPhone 17 Pro, iOS 27.0, lote 20).** En Ajustes, las
@@ -202,7 +399,7 @@ paths:
   almacén (`SwappedStoreContentLogic`); hoy, la hoja de Ajustes. **La generación con la que se montó viaja por el entorno** (`\.mountedStoreGeneration`, lo pone `YalaApp.windowContent`), no en un `@State` del contenido: si iOS rehace el contenido de la hoja tras el cambio, un `@State` nuevo guardaría la generación nueva con el contexto viejo. (2) **El re-arranque vuelve a correr
   `AppBootstrapper.bootstrap` en el MISMO proceso**, y lo que el sistema solo admite una vez por proceso revienta:
   `BGTaskScheduler.register` de un identificador ya registrado lanza una excepción ObjC que nada atrapa. ⇒ un paso nuevo
-  del arranque que registre algo en el sistema lleva su latch de proceso (`BackgroundTaskManager.didRegisterTasks`).
+  del arranque que registre algo en el sistema lleva su latch de proceso (`BackgroundTaskManager.tasksRegistered`).
   (3) **El `onDismiss` de una hoja corre aunque la vista que la presentó ya no esté montada** (2026-11-06, el tercer
   cierre: el de Ajustes del Panel viejo llamaba a `reloadAndRecalculate()` y su recarga hacía `fetch` con el almacén
   soltado). ⇒ el corte va en el ViewModel que guarda el contexto, no en cada llamada: `BoundStoreContext` lo ata a la
@@ -210,6 +407,15 @@ paths:
   ese almacén) mira `isDetachedFromMountedStore` antes. Hoy, `PanelViewModel` y `DetailContainerViewModel`. Un
   ViewModel nuevo que recargue desde el `onDismiss` de una hoja que pueda cerrar sesión hace lo mismo.
   Pin: `SwappedStoreContentTests`, `BoundStoreContextWiringTests`, `BackgroundTaskRegistrationOnceTests`.
+  (4) **Un `fullScreenCover` presentado desde el árbol viejo se queda HUÉRFANO encima del árbol nuevo** (medido en el
+  iPhone 14 el 2026-11-14, card p9q0): «Ya casi está · Vuelve a abrir Yala» se armaba al pasar el cierre a
+  `.awaitingRelaunch`, justo antes del cambio; la consola decía `CloudSignOut swap COMPLETED` y la pantalla seguía puesta
+  sobre el Welcome nuevo, sin nadie que la retirara (el `standDown` del árbol nuevo baja SU binding, no el del viejo).
+  ⇒ **nada del árbol viejo se presenta con el cambio en vuelo** (`CloudSessionSignOut.inPlaceSwapInFlight`); lo que haga
+  falta si el cambio no se consuma se arma al apagarse el testigo, en el árbol que quedó. Y **un servicio que guarda el
+  contexto lo suelta en `releaseModelContextsForSwap`**, o el almacén no muere y el cambio aborta: los avisos de Grupos lo
+  recibían solo con las notificaciones permitidas, así que el cierre funcionaba en un teléfono y no en otro. Pin:
+  `SignOutRelaunchCoverWaitsForSwapTests`, `SwapReleasesEveryServiceContextTests` (paridad sobre todo `Yala/`).
 
 - **Un destino del Welcome sobrevive al borrado del cierre de sesión, a propósito, así que cada cierre decide el suyo
   (card 7e60, medido el 2026-11-05).** Un «Restaurar desde iCloud» de antes del cierre que nadie consumió dejaba a la
@@ -259,11 +465,48 @@ paths:
   los leía del grupo borrado. ⇒ lo que solo vale con el modelo vivo va `@autoclosure` y detrás de `isDeleted`. El detalle
   guarda su `body` con `isGroupReadable` (título de `viewModel.groupName`) y el ViewModel suelta con `releaseDeletedGroup`.
 
+- **En una página de pestaña, el scroll es la raíz de su `NavigationStack`: nada encima de él en un `VStack` (medido en
+  vídeo el 2026-11-20, iOS 27.2, encargo de fluidez de Reportes).** Con la guía de la Comparativa en un `VStack` por encima
+  del scroll, lanzar la lista hasta un borde y soltarla dejaba un bucle: la barra de pestañas (`.onScrollDown`) se
+  encogía y se desplegaba sola y la lista saltaba ~88 pt cada ~1,2 s, en Flujo de caja y en Comparativa; el Panel, con
+  el mismo gesto, no. Con el scroll de raíz y la guía dentro, un solo movimiento. ⇒ lo que va arriba de la lista va
+  DENTRO del scroll (molde `StatsGuideSlot`); nunca en un contenedor que envuelva al scroll. El
+  gesto que lo reproduce: `YalaUITests/FlujoDeCajaFluidez/FlujoFluidezMedicionUITests.test_rebote` (cinco
+  `swipeUp(.fast)` y un `swipeDown(velocity: 4_000)`); con `axe swipe` no sale. Pin del cableado:
+  `FlujoFluidezCableadoTests`.
+  **Y una barra de chips bajo el título grande tampoco cuelga de la pantalla con `.safeAreaBar(edge: .top)` (vídeo de
+  Jürgen del 23-nov-2026, iPhone, Reportes).** Su sitio es el borde de la barra de navegación, que mide 52 pt más con el
+  título grande, y al moverse cambia el área segura del scroll, que es lo que decide el título: sostenido el dedo en el
+  umbral, chips, título y lista saltaban de 127 a 179 pt y vuelta cada segundo (medido fotograma a fotograma). Reportes
+  la monta como cabecera fija DENTRO de cada scroll (`ReportChipsHeaderStack` en `FinancialReportView.swift`: sección con
+  `pinnedViews`, y debajo el mismo tramo del fondo de la pantalla sobre el del sistema, que tapa las filas sin
+  dejarlas leer). **El simulador no lo reproduce**, ni con XCUITest ni con Device MCP (el toque sintético no tiembla y el
+  título se pliega y se queda quieto): se prueba en el teléfono. Estadísticas, Planificación y el detalle de grupo
+  siguen con `navigationChipsInset` (`safeAreaInset`, el mismo acoplamiento) sin rebote reportado; no están medidas.
+  Pin: `YalaTests/ReportesReboteEncabezado/`.
+
 - **En una página de pestaña, el buscador va en `.navigationBarDrawer(displayMode: .always)`, nunca `.automatic` (medido
   el 2026-10-30, iOS 27.0, PR #703).** Las páginas siguen montadas al cambiar de pestaña. Con `.automatic`, al volver a
   Grupos la barra reservaba el alto del cajón vacío ~0,4 s y luego lo plegaba, y el contenido saltaba ~45 pt de golpe
   (vídeo de Jürgen). Lo fija `GroupsSearchDrawerWiringTests`, que prohíbe el `.automatic` en `Yala/App/Views`. Desde el
   2026-10-30 Grupos no tiene buscador (la búsqueda es la pestaña Buscar), y el mismo test fija que no vuelva.
+  **Un buscador que tenga que «asomar al tirar» en una página de pestaña va DENTRO del scroll** (decisión 14 de 2.3,
+  Registros, 2026-11-11): campo propio encima de la cabecera, oculto en reposo, que enciende un
+  `onScrollGeometryChange` al pasar 44 pt del borde de arriba, siempre a la vista con VoiceOver. **Registros lo tuvo y
+  se quitó el 20-nov-2026** (Jürgen: la pestaña Buscar cumple esa función; su regla de importe y sin tildes pasó a
+  «Todo» de Buscar). Si vuelve a hacer falta, el molde está en el git de `RecordsListSearchField.swift` antes de esa
+  fecha; pin de que no vuelva a Registros: `BuscarSinBarraEnRegistrosTests`.
+
+- **Desplazar por id a una vista de un `ForEach` usa la identidad del `ForEach`, no un `.id(...)` puesto dentro
+  (medido el 2026-11-25, iOS 27.2, guía del paso 6 en Más).** Con `.id("more_section_x")` en la vista de cada sección,
+  `ScrollViewProxy.scrollTo` y `ScrollPosition.scrollTo(id:)` se llamaban y el scroll no se movía; con el id que el
+  `ForEach` ya da (`kind.id`) sí. Y una página de pestaña oculta tampoco se desplaza: se pide con la página a la vista
+  (`\.isRootPageShown`). Molde: `MoreView.revealGuideTarget`. **`onScrollGeometryChange` no avisa al aparecer**: para
+  un alto que hace falta desde el primer pintado, `onGeometryChange` sobre el scroll (`TutorialStoryPage`).
+- **`ScrollViewProxy.scrollTo` hacia algo lejano de un `LazyVStack` se queda corto (medido el 2026-11-12, iOS 27.2,
+  separador de mes de Registros).** Calcula con alturas estimadas de lo que aún no se pintó: «diciembre de 2025»
+  aterrizaba al final de enero de 2026. ⇒ repite el `scrollTo` una o dos vueltas después (~80 ms), cuando las filas de
+  alrededor ya existen (`RecordsTabView.jumpToMonth`). Pin: `RecordsMonthJump23UITests`.
 
 - **`containerRelativeFrame(.horizontal)` en `ScrollView(.vertical)` con `.contentMargins`** → deadlock de layout, splash nunca dismissa, sin crash log. Usar `onGeometryChange`. Detalles en UI-PATTERNS.md.
 
@@ -276,7 +519,16 @@ paths:
   (medido el 2026-11-01, Nuevo gasto de Grupos, iOS 27.0):** el alto que mide el `GeometryReader` deja de descontar la
   barra del inset, el contenido «cabe» y lo último queda debajo de «Guardar». ⇒ mientras haya un campo con foco, sin
   alto mínimo (`.frame(minHeight: focusedField == nil ? proxy.size.height : nil)`), o el molde de Nuevo registro
-  (`SaveAreaPlacement`, que mete «Guardar» en el contenido con el teclado).
+  (`SaveAreaPlacement`: en la `.safeAreaBar` pinta «Guardar» sin teclado y, con teclado, la barra fina de lo que falta y
+  «Guardar», que el área segura del teclado deja encima de él; G1, revisión 2.3).
+- **En el iPad, `.keyboardType(.decimalPad)` abre un teclado numérico FLOTANTE en un globo encima del contenido, además
+  del acoplado (medido el 2026-11-11, iPad Air 11, iOS 27.2; en el Pro 13 no salía).** Tapaba la descripción y la
+  pregunta del importe de Nuevo registro, y pasar la hoja a tamaño de página no lo quitaba. ⇒ un campo de importe usa
+  `.amountKeyboard()` (`Transactions/Components/AmountKeyboard.swift`: `.numbersAndPunctuation` en iPad, que sale solo
+  acoplado; el campo tiene que filtrar lo que se escribe). Hoy solo lo llevan los cuatro campos de Nuevo registro; el
+  resto de `.decimalPad` de la app no está medido. En XCUITest, el flotante se ve como teclas «1» por encima del
+  acoplado, y **un simulador con `HardwareKeyboardLastSeen = 1` no pinta ningún teclado**: un caso que mida teclados
+  exige uno en pantalla (`KeyboardSaveBar23UITests`).
 - **Los botones fijos debajo de un scroll van en `.safeAreaBar(edge: .bottom)`, no en `.safeAreaInset` (barrido final
   2.2, 2026-11-05).** Con el inset y sin fondo, el contenido que se desplaza pasa por debajo de «Guardar» y los dos textos
   se leen uno encima del otro: a AX5 en Nuevo registro y el onboarding, y en el Duo cerrado también a tamaño normal. La
@@ -290,11 +542,32 @@ paths:
 - **Una fila concepto-importe a tamaños de accesibilidad baja el importe a su propia línea; nunca lo corta ni lo parte.**
   `AdaptiveRowStack`, o el mismo `if dynamicTypeSize.isAccessibilitySize` en línea cuando la fila lleva un
   `Spacer(minLength:)` distinto (el `HStack` de tamaño normal queda idéntico: `VoiceDraftReviewCard`,
-  `ScheduledPaymentRowView`). Dos botones en una fila van en `ViewThatFits` (fila; si no cabe, uno debajo del otro).
+  `ScheduledPaymentRowView`, `FavoriteRowView`). Dos botones en una fila van en `ViewThatFits` (fila; si no cabe, uno debajo del otro).
+- **Un modificador que se pone o se quita según un estado rehace la vista que envuelve, y le borra lo que se estaba
+  escribiendo (medido el 2026-11-27, iOS 27.2, PR de Grupos vacío y «Esto leí» en grande).** `if x { v.mod() } else { v }`,
+  un `ViewModifier` con dos ramas o cambiar de variante de `yalaScreenBackground` cambian la ESTRUCTURA de la vista: SwiftUI
+  la trata como otra, monta una nueva con su `@State` de cero y el campo pierde el foco y lo tecleado. En «Esto leí» la
+  tarjeta se rehacía al subir el teclado (la hoja pasaba a «grande» y cambiaba de fondo y de deslizar), y el campo en
+  edición desaparecía; lo cazó `XNativaHojaFotoUITests`. ⇒ **sobre lo editable, un modificador fijo con valor
+  condicional** (`.opacity(grande ? 1 : 0)`, `.padding(grande ? x : 0)`, una capa de fondo fija que solo cambia de
+  opacidad, el modificador del deslizar con UNA estructura encendida o apagada por parámetro); **si de verdad hace falta un
+  `if`, va FUERA del contenedor de lo editable**, nunca entre el campo y la raíz. Moldes: `ImageSelectionView` (capa
+  sólida) y `EstoLeiDeslizableModifier`. Va junto a la del contenido de una hoja que se rehace sin cerrarse (arriba, «Estado»).
+
 - **Cambiar el `foregroundStyle` de un `TextField` mientras tiene el foco no se ve hasta que lo pierde (medido el
   2026-11-01, iOS 27.0).** Un monto que pasaba de gris a rosa al escribir el primer dígito se quedó gris con «240»
   escrito. ⇒ el gris de «sin monto» va en el `prompt` (`Text(verbatim: "0.00").foregroundStyle(.tertiary)`) y el texto
   lleva su color fijo, como Nuevo registro.
+
+- **Un `TextField` de SwiftUI que se reformatea mientras se escribe (miles, máscara) pierde la tecla que llega durante el
+  reformateo, y desde SwiftUI no hay arreglo (medido el 2026-11-29, iOS 27.2, monto de Nuevo registro).** El `onChange`
+  reescribe el texto y SwiftUI lo empuja al campo una vuelta después (14 ms medidos); una tecla que cae en ese hueco no
+  llega al binding: dos ⌫ seguidos sobre «1,049,500» dejaban «104,950» 1 de cada 3 ráfagas en el 17 Pro (en el SE,
+  20/20 bien). Dos salidas probadas que NO sirven: reformatear en el setter del binding (el campo no recibe el texto
+  transformado y se queda con el crudo: «1049500» acababa en «049») y no fijar el cursor cuando queda al final (el campo
+  conserva la posición vieja y los dígitos caen en medio: «1,045,009»). ⇒ el arreglo de raíz es un `UITextField` con el
+  formato en `textField(_:shouldChangeCharactersIn:replacementString:)`, que formatea en el mismo toque. Repro y sus
+  medidas: ticket `2026-11-29-repintado-se-estadisticas-y-moneda-bandeja` (punto 2).
 
 - **`.fixedSize()` en un control ensancha la columna ENTERA cuando el control no cabe (medido 2026-09-28).** La píldora del período (`PeriodSelectorLabel`) con ancho fijo mide más que un iPhone SE a AX5, y su `VStack` padre crece con ella: el Panel y Registros perdían los márgenes y todo el contenido se cortaba contra los dos bordes, no solo la píldora. ⇒ **a tamaños de accesibilidad, `.fixedSize(horizontal: false, vertical: true)`**, para que el texto pase a dos líneas. El síntoma engaña: parece un problema de cada fila, y es de una sola pieza de arriba.
 
@@ -314,7 +587,25 @@ paths:
   la hoja siguió a media altura, en la misma pasada que el cambio de fase y también aplazado una vuelta del main actor
   con `withAnimation`. Causa sin aislar. ⇒ **no diseñes un flujo que dependa de agrandar la hoja por código**: que el
   contenido quepa o se desplace dentro, y el usuario la estira. Si un fondo se deriva del detent elegido, fíjalo a la
-  altura real, no a la pedida.
+  altura real, no a la pedida. **Quitar `.medium` del juego tampoco la mueve (medido el 2026-11-12, iOS 27.2, hoja de
+  la foto):** con solo `.large` ofrecido se quedó a media altura. **Lo que sí la mueve es la hoja de UIKit**:
+  `UISheetPresentationController.animateChanges { selectedDetentIdentifier = .large }`, una vuelta del main actor
+  después del cambio, llegando a ella como `SheetDismissAttemptModifier` (molde: `growsSheetToLarge(when:)` en
+  `ImageEntrySheetHeight.swift`, decisión 80 de 2.3; pin `VozFotoAvisos23UITests`). Úsalo solo cuando una decisión pida
+  que la hoja crezca; deja la selección de SwiftUI de acuerdo con la de UIKit. **Un desplazamiento del scroll pedido
+  mientras la hoja crece se pierde (medido el 2026-11-24, iOS 27.2, hoja de «Categoría ▾» de Registros):** `scrollTo`
+  corría y la lista no se movía, con `ScrollViewReader` y con `ScrollPosition`; con la hoja ya grande, el mismo gesto sí
+  bajaba. Un plazo fijo (0,35 s, 0,6 s) unas veces llegaba tarde y otras no. ⇒ se pide cuando el alto del scroll deja de
+  cambiar (`onGeometryChange` + el último de varios pedidos, molde `RecordsQuickCategorySheet.scheduleReveal`). Y anclado
+  por id con `.bottom`, el último bloque queda bajo una `.safeAreaBar`: para el final, `scrollTo(edge: .bottom)`.
+  **Y «hasta el final» deja una fila cortada bajo la barra de arriba según el alto del iPhone (29-nov-2026):** para parar
+  en un sitio exacto, `ScrollPosition.scrollTo(y:)` con dos medidas hechas en el iPhone SE (iOS 27.2):
+  `ScrollGeometry.containerSize` **ya viene sin las barras** (519 pt de un marco de 647, con 70 y 58 de barras: restarle
+  `contentInsets` otra vez sobra), y `scrollTo(y:)` **cuenta desde debajo de la barra de arriba** (pedido 162, el borde
+  visible quedó en 162; el `contentOffset` de la geometría dice 92). Para bajar más allá del final hace falta aire
+  debajo, y la hoja topa sin avisar si falta. Molde: `RecordsQuickCategorySheet.revealAligned` +
+  `RecordsQuickCategoryDetentLogic.revealTop`. Un `onScrollGeometryChange` que guarde el desplazamiento repinta en cada
+  fotograma: guarda solo lo que no cambia al desplazarse.
 
 - **`.presentationBackground(<material>)` como ESTILO impide presentar la hoja cuando la pide otra hoja que ya está
   sobre una hoja (medido el 2026-10-27, iOS 27.0).** En «Detalles» de un registro de Yala IA (hoja sobre la hoja del
@@ -325,11 +616,18 @@ paths:
   no pintan fondo de presentación** (regla «Ninguna hoja con fondo gris», en «Backgrounds de vista»), y presentan en los
   tres niveles igual que Fecha. Lo fijan los cuatro casos `test_draftDetails_*` de `ChatMessagingLayoutUITests`.
 
-- **Forms con `TextField`/`TextEditor`/`SecureField`** (sin `Form`): obligatorio `dismissKeyboardOnTap()` desde el primer commit. Detalles en SWIFT-STYLE.md.
+- **Forms con `TextField`/`TextEditor`/`SecureField`** (sin `Form`): obligatorio `dismissKeyboardOnTap()` desde el primer commit. Detalles en SWIFT-STYLE.md. **En una `List` (`YalaSettingsList`), no**: su `onTapGesture` se come los toques de las filas y los botones dejan de responder (medido el 2026-11-14 en «Vincular un navegador»: «Continuar» y «Confirmar» muertos; ya lo decía `GroupSettingsView`). Ahí, `.scrollDismissesKeyboard(.interactively)` y el Intro del campo.
 
 - **Swift Charts `.annotation { }` NO propaga environment objects `@Observable`** → el contenido de una annotation de un mark (`BarMark`/`LineMark`/etc.) se hostea fuera del árbol de la vista; una sub-View que lea `@Environment(AppPreferences.self)` (ej. `AmountText`) NO lo resuelve y dispara `SIGTRAP` (`_assertionFailure` en `EnvironmentValues.subscript.getter`) al renderizar — sin crash log claro. Dentro de annotations usar `Text(...)` con el valor YA resuelto del callsite (`appPreferences.currency(...)` desde `self`) o un formatter estático (`YalaFormatter`), NUNCA una sub-View con `@Environment`. **`.chartOverlay { }` SÍ propaga** (ahí `AmountText` funciona, ej. `CashFlowWidget`). Causa del crash del chip Estadísticas en grupos (`8bb5ace8`).
 
 - **Presentaciones (sheet/fullScreenCover) — 4 reglas del bug "toolbar muerta" (TestFlight 2.0.5):** (1) NUNCA un binding de presentación con setter no-op (`set: { _ in }`) ni sin `onDismiss:` de respaldo — si UIKit tumba la cadena presentada (p.ej. dismiss del sheet debajo de un cover), el estado queda pegado → cover fantasma irrecuperable; el reset del flag JAMÁS puede depender solo de un `Task { sleep; ... }` interno de la vista presentada. (2) **`opacity(0)` NO desactiva hit-testing**: un backdrop full-screen invisible con `.onTapGesture` se traga todos los taps de la app — siempre `allowsHitTesting(isVisible)`. (3) Toda presentación nueva que cuelgue del anchor de ContentView DEBE entrar a `ShellReadinessState`/`blocker()` (matriz de readiness), y los sheets de MainTabView/PanelShell están gateados por `RouterConsumerGateLogic` (peek-first: un intent que presenta se RETIENE en cola mientras un nodo superior tape — nunca se consume tapado). Corolario one-shots: flags tipo `markXShown` se queman en el `onAppear` del sheet real, nunca en el drain ni en el productor. **Corolario del MOMENTO (2026-07-28): «anchor libre» no basta — un cover montado mientras `AppBootstrapper.bootstrap` sigue corriendo se queda PEGADO** (el usuario lo descarta, UIKit no completa el desmontaje y la app ignora todos los taps; medido en iOS 27.0: ~1 de cada 3 arranques, 10 taps perdidos en ~40 s). Lo cubre el blocker `bootstrapPending` (`SessionState.isBootstrapSettled`, liberado por un `defer` de `bootstrap()`), hermano de `splash` y NO redundante con él: el splash se va por su propio reloj y no espera al bootstrap. **Gatear la MATRIZ, nunca un intent suelto**: retener la cola entera preserva el orden por prioridad (aviso de bandeja → paywall); adelantar uno solo invierte la pareja y monta el segundo encima del primero. Y al abrir un gate que estaba reteniendo, un solo drain por tick — `markReady` bumpea revision y el `.onChange(revision)` ya drena; un drain explícito además presentaría dos covers a la vez. (4) **NUNCA dos anchors presentando ante el mismo observable** (bug device sign-out 2026-07-14): UIKit no presenta dos veces y la reconciliación puede tumbar AMBAS cadenas dejando los flags en `true` sin que NINGÚN `onDismiss` corra (jamás se presentaron) → red muerta e irrecuperable; "SwiftUI materializa la presentación pendiente al despejarse el anchor" es FALSO. Un solo DUEÑO de la presentación (los demás anchors ceden — p.ej. cierran su sheet) + verificación de presentación EFECTIVA: solo el `onAppear` del contenido real prueba que UIKit presentó — si no llegó, re-intentar con toggle false→true tras un runloop turn (molde `SignOutRelaunchNetModifier` + `RelaunchNetLogic`); para blockers de la matriz, la CONDICIÓN VIVA del dominio es el input, el `@State` del cover es solo la red visual.
+
+- **El `onDismiss` de un cover lee los `@Binding` que tenía AL PRESENTARSE (medido el 2026-11-14 en el iPhone 14, card
+  c8i9).** El respaldo de `WelcomeFlowModifier.welcomeCoverDidDismiss` miraba `hasCompletedOnboarding` (un `@Binding` a un
+  `@AppStorage`) y la traza dio `false` con `true` en disco: `onAdoptStarted` lo marca con el cover abierto, y en la primera
+  entrada tras instalar «Empezar» volvía a la bienvenida. El cierre de `onFinishedToApp`, un instante antes, leía `true`.
+  ⇒ **lo que un `onDismiss` decide con un valor que puede cambiar con la presentación abierta lo lee vivo** (de disco, o de
+  un closure que lea la fuente), no del binding. Pin: `EmpezarEntersTheAppTests`.
 
 - **Un flag de presentación que además es BLOCKER de la matriz de readiness convierte «la presentación no montó» en un brick de toda la sesión (2026-09-10).** Los dos hechos son buenos por separado —un aviso destructivo tiene que bloquear al router, y el router tiene que retenerse— pero juntos crean un modo de fallo nuevo: si UIKit descarta esa presentación (el caso clásico: **dos `.alert` encadenados desde el mismo anchor**, donde el segundo se enciende mientras el primero se desmonta), el flag se queda en `true`, `blocker()` lo devuelve para siempre, y **el router no vuelve a drenar nada** — ni avisos de bandeja, ni paywall, ni invitaciones de grupo. Sin `onDismiss` no hay rescate, y `.alert` no tiene `onDismiss`. Solo se sale matando la app. ⇒ **una cadena de dos gestos (confirmar → «¿seguro?») no se hace con dos presentaciones del mismo anchor**: o dos CONTENEDORES distintos con el `onDismiss` del primero encadenando al segundo (molde de `UserDataResetView`: sheet → alert), o —mejor— **una sola presentación con FASES dentro**, que es lo que hacen `WelcomePrivateICloudGateView` y `LateICloudMirrorNoticeView`. Las fases dan además sitio para el progreso y el error, que un alert no tiene: sin ellas, entre «sí, borra» y el final pasaban decenas de segundos con la app mostrando nada, y si fallaba, tampoco.
 
@@ -455,6 +753,10 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   hasta su saldo cada vez que se abría (`CategoriesTabView.balanceKPI`).
 - **Un selector de cápsula desliza la cápsula** (`matchedGeometryEffect`, molde `GenericSegmentedPill` y
   `TransactionTypeSelectorView`), y su animación va en el propio selector, no en lo que cambia debajo.
+  **Si sus etiquetas pueden no caber en su parte (texto grande), se apila con `TypeSelectorLayout`** (decisión 64 de 2.3,
+  2026-11-12): mismos hijos en fila o en pila, así que la cápsula sigue deslizándose; cada etiqueta reserva el ancho de
+  su negrita para que elegir un tipo no cambie la forma. Se eligió frente a `ViewThatFits` porque este construye las dos
+  formas para medir, y la cápsula tendría dos fuentes (inferido, sin medir).
 - **Un fundido de pantalla entera puede duplicar el árbol de accesibilidad mientras dura**: dos copias de cada botón, y
   un XCUITest que toque en ese instante cae con «varios elementos». **Lo que se va al terminar una carga** (esqueleto,
   `ProgressView`, «Analizando…») sale con `.transition(.loadingPlaceholder)` (`ContentTransitions.swift`, card C1,
@@ -513,16 +815,39 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
 - SIEMPRE `DS.Spacing`, `DS.Radius`, `DS.Typography`, `DS.Semantic.*`, `DS.Gradients.*` — NUNCA hardcoded.
 - SIEMPRE filas clicables con `Button` + `contentShape(Rectangle())`. **Y el DÓNDE importa: si el label tiene `Spacer()` (u otro hueco no dibujado) y NO lleva fondo relleno, el `contentShape` va DENTRO del label, tras el padding — nunca colgado del `Button`.** Ahí fuera no extiende el área interactiva sobre el hueco: solo responden los glifos de los extremos y **el centro de la fila queda muerto**, para un dedo humano igual que para un tap sintético. Medido el 2026-08-07 en la fila de divisa de `GroupFormView` (mismo elemento, misma `y`, solo cambia la `x`: sobre el glifo abre el selector, al centro no corre ni la acción — el `.sheet` es inocente). Un label con fondo relleno es inmune y no necesita el matiz: `GroupCardView` (`.listRowCard()`) y `MoreView.heroPanelCard` (`.panelCard(small:)`) fueron MEDIDOS con el mismo instrumento y responden al tap central. Pin: `YalaUITests/Flows/GroupsSmokeUITests.swift#test_groupFormCurrencyRowOpensSelector` — el tap de XCUITest cae en el centro del frame, que es justo el punto muerto, así que devolver el `contentShape` al `Button` lo pone en rojo (verificado, exit 65).
 - Componentes estándar: `YalaPrimaryButton`, `YalaEmptyState`, etc.
-- **Un color de la paleta sobre tarjeta blanca NO vale para TEXTO.** Cuatro de los cinco no llegan al mínimo AA de 4,5, y el quinto lo pasa justo (`hotPink` 3,77 · `electricIndigo` 4,61 desde el 2026-10-17, 4,46 sobre el fondo `#FAFBFF` · `priorityNeed` 2,19 · `essentialNeed` 2,15 · `optionalNeed` 2,69), y `AmountText` pinta símbolo y decimales al 60 % de opacidad encima, lo que los baja a ~2,5. Para un monto coloreado usar un tono oscurecido del mismo matiz (`Color.incomeAmount`, #0F7A80, contraste 5,1). En superficies RELLENAS —chips, barras, anillos, iconos— la paleta sigue siendo la correcta: el requisito es del texto. Medido el 2026-09-02.
+- **Un botón de TEXTO en la barra es `YalaToolbarTextButton` (Jürgen, 22-nov-2026).** En la barra un `Button` toma el
+  tinte de la app, que es el acento índigo: «Editar» de la hoja de cuenta salía índigo y otras pantallas lo tapaban con
+  un `.tint(.primary)` propio. El componente fija el texto a primary, en claro y oscuro. Los de solo ícono siguen con
+  `YalaToolbarButton` y el ✓ relleno con `YalaSaveButton`. Un componente propio que la barra reciba con texto («Seleccionar»
+  de Registros) lleva `.tint(Color.primary)` dentro. Pin: `ToolbarTextoPrimaryTests` (ningún `Button` de texto crudo dentro
+  de un `ToolbarItem`; las filas de un `Menu` de la barra no cuentan).
+- **Un color de la paleta sobre tarjeta blanca NO vale para TEXTO.** Cuatro de los cinco no llegan al mínimo AA de 4,5, y el quinto lo pasa justo (`hotPink` 3,77 · `electricIndigo` 4,61 desde el 2026-10-17, 4,20 sobre el fondo gris `#F4F4F6` del 2026-11-19, por eso el `accentText` del Claro es `#5B5EE4` · `priorityNeed` 2,19 · `essentialNeed` 2,15 · `optionalNeed` 2,69), y `AmountText` pinta símbolo y decimales al 60 % de opacidad encima, lo que los baja a ~2,5. Para un monto coloreado usar un tono oscurecido del mismo matiz (`Color.incomeAmount`, #0F7A80, contraste 5,1). En superficies RELLENAS —chips, barras, anillos, iconos— la paleta sigue siendo la correcta: el requisito es del texto. Medido el 2026-09-02.
 - **El color del tema tiene TRES tokens, y cada uno para una cosa (lote 12.3, 2026-10-25).** `theme.accent` /
   `.thAccent` es el RELLENO (botones, chips elegidos, barras). `theme.accentText` / `.thAccentText` es el acento como
   TEXTO o icono sobre el fondo y las tarjetas: en los temas oscuros es más claro (#818CF8 índigo, #FF4DA6 rosa), porque
   `electricIndigo` da 3,2–4,5 sobre las superficies oscuras y no puede aclararse sin romper el blanco de los botones.
   `theme.onAccent` / `.thOnAccent` es lo que va ENCIMA del relleno: blanco en los índigo, **negro** en Teal, Rosa y
-  Minimalista. ⇒ **nunca `.white` a mano sobre el acento**, ni `Color.contrastingText(for: theme.accent)` (su fórmula no
-  es la de WCAG y daba blanco sobre el turquesa, 2,19:1): sobre un relleno cualquiera, `theme.onFill(color)`. Y el
+  Minimalista. ⇒ **nunca `.white` a mano sobre el acento**, ni `Color.contrastingText(for: theme.accent)`: sobre el
+  acento, `onAccent`, decidido por tema; sobre un relleno cualquiera, `theme.onFill(color)`. Y el
   acento como texto nunca con `.foregroundStyle(.tint)`: el tinte global sigue siendo el relleno. Lo fija
   `ThemeTokenContrastTests` en los diez temas.
+- **`Color.contrastingText(for:)` mide con WCAG desde el 2026-11-19**: blanco si llega a 4,5:1 o si queda a menos de
+  medio punto del negro (empate práctico: el índigo por defecto de las cuentas, #6366F1, da 4,47 / 4,70 y conserva su
+  blanco); si no, negro. Antes usaba la fórmula de vídeo y daba blanco sobre el turquesa (2,19:1) o un naranja (2,8).
+  Un relleno rosa con texto blanco es `Color.emphasisPinkFill` (5,16), nunca `hotPink` (3,77). Y el `accentText` del
+  Claro sube un punto con «Aumentar contraste» (#5053D9 sobre #EAEAEE). Pin: `ContrastingTextWCAGTests`.
+- **El claro u oscuro del tema va también en la ventana y en lo presentado (2026-11-19).** `preferredColorScheme` en la
+  raíz no alcanza a una hoja YA abierta: SwiftUI le fija el modo al presentarla, y con Ajustes › Temas abierto el texto
+  de `Color.primary` se quedaba del modo anterior (gris oscuro sobre negro). Ni con el modo solo en la `UIWindow` bastó.
+  Lo hace `appliesThemeStyleToWindow` (`Theme/ThemeWindowStyle.swift`), colgado en `YalaApp.rootView`: pone el modo en
+  la ventana y, al CAMBIAR de tema, en cada controlador presentado. ⇒ una escena nueva pasa por `rootView`, y una hoja
+  que fuerce su propio modo con `preferredColorScheme` lo pierde si el tema cambia con ella abierta. Pin:
+  `ThemeWindowStyleTests` y `TemasRepintadoUITests` (mide los píxeles del texto).
+  **Y con «Sistema» suelta también el modo que guardó la PRESENTACIÓN (1-dic-2026, medido con una sonda):** SwiftUI
+  escribe el modo del tema en los `traitOverrides` del `UIPresentationController` de la hoja al presentarla y no lo
+  retira cuando `preferredColorScheme` vuelve a `nil`; con la hoja abierta en un tema oscuro y el aparato en claro, el
+  texto quedaba en blanco sobre claro. Una prueba de tema abre la hoja también en el de fábrica (Liquid Glass) y fija el
+  aparato con `XCUIDevice.shared.appearance`. Pin: `TemasSistemaEnClaroUITests`.
 - **`Color.incomeAmount` es adaptativo desde el 2026-10-25**: #0F7A80 en claro y el turquesa de marca (#00C2CB) en
   oscuro, donde el fijo daba 3,3:1. Como RELLENO con texto blanco encima, `Color.incomeFill` (fijo, 5,1:1): el
   adaptativo se aclara en oscuro y el blanco encima dejaría de leerse.
@@ -530,6 +855,14 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
 - **Y colorea la excepción, no la norma.** En una lista de movimientos casi todo son gastos: teñirlos pinta la pantalla entera y el color deja de avisar de nada. Solo el ingreso lleva color (`RecentRecordsWidget`, `ScheduledPaymentsWidget`). Decisión del 2026-09-02 en `docs/DECISIONS.md`.
 - **Jerarquía del Panel: sección `title3` (20) › widget `subheadlineEmphasized` (15) › fila.** Hasta el 2026-09-02 la sección y el widget usaban el MISMO token y la fila (`headline`, 17) era el rótulo mayor de la pantalla. Y el aire va al revés que el tamaño: MÁS entre secciones (`xxl`) que del título a su contenido (`sm`), o por proximidad el título se lee como pie del bloque anterior.
 - Tablas DS.Semantic / DS.Gradients en SWIFT-STYLE.md.
+- **En el tema claro el fondo es gris (`#F4F4F6`) y `.thCard` trae su contorno dentro del relleno (Jürgen,
+  2026-11-19).** `ThemeSurface` resuelve a la tarjeta con dos sombras (`YalaTheme.surfaceEdge`: borde finísimo de medio
+  punto + sombra suave); en los temas oscuros, al color tal cual. Así un chip, campo o botón blanco se despega del fondo
+  sin tocar la vista. ⇒ **un fondo `.thCard` seguido de `.clipShape` pierde el contorno**, porque el recorte se lo come:
+  en un campo o botón, `.background(.thCard, in: forma)` (molde: la caja de Yala IA). Las tarjetas con modificador
+  (`solidCard`, `listRowCard`, `selectableCard`) recortan a propósito y se separan con el gris y su `cardBorder`. El
+  color crudo `theme.card` no lleva contorno: en un chip o botón, `.thCard` (molde: `SelectionChip`). Pin:
+  `ContrasteModoClaroTests`.
 - **Una pantalla de ajustes es un `YalaSettingsList`** (`DesignSystem/SettingsList.swift`, 2026-10-02): `List`
   agrupada del sistema, bloque `theme.card` por sección sobre el fondo de siempre, cabecera gris, ayuda en el pie
   del bloque y solo si dice algo que la fila no dice. No vuelvas a la tarjeta por fila con su caption debajo. Tres
@@ -585,6 +918,10 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   (`GroupPickerSheet(opensAtMediumHeight:)`). Molde: `PanelSectionsConfigView`; lo fija
   `SheetGlassBackgroundWiringTests`, que prohíbe `.presentationBackground` en `Yala/App` (salvo el `.clear` del aviso
   de Bandeja y la definición de `glassSheet()`) y cualquier llamada a `.glassSheet()`.
+  **Excepción: la hoja corta «Hacer recurrente» de Nuevo registro (`RecurringQuickSheet`) va en `.subtle` también a
+  media altura** (Jürgen, 23-nov-2026): con el cristal se veían por detrás los botones de color del formulario
+  («Guardar» y los chips). Sólido sin `.presentationBackground`: el fondo del tema en la raíz. Otra hoja que se abra
+  ENCIMA de un formulario con botones de color y moleste igual se pregunta antes de copiarla.
 - `GlassSheetModifier.glassSheet()` (`.presentationBackground(.ultraThinMaterial)`) no tiene usos y **no se usa en
   hojas**: tapa el glass del sistema, lo contrario de la regla de arriba. `.transparent` NO usa material (es desnudo).
 
@@ -623,6 +960,11 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
     (`SceneNavigation.isEditingTabBarLayout`) la barra se queda con la que tenía (`TabBarLayoutFreeze`): remontarla al
     guardar cerraba el editor de golpe. Un escritor nuevo de la configuración con la app abierta pasa por ahí, no la
     cambia en sitio. Test: `CustomTabBarUITests`.
+  - **Y no en la misma vuelta que cambia la shell** (medido el 2026-11-30, iOS 27.2, activar la parte personal): con
+    la barra de antes de 2.3 guardada, terminar la activación escribía la barra por defecto a la vez que el eje pasaba
+    de solo Grupos a completo, y la app se cerraba (`-[_UITabModel _setSelectedItem:…]`). Cada cambio solo lo aguanta;
+    los dos juntos, no. ⇒ un escritor de la configuración que vaya con un cambio de shell la guarda después
+    (`FullModeActivationTabBarReset`). Test: `ActivarParteConversacionUITests`.
   El orden es el mismo en los dos tamaños y en el iPhone la barra no cambia (medido al píxel). **Barra lateral plana,
   sin `TabSection`**: una sección que solo exista en regular cambia el árbol en cada redimensionado, y una permanente
   reordena la barra del iPhone, que el usuario ordena a mano (`TabBarConfigView`).
@@ -648,6 +990,11 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
     no caben a la vez (iPad mini en vertical: 744 pt, antes de plegar la página; hoy, Yala IA abierto al lado), el
     split SUPERPONE la lista sobre el detalle; con la visibilidad fija la superposición no se retira nunca y tapa el
     detalle, y sin el botón no hay forma de volver a la lista después de retirarla.
+- **La columna de lista de un `ListDetailSplit` no admite título grande (medido el 2026-11-12, iPad Pro 13, iOS 27.2,
+  decisión 67 de 2.3).** `.navigationBarTitleDisplayMode(.large)` no cambia nada ahí: el título va siempre en la barra,
+  junto a los botones y al de la barra lateral, y con cuatro botones salía «Registr…». Lo que funciona es dejarle sitio:
+  en Registros, «Seleccionar» va con su icono en esa columna (`RecordsSelectToolbarButton(iconOnly:)`). Pin:
+  `RecordsCalendarWeek23UITests#test_iPad_listColumnTitle_fitsWhole`.
 - **Un `navigationDestination` de la columna de lista presenta en la de detalle** (medido con presupuestos): sus filas
   no se tocaron. En compacta, empuja como siempre.
 - **Y lo que eso presenta no puede empujar nada por su cuenta si la columna de detalle no lleva su `NavigationStack`**
@@ -655,9 +1002,12 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   (`navigationDestination(isPresented:)`) no hacía nada, ni con `NavigationLink(value:)` y el destino registrado en
   la lista (desde la columna de detalle no se ve). Lo que funciona: `NavigationStack { vacío }` en `detail:` y el
   destino registrado en la propia vista abierta (`PlanningView`, `BudgetDetailView`). Es la misma familia que el «+»
-  de Categorías en Ajustes. **Dos cosas que siguen igual y no se arreglan así**: cambiar de chip con algo abierto deja
-  la columna con el triángulo amarillo (el destino vivía en la lista que se desmonta; `.id` de la pila no lo cambia,
-  ticket `ipad-planning-chip-switch-leaves-a-detail-without-destination`), y en ancho
+  de Categorías en Ajustes. **Cambiar de chip con algo abierto dejaba la columna con el triángulo amarillo** (el destino
+  vivía en la lista que se desmonta; `.id` de la pila no lo cambia). Desde el 2026-11-05 (lote P1) `PlanningView` rehace
+  el split ENTERO con `.id(selectedTab)` y el detalle vuelve a «Elige un…». Con eso, **lo que el split nuevo lee en su
+  `onAppear` tiene que estar escrito ANTES de rehacerlo**: el chip copiaba su estado a `SceneNavigation` en un `onChange`,
+  que el split viejo ya no llegaba a correr, y el `onAppear` del nuevo devolvía el chip al anterior (medido en el iPad
+  Pro 13); el toque escribe los dos. Test: `AdaptiveNavigationUITests#test_switchingPlanningChip_*`. Y en ancho
   `app.navigationBars.buttons.element(boundBy: 0)` es el botón de la barra lateral, no el «Atrás»: en XCUITest,
   `buttons["BackButton"]`.
 - **Lo que se abre en la columna de detalle lleva `.id(<identidad de lo abierto>)`** (medido el 2026-10-12 en el iPad
@@ -675,7 +1025,13 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
 - **El detalle de registro es hoja en compacta y columna en regular** (`TransactionDetailSheet(presentation:)`): el
   iPhone no cambia de hoja a empuje. En columna, Editar abre el editor directo; el encadenado «cerrar hoja → editor»
   solo existe en la hoja.
-- Ancho legible: `DS.Adaptive.readableWidth` (700) en el contenido de una columna de detalle.
+- Ancho legible: `DS.Adaptive.readableWidth` (700) en el contenido de una columna de detalle. **Desde el 2026-11-10
+  (decisión 7 de la revisión 2.3) también en las páginas que iban de lado a lado**: Distribución, Reportes (Comparativa,
+  armado del plan y mes), las tres páginas del detalle de un grupo y el formulario de cuenta, con `readableColumn()`
+  (`DesignSystem/ReadableColumn.swift`) DENTRO del scroll, en el contenido: el scroll sigue a todo lo ancho. Las barras
+  de chips y el título grande se quedan donde están. El formulario de cuenta abre además a tamaño de página
+  (`.presentationSizing(.page)`), como Ajustes. Lo fija `ReadableWidthIPadUITests` (iPad Pro 13). Dos columnas en esas
+  vistas se diseñan aparte, con maqueta: no se improvisan sobre esta pieza.
 - **Una `List` con `contentMargins` propios, en la columna de detalle, arranca pegada a la columna de lista**
   (medido 2026-10-03, iPad mini y Pro 13, Pro Max girado). Junto a la columna la lista tiene área segura (400 pt en el
   mini girado) y el sistema se queda con el MAYOR entre ese área y el margen, no con la suma: el margen desaparece justo
@@ -775,6 +1131,19 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   cuatro pestañas de Estadísticas, Registros y Pagos planificados. No montes otra pila centrada: había cinco heros
   distintos y ninguno compartido (`distribution-subviews-miss-the-new-panel-hero`). El rótulo lleva
   `stats_hero_caption` en Estadísticas y solo sale si sale la cifra.
+- **Una cifra de cabecera fuera del Panel lleva el hero CLARO: `HeroClaroHeader(label:period:figure:detail:)`, con
+  `HeroInfoButton` junto al rótulo y su hoja (`.heroInfoSheet`, `HeroInfoSheet` + `HeroClaroLogic.Topic`)** (decisión
+  de Jürgen del 2026-11-16: «el hero del Panel es el estándar»). Lo usan las cuatro pestañas de Estadísticas, Registros
+  (por `SummaryHeaderStack`) y el mes del Flujo de caja. Con `HeroHeader`, la fila de arriba medía lo que la columna del
+  período (flechas, píldora y días: ~55 pt) y la cifra quedaba ~40 pt por debajo del rótulo; `HeroClaroRows` alinea el
+  rótulo con el texto de la píldora y pone la cifra pegada al rótulo, al lado del período si cabe. El «?» sale solo con
+  «Mostrar ayudas», como el del Panel, y su hoja explica la MISMA magnitud que el rótulo (`HeroClaroLogic.topic(for:)`).
+  Pin: `HeroClaroLogicTests` (lógica, cableado y los 16 idiomas). El Panel sigue con `HeroMonthView`, sin tocar.
+  **Desde el 20-nov-2026 (hero limpio, decisión de Jürgen) las cuatro pestañas de Estadísticas y Registros montan UN
+  hero, `StatsHeroView`**: rótulo con «?», cifra, e ingresos y gastos con sus flechas, sin escribir «Ingresos»/«Gastos»
+  encima y sin línea debajo (recuento, «Sigue así», variación). La cifra es «Tu dinero hoy» (`StatsMoneyTodayLogic`, las
+  piezas del Panel) salvo en los estados de un lado. ⇒ algo nuevo del hero de Estadísticas va en `StatsHeroView`, no en
+  una pestaña, y una línea más bajo la cifra se pregunta: Jürgen las quitó. Pin: `YalaTests/HeroEstadisticasLimpio/`.
 - **Con poco ALTO, la cabecera de resumen se compacta: `SummaryHeaderStack(period:caption:figure:detail:)`**
   (`Views/Shared/SummaryHeaderStack.swift`, 2026-10-01). La usan Registros (y con ella Estadísticas › Registros) y
   Estadísticas › Resumen. Con alto suficiente pinta el `HeroHeader` (desde el 2026-10-04; antes, una pila centrada);
@@ -792,6 +1161,15 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   panel tapa la lista (`ZStackLayout`, la lista sigue montada) y su X la devuelve; al pasar a compacta con uno
   abierto, la hoja de siempre. El panel es `TransactionDetailSheet(presentation: .pane)`: cabecera propia con X y
   Editar, porque un `.toolbar` o el título inline ahí dentro cambiarían la barra de Estadísticas.
+  **Con la vista calendario en ventana ancha no hay panel** (decisión 66 de 2.3, la de Registros): la página va a una
+  columna, el calendario a ancho legible y lo abierto se cierra sin sacar hoja (`RecordsOpenRecordOnNarrowing`).
+- **Estadísticas › Registros es IDÉNTICA a la pestaña Registros (Jürgen, 2026-11-17).** Las dos montan
+  `RecordsSharedList` (`Views/Records/Compartida/`), la única entrada a `RecordsTabView`: chips rápidos con
+  Lista/Calendario, filas, agrupación, calendario, selección, «···» y tinte (sin buscador desde el 20-nov). Sustituye a «Estadísticas
+  no lleva chips rápidos» (decisión 15 de 2.3, F2) y a «el buscador solo en Registros» (decisión 14). ⇒ **algo nuevo de la
+  lista va en la pieza compartida, no en un anfitrión, y no se le añaden llaves por pantalla**: así divergieron. Cada
+  anfitrión decide solo lo de alrededor (columna o panel, avatar, «Seleccionar» con icono en la columna del iPad). Pin:
+  `YalaTests/RegistrosEstadisticasIguales/`, `YalaUITests/RegistrosEstadisticasIguales/RegistrosEstadisticasIgualesUITests`.
 
 ## iPhone Duo (SDK 27.1, medido el 2026-10-24 en el simulador)
 

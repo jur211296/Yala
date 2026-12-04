@@ -1,0 +1,78 @@
+/*
+  Compartido.strings
+  Yala
+
+  La sección «Compartido» (lote 1 de Compartido: Grupos y Personas, 26-nov-2026): los chips «Grupos | Personas», el
+  botón «Añadir persona» y la lista de Personas con sus liquidadas. Tabla propia, fuera de Localizable.strings.
+*/
+
+"compartido.chip.groups" = "群组";
+"compartido.chip.people" = "好友";
+"compartido.addPerson" = "添加好友";
+"compartido.people.inGroups" = "在 %@";
+"compartido.people.settledIn" = "已结清 · %@";
+"compartido.people.showSettled" = "显示已结清 (%d)";
+"compartido.people.hideSettled" = "隐藏已结清";
+"compartido.people.noGroup" = "无群组";
+"compartido.people.emptyTitle" = "你还没有和任何人分摊支出";
+"compartido.people.emptyMessage" = "当你在群组中和某人记录一笔支出后，这里会汇总你所有群组，显示对方欠你或你欠对方的金额。";
+
+/* Lote 2: el detalle de una persona (cifra con filtro de grupo, Saldar todo, Estadísticas). */
+"compartido.detail.filter.all" = "所有群组";
+"compartido.detail.filter.label" = "按群组筛选";
+"compartido.detail.hero.with.owed" = "%@ 欠你";
+"compartido.detail.hero.with.owe" = "你欠 %@";
+"compartido.detail.hero.with.settled" = "你和 %@ 已结清";
+"compartido.detail.hero.in.owed" = "在 %@ 别人欠你";
+"compartido.detail.hero.in.owe" = "在 %@ 你欠款";
+"compartido.detail.hero.in.settled" = "在 %@ 已结清";
+"compartido.detail.hero.youOweNothing" = "你不欠对方任何钱。";
+"compartido.detail.hero.theyOweNothing" = "对方不欠你任何钱。";
+"compartido.detail.hero.alsoYouOwe" = "你还欠对方 %@。";
+"compartido.detail.hero.alsoTheyOwe" = "对方还欠你 %@。";
+"compartido.detail.hero.onlyThisGroup" = "仅此群组。";
+"compartido.detail.hero.onlyNoGroup" = "仅不在群组中的部分。";
+"compartido.detail.settle.all" = "全部结清";
+"compartido.detail.settle.allNote" = "每个群组和币种各记录一笔付款。";
+"compartido.detail.settle.pickGroupHint" = "要确认付款或查看某个群组的付款，请在上方选择该群组。";
+"compartido.detail.settle.sheetTitle" = "与 %@ 全部结清";
+"compartido.detail.settle.sheetMessage" = "将记录 %d 笔付款，每个群组和币种各一笔，与逐笔结清相同。";
+"compartido.detail.settle.rowTheyPay" = "%1$@ 付给你 %2$@";
+"compartido.detail.settle.rowYouPay" = "你付给 %1$@ %2$@";
+"compartido.detail.settle.confirm" = "记录 %d 笔付款";
+"compartido.detail.settle.savedNotice" = "你与 %2$@ 记录了 %1$d 笔付款。已结清。";
+"compartido.detail.settle.failed" = "未能记录所有付款。请检查每个群组。";
+"compartido.detail.stats.totalTogether" = "共同支出总额";
+"compartido.detail.stats.byGroup" = "按群组";
+"compartido.detail.stats.theyOwe" = "欠你 %@";
+"compartido.detail.stats.youOwe" = "你欠 %@";
+"compartido.detail.openHint" = "打开你与此人共享的内容";
+
+/* Lote 3: invitar a una persona y entrar sin grupo («¿Con quién?», persona añadida, la invitación a Yala). */
+"compartido.who.title" = "和谁？";
+"compartido.who.personSubtitle" = "个人";
+"compartido.who.writeName" = "输入名字";
+"compartido.who.namePlaceholder" = "名字";
+"compartido.who.add" = "添加";
+"compartido.who.hint" = "对方不需要已经有 Yala：你可以之后再发送邀请。";
+"compartido.addPerson.message" = "输入对方的名字。你可以和这个人记账，并随时发送邀请。";
+"compartido.empty.groups.title" = "还没有群组";
+"compartido.empty.groups.message" = "适合旅行、家里或办公室：大家都能看到最新的支出。";
+"compartido.empty.groups.action" = "创建群组";
+"compartido.empty.people.title" = "和某人记一笔支出";
+"compartido.empty.people.message" = "一起吃的午餐或打车。输入名字，Yala 帮你记账：不用创建群组。";
+"compartido.empty.people.action" = "新支出";
+"compartido.added.title" = "%@ 已加入共享";
+"compartido.added.message" = "邀请 %@，对方就能看到欠你多少，并和你一起记账。对方会收到链接，轻点一下即可加入。";
+"compartido.share.message" = "%@ 邀请你加入 Yala，一起记录你们共同的支出。轻点链接加入；如果还没有 Yala，请先下载，再点一次链接。";
+"compartido.share.messageNoInviter" = "你收到了 Yala 的邀请，一起记录你们共同的支出。轻点链接加入；如果还没有 Yala，请先下载，再点一次链接。";
+"compartido.invite.cardTitle" = "%@ 邀请你加入 Yala";
+"compartido.invite.cardTitleNoName" = "你收到了 Yala 的邀请";
+"compartido.invite.cardSubtitle" = "一起记录你们共同的支出";
+"compartido.invite.message" = "有人邀请你加入 Yala，在这里记录你们共同的支出。";
+"compartido.invite.join" = "加入 Yala";
+"compartido.invite.readyTitle" = "你已和 %@ 建立连接";
+"compartido.invite.readyTitleNoName" = "你已加入 Yala";
+"compartido.invite.readyMessage" = "你们一起记的账，两个人都能看到最新情况。";
+"compartido.needed.withPerson" = "和某人记账";
+"compartido.needed.message" = "输入和谁一起，Yala 帮你记账。旅行或家里的开支，请创建群组。";

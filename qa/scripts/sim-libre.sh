@@ -26,8 +26,9 @@
 # Uso:  bash qa/scripts/sim-libre.sh              → informa y sale 1 si está ocupado
 #       bash qa/scripts/sim-libre.sh --quiet      → solo el exit code
 #       bash qa/scripts/sim-libre.sh --vigilar PID → centinela: vigila mientras viva PID
-#                                                    (el xcodebuild de la corrida) y dice
-#                                                    al final si estuviste solo
+#                                                    (el xcodebuild de la corrida, o lo que
+#                                                    lo envuelve: `timeout`, `sim-lock.sh`)
+#                                                    y dice al final si estuviste solo
 #       las banderas se combinan en cualquier orden
 #
 # Exit: 0 = libre / estuviste solo · 1 = hay (o hubo) otra corrida de test
@@ -88,15 +89,45 @@ ejecuta_tests() {
   ps -o command= -p "$pid" 2>/dev/null | grep -qE '(^| )(test|test-without-building)( |$)'
 }
 
+# Los pids a excluir van en una lista separada por espacios o saltos de línea: la corrida
+# vigilada puede ser un `timeout` con el `xcodebuild` de hijo, y los dos son la misma corrida.
 pids_ejecutando_tests() {
-  local excluir="${1:-}"
+  local excluir=" $(echo ${1:-}) "
   local pid
   for pid in $(pgrep -x xcodebuild 2>/dev/null); do
-    [ "$pid" = "$excluir" ] && continue
+    case "$excluir" in *" $pid "*) continue ;; esac
     if ejecuta_tests "$pid"; then
       echo "$pid"
     fi
   done
+}
+
+# **La corrida vigilada es el PID y todos sus descendientes (29-nov-2026).** Con
+# `timeout 1800 xcodebuild … test & echo $!` el PID es el de `timeout`, y el `xcodebuild` es
+# su HIJO: mirando solo el PID, el centinela se quedaba en la fase de cola toda la corrida
+# (el `timeout` nunca es un `xcodebuild`) y al final decía «murió sin llegar a ejecutar tests»
+# —no vigiló nada—; y si el hijo sí se veía, lo contaba como intruso. Lo mismo con
+# `timeout … bash qa/scripts/sim-lock.sh -- xcodebuild …`: `sim-lock.sh` hace `exec`, pero
+# el `timeout` de fuera sigue siendo el padre.
+descendientes() {
+  local hijo
+  for hijo in $(pgrep -P "$1" 2>/dev/null); do
+    echo "$hijo"
+    descendientes "$hijo"
+  done
+}
+
+familia_del_vigilado() {
+  echo "$VIGILADO"
+  descendientes "$VIGILADO"
+}
+
+familia_ejecuta_tests() {
+  local pid
+  for pid in $(familia_del_vigilado); do
+    ejecuta_tests "$pid" && return 0
+  done
+  return 1
 }
 
 # MARK: - Centinela (--vigilar)
@@ -137,8 +168,8 @@ if [ "$MODO" = "vigilar" ]; then
     *)
       echo "⛔ El pid $VIGILADO no es un \`xcodebuild\` (ni uno esperando turno):" >&2
       echo "   $MANDO_VIGILADO" >&2
-      echo "   El centinela no vigiló NADA. Pasá el pid del \`xcodebuild\`; con \`sim-lock.sh\`" >&2
-      echo "   NO cambia, porque la cadena de exec lo conserva." >&2
+      echo "   El centinela no vigiló NADA. Pasá el pid del \`xcodebuild\`, o el del \`timeout\`" >&2
+      echo "   o el \`sim-lock.sh\` que lo envuelve: el centinela sigue también a sus hijos." >&2
       exit 2 ;;
   esac
 
@@ -159,7 +190,7 @@ if [ "$MODO" = "vigilar" ]; then
   EN_COLA=0
   INICIO_COLA=$(date +%s)
   ULTIMO_AVISO=$INICIO_COLA
-  while ! ejecuta_tests "$VIGILADO"; do
+  while ! familia_ejecuta_tests; do
     if ! kill -0 "$VIGILADO" 2>/dev/null; then
       # Murió sin llegar a ejecutar un solo test. Eso NO es «estuviste solo»: es que no
       # hubo corrida. Un centinela que derive un ✓ de una ausencia falla ABIERTO.
@@ -197,7 +228,7 @@ if [ "$MODO" = "vigilar" ]; then
   # la fase de cola de arriba, que no sale hasta ver al vigilado ejecutando tests. Si aun
   # así se queda en cero, eso es un 2 («no medí nada»), nunca un ✓.
   while :; do
-    PIDS_AHORA="$(pids_ejecutando_tests "$VIGILADO")"
+    PIDS_AHORA="$(pids_ejecutando_tests "$(familia_del_vigilado)")"
     R=$(runners_vivos)
     kill -0 "$VIGILADO" 2>/dev/null || break
     # Un PID reciclado a mitad de corrida haría que el centinela siguiera midiendo la de

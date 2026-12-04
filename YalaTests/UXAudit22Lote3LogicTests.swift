@@ -30,9 +30,9 @@ struct UXAudit22Lote3LogicTests {
     @Test func notices_keepTheirPriorityOrder() {
         var flags = PanelNoticeQueueLogic.Flags()
         flags.siriTip = true
-        flags.setupChecklist = true
+        flags.updateAvailable = true
         flags.panelGuide = true
-        #expect(PanelNoticeQueueLogic.visible(flags) == [.panelGuide, .setupChecklist, .siriTip])
+        #expect(PanelNoticeQueueLogic.visible(flags) == [.panelGuide, .updateAvailable, .siriTip])
     }
 
     @Test func notices_noneVisible_showsNothing() {
@@ -42,8 +42,8 @@ struct UXAudit22Lote3LogicTests {
 
     /// Cerrar el aviso que se está viendo pasa al primero que queda, sin índice fuera de rango.
     @Test func notices_closingTheShownOne_fallsBackToTheFirst() {
-        #expect(PanelNoticeQueueLogic.current(in: [.setupChecklist, .siriTip], selected: .panelGuide) == .setupChecklist)
-        #expect(PanelNoticeQueueLogic.current(in: [.setupChecklist, .siriTip], selected: .siriTip) == .siriTip)
+        #expect(PanelNoticeQueueLogic.current(in: [.updateAvailable, .siriTip], selected: .panelGuide) == .updateAvailable)
+        #expect(PanelNoticeQueueLogic.current(in: [.updateAvailable, .siriTip], selected: .siriTip) == .siriTip)
     }
 
     @Test func notices_nextWrapsAround() {
@@ -91,8 +91,9 @@ struct UXAudit22Lote3LogicTests {
 
     /// Los pesos que enseña la hoja suman 100 %: si cambian en el cálculo, cambian en pantalla.
     @Test func weights_addUpToOneHundredPercent() {
+        // Cuatro partes desde el lote 2 de la nota de salud («Lo que te queda», 22-nov-2026).
         let sum = FinancialScoreCalculator.weightBudget + FinancialScoreCalculator.weightRhythm
-            + FinancialScoreCalculator.weightCommitments
+            + FinancialScoreCalculator.weightCommitments + FinancialScoreCalculator.weightSavings
         #expect(abs(sum - 1.0) < 0.0001)
     }
 

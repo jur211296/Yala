@@ -22,6 +22,12 @@ enum ScheduledPaymentDateCalculator {
         let selectedWeekdays: String?
         let yearlyMonth: Int?
         let yearlyDay: Int?
+        /// La fecha de inicio, cuando se conoce: ninguna fecha FUTURA sale antes de ella. No se guarda aparte (es el primer
+        /// `nextDueDate`), así que el puente la da solo mientras nada ha movido la próxima fecha
+        /// (`ScheduledPayment.knownStartDate`). `nil` = solo `createdAt` limita, como antes.
+        var startDate: Date? = nil
+        /// «Hoy», para el límite del inicio: solo se quitan las fechas posteriores a hoy (ver `applyPostFilters`).
+        var today: Date = .now
     }
 
     // MARK: - Public API
@@ -36,7 +42,10 @@ enum ScheduledPaymentDateCalculator {
         // One-time payments
         if !params.isRecurring {
             let paymentDate = calendar.startOfDay(for: params.nextDueDate)
-            if monthInterval.contains(paymentDate) {
+            // Semiabierto: el mes de `Calendar` acaba en la medianoche del 1 del siguiente y `DateInterval` es cerrado,
+            // así que un pago de una vez del día 1 salía también en el mes anterior y contaba dos veces en un período que
+            // cruza los dos meses (2026-11-22, `InsightsToPayUntilPeriodEndTests.thisWeek_boundaryAtTheEndOfTheWeek`).
+            if paymentDate >= monthInterval.start && paymentDate < monthInterval.end {
                 dates.append(paymentDate)
             }
             return applyPostFilters(dates: dates, params: params, calendar: calendar)
@@ -213,24 +222,25 @@ enum ScheduledPaymentDateCalculator {
         let yearsBetween = year - anchorYear
         guard yearsBetween % interval == 0 else { return [] }
 
-        var components = DateComponents(year: year, month: targetMonth, day: targetDay)
-        let paymentDate: Date
-        if let direct = calendar.date(from: components) {
-            paymentDate = direct
-        } else {
-            // Fallback: last day of month (e.g., Feb 28 in non-leap year)
-            if let range = calendar.range(of: .day, in: .month,
-                for: calendar.date(from: DateComponents(year: year, month: targetMonth, day: 1)) ?? month) {
-                components.day = min(targetDay, range.count)
-            }
-            guard let fallback = calendar.date(from: components) else { return [] }
-            paymentDate = fallback
-        }
+        // El 29 de febrero en un año no bisiesto cae el 28: `Calendar.date(from:)` lo convertía en el 1 de marzo, el
+        // respaldo nunca corría y ese año se quedaba sin fecha (lote P1).
+        guard let paymentDate = yearlyDate(year: year, month: targetMonth, day: targetDay, calendar: calendar) else { return [] }
 
         let startOfPayment = calendar.startOfDay(for: paymentDate)
         guard monthInterval.contains(startOfPayment) else { return [] }
 
         return [startOfPayment]
+    }
+
+    /// La fecha anual de `day`/`month` en `year`, con el día acotado al largo del mes (el 29 de febrero, el 28 en un año
+    /// no bisiesto), como el mensual hace con el 31. La comparten el calendario, el avance de `nextDueDate`
+    /// (`ScheduledPaymentDraftService.advanceToNextDueDate`) y la vuelta atrás de `ScheduledDraftOccurrenceLogic`, para que
+    /// los tres caigan en el mismo día y el 29 vuelva en el bisiesto siguiente en vez de quedarse en el 28.
+    static func yearlyDate(year: Int, month: Int, day: Int, calendar: Calendar = .current) -> Date? {
+        guard let firstOfMonth = calendar.date(from: DateComponents(year: year, month: month, day: 1)),
+              let maxDay = calendar.range(of: .day, in: .month, for: firstOfMonth)?.count else { return nil }
+        return calendar.date(from: DateComponents(year: year, month: month, day: min(max(day, 1), maxDay)))
+            .map { calendar.startOfDay(for: $0) }
     }
 
     // MARK: - Post Filters (createdAt + endDate)
@@ -240,6 +250,15 @@ enum ScheduledPaymentDateCalculator {
     ) -> [Date] {
         let createdDay = calendar.startOfDay(for: params.createdAt)
         var filtered = dates.filter { $0 >= createdDay }
+
+        // Un pago con fecha de inicio futura no enseña fechas anteriores a ella (encargo del 29-nov-2026). Solo las
+        // FUTURAS: una fecha que ya pasó y quedó antes de la próxima pudo procesarse con un movimiento enlazado, que
+        // avanza la próxima fecha sin escribir `lastPaidDate` (`processDuePayments`, `hasLinkedTransaction`), y quitarla
+        // escondería un pago hecho. Una fecha futura no se procesa nunca sin pagarla o saltarla, que apagan el límite.
+        if let startDay = params.startDate.map({ calendar.startOfDay(for: $0) }) {
+            let todayDay = calendar.startOfDay(for: params.today)
+            filtered = filtered.filter { $0 >= startDay || $0 <= todayDay }
+        }
 
         // BUG-25: endDate is inclusive (payment on the last day counts)
         if let endDay = params.endDate.map({ calendar.startOfDay(for: $0) }) {
@@ -266,7 +285,20 @@ extension ScheduledPayment {
             dayOfMonth: dayOfMonth,
             selectedWeekdays: selectedWeekdays,
             yearlyMonth: yearlyMonth,
-            yearlyDay: yearlyDay
+            yearlyDay: yearlyDay,
+            startDate: knownStartDate
         )
+    }
+
+    /// La fecha de inicio, si todavía se sabe cuál es. No hay campo propio: el editor guarda el primer vencimiento en
+    /// `nextDueDate`, y ese valor solo se mueve al marcar una fecha pagada (`lastPaidDate`), al saltarla
+    /// (`skippedDates`), al reanudar tras una pausa o al encontrar un movimiento ya enlazado. Mientras no haya pagos ni
+    /// saltos, la próxima fecha ES el inicio. Una fecha vencida sin pagar no mueve `nextDueDate` (el borrador de la
+    /// Bandeja no lo avanza hasta aprobarse), así que sigue saliendo: el límite solo quita lo anterior a ella.
+    var knownStartDate: Date? {
+        guard lastPaidDate == nil, skippedDatesRaw.isEmpty else { return nil }
+        // Una serie que termina antes de su próxima fecha empezó antes de ella: ahí la próxima fecha no es el inicio.
+        if let endDate, endDate < nextDueDate { return nil }
+        return nextDueDate
     }
 }

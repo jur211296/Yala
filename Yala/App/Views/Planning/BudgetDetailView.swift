@@ -79,6 +79,10 @@ struct BudgetDetailView: View {
         // En ventana ancha la lista sigue a la vista y su ‹ › cambia el período: las cifras lo siguen, como el título
         // (UX 2.2 · L9-6). Antes solo se recalculaban al abrir.
         .onChange(of: listPeriodKey) { _, _ in refreshSummary() }
+        // El cupo del día («Hoy puedes gastar») tiene que bajar con un gasto apuntado con el detalle abierto (iPad, Yala
+        // IA al lado) y cambiar al pasar la medianoche: sigue a la fila de la lista, que se recalcula con cada cambio
+        // de datos, y al cambio de día.
+        .modifier(BudgetDetailLiveRefresh(listSummary: listSummary, onRefresh: refreshSummary))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) {
@@ -151,6 +155,7 @@ struct BudgetDetailView: View {
                     limit: budget.limitAmount,
                     spent: summary.spent,
                     currencyCode: budget.currencyCode,
+                    daysRemaining: summary.daysRemaining,
                     alignment: .center,
                     labelFont: DS.Typography.subheadline,
                     amountFont: DS.Typography.largeTitle
@@ -167,14 +172,18 @@ struct BudgetDetailView: View {
             }
 
             // Progress bar
+            // Barra y palabra del mismo estado (decisión 23 de 2.3), con el umbral de `BudgetStatusCounter`.
+            let status = BudgetStatusCounter.classify(spent: summary.spent, limit: budget.limitAmount)
             BudgetProgressBar(
                 percentage: summary.percentage,
                 color: summary.color,
-                isExceeded: summary.status == .exceeded
+                isExceeded: status == .overLimit
             )
             .padding(.horizontal, DS.Spacing.xl)
 
-            // Porcentaje y lo que toca por día (o los días / «Cerrado» cuando ya no hay «al día»).
+            BudgetStatusLabel(status: status, font: DS.Typography.label)
+
+            // Porcentaje y los días que quedan (o «Cerrado» / «Aún no empieza»).
             HStack {
                 Text(String(format: NSLocalizedString("budgets.spent.percent", comment: ""), String(format: "%.0f%%", summary.percentage)))
                     .font(DS.Typography.label)
@@ -189,12 +198,20 @@ struct BudgetDetailView: View {
             }
             .padding(.horizontal, DS.Spacing.sm)
 
+            // El cupo del día (2.3), en tono neutro (decisión 23): una guía para llegar a fin de período, no un aviso.
+            DailyAllowanceLine(summary: summary, font: DS.Typography.subheadline)
+
             if budget.countsAllExpenses {
                 BudgetCountsAllExpensesNote(font: DS.Typography.caption)
             }
         }
         .padding(DS.Spacing.xl)
         .solidCard(padding: 0, radius: DS.Panel.widgetRadius)
+    }
+
+    /// La fila de este presupuesto en la lista, que el ViewModel recalcula tras cada cambio de datos.
+    private var listSummary: BudgetSummary? {
+        viewModel.groupedBudgets.lazy.flatMap(\.budgets).first { $0.budget.persistentModelID == budget.persistentModelID }
     }
 
     private var listPeriodKey: String {
@@ -216,13 +233,9 @@ struct BudgetDetailView: View {
         )
     }
 
-    /// «Puedes gastar S/ 22.00 al día» mientras el período corre y queda algo; si no, los días o «Cerrado».
+    /// Los días que quedan, o «Cerrado» / «Aún no empieza». Lo que se puede gastar va en el cupo del día, debajo.
     private func dayLine(_ summary: BudgetSummary) -> String {
-        let remaining = BudgetRemainingLogic.remaining(limit: budget.limitAmount, spent: summary.spent)
-        if let perDay = BudgetRemainingLogic.perDay(remaining: remaining, daysRemaining: summary.daysRemaining) {
-            return L10n.UXL9.perDay(appPreferences.currency(perDay, currencyCode: budget.currencyCode))
-        }
-        return L10n.UXL9.shortDays(summary.daysRemaining)
+        L10n.UXL9.shortDays(summary.daysRemaining)
     }
 
     // MARK: - Info Section
@@ -379,9 +392,25 @@ struct BudgetDetailView: View {
                 .foregroundStyle(Color.hotPink)
                 .accessibilityHidden(true)
 
-            Text(NSLocalizedString("budgets.exceeded.encouragement", comment: ""))
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                // Presupuesto pasado: cuánto y una salida (Jürgen, 14-nov), en vez de un consuelo sin dato.
+                Text(String(
+                    format: NSLocalizedString("budgets.exceeded.overByAdjust %@", comment: ""),
+                    appPreferences.currency(
+                        max((summary?.spent ?? 0) - budget.limitAmount, 0),
+                        currencyCode: budget.currencyCode
+                    )
+                ))
                 .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
+                .accessibilityIdentifier("budget_detail_over_by")
+
+                Button(NSLocalizedString("budgets.exceeded.adjustLimit", comment: "")) {
+                    showEditor = true
+                }
+                .font(DS.Typography.caption.weight(.semibold))
+                .accessibilityIdentifier("budget_detail_adjust_limit")
+            }
         }
         .padding(DS.Spacing.lg)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -490,5 +519,17 @@ private struct BudgetChartsDestination: View {
 #Preview {
     NavigationStack {
         Text("Preview requires Budget instance")
+    }
+}
+
+/// Recalcula el detalle cuando cambia la fila de la lista (un gasto nuevo, editado o borrado) o el día.
+private struct BudgetDetailLiveRefresh: ViewModifier {
+    let listSummary: BudgetSummary?
+    let onRefresh: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: listSummary) { _, _ in onRefresh() }
+            .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in onRefresh() }
     }
 }

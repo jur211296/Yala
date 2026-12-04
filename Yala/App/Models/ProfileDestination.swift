@@ -28,7 +28,14 @@ enum ProfileDestination: Hashable {
     case faq
     case iCloudSync
     case siriShortcuts
+    /// «Correo del banco» (2.3): la dirección de reenvío y las guías de Gmail, Outlook e iCloud Mail. Solo en la nube.
+    case bankEmail
+    /// «Avisos del banco» (2.3, B2 del atajo del banco): la automatización de Atajos con la notificación o el correo del
+    /// banco. Gratis y también con iCloud.
+    case bankNotices
     case aiPrivacy
+    /// «Comercios en común» (2.3, 2026-11-22): aportar o no a la lista anónima comercio → tipo, y qué se envía.
+    case comerciosEnComun
     /// «Cómo usas Yala» (card p0iu): Yala completo o solo grupos, en las dos direcciones.
     case usageMode
     /// «Permisos de Yala» (UX 2.2 · L16-14): estado de cada permiso y un botón por permiso a Configuración.
@@ -40,4 +47,9 @@ enum ProfileDestination: Hashable {
     /// "Tu cuenta de Yala" (§3.3.5): mapa/explainer del enlace privado ↔ nube (método, dónde viven los
     /// datos, desenlaces). Solo con sesión backend viva (DARK hoy).
     case yalaAccount
+    /// «Tu IA» (2.3, «Conecta tu IA»): conectar Claude, ChatGPT o Grok, qué puede hacer y desconectarla. Gratis.
+    case conectaTuIA
+    /// «Pagos que se repiten» (lote 5 de 2.3): el interruptor de las propuestas y lo descartado, donde lo pone la
+    /// definición. La misma pantalla que abren la tarjeta y el pie de Pagos planificados.
+    case recurringProposals
 }

@@ -51,9 +51,11 @@ struct ContentTransitionsWiringTests {
         #expect(body.contains { $0.contains("UITestHooks.skeletonFadeSeconds.map { .easeInOut(duration: $0) } ?? DS.Animation.appear") })
     }
 
-    /// Los dos esqueletos de la card: el Panel y el detalle de grupo.
+    /// Los dos esqueletos de la card: el Panel y el detalle de grupo. El Panel pasa por `panelLoadingSkeleton` desde el
+    /// 28-nov-2026 (forma con datos cuando la última carga los tenía), que sin datos sigue siendo `yalaSkeleton`.
     @Test(arguments: [
-        ("Yala/App/Views/Panel/PanelView.swift", ".yalaSkeleton(!viewModel.isReady)"),
+        ("Yala/App/Views/Panel/PanelView.swift", ".panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,"),
+        ("Yala/App/Views/Shared/SkeletonView.swift", "content.yalaSkeleton(isLoading)"),
         ("Yala/App/Views/Groups/GroupDetailView.swift", ".yalaSkeleton(!viewModel.isReady)"),
     ])
     func skeletonScreens_keepTheModifier(_ path: String, _ needle: String) throws {
@@ -64,10 +66,12 @@ struct ContentTransitionsWiringTests {
     static let loadingPlaceholders: [(path: String, count: Int)] = [
         ("Yala/App/Views/Groups/GroupsContainerView.swift", 1),
         // 5 desde el encargo `estadisticas-ia-automatica`: el hero pinta «Analizando…» mientras decide si sale solo.
-        ("Yala/App/Views/Statistics/InsightsTabView.swift", 5),
+        // 6 desde `gastos-hormiga-ia-pro`: la versión con IA de los gastos hormiga tiene su propio «Analizando…».
+        ("Yala/App/Views/Statistics/InsightsTabView.swift", 6),
         ("Yala/App/Views/Statistics/CategoriesTabView.swift", 1),
         ("Yala/App/Views/Statistics/TrendsTabView.swift", 1),
-        ("Yala/App/Views/Chat/ChatGreetingBubble.swift", 1),
+        // Desde el inicio de Yala IA del 17-nov, «Preparando…» de las preguntas vive en las opciones del botón índigo.
+        ("Yala/App/Views/Chat/Inicio/ChatInicioOptionsView.swift", 1),
     ]
 
     @Test(arguments: loadingPlaceholders.indices)

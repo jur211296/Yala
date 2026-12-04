@@ -1,0 +1,78 @@
+/*
+  Compartido.strings
+  Yala
+
+  La sección «Compartido» (lote 1 de Compartido: Grupos y Personas, 26-nov-2026): los chips «Grupos | Personas», el
+  botón «Añadir persona» y la lista de Personas con sus liquidadas. Tabla propia, fuera de Localizable.strings.
+*/
+
+"compartido.chip.groups" = "Grupos";
+"compartido.chip.people" = "Pessoas";
+"compartido.addPerson" = "Adicionar pessoa";
+"compartido.people.inGroups" = "Em %@";
+"compartido.people.settledIn" = "Contas saldadas · %@";
+"compartido.people.showSettled" = "Ver saldadas (%d)";
+"compartido.people.hideSettled" = "Ocultar saldadas";
+"compartido.people.noGroup" = "Sem grupo";
+"compartido.people.emptyTitle" = "Ainda não partilhas despesas com ninguém";
+"compartido.people.emptyMessage" = "Quando registares uma despesa com alguém num grupo, vês aqui quanto essa pessoa te deve ou quanto lhe deves, somando todos os teus grupos.";
+
+/* Lote 2: el detalle de una persona (cifra con filtro de grupo, Saldar todo, Estadísticas). */
+"compartido.detail.filter.all" = "Todos os grupos";
+"compartido.detail.filter.label" = "Filtrar por grupo";
+"compartido.detail.hero.with.owed" = "%@ deve-te";
+"compartido.detail.hero.with.owe" = "Deves a %@";
+"compartido.detail.hero.with.settled" = "Com %@ estão quites";
+"compartido.detail.hero.in.owed" = "Em %@ devem-te";
+"compartido.detail.hero.in.owe" = "Em %@ deves";
+"compartido.detail.hero.in.settled" = "Em %@ estás quite";
+"compartido.detail.hero.youOweNothing" = "Não lhe deves nada.";
+"compartido.detail.hero.theyOweNothing" = "Não te deve nada.";
+"compartido.detail.hero.alsoYouOwe" = "E tu deves-lhe %@.";
+"compartido.detail.hero.alsoTheyOwe" = "E deve-te %@.";
+"compartido.detail.hero.onlyThisGroup" = "Só este grupo.";
+"compartido.detail.hero.onlyNoGroup" = "Só o que não está num grupo.";
+"compartido.detail.settle.all" = "Acertar tudo";
+"compartido.detail.settle.allNote" = "É registado um pagamento por grupo e moeda.";
+"compartido.detail.settle.pickGroupHint" = "Para confirmar um pagamento ou ver os pagamentos de um grupo, escolhe-o acima.";
+"compartido.detail.settle.sheetTitle" = "Acertar tudo com %@";
+"compartido.detail.settle.sheetMessage" = "Vão ser registados %d pagamentos, um por grupo e moeda, como se acertasses cada um.";
+"compartido.detail.settle.rowTheyPay" = "%1$@ paga-te %2$@";
+"compartido.detail.settle.rowYouPay" = "Pagas %2$@ a %1$@";
+"compartido.detail.settle.confirm" = "Registar %d pagamentos";
+"compartido.detail.settle.savedNotice" = "Registaste %d pagamentos com %@. Estão quites.";
+"compartido.detail.settle.failed" = "Não foi possível registar todos os pagamentos. Verifica cada grupo.";
+"compartido.detail.stats.totalTogether" = "Total gasto em conjunto";
+"compartido.detail.stats.byGroup" = "Por grupo";
+"compartido.detail.stats.theyOwe" = "deve-te %@";
+"compartido.detail.stats.youOwe" = "deves %@";
+"compartido.detail.openHint" = "Abre o que partilhas com esta pessoa";
+
+/* Lote 3: invitar a una persona y entrar sin grupo («¿Con quién?», persona añadida, la invitación a Yala). */
+"compartido.who.title" = "Com quem?";
+"compartido.who.personSubtitle" = "Pessoa";
+"compartido.who.writeName" = "Escrever um nome";
+"compartido.who.namePlaceholder" = "Nome";
+"compartido.who.add" = "Adicionar";
+"compartido.who.hint" = "Não precisa de ter o Yala: podes enviar-lhe o convite depois.";
+"compartido.addPerson.message" = "Escreve o nome. Vais poder registar despesas com esta pessoa e enviar-lhe um convite quando quiseres.";
+"compartido.empty.groups.title" = "Ainda não tens grupos";
+"compartido.empty.groups.message" = "Para viagens, a casa ou o escritório: todos veem as despesas em dia.";
+"compartido.empty.groups.action" = "Criar grupo";
+"compartido.empty.people.title" = "Regista uma despesa com alguém";
+"compartido.empty.people.message" = "Um almoço a meias ou um táxi. Escreve o nome e o Yala faz as contas: não é preciso criar um grupo.";
+"compartido.empty.people.action" = "Nova despesa";
+"compartido.added.title" = "%@ já está em Partilhado";
+"compartido.added.message" = "Convida %@ para ver o que te deve e registar despesas contigo. Recebe uma ligação e entra com um toque.";
+"compartido.share.message" = "%@ está a convidar-te para o Yala para acompanharem juntos as despesas que partilham. Toca na ligação para entrar; se não tiveres o Yala, descarrega-o e volta a tocar.";
+"compartido.share.messageNoInviter" = "Foste convidado para o Yala para acompanharem juntos as despesas que partilham. Toca na ligação para entrar; se não tiveres o Yala, descarrega-o e volta a tocar.";
+"compartido.invite.cardTitle" = "%@ está a convidar-te para o Yala";
+"compartido.invite.cardTitleNoName" = "Foste convidado para o Yala";
+"compartido.invite.cardSubtitle" = "Para acompanharem juntos as despesas que partilham";
+"compartido.invite.message" = "Estão a convidar-te para entrares no Yala e acompanhares aqui as tuas despesas partilhadas.";
+"compartido.invite.join" = "Entrar no Yala";
+"compartido.invite.readyTitle" = "Já estás ligado a %@";
+"compartido.invite.readyTitleNoName" = "Já estás no Yala";
+"compartido.invite.readyMessage" = "O que registarem juntos, os dois veem em dia.";
+"compartido.needed.withPerson" = "Registar com uma pessoa";
+"compartido.needed.message" = "Escreve com quem e o Yala faz as contas. Para uma viagem ou a casa, cria um grupo.";

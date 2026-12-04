@@ -625,6 +625,9 @@ enum CloudSyncBreadcrumb {
     /// guard de alcance haciendo su trabajo; el usuario ve la pantalla de relanzamiento de siempre.
     static func swapSkippedMountHasMirror() {
         logger.notice("CloudSignOut swap SKIPPED — el mount de este proceso lleva mirror adjunto; se conserva el relanzamiento")
+        #if DEBUG
+        print("CloudSignOut swap SKIPPED — mount con espejo")
+        #endif
     }
 
     /// **El canario del release verificado, y es la superficie de observación de todo este subsistema.**
@@ -636,6 +639,9 @@ enum CloudSyncBreadcrumb {
     /// repone el container y el wipe de boot sigue armado.
     static func swapReleaseAborted(reason: String) {
         logger.error("CloudSignOut swap ABORTED reason=\(reason, privacy: .public) — release NO verificado; degrada al relanzamiento de boot")
+        #if DEBUG
+        print("CloudSignOut swap ABORTED reason=\(reason)")
+        #endif
     }
 
     /// El wipe se consumó pero el container nuevo no se pudo construir. No hay riesgo de datos: el disco
@@ -644,6 +650,9 @@ enum CloudSyncBreadcrumb {
     /// mount, no al swap.
     static func swapRemountFailed() {
         logger.error("CloudSignOut swap remount FAILED — wipe consumado; el arranque siguiente monta neutro")
+        #if DEBUG
+        print("CloudSignOut swap remount FAILED")
+        #endif
     }
 
     /// Swap consumado: store vaciado, container nuevo montado y jerarquía reconstruida sin relanzar.
@@ -669,6 +678,9 @@ enum CloudSyncBreadcrumb {
 
     static func swapCompleted() {
         logger.notice("CloudSignOut swap COMPLETED — store vaciado y remontado en sesión; sin relanzamiento")
+        #if DEBUG
+        print("CloudSignOut swap COMPLETED")
+        #endif
     }
 
     /// Paso 6 del rediseño de sesiones: [I] PROBÓ que la cuenta del faro de iCloud-KV ya no existe y lo
@@ -912,6 +924,12 @@ enum CloudSyncBreadcrumb {
 
     /// H-2026-07-17-5: los autos se agotaron sin avance → el botón Retomar manual queda visible
     /// (canario: si aparece seguido, el auto-resume no basta — investigar la causa del park).
+    /// Card gd78: el arranque encontró una entrada a una cuenta a medias (`WelcomeAdoptInFlight`) y eligió retomarla en
+    /// «Conectando con tu cuenta» (`resume`) o volver a la bienvenida (`backOut`). Sin PII.
+    static func welcomeAdoptRelaunchRoute(route: String, phase: String) {
+        logger.notice("CloudSyncMigration welcomeAdoptRelaunchRoute route=\(route, privacy: .public) phase=\(phase, privacy: .public)")
+    }
+
     static func welcomeAdoptAutoResumeExhausted(phase: String) {
         logger.notice("CloudSyncMigration welcomeAdoptAutoResumeExhausted phase=\(phase, privacy: .public) — autos agotados, Retomar manual visible")
     }
@@ -930,6 +948,12 @@ enum CloudSyncBreadcrumb {
         logger.notice("CloudSyncMigration snapshotPageConfirmed table=\(table, privacy: .public) rows=\(rows, privacy: .public)")
     }
 
+    /// La subida de la ida fundió tasas duplicadas antes de enumerar (card i9wh): `days` días con copias, `removed` filas
+    /// borradas.
+    static func migrationSnapshotDuplicateRatesFused(days: Int, removed: Int) {
+        logger.notice("CloudSyncMigration snapshotDuplicateRatesFused days=\(days, privacy: .public) removed=\(removed, privacy: .public)")
+    }
+
     /// El `fetch` de `SyncOutbox` lanzó (ticket `verify-reads-a-failed-local-fetch-as-an-empty-outbox`). `step`
     /// dice QUIÉN lo pedía, y son DOCE: `verify`, `verify-after-push`, `reverse-drain`, `leader-reconcile`,
     /// `adopt-orphan-reconcile`, `runtime-cycle`, `snapshot-page`, `snapshot-residual` y las cuatro relecturas del
@@ -939,6 +963,14 @@ enum CloudSyncBreadcrumb {
     ///
     /// Hasta ese ticket este fallo no dejaba NADA: los tres helpers homónimos devolvían `[]` bajo un `print` de
     /// `#if DEBUG`, así que en producción una base ilegible se leía como «no hay nada que subir» en silencio.
+    /// Una lectura LOCAL que se tolera (no decide nada) no se pudo hacer (ticket
+    /// `two-silent-local-reads-leave-a-false-or-no-trace`). Distinto del rastro de «no hay»: quien diagnostica una avería
+    /// tiene que saber que aquí no se pudo mirar. `step`: `adopt-marker-belt`, `reverse-rebinds-verify`,
+    /// `reverse-sample-witnesses`, `groups-rehydrate-mirror`. Sin PII.
+    static func localReadFailed(step: String, errorType: String) {
+        logger.notice("CloudSyncLocalRead failed step=\(step, privacy: .public) errorType=\(errorType, privacy: .public) — no se pudo mirar; no es «no hay»")
+    }
+
     static func outboxFetchFailed(step: String) {
         logger.notice("CloudSyncOutbox fetchFailed step=\(step, privacy: .public) — no se decide nada con el outbox")
     }
@@ -1169,6 +1201,10 @@ enum CloudSyncBreadcrumb {
     /// (exportPending + noMetadata) → la reversa espera retomable. Diagnóstico para el panel si se atasca.
     static func reverseUploadPending(count: Int) {
         logger.notice("CloudSyncReverse uploadPending count=\(count, privacy: .public) — filas sin exportar aún, retomable")
+        #if DEBUG
+        // `devicectl … --console` solo trae `print`: así se lee en el iPhone de pruebas (encargo nube bugs media, 16-nov).
+        print("CloudSyncReverse uploadPending count=\(count)")
+        #endif
     }
 
     /// El muestreo de la vuelta no pudo leer la metadata de CloudKit de NINGUNA fila (ticket
@@ -1185,6 +1221,9 @@ enum CloudSyncBreadcrumb {
     static func reverseUploadFailedRows(reasons: [String: Int]) {
         let detail = reasons.sorted { $0.key < $1.key }.map { "\($0.key)=\($0.value)" }.joined(separator: ",")
         logger.notice("CloudSyncReverse uploadFailedRows \(detail, privacy: .public) — fuera de la suma de pendientes")
+        #if DEBUG
+        print("CloudSyncReverse uploadFailedRows \(detail)")
+        #endif
     }
 
     /// Techo de `reverseUpload`: cada observación de la espera, con el reloj del último avance. `advanced` = la
@@ -1252,6 +1291,15 @@ enum CloudSyncBreadcrumb {
 
     /// §h `mountMirrorAndRelaunch`: se DESARMÓ `mirrorOffArmed` (manteniendo `.cloud` → decisión iCloudMirror
     /// al próximo launch) + se pidió relaunch asistido. iOS no se auto-relanza — el proceso NO se mata solo.
+    /// La vuelta salió a la nube antes de montar el espejo: su posición en el historial está caducada o no se dejó leer, y
+    /// montarlo vaciaría el store (ticket `reverse-on-the-iphone-left-the-local-store-empty`).
+    static func reverseRemountBlockedByMirrorHistory() {
+        logger.notice("CloudSyncReverse remountBlocked — la posición del espejo en el historial no sirve; la vuelta sale a la nube")
+        #if DEBUG
+        print("CloudSyncReverse remountBlocked — la posición del espejo en el historial no sirve; la vuelta sale a la nube")
+        #endif
+    }
+
     static func reverseRelaunchRequested() {
         logger.notice("CloudSyncReverse relaunchRequested — mirror-off desarmado; el proceso NO se mata solo (relaunch asistido = I14)")
     }
@@ -1410,7 +1458,13 @@ enum CloudSyncBreadcrumb {
     /// El push de la migración paró ANTES de un chunk porque su llamador dejó de poder confirmar el lease
     /// (`SyncPushClient.push(_:continueWhile:)`). `sent` = deltas ya enviados; `pending` = del lote.
     static func pushStoppedBeforeChunk(sent: Int, pending: Int) {
-        logger.notice("CloudSyncMigration pushStoppedBeforeChunk sent=\(sent, privacy: .public) pending=\(pending, privacy: .public) — la confirmación del lease ya no vale")
+        logger.notice("CloudSyncMigration pushStoppedBeforeChunk sent=\(sent, privacy: .public) pending=\(pending, privacy: .public) — corte antes de un trozo (lease vencido, o tope antes de la primera bajada)")
+    }
+
+    /// Altas retiradas de la cola porque una baja posterior de la misma fila las deja sin efecto
+    /// (`CloudSyncEngine.dropSupersededUpserts`).
+    static func outboxSupersededUpsertsDropped(count: Int) {
+        logger.notice("CloudSync outboxSupersededUpsertsDropped count=\(count, privacy: .public)")
     }
 
     /// El líder de la ida perdió el lease (`other_leader`/`not_in_progress`) y SALE sin subir nada más. `step` = dónde se
@@ -1766,6 +1820,21 @@ final class CloudSyncEngine {
     /// `.completed` (cola agotada). Un pull incompleto → divergencia ESPERADA → el verificador se salta.
     /// Lo escribe SOLO `pullAndApplyOnce` (internal para que los tests puedan simular el estado).
     var lastPullCycleCompleted = false
+
+    /// `true` si el ÚLTIMO `pullAndApplyOnce` cambió algo de lo que la app enseña: una fila nueva, una borrada, una parte
+    /// de una fila con otra versión que la de este teléfono, una cuarentena, una ref colgada que se resolvió o un
+    /// reconciliador que guardó. El runtime solo avisa a la app (`fanOutRemoteChangesApplied`) con esto en `true`.
+    ///
+    /// **El eco de lo propio no cuenta** (YALA-IOS-A, 2026-11-21). El servidor devuelve en el pull lo que este teléfono
+    /// acaba de subir (`server_seq > since`, sin filtro de origen), y cada parte de esa fila llega con el MISMO HLC que el
+    /// drain dejó en `SyncUnitClock`. El apply la reescribe igual, sin cambiar nada; pero avisar recalculaba todas las
+    /// pantallas por segunda vez tras cada guardado, y con un historial grande eso congelaba la app unos segundos. Lo
+    /// escribe SOLO `pullAndApplyOnce`; `internal` para que los tests lo lean.
+    var lastPullChangedLocalData = false
+
+    /// Testigo de `applyPage` para el bucle del pull: la página que se acaba de aplicar cambió algo (mismo criterio que
+    /// `lastPullChangedLocalData`). Solo vale justo después de un `applyPage` que devolvió `true`.
+    var lastAppliedPageChangedData = false
 
     // MARK: Gate de quiescencia de reconcilers (I9, §G)
 
@@ -3121,6 +3190,32 @@ final class CloudSyncEngine {
                let item = model as? TransactionItem, let itemSyncID = item.syncID {
                 SyncCapability.noteSuppressedSplitLines(itemSyncID)
             }
+            // Y con los límites del flujo de caja con pagos y en otra moneda (v8), también cuando se vacían.
+            if level < SyncCapability.cashFlowLimitsSince,
+               !changedColumns.isDisjoint(with: SyncCapability.cashFlowLimitColumns),
+               let line = model as? CashFlowLine {
+                SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: changedColumns)
+            }
+            // Y con lo que la Bandeja unió al llegar (v11), también cuando «Separar» lo vacía.
+            if level < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
+               let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
+                SyncCapability.noteSuppressedInboxJoinRecord(draftSyncID)
+            }
+            // Y con el límite de una tarjeta (v10), también cuando se quita.
+            if level < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
+               let account = model as? Account {
+                SyncCapability.noteSuppressedCreditLimit(account.shortcutID)
+            }
+            // Y con las reglas de captura de una cuenta (v9), también cuando se quitan todas.
+            if level < SyncCapability.captureRulesSince, changedColumns.contains("capture_rules_raw"),
+               let account = model as? Account {
+                SyncCapability.noteSuppressedCaptureRules(account.shortcutID)
+            }
+            // Y con el logo propio de un pago planificado (v7), también cuando se quita.
+            if level < SyncCapability.customLogoSince, changedColumns.contains("custom_logo_ref"),
+               let payment = model as? ScheduledPayment {
+                SyncCapability.noteSuppressedCustomLogo(payment.id)
+            }
             changedColumns.formIntersection(emission.columns(upTo: level))
             guard !changedColumns.isEmpty else { return }
             try appendUpsert(model: model, emission: emission, syncID: syncID, entityType: entityType,
@@ -3820,6 +3915,40 @@ final class CloudSyncEngine {
         }
         // El espejo se borra DESPUÉS del purge de la fila (orden espeja el write: fila-primero al subir).
         outboxMirror?.remove(syncID: syncID, hlc: hlc)
+    }
+
+    /// **Retira de la cola las altas que una baja posterior de la misma fila deja sin efecto** (bugs de cuenta nube,
+    /// 2026-11-25; la regla, en `SyncOutboxBacklogLogic.supersededUpserts`). Tras «Vaciar datos» con altas que aún no
+    /// habían subido, la cola llevaba el alta y la baja de cada fila: el doble de trozos para el mismo resultado.
+    ///
+    /// Mismo orden que `confirmUploaded`: las filas con su autor y DESPUÉS sus entradas del espejo. Si el guardado falla
+    /// no se toca el espejo y no se retira nada: la subida sigue como antes. Devuelve las filas retiradas.
+    @discardableResult
+    func dropSupersededUpserts(from rows: [SyncOutbox], context: ModelContext) -> Set<PersistentIdentifier> {
+        let entries = rows.map {
+            SyncOutboxBacklogLogic.Entry(key: AnyHashable($0.persistentModelID), syncID: $0.syncID, hlc: $0.hlc,
+                                         isTombstone: SyncOutboxOp(rawValue: $0.opRaw) == .tombstone)
+        }
+        let dropped = Set(SyncOutboxBacklogLogic.supersededUpserts(entries).compactMap { $0.base as? PersistentIdentifier })
+        guard !dropped.isEmpty else { return [] }
+        let victims = rows.filter { dropped.contains($0.persistentModelID) }
+        let keys = victims.map { (syncID: $0.syncID, hlc: $0.hlc) }
+        do {
+            try saveWithAuthor(context, Self.outboxSaveAuthor) {
+                for row in victims { context.delete(row) }
+            }
+        } catch {
+            // Sin `rollback`, como `confirmUploaded`: el contexto es el compartido y puede llevar ediciones sin guardar. Si
+            // esos borrados se guardan después con otro save, el espejo conserva sus entradas y el arranque las repone:
+            // vuelve a subir el alta, que es el comportamiento de antes.
+            #if DEBUG
+            print("CloudSyncEngine: dropSupersededUpserts falló: \(error)")
+            #endif
+            return []
+        }
+        for key in keys { outboxMirror?.remove(syncID: key.syncID, hlc: key.hlc) }
+        CloudSyncBreadcrumb.outboxSupersededUpsertsDropped(count: keys.count)
+        return dropped
     }
 
     /// Corte SEGURO para `deleteHistory(before:)` (invariante §d.5): NUNCA por delante de la fila de

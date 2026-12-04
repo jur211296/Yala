@@ -28,6 +28,8 @@ struct InboxView: View {
 
     @State private var viewModel = InboxViewModel()
     @State private var selectedFilter: InboxFilter = .pending
+    /// «Conecta tu IA» desde la Bandeja vacía: la página de Ajustes › Tu IA, en una hoja.
+    @State private var showsConectaTuIA = false
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -36,10 +38,10 @@ struct InboxView: View {
     @State private var selectedDraftIDs: Set<PersistentIdentifier> = []
     @State private var showBulkActions = false
 
-    // Success view state (for swipe approve)
-    @State private var showSwipeSuccessView = false
-    @State private var swipeSuccessData: InboxApproveSuccessData?
-    @State private var swipeApprovedTransaction: TransactionItem?
+    // La pantalla de éxito de guardar deslizando. Un solo valor con los datos y el registro: con un flag
+    // `isPresented:` y los datos en otro `@State`, la hoja salía vacía a ratos (ticket
+    // `inbox-swipe-save-success-sheet-shows-blank`, regla de `swiftui-ds.md`).
+    @State private var swipeSuccess: InboxSwipeSuccess?
 
     // Pending next draft (for "Approve Next" flow)
     @State private var pendingNextDraftID: PersistentIdentifier?
@@ -56,6 +58,13 @@ struct InboxView: View {
     @State private var saveReadyCount = 0
     @State private var saveReadySummary = InboxBulkApproveSummaryLogic.Summary(total: nil, currencyCode: nil, accountName: nil)
     @State private var saveReadyLeftover: String?
+    /// Lo que el lote dejó en la Bandeja por posible duplicado (lote 03 de las necesarias 2.3).
+    @State private var saveReadyDuplicatesLine: String?
+    /// Deslizar para guardar un borrador que se parece a un registro que ya existe: pregunta, como el borrador abierto.
+    @State private var swipeDuplicateDraft: InboxDraft?
+    /// El aviso ya con el gemelo nombrado: se lee al detectarlo, porque el registro puede borrarse con el aviso abierto.
+    @State private var swipeDuplicateMessage = ""
+    @State private var showSwipeDuplicateAlert = false
 
     // Group conversion flow (draft personal de gasto → SplitExpense de grupo). Approach A: el
     // edit sheet cierra y notifica; InboxView rutea. Un solo sheet activo a la vez (delays).
@@ -69,9 +78,6 @@ struct InboxView: View {
         viewModel.filteredDrafts(for: selectedFilter)
     }
 
-    private var groupedDrafts: [(date: Date, drafts: [InboxDraft])] {
-        viewModel.groupedDrafts(for: selectedFilter)
-    }
 
     // MARK: - Group Scheduled Expense (F4)
 
@@ -264,7 +270,7 @@ struct InboxView: View {
                 if isSelectionMode {
                     // Selection mode: Cancel left, Select All right
                     ToolbarItem(placement: .topBarLeading) {
-                        Button(L10n.Action.cancel) {
+                        YalaToolbarTextButton(L10n.Action.cancel) {
                             dsWithAnimation(reduceMotion) {
                                 exitSelectionMode()
                             }
@@ -272,7 +278,7 @@ struct InboxView: View {
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         let allSelected = selectedDraftIDs.count == filteredDrafts.count
-                        Button(allSelected ? L10n.Export.deselectAll : L10n.Export.selectAll) {
+                        YalaToolbarTextButton(allSelected ? L10n.Export.deselectAll : L10n.Export.selectAll) {
                             dsWithAnimation(reduceMotion) {
                                 if allSelected {
                                     selectedDraftIDs.removeAll()
@@ -472,34 +478,30 @@ struct InboxView: View {
                     }
                 )
             }
-            .sheet(isPresented: $showSwipeSuccessView) {
-                if let data = swipeSuccessData {
-                    InboxApproveSuccessView(
-                        data: data,
-                        hasNextDraft: viewModel.hasPendingDrafts,
-                        onEdit: {
-                            showSwipeSuccessView = false
-                            if let transaction = swipeApprovedTransaction {
-                                Task {
-                                    do {
-                                        try await Task.sleep(for: .milliseconds(300))
-                                    } catch { return }
-                                    selectedTransaction = transaction
-                                }
-                            }
-                        },
-                        onAccept: {
-                            showSwipeSuccessView = false
-                            dismissIfNoPendingDrafts()
-                        },
-                        onApproveNext: {
-                            showSwipeSuccessView = false
-                            if let next = viewModel.firstPendingDraft() {
-                                openDraftAfterDelay(next)
-                            }
+            .sheet(item: $swipeSuccess) { success in
+                InboxApproveSuccessView(
+                    data: success.data,
+                    hasNextDraft: viewModel.hasPendingDrafts,
+                    onEdit: {
+                        swipeSuccess = nil
+                        Task {
+                            do {
+                                try await Task.sleep(for: .milliseconds(300))
+                            } catch { return }
+                            selectedTransaction = success.transaction
                         }
-                    )
-                }
+                    },
+                    onAccept: {
+                        swipeSuccess = nil
+                        dismissIfNoPendingDrafts()
+                    },
+                    onApproveNext: {
+                        swipeSuccess = nil
+                        if let next = viewModel.firstPendingDraft() {
+                            openDraftAfterDelay(next)
+                        }
+                    }
+                )
             }
             .alert(L10n.Inbox.cannotApprove, isPresented: $showArchivedAccountAlert) {
                 Button(L10n.Common.ok, role: .cancel) {}
@@ -513,6 +515,7 @@ struct InboxView: View {
                 confirmCount: readyDrafts.count,
                 summary: saveReadySummary,
                 leftover: saveReadyLeftover,
+                duplicatesLine: saveReadyDuplicatesLine,
                 onConfirm: saveReadyDrafts,
                 onViewRecords: {
                     showSaveReadySuccess = false
@@ -524,6 +527,12 @@ struct InboxView: View {
                     dismissIfNoPendingDrafts()
                 }
             ))
+            .modifier(InboxSwipeDuplicatePresentation(
+                isPresented: $showSwipeDuplicateAlert,
+                draft: swipeDuplicateDraft,
+                message: swipeDuplicateMessage,
+                onSaveAnyway: saveSwipedDuplicateAnyway
+            ))
             .safeAreaInset(edge: .bottom) {
                 if isSelectionMode {
                     selectionBar
@@ -534,58 +543,67 @@ struct InboxView: View {
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
                 viewModel.setContext(modelContext)
+                openRequestedBankEmailDraft()
             }
             .onChange(of: sessionState.dataVersion) { _, _ in
                 viewModel.loadData()
+                openRequestedBankEmailDraft()
+            }
+            .onChange(of: AvisoBancoApertura.shared.pendiente) { _, _ in
+                openRequestedBankEmailDraft()
             }
         }
     }
 
+    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si la app aún no lo creó (estaba cerrada), la
+    /// petición espera: la vuelta a primer plano lo trae, sube `dataVersion` y se vuelve a mirar. Si se creó pero ya no
+    /// está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    private func openRequestedBankEmailDraft() {
+        guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
+              let createdAt = AvisoBancoPush.Localizador.createdAt(mailDraftID: mailDraftID) else { return }
+        let from = createdAt.addingTimeInterval(-0.001)
+        let to = createdAt.addingTimeInterval(0.001)
+        let pending = DraftStatus.pending.rawValue
+        let found: InboxDraft?
+        do {
+            found = try modelContext.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
+                $0.createdAt >= from && $0.createdAt <= to && $0.statusRaw == pending
+            })).first
+        } catch {
+            #if DEBUG
+            print("InboxView: Error: \(error)")
+            #endif
+            return
+        }
+        AvisoBancoApertura.shared.consumir()
+        if let found { openDraftAfterDelay(found) }
+    }
+
     // MARK: - Selection Bar
 
+    /// Con texto de accesibilidad «Editar» baja a su propia línea, a todo lo ancho: junto al contador se partía por
+    /// sílabas («Edi-tar», «seleccio-nados»; lote 05 de 2.3, zona 38 P7). A tamaño normal, la barra de siempre.
     private var selectionBar: some View {
-        HStack(spacing: DS.Spacing.lg) {
-            // Select all / Deselect all
-            Button {
-                DS.Haptic.selection()
-                dsWithAnimation(reduceMotion) {
-                    if selectedDraftIDs.count == filteredDrafts.count {
-                        selectedDraftIDs.removeAll()
-                    } else {
-                        selectedDraftIDs = Set(filteredDrafts.map { $0.persistentModelID })
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    HStack(spacing: DS.Spacing.lg) {
+                        selectAllButton
+                        selectedCountText
                     }
+                    bulkEditButton(fillsWidth: true)
                 }
-            } label: {
-                Image(systemName: selectedDraftIDs.count == filteredDrafts.count ? "checkmark.circle.fill" : "circle")
-                    .font(DS.Typography.title)
-                    .foregroundStyle(theme.accentText)
-                    .frame(minWidth: 44, minHeight: 44)
+            } else {
+                HStack(spacing: DS.Spacing.lg) {
+                    selectAllButton
+
+                    selectedCountText
+
+                    Spacer()
+
+                    bulkEditButton(fillsWidth: false)
+                }
             }
-            .accessibilityLabel(selectedDraftIDs.count == filteredDrafts.count ? L10n.Filters.deselectAll : L10n.Filters.selectAll)
-
-            // Count
-            Text(L10n.Inbox.selectedCount(selectedDraftIDs.count))
-                .font(DS.Typography.label)
-
-            Spacer()
-
-            // Actions button
-            Button {
-                showBulkActions = true
-            } label: {
-                Text(L10n.Action.edit)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.thOnAccent)
-                    .padding(.horizontal, DS.Spacing.lg)
-                    .padding(.vertical, DS.Spacing.sm)
-                    .frame(minHeight: 44)
-                    .background(
-                        Capsule()
-                            .fill(selectedDraftIDs.isEmpty ? DS.Semantic.disabledForeground : theme.accent)
-                    )
-            }
-            .disabled(selectedDraftIDs.isEmpty)
-            .accessibilityHint(selectedDraftIDs.isEmpty ? L10n.Accessibility.selectAtLeastOneDraft : "")
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.md)
@@ -594,6 +612,53 @@ struct InboxView: View {
                 .fill(.ultraThinMaterial)
                 .ignoresSafeArea()
         )
+    }
+
+    /// Select all / Deselect all
+    private var selectAllButton: some View {
+        Button {
+            DS.Haptic.selection()
+            dsWithAnimation(reduceMotion) {
+                if selectedDraftIDs.count == filteredDrafts.count {
+                    selectedDraftIDs.removeAll()
+                } else {
+                    selectedDraftIDs = Set(filteredDrafts.map { $0.persistentModelID })
+                }
+            }
+        } label: {
+            Image(systemName: selectedDraftIDs.count == filteredDrafts.count ? "checkmark.circle.fill" : "circle")
+                .font(DS.Typography.title)
+                .foregroundStyle(theme.accentText)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel(selectedDraftIDs.count == filteredDrafts.count ? L10n.Filters.deselectAll : L10n.Filters.selectAll)
+    }
+
+    private var selectedCountText: some View {
+        Text(L10n.Inbox.selectedCount(selectedDraftIDs.count))
+            .font(DS.Typography.label)
+            .accessibilityIdentifier("inbox_selected_count")
+    }
+
+    /// Actions button. `fillsWidth`: apilado, a todo lo ancho de la barra.
+    private func bulkEditButton(fillsWidth: Bool) -> some View {
+        Button {
+            showBulkActions = true
+        } label: {
+            Text(L10n.Action.edit)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.thOnAccent)
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.vertical, DS.Spacing.sm)
+                .frame(maxWidth: fillsWidth ? .infinity : nil, minHeight: 44)
+                .background(
+                    Capsule()
+                        .fill(selectedDraftIDs.isEmpty ? DS.Semantic.disabledForeground : theme.accent)
+                )
+        }
+        .disabled(selectedDraftIDs.isEmpty)
+        .accessibilityHint(selectedDraftIDs.isEmpty ? L10n.Accessibility.selectAtLeastOneDraft : "")
+        .accessibilityIdentifier("inbox_bulk_edit")
     }
 
     private var selectedDrafts: [InboxDraft] {
@@ -627,7 +692,7 @@ struct InboxView: View {
                 .padding(.bottom, DS.Spacing.md)
 
             // Gastos de grupo a los que les sobra un borrador o un préstamo (bug del 2026-11-09): se quitan aquí, viendo qué.
-            if !isSelectionMode && selectedFilter == .pending {
+            if !isSelectionMode && selectedFilter.isPendingList {
                 GroupBridgeLeftoversNotice(count: viewModel.groupLeftoverCount) { viewModel.loadData() }
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, viewModel.groupLeftoverCount > 0 ? DS.Spacing.sm : DS.Spacing.none)
@@ -635,7 +700,7 @@ struct InboxView: View {
 
             // Lo común —guardar lo que ya está listo— a un toque (UX 2.2 · L4-7). Antes eran cuatro: ✓,
             // Seleccionar todo, Editar y Aprobar.
-            if !isSelectionMode && selectedFilter == .pending && readyDrafts.count >= 2 {
+            if !isSelectionMode && selectedFilter.isPendingList && readyDrafts.count >= 2 {
                 saveReadyButton
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
@@ -643,7 +708,7 @@ struct InboxView: View {
 
             // Bulk action hint (shown when 2+ pending drafts and not in selection mode).
             // Sin contador: el badge del mini-hero ya transmite la cantidad.
-            if !isSelectionMode && selectedFilter == .pending && filteredDrafts.count >= 2 {
+            if !isSelectionMode && selectedFilter.isPendingList && filteredDrafts.count >= 2 {
                 HStack(spacing: DS.Spacing.xs) {
                     Image(systemName: "hand.tap")
                         .font(DS.Typography.captionSmall)
@@ -706,17 +771,40 @@ struct InboxView: View {
 
     /// A tamaños de accesibilidad los dos filtros van uno debajo del otro: en fila, a AX5 se partían en sílabas
     /// («Pe / n…», punto 4 de `large-text-leftovers-outside-the-main-iphone-screens`).
+    ///
+    /// Con «De tu IA» son tres y no caben siempre a lo ancho: a tamaño normal en un iPhone 17 Pro partían «Pen-dientes» y
+    /// «Archiva-dos» (medido el 23-nov). En fila van en un scroll horizontal y cada chip a su ancho; con dos, como antes.
+    @ViewBuilder
     private var filterChips: some View {
-        let layout = headerScrollsWithContent
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.sm))
-            : AnyLayout(HStackLayout(spacing: DS.Spacing.sm))
-        return HStack(spacing: DS.Spacing.none) {
-            layout {
-                ForEach(InboxFilter.allCases, id: \.self) { filter in
-                    filterChip(for: filter)
+        if headerScrollsWithContent {
+            HStack(spacing: DS.Spacing.none) {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    ForEach(visibleFilters, id: \.self) { filter in
+                        filterChip(for: filter)
+                    }
+                }
+                Spacer(minLength: DS.Spacing.none)
+            }
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: DS.Spacing.sm) {
+                    ForEach(visibleFilters, id: \.self) { filter in
+                        filterChip(for: filter)
+                            .fixedSize()
+                    }
                 }
             }
-            Spacer(minLength: DS.Spacing.none)
+            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+            .scrollClipDisabled()
+            .fadesTowardVerticalBar()
+        }
+    }
+
+    /// «De tu IA» solo cuando hay algo de una IA que filtrar, o si ya está elegido (decisión D9).
+    private var visibleFilters: [InboxFilter] {
+        InboxFilter.allCases.filter { filter in
+            filter != .fromAI || ConectaTuIALogic.showsAIFilter(
+                aiPendingCount: countForFilter(.fromAI), isSelected: selectedFilter == .fromAI)
         }
     }
 
@@ -776,10 +864,10 @@ struct InboxView: View {
                         .listRowSeparator(.hidden)
                 }
             }
-            ForEach(groupedDrafts, id: \.date) { group in
+            ForEach(listSections, id: \.date) { group in
                 Section {
-                    ForEach(group.drafts, id: \.persistentModelID) { draft in
-                        draftRow(for: draft)
+                    ForEach(group.items) { item in
+                        listItem(item)
                     }
                 } header: {
                     Text(formattedDate(group.date))
@@ -791,6 +879,100 @@ struct InboxView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+    }
+
+    /// La lista por días. En «Pendientes» y fuera del modo selección, las parejas «¿Es el mismo gasto?» van juntas
+    /// (Bandeja sin duplicados, lote 3).
+    private var listSections: [InboxListSection] {
+        viewModel.listSections(for: selectedFilter, pairsSameExpense: selectedFilter == .pending && !isSelectionMode)
+    }
+
+    @ViewBuilder
+    private func listItem(_ item: InboxListItem) -> some View {
+        switch item {
+        case .draft(let draft):
+            draftRow(for: draft)
+        case .pair(let pair):
+            sameExpensePairRow(pair)
+        case .planned(let question):
+            plannedQuestionRow(question)
+        }
+    }
+
+    /// «¿Es tu pago X?» (Bandeja sin duplicados, lote 4).
+    private func plannedQuestionRow(_ question: InboxPlannedQuestion) -> some View {
+        InboxPlannedQuestionCard(
+            question: question,
+            currencyCode: { viewModel.displayCurrencyCode(for: $0, fallback: appPreferences.defaultCurrencyCode.rawValue) },
+            onOpen: { handleDraftTap($0) },
+            onConfirm: { confirmPlanned(question) },
+            onDeny: { denyPlanned(question) }
+        )
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg, bottom: DS.Spacing.xs, trailing: DS.Spacing.lg))
+    }
+
+    /// «Sí, es ese pago»: el pendiente se une al borrador del planificado (que toma el importe del banco) y su comercio
+    /// queda aprendido; «Separar» en el borrador lo deshace.
+    private func confirmPlanned(_ question: InboxPlannedQuestion) {
+        guard InboxArrivalJoin.confirmPlanned(question.arriving, paymentID: question.paymentID, context: modelContext) else {
+            DS.Haptic.error()
+            viewModel.loadData()
+            return
+        }
+        DS.Haptic.success()
+        dsWithAnimation(reduceMotion) { viewModel.loadData() }
+        sessionState.incrementDataVersion()
+    }
+
+    /// «No es ese pago»: queda como pendiente aparte y no se vuelve a preguntar en este teléfono.
+    private func denyPlanned(_ question: InboxPlannedQuestion) {
+        InboxPlannedDistinct.markDistinct([question.arriving], paymentID: question.paymentID, viewModel.distinctDefaults)
+        DS.Haptic.selection()
+        dsWithAnimation(reduceMotion) { viewModel.loadData() }
+    }
+
+    private func sameExpensePairRow(_ pair: InboxSameExpensePair) -> some View {
+        InboxSameExpensePairCard(
+            pair: pair,
+            currencyCode: { viewModel.displayCurrencyCode(for: $0, fallback: appPreferences.defaultCurrencyCode.rawValue) },
+            onOpen: { handleDraftTap($0) },
+            onSame: { joinSameExpense(pair) },
+            onDistinct: { markDistinct(pair) }
+        )
+        .listRowBackground(Color.clear)
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg, bottom: DS.Spacing.xs, trailing: DS.Spacing.lg))
+    }
+
+    /// «Es el mismo»: el más reciente se une al otro, con «Separar» en el borrador para deshacerlo.
+    private func joinSameExpense(_ pair: InboxSameExpensePair) {
+        guard InboxArrivalJoin.joinPending(pair.arriving, into: pair.holder, context: modelContext) else {
+            DS.Haptic.error()
+            viewModel.loadData()
+            return
+        }
+        DS.Haptic.success()
+        dsWithAnimation(reduceMotion) { viewModel.loadData() }
+        sessionState.incrementDataVersion()
+    }
+
+    /// «Son distintos»: quedan como dos pendientes y no se vuelve a preguntar en este teléfono.
+    private func markDistinct(_ pair: InboxSameExpensePair) {
+        InboxSameExpenseDistinct.markDistinct([pair.holder, pair.arriving], viewModel.distinctDefaults)
+        DS.Haptic.selection()
+        dsWithAnimation(reduceMotion) { viewModel.loadData() }
+    }
+
+    /// «Guardar igual» de «Ya registrado»: guarda sin la pregunta del posible duplicado si está completo; si le falta
+    /// algo, abre el borrador.
+    private func saveRecordedAnyway(_ draft: InboxDraft) {
+        guard draft.isReadyToApprove, !draft.requiresApprovalForm else {
+            selectedDraft = draft
+            return
+        }
+        approveDraft(draft, skipDuplicateCheck: true)
     }
 
     private static let sectionDateFormatter: DateFormatter = {
@@ -810,6 +992,9 @@ struct InboxView: View {
             currencyCode: viewModel.displayCurrencyCode(for: draft, fallback: appPreferences.defaultCurrencyCode.rawValue),
             isSelectionMode: isSelectionMode,
             isSelected: selectedDraftIDs.contains(draft.persistentModelID),
+            alreadyRecorded: selectedFilter.isPendingList && !isSelectionMode ? viewModel.alreadyRecorded(for: draft) : nil,
+            onDiscard: { rejectDraft(draft) },
+            onSaveAnyway: { saveRecordedAnyway(draft) },
             onTap: {
                 if isSelectionMode {
                     toggleSelection(draft)
@@ -825,10 +1010,10 @@ struct InboxView: View {
         // Deslizar del todo DESCARTA (va a Archivados, se puede deshacer); borrar para siempre es la segunda acción y
         // pide un toque a propósito (UX 2.2 · L4-6). En Archivados no hay deslizamiento completo: ahí la única acción
         // es borrar para siempre.
-        .swipeActions(edge: .trailing, allowsFullSwipe: !isSelectionMode && selectedFilter == .pending
+        .swipeActions(edge: .trailing, allowsFullSwipe: !isSelectionMode && selectedFilter.isPendingList
                       && !viewModel.canHideHere(draft)) {
             if !isSelectionMode {
-                if selectedFilter == .pending && viewModel.canHideHere(draft) {
+                if selectedFilter.isPendingList && viewModel.canHideHere(draft) {
                     // Gasto de grupo sin su grupo en este teléfono: no se rechaza ni se borra (viajaría al otro
                     // dispositivo); se quita de la Bandeja solo aquí (`InboxGroupDraftsHiddenHere`).
                     Button {
@@ -839,7 +1024,7 @@ struct InboxView: View {
                     .tint(DS.Semantic.warningForeground)
                     .accessibilityHint(L10n.Inbox.hideHereHint)
                     .accessibilityIdentifier("inbox_hide_here")
-                } else if selectedFilter == .pending {
+                } else if selectedFilter.isPendingList {
                     // Pending: Descartar (primera: la del deslizamiento completo) + Eliminar. El aviso de importe
                     // cambiado no se borra (`DraftService.deleteDraft`): descartarlo es «dejarla como está».
                     Button {
@@ -871,8 +1056,8 @@ struct InboxView: View {
                 // Approved drafts in archived: no swipe actions
             }
         }
-        .swipeActions(edge: .leading, allowsFullSwipe: !isSelectionMode && draft.isReadyToApprove && !draft.requiresApprovalForm && selectedFilter == .pending) {
-            if !isSelectionMode && draft.isReadyToApprove && !draft.requiresApprovalForm && selectedFilter == .pending {
+        .swipeActions(edge: .leading, allowsFullSwipe: !isSelectionMode && draft.isReadyToApprove && !draft.requiresApprovalForm && selectedFilter.isPendingList) {
+            if !isSelectionMode && draft.isReadyToApprove && !draft.requiresApprovalForm && selectedFilter.isPendingList {
                 Button {
                     approveDraft(draft)
                 } label: {
@@ -899,12 +1084,26 @@ struct InboxView: View {
     @ViewBuilder
     private var emptyState: some View {
         switch selectedFilter {
-        case .pending:
-            YalaEmptyState(
-                icon: "tray",
-                title: L10n.Inbox.noPending,
-                message: L10n.Inbox.noPendingDescription
-            )
+        case .pending, .fromAI:
+            VStack(spacing: DS.Spacing.lg) {
+                YalaEmptyState(
+                    icon: "tray",
+                    title: L10n.Inbox.noPending,
+                    message: L10n.Inbox.noPendingDescription
+                )
+                // «Conecta tu IA» (decisión D8): la puerta en la Bandeja vacía, hasta que una IA apunte algo.
+                if ConectaTuIALogic.showsInboxDoor(isPendingFilter: selectedFilter == .pending,
+                                                   hasAnyAIDraft: viewModel.hasAnyAIDraft,
+                                                   isSelectionMode: isSelectionMode) {
+                    ConectaTuIAInboxCard { showsConectaTuIA = true }
+                        .padding(.horizontal, DS.Spacing.lg)
+                }
+            }
+            .sheet(isPresented: $showsConectaTuIA) {
+                NavigationStack {
+                    ConectaTuIAView(presentation: .sheet)
+                }
+            }
         case .archived:
             YalaEmptyState(
                 icon: "archivebox",
@@ -945,8 +1144,13 @@ struct InboxView: View {
 
     // MARK: - Guardar los listos (UX 2.2 · L4-7)
 
+    /// Lo que se guarda de un toque: lo de la lista a la vista («Pendientes» o «De tu IA»).
+    private var pendingListFilter: InboxFilter {
+        selectedFilter.isPendingList ? selectedFilter : .pending
+    }
+
     private var readyDrafts: [InboxDraft] {
-        InboxSaveReadyLogic.ready(viewModel.filteredDrafts(for: .pending))
+        InboxSaveReadyLogic.ready(viewModel.filteredDrafts(for: pendingListFilter))
     }
 
     private var saveReadyButton: some View {
@@ -978,17 +1182,25 @@ struct InboxView: View {
         }
         draftService.setContext(modelContext)
         do {
-            let transactions = try draftService.bulkApprove(ready, currencyConverter: currencyConverter)
+            let outcome = try draftService.bulkApproveOutcome(ready, currencyConverter: currencyConverter)
+            let transactions = outcome.transactions
             viewModel.loadData()
+            saveReadyDuplicatesLine = InboxBulkDuplicatesLogic.skippedLine(outcome.skippedAsPossibleDuplicate)
             saveReadyCount = transactions.count
             saveReadySummary = InboxBulkApproveSummaryLogic.summary(
                 of: transactions.map {
                     .init(amount: $0.amount, currencyCode: $0.currencyCode, accountName: $0.account?.name)
                 }
             )
-            saveReadyLeftover = InboxSaveReadyLogic.leftoverLine(viewModel.filteredDrafts(for: .pending))
-            guard !transactions.isEmpty else { return }
-            DS.Haptic.success()
+            // Lo saltado por parecido tiene su propia línea: aquí contarlo otra vez se leía como dos borradores.
+            let skippedIDs = Set(outcome.skippedPossibleDuplicates.map(\.persistentModelID))
+            saveReadyLeftover = InboxSaveReadyLogic.leftoverLine(
+                viewModel.filteredDrafts(for: pendingListFilter).filter { !skippedIDs.contains($0.persistentModelID) }
+            )
+            // Con nada guardado por parecido también sale la pantalla final, que lo dice: una segunda alerta pedida
+            // mientras se cierra la confirmación puede no llegar a presentarse.
+            guard InboxBulkDuplicatesLogic.showsSummary(saved: transactions.count, skipped: outcome.skippedAsPossibleDuplicate) else { return }
+            if !transactions.isEmpty { DS.Haptic.success() }
             // La alerta de confirmación se está cerrando: la hoja de éxito espera a que termine (mismo anchor).
             Task {
                 do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
@@ -1085,7 +1297,7 @@ struct InboxView: View {
         }
     }
 
-    private func approveDraft(_ draft: InboxDraft) {
+    private func approveDraft(_ draft: InboxDraft, skipDuplicateCheck: Bool = false) {
         // Gasto planificado de grupo: no se aprueba inline (crearía una TX personal por el path
         // genérico). Abre el form dedicado que crea el SplitExpense de grupo.
         if draft.requiresApprovalForm {
@@ -1102,6 +1314,23 @@ struct InboxView: View {
             return
         }
 
+        // Posible duplicado: pregunta antes de guardar, como el borrador abierto (lote 03 de las necesarias 2.3). Una
+        // lectura que falla guarda, como el borrador abierto: el aviso diría «ya existe» sin saberlo.
+        if !skipDuplicateCheck {
+            do {
+                if let twin = try InboxDuplicateCheck.possibleDuplicate(of: draft, in: modelContext) {
+                    swipeDuplicateMessage = InboxDuplicateCheck.warningMessage(naming: twin)
+                    swipeDuplicateDraft = draft
+                    showSwipeDuplicateAlert = true
+                    return
+                }
+            } catch {
+                #if DEBUG
+                print("InboxView: Error checking duplicates: \(error)")
+                #endif
+            }
+        }
+
         // DB work OUTSIDE animation — only animate UI state changes
         draftService.setContext(modelContext)
         do {
@@ -1114,20 +1343,21 @@ struct InboxView: View {
 
             // Animate only the UI transition
             dsWithAnimation(reduceMotion) {
-                swipeApprovedTransaction = transaction
-                swipeSuccessData = InboxApproveSuccessData(
-                    date: draft.effectiveDate,
-                    accountName: account.name,
-                    accountColorHex: account.colorHex,
-                    note: draft.note,
-                    amount: amount,
-                    currencyCode: account.currencyCode,
-                    subcategoryName: subcategory.name,
-                    categoryName: subcategory.safeCategory.name,
-                    categoryColorHex: subcategory.safeCategory.colorHex,
-                    isExpense: amount < 0
+                swipeSuccess = InboxSwipeSuccess(
+                    data: InboxApproveSuccessData(
+                        date: draft.effectiveDate,
+                        accountName: account.name,
+                        accountColorHex: account.colorHex,
+                        note: draft.note,
+                        amount: amount,
+                        currencyCode: account.currencyCode,
+                        subcategoryName: subcategory.name,
+                        categoryName: subcategory.safeCategory.name,
+                        categoryColorHex: subcategory.safeCategory.colorHex,
+                        isExpense: amount < 0
+                    ),
+                    transaction: transaction
                 )
-                showSwipeSuccessView = true
             }
         } catch {
             #if DEBUG
@@ -1137,6 +1367,19 @@ struct InboxView: View {
             if case DraftServiceError.groupExpenseTargetMissing = error {
                 draftService.retireStaleGroupExpenseDraftWithoutSheet(draft)
             }
+        }
+    }
+
+    /// «Guardar de todas formas» del aviso de deslizar. El aviso se está cerrando: la pantalla de éxito espera a que
+    /// termine (mismo molde que «Guardar los listos»).
+    private func saveSwipedDuplicateAnyway(_ draft: InboxDraft) {
+        Task {
+            do { try await Task.sleep(for: .milliseconds(400)) } catch { return }
+            // Si en ese rato se abrió otra hoja, no se guarda: la pantalla de éxito no podría salir y el borrador sigue
+            // en la Bandeja para volver a intentarlo.
+            guard selectedDraft == nil, swipeSuccess == nil,
+                  draft.isReadableInInbox, draft.status == .pending else { return }
+            approveDraft(draft, skipDuplicateCheck: true)
         }
     }
 
@@ -1191,6 +1434,7 @@ private struct InboxSaveReadyPresentations: ViewModifier {
     let confirmCount: Int
     let summary: InboxBulkApproveSummaryLogic.Summary
     let leftover: String?
+    let duplicatesLine: String?
     let onConfirm: () -> Void
     let onViewRecords: () -> Void
     let onBackToInbox: () -> Void
@@ -1209,9 +1453,54 @@ private struct InboxSaveReadyPresentations: ViewModifier {
                     approvedCount: count,
                     summary: summary,
                     leftoverLine: leftover,
+                    duplicatesLine: duplicatesLine,
                     onViewRecords: onViewRecords,
                     onBackToInbox: onBackToInbox
                 )
             }
+    }
+}
+
+// MARK: - Deslizar para guardar un posible duplicado (lote 03 de las necesarias 2.3)
+
+/// El aviso «Posible duplicado» al deslizar, con las dos salidas del borrador abierto. Aparte del cuerpo de
+/// `InboxView` por el mismo motivo que `InboxSaveReadyPresentations`.
+private struct InboxSwipeDuplicatePresentation: ViewModifier {
+    @Binding var isPresented: Bool
+    let draft: InboxDraft?
+    let message: String
+    let onSaveAnyway: (InboxDraft) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .alert(L10n.Inbox.duplicateWarningTitle, isPresented: $isPresented, presenting: draft) { pending in
+                Button(L10n.Common.cancel, role: .cancel) {}
+                    .accessibilityIdentifier("inbox_swipe_duplicate_cancel")
+                Button(L10n.Inbox.createAnyway) { onSaveAnyway(pending) }
+                    .accessibilityIdentifier("inbox_swipe_duplicate_save_anyway")
+            } message: { _ in
+                Text(message.isEmpty ? L10n.Inbox.duplicateWarningMessage : message)
+            }
+    }
+}
+
+/// Lo que presenta la pantalla de éxito tras guardar deslizando: el resumen y el registro guardado (lo abre «Editar»).
+/// Cada guardado es un valor nuevo, así que `.sheet(item:)` lo presenta con SUS datos.
+private struct InboxSwipeSuccess: Identifiable {
+    let id = UUID()
+    let data: InboxApproveSuccessData
+    let transaction: TransactionItem
+}
+
+/// Qué dice el lote de lo que dejó por posible duplicado. Pura: la fija `InboxDuplicateCheckTests`.
+enum InboxBulkDuplicatesLogic {
+    static func skippedLine(_ skipped: Int) -> String? {
+        skipped > 0 ? L10n.Inbox.bulkSkippedDuplicates(skipped) : nil
+    }
+
+    /// Cuándo sale la pantalla final: con algo guardado, como siempre, y también con nada guardado si algo se quedó
+    /// por parecido, para decirlo. Sin nada guardado por otros motivos (fechas futuras) se queda como estaba.
+    static func showsSummary(saved: Int, skipped: Int) -> Bool {
+        saved > 0 || skipped > 0
     }
 }

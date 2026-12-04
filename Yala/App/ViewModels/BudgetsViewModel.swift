@@ -88,6 +88,24 @@ final class BudgetsViewModel {
 
     /// Budgets grouped by status
     var groupedBudgets: [(status: BudgetStatus, budgets: [BudgetSummary])] = []
+
+    /// Cuánto de lo gastado de cada presupuesto de `groupedBudgets` salió de una tasa aproximada (suma de magnitudes). La
+    /// fila decide con `ApproximateMarkThreshold` el «≈» de cada cifra que enseña (lo gastado y lo que queda o lo que te
+    /// pasaste), contra esa cifra. Aparte de `BudgetSummary` para no cambiar el modelo que comparten más pantallas.
+    private(set) var spentApproximateMagnitudes: [PersistentIdentifier: Double] = [:]
+
+    /// Qué cifras de la fila de un presupuesto llevan «≈»: lo gastado, contra lo gastado, y lo que queda (o lo que te
+    /// pasaste), contra su valor absoluto, que es lo que se enseña en grande (`ApproximateMarkThreshold`). La misma regla
+    /// que «Para decidir hoy» del Resumen (`BudgetAtRisk.marksApproximate(shown:)`).
+    static func rowApproximateMarks(
+        limit: Double, spent: Double, approximateMagnitude: Double
+    ) -> (spent: Bool, remaining: Bool) {
+        let remaining = BudgetRemainingLogic.remaining(limit: limit, spent: spent)
+        return (
+            ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: spent),
+            ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: remaining)
+        )
+    }
     /// `true` tras la primera carga de la lista (card 1jvv): antes, una lista vacía es «aún no ha cargado», no «sin
     /// presupuestos», y el relevo con el vacío no se anima.
     private(set) var hasLoadedOnce = false
@@ -399,7 +417,8 @@ final class BudgetsViewModel {
         budgets: [Budget],
         transactions: [TransactionItem],
         accounts: [Account],
-        defaultCurrencyCode: String
+        defaultCurrencyCode: String,
+        converter: CurrencyConverting? = nil
     ) {
         // Use budgets as-is (already filtered by BudgetsListView)
         // Neteo del bridge de grupos construido UNA vez del set amplio recibido.
@@ -407,15 +426,26 @@ final class BudgetsViewModel {
             GroupBridgeStatsAdjustment.build(from: transactions, context: $0)
         } ?? .none
         // Calculate summary for each budget
+        var approximateMagnitudes: [PersistentIdentifier: Double] = [:]
         let summaries = budgets.compactMap { budget -> BudgetSummary? in
-            let spent = getBudgetSpending(
+            // La misma suma que `getBudgetSpending`, con la calidad de cada conversión para el «≈» de lo gastado.
+            let checked = Self.calculateSpendingChecked(
                 budget: budget,
                 transactions: transactions,
-                defaultCurrencyCode: defaultCurrencyCode,
-                adjustment: adjustment
+                interval: getBudgetDateInterval(budget: budget),
+                adjustment: adjustment,
+                converter: converter
             )
+            let spent = checked.spent
+            if checked.approximateMagnitude > 0 {
+                approximateMagnitudes[budget.persistentModelID] = checked.approximateMagnitude
+            }
             let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
             let daysRemaining = getDaysRemaining(budget: budget)
+            let spentToday = Self.calculateSpentToday(
+                budget: budget, transactions: transactions, period: getBudgetDateInterval(budget: budget),
+                adjustment: adjustment, calendar: userConfiguredCalendar()
+            )
             let status = getBudgetStatus(budget: budget, spending: spent)
             let (icon, color): (String, String) = {
                 if let ctx = modelContext {
@@ -431,9 +461,12 @@ final class BudgetsViewModel {
                 daysRemaining: daysRemaining,
                 status: status,
                 icon: icon,
-                color: color
+                color: color,
+                spentToday: spentToday
             )
         }
+
+        if approximateMagnitudes != spentApproximateMagnitudes { spentApproximateMagnitudes = approximateMagnitudes }
 
         // Group by status
         let grouped = Dictionary(grouping: summaries) { $0.status }
@@ -466,6 +499,10 @@ final class BudgetsViewModel {
         )
         let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
         let daysRemaining = getDaysRemaining(budget: budget)
+        let spentToday = Self.calculateSpentToday(
+            budget: budget, transactions: allTransactions, period: getBudgetDateInterval(budget: budget),
+            adjustment: adjustment, calendar: userConfiguredCalendar()
+        )
         let status = getBudgetStatus(budget: budget, spending: spent)
         let (icon, color): (String, String) = {
             if let ctx = modelContext {
@@ -481,7 +518,8 @@ final class BudgetsViewModel {
             daysRemaining: daysRemaining,
             status: status,
             icon: icon,
-            color: color
+            color: color,
+            spentToday: spentToday
         )
     }
 
@@ -619,37 +657,67 @@ final class BudgetsViewModel {
         let adjustment = modelContext.map {
             GroupBridgeStatsAdjustment.build(from: allTransactions, context: $0)
         } ?? .none
-        let filtered = Self.filterTransactions(allTransactions, forBudget: budget, in: interval, adjustment: adjustment)
+        return Self.combinedBreakdown(budget: budget, transactions: allTransactions, interval: interval, adjustment: adjustment)
+    }
+
+    /// «Por categoría» de las gráficas de un presupuesto: los MISMOS movimientos que `calculateSpending`, así que cada
+    /// lista suma lo gastado. Lo que no tiene categoría va a «Sin categoría» (gris) y lo que tiene categoría sin
+    /// subcategoría, a «Sin subcategoría» bajo su categoría (`ingreso-gasto.md`, molde de `TopSubcategoriesCalculator`).
+    /// Hasta el 2026-11-10 se saltaba todo movimiento sin subcategoría: un presupuesto que filtra por cuenta o etiqueta
+    /// los cuenta en lo gastado y el desglose no sumaba (lote 02 de mejoras necesarias de 2.3).
+    static func combinedBreakdown(
+        budget: Budget,
+        transactions: [TransactionItem],
+        interval: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        converter: CurrencyConverting? = nil
+    ) -> (
+        subcategories: [(name: String, icon: String, color: String, amount: Double, parentCategoryName: String)],
+        parentCategories: [(name: String, icon: String, color: String, amount: Double)]
+    ) {
+        let filtered = filterTransactions(transactions, forBudget: budget, in: interval, adjustment: adjustment)
         guard !filtered.isEmpty else { return ([], []) }
 
-        var subBreakdown: [PersistentIdentifier: (name: String, icon: String, color: String, amount: Double, parentCategoryName: String)] = [:]
-        var parentBreakdown: [PersistentIdentifier: (name: String, icon: String, color: String, amount: Double)] = [:]
+        struct SubKey: Hashable {
+            let subcategoryID: PersistentIdentifier?
+            let categoryID: PersistentIdentifier?
+        }
+        var subBreakdown: [SubKey: (name: String, icon: String, color: String, amount: Double, parentCategoryName: String)] = [:]
+        // Clave `nil` = «Sin categoría».
+        var parentBreakdown: [PersistentIdentifier?: (name: String, icon: String, color: String, amount: Double)] = [:]
 
         for tx in filtered {
-            guard let sub = tx.subcategory else { continue }
-            let absAmount = abs(Self.budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment))
-            let cat = sub.safeCategory
-
-            // Subcategory grouping
-            let subKey = sub.persistentModelID
-            if var existing = subBreakdown[subKey] {
-                existing.amount += absAmount
-                subBreakdown[subKey] = existing
-            } else {
-                let color = sub.colorHex ?? cat.colorHex
-                let icon = sub.iconName ?? cat.iconName ?? "tag.fill"
-                subBreakdown[subKey] = (name: sub.name, icon: icon, color: color, amount: absAmount, parentCategoryName: cat.name)
+            let absAmount = abs(budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
+            // La categoría manda; sin ella, una sola fila aunque el movimiento traiga una subcategoría colgando.
+            guard let cat = tx.category else {
+                let name = L10n.Report.uncategorized
+                let icon = AppConstants.uncategorizedIconName
+                let color = AppConstants.uncategorizedColorHex
+                parentBreakdown[nil, default: (name, icon, color, 0)].amount += absAmount
+                subBreakdown[SubKey(subcategoryID: nil, categoryID: nil), default: (name, icon, color, 0, name)].amount += absAmount
+                continue
             }
 
-            // Parent category grouping
-            let catKey = cat.persistentModelID
-            if var existing = parentBreakdown[catKey] {
-                existing.amount += absAmount
-                parentBreakdown[catKey] = existing
-            } else {
-                let icon = cat.iconName ?? "tag.fill"
-                parentBreakdown[catKey] = (name: cat.name, icon: icon, color: cat.colorHex, amount: absAmount)
+            let subKey = SubKey(subcategoryID: tx.subcategory?.persistentModelID, categoryID: cat.persistentModelID)
+            if subBreakdown[subKey] == nil {
+                if let sub = tx.subcategory {
+                    let color = sub.colorHex ?? cat.colorHex
+                    let icon = sub.iconName ?? cat.iconName ?? "tag.fill"
+                    subBreakdown[subKey] = (name: sub.name, icon: icon, color: color, amount: 0, parentCategoryName: cat.name)
+                } else {
+                    subBreakdown[subKey] = (
+                        name: L10n.Subcategory.noSubcategory, icon: cat.iconName ?? "tag.fill", color: cat.colorHex,
+                        amount: 0, parentCategoryName: cat.name
+                    )
+                }
             }
+            subBreakdown[subKey]?.amount += absAmount
+
+            let catKey: PersistentIdentifier? = cat.persistentModelID
+            if parentBreakdown[catKey] == nil {
+                parentBreakdown[catKey] = (name: cat.name, icon: cat.iconName ?? "tag.fill", color: cat.colorHex, amount: 0)
+            }
+            parentBreakdown[catKey]?.amount += absAmount
         }
 
         return (
@@ -761,11 +829,45 @@ final class BudgetsViewModel {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting? = nil
     ) -> Double {
+        calculateSpendingChecked(
+            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment, converter: converter
+        ).spent
+    }
+
+    /// `calculateSpending` y la parte de lo gastado que salió de una tasa aproximada (suma de magnitudes, el numerador
+    /// de `ApproximateMarkThreshold`). La misma suma: lo que cambia es que cada conversión dice su calidad.
+    static func calculateSpendingChecked(
+        budget: Budget,
+        transactions: [TransactionItem],
+        interval: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        converter: CurrencyConverting? = nil
+    ) -> (spent: Double, approximateMagnitude: Double) {
         let filtered = filterTransactions(transactions, forBudget: budget, in: interval, adjustment: adjustment)
 
-        return filtered.reduce(0.0) { sum, tx in
-            sum + abs(budgetAmount(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter))
+        var spent = 0.0
+        var approximate = 0.0
+        for tx in filtered {
+            let checked = budgetAmountChecked(of: tx, in: budget.currencyCode, adjustment: adjustment, converter: converter)
+            spent += abs(checked.value)
+            approximate += checked.approximateMagnitude
         }
+        return (spent, approximate)
+    }
+
+    /// Lo gastado HOY en el presupuesto, con la misma regla que `calculateSpending` y recortado a su período. 0 si hoy no
+    /// cae en el período. Es la entrada del cupo del día («Hoy puedes gastar», `DailyAllowanceLogic`), y la comparten el
+    /// Panel y Planificación para que las dos digan la misma cifra.
+    static func calculateSpentToday(
+        budget: Budget,
+        transactions: [TransactionItem],
+        period: DateInterval,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        now: Date = .now,
+        calendar: Calendar
+    ) -> Double {
+        guard let today = DailyAllowanceLogic.todayInterval(in: period, now: now, calendar: calendar) else { return 0 }
+        return calculateSpending(budget: budget, transactions: transactions, interval: today, adjustment: adjustment)
     }
 
     /// Devuelve el monto de la transacción expresado en la moneda del budget.
@@ -782,18 +884,31 @@ final class BudgetsViewModel {
         adjustment: GroupBridgeStatsAdjustment = .none,
         converter: CurrencyConverting? = nil
     ) -> Double {
+        budgetAmountChecked(of: tx, in: budgetCurrencyCode, adjustment: adjustment, converter: converter).value
+    }
+
+    /// `budgetAmount` y cuánto de él salió de una tasa aproximada: en la misma divisa, nada; convertido, todo si la tasa
+    /// actual no es exacta (`convertCheckedWithLatestRate`).
+    @MainActor
+    static func budgetAmountChecked(
+        of tx: TransactionItem,
+        in budgetCurrencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        converter: CurrencyConverting? = nil
+    ) -> (value: Double, approximateMagnitude: Double) {
         // Monto nativo YA neteado a `-myShare` para la pata real Caso A (identidad en el resto).
         let native = adjustment.amount(tx)
         if tx.currencyCode == budgetCurrencyCode {
-            return native
+            return (native, 0)
         }
         let resolvedConverter = converter ?? CurrencyConverter.shared
-        let converted = resolvedConverter.convertWithLatestRate(
+        let outcome = resolvedConverter.convertCheckedWithLatestRate(
             Decimal(native),
             from: tx.currencyCode,
             to: budgetCurrencyCode
         )
-        return NSDecimalNumber(decimal: converted).doubleValue
+        let value = NSDecimalNumber(decimal: outcome.amount).doubleValue
+        return (value, outcome.quality.isExact ? 0 : abs(value))
     }
 
     // MARK: - Budget Status Determination
@@ -810,8 +925,9 @@ final class BudgetsViewModel {
             return .inactive
         }
 
-        // For active budgets, determine status based on spending
-        let isExceeded = spending >= limit
+        // «Excedidos» solo si te pasaste: gastar justo el límite es «Llegaste al límite» y se queda en Activos
+        // (decisión 23 de 2.3). La misma regla que «Te pasaste por» (`BudgetRemainingLogic.isOver`).
+        let isExceeded = BudgetRemainingLogic.isOver(limit: limit, spent: spending)
 
         if isExceeded {
             return .exceeded

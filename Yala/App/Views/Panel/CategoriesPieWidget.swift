@@ -12,6 +12,8 @@ import SwiftUI
 struct CategoriesPieWidget: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
     let categories: [CategorySpendingSummary]
     let currencyCode: String
 
@@ -34,6 +36,9 @@ struct CategoriesPieWidget: View {
     /// Show header even when `previousAmount` is nil (renders N/A).
     var showVariationHeader: Bool = false
     var variationDisplay: VariationDisplayConfig = .full
+    /// «≈» del total de la tarta (`PieTotalApproximateMark`, ticket `pie-header-total-unmarked`). Mide el total
+    /// ENTERO: con algo seleccionado la cifra pintada es solo esa parte, que no se mide, y sale sin marca.
+    var totalIsApproximate: Bool = false
 
     // Computed Properties
     private var totalExpense: Double {
@@ -41,6 +46,8 @@ struct CategoriesPieWidget: View {
     }
 
     // Filtered total based on selected categories
+    private var filteredTotalIsApproximate: Bool { selectedCategoryIDs.isEmpty && totalIsApproximate }
+
     private var filteredTotalExpense: Double {
         guard !selectedCategoryIDs.isEmpty else { return totalExpense }
         return categories
@@ -511,7 +518,8 @@ struct CategoriesPieWidget: View {
                             legacyTitle: L10n.WidgetType.categoriesPie,
                             legacyMessage: L10n.Widget.Hint.categoriesPie
                         )
-                    )
+                    ),
+                    isApproximate: totalIsApproximate
                 )
             } else {
                 // Original header without comparison
@@ -534,7 +542,8 @@ struct CategoriesPieWidget: View {
                         AmountText(
                             value: filteredTotalExpense,
                             currencyCode: currencyCode,
-                            font: DS.Typography.headline
+                            font: DS.Typography.headline,
+                            isEstimate: filteredTotalIsApproximate
                         )
                     }
                     Spacer()
@@ -582,15 +591,27 @@ struct CategoriesPieWidget: View {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(L10n.Accessibility.categoryPieChart)
-            .accessibilityValue(safeData.isEmpty ? L10n.Accessibility.noData :
-                L10n.Accessibility.categoriesCount(safeData.count, formattedCurrency(safeData.reduce(0) { $0 + $1.amount })))
+            // V1 de la decisión 26 de 2.3: el total y las partes con su porcentaje («Hogar 63 %…»), no «7 categorías».
+            // Las partes son los trozos que se ven, «Sin categoría» y «Otros» incluidos: suman el total.
+            .accessibilityValue(pieSpokenSummary(safeData))
+            .accessibilityChartDescriptor(pieChartDescriptor(safeData))
         }
     }
 
     // MARK: - Helpers
 
-    private func formattedCurrency(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currencyCode)
+    private var pieAmountFormat: ChartAmountFormat {
+        appPreferences.chartAmountFormat(currencyCode: currencyCode, hidden: amountsHidden)
+    }
+
+    private func pieSpokenSummary(_ data: [PieChartData]) -> String {
+        ChartSpokenSummary.parts(data.map { (name: $0.name, amount: $0.amount) }, format: pieAmountFormat)
+    }
+
+    /// V2 de la decisión 26: un trozo por categoría, para el rotor «Describir gráfica».
+    private func pieChartDescriptor(_ data: [PieChartData]) -> ChartAccessibilityDescriptor {
+        .parts(title: L10n.Accessibility.categoryPieChart, xTitle: L10n.Accessibility.Chart.axisCategory,
+               items: data.map { (name: $0.name, amount: $0.amount) }, format: pieAmountFormat)
     }
 
     private static let percentFormatter: NumberFormatter = {

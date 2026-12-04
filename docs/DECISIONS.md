@@ -2,16 +2,73 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (96 entradas)
+## Índice (153 entradas)
 
-> **No hace falta leer este fichero entero** — son 273 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 370 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-01` [Lote del 1-dic (17:16-18:29): la build 16 es la última de 2.3, «entre todos» en Grupos y lo que pasa](#2026-12-01-lote-del-1-dic-1716-1829-la-build-16-es-la-ltima-de-23-entre-todos-en-grupos-y-lo-que-pasa-a-24)
+- `2026-12-01` [Lote del 1-dic (09:53-09:57): cuarentena con fecha para bloquear, miles en 2.4 y barrido en el iPhon](#2026-12-01-lote-del-1-dic-0953-0957-cuarentena-con-fecha-para-bloquear-miles-en-24-y-barrido-en-el-iphone-14)
+- `2026-11-29` [Todo en Compartido es gratis, Dividir una boleta incluido](#2026-11-29-todo-en-compartido-es-gratis-dividir-una-boleta-incluido)
+- `2026-11-29` [Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA](#2026-11-29-correo-del-banco-gratis-y-sin-lmite-para-todos-con-la-categora-y-la-cuenta-que-propone-la-ia)
+- `2026-11-26` [Lote del 26-nov (17:36-17:56): la persona como grupo de dos en Compartido, y los hallazgos A-D de la](#2026-11-26-lote-del-26-nov-1736-1756-la-persona-como-grupo-de-dos-en-compartido-y-los-hallazgos-a-d-de-la-flota)
+- `2026-11-25` [Lote del 25-nov (07:07-12:33): la build 10 espera los cuatro PR de 2.3, y las tareas chicas de Yala ](#2026-11-25-lote-del-25-nov-0707-1233-la-build-10-espera-los-cuatro-pr-de-23-y-las-tareas-chicas-de-yala-van-en-lotes)
+- `2026-11-25` [Lote del 25-nov (18:25-19:43): los hallazgos del iPhone 14 van en lotes, y Primeros pasos con el mes](#2026-11-25-lote-del-25-nov-1825-1943-los-hallazgos-del-iphone-14-van-en-lotes-y-primeros-pasos-con-el-mes-gratis-y-el-mazo-centrado)
+- `2026-11-24` [Lote del 24-nov (08:47-14:33): la build 8 espera todo lo de 2.3, la Bandeja sin duplicados después d](#2026-11-24-lote-del-24-nov-0847-1433-la-build-8-espera-todo-lo-de-23-la-bandeja-sin-duplicados-despus-de-la-build-y-marketing-en-lenguaje-simple)
+- `2026-11-24` [Lote del 24-nov (17:58-17:59): el arreglo del paso 3 de Gmail a producción con Dan, y la web a Cloud](#2026-11-24-lote-del-24-nov-1758-1759-el-arreglo-del-paso-3-de-gmail-a-produccin-con-dan-y-la-web-a-cloudflare-pasa-a-24)
+- `2026-11-23` [Lote del 23-nov (15:02-15:51): la build 7 espera todo lo de 2.3, y la web a Cloudflare sin desplegar](#2026-11-23-lote-del-23-nov-1502-1551-la-build-7-espera-todo-lo-de-23-y-la-web-a-cloudflare-sin-desplegar)
+- `2026-11-23` [Lote del 23-nov (10:31-11:13): barrido de QA antes de la build 7, en el iPhone 14 real](#2026-11-23-lote-del-23-nov-1031-1113-barrido-de-qa-antes-de-la-build-7-en-el-iphone-14-real)
+- `2026-11-23` [«Conecta tu IA»: opción C, gratis, listar y desconectar desde la app, y desconectar como al reconect](#2026-11-23-conecta-tu-ia-opcin-c-gratis-listar-y-desconectar-desde-la-app-y-desconectar-como-al-reconectar)
+- `2026-11-23` [Lote del 23-nov (07:30-09:59): Salud financiera como el Panel, semana 7 de marketing, esquemas de Cl](#2026-11-23-lote-del-23-nov-0730-0959-salud-financiera-como-el-panel-semana-7-de-marketing-esquemas-de-cloudkit-con-dan-e-importar-de-splitwise-ya-hecho)
+- `2026-11-22` [Lote del 22-nov (10:01-10:03): conector completo, campo de reglas de captura antes de la build, «Est](#2026-11-22-lote-del-22-nov-1001-1003-conector-completo-campo-de-reglas-de-captura-antes-de-la-build-esto-le-opcin-a-correos-de-seguridad-apagados-y-la-causa-de-las-tandas-5-y-6)
+- `2026-11-22` [Lote del 22-nov (15:05): despliegue del límite de tarjeta a producción, comercios en común con lo re](#2026-11-22-lote-del-22-nov-1505-despliegue-del-lmite-de-tarjeta-a-produccin-comercios-en-comn-con-lo-recomendado-y-uso-de-lnea-en-tarjetas-con-dos-monedas)
+- `2026-11-22` [El conector de Claude sale a producción con Dan, y su SQL cambia solo el id del conector en el hook ](#2026-11-22-el-conector-de-claude-sale-a-produccin-con-dan-y-su-sql-cambia-solo-el-id-del-conector-en-el-hook-de-yala-web)
+- `2026-11-22` [Yala IA ampliada al 100 % en producción, conector de pruebas en mcp-staging.yala-app.pe y Face ID en](#2026-11-22-yala-ia-ampliada-al-100--en-produccin-conector-de-pruebas-en-mcp-stagingyala-apppe-y-face-id-en-la-app-publicada)
+- `2026-11-22` [Límite de la tarjeta como campo sincronizado: «uso de línea» en la hoja de cuenta](#2026-11-22-lmite-de-la-tarjeta-como-campo-sincronizado-uso-de-lnea-en-la-hoja-de-cuenta)
+- `2026-11-22` [Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, u](#2026-11-22-lote-del-21-y-22-nov-consolas-confirmadas-la-sesin-de-las-reglas-de-captura-pausada-y-retomada-uso-de-lnea-con-campo-propio-editor-de-la-bandeja-botones-del-toolbar-en-primary-y-la-hoja-esto-le)
+- `2026-11-21` [Lote del 21-nov (mañana): CI más rápido, logos en «Elige los pagos», «Reusar» con gastos de grupo, a](#2026-11-21-lote-del-21-nov-maana-ci-ms-rpido-logos-en-elige-los-pagos-reusar-con-gastos-de-grupo-asistente-de-pago-planificado-completo-auditora-de-decisiones-y-consolas-resueltas)
+- `2026-11-21` [Pago planificado compartido: quién paga se elige al registrar, no se guarda](#2026-11-21-pago-planificado-compartido-quin-paga-se-elige-al-registrar-no-se-guarda)
+- `2026-11-21` [Lote del 21-nov (madrugada): favoritos de Nuevo registro, auditoría de decisiones, iCloud del flujo ](#2026-11-21-lote-del-21-nov-madrugada-favoritos-de-nuevo-registro-auditora-de-decisiones-icloud-del-flujo-de-caja-privacidad-web-con-sentry-github-en-sentry-nombres-de-cuentas-a-yala-ia-y-salud-financiera)
+- `2026-11-20` [Lote del 20-nov (mañana): Primeros pasos, Nuevo registro, Registros, flujo de caja, Comparativa y Es](#2026-11-20-lote-del-20-nov-maana-primeros-pasos-nuevo-registro-registros-flujo-de-caja-comparativa-y-estadsticas)
+- `2026-11-20` [Nuevo registro: hoja B1 con la fila de abajo en una línea, éxito minimalista y sugerencias que ponen](#2026-11-20-nuevo-registro-hoja-b1-con-la-fila-de-abajo-en-una-lnea-xito-minimalista-y-sugerencias-que-ponen-cuenta-y-categora)
+- `2026-11-20` [Lote del 20-nov (día): bug de Grupos desde una foto, pulido de Nuevo registro y oferta Pro de Primer](#2026-11-20-lote-del-20-nov-da-bug-de-grupos-desde-una-foto-pulido-de-nuevo-registro-y-oferta-pro-de-primeros-pasos)
+- `2026-11-19` [Flujo de caja: aislados en las líneas por promedio, límites móviles y solo fijos en los meses que vi](#2026-11-19-flujo-de-caja-aislados-en-las-lneas-por-promedio-lmites-mviles-y-solo-fijos-en-los-meses-que-vienen)
+- `2026-11-19` [Flujo de caja: proyección inteligente, con ingresos recurrentes y sin outliers (corrige P6)](#2026-11-19-flujo-de-caja-proyeccin-inteligente-con-ingresos-recurrentes-y-sin-outliers-corrige-p6)
+- `2026-11-19` [Lote del 19-nov (noche): logo propio en pagos planificados, Panel progresivo, «Eliminar mi cuenta» e](#2026-11-19-lote-del-19-nov-noche-logo-propio-en-pagos-planificados-panel-progresivo-eliminar-mi-cuenta-en-icloud-privado-intros-como-historias-y-el-iphone-14-compartido)
+- `2026-11-18` [Avisos del banco sin Gmail: se quita `gmail.readonly` y se sigue con lo que hay](#2026-11-18-avisos-del-banco-sin-gmail-se-quita-gmailreadonly-y-se-sigue-con-lo-que-hay)
+- `2026-11-18` [Verificación de Google: no se paga la evaluación CASA de `gmail.readonly`](#2026-11-18-verificacin-de-google-no-se-paga-la-evaluacin-casa-de-gmailreadonly)
+- `2026-11-18` [Lote del 18-nov (mañana): flujo de caja por subcategoría, logo del comercio solo en Pagos planificad](#2026-11-18-lote-del-18-nov-maana-flujo-de-caja-por-subcategora-logo-del-comercio-solo-en-pagos-planificados-y-yala-web-a-produccin)
+- `2026-11-17` [Verificación: se aplica lo recomendado, pero sin pruebas de interfaz en el CI del PR](#2026-11-17-verificacin-se-aplica-lo-recomendado-pero-sin-pruebas-de-interfaz-en-el-ci-del-pr)
+- `2026-11-17` [Lote del 17-nov (noche): flujo de caja, Comparativa, crear por pasos, Salud financiera, perfil, hoja](#2026-11-17-lote-del-17-nov-noche-flujo-de-caja-comparativa-crear-por-pasos-salud-financiera-perfil-hoja-de-cuenta-y-iphone-duo)
+- `2026-11-17` [Verificación: se aplica todo lo recomendado de la propuesta del 17-nov](#2026-11-17-verificacin-se-aplica-todo-lo-recomendado-de-la-propuesta-del-17-nov)
+- `2026-11-17` [Lote del 17-nov (madrugada): chips en horizontal, nota de salud, historial purgado, Resumen con hora](#2026-11-17-lote-del-17-nov-madrugada-chips-en-horizontal-nota-de-salud-historial-purgado-resumen-con-hora-cachs-y-el-video-de-gmail)
+- `2026-11-17` [Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la ho](#2026-11-17-lote-del-17-nov-tarde-desde-un-registro-yala-web-nuevo-registro-una-vista-por-sesin-y-la-hoja-esto-le)
+- `2026-11-16` [La sesión que arregla los rojos del CI mergea a mano y deja 2.3 en verde](#2026-11-16-la-sesin-que-arregla-los-rojos-del-ci-mergea-a-mano-y-deja-23-en-verde)
+- `2026-11-16` [Yala web como la app: todo lo recomendado de la maqueta, en seis lotes](#2026-11-16-yala-web-como-la-app-todo-lo-recomendado-de-la-maqueta-en-seis-lotes)
+- `2026-11-16` [Yala web se parece lo más posible a Yala en el iPhone](#2026-11-16-yala-web-se-parece-lo-ms-posible-a-yala-en-el-iphone)
+- `2026-11-16` [Lote del 16-nov (tarde): el hero del Panel es el estándar, y los guiados de Yala IA van por subcateg](#2026-11-16-lote-del-16-nov-tarde-el-hero-del-panel-es-el-estndar-y-los-guiados-de-yala-ia-van-por-subcategoras-con-opciones-avanzadas-al-final)
+- `2026-11-16` [Yala web debe parecerse a Yala móvil](#2026-11-16-yala-web-debe-parecerse-a-yala-mvil)
+- `2026-11-16` [Lote del 16-nov: semana de publicaciones de la 2.2, planificación los viernes, préstamos e IA para 2](#2026-11-16-lote-del-16-nov-semana-de-publicaciones-de-la-22-planificacin-los-viernes-prstamos-e-ia-para-24-y-lo-que-entra-en-la-cola)
+- `2026-11-16` [Yala web en producción: Grupos se enciende quitando la condición del gateway](#2026-11-16-yala-web-en-produccin-grupos-se-enciende-quitando-la-condicin-del-gateway)
+- `2026-11-15` [Lote del 15-nov: Yala web sale a producción entera, dominio app.yala-app.pe, 2.3 (1) a TestFlight y ](#2026-11-15-lote-del-15-nov-yala-web-sale-a-produccin-entera-dominio-appyala-apppe-23-1-a-testflight-y-recurrentes-desde-un-registro)
+- `2026-11-15` [Lote del 15-nov (tarde): la IA predice mejor categoría y cuenta, el saldo del Panel sin maqueta prev](#2026-11-15-lote-del-15-nov-tarde-la-ia-predice-mejor-categora-y-cuenta-el-saldo-del-panel-sin-maqueta-previa-y-tarjetas-de-cuentas-personalizables)
+- `2026-11-14` [Yala web: Grupos se escribe desde la web con permiso propio (opción A), y el resto del lote 2 a crit](#2026-11-14-yala-web-grupos-se-escribe-desde-la-web-con-permiso-propio-opcin-a-y-el-resto-del-lote-2-a-criterio-de-frank)
+- `2026-11-14` [Lote del 14-nov (tarde): atajo del banco con las recomendadas, escritura de Grupos de Yala web a pro](#2026-11-14-lote-del-14-nov-tarde-atajo-del-banco-con-las-recomendadas-escritura-de-grupos-de-yala-web-a-produccin-icloud-fuera-del-camino-de-cuenta-y-el-gateway-ms-rpido)
+- `2026-11-14` [Bienvenida: «Entrar con iCloud privado» es la única excepción a la decisión 51 de 2.3](#2026-11-14-bienvenida-entrar-con-icloud-privado-es-la-nica-excepcin-a-la-decisin-51-de-23)
+- `2026-11-14` [Lote del 14-nov: Yala web antes de 3.0, bugs altos del barrido delante y quién despliega a CloudKit](#2026-11-14-lote-del-14-nov-yala-web-antes-de-30-bugs-altos-del-barrido-delante-y-quin-despliega-a-cloudkit)
+- `2026-11-13` [Lote del 13-nov: Grupos pago por confirmar, bienvenida 2.3, encargos que declaran lo que tocan y ord](#2026-11-13-lote-del-13-nov-grupos-pago-por-confirmar-bienvenida-23-encargos-que-declaran-lo-que-tocan-y-orden-de-la-cola)
+- `2026-11-12` [Lote del 11 y 12-nov: cierre de la 2.2, nota de salud, «Activar sin borrar», bienvenida 2.3 y priori](#2026-11-12-lote-del-11-y-12-nov-cierre-de-la-22-nota-de-salud-activar-sin-borrar-bienvenida-23-y-prioridades-de-la-cola)
+- `2026-11-11` [Las propuestas de mejora se entregan como artifact visual, no como Markdown](#2026-11-11-las-propuestas-de-mejora-se-entregan-como-artifact-visual-no-como-markdown)
+- `2026-11-10` [Orden del 10-nov: 2.2 en verde y en TestFlight antes que los lotes de 2.3, que corren de a dos sin d](#2026-11-10-orden-del-10-nov-22-en-verde-y-en-testflight-antes-que-los-lotes-de-23-que-corren-de-a-dos-sin-declarar-el-catlogo-de-textos)
 - `2026-11-10` [Cierre de la 2.2: una sesión deja verde lo abierto y sube la build siguiente, en paralelo con los lo](#2026-11-10-cierre-de-la-22-una-sesin-deja-verde-lo-abierto-y-sube-la-build-siguiente-en-paralelo-con-los-lotes-23)
+- `2026-11-10` [El correo del banco llega a un dominio aparte, yalainbox.com, solo para recibir](#2026-11-10-el-correo-del-banco-llega-a-un-dominio-aparte-yalainboxcom-solo-para-recibir)
 - `2026-11-10` [Entrar con Google o Apple con tu iCloud privado en el teléfono: se deja iCloud aparte (opción B), y ](#2026-11-10-entrar-con-google-o-apple-con-tu-icloud-privado-en-el-telfono-se-deja-icloud-aparte-opcin-b-y-el-lote-del-9-y-10-nov)
-- `2026-11-09` [Entrar con Google o Apple con tu propio iCloud privado: Yala te pregunta (opción C), y Grupos usa un](#2026-11-09-entrar-con-google-o-apple-con-tu-propio-icloud-privado-yala-te-pregunta-opcin-c-y-grupos-usa-una-sola-cuenta-grupos)
 - `2026-11-09` [Verificación de Google de «Conectar Gmail»: se pide con la lectura en el teléfono](#2026-11-09-verificacin-de-google-de-conectar-gmail-se-pide-con-la-lectura-en-el-telfono)
+- `2026-11-09` [Entrar con Google o Apple con tu propio iCloud privado: Yala te pregunta (opción C), y Grupos usa un](#2026-11-09-entrar-con-google-o-apple-con-tu-propio-icloud-privado-yala-te-pregunta-opcin-c-y-grupos-usa-una-sola-cuenta-grupos)
 - `2026-11-09` [La memoria de Frank viaja en el PR de la sesión que la escribió](#2026-11-09-la-memoria-de-frank-viaja-en-el-pr-de-la-sesin-que-la-escribi)
+- `2026-11-06` [IA en la nube: lee todo lo que haga falta, y el permiso lo dice](#2026-11-06-ia-en-la-nube-lee-todo-lo-que-haga-falta-y-el-permiso-lo-dice)
+- `2026-11-05` [Tu IA registra en Yala: el conector deja borradores en la cola común, nunca en la nube de la persona](#2026-11-05-tu-ia-registra-en-yala-el-conector-deja-borradores-en-la-cola-comn-nunca-en-la-nube-de-la-persona)
+- `2026-11-05` [Decisiones de Jürgen del 5-nov — deploys, umbral del 80 %, «en el límite» y el candado de commits](#2026-11-05-decisiones-de-jrgen-del-5-nov--deploys-umbral-del-80--en-el-lmite-y-el-candado-de-commits)
 - `2026-10-21` [Formulario de registro 2.2 — la cuenta viene puesta, guardar no saca del flujo y lo elegido va relle](#2026-10-21-formulario-de-registro-22--la-cuenta-viene-puesta-guardar-no-saca-del-flujo-y-lo-elegido-va-relleno)
 - `2026-10-21` [Roadmap de Yala de 2.2 a 4.0 — por tema y sin fechas](#2026-10-21-roadmap-de-yala-de-22-a-40--por-tema-y-sin-fechas)
 - `2026-10-07` [IA en el plan free — voz y foto son un cupo de prueba de 5 notas y 5 fotos](#2026-10-07-ia-en-el-plan-free--voz-y-foto-son-un-cupo-de-prueba-de-5-notas-y-5-fotos)
@@ -48,15 +105,15 @@
 - `2026-06-14` [Fix doble canal de sync CloudKit en Grupos](#2026-06-14-fix-doble-canal-de-sync-cloudkit-en-grupos)
 - `2026-06-10` [Sesión de cierre pre-release 2.0](#2026-06-10-sesin-de-cierre-pre-release-20)
 - `2026-06-10` [OpenAI API key en Info.plist + PrivacyInfo sin FinancialInfo — diferido consciente a post-2.0](#2026-06-10-openai-api-key-en-infoplist--privacyinfo-sin-financialinfo--diferido-consciente-a-post-20)
-- `2026-06-08` [Fix invite-drop — persistencia de invite pendiente](#2026-06-08-fix-invite-drop--persistencia-de-invite-pendiente)
 - `2026-06-08` [Fix Apple Pay — "No se pudo ejecutar el atajo"](#2026-06-08-fix-apple-pay--no-se-pudo-ejecutar-el-atajo)
+- `2026-06-08` [Fix invite-drop — persistencia de invite pendiente](#2026-06-08-fix-invite-drop--persistencia-de-invite-pendiente)
 - `2026-06-04` [Fix subcategorías duplicadas por re-sync de CloudKit](#2026-06-04-fix-subcategoras-duplicadas-por-re-sync-de-cloudkit)
-- `2026-05-26` [Fix migración shortcutID/Tag.id colapsado V2](#2026-05-26-fix-migracin-shortcutidtagid-colapsado-v2)
 - `2026-05-26` [Auditoría sistémica de patrones UI — 13 commits, épico cerrado](#2026-05-26-auditora-sistmica-de-patrones-ui--13-commits-pico-cerrado)
+- `2026-05-26` [Fix migración shortcutID/Tag.id colapsado V2](#2026-05-26-fix-migracin-shortcutidtagid-colapsado-v2)
 - `2026-05-26` [Refactor V3 unificado del CSV-mirror SSOT (7 commits)](#2026-05-26-refactor-v3-unificado-del-csv-mirror-ssot-7-commits)
 - `2026-05-26` [Refactor robusto del subsistema de routing (F0-F11)](#2026-05-26-refactor-robusto-del-subsistema-de-routing-f0-f11)
-- `2026-05-25` [CSV mirror épico — Budget filters + TransactionItem/InboxDraft tags resilientes a CloudKit lazy hydr](#2026-05-25-csv-mirror-pico--budget-filters--transactioniteminboxdraft-tags-resilientes-a-cloudkit-lazy-hydration)
 - `2026-05-25` [Transfer pair integrity — épico de 6 commits](#2026-05-25-transfer-pair-integrity--pico-de-6-commits)
+- `2026-05-25` [CSV mirror épico — Budget filters + TransactionItem/InboxDraft tags resilientes a CloudKit lazy hydr](#2026-05-25-csv-mirror-pico--budget-filters--transactioniteminboxdraft-tags-resilientes-a-cloudkit-lazy-hydration)
 - `2026-05-22` [Groups — cleanup de TX/drafts huérfanos post soft-delete (FU-02-cleanup)](#2026-05-22-groups--cleanup-de-txdrafts-hurfanos-post-soft-delete-fu-02-cleanup)
 - `2026-05-22` [Groups — Soft-delete de grupo (FU-02, owner-only, gateado por balance=0)](#2026-05-22-groups--soft-delete-de-grupo-fu-02-owner-only-gateado-por-balance0)
 - `2026-05-20` [Onboarding informativo del tab Grupos (3 steps)](#2026-05-20-onboarding-informativo-del-tab-grupos-3-steps)
@@ -69,9 +126,9 @@
 - `2026-05-08` [Yala AI Onboarding — tutorial de 4 pasos post-consent](#2026-05-08-yala-ai-onboarding--tutorial-de-4-pasos-post-consent)
 - `2026-05-08` [Groups Pulido — Sprint Pulido 2 (9 bugs UX) + Sprint Pulido 3 (cierre diferidos)](#2026-05-08-groups-pulido--sprint-pulido-2-9-bugs-ux--sprint-pulido-3-cierre-diferidos)
 - `2026-05-08` [Fix subcategorías vacías en Grupos + FullModeActivation rediseñado](#2026-05-08-fix-subcategoras-vacas-en-grupos--fullmodeactivation-rediseado)
-- `2026-05-07` [Cleanup sistémico de duplicados CloudKit (TODO #10)](#2026-05-07-cleanup-sistmico-de-duplicados-cloudkit-todo-10)
 - `2026-05-07` [A4 v3.2 — Welcome Hero + Chooser fix unificado (Sprint 2/2.1 polish visual)](#2026-05-07-a4-v32--welcome-hero--chooser-fix-unificado-sprint-221-polish-visual)
 - `2026-05-07` [A4 v3.2 — Fix P0 #2 (nudge dormant sin grupos) + #6 (Welcome Hero residual tras reinstall)](#2026-05-07-a4-v32--fix-p0-2-nudge-dormant-sin-grupos--6-welcome-hero-residual-tras-reinstall)
+- `2026-05-07` [Cleanup sistémico de duplicados CloudKit (TODO #10)](#2026-05-07-cleanup-sistmico-de-duplicados-cloudkit-todo-10)
 - `2026-05-06` [A4 — Landing + AASA + Welcome Chooser (cierra Fase A del épico Grupos)](#2026-05-06-a4--landing--aasa--welcome-chooser-cierra-fase-a-del-pico-grupos)
 - `2026-05-05` [A0-Bridge V2.0 — completa items P0+P1 diferidos](#2026-05-05-a0-bridge-v20--completa-items-p0p1-diferidos)
 - `2026-05-05` [Groups Pulido Final — Subset 3 (A6/A7/A8)](#2026-05-05-groups-pulido-final--subset-3-a6a7a8)
@@ -88,8 +145,8 @@
 - `2026-04-24` [PP2-07 polish + Hero rediseñado (cierre épico Panel Polish #2)](#2026-04-24-pp2-07-polish--hero-rediseado-cierre-pico-panel-polish-2)
 - `2026-04-22` [PP2-01 Hero Compacto](#2026-04-22-pp2-01-hero-compacto)
 - `2026-04-22` [PP2-05 tamaño `.small` + pilotos](#2026-04-22-pp2-05-tamao-small--pilotos)
-- `2026-04-22` [Refactor consent/feature AI Insights](#2026-04-22-refactor-consentfeature-ai-insights)
 - `2026-04-22` [PP2-03 Chrome Compacto de Widgets](#2026-04-22-pp2-03-chrome-compacto-de-widgets)
+- `2026-04-22` [Refactor consent/feature AI Insights](#2026-04-22-refactor-consentfeature-ai-insights)
 - `2026-04-21` [Sync Status: Banner Global vs Toolbar Indicator](#2026-04-21-sync-status-banner-global-vs-toolbar-indicator)
 - `2026-04-21` [Sync silencioso por defecto + banner pill global](#2026-04-21-sync-silencioso-por-defecto--banner-pill-global)
 - `2026-04-16` [..04-20] Épico Panel 2.0 (P20-01..P20-11)](#2026-04-1604-20-pico-panel-20-p20-01p20-11)
@@ -122,6 +179,383 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-01] Lote del 1-dic (17:16-18:29): la build 16 es la última de 2.3, «entre todos» en Grupos y lo que pasa a 2.4
+**Contexto:** Decisiones de Jürgen en el chat del 1-dic (17:16 a 18:29, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del lote de bugs del barrido antes de la 2.3 final, que ejecuta solo la de Grupos.
+**Decisión:** (1) **Se aprueban tal como están en las capturas del barrido tres diseños de 2.3**: los logos de suscripción en Pagos planificados, las sugerencias de descripción en Nuevo registro y el medio de pago en Yala IA. (2) **La build 16 es la última antes de producción**: lo importante entra en ella, lo no urgente de 2.3 pasa a 2.4 y no se llega a una build 17. (3) **El gateway ya está desplegado en producción** (Dan, 25 y 30-nov): no queda nada pendiente de Dan en ese despliegue y no se vuelve a pedir. (4) **Grupos «Desde un recibo», opción C**: «entre todos» dicho en la frase o elegido en la revisión es todo el grupo; una línea sin asignar y sin decirlo sigue la regla de los comensales. Entra en el lote de bugs antes de la build 16. (5) **CI de macOS**: un push a 2.3 solo compila y la nocturna corre en 4 tandas, a 0 USD (ya encargado). (6) **Telemetría propia aprobada** con el panel publicado en panel.yala-app.pe; cerrar la app en TelemetryDeck queda aparte. (7) **Para 2.4, el panel de telemetría**: que no cuente staging, que use todo el ancho de la web y que sus gráficas se puedan ver más grandes y detalladas, con etiquetas de datos y tooltips. (8) **Miles con idioma español y región Perú**: se confirma lo recomendado, agrupar desde 4 cifras en toda la app como en los campos, en 2.4 (ratifica el punto 2 del lote de la mañana).
+**Razones:** Las da Jürgen. (2) Cerrar 2.3 sin otra vuelta de TestFlight. (4) «Entre todos» dicho es una instrucción explícita de la persona; sin decirlo, el grupo puede tener miembros que no estuvieron en la mesa.
+**Consecuencias:** (4) Hecho en `ReceiptSplitLine.saysEveryone` (ticket `2026-12-01-lote-bugs-barrido-build-15`). (2) Lo que no entre en la build 16 se planifica en 2.4. (7) y (8) van a la planificación de 2.4.
+**Estado:** Activa
+
+### [2026-12-01] Lote del 1-dic (09:53-09:57): cuarentena con fecha para bloquear, miles en 2.4 y barrido en el iPhone 14
+**Contexto:** Decisiones de Jürgen en el chat del 1-dic (09:53 y 09:57, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del pulido chico del 1-dic, que no las ejecuta.
+**Decisión:** (1) **Cuarentena de pruebas inestables, opción A**: se apuntan con dueño y ticket `PanelVueltaSinRecalcular`, `FotoWidgetPorEtapas` y `GroupsSyncClient`, y la cuarentena pasa a bloquear el **8-dic** si esa semana ningún PR cae por un rescate fuera de la lista; una lista ilegible bloquea. (2) **El formato de miles con idioma español y región Perú se resuelve en 2.4, no en 2.3**, con la regla que recomienda Frank: agrupar desde 4 cifras en toda la app, igual que los campos. (3) **El barrido de QA de Yala se hace en el iPhone 14 conectado por Device MCP**, no en el simulador por defecto; varias pruebas que quedaron para Jürgen el 30-nov se podían hacer solas, así que el barrido las cierra por su cuenta y le deja solo lo que de verdad exige a una persona.
+**Razones:** Las da Jürgen. (1) Una semana sin rescates fuera de lista prueba que la lista basta para bloquear. (3) El iPhone real ve lo que el simulador no, y el tiempo de Jürgen se gasta solo donde hace falta una persona.
+**Consecuencias:** (1) La card de cuándo pasa a bloquear la cuarentena queda resuelta con esta fecha. (2) La regla de miles va a la planificación de 2.4. (3) `/barrido-qa` usa el iPhone 14 por defecto; amplía la del 23-nov, que lo pedía solo para el recorrido de iPhone.
+**Estado:** Activa
+
+### [2026-11-29] Todo en Compartido es gratis, Dividir una boleta incluido
+**Contexto:** Decisión de Jürgen en el chat del 29-nov (14:07, Lima), capturada por el bot dueño (ADR-082 de casa), al encolar los pendientes de Compartido estándar. La registra la sesión del pulido chico de 2.3, en la Mini.
+**Decisión:** Nada de Compartido va detrás de Pro: el botón «Compartido», la hoja Grupo | Persona, los grupos y las personas, y Dividir una boleta con sus tres entradas (lectura de foto, dictado por voz con IA y texto).
+**Razones:** No las dio. Va en la línea del correo del banco del mismo día (dar más sin barrera) y de «Grupos es el gancho».
+**Consecuencias:** Una función nueva de Compartido no lleva puerta Pro. El pulido chico de 2.3 la respeta: el botón de la lista de varios borradores no pide Pro. Lo vigente al registrarla: el cupo diario de recibos del gateway sigue siendo 5 al día en Free y 50 en Pro (cubo `receipt`), y al agotarse la app ofrece «Ver Yala Pro» (`DividirBoletaFlowView`, `onSeePro`). Si «nada detrás de Pro» incluye quitar esa diferencia de cupo o esa oferta, es trabajo aparte y está pendiente de que Jürgen lo confirme.
+**Estado:** Activa
+
+### [2026-11-29] Correo del banco gratis y sin límite para todos, con la categoría y la cuenta que propone la IA
+**Contexto:** Decisión de Jürgen en el chat del 29-nov (00:02, Lima), capturada por el bot dueño (ADR-082 de casa), a raíz de su bug del mismo día: siendo Pro, Correo del banco le decía que había gastado sus correos de prueba y 10 avisos se quedaron sin leer. La registra la sesión «Correo del banco gratis y Pro no reconocido».
+**Decisión:** El correo del banco (reenvío de avisos a la Bandeja) es **gratis y sin cupo para todos**, incluida la categoría y la cuenta que propone la IA en la misma lectura. Criterio de precios: dar más sin barreras de entrada frente a la competencia y cobrar en Pro solo lo que tiene costo alto (Apunta hablando, Apunta con una foto, Pregúntale a Yala IA, que siguen en Pro).
+**Razones:** Leer un aviso cuesta muy poco, hay muchos competidores y conviene que el usuario se quede antes de pedirle que pague.
+**Consecuencias:** El gateway ya no mira Pro ni cupo en el correo (`gateway/src/mail/email.ts`) y manda los cuatro campos del cupo fijos para las builds viejas (`LEGACY_COMPAT_QUOTA` en `routes.ts`); la migración `0008_correo_banco_gratis.sql` soltó el «visto» de los 10 avisos sin leer para que un reenvío se lea; la app quitó el cupo y «Ver Yala Pro» de esa pantalla. Ticket `tickets/done/2026-11-29-correo-banco-gratis-y-pro-no-reconocido.md`; los textos del cupo se borran en `tickets/backlog/2026-11-29-textos-sin-uso-cupo-correo-banco.md`. Una función nueva que no cueste casi nada no se pone tras Pro sin preguntarlo.
+**Estado:** Activa
+
+### [2026-11-26] Lote del 26-nov (17:36-17:56): la persona como grupo de dos en Compartido, y los hallazgos A-D de la flota
+**Contexto:** Decisiones de Jürgen en el chat del 26-nov (17:36 y 17:56, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del lote 2 de Compartido (detalle de persona), en la Mini.
+**Decisión:** (1) En Compartido (2.3) una persona se modela como un **grupo de dos** con una propiedad local en el almacén de Grupos (`SplitGroup.isPerson`), la columna `split_groups.is_person` en el manifiesto de Grupos v4 y su migración SQL aplicada en staging; producción, sin tocar. (2) Los cinco hallazgos de la flota pasan a Rob (A); se encola la deuda del gate y de la documentación de 2.3 (B); se crean cards y se encola la actualización de todos los tutoriales y la verificación y arreglo del Flujo de caja (C); y se retira el worktree de TestFlight 2.3.1 de la Max revisando el de Novedades 2.3 (D).
+**Razones:** No las dio.
+**Consecuencias:** (1) Lo construyó el lote 1 de Compartido (la marca, el manifiesto v4, la migración en staging y el guard del gateway) y lo usa el lote 2: el detalle de persona junta los grupos de la persona y nombra «Sin grupo» al grupo de dos. Ninguna regla de código nueva: la de la marca vive en `.claude/rules/swiftdata-cloudkit.md`. (2) Son órdenes de flota y de cola, no de este repo: no cambian código ni reglas de Yala.
+**Estado:** Activa
+
+### [2026-11-25] Lote del 25-nov (18:25-19:43): los hallazgos del iPhone 14 van en lotes, y Primeros pasos con el mes gratis y el mazo centrado
+**Contexto:** Decisiones de Jürgen en el chat del 25-nov (18:25, 18:48 y 19:43, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del lote 2 (guías y avisos que señalan donde deben), en la Max, donde `decisiones.py` no está: el lote no queda marcado como incorporado.
+**Decisión:** (1) Los hallazgos de la observación en vivo del iPhone 14 del 25-nov se encolan **en lotes** (primero, que cada paso cuente bien; segundo, guías y avisos; tercero, textos). (2) Se encola una sesión de **maquetas** para el diseño de Primeros pasos (oferta Pro y mazo centrado), sin construir. (3) Primeros pasos: oferta Pro **opción C** (el mes gratis dentro de «¡Primeros pasos completos!») y mazo **opción B** (centrado en el paso 1, con el saludo «Hola, <nombre>»).
+**Razones:** No las dio.
+**Consecuencias:** (1) y (2) son órdenes de cola, ya cumplidas (lote 1 mergeado; lote 2, este; maquetas, mergeadas). (3) espera su encargo de construcción: ningún código lo implementa todavía.
+**Estado:** Activa
+
+### [2026-11-25] Lote del 25-nov (07:07-12:33): la build 10 espera los cuatro PR de 2.3, y las tareas chicas de Yala van en lotes
+**Contexto:** Decisiones de Jürgen en el chat del 25-nov (07:07, 07:26 y 12:33, Lima); las dos primeras, capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que subió la build 10.
+**Decisión:** (1) La build 10 de TestFlight de 2.3 **espera a que entren los cuatro PR abiertos** (build 9, bugs de cuenta, «Esto leí» y Estadísticas) y sube sobre 2.3 al día; no se le pregunta si sube sin ellos. (2) Se conserva la del 19-nov: las tareas chicas de Yala se juntan en lotes por sesión (un PR, un cierre), sin una sesión por tarea chica. (3) El reporte de bugs de cuenta de las 07:07 (Vaciar datos deja la nube sin sesión con cambios pendientes y el esqueleto pegado; falta «Eliminar cuenta» en Ajustes) no es una decisión: lo resolvió el PR de bugs de cuenta, que entró en la build 10.
+**Razones:** (1) Los arreglos de cuenta son lo que Jürgen prueba en la bienvenida; las otras dos, no las dio.
+**Consecuencias:** La build 10 esperó unas tres horas a que los tres PR de la app pasaran su CI (cada merge reiniciaba el CI de los otros). Ninguna regla de código cambia.
+**Estado:** Activa
+
+### [2026-11-24] Lote del 24-nov (17:58-17:59): el arreglo del paso 3 de Gmail a producción con Dan, y la web a Cloudflare pasa a 2.4
+**Contexto:** Decisiones de Jürgen en el chat del 24-nov (17:58 y 17:59, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del emparejador entre fuentes de la Bandeja.
+**Decisión:** (1) Se aprueba desplegar en producción el arreglo del paso 3 de Gmail del correo del banco (la migración 0006 y el Worker del gateway) cuando su PR esté mergeado; lo despliega Dan. (2) La mudanza de la web yala-app.pe de Vercel a Cloudflare Workers, con la configuración ya en 2.3 y sin desplegar, **no se hace ahora**: es la primera tarea de 2.4, apenas se despliegue 2.3. La configuración de Cloudflare se queda guardada en 2.3.
+**Razones:** No las dio. (2) es coherente con que 2.3 se cierre sin cambiar dónde vive la web publicada.
+**Consecuencias:** (1) es un permiso de despliegue para Dan, no cambia el código. (2) Nadie despliega la web a Cloudflare ni toca el DNS antes de publicar 2.3.
+**Estado:** Activa
+
+### [2026-11-24] Lote del 24-nov (08:47-14:33): la build 8 espera todo lo de 2.3, la Bandeja sin duplicados después de la build y marketing en lenguaje simple
+**Contexto:** Decisiones de Jürgen en el chat del 24-nov (08:47 a 14:33, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que subió la build 8.
+**Decisión:** (1) La build 8 de TestFlight de 2.3 **espera a que entre todo lo desarrollado en 2.3** y sube completa, igual que la 7. (2) Bandeja sin duplicados entre fuentes: se aprueba todo lo recomendado en la propuesta (opción B, un pendiente por consumo; unir solo con coincidencia fuerte y «Separar» a un toque; manda el importe del banco; un planificado de monto fijo con cargo distinto pregunta; la IA puede leer pendientes con las columnas de Yala web, sin el texto original; lote 0 en 2.3; grupos y cuentas compartidas fuera de esta tanda). (3) Los lotes 1 a 4 de la Bandeja sin duplicados (emparejador, unir al llegar, fila con fuentes, casar con planificados) entran en 2.3 **después** de la subida de la build 8, no en 2.4. (4) Desde la semana 7, todas las publicaciones de Yala (captions, X, textos en pantalla y voz) van en lenguaje simple, sin términos internos de la app como «Bandeja»; sustituye a la versión de las 08:49, que lo decía solo de los textos de marketing. (5) Los videos de los conectores de IA de la 2.3 (uno por conector, con el personaje de cada IA) son prioridad de la próxima semana; todavía no se piden.
+**Razones:** Las da Jürgen: la build es para revisar todo lo de la 2.3; la Bandeja sin duplicados no frena la build; quien ve una publicación no conoce los nombres internos de la app.
+**Consecuencias:** La build 8 esperó al PR de «Estadísticas › Resumen: opción B» (su conflicto de índices lo resolvió esta sesión). Los encargos de la Bandeja sin duplicados quedaron en cola detrás de este. Las decisiones (4) y (5) son de marketing (Lola).
+**Estado:** Activa
+
+### [2026-11-23] Lote del 23-nov (15:02-15:51): la build 7 espera todo lo de 2.3, y la web a Cloudflare sin desplegar
+**Contexto:** Decisiones de Jürgen en el chat del 23-nov (15:02 y 15:51, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que subió la build 7.
+**Decisión:** (1) La build 7 de TestFlight de 2.3 **espera a que entre todo lo desarrollado en 2.3**: sin PR de iOS abiertos ni sesiones o encargos de Yala pendientes; un conflicto o un CI rojo se soluciona en vez de subir sin ello. (2) Se autoriza encolar la preparación de la mudanza de la web de Yala (Astro) de Vercel a Cloudflare Workers, en la cuenta de Cloudflare de admin@yala-app.pe, sin desplegar ni tocar el DNS de producción.
+**Razones:** Las da Jürgen: la build es para revisar TODO lo de la 2.3 en su teléfono. La mudanza se prepara sin riesgo para la web publicada.
+**Consecuencias:** La build 7 esperó al PR de «Hacer recurrente» con pantalla de éxito (su conflicto de índices lo resolvió esta sesión) y no al de la web, que solo tocaba `Web/`. La mudanza se preparó y entró en 2.3 el mismo día, sin desplegar.
+**Estado:** Activa
+
+### [2026-11-23] Lote del 23-nov (10:31-11:13): barrido de QA antes de la build 7, en el iPhone 14 real
+**Contexto:** Decisiones de Jürgen en el chat del 23-nov (10:31 y 11:13, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del barrido de QA de la 2.3 antes de la build 7, que es la que las ejecuta.
+**Decisión:** (1) Al terminar las dos sesiones vivas (Salud financiera y Conecta tu IA), un **barrido de QA de la 2.3** y después la **build 7 a TestFlight**, que además actualiza el artifact de novedades de la 2.3 para revisarlo en el iPhone. (2) El recorrido de iPhone del barrido se hace **sí o sí en el iPhone 14 real por Device MCP**; los simuladores quedan para el SE, el iPad y el Duo.
+**Razones:** Las da Jürgen: la build 7 tiene que llevar los arreglos del barrido, y el iPhone real ve lo que el simulador no (teclado, toques del sistema, iCloud).
+**Consecuencias:** El barrido se hizo el mismo día (`docs/qa/barrido-2-3-antes-build-7/`); la subida de la build 7 es el encargo siguiente de la cola. El Duo no se pudo recorrer desde la Mini (su simulador vive en la Max).
+**Estado:** Activa
+
+### [2026-11-23] «Conecta tu IA»: opción C, gratis, listar y desconectar desde la app, y desconectar como al reconectar
+**Contexto:** Diseño en `tickets/qa/2026-11-22-conecta-tu-ia-diseno.md` (maqueta con tres opciones). Jürgen contestó las seis preguntas el 23-nov a las 09:59 (Lima) y una más a las 10:05, en la sesión que lo construyó.
+**Decisión:** (1) opción **C**: casa en Ajustes (fila «Tu IA») y puertas en Primeros pasos y en la Bandeja vacía, con aviso si los datos no están en la cuenta de Yala. (2) **Gratis para todos**, leer y apuntar. (3) Listar y desconectar desde la app **ya**, con un servicio del conector (`GET`/`DELETE /connections`) que solo acepta la sesión de la app. (4) No se guarda «última actividad»: basta el último borrador. (5) Sin página «Listo» en la web: se vuelve directo a la IA. (6) En la Bandeja, **el nombre de la IA** («Claude»), con «Tu IA» solo si no se conoce, y el filtro «De tu IA». (7) «Desconectar» desde la app borra la conexión y sus llaves; la sesión de la nube que llevaba dentro, inservible, la borra el barrido diario, **como al reconectar**.
+**Razones:** Las da Jürgen. La (7): cerrar esa sesión exigiría una salida nueva del conector hacia la nube o una función en la base, para lo mismo que ya hace el barrido.
+**Consecuencias:** Construido en el encargo `2026-11-23-conecta-tu-ia-construir`. El conector de producción necesita el despliegue de Dan (lista en el PR). `/mcp` comprueba además que su conexión siga existiendo, porque el listado de KV va atrasado.
+**Estado:** Activa
+
+### [2026-11-23] Lote del 23-nov (07:30-09:59): Salud financiera como el Panel, semana 7 de marketing, esquemas de CloudKit con Dan e importar de Splitwise ya hecho
+**Contexto:** Decisiones de Jürgen en el chat del 23-nov (07:30-09:59, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de «Conecta tu IA», que no ejecuta ninguna: no son de su encargo.
+**Decisión:** (1) **Hoja de Salud financiera:** las tarjetas con el mismo contraste y espaciado que las del Panel, y los tres selectores de arriba (Presupuestos, Compromisos, Ritmo) pasan a chips que se vean tocables, sin flecha de expandir. (2) **Semana 7 de marketing:** entra el reel con el video de Yape grabado por Jürgen (tramo 16–28 s, datos tapados), con excepción a la regla de no mostrar Yape solo para esa pieza, y dos estáticas de prueba con estilo limpio (fondo claro, una idea por lámina). (3) **Esquemas de CloudKit:** exportar los de producción lo hace Dan directamente, sin sesión de Claude; solo hay sesión si hay cambio de código (sustituye a la de las 09:28). (4) **Importar un grupo desde Splitwise o Tricount** ya está construido y mergeado en 2.3 (PR 1003, 16-nov); no se arma encargo nuevo (sustituye a la de las 09:59 que lo daba por pendiente).
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (1) es un encargo aparte. (2) es de Lola (`marketing/`). (3) y (4) no cambian código. El registro del lote con `decisiones.py incorporar-lote` no se pudo correr: el script no está en la Max.
+**Estado:** Activa
+
+### [2026-11-22] Lote del 22-nov (15:05): despliegue del límite de tarjeta a producción, comercios en común con lo recomendado y uso de línea en tarjetas con dos monedas
+**Contexto:** Tres decisiones de Jürgen en el chat del 22-nov a las 15:05 (Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión «Grupos: un guardado que falla no duplica gastos…», que no ejecuta ninguna: no son de su encargo.
+**Decisión:** (1) **OK a Dan para desplegar en producción el límite de tarjeta** del PR 1121: el campo en iCloud Production, la columna en la Nube de Yala y el gateway, en el orden de la entrada «Límite de la tarjeta como campo sincronizado» de este mismo día. (2) **Comercios en común** (histórico compartido de comercios, `docs/propuestas/2026-11-22-historico-comercios/`): todas las opciones recomendadas de la propuesta. (3) **El «uso de línea» también sale en las tarjetas de crédito con dos monedas**: va como encargo nuevo.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (1) lo ejecuta Dan. (2) queda como su propuesta (`tickets/done/2026-11-22-historico-comercios-compartido-propuesta.md`); implementarla es un encargo aparte. (3) es un encargo aparte. El registro del lote con `decisiones.py incorporar-lote` no se pudo correr: el script no está en la Max.
+**Estado:** Activa
+
+### [2026-11-22] Límite de la tarjeta como campo sincronizado: «uso de línea» en la hoja de cuenta
+**Contexto:** Jürgen eligió la opción A para el «uso de línea» de la hoja de una tarjeta (22-nov 06:23, decisión t1874u) y dio GO al encargo a las 06:28. La hoja ya traía la línea lista y oculta sin límite (Novedades 2.3).
+**Decisión:** Campo nuevo `Account.creditLimit` (opcional, en la divisa de la cuenta; vacío, 0 o negativo = sin límite), solo en la principal de una tarjeta de crédito; cambiar el tipo lo borra. Viaja por iCloud (`CD_creditLimit`, DOUBLE, `CD_Account`) y por la Nube de Yala (`accounts.credit_limit`, `numeric(18,4)`, `since: 10`, manifest v10). La hoja dice «X % usado · N disponible de M» solo con límite, día de corte y una divisa. El encargo deja Production a Dan: los dos `.ckdb` de producción no se tocan, el test de paridad lo lleva en `pendingProductionDeploy` y `scripts/asc-preflight.sh` para la subida a TestFlight mientras quede algo ahí.
+**Razones:** Un campo propio da el «% usado» sin pedirle nada al banco, y sincronizado no se pierde entre equipos. La barrera en la subida la pidió el revisor con checklist: sin ella, la paridad dejaba de frenar un build que escribe un campo que Production no tiene.
+**Consecuencias:** Ticket `tickets/qa/2026-11-22-cuenta-limite-tarjeta-campo-sincronizado.md`, con el guion de dos equipos. Antes de la próxima subida de 2.3, Dan despliega `CD_creditLimit` a Production en los dos contenedores (primero al Development vivo, `docs/cloudkit-schema-diff-2.1.md` §3-§6), aplica `qa/cloud/g35_01` en staging y producción y despliega el gateway v10, en ese orden. Una tarjeta con varias divisas no enseña el uso de línea (no se suman divisas): si se quiere, es otro encargo. El lote del 22-nov (10:01-10:03) lo registró la sesión de las tandas 5 y 6, en la entrada de abajo.
+**Estado:** Activa
+
+### [2026-11-22] Lote del 22-nov (10:01-10:03): conector completo, campo de reglas de captura antes de la build, «Esto leí» opción A, correos de seguridad apagados y la causa de las tandas 5 y 6
+**Contexto:** Seis decisiones de Jürgen en el chat del 22-nov, de 10:01 a 10:03 (Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de las tandas 5 y 6 de pruebas de interfaz; solo ejecuta la (4), que es su encargo.
+**Decisión:** (1) **El conector de Claude sale completo**, con «apunta un gasto», no solo de lectura. (2) **Antes de cualquier build 2.3**, Dan crea el campo nuevo de reglas de captura en iCloud Development y Production, agrega la columna en Supabase producción y despliega el gateway (la foto pide el tipo de comercio). (3) **Hoja «Esto leí», opción A · tarjeta B1:** se completa en la tarjeta; «Ver todo» abre el editor B1 en la misma hoja con ‹; la explicación de la cuenta elegida va en una línea; el botón principal no cambia para decir lo que falta. (4) **Revisar la causa** de las tandas 5 y 6 de pruebas de interfaz en rojo en la CI de 2.3. (5) **Los correos de seguridad de Supabase Auth** (`mailer_notifications_*`) se quedan apagados en producción; el conector sale sin ellos (cierra la pregunta de la decisión del conector de arriba). (6) **GO para encolar** la construcción de «Esto leí» con la opción A y una sesión de propuesta visual del histórico compartido de comercios (solo comercio→categoría, anónimo, con umbral de varios usuarios, sin montos ni cuentas; lo del usuario manda; política de privacidad), sin construir.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (1), (2), (3) y (6) son encargos aparte. (4): la causa era de las pruebas (tocaban con la pantalla en movimiento y esperaban 5 s en un runner donde cada lectura cuesta 1-3 s), no de la app; la tanda 6 cayó por el runner. Ticket `tickets/done/2026-11-22-pruebas-interfaz-tandas-5-6-rojo.md`.
+**Estado:** Activa
+
+### [2026-11-22] El conector de Claude sale a producción con Dan, y su SQL cambia solo el id del conector en el hook de Yala web
+**Contexto:** Tres decisiones de Jürgen del 22-nov (Lima), capturadas por el bot dueño: 08:49 autoriza que Dan despliegue el conector MCP en producción (mcp.yala-app.pe) con `mcp/RUNBOOK-produccion.md`; 08:51 Dan lo despliega ya, con Google probado, y Jürgen prueba el login con Apple en producción al conectarse; 09:15 autoriza una sesión que ponga al día la guía y el SQL antes del despliegue. Dan se había frenado porque el runbook era anterior a Yala web (16-nov).
+**Decisión:** (1) Dan despliega; Jürgen prueba Apple. (2) El SQL de producción ya no son los `mcp0_0*`: `mcp/scripts/sql-conector-produccion.py` cambia solo el id del conector (hoy el uuid nulo) en el hook que corre, y añade su barrido; cada uno con guardas y marcha atrás. (3) `site_url` pasa a `https://mcp.yala-app.pe` (Supabase lo usa para la pantalla de permiso de cualquier cliente; la web no lo mira). (4) Variante recomendada: completa (gateway desde 2.3 con la migración 0004, y después el conector con su herramienta de escritura); la de solo lectura queda como plan B y la elige Jürgen si quiere.
+**Razones:** Reaplicar los `mcp0_0*` abortaría y, si pasara, la web perdería `yala_web`. El «después» es byte a byte el hook de staging, con el que su web entra a diario.
+**Consecuencias:** Ticket `tickets/done/2026-11-22-conector-mcp-runbook-produccion-al-dia.md`; artifact https://claude.ai/artifact/3m5SxX9tBpiVWVambRwUeZ. Pendiente de Jürgen: variante completa o solo lectura, y los avisos por correo de cambios en la cuenta.
+**Estado:** Activa
+
+### [2026-11-22] Lote del 21 y 22-nov: consolas confirmadas, la sesión de las reglas de captura pausada y retomada, uso de línea con campo propio, editor de la Bandeja, botones del toolbar en primary y la hoja «Esto leí»
+**Contexto:** Doce decisiones de Jürgen en el chat del 21-nov (09:56 a 21:50) y del 22-nov (06:23 a 06:42, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la continuación de «Cuenta sola al leer, parte 2»; solo ejecuta la (8), que es su encargo.
+**Decisión:** (1) **Flujo de caja en iCloud:** los 4 campos de límites están desplegados en los dos contenedores (Dan, 21-nov). (2) **Sentry:** GitHub App solo en el repo Yala y code mapping a 2.3, verificado por Dan. (3) **Política de privacidad web con Sentry:** aprobada y publicada sobre 1.0 en seis idiomas. (4) **«Ajusta el límite a lo real»** deja el límite propuesto escrito en el editor (hecho, 21-nov). Las cuatro no se vuelven a pedir. (5) **Nombres de las cuentas a Yala IA también con iCloud:** decidido, con OK de producción de Yala IA del 21-nov 08:39; no se vuelve a pedir. (6) 11:39 · La sesión de las reglas de captura, parada por el límite semanal de Claude, **se deja sin comprar créditos**. (7) 21:48 · Esa sesión **se cierra sin commit** para liberar sus ficheros; su trabajo queda en su worktree y en un patch de respaldo. (8) 22-nov 06:42 · **Se retoma en la Mini** (cuenta nueva de Claude) desde ese trabajo, resolviendo los conflictos con 2.3. (9) 06:23 · **Uso de línea de la hoja de cuenta (Novedades 2.3), opción A:** el límite de la tarjeta se guarda en un campo nuevo sincronizado, en un encargo aparte, y Dan despliega el esquema de iCloud de producción; el PR de Novedades 2.3 entra con esa opción. (10) 06:31 · **Editar gasto de la Bandeja:** «Guardar y hacer recurrente» pasa al menú «…»; «Convertir a gasto compartido» se sustituye por un chip de grupo en la fila de chips de abajo (con fecha, cuenta y #); abajo quedan solo «Dejar para después» y «Guardar». (11) 06:32 · **Botones con texto del toolbar** (como «Editar» de la hoja de cuenta) en color primary, no índigo, en toda la app. (12) 06:38 · **La hoja «Esto leí»** (tras leer foto o voz) se rediseña: primero una sesión de propuestas visuales (2-3 maquetas comparables, completar desde ahí y abrir el registro completo), primera en la cola.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (9), (10), (11) y (12) necesitan su encargo. (1) a (5) cierran pendientes de consolas y de auditoría. (8) es el PR de las reglas de captura.
+**Estado:** Activa
+
+### [2026-11-22] Yala IA ampliada al 100 % en producción, conector de pruebas en mcp-staging.yala-app.pe y Face ID en la app publicada
+**Contexto:** Decisiones 14, 42, 51 y 64 de la auditoría del 21-nov, con OK de producción de Jürgen (21-nov 08:39). Producción corría un parche sin commit (versión `86849564`), así que desplegar desde una rama le habría cambiado el código.
+**Decisión:** (1) `AI_CLOUD_EXPLORE_ROLLOUT_PERCENT` de producción sube 1 → 10 → 50 → 100 cambiando solo la variable sobre la versión que corre (API de ajustes del Worker, bindings heredados); el fichero dice 100 para que un despliegue hecho por otro motivo no la apague. Marcha atrás: la misma llamada con 0, probada en staging. (2) `mcp.yala-app.pe` queda reservado para el conector de producción; el de pruebas pasa a `mcp-staging.yala-app.pe` (declarado en `mcp/wrangler.toml`). El alta en Supabase de producción y el despliegue los hace Dan con `mcp/RUNBOOK-produccion.md`. (3) «Navegadores conectados» deja de ser solo de Yala Dev: la app de producción habla con `app.yala-app.pe`, y Debug y Release declaran `NSFaceIDUsageDescription`.
+**Razones:** Cambiar solo la variable deja el código intacto (huella del script idéntica antes y después). Sin la clave de Face ID, iOS cierra la app al vincular un navegador.
+**Consecuencias:** `gateway/RUNBOOK.md` («Yala IA ampliada») tiene la marcha atrás. Volver a enganchar `mcp.yala-app.pe` al Worker de staging rompería el despliegue de producción del conector. Ticket: `tickets/qa/2026-11-21-ia-ampliada-produccion-navegadores-publicada.md`.
+**Estado:** Activa
+
+### [2026-11-21] Pago planificado compartido: quién paga se elige al registrar, no se guarda
+**Contexto:** El encargo de «Reusar» con gastos de grupo y el asistente completo pedía copiar y preguntar «quién paga». Un pago planificado compartido guarda grupo, moneda y reparto, pero no tiene campo de pagador: al registrarlo desde la Bandeja se abre el gasto de grupo con «Pagado por: tú».
+**Decisión:** Opción A de Jürgen (21-nov, t1872u): no se añade el campo. «Reusar» y el asistente copian o preguntan grupo, moneda y reparto; quién paga se sigue eligiendo al registrar cada pago desde la Bandeja (tú por defecto). En el formulario, «¿Es un gasto compartido?» sale de «Más opciones» a su propia caja con Grupo, Moneda y División debajo; el asistente pregunta lo compartido tras el monto y añade «¿Algo más?» antes del resumen.
+**Razones:** Un campo nuevo exigía desplegar el esquema de iCloud en los dos contenedores y una migración de Supabase antes de publicar; sin ese despliegue, la subida de pagos planificados a iCloud fallaría en producción.
+**Consecuencias:** Implementado en el PR del encargo (`tickets/done/2026-11-21-reusar-registro-gastos-de-grupo.md`). Si un día se quiere guardar el pagador, es un campo nuevo del contenedor personal (`swiftdata-cloudkit.md`, «Schema del container PERSONAL») y una columna con `since` en el manifest.
+**Estado:** Activa
+
+### [2026-11-21] Lote del 21-nov (mañana): CI más rápido, logos en «Elige los pagos», «Reusar» con gastos de grupo, asistente de pago planificado completo, auditoría de decisiones y consolas resueltas
+**Contexto:** Seis decisiones de Jürgen en el chat del 21-nov (07:13 a 08:41, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del CI más rápido; solo ejecuta la (4), que es su encargo. Tres llegaron cortadas en la captura; se copian tal como llegaron.
+**Decisión:** (1) 07:13 · **Flujo de caja, límite por pagos planificados, hoja «Elige los pagos»:** los pagos sin logo muestran el ícono de su subcategoría, como en el resto de la app, nunca el espacio vacío. (2) 07:18 · **Pagos planificados, «Reusar» (Elige un registro):** también acepta gastos de grupo y los crea como pago planificado compartido de ese grupo; se prueba a fondo que «Reusar» funcione como se espera. (3) 07:21 · **Asistente de Nuevo pago planificado completo:** pregunta si es gasto compartido (solo si hay grupos activos, con grupo, moneda y división) y cubre las opciones avanzadas; en el formulario, activar «¿Es un gasto compartido?» no deja campos obligatorios escondidos arriba sin que se note; el flujo de pago planificado compartido debe funcionar com[…] (cortado en la captura). (4) 08:36 · **CI de Yala:** se implementan las 7 propuestas de la auditoría de tiempos a 0 USD: caché de compilación entre runs, nocturna a hora fija de madrugada, simulador durante el build y context-based en paralelo, pure-logic en 3 tandas con job final `tests`, `coverage-index` en paralelo, card por test de más de 20 s y tope de 10 min en `changes` y `coverage-index`. Los pendientes Alta/Media de la[…] (cortado). (5) 08:39 · Jürgen reconfirma encargar los pendientes de la auditoría de decisiones contra 2.3: Alta (navegadores conectados en la app publicada, congelamiento al guardar con la nube YALA-IOS-A, Novedades 2.3 completas con el anuncio del iPhone Duo, encender Yala IA ampliada en producción y el conector en mcp.yala-app.pe con OK de producción) y Media (Panel de llegada solo con Primeros pasos y uso de lí[…] (cortado). (6) 08:41 · **Consolas de Yala resueltas al 21-nov** (verificado por Dan): CloudKit Production con los 4 campos del Flujo de caja en ambos contenedores y el logo propio de pagos planificados desplegado; migración Supabase g33_01 en staging y producción; Worker v8 en staging y producción; Sentry con la GitHub App en jur211296/Yala y code mapping a 2.3. No vuelve a pedirse; las auditorías de decisiones futuras deben tratar las decisione[…] (cortado).
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (4) hecha en el PR del CI más rápido (`tickets/done/2026-11-21-ci-yala-mas-rapido.md`, resultados en `docs/auditorias/2026-11-21-ci-tiempos.md`). Cambio de método que dura: la nocturna la lanza `nocturna-vigilante.yml` a las 21:17 de Lima y no se espera al cron de GitHub (`.claude/rules/ci-qa.md`). (1), (2), (3) y (5) necesitan su encargo. (6) es estado de operación: ya no se piden esos despliegues.
+**Estado:** Activa
+
+### [2026-11-21] Lote del 21-nov (madrugada): favoritos de Nuevo registro, auditoría de decisiones, iCloud del flujo de caja, privacidad web con Sentry, GitHub en Sentry, nombres de cuentas a Yala IA y Salud financiera
+**Contexto:** Siete decisiones de Jürgen en el chat del 21-nov (05:47 a 05:55, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de la política de privacidad web; solo ejecuta la (4), que es su encargo.
+**Decisión:** (1) 05:47 · **Fila de Favoritos del Nuevo registro** (hoja B1 y pantallas que la usan): «Ver todos ›» a la altura del rótulo Favoritos, a la derecha; los favoritos van como chips completos (icono y nombre) mientras quepan en el ancho, y solo cuando no caben pasan a bolitas de solo icono; la fila va centrada. Sustituye a la del 20-nov 09:55. (2) 05:53 · **Auditoría de decisiones contra 2.3:** una sesión compara cada decisión capturada desde el 1-nov con el código de 2.3 y entrega un artifact en tres grupos (implementada, en encargo encolado, sin encargo); lo sin encargo se le propone a Jürgen. (3) 05:55 · **iCloud del Flujo de caja:** Dan despliega los 4 campos de la línea del flujo de caja (Development y luego Production, en los dos contenedores) y aplica la migración g33_01 y el Worker v8 del Modo Nube (staging y luego producción); si hace falta, con una sesión. (4) 05:55 · **Política de privacidad web:** aprobado el texto que reconoce Sentry como reporte de fallos, publicado sobre 1.0 en los seis idiomas. (5) 05:55 · **GitHub en Sentry** (solo el repo Yala, Code Mappings de yala-ios en la raíz, rama 2.3): lo hace Dan, siempre que no tenga costo. (6) 05:55 · **Nombres de las cuentas a Yala IA** también con los datos en iCloud: se actualiza el permiso de foto en los 16 idiomas, y OK para desplegar el gateway de producción con los dos campos nuevos. (7) 05:55 · **Salud financiera, «Ajusta el límite a lo real»:** lo recomendado del artifact NSHQrmUnnuyfN7a6WbzEDr.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (4) hecha en esta sesión: un PR contra 1.0 y el mismo cambio en 2.3. (1), (2), (6) y (7) necesitan su encargo. (3) y (5) son operación de Dan.
+**Estado:** Activa
+
+### [2026-11-20] Lote del 20-nov (día): bug de Grupos desde una foto, pulido de Nuevo registro y oferta Pro de Primeros pasos
+**Contexto:** Seis decisiones de Jürgen en el chat del 20-nov (09:43 a 13:25, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de fluidez de Flujo de caja y Comparativa; no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) 09:43 · **Bug:** al convertir a gasto compartido una transacción leída de una imagen y registrarla en Grupos, queda marcada como registrada en la pantalla de lo leído, y esa pantalla se cierra sola si era la única. La semana 6 de marketing se queda en su puesto; Jürgen la prioriza si ve riesgo. (2) 09:53 · **Pulido del Nuevo registro B1:** sin el texto «Ahora en dólares…» bajo el monto, el tipo de cambio en cápsula de cristal, y el título «Nuevo gasto» y el botón «…» en `primary`, no en índigo; va en un lote aparte de la sesión de B1. (3) 09:55 · **Favoritos del Nuevo registro:** «Ver todos» en la misma línea que el rótulo Favoritos; con pocos favoritos se muestran ampliados hasta llenar la fila; si se llena, pasan a bolitas, posiblemente centradas; va en el mismo lote de pulido. (4) 12:28 · La hoja de oferta de prueba Pro al final de Primeros pasos (`SetupCompleteTrialOfferSheet`) se siente pobre: debe mostrar más beneficios de Pro y un enlace para verlos todos. (5) 12:30 · Esa oferta va primero con maquetas (primera en la cola, por ser maqueta) y luego se implementa la opción elegida. (6) 13:25 · De las maquetas «Oferta Pro: más beneficios», Jürgen eligió la opción A recomendada: cuatro bloques de beneficios y la página «Qué incluye Yala Pro» dentro de la hoja.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (1) necesita su encargo de bug. (2) y (3) van juntas en el lote de pulido del Nuevo registro. (4) a (6): la implementación de la opción A de la oferta Pro necesita su encargo.
+**Estado:** Activa
+
+### [2026-11-20] Lote del 20-nov (mañana): Primeros pasos, Nuevo registro, Registros, flujo de caja, Comparativa y Estadísticas
+**Contexto:** Trece decisiones que Jürgen tomó en el chat el 20-nov (06:05 a 06:55, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del pulido de Primeros pasos; no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) **Primeros pasos:** opción B en los cuatro temas de las maquetas (paso 7, hoja de los 7 pasos, coach tips de Ajustes y Pro, oferta de un mes); se encola la implementación. (2) **Worker de producción:** se deja la versión nueva que desplegó la sesión del logo propio (manifest), sin revertir. (3) **CloudKit Production:** los campos `CD_customLogoData`, `CD_customLogoData_ckAsset` y `CD_customLogoRef` los despliega Dan por consola. (4) **Nuevo registro:** B1 con pantalla de éxito minimalista. Los chips de abajo van siempre en una fila: etiquetas como «#2» y, si no alcanza, se trunca el nombre de la cuenta. En transferencias, la fecha va donde estaría la categoría y la fila de chips queda para las dos cuentas, también en una fila. Éxito: descripción suelta bajo el monto y campos en orden fecha, cuenta, subcategoría, naturaleza y etiqueta si tiene. (5) **Sentry 2.3 (4):** se encolan los cuelgues nuevos (aplicar cambios de la nube, leer fecha y pago planificado de los registros, agrupar Registros por mes y el congelamiento de varios segundos que volvió). (6) **Sugerencias de descripción:** al elegir una, si esos consumos tuvieron la misma cuenta y la misma subcategoría o etiqueta, también se asignan. (7) **Registros:** se quita la barra de búsqueda de arriba (en Estadísticas › Registros y en Registros); la pestaña «Buscar» ya lo hace. (8) **Flujo de caja fluido:** sin rebote arriba, sin lentitud de la página ni al ir a otras páginas con filtros; sesión propia. (9) **Límite de una línea del flujo de caja:** podrá depender de uno o varios pagos planificados (más un extra opcional) y recalcularse al cambiar, y ponerse en otra moneda convertida con el tipo de cambio, enseñando el original y avisando la conversión. Primero maquetas. (10) **Comparativa:** el mismo arreglo de rebote y lentitud, en la sesión de (8). (11) **Comparativa:** chip de variación con color por fila (subió o bajó), reusando el de Estadísticas, en la misma sesión. (12) **Hero de Estadísticas:** fuera «Te queda»; todos dicen «Tu dinero hoy» (la cifra del Panel; «al cierre» en períodos cerrados), con solo el número grande, su título e ingresos y gastos con flechas, sin rótulos ni la línea de registros o categorías. (13) **Distribución:** su hero se iguala al de las demás pestañas.
+**Razones:** Las da Jürgen al revisar las maquetas de Primeros pasos, Nuevo registro, Registros, el flujo de caja, Comparativa y Estadísticas.
+**Consecuencias:** (1), (4), (6), (7), (8) a (13) necesitan su encargo. (2) y (3) son operación, no código. (5) va a la cola de Sentry.
+**Estado:** Activa
+
+### [2026-11-20] Nuevo registro: hoja B1 con la fila de abajo en una línea, éxito minimalista y sugerencias que ponen cuenta y categoría
+**Contexto:** Tres decisiones de Jürgen en el chat del 20-nov (06:15 y 06:20 Lima), capturadas por el bot dueño (ADR-082 de casa), sobre las maquetas de la segunda ronda de Nuevo registro; y tres ajustes más que dio en la sesión que lo implementó, mirando las capturas.
+**Decisión:** (1) 06:15 · Se implementa la hoja B1 con la pantalla de éxito minimalista. Los chips de abajo van SIEMPRE en una sola fila: las etiquetas como «#2» y, si no alcanza el ancho, se trunca el nombre de la cuenta. En transferencias, la fecha sale de la fila y la fila queda solo para las dos cuentas. Éxito minimalista: descripción suelta y datos en orden fecha, cuenta, subcategoría, naturaleza y etiqueta (si tiene). (2) 06:20 · Al elegir una sugerencia de descripción, si los registros anteriores con ese texto tuvieron la misma cuenta, la misma subcategoría o las mismas etiquetas, se asignan también; un dato en el que no coinciden no se toca y lo elegido a mano no se pisa. (3) En la sesión: cuenta y «#» neutros (solo el icono en color; la subcategoría sigue rellena), en transferencia «Hoy» sobre la descripción, y en el éxito la descripción sobre el monto.
+**Razones:** Las da Jürgen sobre las maquetas y las capturas. Los neutros, para que la hoja no se vea «tan colorida».
+**Consecuencias:** Implementado en el PR de la hoja B1 (`tickets/done/2026-11-19-nuevo-registro-b-realista-maquetas.md`). «Hacer recurrente» sigue guardando al elegir la frecuencia, así que no hay línea «Cada mes» en el formulario.
+**Estado:** Activa
+
+### [2026-11-19] Lote del 19-nov (noche): logo propio en pagos planificados, Panel progresivo, «Eliminar mi cuenta» en iCloud privado, intros como historias y el iPhone 14 compartido
+**Contexto:** Cinco decisiones de Jürgen en el chat del 19-nov (21:28 a 22:07, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de maquetas de Primeros pasos del 20-nov, que no las ejecuta: no son de su encargo, salvo para alinear las maquetas. Dos llegaron cortadas en la captura; se copian tal como llegaron.
+**Decisión:** (1) 21:28 · Pagos planificados: la persona puede poner un logo propio (foto) a un pago planificado, en 2.3, implementación directa. Se autoriza guardar esas imágenes en producción: Supabase Storage para Modo Nube y el campo de asset en iCloud, tras probarlo en staging o desarrollo. (2) 21:45 · Panel progresivo en «Ingresos y gastos» y «Solo gastos»: al entrar solo se ven los Primeros pasos (sin guía, sin «Tus finanzas», sin widgets ni coach tips). Tras la primera cuenta aparece esa cuenta en «Tus finanzas»; tras el primer registro, el widget «Últimos registros»; tras presupuesto y pago planificado, sus widgets solo si la persona eligió añadirlos al Panel. Los coach tips no aparecen durante los Prim[eros pasos] (texto cortado en la captura). (3) 21:45 · La cuenta de iCloud privado tiene «Eliminar mi cuenta»: vacía los datos, cierra sesión y deja iCloud limpio. (4) 22:06 · Primeros pasos: intros como historias de Instagram (sin «Omitir», solo botón de acción; la mitad derecha avanza, la izquierda vuelve, mantener presionado pausa); nombre de cuenta precargado según tipo; más contraste en todos los campos; cards vecinas del mismo alto; campos con sufijo tipo «Día» bien alineados; volver un paso conserva lo llenado; primer paso de presupuesto y de pago planificado con botón «No[…]» (texto cortado en la captura). (5) 22:07 · El iPhone 14 queda conectado a la Mini para que lo use cualquier sesión de cualquier máquina por Device MCP; antes de usar el simulador, la sesión comprueba si está libre y no lo da por ocupado sin mirarlo.
+**Razones:** Las da Jürgen en el chat.
+**Consecuencias:** (2) y (4) condicionan las maquetas del 20-nov (`docs/maquetas/primeros-pasos-paso-7-y-prueba/`): la opción recomendada del paso 7 sigue el formato de historias y la de coach tips respeta que no salgan en Primeros pasos. Las cinco quedan para sus encargos; ninguna se implementó aquí. Para el texto completo de (2) y (4), el chat del 19-nov. (3) la ejecutó después la sesión del encargo `2026-11-19-cerrar-sesion-vacia-y-eliminar-cuenta-icloud`: Ajustes ofrece «Eliminar mi cuenta» en la tarjeta del final en iCloud privado sin cuenta de Yala, con la hoja y la alerta de siempre; borra la zona de Yala del iCloud del usuario y después el teléfono (`tickets/qa/2026-11-19-icloud-privado-eliminar-mi-cuenta.md`).
+**Estado:** Activa
+
+### [2026-11-19] Flujo de caja: aislados en las líneas por promedio, límites móviles y solo fijos en los meses que vienen
+**Contexto:** Tres decisiones de Jürgen en el chat del 19-nov (10:10, 10:21 y 10:47, Lima), capturadas por el bot dueño (ADR-082 de casa). La de las 10:21 sustituye a la del 18-nov (09:53) en lo que toca a P4 del replanteo («el límite es un monto fijo, sembrado con tu promedio al crear»); la de las 10:47 sustituye en parte a la de las 06:11 (proyección inteligente, entrada siguiente). Las ejecuta la sesión del encargo `2026-11-19-flujo-aislados-promedio-y-detalle-mes`.
+**Decisión:** (1) Las líneas con Promedio 6 meses o Tendencia (y Promedio 3 meses y Último mes) dejan fuera de su cálculo los gastos aislados; el detalle de línea tiene tooltip en las barras de 6 meses y tocar un mes cambia la lista de registros a ese mes. (2) Los límites de Promedio 6 meses, Promedio 3 meses y Último mes se recalculan cada mes con los meses anteriores a ese mes; solo «Monto fijo» deja un número quieto. (3) En los meses que vienen, fuera de las líneas solo se proyectan ingresos y gastos fijos y asegurados (recurrentes detectados, sin outliers), con criterio conservador; cada uno se ve por subcategoría y se puede dejar de considerar a futuro, con la elección guardada. Nada de proyectar promedios de todo lo no planificado.
+**Razones:** Las da Jürgen: los aislados «arruinan la media»; un límite congelado no sigue al gasto real; «exagerar significa decirle al usuario que está mucho peor que lo que realmente está».
+**Consecuencias:** Cómo se aplicó (aislados a nivel de mes, ventana de los meses futuros, migración de las líneas congeladas por P4, «solo fijos» solo con plan, «Considerar a futuro» como preferencia local) está en el Paso 0 del encargo y en `.claude/rules/ingreso-gasto.md`. Ticket `tickets/done/2026-11-19-flujo-aislados-promedio-y-detalle-mes.md`.
+**Estado:** Activa · sustituye a la del 18-nov (09:53) en P4 y en parte a la del 19-nov (06:11)
+
+### [2026-11-19] Flujo de caja: proyección inteligente, con ingresos recurrentes y sin outliers (corrige P6)
+**Contexto:** Decisión de Jürgen en el chat del 19-nov (06:11, Lima), capturada por el bot dueño (ADR-082 de casa); sustituye a la del 18-nov (06:26) en lo que toca a P6 del replanteo de Flujo de caja (`tickets/done/2026-11-17-flujo-de-caja-replanteo.md`). La registra la sesión de la subida a TestFlight 2.3 (4); no la ejecuta, porque no es de su encargo.
+**Decisión:** Los ingresos fijos o recurrentes que se detecten en los registros sí se proyectan en los meses futuros, aunque no haya plan ni línea. Los outliers (gastos o ingresos aislados, como un iPhone de S/ 6,000 comprado una sola vez) se detectan y no se usan en las proyecciones, ni en ingresos ni en gastos. La proyección debe ser realista.
+**Razones:** La da Jürgen: la proyección tiene que ser realista.
+**Consecuencias:** Corrige la respuesta de P6 del replanteo. Falta el encargo que revise la proyección ya mergeada contra esta regla; la build 2.3 (4) sale sin ese cambio.
+**Estado:** Activa
+
+### [2026-11-18] Avisos del banco sin Gmail: se quita `gmail.readonly` y se sigue con lo que hay
+**Contexto:** Tras el análisis de qué se pierde sin el permiso, Jürgen decidió en el chat el 18-nov (16:16, Lima): «Si requiere el pago, fuera. Nos quedamos con lo que tenemos». Capturada por el bot dueño (ADR-082 de casa); la registra la sesión de «Cambiar límite» del flujo de caja, que no la ejecuta. Sustituye entera a la de las 15:59 (abajo), que pedía el análisis.
+**Decisión:** Todo lo que exija pagar la evaluación CASA queda fuera. Se quita `gmail.readonly` y Yala se queda con lo que ya tiene para registrar avisos del banco: el atajo del banco y el reenvío a la dirección de Yala. «Conectar Gmail» nunca llegó a la app publicada.
+**Consecuencias:** lo de Google que queda (retirar el permiso en la consola, contestar el correo y quitar la sección de Gmail de la política) sigue en la card «Avisos del banco sin Gmail», a la espera del GO de Jürgen (`tickets/backlog/2026-11-18-verificacion-google-sin-casa.md`).
+**Estado:** Activa · sustituye a la decisión de las 15:59 del mismo día
+
+### [2026-11-18] Verificación de Google: no se paga la evaluación CASA de `gmail.readonly`
+**Contexto:** El 18-nov (14:21, Lima) Google contestó a la verificación del permiso restringido `gmail.readonly` del proyecto `yala-502622`: para seguir pide una evaluación de seguridad ADA-CASA AL1 antes del 16-feb-2027, de pago y anual (precios vistos: 499 a 855 USD por año). Decisión de Jürgen del 18-nov (15:59), capturada en el chat por el bot dueño (ADR-082 de casa) y pendiente de pasar al repo. La incorpora la sesión que analiza qué se pierde sin ese permiso.
+**Decisión:** No se paga la evaluación CASA. Una sesión analiza lo que Yala tiene, lo que quiere tener y lo que pierde sin `gmail.readonly`, y propone las mejores soluciones (`docs/analisis/2026-11-18-verificacion-google-sin-casa/`).
+**Razones:** el coste es demasiado alto para una función que ningún usuario de producción tiene: «Conectar Gmail» nunca salió de Yala Dev.
+**Consecuencias:** deja sin efecto la línea de la decisión del 21-oct («Conectar Gmail (y Outlook) llega en cuanto Google apruebe la verificación de su permiso restringido») y la opción A de la decisión del 9-nov, mientras no se decida otra cosa. El correo del banco sigue llegando por reenvío a yalainbox.com y por el atajo del banco. Qué contestar a Google y qué entra en cada versión lo decide Jürgen sobre el análisis.
+**Estado:** Sustituida por «Avisos del banco sin Gmail» (18-nov, 16:16)
+
+### [2026-11-18] Lote del 18-nov (mañana): flujo de caja por subcategoría, logo del comercio solo en Pagos planificados y Yala web a producción
+**Contexto:** Tres decisiones que Jürgen tomó en el chat el 18-nov (06:26, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del asistente de «Nueva cuenta»; no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) **Flujo de caja:** se aceptan todas las recomendaciones del análisis (P1 a P6 y el modelo recomendado), con un ajuste: el nivel de detalle llega siempre a subcategoría, que es el id base; la categoría se deriva de ella y puede mostrarse colapsable. (2) **El logo del comercio** va solo en Pagos planificados, en las vistas de calendario, lista y timeline; no en Registros ni en el Panel. (3) **Yala web (logo oficial y tema del sistema):** opción B, desplegar ya a producción y Jürgen la prueba allí.
+**Razones:** Las da Jürgen al revisar el análisis de flujo de caja, la propuesta de logos y la web.
+**Consecuencias:** (1) y (2) necesitan su encargo. (3) es un despliegue de `Web/`, que sale de `1.0` como arreglo sobre lo publicado (`docs/FLUJO-RAMAS-Y-HOTFIX.md`).
+**Estado:** Activa
+
+### [2026-11-17] Lote del 17-nov (noche): flujo de caja, Comparativa, crear por pasos, Salud financiera, perfil, hoja de cuenta y iPhone Duo
+**Contexto:** Siete decisiones que Jürgen tomó en el chat el 17-nov (20:47 a 21:10, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de la hoja de foto (X del sistema, descripción editable y cierre al guardar); no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) **Flujo de caja se replantea:** ingresos y gastos cuentan todos los registros reales aunque no tengan línea; las líneas no excedidas proyectan su límite; el mes de inicio no cuenta dos veces los ingresos que ya están en el saldo; el detalle de una línea enseña todos sus registros y deja gestionar el límite fácilmente. Antes, una sesión de análisis crítico con propuestas. (2) **Comparativa de Reportes** más simple y visual, como una tabla dinámica: por fila, el % de variación frente al periodo anterior con color de bueno o malo según sea ingreso o gasto. (3) **Crear** presupuesto, pago planificado, grupo, cuenta y favorito abre un proceso por pasos con preguntas, con una opción arriba tipo «Prefiero formulario» que enseña el formulario de hoy; editar sigue en el formulario. (4) **Detalle de Salud financiera** visual y accionable (alertas, presupuestos, racha de días registrando), no texto que explica pesos. (5) **El perfil y su personalización** suben al nivel de las cuentas estilo tarjeta. (6) **La hoja de cuenta del Panel** enseña arriba la tarjeta personalizada de la cuenta como protagonista, con monto y uso de línea. (7) **En 2.3 se anuncia la compatibilidad con iPhone Duo** (ya soportada desde 2.2): novedades y notas de versión, y capturas de iPhone Duo en App Store Connect para el distintivo «Made for iPhone Duo» (build con el SDK de iOS 27.1).
+**Razones:** Las da Jürgen al revisar la build 2.3.
+**Consecuencias:** Faltan los encargos que ejecuten las siete; (1) empieza por la sesión de análisis. Las capturas y textos de la ficha de (7) son de Lola (`marketing/`). Del lote de la tarde, la parte de la hoja de foto —la X del sistema de (3) y la (5) entera— la ejecuta el PR de esta sesión.
+**Estado:** Activa
+
+### [2026-11-17] Lote del 17-nov (tarde): «Desde un registro», Yala web, Nuevo registro, una vista por sesión y la hoja «Esto leí»
+**Contexto:** Cinco decisiones que Jürgen tomó en el chat el 17-nov (17:35 a 18:15, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los logos reales de pagos planificados; no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) **Pagos planificados:** «Desde un registro» pasa a un nombre corto («Reusar») o solo ícono, nunca un botón debajo del otro; su hoja (a pantalla grande) lleva los filtros rápidos y el buscador de Registros. Aparte, la vista de Registros dentro de Estadísticas tiene que ser idéntica a Registros a solas. (2) **Yala web:** usa el logo oficial (no el cuadrado con degradado); el tema inicial es claro u oscuro según el sistema, con el Liquid Glass morado solo como extra opcional; la entrada web no copia el estilo de la bienvenida de iOS. (3) **Nuevo registro:** se quitan las categorías sugeridas (píldoras) debajo del monto; las hojas de foto o archivo (personal y Grupos) usan la X de cierre del sistema, no una X chica hecha a mano. (4) **Cada sesión de Yala se enfoca en una sola vista:** no se mezclan arreglos de vistas distintas en una misma sesión, aunque sean chicos. (5) **Hoja de foto «Esto leí»:** cabecera ordenada sin hueco (título, miniatura y X), la descripción se edita tocándola ahí mismo sin abrir Nuevo registro, y la hoja se cierra sola cuando ya se guardaron todos.
+**Razones:** Las da Jürgen al revisar la build 2.3 en su teléfono.
+**Consecuencias:** Faltan los encargos que ejecuten (1), (2), (3) y (5); (4) rige el reparto de los encargos desde hoy.
+**Estado:** Activa
+
+### [2026-11-17] Verificación: se aplica lo recomendado, pero sin pruebas de interfaz en el CI del PR
+**Contexto:** El 17-nov (08:37, Lima) Jürgen aprobó aplicar todo lo recomendado de la propuesta de verificación (`docs/verificacion/`): P1 (pruebas inestables de divisas y cuarentena con dueño), P2 (interfaz de lo tocado en cada PR, elegida por script), P3 (línea «Verificado:» en cada commit) y P4 tras P1-P3. La sesión de P2 midió sobre los 214 PRs de 2.3 del 3 al 17-nov que un job de interfaz por PR costaba ~59 min de runner macOS por PR con pantallas (~10 h/día), y lo preguntó.
+**Decisión:** (1) Se aplican P1, P2, P3 y, después, P4. (2) **P2 sin job de CI** (respuesta de Jürgen del 17-nov): no hay presupuesto para el runner macOS, que se cobra por minuto. El script `qa/scripts/interfaz-de-lo-tocado.py` se queda y elige las clases del paso 3 de `/gate`, solo en local (Mini o Max).
+**Razones:** El script ataca el hueco que dejó pasar las dos tandas de rojos de noviembre (la elección a mano en el gate) sin coste de runner. El job del PR llenaba su techo en 137 de 143 PRs.
+**Consecuencias:** La interfaz no tiene red en el PR: lo que el gate no corra solo aparece en la nocturna, ya en 2.3. Un job de interfaz por PR no se vuelve a proponer sin un presupuesto de macOS aprobado. Detalle: `.claude/rules/ci-qa.md`, «La interfaz de lo tocado corre en el gate local».
+**Estado:** Activa
+
+### [2026-11-17] Verificación: se aplica todo lo recomendado de la propuesta del 17-nov
+**Contexto:** Jürgen leyó la propuesta que compara cómo verificamos con el artículo del equipo de Claude Code (`docs/verificacion/propuesta-2026-11-17.html`) y contestó en el chat el 17-nov a las 08:37 (Lima): «Apliquemos todo lo recomendado». La capturó el bot dueño (ADR-082 de casa) y la registra la sesión de la P1, primera parte.
+**Decisión:** (P1) arreglar las pruebas inestables de la caché de divisas y llevar una cuarentena de pruebas inestables con dueño, ticket y fecha, leída de `2.3` y no del PR, dos semanas en observar antes de bloquear. (P2) el gate y un job del PR corren las clases de interfaz de lo tocado, elegidas por un script; primero en observar y después obligatorio. (P3) cada commit lleva una línea `Verificado:` con lo que corrió el gate, también cuando no corrió nada. (P4) después de P1 a P3, la checklist de confiabilidad con disparadores y un solo revisor, leída de `2.3`. El texto capturado se corta ahí («… + un revis»); el resto de lo recomendado está en la propuesta.
+**Razones:** Un rojo rescatado al repetirlo no es un verde (60 de 65 rescates en dos semanas eran de una sola familia), y el CI del PR no corría ninguna prueba de interfaz.
+**Consecuencias:** Cada propuesta es un encargo de Frank. La P1, primera parte, se cierra con el ticket `2026-11-17-verificacion-p1-divisas-inestables`.
+**Estado:** Activa
+
+### [2026-11-17] Lote del 17-nov (madrugada): chips en horizontal, nota de salud, historial purgado, Resumen con hora, cachés y el video de Gmail
+**Contexto:** Seis decisiones que Jürgen tomó en el chat el 17-nov (06:17, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que compara nuestra verificación con el artículo del equipo de Claude Code; no las ejecuta, porque no son de su encargo.
+**Decisión:** (1) **Chips rápidos de Registros con el iPhone girado: opción B**, se deja así (en horizontal se bajan con el dedo), igual que el 3 y el 5-nov; el test de horizontal tiene que decirlo con su aserto, no con `XCTExpectFailure`. (2) **Nota de salud al terminar el tutorial de la bienvenida 2.3: opción B**, se deja como está, sin sumarla. (3) **Teléfonos que ya purgaron el historial en la nube**: primero se mide cuántos lo tienen con el canario `cloudReverseMirrorHistoryExpired`, y con ese número se decide entre construir la recuperación o dejarla cerrada. (4) **Texto de IA de Resumen con cifras viejas**: aprobado marcarlo con la hora en que se generó y un botón Actualizar (el ticket del PR 1013); el arreglo se encola. (5) **OK para borrar las cachés** `Yala-vuelta-sim` y `/Volumes/ExtDev/DerivedData/_aparcado-vuelta-icloud` de la sesión de la vuelta a iCloud. (6) **Video v4 de la verificación de Gmail**: Jürgen delega la revisión en Frank; si Frank lo aprueba, Dan lo sube a YouTube sin listar y envía la respuesta a Google.
+**Razones:** (1) y (2) confirman lo que ya estaba decidido o publicado; (3) evita construir una recuperación sin saber a cuántos alcanza; (4) quien lee el Resumen tiene que saber de cuándo son las cifras.
+**Consecuencias:** Faltan los encargos que ejecuten (1), (3), (4), (5) y (6); esta entrada solo deja las decisiones.
+**Estado:** Activa
+
+### [2026-11-16] La sesión que arregla los rojos del CI mergea a mano y deja 2.3 en verde
+**Contexto:** Jürgen, 16-nov (21:09), sobre la sesión que se encarga de los rojos del CI de `2.3`.
+**Decisión:** Esa sesión no usa la cola de auto-merge: mergea ella misma todos los PR terminados, deja `2.3` entera en verde, sube la build 2.3 (3) a TestFlight y actualiza el artifact de lo nuevo.
+**Razones:** Con varios PR en cola, el auto-merge aterriza cada uno cuando pasa su CI y nadie comprueba que `2.3` quede verde con todos juntos antes de subir la build.
+**Consecuencias:** Es la excepción a ADR-054 de casa solo para esa sesión; el resto de encargos en MODO AUTÓNOMO sigue dejando su PR en cola de auto-merge.
+**Estado:** Activa
+
+### [2026-11-16] Yala web como la app: todo lo recomendado de la maqueta, en seis lotes
+**Contexto:** Jürgen revisó la maqueta comentable de `docs/web-app/parecida-a-la-app/` (16-nov, 17:46) y a las 17:21 había puesto el hero del Panel de la app como estándar de claridad.
+**Decisión:** Se aprueba todo lo recomendado: Liquid Glass en oscuro con selector de tema, barra lateral de cristal en escritorio, pestañas de la app en celular, sin Voz, Foto ni Yala IA hasta que existan en la web (Yala IA en la barra lateral con «Pronto»), íconos Lucide traducidos de los SF Symbols, cifras en la redondeada del sistema con Nunito de respaldo, y Planificación y Distribución en el Panel. Se ejecuta en los seis lotes del plan. Toda cifra principal de la web sigue el hero del Panel de la app: rótulo claro, «?» que la explica y sin hueco antes del valor.
+**Razones:** Quien pasa del teléfono a la web tiene que reconocer su Yala; la maqueta ya comparaba cada opción con capturas de las dos.
+**Consecuencias:** Los íconos y colores de cada cuenta, categoría y subcategoría los manda el servidor con las reglas de la app (`ToolContext.apariencia`, lote 2), y la web solo traduce el símbolo a Lucide. El conector de Claude y Yala IA no ven esos campos.
+**Estado:** Activa
+
+### [2026-11-16] Yala web se parece lo más posible a Yala en el iPhone
+**Contexto:** Jürgen miró Yala web en producción (16-nov, 15:59) y escribió que «no se parece NADA a yala movil». Pidió una maqueta primero y después implementar.
+**Decisión:** Yala web copia el diseño, los colores, los componentes y la navegación de la app de iPhone. Se adapta a pantalla grande solo donde haga falta, con la app en iPad como referencia (barra lateral en vez de pestañas). La maqueta comentable con el inventario lado a lado, el sistema visual extraído de Swift, el rediseño y el plan por lotes vive en `docs/web-app/parecida-a-la-app/` y en su artifact; los lotes se encolan tras su visto bueno.
+**Razones:** Es la misma cuenta y los mismos datos; quien pasa del teléfono a la web tiene que reconocer su Yala.
+**Consecuencias:** Cualquier pantalla nueva de la web parte de las piezas de la app (Monto, fila con ícono de categoría, tarjeta de cristal, cápsulas). Las siete decisiones abiertas de la maqueta (tema oscuro, navegación, pestañas, Voz/Foto/IA, íconos, letra de cifras, widgets del Panel) se toman en la maqueta; sin respuesta vale la recomendada.
+**Estado:** Activa
+
+### [2026-11-16] Lote del 16-nov (tarde): el hero del Panel es el estándar, y los guiados de Yala IA van por subcategorías con opciones avanzadas al final
+**Contexto:** Cuatro decisiones que Jürgen tomó en el chat el 16-nov (17:21 y 17:40, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los cinco bugs de nube de prioridad media, que las recibió pendientes y no las ejecuta: no son de su encargo.
+**Decisión:** (1) **El hero del Panel es el estándar** (17:21): saldo en grande con textos claros, ayuda con «?» y sin hueco antes del valor; Estadísticas, Registros y Flujo de caja tienen que quedar igual de claros, intuitivos y sin huecos. (2) **Los guiados de Yala IA trabajan siempre con subcategorías** (17:40), como Primeros pasos: se elige la categoría y se pueden quitar subcategorías; el presupuesto, el pago planificado y los que vengan. Jürgen: «es lo más importante». (3) **Si el formulario tiene opciones que el guiado no pregunta**, el guiado termina con una pregunta opcional del tipo «¿Quieres revisar las opciones avanzadas? Puedes seguir sin eso» (¿es una suscripción?, ¿es un gasto compartido?). (4) **A la cola**: las mejoras de los guiados, guiados nuevos y el bug de Nuevo registro que no queda en reposo para XCUITest.
+**Razones:** Una cifra grande se lee igual en todas las pantallas; y el guiado no puede dejar fuera lo que el formulario sí permite.
+**Consecuencias:** Faltan los encargos que lo ejecuten; esta entrada solo deja las decisiones.
+**Estado:** Activa
+
+### [2026-11-16] Yala web debe parecerse a Yala móvil
+**Contexto:** Con Yala web ya en producción (16-nov), Jürgen la vio y dijo que hoy no se parece en nada a la app del iPhone.
+**Decisión:** Jürgen (chat, 16-nov 15:59): Yala web debe parecerse lo más posible a Yala móvil en diseño, colores, componentes y navegación.
+**Razones:** Quien usa las dos tiene que reconocer el mismo producto; la web es la misma cuenta y los mismos datos.
+**Consecuencias:** El trabajo de la web parte del sistema de diseño de la app, no de uno propio. Falta el encargo que lo ejecute; esta entrada solo deja la decisión.
+**Estado:** Activa
+
+### [2026-11-16] Yala web en producción: Grupos se enciende quitando la condición del gateway
+**Contexto:** Al subir Yala web a producción (16-nov) se midió que el código del gateway apagaba la lectura y la escritura de Grupos para la web cuando el entorno es producción, aunque `WEB_GROUPS_READER`/`WRITER` estuvieran en `"on"`. El encargo prohibía tocar código del gateway y lo dejaba anotado.
+**Decisión:** Jürgen eligió la opción A en el chat (16-nov, tarde): quitar esa condición y desplegar el gateway de producción desde 2.3 con los dos interruptores encendidos. El mismo despliegue sube a todos el cupo de recibos de Grupos (decidido el 14-nov).
+**Razones:** La escritura en Grupos sube junto con toda la web (lote del 15-nov); sin esto, Grupos daba error en la web de producción.
+**Consecuencias:** Desde el 16-nov, Grupos de la web lo apagan solo los dos interruptores de `[env.production.vars]` o el kill-switch de Grupos. Detalle en `webapp/README.md`, «Producción».
+**Estado:** Activa
+
+### [2026-11-16] Lote del 16-nov: semana de publicaciones de la 2.2, planificación los viernes, préstamos e IA para 2.4 y lo que entra en la cola
+**Contexto:** Cuatro decisiones que Jürgen tomó en el chat el 16-nov (07:18, 09:04, 11:40 y 11:58, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del video v4 de la verificación de Gmail, que las recibió pendientes y solo ejecuta la última en lo que le toca.
+**Decisión:** (1) **Plan de publicaciones del 16 al 22-nov aprobado** (07:18): semana de lanzamiento de la 2.2, todo contenido nuevo, el capítulo 5 (Grupos 2.2) el domingo 22; en X, Jürgen programa los capítulos 3 y 4 antes. Frank encola primero el pedido de material, solo en la Max. (2) **La planificación de publicaciones de la semana siguiente se hace los viernes, no los lunes** (09:04), porque las prioridades cambian de lunes a viernes. (3) **Préstamos y conectores de IA para 2.4** (11:40, informe de competencia del 16-nov), las tres recomendadas: «Seguimiento de deudas personales» pasa a «Préstamos con personas» y «Pagos en cuotas» se amplía a «Cuotas: préstamos de banco (con TEA) y compras a plazos»; la pantalla «Tu IA» completa en Ajustes; y pedir primero el directorio de ChatGPT y después el de Claude. (4) **Entran en la cola** (11:58): importar grupos desde Splitwise y Tricount, los cinco bugs de nube de prioridad media de 2.3, el lote 3 de Yala web y la regrabación del video de verificación de Gmail. Yala web puede subirse a producción para que Jürgen la pruebe con su cuenta personal, sin enlazarla todavía desde la web principal.
+**Razones:** Son decisiones de producto y de calendario que Jürgen tomó en el chat. Escritas aquí, la sesión que ejecute cada una no vuelve a preguntarlas.
+**Consecuencias:** (1) y (2) son de marketing (Lola): el material lo pide Frank. (3) fija el alcance de préstamos y de «Tu IA» en 2.4. (4) ordena la cola; el video de Gmail quedó hecho en su propio PR.
+**Estado:** Activa
+
+### [2026-11-15] Lote del 15-nov (tarde): la IA predice mejor categoría y cuenta, el saldo del Panel sin maqueta previa y tarjetas de cuentas personalizables
+**Contexto:** Cuatro decisiones que Jürgen tomó en el chat el 15-nov (17:27, 20:02, 20:04 y 20:12, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión que desbloqueó el PR «Nuevo registro: categorías a un toque y un buscador que entiende «café»», que las recibió pendientes y no ejecuta ninguna.
+**Decisión:** (1) **Para 2.3, la IA predice mejor la categoría y la cuenta**, sobre todo por voz e imagen (17:27): reconoce cuentas por su nombre en la imagen («tarjeta de crédito BCP»), usa lo que la IA ya sabe de los comercios (Starbucks = cafetería; Wong o Carrefour = supermercado en Perú) además del histórico propio, y se evalúa un histórico agregado de comercios a partir de quienes usan la cuenta de Yala, para completar más rápido lo de la Bandeja. (2) **El saldo del Panel** (y las vistas que reusan esos textos) (20:02): el monto grande es siempre el saldo de todas las cuentas («Tu saldo hoy» / «Tienes hoy»; nunca «Debes hoy», que el brand voice prohíbe); debajo, en chico, el dinero sin contar tarjetas ni préstamos (nombre por definir; ni «liquidez» ni «Disponible»); sale del hero la línea del mes («Te queda»), que ya está en Flujo de caja; un botón «?» en círculo de vidrio, como los que ya hay, abre una explicación visual de los dos montos y lleva al ajuste por cuenta «cuenta o no» de ese segundo monto. (3) **Ese cambio se implementa directo, sin maqueta previa** (20:04; sustituye el «primero maqueta visual para decidir el nombre» de las 20:02): la sesión lee el brand voice y lo hace muy sencillo para quien no sabe nada de dinero, sin recargar la pantalla. (4) **Tarjetas de cuentas personalizables en el Panel entran en 2.3** (20:12): solo diseño (color, patrón, ícono y últimos 4 dígitos), sin foto de la tarjeta real.
+**Razones:** Son decisiones de producto que Jürgen tomó en el chat. Escritas aquí, la sesión que implemente cada una no vuelve a preguntarlas.
+**Consecuencias:** (2) y (3) van juntas: la sesión del saldo del Panel elige el nombre del segundo monto con el brand voice y lo deja en su Paso 0. (1) toca el prompt y el contexto de Yala IA; el histórico agregado se evalúa antes de construirlo, porque usa datos de varias personas. (4) excluye a propósito la foto de la tarjeta.
+**Estado:** Activa
+
+### [2026-11-15] Lote del 15-nov: Yala web sale a producción entera, dominio app.yala-app.pe, 2.3 (1) a TestFlight y recurrentes desde un registro
+**Contexto:** Decisiones que Jürgen tomó en el chat el 15-nov (capturadas por el bot dueño, ADR-082 de casa). Las registra la sesión que desbloqueó el PR «Nube 2.3: volver a tu iCloud», que las recibió pendientes; ninguna tenía todavía su propia entrada aquí.
+**Decisión:** (1) **La escritura en Grupos de Yala web** (permiso de escritura propio por el gateway, opción A) pasa de staging a producción ya, junto con toda la web (05:49); sustituye a la del 14-nov 17:50, que la subía sola. (2) **Dominio de Yala web en producción: `app.yala-app.pe`** (07:43). (3) **Dan hace sus cuatro pasos de panel** de Yala web a producción cuando Frank lo recomiende, después de arreglar lo que bloquea (07:43). (4) **Dan despliega ya en Production de iCloud el campo `CD_brandLogoID` de `CD_ScheduledPayment`** si no está, y se lanza la subida de Yala 2.3 (1) a TestFlight (07:43). (5) **Todos los fallos y bugs del barrido final de 2.3 se encolan** (07:43). (6) **OK a encender en Supabase Production el hook de token del login** (reconoce el cliente de Yala web con rol de solo lectura) y a aplicar los SQL de Yala web, en la salida a producción y junto con los pasos de Dan (07:46). (7) **En 2.3 se puede crear un recurrente a partir de un registro existente** desde el menú y el detalle del registro, desde la bandeja («Aprobar y hacer recurrente») y desde Recurrentes («A partir de un registro»), vinculando el registro como primer pago y evitando duplicados; favoritos queda fuera (08:41). (8) A las 09:55 Jürgen dio por respondido todo lo de Yala web a producción: la salida espera solo el arreglo de Grupos en la web.
+**Razones:** Son decisiones de producto y de operación que Jürgen tomó en el chat. Escritas aquí, la sesión que implemente cada una no vuelve a preguntarlas.
+**Consecuencias:** (1) y (8) cierran la revisión que pedía la decisión del 14-nov sobre Grupos en la web: ya no hace falta otra antes de producción. (4) se cumplió el mismo día con la subida de 2.3 (1) (su PR mergeado en 2.3). (7) la implementa su propio lote; aquí solo queda el alcance.
+**Estado:** Activa
+
+### [2026-11-14] Lote del 14-nov (tarde): atajo del banco con las recomendadas, escritura de Grupos de Yala web a producción, iCloud fuera del camino de cuenta y el gateway más rápido
+**Contexto:** Dos decisiones de Jürgen capturadas en el chat por el bot dueño (ADR-082 de casa) y dos que contestó en la sesión del lote 1 de bugs de entrada de 2.3. Las incorpora esa sesión; no ejecuta las dos primeras.
+**Decisión:** (1) **Atajo del banco y pagos recurrentes** (14-nov, 16:56): se toman todas las opciones recomendadas de la propuesta visual (A1 a A6 y S1 a S5, entre ellas I2, L2 y P1); la prueba B0 la corre una sesión en el iPhone 14 de Device MCP con un aviso de banco simulado, no el iPhone personal de Jürgen. (2) **La escritura en Grupos de Yala web** (permiso de escritura dedicado vía gateway, opción A) **pasa de staging a producción ya** (14-nov, 17:50); sustituye al «solo en staging hasta que se revise» de la entrada de abajo. (3) **Con datos en el iCloud del teléfono, entrar con Google o Apple no menciona esos datos** (card «Pregunta: con datos en iCloud…»): se queda como está, coherente con «en el camino de cuenta no debería mencionarse iCloud nunca» (13-nov). (4) **El gateway que lee las tablas en paralelo** (card «Conectar con la cuenta tarda 22–50 s») lo despliega la sesión en staging y en producción.
+**Razones:** (1) y (2) son de Jürgen sin más motivo escrito. (3) Los datos siguen en iCloud y vuelven con «Entrar con iCloud privado»; ofrecer traerlos a la cuenta sería fusionar dos corpus, otro trabajo. (4) El cambio no altera la respuesta y baja entrar con la cuenta de 55 s a 16 s en el iPhone 14.
+**Consecuencias:** la card de iCloud en el camino de cuenta se cierra sin código. Producción del gateway quedó en `3b8529af1` + el paralelo (detalle en `docs/RUNBOOK-staging-ddl.md`): el próximo despliegue desde 2.3 subirá además el cupo de recibos de Grupos y Yala web lote 3, que es lo que (2) pide para la escritura. (1) se ejecutó esa noche: B0 en el iPhone 14 (la notificación entrega «título␤cuerpo» con el importe y corre bloqueado sin pedir nada; el atajo por enlace de iCloud lleva su disparador pero llega apagado, así que la guía de I2 son dos toques; el disparador Correo entrega el cuerpo y B3 queda permitido) y B1 construido y probado de punta a punta (ticket `tickets/done/2026-11-14-atajo-banco-b0-b1.md`). Pidió reglas también para Plin: B1 cubre seis bancos más reglas genéricas.
+**Estado:** Activa
+
+### [2026-11-14] Bienvenida: «Entrar con iCloud privado» es la única excepción a la decisión 51 de 2.3
+**Contexto:** El PR de ajustes visuales de la bienvenida (13-nov) llamó al tercer acceso «Entrar con iCloud privado». La decisión 51 de 2.3 retiró «iCloud privado» como nombre de sitio («En tu iCloud» / «En tu cuenta de Yala»), y `DosNombresDeSitioTests` lo puso en rojo en 12 idiomas, lo que paraba el merge.
+**Decisión:** Jürgen (14-nov, 14:30 Lima) mantiene «Entrar con iCloud privado» en ese botón (clave `bienvenida23.access.iCloud`), y solo ahí, para dejar claro en la bienvenida que es la vía privada. La clave entra en `outOfScope` de `DosNombresDeSitioTests`; el resto de la regla sigue igual.
+**Razones:** En la bienvenida, junto a «Entrar con Google» y «Entrar con Apple», el adjetivo explica la diferencia; dentro de la app el sitio sigue llamándose «En tu iCloud».
+**Consecuencias:** No se abre ninguna otra excepción: un texto nuevo con «iCloud privado» vuelve a poner rojo el test.
+**Estado:** Activa
+
+### [2026-11-14] Yala web: Grupos se escribe desde la web con permiso propio (opción A), y el resto del lote 2 a criterio de Frank
+**Contexto:** Dos decisiones de Jürgen del 14-nov a las 13:53 (Lima), capturadas en el chat por el bot dueño (ADR-082 de casa) y pendientes de pasar al repo. Las incorpora la sesión que preparó las decisiones del barrido del iPhone; no las ejecuta.
+**Decisión:** (1) **Lote 3 de Yala web: escribir en Grupos desde la web con la opción A**: la web tiene su propio permiso de escritura por el gateway, **solo en staging hasta que se revise**. (2) **El resto del lote 2** (Presupuestos, Grupos en lectura, buscar, exportar CSV y los 16 idiomas) **se hace como Frank recomiende**; Jürgen acepta que vaya en un lote aparte antes del lote 3 o junto con él.
+**Razones:** Un permiso propio para la web separa lo que puede escribir el navegador de lo que puede hacer la app, y staging primero deja revisar el riesgo antes de abrirlo a cuentas reales. Lo demás del lote 2 es lectura y no pide una decisión de producto.
+**Consecuencias:** la sesión del lote 3 no despliega el permiso de escritura de la web a producción sin una revisión de Jürgen. La sesión que retome el lote 2 elige si va aparte o con el lote 3 y lo deja escrito en su Paso 0.
+**Estado:** Activa
+
+### [2026-11-14] Lote del 14-nov: Yala web antes de 3.0, bugs altos del barrido delante y quién despliega a CloudKit
+**Contexto:** Decisiones que Jürgen tomó en el chat el 14-nov (capturadas por el bot dueño, ADR-082 de casa). Se registran desde la sesión «Yala web beta», que las recibió pendientes.
+**Decisión:** (1) **Los lotes 2 y 3 de Yala web se avanzan ya en 2.3** (01:21), sin esperar a 3.0; ese mismo día, barrido de todas las cards en QA en el iPhone 14. (2) **Los 11 bugs altos que devolvió el barrido de QA en el iPhone del 14-nov se encolan ya**, en lotes de 3 a 5, delante de las mejoras (07:08). (3) **Las sesiones de Yala web (beta y lotes) no se fijan a la Mini**: van a la máquina que elija el coordinador (07:08). (4) **El despliegue a Production de CloudKit del campo `CD_systemRoleRaw` lo hace Dan**, por encargo de Jürgen (07:08). (5) **Hecho ese mismo día** (07:16): Dan desplegó `CD_systemRoleRaw` (String, en `CD_Subcategory`) a Production en `iCloud.com.jurgenschmidt.yala` (sin índices) y en `.yala.dev` (con Queryable, Searchable y Sortable), solo altas; ya no se le pide a Jürgen. Lo incorporó la sesión del lote 2 de Yala web.
+**Razones:** Son decisiones de producto y de operación que Jürgen tomó en el chat. Escritas aquí, la sesión que implemente cada una no vuelve a preguntarlas.
+**Consecuencias:** (1) cambia la decisión D10 del plan de Yala web (`docs/web-app/index.html`: lote 2 en 2.4 y lote 3 en 2.5): los dos van ahora en 2.3. La beta (lote 1) quedó en staging el 14-nov. (2), (3) y (4) son de la cola y de la operación: no dejan regla en el código. (3) es lo que permitió hacer la beta en la Max, con los secretos de staging usados desde la Mini por `ssh`.
+**Estado:** Activa
+
+### [2026-11-13] Lote del 13-nov: Grupos pago por confirmar, bienvenida 2.3, encargos que declaran lo que tocan y orden de la cola
+**Contexto:** Decisiones que Jürgen tomó en el chat el 13-nov (capturadas por el bot dueño, ADR-082 de casa). Se registran juntas desde la sesión «Al entrar, el Panel y Grupos muestran lo que ya tienes», que las recibió pendientes.
+**Decisión:** (1) **Grupos 2.3, deuda con un pago esperando confirmación: opción B** (06:39): la tarjeta dice «Hay un pago de S/ X por confirmar», «Todo» ofrece solo lo que falta y «Sí, lo recibí» avisa si la deuda ya quedó saldada por otro pago. (2) **Bienvenida 2.3, ajustes visuales** (06:51): sin círculo de mascota, logo más grande, lema en dos líneas con la fuente del artifact, sin etiqueta EJEMPLO, minidescripciones de una línea, «Dividir con amigos» debajo de los tres botones, tercer botón «iCloud privado», los tres botones de entrada iguales al estilo Vercel, otra cuenta de Google y Apple sin bucle y logo nítido; después, recorrido interactivo manual con Jürgen en el iPhone 14. (3) **Todo encargo de Yala declara en `toca:` solo las carpetas y archivos que de verdad toca** (07:25), nunca `Yala/`, `YalaTests/` o `tickets/` enteros, para que la Mini y la Max corran dos sesiones a la vez sin bloquearse; tests nuevos en subcarpeta propia y tickets por archivo. (4) **Toda card de Yala con prioridad very-high o crítica se encola de inmediato**, delante de lo no crítico, y todos los bugs que reporta Jürgen van a la cola, priorizados (09:54). (5) **Orden de la cola del 13-nov** (09:54): primero los bugs, luego el recorrido interactivo en el iPhone 14, luego Grupos pago por confirmar y al final los ajustes visuales del Welcome. (6) **Repartir un recibo con IA en Grupos** (10:05): los botones de foto y voz van en el inicio de Grupos como botones, igual que en personal, no dentro de «Nuevo gasto». Antes de decidir cambios, Jürgen pide que se le explique la barrera de uso de IA en Grupos (Grupos es gratis). (7) **La subcategoría sembrada de transferencia es de sistema** (12:18): no se borra ni se renombra en ningún idioma; Yala reconoce transferencias y ajustes por su papel, no por el nombre, y una creada por el usuario con el mismo nombre queda normal. (8) **«Ahora mismo no podemos preparar este dispositivo»: opción A** (14:08): si hay un traspaso local que quedó a medias de otro intento, Yala lo deshace y entra limpio.
+**Razones:** Son decisiones de producto y de operación que Jürgen tomó en el chat. Escritas aquí, la sesión que implemente cada una no vuelve a preguntarlas.
+**Consecuencias:** (2) la implementa el PR «Bienvenida 2.3: ajustes visuales…», que además deja «Entrar con mi iCloud» entero en un iPhone 14 con «Dividir gastos con amigos» a la vista (medido el 13-nov en un simulador de 390×844). (3) y (4) son de proceso: viven en el lanzador y en la cola, no en el código. (6) espera la explicación de la barrera de IA antes de tocar nada.
+**Estado:** Activa
+
+### [2026-11-12] Lote del 11 y 12-nov: cierre de la 2.2, nota de salud, «Activar sin borrar», bienvenida 2.3 y prioridades de la cola
+**Contexto:** Decisiones que Jürgen tomó en el chat entre el 11 y el 12-nov (capturadas por el bot dueño, ADR-082 de casa). Se registran aquí juntas porque ninguna tiene todavía su propia sesión cerrada.
+**Decisión:** (1) **Cierre de la 2.2 como la 2.1** (11-nov 18:41): tag `v2.2` y release sobre el commit de la build 9 distribuida, merge de 2.2 en 1.0, rama por defecto `2.3` y se borra `2.2`; los encargos nuevos van solo a `2.3`. (2) **Propuestas de mejora como artifact visual** de Claude, no como Markdown (11-nov 14:11). (3) **Nota de salud, lote 1** (11-nov 15:05): «Ritmo hasta hoy» con 3 días de gracia, bajada suave al pasarse de un presupuesto, sin suelo de 50 pero con curva amable (no desanimar), mensaje breve positivo o neutro, y tarjeta chata en Mis finanzas encendida por defecto. Lote 2: lo que te queda del mes. Las cuentas en rojo esperan datos. (4) **Nota de salud encendida una vez para los usuarios existentes** que nunca tocaron Configurar Panel (ocultas = fábrica); a quien la apagó a mano no se le toca (11-nov 16:35). (5) **Nube 2.3, «Activar sin borrar»: opción 1** (11-nov 15:06): la hoja dice la verdad en cada estado; el botón pasa a «Terminar de borrar y empezar de cero», con «Se borran tus datos de este iPhone y de tu iCloud. No queda copia», y abre la hoja existente de terminar el borrado; en el caso a medias dice que lo de iCloud ya se borró y que lo que quedó en el iPhone pasa a la cuenta de Yala al activar. (6) **Merge corto de 2.2 en 2.3** lo hace la sesión de Grupos (no tirar el gasto a medias) antes de su lote; el de la cola queda como verificación (11-nov 15:22). (7) **Verificación de Gmail**: Google pidió un video nuevo para `gmail.readonly`; se graba un demo nuevo en vez de quitar la conexión de Gmail, y se encola el arreglo del CI del PR de deshacer en lote (11-nov 16:34). (8) **La falla de memoria en producción** (Sentry YALA-IOS-B, usuario real con iPhone 16 Pro Max) va con prioridad en 2.3: primer encargo de Yala pendiente de la cola, para encontrar la causa (12-nov 06:18). (9) **Grupos: saldar como en Splitwise y la moneda del grupo que no cambia sola** se encola al final de la cola de 2.3 (12-nov 06:22). (10) **Bienvenida 2.3, acceso:** se implementa exactamente como el artifact v35 de Jürgen (un botón único de entrar con Google o Apple, sin volver al elector), aunque hoy el servidor no devuelva el proveedor de la cuenta: lo diseñó así a propósito (12-nov 11:15).
+**Razones:** Son decisiones de producto y de operación que Jürgen tomó en el chat. Escritas aquí, la sesión que implemente cada una no vuelve a preguntarlas.
+**Consecuencias:** (1) se cumplió el 12-nov: `v2.2` sobre el commit de la build 9 (no sobre el merge en 1.0, a diferencia de `v2.1`), y `docs/FLUJO-RAMAS-Y-HOTFIX.md` y `CLAUDE.md` pasan a `2.3`. (3), (4) y (5) definen el alcance de sus lotes de 2.3; (10) acepta a sabiendas que el botón único no sabe aún el proveedor.
+**Estado:** Activa
+
+### [2026-11-11] Las propuestas de mejora se entregan como artifact visual, no como Markdown
+**Contexto:** Decisión de Jürgen del 11-nov (14:11, Lima), capturada en el chat y pendiente de pasar al repo. Vino de la propuesta de la nota de salud del Panel, que se entregó en Markdown; se encargó una mini sesión para rehacerla. La incorpora la sesión del lote de la nube de 2.3 (volver a iCloud), que no la ejecuta.
+**Decisión:** Toda propuesta de mejora para Jürgen (alternativas, maquetas, recomendaciones de una revisión) se le entrega como artifact visual de Claude, no como un `.md`.
+**Razones:** Jürgen decide mirando, y lee desde el móvil: un Markdown con rutas o maquetas en texto no le deja comparar las opciones.
+**Consecuencias:** una sesión que proponga en vez de implementar publica su propuesta como artifact y le pasa el enlace; el `.md` puede quedar como fuente o anexo, nunca como la entrega.
+**Estado:** Activa
+
+### [2026-11-10] El correo del banco llega a un dominio aparte, yalainbox.com, solo para recibir
+**Contexto:** Tres decisiones de Jürgen del 10-nov (20:05, 20:18 y 20:24, Lima), capturadas en el chat y pendientes de pasar al repo, sobre dónde recibe Yala los correos que el banco reenvía para crear borradores. La de las 20:05 (un subdominio de yala-app.pe, como `auto@correo.yala-app.pe`) la sustituyó la de las 20:18: no se puede sin tocar los MX de Google del dominio principal. Las incorpora la sesión del lote 09 de mejoras necesarias 2.3, que no las ejecuta.
+**Decisión:** El correo del banco va en un dominio propio, **yalainbox.com**, solo para recibir: registrado en Cloudflare Registrar, con su zona propia y Cloudflare Email Routing hacia el gateway de producción (`yala-gateway-production`). Las direcciones son `auto+<código>@yalainbox.com`. No se toca el correo de Google de yala-app.pe ni se reenvía desde Gmail.
+**Razones:** un subdominio de yala-app.pe obligaría a tocar los MX que usa el correo de Google del dominio principal; un dominio aparte aísla la recepción automática del correo de la empresa.
+**Consecuencias:** cualquier texto o código que muestre o valide la dirección de reenvío usa `@yalainbox.com`, nunca `@yala-app.pe`. La configuración del dominio y del enrutado vive fuera del repo (Cloudflare y el gateway).
+**Estado:** Activa
+
+### [2026-11-10] Orden del 10-nov: 2.2 en verde y en TestFlight antes que los lotes de 2.3, que corren de a dos sin declarar el catálogo de textos
+**Contexto:** Tres decisiones de Jürgen del 10-nov (10:47, 12:50 y 12:55, Lima), capturadas en el chat y pendientes de pasar al repo. Las incorpora la sesión del lote 05 de las mejoras necesarias 2.3 (texto grande), que no las ejecuta.
+**Decisión:** (1) Una sesión deja mergeados en 2.2 todos los PR abiertos contra 2.2 (esperando el CI o arreglándolo) y luego sube la build a TestFlight, con prioridad sobre los lotes de 2.3. (2) Esa sesión corre en paralelo con los lotes de 2.3, con un `toca:` acotado (tests, proyecto, scripts, docs, qa), y puede tocar código de la app dentro de los PR de 2.2 si el CI lo exige. (3) Los lotes de 2.3 no declaran `Yala/Resources` (el catálogo de textos) en su `toca:`, para que corran dos sesiones a la vez; cada una resuelve el cruce del catálogo al ponerse al día antes de su PR.
+**Razones:** la 2.2 es la versión que sale; los lotes de 2.3 no deben frenarla ni frenarse entre sí por un fichero que casi todos tocan y que se fusiona bien.
+**Consecuencias:** un encargo de 2.3 que cambie textos los añade al catálogo y resuelve el conflicto en su `git fetch` y rebase de antes del gate. Las tres se ejecutan en el reparto de la cola, fuera del repo: no dejan regla en `CLAUDE.md` ni en `.claude/rules/`.
+**Estado:** Activa
 
 ### [2026-11-10] Cierre de la 2.2: una sesión deja verde lo abierto y sube la build siguiente, en paralelo con los lotes 2.3
 **Contexto:** El 10-nov quedaban PR abiertos contra 2.2 (el arreglo de Grupos repetidos en rojo, dos de documentación) y la 2.2 (8) ya estaba en TestFlight sin ellos. A la vez arrancaban los lotes de la 2.3.
@@ -193,6 +627,107 @@ el cambio que le falta allí. Sin respaldo no se borra nada del principal: la co
 `~/Claude/flota/memoria-apartada/Yala/`.
 
 **Estado:** Activa
+
+### [2026-11-06] IA en la nube: lee todo lo que haga falta, y el permiso lo dice
+
+**Contexto.** Al diseñar los gastos hormiga con IA para Pro (ticket `insights-ant-expenses-ai-version-for-pro`), juntar
+grafías del mismo comercio pedía enviar nombres de compras, y el permiso de Estadísticas solo prometía agregados.
+
+**Decisión.** Jürgen, 2026-11-06, en cuatro pasos:
+1. **Privado (1A):** los gastos hormiga envían solo nombre, veces y total de las compras pequeñas; el permiso de
+   Estadísticas lo dice en los 16 idiomas.
+2. **Gateway (2A):** tarea propia `insights.ants`; se despliega a producción antes de publicar 2.3 y, hasta entonces,
+   Pro solo ve la tarjeta gratis, sin error.
+3. **Nube, para TODA función de IA, pasada y futura:** con la cuenta en la nube la IA puede leer todo lo que haga falta
+   para ser precisa y detallada. Es la ventaja de la nube. Los permisos de IA lo dicen, de forma general, en los 16
+   idiomas, y las funciones que ya existían se alinean (el resumen de Estadísticas manda la nota del gasto más alto).
+4. **Permiso con versión (A):** quien aceptó el texto anterior vuelve a verlo para lo nuevo. Hasta aceptarlo, los gastos
+   hormiga le muestran un botón en vez de salir solos; el resumen de siempre sigue igual.
+
+**Razones.** La nube existe para que Yala entienda mejor tus datos; recortar contexto ahí por privacidad le quita su
+ventaja. En privado se mantiene lo mínimo. Y un permiso que cambia lo que promete se vuelve a pedir.
+
+**Consecuencias.** La regla operativa vive en `.claude/rules/ai-gateway.md` («Modo nube»): una función nueva decide qué
+envía en cada modo y, si manda algo que su permiso no decía, sube su versión (`AIConsentRevision`).
+
+**Estado:** Activa
+
+### [2026-11-05] Tu IA registra en Yala: el conector deja borradores en la cola común, nunca en la nube de la persona
+
+**Contexto.** La decisión del 21-oct pasó los conectores de IA a 2.3 con escritura: «la IA solo deja borradores en la
+Bandeja, por confirmar». El conector lee con una sesión de Supabase de solo lectura (`yala_mcp_reader`, ADR del
+2026-09-26), y escribir `inbox_drafts` en la nube obliga a estampar el HLC del protocolo de sync desde un Worker que
+habla con la IA.
+
+**Decisión.** La herramienta `apuntar_movimiento` del conector deja el movimiento en la cola COMÚN de borradores del
+gateway (`mail_drafts`, la del correo del banco y Yala web; decisión D9 del plan de Yala web) con `source: "ai"`, por una
+llamada interna entre Workers (service binding a la clase RPC `ConnectorDrafts`, sin ruta pública). La app la recoge con
+lo demás (`GET /mail/drafts`, con App Attest), crea el borrador local `.aiConnector` —que sincroniza como cualquier
+otro— y confirma (`ack`).
+
+**Razones.** La sesión del conector sigue sin poder escribir nada en la base; el conector solo puede encolar para el
+usuario que ya verificó; y la app es la única que escribe datos de la persona, con su protocolo de sync. Descartado:
+(1) un rol de Supabase con escritura en `inbox_drafts` (abre escritura en la base a un Worker expuesto a la IA y le
+exige el HLC); (2) darle al conector el binding del D1 del gateway, como tiene la web (alcanzaría entitlements y correo);
+(3) una cola y unas rutas propias (`connector_drafts`, `/connector/drafts`): fue la primera versión, y se retiró el
+16-nov sin desplegarse, al desbloquear el PR, por la D9.
+
+**Consecuencias.**
+- El conector despliega **después** del gateway (migración `0004_connector_quota` + la clase), en staging y en producción.
+- Lo apuntado llega a la Bandeja cuando la app se abre con la nube y sesión; con la app sin abrir espera 30 días (la
+  caducidad de la cola). Una app anterior a 2.3 no lo recoge, y un borrador `.aiConnector` que le llegue por sync lo
+  pinta como «Voz». Un build de 2.3 anterior a este cambio (la 2.3 (1) de TestFlight) con el correo o la web puestos
+  lo recogería como si viniera del correo.
+- La app no sabe si hay una IA conectada: sin correo ni web, pregunta a la cola como mucho cada 2 minutos (la cadencia
+  con que pregunta a la web por sus sesiones).
+- Techos por cuenta: 50 al día (`connector_quota`, aparte porque el `ack` vacía la cola) y 100 de la IA esperando. Gratis.
+- Quien añada otra herramienta que escriba en el conector va por la misma cola, nunca por Supabase.
+
+**Estado:** Activa.
+
+
+### [2026-11-05] Decisiones de Jürgen del 5-nov — deploys, umbral del 80 %, «en el límite» y el candado de commits
+
+**Contexto.** Jürgen contestó el resumen de las 6:00 hacia las 8:55 (Lima). Las cards del tablero ya llevaban una nota
+que remite a esta entrada; esta entrada es el registro durable. Aquí van las decisiones del repo de la app. Lo de la
+ficha de la App Store es de Lola y se resuelve en su lado: el vídeo del iPad en portugués, el encabezado de iOS 27, las
+páginas en borrador, el evento de lanzamiento y la prueba A/B de capturas.
+
+**Decisión** (Jürgen, 2026-11-05).
+
+- **Umbral de presupuesto: uno solo, el 80 %.** La barra se pone naranja en el mismo punto donde el presupuesto pasa a
+  «en el límite» (`BudgetStatusCounter.atLimitPercent`). Jürgen confirma lo que decidió antes el bot dueño. El cambio
+  ya está en 2.2.
+- **La palabra «en el límite» sí se muestra** junto al naranja, con el mismo umbral del 80 %. Jürgen pidió «lo que
+  recomiendes» y la recomendación era mostrarla. Va en **2.3**: 2.2 está en QA con TestFlight y no recibe copy nuevo.
+- **Saldo del Panel:** sigue con el mismo molde que la cabecera de Grupos.
+- **Deploys aprobados.** Los despliega Dan; ninguna sesión de código despliega Workers ni toca App Store Connect.
+  - *Gateway de IA a producción desde 2.3,* con el registro de cuántos tokens gasta cada llamada (PR 787). Tras el
+    deploy se consulta `yala_ai_usage` y se revisa el costo medio a la semana, hacia el 12-nov.
+  - *«Activar la nube» y «Volver a iCloud»* (PR 791): primero staging, luego producción.
+  - *Correo del banco por `auto@yala-app.pe`* (PR 788): aprobado el costo y la activación (D1, Worker y Email
+    Routing). Antes de producción, la política de privacidad tiene que estar publicada en 1.0.
+  - *Conector de Claude en producción* (PR 790): aprobado el costo, que no suma nada y lleva alerta en US$10. Falta
+    elegir el dominio, `workers.dev` o `mcp.yala-app.pe`. Va después del login con Apple y Google.
+  - *Yala IA ampliada en la nube:* se enciende cuando Frank o Dan lo digan, staging primero.
+- **Token de Sentry a 1Password:** más adelante, no ahora.
+- **Conectar Gmail** (PR 613): el borrador ya tiene base 2.3. Jürgen graba el vídeo y hace el resto de la solicitud
+  a Google.
+- **Candado de commits.** Los 9 commits del 4-nov que se firmaron como escritos por IA se quedan: no se reescribe la
+  historia. Que no vuelva a pasar: el hook `commit-msg` de `.githooks` tiene que estar activo en la Mini y en la Max.
+  Medido el 2026-11-05: en la Mini `core.hooksPath` vale `/Users/jur/Yala/.githooks` y en la Max vale `.githooks`
+  (Jürgen lo puso esa mañana). Las dos carpetas traen `commit-msg` y `pre-commit`. La ruta relativa de la Max también
+  vale en sus worktrees, porque `.githooks/` está versionada y cada worktree la trae.
+
+**Razones.** Un umbral único hace que el color y el estado digan lo mismo, y la palabra nombra lo que el color avisa. Los
+deploys los hace quien tiene las credenciales y la vista de costos, con staging primero cuando el cambio toca datos de
+personas.
+
+**Consecuencias.** La card «"en el límite" ya no se dice» queda decidida y lista para implementar en 2.3, con copy en
+los 7 idiomas. Las cards de cada deploy esperan a Dan. La card del conector de Claude sigue esperando a que Jürgen elija
+el dominio.
+
+**Estado:** Activa.
 
 ### [2026-10-21] Formulario de registro 2.2 — la cuenta viene puesta, guardar no saca del flujo y lo elegido va relleno
 

@@ -15,7 +15,11 @@ import Foundation
 import SwiftData
 
 enum DevSeedGroups {
-    static func create(in context: ModelContext) {
+    /// - Parameter identifiedCoMembers: perfil `.gruposConHeredero`. Pone `userID` y `memberKey` a los co-miembros
+    ///   (nunca a mí), como los deja el pull del canal backend. Con eso `GroupService.ownerExitOffer` encuentra un
+    ///   heredero y Ajustes del grupo ofrece «Transferir y salir». Sin él (`.grupos`), ningún co-miembro es elegible y
+    ///   el dueño con deuda cae en el callejón sin heredero, que es el otro caso que hay que poder ver.
+    static func create(in context: ModelContext, identifiedCoMembers: Bool = false) {
         // 1. Grupo (yo soy owner)
         let group = SplitGroup(
             name: "Viaje a Cusco",
@@ -54,6 +58,7 @@ enum DevSeedGroups {
             cloudKitUserRecordID: "uitest-member-beto", status: .active
         )
         let members = [me, ana, beto]
+        if identifiedCoMembers { identify([ana, beto]) }
         for m in members { context.insert(m) }
         let memberIDs = members.map { $0.id.uuidString }
 
@@ -111,6 +116,17 @@ enum DevSeedGroups {
             )
             pending.recordedByMemberID = ana.id.uuidString
             context.insert(pending)
+            // Grupos 2.3 · pago por confirmar (opción B): Ana ya saldó los soles con otro pago, confirmado. Saldar lo
+            // apuntado (S/ 80, las partes de Ana menos las mías) deja su deuda en soles a cero.
+            if UITestHooks.seedPendingSettlementAlreadySettled {
+                let settled = SplitSettlement(
+                    groupZoneID: zoneID, fromMemberID: ana.id.uuidString, toMemberID: me.id.uuidString,
+                    amount: 80, currencyCode: "PEN", date: Date.now
+                )
+                settled.recordedByMemberID = ana.id.uuidString
+                settled.isConfirmed = true
+                context.insert(settled)
+            }
         }
 
         // Grupos B · card 10: un grupo aparte, «Ventas con Ana», con solo una venta tuya de S/ 50 y el pago de Ana por
@@ -143,6 +159,10 @@ enum DevSeedGroups {
             sale = (expense, saleGroup)
         }
 
+        if UITestHooks.seedGroupCrossDebts {
+            seedCrossDebtsGroups(in: context)
+        }
+
         // ── 2º grupo "Viaje a Lima" (yo owner/activo). Habilita el chip EDITABLE del
         //    composer "Nuevo gasto" (>1 grupo elegible) y el cambio de grupo en el picker.
         //    Ordena DESPUÉS de "Viaje a Cusco" (Cusco < Lima) → no altera el primer
@@ -165,6 +185,7 @@ enum DevSeedGroups {
             groupZoneID: zone2, displayName: "Caro",
             cloudKitUserRecordID: "uitest-member-caro", status: .active
         )
+        if identifiedCoMembers { identify([caro]) }
         for m in [me2, caro] { context.insert(m) }
         let member2IDs = [me2, caro].map { $0.id.uuidString }
         let expenses2: [(desc: String, amount: Double, payer: SplitMember, subcat: String?, monthsAgo: Int)] = [
@@ -204,6 +225,63 @@ enum DevSeedGroups {
                 print("DevSeedGroups: bridge de la venta: \(error)")
             }
         }
+    }
+
+    /// `-uitest-seed-group-cross-debts` (mejoras necesarias 2.3 · lote 06). «Piso compartido», con «Menos pagos»
+    /// apagado: Ana pagó una cena de S/ 120 a partes iguales (Lucía y Beto le deben S/ 40 cada uno) y tú, un taxi de S/ 80
+    /// con Beto (te debe S/ 40), del que Beto ya te pagó S/ 10, confirmados. Quedas debiendo S/ 40 a Ana y Beto te debe
+    /// S/ 30: en neto debes S/ 10, y la frase de Saldos no puede decir que nadie te debe nada. Tu nombre es «Lucía» para
+    /// ver dónde la app escribe «Tú». «Grupo sin gastos» es un grupo recién creado: tú y Ana, nada apuntado.
+    private static func seedCrossDebtsGroups(in context: ModelContext) {
+        let group = SplitGroup(
+            name: UITestHooks.seededCrossDebtsGroupName, iconName: "house", currencyCode: "PEN", isOwner: true)
+        group.isBackendGroup = true  // C3: ver el porqué en el primer grupo de `create`.
+        group.simplifyDebts = UITestHooks.seedGroupCrossDebtsSimplified
+        context.insert(group)
+        let zone = group.cloudKitZoneID
+        let me = SplitMember(
+            groupZoneID: zone, displayName: "Lucía", cloudKitUserRecordID: "uitest-current-user",
+            role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true)
+        let ana = SplitMember(groupZoneID: zone, displayName: "Ana", cloudKitUserRecordID: "uitest-member-ana", status: .active)
+        let beto = SplitMember(groupZoneID: zone, displayName: "Beto", cloudKitUserRecordID: "uitest-member-beto", status: .active)
+        for m in [me, ana, beto] { context.insert(m) }
+
+        let today = Date.now
+        let cena = SplitExpense(
+            groupZoneID: zone, amount: 120, currencyCode: "PEN", expenseDescription: "Cena en casa",
+            paidByMemberID: ana.id.uuidString, splitType: "equal", subcategoryName: "Restaurantes")
+        cena.date = today
+        context.insert(cena)
+        for m in [me, ana, beto] {
+            context.insert(SplitShare(
+                expenseID: cena.id, memberID: m.id.uuidString, amount: 40, isPaid: m.id == ana.id, groupZoneID: zone))
+        }
+        let taxi = SplitExpense(
+            groupZoneID: zone, amount: 80, currencyCode: "PEN", expenseDescription: "Taxi",
+            paidByMemberID: me.id.uuidString, splitType: "exact", subcategoryName: "Transporte")
+        taxi.date = today
+        context.insert(taxi)
+        for m in [me, beto] {
+            context.insert(SplitShare(
+                expenseID: taxi.id, memberID: m.id.uuidString, amount: 40, isPaid: m.id == me.id, groupZoneID: zone))
+        }
+        let payment = SplitSettlement(
+            groupZoneID: zone, fromMemberID: beto.id.uuidString, toMemberID: me.id.uuidString,
+            amount: 10, currencyCode: "PEN", date: today)
+        payment.isConfirmed = true
+        payment.recordedByMemberID = beto.id.uuidString
+        context.insert(payment)
+
+        let empty = SplitGroup(
+            name: UITestHooks.seededEmptyGroupName, iconName: "person.2", currencyCode: "PEN", isOwner: true)
+        empty.isBackendGroup = true
+        context.insert(empty)
+        let emptyZone = empty.cloudKitZoneID
+        context.insert(SplitMember(
+            groupZoneID: emptyZone, displayName: "Lucía", cloudKitUserRecordID: "uitest-current-user",
+            role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true))
+        context.insert(SplitMember(
+            groupZoneID: emptyZone, displayName: "Ana", cloudKitUserRecordID: "uitest-member-ana", status: .active))
     }
 
     /// Perfil `.ficha`: los grupos de las capturas y el vídeo de la ficha, en el idioma y la divisa de la app. Es el
@@ -768,6 +846,68 @@ enum DevSeedGroups {
             try context.save()
         } catch {
             print("DevSeedGroups: createAsPendingMember save error: \(error)")
+        }
+    }
+
+    /// Identidad del canal backend para miembros sembrados: `userID` (el `user_id` del wire) y `memberKey`. Valores
+    /// deterministas por nombre, para que el heredero que replica `GroupOwnerExitLogic.designatedHeir` sea el mismo en
+    /// cada corrida.
+    private static func identify(_ members: [SplitMember]) {
+        for m in members {
+            let slug = m.displayName.lowercased()
+            m.userID = "uitest-user-\(slug)"
+            m.memberKey = "uitest-key-\(slug)"
+        }
+    }
+
+    /// Perfil `.gruposRechazado`: un grupo de Ana donde **mi** solicitud fue RECHAZADA.
+    ///
+    /// Es el espejo de `createAsPendingMember` con el estado siguiente: el cliente ya sabe pintar el aviso de rechazo
+    /// (`GroupDetailView`, `PendingApprovalBanner(state: .rejected)`) y su botón, que quita el grupo de ESTE teléfono,
+    /// pero el estado solo llegaba por un pull real. Lo que sigue siendo de aparato es que el rechazo LLEGUE por el
+    /// canal, no cómo se ve.
+    ///
+    /// `isCurrentUser` APAGADO, igual que su hermano: el pull no lo enciende nunca, así que la app me reconoce por
+    /// `cloudKitUserRecordID` y el test lanza con `-uitest-icloud-identity`. El grupo lleva un gasto para que el
+    /// detalle no esté vacío por otro motivo.
+    static func createAsRejectedMember(in context: ModelContext) {
+        let group = SplitGroup(
+            name: "Asado del sábado",
+            iconName: "flame",
+            currencyCode: "PEN",
+            isOwner: false
+        )
+        group.isBackendGroup = true
+        context.insert(group)
+        let zoneID = group.cloudKitZoneID
+        if UITestHooks.isActive {
+            UserDefaults.standard.set(group.id.uuidString, forKey: UITestHooks.seededGroupIDKey)
+        }
+
+        let ana = SplitMember(
+            groupZoneID: zoneID, displayName: "Ana",
+            cloudKitUserRecordID: "uitest-member-ana",
+            role: "admin", status: .active, isGroupOwner: true
+        )
+        // Yo: rechazado. El corazón del perfil.
+        let me = SplitMember(
+            groupZoneID: zoneID, displayName: "Tú",
+            cloudKitUserRecordID: "uitest-current-user",
+            status: .rejected
+        )
+        for m in [ana, me] { context.insert(m) }
+
+        let expense = SplitExpense(
+            groupZoneID: zoneID, amount: 90, currencyCode: "PEN",
+            expenseDescription: "Carbón y carne", paidByMemberID: ana.id.uuidString,
+            splitType: "equal"
+        )
+        context.insert(expense)
+
+        do {
+            try context.save()
+        } catch {
+            print("DevSeedGroups: createAsRejectedMember save error: \(error)")
         }
     }
 

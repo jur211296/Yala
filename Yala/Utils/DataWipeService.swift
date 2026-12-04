@@ -139,6 +139,12 @@ final class DataWipeService {
             // datos» conserva los recordatorios). Quien llama reprograma lo que se queda
             // (`rescheduleSurvivingReminders`); la vuelta de «Solo grupos» lo hace en `resumePersonalReminders`.
             NotificationService.shared.cancelAllNotifications()
+            // Y si el aviso al parque dice que el parque sigue, los conservados nacen de nuevo DESPUÉS de la señal: un
+            // dispositivo con una versión anterior la procesa con el corte viejo, que se lleva lo creado antes de la señal
+            // sin mirar la marca (ticket `old-receivers-of-a-keeping-wipe-delete-the-origin-reminders`).
+            if broadcastSignal && signalKeepsSetup {
+                try recreateKeptRemindersAfterSignal(in: context, signaledAt: signalTimestamp ?? .now)
+            }
         } else if let notifications = rows.notifications {
             NotificationService.shared.deleteNotifications(notifications, context: context)
         } else {
@@ -277,6 +283,9 @@ final class DataWipeService {
         // `cloudSync.*` la saca del barrido de preferencias, así que sin esta línea sobrevivía a «Vaciar datos» y, tras
         // el onboarding nuevo, el arranque ofrecía «Terminar de borrar» sobre el corpus recién creado (review adversarial
         // del 2026-09-26, ticket `late-icloud-notice-exit-after-a-failed-wipe-leaves-the-blind-resume-armed`).
+        // La copia en memoria de «Pagos que se repiten» vuelve a leer lo que el PASO 2 dejó: la app sigue abierta.
+        RecurringProposalPreferences.shared.reloadFromDisk()
+
         StorageModePersistence.clearICloudCorpusWipeLeftHalfway()
         // Y el aviso de un borrado de iCloud cancelado en la nube que aún no se enseñó, por lo mismo: dice que algo de lo
         // que la persona iba a borrar puede seguir en su cuenta, y con las filas fuera ya no es verdad.
@@ -332,9 +341,11 @@ final class DataWipeService {
     /// esas filas. Por eso aquí se pide la misma convergencia que los dos borrados de iCloud que conservan grupos: los
     /// gastos y las liquidaciones confirmadas vuelven una vez, y el Inbox pregunta la cuenta donde toca.
     ///
-    /// **Cuándo vuelven.** La convergencia la consume `AppBootstrapper.retryPendingBridges` en el ARRANQUE siguiente,
-    /// detrás de sus gates de store listo, dominio abierto y sesión privada. Con sesión privada, el próximo arranque en
-    /// frío. En solo-grupos espera a que la persona active Yala completo: sin eso no hay vida personal que reponer.
+    /// **Cuándo vuelven.** Con sesión privada, en la misma sesión: quien llama y deja a la persona dentro corre
+    /// `AppBootstrapper.convergeGroupsBridgeInSession`, con los gates del arranque (ticket
+    /// `wipe-data-group-rows-return-only-on-the-next-cold-launch`). Si el store no está listo, la consume
+    /// `AppBootstrapper.retryPendingBridges` en el arranque siguiente. En solo-grupos espera a que la persona active Yala
+    /// completo: sin eso no hay vida personal que reponer.
     ///
     /// **Se piden ANTES de borrar, no después** (review adversarial). `wipeAllUserData` guarda por pasos: uno que lanza,
     /// o un proceso que muere, después de borrar las transacciones dejaría los gastos de grupo fuera de lo personal y
@@ -447,6 +458,41 @@ final class DataWipeService {
                             resetsPreferences: !fleetStartedOver, remoteWipeCut: cut,
                             keepsReminders: fleetStartedOver)
         if cut != nil || fleetStartedOver { rescheduleReminders(context) }
+    }
+
+    /// **Los recordatorios que «Vaciar datos» conserva, re-creados con fecha posterior a la señal** (ticket
+    /// `old-receivers-of-a-keeping-wipe-delete-the-origin-reminders`).
+    ///
+    /// Un dispositivo del mismo iCloud con la 2.1 recibe la señal con la marca de que el parque sigue y entra por
+    /// `skipOnboarding`, pero su borrado no sabe conservar recordatorios: se lleva todo `NotificationItem` creado hasta la
+    /// señal (`RemoteWipeCutLogic.takesDated`), y ese borrado viaja por el espejo al origen. Aquí el origen borra cada
+    /// conservado y lo vuelve a crear igual —mismo nombre, texto, hora, días, tipo, orden y configuración— con un id nuevo
+    /// y `createdAt` estrictamente posterior a la señal. El corte viejo no toca las copias, lleguen antes o después que la
+    /// señal: si llegan antes, son posteriores; si llegan después, no estaban para borrarlas. Las originales ya las borra
+    /// el origen, así que lo que haga con ellas el receptor no cambia nada. Re-fechar la misma fila no basta: si la
+    /// edición llega al receptor después que la señal, la fila vieja se va igual.
+    ///
+    /// Solo en el origen que avisa conservando la cuenta: ni el receptor (sus escrituras viajarían) ni «Empezar de cero»
+    /// sin aviso. Lo programado en el sistema ya se canceló y quien llama reprograma lo que queda
+    /// (`rescheduleSurvivingReminders`), así que el id nuevo no deja avisos huérfanos.
+    static func recreateKeptRemindersAfterSignal(in context: ModelContext, signaledAt: Date, now: Date = .now) throws {
+        let kept = try context.fetch(FetchDescriptor<NotificationItem>())
+        guard !kept.isEmpty else { return }
+        let bornAt = max(now, signaledAt.addingTimeInterval(0.001))
+        for original in kept {
+            let copy = NotificationItem(
+                name: original.name, text: original.text, hour: original.hour, minute: original.minute,
+                type: original.notificationType, isActive: original.isActive, iconName: original.iconName,
+                colorHex: original.colorHex, sortOrder: original.sortOrder)
+            copy.typeRaw = original.typeRaw
+            copy.configurationData = original.configurationData
+            copy.weekdaysRaw = original.weekdaysRaw
+            copy.lastNotifiedDate = original.lastNotifiedDate
+            copy.createdAt = bornAt
+            context.insert(copy)
+            context.delete(original)
+        }
+        try context.save()
     }
 
     /// Lo que hace el arranque (`AppBootstrapper.ensureNotificationsScheduled`) con los avisos, sobre lo que quedó.
@@ -1000,6 +1046,7 @@ final class DataWipeService {
         // ya los barre en todo wipe, pero este camino también corre sin él en algún futuro caller —
         // repetirlos es idempotente y deja la purga completa por sí sola.
         defaults.removeObject(forKey: AppPreferences.Keys.hasShownGroupsOnboarding)
+        defaults.removeObject(forKey: AppPreferences.Keys.groupsOnboardingPostponedOnce)
         defaults.removeObject(forKey: AppPreferences.Keys.hasSeenGroupsNotificationPrompt)
 
         // C2 · el latch «este device tuvo sesión de Grupos alguna vez», que gobierna si el empty state
@@ -1105,7 +1152,12 @@ final class DataWipeService {
     /// Corre PRE-UI en el arranque: solo toca UserDefaults, archivos y singletons de estado.
     static func resetForSignOutWipe() {
         ProfileImageStorage.shared.delete()
+        // Lo que la persona ya aprendió en este teléfono sobrevive al cierre de sesión (observación del iPhone 14,
+        // 25-nov-2026: tras cerrar sesión y volver con la misma cuenta, «Nuevo grupo» repetía la intro de Grupos ya
+        // aceptada). «Vaciar datos» y «Empezar de cero» la siguen reiniciando: van por otros barridos.
+        let learned = SignOutKeptLearning.capture(from: UserDefaults.standard)
         resetAllUserPreferences()
+        SignOutKeptLearning.restore(learned, into: UserDefaults.standard)
         WidgetDataCache.clearCache()
         do {
             try Tips.resetDatastore()
@@ -1132,7 +1184,6 @@ final class DataWipeService {
         // reducida sobre el onboarding personal hasta el siguiente arranque. Solo re-lee; no persiste nada.
         SessionState.shared.refreshPrivateSessionMirror()
 
-        ProTourManager.shared.reset()                                // Re-show pro tour
 
         // --- Setup Checklist ---
         SetupChecklistManager.shared.resetAll()
@@ -1197,11 +1248,19 @@ final class DataWipeService {
         defaults.removeObject(forKey: "hasExportedData")          // Señal de segmento (UserSegmentService)
         defaults.removeObject(forKey: "processedInboxDraftSignatures")  // Firmas de drafts ya borrados
         defaults.removeObject(forKey: InboxGroupDraftsHiddenHere.key)   // Gastos de grupo quitados de la Bandeja solo aquí
+        defaults.removeObject(forKey: InboxSameExpenseDistinct.key)     // «Son distintos» y «Separar» de la Bandeja (solo aquí)
+        defaults.removeObject(forKey: InboxPlannedDistinct.key)         // «No es ese pago» de la Bandeja (solo aquí)
         defaults.removeObject(forKey: "lastSplitType")            // Memoria del split del formulario de TX
         defaults.removeObject(forKey: "lastSplitPercentage")
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.openingsKey) // Pista de los atajos del formulario (L2-8)
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.usedKey)
         defaults.removeObject(forKey: NewRecordDraftStore.key)    // Lo que se escribía en Nuevo registro (card 77j1)
+        // «Pagos que se repiten»: comercios descartados (con su nombre) y pospuestos. Sin esto, la persona siguiente veía
+        // ocultos los comercios que la anterior descartó (lote Arreglos 2.3, 1 de 3).
+        RecurringProposalPreferences.Keys.rowDerived.forEach { defaults.removeObject(forKey: $0) }
+        // El reenvío del correo del banco: la dirección dada por preparada, los borradores ya creados y el avance de sus
+        // guías. Sin esto sobrevivían a «Vaciar datos» y la app seguía preguntando al gateway por el correo de antes.
+        BankEmailLocalState.removeAll(from: defaults)
 
         // El estado del servicio de tipos de cambio. Sin esto, `preloadHistoricalIfNeeded` se salta el
         // histórico hasta 30 días después —la key la acaba de escribir el arranque que importó el corpus—
@@ -1273,6 +1332,8 @@ final class DataWipeService {
         defaults.removeObject(forKey: "colorfulIcons")          // Default: true
         defaults.removeObject(forKey: "firstWeekday")           // Default: 2 (Monday)
         defaults.removeObject(forKey: "showWidgetHints")        // Default: true
+        defaults.removeObject(forKey: "showsProjectedFlow")     // Default: false («Ver proyectado»)
+        defaults.removeObject(forKey: AppPreferences.Keys.scheduledPaymentsViewMode)  // Default: lista (Pagos planificados)
         defaults.removeObject(forKey: "defaultCurrencyCode")    // Default: la de la región (CurrencyDefaults.preferred)
         defaults.removeObject(forKey: AppPreferences.Keys.tabConfigJSON)  // Layout custom de tabs ("tabBarConfiguration")
         defaults.removeObject(forKey: "customPeriodStart")      // Rango del período .custom (SessionState)
@@ -1281,6 +1342,8 @@ final class DataWipeService {
         // vaciado de la shell sin sesión privada) devuelven a Yala completo. «Vaciar datos» con vida personal conserva los
         // ajustes, y con ellos esta marca: la persona sigue en la vista que eligió (encargo S27i).
         GroupsOnlyViewMark.clear(defaults)
+        // El grupo en el que abre «Nuevo gasto» (decisión 39 de 2.3): de esta persona, no de la siguiente.
+        LastExpenseGroupMark.clear(defaults)
 
         // --- Visualización ---
         defaults.removeObject(forKey: "showVariations")         // Default: true
@@ -1295,13 +1358,17 @@ final class DataWipeService {
         defaults.removeObject(forKey: "userAlias")              // Default: ""
         defaults.removeObject(forKey: "userProfileImageData")   // Default: nil
         defaults.removeObject(forKey: "userProfileIcon")        // Default: "" (sin emoji)
+        defaults.removeObject(forKey: AppPreferences.Keys.userProfileStyle)  // Default: "" (el perfil de siempre)
 
         // --- Features de entrada ---
         defaults.removeObject(forKey: "voiceInputEnabled")      // Default: false
         defaults.removeObject(forKey: "voiceLanguage")          // Default: VoiceLanguage.system.rawValue
         defaults.removeObject(forKey: "imageInputEnabled")      // Default: false
         defaults.removeObject(forKey: "aiDataConsentAccepted") // Default: false
+        defaults.removeObject(forKey: "aiDataConsentVersion") // Default: 0 (qué texto del permiso de voz y foto se aceptó)
+        defaults.removeObject(forKey: "aiDataConsentAskedVersion") // Default: 0
         defaults.removeObject(forKey: "aiInsightsConsentAccepted") // Default: false
+        defaults.removeObject(forKey: "aiInsightsConsentVersion") // Default: 0 (qué texto del permiso se aceptó)
         // El último «Resumen con IA» guardado (UX 2.2 · L11-7): describe los datos que se borran.
         defaults.removeObject(forKey: "insightsAI.savedResults")
         // Y lo que sale solo en Estadísticas (encargo `estadisticas-ia-automatica`): la última respuesta de cada ranura y
@@ -1315,6 +1382,10 @@ final class DataWipeService {
         defaults.removeObject(forKey: "chatAssistantEnabled")   // Default: false
         defaults.removeObject(forKey: "chatFABVisible")         // Default: true
         defaults.removeObject(forKey: AppPreferences.Keys.cashFlowAIEnabled)  // Default: false
+        // Flujo de caja (19-nov-2026): las partidas fijas apagadas en «Considerar a futuro» y la pasada de límites móviles.
+        defaults.removeObject(forKey: FlujoFijosAFuturo.defaultsKey)
+        defaults.removeObject(forKey: FlujoFijosAFuturo.legacyDefaultsKey)
+        defaults.removeObject(forKey: FlujoLimitesMovilesMigracion.defaultsKey)
         defaults.removeObject(forKey: AppPreferences.Keys.insightsTone)       // Default: .normal
         defaults.removeObject(forKey: AppPreferences.Keys.insightsFocus)      // Default: .balanced
         defaults.removeObject(forKey: AppPreferences.Keys.autoFocusField)     // Default: .none
@@ -1346,8 +1417,11 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.panelPlanificacionHidden)
         defaults.removeObject(forKey: AppPreferences.Keys.panelSectionsHidden)
         defaults.removeObject(forKey: AppPreferences.Keys.panelSectionsOrder)
+        defaults.removeObject(forKey: AppPreferences.Keys.panelMoneyAccountOverrides)  // Qué cuentas suman en «Tu dinero hoy»
+        defaults.removeObject(forKey: AppPreferences.Keys.accountCardDesigns)  // El diseño de la tarjeta de cada cuenta
         defaults.removeObject(forKey: AppPreferences.Keys.moreSectionOrder)
         defaults.removeObject(forKey: AppPreferences.Keys.panelAccountsCollapsed)
+        defaults.removeObject(forKey: AppPreferences.Keys.panelAmountsHidden)
         defaults.removeObject(forKey: AppPreferences.Keys.panelHeroKPIsOrder)
         defaults.removeObject(forKey: AppPreferences.Keys.panelHeroKPIsHidden)
         defaults.removeObject(forKey: AppPreferences.Keys.panelHeroKPIsCustomized)
@@ -1363,6 +1437,7 @@ final class DataWipeService {
         // --- Preferencias de presupuestos ---
         defaults.removeObject(forKey: "budgets.hideInactive")   // Default: false
         defaults.removeObject(forKey: "budgetAlertsEnabled")    // Default: false
+        RecurringProposalPreferences.Keys.personPreferences.forEach { defaults.removeObject(forKey: $0) }  // «Proponer pagos que se repiten». Default: true
         defaults.removeObject(forKey: "groupSettlementRemindersEnabled")    // Default: false
 
         // --- Grupos (toggles personales de visibilidad/bridge) ---
@@ -1371,6 +1446,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.includeGroupTransactionsInStats)  // Default: true
         defaults.removeObject(forKey: AppPreferences.Keys.bridgeGroupExpensesToPersonalAccounts)  // Default: true
         defaults.removeObject(forKey: AppPreferences.Keys.hasShownGroupsOnboarding)
+        defaults.removeObject(forKey: AppPreferences.Keys.groupsOnboardingPostponedOnce)
         defaults.removeObject(forKey: AppPreferences.Keys.hasSeenGroupsNotificationPrompt)
 
         // --- Sync (toggle de usuario en iCloudSyncSettingsView) ---
@@ -1389,10 +1465,14 @@ final class DataWipeService {
         defaults.removeObject(forKey: "hasCompletedOnboarding") // Default: false (triggers onboarding)
         defaults.removeObject(forKey: "hasShownWelcomeChooser") // A4: tras wipe vuelve a mostrarse el chooser
         defaults.removeObject(forKey: WelcomeUnfinishedAccountEntry.key) // Card 7e60: va con el chooser
+        for key in WelcomeAdoptInFlight.allKeys { defaults.removeObject(forKey: key) } // Card gd78: va con el onboarding
         defaults.removeObject(forKey: "hasShownYalaAIOnboarding") // Tras wipe vuelve a mostrarse el onboarding del chat
         defaults.removeObject(forKey: "sessionTimestamps")      // Default: [] (UserSegmentService sessions)
         defaults.removeObject(forKey: "secondaryCurrencies")    // Default: "" (no secondary currencies)
         defaults.removeObject(forKey: "needsPostOnboardingTrial") // One-shot del trial post-onboarding
+        // La oferta del paso 2 de Primeros pasos (opción B, 20-nov-2026): tras vaciar, Primeros pasos vuelve a empezar.
+        defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.offeredAfterRecordStepKey)
+        defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.triedMethodsKey)
         defaults.removeObject(forKey: "trialOfferMomentReached")  // Su momento ya llegó (red del arranque, L1-12)
 
         // --- Cross-device wipe coordination ---
@@ -1455,5 +1535,27 @@ final class DataWipeService {
         // Note: Notifications are NOT seeded here.
         // They are created during onboarding (step 6) based on user selection.
         // For existing users upgrading, YalaApp.swift handles the seed.
+    }
+}
+
+/// Las marcas de «ya lo viste» que el borrado del cierre de sesión conserva. El cierre deja el teléfono «como recién
+/// instalado» en datos y cuenta, pero no tiene por qué volver a enseñar lo que la persona ya aprendió en él: la intro de
+/// Grupos se repetía al volver con la misma cuenta (observación del iPhone 14, 25-nov-2026). Eliminar la cuenta pasa por
+/// el mismo borrado y la conserva igual, como ya pasaba con las intros de Primeros pasos.
+enum SignOutKeptLearning {
+    /// Las claves que se conservan. Solo marcas de «visto»: nada con datos de la persona.
+    static let keys: [String] = [
+        AppPreferences.Keys.hasShownGroupsOnboarding,
+    ]
+
+    /// Lo que había antes del borrado (solo las marcas puestas).
+    static func capture(from defaults: UserDefaults) -> [String: Bool] {
+        var kept: [String: Bool] = [:]
+        for key in keys where defaults.bool(forKey: key) { kept[key] = true }
+        return kept
+    }
+
+    static func restore(_ kept: [String: Bool], into defaults: UserDefaults) {
+        for (key, value) in kept { defaults.set(value, forKey: key) }
     }
 }

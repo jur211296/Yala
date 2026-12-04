@@ -37,6 +37,8 @@ CREATE TABLE accounts (
   parent_account_id UUID,  -- g18_01 (2026-10-18): tarjeta con varias divisas; sin FK a propósito
   credit_card_statement_day INTEGER,  -- g26_01 (2026-10-27): día de corte de la tarjeta (card nmtk); aplicada con el Worker v5 según la card nmtk
   credit_card_reminder_days_before INTEGER,  -- g26_01 (2026-10-27): días antes del pago para el aviso; aplicada con el Worker v5 según la card nmtk
+  capture_rules_raw TEXT,  -- 2026-11-21: reglas de captura de la cuenta (JSON, `AccountCaptureRule`); manifest v9
+  credit_limit NUMERIC(18,4),  -- 2026-11-22: límite de la tarjeta de crédito, en la divisa de la cuenta; manifest v10
   PRIMARY KEY (user_id, sync_id)
 );
 
@@ -82,6 +84,10 @@ CREATE TABLE cashflow_lines (
   manual_amount NUMERIC(18,4),
   custom_months_raw TEXT[],
   amount_changes_raw TEXT,  -- g21_01 (2026-10-21): cambios de monto «desde este mes» (UX 2.2 · L18-8); aplicada con el Worker v5 según la card nmtk
+  scheduled_payment_ids_raw TEXT,  -- g33_01 (2026-11-20): los pagos planificados de la línea, en orden (manifest v8). SIN APLICAR: qa/cloud/g33_01_*
+  limit_extra_amount NUMERIC(18,4),  -- g33_01: el extra en la moneda del flujo
+  limit_currency_code TEXT,  -- g33_01: la moneda del monto fijo (NULL = la del flujo)
+  limit_foreign_amount NUMERIC(18,4),  -- g33_01: el monto fijo en esa moneda
   category_ref UUID,
   subcategory_ref UUID,
   scheduled_payment_ref UUID,
@@ -256,6 +262,7 @@ CREATE TABLE inbox_drafts (
   server_seq BIGINT NOT NULL,
   schema_version INTEGER NOT NULL DEFAULT 1,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  join_record_raw TEXT,  -- g36_01 (2026-11-24): lo que la Bandeja unió al llegar (JSON, `InboxJoinRecord`); manifest v11
   PRIMARY KEY (user_id, sync_id)
 );
 
@@ -340,6 +347,7 @@ CREATE TABLE scheduled_payments (
   split_type TEXT,
   split_participant_ids_raw TEXT,
   split_values_raw TEXT,
+  custom_logo_ref TEXT,
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

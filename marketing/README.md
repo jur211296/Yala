@@ -3,6 +3,9 @@
 Único árbol vivo de marketing de este repo. **Nada de lo que hay aquí se publica solo**: son
 borradores, plantillas y herramientas. Publicar en App Store Connect o en redes es un paso a mano.
 
+> **Si una publicación de Yala falla en alguna red, se reintenta siempre, sin esperar la confirmación de
+> Jürgen** (decisión de Jürgen, 15-nov-2026). Después del reintento se comprueba en el perfil que salió una sola vez.
+
 ## Por dónde empezar
 
 | Quiero… | Ve a |
@@ -58,6 +61,21 @@ Remotion saca **vídeo** para redes y las plantillas sacan **imágenes** para re
 - Nunca «no almacenamos nada en servidores».
 
 Viene de la política 2.1 (PR #469).
+
+## Decisiones de Jürgen del 1 al 3 de diciembre de 2026
+
+1. **Las cuatro dudas del barrido de idiomas 2.3 no se le piden a Frank** (1-dic): los términos de uso en portugués más
+   cortos, el nombre del asistente (Yala AI, KI o IA), los avisos viejos en pt-PT y la portada y el soporte de Portugal.
+   No bloquean la 2.3; se sigue con el build definitivo y su OK final.
+2. **Privacidad de la ficha de Yala** (1-dic): se publica la categoría «Correos o mensajes de texto» (vinculada a la
+   persona, solo para la funcionalidad de la app, sin rastreo). «Datos de fallos» y «Rendimiento» quedan publicadas tal
+   como están (no vinculadas, solo funcionalidad). Lo carga Dan; es la etiqueta pública, no un envío a revisión.
+3. **Lo que no bloquea la ficha de la 2.3 pasa a la 2.4** (2-dic), por ejemplo completar las localizaciones que faltan de
+   las suscripciones de Yala Pro.
+4. **Vídeo de X «Deja Splitwise, usa Yala»** (3-dic): no se muestra la importación de archivos de Splitwise o Tricount,
+   porque puede fallar. El camino que se enseña es crear el grupo con el mismo nombre y anotar los saldos iniciales.
+   Todo lo de grupos se presenta como gratis y en esa pieza no se nombra Yala Pro. El vídeo vive en la biblioteca de la
+   Max (`~/Claude/marketing/biblioteca/reels/splitwise-a-yala/`).
 
 ## Decisiones de publicación de Jürgen (2026-11-09)
 

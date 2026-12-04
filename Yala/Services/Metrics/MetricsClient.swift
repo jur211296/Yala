@@ -33,13 +33,20 @@ final class MetricsClient {
     }
 
     func send(install: String, app: String?, events: [MetricsEvent]) async -> MetricsSendOutcome {
+        // Lote 4 de 2.3: cada evento en la forma que el gateway acepta, ANTES de enviar. Un evento malo ya no se lleva por
+        // delante al lote (`MetricsEventSanitizer`).
+        let sanitized = MetricsEventSanitizer.sanitize(events)
+        for fix in sanitized.fixes {
+            MetricsBreadcrumb.sanitized(fix: fix.fix.rawValue, kind: events[fix.index].e, name: fix.name)
+        }
+        let events = sanitized.events
         guard !events.isEmpty else { return .delivered }
         var request = URLRequest(url: baseURL.appendingPathComponent("metrics"))
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         do {
             request.httpBody = try JSONEncoder().encode(
-                MetricsRequestBody(v: 1, install: install, app: app, events: events))
+                MetricsRequestBody(v: 1, install: install, app: MetricsEventSanitizer.sanitizedApp(app), events: events))
         } catch {
             // Encode imposible con structs planos; si ocurre, el batch jamás será enviable.
             MetricsBreadcrumb.sendDropped(reason: "encode")
@@ -79,6 +86,13 @@ nonisolated enum MetricsBreadcrumb {
 
     static func sendRetry(reason: String) {
         logger.notice("Metrics sendRetry reason=\(reason, privacy: .public)")
+    }
+
+    /// Lote 4 de 2.3: un evento que se arregló (o no viajó) para que el gateway no rechace el lote. `name` es el slug del
+    /// evento, ya sin PII por contrato; si no cumple el patrón, se recorta a 64 y solo con caracteres seguros.
+    static func sanitized(fix: String, kind: String, name: String) {
+        let safeName = String(name.prefix(64).map { $0.isASCII && ($0.isLetter || $0.isNumber || "_.-".contains($0)) ? $0 : "?" })
+        logger.notice("Metrics sanitized fix=\(fix, privacy: .public) e=\(kind, privacy: .public) n=\(safeName, privacy: .public)")
     }
 
     static func drained(count: Int) {

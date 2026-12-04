@@ -61,6 +61,17 @@ extension L10n {
         static func netCaptionLossBefore(_ period: String, _ amount: String) -> String {
             String(format: l18("report.l18.net.captionLossBefore"), period, amount)
         }
+        /// Decisión 32 de 2.3: «El 1–7 de octubre te quedaron S/ 4,910.» (con un tramo de días, «En 1–7…» no se lee bien).
+        static func netCaptionGainBeforeRange(_ range: String, _ amount: String) -> String {
+            String(format: l18("report.l18.net.captionGainBeforeRange"), range, amount)
+        }
+        static func netCaptionLossBeforeRange(_ range: String, _ amount: String) -> String {
+            String(format: l18("report.l18.net.captionLossBeforeRange"), range, amount)
+        }
+        /// El chip de cambio de la Comparativa en palabras (decisión 32 de 2.3): «igual» en vez de «= +0 %» y «nuevo» en
+        /// vez de «N/A».
+        static var changeSame: String { l18("report.l18.change.same") }
+        static var changeNew: String { l18("report.l18.change.new") }
         /// Lo que VoiceOver lee por fila: «S/ 12,666 en octubre, S/ 9,976 en setiembre».
         static func rowAmountsA11y(_ current: String, _ currentPeriod: String, _ previous: String, _ previousPeriod: String) -> String {
             String(format: l18("report.l18.row.amountsA11y"), current, currentPeriod, previous, previousPeriod)
@@ -105,6 +116,14 @@ extension L10n {
         static var summaryExpense: String { l18("cashflow.l18.summary.expense") }
         static var summarySurplus: String { l18("cashflow.l18.summary.surplus") }
         static var summaryShortfall: String { l18("cashflow.l18.summary.shortfall") }
+        /// Decisión 33 de 2.3: sin ingresos a la vista, el armado los pregunta.
+        static var incomeQuestionTitle: String { l18("cashflow.l18.income.title") }
+        static var incomeQuestionBody: String { l18("cashflow.l18.income.body") }
+        static var incomeQuestionUnknown: String { l18("cashflow.l18.income.unknown") }
+        /// En vez de «Te faltan al mes» cuando la persona aún no sabe su ingreso.
+        static var summaryIncomeMissing: String { l18("cashflow.l18.summary.incomeMissing") }
+        /// La línea del ingreso escrito, si no hay ninguna categoría de ingreso a la que atarla.
+        static var typedIncomeLineName: String { l18("cashflow.l18.income.lineName") }
         /// «Hoy tienes S/ 83,666 en tus cuentas».
         static func todayBalance(_ amount: String) -> String {
             String(format: l18("cashflow.l18.sheet.todayBalance"), amount)
@@ -152,6 +171,10 @@ extension L10n {
         }
         static var toReceive: String { l18("cashflow.l18.row.toReceive") }
         static var receivedExtra: String { l18("cashflow.l18.row.receivedExtra") }
+        /// «Te faltó recibir»: lo que no llegó de un ingreso en un mes que ya cerró (en pasado, como «Te sobró»).
+        static var toReceivePast: String { l18("cashflow.l18.row.toReceivePast") }
+        /// «Faltan S/ 3,000.00» bajo la cifra de «Ingresos/Gastos no considerados» del mes en curso.
+        static func othersLeft(_ amount: String) -> String { String(format: l18("cashflow.l18.others.left"), amount) }
         /// «Desde noviembre» (subtítulo de una línea con un cambio «desde este mes»).
         static func fromMonth(_ month: String) -> String { String(format: l18("cashflow.l18.row.fromMonth"), month) }
 
@@ -187,5 +210,18 @@ extension L10n {
         static var customExample: String { l18("cashflow.l18.add.custom") }
         /// «S/ 10,900 en 6 meses».
         static func inSixMonths(_ amount: String) -> String { String(format: l18("cashflow.l18.add.inSixMonths"), amount) }
+    }
+}
+
+// MARK: - Gastos de ejemplo de la Bandeja
+
+extension L10n {
+    /// Los dos gastos de ejemplo que la IA deja en la Bandeja de la semilla (`DevSeedDrafts`). Salían siempre en español
+    /// (se vio al grabar la vista previa 2.3 en inglés); van aquí, con la búsqueda variante → padre de este fichero, para
+    /// que pt-PT herede el de `pt` mientras no tenga el suyo. En español siguen siendo «Almuerzo equipo» y «Taxi
+    /// aeropuerto»: las pruebas de interfaz corren fijas en español y buscan la fila por ese texto.
+    enum SeedDrafts {
+        static var teamLunch: String { l18("devseed.drafts.teamLunch") }
+        static var airportTaxi: String { l18("devseed.drafts.airportTaxi") }
     }
 }

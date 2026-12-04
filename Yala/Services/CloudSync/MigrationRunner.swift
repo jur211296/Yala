@@ -32,7 +32,11 @@
 //
 
 import Foundation
+import OSLog
 import SwiftData
+
+/// Rastro del runner en Console.app (`com.yala` / `MigrationRunner`). Solo fases y cifras: sin datos de la persona.
+nonisolated let migrationRunnerLogger = Logger(subsystem: "com.yala", category: "MigrationRunner")
 
 // MARK: - Seam de trabajo por fase
 
@@ -254,6 +258,29 @@ nonisolated enum AdoptEffectBlocker: String, Equatable, Sendable {
 nonisolated enum AdoptClaimScope {
     static func isAdoptClaim(_ phase: MigrationPhase, claimIntent: ForwardClaimIntent) -> Bool {
         (phase == .claimingMigration || phase == .waitingForLeader) && claimIntent == .adoptIfExisting
+    }
+
+    /// ¿Deja «Cancelar la activación» la marca `.cancelled` del adopt? Lo de `isAdoptClaim` **y además las fases del relevo
+    /// de un intento que entró como adopt** —identidad, subida y `cutover(.pending)`, las que `ForwardCancelScope` ofrece
+    /// tras el claim (la subida y el cutover los cazó la review adversarial)— (ticket
+    /// `welcome-cancel-during-the-identity-step-does-not-return-to-the-chooser`): «Ya tengo una cuenta» sobre una cuenta con
+    /// una activación a medias de otro teléfono recibe el relevo (`created`) y para en la identidad comprobando el linaje,
+    /// hasta 15 min. `ForwardCancelScope` ofrece el botón ahí, y sin la marca `WelcomeAdoptCancel.afterCancel` se quedaba en
+    /// `.keepPolling`: la bienvenida en `.adopting(0)` sin salida salvo matar la app.
+    ///
+    /// **En la identidad la intención tiene que estar ESCRITA** (`claimIntentRaw != nil`): ahí la fila sin intención no es
+    /// un adopt seguro —una fila anterior a la intención journaleada pudo entrar por «Migrar»—, y marcarla le cambiaría a
+    /// «Migrar» la tarjeta por la del adopt. Solo la cancelación: el techo de la identidad sale con su texto de linaje y su
+    /// «Reintentar», que ya tienen salida.
+    static func cancelLeavesAdoptMark(
+        _ phase: MigrationPhase, claimIntentRaw: String?, claimIntent: ForwardClaimIntent
+    ) -> Bool {
+        if isAdoptClaim(phase, claimIntent: claimIntent) { return true }
+        guard claimIntentRaw != nil, claimIntent == .adoptIfExisting else { return false }
+        switch phase {
+        case .assigningIdentity, .uploadingSnapshot, .cutover(.pending): return true
+        default: return false
+        }
     }
 
     /// El aviso de la tarjeta de progreso mientras el claim de un adopt sigue aparcado. `observedCause` es lo que vio el
@@ -825,6 +852,9 @@ protocol MigrationWorkExecuting: AnyObject {
     /// paso 5 y el borrado del pendiente— no puede salir a `failedRollback`, que dejaría `.cloud` persistido en un terminal
     /// de fallo. Default `false` en la extension de abajo.
     func hasPersistedCloudMode() -> Bool
+    /// Le da al ejecutor la pregunta «¿hay un «Cancelar la activación» apuntado?» para los puntos seguros del efecto del
+    /// adopt (card l4m0 del barrido del 14-nov). La instala el runner al crearse. Default no-op en la extension de abajo.
+    func installAdoptCancelProbe(_ probe: @escaping @MainActor () -> Bool)
     /// `has_personal_writes` del último `performClaim` que contestó `created` (g16_03, ticket
     /// `migration-takeover-uploads-without-a-lineage-check`): la cuenta ya recibió datos personales. `nil` = no lo dijo (un
     /// servidor sin g16_03, u otro desenlace). Lo lee `handle` al ENTRAR en `assigningIdentity`, para journalearlo en el
@@ -861,6 +891,8 @@ protocol MigrationWorkExecuting: AnyObject {
     /// Cuántas filas de la subida de la ida confirmó el servidor, de cuántas hay (la cifra de «Subir tus datos»). Solo
     /// informa. Default `nil` en la extensión: los fakes no la modelan.
     var snapshotUploadProgress: CloudProgressStepsLogic.UploadProgress? { get }
+    /// En qué paso real va el efecto del adopt (card jxbp). Solo informa. Default `nil` en la extensión.
+    var adoptEffectProgress: AdoptEffectProgress? { get }
 
     // MARK: Reversa (§h, I11-2). El server-side (claim/freeze) queda notWired hasta I11-3.
 
@@ -868,6 +900,15 @@ protocol MigrationWorkExecuting: AnyObject {
     func performReverseClaim() async -> ReverseClaimOutcome
     /// `reverseDrainAll` (§h): pull final + drain del outbox propio + push del residual (reusa piezas de `verify()`).
     func reverseDrainOnce() async -> ReverseStepOutcome
+    /// La misma pasada, por TANDAS (card `volver-a-tu-icloud-se-queda-en-traer-tus`, 13-nov): cada tanda confirmada se
+    /// purga del outbox en el acto, así que lo subido sobrevive a cerrar Yala y a cancelar; `continueWhile` se pregunta
+    /// antes de cada tanda y con `false` la pasada corta (lo ya confirmado queda guardado); `onProgress` informa cuántos
+    /// cambios lleva confirmados de cuántos había al empezar. Default en la extensión: llama a `reverseDrainOnce()`, así
+    /// los fakes que no lo modelan se comportan como antes.
+    func reverseDrainOnce(
+        continueWhile: @escaping @MainActor () -> Bool,
+        onProgress: @escaping @MainActor (CloudProgressStepsLogic.UploadProgress) -> Void
+    ) async -> ReverseStepOutcome
     /// `reverseFreezeBackend` (§h): marca la cuenta backend "reverting". `completed` avanza; `transient` corta
     /// retomable; `sessionExpired` corta dejando rastro para la pantalla. Devolvía `Bool` hasta el ticket
     /// `reverse-before-mount-stays-stuck-with-an-expired-session`, y ese `false` único metía en el mismo saco la red y
@@ -882,7 +923,7 @@ protocol MigrationWorkExecuting: AnyObject {
     func sweepZombies(sinceSeq: Int64) async -> ZombieSweepOutcome
     /// §h.3 `rebindingUUIDs`: verificación (v1) de `SyncIdentity.lastReboundAt` con fila viva presente.
     /// Devuelve el conteo verificado (sin deletes — el replay del mirror exporta el update de campo, S5).
-    func verifyRebinds() -> Int
+    func verifyRebinds() -> Int?
     /// §h.3 `dedupHealed`: AUTO-CURA (I11-4) de copias idénticas de Account/Tag. Devuelve el nº de filas
     /// perdedoras fusionadas+borradas (idempotente: 2ª pasada → 0).
     func healDuplicates() -> Int
@@ -893,6 +934,9 @@ protocol MigrationWorkExecuting: AnyObject {
     /// presupuesto (`stallCause`) y el copy de la espera. Default `.unknown` en la extension de abajo: un fake
     /// que no lo guiona espera el presupuesto largo.
     func reverseUploadBlocker() -> ReverseUploadBlocker
+    /// ¿Remontar el espejo de iCloud vaciaría el store? (`MirrorHistoryCheck.blocksRemount`, ticket
+    /// `reverse-on-the-iphone-left-the-local-store-empty`). Lo consulta el paso previo al montaje.
+    func mirrorHistoryBlocksRemount() -> Bool
 
     // MARK: Heartbeat del lease (I14-pre, residual pendiente #3)
 
@@ -922,6 +966,14 @@ protocol MigrationWorkExecuting: AnyObject {
 extension MigrationWorkExecuting {
     var snapshotUploadProgress: CloudProgressStepsLogic.UploadProgress? { nil }
 
+    func reverseDrainOnce(
+        continueWhile: @escaping @MainActor () -> Bool,
+        onProgress: @escaping @MainActor (CloudProgressStepsLogic.UploadProgress) -> Void
+    ) async -> ReverseStepOutcome {
+        await reverseDrainOnce()
+    }
+    var adoptEffectProgress: AdoptEffectProgress? { nil }
+
     /// Defaults del linaje de la ida (ticket `migration-takeover-uploads-without-a-lineage-check`): un conformador que no lo
     /// modela —los fakes de las suites de antes— recorre la identidad como antes del ticket. El ejecutor real los override.
     func lastClaimReportedPersonalWrites() -> Bool? { nil }
@@ -940,6 +992,9 @@ extension MigrationWorkExecuting {
     /// Default del techo de `reverseUpload`: causa desconocida ⇒ presupuesto largo. Fail-open, como el canal.
     func reverseUploadBlocker() -> ReverseUploadBlocker { .unknown }
 
+    /// Default de los dobles de test: el espejo no se mira. Producción lo implementa con la sonda.
+    func mirrorHistoryBlocksRemount() -> Bool { false }
+
     /// Default: un conformador que no sella nada no tiene nada que deshacer.
     func discardLastClaimStamp() {}
 
@@ -948,6 +1003,9 @@ extension MigrationWorkExecuting {
 
     /// Default: el modo sigue en iCloud, que es lo que un fake que no lo guiona describe.
     func hasPersistedCloudMode() -> Bool { false }
+
+    /// Default: un fake sin efecto del adopt no tiene puntos seguros que mirar.
+    func installAdoptCancelProbe(_ probe: @escaping @MainActor () -> Bool) {}
 }
 
 // MARK: - Runner
@@ -1013,6 +1071,20 @@ final class MigrationRunner {
 
     /// Cuántas filas de la subida de la ida confirmó el servidor, de cuántas hay. Del uploader, a través del executor.
     var snapshotUploadProgress: CloudProgressStepsLogic.UploadProgress? { executor.snapshotUploadProgress }
+
+    /// En qué paso real va el efecto del adopt (card jxbp). Del executor.
+    var adoptEffectProgress: AdoptEffectProgress? { executor.adoptEffectProgress }
+
+    /// Cuántos cambios pendientes confirmó ya el servidor en «Traer tus datos de tu cuenta de Yala» (`reverseDrainAll`), de
+    /// cuántos había al empezar la pasada (card `volver-a-tu-icloud-se-queda-en-traer-tus`, 13-nov). Solo informa. `nil`
+    /// fuera de esa fase o antes de la primera tanda: tras relanzar, la cifra vuelve con la primera tanda.
+    private(set) var reverseDrainProgress: CloudProgressStepsLogic.UploadProgress?
+
+    /// El «sí» de «Cancelar y seguir en tu cuenta de Yala», apuntado por el controller ANTES de esperar a que suelte la pasada
+    /// en vuelo (misma razón que `migrationCancelRequested`). El drenaje de la vuelta lo mira antes de cada tanda: hasta el
+    /// 13-nov subía el outbox ENTERO de un tirón —3090 cambios eran ~15 min— y el botón esperaba apagado a que terminara.
+    /// Lo retiran `cancelReverse()` y `withdrawReverseCancel()`. En memoria a propósito: tras relanzar, el diálogo ya no existe.
+    private var reverseCancelRequested = false
 
     /// Cuándo cambió de paso la última vez, para el canario `cloudMigrationStep`. En memoria: tras relanzar, el primer
     /// cambio sale sin duración.
@@ -1100,6 +1172,8 @@ final class MigrationRunner {
         self.markerExportInPassWaitSeconds = max(0, markerExportInPassWaitSeconds)
         self.onQuiescenceTimeout = onQuiescenceTimeout
         self.onQuiescenceWaited = onQuiescenceWaited
+        // Card l4m0: el efecto del adopt mira el «sí» en sus puntos seguros, no solo antes de cada intento.
+        executor.installAdoptCancelProbe { [weak self] in self?.migrationCancelRequested == true }
     }
 
     /// Termina una espera a iCloud que sí esperó (no el atajo de iCloud ya quieto): segundos y si se asentó. Producción emite
@@ -1258,6 +1332,8 @@ final class MigrationRunner {
             return
         }
         await runGuarded {
+            // Se consume aquí pase lo que pase, como el de la ida: la salida ocurre ahora o no hay de dónde salir.
+            defer { self.reverseCancelRequested = false }
             let phase = try self.loadState().readPhase().phase
             let origin = try self.originFromJournal()
             if phase == .reverseUpload {
@@ -1308,6 +1384,17 @@ final class MigrationRunner {
         migrationCancelRequested = true
     }
 
+    /// Apunta el «sí» de «Cancelar y seguir en tu cuenta de Yala» para el drenaje en vuelo (`reverseCancelRequested`).
+    /// Síncrono: el controller lo llama antes de esperar, y el drenaje corta antes de su próxima tanda.
+    func requestReverseCancel() {
+        reverseCancelRequested = true
+    }
+
+    /// Retira un «sí» apuntado que ya no vale: la persona firmó para CONTINUAR la vuelta (`signInToResumeReverse`).
+    func withdrawReverseCancel() {
+        reverseCancelRequested = false
+    }
+
     /// Journalea la cancelación con el evento de la fase en la que está, y devuelve si canceló. Retira el «sí» apuntado en
     /// los dos casos: se ejecuta ahora, o la fase ya no lo ofrece. El canario va DENTRO del paso (`mutate` solo corre con
     /// una transición válida): solo se cuenta una salida que ocurrió.
@@ -1335,7 +1422,10 @@ final class MigrationRunner {
             return true
         }
         if phase == .uploadingSnapshot {
-            try await handle(.snapshotUploadCancelled) { _, _ in
+            let leavesAdoptMark = AdoptClaimScope.cancelLeavesAdoptMark(
+                phase, claimIntentRaw: state.forwardClaimIntentRaw, claimIntent: claimIntent)
+            try await handle(.snapshotUploadCancelled) { state, _ in
+                if leavesAdoptMark { state.adoptClaimExitRaw = AdoptClaimExit.cancelled.rawValue }
                 CloudSyncBreadcrumb.snapshotUploadExited(reason: "cancelled")
                 MetricsService.cloudSnapshotUploadAborted(reason: "cancelled")
             }
@@ -1343,11 +1433,13 @@ final class MigrationRunner {
         }
         let step = ForwardStepPhase(phase: phase)
         // La intención se lee ANTES del `handle`: el cierre a `notStarted` la borra en el mismo save.
-        let isAdoptClaim = AdoptClaimScope.isAdoptClaim(phase, claimIntent: claimIntent)
+        let leavesAdoptMark = AdoptClaimScope.cancelLeavesAdoptMark(
+            phase, claimIntentRaw: state.forwardClaimIntentRaw, claimIntent: claimIntent)
         try await handle(.forwardStepCancelled) { state, _ in
             // El adopt cancelado deja su marca en el MISMO save: sin ella, Almacenamiento ofrecería «Migrar», que la
-            // puerta de identidad para con esa cuenta (ticket `adopt-claim-stays-parked-with-no-ceiling`).
-            if isAdoptClaim { state.adoptClaimExitRaw = AdoptClaimExit.cancelled.rawValue }
+            // puerta de identidad para con esa cuenta (ticket `adopt-claim-stays-parked-with-no-ceiling`), y la bienvenida
+            // no volvería a elegir (`WelcomeAdoptCancel.afterCancel` exige la marca).
+            if leavesAdoptMark { state.adoptClaimExitRaw = AdoptClaimExit.cancelled.rawValue }
             guard let step else { return }
             self.reportForwardStepExit(step, reason: "cancelled")
         }
@@ -1588,8 +1680,8 @@ final class MigrationRunner {
             }
             // Un «Cancelar» apuntado con el efecto del adopt pendiente se honra ANTES de intentarlo otra vez (hallazgo de la
             // review de `adopt-effect-retries-forever-with-no-ceiling`): mirándolo solo al fallar, un intento que saliera
-            // bien adoptaba a quien acababa de confirmar que cancelaba. Un intento que ya está dentro del efecto no se para:
-            // eso lo recoge el `catch` de abajo si falla.
+            // bien adoptaba a quien acababa de confirmar que cancelaba. Un intento que ya está dentro del efecto se para en sus
+            // puntos seguros (`MigrationExecutorError.adoptCancelRequested`, card l4m0) y lo recoge el `catch` de abajo.
             if effect == .adoptBackendAccount, migrationCancelRequested, try await journalMigrationCancel() { return }
             do {
                 try await executor.execute(effect)
@@ -1757,8 +1849,20 @@ final class MigrationRunner {
             case .reverseClaimLeader:
                 if !(try await driveReverseClaim()) { return }
             case .reverseDrainAll:
-                switch await executor.reverseDrainOnce() {
+                // Por tandas, con el «sí» de cancelar mirado antes de cada una y la cifra en la pantalla (card
+                // `volver-a-tu-icloud-se-queda-en-traer-tus`). Un corte por el «sí» no es un atasco: no pasa por el techo de la
+                // etapa, sale y el controller cancela en cuanto la pasada suelta.
+                migrationRunnerLogger.notice("reverseDrain begin")
+                let drainStartedAt = Date()
+                let drainOutcome = await executor.reverseDrainOnce(
+                    continueWhile: { [weak self] in !(self?.reverseCancelRequested ?? true) },
+                    onProgress: { [weak self] progress in self?.reverseDrainProgress = progress })
+                migrationRunnerLogger.notice(
+                    "reverseDrain end outcome=\(String(describing: drainOutcome), privacy: .public) seconds=\(Int(Date().timeIntervalSince(drainStartedAt)), privacy: .public) progress=\(self.reverseDrainProgress.map { "\($0.done)/\($0.total)" } ?? "-", privacy: .public)")
+                if reverseCancelRequested, drainOutcome != .completed { return }
+                switch drainOutcome {
                 case .completed:
+                            reverseDrainProgress = nil
                             try await handle(.reverseDrainCompleted)
                     // Heartbeat (I14-pre): el drain de una época nube grande puede tardar minutos — late al
                     // cerrar el paso para no dejar la lease de 60 min usurpable a mitad de la reversa.
@@ -1777,6 +1881,17 @@ final class MigrationRunner {
             case .reverseVerify:
                 if !(try await driveReverseVerify()) { return }
             case .reverseFreezeBackend:
+                // El último paso antes de remontar el espejo. Una vuelta que ya estaba en curso al instalar el arreglo de
+                // la purga del historial no pasó por la elegibilidad: si el espejo se encontraría su posición caducada, su
+                // reset vaciaría el store (ticket `reverse-on-the-iphone-left-the-local-store-empty`). Sale a la nube por la
+                // salida de las fases previas, intacto; la tarjeta dice después por qué no se puede volver.
+                if executor.mirrorHistoryBlocksRemount() {
+                    CloudSyncBreadcrumb.reverseRemountBlockedByMirrorHistory()
+                    _ = try await leaveReversePreMount(
+                        .reversePreMountCancelled(returnTo: try originFromJournal()),
+                        phase: .freeze, exitReason: .cancelled, hold: nil)
+                    return
+                }
                 // `reverse_freeze` server-side (I11-3): la red corta retomable SIN evento; la sesión caducada corta
                 // igual, pero deja rastro para la pantalla. Los dos, y también el rechazo del servidor, pasan por el
                 // techo de la etapa antes de cortar.
@@ -2529,8 +2644,13 @@ final class MigrationRunner {
                 return false
             }
         case .rebindingUUIDs:
-            let verified = executor.verifyRebinds()
-            CloudSyncBreadcrumb.reverseRebindsVerified(count: verified)
+            // «No pude leer» no es «0 re-enlazadas» (ticket `two-silent-local-reads-leave-a-false-or-no-trace`); la fase avanza
+            // igual en los dos casos, como antes.
+            if let verified = executor.verifyRebinds() {
+                CloudSyncBreadcrumb.reverseRebindsVerified(count: verified)
+            } else {
+                CloudSyncBreadcrumb.localReadFailed(step: "reverse-rebinds-verify", errorType: "fetch")
+            }
             try await handle(.reverseUUIDsRebound)
             return true
         case .dedupHealed:
@@ -3268,8 +3388,14 @@ final class MigrationRunner {
     /// alcanzó. NO escribe nada del journal (ni un `save()`) mientras espera.
     private func awaitQuiescence() async -> Bool {
         if quiescenceSignal() { return true }
+        // Rastro de entrada y salida (card `volver-a-tu-icloud-se-queda-en-traer-tus`): el atasco del 13-nov se atribuyó a esta
+        // espera sin poder verlo, porque solo dejaba rastro al vencer.
+        migrationRunnerLogger.notice("awaitQuiescence begin")
         isAwaitingImportQuiescence = true
-        defer { isAwaitingImportQuiescence = false }
+        defer {
+            isAwaitingImportQuiescence = false
+            migrationRunnerLogger.notice("awaitQuiescence end")
+        }
         let maxTicks = max(1, Int((quiescenceTimeoutSeconds / quiescenceTickSeconds).rounded(.up)))
         var waited: Double = 0
         for _ in 0..<maxTicks {

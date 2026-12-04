@@ -1,0 +1,186 @@
+import type { Env } from "../env";
+import { recordUsage, usageRecord, usageSink, type AIUsageSink } from "../ai/usage";
+import { codeFromRecipient, mailConfig } from "./address";
+import { gmailConfirmationParts, gmailTemplateShape, isGmailForwardingConfirmation } from "./gmail";
+import { parseMail, textForModel, type ParsedMail } from "./mime";
+import { notifyBankMailDraft } from "./notify";
+import { isUsableReading, MAIL_READ_ROUTE, readBankEmail, type MailContext, type ReadOutcome } from "./read";
+import {
+  countReceived,
+  getAddressByCode,
+  insertDraftOnce,
+  isSeen,
+  markSeen,
+  readMailContext,
+  saveGmailConfirmation,
+  type DraftPayload,
+} from "./store";
+
+/**
+ * Entrada de Email Routing: `auto+<code>@yalainbox.com` → este Worker (el `email` del export de `index.ts`).
+ *
+ * El orden importa, y cada paso corta antes de gastar en el siguiente:
+ *   1. ¿Es nuestra la dirección? Si no, se rechaza (rebota a quien la mandó).
+ *   2. Tamaño: un aviso de banco pesa unos KB; más de 256 KB se rechaza sin leerlo.
+ *   3. Techo diario por dirección (50).
+ *   4. La confirmación de Gmail (código y/o enlace): se guarda y termina. No pasa por la IA.
+ *   5. El mismo aviso dos veces (Message-ID) se lee una vez. Aquí solo se COMPRUEBA: el «visto» se escribe al final.
+ *   6. La IA lee el aviso. Un fallo del proveedor no deja «visto»: un reenvío lo reintenta.
+ *   7. Si es un movimiento con importe, queda en la cola de la cuenta hasta que la app lo recoja, y se avisa al iPhone
+ *      (2.3, `notify.ts`). Con la lista de la persona (`/mail/context`), la lectura del paso 6 propone además categoría
+ *      y cuenta en la misma llamada. El borrador y su «visto» se guardan en una sola transacción (`insertDraftOnce`):
+ *      con D1 saturada nunca queda un aviso visto sin borrador, y la reentrega lo crea. Lo que no es un movimiento
+ *      deja su «visto» solo, para no volver a leerlo.
+ *
+ * Gratis y sin cupo para todos desde el 2026-11-29 (decisión de Jürgen): ni Pro ni cupo de prueba deciden si se lee.
+ * Los frenos que quedan son los de arriba: dirección, tamaño, techo diario y duplicado. Hasta ese día había un cupo de
+ * 5 correos sin Pro, y el Pro se miraba solo por CUENTA (`account_entitlements`): el de TestFlight, que es Sandbox, nunca
+ * llega ahí en producción (`sync/entitlement.ts`), así que un tester Pro se quedaba sin leer.
+ *
+ * Nunca se loguea ni se guarda el correo: los logs llevan el desenlace y, como mucho, los tokens.
+ */
+export const MAX_RAW_BYTES = 256 * 1024;
+
+export type MailOutcome =
+  | "rejected_unknown"
+  | "rejected_size"
+  | "daily_cap"
+  | "gmail_code"
+  | "duplicate"
+  | "provider_failed"
+  | "unreadable"
+  | "not_transaction"
+  | "draft";
+
+export interface IncomingMail {
+  to: string;
+  rawSize: number;
+  raw(): Promise<ArrayBuffer>;
+  setReject(reason: string): void;
+}
+
+export interface MailDeps {
+  read?: (text: string, env: Env, today: string, context: MailContext | null) => Promise<ReadOutcome>;
+  /** La lista de la persona para la IA (`POST /mail/context`); por defecto la del KV. */
+  context?: (env: Env, userId: string) => Promise<MailContext | null>;
+  /** El aviso al iPhone (2.3); por defecto el de `notify.ts`. Nunca lanza. */
+  notify?: (env: Env, userId: string, draftId: string, payload: DraftPayload) => Promise<number>;
+  now?: () => number;
+  /** Registro de uso de S1 (`ai/usage.ts`); por defecto el de `env`. */
+  usage?: AIUsageSink;
+}
+
+/** Tarea y cubo con que la lectura del correo aparece en `yala_ai_usage`. */
+export const MAIL_USAGE_TASK = "mail.read";
+export const MAIL_USAGE_CATEGORY = "mail";
+
+const defaultRead = (text: string, env: Env, today: string, context: MailContext | null) =>
+  readBankEmail(text, { keys: { openai: env.OPENAI_API_KEY } }, today, context);
+
+export async function processIncomingMail(msg: IncomingMail, env: Env, deps: MailDeps = {}): Promise<MailOutcome> {
+  const now = deps.now?.() ?? Date.now();
+  const read = deps.read ?? defaultRead;
+
+  const code = codeFromRecipient(msg.to, mailConfig(env));
+  const address = code ? await getAddressByCode(env, code) : null;
+  if (!address) {
+    msg.setReject("Esta dirección de Yala no existe.");
+    return "rejected_unknown";
+  }
+  if (msg.rawSize > MAX_RAW_BYTES) {
+    msg.setReject("El correo es demasiado grande para leerlo.");
+    return "rejected_size";
+  }
+  if (!(await countReceived(env, address.user_id, now))) return "daily_cap";
+
+  const mail = await parseMail(await msg.raw());
+
+  if (isGmailForwardingConfirmation(mail)) {
+    const parts = gmailConfirmationParts(mail);
+    if (parts.code || parts.link) await saveGmailConfirmation(env, address.user_id, parts, now);
+    const found = parts.code && parts.link ? "both" : parts.code ? "code" : parts.link ? "link" : "none";
+    // Sin código, la forma del correo (sin cifras, correos ni enlaces): así se ve en el log si Google cambió la plantilla.
+    console.log(`[mail] gmail found=${found}${parts.code ? "" : ` shape=${gmailTemplateShape(mail)}`}`);
+    return "gmail_code";
+  }
+
+  const hash = await messageHash(mail);
+  if (await isSeen(env, address.user_id, hash)) return "duplicate";
+
+  // Para todos: con la lista de la persona, la MISMA lectura propone categoría y cuenta (2.3).
+  const context = await (deps.context ?? readMailContext)(env, address.user_id);
+  const startedAt = Date.now();
+  const outcome = await read(textForModel(mail), env, new Date(now).toISOString().slice(0, 10), context);
+  if (outcome.call) {
+    recordUsage(
+      deps.usage ?? usageSink(env),
+      usageRecord({
+        task: MAIL_USAGE_TASK,
+        category: MAIL_USAGE_CATEGORY,
+        provider: MAIL_READ_ROUTE.provider,
+        model: outcome.call.model,
+        status: outcome.call.status,
+        finishReason: outcome.call.finishReason,
+        usage: outcome.call.usage,
+        ms: Date.now() - startedAt,
+        attempts: outcome.call.attempts,
+      }),
+    );
+  }
+  if (!outcome.ok) {
+    if (outcome.providerFailed) {
+      console.log(`[mail] provider_failed status=${outcome.status}`);
+      return "provider_failed";
+    }
+    await markSeen(env, address.user_id, hash, now);
+    console.log(`[mail] unreadable status=${outcome.status}`);
+    return "unreadable";
+  }
+  const r = outcome.reading;
+  if (!isUsableReading(r) || r.amount === null) {
+    await markSeen(env, address.user_id, hash, now);
+    return "not_transaction";
+  }
+
+  const payload: DraftPayload = {
+    kind: r.kind,
+    amount: r.amount,
+    currency: r.currency,
+    merchant: r.merchant,
+    date: r.date,
+    bank: r.bank,
+    account_last4: r.accountLast4,
+    account_kind: r.accountKind,
+    suggested_subcategory: r.subcategory,
+    suggested_subcategory_confidence: r.subcategoryConfidence,
+    suggested_account: r.account,
+    suggested_account_confidence: r.accountConfidence,
+  };
+  const draftId = await insertDraftOnce(env, address.user_id, hash, payload, now);
+  // Otro reparto del mismo aviso guardó el suyo mientras este se leía: no hay segundo borrador ni segundo aviso.
+  if (draftId === null) return "duplicate";
+  // El aviso va DESPUÉS de dejar el movimiento en la cola: si la app abre por él, ya lo encuentra.
+  await (deps.notify ?? notifyBankMailDraft)(env, address.user_id, draftId, payload);
+  return "draft";
+}
+
+/** Huella de un aviso: su Message-ID; sin él, el asunto y el cuerpo. SHA-256 en hex: nunca se guarda el texto. */
+export async function messageHash(mail: Pick<ParsedMail, "messageId" | "subject" | "text" | "from">): Promise<string> {
+  const basis = mail.messageId?.trim() || `${mail.from}\n${mail.subject}\n${mail.text}`;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(basis));
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Adaptador del `ForwardableEmailMessage` de Cloudflare a lo que usa `processIncomingMail`. */
+export async function handleEmail(message: ForwardableEmailMessage, env: Env): Promise<void> {
+  const outcome = await processIncomingMail(
+    {
+      to: message.to,
+      rawSize: message.rawSize,
+      raw: () => new Response(message.raw).arrayBuffer(),
+      setReject: (reason) => message.setReject(reason),
+    },
+    env,
+  );
+  console.log(`[mail] outcome=${outcome}`);
+}

@@ -5,6 +5,11 @@
 //  Sheet for adding a new line to the cash flow plan.
 //  3 flows: from expenses (subcategories), from scheduled payments, custom line.
 //
+//  S5 del replanteo (18-nov-2026): «Desde mis gastos» elige la subcategoría (la categoría sale de ella; una categoría
+//  sin subcategorías se elige entera) y la línea nace con un límite FIJO sembrado con el método elegido, calculado como
+//  el motor (`FlujoCrearPlanLogica.semilla`: meses completos anteriores, con signo). Antes guardaba el método y el
+//  límite se movía solo cada mes, y la vista previa ignoraba el método elegido.
+//
 
 import SwiftUI
 import SwiftData
@@ -62,6 +67,7 @@ struct CashFlowAddLineSheet: View {
                             )
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("cashflow_add_from_expenses")
 
                         Divider().padding(.leading, DS.Spacing.xxl)
 
@@ -180,9 +186,10 @@ struct CashFlowAddLineSheet: View {
     }
 
     private var availableScheduledPayments: [ScheduledPayment] {
-        let linkedIDs = Set((viewModel.plan?.lines ?? []).compactMap { $0.scheduledPayment?.persistentModelID })
+        // Todos los pagos de cada línea, no solo el de la relación (una línea puede tener varios, encargo del 2026-11-20).
+        let linkedIDs = Set((viewModel.plan?.lines ?? []).filter { !$0.isDeleted }.flatMap(\.scheduledPaymentIDs))
         return scheduledPayments.filter {
-            !linkedIDs.contains($0.persistentModelID)
+            !linkedIDs.contains($0.id)
                 && CashFlowLineSideLogic.scheduledPaymentMatchesSide(transactionType: $0.transactionType, isIncome: isIncome)
         }
     }
@@ -210,8 +217,11 @@ struct CashFlowAddFromExpensesView: View {
     let categories: [Category]
     @Environment(\.dismiss) private var dismiss
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
 
+    /// El índice de movimientos del plan, armado una vez al aparecer: recorre todos los movimientos.
+    @State private var index: TransactionIndex?
     @State private var selectedCategory: Category?
     @State private var selectedSubcategory: Subcategory?
     @State private var name: String = ""
@@ -219,9 +229,29 @@ struct CashFlowAddFromExpensesView: View {
 
     private var isSaveDisabled: Bool {
         if name.isEmpty { return true }
+        if let cat = selectedCategory, yaEnElPlan(cat, selectedSubcategory) { return true }
+        return awaitsSubcategory
+    }
+
+    /// ¿Ya tiene línea en este lado del plan? Con el criterio del motor (`FlujoLineasSinDuplicar`): una línea por cosa.
+    private func yaEnElPlan(_ categoria: Category, _ subcategoria: Subcategory?) -> Bool {
+        FlujoLineasSinDuplicar.yaEnElPlan(
+            categoria: categoria, subcategoria: subcategoria, esIngreso: isIncome, lineas: viewModel.plan?.lines ?? []
+        )
+    }
+
+    /// Lo que va a la derecha de una fila que ya tiene línea: «En tu plan», en lugar del círculo para elegirla.
+    private var enTuPlanTag: some View {
+        Text(L10n.FlujoLineasSinDuplicar.enTuPlan)
+            .font(DS.Typography.caption)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    /// Una categoría con subcategorías no lleva línea propia: falta elegir la subcategoría.
+    private var awaitsSubcategory: Bool {
         guard let cat = selectedCategory else { return false }
-        let hasVisibleSubs = !(cat.subcategories ?? []).filter(\.isVisible).isEmpty
-        return hasVisibleSubs && selectedSubcategory == nil
+        return !FlujoCrearPlanLogica.categoriaSinSubcategorias(cat) && selectedSubcategory == nil
     }
 
     var body: some View {
@@ -235,7 +265,13 @@ struct CashFlowAddFromExpensesView: View {
                         )
                     } else {
                         categoryList
-                        if selectedCategory != nil {
+                        if awaitsSubcategory {
+                            Text(L10n.FlujoCrearPlan.eligeSubcategoria)
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityIdentifier("cashflow_add_pick_subcategory")
+                        } else if selectedCategory != nil {
                             nameField
                             methodSelector
                             previewCard
@@ -260,12 +296,25 @@ struct CashFlowAddFromExpensesView: View {
                 }, isDisabled: isSaveDisabled)
             }
         }
+        .onAppear { buildIndex() }
+    }
+
+    private func buildIndex() {
+        guard index == nil else { return }
+        index = TransactionIndex(
+            transactions: FlujoCrearPlanLogica.movimientosDelPlan(transactions),
+            currencyCode: currencyCode.isEmpty ? "USD" : currencyCode,
+            adjustment: GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext),
+            converter: CurrencyConverter.shared,
+            calendar: .current
+        )
     }
 
     private var categoryList: some View {
         VStack(spacing: DS.Spacing.none) {
             ForEach(categories, id: \.persistentModelID) { cat in
                 let hasVisibleSubs = !(cat.subcategories ?? []).filter(\.isVisible).isEmpty
+                let categoryInPlan = !hasVisibleSubs && yaEnElPlan(cat, nil)
                 VStack(spacing: DS.Spacing.none) {
                     // Category row
                     Button {
@@ -312,6 +361,8 @@ struct CashFlowAddFromExpensesView: View {
                                 Image(systemName: isSelected ? "chevron.down" : "chevron.right")
                                     .foregroundStyle(.secondary)
                                     .font(DS.Typography.caption)
+                            } else if categoryInPlan {
+                                enTuPlanTag
                             } else {
                                 Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
                                     .foregroundStyle(isSelected ? theme.accentText : .secondary)
@@ -322,12 +373,16 @@ struct CashFlowAddFromExpensesView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .disabled(categoryInPlan)
+                    .accessibilityValue(categoryInPlan ? L10n.FlujoLineasSinDuplicar.enTuPlan : "")
+                    .accessibilityIdentifier("cashflow_add_category")
 
                     // Subcategories (expanded when parent selected)
                     if selectedCategory?.persistentModelID == cat.persistentModelID,
                        let subs = cat.subcategories?.filter({ $0.isVisible }).sorted(by: { $0.sortOrder < $1.sortOrder }),
                        !subs.isEmpty {
                         ForEach(subs, id: \.persistentModelID) { sub in
+                            let subInPlan = yaEnElPlan(cat, sub)
                             Button {
                                 if selectedSubcategory?.persistentModelID == sub.persistentModelID {
                                     selectedSubcategory = nil
@@ -355,9 +410,13 @@ struct CashFlowAddFromExpensesView: View {
 
                                     Spacer()
 
-                                    Image(systemName: selectedSubcategory?.persistentModelID == sub.persistentModelID ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(selectedSubcategory?.persistentModelID == sub.persistentModelID ? theme.accentText : .secondary)
-                                        .font(DS.Typography.caption)
+                                    if subInPlan {
+                                        enTuPlanTag
+                                    } else {
+                                        Image(systemName: selectedSubcategory?.persistentModelID == sub.persistentModelID ? "checkmark.circle.fill" : "circle")
+                                            .foregroundStyle(selectedSubcategory?.persistentModelID == sub.persistentModelID ? theme.accentText : .secondary)
+                                            .font(DS.Typography.caption)
+                                    }
                                 }
                                 .padding(.leading, DS.Spacing.xxl)
                                 .padding(.trailing, DS.Spacing.lg)
@@ -365,6 +424,9 @@ struct CashFlowAddFromExpensesView: View {
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
+                            .disabled(subInPlan)
+                            .accessibilityValue(subInPlan ? L10n.FlujoLineasSinDuplicar.enTuPlan : "")
+                            .accessibilityIdentifier("cashflow_add_subcategory")
                         }
                     }
 
@@ -400,7 +462,7 @@ struct CashFlowAddFromExpensesView: View {
 
     private var methodSelector: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Text(L10n.CashFlowPlan.estimationMethod)
+            Text(L10n.FlujoCrearPlan.calcularCon)
                 .font(DS.Typography.label)
                 .foregroundStyle(.secondary)
 
@@ -432,27 +494,31 @@ struct CashFlowAddFromExpensesView: View {
 
     private var previewCard: some View {
         let amount = computePreview()
-        return HStack {
-            Text(L10n.CashFlowPlan.plan)
-                .font(DS.Typography.body)
+        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            HStack {
+                Text(L10n.FlujoCrearPlan.limiteAlMes(esIngreso: isIncome))
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                AmountText(
+                    value: amount,
+                    currencyCode: currencyCode,
+                    font: DS.Typography.headline.weight(.semibold).monospacedDigit(),
+                    tint: .color(Color.amountTint(isIncome: isIncome))
+                )
+                .accessibilityIdentifier("cashflow_add_limit_amount")
+            }
+            .padding(DS.Spacing.lg)
+            .solidCard()
+            // Límites móviles (19-nov-2026): el límite se recalcula cada mes con el método elegido.
+            Text(L10n.FlujoDetalleLinea.limitesMoviles)
+                .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
-            Spacer()
-            AmountText(
-                value: amount,
-                currencyCode: currencyCode,
-                font: DS.Typography.headline.weight(.semibold).monospacedDigit(),
-                tint: .color(Color.amountTint(isIncome: isIncome))
-            )
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(DS.Spacing.lg)
-        .solidCard()
     }
 
     // MARK: - Helpers
-
-    private func averageAmount(for category: Category) -> Double {
-        sixMonthTotal(for: category) / 6
-    }
 
     /// Lo que movió una categoría en los 6 últimos meses, en la divisa del plan (`CashFlowCalculator.resolvedAmount`):
     /// antes sumaba el importe de cada movimiento en su divisa y lo pintaba con el símbolo del plan.
@@ -472,16 +538,20 @@ struct CashFlowAddFromExpensesView: View {
         return total
     }
 
+    /// La cifra con que nace la línea: la del método elegido, como la calcula el motor.
     private func computePreview() -> Double {
-        if let sub = selectedSubcategory {
-            return sixMonthTotal { $0.subcategory?.persistentModelID == sub.persistentModelID } / 6
-        }
-        if let cat = selectedCategory {
-            return averageAmount(for: cat)
-        }
-        return 0
+        guard let index, !awaitsSubcategory else { return 0 }
+        return FlujoCrearPlanLogica.semilla(
+            metodo: selectedMethod,
+            categoria: selectedSubcategory?.category ?? selectedCategory,
+            subcategoria: selectedSubcategory,
+            esIngreso: isIncome,
+            indice: index
+        )
     }
 
+    /// La línea nace con el método elegido (límites móviles, 19-nov-2026; antes del cambio, el P4 la sembraba como
+    /// monto fijo): se recalcula cada mes. Después se cambia con «Cambiar».
     private func createLine() {
         let maxOrder = (viewModel.plan?.lines ?? []).map(\.sortOrder).max() ?? 0
         let line = CashFlowLine(
@@ -489,7 +559,8 @@ struct CashFlowAddFromExpensesView: View {
             isIncome: isIncome,
             sortOrder: maxOrder + 1,
             estimationMethod: selectedMethod,
-            category: selectedCategory,
+            manualAmount: selectedMethod == .manual ? computePreview() : nil,
+            category: selectedSubcategory?.category ?? selectedCategory,
             subcategory: selectedSubcategory
         )
         viewModel.addLine(line)

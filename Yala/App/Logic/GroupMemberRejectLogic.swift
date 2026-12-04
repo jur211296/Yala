@@ -4,10 +4,11 @@
 //
 //  Rechazar una solicitud de unión en un grupo de la nube (card 840m del QA guiado del TF19, 2026-10-20).
 //
-//  El servidor rechaza con `remove_member`: a quien está `pendingApproval` lo deja `rejected`, y a quien ya está
-//  `active` lo deja `removed` (`supabase-groups-staging.ddl`, §5). Por eso `GroupService.rejectMember` exige la
-//  solicitud pendiente en local antes de llamar, y por eso aquí solo se marca `.rejected` en local cuando el servidor
-//  contesta eso mismo: si contesta otra cosa, el estado local era viejo y el pull trae el de verdad.
+//  El servidor rechaza con `reject_member` (g23, lote «Cuenta y gateway 2.3»; antes `remove_member`, que dejaba
+//  `removed` a un activo): solo deja `rejected` a quien sigue `pendingApproval`, y a cualquier otro lo devuelve con su
+//  estado sin tocarlo. `GroupService.rejectMember` sigue exigiendo la solicitud pendiente en local antes de llamar, y
+//  aquí solo se marca `.rejected` en local cuando el servidor contesta eso mismo: si contesta otra cosa (un `active`
+//  porque otro admin la aprobó), el estado local era viejo y el pull trae el de verdad.
 //
 
 import Foundation

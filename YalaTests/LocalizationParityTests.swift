@@ -273,6 +273,15 @@ struct LocalizationParityTests {
         "devseed.notePhonePlan",
         "devseed.budgetMobility",
         "cashFlowPlan.chartRollingAvg",
+        // Palabras del buscador de categorías (decisión 21 de 2.3): «celular», «móvil» o «phone plan» son lo que se
+        // COMPRA o se paga, no el aparato donde corre Yala.
+        "subcategory.words.tech",
+        "subcategory.words.phone",
+        // Paso 4 de la bienvenida 2.3 (Y23-12): el tipo de pago «Comunicación» (la subcategoría «Telefonía y
+        // comunicaciones») y su ejemplo «Celular» nombran el servicio que se paga, no el aparato.
+        "pasos23.payment.kind.phone",
+        "pasos23.payment.name.phone",
+        "pasos23.payment.example.phone.1",
     ]
 
     /// La palabra «teléfono» de cada idioma. El aparato se nombra «dispositivo»
@@ -290,6 +299,20 @@ struct LocalizationParityTests {
         case "ja": return #"電話|スマホ|携帯|この ?iPhone"#
         case "zh": return #"手机|电话|这[台部] ?iPhone"#
         default: return #"\bphones?\b"#
+        }
+    }
+
+    /// La etiqueta de VoiceOver del dictado en vivo decía «Lo que va entendiendo el iPhone» en los 16 idiomas, y
+    /// el iPad la leía igual (voice-live-transcript-label-says-iphone-on-ipad). No usa «teléfono», así que la guarda
+    /// de abajo no la veía: se fija por clave. Nombra «el dispositivo», con el término de cada idioma.
+    @Test func liveTranscriptLabel_namesNoDeviceModel() throws {
+        let deviceModel = try Regex(#"iPhone|iPad"#)
+        for locale in SupportedLocale.allCases {
+            let strings = StringsFileParser.parseStrings(forLocale: locale.code)
+            let value = try #require(strings["voice.live.transcriptAccessibility"],
+                                     "Locale '\(locale.code)' has no voice.live.transcriptAccessibility")
+            #expect(!value.contains(deviceModel),
+                    "Locale '\(locale.code)': the live-transcript VoiceOver label names a device model: «\(value)»")
         }
     }
 

@@ -115,6 +115,7 @@ final class ChatAssistantService {
         }
         lastCallTime = Date.now
         incrementDailyCounter()
+        MetricsService.used(.preguntaYalaIA)
 
         // === Intent resolution ===
         // Una pregunta que se reconoce en el teléfono no pasa por el clasificador (~1,4 s menos, banco del 2026-10-20).
@@ -298,7 +299,12 @@ final class ChatAssistantService {
                 currency: ParserCurrencyContext(
                     mainCurrency: currencyCode,
                     accountCurrencies: accounts.filter { !$0.isSystemAccount }.map(\.currencyCode)
-                )
+                ),
+                // Capa B (parte 2 de la cuenta sola al leer): los nombres de las cuentas siempre —el permiso de Yala IA ya
+                // los promete— y sus reglas de captura solo en la nube (`CuentaSolaAlLeerPeticion.Envio.chat`).
+                accounts: CuentaSolaAlLeerPeticion.cuentas(
+                    from: DraftBuilder.cuentaSolaCandidates(in: accounts),
+                    envio: .chat(isCloud: CloudSyncFlags.storageMode == .cloud))
             )
         } catch let parserError as ParserError {
             switch parserError {
@@ -329,7 +335,8 @@ final class ChatAssistantService {
             .bool(forKey: AppPreferences.Keys.expensesOnlyMode) ?? false
         let drafts = cropped.map {
             DraftBuilder.build(
-                parsed: $0, defaultCurrency: currencyCode, context: modelContext, expensesOnlyMode: expensesOnlyMode)
+                parsed: $0, defaultCurrency: currencyCode, context: modelContext, expensesOnlyMode: expensesOnlyMode,
+                sourceText: question, batchCount: cropped.count)
         }
 
         let exceededCap = valid.count > Self.maxDraftsPerMessage

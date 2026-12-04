@@ -2,12 +2,12 @@
 //  SetupChecklistManager.swift
 //  Yala
 //
-//  Manages the "Configura tu Yala" setup checklist for new users.
-//  Tracks progress through 8 guided steps, auto-detects already completed ones,
-//  and controls card visibility (expanded/collapsed/completed/expired).
+//  Manages «Primeros pasos» for new users: the deck of seven steps (Y23-05, bienvenida 2.3), what is done or skipped,
+//  the steps already done by the data, and when the card shows (in progress / completed / expired).
 //
 
 import Foundation
+import UIKit
 import SwiftData
 
 @MainActor
@@ -27,6 +27,9 @@ final class SetupChecklistManager {
         static let completedAllDate = "setup.completedAllDate"
         static let completedDismissed = "setup.completedDismissed"
         static let isNewInstall = "setup.isNewInstall"
+        static let recordTutorialRunning = "setup.recordTutorial.running"
+        /// Dijo «Sí, mostrarlo en el Panel» en el paso 3 o en el 4: la puerta del Panel progresivo abre Planificación.
+        static let planningShownInPanel = "setup.panel.planningShown"
         // Step keys: SetupStepID.storageKey ("setup.step.N.completed")
     }
 
@@ -57,16 +60,20 @@ final class SetupChecklistManager {
     /// Whether the user manually dismissed the completed banner.
     private(set) var isCompletedDismissed: Bool = false
 
+    /// «Ahora no» en la oferta del mes gratis de la tarjeta final (opción C de Jürgen, 25-nov-2026): la oferta se pliega
+    /// y la tarjeta sigue con su «Cerrar».
+    private(set) var isCompletedOfferDeclined: Bool = false
+
     // MARK: - Computed
 
-    /// Number of completed steps.
+    /// Pasos del mazo hechos (las prácticas de voz y foto no cuentan).
     var completedCount: Int {
-        stepCompleted.values.count(where: { $0 })
+        SetupStepID.deck.count(where: { stepCompleted[$0] == true })
     }
 
-    /// Total number of steps.
+    /// Pasos del mazo.
     var totalCount: Int {
-        SetupStepID.allCases.count
+        SetupStepID.deck.count
     }
 
     /// Progress fraction (0.0 to 1.0).
@@ -75,9 +82,9 @@ final class SetupChecklistManager {
         return Double(completedCount) / Double(totalCount)
     }
 
-    /// All steps with their current state, in order. None is locked (UX 2.2 · L5-1): any step can be tapped.
+    /// Los pasos del mazo con su estado, en orden.
     var steps: [SetupStep] {
-        SetupStepID.allCases.map { id in
+        SetupStepID.deck.map { id in
             let completed = stepCompleted[id] ?? false
             return SetupStep(id: id, isCompleted: completed, isSkipped: !completed && stepSkipped[id] == true)
         }
@@ -90,7 +97,61 @@ final class SetupChecklistManager {
 
     /// Si se saltó algún paso con «Ahora no»: el final de la lista ya no dice «¡Ya eres experto!» (UX 2.2 · L5-2).
     var hasSkippedSteps: Bool {
-        SetupStepID.allCases.contains { stepCompleted[$0] != true && stepSkipped[$0] == true }
+        SetupStepID.deck.contains { stepCompleted[$0] != true && stepSkipped[$0] == true }
+    }
+
+    /// El mazo (Y23-05): el paso actual adelante, su lugar («N de 7») y los dos siguientes por hacer asomando detrás.
+    /// `nil` cuando ya no queda ninguno.
+    var deck: SetupDeckLogic.Deck? {
+        SetupDeckLogic.deck(order: SetupStepID.deck, isResolved: { isResolved($0) })
+    }
+
+    /// El mazo de Primeros pasos (Y23-05) es de las instalaciones que empezaron con la bienvenida de 2.3. A quien venía
+    /// de 2.2 con la lista a medias no se le cambia por un mazo de siete pasos que no pidió ni puede plegar.
+    var showsDeck: Bool {
+        shouldShow && TabBarDefaultsMigration.isFreshInstall()
+    }
+
+    /// Primeros pasos está a medias: el mazo se ve y no está terminado.
+    var isInProgress: Bool {
+        showsDeck && !isAllComplete
+    }
+
+    /// Primeros pasos se ve en el Panel y está a medias: es lo que calla las guías, los coach tips y lo que el Panel aún no
+    /// enseña (acuerdo de Jürgen del 19-nov-2026). Bajo `-uitest` el mazo se calla, salvo `-uitest-show-setup-deck`, y con
+    /// él la puerta: así los tests de las guías siguen viéndolas.
+    var isPrimerosPasosShown: Bool {
+        (!UITestHooks.isActive || UITestHooks.showsSetupDeck) && isInProgress
+    }
+
+    /// Dijo «Sí, mostrarlo en el Panel» en el paso 3 o en el 4 (`PrimerosPasosPlanningCreator.showInPanel`).
+    private(set) var isPlanningShownInPanel: Bool = false
+
+    func markPlanningShownInPanel() {
+        guard !isPlanningShownInPanel else { return }
+        isPlanningShownInPanel = true
+        UserDefaults.standard.set(true, forKey: Keys.planningShownInPanel)
+    }
+
+    /// Lo que el Panel deja ver ahora (Panel progresivo).
+    func panelGate() -> PrimerosPasosPanelGate {
+        PrimerosPasosPanelGate.make(
+            deckInProgress: isPrimerosPasosShown,
+            accountStepResolved: isResolved(.firstAccount),
+            recordStepResolved: isResolved(.firstExpense),
+            planningShown: isPlanningShownInPanel)
+    }
+
+    /// Se está aprendiendo a registrar (paso 2): ahí se apuntan hasta cuatro registros de prueba.
+    var isLearningToRecord: Bool {
+        isInProgress && !isResolved(.firstExpense)
+    }
+
+    /// La llegada tranquila (Y23-05): en una instalación nueva de 2.3, mientras «Aprender a registrar» no esté hecho
+    /// ni omitido, el mazo es la única acción del Panel. Después vuelven Nuevo registro, Voz, Foto y Yala IA, y el mazo
+    /// va debajo.
+    var isQuietArrival: Bool {
+        isLearningToRecord
     }
 
     /// Whether the checklist card should be visible.
@@ -137,7 +198,24 @@ final class SetupChecklistManager {
     /// Lo que pasa al completar «Primeros pasos»: la oferta de prueba (UX 2.2 · L1-12, `TrialOfferMomentLogic`).
     /// Inyectable porque el de producción escribe en `SessionState` y pide al router, y un test que complete la
     /// lista no debe dejar una oferta armada al resto de la suite.
-    var onAllStepsCompleted: () -> Void = { TrialOfferMoments.note(.setupChecklistCompleted) }
+    ///
+    /// Y23-18: con el mazo, la oferta sube un momento después de la tarjeta «¡Primeros pasos completos!» (1,6 s; 0,2 s
+    /// con Reducir movimiento), como en el prototipo.
+    ///
+    /// Desde la opción B de Jürgen (20-nov-2026) la oferta del mazo sale al terminar el paso 2
+    /// (`TrialOfferMoments.noteRecordStepFinished`); aquí solo si aquella no se pidió nunca.
+    var onAllStepsCompleted: () -> Void = {
+        guard SetupChecklistManager.shared.showsDeck else {
+            TrialOfferMoments.note(.setupChecklistCompleted)
+            return
+        }
+        // Opción C (25-nov-2026): con la oferta dentro de la tarjeta final, la hoja no sube encima.
+        guard SetupCompleteTrialOfferLogic.completionSubmitsSheetNow else { return }
+        UserDefaults.standard.set(true, forKey: SetupCompleteTrialOfferLogic.pendingOfferKey)
+        TrialOfferMoments.note(
+            .setupChecklistCompleted,
+            submitDelay: SetupCompleteTrialOfferLogic.offerDelay(reduceMotion: UIAccessibility.isReduceMotionEnabled))
+    }
 
     // MARK: - Init
 
@@ -147,9 +225,40 @@ final class SetupChecklistManager {
 
     // MARK: - Public Methods
 
+    /// El tutorial de «Aprender a registrar» (Y23-08 a Y23-10) está en marcha. Mientras dure, nada da por hecho el
+    /// paso 2: ni el formulario al guardar, ni `autoDetect` al ver registros, ni las prácticas. Lo cierra el tutorial al
+    /// terminar (`finishRecordTutorial`). Persistido: si iOS cierra Yala a mitad, el tutorial sigue donde iba.
+    private(set) var isRecordTutorialRunning: Bool = false
+
+    /// Empieza el tutorial del paso 2.
+    func beginRecordTutorial() {
+        isRecordTutorialRunning = true
+        UserDefaults.standard.set(true, forKey: Keys.recordTutorialRunning)
+    }
+
+    /// Se cerró el tutorial sin probar ninguna manera: el paso 2 deja de estar retenido y sigue sin resolver.
+    func cancelRecordTutorial() {
+        isRecordTutorialRunning = false
+        UserDefaults.standard.removeObject(forKey: Keys.recordTutorialRunning)
+    }
+
+    /// Termina el tutorial del paso 2: hecho si se guardó al menos un registro; si no, omitido.
+    func finishRecordTutorial(savedAnyRecord: Bool) {
+        isRecordTutorialRunning = false
+        UserDefaults.standard.removeObject(forKey: Keys.recordTutorialRunning)
+        if savedAnyRecord {
+            markCompleted(.firstExpense)
+        } else {
+            markSkipped(.firstExpense)
+        }
+    }
+
     /// Mark a step as completed, optionally with a practice item for cleanup.
     func markCompleted(_ step: SetupStepID, practiceItem: PracticeCleanupItem? = nil) {
         guard stepCompleted[step] != true else { return }
+        // Durante el tutorial del paso 2, sus registros (y las prácticas de voz y foto) no lo cierran ni piden «¿era de
+        // prueba?» uno a uno: la hoja del final pregunta por todos a la vez (Y23-10).
+        if isRecordTutorialRunning, Self.isHeldByRecordTutorial(step) { return }
 
         if let item = practiceItem {
             pendingPracticeCleanup = item
@@ -159,6 +268,9 @@ final class SetupChecklistManager {
         stepSkipped[step] = false
         UserDefaults.standard.set(true, forKey: step.storageKey)
         UserDefaults.standard.removeObject(forKey: step.skippedStorageKey)
+        // Telemetría del usuario nuevo (card 4b7h): el paso hecho y, si no viene «¿Era de prueba?», el primer registro,
+        // presupuesto o pago que esperaba a saber si se quedaba.
+        NewUserMetrics.stepCompleted(step, practicePending: practiceItem != nil)
 
         #if DEBUG
         print("SetupChecklist: Step \(step.rawValue) completed (\(completedCount)/\(totalCount))")
@@ -172,6 +284,7 @@ final class SetupChecklistManager {
     /// Antes «Ahora no» lo marcaba como hecho, con ✓.
     func markSkipped(_ step: SetupStepID) {
         guard stepCompleted[step] != true, stepSkipped[step] != true else { return }
+        if isRecordTutorialRunning, Self.isHeldByRecordTutorial(step) { return }
         stepSkipped[step] = true
         UserDefaults.standard.set(true, forKey: step.skippedStorageKey)
         checkAllComplete()
@@ -206,12 +319,17 @@ final class SetupChecklistManager {
 
     /// Si marcar `step` completaría «Primeros pasos»: es el único paso que falta.
     func wouldCompleteAll(by step: SetupStepID) -> Bool {
-        !isAllComplete && SetupStepID.allCases.allSatisfy { $0 == step || isResolved($0) }
+        !isAllComplete && step.isDeckStep && SetupStepID.deck.allSatisfy { $0 == step || isResolved($0) }
     }
 
     /// Hecho o saltado: ya no falta para cerrar la lista.
-    private func isResolved(_ step: SetupStepID) -> Bool {
+    func isResolved(_ step: SetupStepID) -> Bool {
         stepCompleted[step] == true || stepSkipped[step] == true
+    }
+
+    /// Los pasos que el tutorial del paso 2 retiene mientras dura: el propio paso y las prácticas de voz y foto.
+    nonisolated static func isHeldByRecordTutorial(_ step: SetupStepID) -> Bool {
+        step == .firstExpense || step == .tryVoiceInput || step == .tryImageInput
     }
 
     /// Lo recién guardado es lo único de su tipo: no había nada antes.
@@ -249,8 +367,28 @@ final class SetupChecklistManager {
         UserDefaults.standard.set(true, forKey: Keys.isNewInstall)
     }
 
+    /// Entró a una cuenta que ya existe (adoptar una cuenta de la nube, restaurar de iCloud): Primeros pasos no vuelve.
+    /// Retira el marcador de instalación nueva, que el borrado del cierre de sesión conserva a propósito: sin esto, cerrar
+    /// sesión y volver a entrar a la misma cuenta enseñaba el mazo desde el principio (QA guiado de la 2.3, build 13).
+    /// Es el trato de quien venía de una versión sin la lista (`isExistingUser`). Un alta nueva lo vuelve a poner.
+    func markAsReturningAccount() {
+        UserDefaults.standard.removeObject(forKey: Keys.isNewInstall)
+    }
+
     /// Auto-detect steps already completed based on existing data.
-    func autoDetect(transactionCount: Int, budgetCount: Int, scheduledCount: Int) {
+    ///
+    /// - Parameters:
+    ///   - accountCount: cuentas de la persona (sin las de sistema de Grupos).
+    ///   - groupCount: grupos en los que está.
+    func autoDetect(
+        accountCount: Int = 0,
+        transactionCount: Int,
+        budgetCount: Int,
+        scheduledCount: Int,
+        groupCount: Int = 0
+    ) {
+        if accountCount > 0 { markCompleted(.firstAccount) }
+        if groupCount > 0 { markCompleted(.groups) }
         if transactionCount > 0 { markCompleted(.firstExpense) }
         if budgetCount > 0 { markCompleted(.firstBudget) }
         if scheduledCount > 0 { markCompleted(.scheduledPayment) }
@@ -271,6 +409,12 @@ final class SetupChecklistManager {
     func dismissCompleted() {
         UserDefaults.standard.set(true, forKey: Keys.completedDismissed)
         isCompletedDismissed = true
+    }
+
+    /// «Ahora no» en la oferta del mes gratis de la tarjeta final: pliega la oferta y deja la tarjeta.
+    func declineCompletedOffer() {
+        UserDefaults.standard.set(true, forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
+        isCompletedOfferDeclined = true
     }
 
     /// Check if the card should re-expand (called on panel appear).
@@ -298,13 +442,21 @@ final class SetupChecklistManager {
         defaults.removeObject(forKey: Keys.completedAll)
         defaults.removeObject(forKey: Keys.completedAllDate)
         defaults.removeObject(forKey: Keys.completedDismissed)
+        defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
+        defaults.removeObject(forKey: Keys.recordTutorialRunning)
+        defaults.removeObject(forKey: Keys.planningShownInPanel)
         // Keep isNewInstall — a new install remains new after wipe
 
+        isRecordTutorialRunning = false
+        isPlanningShownInPanel = false
+        RecordTutorialSession.shared.reset()
+        MoreTabNews.shared.clear()
         stepCompleted = [:]
         stepSkipped = [:]
         isCollapsed = false
         isAllComplete = false
         isCompletedDismissed = false
+        isCompletedOfferDeclined = false
         completedAllDate = nil
     }
 
@@ -321,6 +473,9 @@ final class SetupChecklistManager {
         isCollapsed = defaults.bool(forKey: Keys.collapsed)
         isAllComplete = defaults.bool(forKey: Keys.completedAll)
         isCompletedDismissed = defaults.bool(forKey: Keys.completedDismissed)
+        isCompletedOfferDeclined = defaults.bool(forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
+        isRecordTutorialRunning = defaults.bool(forKey: Keys.recordTutorialRunning)
+        isPlanningShownInPanel = defaults.bool(forKey: Keys.planningShownInPanel)
 
         let timestamp = defaults.double(forKey: Keys.completedAllDate)
         if timestamp > 0 {
@@ -331,7 +486,7 @@ final class SetupChecklistManager {
     private func checkAllComplete() {
         guard !isAllComplete else { return }
 
-        let allDone = SetupStepID.allCases.allSatisfy { isResolved($0) }
+        let allDone = SetupStepID.deck.allSatisfy { isResolved($0) }
         if allDone {
             isAllComplete = true
             completedAllDate = .now
@@ -344,6 +499,7 @@ final class SetupChecklistManager {
             print("SetupChecklist: All steps completed! 🎉")
             #endif
 
+            MetricsService.used(.primerosPasosCompleta)
             onAllStepsCompleted()
         }
     }

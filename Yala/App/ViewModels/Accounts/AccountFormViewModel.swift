@@ -45,10 +45,20 @@ final class AccountFormViewModel {
     /// los habría convertido dos veces.
     private var reexpressedDraftIDs: Set<PersistentIdentifier> = []
 
+    /// El guardado del formulario. Solo existe para que un test lo haga fallar: `ModelContext.save()` no se puede forzar
+    /// a lanzar (ticket `save-error-alert-lies-when-the-context-autosaves`).
+    @ObservationIgnored
+    var persistChanges: (ModelContext) throws -> Void = { try $0.save() }
+
     // MARK: - Form State
     var name: String = ""
     var selectedType: AccountType = .general
     var accountNumber: String = ""
+    /// Las reglas de captura de la cuenta («Reglas de captura», parte 2 de la cuenta sola al leer). Se guardan con la
+    /// cuenta (`Account.captureRulesRaw`).
+    var captureRules: [AccountCaptureRule] = []
+    /// Reglas que «Pasarla» saca de OTRAS cuentas (por `shortcutID`) al guardar este formulario.
+    var captureRulesMovedFrom: [UUID: [AccountCaptureRule]] = [:]
 
     // Balance - new transaction-based system
     var isPositive: Bool = true  // Sign selector for balance
@@ -68,45 +78,69 @@ final class AccountFormViewModel {
 
     // Actions
     var excludeFromStatistics: Bool = false
-    /// El toggle lo escribe por binding; la vista llama a `setArchived(_:)` en su `onChange` para
-    /// que archivar arrastre la exclusión de estadísticas.
-    var isArchived: Bool = false
+    /// Si la cuenta suma en «Tu dinero hoy» (2026-11-16). No es un campo de la cuenta: vive en la preferencia sincronizada
+    /// `panelMoneyAccountOverrides`, que la vista lee al abrir (`loadCountsInMoney`) y escribe al guardar.
+    var countsInMoney: Bool = true {
+        didSet { if isApplyingCountsInMoney == false { countsInMoneyWasChosen = true } }
+    }
+    /// La persona eligió el valor: lo tocó en el formulario, o la cuenta ya tenía uno guardado. Desde ahí deja de seguir
+    /// al tipo de cuenta (cambiar «Ahorros» a «Corriente» no borra una exclusión que la persona hizo antes).
+    private(set) var countsInMoneyWasChosen = false
+    @ObservationIgnored private var isApplyingCountsInMoney = false
+    /// Se carga una sola vez: el `onAppear` de la raíz del formulario vuelve a correr al volver de «Moneda» o de
+    /// «Ajuste», y recargar ahí borraba lo que la persona acababa de elegir.
+    @ObservationIgnored private var countsInMoneyLoaded = false
 
-    /// `true` si en ESTA edición fue archivar lo que encendió «Excluir de las estadísticas».
-    ///
-    /// Lo que decide si una cuenta suma es ese toggle, no estar archivada (decisión de Jürgen,
-    /// 2026-10-03). Archivar solo lo enciende por el usuario y se lo dice; este flag recuerda que
-    /// el cambio fue nuestro, para enseñar el aviso y para deshacerlo si desarchiva sin salir.
-    private(set) var excludedByArchiving: Bool = false
-
-    /// El aviso de «quedó excluida, puedes volver a incluirla» solo tiene sentido mientras siga
-    /// siendo verdad: archivada, excluida, y excluida por archivarla.
-    var showsArchiveExclusionNotice: Bool {
-        excludedByArchiving && isArchived && excludeFromStatistics
+    /// Pone el interruptor como abre: lo guardado o el valor del tipo. Va antes de la foto de partida del formulario.
+    func loadCountsInMoney(overrides: [UUID: Bool]) {
+        guard !countsInMoneyLoaded else { return }
+        countsInMoneyLoaded = true
+        applyCountsInMoney(AccountMoneyToggleLogic.initialValue(
+            shortcutID: accountToEdit?.shortcutID, type: selectedType, overrides: overrides
+        ))
+        if let id = accountToEdit?.shortcutID, overrides[id] != nil { countsInMoneyWasChosen = true }
     }
 
-    /// Archivar enciende «Excluir de las estadísticas» si estaba apagado. Desarchivar en la misma
-    /// edición deshace SOLO lo que hizo archivar; desarchivar una cuenta ya guardada como
-    /// archivada no la re-incluye, porque el toggle sigue siendo del usuario.
+    /// El tipo cambió: el interruptor lo sigue si nadie lo tocó.
+    func followTypeForCountsInMoney() {
+        applyCountsInMoney(AccountMoneyToggleLogic.valueAfterTypeChange(
+            current: countsInMoney, wasChosen: countsInMoneyWasChosen, newType: selectedType
+        ))
+    }
+
+    private func applyCountsInMoney(_ value: Bool) {
+        isApplyingCountsInMoney = true
+        countsInMoney = value
+        isApplyingCountsInMoney = false
+    }
+
+    /// Si el formulario enseña el interruptor de «Tu dinero hoy».
+    var showsCountsInMoneyToggle: Bool {
+        AccountMoneyToggleLogic.showsToggle(
+            isArchived: isArchived, excludeFromStatistics: excludeFromStatistics, ownsCardSettings: ownsCardSettings
+        )
+    }
+
+    /// La preferencia tras guardar la cuenta `account` con el interruptor como está. Sin cambio, la misma.
+    func moneyOverridesAfterSave(for account: Account, stored: String) -> String {
+        guard showsCountsInMoneyToggle else { return stored }
+        return PanelMoneyScopeLogic.setting(countsInMoney, for: account.shortcutID, type: selectedType, in: stored)
+    }
+    /// El toggle lo escribe por binding; la vista llama a `setArchived(_:)` en su `onChange` para preguntar si se
+    /// archivan también las líneas de la tarjeta.
+    var isArchived: Bool = false
+
+    /// Archivada: el formulario dice lo que pasa —deja de sumar en el saldo y de salir entre las cuentas del Panel y al
+    /// registrar, y sus gastos e ingresos siguen contando— y no enseña «Excluir de las estadísticas», que con la cuenta archivada no haría
+    /// nada (`AccountScopeLogic`, decisión 6 de 2.3).
+    var showsArchiveKeepsHistoryNotice: Bool { isArchived }
+
+    /// Archivar ya no toca «Excluir de las estadísticas»: saca la cuenta del saldo y conserva su historial por sí sola
+    /// (opción A del 2026-10-08, adelantada a 2.3). Hasta entonces lo encendía, y los registros de la cuenta
+    /// desaparecían de Registros y de las estadísticas de todos los períodos.
     func setArchived(_ archived: Bool) {
         isArchived = archived
         askArchiveLinesIfNeeded(archived: archived)
-        if archived {
-            guard !excludeFromStatistics else { return }
-            excludeFromStatistics = true
-            excludedByArchiving = true
-        } else if excludedByArchiving {
-            excludeFromStatistics = false
-            excludedByArchiving = false
-        }
-    }
-
-    /// El usuario tocó «Excluir de las estadísticas». Si la vuelve a incluir, la exclusión deja de
-    /// ser obra de archivar: desde ahí el toggle es suyo, y desarchivar ya no lo apagará aunque
-    /// después lo vuelva a encender a mano. `setArchived` solo lo enciende, así que su propio
-    /// `onChange` (con `true`) no pasa por aquí.
-    func excludeChanged(to excluded: Bool) {
-        if !excluded { excludedByArchiving = false }
     }
 
     // Credit card
@@ -116,6 +150,8 @@ final class AccountFormViewModel {
     var creditCardStatementDay: Int?
     /// Días antes del pago para el aviso (0, 1, 3 o 5). Sin día de corte el aviso es el mismo día.
     var creditCardReminderDaysBefore: Int = 0
+    /// El límite de la tarjeta tal como se escribe (`""` = sin límite). Se guarda con `LimiteTarjetaLogica.paraGuardar`.
+    var creditLimitText: String = ""
 
     /// Las antelaciones que ofrece el selector «Cuándo»: solo con día de corte (sin corte no hay importe que adelantar).
     var creditCardReminderLeadOptions: [Int] {
@@ -311,10 +347,13 @@ final class AccountFormViewModel {
         let colorHex: String
         let excludeFromStatistics: Bool
         let isArchived: Bool
+        let countsInMoney: Bool
         let creditCardPaymentReminder: Bool
         let creditCardPaymentDay: Int
         let creditCardStatementDay: Int?
         let creditCardReminderDaysBefore: Int
+        let creditLimit: Double?
+        let captureRules: [AccountCaptureRule]
     }
 
     private var baseline: FormSnapshot?
@@ -327,9 +366,11 @@ final class AccountFormViewModel {
             isPositive: balanceText.isEmpty ? true : isPositive,
             balanceValue: ((parsedBalanceAmount ?? 0) * 100).rounded() / 100, currency: selectedCurrency, mode: selectedAdjustmentMode,
             adjustmentDate: adjustmentDate, colorHex: selectedColorHex,
-            excludeFromStatistics: excludeFromStatistics, isArchived: isArchived,
+            excludeFromStatistics: excludeFromStatistics, isArchived: isArchived, countsInMoney: countsInMoney,
             creditCardPaymentReminder: creditCardPaymentReminder, creditCardPaymentDay: creditCardPaymentDay,
-            creditCardStatementDay: creditCardStatementDay, creditCardReminderDaysBefore: creditCardReminderDaysBefore
+            creditCardStatementDay: creditCardStatementDay, creditCardReminderDaysBefore: creditCardReminderDaysBefore,
+            creditLimit: LimiteTarjetaLogica.desdeTexto(creditLimitText),
+            captureRules: captureRules
         )
     }
 
@@ -434,6 +475,7 @@ final class AccountFormViewModel {
             self.name = account.name
             self.selectedType = AccountType(rawValue: account.type) ?? .general
             self.accountNumber = account.accountNumber ?? ""
+            self.captureRules = AccountCaptureRule.decode(account.captureRulesRaw)
 
             self.selectedCurrency =
                 CurrencyCode(rawValue: normalizeCurrencyCode(account.currencyCode)) ?? .pen
@@ -450,6 +492,7 @@ final class AccountFormViewModel {
             self.creditCardPaymentDay = account.creditCardPaymentDay
             self.creditCardStatementDay = CreditCardStatementLogic.validDay(account.creditCardStatementDay)
             self.creditCardReminderDaysBefore = CreditCardStatementLogic.validLead(account.creditCardReminderDaysBefore)
+            self.creditLimitText = LimiteTarjetaLogica.texto(account.creditLimit)
 
             // Don't pre-fill balance here - will be done in initializeBalanceIfNeeded()
             // after transactions are loaded
@@ -561,7 +604,7 @@ final class AccountFormViewModel {
         // «Editar el saldo» (L7-6): el campo pide el saldo de HOY y arranca vacío en las dos opciones, con
         // el signo del saldo de hoy (B6). Prellenarlo con el saldo de partida era justo la confusión de B7.
         if editsTodayBalance {
-            isPositive = currentBalance >= 0
+            isPositive = currentBalanceIsNotNegative
             hasInitializedBalance = true
             return
         }
@@ -574,10 +617,16 @@ final class AccountFormViewModel {
             // .byEntry: el campo queda vacío (hay que escribir el saldo nuevo), pero el signo arranca en el
             // del saldo de hoy. Con «Positivo» fijo, quien debe S/ 1,200 en su tarjeta y escribe «1200»
             // obtenía +1,200 y un ajuste de +2,400 (auditoría UX 2.2, lote 7, B6).
-            isPositive = currentBalance >= 0
+            isPositive = currentBalanceIsNotNegative
         }
 
         hasInitializedBalance = true
+    }
+
+    /// El signo con que arranca el campo: el del saldo de hoy, y «Positivo» con un saldo que se pinta como cero (una cuenta
+    /// cuyos movimientos suman cero deja un residuo de coma flotante, `-1e-14`, que arrancaba en «Negativo»).
+    private var currentBalanceIsNotNegative: Bool {
+        currentBalance >= 0 || CurrencyFormattingHelper.isShownAsZero(currentBalance)
     }
 
     /// Handle adjustment mode change — reset balanceText based on new mode semantics
@@ -592,7 +641,7 @@ final class AccountFormViewModel {
         } else {
             // .byEntry: clear to require explicit user input; el signo, el del saldo de hoy (B6).
             balanceText = ""
-            isPositive = currentBalance >= 0
+            isPositive = currentBalanceIsNotNegative
         }
     }
 
@@ -797,11 +846,12 @@ final class AccountFormViewModel {
             // Archivar la tarjeta con «también las líneas»: se leen ANTES de escribir `isArchived` en la principal (con
             // ella archivada sus líneas se leerían sueltas), y van en el mismo guardado.
             if isArchived, !account.isArchived, archiveLinesChoice == true {
-                AccountLineService.archiveLines(of: account, among: allAccounts, excludeFromStatistics: true)
+                AccountLineService.archiveLines(of: account, among: allAccounts)
             }
             // Update account properties. El nombre de antes, para que sus líneas lo sigan (S30).
             let previousName = account.name
             applyBaseAccountProperties(to: account, trimmedAccountNumber: trimmedAccountNumber)
+            applyCaptureRules(to: account)
             AccountLineService.renameLines(of: account, from: previousName, among: allAccounts)
 
             // Handle balance adjustment if specified
@@ -847,9 +897,11 @@ final class AccountFormViewModel {
                 newAccount.creditCardPaymentDay = creditCardPaymentDay
                 newAccount.creditCardStatementDay = creditCardStatementDay
                 newAccount.creditCardReminderDaysBefore = effectiveCreditCardReminderDaysBefore
+                newAccount.creditLimit = LimiteTarjetaLogica.paraGuardar(esTarjetaDeCredito: true, texto: creditLimitText)
             }
             context.insert(newAccount)
             created = newAccount
+            applyCaptureRules(to: newAccount)
 
             // Create initial balance transaction if amount specified
             if let initialAmount = parsedBalanceAmount, let sub = subcategory {
@@ -865,17 +917,25 @@ final class AccountFormViewModel {
 
         // Force save to ensure @Query observers are notified of changes
         do {
-            try context.save()
+            try persistChanges(context)
             WidgetDataCache.updateCache(context: context)
             SessionState.shared.incrementDataVersion()
         } catch {
+            #if DEBUG
+            print("AccountFormViewModel: Error saving account: \(error)")
+            #endif
             // Lo escrito sigue en el contexto (es compartido: no se deshace). Releerlo hace que un segundo «Guardar» vea
             // las filas de saldo inicial que este dejó y las sustituya, en vez de añadir otra al lado (review S30).
+            // **Y no se deshace con `rollback()`, a propósito** (decisión A de Jürgen, 2026-11-05): medido, con un campo de
+            // la cuenta cambiado antes de reescribir su saldo inicial, `rollback()` aborta la app dentro de SwiftData
+            // (`docs/aprendizajes-tecnicos.md`). Por eso el aviso no dice «no se guardó»: dice que puede verse parte.
             loadTransactions()
             isShowingSaveError = true
             return false
         }
         createdAccount = created
+        // Telemetría del usuario nuevo (card 4b7h): la segunda cuenta propia.
+        if created?.isBillableUserAccount == true { NewUserMetrics.accountCreated(in: context) }
 
         // Suggest adding currency as secondary if applicable
         suggestSecondaryCurrencyIfNeeded()
@@ -1175,6 +1235,22 @@ final class AccountFormViewModel {
         }
     }
 
+    /// Las reglas de captura de este formulario en su cuenta, y fuera de las otras las que «Pasarla» movió aquí. Solo se
+    /// escribe lo que cambia: reescribir el mismo valor viajaría igual. Si las reglas de esta cuenta no se tocaron en el
+    /// formulario, el campo no se reescribe: volver a codificar lo leído perdería lo que esta versión no entiende de una
+    /// regla (un campo de una versión futura) y lo subiría con un reloj nuevo a todos los aparatos.
+    private func applyCaptureRules(to account: Account) {
+        if captureRules != baseline?.captureRules {
+            CuentaSolaReglasStore.setRules(captureRules, on: account)
+        }
+        for (otherID, moved) in captureRulesMovedFrom where otherID != account.shortcutID {
+            guard let other = allAccounts.first(where: { $0.shortcutID == otherID }) else { continue }
+            let kept = CuentaSolaReglasStore.rules(of: other).filter { rule in !moved.contains { $0.isSameCondition(as: rule) } }
+            CuentaSolaReglasStore.setRules(kept, on: other)
+        }
+        captureRulesMovedFrom = [:]
+    }
+
     /// Apply common account properties (shared between create and update paths)
     private func applyBaseAccountProperties(to account: Account, trimmedAccountNumber: String) {
         account.name = trimmedName
@@ -1190,6 +1266,10 @@ final class AccountFormViewModel {
         account.creditCardPaymentDay = selectedType == .creditCard ? creditCardPaymentDay : 1
         account.creditCardStatementDay = selectedType == .creditCard ? creditCardStatementDay : nil
         account.creditCardReminderDaysBefore = selectedType == .creditCard ? effectiveCreditCardReminderDaysBefore : 0
+        // Sin reescribir el mismo valor: el `save()` se lo ahorra (regla de `hasChanges` de swiftdata-cloudkit).
+        let creditLimit = LimiteTarjetaLogica.paraGuardar(esTarjetaDeCredito: selectedType == .creditCard,
+                                                          texto: creditLimitText)
+        if account.creditLimit != creditLimit { account.creditLimit = creditLimit }
     }
 
     /// Tras guardar en una moneda que no es la principal: ofrece verla en el Panel. Con las dos secundarias

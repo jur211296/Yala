@@ -16,6 +16,17 @@ struct BudgetRowView: View {
     var showsDaysLeft = true
     /// «Te quedan» sobre la cifra; la lista lo quita cuando ya lo dice el título de la sección.
     var showsRemainingLabel = true
+    /// Cuánto de lo gastado salió de una tasa aproximada (`BudgetsViewModel.spentApproximateMagnitudes`): cada cifra de la
+    /// fila decide su «≈» contra lo que enseña.
+    var spentApproximateMagnitude: Double = 0
+
+    private var approximateMarks: (spent: Bool, remaining: Bool) {
+        BudgetsViewModel.rowApproximateMarks(
+            limit: summary.budget.limitAmount, spent: summary.spent, approximateMagnitude: spentApproximateMagnitude)
+    }
+
+    private var spentIsApproximate: Bool { approximateMarks.spent }
+    private var remainingIsApproximate: Bool { approximateMarks.remaining }
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -75,31 +86,32 @@ struct BudgetRowView: View {
                             limit: summary.budget.limitAmount,
                             spent: summary.spent,
                             currencyCode: currencyCode,
+                            daysRemaining: summary.daysRemaining,
                             alignment: .trailingUnlessStacked(dynamicTypeSize),
-                            showsLabel: showsRemainingLabel
+                            showsLabel: showsRemainingLabel,
+                            isEstimate: remainingIsApproximate
                         )
                     }
                 }
 
                 // Progress bar
+                // Barra y palabra del mismo estado (decisión 23 de 2.3): rosa y «Te pasaste» solo por encima del límite.
                 BudgetProgressBar(
                     percentage: summary.percentage,
                     color: summary.color,
-                    isExceeded: summary.status == .exceeded,
+                    isExceeded: budgetStatus == .overLimit,
                     height: DS.Sizing.budgetRowProgressBarHeight
                 )
+
+                BudgetStatusLabel(status: budgetStatus)
 
                 // Sin filtros cuenta TODO lo gastado (UX 2.2 · L9-2): «Viajes» salió al 1522% sin que nada lo dijera.
                 if summary.budget.countsAllExpenses {
                     BudgetCountsAllExpensesNote()
                 }
 
-                // Exceeded encouragement (brand voice: constructive, never scolding)
-                if summary.status == .exceeded {
-                    Text(NSLocalizedString("budgets.exceeded.encouragement", comment: ""))
-                        .font(DS.Typography.captionSmall)
-                        .foregroundStyle(.secondary)
-                }
+                // Presupuesto pasado: el monto ya sale arriba («Te pasaste por …»); la acción «Ajustar límite» vive en el
+                // detalle, porque la fila entera es un botón (Jürgen, 14-nov).
             }
             .padding(DS.Spacing.lg)
             .contentShape(Rectangle())
@@ -108,7 +120,7 @@ struct BudgetRowView: View {
         .buttonStyle(.plain)
         .pointerHighlight(cornerRadius: DS.Radius.md)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(L10n.Accessibility.budgetRow(summary.budget.name, Int(summary.percentage), formattedSpent, formattedLimit))
+        .accessibilityLabel(accessibilityLabelText)
         .accessibilityIdentifier("budget_row_\(summary.budget.name)")
     }
 
@@ -133,14 +145,37 @@ struct BudgetRowView: View {
             spent: summary.spent,
             limit: summary.budget.limitAmount,
             currencyCode: currencyCode,
-            suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil
+            suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil,
+            spentIsEstimate: spentIsApproximate
         )
+    }
+
+    private var budgetStatus: BudgetCounterStatus {
+        BudgetStatusCounter.classify(spent: summary.spent, limit: summary.budget.limitAmount)
+    }
+
+    /// La fila combina sus hijos con etiqueta propia: sin añadirla aquí, VoiceOver no diría la palabra del estado. Lleva lo
+    /// que la fila enseña en grande —«Te quedan S/ 392.00»— y los días, también cuando la fila no los pinta porque van
+    /// en el título de la sección (lote 04 de mejoras necesarias 2.3: VoiceOver no decía ni lo uno ni lo otro).
+    private var accessibilityLabelText: String {
+        let base = L10n.Accessibility.budgetRow(summary.budget.name, Int(summary.percentage), formattedSpent, formattedLimit)
+        var parts = [base, remainingSpoken, L10n.UXL9.shortDays(summary.daysRemaining)]
+        if let word = BudgetStatusLabel.word(for: budgetStatus) { parts.append(word) }
+        return parts.joined(separator: ", ")
+    }
+
+    private var remainingSpoken: String {
+        let limit = summary.budget.limitAmount
+        let label = BudgetRemainingLogic.figureLabel(limit: limit, spent: summary.spent, daysRemaining: summary.daysRemaining)
+        let amount = appPreferences.currency(abs(BudgetRemainingLogic.remaining(limit: limit, spent: summary.spent)),
+                                             currencyCode: currencyCode, isEstimate: remainingIsApproximate)
+        return "\(L10n.UXL9.figureLabel(label)) \(amount)"
     }
 
     // MARK: - Formatters
 
     private var formattedSpent: String {
-        appPreferences.currency(summary.spent, currencyCode: currencyCode)
+        appPreferences.currency(summary.spent, currencyCode: currencyCode, isEstimate: spentIsApproximate)
     }
 
     private var formattedLimit: String {

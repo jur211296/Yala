@@ -42,7 +42,7 @@ final class UndoNoticePlacementUITests: XCTestCase {
                                  file: file, line: line)
         // La barra flotante de abajo: sus botones quedan por debajo del aviso. (El marco de la barra entera empieza unos
         // puntos por encima de lo que se ve, así que se mide con los botones.)
-        let tabBar = app.tabBars.firstMatch
+        let tabBar = app.compactTabBar
         guard tabBar.exists, tabBar.frame.minY > window.frame.midY else { return }
         // El marco del aviso lleva 4 pt de aire bajo la cápsula (`DS.Spacing.xs`); lo que no puede pisar la barra es la cápsula.
         let capsuleBottom = notice.frame.maxY - 4
@@ -77,8 +77,16 @@ final class UndoNoticePlacementUITests: XCTestCase {
         amount.tap()
         amount.typeText("25")
         app.chooseFirstSelectorRow(chip: "new_transaction_subcategory_chip", rowPrefix: "subcategory_selector_row_")
+        // Desde el 2026-11-23 «Guardar» y «Hacer recurrente» enseñan la pantalla de éxito; el aviso breve sale con la
+        // oferta «Recurrente» de esa pantalla.
         app.buttons["new_transaction_save"].tap()
-        XCTAssertTrue(amount.waitForNonExistence(timeout: 8), "El formulario no se cerró al guardar.")
+        let recurring = app.buttons["transaction_success_recurring"]
+        XCTAssertTrue(recurring.waitForExistence(timeout: 10), "Falta «Recurrente» en la pantalla de éxito.")
+        recurring.tap()
+        let monthly = app.buttons["recurring_quick_monthly"]
+        XCTAssertTrue(monthly.waitForExistence(timeout: 5), "Falta «Cada mes» en «Hacer recurrente».")
+        monthly.tap()
+        XCTAssertTrue(amount.waitForNonExistence(timeout: 10), "El formulario no se cerró al guardar.")
 
         let notice = element(app, "saved_record_notice")
         XCTAssertTrue(notice.waitForExistence(timeout: 3), "Control: el aviso salió.")

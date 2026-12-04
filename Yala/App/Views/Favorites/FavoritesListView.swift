@@ -26,6 +26,9 @@ struct FavoritesListView: View {
     @Environment(\.editMode) private var editMode
 
     @State private var viewModel = FavoritesListViewModel()
+    /// Lo respondido en el asistente de «Nuevo favorito». Vive aquí, en quien presenta la hoja, y se olvida al cerrarla:
+    /// el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
+    @State private var newFavoriteWizard = AsistenteFavoritoEstado()
 
     let mode: FavoritesListMode
     var onSelect: ((FavoritePayment) -> Void)?
@@ -79,13 +82,10 @@ struct FavoritesListView: View {
                                 editMode?.wrappedValue = .inactive
                             })
                         } else {
-                            Button {
+                            YalaToolbarTextButton(L10n.Action.edit) {
                                 editMode?.wrappedValue = .active
-                            } label: {
-                                Text(L10n.Action.edit)
-                                    .font(DS.Typography.headline)
-                                    .foregroundStyle(Color.primary)
                             }
+                            .font(DS.Typography.headline)
                             .frame(height: 32)
                         }
                     }
@@ -103,14 +103,23 @@ struct FavoritesListView: View {
         .sheet(
             isPresented: $viewModel.showEditor,
             onDismiss: {
+                newFavoriteWizard.olvidar()
                 viewModel.closeEditor()
             }
         ) {
+            // Crear abre el asistente por pasos, con «Usar formulario» arriba (encargo del 17-nov); editar sigue abriendo
+            // el formulario.
             if let favorite = viewModel.favoriteToEdit {
                 FavoriteEditorView(favorite: favorite)
             } else {
-                FavoriteEditorView(favorite: nil)
+                NuevoFavoritoHoja(estado: newFavoriteWizard, alCerrar: { viewModel.showEditor = false })
             }
+        }
+        .alert(L10n.UXL7.Favorites.deleteConfirmTitle, isPresented: $viewModel.showDeleteConfirmation) {
+            Button(L10n.Action.delete, role: .destructive) { viewModel.confirmPendingDeletion() }
+            Button(L10n.Action.cancel, role: .cancel) { viewModel.cancelPendingDeletion() }
+        } message: {
+            Text(L10n.UXL7.Favorites.deleteConfirmMessage)
         }
         .alert(
             L10n.Common.error,
@@ -158,7 +167,8 @@ struct FavoritesListView: View {
                 .listRowSeparator(.hidden)
                 .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
             }
-            .onDelete(perform: viewModel.deleteFavorites)
+            // Pregunta antes de borrar, como el editor (decisión 71 de 2.3).
+            .onDelete(perform: viewModel.requestDeletion)
             // Una vibración de selección al soltar en su sitio (card C4; mapa de `DS.Haptic`).
             .onMove { source, destination in
                 DS.Haptic.selection()

@@ -1,0 +1,22 @@
+/*
+  AccesoCompartido.strings
+  Yala
+
+  El botón «Compartido» de la fila de chips y la hoja «Grupo | Persona» (encargo «Compartido estándar», 29-nov-2026).
+  Tabla propia, fuera de Localizable.strings.
+*/
+
+"accesoCompartido.boton" = "共享";
+"accesoCompartido.yo" = "我";
+"accesoCompartido.botonHint" = "选择一个群组或一个人来共享这笔支出";
+"accesoCompartido.hojaTitulo" = "要和谁共享？";
+"accesoCompartido.segmentos" = "共享对象";
+"accesoCompartido.grupo" = "群组";
+"accesoCompartido.persona" = "个人";
+"accesoCompartido.crearGrupo" = "创建群组";
+"accesoCompartido.crearGrupoHint" = "打开“共享”来创建群组";
+"accesoCompartido.vacioGrupo" = "你还没有群组。创建一个，就能和多人分摊支出。";
+"accesoCompartido.vacioPersona" = "你还没有联系人。输入一个名字，就能和某人分摊支出。";
+"accesoCompartido.quitar" = "不共享";
+"accesoCompartido.elegido" = "已选择";
+"accesoCompartido.miParteNuevo" = "要共享，请先去掉“我的部分”：共享支出会分摊总额。";

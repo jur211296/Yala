@@ -11,6 +11,8 @@
  */
 import type { Context } from "hono";
 import type { Env } from "../env";
+import { deleteConnectorData } from "../connector/store";
+import { deleteMailData } from "../mail/store";
 import { errorBody, jsonError } from "../errors";
 import { accountQuotaBucket, forgetAccountQuota, gateRequest } from "../ratelimit";
 import { verifySessionToken, type SessionClaims } from "../attest/session";
@@ -114,11 +116,17 @@ export async function handleAccountClaim(c: Ctx): Promise<Response> {
     return jsonError("yala_bad_request", "kind debe ser 'complete' o 'groups_only'", 400);
   }
 
+  // `recutover` (g31_01, 2026-11-16): «Pasar a tu cuenta de Yala» con la cuenta que volvió a iCloud. Solo viaja cuando
+  // es `true`: un `claim_account` sin el parámetro (base sin g31_01, o tras su rollback) sigue resolviendo los cuatro
+  // argumentos con nombre de siempre, y un claim normal no puede romperse por él. Con la base nueva, la rama del
+  // re-cutover reemplaza la copia congelada (ver `qa/cloud/g31_01_claim_recutover_after_return_to_icloud.sql`).
+  const recutover = body.recutover === true;
   const { ok, status, body: out } = await callRpc(c.env, auth.userJWT, "claim_account", {
     p_device_id: deviceId,
     p_provider: provider,
     p_migration: migration,
     p_kind: kind,
+    ...(recutover ? { p_recutover: true } : {}),
   });
   if (!ok) {
     console.log(`[account-claim] claim_account upstream ${status}`);
@@ -271,6 +279,20 @@ export async function handleAccountDelete(c: Ctx): Promise<Response> {
     console.log(`[account-delete] entitlement cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
   }
 
+  // El correo del banco (2.3) también vive en D1: la dirección, la cola de movimientos leídos y las huellas de los
+  // avisos vistos. Mismo trato que el derecho: después del RPC y sin tumbar la respuesta.
+  try {
+    await deleteMailData(c.env, auth.sub);
+  } catch (e) {
+    console.log(`[account-delete] mail cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
+  }
+  // La cola de lo que apuntó la IA de la persona por el conector (2.3): mismo trato.
+  try {
+    await deleteConnectorData(c.env, auth.sub);
+  } catch (e) {
+    console.log(`[account-delete] connector cleanup falló: ${e instanceof Error ? e.message : "unknown"}`);
+  }
+
   // El contador de uso de la CUENTA (Durable Object `sub:<sub>`) tampoco lo alcanza el RPC. Mismo trato que el
   // derecho: después del borrado y sin tumbar la respuesta. Lo que se queda es del DISPOSITIVO y no de la cuenta: la
   // fila de `attest_keys` de D1 (por keyId, sin columna de cuenta; el vínculo cuenta↔clave vivía en `attest_keys` de
@@ -310,10 +332,12 @@ export async function handleAccountExists(c: Ctx): Promise<Response> {
     c.env,
     auth.userJWT,
     "profiles",
-    "select=id,kind,migration_in_progress&limit=1",
+    "select=id,kind,migration_in_progress,migrated_at,reverted_at,reverse_in_progress&limit=1",
   );
   if (!ok) return jsonError("yala_unavailable", `exists upstream ${status}`, 502);
-  const row = rows[0] as { kind?: unknown; migration_in_progress?: unknown } | undefined;
+  const row = rows[0] as
+    | { kind?: unknown; migration_in_progress?: unknown; migrated_at?: unknown; reverted_at?: unknown; reverse_in_progress?: unknown }
+    | undefined;
   if (!row) return c.json({ exists: false });
 
   // `kind` se OMITE si el upstream no lo trae, o trae algo fuera del dominio: el cliente lee la
@@ -321,9 +345,25 @@ export async function handleAccountExists(c: Ctx): Promise<Response> {
   // se corrige en el refresco siguiente. Emitir un valor desconocido sería peor que callar — el
   // cliente lo guardaría en su caché sellada y no tendría de qué corregirse.
   const kind = row.kind === "complete" || row.kind === "groups_only" ? row.kind : undefined;
-  const out: { exists: true; kind?: string; migration_in_progress?: boolean } = { exists: true };
+  const out: { exists: true; kind?: string; migration_in_progress?: boolean; migrated?: boolean; reverted?: boolean } = {
+    exists: true,
+  };
   if (kind) out.kind = kind;
   // Mismo trato que `kind`: fuera del dominio se omite, y el cliente lo lee como `false`.
   if (typeof row.migration_in_progress === "boolean") out.migration_in_progress = row.migration_in_progress;
+  // `migrated` (ADITIVO, 2026-11-04, ticket `reverse-hidden-on-a-born-cloud-second-device`, opción A de Jürgen del
+  // 2026-10-08): ¿la cuenta pasó alguna vez por el cutover de una ida? `migrated_at` solo lo estampa el `cutover` del líder
+  // y la vuelta a iCloud lo CONSERVA (g15_02), así que `false` es «nació en la nube y nunca tuvo zona CloudKit». Con eso el
+  // SEGUNDO dispositivo de un born-cloud ve «Volver a iCloud», que hasta ahora dependía de una marca local del primero. Se
+  // emite solo con la columna leída: `null` ⇒ `false`, timestamp (string) ⇒ `true`; cualquier otra cosa —un upstream sin la
+  // columna— se OMITE, y el cliente lee la ausencia como «no se sabe» (exige el mapa, como antes).
+  if (row.migrated_at === null) out.migrated = false;
+  else if (typeof row.migrated_at === "string") out.migrated = true;
+  // `reverted` (mismo día, cazado por la review adversarial): ¿la cuenta volvió, o está volviendo, a iCloud? Entonces la zona
+  // CloudKit del Apple ID tiene el corpus de ESTA cuenta (lo subió el dispositivo que hizo la vuelta), y el segundo
+  // dispositivo no puede tratarse como «nunca tuvo zona»: la pregunta de qué sumaría lo leería como ajeno y «Empezar sin
+  // ellos» lo borraría. `true` con `reverted_at` puesto o `reverse_in_progress`; `false` solo con los dos leídos en reposo.
+  if (typeof row.reverted_at === "string" || row.reverse_in_progress === true) out.reverted = true;
+  else if (row.reverted_at === null && row.reverse_in_progress === false) out.reverted = false;
   return c.json(out);
 }

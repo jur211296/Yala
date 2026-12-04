@@ -276,7 +276,7 @@ struct MigrationWorkExecutorTests {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         return dir
     }
-    private func cleanup(_ dir: URL) { try? FileManager.default.removeItem(at: dir) }
+    private func cleanup(_ dir: URL) { discardTestStoreDirectory(dir) }
 
     private func relayLedgerURL(forStore personalStoreURL: URL) -> URL {
         personalStoreURL.deletingLastPathComponent().appendingPathComponent("relay-identity-ledger.json")
@@ -459,7 +459,7 @@ struct MigrationWorkExecutorTests {
         let dir = freshDir(); defer { cleanup(dir) }
         let context = try makeContext(dir)
         let session = FakeSession(token: "jwt", userID: "sub-1")
-        let defaults = UserDefaults(suiteName: "test.rollback.\(UUID().uuidString)")!
+        let defaults = testDefaults(suiteName: "test.rollback.\(UUID().uuidString)")!
         defaults.set(true, forKey: MigrationWorkExecutor.relaunchRequestedKey)  // defensivo: no debería estar
         let executor = makeExecutor(context, CloudSyncEngine(), RoutingStub(), session, FakeBeaconStore(),
                                     personalStoreURL: dir.appendingPathComponent("personal.sqlite"),
@@ -584,6 +584,28 @@ struct MigrationWorkExecutorTests {
         stub.claimBody = Data("{\"state\":\"existing_stable\"}".utf8)
         _ = await executor.performClaim(marksMigrationAttempt: false)
         #expect(!claimStore.hasMigrationClaimAttempt(forUserID: "sub-adopt-mark"))
+    }
+
+    /// Volver a pasar a la nube con la misma cuenta (g31_01, opción A de Jürgen del 2026-11-16): el claim de «Migrar» pide el
+    /// re-cutover; el del adopt o el seguidor no, porque la entrada de un teléfono nuevo también reclama con `migration` y no
+    /// puede vaciar la copia congelada de la cuenta.
+    @Test("performClaim: «Migrar» manda recutover y el adopt no")
+    func performClaim_onlyMigrateAsksForTheRecutover() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        let session = FakeSession(token: "jwt", userID: "sub-recutover")
+        let stub = RoutingStub()
+        let claimStore = CloudClaimActionStore(defaults: makeIsolatedDefaults(prefix: "mwe.claim.recutover"))
+        let executor = makeExecutor(context, CloudSyncEngine(), stub, session, FakeBeaconStore(),
+                                    personalStoreURL: dir.appendingPathComponent("personal.sqlite"),
+                                    claimStore: claimStore)
+        _ = await executor.performClaim(marksMigrationAttempt: true)
+        #expect(stub.lastClaimBody?["recutover"] as? Bool == true)
+        #expect(stub.lastClaimBody?["migration"] as? Bool == true, "control: el re-cutover va siempre con migración")
+
+        _ = await executor.performClaim(marksMigrationAttempt: false)
+        #expect(stub.lastClaimBody?["recutover"] == nil, "el adopt no lo manda: ni `false`, ni la clave")
+        #expect(stub.lastClaimBody?["migration"] as? Bool == true, "control: el claim del adopt sí lleva migración")
     }
 
     /// Sin JWT el claim ni sale: no hay POST, así que tampoco marca.
@@ -1446,6 +1468,10 @@ struct MigrationWorkExecutorTests {
                 "10 filas vivas tombstoneadas borradas (el syncID inexistente es no-op)")
         #expect(try context.fetchCount(FetchDescriptor<TransactionItem>()) == 40, "quedan 40 vivas")
         #expect(executor.verifyRebinds() == 1, "la fila rebound sigue viva portando su syncID")
+        // «No pude leer» no es «0 re-enlazadas» (ticket `two-silent-local-reads-leave-a-false-or-no-trace`).
+        executor._testInventoryFetchThrows = { step, _ in step == "reverse-rebinds-verify" }
+        #expect(executor.verifyRebinds() == nil, "con SyncIdentity ilegible la verificación dice nil, no 0")
+        executor._testInventoryFetchThrows = nil
 
         // El sweep NO avanza SyncCursor NI borra testigos SyncIdentity (enumeración read-only salvo deletes).
         let cursorAfter = try context.fetch(FetchDescriptor<SyncCursor>()).first?.serverSeqCursor ?? 0
@@ -1876,6 +1902,24 @@ struct MigrationWorkExecutorTests {
         // coordenadas conforme el mirror exporta): elegible por las dos vías.
         #expect(ReverseEligibility.decide(
             storageMode: .cloud, hasCKMap: true, isBornCloud: true, journaledPhase: .done) == .eligible)
+    }
+
+    /// **El segundo dispositivo de un born-cloud** (ticket `reverse-hidden-on-a-born-cloud-second-device`, opción A): la marca
+    /// local no está (entró por adopt), pero el servidor dijo `migrated: false` → elegible sin mapa. La mitad que no se puede
+    /// perder: el migrado sin mapa —sin marca y con el servidor callado o diciendo `migrated: true`— SIGUE fuera. Mutante en
+    /// las dos direcciones: `accountBornCloud` devolviendo solo `localMark` tumba el primer caso; devolviendo `true` fijo, el
+    /// segundo.
+    @Test("ReverseEligibility: el servidor dice born-cloud → el 2.º dispositivo entra; el migrado sin mapa sigue fuera")
+    func reverseEligibility_serverBornCloudOpensTheSecondDevice() {
+        func decision(local: Bool, server: Bool) -> ReverseEligibility.Decision {
+            ReverseEligibility.decide(
+                storageMode: .cloud, hasCKMap: false,
+                isBornCloud: ReverseEligibility.accountBornCloud(localMark: local, serverSaysBornCloud: server),
+                journaledPhase: .done)
+        }
+        #expect(decision(local: false, server: true) == .eligible, "2.º dispositivo de un born-cloud")
+        #expect(decision(local: false, server: false) == .degradedNoMap, "migrado sin mapa: sigue excluido")
+        #expect(decision(local: true, server: false) == .eligible, "el primer dispositivo, como antes")
     }
 
     /// La PRECEDENCIA de los guards, que sin este test es decorado: los casos de arriba se pueden reordenar
@@ -4712,6 +4756,11 @@ struct MigrationWorkExecutorTests {
                                    personalStoreURL: dir.appendingPathComponent("personal.sqlite"), tombstoneSource: source())
         enfermo._testInventoryFetchThrows = { step, entity in step == "adopt-inventory" && entity == "Category" }
         #expect(await enfermo.adoptOrphanDryRun() == nil)
+        // Y el panel lo dice como lo que es (ticket `two-silent-local-reads-leave-a-false-or-no-trace`): pintaba «red caída».
+        let enfermo2 = makeExecutor(context, CloudSyncEngine(), stub, session, FakeBeaconStore(),
+                                    personalStoreURL: dir.appendingPathComponent("personal.sqlite"), tombstoneSource: source())
+        enfermo2._testInventoryFetchThrows = { step, entity in step == "adopt-inventory" && entity == "Category" }
+        #expect(await enfermo2.adoptOrphanDryRunOutcome() == .localUnreadable)
     }
 
     /// El fetch dirigido de las huérfanas. Saltar la tabla dejaba `inputs` sin sus filas, el outbox vivo vacío y el

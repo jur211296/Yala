@@ -333,9 +333,9 @@
 			<key>NSStringFormatValueTypeKey</key>
 			<string>d</string>
 			<key>one</key>
-			<string>Tienes %d gasto compartido este periodo</string>
+			<string>Tienes %d gasto compartido este período</string>
 			<key>other</key>
-			<string>Tienes %d gastos compartidos este periodo</string>
+			<string>Tienes %d gastos compartidos este período</string>
 		</dict>
 	</dict>
 	<key>insights.ruleSharedFrequency.considerate</key>
@@ -544,6 +544,22 @@
 			<string>Inicia sesión para subir %d cambio</string>
 			<key>other</key>
 			<string>Inicia sesión para subir %d cambios</string>
+		</dict>
+	</dict>
+	<key>storage.sync.stopped</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d cambio sin subir a tu cuenta por ahora.</string>
+			<key>other</key>
+			<string>%d cambios sin subir a tu cuenta por ahora.</string>
 		</dict>
 	</dict>
 	<key>storage.sync.waitingForConnection</key>
@@ -1386,6 +1402,134 @@
 			<string>%d registro</string>
 			<key>other</key>
 			<string>%d registros</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.selectAll</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Seleccionar %d</string>
+			<key>other</key>
+			<string>Seleccionar los %d</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.editedInto</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d registro ahora es %2$@</string>
+			<key>other</key>
+			<string>%d registros ahora son %2$@</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.edited</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Cambiaste %d registro</string>
+			<key>other</key>
+			<string>Cambiaste %d registros</string>
+		</dict>
+	</dict>
+	<key>pagosRecurrentes.banner.found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Encontramos %d pago que se repite. Puedes agregarlo a tus pagos planificados.</string>
+			<key>other</key>
+			<string>Encontramos %d pagos que se repiten. Puedes agregarlos a tus pagos planificados.</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.between.many</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>¡Va %d registro!</string>
+			<key>other</key>
+			<string>¡Van %d registros!</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.message</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Este registro lo hiciste para aprender. Marca los que quieras borrar; los demás se quedan en tu cuenta.</string>
+			<key>other</key>
+			<string>Estos %d registros los hiciste para aprender. Marca los que quieras borrar; los demás se quedan en tu cuenta.</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.delete</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Borrar %d registro</string>
+			<key>other</key>
+			<string>Borrar %d registros</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Borramos %d registro de prueba</string>
+			<key>other</key>
+			<string>Borramos %d registros de prueba</string>
 		</dict>
 	</dict>
 </dict>

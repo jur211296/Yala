@@ -2,42 +2,41 @@
 //  PanelHeroFigureLogic.swift
 //  Yala
 //
-//  Qué cifra enseña el hero del Panel y cómo se llama (UX 2.2 · L3-1, L3-2 y L3-3).
+//  Qué cifras enseña el hero del Panel y cómo se llaman.
 //
-//  - Sin filtro de naturaleza, la cifra es el BALANCE del período: lo que entró menos lo que salió. Se llamaba
-//    «Disponible» y se leía como «lo que tengo»; el primer día salía S/ 0 junto a «Tienes S/ 1.800».
-//  - Con una píldora puesta (solo gastos o solo ingresos), la cifra cuenta lo mismo que filtra: antes el filtro
-//    cambiaba el resto del Panel y la cifra grande seguía diciendo el balance.
-//  - Los meses llevan su nombre («Balance de octubre»); los demás períodos dicen «del período», con las mismas
-//    palabras que Estadísticas, para que el número no cambie de nombre al tocarlo.
+//  Desde el 2026-11-16 (encargo «el saldo en grande, tu dinero en chico») el hero tiene dos cifras, las dos de HOY y sin
+//  seguir al período:
+//  - La GRANDE es «Tu saldo hoy»: todas las cuentas que suman en un saldo, tarjetas incluidas, con su signo. Si las
+//    tarjetas pesan más que el resto sale con menos delante: nunca «Debes hoy» (BRAND-VOICE §8).
+//  - La CHICA, debajo, es «Tu dinero hoy»: lo mismo sin las cuentas que no cuentan como dinero para usar (por defecto, las
+//    tarjetas de crédito). La calcula `PanelMoneyScopeLogic`, y solo se enseña si alguna cuenta queda fuera.
+//  La línea del mes («Te queda» y las flechas de ingresos y gastos) salió del hero: lo cuenta Flujo de caja.
+//  En «Solo gastos» el hero no cambia de forma: la cifra grande es el gasto del período («Gastos de noviembre»).
 //
 
 import Foundation
 
+/// Qué cuenta la cifra grande en «Solo gastos» (el gasto del período) y de qué lado habla un rótulo.
 enum PanelHeroFigure: Equatable {
     case balance
     case expense
     case income
-
-    /// La cifra que cuenta cada caso. El balance puede ser negativo: la línea «Entró − salió» de debajo tiene que
-    /// cuadrar con él, y «Disponible» se quedaba en 0 cuando salía más de lo que entraba.
-    func value(income: Double, expense: Double) -> Double {
-        switch self {
-        case .balance: return income - expense
-        case .expense: return expense
-        case .income: return income
-        }
-    }
 }
 
 enum PanelHeroFigureLogic {
 
-    /// La píldora puesta decide la cifra. `natures` es el filtro global de naturaleza; con las dos o ninguna, balance.
-    static func figure(natures: Set<TransactionNature>) -> PanelHeroFigure {
-        if natures == [.expense] { return .expense }
-        if natures == [.income] { return .income }
-        return .balance
+    /// Si el hero del Panel ya puede salir. Fuera de «Solo gastos» la cifra grande es el saldo de hoy, que no sale del pase
+    /// por tramos del hero: basta con que el saldo se haya calculado. Antes esperaba a ese pase, y con guardados seguidos (una
+    /// semilla, un import grande) cada guardado lo cortaba y volvía a empezar: el Panel enseñaba todo menos el saldo hasta
+    /// 46 s después de parar (barrido de la build 8, iPhone 14). En «Solo gastos» la cifra es el gasto del período, que sí
+    /// sale de ese pase, y sigue esperándolo.
+    static func showsHero(hasHeroData: Bool, isExpensesOnlyMode: Bool, hasCalculatedBalance: Bool) -> Bool {
+        if hasHeroData { return true }
+        return !isExpensesOnlyMode && hasCalculatedBalance
     }
+
+    /// El dato del mes mientras el pase del hero no ha terminado. `HeroMonthView` no lo pinta: solo lo recibe.
+    static let pendingMonthData = HeroMonthData(state: .neutral, income: 0, expense: 0, daysRemaining: 0, daysElapsed: 0)
 
     /// Mes al que pone nombre el rótulo, o `nil` si el período no es un mes de calendario.
     static func namedMonth(
@@ -55,25 +54,27 @@ enum PanelHeroFigureLogic {
         }
     }
 
-    /// El rótulo del hero, sin el período cuando no es un mes (la píldora de al lado ya lo dice).
+    /// La cifra grande: el saldo tal cual, con su signo. «Tu saldo hoy −S/ 500» dice la verdad sin un rótulo de deuda.
+    static func bigFigureValue(totalBalance: Double) -> Double {
+        totalBalance
+    }
+
+    /// El rótulo de la cifra en «Solo gastos» («Gastos de noviembre»). Sin el período cuando no es un mes (la píldora de
+    /// al lado ya lo dice).
     static func label(
         figure: PanelHeroFigure,
         period: DetailPeriod,
         now: Date = .now,
         calendar: Calendar = userConfiguredCalendar()
     ) -> String {
-        guard let month = namedMonth(for: period, now: now, calendar: calendar) else {
-            switch figure {
-            case .balance: return StatsHeroCaption.netPeriod.text
-            case .expense: return StatsHeroCaption.expensePeriod.text
-            case .income: return StatsHeroCaption.incomePeriod.text
-            }
-        }
-        let name = monthName(month)
+        let month = namedMonth(for: period, now: now, calendar: calendar)
         switch figure {
-        case .balance: return L10n.Panel.Hero.balanceOfMonth(name)
-        case .expense: return L10n.Panel.Hero.expensesOfMonth(name)
-        case .income: return L10n.Panel.Hero.incomeOfMonth(name)
+        case .balance:
+            return L10n.Panel.Hero.haveToday
+        case .expense:
+            return PanelHeroMonthLine.expense(month: month).text
+        case .income:
+            return PanelHeroMonthLine.income(month: month).text
         }
     }
 
@@ -98,5 +99,47 @@ enum PanelHeroFigureLogic {
     /// Idiomas que escriben los meses en minúscula dentro de una frase.
     static func lowercasesMonthNames(_ locale: Locale) -> Bool {
         ["es", "fr", "it", "pt", "nl", "pl"].contains(locale.language.languageCode?.identifier ?? "")
+    }
+}
+
+/// El rótulo de un lado del período («Gastos de noviembre», «Ingresos de noviembre»). El texto se resuelve aparte para
+/// que los tests comparen casos.
+enum PanelHeroMonthLine: Equatable {
+    /// Gastos: «Gastos de noviembre» (o «del período» si no es un mes).
+    case expense(month: Date?)
+    /// Ingresos: «Ingresos de noviembre».
+    case income(month: Date?)
+
+    var text: String {
+        switch self {
+        case .expense(let month):
+            guard let month else { return StatsHeroCaption.expensePeriod.text(isClosed: false) }
+            return L10n.Panel.Hero.expensesOfMonth(PanelHeroFigureLogic.monthName(month))
+        case .income(let month):
+            guard let month else { return StatsHeroCaption.incomePeriod.text(isClosed: false) }
+            return L10n.Panel.Hero.incomeOfMonth(PanelHeroFigureLogic.monthName(month))
+        }
+    }
+}
+
+/// Si un período ya terminó, para decir sus cifras en pasado («Te quedó», «Tenías al cierre») y no en presente.
+/// Cerrados: el mes y el año pasados, y un rango propio que acabó antes de hoy (también el que dejan las flechas del
+/// período al ir hacia atrás). Lo demás llega hasta hoy.
+enum PeriodTenseLogic {
+    static func isClosed(
+        period: DetailPeriod,
+        customRange: DateInterval?,
+        now: Date = .now,
+        calendar: Calendar = userConfiguredCalendar()
+    ) -> Bool {
+        switch period {
+        case .lastMonth, .lastYear:
+            return true
+        case .custom:
+            guard let customRange else { return false }
+            return customRange.end < calendar.startOfDay(for: now)
+        case .thisWeek, .last7Days, .last30Days, .thisMonth, .thisYear, .allTime:
+            return false
+        }
     }
 }

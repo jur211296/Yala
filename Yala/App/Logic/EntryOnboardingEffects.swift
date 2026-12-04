@@ -49,6 +49,13 @@ nonisolated enum EntryOnboardingEffects {
         kind == .freshInstall
     }
 
+    /// Quien entra a una cuenta que ya existe no ve Primeros pasos (`SetupChecklistManager.markAsReturningAccount`).
+    /// No basta con no marcar la instalación como nueva: el marcador de una cuenta anterior en el mismo teléfono
+    /// sobrevive al cierre de sesión, y el mazo volvía a salir (QA guiado de la 2.3, build 13).
+    static func marksReturningAccount(_ kind: AppEntryKind) -> Bool {
+        kind == .reentry
+    }
+
     /// `needsPostOnboardingTrial`, el one-shot que presenta la oferta de prueba al terminar el alta.
     static func armsTrialOffer(_ kind: AppEntryKind, isProUser: Bool) -> Bool {
         kind == .freshInstall && !isProUser

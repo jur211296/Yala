@@ -170,14 +170,25 @@ struct SnapshotUploadCeilingLogicTests {
         #expect(button.contains("Task { await controller.cancelMigration() }"))
         // Desde el 2026-10-19 (ticket `cloud-activation-waits-for-icloud-with-no-way-out`) también se toca durante la
         // pre-espera del import, que no ha tocado el runner: decide `MigrationImportWaitLogic.cancelEnabled`.
+        // Card gd78: y con el efecto del adopt en vuelo, que el runner honra en su siguiente reintento.
         #expect(button.contains("""
             isDisabled: !MigrationImportWaitLogic.cancelEnabled(
                                             isWorking: controller.isWorking, waitingForImport: controller.resumeWaitingForImport,
-                                            cancelling: controller.isCancellingMigration)
+                                            cancelling: controller.isCancellingMigration,
+                                            adoptEffectPending: controller.isAdoptEffectPending)
             """),
                 "con una pasada en vuelo el botón no se toca: la cancelación es de la subida APARCADA")
         let failure = try Self.body(of: "private func failureMessage(", in: view)
         #expect(failure.contains("snapshotExit: controller.snapshotExitReason"))
+        // «Dejar de esperar» con el mismo criterio (ticket `migration-exits-stay-disabled-during-the-import-pre-wait`): con
+        // `isDisabled: controller.isWorking` se quedaba apagado durante toda la pre-espera de `pollLeader`.
+        let stop = try Self.body(of: "private func stopWaitingButton(", in: view)
+        #expect(stop.contains("""
+            isDisabled: !MigrationImportWaitLogic.cancelEnabled(
+                                            isWorking: controller.isWorking, waitingForImport: controller.resumeWaitingForImport,
+                                            cancelling: controller.isCancellingMigration)) {
+            """))
+        #expect(stop.contains("Task { await controller.cancelMigration() }"))
     }
 
     /// El controller ofrece la salida donde dice `ForwardCancelScope` —la subida y, desde

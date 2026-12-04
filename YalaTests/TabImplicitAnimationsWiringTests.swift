@@ -51,6 +51,9 @@ struct TabImplicitAnimationsWiringTests {
          ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingActions)"),
         ("Yala/App/Views/Groups/GroupDetailView.swift",
          ".animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: showNudgeBanner)"),
+        // El «+» del detalle sale al desplazar (encargo «Grupos: voz, foto y Yala IA idénticos a personal», 2026-11-16).
+        ("Yala/App/Views/Groups/GroupDetailView.swift",
+         ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)"),
         ("Yala/App/Views/Planning/BudgetsListView.swift",
          ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)"),
         ("Yala/App/Views/Planning/ScheduledPaymentsView.swift",
@@ -59,6 +62,9 @@ struct TabImplicitAnimationsWiringTests {
          ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: incomeCollapsed)"),
         ("Yala/App/Views/Reports/CashFlow/CashFlowMonthDetailView.swift",
          ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: expenseCollapsed)"),
+        // S2 del replanteo del flujo de caja (18-nov-2026): plegar una categoría.
+        ("Yala/App/Views/Reports/CashFlow/CashFlowMonthDetailView.swift",
+         ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: collapsedGroups)"),
         ("Yala/App/Views/Reports/CashFlow/CashFlowMonthStrip.swift",
          ".animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: selectedMonthKey)"),
         // Card pjum (pasada de fluidez, 2026-10-31).
@@ -87,11 +93,9 @@ struct TabImplicitAnimationsWiringTests {
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: trendsAI.phase == .loading)"),
         ("Yala/App/Views/Statistics/RecordsTabView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.hasAppliedFilters)"),
-        ("Yala/App/Views/Chat/ChatGreetingBubble.swift",
+        ("Yala/App/Views/Chat/Inicio/ChatInicioOptionsView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: isPreparing)"),
         // Card C2 (los `withAnimation` / `dsWithAnimation` que no animaban dentro de las pestañas, 2026-11-02).
-        ("Yala/App/Views/Panel/HeroMonthView.swift",
-         ".animation(reduceMotion ? nil : DS.Animation.selection, value: sessionState.selectedTransactionNatures)"),
         ("Yala/App/Views/Panel/HeroMonthView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.selection, value: selectedPeriod)"),
         ("Yala/App/Views/Panel/HeroMonthView.swift",
@@ -106,10 +110,10 @@ struct TabImplicitAnimationsWiringTests {
          ".dsAnimation(DS.Animation.selection, value: filteredCurrency, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Panel/BudgetsWidget.swift",
          ".dsAnimation(DS.Animation.selection, value: selectedBudgetID, reduceMotion: reduceMotion)"),
+        ("Yala/App/Views/Statistics/StatsHeroView.swift",
+         ".dsAnimation(DS.Animation.selection, value: natureFilter?.selected, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Statistics/RecordsTabView.swift",
-         ".dsAnimation(DS.Animation.selection, value: viewModel.selectedTransactionNatures, reduceMotion: reduceMotion)"),
-        ("Yala/App/Views/Statistics/RecordsTabView.swift",
-         ".dsAnimation(DS.Animation.selection, value: recordsViewMode, reduceMotion: reduceMotion)"),
+         ".dsAnimation(DS.Animation.selection, value: viewModel.recordsViewMode, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Records/Components/RecordsCalendarView.swift",
          ".dsAnimation(DS.Animation.selection, value: selectedDay, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Records/Components/RecordsCalendarView.swift",
@@ -122,12 +126,8 @@ struct TabImplicitAnimationsWiringTests {
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: notificationsCardDismissals)"),
         ("Yala/App/Views/Groups/GroupNotificationsOptInCard.swift",
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: state)"),
-        ("Yala/App/Views/Statistics/InsightsTabView.swift",
-         ".animation(reduceMotion ? nil : DS.Animation.appear, value: isToPayExpanded)"),
-        ("Yala/App/Views/Statistics/InsightsTabView.swift",
-         ".animation(reduceMotion ? nil : DS.Animation.appear, value: budgetsExpandedChoice)"),
-        ("Yala/App/Views/Statistics/InsightsTabView.swift",
-         ".animation(reduceMotion ? nil : DS.Animation.appear, value: isNeedSectionExpanded)"),
+        // Las tres secciones plegables de Resumen («Lo que te falta pagar», «Tus presupuestos» y la necesidad) se fueron
+        // con la opción B (23-nov-2026): lo que piden sale como acción en «Para decidir hoy».
         ("Yala/App/Views/Statistics/TrendsTabView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.appear, value: showsPreviousPeriod)"),
         ("Yala/App/Views/Statistics/TrendsTabView.swift",
@@ -148,7 +148,7 @@ struct TabImplicitAnimationsWiringTests {
         ("Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
          ".animation(reduceMotion ? nil : DS.Animation.number, value: fraction)"),
         ("Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
-         ".dsAnimation(DS.Animation.selection, value: viewModel.paymentsViewMode, reduceMotion: reduceMotion)"),
+         ".dsAnimation(DS.Animation.selection, value: appPreferences.scheduledPaymentsViewMode, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Planning/ScheduledPaymentsListView.swift",
          ".dsAnimation(DS.Animation.selection, value: selectedDay, reduceMotion: reduceMotion)"),
         ("Yala/App/Views/Planning/BudgetChartsView.swift",
@@ -195,7 +195,7 @@ struct TabImplicitAnimationsWiringTests {
         ("Yala/App/Tips/CoachMarkOverlay.swift",
          ".animation(reduceMotion ? nil : DS.Animation.selection, value: currentIndex)"),
         ("Yala/App/Views/Shared/SkeletonView.swift",
-         ".animation(reduceMotion ? nil : Self.sweep, value: phase)"),
+         ".animation(sweeping ? .linear(duration: 1.5).repeatForever(autoreverses: false) : nil, value: sweeping)"),
     ]
 
     /// Card C2: los sitios de la lista ya no envuelven el cambio en un `withAnimation` / `dsWithAnimation`, que dentro de

@@ -45,15 +45,17 @@ final class AccountCardReportsUITests: XCTestCase {
 
     func test_report_byCard_showsTheCardOnceConverted_andByLineShowsBothLines() {
         let app = launch()
-        let moreTab = app.tabBars.buttons.element(boundBy: 3)
-        XCTAssertTrue(moreTab.waitForExistence(timeout: 10), "No apareció el tab Más.")
-        moreTab.tap()
-        let cashflowCard = app.buttons["more_card_flujoDeCaja"]
-        XCTAssertTrue(cashflowCard.waitForExistence(timeout: 5), "No apareció la card Flujo de Caja en Más.")
-        cashflowCard.tap()
+        app.openReport("flujoDeCaja")
         let comparativa = app.buttons["report_chip_comparativa"]
         XCTAssertTrue(comparativa.waitForExistence(timeout: 10), "No se abrió Reportes.")
         comparativa.tap()
+
+        // La Comparativa abre por categoría (decisión 32 de 2.3): se quita para que la tarjeta salga una sola vez, sumada,
+        // y no una por categoría.
+        let categoryChip = app.buttons["report_grouping_chip_categoria"]
+        XCTAssertTrue(categoryChip.waitForExistence(timeout: 10), "La Comparativa no abrió por categoría.")
+        categoryChip.tap()
+        XCTAssertTrue(categoryChip.waitForNonExistence(timeout: 5), "No se quitó el nivel Categoría.")
 
         // Sin agrupar por cuenta, el selector no sale.
         let drillDown = app.buttons["report_grouping_drill_down"]
@@ -63,8 +65,15 @@ final class AccountCardReportsUITests: XCTestCase {
         drillDown.tap()
         let addAccount = app.buttons["report_grouping_add_cuenta"]
         XCTAssertTrue(addAccount.waitForExistence(timeout: 5), "No está la opción Cuenta en «Desglosar».")
-        // El centro de esa fila no responde (la fila no tiene `contentShape`): se toca el «+».
-        addAccount.coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.5)).tap()
+        // El toque de XCUITest cae en el CENTRO de la fila, lejos del «+» y del nombre: fija que la fila entera añade
+        // (ticket `report-grouping-sheet-row-center-does-not-respond`). Antes se tocaba el «+» porque el centro no respondía.
+        addAccount.tap()
+        let added = app.descendants(matching: .any)["report_grouping_active_cuenta"].waitForExistence(timeout: 5)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "desglosar-tras-tocar-el-centro"
+        shot.lifetime = .keepAlways
+        add(shot)
+        XCTAssertTrue(added, "Tocar el centro de la fila «Cuenta» no la añadió a los niveles activos.")
         let save = app.buttons["toolbar_save_button"]
         XCTAssertTrue(save.waitForExistence(timeout: 5))
         save.tap()
@@ -104,8 +113,14 @@ final class AccountCardReportsUITests: XCTestCase {
 
     /// Recorre el carrusel por cuenta hacia la derecha y dice si alguna página se titula `title`.
     private func carouselShows(_ app: XCUIApplication, title: String) -> Bool {
+        let page = app.staticTexts[title]
         for _ in 0..<5 {
-            if app.staticTexts[title].exists && app.staticTexts[title].isHittable { return true }
+            // Con el carrusel aún pasando de página se miraba a destiempo: con el simulador cargado tras una tanda, el
+            // título entraba después de la lectura y el caso caía 2 de 7 (2026-10-20/21). Se mira con la página quieta.
+            if page.waitForExistence(timeout: 2) {
+                _ = app.waitForSettledLayout(of: page, timeout: 3)
+                if page.isHittable { return true }
+            }
             let picker = element(app, "account_card_grouping_picker")
             // Por la fila del título de la página, no por las barras: la gráfica se queda el arrastre a ratos y la
             // página no pasa (visto en el vídeo del rojo del 2026-11-01: 4 páginas y el caso parado en la 3.ª).
@@ -114,12 +129,14 @@ final class AccountCardReportsUITests: XCTestCase {
             let end = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: app.frame.width * 0.1, dy: y))
             start.press(forDuration: 0.05, thenDragTo: end)
         }
-        return app.staticTexts[title].exists && app.staticTexts[title].isHittable
+        guard page.waitForExistence(timeout: 2) else { return false }
+        _ = app.waitForSettledLayout(of: page, timeout: 3)
+        return page.isHittable
     }
 
     func test_cashFlow_byCard_hidesTheLinePage_andByLineShowsIt() {
         let app = launch()
-        let statsTab = app.tabBars.buttons.element(boundBy: 1)
+        let statsTab = app.tabEntry(.statistics)
         XCTAssertTrue(statsTab.waitForExistence(timeout: 10))
         statsTab.tap()
         let trends = app.buttons["detail_chip_tendencias"]

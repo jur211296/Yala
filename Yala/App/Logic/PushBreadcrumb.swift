@@ -42,6 +42,12 @@ enum PushBreadcrumb {
         logger.notice("PUSH RECEIVED kind=\(label(for: kind), privacy: .public)")
     }
 
+    /// El push del aviso del banco (2.3) despertó a la app y trajo la cola: cuántos borradores creó. Medida de la prueba
+    /// de punta a punta en el iPhone (`PUSH BANKMAIL created=<n>`). Sin el id ni nada del movimiento.
+    static func bankMailSynced(created: Int) {
+        logger.notice("PUSH BANKMAIL created=\(created, privacy: .public)")
+    }
+
     private static func label(for kind: ReceivedKind) -> String {
         switch kind {
         case .cloudKit: return "cloudkit"

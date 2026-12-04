@@ -17,7 +17,7 @@ final class RecordsLote8BUITests: XCTestCase {
 
     /// Estadísticas (2º tab) → chip Registros, con la lista montada.
     private func openRecordsList(_ app: XCUIApplication) {
-        app.tabBars.buttons.element(boundBy: 1).tap()
+        app.selectTab(.statistics)
         let recordsChip = app.buttons["detail_chip_registros"]
         XCTAssertTrue(recordsChip.waitForExistence(timeout: 10), "No apareció el chip Registros en Estadísticas.")
         let chipsBar = app.scrollViews.containing(.button, identifier: "detail_chip_insights").firstMatch
@@ -69,13 +69,16 @@ final class RecordsLote8BUITests: XCTestCase {
         //    la copia salía con la fecha de hoy y el grupo de días distintos tenía que ponerlo la semilla, que cambia
         //    con el día del mes: el caso salía verde unos días y rojo otros (ticket
         //    `ui-suite-2-2-five-tests-red-on-the-base`).
-        app.buttons.matching(identifier: "record_row").element(boundBy: 0).tap()
+        //    Se duplica el primer GASTO y no la primera fila: los días 10 y 25 la semilla pone arriba una transferencia, y
+        //    el modo duplicados deja fuera las transferencias, así que la copia no formaba grupo (nocturna del 25-nov).
+        app.buttons.matching(NSPredicate(
+            format: "identifier == 'record_row' AND (label BEGINSWITH 'Gasto, ' OR label CONTAINS ', Gasto, ')"))
+            .firstMatch.tap()
         let editButton = app.buttons["transaction_detail_edit"]
         XCTAssertTrue(editButton.waitForExistence(timeout: 5), "No se montó el sheet de detalle.")
         editButton.tap()
-        let duplicate = app.buttons["new_transaction_duplicate_action"]
-        XCTAssertTrue(duplicate.waitForExistence(timeout: 5), "El editor no ofreció Duplicar.")
-        duplicate.tap()
+        // Desde la hoja B1, Duplicar vive en «···».
+        app.tapNewTransactionMoreAction("new_transaction_duplicate_action")
         let dateChip = app.buttons["new_transaction_date_chip"]
         XCTAssertTrue(dateChip.waitForExistence(timeout: 5), "La copia no ofreció cambiar la fecha.")
         dateChip.tap()

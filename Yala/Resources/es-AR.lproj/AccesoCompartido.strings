@@ -1,0 +1,22 @@
+/*
+  AccesoCompartido.strings
+  Yala
+
+  El botón «Compartido» de la fila de chips y la hoja «Grupo | Persona» (encargo «Compartido estándar», 29-nov-2026).
+  Tabla propia, fuera de Localizable.strings.
+*/
+
+"accesoCompartido.boton" = "Compartido";
+"accesoCompartido.yo" = "Yo";
+"accesoCompartido.botonHint" = "Elegí un grupo o una persona para compartir este gasto";
+"accesoCompartido.hojaTitulo" = "¿Con quién lo compartís?";
+"accesoCompartido.segmentos" = "Compartir con";
+"accesoCompartido.grupo" = "Grupo";
+"accesoCompartido.persona" = "Persona";
+"accesoCompartido.crearGrupo" = "Crear grupo";
+"accesoCompartido.crearGrupoHint" = "Abre Compartido para crear el grupo";
+"accesoCompartido.vacioGrupo" = "Todavía no tenés grupos. Creá uno para dividir gastos entre varias personas.";
+"accesoCompartido.vacioPersona" = "Todavía no tenés personas. Escribí un nombre para dividir un gasto con alguien.";
+"accesoCompartido.quitar" = "No compartir";
+"accesoCompartido.elegido" = "Elegido";
+"accesoCompartido.miParteNuevo" = "Para compartirlo, quitá «Mi parte»: un gasto compartido reparte el total.";

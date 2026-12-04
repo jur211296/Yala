@@ -1,0 +1,20 @@
+/*
+  ReusarRegistro.strings
+  Yala
+
+  «Reusar» en Pagos planificados: el botón junto a «Nuevo pago planificado» y la hoja que elige el registro, con
+  los filtros y el buscador de Registros (encargo del 17-nov). Tabla propia, leída con el idioma de la app
+  (`ReusarRegistroText`).
+*/
+
+"reusarRegistro.button" = "Reusar";
+"reusarRegistro.buttonHint" = "Cria um pagamento agendado a partir de um dos seus registros";
+"reusarRegistro.clearFilters" = "Limpar filtros";
+"reusarRegistro.noMatches" = "Nenhum registro corresponde a esses filtros";
+"reusarRegistro.noMatchesHint" = "Tente outros filtros ou limpe-os.";
+
+/* Un gasto de grupo que ya no se puede repetir (encargo del 21-nov). */
+"reusarRegistro.groupGone" = "Este grupo não está mais no Yala.";
+"reusarRegistro.groupArchived" = "Este grupo está arquivado.";
+"reusarRegistro.groupLeft" = "Você não está mais neste grupo.";
+"reusarRegistro.footer" = "Registros dos últimos 6 meses. Uma despesa de grupo cria um pagamento compartilhado desse grupo. Não aparecem transferências, pagamentos entre membros nem os que já são de um recorrente.";

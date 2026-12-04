@@ -33,9 +33,15 @@ struct GroupRecordsView: View {
     var onEditExpense: ((SplitExpense) -> Void)?
     var onDeleteExpense: ((SplitExpense) -> Void)?
     var onInvite: (() -> Void)?
+    /// La fila de personal bajo el saldo (Jürgen, 2026-11-14): «Nuevo gasto», Voz, Foto y Yala IA. nil → no sale (quien
+    /// no puede apuntar gastos aquí, o un grupo congelado).
+    var onNewExpense: (() -> Void)?
+    var onReceipt: ((GroupReceiptEntryKind) -> Void)?
     /// Banda de balance del header (scrollea junto a los registros). nil → no se muestra.
     var headerBalance: GroupHeaderBalance?
     var debtsWereConverted: Bool = false
+    /// Las deudas de Saldos, para que la frase de la cifra diga lo mismo aquí (lote 06 de mejoras 2.3).
+    var headerDebts: [Debt] = []
     var onTapBalance: (() -> Void)?
     /// Pull-to-refresh: fuerza un fetch de CloudKit. Aplicado aquí (no en GroupDetailView) para
     /// acotar el `.refreshable` a este ScrollView y NO heredarlo por environment a los sheets del
@@ -46,10 +52,22 @@ struct GroupRecordsView: View {
     var budgetProgress: GroupBudgetProgress?
     /// Color del grupo, para la barra. Va como hex suelto porque esta vista no recibe el `SplitGroup`.
     var budgetColorHex: String = "#8B5CF6"
+    /// El «+» flotante del detalle: `true` cuando el scroll se lleva la fila de «Nuevo gasto» (la pieza de Panel,
+    /// Registros, Presupuestos y Pagos). Sin gastos no hay scroll y se queda apagado. nil → nadie lo enseña.
+    var showsFloatingNew: Binding<Bool>?
+    /// Compartido · detalle de persona (lote 2): la cabecera propia (la cifra con el filtro de grupo) en el sitio de la
+    /// del grupo. `nil` en el detalle de grupo.
+    var header: AnyView?
+    /// Compartido · detalle de persona: los gastos vienen de varios grupos y tu fila de miembro cambia en cada uno.
+    /// `nil` → `currentMemberID` (un grupo).
+    var currentMemberIDForExpense: ((SplitExpense) -> String?)?
+    /// Compartido · detalle de persona: el grupo de cada fila («Viaje a Cusco», «Sin grupo»), por id de gasto o de pago.
+    var rowTag: ((UUID) -> GroupRecordRowTag?)?
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var expenseToDelete: SplitExpense?
 
     var body: some View {
@@ -58,19 +76,63 @@ struct GroupRecordsView: View {
         // y el scroll entra y sale en el acto, porque lleva el título grande del grupo y fundido se fundiría con él.
         ZStack {
             if items.isEmpty {
-                YalaEmptyState(
-                    icon: "receipt",
-                    title: L10n.Groups.Expense.noExpenses,
-                    actionTitle: onInvite != nil ? L10n.Groups.Settings.invite : nil,
-                    action: onInvite
-                )
+                // Un grupo recién creado es justo donde se apunta el primero: la fila también aquí. Con texto de
+                // accesibilidad o poco alto (girado) puede no caber, y entonces se desplaza en vez de cortarse por abajo
+                // (encargo del 27-nov-2026; `ViewThatFits` no lo eligió: medido girado a AX5, «Sin gastos» quedaba
+                // fuera). A tamaño normal en vertical, sin scroll: el título grande vive en el scroll de la rama con gastos.
+                Group {
+                    if dynamicTypeSize.isAccessibilitySize || verticalSizeClass == .compact {
+                        GeometryReader { proxy in
+                            ScrollView {
+                                emptyColumn
+                                    .frame(minHeight: proxy.size.height, alignment: .top)
+                            }
+                            .scrollBounceBehavior(.basedOnSize)
+                        }
+                    } else {
+                        emptyColumn
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    }
+                }
                 .transition(.stateSwap)
+                // Sin gastos la fila está siempre a la vista: si el último se borró con el flotante fuera, se apaga.
+                .onAppear { showsFloatingNew?.wrappedValue = false }
             } else {
                 recordsScroll
                     .transition(.identity)
             }
         }
         .animatesEmptyStateSwap(ids: items.prefix(4).map(\.id))
+    }
+
+    /// Sin gastos: la cabecera (persona), la fila de registro arriba, bajo los chips, y «Sin gastos», que se centra en el
+    /// alto que sobra (Jürgen, 27-nov-2026: centrada junto a «Sin gastos», la fila dejaba un hueco arriba).
+    private var emptyColumn: some View {
+        VStack(spacing: DS.Spacing.none) {
+            if let header {
+                header
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.top, DS.Spacing.sm)
+            }
+            quickActions
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.top, DS.Spacing.sm)
+            YalaEmptyState(
+                icon: "receipt",
+                title: L10n.Groups.Expense.noExpenses,
+                actionTitle: onInvite != nil ? L10n.Groups.Settings.invite : nil,
+                action: onInvite
+            )
+            .frame(maxHeight: .infinity)
+        }
+    }
+
+    @ViewBuilder
+    private var quickActions: some View {
+        if let onNewExpense, let onReceipt {
+            GroupQuickActionsRow(identifierPrefix: "group_detail", onNewExpense: onNewExpense, onReceipt: onReceipt)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     @ViewBuilder
@@ -81,18 +143,28 @@ struct GroupRecordsView: View {
             LazyVStack(spacing: DS.Spacing.sm, pinnedViews: .sectionHeaders) {
                 // La cifra grande del grupo (3A), la misma que en Saldos: primer elemento del scroll, se va con
                 // los registros (no fija). Tocarla lleva a Saldos.
-                if let headerBalance, let onTapBalance {
+                if let header {
+                    header
+                        .padding(.bottom, DS.Spacing.sm)
+                        .transaction { $0.animation = nil }
+                } else if let headerBalance, let onTapBalance {
                     GroupBalanceHero(
                         balance: headerBalance,
                         scope: .group,
                         isEstimate: debtsWereConverted,
-                        onTap: onTapBalance
+                        onTap: onTapBalance,
+                        crossDebts: GroupBalancesPresentationLogic.crossDebts(
+                            debts: headerDebts, currentUserMemberID: currentMemberID)
                     )
                     .padding(.bottom, DS.Spacing.sm)
                     // Va arriba y no se mueve cuando una fila se va: sin animación, su frase no se funde con la
                     // anterior (dos cifras una encima de otra; regla de `swiftui-ds.md`).
                     .transaction { $0.animation = nil }
                 }
+                quickActions
+                    .padding(.bottom, DS.Spacing.sm)
+                    .transaction { $0.animation = nil }
+                    .modifier(FloatingNewReveal(showsFloating: showsFloatingNew))
                 // Presupuesto del grupo (G14). Deliberadamente COMPACTA: la primera fila de gastos
                 // tiene que seguir siendo alcanzable sin scroll (`GroupsSmokeUITests` la tapea así).
                 if let budgetProgress {
@@ -156,6 +228,8 @@ struct GroupRecordsView: View {
             .padding(.bottom, DS.Spacing.safeBottom)
             // Card C3: borrar un gasto, quitar un saldo inicial o llegar uno nuevo se anima; la primera carga no.
             .animatesRowEdits(ids: days.flatMap { $0.value.map(\.id) })
+            // Ventana ancha (la lista plegada, el iPad en horizontal): los gastos a 700 pt, centrados (decisión 7).
+            .readableColumn()
         }
         .scrollViewGlassEdges()
         .refreshable { await onRefresh?() }
@@ -313,6 +387,7 @@ struct GroupRecordsView: View {
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                rowTagView(settlement.id)
             }
         } trailing: {
             Text(amountStr)
@@ -326,7 +401,8 @@ struct GroupRecordsView: View {
 
     private func normalExpenseRow(_ expense: SplitExpense) -> some View {
         let amountStr = appPreferences.currency(expense.amount, currencyCode: expense.currencyCode)
-        let isPayer = expense.paidByMemberID == currentMemberID
+        let me = currentMemberIDForExpense?(expense) ?? currentMemberID
+        let isPayer = expense.paidByMemberID == me
         let payerLabel: String = {
             if isPayer { return L10n.Groups.Expense.youPaid(amountStr) }
             let name = memberNameLookup[expense.paidByMemberID] ?? "?"
@@ -335,7 +411,7 @@ struct GroupRecordsView: View {
         let status = GroupExpenseAmountResolver.resolve(
             expense: expense,
             share: mySharesByExpense[expense.id],
-            currentMemberID: currentMemberID
+            currentMemberID: me
         )
 
         return AdaptiveRowStack(spacing: DS.ListRow.spacing, stackedSpacing: DS.Spacing.sm) {
@@ -352,6 +428,7 @@ struct GroupRecordsView: View {
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
+                rowTagView(expense.id)
             }
         } trailing: {
             GroupExpenseAmountView(status: status, currencyCode: expense.currencyCode)
@@ -417,6 +494,31 @@ struct GroupRecordsView: View {
         return filledIcon(icon, fill: theme.accent, foreground: theme.onAccent)
     }
 
+    // MARK: - Etiqueta de grupo (Compartido · detalle de persona)
+
+    /// El grupo de la fila, en una cápsula pequeña bajo quién pagó. Sin `rowTag` (detalle de grupo), nada.
+    @ViewBuilder
+    private func rowTagView(_ id: UUID) -> some View {
+        if let tag = rowTag?(id) {
+            HStack(spacing: DS.Spacing.xxs) {
+                if let colorHex = tag.colorHex {
+                    Circle()
+                        .fill(Color(hex: colorHex))
+                        .frame(width: DS.Spacing.xs, height: DS.Spacing.xs)
+                        .accessibilityHidden(true)
+                }
+                Text(tag.name)
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xxs)
+            .background(Capsule().fill(Color(.tertiarySystemFill)))
+            .accessibilityIdentifier("compartido_row_group_tag")
+        }
+    }
+
     // MARK: - Grouping
 
     /// Feed mixto: gastos + liquidaciones confirmadas (filtro en `GroupFeedItem.feedItems`).
@@ -437,4 +539,24 @@ struct GroupRecordsView: View {
             .map { (key: $0.key, value: $0.value.sorted { $0.sortTimestamp > $1.sortTimestamp }) }
             .sorted { $0.key > $1.key }
     }
+}
+
+/// Engancha la fila de «Nuevo gasto» al «+» flotante del detalle, si alguien lo enseña.
+private struct FloatingNewReveal: ViewModifier {
+    let showsFloating: Binding<Bool>?
+
+    func body(content: Content) -> some View {
+        if let showsFloating {
+            content.revealsFloatingActionWhenScrolledAway(showsFloating)
+        } else {
+            content
+        }
+    }
+}
+
+/// El grupo de una fila de gastos cuando la lista junta varios (Compartido · detalle de persona, lote 2).
+struct GroupRecordRowTag: Equatable {
+    let name: String
+    /// El color del grupo; `nil` para lo sin grupo.
+    let colorHex: String?
 }

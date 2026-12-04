@@ -65,7 +65,8 @@ struct YalaAccountView: View {
             provider: rawProvider,
             storageMode: CloudSyncFlags.storageMode,
             canDeleteAccount: AccountDeletionRowLogic.shouldShow(
-                hasSession: UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession),
+                hasSession: UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession,
+                storageIsCloud: CloudSyncFlags.storageMode == .cloud),
             hasPrivateSession: PrivateSessionMark.hasPrivateSession())
     }
 
@@ -74,6 +75,7 @@ struct YalaAccountView: View {
             VStack(alignment: .leading, spacing: DS.Spacing.xxl) {
                 header
                 dataLocationSection
+                connectedBrowsersSection
                 exitsSection
             }
             .padding(.vertical, DS.Spacing.xxl)
@@ -203,6 +205,26 @@ struct YalaAccountView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(DS.Spacing.lg)
             .solidCard(radius: DS.Radius.xl)
+        }
+    }
+
+    /// Yala web, lote 1: «Navegadores conectados», para ver y cerrar las sesiones web. Solo con los datos en la cuenta de
+    /// Yala, contra la web de la misma nube del build (`ConnectedBrowsersConfig`).
+    @ViewBuilder
+    private var connectedBrowsersSection: some View {
+        if ConnectedBrowsersConfig.isAvailable && model.dataLocation == .cloud {
+            NavigationLink {
+                ConnectedBrowsersView()
+            } label: {
+                exitRowContent(
+                    icon: "macbook.and.iphone",
+                    title: ConnectedBrowsersText.title,
+                    subtitle: ConnectedBrowsersText.rowSubtitle,
+                    destructive: false)
+            }
+            .buttonStyle(.plain)
+            .solidCard(radius: DS.Radius.xl)
+            .accessibilityIdentifier("yala_account_connected_browsers")
         }
     }
 
