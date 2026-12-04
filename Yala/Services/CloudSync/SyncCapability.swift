@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 11
+    static let clientManifestVersion = 12
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -89,6 +89,10 @@ nonisolated enum SyncCapability {
     /// por otra fuente, lote 2 de la Bandeja sin duplicados, 2026-11-24).
     static let inboxJoinRecordSince = 11
 
+    /// Versión del manifest que estrena `tx_items.subcategory_from_group_id` (la categoría que el grupo le puso a tu
+    /// registro de un gasto de grupo: la sigue solo si no la tocaste, decisión A de Jürgen del 3-dic-2026).
+    static let subcategoryFromGroupSince = 12
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -102,6 +106,7 @@ nonisolated enum SyncCapability {
     static let suppressedCaptureRulesKey = "cloudSync.captureRulesSuppressed"
     static let suppressedCreditLimitsKey = "cloudSync.creditLimitsSuppressed"
     static let suppressedInboxJoinRecordsKey = "cloudSync.inboxJoinRecordsSuppressed"
+    static let suppressedSubcategoriesFromGroupKey = "cloudSync.subcategoriesFromGroupSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -362,6 +367,29 @@ nonisolated enum SyncCapability {
         let remaining = suppressedCreditLimits.subtracting(shortcutIDs)
         if remaining.isEmpty { defaults.removeObject(forKey: suppressedCreditLimitsKey) }
         else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedCreditLimitsKey) }
+    }
+
+    // MARK: - Categorías del grupo que no subieron (v12)
+
+    /// Los movimientos (por `syncID`) cuyo apunte de la categoría del grupo este teléfono cambió mientras hablaba una
+    /// versión que no conoce `subcategory_from_group_id`. Una sola columna: el apunte es por fila (molde de la v11).
+    static var suppressedSubcategoriesFromGroup: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedSubcategoriesFromGroupKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `subcategory_from_group_id` por la versión. Apuntar de más es inocuo: la reemisión sube el
+    /// valor de ese momento.
+    static func noteSuppressedSubcategoryFromGroup(_ syncID: UUID) {
+        var current = suppressedSubcategoriesFromGroup
+        guard current.insert(syncID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedSubcategoriesFromGroupKey)
+    }
+
+    /// Retira los que ya se encolaron. Solo esos: uno que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedSubcategoriesFromGroup(_ syncIDs: Set<UUID>) {
+        let remaining = suppressedSubcategoriesFromGroup.subtracting(syncIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedSubcategoriesFromGroupKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedSubcategoriesFromGroupKey) }
     }
 
     // MARK: - Uniones de la Bandeja que no subieron (v11)

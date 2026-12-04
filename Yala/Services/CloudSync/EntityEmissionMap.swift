@@ -215,6 +215,11 @@ enum EntityEmissionMap {
             // Grupos B (card 1): la receta de tu parte en líneas, tal cual se guarda. Columna posterior al lanzamiento:
             // no viaja hasta que el backend anuncia la versión que la conoce.
             ColumnEmitter("split_lines_raw", since: SyncCapability.splitLinesSince) { m, _ in Emit.text(m.splitLinesRaw) },
+            // La categoría que el grupo le puso al registro (regla A, 2026-12-03). `nil` en todo registro de antes y en
+            // los que no son de un gasto de grupo: la columna nace NULL en el servidor, sin valor por defecto que divergir.
+            ColumnEmitter("subcategory_from_group_id", since: SyncCapability.subcategoryFromGroupSince) { m, _ in
+                Emit.text(m.subcategoryFromGroupID)
+            },
         ],
         columnKeyPaths: [
             \TransactionItem.date: ["date", "local_day"],
@@ -243,6 +248,7 @@ enum EntityEmissionMap {
             \TransactionItem.splitDivisor: ["split_divisor"],
             \TransactionItem.createdAt: ["created_at"],
             \TransactionItem.splitLinesRaw: ["split_lines_raw"],
+            \TransactionItem.subcategoryFromGroupID: ["subcategory_from_group_id"],
         ]
     )
 

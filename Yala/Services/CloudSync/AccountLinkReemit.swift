@@ -27,6 +27,7 @@
 //  Y desde la v7 (2026-11-20), con el logo propio de un pago planificado (`scheduled_payments.custom_logo_ref`).
 //  Y desde la v9 (2026-11-21), con las reglas de captura de una cuenta (`accounts.capture_rules_raw`).
 //  Y desde la v11 (2026-11-24), con lo que la Bandeja unió al llegar (`inbox_drafts.join_record_raw`).
+//  Y desde la v12 (2026-12-03), con la categoría que el grupo le puso a tu registro (`tx_items.subcategory_from_group_id`).
 //  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
 //  Y desde la v8 (2026-11-20), con los límites del flujo de caja con pagos y en otra moneda (las cuatro columnas de
 //  `SyncCapability.cashFlowLimitColumns`), por columna como la v5.
@@ -325,6 +326,38 @@ extension CloudSyncEngine {
             reemitted += inputs.count
         }
 
+        // La categoría que el grupo le puso a tu registro (v12, 2026-12-03), con el molde de la receta de líneas.
+        let pendingFromGroup = level >= SyncCapability.subcategoryFromGroupSince
+            ? SyncCapability.suppressedSubcategoriesFromGroup : []
+        if !pendingFromGroup.isEmpty {
+            let items = try context.fetch(FetchDescriptor<TransactionItem>()).filter {
+                $0.syncID.map(pendingFromGroup.contains) ?? false
+            }
+            let emission = EntityEmissionMap.transactionItem
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = items.compactMap { item in
+                guard let syncID = item.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.transactionItem) { hlc in
+                    let result = DeltaEmitter.emit(model: item, emission: emission,
+                                                   changedColumns: ["subcategory_from_group_id"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el movimiento: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.transactionItem,
+                                                           reason: "subcategoryFromGroupReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
         // Los límites del flujo de caja con pagos y en otra moneda (v8, 2026-11-20), por columna como la v5.
         let pendingLimits = level >= SyncCapability.cashFlowLimitsSince ? SyncCapability.suppressedCashFlowLimits : [:]
         if !pendingLimits.isEmpty {
@@ -370,6 +403,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedCaptureRules(pendingCaptureRules)
         SyncCapability.clearSuppressedCreditLimits(pendingCreditLimits)
         SyncCapability.clearSuppressedInboxJoinRecords(pendingJoinRecords)
+        SyncCapability.clearSuppressedSubcategoriesFromGroup(pendingFromGroup)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

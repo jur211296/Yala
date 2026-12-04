@@ -232,6 +232,9 @@ enum EntityApplyMap {
             "split_divisor": Apply.moneyOpt(\.splitDivisor),
             "created_at": Apply.dateReq(\.createdAt),
             "split_lines_raw": Apply.textOpt(\.splitLinesRaw),
+            // La categoría que el grupo le puso al registro (`since: 12`): solo llega si este teléfono pidió `v12`. Con la
+            // key presente manda el servidor, también con NULL.
+            "subcategory_from_group_id": Apply.textOpt(\.subcategoryFromGroupID),
         ]
     )
 

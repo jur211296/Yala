@@ -427,6 +427,7 @@ CREATE TABLE tx_items (
   split_divisor NUMERIC(18,4),
   created_at TIMESTAMPTZ,
   split_lines_raw TEXT,  -- g28_01 (2026-11-01): tu parte de un gasto de grupo en líneas (receta del puente, Grupos B · card 1); aplicada con el Worker v6 el 2026-11-01
+  subcategory_from_group_id TEXT,  -- g39_01 (2026-12-04): la categoría que el grupo le puso a tu registro de un gasto de grupo (regla A: la sigue solo si no la tocaste); manifest v12
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,
