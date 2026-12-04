@@ -18,6 +18,7 @@ import {
   resolveSubcategory,
 } from "../src/writeTool";
 import { FakeQueue } from "./fakeQueue";
+import { expectedToolNames } from "./toolNames";
 
 
 const BCP = uuid(7001);
@@ -73,7 +74,7 @@ describe("apuntar_movimiento por MCP", () => {
     const writers = result.tools.filter((t) => t.annotations?.readOnlyHint !== true);
     expect(writers.map((t) => t.name)).toEqual(["apuntar_movimiento"]);
     expect(writers[0]!.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, idempotentHint: false });
-    expect(result.tools).toHaveLength(8);
+    expect(result.tools.map((t) => t.name).sort()).toEqual(expectedToolNames(true));
   });
 
   it("sin la cola enlazada no existe: el conector sigue siendo de solo lectura", async () => {

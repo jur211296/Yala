@@ -194,6 +194,15 @@ jobs:
       # hay PyYAML (ubuntu-latest trae Ruby).
       - name: Selector del revisor con checklist (checklist-elegir-test.sh)
         run: bash qa/scripts/checklist-elegir-test.sh
+      # «$VAR»» mata con «unbound variable» al bash 3.2 de macOS en UTF-8 y nunca al bash 5 de este
+      # runner (2026-12-03): los bancos morían en el Mac solo al reportar un rojo. Barre todos los
+      # scripts de shell del repo (menos marketing/) y les pasa `bash -n`.
+      - name: Variables pegadas y sintaxis de los scripts (bash-variable-pegada.sh)
+        run: bash qa/scripts/bash-variable-pegada-test.sh
+      # La rama base que usan el gate, la interfaz de lo tocado y el revisor (2026-12-03). Si eligiera
+      # mal, un lote de 2.3.1 contaría como suyos los commits de otra rama y se juzgaría con sus reglas.
+      - name: Rama base del lote (base-de-la-rama.sh)
+        run: bash qa/scripts/base-de-la-rama-test.sh
       # Los unit del job `tests` BLOQUEAN desde el 2026-10-10: su rojo pone `tests` en rojo y el
       # auto-merge no mergea. Volver a ponerles `continue-on-error` no da ningun error —el CI
       # sigue verde, que es justo el fallo—, asi que este banco lo vigila sobre el propio qa.yml.

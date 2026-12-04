@@ -52,11 +52,12 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-12-03-bandeja-sugerencias-de-descripcion-como-nuevo-registro | done | tickets/done/2026-12-03-bandeja-sugerencias-de-descripcion-como-nuevo-registro.md |
 | 2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo | backlog | tickets/backlog/2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo.md |
 | 2026-12-03-hallazgos-lote-a-guardados-grupos | done | tickets/done/2026-12-03-hallazgos-lote-a-guardados-grupos.md |
+| 2026-12-03-destrabar-pr-bandeja-ia-liviana | done | tickets/done/2026-12-03-destrabar-pr-bandeja-ia-liviana.md |
+| 2026-12-03-hallazgos-lote-d-scripts-ci | done | tickets/done/2026-12-03-hallazgos-lote-d-scripts-ci.md |
 | 2026-12-03-solo-gastos-b-c-estadisticas | done | tickets/done/2026-12-03-solo-gastos-b-c-estadisticas.md |
 | ci-rojo-2-3-1 | done | tickets/done/ci-rojo-2-3-1.md |
 | 2026-12-03-solo-gastos-lote-d-fuera-de-pantalla | qa | tickets/qa/2026-12-03-solo-gastos-lote-d-fuera-de-pantalla.md |
 | 2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard | backlog | tickets/backlog/2026-12-03-volcado-de-yala-ia-deja-devseed-en-standard.md |
-| 2026-12-03-destrabar-pr-bandeja-ia-liviana | done | tickets/done/2026-12-03-destrabar-pr-bandeja-ia-liviana.md |
 | 2026-12-03-solo-gastos-lote-e-pulido | done | tickets/done/2026-12-03-solo-gastos-lote-e-pulido.md |
 | 2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente | backlog | tickets/backlog/2026-12-03-solo-gastos-signo-en-huerfanos-y-recurrente.md |
 | 2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo | backlog | tickets/backlog/2026-12-03-solo-gastos-aviso-cambio-de-divisa-nombra-el-saldo.md |
