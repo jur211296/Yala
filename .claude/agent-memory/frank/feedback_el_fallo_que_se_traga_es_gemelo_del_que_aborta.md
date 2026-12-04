@@ -3,6 +3,8 @@ name: el-fallo-que-se-traga-es-gemelo-del-que-aborta
 description: Al arreglar lo que pasa tras un ABORT, busca el fallo hermano que se traga (`_ =`) y deja el mismo estado aguas abajo; y un testigo de fallo va dentro de la rama que actuaría, no delante
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El fallo que se traga es gemelo del que aborta"
 ---
 
 Arreglé el bucle de la puerta de Grupos tras el abort S3 del borrado de arranque (archivo personal que no se deja

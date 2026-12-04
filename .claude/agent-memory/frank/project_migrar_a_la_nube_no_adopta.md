@@ -3,6 +3,8 @@ name: migrar-a-la-nube-no-adopta
 description: PR #187 (2026-09-16) — «Migrar a la nube» ya no fusiona con una cuenta que tiene datos; en qa esperando el QA en iPhone contra staging, con diez tickets de residuales
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "migrar-a-la-nube-no-adopta"
 ---
 
 «Migrar a la nube» ya no adopta: una comprobación antes del claim y la intención `migrateOnly` journaleada en el runner.

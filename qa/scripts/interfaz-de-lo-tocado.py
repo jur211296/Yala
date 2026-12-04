@@ -73,6 +73,12 @@ import subprocess
 import sys
 from collections import defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+try:
+    import cobertura  # noqa: E402  (qa/cobertura.py: el índice por área, con caída al archivo viejo)
+except ImportError:   # copiado suelto (un banco) o un árbol sin el cargador: solo el archivo único
+    cobertura = None
+
 CAPAS = ['prueba', 'ayudante', 'indice', 'identificador', 'texto', 'anfitrion']
 POR_CASO = 46            # s por caso sin dato medido (qa.yml, «POR QUE OCHO»)
 GLOB_ANCHO = 0.25        # un glob que casa con más de esta fracción de la app es «ancho»
@@ -415,7 +421,7 @@ class Arbol:
             uso(f'no hay YalaUITests/*.swift en {lector.nombre}')
         self.app = sorted(r for top in ('Yala', 'YalaWidgets') for r in lector.listar(top) if r.endswith('.swift'))
         if hasattr(lector, 'precargar'):
-            lector.precargar(pruebas + self.app + ['qa/coverage-index.json', 'qa/ci-ui-tiempos.json'])
+            lector.precargar(pruebas + self.app + ['qa/ci-ui-tiempos.json'])
         self.clases_de = {}        # fichero de prueba -> [clases]
         self.casos = {}            # clase -> nº de casos
         self.fuente_prueba = {}    # fichero de prueba -> fuente
@@ -438,7 +444,7 @@ class Arbol:
             for nombre, cuerpo, _ in miembros_de(src):
                 self.tokens_miembro[nombre].update(tokens_de_prueba(cuerpo))
         self._llamadores = {}
-        self.indice = self._json('qa/coverage-index.json').get('areas', [])
+        self.indice = self._indice()
         self.tiempos = self._json('qa/ci-ui-tiempos.json').get('suites', {})
         self._fuente_app = {}
         self._tipos = None
@@ -454,6 +460,17 @@ class Arbol:
             self.tokens[rel] = toks
             for t in toks:
                 self.df[t] += len(self.clases_de[rel])
+
+    def _indice(self):
+        """Las áreas del índice de cobertura, en el formato que traiga el árbol (`qa/cobertura.py`)."""
+        if cobertura is None:
+            return self._json('qa/coverage-index.json').get('areas', [])
+        try:
+            return cobertura.cargar(lector=self.lector).get('areas', [])
+        except FileNotFoundError:
+            return []
+        except ValueError as e:
+            uso(f'índice de cobertura ilegible: {e}')
 
     def _json(self, rel):
         txt = self.lector.leer(rel)

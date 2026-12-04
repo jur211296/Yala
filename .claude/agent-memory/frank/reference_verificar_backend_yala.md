@@ -3,6 +3,8 @@ name: verificar-backend-yala
 description: Qué acceso real tengo al backend de Yala y cómo verificar una migración contra el motor real sin tocar nada. OJO — el mapa de acceso CAMBIÓ el 2026-09-10 y se invirtió: mídelo, no lo heredes.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "El acceso al backend se MIDE cada sesión"
 ---
 
 ## El mapa de acceso CAMBIA. Mídelo al empezar, en dos llamadas.

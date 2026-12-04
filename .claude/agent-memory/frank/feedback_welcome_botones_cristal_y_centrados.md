@@ -3,6 +3,8 @@ name: welcome-botones-cristal-y-centrados
 description: En la bienvenida oscura, Jürgen quiere los botones de entrada en cristal medio (no blancos) y el ícono + texto centrados en cada botón, no alineados entre botones
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Botones de la bienvenida: cristal y centrados"
 ---
 
 Los botones de entrada de la bienvenida 2.3 van en un cristal medio sobre el fondo oscuro (blanco al 10 % con borde al

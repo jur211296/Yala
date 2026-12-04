@@ -3,6 +3,8 @@ name: atribuir-render-con-interruptores
 description: Para saber qué pieza cuesta pasadas fuera de pantalla, una sola build con interruptores por argumento y quitar de uno en uno; el coste no es aditivo.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Atribuir el render con interruptores"
 ---
 
 Medir el render pieza por pieza con una compilación por variante cuesta ~10 min cada una. Lo que funcionó (lote 5 de

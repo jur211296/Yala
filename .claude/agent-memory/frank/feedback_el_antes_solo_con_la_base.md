@@ -3,6 +3,8 @@ name: el-antes-solo-con-la-base
 description: Una clase de capturas con fase antes/después por variable de entorno pisa el «antes» bueno si la repites con la app nueva; el antes solo se corre contra el binario de la base
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El «antes» solo con la base"
 ---
 
 El 2026-11-21 (reglas de captura) la clase `CuentaSolaReglasCapturasUITests` sacaba antes y después según

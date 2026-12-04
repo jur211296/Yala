@@ -3,6 +3,8 @@ name: gate-tras-el-tope-de-pruebas-ui
 description: Si el tope de 30 min de pruebas de interfaz se agota en capturas, correr el /gate completo es menor y va en «Decidido sin consultar»; no se pregunta.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Gate tras el tope de pruebas UI"
 ---
 
 Con el presupuesto de pruebas de interfaz gastado en capturas antes/después, el `/gate` completo se corre igual, sin preguntar,

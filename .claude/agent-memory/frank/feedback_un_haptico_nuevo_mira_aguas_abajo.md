@@ -3,6 +3,8 @@ name: un-haptico-nuevo-mira-aguas-abajo
 description: Al añadir un DS.Haptic, recorre el callback hasta el final (anfitrión, VM, cierre con aviso); la tanda C4 metió cuatro dobles vibraciones así
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un háptico nuevo mira aguas abajo"
 ---
 
 Al añadir un háptico en una vista, sigue el callback que llama hasta el final antes de darlo por bueno: el anfitrión que

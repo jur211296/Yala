@@ -3,6 +3,8 @@ name: salir-de-restaurar-no-apaga-la-busqueda
 description: PR #196 — el token por intento y la puerta de montaje; en qa con 8 pasos en iPhone y dos Apple ID de trabajo, deciden el 3 y el 5
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "salir-de-restaurar-no-apaga-la-busqueda"
 ---
 
 `restore-back-and-reenter-closes-the-live-session-window` quedó en `qa` el 2026-09-21 con el PR

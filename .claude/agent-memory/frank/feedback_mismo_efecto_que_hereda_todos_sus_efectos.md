@@ -3,6 +3,8 @@ name: mismo-efecto-que-hereda-todos-sus-efectos
 description: Un encargo que dice «mismo efecto que el toggle X» hereda TODO lo que X hace, no solo lo que el encargo nombra; medir los consumidores de X antes de escribir el aviso
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "«Mismo efecto que X» hereda todos sus efectos"
 ---
 
 **«Haz que A tenga el mismo efecto que X» se mide recorriendo a TODOS los lectores de X, no solo al que nombra

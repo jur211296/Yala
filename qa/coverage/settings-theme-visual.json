@@ -1,0 +1,14 @@
+{
+  "area": "settings-theme-visual",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/ThemeSettingsView.swift",
+    "Yala/App/Views/Settings/AppIconSettingsView.swift"
+  ],
+  "scenarioIDs": [
+    "F-SET-04"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-10-19 (UX 2.2 · L16-11): tocar un tema o un icono Pro siendo gratis enseña su vista previa en el muro y, si se compra ahí, se aplica; el icono de Pro ya no vuelve al original sin aviso (lo avisa la hoja de fin de Pro). xcuitest:YalaUITests/YalaProLote06UITests (muro de tema e icono) | 2026-10-18 (UX 2.2 · L16-9): en Temas e Icono de la app la tarjeta elegida va rellena del color de acento con borde y «En uso»; en las hojas de Personalización, la fila elegida rellena (`SelectedOptionStyle`). Agentic: comprobado en simulador | device-qa | 2026-10-15 (auditoría UX 2.2 lote 16): cerrar sin elegir el diálogo de variante de «Traslúcido» deja el tema que había (antes lo dejaba aplicado). XCUI: SettingsLote16UITests/test_translucentTheme_closingTheVariantDialog_keepsThePreviousTheme. | 2026-10-22 (lote decidido 2.2 · 15, Ajustes, ayuda y preferencias): ver el área settings-lote15-decidido.",
+  "owner": "",
+  "lastVerified": "2026-10-31"
+}

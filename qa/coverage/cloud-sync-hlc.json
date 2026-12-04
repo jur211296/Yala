@@ -1,0 +1,12 @@
+{
+  "area": "cloud-sync-hlc",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/HLC.swift",
+    "Yala/Services/CloudSync/CanonicalTime.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/HLCTests + unit:YalaTests/HLCConformanceVectorTests (oraculo hlc_conformance_vectors.json, raiz del repo) — pure-logic sin superficie UI (motor DARK tras cloudModeEnabled) — 2026-09-26 (`groups-clock-rollback-wedges-the-drain-forever`): `HLCClock.sendLocal(eventTime:)` (sin guarda de deriva; contador agotado avanza 1 ms; determinista), 7 casos `sendLocal_*` en unit:YalaTests/HLCTests con su control (`send` sigue lanzando). | 2026-09-26 (`personal-clock-rollback-wedges-the-drain-forever`): doc de `sendLocal` amplía sus usuarios (drain personal y PrefsOutbox). Sin cambio de lógica en HLC.swift. | 2026-10-07 (`personal-clock-ahead-wins-…` + `groups-clock-ahead-wins-…`): `HLCClock.observePulled` (integrar lo que baja: `.integrated`/`.alreadyAhead`/`.rejected`), 4 casos en unit:YalaTests/CloudSync/ClockAheadServerCapTests (HLCObservePulledTests).",
+  "owner": "",
+  "lastVerified": "2026-10-07"
+}

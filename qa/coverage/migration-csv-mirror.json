@@ -1,0 +1,24 @@
+{
+  "area": "migration-csv-mirror",
+  "codeGlobs": [
+    "Yala/Models/CSVMirrorCodec.swift",
+    "Yala/Models/Budget+CSVMirror.swift",
+    "Yala/Models/TransactionItem+TagsCSVMirror.swift",
+    "Yala/Models/FavoritePayment+TagsCSVMirror.swift",
+    "Yala/Models/ScheduledPayment+TagsCSVMirror.swift",
+    "Yala/Models/InboxDraft+TagsCSVMirror.swift",
+    "Yala/Services/TagResolver.swift",
+    "Yala/App/Logic/Helpers/TagDisplayResolver.swift",
+    "Yala/App/Environment/TagCatalogEnvironment.swift",
+    "Yala/App/Logic/MigrationGateLogic.swift",
+    "Yala/App/Logic/Helpers/MigrationBackfillLogic.swift",
+    "Yala/App/AppBootstrapper.swift"
+  ],
+  "scenarioIDs": [
+    "F-IMP-04"
+  ],
+  "classification": "manual",
+  "coverage": "2026-10-18 (`multi-currency-accounts-1-model-and-sync`): el one-shot de `shortcutID` reenlaza las líneas de tarjeta de las cuentas regeneradas (mismo helper que el reparador). unit:YalaTests/AccountLineServiceTests#relinkAfterIdentityRegeneration_withTheOneShotsRegenerator. | manual",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

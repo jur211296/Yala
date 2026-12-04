@@ -3,6 +3,8 @@ name: project_dangler_ilegible_no_es_rowgone
 description: PR del 23-sep (dangling-ref-repair-…): una ref colgada con la fila o el destino ilegible ya no se pierde; a done sin device-QA, tres tickets nuevos de la review.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "project_dangler_ilegible_no_es_rowgone"
 ---
 
 Cerrado sin device-QA (una base local ilegible no se provoca en un iPhone). La decisión que el ticket dejaba abierta

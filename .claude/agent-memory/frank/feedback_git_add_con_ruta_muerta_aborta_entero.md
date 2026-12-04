@@ -3,6 +3,8 @@ name: git-add-con-ruta-muerta-aborta-entero
 description: Un `git add` con UNA ruta que ya no existe no añade NADA (4 veces, todas con un git mv); añade por DIRECTORIO y encadena con &&
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "`git add` con una ruta muerta aborta entero"
 ---
 
 **`git add a b c` con una ruta que no existe aborta ENTERO** (`pathspec did not match`) y no añade ni `a` ni `b`. El

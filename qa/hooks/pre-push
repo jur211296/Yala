@@ -9,7 +9,7 @@ echo "[pre-push] Validando coverage-index (ratchet anti-drift)..."
 if ! python3 "$ROOT/qa/validate-coverage.py"; then
   echo ""
   echo "[pre-push] BLOQUEADO: coverage-index inválido o el ratchet detectó regresión."
-  echo "[pre-push] Corrige el índice (qa/coverage-index.json) antes de pushear."
+  echo "[pre-push] Corrige el índice (qa/coverage/<area>.json o qa/coverage/_meta.json) antes de pushear."
   exit 1
 fi
 echo "[pre-push] OK"

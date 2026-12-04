@@ -3,6 +3,8 @@ name: reference-linea-de-tiempo-de-una-activacion
 description: Cómo reconstruir con hora dónde se fue el tiempo de una activación de la nube o una vuelta a iCloud de un teléfono concreto (AE por instalación + canarios de paso)
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Línea de tiempo de una activación"
 ---
 
 Para saber qué paso de «Activar la nube» / «Volver a iCloud» se llevó el tiempo en un teléfono real:

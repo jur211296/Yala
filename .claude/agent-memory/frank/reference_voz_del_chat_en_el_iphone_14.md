@@ -3,6 +3,8 @@ name: voz-del-chat-en-el-iphone-14
 description: Probar la voz de Yala IA en el iPhone 14 desde la Mini — el teléfono no oye el `say` del Mac; Pro sin reset con «Simular Pro».
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Voz del chat en el iPhone 14"
 ---
 
 Medido el 2026-11-16 (Mini, iPhone 14 por Wi-Fi, encargo guiados-mejoras):

@@ -3,6 +3,8 @@ name: feedback-gate-en-disco-local-no-extdev
 description: xcodebuild con -derivedDataPath en /Volumes/ExtDev se cuelga a 0 % CPU en «Resolve Package Graph»; para el gate, DerivedData en disco local
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Gate en disco local, no ExtDev"
 ---
 
 Para correr tests o compilar con `-derivedDataPath`, usa disco local (`~/Library/Developer/Xcode/DerivedData/<slug>-local`), no `/Volumes/ExtDev/DerivedData/...`.

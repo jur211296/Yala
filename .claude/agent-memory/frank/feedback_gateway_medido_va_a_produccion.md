@@ -3,6 +3,8 @@ name: feedback-gateway-medido-va-a-produccion
 description: Un arreglo del gateway que no cambia la respuesta y está medido, Jürgen lo quiere en producción desplegado por la sesión, no aparcado para él
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Gateway medido va a producción"
 ---
 
 El 2026-11-14 le ofrecí «staging yo, producción tú» para el gateway en paralelo (55 s → 16 s al entrar con la cuenta) y eligió

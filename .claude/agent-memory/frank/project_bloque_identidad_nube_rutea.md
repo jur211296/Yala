@@ -3,6 +3,8 @@ name: bloque-identidad-nube-rutea
 description: Paso 3 del rediseño de sesiones — todo sign-in en la nube ya descubre el tipo de cuenta y rutea. El Worker NO está desplegado con `kind`, así que tres de los cuatro device-QA no se pueden distinguir hasta que Jürgen lo despliegue.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "bloque-identidad-nube-rutea"
 ---
 
 El **bloque [I]** del ADR 2026-09-09 §7: toda puerta de sesión en la nube pregunta al backend qué hay

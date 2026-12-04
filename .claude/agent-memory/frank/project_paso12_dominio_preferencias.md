@@ -3,6 +3,8 @@ name: paso12-dominio-preferencias
 description: PR #149 retira la puerta de dominio por sesión y apaga la entrada de M1; el paso 12 quedó redefinido por cuatro decisiones de Jürgen del 12-sep y una premisa suya que era imposible
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "paso12-dominio-preferencias"
 ---
 
 **El paso 12 del rediseño de sesiones NO era ejecutable como estaba escrito, y ahora está partido.**

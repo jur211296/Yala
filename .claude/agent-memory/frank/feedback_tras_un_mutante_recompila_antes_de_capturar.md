@@ -3,6 +3,8 @@ name: tras-un-mutante-recompila-antes-de-capturar
 description: Restaurar el código tras correr un mutante NO restaura el .app de DerivedData; una captura sin recompilar enseña el mutante.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Tras un mutante, recompila antes de capturar"
 ---
 
 Tras correr un mutante (`xcodebuild test` con el código mutado) y restaurar el fuente, el `Yala.app` de DerivedData

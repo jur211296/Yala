@@ -3,6 +3,8 @@ name: decision-de-artifact-de-otra-org
 description: La base («Tu decisión») de un artifact de maquetas puede ser de otra organización de claude.ai y ArtifactData no la lee; manda lo que diga el encargo
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Decisión de un artifact de otra org"
 ---
 
 El 20-nov-2026 `ArtifactData get` sobre la colección `decision` del artifact de la ronda 2 de Nuevo registro

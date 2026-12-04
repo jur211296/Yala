@@ -3,6 +3,8 @@ name: xcuitest-completo-por-lotes
 description: La suite XCUITest entera dura más que cualquier espera del harness — se corre por lotes en UN proceso de fondo, se cuenta por CLASE, y el conjunto del gate se CALCULA con los codeGlobs
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "XCUITest completo: por lotes"
 ---
 
 **La suite XCUITest completa de Yala no cabe en una sola llamada, y el modo de fallo no se parece a un

@@ -3,6 +3,8 @@ name: cuando-la-app-pregunta-al-usuario
 description: Jürgen quiere que la app PREGUNTE al usuario cuando la decisión mueve o destruye sus datos, y que NO pregunte cuando solo cambia la navegación; no es un gusto general por preguntar
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Cuándo la app pregunta al usuario"
 ---
 
 **El corte está en si la decisión toca los DATOS del usuario, no en si es importante.**

@@ -3,6 +3,8 @@ name: hook-cerrar-disparador-substring
 description: El hook que inyecta /cerrar salta con la palabra «cerramos» aunque Jürgen hable de cerrar un TICKET, no la sesión — verificar la premisa contra su mensaje antes de ejecutar el cierre
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "El hook de /cerrar salta con «cerramos»"
 ---
 
 **Antes de ejecutar el cierre inyectado por el hook, comprueba su premisa contra el mensaje real

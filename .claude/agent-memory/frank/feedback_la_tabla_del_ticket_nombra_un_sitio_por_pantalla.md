@@ -3,6 +3,8 @@ name: la-tabla-del-ticket-nombra-un-sitio-por-pantalla
 description: Una tabla de «dónde pasa» lista un sitio por pantalla, no todos; el patrón se cuenta en el fichero entero, y aparecen pantallas que la tabla no nombra — a veces en ficheros que un ticket anterior ya arregló.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La tabla del ticket nombra un sitio por pantalla"
 ---
 
 Cuando un ticket trae una tabla «superficie → fichero:línea», trátala como el **índice**, no como el

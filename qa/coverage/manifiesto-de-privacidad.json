@@ -1,0 +1,11 @@
+{
+  "area": "manifiesto-de-privacidad",
+  "classification": "manual",
+  "owner": "frank",
+  "lastVerified": "2026-12-03",
+  "codeGlobs": [
+    "Yala/Resources/PrivacyInfo.xcprivacy",
+    "YalaWidgets/PrivacyInfo.xcprivacy"
+  ],
+  "coverage": "unit:YalaTests/LegalPrivacidad/ManifiestoDePrivacidadTests — 2026-12-03 (legal y privacidad 2.3.1): el manifiesto de la app declara lo mismo que la etiqueta de App Store (correos, fallos y rendimiento incluidos), con su propósito y si va vinculado; el del widget no recoge nada; el que viaja en la app es el mismo."
+}

@@ -3,6 +3,8 @@ name: ax-loaded-timeout-se-cura-reiniciando
 description: «Timed out waiting for AX loaded notification» con 0 casos, o 60 s por paso con «App animations complete notification not received»: reiniciar el iPhone 17 Pro; repetir sin reiniciar no sirve
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "AX loaded timeout: reinicia el 17 Pro"
 ---
 
 Volvió a pasar el 2026-11-07 (3 de 3 tras apagar y encender para editar un plist); la misma cura funcionó a la primera.

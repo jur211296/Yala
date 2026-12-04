@@ -3,6 +3,8 @@ name: el-mecanismo-que-reuso-trae-sus-precondiciones
 description: Reusar un mecanismo existente hereda su docblock de precondiciones, y si el call-site nuevo no las cumple el daño no está en tu cableado sino en lo que el mecanismo hace de más; medido el 10-sep con el boot-wipe de sign-out
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El mecanismo que reuso trae sus precondiciones"
 ---
 
 **Antes de reusar un mecanismo, lee su docblock de PRECONDICIONES y comprueba una por una si tu

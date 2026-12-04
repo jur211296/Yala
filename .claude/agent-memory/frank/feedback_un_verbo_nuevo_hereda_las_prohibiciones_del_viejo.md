@@ -3,6 +3,8 @@ name: un-verbo-nuevo-hereda-las-prohibiciones-del-viejo
 description: Al partir un verbo en dos, busca los tests que PROHIBÍAN al original — los negativos se anclan al nombre y el gemelo nuevo pasa por delante en verde
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un verbo nuevo hereda las PROHIBICIONES del viejo"
 ---
 
 Cuando un camino se muda de un verbo a otro —o un verbo se parte en dos—, busca no sólo quién lo

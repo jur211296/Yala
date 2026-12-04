@@ -1,0 +1,11 @@
+{
+  "area": "entrada-a-la-cuenta-panel-y-grupos",
+  "codeGlobs": [
+    "Yala/App/Logic/AccountEntryLandingLogic.swift",
+    "Yala/App/Logic/GroupsOnboardingLogic.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/PanelWaitsForAccountDataTests | unit:YalaTests/AccountEntryLandingTests | xcuitest:YalaUITests/Flows/GroupsEducationalUITests | xcuitest:YalaUITests/Flows/GroupsOnboardingCloseUITests | 2026-11-13 (ticket panel-and-groups-show-data-on-entry): tras «¡Tu cuenta está lista!» lo que baja la nube refresca las pantallas con la app delante y el Panel espera con su esqueleto mientras llega la cuenta; «Entra aquí» de Grupos aterriza en Grupos; sin intro de Grupos para quien ya tiene grupos; «Tu saldo se mueve solo» sube hasta la píldora. Manual porque pide entrar con una cuenta real de la nube (App Attest), que el simulador no tiene: device-QA en el iPhone 14 en el ticket. | 2026-11-16 (lote de bugs del barrido final de 2.3, card c8i9): tras «Empezar» el Panel espera con su esqueleto aunque ya hayan llegado algunas cuentas (AccountEntryPanelWait, armada por onFinishedToApp; medido en el iPhone 14: 2 de 6 cuentas y 0 movimientos al tocar «Empezar»). Unit: YalaTests/BarridoFinal23/PanelWaitsAfterEmpezarTests (tabla, Panel con el motor fingido y cableado; mutante: cae). Device-QA hecho en el iPhone 14 (esqueleto ~9 s y luego S/ 1353).",
+  "lastVerified": "2026-11-25"
+}

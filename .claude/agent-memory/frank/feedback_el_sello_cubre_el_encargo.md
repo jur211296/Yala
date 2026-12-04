@@ -3,6 +3,8 @@ name: feedback_el_sello_cubre_el_encargo
 description: El sello de /gate es la huella de TODO el árbol, markdown sin trackear incluido: el Paso 0 del encargo se escribe antes de sellar.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El sello cubre el encargo"
 ---
 
 `worktree-stamp.sh` hashea todo lo que difiere de HEAD, incluidos los ficheros sin trackear. Añadir el cierre del

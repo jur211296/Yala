@@ -3,6 +3,8 @@ name: dos-derivados-del-mismo-enum-no-son-independientes
 description: Defenderse diciendo «no ato mi derivado al suyo porque responden preguntas distintas» y colgarlo igual del mismo enum es atarlos por la puerta de atrás — comparten su forma de AGRUPAR
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Dos derivados del mismo enum no son independientes"
 ---
 
 Un derivado de un enum hereda **cómo ese enum agrupa**, no solo su valor. Si dos derivados cuelgan del

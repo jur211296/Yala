@@ -3,6 +3,8 @@ name: simulador-temporal-se-e-ipad-en-la-max
 description: Para probar en iPhone chico e iPad en la Max se crean simuladores temporales; hay dos runtimes 27.2 y el del Duo rechaza SE/iPad
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "SE e iPad temporales en la Max"
 ---
 
 En la Max solo hay un `iPhone 17 Pro` de Yala (más los `Mando-*`, que son de otro proyecto: no se usan). Para el

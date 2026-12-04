@@ -3,6 +3,8 @@ name: bulk-cuenta-divisa-vieja
 description: PR #110 — el método del ticket se BORRÓ (nunca tuvo llamador en toda la historia); el bloque bulk entero del servicio está muerto y ya divergió una vez en silencio. Sin device-QA.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "bulk-cuenta-divisa-vieja"
 ---
 
 **`TransactionService.bulkUpdateAccount` se borró, no se parcheó** (PR #110, 2026-09-08). El ticket

@@ -3,6 +3,8 @@ name: mi-salida-nueva-es-un-camino-muerto
 description: Cambiar «seguir» por «volver» crea un bucle si la pantalla destino solo ofrece volver aquí; antes de mover una salida, recorre el destino y cuenta sus acciones hacia delante
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi salida nueva es un camino muerto"
 ---
 
 Antes de cambiar el desenlace de una pantalla de «sigue» a «vuelve», **abre la pantalla destino y cuenta

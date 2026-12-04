@@ -3,6 +3,8 @@ name: entradas-de-fuera-en-el-simulador
 description: Cómo disparar en el simulador lo que entra desde fuera de Yala (widgets, Siri, Atajos, notificaciones) y qué no se puede
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Entradas de fuera en el simulador"
 ---
 
 Medido el 2026-10-15 (lote 15, iPhone 17 Pro, iOS 27.0, Yala Dev):

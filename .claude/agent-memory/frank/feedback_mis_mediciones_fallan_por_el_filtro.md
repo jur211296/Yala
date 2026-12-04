@@ -3,6 +3,8 @@ name: mis-mediciones-fallan-por-el-filtro
 description: Mis errores de medición se repiten con la misma forma — el filtro descarta justo lo que busco y la ausencia se lee como resultado. Veinte casos entre el 2026-09-02 y el 2026-09-09 — el del 9 es una REINCIDENCIA con el mismo fichero y la misma regex de una que ya estaba escrita aquí, incluidas las variantes inversas: el filtro INVENTA un defecto, el filtro FABRICA el no-determinismo que se investigaba, y el INSTRUMENTO entero que acabo de escribir da un cero idéntico al cero bueno si nadie lo calibra.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Mis mediciones fallan por el filtro"
 ---
 
 **Antes de creerme una medición mía, compruebo que el instrumento sabe producir el resultado

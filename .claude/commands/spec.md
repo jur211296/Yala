@@ -12,7 +12,7 @@ Si el usuario pasa un nombre como argumento (ej: `/spec widget-balance`), buscar
 tickets/*/*widget-balance*
 ```
 
-Índice: `docs/TICKETS.md`.
+Índice (generado): `docs/TICKETS-INDEX.md`.
 
 Si no pasa argumento, listar los archivos en `tickets/backlog/` y `tickets/in-progress/` y preguntar cuál quiere desarrollar.
 

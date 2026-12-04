@@ -3,6 +3,8 @@ name: divisa-del-chat-vs-cuenta
 description: PR #107 — el borrador del chat ya se guarda en la divisa de su cuenta; el hueco grande que queda es editar la divisa de una cuenta, y falta device-QA (sí simulable).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "divisa-del-chat-vs-cuenta"
 ---
 
 **El chat ya no puede dejar una transacción en una divisa distinta a la de su cuenta** (PR #107,

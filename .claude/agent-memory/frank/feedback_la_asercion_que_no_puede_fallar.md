@@ -3,6 +3,8 @@ name: la-asercion-que-no-puede-fallar
 description: El control positivo por mutación valida el TEST, no cada ASERCIÓN — un caso con una aserción viva y tres vacuas sale rojo igual y parece verificado.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La aserción que no puede fallar"
 ---
 
 **Una aserción puede ser incapaz de ponerse roja, y el mutante no te lo dice.** El control positivo por

@@ -3,6 +3,8 @@ name: token-gh-sin-permiso-workflow
 description: El token de gh de la Mini (1-dic-2026) no tiene el permiso «workflow»: un push que toque .github/workflows/ se rechaza; el Llavero tampoco sirve
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Token de gh sin permiso workflow"
 ---
 
 El 2026-12-01 en la Mini, `gh auth status` daba permisos `gist, read:org, repo`, sin `workflow`. GitHub rechaza

@@ -1,0 +1,15 @@
+{
+  "area": "tags-crud",
+  "codeGlobs": [
+    "Yala/App/Views/Tags/**",
+    "Yala/App/Views/Settings/TagsSettingsListView.swift",
+    "Yala/App/Views/Profile/ProfileView.swift"
+  ],
+  "scenarioIDs": [
+    "F-CAT-03"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/LargeTextSecondaryScreensUITests#test_ax3_tagsAndAccountsLists_lastRowIsNotCut | 2026-11-10 (lote 05 de las necesarias 2.3): con texto de accesibilidad la lista mide su contenido (`contentSizedListHeight`) y la última etiqueta ya no queda cortada. | xcuitest:YalaUITests/TagsCrudUITests · 2026-10-17 (UX 2.2 · L7-13): borrar una etiqueta dice de cuántos registros se quita. | 2026-10-31 (card gxa9, `more-forms-read-their-deleted-model-while-closing`): tras borrar desde el formulario, ni el formulario, ni su ViewModel, ni la lista que lo presentó leen el modelo borrado (iOS 27.x aborta; el simulador 27.0 no). Unit: DeletedModelMoreFormsReleaseTests; scans: DeletedModelMoreFormsGuardWiringTests.",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

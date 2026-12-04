@@ -3,6 +3,8 @@ name: axe-no-toca-la-bienvenida
 description: En el iPhone 17 Pro (iOS 27.2) los toques de axe no avanzan la bienvenida ni el alta; en la vitrina tampoco los de XcodeBuildMCP: veredicto por XCUITest
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "axe no toca la bienvenida"
 ---
 
 El 12-nov, `axe tap` (por id y por coordenadas) no hacía nada en «Empezar» de la bienvenida ni en «Siguiente» del

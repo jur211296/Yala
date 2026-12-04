@@ -3,6 +3,8 @@ name: reference-ci-compila-con-otro-xcode
 description: El CI compila con Xcode 27.1 y la Mini solo tiene 27.2 (29-nov-2026); un error de compilación del CI puede no reproducirse en local.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "El CI compila con otro Xcode"
 ---
 
 El runner del CI usa `/Applications/Xcode_27.1.app`; la Mini, solo `/Applications/Xcode.app` (27.2). Medido el

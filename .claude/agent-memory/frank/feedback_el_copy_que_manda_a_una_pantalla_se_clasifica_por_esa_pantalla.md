@@ -3,6 +3,8 @@ name: el-copy-que-manda-a-una-pantalla-se-clasifica-por-esa-pantalla
 description: Un aviso que dice «ve a X y haz Y» se clasifica por lo que X enseña en ese mismo estado —también tras RELANZAR—, no por la causa técnica del bloqueo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El copy que manda a una pantalla, por esa pantalla"
 ---
 
 Si un aviso manda a otra pantalla («abre Dónde viven tus datos y pulsa Reintentar»), el motivo se elige por lo que ESA

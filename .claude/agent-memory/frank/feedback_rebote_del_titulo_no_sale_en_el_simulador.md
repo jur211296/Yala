@@ -3,6 +3,8 @@ name: rebote-del-titulo-no-sale-en-el-simulador
 description: El vaivén del título grande en el umbral (Reportes, 23-nov) no se reproduce en el simulador con XCUITest ni Device MCP; se mide en el vídeo del iPhone siguiendo la y de un chip
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El rebote del título no sale en el simulador"
 ---
 
 El rebote de Reportes (título grande ↔ compacto, chips saltando 127 ↔ 179 pt cada ~1 s) NO salió en el simulador

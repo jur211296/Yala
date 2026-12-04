@@ -3,6 +3,8 @@ name: el-flag-que-conserva-deja-estado-incoherente
 description: Partir un borrador destructivo con un flag «conserva las preferencias» deja puesto el estado DERIVADO de las filas borradas, y eso rompe la app por una vía silenciosa. El corte hay que escribirlo y enumerarlo.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El flag que conserva deja estado incoherente"
 ---
 
 **Cuando partas un borrador destructivo con un flag, «conservar las preferencias» y «conservar el estado

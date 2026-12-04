@@ -3,6 +3,8 @@ name: textos-de-tutoriales-esperan-a-jurgen
 description: 27-nov-2026: vídeos de Tutoriales regrabados con 2.3; 4 textos de paso desfasados esperan decisión de Jürgen (card ria8) antes del rediseño de 2.4.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Textos de tutoriales esperan a Jürgen"
 ---
 
 Los 38 vídeos de Ajustes › Tutoriales se regrabaron con los flujos de 2.3 el 27-nov-2026 (nocturno). Cuatro textos de

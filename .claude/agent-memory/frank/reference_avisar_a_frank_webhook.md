@@ -3,6 +3,8 @@ name: avisar-a-frank-webhook
 description: Cómo se avisa al Grok dueño — normalmente NO hay que hacer nada: el hook avisa solo. A mano, `<motivo>` a secas no envía, el POST propio da 401, `--dry-run` NO previsualiza el `--texto` y el resumen se recorta a 600
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Avisar a Frank: lo hace el hook, no tú"
 ---
 
 **El aviso a Frank se manda con `python3 ~/.claude/hooks/avisar_grok.py <motivo>`, no con un POST

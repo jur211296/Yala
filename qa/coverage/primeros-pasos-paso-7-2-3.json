@@ -1,0 +1,24 @@
+{
+  "area": "primeros-pasos-paso-7-2-3",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/PrimerosPasos/HomeScreenTutorial*.swift",
+    "Yala/App/Views/Onboarding/PrimerosPasos/PrimerosPasosPaso7Text.swift",
+    "Yala/App/Views/Onboarding/PrimerosPasos/TutorialStoryPage.swift",
+    "Yala/App/Views/Panel/SetupDeckProgress.swift",
+    "Yala/App/Views/Panel/SetupChecklistCard.swift",
+    "Yala/App/Views/Subscription/ProTryNowSection.swift",
+    "Yala/App/Views/Subscription/SetupCompleteTrialOfferSheet.swift",
+    "Yala/App/Logic/TrialOfferMomentLogic.swift",
+    "Yala/App/Logic/SetupCompleteTrialOfferLogic.swift",
+    "Yala/App/Tips/YalaTips.swift",
+    "Yala/Resources/*.lproj/PrimerosPasosPaso7.strings"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-PRO-01"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PrimerosPasosPaso7/PrimerosPasosPaso7UITests#test_step2_finishedByItsTutorial_offersTheMonthOfPro | xcuitest:YalaUITests/Flows/Bienvenida23FinalUITests#test_step7_fourStories_howToAndTapThrough_thenTheDeckCompletes | 2026-11-20 (opción B de Jürgen en los cuatro temas de las maquetas de Primeros pasos): paso 7 como historias con ejemplo y beneficio (sin avance solo, «Enséñame cómo», terminar al pasar la última, la ✕ conserva la historia); sin la hoja «Ver los 7 pasos»: segmentos y fila de pasos en el mazo (hecho / para después / ahora / pendiente); sin tour de Ajustes ni tour Pro, «Pruébalo ahora» en «¡Listo! Tienes Pro»; oferta del mes de Pro al terminar el paso 2, con el botón de empezar solo y fijo abajo. unit:YalaTests/PrimerosPasosPaso7/PrimerosPasosPaso7Tests · xcuitest:YalaUITests/PrimerosPasosPaso7/PrimerosPasosPaso7UITests#test_step2_finishedByItsTutorial_offersTheMonthOfPro · xcuitest:YalaUITests/Flows/Bienvenida23FinalUITests (paso 7 y oferta) · xcuitest:YalaUITests/Flows/Bienvenida23BaseUITests#test_stepsList_opensAStepThatIsNotTheNextOne. | 2026-11-29 (robustez de avisos y correo): en pantalla baja (iPhone SE) y texto normal, la oferta del mes gratis va tras el título de la tarjeta final y su botón se ve sin bajar. unit:YalaTests/RobustezAvisosYCorreo/OfertaFinalEnPantallaBajaTests + xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (SE por UDID y 17 Pro).",
+  "owner": "frank",
+  "lastVerified": "2026-11-29"
+}
