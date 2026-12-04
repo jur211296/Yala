@@ -1,0 +1,72 @@
+---
+// Una guía: el video de la app al lado de los pasos numerados (aquí sí hay una secuencia real) y el PDF.
+import Layout from '../../layouts/Layout.astro';
+import SiteShell from '../../components/site/SiteShell.astro';
+import Media from '../../components/site/Media.astro';
+import { guides, GUIDES_DIR, type Guide } from '../../content/guides';
+import { getHome } from '../../content/home';
+
+export function getStaticPaths() {
+  return guides.map((guide) => ({ params: { slug: guide.slug }, props: { guide } }));
+}
+
+const { guide } = Astro.props as { guide: Guide };
+const url = `https://yala-app.pe/guias/${guide.slug}/`;
+const home = getHome('es');
+const howTo = {
+  '@type': 'HowTo',
+  '@id': `${url}#howto`,
+  name: guide.title,
+  description: guide.description,
+  inLanguage: 'es',
+  step: guide.steps.map((s, i) => ({ '@type': 'HowToStep', position: i + 1, name: s.title, text: s.text })),
+};
+---
+
+<Layout title={guide.metaTitle} description={guide.description} lang="es" alternates={[{ l: 'es', href: url }]} jsonLd={[howTo]} v4>
+  <SiteShell lang="es">
+    <div class="y-wrap y-page">
+      <nav aria-label="Ruta">
+        <ol class="y-crumbs" style="list-style:none;padding:0">
+          <li><a href="/">Inicio</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/guias/">Guías</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">{guide.title}</li>
+        </ol>
+      </nav>
+
+      <article class="y-page-grid">
+        <div>
+          <p><span class="y-plan">{guide.plan}</span></p>
+          <h1 class="y-display y-h2" style="margin-top:1rem">{guide.title}</h1>
+          <p class="y-lede" style="margin-top:1.25rem">{guide.lede}</p>
+          <p class="y-small" style="margin-top:0.75rem">{guide.length}</p>
+
+          <section class="y-block">
+            <h2 class="y-h3">Paso a paso</h2>
+            <ol class="y-steps">
+              {guide.steps.map((s) => <li><span><b style="color:var(--y-ink);font-weight:650">{s.title}.</b> {s.text}</span></li>)}
+            </ol>
+          </section>
+
+          <section class="y-block">
+            <h2 class="y-h3">Lo que conviene saber</h2>
+            <ul class="y-prose">{guide.notes.map((n) => <li>{n}</li>)}</ul>
+          </section>
+
+          <div class="y-block" style="justify-items:start">
+            <a href={`${GUIDES_DIR}/${guide.slug}-es.pdf`} class="y-btn" download>Descargar la guía en PDF</a>
+            <a href={guide.feature} class="y-link">Qué es esta función y en qué plan está</a>
+          </div>
+        </div>
+
+        <div class="y-page-phone">
+          <div class="y-phone">
+            <Media name={guide.slug} dir={GUIDES_DIR} kind="video" lang="es" alt={`Video de la app, paso a paso: ${guide.title}.`} width={450} height={978} eager pauseLabel={home.video.pause} playLabel={home.video.play} />
+          </div>
+        </div>
+      </article>
+    </div>
+  </SiteShell>
+</Layout>

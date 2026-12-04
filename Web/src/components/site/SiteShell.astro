@@ -1,0 +1,155 @@
+---
+// Marco de todas las páginas del rediseño: cabecera, contenido, pie, CTA fijo en móvil y el script del sitio.
+// El menú usa las palabras de la app (Compartido, Tu IA) y el selector de tema vive en el pie.
+import { getHome } from '../../content/home';
+import { ACTIVE_LANGS, LANG_NAMES, APP_STORE_URL, copyLang, paths, type WebLang } from '../../content/site';
+
+interface Props {
+  lang: string;
+  /** La misma página en cada idioma activo. Si falta uno, su enlace va a la portada de ese idioma. */
+  langHrefs?: Partial<Record<WebLang, string>>;
+  /** En la portada el menú salta a sus bloques; en el resto, vuelve a ella. */
+  onHome?: boolean;
+  /** El CTA fijo de móvil aparece cuando este elemento sale de la pantalla. Sin él, se ve siempre. */
+  stickyAfter?: string;
+}
+
+const { lang, langHrefs = {}, onHome = false, stickyAfter } = Astro.props;
+const t = getHome(copyLang(lang));
+const p = paths(lang);
+const anchor = (id: string) => (onHome ? `#${id}` : `${p.home}#${id}`);
+
+const nav = [
+  { href: anchor('funciones'), label: t.nav.features },
+  { href: anchor('compartido'), label: t.nav.shared },
+  { href: anchor('tu-ia'), label: t.nav.ai },
+  { href: anchor('planes'), label: t.nav.plans },
+  { href: p.support, label: t.nav.help },
+];
+
+const langs = ACTIVE_LANGS.map((l) => ({
+  code: l,
+  name: LANG_NAMES[l],
+  href: langHrefs[l] ?? paths(l).home,
+  active: l === lang,
+}));
+const others = langs.filter((l) => !l.active);
+
+const f = t.footer;
+const feature = p.feature;
+const slug = copyLang(lang) === 'es'
+  ? { log: 'anotar-gastos', inbox: 'bandeja', budgets: 'presupuestos', yalaAi: 'yala-ia', person: 'dividir-gastos', bill: 'dividir-una-boleta', groups: 'dividir-gastos', bank: 'correo-del-banco' }
+  : { log: 'expense-tracker', inbox: 'inbox', budgets: 'budgets', yalaAi: 'yala-ai', person: 'split-expenses', bill: 'split-a-bill', groups: 'split-expenses', bank: 'bank-email' };
+const cols = [
+  { title: f.product, links: [
+    { href: feature(slug.log), label: f.links.log },
+    { href: feature(slug.inbox), label: f.links.inbox },
+    { href: feature(slug.budgets), label: f.links.budgets },
+    { href: feature(slug.yalaAi), label: f.links.yalaAi },
+    { href: anchor('planes'), label: f.links.plans },
+  ] },
+  { title: f.share, links: [
+    { href: feature(slug.person), label: f.links.person },
+    { href: feature(slug.bill), label: f.links.bill },
+    { href: feature(slug.groups), label: f.links.groups },
+    { href: `${feature(slug.groups)}#splitwise`, label: f.links.importSplit },
+  ] },
+  { title: f.help, links: [
+    { href: `${p.support}#dudas`, label: f.links.faq },
+    ...(p.guides ? [{ href: p.guides, label: f.links.guides }] : []),
+    { href: 'mailto:admin@yala-app.pe', label: f.links.contact },
+  ] },
+  { title: f.legal, links: [
+    { href: p.privacy, label: f.links.privacy },
+    { href: p.terms, label: f.links.terms },
+  ] },
+];
+
+const apple = 'M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z';
+const newTab = copyLang(lang) === 'es' ? 'se abre en una pestaña nueva' : 'opens in a new tab';
+const skip = copyLang(lang) === 'es' ? 'Saltar al contenido' : 'Skip to content';
+---
+
+<a href="#main" class="skip-link">{skip}</a>
+
+<header class="y-header" data-header>
+  <div class="y-wrap">
+    <nav class="y-nav" aria-label={t.nav.menu}>
+      <a href={p.home} class="flex items-center" aria-label="Yala">
+        <img src="/images/logo.png" alt="" class="h-8 logo-dark" width="1200" height="400" style="width:auto" />
+        <img src="/images/logo-light.png" alt="" class="h-8 logo-light" width="1200" height="400" style="width:auto" />
+      </a>
+
+      <div class="y-nav-links">
+        {nav.map(({ href, label }) => <a href={href}>{label}</a>)}
+      </div>
+
+      <div class="y-nav-end">
+        {others.length === 1 && (
+          <a href={others[0].href} lang={others[0].code} hreflang={others[0].code} data-lang={others[0].code} class="y-nav-lang">{others[0].name}</a>
+        )}
+        <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn y-btn-sm">
+          {t.nav.download}<span class="sr-only"> ({newTab})</span>
+        </a>
+        <button type="button" class="y-menu-btn" aria-expanded="false" aria-controls="y-menu" aria-label={t.nav.menu} data-menu-btn>
+          <svg class="y-ico-open" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h16M4 16h16"/></svg>
+          <svg class="y-ico-close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div id="y-menu" class="y-menu" hidden data-menu>
+  {nav.map(({ href, label }) => <a href={href} class="y-menu-link" data-menu-link>{label}</a>)}
+  <div class="y-menu-foot">
+    {others.map((l) => <a href={l.href} lang={l.code} hreflang={l.code} data-lang={l.code} class="y-link">{l.name}</a>)}
+    <a href={p.privacy} class="y-link">{f.links.privacy}</a>
+  </div>
+</div>
+
+<main id="main">
+  <slot />
+</main>
+
+<footer class="y-footer">
+  <div class="y-wrap">
+    <div class="y-foot-cols">
+      <div class="col-span-2 md:col-span-1">
+        <img src="/images/logo.png" alt="Yala" class="h-8 logo-dark" width="1200" height="400" style="width:auto" loading="lazy" />
+        <img src="/images/logo-light.png" alt="Yala" class="h-8 logo-light" width="1200" height="400" style="width:auto" loading="lazy" />
+      </div>
+      {cols.map((c) => (
+        <div>
+          <h2>{c.title}</h2>
+          {c.links.map((l) => <a href={l.href}>{l.label}</a>)}
+        </div>
+      ))}
+    </div>
+    <div class="y-foot-end">
+      <span>© 2026 Yala · {f.made}</span>
+      <div class="y-foot-ctl">
+        <div class="y-seg" role="group" aria-label={f.language}>
+          {langs.map((l) => (
+            <a href={l.href} lang={l.code} hreflang={l.code} data-lang={l.code} aria-current={l.active ? 'true' : undefined}>{l.name}</a>
+          ))}
+        </div>
+        <div class="y-seg" role="group" aria-label={f.theme}>
+          <button type="button" data-theme-set="dark" aria-pressed="true">{f.themeDark}</button>
+          <button type="button" data-theme-set="light" aria-pressed="false">{f.themeLight}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="y-sticky" hidden data-sticky data-after={stickyAfter}>
+  <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn">
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d={apple}/></svg>
+    {t.hero.cta}<span class="sr-only"> ({newTab})</span>
+  </a>
+</div>
+
+<script>
+  import '../../scripts/site';
+</script>

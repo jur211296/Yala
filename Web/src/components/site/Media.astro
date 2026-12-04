@@ -1,0 +1,72 @@
+---
+// Un medio de la app (captura o clip) que sigue al TEMA que muestra la web y al IDIOMA de la página.
+//
+// Los archivos viven en `public/media/v4/<pieza>-<idioma>-<tema>.<ext>`. El tema de la web puede no ser el del
+// sistema (lo elige la persona en el pie), así que `prefers-color-scheme` no basta: un script en línea, justo
+// detrás del elemento, pone la variante que toca antes de pintar, y `site.ts` del cliente la cambia al alternar
+// el tema. Sin JavaScript se ve la variante oscura, que es el tema por defecto.
+//
+// Video: mudo, `playsinline`, con póster, sin precarga y sin sonar fuera de pantalla. Solo se reproduce cuando
+// se ve, se puede pausar siempre y con `prefers-reduced-motion` no arranca solo.
+import { MEDIA, mediaLang } from '../../content/site';
+
+interface Props {
+  name: string;
+  lang: string;
+  alt: string;
+  kind?: 'img' | 'video';
+  /** La primera imagen de la página: se pide enseguida y con prioridad. */
+  eager?: boolean;
+  width?: number;
+  height?: number;
+  pauseLabel?: string;
+  playLabel?: string;
+  /** Carpeta de los archivos. Por defecto, la de los medios del rediseño. */
+  dir?: string;
+}
+
+const { name, lang, alt, kind = 'img', eager = false, width = 660, height = 1435, pauseLabel = '', playLabel = '', dir = MEDIA } = Astro.props;
+const base = `${dir}/${name}-${mediaLang(lang)}-`;
+---
+
+{kind === 'img' ? (
+  <span class="y-media">
+    <img
+      alt={alt}
+      width={width}
+      height={height}
+      decoding="async"
+      loading={eager ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : undefined}
+      data-media={base}
+      data-ext="webp"
+    />
+    <script is:inline>(function (s) { var i = s.previousElementSibling; i.src = i.dataset.media + (document.body.classList.contains('light') ? 'light' : 'dark') + '.' + i.dataset.ext; })(document.currentScript);</script>
+    <noscript><img src={`${base}dark.webp`} alt={alt} width={width} height={height} /></noscript>
+  </span>
+) : (
+  <span class="y-media" data-video>
+    <video
+      muted
+      playsinline
+      loop
+      preload="none"
+      width={width}
+      height={height}
+      aria-label={alt}
+      data-media={base}
+      data-eager={eager ? '1' : undefined}
+    ></video>
+    <script is:inline>(function (s) { var v = s.previousElementSibling; v.poster = v.dataset.media + (document.body.classList.contains('light') ? 'light' : 'dark') + '-poster.webp'; })(document.currentScript);</script>
+    <button type="button" class="y-video-btn" aria-pressed="false" data-pause={pauseLabel} data-play={playLabel} aria-label={pauseLabel}>
+      <svg class="y-ico-pause" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+      <svg class="y-ico-play" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+    </button>
+    <noscript>
+      <video muted playsinline loop controls preload="none" width={width} height={height} poster={`${base}dark-poster.webp`} aria-label={alt}>
+        <source src={`${base}dark.webm`} type="video/webm" />
+        <source src={`${base}dark.mp4`} type="video/mp4" />
+      </video>
+    </noscript>
+  </span>
+)}

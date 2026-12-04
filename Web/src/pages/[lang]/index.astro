@@ -1,0 +1,22 @@
+---
+// La portada en cada idioma activo de la web que no es español (que vive en la raíz).
+// Qué idiomas son lo decide `PUBLIC_WEB_LANGS` (content/site.ts); los que salen redirigen (astro.config.mjs).
+import Layout from '../../layouts/Layout.astro';
+import Home from '../../components/home/Home.astro';
+import { getTranslations, type Language } from '../../i18n/translations';
+import { getHome } from '../../content/home';
+import { ACTIVE_LANGS } from '../../content/site';
+
+export function getStaticPaths() {
+  return ACTIVE_LANGS.filter((l) => l !== 'es').map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: Language };
+const t = getTranslations(lang);
+// La descripción nueva existe en español e inglés; los demás idiomas conservan la suya.
+const description = lang === 'en' ? getHome('en').meta.description : t.description;
+---
+
+<Layout title={t.title} description={description} lang={lang} v4>
+  <Home lang={lang} />
+</Layout>

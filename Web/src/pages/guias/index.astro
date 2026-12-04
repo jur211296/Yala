@@ -1,0 +1,37 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import SiteShell from '../../components/site/SiteShell.astro';
+import { guides } from '../../content/guides';
+
+const title = 'Guías de Yala: paso a paso, en video y en PDF';
+const description = 'Las funciones de Yala con más pasos, explicadas con un video corto de la app y un PDF para imprimir o reenviar: dividir una boleta y el correo del banco.';
+---
+
+<Layout title={title} description={description} lang="es" alternates={[{ l: 'es', href: 'https://yala-app.pe/guias/' }]} v4>
+  <SiteShell lang="es">
+    <div class="y-wrap y-page">
+      <nav aria-label="Ruta">
+        <ol class="y-crumbs" style="list-style:none;padding:0">
+          <li><a href="/">Inicio</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href="/support/">Ayuda</a></li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">Guías</li>
+        </ol>
+      </nav>
+      <h1 class="y-display y-h2">Guías paso a paso</h1>
+      <p class="y-lede" style="margin-top:1.25rem">Lo que tiene más pasos, con un video corto de la app y un PDF para imprimir o reenviar a quien lo necesite.</p>
+
+      <nav class="y-index" style="margin-top:2.5rem" aria-label="Guías">
+        {guides.map((g) => (
+          <a href={`/guias/${g.slug}/`}>
+            <span>{g.title}</span>
+            <span class="y-plan">{g.plan}</span>
+            <p>{g.lede}</p>
+          </a>
+        ))}
+      </nav>
+      <p class="y-small" style="margin-top:1.5rem">La app trae además sus propias guías con video en Ajustes, Tutoriales.</p>
+    </div>
+  </SiteShell>
+</Layout>

@@ -1,0 +1,331 @@
+---
+// La portada (rediseño de diciembre de 2026). El orden es el del hilo que eligió Jürgen:
+// hero → llega solo (Bandeja) → Compartido → un día con Yala → dos puertas de IA → tus datos → planes → dudas → cierre.
+import SiteShell from '../site/SiteShell.astro';
+import Media from '../site/Media.astro';
+import { getHome } from '../../content/home';
+import { getTranslation, type Language } from '../../i18n/translations';
+import { APP_STORE_URL, ACTIVE_LANGS, SHOW_YALA_WEB, copyLang, paths } from '../../content/site';
+import { faqPageNode } from '../../content/seoJsonLd';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const c = copyLang(lang);
+const t = getHome(c);
+// Los precios siguen saliendo de `translations.ts`: son por idioma y no cambian en este rediseño.
+const price = getTranslation(lang as Language);
+const p = paths(lang);
+const langHrefs = Object.fromEntries(ACTIVE_LANGS.map((l) => [l, paths(l).home]));
+const newTab = c === 'es' ? 'se abre en una pestaña nueva' : 'opens in a new tab';
+const apple = 'M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z';
+
+const first = t.inbox.origins[0];
+const bill = t.shared.bill;
+const money = (n: number) => `${bill.currency}${bill.currency.length > 1 ? ' ' : ''}${n.toFixed(2)}`;
+const billTotal = bill.lines.reduce((s, l) => s + l.amount, 0);
+const video = { pauseLabel: t.video.pause, playLabel: t.video.play };
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  ...faqPageNode(`https://yala-app.pe${p.home}`, c, t.faq.items),
+};
+---
+
+<SiteShell lang={lang} langHrefs={langHrefs} onHome stickyAfter="#hero-cta">
+
+  <!-- HERO: la promesa y la Bandeja filmada -->
+  <section class="y-hero">
+    <div class="y-wrap y-hero-grid">
+      <div class="y-hero-copy">
+        <h1 class="y-display y-h1" data-h1={c}>{t.hero.h1a}<br /><span class="y-bar">{t.hero.h1b}</span></h1>
+        <p class="y-lede">{t.hero.lede}</p>
+        <div class="y-hero-cta" id="hero-cta">
+          <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d={apple}/></svg>
+            {t.hero.cta}<span class="sr-only"> ({newTab})</span>
+          </a>
+          <p class="y-small">{t.hero.ctaNote}<br />{t.hero.platform}</p>
+        </div>
+      </div>
+      <div class="y-hero-phone">
+        <div class="y-phone">
+          <Media name="hero-bandeja" kind="video" lang={lang} alt={t.hero.videoAlt} width={450} height={978} eager {...video} />
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LLEGA SOLO: seis caminos, una Bandeja -->
+  <section class="y-inbox" id="bandeja">
+    <div class="y-wrap">
+      <div class="y-inbox-head">
+        <h2 class="y-display y-h2">{t.inbox.h2}</h2>
+        <p class="y-lede" style="margin-top:1.25rem">{t.inbox.lede}</p>
+      </div>
+      <div class="y-inbox-grid">
+        <div>
+          <h3 class="y-small" id="origins-label">{t.inbox.originsLabel}</h3>
+          <ul class="y-origins y-rows" data-origins aria-labelledby="origins-label" style="margin-top:0.75rem">
+            {t.inbox.origins.map((o, i) => (
+              <li>
+                <button type="button" class="y-origin" aria-pressed={i === 0 ? 'true' : 'false'} data-origin
+                  data-title={o.title} data-meta={o.meta} data-amount={o.amount} data-sources={o.sources.join('|')} data-note={o.note} data-plan={o.plan}>
+                  <span class="y-origin-name">{o.name}</span>
+                  <span class="y-plan">{o.plan}</span>
+                  <span class="y-origin-how">{o.how}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div class="y-arrive" aria-live="polite">
+          <h3 class="y-small">{t.inbox.arrives}</h3>
+          <div class="y-arrive-box">
+            <div class="y-rec is-in" data-arrive-rec>
+              <span class="y-rec-dot" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13.5V17a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3.5M4 13.5l2.2-6.6A2 2 0 0 1 8.1 5.5h7.8a2 2 0 0 1 1.9 1.4l2.2 6.6M4 13.5h4.5l1 2h5l1-2H20"/></svg>
+              </span>
+              <span>
+                <span class="y-rec-title" data-arrive="title">{first.title}</span>
+                <span class="y-rec-meta"><span data-arrive="meta">{first.meta}</span><span data-arrive="sources" style="display:contents">{first.sources.map((s) => <span class="y-rec-src">{s}</span>)}</span></span>
+              </span>
+              <span class="y-rec-amt y-num" data-arrive="amount">{first.amount}</span>
+            </div>
+            <p data-arrive="note">{first.note}</p>
+          </div>
+          <p class="y-small">{t.inbox.note}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMPARTIDO: tres maneras, un escenario -->
+  <section class="y-shared y-sec" id="compartido">
+    <div class="y-wrap">
+      <div class="y-shared-head">
+        <h2 class="y-display y-h2">{t.shared.h2}</h2>
+        <div>
+          <p class="y-lede">{t.shared.lede}</p>
+          <p style="margin-top:0.75rem;font-weight:650">{t.shared.free}</p>
+        </div>
+      </div>
+
+      <div data-tabs>
+        <div class="y-tabs" role="tablist" aria-label={t.shared.modesLabel}>
+          <button type="button" role="tab" class="y-tab" id="tab-persona" aria-controls="panel-persona" aria-selected="true">{t.shared.person.tab}</button>
+          <button type="button" role="tab" class="y-tab" id="tab-boleta" aria-controls="panel-boleta" aria-selected="false" tabindex="-1">{t.shared.bill.tab}</button>
+          <button type="button" role="tab" class="y-tab" id="tab-grupo" aria-controls="panel-grupo" aria-selected="false" tabindex="-1">{t.shared.group.tab}</button>
+          <button type="button" class="y-tabs-pause" data-tabs-pause aria-pressed="false" data-pause={t.shared.pause} data-play={t.shared.play} aria-label={t.shared.pause}>
+            <svg class="y-ico-pause" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+            <svg class="y-ico-play" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
+          </button>
+        </div>
+
+        <div class="y-panel" role="tabpanel" id="panel-persona" aria-labelledby="tab-persona">
+          <div class="y-panel-phone"><div class="y-phone"><Media name="persona" lang={lang} alt={t.shared.person.alt} /></div></div>
+          <div class="y-panel-text">
+            <p>{t.shared.person.text}</p>
+            <p class="y-small">{t.shared.note}</p>
+          </div>
+        </div>
+
+        <div class="y-panel" role="tabpanel" id="panel-boleta" aria-labelledby="tab-boleta" hidden>
+          <div class="y-panel-phone"><div class="y-phone"><Media name="boleta" kind="video" lang={lang} alt={t.shared.bill.alt} width={450} height={978} {...video} /></div></div>
+          <div class="y-panel-text">
+            <p>{t.shared.bill.text}</p>
+            <div class="y-bill" data-bill data-people={JSON.stringify(bill.people)} data-currency={bill.currency}>
+              <div class="y-bill-head"><b>{bill.place}</b><span class="y-num">{money(billTotal)}</span></div>
+              {bill.lines.map((line) => (
+                <div class="y-bill-line" data-line data-amount={line.amount}>
+                  <span>{line.item}</span><span class="y-num">{money(line.amount)}</span>
+                  <span class="y-bill-who">
+                    {bill.people.map((name, i) => (
+                      <button type="button" class="y-chip" data-person={i} aria-pressed={line.who.includes(i) ? 'true' : 'false'}>{name}</button>
+                    ))}
+                  </span>
+                </div>
+              ))}
+              <div class="y-bill-sum" aria-live="polite">
+                {bill.people.map((name, i) => (
+                  <div class={i === 0 ? '' : 'is-owe'}>
+                    <span>{i === 0 ? `${name}, ${bill.payer}` : `${name} ${bill.owes} ${bill.people[0]}`}</span>
+                    <span class="y-num" data-share={i}></span>
+                  </div>
+                ))}
+              </div>
+              <p class="y-bill-hint">{bill.hint}</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="y-panel" role="tabpanel" id="panel-grupo" aria-labelledby="tab-grupo" hidden>
+          <div class="y-panel-phone"><div class="y-phone"><Media name="saldos" kind="video" lang={lang} alt={t.shared.group.alt} width={450} height={978} {...video} /></div></div>
+          <div class="y-panel-text">
+            <p>{t.shared.group.text}</p>
+            <ul class="y-debts">
+              {t.shared.group.rows.map((r) => <li><span>{r.who}</span><span class="y-num">{r.amount}</span></li>)}
+            </ul>
+            <p class="y-small">{t.shared.group.rowsNote}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- UN DÍA CON YALA -->
+  <section class="y-sec" id="funciones">
+    <div class="y-wrap">
+      <div class="y-day-head">
+        <h2 class="y-display y-h2">{t.day.h2}</h2>
+        <p class="y-lede">{t.day.lede}</p>
+      </div>
+      <ol style="list-style:none;margin:0;padding:0">
+        {t.day.stops.map((s) => (
+          <li class="y-stop">
+            <p class={`y-stop-time${/\d/.test(s.time) ? '' : ' is-word'}`}>{s.time}</p>
+            <div class="y-stop-body">
+              <h3 class="y-h3">{s.title}</h3>
+              <p>{s.text}</p>
+            </div>
+            <div class="y-stop-media y-crop"><Media name={s.media} lang={lang} alt={s.alt} width={660} height={440} /></div>
+          </li>
+        ))}
+      </ol>
+      <p style="margin-top:2rem"><a href={p.features} class="y-link">{t.day.all}</a></p>
+    </div>
+  </section>
+
+  <!-- IA: dos puertas -->
+  <section id="tu-ia" style="padding-top:var(--y-gap)">
+    <div class="y-wrap">
+      <h2 class="y-display y-h2" style="max-width:14em">{t.ai.h2}</h2>
+    </div>
+    <div class="y-doors">
+      <div class="y-door y-door-yours">
+        <div class="y-door-name"><h3>{t.ai.yours.name}</h3><span class="y-plan">{t.ai.yours.plan}</span></div>
+        <p class="y-lede">{t.ai.yours.lede}</p>
+        <div class="y-chat">
+          {t.ai.yours.chat.map((m) => (<><p class="is-u">{m.u}</p><p class="is-a">{m.a}</p></>))}
+        </div>
+        <figure class="y-door-media">
+          <div class="y-crop"><Media name="ia-borradores" lang={lang} alt={t.ai.yours.alt} width={660} height={440} /></div>
+          <figcaption class="y-small" style="margin-top:0.625rem">{t.ai.yours.caption}</figcaption>
+        </figure>
+        <p class="y-small">{t.ai.yours.note}</p>
+      </div>
+      <div class="y-door y-door-yala">
+        <div class="y-door-name"><h3>{t.ai.yala.name}</h3><span class="y-plan">{t.ai.yala.plan}</span></div>
+        <p class="y-lede">{t.ai.yala.lede}</p>
+        <div class="y-door-phone"><div class="y-phone"><Media name="yala-ia" lang={lang} alt={t.ai.yala.alt} /></div></div>
+        <p class="y-small">{t.ai.yala.note} <a href={p.privacy} class="y-link">{t.ai.yala.link}</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TUS DATOS -->
+  <section class="y-sec" id="privacidad">
+    <div class="y-wrap">
+      <div class="y-priv-top">
+        <div>
+          <h2 class="y-display y-h2">{t.privacy.h2}</h2>
+          <div class="y-modes">
+            <div class="y-mode"><h3 class="y-h3">{t.privacy.icloud.title}</h3><p>{t.privacy.icloud.text}</p></div>
+            <div class="y-mode"><h3 class="y-h3">{t.privacy.cloud.title}</h3><p>{t.privacy.cloud.text}</p></div>
+          </div>
+          <p class="y-small" style="margin-top:1rem">{t.privacy.switch}</p>
+        </div>
+        <div class="y-priv-phone"><div class="y-phone"><Media name="modos" lang={lang} alt={t.privacy.alt} /></div></div>
+      </div>
+      <div class="y-nots">
+        <h3 class="y-display y-h2-sm">{t.privacy.notTitle}</h3>
+        <div>
+          <ul class="y-rows">
+            {t.privacy.nots.map((n) => <li><span>{n}</span></li>)}
+          </ul>
+          <p class="y-small" style="margin-top:1rem">{t.privacy.more} <a href={p.privacy} class="y-link">{t.privacy.policy}</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PLANES -->
+  <section id="planes" style="padding-bottom:var(--y-gap)">
+    <div class="y-wrap">
+      <h2 class="y-display y-h2" style="max-width:13em">{t.plans.h2}</h2>
+      <div class="y-plans">
+        <div class="y-plan-col y-plan-free">
+          <div class="y-plan-head">
+            <h3 class="y-h3">{price.pricingFreeTitle}</h3>
+            <span class="y-plan-price y-num">{price.pricingFreePrice}</span>
+          </div>
+          <ul class="y-plan-list">{t.plans.free.map((x) => <li>{x}</li>)}</ul>
+          <p class="y-small">{t.plans.sharedFree}</p>
+        </div>
+        <div class="y-plan-col y-plan-pro">
+          <div class="y-plan-head">
+            <h3 class="y-h3">{price.pricingProTitle}</h3>
+            <span class="y-plan-price y-num">{price.pricingProPrice}<small> {price.pricingProPeriod}</small></span>
+          </div>
+          <p class="y-small" style="margin-top:-0.75rem">{price.pricingProAnnual}</p>
+          <p style="font-weight:650">{t.plans.proIntro}</p>
+          <ul class="y-plan-list" style="margin-top:-0.5rem">{t.plans.pro.map((x) => <li>{x}</li>)}</ul>
+          <p class="y-small">{t.plans.trial}</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DUDAS -->
+  <section class="y-sec-tight" id="dudas">
+    <div class="y-wrap">
+      <h2 class="y-display y-h2-sm">{t.faq.h2}</h2>
+      <div class="y-faq">
+        {t.faq.items.map((qa) => (
+          <details>
+            <summary>{qa.q}</summary>
+            <p>{qa.a}</p>
+          </details>
+        ))}
+      </div>
+      <p style="margin-top:1.5rem"><a href={p.support} class="y-link">{t.faq.more}</a></p>
+    </div>
+  </section>
+
+  <!-- YALA EN EL NAVEGADOR: llega con la 2.4. Sin fecha y sin botón. -->
+  {SHOW_YALA_WEB && (
+    <section class="y-web y-sec-tight">
+      <div class="y-wrap y-web-grid">
+        <div>
+          <span class="y-plan">{t.web.tag}</span>
+          <h2 class="y-display y-h2-sm" style="margin-top:1rem">{t.web.h2}</h2>
+        </div>
+        <div>
+          <p class="y-lede">{t.web.text}</p>
+          <p class="y-small" style="margin-top:0.5rem">{t.web.note}</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  <!-- CIERRE FIRMADO -->
+  <section class="y-sec">
+    <div class="y-wrap y-close">
+      <div>
+        <p class="y-display y-h1" data-h1={c} aria-hidden="true">{t.hero.h1a}<br /><span class="y-bar">{t.hero.h1b}</span></p>
+        <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn" style="margin-top:2.5rem">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d={apple}/></svg>
+          {t.hero.cta}<span class="sr-only"> ({newTab})</span>
+        </a>
+      </div>
+      <figure class="y-sign">
+        <blockquote>{t.close.sign}</blockquote>
+        <figcaption><b>{t.close.name}</b> · {t.close.role}</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <script type="application/ld+json" set:html={JSON.stringify(faqLd)} />
+</SiteShell>
