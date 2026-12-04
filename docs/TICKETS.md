@@ -47,6 +47,9 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 
 | id | status | path |
 | 2026-12-03-compartido-categoria-elegida-por-ti | done | tickets/done/2026-12-03-compartido-categoria-elegida-por-ti.md |
+| 2026-12-04-revision-escapes-2026-12 | done | tickets/done/2026-12-04-revision-escapes-2026-12.md |
+| 2026-12-04-gateway-d1-sin-reintento-en-attest-y-conector | backlog | tickets/backlog/2026-12-04-gateway-d1-sin-reintento-en-attest-y-conector.md |
+| 2026-12-04-permiso-de-ia-sin-version-en-otras-entradas | backlog | tickets/backlog/2026-12-04-permiso-de-ia-sin-version-en-otras-entradas.md |
 | 2026-12-03-destrabe-diario | done | tickets/done/2026-12-03-destrabe-diario.md |
 | 2026-12-03-hallazgos-lote-e-permiso-y-bandeja | done | tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md |
 | 2026-12-03-verificar-parche-gateway-produccion | done | tickets/done/2026-12-03-verificar-parche-gateway-produccion.md |
