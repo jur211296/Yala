@@ -87,7 +87,7 @@ struct ScheduledPaymentPaidSheet: View {
                 }
                 Button(L10n.UXL10.confirmYes) {
                     if let tx = selectedTransaction {
-                        viewModel.associateTransaction(tx, to: payment)
+                        viewModel.associateTransaction(tx, to: payment, occurrence: occurrence)
                         onAssociated?()
                         dismiss()
                     }
