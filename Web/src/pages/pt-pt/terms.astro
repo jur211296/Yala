@@ -1,0 +1,12 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TermsPage from '../../components/TermsPage.astro';
+import { getLegalTranslation } from '../../i18n/translations';
+
+// Idioma con páginas legales propias pero sin el resto del sitio traducido (ver legalOnlyLanguages).
+const t = getLegalTranslation('pt-pt');
+---
+
+<Layout title={t.termsPageTitle} description={t.termsMetaDescription} lang="pt-pt">
+  <TermsPage lang="pt-pt" />
+</Layout>

@@ -31,7 +31,7 @@ const safeDecode = (value: string) => {
 const members = membersParam ? membersParam.split(',').map((m: string) => safeDecode(m.trim())).filter(Boolean) : [];
 
 // Compartido (lote 3): `k=p` es la invitación a una PERSONA, no a un grupo. Cambia solo la tarjeta: «Jürgen te invita a
-// Yala» y el porqué; el enlace, los pasos y los botones son los de siempre. El texto vive aquí (seis idiomas de la web)
+// Yala» y el porqué; el enlace, los pasos y los botones son los de siempre. El texto vive aquí (los idiomas de la web)
 // para no tocar el catálogo general; si se repite en otra página, sube a `i18n/translations.ts`.
 const isPersonInvite = url.searchParams.get('k') === 'p';
 const personTexts: Record<string, { title: string; titleNoName: string; subtitle: string; message: string }> = {
@@ -70,6 +70,32 @@ const personTexts: Record<string, { title: string; titleNoName: string; subtitle
     titleNoName: 'Você foi convidado para o Yala',
     subtitle: 'Para acompanhar juntos os gastos que vocês dividem',
     message: 'Estão te convidando para entrar no Yala e acompanhar aqui seus gastos compartilhados.',
+  },
+  // nl, pl, ja y zh-Hans: la web de 1.0 tiene portada y soporte en esos idiomas (1-dic-2026), así que su invitación a
+  // una persona también se lee en su idioma en vez de caer al español.
+  nl: {
+    title: '{inviter} nodigt je uit voor Yala',
+    titleNoName: 'Je bent uitgenodigd voor Yala',
+    subtitle: 'Om samen jullie gedeelde uitgaven bij te houden',
+    message: 'Je wordt uitgenodigd om Yala te gebruiken en hier je gedeelde uitgaven bij te houden.',
+  },
+  pl: {
+    title: '{inviter} zaprasza cię do Yala',
+    titleNoName: 'Zaproszono cię do Yala',
+    subtitle: 'Aby razem śledzić wspólne wydatki',
+    message: 'Zapraszamy cię do Yala, aby śledzić tu wasze wspólne wydatki.',
+  },
+  ja: {
+    title: '{inviter} さんが Yala に招待しています',
+    titleNoName: 'Yala に招待されています',
+    subtitle: '一緒に使ったお金を記録するために',
+    message: 'Yala に参加して、共有している支出をここで管理しましょう。',
+  },
+  'zh-Hans': {
+    title: '{inviter} 邀请你使用 Yala',
+    titleNoName: '你受邀使用 Yala',
+    subtitle: '一起记录你们共同的开支',
+    message: '有人邀请你加入 Yala，在这里记录你们共同的开支。',
   },
 };
 const personText = personTexts[lang] || personTexts.es;
