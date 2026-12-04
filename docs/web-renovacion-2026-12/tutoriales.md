@@ -45,20 +45,30 @@ paso, para imprimir o reenviar. Orden: de lo que más promete la portada a lo qu
 
 | # | Guía | Estado | Video | PDF | Por qué en ese lugar |
 |---|---|---|---|---|---|
-| 1 | Dividir una boleta | **Hecha** (muestra) | ver `Web/public/guias/` | sí | Se graba entera en la app y es lo que más se reenvía |
-| 2 | Correo del banco por reenvío | **Hecha** (muestra) | ver `Web/public/guias/` | sí | La mitad de los pasos pasa en el correo, en una computadora |
-| 3 | Apple Pay con un atajo | Guion | ~40 s | 2 páginas | Lo primero que promete la portada; pasa por Atajos |
-| 4 | Aviso del banco con un atajo | Guion | ~40 s | 2 páginas | Hermana de Apple Pay: la notificación de la app del banco |
-| 5 | La Bandeja: revisar y guardar | Guion | ~30 s | 1 página | Qué hacer con lo que llegó |
+| 1 | Dividir una boleta | **Hecha** (muestra) | 45 s, 7 pasos, claro y oscuro (~0,7 MB) | 2 páginas | Se graba entera en la app y es lo que más se reenvía |
+| 2 | La Bandeja: revisar y guardar | **Hecha** (muestra) | 35 s, 5 pasos, claro y oscuro (~0,5 MB) | 2 páginas | Es el centro de la app y decide la descarga |
+| 3 | Correo del banco por reenvío | **Pasos y PDF hechos**; falta el video | guion abajo | 2 páginas, con 4 capturas | La mitad de los pasos pasa en Gmail, en una computadora |
+| 4 | Apple Pay con un atajo | Guion | ~40 s | 2 páginas | Lo primero que promete la portada; pasa por Atajos |
+| 5 | Aviso del banco con un atajo | Guion | ~40 s | 2 páginas | Hermana de Apple Pay: la notificación de la app del banco |
 | 6 | Conecta tu IA | Guion | ~45 s | 2 páginas | Pasa en Claude, ChatGPT o Grok |
 
-**Sobre la número 4:** el encargo pide una guía de «el anuncio dentro de la app». Se interpretó como el **aviso
+Las tres primeras están en `/guias/` y sus archivos en `Web/public/guias/`. Los videos se montan con
+`video-fuente/guias/video.sh` a partir de un clip por paso, y los PDF con `video-fuente/guias/pdf.py`, que lee los
+pasos de `Web/src/content/guides.ts`: la página y el PDF no pueden divergir. Lo único horneado en el video es una
+pastilla «n/total» donde va la isla del iPhone; no tiene idioma.
+
+**Por qué la segunda muestra es la Bandeja y no el correo del banco:** el reenvío se confirma en Gmail, fuera de la
+app, y en el simulador no hay un buzón real que conteste. Se grabó lo que sí pasa dentro de Yala (Ajustes, tu
+dirección y la guía de Gmail que trae la app) y con eso se hizo su PDF. El video completo se graba con un correo de
+prueba en el iPhone 14.
+
+**Sobre la número 5:** el encargo pide una guía de «el anuncio dentro de la app». Se interpretó como el **aviso
 del banco** (la notificación de la app del banco, que un atajo lleva a la Bandeja), porque es la tercera función
 de configuración de la misma familia que Apple Pay y el correo. Si era otra cosa, se cambia.
 
 ### Guiones de las que faltan
 
-**3 · Apple Pay con un atajo** (video ~40 s; PDF 2 páginas; español primero)
+**4 · Apple Pay con un atajo** (video ~40 s; PDF 2 páginas; español primero)
 1. En Yala: Ajustes, Tutoriales, «Apple Pay». La app abre su guía.
 2. En Atajos: pestaña Automatización, «Nueva automatización», «Wallet».
 3. Elegir la tarjeta y «Ejecutar inmediatamente».
@@ -67,20 +77,20 @@ de configuración de la misma familia que Apple Pay y el correo. Si era otra cos
 - Nota de producción: los pasos 2 a 4 pasan en la app Atajos y el simulador no la automatiza. Se graba en el
   iPhone 14 de pruebas, con la tarjeta de prueba, o se arma con las cuatro imágenes que ya trae la guía de la app.
 
-**4 · Aviso del banco con un atajo** (video ~40 s; PDF 2 páginas)
+**5 · Aviso del banco con un atajo** (video ~40 s; PDF 2 páginas)
 1. En Yala: Ajustes, «Avisos del banco», elegir el banco.
 2. En Atajos: Automatización, «App», la app del banco, «Al recibir una notificación».
 3. Añadir la acción de Yala «Registrar movimiento desde texto» con la variable Notificación.
 4. Llega una notificación del banco: el borrador aparece en la Bandeja.
 - Misma nota: se graba en el iPhone 14.
 
-**5 · La Bandeja: revisar y guardar** (video ~30 s; PDF 1 página)
-1. El número sobre el ícono de la Bandeja, en el Panel.
-2. Un borrador con su origen (Apple Pay, Correo, el nombre del asistente).
-3. Uno al que le falta la categoría: se completa.
-4. «Guardar los listos».
-5. La pestaña «De tu IA» y la de «Archivados».
-- Se graba en el simulador con las semillas de la Bandeja. El clip del hero ya cubre los pasos 1, 2 y 4.
+**3 · Correo del banco por reenvío, el video** (~50 s)
+1. En Yala: Ajustes, «Correo del banco», «Copiar dirección».
+2. En Safari: Gmail en versión de escritorio, Reenvío, «Agregar una dirección de reenvío», pegar.
+3. De vuelta en Yala: aparece el código de Gmail; «Copiar código».
+4. En Gmail: pegar el código y verificar; crear el filtro con el remitente del banco.
+5. Llega un aviso: el borrador en la Bandeja.
+- Se graba en el iPhone 14 con una cuenta de Gmail de prueba, sin correos reales.
 
 **6 · Conecta tu IA** (video ~45 s; PDF 2 páginas)
 1. En Yala: Ajustes, «Tu IA». Copiar la dirección del conector.

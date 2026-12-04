@@ -36,14 +36,16 @@ const howTo = {
         </ol>
       </nav>
 
-      <article class="y-page-grid">
-        <div>
+      <article class="y-split">
+        <header class="y-split-head">
           <p><span class="y-plan">{guide.plan}</span></p>
           <h1 class="y-display y-h2" style="margin-top:1rem">{guide.title}</h1>
           <p class="y-lede" style="margin-top:1.25rem">{guide.lede}</p>
           <p class="y-small" style="margin-top:0.75rem">{guide.length}</p>
+        </header>
 
-          <section class="y-block">
+        <div class="y-split-body">
+          <section class="y-block" style="margin-top:0">
             <h2 class="y-h3">Paso a paso</h2>
             <ol class="y-steps">
               {guide.steps.map((s) => <li><span><b style="color:var(--y-ink);font-weight:650">{s.title}.</b> {s.text}</span></li>)}
@@ -61,9 +63,11 @@ const howTo = {
           </div>
         </div>
 
-        <div class="y-page-phone">
+        <div class="y-split-phone">
           <div class="y-phone">
-            <Media name={guide.slug} dir={GUIDES_DIR} kind="video" lang="es" alt={`Video de la app, paso a paso: ${guide.title}.`} width={450} height={978} eager pauseLabel={home.video.pause} playLabel={home.video.play} />
+            {guide.still
+              ? <Media name={guide.still} lang="es" alt={`La app de Yala: ${guide.title}.`} eager />
+              : <Media name={guide.slug} dir={GUIDES_DIR} kind="video" lang="es" alt={`Video de la app, paso a paso: ${guide.title}.`} width={450} height={978} eager pauseLabel={home.video.pause} playLabel={home.video.play} />}
           </div>
         </div>
       </article>

@@ -4,7 +4,7 @@
     python3 docs/web-renovacion-2026-12/video-fuente/guias/pdf.py [guía …]
 
 Los pasos salen de Web/src/content/guides.ts (la misma fuente que la página), así el PDF y la web no divergen.
-Las capturas: <esta carpeta>/<guía>/paso-<n>.jpg (tema claro, ~720 px de ancho). Si falta la de un paso, ese
+Las capturas: <esta carpeta>/<source de la guía>/light/paso<n>-*.jpg (tema claro, 720 px de ancho). Si falta la de un paso, ese
 paso sale solo con texto. Imprime con Chrome sin cabeza; no usa el Chrome de nadie (perfil propio en /tmp).
 """
 import base64, html, json, pathlib, subprocess, sys, tempfile
@@ -32,13 +32,13 @@ body { margin: 0; font-family: -apple-system, "SF Pro Text", "Helvetica Neue", A
 header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #D9DDE5; padding-bottom: 5mm; }
 header img { height: 9mm; }
 header span { font-size: 9pt; color: #4B5768; }
-h1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 30pt; letter-spacing: -0.03em; line-height: 1; margin: 8mm 0 3mm; }
+h1 { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 28pt; letter-spacing: -0.03em; line-height: 1; margin: 6mm 0 2.5mm; }
 .lede { font-size: 12.5pt; color: #334155; max-width: 150mm; margin: 0 0 2mm; }
 .meta { font-size: 9pt; color: #4B5768; margin: 0 0 6mm; }
 ol.pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
-ol.pasos > li { break-inside: avoid; display: grid; grid-template-columns: 30mm 1fr; gap: 4mm; padding: 4mm 0; border-top: 1px solid #D9DDE5; align-items: start; }
+ol.pasos > li { break-inside: avoid; display: grid; grid-template-columns: 26mm 1fr; gap: 4mm; padding: 3.5mm 0; border-top: 1px solid #D9DDE5; align-items: start; }
 ol.pasos > li.solo { grid-template-columns: 1fr; }
-ol.pasos > li img { width: 30mm; border-radius: 3mm; border: 1px solid #D9DDE5; display: block; }
+ol.pasos > li img { width: 26mm; border-radius: 3mm; border: 1px solid #D9DDE5; display: block; }
 .n { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 16pt; line-height: 1; }
 h2 { font-size: 10.5pt; margin: 1.5mm 0 1mm; line-height: 1.25; }
 ol.pasos > li p { margin: 0; color: #334155; font-size: 9.5pt; }
@@ -53,8 +53,8 @@ def pagina(g) -> str:
     font = "data:font/woff2;base64," + base64.b64encode((REPO / "Web/public/fonts/bricolage-800-latin.woff2").read_bytes()).decode()
     pasos = []
     for i, paso in enumerate(g["steps"], 1):
-        img = AQUI / g["slug"] / f"paso-{i}.jpg"
-        figura = f'<img src="{data_uri(img)}" alt="">' if img.exists() else ""
+        hallados = sorted((AQUI / g["source"] / "light").glob(f"paso{i}-*.jpg"))
+        figura = f'<img src="{data_uri(hallados[0])}" alt="">' if hallados else ""
         pasos.append(
             f'<li class="{"" if figura else "solo"}">{figura}<div><div class="n">{i}</div>'
             f'<h2>{html.escape(paso["title"])}</h2><p>{html.escape(paso["text"])}</p></div></li>')

@@ -178,7 +178,7 @@ page = f"""<!DOCTYPE html>
 <div class="wrap">
 <header class="top">
   <p class="muted">Preview para comentar · 4 de diciembre de 2026 · no está en producción</p>
-  <h1>La web nueva de Yala, <span>lista para que la mires.</span></h1>
+  <h1>La web nueva de Yala</h1>
   <p class="lede">Construí tus elecciones de las 13 secciones sobre la web real y las dejé en un preview que abre en el celular. Aquí está cada sección con su captura, lo que se descartó y un lugar para tu comentario.</p>
   <div class="cta"><a class="btn" href="{e(preview)}">Abrir el preview</a><span class="muted">Se abre sin iniciar sesión. Cambia el tema y el idioma en el pie.</span></div>
   <div class="facts">
@@ -199,7 +199,7 @@ page = f"""<!DOCTYPE html>
     <tbody>
       <tr><td>Versiones de cada captura o video</td><td>4</td><td>12</td></tr>
       <tr><td>Peso de los medios</td><td>{e(str(extra.get('peso', '—')))}</td><td>el triple: no cabe en 25 MB</td></tr>
-      <tr><td>Textos nuevos que mantener</td><td>unas 330 cadenas × 2</td><td>× 6, con revisión por idioma</td></tr>
+      <tr><td>Textos nuevos que mantener</td><td>unas 400 cadenas × 2</td><td>× 6, con revisión por idioma</td></tr>
       <tr><td>Regrabar tras un cambio de la app</td><td>4 pasadas por pieza</td><td>12 pasadas por pieza</td></tr>
     </tbody>
   </table></div>
@@ -217,11 +217,11 @@ page = f"""<!DOCTYPE html>
   <div class="tw"><table>
     <thead><tr><th>Guía</th><th>Estado</th><th>Por qué</th></tr></thead>
     <tbody>
-      <tr><td>Dividir una boleta</td><td>Hecha: video y PDF</td><td>Es lo que más se reenvía</td></tr>
-      <tr><td>Correo del banco por reenvío</td><td>Hecha: video y PDF</td><td>La mitad pasa en el correo, en una computadora</td></tr>
+      <tr><td>Dividir una boleta</td><td>Hecha: video de 45 s y PDF</td><td>Es lo que más se reenvía</td></tr>
+      <tr><td>La Bandeja: revisar y guardar</td><td>Hecha: video de 35 s y PDF</td><td>Es el centro de la app</td></tr>
+      <tr><td>Correo del banco por reenvío</td><td>Pasos y PDF hechos; falta el video</td><td>Se confirma en Gmail: se graba en tu iPhone 14</td></tr>
       <tr><td>Apple Pay con un atajo</td><td>Guion</td><td>Pasa por la app Atajos: se graba en tu iPhone 14</td></tr>
       <tr><td>Aviso del banco con un atajo</td><td>Guion</td><td>Igual</td></tr>
-      <tr><td>La Bandeja: revisar y guardar</td><td>Guion</td><td>El video del hero ya cubre la mitad</td></tr>
       <tr><td>Conecta tu IA</td><td>Guion</td><td>Pasa en Claude, ChatGPT o Grok</td></tr>
     </tbody>
   </table></div>

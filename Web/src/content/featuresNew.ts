@@ -272,14 +272,17 @@ export const newFeatures: Feature[] = [
 /** La captura o el clip de cada página por función (carpeta `public/media/v4`). */
 export const FEATURE_MEDIA: Record<string, { name: string; kind: 'img' | 'video' }> = {
   log: { name: 'anotar', kind: 'video' },
-  screenshots: { name: 'importar', kind: 'img' },
+  // Lo que Yala lee de una captura llega a la Bandeja como borrador.
+  screenshots: { name: 'bandeja', kind: 'img' },
   'voice-photo': { name: 'voz-foto', kind: 'img' },
   'yala-ia': { name: 'yala-ia', kind: 'img' },
-  budgets: { name: 'presupuestos', kind: 'img' },
+  // El clip recorre la salud financiera, los presupuestos y el detalle de uno.
+  budgets: { name: 'fin-de-mes', kind: 'video' },
   groups: { name: 'saldos', kind: 'video' },
   inbox: { name: 'hero-bandeja', kind: 'video' },
   'bank-email': { name: 'correo-banco', kind: 'img' },
-  'your-ai': { name: 'tu-ia', kind: 'img' },
+  // La pestaña «De tu IA» de la Bandeja, con los borradores que dejaron Claude y ChatGPT.
+  'your-ai': { name: 'bandeja-ia', kind: 'img' },
   'split-bill': { name: 'boleta', kind: 'video' },
   'expenses-only': { name: 'solo-gastos', kind: 'img' },
 };

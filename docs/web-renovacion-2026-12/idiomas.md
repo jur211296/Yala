@@ -33,9 +33,9 @@ analítica creado para la app, y los informes de ventas piden el número de prov
 | | Dos idiomas | Seis idiomas |
 |---|---|---|
 | Versiones de cada medio (idioma × tema) | 4 | 12 |
-| Archivos para las piezas del preview | los que hay hoy en `Web/public/media/v4/` | el triple |
-| Peso con el mismo criterio | dentro de los 25 MB pedidos | unos 40 MB solo de medios: no cabe |
-| Textos nuevos que mantener | unas 330 cadenas por idioma (portada, ayuda y cinco páginas por función) | lo mismo × 6, con revisión por idioma |
+| Archivos para las 19 piezas del preview | 116, en `Web/public/media/v4/` | 348 |
+| Peso de esos medios | 12 MB (con las guías y su fuente, 24 MB: justo dentro de los 25 pedidos) | unos 36 MB solo de medios: no cabe |
+| Textos nuevos que mantener | unas 400 cadenas por idioma (portada, ayuda y cinco páginas por función) | lo mismo × 6, con revisión por idioma |
 | Regrabar tras un cambio visual de la app | 4 pasadas por pieza | 12 pasadas por pieza |
 
 Con seis idiomas la única forma de caber en el presupuesto es que alemán, francés, italiano y portugués enseñen
@@ -64,7 +64,7 @@ PUBLIC_WEB_LANGS=2 npm run build   # por defecto
 ```
 
 Con `6`, alemán, francés, italiano y portugués recuperan portada y ayuda con el diseño nuevo, sus precios y sus
-legales. **Lo que les falta:** los textos nuevos del rediseño salen en inglés hasta traducirlos (unas 330 cadenas
+legales. **Lo que les falta:** los textos nuevos del rediseño salen en inglés hasta traducirlos (unas 400 cadenas
 por idioma) y sus capturas y videos son los de inglés. Holandés, polaco, japonés y chino siguen redirigiendo a
 inglés, y pt-PT a portugués.
 
