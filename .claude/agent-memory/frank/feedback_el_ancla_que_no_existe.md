@@ -3,6 +3,8 @@ name: el-ancla-que-no-existe
 description: Antes de diseñar un «vuelve a enlazarse», comprueba que el objeto TIENE identidad serializable — si no la tiene, el ticket está pidiendo algo imposible y hay que decirlo, no inventar un ancla
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El ancla que no existe"
 ---
 
 **Cuando un ticket pide que algo «vuelva a enlazarse» más tarde, la primera medición es si el objeto

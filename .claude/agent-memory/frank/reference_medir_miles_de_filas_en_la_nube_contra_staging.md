@@ -3,6 +3,8 @@ name: medir-miles-de-filas-en-la-nube-contra-staging
 description: Cómo medir en una sesión cuánto tarda en viajar a otro dispositivo un lote grande (import, deshacer) en modo nube, sin teléfonos: dos stores en el simulador contra el Worker de staging.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir miles de filas en la nube contra staging"
 ---
 
 Medido el 2026-11-22 (lote 1 de Importar registros, en la Mini): `YalaTests/ImportarLote1/ImportarLote1NubeStagingTests`

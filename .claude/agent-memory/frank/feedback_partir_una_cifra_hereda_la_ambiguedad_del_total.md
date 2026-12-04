@@ -3,6 +3,8 @@ name: partir-una-cifra-hereda-la-ambiguedad-del-total
 description: Al partir un total en «tuyos / de otra cuenta», cada parte se mide de la misma fuente que el total; si el total cambia de composición según el camino, no se parte
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Partir una cifra hereda la ambigüedad del total"
 ---
 
 Al partir una cifra que ya existe («N cambios» → «Tuyos: a. De otra cuenta: b»), la parte nueva tiene que salir de la

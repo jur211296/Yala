@@ -3,6 +3,8 @@ name: feedback-un-atasco-se-diagnostica-y-se-cardea-en-el-acto
 description: Jürgen 13-nov — ningún atasco o fallo visto en una prueba se deja ir: se busca el motivo con datos del aparato y se abre card crítica, aunque no sea del encargo
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un atasco se diagnostica y se cardea en el acto"
 ---
 
 Si una prueba en el iPhone (o en el simulador) se atasca o falla, aunque no sea lo que el encargo arregla, se diagnostica en

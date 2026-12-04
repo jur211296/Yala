@@ -3,6 +3,8 @@ name: el-comando-mutante-restaura-con-trap
 description: Un mutante lanzado en segundo plano restaura con `trap … EXIT` en el mismo script; el 15-oct uno de pantalla se quedó puesto tras la corrida
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El comando mutante restaura con trap"
 ---
 
 Todo comando que aplique un mutante y corra tests en segundo plano lleva la restauración DENTRO, con `trap restore EXIT`,

@@ -3,6 +3,8 @@ name: medir-calor-con-cable-y-por-incrementos
 description: En pruebas de calor y batería en el iPhone 14, Jürgen prefiere seguir con cable y comparar incrementos entre usar y volver, no una pasada aparte sin cable
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Calor: con cable y por incrementos"
 ---
 
 Al ofrecerle desconectar el iPhone 14 para una pasada solo de calor y batería, Jürgen dijo (26-nov-2026): «continua mejor

@@ -3,6 +3,8 @@ name: auto-merge-en-2-2-no-espera-al-ci
 description: 2.2 exige hoy tests, coverage-index Y gateway; un PR en cola con uno rojo se queda atascado sin avisar — mide el ruleset, no lo recuerdes
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "En cola no es «entrará»"
 ---
 
 **Medido el 2026-10-26:** el ruleset de `2.2` exige `tests`, `coverage-index` **y `gateway`**

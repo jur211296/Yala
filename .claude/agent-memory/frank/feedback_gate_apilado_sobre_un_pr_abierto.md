@@ -3,6 +3,8 @@ name: gate-apilado-sobre-un-pr-abierto
 description: Rama apilada sobre un PR aún sin mergear, o lote de 2.3.1/2.4: el gate de interfaz y el revisor se calculan contra su base real (--base), no contra origin/2.3
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Gate apilado sobre un PR abierto"
 ---
 
 Con mi rama encima de un PR todavía abierto (21-nov: la B1 en Bandeja y Grupos sobre el PR de la B1), `interfaz-de-lo-tocado.py` y `checklist-elegir.py` contra `origin/2.3` cuentan también el diff del otro PR: 230 clases fuera del techo, la mitad pruebas que ese PR ya había pasado. Con `--base <cabeza del PR de abajo>` salieron las 18 que pasan por lo mío.

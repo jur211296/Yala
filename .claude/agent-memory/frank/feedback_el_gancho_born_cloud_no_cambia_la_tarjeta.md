@@ -3,6 +3,8 @@ name: el-gancho-born-cloud-no-cambia-la-tarjeta
 description: -uitest-born-cloud-storage engaña al controlador, no a la tarjeta de estado; para capturar la nube de verdad, añade -cloudSync.storageMode cloud
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El gancho born-cloud no cambia la tarjeta"
 ---
 
 Con `bornCloudStorage: true` (o `cloudProgress` de la vuelta), «Dónde viven tus datos» pinta los botones de la nube pero la

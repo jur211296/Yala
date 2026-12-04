@@ -1,0 +1,17 @@
+{
+  "area": "bandeja-emparejar-y-sugerir",
+  "codeGlobs": [
+    "Yala/App/Logic/BandejaPlanificadoMatchLogic.swift",
+    "Yala/App/Views/Inbox/InboxLiveSuggestionLogic.swift",
+    "Yala/App/Views/Inbox/InboxLiveSuggestionObservers.swift",
+    "Yala/App/Views/Inbox/InboxDraftEditSheet.swift",
+    "Yala/App/Views/Planning/Components/ScheduledPaymentPaidSheet.swift",
+    "Yala/App/ViewModels/GroupExpenseViewModel.swift",
+    "Yala/Seed/DevSeedDrafts.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/BandejaEmparejarYSugerir/BandejaAsociarPagoHechoUITests + unit:YalaTests/BandejaEmparejarYSugerir/BandejaEmparejarPorImporteTests + unit:YalaTests/BandejaEmparejarYSugerir/BandejaSugerenciaEnVivoTests + unit:YalaTests/BandejaEmparejarYSugerir/GrupoEditarConCategoriaDeBandejaTests | 2026-12-03 (lote L09, 2.3.1): dos pagos planificados parecidos se emparejan por importe (Apple One -14,58 e iCloud+ -12,76 con dos cobros APPLE.COM/BILL, medido en la Bandeja con la semilla `-uitest-inbox-apple-pair`); un cobro de Apple casa como dudoso con cualquier planificado de Apple; «Ya lo apunté: elegir el registro» asocia el pendiente de un planificado a un registro guardado (XCUITest de punta a punta); sugerencia en vivo de subcategoría y cuenta 350 ms tras la última tecla (medido: ≤57 ms con 500 comercios aprendidos); «Editar» de un gasto compartido enseña la subcategoría de tu registro sin cambiar la del grupo.",
+  "owner": "frank",
+  "lastVerified": "2026-12-03"
+}

@@ -3,6 +3,8 @@ name: girar-para-qa-sin-device-mcp-pro
 description: Cómo probar «con el iPhone girado» cuando el iPhone 14 tiene el bloqueo de rotación y Device MCP Free solo refleja un aparato; y el susto de la app personal.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Girar para QA sin Device MCP Pro"
 ---
 
 Medido el 2026-11-17 en la Mini (encargo «Pagos que se repiten: banner y hoja»):

@@ -3,6 +3,8 @@ name: sync-personal-token-nulo-pasajero
 description: Encargo nocturno del 16-sep — el canal personal ya lee pasajeros el token nulo con la sesión guardada y el 401 del attest; en qa con un guion de ventana estrecha; dos decisiones de producto esperan a Jürgen
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "sync-personal-token-nulo-pasajero"
 ---
 
 `personal-sync-reads-an-offline-token-refresh-as-a-session-expiry` queda en `qa` (PR del 2026-09-16, sesión nocturna y

@@ -3,6 +3,8 @@ name: spinner-hidratacion-se-rinde
 description: PR #189 (encargo de noche del 17-sep) — «Descargando tus datos…» se esconde con el veredicto de App Attest terminal; en done sin device-QA, con un residual del reloj y dos tickets low de decisión
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "spinner-hidratacion-se-rinde"
 ---
 
 `cloud-hydration-spinner-never-gives-up-without-attest` queda en `done` (PR #189, 2026-09-17), sin

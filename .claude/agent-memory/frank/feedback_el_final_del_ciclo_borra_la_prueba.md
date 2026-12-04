@@ -3,6 +3,8 @@ name: el-final-del-ciclo-borra-la-prueba
 description: Una sonda que lee estado DESPUÉS de un ciclo tiene que mirar qué hace el FINAL del ciclo con ese estado; la purga del History borraba la edición y caducaba el token que la sonda leía.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El final del ciclo borra la prueba"
 ---
 
 **Antes de leer un estado al terminar un ciclo para decidir algo, lista qué le hace a ese estado la COLA del ciclo.**

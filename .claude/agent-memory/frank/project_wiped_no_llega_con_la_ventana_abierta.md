@@ -3,6 +3,8 @@ name: wiped-no-llega-con-la-ventana-abierta
 description: PR #207 (2026-09-22) — el séptimo camino a «Empezar desde cero» ya apaga la ventana de sesión; ticket en qa con guion de dos teléfonos, y un residual (el remontaje) con ticket propio en backlog.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "wiped-no-llega-con-la-ventana-abierta"
 ---
 
 **PR #207 cerró `wiped-state-reaches-the-discard-gate-with-the-window-open`: el apagado de la ventana

@@ -3,6 +3,8 @@ name: el-ultimo-paso-del-bucle-se-salta-lo-pedido
 description: Un efecto que una iteración deja PEDIDO para «la vuelta siguiente» no ocurre si esa iteración era la última del bucle.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El último paso del bucle se salta lo pedido"
 ---
 
 Si una página del bucle deja pedido algo que cumple «la vuelta siguiente», las salidas de «última página» y «página

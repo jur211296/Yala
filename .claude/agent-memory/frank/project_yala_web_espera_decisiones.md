@@ -3,6 +3,8 @@ name: yala-web-espera-decisiones
 description: Yala web: en PRODUCCIÓN (app.yala-app.pe) desde el 16-nov, entera y con Grupos; sin enlace público; la app publicada aún no recoge lo apuntado en la web (2.3 del iPhone).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Yala web en producción"
 ---
 
 Plan y decisiones en el artifact https://claude.ai/artifact/JN7jw8J1UXBQGNNpLNErAe y en `docs/web-app/index.html`. La

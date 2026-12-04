@@ -3,6 +3,8 @@ name: igual-a-tamano-normal-es-literal
 description: «a tamaño normal se ve igual» es al píxel, también en estados poco vistos (botón desactivado); si una API nueva del sistema los cambia, se fuerza el aspecto de antes
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "«Igual a tamaño normal» es al píxel"
 ---
 
 Cuando una card dice «a tamaño normal nada cambia», Jürgen lo quiere al píxel, incluido un estado que casi no se ve (el

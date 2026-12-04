@@ -3,6 +3,8 @@ name: recorrido-con-artifact-y-veredicto
 description: En un recorrido de QA, Jürgen revisa por escenario en un artifact con capturas numeradas y veredicto sí/no + nota; lo pide actualizado mientras se prueba
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Recorrido con artifact y veredicto"
 ---
 
 El 13-nov pidió «todos los escenarios, paso a paso en capturas o en un artifact». Funcionó así: un artifact con una tira de

@@ -3,6 +3,8 @@ name: salir-del-grupo-espera-decision
 description: PR #75 cerró el error crudo al salir de un grupo; lo que queda abierto es una decisión de producto sobre el dueño con deuda, y device-QA
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "salir-del-grupo-espera-decision"
 ---
 
 `groups-leave-rpc-error-10` está **en `qa`** desde el 2026-09-06 (PR #75). El código está hecho y

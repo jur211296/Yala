@@ -1,0 +1,25 @@
+{
+  "area": "budget-alerts-configuration",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/BudgetEditorView.swift",
+    "Yala/App/ViewModels/BudgetEditorViewModel.swift",
+    "Yala/App/Views/Settings/NotificationsSettingsView.swift",
+    "Yala/App/ViewModels/NotificationsSettingsViewModel.swift",
+    "Yala/App/Views/Onboarding/OnboardingView.swift",
+    "Yala/Models/Budget.swift",
+    "Yala/App/ContentView.swift",
+    "Yala/App/Views/Groups/FullModeActivationView.swift",
+    "Yala/App/Views/Planning/BudgetDetailView.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/App/Views/Settings/BudgetsFavoritesSettingsView.swift",
+    "Yala/Seed/CategorySeed.swift"
+  ],
+  "scenarioIDs": [
+    "F-BUD-03"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/BudgetAlertsConfigUITests | 2026-11-10 (lote 04 de mejoras necesarias 2.3): el editor frena reactivar un presupuesto sobre el límite gratis y acepta un «Único» de un día; las alertas no cambian. unit:YalaTests/PlanningNecesariasLote04Tests. | 2026-11-18: el formulario de crear se abre desde el asistente con «Usar formulario» (helper `abrirFormularioDeNuevoPresupuesto`) y, con lo respondido, pregunta antes de descartar.",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

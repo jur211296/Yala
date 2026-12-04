@@ -3,6 +3,8 @@ name: al-quitar-un-apagado-incondicional-busca-quien-lo-usaba
 description: Un efecto incondicional cubre caminos que nadie escribió a propósito — al condicionarlo, los que SÍ necesitaban ese efecto se quedan sin él y eso es una regresión mía
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Al quitar un apagado incondicional, busca quién lo usaba"
 ---
 
 Condicionar un efecto que era incondicional no es «hacerlo más preciso»: es **quitárselo a todos los

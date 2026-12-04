@@ -3,6 +3,8 @@ name: revision-por-dispositivo-sin-saltar
 description: En una revisión vista por vista de un dispositivo (p. ej. el Duo), no saltar al iPhone a mitad: lo que afecte al iPhone se apunta y se mira al final.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Revisión por dispositivo sin saltar"
 ---
 
 Cuando una sesión revisa un dispositivo vista por vista (2026-10-25, Duo cerrado), Jürgen prefiere terminar ese

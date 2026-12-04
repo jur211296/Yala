@@ -81,7 +81,7 @@ Cuando la tanda termina, o cuando Jürgen dice «paramos aquí»:
 
 1. Tickets sin card que pasaron: `git mv tickets/qa/X.md tickets/done/` con la línea
    «Cerrado en el QA guiado AAAA-MM-DD: <qué se vio>». Los que quedaron a medias siguen en `qa`, con una nota de qué paso
-   falta. `docs/TICKETS.md` al día.
+   falta. (El índice de tickets se regenera solo.)
 2. En el encargo, `## Resultado`: pasaron, fallaron con su card y pendientes con dónde se quedaron.
 3. Resumen a Jürgen en este orden: **Necesita de ti** (decisiones de las cards nuevas) · **Cambiado** (cards y tickets
    movidos) · **Encontrado** (bugs, con su card). Los documentos, con `SendUserFile`.

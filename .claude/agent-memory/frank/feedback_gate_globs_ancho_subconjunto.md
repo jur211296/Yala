@@ -3,6 +3,8 @@ name: feedback-gate-globs-ancho-subconjunto
 description: Tocar ContentView o PanelView hace que el cruce de codeGlobs del gate pida ~90 suites de XCUITest; se corre el subconjunto que ejerce el cambio y se declara
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Gate con globs anchos: subconjunto declarado"
 ---
 
 El paso 3 del `/gate` cruza los ficheros tocados con `codeGlobs`, y `ContentView.swift` / `PanelView.swift` están en

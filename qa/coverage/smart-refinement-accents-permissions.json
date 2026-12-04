@@ -1,0 +1,18 @@
+{
+  "area": "smart-refinement-accents-permissions",
+  "codeGlobs": [
+    "Yala/App/Logic/ShortcutIDRegeneration.swift",
+    "Yala/Services/VoiceTranscriptionService.swift",
+    "Yala/App/Views/Settings/PersonalizationSettingsView.swift",
+    "Yala/App/Views/Voice/VoiceRecordingView.swift",
+    "Yala/App/Views/Image/ImageSelectionView.swift"
+  ],
+  "scenarioIDs": [
+    "F-TX-05",
+    "F-TX-06"
+  ],
+  "classification": "manual",
+  "coverage": "manual | 2026-10-07: el idioma de voz ofrece «Idioma de la app» (sigue al de Yala, no al del iPhone) y los 10 idiomas; nada cae a inglés. XCUI: VoiceImageSettingsFabUITests#test_voiceLanguageSelector_offersAppLanguageAndTheTen; unit: VoiceLanguageSession2Tests.",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

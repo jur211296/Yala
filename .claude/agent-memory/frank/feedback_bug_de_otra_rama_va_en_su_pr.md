@@ -3,6 +3,8 @@ name: bug-de-otra-rama-va-en-su-pr
 description: Si un encargo con base 2.3 trae un bug que solo existe en 2.2, Jürgen pide un PR a cada rama, no meterlo todo en uno
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Bug de otra rama: su propio PR"
 ---
 
 Cuando el encargo pide «una base y un solo PR» pero una de sus cards es un rojo que solo existe en otra rama de versión

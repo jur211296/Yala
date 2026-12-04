@@ -3,6 +3,8 @@ name: el-oraculo-del-mutante-es-el-efecto-que-produce
 description: Un mutante que SOBREVIVE no prueba que el código no corra — puede que el test mire una consecuencia que ese código no controla; instrumenta antes de concluir
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El oráculo del mutante es el efecto que produce"
 ---
 
 Cuando un mutante sobrevive, la conclusión inmediata («entonces mi código no corre») es una hipótesis,

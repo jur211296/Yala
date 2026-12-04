@@ -3,6 +3,8 @@ name: el-copy-que-propongo-hereda-las-prohibiciones-del-vecino
 description: Propuse «Tus datos siguen en este dispositivo» donde #221 lo vetó, y copié «siguen en tu cuenta» de Ajustes donde la cuenta puede no existir; lee lo que la hermana vetó y mide lo que afirma
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El copy que propongo hereda las prohibiciones del vecino"
 ---
 
 Antes de ofrecer un texto a Jürgen para una superficie nueva, **busca qué frases prohibió la superficie hermana y por qué**

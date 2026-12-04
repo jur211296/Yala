@@ -3,6 +3,8 @@ name: inventario-incompleto-no-es-el-corpus
 description: PR del 23-sep (cola A nocturna): los inventarios de la migración y el backfill ya no leen una tabla ilegible como vacía; qué quedó fuera y por qué.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "inventario-incompleto-no-es-el-corpus"
 ---
 
 Ticket `an-incomplete-inventory-reads-as-the-whole-corpus`, a `done` sin device-QA (una base ilegible no se provoca en

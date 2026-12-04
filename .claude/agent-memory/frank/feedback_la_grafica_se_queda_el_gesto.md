@@ -3,6 +3,8 @@ name: la-grafica-se-queda-el-gesto
 description: Al conducir Estadísticas/Tendencias con axe, un swipe que empieza sobre una gráfica no desplaza (la gráfica lo usa para recorrer puntos); deslizar por el margen x=8. Y un aviso del sistema se captura en ráfaga.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La gráfica se queda el gesto"
 ---
 
 Un `axe swipe` que empieza encima de una gráfica de Swift Charts (la curva de saldo de Tendencias, la del Panel)

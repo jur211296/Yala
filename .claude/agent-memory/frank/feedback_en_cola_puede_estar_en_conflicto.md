@@ -3,6 +3,8 @@ name: en-cola-puede-estar-en-conflicto
 description: Un PR con auto-merge activo puede estar DIRTY contra su base y no entrar nunca; mira mergeStateStatus antes de dar por cumplido «arreglar el CI».
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "En cola puede estar en conflicto"
 ---
 
 Arreglar el check rojo de un PR en cola no basta: el PR de deshacer en lote (2026-11-12) llevaba auto-merge desde

@@ -3,6 +3,8 @@ name: la-huella-se-ata-al-que-entra
 description: Un sello que se escribe al contestar «ya existe» tiene que mirar si quien llama ENTRA o solo choca — la misma respuesta la reciben los dos
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La huella se ata al que ENTRA, no a la respuesta"
 ---
 
 Un sello de servidor que marca «otro dispositivo entró» se ata al **verbo que entra**, no a la **respuesta** que lo

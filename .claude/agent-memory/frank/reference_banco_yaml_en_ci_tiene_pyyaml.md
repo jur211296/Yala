@@ -3,6 +3,8 @@ name: banco-yaml-en-ci-tiene-pyyaml
 description: Un banco de qa/scripts que lee YAML pasa en la Mac (sin PyYAML, cae a Ruby) y cae en el CI (ubuntu trae PyYAML); se prueba con un venv
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Banco con YAML: el CI tiene PyYAML"
 ---
 
 En la Mini y la Max no hay PyYAML: los scripts que leen YAML caen a `ruby -ryaml`. El runner ubuntu del CI

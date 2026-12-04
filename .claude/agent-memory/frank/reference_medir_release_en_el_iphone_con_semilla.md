@@ -3,6 +3,8 @@ name: medir-release-en-el-iphone-con-semilla
 description: Cómo medir con Instruments en el iPhone 14 una build optimizada con la semilla de diez años sin tocar los datos reales de Yala Dev, y qué falla por el camino (xctrace, simbolización, capturas)
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir Release en el iPhone con semilla"
 ---
 
 Medido el 2026-11-11 (lote de Estadísticas con diez años, Mini, iPhone 14 por cable, iOS 27.2):

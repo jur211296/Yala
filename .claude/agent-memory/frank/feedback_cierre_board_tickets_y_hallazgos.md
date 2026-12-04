@@ -3,7 +3,13 @@ name: cierre-board-tickets-y-hallazgos
 description: Mandato de Jürgen (2026-09-06) para TODO cierre — docs/TICKETS.md al día con el disco, y cada bug o decisión que salga de camino lleva ticket propio; el hallazgo se BUSCA antes de escribirlo, que ya dupliqué uno.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El cierre incluye TICKETS.md y ticket por hallazgo"
 ---
+
+**Desde el 2026-12-04 la mitad del índice se cumple sola:** `docs/TICKETS-INDEX.md` se genera desde
+`tickets/` (ignorado por git) y no se edita; mover o crear el archivo del ticket ES ponerlo al día. Lo que
+sigue siendo mío es el ticket por hallazgo.
 
 **En `/cerrar-total` —y en todo cierre— el board no basta: `docs/TICKETS.md` tiene que quedar al día,
 con el índice cuadrando con el disco y los conteos correctos. Y todo bug o decisión que aparezca de

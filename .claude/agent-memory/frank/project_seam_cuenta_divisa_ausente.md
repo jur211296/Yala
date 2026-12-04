@@ -3,6 +3,8 @@ name: seam-cuenta-divisa-ausente
 description: PR #114 — el seam `-uitest-seed-foreign-account <ISO>` que desbloquea la familia FX en simulador; qué tickets salen enteros, cuáles a medias y qué seam falta para los dos que siguen parados.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "seam-cuenta-divisa-ausente"
 ---
 
 **Desde el 2026-09-09 se puede sembrar una cuenta en una divisa fuera de la fila de tasas sin tocar

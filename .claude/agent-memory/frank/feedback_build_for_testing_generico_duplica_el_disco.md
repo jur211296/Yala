@@ -3,6 +3,8 @@ name: build-for-testing-generico-duplica-el-disco
 description: build-for-testing con destination generic compila también x86_64 y casi llena la Mini; usa el id del simulador.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "build-for-testing genérico duplica el disco"
 ---
 
 El 18-nov (asistente de «Nuevo pago planificado», Mini) un `xcodebuild … -destination 'generic/platform=iOS Simulator'

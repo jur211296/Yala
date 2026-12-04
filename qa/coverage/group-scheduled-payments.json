@@ -1,0 +1,20 @@
+{
+  "area": "group-scheduled-payments",
+  "codeGlobs": [
+    "Yala/App/Logic/SplitConfigCodec.swift",
+    "Yala/App/Logic/GroupScheduledPaymentGate.swift",
+    "Yala/Models/ScheduledPayment+SplitCSVMirror.swift",
+    "Yala/App/Services/ScheduledPaymentDraftService.swift",
+    "Yala/App/Logic/GroupScheduledExpenseTemplateLogic.swift"
+  ],
+  "scenarioIDs": [
+    "F-GSP-01",
+    "F-GSP-02",
+    "F-GSP-03",
+    "F-GSP-04"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-10-08 (`wire-decoder-accepts-non-finite-money`): `SplitConfigCodec.decodeValues` descarta un valor no finito (`uuid:nan`) que baje del servidor en `split_values_raw`. unit:YalaTests/SplitConfigCodecTests. — device-qa + unit:YalaTests/ScheduledPaymentGroupSaveTests (savePayment grupo mi-parte/total + createDraft gate) | 2026-09-05, tras review adversarial del mismo cambio: la alineación de identidad NO es mecánica y tres consumidores necesitaron guard propio. (1) `ScheduledPaymentDraftService` pasa un `pendingApproval` como AUSENTE: el gate solo distingue existe/activo y su rama no-activa es `.pause`, que escribe `payment.isActive = false` sin que nadie lo re-encienda ⇒ resolver la identidad le habría APAGADO el pago recurrente a quien espera aprobación. (2) `updateCurrentUserDisplayName` usa la variante PLURAL nueva (`resolveAllCurrentUserMembers`): pregunta «¿cuáles son mis filas?», y el singular colapsa a una por zona ⇒ el gemelo de una zona migrada se quedaba con el nombre viejo para siempre. (3) Los prefill/Set resuelven SOBRE LOS ACTIVOS en vez de resolver-y-filtrar: con dos filas mías y la más antigua inactiva, lo segundo devuelve la inactiva. El guard removed-self de `AppBootstrapper` se DESALINEÓ a propósito (su pregunta es por fila y errar borra el grupo); queda en tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md. Red: unit:YalaTests/GroupJoinerConsumerBehaviourTests (4 tests de COMPORTAMIENTO — el escáner solo probaba que el cambio se aplicó, no lo que hace). | 2026-10-08 (`inbox-dismiss-x-does-not-delete-the-draft-for-good`): descartar (x, swipe, lote, papelera) el borrador de un pago programado salta la ocurrencia que retiene en los tres orígenes y archiva sus gemelos de otro dispositivo; volver a pendientes deshace el salto; aprobar una ocurrencia ya dejada atrás no avanza dos veces. unit:YalaTests/InboxDismissScheduledDraftTests,YalaTests/ScheduledDraftOccurrenceLogicTests,YalaTests/CloudSync/InboxDismissScheduledDraftCloudTests (dos dispositivos por el wire de la nube) — rojo en 2.1. Device-QA de dos iPhone en tickets/qa/inbox-dismiss-x-does-not-delete-the-draft-for-good.md. | 2026-10-10 (`shared-scheduled-expense-shows-twice-in-inbox`): aprobar un gasto compartido planificado desde la Bandeja dejaba OTRO borrador del mismo gasto pidiendo la categoría: la plantilla del formulario de grupo no llevaba la del pago. `GroupExpensePrefillTemplate.subcategory` (sin default) la lleva desde el pago (`GroupScheduledExpenseTemplateLogic`) y desde el borrador convertido, y `applyTemplate` la elige; `processDuePayments` barre los «elige categoría» que ya existen. unit:YalaTests/GroupScheduledExpenseSingleDraftTests (rojo en 2.1),YalaTests/DraftToGroupExpenseTemplateLogicTests. Device-QA en tickets/qa/shared-scheduled-expense-shows-twice-in-inbox.md. | 2026-10-27 (encargo S11e): la vuelta de «Solo grupos» salta sin borrador lo que venció durante la pausa (avanza `nextDueDate`, sin marcar fechas saltadas). unit:YalaTests/UsageModePausedPaymentsTests.",
+  "owner": "",
+  "lastVerified": "2026-10-27"
+}

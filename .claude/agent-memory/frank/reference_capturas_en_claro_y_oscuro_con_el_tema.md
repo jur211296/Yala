@@ -3,6 +3,8 @@ name: reference-capturas-en-claro-y-oscuro-con-el-tema
 description: Para capturas claro/oscuro de Yala, `simctl ui appearance` no sirve (el tema de fábrica fuerza oscuro); se fija `userTheme` con defaults write antes de lanzar
 metadata:
   type: reference
+  indice: entorno
+  titulo: "reference-capturas-en-claro-y-oscuro-con-el-tema"
 ---
 
 `xcrun simctl ui <udid> appearance light` no cambia nada en Yala: el tema de fábrica (Liquid Glass) fuerza su

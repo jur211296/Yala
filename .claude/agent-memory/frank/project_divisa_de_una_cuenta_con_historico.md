@@ -3,6 +3,8 @@ name: divisa-de-una-cuenta-con-historico
 description: PR #118 — cambiar la divisa de una cuenta ya no deja el histórico atrás; la review cazó SEIS defectos del arreglo y deja 5 tickets. Falta device-QA (sí simulable, pero el selector no acepta taps sintéticos).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "divisa-de-una-cuenta-con-historico"
 ---
 
 **Cambiar la divisa de una cuenta con movimientos ya no desempareja su histórico** (PR #118,

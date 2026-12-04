@@ -3,6 +3,8 @@ name: reportes-por-la-barra-en-capturas
 description: En capturas con XCUITest en el SE o con letra de accesibilidad, Reportes no se alcanza por «Más»; ponlo en la barra con -tabBarConfiguration y toca report_chip_<id>
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Reportes por la barra en capturas"
 ---
 
 `app.openReport(id)` pasa por la tarjeta de «Más», y en el SE o con texto de accesibilidad esa tarjeta no entra en el

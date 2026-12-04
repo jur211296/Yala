@@ -3,6 +3,8 @@ name: capturar-la-web-de-yala-en-local
 description: Cómo sacar capturas por sección de yala-app.pe (Web/) sin tocar Web/: copia en el scratchpad, astro dev y playwright-core con el Chromium de la caché; trampas medidas el 4-dic-2026.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturar la web de Yala en local"
 ---
 
 Para capturar `Web/` sin ensuciarla: `rsync` de `Web/` al scratchpad (sin `node_modules` ni `Screenshots`), `npm ci` y

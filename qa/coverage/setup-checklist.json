@@ -1,0 +1,15 @@
+{
+  "area": "setup-checklist",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/SetupChecklistCard.swift",
+    "Yala/App/Views/Panel/SetupStepRow.swift"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-ONB-04"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-11-29 (robustez de avisos y correo): en pantalla baja (iPhone SE) y texto normal, la oferta del mes gratis va tras el título de la tarjeta final y su botón se ve sin bajar. unit:YalaTests/RobustezAvisosYCorreo/OfertaFinalEnPantallaBajaTests + xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (SE por UDID y 17 Pro). | device-qa | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR. | 2026-11-13 (E14): «Ver los 7 pasos» abre grande y sus pasos sin hacer se abren tocándolos. unit:YalaTests/SetupStepsListTests. | 2026-11-20 (opción B de Jürgen en los cuatro temas de las maquetas de Primeros pasos): paso 7 como historias con ejemplo y beneficio (sin avance solo, «Enséñame cómo», terminar al pasar la última, la ✕ conserva la historia); sin la hoja «Ver los 7 pasos»: segmentos y fila de pasos en el mazo (hecho / para después / ahora / pendiente); sin tour de Ajustes ni tour Pro, «Pruébalo ahora» en «¡Listo! Tienes Pro»; oferta del mes de Pro al terminar el paso 2, con el botón de empezar solo y fijo abajo. unit:YalaTests/PrimerosPasosPaso7/PrimerosPasosPaso7Tests · xcuitest:YalaUITests/PrimerosPasosPaso7/PrimerosPasosPaso7UITests#test_step2_finishedByItsTutorial_offersTheMonthOfPro · xcuitest:YalaUITests/Flows/Bienvenida23FinalUITests (paso 7 y oferta) · xcuitest:YalaUITests/Flows/Bienvenida23BaseUITests#test_stepsList_opensAStepThatIsNotTheNextOne. | 2026-11-25 (lote «cada paso cuenta bien», observación del iPhone 14): «Solo gastos» se hace de cero (sin cuenta creada sola, paso 1 sin hacer, sin la línea «Tus gastos van a…»); llegar a «Terminar» en las historias del paso 7 deja el paso hecho; «Ahora no» tras la intro de Grupos deja el paso 5 hecho y el aviso «ya lo conoces» es neutro; la guía del primer registro cuenta cuentas visibles (una de dos monedas es una). unit:YalaTests/PrimerosPasosCuentaBien/PrimerosPasosCuentaBienTests · xcuitest:YalaUITests/PrimerosPasosCuentaBien/PrimerosPasosCuentaBienUITests",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

@@ -3,6 +3,8 @@ name: el-dueno-se-fecha-no-se-recuerda
 description: Atribuir algo escrito en el pasado exige un registro FECHADO de quién estaba, no «el último que vi»; y una red de rescate posterior no puede tocar lo que la regla dejó sin decidir a propósito.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El dueño se FECHA, no se recuerda"
 ---
 
 Cuando haya que decidir **de quién es algo que se escribió antes de procesarlo** (History drenado tarde, colas, eventos

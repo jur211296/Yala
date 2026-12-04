@@ -1,0 +1,19 @@
+#!/bin/bash
+# Regenera los índices generados e ignorados (hoy `docs/TICKETS-INDEX.md`) después de cada pull, merge,
+# checkout o rebase. Lo llaman `post-merge`, `post-checkout` y `post-rewrite` (2026-12-04).
+#
+# Por qué un hook: el índice de tickets ya no se commitea, se genera desde `tickets/`. Un `git pull` que
+# trae tickets nuevos o movidos dejaría en disco un índice viejo, y una sesión lo leería creyéndolo cierto.
+#
+# Usa el script común de la flota (`~/.claude/scripts/indices_al_dia.py`) si está; si no (otra máquina, un
+# clon en la nube), el generador del propio árbol. Si el árbol no trae ninguno (2.4 y 1.0 hasta su merge de
+# 2.3.1), no hace nada. NUNCA hace fallar el comando de git: un índice viejo se arregla, un pull roto no.
+raiz="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
+[ -f "$raiz/scripts/indices/generar.py" ] || exit 0
+comun="$HOME/.claude/scripts/indices_al_dia.py"
+if [ -f "$comun" ]; then
+  python3 "$comun" regenerar --repo "$raiz" --callado >/dev/null 2>&1 || true
+else
+  python3 "$raiz/scripts/indices/generar.py" escribir --solo-ignorados --repo "$raiz" >/dev/null 2>&1 || true
+fi
+exit 0

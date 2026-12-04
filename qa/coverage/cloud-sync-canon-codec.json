@@ -1,0 +1,12 @@
+{
+  "area": "cloud-sync-canon-codec",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/Canonc1Codec.swift",
+    "Yala/Services/CloudSync/CanonValue.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/CloudSync/Canonc1CodecTests + unit:YalaTests/CloudSync/Canonc1GoldenVectorTests (oráculo golden_vectors.json raíz — gate CI cross-lenguaje c1, incl. vectores groupedColumns de DIFERIDOS #25: uuid[] vacía en grupo → [] explícito) — pure-logic DARK + invariante blob rates dos-caras (2026-07-18, bug FX device): blob_rateStringsPostPull_projectIdenticalToNativeDoubles pinnea que la cara post-pull del blob (strings escala-8) proyecta byte-idéntico a la nativa (doubles) — es lo que hace Merkle-safe el decode tolerante de ExchangeRate.decodedRates sin normalizar el blob en el apply",
+  "owner": "",
+  "lastVerified": "2026-07-18"
+}

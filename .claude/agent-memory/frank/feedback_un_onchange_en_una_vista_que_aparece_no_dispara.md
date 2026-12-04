@@ -3,6 +3,8 @@ name: un-onchange-en-una-vista-que-aparece-no-dispara
 description: Un onChange colgado del hilo del chat no corre con el primer mensaje: el hilo aparece en ese instante. Va en la raíz.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un onChange en una vista que aparece no dispara"
 ---
 
 Lo que reaccione al PRIMER cambio de algo va en una vista que ya estaba montada, no en la que aparece con ese cambio.

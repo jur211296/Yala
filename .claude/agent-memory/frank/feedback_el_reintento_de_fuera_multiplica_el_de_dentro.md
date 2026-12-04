@@ -3,6 +3,8 @@ name: el-reintento-de-fuera-multiplica-el-de-dentro
 description: Metí el token que no llega en el reintento corto del cliente sin mirar que el SDK ya reintenta la renovación dos veces — el coste que escribí en el Paso 0 era falso por 3x, y el reintento además tapaba el mutante del orden del testigo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El reintento de fuera multiplica el de dentro"
 ---
 
 **Antes de meter una operación en un reintento, cuenta los reintentos que ya hace la capa de dentro, y escribe el coste

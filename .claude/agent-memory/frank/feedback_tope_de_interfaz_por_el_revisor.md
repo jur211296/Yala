@@ -3,6 +3,8 @@ name: tope-de-interfaz-por-el-revisor
 description: Si el revisor con checklist pide pruebas de interfaz que pasan del tope de 30 min del encargo, Jürgen las quiere corridas (2-dic-2026)
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El revisor pide más interfaz que el tope"
 ---
 
 Cuando el gate ya llena el tope de 30 min de interfaz del encargo y el revisor con checklist pide clases extra (lote L07:

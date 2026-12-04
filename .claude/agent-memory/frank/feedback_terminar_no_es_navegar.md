@@ -3,6 +3,8 @@ name: terminar-no-es-navegar
 description: «Un borrado consumado termina su trabajo» cubre lo DURABLE; la navegación tras una .task cancelada sale en nombre de una pantalla ya desmontada
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Terminar no es navegar"
 ---
 
 Al quitar un `guard !Task.isCancelled` tras un efecto consumado, **separo lo durable (desarmes, preferencias,

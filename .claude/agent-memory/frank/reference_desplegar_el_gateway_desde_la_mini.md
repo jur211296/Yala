@@ -3,6 +3,8 @@ name: reference-desplegar-el-gateway-desde-la-mini
 description: Cómo desplegar el gateway sin subir de rebote lo que no toca: wrangler limpio en /tmp de la Mini, base = lo que ya corre (verificado byte a byte) + solo tu parche
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Desplegar el gateway desde la Mini"
 ---
 
 Medido el 2026-11-14 (lote 1 de bugs de entrada, gateway en paralelo).

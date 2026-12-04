@@ -3,6 +3,8 @@ name: contenedores-del-simulador-tambien-hacen-cola
 description: Borrar o escribir ficheros en los contenedores del simulador (Preferences, tmp, App Group) también espera turno con sim-lock, no solo el xcodebuild
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Los contenedores del simulador también hacen cola"
 ---
 
 No toques el simulador NI SUS CONTENEDORES mientras otra sesión lo esté usando: espera tu turno.

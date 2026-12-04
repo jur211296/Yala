@@ -3,6 +3,8 @@ name: antes-con-un-xcuitest-de-capturas
 description: Para el antes/después de varias pantallas, un XCUITest de capturas escrito ANTES de tocar la app, corrido en la base y luego endurecido como pin
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Antes/después con un XCUITest de capturas"
 ---
 
 Cuando un encargo pide capturas de antes y después de muchos puntos de un flujo, conducir el simulador a mano con `axe` o

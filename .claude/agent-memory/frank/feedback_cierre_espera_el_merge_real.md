@@ -3,6 +3,8 @@ name: cierre-espera-el-merge-real
 description: Desde el 19-nov, el auto-merge se deja en cola pero la sesión no cierra hasta ver su PR MERGED en 2.3; conflictos y CI rojo los arregla ella
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Cierre espera el merge real"
 ---
 
 Regla de Jürgen (2026-11-19, 12:55): deja `gh pr merge --auto --merge` activado, pero **no cierres hasta ver el PR

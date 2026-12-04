@@ -3,6 +3,8 @@ name: chat-tasa-del-borrador
 description: PR #99 — el chat ya guarda la tasa que usó; falta device-QA y NO es simulable. Deja cuatro tickets, uno high (el chat pierde el signo del gasto y el saldo sube).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "chat-tasa-del-borrador"
 ---
 
 **El chat ya guarda la tasa que usó al convertir, no un 1,00 plantado.** PR #99, ticket

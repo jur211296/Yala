@@ -53,7 +53,7 @@ te avisa. Por eso el `/qa` **pide turno y lo sostiene** toda la tanda:
 
 ## Flujo por ticket
 
-1. **Lee el ticket** en `tickets/qa/*.md` (índice: `docs/TICKETS.md`). Su sección de qa-notes o el guion de pasos dice qué reproducir. Si no hay guion, dedúcelo del commit que lo cerró.
+1. **Lee el ticket** en `tickets/qa/*.md` (índice generado: `docs/TICKETS-INDEX.md`). Su sección de qa-notes o el guion de pasos dice qué reproducir. Si no hay guion, dedúcelo del commit que lo cerró.
 2. **Prepara el estado**: `build_run_sim` con los launch args que haga falta (`-uitest-seed grupos`, `-uitest-skip-onboarding`, …; el catálogo vive en `UITestHooks`).
 3. **Reproduce y captura.** Screenshot en cada paso que demuestre algo, no en cada tap.
 4. **Veredicto PASS o FAIL**, con lo que viste — no con lo que esperabas ver.
@@ -73,9 +73,9 @@ cp <screenshot> "tickets/qa/qa-<feature>-$(date +%Y%m%d-%H%M%S).png"
 
 **No declares PASS si no lo viste en pantalla.** No cierres un ticket por inferencia.
 
-Añade o actualiza la sección `## QA Visual` del ticket con fecha, veredicto, pasos y las capturas enlazadas. Actualiza `docs/TICKETS.md` si moviste el archivo.
+Añade o actualiza la sección `## QA Visual` del ticket con fecha, veredicto, pasos y las capturas enlazadas. Mover el archivo basta: el índice se regenera solo.
 
-Si el área tiene entrada en `qa/coverage-index.json`, actualiza su `lastVerified` y corre `bash qa/validate-coverage.sh`.
+Si el área tiene archivo en `qa/coverage/<area>.json`, actualiza su `lastVerified` y corre `bash qa/validate-coverage.sh`.
 
 ## Cierre del lote
 

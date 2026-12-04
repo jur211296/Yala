@@ -3,6 +3,8 @@ name: video-de-un-xcuitest-en-verde
 description: Un XCUITest en verde no deja vídeo en el .xcresult; para el «después» de un PR se graba el simulador con simctl io recordVideo alrededor de la corrida
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Vídeo de un XCUITest en verde"
 ---
 
 El `.xcresult` solo guarda la grabación de pantalla de los casos que FALLAN: el «antes» de un bug sale gratis del rojo

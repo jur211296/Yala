@@ -3,6 +3,8 @@ name: el-paso-5-no-va-en-paralelo-con-el-3
 description: gate-ci-checks a la vez que el paso 2 o el 3 sale rojo (sim-lock-test espera turno y agota 300 s, o ve «ocupado»); solo, verde. Repetido el 22-nov
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El paso 5 no va en paralelo con el 2 ni el 3"
 ---
 
 El 2026-11-11 (lote 2.3 · Planificación, un estado) lancé `gate-ci-checks.sh` en segundo plano mientras el paso 3

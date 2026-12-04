@@ -3,6 +3,8 @@ name: la-nota-de-la-card-manda-sobre-su-hecha-cuando
 description: Cuando la nota de Jürgen en una card contradice su «hecha cuando» (escrito antes por Tim), manda la nota y el encargo que la sigue
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La nota de la card manda sobre su «hecha cuando»"
 ---
 
 Si el «hecha cuando» de una card y la nota de Jürgen dicen cosas distintas, se sigue la nota (y el encargo, que suele

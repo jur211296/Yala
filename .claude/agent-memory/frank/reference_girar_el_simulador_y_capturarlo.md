@@ -3,6 +3,8 @@ name: girar-el-simulador-y-capturarlo
 description: Cómo sacar una captura del simulador girado en la Max (sin app Simulator, Device MCP atado al iPhone): XCUITest con XCUIScreen.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Girar el simulador y capturarlo"
 ---
 
 Medido el 2026-11-17 en la Max (iOS 27.2, Device MCP gratis):

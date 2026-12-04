@@ -3,6 +3,8 @@ name: project_apply_no_pisa_sin_salvaguardas
 description: PR del 22-sep (apply-overwrites-…): en el apply «no pude leer» ya no es «no hay nada»; tres residuales con ticket.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "project_apply_no_pisa_sin_salvaguardas"
 ---
 
 Cerrado sin device-QA. Lo que queda abierto y por qué no entró:

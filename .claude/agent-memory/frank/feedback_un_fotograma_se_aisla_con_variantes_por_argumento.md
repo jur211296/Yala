@@ -3,6 +3,8 @@ name: un-fotograma-se-aisla-con-variantes-por-argumento
 description: Para un salto de 2-20 fotogramas, un solo build con variantes por `-zzVn YES` y un medidor de desplazamiento sobre el vídeo; razonar fallaba
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un fotograma se aísla con variantes por argumento"
 ---
 
 Un salto visual de pocos fotogramas (el «44 pt» de la primera entrada a Grupos, 2026-11-02) no se aísla razonando: las
