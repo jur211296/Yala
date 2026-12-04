@@ -634,15 +634,27 @@ struct ChatGuidedGroupFlowCard: View {
             }
             .background(RoundedRectangle(cornerRadius: DS.Radius.lg).fill(theme.card))
             .disabled(isBusy)
-            if state.kind == .groupOpeningBalance,
-               case let replaced = ChatGuidedCreator.openingBalancesToReplace(answers, context: modelContext),
-               !replaced.isEmpty {
-                Label(G.debtReplaces(replaced.map { money($0.amount, code: $0.currencyCode) }.joined(separator: "; ")),
-                      systemImage: "arrow.triangle.2.circlepath")
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("chat_guided_debt_replaces")
+            if state.kind == .groupOpeningBalance {
+                // «No se pudo mirar» no es «nada que reemplazar» (h-ade830b1a8): enseña el texto del formulario para ese
+                // error, y el guardado vuelve a mirar y no sigue si falla (`createOpeningBalance`).
+                switch ChatGuidedCreator.openingBalanceReplaceLookup(answers, context: modelContext) {
+                case .nothing:
+                    EmptyView()
+                case .replaces(let replaced):
+                    Label(G.debtReplaces(replaced.map { money($0.amount, code: $0.currencyCode) }
+                        .joined(separator: "; ")),
+                          systemImage: "arrow.triangle.2.circlepath")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("chat_guided_debt_replaces")
+                case .failed(let message):
+                    Text(message)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(Color.overBudgetText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("chat_guided_debt_replace_unreadable")
+                }
             }
             YalaPrimaryButton(createTitle) { create() }
                 .disabled(data == nil || isBusy || !ChatGuidedEngine.canCreate(state))
