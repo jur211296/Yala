@@ -140,3 +140,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de conducir el simulador o
 - [El «antes» por XCUITest si axe no toca](reference_antes_por_xcuitest_cuando_axe_no_toca.md) — axe no abría Nuevo registro en el SE; caso con YALA_CAPTURE antes de editar.
 - [capturas/ está versionada](feedback_capturas_del_repo_estan_versionadas.md) — trae antes.png de otras sesiones: nada de rm con comodín ni pisar nombres.
 - [Chips de Estadísticas: ref y simctl](feedback_chips_de_estadisticas_por_ref_y_captura_por_simctl.md) — axe no cambió de chip; ref de snapshot_ui sí; la captura de MCP salió vieja.
+- [Capturar la web de Yala en local](reference_capturar_la_web_de_yala_en_local.md) — copia en scratchpad + astro dev + playwright-core; barra dev, cabecera fija y lazy.

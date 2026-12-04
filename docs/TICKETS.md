@@ -306,6 +306,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-16-bugs-barrido-final-2-3-app | done | tickets/done/2026-11-16-bugs-barrido-final-2-3-app.md |
 | 2026-11-16-competencia-prestamos-ia | done | tickets/done/2026-11-16-competencia-prestamos-ia.md |
 |---|---|---|
+| 2026-12-04-web-renovacion-propuestas | done | tickets/done/2026-12-04-web-renovacion-propuestas.md |
 | 2026-11-15-registros-filtros-rapidos | done | tickets/done/2026-11-15-registros-filtros-rapidos.md |
 | 2026-11-16-web-app-lote-1-base-visual | done | tickets/done/2026-11-16-web-app-lote-1-base-visual.md |
 | 2026-11-16-web-app-lote-2-iconos-categoria | done | tickets/done/2026-11-16-web-app-lote-2-iconos-categoria.md |
@@ -313,6 +314,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-11-16-web-app-lote-4-panel-registros | done | tickets/done/2026-11-16-web-app-lote-4-panel-registros.md |
 | 2026-11-16-web-app-lote-5-resto-pantallas | done | tickets/done/2026-11-16-web-app-lote-5-resto-pantallas.md |
 | 2026-11-16-web-app-lote-6-entrar | done | tickets/done/2026-11-16-web-app-lote-6-entrar.md |
+| 2026-12-04-web-ayuda-ilegible-en-tema-claro | backlog | tickets/backlog/2026-12-04-web-ayuda-ilegible-en-tema-claro.md |
 | 2026-11-16-web-grupos-por-persona-corta-cifras-en-celular | backlog | tickets/backlog/2026-11-16-web-grupos-por-persona-corta-cifras-en-celular.md |
 | 2026-11-16-web-grupos-nota-lista-dice-usa-tu-iphone | backlog | tickets/backlog/2026-11-16-web-grupos-nota-lista-dice-usa-tu-iphone.md |
 | 2026-11-16-web-gasto-de-grupo-en-el-total-del-dia | backlog | tickets/backlog/2026-11-16-web-gasto-de-grupo-en-el-total-del-dia.md |
