@@ -3,6 +3,8 @@ name: el-copy-que-promete-se-recorre
 description: Un copy que manda a un sitio («en Perfil puedes exportar tus datos») es una promesa verificable — recorre el camino ENTERO hasta el gate de plan antes de escribirlo, o descubres un paywall en el peor momento
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El copy que promete una acción se recorre"
 ---
 
 **Cuando un copy ofrece una acción, recorre el camino hasta el final antes de escribirlo: que la

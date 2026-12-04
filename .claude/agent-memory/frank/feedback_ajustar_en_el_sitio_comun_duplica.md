@@ -3,6 +3,8 @@ name: feedback-ajustar-en-el-sitio-comun-duplica
 description: Si dos productores desembocan en una función común y solo uno necesita el ajuste, ajustar en la común lo duplica en el otro.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Ajustar en el sitio común duplica"
 ---
 
 Un ajuste que solo le falta a UNO de los productores va en ese productor, no en el sitio común por el que pasan los dos.

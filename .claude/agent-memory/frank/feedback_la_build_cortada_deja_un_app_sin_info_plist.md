@@ -3,6 +3,8 @@ name: la-build-cortada-deja-un-app-sin-info-plist
 description: Cortar una build-for-testing en cuanto «el app ya compiló» deja un .app sin Info.plist que simctl no instala; el «antes» sale de restaurar los ficheros y recompilar incremental
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La build cortada deja un .app sin Info.plist"
 ---
 
 Matar el `xcodebuild build-for-testing` del «antes» cuando ya iba por los tests dejó `Yala.app` sin `Info.plist`

@@ -3,6 +3,8 @@ name: solo-gastos-a-mano-contamina-la-suite-unit
 description: Conducir el simulador a mano con -uitest-expenses-only deja «Solo gastos» guardado y la suite YalaTests entera da 18 rojos de ingresos; un arranque -uitest-reset antes de los unit lo cura.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "«Solo gastos» a mano contamina la suite unit"
 ---
 
 **Si conduje Yala Dev a mano con `-uitest-expenses-only` (capturas, QA), antes de la suite unit lanzo una vez

@@ -3,6 +3,8 @@ name: el-contains-deja-sitio-a-una-sentencia-antepuesta
 description: Un source-scan que fija un cuerpo con `contains` sueltos deja vivos los mutantes que AÑADEN una sentencia delante; el 22-sep tres reabrían el ticket con todos los literales presentes y el orden correcto.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El `contains` deja sitio a una sentencia ANTEPUESTA"
 ---
 
 **Cuando el source-scan es la única red posible, fija el CUERPO ENTERO normalizado —lista de

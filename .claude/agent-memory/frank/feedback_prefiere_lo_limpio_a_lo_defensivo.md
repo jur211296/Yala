@@ -3,6 +3,8 @@ name: prefiere-lo-limpio-a-lo-defensivo
 description: Ante un mecanismo que falla, Jürgen retira y sustituye antes que apuntalar; la opción "cinturón y tirantes" la descarta aunque venga recomendada
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Prefiere lo limpio a lo defensivo"
 ---
 
 **Cuando algo no funciona, prefiere quitarlo y poner otra cosa, no envolverlo en salvaguardas.**

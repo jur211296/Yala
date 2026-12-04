@@ -3,6 +3,8 @@ name: una-carrera-se-prueba-con-el-ultimo-escritor
 description: Antes de arreglar una «carrera» entre lecturas async, demuestra con el código VIEJO que el último escritor puede leer el dato malo; si su lectura y su escritura van en el mismo tramo síncrono, no hay carrera y la causa es el dato.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Una carrera se prueba con el último escritor"
 ---
 
 Antes de diseñar el arreglo de una carrera entre lecturas asíncronas, recorre con el código VIEJO quién escribe el

@@ -3,6 +3,8 @@ name: la-poblacion-de-un-bug-se-mide-antes-de-arreglarlo
 description: "Antes de cerrar un hueco en código, mide a cuánta gente alcanza — hay CUATRO fuentes en este repo y las cuatro son baratas; el 14-sep la respuesta fue cero y el arreglo habría tenido coste real contra beneficio nulo"
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "la-poblacion-de-un-bug-se-mide-antes-de-arreglarlo"
 ---
 
 **Antes de escribir el arreglo de un hueco, mide su POBLACIÓN.** En este repo hay cuatro fuentes

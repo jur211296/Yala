@@ -1,0 +1,13 @@
+{
+  "area": "new-record-description-suggestions",
+  "codeGlobs": [
+    "Yala/App/Logic/DescriptionSuggestionLogic.swift"
+  ],
+  "scenarioIDs": [
+    "P23-SUGERENCIAS-01"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Flows/ProductividadLote23UITests#test_newRecord_typingSuggestsPreviousDescriptions_andTappingFillsTheExactText + unit:YalaTests/DescriptionSuggestionLogicTests | 2026-11-06 (card y6du): hasta 5 descripciones anteriores del mismo lado bajo el campo de Nuevo registro; tocar una pone el texto exacto. Bandeja y Nuevo gasto de Grupos fuera. | 2026-11-20 (ajuste 4 de la hoja B1): elegir una sugerencia pone también la cuenta, la subcategoría y las etiquetas en las que coinciden los registros anteriores, sin pisar lo elegido a mano. unit:YalaTests/NuevoRegistroB1/DescriptionAutofillViewModelTests + NuevoRegistroB1LogicTests.",
+  "owner": "frank",
+  "lastVerified": "2026-11-20"
+}

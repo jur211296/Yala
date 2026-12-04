@@ -3,6 +3,8 @@ name: la-puerta-de-la-unidad-no-cubre-sus-peticiones
 description: Una puerta «antes de cada página» no cubre los trozos de red DENTRO de la página; la app congelada entre dos trozos se salta la puerta.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La puerta de la unidad no cubre sus peticiones"
 ---
 
 Puse la puerta del lease «antes de CADA página, no de cada pasada» y lo escribí como cerrado. La review lo tumbó: una

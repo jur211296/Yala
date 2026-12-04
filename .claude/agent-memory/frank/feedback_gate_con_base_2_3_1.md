@@ -3,6 +3,8 @@ name: gate-con-base-2-3-1
 description: En un lote de 2.3.1 el selector del revisor y el de interfaz comparan contra origin/2.3 por defecto y meten PR ajenos; pasar --base origin/2.3.1
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Gate con base 2.3.1"
 ---
 
 En una rama que nace de `origin/2.3.1` (o `2.4`), `checklist-elegir.py` e `interfaz-de-lo-tocado.py` calculan el diff

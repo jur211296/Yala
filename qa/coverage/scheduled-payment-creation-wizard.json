@@ -1,0 +1,16 @@
+{
+  "area": "scheduled-payment-creation-wizard",
+  "codeGlobs": [
+    "Yala/App/Views/Planning/AsistentePagoPlanificado/**",
+    "Yala/App/Views/Planning/ScheduledPaymentsView.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentEditorView.swift"
+  ],
+  "scenarioIDs": [
+    "F-SCH-01",
+    "F-SCH-02"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/AsistentePagoPlanificadoUITests + xcuitest:YalaUITests/AsistentePagoCompartido/AsistentePagoCompartidoUITests + unit:YalaTests/AsistentePagoCompartido/AsistentePagoCompartidoTests | 2026-11-18 (encargo del 17-nov): «Nuevo pago planificado» abre el asistente por pasos; recorrido completo hasta crear, «Usar formulario» con lo respondido y sin nada, cerrar con respuestas pregunta (también el formulario abierto desde el asistente), Atrás y volver al resumen. Editar y crear desde un registro siguen en el formulario. unit:YalaTests/AsistentePagoPlanificado/AsistentePagoPlanificadoTests (reglas, lo sugerido, paso al formulario, estado, textos en 16 idiomas). | 2026-11-21 (encargo «pago planificado compartido completo»): con algún grupo en el que sigues activo, el asistente pregunta «¿Es un gasto compartido?» (No, solo mío / un botón por grupo) y, con grupo, «¿Cómo lo dividen?» (moneda y división con el selector del formulario, la del grupo ya puesta); «¿Algo más?» (cuenta, descripción, etiquetas, fecha de fin, activo) siempre, con todo por defecto. El resumen enseña lo compartido y lo avanzado y cada fila lleva a su pregunta. Guarda `AsistentePagoPlanificadoCreador` (tu parte en `amount`, el total en `splitTotalAmount`). En el formulario, «¿Es un gasto compartido?» va en su propia caja con Grupo, Moneda y División debajo; al guardar con algo pendiente, la fila se tiñe y una línea dice qué falta. El selector de grupo ya no ofrece grupos de los que saliste. AsistentePagoCompartidoCreacionTests recorre la Bandeja: monto real de un estimado, reparto que suma el total y lo neto en tus registros igual a tu parte.",
+  "owner": "",
+  "lastVerified": "2026-11-21"
+}

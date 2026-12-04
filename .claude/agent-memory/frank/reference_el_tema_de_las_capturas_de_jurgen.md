@@ -3,6 +3,8 @@ name: el-tema-de-las-capturas-de-jurgen
 description: Para reproducir una captura oscura de Jürgen en el simulador, lanza con -userTheme 2 (Oscuro); el de fábrica no da lo mismo
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "El tema de las capturas de Jürgen"
 ---
 
 Medido el 2026-11-26 (detalle de gasto de grupo «plano» en grande): con el tema de fábrica (Liquid Glass, sin

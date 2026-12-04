@@ -3,6 +3,8 @@ name: fx-escrituras-a-mano
 description: PR #94 — las escrituras a mano del monto convertido ya no sellan una tasa aproximada; eran 14 y no 10, falta device-QA que NO es simulable, y quedan dos hallazgos con ticket propio.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "fx-escrituras-a-mano"
 ---
 
 **`fx-manual-writes-seal-approximate-as-final` está cerrado en código: PR #94, ticket en

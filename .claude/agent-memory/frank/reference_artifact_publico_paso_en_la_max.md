@@ -3,6 +3,8 @@ name: artifact-publico-paso-en-la-max
 description: El 17-nov en la Max (semi, bypass) pasar un artifact a público con Chrome funcionó entero, con find + clic por ref
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Artifact público: en la Max pasó"
 ---
 
 Contrapunto de [[artifact-publico-lo-frena-el-clasificador]] (16-nov en la Mini, denegado). Medido el 2026-11-17 en la

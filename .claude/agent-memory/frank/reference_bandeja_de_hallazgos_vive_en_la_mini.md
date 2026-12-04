@@ -3,6 +3,8 @@ name: bandeja-de-hallazgos-vive-en-la-mini
 description: hallazgos.py leer en la Max sale vacío; la bandeja real está en la Mini (~/Claude/flota/hallazgos/frank.jsonl)
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Bandeja de hallazgos en la Mini"
 ---
 
 `python3 ~/.claude/scripts/hallazgos.py leer --dueno frank --todos` en la Max dice «la bandeja no tiene hallazgos» porque

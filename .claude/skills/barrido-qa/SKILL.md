@@ -104,7 +104,7 @@ fecha de ayer», y el editor no permite fechas pasadas en un pago nuevo (`minDat
 ## 6. Cierre
 
 1. Tickets cerrados: `git mv tickets/qa/X.md tickets/done/` con la línea
-   «Cerrado en el barrido de QA AAAA-MM-DD: <motivo>». Tickets nuevos de QA, con su guion. `docs/TICKETS.md` al día.
+   «Cerrado en el barrido de QA AAAA-MM-DD: <motivo>». Tickets nuevos de QA, con su guion. (El índice de tickets se regenera solo.)
 2. Cards cerradas: `tablero mover <id> --a done --agente frank`. **`--nota` sustituye la nota entera**: léela antes con
    `tablero ver` y repite lo que había.
 3. Escribe `docs/qa/tanda-qa-jurgen-<versión>.md` con:

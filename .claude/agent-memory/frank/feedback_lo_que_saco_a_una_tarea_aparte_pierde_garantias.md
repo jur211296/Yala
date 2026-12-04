@@ -3,6 +3,8 @@ name: lo-que-saco-a-una-tarea-aparte-pierde-garantias
 description: Mover un `await` a un `Task {}` propio para poder cancelarlo por separado le quita las garantías del contenedor —cancelación heredada e identidad del handle— y las dos se pagan lejos del diff.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Sacar un `await` a una tarea aparte pierde garantías"
 ---
 
 **Cuando saco una espera de su contenedor a una tarea propia, enumero qué le daba el contenedor

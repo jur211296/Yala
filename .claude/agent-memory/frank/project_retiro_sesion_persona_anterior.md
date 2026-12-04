@@ -3,6 +3,8 @@ name: retiro-sesion-persona-anterior
 description: PR #192 (2026-09-17) — un iPhone que cambia de dueño ya no deja abierta la cuenta en la nube de la persona anterior; en qa con 9 pasos en iPhone, y el paso 4 es el que decide si se puede publicar
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "retiro-sesion-persona-anterior"
 ---
 
 `previous-person-cloud-session-survives-fresh-start-and-reinstall`, en `qa`. Cierra la RAÍZ de la familia

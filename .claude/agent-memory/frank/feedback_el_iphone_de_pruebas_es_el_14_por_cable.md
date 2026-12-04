@@ -3,6 +3,8 @@ name: el-iphone-de-pruebas-es-el-14-por-cable
 description: El QA físico va en el iPhone 14 de pruebas; en el iPhone 18 Pro Max personal de Jürgen solo se instala Yala Dev cuando él lo pide (25-nov lo pidió para probar Dev y TestFlight en paralelo).
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El iPhone de pruebas es el 14 por cable"
 ---
 
 El aparato de QA es el **iPhone 14** («iPhone de JURGEN», por cable). El **iPhone 18 Pro Max** («iPhone de

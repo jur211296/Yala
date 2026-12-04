@@ -3,6 +3,8 @@ name: tarjeta-de-grupo-no-se-abre-con-toques-sinteticos
 description: En la lista de Grupos, axe y el tap de XcodeBuildMCP no abren la tarjeta (se pierde o abre el menú contextual); para recorrer Grupos con capturas, XCUITest
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "La tarjeta de grupo no se abre con toques sintéticos"
 ---
 
 En la lista de Grupos, la tarjeta (`group_card`, con `.contextMenu`) **no se abre con toques sintéticos**: el `tap` de

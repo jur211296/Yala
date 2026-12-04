@@ -3,6 +3,8 @@ name: un-crash-arreglado-destapa-el-de-detras
 description: Tras arreglar un crash del iPhone, repite el gesto en el iPhone antes de cerrar — el cierre de sesión en la nube tenía dos crashes en fila y el primero tapaba al segundo.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un crash arreglado destapa el de detrás"
 ---
 
 Un crash arreglado no prueba que el gesto ya no cierre la app: repite el gesto en el aparato y mira `list_crashes`.

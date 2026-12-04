@@ -3,6 +3,8 @@ name: la-build-espera-su-contenido
 description: Subida a TestFlight con PRs que la deben llevar: si el plazo vence por la cola del CI (no por un rojo), se espera el contenido; en nocturno, con tope propio y corte cuando entra lo que pide la tanda
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "La build espera su contenido"
 ---
 
 **Si una build debe llevar un PR y ese PR solo está atascado en la cola del CI, se espera a que entre; no se corta por el plazo del encargo ni se sube sin él.**

@@ -1,0 +1,12 @@
+{
+  "area": "load-times-measurement",
+  "codeGlobs": [
+    "Yala/App/Utilities/LoadTimeMarks.swift",
+    "Yala/Seed/DevSeedCashFlow.swift",
+    "YalaUITests/Flows/LoadTimesUITests.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "manual — medición opt-in: LoadTimesUITests con YALA_PERF=1 (siembra `rendimiento` y recorre 10 pantallas); los arreglos que midió los fijan YalaTests/LoadTimesFixesTests. 2026-10-30, encargo eficiencia-carga-por-vista.",
+  "lastVerified": "2026-10-30"
+}

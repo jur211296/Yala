@@ -1,0 +1,26 @@
+{
+  "area": "adaptive-keyboard-pointer-context-menus",
+  "codeGlobs": [
+    "Yala/App/Commands/**",
+    "Yala/App/Logic/KeyboardCommandLogic.swift",
+    "Yala/App/Views/Records/Components/RecordRowContextMenu.swift",
+    "Yala/App/Views/Records/Components/RecordRowView.swift",
+    "Yala/App/Views/Statistics/RecordsTabView.swift",
+    "Yala/App/Views/Planning/BudgetRowView.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift",
+    "Yala/App/Views/Groups/GroupCardView.swift",
+    "Yala/App/Views/Filters/FilterChipView.swift",
+    "Yala/App/Views/Search/GlobalSearchView.swift",
+    "Yala/App/YalaApp.swift"
+  ],
+  "scenarioIDs": [
+    "F-NAV-ADAPT-KB-01",
+    "F-NAV-ADAPT-KB-02",
+    "F-NAV-ADAPT-KB-03",
+    "F-NAV-ADAPT-KB-04"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/KeyboardShortcutsUITests (⌘N, ⌘F, ⌘4 + ⌘E en YalaLane-Adapt-iPad-Pro-13 por UDID; menú de registro por pulsación larga en iPad y en YalaLane-Adapt-iPhone-ProMax) + unit:YalaTests/KeyboardCommandLogicTests (orden de ⌘1…⌘6, cuándo actúa un atajo, ↑↓, qué ofrece el menú de un registro de grupo, candado Pro al soltar). 2026-09-30 fase 3 (ticket ipad-keyboard-shortcuts-pointer-context-menus-and-drop): atajos en `.commands` (⌘N, ⌘⇧N, ⌘F, ⌘K, ⌘1…⌘6, ⌘,, ⌘E, ⌫, ↑↓) publicados por la ventana con `focusedSceneValue`; menús contextuales en filas de registro (Editar, Duplicar, Cambiar categoría, Eliminar), presupuesto, grupo y tarjeta de cuenta; resaltado del puntero; soltar imagen/PDF de recibo → Nuevo registro por imagen. Resaltado del puntero y soltar desde el Mac: guion de qa en el ticket (el simulador no lo captura bien). | 2026-10-07 (ipad-drop-unreadable-file-fails-silently): soltar algo que no se puede abrir (PDF vacío o protegido, imagen dañada, datos que no llegan) ya no se queda en nada: abre Nuevo registro por imagen en su fallo «No pude abrir este archivo», por el router y con el consentimiento de IA como un recibo legible; no poder guardarlo en PendingImages da el fallo genérico. xcuitest:YalaUITests/ReceiptDropUITests (seam -uitest-receipt-drop, que suelta por el ReceiptDropHandler.handle real: ilegible → fallo y «Otra foto»; legible → lo leído; sin consentimiento, primero el aviso y rechazarlo olvida el fallo) + unit:YalaTests/ReceiptDropHandlerTests. El arrastre entre apps queda en el guion de device-QA del ticket. | 2026-10-08: soltar un PDF lo guarda entero y la hoja lo lee página a página, pidiendo la contraseña si la tiene (ReceiptDropUITests). + 2026-10-14 (auditoría UX 2.2, lote 8): `RecordBulkActionLogic` junto a `RecordContextActionLogic` (borrado en lote = canDelete del menú) — unit:YalaTests/RecordBulkActionLogicTests.,UXAudit22Lote08UITests (borrar un registro desde el menú deja «Deshacer» unos segundos y ⌘Z lo deshace en iPad, UX 2.2 · L15-13)",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

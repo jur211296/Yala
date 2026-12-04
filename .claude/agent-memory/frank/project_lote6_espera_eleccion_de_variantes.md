@@ -3,6 +3,8 @@ name: lote6-espera-eleccion-de-variantes
 description: Auditoría UX 2.2 lote 6 (2026-10-14) — PR #495 abierto con 5 bugs; la sesión queda viva esperando que Jürgen elija variantes de L6-4, L6-5 y L6-6
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Lote 6 espera elección de variantes"
 ---
 
 Lote 6 de la auditoría UX 2.2 (primera vez con datos previos o en la nube) terminado el 2026-10-14: PR #495 contra

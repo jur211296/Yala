@@ -3,6 +3,8 @@ name: disco-cache-simulador
 description: Los GB que el disk-report no ve están DENTRO del device — coresymbolicationd y containermanagerd suman ~7,6 GB regenerables y vuelven a llenarse en cada tanda; rm -rf está bloqueado, se limpia con find -delete
 metadata:
   type: reference
+  indice: entorno
+  titulo: "El disco: los GB están DENTRO del simulador"
 ---
 
 **Cuando el guard de disco salta y hay que trabajar ya, lo más rentable está dentro del propio

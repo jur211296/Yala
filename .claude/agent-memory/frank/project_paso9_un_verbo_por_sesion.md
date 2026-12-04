@@ -3,6 +3,8 @@ name: paso9-un-verbo-por-sesion
 description: Paso 9 del rediseño de sesiones — «Cerrar sesión» privada espera al export de iCloud y borra por archivos; device-QA NO simulable que empieza por un spike; la review cazó cinco graves MÍOS; deja 12 tickets y una decisión
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "paso9-un-verbo-por-sesion"
 ---
 
 **El paso 9 (`session-exits-one-verb-per-session`) está COMMITEADO y verificado (PR #138, 2026-09-11); lo único que falta es el

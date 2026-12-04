@@ -3,6 +3,8 @@ name: archivado-no-acepta-entradas
 description: El grupo archivado ya rechaza miembros nuevos (g13_05, prod). Qué queda abierto — device-QA, el drift de staging que ya son DOS migraciones, y una decisión de producto sobre qué significa «archivado».
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "archivado-no-acepta-entradas"
 ---
 
 **Cerrado en código el 2026-09-06 y aplicado en producción.** Un grupo archivado ya no acepta

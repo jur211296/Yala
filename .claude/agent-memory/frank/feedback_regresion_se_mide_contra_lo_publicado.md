@@ -3,6 +3,8 @@ name: regresion-se-mide-contra-lo-publicado
 description: Un fallo grave en un barrido se mide contra la versión publicada antes de preguntar si entra: Jürgen cambió de B a A al saber que era regresión.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Regresión: medir contra lo publicado"
 ---
 
 Cuando un barrido encuentra algo grave, **compila la versión publicada (`origin/1.0`, `git archive` a la scratchpad) y

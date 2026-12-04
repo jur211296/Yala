@@ -3,6 +3,8 @@ name: axe-no-toca-una-ventana-propia
 description: Un aviso en una UIWindow aparte (DraftDiscardUndoNotice) se ve con `axe describe-ui` pero `axe tap/touch` no le llega; XCUITest sí lo toca
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "axe no toca una ventana propia"
 ---
 
 `axe tap` y `axe touch` no alcanzan un botón que vive en una `UIWindow` propia de la escena (el aviso «Lo moviste a

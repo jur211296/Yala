@@ -3,6 +3,8 @@ name: el-scan-de-un-modifier-no-ancla-a-que-vista-cuelga
 description: Un `body(of: ".onDisappear {")` encuentra el PRIMERO del fichero — moverlo a una vista de dentro del switch reabre el ticket y deja los tres source-scans en verde
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El scan de un modifier no ancla a QUÉ vista cuelga"
 ---
 
 Un source-scan de un modifier de SwiftUI comprueba **su forma**, no **de qué vista cuelga**. Y en este

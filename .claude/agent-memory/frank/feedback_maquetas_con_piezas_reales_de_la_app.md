@@ -3,6 +3,8 @@ name: maquetas-con-piezas-reales-de-la-app
 description: En propuestas visuales de Yala, los datos de ejemplo van con piezas de la app (filas de registro) y no con metáforas dibujadas; y una bienvenida enseña varias funciones, no una.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Maquetas con piezas reales de la app"
 ---
 
 Los ejemplos de una maqueta de Yala se dibujan con los componentes de la app (fila de registro con icono de

@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
 """
-Validador del coverage-index.json — SSOT de QA de Yala.
+Validador del índice de cobertura — SSOT de QA de Yala.
+
+Desde el 2026-12-04 el índice vive en `qa/coverage/<area>.json` (uno por área) más `qa/coverage/_meta.json`;
+lo carga `qa/cobertura.py`, que cae a `qa/coverage-index.json` si el árbol aún tiene el formato viejo.
 
 Se usa en: git pre-push hook, CI (qa.yml) y /qa-sync.
 
 Reglas DURAS (exit 1 — bloquean):
+  - El formato viejo no vuelve: con `qa/coverage/` presente, un `qa/coverage-index.json` es un error (un PR
+    viejo que lo resucitó; sus cambios irían a ninguna parte porque el cargador lee la carpeta).
   - JSON valido y estructura por area (area, codeGlobs, scenarioIDs, classification, coverage, lastVerified).
   - classification en {deterministic, agentic, manual}.
   - sin areas duplicadas.
@@ -18,14 +23,14 @@ Reglas BLANDAS (warn — no bloquean):
   - codeGlobs que no matchean ningun archivo (posible refactor que dejo el index stale).
   - backlog bajo el baseline -> recordatorio de actualizar backlogBaseline (ratchet up).
 """
-import json
 import os
 import sys
 import glob
 
 QA_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(QA_DIR)
-INDEX = os.path.join(QA_DIR, "coverage-index.json")
+sys.path.insert(0, QA_DIR)
+import cobertura  # noqa: E402
 
 VALID_CLASS = {"deterministic", "agentic", "manual"}
 
@@ -33,14 +38,19 @@ errors = []
 warnings = []
 
 try:
-    with open(INDEX, encoding="utf-8") as f:
-        data = json.load(f)
-except FileNotFoundError:
-    print(f"FAIL  no existe {INDEX}")
+    data = cobertura.cargar(ROOT)
+except FileNotFoundError as e:
+    print(f"FAIL  {e}")
     sys.exit(1)
-except json.JSONDecodeError as e:
-    print(f"FAIL  JSON invalido en coverage-index.json: {e}")
+except ValueError as e:
+    print(f"FAIL  {e}")
     sys.exit(1)
+
+if os.path.isfile(os.path.join(ROOT, cobertura.META)) and os.path.isfile(os.path.join(ROOT, cobertura.VIEJO)):
+    errors.append(
+        f"{cobertura.VIEJO} volvió junto a {cobertura.CARPETA}/: el índice ya es un archivo por área. "
+        f"Pasa sus cambios a {cobertura.CARPETA}/<area>.json y borra el archivo único."
+    )
 
 meta = data.get("_meta", {})
 areas = data.get("areas", [])

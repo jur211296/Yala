@@ -3,6 +3,8 @@ name: no-editar-un-script-en-marcha
 description: Bash lee el script a trozos mientras corre; editarlo a medias desplaza bytes y rompe una línea que estaba bien.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "No editar un script en marcha"
 ---
 
 Si un script mío está corriendo (una medida larga en segundo plano), lo que lanzo es una COPIA congelada en el

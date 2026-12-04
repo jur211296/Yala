@@ -3,6 +3,8 @@ name: ver-un-fallo-de-xcuitest-en-video
 description: Un rojo de XCUITest se VE sacando el último fotograma del vídeo del .xcresult con ffmpeg; los .txt adjuntos son volcados del elemento, no de la pantalla.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Ver un fallo de XCUITest en vídeo"
 ---
 
 Con `-resultBundlePath`, `xcrun xcresulttool export attachments --path <bundle> --output-path <dir>` deja un

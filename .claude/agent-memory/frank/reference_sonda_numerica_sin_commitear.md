@@ -3,6 +3,8 @@ name: sonda-numerica-sin-commitear
 description: Medir un cálculo de la app con una prueba-sonda temporal (print «SONDA|»), sin llenar el disco con su DerivedData
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Sonda numérica sin commitear"
 ---
 
 Para un análisis que pide números (no un arreglo), lo que funcionó el 2026-11-18 (Flujo de caja):

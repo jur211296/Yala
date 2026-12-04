@@ -3,6 +3,8 @@ name: el-prefijo-que-elegi-tiene-dos-efectos
 description: Elegir un prefijo de key por su exclusión de UN barrido la excluye de TODOS — incluida la purga entre corridas de XCUITest; y un seam de uitest que escribe esa key envenena el simulador para siempre
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El prefijo que elegí tiene DOS efectos"
 ---
 
 **Al elegir el prefijo de una clave de `UserDefaults` por lo que la EXCLUYE de un barrido, mide de

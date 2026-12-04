@@ -1,0 +1,15 @@
+{
+  "area": "stats-records-polish",
+  "codeGlobs": [
+    "Yala/App/Views/Statistics/RecordsTabView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift"
+  ],
+  "scenarioIDs": [
+    "F-STA-05"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

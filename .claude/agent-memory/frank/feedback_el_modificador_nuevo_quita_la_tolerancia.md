@@ -3,6 +3,8 @@ name: el-modificador-nuevo-quita-la-tolerancia
 description: Cambiar cómo se monta algo (quitar → ocultar) quita una tolerancia del sistema que el estado viejo usaba sin saberlo; el gate entero lo cazó, las capturas no.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El mecanismo nuevo quita la tolerancia del viejo"
 ---
 
 Al pasar la `TabView` de «quitar las pestañas que no tocan» a «montarlas todas con `.hidden(_:)`» (paso 5 del carril

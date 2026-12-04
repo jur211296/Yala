@@ -3,6 +3,8 @@ name: el-oraculo-de-bisect-exige-su-build
 description: En una bisección con build-for-testing + test-without-building, un build fallido deja correr el binario ANTERIOR y da un veredicto falso; el oráculo debe salir 125 (skip) si no ve «TEST BUILD SUCCEEDED»
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El oráculo de bisect exige su build"
 ---
 
 El oráculo de una bisección comprueba que SU build pasó antes de leer el test; si no, sale 125 (skip).

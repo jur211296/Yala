@@ -3,6 +3,8 @@ name: cuenta-desechable-para-la-nube-en-el-iphone-14
 description: Para probar ida, vuelta y re-ida de la nube en el iPhone 14 contra staging, la cuenta de Google test@yala-app.pe entra sin contraseña y no la usa nadie más; medir con SQL de staging desde la Mini
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Cuenta desechable para la nube en el iPhone 14"
 ---
 
 Medido el 2026-11-16 (encargo de los cinco bugs media de nube 2.3). En staging (`fostjbbwstyuunmmefuk`) solo había 4

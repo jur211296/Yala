@@ -3,6 +3,8 @@ name: artifacts-no-se-pueden-hacer-publicos
 description: Compartir un artifact con enlace en la org de Jürgen: a veces sale desactivado y a veces pasa (19-nov, las dos); siempre un intento
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Artifact público: a veces sí, a veces no"
 ---
 
 Medido el 2026-11-19: al compartir un artifact desde Chrome, la opción «Cualquier persona con el enlace» sale gris con

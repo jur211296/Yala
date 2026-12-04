@@ -3,6 +3,8 @@ name: mi-arreglo-quita-la-salida-que-habia
 description: Al cerrar un camino de abuso, enumera a quién le servía de SALIDA — un callejón preexistente y tolerable se vuelve trampa cuando le quitas la puerta de al lado
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi arreglo quita la SALIDA que había"
 ---
 
 Antes de cerrar un camino porque alguien puede abusar de él, **enumera quién lo usaba para salir de

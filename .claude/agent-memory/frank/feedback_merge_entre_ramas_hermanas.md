@@ -3,6 +3,8 @@ name: merge-entre-ramas-hermanas
 description: Al llevar 2.2 a 2.3, los rojos no salen en los conflictos sino en las reglas de una rama que cazan el código o el copy nuevo de la otra; y un rojo de App Group tras una corrida completa puede ser estado del simulador
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Merge entre ramas hermanas"
 ---
 
 Un merge entre ramas hermanas (2.2 → 2.3, 9-nov-2026) compiló a la primera y dio 9 rojos de unit tests, ninguno en un
