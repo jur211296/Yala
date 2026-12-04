@@ -12,9 +12,14 @@ paths:
 
 # CI de GitHub: qué frena el merge
 
-El ruleset de `2.1` exige tres checks: `tests`, `coverage-index` y `gateway`. El auto-merge
-(ADR-054 de casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
-`gh api repos/jur211296/Yala/rulesets/24270515`.
+Los rulesets de `1.0`, `2.3.1` y `2.4` exigen tres checks: `tests`, `coverage-index` y `gateway`,
+con `strict` apagado (no hace falta rebasar sobre la base para mergear). El auto-merge (ADR-054 de
+casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
+`gh api repos/jur211296/Yala/rulesets/28591626` (el de `2.3.1`; `gh api repos/jur211296/Yala/rulesets`
+los lista). El de `2.2` se borró el 2026-12-04 junto con su rama.
+
+El push a `2.3.1` solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. El push a
+`2.4` y a `1.0` corre las tandas de unit enteras (`on.push` y job `build` de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
@@ -261,7 +266,9 @@ aparecen en ningún sitio**. Pasó del 23 al 29-oct de 2026: las tres tandas se 
   una en frío con tope de 25 y el runner tarda de 11 a 25+ min: cuatro de ocho se quedaron sin
   tests el 4-nov. No se vuelve a compilar por tanda. `-only-testing` no recorta el build:
   `build-for-testing` compila `YalaTests` igual.
-- **`max-parallel` deja un `macOS` libre para el CI de los PR**: GitHub sirve la nocturna de día.
+- **`max-parallel: 4` deja un `macOS` libre para el CI de los PR** (desde el 2026-12-01; antes, 3 y
+  dos libres). Cuatro tandas a la vez acaban la nocturna antes de la mañana; si vuelve a meterse en la
+  jornada, mira primero a qué hora la lanzó el vigilante antes de subir el número.
 - **El primer test de cada tanda paga el arranque del simulador** si nadie lo calienta antes
   (`ci-calentar-simulador.sh`). Un rojo que siempre cae en el primer caso de una tanda es eso, no
   el test.
