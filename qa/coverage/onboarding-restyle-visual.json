@@ -1,0 +1,16 @@
+{
+  "area": "onboarding-restyle-visual",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/OnboardingView.swift",
+    "Yala/App/Views/Groups/FullModeActivationView.swift"
+  ],
+  "scenarioIDs": [
+    "F-WEL-01",
+    "F-WEL-05",
+    "F-WEL-06"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa (fix HALLAZGO 4 2026-07-14: cards del flow .heroFlow con cardFill FIJO bifurcado por backgroundStyle — con tema Claro persistido .thCard resolvia casi-blanco bajo textos .white; .themedPanel intacto. Verificado sim ambos temas: steps name/purpose/accounts/balance/confirmation)",
+  "owner": "",
+  "lastVerified": "2026-11-05"
+}

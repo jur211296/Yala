@@ -3,6 +3,8 @@ name: el-estado-paralelo-al-lado-del-step
 description: Cuando un dato «acompaña» a otro que ya viaja, mételo DENTRO en vez de al lado — un acompañante se hereda en silencio, y mi propio docblock afirmaba que no podía pasar.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El estado paralelo al lado del step"
 ---
 
 Si un dato nuevo tiene que ir siempre junto a otro que ya existe, no lo pongas al lado: mételo

@@ -3,6 +3,8 @@ name: acciones-grupos-token-nulo-pasajero
 description: Encargo nocturno del 17-sep — salir de un grupo y aceptar una invitación sin red ya no leen el token nulo como sesión caducada; en qa con guion de iPhone sin ventana estrecha; una decisión low espera a Jürgen
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "acciones-grupos-token-nulo-pasajero"
 ---
 
 `groups-actions-read-an-offline-token-refresh-as-a-session-expiry` queda en `qa` (PR del 2026-09-17, sesión nocturna y

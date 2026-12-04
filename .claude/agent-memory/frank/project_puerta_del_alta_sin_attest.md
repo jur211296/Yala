@@ -3,6 +3,8 @@ name: puerta-del-alta-sin-attest
 description: 16-sep — sin App Attest no se ofrece la nube ni por el Welcome (card, «Crear mi cuenta», «Crear cuenta con…») ni por la tarjeta de Ajustes (migrar y activar); los tres tickets en qa esperan pasos en iPhone real, y el simulador sin el secreto de dev no crea cuentas en la nube, a propósito
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "puerta-del-alta-sin-attest"
 ---
 
 **Un teléfono que no puede conseguir App Attest ya no entra en la nube por ninguna puerta que la ofrezca** (2026-09-16,

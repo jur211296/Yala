@@ -3,6 +3,8 @@ name: feedback-suelta-el-turno-antes-del-paso-5
 description: Si sostienes el simulador con sim-lock.sh -- sleep para QA manual, suéltalo antes del paso 5 del gate; y el chequeo de seguridad de Bash rechaza rm -rf $VAR y ${(f)…} de zsh
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Suelta el turno antes del paso 5"
 ---
 
 Al sostener el turno del simulador con `bash qa/scripts/sim-lock.sh -- sleep 7200` para capturas y QA manual, el paso 5

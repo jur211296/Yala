@@ -3,6 +3,8 @@ name: barrido-tasa-sellada-chat
 description: PR #108 (2026-09-08) — las filas que el chat selló con tasa 1.0 ya se curan; el plan obvio dañaba; falta device-QA (sí simulable) y deja 3 tickets, uno medium
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "barrido-tasa-sellada-chat"
 ---
 
 `chat-rows-sealed-before-the-fix-have-no-repair-path` cerrado el 2026-09-08 (PR #108, mergeado a

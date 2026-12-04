@@ -3,6 +3,8 @@ name: sin-cambios-visibles-se-mide-al-pixel
 description: «A tamaño por defecto, sin cambios» se prueba con diff píxel a píxel antes/después, no mirando capturas; el ojo dio por bueno un cambio que truncaba texto en el SE
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "«Sin cambios visibles» se mide al píxel"
 ---
 
 **Cuando un encargo dice «cero cambios visibles a tamaño X», la prueba es un `magick compare -metric AE` de cada

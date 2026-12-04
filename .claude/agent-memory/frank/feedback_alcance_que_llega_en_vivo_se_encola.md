@@ -3,6 +3,8 @@ name: alcance-que-llega-en-vivo-se-encola
 description: Cuando Jürgen decide en mitad de un lote algo que añade trabajo grande, prefiere encolarlo en su card y no meterlo en el PR en curso; y «widget» en Yala es ambiguo
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Lo que llega en vivo se encola"
 ---
 
 El 2026-10-20, en el lote decidido 2.2 · 08, publiqué el lienzo de los widgets extragrandes y Jürgen contestó en el chat

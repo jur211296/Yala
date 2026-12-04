@@ -3,6 +3,8 @@ name: mergear-a-mano-mira-todos-los-checks
 description: Al mergear PR a mano (sin auto-merge), mirar TODOS los checks, no solo los que exige el ruleset; un webapp rojo se coló el 17-nov.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Mergear a mano: mira todos los checks"
 ---
 
 Al mergear a mano, antes de `gh pr merge` lista los checks en rojo de verdad (`gh pr checks <n> --json name,bucket` y filtra `fail`), no solo `tests`/`coverage-index`/`gateway`, que son los que exige el ruleset de 2.3.

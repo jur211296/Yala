@@ -3,6 +3,8 @@ name: prefs-por-argumento-de-lanzamiento
 description: Para simular un estado guardado en UserDefaults (destino pendiente tras reabrir, etc.) en el simulador, pásalo como argumento de lanzamiento; `simctl spawn defaults write` no llega al contenedor de la app
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Prefs por argumento de lanzamiento"
 ---
 
 `xcrun simctl spawn <udid> defaults write com.jurgenschmidt.yala.dev clave valor` escribe en las preferencias del usuario

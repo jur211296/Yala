@@ -3,6 +3,8 @@ name: un-rojo-de-suite-entera-junto-a-tu-test-nuevo
 description: Un rojo ajeno que solo sale en la suite entera se corre primero aislado y luego junto a tu test nuevo, antes de compilar la base para atribuirlo
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Rojo de suite entera: junto a tu test nuevo"
 ---
 
 Un rojo de un test que no tocaste y que solo sale en la suite entera: antes de compilar la base para saber si es

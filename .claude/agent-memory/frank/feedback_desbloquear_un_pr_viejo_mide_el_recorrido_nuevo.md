@@ -3,6 +3,8 @@ name: desbloquear-un-pr-viejo-mide-el-recorrido-nuevo
 description: Al traer la base a un PR parado días, lo que el PR enciende puede apagarlo un flujo nuevo de la base, y el mecanismo nuevo trae decisiones menores en la tabla de su ticket done
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Desbloquear un PR viejo: mide el recorrido nuevo"
 ---
 
 Al desbloquear un PR que llevaba días en conflicto, el merge limpio no basta: hay que recorrer el camino del usuario

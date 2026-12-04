@@ -3,6 +3,8 @@ name: el-orden-hace-invisible-al-segundo-termino
 description: Descarté un término por «redundante, porque el otro ya lo implica por el orden» — y ese orden era justo lo que lo hacía invisible. El flag se enciende ANTES de mirar el error, así que se lo traga
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El orden hace INVISIBLE al segundo término"
 ---
 
 **Cuando justifiques descartar un término porque «el orden hace que el otro ya lo implique»,

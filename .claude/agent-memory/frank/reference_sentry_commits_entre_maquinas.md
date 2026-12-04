@@ -3,6 +3,8 @@ name: sentry-commits-entre-maquinas
 description: set-commits de Sentry fallaba en la Mini por el clon parcial sin árboles, no por el worktree; desde el 1-dic el script trae antes lo que falta
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Sentry: commits entre máquinas"
 ---
 
 Medido el 2026-11-24 (build 8) y de nuevo el 2026-12-01 (build 14, pulido chico).

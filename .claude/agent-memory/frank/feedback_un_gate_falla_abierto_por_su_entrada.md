@@ -3,6 +3,8 @@ name: un-gate-falla-abierto-por-su-entrada
 description: Un guard que decide sobre una LISTA se abre solo cuando el fetch de esa lista falla — vacío y «no pude saberlo» se leen igual. Y el snapshot que lee se congela mientras haces `await`.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un gate falla ABIERTO por su entrada"
 ---
 
 **Cuando escribas un guard que decide mirando una colección, pregúntate qué hace si esa colección

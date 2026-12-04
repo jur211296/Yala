@@ -3,6 +3,8 @@ name: rojo-del-ci-por-la-moneda-del-runner
 description: Un test verde en la Mac y rojo en el CI que depende de la moneda principal: el runner es en_US (USD). Cómo reproducirlo con la app de pruebas correcta.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Rojo del CI por la moneda del runner"
 ---
 
 El runner del CI es en_US: sin `defaultCurrencyCode` guardada, la moneda principal es USD; en la Mac (región PE) es PEN.

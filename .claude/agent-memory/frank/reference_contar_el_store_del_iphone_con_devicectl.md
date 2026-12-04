@@ -3,6 +3,8 @@ name: reference-contar-el-store-del-iphone-con-devicectl
 description: Para saber QUÉ hay en el store de Yala Dev del iPhone de pruebas (conteo por entidad), copiarlo con devicectl desde el App Group y contar con sqlite3
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Contar el store del iPhone"
 ---
 
 El store NO está en el contenedor de la app: está en el **App Group**.

@@ -3,6 +3,8 @@ name: el-log-que-lee-el-estado-cura-el-bug
 description: Al instrumentar un bug de observación de SwiftUI, un log que LEE el estado en el body añade la dependencia que faltaba y el fallo desaparece; loguea sin leer.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El log que lee el estado cura el bug"
 ---
 
 Al cazar un `onChange` que deja de disparar, el log no puede leer el estado observado dentro del `body`: esa lectura

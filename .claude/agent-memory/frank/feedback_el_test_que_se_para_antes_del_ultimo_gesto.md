@@ -3,6 +3,8 @@ name: el-test-que-se-para-antes-del-ultimo-gesto
 description: Un XCUITest que se detiene antes de la confirmación final de un gesto destructivo deja sin probar justo el paso que no se puede ver; B5 del lote 20 vivió así semanas
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El test se para antes del último gesto"
 ---
 
 Al auditar o probar un flujo destructivo, recórrelo hasta la **última** confirmación (sin aceptarla), no solo hasta la hoja que la precede.

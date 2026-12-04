@@ -3,6 +3,8 @@ name: el-iphone-14-se-mide-desde-la-max
 description: Con el Device MCP de otra máquina reflejando el iPhone 14, device-mcp-cli queda bloqueado, pero devicectl y xctrace (traza y consola) funcionan desde la Mini; el 26-nov hizo falta ssh a la Max
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "El iPhone 14 se mide desde la Max"
 ---
 
 Medido el 26-nov-2026 (lote 1 de eficiencia, sesión en la Mini): desde la Mini, `devicectl` llega al iPhone 14 por red

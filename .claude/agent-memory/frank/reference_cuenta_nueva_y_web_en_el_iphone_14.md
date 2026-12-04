@@ -3,6 +3,8 @@ name: cuenta-nueva-y-web-en-el-iphone-14
 description: Cómo conseguir una cuenta «nueva» de Yala en el iPhone 14 sin Jürgen, y cómo probar Yala web staging en su Safari con Google
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Cuenta nueva y web en el iPhone 14"
 ---
 
 Medido el 2026-11-15 (barrido final de 2.3, iPhone 14, Yala Dev contra staging):

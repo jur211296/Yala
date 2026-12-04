@@ -3,6 +3,8 @@ name: el-copy-lo-elige-quien-produjo-el-motivo
 description: Una decisión sobre el TECHO no decide el COPY — reusé un terminal cuyo texto acusaba a la cuenta en la nube para un motivo que escribe una función local.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El copy lo elige quien PRODUJO el motivo"
 ---
 
 Cuando una decisión de Jürgen dice «techo corto» o «terminal X», eso decide **cuánto se espera**, no **qué lee la

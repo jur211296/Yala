@@ -3,6 +3,8 @@ name: mi-fix-hereda-la-forma-del-bug
 description: Al arreglar un bug tiendo a repetir su misma forma en el arreglo. Antes de dar por cerrado un fix, aplicarle al arreglo la pregunta que definía el bug original.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi fix hereda la forma del bug"
 ---
 
 **Cuando arreglo un bug, el arreglo tiende a cometer el mismo error que el bug.** No uno parecido:

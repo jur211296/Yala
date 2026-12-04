@@ -3,6 +3,8 @@ name: barrido-signo-chat
 description: PR #103 — el barrido que cura los gastos del chat guardados sin signo, ya acotado para no tocar lo importado por CSV; falta device-QA.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "barrido-signo-chat"
 ---
 
 **El barrido one-shot del signo del chat está hecho (PR #103) y ACOTADO para no tocar lo importado

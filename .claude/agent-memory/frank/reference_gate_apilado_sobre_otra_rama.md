@@ -3,6 +3,8 @@ name: gate-apilado-sobre-otra-rama
 description: Lote apilado o de rama de integración (2.3.1, 2.4) — los selectores del gate van con --base de esa rama, no origin/2.3
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Gate apilado sobre otra rama"
 ---
 
 Encargo con `depende:` cuyo PR aún no entró en 2.3 (25-nov, lote 4 sobre el lote 3 de la Bandeja): la rama se apila con

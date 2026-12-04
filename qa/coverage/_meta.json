@@ -1,0 +1,31 @@
+{
+  "_schema": {
+    "description": "SSOT de QA de Yala. Mapeo por AREA (no por archivo, para resolver el muchos-a-muchos) de codigo -> escenarios -> mecanismo de cobertura. La verdad ejecutable; QA-SCENARIOS.md pasa a narrativa humana. Validar con qa/validate-coverage.sh.",
+    "area": "id-kebab-case unico",
+    "codeGlobs": "globs relativos al root del repo que delimitan el codigo del area",
+    "scenarioIDs": "IDs/refs de escenario de QA-SCENARIOS.md (ej. '5.1', 'A4-03')",
+    "classification": "deterministic = XCUITest-able | agentic = juicio visual (/device-qa) | manual = irreductible",
+    "coverage": "xcuitest:<File#test> | device-qa | manual | none",
+    "owner": "responsable (opcional)",
+    "lastVerified": "YYYY-MM-DD de la ultima verificacion del area"
+  },
+  "_meta": {
+    "version": 1,
+    "generatedBy": "F0 fan-out merge (5 zonas) — 2026-06-01",
+    "backlogBaseline": 0,
+    "ratchetNote": "backlogBaseline = nº de areas 'deterministic' SIN cobertura xcuitest. El validador FALLA si el backlog crece (anti-drift). Baja este numero al cubrir un area con XCUITest.",
+    "agenticBacklogBaseline": 6,
+    "agenticRatchetNote": "agenticBacklogBaseline = nº de areas 'agentic' SIN cobertura device-qa. Métrica de tracking (NO la enforcea el gate, porque device-qa es manual/diferido). qa-sync reporta el backlog agentic y sus targets. Baja este número al cubrir un area con /device-qa.",
+    "classifications": [
+      "deterministic",
+      "agentic",
+      "manual"
+    ],
+    "coverageKinds": [
+      "xcuitest:<File#test>",
+      "device-qa",
+      "manual",
+      "none"
+    ]
+  }
+}

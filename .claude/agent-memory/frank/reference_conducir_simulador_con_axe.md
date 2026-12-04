@@ -3,6 +3,8 @@ name: conducir-simulador-con-axe
 description: Para recorrer muchas pantallas en el simulador, axe (describe-ui filtrado + tap por id o punto) cuesta una fracción de snapshot_ui; sus trampas medidas el 2026-10-15
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Conducir el simulador con axe"
 ---
 
 En el barrido de QA del 2026-10-15 recorrí ~40 pantallas con `axe` (CLI en `/opt/homebrew/bin/axe`, v1.8.0) en vez de

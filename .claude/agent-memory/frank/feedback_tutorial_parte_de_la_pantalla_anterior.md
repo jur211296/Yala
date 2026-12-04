@@ -3,6 +3,8 @@ name: tutorial-parte-de-la-pantalla-anterior
 description: En el tutorial de Primeros pasos, cada paso arranca en la pantalla exacta donde terminó el anterior y enseña lo que ya existe; no se rediseña la función salvo que lo pida.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El tutorial parte de la pantalla anterior"
 ---
 
 Un paso del tutorial («Primeros pasos») no rediseña la función que enseña: usa la pantalla de hoy (formulario, voz, foto, chat,

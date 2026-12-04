@@ -3,6 +3,8 @@ name: sentry-breadcrumbs-fechan-el-pull
 description: En un App Hang de Sentry, los breadcrumbs http (ruta del gateway y hora) fechan página a página el pull de la nube y atan issues distintos a la misma apertura
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Breadcrumbs de Sentry fechan el pull"
 ---
 
 Medido el 2026-11-13 con YALA-IOS-J/K/A (2.2 (9)). El evento completo (`…/issues/<id>/events/?full=true`) trae

@@ -3,6 +3,8 @@ name: activacion-descarta-y-borra-de-verdad
 description: «Activar Yala completo → Restaurar → Empezar desde cero» ya borra de verdad (PR del 2026-09-14). Dos hallazgos que el ticket no preveía, dos defectos ALTA de mi propio arreglo, y 4 tickets abiertos.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "activacion-descarta-y-borra-de-verdad"
 ---
 
 **Cerrado el 2026-09-14, un día después de su hermano (#155).** El botón no borraba NADA —ni zona ni

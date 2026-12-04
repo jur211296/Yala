@@ -3,6 +3,8 @@ name: tarjetas-blancas-identidad
 description: El contraste entre el fondo no-blanco y las tarjetas blancas es identidad visual de Yala; no proponer quitarlo. Corrección de Jürgen del 2026-09-02.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Tarjetas blancas: identidad"
 ---
 
 **Las tarjetas blancas sobre fondo no-blanco son identidad de Yala. No propongas quitarlas.**

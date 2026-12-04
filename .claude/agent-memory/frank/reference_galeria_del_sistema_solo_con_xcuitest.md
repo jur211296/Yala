@@ -3,6 +3,8 @@ name: reference-galeria-del-sistema-solo-con-xcuitest
 description: La galería de PhotosPicker se conduce con XCUITest por coordenadas, o con axe touch corto (--delay 0.15, 30-nov); axe tap no. Y simctl recordVideo puede quedarse «ocupado»: graba con record_sim_video.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Galería del sistema: solo XCUITest"
 ---
 
 Medido el 2026-11-20 (logo propio de pagos planificados, iPhone 17 Pro, iOS 27.2, en la Mini).

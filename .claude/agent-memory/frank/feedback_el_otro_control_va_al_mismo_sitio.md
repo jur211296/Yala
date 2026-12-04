@@ -3,6 +3,8 @@ name: el-otro-control-va-al-mismo-sitio
 description: Al darle un efecto durable a un botón, cuenta los OTROS controles de esa pantalla que salen al mismo destino; el chevron de la barra es el que se olvida
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El otro control va al mismo sitio"
 ---
 
 Cuando le añadas a un botón un efecto durable —retirar un arm, escribir un testigo, limpiar una key—,

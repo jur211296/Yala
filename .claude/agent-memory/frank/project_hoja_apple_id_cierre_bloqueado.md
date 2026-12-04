@@ -3,6 +3,8 @@ name: hoja-apple-id-cierre-bloqueado
 description: El cierre por cambio de Apple ID es una hoja con fases que enseña el bloqueo y deja libre al coordinador; el ticket no nombraba una segunda puerta (getter compuesto) y la review cazó un progreso eterno MÍO. Queda device-QA y una decisión de copy.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "hoja-apple-id-cierre-bloqueado"
 ---
 
 **(2026-09-15) Si el cierre por cambio de Apple ID se bloquea, ahora se ve y se sale.** El `.alert` de #159 es

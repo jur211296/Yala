@@ -11,6 +11,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -298,6 +299,35 @@ class Banco(unittest.TestCase):
         self.assertIn("- [H](feedback_h.md) — nota H", (self.pr / CARPETA / "MEMORY.md").read_text())
         self.push()  # con el push al día, el mismo estado sirve para reintentar
         self.assertEqual(m.limpiar(self.ctx(), "frank")["dudas"], [])
+        self.assertEqual(self.estado_principal(), "")
+
+    def test_14_con_generador_el_indice_no_lleva_lineas_a_mano(self):
+        """Árbol con scripts/indice_memoria.py: la línea del principal es pista; el índice sale del generador."""
+        gen = Path(m.__file__).resolve().parent / "indice_memoria.py"
+        (self.wt / "scripts").mkdir(exist_ok=True)
+        shutil.copy2(gen, self.wt / "scripts" / "indice_memoria.py")
+        sh(["git", "add", "scripts"], self.wt)
+        sh(["git", "commit", "-q", "-m", "generador"], self.wt)
+        texto = "---\nname: nota-a\ndescription: la nota A\nmetadata:\n  type: feedback\n---\n\ncuerpo\n"
+        self.nota_en_principal("feedback_a.md", texto, self.yo, "- [Nota A a mano](feedback_a.md) — gancho a mano")
+        plan = m.llevar(self.ctx(), "frank", seco=False)
+        self.assertEqual(plan["dudas"], [])
+        nota_wt = (self.wt / CARPETA / "feedback_a.md").read_text()
+        self.assertIn("  indice: raiz", nota_wt)
+        self.assertIn('  titulo: "Nota A a mano"', nota_wt)
+        idx_wt = (self.wt / CARPETA / "MEMORY.md").read_text()
+        self.assertIn("- [Nota A a mano](feedback_a.md) — la nota A", idx_wt)
+        self.assertNotIn("gancho a mano", idx_wt)
+        self.assertIn("Índice generado", idx_wt)
+        self.assertIn(CARPETA + "MEMORY.md", self.en_commit())
+        # Un segundo `llevar` antes del push reconoce la nota transformada (hash_rama) y no suelta su línea.
+        plan2 = m.llevar(self.ctx(), "frank", seco=False)
+        self.assertEqual(plan2["dudas"], [])
+        self.assertEqual([n["accion"] for n in plan2["notas"]], ["ya-en-base"])
+        self.push()
+        res = m.limpiar(self.ctx(), "frank")
+        self.assertEqual(res["dudas"], [])
+        self.assertEqual(res["lineas_quitadas"], 1)
         self.assertEqual(self.estado_principal(), "")
 
     def test_8_en_el_arbol_principal_no_hace_nada(self):

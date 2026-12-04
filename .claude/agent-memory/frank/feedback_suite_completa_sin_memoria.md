@@ -3,6 +3,8 @@ name: suite-completa-sin-memoria
 description: Cuando la máquina no da para YalaTests entera, lo que funciona es separar el compilador de la corrida (build-for-testing + test-without-building), no lotear; y una lista de suites sacada de @Suite deja fuera 273 tipos
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La suite completa cuando no hay memoria"
 ---
 
 **Si `YalaTests` entera no cabe en memoria, el problema es el COMPILADOR, no los tests.** Medido el 2026-09-15,

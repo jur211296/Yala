@@ -3,6 +3,8 @@ name: runbook-staging-ddl
 description: Dónde vive el runbook de DDL de staging; su premisa «falta la credencial» CADUCÓ el 2026-09-10; y el dato que dos documentos negaban — wrangler SÍ está autenticado aquí
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Runbook de DDL en staging"
 ---
 
 **El procedimiento para aplicar DDL a staging está en `docs/RUNBOOK-staging-ddl.md`** (escrito el

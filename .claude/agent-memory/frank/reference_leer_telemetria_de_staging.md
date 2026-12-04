@@ -3,6 +3,8 @@ name: reference-leer-telemetria-de-staging
 description: Cómo ver en staging los eventos que manda una instalación del simulador (AE SQL con el token de wrangler) y cómo recorrer el alta conversacional sin -uitest
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Leer telemetría de staging"
 ---
 
 Medido el 2026-11-13 (card del usuario nuevo después del alta).

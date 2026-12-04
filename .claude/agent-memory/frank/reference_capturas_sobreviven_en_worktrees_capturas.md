@@ -3,6 +3,8 @@ name: capturas-sobreviven-en-worktrees-capturas
 description: Las capturas antes/después de un encargo se copian a ~/Claude/worktrees/_capturas/<slug>/ antes del cierre; capturas/ dentro del worktree muere con él y ensucia el status
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturas: en `_capturas/<slug>`"
 ---
 
 Las capturas de un encargo lanzado se dejan en `/Users/jur/Claude/worktrees/_capturas/<fecha>-<slug>/`

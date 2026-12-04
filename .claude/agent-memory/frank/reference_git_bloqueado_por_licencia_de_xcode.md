@@ -3,6 +3,8 @@ name: git-bloqueado-por-licencia-de-xcode
 description: Tras actualizar Xcode, `/usr/bin/git` y `/usr/bin/python3` fallan con «You have not agreed to the Xcode license agreements». El binario REAL del toolchain no comprueba la licencia y desbloquea la sesión sin sudo.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "`git` bloqueado por la licencia de Xcode"
 ---
 
 Si a mitad de sesión `git` empieza a contestar **«You have not agreed to the Xcode license

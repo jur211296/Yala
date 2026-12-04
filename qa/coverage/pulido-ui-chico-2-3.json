@@ -1,0 +1,15 @@
+{
+  "area": "pulido-ui-chico-2-3",
+  "codeGlobs": [
+    "Yala/App/Views/Voice/MultiDraftReviewList.swift",
+    "Yala/App/Views/Voice/VoiceDraftReviewCard.swift",
+    "Yala/App/Views/Statistics/Sankey/SankeyChartView.swift",
+    "Yala/App/Views/Statistics/Sankey/SankeySubcategoryExpansion.swift",
+    "Yala/App/Views/Groups/Captura/GroupPhotoCaptureView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PulidoUIChico23UITests + unit:YalaTests/PulidoUIChico23/PulidoUIChico23Tests | 2026-11-29 (pulido chico de 2.3, medido en el iPhone SE): la fila desplegada de la lista de varios borradores de Voz y Foto lleva «Compartido» y abre la hoja Grupo | Persona; el chip de la cuenta baja entero a su línea cuando «Hoy · Cuenta · #» no cabe; «Ver menos −» del Sankey va a la izquierda y no queda bajo el botón flotante; la foto de Grupos usa la media altura de «Esto leí» (con texto XXL la nota ya no se corta). Fuera los textos de «Grupo» sin uso en los 16 idiomas.",
+  "owner": "frank",
+  "lastVerified": "2026-11-29"
+}

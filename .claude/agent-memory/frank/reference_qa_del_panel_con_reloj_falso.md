@@ -3,6 +3,8 @@ name: qa-del-panel-con-reloj-falso
 description: Fijar el día del mes en el Panel del simulador sin seam de app — dylib del molde, -defaultPeriod y todas las secciones por argumentos
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "QA del Panel con reloj falso"
 ---
 
 Para ver el Panel un día concreto (día 1 del mes, 20 de noviembre) no hay seam `-uitest-*` de reloj: se usa el dylib de

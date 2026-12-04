@@ -3,6 +3,8 @@ name: ui-compleja-capturas-antes-de-cerrar
 description: En UI compleja, Jürgen aprueba sobre capturas del simulador antes del gate/PR, y suele pedir más aire que la maqueta
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "UI compleja: capturas antes de cerrar"
 ---
 
 **Con UI compleja, mándale capturas del simulador (SendUserFile) y espera su «aprobado» antes del gate, el

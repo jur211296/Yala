@@ -1,0 +1,19 @@
+{
+  "area": "groups-import-splitwise-tricount",
+  "codeGlobs": [
+    "Yala/App/Logic/ImportarGrupo/**",
+    "Yala/Services/ImportarGrupo/**",
+    "Yala/App/Views/Groups/ImportarGrupo/**",
+    "Yala/Utils/L10n+ImportarGrupo.swift",
+    "YalaTests/ImportarGrupo/**"
+  ],
+  "scenarioIDs": [
+    "IMPORT-GRP-01",
+    "IMPORT-GRP-02",
+    "IMPORT-GRP-03"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-11-16 (hito 6 de 2.3, gancho de llegada): «Traer un grupo de Splitwise o Tricount» en Crear grupo → vista previa (personas, gastos, pagos, fechas, saldo de cada persona por moneda) → «¿Quién eres tú?» → al crear, «yo» emparejado con el dueño; el resto de saldos iniciales se pone por pareja cuando sus dos personas se unen y se emparejan desde el aviso del grupo. unit:YalaTests/ImportarGrupo/ImportarGrupoParserTests (Splitwise una y dos monedas, `;` y coma decimal, Tricount por persona, lista de nombres, partes en la moneda del tricount, errores) + ImportarGrupoPlanTests (el plan reproduce cada saldo exacto, aplicables, propuestas por nombre, aplicación por partes, fallo a mitad, persistencia). agentic: recorrido en simulador con capturas (IMPORT-GRP-01/02). device-qa: emparejar con un segundo teléfono que se une (IMPORT-GRP-03). Formato de Tricount sin validar contra un export real (no hay uno público).",
+  "owner": "",
+  "lastVerified": "2026-11-16"
+}

@@ -3,6 +3,8 @@ name: el-mecanismo-existente-se-probo-con-otro-corpus
 description: Reusar un barrido/reparador que ya existe sobre un corpus nuevo puede destruir datos buenos — el criterio que los selecciona es el mismo, la FORMA del daño no
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El mecanismo que existe se probó con OTRO corpus"
 ---
 
 **Cuando un ticket me manda reusar un mecanismo que ya existe, comparo la FORMA del daño del corpus

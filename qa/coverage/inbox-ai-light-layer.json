@@ -1,0 +1,11 @@
+{
+  "area": "inbox-ai-light-layer",
+  "codeGlobs": [
+    "Yala/App/Logic/BandejaIA/**",
+    "Yala/App/Services/BandejaIAServicio.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/BandejaIACapaLivianaUITests + unit:YalaTests/BandejaIALogicaTests,YalaTests/BandejaIAServicioTests,YalaTests/BandejaIACorreoYConfigTests,YalaTests/BandejaIABancoCasosTests | 2026-12-02 (lote L10 de 2.3.1, capa de IA liviana de la Bandeja): Apple Pay, el aviso y el correo del banco pasan tras guardarse por `inbox.enrich` (nombre limpio, subcategoría y cuenta de las listas de la persona, y con qué planificado cercano se junta). La IA nunca une sola: su pareja sube a «¿Es tu pago X?» (`aiPairs` de `BandejaPlanificadoMatchLogic.questions`) y retira lo que solo casaba por nombre. Detrás del interruptor `BANDEJA_IA` (/config → ai.bandejaIA, fail-closed; producción apagada hasta el lote Legal). Unit: petición, validación, parejas, el caso Apple One/iCloud de punta a punta con la IA fingida, IA caída, nota editada, almacén y «Vaciar datos», `merchant_name` del correo y el interruptor. XCUITest: sin la capa, una sola pregunta (Apple One con el cobro equivocado); con ella (`-uitest-bandeja-ia`), dos preguntas correctas y «Apple». Banco del gateway: gpt-6-luna 40/40.",
+  "lastVerified": "2026-12-03"
+}

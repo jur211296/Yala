@@ -3,6 +3,8 @@ name: grupos-avisa-sin-attest
 description: PR #176 — la pestaña Grupos ya dice sola que este teléfono no sincroniza. Cerrado en `done`, sin device-QA; deja el hermano personal sin hacer.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "grupos-avisa-sin-attest"
 ---
 
 **La pestaña Grupos avisa mientras el veredicto de App Attest sea terminal** (PR #176, mergeado a `2.1` el

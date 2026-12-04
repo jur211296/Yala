@@ -3,6 +3,8 @@ name: la-marca-de-la-salida-no-la-ve-quien-no-salio
 description: Una marca durable que escribe la SALIDA de una pantalla no existe tras un kill; el consumidor tiene que leer también el testigo anterior que la salida habría traducido.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La marca de la salida no la ve quien no salió"
 ---
 
 Si una marca («a medias») la escribe el gesto de salir (`disarm()` al pulsar «Dejarlo por ahora»), **tras un kill o

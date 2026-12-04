@@ -3,6 +3,8 @@ name: precios-en-el-simulador-con-sktestsession
 description: Para ver planes, comprar y restaurar en el simulador hace falta un conductor XCUITest con SKTestSession; xcodebuild+simctl no cargan precios
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Precios en el simulador: SKTestSession"
 ---
 
 El paywall sale sin planes en el simulador si la app se lanza con `simctl`/`build_run_sim`: la configuración

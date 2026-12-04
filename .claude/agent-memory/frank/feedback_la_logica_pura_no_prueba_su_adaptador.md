@@ -3,6 +3,8 @@ name: la-logica-pura-no-prueba-su-adaptador
 description: Los tests de una lógica pura con entradas construidas a mano no ven el adaptador que traduce los @Model a esas entradas; ahí vivía el bug bloqueante de la tarjeta (nmtk)
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La lógica pura no prueba su adaptador"
 ---
 
 En la card nmtk (2026-10-27) `CreditCardStatementLogic` tenía 20 casos verdes —corte a medianoche, pago parcial, sobrepago,

@@ -3,6 +3,8 @@ name: una-linea-fuera-del-toca
 description: Un arreglo que pide una línea fuera del `toca:` se consulta con opciones y se aprueba si nadie más la tiene en su toca (29-nov-2026)
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Una línea fuera del toca"
 ---
 
 El 29-nov-2026 el punto 3 del encargo «Repintado SE, Estadísticas y moneda» pedía cambiar una línea de

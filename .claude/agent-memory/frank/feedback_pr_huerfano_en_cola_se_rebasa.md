@@ -3,6 +3,8 @@ name: pr-huerfano-en-cola-se-rebasa
 description: Un PR en cola de auto-merge cuya sesión ya cerró y que choca (p. ej. en docs/TICKETS.md) se arregla con rebase + push --force-with-lease, no con merge de 2.3.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "PR huérfano en cola: se rebasa"
 ---
 
 Si tu encargo depende de otro PR que está en cola de auto-merge, `DIRTY`, y su sesión ya no existe (sin worktree),

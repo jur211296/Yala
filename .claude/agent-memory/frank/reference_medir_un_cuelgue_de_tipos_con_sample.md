@@ -3,6 +3,8 @@ name: medir-un-cuelgue-de-tipos-con-sample
 description: Cómo medir en el simulador cuánto de abrir una pantalla se va en instanciar tipos por nombre (App Hang con TypeDecoder en Sentry), con sample y conteo inclusivo
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir un cuelgue de tipos con sample"
 ---
 
 Un «App Hang» de Sentry con el hilo principal entero en `swift_getTypeByMangledName` → `TypeDecoder::decodeMangledType`

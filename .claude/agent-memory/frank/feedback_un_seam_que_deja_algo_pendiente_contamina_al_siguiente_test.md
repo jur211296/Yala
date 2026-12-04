@@ -3,6 +3,8 @@ name: un-seam-que-deja-algo-pendiente-contamina-al-siguiente-test
 description: `-uitest-reset` borra UserDefaults DESPUÉS de que `SessionState` lo leyó; una marca pendiente sobrevive en memoria y tapa el test siguiente.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un seam que deja algo pendiente contamina el test siguiente"
 ---
 
 Si un seam (o un flujo) deja una marca pendiente que `SessionState` lee en su `init` (`needsPostOnboardingTrial`), `-uitest-reset`

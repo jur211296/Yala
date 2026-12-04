@@ -3,6 +3,8 @@ name: el-antes-de-un-informe-vale-si-el-codigo-no-cambio
 description: Un lote de rendimiento puede reusar como «antes» la medición del informe de origen si git log demuestra que Yala/App no cambió entre su commit y la base; ahorra una build de perfilado y 10 min de iPhone
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El «antes» del informe vale si el código no cambió"
 ---
 
 Lote 2 de eficiencia (26-nov-2026): el informe midió sobre `b5c6e98c5` y `git log b5c6e98c5..HEAD -- Yala/App` dio 0

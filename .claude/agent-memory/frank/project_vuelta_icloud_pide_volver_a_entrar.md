@@ -3,6 +3,8 @@ name: vuelta-icloud-pide-volver-a-entrar
 description: PR #194 (2026-09-17) — la vuelta a iCloud ya dice cuándo hay que volver a entrar; queda el QA en iPhone y cuatro residuales, uno de ellos el importante
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "vuelta-icloud-pide-volver-a-entrar"
 ---
 
 **PR #194, en `qa`.** Si la sesión de la nube caduca durante «Volver a iCloud», la tarjeta lo dice y

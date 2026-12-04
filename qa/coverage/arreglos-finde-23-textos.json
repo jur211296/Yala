@@ -1,0 +1,14 @@
+{
+  "area": "arreglos-finde-23-textos",
+  "codeGlobs": [
+    "Yala/Utils/L10n+ArreglosFinde23Textos.swift",
+    "Yala/App/DesignSystem/StepGuide.swift",
+    "Yala/Services/TransferMigrationService.swift",
+    "Yala/App/Views/Shared/SkeletonView.swift",
+    "Yala/App/Logic/AccountEntryLandingLogic.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/ArreglosFinde23TextosUITests + unit:YalaTests/ArreglosFinde23Textos — 2026-11-28 (arreglos 2.3, 3 de 3): «Siri y Atajos» y la pestaña Buscar en el idioma de Yala; pie de «Tu Yala» por el destino de los datos y no por la sesión del llavero; cuatro pasos de tutoriales con los botones de hoy; «Bandeja»; un solo permiso de Yala IA con cuenta en la nube (opción A); Gmail con authuser=<correo>, campo de cuenta, «Ya la confirmé en Gmail» y pasos reales; esqueleto del Panel con forma de datos.",
+  "lastVerified": "2026-11-28"
+}

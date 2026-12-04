@@ -3,6 +3,8 @@ name: el-ci-se-verifica-en-local
 description: Un cambio al workflow del CI se prueba ANTES de pushear — el script del paso se extrae del YAML y se corre con matriz de escenarios; actionlint con control negativo zanja las dudas de schema
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El CI se verifica en LOCAL"
 ---
 
 **Un cambio a `.github/workflows/` no se verifica esperando al CI: se verifica en local, y sale más
