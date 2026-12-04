@@ -3,6 +3,8 @@ name: merge-corto-que-falta-lo-hace-la-sesion
 description: Si un lote 2.3 para porque 2.3 no tiene lo de 2.2, Jürgen prefiere que la misma sesión haga el merge corto (PR aparte, auto-merge) y siga con el lote.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Merge corto que falta: lo hace la sesión"
 ---
 
 El 11-nov paré el lote de Grupos con un `BLOQUEANTE:` porque `origin/2.3..origin/2.2` daba 16, como pedía el encargo. Jürgen contestó a los minutos: «haz tú el merge corto ahora, PR aparte a 2.3, con auto-merge y sin esperar el CI; en cuanto puedas basarte en esa rama, sigue con tu lote».

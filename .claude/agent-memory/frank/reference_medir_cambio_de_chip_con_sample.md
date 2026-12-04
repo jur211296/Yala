@@ -3,6 +3,8 @@ name: medir-cambio-de-chip-con-sample
 description: Cómo medir en el simulador qué come el hilo principal al cambiar de chip o hacer scroll (sample + axe), y qué descontar para no leer mal la muestra
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir el cambio de chip con sample"
 ---
 
 Medido el 2026-11-24 en la Max (encargo de fluidez de Estadísticas, semilla `pesado`):

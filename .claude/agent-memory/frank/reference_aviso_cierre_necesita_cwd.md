@@ -3,6 +3,8 @@ name: aviso-cierre-necesita-cwd
 description: El aviso de cierre se descarta si lo lanzas tras retirar el worktree — el script deduce repo e identidad del cwd, y desde ~/Users/jur va a Dan y muere como «carpeta sin trabajo»
 metadata:
   type: reference
+  indice: entorno
+  titulo: "El aviso de cierre necesita el cwd del repo"
 ---
 
 `avisar_grok.py` deduce **el destinatario y el repo del cwd**, no de argumentos. En `/cerrar-total`

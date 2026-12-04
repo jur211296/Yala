@@ -3,6 +3,8 @@ name: antes-de-poner-techo-mide-que-la-espera-existe
 description: Antes de acotar una espera, mide que la espera OCURRE para la población objetivo; el 16-sep puse techo y salida a una espera que para casi todos los usuarios terminaba al instante con un falso «hecho»
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Antes de poner techo, mide que la espera existe"
 ---
 
 **Antes de ponerle techo o salida a una espera, comprueba con el código que esa espera se produce para la

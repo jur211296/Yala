@@ -3,6 +3,8 @@ name: cierre-de-diseno-spec-por-cards
 description: Al cerrar un artifact de diseño, Jürgen quiere la versión oficial limpia y una especificación por cards (con ID estable) que el bot pueda partir sin confundirse.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Cierre de diseño: spec por cards"
 ---
 
 Cerrar un diseño = quitar del artifact alternativas y mandos descartados, y dejar dentro una especificación por cards con ID

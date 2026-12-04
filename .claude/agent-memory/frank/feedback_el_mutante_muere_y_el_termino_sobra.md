@@ -3,6 +3,8 @@ name: el-mutante-muere-y-el-termino-sobra
 description: Un término con 5 mutantes muertos puede seguir sobrando — lo que hay que medir es la POBLACIÓN de cada rama, y la suya era gente con datos
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El mutante muere y el término sobra"
 ---
 
 **Que los mutantes de un término mueran prueba que está testeado, no que deba existir. Antes de

@@ -3,6 +3,8 @@ name: sellar-en-la-buena-noticia-cobra-la-app-cerrada
 description: Un reloj de techo sellado en una respuesta BUENA cuenta como espera los días con la app cerrada; el primer poll sin red al volver saca con un texto falso. Se sella en la primera observación que no avanza.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Sellar en la buena noticia cobra la app cerrada"
 ---
 
 **Un reloj de «sin avanzar» se BORRA con la buena noticia y se SELLA con la primera observación mala, no al revés.**

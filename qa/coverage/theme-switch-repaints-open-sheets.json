@@ -1,0 +1,18 @@
+{
+  "area": "theme-switch-repaints-open-sheets",
+  "codeGlobs": [
+    "Yala/App/Theme/ThemeWindowStyle.swift",
+    "Yala/App/Views/Shared/UIHelpers.swift",
+    "Yala/App/Views/Shared/SplitCalculatorSheet.swift",
+    "Yala/App/Views/Subscription/ProPurchaseComponents.swift"
+  ],
+  "scenarioIDs": [
+    "theme-switch-open-sheet-repaints",
+    "contrasting-text-wcag",
+    "pink-fills-white-text-aa"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/TemasRepintadoUITests + unit:YalaTests/ThemeWindowStyleTests,ContrastingTextWCAGTests | 2026-11-19 (Jürgen, build 2.3 (5)): con Ajustes › Temas abierto, Claro → Oscuro → Claro y Claro → Índigo, Rosa, Liquid Glass y Sistema repintan la hoja al instante (el XCUITest mide los píxeles del título y de la fila «Temas»; sin el arreglo, título a 0,0 sobre negro). `contrastingText` con WCAG (blanco si llega a AA o empata a medio punto con el negro), rellenos rosa con blanco en `emphasisPinkFill`. | 2026-12-01 (lote bugs del barrido build 15): xcuitest:YalaUITests/TemasSistemaEnClaroUITests (hoja abierta en tema oscuro, aparato en claro, «Sistema»)",
+  "owner": "",
+  "lastVerified": "2026-12-01"
+}

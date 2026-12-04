@@ -3,6 +3,8 @@ name: un-seam-de-reloj-arranca-bajo-el-splash
 description: Un seam que arranca un reloj en el onAppear de una vista puede vencer bajo el splash del arranque; mide desde lo que el test ve, o dale margen
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un seam de reloj arranca bajo el splash"
 ---
 
 El seam `-uitest-fake-cloud-session-after N` arma su reloj en el `onAppear` de la tarjeta «Crea tu cuenta». Con N = 2 el

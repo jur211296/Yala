@@ -3,6 +3,8 @@ name: la-telemetria-de-la-card-puede-ser-de-otro-aparato
 description: Un canario que cita una card del QA guiado puede ser de OTRA instalación del mismo QA; filtra por blob5 antes de construir encima.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La telemetría de la card puede ser de otro aparato"
 ---
 
 Antes de obedecer el «MEDIDO» de telemetría de una card del QA guiado, consulta `yala_metrics` filtrando por instalación

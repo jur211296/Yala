@@ -3,6 +3,8 @@ name: carga-de-cpu-yes-y-pkill
 description: Cargar la CPU con `yes` para reproducir un rojo del CI no lo reprodujo, y matar los `yes` con una variable de PIDs en zsh no mata nada
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "carga-de-cpu-yes-y-pkill"
 ---
 
 Para simular el runner lento del CI cargué los 10 núcleos con `yes > /dev/null` y repetí el XCUITest del formulario a

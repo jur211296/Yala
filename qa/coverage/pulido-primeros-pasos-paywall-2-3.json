@@ -1,0 +1,19 @@
+{
+  "area": "pulido-primeros-pasos-paywall-2-3",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/PrimerosPasos/PulidoPrimerosPasosPaywallText.swift",
+    "Yala/App/Views/Panel/SetupDeckProgress.swift",
+    "Yala/App/Views/Panel/SetupChecklistCard.swift",
+    "Yala/App/Views/Onboarding/PrimerosPasos/GroupsTutorialFlowView.swift",
+    "Yala/App/Views/Settings/CurrencyPickerSheet.swift",
+    "Yala/App/Views/Subscription/ProPurchaseComponents.swift",
+    "Yala/Resources/*.lproj/PulidoPrimerosPasosPaywall.strings"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PulidoPrimerosPasos/PulidoPrimerosPasosCapturasUITests (fila de pasos, «Otra moneda», intro de Grupos con «Antes de empezar», «¡Listo por ahora!») · unit:YalaTests/PulidoPrimerosPasos/PulidoPrimerosPasosPaywallTests (título final según pasos para después, paywall sin precios neutro en 16 idiomas, título del selector por hueco, tabla y cableado). | device-qa: el confeti del cierre sin tapar «Cerrar» y la fila de siete en el iPhone 14. | 2026-11-29 (robustez de avisos y correo): en pantalla baja (iPhone SE) y texto normal, la oferta del mes gratis va tras el título de la tarjeta final y su botón se ve sin bajar. unit:YalaTests/RobustezAvisosYCorreo/OfertaFinalEnPantallaBajaTests + xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (SE por UDID y 17 Pro).",
+  "owner": "frank",
+  "lastVerified": "2026-11-29"
+}

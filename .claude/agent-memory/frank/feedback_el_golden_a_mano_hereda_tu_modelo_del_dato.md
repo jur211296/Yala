@@ -3,6 +3,8 @@ name: el-golden-a-mano-hereda-tu-modelo-del-dato
 description: Paridad web↔app «verde» con entradas escritas a mano no prueba que lees lo que escribe la app; mide la forma real de las filas en staging antes de fiarte.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El golden a mano hereda tu modelo del dato"
 ---
 
 Grupos de Yala web pasó su golden de paridad, sus unit y su e2e de staging, y en el iPhone salía «Todo saldado» con deuda,

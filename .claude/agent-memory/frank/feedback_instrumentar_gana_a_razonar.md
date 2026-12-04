@@ -3,6 +3,8 @@ name: instrumentar-gana-a-razonar
 description: Cuando ya cayeron varias hipótesis, deja de razonar y CUENTA — envolver fetch/la llamada cuesta 20 líneas y da el número; y un fenómeno que no se reproduce no se explica, se acota
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Instrumentar gana a razonar"
 ---
 
 **Cuando un diagnóstico lleva tres o cuatro hipótesis caídas, el problema no es que falte la

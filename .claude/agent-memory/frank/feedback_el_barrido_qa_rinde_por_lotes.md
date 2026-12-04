@@ -3,6 +3,8 @@ name: el-barrido-qa-rinde-por-lotes
 description: Cómo drenar tickets/qa/ sin quemar la sesión — agrupar por estado compartido, no por ticket; comparar números SIEMPRE dentro del mismo lanzamiento; y preferir el testigo aritmético a la captura
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El barrido de QA rinde por lotes"
 ---
 
 **Un barrido de `/qa` se organiza por ESTADO DE SIMULADOR compartido, no ticket a ticket. Y todo

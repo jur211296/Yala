@@ -3,6 +3,8 @@ name: feedback-sentry-vacio-no-descarta-un-crash
 description: «Crasheó y se cerró» sin evento en Sentry: busca primero una pantalla muerta o un exit(0) deliberado, no un crash
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Sentry vacío no descarta un «crash»"
 ---
 
 Card 7e60 (2026-10-28): Jürgen dijo «la app crasheó y se cerró» al cerrar sesión. Sentry no tenía nada y el iPhone no

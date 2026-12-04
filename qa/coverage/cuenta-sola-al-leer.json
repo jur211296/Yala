@@ -1,0 +1,21 @@
+{
+  "area": "cuenta-sola-al-leer",
+  "codeGlobs": [
+    "Yala/App/Logic/CuentaSolaAlLeer/*.swift",
+    "Yala/App/Views/Image/CuentaSolaAlLeer/*.swift",
+    "Yala/App/Logic/PaymentMethodAccountLogic.swift",
+    "Yala/App/Services/DraftBuilder.swift",
+    "Yala/App/Services/ImageVision/*.swift",
+    "Yala/App/Services/ApplePayDraftService.swift",
+    "Yala/App/Logic/AtajoBanco/BankNoticeDraftService.swift",
+    "Yala/Utils/L10n+CuentaSolaAlLeer.swift",
+    "Yala/Resources/*.lproj/CuentaSolaAlLeer.strings",
+    "Yala/Models/AccountCaptureRule.swift",
+    "Yala/App/Views/Accounts/CuentaSolaAlLeer/*.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaAlLeerUITests#test_paymentNamesAnAccount_choosesIt_withTheWhyLine | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaAlLeerUITests#test_twoAccountsMatch_asksAndListsThemFirst | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaAlLeerUITests#test_imageAndAIDisagree_asksWithBothReasons | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaAlLeerUITests#test_onlyTheAISuggests_preselectsItAsSuggested | unit:YalaTests/CuentaSolaAlLeer (escalera, teléfono + IA, cuerpo de la petición sin números, Apple Pay y aviso «****4417» sin conexión) | gateway:test/ai.photo-cuenta.test.ts | 2026-11-20 (parte 1 del ticket 2026-11-20-captura-cuenta-automatica-y-reglas, decisión A + B de Jürgen): la cuenta se elige sola al leer foto, Apple Pay, aviso, correo, voz, Siri y chat; en la foto con la cuenta en la nube la IA es la segunda capa. Device-QA pendiente: Apple Pay con el dato «Tarjeta» y un aviso del banco reales en el iPhone 14. | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaReglasUITests#test_rule_sendsZipToZipVisa_overTheAccountCalledZip | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaReglasUITests#test_twoRulesTie_asksWithBothRules | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaReglasUITests#test_correctingTheAccount_offersRemember_andRemembers | xcuitest:YalaUITests/CuentaSolaAlLeer/CuentaSolaReglasUITests#test_editAccount_addRule_showsItsRow | unit:YalaTests/CuentaSolaAlLeer/CuentaSolaAlLeerReglasTests (concreción, choque, «Recordar», lo que viaja a la IA, permiso v1) | unit:YalaTests/CuentaSolaAlLeer/CuentaSolaAlLeerReglasSyncTests (reglas guardadas en la cuenta, Pasarla, formulario, capture_rules_raw v9) | 2026-11-21 (parte 2, reglas de captura): regla del usuario como paso 1 de la escalera, Editar cuenta › «Reglas de captura», editor, «Recordar» y regla repetida; CloudKit CD_captureRulesRaw y Nube accounts.capture_rules_raw (v9). Device-QA pendiente: «Paga con Apple Pay» con el texto real de «Tarjeta» en el iPhone 14.",
+  "owner": "frank",
+  "lastVerified": "2026-11-22"
+}

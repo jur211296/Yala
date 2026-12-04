@@ -3,6 +3,8 @@ name: campo-codable-nuevo-apaga-el-widget
 description: Un campo Codable NO opcional en un DTO que viaja por el App Group apaga TODOS los widgets sobre el payload viejo; y el DTO está duplicado en dos targets, así que hay que tocar los dos.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Un campo Codable nuevo apaga los widgets"
 ---
 
 Al añadir un campo a un DTO que viaja de la app al widget por el App Group, **decláralo opcional en

@@ -3,6 +3,8 @@ name: volver-de-la-puerta-no-estrena-permiso
 description: PR #205 — el descarte aparca su reloj en vez de olvidarlo; en qa con guion de 3 casos en iPhone, y deja dos residuales con ticket propio
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "volver-de-la-puerta-no-estrena-permiso"
 ---
 
 **PR #205, mergeado a `2.1` el 2026-09-22 de madrugada. Ticket en `qa`: necesita teléfono.**

@@ -1,0 +1,5 @@
+#!/bin/bash
+# Índices generados al día tras cambiar de rama o crear un worktree (ver .githooks/indices-al-dia).
+# $3 = 1 cuando cambia la rama (también en `git worktree add`); 0 si solo se restauran ficheros.
+[ "${3:-1}" = "1" ] || exit 0
+exec bash "$(dirname "$0")/indices-al-dia"

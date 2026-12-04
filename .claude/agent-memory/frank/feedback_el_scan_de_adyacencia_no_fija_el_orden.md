@@ -3,6 +3,8 @@ name: el-scan-de-adyacencia-no-fija-el-orden
 description: Fijar que un guard va pegado a lo que protege NO impide mover la lectura que lo alimenta por encima del await — el mutante sobrevive en verde y decide con estado rancio. Fija el tramo entero.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "el-scan-de-adyacencia-no-fija-el-orden"
 ---
 
 Cuando lo que protege un guard es **cuándo se leyó su entrada**, el escáner tiene que fijar el

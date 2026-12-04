@@ -3,6 +3,8 @@ name: bug-grave-del-barrido-se-arregla-en-la-sesion
 description: Si el barrido previo a TestFlight encuentra un bug que puede frenar la build, Jürgen puede pedir arreglarlo en la misma sesión; y «desaparece de tus finanzas» se mide en el store antes de llamarlo pérdida.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Bug grave del barrido: se arregla en la sesión"
 ---
 
 Un bug que puede frenar la build encontrado en el barrido se consulta al bot con opciones (sale igual / espera / otra

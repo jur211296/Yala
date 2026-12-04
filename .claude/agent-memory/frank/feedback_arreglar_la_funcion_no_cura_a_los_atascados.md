@@ -3,6 +3,8 @@ name: arreglar-la-funcion-no-cura-a-los-atascados
 description: Un fix de backend que corrige la transición deja dentro a quien el bug ya dejó en el estado malo; busca el predicado de esas filas y repáralas en la misma migración.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Arreglar la función no cura a los atascados"
 ---
 
 Al arreglar una función que DEJA filas en un estado malo, pregunta qué pasa con las filas que ya están ahí. g17_01

@@ -3,6 +3,8 @@ name: reference-sentry-tokens-y-api
 description: Dónde vive el acceso a Sentry (org yala-is, región us) para leer eventos por API sin navegador, y qué token es de qué
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Sentry por API: tokens y dónde"
 ---
 
 Sentry de Yala: org `yala-is`, región `https://us.sentry.io`, proyectos `yala-ios` y `yala-gateway`. Chrome NO tiene sesión

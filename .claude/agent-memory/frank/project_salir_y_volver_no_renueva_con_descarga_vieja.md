@@ -3,6 +3,8 @@ name: salir-y-volver-no-renueva-con-descarga-vieja
 description: PR #204 (2026-09-21) — el re-ancla de la ventana de sesión del restore pide descarga VIGENTE en vez del latch monótono; en qa esperando device-QA, y el techo con número se fue a ticket propio porque la review lo tumbó
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "salir-y-volver-no-renueva-con-descarga-vieja"
 ---
 
 **El re-ancla de la ventana de sesión de «Restaurar desde iCloud» ya no se apoya en un latch

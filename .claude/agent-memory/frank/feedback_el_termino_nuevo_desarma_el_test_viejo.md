@@ -3,6 +3,8 @@ name: el-termino-nuevo-desarma-el-test-viejo
 description: Añadir una condición a un AND puede dejar sin poder discriminante a un test que ya tenías — su aserción negativa pasa a cumplirse por el término nuevo; re-mide con el mutante y corrige el docblock
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El término nuevo desarma el test viejo"
 ---
 
 **Al añadir un término a un `&&`, vuelve a medir qué mata a los tests que ya tenías. Una aserción

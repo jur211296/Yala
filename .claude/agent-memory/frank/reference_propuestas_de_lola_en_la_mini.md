@@ -3,6 +3,8 @@ name: reference-propuestas-de-lola-en-la-mini
 description: Las rutas ~/Claude/propuestas/… que citan las cards de Lola viven en la Mini; desde la Max se leen con `ssh mini`
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Planes de Lola: en la Mini"
 ---
 
 Las cards de Lola citan planes en `~/Claude/propuestas/marketing-lanzamiento/…`. Esa carpeta existe solo

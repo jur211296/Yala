@@ -3,6 +3,8 @@ name: limpiar-staging-es-sus-cuentas
 description: «Limpia staging, todas las cuentas» = borrar sus cuentas de Google con todos sus datos; los usuarios sintéticos i5-…@test.yala de los tests del servidor se quedan.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Limpiar staging = sus cuentas"
 ---
 
 Cuando Jürgen pide «limpiar staging, todas las cuentas, para probar desde cero», borra sus cuentas reales de Google

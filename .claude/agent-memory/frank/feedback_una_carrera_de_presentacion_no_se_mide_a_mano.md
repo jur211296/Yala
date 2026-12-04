@@ -3,6 +3,8 @@ name: una-carrera-de-presentacion-no-se-mide-a-mano
 description: Un bug de hoja que no aparece depende del ritmo: a mano (axe, toques lentos) gana la carrera; el XCUITest la pierde. Mídelo con sonda NSLog + log stream durante el XCUITest.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Una carrera de presentación no se mide a mano"
 ---
 
 Una hoja que «no se reabre» tras una reconstrucción se mide con el XCUITest, no conduciendo a mano. El 2026-10-24

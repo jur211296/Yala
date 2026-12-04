@@ -3,6 +3,8 @@ name: una-marca-que-abre-una-entrada-se-ata-a-quien-la-gano
 description: Una marca durable que ensancha quién ve una entrada SIN puerta la hereda cualquier identidad posterior; átala a la cuenta que la ganó, y mira también la sesión que aparece DESPUÉS de escribirla
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una marca que abre una entrada se ata a quien la ganó"
 ---
 
 Si una marca durable abre una entrada que se salta una comprobación (una tarjeta sin la puerta de identidad, un atajo sin

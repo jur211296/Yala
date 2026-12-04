@@ -3,6 +3,8 @@ name: la-sonda-ancha-cuenta-no-dispara
 description: Una lectura hecha ancha a propósito para CONTAR (lado seguro) se vuelve insegura si la uso para DISPARAR una salida que pierde datos.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La sonda ancha cuenta, no dispara"
 ---
 
 Una sonda diseñada «más ancha a propósito» es segura para contar (avisa de más) y peligrosa como disparador (abre de más).

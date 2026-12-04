@@ -3,6 +3,8 @@ name: runner-ax-timeout-tras-suite-larga
 description: XCUITest que muere con «Timed out waiting for AX loaded notification» tras correr YalaTests entero: reiniciar el simulador, no repetir a ciegas
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Runner AX timeout tras la suite larga"
 ---
 
 Tras correr `YalaTests` entero (13.636 casos, ~6 min) en el mismo simulador, las dos corridas siguientes de XCUITest

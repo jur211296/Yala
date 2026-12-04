@@ -3,6 +3,8 @@ name: un-numero-sustituto-lo-cumple-otra-cosa
 description: Cuando un número hace de sustituto de una decisión («3 rechazos» por tres ocasiones, «2 cambios» por esos dos cambios), otra realidad lo cumple igual — cuéntalo en la unidad de la decisión, no en la del mecanismo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un número sustituto lo cumple otra cosa"
 ---
 
 **Un número que resume una decisión se cumple con cosas que la decisión no quería.** Antes de dar por

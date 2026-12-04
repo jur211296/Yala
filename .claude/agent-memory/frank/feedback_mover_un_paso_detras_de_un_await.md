@@ -3,6 +3,8 @@ name: mover-un-paso-detras-de-un-await
 description: Mover un paso síncrono detrás de un await de red deja correr ANTES a quien arranca en paralelo (otra Task del main actor), no solo al import del espejo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mover un paso detrás de un `await` deja correr al vecino"
 ---
 
 Mover un paso síncrono detrás de un `await` de red se paga con lo que otro `Task` hace en ese hueco. Y el

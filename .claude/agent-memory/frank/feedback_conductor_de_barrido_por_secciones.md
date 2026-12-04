@@ -3,6 +3,8 @@ name: conductor-de-barrido-por-secciones
 description: Un barrido de pantallas cabe en 30 min con un conductor XCUITest por secciones y relanzado sin reset; el SE con texto máximo y el Duo cerrado esconden pestañas al conductor.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Conductor de barrido por secciones"
 ---
 
 Barrido de la 2.3 tras Flujo de caja (19-nov-2026, Max): un conductor XCUITest temporal con una sección por pantalla,

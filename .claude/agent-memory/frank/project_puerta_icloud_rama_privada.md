@@ -3,6 +3,8 @@ name: puerta-icloud-rama-privada
 description: Paso 4 del rediseño — la rama privada consulta CloudKit antes de pedir reinicio; PR #133, device-QA pendiente con un punto BLOQUEANTE que va primero
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "puerta-icloud-rama-privada"
 ---
 
 **«Primera vez → Tu cuenta en tu iCloud privado» ya no pide reiniciar a ciegas: consulta CloudKit

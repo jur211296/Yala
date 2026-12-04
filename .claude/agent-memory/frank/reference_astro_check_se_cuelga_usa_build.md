@@ -3,6 +3,8 @@ name: astro-check-se-cuelga-usa-build
 description: En Web/, `npx astro check` se queda colgado sin CPU (espera instalar @astrojs/check); para validar una página, `npx astro build`
 metadata:
   type: reference
+  indice: entorno
+  titulo: "astro check se cuelga: usa build"
 ---
 
 `npx astro check` en `Web/` no termina: se queda esperando una respuesta interactiva (instalar `@astrojs/check`) con 0 % de

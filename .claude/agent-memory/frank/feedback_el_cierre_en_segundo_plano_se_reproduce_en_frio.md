@@ -3,6 +3,8 @@ name: el-cierre-en-segundo-plano-se-reproduce-en-frio
 description: Para reproducir el 0x8BADF00D de Yala en segundo plano en el iPhone 14, abrir en frío y salir a los 3 s (4 de 5); los ciclos en caliente no lo dan
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El cierre en segundo plano se reproduce en frío"
 ---
 
 Midiendo el lote 3 de eficiencia (26-nov-2026, iPhone 14, 16 k movimientos, ya con el lote 1 dentro), 10 ciclos en

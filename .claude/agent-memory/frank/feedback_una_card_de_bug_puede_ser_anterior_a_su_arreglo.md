@@ -3,6 +3,8 @@ name: una-card-de-bug-puede-ser-anterior-a-su-arreglo
 description: Antes de perseguir un bug de una card, compara cuándo nació la card con el commit que ya lo arregló; el tablero no se cierra solo
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Card de bug anterior a su arreglo"
 ---
 
 Una card de bug del tablero puede ser **anterior** al arreglo que ya entró: Tim la crea con el reporte de Jürgen y

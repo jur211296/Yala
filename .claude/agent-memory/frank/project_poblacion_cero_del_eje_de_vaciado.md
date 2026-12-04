@@ -3,6 +3,8 @@ name: poblacion-cero-del-eje-de-vaciado
 description: "PR #166 — el hueco del eje de vaciado remoto en altas solo-grupos anteriores al 10-sep se cerró MIDIENDO población cero, no con código; qué lo reabriría y qué números quedan como referencia del parque"
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "poblacion-cero-del-eje-de-vaciado"
 ---
 
 **El último residual del eje de sesión quedó cerrado el 2026-09-14 (PR #166) sin tocar el predicado.**

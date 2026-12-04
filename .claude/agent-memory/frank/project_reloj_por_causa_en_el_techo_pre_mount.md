@@ -3,6 +3,8 @@ name: reloj-por-causa-en-el-techo-pre-mount
 description: PR #210 (2026-09-22) — el techo previo al montaje pasa a dos relojes; la review cazó 6 defectos míos y cambió el diseño de racha a acumulado. Deja el GEMELO de la espera de subida con ticket propio.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "reloj-por-causa-en-el-techo-pre-mount"
 ---
 
 **PR #210, en `qa`.** El techo de las cuatro fases previas al montaje de la vuelta a iCloud pasa de UN reloj a DOS:
