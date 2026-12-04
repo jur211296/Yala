@@ -144,7 +144,7 @@ struct GroupsSaveSyncTriggerTests {
     @Test func expirationDuringDebounce_doesNotRunTheCycle() async throws {
         let hold = Hold()
         var cycles = 0
-        var expiration: (() -> Void)?
+        var expiration: (@MainActor @Sendable () -> Void)?
         var ends = 0
         let trigger = makeTrigger(
             begin: { _, exp in

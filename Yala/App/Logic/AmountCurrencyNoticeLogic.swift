@@ -10,13 +10,15 @@
 import Foundation
 
 /// Lo que el formulario mira para decidir: la moneda del importe y el número escrito, antes y después de un cambio.
-struct AmountCurrencySnapshot: Equatable {
+/// `nonisolated` (como el aviso): son valores, y su `Equatable` se usa fuera del actor principal, en las pruebas; en el
+/// target por defecto `MainActor` la conformidad quedaba aislada y en Swift 6 sería error.
+nonisolated struct AmountCurrencySnapshot: Equatable {
     let currencyCode: String
     let amount: Double
 }
 
 /// El aviso «Ahora en dólares (USD), la moneda de Ahorros USD».
-struct AmountCurrencyNotice: Equatable {
+nonisolated struct AmountCurrencyNotice: Equatable {
     let currencyCode: String
     let accountName: String
 }
