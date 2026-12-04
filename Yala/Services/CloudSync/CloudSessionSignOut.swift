@@ -30,7 +30,8 @@ final class CloudSessionSignOut {
     static let shared = CloudSessionSignOut()
     private init() {}
 
-    enum Phase: Equatable {
+    /// `nonisolated`: es un valor, y su `Equatable` se usa fuera del actor principal (en las pruebas).
+    nonisolated enum Phase: Equatable {
         case idle
         /// Push-all + teardown en curso (spinner en el dialog/fila).
         case working

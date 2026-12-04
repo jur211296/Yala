@@ -3,6 +3,8 @@ name: copy-en-primera-persona-se-quita
 description: A Jürgen no le gusta el copy de marca en primera persona ni la nota firmada del fundador; tras dos redacciones fallidas eligió quitarla
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Copy en primera persona se quita"
 ---
 
 En la web, la nota firmada del cierre («La hice para mí, en Lima…», y luego «Quería una app que cupiera en el tiempo

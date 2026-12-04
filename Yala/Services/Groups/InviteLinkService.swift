@@ -211,8 +211,9 @@ enum InviteLinkService {
     // MARK: - Extract Metadata
 
     /// Metadata branded del invite link (parámetros n/i/c/m del URL). Usada
-    /// para personalizar el banner de invitación con identidad del grupo.
-    struct BrandedMetadata: Equatable, Sendable, Codable {
+    /// para personalizar el banner de invitación con identidad del grupo. `nonisolated`: viaja dentro de
+    /// `PendingJoinEntry`, que se compara y codifica fuera del actor principal.
+    nonisolated struct BrandedMetadata: Equatable, Sendable, Codable {
         let name: String?
         let icon: String?
         let color: String?
