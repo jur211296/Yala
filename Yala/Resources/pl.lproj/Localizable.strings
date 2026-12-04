@@ -2031,6 +2031,7 @@
 "inbox.createAnyway" = "Zapisz mimo to";
 "inbox.bulkDuplicates.skipped" = "Niezapisane, możliwy duplikat: %d";
 "inbox.saveLater" = "Zostaw na później";
+"inbox.planned.linkExisting" = "Już zapisane: wybierz zapis";
 "inbox.deleteTitle" = "Usuń szkic";
 "inbox.deleteMessage" = "Tej operacji nie można cofnąć.";
 "inbox.reject" = "Odrzuć";

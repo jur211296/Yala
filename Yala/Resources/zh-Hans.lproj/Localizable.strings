@@ -2031,6 +2031,7 @@
 "inbox.createAnyway" = "仍然保存";
 "inbox.bulkDuplicates.skipped" = "可能重复，未保存：%d";
 "inbox.saveLater" = "稍后处理";
+"inbox.planned.linkExisting" = "我已记录：选择记录";
 "inbox.deleteTitle" = "删除草稿";
 "inbox.deleteMessage" = "此操作无法撤销。";
 "inbox.reject" = "丢弃";

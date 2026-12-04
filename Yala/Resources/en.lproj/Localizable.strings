@@ -2031,6 +2031,7 @@
 "inbox.createAnyway" = "Save anyway";
 "inbox.bulkDuplicates.skipped" = "Not saved, possible duplicate: %d";
 "inbox.saveLater" = "Leave for later";
+"inbox.planned.linkExisting" = "I already recorded it: choose the record";
 "inbox.deleteTitle" = "Delete draft";
 "inbox.deleteMessage" = "This action cannot be undone.";
 "inbox.reject" = "Discard";
