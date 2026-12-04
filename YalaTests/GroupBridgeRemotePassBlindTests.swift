@@ -21,7 +21,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos · borrador y préstamo de más tras una pasada ciega del puente", .serialized)
+@Suite("Grupos · borrador y préstamo de más tras una pasada ciega del puente", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeRemotePassBlindTests {
 

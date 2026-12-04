@@ -85,7 +85,7 @@ struct PersonalToGroupConversionLogicTests {
 
 // MARK: - Contra el puente real
 
-@Suite("Convertir a gasto compartido · contra el puente real", .serialized, .wipeAppGroupMirrorIsolated)
+@Suite("Convertir a gasto compartido · contra el puente real", .serialized, .privateSessionMarksIsolated, .wipeAppGroupMirrorIsolated)
 @MainActor
 struct PersonalToGroupConversionBehaviourTests {
 

@@ -19,7 +19,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Saldos iniciales: cualquier admin, no solo el dueño (card yd2w)", .serialized)
+@Suite("Saldos iniciales: cualquier admin, no solo el dueño (card yd2w)", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupOpeningBalanceAdminTests {
 

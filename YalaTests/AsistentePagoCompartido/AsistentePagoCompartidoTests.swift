@@ -99,7 +99,7 @@ struct AsistentePagoCompartidoLogicTests {
 
 // MARK: - Lo que crea y lo que la Bandeja hace con ello
 
-@Suite("Pago compartido · se crea, se registra con el monto real y el saldo cuadra", .serialized)
+@Suite("Pago compartido · se crea, se registra con el monto real y el saldo cuadra", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct AsistentePagoCompartidoCreacionTests {
 

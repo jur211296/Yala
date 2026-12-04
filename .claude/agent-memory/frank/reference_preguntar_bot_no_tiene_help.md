@@ -12,3 +12,6 @@ metadata:
 
 **How to apply:** para ver a quién iría sin enviar, `preguntar-bot --seco "..."`; para la ayuda, lee el script.
 Si se escapa una consulta basura, bórrala de esa carpeta antes de las 05:30.
+
+Se repitió el 3-dic-2026 a las 21:30 (lote F): salió «HTTP 200», o sea que llegó al bot en el acto. Lo que lo arregla
+es mandar enseguida la pregunta real empezando por «Ignora el mensaje anterior («--help»): fue un error mío».

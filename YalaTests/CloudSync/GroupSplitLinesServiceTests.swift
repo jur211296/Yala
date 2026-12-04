@@ -13,7 +13,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos B · partir tu parte desde las pantallas", .serialized)
+@Suite("Grupos B · partir tu parte desde las pantallas", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupSplitLinesServiceTests {
 

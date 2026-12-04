@@ -20,7 +20,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("GroupBridge Caso B · preserve+update de la virtual clasificable", .serialized)
+@Suite("GroupBridge Caso B · preserve+update de la virtual clasificable", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeCaseBPreserveTests {
 

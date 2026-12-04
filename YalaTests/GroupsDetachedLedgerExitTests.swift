@@ -18,7 +18,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Libro de conservados · la salida cuando el movimiento ya no está", .serialized)
+@Suite("Libro de conservados · la salida cuando el movimiento ya no está", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupsDetachedLedgerExitTests {
 
