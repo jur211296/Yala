@@ -1,10 +1,10 @@
 ---
 id: se-favorite-tap-does-not-select-the-amount
-status: backlog
+status: done
 priority: medium
 area: "registro"
 created: 2026-11-21
-updated: 2026-11-21
+updated: 2026-12-04
 source: "gate de la sesión «hoja B1 en Bandeja y Grupos» (21-nov): pedido por el revisor con checklist"
 ---
 
@@ -23,3 +23,17 @@ seleccionado: el cursor va al final y lo que se escribe no lo sustituye (la prue
 
 Siguiente paso: correr el caso en el SE sobre 2.3 sin la sesión para fecharlo, y mirar si en el SE la petición de
 selección llega antes de que el campo tenga el foco (el formulario se recoloca más con el teclado en una pantalla baja).
+
+## Veredicto (4-dic-2026): ya resuelto en 2.3.1
+
+Encargo «favoritos en el SE y la ciudad en Sentry» (`tickets/done/2026-12-04-hallazgos-sueltos-favoritos-y-sentry.md`).
+
+- Medido sobre `origin/2.3.1` sin cambiar código: `FavoritesAlRegistrar23UITests#test_f1_tappingAFavorite_opensTheKeyboardWithTheAmountSelected`
+  pasa **5 de 5** en el iPhone SE (3.ª gen., iOS 27.2), la primera tras arrancar el simulador incluida, y la clase entera
+  (4 casos) pasa en el iPhone 17 Pro.
+- A mano en el SE, con el seed `formulario`: tocar «Café» abre el teclado con «12.00» seleccionado
+  (`~/Claude/entregas/2026-12-04-favoritos-se-y-ciudad-sentry/evidencia/punto2-antes-2-con-teclado.png`).
+- Inferido, sin bisecar: lo curó el reformateo del importe que conserva el cursor (`reformatAmountKeepingCaret`, commits
+  del 29-nov «cursor del monto en miles» y del 1-dic «cursor del monto en los campos que faltaban»). Antes, reformatear el
+  importe del favorito al escribirlo dejaba el cursor al final y se llevaba la selección; el SE, más lento, lo pisaba
+  después de la selección.

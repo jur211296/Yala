@@ -77,11 +77,30 @@ describe("scrubEvent", () => {
     const out = scrubEvent(event);
     const json = JSON.stringify(out);
     expect(out.request).toEqual({ method: "POST", url: "https://gw.example/sync/push" });
-    expect(out.user).toBeUndefined();
+    expect(out.user).toEqual({ geo: {} });
     expect(out.extra).toBeUndefined();
     expect(out.sdk?.settings?.infer_ip).toBe("never");
     expect(json).not.toMatch(/ana@|120\.5|99\.90|cena|authorization|cookie|key=x|arguments/);
     expect(out.breadcrumbs?.[0]?.data).toEqual({ method: "POST", url: "https://api.openai.com/v1/chat", status_code: 200 });
+  });
+});
+
+describe("scrubEvent · sin ciudad", () => {
+  // Medido el 4-dic con eventos de prueba: sin `user.geo`, Sentry geolocaliza la IP de quien envía aunque el evento pida
+  // `infer_ip: never` (los avisos de la app llegaban con «Lima»); con un `geo` vacío no la busca.
+  it("un evento sin usuario sale con un geo vacío", () => {
+    const out = scrubEvent({ type: undefined } as unknown as ErrorEvent);
+    expect(out.user).toEqual({ geo: {} });
+  });
+
+  it("una ciudad que ya viniera en el evento no sobrevive", () => {
+    const event = {
+      type: undefined,
+      user: { id: "x", ip_address: "1.2.3.4", geo: { city: "Lima", country_code: "PE", region: "Peru" } },
+    } as unknown as ErrorEvent;
+    const out = scrubEvent(event);
+    expect(out.user).toEqual({ geo: {} });
+    expect(JSON.stringify(out)).not.toMatch(/Lima|PE|Peru|1\.2\.3\.4/);
   });
 });
 

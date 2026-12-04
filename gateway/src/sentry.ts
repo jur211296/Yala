@@ -70,8 +70,10 @@ export function scrubEvent(event: ErrorEvent): ErrorEvent {
     const { method, url } = event.request;
     event.request = { method, url: url ? stripQuery(url) : undefined };
   }
-  delete event.user;
-  // Sin esto Sentry toma la IP de quien le envía el evento y la geolocaliza (medido: «Lima» en el primer evento).
+  // Del usuario no viaja nada, salvo un `geo` vacío: sin él, Sentry geolocaliza la IP de quien envía el evento aunque
+  // `infer_ip` sea `never` (medido el 4-dic con eventos de prueba: la ciudad llegaba igual; con `geo: {}`, ninguna).
+  event.user = { geo: {} };
+  // Sin esto Sentry toma la IP de quien le envía el evento y la guarda (medido: «Lima» en el primer evento).
   if (event.sdk) event.sdk = { ...event.sdk, settings: { ...event.sdk.settings, infer_ip: "never" } };
   delete event.extra;
   delete event.server_name;
