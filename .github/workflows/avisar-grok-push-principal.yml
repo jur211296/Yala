@@ -1,7 +1,7 @@
 name: Avisar a Grok (resumen diario de la rama de trabajo)
 
 # Un solo aviso al dia, a las 19:00 de Lima, con lo que entro en la rama de trabajo en las 24 h anteriores.
-# La rama de trabajo es la rama POR DEFECTO del repositorio (`2.3` desde el 2026-11-12; antes `2.2` y `2.1`):
+# La rama de trabajo es la rama POR DEFECTO del repositorio (`2.3.1` desde el 2026-12-04; antes `2.3`, `2.2` y `2.1`):
 # el paso «Componer el resumen» la lee de la API, asi que al publicar una version y cambiar la rama por
 # defecto este workflow la sigue solo. Lo que se resume:
 # los PRs mergeados y los commits directos que no vinieron de un PR. Si no entro nada, no se
