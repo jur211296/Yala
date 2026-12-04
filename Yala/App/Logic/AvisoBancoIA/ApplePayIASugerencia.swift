@@ -10,6 +10,9 @@
 //  Corre DESPUÉS de guardar el borrador, para no retrasar su llegada a la Bandeja, y solo rellena lo que siga vacío: si
 //  la persona ya eligió cuenta o categoría, no se toca. Lo que pone lleva la marca «Sugerido por Yala IA».
 //
+//  Sin el permiso de IA aceptado en su texto vigente no sale nada del teléfono (lote Legal y privacidad 2.3.1): hasta
+//  entonces solo miraba Pro y mandaba importe, comercio y tarjeta aunque la persona no hubiera aceptado.
+//
 
 import Foundation
 import SwiftData
@@ -24,9 +27,21 @@ enum ApplePayIASugerencia {
         let importe: String
     }
 
-    /// Sin red en los tests de interfaz, y solo con Pro. Una tarea por tanda, en serie: un gasto por llamada.
+    /// ¿Aceptó la persona el permiso de IA con el texto vigente? Sustituible en los tests.
+    static var permisoIA: @MainActor () -> Bool = { AIConsentRevision.hasCurrentProcessingConsent() }
+
+    /// La lectura de la frase (`text.parse`, por el proxy). Sustituible en los tests para contar las llamadas sin red.
+    static var leer: @MainActor (
+        _ frase: String, _ subcategorias: [String], _ moneda: ParserCurrencyContext, _ cuentas: [CuentaSolaAlLeerPeticion.Cuenta]
+    ) async throws -> [ParsedTransaction] = { frase, subcategorias, moneda, cuentas in
+        try await TranscriptionParserService.shared.parseMultiple(
+            text: frase, expenseSubcategories: subcategorias, incomeSubcategories: [], currency: moneda, accounts: cuentas)
+    }
+
+    /// Sin red en los tests de interfaz, solo con Pro y solo con el permiso de IA. Una tarea por tanda, en serie: un
+    /// gasto por llamada.
     static func lanzar(_ pendientes: [Pendiente], context: ModelContext) {
-        guard !pendientes.isEmpty, !UITestHooks.isActive, FeatureGateService.shared.isProUser else { return }
+        guard !pendientes.isEmpty, !UITestHooks.isActive, FeatureGateService.shared.isProUser, permisoIA() else { return }
         Task { @MainActor in
             var cambio = false
             for pendiente in pendientes where await sugerir(pendiente, context: context) { cambio = true }
@@ -36,9 +51,10 @@ enum ApplePayIASugerencia {
 
     /// Pide la propuesta y la pone si sigue haciendo falta. `true` si cambió el borrador.
     static func sugerir(_ p: Pendiente, context: ModelContext) async -> Bool {
+        // El permiso se vuelve a mirar aquí: entre la llegada y la llamada la persona pudo retirarlo.
         guard AvisoBancoIALogica.applePayPideIA(
-            esPro: true, tieneCuenta: p.draft.account != nil, tieneCategoria: p.draft.subcategory != nil,
-            tieneComercio: !p.comercio.isEmpty) else { return false }
+            esPro: true, permisoIA: permisoIA(), tieneCuenta: p.draft.account != nil,
+            tieneCategoria: p.draft.subcategory != nil, tieneComercio: !p.comercio.isEmpty) else { return false }
 
         let nombres = DraftBuilder.fetchVisibleSubcategoryNames(context: context)
         let accounts = DraftBuilder.fetchActiveAccounts(context: context)
@@ -46,12 +62,11 @@ enum ApplePayIASugerencia {
         let mainCurrency = p.draft.cachedCurrencyCode ?? CurrencyDefaults.currentPreferred
         let parsed: ParsedTransaction
         do {
-            let lista = try await TranscriptionParserService.shared.parseMultiple(
-                text: AvisoBancoIALogica.applePayFrase(importe: p.importe, comercio: p.comercio, tarjeta: p.tarjeta),
-                expenseSubcategories: nombres.expense,
-                incomeSubcategories: [],
-                currency: ParserCurrencyContext.load(mainCurrency: mainCurrency, context: context),
-                accounts: CuentaSolaAlLeerPeticion.cuentas(from: candidatas, envio: .nombres))
+            let lista = try await leer(
+                AvisoBancoIALogica.applePayFrase(importe: p.importe, comercio: p.comercio, tarjeta: p.tarjeta),
+                nombres.expense,
+                ParserCurrencyContext.load(mainCurrency: mainCurrency, context: context),
+                CuentaSolaAlLeerPeticion.cuentas(from: candidatas, envio: .nombres))
             guard let first = lista.first else { return false }
             parsed = first
         } catch {

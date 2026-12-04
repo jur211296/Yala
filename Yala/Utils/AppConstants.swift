@@ -29,9 +29,10 @@ enum AppConstants {
         webLocalePath(forLocalization: Bundle.main.preferredLocalizations.first)
     }
 
-    /// Solo los idiomas con página propia en `yala-app.pe` (medido con curl el 30-nov-2026: español en la raíz, y
-    /// en/de/fr/it/pt; ja, zh, nl y pl dan 404). El resto cae al inglés. Por el idioma BASE: «es-419» o «pt-BR» caían al
-    /// `default` y abrían la página en inglés.
+    /// Solo los idiomas con página propia en `yala-app.pe`. Medido con curl el 3-dic-2026: español en la raíz, y
+    /// en/de/fr/it/pt, nl/pl/ja/zh-Hans y pt-pt responden 200 (se publicaron el 1-dic; el 30-nov las cuatro primeras
+    /// daban 404); `/zh/` sigue en 404, así que el chino va a `zh-Hans/`. Un idioma sin página cae al inglés. Por el
+    /// idioma BASE: «es-419» o «pt-BR» caían al `default` y abrían la página en inglés. pt-PT tiene la suya.
     static func webLocalePath(forLocalization localization: String?) -> String {
         guard let localization else { return "" }
         switch LanguageManager.baseLanguageCode(of: localization) {
@@ -40,7 +41,11 @@ enum AppConstants {
         case "de": return "de/"
         case "fr": return "fr/"
         case "it": return "it/"
-        case "pt": return "pt/"
+        case "pt": return Locale(identifier: localization).region?.identifier == "PT" ? "pt-pt/" : "pt/"
+        case "nl": return "nl/"
+        case "pl": return "pl/"
+        case "ja": return "ja/"
+        case "zh": return "zh-Hans/"
         default: return "en/"
         }
     }

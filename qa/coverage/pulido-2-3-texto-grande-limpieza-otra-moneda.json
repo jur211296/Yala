@@ -12,7 +12,7 @@
     "Yala/App/Logic/NotificacionSinDuplicar/*.swift"
   ],
   "classification": "deterministic",
-  "coverage": "xcuitest:YalaUITests/PulidoTextoGrandeLimpiezaOtraMoneda23UITests + unit:YalaTests/AvisoOtraMonedaTests,EnlacesLegalesPorIdiomaTests,TextoSinPartirPalabrasTests,AsistenteOpcionContrasteTests | 2026-11-30 (pulido 2.3): con el texto al máximo en el iPhone SE «Planificación», «Presupuestos» y los accesos de Resumen («Tendencias», «Distribución», «Registros») ya no se parten con guion; en la hoja de fecha «Hoy» y «Anteayer» van apilados y enteros (afirmado: cada atajo a lo ancho); la frase de la opción elegida del asistente pasa de 3,09:1 a 5,67:1 en tema claro; cada idioma abre una página legal que existe; el aviso sin duplicar une un cargo en otra moneda solo con la tasa exacta del día y ±1 %, como la Bandeja.",
+  "coverage": "xcuitest:YalaUITests/PulidoTextoGrandeLimpiezaOtraMoneda23UITests + unit:YalaTests/AvisoOtraMonedaTests,EnlacesLegalesPorIdiomaTests,TextoSinPartirPalabrasTests,AsistenteOpcionContrasteTests | 2026-11-30 (pulido 2.3): con el texto al máximo en el iPhone SE «Planificación», «Presupuestos» y los accesos de Resumen («Tendencias», «Distribución», «Registros») ya no se parten con guion; en la hoja de fecha «Hoy» y «Anteayer» van apilados y enteros (afirmado: cada atajo a lo ancho); la frase de la opción elegida del asistente pasa de 3,09:1 a 5,67:1 en tema claro; cada idioma abre una página legal que existe; el aviso sin duplicar une un cargo en otra moneda solo con la tasa exacta del día y ±1 %, como la Bandeja. | 2026-12-03 (legal y privacidad 2.3.1): EnlacesLegalesPorIdiomaTests fija que nl, pl, ja, zh-Hans y pt-PT abren su propia página legal y que cada prefijo existe en Web/src/pages.",
   "owner": "frank",
-  "lastVerified": "2026-11-30"
+  "lastVerified": "2026-12-03"
 }
