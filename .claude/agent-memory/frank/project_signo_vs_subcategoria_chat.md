@@ -3,6 +3,8 @@ name: signo-vs-subcategoria-en-el-chat
 description: PR #106 — el borrador del chat ya no puede nacer gasto con subcategoría de ingreso; el ticket señalaba 1 sitio y el patrón tenía 6; falta device-QA (simulable) y quedan 2 tickets, uno high de proceso.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "signo-vs-subcategoria-en-el-chat"
 ---
 
 **PR #106**, rama `encargo/2026-09-08-chat-draft-sign-can-contradict-its-subcategory`. Cierra

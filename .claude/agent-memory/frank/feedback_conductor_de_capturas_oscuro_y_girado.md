@@ -3,6 +3,8 @@ name: feedback-conductor-de-capturas-oscuro-y-girado
 description: conductor XCUITest de capturas — con -userTheme 1 el oscuro sale claro; girado, app.screenshot() sale mal orientada; usar XCUIScreen y rotar con sips
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Conductor de capturas: oscuro y girado"
 ---
 
 Dos fallos de método que costaron una vuelta de capturas cada uno (2026-11-24, pagos planificados):

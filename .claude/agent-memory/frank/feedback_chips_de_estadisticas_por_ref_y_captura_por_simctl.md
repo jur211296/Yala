@@ -3,6 +3,8 @@ name: chips-de-estadisticas-por-ref-y-captura-por-simctl
 description: 3-dic-2026 — axe tap --label/coordenada no cambió de pestaña ni de chip en Estadísticas; el tap por ref de snapshot_ui sí. La captura de XcodeBuildMCP devolvió una imagen vieja
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Chips de Estadísticas: ref y simctl"
 ---
 
 El 2026-12-03, al sacar el «después» de Estadísticas (iPhone 17 Pro, iOS 27.2), pasaron dos cosas:

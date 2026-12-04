@@ -3,6 +3,8 @@ name: un-arreglo-de-carga-puede-no-verse-en-el-primer-contenido
 description: Quitar recálculos y escrituras que ocurren DESPUÉS de pintar no mueve el «tiempo hasta contenido»; mídelo con Time Profiler por función, attach y no --launch
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "un-arreglo-de-carga-puede-no-verse-en-el-primer-contenido"
 ---
 
 Medir carga por vista con dos métricas, no con una. El «tiempo hasta contenido» (`LoadTimeMarks` + `LoadTimesUITests`)

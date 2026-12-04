@@ -3,6 +3,8 @@ name: verificar-html-y-pdf-con-chromium-de-playwright
 description: En la Mini no hay Chrome ni el módulo playwright, pero sí el Chromium headless de su caché: sirve para capturas a 390/1280, detectar desborde lateral e imprimir el PDF de una revisión.
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Verificar HTML y PDF con el Chromium de Playwright"
 ---
 
 Para verificar una revisión HTML (docs/ux/…) sin abrir Chrome: el binario

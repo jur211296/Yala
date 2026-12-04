@@ -61,7 +61,7 @@ Nunca `git add -A`. Nunca incluyas un trailer `Co-Authored-By`. No pushees: el h
 
 **Dos superficies, no cinco.** Git ya guarda el qué y el cuándo.
 
-**a) El ticket en `tickets/`** (índice: `docs/TICKETS.md`):
+**a) El ticket en `tickets/`** (índice generado: `docs/TICKETS-INDEX.md`):
 
 Muévelo a la carpeta del nuevo estado y actualiza el frontmatter (`status` = nombre de la carpeta).
 
@@ -71,11 +71,11 @@ Muévelo a la carpeta del nuevo estado y actualiza el frontmatter (`status` = no
 | QA pasado | `tickets/done/` | `status: done` |
 | Descartado | `tickets/discarded/` | `status: discarded` |
 
-No declares PASS ni cierres un ticket por inferencia. Actualiza `docs/TICKETS.md` si cambió el path.
+No declares PASS ni cierres un ticket por inferencia. El índice se regenera solo: no lo edites.
 
 Añade a `## Implementación` la fecha, el hash, los archivos con qué cambió en cada uno, y **las decisiones técnicas con su porqué** — eso es lo único que el código no puede contar solo.
 
-**b) `qa/coverage-index.json`** si el commit tocó código bajo `Yala/`: `lastVerified` de las áreas afectadas, y `bash qa/validate-coverage.sh`.
+**b) `qa/coverage/<area>.json`** si el commit tocó código bajo `Yala/`: `lastVerified` en el archivo de cada área afectada, y `bash qa/validate-coverage.sh`.
 
 **Una regla nueva y duradera** (un gotcha que costaría caro repetir) va a `.claude/rules/` del área correspondiente. Pasa raras veces. No inventes una para tener algo que escribir.
 

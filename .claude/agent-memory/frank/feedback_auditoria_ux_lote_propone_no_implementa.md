@@ -3,6 +3,8 @@ name: auditoria-ux-lote-propone-no-implementa
 description: Auditoría UX 2.2 por lotes — se PROPONE, no se implementa UX; solo bugs claros, cada uno con su card; informe.md + HTML acumulado + una card por mejora
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Auditoría UX por lotes: propone, no implementa"
 ---
 
 En la auditoría UX de 2.2, un lote **no implementa cambios de UX: los propone**. Solo se arreglan **bugs claros**, y

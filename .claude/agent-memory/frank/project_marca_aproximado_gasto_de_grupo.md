@@ -3,6 +3,8 @@ name: marca-aproximado-gasto-de-grupo
 description: PR #113 cerró la familia del «≈» — el gasto de grupo ya lleva la incertidumbre de todas sus patas; falta device-QA y NO es simulable; deja 3 tickets, uno de ellos una pantalla entera sin marca
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "marca-aproximado-gasto-de-grupo"
 ---
 
 **El tercer medium de la cola (2026-09-09, PR #113) cierra la familia de la marca «≈».** Un gasto

@@ -3,6 +3,8 @@ name: empezar-a-llegar-no-es-haber-llegado
 description: Una espera que se apaga con la PRIMERA fila que llega juzga un corpus a medias; tras saber que algo viene, el testigo es «terminó de llegar», no «empezó»
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Empezar a llegar no es haber llegado"
 ---
 
 Cuando una guarda espera a que llegue algo (un import, una página, un corpus) para decidir, **el testigo de salida es que

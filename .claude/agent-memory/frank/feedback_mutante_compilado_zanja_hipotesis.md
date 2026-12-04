@@ -3,6 +3,8 @@ name: mutante-compilado-zanja-hipotesis
 description: Cuando un ticket declara que no hay dato para elegir entre hipótesis, compilar el código ANTERIOR y reproducir en simulador es ese dato — y es barato
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante compilado zanja hipótesis"
 ---
 
 Cuando un ticket dice «no hay dato que distinga la hipótesis 1 de la 2, y esa distinción decide dónde

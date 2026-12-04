@@ -3,6 +3,8 @@ name: capturas-antes-despues-con-la-misma-prueba
 description: Antes/después de varias pantallas con UNA prueba de capturas corrida en la base (git archive) y en el árbol; qué no desplazó y qué sí, y «N/A» que solo sale con «Este mes».
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Antes/después con la misma prueba"
 ---
 
 Molde que funcionó el 29-nov-2026 (lote 5 de 2.3, Max): `git archive HEAD` a una carpeta del scratchpad + `Secrets.xcconfig`,

@@ -3,6 +3,8 @@ name: un-timeout-tapa-el-rojo-de-detras
 description: Dar plazo a un test que moría por timeout puede destapar otro rojo que el timeout escondía; el mensaje del rojo nuevo debe nombrar su causa
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un timeout tapa el rojo de detrás"
 ---
 
 Al quitarle el timeout a un test que «solo tardaba», mide qué devuelve cada llamada antes de darlo por verde: el golden 20

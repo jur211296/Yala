@@ -3,6 +3,8 @@ name: project-ci-propio-fases-4-a-7
 description: Encargo CI propio + auto-merge (ADR-053): fase 4 con runner vivo y candados (2026-09-30, r2); qué espera cada fase 4-7 y a quién
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "CI propio: aparcado"
 ---
 
 Las fases 1-3 están mergeadas desde el 2026-09-30 (#307). La fase 4 quedó montada ese mismo día en la

@@ -3,6 +3,8 @@ name: propuesta-verificacion-espera-voto
 description: 17-nov — la propuesta de verificación (6 cambios P1-P6) espera el voto de Jürgen en su artifact; leerlo antes de encolar nada de CI o gate
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Propuesta de verificación: espera voto"
 ---
 
 La comparación con el artículo de verificación del equipo de Claude Code dejó seis propuestas en

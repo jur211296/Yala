@@ -3,6 +3,8 @@ name: propuestas-como-artifact-visual
 description: Las propuestas de mejora para que Jürgen decida se entregan como artifact visual de Claude con bloque de decisión, nunca como Markdown.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Propuestas: artifact visual, no Markdown"
 ---
 
 Una propuesta de mejora que Jürgen tiene que decidir (varias opciones, pros, coste) se le entrega como

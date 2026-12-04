@@ -3,6 +3,8 @@ name: indice-trabajo-anterior
 description: Índice de las memorias de proyecto de los PR #62 a #280 (4-27 sep): qué cerró cada uno y qué dejó abierto. Salió de MEMORY.md el 15-sep para que el índice cupiera en su límite; los ficheros siguen enteros.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Trabajo anterior"
 ---
 
 # Trabajo anterior al 22-sep

@@ -3,6 +3,8 @@ name: primeros-pasos-vuelta-a-la-cuenta-espera-iphone
 description: 30-nov-2026 — la card de Primeros pasos al volver a una cuenta quedó en «in qa» esperando dos inicios de sesión reales en el iPhone 14 (build 14); la capa A va a 2.4.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Vuelta a la cuenta espera iPhone"
 ---
 
 La card «Primeros pasos vuelve a empezar al volver a entrar a una cuenta» quedó en «in qa», asignada a Jürgen: el arreglo

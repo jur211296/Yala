@@ -3,6 +3,8 @@ name: barrido-filtro-doble-minimo-qa
 description: Criterio de Jürgen del 2026-10-24 para el barrido de QA — a su iPhone solo llega lo grave Y no validable en sim/tests; los vistos buenos van uno por mensaje, fuera de la tanda
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Barrido: filtro doble, mínimo QA"
 ---
 
 Jürgen quiere probar **lo menos posible**. A la tanda del iPhone solo va lo que cumple las dos: (1) un fallo rompería

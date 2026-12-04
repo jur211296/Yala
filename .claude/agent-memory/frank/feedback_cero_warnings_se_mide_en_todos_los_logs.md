@@ -3,6 +3,8 @@ name: cero-warnings-se-mide-en-todos-los-logs
 description: «Cero warnings nuevos» del gate NO se lee del último build — no mira los tests y el build es incremental; se une todo log de la sesión, se filtra por el diff y se tiran los de mutantes
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "«Cero warnings» se mide en TODOS los logs"
 ---
 
 **«Cero warnings nuevos» se mide uniendo TODOS los logs de la sesión y filtrando por los ficheros del

@@ -3,6 +3,8 @@ name: decisiones-py-no-esta-en-la-max
 description: decisiones.py SÍ está en la Max desde algún momento tras el 21-nov (medido 2026-11-28); antes no estaba. Cómo incorporar y cómo leer el registro.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "decisiones.py en la Max"
 ---
 
 **28-nov: ya está.** `~/.claude/scripts/decisiones.py` existe en la Max: `pendientes --proyecto yala` da el JSON con `decisionId` y `clave`, e `incorporar --id <decisionId> --repo ~/Yala --ref <url del PR>` contesta `incorporada`. Lo de abajo es histórico.

@@ -3,6 +3,8 @@ name: prototipo-bienvenida-2-3-en-la-max
 description: El artifact v35 de la bienvenida 2.3 no se lee desde la Mini; su fuente está en la Max y se trae por scp
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Prototipo bienvenida 2.3: fuente en la Max"
 ---
 
 El prototipo oficial de la bienvenida 2.3 (artifact `AcwrfYm96uy8k6Ga2EXnU6`, v35) da «artifact not found» con

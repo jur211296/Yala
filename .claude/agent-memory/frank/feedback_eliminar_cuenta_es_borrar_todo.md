@@ -3,6 +3,8 @@ name: eliminar-cuenta-es-borrar-todo
 description: Para Jürgen «Eliminar cuenta» borra todo lo suyo, también lo de su iCloud; al preguntar el alcance de un borrado, di DÓNDE viven los datos antes de las opciones
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "«Eliminar cuenta» es borrar todo"
 ---
 
 Jürgen entiende «Eliminar cuenta» como «borra todo lo relacionado conmigo», en cualquier modo, iCloud privado incluido.

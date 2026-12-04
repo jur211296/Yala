@@ -1,0 +1,35 @@
+{
+  "area": "groups-bridge-settings-optout",
+  "codeGlobs": [
+    "Yala/App/Views/Groups/GroupsGlobalSettingsView.swift",
+    "Yala/Services/Groups/BridgeModeResolver.swift",
+    "Yala/Services/Groups/GroupBridgePreferenceDeduplicationService.swift",
+    "Yala/Models/GroupBridgePreference.swift",
+    "Yala/App/Logic/BridgeResolverLogic.swift",
+    "Yala/App/Logic/BridgeBranchLogic.swift",
+    "Yala/App/Logic/BridgeOptOutAlertLogic.swift",
+    "Yala/App/Logic/BridgedTransactionFilter.swift",
+    "Yala/App/Views/Groups/GroupExpenseDetailSheet.swift",
+    "Yala/App/Views/Groups/GroupExpenseFormView.swift",
+    "Yala/App/Views/Groups/GroupFormView.swift",
+    "Yala/App/Views/Groups/GroupsContainerView.swift",
+    "Yala/App/Views/Shared/FABStackView.swift",
+    "Yala/App/ContentView.swift",
+    "Yala/App/Views/Groups/GroupDetailView.swift",
+    "Yala/App/Views/Groups/GroupExpenseComposerView.swift",
+    "Yala/App/Views/Inbox/InboxView.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/Services/DraftService.swift"
+  ],
+  "scenarioIDs": [
+    "F-S1-06",
+    "F-S2-04",
+    "F-S2-05"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/GruposPulidoDivisionDetalleUITests + unit:YalaTests/GroupSplitLabelLogicTests | 2026-11-26 (encargo «Grupos: pulido de ¿Cómo se dividió?, detalle de gasto y bug Partes iguales»): la hoja de opciones rápidas de un grupo de 2 es una rejilla 2×2 a media altura; el detalle de gasto va en tarjetas y su etiqueta de reparto sale de los montos reales (`GroupSplitLabelLogic`). | xcuitest:YalaUITests/UXAudit22Lote13DecididoUITests + unit:YalaTests/VocabularioSaldarYReflejarTests | 2026-11-11 (decisión 40 de 2.3): el puente se llama «Reflejar en tus cuentas» en los tres interruptores y en la pregunta tras guardar («¿Reflejar en tus cuentas?» · «Sí, reflejar»), en los 16 idiomas. | xcuitest:YalaUITests/GroupsSmokeUITests 2026-07-23: BridgeBranchLogic gana partitionVirtualTxs (particion del cleanup del bridge, ver groups-bridge-personal); BridgeModeResolver gana _testReset() DEBUG (seam para inyectar prefs en tests con restore obligatorio). NOTA 2026-07-29: `GroupsSmokeUITests` aterriza en el tab por **deeplink** (`-uitest-deeplink groups`) y ya NO navega por «Más» → scroll → card. Motivo medido: en iOS 27.0 ningún swipe sintético materializa la celda de `LazyVGrid` de `more_card_groups` — 8/8 verde en 26.4 con UN swipe contra 1/8 en 27.0, con las dos vías de scroll probadas y fallidas (93 swipes sobre el elemento Aplicación, 81 sobre el `scrollView`). Tras el cambio: **8/8 en AMBOS runtimes** (y 390 s → 175 s en 27.0). **Lo que deja de estar cubierto por XCUITest es la NAVEGACIÓN «Más → card Grupos»** — pasa a cobertura no determinista, el mismo trato que ya tienen `groups-bridge-personal` y `groups-pending-approval-reconnect`. No es bug de producto: un dedo humano llega a la card. Detalle en la Lista Negra de TESTING-STRATEGY.md. NOTA 2026-07-31: la suite se re-verificó entera (8/8 ×2) tras el cierre del flip `5490544d`; esta área no cambió de cobertura — solo `test_groupFormOpens` necesitó los seams nuevos (`-uitest-fake-cloud-session` + `-uitest-groups-consent`). Detalle en el área `groups-form`. | 2026-10-10 (`shared-scheduled-expense-shows-twice-in-inbox`): se tocó un fichero compartido (plantilla del formulario de grupo / construcción de la plantilla en la Bandeja); nada de esta área cambia de comportamiento. | 2026-10-15 (lote 13): la hoja de activar ya no dice «tu cuenta de grupos», «en este grupo» ni «y sus liquidaciones»; unit `GroupsLote13FixesTests`. — 2026-10-19 (L19-12): Ajustes de Grupos gana «Salir de todos mis grupos» (secundario, con confirmación que nombra los grupos; mismas condiciones que tenía en Vaciar). xcuitest:YalaUITests/GroupBatchLeaveUITests (oferta, confirmación, cancelar, condición sin seam con grupos-saldado y control con grupos). | 2026-10-21 (L13-7): «Sí, registrar» ya no deja el borrador en la Bandeja sin decirlo: pide la cuenta ahí mismo (gasto y pago); cerrar sin elegir lo deja en la Bandeja y la pantalla de éxito lo dice. xcuitest:YalaUITests/UXAudit22Lote13DecididoUITests#test_optIn_yesRegister_asksTheAccountRightThere · 2026-10-24 (lote 12.1 Grupos): 9o4n: aprobar el segundo borrador de cuenta de un gasto de grupo ya no crea otra pata: lo retira y lo dice (unit GroupExpenseSecondAccountDraftTests contra el bridge real, mutante verificado).",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

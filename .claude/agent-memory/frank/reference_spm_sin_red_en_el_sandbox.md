@@ -3,6 +3,8 @@ name: spm-sin-red-en-el-sandbox
 description: xcodebuild dentro del sandbox se cuelga resolviendo paquetes (sin red a GitHub); fuera del sandbox la red a GitHub corta a ratos — usar una copia de SourcePackages
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "SPM sin red en el sandbox"
 ---
 
 En la Mini, un `xcodebuild` lanzado desde el Bash con sandbox se queda minutos en «Resolve Package Graph» con

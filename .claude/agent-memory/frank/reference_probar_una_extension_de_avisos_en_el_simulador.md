@@ -3,6 +3,8 @@ name: probar-una-extension-de-avisos-en-el-simulador
 description: simctl push a Yala Dev falla con «Source is not authorized» sin permiso de avisos, y en modo -uitest la app nunca lo pide; planear el permiso antes de prometer la prueba
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Probar una extensión de avisos en el simulador"
 ---
 
 `xcrun simctl push <udid> com.jurgenschmidt.yala.dev payload.apns` contesta «Repository could not save notification. Source is

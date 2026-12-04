@@ -3,6 +3,8 @@ name: cfprefsd-del-simulador-con-lsof
 description: Rojos de UserDefaults que solo salen en la 2.ª corrida seguida — mira los descriptores del cfprefsd del simulador con lsof desde el Mac; reiniciar lo cura.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "cfprefsd del simulador con lsof"
 ---
 
 Cuando casos que afirman un `removeObject` de `UserDefaults` caen solo en la segunda corrida seguida (y solos pasan),

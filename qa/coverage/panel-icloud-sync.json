@@ -1,0 +1,19 @@
+{
+  "area": "panel-icloud-sync",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/PanelSectionsConfigView.swift",
+    "Yala/App/Services/PreferenceSyncService.swift"
+  ],
+  "scenarioIDs": [
+    "F-PAN-01",
+    "F-PAN-02",
+    "F-PAN-03",
+    "F-PAN-04",
+    "F-PAN-05",
+    "F-PAN-06"
+  ],
+  "classification": "manual",
+  "coverage": "manual",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

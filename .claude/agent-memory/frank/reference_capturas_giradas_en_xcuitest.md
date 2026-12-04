@@ -3,6 +3,8 @@ name: capturas-giradas-en-xcuitest
 description: En el simulador, app.screenshot() con el iPhone girado sale recortado; XCUIScreen.main.screenshot() sale entero (rotarlo 90°). Device MCP Free no sirve si espeja el iPhone 14.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturas giradas en XCUITest"
 ---
 
 Medido el 2026-11-23 (encargo «Conecta tu IA», iPhone 17 Pro, iOS 27.2, en la Max):

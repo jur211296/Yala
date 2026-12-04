@@ -3,6 +3,8 @@ name: comparar-ubicaciones-con-estados-reales
 description: Al comparar dónde va un control, Jürgen pide capturas reales de cada opción en sus estados incómodos (favoritos, teclado abierto, texto grande, SE) y propone él la variante; una interruptor temporal por argumento las saca del mismo build.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Comparar ubicaciones con estados reales"
 ---
 
 Cuando Jürgen duda de la ubicación de un control («¿y si lo subimos?»), quiere **capturas reales del simulador de cada

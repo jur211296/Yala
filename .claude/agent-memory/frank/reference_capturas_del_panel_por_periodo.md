@@ -3,6 +3,8 @@ name: capturas-del-panel-por-periodo
 description: El menú de período, las píldoras del hero y los chips de Estadísticas no aceptan toques de axe; el período se fija con -defaultPeriod y tras conducir con axe el XCUITest puede no arrancar
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Capturas del Panel por período"
 ---
 
 Medido el 2026-11-11 en el iPhone 17 Pro (iOS 27.2), capturando el antes y el después del vocabulario del Panel:

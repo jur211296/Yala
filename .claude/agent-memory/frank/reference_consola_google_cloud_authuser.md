@@ -3,6 +3,8 @@ name: consola-google-cloud-authuser
 description: Cómo leer la consola de Google Cloud del proyecto yala-502622 desde Chrome del MCP sin pedir la llave de acceso a Jürgen
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Consola de Google: authuser=1"
 ---
 
 En Chrome de la Max, la cuenta por defecto (`authuser=0`) es admin@yala-app.pe y la consola le pide **llave de acceso**;

@@ -3,6 +3,8 @@ name: fallos-conocidos-ui-2-3
 description: IPhoneLandscapeUITests lleva un XCTExpectFailure no estricto por la tarjeta c94z (14-nov-2026); al decidir Jürgen, quitarlo
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Fallo conocido de UI en 2.3"
 ---
 
 Desde el 14-nov-2026 `IPhoneLandscapeUITests.test_shortHeight_recordsHeaderLeavesTheFirstRowInView` lleva un

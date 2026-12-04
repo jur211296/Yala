@@ -3,6 +3,8 @@ name: medir-un-cambio-de-build-del-ci-en-local
 description: Probar en la Mini un cambio del build del CI (caché, fechas, flags) con un worktree desechable y mirar en el binario que cada cambio llegó; el tiempo solo no prueba nada.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir un cambio de build del CI en local"
 ---
 
 Método (25-nov, encargo «UI nocturna y CI»): `git worktree add --detach` en el scratchpad, dos commits reales de 2.3, el mismo `xcodebuild build-for-testing` que el CI con `-derivedDataPath .ddp`, y tras CADA build `strings -a <app>/Yala.debug.dylib | grep` de un texto que el paso cambió (un `print` en `#if DEBUG`), más `strings` del `YalaTests` del `.xctest` para las pruebas.

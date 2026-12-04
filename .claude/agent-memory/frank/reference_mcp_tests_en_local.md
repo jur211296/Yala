@@ -3,6 +3,8 @@ name: mcp-tests-en-local
 description: Un calculador compartido (CashFlow, presupuestos) cambia también Yala IA y rompe el golden del conector mcp/; sus tests corren en local con npm ci --prefer-offline
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Tests del conector mcp/ en local"
 ---
 
 Tocar `CashFlowCalculator` o `BudgetsViewModel.calculateSpending` cambia las cifras de Yala IA (el builder del chat

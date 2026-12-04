@@ -3,6 +3,8 @@ name: reabre-yala-en-el-iphone-pide-reinstalar
 description: En el iPhone 14, el paso «Un último paso: reabre Yala» de la puerta de Grupos solo sale tras reinstalar Yala Dev (devicectl uninstall + install); tras cerrar sesión no sale
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "«Reabre Yala» en el iPhone pide reinstalar"
 ---
 
 Medido el 2026-12-01 (barrido final antes de la build 16, iPhone 14, Yala Dev 2.3 + PR 1278):

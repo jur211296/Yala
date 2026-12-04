@@ -3,6 +3,8 @@ name: la-condicion-del-encargo-puede-no-ser-suya
 description: Un encargo redactado por un bot puede traer una restricción que Jürgen no pidió («sin tapar el +»); él la retira en vivo — no diseñes alrededor de ella sin preguntar si cuesta alcance
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "La condición del encargo puede no ser suya"
 ---
 
 El encargo del banner de deshacer (2026-10-31, card d3qq, origen Tim) decía «devuélvelo abajo sin tapar el "+"». Diseñé

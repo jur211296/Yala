@@ -3,6 +3,8 @@ name: cerrar-un-atajo-quita-lo-que-capturaba
 description: Al poner un candado a un camino que se lo saltaba, lista qué hacía ese camino ADEMÁS de lo prohibido — el ciclo del cierre era el único que drenaba el History
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Cerrar un atajo quita lo que capturaba"
 ---
 
 Poner un candado a un camino que se lo saltaba le quita también lo bueno que hacía ese camino. El 25-sep el push-all del

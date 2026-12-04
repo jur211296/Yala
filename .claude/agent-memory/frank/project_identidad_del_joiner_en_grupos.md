@@ -3,6 +3,8 @@ name: identidad-del-joiner-en-grupos
 description: La tanda de «quién soy yo» en Grupos — qué se cerró el 4 y el 5-sep, qué falta (device-QA de dos teléfonos) y qué NO hay que volver a proponer (el segundo call-site de refreshCurrentUserFlags)
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "identidad-del-joiner-en-grupos"
 ---
 
 **La familia de bugs de «al recién llegado a un grupo no se le reconoce» está cerrada en código; lo

@@ -3,6 +3,8 @@ name: el-techo-arranca-cuando-se-concede
 description: Un techo de confianza nuevo se ancla al instante en que se CONCEDE la confianza, no a un reloj anterior que ya estaba corriendo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El techo arranca cuando se concede"
 ---
 
 El reloj de un techo nuevo arranca cuando se concede lo que acota, no en el sello de una espera anterior que "ya había".

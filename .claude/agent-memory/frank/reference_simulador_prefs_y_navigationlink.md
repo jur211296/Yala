@@ -3,6 +3,8 @@ name: simulador-prefs-y-navigationlink
 description: Dos trampas del simulador medidas el 2026-10-17 con iOS 27.0: cómo forzar una preferencia de la app, y que axe no abre un NavigationLink dentro de una hoja
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Prefs del simulador y NavigationLink"
 ---
 
 - **Forzar una preferencia de la app:** `simctl spawn <U> defaults write <bundle> …` escribe en el dominio global del

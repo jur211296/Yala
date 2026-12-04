@@ -3,6 +3,8 @@ name: verificar-prod-del-gateway-con-token-acunado
 description: Para verificar en producción un cambio del proxy de IA del gateway, Jürgen aprobó acuñar un token de sesión de 15 min (dispositivo ficticio) con la clave de firma de prod; en staging prefiere probar él con Yala Dev
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Verificar prod del gateway: token acuñado"
 ---
 
 Un cambio en `/v1/chat/completions` o `/v1/audio/transcriptions` del gateway no se puede comprobar en vivo sin token

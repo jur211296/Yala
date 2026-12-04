@@ -3,6 +3,8 @@ name: un-reinicio-se-mide-contra-su-cadencia
 description: Elegí «racha consecutiva» sobre «acumulado» sin contar cada cuánto llega el evento que reinicia — con el re-kick de 30 s, el techo de 15 min se volvía inalcanzable y el desenlace pasaba a 72 h.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un reinicio se mide contra su CADENCIA"
 ---
 
 Cuando un contador **se reinicia** con algún evento, el diseño no está decidido hasta que cuentas **cada cuánto llega

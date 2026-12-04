@@ -3,6 +3,8 @@ name: un-await-de-red-en-el-arranque-bloquea-la-pantalla
 description: Un `await` que habla con la red dentro de `AppBootstrapper.bootstrap` deja sin ejecutar su `defer`, y ese `defer` libera el blocker `bootstrapPending` — con un servidor que no contesta, el arranque se queda sin montar nada.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un `await` de red en el arranque bloquea la pantalla"
 ---
 
 `bootstrap()` abre con `defer { SessionState.shared.isBootstrapSettled = true }`, y ese flag es el

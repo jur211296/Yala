@@ -3,6 +3,8 @@ name: conducir-a-mano-ensucia-aunque-no-teclees
 description: Tras capturas a mano (content_size, axe tap/swipe, -AppleLanguages) dos XCUITest del formulario cayeron con «no dejó de moverse»; simctl erase y verdes ×2
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Conducir a mano ensucia aunque no teclees"
 ---
 
 El 2026-10-17 conduje el simulador a mano para las capturas (16 idiomas con `-AppleLanguages`, `simctl ui

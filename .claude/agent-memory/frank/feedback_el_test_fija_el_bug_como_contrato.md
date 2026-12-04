@@ -3,6 +3,8 @@ name: el-test-fija-el-bug-como-contrato
 description: Antes de cambiar un contrato, busca el test que da el comportamiento VIEJO por correcto; el 24-sep el golden 28 esperaba del reintento justo el `existing_stable` que era el bug
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El test fija el bug como contrato"
 ---
 
 **Al cambiar un contrato, grep del valor viejo en los tests ANTES de darlo por nuevo.** Un test puede estar fijando el

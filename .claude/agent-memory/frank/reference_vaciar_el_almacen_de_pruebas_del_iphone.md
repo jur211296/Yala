@@ -3,6 +3,8 @@ name: vaciar-el-almacen-de-pruebas-del-iphone
 description: El almacén de pruebas de Yala Dev en el iPhone 14 vive en el grupo de apps y sobrevive a desinstalar; con la semilla pesada, -uitest-reset tumba el arranque. Cómo vaciarlo desde la Mac.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Vaciar el almacén de pruebas del iPhone"
 ---
 
 Medido el 2026-11-24 (barrido antes de la build 8, Max, iPhone 14 por cable, iOS 27.2.1):

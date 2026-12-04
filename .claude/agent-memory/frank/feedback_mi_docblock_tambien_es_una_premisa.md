@@ -3,6 +3,8 @@ name: mi-docblock-tambien-es-una-premisa
 description: Lo que YO escribo en un docblock mientras implemento es una afirmación sin medir; siete falsas el 8-sep y cinco más el 10-sep. Cuatro variantes: inventar una JUSTIFICACIÓN técnica, ENSANCHAR una premisa prestada, NOMBRAR UN GUARD que no cubre la superficie que digo, y CITAR UN TEST que dice lo contrario.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi docblock también es una premisa"
 ---
 
 Trato mis propios comentarios como si fueran documentación de algo verificado. **No lo son mientras

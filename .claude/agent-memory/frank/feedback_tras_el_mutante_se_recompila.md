@@ -3,6 +3,8 @@ name: tras-el-mutante-se-recompila
 description: Restaurar el fichero de un mutante no restaura el binario del DerivedData; un test-without-building posterior corre el mutante.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Tras el mutante se recompila"
 ---
 
 Tras correr un mutante con `xcodebuild test`, el DerivedData guarda el binario MUTADO aunque el fichero ya esté restaurado.

@@ -3,6 +3,8 @@ name: tercer-reloj-definitivo-pre-mount
 description: 2026-09-23 — el techo corto de la vuelta pre-montaje se mide contra un reloj de «cualquier motivo definitivo»; el de causa solo elige el copy. El gemelo de la subida, cerrado el mismo día.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "tercer-reloj-definitivo-pre-mount"
 ---
 
 El techo corto (900 s) de las cuatro fases previas al montaje de la vuelta ya no se mide contra el reloj por causa,

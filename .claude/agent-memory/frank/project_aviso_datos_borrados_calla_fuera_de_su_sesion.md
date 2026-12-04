@@ -3,6 +3,8 @@ name: aviso-datos-borrados-calla-fuera-de-su-sesion
 description: PR #162 — el aviso «tus datos fueron eliminados de iCloud» ya pasa por el eje de sesión; la premisa del ticket era falsa y lo que cierra es el aviso auto-infligido tras «Vaciar datos».
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "aviso-datos-borrados-calla-fuera-de-su-sesion"
 ---
 
 **PR #162, mergeado el 2026-09-14.** El aviso de la gracia de 5 s pasa por

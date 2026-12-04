@@ -3,6 +3,8 @@ name: idioma-de-google-en-el-simulador
 description: La página de Google Sign-In dentro de la app sigue el idioma del SISTEMA del simulador, no el -AppleLanguages de la app
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Google Sign-In sigue el idioma del sistema"
 ---
 
 Para grabar el consentimiento de Google en inglés (12-nov-2026): lanzar la app con `-AppleLanguages (en)` cambia la app

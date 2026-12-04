@@ -3,6 +3,8 @@ name: tipar-un-desenlace-despierta-defensas-dormidas
 description: Al TIPAR un desenlace que antes se colapsaba, audita las defensas del productor que nadie necesitaba mientras daba igual acertar — el Merkle llevaba meses sin canRenewSession y era inofensivo hasta ese día.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Tipar un desenlace despierta defensas DORMIDAS"
 ---
 
 Cuando un desenlace deja de aplanarse y pasa a **significar algo**, ve al PRODUCTOR de ese desenlace y pregunta qué

@@ -3,6 +3,8 @@ name: elige-la-propuesta-completa-aunque-aprieta
 description: Con tres propuestas y un aviso de plazo, Jürgen eligió la más grande (C) — no hay que sesgar la recomendación hacia la que cabe
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Elige la propuesta completa aunque apriete"
 ---
 
 En el registro por voz (2026-10-04, QA el lunes 2026-10-05) le di A «Recomendado, cabe hoy» y C «la más grande:

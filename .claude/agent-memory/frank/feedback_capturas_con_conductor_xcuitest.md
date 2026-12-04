@@ -3,6 +3,8 @@ name: capturas-con-conductor-xcuitest
 description: Antes/después de varias pantallas: un XCUITest temporal que las fotografía, build-for-testing del árbol sin tocar y editar mientras corre
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Capturas con un conductor XCUITest"
 ---
 
 Para las capturas de un lote con muchas pantallas (lote decidido 2.2 · 04, 2026-10-19), conducir el simulador a mano con

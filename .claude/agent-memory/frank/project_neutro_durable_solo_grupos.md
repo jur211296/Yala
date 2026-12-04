@@ -3,6 +3,8 @@ name: neutro-durable-solo-grupos
 description: Paso 5 del rediseño — una sesión solo-grupos ya no baja el iCloud del teléfono. PR #134; la mitad 2 la paró Jürgen con lo medido, y la review cazó 12 defectos míos, dos graves.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "neutro-durable-solo-grupos"
 ---
 
 El bug del ADR §2-3: entrabas por «Vengo por un grupo», reabrías la app y el store personal adjuntaba el

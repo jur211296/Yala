@@ -3,6 +3,8 @@ name: revision-independiente-antes-del-gate
 description: En un lote con reglas de fechas o de dinero, un agente revisor con el código (no con mi conclusión) antes del gate caza fallos que mis tests no tenían
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Revisión independiente antes del gate"
 ---
 
 En pagos recurrentes S1 (14-nov, nocturno) el detector tenía 29 tests en verde y la prueba en el iPhone iba bien.

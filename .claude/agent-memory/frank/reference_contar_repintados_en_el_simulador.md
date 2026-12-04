@@ -3,6 +3,8 @@ name: contar-repintados-en-el-simulador
 description: Cómo medir «se repinta sin parar» en el simulador sin confundir el cursor con un bucle, y tres trampas del grabador, axe y NSLog (29-nov-2026)
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Contar repintados en el simulador"
 ---
 
 Medido el 2026-11-29 en el SE (iOS 27.2) persiguiendo «Nuevo registro se repinta sin parar (81 fotogramas en 8 s)».

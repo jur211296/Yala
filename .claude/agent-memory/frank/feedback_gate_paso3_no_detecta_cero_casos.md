@@ -3,6 +3,8 @@ name: gate-paso3-no-detecta-cero-casos
 description: El paso 3 del gate (XCUITest) puede dar TEST SUCCEEDED sin ejecutar nada y su grep no lo detecta — YalaUITests es XCTest, no Swift Testing, y no emite «Test run with»
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El paso 3 del gate no detecta cero casos"
 ---
 
 En el paso 3 del gate, cuenta los XCUITest con `^Test Suite '.*' (passed|failed)` y

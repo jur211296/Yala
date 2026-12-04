@@ -3,6 +3,8 @@ name: centinela-en-la-max-y-ax-colgado
 description: En la Max el centinela de sim-libre cuenta los xcodebuild test de Mando (otro proyecto, otro simulador) como intrusos; y tras conducir el simulador con axe, el runner de XCUITest puede no arrancar («Timed out waiting for AX loaded notification»).
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Centinela en la Max y AX colgado"
 ---
 
 Medido el 2026-11-10 en la Max, gate del lote 02 de mejoras necesarias de 2.3.

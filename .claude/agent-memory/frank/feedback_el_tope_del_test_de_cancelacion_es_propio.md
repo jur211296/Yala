@@ -3,6 +3,8 @@ name: el-tope-del-test-de-cancelacion-es-propio
 description: Un test de cancelación no puede apoyarse en el tope del SUT — el mutante que deja la espera sin resolver lo hace COLGAR, no fallar
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El tope del test de cancelación es PROPIO"
 ---
 
 Un test que prueba «cancelar corta la espera» **lleva tope PROPIO**, no el `timeout:` del SUT.

@@ -3,6 +3,8 @@ name: el-reparador-tan-reejecutable-como-el-destructor
 description: Si añades una reposición dentro de un hook kill-safe, tiene que poder re-ejecutarse tantas veces como el borrado que repara; y si el borrado guarda por pasos, la petición de reparar va ANTES, no «solo si terminó».
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El reparador, tan re-ejecutable como el destructor"
 ---
 
 Cuando metas un paso que REPONE algo dentro de un hook que ya declara ser kill-safe, comprueba qué

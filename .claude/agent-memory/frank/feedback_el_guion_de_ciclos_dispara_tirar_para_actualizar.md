@@ -3,6 +3,8 @@ name: el-guion-de-ciclos-dispara-tirar-para-actualizar
 description: El guion de ciclos del análisis del calor (6 abajo + 6 arriba) llega al tope del Panel y dispara «tirar para actualizar»: un recálculo de 7,5 s que parece de la vuelta
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El guion de ciclos dispara tirar para actualizar"
 ---
 
 Midiendo el lote 1 de eficiencia (26-nov-2026, iPhone 14, 16 k movimientos), el «después» seguía con un cuelgue de ~7,5 s
