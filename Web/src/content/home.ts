@@ -20,6 +20,8 @@ export interface Origin {
   /** Etiquetas de origen, como las pinta la Bandeja. */
   sources: string[];
   note: string;
+  /** A dónde lleva «Enséñame cómo»: la guía paso a paso o, si no hay, la página de la función. */
+  guide: string;
 }
 export interface Stop { time: string; title: string; text: string; media: string; alt: string }
 export interface Qa { q: string; a: string }
@@ -33,7 +35,7 @@ export interface HomeCopy {
     videoAlt: string;
   };
   inbox: {
-    h2: string; lede: string; originsLabel: string; origins: Origin[]; note: string; arrives: string;
+    h2: string; lede: string; originsLabel: string; origins: Origin[]; note: string; arrives: string; showMe: string;
   };
   shared: {
     h2: string; lede: string; free: string; modesLabel: string;
@@ -95,25 +97,32 @@ const es: HomeCopy = {
     origins: [
       { name: 'Apple Pay', how: 'Con un atajo, al pagar.', plan: 'Gratis',
         title: 'Starbucks', meta: 'Hoy', amount: 'S/ 27.30', sources: ['Apple Pay'],
-        note: 'Activas un atajo una vez. Desde ahí, cada pago con Apple Pay deja su borrador en tu Bandeja.' },
+        note: 'Activas un atajo una vez. Desde ahí, cada pago con Apple Pay deja su borrador en tu Bandeja.',
+        guide: '/guias/apple-pay/' },
       { name: 'Aviso del banco', how: 'Con un atajo, al llegar la notificación.', plan: 'Gratis',
         title: 'Wong', meta: 'Hoy', amount: 'S/ 86.40', sources: ['Aviso del banco'],
-        note: 'Otro atajo toma la notificación de la app de tu banco cuando llega y deja el borrador en tu Bandeja.' },
+        note: 'Otro atajo le pasa a Yala la notificación de tu banco cuando llega. El texto del aviso no sale de tu iPhone: solo se guarda el gasto en tu Bandeja.',
+        guide: '/guias/aviso-del-banco/' },
       { name: 'Correo del banco', how: 'Reenvías el aviso a tu dirección de Yala.', plan: 'Gratis, con cuenta en la nube',
         title: 'Starbucks', meta: 'Hoy', amount: 'S/ 27.30', sources: ['Apple Pay', 'Correo'],
-        note: 'Yala te da una dirección solo tuya. Si esa compra ya había llegado por Apple Pay, la ves una sola vez.' },
+        note: 'Yala te da una dirección solo tuya. Si esa compra ya había llegado por Apple Pay, la ves una sola vez.',
+        guide: '/guias/correo-del-banco/' },
       { name: 'Tu IA', how: 'Claude, ChatGPT o Grok dejan el borrador.', plan: 'Gratis, con cuenta en la nube',
         title: 'Almuerzo equipo', meta: 'Hoy', amount: 'S/ 42.50', sources: ['Claude'],
-        note: 'Se lo dices a tu asistente y el borrador aparece en tu Bandeja con su etiqueta.' },
+        note: 'Se lo dices a tu asistente y el borrador aparece en tu Bandeja con su etiqueta.',
+        guide: '/guias/conecta-tu-ia/' },
       { name: 'Captura o foto', how: 'Desde el menú de compartir.', plan: 'Pro',
         title: 'Yape a Rosa', meta: 'Hoy · de una captura', amount: 'S/ 35.00', sources: [],
-        note: 'Compartes la captura del comprobante o la foto del recibo y Yala la lee. Tienes 5 fotos de prueba en el plan gratis.' },
+        note: 'Compartes la captura del comprobante o la foto del recibo y Yala la lee. Tienes 5 fotos de prueba en el plan gratis.',
+        guide: '/funciones/leer-comprobantes-de-pago/' },
       { name: 'Voz', how: 'Lo dictas.', plan: 'Pro',
         title: 'Mercado', meta: 'Hoy · dictado', amount: 'S/ 50.00', sources: [],
-        note: 'Dices «gasté 50 soles en el mercado» y queda como borrador. Tienes 5 notas de voz de prueba en el plan gratis.' },
+        note: 'Dices «gasté 50 soles en el mercado» y queda como borrador. Tienes 5 notas de voz de prueba en el plan gratis.',
+        guide: '/funciones/anotar-gastos-por-voz-y-foto/' },
     ],
     note: 'Yala no se conecta a tu banco ni lee tu correo. Solo ve lo que tú le pasas.',
     arrives: 'Así llega a tu Bandeja',
+    showMe: 'Enséñame cómo',
   },
   shared: {
     h2: '¿Quién debe a quién? Yala lo sabe.',
@@ -280,9 +289,9 @@ const es: HomeCopy = {
     note: 'Funcionará con tu cuenta en la nube.',
   },
   close: {
-    sign: '«Yala» viene de «ya la hice». La hice para mí, en Lima, y resultó que más gente la quería.',
-    name: 'Jürgen',
-    role: 'hace Yala',
+    sign: 'Quería una app que cupiera en el tiempo que tarda en llegar el vuelto. Por eso se llama Yala: «ya la hice».',
+    name: 'Jürgen Schmidt',
+    role: 'creador de Yala, Lima',
   },
   footer: {
     product: 'Producto', share: 'Compartir', help: 'Ayuda', legal: 'Legal',
@@ -315,25 +324,32 @@ const en: HomeCopy = {
     origins: [
       { name: 'Apple Pay', how: 'With a shortcut, when you pay.', plan: 'Free',
         title: 'Starbucks', meta: 'Today', amount: 'S/ 27.30', sources: ['Apple Pay'],
-        note: 'You turn on a shortcut once. From then on, every Apple Pay payment leaves a draft in your Inbox.' },
+        note: 'You turn on a shortcut once. From then on, every Apple Pay payment leaves a draft in your Inbox.',
+        guide: '/en/features/inbox/' },
       { name: 'Bank notification', how: 'With a shortcut, when it arrives.', plan: 'Free',
         title: 'Wong', meta: 'Today', amount: 'S/ 86.40', sources: ['Bank notice'],
-        note: 'Another shortcut picks up your bank app’s notification when it arrives and leaves the draft in your Inbox.' },
+        note: 'Another shortcut hands Yala your bank notification when it arrives. The alert text never leaves your iPhone: only the expense is saved to your Inbox.',
+        guide: '/en/features/inbox/' },
       { name: 'Bank email', how: 'You forward the alert to your Yala address.', plan: 'Free, with a cloud account',
         title: 'Starbucks', meta: 'Today', amount: 'S/ 27.30', sources: ['Apple Pay', 'Email'],
-        note: 'Yala gives you an address of your own. If that purchase already came in through Apple Pay, you see it once.' },
+        note: 'Yala gives you an address of your own. If that purchase already came in through Apple Pay, you see it once.',
+        guide: '/en/features/bank-email/' },
       { name: 'Your AI', how: 'Claude, ChatGPT or Grok leave the draft.', plan: 'Free, with a cloud account',
         title: 'Team lunch', meta: 'Today', amount: 'S/ 42.50', sources: ['Claude'],
-        note: 'You tell your assistant and the draft shows up in your Inbox with its label.' },
+        note: 'You tell your assistant and the draft shows up in your Inbox with its label.',
+        guide: '/en/features/your-ai/' },
       { name: 'Screenshot or photo', how: 'From the share menu.', plan: 'Pro',
         title: 'Transfer to Rosa', meta: 'Today · from a screenshot', amount: 'S/ 35.00', sources: [],
-        note: 'You share the receipt screenshot or a photo and Yala reads it. The free plan includes 5 photos to try.' },
+        note: 'You share the receipt screenshot or a photo and Yala reads it. The free plan includes 5 photos to try.',
+        guide: '/en/features/read-payment-receipts/' },
       { name: 'Voice', how: 'You say it.', plan: 'Pro',
         title: 'Groceries', meta: 'Today · dictated', amount: 'S/ 50.00', sources: [],
-        note: 'You say “I spent 50 on groceries” and it becomes a draft. The free plan includes 5 voice notes to try.' },
+        note: 'You say “I spent 50 on groceries” and it becomes a draft. The free plan includes 5 voice notes to try.',
+        guide: '/en/features/voice-and-receipt-scanning/' },
     ],
     note: 'Yala never connects to your bank or reads your mail. It only sees what you hand it.',
     arrives: 'This is how it lands in your Inbox',
+    showMe: 'Show me how',
   },
   shared: {
     h2: 'Who owes whom? Yala knows.',
@@ -500,9 +516,9 @@ const en: HomeCopy = {
     note: 'It will work with your cloud account.',
   },
   close: {
-    sign: '“Yala” comes from “ya la hice”, Spanish for “already done”. I made it for myself, in Lima, and it turned out more people wanted it.',
-    name: 'Jürgen',
-    role: 'makes Yala',
+    sign: 'I wanted an app that fit in the time it takes to get your change back. That is why it is called Yala: “ya la hice”, Spanish for “already done”.',
+    name: 'Jürgen Schmidt',
+    role: 'creator of Yala, Lima',
   },
   footer: {
     product: 'Product', share: 'Sharing', help: 'Help', legal: 'Legal',

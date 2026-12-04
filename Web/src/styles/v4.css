@@ -513,3 +513,7 @@ body.y p > a.y-link:only-child, .y-crumbs a { display: inline-block; padding-blo
   .y-split-body { grid-area: body; }
   .y-split-phone { grid-area: phone; width: 100%; position: sticky; top: 6rem; }
 }
+
+/* «Enséñame cómo»: lleva de cada camino a su guía paso a paso. Botón secundario, para no competir con Descargar. */
+.y-btn-ghost { background: transparent; color: var(--y-ink); box-shadow: inset 0 0 0 1.5px var(--y-ink-3); }
+.y-btn-ghost:hover { background: var(--y-tag); }

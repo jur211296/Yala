@@ -127,6 +127,8 @@ if (origins) {
     set('amount', btn.dataset.amount ?? '');
     set('note', btn.dataset.note ?? '');
     set('plan', btn.dataset.plan ?? '');
+    set('name', `: ${btn.dataset.name ?? ''}`);
+    document.querySelector<HTMLAnchorElement>('[data-arrive-guide]')?.setAttribute('href', btn.dataset.guide ?? '#');
     const src = document.querySelector('[data-arrive="sources"]');
     if (src) {
       src.replaceChildren(...(btn.dataset.sources ?? '').split('|').filter(Boolean).map((s) => {

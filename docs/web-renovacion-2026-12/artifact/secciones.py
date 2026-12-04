@@ -51,7 +51,7 @@ SECCIONES = [
          descartado="Cambiar direcciones que ya están en Google: las seis conservan la suya.",
          comenta="¿Abrimos estas páginas a más idiomas?", shot=("/funciones/correo-del-banco/", ".y-page", 2000)),
     dict(id="cierre", n=13, titulo="Yala en el navegador y el cierre", elige="A · Franja y cierre firmado",
-         quedo="Una franja «Próximamente», sin fecha y sin botón, y el cierre con «Ya la hiciste.» y tu nota en una línea. Un interruptor oculta la franja.",
+         quedo="Una franja «Próximamente», sin fecha y sin botón, y el cierre con «Ya la hiciste.» y tu firma: «Quería una app que cupiera en el tiempo que tarda en llegar el vuelto. Por eso se llama Yala: \"ya la hice\".» (texto que elegiste el 4-dic). Un interruptor oculta la franja.",
          descartado="Prometer fecha, y enseñar una dirección que todavía no está decidida.",
          comenta="¿Dejamos la franja visible desde ya o la encendemos con la 2.4?", shot=("/", ".y-web", 1700)),
 ]

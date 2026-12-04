@@ -72,7 +72,7 @@ const faqLd = {
             {t.inbox.origins.map((o, i) => (
               <li>
                 <button type="button" class="y-origin" aria-pressed={i === 0 ? 'true' : 'false'} data-origin
-                  data-title={o.title} data-meta={o.meta} data-amount={o.amount} data-sources={o.sources.join('|')} data-note={o.note} data-plan={o.plan}>
+                  data-title={o.title} data-meta={o.meta} data-amount={o.amount} data-sources={o.sources.join('|')} data-note={o.note} data-plan={o.plan} data-guide={o.guide} data-name={o.name}>
                   <span class="y-origin-name">{o.name}</span>
                   <span class="y-plan">{o.plan}</span>
                   <span class="y-origin-how">{o.how}</span>
@@ -95,6 +95,7 @@ const faqLd = {
               <span class="y-rec-amt y-num" data-arrive="amount">{first.amount}</span>
             </div>
             <p data-arrive="note">{first.note}</p>
+            <p><a href={first.guide} class="y-btn y-btn-sm y-btn-ghost" data-arrive-guide>{t.inbox.showMe}<span class="sr-only" data-arrive="name">: {first.name}</span></a></p>
           </div>
           <p class="y-small">{t.inbox.note}</p>
         </div>
