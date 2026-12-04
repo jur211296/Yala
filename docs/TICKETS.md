@@ -46,6 +46,7 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (253)
 
 | id | status | path |
+| 2026-12-03-hallazgos-lote-e-permiso-y-bandeja | done | tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md |
 | 2026-12-03-verificar-parche-gateway-produccion | done | tickets/done/2026-12-03-verificar-parche-gateway-produccion.md |
 | 2026-12-03-bandeja-emparejar-y-sugerir | done | tickets/done/2026-12-03-bandeja-emparejar-y-sugerir.md |
 | 2026-12-03-bandeja-sugerencias-de-descripcion-como-nuevo-registro | done | tickets/done/2026-12-03-bandeja-sugerencias-de-descripcion-como-nuevo-registro.md |
