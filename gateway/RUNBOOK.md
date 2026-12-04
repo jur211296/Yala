@@ -3,10 +3,36 @@
 El Worker no se despliega solo: `deploy:staging` y `deploy:production` los corre Jürgen a mano (`README.md`, «Deploy»).
 Aquí se apunta lo que está mergeado y espera despliegue, con cómo comprobarlo. Lo desplegado se borra de aquí.
 
+**Comparar lo desplegado con una rama (antes de desplegar, y cuando se dude de qué corre).** El mensaje del despliegue
+(`npx wrangler deployments status [--env production]`) dice de qué se armó, pero es texto escrito a mano: se mide.
+Solo lee, no sube nada:
+
+    cd gateway   # con node_modules instalado y wrangler iniciado en la máquina
+    python3 verificacion-produccion/comparar.py --env production --env staging \
+        --ref <commit que nombra el mensaje> --ref origin/<rama de integración>
+
+1. Baja el script vivo de cada entorno (`/workers/scripts/yala-gateway-<env>/content/v2`) e imprime el mensaje del
+   despliegue vigente. Arma cada `--ref` con `git archive` + `wrangler deploy --dry-run --outdir`, copiando antes los
+   manifiestos como `sync:manifest` (sin ellos el bundle falla: `gateway/` los importa y git los ignora).
+2. Quita la única diferencia que no es código, las rutas de `node_modules` (`../../…/gateway/node_modules/` frente a
+   `node_modules/`), y compara cada pareja: `IGUAL` o, si difiere, los módulos (`src/…`) con sus líneas y el diff entero.
+3. Lectura: el entorno es `IGUAL` a un commit ⇒ un despliegue desde ese commit no le cambia el código. `DISTINTO` de la
+   rama ⇒ los módulos listados son lo que subiría (o lo que quitaría): si alguno no es tuyo, no se despliega desde la
+   rama sin el OK de Jürgen; se arma la base como dice el mensaje vigente y se añade solo lo tuyo.
+4. Una versión anterior (para aislar qué cambió entre dos): `--version <uuid entero>` dos veces; sale de la API nueva
+   de Workers con `?include=modules`, porque `content/v2` solo da la vigente. Los uuid: `npx wrangler versions list`.
+
+Trampas medidas el 2026-12-03: el token bueno es el de `~/.wrangler/config/default.toml` (el script llama antes a
+`wrangler whoami`, que lo refresca; el de `~/Library/Preferences/.wrangler` caduca y da 401); `deployments list` solo
+enseña los 10 últimos; staging y producción pueden correr el mismo script (mismo `etag`). Esa medición: los dos
+entornos = `acc384c18` (2.3, 1-dic) byte a byte; el parche sin commit de «cuenta sola» del 21-nov (`86849564`) está
+en 2.3 desde `d389ca3c9d` y `400978c4d7`, y producción lo corre desde un commit desde el despliegue de `7002674db`
+(22-nov, 15:05 UTC).
+
 **Yala IA ampliada (`chat.explore`) en producción — EN 100 desde el 2026-11-22** (decisión 14 de la auditoría del 21-nov;
 OK de producción de Jürgen, 21-nov 08:39). No es un pendiente: es la marcha atrás, que hay que tener a mano.
 - **Cómo se encendió:** solo la variable `AI_CLOUD_EXPLORE_ROLLOUT_PERCENT`, escalones 1 → 10 → 50 → 100, sobre la versión
-  que ya corría (`86849564`, con el parche sin commit de «cuenta sola»), con `PATCH
+  que ya corría (`86849564`, con el parche sin commit de «cuenta sola», que desde el 22-nov ya sale de 2.3), con `PATCH
   /accounts/<cuenta>/workers/scripts/yala-gateway-production/settings`: los demás bindings van como `{"type":"inherit"}`,
   así que no cambia ni el código ni un secreto. Se eligió eso y no `deploy:production` porque desplegar desde una rama
   le habría cambiado el código a producción.
