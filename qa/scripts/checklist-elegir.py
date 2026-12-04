@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """Elige los ítems de la checklist de confiabilidad que toca un diff (P4 de verificación, 17-nov-2026).
 
-    python3 -I checklist-elegir.py                          # diff contra origin/2.3, árbol de trabajo incluido
+    python3 -I checklist-elegir.py                          # diff contra la base de la rama, árbol de trabajo incluido
     python3 -I checklist-elegir.py --formato brief > F      # el encargo para el revisor (exit 0 = hay que revisar)
     python3 -I checklist-elegir.py --formato json
     python3 -I checklist-elegir.py --rango A..B             # un diff ya commiteado (medir PRs viejos)
     python3 -I checklist-elegir.py --reglas <ref>           # leer checklist y revisor de otra rama (pruebas)
 
-LEÍDO DE 2.3. El gate no corre este fichero del árbol: lo saca de `origin/2.3` con `git show`. Y este
-script lee de esa misma rama (`--reglas`, default `origin/2.3`) la checklist
+LEÍDO DE LA BASE. El gate no corre este fichero del árbol: lo saca de la rama base con `git show`. Y este
+script lee de esa misma rama (`--reglas`, por defecto la base) la checklist
 (`qa/checklist-confiabilidad.yaml`) y las instrucciones del revisor (el cuerpo de
 `.claude/agents/revisor-checklist.md`). Así un PR no puede cambiar las reglas que lo juzgan: si el diff
-toca alguno de los tres, el informe lo dice y se usan los de 2.3.
+toca alguno de los tres, el informe lo dice y se usan los de la base.
+
+QUÉ BASE (2026-12-03). Sin `--base`, la de `qa/scripts/base-de-la-rama.sh` del repo: la rama de versión
+más cercana a HEAD (`2.3.1` en un lote de 2.3.1, no `2.3`). Hasta ese día era siempre `origin/2.3`, y un
+lote de 2.3.1 contaba como suyos 16 commits ajenos. Si el repo no trae ese script (una rama vieja), se
+usa `origin/2.3` y se avisa.
 
 QUÉ DIFF. Sin `--rango`: `merge-base` de `--base` con HEAD contra el árbol de trabajo, más los ficheros
 sin versionar (el gate corre antes del commit). Es el mismo diff que `interfaz-de-lo-tocado.py`.
@@ -63,6 +68,20 @@ def git(*args, entrada=None):
     if r.returncode != 0:
         raise Fallo(f"git {' '.join(args)}: {r.stderr.strip() or r.returncode}")
     return r.stdout
+
+
+def base_por_defecto():
+    """La rama base de `qa/scripts/base-de-la-rama.sh` (una sola fuente con el gate y la interfaz)."""
+    r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+    script = os.path.join(r.stdout.strip(), "qa/scripts/base-de-la-rama.sh") if r.returncode == 0 else ""
+    if script and os.path.isfile(script):
+        b = subprocess.run(["bash", script], capture_output=True, text=True)
+        if b.returncode == 0 and b.stdout.strip():
+            return b.stdout.strip()
+        raise Fallo(f"base-de-la-rama.sh: {b.stderr.strip() or b.returncode}")
+    print("checklist-elegir: este repo no trae qa/scripts/base-de-la-rama.sh; comparo con origin/2.3",
+          file=sys.stderr)
+    return "origin/2.3"
 
 
 def de_rama(ref, ruta):
@@ -286,14 +305,18 @@ def a_json(res):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", default="origin/2.3", help="rama contra la que se calcula el diff")
-    ap.add_argument("--reglas", default="origin/2.3", help="rama de la que se leen la checklist y el revisor")
+    ap.add_argument("--base", help="rama contra la que se calcula el diff (por defecto, base-de-la-rama.sh)")
+    ap.add_argument("--reglas", help="rama de la que se leen la checklist y el revisor (por defecto, la base)")
     ap.add_argument("--rango", help="A..B: un diff ya commiteado en vez del árbol de trabajo")
     ap.add_argument("--formato", choices=("informe", "brief", "json"), default="informe")
     ap.add_argument("--checklist", help="leer la checklist de este fichero (solo el banco)")
     ap.add_argument("--revisor", help="leer las instrucciones del revisor de este fichero (solo el banco)")
     a = ap.parse_args()
     try:
+        if not a.base and not a.rango:
+            a.base = base_por_defecto()
+        if not a.reglas:
+            a.reglas = a.base or base_por_defecto()
         if a.checklist:
             with open(a.checklist, encoding="utf-8") as h:
                 texto = h.read()

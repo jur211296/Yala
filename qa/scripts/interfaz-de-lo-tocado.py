@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """interfaz-de-lo-tocado.py — del diff a las clases de `YalaUITests` que pasan por lo tocado.
 
-    python3 -I qa/scripts/interfaz-de-lo-tocado.py                      # diff contra origin/2.3, árbol de trabajo incluido
+    python3 -I qa/scripts/interfaz-de-lo-tocado.py                      # diff contra la base de la rama, árbol de trabajo incluido
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --formato only-testing
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --base A --cabeza B --arbol-de B --json-a plan.json   # un merge pasado
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --archivos Yala/App/Views/X.swift …                # sin git
@@ -110,6 +110,20 @@ def git(*args, repo='.'):
     if r.returncode != 0:
         uso(f'git {" ".join(args)} falló: {r.stderr.strip()}')
     return r.stdout
+
+
+def base_por_defecto(repo):
+    """La base de `qa/scripts/base-de-la-rama.sh` (2026-12-03): la rama de versión más cercana a HEAD.
+    Hasta ese día era `origin/2.3` fijo, y un lote de 2.3.1 contaba como suyos 16 commits ajenos."""
+    top = git('rev-parse', '--show-toplevel', repo=repo).strip()
+    script = os.path.join(top, 'qa/scripts/base-de-la-rama.sh')
+    if not os.path.isfile(script):
+        print('interfaz-de-lo-tocado: este repo no trae base-de-la-rama.sh; comparo con origin/2.3', file=sys.stderr)
+        return 'origin/2.3'
+    r = subprocess.run(['bash', script], cwd=repo, capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        uso(f'base-de-la-rama.sh falló: {r.stderr.strip() or r.returncode}')
+    return r.stdout.strip()
 
 
 def leer(ruta):
@@ -746,7 +760,7 @@ def informe(plan):
 
 def main():
     ap = argparse.ArgumentParser(description='Clases de YalaUITests que pasan por lo tocado.')
-    ap.add_argument('--base', default='origin/2.3', help='rama o commit base (default origin/2.3)')
+    ap.add_argument('--base', help='rama o commit base (por defecto, la de qa/scripts/base-de-la-rama.sh)')
     ap.add_argument('--cabeza', help='commit cabeza; sin él, el árbol de trabajo (con lo no versionado)')
     ap.add_argument('--archivos', nargs='+', help='lista de ficheros en vez de git (sin líneas ni textos)')
     ap.add_argument('--repo', default='.', help='repo donde correr git (default .)')
@@ -773,7 +787,7 @@ def main():
         top = None
     else:
         top = git('rev-parse', '--show-toplevel', repo=a.repo).strip()
-        diff = Diff.de_git(top, a.base, a.cabeza)
+        diff = Diff.de_git(top, a.base or base_por_defecto(a.repo), a.cabeza)
     if a.arbol_de:
         lector = DeGit(top or a.repo, a.arbol_de)
     else:

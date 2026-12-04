@@ -98,7 +98,7 @@ DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/reintentar-rojos"
 CUARENTENA=""
 HOY="${HOY:-$(date -u +%F)}"
 CUARENTENA_ILEGIBLE="${CUARENTENA_ILEGIBLE:-observar}"
-case "$CUARENTENA_ILEGIBLE" in observar|bloquear) ;; *) echo "CUARENTENA_ILEGIBLE tiene que ser observar o bloquear, no «$CUARENTENA_ILEGIBLE»" >&2; exit 2 ;; esac
+case "$CUARENTENA_ILEGIBLE" in observar|bloquear) ;; *) echo "CUARENTENA_ILEGIBLE tiene que ser observar o bloquear, no «${CUARENTENA_ILEGIBLE}»" >&2; exit 2 ;; esac
 
 uso() { echo "uso: $0 [--vueltas N] [--max-rojos M] [--dir DIR] [--cuarentena F] -- <comunes> --- <selección>" >&2
        echo "     $0 --informe-cuarentena F | --validar-cuarentena F" >&2; exit 2; }

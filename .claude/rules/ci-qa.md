@@ -172,16 +172,17 @@ mergeaba en verde y nadie se enteraba.
   ticket y días. Sin modo bloquear para la UI (es advisory); la caducidad de 14 días, igual. Banco:
   `ci-ui-veredicto-test.sh`.
 
-## Revisor con checklist: en el gate, en observar, leído de 2.3
+## Revisor con checklist: en el gate, en observar, leído de la rama base
 
 Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). Paso 4 bis de `/gate`: un solo agente
 `revisor-checklist` recibe el diff y los ítems de `qa/checklist-confiabilidad.yaml` que dispara, y
 hace hasta tres rondas con la sesión. No corre en el CI: es local, como la interfaz de lo tocado.
 
-- **Se leen de `origin/2.3`, nunca del PR**: la checklist, `qa/scripts/checklist-elegir.py` (el gate
+- **Se leen de la rama base del lote, nunca del PR** (desde el 2026-12-03 la elige
+  `qa/scripts/base-de-la-rama.sh`: `origin/2.3.1` en un lote de 2.3.1; antes, siempre `origin/2.3`): la checklist, `qa/scripts/checklist-elegir.py` (el gate
   lo saca con `git show`) y las instrucciones del revisor (el selector mete el cuerpo de
-  `.claude/agents/revisor-checklist.md` de 2.3 en el encargo). Un PR que cambie cualquiera de los tres
-  se juzga con los de 2.3, y el informe lo avisa. Cambiar las reglas es un PR propio a 2.3.
+  `.claude/agents/revisor-checklist.md` de la base en el encargo). Un PR que cambie cualquiera de los tres
+  se juzga con los de la base, y el informe lo avisa. Cambiar las reglas es un PR propio a esa rama.
 - **Solo lógica cara**: aplica si dispara un ítem de nube, dinero, migración, fechas o formulario. Los
   de `pruebas` acompañan y no lo disparan solos. Tope de 10 ítems; no se rellena hasta 3.
 - **Medido sobre los 215 PR mergeados a 2.3 del 3 al 17-nov** (con los 30 ítems de la checklist): el

@@ -1,6 +1,6 @@
 ---
 description: Gate único antes de commitear — build, unit, XCUITest de las áreas tocadas, audit de calidad, revisor con checklist (observar) y validación del índice de QA
-allowed-tools: Bash(git:*), Bash(python3 -I /tmp/checklist-elegir.py:*), Agent, SendMessage, Bash(xcodebuild:*), Bash(bash qa/scripts/sim-lock.sh:*), Bash(bash qa/scripts/sim-libre.sh:*), Bash(bash qa/scripts/sim-reiniciar.sh:*), Bash(bash qa/validate-coverage.sh:*), Bash(bash qa/scripts/gate-ci-checks.sh:*), Bash(python3 -I qa/scripts/suites-de-fichero.py:*), Bash(touch:*), Bash(bash qa/scripts/worktree-stamp.sh:*), Bash(bash qa/scripts/verificado-en-commit.sh:*), Bash(python3 qa/qa-sync.py:*), Bash(grep:*), Bash(jq:*), Read, Glob, Grep
+allowed-tools: Bash(git:*), Bash(python3 -I /tmp/checklist-elegir.py:*), Bash(bash qa/scripts/base-de-la-rama.sh:*), Agent, SendMessage, Bash(xcodebuild:*), Bash(bash qa/scripts/sim-lock.sh:*), Bash(bash qa/scripts/sim-libre.sh:*), Bash(bash qa/scripts/sim-reiniciar.sh:*), Bash(bash qa/validate-coverage.sh:*), Bash(bash qa/scripts/gate-ci-checks.sh:*), Bash(python3 -I qa/scripts/suites-de-fichero.py:*), Bash(touch:*), Bash(bash qa/scripts/worktree-stamp.sh:*), Bash(bash qa/scripts/verificado-en-commit.sh:*), Bash(python3 qa/qa-sync.py:*), Bash(grep:*), Bash(jq:*), Read, Glob, Grep
 ---
 
 Verificación completa de los cambios actuales. Sustituye a `/verify-ios` + `/test-smart` + `/swift-audit` corridos por separado. Un solo informe; el commit se apoya en él.
@@ -85,7 +85,7 @@ segunda **instala su `.app` encima**, así que la primera acaba tapeando un bina
 rojos **con** su línea de fallo, idénticos a una regresión. Decisión de Jürgen (2026-09-11, opción 2
 del ticket `diez-worktrees-comparten-un-simulador`): **lock de fichero, la segunda espera**.
 
-**Qué clases corren lo decide un script, no la mano** (desde el 2026-11-17, propuesta P2 de `docs/verificacion/`). Cruzar el diff con `codeGlobs` a mano dejó pasar las dos tandas de rojos de noviembre: el PR de categorías a un toque corrió `CategoryQuickPick23UITests` y rompió `SplitCalculatorUITests` y `AccountCardPickersUITests`, que el índice no une con lo tocado pero que usan los identificadores de `NewTransactionView.swift`. El script lee el diff contra `origin/2.3` —árbol de trabajo y ficheros sin versionar incluidos, porque el gate corre antes del commit— y suma el índice, los identificadores de las vistas tocadas y de lo que queda debajo del cambio, los textos que cambian y las vistas anfitrionas (detalle en su cabecera):
+**Qué clases corren lo decide un script, no la mano** (desde el 2026-11-17, propuesta P2 de `docs/verificacion/`). Cruzar el diff con `codeGlobs` a mano dejó pasar las dos tandas de rojos de noviembre: el PR de categorías a un toque corrió `CategoryQuickPick23UITests` y rompió `SplitCalculatorUITests` y `AccountCardPickersUITests`, que el índice no une con lo tocado pero que usan los identificadores de `NewTransactionView.swift`. El script lee el diff contra la rama base del lote (`qa/scripts/base-de-la-rama.sh`: `origin/2.3.1` en un lote de 2.3.1; hasta el 2026-12-03 era siempre `origin/2.3` y contaba commits ajenos) —árbol de trabajo y ficheros sin versionar incluidos, porque el gate corre antes del commit— y suma el índice, los identificadores de las vistas tocadas y de lo que queda debajo del cambio, los textos que cambian y las vistas anfitrionas (detalle en su cabecera):
 
 ```bash
 python3 -I qa/scripts/interfaz-de-lo-tocado.py --formato only-testing > /tmp/gate-ui-args.txt
@@ -138,19 +138,20 @@ Aplica los checks de `/swift-audit` **solo sobre las líneas añadidas** del dif
 
 Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). **Un solo revisor** recibe el diff y los ítems de `qa/checklist-confiabilidad.yaml` que el diff dispara, y dice ítem por ítem si el cambio cumple. Sustituye a la revisión «con varias lentes»: el 14-nov un revisor bien informado encontró 9 bugs reales de 11 donde las lentes en paralelo rinden peor.
 
-**El selector, la checklist y las instrucciones del revisor se leen de `origin/2.3`**, nunca del árbol: un cambio no puede tocar las reglas que lo juzgan.
+**El selector, la checklist y las instrucciones del revisor se leen de la rama base del lote** (`origin/2.3.1` en un lote de 2.3.1, `origin/2.4` en uno de 2.4), nunca del árbol: un cambio no puede tocar las reglas que lo juzgan. Hasta el 2026-12-03 se leían siempre de `origin/2.3`, y un lote de 2.3.1 se juzgaba con las reglas y el diff de otra rama. Qué rama es la base lo dice `base-de-la-rama.sh`; las reglas, no.
 
 ```bash
-git fetch -q origin 2.3
-git show origin/2.3:qa/scripts/checklist-elegir.py > /tmp/checklist-elegir.py \
-  || echo "selector aún no está en 2.3: paso saltado"
-python3 -I /tmp/checklist-elegir.py --formato brief > /tmp/gate-revisor.md   # informe por stderr
-echo "exit $?"   # 0 = el revisor aplica · 3 = no aplica · 2 = error (sin checklist en 2.3, YAML ilegible)
+git fetch -q origin
+BASE=$(bash qa/scripts/base-de-la-rama.sh --explicar)   # la rama de versión más cercana a HEAD
+git show "$BASE":qa/scripts/checklist-elegir.py > /tmp/checklist-elegir.py \
+  || echo "selector aún no está en $BASE: paso saltado"
+python3 -I /tmp/checklist-elegir.py --base "$BASE" --reglas "$BASE" --formato brief > /tmp/gate-revisor.md   # informe por stderr
+echo "exit $?"   # 0 = el revisor aplica · 3 = no aplica · 2 = error (sin checklist en la base, YAML ilegible)
 ```
 
 - **Exit 3** (no dispara nada de nube, dinero, migración, fechas ni formulario): el paso se salta y el informe lo dice. Los ítems de `pruebas` solos no lo disparan.
 - **Exit 2**: el informe copia el error; en observar no bloquea.
-- **Exit 0**: lanza **un** agente `revisor-checklist` con el contenido de `/tmp/gate-revisor.md` como encargo (las instrucciones de 2.3 ya van dentro, delante de los ítems).
+- **Exit 0**: lanza **un** agente `revisor-checklist` con el contenido de `/tmp/gate-revisor.md` como encargo (las instrucciones de la base ya van dentro, delante de los ítems).
 
 **Rondas, hasta tres.** A cada HALLAZGO, DUDA o PIDE del revisor contestas: lo arreglas (y vuelves a correr lo que el arreglo toque), lo refutas con evidencia (`fichero:línea`, una prueba) o das el resultado de la prueba pedida. Las respuestas van al mismo revisor con `SendMessage`, para que conserve el contexto. Tras la ronda 3, lo que siga abierto queda **sin acuerdo**: al PR y a «Necesita de ti» del cierre, para que decida Jürgen. Un solo revisor siempre: nada de lanzar otro para desempatar.
 
