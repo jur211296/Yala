@@ -1,0 +1,35 @@
+{
+  "area": "currency-picker-onboarding-and-secondary",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/OnboardingView.swift",
+    "Yala/App/Views/Settings/CurrencyPickerSheet.swift",
+    "Yala/App/Views/Settings/SecondaryCurrencyPickerSheet.swift",
+    "Yala/App/Views/Settings/CurrencySettingsView.swift",
+    "Yala/App/Views/Shared/CurrencySelectorView.swift",
+    "Yala/Utils/CurrencyUtils.swift",
+    "Yala/App/ContentView.swift",
+    "Yala/App/Views/Accounts/AccountFormView.swift",
+    "Yala/App/Views/Groups/FullModeActivationView.swift",
+    "Yala/App/Views/Groups/GroupExpenseFormView.swift",
+    "Yala/App/Views/Groups/GroupFormView.swift",
+    "Yala/App/Views/Groups/GroupOpeningBalanceFormView.swift",
+    "Yala/App/Views/Groups/GroupSettingsView.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentEditorView.swift",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/Seed/CategorySeed.swift"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-ONB-02",
+    "F-ONB-03",
+    "F-ONB-04",
+    "F-ONB-05",
+    "F-ONB-06",
+    "F-ONB-07",
+    "F-ONB-08"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CurrencyPickerUITests | 2026-09-09: el selector de divisa del formulario de cuenta ya no es un NavigationLink liso — se bloquea (con el motivo a la vista) cuando el histórico lo manda otra entidad, y pide confirmación cuando hay que reexpresarlo. Red en unit: AccountFormCurrencyGateTests. Área fx-conversion-persistence. | 2026-10-10 (`shared-scheduled-expense-shows-twice-in-inbox`): se tocó un fichero compartido (plantilla del formulario de grupo / construcción de la plantilla en la Bandeja); nada de esta área cambia de comportamiento. · 2026-10-17 (UX 2.2 · L7-8/L7-9): buscador en el selector de moneda, la elegida arriba, pie del límite de 2 y aviso de secundaria con reemplazo. unit:YalaTests/UXAudit22Lote7LogicTests.",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

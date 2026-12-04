@@ -3,6 +3,8 @@ name: sign-out-de-depuracion-borra-el-proveedor
 description: Para montar «modo nube sin sesión» en el iPhone 14 sirve el «Sign out» del panel Modo Nube · Auth, pero también borra el proveedor guardado
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "«Sign out» de depuración borra el proveedor"
 ---
 
 El estado «datos en la nube, sin sesión» (el del bug de Vaciar datos del 2026-11-25) se monta en Yala Dev con Ajustes ›

@@ -3,6 +3,8 @@ name: visto-bueno-no-lo-cierra-el-barrido
 description: Una card «in qa» que espera visto bueno de diseño de Jürgen no pasa a done en un barrido aunque funcione y el encargo diga «pruébala y pásala a done».
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Visto bueno no lo cierra el barrido"
 ---
 
 Si una card espera el visto bueno de diseño de Jürgen, el barrido la prueba, deja evidencia y guion en su comentario,

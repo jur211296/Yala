@@ -3,6 +3,8 @@ name: una-premisa-corregida-no-reabre-el-camino
 description: Refutar UNA de las razones por las que algo se paró no autoriza a seguir: hay que re-medir las otras; el 10-sep corregí la objeción 2 de un bloqueo y las otras dos seguían vivas
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una premisa corregida no reabre el camino"
 ---
 
 **Cuando corrijas una premisa que justificaba un bloqueo, mide TODAS las demás antes de reabrir el

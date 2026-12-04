@@ -3,6 +3,8 @@ name: capturar-el-menu-de-compartir
 description: Cómo se saca la captura del menú de compartir real de iOS (Fotos → Compartir) en el simulador para un antes/después de la extensión YalaShare.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturar el menú de compartir"
 ---
 
 El menú de compartir de Fotos no se conduce con `tap` de XcodeBuildMCP: las celdas de foto no salen como objetivos.

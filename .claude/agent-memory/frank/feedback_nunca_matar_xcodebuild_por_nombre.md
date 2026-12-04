@@ -3,6 +3,8 @@ name: nunca-matar-xcodebuild-por-nombre
 description: Para parar MIS mutantes maté con `pkill -x xcodebuild` y eso alcanza las corridas de otras sesiones de la Mac. Se mata por PID propio.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Nunca matar `xcodebuild` por nombre"
 ---
 
 Para parar un runner de mutantes, mata **su** proceso (el PID que lanzaste, o `pkill -f <ruta de tu script>`)

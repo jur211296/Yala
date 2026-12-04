@@ -3,6 +3,8 @@ name: reference-locale-del-iphone-14-y-el-simulador
 description: El iPhone 14 de QA va en es_ES@rg=pezzzz (español de España, región Perú); el simulador no lo reproduce por argumentos, y el locale se lee del evento de Sentry.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Locale del iPhone 14 y el simulador"
 ---
 
 El iPhone 14 de pruebas de Jürgen tiene idioma español (España) y región Perú: `Locale.current` = `es_ES@rg=pezzzz`

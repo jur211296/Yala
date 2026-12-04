@@ -3,6 +3,8 @@ name: reference-disco-justo-esquema-yala-a-extdev-con-paquetes-locales
 description: Con la Mini por debajo de ~8 GB, el build y los unit del esquema Yala van a ExtDev reutilizando SourcePackages del DerivedData local; no se colgó (18-nov)
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Disco justo: esquema Yala a ExtDev con paquetes locales"
 ---
 
 En la Mini el DerivedData por defecto de un worktree apunta a `/Volumes/ExtDev/DerivedData/Yala-<hash>` (lo dice `xcodebuild -showBuildSettings | grep BUILD_DIR`), y ExtDev a veces se cuelga resolviendo paquetes ([[feedback-gate-en-disco-local-no-extdev]]). Con el disco interno en 4-7 GB no cabía otra configuración (`Yala`, Debug: ~4 GB más) junto a la de `Yala Dev` en local.

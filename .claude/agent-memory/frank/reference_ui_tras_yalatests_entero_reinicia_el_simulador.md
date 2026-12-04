@@ -3,6 +3,8 @@ name: ui-tras-yalatests-entero-reinicia-el-simulador
 description: Tras correr YalaTests entero, el runner de XCUITest no arranca («Timed out waiting for AX loaded notification»); reiniciar el simulador lo cura
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "UI tras YalaTests entero: reinicia el simulador"
 ---
 
 Medido el 2026-11-12 en la Max (iPhone 17 Pro, iOS 27.2): justo después de `YalaTests` entero (~5 min) en el mismo

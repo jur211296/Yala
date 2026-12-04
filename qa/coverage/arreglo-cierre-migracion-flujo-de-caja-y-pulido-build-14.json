@@ -1,0 +1,14 @@
+{
+  "area": "arreglo-cierre-migracion-flujo-de-caja-y-pulido-build-14",
+  "codeGlobs": [
+    "Yala/App/Views/Transactions/Components/MontoDelBotonGuardar.swift",
+    "Yala/App/Views/Transactions/Components/NombreDeRejillaSinPartir.swift",
+    "Yala/App/Views/Transactions/SubcategorySelectorSheet.swift",
+    "Yala/App/Views/Onboarding/WelcomeConversationView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/ArregloCierreYPulidoBuild14/PulidosBuild14UITests · unit:YalaTests/ArregloCierreYPulidoBuild14/CierreAlCambiarElAlmacenTests,MontoDelBotonGuardarTests,NombreDeRejillaSinPartirTests,ConversacionProponeLoRestauradoTests — 2026-12-01 (cierre YALA-IOS-18 y pulidos de la build 14): las 17 tareas diferidas del arranque no leen del almacén que se cambió en caliente (borrar la cuenta en la nube); el botón «Guardar» de Nuevo registro agrupa el monto como el campo (también con es_ES@rg=pezzzz, el iPhone de QA); la rejilla de categorías no parte «Supermercados» con guion (SE y 17 Pro); «Traer mis datos» con el perfil a medias propone el nombre y la moneda de la copia.",
+  "owner": "frank",
+  "lastVerified": "2026-12-01"
+}

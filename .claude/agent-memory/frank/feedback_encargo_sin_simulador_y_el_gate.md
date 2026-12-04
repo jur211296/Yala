@@ -3,6 +3,8 @@ name: encargo-sin-simulador-y-el-gate
 description: Un encargo que prohíbe el simulador choca con el gate (unit y XCUITest corren dentro); Jürgen aprueba usarlo solo para el gate, en cola
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Encargo sin simulador y el gate"
 ---
 
 Cuando un encargo dice «sin simulador» y hay código que commitear, el `/gate` lo necesita igual: los unit tests también

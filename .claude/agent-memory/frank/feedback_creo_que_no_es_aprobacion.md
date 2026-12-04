@@ -3,6 +3,8 @@ name: creo-que-no-es-aprobacion
 description: Cuando Jürgen responde "no sé qué es X, creo que lo eliminamos", eso pide explicación antes de ejecutar, no es luz verde para borrar
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "«Creo que» no es aprobación"
 ---
 
 Cuando Jürgen contesta a una pregunta de decisión con una duda («no sé qué es esto»,

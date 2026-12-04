@@ -3,6 +3,8 @@ name: retirar-al-llegar-no-al-pedir
 description: «Sin borrar» retiraba el borrado al ARRANCAR la migración y media docena de salidas volvían a iCloud con él perdido; lo que solo es verdad al llegar se retira al llegar
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Retirar al llegar, no al pedir"
 ---
 
 **Una renuncia que solo es verdad cuando el estado cambia de verdad se apunta al pedirla y se CUMPLE al llegar.**

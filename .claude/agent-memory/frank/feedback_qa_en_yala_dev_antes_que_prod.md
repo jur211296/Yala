@@ -3,6 +3,8 @@ name: qa-en-yala-dev-antes-que-prod
 description: En el QA guiado, todo lo que se pueda probar en Yala Dev contra staging va ahí; el TestFlight contra producción solo para lo que exige producción.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "QA en Yala Dev antes que prod"
 ---
 
 Al montar una tanda de QA, cada prueba va en **Yala Dev contra staging** salvo que de verdad necesite producción.

@@ -3,6 +3,8 @@ name: lo-que-se-comparte-habla-en-tercera-persona
 description: Una imagen o texto que la app manda a otras personas nombra a quien la envía con su nombre, nunca «Yo», «Me deben» ni «Mi parte».
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Lo compartido habla en tercera persona"
 ---
 
 Lo que sale de Yala hacia otras personas (imagen de «Dividir una boleta», resúmenes compartibles) habla de quien lo manda

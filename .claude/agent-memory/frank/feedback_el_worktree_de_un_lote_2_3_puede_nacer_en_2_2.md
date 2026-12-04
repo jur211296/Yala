@@ -3,6 +3,8 @@ name: el-worktree-de-un-lote-2-3-puede-nacer-en-2-2
 description: un encargo con «Base: origin/2.3» aterrizó en un worktree cuya rama apuntaba a origin/2.2; se comprueba y se reapunta antes de tocar nada
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El worktree de un lote 2.3 puede nacer en 2.2"
 ---
 
 El 10-nov (lote 05 de las necesarias 2.3) `lanzar-sesion` dejó la rama `encargo/…` sobre `origin/2.2`

@@ -3,6 +3,8 @@ name: un-gate-sobre-un-claim-se-salta-las-reemisiones
 description: Un gate que decide por un CLAIM del token se salta las reemisiones que no lo traen; y un fallo de verificación TRANSITORIO no debe borrar estado. Dos altas que la review adversarial cazó y yo no.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un gate sobre un CLAIM se salta las reemisiones"
 ---
 
 Al diseñar una puerta de autenticación, dos cosas que compruebo ANTES, porque la review adversarial de seguridad

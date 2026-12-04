@@ -3,6 +3,8 @@ name: sesion-anterior-tras-empezar-de-cero
 description: PR #190 (2026-09-17) — «Activar la nube» ya no usa la sesión de la persona anterior en un teléfono sellado; en qa por pasos en iPhone; la reinstalación sin sello espera una decisión de Jürgen con cuatro opciones
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "sesion-anterior-tras-empezar-de-cero"
 ---
 
 «Activar la nube» se para con «Esta cuenta puede ser de otra persona» en un teléfono que pasó por «Empezar desde cero», si

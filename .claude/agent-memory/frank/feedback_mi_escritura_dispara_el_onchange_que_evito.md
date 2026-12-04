@@ -3,6 +3,8 @@ name: mi-escritura-dispara-el-onchange-que-evito
 description: Cancelar un efecto ANTES de escribir el @State no cancela nada: el `onChange` que lo arma corre en el update SIGUIENTE. Y el guard que lo tapaba puede depender de algo que tu caso nuevo conserva a propósito.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi escritura dispara el `onChange` que evito"
 ---
 
 **Si tu código baja un `@State` y hay un `.onChange` que reacciona a esa bajada, cancelar el efecto

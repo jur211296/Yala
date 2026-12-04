@@ -3,6 +3,8 @@ name: el-testigo-vive-menos-que-lo-que-describe
 description: Un dato que describe a otro tiene que MORIR con él, y el borrado va DENTRO de su escritor — no en los call-sites. Sobrevivió al relevo de humano (14-sep) y un sello de excepción sobrevivió a la migración que lo cerraba (16-sep).
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El testigo vive menos que lo que describe"
 ---
 
 **Cuando persistas un dato que describe a otro —un testigo, un sello, una copia— el borrado va DENTRO

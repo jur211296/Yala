@@ -3,6 +3,8 @@ name: yala-dev-es-debug-dev
 description: El scheme Yala Dev compila Debug-Dev; con configuration Debug (XcodeBuildMCP o xcodebuild -configuration Debug) sale la app de producción sin DEV_BUILD
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Yala Dev es Debug-Dev"
 ---
 
 El scheme `Yala Dev` usa `Debug-Dev` (y `Release-Dev`). Si en `session_set_defaults` pones `configuration: Debug`,

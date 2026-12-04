@@ -3,6 +3,8 @@ name: el-guion-de-qa-tiene-que-distinguir-builds
 description: Un guion de device-QA que pasa igual con el build de antes no verifica nada — el del token nulo sin red no llegaba al arreglo porque la puerta de attest (15 min en caché) salía antes; lo cazó la segunda pasada de review
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El guion de QA tiene que distinguir builds"
 ---
 
 **Antes de dar un guion de device-QA a Jürgen, escribe qué vería con el build de ANTES en el paso que decide.** Si la

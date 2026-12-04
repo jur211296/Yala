@@ -1,0 +1,10 @@
+{
+  "area": "barrido-lote-a-cancelar-la-activacion",
+  "codeGlobs": [
+    "Yala/App/Logic/WelcomeAdoptInFlight.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/AdoptCancelInFlightRunnerTests | unit:YalaTests/WelcomeAdoptCancelRequestTests | unit:YalaTests/AdoptCancelWiringTests | unit:YalaTests/WelcomeAdoptExitTests | 2026-11-14 (ticket barrido-bugs-lote-a, cards c8i9, x5tm, l4m0 y 0f7h del barrido del iPhone 14): «Sí, cancelar» para el traspaso en vuelo en sus puntos seguros y sobrevive a cerrar Yala; el aviso tiene las dos salidas; «Empezar» entra en la app porque el respaldo del cover lee el onboarding de disco. Pin del respaldo: unit:YalaTests/EmpezarEntersTheAppTests. Manual porque pide entrar con una cuenta real de la nube (App Attest): device-QA en el iPhone 14 en el ticket.",
+  "lastVerified": "2026-11-14"
+}

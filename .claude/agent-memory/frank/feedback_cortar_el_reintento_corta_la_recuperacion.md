@@ -3,6 +3,8 @@ name: cortar-el-reintento-corta-la-recuperacion
 description: Si un veredicto puede ser un falso positivo que el tiempo cura, el reintento ES la recuperación del legítimo; quitarlo «para cortar un bucle» lo deja sin salida, y el bucle suele tener otra puerta.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Cortar el reintento corta la recuperación"
 ---
 
 **Antes de quitarle a una salida su reintento «para que no entre en bucle», pregunta si el veredicto puede ser

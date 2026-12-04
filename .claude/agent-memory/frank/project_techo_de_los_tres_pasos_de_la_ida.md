@@ -3,6 +3,8 @@ name: techo-de-los-tres-pasos-de-la-ida
 description: PR del 2026-09-22 — claim (22 %), identidad (35 %) y cutover pendiente (80 %) con techo 15 min/72 h, «Cancelar» y texto por motivo; la review cazó el adopt en el claim y la marca que se saltaba «Empezar desde cero».
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "techo-de-los-tres-pasos-de-la-ida"
 ---
 
 Ticket `forward-migration-steps-have-no-ceiling-and-no-exit`, a `qa` con guion de regresión (el 22 % no se puede aparcar

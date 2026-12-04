@@ -3,6 +3,8 @@ name: gate-sello-ancla-en-head
 description: El sello del gate incluye HEAD, así que una tanda de varios commits obliga a re-sellar entre uno y otro — el disco no cambió, el ancla sí
 metadata:
   type: reference
+  indice: entorno
+  titulo: "El sello del gate ancla en HEAD"
 ---
 
 **Tras cada commit de una tanda hay que volver a correr `bash qa/scripts/worktree-stamp.sh >

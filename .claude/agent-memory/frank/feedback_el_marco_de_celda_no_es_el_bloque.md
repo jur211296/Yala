@@ -3,6 +3,8 @@ name: el-marco-de-celda-no-es-el-bloque
 description: Para medir dónde cae un bloque de List en pantalla, píxeles de la captura; los marcos de celda de XCUITest y el diff «a ojo» mintieron el 3-oct.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El marco de celda no es el bloque"
 ---
 
 Para saber dónde empieza un bloque de una `List` agrupada, mido en los píxeles de la captura (bordes en una fila

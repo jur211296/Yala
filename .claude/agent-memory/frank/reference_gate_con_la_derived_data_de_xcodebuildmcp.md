@@ -3,6 +3,8 @@ name: gate-con-la-derived-data-de-xcodebuildmcp
 description: Con el disco justo en la Mini, el gate puede reusar la DerivedData de XcodeBuildMCP; apunta a la subcarpeta con hash, no a su padre, o duplica 6 GB.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Gate con la DerivedData de XcodeBuildMCP"
 ---
 
 El 18-nov (Comparativa simple) el disco de la Mini estaba en 4,8 GB y un `xcodebuild` a pelo del gate habría creado

@@ -3,6 +3,8 @@ name: grupos-es-el-gancho-ia-gratis
 description: Jürgen 14-nov-2026 — la IA dentro de Grupos no se pone tras Pro; Grupos es el gancho y lleva ventajas gratis con cupo diario
 metadata:
   type: project
+  indice: raiz
+  titulo: "Grupos es el gancho"
 ---
 
 Grupos es el gancho de Yala: lo que vive en Grupos se da gratis con un cupo diario, no se pone detrás de Pro.

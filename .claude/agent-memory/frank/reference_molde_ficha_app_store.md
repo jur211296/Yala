@@ -3,6 +3,8 @@ name: molde-ficha-app-store
 description: Capturas y vídeo de la App Store por idioma salen del molde ficha-app-store/ (reloj falso al 13-oct, simulador borrado por corrida); lo que se intentó y no funcionó para la barra del iPad y el Panel
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Molde de la ficha de la App Store"
 ---
 
 Las capturas (iPhone 6,9/6,5, iPad 13) y la vista previa de la ficha salen de **`ficha-app-store/`** en el repo, con

@@ -3,6 +3,8 @@ name: contar-rescates-del-ci
 description: Cómo contar los «Rescatado al repetirlo» del job tests por prueba (anotaciones del check-run) y sacar la línea que falló del log; y que -test-iterations no repite Swift Testing.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Contar rescates del CI"
 ---
 
 Los rescates del CI no están en ningún fichero: son anotaciones `warning` con título «Rescatado al repetirlo» en el

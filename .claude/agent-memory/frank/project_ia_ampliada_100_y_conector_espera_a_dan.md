@@ -3,6 +3,8 @@ name: ia-ampliada-100-y-conector-espera-a-dan
 description: 22-nov: Yala IA ampliada al 100 % en producción (medición de 2 semanas hasta ~6-dic); conector MCP de producción preparado en mcp.yala-app.pe, espera a Dan
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "IA ampliada al 100 %; conector espera a Dan"
 ---
 
 - **IA ampliada** (`AI_CLOUD_EXPLORE_ROLLOUT_PERCENT`) al 100 % en producción desde el 22-nov, 05:12 Lima. Su card

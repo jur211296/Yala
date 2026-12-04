@@ -3,6 +3,8 @@ name: el-diseno-que-no-puedo-medir-no-es-el-diseno
 description: Entre dos diseños correctos, gana el que no apoya su corrección en un contrato que no puedo comprobar aquí — y rehacer a media implementación sale barato
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El diseño que no puedo medir no es el diseño"
 ---
 
 Cuando dos diseños cumplen los criterios, el desempate no es la elegancia: es **cuál de los dos

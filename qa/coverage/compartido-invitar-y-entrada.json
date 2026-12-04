@@ -1,0 +1,20 @@
+{
+  "area": "compartido-invitar-y-entrada",
+  "codeGlobs": [
+    "Yala/App/Logic/Compartido/CompartidoPersonaAlta.swift",
+    "Yala/App/Logic/Compartido/CompartidoUITestSeed.swift",
+    "Yala/App/Views/Compartido/CompartidoNuevaPersona.swift",
+    "Yala/App/Views/Compartido/CompartidoPersonFlow.swift",
+    "Yala/App/Views/Groups/GroupPickerSheet.swift",
+    "Yala/App/Views/Groups/GroupNeededForExpenseSheet.swift",
+    "Yala/App/Views/Groups/GroupCreatedInviteSheet.swift",
+    "Yala/App/Views/Groups/GroupInviteOnboardingView.swift",
+    "Yala/App/Views/Groups/GroupExpenseComposerView.swift",
+    "Yala/App/Views/Groups/GroupReceiptEntry.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CompartidoInvitarYEntradaUITests + unit:YalaTests/CompartidoInvitarYEntrada/CompartidoInvitarYEntradaLogicTests,CompartidoInvitarYEntradaCableadoTests,CompartidoAltaPersonaTransporteTests | 2026-11-26 (lote 3 de Compartido, 2.3): sin grupos, la pestaña enseña chips, fila de captura y un vacío por chip (la cuenta se pide al crear); «¿Con quién?» en el selector de Grupos con «Escribir un nombre» para Nuevo gasto, Voz, Foto e Yala IA; «Añadir persona»; hoja de persona añadida; la invitación a una persona («X te invita a Yala», k=p, sin aprobación: g38_01 en staging con su banco `qa/cloud/g38_01-remote.sh staging test`). El alta real y la entrada por el enlace necesitan servidor: device-QA en el ticket.",
+  "owner": "frank",
+  "lastVerified": "2026-11-26"
+}

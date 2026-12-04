@@ -3,6 +3,8 @@ name: zsh-no-divide-variables
 description: En zsh una variable escalar NO se divide en palabras, así que `xcodebuild $args` manda todos los filtros como UN argumento — y sale «TEST SUCCEEDED» con cero tests. Misma familia, 2026-09-15: un `;` dentro de una cadena de `&&` publicó un commit a medias con su PR.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "zsh no divide variables"
 ---
 
 **El shell de estas sesiones es zsh, y ahí `$args` NO hace word splitting.** Una variable que contiene

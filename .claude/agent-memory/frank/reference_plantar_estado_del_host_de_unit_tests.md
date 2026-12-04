@@ -3,6 +3,8 @@ name: plantar-estado-del-host-de-unit-tests
 description: Para probar un rojo «según el orden de la corrida» se planta el estado en el plist del host con el simulador apagado; Swift Testing no se deja barajar
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Plantar estado del host de unit tests"
 ---
 
 `xcodebuild` no tiene forma de barajar el orden de Swift Testing (solo `-test-iterations`/reintentos). Cuando un encargo

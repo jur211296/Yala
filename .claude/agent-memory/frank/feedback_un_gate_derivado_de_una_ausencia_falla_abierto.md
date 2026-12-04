@@ -3,6 +3,8 @@ name: un-gate-derivado-de-una-ausencia-falla-abierto
 description: Un guardarraíl que autoriza porque NO encuentra la señal de peligro se abre justo cuando la señal falla — la marca tiene que ser POSITIVA. Medido el 2026-09-10 con el CloudMigrationMarker, y de paso: la mitad de un guard que parece un bug puede ser el único camino de convergencia de otro device.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un gate derivado de una AUSENCIA falla abierto"
 ---
 
 **Cuando un gate autoriza una operación peligrosa, la señal que lo abre tiene que ser una afirmación

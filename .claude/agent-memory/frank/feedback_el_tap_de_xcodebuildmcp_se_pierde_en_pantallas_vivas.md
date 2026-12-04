@@ -3,6 +3,8 @@ name: el-tap-de-xcodebuildmcp-se-pierde-en-pantallas-vivas
 description: Toques sintéticos que dicen SUCCEEDED y no llegan (XcodeBuildMCP en pantalla viva; axe tap también en quieta): touch 0,1 s o --tap-style physical
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El tap de XcodeBuildMCP se pierde en pantallas vivas"
 ---
 
 El `tap` de XcodeBuildMCP (y `axe tap`, que el 2026-10-04 estaba roto en esta Mac; el 2026-10-15 ya funcionaba: ver [[conducir-simulador-con-axe]]) **no dispara el botón

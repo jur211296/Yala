@@ -3,6 +3,8 @@ name: project-cuenta-sola-al-leer-parte-2-espera
 description: Reglas de captura (parte 2 de la cuenta sola al leer) hechas el 21-nov; qué falta fuera del código y por qué viven en la cuenta
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Reglas de captura: qué falta"
 ---
 
 Parte 2 implementada el 2026-11-21; la sesión se paró por el límite semanal y la continuación del 2026-11-22 la llevó

@@ -3,6 +3,8 @@ name: agentes-en-paralelo-merge-de-textos
 description: Agentes en paralelo y textos: no con merge union; mejor que entreguen JSON y aplicarlo con script (17-oct). Y el barrido cazó seis defectos que los tests no ven
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Agentes en paralelo: textos por JSON"
 ---
 
 Repartir un encargo grande en agentes con worktree propio (solo compilan; yo integro, pruebo y uso el único

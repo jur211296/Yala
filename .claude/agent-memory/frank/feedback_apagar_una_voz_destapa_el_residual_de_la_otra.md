@@ -3,6 +3,8 @@ name: apagar-una-voz-destapa-el-residual-de-la-otra
 description: Cuando una superficie cede el sitio a otra, la que queda hereda la pantalla con SUS residuales — el spinner que mentía tapaba el hueco aceptado del aviso, y al quitarlo quedó silencio; mide los momentos de refresco de las dos antes de escribir «coinciden como mucho un tick»
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Apagar una voz destapa el residual de la otra"
 ---
 
 **Si un cambio hace que A se calle cuando habla B, lista los momentos en que cada una se refresca y

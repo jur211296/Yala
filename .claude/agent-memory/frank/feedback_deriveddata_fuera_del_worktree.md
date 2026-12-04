@@ -3,6 +3,8 @@ name: deriveddata-fuera-del-worktree
 description: Un -derivedDataPath dentro del worktree mete ~26.000 ficheros en el sello del gate (worktree-stamp hashea lo no versionado) y lo cuelga; el info/exclude del worktree no lo arregla.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "DerivedData fuera del worktree"
 ---
 
 El DerivedData de una sesión va FUERA del worktree (`~/Library/Developer/Xcode/DerivedData/<nombre>`), nunca en `./.dd`.

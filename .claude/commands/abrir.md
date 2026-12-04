@@ -25,7 +25,7 @@ Arranque de **Yala — app iOS de finanzas personales**. No narres los pasos: en
   no van uno a uno al tablero: su registro es el ticket en `tickets/qa/` (`ls tickets/qa | wc -l`).
 - El **índice** de `docs/DECISIONS.md` — son 250 KB, **no lo cargues entero**: localiza la entrada
   por el índice y salta a ella
-- `docs/TICKETS.md` si vas a tocar la cola; el ticket concreto en `tickets/<estado>/`
+- `docs/TICKETS-INDEX.md` (generado) si vas a tocar la cola; el ticket concreto en `tickets/<estado>/`
 - `docs/EXECUTION-RULES.md` solo si vas a ejecutar builds o tests
 
 **No leas `docs/sessions/` ni `docs/modo-nube/_archive/`**: son archivo, no fuente.
@@ -35,6 +35,10 @@ El número de build de TestFlight no está escrito en ningún sitio a propósito
 subir. Si hace falta, `asc` lo dice.
 
 ## 2 · Comprobar la realidad, no solo los papeles
+
+Los índices generados (tickets, cobertura, memoria) ya llegan al día: los regenera el hook de arranque
+(`~/.claude/scripts/indices_al_dia.py`), que calla si todo cuadra. Si el contexto trae una línea
+`ÍNDICES VIEJOS: …`, dila en el briefing como discrepancia.
 
 `git status --porcelain`, `git log -1 --oneline`, rama actual, y `git log @{u}..HEAD`.
 

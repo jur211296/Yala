@@ -3,6 +3,8 @@ name: adopt-follower-techo-y-salida
 description: 2026-09-23 — la espera del seguidor (waitingForLeader) recibió techo, aviso y «Dejar de esperar»; qué quedó en tickets
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "adopt-follower-techo-y-salida"
 ---
 
 `adopt-follower-waits-for-the-leader-with-no-ceiling` se entregó el 2026-09-23 en sesión autónoma, a `done` sin device-QA.

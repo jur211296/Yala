@@ -3,6 +3,8 @@ name: el-copy-caduca-por-un-cambio-ajeno
 description: Una frase de la app es una afirmación verificable sobre el mecanismo, y caduca cuando cambia OTRO fichero — sin que nada se ponga rojo. Al cerrar un mecanismo, busca el copy que lo prometía.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El copy caduca por un cambio AJENO"
 ---
 
 **Una frase de la app es una afirmación verificable sobre el mecanismo, y el mecanismo vive en otro

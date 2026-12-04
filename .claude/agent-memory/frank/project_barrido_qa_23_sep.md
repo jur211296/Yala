@@ -3,6 +3,8 @@ name: barrido-qa-23-sep
 description: Barridos de tickets/qa (23-sep 80→21, 28-sep 51→23); lo que salió no se le vuelve a pedir a Jürgen, y el ritmo al que la cola vuelve a crecer
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Barridos de qa (23 y 28-sep)"
 ---
 El 2026-09-23 Jürgen mandó sanear `tickets/qa/` en vez de seguir con la cola A: de 80 tickets, **59 a `done`
 sin device-QA** (`qa-status: not-replicable` o `absorbed`, cada uno con su «Barrido de `qa` · 2026-09-23») y

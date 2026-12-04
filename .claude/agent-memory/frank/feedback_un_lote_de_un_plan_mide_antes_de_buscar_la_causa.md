@@ -3,6 +3,8 @@ name: un-lote-de-un-plan-mide-antes-de-buscar-la-causa
 description: El último lote de un plan se mide primero sobre lo que dejaron los anteriores; la fuga de memoria del lote 6 ya no existía. Y cómo forzar el camino viejo para comprobarlo.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un lote final mide antes de buscar la causa"
 ---
 
 El lote 6 de eficiencia (26-nov-2026) pedía aislar una fuga de ~25 MiB por vuelta. Medida primero en el iPhone 14 sobre

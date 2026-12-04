@@ -3,6 +3,8 @@ name: verificacion-gmail-video-v2
 description: Verificación de gmail.readonly (yala-502622) — tras el v4, Google pidió CASA AL1 (18-nov); Jürgen no la paga; análisis entregado, espera que decida la respuesta
 metadata:
   type: project
+  indice: raiz
+  titulo: "Verificación Gmail: sin CASA"
 ---
 
 Historia: v2 (12-nov) no valía; v3 (12-nov) enviado; Google lo rechazó el 15-nov pidiendo ver el correo en la cuenta de

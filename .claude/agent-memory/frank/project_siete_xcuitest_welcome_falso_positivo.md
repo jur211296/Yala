@@ -3,6 +3,8 @@ name: siete-xcuitest-welcome-falso-positivo
 description: Los 7 XCUITest del Welcome que un ticket high daba por rotos están SANOS — descartado el 11-sep con tres mediciones; lo que quedó fue el centinela del simulador y un high nuevo esperando decisión de Jürgen
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "siete-xcuitest-welcome-falso-positivo"
 ---
 
 **`welcome-chooser-uitests-cannot-reach-the-chooser` está `discarded` desde el 2026-09-11: los siete

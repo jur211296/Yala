@@ -3,6 +3,8 @@ name: widget-intent-y-app-group-en-simulador
 description: Un botón de widget (Button(intent:)) no se dispara con toques sintéticos en el simulador, y `simctl spawn defaults write group.…` no escribe en el App Group de la app
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Botón de widget y App Group en el simulador"
 ---
 
 Medido el 2026-11-03 (barrido QA 2.2 C, iPhone 17 Pro, iOS 27.2, axe 1.8, «Ya lo pagué» del widget de Pagos):

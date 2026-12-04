@@ -3,6 +3,8 @@ name: el-paso-de-antes-tambien-lee
 description: Al cerrar una familia «lectura fallida = vacío», mide también el paso que corre ANTES de los sitios del ticket y los alimenta; el 23-sep el backfill de identidades tragaba su error igual que los seis inventarios.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El paso de ANTES también lee"
 ---
 
 Al cerrar una familia de «no pude leer = no hay nada», recorre el paso que corre ANTES de los sitios que nombra el
