@@ -1,0 +1,11 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import PrivacyPage from '../../components/PrivacyPage.astro';
+import { getTranslations } from '../../i18n/translations';
+
+const t = getTranslations('pl');
+---
+
+<Layout title={t.privacyPageTitle} description={t.privacyMetaDescription} lang="pl">
+  <PrivacyPage lang="pl" />
+</Layout>
