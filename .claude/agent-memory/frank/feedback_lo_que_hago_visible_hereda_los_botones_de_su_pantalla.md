@@ -3,6 +3,8 @@ name: lo-que-hago-visible-hereda-los-botones-de-su-pantalla
 description: Una fila nueva que protege algo (la marca de aprobación en Archivados) hereda todas las acciones de la pantalla donde aparece; «Eliminar» y «Devolver a pendientes» en lote la destruían.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Lo que hago visible hereda los botones de su pantalla"
 ---
 
 **Cuando un arreglo deja un registro nuevo que PROTEGE algo, recorre todas las acciones de la pantalla donde ese

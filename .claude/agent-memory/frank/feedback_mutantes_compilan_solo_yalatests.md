@@ -3,6 +3,8 @@ name: mutantes-compilan-solo-yalatests
 description: Un mutante con `build-for-testing` a secas tardaba ~15 min (compila también YalaUITests); con `-only-testing:YalaTests` en el build, ~1 min.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Los mutantes compilan solo YalaTests"
 ---
 
 En una batería de mutantes, el `build-for-testing` lleva **`-only-testing:YalaTests`**, igual que la corrida.

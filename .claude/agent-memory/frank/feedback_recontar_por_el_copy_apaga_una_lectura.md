@@ -3,6 +3,8 @@ name: recontar-por-el-copy-apaga-una-lectura
 description: Cambié CUÁNDO se cuenta una oferta para que su texto fuera exacto, y apagué la lectura del History de la que dependía una comprobación posterior sin captura.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Recontar por el copy apaga una lectura"
 ---
 
 Antes de cambiar el ORDEN o el ESTADO con el que se calcula algo «para que el texto sea exacto», enumera **quién más

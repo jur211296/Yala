@@ -1,6 +1,6 @@
 ---
 description: Gate único antes de commitear — build, unit, XCUITest de las áreas tocadas, audit de calidad, revisor con checklist (observar) y validación del índice de QA
-allowed-tools: Bash(git:*), Bash(python3 -I /tmp/checklist-elegir.py:*), Bash(bash qa/scripts/base-de-la-rama.sh:*), Agent, SendMessage, Bash(xcodebuild:*), Bash(bash qa/scripts/sim-lock.sh:*), Bash(bash qa/scripts/sim-libre.sh:*), Bash(bash qa/scripts/sim-reiniciar.sh:*), Bash(bash qa/validate-coverage.sh:*), Bash(bash qa/scripts/gate-ci-checks.sh:*), Bash(python3 -I qa/scripts/suites-de-fichero.py:*), Bash(touch:*), Bash(bash qa/scripts/worktree-stamp.sh:*), Bash(bash qa/scripts/verificado-en-commit.sh:*), Bash(python3 qa/qa-sync.py:*), Bash(grep:*), Bash(jq:*), Read, Glob, Grep
+allowed-tools: Bash(git:*), Bash(python3 -I /tmp/checklist-elegir.py:*), Bash(bash qa/scripts/base-de-la-rama.sh:*), Agent, SendMessage, Bash(xcodebuild:*), Bash(bash qa/scripts/sim-lock.sh:*), Bash(bash qa/scripts/sim-libre.sh:*), Bash(bash qa/scripts/sim-reiniciar.sh:*), Bash(bash qa/validate-coverage.sh:*), Bash(bash qa/scripts/gate-ci-checks.sh:*), Bash(python3 -I qa/scripts/suites-de-fichero.py:*), Bash(touch:*), Bash(bash qa/scripts/worktree-stamp.sh:*), Bash(bash qa/scripts/verificado-en-commit.sh:*), Bash(python3 qa/qa-sync.py:*), Bash(python3 scripts/indices/generar.py:*), Bash(python3 ~/.claude/scripts/indices_al_dia.py:*), Bash(bash scripts/indice_tickets_test.sh:*), Bash(bash qa/cobertura-test.sh:*), Bash(bash scripts/indices/indices_test.sh:*), Bash(grep:*), Bash(jq:*), Read, Glob, Grep
 ---
 
 Verificación completa de los cambios actuales. Sustituye a `/verify-ios` + `/test-smart` + `/swift-audit` corridos por separado. Un solo informe; el commit se apoya en él.
@@ -164,6 +164,22 @@ Cuándo pasa a bloquear y quién lo decide: `.claude/rules/ci-qa.md`, «Revisor 
 
 ## 5 · Índice de QA y lo que bloquea el CI
 
+Primero, los **índices generados** (desde el 2026-12-04 ningún PR los edita a mano: tickets, cobertura y memoria
+salen de sus fuentes, `scripts/indices/generar.py`):
+
+```bash
+python3 scripts/indices/generar.py escribir            # regenera; pasa a cada nota la sección de sus líneas a mano
+python3 scripts/indices/generar.py verificar --arbol   # bloquea si algo sigue sin cuadrar
+bash scripts/indice_tickets_test.sh && bash qa/cobertura-test.sh && bash scripts/indices/indices_test.sh
+python3 ~/.claude/scripts/indices_al_dia.py verificar --arbol   # informa: origin y la otra máquina
+```
+
+`escribir` puede tocar `.claude/agent-memory/frank/` (el índice de memoria está commiteado): eso va en el commit.
+Los tres bancos no están en el job `coverage-index` del CI (el encargo que los creó no tocó `qa.yml`), así que
+este paso es su red. El último comando **no bloquea**: dice si `origin/<base>` o el `~/Yala` de la otra máquina
+van por detrás (falta un pull) o si su script difiere; va al informe tal cual. Un `ÍNDICES VIEJOS` de este árbol
+sí bloquea, y ya lo cubre el `verificar --arbol` de arriba.
+
 ```bash
 bash qa/scripts/gate-ci-checks.sh
 ```
@@ -216,6 +232,7 @@ Unit          N tests, M suites — ✓
 XCUITest      N tests en K clases (interfaz-de-lo-tocado) — ✓   (o "sin áreas con XCUITest")
               Fuera por el techo: <clases> (o "nada")
 Audit         ✓ limpio  (o: N críticos, N avisos)
+Índices      ✓ generados al día (tickets, cobertura, memoria) · otra máquina: OK | <diferencia>
 CI local      ✓ N/N pasos de coverage-index  (ratchet, aislamiento, bancos)
 Revisor       N ítems, H hallazgos (K aceptados, S sin acuerdo) — observar  (o "no aplica")
 Sello         Verificado: build 2/2 · unit M suites · interfaz K clases · índice ✓ · revisor N ítems, …

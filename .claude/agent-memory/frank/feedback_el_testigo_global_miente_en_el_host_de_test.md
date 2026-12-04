@@ -3,6 +3,8 @@ name: el-testigo-global-miente-en-el-host-de-test
 description: Un gate nuevo que lee un testigo GLOBAL tiene que comprobar qué vale ese testigo bajo -uitest antes de confiar en él; el 11-sep uno mentía y la puerta nueva volvía SIEMPRE al neutro en XCUITest, armando un borrado real por corrida
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El testigo global miente en el host de test"
 ---
 
 **Antes de que un gate nuevo lea un testigo global, mide qué vale ese testigo en el HOST DE TEST.** No lo

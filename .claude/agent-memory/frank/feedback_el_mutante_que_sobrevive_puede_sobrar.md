@@ -3,6 +3,8 @@ name: el-mutante-que-sobrevive-puede-sobrar
 description: Un mutante vivo tiene DOS respuestas —falta un test, o sobra el código— y elegir la primera por defecto añade red a una línea que no hace nada
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante que sobrevive puede SOBRAR"
 ---
 
 Cuando un mutante sobrevive, la pregunta no es «¿qué test me falta?» sino **«¿cambia el

@@ -3,6 +3,8 @@ name: iphone-se-en-la-mini
 description: El runtime iOS 27.2 admite iPhone SE (3.ª gen.); en la Mini no existe hasta crearlo, y un mismo .xctestrun sirve para antes/después en los dos devices
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "iPhone SE en la Mini"
 ---
 
 En la Mini solo vive el iPhone 17 Pro. Un encargo que pide capturas en «iPhone SE» se resuelve creando el device:

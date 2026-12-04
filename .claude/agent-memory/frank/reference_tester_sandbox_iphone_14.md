@@ -3,6 +3,8 @@ name: tester-sandbox-iphone-14
 description: Cuenta de Sandbox de App Store para compras de prueba en el iPhone 14 — ya existe en App Store Connect; no crear otra. Contraseña en 1Password o la pone Jürgen.
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Tester de Sandbox del iPhone 14"
 ---
 
 Para probar compras (StoreKit sandbox) en el iPhone 14 de pruebas se usa el tester que ya existe en App Store Connect:

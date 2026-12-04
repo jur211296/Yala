@@ -3,6 +3,8 @@ name: failed-to-launch-con-la-build-a-medias
 description: «Failed to launch … No such process» en todos los simuladores = la build seguía escribiendo el .app; mira el exit de SU log antes de culpar al simulador
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "«Failed to launch» con la build a medias"
 ---
 
 «Simulator device failed to launch com.jurgenschmidt.yala.dev» con `Launchd job spawn failed` (código 163) en un

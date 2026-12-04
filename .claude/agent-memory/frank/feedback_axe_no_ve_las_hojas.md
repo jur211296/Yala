@@ -3,6 +3,8 @@ name: axe-no-ve-las-hojas
 description: Al conducir el simulador a mano, axe describe-ui no ve el contenido de una hoja y sus toques no abren filas de List; el snapshot_ui de XcodeBuildMCP sí.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "axe no ve las hojas"
 ---
 `axe describe-ui` devuelve el árbol de la pantalla de DEBAJO cuando hay una hoja presentada, así que parece que
 el toque no abrió nada aunque la hoja esté arriba (mírala con una captura, no con el árbol). Y un toque de axe sobre

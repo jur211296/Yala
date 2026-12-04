@@ -3,6 +3,8 @@ name: el-mutante-sobrevive-por-una-latencia-ajena
 description: Al mutar una ESPERA, otra llamada lenta del mismo camino puede tapar la carrera; el mutante sobrevive sin que la espera sobre.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante sobrevive por una latencia ajena"
 ---
 
 Cuando el arreglo es una espera (que la UI se asiente antes de tocar), quitar solo esa espera no basta como

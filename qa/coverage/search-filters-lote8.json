@@ -1,0 +1,16 @@
+{
+  "area": "search-filters-lote8",
+  "codeGlobs": [
+    "Yala/App/Views/Search/GlobalSearchView.swift",
+    "Yala/App/Logic/RecordsFiltersDraftLogic.swift",
+    "Yala/App/Views/Filters/FiltersSheetPresenting.swift",
+    "Yala/App/Views/Filters/FilterChipView.swift",
+    "Yala/App/Views/Records/Components/RecordDateSectionView.swift",
+    "Yala/Utils/L10n+UXAudit22Lote8C.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/UXAudit22Lote8CUITests | 2026-10-17 (auditoría UX 2.2, lote 8: L8-14 un resultado de Buscar abre el detalle con la fila de Registros y «Recientes», L8-16 la X pregunta si hay cambios y cambiar de modo pregunta antes de vaciar, L8-17 tocar una cápsula abre Filtros y lo oculto dice «Sin …»). L8-15 sigue cubierto por SearchViewAllUITests. Unit: YalaTests/UXAudit22Lote8CTests. | 2026-10-25 (lote 12.5): Buscar deja fuera lo que espera su borrado; el monto en «Ocultar» (UXAudit22Lote8CUITests).",
+  "owner": "",
+  "lastVerified": "2026-11-12"
+}

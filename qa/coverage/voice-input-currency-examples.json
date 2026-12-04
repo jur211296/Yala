@@ -1,0 +1,26 @@
+{
+  "area": "voice-input-currency-examples",
+  "codeGlobs": [
+    "Yala/App/Views/Voice/VoiceRecordingView.swift",
+    "Yala/Services/VoiceTranscriptionService.swift",
+    "Yala/Utils/CurrencyUtils.swift",
+    "Yala/App/Views/Shared/FABStackView.swift",
+    "Yala/App/Views/Panel/PanelSheetsModifier.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/App/Views/Voice/VoiceDraftReviewCard.swift",
+    "Yala/App/Logic/VoiceEntryFlowLogic.swift",
+    "Yala/App/Views/Chat/VoiceListeningPanel.swift",
+    "Yala/App/Views/Voice/MultiDraftReviewList.swift",
+    "Yala/App/Logic/MultiDraftReviewLogic.swift"
+  ],
+  "scenarioIDs": [
+    "F-VIM-02",
+    "F-VIM-07"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/VoiceInputCurrencyExamplesUITests + YalaUITests/VoiceEntryReviewUITests + unit:YalaTests/VoiceEntryFlowLogicTests | 2026-10-04 (voice-entry-end-to-end, propuesta C): la hoja de voz ya no tiene reposo con ejemplos en la moneda; abre ESCUCHANDO con el orbe del dictado de Yala IA (`VoiceListeningOrb`, compartido con `VoiceListeningPanel`) y la pista sin moneda del #350. VoiceInputCurrencyExamplesUITests#test_voiceEntryOpensListeningRightAway fija esa entrada (y que `voice_examples` ya no existe). VoiceEntryReviewUITests (seam `-uitest-voice-result one|incomplete|two`: sin micro ni red) cubre «Esto entendí»: guardar en la misma hoja por `DraftService.approveDraft`, Guardar apagado hasta elegir la subcategoría con el selector de Nuevo registro, «Guardar 2» con dos filas y Volver a grabar. VoiceEntryFlowLogicTests: cada error de grabación/transcripción/lectura a un fallo en lenguaje de usuario, y cuándo se enciende Guardar. Device-QA (voz real, nivel del halo, modelo) en el ticket voice-entry-end-to-end. | 2026-10-07: la transcripción manda X-Yala-Task voice.transcribe y el idioma elegido (ProxyTaskHeaderTests#voiceTranscribe). | 2026-10-09 (voice-note-parser-prompt-knows-six-currencies): la lectura de la nota recibe la divisa principal y las de las cuentas (ParserCurrencyContext) y resuelve «pesos», «francos», «dólares»… en el prompt; JSON estricto en la fila text.parse del gateway. unit:YalaTests/TranscriptionParserCurrencyTests + YalaTests/ProxyTaskHeaderTests#textParse; banco text.parse 100 % (102/102). || 2026-10-25 (lote 12.6, ex73): «Esto leí» / «Esto entendí» enseñan el importe sin signo, como 2.1. unit:YalaTests/VoiceEntryFlowLogicTests#reviewAmount_showsNoSign_forAnExpense_orAnIncome + #reviewCard_formatsTheUnsignedAmount. || 2026-11-03 (card va62, propuesta C de Jürgen): con VARIOS registros, foto y voz usan la misma hoja (`MultiDraftReviewList`): total de lo marcado, barra por categoría con leyenda, fechas, un bloque por día con subtotal y una marca por fila (todo marcado por defecto, «Marcar/Quitar todos»). «Guardar N · total» aprueba solo lo marcado; lo desmarcado sigue pendiente en la Bandeja (decisión de Jürgen); con divisas mezcladas no hay cifra. unit:YalaTests/MultiDraftReviewLogicTests + xcuitest:YalaUITests/MultiDraftReviewUITests (seam -uitest-image-result many). | 2026-11-06 (card 2qvp): el perfil de demo `two` de voz y de foto pone el taxi en «Taxis y apps», no en Restaurantes. unit:YalaTests/UITestDemoSubcategoryLogicTests + VoiceEntryReviewUITests#test_severalDrafts_showOneRowEach_andSaveTogether.",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

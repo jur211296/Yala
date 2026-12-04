@@ -3,6 +3,8 @@ name: una-ventana-dura-lo-que-su-reintento
 description: Una ventana de carrera no dura lo que tarda la llamada sino todo lo que el trabajo pueda quedar aparcado y retomarse; el 16-sep descarté journalear una intención por «una petición» y la ventana era días
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una ventana dura lo que su reintento"
 ---
 
 **Antes de aceptar un residual «porque la ventana es de una petición», mide por dónde se RETOMA ese trabajo.** Si el

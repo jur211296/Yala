@@ -3,6 +3,8 @@ name: conducir-a-mano-contamina-los-unit
 description: Lanzar Yala Dev a mano con -uitest-group-invite/solo-grupos deja el eje de sesión privada en los defaults del host, y 16 unit tests de cierre de sesión salen rojos
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Conducir a mano contamina los unit"
 ---
 
 Tras un barrido a mano en el simulador, `erase` antes de volver a correr `YalaTests`. El 2026-10-19 lancé la app con

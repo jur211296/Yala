@@ -3,6 +3,8 @@ name: capturas-se-letra-grande-en-la-mini
 description: En la Mini (y la Max) no hay iPhone SE; crearlo, capturar con letra grande por lanzamiento y borrarlo. Con letra grande los toques de XcodeBuildMCP caen desplazados.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturas en el SE con letra grande (Mini)"
 ---
 
 La Mini solo tiene el iPhone 17 Pro de 27.2 (regla de testing). Para capturas en el SE (encargo de la hoja de foto, 2026-11-17):

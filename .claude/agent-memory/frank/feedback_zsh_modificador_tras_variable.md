@@ -3,6 +3,8 @@ name: zsh-modificador-tras-variable
 description: En zsh, `$REF:qa/…` aplica el modificador `:q` a la variable y rompe `git show $REF:ruta`; usa `"${REF}:ruta"`
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "zsh: `$REF:ruta` es un modificador"
 ---
 
 `git show $B:qa/checklist.yaml` con `B=origin/rama` falló el 2026-11-17 con «ambiguous argument

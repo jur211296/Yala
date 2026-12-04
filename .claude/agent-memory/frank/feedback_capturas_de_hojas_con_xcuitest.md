@@ -3,6 +3,8 @@ name: capturas-de-hojas-con-xcuitest
 description: Para capturar pantallas dentro de la hoja de Ajustes, un XCUITest con XCTAttachment sale más barato que axe: los swipes de axe cierran o tocan la hoja
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Capturas de hojas con XCUITest"
 ---
 
 Las capturas de pantallas que viven dentro de la hoja de Perfil/Ajustes (Temas, Icono de la app) se sacan con el propio

@@ -3,6 +3,8 @@ name: dns-yala-app-pe
 description: (zona en Cloudflare desde antes del 23-nov) Dónde se administra el DNS de yala-app.pe, quién puede entrar, y el estado del correo: autentica desde el 2026-09-08 (los tres en pass); queda subir la política DMARC, con ticket propio
 metadata:
   type: reference
+  indice: entorno
+  titulo: "DNS de yala-app.pe"
 ---
 
 # DNS de yala-app.pe — dónde se toca y quién puede

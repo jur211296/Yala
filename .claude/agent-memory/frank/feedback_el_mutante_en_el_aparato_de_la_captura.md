@@ -3,6 +3,8 @@ name: el-mutante-en-el-aparato-de-la-captura
 description: Un caso de iPad verde en el Pro 13 no discriminaba: el teclado flotante solo salía en el Air 11 de la captura; y el simulador con teclado físico no pinta ninguno
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante en el aparato de la captura"
 ---
 
 El 2026-11-11 (barra sobre el teclado, decisión 68) el caso «el importe no abre un teclado flotante en el iPad» salió

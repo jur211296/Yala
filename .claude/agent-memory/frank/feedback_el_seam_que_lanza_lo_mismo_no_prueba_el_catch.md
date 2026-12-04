@@ -3,6 +3,8 @@ name: el-seam-que-lanza-lo-mismo-no-prueba-el-catch
 description: Un seam de test que lanza el MISMO error que relanza el catch deja vivos «seam fuera del do» y «throw error»; que lance otro.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El seam que lanza lo mismo no prueba el `catch`"
 ---
 
 Un seam de «el fetch falla» debe lanzar un error DISTINTO del que el `catch` relanza (p. ej. `CocoaError(.fileReadCorruptFile)`),

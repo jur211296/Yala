@@ -3,6 +3,8 @@ name: ticket-nuevo-busca-el-duplicado-primero
 description: Antes de escribir un ticket por un hallazgo, grepea tickets/ por el CONCEPTO — dos de los tres que escribí el 10-sep ya existían, y el que existía era mejor que el mío
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Ticket nuevo: busca el duplicado primero"
 ---
 
 Un hallazgo no se convierte en ticket hasta haber grepeado `tickets/` por su concepto (no por su

@@ -3,6 +3,8 @@ name: el-scan-de-la-condicion-no-ve-la-rama-vacia
 description: Un source-scan que busca `x > 0` lo cumple un `if false, x > 0` y una rama vacía; exige que la rama AÑADA, y con la cifra correcta
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El scan de la condición no ve la rama vacía"
 ---
 
 **Un source-scan que comprueba la CONDICIÓN de un `if` no prueba que dentro pase nada. Acota la

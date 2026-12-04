@@ -1,0 +1,16 @@
+{
+  "area": "trends-insight-card",
+  "codeGlobs": [
+    "Yala/App/Logic/TrendInsightLogic.swift",
+    "Yala/App/Logic/TrendHistoryLogic.swift",
+    "Yala/Services/TrendsAIService.swift",
+    "Yala/App/ViewModels/TrendsAIViewModel.swift",
+    "Yala/App/Views/Statistics/TrendsTabView.swift",
+    "Yala/Services/StatsAIAutoRefreshStore.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/TrendsInsightCardUITests (Free en Todo el tiempo sin bullet de Comparativa, Mes pasado con Comparativa en su orden, Pro pre-IA con bullets + CTA) + unit:YalaTests/TrendInsightLogicTests (+ TrendInsightTrendRuleTests, TrendInsightCashFlowAndWeekdayTests, TrendInsightBulletsTests) + TrendHistoryLogicTests + TrendsAIServiceTests (+ TrendsAIViewModelTests). 2026-10-03: el resumen al final de Tendencias pasa a bullets, uno por gráfica (racha sostenida, comparativa, flujo, día pico); Pro con análisis IA propio de Tendencias. La respuesta real del LLM no se cubre en simulador (App Attest): device-QA en el ticket. | 2026-10-07: TrendsAIService manda trends.summary (ProxyTaskHeaderTests#everyCallSiteNamesItsTask). | 2026-10-19 (L11-8): títulos con el sustantivo del período («Tu mes en pocas palabras») y «Generar con IA»/«Actualizar». | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR. | 2026-11-03 (encargo `estadisticas-ia-automatica`): el análisis con IA de Tendencias sale SOLO para Pro con la IA aceptada (`TrendsAIAutoTrigger` → `TrendsAIViewModel.autoRefresh`), con la misma decisión que Resumen (`StatsAIAutoRefreshLogic`) y lo guardado por ranura a la vista mientras se regenera. unit:YalaTests/TrendsAIAutoRefreshTests · xcuitest:YalaUITests/TrendsInsightCardUITests#test_pro_withConsent_analysisArrivesWithoutATap,#test_pro_withoutConsent_nothingIsGenerated. | 2026-11-10 (lote 07 de mejoras necesarias 2.3): el hallazgo sin período anterior dice «Aún no hay un período anterior con el que comparar» y no «Este es tu primer Este mes con Yala». unit:YalaTests/StatisticsNecesariasLote07Tests. | 2026-11-29 (lote 5 de 2.3, decisión 27, F2): sin período anterior (en 0) dice «Aún no hay un período anterior» y no «se mantiene estable»; «vas en positivo» con el período en curso; la comparación estable se calla si hay racha; el bullet del día solo con la tarjeta a la vista y con cuántos días si son menos de 4. unit:YalaTests/Finde23ProductoDecidido/EstadisticasPocosDatosTests + YalaTests/TrendInsightLogicTests",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

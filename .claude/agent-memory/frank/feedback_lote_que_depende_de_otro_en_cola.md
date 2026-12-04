@@ -3,6 +3,8 @@ name: lote-que-depende-de-otro-en-cola
 description: Un encargo con depende: sobre un lote cuyo PR sigue en cola de auto-merge — apilar sobre su rama y reset --keep a origin/2.3 cuando entre
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Lote que depende de otro en cola"
 ---
 
 Con `depende:` sobre un lote cuyo PR aún está en cola de auto-merge (bienvenida 2.3, lote 04 sobre el 03, 12-nov), no se

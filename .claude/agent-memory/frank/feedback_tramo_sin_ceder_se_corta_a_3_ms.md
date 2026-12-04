@@ -3,6 +3,8 @@ name: tramo-sin-ceder-se-corta-a-3-ms
 description: Al medir «tramos sin ceder» en una traza de Time Profiler, cortar las rachas de muestras con huecos de 3 ms (no 1,5): el muestreo deja huecos de 2 ms sin cesión y parte tramos de una vez
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Tramo sin ceder: corta a 3 ms"
 ---
 
 Al medir cuánto dura una pieza sin ceder el hilo (rachas de muestras de 1 ms del hilo principal con la pieza en la pila),

@@ -3,6 +3,8 @@ name: xcuitest-con-chips-y-semilla-saldada
 description: Con chips bajo el título, scrollViews.firstMatch es la fila de chips; y grupos-saldado deja pares cruzados con «Menos pagos» apagado.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "XCUITest con chips y semilla saldada"
 ---
 
 Dos trampas medidas el 2026-11-26 (lote 1 de Compartido, iPhone 17 Pro, iOS 27.2):

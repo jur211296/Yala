@@ -3,6 +3,8 @@ name: la-etiqueta-nueva-afirma-en-cada-fila
 description: Un dato que añado a una etiqueta o un texto por fila (gasto/ingreso) se afirma también en las filas raras; recorrer ajustes, transferencias y patas de grupo antes de cerrar.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La etiqueta nueva afirma en cada fila"
 ---
 
 Al arreglar la etiqueta de VoiceOver de las filas de Registros (lote 8, B6) añadí el tipo «Gasto/Ingreso»

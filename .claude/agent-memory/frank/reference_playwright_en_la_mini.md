@@ -3,6 +3,8 @@ name: playwright-en-la-mini
 description: Capturas de Yala web en staging con los usuarios de prueba: Playwright corre en la Mini (allí viven las credenciales), pero su descarga de Chromium se atasca; copiar el de la Max.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Playwright en la Mini"
 ---
 
 Medido el 2026-11-14 (lote 2 de Yala web, sesión en la Max). `npx playwright install chromium` en la Mini se quedó en

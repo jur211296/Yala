@@ -3,6 +3,8 @@ name: device-mcp-lo-enciende-jurgen
 description: En el QA de iPhone físico con Device MCP, los permisos y el interruptor del servidor MCP los da Jürgen en pantalla; no se scriptea su UI ni se da el aparato por listo por un `devicectl`.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Device MCP: lo enciende Jürgen"
 ---
 
 Lo que Device MCP pide en la pantalla de la Max (permisos, encender su servidor MCP en Settings › MCP) lo da

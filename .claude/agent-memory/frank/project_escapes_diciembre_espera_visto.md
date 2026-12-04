@@ -3,6 +3,8 @@ name: escapes-diciembre-espera-visto
 description: Revisión de escapes del 4-dic-2026 — 4 propuestas (ítem E, pruebas A y F, aviso Origen) esperan el sí/no de Jürgen en la db del artifact; leerla antes de la revisión de enero.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Escapes de diciembre: propuestas esperan visto"
 ---
 
 La revisión de escapes de diciembre (4-dic-2026) dejó cuatro propuestas sin aplicar: el ítem E (guardado de Grupos que

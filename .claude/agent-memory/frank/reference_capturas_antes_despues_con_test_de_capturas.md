@@ -3,6 +3,8 @@ name: capturas-antes-despues-con-test-de-capturas
 description: Para el antes/después de una hoja que axe no abre, un XCUITest de capturas que se salta sin CAPTURA_DIR; el «antes» se corre antes de editar esa vista.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Antes/después con un test de capturas"
 ---
 
 Los chips de cuenta del Panel no abren la hoja de la cuenta con `axe tap` (ni por id ni por coordenada, 22-nov-2026), y

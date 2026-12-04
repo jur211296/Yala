@@ -3,6 +3,8 @@ name: adelantar-un-paso-vuelve-normal-el-caso-imposible
 description: Mover el consentimiento de Grupos ANTES de la sesión convirtió el «esto no ocurre en la práctica» del docblock en el camino de todo el que entra sin cuenta
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Adelantar un paso vuelve normal el caso «imposible»"
 ---
 
 En el lote decidido 2.2 · 13 (L12-4) el paso 3 del educativo pasó a aceptar el consentimiento de Grupos antes de

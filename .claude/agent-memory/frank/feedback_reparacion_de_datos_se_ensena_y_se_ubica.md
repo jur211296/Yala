@@ -3,6 +3,8 @@ name: feedback-reparacion-de-datos-se-ensena-y-se-ubica
 description: Arreglo que limpia datos de Jürgen — automático solo para lo nuevo; lo suyo con botón que enseña y confirma, y él elige dónde va el botón
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Reparar sus datos: lo nuevo solo, lo suyo con botón"
 ---
 
 Cuando un arreglo puede borrar o fundir datos que Jürgen ya tiene, eligió (9-nov-2026, bug de borradores y préstamos

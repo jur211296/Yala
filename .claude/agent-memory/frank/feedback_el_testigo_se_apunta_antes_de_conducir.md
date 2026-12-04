@@ -3,6 +3,8 @@ name: el-testigo-se-apunta-antes-de-conducir
 description: un testigo durable escrito DESPUÉS de la llamada que conduce la máquina pierde el kill de su primera pasada; y una marca de sesión se ata a la SESIÓN, no a la cuenta
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El testigo se apunta ANTES de conducir"
 ---
 
 Apunté la marca «esta sesión la abrió el adopt» después de `submit(.signInSucceeded)` para no leer como salida una pasada

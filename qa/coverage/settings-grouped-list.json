@@ -1,0 +1,17 @@
+{
+  "area": "settings-grouped-list",
+  "codeGlobs": [
+    "Yala/App/DesignSystem/SettingsList.swift",
+    "Yala/App/Views/Settings/PersonalizationSettingsView.swift",
+    "Yala/App/Views/Settings/AIPrivacySettingsView.swift",
+    "Yala/App/Views/Settings/SmartInsightsSettingsView.swift",
+    "Yala/App/Views/Settings/TutorialsListView.swift",
+    "Yala/App/Views/Settings/CurrencySettingsView.swift",
+    "Yala/App/Views/Settings/UserDataResetView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PersonalizationGroupedListUITests + unit:YalaTests/SettingsListLayoutTests — 2026-10-02 (`settings-redesign-as-grouped-lists-like-ios`): Ajustes como lista agrupada del sistema (`YalaSettingsList`). El XCUITest fija que Personalización es una List (sus filas cuelgan de un UICollectionView) y que ningún ajuste se perdió; el unit, el tope legible de 700 por ancho medido. Densidad y bloques blancos sobre fondo no blanco: device-qa del ticket. 2026-10-03 (`cola-b-redesigns-must-hold-up-at-ipad-width`): junto a la columna de lista de un split (iPad, Pro Max girado) el margen se cuenta desde la columna — área segura + margen legible por lado (`DS.Adaptive.readableListInsets`), porque el sistema se quedaba con el mayor y el bloque arrancaba pegado. Red: xcuitest:YalaUITests/AdaptiveNavigationUITests#test_settingsDetail_keepsItsMarginBesideTheListColumn_inWideWindow (por UDID en iPad) + 3 unit nuevos en SettingsListLayoutTests. Capturas antes/después en los 4 simuladores del carril. | 2026-10-20 (UX 2.2 L14-10/L14-11/L14-12): Personalización suma «Tono de Yala IA» y el interruptor de Yala IA para todos; Privacidad y datos IA pasa a un bloque por función con su línea en el pie. XCUI: PersonalizationGroupedListUITests, YalaAILoteDecidido07UITests. | 2026-10-22 (lote decidido 2.2 · 15, Ajustes, ayuda y preferencias): ver el área settings-lote15-decidido. | 2026-11-02 (fluidez C4, card 86b1): las hojas de selección de Personalización vibran selection(); reordenar listas vibra al soltar; borrar categoría warning(); «Listo» de datos personales success(). unit:YalaTests/FluidezHapticosWiringTests. | 2026-11-16 (card lplc): «Vaciar mis datos» lleva .borderless dentro de la fila y cada botón recibe su toque. El simulador no lo reproduce (un XCUITest por coordenada salía verde también sin el arreglo): pin por scan YalaTests/BarridoFinal23/WipeButtonOwnTapWiringTests y device-QA en el iPhone 14.",
+  "owner": "",
+  "lastVerified": "2026-11-16"
+}

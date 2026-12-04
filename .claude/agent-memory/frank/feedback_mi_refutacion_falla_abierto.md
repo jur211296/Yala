@@ -3,6 +3,8 @@ name: mi-refutacion-falla-abierto
 description: Un hallazgo cuyos refutadores mueren se queda con cero votos, y una condición del tipo "refutan < 2" lo descarta como si lo hubieran refutado — el filtro de la review adversarial falla ABIERTO
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Mi refutación falla ABIERTO"
 ---
 
 En un workflow de review adversarial, la condición que decide si un hallazgo sobrevive **no puede

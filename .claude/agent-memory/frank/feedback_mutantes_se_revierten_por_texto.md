@@ -3,6 +3,8 @@ name: mutantes-se-revierten-por-texto
 description: Un mutante se quita con el reemplazo inverso, nunca con git checkout del fichero: el fichero lleva el trabajo de la sesión sin commitear
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Mutantes: revertir por texto, no con checkout"
 ---
 
 Al poner mutantes a mano sobre ficheros con cambios sin commitear, **se revierten con el reemplazo inverso** (el mismo

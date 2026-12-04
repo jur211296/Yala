@@ -3,6 +3,8 @@ name: runner-macos-sin-presupuesto
 description: Jürgen no paga minutos extra del runner macOS del CI; un job nuevo en xcode-27 se pregunta con el coste medido y la respuesta por defecto es no
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Runner macOS sin presupuesto"
 ---
 
 No se añaden jobs nuevos en el runner macOS del CI (`xcode-27`) sin presupuesto aprobado: se cobra por minuto y Jürgen dijo «NO» el 2026-11-17 al job de interfaz por PR (~59 min de macOS por PR, ~10 h/día), aunque la propuesta P2 ya estaba aprobada.

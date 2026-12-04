@@ -3,6 +3,8 @@ name: apagar-un-control-exige-quien-lo-vuelva-a-pintar
 description: Al apagar un botón por un estado nuevo, pregunta quién REPINTA cuando ese estado se va; un singleton no observable no lo hace
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Apagar un control exige quién lo repinte"
 ---
 
 Cuando mi arreglo APAGA un control (o cambia su texto) según un estado, la pregunta no es solo «¿se apaga cuando

@@ -3,6 +3,8 @@ name: reponer-estado-incluye-lo-ausente
 description: Al reenviar estado local a un canal donde el remoto gana, la clave AUSENTE también se expresa (borrarla), o el remoto la rellena.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Reponer estado incluye lo ausente"
 ---
 
 Cuando repongo lo local en un canal cuyo merge da la razón al remoto, una clave que falta en local no se «salta»:

@@ -3,6 +3,8 @@ name: rojo-en-tanda-compartido-no-se-reproduce
 description: Las dos pruebas de Compartido que cayeron en tanda (anadirPersona, nuevoRegistro_botonCompartido) no se reproducen en seis corridas; qué se probó el 1-dic-2026
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Rojo en tanda de Compartido no se reproduce"
 ---
 
 El 1-dic-2026 se intentó reproducir el rojo «en tanda» de `CompartidoInvitarYEntradaUITests.test_anadirPersona…` y

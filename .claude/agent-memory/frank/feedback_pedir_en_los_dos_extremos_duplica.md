@@ -3,6 +3,8 @@ name: pedir-en-los-dos-extremos-duplica
 description: Una reparación pedida en dos dispositivos duplica si re-hace TODO y no un delta; busca el indicio de que el otro ya reparó antes de pedir
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Pedir en los dos extremos duplica"
 ---
 
 Antes de hacer que un segundo dispositivo «también pida» una reparación, mide si esa reparación es un DELTA o re-hace

@@ -3,6 +3,8 @@ name: encendido-por-defecto-se-mira-con-la-pantalla-de-fabrica
 description: «Encendida por defecto» se comprueba con la pantalla tal como llega de fábrica (plegada, scroll arriba), no solo quitando el flag oculto
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "«Encendida por defecto» con la pantalla de fábrica"
 ---
 
 Cuando Jürgen pide que algo llegue «encendido por defecto», quitarlo de la lista de ocultos no basta: hay que mirar

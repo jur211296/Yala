@@ -3,6 +3,8 @@ name: mi-arreglo-cumple-una-premisa-que-era-falsa
 description: Al hacer verdad una frase que un docblock ya daba por cierta, los consumidores que dependían de que fuera FALSA cambian de comportamiento
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi arreglo cumple una premisa que era FALSA"
 ---
 
 Cuando un arreglo hace **cierta** una afirmación que la documentación ya daba por hecha, hay que buscar

@@ -3,6 +3,8 @@ name: mi-puerta-bloquea-lo-que-su-propio-flujo-dejo
 description: Una puerta que clasifica por el estado del servidor tiene que reconocer el estado que dejó un intento ANTERIOR de su propio flujo; el 16-sep mi comprobación bloqueaba para siempre «Reintentar» tras un fallo
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi puerta bloquea lo que su propio flujo dejó"
 ---
 
 **Antes de cablear una puerta que decide por el estado remoto, recorre qué estado deja en el servidor un intento

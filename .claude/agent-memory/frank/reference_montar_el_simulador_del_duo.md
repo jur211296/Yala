@@ -3,6 +3,8 @@ name: montar-el-simulador-del-duo
 description: Con Xcode 27.2 el Duo vive en un runtime propio (iOS-27-2-iPhone19-4) que no se deja instalado; se baja con -downloadPlatform iOS. Device Hub abre con un aviso de PosterBoard que hay que cerrar.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Montar el simulador del Duo"
 ---
 
 Medido el 2026-11-02 al pasar a Xcode 27.2 (antes, 2026-10-24 con 27.1):

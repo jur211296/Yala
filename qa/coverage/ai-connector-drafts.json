@@ -1,0 +1,13 @@
+{
+  "area": "ai-connector-drafts",
+  "codeGlobs": [
+    "Yala/App/Logic/AIConnectorDraftLogic.swift",
+    "gateway/src/connector/**",
+    "mcp/src/writeTool.ts"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/AIConnectorDraftTests + gateway:test/connector.test.ts + mcp:test/writeTool.test.ts + device-qa (ticket ai-connector-drafts-in-the-inbox) | 2026-11-16 (desbloqueo del PR, D9): lo apuntado entra en la cola COMÚN (mail_drafts, source ai) por la clase RPC ConnectorDrafts y la app lo recoge con el correo y la web (BankEmailDraftService, /mail/drafts); sin correo ni web pregunta cada 2 min. Se retiraron la cola connector_drafts, las rutas /connector/drafts y AIConnectorDraftService. Los unit fijan: la forma de la fila del gateway se decodifica entera, en la misma vuelta correo/web/IA salen con su origen, la IA abre la recogida sola y con 2 min de cadencia; el gateway, la forma de la fila, el techo de 100 contando solo source ai (mutante) y que el ack del iPhone no devuelve el cupo diario. | 2026-11-05 (encargo «Tu IA registra en Yala», 2.3): Claude/ChatGPT/Grok apuntan con apuntar_movimiento y la app lo recoge como borrador .aiConnector («Tu IA»). Manual porque el camino entero cruza la IA, dos Workers y la red: sin seam de XCUITest. Los unit fijan: el almuerzo resuelto sale listo para guardar de un toque (InboxSaveReadyLogic.ready), cuenta en otra divisa o subcategoría del otro lado no se ponen. Device-QA en staging cuando Dan despliegue (guion en el ticket).",
+  "owner": "frank",
+  "lastVerified": "2026-11-16"
+}

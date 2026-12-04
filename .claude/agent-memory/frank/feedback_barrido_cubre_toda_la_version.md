@@ -3,6 +3,8 @@ name: barrido-cubre-toda-la-version
 description: El barrido previo a un TestFlight cubre todo lo de la versión que no está en done (cards in qa, tickets/qa y bugs del backlog), no solo lo nuevo desde la build anterior; tope de 2 h de pruebas.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Barrido: toda la versión no done"
 ---
 
 El barrido de QA antes de una build cubre **toda la versión que no está en «done»**: las cards en «in qa», los

@@ -3,6 +3,8 @@ name: el-guard-va-dentro-del-escritor
 description: Un guard repetido en varios call-sites de vistas SwiftUI solo se puede probar con un source-scan de un literal, y ese scan no distingue un guard invertido de uno correcto. Súbelo al escritor y gana tabla.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El guard va DENTRO del escritor"
 ---
 
 Si el mismo guard (`if !SecondarySessionStore.isActive()`, `if !isUITesting`, …) se repite en tres

@@ -3,6 +3,8 @@ name: simulador-con-borrado-armado-por-tests
 description: la suite unitaria deja cloudSync.signOutWipeArmed=true en las preferencias de Yala Dev del simulador y calla a los escritores (widget, resumen de la Bandeja) en el QA a mano
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Borrado armado que deja la suite"
 ---
 
 Medido el 2026-11-29: tras correr `YalaTests` entero, la consola de Yala Dev en el simulador decía «WidgetDataCache:

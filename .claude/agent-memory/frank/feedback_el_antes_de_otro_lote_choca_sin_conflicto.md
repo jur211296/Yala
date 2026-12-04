@@ -3,6 +3,8 @@ name: el-antes-de-otro-lote-choca-sin-conflicto
 description: Al rebasar un lote sobre otro mergeado después, las pruebas del otro pueden fijar el «antes» que tu lote arregla: git no marca conflicto y salen rojas (3-dic-2026)
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El «antes» de otro lote choca sin conflicto"
 ---
 
 Al rebasar el PR del lote L09 (emparejar por importe) sobre 2.3.1, que ya tenía la capa de IA liviana, git solo marcó

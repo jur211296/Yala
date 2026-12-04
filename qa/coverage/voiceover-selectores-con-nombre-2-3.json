@@ -1,0 +1,18 @@
+{
+  "area": "voiceover-selectores-con-nombre-2-3",
+  "codeGlobs": [
+    "Yala/Utils/L10n+VoiceOverSelectores.swift",
+    "Yala/App/Views/Records/RecordsFiltersView.swift",
+    "Yala/App/Views/Groups/GroupFormView.swift",
+    "Yala/App/Views/Groups/SettlementFormView.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowStartingBalanceSheet.swift",
+    "Yala/App/Views/Shared/IconColorPickerSheet.swift",
+    "Yala/App/Views/Panel/PanelSectionPreferencesSheet.swift",
+    "Yala/App/Views/Settings/NotificationEditorSheet.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/VoiceOverSelectoresConNombreUITests + unit:YalaTests/VoiceOverSelectoresConNombreTests | 2026-11-12 (card «VoiceOver: cinco selectores sin nombre», 2.3): los filtros de Registros («Modo del filtro»), el tipo de reparto del grupo, la moneda del pago al saldar, la fecha del saldo inicial del flujo de caja y el color personalizado se leen con su nombre; también la hora de una notificación, el interruptor de cada sección del Panel y «Simular Pro» (solo depuración). Un barrido de Yala/App prohíbe Picker/DatePicker/ColorPicker/Toggle con título vacío, con control negativo del patrón; cazó el de la hora, que el grep de una línea no veía. El XCUITest lee la etiqueta del selector de filtros en el árbol real: vacía en la base (rojo), «Modo del filtro» con el arreglo.",
+  "owner": "",
+  "lastVerified": "2026-11-12"
+}

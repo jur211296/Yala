@@ -3,6 +3,8 @@ name: el-tramo-sin-acotar-lo-cumple-el-vecino
 description: Un source-scan que recorta desde un marcador hasta el FINAL del cuerpo se cumple con el case de al lado; el tramo se acota por su fin, y quien lo destapa es el mutante, no la lectura
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El tramo sin acotar lo cumple el vecino"
 ---
 
 Cuando un source-scan recorta «desde este `case` en adelante», **acótalo también por su FIN** — el `case`

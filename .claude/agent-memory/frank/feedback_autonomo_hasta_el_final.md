@@ -3,6 +3,8 @@ name: autonomo-hasta-el-final
 description: Jürgen decide en bloque por adelantado y luego suelta la ejecución entera; «autónomo» significa que también los rojos y el entorno son míos hasta el final — PERO de 6:00 a 21:00 (Lima) las decisiones de producto y de acceso se le preguntan con AskUserQuestion — nunca «¿sigo?» ni «¿mergeo?»
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Autónomo es hasta el final"
 ---
 
 > **Excepción que manda sobre todo lo de abajo: la sesión DIURNA pregunta** (norma de Jürgen, 2026-09-15). De 6:00

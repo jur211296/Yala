@@ -3,6 +3,8 @@ name: el-control-que-no-recorre-el-camino-no-descarta
 description: Un control «sin X funciona» solo descarta X si recorre el MISMO camino que el caso roto; si X cambia la ruta, el control no prueba nada
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El control que no recorre el camino no descarta"
 ---
 
 **Un control negativo solo aísla la causa si el caso bueno pasa por el mismo código que el roto.** Si quitar X

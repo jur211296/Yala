@@ -3,6 +3,8 @@ name: un-respaldo-que-recalcula-esconde-al-mutante
 description: Si la función bajo prueba tiene un respaldo que recalcula lo que falta, comparar solo resultados no caza que falte: compara también el estado intermedio
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un respaldo que recalcula esconde al mutante"
 ---
 
 Una prueba de paridad que compara solo el resultado final no ve un dato intermedio perdido si el código tiene un

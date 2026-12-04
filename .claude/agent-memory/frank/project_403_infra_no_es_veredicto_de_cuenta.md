@@ -3,6 +3,8 @@ name: 403-infra-no-es-veredicto-de-cuenta
 description: PR #154 — el canal de Grupos separa el 403 del kill del de infraestructura; el sello que quedó sin productor se retiró el 15-sep y el cierre .cloud sigue colapsando en .permanent (ticket high para Jürgen).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "403-infra-no-es-veredicto-de-cuenta"
 ---
 
 **PR #154 (mergeado 2026-09-14).** El canal de sync de Grupos ya no trata un 403 de infraestructura

@@ -3,6 +3,8 @@ name: time-profiler-de-un-test-en-el-simulador
 description: Cómo grabar Time Profiler de una prueba unitaria que corre en el simulador (attach por pid con --device) y separar antes/después en la traza
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Time Profiler de un test en el simulador"
 ---
 
 Para perfilar código puro (sin el iPhone) con Time Profiler, medido el 27-nov-2026 en la Mini:

@@ -3,6 +3,8 @@ name: el-fixture-de-una-libreria-lo-escribe-la-libreria
 description: un fixture de lo que una librería GUARDA se genera con la librería; copiar el JSON de su respuesta de red dio un rojo en mi propio test (26-sep)
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El fixture de una librería lo escribe la librería"
 ---
 
 Cuando un test necesita «lo que el SDK deja en su almacén», el fixture lo escribe el SDK (cliente real con almacén en

@@ -3,6 +3,8 @@ name: corrida-pegada-sale-busy
 description: Un test-without-building lanzado justo tras otra corrida del mismo simulador muere con RequestDenied «Busy (Application failed preflight checks)» — no es veredicto; deja 60 s.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Corrida pegada sale «Busy»"
 ---
 
 Dos corridas de `xcodebuild test-without-building` seguidas sobre el mismo simulador (incluso con `sim-lock.sh`,

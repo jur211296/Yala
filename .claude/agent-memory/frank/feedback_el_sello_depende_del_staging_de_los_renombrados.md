@@ -3,6 +3,8 @@ name: el-sello-depende-del-staging-de-los-renombrados
 description: Tras /gate, no partas el commit con git reset si hay tickets movidos: la huella cambia con el disco idéntico; todo el Swift en un commit y lo demás después
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El sello depende del staging de los renombrados"
 ---
 
 Tras sellar el gate, el Swift va en **un solo commit** con el índice tal como estaba al sellar; los commits de solo docs van después (el hook solo pide sello si hay `.swift` staged).

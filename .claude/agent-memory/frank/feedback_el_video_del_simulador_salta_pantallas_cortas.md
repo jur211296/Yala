@@ -3,6 +3,8 @@ name: el-video-del-simulador-salta-pantallas-cortas
 description: simctl recordVideo durante un XCUITest no capturó la pantalla de éxito que el test SÍ tocó; para un «después» de una pantalla breve, condúcela a mano y haz screenshot
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El vídeo del simulador salta pantallas cortas"
 ---
 
 Un `simctl io recordVideo` grabado durante una corrida de XCUITest **no sirve** para capturar una pantalla que dura

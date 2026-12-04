@@ -3,6 +3,8 @@ name: feedback_toca_se_amplia_con_la_causa_medida
 description: Si la causa MEDIDA de un bug del lote cae fuera del «toca», se pregunta ampliar a ese archivo exacto; Jürgen lo autoriza si no choca con otra sesión viva
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El toca se amplía con la causa medida"
 ---
 
 Cuando el encargo dice «lo de fuera del toca va a card nueva» y la causa **medida** del bug principal cae en un archivo

@@ -3,6 +3,8 @@ name: mi-rollback-quita-lo-que-otros-leian
 description: Añadir un rollback a un camino que dejaba cambios SUCIOS cambia lo que leen los fetch posteriores del mismo contexto; la suciedad a veces era la protección.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi rollback quita lo que otros leían"
 ---
 
 Un `context.rollback()` nuevo no solo evita que un autosave flushee basura: también borra lo que los

@@ -3,6 +3,8 @@ name: centinela-canta-por-otro-proyecto
 description: En la Max, sim-libre.sh --vigilar sale 1 por xcodebuild de OTRO proyecto (centro de mando con sus simuladores Mando-Visor); no es pisada de Yala si soy la única sesión de Yala en la máquina.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El centinela canta por otro proyecto"
 ---
 
 El centinela del gate (`sim-libre.sh --vigilar`) cuenta cualquier `xcodebuild … test` y cualquier `*UITests-Runner` de la

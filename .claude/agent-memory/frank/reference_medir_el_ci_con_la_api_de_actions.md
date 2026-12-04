@@ -3,6 +3,8 @@ name: medir-el-ci-con-la-api-de-actions
 description: Cómo medir tiempos del CI de Yala (cola, prep, build, unit) desde la API de Actions, y qué no se puede leer (factura).
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir el CI con la API de Actions"
 ---
 
 Medido el 2026-11-21 (auditoría de tiempos del CI). Lo que funcionó:

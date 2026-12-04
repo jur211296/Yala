@@ -18,7 +18,7 @@ Yala es una app iOS de finanzas personales. Objetivo: entender gastos, cuentas, 
 | `/abrir` | Qué está en curso. **No hay fichero de estado** desde el 2026-09-30 (ADR-053 de casa): lo que pasó está en los PRs mergeados, lo que sigue en `tickets/in-progress/` y lo que espera de Jürgen en el tablero (`tablero listar --proyecto yala --asignado jurgen`) |
 | `docs/HANDOFF.md` | Traspaso de sesión |
 | `docs/DECISIONS.md` | Registro de decisiones |
-| `docs/TICKETS.md` | Índice + schema de tickets |
+| `docs/TICKETS.md` | Reglas y schema de tickets. El índice, `docs/TICKETS-INDEX.md`, se genera solo (ignorado por git) |
 | `docs/sessions/` | Sesiones vivas; las obsoletas van a `docs/sessions/_archive/` |
 | `tickets/` | Tickets vivos (`backlog` · `in-progress` · `qa` · `done` · `blocked` · `discarded`) |
 | `qa/README.md` | QA automatizado (suites y scripts) |
@@ -105,7 +105,7 @@ Esta lista **ya no es** «la del job `changes` de `.github/workflows/qa.yml` men
 
 **Documentación: dos superficies, no cinco.** El ticket en `tickets/` (qué y por qué, mientras el trabajo vive) y la regla durable en `.claude/rules/` (lo que el yo-futuro no debe romper). Git y el cuerpo de cada PR ya guardan el qué y el cuándo; `docs/DECISIONS.md` es narrativa de proceso, no bitácora de cada commit.
 
-**Regla QA (contrato anti-drift):** la SSOT de cobertura es `qa/coverage-index.json` (validar: `bash qa/validate-coverage.sh`). Al tocar código bajo `Yala/`, en el MISMO commit actualizar el área correspondiente (`coverage`, `lastVerified`). Cobertura por clasificación: `deterministic` → XCUITest en `YalaUITests`; `agentic` → `/qa`; `manual` → documentada. El **ratchet** BLOQUEA si el backlog determinista crece respecto a `_meta.backlogBaseline` — escribe el test o baja el baseline conscientemente.
+**Regla QA (contrato anti-drift):** la SSOT de cobertura es `qa/coverage/`: un archivo por área (`qa/coverage/<area>.json`) y `qa/coverage/_meta.json` con los baselines; los contadores se calculan, no se guardan (desde el 2026-12-04; validar: `bash qa/validate-coverage.sh`). Al tocar código bajo `Yala/`, en el MISMO commit actualizar el archivo del área correspondiente (`coverage`, `lastVerified`). Cobertura por clasificación: `deterministic` → XCUITest en `YalaUITests`; `agentic` → `/qa`; `manual` → documentada. El **ratchet** BLOQUEA si el backlog determinista crece respecto a `_meta.backlogBaseline` — escribe el test o baja el baseline conscientemente.
 
 ## Corrección de errores
 

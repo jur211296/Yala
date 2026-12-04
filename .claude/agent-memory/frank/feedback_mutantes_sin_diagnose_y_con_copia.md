@@ -3,6 +3,8 @@ name: mutantes-sin-diagnose-y-con-copia
 description: En iOS 27 cada mutante muerto dispara un `simctl diagnose` de 600 s; y matar la tanda deja el mutante puesto en el árbol.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Mutantes: sin diagnose y con copia"
 ---
 
 Las tandas de mutantes llevan `-collect-test-diagnostics never`, y tras CUALQUIER corte se compara cada fichero

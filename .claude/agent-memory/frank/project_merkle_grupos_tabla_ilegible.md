@@ -3,6 +3,8 @@ name: merkle-grupos-tabla-ilegible
 description: PR del 23-sep — el Merkle de grupos ya no lee una tabla ilegible como vacía; ticket nuevo del mapa de cursores.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "merkle-grupos-tabla-ilegible"
 ---
 
 Cerrado el 2026-09-23 (cola A, noche): `groups-merkle-reads-an-unreadable-table-as-an-empty-one` a `done` sin device-QA.

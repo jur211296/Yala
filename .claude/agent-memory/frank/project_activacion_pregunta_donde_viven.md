@@ -3,6 +3,8 @@ name: activacion-pregunta-donde-viven
 description: Paso 8 del rediseño de sesiones (PR #137) — «Activar Yala completo» pregunta privado / nube; qué espera el ticket en qa y por qué el orden «modo completo antes de converger» no se toca
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "activacion-pregunta-donde-viven"
 ---
 
 **«Activar Yala completo» ya pregunta dónde viven los datos personales** (paso 8, PR #137, 2026-09-11).
