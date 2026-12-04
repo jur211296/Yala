@@ -76,6 +76,16 @@ Captura → Diseño → Construcción → Gate → Commit → QA → Cierre
 - **QA de una versión con Jürgen: dos sesiones, en orden.** `/barrido-qa` prueba en el simulador lo que se pueda y le deja solo lo que pide su iPhone o su aprobación; después `/qa-guiado` lo guía paso a paso en el teléfono.
 - **`/cerrar`** al terminar: nada abierto, ticket sincronizado y disco liberado.
 
+### Recarga en caliente (solo simulador, opcional)
+
+Para iterar un ajuste visual sin recompilar: `scripts/hot-reload/hr.sh build`, `launch` y, tras cada
+guardado, `hr.sh wait <archivo>` antes de capturar. Solo sirve para **valores dentro de una función**
+(espaciado, color o fuente del mismo tipo, texto, lógica). Añadir o quitar un modificador o una vista,
+una propiedad guardada, catálogos, assets y archivos de widgets o Share **exigen reconstruir**, y `wait`
+lo avisa saliendo con algo distinto de 0. **Cada recarga remonta la pantalla** (`HotReloadRemount`, solo en
+DEBUG): se cierra la hoja, el scroll vuelve arriba y la navegación a la raíz; hay que volver a abrirla.
+La recarga no sustituye al build: `/gate` antes de commitear, como siempre. Detalle: `docs/hot-reload-swift.md`.
+
 ### Dónde se commitea (2026-09-01)
 
 La rama depende de **dónde corre la sesión** —comprobable con un comando— no de quién llegó antes:
