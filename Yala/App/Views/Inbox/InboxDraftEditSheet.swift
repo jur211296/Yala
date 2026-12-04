@@ -92,6 +92,11 @@ struct InboxDraftEditSheet: View {
     /// Cuentas de tus registros por descripción, del más reciente al más viejo. Se lee una vez al abrir, y solo si el
     /// pendiente llegó sin cuenta.
     @State private var accountHistory: [String: [PersistentIdentifier]] = [:]
+    // Chips de descripciones anteriores, como en Nuevo registro (`InboxDescriptionChipsLogic`). Se arman al abrir.
+    @State private var descriptionIndex: [DescriptionSuggestionEntry] = []
+    @State private var subcategoryByDescription: [String: DescriptionAutofillConsensus<PersistentIdentifier>] = [:]
+    @State private var subcategoriesByID: [PersistentIdentifier: Subcategory] = [:]
+    @State private var pickedDescription: String?
 
     // «Ya lo apunté: elegir el registro» (lote L09): asociar el pendiente de un pago planificado a un registro guardado.
     @State private var linkExistingTarget: InboxLinkExistingTarget?
@@ -286,7 +291,7 @@ struct InboxDraftEditSheet: View {
             mainContent
                 .modifier(InboxLiveSuggestionObservers(
                     note: note, draftID: draft.persistentModelID,
-                    onLoad: loadAccountHistory, onSettled: applyLiveSuggestion))
+                    onLoad: loadSuggestionMemory, onSettled: applyLiveSuggestion))
                 .modifier(InboxLinkExistingSheet(
                     target: $linkExistingTarget, viewModel: linkExistingViewModel,
                     onAssociated: { didLinkExisting = true }, onDismiss: closeIfLinkedExisting))
@@ -600,6 +605,15 @@ struct InboxDraftEditSheet: View {
                 .autocorrectionDisabled(false)
                 .focused($isNoteFieldFocused)
                 .accessibilityIdentifier("draft_editor_note")
+
+            // Las descripciones que ya usaste, como en Nuevo registro: mientras escribes la descripción.
+            if isNoteFieldFocused, !descriptionChips.isEmpty {
+                DescriptionSuggestionChipsRow(
+                    suggestions: descriptionChips,
+                    rowIdentifier: "draft_editor_description_suggestions",
+                    chipIdentifier: "draft_editor_description_suggestion",
+                    onPick: pickDescription)
+            }
 
             amountDisplay
                 .padding(.horizontal, DS.Spacing.lg)
@@ -925,26 +939,51 @@ struct InboxDraftEditSheet: View {
         }
     }
 
-    /// Tus registros con descripción, los más recientes, para saber en qué cuenta sueles apuntar cada una. Solo hace falta
-    /// si el pendiente llegó sin cuenta: la que trajo la fuente no se reemplaza.
-    private func loadAccountHistory() {
-        guard draft.account == nil, initialStatus == .pending else { return }
+    /// Tus registros con descripción, los más recientes, leídos una vez al abrir un pendiente: los chips de descripción
+    /// (y la subcategoría en que coinciden) y, si el pendiente llegó sin cuenta, en qué cuenta sueles apuntar cada una (la
+    /// que trajo la fuente no se reemplaza).
+    private func loadSuggestionMemory() {
+        guard initialStatus == .pending else { return }
         var descriptor = FetchDescriptor<TransactionItem>(
             predicate: #Predicate<TransactionItem> { $0.note != nil },
             sortBy: [SortDescriptor(\.date, order: .reverse)])
-        descriptor.fetchLimit = InboxLiveSuggestionLogic.historyFetchLimit
+        descriptor.fetchLimit = InboxDescriptionChipsLogic.fetchLimit
         do {
-            let records = try modelContext.fetch(descriptor).compactMap { tx -> InboxLiveSuggestionLogic.Record<PersistentIdentifier>? in
-                guard let text = tx.note, tx.balanceAdjustmentType == nil, let account = tx.account,
-                      !account.isSystemAccount, !account.isArchived else { return nil }
-                return .init(note: text, accountID: account.persistentModelID, date: tx.date)
+            let fetched = try modelContext.fetch(descriptor)
+            let recent = Array(fetched.prefix(InboxDescriptionChipsLogic.indexRecordLimit))
+            descriptionIndex = DescriptionSuggestionLogic.buildIndex(from: recent)
+            subcategoryByDescription = NewTransactionViewModel.buildDescriptionAutofillIndex(from: recent)
+            var subcategories: [PersistentIdentifier: Subcategory] = [:]
+            for tx in recent where tx.balanceAdjustmentType == nil {
+                if let subcategory = tx.subcategory { subcategories[subcategory.persistentModelID] = subcategory }
             }
+            subcategoriesByID = subcategories
+            guard draft.account == nil else { return }
+            let records = fetched.prefix(InboxLiveSuggestionLogic.historyFetchLimit)
+                .compactMap { tx -> InboxLiveSuggestionLogic.Record<PersistentIdentifier>? in
+                    guard let text = tx.note, tx.balanceAdjustmentType == nil, let account = tx.account,
+                          !account.isSystemAccount, !account.isArchived else { return nil }
+                    return .init(note: text, accountID: account.persistentModelID, date: tx.date)
+                }
             accountHistory = InboxLiveSuggestionLogic.history(records)
         } catch {
             #if DEBUG
-            print("InboxDraftEditSheet: Error reading the account memory: \(error)")
+            print("InboxDraftEditSheet: Error reading the suggestion memory: \(error)")
             #endif
         }
+    }
+
+    /// Los chips para lo escrito, del lado del pendiente.
+    private var descriptionChips: [String] {
+        InboxDescriptionChipsLogic.chips(
+            note: note, isExpense: isExpense, picked: pickedDescription, index: descriptionIndex)
+    }
+
+    /// Un chip tocado: su texto exacto y, en el acto, la subcategoría y la cuenta que sugiere (sin esperar la pausa).
+    private func pickDescription(_ text: String) {
+        pickedDescription = text
+        note = text
+        applyLiveSuggestion()
     }
 
     /// La descripción quedó quieta (`InboxLiveSuggestionLogic.debounce`): subcategoría y cuenta de la memoria para lo
@@ -955,16 +994,18 @@ struct InboxDraftEditSheet: View {
         lastSuggestedNote = trimmed
         guard !trimmed.isEmpty, initialStatus == .pending else { return }
 
-        let suggested: Subcategory?
+        let fromMemory: Subcategory?
         switch MerchantMemoryService(modelContext: modelContext).suggest(for: trimmed, isExpense: isExpense) {
-        case .suggest(let subcategory), .autoAssign(let subcategory): suggested = subcategory
-        case .none: suggested = nil
+        case .suggest(let subcategory), .autoAssign(let subcategory): fromMemory = subcategory
+        case .none: fromMemory = nil
         }
-        if let suggested, InboxLiveSuggestionLogic.subcategoryToApply(
+        // Sin memoria de comercios para ese texto, la subcategoría en que coinciden tus registros con él (chips).
+        let fromRecords = fromMemory == nil ? recordsSubcategory(for: trimmed) : nil
+        if let suggested = fromMemory ?? fromRecords, InboxLiveSuggestionLogic.subcategoryToApply(
             suggested: suggested.persistentModelID, current: selectedSubcategory?.persistentModelID,
             chosenByHand: subcategoryChosenByHand) != nil {
             selectedSubcategory = suggested
-            merchantSuggestedSubcategory = suggested
+            if fromMemory != nil { merchantSuggestedSubcategory = suggested }
         }
 
         let remembered = InboxLiveSuggestionLogic.accountFromHistory(
@@ -976,6 +1017,16 @@ struct InboxDraftEditSheet: View {
             selectedAccount = account
             accountCameFromSuggestion = true
         }
+    }
+
+    /// La subcategoría en que coinciden tus registros con esa descripción, si vale para el lado del pendiente.
+    private func recordsSubcategory(for text: String) -> Subcategory? {
+        guard let id = InboxDescriptionChipsLogic.subcategoryFromRecords(
+                note: text, isExpense: isExpense, in: subcategoryByDescription),
+              let subcategory = subcategoriesByID[id], !subcategory.isDeleted,
+              ManualSubcategoryPickerLogic.isPickable(subcategory, for: isExpense ? .expense : .income)
+        else { return nil }
+        return subcategory
     }
 
     // MARK: - Bottom Chips

@@ -1089,46 +1089,19 @@ struct NewTransactionView: View {
     /// - Parameter compact: con poco alto (un iPhone SE) el aire entre bloques baja de `xxl` a `md`, para que la pregunta
     ///   del monto, la pista y los chips en dos filas (lote decidido 2.2 · 02, sesión B) quepan sin desplazar: la card de
     ///   L2-10 pide «Etiquetas» a la vista sin deslizar también en el SE. En un iPhone normal no cambia nada.
-    /// Las descripciones anteriores como cápsulas. Tocar una pone su texto exacto.
+    /// Las descripciones anteriores como cápsulas. Tocar una pone su texto exacto. La fila es la misma que la de la hoja de
+    /// un pendiente de la Bandeja (`DescriptionSuggestionChipsRow`).
     private func descriptionSuggestionsRow(_ suggestions: [String]) -> some View {
-        // Centradas bajo el campo cuando caben; si no, se desplazan a los lados.
-        ViewThatFits(in: .horizontal) {
-            descriptionSuggestionChips(suggestions)
-                .padding(.horizontal, DS.Spacing.lg)
-            ScrollView(.horizontal, showsIndicators: false) {
-                descriptionSuggestionChips(suggestions)
-                    .padding(.horizontal, DS.Spacing.lg)
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .fadesTowardVerticalBar()
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.Transaction.descriptionSuggestions)
-        .accessibilityIdentifier("new_transaction_description_suggestions")
-    }
-
-    private func descriptionSuggestionChips(_ suggestions: [String]) -> some View {
-        HStack(spacing: DS.Spacing.sm) {
-            ForEach(suggestions, id: \.self) { text in
-                Button {
-                    DS.Haptic.selection()
-                    // En un registro nuevo, también la cuenta, la subcategoría y las etiquetas en las que coinciden los
-                    // anteriores con ese texto, sin pisar lo elegido a mano (ajuste 4 de la hoja B1).
-                    viewModel.applyDescriptionSuggestion(
-                        text, baselineAccount: formBaseline?.account,
-                        autofills: transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly)
-                } label: {
-                    Text(text)
-                        .font(DS.Typography.subheadline)
-                        .lineLimit(1)
-                        .padding(.horizontal, DS.Spacing.md)
-                        .padding(.vertical, DS.Spacing.xs)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .accessibilityIdentifier("new_transaction_description_suggestion")
-            }
+        DescriptionSuggestionChipsRow(
+            suggestions: suggestions,
+            rowIdentifier: "new_transaction_description_suggestions",
+            chipIdentifier: "new_transaction_description_suggestion"
+        ) { text in
+            // En un registro nuevo, también la cuenta, la subcategoría y las etiquetas en las que coinciden los
+            // anteriores con ese texto, sin pisar lo elegido a mano (ajuste 4 de la hoja B1).
+            viewModel.applyDescriptionSuggestion(
+                text, baselineAccount: formBaseline?.account,
+                autofills: transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly)
         }
     }
 
