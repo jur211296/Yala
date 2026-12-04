@@ -14,12 +14,7 @@ interface Props {
 	jsonLd?: Record<string, unknown>[];
 }
 
-const {
-	title,
-	lang = 'es',
-	alternates: alternatesOverride,
-	jsonLd = []
-} = Astro.props;
+const { title, lang = 'es', alternates: alternatesOverride, jsonLd = [] } = Astro.props;
 // Sin descripción propia, la de la portada en el idioma de la página: antes salía en español en todos
 // (1-dic-2026). Privacidad y términos pasan la suya; los idiomas solo legales siempre la pasan.
 const description =

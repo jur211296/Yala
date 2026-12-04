@@ -1696,3 +1696,4 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 | 2026-12-01-testflight-2-3-build-16 | done | tickets/done/2026-12-01-testflight-2-3-build-16.md |
 | panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci | backlog | tickets/backlog/panel-vuelta-sin-recalcular-tests-rescued-daily-in-ci.md |
 | groups-sync-client-loop-that-dies-late-test-rescued-in-ci | backlog | tickets/backlog/groups-sync-client-loop-that-dies-late-test-rescued-in-ci.md |
+| 2026-12-04-publicar-2-3-en-1-0 | done | tickets/done/2026-12-04-publicar-2-3-en-1-0.md |
