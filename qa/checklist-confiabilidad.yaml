@@ -466,6 +466,27 @@ items:
     regla: [".claude/rules/currency-fx.md:117-133", ".claude/rules/ingreso-gasto.md:67-75"]
     ultimo_disparo: null
 
+  - id: ocurrencia-de-pago-planificado
+    area: fechas
+    titulo: "Qué ocurrencia de un pago planificado retiene, salta o paga un gesto, con el mismo calendario que Planificación."
+    disparador:
+      rutas: ["Yala/App/Logic/ScheduledDraftOccurrenceLogic.swift", "Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift", "Yala/Utils/ScheduledPaymentDateCalculator.swift", "Yala/App/Services/ScheduledPaymentDraftService.swift", "Yala/App/Services/ScheduledPaymentPayNow.swift", "Yala/App/Services/InboxPlannedJoin.swift", "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift", "Yala/Services/DraftService.swift", "Yala/Models/ScheduledPayment.swift"]
+      patrones: ['[Oo]ccurrence', '\bnextDueDate\b', '\blastPaidDate\b', '[Ss]kip(ped)?Dates?', 'DateSkipped', '\bselectedWeekdays\b', '\bpaymentDates\w*\(', '\badvanceToNextDueDate\b', '\bdateCalculatorParams\b', '\bretreat\(']
+    comprobacion: >-
+      El gesto (aprobar, descartar, asociar un registro, saltar, «Pagar ahora») actúa sobre la ocurrencia que la persona
+      eligió: un pendiente atrasado retiene la suya y no la próxima fecha; la próxima fecha avanza solo si se resolvió la
+      vigente (o un adelanto), y la fecha de pago no retrocede; resolver una fecha deja los pendientes de las demás. El
+      calendario de `ScheduledDraftOccurrenceLogic` coincide con el de `ScheduledPaymentDateCalculator` también en un
+      pago semanal de varios días, cada N semanas, el 29 de febrero y el fin de mes. El caso trae una ocurrencia
+      atrasada y otra vigente del mismo pago.
+    pruebas: [PagoSemanalVariosDiasOcurrenciaTests, AsociarOcurrenciaAtrasadaTests, AsociarPlanificadoRetiraSoloSuPendienteTests, ScheduledDraftOccurrenceLogicTests, PlannedOccurrenceBuilderTests]
+    origen:
+      - {fecha: "2026-11-05", ref: "commit 889f00f1a", que: "el avance y la vuelta atrás del pago anual del 29 de febrero no seguían el calendario"}
+      - {fecha: "2026-12-03", ref: "commit 8180e2ad7", que: "asociar o saltar una fecha retiraba todos los pendientes; el revisor, corrido a mano, halló tres bordes más"}
+      - {fecha: "2026-12-04", ref: "tickets/done/2026-12-04-pagos-planificados-atrasados-multi-dia.md", que: "un pago de lunes y jueves leía el jueves atrasado como la próxima fecha, y asociar una atrasada la adelantaba"}
+    regla: ["tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md:34-42", "tickets/done/2026-12-04-pagos-planificados-atrasados-multi-dia.md:1-12"]
+    ultimo_disparo: null
+
   # ─────────────────────────────── Formulario de Nuevo registro ───────────────────────────────
 
   - id: nuevo-registro-cambia-de-alto

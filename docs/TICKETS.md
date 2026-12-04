@@ -46,6 +46,8 @@ Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment 
 ## Index (255)
 
 | id | status | path |
+| 2026-12-04-pagos-planificados-atrasados-multi-dia | done | tickets/done/2026-12-04-pagos-planificados-atrasados-multi-dia.md |
+| 2026-12-04-pago-semanal-varios-dias-avanza-una-semana | backlog | tickets/backlog/2026-12-04-pago-semanal-varios-dias-avanza-una-semana.md |
 | 2026-12-03-compartido-categoria-elegida-por-ti | done | tickets/done/2026-12-03-compartido-categoria-elegida-por-ti.md |
 | 2026-12-03-destrabe-diario | done | tickets/done/2026-12-03-destrabe-diario.md |
 | 2026-12-03-hallazgos-lote-e-permiso-y-bandeja | done | tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md |
