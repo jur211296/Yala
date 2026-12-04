@@ -94,8 +94,15 @@ struct PersonalCloudKitSchemaParityTests {
     /// antes de publicar un build que lo escriba. Ticket `2026-11-24-bandeja-unir-al-llegar`.
     ///
     /// Los dos ya están en Production (`CD_creditLimit` el 23-nov y `CD_joinRecordRaw` el 25-nov-2026, desplegados por
-    /// Dan y re-exportados con `cktool`): la lista queda vacía.
-    static let pendingProductionDeploy: [String: Set<String>] = [:]
+    /// Dan y re-exportados con `cktool`).
+    ///
+    /// **`CD_TransactionItem.CD_subcategoryFromGroupID`** (la categoría que el grupo le puso a tu registro de un gasto de
+    /// grupo, decisión A de Jürgen del 3-dic-2026): solo los esquemas de desarrollo; Production lo despliega Jürgen (o Dan
+    /// con su OK) ANTES de publicar un build que lo escriba. Ticket `2026-12-03-compartido-categoria-elegida-por-ti`.
+    static let pendingProductionDeploy: [String: Set<String>] = [
+        "yala-production.ckdb": ["CD_TransactionItem: falta CD_subcategoryFromGroupID STRING"],
+        "yala_dev-production.ckdb": ["CD_TransactionItem: falta CD_subcategoryFromGroupID STRING"],
+    ]
 
     private static var schemasDir: URL {
         URL(fileURLWithPath: #filePath)

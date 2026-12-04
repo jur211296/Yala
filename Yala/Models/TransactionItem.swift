@@ -97,6 +97,13 @@ final class TransactionItem {
     /// pata del gasto. Viaja por iCloud (`CD_splitLinesRaw`, en los cuatro `.ckdb`) y en Modo Nube desde la v6 del
     /// manifest (`tx_items.split_lines_raw`, `SyncCapability.splitLinesSince`).
     var splitLinesRaw: String?
+    /// La categoría (su `Subcategory.shortcutID`, en texto) que el GRUPO le puso a este registro de un gasto de grupo. Si
+    /// el registro sigue teniendo esa, la persona no la tocó y el puente le pone la nueva cuando el gasto cambia de
+    /// categoría; si tiene otra, la eligió ella y se respeta (`GroupBridgeChosenCategoryLogic`, decisión A de Jürgen del
+    /// 3-dic-2026). Solo lo escribe el puente. `nil` en un registro de antes: se conserva su categoría. Viaja por iCloud
+    /// (`CD_subcategoryFromGroupID`) y en Modo Nube desde la v12 (`tx_items.subcategory_from_group_id`,
+    /// `SyncCapability.subcategoryFromGroupSince`).
+    var subcategoryFromGroupID: String?
 
     // MARK: - Metadata
     /// Timestamp de creación del registro (usado para ordenar registros del mismo día)

@@ -146,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(11)
+        SyncCapability.recordBackendManifestVersion(12)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 11, "v11: lo que la Bandeja unió al llegar")
+        #expect(SyncCapability.declaredLevel == 12, "v12: la categoría que el grupo le puso a tu registro")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -198,7 +198,7 @@ struct AccountLineSyncTests {
             "cashflow_lines": ["amount_changes_raw": 3, "scheduled_payment_ids_raw": 8, "limit_extra_amount": 8,
                                "limit_currency_code": 8, "limit_foreign_amount": 8],
             "favorite_payments": ["destination_account_ref": 4],
-            "tx_items": ["split_lines_raw": 6],
+            "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12],
             "scheduled_payments": ["custom_logo_ref": 7],
             "inbox_drafts": ["join_record_raw": 11],
         ], "control: el test lee algo")
