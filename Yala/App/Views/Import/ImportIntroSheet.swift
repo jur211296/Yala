@@ -24,67 +24,6 @@ struct ImportResult: Identifiable {
     var title: String? = nil
 }
 
-// MARK: - Import Result Overlay
-
-/// Overlay view for showing import results - displayed on top of content in ZStack
-/// This approach avoids the nested sheet presentation bug in SwiftUI
-struct ImportResultOverlay: View {
-    @ScaledMetric(relativeTo: .largeTitle) private var heroSize: CGFloat = 80 // A11Y-DT: @ScaledMetric
-    @Environment(\.yalaTheme) private var theme
-
-    let result: ImportResult
-    let onDismiss: () -> Void
-
-    var body: some View {
-        ZStack {
-            // Full screen background
-            Color.black.opacity(DS.Opacity.glass)
-                .ignoresSafeArea()
-
-            // Content card
-            VStack(spacing: DS.Spacing.lg) {
-                Spacer()
-
-                // Icon
-                Image(systemName: result.isSuccess ? "checkmark.circle.fill" : "xmark.circle.fill")
-                    .font(.system(size: heroSize))
-                    .foregroundStyle(result.isSuccess ? Color.financeGreen : DS.Semantic.errorForeground)
-
-                // Title
-                Text(result.isSuccess ? L10n.Import.completed : L10n.Import.importError)
-                    .font(DS.Typography.title2)
-                    .foregroundStyle(.thPrimaryText)
-
-                // Message
-                Text(result.message)
-                    .font(Typography.body)
-                    .foregroundStyle(.thSecondaryText)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, DS.Spacing.xxxl)
-
-                Spacer()
-
-                // Button
-                Button {
-                    onDismiss()
-                } label: {
-                    Text(L10n.Import.continueBtn)
-                        .font(Typography.bodyLarge)
-                        .foregroundStyle(theme.onFill(result.isSuccess ? Color.financeGreen : theme.accent))
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 50)
-                        .background(result.isSuccess ? Color.financeGreen : theme.accent)
-                        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
-                }
-                .padding(.horizontal, DS.Spacing.xxxxl)
-                .padding(.bottom, DS.Spacing.xxxxl)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(.thCard)
-        }
-    }
-}
-
 // MARK: - Flujo de importación de archivo
 
 /// Hoja principal de introducción y configuración de importación
