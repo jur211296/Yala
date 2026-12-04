@@ -51,6 +51,12 @@ describe("check-manifest-not-older — los dos manifests", () => {
     expect(body.sync.groupsManifestVersion).toBe(GROUP_MANIFEST_VERSION);
   });
 
+  it("los dos predeploy pasan por el guard", () => {
+    const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { scripts: Record<string, string> };
+    expect(pkg.scripts["predeploy:staging"]).toContain("scripts/check-manifest-not-older.mjs https://yala-gateway-staging.");
+    expect(pkg.scripts["predeploy:production"]).toContain("scripts/check-manifest-not-older.mjs https://yala-gateway-production.");
+  });
+
   it("el script lee el manifest de Grupos y decide con la función probada", () => {
     const script = readFileSync(new URL("../scripts/check-manifest-not-older.mjs", import.meta.url), "utf8");
     expect(script).toContain('readVersion("group_capability_manifest.json")');
