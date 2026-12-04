@@ -9,7 +9,7 @@
  *   2. El baile entero: permiso por cliente en el Worker → login en Supabase → vuelta al Worker → código de Claude.
  *   3. Lo que recibe Claude NO es un token de Supabase: ni un JWT ni nada que Supabase acepte.
  *   4. Con ese token, TODAS las escrituras de la cuenta en `/auth/v1/*` fallan, y la cuenta queda idéntica.
- *   5. Las seis herramientas leen datos reales; B no ve nada de A.
+ *   5. Las herramientas de lectura leen datos reales; B no ve nada de A.
  *   6. Refrescar rota; revocar corta al momento, desde Claude y desde la cuenta de Supabase.
  *   7. El login normal de la app sigue saliendo `authenticated` y sin `client_id`; Supabase ya no registra clientes.
  *
@@ -18,6 +18,7 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHash, randomBytes } from "node:crypto";
+import { toolSetKind } from "../toolNames";
 
 const MCP_URL = process.env.MCP_URL ?? "https://yala-mcp-staging.misty-surf-6866.workers.dev";
 const SUPABASE_URL = "https://fostjbbwstyuunmmefuk.supabase.co";
@@ -361,9 +362,12 @@ describe.skipIf(!A.pass || !B.pass)("conector de Claude contra staging (OAuth pr
     expect(after).toEqual(before);
   });
 
-  it("A lee sus datos con las seis herramientas", async () => {
+  it("A lee sus datos con las herramientas de lectura", async () => {
     const list = await mcp(a.tokens.access_token, "tools/list");
-    expect(list.tools).toHaveLength(6);
+    // La lista sale del código (`test/toolNames.ts`): las de lectura y, si la conexión tiene permiso de Bandeja, las
+    // dos de la Bandeja. Hasta el 2026-12-03 esperaba seis a pelo y staging ya ofrecía más.
+    const names = (list.tools as { name: string }[]).map((t) => t.name);
+    expect(toolSetKind(names), names.join(", ")).not.toBeNull();
     const cuentas = await tool(a.tokens.access_token, "listar_cuentas");
     expect(cuentas.cuentas.length).toBeGreaterThan(0);
     const cats = await tool(a.tokens.access_token, "listar_categorias");

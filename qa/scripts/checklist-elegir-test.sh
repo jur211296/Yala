@@ -65,8 +65,8 @@ espera() { # espera <caso> <exit> [texto que tiene que salir] [texto que NO tien
   local c="$1" ex="$2" si="${3:-}" no="${4:-}" got
   got="$(cat "$T/$c.exit")"
   if [ "$got" != "$ex" ]; then mal "$c: exit $got, esperaba $ex" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
-  if [ -n "$si" ] && ! grep -qF -- "$si" "$T/$c.out" "$T/$c.err"; then mal "$c: falta «$si»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
-  if [ -n "$no" ] && grep -qF -- "$no" "$T/$c.out" "$T/$c.err"; then mal "$c: sobra «$no»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
+  if [ -n "$si" ] && ! grep -qF -- "$si" "$T/$c.out" "$T/$c.err"; then mal "$c: falta «${si}»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
+  if [ -n "$no" ] && grep -qF -- "$no" "$T/$c.out" "$T/$c.err"; then mal "$c: sobra «${no}»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
   ok "$c"
 }
 limpia() { git checkout -q -- . && git clean -qfd; }

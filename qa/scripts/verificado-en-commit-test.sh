@@ -41,7 +41,7 @@ mal() { echo "FALLO $1"; shift; [ $# -gt 0 ] && printf '      %s\n' "$@"; fallos
 espera_linea() { # espera_linea <descripción> <línea esperada>
   local l n
   l="$(ultimo | grep '^Verificado: ')"; n="$(cuenta)"
-  if [ "$l" = "$2" ] && [ "$n" = 1 ]; then ok "$1"; else mal "$1" "tengo «$l» ($n línea(s)), esperaba «$2»"; fi
+  if [ "$l" = "$2" ] && [ "$n" = 1 ]; then ok "$1"; else mal "$1" "tengo «${l}» ($n línea(s)), esperaba «$2»"; fi
 }
 COMPLETA="Verificado: build 2/2 · unit 14 suites · interfaz 6 clases · índice ✓"
 

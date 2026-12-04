@@ -63,6 +63,40 @@ enum ScheduledDraftOccurrenceLogic {
         return held
     }
 
+    /// Si un borrador PENDIENTE se retira al resolver a mano la ocurrencia `occurrence` del pago: asociarle un registro
+    /// («Ya lo pagué» desde el pago o desde la Bandeja) o saltarla. Solo el que retiene ESA ocurrencia; los de otras
+    /// fechas siguen pendientes (lote E de hallazgos 2.3.1: se retiraban todos los del pago, y «Deshacer» el salto solo
+    /// devolvía el suyo). `schedule` es el calendario de ANTES de avanzar la próxima fecha, y `isAccountedFor` dice si una
+    /// ocurrencia ya estaba saltada ANTES de este gesto.
+    ///
+    /// Se retira el pendiente fechado ESE día (desde la Bandeja la hoja se abre con la fecha del propio pendiente, también
+    /// si la persona la editó) y el que retiene esa ocurrencia. La fecha que llega no se reinterpreta: con un pago de
+    /// varios días por semana, el calendario de aquí no sabe de `selectedWeekdays`, y leer un jueves como la próxima
+    /// fecha retiraba el pendiente del lunes (revisor con checklist, ronda 2). Un pendiente fechado en una ocurrencia
+    /// anterior ya cubierta (pagada ese día o saltada) es un adelanto de la próxima fecha, como en
+    /// `approvalAdvancesPointer`.
+    static func retiresOnResolving(
+        draftDate: Date, occurrence: Date, schedule: Schedule,
+        isAccountedFor: (Date) -> Bool = { _ in false }, calendar: Calendar = .current
+    ) -> Bool {
+        let target = calendar.startOfDay(for: occurrence)
+        if calendar.startOfDay(for: draftDate) == target { return true }
+        return resolvedHeldOccurrence(draftDate: draftDate, schedule: schedule, isAccountedFor: isAccountedFor,
+                                      calendar: calendar) == target
+    }
+
+    /// `heldOccurrence`, salvo que la ocurrencia retenida ya estuviera cubierta: entonces el pendiente es un adelanto de
+    /// la próxima fecha.
+    private static func resolvedHeldOccurrence(
+        draftDate: Date, schedule: Schedule, isAccountedFor: (Date) -> Bool, calendar: Calendar
+    ) -> Date {
+        let held = heldOccurrence(draftDate: draftDate, schedule: schedule, calendar: calendar)
+        let pointer = calendar.startOfDay(for: schedule.nextDueDate)
+        guard held < pointer else { return held }
+        let paidThatDay = schedule.lastPaidDate.map { calendar.isDate($0, inSameDayAs: held) } ?? false
+        return paidThatDay || isAccountedFor(held) ? pointer : held
+    }
+
     /// La ocurrencia que hay que DESHACER del salto al devolver un borrador a pendientes, o `nil`.
     static func occurrenceToRestoreOnReturn(
         draftDate: Date, schedule: Schedule, isSkipped: (Date) -> Bool, calendar: Calendar = .current
