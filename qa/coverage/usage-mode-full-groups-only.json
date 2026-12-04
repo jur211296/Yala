@@ -1,0 +1,20 @@
+{
+  "area": "usage-mode-full-groups-only",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/UsageModeSettingsView.swift",
+    "Yala/App/Views/Settings/GroupsOnlyConfirmSheet.swift",
+    "Yala/App/Views/Settings/ReturnToFullYalaView.swift",
+    "Yala/App/Services/UsageModeService.swift",
+    "Yala/App/Logic/UsageModeLogic.swift",
+    "Yala/Services/CloudSync/GroupsOnlyViewMark.swift",
+    "Yala/Utils/L10n+UsageMode.swift",
+    "Yala/App/Intents/GroupsOnlyIntentGate.swift"
+  ],
+  "scenarioIDs": [
+    "p0iu"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/UsageModeUITests + xcuitest:YalaUITests/GruposAjustesLote23ChicoUITests#test_usageMode_holdsExpensesOnly_andPersonalizationNoLonger | 2026-11-13 (decisión 48 de 2.3, F1): «Solo gastos» vive en «Cómo usas Yala» bajo «Yala completo», con sus avisos; Personalización pierde «Modo de uso». | 2026-11-06: «Empezar de cero» al volver de «Solo grupos» converge los gastos de grupo en la sesión (unit:YalaTests/GroupsConvergeInSessionWiringTests). | 2026-10-26 (card p0iu): Ajustes › «Cómo usas Yala» → «Solo grupos» con su hoja de ida; la vuelta sin registros (sin pregunta, aviso), con registros («Seguir donde lo dejé» por defecto) y «Empezar de cero» (doble confirmación + solo la cuenta principal). Unit: UsageModeTests (lógica, marca, pausa por source-scan) y UsageModeFreshStartWipeTests. La pausa de avisos en un iPhone real (notificaciones que no llegan en solo grupos y vuelven al volver) es device-QA. | 2026-10-27 (encargo S11e): al volver a Yala completo, los pagos programados (personales y de grupo) que vencieron durante la pausa no salen de golpe: cada recurrente sigue en su próxima fecha (unit:YalaTests/UsageModePausedPaymentsTests, con control sin el salto; lógica en UsageModeTests). Apple Pay y Siri (anotar, preguntar, abrir cuenta) con la shell de solo grupos dicen «Activa / Vuelve a Yala completo» y no dejan borrador (unit:GroupsOnlyIntentGateTests + source-scan en UsageModeWiringTests). La voz de Siri y la notificación de Apple Pay en un iPhone real son device-QA.",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

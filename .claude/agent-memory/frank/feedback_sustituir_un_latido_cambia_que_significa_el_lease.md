@@ -3,6 +3,8 @@ name: sustituir-un-latido-cambia-que-significa-el-lease
 description: Al reemplazar un latido por otro «con la misma cadencia», mide CUÁNDO latía el viejo; si latía solo con avance, el nuevo cambia el significado del lease.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Sustituir un latido cambia qué significa el lease"
 ---
 
 Retiré el latido best-effort de la subida («la puerta lo sustituye con la misma cadencia») y lo escribí en la regla. Era

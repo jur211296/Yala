@@ -3,6 +3,8 @@ name: el-silencio-de-la-telemetria-tambien-mide
 description: Antes de inferir una espera, consulta Analytics Engine por la instalación y la ventana: un hueco sin eventos o un valor idéntico en toda la flota ya dicen dónde está el tiempo
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El silencio de la telemetría también mide"
 ---
 
 **Una card de «tarda minutos» se abre por la telemetría de producción, filtrada por la ventana exacta, antes de leer

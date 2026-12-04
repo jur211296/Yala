@@ -3,6 +3,8 @@ name: push-solo-lo-de-la-sesion
 description: Se pushea únicamente lo que produjo esta sesión; lo que encuentres pendiente de otros se deja para el agente que lo hizo
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Push: solo lo de la sesión"
 ---
 
 Se pushea **solo lo de la sesión**. Si al llegar hay commits pendientes de otro

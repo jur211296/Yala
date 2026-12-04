@@ -3,6 +3,8 @@ name: adopt-exit-cierra-la-sesion
 description: 2026-09-24 — la salida del adopt cierra su sesión (#230) y la parada de Ajustes antes del claim también (#231); qué quedó en ticket
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "La salida del adopt cierra su sesión"
 ---
 
 `adopt-exit-keeps-the-session-it-opened` se entregó el 2026-09-24 en sesión nocturna autónoma (PR #230), a `done` sin

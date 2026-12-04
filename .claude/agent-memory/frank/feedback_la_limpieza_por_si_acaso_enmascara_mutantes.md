@@ -3,6 +3,8 @@ name: la-limpieza-por-si-acaso-enmascara-mutantes
 description: Una línea defensiva inalcanzable no es neutra — recoge lo que el camino bueno deja pasar, y mata el mutante que probaría que el camino bueno funciona
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La limpieza «por si acaso» enmascara mutantes"
 ---
 
 Una línea que limpia un estado «por si acaso» y resulta **inalcanzable** no es sólo inútil: es

@@ -3,6 +3,8 @@ name: reference-observar-el-iphone-en-vivo
 description: Cómo observar el iPhone 14 mientras Jürgen lo usa, sin tocarlo — vigía por árbol de accesibilidad, capturas al cambiar, telemetría por la Mini y store por devicectl
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Observar el iPhone en vivo"
 ---
 
 Para una sesión de «mira lo que hago en el iPhone» (25-nov-2026, primera vez):

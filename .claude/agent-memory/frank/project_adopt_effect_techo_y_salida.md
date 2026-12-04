@@ -3,6 +3,8 @@ name: adopt-effect-techo-y-salida
 description: 2026-09-23 — el efecto del adopt (reconcile tras existing_stable) recibió techo 15 min/72 h, «Cancelar» y salida; qué quedó en tickets y qué espera producto
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "El efecto del adopt tiene techo y salida"
 ---
 
 `adopt-effect-retries-forever-with-no-ceiling` se entregó el 2026-09-23 en sesión autónoma, a `done` sin device-QA (el

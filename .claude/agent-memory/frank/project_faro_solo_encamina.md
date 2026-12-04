@@ -3,6 +3,8 @@ name: faro-solo-encamina
 description: Paso 6 del rediseño de sesiones — el faro de iCloud-KV solo encamina: «Crear otra cuenta», mismatch con dos salidas y faro huérfano que se limpia con PRUEBA. Device-QA pendiente en su mitad de sign-in real; `restore-beacon-outlives-account-deletion` NO se cerró.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "faro-solo-encamina"
 ---
 
 **«Es mi primera vez» con faro ya no decide: encamina y ofrece «Crear otra cuenta» (el chooser entero); el

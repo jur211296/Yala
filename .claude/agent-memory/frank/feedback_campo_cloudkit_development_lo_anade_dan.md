@@ -3,6 +3,8 @@ name: campo-cloudkit-development-lo-anade-dan
 description: Sin token de cktool en la Max ni en la Mini; un campo nuevo de CloudKit en Development se pide al bot Frank para que se lo pase a Dan.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "Campo de CloudKit en Development: lo añade Dan"
 ---
 
 Un campo nuevo de CloudKit en el entorno Development (p. ej. `CD_systemRoleRaw` en `CD_Subcategory`, 2026-11-13) no lo

@@ -3,6 +3,8 @@ name: artifact-publico-lo-frena-el-clasificador
 description: El hook de ADR-113 pide pasar cada artifact a público con Chrome; el 16-nov el clasificador lo denegó en la Mini, el 17-nov pasó en la Max con find + ref
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Artifact público con Chrome"
 ---
 
 El hook PostToolUse de Artifact (ADR-113 de casa) pide abrir el artifact en Chrome y pasarlo a «Cualquier persona con el

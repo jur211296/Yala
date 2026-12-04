@@ -3,6 +3,8 @@ name: el-source-scan-de-dos-literales-no-es-una-red
 description: Cuando un test de fuente es la ÚNICA red posible (código en un target inalcanzable), grepear dos literales no basta: hay que fijar el cuerpo entero normalizado, paso a paso y con el orden.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El source-scan de dos literales no es una red"
 ---
 
 Si un source-scan sustituye a un test de comportamiento **porque el código está en un target que la

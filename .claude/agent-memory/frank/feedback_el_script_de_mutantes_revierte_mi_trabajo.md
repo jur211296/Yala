@@ -3,6 +3,8 @@ name: el-script-de-mutantes-revierte-mi-trabajo
 description: Un runner de mutantes que restaura con `git checkout --` borra el cambio sin commitear que está midiendo; el 22-sep perdí el fix entero en la primera vuelta. Se restaura desde una COPIA del scratchpad.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El script de mutantes revierte mi trabajo"
 ---
 
 **El runner de una tanda de mutantes restaura desde una COPIA del scratchpad, nunca con

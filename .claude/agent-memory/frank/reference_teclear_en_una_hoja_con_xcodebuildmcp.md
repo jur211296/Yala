@@ -3,6 +3,8 @@ name: reference-teclear-en-una-hoja-con-xcodebuildmcp
 description: type_text de XcodeBuildMCP no escribe en un TextField de una hoja; key_press HID tras tocar el campo sí. Los dos dejan el teclado físico puesto.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Teclear en una hoja con XcodeBuildMCP"
 ---
 
 Para capturas con texto en un campo de una hoja (16-nov, editor de tarjeta, iOS 27.2): `type_text` sobre el ref devolvía

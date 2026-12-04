@@ -3,6 +3,8 @@ name: notas-testflight-sin-emoji-y-runner-sin-maquina
 description: whatsNew de TestFlight rechaza emoji (exit 5 de asc); un rojo «not acquired by Runner» es GitHub sin máquina y el check «tests» solo lo resume
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Notas de TestFlight sin emoji; runner sin máquina"
 ---
 
 Medido el 30-nov-2026 al subir la 2.3 (13):

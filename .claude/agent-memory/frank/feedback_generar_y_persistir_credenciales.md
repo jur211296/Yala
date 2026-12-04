@@ -3,6 +3,8 @@ name: generar-y-persistir-credenciales
 description: Al guiar una rotación de credenciales, generar y guardar deben ser un solo paso; nunca dejar el valor viviendo solo en pantalla
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Generar y persistir en un solo gesto"
 ---
 
 En un paso a paso que genere una credencial, **generar y persistir van en el mismo

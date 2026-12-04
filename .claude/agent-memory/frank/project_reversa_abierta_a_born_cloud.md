@@ -3,6 +3,8 @@ name: reversa-abierta-a-born-cloud
 description: PR #132 abre «Volver a iCloud» a las cuentas nacidas en la nube; la review cazó DOS defectos graves míos; g15_02 aplicada en los dos entornos y falta el device-QA de CloudKit, que no es simulable.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "reversa-abierta-a-born-cloud"
 ---
 
 **«Volver a iCloud» ya está abierta a quien nació en la nube** (PR #132, 2026-09-10, decisión de Jürgen

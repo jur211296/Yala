@@ -1,68 +1,41 @@
-#!/usr/bin/env bash
-# Banco de scripts/indice_tickets.py: que el índice de tickets cuadre con el disco y que una segunda pasada no
-# cambie nada. Trabaja sobre un repo temporal; no toca el árbol.
-#
-# Por qué: el índice se desfasó sin avisar (hallazgo h-0a040224d4): tickets sin fila, filas de tickets borrados y
-# un separador |---| en mitad de la tabla que dejaba el conteo en 247 con 1.639 filas.
-#
-# Uso: bash scripts/indice_tickets_test.sh
+#!/bin/bash
+# Banco de scripts/indice_tickets.py (2026-12-04). Sin red ni simulador; corre en /gate (paso 5).
 set -u
-cd "$(dirname "$0")/.."
-SCRIPT="$PWD/scripts/indice_tickets.py"
-TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-fallos=0; casos=0
+export LC_ALL=C
+AQUI="$(cd "$(dirname "$0")" && pwd)"
+GEN="$AQUI/indice_tickets.py"
+T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
+fallos=0
+caso() { if [ "$2" = "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — esperaba «$3», salió «$2»"; fallos=$((fallos + 1)); fi; }
 
-ok()   { casos=$((casos+1)); echo "ok   $1"; }
-mal()  { casos=$((casos+1)); fallos=$((fallos+1)); echo "MAL  $1"; }
-mira() { if eval "$2"; then ok "$1"; else mal "$1"; fi; }
+cd "$T" && git init -q -b main . && git config user.email t@t && git config user.name t
+mkdir -p tickets/backlog tickets/done tickets/qa tickets/done/capturas docs
+for t in backlog/b-uno backlog/2026-12-01-viejo backlog/2026-12-03-nuevo done/d-uno qa/q-uno; do echo x > "tickets/$t.md"; done
+echo png > tickets/done/foto.png; echo x > tickets/done/capturas/otra.md; echo x > tickets/README.md
 
-R="$TMP/repo"; mkdir -p "$R/docs" "$R/tickets/backlog" "$R/tickets/done" "$R/tickets/qa" "$R/tickets/recorrido-x"
-touch "$R/tickets/backlog/2026-12-03-nuevo.md" "$R/tickets/done/viejo.md" "$R/tickets/qa/movido.md" \
-      "$R/tickets/done/2026-12-01-otro-nuevo.md" "$R/tickets/recorrido-x/README.md"
-cat > "$R/docs/TICKETS.md" <<'EOF'
-# Tickets
+echo "── indice_tickets"
+python3 "$GEN" --repo "$T" >/dev/null; caso "sin archivo: verificar sale 1" "$?" 1
+python3 "$GEN" --repo "$T" --apply >/dev/null; caso "escribe" "$?" 0
+python3 "$GEN" --repo "$T"; caso "recién escrito: verificar sale 0" "$?" 0
+caso "cuenta solo .md de las carpetas de estado" "$(grep -c '^| [^i-]' docs/TICKETS-INDEX.md)" 5
+caso "Index (5)" "$(grep -c '^## Index (5)$' docs/TICKETS-INDEX.md)" 1
+caso "qa antes que backlog, backlog antes que done" "$(grep -o '| [a-z-]* | tickets' docs/TICKETS-INDEX.md | awk '{print $2}' | uniq | tr '\n' ' ')" "qa backlog done "
+caso "id descendente dentro del estado" "$(grep '| backlog |' docs/TICKETS-INDEX.md | awk -F'|' '{gsub(/ /,"",$2); print $2}' | tr '\n' ' ')" "b-uno 2026-12-03-nuevo 2026-12-01-viejo "
+antes="$(shasum < docs/TICKETS-INDEX.md)"; touch docs/TICKETS-INDEX.md
+python3 "$GEN" --repo "$T" --apply >/dev/null; caso "idempotente y sin fecha: mismo contenido" "$(shasum < docs/TICKETS-INDEX.md)" "$antes"
+mv tickets/backlog/b-uno.md tickets/done/b-uno.md
+python3 "$GEN" --repo "$T" >/dev/null; caso "mover un ticket deja el índice viejo" "$?" 1
+python3 "$GEN" --repo "$T" --apply >/dev/null
+caso "y regenerar lo pone en done" "$(grep -c '| b-uno | done | tickets/done/b-uno.md |' docs/TICKETS-INDEX.md)" 1
+git add tickets && git commit -qm base
+caso "huella del disco = huella del commit" "$(python3 "$GEN" --repo "$T" --huella)" "$(python3 "$GEN" --repo "$T" --huella --ref HEAD)"
+caso "huella = sha del archivo escrito" "$(python3 "$GEN" --repo "$T" --huella)" "$(shasum -a 256 docs/TICKETS-INDEX.md | cut -c1-12)"
+echo x > tickets/qa/q-dos.md
+[ "$(python3 "$GEN" --repo "$T" --huella)" != "$(python3 "$GEN" --repo "$T" --huella --ref HEAD)" ]; caso "un ticket nuevo cambia la huella" "$?" 0
+caso "el índice queda en info/exclude (ramas sin la línea en .gitignore)" "$(grep -cx '/docs/TICKETS-INDEX.md' .git/info/exclude)" 1
+caso "y git status no lo ve como no rastreado" "$(git status --porcelain -- docs/TICKETS-INDEX.md | wc -l | tr -d ' ')" 0
+python3 "$GEN" --repo "$T" --apply >/dev/null
+caso "info/exclude no se repite al regenerar" "$(grep -cx '/docs/TICKETS-INDEX.md' .git/info/exclude)" 1
 
-Texto de cabecera.
-
-## Index (7)
-
-| id | status | path |
-| viejo | done | tickets/done/viejo.md |
-|---|---|---|
-| movido | backlog | tickets/backlog/movido.md |
-| borrado | done | tickets/done/borrado.md |
-| viejo | done | tickets/done/viejo.md |
-
-Texto de después.
-EOF
-
-python3 "$SCRIPT" --repo "$R" > "$TMP/o1"; c1=$?
-mira "comprobar sale 1 si no cuadra" '[ $c1 -eq 1 ]'
-mira "nombra el separador" 'grep -q "separador" "$TMP/o1"'
-mira "nombra la fila sin ticket" 'grep -q "fila sin ticket en disco: borrado" "$TMP/o1"'
-mira "nombra la fila repetida" 'grep -q "fila repetida: viejo" "$TMP/o1"'
-mira "nombra el ticket movido" 'grep -q "estado o ruta viejos: movido" "$TMP/o1"'
-mira "nombra el ticket sin fila" 'grep -q "ticket sin fila: tickets/backlog/2026-12-03-nuevo.md" "$TMP/o1"'
-mira "ignora carpetas que no son de estado" '! grep -q "recorrido-x" "$TMP/o1"'
-
-python3 "$SCRIPT" --repo "$R" --apply > /dev/null
-T="$R/docs/TICKETS.md"
-mira "encabezado con el número de filas" 'grep -qx "## Index (4)" "$T"'
-mira "sin separador dentro de la tabla" '! grep -q "^|---" "$T"'
-mira "lo nuevo arriba, el más reciente primero" \
-  '[ "$(grep -A1 "^| id | status | path |" "$T" | tail -1)" = "| 2026-12-03-nuevo | backlog | tickets/backlog/2026-12-03-nuevo.md |" ]'
-mira "la fila movida lleva su carpeta nueva" 'grep -qx "| movido | qa | tickets/qa/movido.md |" "$T"'
-mira "la fila sin ticket se va" '! grep -q "borrado" "$T"'
-mira "sin filas repetidas" '[ "$(grep -c "^| viejo " "$T")" = 1 ]'
-mira "conserva el texto de fuera de la tabla" 'grep -q "Texto de cabecera." "$T" && grep -q "Texto de después." "$T"'
-
-cp "$T" "$TMP/tras1"
-python3 "$SCRIPT" --repo "$R" > "$TMP/o2"; c2=$?
-mira "tras --apply, comprobar sale 0" '[ $c2 -eq 0 ]'
-python3 "$SCRIPT" --repo "$R" --apply > /dev/null
-mira "segunda pasada no cambia nada" 'cmp -s "$T" "$TMP/tras1"'
-
-mira "el índice real del repo cuadra" 'python3 "$SCRIPT" > /dev/null'
-
-echo "$((casos-fallos))/$casos"
-[ $fallos -eq 0 ]
+[ "$fallos" = 0 ] && echo "✅ indice_tickets: todo en verde" || echo "❌ indice_tickets: $fallos caso(s) en rojo"
+exit $((fallos > 0))

@@ -3,6 +3,8 @@ name: journal-ilegible-no-es-notstarted
 description: PR del 22-sep: un journal de migración que no se deja leer ya no es `notStarted` ni borra motivos; la review cazó que mi fail-closed dejaba el motor `.idle` hasta relanzar.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "journal-ilegible-no-es-notstarted"
 ---
 
 El 22-sep (cola A autónoma) cerré `an-unreadable-migration-journal-reads-as-never-started`: `JournaledPhaseRead`,

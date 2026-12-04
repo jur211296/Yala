@@ -3,6 +3,8 @@ name: reportes-a-ax3-por-la-pestana
 description: con texto de accesibilidad las tarjetas de Reportes en «Más» no se alcanzan en XCUITest; se entra configurando Reportes como pestaña
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Reportes a AX3, por la pestaña"
 ---
 
 A AX3 (`UICTContentSizeCategoryAccessibilityXL`) `app.openReport("flujoDeCaja")` falla con «No está la tarjeta en

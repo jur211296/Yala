@@ -3,6 +3,8 @@ name: taps-en-la-hoja-de-google
 description: En la web de Google del simulador axe no toca (pulsación larga o nada); Device MCP sí, pero desde el 16-nov solo si el espejo está en ese simulador
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Taps en la hoja de Google"
 ---
 
 Medido el 12-nov-2026 (iOS 27.2, simulador): `axe tap` sobre el contenido web de la hoja de Google no pulsa «Advanced»

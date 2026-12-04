@@ -3,6 +3,8 @@ name: el-simulador-no-lee-downloads
 description: Un test en el simulador que lee ~/Downloads se queda colgado al 0 % de CPU (permiso de macOS), sin error; copia el archivo a /private/tmp antes
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "El simulador no lee ~/Downloads"
 
 ---
 

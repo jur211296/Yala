@@ -3,6 +3,8 @@ name: hipotesis-lista-negra-recomprobadas
 description: Registro de hipótesis de la Lista Negra re-medidas y cuándo. RESUELTO el 7-sep: «el runner de XCUITest está roto» era OTRA corrida pisando el simulador, ni disco ni memoria; hay un flake aparte de 1 rojo por corrida con víctima variable; el CI sigue vivo y su job `tests` corre la suite UI sin timeout; qué esconde el informe de disco y qué NO.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "hipotesis-lista-negra-recomprobadas"
 ---
 
 **Registro de re-comprobaciones.** Una hipótesis de la Lista Negra caduca cuando cambia el entorno

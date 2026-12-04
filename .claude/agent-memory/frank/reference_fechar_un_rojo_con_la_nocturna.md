@@ -3,6 +3,8 @@ name: reference-fechar-un-rojo-con-la-nocturna
 description: Fechar cuándo se puso rojo un XCUITest sin bisecar a ciegas — la nocturna de qa.yml guarda el veredicto por caso de cada día.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Fechar un rojo con la nocturna"
 ---
 
 La nocturna de `.github/workflows/qa.yml` (rama `2.3` desde nov-2026; la real llega como `workflow_dispatch` hacia las 06:00 y el `schedule` es respaldo, a menudo sin UI) corre la suite de UI en tandas y su log trae

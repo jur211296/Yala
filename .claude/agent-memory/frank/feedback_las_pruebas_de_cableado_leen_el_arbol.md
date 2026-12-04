@@ -3,6 +3,8 @@ name: las-pruebas-de-cableado-leen-el-arbol
 description: Las suites de source-scan leen el código del árbol de trabajo (#filePath), no del binario; test-without-building con productos de otra rama da rojos falsos.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Los scans leen el árbol, no el binario"
 ---
 
 Al correr `test-without-building` con productos compilados de una rama (la mezcla del barrido) y el árbol ya cambiado a

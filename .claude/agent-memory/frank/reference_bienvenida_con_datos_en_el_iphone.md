@@ -3,6 +3,8 @@ name: reference-bienvenida-con-datos-en-el-iphone
 description: Cómo llevar el iPhone 14 a la bienvenida con el iCloud privado bajado y el espejo montado, sin borrar nada; y el argumento que da un falso bloqueo
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Bienvenida con datos en el iPhone"
 ---
 
 Para probar en el iPhone 14 algo de la bienvenida con los datos del iCloud privado en el teléfono (p. ej. «Ya tengo cuenta › Entrar con Google»), basta lanzar Yala Dev con `-hasCompletedOnboarding NO`: aterriza en el chooser con el espejo montado y los datos intactos. Medido el 2026-11-10.

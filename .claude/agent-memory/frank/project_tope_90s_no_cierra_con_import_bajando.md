@@ -3,6 +3,8 @@ name: tope-90s-no-cierra-con-import-bajando
 description: PR #203 (2026-09-21) — el tope del restore ya no apaga la ventana de sesión con el import vivo; en qa con guion de 7 pasos y un residual con ticket propio
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "tope-90s-no-cierra-con-import-bajando"
 ---
 
 **PR #203, mergeado a `2.1` el 2026-09-21.** El tope de 90 s de «Restaurar desde iCloud» ya no cierra la

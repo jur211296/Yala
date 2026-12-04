@@ -3,6 +3,8 @@ name: paso7-card-grupos-retirada
 description: Paso 7 del rediseño (PR #136) — la card «Grupos» del propósito y la puerta B enteras fuera; «Vengo por un grupo» es la ÚNICA entrada a la rama del organizador, y una red nueva lo fija (saltará a propósito si el paso 10 añade otra).
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "paso7-card-grupos-retirada"
 ---
 
 **El paso 7 del rediseño de sesiones está en el PR #136 (2026-09-10)**: el onboarding personal ofrece dos

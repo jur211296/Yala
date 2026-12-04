@@ -3,6 +3,8 @@ name: rojo-de-compilacion-en-fichero-ajeno
 description: Error de tipos en un fichero ajeno tras build incremental (`Category` no Hashable) es del compilador — relanza; si repite, clean antes de bisecar
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Rojo de compilación en un fichero ajeno"
 ---
 
 Un build incremental de `Yala Dev` (Xcode 27, `-jobs 2`) cayó con cinco errores en `ImportIntroSheet.swift:440`

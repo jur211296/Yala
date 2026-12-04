@@ -3,6 +3,8 @@ name: feedback-qa-sin-accesibilidad
 description: En el QA manual de Jürgen no se le piden pruebas de accesibilidad (Dynamic Type, VoiceOver, tamaños); esos pasos se dan por buenos
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "QA sin accesibilidad"
 ---
 
 En un QA guiado con Jürgen no se le pide ningún paso de accesibilidad: texto al máximo, tamaños, VoiceOver, contraste. Esos pasos se dan por buenos y la prueba pasa a done sin hacerlos.

@@ -3,6 +3,8 @@ name: ramas-aparcadas-tocan-tu-ticket
 description: Antes de implementar un ticket, busca en TODAS las ramas commits que toquen su fichero — una sesión aparcada sin PR puede haberle escrito requisitos que no están en 2.1
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Ramas aparcadas tocan tu ticket"
 ---
 
 **Al arrancar un ticket, `git log --all --oneline -- 'tickets/*/<id>.md'` antes de diseñar.** Lo que

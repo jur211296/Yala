@@ -3,6 +3,8 @@ name: barrido-una-card-que-ya-fallo-no-va-a-la-tanda
 description: En el barrido, lee la nota entera: una card «in qa» cuyo arreglo ya FALLÓ en el iPhone y no tuvo segunda vuelta vuelve a la cola, no a la tanda; y lo que el XCUITest no recorre se prueba a mano aunque haya tests
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Card que ya falló no va a la tanda"
 ---
 
 Dos cosas del barrido del 2026-10-24 (72 cards):

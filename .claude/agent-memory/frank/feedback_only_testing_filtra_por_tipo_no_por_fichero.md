@@ -3,6 +3,8 @@ name: only-testing-filtra-por-tipo-no-por-fichero
 description: Creí haber verificado cinco suites que NUNCA se ejecutaron — usé nombres de fichero y -only-testing filtra por TIPO; un fichero declara hasta 4 @Suite. Y un test añadido al final cae en el ÚLTIMO tipo: busca su nombre en el log.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "`-only-testing` filtra por TIPO, no por fichero"
 ---
 
 **Cuenta SIEMPRE las suites que pediste contra las que reporta `Test run with N tests in M suites`.

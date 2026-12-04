@@ -3,6 +3,8 @@ name: no-editar-con-xcodebuild-test-compilando
 description: Un `xcodebuild test` del gate de UI compila primero los tres targets; editar mientras tanto deja una build a medias y cero casos ejecutados
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "No editar con `xcodebuild test` compilando"
 ---
 
 El 20-nov-2026 lancé el XCUITest del gate con `xcodebuild test` y, mientras compilaba, edité un fichero de la app y su

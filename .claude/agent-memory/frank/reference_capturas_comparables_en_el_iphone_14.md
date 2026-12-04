@@ -3,6 +3,8 @@ name: capturas-comparables-en-el-iphone-14
 description: Cómo sacar capturas antes/después del iPhone 14 que paren en el mismo sitio (deeplink de pruebas + scroll por distancia); lo que no funciona.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturas comparables en el iPhone 14"
 ---
 
 Para comparar al píxel dos builds en el iPhone 14 (26-nov, lote 5 de eficiencia):

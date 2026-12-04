@@ -3,6 +3,8 @@ name: simulador-preferencias-fuera-del-contenedor
 description: Si `removeObject` no tiene efecto o una «instalación limpia» trae datos (el App Group sobrevive a `simctl uninstall`), es el simulador: `simctl erase`.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "`removeObject` sin efecto = es el simulador"
 ---
 
 Cuando un XCUITest falle por un valor de `UserDefaults` que «no debería estar», la firma que lo delata es

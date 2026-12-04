@@ -1,0 +1,23 @@
+{
+  "area": "onboarding-redesign-flow",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/OnboardingView.swift",
+    "Yala/App/Views/Shared/BalanceCalculatorSheet.swift",
+    "Yala/App/Views/Accounts/AccountFormView.swift",
+    "Yala/App/Logic/OnboardingPrefillResolver.swift",
+    "Yala/App/Logic/OnboardingAccountNameLogic.swift",
+    "Yala/App/Logic/FullModeActivationLogic.swift",
+    "Yala/App/Logic/BalanceCalculatorInputLogic.swift",
+    "Yala/Utils/AmountInputHelper.swift"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-ONB-02",
+    "F-ONB-03",
+    "F-ONB-04"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa · 2026-10-22 (bugs de cifras y de entrada): reabrir la calculadora del saldo con 1.000 o más ya no da 0; unit:YalaTests/BalanceCalculatorInputLogicTests. | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "owner": "",
+  "lastVerified": "2026-11-28"
+}

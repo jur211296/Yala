@@ -3,6 +3,8 @@ name: preguntar-bot-no-tiene-help
 description: preguntar-bot no tiene --help; cualquier texto lo toma como consulta (en nocturno la guarda para las 05:30)
 metadata:
   type: reference
+  indice: entorno
+  titulo: "preguntar-bot no tiene --help"
 ---
 
 `preguntar-bot --help` no muestra ayuda: lo toma como la consulta. En nocturno la guardó en

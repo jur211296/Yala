@@ -3,6 +3,8 @@ name: project-uso-de-linea-espera-decision
 description: 22-nov-2026 — uso de línea de la hoja de cuenta: Jürgen eligió A (campo nuevo sincronizado); falta el encargo que crea el campo.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Uso de línea: A decidida"
 ---
 
 Jürgen eligió la opción A el 22-nov 06:23: el límite de la tarjeta será un campo nuevo sincronizado de la cuenta. La

@@ -3,6 +3,8 @@ name: feedback-la-memoria-no-se-mueve-a-mano-al-principal
 description: En un worktree, la nota de memoria se escribe donde la declara Claude Code (el worktree) y viaja en el PR con scripts/memoria_al_pr.py; no se copia a mano a ~/Yala
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "La memoria no se mueve a mano al principal"
 ---
 
 La nota se queda en el worktree. Al cerrar, `python3 scripts/memoria_al_pr.py llevar` la commitea en el PR y, tras el push, `limpiar` deja limpio el principal. Moverla a mano a `~/Yala` es lo que ensuciaba el checkout principal.

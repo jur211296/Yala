@@ -3,6 +3,8 @@ name: mi-arreglo-abre-un-camino-inalcanzable
 description: Quitar un efecto que hacía INALCANZABLE una rama la vuelve alcanzable con todos sus bugs intactos — el 11-sep, dejar de limpiar la asociación abrió una re-entrada que destruía datos
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi arreglo abre un camino INALCANZABLE"
 ---
 
 **Cuando tu arreglo consiste en QUITAR un efecto, pregunta qué estaba haciendo inalcanzable ese efecto.**

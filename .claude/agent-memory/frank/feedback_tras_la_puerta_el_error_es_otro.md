@@ -3,6 +3,8 @@ name: tras-la-puerta-el-error-es-otro
 description: Un error que llega DESPUÉS de una puerta que ya filtra una causa no es de esa causa — contar el 401 del attest del canal personal en la racha del teléfono dio tres falsos positivos, y lo cazaron tres lentes a la vez
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Tras la puerta, el error es otro"
 ---
 
 **Antes de copiar el criterio de un canal a otro, mira qué corre DELANTE de la petición en cada uno.** Si una puerta ya

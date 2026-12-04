@@ -3,6 +3,8 @@ name: el-denominador-de-una-resta-es-el-numero-que-se-ve
 description: Al medir la proporción de un total, el denominador es el número que se MUESTRA; si ese número es una resta, usar la suma de magnitudes que lo formó apaga la marca justo en quien más historial tiene.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El denominador de una resta es el número que se ve"
 ---
 
 Cuando midas «qué fracción de este número es dudosa», el denominador es **el número que el usuario

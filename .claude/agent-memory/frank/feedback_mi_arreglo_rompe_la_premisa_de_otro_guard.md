@@ -3,6 +3,8 @@ name: mi-arreglo-rompe-la-premisa-de-otro-guard
 description: Ensanchar un predicado deja mentirosos a los guards que se apoyaban en su forma vieja — y el que se rompe suele estar a varios ficheros de distancia, justificado por escrito.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi arreglo rompe la premisa de OTRO guard"
 ---
 
 Cuando ensancho un predicado, los guards que se apoyaban en su forma ANTERIOR pasan a ser falsos, y no

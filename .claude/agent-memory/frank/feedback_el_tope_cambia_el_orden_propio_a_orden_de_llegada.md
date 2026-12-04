@@ -3,6 +3,8 @@ name: el-tope-cambia-el-orden-propio-a-orden-de-llegada
 description: Acotar lo GUARDADO y decidir con lo ENTRANTE hace que el orden propio dependa del orden de llegada; y una key desconocida en un pull de prefs no es inerte en tests
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El tope pasa el orden propio a orden de llegada"
 ---
 
 Diseñé el tope a un HLC futuro (hlc01, 2026-10-07) creyendo que «decidir con el entrante sin acotar» conservaba el orden

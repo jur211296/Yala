@@ -3,6 +3,8 @@ name: puerta-neutro-del-invitado
 description: Ticket 1 de la cola autónoma, PR #143 — la invitación sobre un teléfono espejado; la review cazó 23 defectos MÍOS y cuatro dejaban el arreglo sin funcionar; device-QA NO simulable.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "puerta-neutro-del-invitado"
 ---
 
 Aceptar una invitación de grupo en un teléfono que ya espeja el iCloud de otra persona ya no manda

@@ -1,127 +1,150 @@
 #!/usr/bin/env python3
-"""Cuadra docs/TICKETS.md con el disco: una fila por ticket de tickets/<estado>/, y el conteo de arriba.
+"""Genera `docs/TICKETS-INDEX.md` desde `tickets/<estado>/<id>.md`. El archivo está ignorado por git.
 
-Por qué: el índice se mantenía a mano y se desfasó sin avisar (hallazgo h-0a040224d4, 3-dic-2026): 16 tickets
-sin fila, 2 filas de tickets que ya no existen y un `|---|---|---|` perdido en mitad de la tabla. Ese separador
-partía la tabla en dos: el merge driver de los índices (`indices_merge.py tabla-tickets`) solo contaba las filas
-de encima y dejaba el encabezado en «Index (247)» con 1.639 filas. Un índice que no cuadra es peor que no tenerlo,
-porque se consulta creyendo que es cierto.
+POR QUÉ (2026-12-04). El índice vivía en `docs/TICKETS.md` y cada PR le añadía su fila arriba y subía el
+contador `## Index (N)`: dos PR cualesquiera chocaban en las mismas líneas. GitHub no corre nuestros merge
+drivers, así que cada merge dejaba a los demás en conflicto y cada empujón de base reiniciaba un CI de 1 a
+2,5 h. Además se desfasaba: el 4-dic decía «Index (257)» con 1.651 filas para 1.666 tickets en disco. La
+carpeta ES el estado y el nombre ES el id, así que el índice no aporta nada que no esté en el disco: se
+genera, y `docs/TICKETS.md` se queda con las reglas y el esquema.
 
-Qué hace, sin tocar nada fuera de la tabla:
-- Una fila nueva por ticket del disco sin fila, ARRIBA (el índice pone lo nuevo arriba), en orden de id
-  descendente: los ids con fecha quedan del más reciente al más viejo.
-- Corrige estado y ruta de las filas cuyo ticket cambió de carpeta.
-- Quita las filas de tickets que ya no existen, las repetidas y los separadores `|---|` dentro de la tabla. El
-  formato es el que entiende el merge driver: la cabecera `| id | status | path |` y las filas, sin separador.
-- Pone en el encabezado `## Index (N)` el número de filas.
+Determinista: mismo disco, mismo texto, byte a byte (sin fechas de generación). Orden: por estado (los vivos
+primero) y, dentro, por id descendente (los ids con fecha quedan del más reciente al más viejo).
 
-Uso:
-  python3 scripts/indice_tickets.py            # comprueba; sale 1 y dice qué falla si no cuadra
-  python3 scripts/indice_tickets.py --apply    # lo cuadra (idempotente)
-  python3 scripts/indice_tickets.py --repo <ruta>
+    python3 scripts/indice_tickets.py              # verifica: sale 1 si el archivo falta o no cuadra
+    python3 scripts/indice_tickets.py --apply      # lo escribe, solo si cambió (idempotente)
+    python3 scripts/indice_tickets.py --huella     # sha256 corto del índice que saldría del disco
+    python3 scripts/indice_tickets.py --ref R      # con --huella: el índice del árbol del commit R
+    python3 scripts/indice_tickets.py --repo <ruta>
+
 Banco: bash scripts/indice_tickets_test.sh
 """
 import argparse
+import hashlib
 import os
-import re
+import subprocess
 import sys
 
-ESTADOS = ("backlog", "in-progress", "qa", "done", "blocked", "discarded")
-RX_CABECERA = re.compile(r"^\|\s*id\s*\|\s*status\s*\|\s*path\s*\|\s*$")
-RX_FILA = re.compile(r"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|\s*$")
-RX_SEPARADOR = re.compile(r"^\|[\s\-:|]+\|\s*$")
-RX_CUENTA = re.compile(r"^## Index \((\d+)\)\s*$", re.M)
+ESTADOS = ("in-progress", "qa", "blocked", "backlog", "done", "discarded")
+SALIDA = "docs/TICKETS-INDEX.md"
 
 
-def tickets_en_disco(repo):
-    """{id: (estado, ruta relativa)} de los .md de las seis carpetas de estado."""
-    disco = {}
+def de_disco(repo):
+    """[(estado, id)] de los .md de las seis carpetas de estado (sin subcarpetas)."""
+    filas = []
     for estado in ESTADOS:
         carpeta = os.path.join(repo, "tickets", estado)
         if not os.path.isdir(carpeta):
             continue
-        for nombre in sorted(os.listdir(carpeta)):
-            if nombre.endswith(".md"):
-                disco[nombre[:-3]] = (estado, "tickets/%s/%s" % (estado, nombre))
-    return disco
+        for nombre in os.listdir(carpeta):
+            if nombre.endswith(".md") and os.path.isfile(os.path.join(carpeta, nombre)):
+                filas.append((estado, nombre[:-3]))
+    return filas
 
 
-def partir(texto):
-    """(líneas hasta la cabecera incluida, [(id, estado, ruta)], separadores vistos, líneas de después)."""
-    ls = texto.split("\n")
-    for i, linea in enumerate(ls):
-        if RX_CABECERA.match(linea):
-            filas, separadores, j = [], 0, i + 1
-            while j < len(ls):
-                if RX_SEPARADOR.match(ls[j]):
-                    separadores += 1
-                else:
-                    m = RX_FILA.match(ls[j])
-                    if not m:
-                        break
-                    filas.append((m.group(1), m.group(2), m.group(3)))
-                j += 1
-            return ls[:i + 1], filas, separadores, ls[j:]
-    raise SystemExit("docs/TICKETS.md: no encuentro la cabecera | id | status | path |")
+def de_ref(repo, ref):
+    """Lo mismo, leído del árbol de un commit (sin extraerlo)."""
+    r = subprocess.run(["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", ref, "--", "tickets"],
+                       capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f"indice_tickets: no puedo leer {ref}: {r.stderr.strip()}")
+    filas = []
+    for ruta in r.stdout.split("\0"):  # -z: nombres no ASCII sin comillas
+        partes = ruta.split("/")
+        if len(partes) == 3 and partes[1] in ESTADOS and partes[2].endswith(".md"):
+            filas.append((partes[1], partes[2][:-3]))
+    return filas
 
 
-def cuadrar(texto, disco):
-    """(texto cuadrado, [problemas encontrados])."""
-    antes, filas, separadores, despues = partir(texto)
-    problemas = []
-    if separadores:
-        problemas.append("%d separador(es) |---| dentro de la tabla" % separadores)
-    vistos, conservadas = set(), []
-    for id_, estado, ruta in filas:
-        if id_ in vistos:
-            problemas.append("fila repetida: %s" % id_)
-            continue
-        vistos.add(id_)
-        if id_ not in disco:
-            problemas.append("fila sin ticket en disco: %s" % id_)
-            continue
-        if (estado, ruta) != disco[id_]:
-            problemas.append("fila con estado o ruta viejos: %s (%s -> %s)" % (id_, ruta, disco[id_][1]))
-        conservadas.append(id_)
-    nuevos = sorted((k for k in disco if k not in vistos), reverse=True)
-    for id_ in nuevos:
-        problemas.append("ticket sin fila: %s" % disco[id_][1])
-    orden = nuevos + conservadas
-    cabeza = "\n".join(antes)
-    m = RX_CUENTA.search(cabeza)
-    if not m:
-        raise SystemExit("docs/TICKETS.md: no encuentro el encabezado ## Index (N)")
-    if int(m.group(1)) != len(orden):
-        problemas.append("encabezado Index (%s) con %d filas" % (m.group(1), len(orden)))
-    cabeza = RX_CUENTA.sub("## Index (%d)" % len(orden), cabeza)
-    filas_txt = ["| %s | %s | %s |" % (k, disco[k][0], disco[k][1]) for k in orden]
-    return "\n".join([cabeza] + filas_txt + despues), problemas
+def generar(filas):
+    por_estado = {e: sorted((i for est, i in filas if est == e), reverse=True) for e in ESTADOS}
+    total = sum(len(v) for v in por_estado.values())
+    out = [
+        "# Índice de tickets (generado)",
+        "",
+        "<!-- Generado por scripts/indice_tickets.py desde tickets/<estado>/<id>.md. No se edita ni se commitea:",
+        "     está en .gitignore y se regenera solo (al abrir sesión, en /gate y tras pull, merge, checkout o rebase).",
+        "     Las reglas y el esquema están en docs/TICKETS.md. -->",
+        "",
+        f"## Index ({total})",
+        "",
+        " · ".join(f"{e}: {len(por_estado[e])}" for e in ESTADOS),
+        "",
+        "| id | status | path |",
+        "|---|---|---|",
+    ]
+    for e in ESTADOS:
+        for i in por_estado[e]:
+            out.append(f"| {i} | {e} | tickets/{e}/{i}.md |")
+    return "\n".join(out) + "\n"
 
 
-def main():
-    ap = argparse.ArgumentParser(description="Cuadra docs/TICKETS.md con tickets/.")
-    ap.add_argument("--repo", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    ap.add_argument("--apply", action="store_true")
-    a = ap.parse_args()
-    ruta = os.path.join(a.repo, "docs", "TICKETS.md")
-    with open(ruta, encoding="utf-8") as f:
-        texto = f.read()
-    nuevo, problemas = cuadrar(texto, tickets_en_disco(a.repo))
-    if a.apply:
-        if nuevo != texto:
-            with open(ruta, "w", encoding="utf-8") as f:
-                f.write(nuevo)
-        print("docs/TICKETS.md cuadrado: %d arreglo(s)." % len(problemas))
+def excluir(repo):
+    """Pone el índice en `info/exclude` del repo común: así queda ignorado también en las ramas cuyo
+    `.gitignore` aún no lo nombra (2.4 y 1.0 hasta su merge de 2.3.1). Sin esto, un worktree creado desde
+    2.3.1 y rehecho sobre 2.4 arrastra el archivo generado como «no rastreado» y un `git add -A` lo commitea.
+    Vale para todos los worktrees del repo. No falla nunca: si git no responde, no hace nada."""
+    r = subprocess.run(["git", "-C", repo, "rev-parse", "--git-common-dir"], capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        return
+    comun = r.stdout.strip()
+    if not os.path.isabs(comun):
+        comun = os.path.join(repo, comun)
+    ruta = os.path.join(comun, "info", "exclude")
+    patron = "/" + SALIDA
+    try:
+        actual = open(ruta, encoding="utf-8").read() if os.path.isfile(ruta) else ""
+        if patron in actual.split("\n"):
+            return
+        os.makedirs(os.path.dirname(ruta), exist_ok=True)
+        with open(ruta, "a", encoding="utf-8") as fh:
+            fh.write(("" if actual.endswith("\n") or not actual else "\n")
+                     + "# Índice generado de tickets (scripts/indice_tickets.py)\n" + patron + "\n")
+    except OSError:
+        return
+
+
+def huella(texto):
+    return hashlib.sha256(texto.encode()).hexdigest()[:12]
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Genera docs/TICKETS-INDEX.md desde tickets/.")
+    ap.add_argument("--repo", default=None)
+    modo = ap.add_mutually_exclusive_group()
+    modo.add_argument("--apply", action="store_true", help="escribe el índice si cambió")
+    modo.add_argument("--huella", action="store_true", help="imprime la huella del índice que sale del disco")
+    ap.add_argument("--ref", help="con --huella, lee los tickets de este commit en vez del disco")
+    a = ap.parse_args(argv)
+    repo = a.repo or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if a.ref and not a.huella:
+        ap.error("--ref solo vale con --huella")
+
+    texto = generar(de_ref(repo, a.ref) if a.ref else de_disco(repo))
+    if a.huella:
+        print(huella(texto))
         return 0
-    if problemas:
-        print("docs/TICKETS.md no cuadra con tickets/ (%d):" % len(problemas))
-        for p in problemas[:40]:
-            print("  - " + p)
-        if len(problemas) > 40:
-            print("  ... y %d más" % (len(problemas) - 40))
-        print("Arréglalo con: python3 scripts/indice_tickets.py --apply")
+    ruta = os.path.join(repo, SALIDA)
+    actual = None
+    if os.path.isfile(ruta):
+        with open(ruta, encoding="utf-8") as fh:
+            actual = fh.read()
+    if a.apply:
+        excluir(repo)
+        if actual != texto:
+            os.makedirs(os.path.dirname(ruta), exist_ok=True)
+            tmp = ruta + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as fh:
+                fh.write(texto)
+            os.replace(tmp, ruta)
+            print(f"indice_tickets: {SALIDA} regenerado ({texto.count(chr(10) + '| ') - 1} tickets)")
+        return 0
+    if actual is None:
+        print(f"indice_tickets: falta {SALIDA}. Genéralo con: python3 scripts/indice_tickets.py --apply")
         return 1
-    print("docs/TICKETS.md cuadra con tickets/.")
+    if actual != texto:
+        print(f"indice_tickets: {SALIDA} no cuadra con tickets/. Regenera con: python3 scripts/indice_tickets.py --apply")
+        return 1
     return 0
 
 

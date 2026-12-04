@@ -3,6 +3,8 @@ name: el-regimen-del-test-decide-que-mutante-caza
 description: Un test escrito en el régimen del bug (reloj adelantado) no distingue variantes que ese régimen iguala — el mutante «estampar con ahora» sobrevivía; hace falta un caso en el régimen normal
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El régimen del test decide qué mutante caza"
 ---
 
 Al fijar una propiedad (aquí: el HLC sale de la fecha de la transacción, que hace determinista el re-drain), el caso

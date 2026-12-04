@@ -3,6 +3,8 @@ name: feedback-iphone-14-libre-para-pruebas
 description: Cualquier sesión puede usar el iPhone 14 de pruebas (siempre conectado y activo en Device MCP) cuando la prueba sale mejor en el teléfono que en el simulador
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "iPhone 14 libre para pruebas"
 ---
 
 El iPhone 14 de pruebas está siempre conectado y activo en Device MCP, y las sesiones pueden usarlo sin pedir permiso

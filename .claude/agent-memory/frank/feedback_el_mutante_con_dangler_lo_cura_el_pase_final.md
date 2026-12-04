@@ -3,6 +3,8 @@ name: el-mutante-con-dangler-lo-cura-el-pase-final
 description: Un mutante que hace fallar una ref en el apply sobrevive porque el pase final de danglers la re-adjunta; para probar «el apply rompe la relación», nil sin dangler.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante con dangler lo cura el pase final"
 ---
 
 Al validar una guardia de relaciones del pull (2026-10-08, `cloud-tx-epoch-orphan-relations`), el mutante «la búsqueda

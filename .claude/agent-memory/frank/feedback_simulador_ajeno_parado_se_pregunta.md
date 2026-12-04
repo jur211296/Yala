@@ -3,6 +3,8 @@ name: simulador-ajeno-parado-se-pregunta
 description: Si el simulador de otra sesión sigue encendido porque esa sesión espera a Jürgen, se le pregunta; el 2026-10-09 aprobó usarlo sin apagarlo.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Simulador ajeno parado: se pregunta"
 ---
 
 **Un encargo que dice «espera a que la Mini quede libre» no contempla la sesión ajena que se queda PARADA esperando a

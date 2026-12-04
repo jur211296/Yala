@@ -3,6 +3,8 @@ name: trasplantar-una-regla-hereda-su-universo
 description: Al reusar una regla de una pantalla en otra, comprueba que su entrada «available» significa lo mismo; en Exportar «Ocultar» las monedas disponibles eran las de lo oculto
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Trasplantar una regla hereda su universo"
 ---
 
 Reusar `RecordsAmountFilterCurrencyLogic` en Exportar era correcto; pasarle `availableCurrencies(selectedAccounts:)` no:

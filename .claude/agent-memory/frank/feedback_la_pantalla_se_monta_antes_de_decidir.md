@@ -3,6 +3,8 @@ name: la-pantalla-se-monta-antes-de-decidir
 description: Un `state` cuyo valor INICIAL ya pinta trabajo arranca ese trabajo antes de que el `.task` decida nada — y ese trabajo sobrevive al desvío
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La pantalla se monta antes de decidir"
 ---
 
 Cuando el `@State` de una vista **nace** en el caso que monta trabajo (una espera, un fetch), ese

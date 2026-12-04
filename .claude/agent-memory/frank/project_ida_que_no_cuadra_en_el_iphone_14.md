@@ -3,6 +3,8 @@ name: ida-que-no-cuadra-en-el-iphone-14
 description: 17-nov, la re-ida de test@yala-app.pe en el iPhone 14 (store re-bajado de iCloud tras un reset del espejo) no cuadra la verificación y sale por su techo; bloqueó la prueba de punta a punta del arreglo
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "La ida del 14 no cuadra (17-nov)"
 ---
 
 El 2026-11-17 (03:00–04:00 Lima), con el arreglo de la vuelta a iCloud instalado, «Pasar a tu cuenta de Yala» con
