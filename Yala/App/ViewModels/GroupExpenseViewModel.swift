@@ -494,6 +494,7 @@ final class GroupExpenseViewModel {
         currencyCode = expense.currencyCode
         subcategoryName = expense.subcategoryName
         resolveSubcategory()
+        preferPersonalLegSubcategory(of: expense)
         splitType = SplitType(rawValue: expense.splitType) ?? .equal
 
         selectedMemberIDs = Set(shares.map(\.memberID))
@@ -719,6 +720,35 @@ final class GroupExpenseViewModel {
     private func resolveSubcategory() {
         guard let name = subcategoryName, let ctx = modelContext else { return }
         selectedSubcategory = GroupTransactionBridge.matchSubcategory(name: name, context: ctx)
+    }
+
+    /// «Editar» enseña la subcategoría de TU registro del gasto, la misma que pinta el detalle
+    /// (`GroupExpenseDetailSheet.bridgeSubcategory`): un gasto que otro creó sin categoría y que clasificaste en la Bandeja
+    /// salía con «Categoría» vacía al editarlo (card «Gasto compartido con categoría asignada en la Bandeja aparece sin
+    /// categoría al editarlo», Jürgen 1-dic). Lo que viaja al grupo (`subcategoryName`) sigue siendo el del gasto: guardar
+    /// sin tocar el chip no le pone tu categoría al gasto de los demás, y el puente nunca pisa la subcategoría de tu
+    /// registro. Si la tuya es de ingreso y pagaste tú, se queda la del gasto: el puente decide si es una venta con la del
+    /// gasto, y el formulario (que pide o no la cuenta por eso) tiene que decidir igual.
+    private func preferPersonalLegSubcategory(of expense: SplitExpense) {
+        guard let ctx = modelContext else { return }
+        let expenseID = expense.id.uuidString
+        let legs: [TransactionItem]
+        do {
+            legs = try ctx.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.splitExpenseID == expenseID }))
+        } catch {
+            #if DEBUG
+            print("GroupExpenseViewModel: Error reading the personal leg for the edit form: \(error)")
+            #endif
+            return
+        }
+        guard let personal = legs
+            .filter({ !GroupSplitLinesBridgeLogic.isDerivedMarker($0.splitLinesRaw) })
+            .compactMap(\.subcategory)
+            .first(where: { !$0.isAnySystem }),
+              !(isCaseA && personal.safeCategory.isIncome) else { return }
+        let shared = subcategoryName
+        selectedSubcategory = personal
+        subcategoryName = shared
     }
 
     /// Lo único que viaja del gasto es el nombre de su categoría, y con dos homónimas (una de gasto y otra de ingreso) el

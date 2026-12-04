@@ -162,7 +162,7 @@ struct BandejaPlanificadoMatchLogicTests {
         let second = arrival(-131, on: 16)
         let questions = Logic.questions(arrivals: [first, second], planned: [luz], calendar: lima)
         #expect(questions.count == 1, "un planificado, una pregunta")
-        #expect(questions.first?.arrival == 0, "la ocurrencia más cercana primero")
+        #expect(questions.first?.arrival == 0, "el importe más parecido primero (L09)")
 
         let answered = Logic.questions(arrivals: [first, second], planned: [luz],
                                        excluded: { index, _ in index == 0 }, calendar: lima)

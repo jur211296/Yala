@@ -2031,6 +2031,7 @@
 "inbox.createAnyway" = "Toch opslaan";
 "inbox.bulkDuplicates.skipped" = "Niet opgeslagen, mogelijk dubbel: %d";
 "inbox.saveLater" = "Bewaar voor later";
+"inbox.planned.linkExisting" = "Al vastgelegd: kies de boeking";
 "inbox.deleteTitle" = "Concept verwijderen";
 "inbox.deleteMessage" = "Deze actie kan niet ongedaan worden gemaakt.";
 "inbox.reject" = "Weggooien";

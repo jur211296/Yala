@@ -2029,6 +2029,7 @@
 "inbox.createAnyway" = "Guardar de todas formas";
 "inbox.bulkDuplicates.skipped" = "Sin guardar por posible duplicado: %d";
 "inbox.saveLater" = "Dejar para después";
+"inbox.planned.linkExisting" = "Ya lo apunté: elegir el registro";
 "inbox.deleteTitle" = "Eliminar borrador";
 "inbox.deleteMessage" = "Esta acción no se puede deshacer.";
 "inbox.reject" = "Descartar";

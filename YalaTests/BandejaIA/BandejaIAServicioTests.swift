@@ -156,7 +156,7 @@ struct BandejaIAServicioTests {
         #expect(k1 == BandejaIAParejas.clave(draftKey: "applePay@1", fecha: llegada, importe: -14.80))
     }
 
-    @Test("Apagada: no se llama a la IA y la Bandeja pregunta como antes (una sola pareja)")
+    @Test("Apagada: no se llama a la IA y la Bandeja pregunta con las reglas (desde L09, las dos parejas por importe)")
     func apagada_comoAntes() async throws {
         let context = try makeTestContext()
         let ia = IAFingida()
@@ -174,7 +174,7 @@ struct BandejaIAServicioTests {
         let vm = InboxViewModel()
         vm.distinctDefaults = makeIsolatedDefaults()
         vm.setContext(context)
-        #expect(vm.plannedQuestions.count == 1)
+        #expect(vm.plannedQuestions.count == 2)
     }
 
     @Test("Con la IA caída no cambia nada: las reglas siguen y no se apunta ninguna pareja")

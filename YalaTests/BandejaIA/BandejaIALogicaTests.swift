@@ -53,13 +53,16 @@ struct BandejaIALogicaTests {
 
     // MARK: - El caso de la card: antes y después
 
-    @Test("Antes (solo reglas): una sola pregunta, Apple One con el cobro equivocado; iCloud no casa con APPLE.COM/BILL")
+    /// Hasta el lote L09 (3-dic-2026) las reglas solas daban UNA pregunta, Apple One con el cobro equivocado (el más
+    /// cercano en días) e iCloud sin pareja. Desde L09 un cobro de Apple casa como dudoso con cualquier planificado de
+    /// Apple y entre iguales manda el importe: la IA ya no es la única que lo arregla.
+    @Test("Solo reglas (desde el lote L09): cada cobro con su planificado, por importe, como pregunta")
     func reglasSolas_unaPregunta() {
         let questions = Match.questions(arrivals: appleArrivals(), planned: applePlanned(), calendar: lima)
-        #expect(questions.count == 1)
-        #expect(questions.first?.paymentID == appleOneID)
-        #expect(questions.first?.arrival == 1, "gana el cobro más cercano en días (−12,72), no el de importe parecido")
-        #expect(!questions.contains { $0.paymentID == iCloudID })
+        #expect(questions.count == 2)
+        #expect(questions.first { $0.arrival == 0 }?.paymentID == appleOneID)
+        #expect(questions.first { $0.arrival == 1 }?.paymentID == iCloudID)
+        #expect(questions.allSatisfy { $0.level == .doubtful })
     }
 
     @Test("Después (reglas + IA): cada cobro con su planificado, por importe; las dos como pregunta, nunca solas")
