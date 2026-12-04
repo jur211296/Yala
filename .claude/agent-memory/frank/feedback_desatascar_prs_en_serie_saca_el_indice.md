@@ -1,6 +1,6 @@
 ---
 name: desatascar-prs-en-serie-saca-el-indice
-description: Al poner al día varios PR atascados contra 2.3, docs/TICKETS.md choca en cada merge; se deja como en 2.3 y las filas entran al final
+description: Poner al día varios PR atascados: índices con drivers en local pero no en GitHub; un solo runner xcode-27, empujar seguidos y a la cola
 metadata:
   type: feedback
 ---
@@ -16,7 +16,16 @@ vuelta convierte siete horas en catorce.
 de todos entran en un solo commit al final, cuando sus tickets ya existen en 2.3. El índice de QA
 (`qa/coverage-index.json`) no se resuelve por líneas: por área, como JSON (dos áreas nuevas en el mismo
 hueco entran las dos; la misma área tocada por los dos lados une sus historias). Los índices de memoria
-(`indice_*.md`) se resuelven por unión. Y lanza las puestas al día en paralelo: el runner es de GitHub,
-no espera a nadie.
+(`indice_*.md`) se resuelven por unión.
+
+**Desde el 21-nov hay merge drivers** (`indices_merge.py`, ADR-127 de casa) para `docs/TICKETS.md` y
+`qa/coverage-index.json`: en local resuelven solos; **GitHub no los tiene**, así que un PR sale DIRTY aunque el
+`merge-tree` local salga limpio. Se arregla fusionando la base en la rama y empujando. Si el driver deja una
+misma área tocada por los dos lados (dos tramos añadidos al `coverage`), se juntan los tramos contra la base.
+
+**`xcode-27` NO es de GitHub: medido el 3/4-dic, un solo runner** compartido con las corridas de push de la
+rama de integración (~1,5 h cada una; las tandas de un PR esperaron 80 min en cola). Encadenar «empuja el
+siguiente cuando acabe el anterior» deja cuatro PR para la mañana. Empújalos seguidos y déjalos en cola de
+auto-merge: cada PR necesita su corrida igual, el runner no hace más trabajo.
 
 Relacionado: [[merge-corto-que-falta-lo-hace-la-sesion]], [[pr-huerfano-en-cola-se-rebasa]].
