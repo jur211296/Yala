@@ -120,3 +120,4 @@ Subíndice de `MEMORY.md` (2026-11-05). **Memorias de proyecto: congeladas a su 
 - [Comercios: siembra tardía no reproducida](project_comercios_siembra_tardia_no_reproducida.md) — 29-nov: en la Max llegó a tiempo; el arreglo no depende de la causa.
 - [Vuelta a la cuenta espera iPhone](project_primeros_pasos_vuelta_a_la_cuenta_espera_iphone.md) — 30-nov: card en «in qa» hasta dos inicios de sesión reales; capa A en 2.4.
 - [Rojo en tanda de Compartido no se reproduce](project_rojo_en_tanda_compartido_no_se_reproduce.md) — 1-dic: 6 corridas verdes (orden, carga 66, teclado físico); sospecha: simulador de esa sesión.
+- [Escapes de diciembre: propuestas esperan visto](project_escapes_diciembre_espera_visto.md) — 4-dic: E, A, F y aviso Origen; leer la db del artifact antes de enero.
