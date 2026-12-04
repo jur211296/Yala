@@ -11,11 +11,12 @@ on:
   # La rama de trabajo va a mano: GitHub no admite expresiones en este filtro. Al publicar una
   # version y cambiar la rama por defecto, cambia este valor y el de `on.push` de
   # `nocturna-vigilante.yml` (los demas workflows leen la rama por defecto solos).
-  # `2.3.1` y `2.4` (2026-12-02, lote de ramas de la 2.4): ramas de integración aparte de la rama por
-  # defecto. Su push guarda la caché de compilación que leen sus PR (un PR lee las de su base) y, al no
-  # ser la rama por defecto, corre las tandas de unit enteras como `1.0`: la nocturna solo cubre `2.3`.
+  # `2.4` (2026-12-02, lote de ramas de la 2.4): rama de integración aparte de la rama por defecto. Su
+  # push guarda la caché de compilación que leen sus PR (un PR lee las de su base) y, al no ser la rama
+  # por defecto, corre las tandas de unit enteras como `1.0`: la nocturna solo cubre `2.3.1`.
+  # `2.3` salió de la lista el 2026-12-04: publicada, cerrada en `1.0` y borrada; `2.3.1` es la rama por defecto.
   push:
-    branches: ["2.3", "2.3.1", "2.4", "1.0"]
+    branches: ["2.3.1", "2.4", "1.0"]
   pull_request:
   # La suite de UI entera NO corre en el PR: corre aqui, una vez al dia sobre la rama por defecto
   # (decision del owner, 2026-09-06). El PR tiene que dar senal dentro de una sesion de
@@ -28,7 +29,7 @@ on:
   # cubre la suite COMPLETA a diario.
   #
   # `schedule` corre sobre la rama por defecto del repositorio y no se puede elegir otra;
-  # aqui la rama por defecto ES `2.3` desde el 2026-11-12 (antes `2.2` desde el 2026-10-22 y `2.1`;
+  # aqui la rama por defecto ES `2.3.1` desde el 2026-12-04 (antes `2.3` desde el 2026-11-12, `2.2` desde el 2026-10-22 y `2.1`;
   # comprobado el 2026-11-12 con
   # `gh api repos/jur211296/Yala --jq .default_branch`), que es justo lo que se queria. Si
   # algun dia se cambia la rama por defecto, esta corrida se muda con ella sin avisar.
@@ -391,7 +392,7 @@ jobs:
       # `false` solo cuando este run es el `schedule` de respaldo y la nocturna del día ya nació (la
       # lanzó el vigilante). Lo leen `ui-build` y, a través de él, `ui`. Vacío = corre (falla cerrado).
       nocturna: ${{ steps.decide.outputs.nocturna }}
-      # `true` solo en el push a la rama por defecto (la de trabajo, hoy `2.3`): compila y guarda la
+      # `true` solo en el push a la rama por defecto (la de trabajo, hoy `2.3.1`): compila y guarda la
       # caché, sin las tandas de `unit`. Vacío o `false` = corren (falla cerrado). Ver «EL PUSH A LA
       # RAMA DE TRABAJO SOLO COMPILA», sobre el job `build`.
       solo_compila: ${{ steps.decide.outputs.solo_compila }}
@@ -753,7 +754,7 @@ jobs:
       #
       # La clave lleva el Xcode exacto (su build) y el `Package.resolved`; el commit la hace única.
       # Se restaura la más reciente con el mismo Xcode y paquetes o, si no hay, con el mismo Xcode.
-      # Guarda el push a 2.3, 2.3.1, 2.4 o 1.0 y la nocturna; un PR solo si no encontró nada (si guardaran todos,
+      # Guarda el push a 2.3.1, 2.4 o 1.0 y la nocturna; un PR solo si no encontró nada (si guardaran todos,
       # llenarían los 10 GB del repo y echarían la de 2.3, que es la que sirve a los demás). Un PR lee
       # las cachés de su rama base.
       #
@@ -1782,7 +1783,7 @@ jobs:
               "CI de $REPO ($RAMA): hay unit tests en ROJO tras repetirlos, y el check \`tests\` esta en rojo." \
               "" \
               "Los unit bloquean: si es un PR, el auto-merge NO lo mergea hasta que se arreglen." \
-              "Si es un push a 2.3 o 1.0, ya entro: la rama esta en rojo." \
+              "Si es un push a 2.3.1, 2.4 o 1.0, ya entro: la rama esta en rojo." \
               "" \
               "Pasos en rojo:$(printf '%b' "$fallidos")" \
               "$nota_cero" \
