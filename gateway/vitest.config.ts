@@ -1,7 +1,15 @@
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 
+// Las opciones de compilación del gateway, dadas en texto a esbuild. Con un objeto, vite busca además el tsconfig más
+// cercano a CADA fichero; `test/web-detect-language.test.ts` importa `Web/src/i18n/translations.ts`, y el tsconfig de
+// `Web/` hereda de `astro/tsconfigs/strict`, que el job `gateway` no instala (TSConfckParseError). En texto, vite no
+// busca ninguno y todo se transforma con las del gateway, que son las que ya regían sus propios ficheros.
+const gatewayCompilerOptions = JSON.parse(readFileSync(new URL("./tsconfig.json", import.meta.url), "utf8")).compilerOptions;
+
 export default defineConfig({
+  esbuild: { tsconfigRaw: JSON.stringify({ compilerOptions: gatewayCompilerOptions }) },
   resolve: {
     // `cloudflare:workers` solo existe en el runtime de Workers; la clase RPC del conector (src/connector/entrypoint.ts)
     // lo importa. En Node basta la clase vacía del stub.
