@@ -264,12 +264,13 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 .y-shared { background: var(--y-teal); color: var(--y-teal-ink); }
 .y-shared .y-lede, .y-shared .y-small { color: var(--y-teal-ink-2); }
 .y-shared-head { display: grid; gap: 1.25rem; }
-.y-tabs { position: relative; display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid var(--y-teal-line); margin-top: 2.5rem; padding-right: 3rem; }
+.y-tabs { position: relative; border-bottom: 1px solid var(--y-teal-line); margin-top: 2.5rem; padding-right: 3rem; }
+.y-tablist { display: flex; gap: 1rem; align-items: center; }
 .y-tab {
   position: relative; padding: 0.875rem 0; min-height: 3rem;
   font-weight: 650; font-size: 0.9375rem; color: var(--y-teal-ink-2); white-space: nowrap;
 }
-@media (min-width: 400px) { .y-tabs { gap: 1.5rem; } .y-tab { font-size: 1.0625rem; } }
+@media (min-width: 400px) { .y-tablist { gap: 1.5rem; } .y-tab { font-size: 1.0625rem; } }
 .y-tab[aria-selected="true"] { color: #fff; }
 .y-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px; background: #fff; }
 .y-tabs-pause {

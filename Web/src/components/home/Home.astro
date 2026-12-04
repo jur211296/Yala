@@ -114,10 +114,12 @@ const faqLd = {
       </div>
 
       <div data-tabs>
-        <div class="y-tabs" role="tablist" aria-label={t.shared.modesLabel}>
-          <button type="button" role="tab" class="y-tab" id="tab-persona" aria-controls="panel-persona" aria-selected="true">{t.shared.person.tab}</button>
-          <button type="button" role="tab" class="y-tab" id="tab-boleta" aria-controls="panel-boleta" aria-selected="false" tabindex="-1">{t.shared.bill.tab}</button>
-          <button type="button" role="tab" class="y-tab" id="tab-grupo" aria-controls="panel-grupo" aria-selected="false" tabindex="-1">{t.shared.group.tab}</button>
+        <div class="y-tabs">
+          <div class="y-tablist" role="tablist" aria-label={t.shared.modesLabel}>
+            <button type="button" role="tab" class="y-tab" id="tab-persona" aria-controls="panel-persona" aria-selected="true">{t.shared.person.tab}</button>
+            <button type="button" role="tab" class="y-tab" id="tab-boleta" aria-controls="panel-boleta" aria-selected="false" tabindex="-1">{t.shared.bill.tab}</button>
+            <button type="button" role="tab" class="y-tab" id="tab-grupo" aria-controls="panel-grupo" aria-selected="false" tabindex="-1">{t.shared.group.tab}</button>
+          </div>
           <button type="button" class="y-tabs-pause" data-tabs-pause aria-pressed="false" data-pause={t.shared.pause} data-play={t.shared.play} aria-label={t.shared.pause}>
             <svg class="y-ico-pause" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
             <svg class="y-ico-play" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l11-6.5a1 1 0 0 0 0-1.72l-11-6.5A1 1 0 0 0 8 5.5z"/></svg>
@@ -151,7 +153,7 @@ const faqLd = {
               <div class="y-bill-sum" aria-live="polite">
                 {bill.people.map((name, i) => (
                   <div class={i === 0 ? '' : 'is-owe'}>
-                    <span>{i === 0 ? `${name}, ${bill.payer}` : `${name} ${bill.owes} ${bill.people[0]}`}</span>
+                    <span>{i === 0 ? bill.you : `${name} ${bill.owes}`}</span>
                     <span class="y-num" data-share={i}></span>
                   </div>
                 ))}
