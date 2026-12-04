@@ -2029,6 +2029,7 @@
 "inbox.createAnyway" = "Salva comunque";
 "inbox.bulkDuplicates.skipped" = "Non salvati, possibile duplicato: %d";
 "inbox.saveLater" = "Lascia per dopo";
+"inbox.planned.linkExisting" = "L’ho già registrato: scegli il movimento";
 "inbox.deleteTitle" = "Elimina bozza";
 "inbox.deleteMessage" = "Questa azione non può essere annullata.";
 "inbox.reject" = "Scarta";

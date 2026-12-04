@@ -19,6 +19,9 @@ export type YalaErrorType =
   /// Kill-switch de Grupos: `GROUPS_BACKEND_ROLLOUT_PERCENT = 0` ⇒ 403 en las 4 rutas de `/groups/*`.
   /// Apagado DELIBERADO, jamás transitorio — el cliente NO debe reintentarlo (ver `groups/killSwitch.ts`).
   | "yala_groups_disabled"
+  /// Capa de IA liviana de la Bandeja apagada (`BANDEJA_IA` distinto de "on"): 403 sin cuota ni modelo. Apagado
+  /// deliberado: el cliente no reintenta, sigue con las reglas.
+  | "yala_feature_off"
   | "yala_bad_request"
   | "yala_bad_input"
   | "yala_account_reverting"

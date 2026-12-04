@@ -71,6 +71,7 @@ const reading = (over: Partial<Record<string, unknown>> = {}): ReadOutcome => ({
     amount: 45.9,
     currency: "PEN",
     merchant: "TAMBO SAN ISIDRO",
+    merchantName: "Tambo",
     date: "2026-11-04",
     bank: "BCP",
     accountLast4: "4321",
@@ -169,6 +170,7 @@ describe("la lectura con IA", () => {
       amount: null,
       currency: null,
       merchant: null,
+      merchantName: null,
       date: null,
       bank: "BCP",
       accountLast4: null,
@@ -179,6 +181,13 @@ describe("la lectura con IA", () => {
       accountConfidence: 0,
     });
     expect(parseReading("no es json")).toBeNull();
+    // El nombre limpio (2.3.1): se toma si hay comercio, recortado a 40; sin comercio, null aunque el modelo lo dé.
+    const clean = parseReading(JSON.stringify({ is_transaction: true, merchant: "APPLE.COM/BILL", merchant_name: " Apple " }));
+    expect(clean?.merchantName).toBe("Apple");
+    const orphan = parseReading(JSON.stringify({ is_transaction: true, merchant: null, merchant_name: "Apple" }));
+    expect(orphan?.merchantName).toBeNull();
+    const long = parseReading(JSON.stringify({ is_transaction: true, merchant: "X", merchant_name: "A".repeat(90) }));
+    expect(long?.merchantName).toHaveLength(40);
     expect(parseReading(JSON.stringify({ kind: "expense" }))).toBeNull();
   });
 });
@@ -214,6 +223,7 @@ describe("la entrada de Email Routing", () => {
       amount: 45.9,
       currency: "PEN",
       merchant: "TAMBO SAN ISIDRO",
+      merchant_name: "Tambo",
       date: "2026-11-04",
       bank: "BCP",
       account_last4: "4321",

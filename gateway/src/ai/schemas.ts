@@ -104,9 +104,33 @@ export const RECEIPT_SPLIT_SCHEMA = {
   },
 } as const;
 
+/**
+ * `BandejaIARespuesta` de la app (capa de IA liviana de la Bandeja, 2.3.1, `inbox.enrich`). Todos obligatorios y
+ * nullables: el nombre limpio del comercio, la subcategoría y la cuenta copiadas de las listas de la persona, y el id
+ * de la candidata (un planificado cercano, «p1»…) que es este mismo pago, cada uno con su confianza.
+ */
+export const INBOX_ENRICH_SCHEMA = {
+  name: "inbox_enrich",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["merchant_name", "subcategory", "subcategory_confidence", "account", "account_confidence", "match", "match_confidence"],
+    properties: {
+      merchant_name: { type: ["string", "null"] },
+      subcategory: { type: ["string", "null"] },
+      subcategory_confidence: { type: "number" },
+      account: { type: ["string", "null"] },
+      account_confidence: { type: "number" },
+      match: { type: ["string", "null"] },
+      match_confidence: { type: "number" },
+    },
+  },
+} as const;
+
 export const CHAT_AND_NOTE_SCHEMAS = {
   "text.parse": TEXT_PARSE_SCHEMA,
   "chat.rewrite": CHAT_REWRITE_SCHEMA,
   "receipt.photo": RECEIPT_SPLIT_SCHEMA,
   "receipt.voice": RECEIPT_SPLIT_SCHEMA,
+  "inbox.enrich": INBOX_ENRICH_SCHEMA,
 } as const;

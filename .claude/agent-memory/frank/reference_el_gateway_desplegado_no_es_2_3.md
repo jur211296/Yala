@@ -22,4 +22,9 @@ con el `oauth_token` de `~/.wrangler/config/default.toml` (el de `~/Library/Pref
 son lo único que difiere. Staging y producción pueden correr el mismo script. Producción aún sin Grupos v4 (falta
 `split_groups.is_person`): un 2.3 entero lo para `check-groups-columns-applied.mjs`.
 
+**Desde el 3-dic lo hace un script:** `gateway/verificacion-produccion/comparar.py --env production --env staging --ref <commit>`
+(procedimiento en `gateway/RUNBOOK.md`). Una versión anterior sale con `--version <uuid>` (API nueva de Workers,
+`?include=modules`); `deployments list` solo enseña 10. Medido ese día: los dos entornos = `acc384c18` (2.3) y el
+parche de «cuenta sola» ya estaba en 2.3: la «base armada» del 28-nov ya no es lo vivo. Re-mide antes de fiarte.
+
 **Por qué:** el mensaje del despliegue es la única fuente de qué está vivo. Relacionado: [[verificar-prod-del-gateway-con-token-acunado]].

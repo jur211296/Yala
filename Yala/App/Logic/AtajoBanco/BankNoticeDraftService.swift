@@ -54,6 +54,8 @@ enum BankNoticeDraftService {
         var arrivals: [InboxArrivalJoin.Arrival] = []
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
+        // Capa de IA liviana de la Bandeja (2.3.1): el aviso pasa por la IA tras guardar, si está encendida.
+        var bandeja: [BandejaIAServicio.Pendiente] = []
 
         for (key, entry) in pending {
             guard let draft = makeDraft(for: entry, accounts: realAccounts, context: context) else {
@@ -66,6 +68,11 @@ enum BankNoticeDraftService {
             if case .movement(let movement, _) = entry.reading {
                 arrivals.append(InboxArrivalJoin.Arrival(
                     draft: draft, currencyCode: movement.currencyCode, last4: movement.cardLast4))
+                if let comercio = movement.counterparty?.trimmingCharacters(in: .whitespacesAndNewlines), !comercio.isEmpty {
+                    bandeja.append(BandejaIAServicio.Pendiente(
+                        draft: draft, via: .avisoBanco, comercio: comercio, divisa: movement.currencyCode,
+                        medioDePago: medioDePago(bank: entry.bank, last4: movement.cardLast4)))
+                }
             }
         }
 
@@ -91,7 +98,14 @@ enum BankNoticeDraftService {
             return 0
         }
         BankNoticePendingStore.remove(keys: materializedKeys, defaults: pendingStoreDefaults)
+        BandejaIAServicio.lanzar(bandeja.filter { !joined.isAbsorbed($0.draft) }, context: context)
         return createdDrafts.count
+    }
+
+    /// Lo que el aviso dice de con qué se pagó, para la IA: el banco y los últimos 4 («BCP ****4321»). `nil` sin nada.
+    nonisolated static func medioDePago(bank: BankNoticeBank?, last4: String?) -> String? {
+        let parts = [bank.flatMap { $0 == .other ? nil : $0.brandName }, last4.map { "****\($0)" }].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
     /// El borrador de un aviso, o `nil` si no deja ninguno (no era un movimiento).

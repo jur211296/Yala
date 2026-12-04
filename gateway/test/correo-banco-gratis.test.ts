@@ -72,6 +72,7 @@ const read = vi.fn(async (_text: string, _env: Env, _today: string, context: Mai
     amount: 45.9,
     currency: "PEN",
     merchant: "TAMBO SAN ISIDRO",
+    merchantName: "Tambo",
     date: "2026-11-28",
     bank: "BCP",
     accountLast4: "4321",

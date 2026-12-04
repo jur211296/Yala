@@ -36,7 +36,7 @@ extension L10n {
             "gmail.add.title", "gmail.add.detail", "gmail.confirm.title", "gmail.confirm.waiting", "gmail.confirm.code", "gmail.confirm.link",
             "gmail.filter.title", "gmail.filter.detail",
             "gmail.account.label", "gmail.account.placeholder", "gmail.account.hint", "gmail.confirm.alreadyDone",
-            "gmail.confirm.working",
+            "gmail.confirm.working", "gmail.forwardsEverything",
             "rule.title", "outlook.rule.detail", "icloud.rule.detail",
             "wait.title", "wait.detail", "stepGuide.reopen", "stepGuide.reopenHint",
         ]
@@ -64,6 +64,9 @@ extension L10n {
             static var confirmAlreadyDone: String { string("gmail.confirm.alreadyDone") }
             /// El paso 3 cuando ya llegan correos reenviados después de la confirmación.
             static var confirmWorking: String { string("gmail.confirm.working") }
+            /// El aviso del paso 2: con «Reenviar una copia del correo entrante», Gmail manda TODO el correo, no solo el del
+            /// banco (card «Reenvío desde Gmail», 2.3.1).
+            static var forwardsEverything: String { string("gmail.forwardsEverything") }
         }
 
         static var ruleTitle: String { string("rule.title") }
