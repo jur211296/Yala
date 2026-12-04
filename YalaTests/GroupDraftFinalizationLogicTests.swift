@@ -162,30 +162,6 @@ struct GroupDraftFinalizationLogicTests {
         ) == .throwAndRetireOnClose)
     }
 
-    // MARK: - shouldFillPreservedSubcategory
-
-    @Test
-    func fillSubcategory_nilAndResolved_true() {
-        // TX creada sin clasificar + el gasto ahora resuelve una subcat → rellenar
-        // (refleja el chip de subcategoría elegido al editar el gasto).
-        #expect(GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-            currentSubcatIsNil: true, resolvedSubcatAvailable: true
-        ) == true)
-    }
-
-    @Test
-    func fillSubcategory_alreadyClassified_false() {
-        // La TX ya tiene subcat puesta → NO pisar (contrato preserve respeta lo manual).
-        #expect(GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-            currentSubcatIsNil: false, resolvedSubcatAvailable: true
-        ) == false)
-    }
-
-    @Test
-    func fillSubcategory_noResolvedMatch_false() {
-        // El gasto sigue sin subcat resuelta (auto-match falló) → nada que rellenar.
-        #expect(GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-            currentSubcatIsNil: true, resolvedSubcatAvailable: false
-        ) == false)
-    }
+    // `shouldFillPreservedSubcategory` se retiró el 2026-12-04: la categoría de tu registro la decide ahora
+    // `GroupBridgeChosenCategoryLogic` (sus casos viven en `CompartidoCategoriaElegidaReglaTests`).
 }

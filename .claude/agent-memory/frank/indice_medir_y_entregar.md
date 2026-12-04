@@ -118,7 +118,7 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Sonda numérica sin commitear](reference_sonda_numerica_sin_commitear.md) — test temporal con «SONDA|»; su DerivedData pesa 8 GB: bórralo con osascript.
 - [build-for-testing genérico duplica el disco](feedback_build_for_testing_generico_duplica_el_disco.md) — compila x86_64 también: usa el id del simulador; df antes de un simulador temporal.
 - [Banco con YAML: el CI tiene PyYAML](reference_banco_yaml_en_ci_tiene_pyyaml.md) — en la Mac cae a Ruby y pasa; prueba el camino PyYAML con un venv.
-- [Desatascar PRs en serie: TICKETS.md fuera](feedback_desatascar_prs_en_serie_saca_el_indice.md) — índice como en 2.3 y filas al final; el índice de QA por área.
+- [Desatascar PRs en serie](feedback_desatascar_prs_en_serie_saca_el_indice.md) — GitHub sin los drivers de índices: fusiona la base; un solo runner xcode-27, empuja seguidos.
 - [No cerrar hasta ver el PR dentro](feedback_no_cerrar_hasta_ver_el_pr_dentro.md) — 19-nov: auto-merge armado no basta; esperar MERGED y arreglar lo que choque.
 - [Capturas por XCUITest ensucian el App Group](feedback_capturas_por_xcuitest_ensucian_el_app_group.md) — 2 rojos de lastUsedAccountID en la suite; borra la clave o corre unit antes.
 - [El título de Sentry no es la pantalla](feedback_el_titulo_de_sentry_no_es_la_pantalla.md) — 20-nov: lee la pila del evento antes de aceptar el área; el enlazador fusiona funciones gemelas.
@@ -174,3 +174,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Gate con base 2.3.1](feedback_gate_con_base_2_3_1.md) — selectores del revisor y de interfaz: `--base origin/2.3.1` o meten PR ajenos.
 - [Simulador apagado parece cuelgue](feedback_simulador_apagado_parece_cuelgue.md) — «Wait for app to idle» 3 min + reinicio del runner: mira `simctl list` antes de muestrear la app.
 - [Selector mudo con fechas: revisor igual](feedback_selector_mudo_con_fechas_corre_revisor_igual.md) — 3-dic: exit 3 en ocurrencias; el revisor a mano cazó 3 bordes, uno de mi propio arreglo.
+- [Tras el mutante se recompila](feedback_tras_el_mutante_se_recompila.md) — `test-without-building` tras restaurar un mutante corre el binario mutado.
