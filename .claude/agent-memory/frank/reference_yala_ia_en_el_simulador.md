@@ -3,6 +3,8 @@ name: yala-ia-en-el-simulador
 description: Yala IA en el simulador: sin servidor; estados con -uitest-chat-*, sin red con -uitest-network-offline; el modelo de Apple sale LISTO
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Yala IA en el simulador"
 ---
 
 Medido el 2026-10-15 (lote 14 de la auditoría UX, iPhone 17 Pro iOS 27.0, Yala Dev): el chat real responde «Yala IA no

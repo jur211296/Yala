@@ -3,6 +3,8 @@ name: reference-tema-claro-de-yala-en-el-simulador
 description: Para capturar Yala en tema claro, `simctl ui appearance light` no basta; se lanza con `-userTheme 1` (AppTheme.light).
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Tema claro de Yala en el simulador"
 ---
 
 El tema de Yala no sigue la apariencia del simulador: lo guarda la app en `userTheme` (`ThemeManager`,

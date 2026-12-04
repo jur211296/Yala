@@ -3,6 +3,8 @@ name: feedback-cola-de-ci-se-ordena-no-se-espera
 description: Ante una cola de CI larga, Jürgen quiere saber si cada corrida hace falta y cuánto cuesta ordenarla; aprobó cancelar lo que se iba a tirar y quitar el tope
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "La cola de CI se ordena, no se espera"
 ---
 
 Una cola de CI larga no se espera sin más: se mide qué corridas hacen falta y se propone ordenarla. El 2026-12-04, con

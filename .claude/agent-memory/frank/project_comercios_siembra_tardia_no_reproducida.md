@@ -3,6 +3,8 @@ name: comercios-siembra-tardia-no-reproducida
 description: «Comercios en común» con Aportar apagado — la siembra tardía de handleBecameActive no se reprodujo en la Max (29-nov-2026); el arreglo no depende de esa causa.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Comercios: siembra tardía no reproducida"
 ---
 
 La siembra de prueba de «Comercios en común» llegó tarde en un gate de la Mini (29-nov-2026) y dejó «Aportar» apagado

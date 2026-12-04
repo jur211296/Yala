@@ -3,6 +3,8 @@ name: review-adversarial-caza-lo-mio
 description: La review adversarial no es para auditar código ajeno: en el ticket del invitado (2026-09-05) cazó cuatro defectos que introducía MI cambio, incluido el propio defecto del ticket colado por la puerta de atrás. Cómo montarla para que sirva.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La review adversarial caza lo MÍO"
 ---
 
 **La review adversarial se corre sobre lo que acabo de escribir yo, y esperando que encuentre algo.** No

@@ -3,6 +3,8 @@ name: feedback-sentry-dev-cuadra-con-las-sesiones
 description: Un issue de Sentry del entorno development en simulador se cuadra por minuto con las sesiones de esa hora antes de buscar el bug en la app
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Sentry dev: cuadra con las sesiones"
 ---
 
 Antes de buscar en la app un issue `environment: development` con `build_type: simulator`, cruza sus marcas de tiempo

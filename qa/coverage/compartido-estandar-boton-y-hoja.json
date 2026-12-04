@@ -1,0 +1,14 @@
+{
+  "area": "compartido-estandar-boton-y-hoja",
+  "codeGlobs": [
+    "Yala/App/Views/Compartido/AccesoCompartido/**",
+    "Yala/App/Logic/Compartido/AccesoCompartido/**",
+    "Yala/App/Views/Groups/GroupPickerSheet.swift",
+    "Yala/App/Views/Shared/FABStackView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CompartidoEstandarUITests + unit:YalaTests/CompartidoEstandar/AccesoCompartidoLogicTests | 2026-11-29 (Compartido estándar): un solo botón «Compartido» arriba de la descripción en Nuevo registro, Editar gasto, Bandeja, Esto leí (Foto y Voz) y el gasto dentro de Compartido («Yo» sin elección; avatar y nombre con ella) que abre la hoja «Grupo | Persona» con bolitas por actividad reciente; elegir lleva al formulario compartido con lo escrito (medido en XCUITest: el monto viaja). El menú del + ya no ofrece «Grupo». | 2026-12-02 (encargo «fluidez del Panel y del scroll», variante B aprobada por Jürgen): un solo «+» índigo sólido (`BotonMas`, sin cristal; sombra en el relleno) en Panel, Estadísticas y Registros: un toque abre la hoja Manual/Voz/Imagen/Yala IA, mantenerlo abre un abanico de un cuarto de círculo y soltar elige la opción más cercana; en Free, Voz/Imagen/Yala IA al 50 % con candado. Grupos: el mismo «+» con la hoja «Nuevo gasto del grupo» (Gasto primero; «Nuevo grupo» solo en la barra). Presupuestos y Pagos sin flotante: vuelve su fila de botones bajo el hero. Hueco final del scroll = `compactFabClearance` (71). unit:YalaTests/BotonMas/BotonMasTests, YalaTests/FluidezPanelScroll/FluidezVarianteBTests, FabStackClearanceTests, RenderScrollCableadoTests, TabImplicitAnimationsWiringTests, GroupReceiptSplitHomeTests; xcuitest:YalaUITests/Flows/StatisticsHeroLikePanelUITests, SmartRefinementFabUITests, GroupReceiptSplitUITests, YalaAILote14UITests, UXAudit22Lote08UITests.",
+  "owner": "frank",
+  "lastVerified": "2026-12-02"
+}

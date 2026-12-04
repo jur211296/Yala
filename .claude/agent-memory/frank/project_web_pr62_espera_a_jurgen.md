@@ -3,6 +3,8 @@ name: web-pr62-espera-a-jurgen
 description: Revisión + rediseño de la web (PR #62, MERGEADO el 2026-09-04) — qué decidió Jürgen, y las dos decisiones suyas que siguen abiertas (legal de Grupos, autoalojar fuentes)
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "web-pr62-espera-a-jurgen"
 ---
 
 **El PR #62 ya está MERGEADO** (2026-09-04 15:43; `yala-app.pe` sirve la web nueva). Lo que queda vivo

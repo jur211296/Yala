@@ -3,6 +3,8 @@ name: foto-compartida-espera-decision
 description: La foto compartida que «no arranca» (10-oct) — arreglado el frío (PR #441); lo que puede quedar del reporte depende de la decisión B de Jürgen
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Foto compartida: espera la decisión B"
 ---
 
 El 10-oct (PR #441) se arregló lo único que caía en simulador: con la app cerrada el enlace decidía Pro/consentimiento

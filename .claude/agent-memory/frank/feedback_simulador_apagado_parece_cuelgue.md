@@ -3,6 +3,8 @@ name: simulador-apagado-parece-cuelgue
 description: Un XCUITest que se queda en «Wait for app to idle» ~3 min y reinicia el runner puede ser el simulador apagado, no la app colgada; mirar `simctl list` antes de muestrear.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Simulador apagado parece cuelgue"
 ---
 
 3-dic (lote L09): un XCUITest nuevo se quedó en «Wait for com.jurgenschmidt.yala.dev to idle» ~3,5 min tras tocar la

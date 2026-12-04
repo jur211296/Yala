@@ -3,6 +3,8 @@ name: el-tablero-antes-que-el-bug
 description: Jürgen elige sanear el tablero antes que atacar un bug de producción, y quiere el bloque entero en un commit, no troceado
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El tablero antes que el bug"
 ---
 
 Ofrecí cuatro arranques —tres defectos vivos y «limpiar los ocho tickets fantasma»— y eligió

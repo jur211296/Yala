@@ -3,6 +3,8 @@ name: lote-de-decisiones-puede-estar-ya-incorporado
 description: el lote «Decisiones de Jürgen pendientes» que trae el encargo puede estar ya en la rama de otra sesión sin mergear; incorporarlo otra vez lo duplica
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Lote de decisiones ya incorporado por otra sesión"
 ---
 
 Antes de incorporar el lote de decisiones que pega `lanzar-sesion` al final del encargo, busca si otra sesión ya lo

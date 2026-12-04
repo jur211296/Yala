@@ -3,6 +3,8 @@ name: grupos-despierta-al-volver-a-la-app
 description: PR #179 — volver a Yala corta el backoff del loop de Grupos; deja un ticket nuevo del piggyback con el motor personal parado y un mutante declarado sin test.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "grupos-despierta-al-volver-a-la-app"
 ---
 
 **PR #179 (2026-09-16): volver a primer plano despierta el loop de Grupos en vez de dejarle el backoff

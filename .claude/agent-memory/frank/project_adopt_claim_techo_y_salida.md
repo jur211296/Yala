@@ -3,6 +3,8 @@ name: adopt-claim-techo-y-salida
 description: 2026-09-23 — el claim del adopt (22 %) recibió techo, «Cancelar» y salida a la tarjeta de adopt atada a la cuenta; qué quedó esperando
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "adopt-claim-techo-y-salida"
 ---
 
 `adopt-claim-stays-parked-with-no-ceiling` se entregó el 2026-09-23 en sesión autónoma; el ticket queda en `qa` con guion

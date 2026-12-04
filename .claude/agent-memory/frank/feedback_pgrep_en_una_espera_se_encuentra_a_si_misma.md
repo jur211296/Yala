@@ -3,6 +3,8 @@ name: pgrep-en-una-espera-se-encuentra-a-si-misma
 description: Un `until ! pgrep -f "patrón"` lanzado en segundo plano casa con su propia línea de comando y no termina nunca.
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "pgrep en una espera se encuentra a sí misma"
 ---
 
 Una espera `until ! pgrep -f "build-for-testing.*dd-despues"; do sleep 3; done` en segundo plano no acaba: el `zsh -c`

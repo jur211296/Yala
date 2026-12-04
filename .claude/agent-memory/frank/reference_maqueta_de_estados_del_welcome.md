@@ -3,6 +3,8 @@ name: maqueta-de-estados-del-welcome
 description: Cómo pintar en el simulador los estados del Welcome que dependen de iCloud, Apple/Google o el backend (restaurar, entrar en la nube, aviso tardío) sin que el cover se caiga
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Maqueta de estados del Welcome"
 ---
 
 Receta medida el 2026-10-14 (auditoría UX 2.2, lote 6; parche en

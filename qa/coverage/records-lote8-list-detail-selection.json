@@ -1,0 +1,18 @@
+{
+  "area": "records-lote8-list-detail-selection",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsLote8Logic.swift",
+    "Yala/App/Views/Records/Components/GroupNameCatalogProvider.swift",
+    "Yala/App/Views/Records/Components/RecordSubcategoryChangeSheet.swift",
+    "Yala/App/Views/Records/Components/RecordsSelectionBar.swift",
+    "Yala/App/Views/Records/Components/RecordRowContextMenu.swift",
+    "Yala/App/Views/Shared/TabBarArrivesExpandedModifier.swift",
+    "Yala/App/Views/More/MoreView.swift",
+    "Yala/Utils/L10n+UXAudit22Lote8.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/RecordsLote8UITests | 2026-10-17 (auditoría UX 2.2, lote 8: L8-1 Registros junto a Panel en Más, L8-4 Duplicar/Eliminar al pie del detalle, L8-7 una alerta que nombra el registro en detalle/menú/selección/editor, L8-8 «Duplicar registro», L8-9 «Cambiar subcategoría» con la actual marcada y Deshacer, L8-12 «Seleccionar» a la vista + ayuda + barra con texto). Lógica pura: unit:YalaTests/UXAudit22Lote8Tests (fila L8-3, «Pagaste/Tu parte/Te deben» L8-5, nombre en la pregunta, aviso con necesidad, cableado del editor L8-6). L8-2 (la barra llega desplegada) y L8-5 en pantalla se midieron en el simulador. | 2026-10-25 (lote 12.3, card cvlu): la etiqueta de VoiceOver de la fila lee el importe en la divisa del registro; unit:YalaTests/RecordRowAccessibilityCurrencyTests con un gasto en dongs y otro en dólares. | 2026-10-26 (tests rojos 2.2): L8-9 se busca por «Cambiar categoría», el título de la hoja desde el lote decidido 2.2 · 02; el borrado se comprueba por la etiqueta del registro (desde 82264815a). RecordsLote8UITests entera verde 3/3. | 2026-11-02 (fluidez C4, card 86b1): borrar vibra warning() al CONFIRMAR (menú, lote y detalle), no al tocar la papelera que abre la pregunta. unit:YalaTests/FluidezHapticosWiringTests. | 2026-11-11 (decisiones 18 y 75 de la revisión 2.3, E1 + E2): borrar lo elegido espera con «Deshacer» (borrado diferido en lote, un guardado al vencer) y editar en lote guarda la foto del antes y ofrece «Deshacer»; «Seleccionar los N», «Seleccionar día», recuentos con separador de miles, pregunta con fechas e importe, «Ahora:» en vez de «Hoy:». unit:YalaTests/RecordsBulkUndo23Tests (incluye la medida con 3.000 registros) + YalaTests/RecordsBulkUndo23TextosTests; xcuitest:YalaUITests/RecordsBulkUndo23UITests. | 2026-11-12 (merge de 2.3 en el lote): con la cabecera del día de la decisión 17, «Seleccionar día» ocupa el sitio del gasto del día mientras se elige (Jürgen); la medida de 3.000 registros compara el deshacer con el lote de la misma corrida. xcuitest:YalaUITests/RecordsBulkUndo23UITests + RecordsMonthJump23UITests verdes.",
+  "owner": "",
+  "lastVerified": "2026-11-12"
+}

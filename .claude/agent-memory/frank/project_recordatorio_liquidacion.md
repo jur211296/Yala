@@ -3,6 +3,8 @@ name: recordatorio-liquidacion-cerrado-en-codigo
 description: El nudge de deuda de grupo está en 2.1 (PR #89) desde el 2026-09-07. Falta device-QA y una decisión de Jürgen sobre descubribilidad; y queda escrito por qué NO se respeta simplifyDebts, que es lo que más se va a querer «arreglar» sin leer.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "recordatorio-liquidacion-cerrado-en-codigo"
 ---
 
 **Estado: en `2.1` (PR #89, mergeado el 2026-09-07). El ticket está en `qa/`.**

@@ -3,6 +3,8 @@ name: iphone-ocupado-avanza-y-prueba-despues
 description: Si otra sesión usa el iPhone 14, se avanza con código, tests y simulador; la prueba de punta a punta va al iPhone cuando quede libre, y nada se declara completo sin ella
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "iPhone ocupado: avanza y prueba después"
 ---
 
 Con el iPhone 14 ocupado por la sesión de la otra máquina, Jürgen eligió (14-nov, lote de entrar y bienvenida):

@@ -3,6 +3,8 @@ name: rerun-no-recoge-el-arreglo-de-la-base
 description: gh run rerun de un PR reusa su commit de merge original; un arreglo de CI mergeado en la base después no le llega
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El rerun no recoge el arreglo de la base"
 ---
 
 Un `gh run rerun --failed` sobre un `pull_request` corre el MISMO `refs/pull/N/merge` del evento

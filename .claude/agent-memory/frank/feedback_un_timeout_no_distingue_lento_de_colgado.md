@@ -3,6 +3,8 @@ name: un-timeout-no-distingue-lento-de-colgado
 description: Duraciones clavadas en el límite del timeout parecen la firma de un cuelgue y son solo el timeout cortando — súbelo antes de escribir la hipótesis. Refutó un ticket entero el 2026-09-10.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un timeout no distingue lento de colgado"
 ---
 
 **Un test que falla por timeout con duraciones clavadas en el límite (5010 / 5012 / 5010 ms) NO prueba

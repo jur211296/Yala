@@ -3,6 +3,8 @@ name: reference-skills-pulido-ui
 description: Dos skills globales de pulido de UI (better-ui, emil-design-eng) instaladas el 2026-09-15; son de web, pero sus reglas de radio, pulsación y cuándo animar valen en SwiftUI
 metadata:
   type: reference
+  indice: entorno
+  titulo: "reference-skills-pulido-ui"
 ---
 
 Desde el 2026-09-15 hay dos skills globales que Jürgen mandó: **`better-ui`** y

@@ -3,6 +3,8 @@ name: una-frase-de-alcance-se-cuenta-por-llamadores
 description: «Solo le llega en carrera», «le llega poco» — una frase de alcance se mide enumerando TODOS los llamadores del cliente, no leyendo el camino principal; el 15-sep dos lentes la tumbaron por dos vías que no miré
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una frase de alcance se cuenta por llamadores"
 ---
 
 **Antes de escribir que un caso «solo llega» por un sitio, cuenta los llamadores del cliente que lo produce.** Leer el

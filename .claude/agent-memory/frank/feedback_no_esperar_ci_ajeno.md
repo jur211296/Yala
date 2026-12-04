@@ -3,6 +3,8 @@ name: no-esperar-ci-ajeno
 description: No esperar al CI de un PR anterior (aunque el encargo lo diga): seguir sobre lo que hay y rebasar una vez antes de abrir el PR propio
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "No esperes el CI ajeno"
 ---
 
 No se espera al CI de ningún PR ajeno, ni siquiera «justo antes del gate». Se trabaja sobre el `origin/2.1` que haya,

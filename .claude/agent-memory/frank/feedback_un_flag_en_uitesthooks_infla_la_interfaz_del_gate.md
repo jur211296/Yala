@@ -3,6 +3,8 @@ name: un-flag-en-uitesthooks-infla-la-interfaz-del-gate
 description: Añadir un flag de semilla a UITestHooks hace que interfaz-de-lo-tocado elija ~9 clases ajenas y deje fuera por el techo las del área de verdad; se cambia la lista a mano y se dice.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un flag en UITestHooks infla la interfaz del gate"
 ---
 
 Tocar `Yala/App/UITestHooks.swift` (aunque solo sea un `-uitest-…` nuevo) hace que `qa/scripts/interfaz-de-lo-tocado.py`

@@ -3,6 +3,8 @@ name: el-consumidor-lee-una-copia
 description: Actualicé el `@State` fuente y el lector siguió con el valor viejo — lo recibe por VALOR, no por binding, y sin suspensión de por medio nadie re-evalúa el body. Mi source-scan lo daba por cerrado.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El consumidor lee una COPIA"
 ---
 
 **Antes de «arreglar» algo escribiendo en una fuente de estado, comprueba cómo la RECIBE quien la lee.**

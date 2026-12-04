@@ -3,6 +3,8 @@ name: qa-fisico-datos-dev-no-preguntes
 description: En el QA del iPhone de pruebas con Yala Dev, los datos son de entorno dev: borrar/vaciar lo decides tú; solo se le contacta para lo urgente o lo que exige su mano.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "QA físico: datos dev, no preguntes"
 ---
 
 En el iPhone 14 de pruebas y Yala Dev (staging), los datos le dan igual: «Continuar y borrar», vaciar,

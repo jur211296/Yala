@@ -3,6 +3,8 @@ name: borrar-un-test-por-tramo-se-lleva-vecinos
 description: Borrar un test caduco recortando un TRAMO entre dos anclas se lleva por delante a sus vecinos, y la suite sigue verde — el único que lo nota es el mutante que aquel test cazaba.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Borrar un test por TRAMO se lleva vecinos"
 ---
 
 Cuando un rediseño deja un test sin sentido, lo quito recortando **desde un ancla hasta la siguiente**.

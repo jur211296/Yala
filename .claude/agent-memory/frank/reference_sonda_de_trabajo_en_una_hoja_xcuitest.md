@@ -3,6 +3,8 @@ name: reference-sonda-de-trabajo-en-una-hoja-xcuitest
 description: Cómo medir en XCUITest cuánto trabaja una pantalla dentro de una hoja (repartos, filas) sin que la medición toque nada, y tres trampas de conducir esa hoja
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Sonda de trabajo en una hoja (XCUITest)"
 ---
 
 Medido el 2026-11-29 en «Revisa el reparto» de Dividir una boleta (encargo «Personalizado y voz»).

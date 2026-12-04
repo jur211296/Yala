@@ -3,6 +3,8 @@ name: mi-arreglo-deja-el-mecanismo-sin-productor
 description: Quitar el último productor de un mecanismo lo deja vivo pero inalcanzable — y el docblock que escribo sobre el cambio miente si no mido a dónde llega de verdad el outcome nuevo. Y una salida que vuelve al origen tiene que devolver lo que la arista de entrada tiró (2026-09-16: el único productor de `complete`).
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Mi arreglo deja el mecanismo sin productor"
 ---
 
 Cuando un arreglo **reclasifica un outcome**, hay que medir dos cosas que no son obvias y que no salen

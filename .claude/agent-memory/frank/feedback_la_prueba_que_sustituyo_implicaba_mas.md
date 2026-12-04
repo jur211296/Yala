@@ -3,6 +3,8 @@ name: la-prueba-que-sustituyo-implicaba-mas
 description: Al aceptar una prueba ALTERNATIVA a otra, enumera lo que la vieja garantizaba DE HECHO por su orden o su momento, no solo lo que afirmaba — el marcador implicaba «llegaron las identidades».
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La prueba que sustituyo implicaba más"
 ---
 
 **Una prueba que sustituye a otra tiene que cubrir también lo que la vieja garantizaba sin decirlo.**

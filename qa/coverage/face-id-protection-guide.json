@@ -1,0 +1,24 @@
+{
+  "area": "face-id-protection-guide",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/FaceIDProtectionGuideView.swift",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/App/Views/Shared/ProfileToolbarButton.swift",
+    "Yala/App/ContentView.swift",
+    "Yala/App/Tips/ProTourManager.swift",
+    "Yala/App/Views/Favorites/FavoritesListView.swift",
+    "Yala/App/Views/Groups/GroupsContainerView.swift",
+    "Yala/App/Views/More/MoreView.swift",
+    "Yala/App/Views/Panel/PanelSheetsModifier.swift",
+    "Yala/App/Views/Planning/PlanningView.swift",
+    "Yala/App/Views/Profile/YalaAccountView.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift",
+    "Yala/App/Views/Reports/FinancialReportView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "2026-10-21 (L15-10): sin «Listo» hasta el último paso, «Te faltan N pasos · tu avance se guarda» y el avance guardado por guía. xcuitest:YalaUITests/StepGuideUITests#test_faceIDGuide_keepsItsProgress_whenLeftHalfway. | manual + unit:YalaTests/BiometricKeychainCleanupTests (idempotencia cleanup + delete de keys) + xcuitest:YalaUITests/SecurityFaceIDGuideUITests (fila Seguridad → FaceIDProtectionGuideView) + 2026-10-02 (`step-flows-should-match-the-sep15-reference`): la guía es una guía por pasos (`YalaStepGuide`) — xcuitest:YalaUITests/StepGuideUITests#test_faceIDGuide_doneAdvancesTheOnlyActiveStep («Hecho» avanza el único paso accionable y «Listo» vuelve a Ajustes).",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

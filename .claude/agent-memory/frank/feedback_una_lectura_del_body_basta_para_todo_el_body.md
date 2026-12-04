@@ -3,6 +3,8 @@ name: una-lectura-del-body-basta-para-todo-el-body
 description: En SwiftUI la dependencia es del body entero: quitar una de dos lecturas de un @State no mata el mutante si la otra sigue en el mismo body
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una lectura del body basta para todo el body"
 ---
 
 Para mutar un repintado por dependencia (`let _ = sessionRevision`), quita **todas** las lecturas que caen en el mismo

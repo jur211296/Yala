@@ -3,6 +3,8 @@ name: fundir-una-entrada-nueva-hereda-sus-excepciones
 description: Meter una señal nueva con un `||` en el parámetro de una puerta le regala los atajos de la vieja; la marca del claim se saltaba la red de «Empezar desde cero» igual que el sello.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Fundir una entrada nueva hereda sus excepciones"
 ---
 
 Cuando una señal nueva debe relajar una puerta «igual que» otra que ya existe, **no la fundas en el parámetro de la

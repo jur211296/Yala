@@ -3,6 +3,8 @@ name: fx-pnl-card
 description: La tarjeta de ganancia/pérdida cambiaria del Panel (PR #92, 7-sep). Qué falta, y por qué el cálculo es FIFO y no un promedio — con los dos escenarios que invertían el signo.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "fx-pnl-card"
 ---
 
 **La tarjeta de ganancia/pérdida por tipo de cambio está en código y mergeada** (PR #92, 2026-09-07).

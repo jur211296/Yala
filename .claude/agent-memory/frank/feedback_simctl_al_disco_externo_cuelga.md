@@ -3,6 +3,8 @@ name: simctl-al-disco-externo-cuelga
 description: Una captura de simctl con destino en /Volumes/ExtDev se cuelga sin error: macOS pide permiso de volumen extraíble en un diálogo que nadie ve
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "simctl al disco externo se cuelga"
 ---
 
 `simctl io … screenshot` hacia `/Volumes/ExtDev/…` se quedó colgado 5 min sin salida (4-nov-2026, capturas App Store

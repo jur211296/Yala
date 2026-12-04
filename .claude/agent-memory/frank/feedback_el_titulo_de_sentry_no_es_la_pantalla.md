@@ -3,6 +3,8 @@ name: el-titulo-de-sentry-no-es-la-pantalla
 description: El título de una card de cuelgue (y el «culpable» de Sentry) no dicen en qué pantalla pasó; la pila sí. Leer el evento antes de aceptar el área del encargo.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El título de Sentry no es la pantalla"
 ---
 
 Antes de arreglar un cuelgue de Sentry, baja el último evento por API (`reference-sentry-tokens-y-api`) y lee la pila

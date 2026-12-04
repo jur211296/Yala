@@ -3,6 +3,8 @@ name: un-limite-de-plataforma-se-explica-en-la-pregunta
 description: Si una opción de producto se apoya en un límite de plataforma, la pregunta explica el límite y ofrece la vía que lo levanta; el 16-sep Jürgen preguntó por qué Apple solo usa el Apple ID del teléfono y eligió levantarlo
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Un límite de plataforma se explica en la pregunta"
 ---
 
 **Cuando una recomendación acepta un límite de plataforma, dilo en la propia pregunta: qué impone la plataforma,

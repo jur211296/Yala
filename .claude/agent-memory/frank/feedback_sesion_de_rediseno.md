@@ -3,6 +3,8 @@ name: sesion-de-rediseno
 description: Cómo funcionó la sesión de rediseño del 9-sep (Jürgen dicta, yo mido cada afirmación y anoto; cierre = ADR + tickets + descartes) y qué hacer cuando dice «asume que lo desplegué»
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Sesión de rediseño"
 ---
 
 **Cuando un device-QA se convierte en conversación de producto, se sigue la conversación y el cierre

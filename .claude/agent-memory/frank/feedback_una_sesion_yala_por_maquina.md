@@ -3,6 +3,8 @@ name: una-sesion-yala-por-maquina
 description: Orden de Jürgen 2026-11-05 — en cada Mac solo una sesión de Yala a la vez (chocan los simuladores); si ves otra viva, pausa sin tocar simulador ni CI de UI
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Una sesión de Yala por máquina"
 ---
 
 En una máquina (Mini o Max) solo puede correr UNA sesión de Yala a la vez. Si al llegar al gate el `sim-lock`

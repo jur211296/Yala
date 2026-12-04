@@ -3,6 +3,8 @@ name: credencial-pendiente-se-aparca
 description: Una credencial que tiene que crear Jürgen se pide una vez con pasos, la sesión sigue sin ella, y cuando llega se mide su ALCANCE antes de usarla (el primer token era de otra cuenta)
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Credencial pendiente: se aparca y se mide"
 ---
 
 Cuando un encargo autónomo necesita una credencial que solo Jürgen puede crear (token de gestión, dashboard), se

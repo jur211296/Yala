@@ -3,6 +3,8 @@ name: test-de-traduccion-solo-frases
 description: Una red de «nada sin traducir» que marca palabras sueltas idénticas al español empuja a los traductores (agentes) a sinónimos peores; marca solo frases.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Test de traducción: solo frases"
 ---
 
 En el lote 2b de Yala web (14-nov) la prueba `webapp/test/idiomas.test.ts` marcaba como «sin traducir» todo texto igual

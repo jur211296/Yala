@@ -3,6 +3,8 @@ name: panel-conjunto-de-cuentas
 description: PR #87 cierra en código que el Panel respeta el conjunto de cuentas; falta device-QA y quedan tres preexistentes con ticket. El ticket decía «cuatro sitios» y eran más.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "panel-conjunto-de-cuentas"
 ---
 
 **El saldo del Panel respeta el conjunto de cuentas filtradas** — cerrado en código el 2026-09-07,

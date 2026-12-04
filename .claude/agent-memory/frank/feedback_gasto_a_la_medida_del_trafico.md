@@ -3,6 +3,8 @@ name: gasto-a-la-medida-del-trafico
 description: Jürgen dimensiona el gasto en proveedores al tráfico real (bajo), no al «por si acaso»; recomendar el plan mínimo que funcione y avisar antes de gastar
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Gasto a la medida del tráfico"
 ---
 
 Al recomendar planes o créditos de proveedores (OpenAI, Google, Anthropic…), propón el mínimo que cubra

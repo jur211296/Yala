@@ -3,6 +3,8 @@ name: el-filtro-va-detras-de-la-traduccion
 description: Un filtro de «no emitas esto» mira la identidad con la que la fila SALE, no la que trae; si otra función la traduce después, el filtro va detrás
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El filtro va DETRÁS de la traducción"
 ---
 
 **Un filtro que decide «esto no sale» tiene que mirar las identidades con las que la fila va a salir, no con las que

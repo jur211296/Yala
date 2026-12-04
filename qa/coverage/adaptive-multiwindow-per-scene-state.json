@@ -1,0 +1,22 @@
+{
+  "area": "adaptive-multiwindow-per-scene-state",
+  "codeGlobs": [
+    "Yala/App/Scenes/**",
+    "Yala/App/Models/SceneNavigation.swift",
+    "Yala/App/Models/SceneRegistry.swift",
+    "Yala/App/Logic/FollowerWindowGateLogic.swift",
+    "Yala/App/Models/AppRouter.swift",
+    "Yala/App/Views/Shared/RouterConsumer.swift",
+    "Yala/App/YalaApp.swift",
+    "Yala/Resources/Info.plist"
+  ],
+  "scenarioIDs": [
+    "F-NAV-ADAPT-MW-01",
+    "F-NAV-ADAPT-MW-02",
+    "F-NAV-ADAPT-MW-03"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/MultiWindowUITests (YalaLane-Adapt-iPad-Pro-13 por UDID, «Apps en pantalla completa»: un registro abierto en ventana nueva aterriza con él y cada ventana conserva su sección; un enlace con dos ventanas llega a una sola) + unit:YalaTests/MultiWindowRoutingTests (sellado y drenaje por ventana, qué enseña una seguidora, quién lanzó el cierre de sesión, qué trae la líder al frente). Sin red automática: covers con dos ventanas a la vez y Split View/Stage Manager → guion del ticket ipad-real-multiwindow-with-per-scene-state. | 2026-10-07 (ipad-drop-unreadable-file-fails-silently): SceneNavigation.pendingImageEntryFailure, por ventana como pendingSharedImageURL; lo consume la hoja de imagen y lo limpian resetForNewStore y el rechazo del consentimiento de IA. xcuitest:YalaUITests/ReceiptDropUITests. | 2026-10-11: `AppRouter.resetTransients` aparca las entradas de widget/Siri sin presentar en el buffer; al volver se re-encolan selladas a la ventana de delante, como cualquier intent drenado del buffer. | 2026-11-12 (YALA-IOS-B): el `didSet` de `selectedMainTab` avisa a `MemoryDiagnostics` (rastro y etiqueta `screen` en Sentry, sin estado de ventana). unit:YalaTests/MemoryDiagnosticsLogicTests. | 2026-11-13: Info.plist suma UIAppFonts (fuente del lema de la bienvenida); la multiventana no cambia.",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

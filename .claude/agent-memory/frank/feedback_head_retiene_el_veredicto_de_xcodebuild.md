@@ -3,6 +3,8 @@ name: head-retiene-el-veredicto-de-xcodebuild
 description: Un `| head -N` al final de un xcodebuild retiene la salida entera hasta que el proceso muere. Parece un teardown colgado de 20 minutos y es el pipe. Redirige a fichero y grepea después.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "`head` retiene el veredicto de xcodebuild"
 ---
 
 **Nunca cierres un `xcodebuild … test` con `| grep … | head -N`.** `head` no puede hacer flush: mientras

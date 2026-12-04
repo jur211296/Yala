@@ -3,6 +3,8 @@ name: dos-chrome-conectados-frena-el-artifact-publico
 description: Con dos Chrome conectados a la cuenta, Claude in Chrome no actúa hasta que Jürgen elige uno; el paso a público de un artifact queda en privado y se anota.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Dos Chrome conectados frenan el artifact público"
 ---
 
 Medido el 2026-11-20 en la Mini (sesión de maquetas de cuenta automática): `tabs_context_mcp` contestó «Multiple Chrome

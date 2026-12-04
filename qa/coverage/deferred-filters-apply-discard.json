@@ -1,0 +1,21 @@
+{
+  "area": "deferred-filters-apply-discard",
+  "codeGlobs": [
+    "Yala/App/Views/Records/RecordsFiltersView.swift",
+    "Yala/Services/FilterService.swift",
+    "Yala/App/Views/Filters/FilterChipsSection.swift",
+    "Yala/App/ViewModels/RecordsViewModel.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift",
+    "Yala/App/Views/Reports/FinancialReportView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift"
+  ],
+  "scenarioIDs": [
+    "F-FIL-01",
+    "F-FIL-02",
+    "F-FIL-03"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/DeferredFiltersUITests || 2026-10-25 (opción B + propuesta A, ticket stats-filter-segment-tap-should-ask-include-or-exclude): cada dimensión guarda incluidos («Solo X») y excluidos («Sin X») a la vez (EntityFilter; isExcludeMode borrado); tocar un segmento pregunta «Ver solo / Ocultar» (SegmentFilterChoiceSheet); la barra pinta los dos tipos. unit:YalaTests/CombinedEntityFilterTests,CombinedFiltersScreenParityTests; xcuitest:YalaUITests/SegmentFilterChoiceUITests,AdvancedFiltersUITests,UXAudit22Lote8CUITests#test_filters_showOnlyAndHide_combine",
+  "owner": "",
+  "lastVerified": "2026-11-20"
+}

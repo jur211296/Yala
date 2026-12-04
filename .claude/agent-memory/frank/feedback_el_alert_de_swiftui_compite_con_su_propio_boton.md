@@ -3,6 +3,8 @@ name: el-alert-de-swiftui-compite-con-su-propio-boton
 description: Un `.alert` con binding derivado cuyo `set` hace trabajo compite con la acción del botón que lo cerró — y si la acción es async, pierde. Cazado el 9-sep por dos lentes a la vez.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El alert de SwiftUI compite con su propio botón"
 ---
 
 **El `set` de un binding derivado de `.alert` corre al pulsar CUALQUIER botón, no solo al cancelar.

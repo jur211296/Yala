@@ -3,6 +3,8 @@ name: atribuir-bloqueos-del-iphone-por-dueno
 description: Cómo medir y atribuir los bloqueos del hilo principal de Yala en el iPhone 14 (potential-hangs + muestras por dueño) y tres trampas de los guiones (perfilado DEBUG, zsh y args, AX tras la suite larga)
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Atribuir bloqueos del iPhone por dueño"
 ---
 
 Medido el 2026-11-26 (lote 4 de eficiencia, Max, iPhone 14 por cable):

@@ -3,6 +3,8 @@ name: feedback-selector-mudo-con-fechas-corre-revisor-igual
 description: checklist-elegir sale con exit 3 en lógica de ocurrencias de pagos planificados; el encargo pedía revisor por «fechas» y el revisor a mano cazó 3 bordes reales en 2 rondas
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Selector mudo con fechas: revisor igual"
 ---
 
 Si el encargo pide revisor con checklist para «dinero, nube, migraciones, fechas o formularios» y `checklist-elegir.py`

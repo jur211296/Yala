@@ -3,6 +3,8 @@ name: planificar-con-el-es-iterar
 description: En una sesión de planificación (roadmap), Jürgen acepta casi todas las recomendaciones pero vuelve con ideas de producto en varias rondas; preguntar «¿lo das por bueno?» tras cada cambio.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Planificar con él es iterar"
 ---
 
 En el roadmap del 21-oct contestó 25 de 27 preguntas con la opción recomendada. Después dijo «más cambios» cuatro veces

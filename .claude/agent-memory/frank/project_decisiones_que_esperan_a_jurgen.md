@@ -3,6 +3,8 @@ name: decisiones-que-esperan-a-jurgen
 description: Dos tandas de decisiones contestadas (2026-09-02 y 2026-09-06) y el método que funcionó; quedan sin preguntar las dos de Grupos del ESTADO
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Decisiones que esperan a Jürgen"
 ---
 
 **Las decisiones que bloqueaban `tickets/in-progress/` desde el 6 y el 12–13 de agosto están

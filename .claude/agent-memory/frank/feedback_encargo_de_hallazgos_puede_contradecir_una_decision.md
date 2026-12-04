@@ -3,6 +3,8 @@ name: encargo-de-hallazgos-puede-contradecir-una-decision
 description: un encargo armado con «pendientes» de sesiones viejas puede pedir lo contrario de una decisión de Jürgen posterior; la vigente manda y no es pregunta vital
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Encargo de hallazgos que contradice una decisión"
 ---
 
 Antes de implementar un punto de un encargo de «hallazgos de cierres», fecha su origen y busca en `docs/DECISIONS.md`

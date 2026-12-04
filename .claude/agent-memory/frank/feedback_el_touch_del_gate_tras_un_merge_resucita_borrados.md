@@ -3,6 +3,8 @@ name: el-touch-del-gate-tras-un-merge-resucita-borrados
 description: En un merge, sacar el alcance del gate con `git diff --cached --name-only` incluye lo que la base BORRÓ; el `touch` lo recrea vacío y tumba un source-scan.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El touch del gate tras un merge resucita borrados"
 ---
 
 El alcance del `touch` del gate sale de `git status --porcelain | grep -v '^D '`, con el filtro de borrados. El 15-nov, en el

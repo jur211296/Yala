@@ -3,6 +3,8 @@ name: dos-getters-que-parecen-sinonimos
 description: Elegí el getter compuesto de un flag y era fail-closed sin snapshot; el docblock del propio flag ya separaba qué clase de call-site lee cuál, y mi consumidor era de la otra clase. El aviso no salía a quien más lo necesitaba.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Dos getters que parecen sinónimos"
 ---
 
 **Cuando dos getters del mismo flag parecen sinónimos, mira cómo lo leen los consumidores que YA existen

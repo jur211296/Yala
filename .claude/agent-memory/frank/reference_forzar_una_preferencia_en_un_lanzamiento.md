@@ -3,6 +3,8 @@ name: reference-forzar-una-preferencia-en-un-lanzamiento
 description: -<clave> valor al lanzar gana al dominio de registro de -uitest, pero CONGELA la preferencia: un test que la cambia (reset, toggle) no puede partir de ahí
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Forzar una preferencia en un lanzamiento"
 ---
 
 Bajo `-uitest`, `UITestEphemeralDefaults` pone varias marcas de «visto» en el dominio de REGISTRO (p. ej.

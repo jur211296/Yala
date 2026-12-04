@@ -133,12 +133,12 @@ const SPECIALISTS = [
     key: 'qa-coverage',
     verify: false,
     prompt:
-      'Eres auditor del contrato QA anti-drift de Yala. La SSOT es qa/coverage-index.json.\n' +
+      'Eres auditor del contrato QA anti-drift de Yala. La SSOT es qa/coverage/ (un archivo por area; la vista entera sale de `python3 qa/cobertura.py vista`).\n' +
       'EJECUTA Y REPORTA:\n' +
       '1. bash qa/validate-coverage.sh — captura exit code y output. Si falla el ratchet o validacion → BLOQUEANTE (el contrato del repo lo exige verde).\n' +
-      '2. Lee qa/coverage-index.json: para cada area, extrae classification, coverage y lastVerified. Lista areas "deterministic" SIN coverage xcuitest (backlog determinista) y compara con _meta.backlogBaseline.\n' +
+      '2. Lee la vista (`python3 qa/cobertura.py vista`): para cada area, extrae classification, coverage y lastVerified. Lista areas "deterministic" SIN coverage xcuitest (backlog determinista) y compara con _meta.backlogBaseline.\n' +
       '3. DRIFT: identifica las 10 areas con lastVerified mas antiguo y cruza con git log -- <paths del area> (si el area declara paths) para ver si hubo commits posteriores a lastVerified. Area tocada despues de su lastVerified = stale → MEDIA cada una, ALTA si es area critica (sync, grupos, calculos financieros, migraciones).\n' +
-      '4. Resume el estado en findings: file="qa/coverage-index.json", line=0, dimension "qa-coverage", rule indica el area y el problema.',
+      '4. Resume el estado en findings: file="qa/coverage/<area>.json", line=0, dimension "qa-coverage", rule indica el area y el problema.',
   },
   {
     key: 'release-hygiene',

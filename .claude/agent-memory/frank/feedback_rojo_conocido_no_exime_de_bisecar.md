@@ -3,6 +3,8 @@ name: rojo-conocido-no-exime-de-bisecar
 description: Un test documentado como flaky o preexistente puede estar rojo HOY por tu cambio. Bisecar contra el árbol base cuesta minutos y es lo único que distingue las dos cosas.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un «rojo conocido» no exime de bisecar"
 ---
 
 **Un rojo que la documentación llama «flaky» o «preexistente» se biseca igual antes de archivarlo.**

@@ -3,6 +3,8 @@ name: rechazo-del-claim-de-la-reversa
 description: PR #186 — un rechazo del servidor al «Volver a iCloud» ya vuelve a la nube con nota y alerta; en qa por pasos en iPhone con SQL en staging; la review cazó que mi salida perdía el único productor de `complete`.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "rechazo-del-claim-de-la-reversa"
 ---
 
 **Un claim de la reversa que el servidor no concede ya no deja la barra al 15 %** (PR #186, 2026-09-16). Vuelve al origen,

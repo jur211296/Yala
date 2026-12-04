@@ -3,6 +3,8 @@ name: web-parecida-a-la-app
 description: Maqueta «Yala web como la app» (16-nov): aprobada entera a las 17:46; los 6 lotes construidos y en producción al 17-nov. Falta su prueba con sesión.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Yala web como la app: maqueta"
 ---
 
 El 16-nov Jürgen dijo que Yala web «no se parece NADA» a la app y pidió maqueta antes de implementar. Quedó en

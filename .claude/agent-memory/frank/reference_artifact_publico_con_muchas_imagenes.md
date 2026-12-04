@@ -3,6 +3,8 @@ name: reference-artifact-publico-con-muchas-imagenes
 description: Compartir públicamente un artifact falla si lleva demasiadas imágenes insertadas (600 logos); se arregla con una lámina única y pares antes/después en una sola imagen.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Artifact público: pocas imágenes"
 ---
 
 Medido el 17-nov (artifact «Logos de comercios»): con ~610 imágenes `data:` (un logo por comercio y cada captura

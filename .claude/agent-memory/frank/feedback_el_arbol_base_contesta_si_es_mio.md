@@ -3,6 +3,8 @@ name: el-arbol-base-contesta-si-es-mio
 description: «¿este rojo es mío?» se contesta corriendo la MISMA suite en un worktree desde HEAD, no razonando sobre el diff — y esa corrida cuesta GB de disco que hay que devolver
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El árbol base contesta «¿es mío?»"
 ---
 
 **Cuando la suite falla, la pregunta «¿es mío?» se contesta con una corrida, no con un argumento.**

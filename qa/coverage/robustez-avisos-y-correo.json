@@ -1,0 +1,13 @@
+{
+  "area": "robustez-avisos-y-correo",
+  "codeGlobs": [
+    "Yala/App/Logic/RobustezAvisosYCorreo/**"
+  ],
+  "scenarioIDs": [
+    "F-NOT-02"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (oferta final en el SE), YalaUITests/Finde23ProductoDecidido/Finde23ProductoDecididoUITests#test_apuntar_dejaDeshacer_yDeshacerDevuelveLaFecha (el aviso «Deshacer» no se lleva al siguiente) · unit:YalaTests/RobustezAvisosYCorreo/TurnoDelAvisoTests,CorreoCompartidoTests,OfertaFinalEnPantallaBajaTests — 2026-11-29 (robustez de avisos y correo): el aviso «Deshacer» cierra solo su turno; el aviso del correo de otro teléfono se limpia aquí; la oferta final sube en pantalla baja.",
+  "owner": "frank",
+  "lastVerified": "2026-11-29"
+}

@@ -3,6 +3,8 @@ name: reference-gate-completo-come-11-gb-en-la-mini
 description: Un DerivedData propio con build-for-testing de Yala Dev más el build de Yala ocupa ~11 GB; en la Mini con 16 GB libres dejó 4,8 GB
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Gate completo come 11 GB en la Mini"
 ---
 
 Medido el 2026-12-04 en la Mini, sesión «todo lo abierto entra a 2.3.1»: arrancó con 16 GB libres y sin DerivedData

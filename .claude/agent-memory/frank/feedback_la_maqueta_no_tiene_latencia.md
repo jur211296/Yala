@@ -3,6 +3,8 @@ name: la-maqueta-no-tiene-latencia
 description: El servidor de maqueta de Yala web responde al instante; lo que llega por una segunda llamada (resúmenes, sugeridas) solo se ve saltar en producción, en el iPhone.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La maqueta no tiene latencia"
 ---
 
 En Yala web, una cifra que llega por su propia llamada después de la lista la empuja hacia abajo, y el recorrido
