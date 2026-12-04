@@ -33,7 +33,7 @@ y el deploy los decide Jürgen después de comentar.
 | 10 | Navegación y pie | A · Las palabras de la app | |
 | 11 | Invitación | A · Qué te espera, con QR | Sin importes reales |
 | 12 | Páginas por función | A · Once páginas con imagen | |
-| 13 | Yala web y cierre | A · Franja y cierre firmado | Sin fecha |
+| 13 | Yala web y cierre | A · Franja y cierre | Sin fecha. La nota firmada se quitó el 4-dic (Jürgen descartó dos redacciones) |
 
 ## Decisiones del Paso 0
 

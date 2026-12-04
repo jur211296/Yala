@@ -3,7 +3,7 @@
 # id · título · elección · cómo quedó · descartado · qué comentar · captura (selector en la portada o ruta)
 SECCIONES = [
     dict(id="hilo", n=1, titulo="El hilo de la portada", elige="A · Llega solo, comparte, entiende",
-         quedo="Nueve bloques en este orden: hero, la Bandeja, Compartido, un día con Yala, las dos puertas de IA, tus datos, planes, dudas y cierre. «Por qué existe Yala» ya no es un bloque: es la firma del cierre.",
+         quedo="Nueve bloques en este orden: hero, la Bandeja, Compartido, un día con Yala, las dos puertas de IA, tus datos, planes, dudas y cierre. «Por qué existe Yala» ya no es un bloque, y el cierre quedó sin nota firmada.",
          descartado="B (tres verbos) dejaba la Bandeja y Tu IA poco visibles. C (elige tu camino) pedía reordenar la página con JavaScript.",
          comenta="¿El orden cuenta lo que quieres contar primero?", shot=None),
     dict(id="hero", n=2, titulo="Hero y primera pantalla", elige="A · Se anota solo",
@@ -50,8 +50,8 @@ SECCIONES = [
          quedo="Las seis de hoy con plantilla nueva y captura o video de la app, más cinco: la Bandeja, Correo del banco, Tu IA, Dividir una boleta y Solo gastos. En español e inglés. «Dividir gastos» ahora habla de Compartido entero.",
          descartado="Cambiar direcciones que ya están en Google: las seis conservan la suya.",
          comenta="¿Abrimos estas páginas a más idiomas?", shot=("/funciones/correo-del-banco/", ".y-page", 2000)),
-    dict(id="cierre", n=13, titulo="Yala en el navegador y el cierre", elige="A · Franja y cierre firmado",
-         quedo="Una franja «Próximamente», sin fecha y sin botón, y el cierre con «Ya la hiciste.» y tu firma: «Quería una app que cupiera en el tiempo que tarda en llegar el vuelto. Por eso se llama Yala: \"ya la hice\".» (texto que elegiste el 4-dic). Un interruptor oculta la franja.",
-         descartado="Prometer fecha, y enseñar una dirección que todavía no está decidida.",
+    dict(id="cierre", n=13, titulo="Yala en el navegador y el cierre", elige="A · Franja y cierre, ya sin la nota firmada",
+         quedo="Una franja «Próximamente», sin fecha y sin botón, y el cierre con «Ya la hiciste.» y el botón de descarga. La nota firmada se quitó: descartaste dos redacciones y elegiste dejar el cierre limpio. «Hecho en Lima» sigue en el pie. Un interruptor oculta la franja.",
+         descartado="Prometer fecha, enseñar una dirección que todavía no está decidida y la nota personal del cierre.",
          comenta="¿Dejamos la franja visible desde ya o la encendemos con la 2.4?", shot=("/", ".y-web", 1700)),
 ]

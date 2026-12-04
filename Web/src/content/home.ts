@@ -65,7 +65,6 @@ export interface HomeCopy {
   };
   faq: { h2: string; items: Qa[]; more: string };
   web: { tag: string; h2: string; text: string; note: string };
-  close: { sign: string; name: string; role: string };
   footer: {
     product: string; share: string; help: string; legal: string;
     links: {
@@ -288,11 +287,6 @@ const es: HomeCopy = {
     text: 'Vas a poder mirar tu mes y anotar desde la computadora. Lo que anotes ahí llegará a tu Bandeja.',
     note: 'Funcionará con tu cuenta en la nube.',
   },
-  close: {
-    sign: 'Quería una app que cupiera en el tiempo que tarda en llegar el vuelto. Por eso se llama Yala: «ya la hice».',
-    name: 'Jürgen Schmidt',
-    role: 'creador de Yala, Lima',
-  },
   footer: {
     product: 'Producto', share: 'Compartir', help: 'Ayuda', legal: 'Legal',
     links: {
@@ -514,11 +508,6 @@ const en: HomeCopy = {
     h2: 'Your dashboard, on the big screen.',
     text: 'You will be able to review your month and log from your computer. What you log there will land in your Inbox.',
     note: 'It will work with your cloud account.',
-  },
-  close: {
-    sign: 'I wanted an app that fit in the time it takes to get your change back. That is why it is called Yala: “ya la hice”, Spanish for “already done”.',
-    name: 'Jürgen Schmidt',
-    role: 'creator of Yala, Lima',
   },
   footer: {
     product: 'Product', share: 'Sharing', help: 'Help', legal: 'Legal',

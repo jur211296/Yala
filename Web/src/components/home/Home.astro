@@ -313,20 +313,14 @@ const faqLd = {
     </section>
   )}
 
-  <!-- CIERRE FIRMADO -->
+  <!-- CIERRE: el titular y el botón. La nota firmada se quitó el 4-dic: Jürgen descartó dos redacciones. -->
   <section class="y-sec">
     <div class="y-wrap y-close">
-      <div>
-        <p class="y-display y-h1" data-h1={c} aria-hidden="true">{t.hero.h1a}<br /><span class="y-bar">{t.hero.h1b}</span></p>
-        <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn" style="margin-top:2.5rem">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d={apple}/></svg>
-          {t.hero.cta}<span class="sr-only"> ({newTab})</span>
-        </a>
-      </div>
-      <figure class="y-sign">
-        <blockquote>{t.close.sign}</blockquote>
-        <figcaption><b>{t.close.name}</b> · {t.close.role}</figcaption>
-      </figure>
+      <p class="y-display y-h1" data-h1={c} aria-hidden="true">{t.hero.h1a}<br /><span class="y-bar">{t.hero.h1b}</span></p>
+      <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn">
+        <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d={apple}/></svg>
+        {t.hero.cta}<span class="sr-only"> ({newTab})</span>
+      </a>
     </div>
   </section>
 
