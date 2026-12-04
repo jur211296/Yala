@@ -18,6 +18,30 @@ struct ScheduledPaymentPrefill {
     let needOverride: SubcategoryNeed?
     let currencyCode: String
     let transactionDate: Date
+    /// El nombre del pago. `nil`: la descripción del registro, como desde «Hacer recurrente › Más opciones…». Desde un
+    /// registro ya guardado sin nota, su subcategoría (`RecurringFromRecordLogic.paymentName`).
+    var name: String? = nil
+    /// Desde «Pagos que se repiten» (encargo del 17-nov): lo que dedujo el historial. Por defecto, lo de un registro
+    /// (cada mes, el día del registro, pago fijo y recurrente).
+    var recurrenceType: RecurrenceType? = nil
+    /// El día del mes que se guarda si no es el de `transactionDate` (cobros el 31 y próximo el 30 de noviembre).
+    var dayOfMonth: Int? = nil
+    var isSubscription: Bool = false
+    var isVariableAmount: Bool = false
+    /// Desde un gasto de grupo («Reusar», encargo del 21-nov): el pago nace compartido con ese grupo y su reparto.
+    var group: ScheduledPaymentGroupPrefill? = nil
+}
+
+/// Un pago compartido ya decidido: el grupo, la moneda, el TOTAL de la factura y el reparto, tal como lo guarda
+/// `ScheduledPayment` (valor crudo por participante según el modo). Quién paga no se guarda: se elige al registrar cada
+/// pago desde la Bandeja (decisión de Jürgen del 21-nov, opción A).
+struct ScheduledPaymentGroupPrefill: Equatable {
+    let groupZoneID: String
+    let currencyCode: String
+    let totalAmount: Double
+    let splitType: SplitType
+    let participantIDs: [UUID]
+    let values: [UUID: Double]
 }
 
 struct ScheduledPaymentEditorView: View {
@@ -40,6 +64,10 @@ struct ScheduledPaymentEditorView: View {
     let onSaved: ((UUID) -> Void)?
     /// Quien abre el editor vibra él el éxito del guardado (Nuevo registro, al cerrarse con su aviso): aquí no se repite.
     let hostVibratesOnSave: Bool
+    /// Lo respondido en el asistente antes de tocar «Usar formulario» (encargo del 17-nov). Con él, el formulario
+    /// arranca relleno y la X o el gesto de bajar preguntan antes de tirarlo.
+    let wizardPrefill: ScheduledPaymentWizardPrefill?
+    @State private var showDiscardWizard = false
 
     // Error state
     @State private var showSaveError = false
@@ -53,6 +81,16 @@ struct ScheduledPaymentEditorView: View {
     @State private var transactionType: String = "expense"
     @State private var paymentCategory: PaymentCategory = .recurring
     @State private var isSubscription: Bool = false
+    /// Logo de suscripción (card 9nn7, 2.3): `nil` = automático por el nombre, `SubscriptionBrandCatalog.noneID` =
+    /// quitado, o el id del servicio elegido.
+    @State private var brandLogoID: String?
+    /// Logo propio: la foto del pago ya reducida (`PagoLogoPropioFoto`). `nil` = sin foto.
+    @State private var customLogoData: Data?
+    /// Lo que tenía el pago al abrir el editor: el logo se guarda solo si la persona lo cambió aquí, así no pisa una foto
+    /// que llegó de otro teléfono con el editor abierto (lo cazó el revisor del gate, 2026-11-20).
+    @State private var loadedBrandLogoID: String?
+    @State private var loadedCustomLogoData: Data?
+    @State private var showLogoPicker = false
 
     // Classification
     @State private var selectedAccount: Account?
@@ -96,6 +134,9 @@ struct ScheduledPaymentEditorView: View {
     /// Toggle "¿Es un gasto compartido?". Al ON, el pago genera un gasto de grupo (no una TX personal).
     @State private var isGroupExpense: Bool = false
     @State private var availableGroups: [SplitGroup] = []
+    /// Los que se pueden ELEGIR: los disponibles en los que sigues activo (21-nov). `availableGroups` sigue siendo el
+    /// que casa la zona de un pago ya guardado, para no perder el grupo al editarlo.
+    @State private var selectableGroups: [SplitGroup] = []
     @State private var selectedGroup: SplitGroup?
     @State private var groupMembers: [SplitMember] = []
     /// VM transitorio del gasto de grupo — SOLO alimenta `GroupSplitSelectorView`.
@@ -124,6 +165,8 @@ struct ScheduledPaymentEditorView: View {
     // Focus state
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
     @FocusState private var isNoteFieldFocused: Bool
 
     private var today: Date {
@@ -136,7 +179,8 @@ struct ScheduledPaymentEditorView: View {
         onDelete: (() -> Void)? = nil,
         prefill: ScheduledPaymentPrefill? = nil,
         onSaved: ((UUID) -> Void)? = nil,
-        hostVibratesOnSave: Bool = false
+        hostVibratesOnSave: Bool = false,
+        wizardPrefill: ScheduledPaymentWizardPrefill? = nil
     ) {
         self.payment = payment
         self.defaultCategory = defaultCategory
@@ -144,6 +188,7 @@ struct ScheduledPaymentEditorView: View {
         self.prefill = prefill
         self.onSaved = onSaved
         self.hostVibratesOnSave = hostVibratesOnSave
+        self.wizardPrefill = wizardPrefill
     }
 
     var body: some View {
@@ -157,7 +202,7 @@ struct ScheduledPaymentEditorView: View {
                     selectedSubcategory: $selectedSubcategory,
                     transactionType: transactionType,
                     showGroupPicker: $showGroupPicker,
-                    availableGroups: availableGroups,
+                    availableGroups: selectableGroups,
                     selectedGroupID: selectedGroup?.id ?? UUID(),
                     memberCount: { activeMemberCount(for: $0) },
                     onSelectGroup: { selectGroup($0) },
@@ -228,13 +273,16 @@ struct ScheduledPaymentEditorView: View {
         .scrollViewGlassEdges()
         .scrollDismissesKeyboard(.interactively)
         .yalaScreenBackground(.subtle)
+        .modifier(ScheduledWizardDiscardPresentation(isActive: wizardPrefill != nil, isPresented: $showDiscardWizard) {
+            dismiss()
+        })
     }
 
     @ToolbarContentBuilder
     private var editorToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
             YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
-                dismiss()
+                if wizardPrefill != nil { showDiscardWizard = true } else { dismiss() }
             }
         }
         ToolbarItem(placement: .topBarTrailing) {
@@ -247,12 +295,14 @@ struct ScheduledPaymentEditorView: View {
 
     private func handleOnAppear() {
         viewModel.setContext(modelContext, deletionService: deletionService)
+        loadAvailableGroups()
         loadPaymentData()
         applyNewPaymentDefaults()
         if sessionState.isExpensesOnlyMode {
             transactionType = "expense"
         }
-        if payment == nil && prefill == nil {
+        // Con lo respondido en el asistente, el nombre ya viene: sin teclado de entrada.
+        if payment == nil && prefill == nil && wizardPrefill == nil {
             Task {
                 try? await Task.sleep(for: .milliseconds(500))
                 isNameFieldFocused = true
@@ -271,7 +321,7 @@ struct ScheduledPaymentEditorView: View {
             // Sin banner «¿Qué es un pago planificado?» (UX 2.2 · L5-6, opción A): Planificación ya lo explica.
             basicInfoSection
             classificationSection
-            if isGroupExpense {
+            if showsGroupExpenseSection {
                 groupExpenseConfigSection
             }
             recurrenceSection
@@ -290,11 +340,15 @@ struct ScheduledPaymentEditorView: View {
             VStack(spacing: DS.Spacing.none) {
                 // Transaction Type (Income/Expense) — oculto en gasto compartido (siempre gasto)
                 if !sessionState.isExpensesOnlyMode && !isGroupExpense {
-                    Picker("", selection: $transactionType) {
+                    // Con nombre para VoiceOver, sin rótulo visible: los selectores de esta pantalla se leían sin
+                    // nombre (lote 04 de mejoras necesarias 2.3).
+                    Picker(L10n.Transaction.type, selection: $transactionType) {
                         Text(NSLocalizedString("transaction.type.expense", comment: "")).tag("expense")
                         Text(NSLocalizedString("transaction.type.income", comment: "")).tag("income")
                     }
+                    .labelsHidden()
                     .pickerStyle(.segmented)
+                    .accessibilityLabel(L10n.Transaction.type)
                     .padding()
                 }
 
@@ -302,9 +356,16 @@ struct ScheduledPaymentEditorView: View {
 
                 // Name Field
                 HStack(spacing: DS.Spacing.md) {
-                    Image(systemName: "textformat")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                    // Con un servicio conocido, su logo en lugar del icono genérico: así se ve que se propuso.
+                    if let logo = resolvedLogo {
+                        SubscriptionBrandBadge(logo: logo, diameter: DS.Icon.badgeSmall)
+                            // Id propio: la lista de debajo de la hoja tiene los suyos con el mismo servicio.
+                            .accessibilityIdentifier("scheduled_editor_brand_badge_\(logo.id)")
+                    } else {
+                        Image(systemName: "textformat")
+                            .foregroundStyle(.secondary)
+                            .accessibilityHidden(true)
+                    }
                     TextField(
                         NSLocalizedString("scheduled.editor.name.placeholder", comment: ""),
                         text: $name
@@ -317,6 +378,11 @@ struct ScheduledPaymentEditorView: View {
                 .padding()
                 .id(EditorField.name)
 
+                if showsLogoRow {
+                    SubsectionDivider()
+                    logoRow
+                }
+
                 SubsectionDivider()
 
                 // Amount Field
@@ -328,11 +394,12 @@ struct ScheduledPaymentEditorView: View {
                                 .font(DS.Typography.caption)
                                 .foregroundStyle(.secondary)
                         } else if let account = selectedAccount {
-                            Text(account.currencyCode)
+                            // La divisa que se guarda: la del prellenado mientras la cuenta sea la suya.
+                            Text(prefillCurrency ?? account.currencyCode)
                                 .font(DS.Typography.caption)
                                 .foregroundStyle(.secondary)
                         }
-                        TextField("0.00", text: $amount)
+                        TextField("0.00", text: $amount, selection: $amountSelection)
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .font(.system(size: scaledAmountSize, weight: .bold))
@@ -343,16 +410,18 @@ struct ScheduledPaymentEditorView: View {
                                 if isFocused && (amount == "0" || amount == "0.00" || amount == "0,00") {
                                     amount = ""
                                 }
+                                if !isFocused { amountSelection = nil }
                                 if !isFocused && !amount.isEmpty {
                                     let value = AmountInputHelper.parseDecimal(amount)
                                     amount = AmountInputHelper.formatWithGrouping(value)
                                 }
                             }
                             .onChange(of: amount) { _, newValue in
-                                let filtered = AmountInputHelper.filterAmountInput(newValue)
-                                if filtered != newValue {
-                                    amount = filtered
-                                }
+                                // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                                guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                    newValue, selection: amountSelection) else { return }
+                                amount = reformatted.text
+                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                         missingBadge(amount.isEmpty || AmountInputHelper.parseDecimal(amount) <= 0)
                     }
@@ -366,8 +435,9 @@ struct ScheduledPaymentEditorView: View {
 
     // MARK: - Más opciones (L10-4)
 
-    /// Lo que no define el pago, plegado: monto estimado, nota, etiquetas, suscripción, gasto compartido, avisos, fecha
-    /// de fin y «Activo». Antes iba entre el nombre y la cuenta, y lo obligatorio quedaba fuera de pantalla.
+    /// Lo que no define el pago, plegado: monto estimado, nota, etiquetas, suscripción, avisos, fecha de fin y «Activo».
+    /// Antes iba entre el nombre y la cuenta, y lo obligatorio quedaba fuera de pantalla. «¿Es un gasto compartido?» salió
+    /// de aquí el 21-nov: encendido abajo, sus campos obligatorios aparecían arriba sin que se notara.
     private var moreOptionsSection: some View {
         VStack(spacing: DS.Spacing.none) {
             Button {
@@ -405,8 +475,6 @@ struct ScheduledPaymentEditorView: View {
                 }
                 SubsectionDivider()
                 subscriptionToggle
-                SubsectionDivider()
-                groupExpenseToggle
                 SubsectionDivider()
                 notificationRows
                 if isRecurring {
@@ -495,6 +563,62 @@ struct ScheduledPaymentEditorView: View {
         }
     }
 
+    // MARK: - Logo del comercio (cards 9nn7 y logos reales, 2.3)
+
+    private var resolvedLogo: PaymentLogo? {
+        // El logo propio gana (encargo del 2026-11-20).
+        if let customLogoData, let photo = PhotoIntake.image(from: customLogoData, maxEdge: PagoLogoPropioFoto.lado) {
+            return PaymentLogo(photo: photo, paymentName: name)
+        }
+        return PaymentLogoResolver.resolve(storedID: brandLogoID, name: name)
+    }
+
+    /// En todo pago personal: desde el logo propio (2026-11-20) la fila también sirve al pago cuyo comercio no está en
+    /// el banco, que es justo el que no proponía nada. Un gasto de grupo no lleva logo.
+    private var showsLogoRow: Bool {
+        !isGroupExpense
+    }
+
+    private var logoRowValue: String {
+        if customLogoData != nil { return PagoLogoPropioText.yourPhoto }
+        if brandLogoID == SubscriptionBrandCatalog.noneID { return L10n.Scheduled.logoNone }
+        if brandLogoID == nil {
+            return resolvedLogo.map { L10n.Scheduled.logoAutoNamed($0.name) } ?? L10n.Scheduled.logoNone
+        }
+        return resolvedLogo?.name ?? L10n.Scheduled.logoNone
+    }
+
+    /// Con cientos de comercios, elegir es una hoja con buscador (`MerchantLogoPickerSheet`), no un menú.
+    private var logoRow: some View {
+        Button {
+            showLogoPicker = true
+        } label: {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: "seal")
+                    .foregroundStyle(Color(.secondaryLabel))
+                    .frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(L10n.Scheduled.logoTitle)
+                    .foregroundStyle(Color(.label))
+                Spacer(minLength: DS.Spacing.sm)
+                Text(logoRowValue)
+                    .foregroundStyle(Color(.secondaryLabel))
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(Color(.tertiaryLabel))
+                    .accessibilityHidden(true)
+            }
+            .padding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("scheduled_logo_row")
+        .sheet(isPresented: $showLogoPicker) {
+            MerchantLogoPickerSheet(brandLogoID: $brandLogoID, customLogoData: $customLogoData, paymentName: name)
+        }
+    }
+
     private var subscriptionToggle: some View {
         Toggle(isOn: $isSubscription) {
             HStack(spacing: DS.Spacing.md) {
@@ -510,18 +634,43 @@ struct ScheduledPaymentEditorView: View {
 
     // MARK: - Group Shared Expense Config Section (F3)
 
-    /// Filas de configuración del gasto compartido (Grupo → Moneda → División).
-    /// Visible solo cuando `isGroupExpense`. Reusa GroupPickerSheet / CurrencyPickerSheet /
-    /// GroupSplitSelectorView sin modificarlas.
+    /// «¿Es un gasto compartido?» y, encendido, sus filas justo debajo (Grupo → Moneda → División), en la misma caja
+    /// (encargo del 21-nov). Sale si tienes algún grupo activo o si el pago ya es compartido: sin grupos no hay nada que
+    /// elegir. Reusa GroupPickerSheet / CurrencyPickerSheet / GroupSplitSelectorView sin modificarlas.
     private var groupExpenseConfigSection: some View {
         SectionBox(title: L10n.Scheduled.GroupExpense.sectionTitle) {
             VStack(spacing: DS.Spacing.none) {
-                groupRow
-                SubsectionDivider()
-                splitCurrencyRow
-                SubsectionDivider()
-                splitDivisionRow
+                groupExpenseToggle
+                if isGroupExpense {
+                    SubsectionDivider()
+                    groupRow
+                    missingLine(selectedGroup == nil, L10n.AsistentePagoPlanificado.faltaGrupo)
+                    SubsectionDivider()
+                    splitCurrencyRow
+                    SubsectionDivider()
+                    splitDivisionRow
+                    missingLine(selectedGroup != nil && (!splitConfigured || splitParticipantIDs.isEmpty),
+                                L10n.AsistentePagoPlanificado.faltaDivision)
+                }
             }
+        }
+    }
+
+    private var showsGroupExpenseSection: Bool {
+        isGroupExpense || !selectableGroups.isEmpty
+    }
+
+    /// Tras tocar ✓ con algo pendiente, lo que falta en esa fila, dicho debajo de ella.
+    @ViewBuilder
+    private func missingLine(_ isMissing: Bool, _ text: String) -> some View {
+        if highlightMissing && isMissing {
+            Label(text, systemImage: "exclamationmark.circle")
+                .font(DS.Typography.caption)
+                .foregroundStyle(Color.hotPink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal)
+                .padding(.bottom, DS.Spacing.sm)
+                .accessibilityIdentifier("scheduled_missing_line")
         }
     }
 
@@ -553,6 +702,7 @@ struct ScheduledPaymentEditorView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .background(missingRowTint(selectedGroup == nil))
         .id(EditorField.group)
         .accessibilityIdentifier("scheduled_group_row")
     }
@@ -611,6 +761,7 @@ struct ScheduledPaymentEditorView: View {
         }
         .buttonStyle(.plain)
         .disabled(selectedGroup == nil)
+        .background(missingRowTint(selectedGroup != nil && (!splitConfigured || splitParticipantIDs.isEmpty)))
         .id(EditorField.division)
         .accessibilityIdentifier("scheduled_split_division_row")
     }
@@ -619,7 +770,9 @@ struct ScheduledPaymentEditorView: View {
     private var splitSummaryText: String {
         let count = splitParticipantIDs.count
         let mode = splitConfigType.shortName
-        let share = appPreferences.currency(splitMyShare, currencyCode: splitCurrency.rawValue)
+        // Con «Monto estimado», «≈» también en tu parte: es el mismo número que la frase de abajo marca.
+        let share = appPreferences.currency(splitMyShare, currencyCode: splitCurrency.rawValue,
+                                            isEstimate: isVariableAmount)
         return L10n.Scheduled.GroupExpense.splitSummary(count, mode, share)
     }
 
@@ -824,11 +977,13 @@ struct ScheduledPaymentEditorView: View {
 
             VStack(spacing: DS.Spacing.none) {
                 // One-time vs Recurring toggle
-                Picker("", selection: $isRecurring) {
+                Picker(L10n.UXL10.when, selection: $isRecurring) {
                     Text(NSLocalizedString("scheduled.recurrence.onetime", comment: "")).tag(false)
                     Text(NSLocalizedString("scheduled.recurrence.recurring", comment: "")).tag(true)
                 }
+                .labelsHidden()
                 .pickerStyle(.segmented)
+                .accessibilityLabel(L10n.UXL10.when)
                 // Sin este id el control es INALCANZABLE desde automatización: un `Picker`
                 // segmentado no aparece como elemento tapeable en el árbol de accesibilidad (sale
                 // como texto), y targetear por el rótulo está prohibido porque está localizado.
@@ -919,11 +1074,12 @@ struct ScheduledPaymentEditorView: View {
 
             Spacer()
 
-            Picker("", selection: $recurrenceInterval) {
+            Picker(NSLocalizedString("scheduled.every", comment: ""), selection: $recurrenceInterval) {
                 ForEach(1...maxInterval, id: \.self) { num in
                     Text("\(num)").tag(num)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
             .frame(width: 60)
             .onChange(of: recurrenceType) {
@@ -933,12 +1089,13 @@ struct ScheduledPaymentEditorView: View {
                 }
             }
 
-            Picker("", selection: $recurrenceType) {
+            Picker(L10n.Scheduled.Detail.frequency, selection: $recurrenceType) {
                 ForEach(RecurrenceType.allCases) { type in
                     Text(recurrenceInterval == 1 ? type.localizedNameSingular : type.localizedNamePlural)
                         .tag(type)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
         }
         .padding()
@@ -1020,11 +1177,12 @@ struct ScheduledPaymentEditorView: View {
 
             Spacer()
 
-            Picker("", selection: $dayOfMonth) {
+            Picker(NSLocalizedString("scheduled.editor.day.of.month", comment: ""), selection: $dayOfMonth) {
                 ForEach(1...31, id: \.self) { day in
                     Text("\(day)").tag(day)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
             // Hermano del id del selector de recurrencia: es la otra vía para que un pago
             // recurrente venza HOY (poner aquí el día de hoy) y tampoco era alcanzable.
@@ -1046,19 +1204,21 @@ struct ScheduledPaymentEditorView: View {
             Spacer()
 
             // Month picker
-            Picker("", selection: $yearlyMonth) {
+            Picker(L10n.Scheduled.Recurrence.month, selection: $yearlyMonth) {
                 ForEach(1...12, id: \.self) { month in
                     Text(monthName(month)).tag(month)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
 
             // Day picker
-            Picker("", selection: $yearlyDay) {
+            Picker(L10n.Scheduled.Recurrence.day, selection: $yearlyDay) {
                 ForEach(1...daysInMonth(yearlyMonth), id: \.self) { day in
                     Text("\(day)").tag(day)
                 }
             }
+            .labelsHidden()
             .pickerStyle(.menu)
         }
         .padding()
@@ -1206,7 +1366,7 @@ struct ScheduledPaymentEditorView: View {
 
                     Spacer()
 
-                    Picker("", selection: $notifyDaysBefore) {
+                    Picker(NSLocalizedString("scheduled.notify.days.before", comment: ""), selection: $notifyDaysBefore) {
                         Text(NSLocalizedString("common.disabled", comment: "")).tag(0)
                         Text("1").tag(1)
                         Text("2").tag(2)
@@ -1216,6 +1376,7 @@ struct ScheduledPaymentEditorView: View {
                         Text("14").tag(14)
                         Text("30").tag(30)
                     }
+                    .labelsHidden()
                     .pickerStyle(.menu)
                 }
                 .padding()
@@ -1266,6 +1427,8 @@ struct ScheduledPaymentEditorView: View {
             #endif
             availableGroups = []
         }
+        // En un grupo del que saliste el pago no genera su borrador (`groupGateDecision`): no se ofrece.
+        selectableGroups = availableGroups.filter { AsistenteRepartoPuente.soyMiembroActivo(de: $0, in: modelContext) }
     }
 
     /// Conteo de miembros activos de un grupo (subtítulo del picker).
@@ -1292,6 +1455,30 @@ struct ScheduledPaymentEditorView: View {
         splitCurrency = CurrencyCode(rawValue: group.currencyCode) ?? .usd
         buildTransientVM()
         // Cuenta prefill incompatible con la moneda del grupo → limpiar.
+        if let account = selectedAccount, account.currencyCode != splitCurrency.rawValue {
+            selectedAccount = nil
+        }
+    }
+
+    /// Un pago compartido ya decidido (desde un gasto de grupo, o desde el asistente): grupo, moneda, total y reparto. La
+    /// división se recalcula con el VM transitorio, así la parte propia sale del mismo cálculo que el selector. Un grupo
+    /// que ya no está entre los disponibles deja el interruptor encendido y la fila «Grupo» por elegir.
+    private func applyGroupPrefill(_ group: ScheduledPaymentGroupPrefill) {
+        isGroupExpense = true
+        transactionType = TransactionType.expense.rawValue
+        selectedTags = []
+        amount = AmountInputHelper.formatWithGrouping(group.totalAmount)
+        splitCurrency = CurrencyCode(rawValue: group.currencyCode) ?? .usd
+        if availableGroups.isEmpty { loadAvailableGroups() }
+        guard let match = availableGroups.first(where: { $0.cloudKitZoneID == group.groupZoneID }) else { return }
+        selectedGroup = match
+        loadGroupMembers(for: match)
+        splitConfigType = group.splitType
+        splitParticipantIDs = group.participantIDs
+        splitValues = group.values
+        buildTransientVM()
+        applyStoredConfigToVM()
+        extractSplitConfigFromVM()
         if let account = selectedAccount, account.currencyCode != splitCurrency.rawValue {
             selectedAccount = nil
         }
@@ -1378,15 +1565,18 @@ struct ScheduledPaymentEditorView: View {
         vm.splitType = splitConfigType
         vm.selectedMemberIDs = Set(splitParticipantIDs.map { $0.uuidString })
         vm.exactAmounts = [:]; vm.percentages = [:]; vm.sharesCounts = [:]
+        var percentages: [(id: String, percentage: Double)] = []
         for (uuid, value) in splitValues {
             let id = uuid.uuidString
             switch splitConfigType {
             case .exact: vm.exactAmounts[id] = AmountInputHelper.formatWithGrouping(value)
-            case .percentage: vm.percentages[id] = String(format: "%.1f", value)
+            case .percentage: percentages.append((id: id, percentage: value))
             case .shares: vm.sharesCounts[id] = String(Int(value.rounded()))
             case .equal: break
             }
         }
+        // Que sumen 100 al reabrir: «Porcentaje» se exige al céntimo desde el lote 02 de mejoras necesarias de 2.3.
+        if !percentages.isEmpty { vm.loadPercentages(percentages) }
     }
 
     private func resetSplitConfig() {
@@ -1497,7 +1687,8 @@ struct ScheduledPaymentEditorView: View {
     /// sin decirlo.
     private func applyNewPaymentDefaults() {
         guard payment == nil else { return }
-        if prefill == nil {
+        // Lo respondido en el asistente ya trae su día (el sugerido también es hoy).
+        if prefill == nil && wizardPrefill == nil {
             let calendar = Calendar.current
             let now = Date.now
             dayOfMonth = calendar.component(.day, from: now)
@@ -1506,7 +1697,19 @@ struct ScheduledPaymentEditorView: View {
             yearlyDay = calendar.component(.day, from: now)
         }
         if selectedAccount == nil {
-            selectedAccount = viewModel.lastUsedAccount()
+            let last = viewModel.lastUsedAccount()
+            // En un pago compartido, solo si es de la moneda del gasto (como al elegir el grupo).
+            if !isGroupExpense || last?.currencyCode == splitCurrency.rawValue {
+                selectedAccount = last
+            }
+        }
+    }
+
+    /// Desde un registro, la divisa del importe que enseñaba su pantalla, sin convertir, mientras la cuenta sea la suya
+    /// (card 4k2q: un gasto de 50 USD en una cuenta en soles creaba un pago de 50 PEN). La misma para enseñar y guardar.
+    private var prefillCurrency: String? {
+        prefill.flatMap { prefill in
+            prefill.account?.persistentModelID == selectedAccount?.persistentModelID ? prefill.currencyCode : nil
         }
     }
 
@@ -1550,11 +1753,17 @@ struct ScheduledPaymentEditorView: View {
             paymentCategory = PaymentCategory(rawValue: defaultCat) ?? .recurring
         }
 
+        // Lo respondido en el asistente de «Nuevo pago planificado».
+        if payment == nil, let wizardPrefill {
+            applyWizardPrefill(wizardPrefill)
+            return
+        }
+
         // Pre-fill from transaction data (when creating from "Save as Recurring")
         if payment == nil, let prefill = prefill {
             let calendar = Calendar.current
             // Desde «Hacer recurrente › Más opciones…» el nombre es la descripción del registro (UX 2.2 · L2-15).
-            name = prefill.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            name = prefill.name ?? prefill.note.trimmingCharacters(in: .whitespacesAndNewlines)
             amount = prefill.amount
             note = prefill.note
             transactionType = prefill.transactionType
@@ -1568,6 +1777,14 @@ struct ScheduledPaymentEditorView: View {
             selectedWeekdays = [calendar.component(.weekday, from: prefill.transactionDate)]
             yearlyMonth = calendar.component(.month, from: prefill.transactionDate)
             yearlyDay = calendar.component(.day, from: prefill.transactionDate)
+            if let recurrence = prefill.recurrenceType { recurrenceType = recurrence }
+            if let day = prefill.dayOfMonth { dayOfMonth = day }
+            if prefill.isSubscription {
+                isSubscription = true
+                paymentCategory = .subscription
+            }
+            isVariableAmount = prefill.isVariableAmount
+            if let group = prefill.group { applyGroupPrefill(group) }
             return
         }
 
@@ -1579,6 +1796,10 @@ struct ScheduledPaymentEditorView: View {
         transactionType = payment.transactionType
         paymentCategory = PaymentCategory(rawValue: payment.paymentCategory) ?? .recurring
         isSubscription = paymentCategory == .subscription
+        brandLogoID = payment.brandLogoID
+        customLogoData = payment.customLogoData
+        loadedBrandLogoID = payment.brandLogoID
+        loadedCustomLogoData = payment.customLogoData
         selectedAccount = payment.account
         selectedSubcategory = payment.subcategory
         // CSV-mirror SSOT via resolver + TagResolver → set of persistentModelIDs.
@@ -1654,11 +1875,6 @@ struct ScheduledPaymentEditorView: View {
         // Gasto compartido: `amount` guardado = MI PARTE (splitMyShare); el total va a
         // splitTotalAmount. Moneda = la elegida para el gasto de grupo. Etiquetas no aplican.
         let amountToSave = isGroupExpense ? splitMyShare : amountValue
-        // Desde un registro, la divisa del importe que enseñaba su pantalla, sin convertir, mientras la cuenta sea la
-        // suya (card 4k2q: un gasto de 50 USD en una cuenta en soles creaba un pago de 50 PEN).
-        let prefillCurrency = prefill.flatMap { prefill in
-            prefill.account?.persistentModelID == selectedAccount?.persistentModelID ? prefill.currencyCode : nil
-        }
         let currencyToSave = isGroupExpense
             ? splitCurrency.rawValue
             : (prefillCurrency ?? selectedAccount?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue)
@@ -1692,7 +1908,11 @@ struct ScheduledPaymentEditorView: View {
             groupZoneID: isGroupExpense ? selectedGroup?.cloudKitZoneID : nil,
             splitType: isGroupExpense ? splitConfigType.rawValue : nil,
             splitParticipantIDs: isGroupExpense ? splitParticipantIDs : [],
-            splitValues: isGroupExpense ? splitValues : [:]
+            splitValues: isGroupExpense ? splitValues : [:],
+            brandLogoID: ScheduledPaymentEditorViewModel.logoEdit(
+                brandLogoID, loaded: loadedBrandLogoID, isGroupExpense: isGroupExpense),
+            customLogoData: ScheduledPaymentEditorViewModel.logoEdit(
+                customLogoData, loaded: loadedCustomLogoData, isGroupExpense: isGroupExpense)
         )
 
         if let id = savedID {
@@ -1700,37 +1920,79 @@ struct ScheduledPaymentEditorView: View {
             // vibra al cerrarse, no.
             if !hostVibratesOnSave { DS.Haptic.success() }
             onSaved?(id)
-            if payment == nil, SetupChecklistManager.shared.stepCompleted[.scheduledPayment] != true {
-                // Find PersistentIdentifier from UUID
-                let descriptor = FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == id })
-                do {
-                    if let persistentID = try modelContext.fetch(descriptor).first?.persistentModelID {
-                        // «¿Era de prueba?» solo si es el ÚNICO pago planificado (ver
-                        // `markFirstCreation`). Mismo criterio que `autoDetect` desde el Panel: todos.
-                        let total = try modelContext.fetchCount(FetchDescriptor<ScheduledPayment>())
-                        SetupChecklistManager.shared.markFirstCreation(
-                            .scheduledPayment,
-                            totalOfKind: total,
-                            practiceItem: PracticeCleanupItem(
-                                stepID: .scheduledPayment,
-                                itemName: name,
-                                persistentID: persistentID
-                            )
-                        )
-                    } else {
-                        SetupChecklistManager.shared.markCompleted(.scheduledPayment)
-                    }
-                } catch {
-                    #if DEBUG
-                    print("ScheduledPaymentEditor: Error fetching saved payment: \(error)")
-                    #endif
-                    SetupChecklistManager.shared.markCompleted(.scheduledPayment)
-                }
+            if payment == nil {
+                Self.noteCreated(name: name, paymentID: id, in: modelContext)
             } else {
                 SetupChecklistManager.shared.markCompleted(.scheduledPayment)
             }
             finishAfterSave(isNew: payment == nil)
         }
+    }
+
+    /// Lo que se apunta al crear un pago, desde el formulario o desde el asistente: el paso «primer pago planificado» y,
+    /// si es el ÚNICO, la pregunta «¿Era de prueba?» (ver `markFirstCreation`). Mismo criterio que `autoDetect` desde el
+    /// Panel: todos los pagos.
+    static func noteCreated(name: String, paymentID id: UUID, in modelContext: ModelContext) {
+        guard SetupChecklistManager.shared.stepCompleted[.scheduledPayment] != true else {
+            SetupChecklistManager.shared.markCompleted(.scheduledPayment)
+            return
+        }
+        let descriptor = FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == id })
+        do {
+            if let persistentID = try modelContext.fetch(descriptor).first?.persistentModelID {
+                let total = try modelContext.fetchCount(FetchDescriptor<ScheduledPayment>())
+                SetupChecklistManager.shared.markFirstCreation(
+                    .scheduledPayment,
+                    totalOfKind: total,
+                    practiceItem: PracticeCleanupItem(
+                        stepID: .scheduledPayment,
+                        itemName: name,
+                        persistentID: persistentID
+                    )
+                )
+            } else {
+                SetupChecklistManager.shared.markCompleted(.scheduledPayment)
+            }
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentEditor: Error fetching saved payment: \(error)")
+            #endif
+            SetupChecklistManager.shared.markCompleted(.scheduledPayment)
+        }
+    }
+
+    /// Rellena el formulario con lo respondido en el asistente. Lo que no llegó (monto, tipo, aviso) queda como en un
+    /// pago nuevo.
+    private func applyWizardPrefill(_ wizard: ScheduledPaymentWizardPrefill) {
+        let calendar = Calendar.current
+        transactionType = TransactionType.expense.rawValue
+        name = wizard.name
+        if let value = wizard.amount { amount = AmountInputHelper.formatWithGrouping(value) }
+        isVariableAmount = wizard.isVariableAmount
+        isSubscription = wizard.isSubscription
+        paymentCategory = wizard.isSubscription ? .subscription : .recurring
+        if let id = wizard.subcategoryID {
+            selectedSubcategory = modelContext.model(for: id) as? Subcategory
+        }
+        isRecurring = wizard.isRecurring
+        recurrenceType = wizard.recurrenceType
+        recurrenceInterval = 1
+        paymentDate = wizard.isRecurring ? today : calendar.startOfDay(for: wizard.date)
+        dayOfMonth = wizard.dayOfMonth
+        selectedWeekdays = [wizard.weekday]
+        yearlyMonth = calendar.component(.month, from: wizard.date)
+        yearlyDay = calendar.component(.day, from: wizard.date)
+        if let onDueDate = wizard.notifyOnDueDate { notifyOnDueDate = onDueDate }
+        if let daysBefore = wizard.notifyDaysBefore { notifyDaysBefore = daysBefore }
+        note = wizard.extras.note
+        selectedTags = wizard.extras.tagIDs
+        if let id = wizard.extras.accountID { selectedAccount = modelContext.model(for: id) as? Account }
+        if let end = wizard.extras.endDate {
+            hasEndDate = true
+            endDate = end
+        }
+        isActive = wizard.extras.isActive
+        if let group = wizard.group { applyGroupPrefill(group) }
     }
 
     /// Un pago NUEVO es el momento de pedir las notificaciones (UX 2.2 · L5-14): la hoja sale sobre el editor y, al
@@ -1911,5 +2173,64 @@ private extension ScheduledPaymentEditorView {
                     }
                 )
         }
+    }
+}
+
+
+// MARK: - Lo que llega del asistente
+
+/// Lo respondido en el asistente de «Nuevo pago planificado», tal cual lo recibe el formulario
+/// (`AsistentePagoPlanificadoLogica.alFormulario`). Lo que no se contestó va vacío y el formulario lo deja como siempre.
+struct ScheduledPaymentWizardPrefill: Equatable {
+    var name: String
+    var amount: Double?
+    var isVariableAmount: Bool
+    var isSubscription: Bool
+    var subcategoryID: PersistentIdentifier?
+    var isRecurring: Bool
+    var recurrenceType: RecurrenceType
+    var dayOfMonth: Int
+    /// Día de la semana del calendario (1 = domingo).
+    var weekday: Int
+    /// La fecha de «Cada año» y de «Una vez».
+    var date: Date
+    /// El aviso, solo si se contestó en el asistente.
+    var notifyOnDueDate: Bool?
+    var notifyDaysBefore: Int?
+    /// Lo compartido elegido en el asistente (encargo del 21-nov).
+    var group: ScheduledPaymentGroupPrefill? = nil
+    /// «¿Algo más?».
+    var extras = ScheduledPaymentWizardExtras()
+}
+
+/// «¿Algo más?» del asistente: lo que el formulario guarda en «Más opciones» y en la cuenta. Por defecto, lo de un pago
+/// nuevo: la última cuenta usada, sin descripción ni etiquetas, sin fecha de fin y activo.
+struct ScheduledPaymentWizardExtras: Equatable {
+    /// `nil`: la última cuenta usada.
+    var accountID: PersistentIdentifier?
+    var note = ""
+    var tagIDs: Set<PersistentIdentifier> = []
+    var endDate: Date?
+    var isActive = true
+}
+
+/// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos
+/// que el asistente). En su propio modificador para no alargar el `body` (`swiftui-ds.md`, el compilador del CI).
+private struct ScheduledWizardDiscardPresentation: ViewModifier {
+    let isActive: Bool
+    @Binding var isPresented: Bool
+    let onDiscard: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onSheetDismissAttempt(isActive: isActive) { isPresented = true }
+            .alert(L10n.AsistentePagoPlanificado.descartarTitulo, isPresented: $isPresented) {
+                Button(AsistenteCreacionTexto.descartar, role: .destructive, action: onDiscard)
+                    .accessibilityIdentifier("asistente_discard_confirm")
+                Button(AsistenteCreacionTexto.seguir, role: .cancel) {}
+                    .accessibilityIdentifier("asistente_discard_keep")
+            } message: {
+                Text(AsistenteCreacionTexto.descartarMensaje)
+            }
     }
 }

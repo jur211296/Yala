@@ -20,6 +20,8 @@
 # del Llavero (servicio `sentry-yala`, cuenta `jur`). NUNCA se escribe en el repo ni se pasa por
 # argumento (se vería en `ps`): viaja por el entorno de sentry-cli.
 #
+# Además asocia a la release los commits del git local (`set-commits --local`), si hay archivado.
+#
 # Requiere sentry-cli (`brew install getsentry/tools/sentry-cli`).
 #
 # Códigos de salida: 0 = subido (o saltado en modo post-action) · 1 = falló a mano · 2 = uso.
@@ -83,4 +85,66 @@ if sentry-cli debug-files upload \
   echo "✅ dSYM subidos a Sentry."
 else
   fallar "sentry-cli devolvió error (mira arriba)."
+fi
+
+# Commits de la release (desde el 2026-11-21). Solo con un archivado: de él salen el bundle id, la versión y el build,
+# que forman el nombre con el que el SDK etiqueta los avisos (`com.jurgenschmidt.yala@2.3+5`). `--local` lee el git de
+# este repo y no pide ninguna credencial nueva. Para el «commit sospechoso» de cada aviso Sentry necesita además el
+# repositorio de GitHub conectado en su integración; sin ella la release lista los commits y nada más.
+# `--ignore-missing` (desde el 2026-12-01): la build 13 no asoció nada porque el último commit de la release anterior
+# se archivó en un worktree y no está en este historial; sin el flag sentry-cli aborta, con él toma los últimos commits.
+# Un fallo aquí avisa y no deshace la subida de los dSYM.
+#
+# Clon parcial (desde el 2026-12-01): el repo de la Mini se clonó sin árboles (`remote.origin.promisor=true`,
+# `partialclonefilter=tree:0`). git los baja a demanda, pero la librería de git de sentry-cli no sabe hacerlo y aborta
+# con «object not found» (build 14). No era el worktree: falla igual en el árbol principal de la Mini y funciona en un
+# worktree de la Max, que es un clon completo. Antes de asociar se traen los objetos que faltan en los últimos
+# commits, con la misma orden de fetch que usa git por dentro; cada ronda baja un nivel de carpetas.
+precalentar_arboles() {
+  local repo="$1" commits="${SENTRY_COMMITS_PRECALENTAR:-200}" ronda faltan
+  [[ "$(git -C "$repo" config --get remote.origin.promisor 2>/dev/null)" == "true" ]] || return 0
+  for ronda in 1 2 3 4 5 6 7 8; do
+    faltan="$(GIT_NO_LAZY_FETCH=1 git -C "$repo" rev-list --objects --missing=print --max-count="$commits" HEAD \
+      2>/dev/null | sed -n 's/^?//p')"
+    if [[ -z "$faltan" ]]; then
+      echo "🌳 Clon parcial: los últimos $commits commits ya tienen sus árboles."
+      return 0
+    fi
+    echo "🌳 Clon parcial: trayendo $(printf '%s\n' "$faltan" | wc -l | tr -d ' ') objetos que faltan (ronda $ronda)."
+    if ! printf '%s\n' "$faltan" | git -C "$repo" -c fetch.negotiationAlgorithm=noop fetch origin --no-tags \
+         --no-write-fetch-head --recurse-submodules=no --filter=blob:none --stdin >/dev/null 2>&1; then
+      echo "⚠️  No pude traer los árboles que faltan: sentry-cli puede fallar al asociar." >&2
+      return 0
+    fi
+  done
+  echo "⚠️  Siguen faltando árboles tras 8 rondas: sentry-cli puede fallar al asociar." >&2
+}
+
+archivo="${ARCHIVE_PATH:-}"
+if [[ -z "$archivo" && "$modo" == "manual" && "$1" == *.xcarchive ]]; then
+  archivo="${1%/}"
+fi
+plist="$archivo/Products/Applications/Yala.app/Info.plist"
+if [[ -n "$archivo" && -f "$plist" ]]; then
+  bundle="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist" 2>/dev/null)"
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist" 2>/dev/null)"
+  build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist" 2>/dev/null)"
+  if [[ -n "$bundle" && -n "$version" && -n "$build" ]]; then
+    release="$bundle@$version+$build"
+    repo="$(cd "$(dirname "$0")/.." && pwd)"
+    precalentar_arboles "$repo"
+    echo "🔗 Asociando commits a la release $release"
+    if (cd "$repo" && sentry-cli releases --org "$SENTRY_ORG_SLUG" --project "$SENTRY_PROJECT_SLUG" \
+          new "$release" >/dev/null 2>&1; \
+        sentry-cli releases --org "$SENTRY_ORG_SLUG" --project "$SENTRY_PROJECT_SLUG" \
+          set-commits "$release" --local --initial-depth 20 --ignore-missing); then
+      echo "✅ Commits asociados a $release."
+    else
+      echo "⚠️  Commits NO asociados a $release (mira arriba). Los dSYM sí se subieron." >&2
+    fi
+  else
+    echo "⚠️  Sin bundle id, versión o build en $plist: no se asocian commits." >&2
+  fi
+else
+  echo "ℹ️  Sin archivado (.xcarchive): no se asocian commits a ninguna release."
 fi

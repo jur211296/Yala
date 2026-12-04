@@ -15,8 +15,16 @@
 //  No asume ser hoja de pantalla completa: el contenido va a ancho legible, por si algún día vive en la columna de
 //  detalle de una lista en iPad. El tamaño lo decide la ventana (`yalaSheetDetents`).
 //
+//  Rediseño del 2026-11-16 (ticket `analisis-por-cuenta`): bajo «Filtrar por esta cuenta», las gráficas de los widgets
+//  del Panel con los datos de esta cuenta (`AccountAnalysisCharts`: la curva de Tendencias, el flujo de caja y la
+//  distribución por categoría, con la comparación contra el período anterior), y abajo los gastos más grandes y los
+//  últimos registros. Se fue la curva propia y la lista de barras de «En qué se fue»: no seguían el design system.
+//
+//  Rediseño del 2026-11-17 (pedido de Jürgen, variante A «Wallet»): arriba la tarjeta tal como la personalizó la persona,
+//  grande y con entrada animada; debajo el monto grande con su rótulo y, en tarjetas de crédito, lo que debes repartido
+//  con la fecha de pago y el próximo corte (`HojaCuentaTarjeta/`). Lo demás sigue igual, en el mismo orden.
+//
 
-import Charts
 import SwiftData
 import SwiftUI
 
@@ -37,8 +45,14 @@ struct AccountDetailSheet: View {
     @State private var selectedDetent: PresentationDetent = .medium
     @State private var summary: AccountDetailCalculator.Summary?
     @State private var reconciliation: AccountDetailCalculator.Reconciliation?
+    /// Lo que pintan las gráficas de los widgets con los datos de esta cuenta (rediseño del 2026-11-16).
+    @State private var analysis: AccountAnalysis?
     /// El estado de cuenta de la tarjeta (card nmtk). `nil` = no es una tarjeta con día de corte.
     @State private var statement: CreditCardStatementSummary.Card?
+    /// Los registros de «Tus gastos más grandes» y «Últimos registros», en el orden del cálculo: van en la tarjeta de
+    /// «Últimos registros» del Panel (`RecentRecordsWidget`, decisión de Jürgen del 2026-11-16), que pinta registros.
+    @State private var largestRecords: [TransactionItem] = []
+    @State private var latestRecords: [TransactionItem] = []
     @Environment(CurrencyConverter.self) private var currencyConverter
     /// Tarjeta con varias divisas: la línea que enseñan la cuenta del período, la curva y los movimientos. `nil` = la
     /// principal. Cada línea es una cuenta de una divisa: sus cálculos no cambian de premisa.
@@ -101,7 +115,16 @@ struct AccountDetailSheet: View {
                     linePicker
                     balanceEquation
                     filterButton
-                    chart
+                    if let analysis {
+                        AccountAnalysisCharts(
+                            analysis: analysis,
+                            currencyCode: currencyCode,
+                            period: sessionState.selectedPeriod,
+                            customRange: sessionState.customDateRange,
+                            interval: viewModel.panelDateInterval,
+                            isExpensesOnlyMode: isExpensesOnlyMode
+                        )
+                    }
                     if let summary {
                         detailSections(summary)
                     }
@@ -130,7 +153,7 @@ struct AccountDetailSheet: View {
                 }
                 if PanelAccountCardLogic.canEdit(isSystemAccount: account.isSystemAccount) {
                     ToolbarItem(placement: .topBarTrailing) {
-                        Button(L10n.Action.edit) {
+                        YalaToolbarTextButton(L10n.Action.edit) {
                             isEditing = true
                         }
                         .fontWeight(.semibold)
@@ -149,10 +172,6 @@ struct AccountDetailSheet: View {
     }
 
     // MARK: - Lo de arriba (media altura)
-
-    private var accountColor: Color {
-        account.isSystemAccount ? Color(.systemGray) : Color(hex: account.colorHex)
-    }
 
     private var currencyCode: String { normalizeCurrencyCode(shown.currencyCode) }
 
@@ -187,25 +206,17 @@ struct AccountDetailSheet: View {
         return PanelAccountCardLogic.subtitle(typeName: typeName, currencyCode: currencyCode)
     }
 
+    /// Arriba, la tarjeta tal como la personalizó la persona, grande; debajo, qué es el número y el número (pedido de
+    /// Jürgen del 17-nov-2026, variante A «Wallet», `HojaCuentaTarjeta/`).
     private var hero: some View {
-        HStack(alignment: .center, spacing: DS.Spacing.md) {
-            Image(systemName: account.iconName)
-                .font(DS.Typography.title3)
-                .foregroundStyle(Color.contrastingText(for: accountColor))
-                .frame(width: DS.Icon.badgeLarge + DS.Spacing.xs, height: DS.Icon.badgeLarge + DS.Spacing.xs)
-                .background(
-                    RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
-                        .fill(accountColor)
-                )
-                .accessibilityHidden(true)
+        VStack(spacing: DS.Spacing.lg) {
+            HojaCuentaTarjetaCara(account: account, subtitulo: subtitle)
+                .frame(maxWidth: .infinity)
+                .padding(.top, DS.Spacing.sm)
 
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(verbatim: subtitle)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(theme.primaryText)
-                    .lineLimit(2)
+            VStack(spacing: DS.Spacing.xxs) {
                 Text(verbatim: amountLabel)
-                    .font(DS.Typography.caption)
+                    .font(DS.Typography.subheadlineEmphasized)
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(2)
                 if hasLines {
@@ -220,18 +231,39 @@ struct AccountDetailSheet: View {
                     )
                 }
             }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("hoja_cuenta_monto")
         }
-        .accessibilityElement(children: .combine)
     }
 
     // MARK: - Estado de cuenta (card nmtk, D2-A)
 
-    /// Bajo la cabecera: lo facturado en el último corte y lo que entra en el siguiente, de todas las divisas de la
-    /// tarjeta. En «solo gastos» no va, como la cuenta del saldo: ese modo no lleva saldos.
+    /// Bajo el monto: lo que debes repartido entre facturado y por facturar, la fecha de pago y el próximo corte, de
+    /// todas las divisas de la tarjeta (`HojaCuentaTarjetaEstado`). Sin fechas, las pide. En «solo gastos» no va, como
+    /// la cuenta del saldo: ese modo no lleva saldos.
     @ViewBuilder
     private var statementBlock: some View {
-        if let statement, !isExpensesOnlyMode {
-            CreditCardStatementBlock(card: statement)
+        switch HojaCuentaTarjetaLogica.bloque(
+            esTarjetaDeCredito: AccountType(rawValue: account.type) == .creditCard,
+            tieneEstadoDeCuenta: statement != nil,
+            esCuentaDeSistema: account.isSystemAccount,
+            soloGastos: isExpensesOnlyMode,
+            puedeEditar: PanelAccountCardLogic.canEdit(isSystemAccount: account.isSystemAccount)
+        ) {
+        case .estadoDeCuenta:
+            // El límite es de la tarjeta, y lo guarda la principal (`account`), en su divisa.
+            if let statement { HojaCuentaTarjetaEstado(card: statement, limite: account.creditLimit,
+                                                         divisaLimite: account.currencyCode) }
+        case .pedirFechas:
+            // Los días de corte y de pago son de la principal: el formulario se abre sobre ella.
+            HojaCuentaTarjetaSinFechas {
+                selectedLineID = nil
+                isEditing = true
+            }
+        case .ninguno:
+            EmptyView()
         }
     }
 
@@ -267,7 +299,7 @@ struct AccountDetailSheet: View {
             let outcome = currencyConverter.convertCheckedWithLatestRate(Decimal(value), from: code, to: target)
             return (outcome.amount as NSDecimalNumber).doubleValue
         }
-        return VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+        return VStack(alignment: .center, spacing: DS.Spacing.xxs) {
             ForEach(cardMembers, id: \.persistentModelID) { member in
                 let kind = memberKind(member)
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
@@ -405,152 +437,47 @@ struct AccountDetailSheet: View {
         }
     }
 
-    @ViewBuilder
-    private var chart: some View {
-        if let summary, summary.series.count > 1 {
-            Chart(summary.series, id: \.day) { point in
-                AreaMark(x: .value("Día", point.day), y: .value("Saldo", point.balance))
-                    .foregroundStyle(accountColor.opacity(0.14))
-                    .interpolationMethod(.monotone)
-                LineMark(x: .value("Día", point.day), y: .value("Saldo", point.balance))
-                    .foregroundStyle(accountColor)
-                    .lineStyle(StrokeStyle(lineWidth: 2.5, lineCap: .round, lineJoin: .round))
-                    .interpolationMethod(.monotone)
-                // Valor de inicio y fin sobre la curva (UX 2.2 · L3-11): sin escala era una línea sin cifras. Texto ya
-                // resuelto: dentro de una anotación no llega el entorno (`AmountText` tumbaría la app).
-                if point.day == summary.series.first?.day || point.day == summary.series.last?.day {
-                    PointMark(x: .value("Día", point.day), y: .value("Saldo", point.balance))
-                        .foregroundStyle(accountColor)
-                        .symbolSize(36)
-                        .annotation(
-                            position: .top,
-                            alignment: point.day == summary.series.first?.day ? .leading : .trailing,
-                            spacing: DS.Spacing.xxs
-                        ) {
-                            Text(appPreferences.currency(point.balance, currencyCode: currencyCode))
-                                .font(DS.Typography.captionSmall)
-                                .foregroundStyle(theme.secondaryText)
-                                .lineLimit(1)
-                                .fixedSize()
-                        }
-                }
-            }
-            .chartYScale(domain: .automatic(includesZero: false))
-            .chartPlotStyle { plot in plot.padding(.top, DS.Spacing.lg) }
-            .chartXAxis {
-                AxisMarks(values: .automatic(desiredCount: 3)) { _ in
-                    // Con más de medio año en pantalla el día no ubica nada y dos «1 ene.» no se distinguen: mes y año.
-                    if spansMoreThanHalfAYear(summary.series) {
-                        AxisValueLabel(format: .dateTime.month(.abbreviated).year(.twoDigits))
-                    } else {
-                        AxisValueLabel(format: .dateTime.day().month(.abbreviated))
-                    }
-                }
-            }
-            .chartYAxis(.hidden)
-            .frame(height: 120)
-            .accessibilityElement()
-            .accessibilityLabel(L10n.AccountDetail.chartLabel(account: shown.name, period: periodName))
-        }
-    }
-
-    private func spansMoreThanHalfAYear(_ series: [AccountDetailCalculator.DayBalance]) -> Bool {
-        guard let first = series.first?.day, let last = series.last?.day else { return false }
-        return last.timeIntervalSince(first) > 183 * 24 * 3600
-    }
-
     // MARK: - Lo de abajo (al subir la hoja)
 
+    /// «Tus gastos más grandes» y «Últimos registros» en la tarjeta de «Últimos registros» del Panel (Jürgen, 16-nov):
+    /// el título de la sección fuera, como en el Panel, y dentro sus filas con el ícono de la subcategoría, la fecha y la
+    /// necesidad. Las filas no se tocan, como antes.
     @ViewBuilder
     private func detailSections(_ summary: AccountDetailCalculator.Summary) -> some View {
-        Divider()
-
-        if !summary.topCategories.isEmpty {
+        let largest = Self.readable(largestRecords)
+        if !largest.isEmpty {
             VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                Text(L10n.AccountDetail.topCategories)
+                Text(L10n.AnalisisCuenta.largestTitle)
                     .font(DS.Typography.headline)
                     .foregroundStyle(theme.primaryText)
-                let top = summary.topCategories.first?.amount ?? 1
-                ForEach(summary.topCategories, id: \.key) { item in
-                    categoryRow(item, fraction: top > 0 ? item.amount / top : 0)
-                }
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("account_analysis_largest_title")
+                RecentRecordsWidget(records: largest, currencyCode: currencyCode, showsTitle: false)
+                    .accessibilityIdentifier("account_analysis_largest_card")
             }
         }
 
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             Text(L10n.AccountDetail.latest)
                 .font(DS.Typography.headline)
                 .foregroundStyle(theme.primaryText)
-            if summary.latest.isEmpty {
-                Text(L10n.AccountDetail.empty)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(theme.secondaryText)
-                    .padding(.vertical, DS.Spacing.sm)
-            } else {
-                ForEach(summary.latest, id: \.id) { entry in
-                    latestRow(entry)
-                }
-            }
+                .accessibilityAddTraits(.isHeader)
+            // Vacío, el mismo estado de la tarjeta del Panel; antes, una línea suelta.
+            RecentRecordsWidget(records: Self.readable(latestRecords), currencyCode: currencyCode, showsTitle: false)
+                .accessibilityIdentifier("account_detail_latest_card")
         }
     }
 
-    private func categoryRow(_ item: AccountDetailCalculator.CategoryTotal, fraction: Double) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack {
-                Text(item.name)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(theme.primaryText)
-                    .lineLimit(1)
-                Spacer(minLength: DS.Spacing.sm)
-                AmountText(
-                    value: item.amount,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.subheadlineEmphasized,
-                    secondaryFont: DS.Typography.caption,
-                    tint: .color(theme.primaryText)
-                )
-            }
-            GeometryReader { proxy in
-                Capsule()
-                    .fill(theme.card)
-                    .overlay(alignment: .leading) {
-                        Capsule()
-                            .fill(Color(hex: item.colorHex ?? AppConstants.defaultColorHex))
-                            .frame(width: max(DS.Spacing.sm, proxy.size.width * fraction))
-                    }
-            }
-            .frame(height: DS.Spacing.sm)
-            .accessibilityHidden(true)
-        }
-        .accessibilityElement(children: .combine)
+    /// Lo que ya se borró no se lee (`swiftui-ds.md`: una fila con su modelo borrado aborta en el iPhone).
+    private static func readable(_ records: [TransactionItem]) -> [TransactionItem] {
+        records.filter { !$0.isDeleted && $0.modelContext != nil }
     }
 
-    private func latestRow(_ entry: AccountDetailCalculator.Entry) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(entry.title)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(theme.primaryText)
-                    .lineLimit(1)
-                Text(entryCaption(entry))
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(theme.secondaryText)
-                    .lineLimit(1)
-            }
-            Spacer(minLength: DS.Spacing.sm)
-            AmountText(
-                value: entry.amount,
-                currencyCode: currencyCode,
-                font: DS.Typography.subheadlineEmphasized,
-                secondaryFont: DS.Typography.caption,
-                // Lo por cobrar de una venta de grupo, en gris: no es dinero que haya entrado (card 00xj).
-                tint: .color(GroupSaleBridgeLogic.isReceivable(entry.adjustmentType)
-                    ? theme.secondaryText
-                    : entry.amount > 0 ? Color.incomeAmount : theme.primaryText)
-            )
-        }
-        .padding(.vertical, DS.Spacing.xs)
-        .accessibilityElement(children: .combine)
+    /// Los registros de unas entradas del cálculo, en su orden. La identidad es la misma con la que `recompute` las crea.
+    private static func records(
+        for entries: [AccountDetailCalculator.Entry], in byID: [String: TransactionItem]
+    ) -> [TransactionItem] {
+        entries.compactMap { byID[$0.id] }
     }
 
     private static let rowDateFormatter: DateFormatter = {
@@ -559,13 +486,6 @@ struct AccountDetailSheet: View {
         f.setLocalizedDateFormatFromTemplate("dMMM")
         return f
     }()
-
-    private func entryCaption(_ entry: AccountDetailCalculator.Entry) -> String {
-        let date = Self.rowDateFormatter.string(from: entry.date)
-        guard let category = entry.categoryName, !category.isEmpty else { return date }
-        // «Ventas • Por cobrar», como la fila de Registros (card 00xj).
-        return "\(date) · \(RecordRowPresentationLogic.categoryCaption(category, adjustmentType: entry.adjustmentType))"
-    }
 
     // MARK: - Datos
 
@@ -600,7 +520,8 @@ struct AccountDetailSheet: View {
     private func recompute() {
         guard !isStale else { return }
         // Lo que espera su borrado con «Deshacer» no cuenta en la ficha (`RecordPendingDeletion`).
-        let entries = RecordPendingDeletion.shared.visible(shown.transactions ?? []).map { tx in
+        let transactions = RecordPendingDeletion.shared.visible(shown.transactions ?? [])
+        let entries = transactions.map { tx in
             AccountDetailCalculator.Entry(
                 id: String(describing: tx.persistentModelID),
                 date: tx.date,
@@ -629,8 +550,26 @@ struct AccountDetailSheet: View {
             )
         }
         summary = result
+        analysis = AccountAnalysisBuilder.build(
+            transactions: transactions,
+            entries: entries,
+            series: result.series,
+            period: sessionState.selectedPeriod,
+            customRange: sessionState.customDateRange,
+            interval: interval,
+            currencyCode: currencyCode,
+            isExpensesOnlyMode: isExpensesOnlyMode,
+            now: now,
+            calendar: calendar,
+            converter: currencyConverter
+        )
         reconciliation = AccountDetailCalculator.reconciliation(entries: entries, interval: interval, calendar: calendar)
         statement = CreditCardStatementSummary.card(head: account, members: cardMembers, now: now, calendar: calendar)
+        let byID = Dictionary(
+            transactions.map { (String(describing: $0.persistentModelID), $0) }, uniquingKeysWith: { first, _ in first }
+        )
+        largestRecords = Self.records(for: analysis?.largestExpenses ?? [], in: byID)
+        latestRecords = Self.records(for: result.latest, in: byID)
     }
 
     private static func title(for tx: TransactionItem) -> String {

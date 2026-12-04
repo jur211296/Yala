@@ -221,22 +221,45 @@ struct RegistroUnificadoWiringTests {
     private static let approval = "Yala/App/Views/Inbox/InboxDraftEditSheet.swift"
     private static let groups = "Yala/App/Views/Groups/GroupExpenseFormView.swift"
 
-    @Test func lasTres_usanLaPastillaDeFecha_laDescripcion_yLosSelectoresCompartidos() throws {
-        for path in [Self.newRecord, Self.approval, Self.groups] {
+    /// Desde el 20-nov las tres llevan la hoja B1: la fecha como valor puesto en la fila de abajo de una línea, la
+    /// descripción y el color del monto de siempre.
+    @Test func lasTres_usanLaFechaDeLaFilaDeAbajo_laDescripcion_yLaFilaDeUnaLinea() throws {
+        for path in [Self.approval, Self.groups] {
             let code = try Self.source(path)
-            #expect(code.contains("RecordPillButton(icon: \"calendar\", text: dateChipText)"), "\(path): fecha")
+            #expect(code.contains("RecordDateValueChip(text: dateChipText)"), "\(path): fecha")
             #expect(code.contains(".recordDescriptionStyle()"), "\(path): descripción")
-            #expect(code.contains("RecordSelectorChips(spacing: DS.Spacing.sm)"), "\(path): selectores")
-            #expect(code.contains("Color.recordFormAmount(isIncome:") || path == Self.newRecord, "\(path): monto")
+            #expect(code.contains("OneLineChipRow(spacing: DS.Spacing.sm)"), "\(path): fila de una línea")
+            #expect(code.contains("Color.recordFormAmount(isIncome:"), "\(path): monto")
         }
+        #expect(try Self.source(Self.newRecord).contains(".recordDescriptionStyle()"), "Nuevo registro: descripción")
     }
 
-    @Test func nuevoRegistroYAprobacion_compartenLosChipsBajoElMonto_yLaEtiquetaPuesta() throws {
-        for path in [Self.newRecord, Self.approval] {
-            let code = try Self.source(path)
-            #expect(code.contains("RecordCategoryChips("), "\(path)")
-            #expect(code.contains("SelectedTagChip("), "\(path)")
-        }
+    /// Hoja B1: Hoy · Cuenta · # en `OneLineChipRow` (nunca otra fila), la fecha como valor puesto, la cuenta como lo que
+    /// encoge, las etiquetas como «#2» y la categoría con su necesidad como texto bajo la subcategoría.
+    @Test func b1_nuevoRegistro_filaDeUnaLinea_conFechaCuentaYNumeroDeEtiquetas() throws {
+        let code = try Self.source(Self.newRecord)
+        let chips = try Self.section(code, from: "private var bottomChips: some View {", to: "private static let shortDateFormatter")
+        #expect(chips.contains("OneLineChipRow(spacing: DS.Spacing.sm)"))
+        #expect(!chips.contains("RecordSelectorChips"))
+        #expect(chips.contains("RecordDateValueChip(text: dateChipText)"))
+        #expect(chips.contains("TagCountChip(tags: viewModel.selectedTags)"))
+        #expect(!chips.contains("SelectedTagChip("))
+        #expect(chips.components(separatedBy: ".shrinksInChipRow()").count == 4, "cuenta, origen y destino encogen")
+        // Hoy, antes que la cuenta.
+        let date = try #require(chips.range(of: "RecordDateValueChip("))
+        let account = try #require(chips.range(of: "new_transaction_account_chip"))
+        #expect(date.lowerBound < account.lowerBound)
+        #expect(code.contains("CategoryNeedLine("))
+        #expect(!code.contains("new_transaction_card_currency_"), "las pastillas PEN/USD las reemplaza la cápsula")
+    }
+
+    /// La aprobación, como Nuevo registro: «● Categoría · ● Necesidad ▾» bajo la subcategoría y el «#2», que marca la
+    /// etiqueta que acaba de crear Yala IA.
+    @Test func nuevoRegistroYAprobacion_compartenLaLineaDeCategoria_yElNumeroDeEtiquetas() throws {
+        let code = try Self.source(Self.approval)
+        #expect(code.contains("CategoryNeedLine("))
+        #expect(code.contains("TagCountChip("))
+        #expect(code.contains("marksNew: selectedTags.contains { draft.newlyCreatedTagNames.contains($0.name) }"))
     }
 
     /// La aprobación ya no pone los selectores en una fila con desplazamiento lateral, y marca lo que falta.
@@ -245,20 +268,23 @@ struct RegistroUnificadoWiringTests {
         let chips = try Self.section(code, from: "private var bottomChips: some View {", to: "private var subcategoryChipColor")
         #expect(!chips.contains("ScrollView(.horizontal"))
         #expect(chips.contains("isMissing: amount != nil && selectedAccount == nil"))
-        #expect(chips.contains("isMissing: amount != nil && selectedSubcategory == nil"))
+        // La subcategoría subió bajo el monto (B1) y conserva su marca.
+        #expect(code.contains("isMissing: amount != nil && selectedSubcategory == nil"))
         #expect(code.contains("DatePickerSheet(selectedDate: $transactionDate, quickPick: true)"))
     }
 
-    /// Grupos: la cuenta es una pastilla de abajo (con el identificador de la fila que sustituye), el grupo va arriba en
-    /// el sitio del segmentado y la fecha encabeza el bloque central.
+    /// Grupos: la cuenta va en la fila de abajo junto a la fecha (con el identificador de la fila que sustituye), el grupo
+    /// arriba y la subcategoría bajo el monto (hoja B1, 20-nov).
     @Test func grupos_cuentaComoPastilla_grupoArriba_fechaEnElBloqueCentral() throws {
         let code = try Self.source(Self.groups)
         #expect(!code.contains("private var accountRow"))
         let chips = try Self.section(code, from: "private var bottomChips: some View {", to: "private var outflowLine")
         #expect(chips.contains(".accessibilityIdentifier(\"group_expense_account_row\")"))
         #expect(chips.contains("isMissing: markedMissingField == .account"))
-        let central = try Self.section(code, from: "private var centralContent: some View {", to: "private var dateChip")
-        #expect(central.contains("dateChip\n            descriptionField\n            amountDisplay"))
+        #expect(chips.contains("dateChip"), "la fecha va en la fila de abajo")
+        let central = try Self.section(code, from: "private var centralContent: some View {", to: "private var subcategoryBlock")
+        #expect(central.contains("descriptionField\n            amountDisplay\n            subcategoryBlock\n            whoPaysCard"))
+        #expect(!central.contains("dateChip"), "la fecha ya no encabeza el bloque central")
         #expect(!central.contains("groupContextChip"), "el grupo va arriba, no junto a la fecha")
         #expect(code.contains("groupContextChip\n                            .padding(.top, DS.Spacing.sm)"))
     }
@@ -275,15 +301,16 @@ struct RegistroUnificadoWiringTests {
         #expect(outflow.contains("L10n.Groups.Expense.outflowLine(\n                    paidOut,"))
     }
 
-    /// Las pastillas van rellenas por defecto, también en el editor de favoritos y en las hojas de grupo de la Bandeja,
-    /// que comparten el componente y el contenedor.
+    /// Las pastillas van rellenas por defecto, y el editor de favoritos y las hojas de grupo de la Bandeja llevan la fila
+    /// de una línea de la hoja B1.
     @Test func pastillasRellenasPorDefecto_yFavoritosYHojasDeGrupoConElMismoContenedor() throws {
         let chip = try Self.source("Yala/App/Views/Transactions/Components/SelectionChip.swift")
         #expect(chip.contains("var fillsWhenSelected: Bool = true"))
         let favorites = try Self.source("Yala/App/Views/Favorites/FavoriteEditorView.swift")
         let scaffold = try Self.source("Yala/App/Views/Inbox/GroupDraftFinalizationScaffold.swift")
-        #expect(favorites.contains("RecordSelectorChips(spacing: DS.Spacing.sm)"))
-        #expect(scaffold.contains("RecordSelectorChips(spacing: DS.Spacing.sm, alignment: .center) { selector() }"))
+        #expect(favorites.contains("OneLineChipRow(spacing: DS.Spacing.sm)"))
+        #expect(scaffold.contains("OneLineChipRow(spacing: DS.Spacing.sm)"))
+        #expect(scaffold.contains("selector()"))
         let appRoot = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Yala")
         let files = FileManager.default.enumerator(at: appRoot, includingPropertiesForKeys: nil)?
@@ -294,11 +321,16 @@ struct RegistroUnificadoWiringTests {
         }
     }
 
-    /// La última línea de una tarjeta cierra su fila en los dos sitios que pintan líneas.
-    @Test func laUltimaLinea_cierraLaFila_enNuevoRegistroYEnLaAprobacion() throws {
-        let newRecord = try Self.source(Self.newRecord)
-        let cardChips = try Self.source("Yala/App/Views/Transactions/Components/AccountCardChips.swift")
-        #expect(newRecord.contains(".endsSelectorRow(member.persistentModelID == cardMembers.last?.persistentModelID)"))
-        #expect(cardChips.contains(".endsSelectorRow(member.persistentModelID == members.last?.persistentModelID)"))
+    /// Una tarjeta con varias monedas: la cápsula de moneda de la aprobación lleva a la línea de la tarjeta en esa moneda
+    /// (lo que hacían las pastillas PEN · USD hasta la hoja B1). Desde el 23-nov-2026 ofrece además las demás monedas con
+    /// cuenta, como Nuevo registro, por la misma regla (`AmountCurrencyMenuLogic.target`: primero la línea de su tarjeta).
+    @Test func aprobacion_laCapsulaDeMonedaEligeLaLineaDeLaTarjeta() throws {
+        let code = try Self.source(Self.approval)
+        #expect(code.contains("identifierPrefix: \"draft_editor\""))
+        #expect(code.contains("onChoose: chooseAmountCurrency"))
+        #expect(code.contains("AccountCardLogic.liveMembers(of: account.shortcutID"))
+        let choose = try Self.section(code, from: "private func chooseAmountCurrency(", to: "private func loadCardMembers")
+        #expect(choose.contains("AmountCurrencyMenuLogic.target("))
+        #expect(choose.contains("selectedAccount = account"))
     }
 }

@@ -31,6 +31,17 @@ enum WidgetAmountSplitter {
         return formatter
     }
 
+    /// Hacia dónde apunta `value` TAL COMO SE PINTA con `fractionDigits` decimales: `1` sube, `-1` baja y `0` si se
+    /// pinta como cero. Para elegir una flecha o un signo al lado de una cifra que se escribe en valor absoluto: la
+    /// variación del widget de Saldo decidía con `> 0` y un residuo pintaba «▲ S/ 0».
+    static func shownSign(of value: Double, fractionDigits: Int, locale: Locale = .current) -> Int {
+        switch split(value: value, symbol: "", fractionDigits: fractionDigits, forceSign: true, locale: locale).sign {
+        case "+": return 1
+        case "-": return -1
+        default: return 0
+        }
+    }
+
     /// Splits a numeric amount into visual runs for hierarchical rendering.
     ///
     /// - Parameters:
@@ -55,10 +66,12 @@ enum WidgetAmountSplitter {
         let fmt = formatter(fractionDigits: fractionDigits, locale: locale)
         let formatted = fmt.string(from: NSNumber(value: abs(value))) ?? "0"
 
+        // Lo que se pinta como cero no lleva signo: un saldo que suma cero en coma flotante (`-1e-14`) salía «-0».
+        let shownAsZero = formatted == fmt.string(from: NSNumber(value: 0))
         let sign: String
-        if value < 0 {
+        if value < 0 && !shownAsZero {
             sign = "-"
-        } else if forceSign && value > 0 {
+        } else if forceSign && value > 0 && !shownAsZero {
             sign = "+"
         } else {
             sign = ""

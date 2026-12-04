@@ -42,6 +42,15 @@ struct ScheduledPaymentDetailView: View {
     @State private var editingTransaction: TransactionItem?
     /// El borrador de «Pagar ahora» o «Apuntarlo ahora» en el formulario de la Bandeja (L10-11).
     @State private var payNowTarget: PayNowTarget?
+    /// «Ya no está pagado» pregunta qué hacer con el registro (decisión 24 de 2.3, D2).
+    @State private var unpaidQuestion: UnpaidQuestion?
+    @State private var showsUnpaidQuestion = false
+
+    /// Los registros enlazados que se ven: sin los que esperan su borrado con «Deshacer» (`RecordPendingDeletion`, que es
+    /// `@Observable`), así la fecha sale sin pagar en cuanto se pide el borrado y vuelve a pagada si se deshace.
+    private var visibleLinkedTransactions: [TransactionItem] {
+        RecordPendingDeletion.shared.visible(linkedTransactions)
+    }
 
     // Fechas del calendario del pago (SSOT: `getPaymentDatesInMonth`). El historial son las que ya llegaron y las
     // próximas las que no, mire el mes que mire la lista (`ScheduledPaymentDetailLogic`).
@@ -63,12 +72,13 @@ struct ScheduledPaymentDetailView: View {
         let occurrences = pastOccurrences + upcomingOccurrences
         let matches = ScheduledPaymentDetailLogic.linkedOccurrences(
             occurrences: occurrences,
-            linkedDates: linkedTransactions.map(\.date),
+            linkedDates: visibleLinkedTransactions.map(\.date),
             isSkipped: { payment.isDateSkipped($0) }
         )
+        let linked = visibleLinkedTransactions
         var result: [Date: TransactionItem] = [:]
         for (occurrenceIndex, txIndex) in matches {
-            result[occurrences[occurrenceIndex]] = linkedTransactions[txIndex]
+            result[occurrences[occurrenceIndex]] = linked[txIndex]
         }
         return result
     }
@@ -77,7 +87,7 @@ struct ScheduledPaymentDetailView: View {
     private var nextDate: Date {
         ScheduledPaymentDetailLogic.nextDate(
             nextDueDate: payment.nextDueDate,
-            linkedDates: linkedTransactions.map(\.date),
+            linkedDates: visibleLinkedTransactions.map(\.date),
             isSkipped: { payment.isDateSkipped($0) }
         ) { month in
             viewModel.getPaymentDatesInMonth(payment: payment, month: month)
@@ -138,7 +148,15 @@ struct ScheduledPaymentDetailView: View {
             payNowTarget: $payNowTarget,
             onRecordInForm: { openPayNow(for: $0, kind: .record) },
             onDelete: { dismiss() },
-            onRefresh: refreshPaymentData
+            onRefresh: refreshPaymentData,
+            onPaidSheetDismiss: paidSheetDismissed
+        ))
+        .modifier(UnpaidQuestionAlert(
+            isPresented: $showsUnpaidQuestion,
+            question: unpaidQuestion,
+            isIncome: payment.isIncome,
+            onDelete: deleteUnpaidRecords,
+            onKeep: keepUnpaidRecords
         ))
         .task {
             linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
@@ -211,6 +229,45 @@ struct ScheduledPaymentDetailView: View {
         ) { linked[$0] != nil || payment.isDateSkipped($0) }
     }
 
+    /// Con el mes en curso hecho, si se pagó, se saltó o las dos cosas: saltar no es pagar (lote 04 de mejoras
+    /// necesarias 2.3; tras «Saltar este mes» el detalle decía «Noviembre de 2026 ya está pagado»).
+    private var settledMonth: ScheduledPaymentDetailLogic.SettledMonth {
+        let linked = linkedByOccurrence
+        return ScheduledPaymentDetailLogic.settledMonth(
+            datesThisMonth: viewModel.getPaymentDatesInMonth(payment: payment, month: .now)
+        ) { linked[$0] != nil }
+    }
+
+    @ViewBuilder
+    private var settledMonthLabel: some View {
+        switch settledMonth {
+        case .paid:
+            Label(
+                L10n.UXL10.monthAlreadyPaid(ScheduledPaymentDateText.monthYear(.now)),
+                systemImage: "checkmark.circle.fill"
+            )
+            .font(DS.Typography.label)
+            .foregroundStyle(theme.accentText)
+            .accessibilityIdentifier("scheduled_detail_month_paid")
+        case .skipped:
+            Label(
+                L10n.UXL10.monthSkipped(ScheduledPaymentDateText.monthYearInline(.now)),
+                systemImage: "forward.end.fill"
+            )
+            .font(DS.Typography.label)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier("scheduled_detail_month_skipped")
+        case .mixed:
+            Label(
+                L10n.UXL10.monthSettled(ScheduledPaymentDateText.monthYear(.now)),
+                systemImage: "checkmark.circle"
+            )
+            .font(DS.Typography.label)
+            .foregroundStyle(theme.accentText)
+            .accessibilityIdentifier("scheduled_detail_month_settled")
+        }
+    }
+
     /// A qué fecha apuntan «Ya lo pagué» y «Saltar»: con el mes en curso hecho, a la próxima, y lo dicen (card 3zva).
     private func actionTarget(for date: Date) -> ScheduledPaymentDetailLogic.ActionTarget {
         ScheduledPaymentDetailLogic.actionTarget(
@@ -250,13 +307,7 @@ struct ScheduledPaymentDetailView: View {
                 }
 
                 if currentMonthSettled {
-                    Label(
-                        L10n.UXL10.monthAlreadyPaid(ScheduledPaymentDateText.monthYear(.now)),
-                        systemImage: "checkmark.circle.fill"
-                    )
-                    .font(DS.Typography.label)
-                    .foregroundStyle(theme.accentText)
-                    .accessibilityIdentifier("scheduled_detail_month_paid")
+                    settledMonthLabel
                 }
             }
 
@@ -305,6 +356,8 @@ struct ScheduledPaymentDetailView: View {
             glassButton(skipTitle(target), identifier: "scheduled_detail_skip_button") {
                 skip(date)
             }
+            // La línea de debajo explica Saltar; VoiceOver la oye en el propio botón (lote 04 de mejoras necesarias 2.3).
+            .accessibilityHint(skipHelp(target))
         }
     }
 
@@ -558,11 +611,11 @@ struct ScheduledPaymentDetailView: View {
                 .accessibilityIdentifier("scheduled_view_record_button")
             }
             Button(role: .destructive) {
-                viewModel.unlinkTransactionsForDate(paymentID: payment.id, date: linkedTx?.date ?? date)
-                linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
+                askUnpaid(date: linkedTx?.date ?? date)
             } label: {
                 Label(L10n.Scheduled.Detail.unlink, systemImage: "minus.circle")
             }
+            .accessibilityIdentifier("scheduled_unlink_button")
         } else if state == .skipped {
             Button {
                 viewModel.unskipOccurrence(payment: payment, date: date)
@@ -631,6 +684,70 @@ struct ScheduledPaymentDetailView: View {
         payNowTarget = PayNowTarget(draft: draft, isNew: isNew, title: title)
     }
 
+    // MARK: - Deshacer «Apuntar» y «Ya no está pagado» (decisión 24 de 2.3)
+
+    /// Al cerrarse «Ya lo pagué»: si «Apuntarlo ahora» guardó, el aviso «Apuntaste S/ X en <cuenta> · Deshacer» (D1).
+    private func paidSheetDismissed() {
+        refreshPaymentData()
+        guard let undo = viewModel.takeRecordedPaymentAwaitingNotice() else { return }
+        let amount = appPreferences.currency(undo.amount, currencyCode: undo.currencyCode, forceFullPrecision: true)
+        let message = undo.accountName.map { L10n.Finde23.recorded(amount, $0) } ?? L10n.Finde23.recordedNoAccount(amount)
+        DraftDiscardUndoNotice.show(
+            message: message,
+            systemImage: "checkmark.circle",
+            undoTitle: L10n.Inbox.undoDiscard,
+            noticeIdentifier: "scheduled_recorded_notice",
+            undoIdentifier: "scheduled_recorded_undo"
+        ) {
+            // El borrado espera su propio aviso «Eliminaste … · Deshacer», como en Registros. El cierre de este aviso ya
+            // no se lleva el nuevo (`TurnoDelAviso`), así que se pide en el acto.
+            viewModel.requestUndoRecordedPayment(undo, name: "\(payment.name) · \(amount)", refresh: refreshPaymentData)
+        }
+    }
+
+    /// «Ya no está pagado»: pregunta qué hacer con el registro de esa fecha (D2). Si alguno no se puede borrar desde aquí
+    /// (de un grupo, que se borra desde su grupo), no hay nada que elegir: se queda suelto, como antes. Así la alerta
+    /// lleva siempre los mismos tres botones (un botón que depende del estado rompía la app; regla de `swiftui-ds.md`).
+    private func askUnpaid(date: Date) {
+        let linked = linkedTransactions.map {
+            (id: $0.persistentModelID, date: $0.date, deletable: RecordBulkActionLogic.allows(.delete, .init(record: $0)))
+        }
+        let records = RecordedPaymentUndoLogic.unpaidRecords(linked: linked, on: date)
+        let amount = linkedTransactions
+            .filter { records.ids.contains($0.persistentModelID) }
+            .reduce(0) { $0 + abs($1.amount) }
+        let question = UnpaidQuestion(
+            date: date,
+            recordIDs: records.ids,
+            amountText: appPreferences.currency(amount, currencyCode: payment.currencyCode, forceFullPrecision: true)
+        )
+        guard records.allDeletable else {
+            keepUnpaidRecords(question)
+            return
+        }
+        unpaidQuestion = question
+        showsUnpaidQuestion = true
+    }
+
+    /// «Dejarlo suelto»: lo de siempre, el registro se queda sin el pago.
+    private func keepUnpaidRecords(_ question: UnpaidQuestion) {
+        viewModel.unlinkTransactionsForDate(paymentID: payment.id, date: question.date)
+        linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
+    }
+
+    /// «Borrar el registro»: espera su borrado con «Deshacer», como en Registros.
+    private func deleteUnpaidRecords(_ question: UnpaidQuestion) {
+        let entries = linkedTransactions
+            .filter { question.recordIDs.contains($0.persistentModelID) }
+            .map { record in
+                (id: record.persistentModelID,
+                 transferPairID: record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer
+                    ? record.transferPairID : nil,
+                 name: "\(payment.name) · \(appPreferences.currency(abs(record.amount), currencyCode: record.currencyCode))")
+            }
+        viewModel.requestDeleteUnpaidRecords(entries, refresh: refreshPaymentData)
+    }
+
     /// Refresh linked transactions and recalculate payment data after sheet dismissal
     private func refreshPaymentData() {
         linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
@@ -662,6 +779,41 @@ struct ScheduledPaymentDetailView: View {
 struct OccurrenceTarget: Identifiable {
     let date: Date
     var id: Date { date }
+}
+
+/// La pregunta de «Ya no está pagado» (decisión 24 de 2.3, D2): qué registros deja ir y si se pueden borrar.
+struct UnpaidQuestion: Identifiable {
+    let date: Date
+    let recordIDs: [PersistentIdentifier]
+    let amountText: String
+    var id: Date { date }
+}
+
+/// «¿Qué hacemos con el gasto?»: borrar el registro, dejarlo suelto o cancelar. Una `.alert` y no un
+/// `confirmationDialog`: colgado de un botón, en iOS 26 el diálogo no pinta «Cancelar» (regla de `swiftui-ds.md`), y aquí
+/// la salida de no hacer nada tiene que verse. El botón de cancelar va el último, como manda la alerta.
+private struct UnpaidQuestionAlert: ViewModifier {
+    @Binding var isPresented: Bool
+    let question: UnpaidQuestion?
+    let isIncome: Bool
+    let onDelete: (UnpaidQuestion) -> Void
+    let onKeep: (UnpaidQuestion) -> Void
+
+    func body(content: Content) -> some View {
+        content.alert(
+            isIncome ? L10n.Finde23.unpaidTitleIncome : L10n.Finde23.unpaidTitleExpense,
+            isPresented: $isPresented,
+            presenting: question
+        ) { asked in
+            Button(L10n.Finde23.unpaidDelete, role: .destructive) { onDelete(asked) }
+                .accessibilityIdentifier("scheduled_unpaid_delete")
+            Button(L10n.Finde23.unpaidKeep) { onKeep(asked) }
+                .accessibilityIdentifier("scheduled_unpaid_keep")
+            Button(L10n.Action.cancel, role: .cancel) {}
+        } message: { asked in
+            Text(L10n.Finde23.unpaidMessage(asked.amountText))
+        }
+    }
 }
 
 /// El borrador que se abre en el formulario de la Bandeja para pagar una fecha.
@@ -720,13 +872,14 @@ private struct DetailSheets: ViewModifier {
     let onRecordInForm: (Date) -> Void
     let onDelete: () -> Void
     let onRefresh: () -> Void
+    let onPaidSheetDismiss: () -> Void
 
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $showEditor, onDismiss: onRefresh) {
                 ScheduledPaymentEditorView(payment: payment, onDelete: onDelete)
             }
-            .sheet(item: $paidSheetDate, onDismiss: onRefresh) { target in
+            .sheet(item: $paidSheetDate, onDismiss: onPaidSheetDismiss) { target in
                 ScheduledPaymentPaidSheet(
                     payment: payment,
                     occurrence: target.date,

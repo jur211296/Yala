@@ -22,7 +22,7 @@ final class BudgetsCrudUITests: XCTestCase {
     /// (`[panel, statistics, planning]`), targeteado por índice para no depender
     /// del label localizado. El sub-tab Presupuestos es el default de PlanningView.
     private func openPlanningBudgets(_ app: XCUIApplication) {
-        let planningTab = app.tabBars.buttons.element(boundBy: 2)
+        let planningTab = app.tabEntry(.planning)
         XCTAssertTrue(planningTab.waitForExistence(timeout: 10), "No apareció el tab bar / tab Planificación.")
         planningTab.tap()
     }
@@ -50,9 +50,8 @@ final class BudgetsCrudUITests: XCTestCase {
 
         openPlanningBudgets(app)
 
-        let fab = app.buttons["budgets_create_button"]
-        XCTAssertTrue(fab.waitForExistence(timeout: 5), "No apareció budgets_create_button.")
-        fab.tap()
+        // «Nuevo presupuesto» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_button"])
 
         // Nombre (el editor auto-enfoca este campo para presupuestos nuevos).
         let nameField = app.textFields["budget_name_field"]

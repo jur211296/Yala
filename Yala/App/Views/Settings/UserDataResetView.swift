@@ -107,6 +107,10 @@ struct UserDataResetView: View {
                     YalaSecondaryButton(L10n.Settings.deleteAllData, isDisabled: isProcessing, destructive: true) {
                         openWipeScope()
                     }
+                    // Card lplc (barrido final de 2.3): en una fila de `List`, un botón con el estilo automático convierte la
+                    // fila entera en su zona de toque y el centro de «Vaciar mis datos» abría Exportar (3 de 3 en el iPhone
+                    // 14). Con estilo propio cada botón recibe solo su toque; «Exportar una copia antes» ya lleva `.plain`.
+                    .buttonStyle(.borderless)
                     .accessibilityIdentifier("wipe_data_start")
                     .accessibilityHint(isProcessing ? L10n.Accessibility.processing : "")
                 }
@@ -309,6 +313,13 @@ struct UserDataResetView: View {
             await exchangeRateService.updateTodayIfNeeded(context: modelContext)
             await exchangeRateService.preloadHistoricalIfNeeded(context: modelContext)
             await TransactionUpdateService.updateProvisionalTransactions(context: modelContext)
+
+            // 8. Quien se queda en el Panel recupera ya los gastos y liquidaciones de sus grupos, sin esperar al
+            //    arranque siguiente (ticket `wipe-data-group-rows-return-only-on-the-next-cold-launch`). En la shell de
+            //    solo grupos la petición sigue dormida hasta activar Yala completo.
+            if case .panel = landing {
+                await AppBootstrapper.shared.convergeGroupsBridgeInSession(context: modelContext)
+            }
         } catch {
             // También tras un fallo: el borrado guarda por lotes, y uno que lanza a media lista baja la señal igual.
             sessionState.requestDeliberateWipeSettle()

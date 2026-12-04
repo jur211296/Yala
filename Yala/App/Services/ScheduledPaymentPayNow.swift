@@ -58,8 +58,29 @@ enum ScheduledPaymentPayNow {
         context: ModelContext,
         now: Date = .now
     ) throws -> TransactionItem? {
+        try recordPaymentNowUndoable(
+            payment, occurrence: occurrence, amount: amount, draftService: draftService,
+            currencyConverter: currencyConverter, context: context, now: now)?.transaction
+    }
+
+    /// `recordPaymentNow` con lo necesario para deshacerlo (decisión 24 de 2.3, D1): el registro creado y cómo estaban el
+    /// pago y el borrador antes de apuntar.
+    static func recordPaymentNowUndoable(
+        _ payment: ScheduledPayment,
+        occurrence: Date,
+        amount: Double,
+        draftService: DraftService,
+        currencyConverter: CurrencyConverter,
+        context: ModelContext,
+        now: Date = .now
+    ) throws -> (transaction: TransactionItem, undo: RecordedPaymentUndo)? {
         guard amount > 0, let (draft, isNew) = draftForPaying(payment, occurrence: occurrence, context: context, now: now)
         else { return nil }
+        let previousNextDueDate = payment.nextDueDate
+        let previousLastPaidDate = payment.lastPaidDate
+        let previousDraftAmount = draft.amount
+        let draftHadAccount = draft.account != nil
+        let draftHadSubcategory = draft.subcategory != nil
         draft.amount = payment.isIncome ? abs(amount) : -abs(amount)
         if draft.account == nil { draft.account = payment.account }
         if draft.subcategory == nil { draft.subcategory = payment.subcategory }
@@ -73,7 +94,115 @@ enum ScheduledPaymentPayNow {
             throw error
         }
         ScheduledPaymentNotificationService.shared.requestSummaryReplan()
-        return transaction
+        let undo = RecordedPaymentUndo(
+            transactionID: transaction.persistentModelID,
+            paymentID: payment.id,
+            draftID: draft.persistentModelID,
+            draftWasNew: isNew,
+            previousNextDueDate: previousNextDueDate,
+            previousLastPaidDate: previousLastPaidDate,
+            recordedNextDueDate: payment.nextDueDate,
+            recordedLastPaidDate: payment.lastPaidDate,
+            previousDraftAmount: previousDraftAmount,
+            draftHadAccount: draftHadAccount,
+            draftHadSubcategory: draftHadSubcategory,
+            amount: abs(amount),
+            currencyCode: transaction.currencyCode,
+            accountName: transaction.account?.name
+        )
+        return (transaction, undo)
+    }
+
+    // MARK: - Deshacer «Apuntarlo ahora» (decisión 24 de 2.3, D1)
+
+    /// Deshace lo que hizo `recordPaymentNowUndoable`: borra el registro QUE CREÓ (por su identificador, nunca otro de
+    /// la misma fecha), devuelve el pago a su fecha y su último pago si nadie los movió después, y deja el borrador como
+    /// estaba (de vuelta en la Bandeja si esperaba ahí; borrado si se creó para apuntar). Lo llama el borrado diferido de
+    /// `RecordPendingDeletion` al vencer su aviso: hasta entonces el registro solo se esconde, como en Registros.
+    /// Devuelve si borró el registro.
+    @discardableResult
+    static func undoRecordedPayment(_ undo: RecordedPaymentUndo, context: ModelContext) -> Bool {
+        let transactionID = undo.transactionID
+        var txDescriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.persistentModelID == transactionID })
+        txDescriptor.fetchLimit = 1
+        let paymentID = undo.paymentID
+        var paymentDescriptor = FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.id == paymentID })
+        paymentDescriptor.fetchLimit = 1
+        let draftID = undo.draftID
+        var draftDescriptor = FetchDescriptor<InboxDraft>(predicate: #Predicate { $0.persistentModelID == draftID })
+        draftDescriptor.fetchLimit = 1
+        do {
+            // Ya no está (se borró por otro camino): no hay nada que deshacer, y el pago tampoco se toca.
+            guard let transaction = try context.fetch(txDescriptor).first else { return false }
+            let payment = try context.fetch(paymentDescriptor).first
+            let draft = try context.fetch(draftDescriptor).first
+            context.delete(transaction)
+            if let payment {
+                let restored = RecordedPaymentUndoLogic.restoredSchedule(
+                    undo, currentNextDueDate: payment.nextDueDate, currentLastPaidDate: payment.lastPaidDate)
+                if let restored {
+                    payment.nextDueDate = restored.nextDueDate
+                    payment.lastPaidDate = restored.lastPaidDate
+                }
+            }
+            if let draft {
+                if undo.draftWasNew {
+                    context.delete(draft)
+                } else {
+                    draft.status = .pending
+                    draft.approvedTransaction = nil
+                    draft.amount = undo.previousDraftAmount
+                    if !undo.draftHadAccount { draft.account = nil }
+                    if !undo.draftHadSubcategory { draft.subcategory = nil }
+                    draft.updatedAt = Date.now
+                }
+            }
+            try context.save()
+        } catch {
+            // Sin `rollback`: el contexto es el de la app y llevaría consigo ediciones ajenas (como el borrado de Registros).
+            #if DEBUG
+            print("ScheduledPaymentPayNow: Error undoing recorded payment: \(error)")
+            #endif
+            return false
+        }
+        WidgetDataCache.updateCache(context: context)
+        SessionState.shared.incrementDataVersion()
+        ScheduledPaymentNotificationService.shared.requestSummaryReplan()
+        return true
+    }
+
+    /// Borra los registros de una fecha que «Ya no está pagado → Borrar el registro» eligió (decisión 24, D2), por sus
+    /// identificadores. Un registro de grupo no se borra desde aquí (`RecordBulkActionLogic`); la pareja de una
+    /// transferencia, sí, con él. Lo llama el borrado diferido al vencer su aviso. Devuelve cuántos borró.
+    @discardableResult
+    static func deleteRecords(_ ids: [PersistentIdentifier], context: ModelContext) -> Int {
+        var deleted = 0
+        do {
+            for id in ids {
+                var descriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.persistentModelID == id })
+                descriptor.fetchLimit = 1
+                guard let record = try context.fetch(descriptor).first,
+                      RecordBulkActionLogic.allows(.delete, .init(record: record)) else { continue }
+                if record.balanceAdjustmentType == TransactionItem.adjustmentTypeTransfer, let pairID = record.transferPairID {
+                    let pairs = try context.fetch(FetchDescriptor<TransactionItem>(
+                        predicate: #Predicate { $0.transferPairID == pairID }))
+                    for pair in pairs where pair.persistentModelID != id { context.delete(pair) }
+                }
+                context.delete(record)
+                deleted += 1
+            }
+            guard deleted > 0 else { return 0 }
+            try context.save()
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentPayNow: Error deleting unpaid records: \(error)")
+            #endif
+            return 0
+        }
+        WidgetDataCache.updateCache(context: context)
+        SessionState.shared.incrementDataVersion()
+        ScheduledPaymentNotificationService.shared.requestSummaryReplan()
+        return deleted
     }
 
     // MARK: - Las peticiones del widget

@@ -126,6 +126,16 @@ class YalaAppDelegate: NSObject, UIApplicationDelegate {
         if let yala = userInfo["yala"] as? [AnyHashable: Any] {
             let kind = yala["kind"] as? String
             PushBreadcrumb.received(kind: .yala(kind: kind))
+            // El aviso del banco (2.3): el banner ya lo pintó el sistema; si iOS despertó a la app, trae ya el borrador
+            // de la cola para que esté al tocar la notificación. Acotado como el de Grupos (iOS da ~30 s).
+            if kind == AvisoBancoPush.kind {
+                Task { @MainActor in
+                    let created = await AppBootstrapper.shared.syncBankEmailFromPush(timeout: .seconds(20))
+                    PushBreadcrumb.bankMailSynced(created: created)
+                    completionHandler(created > 0 ? .newData : .noData)
+                }
+                return
+            }
             // Solo un kind que la app conoce baja los cambios de Grupos (card `x6p9`): el de depuración o uno nuevo
             // del gateway no disparan un ciclo que nadie pidió.
             guard GroupsPushKind.triggersGroupsSync(kind: kind) else {

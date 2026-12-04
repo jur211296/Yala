@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "Gleiche Ausgabe zusammengeführt: %@";
+"bandejaUnir.separate" = "Trennen";
+"bandejaUnir.separate.hint" = "Jede Quelle wird wieder ein eigener offener Eintrag";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "Bankmitteilung";
+"bandejaUnir.source.bankEmail" = "Bank-E-Mail";
+"bandejaUnir.source.web" = "Yala Web";
+"bandejaUnir.source.ai" = "Deine KI";
+"bandejaUnir.source.manual" = "Manuell";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "Ist das dieselbe Ausgabe?";
+"bandejaUnir.ask.same" = "Dieselbe";
+"bandejaUnir.ask.same.hint" = "Wir führen sie zu einem offenen Eintrag zusammen; du kannst sie später trennen";
+"bandejaUnir.ask.distinct" = "Verschiedene";
+"bandejaUnir.ask.distinct.hint" = "Sie bleiben zwei offene Einträge und wir fragen nicht noch einmal";
+"bandejaUnir.recorded.title" = "Bereits erfasst am %@";
+"bandejaUnir.recorded.a11y" = "Bereits erfasst: %@";
+"bandejaUnir.recorded.discard" = "Verwerfen";
+"bandejaUnir.recorded.saveAnyway" = "Trotzdem speichern";
+"bandejaUnir.recorded.saveAnyway.hint" = "Speichert sie, auch wenn sie einer bereits erfassten ähnelt";
+"bandejaUnir.row.sources.a11y" = "Kam über %@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "Ist das deine Zahlung „%@“?";
+"bandejaUnir.planned.ask.yes" = "Ja, das ist sie";
+"bandejaUnir.planned.ask.yes.hint" = "Wir legen sie mit deiner geplanten Zahlung zusammen und machen das nächstes Mal automatisch";
+"bandejaUnir.planned.ask.no" = "Nicht diese Zahlung";
+"bandejaUnir.planned.ask.no.hint" = "Sie bleibt ein eigener offener Eintrag und wir fragen nicht noch einmal";
+"bandejaUnir.planned.ask.detail" = "Geplant: %1$@ · fällig am %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@ geschätzt";
+"bandejaUnir.planned.before.estimate" = "Vorher %@ geschätzt";

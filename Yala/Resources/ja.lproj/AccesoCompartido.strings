@@ -1,0 +1,22 @@
+/*
+  AccesoCompartido.strings
+  Yala
+
+  El botón «Compartido» de la fila de chips y la hoja «Grupo | Persona» (encargo «Compartido estándar», 29-nov-2026).
+  Tabla propia, fuera de Localizable.strings.
+*/
+
+"accesoCompartido.boton" = "共有";
+"accesoCompartido.yo" = "自分";
+"accesoCompartido.botonHint" = "この支出を共有するグループか相手を選びます";
+"accesoCompartido.hojaTitulo" = "誰と共有しますか？";
+"accesoCompartido.segmentos" = "共有相手";
+"accesoCompartido.grupo" = "グループ";
+"accesoCompartido.persona" = "相手";
+"accesoCompartido.crearGrupo" = "グループを作成";
+"accesoCompartido.crearGrupoHint" = "共有を開いてグループを作成します";
+"accesoCompartido.vacioGrupo" = "まだグループがありません。作成すると複数の人と支出を分けられます。";
+"accesoCompartido.vacioPersona" = "まだ相手がいません。名前を入力すると誰かと支出を分けられます。";
+"accesoCompartido.quitar" = "共有しない";
+"accesoCompartido.elegido" = "選択中";
+"accesoCompartido.miParteNuevo" = "共有するには「自分の分」を外してください。共有の支出は合計を分けます。";

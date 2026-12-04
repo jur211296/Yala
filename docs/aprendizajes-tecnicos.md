@@ -16,9 +16,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (35 entradas)
+## Índice (48 entradas)
 
-> **No hace falta leer este fichero entero** — son 211 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 231 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Sync de Grupos (CKSyncEngine) NO debe arrancar/`save()` sobre el `mainContext` compartido antes](#sync-de-grupos-cksyncengine-no-debe-arrancarsave-sobre-el-maincontext-compartido-antes)
@@ -40,6 +40,19 @@
 - `—` [`accessibilityIdentifier` NO se propaga dentro de un `.alert` de SwiftUI: el botón existe en pantall](#accessibilityidentifier-no-se-propaga-dentro-de-un-alert-de-swiftui-el-botn-existe-en-pantalla-y-el-id-llega-vaco-al-rbol)
 - `—` [`xcodebuild test` REINSTALA la app del simulador: el QA que corres después del gate no mira tu](#xcodebuild-test-reinstala-la-app-del-simulador-el-qa-que-corres-despus-del-gate-no-mira-tu)
 - `—` [El árbol de accesibilidad del simulador se degrada tras muchos ciclos launch/stop y solo lo cura](#el-rbol-de-accesibilidad-del-simulador-se-degrada-tras-muchos-ciclos-launchstop-y-solo-lo-cura)
+- `2026-11-29` [Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)](#vdeo-contar-fotogramas-de-simctl-io-recordvideo-cuenta-el-parpadeo-del-cursor-2026-11-29)
+- `2026-11-28` [El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pi](#el-ndice-de-analytics-engine-es-la-clave-de-muestreo-con-la-instalacin-como-ndice-una-rfaga-pierde-eventos-2026-11-28)
+- `2026-11-26` [iPhone: `devicectl device process launch` se come los argumentos de la app que empiezan por `-` (202](#iphone-devicectl-device-process-launch-se-come-los-argumentos-de-la-app-que-empiezan-por---2026-11-26)
+- `2026-11-20` [SwiftUI: un reloj por parte rehecho en `onChange` llega tarde al `.task(id:)`, y una pulsación larga](#swiftui-un-reloj-por-parte-rehecho-en-onchange-llega-tarde-al-taskid-y-una-pulsacin-larga-finita-no-avisa-al-soltar-2026-11-20)
+- `2026-11-17` [Qué hizo el espejo de iCloud con un store: se lee del propio SQLite, sin consola (2026-11-17)](#qu-hizo-el-espejo-de-icloud-con-un-store-se-lee-del-propio-sqlite-sin-consola-2026-11-17)
+- `2026-11-16` [Vídeo: una grabación de `simctl io recordVideo` pierde las pantallas quietas al decodificarla de cor](#vdeo-una-grabacin-de-simctl-io-recordvideo-pierde-las-pantallas-quietas-al-decodificarla-de-corrido-2026-11-16)
+- `2026-11-14` [Web: el `list` de Workers KV no ve en el acto lo que se acaba de escribir; una lista que manda cierr](#web-el-list-de-workers-kv-no-ve-en-el-acto-lo-que-se-acaba-de-escribir-una-lista-que-manda-cierres-va-en-un-durable-object-2026-11-14)
+- `2026-11-14` [Supabase: un rol nuevo no puede llamar a `auth.uid()` en una función SECURITY INVOKER (2026-11-14)](#supabase-un-rol-nuevo-no-puede-llamar-a-authuid-en-una-funcin-security-invoker-2026-11-14)
+- `2026-11-13` [Web: una cookie `__Host-` con `Path` distinto de `/` se descarta, y `no-referrer` manda `Origin: nul](#web-una-cookie-host--con-path-distinto-de--se-descarta-y-no-referrer-manda-origin-null-en-los-formularios-2026-11-13)
+- `2026-11-13` [Desinstalar Yala Dev no vacía su App Group: un «teléfono nuevo» de QA hay que vaciarlo a mano (2026-](#desinstalar-yala-dev-no-vaca-su-app-group-un-telfono-nuevo-de-qa-hay-que-vaciarlo-a-mano-2026-11-13)
+- `2026-11-12` [Un «WatchdogTermination» de Sentry no prueba que la RAM se agotara, ni que fuera un usuario (2026-11](#un-watchdogtermination-de-sentry-no-prueba-que-la-ram-se-agotara-ni-que-fuera-un-usuario-2026-11-12)
+- `2026-11-09` [Un `shouldSave: false` del puente de Grupos no impide que se guarde a mitad (2026-11-09)](#un-shouldsave-false-del-puente-de-grupos-no-impide-que-se-guarde-a-mitad-2026-11-09)
+- `2026-11-05` [`context.rollback()` aborta la app con un campo cambiado antes de un borrado + inserción enlazados (](#contextrollback-aborta-la-app-con-un-campo-cambiado-antes-de-un-borrado--insercin-enlazados-2026-11-05)
 - `2026-10-26` [Sentry: el `userInfo` de un NSError y la IP de envío se saltan el `sendDefaultPii` (2026-10-26)](#sentry-el-userinfo-de-un-nserror-y-la-ip-de-envo-se-saltan-el-senddefaultpii-2026-10-26)
 - `2026-10-22` [El idioma por app de iOS solo sale si el iPhone tiene más de un idioma (2026-10-22)](#el-idioma-por-app-de-ios-solo-sale-si-el-iphone-tiene-ms-de-un-idioma-2026-10-22)
 - `2026-10-21` [Abrir la página de la app en Atajos desde un botón propio: no hay URL, y `ShortcutsUIButton` no se d](#abrir-la-pgina-de-la-app-en-atajos-desde-un-botn-propio-no-hay-url-y-shortcutsuibutton-no-se-dispara-por-cdigo-2026-10-21)
@@ -242,6 +255,24 @@
   **Residual ABIERTO y medido, que sí es de este canal:** **5 de las 37 keys `synced: true` NO son `PrefSyncKey`** (`moreSectionOrder`, `sankeyLabelMode` y las tres de `panelHeroKPIs`) ⇒ **suben a iKV/outbox y no vuelven JAMÁS.** Hay que decidir si entran al enum o bajan a `synced: false`; hasta entonces es pérdida silenciosa en el canal que el Modo Nube enciende.
   El detalle completo del diagnóstico y los otros tres residuales (`@AppStorage` incondicional de onboarding, `financialMindset`, `ThemeManager.resetToDefaults`/`ProTourManager.reset` re-materializando tras el wipe) están **en este mismo fichero**: son los apartados (a), (c) y (d) del bullet «Lo que el arreglo NO cierra, medido», dentro de la sección «El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target» — hoy `:255`. **Corrección medida el 2026-09-02 sobre el árbol `553b91c9`: el puntero anterior mandaba a `.claude/rules/testing.md`, y allí no hay nada que leer** — esa regla tiene hoy 102 líneas y CERO menciones de `AppPreferences`, del lavado, de `financialMindset`, de `ProTourManager` o de `@AppStorage`; el commit `9e7e8d6c` (2026-08-29) la adelgazó y los casos forenses se mudaron aquí. Se anotaron en su día en la regla de testing porque salieron cazando un contaminante de tests, **pero el daño es de SYNC**, y por eso el invariante vive aquí: quien toque `AppPreferences` o `PreferenceSyncService` recibe esta regla y no la de testing.
 
+
+### Qué hizo el espejo de iCloud con un store: se lee del propio SQLite, sin consola (2026-11-17)
+
+Ticket `reverse-on-the-iphone-left-the-local-store-empty`. El stderr de Core Data (`-com.apple.CoreData.Logging.stderr 1`)
+escribe gigas por minuto y llenó la Mini; todo lo que hacía falta estaba ya en el store, copiado con `devicectl device copy
+from --domain-type appGroupDataContainer` (molde en la memoria de Frank, «Contar el store del iPhone»):
+
+- **Eventos del espejo** — `ANSCKEVENT`: `ZCLOUDKITEVENTTYPE` (0 setup, 1 import, 2 export), `ZSTARTEDAT`/`ZENDEDAT`
+  (segundos desde 2001: `+978307200`), `ZSUCCEEDED`, `ZERRORDOMAIN`, `ZERRORCODE`. Ahí salió `NSCocoaErrorDomain 134301`
+  (historial caducado) en la exportación de ayer y la de hoy.
+- **Quién borró qué** — `ATRANSACTION` ⨝ `ATRANSACTIONSTRING` (autor) ⨝ `ACHANGE` (`ZCHANGETYPE` 0 alta, 1 cambio,
+  2 baja). El reset del espejo firma `NSCloudKitMirroringDelegate.reset`; lo que baja de iCloud,
+  `NSCloudKitMirroringDelegate.import`. Si el historial ya se purgó, no queda rastro: mira antes de purgar nada.
+- **Dónde se quedó el espejo** — `ANSCKMETADATAENTRY`, clave `NSCloudKitMirroringDelegateLastHistoryTokenKey`: un
+  `_NSPersistentHistoryToken` archivado, `{Z_METADATA.Z_UUID → número de transacción}` (`plutil -p` lo enseña).
+  Compáralo con `Z_PRIMARYKEY.Z_MAX` de `TRANSACTION` y con lo que queda en `ATRANSACTION`: si falta alguna posterior,
+  al remontar el espejo caduca y su reset vacía el store. `MirrorHistoryProbe` hace esa misma lectura.
+- **El reset no exporta sus borrados**: iCloud conserva lo suyo y el arranque siguiente lo vuelve a bajar.
 
 ## Tests · Swift Testing · XCUITest
 
@@ -657,3 +688,212 @@ Sentry (Security & Privacy › Prevent Storing of IP Addresses), no en el códig
 
 **La lección.** Una limpieza por lista negra no se da por buena leyendo el código: se manda un evento con datos
 falsos reconocibles y se busca cada uno en el JSON entero del evento (API de Sentry, `/events/<id>/`).
+
+### Un «WatchdogTermination» de Sentry no prueba que la RAM se agotara, ni que fuera un usuario (2026-11-12)
+
+**Qué pasó.** YALA-IOS-B llegó como «regresión en producción de un usuario real» con 17 casos. Medido por la API de
+Sentry: 16 eran de Yala Dev en el iPhone 14 de QA (cierres de `devicectl … --terminate-existing`, ya apagados en
+desarrollo por el PR 875), y el único de producción empezó **5 minutos después de enviar la 2.2 a revisión de Apple**
+(App Store Connect, `asc review history`), en un iPhone con kernel `DEVELOPMENT_ARM64` (los de la calle dicen
+`RELEASE_ARM64`), en `en_US`, recién instalado, y la app volvió a abrirse 2 s después del último rastro. Ninguno de los
+17 traía un aviso de memoria baja.
+
+**Por qué engaña.** El SDK (`SentryWatchdogTerminationLogic`, 9.31) llama «memoria agotada» a cualquier cierre con la app
+activa que no sea crash, actualización, reinicio, depurador ni cuelgue: un `kill` de una herramienta o del entorno de
+revisión de Apple cuenta igual. Y la limpieza de Yala borraba el `data` de todo rastro que no fuera HTTP, así que el
+estado del ciclo de vida (`active`/`background`) y la acción `LOW_MEMORY` llegaban vacíos: el evento no decía nada.
+
+**Cómo se lee ahora.** Antes de tratar un WatchdogTermination como bug: (1) cruza `release` y hora con las fechas de
+envío a revisión; (2) mira `contexts.os.kernel_version`; (3) busca un rastro `memory` con `LOW_MEMORY` o el contexto
+`memory` (desde este día los trae: `MemoryDiagnostics`). Sin aviso de memoria baja y con el contexto en cifras normales,
+es un cierre externo.
+
+**Lo que sí era memoria.** Una foto decodificada con `UIImage(data:)` y pintada con SwiftUI ocupa su tamaño completo en
+memoria aunque se vea en una miniatura: diez de 48 MP subieron la app de 65 MB a 1.929 MB en el simulador. Dibujarla
+con CoreGraphics (`draw(in:)`) no la retiene: una prueba que mida con `UIGraphicsImageRenderer` da 1 MB y esconde el
+problema. Se mide pintando en una ventana con `UIHostingController` (molde: `PhotoIntakeTests`).
+
+### `context.rollback()` aborta la app con un campo cambiado antes de un borrado + inserción enlazados (2026-11-05)
+
+Medido con sondas, una por proceso (iPhone 17 Pro, iOS 27.2, `ModelContext` en memoria y en disco, `cloudKitDatabase:
+.none`): cambiar un atributo de una `Account` guardada, **después** borrar un movimiento suyo guardado e insertar otro
+enlazado a ella, y llamar a `rollback()` → `SIGABRT` en `swift_dynamicCast` dentro de SwiftData, sin símbolos. El
+`do/catch` no lo ve. Cada pieza sola pasa, y también el mismo conjunto con el cambio del atributo DESPUÉS de la
+inserción: el orden decide. Es justo lo que hace `AccountFormViewModel.saveAccount` al editar una cuenta y su saldo
+inicial (`applyBaseAccountProperties` y luego `InitialBalanceService.setInitialBalance`), y lo destapó el intento de
+deshacer un guardado fallido (ticket `save-error-alert-lies-when-the-context-autosaves`). ⇒ **antes de poner un
+`rollback()` en un camino que mezcla ediciones, borrados e inserciones relacionadas, mide ese camino exacto con un
+guardado que falla** (un seam que sustituya al `save()`); que otros `rollback()` del repo funcionen no lo garantiza. Los
+existentes (`AccountRemovalService`, la edición masiva de `RecordsViewModel`) no se han medido con esta forma.
+
+### Un `shouldSave: false` del puente de Grupos no impide que se guarde a mitad (2026-11-09)
+
+Medido con un guardado final forzado a fallar (`GroupExpenseService._testFailConversionSave`): la primera vez que el
+teléfono necesita «Préstamo a grupos», `GroupBridgeSystemEntities.systemSubcategory` siembra las categorías de sistema con
+`seedSystemGroupCategoriesIfNeeded`, que hace `context.save()` del contexto entero. Lo que el llamador llevaba sin guardar
+—el gasto, sus repartos, el enlace del registro— queda en disco aunque luego falle y haga `rollback()`. ⇒ **quien use el
+puente con `shouldSave: false` para guardar todo junto siembra antes de escribir** (`convertPersonalTransaction`). El
+resto de llamadores sigue expuesto: ticket `group-system-category-seed-saves-the-context-mid-bridge`. Y el `rollback()` de
+ese camino (registro editado, gasto, repartos y préstamo insertados, «Grupos» desarchivada) NO aborta: medido en las dos
+formas, a diferencia del de la sección anterior.
+
+### Desinstalar Yala Dev no vacía su App Group: un «teléfono nuevo» de QA hay que vaciarlo a mano (2026-11-13)
+
+Medido en el iPhone 14 durante la sesión del minitutorial del correo: tras `devicectl device uninstall` de Yala Dev, el
+store de `group.com.jurgenschmidt.yala.dev` volvió intacto al reinstalar. Lo que vive en el App Group (el store personal,
+`UserDefaults` compartidos, el espejo del outbox) sobrevive, así que **una reinstalación no es un teléfono nuevo**: un QA
+que necesite «entrar desde un teléfono nuevo» tiene que vaciar los stores a mano (receta: `devicectl` sobre el App Group,
+`reference_contar_el_store_del_iphone_con_devicectl` en la memoria de Frank) y comprobar que quedaron vacíos antes de
+empezar. **No fue la causa** del bloqueo de 15 minutos al entrar en una cuenta con grupos (ticket
+`adopt-lineage-block-shows-connecting-for-fifteen-minutes`): la segunda y la tercera prueba vaciaron los stores y se
+reprodujo igual, porque las filas las creaba el puente de Grupos en el mismo intento. Lo que sí hace es convertir una
+prueba de «teléfono nuevo» en una de «teléfono con datos de antes» sin avisar, y entonces un bloqueo de linaje puede ser
+legítimo. Sin medir si una persona real que desinstala y reinstala de la App Store conserva el App Group igual.
+
+### Web: una cookie `__Host-` con `Path` distinto de `/` se descarta, y `no-referrer` manda `Origin: null` en los formularios (2026-11-13)
+
+Dos trampas del navegador que las pruebas con un navegador falso no ven, cazadas por la revisión de seguridad del lote 0
+de Yala web (`webapp/`) antes de que nadie entrara:
+
+- **`__Host-` exige `Path=/`, `Secure` y ningún `Domain`.** Con `Path=/auth`, Chrome, Firefox y Safari la tiran en
+  silencio: el `Set-Cookie` sale bien en la respuesta y la cookie no vuelve nunca. El login social volvía siempre a
+  «caducada», fallando cerrado y sin ningún error.
+- **`Referrer-Policy: no-referrer` cambia el `Origin` de los POST de formulario a `null`** (estándar Fetch, «append a
+  request Origin header»). Un control «`Origin` tiene que ser el mío» rechaza entonces los formularios PROPIOS. Para no
+  filtrar la URL a otros sitios sin romper eso, `same-origin`.
+
+Lo que cuesta poco y lo evita: el navegador falso de las pruebas aplica las reglas de `__Host-` (`webapp/test/fakes.ts`),
+y una prueba fija el `Referrer-Policy` con el porqué al lado. Y un clic real en el navegador antes de dar por bueno un
+flujo de entrada: las pruebas ponían `Origin` a mano.
+
+### Web: el `list` de Workers KV no ve en el acto lo que se acaba de escribir; una lista que manda cierres va en un Durable Object (2026-11-14)
+
+La primera versión de la lista de sesiones de Yala web guardaba una clave del KV por sesión y la leía con `list({prefix})`.
+Las 64 pruebas unitarias pasaban (el KV de las pruebas es un `Map`) y el e2e contra staging cayó: con dos sesiones recién
+abiertas, la lista salía **vacía** y «Cerrar todas» desde el iPhone cerraba **cero**. El `list` del KV es de consistencia
+eventual (hasta un minuto) incluso en el mismo punto de presencia donde se escribió.
+
+Para algo que solo se enseña, un minuto de retraso es aceptable; para algo que decide qué se cierra, no: la sesión que
+alguien acaba de abrir en un equipo ajeno es justo la que quiere cerrar. Se pasó a un Durable Object por cuenta
+(`webapp/src/worker/sessionIndex.ts`, SQLite), que es uno solo en el mundo y lee lo que se escribió. El mismo riesgo
+tiene borrar una sesión del KV: otra ubicación puede seguir sirviendo la copia vieja hasta un minuto. Por eso «cerrar»
+cierra también la sesión de Supabase, y cada petición de datos comprueba antes `GET /auth/v1/user`, que sí es inmediato
+(lo fija `webapp/test/lote1.test.ts`, «aunque el KV aún devuelva la sesión cerrada»).
+
+Lo que cuesta poco y lo evita: un e2e contra el entorno real para todo lo que dependa de leer lo recién escrito en KV.
+
+**Corolario en el conector (2026-11-23, «Conecta tu IA»).** `@cloudflare/workers-oauth-provider` tiene el mismo riesgo
+dentro: `listUserGrants` usa `list` (una conexión de hace segundos no sale en la lista de la app) y `revokeGrant` borra
+los tokens de la conexión con `list({prefix: "token:<usuario>:<grant>:"})`, así que el access token que la IA acaba de
+recibir puede no borrarse, y la librería no relee el grant al validar un access. Medido en staging con un e2e (la
+conexión recién hecha no salía en la lista). Por eso quitar una conexión lee el grant por su clave, no por el listado, y
+`/mcp` comprueba en cada llamada que `grant:<usuario>:<id>` sigue existiendo (`mcp/src/mcp.ts`; el mutante sin esa
+comprobación lo caza `mcp/test/conectaTuIA/connections.test.ts`).
+
+### Supabase: un rol nuevo no puede llamar a `auth.uid()` en una función SECURITY INVOKER (2026-11-14)
+
+**Qué pasó.** Para que Yala web escribiera en Grupos (lote 3, opción A) se creó el rol `yala_web` con INSERT y RLS en las
+tablas de Grupos y EXECUTE de `apply_group_delta`. Cada escritura daba 503: `apply_group_delta` es SECURITY INVOKER y su
+primera línea lee `auth.uid()`, y el rol no tenía USAGE en el esquema `auth` («permission denied for schema auth»).
+
+**Por qué no se arregla con un GRANT.** El esquema `auth` es de `supabase_admin`, y `postgres` (el usuario de la Management
+API) solo tiene USAGE, sin opción de concederlo: `grant usage on schema auth to yala_web` no da error, da un aviso y no hace
+nada (`has_schema_privilege` sigue en `false`). `authenticated` lo tiene porque lo concedió `supabase_admin`.
+
+**Qué hacer.** Para un rol propio, las escrituras van por una función SECURITY DEFINER del dueño, que sí lee `auth.uid()`.
+Dentro la RLS no actúa, así que la función comprueba antes todo lo que la RLS decidía (miembro, grupo vivo, solo filas
+nuevas, id nuevo en todos los grupos): `webapp/supabase/web3_02_grupos_escritura.sql`, `web_add_group_expense`. Se verifica con `set local role <rol>` y
+`set_config('request.jwt.claims', …)` dentro de un bloque `do` que acaba en `raise exception` (no deja nada escrito).
+
+### Vídeo: una grabación de `simctl io recordVideo` pierde las pantallas quietas al decodificarla de corrido (2026-11-16)
+
+**Qué pasó.** Al montar el video v4 de la verificación de Gmail, los tramos cortados con `trim` salían unos 9 s
+adelantados y sin dos pantallas que habían estado quietas varios segundos: el selector de cuenta de Google y «5 borradores
+nuevos». Pasar la grabación a 30 fps constantes con ffmpeg, o convertirla con `avconvert` (AVFoundation), daba lo mismo.
+
+**Por qué.** `recordVideo` graba h264 con fotogramas B y ritmo variable: no escribe fotogramas mientras la pantalla no
+cambia. Decodificando desde el principio, el fotograma que abre una pantalla quieta se descoloca y la siguiente pantalla
+ocupa su hueco. Saltando a ese instante con `-ss` **antes** de `-i` (un salto por fotograma) sí sale bien.
+
+**Qué hacer.** Antes de montar, reconstruir la toma con un salto por fotograma a 15 fps y montar sobre esa copia. La receta
+está en `docs/verificacion-google/video-v4-2026-11-16.md` («Cómo se rehace»). Y revisar el montaje con fotogramas del
+resultado, no solo con la tira de la grabación cruda: la tira hecha con `-ss` engaña, porque ella sí ve lo que el montaje pierde.
+
+### Vídeo: contar fotogramas de `simctl io recordVideo` cuenta el parpadeo del cursor (2026-11-29)
+
+**Qué pasó.** El PR de Compartido estándar midió «Nuevo registro se repinta sin parar en el iPhone SE: 81 fotogramas en 8
+s» y le atribuyó una prueba de 876 s. Medido otra vez el 29-nov: con el monto vacío, 1 fotograma; con «84» escrito, 82.
+Los 82 llegan en tandas de 5 a ~38 ms con pausas de 0,2 y 0,5 s (ciclo de 1 s), y el único píxel que cambia es el del
+cursor del sistema, que en iOS 27 parpadea con un fundido. `Self._printChanges()` en el `body`: 0 repintados en esos 8 s.
+La prueba de 876 s pasaba ese día en 43 s y ningún paso esperaba más de 1,1 s.
+
+**Para no repetirlo.** Un recuento de fotogramas con un campo enfocado mide el cursor. Antes de llamarlo bucle, compara
+dos fotogramas (`magick a.png b.png -compose difference -composite -threshold 30% -trim info:`) y mira dónde cae el
+cambio; el testigo de un repintado es `Self._printChanges()`, no el vídeo.
+
+### SwiftUI: un reloj por parte rehecho en `onChange` llega tarde al `.task(id:)`, y una pulsación larga finita no avisa al soltar (2026-11-20)
+
+**Qué pasó.** Al pasar las intros de Primeros pasos a historias (tocar por mitades, mantener para pausar), dos cosas
+salieron mal y solo las cazó un XCUITest. La primera: tras pasar sola a la parte 2, la historia saltaba a la 3 casi en el
+acto, sin que nadie tocara nada. La segunda: con `onLongPressGesture(minimumDuration: 0.25, …, onPressingChanged:)`,
+mantener pausaba la barra pero al soltar la historia se quedaba quieta para siempre.
+
+**Por qué.** (1) El reloj de la parte se rehacía en un `onChange(of: part)`, pero el `.task(id:)` de la parte nueva
+arrancaba antes y calculaba lo que faltaba con el reloj agotado de la anterior: cero segundos, y a la siguiente. (2) Con
+duración finita, el gesto se completa al cumplirse el tiempo y el cierre de «soltar» no llega con fiabilidad.
+
+**Qué hacer.** (1) Lo que el temporizador lee lo prepara el propio `.task`: el reloj guarda a qué parte pertenece y el
+`.task` lo rehace si ve otra (`TutorialStoryPage.clockPart`). (2) Para «mientras el dedo esté puesto», duración
+`.infinity`: el gesto no se completa nunca y avisa al levantar el dedo. El toque que llega tras una pausa larga se descarta
+(`TutorialStoryLogic.wasAHold`). Medido con `axe touch --down` / `--up` y con `press(forDuration:)` de XCUITest.
+
+### iPhone: `devicectl device process launch` se come los argumentos de la app que empiezan por `-` (2026-11-26)
+
+**Qué pasó.** En el lote 3 de eficiencia, un guion lanzaba Yala Dev en el iPhone 14 con
+`devicectl device process launch --device <udid> com.jurgenschmidt.yala.dev -uitest -uitest-skip-onboarding`. La pasada
+entera no lanzó Yala ni una vez: `devicectl` leyó `-uitest` como su opción `-t` y salió con «Missing value for '-t
+<seconds>'», con el error en la salida que el guion tiraba a `/dev/null`.
+
+**Qué hacer.** Los argumentos de la app van detrás de `--`: `… launch --device <udid> <bundle> -- -uitest
+-uitest-skip-onboarding`. Y mira la salida de la primera vuelta antes de dar una medición por buena. Sin `-uitest`, Yala
+Dev abre el almacén real, no el de pruebas: un argumento que no llega no es un detalle. Para leer los `Logger`
+(`os_log`) de la app por la consola de `devicectl` (`--console`), lánzala con
+`--environment-variables '{"OS_ACTIVITY_DT_MODE":"enable"}'`.
+
+- **XCUITest se queda 60 s por gesto esperando «App animations complete» al subir el teclado en una hoja (conocido, sin causa; 2026-11-27).**
+  Desde el 26-nov sale intermitente en el CI (tandas 2, 3, 4, 6, 8 y 12 del QA de `2.3`) y en local: al tocar un campo
+  de texto dentro de una hoja (Nuevo registro, gasto de grupo, Dividir una boleta), cada gesto siguiente espera 60 s y
+  la prueba agota su tope de 10 min; al repetirla, pasa. **Medido:** a solas pasa siempre; se cuelga después de otras
+  pruebas en el mismo simulador. Durante el cuelgue la app está quieta: hilo principal dormido 10 s en el spindump, ni
+  un píxel cambia en el vídeo, y en las capas de sus ventanas solo animan el cursor de texto y el vidrio del sistema
+  (lldb sobre `animationKeys`). **Descartado:** un bucle de la app, «sin animaciones infinitas fuera de la vista»
+  (revertido en local, el hero se colgó igual), texto con tildes tecleado antes (tandas 1 y 9 lo hacen sin colgarse),
+  TipKit (no se configura bajo `-uitest`) y la imagen del runner (la misma antes y después). **Sin medir:** las ventanas
+  internas del teclado; la corrida que iba a engancharse a ellas no llegó a lanzar la app. Si vuelve a salir, ese es
+  el siguiente paso (`+[UIWindow allWindowsIncludingInternalWindows:onlyVisibleWindows:]` en el cuelgue), y no se
+  persigue en el código de la pantalla.
+
+## Telemetría · Analytics Engine
+
+### El índice de Analytics Engine es la clave de MUESTREO: con la instalación como índice, una ráfaga pierde eventos (2026-11-28)
+
+**Qué se veía.** La app apuntaba como enviados eventos (`metrics.useDays`, `metrics.onceEmitted`, cola vacía) que no
+aparecían en `yala_metrics_staging`: `alta.paso.purpose`, `panel` y `primeros.pasos.ve` de una instalación nueva el 13-nov.
+La hipótesis del ticket era un lote rechazado con 400 por un evento inválido. **Era falsa**: un alta completa en el
+simulador contra staging no tuvo ni un 400 ni un evento inválido, y aun así AE guardó 12 de 14 eventos.
+
+**La causa.** `POST /metrics` escribía `indexes: [install]`, y en Workers Analytics Engine el índice es la clave con la que
+muestrea. Con varios datapoints del mismo índice en un instante —un lote, o dos lotes en el mismo segundo— AE guarda uno con
+`_sample_interval = 2` y descarta el otro. `sum(_sample_interval)` sigue cuadrando, pero **el evento descartado desaparece**:
+en la instalación del 13-nov las tres filas con peso 2 (`alta.paso.confirmation`, `register`, `alta.termina`) eran las que
+representaban a los tres «perdidos». Medido en staging con el mismo lote de 6 eventos: índice por instalación → 3 filas de
+peso 2; índice por evento → 6 filas de peso 1.
+
+**Arreglo.** `indexes: [install|e|n]` (`samplingIndex` en `gateway/src/metrics.ts`, ≤ 96 bytes). Ninguna consulta lee
+`index1`: el panel y el README agrupan por blobs.
+
+**Para no repetirlo.** Elige el índice de un dataset de AE pensando en qué filas pueden fundirse sin perder la pregunta que
+le vas a hacer, no en la cardinalidad: si vas a preguntar «¿qué hizo esta instalación?», cada evento distinto necesita su
+propio índice. `ai/usage.ts` (`indexes [task]`) y `serverCanary.ts`/`serverEvent.ts` (`indexes ["gateway"]`) solo se leen
+como sumas ponderadas; si un día se leen fila a fila, tienen el mismo problema. Y **una hipótesis sobre por qué falta una
+fila en AE se comprueba mirando `_sample_interval` de las vecinas** antes de buscar en el cliente.

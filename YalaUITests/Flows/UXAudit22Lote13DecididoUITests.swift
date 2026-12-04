@@ -75,7 +75,7 @@ final class UXAudit22Lote13DecididoUITests: XCTestCase {
         let app = launch()
         openCusco(app)
 
-        let fab = app.buttons["group_detail_fab_new_expense"]
+        let fab = app.buttons["group_detail_action_new_expense"]
         XCTAssertTrue(fab.waitForExistence(timeout: 10), "No apareció «Nuevo gasto».")
         fab.tap()
         let save = app.buttons["group_expense_save"]
@@ -139,7 +139,7 @@ final class UXAudit22Lote13DecididoUITests: XCTestCase {
         close.tap()
 
         openCusco(app)
-        let fab = app.buttons["group_detail_fab_new_expense"]
+        let fab = app.buttons["group_detail_action_new_expense"]
         XCTAssertTrue(fab.waitForExistence(timeout: 10), "No apareció «Nuevo gasto».")
         fab.tap()
         let description = app.textFields["group_expense_description"]
@@ -152,8 +152,9 @@ final class UXAudit22Lote13DecididoUITests: XCTestCase {
         app.buttons["group_expense_save"].tap()
 
         // Pagaste tú con el puente apagado: la pregunta.
-        let yes = app.alerts.buttons["Sí, registrar"].firstMatch
-        XCTAssertTrue(yes.waitForExistence(timeout: 8), "No salió «¿Registrar también en tu Yala personal?».")
+        // Decisión 40 de 2.3: el puente tiene un solo nombre, también en esta pregunta.
+        let yes = app.alerts.buttons["Sí, reflejar"].firstMatch
+        XCTAssertTrue(yes.waitForExistence(timeout: 8), "No salió «¿Reflejar en tus cuentas?».")
         capture(app, "despues-L13-7-pregunta")
         yes.tap()
 
@@ -179,7 +180,7 @@ final class UXAudit22Lote13DecididoUITests: XCTestCase {
         openCusco(app)
 
         // Un gasto que pagaste tú, con su cuenta: el puente lo deja en tus cuentas.
-        let fab = app.buttons["group_detail_fab_new_expense"]
+        let fab = app.buttons["group_detail_action_new_expense"]
         XCTAssertTrue(fab.waitForExistence(timeout: 10), "No apareció «Nuevo gasto».")
         fab.tap()
         let description = app.textFields["group_expense_description"]
@@ -296,9 +297,7 @@ final class UXAudit22Lote13DecididoUITests: XCTestCase {
         let row = app.buttons["inbox_draft_row_Almuerzo equipo"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No apareció el borrador a convertir.")
         row.tap()
-        let convert = app.buttons["inbox_convert_to_shared_button"]
-        XCTAssertTrue(convert.waitForExistence(timeout: 5), "No apareció «Convertir a gasto compartido».")
-        convert.tap()
+        app.chooseDraftGroupAndSave("Viaje a Cusco")
         let save = app.buttons["group_expense_save"]
         XCTAssertTrue(save.waitForExistence(timeout: 15), "No montó el formulario de grupo.")
         save.tap()

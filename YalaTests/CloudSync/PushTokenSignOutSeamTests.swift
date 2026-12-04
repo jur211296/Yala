@@ -37,13 +37,15 @@ struct PushTokenSignOutSeamTests {
 
     /// Ejecuta `body` con los seams del enum sustituidos y los restaura después (incluye el flag global).
     private func withSeam(
-        session: Bool, token: String?, flag: Bool, stub: StubHTTPSession,
+        session: Bool, token: String?, flag: Bool, bankEmail: Bool = false, stub: StubHTTPSession,
         _ body: () async -> Void
     ) async {
         let savedClient = PushTokenSignOutSeam.client
         let savedHasSession = PushTokenSignOutSeam.hasSession
         let savedToken = PushTokenSignOutSeam.storedToken
+        let savedBankEmail = PushTokenSignOutSeam.bankEmailSetUp
         defer {
+            PushTokenSignOutSeam.bankEmailSetUp = savedBankEmail
             PushTokenSignOutSeam.client = savedClient
             PushTokenSignOutSeam.hasSession = savedHasSession
             PushTokenSignOutSeam.storedToken = savedToken
@@ -57,6 +59,7 @@ struct PushTokenSignOutSeamTests {
             tokenProvider: { "jwt" }, attestProvider: { nil }, urlSession: stub)
         PushTokenSignOutSeam.hasSession = { session }
         PushTokenSignOutSeam.storedToken = { token }
+        PushTokenSignOutSeam.bankEmailSetUp = { bankEmail }
         await body()
     }
 
@@ -74,6 +77,16 @@ struct PushTokenSignOutSeamTests {
             await PushTokenSignOutSeam.clearForSignOut()
         }
         #expect(stub.callCount == 0)
+    }
+
+    /// Aviso del banco (2.3): con Grupos apagado pero el reenvío configurado, el token se registró por él y se da de baja.
+    @Test func flagOff_conElReenvioDelBanco_daDeBaja() async {
+        let stub = StubHTTPSession(status: 200)
+        await withSeam(session: true, token: "tok", flag: false, bankEmail: true, stub: stub) {
+            await PushTokenSignOutSeam.clearForSignOut()
+        }
+        #expect(stub.callCount == 1)
+        #expect(stub.lastRequest?.url?.absoluteString.hasSuffix("/push/unregister") == true)
     }
 
     @Test func sessionAndToken_invokesUnregister() async {

@@ -25,6 +25,13 @@ struct BudgetEditorView: View {
     /// El tipo con el que se abre un presupuesto NUEVO: el de la pestaña que se estaba mirando (UX 2.2 · L9-3). Antes el +
     /// abría siempre en Mensual, también desde Anual o Único.
     var initialPeriodType: BudgetPeriodType? = nil
+    /// Lo respondido en el asistente antes de tocar «Usar formulario» (encargo del 17-nov). Con él, el formulario
+    /// arranca relleno y la X o el gesto de bajar preguntan antes de tirarlo.
+    var prefill: BudgetEditorPrefill? = nil
+    @State private var showDiscardPrefill = false
+    /// El límite con el que se abre un presupuesto QUE YA EXISTE: el que propone «Ajusta el límite a lo real» en la hoja
+    /// de Salud financiera (Jürgen, 21-nov). Solo se escribe en el campo: nada se guarda hasta tocar Guardar.
+    var proposedLimit: Double? = nil
 
     // Error state
     @State private var showSaveError = false
@@ -41,6 +48,8 @@ struct BudgetEditorView: View {
 
     // Active status
     @State private var isActive: Bool = true
+    /// El muro del plan al encender «Activo» con el límite gratis lleno (lote 04 de mejoras necesarias 2.3).
+    @State private var showPlanLimitSheet = false
 
     // Alert notifications
     @State private var alertEnabled: Bool = false
@@ -70,6 +79,8 @@ struct BudgetEditorView: View {
     // Focus state
     @FocusState private var isNameFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     // Guards the account→currency derivation so it only runs on real user
     // interaction, never while loadBudgetData() populates selectedAccounts.
@@ -150,7 +161,7 @@ struct BudgetEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
-                        dismiss()
+                        if prefill != nil { showDiscardPrefill = true } else { dismiss() }
                     }
                 }
 
@@ -161,6 +172,7 @@ struct BudgetEditorView: View {
             .sheet(isPresented: $showCategoriesSheet) {
                 categoriesSheetView
             }
+            .proUpgradeSheet(isPresented: $showPlanLimitSheet, feature: .budgets, context: .limitReached)
             .onChange(of: showCategoriesSheet) { _, isPresenting in
                 if isPresenting { dismissKeyboard() }
             }
@@ -173,8 +185,8 @@ struct BudgetEditorView: View {
                 Task { @MainActor in
                     didLoadInitialData = true
                 }
-                // Auto-focus name field for new budgets
-                if budget == nil {
+                // Auto-focus name field for new budgets (con lo respondido en el asistente, el nombre ya viene)
+                if budget == nil, prefill == nil {
                     Task {
                         try? await Task.sleep(for: .milliseconds(500))
                         isNameFieldFocused = true
@@ -188,6 +200,9 @@ struct BudgetEditorView: View {
                 updateCurrencyFromAccounts(newAccounts)
             }
             .modifier(BudgetAlertNotificationPrimer(alertEnabled: alertEnabled, isLoaded: didLoadInitialData))
+            .modifier(BudgetPrefillDiscardPresentation(isActive: prefill != nil, isPresented: $showDiscardPrefill) {
+                dismiss()
+            })
             .onChange(of: viewModel.showSaveError) { _, new in if new { showSaveError = true } }
             .alert(
                 L10n.Common.error,
@@ -232,7 +247,7 @@ struct BudgetEditorView: View {
                         Text("\(L10n.UXL9.limitLabel) · \(currencyCode)")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
-                        TextField("0.00", text: $limitAmount)
+                        TextField("0.00", text: $limitAmount, selection: $amountSelection)
                             .accessibilityIdentifier("budget_amount_field")
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
@@ -242,16 +257,18 @@ struct BudgetEditorView: View {
                                 if isFocused && (limitAmount == "0" || limitAmount == "0.00" || limitAmount == "0,00") {
                                     limitAmount = ""
                                 }
+                                if !isFocused { amountSelection = nil }
                                 if !isFocused && !limitAmount.isEmpty {
                                     let amount = AmountInputHelper.parseDecimal(limitAmount)
                                     limitAmount = AmountInputHelper.formatWithGrouping(amount)
                                 }
                             }
                             .onChange(of: limitAmount) { _, newValue in
-                                let filtered = AmountInputHelper.filterAmountInput(newValue)
-                                if filtered != newValue {
-                                    limitAmount = filtered
-                                }
+                                // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                                guard let reformatted = AmountInputHelper.reformatKeepingCaret(
+                                    newValue, selection: amountSelection) else { return }
+                                limitAmount = reformatted.text
+                                if isAmountFieldFocused { amountSelection = reformatted.selection }
                             }
                     }
                 }
@@ -347,7 +364,16 @@ struct BudgetEditorView: View {
             Text(L10n.Budgets.state(isActive: true))
                 .font(DS.Typography.body)
         }
+        .accessibilityIdentifier("budget_active_toggle")
+        // Reactivar suma un activo: con el límite gratis lleno, el interruptor vuelve y sale el muro del plan, donde la
+        // persona elige pasar a Pro (o cierra y desactiva otro).
+        .onChange(of: isActive) { _, nowActive in guardActivationAgainstPlanLimit(nowActive) }
+    }
 
+    private func guardActivationAgainstPlanLimit(_ nowActive: Bool) {
+        guard nowActive, viewModel.activationExceedsPlanLimit(existing: budget, isActive: true) else { return }
+        isActive = false
+        showPlanLimitSheet = true
     }
 
     // MARK: - Show in Widget (UX 2.2 · L9-12)
@@ -855,9 +881,11 @@ struct BudgetEditorView: View {
     // MARK: - Categories Sheet
 
     private var categoriesSheetView: some View {
-        CategorySelectorSheet(
-            categories: viewModel.categories,
-            subcategories: viewModel.allSubcategories,
+        // Solo categorías de gasto: un presupuesto no suma ingresos (`budgetCategoryChoices`).
+        let choices = viewModel.budgetCategoryChoices(selected: selectedSubcategories)
+        return CategorySelectorSheet(
+            categories: choices.categories,
+            subcategories: choices.subcategories,
             selectedSubcategories: $selectedSubcategories
         )
     }
@@ -869,11 +897,19 @@ struct BudgetEditorView: View {
         guard !name.isEmpty, !limitAmount.isEmpty, parsedAmount > 0 else {
             return false
         }
-        // For unique budgets, validate date range
-        if selectedPeriodType == .unique && startDate >= endDate {
+        // Un «Único» va de un día a otro, los dos incluidos: el mismo día vale (lote 04 de mejoras necesarias 2.3).
+        if selectedPeriodType == .unique
+            && !Self.uniqueRangeIsValid(start: startDate, end: endDate, calendar: .current) {
             return false
         }
         return true
+    }
+
+    /// Los selectores son de día y guardan la hora del momento en que se tocaron, y el período cuenta días enteros
+    /// (`BudgetPeriodInterval.unique`): se comparan días, no instantes. Con `inicio < fin` un presupuesto de un solo día
+    /// no se podía guardar y el ✓ se apagaba sin decir por qué.
+    static func uniqueRangeIsValid(start: Date, end: Date, calendar: Calendar) -> Bool {
+        calendar.startOfDay(for: start) <= calendar.startOfDay(for: end)
     }
 
     private var isValidCustomThreshold: Bool {
@@ -902,6 +938,7 @@ struct BudgetEditorView: View {
 
         guard let budget = budget else {
             selectedPeriodType = initialPeriodType ?? .monthly
+            if let prefill { applyPrefill(prefill) }
             return
         }
 
@@ -909,7 +946,9 @@ struct BudgetEditorView: View {
 
         name = budget.name
         currencyCode = budget.currencyCode
-        limitAmount = AmountInputHelper.formatWithGrouping(budget.limitAmount)
+        limitAmount = AmountInputHelper.formatWithGrouping(
+            BudgetEditorInitialLimit.value(saved: budget.limitAmount, proposed: proposedLimit)
+        )
         selectedPeriodType = BudgetPeriodType(rawValue: budget.periodType) ?? .monthly
         isActive = budget.isActive
 
@@ -988,6 +1027,10 @@ struct BudgetEditorView: View {
     private func saveBudget() {
         let amount = AmountInputHelper.parseDecimal(limitAmount)
         guard amount > 0 else { return }
+        guard !viewModel.activationExceedsPlanLimit(existing: budget, isActive: isActive) else {
+            showPlanLimitSheet = true
+            return
+        }
 
         let saved = viewModel.saveBudget(
             existing: budget,
@@ -1011,34 +1054,58 @@ struct BudgetEditorView: View {
             DS.Haptic.success()
             applyShowInWidget(savedID: savedID)
             sessionState.needsBudgetsWidgetRefresh = true
-            if budget == nil, SetupChecklistManager.shared.stepCompleted[.firstBudget] != true {
-                // «¿Era de prueba?» solo si este es el ÚNICO presupuesto (ver `markFirstCreation`).
-                // Mismo criterio que `autoDetect` desde el Panel: los presupuestos activos.
-                do {
-                    let total = try modelContext.fetchCount(
-                        FetchDescriptor<Budget>(predicate: #Predicate<Budget> { $0.isActive })
-                    )
-                    SetupChecklistManager.shared.markFirstCreation(
-                        .firstBudget,
-                        totalOfKind: total,
-                        practiceItem: PracticeCleanupItem(
-                            stepID: .firstBudget,
-                            itemName: name,
-                            persistentID: savedID
-                        )
-                    )
-                } catch {
-                    #if DEBUG
-                    print("BudgetEditorView: Error counting budgets: \(error)")
-                    #endif
-                    // Sin recuento no se sabe si es el primero: no se ofrece borrarlo como prueba.
-                    SetupChecklistManager.shared.markCompleted(.firstBudget)
-                }
+            if budget == nil {
+                Self.noteCreated(name: name, savedID: savedID, in: modelContext)
             } else {
                 SetupChecklistManager.shared.markCompleted(.firstBudget)
             }
             dismiss()
         }
+    }
+
+    /// Lo que se apunta al crear un presupuesto, desde el formulario o desde el asistente: el paso «primer presupuesto»
+    /// y, si es el ÚNICO, la pregunta «¿Era de prueba?» (ver `markFirstCreation`). Mismo criterio que `autoDetect`
+    /// desde el Panel: los presupuestos activos.
+    static func noteCreated(name: String, savedID: PersistentIdentifier, in modelContext: ModelContext) {
+        guard SetupChecklistManager.shared.stepCompleted[.firstBudget] != true else {
+            SetupChecklistManager.shared.markCompleted(.firstBudget)
+            return
+        }
+        do {
+            let total = try modelContext.fetchCount(
+                FetchDescriptor<Budget>(predicate: #Predicate<Budget> { $0.isActive })
+            )
+            SetupChecklistManager.shared.markFirstCreation(
+                .firstBudget,
+                totalOfKind: total,
+                practiceItem: PracticeCleanupItem(
+                    stepID: .firstBudget,
+                    itemName: name,
+                    persistentID: savedID
+                )
+            )
+        } catch {
+            #if DEBUG
+            print("BudgetEditorView: Error counting budgets: \(error)")
+            #endif
+            // Sin recuento no se sabe si es el primero: no se ofrece borrarlo como prueba.
+            SetupChecklistManager.shared.markCompleted(.firstBudget)
+        }
+    }
+
+    /// Rellena el formulario con lo respondido en el asistente. Las subcategorías llegan por su `shortcutID`.
+    private func applyPrefill(_ prefill: BudgetEditorPrefill) {
+        name = prefill.name
+        if let limit = prefill.limit { limitAmount = AmountInputHelper.formatWithGrouping(limit) }
+        selectedPeriodType = prefill.periodType
+        startDate = prefill.startDate
+        endDate = prefill.endDate
+        let wanted = Set(prefill.subcategoryIDs)
+        selectedSubcategories = Set(
+            viewModel.allSubcategories.filter { wanted.contains($0.shortcutID) }.map(\.persistentModelID)
+        )
+        alertEnabled = !prefill.alertThresholds.isEmpty
+        selectedThresholds = prefill.alertThresholds
     }
 
     /// «Mostrar en el widget» con el mismo orden que Perfil › Presupuestos: entra al final de los favoritos.
@@ -1104,5 +1171,52 @@ struct BudgetEditorView: View {
             sessionState.needsBudgetsWidgetRefresh = true
             dismiss()
         }
+    }
+}
+
+// MARK: - El límite propuesto
+
+/// Qué límite enseña el editor al abrir un presupuesto que ya existe: el propuesto si llega uno válido, si no el guardado.
+nonisolated enum BudgetEditorInitialLimit {
+    static func value(saved: Double, proposed: Double?) -> Double {
+        guard let proposed, proposed.isFinite, proposed > 0 else { return saved }
+        return proposed
+    }
+}
+
+// MARK: - Lo que llega del asistente
+
+/// Lo respondido en el asistente de «Nuevo presupuesto», tal cual lo recibe el formulario
+/// (`AsistentePresupuestoLogica.alFormulario`). Lo que no se contestó va vacío y el formulario lo deja como siempre.
+nonisolated struct BudgetEditorPrefill: Equatable {
+    var name: String
+    var limit: Double?
+    var periodType: BudgetPeriodType
+    var startDate: Date
+    var endDate: Date
+    /// `Subcategory.shortcutID`. Vacío = todos los gastos.
+    var subcategoryIDs: [UUID]
+    /// Umbrales del aviso. Vacío = sin aviso.
+    var alertThresholds: Set<Int>
+}
+
+/// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos
+/// que el asistente). En su propio modificador para no alargar el `body` (`swiftui-ds.md`, el compilador del CI).
+private struct BudgetPrefillDiscardPresentation: ViewModifier {
+    let isActive: Bool
+    @Binding var isPresented: Bool
+    let onDiscard: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onSheetDismissAttempt(isActive: isActive) { isPresented = true }
+            .alert(L10n.AsistentePresupuesto.descartarTitulo, isPresented: $isPresented) {
+                Button(AsistenteCreacionTexto.descartar, role: .destructive, action: onDiscard)
+                    .accessibilityIdentifier("asistente_discard_confirm")
+                Button(AsistenteCreacionTexto.seguir, role: .cancel) {}
+                    .accessibilityIdentifier("asistente_discard_keep")
+            } message: {
+                Text(AsistenteCreacionTexto.descartarMensaje)
+            }
     }
 }

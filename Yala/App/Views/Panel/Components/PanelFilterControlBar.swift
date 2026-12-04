@@ -40,7 +40,7 @@ struct PanelFilterControlBar: View {
         let hasAccountFilter = !viewModel.selectedAccountIDs.isEmpty
         let hasDateFilter = viewModel.focusedDate != nil
         let hasCategoryFilter = viewModel.selectedCategoryID != nil
-        let hasNeedFilter = viewModel.selectedNeed != nil
+        let hasNeedFilter = !viewModel.selectedNeeds.isEmpty
         let hasSubcategoryFilter = !viewModel.selectedSubcategoryIDs.isEmpty
         let hasTagFilter = !viewModel.selectedTags.isEmpty
         let hasCurrencyFilter = !viewModel.selectedCurrencies.isEmpty
@@ -64,14 +64,17 @@ struct PanelFilterControlBar: View {
         // Lo que cambia cuántos chips hay: la cuenta de filtros no lo ve todo (dos etiquetas cuentan como una dimensión).
         let chipLayout = [
             activeFilterCount, viewModel.selectedTags.count, viewModel.selectedCurrencies.count,
-            viewModel.selectedSubcategoryIDs.count, excludedChipCount,
+            viewModel.selectedSubcategoryIDs.count, excludedChipCount, viewModel.selectedNeeds.count,
         ]
 
         if activeFilterCount > 0 {
             PanelSection(title: L10n.Panel.FilterBar.sectionTitle) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    GlassEffectContainer(spacing: DS.Spacing.sm) {
-                    HStack(spacing: DS.Spacing.sm) {
+                // La banda que se parte en líneas, con «Quitar todo» (revisión 2.3, decisión 16, L1): antes un carrusel
+                // escondía a la derecha los filtros que no cabían.
+                FilterBand(
+                    showsRemoveAll: FilterBandLogic.showsRemoveAll(bandFilterCount: activeFilterCount),
+                    onRemoveAll: { clearAllPanelFilters() }
+                ) {
                         // Account Chip — «BCP +1» cuando hay varias. Vía
                         // `buildAccountChips`, el mismo helper que Registros y que
                         // los chips de categoría y tag de más abajo: nombrar solo
@@ -175,17 +178,17 @@ struct PanelFilterControlBar: View {
                             }
                         }
 
-                        // Nature Chip
-                        if let need = viewModel.selectedNeed {
+                        // Need Chips: una por necesidad elegida, como etiquetas y monedas (card 2y7e).
+                        ForEach(NeedSelectionLogic.ordered(viewModel.selectedNeeds), id: \.self) { need in
                             FilterChipView(
                                 need: need,
                                 onClear: {
-                                    viewModel.selectedNeed = nil
+                                    viewModel.selectedNeeds.remove(need)
                                 }
                             )
                             .filterMembership(.included)
                             .opensFilters(onOpenFilters)
-                            .glassEffectID("chip.need", in: chipNamespace)
+                            .glassEffectID("chip.need.\(need.rawValue)", in: chipNamespace)
                         }
 
                         // Lo oculto («Sin X»), una cápsula por valor, junto a lo de «Solo X».
@@ -269,28 +272,10 @@ struct PanelFilterControlBar: View {
                             .opensFilters(onOpenFilters)
                             .glassEffectID("chip.note", in: chipNamespace)
                         }
-
-                        // Clear All Button
-                        if activeFilterCount > 1 {
-                            Button {
-                                clearAllPanelFilters()
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(.secondary)
-                            }
-                            .accessibilityLabel(L10n.Accessibility.clearFilters)
-                            .buttonStyle(.plain)
-                            .glassEffectID("chip.clearAll", in: chipNamespace)
-                        }
-                    }
-                    } // GlassEffectContainer
-                    // Al quitar un chip, los demás se recolocan animados (card C2). Implícita: el `withAnimation` del
-                    // toque no anima dentro de una pestaña. Solo la fila: los widgets de debajo se recalculan en seco.
-                    .animation(reduceMotion ? nil : DS.Animation.selection, value: chipLayout)
+                        // «Quitar todo» lo pone la banda.
                 }
-                .contentMargins(.horizontal, DS.Spacing.md, for: .scrollContent)
-                .scrollClipDisabled()
-                .fadesTowardVerticalBar()
+                .padding(.horizontal, DS.Spacing.md)
+                .animation(reduceMotion ? nil : DS.Animation.selection, value: chipLayout)
             } // PanelSection
         }
     }
@@ -314,7 +299,7 @@ struct PanelFilterControlBar: View {
         viewModel.selectedCategoryID = nil
         viewModel.selectedSubcategoryIDs.removeAll()
         viewModel.subcategoriesWidgetFilter = nil
-        viewModel.selectedNeed = nil
+        viewModel.selectedNeeds.removeAll()
         viewModel.selectedTags.removeAll()
         viewModel.selectedCurrencies.removeAll()
         viewModel.amountCondition = .any

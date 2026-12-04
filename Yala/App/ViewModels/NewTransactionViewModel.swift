@@ -81,6 +81,101 @@ final class NewTransactionViewModel {
     /// Nota libre
     var note: String = ""
 
+    /// Descripciones de registros anteriores (card y6du, 2.3). Se arma una vez en `loadData`.
+    private(set) var descriptionSuggestionIndex: [DescriptionSuggestionEntry] = []
+    /// La última sugerencia elegida: mientras la descripción siga siendo ese texto, no se propone nada más.
+    private var pickedDescriptionSuggestion: String?
+
+    /// Hasta 5 descripciones anteriores para lo escrito, del mismo lado (gasto o ingreso). Nada en transferencias.
+    var descriptionSuggestions: [String] {
+        guard transactionType != .transfer, note != pickedDescriptionSuggestion else { return [] }
+        return DescriptionSuggestionLogic.suggestions(
+            for: note, isIncome: transactionType == .income, in: descriptionSuggestionIndex)
+    }
+
+    /// Lo que los registros anteriores con cada descripción tienen en común (ajuste 4 de la hoja B1). Se arma con el
+    /// mismo fetch que las sugerencias.
+    private(set) var descriptionAutofillIndex: [String: DescriptionAutofillConsensus<PersistentIdentifier>] = [:]
+    /// Lo que puso el último autocompletado: si sigue igual, otra sugerencia puede cambiarlo.
+    private var lastDescriptionAutofill: DescriptionAutofillConsensus<PersistentIdentifier> = .none
+
+    /// Completa la descripción con el texto exacto de la sugerencia y, en un registro nuevo, la cuenta, la subcategoría y
+    /// las etiquetas en las que coinciden todos los registros anteriores con ese texto (ajuste 4 de Jürgen sobre la
+    /// hoja B1). Lo que la persona eligió en este registro no se pisa: la cuenta, si ya no es la precargada al abrir
+    /// (`baselineAccount`); la subcategoría y las etiquetas, si ya hay alguna puesta.
+    func applyDescriptionSuggestion(_ text: String, baselineAccount: PersistentIdentifier? = nil, autofills: Bool = false) {
+        pickedDescriptionSuggestion = text
+        note = text
+        guard autofills, !isTransfer,
+              let consensus = descriptionAutofillIndex[
+                DescriptionAutofillLogic.key(note: text, isIncome: transactionType == .income)]
+        else { return }
+        let current = DescriptionAutofillCurrent(
+            account: selectedAccount?.persistentModelID,
+            baselineAccount: baselineAccount,
+            subcategory: selectedSubcategory?.persistentModelID,
+            tags: Set(selectedTags.map(\.id)),
+            lastAutofill: lastDescriptionAutofill
+        )
+        let plan = DescriptionAutofillLogic.plan(consensus, current: current)
+        var applied = DescriptionAutofillConsensus<PersistentIdentifier>.none
+        if let id = plan.account,
+           let account = accounts.first(where: { $0.persistentModelID == id && !$0.isArchived }) {
+            selectedAccount = account
+            currencyCode = account.currencyCode
+            applied.account = id
+        }
+        if let id = plan.subcategory,
+           let subcategory = subcategories.first(where: { $0.persistentModelID == id }),
+           ManualSubcategoryPickerLogic.isPickable(subcategory, for: transactionType) {
+            selectedSubcategory = subcategory
+            applied.subcategory = id
+        }
+        if let ids = plan.tags {
+            let lookup = Tag.byIDLookup(tags)
+            let found = ids.compactMap { lookup[$0] }.filter(\.isActive).sorted { $0.name < $1.name }
+            // Solo si siguen existiendo todas: media lista de etiquetas no es lo que tenían los anteriores.
+            if found.count == ids.count {
+                selectedTags = found
+                applied.tags = ids
+            }
+        }
+        lastDescriptionAutofill = DescriptionAutofillConsensus(
+            account: applied.account ?? lastDescriptionAutofill.account,
+            subcategory: applied.subcategory ?? lastDescriptionAutofill.subcategory,
+            tags: applied.tags ?? lastDescriptionAutofill.tags
+        )
+    }
+
+    // MARK: - La cápsula de moneda «S/ ▾» (hoja B1)
+
+    /// Las cuentas que la cápsula de moneda tiene en cuenta: activas y de la persona.
+    private var currencyMenuAccounts: [AmountCurrencyAccount<PersistentIdentifier>] {
+        accounts.filter { !$0.isArchived && !$0.isSystemAccount }.map { account in
+            AmountCurrencyAccount(
+                id: account.persistentModelID,
+                currencyCode: normalizeCurrencyCode(account.currencyCode),
+                cardMembers: cardMembers(of: account).map(\.persistentModelID)
+            )
+        }
+    }
+
+    /// Las monedas que ofrece la cápsula. Con una sola, la cápsula no abre nada.
+    var amountCurrencyOptions: [AmountCurrencyOption] {
+        AmountCurrencyMenuLogic.options(accounts: currencyMenuAccounts, current: amountCurrencyCode)
+    }
+
+    /// Elegir una moneda es elegir la cuenta que la tiene: la línea de la tarjeta en esa moneda o la primera cuenta en
+    /// ella. El monto escrito no se convierte (L2-16).
+    func chooseAmountCurrency(_ code: String) {
+        guard let id = AmountCurrencyMenuLogic.target(
+            for: code, selected: selectedAccount?.persistentModelID, accounts: currencyMenuAccounts),
+              let account = accounts.first(where: { $0.persistentModelID == id }) else { return }
+        amountCurrencyOverride = nil
+        selectedAccount = account
+        currencyCode = account.currencyCode
+    }
+
     /// Código de divisa para el registro
     var currencyCode: String = CurrencyDefaults.defaultCode
 
@@ -153,6 +248,23 @@ final class NewTransactionViewModel {
     /// Indica si es una transferencia
     var isTransfer: Bool {
         transactionType == .transfer
+    }
+
+    /// La fila de categorías a un toque bajo el importe (decisión 21 de 2.3, C2): las tres más usadas en los registros
+    /// que el formulario ya carga y, si no llegan a tres, las de arranque de un gasto (Restaurantes, Supermercados y
+    /// Taxis y apps). Solo categorías que se pueden elegir a mano para este tipo; vacía en una transferencia.
+    var quickPickSubcategories: [Subcategory] {
+        guard !isTransfer else { return [] }
+        let pickable = subcategories.filter { ManualSubcategoryPickerLogic.isPickable($0, for: transactionType) }
+        guard !pickable.isEmpty else { return [] }
+        let byID = Dictionary(pickable.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
+        let used = transactions.compactMap { $0.subcategory?.persistentModelID }.filter { byID[$0] != nil }
+        let starters: [PersistentIdentifier] = transactionType == .expense
+            ? CategoryQuickPickLogic.expenseStarterSeeds.compactMap { seed in
+                pickable.first { CategoryEverydayWords.seed(forName: $0.name) == seed }?.persistentModelID
+            }
+            : []
+        return CategoryQuickPickLogic.pick(usedNewestFirst: used, starters: starters).compactMap { byID[$0] }
     }
 
     /// Indica si las divisas son diferentes (requiere tipo de cambio)
@@ -309,6 +421,38 @@ final class NewTransactionViewModel {
             print("NewTransactionViewModel: Error loading transactions: \(error)")
             #endif
         }
+
+        // Descripciones anteriores para las sugerencias: las últimas 1.000 con texto (card y6du). Basta para la
+        // frecuencia de lo que la persona escribe a diario y se lee una vez por apertura.
+        var notesDescriptor = FetchDescriptor<TransactionItem>(
+            predicate: #Predicate<TransactionItem> { $0.note != nil },
+            sortBy: [SortDescriptor(\.date, order: .reverse)]
+        )
+        notesDescriptor.fetchLimit = 1000
+        do {
+            let withNotes = try context.fetch(notesDescriptor)
+            descriptionSuggestionIndex = DescriptionSuggestionLogic.buildIndex(from: withNotes)
+            descriptionAutofillIndex = Self.buildDescriptionAutofillIndex(from: withNotes)
+        } catch {
+            #if DEBUG
+            print("NewTransactionViewModel: Error loading description suggestions: \(error)")
+            #endif
+        }
+    }
+
+    /// El acuerdo por descripción de los registros ya leídos (sin transferencias ni ajustes, como las sugerencias).
+    static func buildDescriptionAutofillIndex(
+        from transactions: [TransactionItem]
+    ) -> [String: DescriptionAutofillConsensus<PersistentIdentifier>] {
+        DescriptionAutofillLogic.index(rows: transactions.compactMap { tx in
+            guard tx.balanceAdjustmentType == nil, let note = tx.note else { return nil }
+            let sample = DescriptionAutofillSample(
+                account: tx.account?.persistentModelID,
+                subcategory: tx.subcategory?.persistentModelID,
+                tags: tx.resolvedTagIDs() ?? []
+            )
+            return (note, TransactionClassificationLogic.isIncome(tx), sample)
+        })
     }
 
     // MARK: - Validation
@@ -887,6 +1031,10 @@ final class NewTransactionViewModel {
 
             // Track new transaction count for notification primer
             if isNewTransaction {
+                // Telemetría propia: «usó esta función», como mucho una vez al día (solo altas, no ediciones).
+                MetricsService.used(isTransfer ? .transferencia : .registrarMovimiento)
+                // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba.
+                if !isTransfer { NewUserMetrics.created(.firstExpense) }
                 let count = UserDefaults.standard.integer(forKey: "transactionsSavedCount") + 1
                 UserDefaults.standard.set(count, forKey: "transactionsSavedCount")
 
@@ -1190,8 +1338,8 @@ final class NewTransactionViewModel {
 
     /// El tercer registro es el RESPALDO del permiso de notificaciones (UX 2.2 · L5-14): lo normal es pedirlo al
     /// guardar el primer pago planificado o encender la alerta de un presupuesto (`NotificationPrimerMoments`).
-    func checkNotificationPrimer() async {
-        if await NotificationPrimerMoments.claim(.records) {
+    func checkNotificationPrimer(_ context: NotificationPrimerContext = .records) async {
+        if await NotificationPrimerMoments.claim(context) {
             showNotificationPrimer = true
         }
     }

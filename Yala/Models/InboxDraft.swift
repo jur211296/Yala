@@ -11,39 +11,6 @@ import SwiftData
 
 // MARK: - Enums
 
-enum DraftSourceType: String, Codable {
-    case voice
-    case receiptPhoto
-    case screenshotList
-    case screenshotSingle
-    case emailAlert
-    case scheduledPayment
-    case subscription
-    case applePay
-    case automation     // External automation (email parsed by AI, etc.)
-    case siri           // Siri natural language entry
-    case groupExpense   // A0-Bridge: caso A/B sin match — apunta a TX existente via splitExpenseID
-    case groupSettlement // A0-Bridge: caso C/D — TX cuenta real diferida hasta asignar cuenta
-    case manual         // FU-02 cleanup: draft convertido tras soft-delete/leave/remove. Editable como personal.
-    case groupScheduledExpense // Pago planificado de grupo: al aprobar abre el form de grupo y crea el SplitExpense.
-
-    /// True para los sources que crea el bridge de grupos. Decide el ruteo del aprobar en lote
-    /// (`BulkApproveRoutingLogic`). Si se pueden rechazar o borrar lo decide `blocksInboxDismissal`.
-    /// `.groupScheduledExpense` NO se incluye: aún no existe un SplitExpense, así que debe poder
-    /// saltarse/rechazarse como un pago planificado (el descarte hace skip de la ocurrencia).
-    var isFromGroup: Bool {
-        self == .groupExpense || self == .groupSettlement
-    }
-
-    /// True si el Inbox NO deja rechazar ni borrar un borrador de este source. Solo `.groupExpense`: apunta a una
-    /// transacción que ya existe y solo pide clasificarla. `.groupSettlement` SÍ se deja descartar (ticket
-    /// `settlement-approval-leaves-no-trace-so-a-rebridge-asks-again`): un borrador de liquidación que vuelve a
-    /// preguntar por un pago ya registrado no puede dejar a la persona atrapada.
-    var blocksInboxDismissal: Bool {
-        self == .groupExpense
-    }
-}
-
 enum DraftStatus: String, Codable {
     case pending
     case approved
@@ -215,6 +182,14 @@ final class InboxDraft: Identifiable {
     /// `TransactionItem.syncID`). Poblado por `SyncIdentityService`.
     @Attribute(.preserveValueOnDeletion) var syncID: UUID?
 
+    // MARK: - Unir al llegar (Bandeja sin duplicados, lote 2)
+
+    /// Lo que la Bandeja unió en este borrador porque era el mismo consumo llegado por otra fuente (Apple Pay, aviso o
+    /// correo del banco, Yala web, tu IA), en JSON de `InboxJoinRecord`. `nil` si no se unió nada. Guarda lo que trajo
+    /// cada fuente y los valores del borrador antes de unir: con eso «Separar» devuelve cada uno a su sitio. Una versión
+    /// anterior a 2.3 no lo conoce y ve el borrador unido, sin más.
+    var joinRecordRaw: String?
+
     // MARK: - Computed Properties
 
     var sourceType: DraftSourceType {
@@ -349,12 +324,17 @@ final class InboxDraft: Identifiable {
         case .approved, .rejected:
             return cachedCurrencyCode
         case .pending:
-            return account?.currencyCode
+            // Sin cuenta, la divisa que el borrador ya traía (el aviso del banco en dólares, 2.3). Ningún otro origen la
+            // rellena sin cuenta: para ellos sigue siendo la divisa por defecto de quien pinta.
+            return account?.currencyCode ?? cachedCurrencyCode
         }
     }
 
     /// Icono SF Symbol según el tipo de fuente
-    var sourceIcon: String {
+    var sourceIcon: String { Self.sourceIcon(for: sourceType) }
+
+    /// Icono SF Symbol de un tipo de fuente (también el de lo que un borrador unido absorbió).
+    static func sourceIcon(for sourceType: DraftSourceType) -> String {
         switch sourceType {
         case .voice: return "mic.fill"
         case .receiptPhoto: return "camera.fill"
@@ -370,6 +350,7 @@ final class InboxDraft: Identifiable {
         case .groupSettlement: return "arrow.left.arrow.right.circle.fill"
         case .manual: return "square.and.pencil"
         case .groupScheduledExpense: return "arrow.trianglehead.2.clockwise.rotate.90"
+        case .aiConnector: return "sparkles"
         }
     }
 

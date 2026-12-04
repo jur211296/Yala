@@ -1,0 +1,58 @@
+[
+ {
+  "ventana": "E1:Registros",
+  "t": 0.26,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 23,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 10,
+  "commit": 6
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.661,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 25,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 7,
+  "commit": 7
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 0.794,
+  "ms": 17,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 25,
+  "flotante": 0,
+  "cristal": 0,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 0,
+  "transicion": 7,
+  "commit": 14
+ },
+ {
+  "ventana": "E1:Registros",
+  "t": 1.494,
+  "ms": 117,
+  "desc": "Potentially expensive app update(s)",
+  "hilo_ms": 141,
+  "flotante": 0,
+  "cristal": 1,
+  "fila": 0,
+  "aviso_scroll": 0,
+  "body_dueno": 27,
+  "transicion": 7,
+  "commit": 12
+ }
+]

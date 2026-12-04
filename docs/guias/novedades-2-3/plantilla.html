@@ -1,0 +1,544 @@
+<title>Yala 2.3 en tu iPhone</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* Guía de bolsillo: una columna para el teléfono; resumen arriba, recorrido, filtros pegados y tarjetas plegables. */
+:root{
+  --bg:#f5f5fa; --card:#ffffff; --fg:#151729; --muted:#5d6079; --line:#e2e2ee;
+  --accent:#4f46e5; --accent-soft:#ecebfd;
+  --ok:#17804a; --ok-bg:#e3f4ea; --act:#9a5b00; --act-bg:#fcf0d9; --no:#a8324a; --no-bg:#fbe6ea; --out:#56607a; --out-bg:#eceef3;
+  --like:#17804a; --improve:#9a5b00; --bug:#c0283f;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"Inter",ui-sans-serif,system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f1020; --card:#191a2e; --fg:#ececf6; --muted:#a3a5bf; --line:#2c2d47;
+  --accent:#9b95ff; --accent-soft:#25244a;
+  --ok:#5fd394; --ok-bg:#163126; --act:#f2b552; --act-bg:#3a2c12; --no:#ff8ba0; --no-bg:#3d1822; --out:#b4b9cc; --out-bg:#262839;
+  --like:#5fd394; --improve:#f2b552; --bug:#ff8ba0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f1020; --card:#191a2e; --fg:#ececf6; --muted:#a3a5bf; --line:#2c2d47;
+  --accent:#9b95ff; --accent-soft:#25244a;
+  --ok:#5fd394; --ok-bg:#163126; --act:#f2b552; --act-bg:#3a2c12; --no:#ff8ba0; --no-bg:#3d1822; --out:#b4b9cc; --out-bg:#262839;
+  --like:#5fd394; --improve:#f2b552; --bug:#ff8ba0; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 96px}
+main{max-width:720px;margin:0 auto;display:grid;gap:22px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:1.9rem;line-height:1.15}
+h2{font-size:1.15rem}
+.eyebrow{font-size:.72rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 6px;font-weight:600}
+.lede{color:var(--muted);margin:8px 0 0;max-width:62ch}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:640px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.tile:focus-visible,.chip:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile b{display:block;font-family:var(--display);font-size:1.5rem;font-variant-numeric:tabular-nums}
+.tile span{font-size:.82rem;color:var(--muted)}
+.tile[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.progress{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted)}
+.bar{flex:1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);width:0}
+.route{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.route ol{margin:10px 0 0;padding:0;list-style:none;display:grid;gap:2px;counter-reset:r}
+.route li{counter-increment:r;display:grid;grid-template-columns:28px 1fr auto;gap:8px;align-items:start;padding:7px 0;border-top:1px solid var(--line)}
+.route li:first-child{border-top:0}
+.route li::before{content:counter(r);font-family:var(--display);font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums}
+.route a{color:var(--fg);text-decoration:none;font-weight:500}
+.route a:hover{color:var(--accent)}
+.route small{display:block;color:var(--muted);font-size:.8rem;font-weight:400}
+.route .min{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+.route li.done a{text-decoration:line-through;color:var(--muted)}
+.note{border-radius:12px;padding:12px 14px;background:var(--accent-soft);font-size:.9rem}
+.note p{margin:0}
+.note p+p{margin-top:6px}
+.filters{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:8px;display:grid;gap:8px;border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.row::-webkit-scrollbar{display:none}
+.chip{flex:none;font:inherit;font-size:.82rem;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.row2{display:flex;gap:8px}
+.row2 input,.row2 select{font:inherit;font-size:.9rem;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--fg);min-width:0}
+.row2 input{flex:1}
+.row2 select{flex:none;max-width:44%}
+.count{font-size:.8rem;color:var(--muted)}
+.group h3{font-size:.95rem;margin:14px 0 8px;color:var(--muted);font-weight:600;display:flex;justify-content:space-between}
+.list{display:grid;gap:8px}
+details.item{background:var(--card);border:1px solid var(--line);border-radius:12px}
+details.item[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}
+details.item.flash{box-shadow:0 0 0 3px var(--accent)}
+summary{list-style:none;cursor:pointer;padding:11px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:start}
+summary::-webkit-details-marker{display:none}
+.t{font-weight:600;line-height:1.35;min-width:0}
+.meta{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.pill{font-size:.7rem;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.listo{background:var(--ok-bg);color:var(--ok)}
+.activable{background:var(--act-bg);color:var(--act)}
+.todavia_no{background:var(--no-bg);color:var(--no)}
+.fuera,.retirado{background:var(--out-bg);color:var(--out)}
+.bld{background:transparent;border:1px solid var(--line);color:var(--muted)}
+.bld.b16{border-color:var(--accent);color:var(--accent);font-weight:700}
+.bld.bno{border-style:dashed}
+.nv{background:var(--accent);color:#fff}
+.chg{font-size:.82rem;color:var(--accent);font-weight:600}
+.tabs{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;overflow:visible}
+.tabs .chip{white-space:normal;text-align:left}
+main>*,section>*,.filters>*{min-width:0}
+.row2 input{width:0}
+.route .mini{display:flex;gap:5px;flex-wrap:wrap;margin-top:3px}
+.tag{font-size:.72rem;color:var(--muted)}
+.vdot{width:10px;height:10px;border-radius:50%;margin-top:6px;border:1.5px solid var(--line)}
+.vdot.gusta{background:var(--like);border-color:var(--like)}
+.vdot.mejorar{background:var(--improve);border-color:var(--improve)}
+.vdot.bug{background:var(--bug);border-color:var(--bug)}
+.vdot.nota{border-color:var(--accent);background:var(--accent-soft)}
+.body{padding:0 12px 14px;display:grid;gap:10px}
+.body dl{margin:0;display:grid;gap:8px}
+.body dt{font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.body dd{margin:2px 0 0;min-width:0;overflow-wrap:anywhere}
+.howto{background:var(--act-bg);border-radius:10px;padding:10px 12px}
+.howto.no{background:var(--no-bg)}
+.howto.out{background:var(--out-bg)}
+.howto ol{margin:4px 0 0;padding-left:1.2em}
+.shot{max-width:200px;border-radius:14px;border:1px solid var(--line);display:block}
+.verdict{display:flex;gap:6px;flex-wrap:wrap}
+.verdict button{font:inherit;font-size:.85rem;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--fg);cursor:pointer}
+.verdict button[aria-pressed="true"][data-v="gusta"]{background:var(--like);border-color:var(--like);color:var(--card)}
+.verdict button[aria-pressed="true"][data-v="mejorar"]{background:var(--improve);border-color:var(--improve);color:var(--card)}
+.verdict button[aria-pressed="true"][data-v="bug"]{background:var(--bug);border-color:var(--bug);color:var(--card)}
+textarea{font:inherit;font-size:.9rem;width:100%;min-height:64px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);resize:vertical}
+.saved{font-size:.75rem;color:var(--muted);min-height:1em}
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--card) 92%,transparent);backdrop-filter:blur(10px);border-top:1px solid var(--line);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.dock .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px}
+.dock .sum{flex:1;font-size:.82rem;color:var(--muted);min-width:0}
+.dock button{font:inherit;font-weight:600;font-size:.9rem;padding:9px 14px;border-radius:10px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+.export{display:grid;gap:8px}
+.export textarea{min-height:180px;font-size:.82rem;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.empty{color:var(--muted);text-align:center;padding:24px 0}
+footer{color:var(--muted);font-size:.8rem}
+@media (prefers-reduced-motion:no-preference){details.item{transition:border-color .15s}}
+</style>
+
+<main>
+  <header>
+    <p class="eyebrow">Yala · TestFlight 2.3 (16) · actualizada el 2 dic 2026</p>
+    <h1>Lo nuevo de la 2.3, para recorrerlo como usuario</h1>
+    <p class="lede">Todo lo que cambió desde la 2.2 de la App Store hasta la 2.3 (16) de TestFlight, la última antes de producción, y lo que todavía no llegó. Arriba, primero, lo nuevo desde la guía de la 2.3 (15): Temas en «Sistema» sin texto en blanco, la propina que pides en Dividir una boleta sin aviso de total, Grupos recuerda lo elegido al reabrir Yala y «entre todos» en un gasto de grupo desde un recibo. Toca un ítem para ver dónde está, en qué build, cómo probarlo y dejar tu nota. Tus notas se guardan solas y al final las copias en un bloque para Frank.</p>
+  </header>
+
+  <section aria-labelledby="h-res" style="display:grid;gap:10px">
+    <h2 id="h-res">Resumen</h2>
+    <div class="tiles" id="tiles"></div>
+    <div class="progress"><span id="prog-txt">0 revisados</span><div class="bar"><i id="prog-bar"></i></div></div>
+  </section>
+
+  <section class="route" aria-labelledby="h-route">
+    <p class="eyebrow" id="route-eyebrow">En tu teléfono</p>
+    <h2 id="h-route">Recorrido guiado, en orden</h2>
+    <div class="tabs row" role="group" aria-label="Qué usuario"><button type="button" class="chip" data-route="existente">Usuario antiguo (actualiza desde 2.2)</button><button type="button" class="chip" data-route="nuevo">Usuario nuevo (instalación)</button></div>
+    <ol id="route"></ol>
+  </section>
+
+  <section class="note" aria-label="Antes de empezar">
+    <p><b>Probar como usuario nuevo sin perder tus datos:</b> instala la 2.3 (16) desde TestFlight en el iPhone 14 de pruebas (u otro teléfono con otro Apple ID) y entra con una cuenta de prueba; tu iPhone personal no se toca.</p>
+    <p><b>Usuario antiguo:</b> en tu iPhone, actualiza a la 2.3 (16) desde TestFlight encima de la 2.2 (o de la build que tengas); tus datos se quedan.</p>
+    <p><b>Medido en producción el 30-nov:</b> Yala IA está al 100 %, el servidor habla Grupos v4, Yala web responde en app.yala-app.pe y el conector de tu IA en mcp.yala-app.pe (el despliegue del arreglo para conectar Grok no se volvió a comprobar). «Otra cuenta de Apple» sigue al 0 %: solo en pruebas.</p>
+    <p><b>Compartido gratis:</b> todo Compartido es gratis, también Dividir una boleta por foto, voz y texto (cada boleta usa el cupo diario de recibos: 5 al día gratis, 50 con Pro). <b>Añadir o invitar a una persona</b> (y «Escribir un nombre»): el servidor de producción ya habla Grupos v4 (medido el 30-nov), así que debería funcionar; aún no se probó en un teléfono.</p>
+  </section>
+
+  <section aria-label="Lista completa" style="display:grid;gap:6px">
+    <div class="filters">
+      <div class="row" id="sec-row" role="group" aria-label="Sección"></div>
+      <div class="row" id="st-row" role="group" aria-label="Estado"></div>
+      <div class="row" id="b-row" role="group" aria-label="Build"></div>
+      <div class="row2">
+        <input id="q" type="search" placeholder="Buscar: tarjeta, Splitwise, widget…" aria-label="Buscar">
+        <select id="area" aria-label="Área"><option value="">Todas las áreas</option></select>
+      </div>
+      <div class="count" id="count"></div>
+    </div>
+    <div id="groups"></div>
+  </section>
+
+  <section class="export" aria-labelledby="h-exp" id="export">
+    <h2 id="h-exp">Tus notas para Frank</h2>
+    <p class="lede" style="margin:0">Se arma solo con lo que marcaste. Cópialo y pégalo en el chat.</p>
+    <textarea id="exp-text" readonly aria-label="Notas para copiar"></textarea>
+  </section>
+
+  <footer>
+    <p>Fuentes: los PR mergeados en la rama 2.3 desde la 2.2 hasta el corte de la 2.3 (16), el tablero de 2.3, las notas de TestFlight y lo medido en producción el 26-nov. Las capturas viejas son del iPhone 14 de pruebas (barridos del 14 y 15-nov); las nuevas, del simulador con datos de prueba (23 y 24-nov, y las de Primeros pasos del 25 y 26-nov). <span id="store-state"></span></p>
+  </footer>
+</main>
+
+<div class="dock"><div class="in">
+  <div class="sum" id="dock-sum">Sin notas todavía</div>
+  <button type="button" id="copy">Copiar notas</button>
+</div></div>
+
+<script type="application/json" id="data">__DATA__</script>
+<script>
+(function(){
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const byId = Object.fromEntries(DATA.map(x=>[x.id,x]));
+const AREAS = ["Bienvenida y cuenta","Panel","Registros","Nuevo registro","Estadísticas","Flujo de caja","Planificación","Grupos","Bandeja y Yala IA","Nube e iCloud","Ajustes y Pro","Widgets","Importar y exportar","iPad","Integraciones"];
+const SECS = [
+  {k:"novedad",label:"Nuevo en la guía",test:x=>x.nuevo_guia},
+  {k:"existente",label:"Usuario antiguo",test:x=>x.seccion==="existente"||x.seccion==="ambos"},
+  {k:"nuevo",label:"Usuario nuevo",test:x=>x.seccion==="nuevo"||x.seccion==="ambos"},
+  {k:"activar",label:"Para activar o todavía no",test:x=>x.estado==="activable"||x.estado==="todavia_no"},
+  {k:"fuera",label:"No está en TestFlight",test:x=>x.seccion==="fuera"},
+  {k:"todo",label:"Todo",test:x=>true},
+];
+const ST = {listo:"Listo para probar",activable:"Se puede activar",todavia_no:"Todavía no en producción",retirado:"Reemplazado después",fuera:"No está en TestFlight"};
+const BLD = {"1":"2.3 (1)","2":"2.3 (2)","3":"2.3 (3)","4":"2.3 (4)","5":"2.3 (5)","6":"2.3 (6)","7":"2.3 (7)","8":"2.3 (8)","9":"2.3 (9)","10":"2.3 (10)","11":"2.3 (11)","12":"2.3 (12)","13":"2.3 (13)","14":"2.3 (14)","15":"2.3 (15)","16":"2.3 (16)","web":"Yala web","no":"Aún no en TestFlight"};
+const BCLS = {"1":"b1","2":"b2","3":"b3","4":"b4","5":"b5","6":"b6","7":"b7","8":"b8","9":"b9","10":"b10","11":"b11","12":"b12","13":"b13","14":"b14","15":"b15","16":"b16","web":"bweb","no":"bno"};
+const TIPO = {funcion:"Función nueva",mejora:"Mejora",visual:"Visual",texto:"Textos",accesibilidad:"Accesibilidad",rendimiento:"Rendimiento",arreglo:"Arreglo"};
+const VLAB = {gusta:"Me gusta",mejorar:"Mejorar",bug:"Bug"};
+// Recorridos guiados, en el orden en que se pasa por la app.
+const ROUTES = {
+  existente: [
+    ["994-1","Abre el Panel: «Tu saldo hoy», «Tu dinero hoy» y el «?»"],
+    ["1111-1","Novedades de la 2.3 en ocho tarjetas"],
+    ["1002-1","Mira tus cuentas como tarjetas"],
+    ["1002-2","Diseña una tarjeta con el botón de paleta"],
+    ["996-1","Toca una cuenta: su ficha con gráficas"],
+    ["1121-1","Una tarjeta de crédito: límite y «uso de línea»"],
+    ["826-1","Toca el ojo y oculta tus montos"],
+    ["1094-1","Toca la nota de salud: la hoja en tres secciones"],
+    ["835-1","«Ver proyectado» en el Panel y en Tendencias"],
+    ["1081-1","Registra un gasto con la hoja nueva"],
+    ["1081-2","Guarda: la pantalla de éxito"],
+    ["1144-1","Cuenta: solo las de la moneda del monto"],
+    ["1081-3","Elige una descripción sugerida"],
+    ["1168-1","Bandeja: un pago por varias vías, un solo pendiente"],
+    ["1169-1","Bandeja: la fila dice sus fuentes y «Ya registrado»"],
+    ["1165-1","Bandeja: «Posible duplicado» nombra el registro"],
+    ["1178-1","«Esto leí»: cambia la moneda ahí mismo"],
+    ["1178-2","Hoja de varios: lo incompleto se queda en la Bandeja"],
+    ["1170-1","Bandeja: el cargo de un pago planificado"],
+    ["1211-2","«Esto leí» en grande: tarjetas como el Panel"],
+    ["1211-3","Desliza en «Esto leí» para descartar"],
+    ["1183-3","Widget de pagos: el próximo, aunque sea el mes que viene"],
+    ["1185-3","Presupuestos: el nombre entero, en dos líneas"],
+    ["921-1","Repite un favorito con el monto listo"],
+    ["1093-1","Lee una foto: la cuenta se elige sola"],
+    ["922-1","Registros › Calendario: toca un día"],
+    ["1083-2","Registros › Buscar: por importe y sin tildes"],
+    ["983-2","Mantén pulsado un gasto › Hacer recurrente"],
+    ["1150-1","La hoja nueva de «Hacer recurrente»"],
+    ["1153-1","Registros › Categoría: las subcategorías"],
+    ["1092-1","Estadísticas: «Tu dinero hoy»"],
+    ["1155-1","Estadísticas › Resumen: «Para decidir hoy»"],
+    ["1147-1","Distribución: «Ver subcategorías»"],
+    ["1209-2","Distribución: el «?» de las tortas"],
+    ["1043-1","Estadísticas › Comparativa: % y color por fila"],
+    ["924-1","Estadísticas › Tendencias: contra qué compara"],
+    ["824-1","Estadísticas: tus gastos hormiga"],
+    ["1056-1","Flujo de caja: «Terminas con» del mes"],
+    ["1095-1","Flujo de caja: un límite con varios pagos"],
+    ["1206-1","Flujo de caja › Agregar línea: «En tu plan»"],
+    ["769-1","Planificación: «Hoy puedes gastar»"],
+    ["1037-1","Pagos planificados con logos reales"],
+    ["1157-1","Pagos sin logo con su ícono y la vista recordada"],
+    ["1077-1","Pon tu propio logo con una foto"],
+    ["1044-1","«Nuevo presupuesto» por pasos"],
+    ["1152-1","«¿Cuáles?»: quita subcategorías"],
+    ["1034-1","Abre Yala IA: tres botones"],
+    ["969-1","Grupos: Nuevo gasto, Voz, Foto y Yala IA"],
+    ["1158-1","Grupos: la pantalla de éxito nueva"],
+    ["1209-1","Éxito de grupo: «Todo de Ana», no «Partes iguales»"],
+    ["1195-1","Grupo de dos: «¿Cómo se dividió?» en tarjetas"],
+    ["1195-2","Detalle de un gasto de grupo a media altura"],
+    ["1198-1","Grupos ahora es «Compartido»: Grupos | Personas"],
+    ["1198-2","Personas: lo pendiente con cada uno"],
+    ["1200-1","Abre una persona: Gastos, Saldos y Estadísticas"],
+    ["1200-2","«Saldar todo» con una persona"],
+    ["1202-2","«¿Con quién?»: grupos y personas"],
+    ["1194-1","Divide una boleta sin crear grupo"],
+    ["1194-2","Boleta: quién pagó y la imagen para mandar"],
+    ["894-2","Grupos: corrige un monto del reparto"],
+    ["947-1","Salda una deuda como en Splitwise"],
+    ["1003-1","Trae un grupo de Splitwise o Tricount"],
+    ["930-1","Ajustes › Dónde viven tus datos"],
+    ["1139-1","Ajustes › Tu IA"],
+    ["1205-1","Ajustes › Tutoriales: los vídeos nuevos"],
+    ["1148-1","Ajustes › Avisos del banco, para principiantes"],
+    ["1163-1","Correo del banco › Gmail: el paso 3 busca solo"],
+    ["1232-1","Comparte un gasto con la cápsula «👤 Yo»"],
+    ["1238-1","Boleta: «Personalizado» y dicta el reparto"],
+    ["1202-3","Añade una persona e invítala"],
+    ["1233-1","Pagos planificados: el calendario nuevo"],
+    ["1224-2","Apunta un pago y deshazlo"],
+    ["1227-1","Un gasto, un aviso"],
+    ["1252-4","Boleta: dicta «el negro» y va a Nero"],
+    ["1252-1","Compartido sin grupos: «Dividir una boleta»"],
+    ["1250-4","Cierra sesión y vuelve: sin Primeros pasos"],
+    ["1254-1","Logo propio: ajusta la foto"],
+    ["1247-4","Un gasto en otra moneda, un aviso"],
+    ["984-1","Abre Yala web en el navegador"],
+    ["788-1","Activa el correo del banco"],
+    ["1278-1","Ajustes › Temas › «Sistema» con el iPhone en claro"],
+    ["1278-2","Dividir una boleta con «suma 10 % de propina»"],
+    ["1278-4","Gasto de grupo desde un recibo con «entre todos»"]
+  ],
+  nuevo: [
+    ["956-1","Abre Yala recién instalada: la bienvenida"],
+    ["1076-1","La vitrina avanza como historias"],
+    ["937-1","Entra con Google o Apple"],
+    ["937-2","Responde las tres preguntas del alta"],
+    ["971-1","«Empezar» entra en la app"],
+    ["992-1","El Panel espera tus datos, sin S/ 0"],
+    ["933-1","Las pestañas Panel · Compartido · Registros"],
+    ["933-2","Abre «Primeros pasos»"],
+    ["1250-1","Práctica de la foto: «Usar el recibo de ejemplo»"],
+    ["1186-1","Paso 1: el mazo centrado con «Hola, <nombre>»"],
+    ["1183-1","«Solo gastos»: también creas tu cuenta"],
+    ["1079-1","Las intros son historias"],
+    ["938-1","Paso 1: tu primera cuenta"],
+    ["1185-1","«Otra moneda» con sus nombres"],
+    ["1111-3","El saldo aparece con tu primera cuenta"],
+    ["1002-1","Tu cuenta aparece como tarjeta"],
+    ["938-2","Paso 2: aprende a registrar"],
+    ["1081-1","La hoja de Nuevo registro"],
+    ["1086-1","La oferta de un mes de Pro"],
+    ["939-1","Paso 3: tu primer presupuesto"],
+    ["1079-3","«No deseo crear ningún presupuesto»"],
+    ["1184-2","«Viven en Más»: la barra desplegada"],
+    ["939-2","Paso 4: tus pagos fijos"],
+    ["939-3","Paso 5: divide gastos con tu grupo"],
+    ["951-1","Paso 6: tu dirección de Yala"],
+    ["1184-3","Paso 6: «Entendido» te devuelve al Panel"],
+    ["1080-1","Paso 7: tutoriales tipo historia"],
+    ["1183-4","Pasos 5 y 7 quedan hechos"],
+    ["1202-1","Compartido sin grupos: apunta sin crear nada"],
+    ["1186-2","El mes gratis dentro de «¡Primeros pasos completos!»"],
+    ["1185-4","«¡Listo por ahora!» si dejaste pasos"],
+    ["1139-3","«Tu IA», la sexta manera de anotar"],
+    ["1080-2","El progreso vive en el mazo"],
+    ["1078-2","El Panel crece con cada paso"],
+    ["994-1","El Panel con tu saldo"],
+    ["933-3","Días después: las guías del Panel y Más"],
+  ],
+};
+let routeKey = "existente";
+// ---- estado de notas
+let notes = {};
+let db = null;
+const LS = "yala23-notas";
+try{ notes = JSON.parse(localStorage.getItem(LS)||"{}")||{}; }catch(e){ notes = {}; }
+function saveLocal(){ try{ localStorage.setItem(LS, JSON.stringify(notes)); }catch(e){} }
+const timers = {};
+function persist(id){
+  saveLocal();
+  clearTimeout(timers[id]);
+  timers[id] = setTimeout(async ()=>{
+    const el = document.querySelector(`[data-saved="${id}"]`);
+    if(!db){ if(el) el.textContent = "Guardado en este navegador"; return; }
+    const n = notes[id]||{};
+    try{
+      await db.doc("notas/"+id).set({veredicto:n.v||"", comentario:n.c||"", titulo:byId[id].titulo, area:byId[id].area, actualizado:new Date().toISOString()});
+      if(el) el.textContent = "Guardado";
+    }catch(e){ if(el) el.textContent = "Guardado solo en este navegador"; }
+  }, 700);
+  refreshCounts();
+}
+// ---- filtros
+const state = {sec:"novedad", st:"", b:"", area:"", q:""};
+function visible(x){
+  const sec = SECS.find(s=>s.k===state.sec);
+  if(!sec.test(x)) return false;
+  if(state.st && x.estado!==state.st) return false;
+  if(state.b && x.build!==state.b) return false;
+  if(state.area && x.area!==state.area) return false;
+  if(state.q){
+    const hay = (x.titulo+" "+x.ruta+" "+x.que_cambio+" "+x.area+" "+(x.cambio_guia||"")).toLowerCase();
+    if(!state.q.toLowerCase().split(/\s+/).every(w=>hay.includes(w))) return false;
+  }
+  return true;
+}
+function esc(s){ return String(s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function steps(txt){
+  const parts = String(txt).split(/\s(?=\d\.\s)|^(?=1\.\s)/).map(s=>s.trim()).filter(Boolean);
+  if(parts.length>1 && /^\d\.\s/.test(parts[0])) return "<ol>"+parts.map(p=>"<li>"+esc(p.replace(/^\d\.\s*/,""))+"</li>").join("")+"</ol>";
+  return "<div>"+esc(txt)+"</div>";
+}
+function vclass(id){ const n=notes[id]; if(!n) return ""; return n.v || (n.c?"nota":""); }
+function card(x){
+  const n = notes[x.id]||{};
+  const howLab = {activable:"Cómo activarlo",todavia_no:"Por qué todavía no en producción",retirado:"Qué lo reemplazó",fuera:"Por qué no está en TestFlight"}[x.estado] || (x.activar?"Para verlo":"");
+  const howCls = {todavia_no:"howto no",fuera:"howto out",retirado:"howto out"}[x.estado] || "howto";
+  return `<details class="item" id="i-${x.id}" data-id="${x.id}">
+  <summary><span class="t">${esc(x.titulo)}</span><span class="vdot ${vclass(x.id)}" aria-hidden="true"></span>
+   <span class="meta">${x.nuevo_guia?`<span class="pill nv">Nuevo en la guía</span>`:""}<span class="pill bld ${BCLS[x.build]}">${BLD[x.build]}</span><span class="pill ${x.estado}">${ST[x.estado]}</span><span class="tag">${esc(x.area)} · ${TIPO[x.tipo]||""}${x.pro?" · Pro":""}${x.seccion==="ambos"?" · antiguo y nuevo":""}</span></span></summary>
+  <div class="body">
+   ${x.cambio_guia?`<div class="chg">${esc(x.cambio_guia)}</div>`:""}
+   <dl>
+    <div><dt>Dónde</dt><dd>${esc(x.ruta)}</dd></div>
+    <div><dt>Qué cambió</dt><dd>${esc(x.que_cambio)}</dd></div>
+    ${x.por_que?`<div><dt>Por qué importa</dt><dd>${esc(x.por_que)}</dd></div>`:""}
+    ${x.como_probar?`<div><dt>Cómo probarlo</dt><dd>${esc(x.como_probar)}</dd></div>`:""}
+   </dl>
+   ${howLab?`<div class="${howCls}"><dt>${howLab}</dt>${steps(x.activar)}</div>`:""}
+   ${x.img?`<img class="shot" loading="lazy" alt="Captura en el iPhone 14: ${esc(x.titulo)}" src="${x.img}">`:""}
+   <div class="verdict" role="group" aria-label="Tu veredicto">
+    ${["gusta","mejorar","bug"].map(v=>`<button type="button" data-v="${v}" data-for="${x.id}" aria-pressed="${n.v===v}">${VLAB[v]}</button>`).join("")}
+   </div>
+   <textarea id="c-${x.id}" data-c="${x.id}" placeholder="Tu comentario (opcional)">${esc(n.c||"")}</textarea>
+   <div class="saved" data-saved="${x.id}"></div>
+  </div></details>`;
+}
+function render(){
+  const vis = DATA.filter(visible);
+  const g = document.getElementById("groups");
+  if(!vis.length){ g.innerHTML = `<p class="empty">Nada con estos filtros.</p>`; }
+  else if(state.sec==="nuevo"){
+    vis.sort((a,b)=>a.orden-b.orden);
+    g.innerHTML = `<div class="group"><h3><span>En el orden en que aparece</span><span>${vis.length}</span></h3><div class="list">${vis.map(card).join("")}</div></div>`;
+  } else {
+    g.innerHTML = AREAS.map(a=>{
+      const xs = vis.filter(x=>x.area===a);
+      if(!xs.length) return "";
+      const rank={funcion:0,mejora:1,visual:2,texto:3,rendimiento:4,accesibilidad:5,arreglo:6};
+      xs.sort((p,q)=>(rank[p.tipo]??9)-(rank[q.tipo]??9));
+      return `<div class="group"><h3><span>${esc(a)}</span><span>${xs.length}</span></h3><div class="list">${xs.map(card).join("")}</div></div>`;
+    }).join("");
+  }
+  document.getElementById("count").textContent = `${vis.length} de ${DATA.length} ítems`;
+  renderChips();
+}
+function renderChips(){
+  const secRow = document.getElementById("sec-row");
+  secRow.innerHTML = SECS.map(s=>`<button type="button" class="chip" data-sec="${s.k}" aria-pressed="${state.sec===s.k}">${s.label} · ${DATA.filter(s.test).length}</button>`).join("");
+  const base = DATA.filter(SECS.find(s=>s.k===state.sec).test);
+  const stRow = document.getElementById("st-row");
+  stRow.innerHTML = [["","Todos los estados"]].concat(Object.entries(ST)).map(([k,l])=>{
+    const c = k?base.filter(x=>x.estado===k).length:base.length;
+    if(k && !c) return "";
+    return `<button type="button" class="chip" data-st="${k}" aria-pressed="${state.st===k}">${l} · ${c}</button>`;
+  }).join("");
+  const bRow = document.getElementById("b-row");
+  const base2 = base.filter(x=>!state.st||x.estado===state.st);
+  bRow.innerHTML = [["","Todas las builds"]].concat(Object.entries(BLD)).map(([k,l])=>{
+    const c = k?base2.filter(x=>x.build===k).length:base2.length;
+    if(k && !c) return "";
+    return `<button type="button" class="chip" data-b="${k}" aria-pressed="${state.b===k}">${l} · ${c}</button>`;
+  }).join("");
+  document.querySelectorAll("#tiles .tile").forEach(t=>t.setAttribute("aria-pressed", String(t.dataset.sec===state.sec)));
+}
+function renderTiles(){
+  const t = SECS.filter(s=>s.k!=="todo").map(s=>[s.k,s.label,DATA.filter(s.test).length]);
+  document.getElementById("tiles").innerHTML = t.map(([k,l,c])=>`<button type="button" class="tile" data-sec="${k}" aria-pressed="false"><b>${c}</b><span>${l}</span></button>`).join("");
+}
+function renderRoute(){
+  const r = ROUTES[routeKey];
+  document.querySelectorAll("[data-route]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.route===routeKey)));
+  document.getElementById("route-eyebrow").textContent = `${routeKey==="nuevo"?"En el iPhone 14 de pruebas":"En tu iPhone"} · ${r.length} pasos, unos ${Math.round(r.length*1.2)} minutos`;
+  document.getElementById("route").innerHTML = r.map(([id,txt])=>{
+    const x = byId[id]; if(!x) return "";
+    return `<li class="${notes[id]&&(notes[id].v||notes[id].c)?"done":""}"><a href="#i-${id}" data-go="${id}">${esc(txt)}<small>${esc(x.ruta)}</small><span class="mini">${x.nuevo_guia?`<span class="pill nv">Nuevo en la guía</span>`:""}<span class="pill bld ${BCLS[x.build]}">${BLD[x.build]}</span>${x.estado!=="listo"?`<span class="pill ${x.estado}">${ST[x.estado]}</span>`:""}</span></a><span></span></li>`;
+  }).join("");
+}
+function exportText(){
+  const ids = DATA.map(x=>x.id).filter(id=>notes[id]&&(notes[id].v||notes[id].c));
+  if(!ids.length) return "";
+  const lines = ["Notas de Jürgen sobre Yala 2.3 (16) — "+ids.length+" ítems",""];
+  AREAS.forEach(a=>{
+    const xs = ids.map(i=>byId[i]).filter(x=>x.area===a);
+    if(!xs.length) return;
+    lines.push("## "+a);
+    xs.forEach(x=>{ const n=notes[x.id]; lines.push(`- [${n.v?VLAB[n.v].toUpperCase():"NOTA"}] ${x.titulo} (${x.id} · ${BLD[x.build]})${n.c?": "+n.c.trim():""}`); });
+    lines.push("");
+  });
+  return lines.join("\n").trim();
+}
+function refreshCounts(){
+  const ids = Object.keys(notes).filter(id=>byId[id]&&(notes[id].v||notes[id].c));
+  const c = {gusta:0,mejorar:0,bug:0};
+  ids.forEach(id=>{ if(notes[id].v) c[notes[id].v]++; });
+  const total = DATA.filter(x=>x.estado!=="fuera").length;
+  document.getElementById("prog-txt").textContent = `${ids.length} de ${total} revisados`;
+  document.getElementById("prog-bar").style.width = Math.min(100, ids.length/total*100)+"%";
+  document.getElementById("dock-sum").textContent = ids.length ? `${ids.length} notas · ${c.gusta} me gusta · ${c.mejorar} mejorar · ${c.bug} bug` : "Sin notas todavía";
+  document.getElementById("exp-text").value = exportText() || "Todavía no marcaste nada.";
+  renderRoute();
+}
+// ---- eventos
+document.addEventListener("click", e=>{
+  const s = e.target.closest("[data-sec]");
+  if(s){ state.sec = s.dataset.sec; state.st=""; state.b=""; render(); if(s.classList.contains("tile")) document.querySelector(".filters").scrollIntoView({behavior:"smooth"}); return; }
+  const st = e.target.closest("[data-st]");
+  if(st){ state.st = st.dataset.st; state.b=""; render(); return; }
+  const bb = e.target.closest("[data-b]");
+  if(bb){ state.b = bb.dataset.b; render(); return; }
+  const rt = e.target.closest("[data-route]");
+  if(rt){ routeKey = rt.dataset.route; renderRoute(); return; }
+  const v = e.target.closest("[data-v]");
+  if(v){ const id=v.dataset.for; notes[id]=notes[id]||{}; notes[id].v = notes[id].v===v.dataset.v ? "" : v.dataset.v;
+    v.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.v===notes[id].v)));
+    const d=document.querySelector(`#i-${CSS.escape(id)} .vdot`); if(d) d.className="vdot "+vclass(id);
+    persist(id); return; }
+  const go = e.target.closest("[data-go]");
+  if(go){ e.preventDefault(); const id=go.dataset.go; const x=byId[id];
+    state.sec = (routeKey==="nuevo"&&SECS[2].test(x))?"nuevo":SECS.find(s=>s.k!=="todo"&&s.k!=="novedad"&&s.test(x)).k; state.st=""; state.b=""; state.area=""; state.q="";
+    document.getElementById("q").value=""; document.getElementById("area").value=""; render();
+    const el=document.getElementById("i-"+id); if(el){ el.open=true; el.scrollIntoView({behavior:"smooth",block:"center"}); el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"),1600); }
+    return; }
+});
+document.addEventListener("input", e=>{
+  const t = e.target;
+  if(t.dataset && t.dataset.c){ const id=t.dataset.c; notes[id]=notes[id]||{}; notes[id].c=t.value;
+    const d=document.querySelector(`#i-${CSS.escape(id)} .vdot`); if(d) d.className="vdot "+vclass(id);
+    const el=document.querySelector(`[data-saved="${id}"]`); if(el) el.textContent="Guardando…";
+    persist(id); }
+  if(t.id==="q"){ state.q=t.value.trim(); render(); }
+});
+document.getElementById("area").addEventListener("change", e=>{ state.area=e.target.value; render(); });
+document.getElementById("copy").addEventListener("click", async ()=>{
+  const txt = exportText();
+  const btn = document.getElementById("copy");
+  if(!txt){ btn.textContent="Nada que copiar"; setTimeout(()=>btn.textContent="Copiar notas",1500); return; }
+  try{ await navigator.clipboard.writeText(txt); btn.textContent="Copiado"; }
+  catch(err){ const ta=document.getElementById("exp-text"); ta.scrollIntoView({behavior:"smooth"}); ta.focus(); ta.select(); btn.textContent="Selecciona y copia"; }
+  setTimeout(()=>btn.textContent="Copiar notas",1800);
+});
+// ---- arranque
+const sel = document.getElementById("area");
+AREAS.forEach(a=>{ const o=document.createElement("option"); o.value=a; o.textContent=a; sel.appendChild(o); });
+renderTiles(); render(); refreshCounts();
+const ss = document.getElementById("store-state");
+ss.textContent = "Tus notas se guardan en este navegador.";
+(async ()=>{
+  try{
+    if(!window.claude || !window.claude.use) return;
+    const d = await window.claude.use("db");
+    if(!d) return;
+    db = d;
+    ss.textContent = "Tus notas se guardan en la guía y Frank puede leerlas.";
+    let first = true;
+    const timer = setTimeout(()=>{ if(first) ss.textContent = "No pude cargar tus notas guardadas; las nuevas se guardan en este navegador."; }, 10000);
+    db.collection("notas").onSnapshot(snap=>{
+      clearTimeout(timer);
+      let changed=false;
+      snap.docs.forEach(doc=>{
+        const b = doc.data(); if(!b || !byId[doc.id]) return;
+        const local = notes[doc.id]||{};
+        // el servidor manda salvo que haya una edición local pendiente
+        if(timers[doc.id] && first===false) return;
+        if(local.v!==(b.veredicto||"") || local.c!==(b.comentario||"")){ notes[doc.id]={v:b.veredicto||"",c:b.comentario||""}; changed=true; }
+      });
+      if(first){
+        // subir lo que solo estaba en este navegador
+        Object.keys(notes).forEach(id=>{ if(byId[id] && !snap.docs.some(dd=>dd.id===id) && (notes[id].v||notes[id].c)) persist(id); });
+      }
+      first=false;
+      if(changed){ saveLocal(); const open=[...document.querySelectorAll("details.item[open]")].map(d=>d.dataset.id); render(); open.forEach(id=>{const el=document.getElementById("i-"+id); if(el) el.open=true;}); refreshCounts(); }
+    }, ()=>{ ss.textContent = "No pude conectar con la guía; tus notas se guardan en este navegador."; });
+  }catch(e){}
+})();
+})();
+</script>

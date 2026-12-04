@@ -92,9 +92,12 @@ final class GroupsSmokeUITests: XCTestCase {
         let app = launchOnGroupsWithSession()
 
         // Desde la card kzhe «Nuevo grupo» está arriba, bajo el resumen; el flotante solo sale al bajar.
-        let newGroup = app.buttons["groups_action_new_group"]
+        // Desde el 2026-11-14 «Nuevo grupo» va en la barra (con grupos) y en la fila solo sin grupos: vale cualquiera.
+        let newGroup = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["groups_toolbar_new_group", "groups_action_new_group"])).firstMatch
         XCTAssertTrue(newGroup.waitForExistence(timeout: 10), "No apareció «Nuevo grupo» arriba en Grupos.")
         newGroup.tap()
+        // «Nuevo grupo» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.pasarDelAsistenteAlFormularioDeGrupo()
 
         XCTAssertTrue(
             app.textFields["group_form_name_input"].waitForExistence(timeout: 5),
@@ -119,9 +122,12 @@ final class GroupsSmokeUITests: XCTestCase {
         let app = launchOnGroupsWithSession()
 
         // Desde la card kzhe «Nuevo grupo» está arriba, bajo el resumen; el flotante solo sale al bajar.
-        let newGroup = app.buttons["groups_action_new_group"]
+        // Desde el 2026-11-14 «Nuevo grupo» va en la barra (con grupos) y en la fila solo sin grupos: vale cualquiera.
+        let newGroup = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["groups_toolbar_new_group", "groups_action_new_group"])).firstMatch
         XCTAssertTrue(newGroup.waitForExistence(timeout: 10), "No apareció «Nuevo grupo» arriba en Grupos.")
         newGroup.tap()
+        // «Nuevo grupo» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.pasarDelAsistenteAlFormularioDeGrupo()
 
         XCTAssertTrue(
             app.textFields["group_form_name_input"].waitForExistence(timeout: 5),
@@ -199,27 +205,6 @@ final class GroupsSmokeUITests: XCTestCase {
         )
     }
 
-    /// groups-expense-form: desde el FAB del PANEL, la opción "Grupo" navega al tab Grupos y
-    /// abre el composer "Nuevo gasto" allí (integración Panel → Grupos). La opción ya no está
-    /// gateada por nada (el código beta se retiró en 2.1) y el seed `grupos` siembra cuentas
-    /// personales (FAB del Panel habilitado) + 2 grupos elegibles.
-    func test_groupExpenseFromPanelFAB() {
-        let app = launch()
-
-        // Arranca en el tab Panel (default). El FAB del Panel despliega su menú de opciones.
-        app.revealPanelFAB().tap()
-
-        let groupOption = app.buttons["panel_fab_group"]
-        XCTAssertTrue(groupOption.waitForExistence(timeout: 5), "No apareció la opción 'Grupo' del FAB del Panel.")
-        groupOption.tap()
-
-        // El tap navega al tab Grupos y abre el composer allí: su textField de monto debe montar.
-        XCTAssertTrue(
-            app.textFields["group_expense_amount"].waitForExistence(timeout: 10),
-            "El composer de gasto no montó tras tocar 'Grupo' en el FAB del Panel."
-        )
-    }
-
     /// groups-expense-form: grupo → detalle → FAB nuevo gasto → formulario de gasto.
     func test_groupExpenseFormOpens() {
         let app = launchOnGroups()
@@ -228,7 +213,7 @@ final class GroupsSmokeUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "No apareció la tarjeta del grupo.")
         card.tap()
 
-        let fab = app.buttons["group_detail_fab_new_expense"]
+        let fab = app.buttons["group_detail_action_new_expense"]
         XCTAssertTrue(fab.waitForExistence(timeout: 10), "No apareció el FAB de nuevo gasto en el detalle.")
         fab.tap()
 

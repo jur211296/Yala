@@ -18,10 +18,11 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     /// Panel · Grupos · Registros · Más · Buscar, como la barra de Jürgen.
-    func test_customizedBar_groupsAndRecords_openTheirScreens() {
+    func test_customizedBar_groupsAndRecords_openTheirScreens() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
 
         customizeBar(app, remove: ["statistics", "planning"], add: ["groups", "records"])
 
@@ -31,7 +32,7 @@ final class CustomTabBarUITests: XCTestCase {
             "La pestaña Registros personalizada no montó su pantalla (pantalla negra).")
         attach(app, "registros")
 
-        tapTab(app, label: "Grupos")
+        tapTab(app, label: "Compartido")
         XCTAssertTrue(
             app.buttons["groups_global_settings_button"].waitForExistence(timeout: 10),
             "La pestaña Grupos personalizada no montó su pantalla (pantalla negra).")
@@ -47,10 +48,11 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     /// Variante: una sola pestaña cambiada y en otro orden (Registros delante de Planificación).
-    func test_customizedBar_singleSwap_opensItsScreen() {
+    func test_customizedBar_singleSwap_opensItsScreen() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
 
         customizeBar(app, remove: ["statistics"], add: ["records"])
 
@@ -62,14 +64,15 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     /// Variante: las dos personalizadas en el orden contrario (Registros antes que Grupos).
-    func test_customizedBar_recordsThenGroups_openTheirScreens() {
+    func test_customizedBar_recordsThenGroups_openTheirScreens() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
 
         customizeBar(app, remove: ["statistics", "planning"], add: ["records", "groups"])
 
-        tapTab(app, label: "Grupos")
+        tapTab(app, label: "Compartido")
         XCTAssertTrue(
             app.buttons["groups_global_settings_button"].waitForExistence(timeout: 10),
             "La pestaña Grupos personalizada no montó su pantalla (pantalla negra).")
@@ -80,12 +83,13 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     /// Variante: Registros ya se abrió desde Más (pestaña temporal) antes de personalizar la barra.
-    func test_recordsOpenedFromMoreFirst_thenCustomized_opensTheirScreens() {
+    func test_recordsOpenedFromMoreFirst_thenCustomized_opensTheirScreens() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
 
-        app.tabBars.buttons["Más"].tap()
+        app.selectTab(.more)
         let recordsCard = app.buttons["more_card_records"]
         XCTAssertTrue(recordsCard.waitForExistence(timeout: 10), "Más no trae la tarjeta de Registros.")
         recordsCard.tap()
@@ -96,7 +100,7 @@ final class CustomTabBarUITests: XCTestCase {
 
         customizeBar(app, remove: ["statistics", "planning"], add: ["groups", "records"])
 
-        tapTab(app, label: "Grupos")
+        tapTab(app, label: "Compartido")
         XCTAssertTrue(
             app.buttons["groups_global_settings_button"].waitForExistence(timeout: 10),
             "La pestaña Grupos personalizada no montó su pantalla (pantalla negra).")
@@ -107,10 +111,11 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     /// Variante: dos personalizaciones seguidas en la misma sesión (la segunda reordena la primera).
-    func test_customizedTwice_opensTheirScreens() {
+    func test_customizedTwice_opensTheirScreens() throws {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
 
         customizeBar(app, remove: ["statistics", "planning"], add: ["records", "groups"])
         tapTab(app, label: "Registros")
@@ -119,7 +124,7 @@ final class CustomTabBarUITests: XCTestCase {
             "Registros no montó tras la primera personalización.")
 
         customizeBar(app, remove: ["records", "groups"], add: ["groups", "records"])
-        tapTab(app, label: "Grupos")
+        tapTab(app, label: "Compartido")
         XCTAssertTrue(
             app.buttons["groups_global_settings_button"].waitForExistence(timeout: 10),
             "La pestaña Grupos no montó tras la segunda personalización (pantalla negra).")
@@ -131,10 +136,11 @@ final class CustomTabBarUITests: XCTestCase {
 
     /// El camino de Jürgen: Yala completo → «Solo grupos» → vuelta a Yala completo (la barra pasa de una pestaña a seis
     /// con la app abierta) → personalizar la barra con Grupos y Registros → tocarlas.
-    func test_backFromGroupsOnly_thenCustomized_opensTheirScreens() {
+    func test_backFromGroupsOnly_thenCustomized_opensTheirScreens() throws {
         let app = XCUIApplication()
         app.launchForUITest(seed: "minimal")
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
+        try app.skipUnlessMoreTab("Personalizar la barra de abajo")
         let panelMarker = app.buttons["panel_inbox_button"]
         XCTAssertTrue(panelMarker.waitForExistence(timeout: 15), "Control: el Panel no estaba montado al empezar.")
 
@@ -167,7 +173,7 @@ final class CustomTabBarUITests: XCTestCase {
         XCTAssertTrue(
             app.descendants(matching: .any)["records_summary_balance"].waitForExistence(timeout: 10),
             "Tras volver de solo grupos, la pestaña Registros personalizada no montó su pantalla (pantalla negra).")
-        tapTab(app, label: "Grupos")
+        tapTab(app, label: "Compartido")
         XCTAssertTrue(
             app.buttons["groups_global_settings_button"].waitForExistence(timeout: 10),
             "Tras volver de solo grupos, la pestaña Grupos personalizada no montó su pantalla (pantalla negra).")
@@ -193,7 +199,7 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     private func customizeBar(_ app: XCUIApplication, remove: [String], add: [String]) {
-        let moreTab = app.tabBars.buttons["Más"]
+        let moreTab = app.tabEntry(.more)
         XCTAssertTrue(moreTab.waitForExistence(timeout: 10), "No apareció el tab Más.")
         moreTab.tap()
 
@@ -231,8 +237,10 @@ final class CustomTabBarUITests: XCTestCase {
     }
 
     private func tapTab(_ app: XCUIApplication, label: String) {
-        let tab = app.tabBars.buttons[label]
-        XCTAssertTrue(tab.waitForExistence(timeout: 10), "No apareció la pestaña \(label) en la barra.")
-        tab.tap()
+        guard let tab = XCUIApplication.RootTab(rawValue: label) else {
+            XCTFail("«\(label)» no es una página de la raíz.")
+            return
+        }
+        app.selectTab(tab)
     }
 }

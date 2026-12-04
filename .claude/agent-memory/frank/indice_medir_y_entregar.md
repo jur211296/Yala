@@ -1,0 +1,170 @@
+---
+name: indice-medir-y-entregar
+description: Cómo mido y cómo entrego: tests, gate, CI y QA
+metadata:
+  type: reference
+---
+
+# Subíndice: tests, gate, CI, QA, telemetría, mutantes y método de medida.
+
+Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o preparar QA, o al leer telemetría. Una entrada nueva de este tema va AQUÍ, no al índice. Lo del simulador y las capturas está en [Simulador y capturas](indice_simulador_y_capturas.md).
+
+- [La Max sin «iPhone 17 Pro»](feedback_la_max_sin_iphone_17_pro.md) — el gate lo pide por nombre; se creó en iOS 27.2 el 4-nov.
+- [XcodeBuildMCP: la configuración pisa el scheme](feedback_xcodebuildmcp_configuration_pisa_el_scheme.md) — Yala Dev = Debug-Dev; con Debug la nube sale apagada bajo -uitest.
+- [Sentry vacío no descarta un «crash»](feedback_sentry_vacio_no_descarta_un_crash.md) — pantalla muerta o exit(0) primero; .ips en «Necesita de ti».
+- [Gate con globs anchos: subconjunto declarado](feedback_gate_globs_ancho_subconjunto.md) — ContentView/PanelView piden ~90 suites; corre las que ejercen y dilo.
+- [Un flag en UITestHooks infla la interfaz del gate](feedback_un_flag_en_uitesthooks_infla_la_interfaz_del_gate.md) — ~9 clases ajenas; el área se queda fuera por el techo: cámbialas y dilo.
+- [Upload OK no es build aceptado](feedback_upload_ok_no_es_build_aceptado.md) — mira `asc builds uploads list`; altool validate no vio 23 ITMS-90626.
+- [Agentes en paralelo: textos por JSON](feedback_agentes_en_paralelo_merge_de_textos.md) — textos como JSON + script, no `union`; el barrido cazó 6 defectos que no ven.
+- [Línea de tiempo de una activación](reference_linea_de_tiempo_de_una_activacion.md) — AE por instalación + `cloudMigrationStep`; el `gt_30s` del export no es duración.
+- [El silencio de la telemetría también mide](feedback_el_silencio_de_la_telemetria_tambien_mide.md) — hueco sin eventos o valor fijo en la flota: 9 min sin exports; 366 huérfanas en 5/5.
+- [Un gate sobre un CLAIM se salta las reemisiones](feedback_un_gate_sobre_un_claim_se_salta_las_reemisiones.md) — decide por la sesión durable; y un fallo de verificación transitorio no borra estado.
+- [El estado compartido no es testigo de su rama](feedback_el_estado_compartido_no_es_testigo_de_su_rama.md) — un campo lo enc…
+- [Apagar un control exige quién lo repinte](feedback_apagar_un_control_exige_quien_lo_vuelva_a_pintar.md) — singleton no observable: el botón no volvía tras desasociar.
+- [Un reinicio se mide contra su CADENCIA](feedback_un_reinicio_se_mide_contra_su_cadencia.md) — racha vs. acumulado: con el…
+- [El predicado del ticket no es el criterio](feedback_el_predicado_del_ticket_no_es_el_criterio.md) — mide con qué predicado…
+- [La premisa del ENCARGO también se mide](feedback_la_premisa_del_encargo_tambien_se_mide.md) — hereda los errores del ticke…
+- [`-only-testing` filtra por TIPO, no por fichero](feedback_only_testing_filtra_por_tipo_no_por_fichero.md) — pedí 12 suites…
+- [En cola no es «entrará»](feedback_auto_merge_en_2_2_no_espera_al_ci.md) — 2.2 exige tests, coverage-index y gateway; #634 se atascó un día.
+- [Sentry por API: tokens y dónde](reference_sentry_tokens_y_api.md) — Chrome sin sesión; lectura en ~/Secrets, completo en el Llavero `sentry-yala`.
+- [Planes de Lola: en la Mini](reference_propuestas_de_lola_en_la_mini.md) — ~/Claude/propuestas/ solo existe allí; `ssh mini` desde la Max.
+- [El oráculo de bisect exige su build](feedback_el_oraculo_de_bisect_exige_su_build.md) — sin «TEST BUILD SUCCEEDED», 125: si no, corre el binario anterior.
+- [SPM sin red en el sandbox](reference_spm_sin_red_en_el_sandbox.md) — el build se cuelga resolviendo paquetes; copia de SourcePackages + `-clonedSourcePackagesDirPath`.
+- [Visto bueno no lo cierra el barrido](feedback_visto_bueno_no_lo_cierra_el_barrido.md) — funciona ≠ aprobado: evidencia y guion, y se queda en qa.
+- [Card que ya falló no va a la tanda](feedback_barrido_una_card_que_ya_fallo_no_va_a_la_tanda.md) — n5zw a la cola; qb1r falló a mano con unit en verde.
+- [El control que no recorre el camino no descarta](feedback_el_control_que_no_recorre_el_camino_no_descarta.md) — «sin X funciona» no aísla X si X cambia la ruta.
+- [Instrumentar gana a razonar](feedback_instrumentar_gana_a_razonar.md) — a la tercera hipótesis caída, cuenta en vez de ded…
+- [El log que lee el estado cura el bug](feedback_el_log_que_lee_el_estado_cura_el_bug.md) — en el body, log sin leer el estado; el valor, en el didSet.
+- [Una carrera se prueba con el último escritor](feedback_una_carrera_se_prueba_con_el_ultimo_escritor.md) — con el código viejo: si lee y escribe sin `await`, es el dato.
+- [El seam que lanza lo mismo no prueba el `catch`](feedback_el_seam_que_lanza_lo_mismo_no_prueba_el_catch.md) — que lance un `C…
+- [El mutante con dangler lo cura el pase final](feedback_el_mutante_con_dangler_lo_cura_el_pase_final.md) — en el pull, nil sin dangler o el mutante sobrevive.
+- [El oráculo del mutante es el efecto que produce](feedback_el_oraculo_del_mutante_es_el_efecto_que_produce.md) — mide el efecto,…
+- [El test fija el bug como contrato](feedback_el_test_fija_el_bug_como_contrato.md) — grep del valor viejo en los tests ante…
+- [La lógica pura no prueba su adaptador](feedback_la_logica_pura_no_prueba_su_adaptador.md) — 20 casos verdes y el bug en `entries(of:)`: un test por campo entra con un `@Model` real.
+- [El CI se verifica en LOCAL](feedback_el_ci_se_verifica_en_local.md) — el `run:` se corre con matriz; un corte por tiempo: cuenta tests (×3 = reintento).
+- [Empezar a llegar no es haber llegado](feedback_empezar_a_llegar_no_es_haber_llegado.md) — la primera tanda apagaba la espe…
+- [El paso 3 del gate no detecta cero casos](feedback_gate_paso3_no_detecta_cero_casos.md) — XCUITest es XCTest: cuenta «Test…
+- [Trasplantar una regla hereda su universo](feedback_trasplantar_una_regla_hereda_su_universo.md) — «available» de Exportar «Ocultar» eran las monedas de lo oculto; el test lo tenía todo marcado.
+- [El comando mutante restaura con trap](feedback_el_comando_mutante_restaura_con_trap.md) — en segundo plano, `trap restore EXIT` + `diff -q`; uno se quedó puesto.
+- [Borrar un test por TRAMO se lleva vecinos](feedback_borrar_un_test_por_tramo_se_lleva_vecinos.md) — la suite sigue verde;…
+- [El término nuevo desarma el test viejo](feedback_el_termino_nuevo_desarma_el_test_viejo.md) — al añadir un operando a un AND.
+- [La segunda capa no cubre lo que dice](feedback_la_segunda_capa_no_cubre_lo_que_dice.md) — mide el ALCANCE de cada defensa…
+- [La aserción que no puede fallar](feedback_la_asercion_que_no_puede_fallar.md) — el mutante valida el CASO, no cada `#expect`.
+- [El mutante tiene que caer por su caso](feedback_el_mutante_tiene_que_caer_por_su_caso.md) — con el banco rojo entero mueren todos; busca el caso por nombre.
+- [Un arreglo en N sitios se prueba en los N](feedback_un_arreglo_en_n_sitios_se_prueba_en_los_n.md) — 1 test para 18 ramas d…
+- [Ramas aparcadas tocan tu ticket](feedback_ramas_aparcadas_tocan_tu_ticket.md) — `git log --all -- 'tickets/*/<id>.md'` ant…
+- [El otro control va al mismo sitio](feedback_el_otro_control_va_al_mismo_sitio.md) — el chevron salía sin retirar el arm qu…
+- [El diseño que no puedo medir no es el diseño](feedback_el_diseno_que_no_puedo_medir_no_es_el_diseno.md) — rehacer a media…
+- [El testigo vive menos que lo que describe](feedback_el_testigo_vive_menos_que_lo_que_describe.md) — el borrado va DENTRO d…
+- [La marca de la salida no la ve quien no salió](feedback_la_marca_de_la_salida_no_la_ve_quien_no_salio.md) — tras un kill solo queda el testigo anterior.
+- [Un gate derivado de una AUSENCIA falla abierto](feedback_un_gate_derivado_de_una_ausencia_falla_abierto.md) — la marca va POS…
+- [Un gate falla ABIERTO por su entrada](feedback_un_gate_falla_abierto_por_su_entrada.md) — lista vacía por error = «no hay».
+- [La corrección de la lente reintroduce el bug](feedback_la_correccion_de_la_lente_reintroduce_el_bug.md) — el 10-sep, dos v…
+- [Mi refutación falla ABIERTO](feedback_mi_refutacion_falla_abierto.md) — 33 de 45 hallazgos salieron «refutados» sin que na…
+- [Tras la puerta, el error es otro](feedback_tras_la_puerta_el_error_es_otro.md) — copié «el 401 del attest suma a la racha»…
+- [El guion de QA tiene que distinguir builds](feedback_el_guion_de_qa_tiene_que_distinguir_builds.md) — sin red la puerta de…
+- [El tope del test de cancelación es PROPIO](feedback_el_tope_del_test_de_cancelacion_es_propio.md) — el mutante que deja la…
+- [El mutante que sobrevive puede SOBRAR](feedback_el_mutante_que_sobrevive_puede_sobrar.md) — dos respuestas: falta un test.
+- [El mutante sobrevive por una latencia ajena](feedback_el_mutante_sobrevive_por_una_latencia_ajena.md) — al mutar una espera, prueba nada/solo la mía/solo la ajena.
+- [La review adversarial caza lo MÍO](feedback_review_adversarial_caza_lo_mio.md) — el 14-sep cazó que MI ARREGLO no arreglaba.
+- [La rule de área es una lente más](feedback_la_rule_de_area_es_una_lente_mas.md) — leerla CONTRA el diff: cazó lo que las t…
+- [Las lentes se contradicen entre sí](feedback_lentes_adversariales_se_contradicen.md) — cuando dos discrepan, mídelo.
+- [El test viejo CUELGA, no falla](feedback_el_test_viejo_cuelga_no_falla.md) — al mover un outcome de parada a reintento.
+- [Mi arreglo deja el mecanismo sin productor](feedback_mi_arreglo_deja_el_mecanismo_sin_productor.md) — mide aguas arriba y…
+- [El árbol base contesta «¿es mío?»](feedback_el_arbol_base_contesta_si_es_mio.md) — worktree desde HEAD zanja un rojo ajeno…
+- [Un «rojo conocido» no exime de bisecar](feedback_rojo_conocido_no_exime_de_bisecar.md) — dos rojos idénticos en el log, ca…
+- [XCUITest completo: por lotes](reference_xcuitest_completo_por_lotes.md) — `BUILD INTERRUPTED` no es veredicto.
+- [Corrida pegada sale «Busy»](feedback_corrida_pegada_sale_busy.md) — test-without-building tras otra corrida: RequestDenied, sin veredicto; 60 s.
+- [Bisecar un flaky miente](feedback_bisect_de_un_flaky_miente.md) — la correlación es azar; lo que zanja es la muestra IMPOS…
+- [El mutante compilado zanja hipótesis](feedback_mutante_compilado_zanja_hipotesis.md) — si un ticket dice que no hay dato p…
+- [El testigo global miente en el host de test](feedback_el_testigo_global_miente_en_el_host_de_test.md) — mide qué vale bajo…
+- [Mis mediciones fallan por el filtro](feedback_mis_mediciones_fallan_por_el_filtro.md) — control positivo siempre; el negat…
+- [`head` retiene el veredicto de xcodebuild](feedback_head_retiene_el_veredicto_de_xcodebuild.md) — un `| head -N` no imprim…
+- [zsh no divide variables](feedback_zsh_no_divide_variables.md) — «SUCCEEDED» con cero tests; y el exit del wrapper es del…
+- [Nunca matar `xcodebuild` por nombre](feedback_nunca_matar_xcodebuild_por_nombre.md) — `pkill -x` alcanza el gate de otras…
+- [El fixture de una librería lo escribe la librería](feedback_el_fixture_de_una_libreria_lo_escribe_la_libreria.md) — copié su JSON de red y mi test salió rojo.
+- [El seam que usa el camino de producción](feedback_el_seam_que_usa_el_camino_de_produccion.md) — hereda su persistencia; la…
+- [«Cero warnings» se mide en TODOS los logs](feedback_cero_warnings_se_mide_en_todos_los_logs.md) — el gate no mira los test…
+- [carga-de-cpu-yes-y-pkill](feedback_carga_de_cpu_yes_y_pkill.md) — Cargar la CPU con `yes` para reproducir un rojo del CI no lo reprodujo, y matar los `yes` con una variable de PIDs en zs…
+- [el-scan-de-adyacencia-no-fija-el-orden](feedback_el_scan_de_adyacencia_no_fija_el_orden.md) — Fijar que un guard va pegado a lo que protege NO impide mover la lectura que lo alimenta por encima del await — el mutan…
+- [Resolver conflictos no se encadena](feedback_resolver_conflictos_no_se_encadena.md) — `;` tras el resolvedor cerró un rebase con marcas; los .strings llevan «=======».
+- [Un `return` suelto no es mutante](feedback_un_return_suelto_no_es_mutante.md) — delante de un switch, Swift lo ejecuta; muta con `if … { return }`.
+- [Plantar estado del host de unit tests](reference_plantar_estado_del_host_de_unit_tests.md) — plist con el sim apagado; Swift Testing no baraja el orden.
+- [Lote que depende de otro en cola](feedback_lote_que_depende_de_otro_en_cola.md) — apilar sobre su rama; `reset --keep origin/2.3` cuando entre.
+- [Leer telemetría de staging](reference_leer_telemetria_de_staging.md) — Yala Dev sin -uitest + AE SQL con el token de wrangler (renueva el del panel); alta 2.3 con Device MCP fill.
+- [zsh no parte los filtros de -only-testing](feedback_zsh_no_parte_los_filtros_de_only_testing.md) — `$F` con varias suites corre 0 casos y sale verde: `${=F}`.
+- [Un atasco se diagnostica y se cardea en el acto](feedback_un_atasco_se_diagnostica_y_se_cardea_en_el_acto.md) — telemetría por instalación + journal; very-high «CRÍTICO» lista.
+- [pgrep -f casa con prompts de otras sesiones](feedback_pgrep_f_casa_con_los_prompts_de_otras_sesiones.md) — usa `pgrep -x xcodebuild`.
+- [Breadcrumbs de Sentry fechan el pull](reference_sentry_breadcrumbs_fechan_el_pull.md) — GET /sync/pull cada 3-4 s = páginas en el hilo principal; mismo app_start_time = misma apertura.
+- [La nota de la card manda sobre su «hecha cuando»](feedback_la_nota_de_la_card_manda_sobre_su_hecha_cuando.md) — el «hecha cuando» es de Tim y anterior; si chocan, la nota de Jürgen.
+- [iPhone ocupado: avanza y prueba después](feedback_iphone_ocupado_avanza_y_prueba_despues.md) — código y sim mientras; nada completo sin probarlo en el iPhone.
+- [Una cifra igual a la semilla no prueba nada](feedback_una_cifra_igual_a_la_semilla_no_prueba_nada.md) — seed 42: 2351 en todos los modos; mide N antes y después.
+- [El toca se amplía con la causa medida](feedback_toca_se_amplia_con_la_causa_medida.md) — si la causa medida cae fuera del toca, se pregunta A ampliar ESE archivo / B card; Jürgen eligió A (14-nov).
+- [Medir la entrada a la cuenta en el iPhone](reference_medir_la_entrada_a_la_cuenta_en_el_iphone.md) — prints DEBUG + devicectl --console; reinstalar entre corridas.
+- [Gateway medido va a producción](feedback_gateway_medido_va_a_produccion.md) — 14-nov: eligió staging y producción por la sesión; pregunta igual.
+- [Revisión independiente antes del gate](feedback_revision_independiente_antes_del_gate.md) — lote de fechas/dinero: revisor con el código, no con mi veredicto; 9 fallos reales en S1.
+- [El touch del gate tras un merge resucita borrados](feedback_el_touch_del_gate_tras_un_merge_resucita_borrados.md) — alcance con `grep -v "^D "`; un vacío tumba un source-scan.
+- [Desbloquear un PR viejo: mide el recorrido nuevo](feedback_desbloquear_un_pr_viejo_mide_el_recorrido_nuevo.md) — la bienvenida 2.3 apagaba la nota que el PR encendía; el bump de versión cambia Novedades.
+- [Cuenta desechable para la nube en el iPhone 14](reference_cuenta_desechable_para_la_nube_en_el_iphone_14.md) — Google test@yala-app.pe sin contraseña; SQL de staging desde la Mini; ida de 2.361 filas ≈ 9 min.
+- [La maqueta no tiene latencia](feedback_la_maqueta_no_tiene_latencia.md) — lo que llega por otra llamada solo salta en producción: hueco reservado y prueba en el iPhone.
+- [Rojo del CI por la moneda del runner](reference_rojo_del_ci_por_la_moneda_del_runner.md) — en_US = USD; reproduce con defaults write en la app del scheme que corres (yala vs yala.dev).
+- [Turnstile en la entrada de la web](reference_turnstile_en_la_entrada_de_la_web.md) — shadow DOM cerrado; claves de prueba 3x/1x; producción reta al bot: sesión la prueba Jürgen.
+- [Contar rescates del CI](reference_contar_rescates_del_ci.md) — anotaciones «Rescatado al repetirlo» del check-run tests; -test-iterations no repite Swift Testing.
+- [Runner macOS sin presupuesto](feedback_runner_macos_sin_presupuesto.md) — 17-nov: NO a jobs nuevos en xcode-27; mide coste antes y ofrece el gate local.
+- [PR huérfano en cola: se rebasa](feedback_pr_huerfano_en_cola_se_rebasa.md) — choque menor de una sesión cerrada: rebase + force-with-lease; el merge mete Swift y el hook lo bloquea.
+- [Mergear a mano: mira todos los checks](feedback_mergear_a_mano_mira_todos_los_checks.md) — webapp rojo no requerido se coló el 17-nov.
+- [Integrar un PR ajeno: YalaTests entero](reference_integrar_pr_ajeno_suite_entera.md) — ~7 min; un rojo de una vez se repite antes de creerlo.
+- [Artifact público: pocas imágenes](reference_artifact_publico_con_muchas_imagenes.md) — 600 logos sueltos no se comparten; lámina única + pares en una imagen.
+- [Sonda numérica sin commitear](reference_sonda_numerica_sin_commitear.md) — test temporal con «SONDA|»; su DerivedData pesa 8 GB: bórralo con osascript.
+- [build-for-testing genérico duplica el disco](feedback_build_for_testing_generico_duplica_el_disco.md) — compila x86_64 también: usa el id del simulador; df antes de un simulador temporal.
+- [Banco con YAML: el CI tiene PyYAML](reference_banco_yaml_en_ci_tiene_pyyaml.md) — en la Mac cae a Ruby y pasa; prueba el camino PyYAML con un venv.
+- [Desatascar PRs en serie: TICKETS.md fuera](feedback_desatascar_prs_en_serie_saca_el_indice.md) — índice como en 2.3 y filas al final; el índice de QA por área.
+- [No cerrar hasta ver el PR dentro](feedback_no_cerrar_hasta_ver_el_pr_dentro.md) — 19-nov: auto-merge armado no basta; esperar MERGED y arreglar lo que choque.
+- [Capturas por XCUITest ensucian el App Group](feedback_capturas_por_xcuitest_ensucian_el_app_group.md) — 2 rojos de lastUsedAccountID en la suite; borra la clave o corre unit antes.
+- [El título de Sentry no es la pantalla](feedback_el_titulo_de_sentry_no_es_la_pantalla.md) — 20-nov: lee la pila del evento antes de aceptar el área; el enlazador fusiona funciones gemelas.
+- [Síntoma visual: pregunta pronto con opciones](feedback_un_sintoma_visual_se_pregunta_con_opciones_pronto.md) — 20-nov: el rebote era un gesto que no medía; contestó en minutos.
+- [No editar con `xcodebuild test` compilando](feedback_no_editar_con_xcodebuild_test_compilando.md) — gate UI: build-for-testing + test-without-building; reinicia el sim tras YalaTests.
+- [Gate apilado sobre un PR abierto](feedback_gate_apilado_sobre_un_pr_abierto.md) — 21-nov: `--base <cabeza del PR de abajo>` en interfaz-de-lo-tocado y checklist; si no, 230 clases ajenas.
+- [Medir el CI con la API de Actions](reference_medir_el_ci_con_la_api_de_actions.md) — cola/prep/build por job; base por head_branch; reintentos inflan picos; factura sin scope user.
+- [La caché de DerivedData se mide en su ruta](feedback_la_cache_de_derived_data_se_mide_en_su_ruta.md) — copiada a otra ruta recompila entero (241 s vs 23 s); varios tipos de cambio.
+- [Contar recálculos con latido y sonda](reference_contar_recalculos_con_latido_y_sonda.md) — latido de 5 ms en el main actor + sonda de pila; separa escenarios del ciclo de 60 s.
+- [Rojo de suite entera: junto a tu test nuevo](feedback_un_rojo_de_suite_entera_junto_a_tu_test_nuevo.md) — aislado verde y junto a lo tuyo rojo = tuyo; la base, con el mismo scheme.
+- [Lote de decisiones ya incorporado por otra sesión](feedback_lote_de_decisiones_puede_estar_ya_incorporado.md) — mira `git log --all -- docs/DECISIONS.md` antes; duplicarlo choca en el índice.
+- [Encargo de hallazgos que contradice una decisión](feedback_encargo_de_hallazgos_puede_contradecir_una_decision.md) — fecha el pendiente y busca en DECISIONS una posterior; la vigente manda, sin pregunta vital.
+- [Medir la lectura de una boleta contra staging](reference_medir_lectura_de_boleta_contra_staging.md) — token dev + receipt.photo; campo nuevo sin desplegar: OpenAI directo.
+- [Medir miles de filas en la nube contra staging](reference_medir_miles_de_filas_en_la_nube_contra_staging.md) — dos stores en el sim; B al día antes; ~14 min con 3.000.
+- [Medir el cambio de chip con sample](reference_medir_cambio_de_chip_con_sample.md) — semilla pesado + axe; descuenta mshMIGPerform (AX del conductor); el scroll se mide en el teléfono.
+- [Simular un aviso de banco con un recordatorio](reference_simular_un_aviso_de_banco_con_un_recordatorio.md) — sin app de banco: Recordatorios dispara; texto con PEN; elegir la acción por la app.
+- [Gate apilado sobre otra rama](reference_gate_apilado_sobre_otra_rama.md) — `depende:` en cola: reset --keep a esa rama; interfaz con --base de ella; el revisor, su diff.
+- [Medir esperas reales en transcripts](reference_medir_esperas_reales_en_transcripts.md) — esperar_merge no deja log: transcripts de Max y Mini (ssh + python3 -).
+- [Campo de iCloud pendiente frena la subida](reference_campo_de_icloud_pendiente_frena_la_subida.md) — pendingProductionDeploy + cktool de Producción en el Paso 0 de cada subida; desplegar es de Dan.
+- [Medir un cambio de build del CI en local](reference_medir_un_cambio_de_build_del_ci_en_local.md) — worktree desechable + strings del binario tras cada build; 8 s «verde» era un binario viejo.
+- [Los scans leen el árbol, no el binario](feedback_las_pruebas_de_cableado_leen_el_arbol.md) — test-without-building con otra rama: rojos falsos en los WiringTests.
+- [Perfilar ciclos en el iPhone con xctrace](reference_perfilar_ciclos_en_el_iphone_con_xctrace.md) — volver sin relanzar, `--launch` y no `--attach`, signposts en ventana, consola con `--`, informes de iOS.
+- [Calor: con cable y por incrementos](feedback_medir_calor_con_cable_y_por_incrementos.md) — Jürgen prefiere comparar ventanas y antes-después, no desconectar.
+- [El «antes» del informe vale si el código no cambió](feedback_el_antes_de_un_informe_vale_si_el_codigo_no_cambio.md) — git log del commit medido a la base sobre Yala/App; 0 ⇒ reusar E/J y medir solo el después.
+- [El guion de ciclos dispara tirar para actualizar](feedback_el_guion_de_ciclos_dispara_tirar_para_actualizar.md) — 6 arriba llega al tope: `SUBE=3`; la pila del que pide, en la copia.
+- [El iPhone 14 se mide desde la Max](reference_el_iphone_14_se_mide_desde_la_max.md) — 27-nov: xctrace y devicectl ya graban desde la Mini aunque Device MCP esté bloqueado; ssh max, plan B.
+- [El cierre en segundo plano se reproduce en frío](feedback_el_cierre_en_segundo_plano_se_reproduce_en_frio.md) — abrir y salir a 3 s: 4/5 cierres; en caliente, 0. Lee la pila del .ips.
+- [Atribuir bloqueos del iPhone por dueño](reference_atribuir_bloqueos_del_iphone_por_dueno.md) — potential-hangs + muestras por dueño; perfilado DEBUG, zsh `(f)` para args, AX tras la suite larga.
+- [Atribuir el render con interruptores](feedback_atribuir_render_con_interruptores.md) — una build, quitar de uno en uno desde el todo; el coste no se suma (cristal × sombras).
+- [Un lote final mide antes de buscar la causa](feedback_un_lote_de_un_plan_mide_antes_de_buscar_la_causa.md) — la fuga del lote 6 ya no existía; forzar el camino viejo en la copia; huella en test con tope 4 MiB.
+- [Card de bug anterior a su arreglo](feedback_una_card_de_bug_puede_ser_anterior_a_su_arreglo.md) — compara la hora de la card con el fix: «no se reproduce» el 27-nov.
+- [Time Profiler de un test en el simulador](reference_time_profiler_de_un_test_en_el_simulador.md) — attach con --device; bucle antes/después por variable de entorno.
+- [Mutantes: revertir por texto, no con checkout](feedback_mutantes_se_revierten_por_texto.md) — git checkout se lleva el trabajo sin commitear; casi pasa el 27-nov.
+- [Tramo sin ceder: corta a 3 ms](feedback_tramo_sin_ceder_se_corta_a_3_ms.md) — a 1,5 ms el muestreo parte tramos de una vez; a 3 ms el «después» sale por lo alto.
+- [Mutante con productos mixtos](reference_mutante_con_productos_mixtos.md) — runner nuevo + Yala.app vieja: ¿cae el test con la app de antes?, sin recompilar la base.
+- [Comparar ubicaciones con estados reales](feedback_comparar_ubicaciones_con_estados_reales.md) — A | B del mismo build con interruptor; favoritos, teclado, texto grande y SE.
+- [El centinela no vigila un `timeout`](feedback_el_centinela_no_vigila_un_timeout.md) — `$!` tiene que ser el xcodebuild; con `timeout` delante sale 2 sin medir.
+- [Fichero de otra sesión: ticket aparte](feedback_fichero_de_otra_sesion_ticket_aparte.md) — si el arreglo pide un fichero prohibido que otra sesión toca, no preguntes: ticket con prueba y sigue.
+- [Fichero vetado si el resultado lo pide](feedback_fichero_vetado_si_el_resultado_lo_pide.md) — pregunta A/B/C; 29-nov eligió A: líneas mínimas y anotarlo.
+- [La etiqueta de VoiceOver no mide el corte](reference_etiqueta_de_voiceover_no_mide_el_corte.md) — chip.label va entero aunque se vea «…»; medir por marco.
+- [Sonda de trabajo en una hoja (XCUITest)](reference_sonda_de_trabajo_en_una_hoja_xcuitest.md) — se lee sola con TimelineView; nada de swipeDown rápido en hojas; Picker inline sin id.
+- [Tras un mutante, recompila antes de capturar](feedback_tras_un_mutante_recompila_antes_de_capturar.md) — restaurar el fuente no restaura el .app: el «después» enseñaba el mutante.
+- [El CI compila con otro Xcode](reference_ci_compila_con_otro_xcode.md) — 27.1 en el runner, 27.2 en la Mini: un rojo de compilación puede no salir en local.
+- [cfprefsd del simulador con lsof](reference_cfprefsd_del_simulador_con_lsof.md) — rojos de UserDefaults en la 2.ª corrida seguida: descriptores de cfprefsd; reiniciar cura.
+- [Notas de TestFlight sin emoji; runner sin máquina](reference_notas_testflight_sin_emoji_y_runner_sin_maquina.md) — whatsNew rechaza 👤; «not acquired» se relanza; «tests» solo resume.
+- [QA guiado: lo que ya probó lo da por bueno](feedback_qa_guiado_lo_que_ya_probo_lo_da_por_bueno.md) — bugs al vuelo a card; «dala por done» cierra; él elige versión; fuera del guion, una a una.
+- [Integración en el scratchpad rompe los escaneos](feedback_integracion_en_el_scratchpad_rompe_los_escaneos.md) — /tmp vs /private/tmp: 19 rojos falsos en la unitaria; compila bajo /Users.
+- [Bug grave del barrido: se arregla en la sesión](feedback_bug_grave_del_barrido_se_arregla_en_la_sesion.md) — Jürgen pidió arreglar y probar el bug que frenaba la build 15 en la misma sesión; mide el store antes de decir «se pierde».
+- [«Reabre Yala» en el iPhone pide reinstalar](reference_reabre_yala_en_el_iphone_pide_reinstalar.md) — tras cerrar sesión no sale; devicectl uninstall+install; región es-ES = «ticket».

@@ -246,8 +246,11 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
             return DateInterval(start: startOfLastYear, end: endOfLastYear)
 
         case .allTime:
-            // Return a very long interval (10 years back to end of today)
-            let start = calendar.date(byAdding: .year, value: -10, to: now) ?? startOfToday
+            // Diez años hasta el fin de hoy. El inicio se ancla al inicio del día, no a `now`: anclado a `now` avanzaba
+            // en cada evaluación, la clave del Sankey de Distribución (`sankeyInputKey`) no se repetía nunca y el Sankey
+            // se recalculaba en cada repintado (ticket `distribution-sankey-recomputes-on-every-render-with-all-time`).
+            // Espejo: `WidgetPeriod.dateInterval()`.
+            let start = calendar.date(byAdding: .year, value: -10, to: startOfToday) ?? startOfToday
             return DateInterval(start: start, end: endOfToday)
 
         case .custom:
@@ -257,7 +260,9 @@ enum DetailPeriod: String, CaseIterable, Identifiable {
             } else {
                 let startOfMonth = calendar.date(
                     from: calendar.dateComponents([.year, .month], from: now)) ?? startOfToday
-                return DateInterval(start: startOfMonth, end: now)
+                // Hasta el fin de hoy, como los períodos en curso: con `end: now` la clave del Sankey también cambiaba en
+                // cada repintado.
+                return DateInterval(start: startOfMonth, end: endOfToday)
             }
         }
     }
@@ -366,6 +371,8 @@ enum TrendGrouping: String, CaseIterable, Identifiable {
     case day = "Día"
     case week = "Semana"
     case month = "Mes"
+    /// Una barra o un punto por año: Estadísticas con datos de más de tres años (G2 de la decisión 28).
+    case year = "Año"
 
     var id: String { rawValue }
 
@@ -375,6 +382,7 @@ enum TrendGrouping: String, CaseIterable, Identifiable {
         case .day: return .day
         case .week: return .weekOfYear
         case .month: return .month
+        case .year: return .year
         }
     }
 
@@ -384,8 +392,21 @@ enum TrendGrouping: String, CaseIterable, Identifiable {
         case .day: return nil
         case .week: return .weekOfYear
         case .month: return .month
+        case .year: return .year
         }
     }
+
+    /// El año de un punto agrupado por año, para el eje y el globo: «2024». Cuatro cifras, como pide la decisión 11.
+    static func yearLabel(for date: Date) -> String {
+        yearFormatter.string(from: date)
+    }
+
+    private static let yearFormatter: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = AppLocale.current
+        formatter.setLocalizedDateFormatFromTemplate("yyyy")
+        return formatter
+    }()
 
     /// Returns the start date of the bucket containing the given date
     func dateKey(for date: Date, calendar: Calendar = .current) -> Date {
@@ -397,6 +418,9 @@ enum TrendGrouping: String, CaseIterable, Identifiable {
                 ?? calendar.startOfDay(for: date)
         case .month:
             return calendar.dateInterval(of: .month, for: date)?.start
+                ?? calendar.startOfDay(for: date)
+        case .year:
+            return calendar.dateInterval(of: .year, for: date)?.start
                 ?? calendar.startOfDay(for: date)
         }
     }

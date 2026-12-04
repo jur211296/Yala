@@ -65,7 +65,10 @@ struct iCloudSyncSettingsView: View {
             }
 
             #if DEV_BUILD
+            #if DEBUG
+            // Los simuladores de estado (`_qaSimulate*`) solo existen en DEBUG: sin el `#if`, Release-Dev no compilaba.
             YalaSettingsSection { qaPanel }
+            #endif
             YalaSettingsSection { cloudAuthPanel }
             #endif
             #if DEBUG
@@ -276,6 +279,7 @@ struct iCloudSyncSettingsView: View {
     // MARK: - QA Panel (DEV_BUILD only)
 
     #if DEV_BUILD
+    #if DEBUG
     private var qaPanel: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             Text("🧪 QA — Simular estados")
@@ -307,6 +311,7 @@ struct iCloudSyncSettingsView: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
+    #endif
 
     /// Acceso al panel de auth del Modo Nube (I7c) — DEV_BUILD only.
     private var cloudAuthPanel: some View {

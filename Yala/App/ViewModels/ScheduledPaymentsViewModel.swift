@@ -74,9 +74,7 @@ final class ScheduledPaymentsViewModel {
     var hideInactive: Bool = false
 
     // MARK: - View Mode State
-
-    /// View mode for payments tabs (list or calendar) - applies to all tabs
-    var paymentsViewMode: PaymentsViewMode = .list
+    // La vista (Lista, Línea de tiempo, Calendario) vive en `AppPreferences.scheduledPaymentsViewMode`, recordada.
 
     /// Selected month for both list and calendar views (shared)
     var selectedMonth: Date = Date.now
@@ -337,6 +335,25 @@ final class ScheduledPaymentsViewModel {
         calculatePaymentData(payments: allPayments)
     }
 
+    // MARK: - Cambio de precio (S2 de pagos recurrentes)
+
+    /// «Actualizar» del aviso «Netflix subió a S/ 49,90»: el pago pasa al precio de los dos últimos cobros. Los registros
+    /// pasados no se tocan.
+    func updateAmount(_ payment: ScheduledPayment, to amount: Double) {
+        guard let context = modelContext, amount > 0, amount.isFinite else { return }
+        payment.amount = amount
+        do {
+            try persistAndRefresh(context: context)
+            DS.Haptic.success()
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentsViewModel: Error saving amount: \(error)")
+            #endif
+        }
+        loadPayments()
+        calculatePaymentData(payments: allPayments)
+    }
+
     // MARK: - «Ya lo pagué» → «Apuntarlo ahora» (UX 2.2 · L10-9, L10-11)
 
     /// El borrador con el que se apunta una fecha (`ScheduledPaymentPayNow.draftForPaying`, compartido con el widget).
@@ -356,13 +373,62 @@ final class ScheduledPaymentsViewModel {
         currencyConverter: CurrencyConverter
     ) throws -> TransactionItem? {
         guard let context = modelContext else { return nil }
-        let transaction = try ScheduledPaymentPayNow.recordPaymentNow(
+        guard let recorded = try ScheduledPaymentPayNow.recordPaymentNowUndoable(
             payment, occurrence: occurrence, amount: amount, draftService: draftService,
             currencyConverter: currencyConverter, context: context)
-        guard transaction != nil else { return nil }
+        else { return nil }
+        // El detalle lo recoge al cerrarse la hoja y enseña «Apuntaste … · Deshacer» (decisión 24 de 2.3, D1).
+        recordedPaymentAwaitingNotice = recorded.undo
         loadPayments()
         calculatePaymentData(payments: allPayments)
-        return transaction
+        return recorded.transaction
+    }
+
+    // MARK: - Deshacer «Apuntar» y «Ya no está pagado» (decisión 24 de 2.3, D1 + D2)
+
+    /// Lo último que apuntó «Apuntarlo ahora», hasta que el detalle enseñe su aviso. Se consume una vez.
+    @ObservationIgnored private(set) var recordedPaymentAwaitingNotice: RecordedPaymentUndo?
+
+    /// Lo apuntado que espera su aviso, consumido: un segundo cierre de la hoja no vuelve a enseñarlo.
+    func takeRecordedPaymentAwaitingNotice() -> RecordedPaymentUndo? {
+        defer { recordedPaymentAwaitingNotice = nil }
+        return recordedPaymentAwaitingNotice
+    }
+
+    /// «Deshacer» del aviso «Apuntaste …»: el registro creado espera su borrado con su propio aviso «Eliminaste … ·
+    /// Deshacer», como en Registros (`RecordPendingDeletion`); al vencer, `undoRecordedPayment` lo borra y devuelve el
+    /// pago y el borrador a como estaban. `refresh` repinta el detalle.
+    func requestUndoRecordedPayment(_ undo: RecordedPaymentUndo, name: String, refresh: @escaping @MainActor () -> Void) {
+        guard let context = modelContext else { return }
+        RecordPendingDeletion.shared.request(
+            id: undo.transactionID,
+            transferPairID: nil,
+            name: name,
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+        ) { [weak self] in
+            ScheduledPaymentPayNow.undoRecordedPayment(undo, context: context)
+            self?.loadPayments()
+            if let self { self.calculatePaymentData(payments: self.allPayments) }
+            refresh()
+        }
+    }
+
+    /// «Ya no está pagado → Borrar el registro»: los registros de esa fecha esperan su borrado con «Deshacer», como en
+    /// Registros. Mientras esperan no se ven en ninguna pantalla, así que la fecha ya sale sin pagar.
+    func requestDeleteUnpaidRecords(
+        _ entries: [(id: PersistentIdentifier, transferPairID: String?, name: String)],
+        refresh: @escaping @MainActor () -> Void
+    ) {
+        guard let context = modelContext, !entries.isEmpty else { return }
+        RecordPendingDeletion.shared.requestBatch(
+            entries,
+            refreshAfterUndo: { WidgetDataCache.updateCache(context: context); refresh() }
+        ) { [weak self] stillPending in
+            ScheduledPaymentPayNow.deleteRecords(Array(stillPending), context: context)
+            self?.loadPayments()
+            if let self { self.calculatePaymentData(payments: self.allPayments) }
+            refresh()
+        }
     }
 
     /// Deshace un alta a medias: si el borrador se CREÓ para «Pagar ahora» (`draftForPaying` con `isNew`) y la persona
@@ -545,6 +611,12 @@ final class ScheduledPaymentsViewModel {
 
     /// Determine display icon and color for a payment
     func getPaymentDisplayProperties(payment: ScheduledPayment) -> (icon: String, color: String) {
+        Self.paymentDisplayProperties(for: payment)
+    }
+
+    /// El icono y el color de un pago sin logo: los de su subcategoría (o su categoría), o el de siempre según el tipo.
+    /// Criterio común: lo usan la lista de Pagos planificados y el Flujo de caja (`FlujoPagoIcono`).
+    static func paymentDisplayProperties(for payment: ScheduledPayment) -> (icon: String, color: String) {
         // If has subcategory, use its icon/color
         if let subcategory = payment.subcategory {
             let icon = subcategory.iconName ?? subcategory.safeCategory.iconName ?? "creditcard.fill"

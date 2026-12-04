@@ -24,6 +24,9 @@ struct GroupFormView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
+    /// Encargo del 17-nov · lo respondido en el asistente de «Nuevo grupo» al tocar «Usar formulario» (`nil` en los demás
+    /// formularios). Llega por el entorno para que la llamada de la pestaña siga siendo la de siempre.
+    @Environment(\.groupFormPrefill) private var prefill
 
     // MARK: - Input
 
@@ -36,13 +39,20 @@ struct GroupFormView: View {
     /// L12-12 · el alta quedó escrita (aunque crear el grupo falle después): quien presentó el formulario ya no puede
     /// devolver a la persona al Welcome.
     var onSetupCompleted: (() -> Void)? = nil
+    /// Bienvenida 2.3 (Y23-06) · «Solo crear mi cuenta»: el primer grupo abre directamente en la pregunta del nombre de
+    /// la persona (la misma de cerrar sin crear), que termina en Grupos vacío. Cancelarla deja el formulario, por si
+    /// quiere crear el grupo después de todo.
+    var opensAtNamePrompt: Bool = false
 
     // MARK: - Form State
 
     @State private var name: String = ""
     @State private var iconName: String = "person.2.fill"
     @State private var colorHex: String = "#8B5CF6"
-    @State private var simplifyDebts: Bool = false
+    /// Decisión 36 de la revisión 2.3 (A1): «Menos pagos entre ustedes» nace ENCENDIDO en un grupo nuevo. Pedía «de 3 o
+    /// más», pero al crear aún no hay nadie más; con dos personas juntar las deudas da lo mismo que no juntarlas, así que
+    /// solo se nota en los de 3 o más. Al editar, `populateFromGroup` pone la del grupo: los existentes no cambian.
+    @State private var simplifyDebts: Bool = GroupFormDefaults.simplifyDebtsForNewGroup
     @State private var showDebtsInSingleCurrency: Bool = false
     @State private var selectedCurrency: CurrencyCode = .pen
     @State private var defaultSplitType: SplitType = .equal
@@ -58,6 +68,12 @@ struct GroupFormView: View {
     /// Card ycke (C2) · la pregunta del nombre al cerrar el primer grupo sin haberlo escrito.
     @State private var showCloseNamePrompt = false
     @State private var closeNameDraft = ""
+    /// Y23-06 · la pregunta del nombre de «Solo crear mi cuenta» se abre una sola vez por presentación.
+    @State private var didOpenNamePrompt = false
+    /// 2.3 · el export de Splitwise o Tricount aceptado en «Traer un grupo…» (solo al crear).
+    @State private var importSelection: ImportarGrupoSeleccion?
+    /// Encargo del 17-nov · cerrar el formulario que trae lo respondido en el asistente pregunta antes de tirarlo.
+    @State private var showDiscardPrefill = false
 
     // MARK: - Sheet State
 
@@ -85,6 +101,16 @@ struct GroupFormView: View {
                     // Name
                     nameSection
 
+                    // 2.3 · traer los saldos de Splitwise o Tricount (rellena nombre y moneda; se aplica al crear).
+                    if group == nil {
+                        ImportarGrupoEntrada(selection: $importSelection) { chosen in
+                            if name.trimmingCharacters(in: .whitespaces).isEmpty, let suggested = chosen.snapshot.suggestedName {
+                                name = suggested
+                            }
+                            if let currency = chosen.suggestedCurrency { selectedCurrency = currency }
+                        }
+                    }
+
                     // Options (L12-9: plegadas)
                     moreOptionsSection
                 }
@@ -100,7 +126,7 @@ struct GroupFormView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.cancel) {
-                        close()
+                        if asksBeforeDiscardingPrefill { showDiscardPrefill = true } else { close() }
                     }
                     .accessibilityIdentifier("group_form_close")
                     // Cerrar a mitad del guardado separaba el grupo creado de lo que venía después (la hoja de
@@ -128,6 +154,22 @@ struct GroupFormView: View {
             }
             .onAppear {
                 populateFromGroup()
+                if opensAtNamePrompt, isFirstGroupSetup, !setupWritten, !didOpenNamePrompt {
+                    didOpenNamePrompt = true
+                    closeNameDraft = ""
+                    // Tras la presentación del formulario (review adversarial): pedida en el mismo `onAppear`, UIKit
+                    // podía descartar el aviso mientras la pantalla aún se presentaba.
+                    Task { @MainActor in
+                        do {
+                            try await Task.sleep(for: .milliseconds(450))
+                        } catch {
+                            #if DEBUG
+                            print("GroupFormView: Error: \(error)")
+                            #endif
+                        }
+                        showCloseNamePrompt = true
+                    }
+                }
             }
             .alert(L10n.Common.error, isPresented: $showSaveError) {
                 Button(L10n.Common.ok) {}
@@ -148,6 +190,18 @@ struct GroupFormView: View {
                 Text(L10n.Welcome.Groups.closeNameBody)
             }
         }
+        // Encargo del 17-nov · con lo respondido en el asistente, ni la X ni el gesto de bajar lo tiran sin preguntar.
+        .asksBeforeDiscardingGroupForm(
+            hasUnsavedInput: asksBeforeDiscardingPrefill,
+            title: L10n.AsistenteGrupo.descartarTitulo,
+            isPresented: $showDiscardPrefill,
+            onDiscard: { dismiss() }
+        )
+    }
+
+    /// El formulario viene del asistente con algo respondido (solo al crear) y no está guardando.
+    private var asksBeforeDiscardingPrefill: Bool {
+        group == nil && prefill != nil && !isSaving
     }
 
     // MARK: - Icon Preview
@@ -268,6 +322,7 @@ struct GroupFormView: View {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     Toggle(L10n.GroupsCreate.simplify, isOn: $simplifyDebts)
                         .font(DS.Typography.body)
+                        .accessibilityIdentifier("group_form_simplify_toggle")
 
                     Text(L10n.GroupsCreate.simplifyHint)
                         .font(DS.Typography.captionSmall)
@@ -337,12 +392,15 @@ struct GroupFormView: View {
 
                     Spacer()
 
-                    Picker("", selection: $defaultSplitType) {
+                    Picker(L10n.UXL19.splitType, selection: $defaultSplitType) {
                         ForEach(SplitType.allCases) { type in
                             Text(type.displayName).tag(type)
                         }
                     }
+                    .labelsHidden()
                     .pickerStyle(.menu)
+                    // El rótulo de la izquierda es un `Text` aparte: VoiceOver no lo une al menú.
+                    .accessibilityLabel(L10n.UXL19.splitType)
                 }
                 .padding(.horizontal, DS.FormRow.paddingH)
                 .padding(.vertical, DS.FormRow.paddingV)
@@ -370,7 +428,11 @@ struct GroupFormView: View {
         let preferredCurrency = isFirstGroupSetup
             ? CurrencyDefaults.detectCurrencyFromRegion()
             : appPreferences.defaultCurrencyCode
-        let currencyCode = showDebtsInSingleCurrency ? selectedCurrency.rawValue : preferredCurrency.rawValue
+        // Decisión 3 de la revisión 2.3 (opción A): al editar un grupo con «una sola moneda» apagado, el grupo conserva
+        // la suya; la divisa preferida solo vale para uno nuevo.
+        let currencyCode = showDebtsInSingleCurrency
+            ? selectedCurrency.rawValue
+            : (group?.currencyCode ?? preferredCurrency.rawValue)
 
         do {
             if let group {
@@ -436,6 +498,8 @@ struct GroupFormView: View {
                     // GroupService.createGroup) — replicarlos aquí para no regresionar la UX.
                     SessionState.shared.incrementDataVersion()
                     NudgeService.shared.recordGroupJoinIfNeeded()
+                    // 2.3 · lo importado de Splitwise o Tricount queda esperando a su gente, con «yo» ya emparejado.
+                    importSelection?.start(in: created)
                     // Antes de cerrar la hoja: su `onDismiss` tiene que encontrar el grupo ya apuntado.
                     onCreated?(created)
                 case .needsConsent:
@@ -515,6 +579,17 @@ struct GroupFormView: View {
             showDebtsInSingleCurrency = group.showDebtsInSingleCurrency
             selectedCurrency = CurrencyCode(rawValue: group.currencyCode) ?? .pen
             defaultSplitType = SplitType(rawValue: group.defaultSplitType) ?? .equal
+        } else if let prefill {
+            // Encargo del 17-nov · lo respondido en el asistente. «Más opciones» se abre si alguna no es la de siempre.
+            name = prefill.name
+            iconName = prefill.iconName
+            colorHex = prefill.colorHex
+            simplifyDebts = prefill.simplifyDebts
+            showDebtsInSingleCurrency = prefill.showDebtsInSingleCurrency
+            selectedCurrency = prefill.currency
+            defaultSplitType = prefill.splitType
+            importSelection = prefill.importSelection
+            showsMoreOptions = prefill.changesMoreOptions
         } else if isFirstGroupSetup {
             // El alta escribirá la divisa de la región al guardar; la de antes del alta puede ser la del dueño del
             // Apple ID (la aplica el arranque neutro), así que el selector arranca ya en la que va a valer.

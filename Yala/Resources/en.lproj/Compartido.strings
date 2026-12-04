@@ -1,0 +1,78 @@
+/*
+  Compartido.strings
+  Yala
+
+  La sección «Compartido» (lote 1 de Compartido: Grupos y Personas, 26-nov-2026): los chips «Grupos | Personas», el
+  botón «Añadir persona» y la lista de Personas con sus liquidadas. Tabla propia, fuera de Localizable.strings.
+*/
+
+"compartido.chip.groups" = "Groups";
+"compartido.chip.people" = "People";
+"compartido.addPerson" = "Add person";
+"compartido.people.inGroups" = "In %@";
+"compartido.people.settledIn" = "Settled up · %@";
+"compartido.people.showSettled" = "Show settled (%d)";
+"compartido.people.hideSettled" = "Hide settled";
+"compartido.people.noGroup" = "No group";
+"compartido.people.emptyTitle" = "You don't share expenses with anyone yet";
+"compartido.people.emptyMessage" = "When you add an expense with someone in a group, you'll see here what they owe you or what you owe them, across all your groups.";
+
+/* Lote 2: el detalle de una persona (cifra con filtro de grupo, Saldar todo, Estadísticas). */
+"compartido.detail.filter.all" = "All groups";
+"compartido.detail.filter.label" = "Filter by group";
+"compartido.detail.hero.with.owed" = "%@ owes you";
+"compartido.detail.hero.with.owe" = "You owe %@";
+"compartido.detail.hero.with.settled" = "You and %@ are settled up";
+"compartido.detail.hero.in.owed" = "In %@ you're owed";
+"compartido.detail.hero.in.owe" = "In %@ you owe";
+"compartido.detail.hero.in.settled" = "In %@ you're settled up";
+"compartido.detail.hero.youOweNothing" = "You don't owe them anything.";
+"compartido.detail.hero.theyOweNothing" = "They don't owe you anything.";
+"compartido.detail.hero.alsoYouOwe" = "And you owe them %@.";
+"compartido.detail.hero.alsoTheyOwe" = "And they owe you %@.";
+"compartido.detail.hero.onlyThisGroup" = "This group only.";
+"compartido.detail.hero.onlyNoGroup" = "Only what isn't in a group.";
+"compartido.detail.settle.all" = "Settle all";
+"compartido.detail.settle.allNote" = "One payment is recorded per group and currency.";
+"compartido.detail.settle.pickGroupHint" = "To confirm a payment or see a group's payments, pick it above.";
+"compartido.detail.settle.sheetTitle" = "Settle all with %@";
+"compartido.detail.settle.sheetMessage" = "%d payments will be recorded, one per group and currency, just as if you settled each one.";
+"compartido.detail.settle.rowTheyPay" = "%1$@ pays you %2$@";
+"compartido.detail.settle.rowYouPay" = "You pay %1$@ %2$@";
+"compartido.detail.settle.confirm" = "Record %d payments";
+"compartido.detail.settle.savedNotice" = "You recorded %d payments with %@. You're settled up.";
+"compartido.detail.settle.failed" = "Not all payments could be recorded. Check each group.";
+"compartido.detail.stats.totalTogether" = "Total spent together";
+"compartido.detail.stats.byGroup" = "By group";
+"compartido.detail.stats.theyOwe" = "owes you %@";
+"compartido.detail.stats.youOwe" = "you owe %@";
+"compartido.detail.openHint" = "Opens what you share with this person";
+
+/* Lote 3: invitar a una persona y entrar sin grupo («¿Con quién?», persona añadida, la invitación a Yala). */
+"compartido.who.title" = "Who with?";
+"compartido.who.personSubtitle" = "Person";
+"compartido.who.writeName" = "Type a name";
+"compartido.who.namePlaceholder" = "Name";
+"compartido.who.add" = "Add";
+"compartido.who.hint" = "They don't need Yala yet: you can send them an invite later.";
+"compartido.addPerson.message" = "Type their name. You'll be able to log expenses with this person and send them an invite whenever you like.";
+"compartido.empty.groups.title" = "No groups yet";
+"compartido.empty.groups.message" = "For trips, home or the office: everyone sees the expenses as they happen.";
+"compartido.empty.groups.action" = "Create group";
+"compartido.empty.people.title" = "Log an expense with someone";
+"compartido.empty.people.message" = "A shared lunch or a cab. Type their name and Yala keeps track: no need to create a group.";
+"compartido.empty.people.action" = "New expense";
+"compartido.added.title" = "%@ is now in Shared";
+"compartido.added.message" = "Invite %@ so they can see what they owe you and log expenses with you. They get a link and join with one tap.";
+"compartido.share.message" = "%@ is inviting you to Yala to keep track of the expenses you share. Tap the link to join; if you don't have Yala, download it and tap the link again.";
+"compartido.share.messageNoInviter" = "You're invited to Yala to keep track of the expenses you share. Tap the link to join; if you don't have Yala, download it and tap the link again.";
+"compartido.invite.cardTitle" = "%@ is inviting you to Yala";
+"compartido.invite.cardTitleNoName" = "You're invited to Yala";
+"compartido.invite.cardSubtitle" = "To keep track of the expenses you share";
+"compartido.invite.message" = "You're being invited to join Yala to keep track of your shared expenses here.";
+"compartido.invite.join" = "Join Yala";
+"compartido.invite.readyTitle" = "You're now connected with %@";
+"compartido.invite.readyTitleNoName" = "You're in Yala";
+"compartido.invite.readyMessage" = "Whatever you log together, you both see it, up to date.";
+"compartido.needed.withPerson" = "Log it with a person";
+"compartido.needed.message" = "Type who it's with and Yala keeps track. For a trip or home, create a group.";

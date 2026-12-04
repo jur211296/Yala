@@ -546,6 +546,22 @@
 			<string>Meld je aan om %d wijzigingen te uploaden</string>
 		</dict>
 	</dict>
+	<key>storage.sync.stopped</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d wijziging nu niet naar je account geüpload.</string>
+			<key>other</key>
+			<string>%d wijzigingen nu niet naar je account geüpload.</string>
+		</dict>
+	</dict>
 	<key>storage.sync.waitingForConnection</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1386,6 +1402,134 @@
 			<string>%d boeking</string>
 			<key>other</key>
 			<string>%d boekingen</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.selectAll</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d selecteren</string>
+			<key>other</key>
+			<string>Alle %d selecteren</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.editedInto</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d boeking is nu %2$@</string>
+			<key>other</key>
+			<string>%d boekingen zijn nu %2$@</string>
+		</dict>
+	</dict>
+	<key>records.bulk23.edited</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d boeking gewijzigd</string>
+			<key>other</key>
+			<string>%d boekingen gewijzigd</string>
+		</dict>
+	</dict>
+	<key>pagosRecurrentes.banner.found</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>We vonden %d terugkerende betaling. Je kunt die toevoegen aan je geplande betalingen.</string>
+			<key>other</key>
+			<string>We vonden %d terugkerende betalingen. Je kunt ze toevoegen aan je geplande betalingen.</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.between.many</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Al %d registratie!</string>
+			<key>other</key>
+			<string>Al %d registraties!</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.message</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>Je hebt deze registratie gemaakt om te leren. Selecteer wat je wilt verwijderen; de rest blijft op je rekening.</string>
+			<key>other</key>
+			<string>Je hebt deze %d registraties gemaakt om te leren. Selecteer wat je wilt verwijderen; de rest blijft op je rekening.</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.delete</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d registratie verwijderen</string>
+			<key>other</key>
+			<string>%d registraties verwijderen</string>
+		</dict>
+	</dict>
+	<key>pasos23.record.cleanup.done</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@count@</string>
+		<key>count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>d</string>
+			<key>one</key>
+			<string>%d proefregistratie verwijderd</string>
+			<key>other</key>
+			<string>%d proefregistraties verwijderd</string>
 		</dict>
 	</dict>
 </dict>

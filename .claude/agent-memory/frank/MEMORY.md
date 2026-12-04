@@ -1,10 +1,26 @@
 # Memoria de Frank — Yala
 
+> **Límite: el índice se lee hasta ~24 KB.** Aquí solo va «Cómo trabaja Jürgen» y un puntero por tema; cada entrada
+> nueva va a su subíndice. Si este fichero pasa de 20 KB, poda o mueve antes de añadir.
+
+## Subíndices — ábrelos cuando el tema toque
+- [Cómo mido y cómo entrego](indice_medir_y_entregar.md) — 81 entradas: tests, gate, CI, QA, telemetría, mutantes. Antes de medir o preparar QA.
+- [Simulador y capturas](indice_simulador_y_capturas.md) — 88 entradas: axe, XCUITest conductor, iPad y Duo, capturas, vídeo, antes/después.
+- [Lecciones de código y de copy](indice_lecciones_de_codigo.md) — 123 entradas: gates que fallan abiertos, techos, reintentos, herencias de moldes y de copy. Antes de diseñar un arreglo y en la review.
+- [Estado del trabajo](indice_estado_del_trabajo.md) — 95 entradas de proyecto, con fecha: qué espera cada frente. Mide antes de actuar.
+- [Entorno y herramientas](indice_entorno.md) — 25 entradas: máquina, hooks, accesos, disco.
+
 ## Cómo trabaja Jürgen
+- [Cierre espera el merge real](feedback_cierre_espera_el_merge_real.md) — 19-nov: auto-merge en cola, pero no cierres hasta MERGED; conflicto o CI rojo los arreglas tú; 45 min ajeno → anotar.
+- [Verificación Gmail: sin CASA](project_verificacion_gmail_video_v2.md) — 18-nov: no se paga CASA; análisis entregado, espera veredictos en su db.
+- [Taps en la hoja de Google](reference_taps_en_la_hoja_de_google.md) — axe no toca la web; Device MCP sí, con el espejo en ese simulador (pídelo con el login).
+- [Consola de Google: authuser=1](reference_consola_google_cloud_authuser.md) — jur211296 abre sin llave; admin@yala-app.pe pide passkey que no llega.
+- [Google Sign-In sigue el idioma del sistema](reference_idioma_de_google_en_el_simulador.md) — -AppleLanguages no basta: defaults -g + reboot.
 - [QA en Yala Dev antes que prod](feedback_qa_en_yala_dev_antes_que_prod.md) — TestFlight solo para lo que exige producción (App Store, attest enforce, StoreKit).
-- [QA guiado 2.1 sigue abierto](project_qa_guiado_2_1_espera_tf19.md) — tras el TF19 espera t2q8, 840m, blqa, z81w y un TF20; tanda en Yala Dev.
+- [La build espera su contenido](feedback_la_build_espera_su_contenido.md) — PR atascado en cola del CI: se espera y se adelanta el archivado; no se sube sin él.
 - [Sesión de rediseño](feedback_sesion_de_rediseno.md) — si el QA se vuelve producto, se sigue: acta en docs/sessions.
 - [Diseña en lienzo antes de construir](feedback_disena_en_lienzo_antes_de_construir.md) — cita vaga de UI: 3-4 propuestas, elige él; el alcance crece.
+- [Lo compartido habla en tercera persona](feedback_lo_que_se_comparte_habla_en_tercera_persona.md) — imagen a otros: su nombre, nunca «Yo» ni «Me deben».
 - [«Creo que» no es aprobación](feedback_creo_que_no_es_aprobacion.md) — si no reconoce el componente, explicar antes de borrar.
 - [Push: solo lo de la sesión](feedback_push_solo_lo_de_la_sesion.md) — lo pendiente de otros se deja y lo sube su agente.
 - [La memoria no se mueve a mano al principal](feedback_la_memoria_no_se_mueve_a_mano_al_principal.md) — se queda en el worktree; viaja con memoria_al_pr.py.
@@ -21,7 +37,8 @@
 - [Credencial pendiente: se aparca y se mide](feedback_credencial_pendiente_se_aparca.md) — pídela una vez; al llegar, mide a qué alcanza antes de usarla.
 - [Device MCP: lo enciende Jürgen](feedback_device_mcp_lo_enciende_jurgen.md) — permisos y servidor MCP en su pantalla; no scriptear su UI; listo = lo confirma el bot.
 - [Si Jürgen está en el chat, háblale directo](feedback_si_jurgen_esta_en_el_chat_hablale_directo.md) — no por preguntar-bot; el bot es para cuando no está.
-- [El iPhone de pruebas es el 14 por cable](feedback_el_iphone_de_pruebas_es_el_14_por_cable.md) — el 18 Pro Max es el suyo personal; elige por modelo, no por el primer UDID.
+- [En dev, Google lo eliges tú](feedback_en_dev_google_lo_eliges_tu.md) — Yala Dev en el iPhone 14: Google con sesión abierta, toca jur211296; nada de Face ID para Apple.
+- [El iPhone de pruebas es el 14 por cable](feedback_el_iphone_de_pruebas_es_el_14_por_cable.md) — el 18 Pro Max es el personal: solo Yala Dev si lo pide; elige por modelo.
 - [QA físico: datos dev, no preguntes](feedback_qa_fisico_datos_dev_no_preguntes.md) — borrar/vaciar en el iPhone 14 lo decides tú; contáctale solo urgente o su mano.
 - [Tester de Sandbox del iPhone 14](reference_tester_sandbox_iphone_14.md) — ya existe en ASC; no crear otro; contraseña en 1Password o la pone Jürgen.
 - [Conducir el iPhone real con Device MCP](reference_conducir_el_iphone_real_con_device_mcp.md) — sin Pro: xcodebuild+devicectl; screenshot sin overwrite; Siri por Atajos; teclado inglés.
@@ -31,59 +48,98 @@
 - [El carril espera a Cola A](feedback_carril_espera_a_cola_a.md) — nada al simulador con Cola A viva; al acabar, validar que limpió.
 - [Elige la propuesta completa aunque apriete](feedback_elige_la_propuesta_completa_aunque_aprieta.md) — por producto y, en finanzas, por la regla del dominio.
 - [Gasto a la medida del tráfico](feedback_gasto_a_la_medida_del_trafico.md) — plan mínimo que funcione; estima el gasto y avisa antes.
+- [Grupos es el gancho](project_grupos_es_el_gancho_ia_gratis.md) — IA en Grupos gratis con cupo diario (5 Free, 50 Pro), nunca tras Pro.
 - [Verificar prod del gateway: token acuñado](feedback_verificar_prod_del_gateway_con_token_acunado.md) — staging con Yala Dev de Jürgen; prod con token 15 min, preguntando.
-- [UI compleja: capturas antes de cerrar](feedback_ui_compleja_capturas_antes_de_cerrar.md) — aprueba sobre el simulador, no el lienzo; pide aire.
+- [UI compleja: capturas antes de cerrar](feedback_ui_compleja_capturas_antes_de_cerrar.md) — aprueba sobre el simulador, no el lienzo ni lo dictado; captura antes del auto-merge.
 - [El atasco se prueba con segundos y el mismo cambio](feedback_el_atasco_se_prueba_con_segundos_y_el_mismo_cambio.md) — backoff de segundos + mismo fallo antes de abrir una salida que pierde datos.
+- [Merge corto que falta: lo hace la sesión](feedback_merge_corto_que_falta_lo_hace_la_sesion.md) — BLOQUEANTE y ofrecerlo; el lote sobre la rama del merge, sin rebase.
 - [No esperes el CI ajeno](feedback_no_esperar_ci_ajeno.md) — ni antes del gate: sigue y rebasa una vez antes de tu PR.
+- [El gate en serie, también contra ti](feedback_gate_en_serie_tambien_contra_ti.md) — gate-ci con tu XCUITest vivo agota la cola; build y test chocan en build.db.
 - [El rerun no recoge el arreglo de la base](feedback_rerun_no_recoge_el_arreglo_de_la_base.md) — reusa el merge original: hace falta update-branch.
 - [Simulador ajeno parado: se pregunta](feedback_simulador_ajeno_parado_se_pregunta.md) — si su sesión espera a Jürgen, aprobó usarlo sin apagarlo.
+- [Segundo simulador en la Max](feedback_segundo_simulador_en_la_max.md) — simulador ajeno ocupado: segundo (tope 2) o iPhone 14; Mini, tope 1.
+- [Los contenedores del simulador también hacen cola](feedback_contenedores_del_simulador_tambien_hacen_cola.md) — limpiar Preferences/tmp con sim TOMADO pisó a la bienvenida; va con sim-lock.
 - [Auditoría UX por lotes: propone, no implementa](feedback_auditoria_ux_lote_propone_no_implementa.md) — solo bugs claros con card; informe.md + HTML acumulado + card por mejora.
 - [Auditoría UI: el glass se queda, se jerarquiza](feedback_auditoria_ui_glass_se_queda_jerarquiza.md) — rellenos sólidos, sin degradados ni brillos; instruir; adaptar; solo el lote.
-
 - [Capturas en el chat antes de preguntar](feedback_capturas_en_el_chat_antes_de_preguntar.md) — SendUserFile o artifact antes de la pregunta; la ruta no sirve.
 - [El guion se adapta al estado del teléfono](feedback_el_guion_se_adapta_al_estado_del_telefono.md) — QA guiado: re-deriva cada paso de lo que dejaron las pruebas previas; nunca literal.
 - [QA sin accesibilidad](feedback_qa_sin_accesibilidad.md) — en su QA manual no se piden pasos de texto grande ni VoiceOver: se dan por buenos.
 - [Barrido: filtro doble, mínimo QA](feedback_barrido_filtro_doble_minimo_qa.md) — 24-oct: al iPhone solo lo grave Y no validable en sim/tests; vistos buenos uno por mensaje.
+- [Barrido: toda la versión no done](feedback_barrido_cubre_toda_la_version.md) — 27-nov: in qa + tickets/qa + bugs del backlog; tope 2 h.
+- [Destrabar un PR ajeno por un índice](feedback_destrabar_pr_ajeno_por_indice.md) — con su sí: merge de 2.3 en su rama, dos filas, --no-verify.
 - [Lo que llega en vivo se encola](feedback_alcance_que_llega_en_vivo_se_encola.md) — decisión grande a mitad de lote: a su card lista para lanzar; «widget» = ¿inicio o Panel?
 - [Planificar con él es iterar](feedback_planificar_con_el_es_iterar.md) — acepta lo recomendado y vuelve con ideas; re-pregunta «¿bueno?».
 - [Tablero: una tanda a la vez](feedback_tablero_una_tanda_a_la_vez.md) — dos tandas se pisan (409); ajustes en pasada final.
 - [Encargo sin simulador y el gate](feedback_encargo_sin_simulador_y_el_gate.md) — el gate lo necesita: se pregunta; aprobó usarlo solo para el gate, en cola.
 - [Revisión por dispositivo sin saltar](feedback_revision_por_dispositivo_sin_saltar.md) — Duo entero primero; lo del iPhone se apunta y va al final.
 - [«Eliminar cuenta» es borrar todo](feedback_eliminar_cuenta_es_borrar_todo.md) — al preguntar qué borra un gesto, di antes dónde vive cada dato.
+- [Bug de otra rama: su propio PR](feedback_bug_de_otra_rama_va_en_su_pr.md) — rojo que solo vive en 2.2 con base 2.3: un PR a cada rama (C).
+- [El worktree de un lote 2.3 puede nacer en 2.2](feedback_el_worktree_de_un_lote_2_3_puede_nacer_en_2_2.md) — compara HEAD con la `Base:` del encargo; `reset --keep`.
 - [Límite del plan: la persona elige](feedback_limite_del_plan_la_persona_elige.md) — alta masiva sobre el límite Free: elegir qué entra, o pedir Pro; nunca saltarlo.
 - [La condición del encargo puede no ser suya](feedback_la_condicion_del_encargo_puede_no_ser_suya.md) — «sin tapar el +» era de Tim; confirma lo que multiplica alcance.
+- [Una sesión de Yala por máquina](feedback_una_sesion_yala_por_maquina.md) — 5-nov: otra viva en el sim ⇒ pausa sin tocar sim ni CI de UI; retoma al aviso.
+- [Gate en disco local, no ExtDev](feedback_gate_en_disco_local_no_extdev.md) — ExtDev se cuelga en Resolve Package Graph; 3 min y matar.
+- [Adjuntos de XCTest en el simulador](reference_adjuntos_de_xctest_en_el_simulador.md) — 16 GB en tmp/Attachments del daemon; y workspaces de XcodeBuildMCP huérfanos.
+- [Contar el store del iPhone](reference_contar_el_store_del_iphone_con_devicectl.md) — devicectl desde el App Group (no la app) + sqlite3: qué filas sube.
+- [iPhone 14 libre para pruebas](feedback_iphone_14_libre_para_pruebas.md) — siempre en Device MCP; úsalo si sale más rápido o fiel que el simulador.
+- [Borrar en disco: osascript, luego el bot](feedback_borrar_en_disco_lo_hace_el_bot.md) — sandbox niega `rm`: `osascript` con la ruta exacta; si falla, el bot. Solo lo tuyo.
+- [Verificar HTML y PDF con el Chromium de Playwright](reference_verificar_html_y_pdf_con_chromium_de_playwright.md) — capturas 390/1280, desborde lateral y PDF sin Chrome instalado.
+- [Revisión HTML en la Max](reference_revision_html_en_la_max.md) — sin Pillow ni gs: magick; Chrome headless ≥500 px, mira a 390 con un iframe.
+- [El gancho born-cloud no cambia la tarjeta](feedback_el_gancho_born_cloud_no_cambia_la_tarjeta.md) — añade `-cloudSync.storageMode cloud` o la captura dice «iCloud privado».
+- [Discusión de decisiones con Jürgen](feedback_discusion_de_decisiones_con_jurgen.md) — claridad antes que lo decidido; delega a la recomendación; accesibilidad sin preguntar.
 - [Regresión: medir contra lo publicado](feedback_regresion_se_mide_contra_lo_publicado.md) — Panel iPad: B→A al saber que la 2.1 no lo tenía.
 - [«Igual a tamaño normal» es al píxel](feedback_igual_a_tamano_normal_es_literal.md) — también el botón desactivado; lo que el sistema cambie se fuerza al aspecto de antes.
 - [Reparar sus datos: lo nuevo solo, lo suyo con botón](feedback_reparacion_de_datos_se_ensena_y_se_ubica.md) — enseña y confirma; él elige dónde va el botón (Bandeja).
 - [El tutorial parte de la pantalla anterior](feedback_tutorial_parte_de_la_pantalla_anterior.md) — enseña lo que existe, sin rediseñar; R1-R3 de registro descartadas.
 - [Cierre de diseño: spec por cards](feedback_cierre_de_diseno_spec_por_cards.md) — artifact limpio + SPEC.md de una fuente, ID estable por card.
+- [«Encendida por defecto» con la pantalla de fábrica](feedback_encendido_por_defecto_se_mira_con_la_pantalla_de_fabrica.md) — «Tus finanzas» llega plegada; quitar el flag no la enseñaba.
 - [Propuestas: artifact visual, no Markdown](feedback_propuestas_como_artifact_visual.md) — tarjetas, antes/después y selector sí/no/después en la db.
+- [El prototipo manda sobre el contrato](feedback_el_prototipo_manda_sobre_el_contrato.md) — servidor corto: se construye lo dibujado + mitigación + card de servidor.
+- [Si no avanza, cierra y prioriza el bug](feedback_si_no_avanza_cierra_y_prioriza_el_bug.md) — prueba parada por un bug grave ajeno: PR abierto, device-QA y card primero.
+- [El iPhone 14 lo ve también la otra máquina](feedback_el_iphone_14_lo_ve_tambien_la_otra_maquina.md) — la sesión de la Mini lo conduce por red; mira su transcript antes de probar.
+- [Recorrido con artifact y veredicto](feedback_recorrido_con_artifact_y_veredicto.md) — tira de capturas por escenario + sí/no y nota en la db; publicar tras cada escenario.
+- [QA en vivo: mira y sigue](feedback_qa_en_vivo_con_jurgen_mira_y_sigue.md) — si él prueba, sin popups ni toques; lo que destapa va a su card.
+- [Sin teléfono: guion para otra sesión](feedback_sin_telefono_guion_para_otra_sesion.md) — no se espera el iPhone; pasos y resultado esperado en el cierre y la card.
+- [Gate tras el tope de pruebas UI](feedback_gate_tras_el_tope_de_pruebas_ui.md) — el gate completo se corre sin preguntar; va a «Decidido sin consultar».
+- [Una línea fuera del toca](feedback_una_linea_fuera_del_toca.md) — se pregunta con la opción mínima; si nadie la tiene en su toca, sale A.
 ## Cómo mido y cómo entrego
+- [Corrida colgada no avisa](feedback_corrida_colgada_no_avisa.md) — xcodebuild en fondo colgado tras enlazar 5 h: tope con kill y log que no crece = matar y reiniciar.
+- [Runner AX timeout tras la suite larga](feedback_runner_ax_timeout_tras_suite_larga.md) — cero casos y «AX loaded»: reinicia el simulador, no repitas igual.
+- [UI tras YalaTests entero: reinicia el simulador](reference_ui_tras_yalatests_entero_reinicia_el_simulador.md) — «AX loaded» = infraestructura; UI antes que unit.
+- [decisiones.py en la Max](reference_decisiones_py_no_esta_en_la_max.md) — desde el 28-nov sí está: pendientes + incorporar --id; antes faltaba.
 - [Vista previa de Vercel protegida](reference_vista_previa_vercel_protegida.md) — 302 al login: `vercel curl --deployment` desde Web/ con el project.json del principal.
 - [Duo abierto en la Max](reference_duo_abierto_en_la_max.md) — XCTest da negro: enlace + simctl --display; Device Hub con la pantalla libre.
 - [XcodeBuildMCP: la configuración pisa el scheme](feedback_xcodebuildmcp_configuration_pisa_el_scheme.md) — Yala Dev = Debug-Dev; con Debug la nube sale apagada bajo -uitest.
 - [Un crash arreglado destapa el de detrás](feedback_un_crash_arreglado_destapa_el_de_detras.md) — repite el gesto en el iPhone; el cierre en la nube tenía dos en fila.
 - [Sentry vacío no descarta un «crash»](feedback_sentry_vacio_no_descarta_un_crash.md) — pantalla muerta o exit(0) primero; .ips en «Necesita de ti».
 - [Sentry dev: cuadra con las sesiones](feedback_sentry_dev_cuadra_con_las_sesiones.md) — evento cada pocos segundos en simulador = previews o bucle ajeno; mira git log de esa hora.
+- [El centinela canta por otro proyecto](feedback_centinela_canta_por_otro_proyecto.md) — en la Max, centro de mando dispara el 1; mira los PID antes de repetir.
 - [Gate con globs anchos: subconjunto declarado](feedback_gate_globs_ancho_subconjunto.md) — ContentView/PanelView piden ~90 suites; corre las que ejercen y dilo.
+- [El paso 5 no va en paralelo con el 2 ni el 3](feedback_el_paso_5_no_va_en_paralelo_con_el_3.md) — sim-lock-test rojo con cola o runner al lado; solo, verde (11 y 22-nov).
 - [Forzar una preferencia en un lanzamiento](reference_forzar_una_preferencia_en_un_lanzamiento.md) — `-clave NO` gana al dominio de registro de -uitest.
+- [Capturas del Panel por período](reference_capturas_del_panel_por_periodo.md) — `-defaultPeriod`; Distribución, Comparativa y oscuro con axe; el «antes» con git archive.
+- [Tema claro de Yala en el simulador](reference_tema_claro_de_yala_en_el_simulador.md) — `-userTheme 1`; la apariencia del simulador no cambia el tema de la app.
 - [Upload OK no es build aceptado](feedback_upload_ok_no_es_build_aceptado.md) — mira `asc builds uploads list`; altool validate no vio 23 ITMS-90626.
 - [Un timeout tapa el rojo de detrás](feedback_un_timeout_tapa_el_rojo_de_detras.md) — con plazo, el golden 20 salió rojo por g24_01; instrumenta y nombra la causa en el mensaje.
-- [El «antes» del iPhone, con git archive](feedback_antes_del_iphone_con_git_archive.md) — base aparte para el diff de píxeles; para una captura, respaldo + `git show HEAD:`.
+- [El «antes» del iPhone, con git archive](feedback_antes_del_iphone_con_git_archive.md) — base aparte, ANTES de editar; poco disco: mis cambios encima y build incremental.
 - [El guion del antes se ensaya antes de la base](feedback_el_guion_del_antes_se_ensaya_antes_de_la_base.md) — una pantalla por test, filas por dos rasgos; costó dos vueltas.
 - [La build cortada deja un .app sin Info.plist](feedback_la_build_cortada_deja_un_app_sin_info_plist.md) — deja terminar la del «antes» o restaura y recompila incremental.
 - [Una lectura del body basta para todo el body](feedback_una_lectura_del_body_basta_para_todo_el_body.md) — mutar un repintado: quita todas las lecturas del @State en ese body.
 - [Un seam de reloj arranca bajo el splash](feedback_un_seam_de_reloj_arranca_bajo_el_splash.md) — onAppear no es visible: N=2 vencía tapado; verde con el arreglo antes de fiarte.
 - [Medir un cuelgue de tipos con sample](reference_medir_un_cuelgue_de_tipos_con_sample.md) — App Hang con TypeDecoder: sample del proceso del simulador + conteo inclusivo; Mac quieta.
+- [Medir Release en el iPhone con semilla](reference_medir_release_en_el_iphone_con_semilla.md) — copia con DEBUG en Release-Dev, -uitest sin reset; xctrace por pid.
 - [Diff de píxeles en la misma sesión](feedback_diff_de_pixeles_en_la_misma_sesion.md) — antes y después seguidos; Reducir movimiento cambia el cristal; sin inercia.
 - [Ver un fallo de XCUITest en vídeo](reference_ver_un_fallo_de_xcuitest_en_video.md) — xcresult → mp4 → ffmpeg último fotograma; los .txt no ven las hojas.
+- [Centinela en la Max y AX colgado](reference_centinela_en_la_max_y_ax_colgado.md) — Mando invalida el veredicto; tras axe, reinicia el sim; el reparto no se rellena por XCUITest.
 - [Vídeo de un XCUITest en verde](reference_video_de_un_xcuitest_en_verde.md) — el verde no deja mp4: simctl recordVideo alrededor de la corrida.
 - [Fechar un rojo con la nocturna](reference_fechar_un_rojo_con_la_nocturna.md) — `gh run view --log` de qa.yml da el veredicto por caso y día; acota antes de bisecar.
 - [Un seam de contador dispara sus one-shots](feedback_un_seam_de_contador_dispara_sus_one_shots.md) — fijar «5 registros» sin primer ni checklist sacaba hojas encima.
 - [La decisión vive en la nota de la card](feedback_la_decision_vive_en_la_nota_de_la_card.md) — `listar --json` no trae `note`: `tablero ver` antes de lanzar.
 - [Agentes en paralelo: textos por JSON](feedback_agentes_en_paralelo_merge_de_textos.md) — textos como JSON + script, no `union`; el barrido cazó 6 defectos que no ven.
 - [Prefs del simulador y NavigationLink](reference_simulador_prefs_y_navigationlink.md) — plist con el simulador apagado; axe no abre un link en hoja.
+- [Prefs por argumento de lanzamiento](reference_prefs_por_argumento_de_lanzamiento.md) — `simctl spawn defaults` no llega a la app; `-clave valor` + `--console-pty`.
 - [axe no ve las hojas](feedback_axe_no_ve_las_hojas.md) — árbol de debajo; filas de List con el tap de MCP.
+- [Plegar la lista de un split en el iPad](reference_plegar_la_lista_de_un_split_en_el_ipad.md) — `ToggleSideBar` abre la barra de páginas; la lista se pliega por «Ocultar barra lateral».
 - [Línea de tiempo de una activación](reference_linea_de_tiempo_de_una_activacion.md) — AE por instalación + `cloudMigrationStep`; el `gt_30s` del export no es duración.
 - [El silencio de la telemetría también mide](feedback_el_silencio_de_la_telemetria_tambien_mide.md) — hueco sin eventos o valor fijo en la flota: 9 min sin exports; 366 huérfanas en 5/5.
 - [La telemetría de la card puede ser de otro aparato](feedback_la_telemetria_de_la_card_puede_ser_de_otro_aparato.md) — filtra por instalación; el 401 «medido» era del iPad.
@@ -125,6 +181,7 @@
 - [Sustituir un latido cambia qué significa el lease](feedback_sustituir_un_latido_cambia_que_significa_el_lease.md) — «misma cadencia…
 - [El reintento de fuera multiplica el de dentro](feedback_el_reintento_de_fuera_multiplica_el_de_dentro.md) — el SDK ya reint…
 - [El orden hace INVISIBLE al segundo término](feedback_el_orden_hace_invisible_al_segundo_termino.md) — «A implica B por el…
+- [El mutante en el aparato de la captura](feedback_el_mutante_en_el_aparato_de_la_captura.md) — verde en el Pro 13 sin discriminar; el flotante era del Air 11; exige teclado visible.
 - [El mutante muere y el término sobra](feedback_el_mutante_muere_y_el_termino_sobra.md) — 5 mutantes muertos y la rama solo…
 - [La prueba que sustituyo implicaba más](feedback_la_prueba_que_sustituyo_implicaba_mas.md) — el marcador implicaba «llegaro…
 - [Un registro no prueba la elección](feedback_un_registro_no_prueba_la_eleccion.md) — bloqueé el `nil` y un cinturón fabrica…
@@ -147,28 +204,35 @@
 - [Lo de 2.2 puede traer fecha de 2.1](feedback_lo_de_2_2_puede_traer_fecha_de_2_1.md) — proveedor externo: retiradas primero; nano se apagaba a 16 días.
 - [El paso de ANTES también lee](feedback_el_paso_de_antes_tambien_lee.md) — cerré seis inventarios y el backfill que los ali…
 - [Una frase de alcance se cuenta por llamadores](feedback_una_frase_de_alcance_se_cuenta_por_llamadores.md) — «solo en carrer…
+- [Expansión de zsh y el chequeo de rm](feedback_zsh_expansion_dispara_el_chequeo_de_rm.md) — filtros -only-testing en script bash 3.2, sin mapfile ni ${(f)…}.
 - [`-only-testing` filtra por TIPO, no por fichero](feedback_only_testing_filtra_por_tipo_no_por_fichero.md) — pedí 12 suites…
 - [Maqueta de estados del Welcome](reference_maqueta_de_estados_del_welcome.md) — `-mock6`; el cover de la nube se cae sobre la app: lánzalo desde el Welcome.
 - [Maqueta de variantes por XCUITest](reference_maqueta_de_variantes_por_xcuitest.md) — `-mockv N` + PNG al Mac; `launchForUITest` pisa args: `extraArguments:`.
 - [Forzar preferencias en el simulador](reference_forzar_preferencias_en_el_simulador.md) — matar cfprefsd del runtime y plistlib; plutil rompe claves con puntos.
 - [axe no toca una ventana propia](feedback_axe_no_toca_una_ventana_propia.md) — un aviso en UIWindow aparte: veredicto por XCUITest y dedo.
 - [En cola no es «entrará»](feedback_auto_merge_en_2_2_no_espera_al_ci.md) — 2.2 exige tests, coverage-index y gateway; #634 se atascó un día.
+- [En cola puede estar en conflicto](feedback_en_cola_puede_estar_en_conflicto.md) — mira mergeStateStatus: el lote de deshacer estaba DIRTY con el CI ya arreglado.
 - [Tests del conector mcp/ en local](reference_mcp_tests_en_local.md) — un calculador compartido rompe el golden; npm ci --prefer-offline + regenerar.
 - [Sentry por API: tokens y dónde](reference_sentry_tokens_y_api.md) — Chrome sin sesión; lectura en ~/Secrets, completo en el Llavero `sentry-yala`.
 - [Entradas de fuera en el simulador](reference_entradas_de_fuera_en_el_simulador.md) — widget = URL; Siri se ejecuta en Atajos; push sin permiso no va.
 - [Botón de widget y App Group en el simulador](reference_widget_intent_y_app_group_en_simulador.md) — el ✓ no responde a toques sintéticos; la cola, por plistlib.
-- [Yala IA en el simulador](reference_yala_ia_en_el_simulador.md) — sin servidor: args -uitest-chat-* y -chatQuestionsToday N; privacy grant mata la app.
+- [Yala IA en el simulador](reference_yala_ia_en_el_simulador.md) — -uitest-chat-*, -uitest-network-offline; el modelo de Apple sale listo: fíngelo ausente.
 - [Precios en el simulador: SKTestSession](reference_precios_en_el_simulador_con_sktestsession.md) — conductor XCUITest; la config se queda: erase antes del gate.
 - [La tarjeta de grupo no se abre con toques sintéticos](reference_tarjeta_de_grupo_no_se_abre_con_toques_sinteticos.md) — tap se pierde, touch abre el menú; recorre Grupos con XCUITest.
 - [Molde de la ficha de la App Store](reference_molde_ficha_app_store.md) — ficha-app-store/: reloj falso al 13-oct; barra del iPad y Panel, lo descartado.
+- [QA del Panel con reloj falso](reference_qa_del_panel_con_reloj_falso.md) — día del mes sin seam: dylib del molde, -defaultPeriod y secciones por argumentos.
 - [Capturar el menú de compartir](reference_capturar_el_menu_de_compartir.md) — Fotos + `axe tap` en puntos; vigilar PendingImages/.
 - [simctl al disco externo se cuelga](feedback_simctl_al_disco_externo_cuelga.md) — diálogo de volumen extraíble invisible; capturas al disco interno.
 - [Montar el simulador del Duo](reference_montar_el_simulador_del_duo.md) — Xcode 27.2: runtime propio del Duo, no se deja instalado; aviso de PosterBoard.
 - [Conducir el Duo sin pantalla propia](reference_conducir_el_duo_sin_pantalla_propia.md) — screencapture vía osascript; carrusel por argumento, no arrastre.
 - [Conducir el simulador con axe](reference_conducir_simulador_con_axe.md) — describe-ui filtrado y tap por id: una fracción de snapshot_ui; sin tildes.
+- [AX timeout tras una tanda con axe](feedback_xcuitest_ax_timeout_tras_una_tanda_con_axe.md) — el runner no arranca; reinicia el simulador antes del gate.
 - [Portapapeles y PasteButton en el simulador](reference_portapapeles_y_pastebutton_en_simulador.md) — pbcopy no llega en iOS 27; el PasteButton ignora toques sintéticos: typeText + guion.
 - [Capturas de hojas con XCUITest](feedback_capturas_de_hojas_con_xcuitest.md) — dentro de Ajustes, XCTAttachment + export; los swipes de axe cierran la hoja.
+- [Prototipo bienvenida 2.3: fuente en la Max](reference_prototipo_bienvenida_2_3_en_la_max.md) — el artifact v35 no se lee desde la Mini; scp de fuente-actual/.
+- [axe no toca la bienvenida](feedback_axe_no_toca_la_bienvenida.md) — iOS 27.2: XcodeBuildMCP sí, salvo el toque de la vitrina: ahí solo XCUITest.
 - [Capturas: en `_capturas/<slug>`](reference_capturas_sobreviven_en_worktrees_capturas.md) — el worktree se retira; capturas/ dentro muere y ensucia el status.
+- [Reportes a AX3, por la pestaña](reference_reportes_a_ax3_por_la_pestana.md) — la tarjeta de «Más» no se alcanza; `-tabBarConfiguration` con reports.
 - [Regresión aparente: se mide contra la base](feedback_regresion_aparente_se_mide_contra_la_base.md) — worktree de origin y mismos toques antes de arreglar o culparte.
 - [Bienvenida con datos en el iPhone](reference_bienvenida_con_datos_en_el_iphone.md) — `-hasCompletedOnboarding NO` a secas; con «chooser no visto» monta neutro y miente.
 - [El oráculo de bisect exige su build](feedback_el_oraculo_de_bisect_exige_su_build.md) — sin «TEST BUILD SUCCEEDED», 125: si no, corre el binario anterior.
@@ -196,6 +260,7 @@
 - [Un flaky «de entorno» se mide a mano](feedback_el_flaky_de_entorno_se_mide_lanzando_a_mano.md) — N arranques con simctl + prints; el de la oferta en cola era producto.
 - [Conducir a mano ensucia aunque no teclees](feedback_conducir_a_mano_ensucia_aunque_no_teclees.md) — capturas con content_size/axe antes del gate: erase o capturar después.
 - [Conducir a mano contamina los unit](feedback_conducir_a_mano_contamina_los_unit.md) — un arranque en solo grupos dejó 16 rojos falsos; erase antes del gate.
+- [El historial del simulador cuelga el soltar](feedback_el_historial_del_simulador_cuelga_el_soltar.md) — 142 MB de historial: XCUITest del soltar a 120 s; muestrea, `erase`; «AX loaded» = reiniciar.
 - [El tap de XcodeBuildMCP se pierde en pantallas vivas](feedback_el_tap_de_xcodebuildmcp_se_pierde_en_pantallas_vivas.md) — `touch` 0,1 s antes de culpar al botón.
 - [El seam que lanza lo mismo no prueba el `catch`](feedback_el_seam_que_lanza_lo_mismo_no_prueba_el_catch.md) — que lance un `C…
 - [El mutante con dangler lo cura el pase final](feedback_el_mutante_con_dangler_lo_cura_el_pase_final.md) — en el pull, nil sin dangler o el mutante sobrevive.
@@ -370,3 +435,4 @@
 - [Adelantar un paso vuelve normal el caso «imposible»](feedback_adelantar_un_paso_vuelve_normal_el_caso_imposible.md) — consent antes de la sesión: el sin-sello lo heredaba otro.
 - [Yala Dev es Debug-Dev](reference_yala_dev_es_debug_dev.md) — `configuration Debug` (MCP o `xcodebuild -configuration`) compila producción sin DEV_BUILD.
 - [El negativo previo corre contra el arreglo](feedback_el_negativo_previo_corre_contra_el_arreglo.md) — seam de reloj: N por encima de la navegación, o con el arreglo cae el «aún no está».
+- [Merge entre ramas hermanas](feedback_merge_entre_ramas_hermanas.md) — los rojos salen en las reglas de una rama contra el copy de la otra; App Group raro tras corrida completa: compara con la base.

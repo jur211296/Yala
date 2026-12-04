@@ -1,0 +1,18 @@
+MEDICION-LOTE9
+movimientos=16004
+v1 nota antes: saldo cobertura 153.0 ms · cuentas en rojo 167.6 ms
+v1 nota después: tramo cobertura máx 13.7 (de 16) · tramo cuentas máx 7.8 · paso más largo 254.7
+v1 curva todo/día: antes 332.3 ms · después 382.4 ms · pasada de totales 229.4 ms
+v1 curva este mes/día: antes 187.3 ms · después 129.7 ms · pasada de totales 31.0 ms
+v1 proyección antes 194.2 ms · después etapas 30.4 / 27.0 / 112.9
+v2 nota antes: saldo cobertura 162.2 ms · cuentas en rojo 127.1 ms
+v2 nota después: tramo cobertura máx 12.6 (de 16) · tramo cuentas máx 14.2 · paso más largo 272.6
+v2 curva todo/día: antes 514.1 ms · después 416.5 ms · pasada de totales 227.1 ms
+v2 curva este mes/día: antes 193.9 ms · después 123.8 ms · pasada de totales 30.8 ms
+v2 proyección antes 173.9 ms · después etapas 20.9 / 20.6 / 105.5
+v3 nota antes: saldo cobertura 132.3 ms · cuentas en rojo 142.7 ms
+v3 nota después: tramo cobertura máx 12.5 (de 16) · tramo cuentas máx 13.0 · paso más largo 266.4
+v3 curva todo/día: antes 391.2 ms · después 286.7 ms · pasada de totales 199.8 ms
+v3 curva este mes/día: antes 186.2 ms · después 113.2 ms · pasada de totales 21.1 ms
+v3 proyección antes 155.9 ms · después etapas 23.2 / 22.6 / 103.9
+FIN-MEDICION

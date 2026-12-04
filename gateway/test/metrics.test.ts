@@ -5,7 +5,7 @@ import { parseMetricsBody } from "../src/metrics";
 /**
  * POST /metrics (2026-07-17, sustituye TelemetryDeck) — ingestión pública ping/register/canary → AE.
  * Unit/offline: el binding METRICS se mockea; goldens del shape EXACTO de writeDataPoint
- * (blobs [e,n,d,app,install] / doubles [x] / indexes [install]) + tabla de rechazos 400.
+ * (blobs [e,n,d,app,install] / doubles [x] / indexes [install|e|n], lote 4 de 2.3) + tabla de rechazos 400.
  */
 
 const INSTALL = "a1b2c3d4e5f60718"; // 16 hex — el mínimo válido
@@ -33,7 +33,7 @@ function postMetrics(body: unknown, env: Record<string, unknown>): Response | Pr
 }
 
 describe("POST /metrics — goldens del shape writeDataPoint", () => {
-  it("ping: blobs [e,'','',app,install], doubles [1], indexes [install]", async () => {
+  it("ping: blobs [e,'','',app,install], doubles [1], indexes [install|e|n]", async () => {
     const ds = makeDataset();
     const res = await postMetrics({ v: 1, install: INSTALL, app: "2.0.5", events: [{ e: "ping" }] }, { METRICS: ds });
     expect(res.status).toBe(200);
@@ -41,7 +41,7 @@ describe("POST /metrics — goldens del shape writeDataPoint", () => {
     expect(ds.writeDataPoint).toHaveBeenCalledExactlyOnceWith({
       blobs: ["ping", "", "", "2.0.5", INSTALL],
       doubles: [1],
-      indexes: [INSTALL],
+      indexes: [`${INSTALL}|ping|`],
     });
   });
 
@@ -55,7 +55,7 @@ describe("POST /metrics — goldens del shape writeDataPoint", () => {
     expect(ds.writeDataPoint).toHaveBeenCalledExactlyOnceWith({
       blobs: ["register", "local", "groupsOnly", "", INSTALL],
       doubles: [1],
-      indexes: [INSTALL],
+      indexes: [`${INSTALL}|register|local`],
     });
   });
 
@@ -68,7 +68,21 @@ describe("POST /metrics — goldens del shape writeDataPoint", () => {
     expect(ds.writeDataPoint).toHaveBeenCalledExactlyOnceWith({
       blobs: ["canary", "cloudSyncMerkleDivergence", "tx_items", "", INSTALL],
       doubles: [3],
-      indexes: [INSTALL],
+      indexes: [`${INSTALL}|canary|cloudSyncMerkleDivergence`],
+    });
+  });
+
+  it("use (2026-11-06): n = función, viaja como blob2; double1 = 1", async () => {
+    const ds = makeDataset();
+    const res = await postMetrics(
+      { v: 1, install: INSTALL, app: "2.3", events: [{ e: "use", n: "registrarMovimiento" }] },
+      { METRICS: ds },
+    );
+    expect(res.status).toBe(200);
+    expect(ds.writeDataPoint).toHaveBeenCalledExactlyOnceWith({
+      blobs: ["use", "registrarMovimiento", "", "2.3", INSTALL],
+      doubles: [1],
+      indexes: [`${INSTALL}|use|registrarMovimiento`],
     });
   });
 
@@ -108,6 +122,8 @@ describe("POST /metrics — rechazos 400 (yala_bad_input, y JAMÁS se escribe)",
       { v: 1, install: "abc123", events: [{ e: "ping" }] }, // install corto (<16)
       { v: 1, install: INSTALL, events: [] }, // events vacío
       { v: 1, install: INSTALL, events: [{ e: "purchase" }] }, // evento fuera de whitelist
+      { v: 1, install: INSTALL, events: [{ e: "use" }] }, // use sin función
+      { v: 1, install: INSTALL, events: [{ e: "use", n: "con espacio" }] }, // use con n fuera de regex
       { v: 1, install: INSTALL, events: [{ e: "canary", n: "bad name!" }] }, // n fuera de regex
       { v: 1, install: INSTALL, events: [{ e: "canary", n: "a".repeat(65) }] }, // n >64
       { v: 1, install: INSTALL, events: [{ e: "canary", n: "ok", d: "a".repeat(129) }] }, // d >128

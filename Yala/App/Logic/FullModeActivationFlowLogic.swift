@@ -188,7 +188,8 @@ enum FullModeActivationFlowLogic {
         case applyHistoryChoice
         /// Modo `.completed`, barra de pestañas, y fuera las marcas de la activación.
         case completeActivation
-        /// Converger los gastos de grupo con el corpus restaurado (`GroupsBridgeRestoreConvergence`).
+        /// Re-puentear los gastos de grupo con la sesión ya completa (`GroupsBridgeRestoreConvergence`): converge con el
+        /// corpus restaurado y deja lo de la etapa solo-grupos con la forma de Yala completo.
         case convergeGroupsBridge
     }
 
@@ -205,12 +206,19 @@ enum FullModeActivationFlowLogic {
     ///   sesión todavía en solo-grupos el bridge BORRA toda transacción real del gasto que re-puentea
     ///   (`GroupTransactionBridge.createGroupsOnlyCaseAVirtualPair`), o sea las que el usuario había
     ///   clasificado en su vida anterior y acaban de volver de iCloud.
+    /// - **Nube y privado nuevos también convergen, al final** (barrido de la 2.3 antes de la build 15, 1-dic-2026). Lo
+    ///   que el bridge escribió en la etapa solo-grupos (el par virtual de `createGroupsOnlyCaseAVirtualPair`) no es la
+    ///   forma de Yala completo: el primer re-puente de ese gasto en modo completo —volver a entrar, otro teléfono, o que
+    ///   alguien lo edite— lo retira y deja el borrador de «¿de qué cuenta salió?». Medido en el iPhone 14: la pizza de
+    ///   S/ 48 traída al activar salió de las finanzas al cerrar sesión y volver a entrar, y apareció en la Bandeja. Sin
+    ///   converger aquí, este teléfono enseña otra cosa que los demás hasta que algo re-puentee ese gasto.
     static func commitPlan(for source: OnboardingSource) -> [CommitStep] {
         switch source {
         case .freshPrivate:
-            return [.persistOnboarding, .applyHistoryChoice, .completeActivation]
+            return [.persistOnboarding, .applyHistoryChoice, .completeActivation, .convergeGroupsBridge]
         case .freshCloud:
-            return [.promote, .activateCloudStorage, .persistOnboarding, .applyHistoryChoice, .completeActivation]
+            return [.promote, .activateCloudStorage, .persistOnboarding, .applyHistoryChoice, .completeActivation,
+                    .convergeGroupsBridge]
         case .restored:
             return [.persistOnboarding, .completeActivation, .convergeGroupsBridge]
         }
@@ -241,6 +249,39 @@ enum FullModeActivationFlowLogic {
     /// siempre, y lo que se difiere siendo una INTENCIÓN tiene que sobrevivir al proceso (regla del repo).
     static func needsDurableConvergence(_ plan: [CommitStep]) -> Bool {
         plan.contains(.convergeGroupsBridge)
+    }
+
+    // MARK: - La conversación de la bienvenida 2.3
+
+    /// **El onboarding de la activación es la conversación de tres preguntas de la bienvenida (Y23-04)**, no el de pasos
+    /// (card «Activar la parte personal desde una cuenta de solo Grupos usa el onboarding viejo…», 30-nov-2026). Estas
+    /// tres funciones son lo que la activación le dice a esa conversación y lo que hace al terminarla.
+
+    /// El pie de «Tu Yala»: «En tu cuenta de Yala» solo en la rama de la nube. Sale del recorrido y no del modo guardado,
+    /// porque la nube se activa DESPUÉS de la conversación (`commitPlan`, `.activateCloudStorage`).
+    static func livesInYalaAccount(_ source: OnboardingSource) -> Bool {
+        if case .freshCloud = source { return true }
+        return false
+    }
+
+    /// El nombre que propone la conversación: el que trae la cuenta de Apple o Google, como en la bienvenida; sin él, en
+    /// una activación nueva, el que la persona usa en Grupos. **Tras restaurar, solo el del proveedor**: la conversación
+    /// no propone lo que trajo un resumen de iCloud (decisión del 13-nov, «que pregunte todo»).
+    static func proposedName(source: OnboardingSource, providerName: String?, groupsName: String?) -> String? {
+        if let providerName, !providerName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return providerName }
+        if case .restored = source { return nil }
+        return groupsName
+    }
+
+    /// ¿Termina la activación en la llegada con el mazo de Primeros pasos (Y23-05)? La conversación no crea cuenta —la
+    /// primera es el paso 1 del mazo—, así que una activación NUEVA lo necesita igual que el alta. Restaurar es una vuelta
+    /// con sus datos (`EntryOnboardingEffects`, `.reentry`), y `nil` es Restaurar con los datos completos.
+    static func opensPrimerosPasos(_ source: OnboardingSource?) -> Bool {
+        guard let source else { return false }
+        switch source {
+        case .freshPrivate, .freshCloud: return true
+        case .restored: return false
+        }
     }
 
     // MARK: - La promoción
@@ -351,6 +392,29 @@ enum FullModeActivationFlowLogic {
         switch choice {
         case .showInPersonal: return GroupVisibility(feed: true, panelTotal: true, stats: true, budgets: true)
         case .keepInGroups: return GroupVisibility(feed: false, panelTotal: false, stats: false, budgets: false)
+        }
+    }
+}
+
+// MARK: - La barra por defecto, después del eje
+
+/// La espera entre que la activación enciende el eje (la shell pasa de solo Grupos a completa, en sitio) y que guarda la
+/// barra por defecto (que rehace la `TabView` por identidad). Los dos cambios en la misma vuelta cerraban la app con una
+/// barra guardada distinta de la nueva (`FullModeActivationView.completeFullActivation`). Una vuelta del main actor no
+/// basta para darlo por medido: la barra se aplica en el pase de render y UIKit la reconcilia después, así que se deja
+/// además un margen corto, por debajo de lo que tarda en cerrarse la hoja de la activación.
+enum FullModeActivationTabBarReset {
+    static let settleDelay: Duration = .milliseconds(400)
+
+    @MainActor
+    static func afterShellSettles() async {
+        await Task.yield()
+        do {
+            try await Task.sleep(for: settleDelay)
+        } catch {
+            #if DEBUG
+            print("FullModeActivationTabBarReset: Error: \(error)")
+            #endif
         }
     }
 }

@@ -52,6 +52,12 @@ peor (pinneado en `CurrencyConverterLatestRateQualityTests.bothRoutesAgree`).
 - **Todo escritor de tasas tiene que postear `.yalaExchangeRatesUpdated`.** `forceRefreshRates` no lo
   hacía y dejaba al converter sirviendo lo que sembró antes —y declarándolo aproximado— con la fila
   buena ya en disco.
+- **Y la caché no depende solo de ese aviso (2026-11-06, ticket
+  `latest-rates-cache-ignores-rate-rows-from-the-mirror-and-the-pull`).** La fila de hoy la escriben también
+  el espejo de iCloud y el pull del Modo Nube, que no lo postean. La caché se retira con los mismos tres
+  avisos que la memoria de filas (`CurrencyConverter.init`): el de tasas, cualquier `ModelContext.didSave` y
+  `.NSPersistentStoreRemoteChange`. Cuesta una lectura de la fila de hoy tras cada guardado, no por conversión.
+  Un escritor de tasas nuevo sigue posteando el aviso: es el que repinta el Panel.
 
 ## Una tasa inservible es una tasa AUSENTE
 
@@ -125,6 +131,39 @@ reabrirlo:
 - **El widget se rehace al cambiar de día** (`WidgetDataCache.refreshIfBuiltOnAnotherDay`, desde la vuelta a primer
   plano y `.NSCalendarDayChanged`): la extensión solo relee la foto. El conector `mcp/` todavía no corta (ticket
   `mcp-connector-counts-future-dated-rows-in-todays-balance`). Pin: `BalanceFutureDatedCutoffTests`.
+
+## El saldo de UNA cuenta suma sus filas en la divisa de la cuenta (2026-11-05)
+
+`AccountBalanceCalculator` (tarjeta de la cuenta, Ajustes › Cuentas, widgets, formulario, Yala IA) convierte a la
+divisa de la cuenta, con la tasa de la fecha de la fila, toda fila cuya divisa no es la de su cuenta, y no escribe nada
+(card del receptor de un cambio de divisa, opción C; ticket `cloudsync-account-currency-orphans-receiver-history`).
+Esas filas existen: el otro teléfono baja el cambio de divisa de la cuenta y el histórico convertido en páginas
+distintas, y lo que solo él tenía se queda en la divisa vieja. Sumadas en crudo, 900 soles contaban como 900 dólares.
+
+- **La regla es la del emisor** (`AccountCurrencyMigrationService`, tasa de la fecha de cada fila): así la cifra del
+  intermedio es la que queda cuando la fila llega convertida. Si cambias una, cambia la otra.
+- **Solo con divisas del catálogo** (`recognizedCurrencyCode`, sin el fallback a USD de `normalizeCurrencyCode`): una
+  divisa vacía o desconocida se suma tal cual. Decidir por `normalizeCurrencyCode` tomaría una desconocida por dólares.
+- **No re-expreses las filas en el receptor**: no distingue las que el emisor ya convirtió de las que no conocía, y
+  escribir emite con HLC fresco. Lo fija `CloudSync/AccountCurrencyReceiverTests`.
+
+## Un límite del flujo de caja en otra moneda se convierte con el promedio del mes (2026-11-21)
+
+Decisión `tasa` de Jürgen (encargo `2026-11-20-flujo-limites-pagos-planificados-y-moneda`): los pagos planificados de una
+línea y su monto fijo en otra moneda se pasan a la moneda del plan con `FlujoTasaDelMes` — mes cerrado, el promedio de sus
+días con tasa EXACTA; mes en curso, el de los días que van; mes que viene, la última tasa, siempre con «≈». Sin días
+exactos, el promedio de lo arrastrado (≈) y si no, la última (≈). Ya no con la última tasa a secas
+(`ScheduledPaymentAmountConversion`, que sigue para lo demás): un mes cerrado cambiaba de límite cada día que se movía el
+dólar.
+
+- **Una sola fuente para todas las pantallas**: `FlujoLimiteEnMoneda` (con sus `Fuentes`, que leen las tasas en bloque una
+  vez por cálculo con `rateFactors`). El plan, «Cálculo del monto», el detalle, «Cómo se convierte» y el resumen del mes
+  salen de ahí; un consumidor nuevo del límite de una línea no convierte por su cuenta.
+- **Los pendientes del motor siguen con la última tasa** (`FlujoMotorMesEntrada.ocurrencias`): con el límite al promedio,
+  lo que falta de una línea en dólares puede quedar algo por encima o por debajo (la diferencia entre las dos tasas). Aceptado; si molesta, la
+  ocurrencia pendiente se convierte con la misma tabla.
+- Lo fijan `FlujoLimitesPagosYMonedaTests` (con un conversor cuya última tasa ≠ el promedio: con la regla vieja los casos
+  de mes cerrado caen) y `CashFlowScheduledCurrencyTests`.
 
 ## Reabrir una fila para que el reparador la recalcule NO es neutro
 

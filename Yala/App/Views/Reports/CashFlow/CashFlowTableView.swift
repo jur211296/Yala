@@ -33,38 +33,43 @@ struct CashFlowTableView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView(.vertical, showsIndicators: false) {
-                if let projection = viewModel.projection {
-                    VStack(spacing: DS.Spacing.none) {
-                        // Month strip
-                        CashFlowMonthStrip(
-                            months: projection.months,
-                            selectedMonthKey: $viewModel.selectedMonthKey,
-                            currencyCode: currencyCode
-                        )
-
-                        // Month detail for selected month
-                        if let month = projection.months.first(where: { $0.monthKey == viewModel.selectedMonthKey }) {
-                            CashFlowMonthDetailView(
-                                month: month,
-                                viewModel: viewModel,
-                                currencyCode: currencyCode,
-                                transactions: transactions,
-                                onCellDetailDismiss: { recalculate() }
+                // La barra «Comparativa / Flujo de caja», fija dentro del scroll (`ReportChipsHeaderStack`).
+                ReportChipsHeaderStack {
+                    if let projection = viewModel.projection {
+                        VStack(spacing: DS.Spacing.none) {
+                            // Month strip
+                            CashFlowMonthStrip(
+                                months: projection.months,
+                                selectedMonthKey: $viewModel.selectedMonthKey,
+                                currencyCode: currencyCode
                             )
-                            // Deslizar cambia de mes sin quitarle el arrastre vertical al scroll. Un `DragGesture`
-                            // aquí —con `.gesture` y también con `.simultaneousGesture`— dejaba la lista del mes sin
-                            // desplazarse: solo se movía arrastrando desde la tira de meses (lote 18, medido).
-                            .gesture(HorizontalSwipeGesture { towardsNext in
-                                navigateMonth(in: projection.months, forward: towardsNext)
-                            })
-                            .accessibilityAdjustableAction { direction in
-                                navigateMonth(in: projection.months, forward: direction == .increment)
+
+                            // Month detail for selected month
+                            if let month = projection.months.first(where: { $0.monthKey == viewModel.selectedMonthKey }) {
+                                CashFlowMonthDetailView(
+                                    month: month,
+                                    viewModel: viewModel,
+                                    currencyCode: currencyCode,
+                                    transactions: transactions,
+                                    onCellDetailDismiss: { recalculate() }
+                                )
+                                // Deslizar cambia de mes sin quitarle el arrastre vertical al scroll. Un `DragGesture`
+                                // aquí —con `.gesture` y también con `.simultaneousGesture`— dejaba la lista del mes sin
+                                // desplazarse: solo se movía arrastrando desde la tira de meses (lote 18, medido).
+                                .gesture(HorizontalSwipeGesture { towardsNext in
+                                    navigateMonth(in: projection.months, forward: towardsNext)
+                                })
+                                .accessibilityAdjustableAction { direction in
+                                    navigateMonth(in: projection.months, forward: direction == .increment)
+                                }
                             }
                         }
+                        // Ventana ancha: la tira de meses y el mes a 700 pt, centrados (decisión 7 de la revisión 2.3).
+                        .readableColumn()
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
             }
             .scrollDisabled(showTour)
@@ -95,16 +100,6 @@ struct CashFlowTableView: View {
             }
             viewModel.planJustCreated = false
         }
-        .sheet(isPresented: $viewModel.showLineConfig, onDismiss: { recalculate() }) {
-            if let line = viewModel.selectedLine {
-                CashFlowLineConfigSheet(
-                    viewModel: viewModel,
-                    line: line,
-                    currencyCode: currencyCode,
-                    transactions: transactions
-                )
-            }
-        }
         .sheet(isPresented: $viewModel.showOthersBreakdown, onDismiss: { recalculate() }) {
             CashFlowOthersSheet(
                 viewModel: viewModel,
@@ -125,28 +120,6 @@ struct CashFlowTableView: View {
                 transactions: transactions
             )
         }
-        .sheet(isPresented: $viewModel.showEditStartingBalance, onDismiss: { recalculate() }) {
-            // UX 2.2 · L18-10: la misma hoja que «Cambiar el monto» de crear el plan, con la divisa y «Usar este monto».
-            CashFlowStartingBalanceSheet(
-                title: L10n.CashFlowPlan.editStartingBalance,
-                initialAmount: viewModel.plan?.startingBalance ?? 0,
-                initialDate: viewModel.plan?.startingBalanceDate,
-                todayBalance: startingBalanceToday,
-                currencyCode: currencyCode,
-                showsDate: true
-            ) { amount, date in
-                viewModel.updateStartingBalance(amount, date: date)
-            }
-        }
-    }
-
-    /// Lo de hoy en las cuentas, para «Usar este monto». `nil` sin cuentas que sumen.
-    private var startingBalanceToday: CashFlowSetupLogic.TodayBalance? {
-        let balance = CashFlowSetupLogic.todayBalance(
-            accounts: accounts, transactions: transactions, currencyCode: currencyCode,
-            includeGroups: appPreferences.includeGroupsInPanelTotal
-        )
-        return balance.accountCount > 0 ? balance : nil
     }
 
     // MARK: - Navigation
@@ -161,16 +134,34 @@ struct CashFlowTableView: View {
 
     // MARK: - Recalculate
 
+    /// Recalcula solo si cambió algo de lo que lee la proyección (`FlujoRecalculoFirma`): volver a la pestaña, cerrar la
+    /// hoja de una línea que solo se miró o volver de Registros ya no repiten el cálculo entero (encargo de fluidez del
+    /// 20-nov-2026). Un cambio del plan sube `planRevision` o guarda, y los dos entran en la firma.
     private func recalculate() {
-        let expenseCategories = categories.filter { !$0.isIncome }
-        let incomeCategories = categories.filter { $0.isIncome }
-        viewModel.recalculate(
-            transactions: transactions,
-            allExpenseCategories: expenseCategories,
-            allIncomeCategories: incomeCategories,
-            scheduledPayments: scheduledPayments,
+        let firma = FlujoRecalculoFirma(
+            planRevision: viewModel.planRevision,
+            dataVersion: SessionState.shared.dataVersion,
+            storeSaves: StoreSaveCounter.shared.count,
+            transacciones: transactions.count,
+            pagosProgramados: scheduledPayments.count,
+            cuentas: accounts.count,
+            categorias: categories.count,
             currencyCode: currencyCode,
-            converter: CurrencyConverter.shared
+            includeGroups: appPreferences.includeGroupsInPanelTotal,
+            dia: Calendar.current.startOfDay(for: .now)
         )
+        FlujoFluidezMedida.medir(.flujoRecalcular) {
+            viewModel.recalculate(
+                transactions: transactions,
+                allExpenseCategories: categories.filter { !$0.isIncome },
+                allIncomeCategories: categories.filter { $0.isIncome },
+                scheduledPayments: scheduledPayments,
+                currencyCode: currencyCode,
+                converter: CurrencyConverter.shared,
+                accounts: accounts,
+                includeGroups: appPreferences.includeGroupsInPanelTotal,
+                firma: firma
+            )
+        }
     }
 }

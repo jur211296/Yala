@@ -24,6 +24,12 @@
 //  Y desde la v5 (card nmtk), con el día de corte y los días de aviso de una tarjeta (`accounts.credit_card_statement_day`,
 //  `accounts.credit_card_reminder_days_before`).
 //  Y desde la v6 (Grupos B, card 1), con la receta de líneas de tu parte de un gasto de grupo (`tx_items.split_lines_raw`).
+//  Y desde la v7 (2026-11-20), con el logo propio de un pago planificado (`scheduled_payments.custom_logo_ref`).
+//  Y desde la v9 (2026-11-21), con las reglas de captura de una cuenta (`accounts.capture_rules_raw`).
+//  Y desde la v11 (2026-11-24), con lo que la Bandeja unió al llegar (`inbox_drafts.join_record_raw`).
+//  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
+//  Y desde la v8 (2026-11-20), con los límites del flujo de caja con pagos y en otra moneda (las cuatro columnas de
+//  `SyncCapability.cashFlowLimitColumns`), por columna como la v5.
 //
 //  Por qué no «reemitir toda cuenta con enlace»: subiría con un HLC fresco copias de lo que bajó antes de que otro
 //  teléfono lo cambiara, y le ganaría por LWW a ese cambio más nuevo (lo cazó la review).
@@ -197,6 +203,156 @@ extension CloudSyncEngine {
             reemitted += inputs.count
         }
 
+        // El logo propio de un pago planificado (v7, 2026-11-20), con el mismo molde.
+        let pendingCustomLogos = level >= SyncCapability.customLogoSince ? SyncCapability.suppressedCustomLogos : []
+        if !pendingCustomLogos.isEmpty {
+            let payments = try context.fetch(FetchDescriptor<ScheduledPayment>()).filter {
+                pendingCustomLogos.contains($0.id)
+            }
+            let emission = EntityEmissionMap.scheduledPayment
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = payments.compactMap { payment in
+                SnapshotRowInput(syncID: payment.id, entityType: SyncEntityType.scheduledPayment) { hlc in
+                    let result = DeltaEmitter.emit(model: payment, emission: emission,
+                                                   changedColumns: ["custom_logo_ref"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el pago: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
+                                                           reason: "customLogoReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // Las reglas de captura de una cuenta (v9, 2026-11-21), con el molde del logo propio.
+        let pendingCaptureRules = level >= SyncCapability.captureRulesSince ? SyncCapability.suppressedCaptureRules : []
+        if !pendingCaptureRules.isEmpty {
+            let accounts = try context.fetch(FetchDescriptor<Account>()).filter {
+                pendingCaptureRules.contains($0.shortcutID)
+            }
+            let emission = EntityEmissionMap.account
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = accounts.compactMap { account in
+                SnapshotRowInput(syncID: account.shortcutID, entityType: SyncEntityType.account) { hlc in
+                    let result = DeltaEmitter.emit(model: account, emission: emission,
+                                                   changedColumns: ["capture_rules_raw"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la cuenta: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.account,
+                                                           reason: "captureRulesReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // El límite de una tarjeta (v10, 2026-11-22), con el molde de las reglas de captura.
+        let pendingCreditLimits = level >= SyncCapability.creditLimitSince ? SyncCapability.suppressedCreditLimits : []
+        if !pendingCreditLimits.isEmpty {
+            let accounts = try context.fetch(FetchDescriptor<Account>()).filter {
+                pendingCreditLimits.contains($0.shortcutID)
+            }
+            let emission = EntityEmissionMap.account
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = accounts.compactMap { account in
+                SnapshotRowInput(syncID: account.shortcutID, entityType: SyncEntityType.account) { hlc in
+                    let result = DeltaEmitter.emit(model: account, emission: emission,
+                                                   changedColumns: ["credit_limit"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la cuenta: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.account,
+                                                           reason: "creditLimitReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // Lo que la Bandeja unió al llegar (v11, 2026-11-24), con el molde de las reglas de captura.
+        let pendingJoinRecords = level >= SyncCapability.inboxJoinRecordSince
+            ? SyncCapability.suppressedInboxJoinRecords : []
+        if !pendingJoinRecords.isEmpty {
+            let drafts = try context.fetch(FetchDescriptor<InboxDraft>()).filter {
+                $0.syncID.map(pendingJoinRecords.contains) ?? false
+            }
+            let emission = EntityEmissionMap.inboxDraft
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = drafts.compactMap { draft in
+                guard let syncID = draft.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.inboxDraft) { hlc in
+                    let result = DeltaEmitter.emit(model: draft, emission: emission,
+                                                   changedColumns: ["join_record_raw"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el borrador: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.inboxDraft,
+                                                           reason: "inboxJoinRecordReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // Los límites del flujo de caja con pagos y en otra moneda (v8, 2026-11-20), por columna como la v5.
+        let pendingLimits = level >= SyncCapability.cashFlowLimitsSince ? SyncCapability.suppressedCashFlowLimits : [:]
+        if !pendingLimits.isEmpty {
+            let lines = try context.fetch(FetchDescriptor<CashFlowLine>()).filter { pendingLimits[$0.id] != nil }
+            let emission = EntityEmissionMap.cashFlowLine
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs = lines.map { line in
+                SnapshotRowInput(syncID: line.id, entityType: SyncEntityType.cashFlowLine) { hlc in
+                    let result = DeltaEmitter.emit(model: line, emission: emission,
+                                                   changedColumns: pendingLimits[line.id] ?? [], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la línea: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.cashFlowLine,
+                                                           reason: "cashFlowLimitsReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
         let cursor = try loadOrCreateCursor(context)
         if cursor.serverSeqCursor != 0 {
             try saveWithAuthor(context, Self.outboxSaveAuthor) {
@@ -209,6 +365,11 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedFavoriteDestinations(pendingFavoriteIDs)
         SyncCapability.clearSuppressedCreditCardCycles(pendingCycles)
         SyncCapability.clearSuppressedSplitLines(pendingSplitLines)
+        SyncCapability.clearSuppressedCustomLogos(pendingCustomLogos)
+        SyncCapability.clearSuppressedCashFlowLimits(pendingLimits)
+        SyncCapability.clearSuppressedCaptureRules(pendingCaptureRules)
+        SyncCapability.clearSuppressedCreditLimits(pendingCreditLimits)
+        SyncCapability.clearSuppressedInboxJoinRecords(pendingJoinRecords)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

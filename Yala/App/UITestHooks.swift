@@ -59,6 +59,10 @@ final class UITestHooks {
     /// `-uitest-pro`: fuerza Pro (devForceProTier) al arranque.
     nonisolated static var forcePro: Bool { hasArg("-uitest-pro") }
 
+    /// `-uitest-show-guides`: las guías de primera visita (`ContextualGuideBanner`) se pintan también bajo `-uitest`, donde
+    /// por defecto se callan para no tapar lo que cada test busca. Solo para el test que mira la propia guía.
+    nonisolated static var showsContextualGuides: Bool { hasArg("-uitest-show-guides") }
+
     // MARK: Yala Pro (auditoría UX 2.2 · lote decidido 06)
 
     enum FakePrices: Equatable { case eligible, trialUsed }
@@ -103,10 +107,28 @@ final class UITestHooks {
     /// `-uitest-pro-ended-paid`: la hoja de fin de Pro habla de una suscripción pagada y no de la prueba (L17-6).
     nonisolated static var proEndedPaid: Bool { hasArg("-uitest-pro-ended-paid") }
 
-    /// `-uitest-pro-tour-panel`: saca la fase del Panel del tour Pro (sus marcas de ayuda) sin pasar por la compra, para
-    /// grabar cómo entran (card v84b). No escribe nada: «Omitir guía» la da por vista como siempre, y `-uitest-reset` lo
-    /// limpia.
-    nonisolated static var showsProTourPanel: Bool { hasArg("-uitest-pro-tour-panel") }
+    /// `-uitest-show-setup-deck`: el mazo de Primeros pasos (Y23-05) se pinta también bajo `-uitest`, donde por defecto
+    /// se calla para no tapar lo que cada test busca. Solo para los tests del propio mazo.
+    nonisolated static var showsSetupDeck: Bool { hasArg("-uitest-show-setup-deck") }
+
+    /// `-uitest-setup-deck-at <n>`: con `-uitest-show-setup-deck`, el mazo arranca en el paso `n` (1…7, y 8 = completo):
+    /// los anteriores quedan omitidos. Para probar los pasos 6 y 7 y el final (Y23-14, Y23-16, Y23-18) sin recorrer
+    /// los cinco primeros.
+    nonisolated static var setupDeckPosition: Int? {
+        #if DEBUG
+        guard isActive else { return nil }
+        return parseValue(after: "-uitest-setup-deck-at", from: ProcessInfo.processInfo.arguments).flatMap { Int($0) }
+        #else
+        return nil
+        #endif
+    }
+
+    /// `-uitest-later-charts-guide`: la guía de «días después» (Y23-15) puede salir bajo `-uitest`. Solo su XCUITest.
+    nonisolated static var showsLaterChartsGuide: Bool { hasArg("-uitest-later-charts-guide") }
+
+    /// `-uitest-fresh-install`: con `-uitest-reset`, la instalación arranca como una nueva de 2.3 (pestañas Panel ·
+    /// Grupos · Registros, llegada tranquila). Sin él, el reset deja la barra de antes (`TabBarDefaultsMigration`).
+    nonisolated static var freshInstall: Bool { hasArg("-uitest-fresh-install") }
 
     /// `-uitest-skip-onboarding`: marca onboarding/chooser completados.
     nonisolated static var skipOnboarding: Bool { hasArg("-uitest-skip-onboarding") }
@@ -120,10 +142,29 @@ final class UITestHooks {
     /// para ver el saldo de hoy con un movimiento futuro. Aditivo al perfil de `-uitest-seed`.
     nonisolated static var seedFutureMovement: Bool { hasArg("-uitest-seed-future-movement") }
 
+    /// `-uitest-seed-flujo-aislados`: añade dos compras grandes en «Fitness y actividad física», hace 3 meses y el mes
+    /// pasado (`DevSeedFlujoAislados`): el ejemplo de los aislados en una línea por promedio del flujo de caja (encargo
+    /// del 19-nov-2026). Aditivo al perfil de `-uitest-seed`.
+    nonisolated static var seedFlujoAislados: Bool { hasArg("-uitest-seed-flujo-aislados") }
+
     /// `-uitest-seed-today-record`: añade un gasto «Bus» hace un minuto sin salir de hoy en la cuenta principal
     /// (`DevSeedTodayRecord`), el registro más reciente del corpus, para que el Panel enseñe un registro conocido en «Este
     /// mes» también el día 1 (card 30pv). Aditivo al perfil de `-uitest-seed`.
     nonisolated static var seedTodayRecord: Bool { hasArg("-uitest-seed-today-record") }
+
+    /// `-uitest-seed-records-search`: añade un «Almuerzo de trabajo» de 45,90 de hoy en la cuenta principal
+    /// (`DevSeedRecordsSearch`), para buscarlo por importe en Registros (decisión 14 de 2.3). Aditivo a `-uitest-seed`.
+    nonisolated static var seedRecordsSearch: Bool { hasArg("-uitest-seed-records-search") }
+
+    /// `-uitest-seed-budget-states`: añade cuatro presupuestos de 1.000 con lo gastado exacto —al día, en el límite (90 %,
+    /// con el cupo de hoy superado), justo al límite (100 %) y pasado (118 %)— (`DevSeedBudgetStates`). Aditivo al perfil
+    /// de `-uitest-seed`.
+    nonisolated static var seedBudgetStates: Bool { hasArg("-uitest-seed-budget-states") }
+
+    /// `-uitest-seed-budget-over-history`: añade un presupuesto pasado este mes y en 3 de los 4 meses anteriores, para que
+    /// la hoja de Salud financiera proponga «Ajusta el límite a lo real» (`DevSeedBudgetOverLimitHistory`). Aditivo al
+    /// perfil de `-uitest-seed`.
+    nonisolated static var seedBudgetOverLimitHistory: Bool { hasArg("-uitest-seed-budget-over-history") }
 
     /// `-uitest-seed-uncategorized-expense`: añade un gasto de 40 SIN categoría en la cuenta principal
     /// (`DevSeedUncategorizedExpense`), para ver el trozo «Sin categoría» de la tarta. Aditivo al perfil de `-uitest-seed`.
@@ -192,6 +233,9 @@ final class UITestHooks {
     /// diálogo y lo que hace cada botón son los de producción. No escribe el arm de verdad porque el arranque del XCUITest
     /// lo reanudaría (`ContentView.runLateICloudMirrorCheck`) y borraría la semilla. Solo DEBUG.
     nonisolated static var fakePendingICloudWipe: Bool { hasArg("-uitest-pending-icloud-wipe") }
+    /// El mismo borrado pendiente, pero A MEDIAS (la zona de iCloud ya se borró): la hoja de «Dónde viven tus datos» dice
+    /// la verdad de ese estado (revisión 2.3, decisión 57). Finge solo la ENTRADA, como el de arriba.
+    nonisolated static var fakePendingICloudWipeHalfway: Bool { hasArg("-uitest-pending-icloud-wipe-halfway") }
 
     /// Valor de `-uitest-fake-beacon <apple|google|…>`: finge que el faro de iCloud-KV dice que este Apple ID
     /// YA tiene una cuenta en la nube creada con ese método (el `#if DEBUG` vive en las lecturas de
@@ -222,6 +266,11 @@ final class UITestHooks {
     /// AppBootstrapper también marca el primer import como asentado para que los gates
     /// de boot no esperen un import de CloudKit que en sim nunca llega. Solo DEBUG.
     nonisolated static var fakeICloudAvailable: Bool { hasArg("-uitest-fake-icloud") }
+
+    /// `-uitest-fake-icloud-drive-off`: la sesión de iCloud abierta con iCloud Drive APAGADO (card 6a12). El token de
+    /// Drive se fuerza a `false` y CloudKit «contesta» `.available`, que es lo que ve un iPhone así. Como
+    /// `-uitest-fake-icloud`, marca el primer import asentado y no habilita CloudKit real. Solo DEBUG.
+    nonisolated static var fakeICloudDriveOff: Bool { hasArg("-uitest-fake-icloud-drive-off") }
 
     /// `-uitest-fake-backend-session`: fuerza el input `hasSession` de «Eliminar mi cuenta» (desde el paso 9 vive en «Tu cuenta de Yala»)
     /// (ProfileView) a `true`, para QA/XCUITest del diálogo de D5 (aviso de deudas + «Ver mis grupos»)
@@ -384,6 +433,37 @@ final class UITestHooks {
         #endif
     }
 
+    /// `-uitest-private-gate-icloud-has-data`: la revisión de iCloud de la puerta privada contesta que hay datos (214
+    /// registros, 3 cuentas, 2 presupuestos) sin tocar CloudKit. Bienvenida 2.3 (Y23-03): con la vitrina, «Traer mis datos»
+    /// solo se alcanza por «Entrar con mi iCloud» con datos, y sin esto no hay XCUITest de ese camino. **Finge la entrada,
+    /// no la decisión**: lo que se pinta lo decide `WelcomePrivateICloudGateLogic.decide`. Solo DEBUG.
+    nonisolated static var privateGateICloudHasData: Bool {
+        #if DEBUG
+        return isActive && ProcessInfo.processInfo.arguments.contains("-uitest-private-gate-icloud-has-data")
+        #else
+        return false
+        #endif
+    }
+
+    /// `-uitest-unified-access-phase <create|confirm>`: el acceso único de la vitrina (bienvenida 2.3, Y23-02) aterriza en
+    /// «Vamos a crear tu cuenta» o en «¿Cargamos tus datos y entramos?» sin firmar ni preguntar al servidor, que el
+    /// simulador no puede. **Solo pinta la pantalla**: sus botones no tienen sesión detrás (el XCUITest prueba el
+    /// contenido; el recorrido con sesión es QA de iPhone). Solo DEBUG.
+    ///
+    /// Tres valores más llevan la entrada a su FINAL por los callbacks de producción (ticket
+    /// `welcome-returns-after-the-account-is-ready`): `reentry-ready` (llama a `onAdoptStarted`, que marca el onboarding
+    /// con el cover abierto, y pinta «¡Tu cuenta está lista!»), `born-ready` («Creamos tu cuenta», que sigue a la
+    /// conversación) y `groups-only` (la cuenta que el servidor clasifica como solo grupos: `onEnterGroupsOnly`). Lo que
+    /// pasa al tocar su botón es lo de producción; lo fija `WelcomeTrasCuentaListaUITests`.
+    nonisolated static var unifiedAccessPhase: String? {
+        #if DEBUG
+        guard isActive else { return nil }
+        return parseValue(after: "-uitest-unified-access-phase", from: ProcessInfo.processInfo.arguments)
+        #else
+        return nil
+        #endif
+    }
+
     /// `-uitest-invite-opening`: al presentar la bienvenida se enciende «Abriendo tu invitación…» como si acabara de llegar
     /// un enlace (card z81w), sin enlace ni red. Lo apagan el techo o la cadena del invitado, como en producción. Solo DEBUG.
     nonisolated static var inviteOpening: Bool {
@@ -456,7 +536,7 @@ final class UITestHooks {
     /// salen el aviso del Panel y la tarjeta de Ajustes. Finge solo esa lectura; no persiste nada. Solo DEBUG.
     nonisolated static var fakeSyncNeedsSignIn: Bool { hasArg("-uitest-sync-needs-sign-in") }
 
-    /// Valor de `-uitest-reverse-prior-icloud <found|foundGroups|none|failed|noAccount>`: lo que contesta la pregunta a iCloud antes
+    /// Valor de `-uitest-reverse-prior-icloud <found|foundGroups|none|failed|stalled|noAccount>`: lo que contesta la pregunta a iCloud antes
     /// de «Volver a iCloud» (`ICloudPersonalCorpusProbe.foreignCorpusForReverse`), que en el simulador no tiene CloudKit.
     /// `found`: 12 registros, 2 cuentas y 1 presupuesto ajenos; `foundGroups`: solo 9 registros de grupos, el caso del QA
     /// del 2026-10-15. **Finge la respuesta, no la decisión**: qué hace el botón lo decide `ReverseICloudPriorDataLogic`.
@@ -476,6 +556,8 @@ final class UITestHooks {
         case "none":      return .measured(.empty)
         case "noAccount": return .noAccount
         case "failed": return .failed("uitest")
+        // La revisión que deja de avanzar (card dfja): el motivo real del plazo, para ver el aviso que no culpa a la red.
+        case "stalled": return .failed(ICloudZoneScanEnd.stalledReason)
         default:       return nil
         }
         #else
@@ -643,6 +725,23 @@ final class UITestHooks {
     /// `DevSeedGroups` para el member propio, que es lo que hace que casen.
     nonisolated static let uitestICloudRecordName = "uitest-current-user"
 
+    /// `-uitest-groups-association`: siembra una asociación de la cuenta de Grupos (`GroupsAccountAssociation`) SOLO en el
+    /// espejo local, con un `sub` fijo (`uitestGroupsAssociationSub`), síncrona y sin red. Molde de
+    /// `-uitest-icloud-identity` (ticket `uitest-seam-for-a-seeded-groups-association`).
+    ///
+    /// Existe porque dos estados de «¿Dónde viven tus datos?» no se alcanzaban en el simulador: la celda «asociada sin
+    /// sesión viva» (`.associatedNeedsSignIn`, el segundo móvil) y «Quedó un desasociar a medias», cuya marca
+    /// (`GroupsDetachPendingPurge`) va sellada con el `sub` de la asociación —y sin asociación no había `sub`—.
+    ///
+    /// **No finge la sesión** (`-uitest-fake-cloud-session` es otro eje): combinarlos es lo que produce cada celda. Y no
+    /// toca el iCloud-KV del Apple ID del simulador: lo que se escribiera ahí viajaría a sus otros dispositivos. No fuerza
+    /// ningún predicado: `GroupsAssociationPresence.sectionState` y `hasPendingPurge` deciden enteros. PERSISTE en
+    /// defaults, así que `applyUITestHooksEarly` borra el espejo local en el reset.
+    nonisolated static var seedGroupsAssociation: Bool { hasArg("-uitest-groups-association") }
+
+    /// El `sub` que siembra `-uitest-groups-association`. No es el de ninguna cuenta real: nada del canal lo resuelve.
+    nonisolated static let uitestGroupsAssociationSub = "uitest-groups-association-sub"
+
     /// `-uitest-groups-consent`: da por aceptado el consent de Grupos (§C5) sembrando sus dos keys de
     /// `UserDefaults` desde `AppBootstrapper`, SIN pasar por `GroupsConsentState.register()` —ese camino
     /// escribe por `PreferenceSyncService` (iKV en `.icloud`, outbox en `.cloud`) y un XCUITest no debe
@@ -724,6 +823,34 @@ final class UITestHooks {
     /// `-uitest-inbox-alert-siri`: añade dos borradores de Siri al aviso de la Bandeja (auditoría UX 2.2, L15-7). Solo,
     /// el aviso trae SOLO borradores de Siri; con `-uitest-inbox-alert`, la muestra de siempre y la línea de Siri.
     nonisolated static var showInboxAlertSiri: Bool { hasArg("-uitest-inbox-alert-siri") }
+
+    /// `-uitest-inbox-duplicate-draft`: la semilla de borradores añade un registro ya guardado con el mismo día, importe
+    /// y cuenta que «Almuerzo equipo» (`DevSeedDrafts`). Es el caso del correo del banco y Apple Pay que traen el mismo
+    /// pago: el lote y deslizar tienen que verlo como posible duplicado (lote 03 de las necesarias 2.3). No decide nada:
+    /// solo pone el registro gemelo; la comprobación es la de producción.
+    nonisolated static var seedInboxDuplicateDraft: Bool { hasArg("-uitest-inbox-duplicate-draft") }
+
+    /// `-uitest-inbox-joined-draft`: la semilla de borradores añade «Starbucks» por Apple Pay y el mismo pago por el correo
+    /// del banco, unidos al llegar por el camino de producción (`InboxArrivalJoin`), para ver «Separar» (lote 2 de la
+    /// Bandeja sin duplicados). No decide nada: la unión es la de producción.
+    nonisolated static var seedInboxJoinedDraft: Bool { hasArg("-uitest-inbox-joined-draft") }
+
+    /// `-uitest-inbox-same-expense-pair`: la semilla de borradores añade «Rappi» por Apple Pay ayer a las 23:50 y el cargo
+    /// del correo del banco hoy con otro importe (−S/ 89.90 y −S/ 92.40), para ver «¿Es el mismo gasto?» (lote 3 de la
+    /// Bandeja sin duplicados). No decide nada: la pareja la calcula el emparejador de producción.
+    nonisolated static var seedInboxSameExpensePair: Bool { hasArg("-uitest-inbox-same-expense-pair") }
+
+    /// `-uitest-inbox-planned-match`: la semilla de borradores añade tres pagos planificados y sus cargos (lote 4 de la
+    /// Bandeja sin duplicados): Luz del Sur estimado y su correo, la primera vez («¿Es tu pago…?»); Sedapal estimado, ya
+    /// aprendido y aún sin vencer (se adelanta con el monto real); y Netflix fijo, aprendido, con su Apple Pay. No decide
+    /// nada: los cargos entran por la unión de producción (`InboxArrivalJoin`).
+    nonisolated static var seedInboxPlannedMatch: Bool { hasArg("-uitest-inbox-planned-match") }
+
+    /// «Conecta tu IA»: `-uitest-inbox-empty` deja la Bandeja sin los dos borradores de la semilla (para ver su puerta), y
+    /// `-uitest-inbox-ai-drafts` los siembra como apuntados por una IA, «Claude» y «ChatGPT» (la etiqueta y el filtro
+    /// «De tu IA»). Solo cambian el origen de la semilla; lo que se pinta lo decide producción.
+    nonisolated static var seedInboxEmpty: Bool { hasArg("-uitest-inbox-empty") }
+    nonisolated static var seedInboxAIDrafts: Bool { hasArg("-uitest-inbox-ai-drafts") }
 
     /// `-uitest-siri-model <available|deviceNotEligible|appleIntelligenceNotEnabled|modelNotReady|languageNotSupported>`:
     /// finge el estado del modelo del iPhone para «Anotar con Siri» sin Pro (L15-6, encendido el 2026-10-21). El
@@ -1007,6 +1134,37 @@ final class UITestHooks {
     /// antirrebote siguen siendo los de producción.
     nonisolated static var statsAIReply: Bool { hasArg("-uitest-stats-ai-reply") }
 
+    /// `-uitest-seed-ant-spellings`: siembra encima del perfil dos grafías de la misma tienda en compras pequeñas
+    /// (`AppBootstrapper.seedAntSpellings`), para ver la unión de los gastos hormiga Pro con IA.
+    nonisolated static var seedAntSpellings: Bool { hasArg("-uitest-seed-ant-spellings") }
+
+    /// `-uitest-bank-email`: «Correo del banco» (2.3) sin servidor ni nube. Enseña la fila de Ajustes aunque los datos no
+    /// estén en la nube y la pantalla contesta con una dirección fija (`BankEmailModel`), sin red. La decisión de la fila
+    /// la prueban los unit tests de `BankEmailEntryLogic`, sin el seam. `-uitest-bank-email-gmail-code` añade el código de
+    /// Gmail ya recibido. Solo DEBUG (inerte en release vía `hasArg`).
+    nonisolated static var bankEmailFake: Bool { hasArg("-uitest-bank-email") }
+    /// `-uitest-seed-s2-changes`: Netflix que subió de precio y Spotify que dejó de cobrarse (lote S2 de pagos
+    /// recurrentes, `DevSeedRecurringChanges`). Aditivo al perfil.
+    nonisolated static var seedRecurringChanges: Bool { hasArg("-uitest-seed-s2-changes") }
+    nonisolated static var bankEmailFakeGmailCode: Bool { hasArg("-uitest-bank-email-gmail-code") }
+    /// Aviso del banco (2.3): finge el estado del permiso de notificaciones al terminar la guía de reenvío.
+    /// `-uitest-bank-email-notify-ask` = iOS aún no preguntó (sale el aviso propio); `-uitest-bank-email-notify-granted` =
+    /// ya concedido (no sale). Con el seam, «Avisarme» no llama al permiso real. Solo DEBUG.
+    nonisolated static var bankEmailNotifyPermission: AvisoBancoPush.EstadoPermiso? {
+        if hasArg("-uitest-bank-email-notify-ask") { return .sinPreguntar }
+        if hasArg("-uitest-bank-email-notify-granted") { return .concedido }
+        return nil
+    }
+    /// `-uitest-bank-email-gmail-link`: con `-uitest-bank-email`, el enlace de confirmación de Gmail ya recibido (la forma
+    /// que tiene el correo de Gmail desde 2025: sin código). `-uitest-bank-email-gmail-link-after N`: llega en la búsqueda
+    /// número N, para ver «Buscando…» y «Todavía no llegó» antes. `-uitest-bank-email-search-fails`: la búsqueda falla.
+    nonisolated static var bankEmailFakeGmailLink: Bool { hasArg("-uitest-bank-email-gmail-link") }
+    nonisolated static var bankEmailFakeGmailLinkAfter: Int? {
+        guard bankEmailFake, UserDefaults.standard.object(forKey: "uitest-bank-email-gmail-link-after") != nil else { return nil }
+        return UserDefaults.standard.integer(forKey: "uitest-bank-email-gmail-link-after")
+    }
+    nonisolated static var bankEmailFakeSearchFails: Bool { hasArg("-uitest-bank-email-search-fails") }
+
     /// `-uitest-ai-chat-ready`: el chat de Yala IA ya tiene su consentimiento y su onboarding vistos, así que
     /// tocar la entrada abre el chat directo (`YalaAIOnboardingLogic.nextScreen` → `.chat`). Lo usa el XCUITest de
     /// la columna de Yala IA en iPad: solo monta la vista, no envía nada.
@@ -1031,6 +1189,11 @@ final class UITestHooks {
     /// sugerencias fallan, y con el fallo la caja de escribir se apaga: así el XCUITest y las capturas del chat vacío
     /// no dependen de la red.
     nonisolated static var chatSuggestions: Bool { hasArg("-uitest-chat-suggestions") }
+
+    /// `-uitest-network-offline`: `NetworkMonitor` dice «sin conexión» y no escucha a la red real (decisión 42 de 2.3,
+    /// Yala IA sin conexión). Finge la ENTRADA: qué dicen el chat y el muro de Pro lo deciden `ChatAvailabilityLogic`
+    /// y `ProGateOfflineLogic`. Solo DEBUG.
+    nonisolated static var networkOffline: Bool { hasArg("-uitest-network-offline") }
 
     /// `-uitest-chat-draft`: el chat abre con un mensaje del asistente que propone dos registros —uno completo y otro
     /// sin subcategoría— resueltos contra los datos sembrados. Sin red Yala IA no propone nada, y hace falta una card
@@ -1087,6 +1250,18 @@ final class UITestHooks {
         #if DEBUG
         guard isActive else { return nil }
         return parseValue(after: "-uitest-image-result", from: ProcessInfo.processInfo.arguments)
+        #else
+        return nil
+        #endif
+    }
+
+    /// `-uitest-receipt-split <perfil>`: «Desde un recibo» de Grupos lee sin red (card «repartir un recibo con IA», 2.3).
+    /// `cusco`: cinco líneas de una cena con Ana y Beto y un servicio · `trial`: la prueba de fotos agotada. La foto la
+    /// «elige» Fotos con el recibo de ejemplo. Nil si falta.
+    nonisolated static var receiptSplitProfile: String? {
+        #if DEBUG
+        guard isActive else { return nil }
+        return parseValue(after: "-uitest-receipt-split", from: ProcessInfo.processInfo.arguments)
         #else
         return nil
         #endif
@@ -1197,6 +1372,10 @@ final class UITestHooks {
     /// la categoría. Con la cuenta Sip para partirlo en recarga 500 + comisión 10.
     nonisolated static var seedGroupSplitLines: Bool { hasArg("-uitest-seed-group-split-lines") }
 
+    /// `-uitest-seed-reusar-grupo`: gastos de grupo en Registros para «Reusar» (`DevSeedReusarGrupo`): «Jurpi» con uno que
+    /// pagaste tú y otro que pagó Pía, más uno de un grupo archivado y otro de un grupo del que saliste.
+    nonisolated static var seedReusarGrupo: Bool { hasArg("-uitest-seed-reusar-grupo") }
+
     /// `-uitest-group-created-sheet`: al cargar la pestaña Grupos, abre la hoja «está listo» (UX 2.2 · L12-10) del primer
     /// grupo, como si acabara de crearse. Crear un grupo exige el backend y el simulador no tiene sesión real; el
     /// cableado del formulario con la hoja lo fija `UXAudit22Lote12y13WiringTests`.
@@ -1207,12 +1386,30 @@ final class UITestHooks {
     /// llega de otro dispositivo.
     nonisolated static var seedPendingSettlement: Bool { hasArg("-uitest-seed-pending-settlement") }
 
+    /// `-uitest-seed-pending-settlement-already-settled`: con `-uitest-seed-pending-settlement`, Ana ya saldó en soles con
+    /// otro pago, confirmado. Su pago de S/ 50 por confirmar ya no cabe en la deuda: «Sí, lo recibí» avisa antes de
+    /// confirmarlo (Grupos 2.3, pago por confirmar, opción B).
+    nonisolated static var seedPendingSettlementAlreadySettled: Bool {
+        hasArg("-uitest-seed-pending-settlement-already-settled")
+    }
+
     /// `-uitest-seed-group-sale`: con el perfil `grupos`, un grupo más, «Ventas con Ana», con una venta tuya a Ana de S/ 50
     /// ya puenteada (por cobrar) y el pago de Ana de S/ 50 por confirmar, que la cobra entera (Grupos B · card 10).
     nonisolated static var seedGroupSale: Bool { hasArg("-uitest-seed-group-sale") }
     /// La descripción de esa venta y el nombre de su grupo.
     nonisolated static let seededGroupSaleName = "Venta de bici"
     nonisolated static let seededSaleGroupName = "Ventas con Ana"
+
+    /// `-uitest-seed-group-cross-debts`: con el perfil `grupos`, dos grupos más (mejoras necesarias 2.3 · lote 06).
+    /// «Piso compartido», con «Menos pagos» apagado: debes S/ 40 a Ana y Beto te debe S/ 30 (pagó 10 de 40), y tu nombre
+    /// es «Lucía», no «Tú», para ver dónde la app lo cambia. Y «Grupo sin gastos», recién creado y sin nada apuntado.
+    nonisolated static var seedGroupCrossDebts: Bool { hasArg("-uitest-seed-group-cross-debts") }
+    nonisolated static let seededCrossDebtsGroupName = "Piso compartido"
+    /// `-uitest-seed-group-cross-debts-simplified`: con la semilla de arriba, «Piso compartido» con «Menos pagos»
+    /// ENCENDIDO (lote chico de 2.3, decisión 36): juntadas quedan Beto → Ana S/ 70 y tú → Ana S/ 10, distintas de las de
+    /// cada par (tú → Ana 40, Beto → Ana 40, Beto → tú 30), así que Saldos enseña la línea al pie.
+    nonisolated static var seedGroupCrossDebtsSimplified: Bool { hasArg("-uitest-seed-group-cross-debts-simplified") }
+    nonisolated static let seededEmptyGroupName = "Grupo sin gastos"
 
     /// `-uitest-scheduled-due-today`: añade al seed UN pago planificado «una sola vez» que vence
     /// HOY (`DevSeedScheduledPayments.dueTodayName`). Los 8 del fixture base se reparten por el
@@ -1226,6 +1423,13 @@ final class UITestHooks {
     /// Es ADITIVO y apagado por defecto a propósito: el pago que vence hoy encabeza la lista, y
     /// `ScheduledPaymentSkipUITests` opera sobre el `firstMatch` de las filas.
     nonisolated static var scheduledDueToday: Bool { hasArg("-uitest-scheduled-due-today") }
+
+    /// `-uitest-process-due-scheduled`: tras la siembra, procesa los pagos planificados vencidos como el arranque real
+    /// (paso 4 de `AppBootstrapper.bootstrap`, que bajo `-uitest` no corre) y deja su borrador en la Bandeja. Con
+    /// `-uitest-scheduled-due-today`, el de «Recibo vence hoy». Aparte de ese seam a propósito: Estadísticas cuenta el pago
+    /// que vence hoy como «por pagar», y procesarlo siempre lo retiraría (lote P1, ticket
+    /// `scheduled-due-draft-cannot-be-reached-in-uitest`).
+    nonisolated static var processDueScheduled: Bool { hasArg("-uitest-process-due-scheduled") }
 
     /// `-uitest-scheduled-seed-day <N>`: siembra los pagos planificados como si hoy fuera el día `N` del mes
     /// EN CURSO (recortado a su longitud: `31` es siempre el último día). Solo mueve el «hoy» de
@@ -1283,7 +1487,8 @@ final class UITestHooks {
     }
 
     /// Valor de `-uitest-transactions-saved <n>`: los registros que la persona ya lleva guardados
-    /// (`transactionsSavedCount`). Con 3 o más, guardar cierra el formulario con el aviso breve (UX 2.2 · L2-5).
+    /// (`transactionsSavedCount`). Alimenta el respaldo del permiso de notificaciones y los hitos; desde el 2026-11-23 ya no
+    /// decide qué se ve al guardar (la pantalla de éxito sale siempre).
     nonisolated static var transactionsSavedCount: Int? {
         #if DEBUG
         guard isActive else { return nil }
@@ -1437,12 +1642,41 @@ final class UITestHooks {
         #endif
     }
 
+    /// `-uitest-records-load-fails`: la lectura de los movimientos de Registros y Estadísticas falla siempre
+    /// (`DetailContainerViewModel.loadData`). Finge el ENTORNO —un almacén que no se deja leer, que el simulador no
+    /// reproduce—; qué enseña la lista con eso lo decide `RecordsListStateLogic`, sin seam (decisión 78 de 2.3).
+    nonisolated static var recordsLoadFails: Bool {
+        #if DEBUG
+        return isActive && ProcessInfo.processInfo.arguments.contains("-uitest-records-load-fails")
+        #else
+        return false
+        #endif
+    }
+
+    /// El error que lanza la lectura fingida de `recordsLoadFails`.
+    struct SimulatedLoadFailure: Error {}
+
     /// `-uitest-skeleton-fade-seconds <N>`: alarga el fundido del esqueleto a los datos (card C1). A 0,25 s un XCUITest
     /// no llega a mirar el árbol de accesibilidad mientras dura; alargado, puede contar las copias de un botón a mitad del
     /// fundido. Solo cambia CUÁNTO dura, no qué decide nadie.
     nonisolated static var skeletonFadeSeconds: Double? {
         #if DEBUG
         guard isActive, let raw = parseValue(after: "-uitest-skeleton-fade-seconds", from: ProcessInfo.processInfo.arguments),
+              let seconds = Double(raw), seconds > 0
+        else { return nil }
+        return seconds
+        #else
+        return nil
+        #endif
+    }
+
+    /// `-uitest-stats-calculation-delay-seconds <N>`: alarga la espera antes de la pasada de Estadísticas (G1 de la
+    /// decisión 28). Con los datos de un XCUITest la pasada dura décimas y el esqueleto no llega a verse; alargada, el
+    /// test puede comprobar que la pestaña respondió al toque antes de tener cifras. Solo cambia CUÁNTO se espera.
+    nonisolated static var statisticsCalculationDelaySeconds: Double? {
+        #if DEBUG
+        guard isActive,
+              let raw = parseValue(after: "-uitest-stats-calculation-delay-seconds", from: ProcessInfo.processInfo.arguments),
               let seconds = Double(raw), seconds > 0
         else { return nil }
         return seconds

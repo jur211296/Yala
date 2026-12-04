@@ -1,0 +1,74 @@
+/*
+  CuentaSolaAlLeer.strings
+  Yala
+
+  La cuenta se elige sola al leer una captura (parte 1, 2026-11-20): chip con estrella, línea de «por qué», selector
+  con «Coinciden con…», ayuda del número de cuenta y el paso de la tarjeta de Apple Pay. Tabla propia, leída con el
+  idioma de la app (`L10n.CuentaSolaAlLeer`). Los dos `applePay.param.card*` los lee la acción de Atajos.
+*/
+
+"cuentaSola.chip.chosen" = "✦ %@";
+"cuentaSola.chip.suggested" = "%@ · suggerito";
+"cuentaSola.chip.choose" = "Scegli conto";
+"cuentaSola.chip.chooseMatching" = "Scegli conto · %d corrispondono";
+"cuentaSola.why.image" = "Ho scelto %@ perché lo dice l’immagine. Tocca il conto per cambiarlo.";
+"cuentaSola.why.last4" = "Ho scelto %1$@: termina con %2$@, come il suo numero di conto.";
+"cuentaSola.why.suggested" = "Suggerito da Yala IA. Controlla che sia %@ prima di salvare.";
+"cuentaSola.a11y.chosen" = "Conto: %@, scelto in base al nome nell’immagine. Tocca per cambiarlo.";
+"cuentaSola.a11y.chosenLast4" = "Conto: %1$@, scelto perché termina con %2$@. Tocca per cambiarlo.";
+"cuentaSola.a11y.suggested" = "Conto: %@, suggerito da Yala IA. Tocca per cambiarlo.";
+"cuentaSola.a11y.chooseMatching" = "Scegli conto. %d conti corrispondono a quanto dice l’immagine.";
+"cuentaSola.selector.matches" = "Corrispondono a «%@»";
+"cuentaSola.selector.matchesNoWords" = "Corrispondono a quanto dice l’immagine";
+"cuentaSola.selector.conflict" = "L’immagine e Yala IA non coincidono";
+"cuentaSola.selector.others" = "Altri conti";
+"cuentaSola.selector.reasonImage" = "Lo dice l’immagine";
+"cuentaSola.selector.reasonAI" = "Suggerito da Yala IA";
+"cuentaSola.account.numberHelp" = "Con le ultime 4 cifre riconosco la tua carta anche negli screenshot e negli avvisi.";
+"cuentaSola.applePay.cardStep.title" = "Collega la carta (facoltativo)";
+"cuentaSola.applePay.cardStep.detail" = "Nell’azione di Yala tocca «Mostra altro» e in «Carta» scegli la variabile Carta. Così so con quale conto hai pagato, anche offline.";
+"cuentaSola.applePay.updateShortcut" = "Aggiorna la tua abbreviazione perché sappia con quale carta hai pagato.";
+"cuentaSola.applePay.param.card" = "Carta";
+"cuentaSola.applePay.param.card.description" = "La carta con cui hai pagato";
+
+/* Parte 2 (2026-11-21): reglas de captura, «Recordar» y el permiso que se vuelve a pedir. */
+"cuentaSola.why.rule" = "Ho scelto %1$@ per la tua regola «%2$@».";
+"cuentaSola.a11y.chosenRule" = "Conto: %1$@, scelto dalla tua regola «%2$@». Tocca per cambiarlo.";
+"cuentaSola.selector.rulesConflict" = "Due regole indicano conti diversi";
+"cuentaSola.selector.reasonRule" = "La tua regola «%@»";
+"cuentaSola.remember.offer" = "Ogni volta che c’è scritto «%@»?";
+"cuentaSola.remember.action" = "Ricorda";
+"cuentaSola.remember.dismiss" = "Non ricordare";
+"cuentaSola.remember.done" = "Fatto. Quando c’è scritto «%1$@», andrà su %2$@.";
+"cuentaSola.rules.section" = "Regole di acquisizione";
+"cuentaSola.rules.add" = "Aggiungi regola";
+"cuentaSola.rules.footer" = "Quando leggo un pagamento che rispetta una di queste regole, lo metto su questo conto. Le regole si applicano sul tuo telefono, e Yala IA le legge anche per scegliere meglio.";
+"cuentaSola.rules.row.applePay" = "Pagato con Apple Pay con «%@»";
+"cuentaSola.rules.row.text" = "Il testo dice «%@»";
+"cuentaSola.rules.row.textTogether" = "Il testo dice «%@», insieme";
+"cuentaSola.rules.row.merchant" = "L’esercente è «%@»";
+"cuentaSola.editor.newTitle" = "Nuova regola";
+"cuentaSola.editor.editTitle" = "Modifica regola";
+"cuentaSola.editor.when" = "Quando";
+"cuentaSola.editor.kind.applePay" = "Pagato con Apple Pay";
+"cuentaSola.editor.kind.text" = "Il testo dice";
+"cuentaSola.editor.kind.merchant" = "L’esercente è";
+"cuentaSola.editor.placeholder.applePay" = "Nome della carta in Wallet";
+"cuentaSola.editor.placeholder.text" = "Parole, per esempio zip";
+"cuentaSola.editor.placeholder.merchant" = "Nome dell’esercente";
+"cuentaSola.editor.words" = "Parole";
+"cuentaSola.editor.mode.allWords" = "Tutte, in qualsiasi ordine";
+"cuentaSola.editor.mode.together" = "Insieme, così come sono";
+"cuentaSola.editor.goesTo" = "Va su";
+"cuentaSola.editor.preview" = "Esempio";
+"cuentaSola.editor.preview.applePay" = "Un pagamento Apple Pay con «%1$@» andrà su %2$@.";
+"cuentaSola.editor.preview.text" = "Una schermata che dice «%1$@» andrà su %2$@.";
+"cuentaSola.editor.preview.merchant" = "Un pagamento da «%1$@» andrà su %2$@.";
+"cuentaSola.editor.preview.empty" = "Scrivi la condizione e ti mostro un esempio.";
+"cuentaSola.editor.applePayHint" = "Funziona se il tuo comando rapido di Apple Pay passa la carta.";
+"cuentaSola.editor.save" = "Salva";
+"cuentaSola.editor.delete" = "Elimina regola";
+"cuentaSola.duplicate.title" = "Hai già questa regola";
+"cuentaSola.duplicate.message" = "Hai già questa regola per %1$@. La sposto su %2$@?";
+"cuentaSola.duplicate.move" = "Spostala";
+"cuentaSola.consent.notNow" = "Non ora";

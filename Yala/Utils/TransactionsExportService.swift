@@ -444,6 +444,11 @@ struct TransactionsExportService {
         dateFormatter.calendar = Calendar(identifier: .gregorian)
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         dateFormatter.dateFormat = "yyyy-MM-dd"
+        // La hora, en la misma zona que la fecha (la del teléfono): el import la vuelve a leer en la suya (H18).
+        let timeFormatter = DateFormatter()
+        timeFormatter.calendar = Calendar(identifier: .gregorian)
+        timeFormatter.locale = Locale(identifier: "en_US_POSIX")
+        timeFormatter.dateFormat = "HH:mm:ss"
 
         // Formatter para montos con punto decimal y 2 decimales.
         let amountFormatter = NumberFormatter()
@@ -480,7 +485,7 @@ struct TransactionsExportService {
                     value = transaction.account.flatMap { cardNames[$0.shortcutID] } ?? ""
 
                 case .category:
-                    value = transaction.category?.name ?? ""
+                    value = Self.categoryName(for: transaction)
 
                 case .subcategory:
                     value = transaction.subcategory?.name ?? ""
@@ -504,6 +509,23 @@ struct TransactionsExportService {
 
                 case .splitPortion:
                     value = Self.splitPortionDescription(for: transaction)
+
+                case .time:
+                    value = timeFormatter.string(from: transaction.date)
+
+                case .exchangeRate:
+                    let cells = Self.exchangeRateCells(for: transaction)
+                    rowValues.append(csvEscaped(cells.rate))
+                    value = cells.currency
+
+                case .need:
+                    value = ImportRecordFieldsLogic.exportNeedCode(override: transaction.needOverride)
+
+                case .kind:
+                    value = Self.kindCode(for: transaction)
+
+                case .transferID:
+                    value = Self.transferIDCode(for: transaction)
                 }
 
                 rowValues.append(csvEscaped(value))
@@ -611,6 +633,11 @@ struct TransactionsExportService {
         dateFormatter.calendar = Calendar(identifier: .gregorian)
         dateFormatter.locale = Locale(identifier: "en_US_POSIX")
         dateFormatter.dateFormat = "yyyy-MM-dd"
+        // La hora, en la misma zona que la fecha (la del teléfono): el import la vuelve a leer en la suya (H18).
+        let timeFormatter = DateFormatter()
+        timeFormatter.calendar = Calendar(identifier: .gregorian)
+        timeFormatter.locale = Locale(identifier: "en_US_POSIX")
+        timeFormatter.dateFormat = "HH:mm:ss"
 
         let amountFormatter = NumberFormatter()
         amountFormatter.locale = Locale(identifier: "en_US_POSIX")
@@ -640,7 +667,7 @@ struct TransactionsExportService {
                 case .card:
                     value = transaction.account.flatMap { cardNames[$0.shortcutID] } ?? ""
                 case .category:
-                    value = transaction.category?.name ?? ""
+                    value = categoryName(for: transaction)
                 case .subcategory:
                     value = transaction.subcategory?.name ?? ""
                 case .tags:
@@ -661,6 +688,21 @@ struct TransactionsExportService {
 
                 case .splitPortion:
                     value = splitPortionDescription(for: transaction)
+
+                case .time:
+                    value = timeFormatter.string(from: transaction.date)
+
+                case .exchangeRate:
+                    let cells = exchangeRateCells(for: transaction)
+                    rowValues.append(cells.rate)
+                    value = cells.currency
+
+                case .need:
+                    value = ImportRecordFieldsLogic.exportNeedCode(override: transaction.needOverride)
+                case .kind:
+                    value = kindCode(for: transaction)
+                case .transferID:
+                    value = transferIDCode(for: transaction)
                 }
 
                 rowValues.append(value)
@@ -670,6 +712,27 @@ struct TransactionsExportService {
         }
 
         return (headers, rows)
+    }
+
+    /// La categoría de la fila. El saldo inicial y los ajustes nacen solo con subcategoría
+    /// (`InitialBalanceService`): se escribe la de su subcategoría, o la fila salía con la categoría vacía y no volvía a
+    /// entrar (H8, 2026-11-23).
+    static func categoryName(for transaction: TransactionItem) -> String {
+        transaction.category?.name ?? transaction.subcategory?.category?.name ?? ""
+    }
+
+    /// Qué es la fila, para la columna `kind` (H8).
+    static func kindCode(for transaction: TransactionItem) -> String {
+        ImportRecordFieldsLogic.exportKind(
+            balanceAdjustmentType: transaction.balanceAdjustmentType,
+            isIncome: TransactionClassificationLogic.isIncome(transaction)
+        ).rawValue
+    }
+
+    /// La pareja de una transferencia, para la columna `transfer_id` (H8).
+    static func transferIDCode(for transaction: TransactionItem) -> String {
+        ImportRecordFieldsLogic.exportTransferID(
+            balanceAdjustmentType: transaction.balanceAdjustmentType, transferPairID: transaction.transferPairID)
     }
 
     /// Escribe un archivo XLSX temporal usando XLSXWriter.
@@ -689,6 +752,27 @@ struct TransactionsExportService {
         )
 
         return fileURL
+    }
+
+    // MARK: - Tasa de cambio (H18)
+
+    /// La tasa del registro y la moneda a la que es, o dos celdas vacías. Solo si el registro está en otra moneda que la
+    /// preferida con la que se convirtió y la tasa NO es provisional: una tasa aproximada que se reimporta como fija se
+    /// quedaría aproximada para siempre. Sin separador de miles y con hasta 15 cifras significativas, sin notación
+    /// científica («0.000063»), para que la ida y vuelta devuelva el mismo importe convertido.
+    static func exchangeRateCells(for transaction: TransactionItem) -> (rate: String, currency: String) {
+        let currency = normalizeCurrencyCode(transaction.currencyCode)
+        let target = normalizeCurrencyCode(transaction.preferredCurrencyCode)
+        let rate = abs(transaction.exchangeRate)
+        guard currency != target, !transaction.isExchangeRateProvisional, rate.isFinite, rate > 0 else { return ("", "") }
+        let formatter = NumberFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = false
+        formatter.usesSignificantDigits = true
+        formatter.maximumSignificantDigits = 15
+        guard let text = formatter.string(from: NSNumber(value: rate)) else { return ("", "") }
+        return (text, target)
     }
 
     // MARK: - Split Portion Description

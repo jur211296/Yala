@@ -261,6 +261,40 @@ nonisolated enum StorageModePersistence {
     static func armNeutralMount(_ defaults: UserDefaults = .standard) {
         defaults.set(true, forKey: neutralMountArmedKey)
         defaults.removeObject(forKey: icloudCorpusWipeOwnsNeutralMountKey)
+        defaults.removeObject(forKey: freshInstallOwnsNeutralMountKey)
+    }
+
+    /// «El neutro durable lo armó el PRIMER arranque de una instalación nueva» (card zlbn, decisión de Jürgen del
+    /// 2026-10-26: el montaje neutro dura hasta que se elija, no un arranque). Solo existe con el neutro puesto.
+    static let freshInstallOwnsNeutralMountKey = "cloudSync.freshInstallOwnsNeutralMount"
+
+    /// **El primer arranque de una instalación nueva arma el neutro durable, y es su dueño hasta que la persona termine
+    /// de entrar.** `isFreshInstallForNeutralMount` exige que no exista el archivo del store, y el propio montaje neutro lo
+    /// crea: sin esta marca, quien cerraba Yala en la bienvenida antes de elegir montaba en el arranque siguiente el espejo
+    /// de iCloud y le bajaban sus datos privados sin haber elegido «privado». La marca caduca con el chooser igual que las
+    /// otras (`shouldMountNeutralDurable`), así que el relanzamiento de un destino que pide el espejo no gira.
+    ///
+    /// Pura sobre `defaults` e idempotente. La llama `SwiftDataConfiguration.personalConfiguration`, que es una propiedad
+    /// calculada: corre antes del montaje y también en cada lectura posterior del proceso (sondas, el swap). Cualquier
+    /// lectura decide lo mismo que decidiría el arranque siguiente, así que no cambia ningún montaje vivo:
+    ///  - **instalación nueva** → arma, solo si nadie lo armó antes (un cierre de sesión o el borrado del corpus son sus
+    ///    dueños y su marca no se toca);
+    ///  - **onboarding hecho** → retira el SUYO: la persona ya eligió y entró, y un neutro superviviente decidiría el montaje
+    ///    del día en que algo vuelva a poner `hasShownWelcomeChooser = false` (seis sitios lo hacen). El de otro dueño no.
+    static func settleFreshInstallNeutralMount(
+        freshInstall: Bool,
+        hasCompletedOnboarding: Bool,
+        _ defaults: UserDefaults = .standard
+    ) {
+        if freshInstall {
+            guard !defaults.bool(forKey: neutralMountArmedKey) else { return }
+            defaults.set(true, forKey: neutralMountArmedKey)
+            defaults.set(true, forKey: freshInstallOwnsNeutralMountKey)
+            return
+        }
+        guard hasCompletedOnboarding, defaults.bool(forKey: freshInstallOwnsNeutralMountKey) else { return }
+        defaults.removeObject(forKey: neutralMountArmedKey)
+        defaults.removeObject(forKey: freshInstallOwnsNeutralMountKey)
     }
 
     /// El neutro durable de una instalación nueva que entra por un enlace de invitación
@@ -280,6 +314,7 @@ nonisolated enum StorageModePersistence {
     static func retireNeutralMountOnChoice(_ defaults: UserDefaults = .standard) {
         guard !defaults.bool(forKey: icloudCorpusWipeOwnsNeutralMountKey) else { return }
         defaults.removeObject(forKey: neutralMountArmedKey)
+        defaults.removeObject(forKey: freshInstallOwnsNeutralMountKey)
     }
 
     static func isNeutralMountArmed(_ defaults: UserDefaults = .standard) -> Bool {
@@ -288,6 +323,7 @@ nonisolated enum StorageModePersistence {
 
     static func clearNeutralMountArm(_ defaults: UserDefaults = .standard) {
         defaults.removeObject(forKey: neutralMountArmedKey)
+        defaults.removeObject(forKey: freshInstallOwnsNeutralMountKey)
     }
 
     /// **El NEUTRO DURABLE de una sesión SOLO-GRUPOS** (paso 5 del rediseño de sesiones, ADR 2026-09-09
@@ -453,6 +489,18 @@ nonisolated enum StorageModePersistence {
 
     static func isICloudCorpusWipeZoneDone(_ defaults: UserDefaults = .standard) -> Bool {
         defaults.bool(forKey: icloudCorpusWipeZoneDoneKey)
+    }
+
+    /// «Hay un borrado que ya se llevó la zona y aún no las filas»: lo que lee la tabla de mounts para no adjuntar el
+    /// espejo entre las dos mitades (`SwiftDataConfiguration.shouldMountNeutralForCorpusWipeCrossingTheZone`, ticket
+    /// `late-icloud-wipe-can-re-export-between-its-two-halves`). Dos formas: armado con la zona hecha (un kill entre las
+    /// mitades), o «a medias» (la zona se fue, lo del teléfono no, y la persona aún no ha decidido). La segunda entró por
+    /// la review adversarial del 2026-11-06: una reanudación parada en los cambios de grupos pasa a «a medias» sin
+    /// preguntar, y con el espejo puesto el arranque siguiente re-exportaba igual. La marca de la zona sola no cuenta:
+    /// solo vive con el arm, y un mount es el sitio donde una marca huérfana cuesta más.
+    static func hasICloudCorpusWipeCrossedTheZone(_ defaults: UserDefaults = .standard) -> Bool {
+        (isICloudCorpusWipeArmed(defaults) && isICloudCorpusWipeZoneDone(defaults))
+            || isICloudCorpusWipeLeftHalfway(defaults)
     }
 
     /// **«El borrado quedó a medias y la persona tiene que decidir».** La zona de iCloud ya se borró, lo del teléfono no,
@@ -837,5 +885,15 @@ nonisolated enum CloudSyncFlags {
     /// MODO-NUBE-SPIKES-I0 §S2 (matiz: verificado single-device + análisis de código). El corte de
     /// `purgeHistoryOnce` sigue siendo conservador (`deleteHistorySafeCut`: nunca por delante de la
     /// fila outbox sin-2xx más vieja). `var` solo para tests (`defer { restore }`).
-    static var historyPurgeEnabled = true
+    ///
+    /// **`false` desde el 2026-11-17 (ticket `reverse-on-the-iphone-left-the-local-store-empty`), y el S2 de arriba no
+    /// lo contradice: midió otra cosa.** El spike purgó con el espejo de iCloud ENCENDIDO, justo después de que leyera
+    /// todo. En modo nube el espejo está APAGADO durante días, y la purga se lleva lo que nunca leyó. Medido en el iPhone
+    /// 14: el espejo guardaba la transacción 825 y el store solo conservaba la 834; al remontarlo en la vuelta a iCloud
+    /// su exportación falló con 134301 (historial caducado) y su «reset» borró las 8.842 filas del store. La vuelta se
+    /// apoya en que el espejo repita al remontar lo que pasó en la nube (I11-2), y eso exige el historial entero desde su
+    /// posición. Precio: el historial crece en modo nube como ya crece en modo iCloud. Los teléfonos que ya purgaron no
+    /// ven la vuelta (`ReverseEligibility.mirrorHistoryExpired`). **No lo vuelvas a encender sin una purga que respete la
+    /// posición del espejo** (`MirrorHistoryProbe` sabe leerla).
+    static var historyPurgeEnabled = false
 }

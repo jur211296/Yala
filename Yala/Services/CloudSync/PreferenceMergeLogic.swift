@@ -58,6 +58,9 @@ nonisolated enum PrefSideSignal {
     case weekday
     /// Cambió `appLanguageOverride` → post `.languageDidChange` (re-render de UI en caliente).
     case language
+    /// Cambió lo apagado en «Considerar a futuro» del flujo de caja → `dataVersion` (Panel, flujo de caja, Tendencias y
+    /// widget recalculan con la cifra nueva).
+    case cashFlowPlan
 }
 
 // MARK: - PrefSyncKey (SSOT de la taxonomía)
@@ -65,7 +68,11 @@ nonisolated enum PrefSideSignal {
 /// Las keys sincronizadas cross-device (SSOT único: el service itera `allCases`). `rawValue` = la key
 /// EXACTA de UserDefaults / iKV / backend (no renombrar: rompería la persistencia y el matching).
 ///
-/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **36**
+/// El orden de los cases NO importa para el merge (cada key es independiente). El conteo actual es **41**
+/// (+1 el 2026-11-05: `timeZoneIdentifier`, la zona del teléfono para el conector de Claude; +1 el 2026-11-16:
+/// `panelMoneyAccountOverrides`, qué cuentas suman en «Tu dinero hoy»; +1 el 2026-11-16: `accountCardDesigns`, el diseño
+/// de la tarjeta de cada cuenta; +1 el 2026-11-18: `userProfileStyle`, la personalización del perfil; +1 el 2026-11-19:
+/// `cashFlowFutureExcludedFixed`, lo apagado en «Considerar a futuro» del flujo de caja)
 /// (34 hasta I13; I14 P5 añadió `cloudConsentAcceptedAt` + `cloudConsentTextVersion`; C1 SACÓ las dos del
 /// consent de Grupos — ver el bloque de abajo; y el barrido del 2026-09-13 se llevó las dos del modelo
 /// viejo de sesiones, que describían el dispositivo y no a la persona).
@@ -83,6 +90,10 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case insightsTone
     case insightsFocus
     case financialMindset
+    // La zona IANA del teléfono (2026-11-05). La escribe la app sola (`reportDeviceTimeZoneIfNeeded`), no el
+    // usuario; la lee el conector de Claude para saber qué día es hoy (`mcp/src/toolCore.ts`, `zoneOf`). Con dos
+    // teléfonos en zonas distintas gana el último que vuelve a primer plano (LWW normal de las prefs).
+    case timeZoneIdentifier
     // Merge especial: App Group suite + remove-on-empty + languageDidChange
     case appLanguageOverride
     // Strings del Panel donde "" es válido (8)
@@ -94,6 +105,19 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
     case panelPlanificacionHidden
     case panelSectionsHidden
     case panelSectionsOrder
+    // Qué cuentas suman en «Tu dinero hoy» del hero del Panel (2026-11-16): solo las que la persona cambió respecto al
+    // valor de su tipo, «shortcutID:1|0» separadas por coma (`PanelMoneyScopeLogic`). "" es válido: nada cambiado.
+    case panelMoneyAccountOverrides
+    // El diseño de la tarjeta de cada cuenta del carrusel «Tus finanzas» (2026-11-16): JSON compacto por `shortcutID` con
+    // solo las cuentas cambiadas (`CardDesignLogic`). "" es válido: todas con su diseño por defecto.
+    case accountCardDesigns
+    // La personalización del perfil (2026-11-18): avatar con símbolo, emoji o iniciales, su color y el fondo de la tarjeta,
+    // JSON corto (`ProfileStyleLogic`). El símbolo sigue en `userProfileIcon`. "" es válido: el perfil de siempre, y volver
+    // a él tiene que viajar.
+    case userProfileStyle
+    // Lo apagado en «Considerar a futuro» del flujo de caja (2026-11-19): lista JSON de claves estables de fijos
+    // (`FlujoFijosAFuturo`). "" es válido: todo encendido, y volver a encenderlo todo tiene que viajar.
+    case cashFlowFutureExcludedFixed
     // Bools por presencia (10)
     case budgetAlertsEnabled
     case expensesOnlyMode
@@ -129,14 +153,15 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         switch self {
         case .defaultCurrencyCode, .userName, .defaultPeriod, .secondaryCurrencies,
              .userProfileIcon, .currencyDisplayFormat, .voiceLanguage, .autoFocusField,
-             .accountsSortOrderNames, .insightsTone, .insightsFocus, .financialMindset:
+             .accountsSortOrderNames, .insightsTone, .insightsFocus, .financialMindset, .timeZoneIdentifier:
             return .stringGuardNonEmpty
         case .appLanguageOverride:
             return .appLanguageOverride
         case .panelTendenciasOrder, .panelTendenciasHidden,
              .panelDistribucionOrder, .panelDistribucionHidden,
              .panelPlanificacionOrder, .panelPlanificacionHidden,
-             .panelSectionsHidden, .panelSectionsOrder:
+             .panelSectionsHidden, .panelSectionsOrder, .panelMoneyAccountOverrides, .accountCardDesigns,
+             .userProfileStyle, .cashFlowFutureExcludedFixed:
             return .panelPresenceEmptyValid
         case .budgetAlertsEnabled, .expensesOnlyMode, .colorfulIcons, .showVariations,
              .panelAccountsCollapsed, .includeGroupTransactionsInFeed, .includeGroupsInPanelTotal,
@@ -167,6 +192,7 @@ nonisolated enum PrefSyncKey: String, CaseIterable {
         case .currencyDisplayFormat, .decimalPlaces: return .formatting
         case .firstWeekday: return .weekday
         case .appLanguageOverride: return .language
+        case .cashFlowFutureExcludedFixed: return .cashFlowPlan
         default: return nil
         }
     }
@@ -242,5 +268,27 @@ nonisolated enum PreferenceMergeLogic {
             }
             return .skip
         }
+    }
+}
+
+// MARK: - Zona horaria del teléfono
+
+/// Cuándo sube la app la zona del teléfono (`PrefSyncKey.timeZoneIdentifier`). Puro, para testear sin UserDefaults.
+///
+/// Se sube si la guardada no es la del teléfono (cambió de zona, o llegó la de otro teléfono: el que está en uso la
+/// recupera), o si todavía no se subió a ESTE destino (`owner`: la cuenta de la nube o el iCloud KV). Lo segundo cubre
+/// el arranque en que la sesión de la nube aún no estaba lista y el encolado no se hizo.
+nonisolated enum DeviceTimeZoneReport {
+    /// UserDefaults: a qué destino y con qué zona se subió por última vez (`marker`).
+    static let markerKey = "timeZoneIdentifierReportedTo"
+
+    static func marker(owner: String, identifier: String) -> String { "\(owner)|\(identifier)" }
+
+    /// La zona a subir, o `nil` si no hay que subir nada.
+    static func valueToReport(current: String, stored: String?, lastReport: String?, owner: String) -> String? {
+        guard !current.isEmpty else { return nil }
+        if stored != current { return current }
+        if lastReport != marker(owner: owner, identifier: current) { return current }
+        return nil
     }
 }

@@ -34,7 +34,7 @@ struct GroupChannelRoutingTests {
         return dir
     }
 
-    private func cleanup(_ dir: URL) { try? FileManager.default.removeItem(at: dir) }
+    private func cleanup(_ dir: URL) { discardTestStoreDirectory(dir) }
 
     private func makeContext(_ dir: URL) throws -> ModelContext {
         let personalCfg = ModelConfiguration(
@@ -242,8 +242,9 @@ struct GroupChannelRoutingTests {
 
     // MARK: - Lote 19 · Rechazar va al servidor
 
-    /// Grupo del canal backend + flag ON → `rejectMember` va SERVER-FIRST por `remove_member` (que deja `rejected`
-    /// a un pendiente) y luego marca `.rejected` en local. Hasta el lote 19 lanzaba `backendActionUnavailable`.
+    /// Grupo del canal backend + flag ON → `rejectMember` va SERVER-FIRST por `reject_member` (g23: deja `rejected`
+    /// solo a un pendiente; hasta el lote «Cuenta y gateway 2.3», `remove_member`) y luego marca `.rejected` en local.
+    /// Hasta el lote 19 lanzaba `backendActionUnavailable`.
     @Test func rejectMember_backendGroup_flagOn_callsRemoveRPC_thenRejectsLocally() async throws {
         let dir = freshDir(); defer { cleanup(dir) }
         let context = try makeContext(dir)
@@ -272,7 +273,7 @@ struct GroupChannelRoutingTests {
         try await GroupService.shared.rejectMember(member, in: group)
 
         #expect(s.callCount == 1)
-        #expect(s.lastRequest?.url?.lastPathComponent == "remove_member")
+        #expect(s.lastRequest?.url?.lastPathComponent == "reject_member")
         #expect(member.memberStatus == .rejected)
         let body = try #require(s.lastRequest?.httpBody)
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
@@ -375,7 +376,7 @@ struct GroupChannelRoutingTests {
         #expect(pending.memberStatus == .pendingApproval)
     }
 
-    /// Si el servidor ya lo tenía como miembro (lo aprobaron en otro sitio), `remove_member` lo deja `removed`: en local
+    /// Si el servidor contesta otra cosa que `rejected` (con `remove_member` era el `removed` de un aprobado en otro sitio): en local
     /// no se apunta un `rejected` que nunca ocurrió, ni se adelanta el `removed`: lo trae el pull. Contrato de 2.1
     /// (card 840m), que el merge de 2.1 en 2.2 (2026-10-20) mantiene sobre el `.removed` local del lote 19.
     @Test func rejectMember_backendGroup_serverSaysRemoved_localWaitsForThePull() async throws {

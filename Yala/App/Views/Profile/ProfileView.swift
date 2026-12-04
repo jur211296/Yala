@@ -24,8 +24,8 @@ struct ProfileView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-    @ScaledMetric(relativeTo: .largeTitle) private var avatarIconSize: CGFloat = 40 // A11Y-DT: @ScaledMetric
 
     @State private var viewModel = ProfileViewModel()
 
@@ -51,6 +51,8 @@ struct ProfileView: View {
     @State private var showImportResult: Bool = false
     /// Hay un resultado de importar esperando a que la hoja termine de cerrarse para enseñarse.
     @State private var importResultAwaitingDismiss: Bool = false
+    /// «Deshacer importación» del aviso (H12): la hoja de Importar se abre preguntando si deshacer.
+    @State private var importOpensUndo: Bool = false
 
     // Permission denied alert
 
@@ -67,15 +69,6 @@ struct ProfileView: View {
     private static var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
     }
-
-    // Coach mark: Settings tour
-    @State private var showSettingsTour = false
-    @State private var settingsTourIndex = 0
-    @State private var settingsScrollProxy: ScrollViewProxy?
-
-    // Coach mark: Pro tour (Phase 1)
-    @State private var showProTour = false
-    @State private var proTourIndex = 0
 
     #if DEBUG
     @State private var seedService = DevSeedService()
@@ -260,13 +253,13 @@ struct ProfileView: View {
             // El canal de Grupos en pausa entra por el MISMO alert que los otros dos permanentes, con el
             // mensaje que le toca (`signOutBlockedMessage`).
             //
-            // **Y hereda el agujero que estos tres ya tenían, que NO es suyo y no se cierra aquí:** el
-            // desasociar de Ajustes escribe esta misma fase con estos mismos motivos, así que su bloqueo
-            // también enciende este aviso —«No pudimos cerrar tu sesión» a quien solo pidió soltar una
-            // cuenta de grupos—, encima del aviso propio de la sección. El corte de abajo solo cubre los
-            // dos motivos EXCLUSIVOS del desasociar; los compartidos no se pueden distinguir por el
-            // motivo, porque el discriminador correcto es el GESTO y el coordinador no lo publica.
-            // Ticket: `signout-alert-fires-on-detach-blocks-it-did-not-cause`.
+            // **El desasociar ya no llega aquí con estos motivos** (2026-10-02, ticket
+            // `detach-blocked-phase-is-stranded-when-the-storage-sheet-closes-mid-wait`): devuelve su bloqueo por el
+            // retorno (`.blockedBeforeWriting(reason:)`) y vuelve la fase a `.idle` en el mismo turno del main actor
+            // (`CloudSessionSignOut.releaseDetachBlock`), así que el `guard` de arriba —que re-mira la fase 0,35 s
+            // después— no ve un `.blocked` suyo. Visto en el simulador en el barrido del 2026-10-15. Hasta ese día
+            // escribía esta misma fase con los motivos compartidos, y «No pudimos cerrar tu sesión» salía encima del
+            // aviso propio de la sección (ticket `signout-alert-fires-on-detach-blocks-it-did-not-cause`).
             //
             // **El fallo pasajero de la subida de grupos entra por el MISMO alert, y no por el de
             // «un momento más»** (2026-09-14). Su título —«No pudimos cerrar tu sesión»— es exacto: el
@@ -284,12 +277,12 @@ struct ProfileView: View {
                  .syncStoppedNeedsUpdate, .syncStoppedMidMigration, .syncStoppedNeedsRelaunch, .personalUploadRetryLater,
                  .signOutSessionSurvived, .migrationInFlight, .migrationUnreadable, .personalCaptureUnfinished:
                 showSignOutBlockedAlert = true
-            // **Los dos motivos del DESASOCIAR no encienden nada aquí, y no es teoría: llegaban.**
-            // `phase` es un singleton observable y esta pantalla escucha sus cambios; la de
-            // almacenamiento se abre DESDE aquí, así que sigue montada. Sin este corte, cada bloqueo del
-            // desasociar apilaba «No pudimos cerrar tu sesión» encima del aviso propio de la sección
-            // —dos presentaciones del mismo anchor, con su carrera— y le hablaba a la persona de cerrar
-            // la sesión entera cuando solo pidió soltar una cuenta de grupos. Es justo lo que el aviso
+            // **Los motivos EXCLUSIVOS del desasociar no encienden nada aquí.** Llegaban cuando el desasociar
+            // dejaba su bloqueo en `phase`; desde el 2026-10-02 lo devuelve por el retorno y suelta la fase en el
+            // mismo turno, y este corte queda de cinturón: `phase` es un singleton observable y la pantalla de
+            // almacenamiento se abre DESDE aquí, así que esta sigue montada. Sin él, un bloqueo del desasociar
+            // apilaría «No pudimos cerrar tu sesión» encima del aviso propio de la sección y le hablaría a la
+            // persona de cerrar la sesión entera cuando solo pidió soltar una cuenta de grupos. Es justo lo que el aviso
             // propio de `GroupsAssociationSection` existe para evitar. Quien los enseña es esa sección,
             // por el veredicto de retorno, no por la fase. `.sessionNotClosed` (2026-09-26) es el tercero, y por lo mismo.
             case .bridgeUnreadable, .detachBusy, .sessionNotClosed: break
@@ -423,11 +416,15 @@ struct ProfileView: View {
     /// visita, 2026-09-13**, y su motivo era suyo: la persona estaba en un móvil prestado que tenía que
     /// devolver, así que un cierre imposible de completar la dejaba atrapada. En el móvil propio nadie
     /// espera a que devuelvas nada, y perder un gasto por no esperar no tiene justificación.
+    ///
+    /// El identificador va por aviso (`signout_blocked_ok` / `signout_pending_ok`): los dos comparten botón, y un
+    /// XCUITest tiene que poder pulsarlo sin casar por el texto localizado y sabiendo cuál de los dos salió.
     @ViewBuilder
-    private var signOutBlockedButtons: some View {
+    private func signOutBlockedButtons(identifier: String) -> some View {
         Button(L10n.Common.ok, role: .cancel) {
             CloudSessionSignOut.shared.acknowledgeBlocked()
         }
+        .accessibilityIdentifier(identifier)
     }
 
     /// Paso 9 · la hoja de «Cerrar sesión» para el camino que el coordinador va a recorrer. En las dos celdas
@@ -524,7 +521,7 @@ struct ProfileView: View {
         isGroupsOnlyShell ? viewModel.hasExportableGroups : viewModel.hasTransactions
     }
 
-    /// Hint de accesibilidad cuando "Exportar datos" está deshabilitada (D6).
+    /// Por qué "Exportar datos" está deshabilitada (D6): va en el subtítulo de la fila, a la vista (D4 de la zona 40).
     private var exportDisabledHint: String {
         isGroupsOnlyShell
             ? L10n.Accessibility.noGroupsToExport
@@ -561,10 +558,42 @@ struct ProfileView: View {
     /// exactamente `CloudAuthService.shared.hasSession` (byte-idéntico); `UITestHooks.fakeBackendSession`
     /// es inerte fuera de DEBUG (`hasArg` → false) y solo lo fuerza a `true` para QA/XCUITest del diálogo
     /// D5 en el simulador, donde no hay sign-in backend real (SIWA/Google no corren). NO crea sesión real.
+    /// «Correo del banco» (2.3): solo con los datos en la nube y sesión, y fuera de solo-grupos.
+    private var showsBankEmailRow: Bool {
+        CloudSessionRevision.shared.track()
+        return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow(
+            storageIsCloud: CloudSyncFlags.storageMode == .cloud,
+            hasSession: CloudAuthService.shared.hasSession,
+            isGroupsFocusedShell: isGroupsOnlyShell)
+    }
+
+    ///
+    /// **Desde el 2026-11-25 (bugs de cuenta nube) también con los datos en la nube y la sesión perdida**: la cuenta existe y
+    /// «Eliminar mi cuenta» no puede desaparecer (`AccountDeletionRowLogic.shouldShow(hasSession:storageIsCloud:)`). Al
+    /// confirmar sin sesión, se pide entrar antes (`confirmAccountDeletion`).
     private var deleteAccountRowHasSession: Bool {
         // Card n533 · sin esto, la sesión que entra con Ajustes abierto no sacaba «Tu cuenta de Yala» (medido).
         CloudSessionRevision.shared.track()
-        return UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession
+        return AccountDeletionRowLogic.shouldShow(
+            hasSession: UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession,
+            storageIsCloud: CloudSyncFlags.storageMode == .cloud)
+    }
+
+    /// El «Eliminar» de la alerta final y su «Reintentar». Con los datos en la nube y sin sesión, primero la puerta de
+    /// «Iniciar sesión» —la misma del aviso del Panel, que solo acepta la cuenta de este teléfono— y, con la sesión de
+    /// vuelta, el borrado de siempre. Si no se entra (cancelar, otra cuenta), no se borra nada y la fila sigue ahí.
+    private func confirmAccountDeletion() async {
+        if AccountDeletionRowLogic.needsSignInBeforeDeleting(
+            hasSession: UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession,
+            storageIsCloud: CloudSyncFlags.storageMode == .cloud) {
+            guard let controller = CloudMigrationController.shared else { return }
+            await controller.signInToResumeSync()
+            guard CloudAuthService.shared.hasSession else {
+                if controller.lastError != nil { showDeleteAccountError = true }
+                return
+            }
+        }
+        await AccountDeletionService.shared.deleteAccount(context: modelContext)
     }
 
     /// §3.3.5: la fila/pantalla "Tu cuenta de Yala" — con sesión backend viva, fuera de secundaria (M1,
@@ -628,7 +657,9 @@ struct ProfileView: View {
             } label: {
                 settingsRowContent(
                     icon: "rectangle.portrait.and.arrow.right",
-                    title: signOutRowRemovesDeviceData ? L10n.UXCS.removeDeviceDataRow : L10n.Settings.signOut,
+                    // Card «Modo iCloud: la salida se llama Cerrar sesión» (Jürgen, 13-nov): también sin cuenta de Yala, aunque
+                    // no haya una sesión de verdad. «Quitar mis datos» sonaba a borrar. La fila sigue en su tarjeta del final.
+                    title: L10n.Settings.signOut,
                     subtitle: signOutRowRemovesDeviceData ? removeDeviceDataSubtitle : nil,
                     iconColor: .red,
                     showSpinner: signOutCoordinator.phase == .working)
@@ -642,10 +673,42 @@ struct ProfileView: View {
     }
 
     /// L20-6: la tarjeta suelta del final, sin cabecera (ninguna decidida), con el mismo bloque que las secciones.
+    /// Desde el 2026-11-19 lleva también «Eliminar mi cuenta» en iCloud privado sin cuenta de Yala, debajo de
+    /// «Cerrar sesión» y separada por la línea de siempre: dos filas de la misma tarjeta, como en «Tu cuenta».
     private var removeDeviceDataSection: some View {
-        signOutRow
-            .solidCard()
-            .padding(.horizontal, DS.Spacing.lg)
+        VStack(spacing: DS.Spacing.none) {
+            signOutRow
+            if offersICloudAccountDeletion {
+                SubsectionDivider()
+                deleteICloudAccountRow
+            }
+        }
+        .solidCard()
+        .padding(.horizontal, DS.Spacing.lg)
+    }
+
+    /// Card «iCloud privado no tiene “Eliminar mi cuenta”» (Jürgen, 2026-11-19): la cuenta de iCloud privado lo tiene, igual
+    /// que las otras. Con cuenta de Yala la fila sigue dentro de «Tu cuenta de Yala»; aquí no hay esa pantalla.
+    private var offersICloudAccountDeletion: Bool {
+        DestructiveScopeLogic.offersICloudAccountDeletion(
+            path: signOutRowPath, hasYalaAccount: deleteAccountRowHasSession)
+    }
+
+    /// El mismo toque que «Eliminar mi cuenta» de «Tu cuenta de Yala»: la hoja de alcance, la alerta final y el servicio.
+    private var deleteICloudAccountRow: some View {
+        Button {
+            guard deletionService.phase != .working, deleteAccountScope == nil else { return }
+            deleteAccountScope = DeleteAccountScope(summary: GroupService.shared.accountDeletionGroupsSummary())
+        } label: {
+            settingsRowContent(
+                icon: "trash",
+                title: L10n.Settings.deleteAccount,
+                iconColor: .red,
+                showSpinner: deletionService.phase == .working)
+        }
+        .buttonStyle(.plain)
+        .disabled(signOutCoordinator.phase != .idle || deletionService.phase == .working)
+        .accessibilityIdentifier("profile_delete_account_icloud")
     }
 
     /// La alerta final de «Eliminar mi cuenta». Desde el 2026-10-29 es la misma en las tres celdas: también en la cuenta de
@@ -669,7 +732,9 @@ struct ProfileView: View {
     private var deleteAccountScopeOperation: DestructiveScopeLogic.Operation {
         DestructiveScopeLogic.deleteAccountOperation(
             storageMode: CloudSyncFlags.storageMode,
-            hasPrivateSession: PrivateSessionMark.hasPrivateSession())
+            hasPrivateSession: PrivateSessionMark.hasPrivateSession(),
+            hasYalaAccount: deleteAccountRowHasSession,
+            deviceHasGroupRows: CloudSessionSignOut.hasAnyGroupRows(context: modelContext))
     }
 
     private func syncDeletionUI(from phase: AccountDeletionService.Phase) {
@@ -882,7 +947,6 @@ struct ProfileView: View {
                     }
                     .scrollDisabled(false)
                     .onAppear {
-                        settingsScrollProxy = scrollProxy
                         LoadTimeMarks.ready(.settings)
                     }
                     // iPhone Duo cerrado: la lista ocupa también la columna de la barra vertical y la cabecera se centra en
@@ -911,42 +975,21 @@ struct ProfileView: View {
                     }
                 }
             }
-            .sheet(item: $activeSheet, onDismiss: {
-                // El resultado de importar sale cuando la hoja YA se fue: con un retardo fijo de 200 ms, en un iPhone
-                // real la animación de cierre duraba más y SwiftUI descartaba el aviso, así que «Importación
-                // completada» salía unas veces sí y otras no (ticket `import-completed-alert-is-sometimes-lost`).
-                if importResultAwaitingDismiss {
-                    importResultAwaitingDismiss = false
-                    showImportResult = true
-                }
-            }) { item in
-                switch item {
-                case .personalDetails:
-                    PersonalDetailsView()
-                case .importIntro:
-                    ImportIntroSheet(
-                        accounts: viewModel.accounts,
-                        categories: viewModel.categories,
-                        onImportCompleted: { result in
-                            // El aviso se pide en el `onDismiss` de esta hoja, no aquí.
-                            importResult = result
-                            importResultAwaitingDismiss = true
-                            activeSheet = nil
-                        }
-                    )
-                case .exportWizard:
-                    ExportRecordsView()
-                case .groupsExport:
-                    GroupsExportView(onFinish: { activeSheet = nil })
-                }
-            }
             .alert(
-                importResult?.isSuccess == true
-                    ? L10n.Profile.importSuccess : L10n.Profile.importError,
+                importResult?.title
+                    ?? (importResult?.isSuccess == true ? L10n.Profile.importSuccess : L10n.Profile.importError),
                 isPresented: $showImportResult,
                 presenting: importResult
-            ) { _ in
+            ) { result in
                 Button(L10n.Common.ok, role: .cancel) {}
+                // «Deshacer importación» (H12): abre Importar, que pregunta y enseña el avance.
+                if result.offersUndo {
+                    Button(L10n.ImportarLote1.undoButton) {
+                        importOpensUndo = true
+                        activeSheet = .importIntro
+                    }
+                    .accessibilityIdentifier("profile_import_result_undo")
+                }
             } message: { result in
                 Text(result.message)
             }
@@ -983,6 +1026,46 @@ struct ProfileView: View {
             }
     }
 
+    // MARK: - Hojas de Ajustes
+
+    /// Las hojas de Ajustes (datos personales, importar, exportar), colgadas del CONTENEDOR de la pila y no de su lista
+    /// raíz, como las del cierre de sesión. Colgadas de la lista, un cambio del tamaño del texto con una hoja abierta la
+    /// reconstruía desde cero sin cerrarla: Exportar volvía a «todas las cuentas» y plegaba «Más opciones» (medido el
+    /// 2026-11-05 en el simulador, iOS 27.2; ticket `export-filters-reset-when-the-text-size-changes`).
+    private func settingsSheets<Content: View>(_ content: Content) -> some View {
+        content
+            .sheet(item: $activeSheet, onDismiss: {
+                // El resultado de importar sale cuando la hoja YA se fue: con un retardo fijo de 200 ms, en un iPhone
+                // real la animación de cierre duraba más y SwiftUI descartaba el aviso, así que «Importación
+                // completada» salía unas veces sí y otras no (ticket `import-completed-alert-is-sometimes-lost`).
+                importOpensUndo = false
+                if importResultAwaitingDismiss {
+                    importResultAwaitingDismiss = false
+                    showImportResult = true
+                }
+            }) { item in
+                switch item {
+                case .personalDetails:
+                    PersonalDetailsView()
+                case .importIntro:
+                    ImportIntroSheet(
+                        accounts: viewModel.accounts,
+                        categories: viewModel.categories,
+                        startsUndo: importOpensUndo,
+                        onImportCompleted: { result in
+                            // El aviso se pide en el `onDismiss` de esta hoja, no aquí.
+                            importResult = result
+                            importResultAwaitingDismiss = true
+                            activeSheet = nil
+                        }
+                    )
+                case .exportWizard:
+                    ExportRecordsView()
+                case .groupsExport:
+                    GroupsExportView(onFinish: { activeSheet = nil })
+                }
+            }
+    }
 
     // MARK: - Presentaciones del cierre de sesión y del borrado de cuenta
 
@@ -1031,9 +1114,7 @@ struct ProfileView: View {
                 cloudLabel: scope.cloudLabel,
                 onConfirm: { pendingSignOutScope = scope },
                 // L20-8: solo las celdas sin copia lo ofrecen (lo decide `DestructiveScopeLogic.secondaryActions`).
-                onExport: { pendingLossExport = .signOut },
-                // L20-6: la fila «Quitar mis datos de este iPhone» abre su hoja con el mismo verbo.
-                removesDeviceData: DestructiveScopeLogic.signOutRemovesDeviceData(path: scope.path)))
+                onExport: { pendingLossExport = .signOut }))
         }
         // L20-8: el archivo de todo, antes de cerrar sesión sin copia o de eliminar la cuenta de la nube.
         .sheet(item: $lossExportFile, onDismiss: { returnFromLossExport() }) { file in
@@ -1116,7 +1197,9 @@ struct ProfileView: View {
         }
         // El teléfono sin App Attest (2026-09-15, decisión de Jürgen): el aviso cuenta los cambios de grupos que se
         // pierden y ofrece cerrar igualmente. «Ahora no» reconoce el bloqueo y no pierde nada. Botones literales y
-        // sin `accessibilityIdentifier`: SwiftUI no los propaga a los botones de un `.alert`. Desde el 2026-09-28 es
+        // sin `accessibilityIdentifier`. [Corregido el 2026-11-05: «SwiftUI no los propaga a los botones de un `.alert`»
+        // era falso al menos para el botón `.cancel` — `signout_blocked_ok` llega al árbol, medido con
+        // `SessionExitsPerCellUITests`; los `signout_export_*` de arriba tampoco lo cumplían.] Desde el 2026-09-28 es
         // también el de la sesión caducada y el de los cambios de otra cuenta: título y mensaje salen del motivo.
         .alert(SignOutBlockedCopy.groupsLossTitle(for: signOutGroupsLossReason), isPresented: $showSignOutAttestLossAlert) {
             Button(L10n.Groups.Errors.attestUnavailableSignOutLossButton, role: .destructive) {
@@ -1163,7 +1246,7 @@ struct ProfileView: View {
             Text(signOutRescueExportErrorMessage)
         }
         .alert(L10n.Settings.signOutBlockedTitle, isPresented: $showSignOutBlockedAlert) {
-            signOutBlockedButtons
+            signOutBlockedButtons(identifier: "signout_blocked_ok")
         } message: {
             Text(signOutBlockedMessage)
         }
@@ -1171,7 +1254,7 @@ struct ProfileView: View {
         // copy que invita a esperar, no a revisar la conexión. Solo un bool se pone a la vez
         // (rutas mutuamente excluyentes en `syncSignOutUI`).
         .alert(L10n.Settings.signOutPendingTitle, isPresented: $showSignOutPendingAlert) {
-            signOutBlockedButtons
+            signOutBlockedButtons(identifier: "signout_pending_ok")
         } message: {
             Text(L10n.Settings.signOutPendingMessage)
         }
@@ -1204,9 +1287,11 @@ struct ProfileView: View {
                 dismiss()
             }
         }) { scope in
+            let operation = deleteAccountScopeOperation
             DestructiveScopeSheet(config: .make(
-                operation: deleteAccountScopeOperation,
-                cloudLabel: .cloudAccount,  // eliminar-cuenta = SIEMPRE la cuenta de Yala (backend)
+                operation: operation,
+                // La cuenta de Yala en las celdas con cuenta; sin ella (iCloud privado), su iCloud.
+                cloudLabel: DestructiveScopeLogic.cloudLabel(for: operation, storageMode: CloudSyncFlags.storageMode),
                 hasOutstandingDebt: scope.summary.hasOutstandingDebt,
                 hasLegacyCloudKitFootprint: scope.summary.hasLegacyCloudKitFootprint,
                 onConfirm: { pendingDeleteAccountFinal = true },
@@ -1216,7 +1301,7 @@ struct ProfileView: View {
         }
         .alert(L10n.Settings.deleteAccountFinalTitle, isPresented: $showDeleteAccountFinal) {
             Button(L10n.Settings.deleteAccountFinalAction, role: .destructive) {
-                Task { await AccountDeletionService.shared.deleteAccount(context: modelContext) }
+                Task { await confirmAccountDeletion() }
             }
             Button(L10n.Common.cancel, role: .cancel) {}
         } message: {
@@ -1225,13 +1310,21 @@ struct ProfileView: View {
         }
         .alert(L10n.Settings.deleteAccountErrorTitle, isPresented: $showDeleteAccountError) {
             Button(L10n.Settings.deleteAccountRetry) {
-                Task { await AccountDeletionService.shared.deleteAccount(context: modelContext) }
+                Task { await confirmAccountDeletion() }
             }
             Button(L10n.Common.cancel, role: .cancel) {
                 AccountDeletionService.shared.acknowledgeFailure()
             }
         } message: {
-            Text(L10n.Settings.deleteAccountErrorMessage)
+            // iCloud privado (2026-11-19): si lo paró una migración a medias o unos cambios de grupos sin subir, no se tocó
+            // nada y el texto es el de ese motivo en «Cerrar sesión» (terminar la migración, o volver a entrar). El de
+            // siempre diría «intenta de nuevo en un momento».
+            if deletionService.phase == .failed(step: .iCloudPrivateBlocked),
+               let reason = deletionService.iCloudPrivateBlockReason {
+                Text(SignOutBlockedCopy.message(for: reason))
+            } else {
+                Text(L10n.Settings.deleteAccountErrorMessage)
+            }
         }
     }
 
@@ -1246,55 +1339,23 @@ struct ProfileView: View {
     /// a lado y otras mide 810 pt y la lista flota sobre el ajuste (ticket
     /// `ipad-settings-sheet-size-depends-on-where-it-opens`).
     var body: some View {
-        deleteAccountPresentations(signOutPresentations(
+        deleteAccountPresentations(signOutPresentations(settingsSheets(
             settingsContainer
                 // UX 2.2 · L16-16: «Hacerlo ahora» del cierre de un tutorial, que vive dentro de esta pila.
-                .environment(\.tutorialDoItNow, TutorialDoItNowAction { doTutorialNow($0) })))
-        .coachMarkOverlay(
-            steps: SettingsTourSteps.steps,
-            isPresented: $showSettingsTour,
-            currentIndex: $settingsTourIndex,
-            scrollProxy: settingsScrollProxy,
-            onComplete: { appPreferences.hasSeenSettingsTour = true }
-        )
-        .coachMarkOverlay(
-            steps: ProTourSteps.profileSteps,
-            isPresented: $showProTour,
-            currentIndex: $proTourIndex,
-            scrollProxy: settingsScrollProxy,
-            // «Omitir guía» salta el tour Pro ENTERO, no solo esta fase: antes avanzaba a la siguiente y el tour
-            // volvía a salir en el Panel o en Estadísticas (auditoría UX 2.2 · lote 5 · B7).
-            onSkip: { ProTourManager.shared.skipTour() },
-            onComplete: {
-                ProTourManager.shared.advancePhase()
-            }
-        )
+                .environment(\.tutorialDoItNow, TutorialDoItNowAction { doTutorialNow($0) }))))
+        // Sin tour de Ajustes ni tour Pro (opción B de Jürgen, 20-nov-2026): lo de Pro se enseña en «¡Listo! Tienes Pro».
         .task {
-            // El coach mark monta un overlay-spotlight que intercepta taps; en uitest
-            // bloquearía la navegación de Settings. Suprimido como el resto de overlays
-            // de primer uso (F1c). También en solo-grupos: varios anclajes apuntan a
-            // filas (Cuentas, Categorías…) ocultas en ese modo.
+            // Como antes, ni en uitest ni en solo grupos.
             guard !UITestHooks.isActive, !isGroupsOnlyShell else { return }
-            // Quien volvió por «Ya tengo una cuenta» con sus datos no ve el tour de principiante.
+            // Quien volvió por «Ya tengo una cuenta» con sus datos no ve los consejos de principiante.
             ReturningUserBeginnerTips.settleIfPending(context: modelContext)
-            if !appPreferences.hasSeenSettingsTour {
-                do { try await Task.sleep(for: .seconds(0.8)) } catch { return }
-                if !appPreferences.hasSeenSettingsTour {
-                    showSettingsTour = true
-                }
-            }
         }
-        .task(id: appPreferences.hasSeenSettingsTour) {
-            guard !UITestHooks.isActive, !isGroupsOnlyShell else { return }
-            guard appPreferences.hasSeenSettingsTour else { return }
-            // Re-check eligibility (covers race: subscribed before tours completed)
-            ProTourManager.shared.triggerIfEligible()
-            guard ProTourManager.shared.currentPhase == .profile else { return }
-            do { try await Task.sleep(for: .seconds(0.8)) } catch { return }
-            guard ProTourManager.shared.currentPhase == .profile,
-                  !showSettingsTour else { return }
-            showProTour = true
-        }
+        // Card ulks: un aviso de integridad del shell (vaciado remoto, cambio de Apple ID, iCloud cambiado) cierra Ajustes
+        // y sale después. Va en la raíz de la hoja, fuera de su pila: un empuje no la hace desaparecer.
+        .modifier(ClosesForShellIntegrityNotice(navigation: navigation) { dismiss() })
+        // Card p9q0 (13-nov-2026) · cerrar sesión, quitar los datos y eliminar la cuenta tienen su propia pantalla mientras
+        // trabajan, por encima de Ajustes y de sus hojas: ya no se queda la fila girando con la lista navegable.
+        .presentsSignOutProgress(removesDeviceData: exitInProgressRemovesDeviceData ?? signOutRowRemovesDeviceData)
         // Card 7e60 · cerrar sesión o borrar la cuenta en la nube cambian el almacén en caliente con esta hoja todavía
         // montada; al terminar de cerrarse, su contenido volvía a aparecer y leía el almacén soltado (Yala se cerraba).
         // Va fuera de todo lo que lee `modelContext` y dentro de `presentationSizing`, que es de la hoja.
@@ -1344,8 +1405,18 @@ struct ProfileView: View {
                 iCloudSyncSettingsView()
             case .siriShortcuts:
                 SiriShortcutsView()
+            case .bankEmail:
+                BankEmailForwardingView()
+            case .bankNotices:
+                BankNoticesView()
             case .aiPrivacy:
                 AIPrivacySettingsView()
+            case .comerciosEnComun:
+                ComerciosEnComunAjustesView()
+            case .conectaTuIA:
+                ConectaTuIAView()
+            case .recurringProposals:
+                RecurringProposalsSettingsView(presentation: .pushed)
             case .permissions:
                 PermissionsSettingsView()
             case .usageMode:
@@ -1367,6 +1438,12 @@ struct ProfileView: View {
                     // muerto el resto de la sesión, sin `onDismiss` que rescate porque nunca se
                     // presentó. Es el modo de fallo de la regla (4) de Presentaciones.
                     RouterEntryGate.shared.submit(.presentGroupsSignIn(pendingJoin: ""))
+                }, onFinishPendingICloudWipe: { notice in
+                    // Revisión 2.3, decisión 57: terminar el borrado pendiente es la hoja que ya lo hace en el arranque,
+                    // anclada en `ContentView`. Mismo molde que arriba: este sheet se cierra y el router retiene el aviso
+                    // hasta que el anchor quede libre.
+                    dismiss()
+                    RouterEntryGate.shared.submit(.presentLateICloudMirrorNotice(notice))
                 })
             case .yalaAccount:
                 // §3.3.5: mapa/explainer del enlace privado ↔ nube. Los desenlaces disparan el @State
@@ -1402,9 +1479,10 @@ struct ProfileView: View {
     private func paintsOwnBackButton(_ destination: ProfileDestination) -> Bool {
         switch destination {
         case .accounts, .categories, .tags, .themes, .personalization, .appIcon, .notifications, .budgets,
-             .subscription, .tips, .faq, .siriShortcuts, .permissions, .usageMode:
+             .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode:
             true
-        case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .storageMode,
+        case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .comerciosEnComun,
+             .storageMode, .conectaTuIA, .recurringProposals,
              .yalaAccount:
             false
         }
@@ -1412,64 +1490,32 @@ struct ProfileView: View {
 
     // MARK: - Header
 
+    /// La cabecera de Ajustes es la tarjeta de perfil (decisión de Jürgen del 18-nov: «el perfil se muestra como
+    /// tarjeta»): la misma de «Detalles personales», con el avatar, el color y el fondo elegidos, el nombre y «Yala Pro».
+    /// Tocarla abre «Detalles personales», como «Editar perfil».
     private var profileHeader: some View {
-        VStack(spacing: DS.Spacing.md) {
-            // Avatar - tappable to edit profile
+        let style = ProfileStyleLogic.decode(appPreferences.userProfileStyle)
+        let look = ProfileStyleLogic.cardLook(
+            style: style, themeAccentHex: ProfileCardThemeColor.accentHex(theme.accent, colorScheme: colorScheme))
+        return VStack(spacing: DS.Spacing.md) {
             Button {
                 activeSheet = .personalDetails
             } label: {
-                ZStack {
-                    // Aro sólido: dorado con Pro, el color de acento sin él (UX 2.2 · L16-12). Antes, degradado.
-                    Circle()
-                        .stroke(showsProBadge ? Color.proGold : theme.accent, lineWidth: 4)
-                        .frame(width: 100, height: 100)
-
-                    if let uiImage = profileStorage.image {
-                        // User photo
-                        Image(uiImage: uiImage)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 90, height: 90)
-                            .clipShape(Circle())
-                    } else {
-                        // Custom icon or default
-                        Circle()
-                            .fill(theme.accent.opacity(0.1))
-                            .frame(width: 90, height: 90)
-
-                        Image(systemName: appPreferences.userProfileIcon.isEmpty ? "person.fill" : appPreferences.userProfileIcon)
-                            .font(.system(size: avatarIconSize))
-                            .foregroundStyle(theme.accentText)
-                    }
-
-                    // Spark badge for Pro users
-                    if showsProBadge {
-                        ZStack {
-                            Circle()
-                                .fill(.thCard)
-                            // Chispa cian sólida, la de la variante elegida (UX 2.2 · L16-12): la dorada iba en degradado.
-                            YalaSparkShape()
-                                .fill(Color.neonCyan)
-                                .frame(width: 14, height: 14)
-                        }
-                        .frame(width: 28, height: 28)
-                        .shadow(color: .black.opacity(0.1), radius: 4, x: 0, y: 2)
-                        .offset(x: 38, y: -38)
-                    }
+                ProfileCardView(
+                    look: look, name: appPreferences.userName, showsPro: showsProBadge, identifier: "profile_header_card"
+                ) {
+                    ProfileCardAvatar(appearance: .stored(appPreferences, photo: profileStorage.image), look: look)
                 }
+                .frame(maxWidth: 420)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            // La lista de Ajustes no trae margen lateral para la cabecera: el de las secciones de debajo.
+            .padding(.horizontal, DS.Spacing.lg)
             .accessibilityLabel(L10n.Accessibility.profile)
-
-            // Name
-            Text(appPreferences.userName)
-                .font(DS.Typography.title)
-                .foregroundStyle(.primary)
-
-            // Pro badge with cyan spark (only here, so it stands out)
-            if showsProBadge {
-                proBadgeWithCyanSpark
-            }
+            // Dentro de la etiqueta de un botón el id de la tarjeta no llega al árbol: va en el botón.
+            .accessibilityIdentifier("profile_header_card")
 
             Button(L10n.Profile.edit) {
                 activeSheet = .personalDetails
@@ -1480,7 +1526,6 @@ struct ProfileView: View {
 
         }
         .padding(.top, DS.Spacing.sm)
-        .padding(.bottom, showsProBadge ? DS.Spacing.lg : 0)
         // Sin el tinte dorado en degradado que llevaba detrás con Pro (UX 2.2 · L16-12): se veía como un rectángulo.
         .sheet(isPresented: $showUpgradeForVoice) {
             UpgradePromptSheet(feature: .voiceInput, context: .proFeature)
@@ -1494,27 +1539,6 @@ struct ProfileView: View {
         .sheet(isPresented: $showUpgradeForChat) {
             UpgradePromptSheet(feature: .chatAssistant, context: .proFeature)
         }
-    }
-
-    // MARK: - Pro Badge with Cyan Spark
-
-    /// La insignia «Yala Pro» de la cabecera: dorado sólido con el texto oscuro (UX 2.2 · L16-12, variante 1). Antes,
-    /// «PRO» en blanco sobre el degradado amarillo-naranja.
-    private var proBadgeWithCyanSpark: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            YalaSparkShape()
-                .fill(Color.proGoldInk)
-                .frame(width: 12, height: 12)
-                .accessibilityHidden(true)
-
-            Text(verbatim: "Yala Pro")
-                .font(DS.Typography.labelSmall.weight(.bold))
-                .foregroundStyle(Color.proGoldInk)
-        }
-        .padding(.horizontal, DS.Spacing.sm)
-        .padding(.vertical, DS.Spacing.xs)
-        .background(Capsule().fill(Color.proGold))
-        .accessibilityIdentifier("profile_pro_badge")
     }
 
     // MARK: - Sections
@@ -1581,6 +1605,10 @@ struct ProfileView: View {
     }
 
     private var organizacionSection: some View {
+        // Decisión 47 de la revisión 2.3 (B1): cada fila abre lo que dice. «Presupuestos» (que abría las estrellas del
+        // Panel) pasa a Configurar Panel como «Presupuestos en el Panel», «Pagos planificados» (que cerraba Ajustes y te
+        // dejaba en otra pestaña) sale, y «Favoritos» pasa a «Registros favoritos». El pie dice dónde quedó cada cosa.
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
         SectionBox(title: L10n.Settings.organization) {
             VStack(spacing: DS.Spacing.none) {
                 // «Yala Pro» con el estado del plan, arriba de la primera sección (UX 2.2 · L17-1). Antes era
@@ -1597,43 +1625,36 @@ struct ProfileView: View {
                     icon: "creditcard.fill", title: L10n.Settings.accounts, iconColor: DS.Semantic.successForeground,
                     destination: .accounts)
                     .accessibilityIdentifier("profile_accounts")
-                    .coachMarkAnchor("settingsAccounts")
                 SubsectionDivider()
                 profileRow(
                     icon: "tag.fill", title: L10n.Settings.categories, iconColor: .orange,
                     destination: .categories)
                     .accessibilityIdentifier("profile_categories")
-                    .coachMarkAnchor("settingsCategories")
                 SubsectionDivider()
                 profileRow(
                     icon: "number", title: L10n.Settings.tags, iconColor: .purple,
                     destination: .tags)
                     .accessibilityIdentifier("profile_tags")
-                    .coachMarkAnchor("settingsTags")
                 SubsectionDivider()
                 profileRow(
-                    icon: "chart.pie.fill", title: L10n.Settings.budgets,
-                    iconColor: .mint,
-                    destination: .budgets)
-                    .coachMarkAnchor("settingsBudgets")
-                SubsectionDivider()
-                // Una sola lista de pagos planificados (UX 2.2 · L10-15): la fila cierra Ajustes y abre Planificación ›
-                // Pagos planificados. Antes abría otra lista de lo mismo, con otro formato y borrado sin confirmar.
-                Button {
-                    dismiss()
-                    RouterEntryGate.shared.submit(.navigate(.scheduledPayments))
-                } label: {
-                    settingsRowContent(icon: "calendar.badge.clock", title: L10n.Settings.plannedPayments, iconColor: .cyan)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("profile_planned")
-                .coachMarkAnchor("settingsPlanned")
-                SubsectionDivider()
-                profileRow(
-                    icon: "star.fill", title: L10n.Settings.favorites, iconColor: .yellow,
+                    icon: "star.fill", title: L10n.Lote23Chico.favoriteRecords, iconColor: .yellow,
                     destination: .favorites)
                     .accessibilityIdentifier("profile_favorites")
+                // «Pagos que se repiten» (lote 5 de 2.3): el interruptor de las propuestas y lo descartado, donde lo pone
+                // la definición. La tarjeta y el pie de Pagos planificados siguen abriendo la misma pantalla.
+                SubsectionDivider()
+                profileRow(
+                    icon: "repeat", title: PagosRecurrentesText.settingsTitle, iconColor: .teal,
+                    destination: .recurringProposals)
+                    .accessibilityIdentifier("profile_recurring_proposals")
             }
+        }
+            Text(L10n.Lote23Chico.organizationFooter)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, DS.Spacing.sm)
+                .accessibilityIdentifier("profile_organization_footer")
         }
         .padding(.horizontal, DS.Spacing.lg)
     }
@@ -1646,7 +1667,11 @@ struct ProfileView: View {
                 settingsLink(ProfileDestination.usageMode) {
                     settingsRowContent(
                         icon: "square.grid.2x2.fill", title: L10n.UsageMode.rowTitle,
-                        subtitle: isGroupsFocusedShell ? L10n.UsageMode.groupsOnlyTitle : L10n.UsageMode.fullTitle,
+                        // Decisión 48 (F1): con «Solo gastos» encendido la fila dice el modo entero.
+                        subtitle: isGroupsFocusedShell
+                            ? L10n.UsageMode.groupsOnlyTitle
+                            : (sessionState.isExpensesOnlyMode
+                                ? L10n.Lote23Chico.fullExpensesOnly : L10n.UsageMode.fullTitle),
                         iconColor: theme.accent)
                 }
                 .buttonStyle(.plain)
@@ -1659,7 +1684,6 @@ struct ProfileView: View {
                         icon: "slider.horizontal.3", title: L10n.Settings.personalization,
                         iconColor: .indigo, destination: .personalization)
                     .accessibilityIdentifier("profile_personalization")
-                    .coachMarkAnchor("settingsPersonalization")
                     SubsectionDivider()
                 }
                 // Notificaciones: universal (los grupos generan avisos).
@@ -1681,22 +1705,35 @@ struct ProfileView: View {
                         icon: "app.fill", title: L10n.Settings.appIcon,
                         iconColor: .blue, destination: .appIcon)
                     .accessibilityIdentifier("profile_app_icon")
-                    .coachMarkAnchor("settingsAppIcon")
                 }
                 SubsectionDivider()
                 profileRow(
                     icon: "paintpalette.fill", title: L10n.Settings.theme, iconColor: .pink,
                     destination: .themes)
                 .accessibilityIdentifier("profile_theme")
-                .coachMarkAnchor("settingsTheme")
                 // D23: «Siri y Atajos» es una preferencia de cómo registras, no seguridad. Registra gastos personales: fuera
                 // de alcance en solo-grupos.
                 if !isGroupsOnlyShell {
                     SubsectionDivider()
                     profileRow(
-                        icon: "mic.badge.plus", title: String(localized: "settings.siriShortcuts"),
+                        icon: "mic.badge.plus", title: L10n.ArreglosFinde23.siriShortcutsRow,
                         iconColor: .blue, destination: .siriShortcuts)
                     .accessibilityIdentifier("profile_siri_shortcuts")
+                    // Avisos del banco (2.3, B2): registran gastos personales desde Atajos; fuera en solo-grupos, como Siri.
+                    SubsectionDivider()
+                    profileRow(
+                        icon: "bell.badge.fill", title: L10n.CapturaAtajoParte2.Bank.rowTitle,
+                        iconColor: .teal, destination: .bankNotices)
+                    .accessibilityIdentifier("profile_bank_notices")
+                }
+                // Correo del banco (2.3): exige los datos en la nube con sesión. Registra gastos personales: fuera en
+                // solo-grupos (lo decide `BankEmailEntryLogic`).
+                if showsBankEmailRow {
+                    SubsectionDivider()
+                    profileRow(
+                        icon: "envelope.badge.fill", title: L10n.BankEmail.title,
+                        iconColor: .indigo, destination: .bankEmail)
+                    .accessibilityIdentifier("profile_bank_email")
                 }
             }
         }
@@ -1717,18 +1754,19 @@ struct ProfileView: View {
                 } label: {
                     // L20-4: «Exportar registros · Para Excel o Google Sheets». En solo grupos exporta los grupos, no
                     // registros: conserva «Exportar datos» con el mismo subtítulo (el archivo también se abre ahí).
+                    // Lote 10 de las mejoras necesarias 2.3 (D4 de la zona 40): apagada, la fila dice por qué en su
+                    // subtítulo, a la vista. Antes salía gris con «Para Excel o Google Sheets» y el motivo solo lo
+                    // oía VoiceOver, en la pista; con el motivo en la etiqueta, la pista ya no se repite.
                     settingsRowContent(
                         icon: "square.and.arrow.up.fill",
                         title: isGroupsOnlyShell ? L10n.Settings.exportData : L10n.UXL20D.exportRecordsRow,
-                        subtitle: L10n.Settings.exportDataSubtitle,
+                        subtitle: isExportEnabled ? L10n.Settings.exportDataSubtitle : exportDisabledHint,
                         iconColor: .mint
                     )
                     .opacity(isExportEnabled ? 1.0 : 0.5)
                 }
-                .accessibilityHint(isExportEnabled ? "" : exportDisabledHint)
                 .disabled(!isExportEnabled)
                 .buttonStyle(.plain)
-                .coachMarkAnchor("proExportExtended")
 
                 // Importar opera sobre transacciones personales: oculto en solo-grupos.
                 if !isGroupsOnlyShell {
@@ -1741,6 +1779,7 @@ struct ProfileView: View {
                             iconColor: .blue)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile_import")
                 }
 
                 // La fila "iCloud" se oculta en Modo Nube (`.cloud`): `iCloudSyncSettingsView` mentiría
@@ -1840,6 +1879,12 @@ struct ProfileView: View {
                         icon: "hand.raised.fill", title: L10n.Settings.aiPrivacy,
                         iconColor: .indigo, destination: .aiPrivacy)
                     .accessibilityIdentifier("profile_ai_privacy")
+                    // «Comercios en común» (2.3): la salida permanente de aportar a la lista anónima. Personal, como la de IA.
+                    SubsectionDivider()
+                    profileRow(
+                        icon: "person.3.fill", title: L10n.ComerciosEnComun.titulo,
+                        iconColor: .teal, destination: .comerciosEnComun)
+                    .accessibilityIdentifier("profile_comercios_comun")
                 }
                 #if DEBUG
                 if Bundle.main.bundleIdentifier?.hasSuffix(".dev") == true {
@@ -1857,6 +1902,17 @@ struct ProfileView: View {
     /// D23 · «Tu cuenta», su propio bloque (antes una subsección al final de la seguridad). Sale solo si tiene alguna fila:
     /// «Tu cuenta de Yala» con sesión backend viva y «Cerrar sesión» cuando no se fue a su tarjeta propia (L20-6).
     private var showsAccountSection: Bool {
+        showsConectaTuIARow || showsYalaAccountRow || !signOutRowRemovesDeviceData
+    }
+
+    /// «Tu IA» («Conecta tu IA», 2.3, opción C): junto a «Tu cuenta de Yala», también sin la cuenta (su página dice qué
+    /// falta). Fuera en la vista de solo grupos: el conector lee las finanzas personales.
+    private var showsConectaTuIARow: Bool {
+        !isGroupsOnlyShell
+    }
+
+    /// Bajo «Tu IA» va «Tu cuenta de Yala» o «Cerrar sesión» (si no se fue a su tarjeta del final): entonces lleva línea.
+    private var conectaTuIAHasARowBelow: Bool {
         showsYalaAccountRow || !signOutRowRemovesDeviceData
     }
 
@@ -1865,6 +1921,18 @@ struct ProfileView: View {
             VStack(spacing: DS.Spacing.none) {
                 // §3.2: «Tu cuenta de Yala →» (mapa/explainer, §3.3.5) — SOLO con sesión backend viva. Desde el paso 9
                 // es también la puerta de «Eliminar mi cuenta»; «Cerrar sesión» sigue debajo.
+                if showsConectaTuIARow {
+                    settingsLink(ProfileDestination.conectaTuIA) {
+                        settingsRowContent(
+                            icon: "sparkles",
+                            title: L10n.ConectaTuIA.title,
+                            subtitle: L10n.ConectaTuIA.rowSubtitle,
+                            iconColor: .purple)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("profile_conecta_tu_ia")
+                    if conectaTuIAHasARowBelow { SubsectionDivider() }
+                }
                 if showsYalaAccountRow {
                     settingsLink(ProfileDestination.yalaAccount) {
                         settingsRowContent(
@@ -1908,7 +1976,7 @@ struct ProfileView: View {
 
             Spacer()
 
-            Toggle("", isOn: Binding(
+            Toggle("Simular Pro", isOn: Binding(
                 get: { StoreKitManager.shared.devForceProTier },
                 set: { _ in StoreKitManager.shared.toggleDevProTier() }
             ))
@@ -2009,7 +2077,6 @@ struct ProfileView: View {
                         icon: "book.fill", title: L10n.Settings.tutorials,
                         iconColor: .electricIndigo, destination: .tips)
                     .accessibilityIdentifier("profile_help_tutorials")
-                    .coachMarkAnchor("settingsTutorials")
                     SubsectionDivider()
                 }
                 profileRow(
@@ -2128,29 +2195,9 @@ struct ProfileView: View {
     ) -> AnyView {
         // `AnyView` por la misma razón que `settingsLink`: cada fila nombraba este tipo y la primera apertura de Ajustes
         // lo descifraba una vez por fila (card YALA-IOS-G).
-        AnyView(HStack(spacing: DS.Spacing.md) {
-            // Conditionally show colored or plain icons based on setting
-            if effectiveColorfulIcons {
-                // iOS-style colored icon with rounded square background
-                Image(systemName: icon)
-                    .font(DS.Typography.subheadline).fontWeight(.medium)
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(
-                        RoundedRectangle(cornerRadius: 6)
-                            .fill(iconColor)
-                    )
-                    .accessibilityHidden(true)
-            } else {
-                // Plain icon without background
-                Image(systemName: icon)
-                    .font(DS.Typography.body)
-                    .foregroundStyle(.primary)
-                    .frame(width: 28)
-                    .accessibilityHidden(true)
-            }
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+        AnyView(settingsRowLayout(
+            icon: settingsRowIcon(icon: icon, iconColor: iconColor),
+            labels: VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(title)
                     .font(DS.Typography.body)
                     .foregroundStyle(textColor)
@@ -2161,25 +2208,78 @@ struct ProfileView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-            }
-
-            Spacer()
-
-            // H-2026-07-18-6: spinner inline en la fila mientras el cierre de sesión trabaja
-            // (reemplaza el chevron — el resto de filas conservan el chevron por default false).
-            if showSpinner {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Image(systemName: "chevron.right")
-                    .font(DS.Typography.labelSmall.weight(.medium))
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-        }
+            },
+            accessory: settingsRowAccessory(showSpinner: showSpinner)
+        )
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.FormRow.paddingV)
         .contentShape(Rectangle()))
+    }
+
+    /// Con texto de accesibilidad el icono va encima del título, que se queda con el ancho de la fila: a su lado los
+    /// títulos de una palabra se partían por sílabas («Personaliza-ción», «Notificacio-nes»; lote 05 de 2.3, zona 40
+    /// P7). El icono se queda: si sobra con esos tamaños es otra decisión (G1 de la revisión). A tamaño normal, la fila
+    /// de siempre.
+    @ViewBuilder
+    private func settingsRowLayout<Icon: View, Labels: View, Accessory: View>(
+        icon: Icon, labels: Labels, accessory: Accessory
+    ) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                icon
+                HStack(spacing: DS.Spacing.md) {
+                    labels
+                    Spacer()
+                    accessory
+                }
+            }
+        } else {
+            HStack(spacing: DS.Spacing.md) {
+                icon
+                labels
+                Spacer()
+                accessory
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func settingsRowIcon(icon: String, iconColor: Color) -> some View {
+        // Conditionally show colored or plain icons based on setting
+        if effectiveColorfulIcons {
+            // iOS-style colored icon with rounded square background
+            Image(systemName: icon)
+                .font(DS.Typography.subheadline).fontWeight(.medium)
+                .foregroundStyle(.white)
+                .frame(width: 28, height: 28)
+                .background(
+                    RoundedRectangle(cornerRadius: 6)
+                        .fill(iconColor)
+                )
+                .accessibilityHidden(true)
+        } else {
+            // Plain icon without background
+            Image(systemName: icon)
+                .font(DS.Typography.body)
+                .foregroundStyle(.primary)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private func settingsRowAccessory(showSpinner: Bool) -> some View {
+        // H-2026-07-18-6: spinner inline en la fila mientras el cierre de sesión trabaja
+        // (reemplaza el chevron — el resto de filas conservan el chevron por default false).
+        if showSpinner {
+            ProgressView()
+                .controlSize(.small)
+        } else {
+            Image(systemName: "chevron.right")
+                .font(DS.Typography.labelSmall.weight(.medium))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
     }
 
 }

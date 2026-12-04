@@ -12,6 +12,8 @@ struct BudgetWidgetRow: View {
     let currencyCode: String
 
     @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
 
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
@@ -31,15 +33,20 @@ struct BudgetWidgetRow: View {
             // con la fila de Planificación, L9-1). Antes la cifra era lo gastado, sin «gastado» ni «de S/ 1,800».
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                 HStack(alignment: .firstTextBaseline) {
+                    // Hasta dos líneas, como la fila del widget pequeño (observación del iPhone 14, 25-nov-2026).
                     Text(summary.budget.name)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
-                        .lineLimit(1)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
 
                     Spacer(minLength: DS.Spacing.sm)
 
                     // En la divisa del presupuesto, que es en la que está lo gastado (antes, la del Panel).
-                    Text(appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode))
+                    Text(AmountPrivacy.text(
+                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode),
+                        hidden: amountsHidden
+                    ))
                         .font(DS.Typography.headline)
                         .foregroundStyle(isOver ? Color.overBudgetText : Color.primary)
                         .lineLimit(1)
@@ -70,6 +77,9 @@ struct BudgetWidgetRow: View {
                     isExceeded: summary.status == .exceeded,
                     simplified: true
                 )
+
+                // «Hoy puedes gastar S/ 42.30» (2.3): el cupo del día, que baja con cada gasto de hoy.
+                DailyAllowanceLine(summary: summary)
             }
         }
         .accessibilityElement(children: .combine)

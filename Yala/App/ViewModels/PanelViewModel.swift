@@ -1,3 +1,4 @@
+import CoreData
 import Foundation
 import SwiftData
 import SwiftUI
@@ -29,16 +30,30 @@ struct PanelTrendData: Equatable {
     /// `true` si el saldo vivo se armó con alguna tasa que no era la de hoy. Lo pinta la hoja
     /// «¿Cuánto tienes hoy?», que existe precisamente porque el saldo es multimoneda.
     var trendLiveAnchorIsApproximate: Bool = false
+    /// La marca del saldo de FIN de la curva (`TrendDataProcessor.finalBalanceIsApproximate`): con el período en curso,
+    /// la del saldo vivo; en uno cerrado, la del cierre. La pinta la fila «inicio → fin» bajo la gráfica de saldo.
+    var trendFinalBalanceIsApproximate: Bool = false
+    /// «Ver proyectado» (card «Flujo proyectado en Tendencias y Panel»): la continuación hasta el final del período.
+    /// `nil` sin días por delante; la píldora del widget solo decide si se pinta.
+    var trendProjection: ProjectedFlowCalculator.Projection? = nil
+    /// El saldo al EMPEZAR el período (lo que había antes de su primer instante), con la misma cuenta que «Empezaste con»
+    /// del flujo de caja (`FlujoMotorMesEntrada.FuenteSaldo.saldos(antesDe:)`). Lo pinta la fila «1 nov S/ … → hoy»: el
+    /// primer punto de la curva es el cierre del día 1 y contaba lo movido ese día (19-nov-2026). `nil` fuera de Saldo.
+    var trendPeriodStartBalance: Double? = nil
 }
 
 struct PanelCategoriesData: Equatable {
     var topSpendingCategories: [CategorySpendingSummary] = []
     var previousTotalAmount: Double? = nil
+    /// «≈» del total de la tarta (`PieTotalApproximateMark`, ticket `pie-header-total-unmarked`).
+    var totalIsApproximate: Bool = false
 }
 
 struct PanelSubcategoriesData: Equatable {
     var topSubcategories: [SubcategorySpendingSummary] = []
     var previousTotalAmount: Double? = nil
+    /// «≈» del total de la tarta (`PieTotalApproximateMark`, ticket `pie-header-total-unmarked`).
+    var totalIsApproximate: Bool = false
 }
 
 struct PanelNeedData: Equatable {
@@ -114,6 +129,8 @@ struct PanelWeekdayData: Equatable {
 struct PanelTagsData: Equatable {
     var topTags: [TagSpendingSummary] = []
     var previousTotalAmount: Double? = nil
+    /// «≈» del total de la tarta (`PieTotalApproximateMark`, ticket `pie-header-total-unmarked`).
+    var totalIsApproximate: Bool = false
 }
 
 /// Pre-computed payload for the period comparison page of the Trends carousel.
@@ -132,6 +149,8 @@ struct PanelPeriodComparisonData: Equatable {
     var period: DetailPeriod = .thisMonth
     var currentTotal: Double = 0
     var previousTotal: Double? = nil
+    /// La fecha real del período anterior contra la que se mide `deltaPercent`: el chip la dice («vs 20 oct»).
+    var previousReferenceDate: Date? = nil
     var supportsComparison: Bool = true
 
     var deltaPercent: Double? {
@@ -205,11 +224,12 @@ final class PanelViewModel {
         return f
     }()
 
-    private static let monthYearFormatter: DateFormatter = {
-        let f = DateFormatter()
-        f.setLocalizedDateFormatFromTemplate("MMMMy")
-        return f
-    }()
+    /// «Octubre de 2026»: el mes del widget de pagos, en el idioma de Yala y con mayúscula solo en la primera letra.
+    /// Con un formato fijo de mes y año + `.capitalized` salía en el idioma del iPhone y, con la plantilla, «Octubre De
+    /// 2026» (ticket `month-year-titles-capitalize-every-word`). Es el mismo texto que pinta la pantalla de Pagos.
+    static func scheduledPaymentsPeriodLabel(for month: Date, locale: Locale) -> String {
+        ScheduledPaymentDateText.monthYear(month, locale: locale)
+    }
 
     private static let shortDateFormatter: DateFormatter = {
         let f = DateFormatter()
@@ -253,10 +273,41 @@ final class PanelViewModel {
     /// Whether the app is in background — suppresses recalculation to prevent 0x8BADF00D
     private(set) var isInBackground = false
 
-    /// «¿Está la app activa?» para el freno del recálculo. Costura de test: el `applicationState` del
+    /// «¿Está la app en primer plano?» para el freno del recálculo. Costura de test: el `applicationState` del
     /// host de unit tests no es fiable (molde de `RecalculationDebouncer`). Producción no la toca.
+    ///
+    /// Primer plano, no «activa»: en el arranque en frío la escena sigue `.inactive` hasta la primera activación, y el
+    /// primer cálculo del Panel se tiraba ahí y esperaba a que el arranque terminara (card
+    /// `tablero-el-primer-contenido-del-panel-espera-a-q-h1hy`). El paso a segundo plano —el riesgo del watchdog del
+    /// snapshot, `0x8BADF00D`— lo sigue frenando `setBackground(true)`, que `PanelView` llama ya en `.inactive`; y un
+    /// arranque directo en segundo plano (push silencioso, tarea de fondo) da `.background` y aquí se para.
     @ObservationIgnored
-    var isApplicationActive: @MainActor () -> Bool = { UIApplication.shared.applicationState == .active }
+    var isApplicationInForeground: @MainActor () -> Bool = { UIApplication.shared.applicationState != .background }
+
+    /// Lo que tenía el mundo en la última carga: si no cambió, volver al Panel no recarga (`PanelReloadFreshness`).
+    @ObservationIgnored
+    private var lastLoadStamp: PanelDataStamp?
+
+    /// La firma de la última carga y la de la carga en marcha, para reconocer el empujón del final del arranque
+    /// (`EmpujonFinDeArranque`, lote 7 de eficiencia). `stampCargaEnCurso` es la firma que se guardará en `lastLoadStamp`
+    /// cuando la carga por tramos termine; absorber el empujón la pone al día.
+    @ObservationIgnored
+    private var firmaUltimaCarga: EmpujonFinDeArranque.Firma?
+    @ObservationIgnored
+    private var firmaCargaEnCurso: EmpujonFinDeArranque.Firma?
+    @ObservationIgnored
+    private var stampCargaEnCurso: PanelDataStamp?
+
+    /// Un recálculo pedido que se canceló sin correr (salir del Panel en su espera): la próxima vuelta lo hace.
+    @ObservationIgnored
+    private(set) var hasInterruptedWork = false
+
+    /// Hay un cálculo por etapas en marcha (`finishRecalculation`). Lote 3 de eficiencia.
+    @ObservationIgnored
+    private var isCalculatingInStages = false
+    /// Se pidió un recálculo con el cálculo por etapas a medias: corre detrás de él.
+    @ObservationIgnored
+    private var calculationRequestedMidway = false
 
     /// Se pidió un recálculo con la app todavía sin activar. En el arranque en frío del iPad el `onAppear` del Panel y
     /// su cambio de fase a `.active` llegan antes de que UIKit marque la app activa: el freno los descartaba y nada
@@ -265,11 +316,26 @@ final class PanelViewModel {
     @ObservationIgnored
     private(set) var missedWhileInactive = false
 
+    /// Las marcas del cálculo en curso (lote 4 de eficiencia): las etapas de dentro de la tendencia se apuntan aquí.
+    /// Fuera del `#if DEBUG`: se usan también en Release (dentro del bloque, el archivo de la 2.3 (12) no compilaba).
+    @ObservationIgnored
+    private var marcasEnCurso: MarcasRecalculoPanel?
+
     #if DEBUG
     /// Cuántas veces ha corrido `performCalculation`. Solo para medir: los tests cuentan con él que un
     /// evento produce UN recálculo y no más, y la traza de DEBUG lo imprime con su motivo.
     @ObservationIgnored
     private(set) var debugCalculationRuns = 0
+
+    /// Cuántos cálculos empezaron (lote 3 de eficiencia). `debugCalculationRuns` cuenta los que llegaron a su última
+    /// etapa: uno cortado entre etapas cuenta aquí y no allí.
+    @ObservationIgnored
+    private(set) var debugCalculationsStarted = 0
+
+    /// Cuántas esperas de 150 ms se han abierto. Una petición que llega con otra esperando se suma a ella y no abre
+    /// otra: los tests lo cuentan sin depender del reloj (card h1hy).
+    @ObservationIgnored
+    private(set) var debugRecalculationWindowsOpened = 0
     #endif
 
     // MARK: - Loaded Data
@@ -416,10 +482,146 @@ final class PanelViewModel {
         }
         self.defaultCurrencyCode = defaultCurrencyCode
         self.sessionState = sessionState
+        if observedSessionFilters == nil { observeSessionFilters() }
+    }
+
+    // MARK: - Filtros de sesión
+
+    /// Lo último que vio la observación de los filtros. `nil` mientras no observa.
+    @ObservationIgnored private var observedSessionFilters: PanelSessionFilterKey?
+
+    /// Los filtros de sesión recalculan el Panel desde aquí, no desde `onChange` en la vista. Medido el 2026-11-05 (lote
+    /// P3, ticket `panel-stayed-filtered-after-removing-the-account-chip`): tras volver a primer plano, SwiftUI dejaba de
+    /// reevaluar el modificador que los observaba cuando cambiaba SOLO `selectedAccountIDs`. Quitar el chip escribía
+    /// `1 → 0` sin que nada se enterara, el `onChange` se quedaba con el 1 y los `0 → 1` siguientes le parecían «sin
+    /// cambio»: el Panel seguía con las cifras filtradas hasta relanzar. `withObservationTracking` no depende del
+    /// repintado: se arma de nuevo en cada cambio.
+    private func observeSessionFilters() {
+        guard let sessionState else {
+            observedSessionFilters = nil
+            return
+        }
+        let current = withObservationTracking {
+            PanelSessionFilterKey(sessionState)
+        } onChange: { [weak self] in
+            // `willSet`: el valor nuevo se lee en la vuelta siguiente del main actor.
+            Task { @MainActor [weak self] in self?.sessionFiltersDidChange() }
+        }
+        observedSessionFilters = current
+    }
+
+    private func sessionFiltersDidChange() {
+        let previous = observedSessionFilters
+        observeSessionFilters()
+        guard let previous, let current = observedSessionFilters, current != previous else { return }
+        inferNatureFromSelection(previous: previous, current: current)
+        recalculateData()
+    }
+
+    /// Elegir solo categorías, subcategorías o necesidades de gasto (o solo de ingreso) deja la naturaleza a juego. Lo
+    /// hacían los `onChange` de `PanelSessionObservers` (retirado), y con ellos dormidos también se perdía.
+    private func inferNatureFromSelection(previous: PanelSessionFilterKey, current: PanelSessionFilterKey) {
+        guard let sessionState else { return }
+        if current.categoryIDs != previous.categoryIDs, !current.categoryIDs.isEmpty {
+            let selected = categories.filter { current.categoryIDs.contains($0.persistentModelID) }
+            if !selected.isEmpty {
+                if selected.allSatisfy({ !$0.isIncome }) {
+                    sessionState.selectedTransactionNatures = [.expense]
+                } else if selected.allSatisfy({ $0.isIncome }) {
+                    sessionState.selectedTransactionNatures = [.income]
+                }
+            }
+        }
+        if current.needs != previous.needs, !current.needs.isEmpty {
+            sessionState.selectedTransactionNatures = [.expense]
+        }
+        if current.subcategoryIDs != previous.subcategoryIDs, !current.subcategoryIDs.isEmpty {
+            let selected = allSubcategories.filter { current.subcategoryIDs.contains($0.persistentModelID) }
+            if !selected.isEmpty {
+                if selected.allSatisfy({ !$0.safeCategory.isIncome }) {
+                    sessionState.selectedTransactionNatures = [.expense]
+                } else if selected.allSatisfy({ $0.safeCategory.isIncome }) {
+                    sessionState.selectedTransactionNatures = [.income]
+                }
+            }
+        }
     }
 
     func loadData() {
+        loadData(stamp: currentDataStamp(), preloadedTransactions: nil)
+    }
+
+    /// `preloadedTransactions`: los movimientos ya leídos por tramos (`fetchTransactionsInSlices`, YALA-IOS-K); `nil`
+    /// los lee aquí de una vez. `stamp` se toma ANTES de leer nada, también antes de los tramos: un guardado que llegue
+    /// durante la lectura cuenta como cambio en la vuelta.
+    private func loadData(stamp: PanelDataStamp, preloadedTransactions: [TransactionItem]?) {
         guard let context = modelContext else { return }
+        cargarListas(stamp: stamp, preloadedTransactions: preloadedTransactions, context: context)
+        aplicarGruposYHuerfanos(transactions.filter(CargaPanelPorTramos.importaAGruposOHuerfanos), context: context)
+        cargarPlanificacion(context: context)
+        // Pre-compute account balances (not period-dependent — only changes when transactions change)
+        calculateAccountBalances()
+        terminarCarga()
+    }
+
+    /// La misma carga que `loadData(stamp:preloadedTransactions:)`, con los movimientos ya leídos por tramos, cediendo el
+    /// hilo principal entre paso y paso y dentro de los recorridos largos (lote 8 de eficiencia, 27-nov-2026). Con 16.004
+    /// movimientos en el iPhone 14 la carga de una vez dejaba un bloque de ~0,55 s en el arranque: el ajuste de grupos y el
+    /// recuento de huérfanos recorrían los 16 k, y los saldos de las cuentas y las líneas de Grupos otra vez. Ahora una
+    /// pasada por tramos aparta las filas que miran los dos primeros (`CargaPanelPorTramos.importaAGruposOHuerfanos`) y
+    /// otra suma saldos y líneas a la vez. Son los mismos pasos y el mismo orden que la carga de una vez, y las mismas
+    /// funciones: `CargaPanelParidadTests` lo compara con el código previo.
+    ///
+    /// `false` si se cortó (se canceló, la app se fue, un guardado borró movimientos de la mano): quien llama no calcula.
+    /// Cortada sin cancelar, se apunta el trabajo a medias o se pide la recarga, como hace `finishRecalculation`.
+    private func cargarPorTramos(stamp: PanelDataStamp, cargados: [TransactionItem]) async -> Bool {
+        guard let context = modelContext else { return true }
+        let marcas = MarcasCargaPanel()
+        savesAtCalculationCheck = StoreSaveCounter.shared.count
+        calculationLostRowsToADeletion = false
+        let cesion = CesionDelHilo { [weak self] in
+            self?.calculationContinues(context: context) ?? false
+        }
+        var completada = false
+        defer {
+            cesion.cerrar()
+            marcas.terminar(completada: completada, cesion: cesion)
+        }
+        do {
+            cargarListas(stamp: stamp, preloadedTransactions: cargados, context: context)
+            try await cesion.cederSiToca()
+            var filasGrupo: [TransactionItem] = []
+            try await CalculadorasPorTramos.recorrer(transactions, cesion: cesion) { tx in
+                if CargaPanelPorTramos.importaAGruposOHuerfanos(tx) { filasGrupo.append(tx) }
+            }
+            aplicarGruposYHuerfanos(filasGrupo, context: context)
+            try await cesion.cederSiToca()
+            cargarPlanificacion(context: context)
+            try await cesion.cederSiToca()
+            try await calculateAccountBalances(cesion: cesion)
+            terminarCarga()
+            completada = true
+            return true
+        } catch {
+            // Cancelado: quien canceló ya soltó la tarea y apuntó el trabajo a medias.
+            guard !Task.isCancelled else { return false }
+            recalculateTask = nil
+            if calculationLostRowsToADeletion {
+                calculationLostRowsToADeletion = false
+                scheduleRecalculation(reload: true)
+            } else {
+                hasInterruptedWork = true
+            }
+            return false
+        }
+    }
+
+    /// Paso 1 de la carga: la firma, las listas pequeñas y los movimientos.
+    private func cargarListas(stamp: PanelDataStamp, preloadedTransactions: [TransactionItem]?, context: ModelContext) {
+        lastLoadStamp = stamp
+        firmaUltimaCarga = firmaCargaEnCurso ?? firma(de: stamp)
+        firmaCargaEnCurso = nil
+        stampCargaEnCurso = nil
 
         // Equality checks prevent unnecessary @Observable notifications, which break the
         // loadData → onChange(of: transactions) → recalculateData → loadData feedback loop.
@@ -471,34 +673,38 @@ final class PanelViewModel {
         // Fetch ALL transactions — no fetchLimit. The previous 2000-row cap dropped the
         // oldest records, which corrupted the running balance in the Trend widget
         // (visible as a constant vertical offset vs. Statistics → Tendencias).
-        let transactionsDesc = FetchDescriptor<TransactionItem>(
-            sortBy: [
-                SortDescriptor(\.date, order: .reverse),
-                SortDescriptor(\.createdAt, order: .reverse)
-            ]
-        )
         do {
             // Lo que espera su borrado con «Deshacer» no cuenta en ninguna cifra (`RecordPendingDeletion`).
-            let fetched = RecordPendingDeletion.shared.visible(try context.fetch(transactionsDesc))
+            let all = try preloadedTransactions ?? context.fetch(Self.allTransactionsDescriptor)
+            let fetched = RecordPendingDeletion.shared.visible(all)
             if fetched != transactions { transactions = fetched }
         } catch {
             #if DEBUG
             print("PanelViewModel: Error loading transactions: \(error)")
             #endif
         }
+    }
 
+    /// Paso 2 de la carga: el ajuste de los gastos de grupo y el recuento de movimientos sin cuenta, sobre `filas`: las
+    /// de `transactions` que esas dos funciones miran (`CargaPanelPorTramos.importaAGruposOHuerfanos`), en su orden.
+    private func aplicarGruposYHuerfanos(_ filas: [TransactionItem], context: ModelContext) {
         // Reconstruir la proyección de netos de grupo desde el set MÁS AMPLIO (`transactions`,
         // con AMBAS hermanas del bridge). `transactions` solo cambia aquí → `statsAdjustment`
         // queda siempre fresco ANTES de cualquier cálculo de widget (contexto y Hero).
-        statsAdjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: context)
+        // Desde el lote 8 de eficiencia recibe solo las filas que mira: las dos hermanas llevan puntero de grupo, así que
+        // siguen dentro, y una fila con cuenta y sin puntero no cambia ni el ajuste ni el recuento.
+        statsAdjustment = GroupBridgeStatsAdjustment.build(from: filas, context: context)
 
         // Movimientos sin cuenta (card `tablero-los-movimientos-que-quedaron-sin-cuenta-sovw`): se recuentan en CADA
         // recarga, no una vez, para que el aviso enseñe también los que llegan tarde por sync tras eliminar su cuenta
         // (card `tablero-eliminar-una-cuenta-todavia-puede-dejar-mjzx`). Se recuenta aunque `transactions` no cambie:
         // mover uno le cambia la cuenta en sitio, y el array sigue siendo el mismo.
-        let orphans = OrphanedRecordsService.orphanCount(in: transactions, context: context)
+        let orphans = OrphanedRecordsService.orphanCount(in: filas, context: context)
         if orphans != orphanedRecordCount { orphanedRecordCount = orphans }
+    }
 
+    /// Paso 3 de la carga: presupuestos, pagos planificados, borradores y el rango de fechas.
+    private func cargarPlanificacion(context: ModelContext) {
         var budgetsDesc = FetchDescriptor<Budget>(
             predicate: #Predicate<Budget> { $0.isActive },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
@@ -547,11 +753,85 @@ final class PanelViewModel {
         if newStart != transactionDateRange.start || newEnd != transactionDateRange.end {
             transactionDateRange = (start: newStart, end: newEnd)
         }
+    }
 
-        // Pre-compute account balances (not period-dependent — only changes when transactions change)
-        calculateAccountBalances()
+    /// Último paso de la carga: la espera de la cuenta y `isReady`.
+    private func terminarCarga() {
+        // Card c8i9: mientras la cuenta llega de la nube, el esqueleto y no un Panel en S/ 0.
+        updateAccountDataWait()
+        let ready = !accountDataWait.isWaiting
+        if isReady != ready { isReady = ready }
+        // Qué esqueleto pinta el próximo arranque: la forma con filas si hoy hay datos (`PanelSkeletonMemory`).
+        if ready { PanelSkeletonMemory.record(accountCount: accounts.count, transactionCount: transactions.count) }
+    }
 
-        if !isReady { isReady = true }
+    // MARK: - Espera de la cuenta (card c8i9)
+
+    /// En qué punto está la espera a los datos de la cuenta (`PanelAccountDataWait`). Mientras espera, `isReady` es
+    /// `false` y el Panel enseña su esqueleto.
+    @ObservationIgnored private(set) var accountDataWait: PanelAccountDataWait = .idle
+    @ObservationIgnored private var accountDataWaitTask: Task<Void, Never>?
+    /// Lo que la espera lee del motor. Sustituible en los tests.
+    @ObservationIgnored var accountDataWaitInputs: @MainActor () -> (cloudEngineActive: Bool, firstPullCompleted: Bool,
+                                                                     attestVerdictIsTerminal: Bool) = {
+        (CloudSyncFlags.storageMode == .cloud,
+         SyncQuiescenceCoordinator.shared.hasCompletedFirstPull,
+         GroupsAttestStreakStore.isTerminal())
+    }
+
+    /// El motor está parado hasta que se vuelva a iniciar sesión: no bajará nada (bugs de cuenta nube, 2026-11-25). Aparte
+    /// de `accountDataWaitInputs` para no cambiar su forma. Sustituible en los tests.
+    @ObservationIgnored var accountDataWaitEngineWaitsForSignIn: @MainActor () -> Bool = {
+        SyncSignInBannerLogic.engineWaitsForSignIn(
+            state: CloudSyncRuntime.shared?.state, hasSession: CloudAuthService.shared.hasSession)
+    }
+
+    private func nextAccountDataWait(now: Date = .now) -> PanelAccountDataWait {
+        let inputs = accountDataWaitInputs()
+        let waitsForSignIn = accountDataWaitEngineWaitsForSignIn()
+        let justEntered = AccountEntryPanelWait.isArmed(now: now)
+        let next = accountDataWait.next(
+            hasAccounts: !loadedAccounts.isEmpty,
+            cloudEngineActive: inputs.cloudEngineActive,
+            firstPullCompleted: inputs.firstPullCompleted,
+            attestVerdictIsTerminal: inputs.attestVerdictIsTerminal,
+            engineWaitsForSignIn: waitsForSignIn,
+            justEnteredAccount: justEntered,
+            now: now)
+        // La entrada se consume al empezar a esperar (la espera ya se sostiene sola) o cuando el motor ya no trae nada.
+        if justEntered, next.isWaiting || inputs.firstPullCompleted || inputs.attestVerdictIsTerminal || waitsForSignIn {
+            AccountEntryPanelWait.disarm()
+        }
+        return next
+    }
+
+    private func updateAccountDataWait() {
+        accountDataWait = nextAccountDataWait()
+        if accountDataWait.isWaiting {
+            watchAccountDataWait()
+        } else {
+            accountDataWaitTask?.cancel()
+            accountDataWaitTask = nil
+        }
+    }
+
+    /// El primer tirón del motor no avisa a nadie si no trae nada (una cuenta vacía), y el techo vence sin ningún aviso:
+    /// se mira cada segundo y, al acabar la espera, se recarga.
+    private func watchAccountDataWait() {
+        guard accountDataWaitTask == nil else { return }
+        accountDataWaitTask = Task { @MainActor [weak self] in
+            while true {
+                do { try await Task.sleep(for: .seconds(1)) } catch { return }
+                guard let self else { return }
+                let next = self.nextAccountDataWait()
+                self.accountDataWait = next
+                guard next.isWaiting else {
+                    self.accountDataWaitTask = nil
+                    self.reloadAndRecalculate()
+                    return
+                }
+            }
+        }
     }
 
     // MARK: - Widget Data (struct-backed — reduces observation surface)
@@ -560,6 +840,10 @@ final class PanelViewModel {
     /// SIEMPRE — independiente de la visibilidad del widget de Tendencias (cuyo
     /// `trendChart.currentBalance` solo se actualiza si el widget está visible).
     var panelTotalBalance: Double = 0
+
+    /// El saldo de `panelTotalBalance` ya salió de un cálculo. Con él basta para enseñar el saldo grande: no espera al pase
+    /// por tramos del hero, que cada guardado corta y vuelve a empezar (barrido de la build 8, `PanelHeroFigureLogic.showsHero`).
+    private(set) var hasCalculatedBalance = false
 
     /// Si el saldo total del panorama se compuso con alguna tasa que no era la de hoy. Este número
     /// es el caso más puro de conversión en vivo —agrupa saldos por divisa nativa y los pasa al TC
@@ -605,10 +889,13 @@ final class PanelViewModel {
     // Backward-compatible read-only accessors (do NOT create independent observers)
     var topSpendingCategories: [CategorySpendingSummary] { categoriesWidget.topSpendingCategories }
     var previousCategoriesTotalAmount: Double? { categoriesWidget.previousTotalAmount }
+    var categoriesTotalIsApproximate: Bool { categoriesWidget.totalIsApproximate }
     var topSubcategories: [SubcategorySpendingSummary] { subcategoriesWidget.topSubcategories }
     var previousSubcategoriesTotalAmount: Double? { subcategoriesWidget.previousTotalAmount }
+    var subcategoriesTotalIsApproximate: Bool { subcategoriesWidget.totalIsApproximate }
     var topTags: [TagSpendingSummary] { tagsWidget.topTags }
     var previousTagsTotalAmount: Double? { tagsWidget.previousTotalAmount }
+    var tagsTotalIsApproximate: Bool { tagsWidget.totalIsApproximate }
     var needTrendPoints: [NeedTrendPoint] { needWidget.needTrendPoints }
     var previousNeedTotalAmount: Double? { needWidget.previousTotalAmount }
     var previousNeedAmounts: [SubcategoryNeed: Double] { needWidget.previousAmounts }
@@ -625,6 +912,9 @@ final class PanelViewModel {
     var trendLiveAnchor: BarPoint? { trendChart.trendLiveAnchor }
     var trendLiveAnchorBreakdown: [String: Decimal]? { trendChart.trendLiveAnchorBreakdown }
     var trendLiveAnchorIsApproximate: Bool { trendChart.trendLiveAnchorIsApproximate }
+    var trendFinalBalanceIsApproximate: Bool { trendChart.trendFinalBalanceIsApproximate }
+    var trendProjection: ProjectedFlowCalculator.Projection? { trendChart.trendProjection }
+    var trendPeriodStartBalance: Double? { trendChart.trendPeriodStartBalance }
     var currentInterval: DateInterval { trendChart.currentInterval }
     var currentPeriod: DetailPeriod { trendChart.currentPeriod }
     var trendTotalIncome: Double { trendChart.trendTotalIncome }
@@ -651,12 +941,11 @@ final class PanelViewModel {
         SessionState.shared.selectedBudgetID
     }
 
-    var selectedNeed: SubcategoryNeed? {
-        get { SessionState.shared.selectedNeeds.first }
-        set {
-            SessionState.shared.selectedNeeds.removeAll()
-            if let n = newValue { SessionState.shared.selectedNeeds.insert(n) }
-        }
+    /// Las necesidades del filtro. Un CONJUNTO: Registros › Filtros admite varias, y con `.first` el chip y el widget
+    /// de necesidades enseñaban una sola (card 2y7e, `NeedSelectionLogic`).
+    var selectedNeeds: Set<SubcategoryNeed> {
+        get { SessionState.shared.selectedNeeds }
+        set { SessionState.shared.selectedNeeds = newValue }
     }
 
     var selectedTags: Set<PersistentIdentifier> {
@@ -1187,18 +1476,39 @@ final class PanelViewModel {
         transactions: [TransactionItem],
         defaultCurrencyCode: String
     ) -> LiveBalanceCalculator.Breakdown {
-        let includeGroups = appPreferences?.includeGroupsInPanelTotal ?? true
-        let effectiveAccounts = PanelTotalAccountsLogic.accountsForTotal(
-            accounts,
-            includeGroups: includeGroups,
-            hasSelectedAccount: PanelTotalAccountsLogic.hasAccountFilter(selectedAccountIDs: self.selectedAccountIDs)
-        )
-        return LiveBalanceCalculator.liveBalanceBreakdown(
-            accounts: effectiveAccounts,
+        LiveBalanceCalculator.liveBalanceBreakdown(
+            accounts: accountsForDisplayedBalance(accounts),
             transactions: transactions,
             preferredCurrencyCode: defaultCurrencyCode,
             selectedAccountIDs: self.selectedAccountIDs,
             excludedAccountIDs: self.excludedAccountIDs
+        )
+    }
+
+    /// Lo mismo, por tramos que ceden el hilo (el cálculo del Panel, lote 8 de eficiencia): misma suma
+    /// (`SumaSaldoVivo`), mismas cuentas y mismos filtros.
+    private func displayedBalanceInDefaultCurrency(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        defaultCurrencyCode: String,
+        cesion: CesionDelHilo
+    ) async throws -> LiveBalanceCalculator.Breakdown {
+        try await CalculadorasPorTramos.saldoVivo(
+            accounts: accountsForDisplayedBalance(accounts),
+            transactions: transactions,
+            preferredCurrencyCode: defaultCurrencyCode,
+            selectedAccountIDs: self.selectedAccountIDs,
+            excludedAccountIDs: self.excludedAccountIDs,
+            cesion: cesion
+        )
+    }
+
+    /// Las cuentas del saldo mostrado: con el interruptor de Grupos apagado y sin filtro de cuentas, sin las de Grupos.
+    private func accountsForDisplayedBalance(_ accounts: [Account]) -> [Account] {
+        PanelTotalAccountsLogic.accountsForTotal(
+            accounts,
+            includeGroups: appPreferences?.includeGroupsInPanelTotal ?? true,
+            hasSelectedAccount: PanelTotalAccountsLogic.hasAccountFilter(selectedAccountIDs: self.selectedAccountIDs)
         )
     }
 
@@ -1354,19 +1664,27 @@ final class PanelViewModel {
     /// Calculates trend data and status based on the current period, selected account, and selected category.
     /// Refactored for smooth UX - all calculations done first, then state updated in one batch.
     /// Optimized with lazy evaluation - only calculates visible widgets.
+    ///
+    /// Por tramos (lote 4 de eficiencia, 26-nov-2026): los filtros del contexto recorren el historial en trozos y entre
+    /// widget y widget se cede el hilo si el tramo pasó de 25 ms (`CesionDelHilo`). Lo calculado se publica al final, de
+    /// una vez, como antes; si se corta, la etapa no publica y se conserva lo de antes hasta el próximo cálculo.
     func calculateTrendData(
         accounts: [Account],
         transactions: [TransactionItem],
         defaultCurrencyCode: String,
         context: ModelContext,
-        sessionState: SessionState
-    ) {
+        sessionState: SessionState,
+        cesion: CesionDelHilo
+    ) async throws {
         // 1. Build shared calculation context
-        let calcContext = buildCalculationContext(
+        marcasEnCurso?.etapa("tendencia.contexto")
+        let calcContext = try await buildCalculationContext(
             accounts: accounts,
             transactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode
+            defaultCurrencyCode: defaultCurrencyCode,
+            cesion: cesion
         )
+        try await cesion.cederSiToca()
 
         // Per-widget visibility (P20-03 promoted guards from section- to widget-level).
         let trendVisible = isWidgetVisible(.trend)
@@ -1379,6 +1697,10 @@ final class PanelViewModel {
 
         // 2. Calculate widget data per visible widget
 
+        // El saldo vivo del último punto de la curva (sin filtros de cuentas), por tramos y una sola vez: lo piden la
+        // tendencia y la comparación con el período anterior, con las mismas cuentas y movimientos (lote 8 de eficiencia).
+        var saldoVivoDeLaCurva: LiveBalanceCalculator.Breakdown?
+
         // Trend chart
         var newTrendPoints: (points: [BarPoint], rawPoints: [BarPoint], yDomain: ClosedRange<Double>)?
         var newTrendTotalIncome = trendTotalIncome
@@ -1387,21 +1709,20 @@ final class PanelViewModel {
         var newTrendLiveAnchor: BarPoint? = nil
         var newTrendLiveAnchorBreakdown: [String: Decimal]? = nil
         var newTrendLiveAnchorIsApproximate = false
+        var newTrendFinalBalanceIsApproximate = false
+        var newTrendProjection: ProjectedFlowCalculator.Projection? = nil
+        var newTrendPeriodStartBalance: Double? = nil
+        marcasEnCurso?.etapa("tendencia.grafica")
         if trendVisible {
             // For balance, use all transactions (no date filter) to calculate running balance
             let transactionsForTrend = trendType == .balance
                 ? calcContext.balanceTransactions
                 : calcContext.filteredTransactions
-            let liveBalanceOverride = LiveBalanceCalculator.liveBalanceOverride(
-                for: trendType,
-                interval: calcContext.effectiveInterval,
-                accounts: calcContext.balanceAccounts,
-                transactions: calcContext.balanceTransactions,
-                preferredCurrencyCode: calcContext.defaultCurrencyCode,
-                // El mismo converter que la curva: la cifra y su último punto salen de la misma regla
-                // (`panel-balance-chart-contradicts-its-own-figure`).
-                converter: calcContext.converter
-            )
+            try await cesion.cederSiToca()
+            let liveBalanceOverride = try await liveBalanceOverride(
+                for: trendType, context: calcContext, cesion: cesion, memoria: &saldoVivoDeLaCurva)
+            try await cesion.cederSiToca()
+            marcasEnCurso?.etapa("tendencia.grafica.curva")
             let result = TrendDataProcessor.processTrendData(
                 transactions: transactionsForTrend,
                 accounts: calcContext.eligibleAccounts,
@@ -1421,26 +1742,58 @@ final class PanelViewModel {
             newTrendLiveAnchor = result.liveAnchor
             newTrendLiveAnchorBreakdown = result.liveAnchorNativeBalances
             newTrendLiveAnchorIsApproximate = result.liveAnchorIsApproximate
+            newTrendFinalBalanceIsApproximate = result.finalBalanceIsApproximate
+            try await cesion.cederSiToca()
+            marcasEnCurso?.etapa("tendencia.grafica.inicio")
+            if trendType == .balance {
+                // La misma fuente que «Empezaste con» del flujo de caja: el saldo antes del día 1, no el cierre del día 1.
+                newTrendPeriodStartBalance = PanelTrendSummaryLogic.periodStartBalance(
+                    accounts: calcContext.balanceAccounts,
+                    transactions: calcContext.balanceTransactions,
+                    currencyCode: calcContext.defaultCurrencyCode,
+                    converter: calcContext.converter,
+                    periodStart: calcContext.effectiveInterval.start,
+                    now: .now,
+                    calendar: .current
+                )
+            }
+            try await cesion.cederSiToca()
+            marcasEnCurso?.etapa("tendencia.grafica.proyeccion")
+            newTrendProjection = try await calculateTrendProjection(
+                context: calcContext,
+                realPoints: result.rawPoints,
+                liveAnchorValue: result.liveAnchor?.value,
+                modelContext: context,
+                cesion: cesion
+            )
         }
 
         // Categories — Distribución
+        marcasEnCurso?.etapa("tendencia.widgets")
+        try await cesion.cederSiToca()
         var newTopSpendingCategories = topSpendingCategories
         var newPreviousCategoriesTotal = categoriesWidget.previousTotalAmount
+        var newCategoriesTotalIsApproximate = categoriesWidget.totalIsApproximate
         if categoriesVisible {
             let categoriesResult = calculateCategoriesWidget(context: calcContext)
             newTopSpendingCategories = categoriesResult.categories
             newPreviousCategoriesTotal = categoriesResult.previousTotal
+            newCategoriesTotalIsApproximate = categoriesResult.totalIsApproximate
         }
 
+        try await cesion.cederSiToca()
         // Subcategories — Distribución
         var newTopSubcategories = topSubcategories
         var newPreviousSubcategoriesTotal = subcategoriesWidget.previousTotalAmount
+        var newSubcategoriesTotalIsApproximate = subcategoriesWidget.totalIsApproximate
         if subcategoriesVisible {
             let subcategoriesResult = calculateSubcategoriesWidget(context: calcContext)
             newTopSubcategories = subcategoriesResult.subcategories
             newPreviousSubcategoriesTotal = subcategoriesResult.previousTotal
+            newSubcategoriesTotalIsApproximate = subcategoriesResult.totalIsApproximate
         }
 
+        try await cesion.cederSiToca()
         // Cash Flow — Tendencias
         var newCashFlowSummary = cashFlowWidget.cashFlowSummary
         var newCashFlowPreviousNet = cashFlowWidget.previousNetFlow
@@ -1450,6 +1803,7 @@ final class PanelViewModel {
             newCashFlowPreviousNet = cashFlowResult.previousNetFlow
         }
 
+        try await cesion.cederSiToca()
         // Need Trend — Tendencias
         var newNeedTrendPoints = needWidget.needTrendPoints
         var newPreviousNeedTotal = needWidget.previousTotalAmount
@@ -1461,36 +1815,47 @@ final class PanelViewModel {
             newPreviousNeedAmounts = needResult.previousAmounts
         }
 
+        try await cesion.cederSiToca()
         if weekdayVisible {
             calculateWeekdayWidget(context: calcContext)
         }
 
+        try await cesion.cederSiToca()
         if tagsVisible {
             calculateTagsWidget(context: calcContext)
         }
 
+        try await cesion.cederSiToca()
         // Second page of the Trends carousel — same visibility guard as the trend chart
         if trendVisible {
-            calculatePeriodComparisonWidget(context: calcContext)
+            let metricaComparada = periodComparisonTrendType()
+            let override = try await liveBalanceOverride(
+                for: metricaComparada, context: calcContext, cesion: cesion, memoria: &saldoVivoDeLaCurva)
+            calculatePeriodComparisonWidget(context: calcContext, liveBalanceOverride: override)
         }
 
+        try await cesion.cederSiToca()
         // Latest Records — always computes (non-toggleable section)
+        marcasEnCurso?.etapa("tendencia.saldo")
         let newLatestRecords = calculateLatestRecordsWidget(context: calcContext)
+        try await cesion.cederSiToca()
 
         // 3. BATCH STATE UPDATE — Atomic struct assignments collapse ~21 individual
         // @Observable notifications into ~6 struct-level comparisons.
         enforceTrendLock(sessionState: sessionState)
 
-        let newBreakdown = displayedBalanceInDefaultCurrency(
+        let newBreakdown = try await displayedBalanceInDefaultCurrency(
             accounts: accounts,
             transactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode
+            defaultCurrencyCode: defaultCurrencyCode,
+            cesion: cesion
         )
         let newBalance = (newBreakdown.convertedTotal as NSDecimalNumber).doubleValue
         // El saldo total del panorama debe reflejar cambios (toggle de grupos,
         // cuentas, TC) aunque el widget de Tendencias esté oculto — `trendChart`
         // de abajo solo se reasigna cuando `trendVisible`.
         if self.panelTotalBalance != newBalance { self.panelTotalBalance = newBalance }
+        if !self.hasCalculatedBalance { self.hasCalculatedBalance = true }
         if self.panelTotalBalanceIsApproximate != newBreakdown.amountsAreApproximate {
             self.panelTotalBalanceIsApproximate = newBreakdown.amountsAreApproximate
         }
@@ -1517,7 +1882,10 @@ final class PanelViewModel {
                 currentBalance: newBalance,
                 trendLiveAnchor: newTrendLiveAnchor,
                 trendLiveAnchorBreakdown: newTrendLiveAnchorBreakdown,
-                trendLiveAnchorIsApproximate: newTrendLiveAnchorIsApproximate
+                trendLiveAnchorIsApproximate: newTrendLiveAnchorIsApproximate,
+                trendFinalBalanceIsApproximate: newTrendFinalBalanceIsApproximate,
+                trendProjection: newTrendProjection,
+                trendPeriodStartBalance: newTrendPeriodStartBalance
             )
             if newTrend != trendChart { trendChart = newTrend }
         }
@@ -1544,7 +1912,8 @@ final class PanelViewModel {
         if categoriesVisible {
             let newCategories = PanelCategoriesData(
                 topSpendingCategories: newTopSpendingCategories,
-                previousTotalAmount: newPreviousCategoriesTotal
+                previousTotalAmount: newPreviousCategoriesTotal,
+                totalIsApproximate: newCategoriesTotalIsApproximate
             )
             if newCategories != categoriesWidget { categoriesWidget = newCategories }
         }
@@ -1552,7 +1921,8 @@ final class PanelViewModel {
         if subcategoriesVisible {
             let newSubcategories = PanelSubcategoriesData(
                 topSubcategories: newTopSubcategories,
-                previousTotalAmount: newPreviousSubcategoriesTotal
+                previousTotalAmount: newPreviousSubcategoriesTotal,
+                totalIsApproximate: newSubcategoriesTotalIsApproximate
             )
             if newSubcategories != subcategoriesWidget { subcategoriesWidget = newSubcategories }
         }
@@ -1581,14 +1951,15 @@ final class PanelViewModel {
         return (trend, cashFlow, need)
     }
 
-    /// Compute eligible accounts and their IDs (archived accounts still count)
+    /// Las cuentas cuyos movimientos cuentan en el Panel y sus IDs: las archivadas también (su historial se ve,
+    /// `Account.keepsHistory`); el saldo deja fuera las archivadas después (`PanelBalanceScopeLogic`, `LiveBalanceCalculator`).
     private func computeEligibleAccounts(from accounts: [Account]) -> (accounts: [Account], ids: Set<PersistentIdentifier>) {
         // Espeja `StatisticsViewModel.computeEligibleAccounts`: el filtro es un
         // conjunto y las dos pantallas tienen que resolverlo igual, o sus
         // números vuelven a divergir.
         let accountFilter = EntityFilter(included: selectedAccountIDs, excluded: excludedAccountIDs)
         let eligible = accounts.filter { account in
-            guard !account.excludeFromStatistics else { return false }
+            guard account.keepsHistory else { return false }
             return accountFilter.matches(account.persistentModelID)
         }
         return (eligible, Set(eligible.map { $0.persistentModelID }))
@@ -1709,7 +2080,7 @@ final class PanelViewModel {
     // MARK: - Filter Criteria Builder
 
     /// Builds FilterCriteria from SessionState for use with FilterService.
-    /// Accounts NOT included — pre-filtered by eligibleAccountIDs (handles excludeFromStatistics).
+    /// Accounts NOT included — pre-filtered by eligibleAccountIDs (handles `Account.keepsHistory`).
     func buildFilterCriteria(
         dateInterval: DateInterval? = nil,
         includeCategories: Bool = true
@@ -1743,12 +2114,85 @@ final class PanelViewModel {
 
     // MARK: - Calculation Context Builder
 
+    /// «Ver proyectado» del widget de tendencia. Lee lo mismo que la curva: el saldo, las cuentas del número de arriba
+    /// sin los chips (decisión del 2026-10-22); ingresos y gastos, los filtros de sesión sin recorte de fecha.
+    private func calculateTrendProjection(
+        context calcContext: PanelCalculationContext,
+        realPoints: [BarPoint],
+        liveAnchorValue: Double?,
+        modelContext: ModelContext,
+        cesion: CesionDelHilo,
+        now: Date = .now
+    ) async throws -> ProjectedFlowCalculator.Projection? {
+        let calendar = Calendar.current
+        let interval = calcContext.effectiveInterval
+        let horizon = ProjectedFlowCalculator.horizon(for: calcContext.period, interval: interval, calendar: calendar)
+        let days = ProjectedFlowCalculator.futureDays(in: horizon, today: now, calendar: calendar)
+        guard !days.isEmpty else { return nil }
+
+        let counted: [TransactionItem]
+        let narrows: Bool
+        let paymentFilter: ProjectedFlowBuilder.PaymentFilter
+        if trendType == .balance {
+            counted = calcContext.balanceTransactions
+            narrows = !selectedAccountIDs.isEmpty
+            paymentFilter = ProjectedFlowBuilder.PaymentFilter(
+                accounts: EntityFilter(included: Set(calcContext.balanceAccounts.map(\.persistentModelID)))
+            )
+        } else {
+            let criteria = buildFilterCriteria()
+            let includeGroupTxs = (UserDefaults.standard.object(
+                forKey: AppPreferences.Keys.includeGroupTransactionsInStats) as? Bool) ?? true
+            counted = try await cesion.porTrozos(calcContext.transactions) { $0.filter { transaction in
+                guard let account = transaction.account,
+                      calcContext.eligibleAccountIDs.contains(account.persistentModelID) else { return false }
+                guard BridgedTransactionFilter.shouldInclude(
+                    splitExpenseID: transaction.splitExpenseID,
+                    splitSettlementID: transaction.splitSettlementID,
+                    includeGroupsToggle: includeGroupTxs
+                ) else { return false }
+                return FilterService.matchesCriteria(transaction, criteria: criteria)
+            } }
+            narrows = ProjectedFlowBuilder.filtersNarrowData(criteria)
+            paymentFilter = ProjectedFlowBuilder.paymentFilter(from: criteria)
+        }
+
+        let inputs = ProjectedFlowBuilder.Inputs(
+            today: now,
+            calendar: calendar,
+            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: now, calendar: calendar),
+            days: days,
+            allTransactions: calcContext.transactions,
+            countedTransactions: counted,
+            hasSessionFilters: narrows,
+            scheduledPayments: scheduledPayments,
+            paymentFilter: paymentFilter,
+            currencyCode: calcContext.defaultCurrencyCode,
+            adjustment: statsAdjustment,
+            converter: calcContext.converter
+        )
+        // La conversión de los movimientos del motor del mes, por tramos que ceden el hilo (lote 7 de eficiencia): de una
+        // vez eran ~0,9 s con 16 k movimientos en el iPhone 14, el tramo más largo del recálculo.
+        let built = try await ProjectedFlowBuilder.build(inputs, context: modelContext, cesion: cesion)
+        return ProjectedFlowBuilder.chartProjection(
+            metric: trendType,
+            grouping: calcContext.trendGrouping,
+            realPoints: realPoints,
+            liveAnchorValue: liveAnchorValue,
+            result: built,
+            days: days,
+            today: now,
+            calendar: calendar
+        )
+    }
+
     /// Builds the shared context for all widget calculations
     private func buildCalculationContext(
         accounts: [Account],
         transactions: [TransactionItem],
-        defaultCurrencyCode: String
-    ) -> PanelCalculationContext {
+        defaultCurrencyCode: String,
+        cesion: CesionDelHilo
+    ) async throws -> PanelCalculationContext {
         let calendar = Calendar.current
 
         // Toggle "incluir gastos de grupo en stats" (default ON). OFF excluye las TX bridgeadas
@@ -1762,7 +2206,8 @@ final class PanelViewModel {
 
         // Filter transactions by account + date + global filters
         let fullCriteria = buildFilterCriteria(dateInterval: panelDateInterval)
-        let filtered = transactions.filter { transaction in
+        // Por trozos que ceden el hilo (lote 4): el mismo filtro, los mismos elementos y en el mismo orden.
+        let filtered = try await cesion.porTrozos(transactions) { $0.filter { transaction in
             guard let account = transaction.account else { return false }
             if !eligibleAccountIDs.contains(account.persistentModelID) { return false }
 
@@ -1778,12 +2223,12 @@ final class PanelViewModel {
             ) else { return false }
 
             return FilterService.matchesCriteria(transaction, criteria: fullCriteria)
-        }
+        } }
 
         // Transactions filtered by all criteria EXCEPT date and categories (for previous period comparison)
         // Excludes adjustments like expenseFiltered does
         let comparisonCriteria = buildFilterCriteria(includeCategories: false)
-        let transactionsWithoutDateFilter = transactions.filter { transaction in
+        let transactionsWithoutDateFilter = try await cesion.porTrozos(transactions) { $0.filter { transaction in
             guard transaction.balanceAdjustmentType == nil else { return false }
             guard let account = transaction.account else { return false }
             if !eligibleAccountIDs.contains(account.persistentModelID) { return false }
@@ -1793,7 +2238,7 @@ final class PanelViewModel {
                 includeGroupsToggle: includeGroupTxs
             ) else { return false }
             return FilterService.matchesCriteria(transaction, criteria: comparisonCriteria)
-        }
+        } }
 
         // Un saldo es lo que hay en las cuentas (decisión de Jürgen, 2026-10-22): las mismas cuentas que el número de
         // arriba —el interruptor de Grupos incluido— y todos sus movimientos, sin los chips de filtro. Hasta ese día la
@@ -1804,10 +2249,10 @@ final class PanelViewModel {
             includeGroups: appPreferences?.includeGroupsInPanelTotal ?? true,
             selectedAccountIDs: selectedAccountIDs
         )
-        let balanceTransactions = PanelBalanceScopeLogic.transactions(
-            transactions,
-            accountIDs: Set(balanceAccounts.map { $0.persistentModelID })
-        )
+        let balanceAccountIDs = Set(balanceAccounts.map { $0.persistentModelID })
+        let balanceTransactions = try await cesion.porTrozos(transactions) {
+            PanelBalanceScopeLogic.transactions($0, accountIDs: balanceAccountIDs)
+        }
 
         // Expense-filtered transactions (excludes adjustments and initial balances)
         let expenseFiltered = filtered.filter { $0.balanceAdjustmentType == nil }
@@ -1850,11 +2295,13 @@ final class PanelViewModel {
             finalContextTransactions = contextTransactions
         }
 
-        let pieContextTransactions = buildPieContextTransactions(
-            from: transactions,
-            eligibleAccountIDs: eligibleAccountIDs,
-            effectiveInterval: effectiveInterval
-        )
+        let pieContextTransactions = try await cesion.porTrozos(transactions) {
+            buildPieContextTransactions(
+                from: $0,
+                eligibleAccountIDs: eligibleAccountIDs,
+                effectiveInterval: effectiveInterval
+            )
+        }
         let needFiltered = buildNeedFilteredTransactions(from: pieContextTransactions)
         let fullyFiltered = buildFullyFilteredTransactions(from: needFiltered)
 
@@ -1888,7 +2335,7 @@ final class PanelViewModel {
             focusedDate: focusedDate,
             selectedCategoryID: selectedCategoryID,
             selectedSubcategoryIDs: selectedSubcategoryIDs,
-            selectedNeed: selectedNeed,
+            selectedNeeds: selectedNeeds,
             subcategoriesWidgetFilter: subcategoriesWidgetFilter,
             selectedTransactionNatures: selectedTransactionNatures
         )
@@ -1951,7 +2398,7 @@ final class PanelViewModel {
     /// only dims categories visually, rather than filtering out other categories' data
     /// Returns: (categories, previousPeriodTotal)
     private func calculateCategoriesWidget(context: PanelCalculationContext)
-        -> (categories: [CategorySpendingSummary], previousTotal: Double?)
+        -> (categories: [CategorySpendingSummary], previousTotal: Double?, totalIsApproximate: Bool)
     {
         // Calculate current period data using need-filtered transactions
         // This ensures category pie shows ALL categories (selection = visual dim, not data filter)
@@ -1968,10 +2415,19 @@ final class PanelViewModel {
             adjustment: statsAdjustment,
             converter: context.converter
         )
+        let totalIsApproximate = PieTotalApproximateMark.marks(
+            transactions: context.needFilteredTransactions,
+            interval: context.effectiveInterval,
+            currencyCode: context.defaultCurrencyCode,
+            natures: naturesFilter,
+            slices: .categories,
+            adjustment: statsAdjustment,
+            converter: context.converter
+        )
 
         // Skip previous period calculation for "All Time" (no meaningful comparison)
         guard context.period != .allTime else {
-            return (currentData, nil)
+            return (currentData, nil, totalIsApproximate)
         }
 
         // Calculate previous period data for comparison
@@ -2014,7 +2470,7 @@ final class PanelViewModel {
             currentData[index].previousAmount = previousAmounts[categoryID]
         }
 
-        return (currentData, previousTotal > 0 ? previousTotal : nil)
+        return (currentData, previousTotal > 0 ? previousTotal : nil, totalIsApproximate)
     }
 
     /// Calculate top subcategories with period comparison
@@ -2022,7 +2478,7 @@ final class PanelViewModel {
     /// only dims subcategories visually, rather than filtering out other subcategories' data
     /// Returns: (subcategories, previousPeriodTotal)
     private func calculateSubcategoriesWidget(context: PanelCalculationContext)
-        -> (subcategories: [SubcategorySpendingSummary], previousTotal: Double?)
+        -> (subcategories: [SubcategorySpendingSummary], previousTotal: Double?, totalIsApproximate: Bool)
     {
         // Use pre-filtered transactions from context (need already applied)
         let effectiveCategoryFilter =
@@ -2044,10 +2500,24 @@ final class PanelViewModel {
             adjustment: statsAdjustment,
             converter: context.converter
         )
+        // Con categoría elegida la tarta solo suma esa categoría (`categoryFilter` de la calculadora).
+        let totalIsApproximate = PieTotalApproximateMark.marks(
+            transactions: context.needFilteredTransactions,
+            interval: context.effectiveInterval,
+            currencyCode: context.defaultCurrencyCode,
+            natures: naturesFilter,
+            slices: .subcategories,
+            adjustment: statsAdjustment,
+            converter: context.converter,
+            includes: { tx in
+                guard let effectiveCategoryFilter else { return true }
+                return tx.category?.persistentModelID == effectiveCategoryFilter
+            }
+        )
 
         // Skip previous period calculation for "All Time" (no meaningful comparison)
         guard context.period != .allTime else {
-            return (currentData, nil)
+            return (currentData, nil, totalIsApproximate)
         }
 
         // Calculate previous period data for comparison
@@ -2095,7 +2565,7 @@ final class PanelViewModel {
             }
         }
 
-        return (currentData, previousTotal > 0 ? previousTotal : nil)
+        return (currentData, previousTotal > 0 ? previousTotal : nil, totalIsApproximate)
     }
 
     /// Calculate cash flow summary (excludes adjustments/initial balances)
@@ -2292,7 +2762,7 @@ final class PanelViewModel {
         case .need(let need):
             return SegmentFilterChoice(
                 target: target, name: name, amountText: amountText, membership: membership,
-                showOnly: { [weak self] in self?.selectedNeed = need }
+                showOnly: { [weak self] in self?.selectedNeeds = [need] }
             )
         case .account(let id):
             return SegmentFilterChoice(
@@ -2391,14 +2861,10 @@ final class PanelViewModel {
             }
         }
 
-        // Recalculate immediately to ensure UI is in sync
-        calculateTrendData(
-            accounts: accounts,
-            transactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode,
-            context: context,
-            sessionState: sessionState
-        )
+        // Recálculo por la vía de siempre, por tramos (lote 4 de eficiencia): antes se calculaba aquí la etapa de la
+        // tendencia entera de una vez, en el toque, y el cambio de filtro pedía además su propio recálculo
+        // (`observeSessionFilters`); los dos se juntan en una sola vuelta.
+        recalculateData()
     }
 
     /// Convenience for widget sections that don't have access to raw params
@@ -2415,11 +2881,7 @@ final class PanelViewModel {
     }
 
     func toggleNeedFilter(_ need: SubcategoryNeed) {
-        if selectedNeed == need {
-            selectedNeed = nil
-        } else {
-            selectedNeed = need
-        }
+        selectedNeeds = NeedSelectionLogic.toggled(need, in: selectedNeeds)
     }
 
     // MARK: - Exchange Rate Widget Logic
@@ -2539,6 +3001,36 @@ final class PanelViewModel {
         transactions: [TransactionItem],
         defaultCurrencyCode: String
     ) {
+        let indice = IndiceFechasMovimientos(transactions, fecha: \.date)
+        let shown = budgetsShownInWidget(budgets)
+        let computed = shown.budgets.compactMap { budget -> BudgetSummary? in
+            calculateBudgetSummary(budget: budget, indice: indice, defaultCurrencyCode: defaultCurrencyCode)
+        }
+        publishBudgetsWidget(computed, hasBudgetsButNoFavorites: shown.hasBudgetsButNoFavorites)
+    }
+
+    /// Lo mismo, por tramos (lote 4 de eficiencia): cada presupuesto mira solo los movimientos de su período (el índice,
+    /// en su orden: la cifra no cambia) y entre presupuesto y presupuesto cede el hilo si toca. Con 24 presupuestos y
+    /// 16.004 movimientos, cada uno recorría los 16 mil dos veces (lo gastado y lo de hoy).
+    func calculateBudgetsWidget(
+        budgets: [Budget],
+        indice: IndiceFechasMovimientos<TransactionItem>,
+        defaultCurrencyCode: String,
+        cesion: CesionDelHilo
+    ) async throws {
+        let shown = budgetsShownInWidget(budgets)
+        var computed: [BudgetSummary] = []
+        for budget in shown.budgets {
+            if let summary = calculateBudgetSummary(budget: budget, indice: indice, defaultCurrencyCode: defaultCurrencyCode) {
+                computed.append(summary)
+            }
+            try await cesion.cederSiToca()
+        }
+        publishBudgetsWidget(computed, hasBudgetsButNoFavorites: shown.hasBudgetsButNoFavorites)
+    }
+
+    /// Qué presupuestos enseña el widget: los favoritos por su orden o, sin favoritos, los activos.
+    private func budgetsShownInWidget(_ budgets: [Budget]) -> (budgets: [Budget], hasBudgetsButNoFavorites: Bool) {
         // Check if there are budgets but none are favorites
         let hasBudgets = !budgets.isEmpty
         let favoriteBudgets = budgets.filter { $0.isFavorite }
@@ -2550,13 +3042,10 @@ final class PanelViewModel {
         // Sin favoritos, los dos presupuestos más usados (UX 2.2 · L3-13): antes el widget decía «Sin presupuestos
         // favoritos» a quien tenía presupuestos, y parecía que no se habían guardado. La estrella sigue eligiendo.
         let shown = newHasBudgetsButNoFavorites ? budgets.filter { $0.isActive } : sortedFavorites
-        let computed = shown.compactMap { budget -> BudgetSummary? in
-            calculateBudgetSummary(
-                budget: budget,
-                transactions: transactions,
-                defaultCurrencyCode: defaultCurrencyCode
-            )
-        }
+        return (shown, newHasBudgetsButNoFavorites)
+    }
+
+    private func publishBudgetsWidget(_ computed: [BudgetSummary], hasBudgetsButNoFavorites newHasBudgetsButNoFavorites: Bool) {
         let summaries = newHasBudgetsButNoFavorites
             ? PanelBudgetsFallbackLogic.mostUsed(computed, percentage: \.percentage)
             : computed
@@ -2571,11 +3060,14 @@ final class PanelViewModel {
     /// Calculate summary for a single budget
     private func calculateBudgetSummary(
         budget: Budget,
-        transactions: [TransactionItem],
+        indice: IndiceFechasMovimientos<TransactionItem>,
         defaultCurrencyCode: String
     ) -> BudgetSummary? {
         // Get budget period date interval
         let interval = getBudgetDateInterval(budget: budget)
+        // Solo los de su período, en su orden (lote 4): lo gastado y lo de hoy filtran por dentro igual que con todos, y
+        // «hoy» cae dentro del período (`DailyAllowanceLogic.todayInterval` lo recorta a él).
+        let transactions = indice.elementos(en: interval)
 
         // Lo gastado sale de la MISMA función que Planificación (`BudgetsViewModel.calculateSpending`, que también usan
         // las alertas de presupuesto), con el neteo de gastos de grupo del Panel. Hasta el 2026-10-23 el Panel filtraba
@@ -2589,6 +3081,11 @@ final class PanelViewModel {
 
         let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
         let daysRemaining = getBudgetDaysRemaining(budget: budget, interval: interval)
+        // El cupo del día («Hoy puedes gastar») sale de lo gastado hoy, con la misma función que Planificación.
+        let spentToday = BudgetsViewModel.calculateSpentToday(
+            budget: budget, transactions: transactions, period: interval,
+            adjustment: statsAdjustment, calendar: userConfiguredCalendar()
+        )
         let status = getBudgetStatus(budget: budget, spending: spent)
         let (icon, color): (String, String) = {
             if let ctx = modelContext {
@@ -2604,7 +3101,8 @@ final class PanelViewModel {
             daysRemaining: daysRemaining,
             status: status,
             icon: icon,
-            color: color
+            color: color,
+            spentToday: spentToday
         )
     }
 
@@ -2622,7 +3120,8 @@ final class PanelViewModel {
     /// Determine budget status
     private func getBudgetStatus(budget: Budget, spending: Double) -> BudgetStatus {
         guard budget.isActive else { return .inactive }
-        return spending >= budget.limitAmount ? .exceeded : .active
+        // La misma regla que Planificación: pasado solo por encima del límite (decisión 23 de 2.3).
+        return BudgetRemainingLogic.isOver(limit: budget.limitAmount, spent: spending) ? .exceeded : .active
     }
 
     /// Get display properties for budget
@@ -2638,6 +3137,9 @@ final class PanelViewModel {
     func setBackground(_ value: Bool) {
         isInBackground = value
         if value {
+            // Un recálculo en vuelo que el freno corta queda a medias: la vuelta lo rehace (lote 1 de eficiencia; antes la
+            // vuelta recargaba siempre y no hacía falta apuntarlo).
+            if recalculateTask != nil || pendingReload || missedWhileInactive { hasInterruptedWork = true }
             recalculateTask?.cancel()
             recalculateTask = nil
             pendingReload = false
@@ -2647,7 +3149,7 @@ final class PanelViewModel {
 
     /// La app pasó a activa (`UIApplication.didBecomeActiveNotification`, `PanelActivationObserver`): repite el
     /// recálculo que el freno descartó mientras no lo estaba, con la recarga si alguno la pedía. Sin nada pendiente,
-    /// no hace nada: la vuelta a primer plano normal ya recarga por su cuenta.
+    /// no hace nada: la vuelta a primer plano normal ya comprueba la firma por su cuenta (`VueltaAPrimerPlano`).
     func applicationDidBecomeActive() {
         guard missedWhileInactive, !isInBackground else { return }
         missedWhileInactive = false
@@ -2656,8 +3158,108 @@ final class PanelViewModel {
 
     /// Cancel any pending recalculation
     func cancelRecalculation() {
+        if recalculateTask != nil || heroSliceTask != nil { hasInterruptedWork = true }
+        firmaCargaEnCurso = nil
+        stampCargaEnCurso = nil
+        heroSliceTask?.cancel()
+        heroSliceTask = nil
         recalculateTask?.cancel()
+        recalculateTask = nil
     }
+
+    /// Volver al Panel (`onAppear`). Recarga y recalcula solo si algo cambió desde la última carga; si no, lo que se ve
+    /// ya es lo que hay: sus observadores siguieron recalculando con el Panel oculto (card
+    /// `tablero-volver-al-panel-lo-recarga-y-recalcula-e-zpgm`). La primera aparición siempre carga.
+    func reloadOnAppearIfStale() {
+        let stale = isStale()
+        #if DEBUG
+        print("PanelViewModel: volver al Panel → \(stale ? "recarga" : "sin cambios, no recarga")")
+        #endif
+        if stale {
+            reloadAndRecalculate()
+        } else {
+            LoadTimeMarks.ready(.panel)
+        }
+    }
+
+    /// «Tirar para actualizar» (lote 3 de eficiencia, 26-nov-2026): recarga y recalcula solo si cambió la firma del Panel,
+    /// como al volver a él. Con 16 k movimientos el recálculo entero costaba ~7 s de hilo principal por cada tirón, sin
+    /// nada nuevo que enseñar. Devuelve si recargó.
+    @discardableResult
+    func refreshIfStale() -> Bool {
+        let stale = isStale()
+        #if DEBUG
+        print("PanelViewModel: tirar para actualizar → \(stale ? "recarga" : "sin cambios, no recarga")")
+        #endif
+        if stale { reloadAndRecalculate() }
+        return stale
+    }
+
+    /// ¿Cambió algo desde la última carga? (`PanelReloadFreshness`)
+    private func isStale() -> Bool {
+        PanelReloadFreshness.needsReload(
+            lastLoad: lastLoadStamp,
+            now: currentDataStamp(),
+            hasUnsavedChanges: modelContext?.hasChanges ?? true,
+            hasInterruptedWork: hasInterruptedWork
+        )
+    }
+
+    private func currentDataStamp() -> PanelDataStamp {
+        PanelReloadFreshness.stamp(
+            dataVersion: sessionState?.dataVersion ?? SessionState.shared.dataVersion,
+            storeSaves: StoreSaveCounter.shared.count,
+            now: .now,
+            calendar: .current
+        )
+    }
+
+    /// `dataVersion` cambió (`PanelDataObservers`): recarga y recalcula, salvo que sea solo el empujón del final del
+    /// arranque y nada haya cambiado desde que empezó la carga en marcha o la última (`EmpujonFinDeArranque`, lote 7 de
+    /// eficiencia). Entonces lo que se ve ya es lo que hay: la firma se pone al día y no se pide otro cálculo completo.
+    func dataVersionDidChange() {
+        let enCurso = firmaCargaEnCurso
+        let ahora = firma(de: currentDataStamp())
+        if !hasInterruptedWork,
+           EmpujonFinDeArranque.esSoloElEmpujon(
+               desde: enCurso ?? firmaUltimaCarga, ahora: ahora,
+               hayCambiosSinGuardar: modelContext?.hasChanges ?? true) {
+            if enCurso != nil {
+                firmaCargaEnCurso = ahora
+                if let stamp = stampCargaEnCurso {
+                    stampCargaEnCurso = PanelDataStamp(dataVersion: ahora.dataVersion, storeSaves: stamp.storeSaves, day: stamp.day)
+                }
+            } else {
+                firmaUltimaCarga = ahora
+                if let stamp = lastLoadStamp {
+                    lastLoadStamp = PanelDataStamp(dataVersion: ahora.dataVersion, storeSaves: stamp.storeSaves, day: stamp.day)
+                }
+            }
+            #if DEBUG
+            debugEmpujonesAbsorbidos += 1
+            print("PanelViewModel: empujón del final del arranque sin datos nuevos → no recarga")
+            #endif
+            return
+        }
+        reloadAndRecalculate()
+    }
+
+    /// La firma de `stamp` con los cambios de la nube de ahora.
+    private func firma(de stamp: PanelDataStamp) -> EmpujonFinDeArranque.Firma {
+        EmpujonFinDeArranque.Firma(
+            dataVersion: stamp.dataVersion,
+            guardados: stamp.storeSaves,
+            cambiosRemotos: StoreRemoteChangeCounter.shared.count,
+            dia: stamp.day
+        )
+    }
+
+    #if DEBUG
+    /// Empujones del final del arranque que no pidieron otro cálculo. Solo para los tests.
+    @ObservationIgnored private(set) var debugEmpujonesAbsorbidos = 0
+    /// Hay una carga por tramos en marcha (firma tomada, filas aún sin cargar). Solo para los tests.
+    var debugHayCargaEnCurso: Bool { firmaCargaEnCurso != nil }
+    #endif
 
     /// Debounced recalculation (150ms) — coalesces rapid onChange cascades.
     /// Does NOT reload from SwiftData — filter changes only need recalculation.
@@ -2692,53 +3294,224 @@ final class PanelViewModel {
     /// Shared debounce (150ms). `pendingReload` ensures a reload request isn't lost
     /// if a subsequent calculate-only call arrives within the debounce window.
     /// Guarded by isInBackground to prevent 0x8BADF00D during snapshot capture.
+    ///
+    /// La ventana es FIJA desde la primera petición: una petición que llega con un cálculo ya esperando se suma a él y no
+    /// reinicia la espera. Antes cada aviso cancelaba y volvía a esperar 150 ms, y el `incrementDataVersion()` del final
+    /// del arranque retrasaba así el primer contenido del Panel (card `tablero-el-primer-contenido-del-panel-espera-a-q-h1hy`).
+    /// Una ráfaga dentro de la ventana sigue siendo UN cálculo, que corre con todo lo pedido (`pendingReload`).
     private func scheduleRecalculation(reload: Bool) {
-        guard !isInBackground else { return }
+        // Con el freno puesto no se calcula, pero se apunta: la vuelta a primer plano solo recarga si su firma cambió, y un
+        // recálculo de filtros o de tasas pedido con la app fuera no la cambia (lote 1 de eficiencia).
+        guard !isInBackground else { hasInterruptedWork = true; return }
         // Card 7e60: un Panel de un almacén ya soltado no recalcula — sus filas en memoria son de ese almacén.
         guard !boundStore.isDetached else { return }
-        guard isApplicationActive() else {
+        // Merge 2.2 → 2.3: el freno es «primer plano» (2.3) y lo que descarta se repite al activarse (2.2).
+        guard isApplicationInForeground() else {
             if reload { pendingReload = true }
             missedWhileInactive = true
             return
         }
         if reload { pendingReload = true }
-        recalculateTask?.cancel()
+        hasInterruptedWork = false
+        // Un cálculo por etapas en marcha ya leyó los filtros de las etapas hechas: lo pedido ahora corre detrás de él
+        // (lote 3 de eficiencia, `finishRecalculation`).
+        if isCalculatingInStages { calculationRequestedMidway = true }
+        guard recalculateTask == nil else { return }
+        #if DEBUG
+        debugRecalculationWindowsOpened += 1
+        #endif
         recalculateTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             guard !Task.isCancelled, !boundStore.isDetached else { return }
             let shouldReload = pendingReload
             pendingReload = false
             if shouldReload {
-                loadData()
+                // YALA-IOS-K: los movimientos se leen por tramos y la app atiende toques entre tramo y tramo. Mientras
+                // tanto `recalculateTask` sigue puesto: lo que se pida se suma a este cálculo (un recálculo lo cubre el
+                // cálculo de abajo, que lee los filtros de ese momento; una recarga, la vuelta que se pide al final).
+                // La firma de la carga en marcha: el empujón del final del arranque la pone al día si llega mientras se
+                // lee (`dataVersionDidChange`, lote 7 de eficiencia).
+                stampCargaEnCurso = currentDataStamp()
+                firmaCargaEnCurso = stampCargaEnCurso.map(firma(de:))
+                let stamp = currentDataStamp()
+                let loaded = await fetchTransactionsInSlices()
+                let stampCargado = stampCargaEnCurso ?? stamp
+                // Cancelado (fondo, salir del Panel): quien canceló ya soltó la tarea; no se toca nada.
+                guard !Task.isCancelled else { return }
+                guard !boundStore.isDetached else {
+                    recalculateTask = nil
+                    return
+                }
+                guard let loaded else {
+                    // La lectura por tramos no pudo ir (lectura fallida): la de siempre, de una vez, con su `catch`.
+                    loadData(stamp: stampCargado, preloadedTransactions: nil)
+                    await finishRecalculation()
+                    return
+                }
+                // La carga, por tramos que ceden el hilo (lote 8 de eficiencia). Cortada, no se calcula: ya apuntó el
+                // trabajo a medias o pidió la recarga.
+                guard await cargarPorTramos(stamp: stampCargado, cargados: loaded) else { return }
             }
-            performCalculation()
-            if isReady {
-                LoadTimeMarks.ready(.coldLaunch)
-                LoadTimeMarks.ready(.panel)
-            }
+            await finishRecalculation()
         }
     }
 
+    /// El final de una vuelta del recálculo: el cálculo, por etapas (lote 3 de eficiencia, `performCalculationInStages`).
+    /// `recalculateTask` sigue puesto mientras dura, así que lo que se pida a medias no abre otro cálculo que se cruce con
+    /// este: una recarga abre la vuelta siguiente y un recálculo, también (`calculationRequestedMidway`), porque las
+    /// etapas hechas leyeron los filtros de antes.
+    ///
+    /// Cortado (la app se fue, se salió del Panel, cambió el almacén): quien canceló ya soltó la tarea y apuntó el trabajo
+    /// a medias (`hasInterruptedWork`), así que no se toca nada más; la vuelta lo rehace por su firma.
+    private func finishRecalculation() async {
+        calculationRequestedMidway = false
+        isCalculatingInStages = true
+        calculationLostRowsToADeletion = false
+        let completed = await performCalculationInStages()
+        isCalculatingInStages = false
+        if !completed, calculationLostRowsToADeletion, !Task.isCancelled {
+            // Cortado por un borrado (lote 4): lo que tenía ya no se puede leer; la recarga trae lo de ahora.
+            calculationLostRowsToADeletion = false
+            recalculateTask = nil
+            scheduleRecalculation(reload: true)
+            return
+        }
+        guard completed else {
+            if !Task.isCancelled {
+                // Cortado sin cancelar (la app dejó de estar en primer plano antes de que llegara su `setBackground`).
+                hasInterruptedWork = true
+                recalculateTask = nil
+            }
+            return
+        }
+        recalculateTask = nil
+        if isReady {
+            LoadTimeMarks.ready(.coldLaunch)
+            LoadTimeMarks.ready(.panel)
+        }
+        if pendingReload {
+            scheduleRecalculation(reload: true)
+        } else if calculationRequestedMidway {
+            scheduleRecalculation(reload: false)
+        }
+        calculationRequestedMidway = false
+    }
+
+    // MARK: - Lectura de los movimientos por tramos (YALA-IOS-K, 2026-11-13)
+
+    /// Todos los movimientos, del más nuevo al más viejo: lo que necesitan la tendencia y los saldos.
+    private static var allTransactionsDescriptor: FetchDescriptor<TransactionItem> {
+        FetchDescriptor<TransactionItem>(sortBy: [
+            SortDescriptor(\.date, order: .reverse),
+            SortDescriptor(\.createdAt, order: .reverse)
+        ])
+    }
+
+    /// Movimientos por tramo. Un tramo cuesta del orden de 0,1 s en un iPhone 14; todos de una vez pasaban de los 2 s
+    /// con un historial grande, con la app sin responder (Sentry YALA-IOS-K, `loadData` → `performAndWait`).
+    nonisolated static let transactionSliceSize = 1_500
+
+    /// Tramos que leyó la última carga. Testigo de `SentryHangs2026Nov`; sin uso en la app.
+    @ObservationIgnored private(set) var lastLoadSlices = 0
+
+    /// Lee TODOS los movimientos en el orden de `allTransactionsDescriptor`, por tramos de `transactionSliceSize`, y cede
+    /// el hilo principal entre uno y otro. `nil` si una lectura falla (el llamador lee de una vez y su `catch` decide).
+    ///
+    /// Cada tramo sigue al anterior por su CLAVE de orden, no por posición: lo que se guarde entre dos tramos no desplaza
+    /// a los siguientes. La clave se repite (importaciones, recurrentes con el mismo instante), así que cada tramo vuelve
+    /// a pedir la del último y lo ya leído se descarta por su identidad: ni salta filas ni las cuenta dos veces. Si un
+    /// tramo entero es de la misma clave y no trae nada nuevo, no hay forma de avanzar por clave y se lee el resto de una
+    /// vez. Una fila cuya fecha se edita entre dos tramos puede quedarse fuera de esta carga: esa edición guarda y la firma
+    /// (`lastLoadStamp`, tomada antes de leer) pide la recarga siguiente, como con un guardado justo después de leer.
+    ///
+    /// La lectura termina cuando un tramo no trae nada nuevo, no cuando trae menos de `transactionSliceSize`: con cambios
+    /// sin guardar en el contexto un tramo puede traer una fila de más o de menos, y cortar por la cuenta dejaría fuera el
+    /// resto del historial. Lo que se borró mientras se leía (otra tarea del hilo principal entre dos tramos: un borrado
+    /// con «Deshacer» que vence, una página de la nube) se descarta al final: leer un `@Model` borrado aborta en el iPhone.
+    func fetchTransactionsInSlices() async -> [TransactionItem]? {
+        guard let context = modelContext else { return nil }
+        // La lectura vive en `LecturaMovimientosPorTramos` desde el lote 7 de eficiencia: la usa también la foto de los
+        // widgets. Aquí, entre tramo y tramo se cede el hilo y se comprueba que el cálculo sigue.
+        let lectura = LecturaMovimientosPorTramos(context: context, tamano: Self.transactionSliceSize)
+        defer { lastLoadSlices = lectura.tramos }
+        while !lectura.leerTramo() {
+            // Un milisegundo y no `Task.yield()`: el `yield` solo deja pasar a otras tareas del hilo principal, y lo que
+            // hace falta es que el run loop atienda los toques entre tramo y tramo.
+            do { try await Task.sleep(for: .milliseconds(1)) } catch { return nil }
+            guard !Task.isCancelled, !boundStore.isDetached, let current = modelContext, current === context else {
+                return nil
+            }
+        }
+        if lectura.fallo != nil {
+            #if DEBUG
+            print("PanelViewModel: Error loading transactions (tramo \(lectura.tramos + 1)): \(String(describing: lectura.fallo))")
+            #endif
+            return nil
+        }
+        return lectura.vivos
+    }
+
     /// Runs all widget calculations from cached data (no SwiftData fetch).
-    private func performCalculation() {
-        guard let sessionState, let context = modelContext else { return }
+    ///
+    /// Por etapas que ceden el hilo principal entre una y otra (lote 3 de eficiencia, 26-nov-2026). Con 16.004
+    /// movimientos en el iPhone 14 el cálculo entero tardaba 7 s (16 s compitiendo) de una vez, y si la persona se iba
+    /// a otra app en ese rato, iOS no podía tomar la foto de la escena y la cerraba a los 10 s (`0x8BADF00D` en segundo
+    /// plano, `docs/qa/rendimiento-iphone14-2026-11-26/`). Entre etapa y etapa la app atiende el paso a segundo plano, y el
+    /// freno (`setBackground`) corta lo que falta.
+    ///
+    /// Y por tramos dentro de cada etapa (lote 4 de eficiencia, 26-nov-2026): `CesionDelHilo` cede el hilo cuando un tramo
+    /// pasa de 25 ms y corta si el cálculo ya no sigue (`calculationContinues`). Los recorridos por fecha de presupuestos,
+    /// nota de salud y gastos por cuenta van por un índice armado una vez (`IndiceFechasMovimientos`), que devuelve los
+    /// mismos movimientos y en el mismo orden: las cifras no cambian. Las marcas «Panel.performCalculation» y las de cada
+    /// etapa (`MarcasRecalculoPanel`) lo miden en Instruments.
+    /// `false` si se cortó: las etapas hechas ya pintan, las demás conservan lo de antes hasta el próximo cálculo.
+    private func performCalculationInStages() async -> Bool {
+        guard let sessionState, let context = modelContext else { return true }
         #if DEBUG
-        debugCalculationRuns += 1
-        print("PanelViewModel: performCalculation #\(debugCalculationRuns)")
+        debugCalculationsStarted += 1
+        print("PanelViewModel: performCalculation #\(debugCalculationsStarted)")
         #endif
-        calculateTrendData(
-            accounts: accounts,
-            transactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode,
-            context: context,
-            sessionState: sessionState
-        )
-        if isWidgetVisible(.budgets) {
-            calculateBudgetsWidget(
-                budgets: budgets,
+        let marcas = MarcasRecalculoPanel()
+        marcasEnCurso = marcas
+        savesAtCalculationCheck = StoreSaveCounter.shared.count
+        let cesion = CesionDelHilo { [weak self] in
+            self?.calculationContinues(context: context) ?? false
+        }
+        var completado = false
+        defer {
+            cesion.cerrar()
+            marcas.terminar(completado: completado, cesion: cesion)
+            marcasEnCurso = nil
+        }
+        marcas.etapa("indice")
+        let indice: IndiceFechasMovimientos<TransactionItem>
+        do {
+            indice = try await IndiceFechasMovimientos.armar(transactions, fecha: \.date, cesion: cesion)
+            marcas.etapa("tendencia")
+            try await calculateTrendData(
+                accounts: accounts,
                 transactions: transactions,
-                defaultCurrencyCode: defaultCurrencyCode
+                defaultCurrencyCode: defaultCurrencyCode,
+                context: context,
+                sessionState: sessionState,
+                cesion: cesion
             )
+        } catch {
+            return false
+        }
+        guard await continuesAfterStage(context: context) else { return false }
+        marcas.etapa("presupuestos")
+        if isWidgetVisible(.budgets) {
+            do {
+                try await calculateBudgetsWidget(
+                    budgets: budgets,
+                    indice: indice,
+                    defaultCurrencyCode: defaultCurrencyCode,
+                    cesion: cesion
+                )
+            } catch {
+                return false
+            }
         }
         // Shared paidAmounts fetch between the scheduled-payments widget and the
         // Salud Financiera section when both target the current calendar month.
@@ -2770,6 +3543,8 @@ final class PanelViewModel {
         if scheduledVisible {
             calculateScheduledPaymentsWidget(injectedPaidAmounts: sharedPaidAmounts)
         }
+        guard await continuesAfterStage(context: context) else { return false }
+        marcas.etapa("salud")
 
         if healthVisible {
             // El score Salud Financiera ahora reacciona a `selectedPeriod`. Para el
@@ -2789,10 +3564,18 @@ final class PanelViewModel {
                     for: activePayments, interval: scoreInterval, context: context
                 )
             }
-            calculateHealthWidget(paidAmounts: paidForHealth)
+            do {
+                try await calculateHealthWidget(paidAmounts: paidForHealth, indice: indice, cesion: cesion)
+            } catch {
+                return false
+            }
         }
+        guard await continuesAfterStage(context: context) else { return false }
+        marcas.etapa("gastosPorCuenta")
 
-        calculateAccountPeriodExpenses()
+        calculateAccountPeriodExpenses(indice: indice)
+        guard await continuesAfterStage(context: context) else { return false }
+        marcas.etapa("hero")
         // Hero always computes — it replaces the Panel title and cannot be
         // hidden (see epic out-of-scope). Cheap O(n) pass over `transactions`;
         // the equality guard in `calculateHeroWidget()` suppresses no-op
@@ -2803,6 +3586,52 @@ final class PanelViewModel {
             monthInterval: currentMonthInterval,
             periodInterval: panelDateInterval
         )
+        #if DEBUG
+        debugCalculationRuns += 1
+        #endif
+        completado = true
+        return true
+    }
+
+    /// Entre dos etapas del cálculo: cede el hilo principal (un milisegundo, para que el run loop atienda el paso a
+    /// segundo plano y los toques, como `fetchTransactionsInSlices`) y dice si sigue. No sigue si se canceló, si el freno
+    /// está puesto o la app ya no está en primer plano, o si el almacén cambió.
+    private func continuesAfterStage(context: ModelContext) async -> Bool {
+        do { try await Task.sleep(for: .milliseconds(1)) } catch { return false }
+        guard !Task.isCancelled, !isInBackground, isApplicationInForeground() else { return false }
+        guard !boundStore.isDetached, let current = modelContext, current === context else { return false }
+        return !lostRowsToADeletion()
+    }
+
+    /// Lo mismo, para los tramos de dentro de una etapa (`CesionDelHilo`, lote 4 de eficiencia), sin la espera: la
+    /// cesión ya esperó.
+    private func calculationContinues(context: ModelContext) -> Bool {
+        guard !Task.isCancelled, !isInBackground, isApplicationInForeground() else { return false }
+        guard !boundStore.isDetached, let current = modelContext, current === context else { return false }
+        return !lostRowsToADeletion()
+    }
+
+    /// Guardados vistos en la última comprobación del cálculo en curso.
+    @ObservationIgnored private var savesAtCalculationCheck = 0
+    /// El cálculo se cortó porque un guardado borró movimientos que tenía en la mano: lo rehace una recarga.
+    @ObservationIgnored private var calculationLostRowsToADeletion = false
+
+    /// ¿Hubo un guardado desde la última comprobación y dejó borrado algún movimiento del cálculo? (lote 4 de eficiencia)
+    ///
+    /// Con cesiones dentro de las etapas, otra tarea del hilo principal puede borrar entre dos tramos (un «Deshacer» que
+    /// vence, una página de la nube), y leer un `@Model` borrado aborta en el iPhone. Un guardado sin borrados no corta:
+    /// con una importación o la sincronización en marcha el Panel no terminaría nunca.
+    private func lostRowsToADeletion() -> Bool {
+        let saves = StoreSaveCounter.shared.count
+        guard saves != savesAtCalculationCheck else { return calculationLostRowsToADeletion }
+        savesAtCalculationCheck = saves
+        if transactions.contains(where: { $0.isDeleted || $0.modelContext == nil }) {
+            #if DEBUG
+            print("PanelViewModel: un guardado borró movimientos a mitad del cálculo → se corta y recarga")
+            #endif
+            calculationLostRowsToADeletion = true
+        }
+        return calculationLostRowsToADeletion
     }
 
     private func calculateWeekdayWidget(context: PanelCalculationContext) {
@@ -2833,9 +3662,20 @@ final class PanelViewModel {
             adjustment: statsAdjustment,
             converter: context.converter
         )
+        let totalIsApproximate = PieTotalApproximateMark.marks(
+            transactions: context.filteredTransactions,
+            interval: context.effectiveInterval,
+            currencyCode: context.defaultCurrencyCode,
+            natures: nil,
+            slices: .tags,
+            adjustment: statsAdjustment,
+            converter: context.converter
+        )
 
         guard context.period != .allTime else {
-            let newData = PanelTagsData(topTags: currentData, previousTotalAmount: nil)
+            let newData = PanelTagsData(
+                topTags: currentData, previousTotalAmount: nil, totalIsApproximate: totalIsApproximate
+            )
             if newData != tagsWidget { tagsWidget = newData }
             return
         }
@@ -2874,7 +3714,8 @@ final class PanelViewModel {
 
         let newData = PanelTagsData(
             topTags: currentData,
-            previousTotalAmount: previousTotal > 0 ? previousTotal : nil
+            previousTotalAmount: previousTotal > 0 ? previousTotal : nil,
+            totalIsApproximate: totalIsApproximate
         )
         if newData != tagsWidget { tagsWidget = newData }
     }
@@ -2883,7 +3724,39 @@ final class PanelViewModel {
     /// the comparison (no bounded previous interval). Metric mirrors the trend
     /// chart via `SessionState.selectedTrendMetric`, forced to `.expense` when
     /// `isExpensesOnlyMode` is active.
-    private func calculatePeriodComparisonWidget(context: PanelCalculationContext) {
+    /// La métrica de la comparación con el período anterior: la de la curva, o gasto en «Solo gastos».
+    private func periodComparisonTrendType() -> TrendType {
+        let session = SessionState.shared
+        let metric: TrendMetric = session.isExpensesOnlyMode ? .expense : session.selectedTrendMetric
+        return convertMetricToTrendType(metric)
+    }
+
+    /// `LiveBalanceCalculator.liveBalanceOverride` con las cuentas y movimientos del saldo de la curva, con el saldo vivo
+    /// sumado por tramos y una sola vez por cálculo (`memoria`): la misma decisión (`overrideApplies`) y el mismo ancla
+    /// (`anchor(from:)`). El mismo converter que la curva: la cifra y su último punto salen de la misma regla
+    /// (`panel-balance-chart-contradicts-its-own-figure`).
+    private func liveBalanceOverride(
+        for metric: TrendType,
+        context: PanelCalculationContext,
+        cesion: CesionDelHilo,
+        memoria: inout LiveBalanceCalculator.Breakdown?
+    ) async throws -> LiveBalanceCalculator.LiveAnchorInfo? {
+        guard LiveBalanceCalculator.overrideApplies(to: metric, interval: context.effectiveInterval) else { return nil }
+        if let ya = memoria { return LiveBalanceCalculator.anchor(from: ya) }
+        let breakdown = try await CalculadorasPorTramos.saldoVivo(
+            accounts: context.balanceAccounts,
+            transactions: context.balanceTransactions,
+            preferredCurrencyCode: context.defaultCurrencyCode,
+            converter: context.converter,
+            cesion: cesion
+        )
+        memoria = breakdown
+        return LiveBalanceCalculator.anchor(from: breakdown)
+    }
+
+    private func calculatePeriodComparisonWidget(
+        context: PanelCalculationContext, liveBalanceOverride: LiveBalanceCalculator.LiveAnchorInfo?
+    ) {
         guard context.period != .allTime else {
             let newData = PanelPeriodComparisonData(supportsComparison: false)
             if newData != periodComparisonWidget { periodComparisonWidget = newData }
@@ -2891,8 +3764,7 @@ final class PanelViewModel {
         }
 
         let session = SessionState.shared
-        let metric: TrendMetric = session.isExpensesOnlyMode ? .expense : session.selectedTrendMetric
-        let trendType = convertMetricToTrendType(metric)
+        let trendType = periodComparisonTrendType()
         let isBalance = (trendType == .balance)
         let mode: ComparisonMode = context.period == .thisYear ? .year : .month
 
@@ -2915,15 +3787,7 @@ final class PanelViewModel {
             }
         }
 
-        // Override solo en current; previous siempre histórico.
-        let liveBalanceOverride = LiveBalanceCalculator.liveBalanceOverride(
-            for: trendType,
-            interval: context.effectiveInterval,
-            accounts: context.balanceAccounts,
-            transactions: context.balanceTransactions,
-            preferredCurrencyCode: context.defaultCurrencyCode,
-            converter: context.converter
-        )
+        // Override solo en current; previous siempre histórico. Llega calculado (`liveBalanceOverride(for:context:…)`).
 
         let currentResult = TrendDataProcessor.processTrendData(
             transactions: currentTxs,
@@ -2963,7 +3827,8 @@ final class PanelViewModel {
         // Total del período anterior ALINEADO al día equivalente del último día
         // con datos del actual (MTD-vs-MTD, p20-15): == último punto VISIBLE de la
         // curva anterior, no el fin del período anterior COMPLETO.
-        let previousTotal: Double? = DateAlignmentHelper.alignedPreviousTotal(
+        // El total y su fecha salen del mismo recorte: la fecha es la que dice el chip («vs 20 oct», decisión 11 de 2.3).
+        let previousReference = DateAlignmentHelper.alignedPreviousReference(
             previousPoints: previousResult.points,
             currentPoints: currentResult.points,
             currentInterval: context.effectiveInterval,
@@ -2971,6 +3836,7 @@ final class PanelViewModel {
             period: context.period,
             comparisonMode: mode
         )
+        let previousTotal: Double? = previousReference?.value
 
         let newData = PanelPeriodComparisonData(
             currentPoints: currentResult.points,
@@ -2984,17 +3850,33 @@ final class PanelViewModel {
             period: context.period,
             currentTotal: currentTotal,
             previousTotal: previousTotal,
+            previousReferenceDate: previousReference?.date,
             supportsComparison: true
         )
         if newData != periodComparisonWidget { periodComparisonWidget = newData }
     }
 
+    /// Las preferencias de «Tu dinero hoy» que lee la cobertura de la nota: las de `appPreferences` si las hay.
+    private var healthCoverageScope: FinancialScoreCalculator.CoverageScope {
+        guard let appPreferences else { return .fromDefaults() }
+        return FinancialScoreCalculator.CoverageScope(
+            includeGroupsInTotal: appPreferences.includeGroupsInPanelTotal,
+            moneyOverrides: PanelMoneyScopeLogic.decode(appPreferences.panelMoneyAccountOverrides)
+        )
+    }
+
     /// Pre-computes the Financial Score for the Panel 2.0 "Salud Financiera" section.
     /// Called from `performCalculation()` only when `.health` section is visible.
     /// El score reacciona a `selectedPeriod` — cada cambio de período recalcula.
-    private func calculateHealthWidget(paidAmounts: [String: [PaidOccurrenceInfo]]) {
+    /// Por partes que ceden el hilo entre una y otra (lote 4 de eficiencia): `FinancialScoreCalculator.plan`, los mismos
+    /// pasos que `calculate`.
+    private func calculateHealthWidget(
+        paidAmounts: [String: [PaidOccurrenceInfo]],
+        indice: IndiceFechasMovimientos<TransactionItem>,
+        cesion: CesionDelHilo
+    ) async throws {
         let includeBridgedGroupTx = (UserDefaults.standard.object(forKey: AppPreferences.Keys.includeGroupTransactionsInStats) as? Bool) ?? true
-        let newScore = FinancialScoreCalculator.calculate(
+        let plan = FinancialScoreCalculator.plan(
             transactions: transactions,
             budgets: budgets,
             scheduledPayments: scheduledPayments,
@@ -3004,9 +3886,19 @@ final class PanelViewModel {
             customRange: customDateRange,
             preferredCurrencyCode: defaultCurrencyCode,
             includeBridgedGroupTx: includeBridgedGroupTx,
-            adjustment: statsAdjustment
+            adjustment: statsAdjustment,
+            // La cobertura de Compromisos parte de «Tu dinero hoy» (sin tarjetas de crédito), la cifra que enseña la
+            // hoja de Salud financiera (20-nov-2026).
+            coverageAccounts: FinancialScoreCalculator.coverageAccounts(accounts, scope: healthCoverageScope),
+            // «Lo que te queda» no cuenta en «Solo gastos»: sin ingresos no hay nada que medir (lote 2 de la nota).
+            countsSavings: !SessionState.shared.isExpensesOnlyMode,
+            indice: indice
         )
-        let newData = PanelHealthData(score: newScore)
+        for paso in plan.pasos {
+            paso()
+            try await cesion.cederSiToca()
+        }
+        let newData = PanelHealthData(score: plan.resultado())
         if newData != healthWidget { healthWidget = newData }
     }
 
@@ -3048,7 +3940,7 @@ final class PanelViewModel {
 
         // Todos los montos numéricos del Hero (pills del mes, trend "vs mes
         // anterior", card "Disponible · Período") respetan `eligibleAccountIDs`,
-        // que engloba cuenta seleccionada + `excludeFromStatistics`. Filtros
+        // que engloba cuenta seleccionada + `Account.keepsHistory`. Filtros
         // finos (categoría, subcategoría, need, focused date) NO aplican al
         // Hero por decisión de producto. El estado del calculator y la IA
         // reaccionan naturalmente a estos inputs — su lógica no se modifica.
@@ -3066,7 +3958,7 @@ final class PanelViewModel {
         // honra el toggle "incluir gastos de grupo en stats" aquí: los buckets del Hero son
         // ingreso/gasto (NO saldo). Toggle ON (default) = identidad; OFF = excluye bridgeados.
         let includeGroupTxs = (UserDefaults.standard.object(forKey: AppPreferences.Keys.includeGroupTransactionsInStats) as? Bool) ?? true
-        let heroTransactions = transactions.filter { tx in
+        let includesInHero: (TransactionItem) -> Bool = { tx in
             BridgedTransactionFilter.shouldInclude(
                 splitExpenseID: tx.splitExpenseID,
                 splitSettlementID: tx.splitSettlementID,
@@ -3074,8 +3966,7 @@ final class PanelViewModel {
             )
         }
 
-        let buckets = HeroBucketsCalculator.calculate(
-            transactions: heroTransactions,
+        var accumulator = HeroBucketsCalculator.Accumulator(
             monthInterval: monthInterval,
             prevInterval: prevInterval,
             periodInterval: periodInterval,
@@ -3085,7 +3976,94 @@ final class PanelViewModel {
             adjustment: statsAdjustment,
             converter: currencyConverter
         )
+        let totalMonthlyBudget = budgets
+            .filter { $0.periodType == "monthly" }
+            .reduce(0.0) { $0 + $1.limitAmount }
 
+        // Sentry YALA-IOS-N (2026-11-18): la pasada recorre el historial entero leyendo cada `@Model`, y con un historial
+        // grande dejaba la app sin responder. Un cálculo nuevo releva al que esté a medias.
+        heroSliceTask?.cancel()
+        heroSliceTask = nil
+        let source = transactions
+        let size = heroSliceSize
+        guard source.count > size else {
+            #if DEBUG
+            lastHeroSlices = 1
+            #endif
+            accumulator.add(source.lazy.filter(includesInHero))
+            publishHero(accumulator.buckets, periodPrevInterval: periodPrevInterval, totalMonthlyBudget: totalMonthlyBudget)
+            return
+        }
+        // Por tramos, cediendo el hilo entre uno y otro, como la lectura de los movimientos (YALA-IOS-K). Las cifras son las
+        // mismas: cada movimiento suma solo en lo suyo (`HeroBucketsCalculator.Accumulator`). Lo que se borró mientras se
+        // esperaba se salta: leer un `@Model` borrado aborta en el iPhone (card f8rj).
+        // Se arma al copiar los movimientos, no al arrancar la tarea: un aviso que llegue entre medias tiene que verse.
+        let watch = HeroStoreChangeWatch(storeIdentifier: source.first?.persistentModelID.storeIdentifier)
+        heroSliceTask = Task { @MainActor [weak self] in
+            defer { watch.stop() }
+            var accumulator = accumulator
+            var start = source.startIndex
+            var slices = 0
+            while start < source.endIndex {
+                // Cancelada: quien canceló (un cálculo nuevo, salir del Panel) ya soltó la tarea.
+                guard !Task.isCancelled, let self else { return }
+                guard !self.boundStore.isDetached else {
+                    self.heroSliceTask = nil
+                    return
+                }
+                // Algo pudo borrar lo que queda por leer: un guardado que borró movimientos, o el espejo de iCloud (sus
+                // avisos no traen un guardado del proceso). Se recarga y el hero sale de la vuelta siguiente. Un eco del
+                // motor de la nube o un ciclo vacío ya no cortan (`HeroStoreChangeWatch`).
+                guard !watch.shouldCut() else {
+                    #if DEBUG
+                    self.debugHeroCutsByRemoteChange += 1
+                    #endif
+                    self.heroSliceTask = nil
+                    self.scheduleRecalculation(reload: true)
+                    return
+                }
+                let end = min(start + size, source.endIndex)
+                let slice = source[start..<end].lazy.filter { !$0.isDeleted && $0.modelContext != nil }
+                accumulator.add(slice.filter(includesInHero))
+                slices += 1
+                start = end
+                guard start < source.endIndex else { break }
+                // Un milisegundo y no `Task.yield()`: lo que hace falta es que el run loop atienda los toques.
+                do { try await Task.sleep(for: .milliseconds(1)) } catch { return }
+            }
+            guard !Task.isCancelled, let self else { return }
+            self.heroSliceTask = nil
+            guard !self.boundStore.isDetached else { return }
+            #if DEBUG
+            self.lastHeroSlices = slices
+            #endif
+            self.publishHero(accumulator.buckets, periodPrevInterval: periodPrevInterval,
+                             totalMonthlyBudget: totalMonthlyBudget)
+        }
+    }
+
+    /// Movimientos por tramo del hero. Hasta este número, la pasada es de una vez, como siempre. Los tests lo cambian
+    /// para comparar la pasada por tramos con la de una vez sobre las mismas filas.
+    @ObservationIgnored var heroSliceSize = 1_000
+
+    /// El hero a medias, si el historial pasa de un tramo (`calculateHeroWidget`).
+    @ObservationIgnored private var heroSliceTask: Task<Void, Never>?
+
+    #if DEBUG
+    /// Tramos de la última pasada completa del hero. Testigo de `CuelguesHeroWidget`; sin uso en la app.
+    @ObservationIgnored private(set) var lastHeroSlices = 0
+    /// Veces que un aviso del espejo de iCloud cortó el hero a medias. Solo para los tests.
+    @ObservationIgnored private(set) var debugHeroCutsByRemoteChange = 0
+    /// `true` mientras el hero se calcula por tramos. Solo para los tests.
+    var isHeroCalculating: Bool { heroSliceTask != nil }
+    #endif
+
+    /// Lo que el hero pinta, a partir de sus cifras.
+    private func publishHero(
+        _ buckets: HeroBucketsCalculator.Buckets,
+        periodPrevInterval: DateInterval?,
+        totalMonthlyBudget: Double
+    ) {
         var newPeriod = PanelHeroPeriodData(income: buckets.periodIncome, expense: buckets.periodExpense)
         newPeriod.periodPrevExpense = periodPrevInterval == nil ? nil : buckets.periodPrevExpense
         newPeriod.incomeApproximate = buckets.periodIncomeApproximate
@@ -3093,10 +4071,6 @@ final class PanelViewModel {
         newPeriod.amountsAreApproximate = buckets.periodNetApproximate
         newPeriod.periodHadMovements = buckets.periodHasAnyTx
         if newPeriod != heroPeriodWidget { heroPeriodWidget = newPeriod }
-
-        let totalMonthlyBudget = budgets
-            .filter { $0.periodType == "monthly" }
-            .reduce(0.0) { $0 + $1.limitAmount }
 
         let newData = HeroMonthCalculator.calculate(
             monthIncome: buckets.monthIncome,
@@ -3109,34 +4083,47 @@ final class PanelViewModel {
 
     /// Pre-computes total account balances (not period-dependent).
     /// Called from loadData() — only when transactions actually change.
+    ///
+    /// Los saldos (`AccountBalanceCalculator.SumaSaldosPorCuenta`, la suma de `batchCalculateBalances`) y las líneas de
+    /// la tarjeta «Grupos» (`LineasDeLaTarjetaDeGrupos`) se suman en la MISMA pasada: antes eran dos recorridos de los
+    /// 16 k movimientos (lote 8 de eficiencia).
     private func calculateAccountBalances() {
-        let batchBalances = AccountBalanceCalculator.batchCalculateBalances(
-            accounts: accounts,
-            transactions: transactions
-        )
+        var saldos = AccountBalanceCalculator.SumaSaldosPorCuenta(accounts: accounts)
+        var lineas = LineasDeLaTarjetaDeGrupos(accounts: accounts)
+        for tx in transactions {
+            saldos.sumar(tx)
+            lineas.sumar(tx)
+        }
+        publicarSaldosDeCuentas(saldos.saldos, lineas: lineas.lineas)
+    }
+
+    /// Lo mismo, por tramos que ceden el hilo (la carga del arranque, `cargarPorTramos`).
+    private func calculateAccountBalances(cesion: CesionDelHilo) async throws {
+        var saldos = AccountBalanceCalculator.SumaSaldosPorCuenta(accounts: accounts)
+        var lineas = LineasDeLaTarjetaDeGrupos(accounts: accounts)
+        try await CalculadorasPorTramos.recorrer(transactions, cesion: cesion) { tx in
+            saldos.sumar(tx)
+            lineas.sumar(tx)
+        }
+        publicarSaldosDeCuentas(saldos.saldos, lineas: lineas.lineas)
+    }
+
+    private func publicarSaldosDeCuentas(
+        _ batchBalances: [PersistentIdentifier: Decimal], lineas newGroupLines: [GroupsAccountCardLogic.GroupLine]
+    ) {
         let newBalances = batchBalances.mapValues { ($0 as NSDecimalNumber).doubleValue }
         if newBalances != accountBalances { accountBalances = newBalances }
-
-        // Las líneas de la tarjeta «Grupos»: los mismos movimientos que suman esos saldos, por el grupo al que apuntan.
-        let cutoff = LiveBalanceCalculator.TodayCutoff(asOf: .now)
-        let systemIDs = Set(accounts.filter { $0.isSystemAccount && !$0.isArchived }.map(\.persistentModelID))
-        let movements: [GroupsAccountCardLogic.Movement] = systemIDs.isEmpty ? [] : transactions.compactMap { tx in
-            guard cutoff.counts(tx.date), let account = tx.account,
-                  systemIDs.contains(account.persistentModelID) else { return nil }
-            let pointsToGroup = tx.splitExpenseID != nil || tx.splitSettlementID != nil
-            return .init(zoneID: pointsToGroup ? tx.splitGroupZoneID : nil,
-                         currencyCode: account.currencyCode, amount: tx.amount)
-        }
-        let newGroupLines = GroupsAccountCardLogic.groupLines(movements)
         if newGroupLines != groupAccountLines { groupAccountLines = newGroupLines }
     }
 
     /// Pre-computes period-specific expenses per account (expenses-only mode). La regla es `AccountSpendingLogic`, la
     /// misma de la vista de cuenta: una devolución resta.
     /// Called from performCalculation() — recalculates on period/filter changes.
-    private func calculateAccountPeriodExpenses() {
+    /// Con `indice` (lote 4 de eficiencia), solo los movimientos del período, en su orden: `spentByAccount` filtra igual
+    /// por dentro y da la misma cifra.
+    private func calculateAccountPeriodExpenses(indice: IndiceFechasMovimientos<TransactionItem>? = nil) {
         let newExpenses = AccountSpendingLogic.spentByAccount(
-            transactions,
+            indice?.elementos(en: panelDateInterval) ?? transactions,
             accounts: accounts.map(\.persistentModelID),
             in: panelDateInterval,
             key: \.persistentModelID
@@ -3164,6 +4151,20 @@ final class PanelViewModel {
         case .custom:
             return customDateRange?.start ?? now
         }
+    }
+
+    private func scheduledPaymentIcon(_ payment: ScheduledPayment) -> String {
+        payment.subcategory?.iconName
+            ?? payment.subcategory?.category?.iconName
+            ?? (payment.paymentCategory == PaymentCategory.subscription.rawValue
+                ? PaymentCategory.subscription.iconName
+                : PaymentCategory.recurring.iconName)
+    }
+
+    private func scheduledPaymentColor(_ payment: ScheduledPayment) -> String {
+        payment.subcategory?.colorHex
+            ?? payment.subcategory?.category?.colorHex
+            ?? AppConstants.defaultColorHex
     }
 
     private func formatScheduledDueDate(days: Int, date: Date) -> String {
@@ -3294,6 +4295,8 @@ final class PanelViewModel {
         // 4. Build upcoming payments list (moves from widget's getUpcomingPayments())
         let today = calendar.startOfDay(for: Date.now)
         var listItems: [ScheduledPaymentListItem] = []
+        /// Los pagos con algo pendiente en el mes a la vista: esos no suman su vencimiento del mes siguiente.
+        var paymentsWithPendingInMonth: Set<UUID> = []
 
         for payment in filtered {
             let dates = ScheduledPaymentDateCalculator.paymentDatesInMonth(
@@ -3302,14 +4305,8 @@ final class PanelViewModel {
             let paidCount = paidAmounts[payment.id.uuidString]?.count ?? 0
             var remainingPaid = paidCount
 
-            let icon = payment.subcategory?.iconName
-                ?? payment.subcategory?.category?.iconName
-                ?? (payment.paymentCategory == PaymentCategory.subscription.rawValue
-                    ? PaymentCategory.subscription.iconName
-                    : PaymentCategory.recurring.iconName)
-            let color = payment.subcategory?.colorHex
-                ?? payment.subcategory?.category?.colorHex
-                ?? AppConstants.defaultColorHex
+            let icon = scheduledPaymentIcon(payment)
+            let color = scheduledPaymentColor(payment)
 
             for date in dates.sorted() {
                 let dueDate = calendar.startOfDay(for: date)
@@ -3318,6 +4315,7 @@ final class PanelViewModel {
                 let isSkipped = payment.isDateSkipped(date)
                 let isPaid = remainingPaid > 0 && !isSkipped
                 if isPaid { remainingPaid -= 1 }
+                if !isPaid && !isSkipped { paymentsWithPendingInMonth.insert(payment.id) }
 
                 listItems.append(ScheduledPaymentListItem(
                     id: "\(payment.persistentModelID)-\(date.timeIntervalSince1970)",
@@ -3337,12 +4335,43 @@ final class PanelViewModel {
             }
         }
 
-        // Filter to pending only, sort by date, limit to 3
+        // Filter to pending only
+        var pendingItems = listItems.filter { !$0.isPaid && !$0.isSkipped }
+
+        // 4b. Con el mes de hoy a la vista, cada pago que ya no tiene nada pendiente este mes suma su siguiente
+        // vencimiento, aunque caiga el mes que viene (opción 1 de Jürgen, 25-nov-2026; `ScheduledPaymentsUpcomingLogic`).
+        // Los totales de arriba siguen siendo del mes.
+        if ScheduledPaymentsUpcomingLogic.looksAhead(displayMonth: displayMonth, now: Date.now, calendar: calendar) {
+            for payment in filtered where !paymentsWithPendingInMonth.contains(payment.id) {
+                guard let date = ScheduledPaymentsUpcomingLogic.nextOccurrence(
+                    afterMonthOf: displayMonth, params: payment.dateCalculatorParams,
+                    isSkipped: { payment.isDateSkipped($0) }, calendar: calendar)
+                else { continue }
+                let dueDate = calendar.startOfDay(for: date)
+                let days = calendar.dateComponents([.day], from: today, to: dueDate).day ?? 0
+                pendingItems.append(ScheduledPaymentListItem(
+                    id: "\(payment.persistentModelID)-\(date.timeIntervalSince1970)",
+                    name: payment.name,
+                    amount: payment.amount,
+                    currencyCode: payment.currencyCode,
+                    isIncome: payment.transactionType == "income",
+                    isVariableAmount: payment.isVariableAmount,
+                    icon: scheduledPaymentIcon(payment),
+                    color: scheduledPaymentColor(payment),
+                    dueDate: dueDate,
+                    dueStatus: .upcoming,
+                    dueDateLabel: formatScheduledDueDate(days: days, date: date),
+                    isPaid: false,
+                    isSkipped: false
+                ))
+            }
+        }
+
+        // Sort by date, limit to 3
         let upcomingPayments = Array(
-            listItems
-                .filter { !$0.isPaid && !$0.isSkipped }
+            pendingItems
                 .sorted { $0.dueDate < $1.dueDate }
-                .prefix(3)
+                .prefix(ScheduledPaymentsUpcomingLogic.maxItems)
         )
 
         // 5. Build calendar paymentsByDay (moves from widget's calendarGrid)
@@ -3375,7 +4404,7 @@ final class PanelViewModel {
             activeCount: filtered.count,
             pendingCount: pendingCount,
             displayMonth: displayMonth,
-            periodLabel: Self.monthYearFormatter.string(from: displayMonth).capitalized,
+            periodLabel: Self.scheduledPaymentsPeriodLabel(for: displayMonth, locale: AppLocale.current),
             upcomingPayments: upcomingPayments,
             paymentsByDay: paymentsByDay
         )
@@ -3385,3 +4414,120 @@ final class PanelViewModel {
 
 // MARK: - Calendar Extension for Budget Calculations
 
+/// Los filtros de sesión que cambian lo que pinta el Panel. Comparar la clave entera evita recalcular por una escritura
+/// que deja el mismo valor (`onChange` tampoco lo hacía).
+struct PanelSessionFilterKey: Equatable {
+    let period: DetailPeriod
+    let customDateRange: DateInterval?
+    let accountIDs: Set<PersistentIdentifier>
+    let categoryIDs: Set<PersistentIdentifier>
+    let subcategoryIDs: Set<PersistentIdentifier>
+    let needs: Set<SubcategoryNeed>
+    let tags: Set<PersistentIdentifier>
+    let currencies: Set<CurrencyCode>
+    let natures: Set<TransactionNature>
+    let amountCondition: AmountFilterCondition
+    let searchText: String
+    let excluded: SessionState.ExcludedFilterSets
+    let trendMetric: TrendMetric
+
+    @MainActor
+    init(_ session: SessionState) {
+        period = session.selectedPeriod
+        customDateRange = session.customDateRange
+        accountIDs = session.selectedAccountIDs
+        categoryIDs = session.selectedCategoryIDs
+        subcategoryIDs = session.selectedSubcategoryIDs
+        needs = session.selectedNeeds
+        tags = session.selectedTags
+        currencies = session.selectedCurrencies
+        natures = session.selectedTransactionNatures
+        amountCondition = session.amountCondition
+        searchText = session.searchText
+        excluded = session.excludedFilterSets
+        trendMetric = session.selectedTrendMetric
+    }
+}
+
+/// Lo que mira el hero del Panel mientras se calcula por tramos para saber si lo que tiene en la mano pudo borrarse (card
+/// `tablero-un-ciclo-de-la-nube-a-mitad-del-calculo-g4a6`, medido el 21-nov-2026 con 20.000 movimientos).
+///
+/// Hasta el 29-nov el hero cortaba con cualquier `NSPersistentStoreRemoteChange`, y ese aviso llega también con los
+/// guardados del propio proceso: un ciclo de la nube, aunque viniera vacío, cortaba el hero y recargaba el Panel entero
+/// (unos 2,9 s más). Ahora corta solo con dos cosas, las que de verdad pueden borrar algo de lo que queda por leer:
+/// - **un guardado del proceso que borró movimientos** (`ModelContext.didSave` con algún `TransactionItem` en sus
+///   borrados), de cualquier contexto;
+/// - **avisos de cambio remoto del almacén de los movimientos que ningún guardado del proceso explica**: los funde el
+///   espejo de iCloud u otro proceso, que no publican `didSave`. Un aviso de otro almacén (sync-meta, Grupos) no cuenta.
+///
+/// El orden en que llegan un guardado y su aviso remoto no está garantizado: un aviso sin explicar tiene que verse en dos
+/// comprobaciones seguidas para cortar. El filtro por fila del hero (`isDeleted || modelContext == nil`) sigue debajo.
+@MainActor
+final class HeroStoreChangeWatch {
+
+    /// Avisos remotos del almacén del hero (o de almacén sin decir) y guardados del proceso que lo tocaron.
+    private(set) var remoteChanges = 0
+    private(set) var ownSaves = 0
+    /// Un guardado del proceso borró algún movimiento.
+    private(set) var deletedTransactions = false
+    /// La comprobación anterior ya vio avisos sin explicar.
+    private var unexplainedAtLastCheck = false
+
+    private let storeIdentifier: String?
+    private let center: NotificationCenter
+    nonisolated(unsafe) private var observers: [NSObjectProtocol] = []
+
+    private static let transactionEntity = String(describing: TransactionItem.self)
+
+    init(storeIdentifier: String?, center: NotificationCenter = .default) {
+        self.storeIdentifier = storeIdentifier
+        self.center = center
+        observers.append(center.addObserver(
+            forName: .NSPersistentStoreRemoteChange, object: nil, queue: .main
+        ) { [weak self] note in
+            let store = note.userInfo?[NSStoreUUIDKey] as? String
+            MainActor.assumeIsolated { self?.noteRemoteChange(store: store) }
+        })
+        observers.append(center.addObserver(forName: ModelContext.didSave, object: nil, queue: .main) { [weak self] note in
+            let info = note.userInfo ?? [:]
+            let ids = [ModelContext.NotificationKey.insertedIdentifiers, .updatedIdentifiers, .deletedIdentifiers]
+                .flatMap { info[$0.rawValue] as? [PersistentIdentifier] ?? [] }
+            let deleted = info[ModelContext.NotificationKey.deletedIdentifiers.rawValue] as? [PersistentIdentifier] ?? []
+            MainActor.assumeIsolated { self?.noteSave(touched: ids, deleted: deleted) }
+        })
+    }
+
+    deinit {
+        for observer in observers { center.removeObserver(observer) }
+    }
+
+    func stop() {
+        for observer in observers { center.removeObserver(observer) }
+        observers = []
+    }
+
+    /// ¿Hay que dejar lo que se tiene en la mano y recargar?
+    func shouldCut() -> Bool {
+        if deletedTransactions { return true }
+        let unexplained = remoteChanges > ownSaves
+        defer { unexplainedAtLastCheck = unexplained }
+        return unexplained && unexplainedAtLastCheck
+    }
+
+    private func belongsToHeroStore(_ store: String?) -> Bool {
+        // Sin saber de qué almacén es (un aviso sin `userInfo`, un almacén sin identificador), cuenta: el lado seguro.
+        guard let store, let storeIdentifier else { return true }
+        return store == storeIdentifier
+    }
+
+    private func noteRemoteChange(store: String?) {
+        if belongsToHeroStore(store) { remoteChanges += 1 }
+    }
+
+    private func noteSave(touched: [PersistentIdentifier], deleted: [PersistentIdentifier]) {
+        if deleted.contains(where: { $0.entityName == Self.transactionEntity }) { deletedTransactions = true }
+        // Un guardado sin identificadores (no debería pasar) explica un aviso: contarlo no corta, y el borrado de
+        // movimientos tiene su propia señal arriba.
+        if touched.isEmpty || touched.contains(where: { belongsToHeroStore($0.storeIdentifier) }) { ownSaves += 1 }
+    }
+}

@@ -56,6 +56,10 @@ struct DestructiveScopeSheet: View {
         let cancelLabel: String
         /// Se invoca ANTES del `dismiss()` de la hoja — el callsite fija su `pending` aquí.
         let onConfirm: () -> Void
+        /// La nota de conservación solo es verdad con Pro («Tu suscripción Pro no cambia», de Vaciar datos): se lee VIVO
+        /// al pintar (`FeatureGateService`, del main actor), no al armar la configuración, que también se arma en tests
+        /// fuera del main actor. Sin Pro, la nota no sale (Jürgen, E02 del recorrido del 13-nov).
+        var conservationNoteNeedsPro = false
 
         struct Row {
             let icon: String
@@ -123,7 +127,8 @@ struct DestructiveScopeSheet: View {
                         }
                     }
 
-                    if let note = config.conservationNote {
+                    if let note = config.conservationNote,
+                       !config.conservationNoteNeedsPro || FeatureGateService.shared.isProUser {
                         Text(note)
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
@@ -245,8 +250,7 @@ extension DestructiveScopeSheet.Config {
         hasLegacyCloudKitFootprint: Bool = false,
         onConfirm: @escaping () -> Void,
         onSecondary: (() -> Void)? = nil,
-        onExport: (() -> Void)? = nil,
-        removesDeviceData: Bool = false
+        onExport: (() -> Void)? = nil
     ) -> Self {
         let model = DestructiveScopeLogic.model(
             operation: operation,
@@ -287,26 +291,28 @@ extension DestructiveScopeSheet.Config {
             }
         }
 
-        // L20-6: la fila «Quitar mis datos de este iPhone» abre su hoja con el mismo verbo
-        // (`DestructiveScopeLogic.signOutRemovesDeviceData`). Las filas de la hoja no cambian: ya decían lo que pasa.
+        // Desde la card «Modo iCloud: la salida se llama Cerrar sesión» (13-nov) la hoja sin cuenta de Yala usa el título y el
+        // botón del cierre de siempre: la fila ya no se llama «Quitar mis datos». Las filas de la hoja dicen lo que pasa.
         return Self(
-            title: removesDeviceData ? L10n.UXCS.removeDeviceDataSheetTitle : Self.title(for: operation),
+            title: Self.title(for: operation),
             rows: rows,
             conservationNote: model.hasConservationNote ? Self.conservation(for: operation) : nil,
             extraLines: model.extraLines.map { Self.extraLine(for: $0) },
             secondaries: secondaries,
-            confirmLabel: removesDeviceData ? L10n.UXCS.removeDeviceDataConfirm : Self.confirmLabel(for: operation),
+            confirmLabel: Self.confirmLabel(for: operation),
             confirmIdentifier: Self.confirmIdentifier(for: operation),
             scenarioIdentifier: Self.scenarioIdentifier(for: operation),
             cancelLabel: L10n.Common.cancel,
-            onConfirm: onConfirm)
+            onConfirm: onConfirm,
+            conservationNoteNeedsPro: operation == .wipeDataFull)
     }
 
     /// Preserva `delete_account_view_groups` (asertado por `DeleteAccountDialogUITests`) en eliminar-cuenta;
     /// Vaciar usa `wipe_view_groups` (contexto distinto).
     private static func viewGroupsIdentifier(for operation: DestructiveScopeLogic.Operation) -> String {
         switch operation {
-        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate:
+        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups:
             return "delete_account_view_groups"
         default: return "wipe_view_groups"
         }
@@ -316,7 +322,8 @@ extension DestructiveScopeSheet.Config {
     /// cuenta (L20-8), el suyo: la misma etiqueta abre cosas distintas (el asistente / el archivo de todo).
     private static func exportBeforeIdentifier(for operation: DestructiveScopeLogic.Operation) -> String {
         switch operation {
-        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate:
+        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups:
             return "delete_account_export_before"
         case .signOutPrivate, .signOutPrivateNoCopy, .signOutPrivateWithGroups, .signOutPrivateWithGroupsNoCopy,
              .signOutCloud, .signOutGroupsOnly:
@@ -396,6 +403,15 @@ extension DestructiveScopeSheet.Config {
             case .cloud:  return L10n.Settings.deleteAccountScopeCloudGroupsOnly
             case .groups: return L10n.Settings.deleteAccountScopeGroups
             }
+        case .deleteAccountICloud, .deleteAccountICloudWithGroups:
+            // iCloud privado sin cuenta de Yala (2026-11-19): los textos que ya dicen lo que pasa, sin copy nuevo. La fila
+            // ☁️ es la de «Vaciar datos» en privada, que acota a quién alcanza el borrado de iCloud.
+            switch location {
+            case .device: return L10n.Settings.deleteAccountScopeDeviceCloud
+            case .cloud:  return L10n.Settings.wipeScopeCloudICloudPersonal
+            case .groups: return operation == .deleteAccountICloudWithGroups
+                ? L10n.Settings.scopeForgetGroups : L10n.Settings.scopeUntouchedShort
+            }
         case .signOutPrivate:
             switch location {
             case .device: return L10n.Settings.signOutScopeDevicePrivate
@@ -441,7 +457,8 @@ extension DestructiveScopeSheet.Config {
         switch operation {
         case .wipeDataFull, .wipeDataGroupsOnly:
             return L10n.Settings.deleteDataConfirmation
-        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate:
+        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups:
             return L10n.Settings.deleteAccountConfirmTitle
         case .signOutPrivate, .signOutPrivateNoCopy, .signOutPrivateWithGroups, .signOutPrivateWithGroupsNoCopy,
              .signOutCloud, .signOutGroupsOnly:
@@ -453,7 +470,8 @@ extension DestructiveScopeSheet.Config {
         switch operation {
         case .wipeDataFull, .wipeDataGroupsOnly:
             return L10n.Settings.deleteAllDataAction
-        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate:
+        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups:
             return L10n.Settings.deleteAccountContinue
         case .signOutPrivate, .signOutPrivateNoCopy, .signOutPrivateWithGroups, .signOutPrivateWithGroupsNoCopy,
              .signOutCloud, .signOutGroupsOnly:
@@ -472,6 +490,8 @@ extension DestructiveScopeSheet.Config {
         case .deleteAccountCloud: suffix = "delete_account_cloud"
         case .deleteAccountGroupsOnly: suffix = "delete_account_groups_only"
         case .deleteAccountGroupsOnlyNoPrivate: suffix = "delete_account_groups_only_no_private"
+        case .deleteAccountICloud: suffix = "delete_account_icloud"
+        case .deleteAccountICloudWithGroups: suffix = "delete_account_icloud_with_groups"
         case .signOutPrivate: suffix = "signout_private"
         case .signOutPrivateNoCopy: suffix = "signout_private_no_copy"
         case .signOutPrivateWithGroups: suffix = "signout_private_with_groups"
@@ -485,7 +505,8 @@ extension DestructiveScopeSheet.Config {
     /// Preserva los identifiers que `DeleteAccountDialogUITests` asserta; el resto usa el genérico.
     private static func confirmIdentifier(for operation: DestructiveScopeLogic.Operation) -> String {
         switch operation {
-        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate:
+        case .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups:
             return "delete_account_continue"
         default: return "destructive_scope_confirm"
         }
@@ -494,13 +515,15 @@ extension DestructiveScopeSheet.Config {
     private static func conservation(for operation: DestructiveScopeLogic.Operation) -> String {
         switch operation {
         case .wipeDataFull:             return L10n.Settings.wipeScopeConservation
-        case .signOutPrivate:           return L10n.Settings.signOutScopeConservationPrivate
-        case .signOutPrivateWithGroups: return L10n.Settings.signOutScopeConservationPrivateWithGroups
+        // Nombran el botón de la bienvenida de hoy, leído del botón (card «Modo iCloud: la salida se llama Cerrar sesión»).
+        case .signOutPrivate:           return L10n.Nube23Media.signOutICloudConservation
+        case .signOutPrivateWithGroups: return L10n.Nube23Media.signOutICloudConservationWithGroups
         case .signOutCloud:             return L10n.Settings.signOutScopeConservationCloud
         case .signOutGroupsOnly:        return L10n.Settings.signOutScopeConservationGroups
         // Operaciones sin nota de conservación (`hasConservationNote == false`): nunca se llama. Los cierres
         // sin copia no prometen vuelta atrás porque no la hay.
         case .wipeDataGroupsOnly, .deleteAccountCloud, .deleteAccountGroupsOnly, .deleteAccountGroupsOnlyNoPrivate,
+             .deleteAccountICloud, .deleteAccountICloudWithGroups,
              .signOutPrivateNoCopy, .signOutPrivateWithGroupsNoCopy:
             return ""
         }

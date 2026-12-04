@@ -254,6 +254,7 @@ final class StoreKitManager {
                 // se quedaba Free con el sheet de éxito ya puesto (TF 2.1 b11).
                 await updateSubscriptionStatus(verifiedPurchase: transaction)
                 await transaction.finish()
+                await scheduleTrialReminderAfterPurchase()
                 didJustSubscribe = ProSubscriptionActivationLogic.shouldCelebratePurchase(isProUser: isProUser)
                 // El token de sesión del gateway lleva el plan dentro: sin olvidarlo, la primera foto tras comprar o
                 // restaurar salía con los topes de free hasta 15 min (card vv0k).
@@ -299,6 +300,26 @@ final class StoreKitManager {
         #endif
         guard let product = products.first(where: { $0.id == offerID }) else { return false }
         return await purchase(product)
+    }
+
+    // MARK: - El aviso antes de que termine la prueba
+
+    /// Una compra que empieza la prueba deja agendado el aviso antes del primer cobro, con la fecha REAL de Apple
+    /// (`trialEndDate`, la de la transacción), venga de donde venga: hasta el lote 5 de 2.3 solo lo agendaba la oferta del
+    /// final de Primeros pasos (Y23-18), y una prueba empezada en el paywall o en la oferta de prueba no avisaba. Sin
+    /// permiso de avisos no se agenda ni se pide (Y23-17), y la línea de tiempo no lo promete. Se apunta como prometido
+    /// solo si quedó agendado; desde ahí, `reconcileProTrialChargeReminder` lo retira al cancelar o al pasar a pago.
+    private func scheduleTrialReminderAfterPurchase() async {
+        guard let chargeDate = Self.trialReminderChargeDate(isInTrial: isInTrial, trialEndDate: trialEndDate) else { return }
+        if await NotificationService.shared.scheduleProTrialChargeReminder(chargeDate: chargeDate) {
+            UserDefaults.standard.set(true, forKey: SetupCompleteTrialOfferLogic.reminderOwedKey)
+        }
+    }
+
+    /// La fecha del cobro que el aviso anuncia tras una compra, o `nil` si la compra no empezó una prueba.
+    nonisolated static func trialReminderChargeDate(isInTrial: Bool, trialEndDate: Date?) -> Date? {
+        guard isInTrial else { return nil }
+        return trialEndDate
     }
 
     // MARK: - Purchase options (C-8)
@@ -469,6 +490,9 @@ final class StoreKitManager {
             subscriptionExpirationDate = nil
             activePlan = nil
         }
+        // Y23-18: el aviso antes del cobro prometido en la oferta del final se repone o se retira con la suscripción.
+        await NotificationService.shared.reconcileProTrialChargeReminder(
+            isTrial: isInTrial, willAutoRenew: activePlan?.willAutoRenew, chargeDate: trialEndDate)
 
         // Force chat FAB visible when transitioning to Pro
         let wasAlreadyPro = isProUser

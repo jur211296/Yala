@@ -1,0 +1,169 @@
+<title>Solo gastos 2.4</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: auditoría para decidir lotes desde el móvil
+   IDEA la hoja de revisión de QA: cada pantalla es una ficha con su captura y su veredicto
+   PICTURE la barra de recuento por gravedad + la tira del hero con y sin gastos
+   COLOUR blanco/negro, índigo de Yala como tinta, rosa para «rompe», ámbar «confunde», gris «cosmético»
+   TYPE Inter Tight 700 + Inter
+   LAYOUT veredicto arriba a todo lo ancho; fichas en rejilla de 1-2 columnas; lotes al final con selector */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b14);--ink:light-dark(#12121c,#ecebf5);--mute:light-dark(#5d5d70,#a3a3b8);--line:light-dark(#e3e3ea,#26263a);--card:light-dark(#f6f6fa,#14141f);--acc:light-dark(#3d36b3,#9c97ff);--rompe:light-dark(#c2185b,#ff5c9a);--conf:light-dark(#a15c00,#ffb547);--cos:light-dark(#6b6b80,#8f8fa6);--ok:light-dark(#0f7a50,#3ddc97)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(22px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1100px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(30px,6vw,46px)}h2{font-size:clamp(22px,4vw,30px);margin-bottom:12px}h3{font-size:18px}
+p{margin:.4em 0}.mute{color:var(--mute)}.small{font-size:14px}
+.top{display:grid;gap:24px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:end}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.tally{display:flex;height:44px;border-radius:10px;overflow:hidden;margin:14px 0 8px}
+.tally div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:15px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px}.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.hero{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--card)}
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.strip figure{margin:0}.strip img{border-radius:8px;border:1px solid var(--line);display:block}
+.strip figcaption{font-size:13px;color:var(--mute);margin-top:4px}
+.prop{border-left:3px solid var(--acc);padding:6px 12px;margin:10px 0;background:color-mix(in oklab,var(--acc) 8%,transparent);border-radius:0 8px 8px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,480px),1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;display:grid;grid-template-columns:118px minmax(0,1fr);gap:14px}
+@media(max-width:420px){.card{grid-template-columns:96px minmax(0,1fr)}}
+.shots{display:flex;flex-direction:column;gap:6px}
+.shots img{border-radius:8px;border:1px solid var(--line);display:block;cursor:zoom-in}
+.noshot{font-size:12px;color:var(--mute);border:1px dashed var(--line);border-radius:8px;padding:8px;text-align:center}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;color:#fff;background:var(--c);margin-right:6px}
+.id{font-weight:600;color:var(--mute);font-size:13px}
+dl{margin:8px 0 0;display:grid;gap:6px}dt{font-size:12px;font-weight:600;color:var(--mute)}dd{margin:0;font-size:15px}
+dd.say{font-weight:500}
+code{font-size:12.5px;overflow-wrap:anywhere;color:var(--mute)}
+.ok{display:flex;flex-wrap:wrap;gap:8px}.ok span{border:1px solid var(--line);border-radius:99px;padding:4px 10px;font-size:14px}
+.ok span::before{content:"✓ ";color:var(--ok)}
+.lotes{display:grid;gap:12px}
+.lote{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--card);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+@media(max-width:600px){.lote{grid-template-columns:minmax(0,1fr)}}
+.lote ul{margin:6px 0 0;padding-left:18px;font-size:15px}
+.pick{display:flex;gap:6px}
+.pick button{font:600 14px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pick button:disabled{cursor:default;opacity:.6}
+.state{font-size:13px;color:var(--mute);margin-top:8px}
+.zoom{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+.zoom img{max-height:92vh;max-width:100%;border-radius:12px}
+</style>
+
+<section class="band"><div class="wrap top">
+  <div>
+    <p class="mute small">Yala 2.4 · auditoría del 2 dic 2026 · simulador iPhone 17 Pro con «Solo gastos» activo</p>
+    <h1>Solo gastos: 5 pantallas aún enseñan ingresos o saldos</h1>
+    <p>El modo promete en Ajustes «Oculta ingresos, transferencias y saldos en toda la app». Lo cumplen el Panel, Presupuestos, la Bandeja y Nuevo gasto. Lo rompen Editar y Nueva cuenta, dos gráficas de Estadísticas y el widget «Saldo».</p>
+  </div>
+  <div>
+    <div class="tally" role="img" aria-label="18 hallazgos: 5 rompen, 7 confunden, 6 cosméticos">
+      <div style="flex:5;background:var(--rompe)">5</div><div style="flex:7;background:var(--conf)">7</div><div style="flex:6;background:var(--cos)">6</div>
+    </div>
+    <div class="legend"><span style="--c:var(--rompe)">Rompe</span><span style="--c:var(--conf)">Confunde</span><span style="--c:var(--cos)">Cosmético</span></div>
+    <p class="small mute">5 lotes de 3 a 4, uno por sesión. Elige al final.</p>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap hero">
+  <h2>El hero de Estadísticas: vacío solo sin gastos</h2>
+  <p>Como corrigió Jürgen. Con gastos, las cuatro vistas dicen «Gastos del período» y la cifra. Sin gastos en el período queda solo la píldora; el Panel, en el mismo caso, dice <b>S/ 0.00</b>.</p>
+  <div class="strip">
+    <figure><img src="capturas/13-est-resumen-vacio.jpg" alt="Resumen sin gastos"><figcaption>Resumen</figcaption></figure>
+    <figure><img src="capturas/14-est-tendencias-vacio.jpg" alt="Tendencias sin gastos"><figcaption>Tendencias</figcaption></figure>
+    <figure><img src="capturas/15-est-distribucion-vacio.jpg" alt="Distribución sin gastos"><figcaption>Distribución</figcaption></figure>
+    <figure><img src="capturas/30-panel-sin-gastos.jpg" alt="Panel sin gastos"><figcaption>Panel: S/ 0.00</figcaption></figure>
+  </div>
+  <p class="small"><b>Causa.</b> <code>StatsHeroView.swift:155, 170, 182</code> pintan rótulo, cifra y detalle solo si hay cifra; en el modo la cifra es la de cada pestaña y llega <code>nil</code> sin registros (<code>InsightsTabView:222</code>, <code>TrendsTabView:258</code>, <code>CategoriesTabView:371</code>, <code>RecordsTabView:331</code>). Fuera del modo no pasa: la cifra es «Tu dinero hoy», que sale de las cuentas.</p>
+  <div class="prop"><b>Propuesta:</b> un solo cambio en <code>StatsHeroView</code>. Rótulo «Gastos del período» y, en lugar de la cifra, <b>«Sin gastos aún»</b> en el período en curso y <b>«Sin gastos en este período»</b> en uno cerrado («aún» no cabe en «Año pasado»).</div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap hero">
+  <h2>Editar cuenta: «Gastado hasta hoy» en vez de saldos</h2>
+  <div class="strip" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <figure><img src="capturas/06-editar-cuenta-saldos.jpg" alt="Editar cuenta con Ajuste y Nuevo saldo"><figcaption>Hoy: Ajuste, Nuevo saldo, Signo</figcaption></figure>
+    <figure><img src="capturas/07-editar-cuenta-acciones.jpg" alt="Sumar en Tu dinero hoy"><figcaption>«Sumar en Tu dinero hoy»</figcaption></figure>
+    <figure><img src="capturas/08-editar-cuenta-ajuste-modos.jpg" alt="Modos de ajuste"><figcaption>Los dos modos de ajuste</figcaption></figure>
+  </div>
+  <p>En el modo, Editar cuenta cae al editor viejo de saldo (<code>AccountFormView.swift:225</code> apaga el nuevo). Y el ajuste <b>no sirve de nada aquí</b>: su registro no cuenta como gasto (Estadísticas lo salta), así que solo mueve un saldo que no se ve.</p>
+  <div class="prop"><b>Recomendada (A):</b> en lugar de «Ajuste» y «Nuevo saldo», una fila de solo lectura <b>«Gastado hasta hoy · S/ 1,694»</b> con «Desde el 25 nov 2026 · Este mes: S/ 424» debajo, y un botón <b>«Agregar un gasto que faltó»</b> que abre Nuevo gasto con la cuenta puesta. Fuera «Sumar en Tu dinero hoy». Se quedan Excluir, Archivar y Eliminar.<br><span class="small mute">B: solo «Gastado este mes». Más simple, pero repite la tarjeta del Panel.</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Pantalla por pantalla</h2>
+  <p class="small mute">Toca una captura para verla grande. «Inferido» = leído en el código, sin probar en pantalla.</p>
+  <div class="grid" id="grid"></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Ya cumplen el modo</h2>
+  <div class="ok"><span>Hero y tarjetas del Panel («Gastado»)</span><span>Presupuestos</span><span>Bandeja y su editor</span><span>Nuevo gasto</span><span>Favoritos</span><span>Comparativa</span><span>Cuentas en Ajustes</span><span>Resumen › Tus cifras</span><span>Distribución › Detalle</span><span>Calendario</span><span>Más sin Flujo de caja</span><span>Nuevo pago planificado</span></div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>Lotes para 2.4: ¿cuáles entran?</h2>
+  <p class="small mute">Orden recomendado: A y B (rompen la promesa), luego C (lo que viste), D y E cuando haya hueco. Tu elección se guarda aquí.</p>
+  <div class="lotes" id="lotes"></div>
+  <p class="state" id="state">Cargando lo elegido…</p>
+</div></section>
+
+<div class="zoom" id="zoom" hidden><img alt=""></div>
+
+<script>
+{
+const F=[
+{id:"R1",g:"rompe",t:"Distribución › Gráficas: «Flujo de dinero»",img:["21-est-distribucion-sankey-ingresos"],sobra:"Sankey con Salario S/ 8,500, Freelance y «Diferencia» S/ 7,036.",dice:"Que empiece en «Gastos», sin ingresos ni Diferencia; o que no salga en el modo.",donde:"CategoriesTabView.swift:671 · SankeyFlowCalculator"},
+{id:"R2",g:"rompe",t:"Tendencias: «Tu mes en pocas palabras»",img:["20-est-tendencias-pocas-palabras"],sobra:"«Tus ingresos cubren el 2409 % de lo que llevas gastado: vas en positivo.» Sin ingresos: «registraste gastos, pero ningún ingreso».",dice:"Quitar la frase de cobertura en el modo.",donde:"TrendInsightLogic.swift:150-160 · TrendsTabView.swift:730"},
+{id:"R3",g:"rompe",t:"Editar cuenta",img:["06-editar-cuenta-saldos","07-editar-cuenta-acciones"],sobra:"«Ajuste», «Ajustar por registro», «Nuevo saldo», «Signo Positivo/Negativo», «Sumar en Tu dinero hoy».",dice:"«Gastado hasta hoy · S/ 1,694» y «Agregar un gasto que faltó» (ver arriba).",donde:"AccountFormView.swift:225, 399-406, 697, 753, 1137"},
+{id:"R4",g:"rompe",t:"Nueva cuenta (también «Crea tu primera cuenta»)",img:["25-nueva-cuenta-cuanto-tienes","26-nueva-cuenta-resumen-saldo","27-nueva-cuenta-formulario-saldo-inicial"],sobra:"Paso 4 «¿Cuánto tienes hoy en esta cuenta?» con +/−; resumen «Saldo · Saldo de hoy»; formulario «Saldo inicial» con signo.",dice:"Asistente de 4 pasos, sin saldo; la cuenta nace en 0.",donde:"AsistenteCuentaLogica.swift:42 · AccountFormView.swift:753"},
+{id:"R5",g:"rompe",t:"Widget de inicio «Saldo»",img:[],sobra:"«Lo que tienes en tus cuentas y su tendencia»: no mira el modo (el de flujo y los de bloqueo sí).",dice:"En el modo, «Gastado» del período, como el widget de flujo desde 2.2.",donde:"YalaWidgets/Widgets/BalanceWidget.swift"},
+{id:"C1",g:"conf",t:"Estadísticas sin gastos: hero vacío",img:["13-est-resumen-vacio","16-est-registros-vacio"],sobra:"Sin gastos en el período desaparecen rótulo y cifra en las cuatro vistas.",dice:"«Sin gastos aún» (en curso) · «Sin gastos en este período» (cerrado).",donde:"StatsHeroView.swift:155-211"},
+{id:"C2",g:"conf",t:"Registros sin gastos: filtros que no existen",img:["16-est-registros-vacio"],sobra:"«No hay registros con estos filtros» y «Limpiar filtros» sin ningún filtro puesto.",dice:"«Sin gastos en este período», sin botón.",donde:"RecordsTabView.swift:777 · FilterService.swift:110 cuenta el «Gasto» que fija el modo"},
+{id:"C3",g:"conf",t:"Tu salud financiera",img:["03-salud-pesos"],sobra:"«Pesa 32 %», «28 %», «20 %»: suman 80 %. La nota real reparte 40 / 35 / 25.",dice:"Enseñar el peso que de verdad usa la nota.",donde:"SaludFinancieraDetalleView.swift:265 · FinancialScoreCalculator.swift:361"},
+{id:"C4",g:"conf",t:"Hoja de la cuenta (Panel)",img:["09-detalle-cuenta-entradas-salidas"],sobra:"«Entradas y salidas» con una sola barra de Gastos pintada a ~20 % siendo el 100 %.",dice:"«Gasto por día» y la barra entera.",donde:"CashFlowWidget.swift:126 · barra: causa sin aislar"},
+{id:"C5",g:"conf",t:"Tendencias: sección «Entradas y salidas»",img:["19-est-tendencias-ingresos-cubren"],sobra:"El título habla de entradas; solo hay gastos.",dice:"«Gasto por día».",donde:"CashFlowWidget.swift:126"},
+{id:"C6",g:"conf",t:"Yala IA",img:[],sobra:"Inferido: el chat recibe ingresos, saldos y ahorro y no sabe que usas «Solo gastos» (solo los borradores lo miran).",dice:"Decirle al modelo el modo y no mandarle ingresos ni saldos.",donde:"FullFinancialContextBuilder.swift · ChatAssistantService.swift:334"},
+{id:"C7",g:"conf",t:"Grupos: cobrar una deuda",img:["23-grupos"],sobra:"Inferido: ningún fichero de Grupos mira el modo; un cobro crea un ingreso en tu cuenta.",dice:"Medir qué ves tras cobrar y decidir.",donde:"Views/Groups · Services/Group*"},
+{id:"K1",g:"cos",t:"Signo menos en los gastos",img:["10-detalle-cuenta-signo-menos","17-est-registros-lista"],sobra:"«S/ -20.00», «S/ -76.00» por día, «-S/ 150.00» en planificados, «S/ -42.50» en la Bandeja.",dice:"Sin signo en el modo: todo es gasto.",donde:"Detalle de cuenta, Registros, Bandeja, Planificados"},
+{id:"K2",g:"cos",t:"Pagos planificados",img:["22-planificados"],sobra:"«Sin ingresos ni pagos pausados» bajo «Te falta pagar».",dice:"«Sin pagos pausados».",donde:"ScheduledPaymentsListView.swift:214"},
+{id:"K3",g:"cos",t:"Nueva cuenta, paso 2",img:["24-nueva-cuenta-moneda-saldo"],sobra:"«Es la moneda en la que verás su saldo.»",dice:"«Es la moneda en la que anotas sus gastos.»",donde:"asistenteCuenta.currency.subtitle"},
+{id:"K4",g:"cos",t:"Panel › Tendencias, el «?»",img:["01-panel-arriba"],sobra:"VoiceOver lo llama «Tendencia de saldo» sobre la tarjeta «Gastos».",dice:"«Tendencia de gastos».",donde:"widget_info_trend"},
+{id:"K5",g:"cos",t:"Exportar",img:["29-exportar"],sobra:"Saca también los ingresos que el modo oculta, sin decirlo.",dice:"Dejarlo y añadir «Incluye también los ingresos que no ves en Solo gastos».",donde:"ExportWizard"},
+{id:"K6",g:"cos",t:"Estadísticas, cuerpo vacío",img:["31-est-resumen-sin-gastos-nunca"],sobra:"«Sin datos aún · Registra gastos…» también en «Año pasado».",dice:"«Sin gastos en este período».",donde:"InsightsTabView"}
+];
+const L=[
+{id:"A",t:"Cuentas sin saldos",items:["R3 Editar cuenta → «Gastado hasta hoy»","R4 Nueva cuenta sin paso de saldo","K3 texto de la moneda","C4 hoja de la cuenta"],g:"2 rompen"},
+{id:"B",t:"Estadísticas sin ingresos",items:["R1 Sankey «Flujo de dinero»","R2 «Tu mes en pocas palabras»","C5 título de Tendencias","C2 filtros fantasma en Registros"],g:"2 rompen"},
+{id:"C",t:"Estadísticas sin gastos",items:["C1 hero «Sin gastos aún» en las cuatro vistas","K6 cuerpo vacío con período pasado","Igualar el Panel (hoy dice S/ 0.00)"],g:"1 confunde"},
+{id:"D",t:"Fuera de la pantalla",items:["R5 widget «Saldo»","C6 Yala IA sabe el modo","C7 cobros de Grupos: medir y decidir","K5 aviso en Exportar"],g:"1 rompe"},
+{id:"E",t:"Pulido",items:["K1 signo menos","K2 «Sin ingresos ni pagos pausados»","C3 pesos de la salud financiera","K4 nombre del «?»"],g:"cosmético"}
+];
+const G={rompe:["Rompe","var(--rompe)"],conf:["Confunde","var(--conf)"],cos:["Cosmético","var(--cos)"]};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+document.getElementById("grid").innerHTML=F.map(f=>`<article class="card">
+<div class="shots">${f.img.length?f.img.map(i=>`<img loading="lazy" src="capturas/${i}.jpg" alt="${esc(f.t)}">`).join(""):`<div class="noshot">Sin captura: medido en el código</div>`}</div>
+<div><span class="tag" style="--c:${G[f.g][1]}">${G[f.g][0]}</span><span class="id">${f.id}</span>
+<h3 style="margin-top:6px">${esc(f.t)}</h3>
+<dl><dt>Qué pasa</dt><dd>${esc(f.sobra)}</dd><dt>Qué debería decir</dt><dd class="say">${esc(f.dice)}</dd><dt>Dónde</dt><dd><code>${esc(f.donde)}</code></dd></dl></div></article>`).join("");
+const z=document.getElementById("zoom");
+document.addEventListener("click",e=>{const im=e.target.closest(".shots img,.strip img");if(im){z.querySelector("img").src=im.src;z.hidden=false}else if(e.target.closest("#zoom")){z.hidden=true}});
+const OPTS=[["si","Sí"],["despues","Después"],["no","No"]];
+const choice={};let db=null,canWrite=false;
+function render(){document.getElementById("lotes").innerHTML=L.map(l=>`<div class="lote"><div><h3>Lote ${l.id} · ${esc(l.t)} <span class="small mute">· ${esc(l.g)}</span></h3><ul>${l.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul></div>
+<div class="pick" role="group" aria-label="Lote ${l.id}">${OPTS.map(([v,n])=>`<button data-l="${l.id}" data-v="${v}" aria-pressed="${choice[l.id]===v}" ${canWrite?"":"disabled"}>${n}</button>`).join("")}</div></div>`).join("")}
+render();
+document.getElementById("lotes").addEventListener("click",async e=>{const b=e.target.closest("button[data-l]");if(!b||!db||!canWrite)return;const id=b.dataset.l,v=b.dataset.v;const prev=choice[id];choice[id]=v;render();
+try{await db.collection("decisiones").doc(id).set({eleccion:v,lote:id,cuando:new Date().toISOString()});setState("Guardado.")}catch(err){choice[id]=prev;render();setState("No se pudo guardar. Vuelve a intentarlo.")}});
+function setState(t){document.getElementById("state").textContent=t}
+(async()=>{const c=window.claude;if(!c||!c.use){setState("Vista de solo lectura.");return}
+const timer=setTimeout(()=>setState("Sin conexión con lo guardado: vista de solo lectura."),10000);
+try{db=await c.use("db");const user=await c.use("user");canWrite=!!(user&&await user.isOwner());
+if(!db){clearTimeout(timer);setState("Vista de solo lectura.");render();return}
+db.collection("decisiones").onSnapshot(s=>{clearTimeout(timer);s.docs.forEach(d=>{const v=d.data();if(v&&typeof v.eleccion==="string")choice[d.id]=v.eleccion});render();setState(canWrite?"Toca Sí, Después o No en cada lote.":"Lo que eligió Jürgen.")},()=>{clearTimeout(timer);setState("No se pudo leer lo elegido.")});
+}catch(e){clearTimeout(timer);setState("Vista de solo lectura.")}})();
+}
+</script>

@@ -119,19 +119,23 @@ struct PanelThematicSection: View {
                             planificacionFooter(for: config.type)
                         }
                     case .halfWidthPair(let left, let right):
+                        // El par mide el alto del más alto y los dos lo llenan: con texto grande Presupuestos crecía y
+                        // Pagos planificados no, y la fila quedaba desigual. Cada tarjeta sigue midiendo como mínimo
+                        // `WidgetSize.smallHeight`, así que con texto normal no cambia.
                         let pair = foldAwarePairLayout(spacing: DS.Spacing.lg, fold: fold)
                         pair {
                             planificacionWidget(for: left)
-                                .frame(maxWidth: .infinity)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                                 .clipped()
                             if let right {
                                 planificacionWidget(for: right)
-                                    .frame(maxWidth: .infinity)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                                     .clipped()
                             } else {
                                 Color.clear.frame(maxWidth: .infinity)
                             }
                         }
+                        .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }

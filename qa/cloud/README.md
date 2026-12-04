@@ -2,9 +2,9 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (40 entradas)
+## Índice (49 entradas)
 
-> **No hace falta leer este fichero entero** — son 156 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 177 KB. Localiza la entrada
 > aquí y salta a ella.
 
 - `—` [Running the RLS gate](#running-the-rls-gate)
@@ -28,11 +28,15 @@
 - `—` [I14 — UI real de migración + consent + claimAction + relaunch asistido + encendido de flags](#i14--ui-real-de-migracin--consent--claimaction--relaunch-asistido--encendido-de-flags)
 - `—` [transfer_group_ownership (G10 / D10) — batch "salir de todos mis grupos" — APLICADA EN AMBOS ENVS ✅](#transfergroupownership-g10--d10--batch-salir-de-todos-mis-grupos--aplicada-en-ambos-envs)
 - `—` [G7 — cifrado pgcrypto de columnas † de grupos (data-at-rest)](#g7--cifrado-pgcrypto-de-columnas--de-grupos-data-at-rest)
-- `2026-11-03` [g30_01 — el autor de un gasto editado desde un teléfono que no lo conoce (2026-11-03)](#g3001--el-autor-de-un-gasto-editado-desde-un-teléfono-que-no-lo-conoce-2026-11-03)
-- `2026-11-02` [g29_01 — quién creó o editó un gasto y quién registró una liquidación viajan por el canal (2026-11-02)](#g2901--quién-creó-o-editó-un-gasto-y-quién-registró-una-liquidación-viajan-por-el-canal-2026-11-02)
+- `2026-11-26` [g37_01 — `split_groups.is_person`: una persona es un grupo de dos (2026-11-26)](#g3701--splitgroupsisperson-una-persona-es-un-grupo-de-dos-2026-11-26)
+- `2026-11-21` [g33_01 — las cuatro columnas de los límites del flujo de caja con pagos y en otra moneda (2026-11-21](#g3301--las-cuatro-columnas-de-los-lmites-del-flujo-de-caja-con-pagos-y-en-otra-moneda-2026-11-21)
+- `2026-11-20` [g32_01 — `scheduled_payments.custom_logo_ref` y el bucket de logos propios (2026-11-20)](#g3201--scheduledpaymentscustomlogoref-y-el-bucket-de-logos-propios-2026-11-20)
+- `2026-11-16` [g31_01 — volver a pasar a la nube con la cuenta que volvió a iCloud (2026-11-16)](#g3101--volver-a-pasar-a-la-nube-con-la-cuenta-que-volvi-a-icloud-2026-11-16)
+- `2026-11-03` [g30_01 — el autor de un gasto editado desde un teléfono que no lo conoce (2026-11-03)](#g3001--el-autor-de-un-gasto-editado-desde-un-telfono-que-no-lo-conoce-2026-11-03)
+- `2026-11-02` [g29_01 — quién creó o editó un gasto y quién registró una liquidación viajan por el canal (2026-11-0](#g2901--quin-cre-o-edit-un-gasto-y-quin-registr-una-liquidacin-viajan-por-el-canal-2026-11-02)
 - `2026-11-01` [g28_01 — `tx_items.split_lines_raw`: las líneas de tu parte de un gasto de grupo (2026-11-01)](#g2801--txitemssplitlinesraw-las-lneas-de-tu-parte-de-un-gasto-de-grupo-2026-11-01)
-- `2026-10-27` [g26_01 — `accounts.credit_card_statement_day` y `credit_card_reminder_days_before`: el corte de la tarjeta (2026-10-27)](#g2601--accountscreditcardstatementday-y-creditcardreminderdaysbefore-el-corte-de-la-tarjeta-2026-10-27)
-- `2026-10-25` [g24_01 — `favorite_payments.destination_account_ref`: el destino de un favorito de transferencia (2026-10-25)](#g2401--favoritepaymentsdestinationaccountref-el-destino-de-un-favorito-de-transferencia-2026-10-25)
+- `2026-10-27` [g26_01 — `accounts.credit_card_statement_day` y `credit_card_reminder_days_before`: el corte de la t](#g2601--accountscreditcardstatementday-y-creditcardreminderdaysbefore-el-corte-de-la-tarjeta-2026-10-27)
+- `2026-10-25` [g24_01 — `favorite_payments.destination_account_ref`: el destino de un favorito de transferencia (20](#g2401--favoritepaymentsdestinationaccountref-el-destino-de-un-favorito-de-transferencia-2026-10-25)
 - `2026-10-21` [g21_01 — `cashflow_lines.amount_changes_raw`: los cambios «desde este mes» del flujo de caja (2026-1](#g2101--cashflowlinesamountchangesraw-los-cambios-desde-este-mes-del-flujo-de-caja-2026-10-21)
 - `2026-10-21` [g22_01 — `set_member_role`: hacer o quitar administrador en un grupo de la nube (2026-10-21)](#g2201--setmemberrole-hacer-o-quitar-administrador-en-un-grupo-de-la-nube-2026-10-21)
 - `2026-10-18` [g18_01 — `accounts.parent_account_id`: la tarjeta con varias divisas (2026-10-18)](#g1801--accountsparentaccountid-la-tarjeta-con-varias-divisas-2026-10-18)
@@ -96,8 +100,11 @@ Para los tests de Swift, `xcodebuild` entrega las variables al runner con el pre
 
 ```bash
 TEST_RUNNER_YALA_CLOUD_E2E=1 TEST_RUNNER_USER_A_PASS="$USER_A_PASS" \
-TEST_RUNNER_USER_B_PASS="$USER_B_PASS" xcodebuild test -scheme Yala …
+TEST_RUNNER_USER_B_PASS="$USER_B_PASS" bash qa/scripts/sim-lock.sh -- xcodebuild test -scheme Yala …
 ```
+
+El `sim-lock.sh` de delante es la cola del simulador compartido: sin él, esta corrida y la de otra
+sesión se derriban y las dos salen en rojo. Las variables pasan intactas al `xcodebuild`.
 
 Las contraseñas vivas no están en el árbol ni en este documento — viven en
 `~/Secrets/yala-supabase-test/test-users.env` (permisos 600), que se carga con
@@ -1630,6 +1637,15 @@ exige que cada nombre salga aquí:
 | `pushTokenRegisterFailed` | `POST /push/register` falló contra PostgREST | estado HTTP |
 | `groupSyncCoherenceGroupPartial` | delta de Grupos con una unidad de coherencia a medias | entidad |
 | `cloudSyncCoherenceGroupPartial` | delta personal con una unidad de coherencia a medias | entidad |
+| `webGroupsWriteLimited` | Yala web (staging): una escritura en Grupos topó con el límite por cuenta | — |
+| `webGroupsWriteRejected` | Yala web (staging): PostgREST rechazó una escritura en Grupos | `entidad/status` o `invite/status` |
+| `webGroupsWritten` | Yala web (staging): salió una escritura en Grupos | `expense`, `settlement:confirmed`, `settlement:pending`, `invite` |
+| `bankMailPushDelivered` | aviso del banco (2.3): un movimiento leído de un correo entró en la cola | `double1` = avisos entregados |
+| `bankMailApnsNotConfigured` | aviso del banco sin `APNS_KEY_ID`/`APNS_AUTH_KEY` | — |
+| `bankMailNoTokens` | la cuenta no tiene ningún token reflejado en el KV | — |
+| `bankMailTokensUnreadable` | los tokens de la cuenta no se dejaron leer del KV | — |
+| `bankMailPushTokenPruned` | token muerto del aviso del banco, borrado del KV | motivo |
+| `bankMailApnsSendFailed` | APNs no entregó el aviso del banco por algo que no es un token muerto | `status/reason` |
 
 ```sql
 -- ¿Están llegando los avisos de Grupos? Entregados frente a fallos, por día.
@@ -1644,6 +1660,41 @@ GROUP BY day, canary ORDER BY day DESC, n DESC;
 Eso solo se distingue guardando `authorization_status` al registrar el token (ticket
 `push-token-does-not-record-the-notification-permission`). **Hasta que se despliegue el Worker con este cambio, la
 serie está vacía**: el silencio no dice nada antes de esa fecha.
+
+### `use` y los eventos de uso del servidor (2026-11-06, telemetría propia · construcción)
+
+Decisiones de Jürgen del 6-nov (propuesta en `docs/telemetria/propuesta-2026-11.md`). Las lee el cron del panel
+(`panel/`), que resume cada día en su propia D1; no hacen falta para el gate de canarios.
+
+- **`use`** (de la app): «usó esta función», `n` = slug de la función, **como mucho uno al día por función** (guard
+  del cliente, día UTC, como el del ping). El gateway exige `n`. `blob4` = versión, `blob5` = install, como el resto.
+  **Excepción, desde el 2026-11-13 (card del usuario nuevo después del alta):** los `alta.reabrir.*` y `primeros.*`
+  salen **una vez por instalación**, y los `primeros.*` solo de instalaciones que cerraron el alta con la versión que
+  los manda. Lista, cuándo sale cada uno y cómo se cruzan: `docs/telemetria/eventos-usuario-nuevo.md`. El gateway no
+  cambia: son `use` con otro `n`.
+- **`e = "server"`** (del gateway, `gateway/src/serverEvent.ts`): hechos normales que solo ve el servidor, con
+  `blob4 = blob5 = 'gateway'`. No son canarios (`e = 'canary'`): no se miran «en cero». Lista cerrada
+  (`SERVER_EVENTS`); `gateway/test/serverEvent.unit.test.ts` exige que cada nombre salga aquí:
+
+| Evento | Cuándo | `blob3` |
+|---|---|---|
+| `appstoreNotification` | aviso de App Store Server Notifications V2 con firma válida y de NUESTRO bundle | `<notificationType>\|<subtype o ->\|<trial\|paid\|->\|<Production\|Sandbox>` |
+| `aiQuotaExhausted` | una petición de IA gastó la ÚLTIMA unidad de su cupo (una vez por persona y cupo; una devolución por fallo del proveedor puede hacer que salga dos veces) | `<free\|pro>\|<daily\|trial>\|<categoría>` |
+
+⚠️ **Orden de deploy:** un evento fuera de la lista del gateway tumba el LOTE ENTERO (400) y el cliente lo descarta
+con los canarios que viajaran en él. El gateway con `use` va a producción ANTES que cualquier build que lo mande.
+
+```sql
+-- Funciones usadas: personas distintas por función en los últimos 7 días.
+SELECT blob2 AS funcion, count(DISTINCT blob5) AS personas
+FROM yala_metrics WHERE blob1 = 'use' AND timestamp > NOW() - INTERVAL '7' DAY
+GROUP BY funcion ORDER BY personas DESC;
+
+-- Avisos de Apple por tipo (pruebas, compras, renovaciones, bajas).
+SELECT blob3 AS aviso, sum(_sample_interval) AS n
+FROM yala_metrics WHERE blob1 = 'server' AND blob2 = 'appstoreNotification'
+GROUP BY aviso ORDER BY n DESC;
+```
 
 Residuales documentados: evento retenido en el spool offline del cliente se estampa el día del ENVÍO
 (distorsión solo offline multi-día); sin rate-limit por IP (D2 — validación estricta + AE barato);
@@ -1801,6 +1852,43 @@ querying schema»**. El golden 28 hace `ctx.skip()` si `profiles[subC]` ya exist
 ```sql
 delete from public.profiles where id = (select id from auth.users where email='i5-user-c@test.yala');
 ```
+
+## g31_01 — volver a pasar a la nube con la cuenta que volvió a iCloud (2026-11-16)
+
+**APLICADA EN STAGING Y EN PRODUCCIÓN el 2026-11-16**, en ese orden; Producción con el visto bueno de Jürgen (19:08, Lima)
+(encargo `2026-11-16-nube-bugs-media-2-3`, opción A: reemplazar la copia congelada). En Producción: `probe` antes (8/8, md5
+intacto), `apply` (el §3 corrió dentro), llegada `122f05d7…` igual que staging, grants a anon/authenticated/service_role y
+ninguna función de trabajo; PostgREST sigue resolviendo los claims de 4 y de 2 argumentos (medido por el wire en staging,
+mismo PostgREST). Gateway de Producción desplegado después desde la rama del encargo: versión `37d6972b-9636-4b4a-b40b-beb31b2ad776`
+(la anterior, para volver atrás: `wrangler rollback 5d52cb6a-458c-4841-a008-3f080aa6d153 --env production`). Tras el
+despliegue: `/config` 200 con los manifests 6 y 3, `/account/claim` y `/account/exists` sin sesión 401, sin errores en el tail. Ficheros: `g31_01_claim_recutover_after_return_to_icloud.sql`,
+marcha atrás `g31_01_rollback.sql` (vuelve al cuerpo de g16_04 desde `fixtures/claim_account.g16_04.functiondef.sql`),
+conductor `g31_01-remote.sh <staging|production> <state|probe|apply|rollback>` (corre en la Mini: usa el PAT de gestión).
+
+Qué cambia: `claim_account` gana `p_recutover boolean default false` (la firma pasa de 4 a 5 argumentos). Con él y
+`p_migration` sobre una cuenta `groups_only` con `reverted_at` y sin ida ni vuelta en curso: el perfil vuelve a `complete`,
+sin congelar, sin `migrated_at` ni `personal_adopted_at`, con este dispositivo de líder y la migración en curso; las filas
+vivas de las 16 tablas personales quedan BORRADAS con `deleted_hlc` = HLC de la fila con el nodo al máximo; contesta
+`created` con `recutover: true` y `retired_rows`. Sin `p_recutover`, nada cambia.
+
+**md5** (`md5(prosrc)`): partida `354237247d7c366596f1c2f43f78e802` (g16_04, igual en los dos entornos) · llegada
+`122f05d743968e7b29c4eda06b7ec21c` **en los dos entornos**.
+
+**Banco** (§3, corre en cada aplicación y en `probe`, que lo deshace todo con un RAISE final): 8 escenarios —el re-cutover
+con `postgres` y con `authenticated` (RLS de las 16 tablas), sin `recutover`, sin migración, pidiendo `groups_only`, con
+otra vuelta en curso, sobre una cuenta completa y sobre una de grupos—, más la subida que reinstala la fila retirada.
+Mutantes: sin el borrado (cae T), sin exigir `p_recutover` (cae L: la bienvenida de un teléfono nuevo vaciaría la copia),
+con otro HLC de borrado (cae H), sin poner `migrated_at` a null (cae K). Sobrevive quitar `not v_reverse` de la rama: la
+comprobación del UPDATE lo repite (cinturón).
+
+**De punta a punta en staging (iPhone 14, Yala Dev, 2026-11-16)**: iCloud → «Pasar a tu cuenta de Yala» (cuenta nueva) →
+«Volver a tu iCloud» → 2.361 registros nuevos en iCloud → «Pasar a tu cuenta de Yala» con la MISMA cuenta: el claim
+contestó `created`, la cuenta quedó `complete` y descongelada, los 9 movimientos de la copia congelada quedaron borrados
+(con el HLC de nodo al máximo) y no volvieron, y la ida subió y verificó los 2.361.
+
+**El orden: g31_01 → Worker (`p_recutover` solo con `recutover: true`) → app.** Los Worker de staging y de Producción ya lo llevan. Un Worker
+sin el cambio nunca manda `p_recutover`, así que la base nueva no rompe nada; la base vieja con un Worker nuevo tampoco, porque
+el Worker solo añade la clave cuando la pide la app.
 
 ## g22_01 — `set_member_role`: hacer o quitar administrador en un grupo de la nube (2026-10-21)
 
@@ -2243,3 +2331,55 @@ mutua con dos dispositivos. El de g3_02 comprueba por el wire que A tiene fila e
 staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3_02 y el 28 dentro. El único
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
+
+## g37_01 — `split_groups.is_person`: una persona es un grupo de dos (2026-11-26)
+
+**Estado:** **APLICADA en staging el 2026-11-26. Producción, NO** (Jürgen aprobó solo staging). Lote 1 de Compartido.
+Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada g37_01.
+
+Fichero: `qa/cloud/g37_01_group_is_person.sql`; marcha atrás `qa/cloud/g37_01_rollback.sql`. Se aplica y se mide con
+`bash qa/cloud/g37_01-remote.sh <staging|production> <state|apply|rollback>`. `boolean NOT NULL DEFAULT false`, en claro,
+grant de UPDATE por columna y el reader de `split_groups` con la columna al final; `apply_group_delta` no cambia. Manifest
+de Grupos v4 (`since: 4`). El `predeploy` del gateway corre `check-groups-columns-applied.mjs`, que no deja desplegar un
+Worker v4 en un entorno sin la columna.
+
+## g33_01 — las cuatro columnas de los límites del flujo de caja con pagos y en otra moneda (2026-11-21)
+
+**SIN APLICAR en ningún entorno.** La sesión que la escribió (encargo `2026-11-20-flujo-limites-pagos-planificados-y-moneda-implementar`)
+corría en la Max, sin `~/Secrets/yala-supabase-mgmt/pat`. Qué añade: `cashflow_lines.scheduled_payment_ids_raw text`,
+`limit_extra_amount numeric(18,4)`, `limit_currency_code text` y `limit_foreign_amount numeric(18,4)`, todas nullable y sin
+CHECK; nada más (`apply_delta` escribe con `jsonb_populate_record` y los grants son de tabla). El manifest del repo ya va por
+`manifest_version: 8` con las cuatro en `since: 8`.
+
+**Orden**, como g32_01: (1) esta migración en staging (`bash qa/cloud/g33_01-remote.sh staging apply`, luego `state`);
+(2) el Worker de staging con el manifest v8 (solo el manifest sobre el código que ya corre); (3) lo mismo en producción
+cuando Jürgen lo autorice. La app ya declara la menor versión entre la suya (8) y la que anuncia el Worker: con un Worker v7
+no emite ni hashea las cuatro columnas, apunta lo que la persona cambia en ellas y lo reemite al pasar a v8
+(`CashFlowLimitesPagosYMonedaSyncTests`).
+
+**Marcha atrás**: primero el Worker, después `g33_01_rollback.sql`, que solo retira algo si ninguna línea tiene valor en las
+cuatro columnas.
+
+## g32_01 — `scheduled_payments.custom_logo_ref` y el bucket de logos propios (2026-11-20)
+
+**APLICADA EN STAGING Y EN PRODUCCIÓN el 2026-11-20**, en ese orden (encargo `2026-11-20-pago-planificado-logo-propio-foto`,
+producción autorizada por Jürgen el 19-nov 21:28). Qué añade: la columna `custom_logo_ref text` (nullable, sin CHECK) en
+`scheduled_payments`, el bucket PRIVADO `scheduled-payment-logos` (solo `image/jpeg`, hasta 100 KB) y cuatro políticas sobre
+`storage.objects`, una por verbo, que dejan a cada usuario solo su carpeta (`(storage.foldername(name))[1] = auth.uid()`).
+Nada más: `apply_delta` escribe con `jsonb_populate_record` y los grants son de tabla.
+
+**Worker v7** (manifest con `custom_logo_ref`, `since: 7`) desplegado en los dos entornos **sobre el código que ya corría**
+(`e4d8752701`, verificado byte a byte contra el script bajado de Cloudflare: 0 líneas de diferencia) más solo el manifest:
+el diff del bundle fueron 8 líneas, todas del manifest. `2.3` llevaba cambios de `shared-core` sin desplegar y no se
+subieron. Versiones: staging `e2d9183c-5303-42e1-a6eb-0bc11c54aaba` (vuelta atrás: `wrangler rollback
+b72a9045-177a-4893-812a-b75fca208c21`), producción `6cc9618b-d708-4760-a92e-93dc71b24c63` (vuelta atrás: `wrangler rollback
+37d6972b-9636-4b4a-b40b-beb31b2ad776 --env production`). Tras el despliegue: `/config` con `manifestVersion: 7`,
+`/sync/pull` y `/sync/merkle` sin sesión 401, y el script bajado de nuevo idéntico al verificado.
+
+**Marcha atrás**: primero el Worker (rollback de arriba), después `g32_01_rollback.sql`, que solo retira algo si ningún pago
+tiene foto y el bucket está vacío. Conductor: `bash qa/cloud/g32_01-remote.sh <staging|production> <state|apply|rollback>`.
+
+**Sonda** (`bash qa/cloud/g32_01-staging-probe.sh`, usuarios de test A y B de staging): 26/26 — ida y vuelta de la
+referencia entre dos nodos con v7 y su ausencia con v6, la foto byte a byte por Storage, aislamiento (B no lista, no baja,
+no sube ni borra en la carpeta de A; sin sesión tampoco; el bucket no es público), solo JPEG, Merkle v7/v6 200, cambiar y
+quitar la foto, y limpieza.

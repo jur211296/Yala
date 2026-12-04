@@ -2,18 +2,28 @@
 //  CashFlowCellDetailSheet.swift
 //  Yala
 //
-//  Rich detail sheet for a cash flow line cell.
-//  3 variants: current month (chart + transactions), past month (comparison),
-//  future month (estimation + adjust). Timeline navigable within sheet.
+//  El detalle de una línea del flujo de caja. Desde S3 del replanteo (18-nov-2026, variante A, decisiones en el
+//  «Paso 0» del encargo `2026-11-18-flujo-detalle-de-linea`): arriba el límite del mes con «Cambiar» (abre la hoja de
+//  S4), lo que falta y si sigue al ritmo, y «‹ mes ›» para recorrer el plan; debajo, seis meses de real contra límite y
+//  TODOS los registros que el motor da a la línea en ese mes, por día, con «Ver en Registros». Si la línea es una
+//  subcategoría, la cabecera dice su categoría y avisa de lo anotado en la madre sin subcategoría. Se retiraron la
+//  gráfica diaria, la tira de ±2 meses, «Últimos registros» (5) y «Ajustar monto» al pie.
 //
 //  Auditoría UX 2.2 · lote 18 decidido:
 //  - L18-7 (opción B): «Cómo se calcula: Promedio 6 meses · Cambiar» (abre el mismo selector que crear el plan) y, al
 //    final, «Eliminar línea» a la vista. El método ya no se pinta en el color de los enlaces.
 //  - L18-8 (opción A): «y los siguientes» guarda desde qué mes vale el monto nuevo; aquí se ve «Desde noviembre: S/ X
 //    cada mes».
-//  - L18-9 (opción C): el campo dice «Monto para noviembre», «Guardar» va también en la barra sobre el teclado y la
-//    pregunta nombra el mes («¿Solo noviembre, o noviembre y los siguientes?»).
-//  - Lienzo «Una sola Yala»: «Últimos registros» con la fila de Registros (y se puede tocar), la barra de Presupuestos.
+//  - S4 del replanteo (18-nov-2026, sustituye a L18-9): «Ajustar monto» abría «Cambiar límite», que preguntaba qué meses
+//    cambian ANTES del monto (hoja retirada el 19-nov-2026; su alcance vive en «Cálculo del monto»). Aquí no hay campo
+//    ni alerta.
+//  - Lienzo «Una sola Yala»: los registros con la fila de Registros (y se puede tocar), la barra de Presupuestos.
+//  - 19-nov-2026 (aislados y límites móviles): un solo «Cambiar», junto al límite, que abre «Cálculo del monto»
+//    (`FlujoCalculoMontoSheet`); «Cómo se calcula» queda como texto, con la ventana y los meses que se dejaron fuera por
+//    aislados. En «Últimos 6 meses», mantener una barra enseña su detalle y tocarla cambia la lista de abajo a ese mes.
+//  - 20-nov-2026 (límites con pagos y monedas): bajo el límite, la cápsula «500 USD · promedio de nov. 3.70» abre
+//    «Cómo se convierte»; un pago que dejó la línea se avisa una vez; y pagar en la moneda del límite justo el límite no
+//    da «Te pasaste» por el tipo de cambio.
 //
 
 import Charts
@@ -32,23 +42,31 @@ struct CashFlowCellDetailSheet: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.modelContext) private var modelContext
+    @Environment(SceneNavigation.self) private var navigation
+
+    /// Las cuentas del saldo del Panel, para leer los registros con el mismo alcance que la cifra del mes.
+    @Query private var accounts: [Account]
 
     // Local navigation state (resets on dismiss)
     @State private var activeMonthKey: String = ""
+    /// Los seis meses y cómo sale el límite: se calculan al cambiar de mes o de plan, no en cada pasada del `body`.
+    @State private var datos: Datos?
+    /// El mes elegido en la gráfica: la lista de abajo enseña sus registros. `nil` = el mes que se ve.
+    @State private var mesDeLaLista: String?
+    /// Los registros del mes de la lista.
+    @State private var lista: Lista?
 
-    @State private var showAdjustAmount = false
-    @State private var adjustAmountText = ""
-    @State private var adjustNote = ""
-    @FocusState private var amountFieldFocused: Bool
+    /// «Cambiar» abre «Cálculo del monto» para el mes que se ve.
+    @State private var calculoMonto: CalculoPeticion?
 
-    @State private var showOverrideScopeAlert = false
-    @State private var pendingOverrideAmount: Double = 0
-    @State private var pendingOverrideNote: String = ""
-    @State private var pendingOverrideLine: CashFlowLine?
-    @State private var pendingOverrideMonthKey: String = ""
-
-    @State private var methodPickerLine: SuggestedLine?
     @State private var showDeleteLineAlert = false
+
+    /// «Se borró el pago Renta…», una vez (`FlujoAvisoPagoQuitado`).
+    @State private var avisoPago: FlujoAvisoPagoQuitado.Aviso?
+    /// «Cómo se convierte», con sus meses leídos al tocar la cápsula.
+    @State private var comoSeConvierte: FlujoComoSeConvierteSheet.Datos?
 
     @State private var detailTransaction: TransactionItem?
     @State private var editingTransaction: TransactionItem?
@@ -118,40 +136,12 @@ struct CashFlowCellDetailSheet: View {
         return all.first { $0.lineID == lineResult.lineID }
     }
 
-    private var activeTransactions: [TransactionItem] {
-        guard let m = activeMonth else { return [] }
-        let calendar = Calendar.current
-        // Sin los registros ya borrados: borrar uno desde su detalle o su editor (hojas sobre ésta) lo deja en
-        // `transactions`, que llega del padre, y esta hoja se repinta antes de recibir la lista nueva.
-        let lineToMatch = readableLine
-        return transactions
-            .filter { !$0.isDeleted && $0.modelContext != nil }
-            .filter { tx in
-                let txKey = CashFlowProjectionCalculator.monthKey(for: tx.date, calendar: calendar)
-                guard txKey == m.monthKey else { return false }
-                if let sub = lineToMatch?.subcategory {
-                    return tx.subcategory?.persistentModelID == sub.persistentModelID
-                }
-                if let cat = lineToMatch?.category {
-                    return tx.category?.persistentModelID == cat.persistentModelID
-                }
-                return false
-            }
-            .sorted { $0.date > $1.date }
-    }
-
     var body: some View {
         NavigationStack {
             ScrollView(.vertical, showsIndicators: false) {
                 if let m = activeMonth, let lr = activeLineResult {
                     VStack(spacing: DS.Spacing.xl) {
-                        if m.isCurrent {
-                            currentMonthContent(m: m, lr: lr)
-                        } else if m.isPast {
-                            pastMonthContent(m: m, lr: lr)
-                        } else {
-                            futureMonthContent(m: m, lr: lr)
-                        }
+                        content(m: m, lr: lr)
                         deleteLineButton
                     }
                     .padding(.horizontal, DS.Spacing.lg)
@@ -170,38 +160,30 @@ struct CashFlowCellDetailSheet: View {
                     YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
                         dismiss()
                     }
-                }
-                // L18-9: «Guardar» sobre el teclado; el teclado numérico tapaba el botón de abajo.
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(L10n.Action.save) {
-                        saveAdjustment()
-                    }
-                    .fontWeight(.semibold)
-                    .accessibilityIdentifier("cashflow_adjust_keyboard_save")
+                    .accessibilityIdentifier("cashflow_cell_detail_close")
                 }
             }
         }
         .presentationDetents([.large])
-        .onAppear { activeMonthKey = month.monthKey }
-        // El título nombra el mes (L18-9). Los botones van literales: un texto que dependa del estado en el `actions`
-        // de una alerta rompió flujos ajenos (`swiftui-ds.md`).
-        .alert(L10n.UXL18.scopeQuestion(monthName(pendingOverrideMonthKey)), isPresented: $showOverrideScopeAlert) {
-            Button(L10n.UXL18.scopeOnlyThatMonth) {
-                if let line = pendingOverrideLine {
-                    viewModel.setOverride(line: line, monthKey: pendingOverrideMonthKey, amount: pendingOverrideAmount, note: pendingOverrideNote)
-                }
-                dismiss()
+        .onAppear {
+            activeMonthKey = month.monthKey
+            if avisoPago == nil { avisoPago = FlujoAvisoPagoQuitado.consumir(lineID: lineResult.lineID) }
+        }
+        .sheet(item: $comoSeConvierte) { datos in
+            FlujoComoSeConvierteSheet(datos: datos)
+        }
+        .task(id: dataKey) { loadData() }
+        .task(id: listKey) { loadList() }
+        .onChange(of: activeMonthKey) { mesDeLaLista = nil }
+        .sheet(item: $calculoMonto) { peticion in
+            if let line = readableLine {
+                FlujoCalculoMontoSheet(
+                    origen: .linea(line, monthKey: peticion.monthKey, previews: previews(for: line),
+                                   actual: activeLineResult?.plannedAmount ?? 0),
+                    currencyCode: currencyCode,
+                    viewModel: viewModel
+                )
             }
-            .accessibilityIdentifier("cashflow_scope_only_month")
-            Button(L10n.UXL18.scopeAlsoFollowing) {
-                if let line = pendingOverrideLine {
-                    viewModel.setAmountFromMonthOnward(line: line, monthKey: pendingOverrideMonthKey, amount: pendingOverrideAmount)
-                }
-                dismiss()
-            }
-            .accessibilityIdentifier("cashflow_scope_also_following")
-            Button(L10n.Action.cancel, role: .cancel) { }
         }
         .alert(L10n.CashFlowPlan.deleteLineConfirmation, isPresented: $showDeleteLineAlert) {
             Button(L10n.Action.delete, role: .destructive) {
@@ -212,13 +194,6 @@ struct CashFlowCellDetailSheet: View {
             }
             .accessibilityIdentifier("cashflow_detail_delete_confirm")
             Button(L10n.Action.cancel, role: .cancel) { }
-        }
-        .sheet(item: $methodPickerLine) { suggestion in
-            CashFlowMethodPickerSheet(line: suggestion, currencyCode: currencyCode, viewModel: viewModel) { method, manual in
-                if let line {
-                    viewModel.changeEstimationMethod(line: line, to: method, manualAmount: manual)
-                }
-            }
         }
         // `item:` y no `isPresented:` + un `@State` aparte (regla de `swiftui-ds.md`): con el segundo la hoja salía vacía.
         .sheet(item: $detailTransaction, onDismiss: handleRecordDetailDismiss) { transaction in
@@ -245,18 +220,30 @@ struct CashFlowCellDetailSheet: View {
 
     // MARK: - Header
 
-    private func headerInfo(m: CashFlowMonth) -> some View {
+    /// El icono y el nombre; si la línea es una subcategoría, su categoría encima («Comida» › «Restaurantes»).
+    private var headerInfo: some View {
         HStack(spacing: DS.Spacing.md) {
             categoryIcon
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                if let parentCategoryName {
+                    Text(parentCategoryName)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("cashflow_detail_parent_category")
+                }
                 Text(lineResult.name)
                     .font(DS.Typography.headline)
-                Text(m.date.formatted(.dateTime.month(.wide).year()))
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
             }
+            .accessibilityElement(children: .combine)
             Spacer()
         }
+    }
+
+    /// La categoría de una línea por subcategoría; `nil` en una línea por categoría o sin ella.
+    private var parentCategoryName: String? {
+        guard let sub = readableLine?.subcategory, let category = sub.category,
+              !category.isDeleted, category.modelContext != nil else { return nil }
+        return category.name
     }
 
     private var categoryIcon: some View {
@@ -275,47 +262,31 @@ struct CashFlowCellDetailSheet: View {
         .accessibilityHidden(true)
     }
 
-    // MARK: - Cómo se calcula (L18-7)
+    // MARK: - Cómo se calcula (L18-7; informativo desde el 19-nov-2026)
 
-    /// «Cómo se calcula: Promedio 6 meses · Cambiar», su explicación y, si la línea tiene un cambio «desde este mes»
-    /// que vale aquí, «Desde noviembre: S/ 9,000 cada mes» (L18-8).
+    /// «Cómo se calcula: Promedio 6 meses» y debajo cómo sale este mes: la ventana y los meses que se dejaron fuera por
+    /// aislados, o «Monto fijo desde noviembre». Ya no lleva su propio «Cambiar»: el único está junto al límite.
     private func methodSection(lr: CashFlowLineResult) -> some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-            HStack(spacing: DS.Spacing.xs) {
-                Text(L10n.UXL18.howItsCalculated)
-                    .font(DS.Typography.label)
-                    .foregroundStyle(.secondary)
-                Spacer(minLength: DS.Spacing.sm)
-                Text(lr.estimationMethod.displayName)
-                    .font(DS.Typography.label)
-                    .foregroundStyle(.primary)
-                    .accessibilityIdentifier("cashflow_detail_method")
-                if line != nil {
-                    Button {
-                        openMethodPicker(lr: lr)
-                    } label: {
-                        Text("· " + L10n.UXL18.change)
-                            .font(DS.Typography.label.weight(.semibold))
-                            .foregroundStyle(theme.accentText)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.UXL18.change)
-                    .accessibilityIdentifier("cashflow_detail_change_method")
+            // Con texto grande la fila no cabe y partía las palabras («Prome-dio»): el método baja bajo el rótulo.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.xs) {
+                    methodLabel.fixedSize()
+                    Spacer(minLength: DS.Spacing.sm)
+                    methodValue(lr: lr).fixedSize()
+                }
+                // Apilada, cada texto puede pasar a otra línea: con `.fixedSize()` también aquí, la fila medía más que
+                // la pantalla en el SE con texto al máximo y la hoja entera se salía por la izquierda.
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    methodLabel.fixedSize(horizontal: false, vertical: true)
+                    methodValue(lr: lr).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Text(lr.estimationMethod.descriptionText)
+            Text(howText(lr: lr))
                 .font(DS.Typography.captionSmall)
                 .foregroundStyle(.secondary)
-            if let from = lr.amountChangeFromMonthKey {
-                Text(L10n.UXL18.changeFrom(
-                    monthName(from),
-                    appPreferences.currency(lr.plannedAmount, currencyCode: currencyCode)
-                ))
-                .font(DS.Typography.captionSmall)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("cashflow_detail_change_from")
-            }
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("cashflow_detail_how")
             if lr.isOverride {
                 HStack(spacing: DS.Spacing.xs) {
                     Image(systemName: "pencil.circle.fill")
@@ -326,103 +297,122 @@ struct CashFlowCellDetailSheet: View {
                 }
             }
         }
+        .accessibilityElement(children: .combine)
     }
 
-    private func openMethodPicker(lr: CashFlowLineResult) {
-        guard let line else { return }
-        viewModel.prepareMethodPreviews(transactions: transactions, currencyCode: currencyCode)
-        methodPickerLine = SuggestedLine(
-            category: line.category,
-            subcategory: line.subcategory,
-            scheduledPayment: line.scheduledPayment,
-            name: line.name,
-            isIncome: line.isIncome,
-            suggestedAmount: line.method == .manual ? (line.manualAmount ?? lr.plannedAmount) : lr.plannedAmount,
-            estimationMethod: line.method,
-            monthsWithActivity: 0,
-            isSelected: true
-        )
+    /// Lo que dice el texto de «Cómo se calcula» del mes que se ve.
+    private func howText(lr: CashFlowLineResult) -> String {
+        if let texto = FlujoDetalleLineaLogica.comoSeCalcula(
+            desglose: lr.limitBreakdown, monedaPlan: currencyCode,
+            formato: { appPreferences.currency($0, currencyCode: currencyCode) }
+        ) {
+            return texto
+        }
+        let cambioDesde = lr.amountChangeFromMonthKey.flatMap { CashFlowDetailLineRow.monthDate($0) }
+        if let liveLine = readableLine,
+           let texto = FlujoDetalleLineaLogica.comoSeCalcula(
+               line: liveLine, explicacion: datos?.monthKey == activeMonthKey ? datos?.historia.explicacion : nil,
+               cambioDesde: cambioDesde
+           ) {
+            return texto
+        }
+        return lr.estimationMethod.descriptionText
     }
 
-    // MARK: - Current Month
+    private var methodLabel: some View {
+        Text(L10n.UXL18.howItsCalculated)
+            .font(DS.Typography.label)
+            .foregroundStyle(.secondary)
+    }
 
-    private func currentMonthContent(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
+    private func methodValue(lr: CashFlowLineResult) -> some View {
+        // Un monto escrito «desde» un mes es un monto fijo, aunque los meses de antes sigan con su promedio.
+        var name = lr.amountChangeFromMonthKey != nil ? EstimationMethod.manual.displayName : lr.estimationMethod.displayName
+        // «Monto fijo en USD» (encargo del 2026-11-20).
+        if lr.estimationMethod == .manual, let desglose = lr.limitBreakdown, desglose.pagos.isEmpty,
+           let original = desglose.original {
+            name = L10n.FlujoDetalleLinea.metodoFijoEn(original.moneda)
+        }
+        return Text(name)
+            .font(DS.Typography.label)
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("cashflow_detail_method")
+    }
+
+    /// Lo que daría cada método con los registros, con el mismo índice y el mismo mes de referencia que el límite.
+    private func previews(for line: CashFlowLine) -> [EstimationMethod: CashFlowProjectionCalculator.LimitEstimate] {
+        guard let historia = datos?.historia else { return [:] }
+        var result: [EstimationMethod: CashFlowProjectionCalculator.LimitEstimate] = [:]
+        for method in [EstimationMethod.average6m, .average3m, .lastMonth, .average12m, .trend] {
+            result[method] = CashFlowProjectionCalculator.explainEstimate(
+                method: method, line: line, referenceDate: historia.referencia, index: historia.indice,
+                calendar: .current
+            )
+        }
+        return result
+    }
+
+    // MARK: - Contenido (S3 del replanteo, variante A: el límite primero)
+
+    private func content(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
         VStack(spacing: DS.Spacing.xl) {
-            currentProgressCard(m: m, lr: lr)
+            limitCard(m: m, lr: lr)
 
-            if !activeTransactions.isEmpty {
-                CashFlowCellMiniChart(
-                    transactions: activeTransactions,
-                    plannedAmount: lr.plannedAmount,
-                    month: m,
-                    currencyCode: currencyCode,
-                    isIncome: lr.isIncome
+            if let meses = datos?.historia.meses, !meses.isEmpty {
+                FlujoDetalleLineaSeisMesesView(
+                    meses: meses, esIngreso: lr.isIncome, currencyCode: currencyCode, mesActivo: m.monthKey,
+                    mesElegido: $mesDeLaLista
                 )
+                .padding(DS.Spacing.lg)
                 .solidCard()
             }
 
-            monthTimeline
-
-            if !activeTransactions.isEmpty {
-                recentTransactionsCard
+            if let lista, lista.monthKey == listMonthKey {
+                FlujoDetalleLineaRegistrosView(
+                    dias: lista.dias,
+                    mesNombre: monthName(lista.monthKey),
+                    currencyCode: currencyCode,
+                    // Lo real del mes, como la barra y el tooltip (sin lo programado de mañana en adelante).
+                    total: lista.monthKey == m.monthKey ? nil : lista.dias.flatMap(\.registros)
+                        .filter { !$0.esFechado }.reduce(0) { $0 + $1.importe },
+                    volverA: lista.monthKey == m.monthKey ? nil : monthName(m.monthKey),
+                    onVolver: { mesDeLaLista = nil },
+                    onVerEnRegistros: canSeeInRecords ? { seeInRecords(monthKey: lista.monthKey) } : nil,
+                    onAbrir: { detailTransaction = $0 }
+                )
             }
-
-            adjustAmountButton(m: m, lr: lr)
         }
     }
 
-    private func currentProgressCard(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
-        VStack(spacing: DS.Spacing.md) {
-            headerInfo(m: m)
+    // MARK: - El límite (arriba, con «Cambiar»)
+
+    private func limitCard(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.md) {
+            headerInfo
+            monthSwitcher(m: m)
 
             Divider()
 
-            HStack(alignment: .firstTextBaseline) {
-                AmountText(
-                    value: lr.realAmount ?? 0,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.title.weight(.bold).monospacedDigit()
-                )
-                Text(L10n.CashFlowPlan.cellDetailOf)
-                    .font(DS.Typography.body)
-                    .foregroundStyle(.secondary)
-                AmountText(
-                    value: lr.plannedAmount,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.body.monospacedDigit(),
-                    tint: .secondary,
-                    isEstimate: lr.isPlannedApproximate
-                )
+            if let avisoPago {
+                avisoPagoView(avisoPago)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let progress = lr.progress {
-                VStack(spacing: DS.Spacing.xs) {
-                    BudgetProgressBar(
-                        percentage: progress * 100,
-                        color: "",
-                        isExceeded: CashFlowLineSideLogic.progressIsAlarm(progress: progress, isIncome: lr.isIncome),
-                        simplified: true
-                    )
+            limitRow(m: m, lr: lr)
 
-                    HStack {
-                        Text("\(Int(min(progress, 9.99) * 100))%")
-                            .font(DS.Typography.captionSmall)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                        Spacer()
-                        let remaining = lr.plannedAmount - (lr.realAmount ?? 0)
-                        if remaining > 0 {
-                            // En un ingreso lo que falta no es dinero que te queda: es lo que aún no recibiste.
-                            let remainingText = appPreferences.currency(remaining, currencyCode: currencyCode)
-                            Text(lr.isIncome
-                                ? L10n.CashFlowPlan.cellDetailPendingIncome(remainingText)
-                                : L10n.CashFlowPlan.cellDetailRemaining(remainingText))
-                                .font(DS.Typography.captionSmall)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
+            if let capsula = capsulaDeConversion(m: m, lr: lr) {
+                capsula
+            }
+
+            if m.isCurrent {
+                currentProgress(m: m, lr: lr)
+            } else if m.isPast {
+                pastProgress(lr: lr)
+            } else {
+                futureProgress(lr: lr)
+            }
+
+            if let parent = parentNotice(m: m, lr: lr) {
+                parent
             }
 
             Divider()
@@ -433,210 +423,513 @@ struct CashFlowCellDetailSheet: View {
         .solidCard()
     }
 
-    // MARK: - Past Month
-
-    private func pastMonthContent(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
-        VStack(spacing: DS.Spacing.xl) {
-            VStack(spacing: DS.Spacing.md) {
-                headerInfo(m: m)
-
-                Divider()
-
-                if let real = lr.realAmount, let diff = lr.difference {
-                    let isGood = lr.isIncome ? diff >= 0 : diff <= 0
-                    let verb = lr.isIncome ? L10n.CashFlowPlan.cellDetailEarned : L10n.CashFlowPlan.cellDetailSpent
-                    let diffAbs = abs(diff)
-                    let percent = lr.differencePercent.map { abs($0) } ?? 0
-
-                    VStack(spacing: DS.Spacing.sm) {
-                        Text("\(verb) \(appPreferences.currency(real, currencyCode: currencyCode)) vs \(L10n.CashFlowPlan.plan.lowercased()) \(appPreferences.currency(lr.plannedAmount, currencyCode: currencyCode))")
-                            .font(DS.Typography.body)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        HStack(spacing: DS.Spacing.xs) {
-                            Image(systemName: isGood ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
-                                .foregroundStyle(isGood ? Color.electricIndigo : Color.hotPink)
-                            Text("\(appPreferences.currency(diffAbs, currencyCode: currencyCode)) \(diff > 0 ? L10n.CashFlowPlan.cellDetailMore : L10n.CashFlowPlan.cellDetailLess) (\(String(format: "%.1f", percent))%)")
-                                .font(DS.Typography.subheadline)
-                                .foregroundStyle(isGood ? Color.electricIndigo : Color.hotPink)
-                            Spacer()
-                        }
-                    }
-
-                    Divider()
-
-                    detailRow(label: L10n.CashFlowPlan.plan, value: lr.plannedAmount, isEstimate: lr.isPlannedApproximate)
-                    detailRow(label: lr.isIncome ? L10n.CashFlowPlan.realIncome : L10n.CashFlowPlan.real, value: real)
-                    detailRow(label: L10n.CashFlowPlan.difference, value: diff, color: isGood ? Color.electricIndigo : Color.hotPink)
-                }
-
-                Divider()
-
-                methodSection(lr: lr)
+    /// «Límite de noviembre   S/ 900   Cambiar»: la cifra y su gesto en la misma fila; con texto grande, «Cambiar» baja.
+    private func limitRow(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
+        let title = L10n.FlujoDetalleLinea.limite(mes: monthName(m.monthKey), esIngreso: lr.isIncome)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                limitAmount(title: title, lr: lr)
+                Spacer(minLength: DS.Spacing.sm)
+                changeLimitButton(m: m, lr: lr)
             }
-            .padding(DS.Spacing.lg)
-            .solidCard()
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                limitAmount(title: title, lr: lr)
+                changeLimitButton(m: m, lr: lr)
+            }
+        }
+    }
 
-            // Chart for past months (they have real data)
-            if !activeTransactions.isEmpty {
-                CashFlowCellMiniChart(
-                    transactions: activeTransactions,
-                    plannedAmount: lr.plannedAmount,
-                    month: m,
-                    currencyCode: currencyCode,
-                    isIncome: lr.isIncome
+    private func limitAmount(title: String, lr: CashFlowLineResult) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(title)
+                .font(DS.Typography.label)
+                .foregroundStyle(.secondary)
+            AmountText(
+                value: lr.plannedAmount,
+                currencyCode: currencyCode,
+                font: DS.Typography.title.weight(.bold).monospacedDigit(),
+                isEstimate: lr.isPlannedApproximate
+            )
+            .accessibilityIdentifier("cashflow_detail_planned_amount")
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Abre «Cambiar límite» (S4) para el mes que se ve. El alcance se elige allí, antes del monto.
+    @ViewBuilder
+    private func changeLimitButton(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
+        if readableLine != nil {
+            Button {
+                calculoMonto = CalculoPeticion(monthKey: m.monthKey)
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    Image(systemName: "pencil")
+                        .accessibilityHidden(true)
+                    Text(L10n.FlujoDetalleLinea.cambiar)
+                }
+                .font(DS.Typography.label.weight(.semibold))
+                .foregroundStyle(theme.accentText)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.FlujoDetalleLinea.cambiarAccesible(esIngreso: lr.isIncome))
+            .accessibilityIdentifier("cashflow_adjust_amount")
+        }
+    }
+
+    /// Mes en curso: «Llevas S/ 600 de S/ 900», la barra, «Te quedan S/ 300» y el ritmo.
+    private func currentProgress(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
+        let real = lr.realAmount ?? 0
+        let ritmo = FlujoDetalleLineaLogica.ritmo(
+            real: real, limite: lr.plannedAmount, isExceeded: lr.isExceeded, esIngreso: lr.isIncome,
+            esMesActual: true, realMasFechado: real + lr.datedAmount, now: .now, calendar: .current
+        )
+        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            // «Llevas S/ 600 de S/ 900» en una línea; si no cabe (texto grande), «de S/ 900» baja entero.
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                    soFarAmount(real: real, lr: lr).fixedSize()
+                    ofLimitText(lr: lr).fixedSize()
+                }
+                // Apilada sin `.fixedSize()` horizontal: «de S/ 900» puede partirse y la cifra baja bajo «Llevas».
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    soFarAmount(real: real, lr: lr, stacked: true)
+                    ofLimitText(lr: lr).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .accessibilityElement(children: .combine)
+
+            if let progress = lr.progress {
+                BudgetProgressBar(
+                    percentage: progress * 100,
+                    color: "",
+                    isExceeded: CashFlowLineSideLogic.progressIsAlarm(progress: progress, isIncome: lr.isIncome),
+                    simplified: true
                 )
-                .solidCard()
             }
 
-            monthTimeline
-
-            // Transactions for past months
-            if !activeTransactions.isEmpty {
-                recentTransactionsCard
-            }
-        }
-    }
-
-    // MARK: - Future Month
-
-    private func futureMonthContent(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
-        VStack(spacing: DS.Spacing.xl) {
-            VStack(spacing: DS.Spacing.md) {
-                headerInfo(m: m)
-
-                Divider()
-
-                HStack {
-                    Text(L10n.CashFlowPlan.plan)
-                        .font(DS.Typography.label)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    AmountText(
-                        value: lr.plannedAmount,
-                        currencyCode: currencyCode,
-                        font: DS.Typography.title.weight(.bold).monospacedDigit(),
-                        isEstimate: lr.isPlannedApproximate
+            switch ritmo {
+            // Pagado en la moneda del límite sin pasar del original: la diferencia es del tipo de cambio, no un exceso
+            // (encargo del 2026-11-20).
+            case .excedida where excesoPorTipoDeCambio(m: m, lr: lr) != nil:
+                fxSentence(m: m, lr: lr)
+            // Justo en el límite (lo gastado es el límite): no hay exceso que contar. Con límites móviles es lo normal en
+            // un gasto fijo de cada mes, y «Te pasaste por S/ 0.00» era falso.
+            case .excedida(let porCuanto) where porCuanto >= 0.005:
+                sentence(
+                    L10n.FlujoDetalleLinea.excedida(appPreferences.currency(porCuanto, currencyCode: currencyCode)),
+                    icon: "exclamationmark.circle.fill", tint: DS.Semantic.errorForeground, id: "cashflow_detail_exceeded"
+                )
+            case .excedida, .alRitmo, .ninguno:
+                // Lo que falta: en un gasto, lo que te queda; en un ingreso, lo que aún no recibiste.
+                let left = max(0, lr.plannedAmount - real)
+                if left > 0.005 {
+                    sentence(
+                        L10n.FlujoDetalleLinea.quedan(appPreferences.currency(left, currencyCode: currencyCode), esIngreso: lr.isIncome),
+                        icon: nil, tint: .secondary, id: "cashflow_detail_left"
                     )
-                    .accessibilityIdentifier("cashflow_detail_planned_amount")
                 }
-
-                Divider()
-
-                methodSection(lr: lr)
             }
-            .padding(DS.Spacing.lg)
-            .solidCard()
 
-            monthTimeline
+            if case .alRitmo(let llegarias, let sePasa) = ritmo {
+                // Espacio duro: en el SE la frase partía entre «~S/» y la cifra.
+                let total = appPreferences.currency(llegarias, currencyCode: currencyCode)
+                    .replacingOccurrences(of: " ", with: "\u{00A0}")
+                sentence(
+                    sePasa
+                        ? L10n.FlujoDetalleLinea.ritmoSePasa(
+                            total, exceso: appPreferences.currency(llegarias - lr.plannedAmount, currencyCode: currencyCode))
+                        : L10n.FlujoDetalleLinea.ritmo(total),
+                    icon: "speedometer", tint: sePasa ? DS.Semantic.errorForeground : .secondary, id: "cashflow_detail_pace"
+                )
+            }
 
-            adjustAmountButton(m: m, lr: lr)
+            let scheduled = lr.datedAmount + lr.pendingAmount
+            if scheduled > 0.005 {
+                sentence(
+                    L10n.FlujoDetalleLinea.programado(appPreferences.currency(scheduled, currencyCode: currencyCode)),
+                    icon: "calendar", tint: .secondary, id: "cashflow_detail_scheduled"
+                )
+            }
         }
     }
 
-    // MARK: - Recent Transactions
-
-    /// «Últimos registros» con la fila de Registros: icono de 40, la cuenta debajo y el monto; tocarla abre el registro.
-    private var recentTransactionsCard: some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Text(L10n.CashFlowPlan.cellDetailRecentTransactions)
-                .font(DS.Typography.headline)
-                .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
-
-            VStack(spacing: DS.Spacing.sm) {
-                ForEach(Array(activeTransactions.prefix(5)), id: \.persistentModelID) { tx in
-                    RecordRowView(
-                        record: tx,
-                        currencyCode: currencyCode,
-                        isSelectionMode: false,
-                        isSelected: false,
-                        onTap: { detailTransaction = tx },
-                        onToggleSelection: {}
-                    )
+    private func soFarAmount(real: Double, lr: CashFlowLineResult, stacked: Bool = false) -> some View {
+        let label = Text(L10n.FlujoDetalleLinea.llevas(esIngreso: lr.isIncome))
+            .font(DS.Typography.body)
+            .foregroundStyle(.secondary)
+        let amount = AmountText(value: real, currencyCode: currencyCode, font: DS.Typography.headline.monospacedDigit())
+            .accessibilityIdentifier("cashflow_detail_real_amount")
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+                label
+                amount
+            }
+            .fixedSize()
+            if stacked {
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    label.fixedSize(horizontal: false, vertical: true)
+                    amount
                 }
             }
         }
     }
 
-    // MARK: - Adjust Amount (L18-9)
+    private func ofLimitText(lr: CashFlowLineResult) -> some View {
+        Text(L10n.FlujoDetalleLinea.deLimite(appPreferences.currency(lr.plannedAmount, currencyCode: currencyCode)))
+            .font(DS.Typography.body)
+            .foregroundStyle(.secondary)
+    }
 
-    private func adjustAmountButton(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
-        VStack(spacing: DS.Spacing.md) {
-            if showAdjustAmount {
-                VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                    Text(L10n.UXL18.amountFor(monthName(m.monthKey)))
-                        .font(DS.Typography.label)
-                        .foregroundStyle(.secondary)
-                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
-                        Text(appPreferences.currencyIdentifier(for: currencyCode))
-                            .font(DS.Typography.headline)
-                            .foregroundStyle(.secondary)
-                            .accessibilityHidden(true)
-                        TextField("0", text: $adjustAmountText)
-                            .keyboardType(.decimalPad)
-                            .font(DS.Typography.headline)
-                            .monospacedDigit()
-                            .focused($amountFieldFocused)
-                            .accessibilityLabel(L10n.UXL18.amountFor(monthName(m.monthKey)))
-                            .accessibilityIdentifier("cashflow_adjust_amount_field")
-                    }
-                    .padding(DS.Spacing.md)
-                    .background(
-                        RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                            .fill(.thCard)
+    /// Mes cerrado: «Gastaste S/ 820 de S/ 900» y cuánto más o menos que el límite.
+    @ViewBuilder
+    private func pastProgress(lr: CashFlowLineResult) -> some View {
+        if let real = lr.realAmount {
+            let diff = real - lr.plannedAmount
+            let isGood = lr.isIncome ? diff >= -0.005 : diff <= 0.005
+            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                Text(L10n.FlujoDetalleLinea.cerrado(
+                    appPreferences.currency(real, currencyCode: currencyCode),
+                    de: appPreferences.currency(lr.plannedAmount, currencyCode: currencyCode),
+                    esIngreso: lr.isIncome
+                ))
+                .font(DS.Typography.body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("cashflow_detail_closed")
+                if excesoPorTipoDeCambio(m: nil, lr: lr) != nil {
+                    fxSentence(m: nil, lr: lr)
+                } else if abs(diff) > 0.005 {
+                    sentence(
+                        L10n.FlujoDetalleLinea.diferencia(appPreferences.currency(abs(diff), currencyCode: currencyCode), esMas: diff > 0),
+                        icon: isGood ? "checkmark.circle.fill" : "exclamationmark.circle.fill",
+                        tint: isGood ? theme.accentText : DS.Semantic.errorForeground,
+                        id: "cashflow_detail_difference"
                     )
-
-                    TextField(L10n.CashFlowPlan.cellDetailNote, text: $adjustNote)
-                        .font(DS.Typography.body)
-                        .padding(DS.Spacing.md)
-                        .background(
-                            RoundedRectangle(cornerRadius: DS.Radius.lg, style: .continuous)
-                                .fill(.thCard)
-                        )
-
-                    YalaPrimaryButton(L10n.CashFlowPlan.cellDetailSaveAdjustment, icon: "checkmark.circle.fill") {
-                        saveAdjustment()
-                    }
                 }
-                .padding(DS.Spacing.lg)
-                .solidCard()
-            } else {
-                Button {
-                    adjustAmountText = CashFlowStartingBalanceSheet.editableText(lr.plannedAmount)
-                    showAdjustAmount = true
-                    amountFieldFocused = true
-                } label: {
+            }
+        }
+    }
+
+    /// Mes que viene: lo ya programado (fechado y pagos pendientes), si hay.
+    @ViewBuilder
+    private func futureProgress(lr: CashFlowLineResult) -> some View {
+        let scheduled = lr.datedAmount + lr.pendingAmount
+        if scheduled > 0.005 {
+            sentence(
+                L10n.FlujoDetalleLinea.programado(appPreferences.currency(scheduled, currencyCode: currencyCode)),
+                icon: "calendar", tint: .secondary, id: "cashflow_detail_scheduled"
+            )
+        }
+    }
+
+    /// Lo anotado en la categoría madre sin subcategoría cuando la línea es por subcategoría (ajuste de Jürgen: el
+    /// detalle llega a subcategoría): cuenta en el mes y no en esta línea.
+    private func parentNotice(m: CashFlowMonth, lr: CashFlowLineResult) -> AnyView? {
+        guard let parentName = parentCategoryName,
+              let amount = FlujoDetalleLineaLogica.anotadoEnLaMadre(
+                lineID: lr.lineID, esPorSubcategoria: true, grupos: lr.isIncome ? m.incomeGroups : m.expenseGroups
+              ) else { return nil }
+        return AnyView(
+            HStack(alignment: .top, spacing: DS.Spacing.sm) {
+                Image(systemName: "info.circle.fill")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(L10n.FlujoDetalleLinea.anotadoEnLaMadre(
+                    appPreferences.currency(amount, currencyCode: currencyCode), categoria: parentName
+                ))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(DS.Spacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                    .fill(Color.secondary.opacity(0.1))
+            )
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("cashflow_detail_parent_notice")
+        )
+    }
+
+    // MARK: - Límites con pagos y monedas (encargo del 2026-11-20)
+
+    /// «Se borró el pago Renta. El límite quedó fijo en S/ 1,850.00.», una vez.
+    private func avisoPagoView(_ aviso: FlujoAvisoPagoQuitado.Aviso) -> some View {
+        HStack(alignment: .top, spacing: DS.Spacing.sm) {
+            Image(systemName: "info.circle.fill")
+                .foregroundStyle(theme.accentText)
+                .accessibilityHidden(true)
+            Text(L10n.FlujoDetalleLinea.avisoPagoQuitado(
+                nombre: aviso.nombre, destino: aviso.destino,
+                fijoEn: aviso.fijoEn.map { appPreferences.currency($0, currencyCode: currencyCode) }
+            ))
+            .font(DS.Typography.subheadline)
+            .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .padding(DS.Spacing.md)
+        .background(
+            RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                .fill(Color.secondary.opacity(0.1))
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("cashflow_detail_payment_notice")
+    }
+
+    /// «⇄ 500.00 USD · promedio de nov. 3.70 ›»: abre «Cómo se convierte». Solo con una moneda extranjera en el límite.
+    private func capsulaDeConversion(m: CashFlowMonth, lr: CashFlowLineResult) -> AnyView? {
+        guard let desglose = lr.limitBreakdown, desglose.monedasExtranjeras.count == 1,
+              let moneda = desglose.monedasExtranjeras.first, let tasa = desglose.tasa else { return nil }
+        let original = desglose.original ?? FlujoLimiteEnMoneda.Original(
+            monto: desglose.pagos.filter { $0.estado == .suma && $0.moneda == moneda }
+                .reduce(0) { $0 + $1.importe * Double($1.ocurrencias) },
+            moneda: moneda
+        )
+        let texto = L10n.FlujoDetalleLinea.capsula(
+            FlujoMonedaTexto.original(original.monto, moneda: original.moneda),
+            mes: FlujoMonedaTexto.mesCorto(m.date), tasa: FlujoMonedaTexto.tasa(tasa), estimada: tasa.estado == .estimado
+        )
+        return AnyView(
+            Button {
+                guard let line = readableLine else { return }
+                comoSeConvierte = FlujoComoSeConvierteSheet.datos(
+                    line: line, mesQueSeVe: m.date, monedaPlan: currencyCode, converter: CurrencyConverter.shared,
+                    hoy: .now, calendar: .current
+                )
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    Image(systemName: "arrow.left.arrow.right")
+                        .accessibilityHidden(true)
+                    Text(texto)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(systemName: "chevron.right")
+                        .font(DS.Typography.captionSmall.weight(.bold))
+                        .accessibilityHidden(true)
+                }
+                .font(DS.Typography.caption.weight(.semibold))
+                .foregroundStyle(theme.accentText)
+                .padding(.horizontal, DS.Spacing.md)
+                .padding(.vertical, DS.Spacing.xs)
+                .frame(minHeight: 44)
+                .background(Capsule().fill(theme.accent.opacity(0.14)))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(L10n.FlujoDetalleLinea.convierteTitulo)
+            .accessibilityIdentifier("cashflow_detail_conversion_capsule")
+        )
+    }
+
+    /// Lo que se pasó solo por el tipo de cambio en el mes que se ve: lo pagado en la moneda del límite no pasa del
+    /// original. Los registros salen de la lista del mes (`lista`), que es la de ese mes.
+    private func excesoPorTipoDeCambio(m: CashFlowMonth?, lr: CashFlowLineResult) -> (exceso: Double, justo: Bool)? {
+        guard !lr.isIncome, let original = lr.limitBreakdown?.original, let lista,
+              lista.monthKey == activeMonthKey else { return nil }
+        let pagado = FlujoDetalleLineaLogica.pagadoEnMoneda(original.moneda, registros: lista.dias.flatMap(\.registros))
+        return FlujoDetalleLineaLogica.excesoPorTipoDeCambio(
+            real: (lr.realAmount ?? 0) + (m == nil ? 0 : lr.datedAmount), limite: lr.plannedAmount,
+            original: original, pagadoEnOriginal: pagado
+        )
+    }
+
+    @ViewBuilder
+    private func fxSentence(m: CashFlowMonth?, lr: CashFlowLineResult) -> some View {
+        if let exceso = excesoPorTipoDeCambio(m: m, lr: lr), let original = lr.limitBreakdown?.original, let lista {
+            let pagado = FlujoDetalleLineaLogica.pagadoEnMoneda(original.moneda, registros: lista.dias.flatMap(\.registros)) ?? 0
+            let diferencia = appPreferences.currency(exceso.exceso, currencyCode: currencyCode)
+            let pagadoTexto = FlujoMonedaTexto.original(pagado, moneda: original.moneda)
+            sentence(
+                exceso.justo
+                    ? L10n.FlujoDetalleLinea.pagasteJusto(pagadoTexto, diferencia: diferencia)
+                    : L10n.FlujoDetalleLinea.pagasteDentro(
+                        pagadoTexto, de: FlujoMonedaTexto.original(original.monto, moneda: original.moneda),
+                        diferencia: diferencia
+                    ),
+                icon: "arrow.left.arrow.right", tint: .secondary, id: "cashflow_detail_fx_difference"
+            )
+        }
+    }
+
+    private func sentence(_ text: String, icon: String?, tint: Color, id: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
+            if let icon {
+                Image(systemName: icon)
+                    .foregroundStyle(tint)
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(tint)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(id)
+    }
+
+    // MARK: - Cambiar de mes
+
+    /// «‹ noviembre de 2026 ›»: recorre los meses del plan sin salir del detalle (sustituye a la tira de ±2 meses).
+    private func monthSwitcher(m: CashFlowMonth) -> some View {
+        let keys = viewModel.projection?.months.map(\.monthKey) ?? []
+        let index = keys.firstIndex(of: m.monthKey)
+        let previous = index.flatMap { $0 > 0 ? keys[$0 - 1] : nil }
+        let next = index.flatMap { $0 + 1 < keys.count ? keys[$0 + 1] : nil }
+        let title = Text(m.date.formatted(.dateTime.month(.wide).year()))
+            .font(DS.Typography.subheadline.weight(.semibold))
+            .accessibilityIdentifier("cashflow_detail_month")
+        // Con texto de accesibilidad el mes va solo, a todo lo ancho, y las flechas debajo: entre ellas no cabía y se
+        // partía con guion («noviem-bre»). A tamaño normal, la fila de siempre.
+        return Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: DS.Spacing.xs) {
+                    title
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity)
                     HStack(spacing: DS.Spacing.sm) {
-                        Image(systemName: "pencil.line")
-                        Text(L10n.CashFlowPlan.adjustAmount)
+                        monthArrow("chevron.left", target: previous, label: L10n.FlujoDetalleLinea.mesAnterior,
+                                   id: "cashflow_detail_previous_month")
+                        Spacer(minLength: DS.Spacing.sm)
+                        monthArrow("chevron.right", target: next, label: L10n.FlujoDetalleLinea.mesSiguiente,
+                                   id: "cashflow_detail_next_month")
                     }
-                    .font(DS.Typography.label)
-                    .foregroundStyle(theme.accentText)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Spacing.md)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("cashflow_adjust_amount")
+            } else {
+                HStack(spacing: DS.Spacing.sm) {
+                    monthArrow("chevron.left", target: previous, label: L10n.FlujoDetalleLinea.mesAnterior, id: "cashflow_detail_previous_month")
+                    title
+                        .frame(maxWidth: .infinity)
+                    monthArrow("chevron.right", target: next, label: L10n.FlujoDetalleLinea.mesSiguiente, id: "cashflow_detail_next_month")
+                }
             }
         }
     }
 
-    /// Lo comparten el botón de abajo y el «Guardar» de sobre el teclado.
-    private func saveAdjustment() {
-        guard showAdjustAmount, let m = activeMonth else { return }
-        let amount = AmountInputHelper.parseDecimal(adjustAmountText)
-        amountFieldFocused = false
-        if let line, amount > 0 {
-            pendingOverrideAmount = amount
-            pendingOverrideNote = adjustNote
-            pendingOverrideLine = line
-            pendingOverrideMonthKey = m.monthKey
-            showOverrideScopeAlert = true
-        } else {
-            dismiss()
+    private func monthArrow(_ symbol: String, target: String?, label: String, id: String) -> some View {
+        Button {
+            guard let target else { return }
+            // En hoja sí anima; con Reducir movimiento, sin animación (card oxyr).
+            dsWithAnimation(reduceMotion, .easeInOut(duration: DS.Animation.fast)) {
+                activeMonthKey = target
+            }
+            DS.Haptic.selection()
+        } label: {
+            Image(systemName: symbol)
+                .font(DS.Typography.label.weight(.semibold))
+                .foregroundStyle(target == nil ? Color.secondary.opacity(0.4) : theme.accentText)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
         }
+        .buttonStyle(.plain)
+        .disabled(target == nil)
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    // MARK: - Ver en Registros
+
+    private var canSeeInRecords: Bool {
+        guard let liveLine = readableLine else { return false }
+        return liveLine.subcategory != nil || liveLine.category != nil
+    }
+
+    /// Solo esta subcategoría (o categoría) y el período del mes de la lista, y a Registros: el gesto de Distribución.
+    private func seeInRecords(monthKey: String) {
+        guard let liveLine = readableLine, let monthDate = CashFlowDetailLineRow.monthDate(monthKey) else { return }
+        let session = SessionState.shared
+        if let sub = liveLine.subcategory {
+            session.selectedSubcategoryIDs = [sub.persistentModelID]
+            session.selectedCategoryIDs = []
+        } else if let cat = liveLine.category {
+            session.selectedCategoryIDs = [cat.persistentModelID]
+            session.selectedSubcategoryIDs = []
+        }
+        let period = FlujoDetalleLineaLogica.periodoDeRegistros(mes: monthDate, now: .now, calendar: .current)
+        session.choosePeriod(period.period, customRange: period.range, stepUnit: period.period == .custom ? .month : nil)
+        dismiss()
+        navigation.selectMainTab(.records)
+    }
+
+    // MARK: - Datos (registros y seis meses)
+
+    /// Lo que cambia la gráfica y la explicación del límite: el mes, el plan, los movimientos y la propia línea (su
+    /// método, sus cambios «desde» y el límite que da el motor, para que «Cálculo del monto» se vea al guardar).
+    private var dataKey: String {
+        let lineKey = readableLine.map {
+            "\($0.estimationMethod)|\($0.amountChangesRaw ?? "")|\($0.manualAmount ?? -1)|\($0.scheduledPaymentIDsRaw ?? "")"
+                + "|\($0.limitExtraAmount ?? -1)|\($0.limitCurrencyCode ?? "")|\($0.limitForeignAmount ?? -1)"
+        } ?? ""
+        return "\(activeMonthKey)|\(viewModel.planRevision)|\(transactions.count)|\(viewModel.projection?.months.count ?? 0)"
+            + "|\(lineKey)|\(activeLineResult?.plannedAmount ?? 0)"
+    }
+
+    /// El mes de la lista de registros: el elegido en la gráfica o el que se ve.
+    private var listMonthKey: String { mesDeLaLista ?? activeMonthKey }
+
+    private var listKey: String {
+        "\(listMonthKey)|\(viewModel.planRevision)|\(transactions.count)|\(activeLineResult?.realAmount ?? 0)"
+    }
+
+    private func loadData() {
+        guard let m = activeMonth, let liveLine = readableLine, let plan = viewModel.plan else {
+            datos = nil
+            return
+        }
+        let calendar = Calendar.current
+        let converter = CurrencyConverter.shared
+        let adjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext)
+        let planLines = FlujoDetalleLineaLogica.ordenDelPlan(plan.lines ?? [])
+        guard let historia = FlujoDetalleLineaLogica.historia(
+            line: liveLine, lineasPlan: planLines, transactions: scopedTransactions, historia: transactions,
+            hasta: m.date, currencyCode: currencyCode, adjustment: adjustment, converter: converter, now: .now,
+            calendar: calendar
+        ) else {
+            datos = nil
+            return
+        }
+        datos = Datos(monthKey: m.monthKey, historia: historia)
+    }
+
+    private func loadList() {
+        guard let liveLine = readableLine, let plan = viewModel.plan,
+              let mes = CashFlowDetailLineRow.monthDate(listMonthKey) else {
+            lista = nil
+            return
+        }
+        let calendar = Calendar.current
+        let adjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext)
+        let planLines = FlujoDetalleLineaLogica.ordenDelPlan(plan.lines ?? [])
+        let registros = FlujoDetalleLineaLogica.registros(
+            de: liveLine.id, mes: mes, lineas: planLines.map { FlujoMotorMesEntrada.linea($0) },
+            transactions: scopedTransactions, currencyCode: currencyCode, adjustment: adjustment,
+            converter: CurrencyConverter.shared, now: .now, calendar: calendar
+        )
+        lista = Lista(monthKey: listMonthKey, dias: FlujoDetalleLineaLogica.dias(registros, calendar: calendar))
+    }
+
+    /// El mismo alcance que la cifra del mes (`CashFlowPlanViewModel.recalculate`): las cuentas del saldo del Panel.
+    private var scopedTransactions: [TransactionItem] {
+        FlujoMotorMesEntrada.alcanceDelSaldo(
+            accounts: accounts, transactions: transactions, includeGroups: appPreferences.includeGroupsInPanelTotal
+        )?.transactions ?? transactions
+    }
+
+    struct Datos {
+        let monthKey: String
+        let historia: FlujoDetalleLineaLogica.Historia
+    }
+
+    struct Lista {
+        let monthKey: String
+        let dias: [FlujoDetalleLineaLogica.Dia]
+    }
+
+    /// «Cambiar» para un mes: abre «Cálculo del monto».
+    struct CalculoPeticion: Identifiable {
+        let monthKey: String
+        var id: String { monthKey }
     }
 
     // MARK: - Eliminar línea (L18-7)
@@ -659,132 +952,11 @@ struct CashFlowCellDetailSheet: View {
         }
     }
 
-    // MARK: - Month Timeline
-
-    private var monthTimeline: some View {
-        let snapshots = timelineSnapshots
-        return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            if snapshots.count > 1 {
-                HStack(spacing: DS.Spacing.none) {
-                    ForEach(snapshots, id: \.monthKey) { snap in
-                        Button {
-                            // En hoja sí anima; con Reducir movimiento, sin animación (card oxyr).
-                            dsWithAnimation(reduceMotion, .easeInOut(duration: DS.Animation.fast)) {
-                                activeMonthKey = snap.monthKey
-                                showAdjustAmount = false
-                            }
-                        } label: {
-                            VStack(spacing: DS.Spacing.xs) {
-                                Text(snap.label)
-                                    .font(DS.Typography.captionSmall)
-                                    .foregroundStyle(snap.isActive ? .primary : .tertiary)
-                                    .fontWeight(snap.isActive ? .semibold : .regular)
-
-                                Text(YalaFormatter.amountCompactTable(value: snap.amount))
-                                    .font(snap.isActive ? DS.Typography.label : DS.Typography.captionSmall)
-                                    .fontWeight(snap.isActive ? .bold : .regular)
-                                    .foregroundStyle(snap.isActive ? .primary : .secondary)
-                                    .monospacedDigit()
-
-                                Circle()
-                                    .fill(snap.dotColor)
-                                    .frame(width: snap.isActive ? 8 : 5, height: snap.isActive ? 8 : 5)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("cashflow_detail_timeline_\(snap.monthKey)")
-                    }
-                }
-                .padding(DS.Spacing.lg)
-                .solidCard()
-            }
-        }
-    }
-
-    private struct TimelineSnapshot {
-        let monthKey: String
-        let label: String
-        let amount: Double
-        let plannedAmount: Double
-        let isActive: Bool
-        let isPastOrCurrent: Bool
-        let isIncome: Bool
-        let dotColor: Color
-    }
-
-    private var timelineSnapshots: [TimelineSnapshot] {
-        guard let projection = viewModel.projection else { return [] }
-
-        let allMonths = projection.months
-        guard let originIdx = allMonths.firstIndex(where: { $0.monthKey == month.monthKey }) else { return [] }
-
-        let startIdx = max(0, originIdx - 2)
-        let endIdx = min(allMonths.count - 1, originIdx + 2)
-
-        var snapshots: [TimelineSnapshot] = []
-        for i in startIdx...endIdx {
-            let m = allMonths[i]
-            let allLines = m.incomeLines + m.expenseLines
-            let lineData = allLines.first { $0.lineID == lineResult.lineID }
-            let planned = lineData?.plannedAmount ?? 0
-            let real = lineData?.realAmount
-            let displayAmount: Double
-            if let real, m.isPast || m.isCurrent {
-                displayAmount = real
-            } else {
-                displayAmount = planned
-            }
-
-            // Dot color: past/current with real data → indigo if on track, hotPink if over
-            let dotColor: Color
-            if let real, (m.isPast || m.isCurrent), planned > 0 {
-                let isIncome = lineData?.isIncome ?? false
-                if isIncome {
-                    dotColor = real >= planned ? .electricIndigo : .hotPink
-                } else {
-                    dotColor = real <= planned ? .electricIndigo : .hotPink
-                }
-            } else {
-                dotColor = .secondary.opacity(0.3)
-            }
-
-            snapshots.append(TimelineSnapshot(
-                monthKey: m.monthKey,
-                label: m.date.formatted(.dateTime.month(.abbreviated)),
-                amount: displayAmount,
-                plannedAmount: planned,
-                isActive: m.monthKey == activeMonthKey,
-                isPastOrCurrent: m.isPast || m.isCurrent,
-                isIncome: lineData?.isIncome ?? false,
-                dotColor: dotColor
-            ))
-        }
-        return snapshots
-    }
-
     // MARK: - Helpers
 
     /// «noviembre» desde la clave `yyyy-MM`.
     private func monthName(_ key: String) -> String {
         guard let date = CashFlowDetailLineRow.monthDate(key) else { return key }
         return CashFlowMonthSummaryLogic.monthInSentence(date)
-    }
-
-    private func detailRow(label: String, value: Double, color: Color? = nil, isEstimate: Bool = false) -> some View {
-        HStack {
-            Text(label)
-                .font(DS.Typography.caption)
-                .foregroundStyle(.secondary)
-            Spacer()
-            AmountText(
-                value: value,
-                currencyCode: currencyCode,
-                font: DS.Typography.amountSmall.weight(.semibold).monospacedDigit(),
-                tint: color.map { .color($0) } ?? .primary,
-                isEstimate: isEstimate
-            )
-        }
     }
 }

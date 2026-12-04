@@ -25,6 +25,10 @@ import { handleDebugPush } from "./push/routes";
 import { handleDebugSentry } from "./debugSentry";
 import { sentryOptions } from "./sentry";
 import { handlePushRegister, handlePushUnregister } from "./push/register";
+import { handleMailAddress, handleMailContext, handleMailDrafts, handleMailDraftsAck } from "./mail/routes";
+import { handleEmail } from "./mail/email";
+import { handleComerciosAportes, handleComerciosLista } from "./comercios-comun/routes";
+import { esD1Saturada, RETRY_AFTER_D1_SATURADA_S } from "./d1-reintento";
 
 /**
  * Yala Gateway — entrada del Worker.
@@ -106,6 +110,17 @@ app.get("/groups/merkle", handleGroupsMerkle);
 // --- Grupos->backend (G3): RPCs de membresía (allowlist de 9; params filtrados por fn; RLS arbitra) ---
 app.post("/groups/rpc/:fn", handleGroupsRpc);
 
+// --- Correo del banco por reenvío (2.3): dirección auto+<code>@, cola de movimientos leídos (src/mail/) ---
+app.post("/mail/address", handleMailAddress);
+app.get("/mail/drafts", handleMailDrafts);
+app.post("/mail/drafts/ack", handleMailDraftsAck);
+app.post("/mail/context", handleMailContext);
+
+// --- Comercios en común (2.3): aporte semanal anónimo «comercio → tipo» y la lista común (src/comercios-comun/) ---
+app.post("/comercios-comun/aportes", handleComerciosAportes);
+app.get("/comercios-comun/lista", handleComerciosLista);
+
+
 app.notFound(() => jsonError("yala_bad_request", "Not found", 404));
 
 // Un throw sin capturar (D1 caída, binding ausente) salía como 500 en TEXTO PLANO: el SDK de
@@ -115,6 +130,20 @@ app.notFound(() => jsonError("yala_bad_request", "Not found", 404));
 // que no pudimos escribir. Lo que se arregla es el shape, no el status.
 app.onError((err, c) => {
   console.log(`[unhandled] ${c.req.method} ${new URL(c.req.url).pathname}: ${err.message}`);
+  // D1 saturada (2026-11-25, YALA-GATEWAY-2/3/4): la cola de Cloudflare no llegó a ejecutar la sentencia. Es
+  // pasajero y se puede repetir, así que va como 503 con `Retry-After` y no como el 500 genérico. Sigue siendo 5xx:
+  // Apple reintenta igual el webhook. A Sentry va como aviso con una sola huella, para que todas las rutas caigan
+  // en un mismo issue en lugar de abrir uno por ruta.
+  if (esD1Saturada(err)) {
+    Sentry.withScope((scope) => {
+      scope.setLevel("warning");
+      scope.setFingerprint(["d1-saturada"]);
+      Sentry.captureException(err);
+    });
+    return jsonError("yala_unavailable", "Servicio saturado un instante; reintenta en unos segundos.", 503, {
+      "Retry-After": String(RETRY_AFTER_D1_SATURADA_S),
+    });
+  }
   // Hono atrapa el throw aquí y `withSentry` ya no lo ve: el aviso se manda a mano. Sin DSN es un no-op.
   Sentry.captureException(err);
   return jsonError("yala_unavailable", "Internal error", 500);
@@ -122,5 +151,12 @@ app.onError((err, c) => {
 
 // `withSentry` instrumenta el `fetch` de la app en el sitio y devuelve la misma app (los tests siguen usando
 // `app.request`). Sin `SENTRY_DSN`, `sentryOptions` devuelve `undefined` y el SDK no arranca.
-export default Sentry.withSentry((env: Env) => sentryOptions(env), app);
+//
+// `email`: Email Routing entrega aquí lo que llega a `auto+<code>@yalainbox.com` (src/mail/email.ts). Va colgado de la misma
+// instancia para que `withSentry` lo instrumente y los tests sigan usando `app.request`.
+const worker = Object.assign(app, {
+  email: (message: ForwardableEmailMessage, env: Env, _ctx: ExecutionContext) => handleEmail(message, env),
+});
+export default Sentry.withSentry((env: Env) => sentryOptions(env), worker);
 export { RateLimiter } from "./rate_limiter";
+export { ConnectorDrafts } from "./connector/entrypoint";

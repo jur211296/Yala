@@ -66,6 +66,41 @@ struct GroupDetailView: View {
         Task { await GroupService.shared.performRemovedSelfCleanup(zoneName: zoneID, context: modelContext) }
     }
 
+    // MARK: - Vuelta a primer plano (lote 1 de eficiencia)
+
+    /// Irse pone el freno y apunta la firma; volver solo recarga si algo cambió mientras la app estaba fuera (un guardado,
+    /// `dataVersion`, el día, o un recálculo que el freno cortó). Con la pestaña de Grupos oculta no calcula: su
+    /// `onAppear` carga al volver a ella. Antes cada vuelta recargaba gastos, repartos y liquidaciones del grupo.
+    private func handleScenePhase(_ newPhase: ScenePhase) {
+        switch newPhase {
+        case .background, .inactive:
+            frescura.alIrse(currentFirma())
+            viewModel.setBackground(true)
+        case .active:
+            VueltaAPrimerPlano.alVolver(
+                "detalle-grupo",
+                paginaVisible: isRootPageShown,
+                soltarFreno: { viewModel.setBackground(false) },
+                comprobar: {
+                    let reload = frescura.alVolverVisible(
+                        ahora: currentFirma(),
+                        trabajoSinTerminar: viewModel.hasUnfinishedRecalculation,
+                        cambiosSinGuardar: modelContext.hasChanges)
+                    if reload { viewModel.reloadAndRecalculate() }
+                },
+                // Su `onAppear` ya carga siempre: no hace falta apuntar nada, solo soltar la firma.
+                alQuedarOculta: { frescura = FrescuraAlVolver() }
+            )
+        @unknown default:
+            break
+        }
+    }
+
+    private func currentFirma() -> FirmaAlVolver {
+        FirmaAlVolver.tomar(
+            dataVersion: sessionState.dataVersion, storeSaves: StoreSaveCounter.shared.count, now: .now, calendar: .current)
+    }
+
     // MARK: - Environment
 
     @Environment(\.dismiss) private var dismiss
@@ -73,8 +108,11 @@ struct GroupDetailView: View {
     @Environment(SessionState.self) private var sessionState
     @Environment(\.yalaTheme) private var theme
     @Environment(\.scenePhase) private var scenePhase
+    /// `false` con la pestaña de Grupos detrás de otra: al volver a primer plano no calcula (lote 1 de eficiencia).
+    @Environment(\.isRootPageShown) private var isRootPageShown
     @Environment(SceneNavigation.self) private var navigation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(AppPreferences.self) private var appPreferences
 
     // MARK: - Input
 
@@ -91,12 +129,19 @@ struct GroupDetailView: View {
     // MARK: - State
 
     @State private var viewModel: GroupDetailViewModel
+    /// Lo que tenía el mundo al irse la app: volver solo recarga si cambió (`FrescuraAlVolver`, lote 1 de eficiencia).
+    @State private var frescura = FrescuraAlVolver()
     /// Las pestañas montadas y la que se ve. Chip y página cambian juntos (`StagedTabPages`, card pjum): la nueva se
     /// monta invisible debajo y, ya montada, la fila y la página cambian en el mismo movimiento.
     @State private var pages = StagedTabSelection<GroupDetailTab>(.records)
     private var selectedTab: GroupDetailTab { pages.shown }
     @State private var showNudgeBanner = false
     @State private var showShareSheet = false
+    /// Voz y Foto bajo el saldo (2026-11-14).
+    @State private var receiptRequest: GroupReceiptRequest?
+    /// El «+» flotante sale cuando el scroll se lleva la fila de «Nuevo gasto» de arriba, como en Panel, Registros,
+    /// Presupuestos y Pagos (`revealsFloatingActionWhenScrolledAway`, encargo del 2026-11-16).
+    @State private var showFloatingNew = false
     @State private var wasArchivedOnAppear = false
 
     // MARK: - Init
@@ -181,6 +226,14 @@ struct GroupDetailView: View {
         }) { sheet in
             presentedSheet(for: sheet)
         }
+        // Voz y Foto bajo el saldo: la hoja del recibo y, con «Usar este reparto», Nuevo gasto relleno (2026-11-14).
+        .groupReceiptSplitFlow(
+            request: $receiptRequest,
+            activeMembers: { _ in viewModel.activeMembers },
+            memberCount: { _ in viewModel.activeMembers.count },
+            onReady: { _, template in viewModel.activeSheet = .addExpenseFromReceipt(template) },
+            onManualEntry: { _ in viewModel.activeSheet = .addExpense }
+        )
         .sheet(isPresented: $showShareSheet) {
             if let url = viewModel.shareURL {
                 // L12-14 · el enlace viaja con un texto que dice qué es y qué hacer si aún no tiene Yala.
@@ -225,18 +278,7 @@ struct GroupDetailView: View {
             showNudgeBanner = false
             viewModel.cancelRecalculation()
         }
-        .onChange(of: scenePhase) { _, newPhase in
-            switch newPhase {
-            case .background, .inactive:
-                viewModel.setBackground(true)
-            case .active:
-                guard UIApplication.shared.applicationState == .active else { return }
-                viewModel.setBackground(false)
-                viewModel.reloadAndRecalculate()
-            @unknown default:
-                break
-            }
-        }
+        .onChange(of: scenePhase) { _, newPhase in handleScenePhase(newPhase) }
         // Card th4n: el aviso de ESTE grupo con el detalle ya abierto (en segundo plano o delante) no lo vuelve a montar;
         // sin esto se quedaba con lo de antes hasta tirar para refrescar.
         .modifier(GroupNotificationEntryObserver(entry: navigation.groupOpenedFromNotification, onChange: {
@@ -344,6 +386,14 @@ struct GroupDetailView: View {
                 .padding(.top, DS.Spacing.sm)
             }
 
+            // 2.3 · saldos traídos de Splitwise o Tricount que esperan a que su gente se una (dueño o admin).
+            ImportarGrupoPendienteBanner(
+                group: group,
+                activeMembers: viewModel.activeMembers,
+                canManage: viewModel.canManageOpeningBalances,
+                onApplied: { viewModel.loadData() }
+            )
+
             tabContent
                 .yalaSkeleton(!viewModel.isReady)
                 // Solo en XCUITest: el esqueleto es una copia redactada de las filas y está en el árbol de accesibilidad,
@@ -359,10 +409,16 @@ struct GroupDetailView: View {
         // El aviso de grupos entra y se funde al cerrarlo. Implícita: el `withAnimation` del aviso no anima dentro
         // de una pestaña (card 8atf).
         .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: showNudgeBanner)
+        // El flotante entra y sale fundiéndose al desplazar. Implícita: el `withAnimation` de quien lo enciende no anima
+        // dentro de una pestaña (card 8atf), como la lista de Grupos.
+        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)
 
-        // FAB — new expense (only on records tab). G6-3: oculto en grupos congelados (sin escrituras).
-        if selectedTab == .records && viewModel.canCurrentUserParticipate && !group.isMigratedFrozen {
+        // FAB — new expense (only on records tab). G6-3: oculto en grupos congelados (sin escrituras), y en los
+        // archivados (ticket archived-group-still-allows-expenses-and-payments-from-inside). Y solo cuando el scroll se
+        // lleva la fila de arriba: con las dos a la vista, «Nuevo gasto» saldría dos veces (encargo del 2026-11-16).
+        if selectedTab == .records && viewModel.canRecordNewEntries && !group.isMigratedFrozen && showFloatingNew {
             newExpenseFAB
+                .transition(.opacity)
         }
     }
 
@@ -427,6 +483,18 @@ struct GroupDetailView: View {
                 memberNameLookup: viewModel.memberNameLookup,
                 groupChip: .readOnly,
                 onSave: {}
+            )
+            .yalaSheetDetents([.large])
+            .presentationDragIndicator(.visible)
+
+        case .addExpenseFromReceipt(let template):
+            GroupExpenseFormView(
+                group: group,
+                members: viewModel.activeMembers,
+                memberNameLookup: viewModel.memberNameLookup,
+                groupChip: .readOnly,
+                onSave: {},
+                receiptSplit: template
             )
             .yalaSheetDetents([.large])
             .presentationDragIndicator(.visible)
@@ -497,11 +565,56 @@ struct GroupDetailView: View {
                 debt: debt,
                 memberNameLookup: viewModel.memberNameLookup,
                 currentUserMemberID: viewModel.currentMemberID,
-                onSave: {}
+                onSave: { announceSavedSettlement($0, undoable: $1) }
             )
             .yalaSheetDetents([.large])
             .presentationDragIndicator(.visible)
         }
+    }
+
+    // MARK: - Decisión 37 de 2.3 · C3: el aviso al saldar
+
+    /// Al guardar un pago: qué pasó y cómo queda la pareja, con «Deshacer» mientras dura el aviso. El aviso vive en su
+    /// propia ventana (`DraftDiscardUndoNotice`): la hoja de «Saldar» se está cerrando cuando llega.
+    /// `undoable == false` tras «Sí, registrar» en tus cuentas: lo que aprobaste en esa hoja ya es un movimiento de tu
+    /// cuenta sin enlace al pago, y «Deshacer» solo borraría el pago (review adversarial del 2026-11-12).
+    private func announceSavedSettlement(_ settlement: SplitSettlement, undoable: Bool) {
+        viewModel.loadData()
+        let me = viewModel.currentMemberID
+        let converted = viewModel.debtsWereConverted
+        // Espacio duro dentro de cada importe: el aviso es estrecho y partía «S/» de «30.00» en dos líneas.
+        let keepTogether = { (text: String) in text.replacingOccurrences(of: " ", with: "\u{00A0}") }
+        let message = SettlementSaldar23Logic.savedNotice(
+            fromMemberID: settlement.fromMemberID,
+            toMemberID: settlement.toMemberID,
+            currentUserMemberID: me,
+            isConfirmed: settlement.isConfirmed,
+            amount: keepTogether(appPreferences.currency(settlement.amount, currencyCode: settlement.currencyCode)),
+            remainder: SettlementSaldar23Logic.pairRemainder(
+                debts: viewModel.debts, fromMemberID: settlement.fromMemberID, toMemberID: settlement.toMemberID),
+            name: { id in id == me ? L10n.UXL13.you : viewModel.memberName(for: id) },
+            format: { debts in
+                debts.map {
+                    keepTogether(appPreferences.currency($0.amount, currencyCode: $0.currencyCode, isEstimate: converted))
+                }
+                .joined(separator: " + ")
+            }
+        )
+        let model = viewModel
+        let undo: (@MainActor () -> Void)?
+        if undoable {
+            undo = { model.undoSettlement(settlement) }
+        } else {
+            undo = nil
+        }
+        DraftDiscardUndoNotice.show(
+            message: message,
+            systemImage: "checkmark.circle",
+            undoTitle: L10n.UXL19.undo,
+            noticeIdentifier: "settlement_saved_notice",
+            undoIdentifier: "settlement_saved_undo",
+            onUndo: undo
+        )
     }
 
     // MARK: - Members Button
@@ -604,6 +717,9 @@ struct GroupDetailView: View {
 
     /// Cambia de pestaña desde la fila o desde fuera de ella (tocar el saldo, «Ver los saldos»).
     private func selectPage(_ tab: GroupDetailTab) {
+        // La página de gastos vuelve montada de nuevo y arriba: con el flotante encendido de antes se vería un instante
+        // junto a la fila de «Nuevo gasto».
+        if tab != selectedTab { showFloatingNew = false }
         StagedTabSelection.select(tab, in: $pages, reduceMotion: reduceMotion)
     }
 
@@ -641,31 +757,43 @@ struct GroupDetailView: View {
                         }
                     }
                 } : nil,
+                onNewExpense: canAddHere ? { viewModel.activeSheet = .addExpense } : nil,
+                onReceipt: canAddHere ? { source in
+                    receiptRequest = GroupReceiptRequest(groups: [group], preselected: group, source: source)
+                } : nil,
                 headerBalance: viewModel.headerBalance,
                 debtsWereConverted: viewModel.debtsWereConverted,
+                headerDebts: viewModel.debts,
                 onTapBalance: { selectPage(.balances) },
                 onRefresh: { await viewModel.refreshFromCloud(force: true) },
                 budgetProgress: viewModel.budgetProgress,
-                budgetColorHex: group.colorHex
+                budgetColorHex: group.colorHex,
+                showsFloatingNew: $showFloatingNew
             )
 
         case .balances:
             GroupBalancesView(
                 balances: viewModel.balances,
                 debts: viewModel.debts,
+                pairDebts: viewModel.pairDebts,
+                pairDebtsWereConverted: viewModel.pairDebtsWereConverted,
+                simplifyDebts: group.simplifyDebts,
                 settlements: viewModel.settlements,
                 memberNameLookup: viewModel.memberNameLookup,
                 currentUserMemberID: viewModel.currentUserMember?.id.uuidString,
+                activeMemberIDs: Set(viewModel.activeMembers.map { $0.id.uuidString }),
                 groupColorHex: group.colorHex,
                 balancesWereConverted: viewModel.balancesWereConverted,
                 debtsWereConverted: viewModel.debtsWereConverted,
-                onSettleDebt: viewModel.canCurrentUserParticipate ? { viewModel.activeSheet = .settlement($0) } : nil,
+                onSettleDebt: viewModel.canRecordNewEntries ? { viewModel.activeSheet = .settlement($0) } : nil,
                 onConfirmSettlement: viewModel.canCurrentUserParticipate ? { viewModel.confirmSettlement($0) } : nil,
                 onRejectSettlement: viewModel.canCurrentUserParticipate ? { viewModel.rejectSettlement($0) } : nil,
                 onDeleteSettlement: viewModel.canCurrentUserParticipate ? { viewModel.deleteConfirmedSettlement($0) } : nil,
                 // El dueño o un admin gestiona los saldos iniciales (card yd2w; el servicio decide igual).
                 onAddOpeningBalance: viewModel.canManageOpeningBalances
-                    ? { viewModel.activeSheet = .newOpeningBalance } : nil
+                    ? { viewModel.activeSheet = .newOpeningBalance } : nil,
+                hasExpenses: !viewModel.expenses.isEmpty,
+                hasSettlements: !viewModel.settlements.isEmpty
             )
 
         case .stats:
@@ -728,6 +856,13 @@ struct GroupDetailView: View {
         Task { @MainActor in
             await GroupBackendInviteEntryHandler.handle(groupID: groupID, token: token, source: .userAction)
         }
+    }
+
+    /// Quien puede apuntar gastos aquí, en un grupo ni congelado ni archivado: la misma condición que el + flotante. Desde
+    /// el 2026-11-16 la fila de arriba es la que se ve primero (el + solo sale al desplazar), y con
+    /// `canCurrentUserParticipate` a secas ofrecía «Nuevo gasto», Voz, Foto y Yala IA en un grupo archivado.
+    private var canAddHere: Bool {
+        viewModel.canRecordNewEntries && !group.isMigratedFrozen
     }
 
     // MARK: - FAB
@@ -941,6 +1076,8 @@ private struct PendingApprovalBanner: View {
                 Button(L10n.Groups.Settings.leaveGroup, action: onLeave)
                     .font(DS.Typography.label)
                     .foregroundStyle(DS.Semantic.errorForeground)
+                    // Solo existe en el aviso de rechazo: su presencia es la prueba de que salió (perfil `grupos-rechazado`).
+                    .accessibilityIdentifier("group_rejected_leave")
             }
         }
         .padding(DS.Spacing.md)

@@ -8,70 +8,75 @@ paths:
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice de reglas (47)
+## Índice de reglas (51)
 
-> Este fichero son **62 KB en 47 reglas largas**. No lo leas entero: localiza la regla
+> Este fichero son **65 KB en 51 reglas largas**. No lo leas entero: localiza la regla
 > aquí y lee **solo su tramo** con `sed -n '<linea>,<linea+N>p'`.
 > Los números de línea se desplazan al editar — regenera con
 > `python3 scripts/indexar_doc.py <fichero> --apply`.
 
 | Línea | Regla | Peso |
 |---|---|---|
-| `L73` | TODO `ModelConfiguration` de un test lleva `cloudKitDatabase: .none` EXPLÍCITO — el default es `.automatic` y en el simu | 3.4 KB |
-| `L85` | NUNCA aserjar el valor EN MEMORIA de un `@Model` ya persistido justo después de un `context.rollback()` — es dependiente | 1019 B |
-| `L86` | `.serialized` ordena DENTRO de una suite, no entre suites hermanas del mismo archivo. | 3.8 KB |
-| `L122` | Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01). | 1.4 KB |
-| `L136` | La app corre en la zona horaria del TEST (2026-11-05). | 600 B |
-| `L141` | Un texto que depende de CUÁNTOS registros salen se espera en su forma común. | 1.7 KB |
-| `L151` | En QA MANUAL, `-uitest` a secas es OBLIGATORIO y su ausencia no da ningún error (2026-09-08). | 707 B |
-| `L153` | `-uitest-seed <perfil>` SIEMPRE siembra: relanzar sin `-uitest-reset` DUPLICA el corpus entero (2026-09-09). | 1.0 KB |
-| `L155` | `-uitest-reset` NO limpia `UserDefaults` entero, así que un one-shot de arranque sobrevive al wipe (2026-09-09). | 1.0 KB |
-| `L157` | Un argumento de lanzamiento que fija una preferencia (`-clave valor`) se lee como plist: un valor que empieza por `{` o  | 602 B |
-| `L159` | Un fixture de QA tiene que ser DISCRIMINANTE, no solo sembrar el escenario (2026-09-09). | 1.2 KB |
-| `L161` | Seed `minimal` por default | 372 B |
-| `L165` | Tocar algo justo después de `typeText` pierde el toque en iOS 27.0: el teclado sigue entrando y la pantalla se mueve deb | 3.4 KB |
-| `L190` | `XCUIApplication.open(_:)` RELANZA la app: es un arranque en frío, no un enlace en caliente (medido el 2026-10-10). | 633 B |
-| `L192` | Un `accessibilityIdentifier` aplicado a un CONTENEDOR pisa el de sus hijos, así que el id declarado en el componente pue | 783 B |
-| `L194` | Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-1 | 513 B |
-| `L196` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 1.5 KB |
-| `L211` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
-| `L213` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
-| `L215` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
-| `L217` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
-| `L219` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
-| `L221` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
-| `L226` | Se finge la sesión, no se relajan las aserciones | 485 B |
-| `L228` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
-| `L230` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
-| `L232` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
-| `L240` | `-uitest-fake-icloud` no sirve para esto | 245 B |
-| `L244` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
-| `L246` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
-| `L248` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
-| `L252` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.6 KB |
-| `L259` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
-| `L261` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
-| `L263` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.1 KB |
-| `L265` | NO apagar el simulador entre corridas. | 386 B |
-| `L267` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
-| `L269` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
-| `L271` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
-| `L273` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
-| `L275` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
-| `L277` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
-| `L279` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1015 B |
-| `L281` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
-| `L283` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.1 KB |
-| `L285` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
-| `L287` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
+| `L77` | TODO `ModelConfiguration` de un test lleva `cloudKitDatabase: .none` EXPLÍCITO — el default es `.automatic` y en el simu | 2.9 KB |
+| `L79` | El directorio de un store en disco se retira con `discardTestStoreDirectory(dir)`, nunca con `removeItem` (2026-11-04). | 1.7 KB |
+| `L90` | NUNCA aserjar el valor EN MEMORIA de un `@Model` ya persistido justo después de un `context.rollback()` — es dependiente | 1019 B |
+| `L91` | `.serialized` ordena DENTRO de una suite, no entre suites hermanas del mismo archivo. | 3.5 KB |
+| `L125` | Un test que afirma que algo SIGUE lleno no escucha `NotificationCenter.default` (2026-11-17). | 1.3 KB |
+| `L135` | Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01). | 905 B |
+| `L142` | Qué clases corre el gate lo elige `qa/scripts/interfaz-de-lo-tocado.py` leyendo tu prueba (2026-11-17). | 797 B |
+| `L150` | La app corre en la zona horaria del TEST (2026-11-05). | 600 B |
+| `L155` | Un texto que depende de CUÁNTOS registros salen se espera en su forma común. | 1.7 KB |
+| `L165` | En QA MANUAL, `-uitest` a secas es OBLIGATORIO y su ausencia no da ningún error (2026-09-08). | 707 B |
+| `L167` | `-uitest-seed <perfil>` ya NO duplica el corpus al relanzar sin `-uitest-reset` (desde el 2026-11-05, lote T4). | 770 B |
+| `L169` | `-uitest-reset` NO limpia `UserDefaults` entero, así que un one-shot de arranque sobrevive al wipe (2026-09-09). | 1.0 KB |
+| `L171` | Un argumento de lanzamiento que fija una preferencia (`-clave valor`) se lee como plist: un valor que empieza por `{` o  | 602 B |
+| `L173` | Un fixture de QA tiene que ser DISCRIMINANTE, no solo sembrar el escenario (2026-09-09). | 1.2 KB |
+| `L175` | Seed `minimal` por default | 372 B |
+| `L179` | Tocar algo justo después de `typeText` pierde el toque en iOS 27.0: el teclado sigue entrando y la pantalla se mueve deb | 1.2 KB |
+| `L181` | Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote 12. | 981 B |
+| `L191` | `XCUIApplication.open(_:)` RELANZA la app: es un arranque en frío, no un enlace en caliente (medido el 2026-10-10). | 633 B |
+| `L193` | Un `accessibilityIdentifier` aplicado a un CONTENEDOR pisa el de sus hijos, así que el id declarado en el componente pue | 783 B |
+| `L195` | Una fila `.accessibilityElement(children: .combine)` con texto sale como `StaticText`, no como `Other` (medido el 2026-1 | 513 B |
+| `L197` | `isHittable` tampoco: lo que el `swipeUp` sube BAJO la barra de chips da `true` y el toque cae encima (2026-10-27). | 3.0 KB |
+| `L224` | `exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y l | 396 B |
+| `L226` | El manejador de interrupciones de XCTest CONTESTA los alerts de la app por ti, y puede ejecutar justo el gesto que el te | 853 B |
+| `L228` | Una segunda hoja pedida en el MISMO anchor ESPERA turno en iOS 26.5: aparece al cerrarse la que estaba arriba (2026-09-1 | 730 B |
+| `L230` | Un seam de QA que FUERZA el resultado de un predicado deja CIEGOS a todos los tests que lo usan: cubren el flujo, no la  | 1.5 KB |
+| `L232` | El tercero de la familia, y el más barato de cometer: cuando el HELPER que construye el fixture omite el campo que decid | 1.7 KB |
+| `L234` | El gemelo del anterior: un seam de QA que PERSISTE pone rojos a los tests de OTRO target (2026-08-05). | 1.5 KB |
+| `L239` | Se finge la sesión, no se relajan las aserciones | 485 B |
+| `L241` | Crear grupo necesita ADEMÁS `-uitest-groups-consent` | 551 B |
+| `L243` | `-uitest-fake-cloud-session` ≠ `-uitest-fake-backend-session` | 508 B |
+| `L245` | Con la sesión fingida, un cierre de sesión que sube grupos NO llega a `signOut()` (medido el 2026-09-26). | 897 B |
+| `L253` | `-uitest-fake-icloud` no sirve para esto | 245 B |
+| `L257` | DOS corridas de XCUITest sobre el MISMO simulador se derriban entre sí, y el síntoma NO se parece a un fallo de test (me | 1.5 KB |
+| `L259` | Corolario, y es el que ahorra el diagnóstico entero: la presencia o ausencia de la línea de fallo CLASIFICA el rojo. | 931 B |
+| `L261` | La otra mitad del corolario, y la que costó un ticket `high` falso (2026-09-11): «tiene línea de fallo» NO prueba que el | 1.9 KB |
+| `L265` | Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va | 3.8 KB |
+| `L272` | El lock NO jubila al centinela, y confundirlos deja el agujero abierto. | 3.7 KB |
+| `L274` | El device DEBE casar con el runtime del SDK contra el que se compila. | 1.6 KB |
+| `L276` | Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra u | 1.5 KB |
+| `L278` | NO apagar el simulador entre corridas. | 386 B |
+| `L280` | La PRIMERA corrida tras bootear un simulador no cuenta — y en iOS 27.0 falla de verdad. | 991 B |
+| `L282` | iOS 27.0 (beta) es ~2× más lento que 26.4.1 para todo el ciclo de vida de UI, y cuelga el teardown de `xcodebuild` ~600  | 412 B |
+| `L284` | En iOS 27.0 NINGÚN swipe sintético materializa una celda de `LazyVGrid` que no esté ya en pantalla ⇒ no navegues por ahí | 2.4 KB |
+| `L286` | Clasificar la corrida por su exit code ANTES de leer el output | 619 B |
+| `L288` | Con Swift Testing, «cero casos» tiene un tercer modo y NO da 70: da exit 0, `TEST SUCCEEDED` y `Executed 0 tests` (2026- | 1.1 KB |
+| `L290` | NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07). | 1.6 KB |
+| `L292` | `-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03 | 1.2 KB |
+| `L294` | Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026- | 1.5 KB |
+| `L296` | Atajos de teclado en XCUITest: `typeKey` llega a `.commands`, salvo ⌫ (medido el 2026-09-30, iPad Pro 13, iOS 27.0). | 1.1 KB |
+| `L298` | Un worktree aislado necesita `Secrets.xcconfig` copiado a mano | 341 B |
+| `L300` | Cuando el source-scan es la ÚNICA red posible —el código vive en un target que la suite no compila—, grepear dos literal | 2.5 KB |
 
 <!-- INDICE:fin -->
 
-Detalles completos en `$VAULT/planning/TESTING-STRATEGY.md`. Reglas mínimas:
-- `makeTestContext()` **REUSA un `ModelContainer` in-memory por archivo (`#fileID`)**, no uno por llamada (2026-07-04): crear >~15 containers in-memory en un proceso acumula estado global de SwiftData → `EXC_BREAKPOINT` no atrapable (crash-loop; iOS 26.2 y 26.5). ⇒ **toda suite con ≥2 `makeTestContext()` DEBE ser `@Suite(.serialized)`**. Residual conocido: los SUTs que spawnean `Task { @MainActor in save() }` huérfanos (CSV backfill, dedup repair) racean con el reuso → 2 tests flaky bajo suite completa (Lista Negra en TESTING-STRATEGY.md). Prefiere `@Model` directos sin contexto cuando la lógica lo permite (más rápido y sin este acoplamiento).
+Reglas mínimas. (Hasta el 2026-11-17 aquí se citaba `TESTING-STRATEGY.md` y su «Lista Negra»: ese fichero ya no existe en el repo. Lo inestable va a la cuarentena, `qa/cuarentena.json`, con dueño y fecha; ver `ci-qa.md`, «Cuarentena».)
+- `makeTestContext()` **REUSA un `ModelContainer` in-memory por archivo (`#fileID`)**, no uno por llamada (2026-07-04): crear >~15 containers in-memory en un proceso acumula estado global de SwiftData → `EXC_BREAKPOINT` no atrapable (crash-loop; iOS 26.2 y 26.5). ⇒ **toda suite con ≥2 `makeTestContext()` DEBE ser `@Suite(.serialized)`**. Residual conocido: los SUTs que spawnean `Task { @MainActor in save() }` huérfanos (CSV backfill, dedup repair) racean con el reuso → 2 tests flaky bajo suite completa (si vuelven, a la cuarentena: `qa/cuarentena.json`). Prefiere `@Model` directos sin contexto cuando la lógica lo permite (más rápido y sin este acoplamiento).
 
 - **TODO `ModelConfiguration` de un test lleva `cloudKitDatabase: .none` EXPLÍCITO — el default es `.automatic` y en el simulador mata el proceso (2026-08-02).** Con `.automatic` y un schema que tenga **relaciones**, SwiftData adjunta `NSPersistentCloudKitContainer` incluso a un store **in-memory** (`URL: file:///dev/null`); el sim no tiene cuenta iCloud, así que `_performSetupRequest:` falla con `CKAccountStatusNoAccount` (134400), `recoverFromError:` tampoco puede, y deja el store **sin conexión SQL** ⇒ el `save()` siguiente revienta con `NSInternalInconsistencyException "No eligible connection available"` desde `-[NSSQLDefaultConnectionManager handleStoreRequest:]`. Es una **excepción ObjC**: el `do/catch` de Swift NO la ve (familia de la Variante 2 de `swiftdata-cloudkit.md`), así que no es un rojo — es `SIGABRT`, `xcodebuild` reinicia el runner y la corrida acaba en exit 65. **Tres cosas que engañan al diagnosticar:** (1) **el disparador es tener relaciones, no cuántos modelos hay** — `Schema([ExchangeRate.self])` con el MISMO `ModelConfiguration(isStoredInMemoryOnly: true)` no crashea nunca porque sin relaciones no se adjunta el mirror, así que el sitio sano de al lado te hace descartar la config como sospechosa; (2) **parece dependiente del CONJUNTO** —crasheaba aislada en los dos schemes y pasaba dentro de la suite completa de `Yala Dev`— porque el desmontaje de la conexión es ASÍNCRONO y corre contra el `save()`: lo que cambia el resultado es qué se ejecutó antes en el proceso, no el test; (3) el `.ips` de `DiagnosticReports` trae `asi` **null** ⇒ el `reason:` no está ahí, está en el stdout del runner (`*** Terminating app due to uncaught exception`) — una corrida con el log entero lo da, y **razonar sobre el frame sin el mensaje cuesta hipótesis falsas** (aquí la primera fue «falta un modelo en el schema», refutada porque el fix dejó el schema INTACTO). El conocimiento existía desde 2026-07-04 pero solo como comentario dentro de `TestHelpers.testContainer(for:)`, y por eso no llegó a los dos sitios que lo escribieron a mano: **ahora la superficie es esta regla**. Auditoría: `ModelConfiguration(` sin `cloudKitDatabase` en `YalaTests/` debe dar cero, salvo `Spikes/SpikeSRuntimeTests` (que mide `.automatic` a propósito, aislado en su propio archivo y con schema sin relaciones).
-- NUNCA `UserDefaults.standard` directo en tests → `UserDefaults(suiteName: "test.\(UUID().uuidString)")!` (helper `makeIsolatedDefaults()`).
+- NUNCA `UserDefaults.standard` directo en tests → `makeIsolatedDefaults()`, o `testDefaults(suiteName:)` si el nombre importa. **Nunca `UserDefaults(suiteName:)` pelado (2026-11-04)**: crea un `.plist` en `Library/Preferences` del simulador que no se va solo (1.262 por corrida medidos ese día). Los dos helpers lo apuntan en `TestSimulatorJanitor`, que borra los dominios al salir el proceso —no al acabar el test: hay suites que reabren el mismo nombre para simular un relanzamiento—. Lo fija `TestSimulatorJanitorTests.ningunTestCreaUnDominioSinApuntarlo`; las únicas llamadas peladas que admite son al App Group real.
+- **El directorio de un store en disco se retira con `discardTestStoreDirectory(dir)`, nunca con `removeItem` (2026-11-04).** SwiftData no tiene `close()`: en el `defer` del test el container sigue vivo, y borrarle el fichero hace que SQLite avise al cerrarlo («database integrity compromised by API violation: vnode unlinked while in use», 2.910 líneas por corrida ese día). El helper solo borra cuando el proceso ya no tiene ningún fd abierto dentro, y si no, reintenta en la siguiente llamada y al salir. El conserje, además, devuelve al salir las preferencias del App Group real y las dos claves del onboarding de `.standard` a como estaban al empezar: los servicios de producción las escriben sin que el test lo sepa.
 
 - **Un test con store on-disk en `tmp` que deja cambios SIN GUARDAR tumba el proceso de tests entero, y el rojo cae en
   OTRA suite (medido el 2026-11-02, `GroupBridgeSaleTests`).** El caso de control quitaba un campo para comparar y no
@@ -117,21 +122,30 @@ Detalles completos en `$VAULT/planning/TESTING-STRATEGY.md`. Reglas mínimas:
   `CloudSyncRuntime.syncCycle` con `"prefs":[…]` no vacío dejó a `StatisticsRecalculationTests` sin ingresos en la suite
   completa (verde a solas, rojo acompañado). ⇒ los tests del runtime bajan `"prefs":[]`; lo que pase con una página
   llena se prueba sobre `PrefsOutbox` o por source-scan del cableado (`PrefsPullWiringTests`).
+- **Un test que afirma que algo SIGUE lleno no escucha `NotificationCenter.default` (2026-11-17).** Cada `save()`, también
+  el del propio fixture y en un store en memoria, postea `.NSPersistentStoreRemoteChange` en OTRO hilo y en carrera con
+  la vuelta del `save()` (medido: 40 de 40 guardados, de 2 ms antes a 0,2 ms después en la Max; más tarde en el runner del
+  CI). Un objeto que se vacía con ese aviso (`CurrencyConverter`, `StoreSaveCounter`) se queda vacío entre el llenado y el
+  control, y el control cae: 60 rescates de la familia `CurrencyConverter*` en dos semanas. Repetir la ventana hasta que
+  salga limpia tampoco sirve: el eco es del propio fixture, así que salen todas sucias. ⇒ el objeto bajo test recibe un
+  centro propio (`init(notificationCenter:)`, `init(center:)`) y el test postea ahí; el cableado con el centro real va
+  en un caso aparte que solo afirma lo que un aviso de más no cambia (que vacía, «al menos uno», el importe final).
 - NUNCA `Task.sleep(.seconds(N))` con N>0.5 — usar señales determinísticas. Excepción: `≤50ms` para forzar dealloc.
 - NUNCA `Date()` / `Calendar.current` en lógica testeada — inyectar vía param opcional `now: Date = .now` (patrón canónico, ya en `FinancialScoreCalculator`/`BudgetAlertService`).
-- **Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01).** Un helper
-  `min(inicio de mes + N, ahora − 1 h)` tumbó 12 casos de `FullFinancialContextBuilderTests` en el CI de las 00:30 del
-  día 1: «ahora − 1 h» caía en el mes anterior. Si el código acepta `now:`, la suite lleva un `now` fijo a mitad de mes y
-  lo pasa siempre; si lee el reloj por dentro (Registros, presupuestos del Panel), `aMomentAgoToday()` de `TestHelpers`
-  («hace 60 s» sin salir de hoy), nunca `Date.now.addingTimeInterval(-N)`. **Se prueba sin tocar el reloj de la Mac**:
-  `TEST_RUNNER_TZ=Etc/GMT+<hora UTC>` deja el simulador en las 00:MM del día (el mismo mecanismo con que el CI fija Lima).
-  Lo que salga rojo SOLO por la zona —fixtures con calendario de Lima— se separa con un control en Lima y otro a mediodía
-  en otra zona: no depende del día (card `orwz`).
-- NUNCA `@Test(.disabled(...))` sin entrada en Lista Negra (TESTING-STRATEGY.md) con owner + deadline.
-- NUNCA declarar fix completo si un test falla. "Preexistente" no es excusa: arreglar o registrar en Lista Negra con plan.
+- **Y en el fixture tampoco: el «ahora» del test es una fecha fija, no el reloj (card tyzh, 2026-11-01).** → checklist `ahora-fijo-en-pruebas`. Texto entero en `.claude/rules/archivo/testing.md` §1.
+- NUNCA `@Test(.disabled(...))` sin dueño y fecha: si la prueba es inestable, a la cuarentena (`qa/cuarentena.json`, PR propio a 2.3, caduca a los 14 días); si está rota, su ticket en `tickets/backlog/` y el `.disabled("…")` lo cita.
+- NUNCA declarar fix completo si un test falla. "Preexistente" no es excusa: arreglar, o cuarentena con dueño (`qa/cuarentena.json`) o ticket con plan.
 - Ejecutar con `-parallel-testing-enabled NO` (2026-07-04): con el reuso per-file de `makeTestContext`, parallel OFF es determinista (~7s) y no crashea; parallel YES destapa una race de singleton (`AppLanguageSyncTests`). Antes se recomendaba YES.
 
 ## XCUITest (regresión UI determinista) — `YalaUITests`
+
+- **Qué clases corre el gate lo elige `qa/scripts/interfaz-de-lo-tocado.py` leyendo tu prueba (2026-11-17).**
+  Las une con lo tocado por los identificadores que usa, así que escribe el identificador como literal
+  (`app.buttons["new_transaction_save"]`, o el prefijo `"account_selector_row_"` en un predicado): uno construido en
+  tiempo de ejecución no lo ve, y tu clase no corre cuando alguien mueva ese botón. Un ayudante nuevo de `Support/` va
+  como `func`/`var` del nivel de la extensión, que es lo que el script sigue. La clase se declara `final class X: XCTestCase`
+  en su línea, como hoy todas. Si un cambio tuyo debe correr una clase que el script deja fuera, el informe dice por qué:
+  añade el área al índice (`codeGlobs` + `coverage`) en vez de correrla a mano cada vez.
 
 - **La app corre en la zona horaria del TEST (2026-11-05).** `TEST_RUNNER_TZ` solo llega al proceso del runner; la app
   del simulador heredaba la del host, UTC en el CI. Entre las 19:00 y las 24:00 de Lima los dos «hoy» difieren y cayeron
@@ -146,11 +160,11 @@ Detalles completos en `$VAULT/planning/TESTING-STRATEGY.md`. Reglas mínimas:
   (medido el 2026-10-17, iOS 27.0, lote 8).** `app.descendants(matching: .any)["records_duplicates_toggle"]` no existía con
   el menú abierto; `app.buttons["Identificar duplicados"].firstMatch` sí. Dentro de un menú, por la etiqueta.
 - Scheme **Yala Dev**. Lanzar con `XCUIApplication().launchForUITest(...)` (helper en `YalaUITests/Support/`).
-- Launch args (`#if DEBUG`, `UITestHooks`): `-uitest` (modo + store local sin CloudKit), `-uitest-reset`, `-uitest-skip-onboarding`, `-uitest-pro`, `-uitest-seed <minimal|realista|pesado|grupos|grupos-invitado|grupos-saldado|grupos-sin-flag|grupos-pendiente|solo-grupos|solo-grupos-tras-aviso|dead-pointer|sin-registros>` (los doce de `DevSeedProfile`, `Yala/Seed/DevSeedService.swift:13`; un valor no reconocido cae a `.realista` en silencio). **`solo-grupos` NO es «nada personal»**: siembra las categorías propias que el seed necesita para construirse, y `checkHasPersonalData` las cuenta. Para un teléfono con grupos y nada personal —el que deja el aviso tardío— usa `solo-grupos-tras-aviso`, que las retira al final (medido el 2026-10-06: con `solo-grupos`, un test que esperaba «sin datos personales» veía el alert por las categorías).
+- Launch args (`#if DEBUG`, `UITestHooks`): `-uitest` (modo + store local sin CloudKit), `-uitest-reset`, `-uitest-skip-onboarding`, `-uitest-pro`, `-uitest-seed <perfil>` (los de `DevSeedProfile`; para Grupos, además de los de siempre, `grupos-con-heredero` —co-miembros con cuenta, «Transferir y salir»— y `grupos-rechazado` —mi solicitud rechazada, con `-uitest-icloud-identity`—; `Yala/Seed/DevSeedService.swift:13`; un valor no reconocido cae a `.realista` en silencio). **`solo-grupos` NO es «nada personal»**: siembra las categorías propias que el seed necesita para construirse, y `checkHasPersonalData` las cuenta. Para un teléfono con grupos y nada personal —el que deja el aviso tardío— usa `solo-grupos-tras-aviso`, que las retira al final (medido el 2026-10-06: con `solo-grupos`, un test que esperaba «sin datos personales» veía el alert por las categorías).
 
 - **En QA MANUAL, `-uitest` a secas es OBLIGATORIO y su ausencia no da ningún error (2026-09-08).** `UITestHooks.isActive` es literalmente `arguments.contains("-uitest")` (`UITestHooks.swift:24-31`), y **todos** los demás hooks cuelgan de él: sin ese flag, `-uitest-seed`, `-uitest-skip-onboarding` y compañía se ignoran **en silencio** y la app arranca en el Welcome como una instalación nueva. En XCUITest nunca muerde porque `launchForUITest` lo siembra siempre; muerde al lanzar a mano (`launch_app_sim` / `simctl launch`) durante un `/qa`, y el síntoma —onboarding en vez de datos— parece «el seed no funciona» en vez de «falta un arg». Costó el primer arranque del barrido del 8-sep.
 
-- **`-uitest-seed <perfil>` SIEMPRE siembra: relanzar sin `-uitest-reset` DUPLICA el corpus entero (2026-09-09).** `DevSeedService.seed(in:profile:)` escribe `devSeedDataExecuted = true` al terminar y **nunca lo lee para abortar** — su único guard es `!isSeeding`, que solo protege de la reentrancia dentro del mismo proceso. Medido: dos arranques con el perfil `realista` y `-uitest-reset` solo en el primero dan **2.326 → 4.651 registros**, con «Bolt · S/ 18,00» dos veces seguidas y los totales al doble. No se había visto nunca porque **todas** las recetas llevan `-uitest-reset`, que lo tapa; aparece en cuanto un veredicto necesita **dos arranques sobre el mismo store** — como el del barrido de arranque de FX, que siembra en uno y cura en el siguiente. ⇒ **en el segundo arranque, omite `-uitest-seed`**: los datos ya están en disco y los fixtures aditivos son idempotentes. El síntoma —totales al doble— se parece mucho a un bug de cálculo. Ticket: `uitest-seed-reseeds-the-corpus-without-reset`.
+- **`-uitest-seed <perfil>` ya NO duplica el corpus al relanzar sin `-uitest-reset` (desde el 2026-11-05, lote T4).** Hasta ese día sembraba siempre (2.326 → 4.651 registros con `realista`, totales al doble que parecían un bug de cálculo). Ahora decide `UITestSeedRelaunch` (`Yala/Seed/DevSeedService.swift`): con el MISMO perfil ya sembrado (marca `uitest.lastSeededProfile`) y datos en el almacén, no siembra y lo dice por consola; con el almacén vacío, siembra aunque la marca esté puesta; con OTRO perfil y sin reset, **siembra encima** y avisa — un almacén limpio sigue exigiendo `-uitest-reset`. Los fixtures aditivos (`-uitest-seed-foreign-account` incluido desde ese día) son idempotentes. Lo fijan `SeedRelaunchT4Tests` y `SeedRelaunchT4UITests`.
 
 - **`-uitest-reset` NO limpia `UserDefaults` entero, así que un one-shot de arranque sobrevive al wipe (2026-09-09).** `DataWipeService.removeUserPreferenceKeys` borra una **lista explícita** de claves; lo que no esté en ella persiste. `fxOneToOneRepairSweep.v2` no estaba, y el efecto es peor que perder estado: el fixture que siembra una fila para que ese barrido la cure **solo funcionaba una vez por simulador** — a partir de ahí el barrido salía por su primer `guard` sin mirar nada, la fila se quedaba como estaba y el QA lo leía como un **FAIL del producto**. ⇒ **si tu fixture depende de un one-shot, rebobínalo desde el propio fixture** (`UserDefaults.standard.removeObject(forKey:)` en la siembra), no desde el wipe: quien siembra la fila es quien tiene que dejar el barrido en condiciones de correr, y así no se toca el «Empezar de cero» de producto. Y cuando la clave del one-shot sea `private` en producción, la copia del fixture lleva su **test de paridad** — si divergen, el fixture rebobina una clave muerta y el falso FAIL vuelve.
 
@@ -164,20 +178,7 @@ Detalles completos en `$VAULT/planning/TESTING-STRATEGY.md`. Reglas mínimas:
 
 - **Tocar algo justo después de `typeText` pierde el toque en iOS 27.0: el teclado sigue entrando y la pantalla se mueve debajo (medido el 2026-10-09).** El chip de cuenta de «Nuevo registro» estaba en y=716 al sintetizar el toque y en y=513 al llegar; sin error, sin hoja, y el log solo trae un «Automation type mismatch … PopUpButton» que no es la causa. ⇒ **para abrir un selector desde un chip, `app.openSelectorFirstRow(chip:rowPrefix:)` / `chooseFirstSelectorRow`** (espera teclado y chip quietos, desplaza la fila si el chip queda fuera). Dos trampas que salieron al medirlo: `waitForExistence` tarda ~1 s en 27.0 aunque el elemento ya exista, así que **tapa la carrera por accidente** y un mutante que quite tu espera sobrevive si deja esa llamada; y **`isHittable` LANZA** («Activation point invalid») con el elemento entero fuera de pantalla, en vez de devolver `false` — para eso, el marco contra la ventana. Y su plazo es de reloj pero necesita tres lecturas: en un runner frío del CI cada consulta tarda 1–3,5 s (medido el 2026-10-10), así que **un helper que exija N lecturas seguidas hace siempre esas N aunque venza el plazo**, o falla con todo quieto.
 
-- **Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote
-  12.5).** Borrar un segundo registro por el menú contextual tardó más de 5,4 s: el primero ya se había borrado de verdad
-  y el caso de «dos borrados seguidos» salía rojo con el código bueno. ⇒ un caso que dependa de ese plazo lanza con
-  `-uitest-undo-notice-seconds 30` (`UITestHooks.undoNoticeSeconds`, solo alarga el aviso y el plazo; no decide nada).
-  Molde: `UXAudit22Lote08UITests.test_twoDeletionsInARow_undoBringsBothBack`.
-  **En el runner del CI no hace falta encadenar dos gestos (medido el 2026-10-29):** allí cada consulta cuesta 1-3 s, y
-  dos esperas seguidas antes de tocar «Deshacer» ya pasan de 5 s. Seis tests caían así cada noche y en local pasaban.
-  ⇒ **todo caso que lea o toque el aviso después de otra espera lleva el seam**, no solo el que encadena gestos.
-  **Y la carrera al revés:** el aviso vive en su propia ventana y se queda los toques de su cápsula (abajo, encima de la
-  barra de pestañas; desde el 2026-10-31 pisa la parte baja del «+», y lo que asoma del «+» sí responde). Lo que quede
-  bajo la cápsula no recibe el toque mientras dura: en una máquina rápida el test toca el
-  aviso; en el runner lento, el aviso ya se ha ido y pasa. ⇒ antes de tocar algo en esa franja tras un aviso, espera a
-  que se retire (`waitForNonExistence` del `noticeIdentifier`). Molde:
-  `GroupsLote19DecididoUITests.test_archivedGroup_showsTheBanner_andTheListKeepsItsDebt`.
+- **Un XCUITest no cabe en los 5 s del aviso con «Deshacer» si encadena dos gestos (medido el 2026-10-25, iOS 27.0, lote 12.5).** → checklist `aviso-deshacer-no-cabe-en-5s`. Texto entero en `.claude/rules/archivo/testing.md` §2.
 
 - **El esqueleto de carga (`yalaSkeleton`) es una copia redactada del contenido y SÍ está en el árbol de accesibilidad
   (medido el 2026-11-03, card th4n).** Un XCUITest que espera una fila para dar la pantalla por cargada la encuentra
@@ -203,10 +204,22 @@ Detalles completos en `$VAULT/planning/TESTING-STRATEGY.md`. Reglas mínimas:
   el escenario lo cree el test o un seam (`-uitest-scheduled-due-today`, fechar la copia a mano).
   **Lo mismo bajo una `.safeAreaBar(edge: .bottom)` con el teclado abierto (medido el 2026-11-09, iOS 27.2).** En el
   paso del saldo del onboarding, «Calcúlalo conmigo» quedaba bajo «Siguiente»; XCUITest no la desplazaba (la barra deja
-  ver el scroll) y el toque avanzaba al paso 6: `BalanceCalculatorReopenUITests` cayó 3/3 cada noche desde el cambio a
-  barra del 5-nov. ⇒ tras `typeText` en una pantalla con barra abajo (onboarding, Nuevo registro, Nuevo gasto de
-  Grupos, `YalaStepGuide`), cierra el teclado (arrastre hacia abajo y espera `app.keyboards.count == 0`) antes de tocar
-  lo que está debajo del campo.
+  ver el scroll) y el toque avanzaba al paso 6 (aquella prueba se retiró con el onboarding viejo). ⇒ tras `typeText` en
+  una pantalla con barra abajo (Nuevo registro, Nuevo gasto de Grupos, `YalaStepGuide`), cierra el teclado antes de
+  tocar lo que está debajo del campo, **tocando un texto que no es control** (en Nuevo registro, la pregunta del monto
+  `new_transaction_amount_question`) tras `waitForSettledLayout`, y espera
+  `app.keyboards.firstMatch.waitForNonExistence(timeout: 5)` con su aserto. Sin campo de varias líneas, el Intro
+  (`typeText("\n")`) también vale. **Nunca con un arrastre hacia abajo**: Nuevo registro y Nuevo gasto son hojas y ahí ese
+  arrastre pregunta «¿Descartar?» (párrafo siguiente). Moldes al 2026-12-01: `TextosGrandesPanelYRegistroUITests.closeKeyboard`
+  y `ReusarRegistroGruposUITests.cerrarTeclado`. En el iPad el teclado numérico flotante tapa la pregunta: ahí se toca el
+  título de la barra (`FormClarity23UITests.dismissKeyboard`).
+  **Pero en una HOJA no se baja el teclado arrastrando la barra de navegación (medido el 2026-11-11, iOS 27.2, lote 2.3
+  de Grupos).** Ese arrastre es intentar cerrar la hoja: en «Nuevo gasto», «Saldar» y «Saldo inicial», con algo escrito,
+  sale «¿Descartar…?» (`onSheetDismissAttempt`) y tapa el toque siguiente; XCTest a veces la cierra solo con su manejador
+  de interrupciones y el caso pasa por casualidad. Un toque «a ciegas» en un hueco tampoco: con el teclado puesto el
+  formulario se recoloca, y el toque cayó en un chip y dejó la X sin punto de toque (`{-1, -1}`). ⇒ en una hoja, lo de la
+  barra (X, el gesto) se toca con el teclado puesto; un chip que baja el teclado él mismo, tras `waitForSettledLayout`; y
+  lo que el teclado tapa (la cuenta de «Nuevo gasto») se elige ANTES de escribir. Molde: `GroupsNoTirarLoEscritoUITests`.
 
 - **`exists` NO implica alcanzable: con un sheet presentado, la vista de fondo sigue ENTERA en el árbol de accesibilidad y los taps sobre ella se pierden en `{-1, -1}` (2026-08-04).** — el caso entero (4 KB): [`exists` NO implica alcanzable: con un sheet prese…](../../docs/aprendizajes-tecnicos.md#exists-no-implica-alcanzable-con-un-sheet-presentado-la-vista-de-fondo-sigue-entera-en-el)
 
@@ -249,7 +262,7 @@ Desde el flip compilado `5490544d`, `CloudSyncFlags.groupsBackendEnabled` está 
 
 
 
-- **Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va envuelto en `bash qa/scripts/sim-lock.sh -- …`.** Es la opción (2) que decidió Jürgen el 2026-09-11 en `diez-worktrees-comparten-un-simulador`: un lock de fichero compartido por toda la máquina, y la segunda sesión **espera** en vez de correr encima. **No** un simulador clonado por worktree (opción 1): la Mini no aguanta varios booteados —con 4 el load llegó a 944 y el tiempo por corrida se duplicó— y cada clon pesa 9 GB. **No** dejarlo solo en la guardia (opción 3): con sesiones autónomas nocturnas no hay nadie mirando, que es justo cuando coinciden. **Cubre los pasos 2 y 3 del `/gate` y la batería de `/l10n-check`, no solo el XCUITest** — los unit tests también se instalan y corren dentro del simulador, y `sim-libre.sh` cuenta cualquier `xcodebuild … test` como ocupación sin mirar el scheme, así que serializar solo el paso 3 dejaría que el paso 2 de otra sesión hiciera cantar al centinela contra quien se portó bien. **Al `/qa` de producto no se le pone lock** (es QA a mano, con un humano delante). Y **quedan cinco sitios fuera de la cola, medidos y con ticket** (`prompts-de-traduccion-corren-xcodebuild-sin-cola`): los cuatro `qa/prompts/translate-*.md` y el `qa/prompts/README.md` mandan un `xcodebuild test` a pelo como paso obligatorio, `qa/scripts/add-l10n-key.sh` lo imprime como siguiente paso, y `qa/cloud/README.md` lo documenta. Al escribir una receta nueva que use el simulador, ponle la cola. Cuatro cosas que conviene saber antes de tocarlo, las cuatro medidas ese día:
+- **Desde el 2026-09-12 el simulador se pide por turno: lo que corra `xcodebuild … test` desde el `/gate` o `/l10n-check` va envuelto en `bash qa/scripts/sim-lock.sh -- …`.** Es la opción (2) que decidió Jürgen el 2026-09-11 en `diez-worktrees-comparten-un-simulador`: un lock de fichero compartido por toda la máquina, y la segunda sesión **espera** en vez de correr encima. **No** un simulador clonado por worktree (opción 1): la Mini no aguanta varios booteados —con 4 el load llegó a 944 y el tiempo por corrida se duplicó— y cada clon pesa 9 GB. **No** dejarlo solo en la guardia (opción 3): con sesiones autónomas nocturnas no hay nadie mirando, que es justo cuando coinciden. **Cubre los pasos 2 y 3 del `/gate` y la batería de `/l10n-check`, no solo el XCUITest** — los unit tests también se instalan y corren dentro del simulador, y `sim-libre.sh` cuenta cualquier `xcodebuild … test` como ocupación sin mirar el scheme, así que serializar solo el paso 3 dejaría que el paso 2 de otra sesión hiciera cantar al centinela contra quien se portó bien. **Desde el 2026-11-05 el `/qa`, el `/barrido-qa` y el device QA de `qa/prompts/` también hacen cola**, aunque instalen con XcodeBuildMCP o `simctl install` (que el lock no envuelve): **sostienen el turno** toda la tanda con `sim-lock.sh -- sleep 7200` en segundo plano, reentran con `YALA_SIM_LOCK_HELD=$(cut -f1 <lockfile>)` si corren un XCUITest dentro, y lo sueltan con `kill` (receta en `.claude/commands/qa.md`, «Turno del simulador»). Las recetas de traducción, `add-l10n-key.sh` y `qa/cloud/README.md` ya llevan `sim-lock.sh` delante de su `xcodebuild test`. Al escribir una receta nueva que use el simulador, ponle la cola. Cuatro cosas que conviene saber antes de tocarlo, las cuatro medidas ese día:
   1. **`flock(1)` NO existe en macOS** (es de util-linux). El lock se toma con `python3` + `fcntl.flock`, que es el mismo lock del kernel: **lo suelta el kernel cuando el proceso muere, incluso con `kill -9`**, así que no hay huérfanos que limpiar. `shlock(1)` sí está en macOS y se descartó: es PID-based, deja el lock puesto si el dueño muere de golpe, y los PIDs se reciclan por debajo.
   2. **El PID no cambia**, porque el wrapper encadena `exec` hasta el `xcodebuild` en vez de lanzarlo como hijo. Por eso `sim-lock.sh … & bash qa/scripts/sim-libre.sh --vigilar $!` sigue siendo correcto: el centinela exige el PID del `xcodebuild` y rechaza el de un shell envoltorio.
   3. **El lockfile vive FUERA del repo** (`~/Library/Caches/Yala/simulador.lock`, o `$YALA_SIM_LOCK`). Uno versionado serían catorce locks distintos, uno por worktree, y ninguna cola. Y `/tmp` o `$TMPDIR` no valen: macOS los limpia por antigüedad, y si el fichero desaparece bajo un dueño vivo, el siguiente crea otro inodo y se acabó la exclusión mutua.
@@ -260,7 +273,7 @@ Desde el flip compilado `5490544d`, `CloudSyncFlags.groupsBackendEnabled` está 
 
 - **El device DEBE casar con el runtime del SDK contra el que se compila.** Desde el 2026-11-02 (Xcode 27.2) se compila contra `iPhoneSimulator27.2` ⇒ en la Mini hay **un solo device, `iPhone 17 Pro` en iOS 27.2**, y ningún otro runtime. **Al actualizar Xcode, tres pasos antes de culpar a nada** (medido ese día): (1) sus componentes adicionales (`xcodebuild -checkFirstLaunchStatus` ≠ 0 ⇒ abrir Xcode o `sudo xcodebuild -runFirstLaunch`, pide la contraseña de Jürgen); sin ellos, «CoreSimulator is out of date» y ningún simulador arranca; (2) `xcodebuild -downloadPlatform iOS`, que baja también un runtime aparte solo para el iPhone Duo; (3) `killall -9 com.apple.CoreSimulator.CoreSimulatorService`: el servicio viejo sigue vivo tras instalar los componentes y el `simctl create` falla con «liblaunch_sim.dylib could not be opened». El servicio nuevo crea al arrancar una tanda de devices por defecto: se borran, o `name=iPhone 17 Pro` deja de ser el único. Si no existe ninguno, `xcodebuild` no da un error de test: muere con **exit 70** y **cero casos ejecutados** (`Unable to find a device matching the provided destination specifier`). Corolario al liberar disco: **borrar simuladores eligiendo por RUNTIME, nunca por «cuál está arrancado»** — así se perdieron los `iPhone 17 Pro` de 27.0 conservando uno de 26.4, y todas las corridas murieron sin ejecutar nada. Y cuando hay dos devices con el mismo nombre en runtimes distintos (pasó con `iPhone 17 Pro` en 26.4 **y** en 27.0), `-destination 'platform=iOS Simulator,name=iPhone 17 Pro'` es ambiguo → usar **`-destination 'platform=iOS Simulator,id=<udid>'`**.
 
-- **Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra un selector tras escribir cae (medido el 2026-10-11).** El tecleo llega como teclado de hardware y escribe `HardwareKeyboardLastSeen = 1` en `com.apple.keyboard.preferences` del simulador; iOS pasa a la barra de teclado minimizada, que asoma por debajo de la ventana, y `waitForSettledLayout` no la ve quieta nunca: `openSelectorFirstRow` muere con «new_transaction_account_chip no dejó de moverse». Cayeron 3 de 3 corridas de un test nuevo y `TransactionsCrudUITests/test_createTransaction`, que no tocaba nada del cambio; tras `simctl erase`, verde. **`axe type` hace lo mismo** (medido el 2026-10-14: tras teclear una contraseña con `axe type`, `EdgeCasesUITests.test_extremeMinimumAmountSaves` cayó con el mismo «no dejó de moverse» en el gate). ⇒ **si has conducido el simulador a mano con `type_text` o `axe type`, bórralo antes de volver a XCUITest** (`xcrun simctl spawn <udid> defaults read com.apple.keyboard.preferences` lo delata). Y para capturas, conduce después de los tests, no entre medias.
+- **Teclear con XcodeBuildMCP (`type_text`) deja el simulador en modo «teclado físico», y desde ahí todo XCUITest que abra un selector tras escribir cae (medido el 2026-10-11).** El tecleo llega como teclado de hardware y escribe `HardwareKeyboardLastSeen = 1` en `com.apple.keyboard.preferences` del simulador; iOS pasa a la barra de teclado minimizada, que asoma por debajo de la ventana, y `waitForSettledLayout` no la ve quieta nunca: `openSelectorFirstRow` muere con «new_transaction_account_chip no dejó de moverse». Cayeron 3 de 3 corridas de un test nuevo y `TransactionsCrudUITests/test_createTransaction`, que no tocaba nada del cambio; tras `simctl erase`, verde. **`axe type` hace lo mismo** (medido el 2026-10-14: tras teclear una contraseña con `axe type`, `EdgeCasesUITests.test_extremeMinimumAmountSaves` cayó con el mismo «no dejó de moverse» en el gate). ⇒ **si has conducido el simulador a mano con `type_text` o `axe type`, bórralo antes de volver a XCUITest** (`xcrun simctl spawn <udid> defaults read com.apple.keyboard.preferences` lo delata). Y para capturas, conduce después de los tests, no entre medias. **`HardwareKeyboardLastSeen = 0` no lo descarta, y reiniciar no lo cura (medido el 2026-11-16, iOS 27.2):** con la clave en 0 y `AutomaticMinimizationEnabled = true` en el mismo plist, el teclado seguía aparcado en y=891 (bajo la ventana de 874) tras `shutdown` + `boot`; solo `erase` lo devolvió. Desde ese día `openSelectorFirstRow` lo nombra al caer («el teclado existe pero está fuera de la pantalla»).
 
 - **NO apagar el simulador entre corridas.** `xcrun simctl shutdown all` y relanzar de inmediato deja a CoreSimulator sin poder lanzar la app: `FBSOpenApplicationServiceErrorDomain Code=1 "Simulator device failed to launch"` / `RequestDenied (SBMainWorkspace)`, y la corrida muere sin ejecutar un solo caso. **Arrancar el device UNA vez (`simctl boot`) y apilar las corridas encima.**
 
@@ -276,7 +289,7 @@ Desde el flip compilado `5490544d`, `CloudSyncFlags.groupsBackendEnabled` está 
 
 - **NUNCA cuentes casos con un grep anclado en `^`: los logs de la app PARTEN las líneas del reporter (2026-09-07).** Los `print` bajo `#if DEBUG` y el reporter de Swift Testing escriben en el MISMO stdout sin lock, así que un log que cae a media línea la corta en dos y **ninguna de las mitades casa con `^✔ Test .* passed`**. Medido sobre tres corridas completas del mismo árbol: `grep -cE '^✔ Test .* passed'` da **6360 · 6353** (pierde 43-50 de 6403, y pierde OTRAS distintas en cada corrida) mientras la línea `Test run with` da **6414 · 6414 · 6414** y el result bundle da `failedTests: 0` en las tres. Ejemplo literal de la corrida 2 — el nombre del test cortado a la mitad: `✔ Test exact_amountGreaterTh` + `[Push] PUSH TOKEN_OK …` + salto de línea + `anTotal_returnsNil() passed after 0.001 seconds.`. ⇒ **el veredicto se lee del exit code y de `Test run with`** (medido: las dos salieron intactas en las 3 corridas; el porqué es inferencia — se emiten al final, cuando la app ya no está loggeando — así que si algún día ves una partida, no te fíes de esta línea tampoco), **y cuando hace falta el detalle por caso, de `-resultBundlePath` + `xcrun xcresulttool get test-results summary --path <bundle>`**, que da `passedTests` / `failedTests` / `skippedTests` estructurados e inmunes al entrelazado. Si aun así hay que rascar el log, grep **sin ancla** (`grep -o '✘ Test '`). Esto no es cosmético: costó un ticket `high` entero investigando «rojos distintos en cada corrida» que en parte era el método de lectura, y **un `✘` partido es un rojo que el gate no ve**.
 
-- **`-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03).** `-only-testing:YalaTests/GroupsIdentityPurgeGateTests` corre solo el struct de ese nombre; el segundo del mismo fichero (`GroupsIdentityPurgeWiringTests`, `@Suite("C-3 · cableado de producción (source-scan)")`) **no se ejecuta y no se nota**: el conteo cuadra con las suites PEDIDAS, así que la comprobación del bullet de arriba pasa. Costó dar por verde un fix que rompía un source-scan de cableado; lo cazó la suite completa 40 minutos después. ⇒ **al acotar por suites, resuelve los nombres con `grep -n "@Suite" <fichero>` y no por el nombre del fichero**, y ten presente que la segunda suite de un fichero suele ser justamente la de source-scan del cableado — la que más te interesa cuando tocas producción. Con las áreas grandes, la corrida completa de `YalaTests` tarda ~60 s: si el cambio toca un choke-point, sale más barato correrla entera que elegir bien.
+- **`-only-testing` filtra por el TIPO, no por el FICHERO — y varios ficheros de este repo declaran DOS `@Suite` (2026-08-03).** `-only-testing:YalaTests/GroupsIdentityPurgeGateTests` corre solo el struct de ese nombre; el segundo del mismo fichero (`GroupsIdentityPurgeWiringTests`, `@Suite("C-3 · cableado de producción (source-scan)")`) **no se ejecuta y no se nota**: el conteo cuadra con las suites PEDIDAS, así que la comprobación del bullet de arriba pasa. Costó dar por verde un fix que rompía un source-scan de cableado; lo cazó la suite completa 40 minutos después. ⇒ **al acotar por suites, resuelve los nombres con `python3 -I qa/scripts/suites-de-fichero.py <fichero>` y no por el nombre del fichero** (un `grep "@Suite"` tampoco basta: `LocalizationParityTests.swift` declara tres suites sin `@Suite`, y por eso `/l10n-check` corrió durante semanas solo la primera; medido el 2026-11-04), y ten presente que la segunda suite de un fichero suele ser justamente la de source-scan del cableado — la que más te interesa cuando tocas producción. Con las áreas grandes, la corrida completa de `YalaTests` tarda ~60 s: si el cambio toca un choke-point, sale más barato correrla entera que elegir bien.
 
 - **Los XCUITest que pasan por «¿Dónde viven tus datos?» van con el scheme `Yala Dev`, y con `Yala` la fila NO EXISTE (2026-09-11).** `StorageRowGateLogic.isVisible` exige `remoteEnabled || isEngaged`; `CloudRemoteConfig.decide` corta en `isUITestHost` y devuelve `absentDefault`, que **sin `DEV_BUILD` es `false`** (fail-closed en producción, `CloudRemoteConfig.swift:125-131`). Con seed `minimal` el modo persistido es `.icloud`, así que `isEngaged` también es `false` ⇒ la fila de Ajustes nunca se monta y los cuatro casos de `GroupsAssociationRowUITests` mueren en `scrollTo("storage_settings_row")` tras 14 swipes. **El rojo no menciona el scheme y se parece mucho al del disco lleno** —tarda 70 s por caso, falla en un helper compartido y cae también en los tests que no tocaste—, así que el diagnóstico se va al sitio equivocado: costó tres corridas y dos limpiezas de disco. El paso 3 del gate y el CI ya usan `Yala Dev`; el que se equivoca es quien corre `-only-testing` a mano con el scheme por defecto. **Antes de culpar al entorno de un rojo de XCUITest, comprueba con qué scheme lo lanzaste.** **Y el corolario útil, medido el 2026-09-12 tropezando otra vez con esta misma regla:** ese rojo con el scheme `Yala` no es solo ruido — es el kill-switch de la nube REPRODUCIDO, que es justo lo que no se puede montar con `Yala Dev`. Sirve para ver el bug con los ojos, pero **no** para escribir un test: un caso cuyo veredicto cambie de signo según el scheme rompe el CI, que corre `Yala Dev`.
 

@@ -1,4 +1,4 @@
-import { CHAT_REWRITE_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
+import { CHAT_REWRITE_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
 import type { TaskId } from "./tasks";
 
 /**
@@ -87,12 +87,28 @@ export interface TranscriptionRoute {
 
 export type Route = ManagedRoute | PassthroughRoute | TranscriptionRoute;
 
+/**
+ * Tope de salida de las filas passthrough (2026-11-04). El cuerpo sigue saliendo byte a byte; si la app no fijó tope
+ * (`max_tokens` / `max_completion_tokens`), el gateway antepone este campo y nada más (`withPassthroughCap`, handler).
+ * Holgado a propósito: no hay banco de estas peticiones (versiones anteriores al 2026-10-03), y el máximo medido de
+ * `gpt-4.1-mini` en la tarea más larga, la foto, fue 1431 tokens.
+ */
+export const PASSTHROUGH_MAX_OUTPUT_TOKENS = 4096;
+
 const PASS_MINI: PassthroughRoute = { mode: "passthrough", allowedModels: ["gpt-4.1-mini"] };
 
 /** Fila managed que reproduce la llamada de hoy con `gpt-4.1-mini`: se usa hasta que el banco de la tarea decida. */
 function miniToday(params: ChatParams): ManagedRoute {
   return { mode: "managed", provider: "openai", model: "gpt-4.1-mini", params, retries: 0 };
 }
+
+/** Los tipos de comercio de la foto, en el orden del `enum VisionMerchantKind` de la app. */
+export const PHOTO_MERCHANT_KINDS = [
+  "supermarket", "restaurant", "delivery", "bar", "nightlife", "pharmacy", "health", "beauty", "personal_care",
+  "clothing", "electronics", "home", "gifts", "fuel", "parking", "vehicle_service", "rideshare", "public_transport",
+  "travel", "streaming", "software", "phone_internet", "utilities", "fitness", "sports", "education", "entertainment",
+  "hobbies", "pet_store", "vet", "insurance", "bank_fee", "taxes", "rent",
+] as const;
 
 // Esquemas de las tres tareas = lo que parsea la app (ver bench/tasks/*.ts, que replica los parsers).
 const PHOTO_SCHEMA = {
@@ -108,13 +124,22 @@ const PHOTO_SCHEMA = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["amount", "date", "merchant", "note", "currency"],
+          required: ["amount", "date", "merchant", "note", "currency", "payment", "account", "merchantKind"],
           properties: {
             amount: { type: ["number", "null"] },
             date: { type: ["string", "null"] },
             merchant: { type: ["string", "null"] },
             note: { type: ["string", "null"] },
             currency: { type: ["string", "null"] },
+            // La cuenta sola al leer (2026-11-20): el medio de pago tal como sale en la imagen, y la cuenta que la IA
+            // cree, copiada de la lista que manda la app (solo con la cuenta en la nube). La app decide primero con su
+            // escalera y descarta un nombre que no exista. Una app que no los pide recibe null.
+            payment: { type: ["string", "null"] },
+            account: { type: ["string", "null"] },
+            // Captura por foto (decisión 75, 2026-11-22): a qué se dedica el comercio según lo que la IA sabe de él. La
+            // lista es el `enum VisionMerchantKind` de la app (lo fija `test/ai.photo-comercio.test.ts`); el teléfono la
+            // traduce a una subcategoría del usuario. Ninguna categoría del usuario viaja en la petición.
+            merchantKind: { type: ["string", "null"], enum: [...PHOTO_MERCHANT_KINDS, null] },
           },
         },
       },
@@ -186,6 +211,9 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
       responseFormat: "json_object",
       jsonSchema: PHOTO_SCHEMA,
       image: { detail: "high", maxEdge: 1536 },
+      // Tope (2026-11-04): el máximo medido con razonamiento son 2564 tokens (extractos de varias páginas,
+      // results/2026-10-08-multipagina; p99 de las fotos sueltas 1121-2118). ×2 y redondeado: una lista larga no se corta.
+      maxOutputTokens: 6000,
     },
     retries: 0,
   },
@@ -195,7 +223,8 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     mode: "managed",
     provider: "openai",
     model: "gpt-6-luna",
-    params: { reasoningEffort: "none", responseFormat: "json_object", jsonSchema: INTENT_SCHEMA },
+    // Tope (2026-11-04): p99 59 y máximo 86 tokens en 259 respuestas del banco; 200 da margen y acota el peor caso.
+    params: { reasoningEffort: "none", responseFormat: "json_object", jsonSchema: INTENT_SCHEMA, maxOutputTokens: 200 },
     retries: 0,
   },
   // 100 % en 16 contextos de 12 idiomas, dos pasadas (nano: 96,9 %); p95 4,2 s contra el corte de 8 s;
@@ -204,7 +233,8 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     mode: "managed",
     provider: "openai",
     model: "gpt-6-luna",
-    params: { reasoningEffort: "none", responseFormat: "json_object", jsonSchema: SUGGESTIONS_SCHEMA },
+    // Tope (2026-11-04): p99 415 y máximo 415 tokens en 48 respuestas (validador: p99 359); ×2 y redondeado.
+    params: { reasoningEffort: "none", responseFormat: "json_object", jsonSchema: SUGGESTIONS_SCHEMA, maxOutputTokens: 1000 },
     retries: 0,
   },
 
@@ -253,6 +283,30 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: TEXT_PARSE_SCHEMA, strictSchema: true, maxOutputTokens: 1500 },
     retries: 0,
   },
+  // Repartir un recibo en un grupo (2.3). Sin banco propio todavía: el modelo y el esfuerzo de `photo.read` (leer un
+  // recibo es su caso «receipt», 96 % estricto) y JSON estricto como `text.parse`, porque la app decodifica el reparto
+  // entero o nada. Tope: un recibo de 30 líneas son ~1 200 tokens de salida más el razonamiento `low`; ×2 y redondeado.
+  "receipt.photo": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: {
+      reasoningEffort: "low",
+      responseFormat: "json_object",
+      jsonSchema: RECEIPT_SPLIT_SCHEMA,
+      strictSchema: true,
+      image: { detail: "high", maxEdge: 1536 },
+      maxOutputTokens: 6000,
+    },
+    retries: 0,
+  },
+  "receipt.voice": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: RECEIPT_SPLIT_SCHEMA, strictSchema: true, maxOutputTokens: 4000 },
+    retries: 0,
+  },
   // Banco de voz del 2026-10-07 (docs/ai-voice-bench-2026-10.md): de 15 variantes medidas, la que menos se equivoca.
   // Error por palabra 2,7 % con los términos del usuario (whisper-1: 9,0 %), comercio bien escrito en el 96,9 % de las
   // notas (75 %), mejor que whisper-1 en las 14 variantes de idioma; p95 1,2 s en serie; 0,27 USD por hora (0,36).
@@ -260,6 +314,17 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
   // entiende. Las versiones instaladas también ganan sin mandar términos (3,7 % frente a 6,7 % en limpio), y whisper-1
   // se apaga el 2027-02-26. OpenAI: sin segundo proveedor ni cambio en los textos de permisos.
   "voice.transcribe": {
+    mode: "transcription",
+    provider: "openai",
+    model: "gpt-transcribe",
+    params: {
+      languageField: "languages",
+      maxKeywords: 100,
+      prompt: "Personal finance voice note. Write every amount with digits, for example 12.50, 56.20 or 1,250.",
+    },
+  },
+  // La nota de un recibo de grupo: la misma transcripción que `voice.transcribe` (mismo banco); solo cambia el cubo.
+  "receipt.transcribe": {
     mode: "transcription",
     provider: "openai",
     model: "gpt-transcribe",
@@ -308,6 +373,17 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     provider: "openai",
     model: "gpt-6.1-sol",
     params: { reasoningEffort: "low", responseFormat: "json_object", maxOutputTokens: 1020 },
+    retries: 0,
+  },
+  // Gastos hormiga Pro (2.3, ticket insights-ant-expenses-ai-version-for-pro): SIN banco todavía. Misma fila que
+  // insights.cards (mismo modelo y esfuerzo) porque la tarea es de la misma familia: leer agregados y escribir una frase,
+  // más juntar ids. Tope: 40 grupos como mucho en `merges` + una frase ≈ 250 tokens de salida; con el razonamiento, 800.
+  // Pasarla por el banco antes de cambiarla.
+  "insights.ants": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: { reasoningEffort: "low", responseFormat: "json_object", maxOutputTokens: 800 },
     retries: 0,
   },
   // Solo las mandan versiones anteriores al 2026-10-03 o peticiones sin huella: salen byte a byte como siempre.

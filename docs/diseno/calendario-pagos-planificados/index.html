@@ -1,0 +1,410 @@
+<title>Calendario de Pagos planificados</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Página de decisión: hoy → tres propuestas lado a lado → referencias → recomendación.
+   El marco de la página sigue el tema del lector; los teléfonos van siempre en el oscuro de Yala. */
+:root{
+  --bg:#F3F3F6; --fg:#17171C; --muted:#5E5E6B; --line:#DEDEE6; --panel:#FFFFFF;
+  --accent:#4F46E5; --accent-soft:#E8E7FC; --pink:#C2005F;
+  --y-bg:#000000; --y-card:#1C1C1E; --y-cell:#242428; --y-cell-empty:#151517; --y-fg:#FFFFFF; --y-muted:#9A9AA3;
+  --y-accent:#6063F1; --y-accent-text:#818CF8; --y-pink:#FF0080; --y-pink-text:#FF4DA6; --y-income:#00C2CB;
+  --f-ui:-apple-system,BlinkMacSystemFont,"SF Pro Text","Inter",system-ui,sans-serif;
+  --f-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E0E12; --fg:#ECECF2; --muted:#A0A0AE; --line:#2A2A33; --panel:#17171D; --accent:#818CF8; --accent-soft:#23234A; --pink:#FF4DA6; color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E0E12; --fg:#ECECF2; --muted:#A0A0AE; --line:#2A2A33; --panel:#17171D; --accent:#818CF8; --accent-soft:#23234A; --pink:#FF4DA6; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-ui);font-size:15px;line-height:1.5}
+.wrap{max-width:1280px;margin:0 auto;padding-block:32px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-family:var(--f-display);font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 8px;letter-spacing:-.02em;text-wrap:balance}
+h2{font-family:var(--f-display);font-size:24px;margin:56px 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h3{font-size:17px;margin:0 0 4px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{color:var(--muted);font-size:17px}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+a{color:var(--accent)}
+.toolbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);margin-top:20px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{font:inherit;font-size:14px;border:0;background:transparent;color:var(--fg);padding:6px 14px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#fff}
+.seg button:focus-visible,.daybtn:focus-visible,.closebtn:focus-visible{outline:2px solid var(--y-accent-text);outline-offset:2px}
+.hint{color:var(--muted);font-size:13px}
+.today-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px;max-width:900px}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;min-width:0}
+figure img{display:block;width:100%;border-radius:10px}
+figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.problems{display:grid;gap:10px;margin-top:16px;padding:0;list-style:none;max-width:72ch}
+.problems li{display:grid;grid-template-columns:28px 1fr;gap:8px}
+.problems b.n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:13px}
+.props{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:24px;margin-top:20px;align-items:start}
+.prop{min-width:0}
+.prop-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+.tag.rec{background:var(--accent);color:#fff}
+.prop p{font-size:14px;color:var(--muted)}
+.pros{font-size:14px;margin:10px 0 0;padding-left:18px}
+.pros li{margin-bottom:4px}
+.pros li.con::marker{content:"– "}
+.pros li.pro::marker{content:"+ "}
+.phone{background:var(--y-bg);color:var(--y-fg);border-radius:36px;border:8px solid #2B2B30;width:100%;max-width:390px;margin:0 auto;overflow:hidden;position:relative;font-size:15px;color-scheme:dark}
+.screen{padding:14px 12px 18px;min-height:640px;position:relative}
+.nav{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:17px;margin-bottom:10px}
+.nav .avatar{width:30px;height:30px;border-radius:50%;background:#3A3A40;display:grid;place-items:center;font-size:14px}
+.month{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.month .mt{font-weight:700;font-size:20px}
+.month .arw{color:var(--y-muted);font-size:22px;width:28px;text-align:center}
+.sum{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.pill{display:inline-flex;align-items:center;gap:5px;background:var(--y-card);border-radius:999px;padding:5px 10px;font-size:13px;color:var(--y-fg);font-variant-numeric:tabular-nums}
+.pill i,.legend i{font-style:normal;font-weight:900;font-size:10px;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;flex:none}
+.i-paid{background:var(--y-accent);color:#fff}
+.i-over{background:var(--y-pink);color:#fff}
+.i-pend{border:1.5px solid var(--y-muted);color:var(--y-muted)}
+.wd{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:12px;color:var(--y-muted);text-align:center;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cell{position:relative;border:0;font:inherit;color:inherit;background:var(--y-cell-empty);border-radius:10px;min-height:var(--ch,66px);padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.cell.has{background:var(--y-cell)}
+.cell.blank{background:transparent;cursor:default}
+.cell .num{align-self:flex-start;margin-left:3px;font-size:var(--nf,13px);font-weight:600;color:var(--y-muted);line-height:1.25;font-variant-numeric:tabular-nums}
+.cell.has .num{color:var(--y-fg)}
+.cell.today .num{background:var(--y-accent);color:#fff;border-radius:999px;min-width:22px;padding:0 5px}
+.cell.sel{box-shadow:inset 0 0 0 2px var(--y-accent-text)}
+.logo{border-radius:50%;display:grid;place-items:center;font-weight:800;font-family:var(--f-display);flex:none;position:relative;box-shadow:0 0 0 1.5px var(--y-cell)}
+.logo.paid{opacity:.5}
+.badge{position:absolute;top:4px;right:3px;width:16px;height:16px;border-radius:50%;font-size:10px;font-weight:900;display:grid;place-items:center;line-height:1;z-index:1}
+.badge.over{background:var(--y-pink);color:#fff}
+.badge.paid{background:var(--y-accent);color:#fff}
+.legend{display:flex;justify-content:center;gap:14px;flex-wrap:wrap;margin:12px 0 6px;font-size:12px;color:var(--y-muted)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.mos{display:grid;grid-template-columns:repeat(2,20px);gap:2px;justify-content:center}
+.more{width:20px;height:20px;border-radius:50%;background:#3A3A42;color:var(--y-fg);font-size:10px;font-weight:800;display:grid;place-items:center}
+.stack{position:relative;width:36px;height:34px;margin-top:2px}
+.stack .ghost{position:absolute;width:28px;height:28px;border-radius:50%;background:#45454E;border:1.5px solid var(--y-cell)}
+.stack .logo{position:absolute;left:0;top:0}
+.drawer{grid-column:1/-1;background:var(--y-card);border-radius:14px;padding:10px 12px;margin:2px 0 4px;box-shadow:inset 0 0 0 1px #34343c}
+.cell.tile{padding:0;overflow:hidden;background:var(--y-cell-empty)}
+.tiles{position:absolute;inset:0;display:flex}
+.tiles>div{flex:1;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:18px;padding-top:12px}
+.tiles>div+div{border-left:1.5px solid #000}
+.tiles .paid{filter:saturate(.25) brightness(.55)}
+.cell.tile .num{position:relative;z-index:1;align-self:flex-start;margin:3px 0 0 3px;background:rgba(0,0,0,.6);border-radius:6px;padding:0 4px;color:#fff;font-size:var(--nf,11px)}
+.cell.tile.today .num{background:var(--y-accent)}
+.cell.tile.over{box-shadow:inset 0 0 0 2.5px var(--y-pink)}
+.cell.tile.sel{box-shadow:inset 0 0 0 3px #fff}
+.cell.tile .badge{top:auto;bottom:3px;right:3px}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#1F1F23;border-radius:22px 22px 0 0;padding:8px 14px 18px;box-shadow:0 -10px 30px rgba(0,0,0,.6);z-index:3}
+.sheet .grab{width:36px;height:5px;border-radius:3px;background:#4A4A52;margin:0 auto 10px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45);z-index:2}
+.closebtn{margin-top:10px;width:100%;padding:9px;color:var(--y-fg);background:#2C2C32;border:0;font:inherit;cursor:pointer;border-radius:12px}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:6px 0 8px}
+.dayh b{font-size:16px}
+.dayh span{color:var(--y-muted);font-size:13px;font-variant-numeric:tabular-nums;text-align:right}
+.row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #2C2C32}
+.dayh+.row{border-top:0}
+.row .nm{flex:1;min-width:0}
+.row .nm div{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;border-radius:999px;padding:1px 8px;margin-top:2px}
+.chip.paid{background:#26264A;color:var(--y-accent-text)}
+.chip.over{background:#3A0F24;color:var(--y-pink-text)}
+.chip.pend{background:#2A2A30;color:var(--y-muted)}
+.row .amt{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.row .amt.inc{color:var(--y-income)}
+.empty{color:var(--y-muted);font-size:14px;padding:6px 0}
+.tot{display:flex;justify-content:space-between;gap:8px;background:var(--y-card);border-radius:12px;padding:10px 12px;margin-top:12px;font-size:14px;font-variant-numeric:tabular-nums}
+.sub{color:var(--y-muted);font-size:.9em;margin:-6px 0 12px;text-align:center}
+body.ax .phone{font-size:19px}
+body.ax .cell{--ch:86px;--nf:18px}
+body.ax .cell.tile{--nf:15px}
+body.ax .month .mt{font-size:25px}
+body.ax .pill,body.ax .legend{font-size:16px}
+body.ax .wd{font-size:15px}
+body.ax .row .nm div{font-size:19px}
+body.ax .chip{font-size:15px}
+body.ax .dayh b{font-size:20px}
+body.ax .dayh span,body.ax .tot{font-size:17px}
+body.ax .dayh{flex-direction:column}
+.tbl-wrap{overflow-x:auto;margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:16px;margin-top:16px}
+.ref{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.ref .shots{display:flex;gap:8px}
+.ref .shots img{width:50%;min-width:0;border-radius:10px;border:1px solid var(--line);background:#000;object-fit:cover;object-position:top;aspect-ratio:9/16}
+.ref .take{font-size:14px}
+.ref .take b{color:var(--accent)}
+.ref .what{font-size:13px;color:var(--muted)}
+.callout{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:14px;padding:18px 20px;margin-top:16px;max-width:860px}
+.qs{margin:8px 0 0;padding-left:20px}
+.qs li{margin-bottom:6px}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .22s ease-out}.drawer{animation:fade .18s ease-out}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes fade{from{opacity:0}}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Yala · Planificación › Pagos planificados · Propuestas de diseño · 29 nov 2026</div>
+  <h1>Calendario de Pagos planificados: más grande y con los logos claros</h1>
+  <p class="lede">Tres formas de rehacer la vista calendario para que se lea de un vistazo qué debes y cuándo. En las tres, la celda ya no lleva el monto: el único número que se ve es el día. Toca un día en cualquiera de los teléfonos para ver qué pasa.</p>
+
+  <div class="toolbar" role="group" aria-label="Tamaño de texto de las maquetas">
+    <div class="seg">
+      <button type="button" id="btn-normal" aria-pressed="true">Texto normal</button>
+      <button type="button" id="btn-ax" aria-pressed="false">Texto grande</button>
+    </div>
+    <span class="hint">Datos de ejemplo. En las maquetas, hoy es el miércoles 18 de noviembre.</span>
+  </div>
+
+  <h2>Cómo está hoy</h2>
+  <p>Capturas de la versión actual con datos de prueba, en modo oscuro, con texto normal y con texto grande. Tu captura del iPhone se usó como punto de partida, pero no se publica porque trae tus pagos reales.</p>
+  <div class="today-grid">
+    <figure><img src="capturas/actual-oscuro.png" alt="Calendario actual en modo oscuro con texto normal"><figcaption>Texto normal: logos de 12 puntos y, debajo, el monto del día.</figcaption></figure>
+    <figure><img src="capturas/actual-oscuro-texto-grande.png" alt="Calendario actual en modo oscuro con texto grande"><figcaption>Texto grande: crece el día; los logos, el «+N» y el monto no.</figcaption></figure>
+  </div>
+  <ol class="problems">
+    <li><b class="n">1</b><span><b>Dos números por celda.</b> El día arriba y el monto abajo («2 · 27», «28 · 6,389») se leen como dos fechas.</span></li>
+    <li><b class="n">2</b><span><b>Logos de 12 puntos dentro de un aro de 15.</b> La marca no se reconoce, y el aro de color es lo único que dice si está pagado o vencido.</span></li>
+    <li><b class="n">3</b><span><b>El «+1» mide 8 puntos.</b> No crece con el texto grande y casi no se ve.</span></li>
+    <li><b class="n">4</b><span><b>La celda desperdicia ancho.</b> El calendario va dentro de una tarjeta con margen propio, así que cada celda mide unos 44 puntos de ancho en un iPhone 17 Pro.</span></li>
+  </ol>
+
+  <h2>Las tres propuestas</h2>
+  <p>Las tres usan todo el ancho de la pantalla, sin la tarjeta alrededor, así que cada celda gana unos 5 puntos de ancho y crece en alto. El estado se marca con forma y no solo con color: ✓ pagado, ! vencido, y sin marca lo pendiente.</p>
+  <div class="props">
+    <section class="prop">
+      <div class="prop-head"><h3>A · Celda alta con mosaico</h3><span class="tag rec">Recomendada</span></div>
+      <p>Un pago se ve con un logo de 26 puntos. De dos a cuatro, en un mosaico de 2×2 con logos de 20. Con cinco o más, el cuarto hueco dice «+N». Al tocar un día, su lista con montos sale debajo del calendario, como hoy.</p>
+      <div class="phone" id="phone-a"></div>
+      <ul class="pros">
+        <li class="pro">Se ven hasta cuatro logos sin abrir nada.</li>
+        <li class="pro">Mantiene el gesto de hoy: tocar un día filtra la lista de abajo.</li>
+        <li class="pro">El resumen del mes queda arriba, en tres cápsulas con icono.</li>
+        <li class="con">Con tres o cuatro pagos, cada logo es más chico que en B.</li>
+      </ul>
+    </section>
+    <section class="prop">
+      <div class="prop-head"><h3>B · Pila y semana que se abre</h3><span class="tag">Alternativa</span></div>
+      <p>Un logo de 28 puntos por día, el del pago más urgente. Si hay más, se ve una pila de discos detrás, sin números. Al tocar, se abre un cajón bajo esa semana con los pagos del día y su total.</p>
+      <div class="phone" id="phone-b"></div>
+      <ul class="pros">
+        <li class="pro">El logo más grande de las tres: la marca se reconoce al instante.</li>
+        <li class="pro">El detalle aparece pegado al día, sin bajar.</li>
+        <li class="con">Solo se ve un logo por día; el resto hay que abrirlo.</li>
+        <li class="con">El cajón empuja las semanas de abajo y el calendario cambia de alto.</li>
+      </ul>
+    </section>
+    <section class="prop">
+      <div class="prop-head"><h3>C · Mosaico de color</h3><span class="tag">Exploratoria</span></div>
+      <p>El día se pinta con el color de su pago. Con dos, la celda se parte en dos; con tres o más, la segunda mitad dice «+N». Al tocar, sube una hoja con la lista del día y su total.</p>
+      <div class="phone" id="phone-c"></div>
+      <ul class="pros">
+        <li class="pro">El mes se lee como un mapa: los días cargados se ven de lejos.</li>
+        <li class="pro">La hoja deja el calendario quieto.</li>
+        <li class="con">Muchos logos reales son una foto o un dibujo: habría que sacarle un color a cada uno.</li>
+        <li class="con">Los colores de marca juntos chocan con la paleta de Yala.</li>
+      </ul>
+    </section>
+  </div>
+
+  <h2>Comparación</h2>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr><th></th><th>A · Celda alta con mosaico</th><th>B · Pila y semana que se abre</th><th>C · Mosaico de color</th></tr></thead>
+      <tbody>
+        <tr><td><b>Logo</b></td><td>26 pt con un pago; 20 pt con 2 a 4</td><td>28 pt, uno por día</td><td>La celda entera, hasta 2 colores</td></tr>
+        <tr><td><b>3 o más pagos</b></td><td>3 y 4 se ven; con 5 o más, «+N» en el cuarto hueco</td><td>Pila de discos detrás, sin número</td><td>«+N» en la segunda mitad</td></tr>
+        <tr><td><b>Monto en la celda</b></td><td>No</td><td>No</td><td>No</td></tr>
+        <tr><td><b>Hoy</b></td><td>Día en círculo índigo</td><td>Día en círculo índigo</td><td>Etiqueta del día en índigo</td></tr>
+        <tr><td><b>Estados</b></td><td>✓ y logo atenuado · ! rosa · sin marca</td><td>Igual que A, sobre el logo de arriba</td><td>✓ y color apagado · borde y ! rosa</td></tr>
+        <tr><td><b>Al tocar un día</b></td><td>Lista del día debajo del calendario</td><td>Cajón bajo la semana</td><td>Hoja desde abajo</td></tr>
+        <tr><td><b>Total</b></td><td>Mes arriba, en cápsulas; día en la cabecera de la lista</td><td>Mes bajo el título; día en el cajón</td><td>Mes bajo el calendario; día en la hoja</td></tr>
+        <tr><td><b>Texto grande</b></td><td>La celda crece en alto; el mosaico se mantiene</td><td>Crece en alto; la pila se mantiene</td><td>Crece la etiqueta del día; el color no cambia</td></tr>
+        <tr><td><b>Cuánto cambia la app</b></td><td>Poco: reusa la lista del día que ya existe</td><td>Medio: un cajón nuevo dentro de la rejilla</td><td>Alto: un color por logo y una hoja nueva</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Referencias</h2>
+  <p>Verificadas el 29-nov-2026 en la App Store de EE. UU. Se toma el patrón, no la marca ni la pantalla. Descartadas: Bobby (existe, pero no tiene vista calendario), Tilla (solo Android) y TrackMySubs (solo web).</p>
+  <div class="refs" id="refs"></div>
+
+  <h2>Recomendación</h2>
+  <div class="callout">
+    <p><b>Implementar A, celda alta con mosaico.</b> Es la única que enseña varios pagos por día sin abrir nada, y eso es justo lo que pide «qué debo y cuándo». Saca el monto de la celda y lo lleva a la lista del día, que ya existe y ya se filtra al tocar. Marca el estado con un icono además del color, así que se entiende sin distinguir el rosa del índigo. Y es la que menos cambia la pantalla: agranda la celda, rehace la marca del logo y agrega el resumen del mes.</p>
+    <p>Si prefieres ver el detalle pegado al día, B es la alternativa. C queda como exploración: el mes se ve llamativo, pero depende de sacarle un color a cada logo y de que los colores de marca convivan con la paleta de Yala.</p>
+    <h3>Preguntas para ti</h3>
+    <ol class="qs">
+      <li>¿Cuál implementamos: A, B o C?</li>
+      <li>¿Te sirve el resumen del mes en tres cápsulas (pagado, por pagar, vencido), o prefieres un solo total «Por pagar»?</li>
+      <li>¿Los ingresos planificados (el sueldo) van en el calendario igual que los pagos, o solo en la lista?</li>
+      <li>¿Quitamos la tarjeta alrededor del calendario para ganar ancho, como en las tres maquetas?</li>
+    </ol>
+  </div>
+</div>
+
+<script>
+window.REFS = [{"app": "SubsDay: Subscription Calendar", "url": "https://apps.apple.com/us/app/id6743316600", "shots": ["referencias/subsday-1.jpg"], "what": "iPhone. Calendario mensual oscuro donde el logo del servicio llena la celda y el número del día queda chico en una esquina. El total del mes va grande arriba.", "take": "el logo como protagonista de la celda y el día pequeño en la esquina (A y C)."}, {"app": "SubCal – Subscription Tracker", "url": "https://apps.apple.com/us/app/id6758028657", "shots": ["referencias/subcal-1.jpg", "referencias/subcal-2.jpg"], "what": "iPhone. Mes con un logo chico por día y un punto de color por ciclo. Al tocar un día, la lista de ese día sale debajo con «4 renovaciones · US$117.87». El día elegido lleva borde de color; el gasto del mes va arriba.", "take": "tocar un día filtra la lista de abajo, con el total del día en su cabecera (A)."}, {"app": "Chronicle – Bill Organizer", "url": "https://apps.apple.com/us/app/id572561420", "shots": ["referencias/chronicle-1.jpg", "referencias/chronicle-2.jpg"], "what": "iPhone y Mac. Mes compacto con puntos de color por día y, debajo, las facturas agrupadas en «Vence pronto» y «Vence después», cada grupo con su total («3 facturas · $228.57»).", "take": "el estado también como sección con nombre, no solo como color, y el total por grupo."}, {"app": "Rocket Money", "url": "https://apps.apple.com/us/app/id1130616675", "shots": ["referencias/rocket-money-1.jpg"], "what": "iPhone. La pestaña Recurrentes abre con una tarjeta «Próximos» que dice en una frase cuántos cargos vienen en 7 días y por cuánto, con la semana en una tira y la lista debajo.", "take": "el resumen del período en una frase o cápsula sobre el calendario (A y B)."}, {"app": "Subscription Manager: Subby", "url": "https://apps.apple.com/us/app/id6739703718", "shots": ["referencias/subby-1.jpg", "referencias/subby-2.jpg"], "what": "iPhone. No tiene calendario mensual: abre con un racimo de logos grandes y «6 por pagar · $142 este mes», y una fila de «lo próximo» con logos grandes.", "take": "logos grandes y redondos y el conteo del mes junto al monto (resumen de A)."}, {"app": "Calendario de iOS (vista mes)", "url": "https://support.apple.com/guide/iphone/change-how-you-view-events-iphfd1054569/ios", "urlLabel": "Ver en el soporte de Apple", "shots": [], "what": "Patrón del sistema. La vista mes del iPhone tiene tres densidades: Compacta (una marca que resume el día), Apilada (una barra por evento) y Detalles (el título de cada evento). Hoy va en un círculo de color sobre el número, y la lista del día se puede ver debajo del mes.", "take": "la idea de densidades: B es la «compacta», A la «apilada»; y hoy como número en círculo de acento."}];
+</script>
+<script>
+(function(){
+  const P = [
+    {d:1, n:"Alquiler", m:"A", c:"#2E7D74", a:1200, s:"paid"},
+    {d:3, n:"Gimnasio", m:"G", c:"#F26B1D", a:150, s:"paid"},
+    {d:3, n:"iCloud+", m:"i", c:"#3693F3", a:3.99, cur:"US$", s:"paid"},
+    {d:5, n:"Netflix", m:"N", c:"#E50914", a:45, s:"over"},
+    {d:10, n:"Internet", m:"W", c:"#6D28D9", a:119, s:"paid"},
+    {d:10, n:"Luz", m:"L", c:"#F5B700", a:86.4, s:"paid"},
+    {d:10, n:"Agua", m:"A", c:"#0EA5E9", a:40.5, s:"over"},
+    {d:14, n:"Spotify", m:"S", c:"#1DB954", a:18.9, s:"paid"},
+    {d:18, n:"Disney+", m:"D", c:"#113CCF", a:39.9, s:"pend"},
+    {d:18, n:"Seguro de salud", m:"R", c:"#DB2777", a:210, s:"pend"},
+    {d:20, n:"ChatGPT", m:"C", c:"#10A37F", a:20, cur:"US$", s:"pend"},
+    {d:24, n:"Tarjeta Visa", m:"V", c:"#1A1F71", a:640, s:"pend"},
+    {d:26, n:"Uber One", m:"U", c:"#F2F2F2", a:15.9, s:"pend"},
+    {d:28, n:"Prime Video", m:"P", c:"#00A8E1", a:25.9, s:"pend"},
+    {d:28, n:"Google Workspace", m:"G", c:"#FFFFFF", a:17.99, cur:"US$", s:"pend"},
+    {d:28, n:"Celular", m:"M", c:"#7C3AED", a:69.9, s:"pend"},
+    {d:28, n:"Préstamo", m:"B", c:"#0F766E", a:480, s:"pend"},
+    {d:28, n:"Colegio", m:"E", c:"#B45309", a:950, s:"pend"},
+    {d:30, n:"Sueldo", m:"$", c:"#00C2CB", a:6800, s:"pend", inc:true}
+  ];
+  const TODAY = 18, DAYS = 30, LEAD = 6; // noviembre de 2026 empieza en domingo; la semana empieza en lunes
+  const WEEK = ["L","M","M","J","V","S","D"];
+  const DOW = ["lunes","martes","miércoles","jueves","viernes","sábado","domingo"];
+  const order = {over:0,pend:1,paid:2};
+  const byDay = {};
+  P.forEach(p=>{(byDay[p.d] ||= []).push(p)});
+  Object.values(byDay).forEach(l=>l.sort((x,y)=>order[x.s]-order[y.s]));
+  const fmt = (v,cur)=> (cur||"S/")+" "+v.toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  function lum(hex){const n=parseInt(hex.slice(1),16);const r=n>>16,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)/255}
+  const ink = c => lum(c)>0.62 ? "#111" : "#fff";
+  function logo(p,size,dim){
+    return `<span class="logo ${dim!==false&&p.s==='paid'?'paid':''}" style="width:${size}px;height:${size}px;background:${p.c};color:${ink(p.c)};font-size:${Math.round(size*.5)}px" aria-hidden="true">${p.m}</span>`;
+  }
+  function dayState(list){
+    if(list.some(p=>p.s==='over')) return 'over';
+    if(list.every(p=>p.s==='paid')) return 'paid';
+    return 'pend';
+  }
+  const badge = s => s==='over' ? '<span class="badge over" aria-hidden="true">!</span>' : s==='paid' ? '<span class="badge paid" aria-hidden="true">✓</span>' : '';
+  const stateWord = {paid:"pagado",over:"vencido",pend:"pendiente"};
+  const dow = d => DOW[(LEAD+d-1)%7];
+  function label(d,list){
+    if(!list.length) return `${dow(d)} ${d}${d===TODAY?', hoy':''}, sin pagos`;
+    return `${dow(d)} ${d}${d===TODAY?', hoy':''}, ${list.length} ${list.length>1?'pagos':'pago'}: `+list.map(p=>`${p.n} ${stateWord[p.s]}`).join(", ");
+  }
+  function dayTotals(list){
+    const t={};list.filter(p=>!p.inc).forEach(p=>{const k=p.cur||"S/";t[k]=(t[k]||0)+p.a});
+    return Object.entries(t).map(([k,v])=>fmt(v,k)).join(" + ");
+  }
+  function dayList(d){
+    const list = byDay[d]||[];
+    const w = dow(d);
+    const tot = dayTotals(list);
+    const head = `<div class="dayh"><b>${w[0].toUpperCase()+w.slice(1)} ${d}${d===TODAY?' · hoy':''}</b><span>${list.length?list.length+(list.length>1?' pagos':' pago')+(tot?' · '+tot:''):''}</span></div>`;
+    if(!list.length) return head+`<div class="empty">No hay pagos este día.</div>`;
+    return head + list.map(p=>`<div class="row">${logo(p,34,false)}<div class="nm"><div>${p.n}</div><span class="chip ${p.s}">${p.s==='paid'?'✓ Pagado':p.s==='over'?'! Vencido':'Pendiente'}</span></div><span class="amt ${p.inc?'inc':''}">${p.inc?'+':'-'}${fmt(p.a,p.cur)}</span></div>`).join("");
+  }
+  function monthSum(){
+    let paid=0,pend=0,over=0;
+    P.filter(p=>!p.inc&&!p.cur).forEach(p=>{if(p.s==='paid')paid+=p.a;else if(p.s==='over')over+=p.a;else pend+=p.a});
+    return {paid,pend,over};
+  }
+  const shell = inner=>`<div class="screen"><div class="nav"><span style="color:var(--y-muted);font-weight:400">‹</span><span>Planificación</span><span class="avatar">J</span></div>${inner}</div>`;
+  const legend = `<div class="legend"><span><i class="i-paid">✓</i>Pagado</span><span><i class="i-over">!</i>Vencido</span><span><i class="i-pend"></i>Pendiente</span></div>`;
+  const weekHead = `<div class="wd" aria-hidden="true">${WEEK.map(w=>`<span>${w}</span>`).join("")}</div>`;
+  const monthHead = `<div class="month"><span class="arw" aria-hidden="true">‹</span><span class="mt">Noviembre ▾</span><span class="arw" aria-hidden="true">›</span></div>`;
+  function cells(fn){
+    let h=""; for(let i=0;i<LEAD;i++) h+=`<div class="cell blank" aria-hidden="true"></div>`;
+    for(let d=1;d<=DAYS;d++) h+=fn(d, byDay[d]||[]);
+    return h;
+  }
+  const st = {a:28,b:10,c:null};
+  const cls = (d,n,sel,extra)=>`cell daybtn ${n?'has':''} ${d===TODAY?'today':''} ${sel?'sel':''} ${extra||''}`;
+
+  function renderA(){
+    const s=monthSum();
+    const grid = cells((d,list)=>{
+      const n=list.length; let marks="";
+      if(n===1) marks = logo(list[0],26);
+      else if(n>1){
+        const shown = n<=4 ? list : list.slice(0,3);
+        marks = `<div class="mos">${shown.map(p=>logo(p,20)).join("")}${n>4?`<span class="more">+${n-3}</span>`:''}</div>`;
+      }
+      return `<button type="button" class="${cls(d,n,st.a===d)}" data-p="a" data-d="${d}" aria-label="${label(d,list)}" aria-pressed="${st.a===d}"><span class="num">${d}</span>${marks}${n?badge(dayState(list)):''}</button>`;
+    });
+    document.getElementById("phone-a").innerHTML = shell(`${monthHead}
+      <div class="sum"><span class="pill"><i class="i-paid">✓</i>${fmt(s.paid)}</span><span class="pill"><i class="i-pend"></i>${fmt(s.pend)}</span><span class="pill"><i class="i-over">!</i>${fmt(s.over)}</span></div>
+      ${weekHead}<div class="grid">${grid}</div>${legend}
+      <div>${st.a?dayList(st.a):''}</div>`);
+  }
+  function renderB(){
+    let h=""; const all=[];
+    for(let i=0;i<LEAD;i++) all.push(null);
+    for(let d=1;d<=DAYS;d++) all.push(d);
+    while(all.length%7) all.push(null);
+    for(let w=0;w<all.length/7;w++){
+      const week = all.slice(w*7,w*7+7);
+      week.forEach(d=>{
+        if(d===null){h+=`<div class="cell blank" aria-hidden="true"></div>`;return}
+        const list=byDay[d]||[]; const n=list.length; let marks="";
+        if(n){
+          const ghosts = Math.min(n-1,2);
+          marks = `<div class="stack">${ghosts>=2?'<span class="ghost" style="left:8px;top:6px"></span>':''}${ghosts>=1?'<span class="ghost" style="left:4px;top:3px"></span>':''}${logo(list[0],28)}</div>`;
+        }
+        h+=`<button type="button" class="${cls(d,n,st.b===d)}" data-p="b" data-d="${d}" aria-label="${label(d,list)}" aria-expanded="${st.b===d}"><span class="num">${d}</span>${marks}${n?badge(dayState(list)):''}</button>`;
+      });
+      if(st.b && week.includes(st.b)) h+=`<div class="drawer">${dayList(st.b)}</div>`;
+    }
+    const s=monthSum();
+    const n=P.filter(p=>!p.inc&&p.s!=='paid').length;
+    document.getElementById("phone-b").innerHTML = shell(`${monthHead}
+      <p class="sub">Por pagar ${fmt(s.pend+s.over)} · ${n} pagos</p>
+      ${weekHead}<div class="grid">${h}</div>${legend}`);
+  }
+  function renderC(){
+    const grid = cells((d,list)=>{
+      const n=list.length; let tiles="";
+      if(n){
+        const a=list[0], b=n===2?list[1]:null;
+        tiles = `<div class="tiles" aria-hidden="true"><div class="${a.s==='paid'?'paid':''}" style="background:${a.c};color:${ink(a.c)}">${n===1?a.m:''}</div>${b?`<div class="${b.s==='paid'?'paid':''}" style="background:${b.c};color:${ink(b.c)}"></div>`:''}${n>2?`<div style="background:#3A3A42;color:#fff;font-size:13px">+${n-1}</div>`:''}</div>`;
+      }
+      const ds = n?dayState(list):'';
+      return `<button type="button" class="${cls(d,n,st.c===d,'tile '+(ds==='over'?'over':''))}" data-p="c" data-d="${d}" aria-label="${label(d,list)}" aria-haspopup="dialog"><span class="num">${d}</span>${tiles}${n?badge(ds):''}</button>`;
+    });
+    const s=monthSum();
+    document.getElementById("phone-c").innerHTML = shell(`${monthHead}
+      ${weekHead}<div class="grid">${grid}</div>${legend}
+      <div class="tot"><span>Por pagar en noviembre</span><b>${fmt(s.pend+s.over)}</b></div>
+      ${st.c?`<div class="scrim" data-close="c"></div><div class="sheet" role="dialog" aria-label="Pagos del día"><div class="grab"></div>${dayList(st.c)}<button type="button" class="closebtn" data-close="c">Cerrar</button></div>`:''}`);
+  }
+  function renderAll(){renderA();renderB();renderC()}
+  document.addEventListener("click",e=>{
+    const c=e.target.closest("[data-close]"); if(c){st[c.dataset.close]=null;renderAll();return}
+    const b=e.target.closest(".daybtn"); if(!b) return;
+    const p=b.dataset.p, d=+b.dataset.d;
+    st[p] = (st[p]===d && p!=='a') ? null : d;
+    renderAll();
+    const again=document.querySelector(`.daybtn[data-p="${p}"][data-d="${d}"]`); if(again) again.focus({preventScroll:true});
+  });
+  function setAx(on){
+    document.body.classList.toggle("ax",on);
+    document.getElementById("btn-ax").setAttribute("aria-pressed",String(on));
+    document.getElementById("btn-normal").setAttribute("aria-pressed",String(!on));
+    try{localStorage.setItem("cal-ax",on?"1":"0")}catch(_){}
+  }
+  document.getElementById("btn-ax").onclick=()=>setAx(true);
+  document.getElementById("btn-normal").onclick=()=>setAx(false);
+  let startAx=false;
+  try{ startAx = location.hash==="#texto-grande" || localStorage.getItem("cal-ax")==="1" }catch(_){ startAx = location.hash==="#texto-grande" }
+  if(location.hash==="#texto-normal") startAx=false;
+  setAx(startAx);
+  const q=new URLSearchParams(location.search);
+  if(q.get("c")) st.c=+q.get("c");
+  renderAll();
+
+  document.getElementById("refs").innerHTML = (window.REFS||[]).map(r=>`<article class="ref"><h3>${r.app}</h3>${r.shots&&r.shots.length?`<div class="shots">${r.shots.map(s=>`<img src="${s}" alt="Captura de ${r.app}" loading="lazy">`).join("")}</div>`:''}<div class="what">${r.what}</div><div class="take"><b>Se toma:</b> ${r.take}</div><a href="${r.url}" rel="noopener" target="_blank">${r.urlLabel||'Ver en la App Store'}</a></article>`).join("");
+})();
+</script>

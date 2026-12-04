@@ -35,10 +35,14 @@ struct BackgroundTaskRegistrationOnceTests {
     @Test("La primera línea corta si ya se registró, y la segunda lo apunta, antes de cualquier register")
     func registerTasks_returnsEarlyAfterTheFirstCall() throws {
         let body = try Self.registerTasksBody()
+        // Merge de 2.2 en 2.3 (2026-11-09): las dos ramas arreglaron el mismo crash; se queda la forma de 2.3
+        // (`tasksRegistered` + registrador inyectable, que `BackgroundTaskRegistrationTests` prueba por comportamiento).
         #expect(body.count > 2)
-        #expect(body[0] == "guard !didRegisterTasks else { return }")
-        #expect(body[1] == "didRegisterTasks = true")
-        #expect(body[2].contains("BGTaskScheduler.shared.register("))
+        #expect(body[0] == "guard !tasksRegistered else {")
+        let mark = try #require(body.firstIndex(of: "tasksRegistered = true"))
+        let firstRegister = try #require(body.firstIndex { $0.hasPrefix("registrar(") })
+        #expect(mark < firstRegister)
+        #expect(body[..<mark].contains("return"))
     }
 
     @Test("Solo `registerTasks()` registra tareas, y el arranque la llama en un único sitio")

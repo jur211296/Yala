@@ -228,6 +228,8 @@ struct FullModeActivationView: View {
                 onStartFresh: { go(to: .restoreDiscardGate) },
                 onOpenSettings: { openSettings() },
                 onBack: { backFromRestore() })
+            // Card ij0i: lo mismo que el Restaurar del Welcome (`ContentView.welcomeRestoreCover`).
+            .onAppear { PreferenceSyncService.shared.releaseSignOutPreferenceHoldForRestore() }
         case .reinstallNotice:
             FullModeActivationFinaleView(
                 finale: .reinstallRequired,
@@ -246,18 +248,23 @@ struct FullModeActivationView: View {
         }
     }
 
-    /// El onboarding de la activación. **No se monta hasta que hay prefill** (review adversarial): el `init` de
-    /// `OnboardingView` fija su primer paso con el prefill que recibe, y el de Grupos se construye en el
-    /// `.onAppear` de la raíz. Tras un relanzamiento esta es la PRIMERA pantalla, así que sin esperar al
-    /// prefill arrancaba en «Nombre» —que el plan de pasos salta— y perdía la divisa del grupo.
+    /// El onboarding de la activación: desde el 30-nov-2026, la conversación de la bienvenida 2.3. **No se monta hasta
+    /// que hay prefill** (review adversarial): el de Grupos se construye en el `.onAppear` de la raíz, y tras un
+    /// relanzamiento esta es la PRIMERA pantalla. Con el onboarding de pasos eso lo hacía arrancar en el paso
+    /// equivocado; con la conversación, el nombre de Grupos que propone (sin el del proveedor) saldría vacío.
     @ViewBuilder
     private func onboarding(_ source: FullModeActivationFlowLogic.OnboardingSource) -> some View {
         if let prefill = prefill(for: source) {
-            OnboardingView(
-                prefilledData: prefill,
-                backgroundStyle: .themedPanel,
-                mode: .fullActivation,
+            // Bienvenida 2.3 (Y23-04): la conversación de tres preguntas, la misma del alta. Su guardado lo corre el
+            // plan (`beforeCommit`), así que la promoción a la nube sigue yendo antes de escribir nada personal.
+            WelcomeConversationView(
+                providerName: FullModeActivationFlowLogic.proposedName(
+                    source: source,
+                    providerName: CloudAuthService.shared.capturedFullName(),
+                    groupsName: prefill.userName),
+                livesInYalaAccount: FullModeActivationFlowLogic.livesInYalaAccount(source),
                 onCancel: { cancelActivation() },
+                registrationMode: .fullActivation,
                 beforeCommit: { commit in onboardingFinished(source: source, commit: commit) },
                 onComplete: {
                     // Vacío a propósito: el cierre lo conduce el plan (`run`), y `commit()` acaba llamando aquí a
@@ -459,8 +466,11 @@ struct FullModeActivationView: View {
             case .completeActivation:
                 completeFullActivation()
             case .convergeGroupsBridge:
+                // Por la puerta del arranque y no por una espera propia: la que había esperaba al import de iCloud, que en
+                // la activación en la nube no llega nunca, y la convergencia se quedaba para el arranque siguiente. Esta
+                // espera lo que manda en cada modo (el motor o el import) y avisa a las pantallas al terminar.
                 let context = modelContext
-                Task { @MainActor in await GroupsBridgeRestoreConvergence.runAfterActivation(context: context) }
+                Task { @MainActor in await AppBootstrapper.shared.convergeGroupsBridgeInSession(context: context) }
             }
         }
         if promotion != nil {
@@ -639,16 +649,35 @@ struct FullModeActivationView: View {
         // Y se paga en cuanto la puerta se abre, que es ahora. Sin deuda apuntada no hace nada; el arranque la paga
         // si este proceso muere antes.
         PrivateBirthKeyValueHandover.consumeIfArmed()
+        // Card ij0i: nació la sesión privada y lo suyo ya está en el KV: la retención de un cierre anterior se suelta.
+        SignOutPreferenceHold.release()
         // La reanudación, fuera — DESPUÉS de la marca, a propósito: un kill entre las dos escrituras deja
         // la marca puesta, y el arranque retira la reanudación sola (`resolveAtBoot`, fuera de solo-grupos).
         // Al revés dejaría a quien ya guardó su onboarding en solo-grupos y sin nada que retome la activación.
         FullModeActivationResumeStore.clear()
 
-        UserDefaults.standard.set(
-            TabBarConfiguration.default.toJSON(),
-            forKey: TabBarConfiguration.storageKey
-        )
+        // **La llegada con el mazo de Primeros pasos (Y23-05).** La conversación no crea cuenta: la primera es el paso 1
+        // del mazo, y el mazo solo sale en una instalación marcada como nueva de 2.3 — que un teléfono de solo Grupos no
+        // tiene, porque nunca pasó por el alta. Antes de elegir el Panel, que decide al aparecer si lo enseña.
+        if FullModeActivationFlowLogic.opensPrimerosPasos(pendingSource) {
+            SetupChecklistManager.shared.markAsNewInstall()
+            TabBarDefaultsMigration.markStartedWithWelcome23()
+        }
+
         navigation.selectMainTab(.panel)
+        // **La barra por defecto se guarda DESPUÉS de que la barra viva haya pasado a la de Yala completo** (medido el
+        // 30-nov-2026, simulador iOS 27.2, `ActivarParteConversacionUITests`). Con otra barra guardada —la de antes de
+        // 2.3 que un teléfono con Yala de antes tiene fijada—, escribirla en la misma vuelta que el eje rehace la
+        // `TabView` (`.id(tabConfig.activeTabs)`) a la vez que la shell pasa de solo Grupos a completa, y UIKit cierra la
+        // app (`-[_UITabModel _setSelectedItem:…]`). Con la barra nueva ya guardada no pasaba. Separados, cada cambio es
+        // uno de los que la barra ya aguanta: la shell en sitio y la configuración por identidad nueva.
+        Task { @MainActor in
+            await FullModeActivationTabBarReset.afterShellSettles()
+            UserDefaults.standard.set(
+                TabBarConfiguration.default.toJSON(),
+                forKey: TabBarConfiguration.storageKey
+            )
+        }
 
         onComplete()
     }

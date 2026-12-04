@@ -21,6 +21,8 @@ struct AccountsSettingsListView: View {
 
     @State private var viewModel = AccountsSettingsListViewModel()
     @State private var showUpgradeSheet = false
+    /// Lo respondido en el asistente de «Nueva cuenta»: vive aquí, en quien presenta la hoja (`swiftui-ds.md`).
+    @State private var newAccountWizard = AsistenteCuentaEstado()
     /// Alto de cada fila de la lista (el `List` no se desplaza: su alto lo calcula la pantalla). Escala con el tamaño del
     /// texto: fijo, la línea anidada de una tarjeta quedaba fuera con texto grande. A tamaño normal, los 80 y 48 de
     /// siempre.
@@ -99,7 +101,7 @@ struct AccountsSettingsListView: View {
 
                     YalaToolbarButton(systemName: "plus", label: L10n.Action.add) {
                         if FeatureGateService.shared.canCreate(.accounts, currentCount: activeAccountsCount) {
-                            viewModel.isPresentingCreateAccount = true
+                            presentNewAccount()
                         } else {
                             showUpgradeSheet = true
                         }
@@ -108,10 +110,14 @@ struct AccountsSettingsListView: View {
                 }
             }
         }
+        // Crear abre el asistente por pasos, que lleva dentro «Usar formulario» (encargo del 18-nov); editar, el formulario.
         .sheet(isPresented: $viewModel.isPresentingCreateAccount, onDismiss: {
+            newAccountWizard.terminar()
             viewModel.loadData()
         }) {
-            AccountFormView(existingNames: viewModel.existingNames)
+            NuevaCuentaHoja(estado: newAccountWizard, nombresExistentes: viewModel.existingNames) {
+                viewModel.isPresentingCreateAccount = false
+            }
         }
         .sheet(item: $viewModel.accountToEdit, onDismiss: {
             viewModel.loadData()
@@ -123,10 +129,11 @@ struct AccountsSettingsListView: View {
         }
         // Si compra Pro ahí, al cerrarse se abre la cuenta nueva que se quería crear (UX 2.2 · L17-9).
         .proUpgradeSheet(isPresented: $showUpgradeSheet, feature: .accounts, context: .limitReached) {
-            viewModel.isPresentingCreateAccount = true
+            presentNewAccount()
         }
         .onAppear {
             LoadTimeMarks.begin(.settingsAccounts)
+            MetricsService.used(.cuentas)
             viewModel.setContext(modelContext)
             viewModel.accountsSortOrderNames = appPreferences.accountsSortOrderNames
             LoadTimeMarks.ready(.settingsAccounts)
@@ -241,7 +248,7 @@ struct AccountsSettingsListView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollDisabled(true)
-            .frame(height: cards.reduce(0) { $0 + rowHeight + CGFloat($1.lines.count) * lineRowHeight })
+            .contentSizedListHeight(estimated: cards.reduce(0) { $0 + rowHeight + CGFloat($1.lines.count) * lineRowHeight })
             .solidCard()
             .environment(\.editMode, .constant(viewModel.isEditMode ? .active : .inactive))
         }
@@ -266,7 +273,7 @@ struct AccountsSettingsListView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: line))
+                    Text(viewModel.formattedBalance(for: line, displayFormat: appPreferences.currencyDisplayFormat))
                         .font(DS.Typography.subheadlineEmphasized)
                         .lineLimit(1)
                         .fixedSize(horizontal: true, vertical: false)
@@ -307,18 +314,21 @@ struct AccountsSettingsListView: View {
                 )
 
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                // Con texto de accesibilidad, hasta dos líneas: a AX5 en el SE «Cuenta Principal» se quedaba en
+                // «Cuenta P…» y «Cuenta corriente» en «Cuenta cor…» (arreglos del 29-nov-2026). A esos tamaños la
+                // fila ya va apilada y crece con su contenido.
                 Text(primaryText)
                     .font(DS.Typography.headline)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(isAccessibilityText ? 2 : 1)
 
-                // Una línea, como el nombre y la moneda: la lista tiene alto fijo por fila (80) y, al
-                // reordenar, el asa estrecha la fila y «Cuenta corriente» partía en dos, empujando la
-                // moneda fuera de la celda (auditoría UX 2.2, lote 7, B8).
+                // Una línea a tamaño normal, como el nombre y la moneda: la lista tiene alto fijo por fila (80) y,
+                // al reordenar, el asa estrecha la fila y «Cuenta corriente» partía en dos, empujando la moneda
+                // fuera de la celda (auditoría UX 2.2, lote 7, B8).
                 Text(accountTypeText(for: account))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(1)
+                    .lineLimit(isAccessibilityText ? 2 : 1)
 
                 Text(currencyInfoData.name.capitalized)
                     .font(DS.Typography.subheadline)
@@ -329,7 +339,7 @@ struct AccountsSettingsListView: View {
         } trailing: {
             HStack(spacing: DS.Spacing.xs) {
                 if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: account))
+                    Text(viewModel.formattedBalance(for: account, displayFormat: appPreferences.currencyDisplayFormat))
                         .font(DS.Typography.headline)
                         .lineLimit(1)
                         .fixedSize(horizontal: !isAccessibilityText, vertical: false)
@@ -404,7 +414,7 @@ struct AccountsSettingsListView: View {
 
             HStack(spacing: DS.Spacing.xs) {
                 if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: account))
+                    Text(viewModel.formattedBalance(for: account, displayFormat: appPreferences.currencyDisplayFormat))
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
                 }
@@ -429,5 +439,14 @@ struct AccountsSettingsListView: View {
         } else {
             baseRow.accessibilityElement(children: .combine)
         }
+    }
+
+    /// «Nueva cuenta»: el asistente empieza de cero, con la moneda principal y los nombres que ya existen.
+    private func presentNewAccount() {
+        newAccountWizard.empezar(
+            monedaPrincipal: appPreferences.defaultCurrencyCode.rawValue,
+            nombresExistentes: viewModel.existingNames
+        )
+        viewModel.isPresentingCreateAccount = true
     }
 }

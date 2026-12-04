@@ -67,8 +67,13 @@ struct ApplePayDraftService {
         }
 
         var createdDrafts: [InboxDraft] = []
+        // Los que se quedan sin cuenta o sin categoría: con Pro, la IA propone después de guardar (2.3).
+        var aiPending: [ApplePayIASugerencia.Pendiente] = []
+        var arrivals: [InboxArrivalJoin.Arrival] = []
         var materializedKeys: [String] = []
         var droppedKeys: [String] = []
+        // Avisos que se limpian solos (2.3): de qué pago encolado sale cada borrador.
+        var linked: [(reference: String, key: String)] = []
 
         for (key, payload) in pending {
             // Descartar montos no parseables o cero (un pago real nunca es 0; ej. auth/hold).
@@ -92,8 +97,17 @@ struct ApplePayDraftService {
                 in: realAccounts
             )
 
-            // Cuenta por divisa (único match entre cuentas reales; nil si 0 ó 2+ → user elige). La de la tarjeta, si la hay.
-            let matchedAccount = Self.matchedAccount(currency: currency, cardAccount: cardAccount, in: realAccounts)
+            // La tarjeta de Wallet, si el atajo la pasa: la escalera común (últimos 4, nombre, palabras, clase) la cruza con
+            // las cuentas, sin conexión. Si no decide, la regla de siempre: cuenta por divisa (único match entre cuentas
+            // reales; nil si 0 ó 2+ → user elige) o la de la tarjeta de la última cuenta usada.
+            let matchedAccount = Self.accountFromCard(
+                payload.card, merchant: payload.merchant, currency: currency, in: realAccounts)
+                ?? Self.matchedAccount(currency: currency, cardAccount: cardAccount, in: realAccounts)
+            // Notificación sin duplicar (2.3): la tarjeta que decide sola la cuenta queda recordada para el aviso del atajo.
+            if let card = payload.card, !card.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               let byCard = Self.accountFromCard(card, currency: currency, in: realAccounts) {
+                TarjetasConocidas.apuntar(tarjeta: card, cuenta: byCard.shortcutID)
+            }
 
             // Subcategoría por merchant (MerchantMemory) — preserva el routing de confianza del
             // intent viejo (autoAssign → 0.95, suggest → 0.8).
@@ -139,6 +153,14 @@ struct ApplePayDraftService {
             )
             context.insert(draft)
             createdDrafts.append(draft)
+            if matchedAccount == nil || matchedSubcategory == nil, !merchant.isEmpty {
+                aiPending.append(ApplePayIASugerencia.Pendiente(
+                    draft: draft, tarjeta: payload.card, comercio: merchant, importe: payload.rawAmount))
+            }
+            // La moneda que dijo el pago; con un `$` o `kr` sueltos, la de la cuenta que se le puso.
+            arrivals.append(InboxArrivalJoin.Arrival(
+                draft: draft, currencyCode: parsed.ambiguousSymbol == nil ? parsed.currency : nil, last4: payload.card))
+            linked.append((NotificacionesQueSeLimpian.referenciaApplePay(payload.id), ClaveBorrador.de(draft.createdAt)))
             materializedKeys.append(key)
         }
 
@@ -149,6 +171,10 @@ struct ApplePayDraftService {
 
         guard !createdDrafts.isEmpty else { return 0 }
 
+        // Bandeja sin duplicados (lote 2): el mismo consumo que ya llegó por el aviso o el correo del banco se une al
+        // pendiente que lo tiene, en este mismo guardado (`InboxArrivalJoin`).
+        let joined = InboxArrivalJoin.joinBeforeSave(arrivals, context: context)
+
         do {
             SaveBreadcrumb.willSave("ApplePayDraftService.processPending")
             try context.save()
@@ -158,14 +184,24 @@ struct ApplePayDraftService {
             print("ApplePayDraftService: Error saving drafts: \(error)")
             #endif
             // Save falló: revertir SOLO nuestros inserts (sin rollback global, que borraría otros
-            // cambios pendientes) y NO borrar las keys → se reintentan. Sin pérdida ni duplicado.
-            createdDrafts.forEach { context.delete($0) }
+            // cambios pendientes) y lo que la unión cambió en los pendientes, y NO borrar las keys → se reintentan.
+            // Sin pérdida ni duplicado.
+            createdDrafts.filter { !joined.isAbsorbed($0) }.forEach { context.delete($0) }
+            InboxArrivalJoin.revert(joined)
             return 0
         }
 
         // Save OK → borrar las keys materializadas. Residual documentado: un crash entre este save
         // y el remove reprocesaría los pagos → borrador duplicado (recuperable), nunca pérdida.
         ApplePayPendingStore.remove(keys: materializedKeys, defaults: pendingStoreDefaults)
+        // El borrador absorbido por la Bandeja ya no existe (su clave se tomó antes de unir): la limpieza lo ve resuelto y
+        // retira el aviso «por revisar» del atajo, porque el gasto ya está en el pendiente que lo sostiene.
+        for link in linked {
+            VinculosDeAvisos.apuntar(referencia: link.reference, claves: [link.key])
+        }
+        // Con Pro, lo que faltó lo propone la IA (2.3, aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya
+        // no es un borrador propio: se salta.
+        ApplePayIASugerencia.lanzar(aiPending.filter { !joined.isAbsorbed($0.draft) }, context: context)
         return createdDrafts.count
     }
 
@@ -195,6 +231,20 @@ struct ApplePayDraftService {
     /// aprueba). Mientras no tenga cuenta, la Bandeja lo enseña en la moneda por defecto.
     static func matchedAccount(currency: String?, cardAccount: Account?, in accounts: [Account]) -> Account? {
         cardAccount ?? currency.flatMap { DraftBuilder.findAccount(byCurrency: $0, in: accounts) }
+    }
+
+    /// La cuenta que dice la tarjeta de Wallet o una regla de captura (`CuentaSolaAlLeer`), o `nil` si no deciden. Las
+    /// reglas miran la tarjeta como «Paga con Apple Pay» y el comercio (parte 2).
+    static func accountFromCard(
+        _ card: String?, merchant: String? = nil, currency: String?, in accounts: [Account]
+    ) -> Account? {
+        let trimmed = card?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let merchantText = merchant?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        guard !trimmed.isEmpty || !merchantText.isEmpty else { return nil }
+        let choice = DraftBuilder.chooseAccount(
+            mention: trimmed.isEmpty ? nil : trimmed, last4: nil, merchant: merchantText.isEmpty ? nil : merchantText,
+            applePayCard: trimmed.isEmpty ? nil : trimmed, currency: currency, in: accounts)
+        return choice.resultado.cuentaPuesta == nil ? nil : choice.account
     }
 
     /// La pista que lee la notificación del atajo (`ApplePayCurrencyHint`, L15-8): la moneda en que la Bandeja va a

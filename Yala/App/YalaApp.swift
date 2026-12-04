@@ -145,6 +145,10 @@ struct YalaApp: App {
             // El pliegue del iPhone Duo abierto, para las rejillas en dos columnas (`readsVerticalFold(_:)`).
             .publishesVerticalFold()
             .preferredColorScheme(themeManager.userChoice == .system ? nil : themeManager.resolved.baseColorScheme)
+            // Y en la ventana y lo presentado: sin esto, una hoja abierta (Ajustes › Temas) se quedaba con el modo de antes.
+            .appliesThemeStyleToWindow(
+                ThemeWindowStyleLogic.style(for: themeManager.userChoice, resolved: themeManager.resolved)
+            )
             .tint(themeManager.resolved.accent)
             .environment(\.yalaTheme, themeManager.resolved)
             .saturation(themeManager.resolved.mapsColorsToGrayscale ? 0 : 1)
@@ -218,6 +222,10 @@ struct YalaApp: App {
             // está entre dos stores. El ciclo normal vuelve con el remonte.
             if let container = sharedModelContainer {
                 bootstrapper.handleBecameActive(context: container.mainContext)
+                // Avisos que se limpian solos (2.3): fuera las generales entregadas y los avisos de borradores que ya se
+                // resolvieron (aquí, en otro dispositivo o en el widget); y el resumen de la Bandeja al día para la
+                // extensión de notificaciones. Lee solo los pendientes de la Bandeja: no recarga ninguna pantalla.
+                AvisosDeBandeja.shared.alAbrir()
             }
         } else if newPhase == .background {
             // Decisión owner UX 2026-07-14: con un relaunch terminal pendiente (sign-out
@@ -248,6 +256,9 @@ struct YalaApp: App {
             // Drop transient router intents. Persistence-backed intents
             // re-emit on next .active via handleBecameActive().
             AppRouter.shared.resetTransients()
+            // La foto de los widgets se pide con espera (`WidgetDataCache.updateCache`): iOS puede suspender la app antes
+            // de que venza, y el widget se quedaría sin el último cambio hasta volver a abrir Yala.
+            WidgetDataCache.flushPendingUpdate()
             #if DEBUG
             if UITestHooks.isActive {
                 bootstrapper.uitestWentToBackground = true

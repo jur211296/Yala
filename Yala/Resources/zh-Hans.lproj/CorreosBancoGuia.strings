@@ -1,0 +1,38 @@
+/*
+  CorreosBancoGuia.strings
+  Yala
+
+  Guía de «Correo del banco» para quien nunca configuró un reenvío (23-nov-2026): cada paso dice dónde entrar, qué
+  tocar y qué se va a ver. Más el «Volver a este paso» de `YalaStepGuide`. Tabla propia, leída con el idioma de la app
+  (`L10n.CorreosBancoGuia`). Los nombres de los botones de Gmail, Outlook e iCloud son los de ESA app en este idioma.
+*/
+
+"correosGuia.guideLine" = "只需设置一次，在 Safari 中完成：你的邮件 App 没有这个选项。几分钟就好。";
+"correosGuia.findBank" = "开始前，先找到银行的地址：打开一封银行发来的通知，看“发件人”是谁（例如 notice@yourbank.cn）。";
+
+"correosGuia.copy.title" = "复制你的 Yala 地址";
+"correosGuia.copy.detail" = "轻点“复制地址”。屏幕上不会有变化：地址已经保存好，可以粘贴到你的邮箱里。如果找不到了，上方你的地址旁边还有一个复制按钮。";
+
+"correosGuia.gmail.add.title" = "在 Gmail 中添加你的 Yala 地址";
+"correosGuia.gmail.add.detail" = "1. 仅第一次，在 Safari 中：打开 mail.google.com，点击地址栏的菜单按钮（☰），滑到「网站设置…」并打开「使用桌面版网站」。否则 Gmail 会打开手机版，无法设置转发。\n2. 在下方输入你的 Gmail 地址并点击「打开 Gmail」。会打开「Forwarding and POP/IMAP」（中文为「转发和 POP/IMAP」）标签页。如果 Google 要求登录或验证身份，请使用同一个账户。\n3. 点击「Add a forwarding address」，粘贴你的 Yala 地址并点击「Next」。\n4. 在打开的窗口中点击「Proceed」，然后点击「OK」。\n如果没有进入该标签页：点击右上角的齿轮 ⚙、「See all settings」和「Forwarding and POP/IMAP」标签页。\n如果 Google 打开了另一个账户或要求验证另一个账户：回到 Yala，检查下方的 Gmail 地址，再点一次「打开 Gmail」。\n保持选中「Disable forwarding」：「Forward a copy of incoming mail」会转发你的所有邮件。银行的邮件由第 4 步的过滤器单独转发。";
+"correosGuia.gmail.confirm.title" = "在 Gmail 中确认你的 Yala 地址";
+"correosGuia.gmail.confirm.waiting" = "Gmail 会向你的 Yala 地址发送确认链接，Yala 每隔几秒查找一次。收到后点击「在 Google 上确认」。\n如果 Gmail 显示「Invalid forwarding address. You already have all incoming mail forwarding to this address」，说明你的地址已经确认过，不会再收到新链接：在「Forwarding」中选择「Disable forwarding」，点击「Save Changes」，然后点击「已在 Gmail 中确认」。\n如果 2 分钟内没有收到：在 Gmail 中你的 Yala 地址旁点击「Remove address」，按第 2 步重新添加，然后点击「立即查找」。";
+"correosGuia.gmail.confirm.code" = "你的 Gmail 验证码是 %@。\n1. 轻点“复制验证码”。\n2. 回到 Gmail 的同一个转发页面。\n3. 把验证码粘贴到确认框里，然后轻点“验证”。如果看不到确认框，请刷新页面。";
+"correosGuia.gmail.confirm.link" = "Gmail 的确认链接已到达。\n1. 轻点“在 Google 上确认”。会打开一个 Google 页面；如果要求确认，轻点“确认”。\n2. 回到 Yala 继续下一步。";
+"correosGuia.gmail.filter.title" = "为银行通知创建过滤器";
+"correosGuia.gmail.filter.detail" = "1. 在 Safari 的 Gmail 中，点击搜索框右侧的选项按钮（「Show search options」）。\n2. 在「From」中输入银行的地址，点击「Create filter」。\n3. 勾选「Forward it to」并选择你的 Yala 地址。\n4. 点击「Create filter」。\n如果银行从多个地址发信，请对每个地址重复这些步骤。";
+
+"correosGuia.rule.title" = "为银行通知创建规则";
+"correosGuia.outlook.rule.detail" = "1. 轻点“打开 Outlook”。Outlook 会在 Safari 中打开规则设置。如有提示，请登录。\n2. 轻点“添加新规则”，并给它起个名字，例如“Yala”。\n3. 条件选择“发件人”，输入银行的地址。\n4. 操作选择“转发到”，粘贴你的 Yala 地址。\n5. 轻点“保存”。";
+"correosGuia.icloud.rule.detail" = "1. 轻点“打开 iCloud Mail”。iCloud.com 会在 Safari 中打开。如有提示，请用你的 Apple 账户登录。\n2. 轻点设置按钮（齿轮），选择“规则”。\n3. 轻点“添加规则”。\n4. 在“如果邮件”中选择“发件人是”，输入银行的地址。\n5. 在“则”中选择“转发到”，粘贴你的 Yala 地址。\n6. 轻点“完成”。";
+
+"correosGuia.wait.title" = "完成：等待下一条通知";
+"correosGuia.wait.detail" = "你不需要再做什么。银行发来下一条通知时，这笔交易会进入你的收件箱，等你确认。如果过了一天还没收到，请检查过滤器或规则使用的地址是否与银行的发件地址相同。";
+
+"correosGuia.stepGuide.reopen" = "回到这一步";
+"correosGuia.stepGuide.reopenHint" = "重新打开这一步，可以重做或补完没做完的部分。";
+"correosGuia.gmail.account.label" = "你的 Gmail 地址";
+"correosGuia.gmail.account.placeholder" = "name@gmail.com";
+"correosGuia.gmail.account.hint" = "如果 Safari 中有多个 Google 账户，请输入接收银行通知的那个：Yala 会直接在该账户中打开 Gmail。";
+"correosGuia.gmail.confirm.alreadyDone" = "已在 Gmail 中确认";
+"correosGuia.gmail.confirm.working" = "转发的邮件已经到达你的 Yala 地址：转发已确认。继续设置过滤器。";

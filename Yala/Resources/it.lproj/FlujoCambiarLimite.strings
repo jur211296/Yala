@@ -1,0 +1,20 @@
+/*
+  FlujoCambiarLimite.strings
+  Yala
+
+  El alcance de «Monto fijo» en «Cálculo del monto» del flujo de caja (qué meses cambian) y su guardado. Nació con la
+  hoja «Cambiar límite» (S4 del replanteo, 18-nov-2026), retirada el 19-nov-2026: quedan solo las claves que «Cálculo del
+  monto» usa. Tabla propia, leída con el idioma de la app (`L10n.FlujoCambiarLimite`).
+*/
+
+"flujoCambiarLimite.scope.only" = "Solo %@";
+"flujoCambiarLimite.scope.from" = "Da %@ in poi";
+"flujoCambiarLimite.scope.all" = "Tutti i mesi";
+"flujoCambiarLimite.invalid" = "Scrivi un importo di 0 o più.";
+"flujoCambiarLimite.save" = "Salva";
+
+/* Monto fijo en otra moneda (encargo del 2026-11-20) */
+"flujoCambiarLimite.currency.a11y" = "Valuta dell'importo: %@. Tocca per cambiarla";
+"flujoCambiarLimite.foreign.converted" = "%1$@ a %2$@, al tasso di cambio medio del mese (%3$@). Ogni mese si converte con la sua media.";
+"flujoCambiarLimite.foreign.converted.estimated" = "%1$@ a %2$@, all'ultimo tasso di cambio noto (%3$@). Ogni mese si converte con la sua media.";
+"flujoCambiarLimite.foreign.allMonths" = "In un'altra valuta, l'importo vale per tutti i mesi.";

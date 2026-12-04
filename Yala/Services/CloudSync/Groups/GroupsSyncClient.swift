@@ -46,8 +46,14 @@ final class GroupsSyncClient {
     // `GET /groups/pull` pasan por `requireUserAndAttest` (`gateway/src/groups/routes.ts:67-73`), que bajo
     // `ENFORCE = "enforce"` responde `yala_attest_required` sin el header. Cablearlo aquí cablea TAMBIÉN el
     // `GroupsMerkleClient` de `GET /groups/merkle`: el init lo construye reenviando ESTE provider (:234).
+    //
+    // `outboxMirror` también va EXPLÍCITO aquí, y es el único sitio que lo pasa real: el default del init es `nil`
+    // para que los tests no escriban en el espejo del App Group del simulador (ticket
+    // `unit-tests-write-group-amounts-into-the-real-app-group-mirror`). Sin esta línea, producción se quedaría sin
+    // espejo y `rehydrateOutboxFromMirror` no tendría de dónde recuperar el outbox tras un kill.
     static let shared = GroupsSyncClient(
         attestProvider: AttestSessionProvider.live,
+        outboxMirror: GroupsOutboxMirror(),
         deviceTokenProvider: { PushTokenRegistrar.shared.storedToken })
 
     // MARK: Constantes
@@ -352,6 +358,10 @@ final class GroupsSyncClient {
 
     // MARK: Init
 
+    /// El default `nil` de `outboxMirror` es **SOLO PARA TESTS**, como el de `attestProvider`: el espejo real vive en
+    /// el App Group y lo comparten todos los tests del proceso. Producción lo pasa en el `.shared`, su única
+    /// construcción; lo fija `GroupsOutboxMirrorDefaultTests`.
+    ///
     /// El default `{ nil }` de `attestProvider` es **SOLO PARA TESTS**: `POST /groups/push` y
     /// `GET /groups/pull` pasan por `requireUserAndAttest` (`gateway/src/groups/routes.ts:67-73`).
     /// Producción DEBE pasar `AttestSessionProvider.live` — y lo hace en un único sitio, el `.shared` de
@@ -368,7 +378,7 @@ final class GroupsSyncClient {
         now: @escaping () -> Date = { .now },
         nodeID: NodeID = NodeID.generate(),
         merkleClient: GroupsMerkleClient? = nil,
-        outboxMirror: GroupsOutboxMirror? = GroupsOutboxMirror(),
+        outboxMirror: GroupsOutboxMirror? = nil,
         deviceTokenProvider: @escaping @MainActor () -> String? = { nil },
         forceRefreshTokenProvider: @escaping @MainActor () async -> String? =
             { await CloudAuthService.shared.forceRefreshAccessToken() },
@@ -402,23 +412,25 @@ final class GroupsSyncClient {
     // MARK: - Arranque (DARK)
 
     /// Arranca el LOOP de cadencia del canal de Grupos SOLO si `groupsBackendEnabled && hasSession`
-    /// (SESIÓN VIVA, no storageMode — la persona solo-grupos). Con el flag `false` (SIEMPRE esta fase) es
-    /// un NO-OP TOTAL: retorna ANTES de tocar la red o crear modelos. Call-sites DARK en `AppBootstrapper`
+    /// (SESIÓN VIVA, no storageMode — la persona solo-grupos). Con el flag `false` (hoy solo con el kill-switch
+    /// remoto: el default compilado es ON desde D-R1 paso 2) es un NO-OP TOTAL: retorna ANTES de tocar la red o crear
+    /// modelos. Call-sites DARK en `AppBootstrapper`
     /// (cold boot `trigger: nil`; foreground resume `trigger: "foreground"`) y en el modifier de invite
     /// backend (post-sign-in `trigger: "post-sign-in"`). Single-instance (no re-arranca si el loop vive).
     ///
     /// **La decisión de (re)arranque del loop propio vive en `GroupsLoopRestartLogic.shouldStart`** (pura,
-    /// testeada) — SSOT de flag/sesión/single-instance/D8, para no partir la verdad entre guards
+    /// testeada) — SSOT de flag/sesión/single-instance, para no partir la verdad entre guards
     /// dispersos. `trigger` NO-nil emite `groupsLoopRestarted` SOLO si el loop se crea de verdad — y, si ya
     /// vivía, `groupsLoopWoken`, porque desde el 2026-09-16 ese caso **no es un no-op**: despierta el loop que
     /// duerme su backoff (`wakeLoopIfSleeping`, ticket `groups-loop-in-backoff-ignores-the-return-to-foreground`).
     ///
-    /// **D8 (H-2026-07-18-4): AHORA es SEGURO llamarlo MID-SESSION** (foreground / post-sign-in), a
-    /// diferencia de antes (que exigía SOLO cold boot): `shouldStart` incorpora el guard de mount-mismatch
-    /// (`secondaryActive && !secondaryMounted`, idéntico a `CloudSyncRuntime.canRunDomain`) — en la ventana
-    /// de entrada de la sesión secundaria (store del DUEÑO montado + descriptor secundario ya persistido)
-    /// bloquea ANTES del rehydrate, así ni el rehydrate ni el loop drenan la History del dueño a la cuenta
-    /// entrante. El re-arranque en foreground/post-sign-in resucita un loop que murió en silencio (401
+    /// **Es SEGURO llamarlo MID-SESSION** (foreground / post-sign-in, H-2026-07-18-4), y el motivo cambió el
+    /// 2026-09-13. Hasta entonces lo hacía seguro el guard «D8» de mount-mismatch (`secondaryActive &&
+    /// !secondaryMounted`), que bloqueaba en la ventana de entrada de la sesión de visita; ese guard salió de
+    /// `shouldStart` con la sesión de visita (783a4ec9b), y la ventana con él: hay UN solo store personal montado por
+    /// proceso. Que este teléfono no suba cambios de otra persona lo sostiene el dueño por fila del outbox
+    /// (`GroupSyncOutbox.ownerUserID`): la subida solo manda las filas de la sesión. Medido leyendo el código el
+    /// 2026-11-06 (card 0wur), no en un aparato. El re-arranque en foreground/post-sign-in resucita un loop que murió en silencio (401
     /// transitorio en la ventana de expiry → `sessionExpired` → `break loop`; el retry-once del 401 de
     /// abajo cubre el caso común, este re-arranque es la red del residual).
     ///
@@ -433,6 +445,22 @@ final class GroupsSyncClient {
     /// en caliente. El rehydrate del espejo (B2) corre en AMBOS modos (es red de boot, no de loop).
     func startIfEligible(context: ModelContext, trigger: String? = nil) {
         guard CloudSyncFlags.groupsBackendEnabled, sessionCheck() else { return }
+        // Un alta de cuenta COMPLETA por enlace en curso: el canal espera al adopt, o los grupos que bajara contarían en el
+        // guard cross-cuenta del Welcome (ticket `complete-account-invite-adopt-can-pull-groups-before-the-guard`).
+        guard !completeAccountAdoptPending(currentUserIDProvider()) else {
+            GroupsSyncBreadcrumb.groupsLoopStopped(reason: "complete-account-adopt-pending")
+            return
+        }
+        // Una entrada a una cuenta desde el Welcome: el canal espera a que el adopt decida, o el puente crearía con
+        // identidades de este teléfono filas que la cuenta ya tiene y el adopt las leería sin linaje (ticket
+        // `adopt-lineage-block-shows-connecting-for-fifteen-minutes`).
+        guard !accountEntryHold(currentUserIDProvider()) else {
+            GroupsSyncBreadcrumb.groupsLoopStopped(reason: "account-entry-adopt-pending")
+            // Sin journal el candado no puede decidir (la fase es el relleno): se vuelve a preguntar cuando conecte, o el
+            // primer `.active` del arranque se comería el único intento hasta el siguiente primer plano.
+            if !journalConnected() { decideLoopModeWhenJournalConnects(context: context, trigger: trigger) }
+            return
+        }
         // G8-2 (AJUSTE review #3): retener el context AQUÍ — DESPUÉS del guard flag+sesión, ANTES del
         // return del piggyback. Sin esto, en modo piggyback (personal cadencia) el context quedaría
         // sin fijar y `syncNowFromPush` devolvería siempre false.
@@ -458,8 +486,21 @@ final class GroupsSyncClient {
         purgeQueuedSplitGroupTombstones(context: context)
         // B2: red de boot — re-insertar del espejo App Group lo que una lightweight migration se llevó.
         rehydrateOutboxFromMirror(context: context)
-        // [R3] Personal cadencia ⇒ grupos piggyback (paso 5.6); si no ⇒ loop propio.
-        if CloudSyncFlags.syncRuntimeEnabled && CloudSyncRuntime.canRunDomain() { return }
+        // [R3] Personal cadencia ⇒ grupos piggyback (paso 5.6); si no ⇒ loop propio. Sin journal todavía, ninguna de
+        // las dos: el candado leería la fase de RELLENO (ticket `can-run-domain-reads-the-filler-phase-before-the-journal-connects`).
+        switch GroupsLoopRestartLogic.loopMode(
+            runtimeEnabled: CloudSyncFlags.syncRuntimeEnabled,
+            storageModeIsCloud: CloudSyncFlags.storageMode == .cloud,
+            journalConnected: journalConnected(),
+            personalCanRun: personalDomainCanRun) {
+        case .piggyback:
+            return
+        case .decideAfterJournal:
+            decideLoopModeWhenJournalConnects(context: context, trigger: trigger)
+            return
+        case .ownLoop:
+            break
+        }
         // A7: canario de push fallando permanente (filas ya en dead-letter al arrancar el loop).
         let deadLettered = (try? deadLetteredCount(context)) ?? 0
         if deadLettered > 0 { GroupsSyncBreadcrumb.groupsDeadLetteredCount(deadLettered) }
@@ -470,6 +511,48 @@ final class GroupsSyncClient {
         // Solo cuando el loop se creó de verdad (no en piggyback / no-op): breadcrumb de re-arranque.
         if let trigger { GroupsSyncBreadcrumb.groupsLoopRestarted(trigger: trigger) }
     }
+
+    /// Observador de `MigrationPhaseStore.journalDidConnect` mientras Grupos espera para elegir modo. Uno solo: varias
+    /// llamadas antes del journal (el foreground y el paso 15) dejan una sola re-decisión.
+    private var journalConnectObserver: NSObjectProtocol?
+    /// Seams de la decisión de modo: el journal conectado y el candado del motor personal. Los tests los sustituyen para
+    /// recorrer «sin journal → conecta → decide» sin el arranque de la app.
+    var journalConnected: () -> Bool = { MigrationPhaseStore.shared.isJournalConnected }
+    /// Seam del candado del alta de cuenta completa por enlace (`CompleteAccountAdoptPending`).
+    var completeAccountAdoptPending: (String?) -> Bool = { CompleteAccountAdoptPending.blocksChannel(sub: $0) }
+    /// Seam del candado de la entrada a una cuenta desde el Welcome (`AccountEntryGroupsHold`). No aplica bajo el runner de
+    /// unit tests: el host es la app y su `UserDefaults.standard` es el del simulador, así que un candado que dejó una prueba
+    /// manual pararía el canal en las suites que lo necesitan arrancado (molde de `isDomainOpenForBridge`). Los tests del
+    /// candado sustituyen el seam o llaman a `AccountEntryGroupsHold` con un almacén aislado.
+    var accountEntryHold: (String?) -> Bool = {
+        !SwiftDataConfiguration.isRunningTests && AccountEntryGroupsHold.blocksChannel(sub: $0)
+    }
+    var personalDomainCanRun: () -> Bool = { CloudSyncRuntime.canRunDomain() }
+
+    /// `.decideAfterJournal`: ni loop ni piggyback hasta que el journal se conecte; entonces se vuelve a pasar por
+    /// `startIfEligible`, que ya decide con la fase leída. Si otra llamada levantó el loop entretanto, `shouldStart` lo
+    /// despierta en vez de duplicarlo.
+    private func decideLoopModeWhenJournalConnects(context: ModelContext, trigger: String?) {
+        // El contexto y el disparador se guardan aquí y no en el cierre: el cierre del observador es `@Sendable`, y
+        // `ModelContext` no lo es. El último pedido manda.
+        journalWaitRequest = (context, trigger)
+        guard journalConnectObserver == nil else { return }
+        journalConnectObserver = NotificationCenter.default.addObserver(
+            forName: MigrationPhaseStore.journalDidConnect, object: nil, queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if let observer = self.journalConnectObserver {
+                    NotificationCenter.default.removeObserver(observer)
+                    self.journalConnectObserver = nil
+                }
+                guard let request = self.journalWaitRequest else { return }
+                self.journalWaitRequest = nil
+                self.startIfEligible(context: request.context, trigger: request.trigger ?? "journal-connected")
+            }
+        }
+    }
+    private var journalWaitRequest: (context: ModelContext, trigger: String?)?
 
     /// El loop de cadencia: cada vuelta = `syncCycleOnce` → delay por `SyncCadencePolicy` → repetir.
     /// `sessionExpired` (401, salvo el de App Attest ausente, que es pasajero) y `accountUnavailable` TERMINAN el
@@ -1974,8 +2057,8 @@ final class GroupsSyncClient {
     /// `GroupsSyncHardeningTests.signOutPushAll_wiresPurge_beforePendingPreCheck`.
     ///
     /// Los otros dos gates de `startIfEligible` sí implican «sin push»: sin sesión `pushPending` devuelve
-    /// `.sessionExpired` antes de emitir nada, y en la ventana de mount-mismatch de la sesión secundaria
-    /// tocar el outbox del DUEÑO desde la sesión invitada sería el bug, no la cura.
+    /// `.sessionExpired` antes de emitir nada. (El tercero, la ventana de mount-mismatch de la sesión de visita, se
+    /// fue con ella el 2026-09-13.)
     ///
     /// **Incluye las DEAD-LETTER a propósito** (sin filtro por `rejectedReason`, al revés que
     /// `pushPending`): el re-drive de `upstream_400:yala_not_authorized` revive una fila rechazada y la
@@ -2071,18 +2154,30 @@ final class GroupsSyncClient {
     /// dead-letter presente NO se revive por esta vía), re-inserta con los valores ORIGINALES bajo
     /// `outboxSaveAuthor` (el drain no re-captura el save). Idempotente. Un archivo huérfano (crash entre
     /// purga y remove) es benigno: se re-sube y el backend deduplica por `client_mutation_id`.
+    /// Seam: el fetch del outbox del rehydrate lanza. Y el testigo de que la última pasada no pudo leer.
+    var _testThrowOnRehydrateFetch = false
+    private(set) var lastRehydrateReadFailed = false
+
     func rehydrateOutboxFromMirror(context: ModelContext) {
         guard let mirror = outboxMirror, let userID = currentUserIDProvider() else { return }
         let entries = mirror.entriesForUser(userID)
         guard !entries.isEmpty else { return }
 
         let liveKeys: Set<String>
-        do { liveKeys = try existingOutboxKeys(context) } catch {
+        do {
+            if _testThrowOnRehydrateFetch { throw CocoaError(.fileReadCorruptFile) }
+            liveKeys = try existingOutboxKeys(context)
+        } catch {
+            // Sale sin re-insertar (sin saber qué hay vivo, re-insertar duplicaría), pero con rastro también en producción,
+            // como su gemelo personal (ticket `two-silent-local-reads-leave-a-false-or-no-trace`).
+            CloudSyncBreadcrumb.localReadFailed(step: "groups-rehydrate-mirror", errorType: String(describing: type(of: error)))
+            lastRehydrateReadFailed = true
             #if DEBUG
             logger.error("GroupsSync: rehydrate fetch(GroupSyncOutbox) falló: \(error)")
             #endif
             return
         }
+        lastRehydrateReadFailed = false
 
         var missing: [GroupsOutboxMirrorEntry] = []
         for entry in entries {
@@ -2832,15 +2927,22 @@ final class GroupsSyncClient {
     func pullUntilExhausted(context: ModelContext, limit: Int = 500) async -> GroupsPullOutcome {
         var pages = 0
         var totalDeltas = 0
+        // Lote 4 de 2.3 (card «el eco de lo que el teléfono sube a un grupo podría recalcular la app otra vez»): páginas que
+        // cambiaron algo de lo que la app enseña. El servidor devuelve en el pull lo que este teléfono acaba de subir
+        // (`server_seq > since`, sin filtro de origen); ese eco se aplica igual, pero no avisa: el formulario ya subió
+        // `dataVersion` al guardar, y avisar por el eco recalculaba todas las pantallas una segunda vez. Molde del canal
+        // personal (`CloudSyncEngine.lastPullChangedLocalData`, YALA-IOS-A).
+        var pagesChangingData = 0
         // Card dvg6: un pull que se corta a medias YA guardó las páginas de antes. Sin el bump, la lista, el detalle y el
         // widget seguían con lo viejo hasta el ciclo siguiente (`swiftui-ds.md`, «Mover un cálculo del body…»). Solo con
-        // algo aplicado: un corte en la primera página no cambió nada.
-        func notifyPartialPull() { if totalDeltas > 0 { onRemoteChangesApplied() } }
+        // algo que cambió: un corte en la primera página, o páginas que solo traían el eco, no cambiaron nada.
+        func notifyPartialPull() { if pagesChangingData > 0 { onRemoteChangesApplied() } }
         for _ in 0..<Self.pullMaxIterations {
             let page = await pullAndApplyOnce(context: context, limit: limit)
             switch page {
             case .applied(let deltas, let saved):
                 guard saved else { notifyPartialPull(); return .transient }   // A1: cursor no avanzó → cortar
+                if lastAppliedPageChangedData { pagesChangingData += 1 }
                 if deltas == 0 {
                     // H-2026-07-18-5: bump VIVO de refresh POR-CICLO (no por-página) — solo si el ciclo
                     // aplicó deltas que cambian contenido. `markRemoteChangePending` (por-página, en
@@ -2850,7 +2952,8 @@ final class GroupsSyncClient {
                         // que las notificaciones de membership pueden reanudarse sin esperar los 15 min.
                         // Mismo gate que el bump de refresh: un ciclo ocioso no paga el fetch.
                         completeInitialMemberImport(context: context)
-                        onRemoteChangesApplied()
+                        // Lote 4 de 2.3: el bump, solo si alguna página cambió algo (el eco de lo propio no cuenta).
+                        if pagesChangingData > 0 { onRemoteChangesApplied() }
                     }
                     return .completed(pages: pages, deltasApplied: totalDeltas)
                 }
@@ -2974,8 +3077,17 @@ final class GroupsSyncClient {
     /// cursores por grupo, y al cierre dispara `markRemoteChangePending` + el gate 5/5 del bridge remoto.
     /// Devuelve `true` si el `saveWithAuthor` tuvo éxito (mirror de `SyncApplyEngine.applyPage`, A1): un
     /// `false` = el cursor NO avanzó → `pullUntilExhausted` corta. `internal` para tests (cursores).
+    /// Lote 4 de 2.3: la ÚLTIMA página aplicada cambió algo de lo que la app enseña —una fila nueva, un campo distinto, un
+    /// borrado de una fila que estaba, la meta de un grupo o un miembro, un puente deshecho—. El eco de lo que este teléfono
+    /// acaba de subir NO: baja idéntico a lo que ya hay. Lo escribe SOLO `applyPulledPage` (también en `false` al
+    /// empezar), y `pullUntilExhausted` lo lee para decidir si avisa a la app. `internal` para los tests.
+    private(set) var lastAppliedPageChangedData = false
+
     @discardableResult
     func applyPulledPage(_ page: GroupPulledPage, cursor: GroupSyncCursor, context: ModelContext) -> Bool {
+        lastAppliedPageChangedData = false
+        // Lote 4 de 2.3: lo que esta página cambió, y los gastos/liquidaciones que bajaron idénticos (el eco).
+        var echo = GroupPageEchoTally()
         var bridgeExpenseIDs: [UUID] = []
         var bridgeSettlementIDs: [UUID] = []
         // Tombstones de gasto/liquidación: hay que DESHACER su puente personal, no solo borrar la fila
@@ -3032,7 +3144,7 @@ final class GroupsSyncClient {
                                    unbridgeExpenseIDs: &unbridgeExpenseIDs,
                                    unbridgeSettlementIDs: &unbridgeSettlementIDs,
                                    cursorResetGroupIDs: &cursorResetGroupIDs,
-                                   notify: &notify, freezeZones: &freezeZones)
+                                   notify: &notify, freezeZones: &freezeZones, echo: &echo)
                     if delta.entityType == GroupEntityEmissionMap.splitExpense.table, let id = delta.syncID,
                        GroupRepullSilenceLogic.isRedelivery(
                         serverSeq: delta.serverSeq, groupID: delta.groupID, seen: seenAtStart) {
@@ -3046,6 +3158,18 @@ final class GroupsSyncClient {
                 for (gid, seq) in page.cursors {
                     let prev = maxSeqByGroup[gid] ?? 0
                     if seq > prev { maxSeqByGroup[gid] = seq }
+                }
+                // Lote 4 de 2.3: un gasto o una liquidación que bajó IDÉNTICO (el eco de lo que este teléfono subió) no se
+                // vuelve a puentear. El puente borra y recrea las transacciones virtuales, y sin el aviso a la app las
+                // pantallas se quedarían con objetos ya borrados. Se puentea igual si cambió un reparto suyo en esta página
+                // o si su puente sigue pendiente (`GroupsPendingBridgeIntent`): lo no atendido no se pierde.
+                // Un eco que vuelve al puente reescribe sus transacciones personales: entonces la página SÍ cambió lo que
+                // la app enseña y avisa (revisor del gate, ronda 2), o una pantalla se quedaría con objetos ya borrados.
+                if echo.addBackStillNeeded(to: &bridgeExpenseIDs, settlements: &bridgeSettlementIDs,
+                                           pending: GroupsPendingBridgeIntent.pending,
+                                           unbridged: echoesWithoutBridge(echo, context: context),
+                                           removedInPage: (unbridgeExpenseIDs, unbridgeSettlementIDs)) {
+                    echo.changedData = true
                 }
                 // H-2026-07-18-3: reset por re-join. DESPUÉS del merge de `page.cursors` → gana sobre
                 // cualquier avance de ESTA página; el próximo pull re-pide ese grupo desde 0 y re-visita el
@@ -3103,8 +3227,12 @@ final class GroupsSyncClient {
                                                             reason: clockRejections.firstReason ?? "")
         }
 
-        // Card y1cd: quién es dueño, después del save de la página (un grupo recién bajado ya tiene su fila).
-        reconcileOwnership(page, context: context)
+        // Lote 4 de 2.3: el testigo de la página para `pullUntilExhausted`. Solo tras el save: con rollback no cambió nada.
+        // Un reset de cursor o una zona que se congela también cambian lo que la app enseña.
+        lastAppliedPageChangedData = echo.changedData || !cursorResetGroupIDs.isEmpty || !freezeZones.isEmpty
+        // Card y1cd: quién es dueño, después del save de la página (un grupo recién bajado ya tiene su fila). Si cambia, la
+        // página cambió lo que la app enseña («Invitar», «Transferir»), aunque sus deltas fueran solo el eco.
+        if reconcileOwnership(page, context: context) { lastAppliedPageChangedData = true }
         // H-2026-07-18-3: canario del reset por re-join (solo tras un save exitoso — el catch retornó arriba).
         if !cursorResetGroupIDs.isEmpty {
             GroupsSyncBreadcrumb.groupsRejoinCursorReset(groups: cursorResetGroupIDs.count)
@@ -3136,7 +3264,9 @@ final class GroupsSyncClient {
         // ahí sería justo el fantasma que este código existe para matar. Invertirlos destruye la de cuenta
         // real, que es dinero que salió de verdad.
         drainSoftDeleteFreeze(freezeZones, context: context)
-        drainUnbridge(expenseIDs: unbridgeExpenseIDs, settlementIDs: unbridgeSettlementIDs)
+        if drainUnbridge(expenseIDs: unbridgeExpenseIDs, settlementIDs: unbridgeSettlementIDs) {
+            lastAppliedPageChangedData = true
+        }
         scheduleBridge(expenseIDs: bridgeExpenseIDs, settlementIDs: bridgeSettlementIDs)
         // «Me sacaron del grupo». Va AL FINAL y no compite con nada de arriba: lo de arriba trabaja sobre las
         // zonas que ESTA página trajo y esto sobre las que NO trajo. Segundo call-site — el otro está en la
@@ -3205,8 +3335,10 @@ final class GroupsSyncClient {
     /// Solo con el campo presente (un Worker anterior no lo manda: nada se toca) y solo sobre los grupos de `memberships`
     /// (de los demás el servidor no dice nada en esta página). Escribe solo lo que cambia, bajo el autor del canal: son
     /// datos locales que el drain no emite. `internal` para los tests.
-    func reconcileOwnership(_ page: GroupPulledPage, context: ModelContext) {
-        guard let owned = page.ownedGroups.map(Set.init), let memberships = page.memberships else { return }
+    /// Devuelve si guardó algún cambio (lote 4 de 2.3: entonces la página cambió lo que la app enseña).
+    @discardableResult
+    func reconcileOwnership(_ page: GroupPulledPage, context: ModelContext) -> Bool {
+        guard let owned = page.ownedGroups.map(Set.init), let memberships = page.memberships else { return false }
         let zones = Set(memberships)
         // El miembro propio: con sesión, SOLO el de su `sub` (`isCurrentUser` puede seguir puesto en la fila de otra cuenta
         // que estuvo antes en el teléfono hasta que `GroupService.refreshCurrentUserFlags` la apague: review adversarial).
@@ -3231,16 +3363,55 @@ final class GroupsSyncClient {
                 }
             }
             // Solo con algo que cambiar: esto corre en CADA página, y un save sin nada es una transacción para nada.
-            guard changed > 0 else { return }
+            guard changed > 0 else { return false }
             try saveWithAuthor(context) { }
             GroupsSyncBreadcrumb.groupsOwnershipReconciled(rows: changed)
+            return true
         } catch {
             // Sin `rollback()`: el contexto es el compartido. Lo que no se pudo guardar se reintenta en la página
             // siguiente, que vuelve a traer `owned_groups`.
             #if DEBUG
             logger.error("GroupsSync: reconciliar la propiedad de los grupos falló: \(error)")
             #endif
+            return false
         }
+    }
+
+    /// Lote 4 de 2.3 (revisor del gate): los ecos que el puente NO ha atendido todavía. Antes del arreglo del eco, el eco de
+    /// la propia subida volvía a puentear el gasto en la misma sesión, y eso curaba un puente local que falló
+    /// (`SplitExpense.bridgePending`, de `GroupExpenseService.surfaceBridgeError`) o que no llegó a correr (puente sin
+    /// contexto al guardar: no deja marca). Ahora un eco idéntico solo se salta si ya está puenteado —tiene una transacción o
+    /// un borrador enlazado—, que es justo el caso en que volver a puentear borraría y recrearía sus transacciones. Una
+    /// lectura que falla cuenta como «no atendido»: volver a puentear es lo que se hacía antes.
+    private func echoesWithoutBridge(
+        _ echo: GroupPageEchoTally, context: ModelContext
+    ) -> (expenses: Set<UUID>, settlements: Set<UUID>) {
+        var expenses: Set<UUID> = []
+        for id in echo.unchangedExpenseIDs {
+            let key = id.uuidString
+            do {
+                if try fetchSplitExpense(id: id, context: context)?.bridgePending == true { expenses.insert(id); continue }
+                let linked = try context.fetchCount(FetchDescriptor<TransactionItem>(
+                    predicate: #Predicate { $0.splitExpenseID == key }))
+                    + context.fetchCount(FetchDescriptor<InboxDraft>(predicate: #Predicate { $0.splitExpenseID == key }))
+                if linked == 0 { expenses.insert(id) }
+            } catch {
+                expenses.insert(id)
+            }
+        }
+        var settlements: Set<UUID> = []
+        for id in echo.unchangedSettlementIDs {
+            let key = id.uuidString
+            do {
+                let linked = try context.fetchCount(FetchDescriptor<TransactionItem>(
+                    predicate: #Predicate { $0.splitSettlementID == key }))
+                    + context.fetchCount(FetchDescriptor<InboxDraft>(predicate: #Predicate { $0.splitSettlementID == key }))
+                if linked == 0 { settlements.insert(id) }
+            } catch {
+                settlements.insert(id)
+            }
+        }
+        return (expenses, settlements)
     }
 
     private func reconcileLostMemberships(
@@ -3301,15 +3472,19 @@ final class GroupsSyncClient {
     /// Si el bridge todavía no tiene contexto esto lanza y se pierde la limpieza de ESTA página; lo
     /// recoge el barrido de huérfanas del arranque (`OrphanedBridgedTxSweeper`), que es la red que
     /// cubre a los usuarios que ya tienen fantasmas de builds anteriores.
-    private func drainUnbridge(expenseIDs: Set<UUID>, settlementIDs: Set<UUID>) {
-        guard !expenseIDs.isEmpty || !settlementIDs.isEmpty else { return }
+    /// Devuelve si deshizo algo (lote 4 de 2.3: entonces la página cambió datos de la app, aunque el borrado fuera el eco).
+    @discardableResult
+    private func drainUnbridge(expenseIDs: Set<UUID>, settlementIDs: Set<UUID>) -> Bool {
+        guard !expenseIDs.isEmpty || !settlementIDs.isEmpty else { return false }
         do {
-            try GroupTransactionBridge.shared.unbridgeDeletedRemotely(
+            let removed = try GroupTransactionBridge.shared.unbridgeDeletedRemotely(
                 expenseIDs: expenseIDs, settlementIDs: settlementIDs)
+            return removed.transactions > 0 || removed.drafts > 0
         } catch {
             #if DEBUG
             logger.error("GroupsSync: unbridgeDeletedRemotely falló: \(error)")
             #endif
+            return false
         }
     }
 
@@ -3560,7 +3735,8 @@ final class GroupsSyncClient {
         unbridgeSettlementIDs: inout Set<UUID>,
         cursorResetGroupIDs: inout Set<String>,
         notify: inout PendingNotificationChanges,
-        freezeZones: inout Set<String>
+        freezeZones: inout Set<String>,
+        echo: inout GroupPageEchoTally
     ) throws {
         switch delta.entityType {
         case GroupEntityEmissionMap.splitExpense.table:
@@ -3568,21 +3744,25 @@ final class GroupsSyncClient {
                 GroupsSyncBreadcrumb.groupsApplySkippedDelta(entity: delta.entityType); return
             }
             try applyExpense(delta, id: id, context: context, bridgeExpenseIDs: &bridgeExpenseIDs,
-                             unbridgeExpenseIDs: &unbridgeExpenseIDs, notify: &notify)
+                             unbridgeExpenseIDs: &unbridgeExpenseIDs, notify: &notify, echo: &echo)
         case GroupEntityEmissionMap.splitShare.table:
             guard let id = delta.syncID else {
                 GroupsSyncBreadcrumb.groupsApplySkippedDelta(entity: delta.entityType); return
             }
-            try applyShare(delta, id: id, context: context)
+            try applyShare(delta, id: id, context: context, echo: &echo)
         case GroupEntityEmissionMap.splitSettlement.table:
             guard let id = delta.syncID else {
                 GroupsSyncBreadcrumb.groupsApplySkippedDelta(entity: delta.entityType); return
             }
             try applySettlement(delta, id: id, context: context, bridgeSettlementIDs: &bridgeSettlementIDs,
-                                unbridgeSettlementIDs: &unbridgeSettlementIDs, notify: &notify)
+                                unbridgeSettlementIDs: &unbridgeSettlementIDs, notify: &notify, echo: &echo)
         case GroupEntityEmissionMap.splitGroup.table:
+            // La meta del grupo y los miembros cuentan SIEMPRE como cambio (lote 4 de 2.3): son raros como eco (renombrar,
+            // `group_members` es solo de bajada) y su apply escribe estado que la app enseña por muchos caminos.
+            echo.changedData = true
             try applyGroupMeta(delta, context: context, freezeZones: &freezeZones)
         case "group_members":
+            echo.changedData = true
             try applyMember(delta, context: context, cursorResetGroupIDs: &cursorResetGroupIDs,
                             notify: &notify)
         default:
@@ -3593,11 +3773,11 @@ final class GroupsSyncClient {
 
     private func applyExpense(
         _ delta: GroupPulledDelta, id: UUID, context: ModelContext, bridgeExpenseIDs: inout [UUID],
-        unbridgeExpenseIDs: inout Set<UUID>, notify: inout PendingNotificationChanges
+        unbridgeExpenseIDs: inout Set<UUID>, notify: inout PendingNotificationChanges, echo: inout GroupPageEchoTally
     ) throws {
         let existing = try fetchSplitExpense(id: id, context: context)
         if delta.op == .tombstone {
-            if let existing { context.delete(existing) }
+            if let existing { context.delete(existing); echo.changedData = true }
             // Borrar SOLO la fila del grupo dejaba la `TransactionItem` puenteada VIVA en el Panel del
             // otro miembro, apuntando a un gasto que ya no existe: dinero fantasma en Panel, presupuestos
             // y reportes, y además ATRAPADO (la TX no se puede editar ni borrar porque su puntero la manda
@@ -3623,6 +3803,7 @@ final class GroupsSyncClient {
         } else {
             notify.modifiedExpenses.append((id: id, zone: delta.groupID))
         }
+        let before = existing.map(GroupExpenseEchoSnapshot.init)
         let model = existing ?? SplitExpense()
         model.id = id
         model.groupZoneID = delta.groupID
@@ -3643,16 +3824,30 @@ final class GroupsSyncClient {
         // un nivel declarado que no la conocen— el autor local se queda como estaba.
         if let v = f["last_edited_by_member_key"] { model.lastEditedByMemberID = wireString(v) }
         if existing == nil { context.insert(model) }
+        // Lote 4 de 2.3: idéntico a lo que ya había = el eco de lo que este teléfono subió. Ni cambia datos ni se puentea
+        // otra vez (salvo lo que decida `GroupPageEchoTally.addBackStillNeeded`).
+        if let before, before == GroupExpenseEchoSnapshot(model) {
+            echo.unchangedExpenseIDs.insert(id)
+            return
+        }
+        echo.changedData = true
         bridgeExpenseIDs.append(id)
     }
 
-    private func applyShare(_ delta: GroupPulledDelta, id: UUID, context: ModelContext) throws {
+    private func applyShare(
+        _ delta: GroupPulledDelta, id: UUID, context: ModelContext, echo: inout GroupPageEchoTally
+    ) throws {
         let existing = try fetchSplitShare(id: id, context: context)
         if delta.op == .tombstone {
-            if let existing { context.delete(existing) }
+            if let existing {
+                echo.changedShareExpenseIDs.insert(existing.expenseID)
+                context.delete(existing)
+                echo.changedData = true
+            }
             return
         }
         if skipsNonFiniteMoney(delta, columns: ["amount"]) { return }
+        let before = existing.map(GroupShareEchoSnapshot.init)
         let model = existing ?? SplitShare()
         model.id = id
         model.groupZoneID = delta.groupID
@@ -3662,15 +3857,20 @@ final class GroupsSyncClient {
         if let v = wireDouble(f["amount"]) { model.amount = v }
         if let v = wireBool(f["is_paid"]) { model.isPaid = v }
         if existing == nil { context.insert(model) }
+        // Lote 4 de 2.3: un reparto que cambió obliga a puentear su gasto aunque el gasto bajara idéntico.
+        if let before, before == GroupShareEchoSnapshot(model) { return }
+        echo.changedData = true
+        echo.changedShareExpenseIDs.insert(model.expenseID)
+        if let previous = before?.expenseID { echo.changedShareExpenseIDs.insert(previous) }
     }
 
     private func applySettlement(
         _ delta: GroupPulledDelta, id: UUID, context: ModelContext, bridgeSettlementIDs: inout [UUID],
-        unbridgeSettlementIDs: inout Set<UUID>, notify: inout PendingNotificationChanges
+        unbridgeSettlementIDs: inout Set<UUID>, notify: inout PendingNotificationChanges, echo: inout GroupPageEchoTally
     ) throws {
         let existing = try fetchSplitSettlement(id: id, context: context)
         if delta.op == .tombstone {
-            if let existing { context.delete(existing) }
+            if let existing { context.delete(existing); echo.changedData = true }
             // Gemelo exacto del tombstone de gasto (ver `applyExpense`): el borrado LOCAL de una
             // liquidación llama `unbridgeSettlement` (`GroupExpenseService.deleteSettlement`), así que el
             // receptor del tombstone tiene que hacer lo mismo o su movimiento personal queda huérfano.
@@ -3683,6 +3883,7 @@ final class GroupsSyncClient {
         // 2.1: solo las liquidaciones NUEVAS notifican (el canal CloudKit tampoco clasificaba las
         // modificaciones de settlement).
         if existing == nil { notify.newSettlements.append((id: id, zone: delta.groupID)) }
+        let before = existing.map(GroupSettlementEchoSnapshot.init)
         let model = existing ?? SplitSettlement()
         model.id = id
         model.groupZoneID = delta.groupID
@@ -3697,6 +3898,12 @@ final class GroupsSyncClient {
         // g29_01 (v3, card xi74): quién la registró. Mismo criterio que el autor del gasto (`applyExpense`).
         if let v = f["recorded_by_member_key"] { model.recordedByMemberID = wireString(v) }
         if existing == nil { context.insert(model) }
+        // Lote 4 de 2.3: mismo criterio que el gasto (`applyExpense`).
+        if let before, before == GroupSettlementEchoSnapshot(model) {
+            echo.unchangedSettlementIDs.insert(id)
+            return
+        }
+        echo.changedData = true
         bridgeSettlementIDs.append(id)
     }
 
@@ -3773,6 +3980,9 @@ final class GroupsSyncClient {
             if let v = wireString(f["default_split_type"]) { model.defaultSplitType = v }
             if let v = wireBool(f["is_archived"]) { model.isArchived = v }
             if let v = wireBool(f["is_hidden_for_all"]) { model.isHiddenForAll = v }
+            // g37_01: la marca de persona. El server la guarda NOT NULL DEFAULT false, así que con la clave presente
+            // siempre trae un valor; sin la clave (Worker o nivel v3) el local se queda.
+            if let v = wireBool(f["is_person"]) { model.isPerson = v }
             // G14: se lee por PRESENCIA DE LA CLAVE, no por valor no-nil, y la diferencia es el feature:
             // `budget_limit_amount: null` significa "el admin quitó el presupuesto" y TIENE que aplicarse;
             // la clave AUSENTE significa "este delta no habla del presupuesto" (PATCH parcial) y no se
@@ -4659,5 +4869,135 @@ private struct RawGroupPulledDelta: Decodable {
         case hlc
         case serverSeq = "server_seq"
         case schemaVersion = "schema_version"
+    }
+}
+
+// MARK: - Lote 4 de 2.3 · el eco de lo que este teléfono sube
+
+/// Lo que una página del pull de Grupos cambió de verdad. El servidor devuelve en el pull lo que este teléfono acaba de subir
+/// (`server_seq > since`, sin filtro de origen), y ese eco baja idéntico a lo que ya hay: se aplica igual —el cursor avanza y
+/// la reescritura idéntica no emite (`swiftdata-cloudkit.md`, «`context.hasChanges` y lo que llega al canal…»)—, pero no
+/// avisa a la app ni vuelve a puentear. Grupos no tiene reloj por unidad como el canal personal, así que «no cambió» se
+/// decide comparando los valores (`Group*EchoSnapshot`).
+struct GroupPageEchoTally {
+    /// Algo de lo que la app enseña cambió en esta página.
+    var changedData = false
+    /// Gastos y liquidaciones que bajaron idénticos: no se vuelven a puentear salvo lo de `addBackStillNeeded`.
+    var unchangedExpenseIDs: Set<UUID> = []
+    var unchangedSettlementIDs: Set<UUID> = []
+    /// Gastos con un reparto nuevo, distinto o borrado en esta página: su puente sí cambia.
+    var changedShareExpenseIDs: Set<UUID> = []
+
+    /// Devuelve al puente los ecos que lo siguen necesitando: un reparto suyo cambió en esta página, su puente quedó pendiente
+    /// (`GroupsPendingBridgeIntent`), o el puente no lo ha atendido nunca (`unbridged`: sin transacción ni borrador
+    /// enlazado, o con `bridgePending`). Lo que esta misma página borra (`removedInPage`) no vuelve: el tombstone gana.
+    /// Devuelve si devolvió alguno: ese eco va a reescribir sus transacciones, y la página tiene que avisar.
+    @discardableResult
+    func addBackStillNeeded(
+        to expenses: inout [UUID], settlements: inout [UUID], pending: GroupsPendingBridgeIntent.Pending,
+        unbridged: (expenses: Set<UUID>, settlements: Set<UUID>) = ([], []),
+        removedInPage: (expenses: Set<UUID>, settlements: Set<UUID>) = ([], [])
+    ) -> Bool {
+        let before = expenses.count + settlements.count
+        for id in unchangedExpenseIDs.sorted(by: { $0.uuidString < $1.uuidString })
+        where (changedShareExpenseIDs.contains(id) || pending.expenseIDs.contains(id) || unbridged.expenses.contains(id))
+            && !removedInPage.expenses.contains(id) && !expenses.contains(id) {
+            expenses.append(id)
+        }
+        for id in unchangedSettlementIDs.sorted(by: { $0.uuidString < $1.uuidString })
+        where (pending.settlementIDs.contains(id) || unbridged.settlements.contains(id))
+            && !removedInPage.settlements.contains(id) && !settlements.contains(id) {
+            settlements.append(id)
+        }
+        return expenses.count + settlements.count > before
+    }
+
+    /// El milisegundo que viaja. Las fechas suben TRUNCADAS (`CanonicalTime.physicalMillis`): la de este teléfono lleva más
+    /// precisión, y compararla tal cual haría «distinto» todo eco. Redondear fallaba en la mitad de los ecos.
+    ///
+    /// Lo que bajó es exactamente `WireValueDecoder.date` de su milisegundo, y leído como `Double` puede quedar un pelo por
+    /// debajo y truncarse al anterior (~4 % de las fechas de 1975-2000 y de 2035-2045; medido sobre 30 millones). Por eso
+    /// se reconoce el milisegundo siguiente solo si la fecha es JUSTO la que produce bajarlo. Hasta el 30-nov-2026 eso se
+    /// hacía con 10 µs de margen antes de truncar, y el margen subía al milisegundo siguiente toda hora local de su último
+    /// 1 %: ese eco propio contaba como cambio, recalculaba la app y se volvía a puentear (1 fecha de cada ~100).
+    static func millis(_ date: Date) -> Int64 {
+        let truncado = CanonicalTime.physicalMillis(from: date)
+        let siguiente = truncado + 1
+        return Date(timeIntervalSince1970: Double(siguiente) / 1000) == date ? siguiente : truncado
+    }
+}
+
+/// Lo que `applyExpense` escribe de un gasto, para saber si un delta lo cambió.
+struct GroupExpenseEchoSnapshot: Equatable {
+    let groupZoneID: String
+    let expenseDescription: String
+    let amount: Double
+    let currencyCode: String
+    let note: String?
+    let date: Int64
+    let createdAt: Int64
+    let paidByMemberID: String
+    let splitType: String
+    let isSettled: Bool
+    let isOpeningBalance: Bool
+    let subcategoryName: String?
+    let lastEditedByMemberID: String?
+
+    init(_ e: SplitExpense) {
+        groupZoneID = e.groupZoneID
+        expenseDescription = e.expenseDescription
+        amount = e.amount
+        currencyCode = e.currencyCode
+        note = e.note
+        date = GroupPageEchoTally.millis(e.date)
+        createdAt = GroupPageEchoTally.millis(e.createdAt)
+        paidByMemberID = e.paidByMemberID
+        splitType = e.splitType
+        isSettled = e.isSettled
+        isOpeningBalance = e.isOpeningBalance
+        subcategoryName = e.subcategoryName
+        lastEditedByMemberID = e.lastEditedByMemberID
+    }
+}
+
+/// Lo que `applyShare` escribe de un reparto.
+struct GroupShareEchoSnapshot: Equatable {
+    let groupZoneID: String
+    let expenseID: UUID
+    let memberID: String
+    let amount: Double
+    let isPaid: Bool
+
+    init(_ s: SplitShare) {
+        groupZoneID = s.groupZoneID
+        expenseID = s.expenseID
+        memberID = s.memberID
+        amount = s.amount
+        isPaid = s.isPaid
+    }
+}
+
+/// Lo que `applySettlement` escribe de una liquidación.
+struct GroupSettlementEchoSnapshot: Equatable {
+    let groupZoneID: String
+    let fromMemberID: String
+    let toMemberID: String
+    let amount: Double
+    let currencyCode: String
+    let note: String?
+    let date: Int64
+    let isConfirmed: Bool
+    let recordedByMemberID: String?
+
+    init(_ s: SplitSettlement) {
+        groupZoneID = s.groupZoneID
+        fromMemberID = s.fromMemberID
+        toMemberID = s.toMemberID
+        amount = s.amount
+        currencyCode = s.currencyCode
+        note = s.note
+        date = GroupPageEchoTally.millis(s.date)
+        isConfirmed = s.isConfirmed
+        recordedByMemberID = s.recordedByMemberID
     }
 }

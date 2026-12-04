@@ -41,13 +41,7 @@ struct GroupsSyncCapabilityTests {
     }
 
     private func cleanup(_ dir: URL) {
-        do {
-            try FileManager.default.removeItem(at: dir)
-        } catch {
-            #if DEBUG
-            print("GroupsSyncCapabilityTests: no se pudo borrar \(dir.lastPathComponent): \(error)")
-            #endif
-        }
+        discardTestStoreDirectory(dir)
     }
 
     private func makeContext(_ dir: URL) throws -> ModelContext {
@@ -68,7 +62,7 @@ struct GroupsSyncCapabilityTests {
     /// Aísla `GroupsSyncCapability.defaults` en una suite propia; el llamador restaura con el valor devuelto.
     private func isolateDefaults() throws -> UserDefaults {
         let previous = GroupsSyncCapability.defaults
-        GroupsSyncCapability.defaults = try #require(UserDefaults(suiteName: "test.groupsCapability.\(UUID().uuidString)"))
+        GroupsSyncCapability.defaults = try #require(testDefaults(suiteName: "test.groupsCapability.\(UUID().uuidString)"))
         return previous
     }
 
@@ -124,8 +118,8 @@ struct GroupsSyncCapabilityTests {
     func unannounced_isLevelTwo_andAnnouncementsAreRecorded() throws {
         let previous = try isolateDefaults(); defer { GroupsSyncCapability.defaults = previous }
 
-        // Desde g29_01 (card xi74) el cliente entiende la v3; sin anuncio sigue declarando 2.
-        #expect(GroupsSyncCapability.clientManifestVersion == 3)
+        // Desde g37_01 (Compartido lote 1) el cliente entiende la v4; sin anuncio sigue declarando 2.
+        #expect(GroupsSyncCapability.clientManifestVersion == 4)
         #expect(GroupsSyncCapability.levelWhenUnannounced == 2)
         #expect(GroupsSyncCapability.backendManifestVersion == 2)
         #expect(GroupsSyncCapability.declaredHeader == "v2")
@@ -139,7 +133,7 @@ struct GroupsSyncCapabilityTests {
 
         GroupsSyncCapability.recordBackendManifestVersion(7)
         #expect(GroupsSyncCapability.backendManifestVersion == 7)
-        #expect(GroupsSyncCapability.declaredLevel == 3)  // el cliente no entiende más que 3
+        #expect(GroupsSyncCapability.declaredLevel == 4)  // el cliente no entiende más que 4
 
         GroupsSyncCapability.recordBackendManifestVersion(0)
         #expect(GroupsSyncCapability.declaredLevel == 1)

@@ -7,6 +7,10 @@
 //  fila compacta por registro con su marca. Todo sale marcado; lo desmarcado sigue en la Bandeja al guardar. Lo que
 //  decide está en `MultiDraftReviewLogic`; la fila corrige categoría y cuenta con los selectores de siempre.
 //
+//  Con la opción A de «Esto leí» (Jürgen, 2026-11-22) la fila ya no abre el formulario al tocarla: se despliega con lo
+//  que falta, la fecha, la cuenta y «Ver todo», que abre el editor completo dentro de la misma hoja. La primera marcada a
+//  la que le falta algo sale desplegada sola (`EstoLeiLogic`), y el recuento dice cuántas quedan por completar.
+//
 
 import SwiftData
 import SwiftUI
@@ -14,11 +18,25 @@ import SwiftUI
 struct MultiDraftReviewList: View {
     let drafts: [InboxDraft]
     @Binding var selection: MultiDraftReviewLogic.Selection<PersistentIdentifier>
+    /// La hoja de foto deja corregir la descripción tocándola (encargo del 2026-11-17); la de voz no lo pide.
+    var editsNoteInPlace = false
+    /// «Compartido» de una fila (pulido del 29-nov-2026): lo que elige la hoja Grupo | Persona, para que quien presenta la
+    /// hoja lo convierta con su flujo, igual que en la tarjeta de un solo borrador. `nil` = sin botón.
+    var onShare: ((InboxDraft, SplitGroup) -> Void)? = nil
+    /// «Ver todo» de una fila: el editor completo, dentro de la misma hoja.
     let onOpenDetails: (InboxDraft) -> Void
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.yalaTheme) private var theme
+    /// La hoja de la foto se ve grande: cada bloque lleva el fondo de card del Panel y las filas se deslizan para
+    /// descartar o eliminar (encargo del 27-nov-2026). A media altura, y en la voz, como siempre.
+    @Environment(\.estoLeiEnGrande) private var largePresentation
+    @Environment(\.estoLeiAlDeslizar) private var onSwipe
+
+    /// La fila desplegada (una a la vez).
+    @State private var expandedID: PersistentIdentifier?
 
     typealias Logic = MultiDraftReviewLogic
     typealias Item = MultiDraftReviewLogic.Item<PersistentIdentifier>
@@ -36,6 +54,25 @@ struct MultiDraftReviewList: View {
             }
         }
         .dsAnimation(DS.Animation.selection, value: selection, reduceMotion: reduceMotion)
+        .dsAnimation(DS.Animation.appear, value: expandedID, reduceMotion: reduceMotion)
+        .onChange(of: expansionKey, initial: true) { _, _ in settleExpansion() }
+    }
+
+    /// Lo que puede cambiar qué fila va desplegada: los borradores, qué falta en cada uno y si siguen pendientes.
+    private var expansionKey: [String] {
+        items.map { "\($0.id.hashValue)|\($0.isComplete)|\($0.isSaved)" }
+    }
+
+    private func settleExpansion() {
+        let items = items
+        expandedID = EstoLeiLogic.expandedAfterChange(
+            current: expandedID, items, selection, order: Logic.days(items).flatMap(\.ids))
+    }
+
+    private var blockRadius: CGFloat { EstoLeiCardLayout.cornerRadius(large: largePresentation) }
+
+    private func toggleExpansion(_ id: PersistentIdentifier) {
+        expandedID = expandedID == id ? nil : id
     }
 
     // MARK: - Resumen
@@ -56,8 +93,9 @@ struct MultiDraftReviewList: View {
     }
 
     @ViewBuilder
-    private func summaryToggleAll(pending: [PersistentIdentifier], allMarked: Bool) -> some View {
-        if !pending.isEmpty {
+    private func summaryToggleAll(pending: [PersistentIdentifier], markable: [PersistentIdentifier], allMarked: Bool) -> some View {
+        // Sin nada completo que marcar, «Marcar todos» no haría nada: no sale.
+        if !markable.isEmpty {
             Button(allMarked ? L10n.Voice.reviewDeselectAll : L10n.Voice.reviewSelectAll) {
                 selection.setAll(!allMarked, pending: pending)
                 DS.Haptic.selection()
@@ -74,25 +112,26 @@ struct MultiDraftReviewList: View {
         let code = Logic.sharedCurrency(marked.isEmpty ? items : marked)
         let slices = code == nil ? [] : Logic.slices(items, selection)
         let pending = items.filter(\.isPending).map(\.id)
-        let allMarked = pending.allSatisfy(selection.contains)
+        // «Quitar todos» mira solo lo que se puede marcar: un incompleto nunca sale marcado.
+        let markable = items.filter { $0.isPending && Logic.isMarkable($0) }.map(\.id)
+        let allMarked = !markable.isEmpty && markable.allSatisfy(selection.contains)
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             // Con texto de accesibilidad, el total encima de «Quitar todos»: al lado, el total salía «S/2….71» (pase de
             // estrés 2.2, card 48ri). A tamaño normal, la fila de siempre.
             if dynamicTypeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                     summaryTotal(items, code: code)
-                    summaryToggleAll(pending: pending, allMarked: allMarked)
+                    summaryToggleAll(pending: pending, markable: markable, allMarked: allMarked)
                 }
             } else {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
                     summaryTotal(items, code: code)
                     Spacer(minLength: DS.Spacing.sm)
-                    summaryToggleAll(pending: pending, allMarked: allMarked)
+                    summaryToggleAll(pending: pending, markable: markable, allMarked: allMarked)
                 }
             }
-            Text(countAndRange(items, marked: marked.count))
+            countLine(items, marked: marked.count)
                 .font(DS.Typography.subheadline)
-                .foregroundStyle(.secondary)
                 .accessibilityIdentifier("multi_review_count")
             if !slices.isEmpty {
                 categoryBar(slices)
@@ -101,6 +140,17 @@ struct MultiDraftReviewList: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("multi_review_summary")
+    }
+
+    /// «5 de 7 · 19 – 22 nov.» y, si a alguno le falta algo, «· 2 por completar» en ámbar: es lo que dice por qué esos no
+    /// se pueden marcar.
+    private func countLine(_ items: [Item], marked: Int) -> Text {
+        let base = Text(countAndRange(items, marked: marked)).foregroundStyle(.secondary)
+        let incomplete = Logic.incompletePending(items)
+        guard incomplete > 0 else { return base }
+        let separator = Text(verbatim: " · ").foregroundStyle(.secondary)
+        let toComplete = Text(L10n.EstoLei.toComplete(incomplete)).foregroundStyle(DS.Semantic.warningForeground)
+        return Text("\(base)\(separator)\(toComplete)")
     }
 
     private func countAndRange(_ items: [Item], marked: Int) -> String {
@@ -187,23 +237,46 @@ struct MultiDraftReviewList: View {
                         if index > 0 {
                             Divider().padding(.leading, DS.ListRow.paddingH + 28 + DS.ListRow.spacing)
                         }
+                        let item = items.first { $0.id == id }
                         MultiDraftReviewRow(
                             draft: draft,
-                            isMarked: selection.contains(id),
+                            isMarked: selection.contains(id) && (item.map { Logic.isMarkable($0) } ?? true),
+                            canBeMarked: item.map { Logic.isMarkable($0) } ?? true,
+                            editsNoteInPlace: editsNoteInPlace,
+                            isExpanded: expandedID == id,
                             onToggle: {
                                 selection.toggle(id)
                                 DS.Haptic.selection()
                             },
+                            onToggleExpanded: { toggleExpansion(id) },
+                            onShare: onShare.map { share in { group in share(draft, group) } },
                             onOpenDetails: { onOpenDetails(draft) }
                         )
+                        // Deslizar para descartar o eliminar, solo en grande. La fila lleva el color del bloque debajo
+                        // para tapar el botón que asoma; el bloque ya la recorta a su forma.
+                        .background(largePresentation && onSwipe != nil ? theme.card : Color.clear)
+                        .estoLeiDeslizable(
+                            EstoLeiDeslizarLogic.accion(for: draft),
+                            isEnabled: largePresentation && onSwipe != nil,
+                            cornerRadius: 0
+                        ) { accion in onSwipe?(draft, accion) }
                     }
                 }
             }
             .background(
-                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                RoundedRectangle(cornerRadius: blockRadius, style: .continuous)
                     .fill(.thCard)
             )
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: blockRadius, style: .continuous))
+            // En grande, el borde de los widgets del Panel (`solidCard`).
+            .overlay {
+                if largePresentation {
+                    RoundedRectangle(cornerRadius: blockRadius, style: .continuous)
+                        .stroke(theme.cardBorder, lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("multi_review_day")
@@ -242,25 +315,30 @@ extension MultiDraftReviewLogic {
 
 // MARK: - Fila
 
-/// Una fila compacta: marca, icono de categoría, nota y lo que falta (en ámbar, abre su selector), importe. Tocar la
-/// fila abre el formulario completo; ya guardada, no abre nada y la marca pasa a «Registrado».
+/// Una fila compacta: marca, icono de categoría, nota y lo que falta (en ámbar), importe. Tocar la fila la despliega
+/// (opción A, 2026-11-22) y, desplegada, es la tarjeta de un registro pegada a la izquierda (`EstoLeiCardStyle.row`,
+/// 25-nov-2026). Ya guardada, no se despliega y la marca pasa a «Registrado».
 private struct MultiDraftReviewRow: View {
     let draft: InboxDraft
     let isMarked: Bool
+    /// Incompleto: el check sale vacío y no se puede tocar hasta completarlo (Jürgen, 25-nov-2026).
+    let canBeMarked: Bool
+    let editsNoteInPlace: Bool
+    let isExpanded: Bool
     let onToggle: () -> Void
+    let onToggleExpanded: () -> Void
+    /// «Compartido» de la fila desplegada: el mismo botón y la misma hoja que la tarjeta de un solo borrador.
+    let onShare: ((SplitGroup) -> Void)?
     let onOpenDetails: () -> Void
 
     @Environment(AppPreferences.self) private var appPreferences
-    @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
 
-    @Query(filter: #Predicate<Account> { !$0.isArchived }) private var allAccounts: [Account]
-    @Query(filter: #Predicate<Subcategory> { $0.isVisible == true }) private var allSubcategories: [Subcategory]
-    @Query private var allTags: [Tag]
-
-    @State private var activeField: ChatDraftField?
+    /// La cuenta elegida sola al leer la foto (`CuentaSolaAlLeer`), para el chip y el selector.
+    @Environment(\.cuentaSolaAlLeerHoja) private var cuentaSolaHoja
 
     private var isSaved: Bool { draft.status == .approved }
+    private var isShowingCard: Bool { isExpanded && !isSaved }
 
     var body: some View {
         // Una fila puede volver a pintarse con su borrador ya borrado (rechazado desde el formulario completo).
@@ -272,37 +350,52 @@ private struct MultiDraftReviewRow: View {
     }
 
     private var content: some View {
-        HStack(spacing: DS.ListRow.spacing) {
-            mark
-            Group {
-                if isSaved {
-                    rowLabel
-                } else {
-                    Button(action: onOpenDetails) { rowLabel }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("voice_draft_row")
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            // La marca va centrada en vertical en la fila, también desplegada, a la altura del chevron (Jürgen, 25-nov).
+            HStack(spacing: DS.ListRow.spacing) {
+                mark
+                Group {
+                    if isShowingCard {
+                        // Desplegada, la fila es la tarjeta de un registro: descripción en dos líneas, «S/ ▾» y monto,
+                        // categoría, Hoy · Cuenta · # y el chevron de «Ver todo» (Jürgen, 25-nov-2026: «como Nuevo
+                        // registro, bien ordenada»). Crece desde la fila plegada, sin saltar.
+                        // «Compartido» va en la fila desplegada, arriba de la descripción como en «Ver todo» (pulido del
+                        // 29-nov-2026): plegada, la nota y el monto ya llenan la fila del iPhone SE.
+                        VoiceDraftReviewCard(
+                            draft: draft, editsNoteInPlace: editsNoteInPlace, style: .row, onShare: onShare,
+                            onOpenDetails: onOpenDetails)
+                            .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                            // La fila sigue existiendo para VoiceOver (y para quien cuenta las filas): su botón de fondo
+                            // la lee entera y la pliega. El dedo lo reciben las piezas de la tarjeta.
+                            .background { rowButton }
+                    } else if isSaved {
+                        rowLabel
+                    } else {
+                        // Plegada, un toque en cualquier parte de la fila la despliega; la descripción se edita ya
+                        // desplegada, en la tarjeta (Jürgen, 25-nov-2026).
+                        Button(action: onToggleExpanded) { rowLabel }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("voice_draft_row")
+                    }
                 }
+                // Se atenúa lo que la persona quitó, no lo incompleto: eso tiene que verse para completarlo.
+                .opacity(isMarked || isSaved || !canBeMarked ? 1 : 0.45)
             }
-            .opacity(isMarked || isSaved ? 1 : 0.45)
         }
         .padding(.vertical, DS.ListRow.paddingV)
         .padding(.horizontal, DS.ListRow.paddingH)
+        // La fila que se está editando, con el borde del acento (Jürgen, 25-nov-2026: índigo, no ámbar). Lo que falta
+        // ya lo dicen en ámbar sus chips.
+        .overlay {
+            if isShowingCard {
+                RoundedRectangle(cornerRadius: DS.Radius.card, style: .continuous)
+                    .strokeBorder(theme.accent, lineWidth: 1.5)
+                    .accessibilityHidden(true)
+                    .transition(.opacity)
+            }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("multi_review_row")
-        .sheet(item: $activeField) { field in
-            ChatDraftFieldSheet(
-                field: field,
-                isExpense: (draft.amount ?? -1) < 0,
-                account: draft.account,
-                subcategory: draft.subcategory,
-                tags: currentTags,
-                date: draft.effectiveDate,
-                editing: VoiceDraftFieldEditing.editing(
-                    draft: draft, accounts: allAccounts, subcategories: allSubcategories, tags: allTags,
-                    context: modelContext
-                )
-            )
-        }
     }
 
     @ViewBuilder
@@ -320,7 +413,8 @@ private struct MultiDraftReviewRow: View {
                     Circle()
                         .fill(isMarked ? AnyShapeStyle(theme.accent) : AnyShapeStyle(Color.clear))
                     Circle()
-                        .strokeBorder(isMarked ? Color.clear : Color.secondary.opacity(0.6), lineWidth: 1.5)
+                        .strokeBorder(
+                            isMarked ? Color.clear : Color.secondary.opacity(canBeMarked ? 0.6 : 0.25), lineWidth: 1.5)
                     if isMarked {
                         Image(systemName: "checkmark")
                             .font(DS.Typography.labelSmall.weight(.bold))
@@ -333,10 +427,32 @@ private struct MultiDraftReviewRow: View {
             }
             .buttonStyle(.plain)
             .frame(width: 28, height: 28)
+            // Incompleto no se marca: se completa primero (el chip ámbar dice qué falta).
+            .disabled(!canBeMarked)
             .accessibilityLabel(L10n.Voice.reviewIncludeA11y(title))
+            .accessibilityValue(canBeMarked ? "" : L10n.UXL2.missingChipValue)
             .accessibilityAddTraits(isMarked ? .isSelected : [])
             .accessibilityIdentifier("multi_review_check")
         }
+    }
+
+    /// Desplegada, la fila sigue existiendo para VoiceOver: lee la fila entera y la pliega. Solo para VoiceOver: el dedo
+    /// lo reciben las piezas de la tarjeta, encima.
+    private var rowButton: some View {
+        Button(action: onToggleExpanded) {
+            Color.clear
+        }
+        .buttonStyle(.plain)
+        .allowsHitTesting(false)
+        .accessibilityLabel([title, draft.subcategory?.name ?? L10n.Common.uncategorized,
+                             draft.amount == nil ? L10n.Chat.Draft.missingAmount : formattedAmount].joined(separator: ", "))
+        .accessibilityIdentifier("voice_draft_row")
+    }
+
+    private var accountPresentation: CuentaSolaAlLeerChipPresentacion {
+        CuentaSolaAlLeerChipPresentacion.make(
+            eleccion: cuentaSolaHoja.eleccion(for: draft), currentAccountID: draft.account?.shortcutID,
+            accountName: draft.account?.name, muestraPorque: false, selectAccount: L10n.Chat.Draft.selectAccount)
     }
 
     private var rowLabel: some View {
@@ -346,7 +462,7 @@ private struct MultiDraftReviewRow: View {
                 Text(title)
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)
-                    .lineLimit(1)
+                    .lineLimit(2)
                 detailLine
             }
             Spacer(minLength: DS.Spacing.sm)
@@ -362,18 +478,15 @@ private struct MultiDraftReviewRow: View {
         .contentShape(Rectangle())
     }
 
-    /// Lo que falta va primero y en ámbar, como en la tarjeta de un registro; si no falta nada, la subcategoría.
+    /// Lo que falta, en ámbar y en texto («Falta la categoría»); los chips para completarlo van en lo desplegado. Si no
+    /// falta nada, la subcategoría.
     @ViewBuilder
     private var detailLine: some View {
-        if !isSaved, draft.subcategory == nil || draft.account == nil {
-            HStack(spacing: DS.Spacing.xs) {
-                if draft.subcategory == nil {
-                    missingChip(.subcategory, title: L10n.Chat.Draft.selectSubcategory)
-                }
-                if draft.account == nil {
-                    missingChip(.account, title: L10n.Chat.Draft.selectAccount)
-                }
-            }
+        if !isSaved, let missing = missingText {
+            Text(missing)
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Semantic.warningForeground)
+                .lineLimit(1)
         } else {
             Text(draft.subcategory?.name ?? L10n.Common.uncategorized)
                 .font(DS.Typography.caption)
@@ -382,32 +495,23 @@ private struct MultiDraftReviewRow: View {
         }
     }
 
-    private func missingChip(_ field: ChatDraftField, title: String) -> some View {
-        Button {
-            activeField = field
-        } label: {
-            Text(title)
-                .font(DS.Typography.labelSmall)
-                .lineLimit(1)
-                .foregroundStyle(DS.Semantic.warningForeground)
-                .padding(.horizontal, DS.Chip.paddingH)
-                .padding(.vertical, DS.Spacing.xxs)
-                .background(Capsule().fill(DS.Semantic.warningBackground))
-                .overlay(Capsule().strokeBorder(DS.Semantic.warningForeground, lineWidth: 1))
-                .contentShape(Capsule())
+    /// Lo primero que falta, con las palabras de la tarjeta de un registro (`EstoLeiLogic.missing`).
+    private var missingText: String? {
+        let readiness = VoiceDraftReadiness(
+            hasAmount: draft.amount != nil, hasAccount: draft.account != nil,
+            accountIsArchived: draft.account?.isArchived ?? false, hasSubcategory: draft.subcategory != nil,
+            isFutureDate: false)
+        switch EstoLeiLogic.missing(readiness).first {
+        case .amount: return L10n.Chat.Draft.missingAmount
+        case .subcategory: return L10n.Chat.Draft.missingSubcategory
+        case .account: return accountPresentation.titulo
+        case nil: return nil
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("voice_draft_chip_\(field.rawValue)")
     }
 
     private var title: String {
         if !draft.note.isEmpty { return draft.note }
         return draft.subcategory?.name ?? L10n.Common.uncategorized
-    }
-
-    private var currentTags: [Tag] {
-        guard let ids = draft.resolvedTagIDs() else { return [] }
-        return allTags.filter { ids.contains($0.id) }
     }
 
     private var formattedAmount: String {

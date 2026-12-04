@@ -26,11 +26,29 @@ struct ScheduledPaymentsView: View {
     @State private var newlySavedPaymentID: UUID?
     /// El «+» flotante, solo cuando el scroll se lleva «Nuevo pago planificado» de arriba (card kzhe).
     @State private var showFloatingNew = false
+    /// «Desde un registro» (encargo del 15-nov): el selector de registros que lleva al editor prellenado.
+    @State private var showsRecordPicker = false
+    /// Lo respondido en el asistente de «Nuevo pago planificado». Vive aquí, en quien presenta la hoja, y se olvida al
+    /// cerrarla: el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
+    @State private var newPaymentWizard = AsistentePagoPlanificadoEstado()
 
     var body: some View {
         ZStack {
             ScrollView {
                 VStack(spacing: DS.Spacing.none) {
+                    // Pagos que se repiten: un banner con cuántos encontró Yala en el historial, arriba de la lista
+                    // mientras haya algo por responder; la lista va en su hoja (Jürgen, 17-nov).
+                    RecurringProposalsBanner { month in
+                        viewModel.selectedMonth = month
+                        viewModel.recalculateData()
+                    }
+
+                    // S2: los pagos que cambiaron de precio o dejaron de cobrarse, con su respuesta en un toque.
+                    RecurringChangesCards(
+                        onUpdateAmount: { payment, amount in viewModel.updateAmount(payment, to: amount) },
+                        onPause: { payment in viewModel.setPaused(payment, paused: true) }
+                    )
+
                     // Tab segmented control
                     tabSelector
                         .padding(.horizontal, DS.Spacing.lg)
@@ -44,9 +62,16 @@ struct ScheduledPaymentsView: View {
                         tab: viewModel.selectedTab,
                         currencyCode: appPreferences.defaultCurrencyCode.rawValue,
                         onRefresh: { refreshData() },
-                        showsFloatingNew: $showFloatingNew
+                        showsFloatingNew: $showFloatingNew,
+                        onCreateFromRecord: { showsRecordPicker = true }
                     )
+
+                    // Volver a encender las propuestas o recuperar lo descartado sin banner a la vista (lote S1).
+                    RecurringProposalsFooterLink()
                 }
+                // El sitio del «+» flotante, debajo de todo y solo lo de un botón: el último pago y el enlace del pie
+                // suben por encima de él. Antes iban 100 pt entre la lista y el enlace (encargo del 24-nov-2026).
+                .padding(.bottom, DS.Button.fabStackClearance(buttons: 1))
             }
 
             // FAB button for new payment: solo cuando el scroll se lleva el botón de arriba (card kzhe).
@@ -59,7 +84,10 @@ struct ScheduledPaymentsView: View {
         // anima dentro de una pestaña (card 8atf).
         .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)
         .yalaScreenBackground(.panel)
+        // Crear abre el asistente por pasos, con «Usar formulario» arriba (encargo del 17-nov); editar sigue abriendo el
+        // formulario.
         .sheet(isPresented: $viewModel.showPaymentEditor, onDismiss: {
+            newPaymentWizard.olvidar()
             paymentEditorClosedToken += 1
             announceFirstPaymentIfNew()
         }) {
@@ -70,15 +98,21 @@ struct ScheduledPaymentsView: View {
                         refreshData()
                     }
             } else {
-                ScheduledPaymentEditorView(
-                    payment: nil,
+                NuevoPagoPlanificadoHoja(
+                    estado: newPaymentWizard,
                     defaultCategory: viewModel.selectedTab.categoryFilter,
-                    onSaved: { newlySavedPaymentID = $0 }
+                    alGuardar: { newlySavedPaymentID = $0 },
+                    alCerrar: { viewModel.showPaymentEditor = false }
                 )
                     .onDisappear {
                         refreshData()
                     }
             }
+        }
+        .sheet(isPresented: $showsRecordPicker, onDismiss: { refreshData() }) {
+            // «Reusar»: grande desde el principio, como Registros (encargo del 17-nov).
+            RecurringRecordPickerSheet()
+                .presentationDetents([.large])
         }
         // «¿Era de prueba?» del primer pago, al cerrar el editor y aquí mismo (UX 2.2 · L5-5).
         .practiceCleanupPrompt(for: [.scheduledPayment], editorClosedToken: paymentEditorClosedToken) { refreshData() }
@@ -123,12 +157,16 @@ struct ScheduledPaymentsView: View {
     // MARK: - Tab Selector
 
     private var tabSelector: some View {
-        Picker("Tab", selection: $viewModel.selectedTab) {
+        // El nombre es lo que VoiceOver lee del segmentado: decía «Tab» (lote 04 de mejoras necesarias 2.3).
+        Picker(L10n.Scheduled.Tab.pickerLabel, selection: $viewModel.selectedTab) {
             ForEach(ScheduledPaymentsTab.allCases) { tab in
                 Text(tab.localizedName).tag(tab)
             }
         }
         .pickerStyle(.segmented)
+        // Un segmentado no pasa el título del `Picker` a accesibilidad (medido en el árbol: etiqueta vacía).
+        .accessibilityLabel(L10n.Scheduled.Tab.pickerLabel)
+        .accessibilityIdentifier("scheduled_tab_picker")
     }
 
 

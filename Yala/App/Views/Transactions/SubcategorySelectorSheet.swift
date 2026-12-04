@@ -16,7 +16,8 @@ struct SubcategorySelectorSheet: View {
     @Environment(\.modelContext) private var modelContext
 
     @State private var viewModel = SubcategorySelectorViewModel()
-    /// Buscador de la hoja (UX 2.2 · L2-3): nombre de la categoría y de su grupo, sin tildes ni mayúsculas.
+    /// Buscador de la hoja (UX 2.2 · L2-3): nombre de la categoría y de su grupo, sin tildes ni mayúsculas; y desde la
+    /// decisión 21 de 2.3 (C3), las palabras del día a día de cada categoría sembrada («café», «uber», «menú»).
     @State private var searchText = ""
 
     private var isSearching: Bool { !CategorySearchLogic.folded(searchText).isEmpty }
@@ -26,7 +27,8 @@ struct SubcategorySelectorSheet: View {
             viewModel.groupedSubcategories,
             query: searchText,
             groupName: { $0.name },
-            itemName: { $0.name }
+            itemName: { $0.name },
+            itemWords: { CategoryEverydayWords.words(forName: $0.name) }
         )
     }
 
@@ -264,12 +266,10 @@ struct SubcategoryGridItem: View {
                 // Dos líneas y, si no caben, la letra encoge hasta un 80 % antes de cortar: con la letra fija,
                 // «Cuidado personal y belleza», «Salud y atención médica» o «Telefonía y comunicaciones»
                 // salían cortadas con «…» y no se sabía cuál se elegía. Auditoría UX 2.2, lote 2, B8.
-                Text(subcategory.name)
-                    .font(DS.Typography.captionSmall)
+                // Y sin partir una palabra con guion («Supermerca-dos», pulido de la build 14): si la palabra más larga
+                // no cabe en la celda, va en dos líneas por palabras y la línea larga baja de letra.
+                NombreDeRejillaSinPartir(texto: subcategory.name, fuente: DS.Typography.captionSmall)
                     .foregroundStyle(isSelected ? Color(hex: effectiveColor) : .primary)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
                     .frame(height: 28)
             }
             .frame(maxWidth: .infinity)

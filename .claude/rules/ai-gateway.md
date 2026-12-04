@@ -18,6 +18,9 @@ paths:
   - "Yala/App/Logic/StatsAIAutoRefreshLogic.swift"
   - "Yala/App/ViewModels/InsightsViewModel.swift"
   - "Yala/App/ViewModels/TrendsAIViewModel.swift"
+  - "Yala/Services/AntExpensesAIService.swift"
+  - "Yala/App/Logic/AntExpensesAILogic.swift"
+  - "Yala/App/Services/ReceiptSplitService.swift"
   - "Yala/Services/ChatAssistantService.swift"
   - "Yala/Services/Chat/**"
   - "qa/ai-bank/**"
@@ -28,6 +31,43 @@ paths:
 
 Decisión de Jürgen del 2026-10-07: el gateway elige proveedor, modelo y parámetros de cada llamada de IA, **primero por
 calidad medida y después por precio**. La app ya no decide nada: dice qué tarea pide.
+
+## Modo nube: la IA lee todo lo que haga falta (Jürgen, 2026-11-06)
+
+**Regla de producto para TODA función de IA, las que ya existen y las que vengan.** Con la cuenta en la nube
+(`CloudSyncFlags.storageMode == .cloud`), la IA puede leer todos los datos de la persona que hagan falta para contestar
+con precisión y detalle: es la ventaja de la nube. En privado (iCloud) sigue valiendo lo mínimo de cada función y lo que
+dice su permiso. Cinco cosas que no se tocan sin reabrirlo con Jürgen:
+
+- **Los permisos lo dicen, en los 16 idiomas y de forma general**: la frase «Con tu cuenta en la nube, la IA puede leer
+  además todos tus datos que hagan falta para ser precisa y detallada» está en el permiso de voz y foto
+  (`aiConsent.processingMessage`), en el de Yala IA (`aiConsent.chatMessage`), en el pie de Ajustes › Privacidad de IA
+  (`aiPrivacy.footerHint`) y en la descripción de privacidad de Perfil (`profile.privacyDesc`). El de Estadísticas
+  (`aiConsent.insightsMessage`) lo dice con su ejemplo, y el de Yala IA en la nube (`aiConsent.cloudExploreMessage`) ya lo
+  decía. Un permiso nuevo de IA lleva la frase.
+- **Quedarse corto de contexto en la nube por privacidad es un bug, no una protección.** Una función nueva decide qué
+  envía en los dos modos: el privado, mínimo; el de la nube, lo que haga falta para leer con precisión (notas, fechas,
+  importes sueltos, más meses). Molde: `AntExpensesAILogic.payload(detailed:)` y el `isCloudProvider` de
+  `InsightsViewModel`. Lo que se añade sigue pasando por la tarea del gateway y su tope de cuerpo (`maxBodyBytes`).
+- **Lo que ya existía, alineado el mismo día:** el resumen de Estadísticas manda en la nube la nota del gasto más alto
+  si el permiso se aceptó con el texto vigente (en privado, nunca: card `ve42`); los gastos hormiga Pro mandan en la nube grafías, subcategoría y cada compra con su
+  fecha. Yala IA en la nube tiene su camino ampliado (`chat.explore`, abajo), que ya lee movimientos de cualquier fecha
+  con su nota; su flag sigue a 0 y encenderlo es de Jürgen. Voz y foto leen la entrada de la persona y no necesitan más.
+- **El aviso P1 de abajo («todo dato nuevo del contexto cabe en el aviso») es la regla del modo PRIVADO.** En la nube un
+  tipo nuevo ya está decidido; lo que sigue siendo decisión de Jürgen es un PROVEEDOR nuevo (la política va primero).
+- **La regla vale para leer, no para guardar**: nada de lo que viaja se guarda en el gateway ni en los logs (las claves
+  del registro de uso las fija su test), igual que en privado.
+
+**El permiso de Estadísticas tiene versión desde el 2026-11-06** (`AIConsentRevision.insights`, clave
+`aiInsightsConsentVersion`; decisión A de Jürgen). Quien aceptó el texto anterior (versión 0) sigue con el resumen de
+siempre, y lo NUEVO que el texto añade —hoy, los gastos hormiga con IA— le pide el permiso otra vez con un botón en vez
+de salir solo (`InsightsViewModel.hasCurrentConsentProvider`, `AppPreferences.hasCurrentAIInsightsConsent`). **Una
+función nueva que mande algo que el texto anterior no decía sube la versión de su permiso y mira la vigente**; lo que ya
+salía sigue con el `Bool`. **El de voz y foto tiene versión desde el 2026-11-21** (`AIConsentRevision.processing = 1`,
+clave `aiDataConsentVersion`; decisión 1 de Jürgen): el texto dice que con la foto viajan también los nombres de las
+cuentas y las reglas de captura, nunca saldos ni números. Quien aceptó el anterior sigue con la foto de siempre (sin
+nombres en iCloud privado) y la hoja de la foto le vuelve a pedir el permiso UNA vez (`CuentaSolaReglasHoja`,
+`aiDataConsentAskedVersion`; «Ahora no» cuenta). Los demás permisos de IA no tienen versión todavía.
 
 ## El contrato de la tarea
 
@@ -54,6 +94,13 @@ calidad medida y después por precio**. La app ya no decide nada: dice qué tare
   nombre a Gemini.
 - **Las filas `managed` ignoran los parámetros del cuerpo** (modelo, temperatura, formato): manda la fila. Un
   `maxOutputTokens` demasiado bajo trunca el JSON y la app lo rechaza: se fija con el p99 del banco ×2.
+- **Toda fila de chat lleva tope de salida, también las preparadas y las de `LEGACY_OVERRIDES`** (2026-11-04,
+  `test/ai.caps-and-usage.test.ts`). Las passthrough salen byte a byte con UN cambio: si la app no fijó tope, el
+  gateway antepone `"max_completion_tokens":4096,` tras la `{` (`withPassthroughCap`). La transcripción no tiene
+  tope de salida en la API de audio.
+- **Cada llamada deja su registro de uso** (`src/ai/usage.ts`): tarea, categoría, proveedor, modelo, estado,
+  `finish_reason`, tokens de entrada/caché/salida/razonamiento, ms e intentos. Nada del contenido ni del dispositivo:
+  un campo nuevo pasa por el test que lista las claves. Un adaptador nuevo devuelve `finishReason` en su resultado.
 
 ## El cupo de prueba del plan free
 
@@ -64,13 +111,42 @@ calidad medida y después por precio**. La app ya no decide nada: dice qué tare
 - **Un fallo del proveedor (5xx, 429, 408, red) devuelve el uso** (`refundQuota`). Un 4xx del proveedor sí gasta.
 - **Agotado: 403 `yala_trial_exhausted`**, que la app enseña como «Ya usaste tus notas/fotos de prueba» con «Ver Yala Pro»
   (`ProxyErrorMapper.isTrialExhausted`). El copy no lleva la cifra a propósito: si el cupo cambia, no caduca.
+- **Repartir un recibo en Grupos NO vive de este cupo (Jürgen, 2026-11-14: «Grupos es el gancho»).** Cubo propio
+  `receipt`, DIARIO en los dos planes: Free 5 recibos al día, Pro 50, foto o voz con un solo contador. Las tres tareas
+  (`receipt.photo`, `receipt.voice` y `receipt.transcribe`, que transcribe la nota del recibo para no abrir una nota de
+  voz de personal) cuentan ahí; agotado es 429 `yala_quota_daily`, y la app ofrece Pro solo a Free. Sin candado en la
+  app. Una IA nueva dentro de Grupos parte de esta regla, no de «Pro como personal». Lo fija
+  `gateway/test/ai.receipt-split.test.ts`.
 - **Staging corre `observe` y no bloquea**: el 403 solo se ve en producción. Se verifica con un token de 15 min para un
   dispositivo ficticio y `gateway/scripts/verify-ai.ts --trial`, a ritmo de persona (la ráfaga free es 5/min).
+- **La prueba de cortesía de Yala IA de Primeros pasos (Y23-09, 2026-11-12) vive de este cupo, no del chat.** El plan
+  Free no tiene cubo `chat` ni `suggestions`; dentro del tutorial el chat envía con `forceIntent: .register`
+  (`ChatSheetView.courtesyTrial`), y «apuntar» solo llama a `text.parse` (cubo `voice`). ⇒ **un cambio que haga pasar
+  «apuntar» por una tarea de `chat` o `suggestions`** (clasificar antes, sugerencias en el saludo) **rompe la prueba en
+  producción con un 403**, y en staging no se ve (`observe`). Las sugerencias del saludo piden `chat.suggestions`, que en
+  Free da 403: sin medir qué enseña el saludo entonces (pendiente del guion de iPhone del ticket
+  `onboarding-2-3-learn-to-record-courtesy-trial`).
 
 ## La foto
 
 - **La app reduce la foto al `maxEdge` de la fila `photo.read`**, que el gateway publica en `/config` (`ai.photoMaxEdge`).
   Sin él, 1536 (`PhotoUploadSizing`). Nunca se amplía. Cambiar el modelo de la foto puede cambiar ese número sin release.
+- **El tipo de comercio (`merchantKind`, 2026-11-22, decisión 75) es una palabra de una lista cerrada, y la categoría la
+  elige el teléfono.** La lista es `VisionMerchantKind` y también el `enum` de `PHOTO_SCHEMA`: `ai.photo-comercio.test.ts`
+  lee el Swift y exige el mismo orden; un tipo nuevo va en los dos. El prompt la recibe ya calculada (`\(merchantKinds)`),
+  porque el banco solo interpola identificadores sueltos. **Ninguna categoría del usuario viaja**: por eso vale en iCloud
+  y en la nube sin tocar el permiso. Orden en `VisionDraftFactory`: memoria de comercios › lista común de comercios
+  (desde el 2026-11-22, dentro de `MerchantMemoryService.suggest`) › IA › banco de comercios del teléfono (solo sus
+  categorías sin duda, `VisionMerchantKind.fromCatalog`). Medir el acierto con el modelo real pide la clave de OpenAI del
+  banco, que la Max no tiene.
+- **«Comercios en común» (2026-11-22) comparte esta misma lista cerrada, y la lista común solo PROPONE.** El teléfono
+  aporta `{comercio limpio, tipo}` (nunca la categoría, el importe ni la fecha) y la lista vive en D1 del gateway
+  (`gateway/src/comercios-comun/`, que valida el tipo contra `PHOTO_MERCHANT_KINDS` sin `rent` ni `taxes`). Tres cosas
+  que no se tocan sin reabrirlo con Jürgen: (1) la lista común devuelve `.suggest`, nunca `.autoAssign`, y una memoria
+  del comercio aunque sea de una vez le gana; (2) solo aporta un borrador capturado (`ComerciosEnComunTipo.sourceContributes`)
+  cuya subcategoría se traduce a UN tipo, y una aprobación nueva que llame a `updateMemory` pasa `source:` o no aporta
+  (lo cuenta `ComerciosEnComunCableadoTests`); (3) la limpieza del nombre es UNA función para aportar y para buscar
+  (`ComerciosEnComunNombre.clean`): con dos, un comercio aportado no se encontraría.
 - **El «$» a secas lo decide la divisa principal del usuario** (`VisionCurrencyContext.dollarAlone`): si no se escribe con
   «$», es `null` y se elige en la revisión. El prompt enseña ¥ (JPY o CNY según el texto), R$, zł y CHF.
 
@@ -85,6 +161,40 @@ calidad medida y después por precio**. La app ya no decide nada: dice qué tare
   van UNA POR LÍNEA porque el banco las lee del Swift con una regex (`bench/lib/textParse.ts`).
 - **Un ejemplo del prompt solo enseña una subcategoría de la lista del usuario** (o `null`): un nombre fijo enseña a
   inventar. Y la fecha tiene una sola regla: siempre `YYYY-MM-DD`, hoy si no la dijo.
+
+## El medio de pago de una frase (`paymentHint`, card v466, 2026-11-04)
+
+- **El modelo solo COPIA las palabras; la cuenta la elige Swift** (`PaymentMethodAccountLogic`, contra las cuentas del
+  usuario). El prompt de la FRASE no lleva los nombres de las cuentas. La foto sí, desde el 2026-11-20: sección siguiente.
+- **La palabra solo vale si está escrita en la frase**: es la red contra la invención, y la replica el banco
+  (`acceptedPaymentHint`). Una mención que casa con dos cuentas no elige ninguna.
+- **«El campo no vino» no es «el modelo dijo null»** (`paymentHintAnswered`): sin el campo (gateway sin desplegar, Siri en el
+  dispositivo) la app busca una palabra del léxico en la frase, solo con un movimiento. Con el campo, manda el modelo.
+- Lo usan las tres capturas que leen una frase: chat, nota de voz y Siri. Una cuarta que llame a `parseMultiple` pasa la
+  frase a `PaymentMethodAccountLogic.mention`, o el mismo dictado elige cuenta en un sitio y no en otro.
+
+## La cuenta sola al leer una foto (`payment` y `account`, 2026-11-20, decisión A + B de Jürgen)
+
+- **Decide primero el teléfono** con la escalera común (`CuentaSolaAlLeer`: últimos 4, nombre entero, palabras, clase,
+  moneda), que usan foto, Apple Pay, avisos del banco, correo, voz, Siri y chat, con las reglas del usuario delante (paso
+  1, `CuentaSolaAlLeerReglas`). **La IA es la segunda capa, en la foto y en el chat**: en la foto, con la cuenta en la nube (`CloudSyncFlags.storageMode == .cloud`) la petición lleva los NOMBRES de las cuentas
+  con su clase y su moneda (`CuentaSolaAlLeerPeticion`), y la IA devuelve `account`. **Nunca saldos, números de cuenta ni
+  últimos 4**: el tipo no tiene sitio para ellos y lo fija `CuentaSolaAlLeerPeticionTests` sobre el cuerpo JSON.
+- **En iCloud privado viajan con el permiso vigente** (decisión 1 de Jürgen, 2026-11-21): nombres y reglas solo si el
+  permiso de voz y foto se aceptó en su versión 1 (`CuentaSolaAlLeerPeticion.Envio.foto`); con la anterior, nada nuevo.
+- **La cuenta de la IA vale solo si existe y una palabra de su nombre está escrita en `payment`**
+  (`CuentaSolaAlLeer.cuentaDeIA`). Coinciden → sola con «✦»; solo la IA → «sugerida»; discrepan → no elige y el selector
+  enseña las dos con su motivo (`CuentaSolaAlLeer.combinar`).
+- **`photo.read` va con `json_object` en OpenAI**: el esquema (`PHOTO_SCHEMA`, con los dos campos) solo lo imponen
+  Anthropic y Gemini. La app tolera que no vengan o que no sean texto (`VisionTransaction`). El ejemplo del prompt los deja
+  en `null`: uno con valor enseña a inventar.
+- **El chat manda nombres siempre y reglas solo en la nube** (parte 2, 2026-11-21): el permiso de Yala IA ya promete los
+  nombres de las cuentas; las reglas no, y por eso en privado no viajan (`Envio.chat`). La lista va al final del prompt de
+  `text.parse` y la IA devuelve `account` (campo nuevo del esquema, en `TEXT_PARSE_SCHEMA` y `TextParseResponseSchema`,
+  obligatorio y nullable). Voz y Siri no mandan lista y reciben `null`; las versiones instaladas lo ignoran.
+- **Las reglas del usuario mandan sobre la IA** (`CuentaSolaAlLeer.combinar`): una regla cumplida elige sola aunque la IA
+  diga otra cuenta, y un choque de reglas no lo deshace la IA. Viajan como texto en el mismo bloque
+  (`CuentaSolaAlLeerPeticion.reglaTexto`: `text contains "zip"`, `merchant is "Uber"`, `Apple Pay card "…"`).
 
 ## El idioma de la respuesta (2026-10-07)
 
@@ -119,8 +229,9 @@ usuario (`gateway/src/ai/explore/`). Diseño y decisiones pendientes: `docs/ai-c
   la petición sale como `chat.answer` byte a byte. Lo fijan `YalaIAChatRoutingTests` y
   `ProxyTaskHeaderTests#standardRouteLeavesAsBefore`. Una lectura nueva en ese camino rompe la promesa del encargo.
 - **Un solo flag, `AI_CLOUD_EXPLORE_ROLLOUT_PERCENT`, a `"0"` en staging y en producción** (`config.test.ts` se pone rojo
-  si cambia). Encenderlo exige antes el texto de consentimiento de la nube (card
-  `tablero-yala-ia-en-la-nube-el-texto-de-consentim-pi5z`): el aviso de hoy no cubre notas ni más de 13 meses.
+  si cambia). El texto de consentimiento de la nube (card `tablero-yala-ia-en-la-nube-el-texto-de-consentim-pi5z`) ya
+  cubre notas y cualquier fecha, y desde el 2026-11-06 todos los permisos dicen la regla «Modo nube»; encender el flag
+  sigue siendo de Jürgen.
 - **En la app falla cerrado en todos los builds.** `CloudRemoteFlags.aiCloudExploreEnabled` no pasa por `decide()`, cuyo
   `absentDefault` es `true` en DEV. No lo «unifiques» con los otros tres.
 - **Con el flag a 0 o sin JWT válido, `chat.explore` se contesta como `chat.answer`**, sin herramientas: nunca un error
@@ -144,7 +255,7 @@ Revisión medida con un banco de 50 preguntas (`docs/ai/revision-ia-2-2.md`). Ci
   a la mitad del Panel. Lo fija `ChatContextLedgerAndHistoryTests` (mutante: rojo).
 - **«Hoy» es el día entero** (`LiveBalanceCalculator.TodayCutoff`): los períodos en curso cierran al final de hoy y la
   elegibilidad no corta por instante. Foto y voz fechan a las 12:00.
-- **Todo dato nuevo del contexto cabe en el aviso P1** («un resumen de tus últimos 13 meses: saldos y nombres de
+- **En privado, todo dato nuevo del contexto cabe en el aviso P1** (en la nube manda la regla «Modo nube» de arriba) («un resumen de tus últimos 13 meses: saldos y nombres de
   cuentas, totales por categoría, comercios frecuentes, presupuestos, pagos recurrentes y tus gastos más grandes de este
   mes»): agregados de esos tipos y de esa ventana. Un tipo nuevo (notas, movimientos sueltos de otros meses, más de 13
   meses) cambia lo que sale del teléfono y es decisión de Jürgen. Y cada carácter del JSON se paga en cada pregunta:
@@ -185,3 +296,20 @@ toca sin reabrirlo:
   de `routes.ts`, rehaz la cuenta antes de tocar el techo.
 - XCUITest: `-uitest-stats-ai-reply` contesta sin red con `StatsAIUITestReply`; la decisión sigue siendo la de producción.
   Sus claves (`StatsAIAutoRefreshStore.storageKeys`) las borran «Vaciar datos» y `-uitest-reset`.
+
+## La lectura del correo del banco vive FUERA de `src/ai/` (encargo S2 de 2.3, 2026-11-04)
+
+- **`gateway/src/mail/read.ts` lleva su propia fila (`MAIL_READ_ROUTE`, `gpt-6-luna`) y su propio tope** (entrada 6.000
+  caracteres, salida 400 tokens): S1 tenía `src/ai/` cuando se escribió (opción B de Jürgen). **Reconciliado con S1 al
+  rebasar el mismo día**: cada lectura deja su fila en `yala_ai_usage` con `recordUsage` (tarea `mail.read`, cubo
+  `mail`), y el tope cumple la regla de S1 de que toda llamada de chat salga con `maxOutputTokens`.
+- **No está en `TASKS`/`ROUTES`, a propósito**: esa tabla es también lo que la app puede pedir por el proxy con
+  `X-Yala-Task`, y la lectura del correo solo la lanza el servidor. Si algún día entra, como `deducedOnly`, y el test
+  de topes de S1 la cubrirá sola.
+- **Usa el adaptador de OpenAI de siempre**: ningún proveedor nuevo, así que la política no cambia por proveedor. Si la
+  fila pasa a otro, aplica el orden de arriba (política primero).
+- **El cupo es por CUENTA, no por instalación**: 5 correos leídos sin Pro (`mail_addresses.trial_used`, D1); el correo
+  llega sin dispositivo. Un 5xx/429/408/red del proveedor devuelve el uso y olvida el «visto» para que un reenvío lo
+  reintente. El código de Gmail no pasa por la IA ni gasta, y no deja fila de uso.
+- **El correo no se guarda nunca**: ni cuerpo, ni asunto, ni remitente; ni en D1, ni en los logs (`[mail] outcome=…`),
+  ni en la fila de uso (test). Lo que la política promete (sección 6 y «Conservación» de la web) depende de esto.

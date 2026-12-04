@@ -54,6 +54,17 @@ nonisolated struct StepGuideProgress: Equatable {
         guard index == activeIndex else { return }
         completed += 1
     }
+
+    /// Vuelve a un paso ya hecho: queda activo otra vez y los de después, pendientes (los hechos siguen siendo los
+    /// primeros). Para quien tocó «Hecho» sin querer o quiere repetir un paso (copiar otra vez, terminar lo que faltó;
+    /// pedido de Jürgen del 2026-11-23). Un índice que no está hecho no cambia nada.
+    mutating func reopen(_ index: Int) {
+        guard index >= 0, index < completed else { return }
+        completed = index
+    }
+
+    /// ¿Se puede volver a este paso? Solo a uno ya hecho.
+    func canReopen(_ index: Int) -> Bool { index >= 0 && index < completed }
 }
 
 /// El avance de una guía, guardado por guía: el pie promete «tu avance se guarda» mientras faltan pasos (auditoría UX
@@ -64,7 +75,11 @@ nonisolated enum StepGuideProgressStore {
     /// Las guías que guardan avance: Apple Pay (Tutoriales) y Face ID (Seguridad).
     static let applePay = "applePay"
     static let faceID = "faceID"
-    static let guideIDs = [applePay, faceID]
+    /// Correo del banco por reenvío (2.3): una guía por correo.
+    static let bankEmailGmail = "bankEmailGmail"
+    static let bankEmailOutlook = "bankEmailOutlook"
+    static let bankEmailICloud = "bankEmailICloud"
+    static let guideIDs = [applePay, faceID, bankEmailGmail, bankEmailOutlook, bankEmailICloud]
 
     static func key(_ guideID: String) -> String { "stepGuide.progress.\(guideID)" }
 

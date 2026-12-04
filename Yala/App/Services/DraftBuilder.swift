@@ -40,6 +40,18 @@ struct DraftBuilder {
         return matches.count == 1 ? matches.first : nil
     }
 
+    /// Las cuentas sin archivar. Si el fetch falla, ninguna (y el borrador pide la cuenta).
+    static func fetchActiveAccounts(context: ModelContext) -> [Account] {
+        do {
+            return try context.fetch(FetchDescriptor<Account>(predicate: #Predicate<Account> { account in account.isArchived == false }))
+        } catch {
+            #if DEBUG
+            print("DraftBuilder: Error fetching accounts: \(error)")
+            #endif
+            return []
+        }
+    }
+
     /// Convenience: fetch desde el context y delega al overload puro.
     /// Devuelve `nil` si el fetch falla o no hay match único.
     static func findAccount(byCurrency currencyCode: String, context: ModelContext) -> Account? {
@@ -60,6 +72,125 @@ struct DraftBuilder {
         }
 
         return findAccount(byCurrency: currencyCode, in: accounts)
+    }
+
+    // MARK: - findAccount por medio de pago
+
+    /// Las cuentas entre las que se busca el medio de pago: sin archivar, sin las de sistema de Grupos y sin las líneas de
+    /// una tarjeta con varias divisas (se nombra la tarjeta; la divisa elige la línea en `findAccount(paymentMention:)`).
+    static func paymentCandidates(in accounts: [Account]) -> [PaymentMethodAccountLogic.Candidate] {
+        let roles = AccountLineLogic.resolve(accounts.map { AccountLineNode($0) })
+        return accounts
+            .filter { !$0.isArchived && !$0.isSystemAccount && !(roles[$0.shortcutID]?.isLine ?? false) }
+            .map { PaymentMethodAccountLogic.Candidate(id: $0.shortcutID, name: $0.name, kind: paymentKind(of: $0)) }
+    }
+
+    private static func paymentKind(of account: Account) -> PaymentMethodAccountLogic.AccountKind {
+        switch AccountType(rawValue: account.type) {
+        case .cash: return .cash
+        case .creditCard: return .creditCard
+        case .checking, .savings: return .bank
+        case .general, nil: return .other
+        }
+    }
+
+    /// La cuenta que el usuario nombró como medio de pago («25 almuerzo yape» → su cuenta Yape), o `nil`.
+    ///
+    /// Pasa por la escalera común (`CuentaSolaAlLeer`, pasos 2 a 5): últimos 4 (`last4`, o los que traiga la mención),
+    /// nombre entero, palabras y clase. Si varias cuentas casan, la divisa dicha desempata; si no, `nil`.
+    ///
+    /// Sin divisa dicha, la cuenta nombrada vale tal cual (y su divisa pasa a ser la del borrador). Con divisa dicha, la
+    /// tarjeta con varias divisas va a su línea en esa divisa (`AccountCardLogic.route`); si la cuenta no tiene esa divisa,
+    /// `nil`: no se fuerza una cuenta en otra divisa y quien llama vuelve a la regla de siempre, por divisa.
+    ///
+    /// Las reglas de captura del usuario van primero (paso 1, `CuentaSolaAlLeerReglas`): con `merchant` deciden también las
+    /// de comercio y las de palabras aunque no se nombre el medio de pago. `aiAccount` es la cuenta que propuso Yala IA en
+    /// el chat (capa B): solo cuenta si existe y está escrita en la mención, y una regla le gana.
+    static func findAccount(
+        paymentMention mention: String?, last4: String? = nil, merchant: String? = nil, aiAccount: String? = nil,
+        dictatedCurrency: String?, in accounts: [Account]
+    ) -> Account? {
+        let merchantText = merchant?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard mention != nil || last4 != nil || merchantText?.isEmpty == false else { return nil }
+        let live = accounts.filter { !$0.isArchived && !$0.isSystemAccount }
+        let candidates = cuentaSolaCandidates(in: live)
+        let lectura = CuentaSolaAlLeer.leerConRegla(
+            mention: mention, last4: last4, merchant: merchantText, among: candidates).lectura
+        let ia = CuentaSolaAlLeer.cuentaDeIA(aiAccount, payment: mention, among: candidates)
+        return chosenAccount(for: CuentaSolaAlLeer.combinar(lectura, iaAccountID: ia), currency: dictatedCurrency, in: live)
+            .account
+    }
+
+    // MARK: - La cuenta sola al leer (escalera común + IA)
+
+    /// Las cuentas de la escalera: las de `paymentCandidates`, con su moneda y los últimos 4 de su número de cuenta.
+    static func cuentaSolaCandidates(in accounts: [Account]) -> [CuentaSolaAlLeer.Cuenta] {
+        let roles = AccountLineLogic.resolve(accounts.map { AccountLineNode($0) })
+        return accounts
+            .filter { !$0.isArchived && !$0.isSystemAccount && !(roles[$0.shortcutID]?.isLine ?? false) }
+            .map {
+                CuentaSolaAlLeer.Cuenta(
+                    id: $0.shortcutID, name: $0.name, kind: paymentKind(of: $0), currencyCode: $0.currencyCode,
+                    accountNumber: $0.accountNumber, rules: AccountCaptureRule.decode($0.captureRulesRaw))
+            }
+    }
+
+    /// La cuenta de una captura y por qué: la escalera común con lo leído y, si la hay, la cuenta que propone la IA
+    /// (`aiAccount`, foto con la cuenta en la nube). Sin nada que decida por lo leído, la única cuenta en la moneda, como
+    /// siempre (sin estrella). Lo usan foto, Apple Pay y avisos del banco. `merchant` y `applePayCard` (el nombre de la
+    /// tarjeta, solo desde Apple Pay) los miran las reglas de captura (paso 1); `regla` es la que decidió, si decidió una.
+    static func chooseAccount(
+        mention: String?, last4: String?, merchant: String? = nil, applePayCard: String? = nil, aiAccount: String? = nil,
+        currency: String?, in accounts: [Account]
+    ) -> (account: Account?, resultado: CuentaSolaAlLeer.Resultado, regla: AccountCaptureRule?) {
+        let live = accounts.filter { !$0.isArchived && !$0.isSystemAccount }
+        let candidates = cuentaSolaCandidates(in: live)
+        let leida = CuentaSolaAlLeer.leerConRegla(
+            mention: mention, last4: last4, merchant: merchant, applePayCard: applePayCard, among: candidates)
+        let ia = CuentaSolaAlLeer.cuentaDeIA(aiAccount, payment: mention, among: candidates)
+        let chosen = chosenAccount(for: CuentaSolaAlLeer.combinar(leida.lectura, iaAccountID: ia), currency: currency, in: live)
+        let regla = chosen.account != nil ? leida.regla : nil
+        if chosen.account != nil || chosen.resultado != .ninguna { return (chosen.account, chosen.resultado, regla) }
+        return (currency.flatMap { findAccount(byCurrency: $0, in: live) }, .ninguna, nil)
+    }
+
+    /// La cuenta que pone un resultado de la escalera, enrutada por la divisa leída. Una cuenta que no tiene esa divisa no
+    /// se fuerza: el resultado pasa a `.ninguna` y quien llama sigue con la regla por divisa. Con varias que casan, la
+    /// divisa desempata si solo una de ellas la tiene.
+    private static func chosenAccount(
+        for resultado: CuentaSolaAlLeer.Resultado, currency: String?, in live: [Account]
+    ) -> (account: Account?, resultado: CuentaSolaAlLeer.Resultado) {
+        let code = currency?.uppercased().trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        switch resultado {
+        case .varias(let ids):
+            guard !code.isEmpty else { return (nil, resultado) }
+            let inCurrency = ids.filter { id in live.first { $0.shortcutID == id }?.currencyCode.uppercased() == code }
+            guard inCurrency.count == 1, let id = inCurrency.first,
+                  let account = routed(id, currencyCode: code, in: live) else { return (nil, resultado) }
+            return (account, .sola(id, .palabras))
+        case .sola(let id, _), .sugerida(let id):
+            guard let account = routed(id, currencyCode: code, in: live) else { return (nil, .ninguna) }
+            return (account, resultado)
+        case .choque, .choqueReglas, .ninguna:
+            return (nil, resultado)
+        }
+    }
+
+    /// La cuenta que eligió el aviso del banco (`AvisoBancoIALogica.elegirCuenta`), enrutada por la divisa leída como
+    /// cualquier resultado de la escalera. `nil` si no existe o no tiene esa divisa.
+    static func routedAccount(_ id: UUID, currency: String?, in accounts: [Account]) -> Account? {
+        let live = accounts.filter { !$0.isArchived && !$0.isSystemAccount }
+        let code = currency?.uppercased().trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return routed(id, currencyCode: code, in: live)
+    }
+
+    /// La cuenta elegida, o su línea en la divisa (tarjeta con varias divisas). `nil` si no tiene esa divisa.
+    private static func routed(_ id: UUID, currencyCode code: String, in live: [Account]) -> Account? {
+        guard let chosen = live.first(where: { $0.shortcutID == id }) else { return nil }
+        guard !code.isEmpty else { return chosen }
+        guard let route = AccountCardLogic.route(chosenID: id, currencyCode: code, nodes: live.map { AccountLineNode($0) }),
+              !route.isFallback else { return nil }
+        return live.first { $0.shortcutID == route.accountID }
     }
 
     // MARK: - matchesNature
@@ -220,15 +351,25 @@ struct DraftBuilder {
     /// existentes del user. Tags no encontrados se ignoran (v1).
     /// `expensesOnlyMode`: con el modo «solo gastos», el borrador nace como gasto aunque el modelo lea un ingreso, como en
     /// Siri, el Atajo y Apple Pay (`SiriDraftService`). Ticket `chat-ignores-expenses-only-mode`.
+    /// `sourceText` y `batchCount`: la frase del usuario y cuántos movimientos salieron de ella, para el medio de pago
+    /// (`PaymentMethodAccountLogic.mention`). Sin frase no se busca: queda la regla por divisa.
     static func build(
         parsed: ParsedTransaction,
         defaultCurrency: String,
         context: ModelContext,
-        expensesOnlyMode: Bool = false
+        expensesOnlyMode: Bool = false,
+        sourceText: String = "",
+        batchCount: Int = 1
     ) -> ChatTransactionDraft {
         let isExpense = expensesOnlyMode ? true : parsed.isExpense
-        let currency = parsed.currencyHint?.uppercased() ?? defaultCurrency.uppercased()
-        let account = findAccount(byCurrency: currency, context: context)
+        let mention = PaymentMethodAccountLogic.mention(
+            hint: parsed.paymentHint, hintAnswered: parsed.paymentHintAnswered, sourceText: sourceText, batchCount: batchCount)
+        // Con medio de pago o sin él: las reglas de comercio y de palabras deciden también con solo la nota (paso 1).
+        let paymentAccount = findAccount(
+            paymentMention: mention, merchant: parsed.note, aiAccount: parsed.accountHint,
+            dictatedCurrency: parsed.currencyHint, in: fetchActiveAccounts(context: context))
+        let currency = parsed.currencyHint?.uppercased() ?? paymentAccount?.currencyCode.uppercased() ?? defaultCurrency.uppercased()
+        let account = paymentAccount ?? findAccount(byCurrency: currency, context: context)
 
         // 1) Match por subcategoryHint del LLM (replica el comportamiento de voice input).
         //    El LLM recibe la lista de subcategorías del user y devuelve el nombre exacto.

@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "Ten sam wydatek połączony: %@";
+"bandejaUnir.separate" = "Rozdziel";
+"bandejaUnir.separate.hint" = "Każde źródło wraca jako osobna pozycja do zatwierdzenia";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "Powiadomienie z banku";
+"bandejaUnir.source.bankEmail" = "E-mail z banku";
+"bandejaUnir.source.web" = "Yala web";
+"bandejaUnir.source.ai" = "Twoja AI";
+"bandejaUnir.source.manual" = "Ręcznie";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "Czy to ten sam wydatek?";
+"bandejaUnir.ask.same" = "Ten sam";
+"bandejaUnir.ask.same.hint" = "Połączymy je w jedną pozycję do zatwierdzenia; później możesz je rozdzielić";
+"bandejaUnir.ask.distinct" = "Różne";
+"bandejaUnir.ask.distinct.hint" = "Zostaną jako dwie pozycje i nie zapytamy ponownie";
+"bandejaUnir.recorded.title" = "Już zapisany %@";
+"bandejaUnir.recorded.a11y" = "Już zapisany: %@";
+"bandejaUnir.recorded.discard" = "Odrzuć";
+"bandejaUnir.recorded.saveAnyway" = "Zapisz mimo to";
+"bandejaUnir.recorded.saveAnyway.hint" = "Zapisuje go, choć przypomina już zapisany";
+"bandejaUnir.row.sources.a11y" = "Przyszło przez %@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "Czy to Twoja płatność „%@”?";
+"bandejaUnir.planned.ask.yes" = "Tak, to ta płatność";
+"bandejaUnir.planned.ask.yes.hint" = "Połączymy ją z Twoją zaplanowaną płatnością, a następnym razem zrobimy to sami";
+"bandejaUnir.planned.ask.no" = "To nie ta płatność";
+"bandejaUnir.planned.ask.no.hint" = "Zostaje jako osobna pozycja oczekująca i nie zapytamy ponownie";
+"bandejaUnir.planned.ask.detail" = "Zaplanowane: %1$@ · termin %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@ szacunkowo";
+"bandejaUnir.planned.before.estimate" = "Wcześniej %@ szacunkowo";

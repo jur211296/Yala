@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "Stessa spesa unita: %@";
+"bandejaUnir.separate" = "Separa";
+"bandejaUnir.separate.hint" = "Ogni fonte torna una voce in sospeso a parte";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "Notifica della banca";
+"bandejaUnir.source.bankEmail" = "Email della banca";
+"bandejaUnir.source.web" = "Yala web";
+"bandejaUnir.source.ai" = "La tua IA";
+"bandejaUnir.source.manual" = "Manuale";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "È la stessa spesa?";
+"bandejaUnir.ask.same" = "È la stessa";
+"bandejaUnir.ask.same.hint" = "Le uniamo in un solo elemento in sospeso; puoi separarle dopo";
+"bandejaUnir.ask.distinct" = "Sono diverse";
+"bandejaUnir.ask.distinct.hint" = "Restano due elementi in sospeso e non lo chiediamo più";
+"bandejaUnir.recorded.title" = "Già registrata il %@";
+"bandejaUnir.recorded.a11y" = "Già registrata: %@";
+"bandejaUnir.recorded.discard" = "Scarta";
+"bandejaUnir.recorded.saveAnyway" = "Salva comunque";
+"bandejaUnir.recorded.saveAnyway.hint" = "La salva anche se somiglia a una già registrata";
+"bandejaUnir.row.sources.a11y" = "Arrivata da %@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "È il tuo pagamento «%@»?";
+"bandejaUnir.planned.ask.yes" = "Sì, è quel pagamento";
+"bandejaUnir.planned.ask.yes.hint" = "Lo uniamo al tuo pagamento pianificato e la prossima volta lo facciamo da soli";
+"bandejaUnir.planned.ask.no" = "Non è quel pagamento";
+"bandejaUnir.planned.ask.no.hint" = "Resta come elemento in sospeso a parte e non te lo chiediamo più";
+"bandejaUnir.planned.ask.detail" = "Pianificato: %1$@ · scade il %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@ stimato";
+"bandejaUnir.planned.before.estimate" = "Prima %@ stimato";

@@ -26,6 +26,9 @@ struct PanelShell: View {
                 viewModel: viewModel
             ))
             .modifier(PanelRecordSheetsModifier(sheets: $sheets, viewModel: viewModel))
+            // El editor de diseño de la tarjeta de una cuenta (2026-11-16), en su propio modificador: dentro de
+            // `PanelSheetsModifier` la cadena ya no tipa en un tiempo razonable.
+            .modifier(CardDesignEditorSheetModifier(item: $sheets.cardDesignEditor))
             // «Editar» del aviso tras guardar abre el registro con la misma hoja de editar del Panel (UX 2.2 · L2-5).
             .environment(\.savedRecordEditorOpener, SavedRecordEditorOpener { record in
                 sheets.recordToEdit = PanelRecordPresentation(record: record)
@@ -34,11 +37,9 @@ struct PanelShell: View {
                 viewModel: viewModel,
                 sessionState: sessionState
             ))
+            // Los filtros de sesión los observa el ViewModel (`PanelViewModel.observeSessionFilters`), no un `onChange`
+            // aquí: tras volver a primer plano SwiftUI dejaba de reevaluarlo y el Panel se quedaba filtrado.
             .modifier(PanelActivationObserver(viewModel: viewModel))
-            .modifier(PanelSessionObservers(
-                viewModel: viewModel,
-                sessionState: sessionState
-            ))
             .sheet(isPresented: $sheets.showSubscriptionFromBanner) {
                 NavigationStack {
                     SubscriptionView(source: sheets.subscriptionBannerSource)

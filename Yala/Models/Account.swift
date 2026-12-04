@@ -49,6 +49,12 @@ final class Account {
     /// Sin día de corte se lee como 0. CloudKit: `CD_creditCardReminderDaysBefore`. Modo Nube:
     /// `accounts.credit_card_reminder_days_before`, `since: 5`.
     var creditCardReminderDaysBefore: Int = 0
+    /// El límite de la tarjeta de crédito, en la divisa de la cuenta (decisión de Jürgen del 22-nov-2026, opción A: da el
+    /// «X % usado · disponible de N» de la hoja de la cuenta). `nil` = sin límite, como toda cuenta de antes; nunca 0 ni
+    /// negativo (`LimiteTarjetaLogica.normalizado`). Solo lo escribe la principal de una tarjeta de crédito.
+    /// CloudKit: campo nuevo `CD_creditLimit` (DOUBLE), en los `.ckdb` de desarrollo; a Production lo despliega Dan antes
+    /// de publicar un build que lo escriba. Modo Nube: `accounts.credit_limit`, `since: 10`.
+    var creditLimit: Double?
 
     /// Tarjeta con varias divisas: si esta cuenta es una LÍNEA en otra divisa, el `shortcutID` de la cuenta
     /// principal de la tarjeta. `nil` = cuenta normal o principal. UUID crudo y no relación, a propósito: una
@@ -58,6 +64,13 @@ final class Account {
     /// CloudKit: campo nuevo `CD_parentAccountID` (los cuatro `.ckdb`), desplegado a Production antes de que
     /// un build lo escriba. Modo Nube: columna `accounts.parent_account_id`, `since: 2` en el manifest.
     var parentAccountID: UUID?
+
+    /// Las reglas de captura de esta cuenta («cuando leo un pago que cumple esto, va aquí»), en JSON
+    /// (`AccountCaptureRule.decode` / `encode`; ticket `2026-11-20-captura-cuenta-automatica-y-reglas-parte-2`). `nil` =
+    /// sin reglas, como toda cuenta de antes. Viven en la cuenta a propósito: mueren con ella y con «Vaciar mis datos».
+    /// CloudKit: campo nuevo `CD_captureRulesRaw` (los cuatro `.ckdb`), desplegado a Production antes de que un build lo
+    /// escriba. Modo Nube: `accounts.capture_rules_raw`, `since: 9`.
+    var captureRulesRaw: String?
 
     /// Relación inversa con budgets (muchos-a-muchos) - CloudKit: must be optional
     @Relationship(deleteRule: .nullify)

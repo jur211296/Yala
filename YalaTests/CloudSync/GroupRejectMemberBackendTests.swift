@@ -37,7 +37,7 @@ struct GroupRejectMemberBackendTests {
     }
 
     private func cleanup(_ dir: URL) {
-        do { try FileManager.default.removeItem(at: dir) } catch { print("GroupRejectMemberBackendTests: cleanup: \(error)") }
+        discardTestStoreDirectory(dir)
     }
 
     private func makeContext(_ dir: URL) throws -> ModelContext {
@@ -106,7 +106,7 @@ struct GroupRejectMemberBackendTests {
 
     // MARK: - El cableado
 
-    /// El caso de la card: grupo de la nube, solicitud pendiente → `remove_member` con la clave del miembro, y
+    /// El caso de la card: grupo de la nube, solicitud pendiente → `reject_member` (g23; antes `remove_member`) con la clave del miembro, y
     /// `.rejected` en local. Antes lanzaba `.backendActionUnavailable` sin tocar la red.
     @Test func grupoDeLaNube_rechazaEnElServidor_yMarcaRechazado() async throws {
         let dir = freshDir(); defer { cleanup(dir) }
@@ -118,7 +118,7 @@ struct GroupRejectMemberBackendTests {
         try await GroupService.shared.rejectMember(member, in: group)
 
         #expect(s.callCount == 1)
-        #expect(s.lastRequest?.url?.absoluteString.hasSuffix("remove_member") == true)
+        #expect(s.lastRequest?.url?.absoluteString.hasSuffix("reject_member") == true)
         let body = try #require(s.lastRequest?.httpBody)
         let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: Any])
         #expect(json["p_group_id"] as? String == group.cloudKitZoneID)

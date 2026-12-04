@@ -1,0 +1,74 @@
+/*
+  CuentaSolaAlLeer.strings
+  Yala
+
+  La cuenta se elige sola al leer una captura (parte 1, 2026-11-20): chip con estrella, línea de «por qué», selector
+  con «Coinciden con…», ayuda del número de cuenta y el paso de la tarjeta de Apple Pay. Tabla propia, leída con el
+  idioma de la app (`L10n.CuentaSolaAlLeer`). Los dos `applePay.param.card*` los lee la acción de Atajos.
+*/
+
+"cuentaSola.chip.chosen" = "✦ %@";
+"cuentaSola.chip.suggested" = "%@ · 建议";
+"cuentaSola.chip.choose" = "选择账户";
+"cuentaSola.chip.chooseMatching" = "选择账户 · %d 个匹配";
+"cuentaSola.why.image" = "图片上写着，所以我选了%@。轻点账户即可更改。";
+"cuentaSola.why.last4" = "我选了%1$@：它以 %2$@ 结尾，和账户编号一致。";
+"cuentaSola.why.suggested" = "Yala AI 的建议。保存前请确认是%@。";
+"cuentaSola.a11y.chosen" = "账户：%@，根据图片中的名称选择。轻点即可更改。";
+"cuentaSola.a11y.chosenLast4" = "账户：%1$@，因以 %2$@ 结尾而选择。轻点即可更改。";
+"cuentaSola.a11y.suggested" = "账户：%@，Yala AI 的建议。轻点即可更改。";
+"cuentaSola.a11y.chooseMatching" = "选择账户。有 %d 个账户与图片内容匹配。";
+"cuentaSola.selector.matches" = "与“%@”匹配";
+"cuentaSola.selector.matchesNoWords" = "与图片内容匹配";
+"cuentaSola.selector.conflict" = "图片与 Yala AI 的结果不一致";
+"cuentaSola.selector.others" = "其他账户";
+"cuentaSola.selector.reasonImage" = "图片上写着";
+"cuentaSola.selector.reasonAI" = "Yala AI 的建议";
+"cuentaSola.account.numberHelp" = "有了后 4 位数字，我也能在截图和银行通知中认出你的卡。";
+"cuentaSola.applePay.cardStep.title" = "连接卡片（可选）";
+"cuentaSola.applePay.cardStep.detail" = "在 Yala 的操作中轻点“显示更多”，然后在“卡片”中选择变量“卡片”。这样即使离线我也知道你用哪个账户付款。";
+"cuentaSola.applePay.updateShortcut" = "请更新你的快捷指令，让它知道你用哪张卡付款。";
+"cuentaSola.applePay.param.card" = "卡片";
+"cuentaSola.applePay.param.card.description" = "你付款用的卡";
+
+/* Parte 2 (2026-11-21): reglas de captura, «Recordar» y el permiso que se vuelve a pedir. */
+"cuentaSola.why.rule" = "根据你的规则“%2$@”选择了%1$@。";
+"cuentaSola.a11y.chosenRule" = "账户：%1$@，由你的规则“%2$@”选择。轻点即可更改。";
+"cuentaSola.selector.rulesConflict" = "两条规则指向不同的账户";
+"cuentaSola.selector.reasonRule" = "你的规则“%@”";
+"cuentaSola.remember.offer" = "以后出现“%@”都这样？";
+"cuentaSola.remember.action" = "记住";
+"cuentaSola.remember.dismiss" = "不记住";
+"cuentaSola.remember.done" = "好了。出现“%1$@”时会记到%2$@。";
+"cuentaSola.rules.section" = "记账规则";
+"cuentaSola.rules.add" = "添加规则";
+"cuentaSola.rules.footer" = "读到符合其中一条规则的付款时，我会把它记到这个账户。规则在你的手机上执行，Yala AI 也会读取它们来更好地选择。";
+"cuentaSola.rules.row.applePay" = "用 Apple Pay 以“%@”付款";
+"cuentaSola.rules.row.text" = "文字包含“%@”";
+"cuentaSola.rules.row.textTogether" = "文字包含“%@”（连在一起）";
+"cuentaSola.rules.row.merchant" = "商家是“%@”";
+"cuentaSola.editor.newTitle" = "新规则";
+"cuentaSola.editor.editTitle" = "编辑规则";
+"cuentaSola.editor.when" = "条件";
+"cuentaSola.editor.kind.applePay" = "用 Apple Pay 付款";
+"cuentaSola.editor.kind.text" = "文字包含";
+"cuentaSola.editor.kind.merchant" = "商家是";
+"cuentaSola.editor.placeholder.applePay" = "钱包中的卡片名称";
+"cuentaSola.editor.placeholder.text" = "词语，例如 zip";
+"cuentaSola.editor.placeholder.merchant" = "商家名称";
+"cuentaSola.editor.words" = "词语";
+"cuentaSola.editor.mode.allWords" = "全部，顺序不限";
+"cuentaSola.editor.mode.together" = "连在一起，原样";
+"cuentaSola.editor.goesTo" = "记到";
+"cuentaSola.editor.preview" = "示例";
+"cuentaSola.editor.preview.applePay" = "用“%1$@”的 Apple Pay 付款会记到%2$@。";
+"cuentaSola.editor.preview.text" = "写着“%1$@”的截图会记到%2$@。";
+"cuentaSola.editor.preview.merchant" = "在“%1$@”的付款会记到%2$@。";
+"cuentaSola.editor.preview.empty" = "写下条件，我给你看一个示例。";
+"cuentaSola.editor.applePayHint" = "需要你的 Apple Pay 快捷指令传入卡片。";
+"cuentaSola.editor.save" = "保存";
+"cuentaSola.editor.delete" = "删除规则";
+"cuentaSola.duplicate.title" = "你已有这条规则";
+"cuentaSola.duplicate.message" = "%1$@已有这条规则。要移到%2$@吗？";
+"cuentaSola.duplicate.move" = "移过去";
+"cuentaSola.consent.notNow" = "以后再说";

@@ -26,13 +26,12 @@ struct BudgetsViewModelTests {
     }
 
     @MainActor
-    @Test("Status is exceeded when spending equals limit")
-    func statusExceededAtLimit() async {
+    @Test("Gastar justo el límite deja el presupuesto en Activos: llegaste, no te pasaste (decisión 23 de 2.3)")
+    func statusActiveAtExactLimit() async {
         let vm = BudgetsViewModel()
 
-        // Test logic: isActive=true, spending == limit → .exceeded
         let status = vm.calculateBudgetStatus(isActive: true, spending: 1000, limit: 1000)
-        #expect(status == .exceeded)
+        #expect(status == .active)
     }
 
     @MainActor
@@ -158,7 +157,7 @@ struct BudgetsViewModelTests {
 
     @Test("userConfiguredCalendar respects Monday preference")
     func userConfiguredCalendar_respectsMondayPreference() {
-        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        let defaults = testDefaults(suiteName: "test.\(UUID().uuidString)")!
         defaults.set(2, forKey: "firstWeekday")
         let cal = userConfiguredCalendar(defaults: defaults)
         #expect(cal.firstWeekday == 2)
@@ -166,7 +165,7 @@ struct BudgetsViewModelTests {
 
     @Test("userConfiguredCalendar respects Sunday preference")
     func userConfiguredCalendar_respectsSundayPreference() {
-        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        let defaults = testDefaults(suiteName: "test.\(UUID().uuidString)")!
         defaults.set(1, forKey: "firstWeekday")
         let cal = userConfiguredCalendar(defaults: defaults)
         #expect(cal.firstWeekday == 1)
@@ -174,7 +173,7 @@ struct BudgetsViewModelTests {
 
     @Test("userConfiguredCalendar defaults to Monday when preference unset")
     func userConfiguredCalendar_defaultsToMondayWhenUnset() {
-        let defaults = UserDefaults(suiteName: "test.\(UUID().uuidString)")!
+        let defaults = testDefaults(suiteName: "test.\(UUID().uuidString)")!
         let cal = userConfiguredCalendar(defaults: defaults)
         #expect(cal.firstWeekday == 2, "Default should be Monday (2), not system default Sunday (1)")
     }

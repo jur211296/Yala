@@ -19,8 +19,8 @@ struct FinancialScoreView: View {
     /// callsite pueda dibujar el título fuera de la card (consistente con el
     /// resto de section headers en Insights / Stats).
     var hideHeader: Bool = false
-    /// Hay presupuestos activos. Con presupuestos y sin nota de presupuestos (uno creado este mes cuenta desde el
-    /// siguiente), su hoja lo dice en vez de invitar a crear el primero (UX 2.2 · L3-13).
+    /// Hay presupuestos activos. Con presupuestos y sin nota de presupuestos (ninguno cubre el período: desde el
+    /// 22-nov-2026 uno cuenta desde el período en que se creó), su hoja no invita a crear el primero (UX 2.2 · L3-13).
     var hasBudgets: Bool = false
 
     // A11Y-DT: ring diameter scales with Dynamic Type.
@@ -32,6 +32,7 @@ struct FinancialScoreView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             if !hideHeader { header }
             bodyContent
+            notesBlock
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .solidCard(padding: DS.Spacing.xl, radius: DS.Panel.widgetRadius)
@@ -93,6 +94,32 @@ struct FinancialScoreView: View {
         .frame(maxWidth: .infinity)
     }
 
+    /// Revisión 2.3, decisión 9 (PN-2): sin nota, qué falta para tenerla; y lo que va mal y la nota no ve.
+    @ViewBuilder
+    private var notesBlock: some View {
+        let missing = FinancialScoreCopy.missingLine(for: score)
+        let unseen = FinancialScoreCopy.unseenLine(for: score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode)
+        if missing != nil || unseen != nil {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                if let missing {
+                    Text(missing)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("health_missing_parts")
+                }
+                if let unseen {
+                    Text(unseen)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("health_unseen")
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
     @ViewBuilder
     private var mainRingButton: some View {
         Button {
@@ -134,6 +161,14 @@ struct FinancialScoreView: View {
                 value: score.bills,
                 label: L10n.Panel.Health.subScoreBills
             ) { presentedSheet = .bills }
+
+            // «Lo que te queda» (lote 2): en «Solo gastos» no cuenta y no se pinta.
+            if !sessionState.isExpensesOnlyMode {
+                SubScoreBarRow(
+                    value: score.savings,
+                    label: L10n.NotaSaludTeQueda.nombre
+                ) { presentedSheet = .savings }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -146,6 +181,7 @@ struct FinancialScoreView: View {
         case .budget:   return score.budget
         case .activity: return score.activity
         case .bills:    return score.bills
+        case .savings:  return score.savings
         }
     }
 
@@ -159,6 +195,9 @@ struct FinancialScoreView: View {
             return { sessionState.navigateToRecordsStandalone() }
         case .bills:
             return { navigation.navigateToScheduledPayments() }
+        case .savings:
+            // En qué se va el dinero: Estadísticas › Distribución.
+            return { navigation.navigateToDetail(.categories) }
         }
     }
 

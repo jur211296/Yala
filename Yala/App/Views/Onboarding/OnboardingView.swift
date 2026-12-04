@@ -302,6 +302,7 @@ struct OnboardingView: View {
             }
         }
         .task {
+            recordStepReached(currentStep)  // embudo del alta: el primer paso no pasa por `advance()`
             let defaults = UserDefaults.standard
             if let name = OnboardingPrefillResolver.resolveUserName(
                 prefilled: prefilledData,
@@ -1602,7 +1603,7 @@ struct OnboardingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.Action.close) {
+                    YalaToolbarTextButton(L10n.Action.close) {
                         showSubcategorySheet = false
                     }
                 }
@@ -1759,7 +1760,7 @@ struct OnboardingView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.Action.cancel) {
+                    YalaToolbarTextButton(L10n.Action.cancel) {
                         showCurrencyPicker = false
                     }
                 }
@@ -1835,6 +1836,14 @@ struct OnboardingView: View {
         }
     }
 
+    /// Embudo del alta (telemetría propia): el paso al que se llegó, como mucho una vez al día por paso. Solo el
+    /// onboarding del Welcome: activar Yala completo desde solo grupos (`fullActivation`) no es un alta.
+    private func recordStepReached(_ step: OnboardingStep) {
+        guard MetricsUseFeature.closesSignUp(mode: mode.rawValue),
+              let feature = MetricsUseFeature.onboardingStep(trackingName: step.trackingName) else { return }
+        MetricsService.used(feature)
+    }
+
     /// Avanza al siguiente step (o completa el onboarding si es el último).
     private func advance() {
         dismissKeyboard()
@@ -1858,6 +1867,7 @@ struct OnboardingView: View {
             dsWithAnimation(reduceMotion, .easeInOut(duration: 0.3)) {
                 currentStep = first
             }
+            recordStepReached(first)
             return
         }
 
@@ -1869,6 +1879,7 @@ struct OnboardingView: View {
         dsWithAnimation(reduceMotion, .easeInOut(duration: 0.3)) {
             currentStep = next
         }
+        recordStepReached(next)
         if next == .categories {
             triggerCategoryAnimation()
         }
@@ -2032,43 +2043,7 @@ struct OnboardingView: View {
     }
 
     private func createDefaultNotifications() {
-        let defaults = UserDefaults.standard
-        if defaults.bool(forKey: "notificationsSeeded") { return }
-        defaults.set(true, forKey: "notificationsSeeded")
-
-        let descriptor = FetchDescriptor<NotificationItem>()
-        let existing: [NotificationItem]
-        do {
-            existing = try modelContext.fetch(descriptor)
-        } catch {
-            #if DEBUG
-            print("OnboardingView: Error fetching existing notifications: \(error)")
-            #endif
-            existing = []
-        }
-        let existingTypes = Set(existing.map { $0.typeRaw })
-
-        let allDefaults = NotificationItem.createDefaults()
-        var inserted = 0
-
-        for notification in allDefaults {
-            guard !existingTypes.contains(notification.typeRaw) else { continue }
-            // Recordatorios/reportes nacen apagados (opt-in), pero el item de PAGOS conserva
-            // su default ACTIVO (toggle honesto D2 2026-07-22): forzarlo a false aquí dejaba
-            // al usuario nuevo sin ningún recordatorio de pagos hasta tocar Ajustes — y el
-            // flip one-shot no lo cubre (su sentinel protege el OFF post-flip).
-            if notification.notificationType != .scheduledPayments {
-                notification.isActive = false
-            }
-            modelContext.insert(notification)
-            inserted += 1
-        }
-
-        #if DEBUG
-        if inserted > 0 {
-            print("OnboardingView: Created \(inserted) notification types (all inactive)")
-        }
-        #endif
+        OnboardingDefaultNotifications.seedIfNeeded(in: modelContext)
     }
 }
 

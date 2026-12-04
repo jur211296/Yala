@@ -31,14 +31,16 @@ final class AccountCardPickersUITests: XCTestCase {
 
     // MARK: - Selector
 
-    /// La tarjeta sale una vez, con su divisa en el nombre, y la línea justo debajo. Tocar la tarjeta y la pastilla de dólares deja
-    /// el registro en la línea.
-    func test_selector_nestsTheLineUnderItsCard_andThePillPicksTheLine() {
+    /// En una transferencia (el selector sin moneda), la tarjeta sale una vez, con su divisa en el nombre, y la línea justo
+    /// debajo. Desde el 23-nov-2026 el selector de un gasto enseña solo las cuentas de la moneda del monto, así que el
+    /// anidado se mira en el origen de una transferencia.
+    func test_selector_nestsTheLineUnderItsCard_inATransfer() {
         let app = launch()
         app.buttons["panel_action_new"].tap()
+        app.chooseNewTransactionType("transfer")
 
         // La primera fila sigue siendo una cabeza: los UITests que eligen la primera fila no cambian de cuenta.
-        let first = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
+        let first = app.openSelectorFirstRow(chip: "new_transaction_source_chip", rowPrefix: "account_selector_row_")
         XCTAssertFalse(first.identifier.hasSuffix("· USD"), "La primera fila es una línea: «\(first.identifier)».")
 
         let cardRow = app.buttons["account_selector_row_\(card)"]
@@ -55,25 +57,39 @@ final class AccountCardPickersUITests: XCTestCase {
         XCTAssertFalse(dollars.label.contains("Dólares QA · "), "Una cuenta sin líneas no lleva la divisa en el nombre.")
         XCTAssertTrue(dollars.frame.maxY <= cardRow.frame.minY || dollars.frame.minY >= lineRow.frame.maxY,
                       "Otra cuenta se mete entre la tarjeta y su línea.")
+    }
+
+    /// Un gasto en soles: el selector enseña solo las cuentas en soles (la tarjeta, con su nombre «Visa QA · PEN», y no su
+    /// línea ni «Dólares QA»). Tocar la tarjeta y pasar a dólares deja el registro en la línea, con el nombre de la tarjeta.
+    func test_selector_inSoles_showsOnlyTheSolesAccounts_andTheCapsulePicksTheLine() {
+        let app = launch()
+        app.buttons["panel_action_new"].tap()
+        _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
+
+        let cardRow = app.buttons["account_selector_row_\(card)"]
+        XCTAssertTrue(cardRow.waitForExistence(timeout: 5), "No está la fila de la tarjeta.")
+        XCTAssertTrue(cardRow.label.contains("\(card) · PEN"), "La tarjeta no lleva su divisa en el nombre: «\(cardRow.label)».")
+        XCTAssertTrue(app.buttons["account_selector_row_Ahorros QA"].exists, "Falta la otra cuenta en soles.")
+        XCTAssertFalse(app.buttons["account_selector_row_\(line)"].exists, "Un gasto en soles enseña la línea en dólares.")
+        XCTAssertFalse(app.buttons["account_selector_row_Dólares QA"].exists, "Un gasto en soles enseña una cuenta en dólares.")
 
         cardRow.tap()
         let accountChip = app.buttons["new_transaction_account_chip"]
         XCTAssertTrue(accountChip.waitForExistence(timeout: 5))
         XCTAssertEqual(accountChip.label, card, "La pastilla de cuenta no dice la tarjeta.")
-        let usdPill = app.buttons["new_transaction_card_currency_USD"]
-        let penPill = app.buttons["new_transaction_card_currency_PEN"]
-        XCTAssertTrue(usdPill.waitForExistence(timeout: 5), "No salieron las pastillas de divisa de la tarjeta.")
-        XCTAssertTrue(penPill.isSelected, "Con el importe en soles, elegir la tarjeta tiene que dejar la principal.")
+        // Hoja B1: la cápsula de moneda del monto sustituye a las pastillas PEN · USD de la tarjeta.
+        XCTAssertTrue(app.buttons["new_transaction_currency_capsule"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.newTransactionCurrency, "PEN",
+                       "Con el importe en soles, elegir la tarjeta tiene que dejar la principal.")
 
-        usdPill.tap()
-        XCTAssertTrue(usdPill.waitForSelected(), "La pastilla de dólares no quedó elegida.")
-        XCTAssertFalse(penPill.isSelected)
+        app.chooseNewTransactionCurrency("USD")
         XCTAssertEqual(accountChip.label, card, "Elegir la divisa no puede cambiar el nombre de la tarjeta.")
     }
 
-    /// Card y1z6: con la pastilla de dólares elegida, el importe va en dólares, y tocar la tarjeta en el selector la
-    /// enrutaba a la misma línea: la hoja se cerraba sin cambiar nada. Desde su propia línea, la tarjeta es la principal.
-    func test_selector_fromTheUSDLine_choosingTheCardGoesBackToThePrincipal() {
+    /// En dólares, el selector enseña solo las cuentas en dólares (la línea de la tarjeta y «Dólares QA»), y la cápsula
+    /// vuelve a soles con la principal de la tarjeta. Sustituye al caso de la card y1z6 (tocar la tarjeta desde su línea),
+    /// que ya no cabe: con el monto en dólares la tarjeta en soles no sale en el selector.
+    func test_selector_inDollars_showsOnlyTheDollarAccounts_andTheCapsuleGoesBackToThePrincipal() {
         let app = launch()
         app.buttons["panel_action_new"].tap()
         _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
@@ -81,19 +97,22 @@ final class AccountCardPickersUITests: XCTestCase {
         XCTAssertTrue(cardRow.waitForExistence(timeout: 5), "No está la fila de la tarjeta.")
         cardRow.tap()
 
-        let usdPill = app.buttons["new_transaction_card_currency_USD"]
-        let penPill = app.buttons["new_transaction_card_currency_PEN"]
-        XCTAssertTrue(usdPill.waitForExistence(timeout: 5), "No salieron las pastillas de divisa de la tarjeta.")
-        usdPill.tap()
-        XCTAssertTrue(usdPill.waitForSelected(), "La pastilla de dólares no quedó elegida.")
+        app.chooseNewTransactionCurrency("USD")
 
-        let accountChip = app.buttons["new_transaction_account_chip"]
-        accountChip.tap()
-        XCTAssertTrue(cardRow.waitForExistence(timeout: 5), "El selector no volvió a abrir con la tarjeta.")
-        cardRow.tap()
-        XCTAssertTrue(cardRow.waitForNonExistence(timeout: 5), "El selector no se cerró al tocar la tarjeta.")
-        XCTAssertTrue(penPill.waitForSelected(), "Tocar la tarjeta desde su línea en dólares no volvió a la principal.")
-        XCTAssertFalse(usdPill.isSelected)
+        // En dólares sale la fila del tipo de cambio, que baja la pastilla de cuenta hasta debajo de la barra de «Guardar»:
+        // un toque directo cae en la barra. El ayudante la desplaza a la vista antes de tocarla.
+        _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
+        let lineRow = app.buttons["account_selector_row_\(line)"]
+        XCTAssertTrue(lineRow.waitForExistence(timeout: 5), "En dólares falta la línea de la tarjeta.")
+        XCTAssertTrue(app.buttons["account_selector_row_Dólares QA"].exists, "En dólares falta «Dólares QA».")
+        XCTAssertFalse(cardRow.exists, "Un gasto en dólares enseña la tarjeta en soles.")
+        XCTAssertFalse(app.buttons["account_selector_row_Ahorros QA"].exists, "Un gasto en dólares enseña una cuenta en soles.")
+        lineRow.tap()
+        XCTAssertTrue(lineRow.waitForNonExistence(timeout: 5), "El selector no se cerró al tocar la línea.")
+
+        app.chooseNewTransactionCurrency("PEN")
+        XCTAssertEqual(app.buttons["new_transaction_account_chip"].label, card,
+                       "Volver a soles desde la línea tiene que dejar la tarjeta.")
     }
 
     // MARK: - Filtro
@@ -125,12 +144,11 @@ final class AccountCardPickersUITests: XCTestCase {
     /// (41 %); con él pasa del 41 %.
     func test_budgetOnTheCard_countsTheLineExpense() {
         let app = launch()
-        let planningTab = app.tabBars.buttons.element(boundBy: 2)
+        let planningTab = app.tabEntry(.planning)
         XCTAssertTrue(planningTab.waitForExistence(timeout: 10))
         planningTab.tap()
-        let fab = app.buttons["budgets_create_button"]
-        XCTAssertTrue(fab.waitForExistence(timeout: 5))
-        fab.tap()
+        // «Nuevo presupuesto» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
+        app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_button"])
 
         let nameField = app.textFields["budget_name_field"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))

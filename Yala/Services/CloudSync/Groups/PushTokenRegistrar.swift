@@ -34,19 +34,22 @@ final class PushTokenRegistrar {
     private let defaults: UserDefaults
     private let client: PushTokenRegistrationClient
     private let hasSession: @MainActor () -> Bool
+    private let bankEmailSetUp: @MainActor () -> Bool
 
     /// `client` opcional con default nil (construido en el cuerpo): un `@MainActor` init no puede usarse
     /// como DEFAULT ARGUMENT en la firma (contexto nonisolado). Molde `GroupsSyncClient.merkleClient`.
     init(
         defaults: UserDefaults = .standard,
         client: PushTokenRegistrationClient? = nil,
-        hasSession: @escaping @MainActor () -> Bool = { CloudAuthService.shared.hasSession }
+        hasSession: @escaping @MainActor () -> Bool = { CloudAuthService.shared.hasSession },
+        bankEmailSetUp: @escaping @MainActor () -> Bool = { BankEmailSetupStore.isSetUp() }
     ) {
         self.defaults = defaults
         // `attestProvider` OBLIGATORIO: `POST /push/register` va por `requireUserAndAttest`
         // (`gateway/src/push/register.ts:24`, que REUSA la guard de `groups/routes.ts`).
         self.client = client ?? PushTokenRegistrationClient(attestProvider: AttestSessionProvider.live)
         self.hasSession = hasSession
+        self.bankEmailSetUp = bankEmailSetUp
     }
 
     /// Plataforma reportada al backend: aproximación al `aps-environment` del provisioning (Debug/dev =
@@ -78,8 +81,8 @@ final class PushTokenRegistrar {
         attemptUpload()
     }
 
-    /// Sube el token al backend si `groupsBackendEnabled && hasSession` y hay token. NO-OP total con el flag
-    /// OFF (SIEMPRE esta fase) o sin sesión: retorna ANTES de tocar la red. Idempotente (upsert server-side).
+    /// Sube el token al backend si (`groupsBackendEnabled` o el reenvío del banco configurado) y `hasSession`, y hay
+    /// token. Sin ninguna de las dos o sin sesión, retorna ANTES de tocar la red. Idempotente (upsert server-side).
     func attemptUpload() {
         // Bajo XCUITest la sesión puede venir FINGIDA (`-uitest-fake-cloud-session`), y este es el único
         // camino de subida cuyo último gate propio es `hasSession`: el del boot ya lo tapa
@@ -89,7 +92,11 @@ final class PushTokenRegistrar {
         // un XCUITest ni siquiera arranque la Task de subida. Molde de `MetricsService`; inerte en
         // release, donde `isActive` es siempre `false`.
         guard !UITestHooks.isActive else { return }
-        guard CloudSyncFlags.groupsBackendEnabled, hasSession(),
+        // Grupos o el reenvío del banco (2.3, aviso-banco-push): quien solo configuró el reenvío también necesita el
+        // token para que el gateway le avise al llegar un movimiento. El gateway lo refleja para el correo.
+        guard AvisoBancoPush.registraToken(
+                gruposEncendido: CloudSyncFlags.groupsBackendEnabled, reenvioConfigurado: bankEmailSetUp()),
+              hasSession(),
               let token = storedToken, !token.isEmpty else { return }
         uploadTask = Task { @MainActor [weak self] in
             await self?.performUpload(token: token)

@@ -71,6 +71,7 @@ extension XCUIApplication {
         groupsAttestTerminal: Bool = false,
         fakeAttestSupport: Bool = false,
         pendingICloudWipe: Bool = false,
+        pendingICloudWipeHalfway: Bool = false,
         // «Volver a iCloud» en un teléfono nacido en la nube y la respuesta fingida de la pregunta a iCloud (ticket
         // `reverse-to-icloud-merges-prior-icloud-data-without-asking`). NOMBRADOS por lo mismo que sus vecinos: un typo en
         // el primero dejaría la tarjeta de la vuelta sin salir y el rojo culparía a la pantalla.
@@ -86,6 +87,9 @@ extension XCUIApplication {
         migrationJournalUnreadable: Bool = false,
         migrationFailed: Bool = false,
         signOutKeepsSession: Bool = false,
+        // Una asociación de la cuenta de Grupos sembrada en local (`-uitest-groups-association`, ticket
+        // `uitest-seam-for-a-seeded-groups-association`). NOMBRADO como sus vecinos: un typo en un string suelto se ignora.
+        groupsAssociation: Bool = false,
         groupsGateMirrorLive: Bool = false,
         groupsGateWipeFailed: Bool = false,
         settlementAmountChange: Bool = false,
@@ -95,6 +99,8 @@ extension XCUIApplication {
         pendingSettlement: Bool = false,
         // Grupos B · card 10: una venta tuya a Ana, la más antigua de «Viaje a Cusco» (`-uitest-seed-group-sale`).
         groupSale: Bool = false,
+        // Cuatro presupuestos con lo gastado exacto: 30, 90, 100 y 118 % (`DevSeedBudgetStates`, decisión 23 de 2.3).
+        budgetStates: Bool = false,
         lateNoticeKeptGroups: Bool = false,
         welcomeAfterAdoptExit: Bool = false,
         // `-uitest-private-gate-device-reading <present|unreadable>`: la puerta de «Es mi primera vez → privado» mide con
@@ -106,6 +112,11 @@ extension XCUIApplication {
         privateGateProbeStalled: Bool = false,
         inviteOpening: Bool = false,
         scheduledSeedDay: Int? = nil,
+        // `-uitest-scheduled-due-today` + `-uitest-process-due-scheduled`: un pago que vence hoy y, tras la siembra, el
+        // procesado de vencidos del arranque real, que deja su borrador en la Bandeja (lote P1). Nombrados: un typo dejaría
+        // la Bandeja sin el borrador y el caso rojo por la razón equivocada.
+        scheduledDueToday: Bool = false,
+        processDueScheduled: Bool = false,
         // `-uitest-last-seen-version <versión|none|keep>`: la última versión cuyas Novedades «vio» el dispositivo
         // (`UITestHooks.lastSeenAppVersionOverride`). Sin él, la actual, y la hoja no sale. NOMBRADO por lo mismo que sus
         // vecinos: un typo dejaría la versión actual y el caso de «viene de actualizar» saldría rojo culpando a la hoja.
@@ -157,6 +168,7 @@ extension XCUIApplication {
         if groupCreatedSheet { args.append("-uitest-group-created-sheet") }
         if pendingSettlement { args.append("-uitest-seed-pending-settlement") }
         if groupSale { args.append("-uitest-seed-group-sale") }
+        if budgetStates { args.append("-uitest-seed-budget-states") }
         // La marca de los grupos que conservó el aviso tardío (`LateNoticeKeptGroupsMark`). NOMBRADO por lo mismo que sus
         // vecinos, y con su agravante: el caso del handover real se lanza SIN él, así que un typo que lo dejara fuera
         // pondría verde el control y rojo el caso, culpando al Welcome.
@@ -273,6 +285,8 @@ extension XCUIApplication {
             args.append("-uitest-scheduled-seed-day")
             args.append(String(scheduledSeedDay))
         }
+        if scheduledDueToday { args.append("-uitest-scheduled-due-today") }
+        if processDueScheduled { args.append("-uitest-process-due-scheduled") }
         // Los dos seams del XCUITest del DESARME: la condición viva se enciende y la presentación no monta
         // nunca. NOMBRADOS por lo mismo que sus vecinos y con un agravante: un typo dejaría el aviso montando
         // de verdad, y el caso del desarme se quedaría esperando un paywall que solo sale al contestarlo.
@@ -294,6 +308,7 @@ extension XCUIApplication {
         // positivo caería culpando al diálogo. Su nombre lo fija un test de paridad con `UITestHooks`
         // (`PendingICloudWipeMigrationWiringTests`).
         if pendingICloudWipe { args.append("-uitest-pending-icloud-wipe") }
+        if pendingICloudWipeHalfway { args.append("-uitest-pending-icloud-wipe-halfway") }
         if bornCloudStorage { args.append("-uitest-born-cloud-storage") }
         if adoptedCloudStorage { args.append("-uitest-adopted-cloud-storage") }
         if syncNeedsSignIn { args.append("-uitest-sync-needs-sign-in") }
@@ -348,6 +363,7 @@ extension XCUIApplication {
         // final y el caso caería culpando al aviso. Su nombre lo fija un test de paridad con `UITestHooks`
         // (`GroupsDetachSessionSurvivesTests`).
         if signOutKeepsSession { args.append("-uitest-sign-out-keeps-session") }
+        if groupsAssociation { args.append("-uitest-groups-association") }
         if groupsGateMirrorLive { args.append("-uitest-groups-gate-mirror-live") }
         if groupsGateWipeFailed { args.append("-uitest-groups-gate-wipe-failed") }
         if let lastSeenAppVersion {
@@ -457,9 +473,139 @@ extension XCUIApplication {
         row.tap()
     }
 
+    // MARK: - Pestañas de la raíz (iPhone e iPad)
+
+    /// Una página de la raíz, por la etiqueta con que la pinta la barra (`launchForUITest` fija el español).
+    ///
+    /// La `TabView(.sidebarAdaptable)` no sale igual en todos los aparatos (medido el 2026-11-05, iOS 27.2):
+    /// - **iPhone**: la barra de abajo, un `TabBar` con un `Button` por pestaña. Por defecto Panel, Estadísticas,
+    ///   Planificación, Más y Buscar.
+    /// - **iPad en vertical**: pestañas ARRIBA, `Button` sueltos, sin `TabBar` (las dos últimas páginas, tras «›»).
+    /// - **iPad en horizontal**: barra lateral, una `Cell` por página, con las seis a la vista y sin «Más».
+    /// Por eso aquí no se elige por posición ni por `app.tabBars`, que en el iPad no existe.
+    enum RootTab: String {
+        case panel = "Panel"
+        case statistics = "Estadísticas"
+        case planning = "Planificación"
+        case records = "Registros"
+        case reports = "Reportes"
+        /// «Compartido» desde el 26-nov-2026 (la pestaña Grupos cambió de nombre; el id `groups` sigue).
+        case groups = "Compartido"
+        /// Solo en la barra de pestañas: con barra lateral no existe.
+        case more = "Más"
+        case search = "Buscar"
+    }
+
+    /// La entrada de una pestaña: la de la barra de abajo si la hay; si no, la de arriba o la de la barra lateral.
+    func tabEntry(_ tab: RootTab) -> XCUIElement {
+        if tabBars.firstMatch.exists {
+            return tabBars.buttons[tab.rawValue].firstMatch
+        }
+        return descendants(matching: .any)
+            .matching(Self.rootTabEntryPredicate(labels: [tab.rawValue]))
+            .firstMatch
+    }
+
+    /// Elige una pestaña de la raíz. Falla con el motivo si no está (p. ej. «Más» con barra lateral).
+    func selectTab(_ tab: RootTab, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(waitForRootNavigation(timeout: timeout),
+                      "No se montó la navegación raíz (ni barra de pestañas ni barra lateral).", file: file, line: line)
+        var entry = tabEntry(tab)
+        // iPad en vertical: las pestañas de arriba no caben todas y las últimas quedan tras «Página siguiente» (Reportes,
+        // Grupos; medido el 2026-11-06 en el iPad Pro 13, iOS 27.2). La barra lateral las enseña todas: se abre con su
+        // botón del sistema (`ToggleSideBar`, id que no depende del idioma) y se elige ahí.
+        let sidebarToggle = buttons["ToggleSideBar"]
+        if !entry.waitForExistence(timeout: 3), !compactTabBar.exists, sidebarToggle.exists {
+            sidebarToggle.tap()
+            entry = tabEntry(tab)
+        }
+        XCTAssertTrue(
+            entry.waitForExistence(timeout: timeout),
+            "No apareció la pestaña «\(tab.rawValue)»"
+                + (tab == .more ? " (con barra lateral no hay «Más»: cada página está a la vista)." : "."),
+            file: file, line: line)
+        entry.tap()
+    }
+
+    /// La barra de pestañas de ABAJO: la forma estrecha de la raíz (iPhone, o iPad con la ventana estrecha). En el iPad a
+    /// pantalla completa no existe (pestañas arriba o barra lateral), así que quien la mida comprueba esa forma a
+    /// propósito, o la usa solo si `exists` (lo que tapa abajo).
+    var compactTabBar: XCUIElement { tabBars.firstMatch }
+
+    /// Hay «Más» en la raíz. En el iPad a pantalla completa no existe (medido en vertical y en horizontal): cada página
+    /// está en las pestañas de arriba o en la barra lateral.
+    func hasMoreTab(timeout: TimeInterval = 10) -> Bool {
+        _ = waitForRootNavigation(timeout: timeout)
+        return tabEntry(.more).waitForExistence(timeout: 3)
+    }
+
+    /// Salta el caso si prueba la pantalla «Más» (sus tarjetas, su editor o la barra de abajo que se configura ahí) y
+    /// la raíz no la tiene: el iPad a pantalla completa. En iPhone no salta nunca: ahí sin «Más» es un fallo.
+    func skipUnlessMoreTab(_ what: String) throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad, !hasMoreTab() else { return }
+        throw XCTSkip("\(what) vive en «Más», y el iPad a pantalla completa no tiene «Más»: cada página está en sus pestañas.")
+    }
+
+    /// Abre un informe de Reportes (`comparativa`, `flujoDeCaja`…) por su tarjeta de «Más» (`more_card_<id>`), que lleva
+    /// a Reportes con ese chip elegido. Sin «Más» (iPad a pantalla completa), por la página Reportes y su chip
+    /// (`report_chip_<id>`): el mismo destino.
+    func openReport(_ id: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) {
+        if hasMoreTab(timeout: timeout) {
+            selectTab(.more, timeout: timeout, file: file, line: line)
+            let card = buttons["more_card_\(id)"]
+            XCTAssertTrue(card.waitForExistence(timeout: timeout), "No está la tarjeta «\(id)» en Más.", file: file, line: line)
+            var tries = 0
+            while !card.isHittable, tries < 6 { swipeUp(); tries += 1 }
+            card.tap()
+        } else {
+            selectTab(.reports, timeout: timeout, file: file, line: line)
+            let chip = buttons["report_chip_\(id)"]
+            XCTAssertTrue(chip.waitForExistence(timeout: timeout), "No está el chip «\(id)» en Reportes.", file: file, line: line)
+            chip.tap()
+        }
+    }
+
+    /// Elige una pestaña aunque la barra de abajo del iPhone esté ENCOGIDA: con una lista bajada solo enseña la pestaña
+    /// elegida, y un toque en su sitio (abajo a la izquierda) la despliega sin mover la lista. Sin barra de abajo (iPad),
+    /// como `selectTab`.
+    func selectTabExpandingCompactBar(
+        _ tab: RootTab, timeout: TimeInterval = 5, file: StaticString = #filePath, line: UInt = #line
+    ) {
+        guard compactTabBar.exists else { return selectTab(tab, timeout: timeout, file: file, line: line) }
+        let entry = tabEntry(tab)
+        if !entry.exists {
+            coordinate(withNormalizedOffset: CGVector(dx: 0.08, dy: 0.955)).tap()
+        }
+        XCTAssertTrue(entry.waitForExistence(timeout: timeout), "No se pudo desplegar la barra de pestañas.",
+                      file: file, line: line)
+        entry.tap()
+    }
+
+    /// La navegación raíz está montada: la barra de pestañas (iPhone) o las pestañas de arriba / la barra lateral (iPad).
+    /// Es la comprobación de «la app llegó a `MainTabView`», sin depender de qué forma pinta.
+    func waitForRootNavigation(timeout: TimeInterval = 10) -> Bool {
+        let anyPage = descendants(matching: .any).matching(Self.rootTabEntryPredicate(labels: [
+            RootTab.panel, .statistics, .planning, .records, .reports, .groups,
+        ].map(\.rawValue))).firstMatch
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if tabBars.firstMatch.exists || anyPage.exists { return true }
+            _ = anyPage.waitForExistence(timeout: 1)
+        } while Date() < deadline
+        return tabBars.firstMatch.exists || anyPage.exists
+    }
+
+    /// Botón (pestañas de arriba) o celda (barra lateral) con la etiqueta de una página. Deja fuera los textos: el título
+    /// de la página y los rótulos de dentro llevan las mismas palabras.
+    private static func rootTabEntryPredicate(labels: [String]) -> NSPredicate {
+        NSPredicate(
+            format: "label IN %@ AND (elementType == %d OR elementType == %d)",
+            labels, XCUIElement.ElementType.button.rawValue, XCUIElement.ElementType.cell.rawValue)
+    }
+
     /// Planificación › Pagos planificados por la barra de pestañas (desde UX 2.2 · L10-15 es la única lista de pagos).
     func openScheduledPaymentsList(timeout: TimeInterval = 10) {
-        tabBars.buttons.element(boundBy: 2).tap()
+        selectTab(.planning, timeout: timeout)
         let chip = buttons["planning_chip_scheduledPayments"]
         XCTAssertTrue(chip.waitForExistence(timeout: timeout), "No apareció el chip de Pagos planificados.")
         chip.tap()
@@ -511,6 +657,75 @@ extension XCUIApplication {
         if discard.waitForExistence(timeout: 2) { discard.tap() }
     }
 
+    // MARK: - Hoja B1: tipo por el título-menú y acciones en «···» (2026-11-20)
+
+    /// Cambia el tipo de «Nuevo registro» por el título-menú de la barra (`new_transaction_type_menu`): el segmentado
+    /// Gasto · Ingreso · Transferencia ya no está. `raw` es `expense`, `income` o `transfer`.
+    func chooseNewTransactionType(_ raw: String, timeout: TimeInterval = 5, file: StaticString = #filePath,
+                                  line: UInt = #line) {
+        let menu = buttons["new_transaction_type_menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: timeout), "Falta el título-menú de Nuevo registro.",
+                      file: file, line: line)
+        menu.tap()
+        let item = buttons["new_transaction_type_\(raw)"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: timeout), "El menú no ofreció new_transaction_type_\(raw).",
+                      file: file, line: line)
+        item.tap()
+        XCTAssertTrue(item.waitForNonExistence(timeout: timeout), "El menú de tipo no se cerró.", file: file, line: line)
+    }
+
+    /// Abre «···» de «Nuevo registro» (`new_transaction_more`) y devuelve la acción `id` (Mi parte, favorito, recurrente,
+    /// Duplicar, Eliminar), sin tocarla. Para comprobar que una acción NO se ofrece, `waitForExistence` sobre lo devuelto
+    /// tiene que dar `false`; cierra el menú después con `dismissNewTransactionMoreMenu()`.
+    @discardableResult
+    func openNewTransactionMoreAction(_ id: String, timeout: TimeInterval = 5, file: StaticString = #filePath,
+                                      line: UInt = #line) -> XCUIElement {
+        let more = buttons["new_transaction_more"]
+        XCTAssertTrue(more.waitForExistence(timeout: timeout), "Falta «···» en Nuevo registro.", file: file, line: line)
+        more.tap()
+        return buttons[id].firstMatch
+    }
+
+    /// Toca una acción de «···».
+    func tapNewTransactionMoreAction(_ id: String, timeout: TimeInterval = 5, file: StaticString = #filePath,
+                                     line: UInt = #line) {
+        let action = openNewTransactionMoreAction(id, timeout: timeout, file: file, line: line)
+        XCTAssertTrue(action.waitForExistence(timeout: timeout), "«···» no ofreció \(id).", file: file, line: line)
+        action.tap()
+    }
+
+    /// Elige la moneda del monto con la cápsula «S/ ▾» (`new_transaction_currency_capsule`) y espera a que la cápsula la
+    /// diga. Sustituye a las pastillas PEN · USD de una tarjeta con varias monedas.
+    func chooseNewTransactionCurrency(_ code: String, timeout: TimeInterval = 5, file: StaticString = #filePath,
+                                      line: UInt = #line) {
+        let capsule = buttons["new_transaction_currency_capsule"]
+        XCTAssertTrue(capsule.waitForExistence(timeout: timeout), "Falta la cápsula de moneda.", file: file, line: line)
+        // Nuevo registro puede seguir moviéndose (la hoja subiendo, el teclado entrando) cuando la cápsula ya existe, y
+        // un toque sintetizado donde estaba se pierde sin error (lo señaló la revisión del PR del selector de cuenta y
+        // moneda, 2026-11-23). Se espera a que esté quieta y se pueda tocar, con tope corto; si el tope vence se toca
+        // igual, como antes, para que la espera no sea un rojo nuevo.
+        _ = waitForSettledLayout(of: capsule, timeout: min(timeout, 3))
+        _ = capsule.waitForHittable(timeout: min(timeout, 2))
+        capsule.tap()
+        let option = buttons["new_transaction_currency_option_\(code)"].firstMatch
+        XCTAssertTrue(option.waitForExistence(timeout: timeout), "La cápsula no ofreció \(code).", file: file, line: line)
+        option.tap()
+        let chosen = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", code), object: capsule)
+        XCTAssertEqual(XCTWaiter().wait(for: [chosen], timeout: timeout), .completed,
+                       "La cápsula no pasó a \(code).", file: file, line: line)
+    }
+
+    /// La moneda que dice la cápsula del monto.
+    var newTransactionCurrency: String? {
+        buttons["new_transaction_currency_capsule"].value as? String
+            ?? descendants(matching: .any)["new_transaction_currency_capsule"].firstMatch.value as? String
+    }
+
+    /// Cierra el menú «···» sin elegir nada (toque fuera, arriba a la izquierda del contenido).
+    func dismissNewTransactionMoreMenu() {
+        coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+    }
+
     // MARK: - Selectores (cuenta, subcategoría, etiquetas)
 
     /// Abre un selector desde su chip (o fila) y devuelve su primera fila, sin tocarla.
@@ -544,7 +759,7 @@ extension XCUIApplication {
         XCTAssertTrue(chip.waitForExistence(timeout: timeout), "No apareció \(chipID).", file: file, line: line)
         XCTAssertTrue(
             waitForSettledLayout(of: chip, timeout: timeout),
-            "\(chipID) no dejó de moverse (¿el teclado sigue entrando o saliendo?).",
+            settleFailureMessage(chipID),
             file: file, line: line
         )
         // En la fila horizontal de chips de «Nuevo registro», con cuenta y subcategoría elegidas, el de
@@ -563,16 +778,23 @@ extension XCUIApplication {
             _ = waitForSettledLayout(of: chip, timeout: timeout)
             swipes += 1
         }
-        // Con «Guardar» en una barra (`safeAreaBar`, barrido final 2.2) el formulario se desplaza por DEBAJO del botón, y
-        // cuando la fila de chips baja a una segunda línea, el de etiquetas puede nacer tapado por la barra (en
-        // {20, 767} de 874 pt, medido el 2026-11-06). Una persona sube el formulario con el dedo: aquí, arrastres cortos
-        // desde la mitad de la ventana hasta que el chip quede por encima de la barra.
+        // En el iPhone SE (667 pt) el teclado numérico TAPA los chips de «Nuevo registro»: con el importe escrito el de
+        // cuenta queda en y≈444 y el teclado empieza en y≈432 (medido el 2026-11-05, iOS 27.2, en el vídeo del
+        // `.xcresult`). Quieto pero tapado: `waitForHittable` se agotaba con «existe pero no es alcanzable». Con el dedo
+        // se sube el formulario; aquí igual, con un arrastre por encima del teclado. En pantallas donde el chip cabe
+        // sobre el teclado (iPhone 17 Pro) este bucle no hace nada.
+        //
+        // Sin teclado tapa lo mismo la barra fija de «Guardar» de «Nuevo registro» (`SaveAreaPlacement`: fuera del scroll
+        // mientras no hay teclado). Con una cuenta en dólares (fila del tipo de cambio) y una subcategoría de nombre largo
+        // los chips pasan a tres filas y «Etiquetas» queda debajo de la barra en un iPhone 17 Pro (medido el 2026-11-06,
+        // iOS 27.2, en el vídeo del `.xcresult`): el toque se perdía y el selector no abría. La primera subcategoría es la
+        // del registro más reciente del seed, así que el rojo dependía del día. La persona desliza; aquí igual.
         var lifts = 0
-        // El marco antes que `isHittable`: con el chip entero fuera de la ventana, `isHittable` lanza.
-        while lifts < 4 && (!windowFrame.contains(chip.frame) || !chip.isHittable) {
-            let window = windows.firstMatch
-            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
+        while lifts < 3 {
+            guard let coverTop = selectorChipCoverTop(over: chip) else { break }
+            let lift = min(chip.frame.maxY - coverTop + 24, windowFrame.height * 0.3)
+            let start = coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -lift)))
             _ = waitForSettledLayout(of: chip, timeout: timeout)
             lifts += 1
         }
@@ -587,6 +809,46 @@ extension XCUIApplication {
             file: file, line: line
         )
         return row
+    }
+
+    /// Por qué no se asentó. Un teclado que existe ENTERO por debajo de la ventana y no se mueve es el del modo «teclado
+    /// físico» del simulador (`HardwareKeyboardLastSeen`, `testing.md`), no uno que entra: medido el 2026-11-16 (iOS 27.2),
+    /// el caso del monto 0.01 caía 3 de 3 con el teclado quieto en y=891 y el aviso culpaba a la animación. No se da por
+    /// quieto: el que ENTRA arranca en ese mismo sitio, y tocar antes de tiempo pierde el toque (medido el 2026-10-09).
+    private func settleFailureMessage(_ chipID: String) -> String {
+        let keyboard = keyboards.firstMatch
+        let windowMaxY = windows.firstMatch.frame.maxY
+        if keyboard.exists, keyboard.frame.minY >= windowMaxY {
+            return "\(chipID): el teclado existe pero está fuera de la pantalla (y=\(Int(keyboard.frame.minY))). "
+                + "El simulador está en modo «teclado físico»: bórralo (`xcrun simctl erase <udid>`) y repite. No es la app."
+        }
+        return "\(chipID) no dejó de moverse (¿el teclado sigue entrando o saliendo?)."
+    }
+
+    /// El borde de arriba de lo que tapa a `chip` desde abajo: el teclado, o la barra fija de «Guardar» de «Nuevo
+    /// registro» (sin teclado, su línea de lo que falta y el botón; con teclado, desde la hoja B1, la barra de encima del
+    /// teclado entera: la fila Hoy · Cuenta · # y, debajo, «Agregar otro» y «Guardar»). `nil` si nada lo pisa. Un chip
+    /// que vive DENTRO de la barra (cuenta, «#») no lo tapa ella.
+    private func selectorChipCoverTop(over chip: XCUIElement) -> CGFloat? {
+        let chipFrame = chip.frame
+        let keyboardBar = descendants(matching: .any)["new_transaction_keyboard_bar"].firstMatch
+        let covers = [
+            keyboards.firstMatch,
+            descendants(matching: .any)["new_transaction_missing_line"].firstMatch,
+            buttons["new_transaction_save"].firstMatch,
+            keyboardBar,
+        ]
+        let tops = covers.compactMap { cover -> CGFloat? in
+            guard cover.exists else { return nil }
+            let frame = cover.frame
+            if cover == keyboardBar, frame.contains(CGPoint(x: chipFrame.midX, y: chipFrame.midY)) { return nil }
+            // Pisa si su borde de arriba queda por encima del de abajo del chip, también con el chip ENTERO por debajo:
+            // la barra y el teclado llegan hasta el borde de la pantalla. Con la fila de categorías a un toque (decisión 21
+            // de 2.3) y una cuenta en dólares, el chip de categoría quedaba bajo «Guardar», sin solaparse con el botón, y
+            // el toque caía en la barra (medido el 2026-11-11 en el vídeo del `.xcresult`).
+            return frame.minY < chipFrame.maxY ? frame.minY : nil
+        }
+        return tops.min()
     }
 
     /// Abre un selector desde su chip y elige su primera fila (sin acoplarse al nombre del seed).

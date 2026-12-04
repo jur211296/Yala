@@ -33,7 +33,7 @@ private enum RetirementHarness {
         return dir
     }
 
-    static func cleanup(_ dir: URL) { try? FileManager.default.removeItem(at: dir) }
+    static func cleanup(_ dir: URL) { discardTestStoreDirectory(dir) }
 
     static func makeContext(_ dir: URL) throws -> ModelContext {
         let personalCfg = ModelConfiguration(
@@ -634,7 +634,11 @@ struct LegacyGroupsRetirementWiringTests {
         // grupos con UN `SplitGroup(` dentro de su helper `seedGroup`, que marca backend justo debajo.
         // 8 desde el 2026-11-02: «Ventas con Ana» (`-uitest-seed-group-sale`, Grupos B · card 10) nace backend en
         // `create`, justo debajo de su `SplitGroup(`.
-        #expect(constructions == 8,"Cambió el número de grupos del seed; revisa que todos sigan siendo backend.")
+        // 9 desde el 2026-11-05: `createAsRejectedMember` (perfil `grupos-rechazado`, lote T4) nace backend justo
+        // debajo de su `SplitGroup(`, como su hermano `createAsPendingMember`.
+        // 11 desde el 2026-11-10: «Piso compartido» y «Grupo sin gastos» (`-uitest-seed-group-cross-debts`, mejoras
+        // necesarias 2.3 · lote 06) nacen backend en `seedCrossDebtsGroups`, cada uno justo debajo de su `SplitGroup(`.
+        #expect(constructions == 11,"Cambió el número de grupos del seed; revisa que todos sigan siendo backend.")
         #expect(marks == constructions,
                 "Un grupo del seed volvió a nacer legacy: la retirada lo oculta y los XCUITest de Grupos se quedan sin datos.")
     }

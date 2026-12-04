@@ -1,0 +1,74 @@
+/*
+  CuentaSolaAlLeer.strings
+  Yala
+
+  La cuenta se elige sola al leer una captura (parte 1, 2026-11-20): chip con estrella, línea de «por qué», selector
+  con «Coinciden con…», ayuda del número de cuenta y el paso de la tarjeta de Apple Pay. Tabla propia, leída con el
+  idioma de la app (`L10n.CuentaSolaAlLeer`). Los dos `applePay.param.card*` los lee la acción de Atajos.
+*/
+
+"cuentaSola.chip.chosen" = "✦ %@";
+"cuentaSola.chip.suggested" = "%@ · 提案";
+"cuentaSola.chip.choose" = "口座を選択";
+"cuentaSola.chip.chooseMatching" = "口座を選択 · %d件が一致";
+"cuentaSola.why.image" = "画像に書かれているので%@を選びました。口座をタップすると変更できます。";
+"cuentaSola.why.last4" = "%1$@を選びました：口座番号と同じく%2$@で終わります。";
+"cuentaSola.why.suggested" = "Yala AIの提案です。保存する前に%@で正しいか確認してください。";
+"cuentaSola.a11y.chosen" = "口座：%@。画像に表示された名前で選びました。タップで変更できます。";
+"cuentaSola.a11y.chosenLast4" = "口座：%1$@。%2$@で終わるため選びました。タップで変更できます。";
+"cuentaSola.a11y.suggested" = "口座：%@。Yala AIの提案です。タップで変更できます。";
+"cuentaSola.a11y.chooseMatching" = "口座を選択。画像の内容に一致する口座が%d件あります。";
+"cuentaSola.selector.matches" = "「%@」に一致";
+"cuentaSola.selector.matchesNoWords" = "画像の内容に一致";
+"cuentaSola.selector.conflict" = "画像とYala AIの結果が一致しません";
+"cuentaSola.selector.others" = "その他の口座";
+"cuentaSola.selector.reasonImage" = "画像に記載";
+"cuentaSola.selector.reasonAI" = "Yala AIの提案";
+"cuentaSola.account.numberHelp" = "下4桁があれば、スクリーンショットや通知からもカードを見分けます。";
+"cuentaSola.applePay.cardStep.title" = "カードを接続（任意）";
+"cuentaSola.applePay.cardStep.detail" = "Yalaのアクションで「詳細を表示」をタップし、「カード」で変数「カード」を選びます。これで、オフラインでもどの口座で払ったか分かります。";
+"cuentaSola.applePay.updateShortcut" = "どのカードで払ったか分かるよう、ショートカットを更新してください。";
+"cuentaSola.applePay.param.card" = "カード";
+"cuentaSola.applePay.param.card.description" = "支払いに使ったカード";
+
+/* Parte 2 (2026-11-21): reglas de captura, «Recordar» y el permiso que se vuelve a pedir. */
+"cuentaSola.why.rule" = "あなたのルール「%2$@」で%1$@を選びました。";
+"cuentaSola.a11y.chosenRule" = "口座：%1$@。ルール「%2$@」で選択。タップして変更。";
+"cuentaSola.selector.rulesConflict" = "2つのルールが別々の口座を指しています";
+"cuentaSola.selector.reasonRule" = "あなたのルール「%@」";
+"cuentaSola.remember.offer" = "「%@」とあるときはいつも？";
+"cuentaSola.remember.action" = "覚える";
+"cuentaSola.remember.dismiss" = "覚えない";
+"cuentaSola.remember.done" = "完了。「%1$@」とあるときは%2$@に入れます。";
+"cuentaSola.rules.section" = "取り込みルール";
+"cuentaSola.rules.add" = "ルールを追加";
+"cuentaSola.rules.footer" = "これらのルールに合う支払いを読み取ったら、この口座に入れます。ルールはあなたのiPhoneで適用され、Yala AIもより良く選ぶためにルールを読みます。";
+"cuentaSola.rules.row.applePay" = "Apple Payで「%@」で支払い";
+"cuentaSola.rules.row.text" = "テキストに「%@」";
+"cuentaSola.rules.row.textTogether" = "テキストに「%@」（そのまま）";
+"cuentaSola.rules.row.merchant" = "店舗は「%@」";
+"cuentaSola.editor.newTitle" = "新しいルール";
+"cuentaSola.editor.editTitle" = "ルールを編集";
+"cuentaSola.editor.when" = "条件";
+"cuentaSola.editor.kind.applePay" = "Apple Payで支払い";
+"cuentaSola.editor.kind.text" = "テキストに含む";
+"cuentaSola.editor.kind.merchant" = "店舗が一致";
+"cuentaSola.editor.placeholder.applePay" = "ウォレットのカード名";
+"cuentaSola.editor.placeholder.text" = "単語（例：zip）";
+"cuentaSola.editor.placeholder.merchant" = "店舗名";
+"cuentaSola.editor.words" = "単語";
+"cuentaSola.editor.mode.allWords" = "すべて、順不同";
+"cuentaSola.editor.mode.together" = "そのまま続けて";
+"cuentaSola.editor.goesTo" = "入れる口座";
+"cuentaSola.editor.preview" = "例";
+"cuentaSola.editor.preview.applePay" = "「%1$@」でのApple Pay支払いは%2$@に入ります。";
+"cuentaSola.editor.preview.text" = "「%1$@」とある画像は%2$@に入ります。";
+"cuentaSola.editor.preview.merchant" = "「%1$@」での支払いは%2$@に入ります。";
+"cuentaSola.editor.preview.empty" = "条件を入力すると例を表示します。";
+"cuentaSola.editor.applePayHint" = "Apple Payのショートカットがカードを渡す場合に使えます。";
+"cuentaSola.editor.save" = "保存";
+"cuentaSola.editor.delete" = "ルールを削除";
+"cuentaSola.duplicate.title" = "このルールはすでにあります";
+"cuentaSola.duplicate.message" = "このルールは%1$@にすでにあります。%2$@に移しますか？";
+"cuentaSola.duplicate.move" = "移す";
+"cuentaSola.consent.notNow" = "今はしない";

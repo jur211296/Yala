@@ -40,7 +40,7 @@ struct ScheduledDraftOccurrenceLogicTests {
         let holding: Set<DraftSourceType> = [.scheduledPayment, .subscription, .groupScheduledExpense]
         let all: [DraftSourceType] = [.voice, .receiptPhoto, .screenshotList, .screenshotSingle, .emailAlert,
                                       .scheduledPayment, .subscription, .applePay, .automation, .siri,
-                                      .groupExpense, .groupSettlement, .manual, .groupScheduledExpense]
+                                      .groupExpense, .groupSettlement, .manual, .groupScheduledExpense, .aiConnector]
         for source in all {
             #expect(ScheduledDraftOccurrenceLogic.holdsAnOccurrence(source) == holding.contains(source), "\(source)")
         }
@@ -98,6 +98,17 @@ struct ScheduledDraftOccurrenceLogicTests {
         #expect(ScheduledDraftOccurrenceLogic.isOccurrence(previous, before: next, schedule: s, calendar: calendar))
         let offSchedule = calendar.date(byAdding: .day, value: -1, to: previous)!
         #expect(!ScheduledDraftOccurrenceLogic.isOccurrence(offSchedule, before: next, schedule: s, calendar: calendar))
+    }
+
+    /// Lote P1: hacia atrás, el 29-feb vuelve al 29 en el bisiesto, como el avance hacia delante. Restar años dejaba el
+    /// 28-feb-2028 como ocurrencia de un pago del 29.
+    @Test func yearlyFeb29_walksBackTo29InTheLeapYear() {
+        let s = ScheduledDraftOccurrenceLogic.Schedule(isRecurring: true, recurrenceType: "yearly",
+                                                       recurrenceInterval: 1, dayOfMonth: nil,
+                                                       nextDueDate: day(2029, 2, 28), lastPaidDate: nil, yearlyDay: 29)
+        #expect(ScheduledDraftOccurrenceLogic.isOccurrence(day(2028, 2, 29), before: day(2029, 2, 28), schedule: s, calendar: calendar))
+        #expect(!ScheduledDraftOccurrenceLogic.isOccurrence(day(2028, 2, 28), before: day(2029, 2, 28), schedule: s, calendar: calendar))
+        #expect(ScheduledDraftOccurrenceLogic.isOccurrence(day(2027, 2, 28), before: day(2029, 2, 28), schedule: s, calendar: calendar))
     }
 
     @Test func oneTimePayment_onlyHoldsItsDate() {

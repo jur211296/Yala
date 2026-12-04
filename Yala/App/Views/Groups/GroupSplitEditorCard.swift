@@ -131,6 +131,11 @@ struct GroupSplitMemberList: View {
     var avatarColor: (SplitMember) -> Color
 
     @FocusState private var focusedMember: String?
+    /// Dónde está el cursor de cada campo del reparto (ticket
+    /// `group-split-amount-field-keeps-the-old-value-and-drops-typed-digits`). Al entrar en uno, el cursor va al final del
+    /// número: el toque lo dejaba donde caía, delante si era a la izquierda, y entonces borrar no hacía nada y escribir
+    /// «150» sobre «200.00» dejaba «1,200.00» (medido con el dedo en el iPhone 14 el 2026-11-10).
+    @State private var splitSelections: [String: TextSelection] = [:]
 
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
@@ -277,12 +282,12 @@ struct GroupSplitMemberList: View {
                     .font(DS.Typography.body)
                     .foregroundStyle(.secondary)
                 splitField(id: id, keyPath: \.exactAmounts, keyboard: .decimalPad,
-                           filter: { AmountInputHelper.filterAmountInput($0) })
+                           reformat: { AmountInputHelper.reformatKeepingCaret($0, selection: $1) })
             }
         case .percentage:
             HStack(spacing: DS.Spacing.xs) {
                 splitField(id: id, keyPath: \.percentages, keyboard: .decimalPad,
-                           filter: { AmountInputHelper.filterAmountInput($0) })
+                           reformat: { AmountInputHelper.reformatKeepingCaret($0, selection: $1) })
                 Text("%")
                     .font(DS.Typography.body)
                     .foregroundStyle(.secondary)
@@ -290,7 +295,7 @@ struct GroupSplitMemberList: View {
         case .shares:
             HStack(spacing: DS.Spacing.xs) {
                 splitField(id: id, keyPath: \.sharesCounts, keyboard: .numberPad,
-                           filter: { AmountInputHelper.filterIntegerInput($0) })
+                           reformat: { Self.reformatShares($0, selection: $1) })
                 Text(L10n.Split.sharesUnit(sharesShown(for: id)))
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
@@ -321,7 +326,7 @@ struct GroupSplitMemberList: View {
         id: String,
         keyPath: ReferenceWritableKeyPath<GroupExpenseViewModel, [String: String]>,
         keyboard: UIKeyboardType,
-        filter: @escaping (String) -> String
+        reformat: @escaping @MainActor (String, TextSelection?) -> (text: String, selection: TextSelection)?
     ) -> some View {
         let memberName = viewModel.memberNameLookup[id] ?? id
         let dynamicPlaceholder = GroupSplitPlaceholderLogic.placeholder(
@@ -337,15 +342,31 @@ struct GroupSplitMemberList: View {
                     .font(DS.Typography.title3)
                     .foregroundStyle(DS.Semantic.disabledForeground.opacity(DS.Opacity.overlay))
             }
-            TextField("", text: binding(for: id, in: keyPath))
+            TextField("", text: binding(for: id, in: keyPath), selection: selectionBinding(for: id))
                 .keyboardType(keyboard)
                 .multilineTextAlignment(.trailing)
                 .font(DS.Typography.title3)
                 .focused($focusedMember, equals: id)
+                .onChange(of: focusedMember == id) { _, isFocused in
+                    guard isFocused else {
+                        splitSelections[id] = nil
+                        return
+                    }
+                    moveCaretToEnd(of: id, in: keyPath)
+                }
+                .onChange(of: viewModel.splitType) { _, _ in
+                    // Otro tipo, otro texto en el campo: un cursor del anterior no le vale.
+                    splitSelections[id] = nil
+                }
                 .onChange(of: viewModel[keyPath: keyPath][id] ?? "") { _, newValue in
-                    let filtered = filter(newValue)
-                    if filtered != newValue {
-                        viewModel[keyPath: keyPath][id] = filtered
+                    // El filtro reescribe el número (coma de miles, tercer decimal, ceros delante): la posición que iOS
+                    // guardó era del texto de antes. El cursor se recoloca con lo mismo detrás (la pieza común): al
+                    // final, con la coma de miles, se quedaba un espacio atrás si se escribía en medio.
+                    let reformatted = reformat(newValue, splitSelections[id])
+                    let filtered = reformatted?.text ?? newValue
+                    if let reformatted {
+                        viewModel[keyPath: keyPath][id] = reformatted.text
+                        splitSelections[id] = focusedMember == id ? reformatted.selection : nil
                     }
                     // Inclusión implícita: con valor participa, vacío se excluye.
                     viewModel.setParticipation(id, included: !filtered.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -353,6 +374,15 @@ struct GroupSplitMemberList: View {
                 .accessibilityLabel("\(viewModel.splitType.displayName) \(memberName)")
         }
         .frame(minWidth: 56, alignment: .trailing)
+    }
+
+    /// Las partes son enteras y sin separadores: el filtro solo quita lo que no es dígito, y el cursor va al final.
+    private static func reformatShares(
+        _ newValue: String, selection: TextSelection?
+    ) -> (text: String, selection: TextSelection)? {
+        let filtered = AmountInputHelper.filterIntegerInput(newValue)
+        guard filtered != newValue else { return nil }
+        return (filtered, TextSelection(insertionPoint: filtered.endIndex))
     }
 
     // MARK: - Binding Helper
@@ -365,6 +395,25 @@ struct GroupSplitMemberList: View {
             get: { viewModel[keyPath: keyPath][memberID] ?? "" },
             set: { viewModel[keyPath: keyPath][memberID] = $0 }
         )
+    }
+
+    private func selectionBinding(for memberID: String) -> Binding<TextSelection?> {
+        Binding(
+            get: { splitSelections[memberID] },
+            set: { splitSelections[memberID] = $0 }
+        )
+    }
+
+    /// Una vuelta del main actor después del foco: el toque coloca su cursor al recibir el foco, y puesto antes, el
+    /// toque lo volvía a mover.
+    private func moveCaretToEnd(
+        of memberID: String,
+        in keyPath: ReferenceWritableKeyPath<GroupExpenseViewModel, [String: String]>
+    ) {
+        Task { @MainActor in
+            let text = viewModel[keyPath: keyPath][memberID] ?? ""
+            splitSelections[memberID] = TextSelection(insertionPoint: text.endIndex)
+        }
     }
 }
 

@@ -111,7 +111,7 @@ struct ProxyTaskHeaderTests {
             #expect(line.contains("category: \"\(task.category.rawValue)\""), "\(task.rawValue): el cubo de la app no es el del gateway")
             #expect(!line.contains("deducedOnly"), "\(task.rawValue) solo la deduce el gateway: con cabecera se ignoraría")
         }
-        #expect(ProxyTask.allCases.count == 12)
+        #expect(ProxyTask.allCases.count == 16)
     }
 
     @Test("cada tarea sale por el SDK con su X-Yala-Task, su cubo y el token")
@@ -369,11 +369,16 @@ struct ProxyTaskHeaderTests {
             ("Yala/Services/ChatAssistantService.swift", "func processQuestion(", ".chatAnswer"),
             ("Yala/App/Services/SuggestionsRewriterService.swift", "func process(", ".chatRewrite"),
             ("Yala/Services/TranscriptionParserService.swift", "func parseMultiple(", ".textParse"),
-            ("Yala/Services/VoiceTranscriptionService.swift", "func transcribe(", ".voiceTranscribe"),
+            // La transcripción recibe la tarea: `.voiceTranscribe` por defecto, `.receiptTranscribe` desde el recibo de un
+            // grupo (las dos líneas de abajo del bucle lo fijan).
+            ("Yala/Services/VoiceTranscriptionService.swift", "func transcribe(", "task"),
             ("Yala/Services/InsightsLLMService.swift", "func generateInsights(", ".insightsCards"),
             ("Yala/Services/InsightsLLMService.swift", "func generateCashFlowInsight(", ".insightsCashflow"),
             ("Yala/Services/InsightsLLMService.swift", "func generateDeviationInsight(", ".insightsDeviation"),
             ("Yala/Services/TrendsAIService.swift", "func generate(", ".trendsSummary"),
+            ("Yala/Services/AntExpensesAIService.swift", "func generate(", ".insightsAnts"),
+            ("Yala/App/Services/ReceiptSplitService.swift", "func readPhoto(", ".receiptPhoto"),
+            ("Yala/App/Services/ReceiptSplitService.swift", "func readNote(", ".receiptVoice"),
         ]
         for item in expected {
             let source = try String(contentsOf: repoURL(item.file), encoding: .utf8)
@@ -384,6 +389,12 @@ struct ProxyTaskHeaderTests {
             let body = next.map { rest[..<$0.lowerBound] } ?? rest
             #expect(body.contains("ProxyClientFactory.makeOpenAI(task: \(item.task))"), "\(item.function) en \(item.file) no pide \(item.task)")
         }
+        let voice = try String(contentsOf: repoURL("Yala/Services/VoiceTranscriptionService.swift"), encoding: .utf8)
+        #expect(voice.contains("task: ProxyTask = .voiceTranscribe"), "la transcripción de personal dejó de ser voice.transcribe por defecto")
+        // Desde el 2026-11-16 la voz de Grupos vive en su motor común (Voz y el micrófono de Yala IA): las dos transcripciones.
+        let receiptEngine = try String(contentsOf: repoURL("Yala/App/Views/Groups/Captura/GroupCaptureModel.swift"), encoding: .utf8)
+        #expect(receiptEngine.components(separatedBy: "task: .receiptTranscribe").count - 1 == 2,
+                "la nota del recibo gastaría la prueba de voz de personal")
         let roots = ["Yala", "YalaShare", "YalaWidgets"]
         var offenders: [String] = []
         let fm = FileManager.default

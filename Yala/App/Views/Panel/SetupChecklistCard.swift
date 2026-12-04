@@ -2,8 +2,13 @@
 //  SetupChecklistCard.swift
 //  Yala
 //
-//  "Configura tu Yala" — persistent card on Panel guiding new users through 8 setup steps.
-//  Three states: expanded (full list), collapsed (progress bar only), completed (celebration).
+//  «Primeros pasos» en el Panel. Mientras quedan pasos, es el MAZO (Y23-05, bienvenida 2.3): el paso actual adelante,
+//  en el color de la app, con «Primeros pasos · N de 7», y los dos siguientes asomando detrás («Después: …», «Luego:
+//  …»). Al resolver el séptimo, el mazo desaparece y queda la tarjeta de fin.
+//
+//  Opción B de Jürgen (20-nov-2026, tema 2): sin la hoja «Ver los 7 pasos». El progreso va en el mazo: siete segmentos en
+//  la carta de adelante, «Seguir donde iba» junto al paso, y debajo la fila de los siete con su estado
+//  (`SetupDeckProgress`); tocar uno lo abre. El final dice qué quedó para después y deja la fila para hacerlos.
 //
 
 import SwiftData
@@ -25,6 +30,16 @@ struct SetupChecklistCard: View {
     // MARK: - State
 
     @State private var showCelebration = false
+    /// El alto del scroll del Panel, para saber si la pantalla es baja (`OfertaFinalEnPantallaBaja`). 0: sin medir.
+    @State private var altoDelPanel: CGFloat = 0
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.self) private var environment
+
+    /// Si el texto sobre el acento es claro (blanco en los temas índigo) u oscuro (negro en Teal, Rosa y Minimalista).
+    private var onAccentIsLight: Bool {
+        let c = theme.onAccent.resolve(in: environment)
+        return 0.2126 * Double(c.linearRed) + 0.7152 * Double(c.linearGreen) + 0.0722 * Double(c.linearBlue) > 0.5
+    }
 
     // MARK: - Body
 
@@ -33,20 +48,21 @@ struct SetupChecklistCard: View {
             ZStack {
                 if manager.isAllComplete {
                     completedView
-                } else if manager.isCollapsed {
-                    collapsedView
-                } else {
-                    expandedView
+                } else if let deck = manager.deck {
+                    deckView(deck)
                 }
 
                 if showCelebration {
+                    // El confeti se desvanece antes de la franja de abajo, donde vive «Cerrar»: caía encima del botón
+                    // (observación del iPhone 14, 25-nov-2026).
                     ConfettiView()
                         .allowsHitTesting(false)
+                        .mask { SetupCelebrationMask() }
                 }
             }
-            // Con Reducir movimiento, sin animación (card C6).
-            .animation(reduceMotion ? nil : DS.Animation.appear, value: manager.isCollapsed)
+            // Con Reducir movimiento, sin animación (card C6); el mazo cambia de paso con un fundido.
             .animation(reduceMotion ? nil : DS.Animation.appear, value: manager.isAllComplete)
+            .animation(reduceMotion ? nil : DS.Animation.appear, value: manager.deck)
             // Card ds09: quien volvió por «Ya tengo una cuenta» con datos no ve Primeros pasos. Pregunta al aparecer y
             // cada vez que cambia el progreso: los datos que llegan marcan solos el primer paso (el «1 de 7» que vio
             // Jürgen), que es justo cuando ya se puede decidir. Si se resuelve, la tarjeta se retira
@@ -61,174 +77,281 @@ struct SetupChecklistCard: View {
         }
     }
 
-    // MARK: - Expanded View
+    // MARK: - Deck
 
-    /// UX 2.2 · L5-4 (variante 2, decisión de Jürgen): un solo paso grande —su icono en una ficha de color y un botón
-    /// «Empezar»— y la lista entera a un toque con «Ver los N pasos». Antes era una lista gris de siete filas con seis
-    /// candados, sin ningún botón.
-    @State private var showsAllSteps = false
-
-    private var expandedView: some View {
-        let currentStep = manager.currentStep
-
-        return VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            header
-
-            progressBar
-
-            if let currentStep {
-                currentStepFocus(currentStep)
-            }
-
-            if showsAllSteps {
-                VStack(spacing: DS.Spacing.xxs) {
-                    ForEach(manager.steps) { step in
-                        SetupStepRow(
-                            step: step,
-                            isCurrent: currentStep?.id == step.id,
-                            onTap: { onStepTapped(step.id) }
-                        )
+    private func deckView(_ deck: SetupDeckLogic.Deck) -> some View {
+        VStack(spacing: 0) {
+            Button {
+                onStepTapped(deck.current)
+            } label: {
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                    SetupDeckSegments(steps: manager.steps, current: deck.current, ink: theme.onAccent)
+                    HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                        Text(L10n.SetupChecklist.Deck.counter(deck.position, deck.total).uppercased())
+                            .font(DS.Typography.badgeLabel)
+                            .tracking(0.6) // A11Y-DT: espaciado del rótulo en mayúsculas del prototipo; no cambia el tamaño
+                        Spacer(minLength: DS.Spacing.sm)
+                        // «Seguir donde iba», junto al paso: la carta entera lo abre.
+                        HStack(spacing: DS.Spacing.xxs) {
+                            Text(L10n.SetupChecklist.Deck.resume)
+                            Image(systemName: "chevron.right").accessibilityHidden(true)
+                        }
+                        .font(DS.Typography.labelSmall.weight(.semibold))
+                        .accessibilityIdentifier("setup_deck_resume")
+                    }
+                    HStack(spacing: DS.Spacing.sm) {
+                        Image(systemName: "plus")
+                            .font(DS.Typography.headline)
+                            .accessibilityHidden(true)
+                        Text(deck.current.localizedTitle)
+                            .font(DS.Typography.headline)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
-                .transition(.opacity)
-            }
-
-            footer
-        }
-        .yalaCard(padding: DS.Spacing.md, radius: DS.Radius.md, shadow: false)
-        .animation(reduceMotion ? nil : DS.Animation.appear, value: showsAllSteps)
-    }
-
-    private var header: some View {
-        HStack {
-            Image(systemName: "target")
-                .font(DS.Typography.headline)
-                .foregroundStyle(.thAccentText)
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.SetupChecklist.title)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.thPrimaryText)
-
-                Text(L10n.SetupChecklist.progress(manager.completedCount, manager.totalCount))
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.thSecondaryText)
-            }
-
-            Spacer()
-        }
-    }
-
-    /// El paso que toca: ficha de color con su icono, «Siguiente paso» y el botón «Empezar».
-    private func currentStepFocus(_ step: SetupStep) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            HStack(spacing: DS.Spacing.md) {
-                Image(systemName: step.icon)
-                    .font(.system(size: 20, weight: .semibold)) // A11Y-DT: icono de la ficha, tamaño fijo del molde Kargul
-                    .foregroundStyle(.thOnAccent)
-                    .frame(width: 48, height: 48)
-                    .background(RoundedRectangle(cornerRadius: DS.Radius.sm).fill(theme.accent))
-                    .accessibilityHidden(true)
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(L10n.SetupChecklist.nextStepLabel)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.thSecondaryText)
-                    Text(step.id.localizedTitle)
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(.thPrimaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer(minLength: 0)
-            }
-            .accessibilityElement(children: .combine)
-
-            YalaPrimaryButton(L10n.SetupChecklist.start) {
-                onStepTapped(step.id)
-            }
-            .accessibilityHint(L10n.SetupChecklist.nextStep(step.id.localizedTitle))
-            .accessibilityIdentifier("setup_checklist_start")
-        }
-    }
-
-    private var footer: some View {
-        HStack {
-            Button {
-                showsAllSteps.toggle()
-            } label: {
-                HStack(spacing: DS.Spacing.xxs) {
-                    Text(showsAllSteps
-                         ? L10n.SetupChecklist.hideAllSteps
-                         : L10n.SetupChecklist.showAllSteps(manager.totalCount))
-                        .font(DS.Typography.caption)
-                    Image(systemName: showsAllSteps ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 10)) // A11Y-DT: chevron decorativo junto al texto
-                }
-                .foregroundStyle(.thAccentText)
-                .frame(minHeight: DS.Button.actionSize)
-                .contentShape(Rectangle())
+                .foregroundStyle(theme.onAccent)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, DS.Spacing.lg)
+                .padding(.vertical, DS.Spacing.md)
+                .background(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous).fill(theme.accent))
+                .shadow(color: DS.Shadow.large.color, radius: DS.Shadow.large.radius,
+                        x: DS.Shadow.large.x, y: DS.Shadow.large.y)
+                .contentShape(RoundedRectangle(cornerRadius: DS.Radius.xl, style: .continuous))
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("setup_checklist_toggle_steps")
+            .zIndex(3)
+            .accessibilityLabel(L10n.SetupChecklist.Deck.counter(deck.position, deck.total) + ", " + deck.current.localizedTitle)
+            .accessibilityHint(L10n.SetupChecklist.nextStep(deck.current.localizedTitle))
+            .accessibilityIdentifier("setup_deck_current")
 
-            Spacer()
-
-            Button {
-                manager.toggleCollapsed()
-            } label: {
-                HStack(spacing: DS.Spacing.xxs) {
-                    Text(L10n.SetupChecklist.collapse)
-                        .font(DS.Typography.caption)
-                    Image(systemName: "chevron.up")
-                        .font(.system(size: 10)) // A11Y-DT: chevron decorativo junto al texto
-                }
-                .foregroundStyle(.thSecondaryText)
-                .frame(minHeight: DS.Button.actionSize)
-                .contentShape(Rectangle())
+            ForEach(Array(deck.upcoming.enumerated()), id: \.element) { index, step in
+                peekingCard(step, index: index)
             }
-            .buttonStyle(.plain)
+
+            SetupDeckStepsRow(steps: manager.steps, current: deck.current, onOpen: onStepTapped)
+                .padding(.top, DS.Spacing.sm)
         }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("setup_deck")
     }
 
-    // MARK: - Collapsed View
-
-    private var collapsedView: some View {
-        Button {
-            manager.toggleCollapsed()
-        } label: {
-            VStack(spacing: DS.Spacing.sm) {
-                HStack(spacing: DS.Spacing.sm) {
-                    Image(systemName: "target")
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thAccentText)
-
-                    Text(L10n.SetupChecklist.progress(manager.completedCount, manager.totalCount))
-                        .font(DS.Typography.label)
-                        .foregroundStyle(.thPrimaryText)
-
-                    Spacer()
-
-                    HStack(spacing: DS.Spacing.xxs) {
-                        Text(L10n.SetupChecklist.continueSetup)
-                            .font(DS.Typography.caption)
-                        Image(systemName: "chevron.down")
-                            .font(.system(size: 10))
-                    }
-                    .foregroundStyle(.thAccentText)
-                }
-
-                progressBar
-            }
-            .solidCard(padding: DS.Spacing.md, radius: DS.Radius.md)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
+    /// Una carta que asoma detrás: más estrecha y más oscura cuanto más atrás. Solo se ve; VoiceOver la salta, como en
+    /// el prototipo (el paso que sigue lo cuenta la fila de pasos de debajo).
+    private func peekingCard(_ step: SetupStepID, index: Int) -> some View {
+        let text = index == 0
+            ? L10n.SetupChecklist.Deck.after(step.localizedTitle)
+            : L10n.SetupChecklist.Deck.then(step.localizedTitle)
+        let shape = UnevenRoundedRectangle(
+            bottomLeadingRadius: DS.Radius.xl - DS.Spacing.xs,
+            bottomTrailingRadius: DS.Radius.xl - DS.Spacing.xs,
+            style: .continuous)
+        // Cuanto más atrás, más lejos del color del texto: más oscura si el texto del acento es claro (Índigo) y más
+        // clara si es oscuro (Teal, Rosa, Minimalista). Así el contraste solo sube respecto al botón de adelante, cuyo
+        // par acento/texto ya mide `ThemeTokenContrastTests`. Oscurecer siempre dejaba Rosa en 1,7 (review del lote).
+        let away: Color = onAccentIsLight ? .black : .white
+        let fill = theme.accent.mix(with: away, by: index == 0 ? 0.3 : 0.5) // A11Y-DM: profundidad del mazo
+        return Text(text)
+            .font(DS.Typography.labelSmall)
+            .foregroundStyle(theme.onAccent)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity)
+            .padding(.top, DS.Spacing.lg + DS.Spacing.xxs)
+            .padding(.bottom, DS.Spacing.xs)
+            .padding(.horizontal, DS.Spacing.md)
+            .background(shape.fill(fill))
+            .padding(.horizontal, index == 0 ? DS.Spacing.md : DS.Spacing.xxl)
+            .padding(.top, -DS.Spacing.lg)
+            .zIndex(Double(2 - index))
+            .accessibilityHidden(true)
     }
 
     // MARK: - Completed View
 
+    /// Y23-18: en una instalación con el mazo, «¡Primeros pasos completos!» con chispas y «Cerrar» (prototipo v35). La
+    /// lista de 2.2 conserva su final de siempre.
+    @ViewBuilder
     private var completedView: some View {
+        if manager.showsDeck {
+            deckCompletedView
+        } else {
+            legacyCompletedView
+        }
+    }
+
+    private var deckCompletedView: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            Image(systemName: "checkmark")
+                .font(DS.Typography.headline.weight(.bold))
+                .foregroundStyle(theme.onAccent)
+                .frame(width: 40, height: 40)
+                .background(Circle().fill(theme.accent))
+                .accessibilityHidden(true)
+            // Con pasos para después no dice «completos» (observación del iPhone 14, 25-nov-2026).
+            Text(PrimerosPasosFinalTitleLogic.title(laterCount: laterSteps.count).text)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.thPrimaryText)
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("setup_deck_done_title")
+            // Con pantalla baja (iPhone SE) la oferta va aquí, antes de lo que quedó para después: así «Empezar mi mes
+            // gratis» se ve sin bajar (robustez de avisos y correo, 29-nov-2026).
+            if offerGoesFirst {
+                freeMonthOffer
+                    .transition(.opacity)
+            }
+            Text(doneMessage)
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.thSecondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("setup_deck_done_message")
+            // Lo que quedó para después se hace desde aquí (la maqueta decía «Ajustes › Tutoriales», que no los tiene
+            // todos: no tiene grupos ni gráficas).
+            if !laterSteps.isEmpty {
+                SetupDeckStepsRow(steps: manager.steps, current: nil, caption: "", onOpen: onStepTapped)
+            }
+            if showsOfferInCard {
+                if !offerGoesFirst {
+                    freeMonthOffer
+                        .transition(.opacity)
+                }
+            } else {
+                closeButton
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.bounds(of: .scrollView)?.height ?? 0
+        } action: { alto in
+            altoDelPanel = alto
+        }
+        .animation(reduceMotion ? nil : DS.Animation.appear, value: showsOfferInCard)
+        .frame(maxWidth: .infinity)
+        .padding(DS.Spacing.lg)
+        .background(DS.Semantic.infoBackground)
+        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
+        .accessibilityElement(children: .contain)
+    }
+
+    private var laterSteps: [SetupStepID] { SetupDeckProgressLogic.later(manager.steps) }
+
+    /// ¿Va la oferta delante de lo que quedó para después? Solo con pantalla baja y texto normal.
+    private var offerGoesFirst: Bool {
+        OfertaFinalEnPantallaBaja.ofertaPrimero(
+            conOferta: showsOfferInCard, conPendientes: !laterSteps.isEmpty, altoDelPanel: altoDelPanel,
+            textoDeAccesibilidad: dynamicTypeSize.isAccessibilitySize)
+    }
+
+    private var closeButton: some View {
+        Button(L10n.Action.close) { manager.dismissCompleted() }
+            .font(DS.Typography.body.weight(.semibold))
+            .foregroundStyle(.thAccentText)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityIdentifier("setup_deck_done_close")
+    }
+
+    // MARK: - El mes gratis en la tarjeta final (opción C de Jürgen, 25-nov-2026)
+
+    /// Solo con derecho al mes gratis (elegibilidad medida) y mientras no dijo «Ahora no».
+    private var showsOfferInCard: Bool {
+        SetupCompleteTrialOfferLogic.showsOfferInCard(
+            announcesFreeMonth: SetupCompleteTrialOfferLogic.announcesFreeMonthNow,
+            declined: manager.isCompletedOfferDeclined)
+    }
+
+    /// Un solo bloque con el logro: «1 mes gratis», la oferta, tres beneficios, «Empezar mi mes gratis» (abre la hoja con
+    /// los planes), «Hoy no pagas…», y debajo «Ahora no» (pliega la oferta) y «Cerrar» (quita la tarjeta, como hoy).
+    private var freeMonthOffer: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            Divider()
+                .padding(.vertical, DS.Spacing.xxs)
+            Text(L10n.PrimerosPasos23.Final.CardOffer.chip)
+                .font(DS.Typography.badgeLabel)
+                .tracking(0.6) // A11Y-DT: espaciado del rótulo en mayúsculas de la maqueta; no cambia el tamaño
+                .foregroundStyle(theme.onAccent)
+                .padding(.horizontal, DS.Spacing.sm)
+                .padding(.vertical, DS.Spacing.xxs)
+                .background(Capsule().fill(theme.accent))
+                .accessibilityIdentifier("setup_deck_offer_chip")
+            Text(L10n.PrimerosPasos23.Final.CardOffer.title)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(.thPrimaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("setup_deck_offer_title")
+            // Los tres en una fila, como en el encargo («Anota sin teclear · Yala IA · Sin límites»): así la tarjeta
+            // cabe en el iPhone 14 sin bajar. Si no caben (texto grande), uno debajo del otro.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.md) { offerBenefits }
+                VStack(alignment: .leading, spacing: DS.Spacing.xs) { offerBenefits }
+            }
+            Button {
+                SetupCompleteTrialOfferLogic.requestOfferSheet()
+            } label: {
+                HStack(spacing: DS.Spacing.xs) {
+                    YalaSpark(size: .small, animated: false)
+                    Text(L10n.PrimerosPasos23.Final.CardOffer.cta)
+                        .font(DS.Typography.body.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .foregroundStyle(theme.onAccent)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .padding(.vertical, DS.Spacing.xxs)
+                .background(Capsule().fill(theme.accent))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("setup_deck_offer_cta")
+            Text(L10n.PrimerosPasos23.Final.CardOffer.footnote)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.thSecondaryText)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: DS.Spacing.xl) { notNowButton; closeButton }
+                VStack(spacing: 0) { notNowButton; closeButton }
+            }
+        }
+    }
+
+    private var notNowButton: some View {
+        Button(L10n.PrimerosPasos23.Final.CardOffer.notNow) { manager.declineCompletedOffer() }
+            .font(DS.Typography.body)
+            .foregroundStyle(.thSecondaryText)
+            .frame(minWidth: 44, minHeight: 44)
+            .accessibilityIdentifier("setup_deck_offer_not_now")
+    }
+
+    @ViewBuilder
+    private var offerBenefits: some View {
+        offerBenefit(symbol: "waveform", title: L10n.PrimerosPasos23.Final.CardOffer.voiceTitle)
+        offerBenefit(symbol: "sparkles", title: L10n.PrimerosPasos23.Final.CardOffer.aiTitle)
+        offerBenefit(symbol: "infinity", title: L10n.PrimerosPasos23.Final.CardOffer.unlimitedTitle)
+    }
+
+    private func offerBenefit(symbol: String, title: String) -> some View {
+        HStack(spacing: DS.Spacing.xxs) {
+            Image(systemName: symbol)
+                .foregroundStyle(.thAccentText)
+                .accessibilityHidden(true)
+            Text(title)
+                .foregroundStyle(.thPrimaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(DS.Typography.labelSmall.weight(.semibold))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Con pasos para después, los nombra; si no, el mensaje de siempre.
+    private var doneMessage: String {
+        guard !laterSteps.isEmpty else { return L10n.PrimerosPasos23.Final.doneMessage }
+        let names = laterSteps.map { PrimerosPasosPaso7Text.Deck.shortName($0) }
+        return PrimerosPasosPaso7Text.Deck.doneWithLater(names.formatted(.list(type: .and).locale(LanguageManager.resolved.locale)))
+    }
+
+    private var legacyCompletedView: some View {
         HStack {
             VStack(spacing: DS.Spacing.sm) {
                 // Con algún paso saltado no dice «¡Ya eres experto!» (UX 2.2 · L5-2).
@@ -259,24 +382,6 @@ struct SetupChecklistCard: View {
         .clipShape(RoundedRectangle(cornerRadius: DS.Radius.md))
     }
 
-    // MARK: - Progress Bar
-
-    @State private var progressBarWidth: CGFloat = 0
-
-    private var progressBar: some View {
-        // El progreso va en `overlay` del carril: en un `ZStack` fijaba el ancho medido y la barra tardaba en encoger (o
-        // no encogía, al 100 %) al estrechar la ventana.
-        RoundedRectangle(cornerRadius: DS.Radius.xs)
-            .fill(.thSecondaryText.opacity(DS.Opacity.subtle))
-            .frame(height: 6)
-            .overlay(alignment: .leading) {
-                RoundedRectangle(cornerRadius: DS.Radius.xs)
-                    .fill(theme.accent)
-                    .frame(width: progressBarWidth * manager.progress, height: 6)
-                    .animation(reduceMotion ? nil : DS.Animation.number, value: manager.progress)
-            }
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { progressBarWidth = $0 }
-    }
 }
 
 // MARK: - Preview
@@ -287,4 +392,21 @@ struct SetupChecklistCard: View {
         onStepTapped: { _ in }
     )
     .padding()
+}
+
+/// La máscara del confeti del cierre: entero arriba, se desvanece y deja limpia la franja de abajo, la de «Cerrar».
+struct SetupCelebrationMask: View {
+    /// Lo que mide la franja limpia de abajo: el botón «Cerrar» (44) y el margen de la tarjeta.
+    static let clearBottom: CGFloat = 44 + DS.Spacing.lg
+    /// Lo que dura el fundido, por encima de la franja limpia.
+    static let fadeHeight: CGFloat = DS.Spacing.xxl
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Color.black
+            LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
+                .frame(height: Self.fadeHeight)
+            Color.clear.frame(height: Self.clearBottom)
+        }
+    }
 }

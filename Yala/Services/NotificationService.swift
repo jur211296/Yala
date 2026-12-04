@@ -102,6 +102,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if let statisticsRequest = StatisticsDeepLink.request(fromDeepLink: destination) {
             StatisticsDeepLinkTarget.shared.request(statisticsRequest)
         }
+        // El aviso del banco (`inbox/mail/<id>`, 2.3): la Bandeja abre ese borrador en cuanto existe (si la app estaba
+        // cerrada, lo trae la vuelta a primer plano).
+        if let mailDraftID = AvisoBancoPush.mailDraftID(fromDeepLink: destination) {
+            AvisoBancoApertura.shared.pedir(mailDraftID: mailDraftID)
+        }
         // El aviso de un grupo (`groups/<id>`) del servidor: el grupo se abre con el cambio que avisa, no con lo de antes
         // (card th4n).
         if awaitsRemoteChange, case .groupDetail(let groupID) = dest {
@@ -139,6 +144,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if StatisticsDeepLink.request(fromDeepLink: destination) != nil {
             return .statistics
         }
+        // Aviso del banco: "inbox/mail/{id}" abre la Bandeja; el borrador lo apunta `routeTap` (2.3).
+        if AvisoBancoPush.mailDraftID(fromDeepLink: destination) != nil {
+            return .inbox
+        }
 
         switch destination {
         case "statistics": return .statistics
@@ -170,6 +179,58 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             print("Error requesting notification permission: \(error)")
             #endif
             return false
+        }
+    }
+
+    /// Y23-18: el aviso antes del primer cobro de la prueba de Pro, tras confirmarla en la hoja de pago. Sin pedir permiso
+    /// (Y23-17; ni diálogo ni provisional): solo se agenda si ya lo hay, y quien llama solo promete el aviso si quedó
+    /// agendado. Uno solo: una prueba nueva lo sustituye; si ya está pendiente con la misma fecha, no se toca. Devuelve si
+    /// queda agendado.
+    @discardableResult
+    func scheduleProTrialChargeReminder(chargeDate: Date, now: Date = .now, calendar: Calendar = .current) async -> Bool {
+        let fireDate = SetupCompleteTrialOfferLogic.reminderDate(chargeDate: chargeDate, calendar: calendar)
+        guard SetupCompleteTrialOfferLogic.schedulesReminder(at: fireDate, now: now), let fireDate,
+              SetupCompleteTrialOfferLogic.canScheduleReminder(await checkPermissionStatus()) else { return false }
+        let identifier = SetupCompleteTrialOfferLogic.reminderIdentifier
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        let pending = await notificationCenter.pendingNotificationRequests().first { $0.identifier == identifier }
+        if let trigger = pending?.trigger as? UNCalendarNotificationTrigger, trigger.dateComponents == components {
+            return true
+        }
+        notificationCenter.removePendingNotificationRequests(withIdentifiers: [identifier])
+        let content = UNMutableNotificationContent()
+        content.title = L10n.PrimerosPasos23.Final.reminderTitle
+        content.body = L10n.PrimerosPasos23.Final.reminderMessage(ProPresentation.longDate(chargeDate))
+        content.sound = .default
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        do {
+            try await notificationCenter.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
+        } catch {
+            #if DEBUG
+            print("NotifService: Error agendando el aviso de la prueba de Pro: \(error)")
+            #endif
+            return false
+        }
+        // Un `add` aceptado no garantiza que iOS lo retenga (límite de 64): se comprueba.
+        return await notificationCenter.pendingNotificationRequests().contains { $0.identifier == identifier }
+    }
+
+    /// Y23-18: con el aviso prometido en la oferta del final, cada vez que cambia la suscripción: si la prueba sigue y
+    /// renueva, se repone (un borrado de datos o un cierre de sesión lo quitan con todos los avisos); si se canceló o
+    /// terminó, se retira y se olvida. Sin promesa no hace nada.
+    func reconcileProTrialChargeReminder(isTrial: Bool, willAutoRenew: Bool?, chargeDate: Date?,
+                                         defaults: UserDefaults = .standard) async {
+        let owed = defaults.bool(forKey: SetupCompleteTrialOfferLogic.reminderOwedKey)
+        switch SetupCompleteTrialOfferLogic.reconcile(
+            owed: owed, isTrial: isTrial, willAutoRenew: willAutoRenew, chargeDate: chargeDate) {
+        case .nothing:
+            break
+        case .ensure(let chargeDate):
+            await scheduleProTrialChargeReminder(chargeDate: chargeDate)
+        case .removeAndForget:
+            notificationCenter.removePendingNotificationRequests(
+                withIdentifiers: [SetupCompleteTrialOfferLogic.reminderIdentifier])
+            defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.reminderOwedKey)
         }
     }
 
@@ -308,8 +369,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     ///   Todo caller que deduplique por "ya notifiqué" DEBE marcar su dedup únicamente con `true`:
     ///   marcar tras un `false` quema la supresión del día sin banner entregado (bug del ticket
     ///   pagos-planificados-notifs-incoherentes-y-dedup-sin-entrega).
+    ///   - identifier: el identificador del aviso. Sin él, uno al azar (`notification-<UUID>`). Los avisos de un borrador
+    ///     usan `draft-<referencia>` (`NotificacionesQueSeLimpian.identificador`) para poder retirarlos al resolverlo.
+    ///   - userInfo: lo que se suma al `userInfo` además del `deepLink` (`yala.pendingId`, `yala.kind`…).
+    ///   - threadIdentifier: el hilo del Centro de Notificaciones (por borrador en los avisos de un borrador).
     @discardableResult
-    func sendNotification(title: String, body: String, deepLink: String? = nil) async -> Bool {
+    func sendNotification(
+        title: String, body: String, deepLink: String? = nil, identifier: String? = nil,
+        userInfo extraUserInfo: [String: String] = [:], threadIdentifier: String? = nil
+    ) async -> Bool {
         let settings = await notificationCenter.notificationSettings()
         let authorized = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         #if DEBUG
@@ -325,15 +393,22 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         content.body = body
         content.sound = .default
 
+        var info: [String: String] = extraUserInfo
         if let deepLink = deepLink {
-            content.userInfo = ["deepLink": deepLink]
+            info["deepLink"] = deepLink
+        }
+        if !info.isEmpty {
+            content.userInfo = info
+        }
+        if let threadIdentifier {
+            content.threadIdentifier = threadIdentifier
         }
 
         // Trigger in 1 second
         let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
 
         let request = UNNotificationRequest(
-            identifier: "notification-\(UUID().uuidString)",
+            identifier: identifier ?? "notification-\(UUID().uuidString)",
             content: content,
             trigger: trigger
         )
@@ -577,6 +652,71 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// entregados llevan montos y nombres de comercios de la cuenta saliente y no deben sobrevivirle.
     func clearDeliveredNotifications() {
         notificationCenter.removeAllDeliveredNotifications()
+        // El resumen de la Bandeja que lee la extensión de notificaciones lleva importes y comercios de la misma cuenta.
+        AvisosDeBandeja.borrarTodo()
+    }
+
+    // MARK: - Avisos que se limpian solos (2.3)
+
+    /// Retira lo que ya no sirve: con `incluyeGenerales` (al pasar a primer plano), las generales entregadas; siempre, los
+    /// avisos de borradores que ya no están en `pendientes` (claves de `ClaveBorrador`). Best-effort: no bloquea nada.
+    func limpiarAvisos(pendientes: Set<String>, incluyeGenerales: Bool) async {
+        let avisos = await avisosParaLimpiar()
+        let vinculos = vinculosDeAvisos()
+        let intocables: Set<String> = [SetupCompleteTrialOfferLogic.reminderIdentifier]
+        let ids = incluyeGenerales
+            ? NotificacionesQueSeLimpian.alAbrir(avisos, pendientes: pendientes, vinculos: vinculos, intocables: intocables)
+            : NotificacionesQueSeLimpian.trasCambio(avisos, pendientes: pendientes, vinculos: vinculos, intocables: intocables)
+        retirar(ids, de: avisos)
+    }
+
+    /// Retira los avisos de estos borradores, sigan o no pendientes (guardado editado, aprobado, rechazado, borrado).
+    func limpiarAvisos(deBorradores claves: Set<String>) async {
+        guard !claves.isEmpty else { return }
+        let avisos = await avisosParaLimpiar()
+        let ids = NotificacionesQueSeLimpian.deBorradores(
+            claves, en: avisos, vinculos: vinculosDeAvisos(), intocables: [SetupCompleteTrialOfferLogic.reminderIdentifier])
+        retirar(ids, de: avisos)
+    }
+
+    private func retirar(_ ids: [String], de avisos: [NotificacionesQueSeLimpian.Aviso]) {
+        guard !ids.isEmpty else { return }
+        let elegidos = Set(ids)
+        let entregados = avisos.filter { $0.entregado && elegidos.contains($0.id) }.map(\.id)
+        let agendados = avisos.filter { !$0.entregado && elegidos.contains($0.id) }.map(\.id)
+        if !entregados.isEmpty { notificationCenter.removeDeliveredNotifications(withIdentifiers: entregados) }
+        if !agendados.isEmpty { notificationCenter.removePendingNotificationRequests(withIdentifiers: agendados) }
+        #if DEBUG
+        print("NotifService: limpieza entregados=\(entregados.count) agendados=\(agendados.count)")
+        #endif
+    }
+
+    private func avisosParaLimpiar() async -> [NotificacionesQueSeLimpian.Aviso] {
+        let entregados = await notificationCenter.deliveredNotifications().map {
+            Self.aviso(de: $0.request, entregado: true)
+        }
+        let agendados = await notificationCenter.pendingNotificationRequests().map { Self.aviso(de: $0, entregado: false) }
+        return entregados + agendados
+    }
+
+    nonisolated static func aviso(de request: UNNotificationRequest, entregado: Bool) -> NotificacionesQueSeLimpian.Aviso {
+        let info = request.content.userInfo
+        let yala = info["yala"] as? [AnyHashable: Any]
+        return NotificacionesQueSeLimpian.Aviso(
+            id: request.identifier,
+            deepLink: info["deepLink"] as? String,
+            claveBorrador: info[NotificacionesQueSeLimpian.claveDraftID] as? String,
+            pendiente: info[NotificacionesQueSeLimpian.clavePendiente] as? String,
+            tipo: info[NotificacionesQueSeLimpian.claveTipo] as? String,
+            correo: AvisoBancoPush.mailDraftID(fromPush: info),
+            esRemoto: request.trigger is UNPushNotificationTrigger || yala != nil,
+            entregado: entregado)
+    }
+
+    private func vinculosDeAvisos() -> NotificacionesQueSeLimpian.Vinculos {
+        let correos = (UserDefaults.standard.dictionary(forKey: AvisoBancoPush.Localizador.key) as? [String: Double] ?? [:])
+            .mapValues { ClaveBorrador.de(Date(timeIntervalSinceReferenceDate: $0)) }
+        return NotificacionesQueSeLimpian.Vinculos(pendientes: VinculosDeAvisos.pendientes(), correos: correos)
     }
 
     /// Retira SOLO las notificaciones entregadas del dominio GRUPOS (deep link `groups/<uuid>`,
@@ -614,6 +754,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             // Los resúmenes y el aviso de la tarjeta los retira su replan con la pausa puesta (`UsageModeService`): así
             // sus marcas del tracker quedan al día.
             .filter { !$0.hasPrefix(Self.summaryIdentifierPrefix) && !$0.hasPrefix(CreditCardReminderScheduler.identifierPrefix) }
+            // El aviso antes del cobro de la prueba de Pro (Y23-18) es de la suscripción de Apple, no de los datos: se queda.
+            .filter { $0 != SetupCompleteTrialOfferLogic.reminderIdentifier }
         guard !personal.isEmpty else { return }
         notificationCenter.removePendingNotificationRequests(withIdentifiers: personal)
     }
@@ -661,8 +803,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let pending = await notificationCenter.pendingNotificationRequests()
         // Tampoco el aviso de la tarjeta (`creditCardReminder_*`, card nmtk): este método no lo vuelve a programar, y
         // su marca de dedup se puso al programarlo, así que borrarlo aquí perdía el aviso del día.
+        // Ni el aviso antes del cobro de la prueba de Pro (Y23-18): se agenda una vez, al confirmar la prueba.
         let nonSummaryIDs = pending.map(\.identifier).filter {
             !$0.hasPrefix(Self.summaryIdentifierPrefix) && !$0.hasPrefix(CreditCardReminderScheduler.identifierPrefix)
+                && $0 != SetupCompleteTrialOfferLogic.reminderIdentifier
         }
         if !nonSummaryIDs.isEmpty {
             notificationCenter.removePendingNotificationRequests(withIdentifiers: nonSummaryIDs)

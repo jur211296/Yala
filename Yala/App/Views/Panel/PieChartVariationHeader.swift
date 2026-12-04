@@ -16,6 +16,10 @@ struct PieChartVariationHeader: View {
     // MARK: - Settings
 
     @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
+    /// Días 1 y 2 de «Este mes»: sin «vs» ni chip, solo el monto (decisión 10 de 2.3).
+    @Environment(\.hidesPeriodVariations) private var hidesPeriodVariations
 
     // MARK: - Properties
 
@@ -34,6 +38,10 @@ struct PieChartVariationHeader: View {
     /// Permite inyectar el botón pedagógico (`WidgetHeaderInfoSlot`) al lado
     /// del título sin envolver el componente entero en otro HStack.
     var titleAccessory: AnyView? = nil
+
+    /// «≈» delante del total cuando la parte convertida con una tasa dudosa pesa (`PieTotalApproximateMark`, ticket
+    /// `pie-header-total-unmarked`). El «vs» del período anterior no la lleva: `fx-previous-period-amounts-unmarked`.
+    var isApproximate: Bool = false
 
     // MARK: - Computed Properties
 
@@ -73,12 +81,14 @@ struct PieChartVariationHeader: View {
                     AmountText(
                         value: totalAmount,
                         currencyCode: currencyCode,
-                        font: DS.Typography.headline
+                        font: DS.Typography.headline,
+                        isEstimate: isApproximate
                     )
 
                     // Show previous period value for comparison (only when showVariations is ON)
                     if variationDisplay.showsPreviousAmountLabel,
                        appPreferences.showVariations,
+                       !hidesPeriodVariations,
                        let prevAmount = previousAmount {
                         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
                             Text(L10n.Common.vs)
@@ -98,7 +108,7 @@ struct PieChartVariationHeader: View {
             Spacer()
 
             // Right: Variation chip and comparison text (show when previousAmount exists and showVariations is ON)
-            if appPreferences.showVariations && previousAmount != nil {
+            if appPreferences.showVariations && !hidesPeriodVariations && previousAmount != nil {
                 VStack(alignment: .trailing, spacing: DS.Spacing.xxs) {
                     // Variation chip
                     VariationChip(
@@ -126,7 +136,7 @@ struct PieChartVariationHeader: View {
     // MARK: - Helpers
 
     private func formattedCurrency(_ value: Double) -> String {
-        appPreferences.currency(value, currencyCode: currencyCode)
+        AmountPrivacy.text(appPreferences.currency(value, currencyCode: currencyCode), hidden: amountsHidden)
     }
 }
 

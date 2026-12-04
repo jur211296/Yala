@@ -61,7 +61,48 @@ enum ReverseICloudPriorDataLogic {
         }
     }
 
-    /// Las cifras del aviso, en el orden en que se leen. Vacío si ninguna casilla tiene nada que decir: el texto cae
+    /// Qué aviso sale cuando la pregunta previa no se pudo hacer. **Con el plazo sin avance de la revisión
+    /// (`ICloudZoneScanEnd.stalledReason`) no se culpa a la conexión** (card dfja, lote N3): hasta ese día el texto decía
+    /// «Puede ser la conexión» también cuando lo que venció fue la revisión, con la red bien. Cualquier otro motivo
+    /// —un `CKError`, un registro que no se deja leer— conserva el texto de siempre, igual que la puerta privada del
+    /// Welcome (`WelcomePrivateICloudGateLogic.wasStalled`).
+    enum CheckFailedNotice: Equatable {
+        /// No hay cuenta de iCloud a la que preguntar.
+        case needsICloud
+        /// La revisión dejó de avanzar.
+        case stalled
+        /// No se pudo preguntar por otra causa.
+        case cannotCheck
+    }
+
+    /// El aviso de una pregunta que no se pudo hacer. `nil` para las respuestas que no son un fallo.
+    static func checkFailedNotice(_ gate: Gate) -> CheckFailedNotice? {
+        switch gate {
+        case .needsICloud: return .needsICloud
+        case .cannotCheck(let reason): return reason == ICloudZoneScanEnd.stalledReason ? .stalled : .cannotCheck
+        case .proceed, .ask: return nil
+        }
+    }
+
+    /// Título y cuerpo de cada aviso.
+    static func checkFailedTitle(_ notice: CheckFailedNotice) -> String {
+        switch notice {
+        case .needsICloud: return L10n.Storage.Revert.Prior.noAccountTitle
+        case .stalled: return L10n.Storage.Revert.Prior.stalledTitle
+        case .cannotCheck: return L10n.Storage.Revert.Prior.checkFailedTitle
+        }
+    }
+
+    static func checkFailedBody(_ notice: CheckFailedNotice) -> String {
+        switch notice {
+        case .needsICloud: return L10n.Storage.Revert.Prior.noAccountBody
+        case .stalled: return L10n.Storage.Revert.Prior.stalledBody
+        case .cannotCheck: return L10n.Storage.Revert.Prior.checkFailedBody
+        }
+    }
+
+    /// Las cifras de lo que hay en tu iCloud, en el orden en que se leen (las usa la hoja de volver,
+    /// `ReturnToICloudSheetLogic`). Vacío si ninguna casilla tiene nada que decir: el texto cae
     /// entonces a la versión sin cifras, que no promete números que no tiene.
     static func summaryParts(_ corpus: ICloudForeignCorpus) -> [String] {
         var parts: [String] = []
@@ -83,18 +124,5 @@ enum ReverseICloudPriorDataLogic {
             parts.append(L10n.Welcome.PrivateICloud.foundUnknownAmount)
         }
         return parts
-    }
-
-    /// El cuerpo del aviso. **Los registros de grupos se nombran aparte**: llegan sin su grupo si esta cuenta no está en
-    /// él, y en la Bandeja no se pueden descartar (ticket `prior-icloud-group-records-summed-without-their-group`).
-    static func message(_ corpus: ICloudForeignCorpus) -> String {
-        let parts = summaryParts(corpus)
-        var message = parts.isEmpty
-            ? L10n.Storage.Revert.Prior.bodyNoCount
-            : L10n.Storage.Revert.Prior.body(parts.joined(separator: ", "))
-        if corpus.groupTransactions > 0 {
-            message += " " + L10n.Storage.Revert.Prior.groupsNote
-        }
-        return message
     }
 }

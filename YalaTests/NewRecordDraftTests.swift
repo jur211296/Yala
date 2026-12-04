@@ -70,7 +70,7 @@ struct NewRecordDraftWiringTests {
     }
 
     @Test(arguments: [
-        "Yala/App/Views/Statistics/DetailContainerView.swift",
+        "Yala/App/Views/Statistics/StatisticsView.swift",
         "Yala/App/Views/Records/RecordsStandaloneView.swift",
         "Yala/App/Views/Panel/PanelSheetsModifier.swift",
     ])

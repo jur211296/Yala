@@ -41,6 +41,24 @@ export const SERVER_CANARIES = [
   "groupSyncCoherenceGroupPartial",
   /** Un delta personal llegó con una unidad de coherencia a medias. `d` = entidad. */
   "cloudSyncCoherenceGroupPartial",
+  /** Yala web: una escritura en Grupos topó con el límite por cuenta (`web_groups_write`). */
+  "webGroupsWriteLimited",
+  /** Yala web: PostgREST rechazó una escritura en Grupos. `d` = `entidad/status` o `invite/status`. */
+  "webGroupsWriteRejected",
+  /** Yala web: una escritura en Grupos salió. `d` = `expense`, `settlement:confirmed`, `settlement:pending` o `invite`. */
+  "webGroupsWritten",
+  /** Aviso del banco (2.3): cuántos avisos ENTREGÓ un movimiento leído de un correo (`x`). */
+  "bankMailPushDelivered",
+  /** Aviso del banco sin APNs configurado: el movimiento queda en la cola sin aviso. */
+  "bankMailApnsNotConfigured",
+  /** Aviso del banco: la cuenta no tiene ningún token reflejado (nunca abrió la app con el reenvío o sin permiso). */
+  "bankMailNoTokens",
+  /** Aviso del banco: los tokens de la cuenta no se dejaron leer del KV. */
+  "bankMailTokensUnreadable",
+  /** Aviso del banco: APNs dijo que el token está muerto y se borró del KV. `d` = motivo. */
+  "bankMailPushTokenPruned",
+  /** Aviso del banco: APNs no lo entregó por otro motivo. `d` = `status/reason`. */
+  "bankMailApnsSendFailed",
 ] as const;
 export type ServerCanary = (typeof SERVER_CANARIES)[number];
 

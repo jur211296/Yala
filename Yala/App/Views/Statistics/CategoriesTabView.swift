@@ -64,20 +64,30 @@ struct CategoriesTabView: View {
     @Bindable var viewModel: StatisticsViewModel
     @Bindable var insightsViewModel: InsightsViewModel
     let defaultCurrencyCode: String
+    /// Tocar un registro del detalle de una categoría: abre su hoja, la misma del chip Registros (lo monta el contenedor).
+    var onOpenRecord: ((TransactionItem) -> Void)? = nil
+    /// «Ver en Registros» del detalle de una categoría: el contenedor pasa al chip Registros.
+    var onShowRecordsTab: (() -> Void)? = nil
 
     // MARK: - State
 
     @State private var categorySpending: [CategorySpendingSummary] = []
+    /// La página ya tiene su primer cálculo; hasta entonces, esqueleto (G1 de la decisión 28).
+    @State private var pageCalculated = false
+    @State private var firstCalculationTask: Task<Void, Never>?
     @State private var subcategorySpending: [SubcategorySpendingSummary] = []
     @State private var tagSpending: [TagSpendingSummary] = []
+    /// «≈» del total de cada tarta, medido sobre las mismas transacciones (`PieTotalApproximateMark`, ticket
+    /// `pie-header-total-unmarked`).
+    @State private var categoryPieIsApproximate = false
+    @State private var subcategoryPieIsApproximate = false
+    @State private var tagPieIsApproximate = false
     @State private var needTrendPoints: [NeedTrendPoint] = []
-    @State private var selectedNeed: SubcategoryNeed?
     @State private var chartsCarouselPosition: String? = "category"
     @State private var listViewType: ListViewType = .categories
     @State private var isListExpanded: Bool = false
     @State private var isSubcategoriesAutomatic: Bool = false  // Track if switch was automatic
     @State private var showCustomPeriodPicker: Bool = false  // Custom period picker sheet
-    @State private var isSyncingFilters: Bool = false  // Anti-loop flag for Need sync functions only
     @Namespace private var listSelectorNamespace
 
     // Period Comparison State (comparisonMode is in SessionState for sync across tabs)
@@ -85,9 +95,13 @@ struct CategoriesTabView: View {
     @State private var previousSubcategoryTotal: Double? = nil
     @State private var previousTagTotal: Double? = nil
     @State private var previousNeedTotal: Double? = nil
-    /// El último día con movimientos del período: lo usa la frase de comparación (UX 2.2 · L11-4).
-    @State private var comparisonDataEnd: Date?
     @State private var previousNeedAmounts: [SubcategoryNeed: Double] = [:]
+
+    /// La categoría abierta en su detalle (decisión 25 de la revisión 2.3, B1). Tocar una categoría ya no filtra.
+    @State private var openCategoryDetail: CategoryDetailRoute?
+    /// Lo que el detalle necesita del último cálculo. Una clase sin observar: escribirla no repinta; el detalle se
+    /// repinta con `categorySpending`, que cambia en la misma pasada.
+    @State private var detailSource = CategoryDetailSource()
 
     /// Local pool-node selection for Sankey filtering. Single-select (tap toggles).
     /// Not persisted in SessionState — lives only within the tab's render lifecycle.
@@ -106,19 +120,6 @@ struct CategoriesTabView: View {
     /// Total agregado del período (cache de `categorySpending.reduce`).
     /// Se actualiza en `calculateData()` para evitar O(N) por render del hero.
     @State private var totalAmount: Double = 0
-
-    /// Saldo del período con la MISMA semántica que el KPI de Balance del Panel
-    /// (stock vivo al TC actual, o saldo histórico si el período está cerrado).
-    /// Solo alimenta el hero cuando `isBalanceMode`; en Ingresos/Gastos el hero
-    /// sigue mostrando el flujo del período (`totalAmount`).
-    ///
-    /// **Opcional a propósito.** `nil` = todavía no se ha calculado, y hay que
-    /// distinguirlo de un saldo de 0: la vista se destruye al cambiar de pestaña
-    /// (`DetailContainerView` es un `switch` en un ViewBuilder), así que el body
-    /// se evalúa una vez antes de `onAppear`. Con un `Double` a 0 el hero pintaba
-    /// «0» y luego rodaba los dígitos hasta el valor real por el
-    /// `contentTransition(.numericText())`.
-    @State private var balanceKPI: BalanceKPICalculator.Result?
 
     /// Métrica Balance, derivada con la MISMA regla que el Panel
     /// (`PanelViewModel.enforceTrendLock`): sin chips de naturaleza y sin el modo
@@ -205,6 +206,7 @@ struct CategoriesTabView: View {
 
     var body: some View {
         scrollBody
+            .navigationDestination(item: $openCategoryDetail) { route in categoryDetailDestination(route) }
             .sheet(isPresented: $showUpgradeSheet) {
                 UpgradePromptSheet(feature: .smartInsightsAI, context: .proFeature)
             }
@@ -239,10 +241,11 @@ struct CategoriesTabView: View {
     /// resuelva cada tramo por separado (mismo molde que `ContentView.body`).
     private func scrollLifecycle(_ content: some View) -> some View {
         content
-            .onAppear {
-                calculateData()
-                recomputeSankey()
-            }
+            // G1 de la decisión 28: el primer cálculo ya no va en el `onAppear`. Montándose debajo (`StagedTabPages`), el
+            // chip no cambiaba hasta terminarlo; ahora la página se enseña en el acto con el esqueleto y las cifras
+            // llegan una vuelta después.
+            .onAppear { scheduleFirstCalculation() }
+            .onDisappear { firstCalculationTask?.cancel() }
             .onChange(of: viewModel.sankeyInputKey) { recomputeSankey() }
             // Datos nuevos: cualquier mutador (alta, borrado, edición del importe, sync) acaba en una recarga del
             // contenedor, detrás de su debounce, y esa recarga avanza `dataGeneration`. Antes se miraba
@@ -254,15 +257,8 @@ struct CategoriesTabView: View {
             // Filtros del VM que disparan recálculo, extraídos a un ViewModifier para no exceder el
             // presupuesto del type-checker de Swift (cadena larga de .onChange en este body).
             .modifier(CategoriesFilterRecalcObservers(viewModel: viewModel, onRecalc: { calculateData() }))
-            .onChange(of: viewModel.selectedNeeds) {
-                calculateData()
-                syncNeedFilterToSelection()
-            }
+            .onChange(of: viewModel.selectedNeeds) { calculateData() }
             .onChange(of: allSubcategories) { calculateData() }
-            .onChange(of: selectedNeed) {
-                syncSelectionToNeedFilter()
-                calculateData()
-            }
             .onChange(of: sessionState.customDateRange) { calculateData() }
             // `isBalanceMode` cuelga de este flag, así que sin este observer el hero
             // podía quedarse con un saldo rancio (o sin calcular) al apagar "solo
@@ -302,22 +298,30 @@ struct CategoriesTabView: View {
     @ViewBuilder
     private var scrollContent: some View {
         VStack(spacing: DS.Spacing.md) {
-            heroSummary
-            // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-            StatsQuickActionsSlot()
-            filterBarPanel
+            StatsGuideSlot()
+            if pageCalculated {
+                heroSummary
+                // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
+                StatsQuickActionsSlot()
+                filterBarPanel
 
-            if hasNoData {
-                YalaEmptyState(
-                    icon: "chart.pie",
-                    title: L10n.Empty.noData
-                )
-                .padding(.top, DS.Spacing.xxxxl)
+                if hasNoData {
+                    YalaEmptyState(
+                        icon: "chart.pie",
+                        title: L10n.Empty.noData
+                    )
+                    .padding(.top, DS.Spacing.xxxxl)
+                } else {
+                    populatedScrollContent
+                }
             } else {
-                populatedScrollContent
+                // El saldo de la cabecera también sale de este cálculo: hasta tenerlo, esqueleto en su sitio.
+                StatisticsCardsSkeleton()
             }
         }
         .padding(.top, DS.Spacing.sm)
+        // Ventana ancha: el contenido a 700 pt, centrado (decisión 7 de la revisión 2.3). En el iPhone no cambia nada.
+        .readableColumn()
     }
 
     @ViewBuilder
@@ -355,87 +359,44 @@ struct CategoriesTabView: View {
         return (start, end)
     }
 
-    // MARK: - Hero Summary (el del Panel: `HeroHeader`, compartido con las otras pestañas)
+    // MARK: - Hero Summary (el compartido de Estadísticas: `StatsHeroView`)
     //
     // Uno solo para todas las subvistas de Distribución —el carrusel categoría / subcategoría / etiquetas y el modo
     // Gráficas / Detalle—: va encima de las dos ramas de `populatedScrollContent`, y ninguna lo sustituye ni lo oculta.
+    // Desde el 20-nov-2026 es el mismo que el de las otras pestañas (Jürgen: «igualarlo al resto, con sus flechas de
+    // ingresos y gastos y todo»): «Tu dinero hoy» y debajo ingresos y gastos del período, los del resumen de Resumen.
 
-    @ViewBuilder
     private var heroSummary: some View {
-        // El subtítulo describe el pie (categorías/subcategorías/etiquetas), así
-        // que sigue atado al flujo del período aunque el monto pase a ser saldo.
+        // Fuera de `isBalanceMode` (filtro de categoría, «Solo gastos», un chip) la cifra es la suma de la tarta.
         let hasRecords = totalAmount > 0
-        // En Balance NO vale `> 0`: un saldo negativo o de cero es un dato válido y
-        // condicionarlo escondería el hero justo cuando el usuario está en rojo. Pero
-        // tampoco vale "siempre": sin movimientos en el período el KPI es 0 por
-        // construcción —igual en el Panel— y pintarlo le diría "0" a alguien que
-        // tiene saldo, solo por abrir un mes vacío. Se muestra cuando hay algo que
-        // enseñar, que es lo que el Panel decide con su propio `hasNoTrendData`.
-        let showsAmount = isBalanceMode ? (balanceKPI?.hasDataInPeriod ?? false) : hasRecords
-
-        HeroHeader {
-            // Qué es la cifra. NO es fijo: fuera de `isBalanceMode` este hero
-            // vuelve al flujo del período (decisión del owner 2026-08-26), así
-            // que un rótulo fijo "Saldo de cuentas" mentiría en esos estados.
-            if showsAmount {
-                HeroHeaderLabel(text: StatsHeroCaptionLogic.distribution(
-                    isBalanceMode: isBalanceMode,
-                    natures: viewModel.selectedTransactionNatures
-                ).text)
-                    .accessibilityIdentifier("stats_hero_caption")
-            }
-        } period: {
+        let summary = insightsViewModel.insightData?.periodSummary
+        let caption = StatsHeroCaptionLogic.distribution(
+            isBalanceMode: isBalanceMode,
+            natures: viewModel.selectedTransactionNatures
+        )
+        return StatsHeroView(
+            caption: caption,
+            // La suma de las tajadas (`TopSpendingCategoriesCalculator`), que no acumula calidad de conversión
+            // (`fx-category-totals-unmarked`). Cuando es el MISMO importe que la flecha de su lado, lleva su marca: si no,
+            // la misma cifra salía con «≈» en la flecha y sin él arriba (revisor del 20-nov-2026).
+            sideFigure: hasRecords
+                ? StatsMoneyTodayLogic.Figure(
+                    value: totalAmount,
+                    isApproximate: StatsMoneyTodayLogic.sideMark(
+                        caption: caption, shown: totalAmount, flow: summary.map { StatsHeroFlow($0) }))
+                : nil,
+            flow: summary.map { StatsHeroFlow($0) },
+            // En «Solo gastos», la variación sale del mismo total anterior que enseña la tarjeta de la tarta.
+            expensesOnlyVariation: sessionState.isExpensesOnlyMode && hasRecords
+                ? .some(previousCategoryTotal.flatMap {
+                    PreviousPeriodHelper.calculateVariation(currentAmount: totalAmount, previousAmount: $0)
+                })
+                : nil,
+            money: StatsHeroMoneySource(accounts: accounts, transactions: allTransactions, dataGeneration: dataGeneration),
+            currencyCode: defaultCurrencyCode,
+            verticalPadding: summaryVerticalPadding
+        ) {
             StatisticsPeriodControl(onCustomTapped: { showCustomPeriodPicker = true })
-        } content: {
-            if showsAmount {
-                AmountText(
-                    value: isBalanceMode ? (balanceKPI?.value ?? 0) : totalAmount,
-                    currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.panelHeroAmount, secondaryFont: DS.Typography.panelHeroAmountSecondary,
-                    // La marca sigue al número, que cambia de fuente con el modo. Fuera de Balance
-                    // el hero es la suma de las tajadas del pie (`TopSpendingCategoriesCalculator`),
-                    // que no acumula calidad de conversión: `fx-category-totals-unmarked`.
-                    isEstimate: isBalanceMode ? (balanceKPI?.isApproximate ?? false) : false,
-                    animatesValue: true
-                )
-                // Lo lee el XCUITest que comprueba que la cifra sigue a un alta (`StatisticsHeroLikePanelUITests`).
-                .accessibilityIdentifier("stats_hero_amount")
-
-                // En «Solo gastos» la cabecera es la del Panel: cifra y su variación (decisión A de Jürgen del
-                // 2026-10-26). La variación sale del mismo total anterior que enseña la tarjeta de la tarta.
-                if sessionState.isExpensesOnlyMode {
-                    ExpensesOnlyHeroVariation(variation: previousCategoryTotal.flatMap {
-                        PreviousPeriodHelper.calculateVariation(currentAmount: totalAmount, previousAmount: $0)
-                    })
-                }
-            }
-
-            if hasRecords, let subtitle = heroDimensionalSubtitle() {
-                Text(subtitle)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        // Sin margen lateral propio: el del scroll ya pone el eje izquierdo del resto de la pantalla.
-        .heroVerticalPadding(summaryVerticalPadding)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
-    }
-
-    /// Subtítulo dimensional dinámico. 3 variantes según qué dimensiones tienen data.
-    private func heroDimensionalSubtitle() -> String? {
-        // Cuenta categorías y subcategorías REALES: el trozo «Sin categoría» suma en la tarta pero no es una de ellas.
-        let catCount = categorySpending.filter { !$0.isUncategorized }.count
-        let subCount = subcategorySpending.filter { !$0.isUncategorized }.count
-        let tagCount = tagSpending.count
-        let activeDims = [catCount > 0, subCount > 0, tagCount > 0].filter { $0 }.count
-        switch activeDims {
-        case 3: return L10n.Stats.Distribution.heroSubtitle3(catCount, subCount, tagCount)
-        case 2 where catCount > 0 && subCount > 0:
-            return L10n.Stats.Distribution.heroSubtitle2(catCount, subCount)
-        case 1 where catCount > 0:
-            return L10n.Stats.Distribution.heroSubtitle1(catCount)
-        default: return nil
         }
     }
 
@@ -453,9 +414,6 @@ struct CategoriesTabView: View {
             panelStyle: true,
             inlinePeriodSelector: false
         )
-        .onChange(of: viewModel.hasActiveFilters) {
-            if !viewModel.hasActiveFilters { selectedNeed = nil }
-        }
     }
 
     // MARK: - Empty Gating
@@ -483,11 +441,14 @@ struct CategoriesTabView: View {
                 .minimumScaleFactor(0.8)
 
             if showComparisonSelector {
+                // Hasta hoy, como Resumen y Tendencias (decisión 29 de la revisión 2.3): sin `dataEnd`.
                 ComparisonModeSelector(
                     period: viewModel.detailPeriod,
-                    customRange: sessionState.customDateRange,
-                    dataEnd: comparisonDataEnd
+                    customRange: sessionState.customDateRange
                 )
+                // El mismo selector que Resumen y Tendencias, donde se quedaba con el chip o la frase viejos al elegir
+                // (medido en XCUITest): atado al modo, se rehace con cada cambio. Causa sin aislar.
+                .id(sessionState.comparisonMode)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -540,12 +501,16 @@ struct CategoriesTabView: View {
         VStack(spacing: DS.Spacing.sm) {
             ScrollView(.horizontal, showsIndicators: false) {
                 LazyHStack(alignment: .top, spacing: DS.Spacing.md) {
+                    // Cada página es un contenedor de accesibilidad con su id: puesto a pelo, el id de la página pisaba el de
+                    // todo lo de dentro y el «?» de la torta salía como `distribution_page_*`, no como `widget_info_*`.
                     categoryChartCard
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("distribution_page_category")
                         .containerRelativeFrame(.horizontal, count: isWide ? 2 : 1, spacing: isWide ? DS.Spacing.md : 0)
                         .id("category")
 
                     subcategoryChartCard
+                        .accessibilityElement(children: .contain)
                         .accessibilityIdentifier("distribution_page_subcategory")
                         .containerRelativeFrame(.horizontal, count: isWide ? 2 : 1, spacing: isWide ? DS.Spacing.md : 0)
                         .id("subcategory")
@@ -553,6 +518,7 @@ struct CategoriesTabView: View {
                     // Tags Chart - on iPad, tags moves next to need (needsLargeSection HStack)
                     if !isWide {
                         tagChartCard
+                            .accessibilityElement(children: .contain)
                             .accessibilityIdentifier("distribution_page_tags")
                             .containerRelativeFrame(.horizontal)
                             .id("tags")
@@ -617,7 +583,7 @@ struct CategoriesTabView: View {
                     currencyCode: defaultCurrencyCode,
                     selectedCategoryIDs: effectiveCategoryIDsForDim,
                     onSelectCategory: { categoryID in
-                        askAboutCategory(categoryID)
+                        openCategory(categoryID)
                     },
                     size: .large,
                     headerInfoButton: AnyView(WidgetInfoButton(kind: .categoriesPie)),
@@ -625,7 +591,8 @@ struct CategoriesTabView: View {
                     customRange: sessionState.customDateRange,
                     previousTotalAmount: previousCategoryTotal,
                     comparisonMode: sessionState.comparisonMode,
-                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime
+                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
+                    totalIsApproximate: categoryPieIsApproximate
                 )
             }
         }
@@ -657,7 +624,8 @@ struct CategoriesTabView: View {
                     customRange: sessionState.customDateRange,
                     previousTotalAmount: previousSubcategoryTotal,
                     comparisonMode: sessionState.comparisonMode,
-                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime
+                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
+                    totalIsApproximate: subcategoryPieIsApproximate
                 )
             }
         }
@@ -670,8 +638,9 @@ struct CategoriesTabView: View {
             if tagSpending.isEmpty {
                 emptyState(
                     icon: "tag",
-                    title: L10n.Empty.noTags,
-                    subtitle: L10n.Statistics.noExpensesInPeriod
+                    // Lo que falta es movimiento etiquetado en el período, no etiquetas (lote 07 de 2.3).
+                    title: L10n.Stats.Distribution.emptyNoTagMovementsTitle,
+                    subtitle: L10n.Statistics.noDataToShow
                 )
                 .frame(height: 320)
             } else {
@@ -688,7 +657,8 @@ struct CategoriesTabView: View {
                     customRange: sessionState.customDateRange,
                     previousTotalAmount: previousTagTotal,
                     comparisonMode: sessionState.comparisonMode,
-                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime
+                    showVariationHeader: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
+                    totalIsApproximate: tagPieIsApproximate
                 )
             }
         }
@@ -707,7 +677,7 @@ struct CategoriesTabView: View {
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
                     Spacer()
-                    SankeyLabelModeToggle(mode: $prefs.sankeyLabelMode)
+                    SankeyLabelModeToggle(mode: $prefs.sankeyLabelMode, currencyCode: defaultCurrencyCode)
                 }
                 sankeyCardBody.panelCard()
             }
@@ -741,7 +711,7 @@ struct CategoriesTabView: View {
                 selectedSubcategoryIDs: viewModel.selectedSubcategories,
                 selectedPoolNodeIDs: selectedSankeyPoolNodeIDs,
                 onTapCategory: { catID in
-                    askAboutCategory(catID)
+                    openCategory(catID)
                 },
                 onTapSubcategory: { subID in
                     askAboutSubcategory(subID)
@@ -763,7 +733,28 @@ struct CategoriesTabView: View {
         }
     }
 
+    /// El primer cálculo de la página, una vuelta después de aparecer (G1 de la decisión 28).
+    private func scheduleFirstCalculation() {
+        firstCalculationTask?.cancel()
+        // Volver a Distribución con lo mismo de antes (datos, período, filtros) enseña lo ya calculado sin repetirlo
+        // (`StatisticsPageMemory`, encargo de fluidez del 24-nov-2026). El Sankey vive en el ViewModel y sobrevive al
+        // desmontaje: solo se recalcula si cambió lo que lee.
+        let restored = restoreDistributionFromMemory()
+        let sankeyIsCurrent = viewModel.sankeyComputedFor == sankeyKey
+        guard !(restored && sankeyIsCurrent) else { return }
+        firstCalculationTask = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+            guard !Task.isCancelled else { return }
+            if !restored { calculateData() }
+            if !sankeyIsCurrent { recomputeSankey() }
+            if !pageCalculated { pageCalculated = true }
+        }
+    }
+
     private func recomputeSankey() {
+        // La firma se toma ANTES de calcular: es lo que el cálculo lee.
+        let key = sankeyKey
+        defer { viewModel.sankeyComputedFor = key }
         viewModel.calculateSankeyData(
             allTransactions: allTransactions,
             accounts: accounts,
@@ -802,24 +793,63 @@ struct CategoriesTabView: View {
         }
     }
 
-    private func askAboutCategory(_ categoryID: PersistentIdentifier) {
-        let summary = categorySpending.first { $0.id == categoryID }
-        let name = summary?.name ?? categories.first { $0.persistentModelID == categoryID }?.name ?? ""
-        askAboutSegment(
-            .category(categoryID), name: name, amount: summary?.amount,
-            hide: {
-                // Ocultar la categoría de una subcategoría vista sola dejaba «Solo Restaurantes» + «Sin Comida»: todo
-                // a 0. Esas subcategorías se van con ella.
-                let inside = Set(allSubcategories.filter { $0.category?.persistentModelID == categoryID }
-                    .map(\.persistentModelID))
-                viewModel.selectedSubcategories.subtract(inside)
-                sessionState.hide(.category(categoryID))
-            }
-        ) {
-            viewModel.selectedCategories = [categoryID]
-            // Ver solo una categoría deja de lado las subcategorías que se veían solas; las ocultas siguen ocultas.
-            viewModel.selectedSubcategories.removeAll()
+    // MARK: - Tocar una categoría: abre su detalle (decisión 25 de la revisión 2.3, B1)
+
+    /// Abre el detalle de la categoría. No escribe ningún filtro: «atrás» deja Distribución como estaba. «Sin
+    /// categoría» no llega aquí (no tiene id).
+    private func openCategory(_ categoryID: PersistentIdentifier) {
+        guard categorySpending.contains(where: { $0.id == categoryID }) else { return }
+        openCategoryDetail = CategoryDetailRoute(categoryID: categoryID)
+    }
+
+    @ViewBuilder
+    private func categoryDetailDestination(_ route: CategoryDetailRoute) -> some View {
+        if let summary = categorySpending.first(where: { $0.id == route.categoryID }),
+           let detail = StatisticsCategoryDetailLogic.build(
+               summary: summary,
+               current: detailSource.current,
+               previous: detailSource.previous,
+               interval: detailSource.interval ?? viewModel.panelDateInterval,
+               previousInterval: detailSource.previousInterval,
+               currencyCode: defaultCurrencyCode,
+               natures: detailSource.natures,
+               adjustment: detailSource.adjustment
+           ) {
+            StatisticsCategoryDetailView(
+                detail: detail,
+                currencyCode: defaultCurrencyCode,
+                amountTitle: categoryDetailAmountTitle,
+                period: viewModel.detailPeriod,
+                customRange: sessionState.customDateRange,
+                comparisonMode: sessionState.comparisonMode,
+                showsVariation: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
+                onSeeInRecords: { seeCategoryInRecords(route.categoryID) },
+                onOpenRecord: { record in onOpenRecord?(record) }
+            )
+        } else {
+            // La categoría ya no tiene movimientos con lo que se ve (un borrado, otro período): nada que enseñar.
+            YalaEmptyState(icon: "chart.pie", title: L10n.Statistics.noDataToShow)
+                .yalaScreenBackground()
         }
+    }
+
+    /// Qué es la cifra del detalle, según la naturaleza elegida en Distribución.
+    private var categoryDetailAmountTitle: String {
+        switch viewModel.selectedTransactionNatures {
+        case [.income]: return L10n.TrendType.income
+        case [], [.expense]: return L10n.Panel.spent
+        default: return L10n.Widget.total
+        }
+    }
+
+    /// «Ver en Registros»: el único gesto del detalle que filtra, y lo dice. Ve solo esa categoría y pasa al chip
+    /// Registros, con el mismo período.
+    private func seeCategoryInRecords(_ categoryID: PersistentIdentifier) {
+        viewModel.selectedCategories = [categoryID]
+        // Ver solo una categoría deja de lado las subcategorías que se veían solas; las ocultas siguen ocultas.
+        viewModel.selectedSubcategories.removeAll()
+        openCategoryDetail = nil
+        onShowRecordsTab?()
     }
 
     private func askAboutSubcategory(_ subcategoryID: PersistentIdentifier) {
@@ -844,7 +874,7 @@ struct CategoriesTabView: View {
     private func askAboutNeed(_ need: SubcategoryNeed) {
         let amount = needTrendPoints.reduce(0) { $0 + $1.amount(for: need) }
         askAboutSegment(.need(need), name: need.displayName, amount: amount) {
-            selectedNeed = need
+            viewModel.selectedNeeds = [need]
         }
     }
 
@@ -900,7 +930,8 @@ struct CategoriesTabView: View {
     private var needWidgetLarge: some View {
         NeedTrendWidget(
             trendPoints: needTrendPoints,
-            selectedNeed: selectedNeed,
+            // El conjunto entero: con dos necesidades filtradas, las dos (card 2y7e).
+            selectedNeeds: viewModel.selectedNeeds,
             currencyCode: defaultCurrencyCode,
             size: .large,
             grouping: needGrouping,
@@ -922,7 +953,8 @@ struct CategoriesTabView: View {
     private var needWidgetCompact: some View {
         NeedTrendWidget(
             trendPoints: needTrendPoints,
-            selectedNeed: selectedNeed,
+            // El conjunto entero: con dos necesidades filtradas, las dos (card 2y7e).
+            selectedNeeds: viewModel.selectedNeeds,
             currencyCode: defaultCurrencyCode,
             size: .medium,
             grouping: needGrouping,
@@ -982,7 +1014,8 @@ struct CategoriesTabView: View {
             if categorySpending.isEmpty {
                 emptyState(
                     icon: "chart.bar.xaxis",
-                    title: L10n.Empty.noCategories,
+                    // Las categorías existen: lo que falta son movimientos del período (lote 07 de 2.3).
+                    title: L10n.Stats.Distribution.emptyNoMovementsTitle,
                     subtitle: L10n.Statistics.noDataToShow
                 )
                 .frame(maxWidth: .infinity, minHeight: 200)
@@ -995,7 +1028,7 @@ struct CategoriesTabView: View {
                     showVariation: appPreferences.showVariations && viewModel.detailPeriod != .allTime,
                     onToggleExpanded: { isListExpanded.toggle() },
                     onSelectCategory: { categoryID in
-                        askAboutCategory(categoryID)
+                        openCategory(categoryID)
                     }
                 )
             }
@@ -1003,7 +1036,7 @@ struct CategoriesTabView: View {
             if subcategorySpending.isEmpty {
                 emptyState(
                     icon: "list.bullet.indent",
-                    title: L10n.Empty.noSubcategories,
+                    title: L10n.Stats.Distribution.emptyNoSubcategoryMovementsTitle,
                     subtitle: L10n.Statistics.noDataToShow
                 )
                 .frame(maxWidth: .infinity, minHeight: 200)
@@ -1340,9 +1373,10 @@ struct CategoriesTabView: View {
     private func findingText(_ finding: DistributionInsightFinding) -> String {
         switch finding {
         case .onset:
-            return L10n.Stats.Distribution.Insight.onset(periodDisplayName)
-        case .newCategory(let name, let period):
-            return L10n.Stats.Distribution.Insight.newCategory(name, period)
+            return L10n.Stats.Distribution.Insight.onsetNoMovements
+        case .newCategory(let name, _):
+            // El nombre del período no entra en la frase: «este Este mes» (lote 07 de mejoras necesarias 2.3).
+            return L10n.Stats.Distribution.Insight.newCategoryInPeriod(name)
         case .concentrated(let percent, let topCat):
             return L10n.Stats.Distribution.Insight.concentrated(percent, topCat)
         case .balanced(let maxPercent):
@@ -1365,6 +1399,12 @@ struct CategoriesTabView: View {
     }
 
     private func calculateData() {
+        // La firma se toma ANTES de calcular: es lo que el cálculo lee. Lo calculado se recuerda al terminar
+        // (`StatisticsPageMemory`); uno sin movimientos no, para no saltarse la carga al volver.
+        let memoryKey = distributionKey
+        defer {
+            if !allTransactions.isEmpty { viewModel.distributionMemory.remember(distributionSnapshot, for: memoryKey) }
+        }
         let interval = viewModel.panelDateInterval
 
         // Proyección "mi parte" (neto) de gastos de grupo bridgeados, desde el set AMPLIO
@@ -1445,26 +1485,17 @@ struct CategoriesTabView: View {
             adjustment: adjustment
         )
         if newCategorySpending != categorySpending { categorySpending = newCategorySpending }
+        let newCategoryPieIsApproximate = PieTotalApproximateMark.marks(
+            transactions: pieFiltered, interval: interval, currencyCode: defaultCurrencyCode,
+            natures: naturesFilter, slices: .categories, adjustment: adjustment
+        )
+        if newCategoryPieIsApproximate != categoryPieIsApproximate { categoryPieIsApproximate = newCategoryPieIsApproximate }
+        detailSource.current = pieFiltered
+        detailSource.interval = interval
+        detailSource.natures = naturesFilter
+        detailSource.adjustment = adjustment
         let newTotal = newCategorySpending.reduce(0) { $0 + $1.amount }
         if newTotal != totalAmount { totalAmount = newTotal }
-
-        // KPI de Balance: el hero deja de mostrar el gasto del período y pasa a
-        // mostrar el mismo saldo que el Panel. Solo se calcula en modo Balance —
-        // en Ingresos/Gastos el hero sigue siendo flujo y esta pasada sobra.
-        //
-        // Coste medido (5.475 transacciones, 3 años): ~15 ms. NO corre por tecla: el
-        // buscador de esta pantalla escribe en un `@State` local de
-        // `RecordsFiltersView` y solo se vuelca al ViewModel al pulsar "Aplicar".
-        if isBalanceMode {
-            let newBalanceKPI = viewModel.balanceKPI(
-                accounts: accounts,
-                transactions: allTransactions,
-                allTags: allTags,
-                defaultCurrencyCode: defaultCurrencyCode,
-                adjustment: adjustment
-            )
-            if newBalanceKPI != balanceKPI { balanceKPI = newBalanceKPI }
-        }
 
         // Calculate subcategory spending - filter by category if one is selected
         let subcategoryTransactions: [TransactionItem]
@@ -1484,6 +1515,13 @@ struct CategoriesTabView: View {
             adjustment: adjustment
         )
         if newSubcategorySpending != subcategorySpending { subcategorySpending = newSubcategorySpending }
+        let newSubcategoryPieIsApproximate = PieTotalApproximateMark.marks(
+            transactions: subcategoryTransactions, interval: interval, currencyCode: defaultCurrencyCode,
+            natures: naturesFilter, slices: .subcategories, adjustment: adjustment
+        )
+        if newSubcategoryPieIsApproximate != subcategoryPieIsApproximate {
+            subcategoryPieIsApproximate = newSubcategoryPieIsApproximate
+        }
 
         // Calculate tag spending — respects category/subcategory filters but shows ALL tags
         // selectedTags=[] intentional → tagCriteria.selectedTagUUIDs stays empty (no tag filter applied).
@@ -1521,6 +1559,11 @@ struct CategoriesTabView: View {
             adjustment: adjustment
         )
         if newTagSpending != tagSpending { tagSpending = newTagSpending }
+        let newTagPieIsApproximate = PieTotalApproximateMark.marks(
+            transactions: tagFiltered, interval: interval, currencyCode: defaultCurrencyCode,
+            natures: naturesFilter, slices: .tags, adjustment: adjustment
+        )
+        if newTagPieIsApproximate != tagPieIsApproximate { tagPieIsApproximate = newTagPieIsApproximate }
 
         // Calculate need trend data with correct grouping based on period
         // Uses needFiltered (no need filter) so selection = visual dim, not data filter
@@ -1545,6 +1588,90 @@ struct CategoriesTabView: View {
         )
     }
 
+    // MARK: - Lo calculado, entre cambios de chip (`StatisticsPageMemory`)
+
+    /// Todo lo que `calculateData` lee. Cada `onChange` que la llama tiene su campo aquí (también los de
+    /// `CategoriesFilterRecalcObservers`): lo que recalcula la página montada es lo que invalida lo guardado (lo fija
+    /// `EstadisticasFluidezCableadoTests`).
+    private var distributionKey: DistributionKey {
+        DistributionKey(
+            dataGeneration: dataGeneration,
+            detailPeriod: viewModel.detailPeriod,
+            interval: viewModel.panelDateInterval,
+            customDateRange: sessionState.customDateRange,
+            selectedAccounts: viewModel.selectedAccounts,
+            selectedCategories: viewModel.selectedCategories,
+            selectedSubcategories: viewModel.selectedSubcategories,
+            selectedTags: viewModel.selectedTags,
+            selectedNeeds: viewModel.selectedNeeds,
+            selectedCurrencies: viewModel.selectedCurrencies,
+            amountCondition: viewModel.amountCondition,
+            searchText: viewModel.searchText,
+            excludedEntitiesKey: viewModel.excludedEntitiesKey,
+            viewModelNatures: viewModel.selectedTransactionNatures,
+            selectedTransactionNatures: sessionState.selectedTransactionNatures,
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            comparisonMode: sessionState.comparisonMode,
+            allSubcategories: allSubcategories.map(\.persistentModelID),
+            currencyCode: defaultCurrencyCode,
+            includeGroupTransactionsInStats: appPreferences.includeGroupTransactionsInStats,
+            firstWeekday: userConfiguredCalendar().firstWeekday
+        )
+    }
+
+    /// Lo que lee el Sankey (`recomputeSankey`): su clave del ViewModel, los datos y los pagos planificados.
+    private var sankeyKey: DistributionSankeyKey {
+        DistributionSankeyKey(
+            input: viewModel.sankeyInputKey,
+            dataGeneration: dataGeneration,
+            scheduledPaymentsSignature: scheduledPaymentsSignature,
+            currencyCode: defaultCurrencyCode,
+            includeGroupTransactionsInStats: appPreferences.includeGroupTransactionsInStats
+        )
+    }
+
+    private var distributionSnapshot: DistributionSnapshot {
+        DistributionSnapshot(
+            categorySpending: categorySpending,
+            subcategorySpending: subcategorySpending,
+            tagSpending: tagSpending,
+            categoryPieIsApproximate: categoryPieIsApproximate,
+            subcategoryPieIsApproximate: subcategoryPieIsApproximate,
+            tagPieIsApproximate: tagPieIsApproximate,
+            needTrendPoints: needTrendPoints,
+            previousCategoryTotal: previousCategoryTotal,
+            previousSubcategoryTotal: previousSubcategoryTotal,
+            previousTagTotal: previousTagTotal,
+            previousNeedTotal: previousNeedTotal,
+            previousNeedAmounts: previousNeedAmounts,
+            totalAmount: totalAmount,
+            detailSource: detailSource.copy()
+        )
+    }
+
+    /// Enseña lo calculado la última vez si las entradas no cambiaron. `false` si no hay nada que valga: toca calcular.
+    private func restoreDistributionFromMemory() -> Bool {
+        guard let saved = viewModel.distributionMemory.recall(distributionKey) else { return false }
+        categorySpending = saved.categorySpending
+        subcategorySpending = saved.subcategorySpending
+        tagSpending = saved.tagSpending
+        categoryPieIsApproximate = saved.categoryPieIsApproximate
+        subcategoryPieIsApproximate = saved.subcategoryPieIsApproximate
+        tagPieIsApproximate = saved.tagPieIsApproximate
+        needTrendPoints = saved.needTrendPoints
+        previousCategoryTotal = saved.previousCategoryTotal
+        previousSubcategoryTotal = saved.previousSubcategoryTotal
+        previousTagTotal = saved.previousTagTotal
+        previousNeedTotal = saved.previousNeedTotal
+        previousNeedAmounts = saved.previousNeedAmounts
+        totalAmount = saved.totalAmount
+        detailSource.take(saved.detailSource)
+        // Lo mismo que `calculateData` hace al terminar con la lista (bloqueo a subcategorías con un filtro de categoría).
+        enforceListViewLock()
+        pageCalculated = true
+        return true
+    }
+
     // MARK: - Previous Period Calculation
 
     private func calculatePreviousPeriodTotals(
@@ -1552,20 +1679,13 @@ struct CategoriesTabView: View {
         currentTagSource: [TransactionItem],
         currentNeedSource: [TransactionItem]
     ) {
-        // El último movimiento del actual: el tramo anterior se corta en su día equivalente, y la frase de comparación
-        // lo dice (UX 2.2 · L11-4).
-        let lastCurrentDate = DistributionPreviousPeriodCalculator.currentDates(
-            from: currentCategorySource,
-            in: viewModel.panelDateInterval,
-            natures: viewModel.selectedTransactionNatures.isEmpty ? nil : viewModel.selectedTransactionNatures
-        ).max()
-        if lastCurrentDate != comparisonDataEnd { comparisonDataEnd = lastCurrentDate }
-
         // Proyección "mi parte" (neto) desde el set AMPLIO (con AMBAS hermanas del bridge).
         let adjustment = GroupBridgeStatsAdjustment.build(from: allTransactions, context: modelContext)
 
         // Skip previous period calculation for "All Time" (no meaningful comparison)
         guard viewModel.detailPeriod != .allTime else {
+            detailSource.previous = []
+            detailSource.previousInterval = nil
             previousCategoryTotal = nil
             previousSubcategoryTotal = nil
             previousTagTotal = nil
@@ -1585,21 +1705,23 @@ struct CategoriesTabView: View {
             ? nil
             : viewModel.selectedTransactionNatures
 
+        // El anterior llega hasta el día equivalente a HOY (entero si el período ya cerró), con la regla de Resumen:
+        // decisión 29 de la revisión 2.3. Hasta ese día se cortaba en el último día con movimientos del actual, y
+        // Resumen y Distribución comparaban contra tramos distintos en la misma pantalla.
+        let today = Date.now
         func alignedPrevious(
             _ previous: [TransactionItem],
             currentSource: [TransactionItem],
             natures: Set<TransactionNature>?
         ) -> [TransactionItem] {
-            DistributionPreviousPeriodCalculator.alignedPrevious(
+            DateAlignmentHelper.previousItemsUntilToday(
                 previous,
-                currentDates: DistributionPreviousPeriodCalculator.currentDates(
-                    from: currentSource, in: currentInterval, natures: natures
-                ),
                 currentInterval: currentInterval,
                 previousInterval: previousInterval,
                 period: viewModel.detailPeriod,
-                comparisonMode: sessionState.comparisonMode
-            )
+                comparisonMode: sessionState.comparisonMode,
+                asOf: today
+            ) { $0.date }
         }
 
         // Build filter criteria for previous period
@@ -1636,6 +1758,9 @@ struct CategoriesTabView: View {
             currentSource: currentCategorySource,
             natures: naturesFilter
         )
+
+        detailSource.previous = previousFiltered
+        detailSource.previousInterval = previousInterval
 
         // Calculate previous period category spending
         // Use same need filter as current period for consistent comparison
@@ -1795,35 +1920,6 @@ struct CategoriesTabView: View {
         if previousSubcategoryTotal == 0 { previousSubcategoryTotal = nil }
         if previousTagTotal == 0 { previousTagTotal = nil }
     }
-
-    // MARK: - Filter Synchronization
-
-    private func syncSelectionToNeedFilter() {
-        guard !isSyncingFilters else { return }
-        isSyncingFilters = true
-        defer { isSyncingFilters = false }
-
-        if let need = selectedNeed {
-            // Replace all selected natures with the new one (single selection)
-            viewModel.selectedNeeds = [need]
-        } else {
-            // Clear all when deselected
-            viewModel.selectedNeeds.removeAll()
-        }
-    }
-
-    private func syncNeedFilterToSelection() {
-        guard !isSyncingFilters else { return }
-        isSyncingFilters = true
-        defer { isSyncingFilters = false }
-
-        if viewModel.selectedNeeds.count == 1 {
-            selectedNeed = viewModel.selectedNeeds.first
-        } else if viewModel.selectedNeeds.isEmpty {
-            selectedNeed = nil
-        }
-    }
-
 }
 
 // MARK: - DistributionContentMode
@@ -1887,7 +1983,9 @@ private struct AllCategoriesListContent: View {
                             summary: summary,
                             maxAmount: maxAmount,
                             currencyCode: currencyCode,
-                            showVariation: showVariation
+                            showVariation: showVariation,
+                            // Abre su detalle: la fila lo dice con «›». «Sin categoría» no abre nada.
+                            showsChevron: summary.id != nil
                         )
                         .opacity(shouldDim ? 0.3 : 1.0)
                         .contentShape(Rectangle())
@@ -1980,6 +2078,7 @@ private struct AllSubcategoriesListContent: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("distribution_subcategory_row")
                 }
 
                 if showExpandButton {
@@ -2025,6 +2124,7 @@ private struct CategoryRowView: View {
     let maxAmount: Double
     let currencyCode: String
     var showVariation: Bool = true
+    var showsChevron: Bool = false
 
     var body: some View {
         HStack(spacing: DS.Spacing.md) {
@@ -2041,14 +2141,13 @@ private struct CategoryRowView: View {
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                // Name and Amount
-                HStack {
+                // Nombre e importe. Con texto de accesibilidad el importe baja a su línea: en la misma fila se cortaba
+                // («S/2,3….00») y el nombre se partía por sílabas (lote 05 de 2.3, zona 35 P3).
+                AdaptiveRowStack {
                     Text(summary.name)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
-
-                    Spacer()
-
+                } trailing: {
                     AmountText(
                         value: summary.amount,
                         currencyCode: currencyCode,
@@ -2090,6 +2189,13 @@ private struct CategoryRowView: View {
                     .frame(height: 6)
                 }
             }
+
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(DS.Typography.labelSmall)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
         }
     }
 
@@ -2100,7 +2206,8 @@ private struct CategoryRowView: View {
 
 // MARK: - Subcategory Row Component
 
-private struct SubcategoryRowView: View {
+/// También la usa el detalle de una categoría (`StatisticsCategoryDetailView`).
+struct SubcategoryRowView: View {
     private static let percentFormatter: NumberFormatter = {
         let f = NumberFormatter()
         f.numberStyle = .percent
@@ -2137,14 +2244,13 @@ private struct SubcategoryRowView: View {
             }
 
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
-                // Name and Amount
-                HStack {
+                // Nombre e importe. Con texto de accesibilidad el importe baja a su línea: en la misma fila se cortaba
+                // («S/2,3….00») y el nombre se partía por sílabas (lote 05 de 2.3, zona 35 P3).
+                AdaptiveRowStack {
                     Text(summary.subcategoryName)
                         .font(DS.Typography.headline)
                         .foregroundStyle(.primary)
-
-                    Spacer()
-
+                } trailing: {
                     AmountText(
                         value: summary.amount,
                         currencyCode: currencyCode,
@@ -2211,6 +2317,99 @@ private struct CategoriesFilterRecalcObservers: ViewModifier {
             .onChange(of: viewModel.amountCondition) { onRecalc() }
             .onChange(of: viewModel.searchText) { onRecalc() }
             .onChange(of: viewModel.excludedEntitiesKey) { onRecalc() }
-            .onChange(of: viewModel.selectedTransactionNatures) { onRecalc() }
+            // La naturaleza (ingresos / gastos) NO va aquí: `viewModel.selectedTransactionNatures` es un proxy de
+            // `SessionState`, y el body ya la observa (`sessionState.selectedTransactionNatures`) para recolocar la
+            // lista y el carrusel antes de recalcular. Observarla dos veces corría `calculateData()` dos veces por toque
+            // (ticket `distribucion-recalcula-dos-veces-por-toque-y-sin-debounce`).
+    }
+}
+
+// MARK: - Detalle de una categoría
+
+/// Las entradas de las tartas, rankings y necesidades de Distribución (`CategoriesTabView.distributionKey`).
+struct DistributionKey: Equatable {
+    let dataGeneration: Int
+    let detailPeriod: DetailPeriod
+    /// El intervalo del período: cambia con el día aunque el período elegido sea el mismo.
+    let interval: DateInterval
+    let customDateRange: DateInterval?
+    let selectedAccounts: Set<PersistentIdentifier>
+    let selectedCategories: Set<PersistentIdentifier>
+    let selectedSubcategories: Set<PersistentIdentifier>
+    let selectedTags: Set<PersistentIdentifier>
+    let selectedNeeds: Set<SubcategoryNeed>
+    let selectedCurrencies: Set<CurrencyCode>
+    let amountCondition: AmountFilterCondition
+    let searchText: String
+    let excludedEntitiesKey: StatisticsViewModel.ExcludedEntitiesKey
+    let viewModelNatures: Set<TransactionNature>
+    let selectedTransactionNatures: Set<TransactionNature>
+    let isExpensesOnlyMode: Bool
+    let comparisonMode: ComparisonMode
+    let allSubcategories: [PersistentIdentifier]
+    let currencyCode: String
+    let includeGroupTransactionsInStats: Bool
+    let firstWeekday: Int
+}
+
+/// Las entradas del Sankey de Distribución (`CategoriesTabView.sankeyKey`).
+struct DistributionSankeyKey: Equatable {
+    let input: StatisticsViewModel.SankeyInputKey
+    let dataGeneration: Int
+    let scheduledPaymentsSignature: Int
+    let currencyCode: String
+    let includeGroupTransactionsInStats: Bool
+}
+
+/// Lo que Distribución pinta tras `calculateData`.
+struct DistributionSnapshot {
+    let categorySpending: [CategorySpendingSummary]
+    let subcategorySpending: [SubcategorySpendingSummary]
+    let tagSpending: [TagSpendingSummary]
+    let categoryPieIsApproximate: Bool
+    let subcategoryPieIsApproximate: Bool
+    let tagPieIsApproximate: Bool
+    let needTrendPoints: [NeedTrendPoint]
+    let previousCategoryTotal: Double?
+    let previousSubcategoryTotal: Double?
+    let previousTagTotal: Double?
+    let previousNeedTotal: Double?
+    let previousNeedAmounts: [SubcategoryNeed: Double]
+    let totalAmount: Double
+    /// Una copia de lo que el cálculo dejó para el detalle de una categoría: la página la vuelca en la suya al volver.
+    let detailSource: CategoryDetailSource
+}
+
+/// La categoría abierta en su detalle desde Distribución.
+struct CategoryDetailRoute: Hashable, Identifiable {
+    let categoryID: PersistentIdentifier
+    var id: PersistentIdentifier { categoryID }
+}
+
+/// Lo que el último cálculo de Distribución deja para el detalle: los movimientos de la tarta (con los filtros de la
+/// pantalla) del período y del anterior. Clase y sin observar a propósito: guardarlos no repinta la pestaña.
+final class CategoryDetailSource {
+    var current: [TransactionItem] = []
+    var previous: [TransactionItem] = []
+    var interval: DateInterval?
+    var previousInterval: DateInterval?
+    var natures: Set<TransactionNature>?
+    var adjustment: GroupBridgeStatsAdjustment = .none
+
+    /// Otra instancia con lo mismo: lo que recuerda `StatisticsPageMemory` no puede ser la que el cálculo siguiente
+    /// reescribe.
+    func copy() -> CategoryDetailSource {
+        let other = CategoryDetailSource()
+        other.take(self)
+        return other
+    }
+
+    func take(_ other: CategoryDetailSource) {
+        current = other.current
+        previous = other.previous
+        interval = other.interval
+        previousInterval = other.previousInterval
+        natures = other.natures
+        adjustment = other.adjustment
     }
 }

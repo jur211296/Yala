@@ -435,25 +435,22 @@ final class GroupService {
 
     /// admin rejects a pending member's request, marking them as rejected.
     ///
-    /// Grupo del canal backend → RPC `remove_member` SERVER-FIRST, como aprobar. **El servidor ya rechazaba**:
-    /// `remove_member` deja `rejected` a quien estaba `pendingApproval` (`supabase-groups-staging.ddl`, §5; golden «A
-    /// rechaza» de `gateway/test/groups.goldens.test.ts`). Hasta el lote 19 de la auditoría UX (2.2) y la card 840m del
-    /// QA del TF19 (2.1) aquí había un guard que lanzaba `.backendActionUnavailable` y el botón decía «vuelve a
-    /// intentarlo» para siempre. Las dos ramas lo arreglaron por separado; el merge de 2.1 en 2.2 (2026-10-20) se queda
-    /// con el contrato de 2.1 para la respuesta.
+    /// Grupo del canal backend → RPC `reject_member` SERVER-FIRST, como aprobar (g23, lote «Cuenta y gateway 2.3»).
+    /// Hasta ese lote iba por `remove_member`, que deja `rejected` a un pendiente pero `removed` a un activo: con el
+    /// estado viejo en este teléfono —aprobada en otro aparato, aún pendiente aquí— el rechazo la EXPULSABA, y desde
+    /// `set_member_role` un grupo puede tener varios admins (ticket
+    /// `cloud-group-reject-can-expel-a-member-approved-on-another-device`). `reject_member` solo escribe si la persona
+    /// sigue pendiente en el servidor; si no, devuelve su estado sin tocarlo.
     ///
-    /// **La solicitud tiene que seguir pendiente en local ANTES de llamar**: el mismo RPC deja `removed` a un miembro
-    /// activo, y así un miembro que este teléfono ya ve dentro no se expulsa por error. Las validaciones locales van
-    /// todas antes de la red: con un grupo congelado o sin ser admin, el RPC no sale. Lo que NO cubre, y tiene ticket
-    /// (`cloud-group-reject-can-expel-a-member-approved-on-another-device`): con el estado local viejo —aprobado desde
-    /// otro aparato y aún pendiente aquí— el servidor lo expulsa. Solo se marca `.rejected` si el servidor dice
-    /// `rejected`, y si el pull no lo marcó ya mientras volaba: lo demás (un `removed`, un estado desconocido) lo trae
-    /// el pull, sin inventar en local un estado que el servidor no confirmó.
+    /// Las validaciones locales siguen antes de la red (pendiente aquí, admin, grupo sin congelar): sin ellas el RPC no
+    /// sale. Solo se marca `.rejected` si el servidor dice `rejected`, y si el pull no la movió ya mientras volaba; un
+    /// `active` (otro admin la aprobó) o un estado desconocido lo trae el pull, sin inventar en local un rechazo que el
+    /// servidor no hizo.
     func rejectMember(_ member: SplitMember, in group: SplitGroup) async throws {
         if routesMembershipToBackend(group) {
             try validatePendingTransition(member, in: group)
             guard let memberKey = member.memberKey else { throw GroupServiceError.missingMemberKey }
-            let result = try await backendMembershipFactory().remove(
+            let result = try await backendMembershipFactory().reject(
                 groupID: group.cloudKitZoneID, memberKey: memberKey)
             guard GroupMemberRejectLogic.marksRejectedLocally(serverStatus: result.status),
                   member.isPendingApproval else { return }

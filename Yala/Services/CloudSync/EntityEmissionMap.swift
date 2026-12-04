@@ -282,6 +282,9 @@ enum EntityEmissionMap {
             ColumnEmitter("split_type", group: "split") { m, _ in Emit.text(m.splitType) },
             ColumnEmitter("split_participant_ids_raw", group: "split") { m, _ in Emit.text(m.splitParticipantIDsRaw) },
             ColumnEmitter("split_values_raw", group: "split") { m, _ in Emit.text(m.splitValuesRaw) },
+            // Logo propio (2026-11-20): la referencia de la foto en Storage, nunca la foto. Columna posterior al
+            // lanzamiento: no viaja hasta que el backend anuncia la versión que la conoce.
+            ColumnEmitter("custom_logo_ref", since: SyncCapability.customLogoSince) { m, _ in Emit.text(m.customLogoRef) },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -316,6 +319,7 @@ enum EntityEmissionMap {
             \ScheduledPayment.splitType: ["split_type"],
             \ScheduledPayment.splitParticipantIDsRaw: ["split_participant_ids_raw"],
             \ScheduledPayment.splitValuesRaw: ["split_values_raw"],
+            \ScheduledPayment.customLogoRef: ["custom_logo_ref"],
         ]
     )
 
@@ -406,8 +410,14 @@ enum EntityEmissionMap {
             ColumnEmitter("origin_group_name") { m, _ in Emit.text(m.originGroupName) },
             ColumnEmitter("created_at") { m, _ in .timestamp(m.createdAt) },
             ColumnEmitter("updated_at_domain") { m, _ in .timestamp(m.updatedAt) },
+            // Lo que la Bandeja unió al llegar (JSON de `InboxJoinRecord`, lote 2, 2026-11-24). `nil` sin nada unido: la
+            // columna nace NULL en todo borrador que el servidor ya tenía, así que no hay valor por defecto que divergir.
+            ColumnEmitter("join_record_raw", since: SyncCapability.inboxJoinRecordSince) { m, _ in
+                Emit.text(m.joinRecordRaw)
+            },
         ],
         columnKeyPaths: [
+            \InboxDraft.joinRecordRaw: ["join_record_raw"],
             \InboxDraft.note: ["note"],
             \InboxDraft.amount: ["amount"],
             \InboxDraft.date: ["date"],
@@ -583,6 +593,16 @@ enum EntityEmissionMap {
             ColumnEmitter("credit_card_reminder_days_before", since: SyncCapability.creditCardCycleSince) { m, _ in
                 Emit.int(m.creditCardReminderDaysBefore == 0 ? nil : m.creditCardReminderDaysBefore)
             },
+            // Las reglas de captura de la cuenta (JSON de `AccountCaptureRule`, 2026-11-21). `nil` sin reglas: la columna
+            // nace NULL en toda cuenta que el servidor ya tenía, así que no hay valor por defecto que divergir.
+            ColumnEmitter("capture_rules_raw", since: SyncCapability.captureRulesSince) { m, _ in
+                Emit.text(m.captureRulesRaw)
+            },
+            // El límite de la tarjeta (2026-11-22), en la divisa de la cuenta. `nil` sin límite: la columna nace NULL en
+            // toda cuenta que el servidor ya tenía, así que no hay valor por defecto que divergir.
+            ColumnEmitter("credit_limit", since: SyncCapability.creditLimitSince) { m, _ in
+                Emit.money(m.creditLimit)
+            },
         ],
         columnKeyPaths: [
             \Account.name: ["name"],
@@ -600,6 +620,8 @@ enum EntityEmissionMap {
             \Account.parentAccountID: ["parent_account_id"],
             \Account.creditCardStatementDay: ["credit_card_statement_day"],
             \Account.creditCardReminderDaysBefore: ["credit_card_reminder_days_before"],
+            \Account.captureRulesRaw: ["capture_rules_raw"],
+            \Account.creditLimit: ["credit_limit"],
         ]
     )
 
@@ -744,6 +766,19 @@ enum EntityEmissionMap {
             ColumnEmitter("amount_changes_raw", since: SyncCapability.cashFlowAmountChangesSince) { m, _ in
                 Emit.text(m.amountChangesRaw)
             },
+            // Encargo del 2026-11-20: los pagos de la línea, el extra y el monto fijo en otra moneda (v8).
+            ColumnEmitter("scheduled_payment_ids_raw", since: SyncCapability.cashFlowLimitsSince) { m, _ in
+                Emit.text(m.scheduledPaymentIDsRaw)
+            },
+            ColumnEmitter("limit_extra_amount", since: SyncCapability.cashFlowLimitsSince) { m, _ in
+                Emit.money(m.limitExtraAmount)
+            },
+            ColumnEmitter("limit_currency_code", since: SyncCapability.cashFlowLimitsSince) { m, _ in
+                Emit.text(m.limitCurrencyCode)
+            },
+            ColumnEmitter("limit_foreign_amount", since: SyncCapability.cashFlowLimitsSince) { m, _ in
+                Emit.money(m.limitForeignAmount)
+            },
             ColumnEmitter("category_ref") { m, _ in Emit.ref(m.category?.syncID) },
             ColumnEmitter("subcategory_ref") { m, _ in Emit.ref(m.subcategory?.shortcutID) },
             ColumnEmitter("scheduled_payment_ref") { m, _ in Emit.ref(m.scheduledPayment?.id) },
@@ -758,6 +793,10 @@ enum EntityEmissionMap {
             \CashFlowLine.manualAmount: ["manual_amount"],
             \CashFlowLine.customMonthsRaw: ["custom_months_raw"],
             \CashFlowLine.amountChangesRaw: ["amount_changes_raw"],
+            \CashFlowLine.scheduledPaymentIDsRaw: ["scheduled_payment_ids_raw"],
+            \CashFlowLine.limitExtraAmount: ["limit_extra_amount"],
+            \CashFlowLine.limitCurrencyCode: ["limit_currency_code"],
+            \CashFlowLine.limitForeignAmount: ["limit_foreign_amount"],
             \CashFlowLine.category: ["category_ref"],
             \CashFlowLine.subcategory: ["subcategory_ref"],
             \CashFlowLine.scheduledPayment: ["scheduled_payment_ref"],

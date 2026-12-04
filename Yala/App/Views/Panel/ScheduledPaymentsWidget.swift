@@ -15,6 +15,8 @@ struct ScheduledPaymentsWidget: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(AppPreferences.self) private var appPreferences
+    /// «Ocultar montos» del Panel (`AmountPrivacy`).
+    @Environment(\.amountsHidden) private var amountsHidden
 
     let data: PanelScheduledPaymentsData
     let currencyCode: String
@@ -46,7 +48,11 @@ struct ScheduledPaymentsWidget: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .panelCard(small: size == .small)
-        .frame(height: size == .small ? WidgetSize.smallHeight : nil)
+        // Como mínimo el alto de la pareja, y lo que le dé la fila del par si su pareja crece (texto grande): con el alto
+        // fijo, Presupuestos crecía a su lado y el par quedaba desparejo.
+        .frame(minHeight: size == .small ? WidgetSize.smallHeight : nil)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("panel_scheduled_card")
     }
 
     // MARK: - Small Layout (PP2-06b)
@@ -60,8 +66,16 @@ struct ScheduledPaymentsWidget: View {
                 headerInfoButton: headerInfoButton
             )
 
-            if data.activeCount == 0 || data.monthlyTotal == 0 {
+            if data.activeCount == 0 {
                 smallEmptyState
+            } else if data.monthlyTotal == 0 {
+                // Nada que pagar este mes: el próximo pago, aunque caiga el mes que viene (opción 1 de Jürgen,
+                // 25-nov-2026). Un ingreso planificado no es un pago. Sin ninguno a la vista, el vacío de siempre.
+                if let next = data.upcomingPayments.first(where: { !$0.isIncome }) {
+                    smallNextPayment(next)
+                } else {
+                    smallEmptyState
+                }
             } else {
                 // En columna: compartiendo fila con el anillo, la cifra no cabía en media tarjeta y salía «S/ 2,…».
                 VStack(alignment: .leading, spacing: DS.Spacing.sm) {
@@ -110,7 +124,7 @@ struct ScheduledPaymentsWidget: View {
         VStack(alignment: .leading, spacing: 1) {
             Text(String(
                 format: L10n.Scheduled.Widget.smallPaidAmount,
-                appPreferences.currency(data.paidAmount, currencyCode: currencyCode)
+                AmountPrivacy.text(appPreferences.currency(data.paidAmount, currencyCode: currencyCode), hidden: amountsHidden)
             ))
             .font(DS.Typography.captionSmall)
             .foregroundStyle(.secondary)
@@ -189,6 +203,26 @@ struct ScheduledPaymentsWidget: View {
             green: from.g + (to.g - from.g) * t,
             blue: from.b + (to.b - from.b) * t
         )
+    }
+
+    /// «Próximo pago», su nombre y cuándo vence, cuando este mes no queda nada.
+    private func smallNextPayment(_ item: ScheduledPaymentListItem) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(L10n.Scheduled.Detail.nextFirst)
+                .font(DS.Typography.captionSmall)
+                .foregroundStyle(.secondary)
+            Text(item.name)
+                .font(DS.Typography.label)
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            Text(item.dueDateLabel)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("scheduled_widget_small_next")
     }
 
     private var smallEmptyState: some View {

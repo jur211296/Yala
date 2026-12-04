@@ -19,6 +19,7 @@ struct InboxDraftEditSheet: View {
     @Environment(SessionState.self) private var sessionState
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SceneNavigation.self) private var navigation: SceneNavigation?
 
     @Bindable var draft: InboxDraft
 
@@ -50,15 +51,27 @@ struct InboxDraftEditSheet: View {
     // Focus state
     @FocusState private var isNoteFieldFocused: Bool
     @FocusState private var isAmountFieldFocused: Bool
+    /// El cursor del monto: al reformatear con la coma de miles se recoloca (`AmountInputHelper.reformatKeepingCaret`).
+    @State private var amountSelection: TextSelection?
 
     // Raw text expansion
     @State private var showRawText = false
+    /// Se guardaron los 4 dígitos del aviso en la cuenta (2.3): la oferta pasa a confirmación.
+    @State private var savedLast4 = false
+
+    /// La tarjeta de la cuenta elegida, con sus líneas (la principal primero). Vacía si no tiene líneas. La cápsula de
+    /// moneda las ofrece: elegir una moneda es elegir su línea (hoja B1; antes, las pastillas PEN · USD).
+    @State private var cardMembers: [Account] = []
+    /// Las cuentas activas de la persona, para la cápsula de moneda.
+    @State private var currencyAccounts: [Account] = []
 
     // Alert states
     @State private var showApproveError = false
     @State private var approveErrorMessage = ""
     @State private var showDuplicateWarning = false
     @State private var duplicateTransaction: TransactionItem?
+    /// El aviso ya con el gemelo nombrado: se lee al detectarlo, porque el registro puede borrarse con el aviso abierto.
+    @State private var duplicateWarningMessage = ""
     @State private var shouldCreateDespiteDuplicate = false
     @State private var showDeleteConfirmation = false
     @State private var showDiscardChangesAlert = false
@@ -82,10 +95,18 @@ struct InboxDraftEditSheet: View {
     @State private var showSuccessView = false
     @State private var approvedTransaction: TransactionItem?
     @State private var successData: InboxApproveSuccessData?
+    /// «Aprobar y hacer recurrente» (encargo del 15-nov): el aprobado sigue en el editor de recurrentes prellenado, en
+    /// esta misma hoja, con el registro como primer pago.
+    @State private var approvesIntoRecurring = false
+    @State private var recurringRecord: TransactionItem?
 
     // Group conversion: grupos elegibles resueltos en .task (solo para gastos puntuales pendientes).
     // Vacío = no ofrecer la acción "Convertir a gasto compartido".
     @State private var eligibleGroups: [SplitGroup] = []
+    /// El grupo elegido en el chip de grupo (22-nov-2026): con él, «Guardar» convierte el borrador en gasto de ese grupo.
+    @State private var chosenGroupID: UUID?
+    /// La hoja del botón «Compartido» (Compartido estándar, 29-nov-2026).
+    @State private var showsSharedSheet = false
 
     // Callbacks
     var onApproved: (() -> Void)?
@@ -99,6 +120,11 @@ struct InboxDraftEditSheet: View {
     /// se paga («Pagar ahora el del 18 de octubre»), y al guardar vuelve al detalle del pago, sin la pantalla de éxito ni
     /// «Aprobar siguiente», que llevaban a otros borradores de la Bandeja.
     var payNowTitle: String?
+    /// Abierto con «Ver todo» desde «Esto leí» (opción A, Jürgen 2026-11-22): va EMPUJADO dentro de la misma hoja de foto o
+    /// de voz, no presentado. Arriba a la izquierda va ‹ (guarda lo editado en el borrador y vuelve a lo leído) en vez de
+    /// la X, no hay «Aprobar luego» (cerrar la hoja ya lo deja en la Bandeja) y todo lo que cerraba el editor vuelve a lo
+    /// leído: `dismiss()` cerraría la hoja entera.
+    var onBack: (() -> Void)?
 
     // MARK: - Computed
 
@@ -111,11 +137,24 @@ struct InboxDraftEditSheet: View {
         selectedAccount != nil && amount != nil && selectedSubcategory != nil
     }
 
+    /// El grupo del chip, si sigue entre los elegibles.
+    private var chosenGroup: SplitGroup? {
+        guard let chosenGroupID else { return nil }
+        return eligibleGroups.first { $0.id == chosenGroupID }
+    }
+
+    /// «Guardar»: con grupo, solo el monto (la cuenta y la categoría se eligen en el gasto de grupo).
+    private var canSave: Bool {
+        InboxDraftGroupChipLogic.canSave(
+            hasChosenGroup: chosenGroup != nil, hasAmount: amount != nil, isReadyToApprove: isReadyToApprove)
+    }
+
     private var missingFieldsText: String? {
         var missing: [String] = []
-        if selectedAccount == nil { missing.append(L10n.Transaction.account) }
+        let hasGroup = chosenGroup != nil
+        if !hasGroup, selectedAccount == nil { missing.append(L10n.Transaction.account) }
         if amount == nil { missing.append(L10n.Transaction.amount) }
-        if selectedSubcategory == nil { missing.append(L10n.Transaction.subcategory) }
+        if !hasGroup, selectedSubcategory == nil { missing.append(L10n.Transaction.subcategory) }
         guard !missing.isEmpty else { return nil }
         return "\(L10n.Inbox.missingLabel) \(missing.joined(separator: ", "))"
     }
@@ -154,7 +193,9 @@ struct InboxDraftEditSheet: View {
 
     var body: some View {
         Group {
-            if showSuccessView, let data = successData {
+            if let recurringRecord {
+                RecurringFromRecordSheet(record: recurringRecord)
+            } else if showSuccessView, let data = successData {
                 InboxApproveSuccessView(
                     data: data,
                     hasNextDraft: nextPendingDraft != nil,
@@ -227,9 +268,10 @@ struct InboxDraftEditSheet: View {
     private var mainNavigationStack: some View {
         NavigationStack {
             mainContent
-                .navigationTitle(payNowTitle ?? L10n.Inbox.editDraft)
+                .navigationTitle(formTitle)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar { toolbarContent }
+                .task(id: selectedAccount?.persistentModelID) { loadCardMembers() }
                 .sheet(isPresented: $showAccountSelector) { accountSheet }
                 .sheet(isPresented: $showSubcategorySelector) { subcategorySheet }
                 .sheet(isPresented: $showTagSelector) { tagSheet }
@@ -266,11 +308,13 @@ struct InboxDraftEditSheet: View {
                     Button(L10n.Common.cancel, role: .cancel) {
                         shouldCreateDespiteDuplicate = false
                     }
+                    .accessibilityIdentifier("inbox_duplicate_cancel")
                     Button(L10n.Inbox.createAnyway, role: .destructive) {
                         shouldCreateDespiteDuplicate = true
                     }
+                    .accessibilityIdentifier("inbox_duplicate_save_anyway")
                 } message: {
-                    Text(L10n.Inbox.duplicateWarningMessage)
+                    Text(duplicateWarningMessage.isEmpty ? L10n.Inbox.duplicateWarningMessage : duplicateWarningMessage)
                 }
                 .onChange(of: showDuplicateWarning) { _, isShowing in
                     // Trigger creation after alert dismisses if user chose to proceed
@@ -297,12 +341,7 @@ struct InboxDraftEditSheet: View {
         GeometryReader { proxy in
             ScrollView {
                 VStack(spacing: DS.Spacing.none) {
-                    // Transaction type selector (full width, at top)
-                    if !sessionState.isExpensesOnlyMode {
-                        transactionTypeSelector
-                            .padding(.top, DS.Spacing.sm)
-                    }
-
+                    // Sin el segmentado Gasto | Ingreso: el tipo se cambia en el título, como en Nuevo registro (B1).
                     Spacer()
                     centralContent
                     Spacer()
@@ -323,61 +362,94 @@ struct InboxDraftEditSheet: View {
         .yalaScreenBackground(.subtle)
     }
 
-    // MARK: - Transaction Type Selector
+    // MARK: - Título con el tipo (hoja B1)
 
-    private var transactionTypeSelector: some View {
-        HStack(spacing: DS.Spacing.none) {
-            // Expense button
-            Button {
-                dsWithAnimation(reduceMotion) {
-                    isExpense = true
-                    selectedSubcategory = nil
-                }
-            } label: {
-                Text(L10n.Transaction.expense)
-                    .font(.subheadline.weight(isExpense ? .semibold : .regular))
-                    .foregroundStyle(isExpense ? .white : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Chip.paddingH)
-                    .background(
-                        Capsule()
-                            .fill(isExpense ? Color.hotPink : Color.clear)
-                    )
-            }
+    /// «Editar gasto» / «Editar ingreso»; desde «Pagar ahora», el título de esa fecha.
+    private var formTitle: String {
+        payNowTitle ?? NewRecordTitleLogic.title(type: isExpense ? .expense : .income, mode: .edit)
+    }
 
-            // Income button
-            Button {
-                dsWithAnimation(reduceMotion) {
-                    isExpense = false
-                    selectedSubcategory = nil
-                }
-            } label: {
-                Text(L10n.Transaction.income)
-                    .font(.subheadline.weight(!isExpense ? .semibold : .regular))
-                    .foregroundStyle(!isExpense ? .white : .secondary)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, DS.Chip.paddingH)
-                    .background(
-                        Capsule()
-                            .fill(!isExpense ? Color.electricIndigo : Color.clear)
-                    )
+    /// El título abre el menú Gasto | Ingreso, como en Nuevo registro: no en «solo gastos» ni desde «Pagar ahora».
+    private var opensTypeMenu: Bool {
+        payNowTitle == nil && !sessionState.isExpensesOnlyMode
+    }
+
+    @ViewBuilder
+    private var typeTitle: some View {
+        let label = HStack(spacing: DS.Spacing.xs) {
+            Text(formTitle)
+                .font(DS.Typography.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            if opensTypeMenu {
+                Image(systemName: "chevron.down")
+                    .font(DS.Typography.labelSmall)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
             }
         }
-        .padding(DS.Spacing.xs)
-        .background(Capsule().fill(.thCard))
-        .padding(.horizontal, DS.Spacing.lg)
+        if opensTypeMenu {
+            Menu {
+                ForEach([TransactionType.expense, .income], id: \.self) { type in
+                    Button {
+                        chooseType(type)
+                    } label: {
+                        if (type == .expense) == isExpense {
+                            Label(type.displayName, systemImage: "checkmark")
+                        } else {
+                            Label(type.displayName, systemImage: type.iconName)
+                        }
+                    }
+                    .accessibilityIdentifier("draft_editor_type_\(type.rawValue)")
+                }
+            } label: {
+                label
+                    .padding(.horizontal, DS.Spacing.sm)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            // En la barra un `Menu` toma el tinte índigo del tema: primary, como en Nuevo registro (Jürgen, 20-nov).
+            .tint(Color.primary)
+            .accessibilityLabel(NuevoRegistroB1Text.string("title.a11yChangeType"))
+            .accessibilityValue(formTitle)
+            .accessibilityIdentifier("draft_editor_type_menu")
+        } else {
+            label
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(.isHeader)
+        }
+    }
+
+    /// Lo que hacía el segmentado: otro tipo vacía la subcategoría (la de un gasto no vale para un ingreso).
+    private func chooseType(_ type: TransactionType) {
+        let wantsExpense = type == .expense
+        guard wantsExpense != isExpense else { return }
+        DS.Haptic.selection()
+        dsWithAnimation(reduceMotion) {
+            isExpense = wantsExpense
+            selectedSubcategory = nil
+        }
     }
 
     @ToolbarContentBuilder
     private var toolbarContent: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) {
-            YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
-                if hasUnsavedChanges() {
-                    showDiscardChangesAlert = true
-                } else {
-                    dismiss()
+            if onBack != nil {
+                YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back, action: goBack)
+                    .accessibilityIdentifier("draft_editor_back")
+            } else {
+                YalaToolbarButton(systemName: "xmark", label: L10n.Action.close) {
+                    if hasUnsavedChanges() {
+                        showDiscardChangesAlert = true
+                    } else {
+                        dismiss()
+                    }
                 }
             }
+        }
+        ToolbarItem(placement: .principal) {
+            typeTitle
         }
         ToolbarItem(placement: .topBarTrailing) {
             if initialStatus == .rejected {
@@ -389,10 +461,22 @@ struct InboxDraftEditSheet: View {
                         .foregroundStyle(DS.Semantic.errorForeground)
                 }
                 .accessibilityLabel(L10n.Action.delete)
-            } else if payNowTitle == nil, canDiscard || canDeleteForever {
+            } else if payNowTitle == nil, offersRecurringInMenu || canDiscard || canDeleteForever {
                 // Pendiente: lo que destruye va en un menú «⋯» con texto, y arriba queda una sola X, la que cierra
                 // (UX 2.2 · L4-5, variante 2). Antes era una ⓧ roja sin texto que se leía como «cerrar» o «borrar».
+                // «Guardar y hacer recurrente» vive aquí desde el 22-nov-2026 (antes, un enlace bajo «Guardar»).
                 Menu {
+                    if offersRecurringInMenu {
+                        Button {
+                            approvesIntoRecurring = true
+                            approveDraft()
+                        } label: {
+                            Label(L10n.RecurringFromRecord.approveAndMakeRecurring, systemImage: "repeat")
+                        }
+                        .disabled(!isReadyToApprove)
+                        .accessibilityHint(!isReadyToApprove ? L10n.Accessibility.approveCompleteHint : "")
+                        .accessibilityIdentifier("inbox_approve_and_make_recurring_button")
+                    }
                     if canDiscard {
                         Button {
                             rejectDraft()
@@ -412,6 +496,8 @@ struct InboxDraftEditSheet: View {
                 } label: {
                     Image(systemName: "ellipsis")
                 }
+                // «···» en primary, como en Nuevo registro (Jürgen, 20-nov).
+                .tint(Color.primary)
                 .accessibilityLabel(L10n.Common.moreOptions)
                 .accessibilityIdentifier("draft_editor_more")
             }
@@ -422,6 +508,19 @@ struct InboxDraftEditSheet: View {
     /// nada (un gasto de grupo solo se quita desde su grupo; la marca viva de una liquidación y el aviso de importe
     /// cambiado no se borran). Mismas condiciones que `rejectDraft` y `deleteDraft`.
     private var canDiscard: Bool { !draft.sourceType.blocksInboxDismissal }
+
+    /// «Guardar y hacer recurrente» (encargo del 15-nov): aprueba como siempre y sigue en el editor de recurrentes con el
+    /// registro como primer pago. No en lo que ya viene de un recurrente, desde «Pagar ahora» ni con un grupo elegido.
+    private var offersRecurringInMenu: Bool {
+        InboxDraftGroupChipLogic.offersRecurringInMenu(
+            offersRecurring: payNowTitle == nil && RecurringFromRecordLogic.offersApproveAndMakeRecurring(
+                sourceType: draft.sourceType,
+                sourceScheduledPaymentID: draft.sourceScheduledPaymentID,
+                isPending: initialStatus == .pending
+            ),
+            hasChosenGroup: chosenGroup != nil
+        )
+    }
 
     private var canDeleteForever: Bool {
         !draft.sourceType.blocksInboxDismissal && !draft.isLiveSettlementApprovalMark
@@ -434,7 +533,10 @@ struct InboxDraftEditSheet: View {
             title: L10n.Transaction.account,
             // Elegir otra tarjeta conserva la divisa que ya tenía el borrador (entrega 3); la tarjeta de la propia línea
             // vuelve a su principal (card y1z6, `AccountSelectorViewModel.selection`).
-            routingCurrency: selectedAccount?.currencyCode
+            routingCurrency: selectedAccount?.currencyCode,
+            // Solo las cuentas de la moneda junto al monto, y a media altura como en Nuevo registro (Jürgen, 23-nov-2026).
+            currencyScope: displayCurrencyCode,
+            sizing: .mediumFirst
         )
     }
 
@@ -468,60 +570,198 @@ struct InboxDraftEditSheet: View {
 
     // MARK: - Central Content
 
+    /// Como la hoja B1 de Nuevo registro: la descripción, el monto con la cápsula de moneda a su izquierda, la subcategoría
+    /// bajo el monto con «● Categoría · ● Necesidad ▾» y, debajo, de dónde viene el borrador. La fecha baja a la fila de
+    /// abajo, con la cuenta y el «#».
     private var centralContent: some View {
-        VStack(spacing: DS.Spacing.xxl) {
-            // Fecha y descripción, con las piezas y el tamaño de Nuevo registro (registro unificado). La descripción iba
-            // en `headline`, más pequeña.
-            RecordPillButton(icon: "calendar", text: dateChipText) {
-                showDatePicker = true
-            }
-            .accessibilityIdentifier("draft_editor_date_chip")
-
+        VStack(spacing: DS.Spacing.xl) {
+            // «Compartido» arriba de la descripción (Jürgen, 29-nov-2026, opción B): «Yo» o lo elegido.
+            if showsGroupChip { groupChip }
             TextField(L10n.Transaction.description, text: $note)
                 .recordDescriptionStyle()
                 .autocorrectionDisabled(false)
                 .focused($isNoteFieldFocused)
                 .accessibilityIdentifier("draft_editor_note")
 
-            // Amount display
             amountDisplay
+                .padding(.horizontal, DS.Spacing.lg)
 
-            // Categoría y necesidad: el mismo componente y tamaño que Nuevo registro, con la necesidad rellena
-            // (registro unificado). Antes iba solo teñida y se leía más pequeña.
+            subcategoryBlock
+
+            // Source indicator
+            sourceIndicator
+
+            // Aviso del banco (2.3): la cuenta puesta no tenía los 4 dígitos del aviso; se ofrece guardarlos.
+            last4Offer
+        }
+    }
+
+    /// «¿Guardar la terminación ••9523 en BCP Crédito?» con un botón: así el próximo aviso de esa tarjeta elige la cuenta
+    /// solo (paso de los 4 dígitos de `CuentaSolaAlLeer`). Solo en un borrador del correo, con cuenta puesta y sin
+    /// «Número de cuenta» guardado en ella (`AvisoBancoIALogica.digitosParaGuardar`).
+    @ViewBuilder
+    private var last4Offer: some View {
+        if savedLast4 {
+            Text(L10n.AvisoBanco.Digitos.guardado)
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, DS.Spacing.xl)
+                .accessibilityIdentifier("draft_editor_last4_saved")
+        } else if draft.sourceType == .emailAlert, let account = selectedAccount,
+                  let digits = AvisoBancoIALogica.digitosParaGuardar(evidencia: draft.evidence, numeroDeCuenta: account.accountNumber) {
+            VStack(spacing: DS.Spacing.sm) {
+                Text(L10n.AvisoBanco.Digitos.titulo(digits, account.name))
+                    .font(DS.Typography.label)
+                    .multilineTextAlignment(.center)
+                Text(L10n.AvisoBanco.Digitos.detalle)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                Button {
+                    saveLast4(digits, in: account)
+                } label: {
+                    Text(L10n.AvisoBanco.Digitos.guardar)
+                        .font(DS.Typography.label)
+                        .padding(.horizontal, DS.Spacing.lg)
+                        .padding(.vertical, DS.Spacing.xs)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("draft_editor_last4_save")
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("draft_editor_last4_offer")
+        }
+    }
+
+    private func saveLast4(_ digits: String, in account: Account) {
+        let previous = account.accountNumber
+        account.accountNumber = AvisoBancoIALogica.numeroDeCuentaGuardado(digits)
+        do {
+            SaveBreadcrumb.willSave("InboxDraftEditSheet.saveLast4")
+            try modelContext.save()
+            SaveBreadcrumb.didSave("InboxDraftEditSheet.saveLast4")
+            DS.Haptic.success()
+            savedLast4 = true
+        } catch {
+            account.accountNumber = previous
+            #if DEBUG
+            print("InboxDraftEditSheet: Error saving last4: \(error)")
+            #endif
+        }
+    }
+
+    /// La subcategoría rellena de su color y, elegida, su categoría y su necesidad (en un gasto) con puntito (B1).
+    private var subcategoryBlock: some View {
+        VStack(spacing: DS.Spacing.sm) {
+            SelectionChip(
+                icon: "tag",
+                text: selectedSubcategory?.name ?? L10n.Transaction.subcategory,
+                isSelected: selectedSubcategory != nil,
+                color: subcategoryChipColor,
+                isMissing: amount != nil && selectedSubcategory == nil,
+                fillsWhenSelected: true
+            ) {
+                dismissKeyboard()
+                showSubcategorySelector = true
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .accessibilityIdentifier("draft_editor_subcategory_chip")
+
             if let subcategory = selectedSubcategory {
-                RecordCategoryChips(
+                CategoryNeedLine(
                     category: subcategory.safeCategory,
                     need: isExpense ? (selectedNeed ?? subcategory.need) : nil,
                     onNeedTap: { showNeedSelector = true }
                 )
+                .padding(.horizontal, DS.Spacing.xl)
             }
+        }
+    }
 
-            // Source indicator
-            sourceIndicator
+    /// La moneda del borrador es la de su cuenta (o la principal, sin cuenta).
+    private var displayCurrencyCode: String {
+        selectedAccount?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue
+    }
+
+    /// Las cuentas que tiene en cuenta la cápsula de moneda: activas y de la persona, con su tarjeta.
+    private var currencyMenuAccounts: [AmountCurrencyAccount<PersistentIdentifier>] {
+        let nodes = currencyAccounts.map { AccountLineNode($0) }
+        return currencyAccounts.map { account in
+            let members = AccountCardLogic.liveMembers(of: account.shortcutID, nodes: nodes)
+            return AmountCurrencyAccount(
+                id: account.persistentModelID,
+                currencyCode: account.currencyCode.uppercased(),
+                cardMembers: members.count > 1
+                    ? members.compactMap { node in currencyAccounts.first { $0.shortcutID == node.id }?.persistentModelID }
+                    : []
+            )
+        }
+    }
+
+    /// Como en Nuevo registro: todas las monedas con alguna cuenta (Jürgen, 23-nov-2026). Antes solo abría las líneas de
+    /// una tarjeta; con el selector de cuenta filtrado por moneda, el borrador se quedaba sin forma de pasar a otra.
+    private var currencyOptions: [AmountCurrencyOption] {
+        AmountCurrencyMenuLogic.options(accounts: currencyMenuAccounts, current: displayCurrencyCode)
+    }
+
+    /// Elegir una moneda es elegir la cuenta que la tiene: la línea de su tarjeta o la primera cuenta en esa moneda.
+    private func chooseAmountCurrency(_ code: String) {
+        guard let id = AmountCurrencyMenuLogic.target(
+            for: code, selected: selectedAccount?.persistentModelID, accounts: currencyMenuAccounts),
+              let account = currencyAccounts.first(where: { $0.persistentModelID == id }) else { return }
+        DS.Haptic.selection()
+        selectedAccount = account
+    }
+
+    private func loadCardMembers() {
+        do {
+            let all = try modelContext.fetch(FetchDescriptor<Account>())
+            // También sin cuenta elegida: la cápsula ofrece las monedas para elegir una.
+            currencyAccounts = all.filter { !$0.isArchived && !$0.isSystemAccount }
+            guard let account = selectedAccount else {
+                cardMembers = []
+                return
+            }
+            let card = AccountCardLogic.liveMembers(of: account.shortcutID, nodes: all.map { AccountLineNode($0) })
+            cardMembers = card.count > 1
+                ? card.compactMap { node in all.first { $0.shortcutID == node.id } }
+                : []
+        } catch {
+            #if DEBUG
+            print("InboxDraftEditSheet: Error: fetch de cuentas de la tarjeta: \(error)")
+            #endif
+            cardMembers = []
         }
     }
 
     private var amountDisplay: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xxs) {
-            if let symbol = currencySymbol {
-                Text(symbol)
-                    .font(.system(size: amountFontSize * 0.44, weight: .medium, design: .rounded))
-                    .foregroundStyle(amountColor.opacity(0.7))
-                    .contentTransition(.numericText())
-            }
+        // La cápsula centrada en vertical con el monto, como en Nuevo registro (Jürgen, 25-nov-2026).
+        HStack(alignment: .center, spacing: DS.Spacing.sm) {
+            AmountCurrencyCapsule(
+                label: appPreferences.currencyIdentifier(for: displayCurrencyCode),
+                options: currencyOptions,
+                current: displayCurrencyCode.uppercased(),
+                identifierPrefix: "draft_editor",
+                onChoose: chooseAmountCurrency
+            )
 
-            TextField("", text: $amountString, prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
+            TextField("", text: $amountString, selection: $amountSelection,
+                      prompt: Text(verbatim: "0.00").foregroundStyle(.tertiary))
                 .font(.system(size: amountFontSize, weight: .bold, design: .rounded))
                 .foregroundStyle(amountColor)
                 .multilineTextAlignment(.center)
                 .keyboardType(.decimalPad)
                 .focused($isAmountFieldFocused)
                 .fixedSize(horizontal: true, vertical: false)
+                .accessibilityIdentifier("draft_editor_amount")
                 .onChange(of: isAmountFieldFocused) { _, isFocused in
                     if isFocused && (amountString == "0" || amountString == "0.00" || amountString == "0,00") {
                         amountString = ""
                     }
                     if !isFocused {
+                        amountSelection = nil
                         if amountString.isEmpty || AmountInputHelper.parseDecimal(amountString) == 0 {
                             amountString = ""
                         } else {
@@ -531,10 +771,11 @@ struct InboxDraftEditSheet: View {
                     }
                 }
                 .onChange(of: amountString) { _, newValue in
-                    let filtered = filterAmountInput(newValue)
-                    if filtered != newValue {
-                        amountString = filtered
-                    }
+                    // Con la coma de miles el cursor quedaba un espacio atrás: se recoloca con lo mismo detrás.
+                    guard let reformatted = AmountInputHelper.reformatKeepingCaret(newValue, selection: amountSelection)
+                    else { return }
+                    amountString = reformatted.text
+                    if isAmountFieldFocused { amountSelection = reformatted.selection }
                 }
         }
     }
@@ -591,66 +832,119 @@ struct InboxDraftEditSheet: View {
 
     // MARK: - Bottom Chips
 
-    /// Los selectores como en Nuevo registro (registro unificado, opción A): en filas que bajan cuando no caben, en vez
-    /// de una sola fila con desplazamiento lateral donde la etiqueta se salía por la derecha. Con una tarjeta con varias
-    /// divisas, la tarjeta y sus divisas van en una fila (entrega 3, decisión D6: elegir la divisa elige la línea en la que
-    /// se aprueba) y la categoría y las etiquetas en otra. Lo elegido, relleno; lo que falta para aprobar, marcado.
+    /// La fila de abajo de la hoja B1, siempre en una línea: Hoy · Cuenta · #. Si no cabe, encoge la cuenta y trunca su
+    /// nombre. Una tarjeta con varias monedas dice la tarjeta; su línea la elige la cápsula de moneda. Lo que falta para
+    /// aprobar, con el borde de acento. El grupo ya no va aquí: el botón «Compartido» está arriba de la descripción
+    /// (Jürgen, 29-nov-2026, opción B).
     private var bottomChips: some View {
-        RecordSelectorChips(spacing: DS.Spacing.sm) {
-            AccountCardChips(
-                selectedAccount: $selectedAccount,
-                isMissing: amount != nil && selectedAccount == nil,
-                accountIdentifier: "draft_editor_account_chip"
+        bottomChipRow
+            .padding(.horizontal, DS.Spacing.lg)
+        .onChange(of: isExpense) { _, _ in releaseGroupIfItNoLongerFits() }
+        .modifier(sharedSheet)
+    }
+
+    /// La hoja del botón «Compartido», colgada de la fila y no de la pila (el presupuesto del type-checker del CI).
+    private var sharedSheet: CompartidoHojaPresentacion {
+        CompartidoHojaPresentacion(
+            isPresented: $showsSharedSheet,
+            groups: eligibleGroups,
+            selectedGroupID: chosenGroup?.id,
+            onCreateGroup: createGroupAction,
+            onClear: clearSharedTarget,
+            onPick: chooseSharedTarget
+        )
+    }
+
+    /// «Crear grupo» solo con el editor presentado: empujado desde «Esto leí», cerrarlo vuelve a lo leído y la hoja de la
+    /// foto taparía la de crear grupo.
+    private var createGroupAction: (() -> Void)? {
+        guard onBack == nil else { return nil }
+        return { createGroupFromSharedSheet() }
+    }
+
+    private func clearSharedTarget() {
+        chooseGroup(nil)
+    }
+
+    private var showsGroupChip: Bool {
+        InboxDraftGroupChipLogic.showsChip(
+            sourceType: draft.sourceType,
+            isExpense: isExpense,
+            hasEligibleGroups: !eligibleGroups.isEmpty,
+            status: initialStatus,
+            isPayingNow: payNowTitle != nil,
+            hasChosenGroup: chosenGroup != nil
+        )
+    }
+
+    private var bottomChipRow: some View {
+        OneLineChipRow(spacing: DS.Spacing.sm) {
+            RecordDateValueChip(text: dateChipText) {
+                dismissKeyboard()
+                showDatePicker = true
+            }
+            .accessibilityIdentifier("draft_editor_date_chip")
+
+            RecordValueChip(
+                icon: "creditcard",
+                iconColor: selectedAccount.map { Color(hex: $0.colorHex) },
+                text: cardMembers.first?.name ?? selectedAccount?.name ?? L10n.Transaction.account,
+                isSet: selectedAccount != nil,
+                isMissing: amount != nil && selectedAccount == nil
             ) {
                 dismissKeyboard()
                 showAccountSelector = true
             }
+            .accessibilityIdentifier("draft_editor_account_chip")
+            .shrinksInChipRow()
 
-            SelectionChip(
-                icon: "tag",
-                text: selectedSubcategory?.name ?? L10n.Transaction.subcategory,
-                isSelected: selectedSubcategory != nil,
-                color: subcategoryChipColor,
-                isMissing: amount != nil && selectedSubcategory == nil
+            // «#» con su número; un punto si Yala IA creó alguna de sus etiquetas («Nueva»).
+            TagCountChip(
+                tags: selectedTags,
+                marksNew: selectedTags.contains { draft.newlyCreatedTagNames.contains($0.name) }
             ) {
                 dismissKeyboard()
-                showSubcategorySelector = true
+                showTagSelector = true
             }
-            .accessibilityIdentifier("draft_editor_subcategory_chip")
-
-            if selectedTags.isEmpty {
-                SelectionChip(
-                    icon: "number",
-                    text: L10n.Transaction.tags,
-                    isSelected: false,
-                    color: nil
-                ) {
-                    dismissKeyboard()
-                    showTagSelector = true
-                }
-                .accessibilityIdentifier("draft_editor_tags_chip")
-            } else {
-                ForEach(selectedTags, id: \.persistentModelID) { tag in
-                    SelectedTagChip(
-                        tag: tag,
-                        // La etiqueta que acaba de crear Yala IA lleva su marca «Nueva».
-                        badge: draft.newlyCreatedTagNames.contains(tag.name) ? L10n.Inbox.newTag : nil,
-                        onOpen: {
-                            dismissKeyboard()
-                            showTagSelector = true
-                        },
-                        onRemove: {
-                            dsWithAnimation(reduceMotion) {
-                                selectedTags.removeAll { $0.persistentModelID == tag.persistentModelID }
-                            }
-                        }
-                    )
-                }
-            }
+            .accessibilityIdentifier("draft_editor_tags_chip")
         }
-        .padding(.horizontal, DS.Spacing.xl)
-        .animation(reduceMotion ? .easeInOut(duration: DS.Animation.fast) : .spring(response: 0.3, dampingFraction: 0.75),
-                   value: selectedTags.map(\.persistentModelID))
+    }
+
+    /// El botón «Compartido» (Compartido estándar, 29-nov-2026; reemplaza al chip «Grupo» del 22-nov): abre la hoja
+    /// «Grupo | Persona». Lo elegido se ve en el botón y «Guardar» lo convierte, como antes; «No compartir» lo quita.
+    private var groupChip: some View {
+        CompartidoBoton(eleccion: chosenGroup.map { CompartidoEleccion($0) }) {
+            dismissKeyboard()
+            showsSharedSheet = true
+        }
+        .accessibilityIdentifier("draft_editor_group_chip")
+    }
+
+    /// Lo elegido en la hoja. Una persona recién creada no estaba entre los elegibles: se suma para que el botón la vea.
+    private func chooseSharedTarget(_ group: SplitGroup) {
+        if !eligibleGroups.contains(where: { $0.id == group.id }) { eligibleGroups.append(group) }
+        chooseGroup(group.id)
+    }
+
+    /// «Crear grupo» (opción A de Jürgen, 29-nov-2026): lo editado se queda en el borrador, el editor se cierra y
+    /// Compartido abre crear grupo; el borrador sigue en la Bandeja.
+    private func createGroupFromSharedSheet() {
+        if initialStatus == .pending, hasUnsavedChanges() { saveDraft() }
+        AccesoCompartidoCrearGrupo.pedir(navigation: navigation, cerrando: { close() })
+    }
+
+    private func chooseGroup(_ id: UUID?) {
+        DS.Haptic.selection()
+        chosenGroupID = id
+    }
+
+    /// Un ingreso no se comparte: al pasar a ingreso, el grupo elegido se suelta.
+    private func releaseGroupIfItNoLongerFits() {
+        guard chosenGroupID != nil else { return }
+        if !InboxDraftGroupChipLogic.keepsChosenGroup(
+            chosenGroupID, isExpense: isExpense, eligibleGroupIDs: Set(eligibleGroups.map(\.id))) {
+            chosenGroupID = nil
+        }
     }
 
     private var subcategoryChipColor: Color? {
@@ -672,6 +966,12 @@ struct InboxDraftEditSheet: View {
                     .accessibilityIdentifier("inbox_discarded_on")
             }
 
+            // Bandeja sin duplicados (lote 2): el mismo consumo unido de varias fuentes, con «Separar».
+            if initialStatus == .pending, InboxJoinedSourcesSection.sources(of: draft) != nil,
+               let joinedNames = draft.joinedSources?.map(\.name) {
+                InboxJoinedSourcesSection(names: joinedNames, onSeparate: separateJoinedSources)
+            }
+
             // Validation message when not ready
             if let missingText = missingFieldsText {
                 Text(missingText)
@@ -682,7 +982,7 @@ struct InboxDraftEditSheet: View {
             HStack(spacing: DS.Spacing.md) {
                 // Save button (secondary) - "Aprobar luego" - only for pending drafts. Desde un pago planificado no: dejaría
                 // en la Bandeja un borrador de una fecha que la persona venía a pagar ahora (L10-11).
-                if initialStatus == .pending && payNowTitle == nil {
+                if initialStatus == .pending && payNowTitle == nil && onBack == nil {
                     Button {
                         saveDraft()
                         dismiss()
@@ -720,44 +1020,34 @@ struct InboxDraftEditSheet: View {
                     .accessibilityIdentifier("inbox_return_to_pending_button")
                 }
 
-                // Approve button (primary)
+                // «Guardar». Con un grupo elegido en el chip, convierte el borrador en gasto de ese grupo (crea un
+                // SplitExpense en vez de un TransactionItem personal): no exige subcategoría ni cuenta personal (se
+                // eligen en el form de grupo), así que un borrador de Apple Pay sin clasificar también puede ir a un
+                // grupo. «Guardar y hacer recurrente» está en el menú «…» (22-nov-2026).
                 YalaPrimaryButton(
                     L10n.Inbox.approve,
-                    isDisabled: !isReadyToApprove
+                    isDisabled: !canSave
                 ) {
-                    approveDraft()
+                    if let group = chosenGroup {
+                        convertToGroup(group)
+                    } else {
+                        approvesIntoRecurring = false
+                        approveDraft()
+                    }
                 }
-                .accessibilityHint(!isReadyToApprove ? L10n.Accessibility.approveCompleteHint : "")
+                .accessibilityHint(!canSave ? L10n.Accessibility.approveCompleteHint : "")
                 .accessibilityIdentifier("inbox_approve_button")
             }
-
-            // Acción terciaria: redirigir el gasto a un grupo (crea un SplitExpense en vez de una
-            // TransactionItem personal). Independiente de isReadyToApprove — convertir NO exige
-            // subcategoría ni cuenta personal (se definen en el form de grupo), así que un draft
-            // de Apple Pay sin clasificar también puede convertirse. saveDraft() primero para que
-            // el template refleje los edits vivos; si el usuario cancela el form, el draft queda igual.
-            if payNowTitle == nil, DraftConversionEligibilityLogic.canOffer(
-                sourceType: draft.sourceType,
-                isExpense: isExpense,
-                hasAmount: amount != nil,
-                hasEligibleGroups: !eligibleGroups.isEmpty,
-                status: initialStatus
-            ) {
-                Button {
-                    saveDraft()
-                    onConvertToGroupExpense?(draft, eligibleGroups)
-                    dismiss()
-                } label: {
-                    Text(L10n.Inbox.convertToShared)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(theme.accentText)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, DS.Spacing.sm)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("inbox_convert_to_shared_button")
-            }
         }
+    }
+
+    /// El flujo de convertir a compartido de siempre, ya con el grupo elegido: `saveDraft()` primero para que el form de
+    /// grupo se prellene con lo editado; quien presenta la hoja abre el form directo (un solo grupo). Si se cancela el
+    /// form, el borrador queda igual.
+    private func convertToGroup(_ group: SplitGroup) {
+        saveDraft()
+        onConvertToGroupExpense?(draft, [group])
+        close()
     }
 
     // MARK: - Helpers
@@ -778,10 +1068,6 @@ struct InboxDraftEditSheet: View {
         } else {
             return Self.mediumDateFormatter.string(from: transactionDate)
         }
-    }
-
-    private func filterAmountInput(_ input: String) -> String {
-        AmountInputHelper.filterAmountInput(input)
     }
 
     private func dismissKeyboard() {
@@ -849,6 +1135,7 @@ struct InboxDraftEditSheet: View {
         if selectedAccount?.persistentModelID != initialAccount?.persistentModelID { return true }
         if selectedSubcategory?.persistentModelID != initialSubcategory?.persistentModelID { return true }
         if isExpense != initialIsExpense { return true }
+        if chosenGroup != nil { return true }
 
         // Compare tags by ID
         let currentTagIDs = Set(selectedTags.map { $0.persistentModelID })
@@ -913,6 +1200,7 @@ struct InboxDraftEditSheet: View {
         let finalAmount = isExpense ? -abs(amt) : abs(amt)
         if let duplicate = findDuplicateTransaction(amount: finalAmount, date: transactionDate, account: account) {
             duplicateTransaction = duplicate
+            duplicateWarningMessage = InboxDuplicateCheck.warningMessage(naming: duplicate)
             showDuplicateWarning = true
             return
         }
@@ -993,17 +1281,22 @@ struct InboxDraftEditSheet: View {
             merchantService.updateMemory(
                 merchantRaw: note,
                 subcategory: subcategory,
-                wasCorrection: wasCorrection
+                wasCorrection: wasCorrection,
+                source: draft.sourceType
             )
         }
 
         // Update scheduled payment if this draft came from one
         ScheduledPaymentDraftService.handleDraftApproved(draft: draft, context: modelContext)
+        let createsAnOwnRecord = DraftService.approvalCreatesAnOwnRecord(draft)
 
         do {
             try modelContext.save()
             WidgetDataCache.updateCache(context: modelContext)
             SessionState.shared.incrementDataVersion()
+            // Telemetría del usuario nuevo (card 4b7h): el primer gasto o ingreso propio, si no era de prueba. Este
+            // «Aprobar» crea el registro aquí mismo, sin pasar por `DraftService.approveDraft`.
+            if createsAnOwnRecord { NewUserMetrics.created(.firstExpense) }
 
             // Prepare success view data
             approvedTransaction = transaction
@@ -1021,10 +1314,20 @@ struct InboxDraftEditSheet: View {
             )
             DS.Haptic.success()
 
-            // Desde un pago planificado se vuelve a su detalle: ni pantalla de éxito ni «Aprobar siguiente» (L10-11).
-            if payNowTitle != nil {
+            // «Aprobar y hacer recurrente»: sin pantalla de éxito; la hoja pasa al editor de recurrentes. La Bandeja
+            // ya sabe que se aprobó (al cerrarse, se cierra si no quedan pendientes, como tras «Listo»).
+            if approvesIntoRecurring {
+                approvesIntoRecurring = false
                 onApproved?()
-                dismiss()
+                recurringRecord = transaction
+                return
+            }
+
+            // Desde un pago planificado se vuelve a su detalle: ni pantalla de éxito ni «Aprobar siguiente» (L10-11). Empujado
+            // desde «Esto leí», tampoco: la tarjeta ya dice «Guardado en …» y la hoja se cierra sola como al guardar ahí.
+            if payNowTitle != nil || onBack != nil {
+                onApproved?()
+                close()
                 return
             }
             // Show success view with animation
@@ -1038,32 +1341,37 @@ struct InboxDraftEditSheet: View {
         }
     }
 
-    /// Checks if a similar transaction already exists (same date, amount, account)
+    /// Busca un registro ya guardado que parezca el mismo pago. El criterio es el de toda la Bandeja
+    /// (`InboxDuplicateCheck`); aquí una lectura fallida deja guardar, como siempre: la persona está mirando el borrador.
     private func findDuplicateTransaction(amount: Double, date: Date, account: Account) -> TransactionItem? {
-        let calendar = Calendar.current
-        let startOfDay = calendar.startOfDay(for: date)
-        let endOfDay = calendar.date(byAdding: .day, value: 1, to: startOfDay) ?? date
-
-        let descriptor = FetchDescriptor<TransactionItem>(
-            predicate: #Predicate<TransactionItem> { transaction in
-                transaction.date >= startOfDay &&
-                transaction.date < endOfDay &&
-                transaction.amount == amount
-            }
-        )
-
-        let transactions: [TransactionItem]
         do {
-            transactions = try modelContext.fetch(descriptor)
+            return try InboxDuplicateCheck.findDuplicate(
+                amount: amount, date: date, account: account, fromSource: draft.sourceType, in: modelContext
+            )
         } catch {
             #if DEBUG
             print("InboxDraftEditSheet: Error checking duplicates: \(error)")
             #endif
             return nil
         }
+    }
 
-        // Check if any matches the account
-        return transactions.first { $0.account?.persistentModelID == account.persistentModelID }
+    /// «Separar» (Bandeja sin duplicados, lote 2): cada fuente unida vuelve como pendiente aparte y este borrador recupera
+    /// sus valores (`InboxArrivalJoin.separate`), y quedan marcados como distintos entre sí. Cierra la hoja: lo que
+    /// enseña salió del borrador antes de separar. Si sostenía un pago planificado (lote 4, `plannedID`, leído antes: el
+    /// borrador puede irse al separar), lo separado tampoco vuelve como «¿Es tu pago X?».
+    private func separateJoinedSources() {
+        let plannedID = draft.sourceScheduledPaymentID.flatMap(UUID.init(uuidString:))
+        guard let separated = InboxArrivalJoin.separate(draft, context: modelContext) else {
+            DS.Haptic.error()
+            return
+        }
+        // Lo que la persona acaba de separar no vuelve a la lista como «¿Es el mismo gasto?» (lote 3, Paso 0 D4).
+        InboxSameExpenseDistinct.markDistinct([draft] + separated)
+        if let plannedID { InboxPlannedDistinct.markDistinct(separated, paymentID: plannedID) }
+        DS.Haptic.success()
+        sessionState.incrementDataVersion()
+        dismiss()
     }
 
     private func rejectDraft() {
@@ -1083,7 +1391,7 @@ struct InboxDraftEditSheet: View {
             try draftService.rejectDraft(draft)
             // Descartar desde el editor, una vez hecho (card C4; mapa de `DS.Haptic`).
             DS.Haptic.warning()
-            dismiss()
+            close()
             showDiscardedNotice()
         } catch {
             #if DEBUG
@@ -1130,7 +1438,7 @@ struct InboxDraftEditSheet: View {
         draftService.setContext(modelContext)
         do {
             try draftService.returnToPending(draft)
-            dismiss()
+            close()
         } catch {
             #if DEBUG
             print("InboxDraftEditSheet: Error returning draft to pending: \(error)")
@@ -1138,12 +1446,31 @@ struct InboxDraftEditSheet: View {
         }
     }
 
+    /// Cerrar el editor: empujado desde «Esto leí», volver a lo leído; presentado, cerrar su hoja.
+    private func close() {
+        if let onBack {
+            onBack()
+        } else {
+            dismiss()
+        }
+    }
+
+    /// ‹ de «Ver todo»: lo editado se queda en el borrador (como los chips de la tarjeta, que guardan al momento) y se
+    /// vuelve a lo leído.
+    private func goBack() {
+        dismissKeyboard()
+        if initialStatus == .pending, hasUnsavedChanges() {
+            saveDraft()
+        }
+        close()
+    }
+
     private func deleteDraftPermanently() {
         draftService.setContext(modelContext)
         do {
             try draftService.deleteDraft(draft)
             DS.Haptic.warning()
-            dismiss()
+            close()
         } catch {
             #if DEBUG
             print("InboxDraftEditSheet: Error deleting draft: \(error)")
@@ -1155,4 +1482,5 @@ struct InboxDraftEditSheet: View {
 #Preview {
     InboxDraftEditSheet(draft: InboxDraft())
         .modelContainer(for: [InboxDraft.self, Account.self, Category.self, Tag.self], inMemory: true)
+        .environment(SceneNavigation())
 }

@@ -16,6 +16,8 @@ struct PanelView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
+    /// La página que se ve: la guía de «días después» no arranca con el Panel oculto.
+    @Environment(\.isRootPageShown) private var isRootPageShown
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @Environment(SessionState.self) private var sessionState
@@ -59,9 +61,6 @@ struct PanelView: View {
 
     @Environment(AppPreferences.self) private var appPreferences
 
-    /// Coach mark: Pro tour (Phase 2)
-    @State private var showProFabTour = false
-    @State private var proFabTourIndex = 0
     @State private var showTodayFXCoachMark = false
     @State private var todayFXCoachMarkIndex = 0
 
@@ -101,8 +100,7 @@ struct PanelView: View {
     }
 
     /// Gate del coach mark "Today FX": primera vez en multi-currency con la
-    /// métrica balance cubriendo hoy. Bloqueado mientras el Pro Tour esté
-    /// activo para evitar overlays simultáneos. Vive en PanelView para que
+    /// métrica balance cubriendo hoy. Vive en PanelView para que
     /// el spotlight no se clipe al frame del card de Tendencias.
     private var shouldShowTodayFXCoachMark: Bool {
         guard !UITestHooks.isActive else { return false }
@@ -110,36 +108,169 @@ struct PanelView: View {
         guard viewModel.trendLiveAnchor != nil else { return false }
         guard (viewModel.trendLiveAnchorBreakdown?.count ?? 0) > 1 else { return false }
         guard !appPreferences.hasSeenTodayFXCoachMark else { return false }
-        let proTourActive = ProTourManager.shared.triggered
-            && !ProTourManager.shared.hasCompleted
-        return !proTourActive
+        // Panel progresivo: ningún coach mark con Primeros pasos a medias (acuerdo del 19-nov-2026).
+        guard panelGate.allowsCoachMarks else { return false }
+        return true
     }
 
     // MARK: - Setup Checklist Navigation
 
+    /// Primeros pasos se ve en el Panel. Bajo `-uitest` se calla, salvo `-uitest-show-setup-deck` (su XCUITest).
+    private var showsSetupDeck: Bool {
+        (!UITestHooks.isActive || UITestHooks.showsSetupDeck) && SetupChecklistManager.shared.showsDeck
+    }
+
+    /// La llegada tranquila (Y23-05): el mazo es la única acción del Panel.
+    private var isQuietArrival: Bool {
+        showsSetupDeck && SetupChecklistManager.shared.isQuietArrival
+    }
+
+    /// Lo que el Panel deja ver con Primeros pasos a medias (Panel progresivo, acuerdo de Jürgen del 19-nov-2026).
+    private var panelGate: PrimerosPasosPanelGate {
+        SetupChecklistManager.shared.panelGate()
+    }
+
+    /// Mientras se está en el paso 1 (sin cuenta), el mazo va centrado con «Hola, <nombre>» encima (opción B de Jürgen,
+    /// 25-nov-2026). Al crear la cuenta el saludo se va y el mazo sube, con la animación del contenido del Panel.
+    private var centersSetupDeck: Bool {
+        PrimerosPasosGreetingLogic.centersDeck(
+            showsDeck: showsSetupDeck,
+            isAllComplete: SetupChecklistManager.shared.isAllComplete,
+            accountStepResolved: panelGate.showsAccounts)
+    }
+
+    /// Lo que baja el bloque del saludo y el mazo para quedar en el centro de lo visible.
+    private var setupDeckCenteringOffset: CGFloat {
+        guard centersSetupDeck else { return 0 }
+        return PrimerosPasosGreetingLogic.centeringOffset(
+            visibleHeight: panelVisibleHeight,
+            blockHeight: setupDeckBlockFrame.height,
+            naturalTop: setupDeckBlockFrame.minY - setupDeckAppliedOffset + DS.Spacing.lg)
+    }
+
+    /// El saludo: el nombre que Yala sabe (el de Ajustes, que llena la bienvenida con Apple o Google), o solo «Hola».
+    private var setupDeckGreeting: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(L10n.PrimerosPasos23.Greeting.title(name: PrimerosPasosGreetingLogic.greetingName(
+                stored: appPreferences.userName,
+                placeholders: ["Usuario", L10n.Profile.defaultName])))
+                .font(DS.Typography.welcomeHeadline.weight(.bold))
+                .foregroundStyle(.thPrimaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("setup_deck_greeting_title")
+            Text(L10n.PrimerosPasos23.Greeting.subtitle)
+                .font(DS.Typography.body)
+                .foregroundStyle(.thSecondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("setup_deck_greeting_subtitle")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Con texto de accesibilidad el saludo se comía media pantalla y empujaba el mazo hacia abajo (barrido QA antes
+        // de la build 11): crece hasta el mayor tamaño normal y ahí se queda. Sus fuentes son estilos de texto, así que
+        // el tope las alcanza; a tamaño normal no cambia nada.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("setup_deck_greeting")
+    }
+
+    /// El mazo, también con «Solo gastos» (Jürgen, 19-nov-2026): los mismos siete pasos. Hasta entonces «Solo gastos»
+    /// llegaba con un botón suelto «Anotar el primer gasto» en vez del mazo, y Primeros pasos no salía.
+    private var setupDeckSlot: some View {
+        SetupChecklistCard(
+            manager: SetupChecklistManager.shared,
+            onStepTapped: { step in handleSetupStep(step) }
+        )
+        // Telemetría del usuario nuevo (card 4b7h): vio Primeros pasos.
+        .onAppear { MetricsService.used(.primerosPasosVe) }
+    }
+
+    /// Lo que cuenta para dar pasos por hechos; si cambia, se vuelve a mirar.
+    private var setupDetectionKey: [Int] {
+        [viewModel.accounts.count, viewModel.transactions.count, viewModel.budgets.count,
+         viewModel.scheduledPayments.count]
+    }
+
+    /// Da por hechos los pasos que los datos ya cumplen.
+    private func detectSetupSteps() {
+        SetupChecklistManager.shared.autoDetect(
+            accountCount: viewModel.accounts.count(where: \.isBillableUserAccount),
+            // Sin el «Saldo inicial» ni los ajustes: no los apuntó la persona (`countsAsUserRecord`).
+            transactionCount: viewModel.transactions.count(where: {
+                SetupChecklistManager.countsAsUserRecord(balanceAdjustmentType: $0.balanceAdjustmentType)
+            }),
+            budgetCount: viewModel.budgets.count,
+            scheduledCount: viewModel.scheduledPayments.count,
+            groupCount: setupGroupCount()
+        )
+    }
+
+    /// Grupos en los que está la persona, para dar por hecho el paso 5.
+    private func setupGroupCount() -> Int {
+        do {
+            return try modelContext.fetchCount(FetchDescriptor<SplitGroup>(predicate: #Predicate { !$0.isHiddenForAll }))
+        } catch {
+            #if DEBUG
+            print("PanelView: Error contando grupos para Primeros pasos: \(error)")
+            #endif
+            return 0
+        }
+    }
+
+    /// Paso 5 (Y23-13): si ya vio el onboarding de Grupos, el paso se da por hecho y un aviso lo dice; si no, su
+    /// onboarding como página del tutorial.
+    private func startGroupsStep() {
+        switch GroupsTutorialLogic.entry(hasShownGroupsOnboarding: appPreferences.hasShownGroupsOnboarding) {
+        case .alreadySeen:
+            SetupChecklistManager.shared.markCompleted(.groups)
+            SavedRecordNotice.showInfo(message: L10n.PrimerosPasos23.Groups.alreadySeen)
+        case .showTutorial:
+            sheets.showGroupsTutorial = true
+        }
+    }
+
+    /// Paso 6 (Y23-14): abre «Más» solo y la guía enseña ahí dónde viven las gráficas, con «Entendido» (pulido del
+    /// 2026-11-20; antes pedía tocar la pestaña y llevaba «Omitir»). Terminada, el paso queda hecho y el mazo pasa al 7.
+    /// Irse a otra pestaña la cierra sin tocar el mazo. Sin «Más» en la barra (iPad a pantalla completa), las gráficas
+    /// están en su propia pestaña: se abren y el paso queda hecho.
+    /// Al terminarla vuelve al Panel, con el mazo ya en el paso 7 (observación del iPhone 14, 25-nov-2026: «mira dónde me
+    /// dejó, tirado» en Más).
+    private func startChartsStepGuide() {
+        let markDone = { SetupChecklistManager.shared.markCompleted(.whereMoneyGoes) }
+        guard sizeClass != .regular else {
+            navigation.navigateToDetail(.insights)
+            markDone()
+            return
+        }
+        let navigation = self.navigation
+        let finishAndReturn = {
+            markDone()
+            navigation.selectMainTab(.panel)
+        }
+        guard PlaceGuideCenter.shared.start(.chartsStep, onFinish: finishAndReturn,
+                                            onSkip: { SetupChecklistManager.shared.markSkipped(.whereMoneyGoes) })
+        else { return }
+        navigation.selectMainTab(.more)
+    }
+
+    /// Lo que abre cada paso del mazo (Y23-05): los pasos 1 a 5 y el 7, su flujo guiado (Y23-07 a Y23-13 y Y23-16); el 6,
+    /// la guía de Más (Y23-14).
     private func handleSetupStep(_ step: SetupStepID) {
         switch step {
+        case .firstAccount:
+            sheets.showFirstAccountFlow = true
         case .firstExpense:
-            sheets.showNewTransaction = true
+            sheets.showRecordTutorial = true
         case .firstBudget:
-            RouterEntryGate.shared.submit(.navigate(.budgets))
-            RouterEntryGate.shared.submit(.autoOpenBudgetEditor)
+            sheets.showFirstBudgetFlow = true
         case .scheduledPayment:
-            RouterEntryGate.shared.submit(.navigate(.scheduledPayments))
-            RouterEntryGate.shared.submit(.autoOpenScheduledEditor)
-        case .exploreSettings:
-            sheets.isPresentingSettings = true
-            SetupChecklistManager.shared.markCompleted(.exploreSettings)
-        case .discoverFeatures:
-            let checklist = SetupChecklistManager.shared
-            // Si este paso termina «Primeros pasos», lo que sale es la oferta de prueba que pide el cierre de la
-            // lista (UX 2.2 · L1-12, `TrialOfferMomentLogic`): abrir además el paywall general serían dos muros
-            // seguidos.
-            if !FeatureGateService.shared.isProUser && !checklist.wouldCompleteAll(by: .discoverFeatures) {
-                sheets.subscriptionBannerSource = "setupChecklist"
-                sheets.showSubscriptionFromBanner = true
-            }
-            checklist.markCompleted(.discoverFeatures)
+            sheets.showFirstScheduledPaymentFlow = true
+        case .groups:
+            startGroupsStep()
+        case .whereMoneyGoes:
+            startChartsStepGuide()
+        case .homeScreen:
+            sheets.showHomeScreenTutorial = true
         case .tryVoiceInput:
             FeatureGateService.shared.enableSetupTrial(for: .voiceInput)
             sheets.isVoiceSetupTrial = true
@@ -265,6 +396,8 @@ struct PanelView: View {
         }
         .accessibilityLabel(L10n.Accessibility.sectionsConfig)
         .accessibilityIdentifier("panel_sections_config")
+        // «Arma tu Panel» (Y23-15) apunta aquí: la barra es de UIKit y no lleva anclas de la página.
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { PlaceGuideFrames.shared.configureButton = $0 }
     }
 
     private var inboxToolbarButton: some View {
@@ -294,6 +427,8 @@ struct PanelView: View {
         }
         .accessibilityLabel(L10n.Accessibility.inbox)
         .accessibilityIdentifier("panel_inbox_button")
+        // «Lo que Yala anota solo» (Y23-10) apunta aquí: la barra es de UIKit y no lleva anclas de la página.
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { PlaceGuideFrames.shared.inboxButton = $0 }
     }
 
 
@@ -305,7 +440,10 @@ struct PanelView: View {
                 .cloudAttestVerdictWatcher($attestVerdictIsTerminal)
                 // Card pz4v: mantiene al día el aviso de «inicia sesión» (los momentos, en el propio modifier).
                 .cloudSignInNoticeWatcher($syncSignInNotice)
-                .yalaSkeleton(!viewModel.isReady)
+                // Con datos en la última carga, la forma de un Panel con filas; si no, el esqueleto de siempre
+                // (`PanelSkeletonMemory`: el Panel vacío enseñaba «Crea tu primera cuenta» a quien ya tiene datos).
+                .panelLoadingSkeleton(!viewModel.isReady || PanelSkeletonMemory.holdsForUITest,
+                                      showsDataShape: skeletonShowsDataShape)
                 // Title aparece solo tras scrollear (ver `showInlineTitle`),
                 // evitando duplicación con el saludo del hero al inicio.
                 .navigationTitle(showInlineTitle ? L10n.Panel.title(appPreferences.userName) : "")
@@ -335,28 +473,6 @@ struct PanelView: View {
                 }
         }
         .coachMarkOverlay(
-            steps: ProTourSteps.panelSteps(includesAssistant: appPreferences.chatFABVisible),
-            isPresented: $showProFabTour,
-            currentIndex: $proFabTourIndex,
-            // «Omitir guía» salta el tour Pro ENTERO, no solo esta fase: antes avanzaba a la siguiente y el tour
-            // volvía a salir en el Panel o en Estadísticas (auditoría UX 2.2 · lote 5 · B7).
-            onSkip: { ProTourManager.shared.skipTour() },
-            onComplete: {
-                ProTourManager.shared.advancePhase()
-            }
-        )
-        .task(id: ProTourManager.shared.currentPhase) {
-            // `-uitest-pro-tour-panel` saca esta fase en el simulador para grabarla (card v84b).
-            let forcedForUITest = UITestHooks.showsProTourPanel
-            guard !UITestHooks.isActive || forcedForUITest else { return }
-            guard !ProTourManager.shared.hasCompleted,
-                  ProTourManager.shared.currentPhase == .panel || forcedForUITest else { return }
-            do { try await Task.sleep(for: .seconds(0.8)) } catch { return }
-            guard ProTourManager.shared.currentPhase == .panel || forcedForUITest,
-                  !showProFabTour else { return }
-            showProFabTour = true
-        }
-        .coachMarkOverlay(
             steps: ProTourSteps.todayFXSteps,
             isPresented: $showTodayFXCoachMark,
             currentIndex: $todayFXCoachMarkIndex,
@@ -370,6 +486,12 @@ struct PanelView: View {
             showTodayFXCoachMark = true
         }
         .appliesPendingRemoteChanges(sessionState)
+        // Guías «dónde vive cada cosa» y «días después» (Y23-15).
+        .placeGuidePanelHost(isPageShown: isRootPageShown)
+        // Paso 5 (Y23-13): «Tus grupos, a un toque» al volver de crear o unirse a un grupo.
+        .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+        // Panel progresivo: lo que el mazo abre o cierra cambia las secciones que se pintan, y los consejos de TipKit.
+        .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
         .onAppear {
             LoadTimeMarks.begin(.panel)
             // Inject AppPreferences BEFORE setContext so the first performCalculation
@@ -384,11 +506,14 @@ struct PanelView: View {
             )
             // Seed BEFORE the first calculation so hidden sections don't do
             // work on app launch.
-            viewModel.hiddenSections = Self.parseHiddenSections(appPreferences.resolvedSectionsHidden)
+            viewModel.hiddenSections = panelGate.hiddenSections(
+                Self.parseHiddenSections(appPreferences.resolvedSectionsHidden))
             Task { TransferMigrationService.migratePositiveTransfersIfNeeded(in: modelContext) }
             viewModel.syncFromSessionState(sessionState)
             reconcileAccountsSortOrder()
-            viewModel.reloadAndRecalculate()
+            // Solo si algo cambió desde la última carga: con el Panel oculto sus observadores ya recalcularon
+            // (card `tablero-volver-al-panel-lo-recarga-y-recalcula-e-zpgm`, `PanelReloadFreshness`).
+            viewModel.reloadOnAppearIfStale()
             refreshCloudAdoptMarker()
         }
         .onChange(of: sessionState.dataVersion) { _, _ in refreshCloudAdoptMarker() }
@@ -400,10 +525,18 @@ struct PanelView: View {
             case .background, .inactive:
                 viewModel.setBackground(true)
             case .active:
-                guard UIApplication.shared.applicationState == .active else { return }
-                viewModel.setBackground(false)
-                viewModel.reloadAndRecalculate()
-                refreshCloudAdoptMarker()
+                // Volver no recalcula lo que no cambió (lote 1 de eficiencia, `VueltaAPrimerPlano`): con el Panel a la
+                // vista, su firma decide (`reloadOnAppearIfStale`); oculto, no calcula y su `onAppear` lo hará al volver
+                // a él. Recargar siempre costaba 7-16 s de hilo principal por vuelta con 16 k movimientos.
+                VueltaAPrimerPlano.alVolver(
+                    "panel",
+                    paginaVisible: isRootPageShown,
+                    soltarFreno: { viewModel.setBackground(false) },
+                    comprobar: {
+                        viewModel.reloadOnAppearIfStale()
+                        refreshCloudAdoptMarker()
+                    }
+                )
             @unknown default:
                 break
             }
@@ -412,12 +545,9 @@ struct PanelView: View {
             viewModel.updateDefaultCurrencyCode(newValue.rawValue)
             viewModel.recalculateData()
         }
-        .onChange(of: appPreferences.includeGroupsInPanelTotal) { _, _ in
-            // El toggle vive en un sheet del tab Grupos, desacoplado del Panel.
-            // Recalcular al volver para reflejar inclusión/exclusión de grupos
-            // en el saldo total agregado.
-            viewModel.recalculateData()
-        }
+        // Las dos preferencias de «Tu dinero hoy» (el interruptor de Grupos y lo que la persona cambió por cuenta): el
+        // saldo y la cobertura de la nota las leen al calcular, y el Panel no las ve en su firma de recarga.
+        .modifier(PanelMoneyScopeObserver(appPreferences: appPreferences) { viewModel.recalculateData() })
         .onChange(of: appPreferences.includeGroupTransactionsInStats) { _, _ in
             // Mismo sheet del tab Grupos: el Financial Score (calculateHealthWidget)
             // incluye/excluye TX bridgeadas según esta preferencia. Recalcular
@@ -432,7 +562,7 @@ struct PanelView: View {
         // nada (el `didSet` corta al comparar `[]` con `[]`) y se quedaría viendo el
         // curado hasta reiniciar la app.
         .onChange(of: appPreferences.resolvedSectionsHidden) { oldValue, newValue in
-            let next = Self.parseHiddenSections(newValue)
+            let next = panelGate.hiddenSections(Self.parseHiddenSections(newValue))
             guard viewModel.hiddenSections != next else { return }
             let previous = viewModel.hiddenSections
             viewModel.hiddenSections = next
@@ -472,7 +602,7 @@ struct PanelView: View {
 
     /// Drops unknown raw values so a legacy/future preference string doesn't
     /// pollute the typed set.
-    private static func parseHiddenSections(_ raw: [String]) -> Set<PanelSectionKind> {
+    static func parseHiddenSections(_ raw: [String]) -> Set<PanelSectionKind> {
         Set(raw.compactMap(PanelSectionKind.init(rawValue:)))
     }
 
@@ -506,13 +636,24 @@ struct PanelView: View {
 
     /// Card vbf9: relee si el marcador de migración de otro dispositivo está en el iCloud de este.
     private func refreshCloudAdoptMarker() {
-        let present = CloudMigrationController.shared?.markerDecision() == .secondaryDeviceCloudLogin
+        // Desde el 2026-11-16, el marcador tiene que ser de la cuenta del faro: uno viejo de otra cuenta afirmaba datos que
+        // esa cuenta no tenía (`CloudMigrationController.adoptOfferMarkerPresent`).
+        let present = CloudMigrationController.shared?.adoptOfferMarkerPresent() ?? false
         if present != cloudAdoptMarkerPresent { cloudAdoptMarkerPresent = present }
     }
 
     // MARK: - Avisos (UX 2.2 · L3-8)
 
     /// Cada aviso con la MISMA condición con la que se pintaba suelto.
+    /// La tarjeta «¡Primeros pasos completos!» está a la vista con la oferta del mes gratis dentro.
+    private var finalCardCarriesOffer: Bool {
+        let manager = SetupChecklistManager.shared
+        return showsSetupDeck && manager.shouldShow && manager.isAllComplete
+            && SetupCompleteTrialOfferLogic.showsOfferInCard(
+                announcesFreeMonth: SetupCompleteTrialOfferLogic.announcesFreeMonthNow,
+                declined: manager.isCompletedOfferDeclined)
+    }
+
     private var noticeFlags: PanelNoticeQueueLogic.Flags {
         var flags = PanelNoticeQueueLogic.Flags()
         flags.cloudAdoptOffer = CloudAdoptOfferLogic.shows(
@@ -528,16 +669,18 @@ struct PanelView: View {
             hasPrivateSession: SessionState.shared.hasPrivateSession,
             dismissedThisSession: cloudAdoptOfferDismissed)
         flags.panelGuide = !UITestHooks.isActive && !panelGuideDismissed
-        flags.setupChecklist = !UITestHooks.isActive && SetupChecklistManager.shared.shouldShow
         flags.updateAvailable = AppUpdateService.shared.shouldShowBanner && AppUpdateService.shared.latestVersion != nil
         // La prueba, solo sus últimos 5 días (UX 2.2 · L17-7); antes, los 30.
         flags.proOffer = ProPlanStatusLogic.showsTrialBanner(
             isInTrial: StoreKitManager.shared.isInTrial,
             daysRemaining: StoreKitManager.shared.trialDaysRemaining)
             || (!FeatureGateService.shared.isProUser && showPeriodicBanner)
+        // Opción C de Jürgen (25-nov-2026): mientras la tarjeta final lleva el mes gratis, la de Pro no lo repite.
+        if finalCardCarriesOffer { flags.proOffer = false }
         flags.nudge = !UITestHooks.isActive && NudgeService.shared.currentNudge != nil && showNudgeBanner
         flags.siriTip = !UITestHooks.isActive && appPreferences.showSiriTip && viewModel.transactions.count >= 5
-        return flags
+        // Panel progresivo: con Primeros pasos a medias solo siguen los avisos sobre los datos y la versión nueva.
+        return panelGate.filtering(flags)
     }
 
     /// El flotante sin cuenta o sin categorías lleva a la misma salida que la fila del hero (card 7jfp).
@@ -578,11 +721,6 @@ struct PanelView: View {
                 })
         case .panelGuide:
             ContextualGuideBanner.panel()
-        case .setupChecklist:
-            SetupChecklistCard(
-                manager: SetupChecklistManager.shared,
-                onStepTapped: { step in handleSetupStep(step) }
-            )
         case .updateAvailable:
             if let updateVersion = AppUpdateService.shared.latestVersion {
                 UpdateAvailableBanner(
@@ -647,6 +785,14 @@ struct PanelView: View {
     /// El pliegue del iPhone Duo abierto en horizontal, medido sobre la cabecera: la banda pone una columna a cada lado.
     @State private var headerFold: ClosedRange<CGFloat>?
 
+    /// El centrado del mazo del paso 1: el alto visible, el bloque del saludo y el mazo, y lo que ya se bajó.
+    @State private var panelVisibleHeight: CGFloat = 0
+    /// Leída una vez al montar el Panel: lo que dejó la última carga (`PanelSkeletonMemory`).
+    @State private var skeletonShowsDataShape = PanelSkeletonMemory.read()
+    @State private var setupDeckBlockFrame: CGRect = .zero
+    @State private var setupDeckAppliedOffset: CGFloat = 0
+    private static let panelContentSpace = "panelContent"
+
     private var headerLayout: AnyLayout {
         DS.Adaptive.isWideScreen(sizeClass)
             ? AnyLayout(HeaderBandLayout(spacing: DS.Spacing.lg, fold: headerFold))
@@ -690,13 +836,17 @@ struct PanelView: View {
                         // Gated on `heroWidget.data != nil` inside the section
                         // itself so the skeleton doesn't flash an empty card
                         // before the first `performCalculation()` lands.
+                        // Panel progresivo: al entrar, solo los Primeros pasos; el saldo llega con la cuenta (decisión 137).
+                        if panelGate.showsBalanceHero {
                         PanelHeroSection(
                             viewModel: viewModel,
                             sessionState: sessionState,
                             showCustomPeriodPicker: $sheets.showCustomPeriodPicker
                         )
                         .headerBandColumn(.leading)
+                        }
 
+                        if !isQuietArrival {
                         PanelQuickActionsRow(
                             canCreateRecords: viewModel.canUseVoiceInput,
                             hasAccounts: viewModel.accounts.contains { !$0.isArchived },
@@ -713,9 +863,28 @@ struct PanelView: View {
                             onChatTap: { startChat() }
                         )
                         .headerBandColumn(.leading)
-                        // El tour Pro señala esta fila (UX 2.2 · L5-12): si el Panel no está arriba, sube hasta ella.
-                        .onChange(of: showProFabTour) { _, showing in
-                            if showing { scrollToProTourRow(scrollProxy) }
+                        }
+
+                        // Primeros pasos (Y23-05): el mazo, debajo de las acciones; en la llegada, la única acción.
+                        if showsSetupDeck {
+                            VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                                if centersSetupDeck {
+                                    setupDeckGreeting
+                                        .transition(.opacity)
+                                }
+                                setupDeckSlot
+                            }
+                            .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.panelContentSpace)) } action: {
+                                setupDeckBlockFrame = $0
+                            }
+                            .padding(.top, setupDeckCenteringOffset)
+                            .onChange(of: setupDeckCenteringOffset, initial: true) { _, offset in
+                                setupDeckAppliedOffset = offset
+                            }
+                            // Lo que la persona crea con el Panel delante (la cuenta del paso 1, en su hoja) avanza
+                            // el mazo sin esperar a volver a entrar.
+                            .onChange(of: setupDetectionKey) { _, _ in detectSetupSteps() }
+                            .headerBandColumn(.leading)
                         }
 
                         // Movimientos sin cuenta: el primero de los avisos tras la cabecera. No ofrece nada: dice que hay
@@ -737,7 +906,10 @@ struct PanelView: View {
                         // DENTRO de la card, no aquí: con el `if` fuera, cruzar el umbral mientras
                         // el usuario lee el detalle destruía la hoja abierta, y leer la propiedad
                         // aquí invalidaba este body entero en cada gasto.
-                        FXPnLCard(viewModel: viewModel)
+                        // Panel progresivo: es contenido del Panel, como un widget; espera a que termine Primeros pasos.
+                        if panelGate.showsExchangeResultCard {
+                            FXPnLCard(viewModel: viewModel)
+                        }
 
                         // «Tus finanzas» (cuentas + salud). En compacta va aquí, tras los avisos, como siempre; en
                         // ancha, `HeaderBandLayout` la sube a la columna derecha de la cabecera.
@@ -750,6 +922,7 @@ struct PanelView: View {
                                 healthVisible: panorama.health,
                                 accountFormSheet: $sheets.accountFormSheet,
                                 accountDetail: $sheets.accountDetail,
+                                cardDesignEditor: $sheets.cardDesignEditor,
                                 showUpgradeForAccounts: $sheets.showUpgradeForAccounts
                             )
                             .headerBandColumn(.trailing)
@@ -762,11 +935,16 @@ struct PanelView: View {
                             viewModel: viewModel,
                             sessionState: sessionState,
                             defaultCurrencyCodeRaw: appPreferences.defaultCurrencyCode.rawValue,
-                            showVariations: appPreferences.showVariations,
+                            // Días 1 y 2 de «Este mes»: como con la preferencia apagada, sin «vs S/ X» en las tarjetas
+                            // (decisión 10 de 2.3). Los chips sueltos los apaga `hidesPeriodVariations`.
+                            showVariations: appPreferences.showVariations && !PanelEarlyMonthLogic.hidesVariations(
+                                period: sessionState.selectedPeriod, now: .now, calendar: .current
+                            ),
                             sectionPrefsPresentation: $sheets.sectionPrefsPresentation,
                             showBudgetFavoritesSettings: $sheets.showBudgetFavoritesSettings,
                             showCustomPeriodPicker: $sheets.showCustomPeriodPicker,
-                            onOpenFilters: { sheets.showFilters = true }
+                            onOpenFilters: { sheets.showFilters = true },
+                            showsFilterBar: panelGate.showsFilterBar
                         )
                         // Tocar un segmento de una tarta o un top pregunta «Ver solo / Ocultar» (propuesta A, 2026-10-25),
                         // como en Distribución: el mismo gesto no escribe distinto según la pantalla.
@@ -774,6 +952,10 @@ struct PanelView: View {
                         .padding(.top, panoramaVisible ? DS.Spacing.xxl - DS.Spacing.lg : 0)
                     }
                     .readsVerticalFold($headerFold)
+                    .coordinateSpace(.named(Self.panelContentSpace))
+                    // Al crear la cuenta del paso 1, el saludo se funde y el mazo sube a su sitio (opción B de Jürgen,
+                    // 25-nov-2026). En el contenedor común: el saldo y «Tus finanzas» entran con él.
+                    .animation(reduceMotion ? nil : DS.Animation.appear, value: centersSetupDeck)
                     // Cerrar un aviso (la oferta de la nube, el de grupos, la guía, la actualización…) lo funde y sube
                     // lo de debajo. Implícita y no `withAnimation`: `ContentView` apaga la animación de toda
                     // transacción que cruza las pestañas (card 8atf; regla de `swiftui-ds.md`).
@@ -787,11 +969,24 @@ struct PanelView: View {
                     .environment(\.openPanelRecord, OpenPanelRecordAction { record in
                         sheets.recordDetail = PanelRecordPresentation(record: record)
                     })
+                    // El ojo del hero oculta las cifras de todo el contenido del Panel (`AmountPrivacy`). Las hojas que se
+                    // abren desde aquí cuelgan fuera de este scroll y no lo heredan: abrir un detalle es pedir verlo.
+                    .environment(\.amountsHidden, appPreferences.panelAmountsHidden)
+                    // Los días 1 y 2 de «Este mes» no se compara con el período anterior: solo el monto (decisión 10 de
+                    // 2.3). Lo leen `VariationChip` y los «vs» de las tarjetas, así no se escapa ninguno.
+                    .environment(\.hidesPeriodVariations, PanelEarlyMonthLogic.hidesVariations(
+                        period: sessionState.selectedPeriod, now: .now, calendar: .current
+                    ))
                     // Al final del scroll están a la vista Yala IA y «+» (`showFloatingActions`): el último widget
                     // sube por encima de los dos.
                     .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
                 }
                 .scrollViewGlassEdges(horizontalMargin: DS.Adaptive.horizontalPadding(sizeClass))
+                // El alto entre las barras, para centrar el mazo del paso 1: el marco del scroll ya acaba en la barra de
+                // arriba y en la de pestañas (medido en el iPhone 14: y=101, alto 660), y sus `safeAreaInsets` son los
+                // que deja pasar por debajo, no los que le quitan alto. `onGeometryChange` y no
+                // `onScrollGeometryChange`: éste no avisa al aparecer (regla de `swiftui-ds.md`).
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { panelVisibleHeight = $0 }
                 .onScrollGeometryChange(for: CGFloat.self) { geom in
                     geom.contentOffset.y
                 } action: { _, offsetY in
@@ -816,6 +1011,11 @@ struct PanelView: View {
                 .refreshable {
                     await refreshData()
                 }
+                // Card 3f57: «Tu saldo se mueve solo» señala la píldora de la tendencia; si queda bajo la barra de
+                // pestañas, el Panel sube hasta ella, como con el tour Pro.
+                .onChange(of: showTodayFXCoachMark) { _, showing in
+                    if showing { scrollToTodayFXHint(scrollProxy) }
+                }
                 .onAppear {
                     showPeriodicBanner = ProUpsellService.shared.shouldShowPeriodicBanner()
 
@@ -825,17 +1025,7 @@ struct PanelView: View {
                         showNudgeBanner = NudgeService.shared.currentNudge != nil
                     }
 
-                    // Setup checklist: auto-detect completed steps & manage collapse state
-                    let mgr = SetupChecklistManager.shared
-                    mgr.autoDetect(
-                        // Sin el «Saldo inicial» ni los ajustes: no los apuntó la persona (`countsAsUserRecord`).
-                        transactionCount: viewModel.transactions.count(where: {
-                            SetupChecklistManager.countsAsUserRecord(balanceAdjustmentType: $0.balanceAdjustmentType)
-                        }),
-                        budgetCount: viewModel.budgets.count,
-                        scheduledCount: viewModel.scheduledPayments.count
-                    )
-                    mgr.checkReExpand()
+                    detectSetupSteps()
                     // «¿Era de prueba?» lo enciende `PanelShell` detrás del candado del Panel (`drainPanelIfActive`).
                 }
             }
@@ -845,7 +1035,7 @@ struct PanelView: View {
             // `showFloatingActions`): con las dos a la vez, la acción principal
             // saldría dos veces en la misma pantalla. El tour Pro ya no los
             // fuerza: señala la fila de acciones de arriba (UX 2.2 · L5-12).
-            if showFloatingActions {
+            if showFloatingActions && !isQuietArrival {
                 VStack {
                     Spacer()
                     HStack {
@@ -883,21 +1073,37 @@ struct PanelView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingActions)
     }
 
-    private func scrollToProTourRow(_ proxy: ScrollViewProxy) {
-        // Con Reducir movimiento, sin desplazamiento animado (card oxyr).
+    private func scrollToTodayFXHint(_ proxy: ScrollViewProxy) {
         withAnimation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal)) {
-            proxy.scrollTo(ProTourSteps.panelVoiceImageAnchor, anchor: .center)
+            proxy.scrollTo(ProTourSteps.todayFXAnchor, anchor: .center)
         }
     }
 
-    /// Pull-to-refresh: sync preferences + reload data
+    /// Pull-to-refresh: sync preferences + reload data. Solo recarga si cambió la firma del Panel (lote 3 de eficiencia):
+    /// el recálculo entero, sin nada nuevo, eran ~7 s de hilo principal con 16 k movimientos.
     private func refreshData() async {
         PreferenceSyncService.shared.bootstrap()
-        viewModel.reloadAndRecalculate()
+        viewModel.refreshIfStale()
         try? await Task.sleep(for: .milliseconds(300))
         DS.Haptic.light()
     }
 
+}
+
+/// Recalcula el Panel cuando cambia qué cuentas suman en «Tu dinero hoy». El interruptor de Grupos vive en una hoja del
+/// tab Grupos y el ajuste por cuenta en la hoja del «?» del hero (o en el formulario de la cuenta): los dos solo escriben
+/// la preferencia, que `PanelReloadFreshness` no mira. Sin esto la nota de Compromisos seguía con la cobertura anterior
+/// hasta la siguiente recarga (ticket `nota-no-recalcula-al-cambiar-tu-dinero-hoy`). Dos `onChange` en un modificador
+/// propio: el CI tipa peor las cadenas largas (`swiftui-ds.md`).
+struct PanelMoneyScopeObserver: ViewModifier {
+    let appPreferences: AppPreferences
+    let recalculate: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: appPreferences.includeGroupsInPanelTotal) { _, _ in recalculate() }
+            .onChange(of: appPreferences.panelMoneyAccountOverrides) { _, _ in recalculate() }
+    }
 }
 
 /// Consume la petición de un atajo (`SceneNavigation.pendingKeyboardPanelRequest`) cuando el Panel está delante. Se

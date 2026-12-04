@@ -13,7 +13,7 @@ import Testing
 @Suite("Borrador de Nuevo registro")
 struct NewRecordDraftStoreTests {
     private func makeIsolatedDefaults() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: "test.\(UUID().uuidString)"))
+        try #require(testDefaults(suiteName: "test.\(UUID().uuidString)"))
     }
 
     private func draft(amount: String = "45.50", note: String = "Almuerzo", savedAt: Date) -> SavedNewRecordDraft {

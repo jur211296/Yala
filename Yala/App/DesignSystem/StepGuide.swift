@@ -15,6 +15,9 @@
 //     pasos hechos; mientras falten, el pie dice cuántos y que el avance se guarda (auditoría UX 2.2, lote 15, L15-10,
 //     opción C variante 2: «Listo» competía con «Hecho» y dejaba terminar sin hacer nada).
 //
+//  Un paso hecho se puede volver a abrir («Volver a este paso», o tocando la fila): queda activo otra vez y los de
+//  después, pendientes (pedido de Jürgen del 2026-11-23: un «Hecho» tocado sin querer dejaba el paso cerrado).
+//
 //  El estado (qué paso está activo) vive en `StepGuideProgress`, con test. En una ventana ancha el contenido se
 //  queda en `DS.Adaptive.readableWidth`, centrado: decide el ancho, no el aparato.
 //
@@ -29,12 +32,22 @@ struct StepGuideStep: Identifiable {
         let title: String
         let systemImage: String
         let perform: (_ markDone: @escaping () -> Void) -> Void
+        /// Está trabajando (buscar en el servidor): el botón enseña que espera y no se puede volver a tocar.
+        var isBusy = false
+        /// Se puede tocar ya. `false` mientras toca esperar (la búsqueda del código de Gmail entre una vuelta y otra).
+        var isEnabled = true
     }
 
     let id: Int
     let title: String
     let detail: String?
     var action: Action?
+    /// Lo que va bajo el botón del paso activo: un estado que cambia (cuánto falta para volver a buscar) o una salida.
+    /// Solo sale en el paso activo, como el botón.
+    var footnote: AnyView?
+    /// Una salida más, menos destacada, bajo el botón del paso activo: cuando el paso puede estar ya hecho fuera de Yala
+    /// y el botón principal no lo sabe (la dirección de Gmail que ya estaba confirmada y no manda otro correo).
+    var secondaryAction: Action?
 }
 
 /// La cabecera: qué se hace y con qué datos.
@@ -44,6 +57,9 @@ struct StepGuideHeader {
     let title: String
     /// Líneas de contexto bajo el título, en gris. La primera es la descripción; las siguientes, datos vivos.
     let lines: [String]
+    /// Un control bajo las líneas que tiene que estar a mano en cualquier paso (copiar la dirección de Yala en la guía
+    /// de correos). Opcional: las demás guías no lo llevan.
+    var accessory: AnyView? = nil
 }
 
 struct YalaStepGuide<Preview: View>: View {
@@ -154,6 +170,10 @@ struct YalaStepGuide<Preview: View>: View {
                         .foregroundStyle(.thSecondaryText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+                if let accessory = header.accessory {
+                    accessory
+                        .padding(.top, DS.Spacing.xs)
+                }
             }
             Spacer(minLength: 0)
         }
@@ -190,11 +210,38 @@ struct YalaStepGuide<Preview: View>: View {
             if phase == .active {
                 activeButton(for: step, index: index)
                     .padding(.top, DS.Spacing.sm)
+                if let secondary = step.secondaryAction {
+                    Button {
+                        secondary.perform { advance(from: index) }
+                    } label: {
+                        Label(secondary.title, systemImage: secondary.systemImage)
+                            .font(DS.Typography.label)
+                    }
+                    .buttonStyle(.bordered)
+                    .buttonBorderShape(.capsule)
+                    .tint(theme.accent)
+                    .foregroundStyle(.thAccentText)
+                    .disabled(!secondary.isEnabled)
+                    .accessibilityIdentifier("step_guide_secondary_action")
+                }
+                if let footnote = step.footnote {
+                    footnote
+                        .padding(.top, DS.Spacing.xs)
+                }
+            }
+            if phase == .done {
+                reopenButton(index: index)
             }
         }
         .padding(.leading, markerSize + DS.Spacing.md)
         .padding(.bottom, isLast ? DS.Spacing.none : DS.Spacing.xl)
         .frame(maxWidth: .infinity, minHeight: markerSize, alignment: .topLeading)
+        // Un paso hecho se abre también tocando su fila: el botón de dentro gana su toque, y en los demás pasos el
+        // gesto no hace nada.
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if progress.canReopen(index) { reopen(index) }
+        }
         // El hilo: del pie del número al número siguiente. Va de fondo para que mida lo que mide la fila.
         .background(alignment: .topLeading) {
             if !isLast {
@@ -238,9 +285,19 @@ struct YalaStepGuide<Preview: View>: View {
                 Button {
                     action.perform(markDone)
                 } label: {
-                    Label(action.title, systemImage: action.systemImage)
+                    if action.isBusy {
+                        HStack(spacing: DS.Spacing.sm) {
+                            ProgressView()
+                                .tint(theme.onAccent)
+                            Text(action.title)
+                        }
                         .font(DS.Typography.label)
+                    } else {
+                        Label(action.title, systemImage: action.systemImage)
+                            .font(DS.Typography.label)
+                    }
                 }
+                .disabled(action.isBusy || !action.isEnabled)
             } else {
                 Button(action: markDone) {
                     Label(L10n.StepGuide.markDone, systemImage: "checkmark")
@@ -254,6 +311,30 @@ struct YalaStepGuide<Preview: View>: View {
         .tint(theme.accent)
         .foregroundStyle(theme.onAccent)
         .accessibilityIdentifier("step_guide_action")
+    }
+
+    /// «Volver a este paso»: enlace bajo el título de cada paso hecho. Lo deja activo otra vez.
+    private func reopenButton(index: Int) -> some View {
+        Button {
+            reopen(index)
+        } label: {
+            Label(L10n.CorreosBancoGuia.reopen, systemImage: "arrow.uturn.backward")
+                .font(DS.Typography.subheadline)
+                .foregroundStyle(.thAccentText)
+                .padding(.vertical, DS.Spacing.xxs)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(L10n.CorreosBancoGuia.reopenHint)
+        .accessibilityIdentifier("step_guide_reopen_\(index)")
+    }
+
+    private func reopen(_ index: Int) {
+        DS.Haptic.selection()
+        dsWithAnimation(reduceMotion, .easeOut(duration: DS.Animation.normal)) {
+            progress.reopen(index)
+        }
+        StepGuideProgressStore.save(progress, guideID: progressID)
     }
 
     private func advance(from index: Int) {

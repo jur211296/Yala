@@ -27,14 +27,15 @@ struct PanelColdLaunchActivationTests {
     private func makePanel(active: @escaping @MainActor () -> Bool) throws -> PanelViewModel {
         let context = try makeTestContext()
         let viewModel = PanelViewModel()
-        viewModel.isApplicationActive = active
+        viewModel.isApplicationInForeground = active
         viewModel.setContext(context, defaultCurrencyCode: "PEN", sessionState: session)
         return viewModel
     }
 
-    /// Sondea hasta que el Panel esté listo, con tope: la carga llega tras el freno de 150 ms.
+    /// Sondea hasta que el Panel esté listo y su cálculo terminado, con tope: la carga llega tras el freno de 150 ms. Desde
+    /// el lote 3 de eficiencia el cálculo va por etapas y termina después de `isReady` (que pone la carga).
     private func waitForReady(_ viewModel: PanelViewModel) async throws {
-        for _ in 0..<50 where !viewModel.isReady {
+        for _ in 0..<50 where !viewModel.isReady || viewModel.debugCalculationRuns == 0 {
             try await Task.sleep(for: .milliseconds(20))
         }
     }

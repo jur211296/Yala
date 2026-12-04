@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 6
+    static let clientManifestVersion = 11
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -63,6 +63,32 @@ nonisolated enum SyncCapability {
     /// líneas, la receta del puente).
     static let splitLinesSince = 6
 
+    /// Versión del manifest que estrena `scheduled_payments.custom_logo_ref` (logo propio de un pago planificado con una
+    /// foto, encargo del 2026-11-20).
+    static let customLogoSince = 7
+
+    /// Versión del manifest que estrena las cuatro columnas de los límites del flujo de caja con varios pagos y en otra
+    /// moneda (encargo del 2026-11-20): `cashflow_lines.scheduled_payment_ids_raw`, `limit_extra_amount`,
+    /// `limit_currency_code` y `limit_foreign_amount`.
+    static let cashFlowLimitsSince = 8
+
+    /// Las cuatro columnas de la v8, juntas: se apuntan y se reemiten POR COLUMNA (molde de la v5).
+    static let cashFlowLimitColumns: Set<String> = [
+        "scheduled_payment_ids_raw", "limit_extra_amount", "limit_currency_code", "limit_foreign_amount",
+    ]
+
+    /// Versión del manifest que estrena `accounts.capture_rules_raw` (las reglas de captura de una cuenta, parte 2 de la
+    /// cuenta sola al leer, 2026-11-21).
+    static let captureRulesSince = 9
+
+    /// Versión del manifest que estrena `accounts.credit_limit` (el límite de una tarjeta de crédito, decisión de Jürgen
+    /// del 22-nov-2026: el «X % usado · disponible de N» de la hoja de la cuenta).
+    static let creditLimitSince = 10
+
+    /// Versión del manifest que estrena `inbox_drafts.join_record_raw` (lo que la Bandeja unió al llegar el mismo consumo
+    /// por otra fuente, lote 2 de la Bandeja sin duplicados, 2026-11-24).
+    static let inboxJoinRecordSince = 11
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -71,6 +97,11 @@ nonisolated enum SyncCapability {
     static let suppressedFavoriteDestinationsKey = "cloudSync.favoriteDestinationsSuppressed"
     static let suppressedCreditCardCyclesKey = "cloudSync.creditCardCyclesSuppressed"
     static let suppressedSplitLinesKey = "cloudSync.splitLinesSuppressed"
+    static let suppressedCustomLogosKey = "cloudSync.customLogosSuppressed"
+    static let suppressedCashFlowLimitsKey = "cloudSync.cashFlowLimitsSuppressed"
+    static let suppressedCaptureRulesKey = "cloudSync.captureRulesSuppressed"
+    static let suppressedCreditLimitsKey = "cloudSync.creditLimitsSuppressed"
+    static let suppressedInboxJoinRecordsKey = "cloudSync.inboxJoinRecordsSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -242,6 +273,141 @@ nonisolated enum SyncCapability {
             current[id] = remaining.isEmpty ? nil : remaining
         }
         storeSuppressedCreditCardCycles(current)
+    }
+
+    // MARK: - Límites del flujo de caja con pagos y en otra moneda que no subieron (v8)
+
+    /// Las columnas de la v8 que este teléfono cambió o subió, por línea (`id`), mientras hablaba una versión que no las
+    /// conoce. POR COLUMNA, como la v5: reemitir las cuatro con HLC fresco pisaría por LWW la que cambió otro teléfono.
+    static var suppressedCashFlowLimits: [UUID: Set<String>] {
+        var result: [UUID: Set<String>] = [:]
+        for entry in defaults.stringArray(forKey: suppressedCashFlowLimitsKey) ?? [] {
+            let parts = entry.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let id = UUID(uuidString: parts[0]), cashFlowLimitColumns.contains(parts[1])
+            else { continue }
+            result[id, default: []].insert(parts[1])
+        }
+        return result
+    }
+
+    private static func storeSuppressedCashFlowLimits(_ value: [UUID: Set<String>]) {
+        let entries = value.flatMap { id, columns in columns.map { "\(id.uuidString)|\($0)" } }.sorted()
+        if entries.isEmpty { defaults.removeObject(forKey: suppressedCashFlowLimitsKey) }
+        else { defaults.set(entries, forKey: suppressedCashFlowLimitsKey) }
+    }
+
+    /// Lo llama quien filtró las columnas por la versión, con las que filtró. Apuntar de más es inocuo: la reemisión sube
+    /// el valor de ese momento.
+    static func noteSuppressedCashFlowLimits(_ lineID: UUID, columns: Set<String>) {
+        let columns = columns.intersection(cashFlowLimitColumns)
+        guard !columns.isEmpty else { return }
+        var current = suppressedCashFlowLimits
+        let before = current[lineID] ?? []
+        guard !columns.isSubset(of: before) else { return }
+        current[lineID] = before.union(columns)
+        storeSuppressedCashFlowLimits(current)
+    }
+
+    /// Retira las que ya se encolaron. Solo esas: una que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedCashFlowLimits(_ done: [UUID: Set<String>]) {
+        var current = suppressedCashFlowLimits
+        for (id, columns) in done {
+            let remaining = (current[id] ?? []).subtracting(columns)
+            current[id] = remaining.isEmpty ? nil : remaining
+        }
+        storeSuppressedCashFlowLimits(current)
+    }
+
+    // MARK: - Reglas de captura de cuentas que no subieron (v9)
+
+    /// Las cuentas (por `shortcutID`) cuyas reglas de captura este teléfono cambió mientras hablaba una versión que no
+    /// conoce `capture_rules_raw`. Una sola columna: el apunte es por fila (molde de la v7).
+    static var suppressedCaptureRules: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedCaptureRulesKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `capture_rules_raw` por la versión. Apuntar de más es inocuo: la reemisión sube el valor de
+    /// ese momento.
+    static func noteSuppressedCaptureRules(_ shortcutID: UUID) {
+        var current = suppressedCaptureRules
+        guard current.insert(shortcutID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedCaptureRulesKey)
+    }
+
+    /// Retira las que ya se encolaron. Solo esas: una que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedCaptureRules(_ shortcutIDs: Set<UUID>) {
+        let remaining = suppressedCaptureRules.subtracting(shortcutIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedCaptureRulesKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedCaptureRulesKey) }
+    }
+
+    // MARK: - Límites de tarjeta que no subieron (v10)
+
+    /// Las cuentas (por `shortcutID`) cuyo límite de tarjeta este teléfono cambió mientras hablaba una versión que no
+    /// conoce `credit_limit`. Una sola columna: el apunte es por fila (molde de la v9).
+    static var suppressedCreditLimits: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedCreditLimitsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `credit_limit` por la versión. Apuntar de más es inocuo: la reemisión sube el valor de ese
+    /// momento.
+    static func noteSuppressedCreditLimit(_ shortcutID: UUID) {
+        var current = suppressedCreditLimits
+        guard current.insert(shortcutID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedCreditLimitsKey)
+    }
+
+    /// Retira las que ya se encolaron. Solo esas: una que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedCreditLimits(_ shortcutIDs: Set<UUID>) {
+        let remaining = suppressedCreditLimits.subtracting(shortcutIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedCreditLimitsKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedCreditLimitsKey) }
+    }
+
+    // MARK: - Uniones de la Bandeja que no subieron (v11)
+
+    /// Los borradores (por `syncID`) cuyo registro de unión este teléfono cambió mientras hablaba una versión que no
+    /// conoce `join_record_raw`. Una sola columna: el apunte es por fila (molde de la v9).
+    static var suppressedInboxJoinRecords: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedInboxJoinRecordsKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `join_record_raw` por la versión. Apuntar de más es inocuo: la reemisión sube el valor de ese
+    /// momento.
+    static func noteSuppressedInboxJoinRecord(_ syncID: UUID) {
+        var current = suppressedInboxJoinRecords
+        guard current.insert(syncID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedInboxJoinRecordsKey)
+    }
+
+    /// Retira los que ya se encolaron. Solo esos: uno que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedInboxJoinRecords(_ syncIDs: Set<UUID>) {
+        let remaining = suppressedInboxJoinRecords.subtracting(syncIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedInboxJoinRecordsKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedInboxJoinRecordsKey) }
+    }
+
+    // MARK: - Logos propios de pagos planificados que no subieron (v7)
+
+    /// Los pagos planificados (por `id`) cuya foto de logo este teléfono cambió o subió mientras hablaba una versión que
+    /// no conoce `custom_logo_ref`: la emisión la quitó y el servidor no la tiene. Una sola columna: el apunte es por fila.
+    static var suppressedCustomLogos: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedCustomLogosKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `custom_logo_ref` por la versión. Apuntar de más es inocuo: la reemisión sube el valor de ese
+    /// momento.
+    static func noteSuppressedCustomLogo(_ paymentID: UUID) {
+        var current = suppressedCustomLogos
+        guard current.insert(paymentID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedCustomLogosKey)
+    }
+
+    /// Retira los que ya se encolaron. Solo esos: uno que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedCustomLogos(_ paymentIDs: Set<UUID>) {
+        let remaining = suppressedCustomLogos.subtracting(paymentIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedCustomLogosKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedCustomLogosKey) }
     }
 
     // MARK: - Recetas de líneas de tu parte que no subieron (v6)

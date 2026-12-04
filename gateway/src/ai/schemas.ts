@@ -20,7 +20,7 @@ export const TEXT_PARSE_SCHEMA = {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["amount", "date", "note", "isExpense", "subcategoryHint", "tagHints", "currencyHint", "confidence"],
+          required: ["amount", "date", "note", "isExpense", "subcategoryHint", "tagHints", "currencyHint", "paymentHint", "account", "confidence"],
           properties: {
             amount: { type: ["number", "null"] },
             date: { type: ["string", "null"] },
@@ -29,6 +29,12 @@ export const TEXT_PARSE_SCHEMA = {
             subcategoryHint: { type: ["string", "null"] },
             tagHints: { type: "array", items: { type: "string" } },
             currencyHint: { type: ["string", "null"] },
+            // Las palabras del medio de pago que dijo el usuario («yape», «tarjeta»), o null (card v466, 2026-11-04). Las
+            // versiones instaladas lo ignoran al decodificar; la app nueva elige la cuenta con él.
+            paymentHint: { type: ["string", "null"] },
+            // La cuenta que cree la IA, copiada de la lista que manda el chat (parte 2 de la cuenta sola al leer,
+            // 2026-11-21), o null. Sin lista (voz, Siri, versiones instaladas) el modelo da null y la app lo ignora.
+            account: { type: ["string", "null"] },
             confidence: {
               type: "object",
               additionalProperties: false,
@@ -59,7 +65,48 @@ export const CHAT_REWRITE_SCHEMA = {
   },
 } as const;
 
+/**
+ * `ReceiptSplitResponse` de `ReceiptSplitService` (repartir un recibo en un grupo, 2.3): las líneas del recibo y, por
+ * línea, los nombres tal como los escribió la persona en la frase («Ana», `@me` para «yo», `@all` para «todos»). El
+ * miembro lo elige la app: los nombres del grupo no viajan. Las mismas claves para foto (`receipt.photo`) y voz
+ * (`receipt.voice`).
+ */
+export const RECEIPT_SPLIT_SCHEMA = {
+  name: "receipt_split",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["merchant", "currency", "printedTotal", "lines"],
+    properties: {
+      merchant: { type: ["string", "null"] },
+      currency: { type: ["string", "null"] },
+      printedTotal: { type: ["number", "null"] },
+      lines: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["description", "amount", "kind", "people", "chargeSplit"],
+          properties: {
+            description: { type: "string" },
+            amount: { type: "number" },
+            kind: { type: "string", enum: ["item", "tip", "tax", "service", "discount"] },
+            people: { type: "array", items: { type: "string" } },
+            // Cómo se reparte una propina, un servicio o un impuesto según la frase (QA guiado de la 2.3 build 13,
+            // 30-nov-2026: «propina a partes iguales» acababa en proporción): "equal" o "proportional", y null si la
+            // frase no lo dice o la línea es un consumo o un descuento. La app lo lee opcional: sin él (gateway de
+            // antes), sigue en proporción.
+            chargeSplit: { type: ["string", "null"], enum: ["equal", "proportional", null] },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
 export const CHAT_AND_NOTE_SCHEMAS = {
   "text.parse": TEXT_PARSE_SCHEMA,
   "chat.rewrite": CHAT_REWRITE_SCHEMA,
+  "receipt.photo": RECEIPT_SPLIT_SCHEMA,
+  "receipt.voice": RECEIPT_SPLIT_SCHEMA,
 } as const;

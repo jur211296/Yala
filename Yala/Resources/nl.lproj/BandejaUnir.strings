@@ -1,0 +1,40 @@
+/*
+  BandejaUnir.strings
+  Yala
+
+  «Separar» en un borrador que la Bandeja unió al llegar (lote 2 de la Bandeja sin duplicados, decisión de Jürgen del
+  24-nov-2026). Tabla propia, fuera de Localizable.strings.
+*/
+
+"bandejaUnir.joined.summary" = "Dezelfde uitgave samengevoegd: %@";
+"bandejaUnir.separate" = "Scheiden";
+"bandejaUnir.separate.hint" = "Elke bron wordt weer een eigen openstaand item";
+"bandejaUnir.source.applePay" = "Apple Pay";
+"bandejaUnir.source.bankNotice" = "Bankmelding";
+"bandejaUnir.source.bankEmail" = "Bankmail";
+"bandejaUnir.source.web" = "Yala web";
+"bandejaUnir.source.ai" = "Jouw AI";
+"bandejaUnir.source.manual" = "Handmatig";
+
+/* Lote 3: la fila con sus fuentes, «¿Es el mismo gasto?» y «Ya registrado». */
+"bandejaUnir.ask.title" = "Is het dezelfde uitgave?";
+"bandejaUnir.ask.same" = "Dezelfde";
+"bandejaUnir.ask.same.hint" = "We voegen ze samen tot één openstaand item; je kunt ze later scheiden";
+"bandejaUnir.ask.distinct" = "Verschillend";
+"bandejaUnir.ask.distinct.hint" = "Ze blijven twee openstaande items en we vragen het niet opnieuw";
+"bandejaUnir.recorded.title" = "Al vastgelegd op %@";
+"bandejaUnir.recorded.a11y" = "Al vastgelegd: %@";
+"bandejaUnir.recorded.discard" = "Weggooien";
+"bandejaUnir.recorded.saveAnyway" = "Toch opslaan";
+"bandejaUnir.recorded.saveAnyway.hint" = "Slaat het op, ook al lijkt het op een die je al vastlegde";
+"bandejaUnir.row.sources.a11y" = "Binnengekomen via %@";
+
+/* Lote 4: casar con un pago planificado. */
+"bandejaUnir.planned.ask.title" = "Is dit je betaling ‘%@’?";
+"bandejaUnir.planned.ask.yes" = "Ja, dat is die betaling";
+"bandejaUnir.planned.ask.yes.hint" = "We voegen het samen met je geplande betaling en doen het de volgende keer zelf";
+"bandejaUnir.planned.ask.no" = "Niet die betaling";
+"bandejaUnir.planned.ask.no.hint" = "Het blijft een apart openstaand item en we vragen het niet opnieuw";
+"bandejaUnir.planned.ask.detail" = "Gepland: %1$@ · vervalt op %2$@";
+"bandejaUnir.planned.amount.estimate" = "%@ geschat";
+"bandejaUnir.planned.before.estimate" = "Eerst %@ geschat";

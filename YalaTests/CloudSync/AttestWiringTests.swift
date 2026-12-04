@@ -58,10 +58,18 @@ struct AttestWiringTests {
         // Canal de Grupos + push (donde nació el 401 del 2026-07-31).
         // 8 desde C1: `GroupsConsentRegistrar` construye la suya para registrar el consent contra la
         // cuenta (`record_groups_consent` / `groups_consent_state`, los dos bajo la MISMA guard estricta).
-        ("GroupsMembershipClient", 8),
+        // 9 desde los guiados de Grupos (17-nov): `ChatGuidedGroupCreator` crea el grupo desde Yala IA con la suya.
+        // 10 desde el asistente de «Nuevo grupo» (encargo del 17-nov): `AsistenteGrupoView.crear` crea por el mismo canal
+        // que el formulario, con `AttestSessionProvider.live`.
+        // 11 desde Compartido lote 3 (26-nov): `CompartidoPersonaAlta.crear` da de alta a una persona
+        // (`create_person_group`, la misma guard estricta).
+        ("GroupsMembershipClient", 11),
         ("GroupsSyncClient", 1),
         ("GroupsMerkleClient", 1),
         ("PushTokenRegistrationClient", 2),
+        // Correo del banco (2.3): `/mail/*` va por `requireUserAndAttest` (`gateway/src/mail/routes.ts`). Una sola
+        // construcción, `BankEmailDraftService.makeClient()`, que usan el servicio y la pantalla.
+        ("BankEmailClient", 1),
         // Canal PERSONAL. No estaban rotos —sus 7 construcciones ya inyectaban el provider de la sesión—,
         // pero tienen el MISMO default `{ nil }` y sus rutas (`/sync/*`, `/prefs/*`) la misma guard
         // estricta, así que el mismo descuido cabe ahí exactamente igual. Dejarlos fuera sería pinnear
@@ -253,7 +261,9 @@ struct AttestWiringTests {
                         """)
             }
         }
-        #expect(total == 8, "Se esperaban 8 construcciones de `GroupsMembershipClient` y se encontraron \(total).")
+        // 9 desde los guiados de Grupos (17-nov): `ChatGuidedGroupCreator` hereda el testigo vivo, como las demás.
+        // 10 desde el asistente de «Nuevo grupo» (encargo del 17-nov): `AsistenteGrupoView.crear`, igual.
+        #expect(total == 11, "Se esperaban 11 construcciones de `GroupsMembershipClient` y se encontraron \(total).")
 
         // Y el default de la firma, ENTERA y en orden: un `contains` de la línea suelta pasaría con el parámetro fuera
         // del init.
@@ -477,7 +487,7 @@ struct AttestHeaderTransportTests {
     }
 
     @Test func groupsSyncClientPull_sendsAttest_whenProviderIsLive() async throws {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let context = try makeContext(dir)
         let session = GroupsSyncClientTests.StubHTTPSession()
         let client = GroupsSyncClient(
@@ -491,7 +501,7 @@ struct AttestHeaderTransportTests {
     }
 
     @Test func groupsSyncClientPull_omitsAttest_whenProviderIsNil() async throws {
-        let dir = freshDir(); defer { try? FileManager.default.removeItem(at: dir) }
+        let dir = freshDir(); defer { discardTestStoreDirectory(dir) }
         let context = try makeContext(dir)
         let session = GroupsSyncClientTests.StubHTTPSession()
         let client = GroupsSyncClient(

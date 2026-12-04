@@ -22,8 +22,11 @@ struct GroupsLote13FixesTests {
 
     @Test func settlementForm_accountSectionIsGatedByThePayer() throws {
         let source = try Self.source("Yala/App/Views/Groups/SettlementFormView.swift")
-        #expect(Self.normalized(source).contains(
-            "if sessionState.hasPrivateSession && bridgeEnabled && SettlementFormAccountLogic.asksForAccount( currentUserMemberID: currentUserMemberID, payerMemberID: debt.fromMemberID) {"))
+        // Desde la hoja B1 (20-nov) la condición vive en `asksForAccount` y la cuenta es un chip de la fila de abajo.
+        let code = Self.normalized(source)
+        #expect(code.contains(
+            "sessionState.hasPrivateSession && bridgeEnabled && SettlementFormAccountLogic.asksForAccount( currentUserMemberID: currentUserMemberID, payerMemberID: debt.fromMemberID)"))
+        #expect(code.contains("if asksForAccount {"))
     }
 
     @Test func settlementForm_withoutIdentity_stillAsks() {
@@ -97,7 +100,10 @@ struct GroupsLote13FixesTests {
     func screens_doNotShowTheRawError(path: String) throws {
         let source = try Self.source(path)
         #expect(!source.contains("= error.localizedDescription"), "\(path) vuelve a enseñar el error en crudo")
-        #expect(source.contains("GroupsUserFacingErrorLogic.message(for: error)"))
+        // El saldo inicial pasa por `OpeningBalanceErrorCopyLogic` (lote 01 de mejoras 2.3), que delega en la misma lógica
+        // salvo el aviso de pagos confirmados; su delegación la fija `GroupsNecesarias23Lote01Tests`.
+        #expect(source.contains("GroupsUserFacingErrorLogic.message(for: error)")
+                || source.contains("OpeningBalanceErrorCopyLogic.message(for: error)"))
     }
 
     // MARK: - B1 · «1 parte», no «1 partes»
@@ -150,7 +156,9 @@ struct GroupsLote13FixesTests {
 
     // MARK: - B7 · «Cancelar» visible en los diálogos de borrar
 
-    /// Con `role: .cancel` el diálogo (sale como popover en iOS 26) no pinta la salida: medido en el lote 13.
+    /// Con `role: .cancel` el diálogo (sale como popover en iOS 26) no pinta la salida: medido en el lote 13. Vale para los
+    /// `confirmationDialog`; una `.alert` de tres botones sí lleva `.cancel`, o el sistema añade otro «Cancelar» y salen dos
+    /// (medido el 2026-11-13 en el aviso de «Sí, lo recibí» de Saldos).
     @Test(arguments: [
         "Yala/App/Views/Groups/GroupExpenseFormView.swift",
         "Yala/App/Views/Groups/GroupRecordsView.swift",
@@ -160,7 +168,12 @@ struct GroupsLote13FixesTests {
     func deleteDialogs_showAPlainCancel(path: String) throws {
         let source = try Self.source(path)
         #expect(source.contains("Button(L10n.Common.cancel) {"), "\(path) sin «Cancelar» visible")
-        #expect(!source.contains("Button(L10n.Common.cancel, role: .cancel)"))
+        let dialogs = source.components(separatedBy: ".confirmationDialog(").dropFirst()
+            .map { $0.components(separatedBy: "} message: {").first ?? $0 }
+        #expect(!dialogs.isEmpty, "\(path) sin diálogo de borrar")
+        for dialog in dialogs {
+            #expect(!dialog.contains("Button(L10n.Common.cancel, role: .cancel)"), "\(path): diálogo con «Cancelar» oculto")
+        }
     }
 
     // MARK: - B6 / B9 · Textos que decían algo falso o en inglés

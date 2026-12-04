@@ -189,14 +189,18 @@ struct ListRowCardModifier: ViewModifier {
         content
             .padding(.vertical, DS.ListRow.paddingV)
             .padding(.horizontal, DS.ListRow.paddingH)
-            .background(.thCard)
-            .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .shadow(
-                color: .black.opacity(theme.shadowOpacity),
-                radius: DS.ListRow.shadowRadius,
-                x: 0,
-                y: DS.ListRow.shadowY
-            )
+            // Fondo y sombra dibujados con la forma, sin recortar el contenido: la sombra de una vista recortada se
+            // calcula fuera de pantalla en cada fotograma del scroll, una vez por fila (lote 5 de eficiencia). En el
+            // tema claro, el contorno de `.thCard` lo recortaba el `clipShape`; aquí va el color liso, igual que se veía.
+            .background {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .fill(theme.card.shadow(.drop(
+                        color: .black.opacity(theme.shadowOpacity),
+                        radius: DS.ListRow.shadowRadius,
+                        x: 0,
+                        y: DS.ListRow.shadowY
+                    )))
+            }
     }
 }
 
@@ -365,6 +369,8 @@ struct AIConsentAlertModifier: ViewModifier {
             .alert(L10n.AIConsent.processingTitle, isPresented: $isPresented) {
                 Button(L10n.AIConsent.processingAccept) {
                     aiDataConsentAccepted = true
+                    // El texto vigente (`AIConsentRevision.processing`): lo que la persona acaba de leer.
+                    UserDefaults.standard.set(AIConsentRevision.processing, forKey: AppPreferences.Keys.aiDataConsentVersion)
                     let input = pendingInput
                     Task { @MainActor in
                         try? await Task.sleep(for: .milliseconds(500))
@@ -501,6 +507,8 @@ struct InsightsConsentAlertModifier: ViewModifier {
             .alert(L10n.AIConsent.insightsTitle, isPresented: $isPresented) {
                 Button(L10n.AIConsent.accept) {
                     aiInsightsConsentAccepted = true
+                    // El texto vigente (`AIConsentRevision`): lo que la persona acaba de leer.
+                    UserDefaults.standard.set(AIConsentRevision.insights, forKey: AppPreferences.Keys.aiInsightsConsentVersion)
                     onAccepted()
                 }
                 Button(L10n.AIConsent.privacyPolicy) {
@@ -590,8 +598,9 @@ extension View {
 /// solo cierra el sheet; el user queda en `GroupsContainerView` con empty state.
 ///
 /// `onPersistFlag` se invoca en `.complete` (CTA Step 3 "Ir a Grupos") — persiste
-/// flag y dispara seed lazy de categorías sistema. En `.close` (X topLeft) no se
-/// invoca, lo que hace que el onboarding reaparezca al próximo tap del tab.
+/// flag y dispara seed lazy de categorías sistema. En `.close` (X topLeft) se invoca
+/// `onClose`, que decide quien lo monta: la primera X aplaza y la segunda persiste
+/// (`GroupsOnboardingLogic.closeOutcome`).
 ///
 /// A1 (D-A7): `.completeAndSignIn` (CTA "Iniciar sesión" del cierre, solo sin sesión) persiste
 /// igual —el educativo TERMINÓ— y además pide el sign-in. La petición se emite en el
@@ -602,6 +611,7 @@ extension View {
 struct GroupsOnboardingSheetModifier: ViewModifier {
     @Binding var isPresented: Bool
     let onPersistFlag: () -> Void
+    let onClose: () -> Void
     let onRequestSignIn: () -> Void
 
     @State private var signInRequested = false
@@ -620,7 +630,7 @@ struct GroupsOnboardingSheetModifier: ViewModifier {
                     onPersistFlag()
                     signInRequested = true
                 case .close:
-                    break
+                    onClose()
                 }
                 isPresented = false
             }
@@ -632,11 +642,13 @@ extension View {
     func groupsOnboardingSheet(
         isPresented: Binding<Bool>,
         onPersistFlag: @escaping () -> Void,
+        onClose: @escaping () -> Void,
         onRequestSignIn: @escaping () -> Void
     ) -> some View {
         modifier(GroupsOnboardingSheetModifier(
             isPresented: isPresented,
             onPersistFlag: onPersistFlag,
+            onClose: onClose,
             onRequestSignIn: onRequestSignIn
         ))
     }

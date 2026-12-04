@@ -148,7 +148,7 @@ struct InviteOpeningWiringTests {
         #expect(boot.contains("mountAttachesMirror: CloudSessionSignOut.personalMountAttachesMirror,"))
         // Y sigue siendo el reconciler del arranque el que encamina, detrás de esa puerta.
         #expect(boot.contains(Self.lines("if routesInviteNow {", "storeReady = true", "} else {",
-                                          "storeReady = await awaitPersonalStoreReady()", "}")))
+                                          "storeReady = await awaitPersonalStoreReady(for: context)", "}")))
         let gate = try #require(boot.range(of: "if routesInviteNow {"))
         let reconcile = try #require(boot.range(of: "await GroupJoinReconciler.reconcile(trigger: .boot, context: context)"))
         #expect(gate.lowerBound < reconcile.lowerBound)

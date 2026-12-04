@@ -23,7 +23,7 @@ final class BulkEditUITests: XCTestCase {
     /// chips es un ScrollView horizontal y Registros (el último) puede quedar fuera
     /// de vista → se revela con swipe sobre un chip visible antes de tocarlo.
     private func enterRecordsSelectionMode(_ app: XCUIApplication) {
-        app.tabBars.buttons.element(boundBy: 1).tap()
+        app.selectTab(.statistics)
 
         let recordsChip = app.buttons["detail_chip_registros"]
         XCTAssertTrue(recordsChip.waitForExistence(timeout: 10), "No apareció el chip Registros en Estadísticas.")
@@ -56,12 +56,17 @@ final class BulkEditUITests: XCTestCase {
 
     /// Elige las dos primeras filas y espera a que la barra diga «2 seleccionados». Cada fila se toca cuando es
     /// alcanzable: en el CI la primera salía a veces con el punto de impacto en `{-1, -1}` y el toque se perdía.
+    /// Las dos primeras filas que NO son transferencia. Una transferencia no deja cambiar ni la cuenta ni la categoría en
+    /// lote, y la semilla `minimal` mueve «Ahorros USD» con una los días 10 y 25: la noche del día siguiente quedaba entre
+    /// las dos primeras y «Aplicar» salía apagado (rojo de las 23:13 de Lima del 26-nov, 3 de 3; verde de día).
     private func selectFirstTwoRows(_ app: XCUIApplication) {
-        let rows = app.buttons.matching(identifier: "record_row")
-        XCTAssertTrue(rows.element(boundBy: 0).waitForExistence(timeout: 10), "No hay filas de transacción para seleccionar.")
-        XCTAssertGreaterThanOrEqual(rows.count, 2, "El seed no produjo ≥2 transacciones para edición masiva.")
+        let allRows = app.buttons.matching(identifier: "record_row")
+        XCTAssertTrue(allRows.element(boundBy: 0).waitForExistence(timeout: 10), "No hay filas de transacción para seleccionar.")
+        let rows = allRows.matching(NSPredicate(format: "NOT (label CONTAINS[c] %@)", "Transferencia"))
+        XCTAssertGreaterThanOrEqual(rows.count, 2, "El seed no produjo ≥2 transacciones (sin transferencias) para edición masiva.")
         for index in 0..<2 {
             let row = rows.element(boundBy: index)
+            bringIntoFreeBand(app, row)
             XCTAssertTrue(row.waitForHittable(timeout: 10), "La fila \(index) no es alcanzable para elegirla.")
             row.tap()
         }
@@ -69,6 +74,40 @@ final class BulkEditUITests: XCTestCase {
         let two = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH '2'"), object: count)
         XCTAssertEqual(XCTWaiter().wait(for: [two], timeout: 10), .completed,
                        "Tras tocar dos filas la barra no dice «2 seleccionados» (dice «\(count.exists ? count.label : "nada")»).")
+    }
+
+    /// Desplaza la página hasta que `row` quede entera en la franja libre: por debajo del primer cuarto de la ventana
+    /// (título y chips) y por encima de lo que flota abajo (la barra de selección y la de pestañas).
+    ///
+    /// En el iPhone SE (667 pt) la segunda fila nace en y≈590-670, debajo de la barra «1 seleccionado» (medido el
+    /// 2026-11-05 en el vídeo del `.xcresult`, iOS 27.2): `isHittable` no llegaba nunca y los tres casos caían en
+    /// «la fila 1 no es alcanzable». En el iPhone 17 Pro cabe sin desplazar, y este bucle no hace nada.
+    /// El arrastre empieza en el centro de la ventana con una pulsación corta, que la lista lee como desplazamiento y
+    /// no como toque: no elige ninguna fila.
+    private func bringIntoFreeBand(_ app: XCUIApplication, _ row: XCUIElement) {
+        let window = app.windows.firstMatch.frame
+        let top = window.minY + window.height * 0.25
+        for _ in 0..<5 {
+            var bottom = window.maxY
+            let tabBar = app.compactTabBar
+            if tabBar.exists { bottom = min(bottom, tabBar.frame.minY) }
+            let count = app.staticTexts["records_selection_count"]
+            // La cifra va dentro de la tarjeta de la barra, con su margen (`DS.Spacing.md`) por encima.
+            if count.exists { bottom = min(bottom, count.frame.minY - 24) }
+            let frame = row.frame
+            let delta: CGFloat
+            if frame.maxY > bottom {
+                delta = -(frame.maxY - bottom + 24)
+            } else if frame.minY < top {
+                delta = top - frame.minY + 24
+            } else {
+                return
+            }
+            let step = max(-window.height * 0.3, min(window.height * 0.3, delta))
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)))
+            _ = app.waitForSettledLayout(of: row, timeout: 3)
+        }
     }
 
     /// Abre «Editar» de la barra de selección.
@@ -143,7 +182,7 @@ final class BulkEditUITests: XCTestCase {
 
     /// Auditoría UX 2.2 · L8-13: elegir primero y aplicar después. Elegir una cuenta NO la aplica: queda en el resumen
     /// («Cuenta → …») con «Aplicar» encendido; al aplicar, los dos registros pasan a esa cuenta, y al volver a abrir
-    /// «Editar varios» con los mismos elegidos la fila dice «Hoy: <esa cuenta>».
+    /// «Editar varios» con los mismos elegidos la fila dice «Ahora: <esa cuenta>» (decisión 75 de 2.3; antes «Hoy:»).
     func test_bulkEditAccount_isPendingUntilApply_andThenTheRecordsChange() {
         let app = XCUIApplication()
         app.launchForUITest()
@@ -172,6 +211,12 @@ final class BulkEditUITests: XCTestCase {
             app.recordsOverflowMenu.waitForExistence(timeout: 5),
             "Tras aplicar no se volvió a la lista en modo normal."
         )
+        // Desde la decisión 18 de 2.3 aplicar deja un aviso con «Deshacer» abajo, encima de la barra de selección: se
+        // espera a que se retire antes de volver a tocar esa franja.
+        XCTAssertTrue(
+            app.descendants(matching: .any)["records_bulk_edit_notice"].waitForNonExistence(timeout: 15),
+            "El aviso del lote no se retiró."
+        )
 
         // Los mismos dos registros ya tienen esa cuenta.
         enterSelectMode(app)
@@ -181,7 +226,7 @@ final class BulkEditUITests: XCTestCase {
         XCTAssertTrue(accountOption.waitForExistence(timeout: 5), "No se volvió a montar BulkEditSheet.")
         XCTAssertTrue(
             accountOption.label.contains(accountName),
-            "Tras aplicar, los registros no dicen «Hoy: \(accountName)»: «\(accountOption.label)»."
+            "Tras aplicar, los registros no dicen «Ahora: \(accountName)»: «\(accountOption.label)»."
         )
     }
 }

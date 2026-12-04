@@ -5,13 +5,14 @@ paths:
   - "qa/scripts/commit-msg-test.sh"
   - "qa/scripts/precommit-gate.sh"
   - "qa/scripts/worktree-stamp*.sh"
+  - "qa/scripts/verificado-en-commit*.sh"
 ---
 
 # Hooks de git en Yala
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (10 entradas)
+## Índice (11 entradas)
 
 > **No hace falta leer este fichero entero** — son 8 KB. Localiza la entrada
 > aquí y salta a ella.
@@ -26,6 +27,7 @@ paths:
 - `—` [La trampa que queda abierta: el hook vive en el árbol de trabajo](#la-trampa-que-queda-abierta-el-hook-vive-en-el-rbol-de-trabajo)
 - `—` [El otro hook: `pre-commit`](#el-otro-hook-pre-commit)
 - `—` [Las rutas del repo se borran del texto antes de buscar atribución](#las-rutas-del-repo-se-borran-del-texto-antes-de-buscar-atribucin)
+- `—` [El tercero: `prepare-commit-msg` y la línea `Verificado:`](#el-tercero-prepare-commit-msg-y-la-lnea-verificado)
 
 <!-- INDICE:fin -->
 
@@ -112,9 +114,16 @@ Medido: git **no invoca** `commit-msg` en `cherry-pick`, `revert`, `rebase` ni
 `merge --squash`. Y los botones de merge de la web de GitHub crean el commit en servidor,
 donde no hay hook que valga.
 
-O sea que el candado cubre **escribir** un commit, no **replayarlo**. Cerrar eso pide otra
-superficie (un `pre-push` o un check de CI) y tiene su ticket:
-`rebase-and-cherry-pick-skip-the-attribution-hook`.
+O sea que el hook cubre **escribir** un commit, no **replayarlo**. Lo replayado lo cubre desde
+el 2026-11-04 `qa/scripts/ci-atribucion-commits.sh`, paso del job `coverage-index` (requerido,
+así que frena el auto-merge): le pasa **este mismo hook** a cada commit de `base..head` del PR y
+al título del PR —lo que GitHub escribe en el merge y en el squash—, y en el push a `2.2`/`1.0` a
+`before..after`. En el `/gate` revisa los commits que aún no están en ningún remoto. Banco:
+`ci-atribucion-commits-test.sh` (cherry-pick, revert, merge, `--author`, título, push y local).
+
+**Un hook que no corre no avisa.** El 2026-11-04 la Max no tenía `core.hooksPath` en `~/Yala`
+y entraron 9 commits firmados en `2.3` y `2.2` en un día. Si el check de CI se pone rojo con
+commits tuyos, mira primero `git config --get core.hooksPath`.
 
 Dos detalles de flujo, por si te muerden: si el hook tumba un `git merge`, el árbol queda a
 medias (`MERGE_HEAD` y `MERGE_MSG` puestos, índice staged, `HEAD` sin mover) y hay que
@@ -175,5 +184,24 @@ test -x .githooks/commit-msg && echo "candado puesto" || echo "SIN CANDADO"
 
 Corre `qa/scripts/precommit-gate.sh`, que comprueba el sello de `/gate`. Sale 0 sin
 mirar nada si no hay ficheros `.swift` en staging: un cambio de solo docs no necesita
-gate. Su banco es `qa/scripts/worktree-stamp-test.sh`, y a ése **no lo corre nadie**
-automáticamente.
+gate. Su banco es `qa/scripts/worktree-stamp-test.sh`, que corre en `coverage-index` desde el
+2026-11-04. El sello lee los permisos con `stat`, que es distinto en BSD y en GNU: si lo tocas,
+córrelo también en Linux (o con `gstat` delante en el PATH), que es donde lo corre el CI.
+
+## El tercero: `prepare-commit-msg` y la línea `Verificado:`
+
+Desde el 2026-11-17 (propuesta P3 de verificación). Añade a cada mensaje un trailer con lo que
+midió el `/gate`: `Verificado: build 2/2 · unit 14 suites · interfaz 6 clases · índice ✓`. Sin
+sello que case con el árbol, `Verificado: ninguno` o `Verificado: ninguno (solo docs)`. Lógica en
+`qa/scripts/verificado-en-commit.sh`; banco `verificado-en-commit-test.sh`, en `coverage-index`.
+
+- **Añade, no bloquea**: sale 0 siempre. Bloquear sigue siendo cosa del `pre-commit`.
+- **Corre también con `--no-verify`** (git no lo suprime): un commit que se salta el gate queda
+  marcado como `ninguno`, que es justo lo que se quiere contar.
+- El sello tiene dos líneas: la huella (lo único que lee `precommit-gate.sh`) y el resumen. Un
+  sello viejo de una línea vale y da `Verificado: gate ✓ (sin resumen)`.
+- La huella incluye HEAD: en una tanda de varios commits, `verificado-en-commit.sh resellar` entre
+  uno y otro conserva el resumen. Un `--amend --no-edit` sin gate nuevo respeta la línea que había;
+  con gate nuevo, la reemplaza. Nunca quedan dos.
+- No toca merge ni squash. En rebase y cherry-pick git no lo invoca: el commit replayado conserva
+  la línea que traía.

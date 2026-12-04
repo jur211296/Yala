@@ -122,8 +122,8 @@ final class TransactionFormDecided02BUITests: XCTestCase {
         openForm(app)
         typeAmount(app, "10")
         dismissKeyboard(app)
-        let usd = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_Ahorros")
-        usd.tap()
+        // El selector de cuenta solo enseña las de la moneda del monto (23-nov-2026): a dólares se pasa por la cápsula.
+        app.chooseNewTransactionCurrency("USD")
 
         let equivalence = element(app, "new_transaction_equivalence")
         XCTAssertTrue(equivalence.waitForExistence(timeout: 10), "Con una cuenta en dólares, el formulario enseña «≈ S/ …».")
@@ -135,9 +135,8 @@ final class TransactionFormDecided02BUITests: XCTestCase {
     func test_mySplit_opensInEqualParts_theFirstTime() {
         let app = launch()
         openForm(app)
-        let split = app.buttons["new_transaction_split_action"]
-        XCTAssertTrue(split.waitForExistence(timeout: 5))
-        split.tap()
+        // Desde la hoja B1, «Mi parte» vive en «···».
+        app.tapNewTransactionMoreAction("new_transaction_split_action")
         let picker = app.segmentedControls.firstMatch
         XCTAssertTrue(picker.waitForExistence(timeout: 5))
         XCTAssertTrue(picker.buttons.element(boundBy: 0).isSelected, "La primera vez, «Iguales» (el primer segmento).")

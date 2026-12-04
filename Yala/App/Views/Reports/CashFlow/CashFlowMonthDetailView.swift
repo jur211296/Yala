@@ -10,6 +10,9 @@
 //    «Empezaste con S/ 0 · Cambiar»— en lugar del pie «Disponible / Acumulado» con «?» y un lápiz (L18-10).
 //  - Lienzo «Una sola Yala»: el resumen es la cifra grande de los heros, «Ingresos» y «Gastos» son títulos de sección
 //    de la app con su total en blanco a la derecha, y cada línea es una tarjeta como un presupuesto (2A).
+//  - S2 del replanteo (decisiones de Jürgen del 18-nov-2026): una sola historia, «Empezaste con · Entró · Salió · Terminas
+//    con» (`FlujoDetalleMesLogica`), en lugar de «Al 30 tendrías», «Este mes te quedaría», «Si sigue así, a fin de…» y
+//    «Empezaste con S/ 0 · Cambiar». Y cada categoría agrupa sus líneas (la subcategoría es la fila base) y se pliega.
 //
 
 import SwiftData
@@ -25,12 +28,17 @@ struct CashFlowMonthDetailView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var incomeCollapsed = false
     @State private var expenseCollapsed = false
+    /// Las categorías plegadas (por su id). Vive en la pantalla: no se guarda.
+    @State private var collapsedGroups: Set<PersistentIdentifier> = []
+    /// La hoja del «?» de la cifra del mes (hero claro, 2026-11-16).
+    @State private var heroInfo: HeroInfoRequest?
     @State private var selectedCellLineID: UUID?
     /// La línea que el menú contextual pidió borrar; el diálogo la confirma o la suelta.
     @State private var pendingDeleteLine: CashFlowLine?
     @State private var showDeleteLineConfirmation = false
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
     /// Para el pago de las tarjetas del mes (card nmtk): todas, porque qué es línea lo decide `AccountLineLogic` con todas.
     @Query private var accounts: [Account]
@@ -46,12 +54,15 @@ struct CashFlowMonthDetailView: View {
 
             expenseSection
 
+            convertedLimitsNote
+
             cardPayments
         }
         // Plegar Ingresos o Gastos recoge sus filas. Implícita: el `withAnimation` del rótulo no anima dentro de una
         // pestaña (card 8atf; regla de `swiftui-ds.md`).
         .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: incomeCollapsed)
         .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: expenseCollapsed)
+        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: collapsedGroups)
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.bottom, DS.Spacing.lg)
         .sheet(isPresented: Binding(
@@ -92,98 +103,133 @@ struct CashFlowMonthDetailView: View {
 
     // MARK: - El mes (L18-11)
 
+    /// Con texto de accesibilidad el mes, su estado y «Llevas el…» van uno debajo del otro: en una fila el mes se partía
+    /// por sílabas («No-viem-bre») y la frase de la derecha quedaba en una columna estrecha (lote 05 de 2.3, zona 36 P5).
+    @ViewBuilder
     private var monthTitleRow: some View {
-        HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-            // Título de la pantalla: con mayúscula («Octubre de 2026»); el formato del mes la da en minúscula.
-            Text(ComparativeLabelsLogic.capitalizedFirst(
-                month.date.formatted(.dateTime.month(.wide).year()), locale: AppLocale.current
-            ))
-                .font(DS.Typography.headline)
-                .foregroundStyle(.primary)
-                .accessibilityIdentifier("cashflow_month_title")
-
-            if month.isCurrent {
-                Text(L10n.CashFlowPlan.thisMonth)
-                    .font(DS.Typography.captionSmall)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(.thOnAccent)
-                    .padding(.horizontal, DS.Spacing.sm)
-                    .padding(.vertical, DS.Spacing.xxs)
-                    .background(Capsule().fill(theme.accent))
-            } else {
-                Text(month.isPast ? L10n.CashFlowPlan.pastMonth : L10n.CashFlowPlan.futureMonth)
-                    .font(DS.Typography.captionSmall)
-                    .foregroundStyle(.secondary)
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                monthTitle
+                monthStatus
+                spentShare
+                    .multilineTextAlignment(.leading)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                monthTitle
 
-            Spacer(minLength: DS.Spacing.sm)
+                monthStatus
 
-            if let share = CashFlowMonthSummaryLogic.spentShare(of: month) {
-                Text(L10n.UXL18.spentShare(share))
-                    .font(DS.Typography.captionSmall)
-                    .foregroundStyle(.secondary)
+                Spacer(minLength: DS.Spacing.sm)
+
+                spentShare
                     .multilineTextAlignment(.trailing)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("cashflow_month_spent_share")
             }
         }
     }
 
-    /// La cifra grande del mes con las frases de C2 debajo.
+    private var monthTitle: some View {
+        // Título de la pantalla: con mayúscula («Octubre de 2026»); el formato del mes la da en minúscula.
+        Text(ComparativeLabelsLogic.capitalizedFirst(
+            month.date.formatted(.dateTime.month(.wide).year()), locale: AppLocale.current
+        ))
+            .font(DS.Typography.headline)
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("cashflow_month_title")
+    }
+
+    @ViewBuilder
+    private var monthStatus: some View {
+        if month.isCurrent {
+            Text(L10n.CashFlowPlan.thisMonth)
+                .font(DS.Typography.captionSmall)
+                .fontWeight(.semibold)
+                .foregroundStyle(.thOnAccent)
+                .padding(.horizontal, DS.Spacing.sm)
+                .padding(.vertical, DS.Spacing.xxs)
+                .background(Capsule().fill(theme.accent))
+        } else {
+            Text(month.isPast ? L10n.CashFlowPlan.pastMonth : L10n.CashFlowPlan.futureMonth)
+                .font(DS.Typography.captionSmall)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// «Llevas el 68 % de lo que planeaste gastar»; sin plan de gasto, nada. La alineación la pone quien la coloca.
+    @ViewBuilder
+    private var spentShare: some View {
+        if let share = CashFlowMonthSummaryLogic.spentShare(of: month) {
+            Text(L10n.UXL18.spentShare(share))
+                .font(DS.Typography.captionSmall)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("cashflow_month_spent_share")
+        }
+    }
+
+    /// «Al 30 de noviembre tendrías» del mes en curso (decisión 30 de 2.3): de ahí sale la línea de qué cuentas suman
+    /// hoy. La cifra es la de la historia del mes, que el motor calcula igual que el Panel.
+    private var currentMonthEnd: MonthEndBalanceLogic.Result? {
+        month.isCurrent ? viewModel.monthEnd : nil
+    }
+
+    private var historia: FlujoDetalleMesLogica.Historia { FlujoDetalleMesLogica.historia(month) }
+
+    /// La cifra grande del mes —con cuánto terminas— y debajo la historia que la explica: empezaste, entró, salió. Sin
+    /// cuentas que sumen, la cifra es lo que queda (o falta) ese mes, como antes.
     private var monthSummary: some View {
-        HeroHeader {
-            HeroHeaderLabel(text: CashFlowMonthSummaryLogic.heroLabel(for: month))
+        let historia = historia
+        let label = historia.terminas != nil
+            ? L10n.FlujoDetalleMes.terminas(historia.tiempo)
+            : CashFlowMonthSummaryLogic.netLabel(for: month)
+        // El hero claro (2026-11-16): el rótulo con su «?» y la cifra pegada a él, sin el aire de antes.
+        return HeroClaroHeader {
+            HeroHeaderLabel(text: label)
+            HeroInfoButton(identifier: "cashflow_hero_info") {
+                heroInfo = HeroInfoRequest(
+                    topic: HeroClaroLogic.cashFlowTopic(
+                        isCurrentMonth: month.isCurrent, hasMonthEnd: month.isCurrent && historia.terminas != nil
+                    ),
+                    figureLabel: label,
+                    isClosedPeriod: month.isPast
+                )
+            }
         } period: {
             EmptyView()
-        } content: {
-            AmountText(
-                value: abs(month.netFlow),
-                currencyCode: currencyCode,
-                font: DS.Typography.panelHeroAmount,
-                secondaryFont: DS.Typography.panelHeroAmountSecondary
-            )
-            .accessibilityIdentifier("cashflow_month_net")
+        } figure: {
+            if let terminas = historia.terminas {
+                AmountText(
+                    value: terminas,
+                    currencyCode: currencyCode,
+                    font: DS.Typography.panelHeroAmount,
+                    secondaryFont: DS.Typography.panelHeroAmountSecondary,
+                    isEstimate: historia.esEstimada
+                )
+                .accessibilityIdentifier("cashflow_month_end_closing")
+            } else {
+                AmountText(
+                    value: abs(month.netFlow),
+                    currencyCode: currencyCode,
+                    font: DS.Typography.panelHeroAmount,
+                    secondaryFont: DS.Typography.panelHeroAmountSecondary,
+                    isEstimate: historia.esEstimada
+                )
+                .accessibilityIdentifier("cashflow_month_net")
+            }
+        } detail: {
+            FlujoDetalleMesHistoriaView(historia: historia, currencyCode: currencyCode)
 
-            if viewModel.plan?.showAccumulatedBalance ?? true {
-                if let end = CashFlowMonthSummaryLogic.projectedEnd(of: viewModel.projection?.months ?? []),
-                   let balance = end.accumulatedBalance {
-                    Text(L10n.UXL18.projectedEnd(
-                        CashFlowMonthSummaryLogic.monthName(end.date),
-                        appPreferences.currency(balance, currencyCode: currencyCode)
-                    ))
-                    .font(DS.Typography.subheadline)
+            if let end = currentMonthEnd, historia.terminas != nil {
+                Text(L10n.ProjectedFlow.source(end.source))
+                    .font(DS.Typography.captionSmall)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("cashflow_month_projected_end")
-                }
-                startingBalanceRow
             }
         }
+        .heroInfoSheet($heroInfo, currencyCode: currencyCode)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("cashflow_month_summary")
-    }
-
-    /// «Empezaste con S/ X · Cambiar» (L18-10): sustituye al lápiz tachado del pie.
-    private var startingBalanceRow: some View {
-        HStack(spacing: DS.Spacing.xs) {
-            Text(L10n.UXL18.startedWith(
-                appPreferences.currency(viewModel.plan?.startingBalance ?? 0, currencyCode: currencyCode)
-            ))
-            .font(DS.Typography.caption)
-            .foregroundStyle(.secondary)
-            Button {
-                viewModel.showEditStartingBalance = true
-            } label: {
-                Text("· " + L10n.UXL18.change)
-                    .font(DS.Typography.caption.weight(.semibold))
-                    .foregroundStyle(theme.accentText)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            // Suelto en el rotor de VoiceOver, «Cambiar» no dice qué cambia.
-            .accessibilityLabel(L10n.CashFlowPlan.editStartingBalance)
-            .accessibilityIdentifier("cashflow_change_starting_balance")
-        }
     }
 
     // MARK: - Secciones
@@ -197,10 +243,11 @@ struct CashFlowMonthDetailView: View {
             )
 
             if !incomeCollapsed {
-                lineRows(for: month.incomeLines)
+                groupedLines(month.incomeLines, groups: month.incomeGroups)
                 uncategorizedRow(
                     result: month.otherIncome,
                     label: L10n.CashFlowPlan.otherIncomeLabel,
+                    identifier: "cashflow_others_income_row",
                     action: { viewModel.showOthersIncomeBreakdown = true }
                 )
                 addLineButton(isIncome: true)
@@ -218,15 +265,53 @@ struct CashFlowMonthDetailView: View {
             .coachMarkAnchor("cfTableCell")
 
             if !expenseCollapsed {
-                lineRows(for: month.expenseLines)
+                groupedLines(month.expenseLines, groups: month.expenseGroups)
                 uncategorizedRow(
                     result: month.otherExpenses,
                     label: L10n.CashFlowPlan.otherExpensesLabel,
+                    identifier: "cashflow_others_expense_row",
                     action: { viewModel.showOthersBreakdown = true }
                 )
                 addLineButton(isIncome: false)
                     .coachMarkAnchor("cfTableAdd")
             }
+        }
+    }
+
+    // MARK: - Límites en otra moneda (encargo del 2026-11-20)
+
+    /// «Incluye 2 límites en USD convertidos al promedio de noviembre (3.70).» bajo las líneas del mes.
+    @ViewBuilder
+    private var convertedLimitsNote: some View {
+        let convertidas = (month.incomeLines + month.expenseLines).compactMap { $0.limitBreakdown }
+            .filter { !$0.monedasExtranjeras.isEmpty }
+        if !convertidas.isEmpty {
+            let monedas = convertidas.reduce(into: Set<String>()) { $0.formUnion($1.monedasExtranjeras) }
+            let unica = monedas.count == 1 ? monedas.first : nil
+            // Con una sola moneda, su tasa del mes (todas las líneas usan la misma).
+            let tasa = unica != nil ? convertidas.lazy.compactMap(\.tasa).first : nil
+            let futuro = !month.isPast && !month.isCurrent
+            HStack(alignment: .top, spacing: DS.Spacing.sm) {
+                Image(systemName: "arrow.left.arrow.right")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(L10n.FlujoDetalleLinea.resumenConvertidos(
+                    cuantos: convertidas.count, moneda: unica,
+                    mes: CashFlowMonthSummaryLogic.monthInSentence(month.date),
+                    tasa: tasa.map { FlujoMonedaTexto.tasa($0) }, futuro: futuro
+                ))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+            }
+            .padding(DS.Spacing.md)
+            .background(
+                RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
+                    .fill(Color.secondary.opacity(0.1))
+            )
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("cashflow_month_converted_note")
         }
     }
 
@@ -246,13 +331,58 @@ struct CashFlowMonthDetailView: View {
         }
     }
 
+    // MARK: - Líneas por categoría
+
+    /// Cada categoría agrupa sus líneas y se pliega; las líneas sin categoría van después (ajuste obligatorio de Jürgen
+    /// del 18-nov-2026: la subcategoría es la fila base, la categoría su suma).
+    @ViewBuilder
+    private func groupedLines(_ lines: [CashFlowLineResult], groups: [CashFlowCategoryGroup]) -> some View {
+        let tabla = FlujoDetalleMesLogica.tabla(lineas: lines, grupos: groups)
+        ForEach(tabla.grupos) { grupo in
+            let category = groupCategory(grupo)
+            FlujoDetalleMesGrupoView(
+                grupo: grupo,
+                iconName: category?.iconName,
+                colorHex: category?.colorHex,
+                currencyCode: currencyCode,
+                isCollapsed: collapsedGroups.contains(grupo.id),
+                onToggle: { toggleGroup(grupo.id) }
+            ) { lineResult in
+                lineRow(lineResult)
+            }
+        }
+        lineRows(for: tabla.sueltas)
+    }
+
+    /// La categoría del grupo, para su icono: la de cualquiera de sus líneas.
+    private func groupCategory(_ grupo: FlujoDetalleMesLogica.Grupo) -> Category? {
+        for lineResult in grupo.lineas {
+            guard let line = viewModel.line(for: lineResult.lineID) else { continue }
+            if let category = line.category ?? line.subcategory?.category { return category }
+        }
+        return nil
+    }
+
+    private func toggleGroup(_ id: PersistentIdentifier) {
+        if collapsedGroups.contains(id) {
+            collapsedGroups.remove(id)
+        } else {
+            collapsedGroups.insert(id)
+        }
+    }
+
     // MARK: - Line Rows
 
     @ViewBuilder
     private func lineRows(for lines: [CashFlowLineResult]) -> some View {
         ForEach(lines, id: \.lineID) { lineResult in
-            let line = viewModel.line(for: lineResult.lineID)
-            CashFlowDetailLineRow(
+            lineRow(lineResult)
+        }
+    }
+
+    private func lineRow(_ lineResult: CashFlowLineResult) -> some View {
+        let line = viewModel.line(for: lineResult.lineID)
+        return CashFlowDetailLineRow(
                 lineResult: lineResult,
                 line: line,
                 month: month,
@@ -267,14 +397,17 @@ struct CashFlowMonthDetailView: View {
                     }
                 }
             )
-        }
     }
 
     // MARK: - Uncategorized Row
 
     @ViewBuilder
-    private func uncategorizedRow(result: CashFlowOtherResult?, label: String, action: @escaping () -> Void) -> some View {
-        if let result, result.plannedAmount > 0 {
+    private func uncategorizedRow(
+        result: CashFlowOtherResult?, label: String, identifier: String, action: @escaping () -> Void
+    ) -> some View {
+        // En un mes que viene, con plan, la fila se ve también en 0 (19-nov-2026): la hoja dice que no hay fijos fuera
+        // del plan y deja volver a encender una partida apagada en «Considerar a futuro».
+        if let result, result.plannedAmount > 0 || result.isFixedOnly {
             Button(action: action) {
                 HStack(spacing: DS.Spacing.md) {
                     Image(systemName: "ellipsis")
@@ -282,17 +415,35 @@ struct CashFlowMonthDetailView: View {
                         .foregroundStyle(.secondary)
                         .frame(width: 40, height: 40)
                         .background(Circle().fill(DS.Semantic.neutralBackground))
-                    Text(label)
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
-                    Spacer()
-                    let displayAmount = result.realAmount ?? result.plannedAmount
-                    AmountText(
-                        value: displayAmount,
-                        currencyCode: currencyCode,
-                        font: DS.Typography.headline.monospacedDigit(),
-                        tint: .secondary
-                    )
+                    AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xxs) {
+                        Text(label)
+                            .font(DS.Typography.subheadline)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } trailing: {
+                        let figures = CashFlowOthersRowLogic.figures(for: result, monthIsCurrent: month.isCurrent)
+                        VStack(alignment: dynamicTypeSize.isAccessibilitySize ? .leading : .trailing,
+                               spacing: DS.Spacing.xxs) {
+                            AmountText(
+                                value: figures.shown,
+                                currencyCode: currencyCode,
+                                font: DS.Typography.headline.monospacedDigit(),
+                                tint: .secondary
+                            )
+                            // Mes en curso: lo que falta, que el total de la sección ya suma (card «"Ingresos no
+                            // considerados" del mes en curso enseña S/ 0 con un fijo por llegar», 28-nov-2026).
+                            if let left = figures.left {
+                                // Sin «≈»: esa marca es de una cifra convertida a una tasa aproximada, no de lo que falta.
+                                Text(L10n.UXL18.othersLeft(appPreferences.currency(left, currencyCode: currencyCode)))
+                                .font(DS.Typography.captionSmall)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
+                                .accessibilityIdentifier("\(identifier)_left")
+                            }
+                        }
+                        .layoutPriority(1)
+                    }
                     Image(systemName: "chevron.right")
                         .font(DS.Typography.caption)
                         .foregroundStyle(.tertiary)
@@ -302,6 +453,7 @@ struct CashFlowMonthDetailView: View {
                 .solidCard(radius: DS.Radius.md)
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier(identifier)
         }
     }
 
@@ -313,25 +465,40 @@ struct CashFlowMonthDetailView: View {
             // Lo anima la implícita de `incomeCollapsed` / `expenseCollapsed` (card oxyr).
             isCollapsed.wrappedValue.toggle()
         } label: {
-            HStack(spacing: DS.Spacing.sm) {
-                Text(title)
-                    .font(DS.Typography.title3.weight(.bold))
-                    .foregroundStyle(.primary)
-
-                Spacer()
-
-                AmountText(
-                    value: total,
-                    currencyCode: currencyCode,
-                    font: DS.Typography.headline.monospacedDigit()
-                )
-
-                Image(systemName: isCollapsed.wrappedValue ? "chevron.down" : "chevron.up")
-                    .font(DS.Typography.label)
-                    .fontWeight(.semibold)
-                    .foregroundStyle(Color.primary)
-                    .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
-                    .glassEffect(.regular.interactive(), in: Circle())
+            let titleText = Text(title)
+                .font(DS.Typography.title3.weight(.bold))
+                .foregroundStyle(.primary)
+            let totalText = AmountText(
+                value: total,
+                currencyCode: currencyCode,
+                font: DS.Typography.headline.monospacedDigit()
+            )
+            let chevron = Image(systemName: isCollapsed.wrappedValue ? "chevron.down" : "chevron.up")
+                .font(DS.Typography.label)
+                .fontWeight(.semibold)
+                .foregroundStyle(Color.primary)
+                .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
+                .glassEffect(.regular.interactive(), in: Circle())
+            Group {
+                if dynamicTypeSize.isAccessibilitySize {
+                    // Texto al máximo en el SE: el título partía con guion («In-gre-») y el total se cortaba. El total
+                    // baja a su propia línea, entero.
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        HStack(spacing: DS.Spacing.sm) {
+                            titleText
+                            Spacer(minLength: DS.Spacing.sm)
+                            chevron
+                        }
+                        totalText
+                    }
+                } else {
+                    HStack(spacing: DS.Spacing.sm) {
+                        titleText
+                        Spacer()
+                        totalText
+                        chevron
+                    }
+                }
             }
             .contentShape(Rectangle())
         }
@@ -364,5 +531,28 @@ struct CashFlowMonthDetailView: View {
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(isIncome ? "cashflow_add_line_income" : "cashflow_add_line_expense")
+    }
+}
+
+/// Las cifras de la fila «Ingresos/Gastos no considerados». Lo real del mes y, en el mes en curso, lo que falta: el total
+/// de la sección suma lo esperado (lo real más lo que falta), así que con un ingreso fijo por llegar la fila decía «S/ 0»
+/// mientras el total ya lo contaba. Ahora dice «S/ 0 · Faltan S/ 3,000».
+enum CashFlowOthersRowLogic {
+    struct Figures: Equatable {
+        /// La cifra de la fila: lo real en un mes con movimientos; lo esperado en uno que viene.
+        let shown: Double
+        /// Lo que falta en el mes en curso, si falta algo.
+        let left: Double?
+    }
+
+    static func figures(for result: CashFlowOtherResult, monthIsCurrent: Bool) -> Figures {
+        figures(real: result.realAmount, planned: result.plannedAmount, left: result.leftAmount,
+                monthIsCurrent: monthIsCurrent)
+    }
+
+    static func figures(real: Double?, planned: Double, left: Double, monthIsCurrent: Bool) -> Figures {
+        guard let real else { return Figures(shown: planned, left: nil) }
+        let falta = monthIsCurrent && left > 0.005 ? left : nil
+        return Figures(shown: real, left: falta)
     }
 }
