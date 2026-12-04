@@ -54,6 +54,21 @@ cambian el alcance:
 - Fuente de video: `docs/web-renovacion-2026-12/video-fuente/`
 - Guías de muestra: `Web/public/guias/`
 
+## Dónde verlo
+
+- Preview (no es producción, lleva `noindex`): <https://yala-rediseno-preview.vercel.app/?_vercel_share=OOICuSG16omtsSTblhUmFSShBRyxrUEU>.
+  Es un deploy de preview de Vercel con una dirección fija y un enlace compartible; cada tanda de cambios se sube ahí
+  (`vercel build` + `vercel deploy --prebuilt` + `vercel alias set`, nunca `--prod`).
+- Artifact con cada sección, su captura y un lugar para el veredicto: <https://claude.ai/artifact/Q1xfEyVYRUm6FGzeDcXuwX>.
+- Rama: `encargo/2026-12-04-web-rediseno-con-preview`. Sin PR hasta el visto bueno de Jürgen.
+
+## Estado (4-dic)
+
+Primera entrega hecha: las 13 secciones, 19 piezas de la app real en cuatro versiones, dos guías completas y una
+con pasos y PDF. Verificado en el preview real a 360, 390, 430 y 1280 px, en claro y oscuro: sin desborde lateral,
+sin imágenes rotas y con el tema respetado. Lighthouse en local: rendimiento 99, accesibilidad 95 antes del último
+arreglo.
+
 ## Pendiente de Jürgen
 
 Comentarios sobre el preview. El merge a `2.3.1`, el paso a `1.0` y el deploy son suyos.
