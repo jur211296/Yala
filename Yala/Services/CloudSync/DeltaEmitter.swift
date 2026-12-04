@@ -79,6 +79,11 @@ enum DeltaEmitter {
             if account.creditCardReminderDaysBefore != 0 { withValue.insert("credit_card_reminder_days_before") }
             SyncCapability.noteSuppressedCreditCardCycle(account.shortcutID, columns: withValue.intersection(changedColumns))
         }
+        // Y con la categoría que el grupo le puso al registro (v12, 2026-12-03).
+        if capabilityLevel < SyncCapability.subcategoryFromGroupSince, changedColumns.contains("subcategory_from_group_id"),
+           let item = model as? TransactionItem, item.subcategoryFromGroupID != nil, let syncID = item.syncID {
+            SyncCapability.noteSuppressedSubcategoryFromGroup(syncID)
+        }
         // Y con la receta de líneas de tu parte de un gasto de grupo (v6, Grupos B · card 1).
         if capabilityLevel < SyncCapability.splitLinesSince, changedColumns.contains("split_lines_raw"),
            let item = model as? TransactionItem, item.splitLinesRaw != nil, let syncID = item.syncID {
