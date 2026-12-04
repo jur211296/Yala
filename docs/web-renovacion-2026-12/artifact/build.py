@@ -185,7 +185,7 @@ page = f"""<!DOCTYPE html>
     <div><b>13</b><span class="muted">secciones construidas</span></div>
     <div><b>2</b><span class="muted">idiomas, con interruptor a 6</span></div>
     <div><b>{e(str(extra.get('medios', '—')))}</b><span class="muted">capturas y clips de la app real</span></div>
-    <div><b>2</b><span class="muted">guías completas, video y PDF</span></div>
+    <div><b>6</b><span class="muted">guías paso a paso; 2 ya con video</span></div>
   </div>
 </header>
 <nav class="idx" aria-label="Secciones">{idx}<a href="#idiomas">Idiomas</a><a href="#guias">Tutoriales y guías</a><a href="#pendiente">Pendiente</a></nav>
@@ -219,10 +219,10 @@ page = f"""<!DOCTYPE html>
     <tbody>
       <tr><td>Dividir una boleta</td><td>Hecha: video de 45 s y PDF</td><td>Es lo que más se reenvía</td></tr>
       <tr><td>La Bandeja: revisar y guardar</td><td>Hecha: video de 35 s y PDF</td><td>Es el centro de la app</td></tr>
-      <tr><td>Correo del banco por reenvío</td><td>Pasos y PDF hechos; falta el video</td><td>Se confirma en Gmail: se graba en tu iPhone 14</td></tr>
-      <tr><td>Apple Pay con un atajo</td><td>Guion</td><td>Pasa por la app Atajos: se graba en tu iPhone 14</td></tr>
-      <tr><td>Aviso del banco con un atajo</td><td>Guion</td><td>Igual</td></tr>
-      <tr><td>Conecta tu IA</td><td>Guion</td><td>Pasa en Claude, ChatGPT o Grok</td></tr>
+      <tr><td>Apple Pay</td><td>Pasos y PDF; falta el video</td><td>Pasa por la app Atajos: se graba en tu iPhone 14</td></tr>
+      <tr><td>Aviso del banco</td><td>Pasos y PDF; falta el video</td><td>Igual</td></tr>
+      <tr><td>Correo del banco por reenvío</td><td>Pasos y PDF; falta el video</td><td>Se confirma en Gmail</td></tr>
+      <tr><td>Conecta tu IA</td><td>Pasos y PDF; falta el video</td><td>Pasa en Claude, ChatGPT o Grok</td></tr>
     </tbody>
   </table></div>
   <p class="muted">Todos los clips y capturas de la web se grabaron hoy con la 2.3.1, en claro y en oscuro, en español y en inglés.</p>

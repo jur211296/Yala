@@ -11,7 +11,7 @@ SECCIONES = [
          descartado="La demo que entendía una frase: enseñaba Yala IA, que es de pago.",
          comenta="¿El video dice lo que quieres en los primeros segundos?", shot=("/", ".y-hero", 1500)),
     dict(id="bandeja", n=6, titulo="La Bandeja y el correo del banco", elige="A · Todo llega a un solo lugar",
-         quedo="Los seis caminos son una lista que se toca: al elegir uno se ve el borrador que deja y cómo se activa, con su plan. El selector de origen que pediste en el hero vive aquí, pegado debajo del video, para no repetirlo.",
+         quedo="Los seis caminos son una lista que se toca: al elegir uno se ve el borrador que deja y cómo se activa, con su plan. Cada camino lleva un botón «Enséñame cómo» que abre su guía paso a paso (tu comentario del 4-dic). El selector de origen que pediste en el hero vive aquí, pegado debajo del video, para no repetirlo.",
          descartado="B (solo el correo en tres pasos) pasó a su guía. C (la misma compra, una vez) es una línea dentro de «Correo del banco».",
          comenta="El titular dice «Tú confirmas»; la app dice «Guardar». ¿Lo cambio a «Tú lo guardas»?", shot=("/", ".y-inbox", 1700)),
     dict(id="compartido", n=5, titulo="Compartido", elige="A · Tres maneras, con la boleta de B",

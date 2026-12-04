@@ -45,14 +45,19 @@ paso, para imprimir o reenviar. Orden: de lo que más promete la portada a lo qu
 
 | # | Guía | Estado | Video | PDF | Por qué en ese lugar |
 |---|---|---|---|---|---|
-| 1 | Dividir una boleta | **Hecha** (muestra) | 45 s, 7 pasos, claro y oscuro (~0,7 MB) | 2 páginas | Se graba entera en la app y es lo que más se reenvía |
-| 2 | La Bandeja: revisar y guardar | **Hecha** (muestra) | 35 s, 5 pasos, claro y oscuro (~0,5 MB) | 2 páginas | Es el centro de la app y decide la descarga |
+| 1 | Apple Pay: que el pago llegue solo | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Lo primero que promete la portada; pasa por Atajos |
+| 2 | Aviso del banco | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Hermana de Apple Pay: la notificación de la app del banco |
 | 3 | Correo del banco por reenvío | **Pasos y PDF hechos**; falta el video | guion abajo | 2 páginas, con 4 capturas | La mitad de los pasos pasa en Gmail, en una computadora |
-| 4 | Apple Pay con un atajo | Guion | ~40 s | 2 páginas | Lo primero que promete la portada; pasa por Atajos |
-| 5 | Aviso del banco con un atajo | Guion | ~40 s | 2 páginas | Hermana de Apple Pay: la notificación de la app del banco |
-| 6 | Conecta tu IA | Guion | ~45 s | 2 páginas | Pasa en Claude, ChatGPT o Grok |
+| 4 | La Bandeja: revisar y guardar | **Hecha** (muestra) | 35 s, 5 pasos, claro y oscuro (~0,5 MB) | 2 páginas | Es el centro de la app y decide la descarga |
+| 5 | Dividir una boleta | **Hecha** (muestra) | 45 s, 7 pasos, claro y oscuro (~0,7 MB) | 2 páginas | Se graba entera en la app y es lo que más se reenvía |
+| 6 | Conecta tu IA | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Pasa en Claude, ChatGPT o Grok |
 
-Las tres primeras están en `/guias/` y sus archivos en `Web/public/guias/`. Los videos se montan con
+**«Enséñame cómo» (comentario de Jürgen, 4-dic):** en la portada, cada camino de la Bandeja lleva un botón a su guía.
+Por eso las seis tienen ya página y PDF, con los pasos tal como los escribe la propia app (`tutorials.applePay.*`,
+`atajoParte2.bank.guide.*`, `conectaTuIA.*`, `correosGuia.*`). Captura y voz, que son Pro y no piden configuración,
+llevan a su página por función.
+
+Las seis están en `/guias/` y sus archivos en `Web/public/guias/`. Los videos se montan con
 `video-fuente/guias/video.sh` a partir de un clip por paso, y los PDF con `video-fuente/guias/pdf.py`, que lee los
 pasos de `Web/src/content/guides.ts`: la página y el PDF no pueden divergir. Lo único horneado en el video es una
 pastilla «n/total» donde va la isla del iPhone; no tiene idioma.
