@@ -1,11 +1,11 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import SupportPage from '../components/SupportPage.astro';
-import { getTranslations } from '../i18n/translations';
+import HelpPage from '../components/HelpPage.astro';
+import { getHelp, helpJsonLd } from '../content/help';
 
-const t = getTranslations('es');
+const t = getHelp('es');
 ---
 
-<Layout title={t.supportPageTitle} lang="es">
-  <SupportPage lang="es" />
+<Layout title={t.meta.title} description={t.meta.description} lang="es" jsonLd={helpJsonLd('es')} v4>
+  <HelpPage lang="es" />
 </Layout>

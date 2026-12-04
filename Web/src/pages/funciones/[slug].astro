@@ -12,6 +12,6 @@ const { feature } = Astro.props as { feature: Feature };
 const t = feature.text.es;
 ---
 
-<Layout title={t.title} description={t.description} lang="es" alternates={alternatesFor({ es: featureUrl(feature, 'es'), en: featureUrl(feature, 'en') })} jsonLd={featureJsonLd(feature, 'es')}>
+<Layout title={t.title} description={t.description} lang="es" alternates={alternatesFor({ es: featureUrl(feature, 'es'), en: featureUrl(feature, 'en') })} jsonLd={featureJsonLd(feature, 'es')} v4>
   <FeaturePage lang="es" feature={feature} />
 </Layout>

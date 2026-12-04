@@ -1,6 +1,17 @@
 # Renovar yala-app.pe: propuestas por sección (4-dic-2026)
 
-Propuestas para que Jürgen elija, sección por sección. **Nada de esto está construido** y ninguna línea de `Web/` cambió.
+Propuestas para que Jürgen elija, sección por sección. Cuando se escribieron, nada estaba construido.
+
+> **Desde el 4-dic por la tarde hay un rediseño construido sobre las elecciones de Jürgen**, en la rama
+> `encargo/2026-12-04-web-rediseno-con-preview` y en un preview. No está en producción. Lo que se decidió al
+> construir está en estos documentos de esta misma carpeta:
+>
+> - [`direccion-de-diseno.md`](direccion-de-diseno.md): referencias, reglas contra el «look de IA» y lo que no se hizo.
+> - [`idiomas.md`](idiomas.md): por qué español e inglés, y el interruptor a seis.
+> - [`tutoriales.md`](tutoriales.md): qué guías de la app van a la web, las guías nuevas y sus guiones.
+> - [`video-fuente/`](video-fuente/): guiones de captura y fuente de las guías.
+>
+> Lo que sigue es el documento original de propuestas.
 
 - **La página:** [`index.html`](index.html) (ábrela en un navegador) y su copia pública en
   <https://claude.ai/artifact/Pvow3QERtqhX4W27JqSCiV>, donde Jürgen marca su elección por sección.

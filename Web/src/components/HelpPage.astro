@@ -1,0 +1,70 @@
+---
+// Ayuda por temas: buscador que filtra, seis temas con sus dudas y el contacto. Una sola lista de dudas para
+// todo el sitio. Sustituye a la página de ayuda anterior, que en tema claro pintaba texto oscuro sobre tarjetas
+// oscuras: aquí todo el color sale de las variables de tema de `v4.css`.
+import SiteShell from './site/SiteShell.astro';
+import { getHelp } from '../content/help';
+import { ACTIVE_LANGS, copyLang, paths } from '../content/site';
+
+interface Props {
+  lang: string;
+}
+
+const { lang } = Astro.props;
+const t = getHelp(copyLang(lang));
+const p = paths(lang);
+const langHrefs = Object.fromEntries(ACTIVE_LANGS.map((l) => [l, paths(l).support]));
+---
+
+<SiteShell lang={lang} langHrefs={langHrefs}>
+  <div class="y-wrap y-page">
+    <h1 class="y-display y-h2">{t.h1}</h1>
+    <p class="y-lede" style="margin-top:1rem">{t.lede}</p>
+
+    <div style="margin-top:2rem;max-width:40rem">
+      <label for="faq-search" class="sr-only">{t.searchLabel}</label>
+      <input id="faq-search" type="search" class="y-search" placeholder={t.searchPlaceholder} autocomplete="off" data-faq-search />
+      <p class="sr-only" aria-live="polite" data-faq-count></p>
+    </div>
+
+    <nav aria-label={t.topicsLabel} class="y-index" style="margin-top:2.5rem">
+      {t.topics.map((topic) => (
+        <a href={`#${topic.id}`}>
+          <span>{topic.title}</span>
+          <span class="y-small">{topic.items.length}</span>
+          <p>{topic.text}</p>
+        </a>
+      ))}
+    </nav>
+
+    <div id="dudas">
+      {t.topics.map((topic) => (
+        <section class="y-block" id={topic.id} data-faq-group style="scroll-margin-top:5rem">
+          <h2 class="y-display y-h2-sm">{topic.title}</h2>
+          <div class="y-faq" style="margin-top:0">
+            {topic.items.map((qa) => (
+              <details data-faq-item>
+                <summary>{qa.q}</summary>
+                <p>{qa.a}</p>
+              </details>
+            ))}
+          </div>
+        </section>
+      ))}
+      <p class="y-lede" style="margin-top:2rem" hidden data-faq-empty>{t.empty}</p>
+    </div>
+
+    {p.guides && (
+      <section class="y-block">
+        <h2 class="y-display y-h2-sm">{t.guides.title}</h2>
+        <p class="y-lede">{t.guides.text}</p>
+        <p><a href={p.guides} class="y-link">{t.guides.link}</a></p>
+      </section>
+    )}
+
+    <section class="y-block">
+      <h2 class="y-display y-h2-sm">{t.contact.title}</h2>
+      <p class="y-lede">{t.contact.text} <a href="mailto:admin@yala-app.pe" class="y-link">admin@yala-app.pe</a>.</p>
+    </section>
+  </div>
+</SiteShell>
