@@ -19,7 +19,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Saldo inicial con fecha, en cualquier momento (card t3fq)", .serialized)
+@Suite("Saldo inicial con fecha, en cualquier momento (card t3fq)", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupOpeningBalanceDateTests {
 

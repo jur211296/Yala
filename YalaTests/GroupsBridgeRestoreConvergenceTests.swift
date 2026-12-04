@@ -125,7 +125,7 @@ struct GroupsBridgeRestoreConvergenceLogicTests {
     }
 }
 
-@Suite("Paso 8 · convergencia tras restaurar, contra el bridge real", .serialized, .wipeAppGroupMirrorIsolated)
+@Suite("Paso 8 · convergencia tras restaurar, contra el bridge real", .serialized, .privateSessionMarksIsolated, .wipeAppGroupMirrorIsolated)
 @MainActor
 struct GroupsBridgeRestoreConvergenceBehaviourTests {
 

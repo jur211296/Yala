@@ -26,7 +26,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Pago compartido planificado · un solo borrador en la Bandeja", .serialized)
+@Suite("Pago compartido planificado · un solo borrador en la Bandeja", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupScheduledExpenseSingleDraftTests {
 

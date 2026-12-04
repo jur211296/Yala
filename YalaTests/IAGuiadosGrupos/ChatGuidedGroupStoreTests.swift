@@ -15,7 +15,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Yala IA · guiados de Grupos: lo que se ofrece y lo que se guarda", .serialized)
+@Suite("Yala IA · guiados de Grupos: lo que se ofrece y lo que se guarda", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct ChatGuidedGroupStoreTests {
 
