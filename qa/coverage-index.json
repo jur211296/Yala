@@ -5041,6 +5041,20 @@
       "coverage": "xcuitest:YalaUITests/BandejaEmparejarYSugerir/BandejaAsociarPagoHechoUITests + unit:YalaTests/BandejaEmparejarYSugerir/BandejaEmparejarPorImporteTests + unit:YalaTests/BandejaEmparejarYSugerir/BandejaSugerenciaEnVivoTests + unit:YalaTests/BandejaEmparejarYSugerir/GrupoEditarConCategoriaDeBandejaTests | 2026-12-03 (lote L09, 2.3.1): dos pagos planificados parecidos se emparejan por importe (Apple One -14,58 e iCloud+ -12,76 con dos cobros APPLE.COM/BILL, medido en la Bandeja con la semilla `-uitest-inbox-apple-pair`); un cobro de Apple casa como dudoso con cualquier planificado de Apple; «Ya lo apunté: elegir el registro» asocia el pendiente de un planificado a un registro guardado (XCUITest de punta a punta); sugerencia en vivo de subcategoría y cuenta 350 ms tras la última tecla (medido: ≤57 ms con 500 comercios aprendidos); «Editar» de un gasto compartido enseña la subcategoría de tu registro sin cambiar la del grupo.",
       "owner": "frank",
       "lastVerified": "2026-12-03"
+    },
+    {
+      "area": "bandeja-sugerencias-chips",
+      "codeGlobs": [
+        "Yala/App/Views/Inbox/InboxDescriptionChipsLogic.swift",
+        "Yala/App/Views/Shared/DescriptionSuggestionChipsRow.swift",
+        "Yala/App/Views/Inbox/InboxDraftEditSheet.swift",
+        "Yala/App/Logic/DescriptionSuggestionLogic.swift"
+      ],
+      "scenarioIDs": [],
+      "classification": "deterministic",
+      "coverage": "xcuitest:YalaUITests/BandejaSugerenciasChips/BandejaSugerenciasChipsUITests + unit:YalaTests/BandejaSugerenciasChips/BandejaSugerenciasChipsTests | 2026-12-03 (2.3.1, pedido de Jürgen): al editar un pendiente de la Bandeja salen bajo la descripción los mismos chips de descripciones anteriores que en Nuevo registro (misma fila compartida, mismo orden, lado del pendiente; transferencias y ajustes fuera). Tocar uno pone su texto y en el acto la subcategoría (memoria de comercios o acuerdo de tus registros) y la cuenta del lote L09, sin pisar lo elegido a mano ni la cuenta de la fuente. Medido: abrir 45 ms con 1.500 registros, 0,5 ms por tecla.",
+      "owner": "frank",
+      "lastVerified": "2026-12-03"
     }
   ]
 }
