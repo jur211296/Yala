@@ -1,0 +1,11 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TermsPage from '../../components/TermsPage.astro';
+import { getTranslations } from '../../i18n/translations';
+
+const t = getTranslations('pl');
+---
+
+<Layout title={t.termsPageTitle} description={t.termsMetaDescription} lang="pl">
+  <TermsPage lang="pl" />
+</Layout>

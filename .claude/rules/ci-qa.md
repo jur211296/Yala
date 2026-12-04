@@ -21,7 +21,7 @@ El ruleset de `2.1` exige tres checks: `tests`, `coverage-index` y `gateway`. El
 | Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `build` → `unit` (3 tandas) → `tests` |
 | UI (XCUITest) | No: advisory y solo en la nocturna | job `ui` |
 | UI de lo tocado | No corre en el CI: solo en el paso 3 de `/gate`, en local | `qa/scripts/interfaz-de-lo-tocado.py` |
-| Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de 2.3) |
+| Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
 | El aviso a Grok | No, salvo que no quede ningún canal | job `aviso` |
 
 ## Los unit van en tres jobs, y `tests` es solo su veredicto (2026-11-21)
@@ -29,12 +29,12 @@ El ruleset de `2.1` exige tres checks: `tests`, `coverage-index` y `gateway`. El
 Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR que compilaba tardaba
 ~66 min en el p50: build desde cero (~27), pure-logic (~23) y context-based (~4) en serie en un runner.
 
-- **`build`** compila una vez y sube los productos. **Reusa el DerivedData del último build de 2.3**
+- **`build`** compila una vez y sube los productos. **Reusa el DerivedData del último build de su rama base**
   (`actions/cache`, clave = Xcode + `Package.resolved` + commit). Medido en la Max: frío 214 s; mismo
   checkout 23 s; cambio dentro de una vista 47 s; solo un test 65 s; cambio de interfaz en un fichero
   central 192 s. **La ruta tiene que ser la misma** (copiado a otra, recompila entero) y la caché de
   compilación de Xcode sola, sin el resto del DerivedData, no gana nada (218 s).
-  Guarda el push a 2.3/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
+  Guarda el push a 2.3.1/2.4/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
   rompe el run (`continue-on-error`): compila desde cero.
   **Desde el 2026-11-25 la caché sí recorta** (clave `ddp-v2`): medido sobre 63 PR del 19 al 25-nov, se
   restauraba y el build tardaba igual (~29 min), porque el checkout deja todas las fechas nuevas y el
@@ -102,7 +102,7 @@ por PR sin un presupuesto de macOS aprobado.
   con techo de 30 min y la lista de lo que deja fuera. Su banco (`interfaz-de-lo-tocado-test.sh`)
   corre en `coverage-index`, que es ubuntu y no cuesta.
 - **Lo que eso significa**: la interfaz no tiene red en el PR. Un PR que se cuele sin gate (o con
-  el paso 3 saltado) solo se ve en la nocturna, ya dentro de `2.3`. Por eso el paso 3 del gate no
+  el paso 3 saltado) solo se ve en la nocturna, ya dentro de la rama de integración. Por eso el paso 3 del gate no
   se salta, y lo que el script deja FUERA va al informe del gate como no corrido.
 
 ## La regla: un unit en rojo pone `tests` en rojo
@@ -191,15 +191,15 @@ hace hasta tres rondas con la sesión. No corre en el CI: es local, como la inte
 - **Validado** sobre el PR de categorías a un toque (#920): el revisor señaló
   `SplitCalculatorUITests` y `AccountCardPickersUITests`, las dos que ese PR rompió sin correrlas. No
   es una prueba ciega: ese PR es uno de los dos orígenes del ítem.
-- **Modo observar**: no bloquea. El interruptor es la constante `MODO` del selector, en 2.3. El
+- **Modo observar**: no bloquea. El interruptor es la constante `MODO` del selector, en la rama de trabajo. El
   resultado va al cuerpo del PR («Revisor con checklist», con los ids) y a la línea `Verificado:`
   (`· revisor N ítems, H hallazgos, K aceptados`). `ultimo_disparo` no se escribe en el YAML: la
   revisión mensual (P5) lo cuenta de los PR.
 - **Cuándo pasa a bloquear**: no antes del **15-dic-2026** ni de **30 PR con revisor**. Se cuenta con
-  `git log origin/2.3 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
+  `git log origin/2.3.1 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
   Se promueve si al menos la mitad de los hallazgos acabaron aceptados (arreglados) y menos de uno de
   cada diez PR quedó «sin acuerdo». Bloquear significa: sin sello mientras quede un hallazgo sin
-  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en 2.3.
+  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en la rama de trabajo (`2.3.1`).
 - Banco: `qa/scripts/checklist-elegir-test.sh` (repo de mentira con su rama de reglas), en
   `coverage-index`.
 

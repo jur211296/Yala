@@ -1,12 +1,12 @@
 ---
 import '../styles/global.css';
-import type { Language } from '../i18n/translations';
-import { languages } from '../i18n/translations';
+import type { Language, LegalLanguage } from '../i18n/translations';
+import { languages, translations } from '../i18n/translations';
 
 interface Props {
 	title: string;
 	description?: string;
-	lang?: Language;
+	lang?: LegalLanguage;
 	/** Páginas que no existen en los seis idiomas (funciones, preguntas frecuentes): sus gemelas
 	 *  explícitas. Si se pasa, sustituye al cálculo por ruta base. */
 	alternates?: { l: string; href: string }[];
@@ -14,13 +14,14 @@ interface Props {
 	jsonLd?: Record<string, unknown>[];
 }
 
-const {
-	title,
-	description = "Tu centro de control financiero con Yala IA y gastos compartidos. Registra en segundos, entiende en minutos.",
-	lang = 'es',
-	alternates: alternatesOverride,
-	jsonLd = []
-} = Astro.props;
+const { title, lang = 'es', alternates: alternatesOverride, jsonLd = [] } = Astro.props;
+// Sin descripción propia, la de la portada en el idioma de la página: antes salía en español en todos
+// (1-dic-2026). Privacidad y términos pasan la suya; los idiomas solo legales siempre la pasan.
+const description =
+	Astro.props.description ??
+	(lang !== 'es' && lang in translations
+		? translations[lang as Language].description
+		: "Tu centro de control financiero con Yala IA y gastos compartidos. Registra en segundos, entiende en minutos.");
 
 const site = 'https://yala-app.pe';
 const APP_STORE_ID = '6758253109';
@@ -39,7 +40,7 @@ const alternates = alternatesOverride
 	?? (knownBases.includes(basePath) ? langCodes.map((l) => ({ l, href: localizedUrl(l) })) : []);
 const canonical = alternatesOverride
 	? (alternatesOverride.find((a) => a.l === lang)?.href ?? site + rawPath + '/')
-	: knownBases.includes(basePath) ? localizedUrl(lang) : site + rawPath;
+	: knownBases.includes(basePath) ? localizedUrl(lang as Language) : site + rawPath;
 const xDefault = alternatesOverride
 	? (alternatesOverride.find((a) => a.l === 'es')?.href ?? canonical)
 	: localizedUrl('es');
@@ -79,11 +80,13 @@ const appTexts = {
 	},
 };
 const appText = lang === 'es' ? appTexts.es : lang === 'en' ? appTexts.en : { ...appTexts.en, description };
-const ogLocale = ({ es: 'es_PE', en: 'en_US', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', pt: 'pt_BR' } as const)[lang];
+const ogLocale = ({ es: 'es_PE', en: 'en_US', de: 'de_DE', fr: 'fr_FR', it: 'it_IT', pt: 'pt_BR', nl: 'nl_NL', pl: 'pl_PL', ja: 'ja_JP', 'zh-Hans': 'zh_CN', 'pt-pt': 'pt_PT' } as Record<string, string>)[lang];
+// pt-pt es la ruta; el atributo lang lleva la etiqueta BCP 47 con la región en mayúsculas.
+const htmlLang = lang === 'pt-pt' ? 'pt-PT' : lang;
 ---
 
 <!doctype html>
-<html lang={lang}>
+<html lang={htmlLang}>
 	<head>
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />

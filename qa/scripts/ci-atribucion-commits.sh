@@ -23,7 +23,7 @@
 #   · otro evento   → nada que revisar (schedule, workflow_dispatch); sale 0 y lo dice.
 #
 # **Lo ya publicado no se vuelve a revisar** (2026-11-10). Un commit que ya está en una rama
-# protegida (`ATRIBUCION_PROTEGIDAS`, por defecto 2.2 2.3 1.0) no se puede reescribir: está
+# protegida (`ATRIBUCION_PROTEGIDAS`, por defecto 2.2 2.3.1 1.0; 2.3 hasta el 2026-12-04) no se puede reescribir: está
 # publicado, y el merge de una rama en otra lo conserva. Sin esto, el PR que mergeaba 2.2 en 2.3
 # quedó rojo por tres commits viejos de 2.2 que la regla ya no puede arreglar. Se revisan solo los
 # commits nuevos: `rev-list <rango> --not origin/2.2 origin/2.3 origin/1.0`, menos la rama a la que
@@ -74,7 +74,7 @@ traer() {
 
 # Las ramas protegidas del remoto, para excluir lo ya publicado. Si una no existe o no se puede
 # traer, no se excluye: revisar de más es el lado seguro.
-PROTEGIDAS="${ATRIBUCION_PROTEGIDAS:-2.2 2.3 1.0}"
+PROTEGIDAS="${ATRIBUCION_PROTEGIDAS:-2.2 2.3.1 1.0}"
 EXCLUIR=()
 excluir_publicado() { # rama-propia (la que se empuja o la cabeza del PR; no se excluye)
     local propia="${1:-}" r
