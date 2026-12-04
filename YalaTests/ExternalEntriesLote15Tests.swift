@@ -168,8 +168,8 @@ struct SiriNaturalEntryConsentTests {
     /// protegen nada.
     @Test func elIntentPasaElConsentimientoAlLector() throws {
         let source = Repo.codeOnly(try Repo.text("Yala/App/Intents/QuickExpenseIntent.swift"))
-        #expect(source.contains(
-            "let aiConsentAccepted = UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted)"))
+        // Con la versión del texto vigente (lote E de hallazgos 2.3.1): `YalaTests/HallazgosLoteE/`.
+        #expect(source.contains("let aiConsentAccepted = AIConsentRevision.hasCurrentProcessingConsent()"))
         // En el teléfono (`.onDevice`, L15-6, apagado) el texto no sale de él y no hace falta el consentimiento.
         #expect(source.contains("consentAccepted: route == .onDevice || aiConsentAccepted"))
         #expect(source.components(separatedBy: "TranscriptionParserService.shared.parseMultiple(").count == 2,

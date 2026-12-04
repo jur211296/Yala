@@ -68,7 +68,7 @@ elif candidatos:
 ' "$NOMBRE")"
 
 if [ -z "$devices" ]; then
-  echo "[sim-reiniciar] no hay ningún «$NOMBRE» disponible" >&2
+  echo "[sim-reiniciar] no hay ningún «${NOMBRE}» disponible" >&2
   exit 1
 fi
 

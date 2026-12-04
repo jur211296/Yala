@@ -124,7 +124,7 @@ if [ "$#" -eq 2 ]; then
   if [ "$d" -le "$max" ]; then ok "real: tandas de $1 y $2 s (diferencia $d ≤ $max)"
   else mal "real: tandas descompensadas ($1 y $2 s, más que la suite más pesada: $max)"; fi
 else
-  mal "real: no se leen los segundos de las tandas («$pesos»)"
+  mal "real: no se leen los segundos de las tandas («${pesos}»)"
 fi
 
 echo "Tabla de tiempos"

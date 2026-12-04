@@ -51,7 +51,7 @@ caso() {
   local ex=$? est eje
   est="$(sed -n 's/^estado=//p' "$d/out")"; eje="$(sed -n 's/^ejecutados=//p' "$d/out")"; [ -n "$eje" ] || eje="-"
   local extra=ok
-  if [ -n "$texto" ] && ! grep -qF -- "$texto" "$d/salida"; then extra="falta «$texto»"; fi
+  if [ -n "$texto" ] && ! grep -qF -- "$texto" "$d/salida"; then extra="falta «${texto}»"; fi
   if [ "$ex" = "$ex_esp" ] && [ "$est" = "$est_esp" ] && [ "$eje" = "$eje_esp" ] && [ "$extra" = ok ]; then
     echo "ok   $nombre"
   else

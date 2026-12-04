@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { callTool, connect, INIT, isDataRead, rpc, world, type World } from "./helpers";
 import { account, tx, uuid } from "./fixtures";
 import { USER_A } from "./supabase-fake";
+import { DRAFT_TOOL_NAMES, expectedToolNames, READ_TOOL_NAMES, toolSetKind } from "./toolNames";
 
 async function connected(rows: Record<string, unknown[]> = {}) {
   const w = await world();
@@ -16,7 +17,16 @@ function reads(w: World) {
 }
 
 describe("protocolo MCP", () => {
-  it("initialize y tools/list: seis herramientas de solo lectura, con título y nombres cortos", async () => {
+  it("la lista de herramientas que esperan las pruebas sale del código: lectura, o lectura más las dos de la Bandeja", () => {
+    expect(toolSetKind(READ_TOOL_NAMES)).toBe("lectura");
+    expect(toolSetKind([...DRAFT_TOOL_NAMES, ...READ_TOOL_NAMES])).toBe("bandeja");
+    // Las de la Bandeja van juntas o ninguna; una de más o de menos no casa con nada.
+    expect(toolSetKind([...READ_TOOL_NAMES, "apuntar_movimiento"])).toBeNull();
+    expect(toolSetKind(READ_TOOL_NAMES.slice(1))).toBeNull();
+    expect(toolSetKind([...READ_TOOL_NAMES, "otra"])).toBeNull();
+  });
+
+  it("initialize y tools/list: las herramientas de solo lectura, con título y nombres cortos", async () => {
     const { w, token } = await connected();
     const init = await rpc(w, token, INIT);
     expect(init.status).toBe(200);
@@ -24,9 +34,8 @@ describe("protocolo MCP", () => {
 
     const res = await rpc(w, token, { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} });
     const { result } = (await res.json()) as { result: { tools: { name: string; title?: string; annotations?: Record<string, unknown> }[] } };
-    expect(result.tools.map((t) => t.name).sort()).toEqual(
-      ["buscar_movimientos", "estado_presupuestos", "listar_categorias", "listar_cuentas", "listar_recurrentes", "resumen_periodo"].sort(),
-    );
+    expect(result.tools.map((t) => t.name).sort()).toEqual(expectedToolNames(false));
+    expect(READ_TOOL_NAMES).toHaveLength(6); // control: el núcleo sigue teniendo las seis de la fase 0
     for (const t of result.tools) {
       expect(t.name.length).toBeLessThanOrEqual(64);
       expect(t.title).toBeTruthy();
