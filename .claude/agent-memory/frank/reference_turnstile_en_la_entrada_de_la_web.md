@@ -3,6 +3,8 @@ name: turnstile-en-la-entrada-de-la-web
 description: Probar la entrada de Yala web sin cabeza: Turnstile vive en shadow DOM cerrado; staging pasa solo, producción reta al bot y la prueba con sesión es de Jürgen.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Turnstile en la entrada de la web"
 ---
 
 Medido el 2026-11-17 (lote 6, la entrada):

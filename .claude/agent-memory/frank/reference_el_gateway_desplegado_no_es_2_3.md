@@ -3,6 +3,8 @@ name: el-gateway-desplegado-no-es-2-3
 description: Antes de desplegar el gateway, lee el mensaje de `wrangler deployments list`: staging y producción pueden correr una base armada a mano, no 2.3 HEAD.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "El gateway desplegado no es 2.3"
 ---
 
 El 28-nov-2026 staging y producción corrían «537c9b20b + solo src/mail, push/register, serverCanary, index de a071a00b2e»,

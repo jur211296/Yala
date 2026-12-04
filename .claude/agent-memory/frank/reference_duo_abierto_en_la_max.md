@@ -3,6 +3,8 @@ name: duo-abierto-en-la-max
 description: Duo abierto en la Max: XCTest captura la interior en negro; se abre por enlace y se captura con simctl; el clic de Device Hub pide la pantalla libre.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Duo abierto en la Max"
 ---
 
 Medido el 2026-11-05 (barrido final 2.2, Max, Xcode 27.2):

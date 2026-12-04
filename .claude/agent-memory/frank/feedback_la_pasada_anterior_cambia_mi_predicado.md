@@ -3,6 +3,8 @@ name: la-pasada-anterior-cambia-mi-predicado
 description: En un paso que se reintenta, lo que escribió la pasada FALLIDA cambia en qué casilla cae cada fila — el 25-sep dos de mis filtros daban resultados distintos según hubiera fallado el push
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La pasada anterior cambia mi predicado"
 ---
 
 **Antes de filtrar en un paso reintentable, pregunta qué dejó escrito la pasada anterior que falló, y si

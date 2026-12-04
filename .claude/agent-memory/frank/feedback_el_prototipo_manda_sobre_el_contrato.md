@@ -3,6 +3,8 @@ name: el-prototipo-manda-sobre-el-contrato
 description: Si el servidor no cubre lo que el prototipo dibuja, se construye lo dibujado con el contrato de hoy y se mitiga; no se vuelve a la UI vieja
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El prototipo manda sobre el contrato"
 ---
 
 Cuando un prototipo aprobado (artifact v35 de la bienvenida 2.3) pide algo que el servidor de hoy no contesta

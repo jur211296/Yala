@@ -1,0 +1,12 @@
+{
+  "area": "nuevo-registro-quieto-se-y-estadisticas-guardados",
+  "codeGlobs": [
+    "Yala/App/Views/Transactions/NewTransactionView.swift",
+    "Yala/App/Views/Statistics/Components/StatisticsPageMemory.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/NuevoRegistroQuietoSEUITests + unit:YalaTests/EstadisticasGuardadosQueLeeTests | 2026-11-29 (Repintado SE, Estadísticas y moneda en la Bandeja): en el iPhone SE ningún paso de Nuevo registro con el teclado abierto espera (medido: ≤1,1 s por paso; los ~80 fotogramas en 8 s son el parpadeo del cursor del sistema, 0 repintados del formulario). Estadísticas recarga al volver solo con guardados que tocan lo que lee (`StatisticsDataSaveCounter`): con un guardado de la nube cada 20 s, de 4 de 4 vueltas recalculando a 0 de 4.",
+  "lastVerified": "2026-11-29",
+  "owner": "frank"
+}

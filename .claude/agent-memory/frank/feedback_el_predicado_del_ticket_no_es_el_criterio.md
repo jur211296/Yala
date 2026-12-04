@@ -3,6 +3,8 @@ name: el-predicado-del-ticket-no-es-el-criterio
 description: Cuando un ticket nombra el predicado exacto del arreglo, mide qué predicado usa de verdad la superficie que estás arreglando — si divergen, el arreglo deja el bug vivo para una parte de la gente
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El predicado del ticket no es el criterio"
 ---
 
 **Un ticket que te da el predicado escrito (`X.shared.hasY`) te está dando la INTENCIÓN, no el criterio.

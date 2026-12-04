@@ -3,6 +3,8 @@ name: el-test-viejo-cuelga-no-falla
 description: Cuando un fix mueve un outcome de "parada" a "reintento", los tests que pinneaban la parada no se ponen rojos — cuelgan la corrida; y el inventario de tests a tocar que trae el ticket se mide, no se cree.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El test viejo CUELGA, no falla"
 ---
 
 Cuando un arreglo mueve un outcome de **parar** a **reintentar**, los tests viejos que esperaban la

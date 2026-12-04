@@ -3,6 +3,8 @@ name: aviso-pasajero-cierre-nube
 description: PR #156 — el cierre en la nube ya distingue el fallo pasajero de grupos; la premisa del ticket era falsa, la review cazó dos defectos en MIS tests, y deja 4 tickets.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "aviso-pasajero-cierre-nube"
 ---
 
 **Cerrar sesión en una cuenta en la nube ya no culpa a tu conexión de cualquier fallo de grupos.**

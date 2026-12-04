@@ -3,6 +3,8 @@ name: simular-un-aviso-de-banco-con-un-recordatorio
 description: Probar «Avisos del banco» en el iPhone 14 sin app de banco — un recordatorio con el texto del aviso dispara la automatización; trampas del teclado y de Yala/Yala Dev.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Simular un aviso de banco con un recordatorio"
 ---
 
 El iPhone 14 de pruebas no tiene app de banco. Para el paso «una compra real» de «Avisos del banco» (24-nov-2026, lote de

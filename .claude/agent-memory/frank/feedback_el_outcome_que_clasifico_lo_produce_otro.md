@@ -3,6 +3,8 @@ name: el-outcome-que-clasifico-lo-produce-otro
 description: Antes de mapear un outcome a una causa, mira QUIÉN lo produce — en un ciclo push+pull el veredicto es el del pull siempre que el push vaya bien, y clasificarlo como «falló la subida» culpa al servidor de fallos locales.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El outcome que clasifico lo produce OTRO"
 ---
 
 Antes de mapear un enum de resultado a una causa que se le cuenta al usuario, **recorre el camino por el que

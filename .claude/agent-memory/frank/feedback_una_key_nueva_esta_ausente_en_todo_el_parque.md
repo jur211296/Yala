@@ -3,6 +3,8 @@ name: una-key-nueva-esta-ausente-en-todo-el-parque
 description: Una key que NACE con mi cambio está ausente en todos los teléfonos del parque, así que «no hay marca» significa «primera vez que corre este código», no «app recién instalada» — y confundirlos aplica el efecto a todo el mundo el día del update.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Una key nueva está AUSENTE en todo el parque"
 ---
 
 Cuando introduzco una marca de `UserDefaults` para distinguir un estado, **su ausencia no significa lo

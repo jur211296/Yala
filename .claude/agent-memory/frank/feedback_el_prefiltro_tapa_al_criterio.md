@@ -3,6 +3,8 @@ name: el-prefiltro-tapa-al-criterio
 description: Cuando la misma condición vive en el fetch y en la lógica, los tests pasan por la barata y el mutante de la lógica sale VERDE — me pasó dos veces en una sesión.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El pre-filtro tapa al criterio"
 ---
 
 **Si una condición está en el `#Predicate` del fetch **y** en la lógica que decide, los tests la

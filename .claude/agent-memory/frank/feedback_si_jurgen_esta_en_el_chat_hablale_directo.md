@@ -3,6 +3,8 @@ name: si-jurgen-esta-en-el-chat-hablale-directo
 description: En una sesión lanzada, si Jürgen escribe él mismo en el chat, se le habla y se le pregunta directo, no por preguntar-bot.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Si Jürgen está en el chat, háblale directo"
 ---
 
 Cuando Jürgen aparece en el chat de la sesión, los pasos y las preguntas van a él en la respuesta, no por

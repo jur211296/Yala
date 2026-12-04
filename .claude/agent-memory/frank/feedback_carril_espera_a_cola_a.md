@@ -3,6 +3,8 @@ name: feedback-carril-espera-a-cola-a
 description: En el carril adaptativo no se corre nada en el simulador mientras Cola A esté viva, aunque haya lock y simuladores propios; al terminar Cola A, se valida que limpió sus simuladores.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El carril espera a Cola A"
 ---
 
 Con Cola A viva, el carril adaptativo **no lanza corridas de simulador**, aunque use sus propios

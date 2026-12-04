@@ -3,6 +3,8 @@ name: el-orden-del-enum-se-ve-fuera
 description: Añadir un case a un enum de error puede cambiar un número que el usuario ve en un alert y con el que se diagnostica — se declara al final, no junto a su hermano semántico.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El orden del enum se ve fuera"
 ---
 
 **Al añadir un case a un enum de error en Swift, decláralo AL FINAL, no en el sitio que la lectura

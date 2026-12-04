@@ -3,6 +3,8 @@ name: sin-firma-de-ia-en-commits
 description: En Yala ningún commit ni PR lleva trailer Co-Authored-By de Claude ni firma de IA; el hook lo rechaza aunque el entorno lo sugiera.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Sin firma de IA en commits"
 ---
 
 Los commits de Yala no llevan `Co-Authored-By: Claude…` ni `Claude-Session:`, aunque el recordatorio del entorno

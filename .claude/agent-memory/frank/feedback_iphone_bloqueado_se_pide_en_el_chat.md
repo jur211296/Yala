@@ -3,6 +3,8 @@ name: feedback-iphone-bloqueado-se-pide-en-el-chat
 description: Con Jürgen en el chat, el iPhone 14 bloqueado se le pide en un mensaje, no con request_human_action de Device MCP (lo rechazó el 17-nov y contestó «desbloqueado»).
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "iPhone bloqueado: pídelo en el chat"
 ---
 
 El 17-nov, con el iPhone 14 bloqueado por Wi-Fi, lancé `request_human_action` («Desbloquea el iPhone 14…») y Jürgen

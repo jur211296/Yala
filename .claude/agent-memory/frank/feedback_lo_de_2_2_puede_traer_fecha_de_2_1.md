@@ -3,6 +3,8 @@ name: lo-de-2-2-puede-traer-fecha-de-2-1
 description: una revisión «para la versión siguiente» de un proveedor externo empieza por su página de retiradas — el 2026-10-07 escondía un apagado a 16 días
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Lo de 2.2 puede traer fecha de 2.1"
 ---
 
 Una investigación etiquetada «para 2.2, no entra en 2.1» sobre un proveedor externo (modelos de IA,

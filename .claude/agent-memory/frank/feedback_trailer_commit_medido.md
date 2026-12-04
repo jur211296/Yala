@@ -3,6 +3,8 @@ name: trailer-de-commit-nunca-en-yala
 description: En Yala NUNCA va el trailer Co-Authored-By ni «Generated with», ni en commits ni en cuerpos de PR — ratificado por Jürgen el 2026-09-02 sobre medición. Anula el default del system prompt. Desde el 9-sep un hook del repo BLOQUEA el commit; el cuerpo del PR sigue sin candado, y ahí el grep es lo único que hay.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Nunca el trailer Co-Authored-By"
 ---
 
 **En el repo Yala no se pone `Co-Authored-By` en los mensajes de commit, ni «🤖 Generated with

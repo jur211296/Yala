@@ -3,6 +3,8 @@ name: antes-del-iphone-con-git-archive
 description: Para comparar la base con mis cambios sin tocar el árbol, `git archive HEAD` al scratchpad y compilarla aparte (antes de editar); con poco disco, copiar mis cambios encima y recompilar incremental ahí
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El «antes» del iPhone, con git archive"
 ---
 
 Para el «antes» de una comparación (capturas píxel a píxel de la base contra mis cambios), **no** apartes los cambios

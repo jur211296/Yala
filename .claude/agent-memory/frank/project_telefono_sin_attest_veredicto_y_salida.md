@@ -3,6 +3,8 @@ name: telefono-sin-attest-veredicto-y-salida
 description: Encargo del 15-sep (opción 2) — el teléfono con 24 h sin App Attest ve el veredicto y puede cerrar sesión perdiendo los cambios de grupos; en qa solo espera la racha, porque la salida no se puede montar en ningún dispositivo
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "telefono-sin-attest-veredicto-y-salida"
 ---
 
 El ticket `groups-phone-that-never-attests-is-told-to-retry-forever` está en `qa` y **solo espera

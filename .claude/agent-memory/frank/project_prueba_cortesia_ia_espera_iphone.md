@@ -3,6 +3,8 @@ name: project-prueba-cortesia-ia-espera-iphone
 description: 12-nov: la prueba de cortesía de voz, foto y Yala IA (Y23-09) queda en qa; probarla exige vaciar Yala Dev en el iPhone y el encargo prohibía borrar datos de dispositivos
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Prueba de cortesía de IA espera iPhone"
 ---
 La card Y23-09 (bienvenida 2.3, lote 03) quedó en `tickets/qa/onboarding-2-3-learn-to-record-courtesy-trial.md` con
 guion de iPhone para Jürgen.

@@ -3,6 +3,8 @@ name: mira-los-pr-abiertos-antes-de-arreglar-ui
 description: Antes de arreglar un bug del barrido, busca el PR abierto que ya lo arregla; «ya en done» o «en cola de auto-merge» puede ser un PR que nunca mergeó
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mira los PR abiertos antes de arreglar UI"
 ---
 
 El 14-nov arreglé wju5 (botón que empuja «Entrar con mi iCloud» fuera en el iPhone 14) y lo probé en el teléfono, y

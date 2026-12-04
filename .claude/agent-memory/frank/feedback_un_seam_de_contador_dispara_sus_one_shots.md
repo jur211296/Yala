@@ -3,6 +3,8 @@ name: un-seam-de-contador-dispara-sus-one-shots
 description: Un seam que fija un contador (registros guardados) tiene que dejar también los one-shots que ese contador ya habría quemado, o salen encima de lo que se prueba.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un seam de contador dispara sus one-shots"
 ---
 
 Fijar `transactionsSavedCount = 5` con un seam (`-uitest-transactions-saved`) para probar el aviso del 4.º registro

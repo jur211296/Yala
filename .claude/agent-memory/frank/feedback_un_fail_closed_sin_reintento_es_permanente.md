@@ -3,6 +3,8 @@ name: un-fail-closed-sin-reintento-es-permanente
 description: Al cerrar un gate que fallaba abierto, busca quién RE-EVALÚA el estado cerrado; si nadie lo revisita, el «no por ahora» se vuelve «no hasta relanzar».
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un fail-closed sin reintento es permanente"
 ---
 
 Cerrar un permiso que fallaba abierto no termina en el gate: hay que buscar **quién vuelve a preguntar** cuando la

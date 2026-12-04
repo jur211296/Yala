@@ -3,6 +3,8 @@ name: la-premisa-del-encargo-tambien-se-mide
 description: El encargo hereda las premisas falsas del ticket y medirlas cambia el trabajo; y la cara B — a veces la premisa es buena y el que la leyó mal fui yo, así que la CORRECCIÓN también se mide antes de publicarla
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La premisa del ENCARGO también se mide"
 ---
 
 La regla «mide antes de obedecer a un documento» **incluye el propio encargo**, no solo el ticket y

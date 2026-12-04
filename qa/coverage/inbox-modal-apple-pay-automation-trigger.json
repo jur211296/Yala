@@ -1,0 +1,19 @@
+{
+  "area": "inbox-modal-apple-pay-automation-trigger",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/InboxAlertModal.swift",
+    "Yala/App/Intents/QuickExpenseIntent.swift",
+    "Yala/Shared/ControlCenterIntents.swift"
+  ],
+  "scenarioIDs": [
+    "F-INB-01",
+    "F-INB-02",
+    "F-INB-03",
+    "F-INB-04",
+    "F-INB-05"
+  ],
+  "classification": "manual",
+  "coverage": "manual",
+  "owner": "",
+  "lastVerified": "2026-07-11"
+}

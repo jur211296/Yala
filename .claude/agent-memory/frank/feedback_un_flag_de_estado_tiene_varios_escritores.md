@@ -3,6 +3,8 @@ name: un-flag-de-estado-tiene-varios-escritores
 description: Antes de reinterpretar un booleano de estado («isActive = pausado»), enumera quién lo escribe; el lote 10 casi borra lo pagado de un pago completado.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un flag de estado tiene varios escritores"
 ---
 
 Antes de dar a un flag un significado de usuario («inactivo = pausado») en un cálculo o en un rótulo, busca TODOS

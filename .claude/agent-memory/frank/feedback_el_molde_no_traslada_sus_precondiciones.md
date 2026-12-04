@@ -3,6 +3,8 @@ name: el-molde-no-traslada-sus-precondiciones
 description: Copiar un método «con el molde de X» hereda su forma, no las condiciones que lo hacían correcto en X — el belt copiado hacía que el botón no firmara justo en el caso principal del ticket
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El molde no traslada sus precondiciones"
 ---
 
 Cuando escribo «molde de `X`» en un docblock, he copiado la FORMA. Las precondiciones que hacían

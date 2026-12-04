@@ -3,6 +3,8 @@ name: arreglar-una-frase-mira-el-rotulo-de-encima
 description: Al arreglar una frase que contradice a lo de debajo, recorre también el rótulo y la cifra del mismo bloque con el caso límite (neto cero): el rótulo afirmaba lo mismo.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Arreglar una frase: mira el rótulo de encima"
 ---
 
 Al corregir una frase que contradice a la pantalla, comprueba también **las otras piezas del mismo bloque** (rótulo gris,

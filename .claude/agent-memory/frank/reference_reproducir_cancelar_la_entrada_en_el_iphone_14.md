@@ -3,6 +3,8 @@ name: reproducir-cancelar-la-entrada-en-el-iphone-14
 description: Cómo cancelar a tiempo «Cancelar la activación» en el iPhone 14 con Device MCP y medir qué quedó; -uitest-reset no borra la sesión del llavero
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Cancelar la entrada en el iPhone 14"
 ---
 
 Medido el 2026-11-16 (lote de bugs del barrido final de 2.3, card xhbn), iPhone 14 con Yala Dev:

@@ -3,6 +3,8 @@ name: qa-guiado-lo-que-ya-probo-lo-da-por-bueno
 description: En el QA guiado Jürgen convierte la tanda en recorrido libre — reporta bugs al vuelo, da por buenas pruebas ya hechas y elige versión por bug
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "QA guiado: lo que ya probó lo da por bueno"
 ---
 
 En el QA guiado de la build 13 (30-nov-2026) Jürgen no siguió el guion al pie: recorrió la app como usuario nuevo y

@@ -1,0 +1,12 @@
+{
+  "area": "groups-backend-g1-server",
+  "codeGlobs": [
+    "supabase-groups-staging.ddl",
+    "qa/cloud/cross-member-rls-test.sh"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "manual:qa/cloud/cross-member-rls-test.sh (GATE DE RELEASE, 71 asserts contra staging: no-miembro sin acceso a las 5 tablas; pendingApproval lee grupo/roster pero NO contenido financiero ni escribe; approve habilita escritura; escalada role/status/field_hlcs BLOQUEADA por revoke total de UPDATE en group_members (rename solo via RPC update_member_display_name); remove/leave/re-join(revive)/re-approve; invites revocado/agotado/ttl-fuera-de-rango/expirado(seed MCP); owner no se va ni se auto-remueve; DELETE revocado; rebind legacy pendingApproval-first + approve recupera historial; groups_forget_user transfer/tombstone/anonimizacion sentinel __deleted_user__). Corrida: --prepare-legacy + 2 seeds MCP execute_sql (impresos por el script) + corrida normal. Contrato offline supabase-groups-staging.ddl = g1_01 (infra re-aplicada como g1_01b tras drop accidental de la sesion 'limpiar residuos') + g1_02 (9 RPCs SECURITY DEFINER, errores yala_*, field_hlcs por unidad profile/membership/meta, column-level grants). | 2026-09-06: `supabase-groups-staging.ddl` estaba DESFASADO respecto a produccion en `join_group` —le faltaban g13_03 (`yala_group_deleted`) y g13_04 (clave `changed`), aplicadas en la BD y nunca traidas al molde— y se re-sincroniza con el `prosrc` vivo al aplicar g13_05 (`qa/cloud/g13_05_join_group_rejects_archived.sql`). Post-checks contra la funcion aplicada: `yala_group_archived` x2 · `yala_group_deleted` x1 · `yala_invalid_invite` x1 (no-oraculo intacto) · `'changed', true` x3 / `false` x1 · grants postgres/authenticated/service_role intactos · 4321→5365 chars. DRIFT DECLARADO: aplicada SOLO en produccion. No hay credencial de DDL de staging (el conector MCP solo lista el proyecto de produccion —re-medido el 2026-09-06— y ~/Secrets/yala-supabase-test/ solo tiene JWTs de usuario), el mismo bloqueo con el que g13_04 quedo pendiente el 2026-09-04. Staging arrastra ahora DOS migraciones; se cierran aplicando los dos .sql en orden cuando haya acceso.",
+  "owner": "",
+  "lastVerified": "2026-09-06"
+}

@@ -3,6 +3,8 @@ name: desatascar-prs-en-serie-saca-el-indice
 description: Poner al día varios PR atascados: índices con drivers en local pero no en GitHub; un solo runner xcode-27, empujar seguidos y a la cola
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Desatascar PRs en serie"
 ---
 
 Al desatascar siete PR a la vez (19-nov), cada merge en 2.3 volvía a poner en conflicto a los demás por

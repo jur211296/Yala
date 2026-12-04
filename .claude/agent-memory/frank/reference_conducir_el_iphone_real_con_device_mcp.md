@@ -3,6 +3,8 @@ name: conducir-el-iphone-real-con-device-mcp
 description: Cómo conducir y grabar el iPhone 14 de pruebas desde la Max o la Mini con Device MCP, y qué no hace (teclado, open_url, PasteButton, Google, bloqueo, Atajos).
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Conducir el iPhone real con Device MCP"
 ---
 
 Medido el 2026-11-05 en la Max (Device MCP 0.5.0 gratis, iPhone 14 iOS 27.2 por cable):

@@ -3,6 +3,8 @@ name: un-sintoma-visual-se-pregunta-con-opciones-pronto
 description: Un «rebote» o «salto» descrito sin vídeo se pregunta pronto, con captura y 3-4 momentos posibles; Jürgen contesta en minutos con el gesto exacto
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Síntoma visual: pregunta pronto con opciones"
 ---
 
 Cuando un encargo describe un síntoma visual («rebote horrible arriba») y la sesión no tiene el vídeo de Jürgen, no se

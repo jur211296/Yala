@@ -3,6 +3,8 @@ name: una-tanda-de-capturas-cuesta-diez-gigas
 description: Una sesión del carril con capturas antes/después en SE y Pro Max se come ~12 GB; qué se recupera al cerrar y qué no se borra.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Una tanda de capturas cuesta ~12 GB"
 ---
 
 Al cerrar una sesión del carril adaptativo con capturas, el disco se mide y se recupera ANTES del informe: `.ddp`

@@ -3,6 +3,8 @@ name: max-sin-credenciales-de-despliegue
 description: En la Max no hay PAT de Supabase, token de cktool ni sesión de Wrangler; migraciones (Supabase y D1), schema de iCloud y deploy del gateway no salen de ahí
 metadata:
   type: reference
+  indice: entorno
+  titulo: "La Max sin credenciales de despliegue"
 ---
 
 Medido el 2026-11-21 (encargo de límites del flujo de caja con pagos y moneda): en la Max **no existe**

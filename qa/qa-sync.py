@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-qa-sync — completeness critic sobre qa/coverage-index.json.
+qa-sync — completeness critic sobre el índice de cobertura (qa/coverage/, lo carga qa/cobertura.py).
 
 Complementa al validador (validate-coverage.py, que es el GATE): este es un
 REPORTE advisory que detecta lo que el ratchet no ve:
@@ -12,15 +12,16 @@ REPORTE advisory que detecta lo que el ratchet no ve:
 
 Exit 0 siempre (es reporte, no gate). El gate es validate-coverage.py.
 """
-import json
 import os
+import sys
 import glob
 import subprocess
 import datetime
 
 QA_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(QA_DIR)
-INDEX = os.path.join(QA_DIR, "coverage-index.json")
+sys.path.insert(0, QA_DIR)
+import cobertura  # noqa: E402
 STALE_DAYS = 90
 
 today = datetime.date.today()
@@ -49,7 +50,7 @@ def git_last_change(globs):
 
 
 def main():
-    data = json.load(open(INDEX, encoding="utf-8"))
+    data = cobertura.cargar(ROOT)
     areas = data.get("areas", [])
 
     backlog, stale, orphans, drift, agentic_backlog = [], [], [], [], []

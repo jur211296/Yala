@@ -3,6 +3,8 @@ name: notas-de-la-guia-piden-despliegues
 description: En la guía de novedades 2.3, las notas «mejorar» de Jürgen a menudo son pedidos de despliegue a producción, no de cambio de UI
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Notas de la guía piden despliegues"
 ---
 
 Al 27-nov-2026, la guía de novedades de la build 11 tenía 304 notas suyas (294 «me gusta», 10 «mejorar»). Cinco de las

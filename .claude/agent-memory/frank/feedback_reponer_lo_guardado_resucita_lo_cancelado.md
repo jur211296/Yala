@@ -3,6 +3,8 @@ name: reponer-lo-guardado-resucita-lo-cancelado
 description: Un «guardar al entrar, reponer al salir» repone también lo que el gesto nuevo SUSTITUYE; y lo que el llamador hacía tras el paso deja de correr si lo repuesto lanza.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Reponer lo guardado resucita lo cancelado"
 ---
 
 Al copiar un molde de «guardar los pendientes al entrar y reponerlos al salir», **filtra lo que el gesto nuevo

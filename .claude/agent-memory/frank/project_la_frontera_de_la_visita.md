@@ -3,6 +3,8 @@ name: la-frontera-de-la-visita
 description: La familia «visita / sesión secundaria (M1)» quedó SUPERADA el 2026-09-09 por el ADR de sesiones — sus 12 tickets están descartados; qué queda vivo y qué ratificación falta
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "La frontera de la visita: SUPERADA"
 ---
 
 **Estado al 2026-09-09: superada.** El ADR «Sesiones — dos ejes» retira la sesión de visita del

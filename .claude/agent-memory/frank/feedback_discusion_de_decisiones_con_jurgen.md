@@ -3,6 +3,8 @@ name: discusion-de-decisiones-con-jurgen
 description: Cómo decide Jürgen en una sesión de discusión uno por uno (artefacto 2.3, 9-nov-2026): claridad sobre lo decidido antes, delega a la recomendación y quiere lo de accesibilidad aplicado sin preguntar
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Discusión de decisiones con Jürgen"
 ---
 
 En una discusión de hallazgos uno por uno, Jürgen:

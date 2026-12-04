@@ -3,6 +3,8 @@ name: reference-captura-girada-por-xcuitest
 description: En horizontal, app.screenshot() de XCUITest sale con media pantalla en negro; XCUIScreen.main.screenshot() sale bien pero el PNG lleva orientación EXIF y hay que pasarlo por magick -auto-orient.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Captura girada por XCUITest"
 ---
 
 Medido el 2026-11-17 (iPhone 17 Pro, iOS 27.2, encargo registros-estadisticas-identica): con

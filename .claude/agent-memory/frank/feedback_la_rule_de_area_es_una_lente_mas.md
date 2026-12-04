@@ -3,6 +3,8 @@ name: la-rule-de-area-es-una-lente-mas
 description: La rule que se carga sola hay que leerla CONTRA mi diff — y ANTES de medir: el 12-sep repetí un error que su última entrada describía literalmente
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "La rule de área es una lente más"
 ---
 
 **Cuando una `.claude/rules/` se carga sola al tocar un fichero, la leo contra MI diff, no como

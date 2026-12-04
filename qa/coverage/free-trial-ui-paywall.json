@@ -1,0 +1,32 @@
+{
+  "area": "free-trial-ui-paywall",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/SubscriptionView.swift",
+    "Yala/App/Views/Subscription/ProTrialOfferSheet.swift",
+    "Yala/App/Views/Shared/TrialBanner.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Shared/InboxAlertModal.swift",
+    "Yala/App/Tips/ProTourManager.swift",
+    "Yala/App/Views/Panel/PanelSheetsModifier.swift",
+    "Yala/App/Views/Panel/PanelShell.swift",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/App/Views/Shared/MilestoneUpgradeSheet.swift",
+    "Yala/App/Views/Shared/UpgradePromptSheet.swift",
+    "Yala/App/Views/Subscription/DowngradeResolutionSheet.swift",
+    "Yala/App/Logic/TrialOfferMomentLogic.swift",
+    "Yala/App/Views/Transactions/TransactionSuccessView.swift",
+    "Yala/App/Views/Inbox/InboxApproveSuccessView.swift",
+    "Yala/App/Views/Inbox/InboxBulkApproveSuccessView.swift",
+    "Yala/App/Logic/ProPlanStatusLogic.swift",
+    "Yala/App/Views/Subscription/ProPurchaseComponents.swift",
+    "Yala/App/Views/Subscription/SubscriptionSuccessView.swift"
+  ],
+  "scenarioIDs": [
+    "F-PRO-01",
+    "F-PRO-02"
+  ],
+  "classification": "manual",
+  "coverage": "2026-11-24 (encargo «éxito de Grupos y Bandeja como el personal»): las dos pantallas de éxito de la Bandeja siguen pidiendo la oferta al guardar (TrialOfferMoments.noteRecordSaved; con nada guardado, no). unit:YalaTests/ExitoGruposBandejaTests. | 2026-10-25 (lote 12.7, y5zz): el paywall y la oferta de prueba vacían el aviso de StoreKit al cerrarlo (molde de UpgradePromptSheet). unit:YalaTests/StoreKitAlertClearedOnDismissTests (scan de todo Yala/ con conteo de vistas). | 2026-10-19 (UX 2.2 · lote decidido 06, L17-1/L17-2/L17-5/L17-6/L17-7/L17-8): paywall y oferta con el molde L17-2-B (planes arriba, «Así funciona la prueba»), la oferta con X y «Quizás después» a la vista y sin enseñarse a quien ya usó la prueba, una sola hoja al terminar Pro, banner de prueba solo los últimos 5 días con «Gestionar», tarjeta del plan con Pro activo y fila «Yala Pro» en Ajustes. xcuitest:YalaUITests/YalaProLote06UITests | manual + xcuitest:YalaUITests/PaywallInboxAlertRoutingUITests (presentación/dismiss del ProTrialOfferSheet vía hook -uitest-trial-offer) + xcuitest:YalaUITests/TrialOfferMomentUITests (2026-10-13, UX 2.2 · L1-12: la oferta ya no sale al terminar el alta ni al arrancar sin momento; sale tras el primer registro y espera a «¿Era de prueba?») + unit:YalaTests/TrialOfferMomentLogicTests + unit:YalaTests/PaywallPricingLogicTests (2026-10-16, lote 17: la prueba gratis solo se promete con derecho a ella, «Ahorra N %» sale —antes `intValue` daba 0—, precio mensual sin doble espacio y equivalente con el formato del precio; restaurar cancelado no avisa. Recorrido en simulador con SKTestSession; la compra real sigue en device-QA) | 2026-10-22 (lote decidido 2.2 · 15, Ajustes, ayuda y preferencias): ver el área settings-lote15-decidido. | 2026-11-10 (lote 10 de las mejoras necesarias 2.3): «Así funciona la prueba» dice «Cancela en los ajustes de tu dispositivo» (antes «en Ajustes», que mandaba a los de Yala); unit:YalaTests/ProTrialCancelPlaceTests (16 idiomas) + xcuitest:YalaUITests/AjustesYProNecesariasLote10UITests#test_trialTimeline_saysWhereToCancel. | 2026-11-20 (opción B de Jürgen en los cuatro temas de las maquetas de Primeros pasos): paso 7 como historias con ejemplo y beneficio (sin avance solo, «Enséñame cómo», terminar al pasar la última, la ✕ conserva la historia); sin la hoja «Ver los 7 pasos»: segmentos y fila de pasos en el mazo (hecho / para después / ahora / pendiente); sin tour de Ajustes ni tour Pro, «Pruébalo ahora» en «¡Listo! Tienes Pro»; oferta del mes de Pro al terminar el paso 2, con el botón de empezar solo y fijo abajo. unit:YalaTests/PrimerosPasosPaso7/PrimerosPasosPaso7Tests · xcuitest:YalaUITests/PrimerosPasosPaso7/PrimerosPasosPaso7UITests#test_step2_finishedByItsTutorial_offersTheMonthOfPro · xcuitest:YalaUITests/Flows/Bienvenida23FinalUITests (paso 7 y oferta) · xcuitest:YalaUITests/Flows/Bienvenida23BaseUITests#test_stepsList_opensAStepThatIsNotTheNextOne. | 2026-11-29 (lote 5 de 2.3): toda compra que empieza la prueba agenda el aviso 2 días antes del cobro (fecha de la transacción, StoreKitManager.scheduleTrialReminderAfterPurchase) y lo apunta para que la reconciliación lo retire al cancelar o pagar; «Así funciona la prueba» añade «Te avisamos antes de que termine la prueba» con su fecha solo con permiso de avisos (seam -uitest-notifications-authorized). unit:YalaTests/Finde23ProductoDecidido/DeshacerApuntarPagoTests (AvisoFinDePruebaTests). xcuitest:YalaUITests/Finde23ProductoDecidido/Finde23ProductoDecididoUITests (test_ofertaDePrueba_diceQueAvisa)",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

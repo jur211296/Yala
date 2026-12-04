@@ -3,6 +3,8 @@ name: convertir-a-grupo-en-cuarentena
 description: Los dos casos de PersonalToGroupConversionUITests están en cuarentena desde el 25-nov hasta el 9-dic con un arreglo no comprobado contra el fallo del CI
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Convertir a grupo en cuarentena"
 ---
 
 `PersonalToGroupConversionUITests` (convertir y cancelar la revisión) entró en `qa/cuarentena.json` el 2026-11-25, dueño

@@ -3,6 +3,8 @@ name: rediseno-sesiones-dos-ejes
 description: El 9-sep Jürgen rediseñó el modelo de sesiones (privada × nube, dos botones, Grupos mini-app, M1 retirada); vive en el ADR 2026-09-09 y 13 tickets. Qué espera de él y qué NO se reprodujo aún.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "Rediseño de sesiones: dos ejes"
 ---
 
 **El modelo de sesiones está decidido y escrito: `docs/DECISIONS.md` → «[2026-09-09] Sesiones — dos

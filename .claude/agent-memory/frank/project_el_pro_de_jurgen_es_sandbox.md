@@ -3,6 +3,8 @@ name: el-pro-de-jurgen-es-sandbox
 description: El Yala Pro de Jürgen viene de TestFlight (Sandbox): en producción nunca llega al derecho por cuenta; cualquier función que mire Pro solo por cuenta le dirá Free.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "El Pro de Jürgen es Sandbox"
 ---
 
 Medido el 2026-11-29 (solo lectura en D1 de producción): la cuenta de Jürgen no tiene fila en `account_entitlements`; su

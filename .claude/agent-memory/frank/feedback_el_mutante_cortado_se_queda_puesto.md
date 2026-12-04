@@ -3,6 +3,8 @@ name: el-mutante-cortado-se-queda-puesto
 description: Un comando que muta el código, corre tests y restaura en el MISMO paso deja el mutante escrito si se corta (rechazo, interrupción); verifica el árbol antes de seguir
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El mutante cortado se queda puesto"
 ---
 
 Un comando que aplica mutantes, corre los tests y restaura al final, todo en un solo Bash, deja los mutantes PUESTOS si se

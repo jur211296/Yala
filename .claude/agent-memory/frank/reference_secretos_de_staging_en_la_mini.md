@@ -3,6 +3,8 @@ name: secretos-de-staging-en-la-mini
 description: Desde la Max, los accesos de staging (y la Management API de producción) de Yala (Management API de Supabase, wrangler con sesión, usuarios de prueba A/B, cliente OAuth de la web) viven solo en la Mini y se usan por ssh sin copiarlos.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Secretos de staging en la Mini"
 ---
 
 Medido el 2026-11-14 (sesión de la beta de Yala web, en la Max): `~/Secrets` de la Max solo trae `yala-ai-bench`,

@@ -3,6 +3,8 @@ name: disco-de-la-mini-con-simulador-y-build-de-iphone
 description: En la Mini, un simulador SE creado para capturas más una build para el iPhone en la misma sesión bajan el disco de 20 a 4 GB; qué ocupa y qué se puede borrar sin pedir a nadie.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Disco de la Mini con simulador y build de iPhone"
 ---
 
 Medido el 2026-11-17 en la Mini (encargo «Reusar»), empezando con 20 GB libres:

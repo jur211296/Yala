@@ -3,6 +3,8 @@ name: banco-cae-exige-su-motivo
 description: En un banco de casos pasa/cae, cada caso que cae exige su mensaje de error; si no, cae por una avería del banco y sale verde
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Banco: cada «cae» exige su motivo"
 ---
 
 Un banco de casos «pasa / cae» tiene que exigir a cada caso que cae **el texto de su error**, no solo el exit ≠ 0.

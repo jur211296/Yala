@@ -3,6 +3,8 @@ name: reentrada-piezas-2-y-3
 description: La re-entrada (cambio de móvil / reinstall) quedó cerrada en código el 2026-09-05, PR #68; lo que sigue abierto espera una decisión de Jürgen sobre el kill-switch, no código
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "reentrada-piezas-2-y-3"
 ---
 
 **`reentry-counts-as-fresh-install` está en `qa/` desde el 2026-09-05 (PR #68).** Las tres piezas

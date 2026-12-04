@@ -3,6 +3,8 @@ name: tras-un-mutante-la-app-instalada-es-el-mutante
 description: Tras correr un XCUITest con un mutante, el Yala Dev que queda instalado en el simulador ES el mutante; capturar sin recompilar enseña el bug. Y type_text de XcodeBuildMCP no escribió: axe type sí.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Tras un mutante, la app instalada es el mutante"
 ---
 
 **Después de una tanda de mutantes con XCUITest, recompila (`build_run_sim`) antes de capturar el «después».** El

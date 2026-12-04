@@ -3,6 +3,8 @@ name: el-guion-se-adapta-al-estado-del-telefono
 description: En el QA guiado, cada paso de la tanda se re-deriva del estado real del iPhone tras las pruebas anteriores antes de dárselo a Jürgen; nunca se copia el guion tal cual.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El guion se adapta al estado del teléfono"
 ---
 
 Antes de dar cada paso del QA guiado, lo adapto a lo que las pruebas anteriores dejaron en el teléfono y en
