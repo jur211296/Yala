@@ -2,8 +2,8 @@
 """Mide los escapes de una ventana: qué arreglos entraron en una rama y qué PR trajo lo que arreglan.
 
 Uso:
-    python3 -I docs/verificacion/escapes/medir_escapes.py --desde 2026-11-03 --hasta 2026-11-17 \
-        [--rama origin/2.3] [--json salida.json] [--origen-declarado]
+    python3 -I docs/verificacion/escapes/medir_escapes.py --desde 2026-11-18 --hasta 2026-12-04 \
+        [--rama origin/HEAD] [--publicada origin/1.0] [--excluir-pr N …] [--json salida.json] [--origen-declarado]
 
 Qué hace, paso a paso (el método entero está en `docs/verificacion/revision-de-escapes.md`):
 
@@ -23,6 +23,12 @@ Qué hace, paso a paso (el método entero está en `docs/verificacion/revision-d
      llegó a la rama de trabajo, no a los usuarios, y otro PR lo arregló;
    - `escape-publicado`: el commit culpado ya está en `--publicada`: el bug salió en una versión;
    - `sin-codigo`: el arreglo no toca código de producción (pruebas, docs, CI) y no se atribuye.
+   «Está en `--publicada`» se mide EN EL MOMENTO EN QUE ATERRIZA EL ARREGLO, no hoy (2026-12-04): la rama de
+   lo publicado recibe cada versión entera al publicarse, y medida hoy volvería «publicado» todo lo de la
+   versión recién cerrada.
+6. Un arreglo que YA estaba en `--publicada` cuando aterriza en `--rama` no se cuenta aquí: llega en el merge
+   de `1.0` a la rama de trabajo y es un hotfix de lo publicado, que se mide con `--rama origin/1.0` (y
+   `--excluir-pr` del merge que cerró la versión en `1.0`, que trae de vuelta todos sus arreglos).
    La edad de un escape son los días entre el commit culpado (o su aterrizaje) y el aterrizaje del arreglo.
 
 Lo que NO hace, a propósito: decidir qué gate lo habría parado ni si el blame acierta. Eso es juicio y lo
@@ -40,7 +46,7 @@ import json
 import re
 import subprocess
 import sys
-from datetime import date
+from datetime import date, datetime
 
 CODIGO = re.compile(r"\.(swift|ts|tsx|py|js)$")
 PRUEBAS = re.compile(r"(^|/)(YalaTests|YalaUITests|tests?|__tests__|qa|scripts|docs)/|Tests?\.swift$|\.test\.|_test\.py$")
@@ -73,7 +79,8 @@ def aterrizajes(rama: str, desde: str | None, hasta: str | None) -> list[dict]:
             commits = git("rev-list", "--no-merges", f"{padres[0]}..{padres[1]}").split()
         else:
             commits = [h]
-        out.append({"sha": h, "fecha": fecha[:10], "asunto": asunto, "pr": pr, "commits": commits})
+        out.append({"sha": h, "fecha": fecha[:10], "fecha_iso": fecha, "asunto": asunto, "pr": pr,
+                    "commits": commits})
     return out
 
 
@@ -136,16 +143,37 @@ def es_ancestro(sha: str, rama: str) -> bool:
     return subprocess.run(["git", "merge-base", "--is-ancestor", sha, rama]).returncode == 0
 
 
+class Publicada:
+    """La rama de lo publicado tal como estaba en un instante: su último commit de primer padre hasta entonces."""
+
+    def __init__(self, rama: str):
+        self.rama = rama
+        self.historia = [l.split("\t") for l in
+                         git("log", rama, "--first-parent", "--format=%H%x09%cI").splitlines()]
+
+    def en(self, instante: str) -> str | None:
+        corte = datetime.fromisoformat(instante)
+        for sha, fecha in self.historia:  # de la más nueva a la más vieja
+            if datetime.fromisoformat(fecha) <= corte:
+                return sha
+        return None
+
+
 def medir(rama: str, desde: str, hasta: str, indice_desde: str, con_declarado: bool,
-          publicada: str) -> list[dict]:
-    ventana = aterrizajes(rama, desde, hasta)
+          publicada: str, excluir: set[int]) -> list[dict]:
+    ventana = [a for a in aterrizajes(rama, desde, hasta) if a["pr"] not in excluir]
     idx = indice(rama, indice_desde)
+    pub = Publicada(publicada)
+    misma = git("rev-parse", rama).strip() == git("rev-parse", publicada).strip()
     filas = []
     for at in ventana:
+        pub_entonces = pub.en(at["fecha_iso"])
         for c in at["commits"]:
             asunto = git("log", "-1", "--format=%s", c).strip()
             if not ARREGLO.match(asunto):
                 continue
+            if not misma and pub_entonces and es_ancestro(c, pub_entonces):
+                continue  # hotfix de lo publicado que vuelve con el merge de 1.0: se mide en 1.0
             tramos = tramos_tocados(c)
             votos = culpables(c, tramos)
             por_at: collections.Counter = collections.Counter()
@@ -171,7 +199,7 @@ def medir(rama: str, desde: str, hasta: str, indice_desde: str, con_declarado: b
                           "asunto": git("log", "-1", "--format=%s", sha).strip()[:100]}
                 if sha in at["commits"] or (o and o["sha"] == at["sha"]):
                     clase = "mismo-pr"
-                elif es_ancestro(sha, publicada):
+                elif pub_entonces and es_ancestro(sha, pub_entonces):
                     clase = "escape-publicado"
                 else:
                     clase = "escape-rama"
@@ -191,17 +219,21 @@ def medir(rama: str, desde: str, hasta: str, indice_desde: str, con_declarado: b
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--rama", default="origin/2.3")
+    ap.add_argument("--rama", default="origin/HEAD",
+                    help="rama de trabajo (por defecto la del remoto: 2.3 hasta el 2-dic-2026, 2.3.1 después)")
     ap.add_argument("--desde", required=True, help="AAAA-MM-DD, inclusivo")
     ap.add_argument("--hasta", required=True, help="AAAA-MM-DD, inclusivo")
     ap.add_argument("--indice-desde", default="2026-06-01",
                     help="desde cuándo buscar el PR de un origen; más viejo sale sin número de PR")
-    ap.add_argument("--publicada", default="origin/1.0", help="rama de lo publicado (lo que tienen los usuarios)")
+    ap.add_argument("--publicada", default="origin/1.0",
+                    help="rama de lo publicado; se lee como estaba al aterrizar cada arreglo")
+    ap.add_argument("--excluir-pr", type=int, action="append", default=[],
+                    help="aterrizaje que no se mide (el merge que cierra una versión en 1.0); repetible")
     ap.add_argument("--origen-declarado", action="store_true", help="lee la línea `Origen:` de cada PR (gh)")
     ap.add_argument("--json", help="escribe aquí el detalle completo")
     a = ap.parse_args()
 
-    filas = medir(a.rama, a.desde, a.hasta, a.indice_desde, a.origen_declarado, a.publicada)
+    filas = medir(a.rama, a.desde, a.hasta, a.indice_desde, a.origen_declarado, a.publicada, set(a.excluir_pr))
     cuenta = collections.Counter(f["clase"] for f in filas)
     print(f"ventana {a.desde}..{a.hasta} sobre {a.rama}: {len(filas)} commits fix en "
           f"{len({f['pr'] for f in filas})} aterrizajes")

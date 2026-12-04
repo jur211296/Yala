@@ -1,25 +1,28 @@
 # Revisión mensual de escapes
 
 Propuesta P5 de verificación (17-nov-2026, aprobada por Jürgen: «Apliquemos todo lo recomendado»). Una
-sesión al mes cuenta qué bugs llegaron a `2.3` y otro PR tuvo que arreglar, dice qué gate los habría
+sesión al mes cuenta qué bugs llegaron a la rama de trabajo y otro PR tuvo que arreglar, dice qué gate los habría
 parado, propone ítems para la checklist de confiabilidad y poda lo que ya no sirve. La primera revisión
-(3 al 17-nov) está en [`escapes/2026-11.md`](escapes/2026-11.md); esta página es el método para que la
-siguiente lo haga igual.
+(3 al 17-nov) está en [`escapes/2026-11.md`](escapes/2026-11.md), la segunda (18-nov al 4-dic) en
+[`escapes/2026-12.md`](escapes/2026-12.md); esta página es el método para que la siguiente lo haga igual.
 
 **Quién y cuándo.** Frank, una sesión al mes; puede ir con la planificación de los viernes. La ventana es
-del día siguiente a la revisión anterior hasta hoy. El resultado es un PR a `2.3` con
+del día siguiente a la revisión anterior hasta hoy. El resultado es un PR a la rama de trabajo con
 `docs/verificacion/escapes/AAAA-MM.md`, el artifact con las propuestas y, si toca, la poda.
 
 ## Vocabulario
 
-- **Aterrizaje**: cada commit de `2.3` por primer padre (`git log --first-parent`). Es un merge de PR, un
-  squash o un commit directo.
+- **Rama de trabajo**: la rama por defecto del remoto (`origin/HEAD`): `2.3` hasta el 2-dic-2026, `2.3.1`
+  después. Ver «Ramas de versión que cambian».
+- **Aterrizaje**: cada commit de la rama de trabajo por primer padre (`git log --first-parent`). Es un merge
+  de PR, un squash o un commit directo.
 - **Arreglo**: commit `fix…` (commits convencionales) dentro de un aterrizaje de la ventana.
 - **Origen**: el aterrizaje que escribió las líneas que el arreglo borra o cambia.
 - **Escape**: un arreglo cuyo origen es OTRO aterrizaje. Dos clases, separadas por la rama `1.0`, que es lo
-  publicado:
+  publicado, **tal como estaba cuando aterrizó el arreglo**:
   - `escape-publicado`: el origen ya estaba en `1.0`; el bug llegó a los usuarios.
-  - `escape-rama`: el origen solo estaba en `2.3`; lo paró algo antes de publicar, pero después de mergear.
+  - `escape-rama`: el origen solo estaba en la rama de trabajo; lo paró algo antes de publicar, pero después
+    de mergear.
 - `mismo-pr`: el origen es el propio aterrizaje del arreglo. Lo cazó su revisión, **no es escape**.
 - `sin-codigo`: el arreglo no toca código de producción (pruebas, CI, docs). No se atribuye.
 
@@ -28,10 +31,11 @@ del día siguiente a la revisión anterior hasta hoy. El resultado es un PR a `2
 | Qué | Cómo | Fuente |
 |---|---|---|
 | Arreglos, escapes y su origen | `python3 -I docs/verificacion/escapes/medir_escapes.py --desde AAAA-MM-DD --hasta AAAA-MM-DD --origen-declarado --json /tmp/escapes.json` | `git blame` en el padre de cada arreglo; `gh` para la línea `Origen:` |
+| Hotfixes de lo publicado | la misma orden con `--rama origin/1.0 --excluir-pr <merge que cerró la versión en 1.0>` | lo que aterrizó directo en `1.0` (la web se publica al mergear) |
 | Cuántos PRs de arreglo declaran su origen | la línea `con línea Origen: X de N` de la misma salida | cuerpo de los PRs (sin comentarios HTML: la plantilla trae ejemplos dentro de uno) |
-| Qué ítems de la checklist habrían saltado en el PR de origen | `python3 -I qa/scripts/checklist-elegir.py --rango <merge>^1..<merge> --formato json` sobre cada origen, con el selector y la checklist de `origin/2.3` | el diff del origen |
-| Último disparo de cada ítem | `python3 -I docs/verificacion/escapes/ultimo_disparo.py --dias 90` | el selector de `origin/2.3` sobre cada aterrizaje de los últimos 90 días |
-| Rojos de interfaz que llegaron a `2.3` | los tickets de las tandas de la nocturna (`tickets/*/…ui-tests-rojos…`) y `gh run list --workflow QA --event schedule` | el script no los ve: se arreglan con `test(…)`, no con `fix(…)` |
+| Qué ítems de la checklist habrían saltado en el PR de origen | `python3 -I qa/scripts/checklist-elegir.py --rango <merge>^1..<merge> --reglas origin/<rama de trabajo> --formato json` sobre cada origen | el diff del origen |
+| Último disparo de cada ítem | `python3 -I docs/verificacion/escapes/ultimo_disparo.py --dias 90` | el selector de la rama de trabajo sobre cada aterrizaje de los últimos 90 días |
+| Rojos de interfaz que llegaron a la rama de trabajo | los tickets de las tandas de la nocturna (`tickets/*/…ui-tests-rojos…`) y `gh run list --workflow QA --event schedule` | el script no los ve: se arreglan con `test(…)`, no con `fix(…)` |
 | Rescates de pruebas inestables | resumen del job `tests` («Rescate fuera de cuarentena») | `qa/cuarentena.json` y los logs de CI |
 
 **El blame se equivoca, y hay que mirarlo.** En la primera revisión, de 90 escapes, la atribución se
@@ -40,6 +44,26 @@ grande del 19-jun-2026 (`64116650b`), en la línea vecina de un arreglo que solo
 texto que el arreglo amplía. Cuando el revisor encuentra el origen real (con `git log -S`), lo anota. Por eso cada escape pasa por un revisor que confirma o refuta la atribución leyendo los dos
 commits, y la tabla final dice cuál de las dos es. La clase (`publicado` / `rama`) solo vale si la
 atribución se confirma.
+
+## Ramas de versión que cambian
+
+Desde el 2-dic-2026 la rama de trabajo cambia con cada versión (`2.3` → `2.3.1`, y `2.4` en paralelo), y la
+versión que se cierra se mergea a `1.0` y se borra. Lo que se aprendió en la revisión de diciembre:
+
+- **La historia no se pierde.** La rama nueva nace de la vieja, así que su primer padre ya trae todos los
+  aterrizajes de la anterior. Se mide sobre `origin/HEAD` y la ventana entera sale en una sola pasada.
+  Compruébalo con la punta de la vieja (el segundo padre de «Merge 2.3 into 1.0»):
+  `git rev-list --count <punta> --not origin/HEAD` debe dar 0 (el 4-dic dio 0 con `ce332d8d0`).
+- **La rama de la versión siguiente (`2.4`) se mide aparte** solo por lo que no está en la de trabajo
+  (`git log --first-parent origin/HEAD..origin/2.4`). Si ahí no hay `fix…` de código, no se cuenta.
+- **«Publicado» se lee en el momento del arreglo.** `1.0` recibe la versión entera al publicarse: medido
+  hoy, todo origen de la versión recién cerrada saldría `escape-publicado`. El script corta `1.0` en el
+  instante en que aterriza cada arreglo.
+- **El merge de `1.0` a la rama de trabajo no es un aterrizaje propio.** Trae de vuelta los hotfixes de
+  `1.0`, que el script salta (ya estaban en `1.0` al aterrizar) y se miden con `--rama origin/1.0`. En esa
+  pasada se excluye el merge que cerró la versión en `1.0` (`--excluir-pr`), que trae todos sus arreglos.
+- **Un hotfix con gemelo** (el mismo arreglo en `1.0` y en la rama de trabajo, dos PRs) cuenta una vez: en
+  la rama de trabajo, que es donde vive el código que sigue.
 
 ## Cómo se juzga cada escape
 
