@@ -25,7 +25,8 @@ import Foundation
 /// Datos mínimos para reconciliar la unión a un grupo cuando su zona por fin
 /// materializa localmente. `displayName` es PII: se persiste local (igual que
 /// `AppPreferences.userName`) pero JAMÁS se loguea.
-struct PendingJoinEntry: Codable, Equatable {
+/// `nonisolated`: es un valor que se codifica fuera del actor principal (las pruebas de compatibilidad lo leen así).
+nonisolated struct PendingJoinEntry: Codable, Equatable {
     let zoneName: String
     /// `metadata.share.recordID.zoneID.ownerName` — diagnóstico y contraste con
     /// el `cloudKitZoneOwnerName` del grupo al reconciliar.
