@@ -3185,6 +3185,11 @@ final class CloudSyncEngine {
                let account = model as? Account {
                 SyncCapability.noteSuppressedCreditCardCycle(account.shortcutID, columns: changedColumns)
             }
+            // Y con la categoría que el grupo le puso al registro (v12), también cuando se vacía.
+            if level < SyncCapability.subcategoryFromGroupSince, changedColumns.contains("subcategory_from_group_id"),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedSubcategoryFromGroup(itemSyncID)
+            }
             // Y con la receta de líneas de tu parte (v6, Grupos B · card 1), también cuando se vacía.
             if level < SyncCapability.splitLinesSince, changedColumns.contains("split_lines_raw"),
                let item = model as? TransactionItem, let itemSyncID = item.syncID {
