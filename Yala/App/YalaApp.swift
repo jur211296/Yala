@@ -119,6 +119,9 @@ struct YalaApp: App {
         // todas leen el mismo host.
         if let container = containerHost.container {
             rootView(container: container)
+                #if DEBUG
+                .hotReloadRemount()
+                #endif
                 // El remonte cambia de container: sin `id` SwiftUI reusaría vistas cuyo estado interno
                 // (ViewModels con filas del store anterior) sobreviviría al swap — filas huérfanas que
                 // siguen legibles en memoria tras morir su store, que es la forma de mentir que el
