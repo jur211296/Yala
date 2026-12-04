@@ -173,3 +173,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de correr tests, el gate o
 - [Selectores del gate miden contra 2.3](reference_selectores_del_gate_comparan_contra_2_3.md) — lote de 2.3.1/2.4: `--base origin/<rama>` en interfaz y checklist; el choque de turno_merge, contra tu diff.
 - [Simulador apagado parece cuelgue](feedback_simulador_apagado_parece_cuelgue.md) — «Wait for app to idle» 3 min + reinicio del runner: mira `simctl list` antes de muestrear la app.
 - [Selector mudo con fechas: revisor igual](feedback_selector_mudo_con_fechas_corre_revisor_igual.md) — 3-dic: exit 3 en ocurrencias; el revisor a mano cazó 3 bordes, uno de mi propio arreglo.
+- [Tras el mutante se recompila](feedback_tras_el_mutante_se_recompila.md) — `test-without-building` tras restaurar un mutante corre el binario mutado.
