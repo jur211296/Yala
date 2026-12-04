@@ -4,7 +4,7 @@ import tailwind from '@astrojs/tailwind';
 import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 import cloudflare from '@astrojs/cloudflare';
-import { redirects } from './src/content/site.config.mjs';
+import { redirects, conBarraFinal } from './src/content/site.config.mjs';
 
 // Mudanza a Cloudflare Workers (docs/infra/web-a-cloudflare/): mientras dure, la misma rama tiene que poder
 // desplegarse en los dos sitios. Vercel define `VERCEL=1` en sus builds y ahí sigue su adaptador; en cualquier
@@ -26,5 +26,5 @@ export default defineConfig({
   // Idiomas que salieron de la web (portada y ayuda) y las dos listas de dudas que se unieron en Ayuda.
   // La tabla vive en `src/content/site.config.mjs` y depende de `PUBLIC_WEB_LANGS` (2 o 6).
   redirects: redirects(),
-  integrations: [tailwind(), sitemap()]
+  integrations: [tailwind(), sitemap(), conBarraFinal()]
 });

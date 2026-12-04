@@ -27,7 +27,8 @@ export const REDIRECT_TO = MODE === 6 ? NEAREST_6 : NEAREST_2;
 const home = (l) => (l === 'es' ? '/' : `/${l}/`);
 const support = (l) => (l === 'es' ? '/support/' : `/${l}/support/`);
 
-/** Redirecciones permanentes para `astro.config.mjs`. Las legales (privacy, terms) no se tocan. */
+/** Redirecciones permanentes para `astro.config.mjs`. Las legales (privacy, terms) no se tocan.
+ *  Astro las declara sin barra final; `conBarraFinal` (abajo) hace que también casen con ella. */
 export function redirects() {
   const out = {};
   for (const [from, to] of Object.entries(REDIRECT_TO)) {
@@ -38,4 +39,41 @@ export function redirects() {
   out['/preguntas-frecuentes'] = { status: 301, destination: '/support/#dudas' };
   out['/en/faq'] = { status: 301, destination: '/en/support/#dudas' };
   return out;
+}
+
+/** Integración de Astro: las direcciones ya indexadas llevan barra final (`/de/`), y tanto Vercel como
+ *  Cloudflare casan una redirección al pie de la letra (medido el 4-dic en el preview de Vercel: `/de` redirigía
+ *  y `/de/` daba 404). Al terminar el build se amplían las redirecciones que generó el adaptador:
+ *  en Vercel, el patrón `^/de$` pasa a `^/de/?$`; en Cloudflare, se añade la línea con barra a `_redirects`. */
+export function conBarraFinal() {
+  return {
+    name: 'yala-redirecciones-con-barra-final',
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        const fs = await import('node:fs');
+        const origenes = Object.keys(redirects());
+
+        const vercel = new URL('../../.vercel/output/config.json', import.meta.url);
+        if (fs.existsSync(vercel)) {
+          const config = JSON.parse(fs.readFileSync(vercel, 'utf8'));
+          const patrones = new Set(origenes.map((o) => `^${o}$`));
+          for (const ruta of config.routes ?? []) {
+            if (ruta.status === 301 && patrones.has(ruta.src)) ruta.src = ruta.src.replace(/\$$/, '/?$');
+          }
+          fs.writeFileSync(vercel, JSON.stringify(config, null, '\t'));
+        }
+
+        const cloudflare = new URL('_redirects', dir);
+        if (fs.existsSync(cloudflare)) {
+          const lineas = fs.readFileSync(cloudflare, 'utf8').split('\n');
+          const extra = [];
+          for (const linea of lineas) {
+            const [desde, hasta, estado] = linea.trim().split(/\s+/);
+            if (estado === '301' && origenes.includes(desde)) extra.push(`${desde}/ ${hasta} 301`);
+          }
+          if (extra.length) fs.writeFileSync(cloudflare, [...lineas, ...extra].join('\n').replace(/\n+$/, '') + '\n');
+        }
+      },
+    },
+  };
 }

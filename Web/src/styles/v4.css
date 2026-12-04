@@ -228,7 +228,7 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 .y-hero-cta { display: grid; gap: 0.875rem; justify-items: start; }
 .y-hero-phone { width: min(76vw, 19.5rem); justify-self: center; margin-bottom: calc(-1 * clamp(7rem, 30vw, 11rem)); position: relative; z-index: 2; }
 @media (min-width: 900px) {
-  .y-hero-grid { grid-template-columns: minmax(0, 1fr) clamp(17rem, 25vw, 21rem); column-gap: clamp(2rem, 5vw, 5rem); align-items: start; }
+  .y-hero-grid { grid-template-columns: minmax(0, 1fr) clamp(18rem, 27vw, 23rem); column-gap: clamp(2rem, 5vw, 5rem); align-items: start; }
   .y-hero-copy { gap: 2rem; padding-bottom: clamp(3rem, 6vw, 6rem); }
   .y-hero-cta { grid-template-columns: auto 1fr; align-items: center; gap: 1.25rem; }
   .y-hero-phone { width: 100%; margin-top: 0.5rem; margin-bottom: calc(-1 * clamp(9rem, 14vw, 13rem)); justify-self: end; }
@@ -236,7 +236,7 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 
 /* ---------- Bandeja: seis caminos ---------- */
 .y-inbox { background: var(--y-surface); padding-top: clamp(9.5rem, 36vw, 14rem); padding-bottom: var(--y-gap); }
-.y-inbox-grid { display: grid; gap: 2.5rem; }
+.y-inbox-grid { display: grid; gap: 2.5rem; margin-top: 2.5rem; }
 .y-origins { list-style: none; margin: 0; padding: 0; }
 .y-origin {
   display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 1rem; align-items: baseline;
@@ -255,7 +255,7 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 @keyframes y-arrive { from { opacity: 0; transform: translateY(-14px); } to { opacity: 1; transform: none; } }
 @media (min-width: 900px) {
   .y-inbox { padding-top: var(--y-gap); }
-  .y-inbox-head { max-width: calc(100% - clamp(19rem, 30vw, 26rem)); }
+  .y-inbox-head { max-width: calc(100% - clamp(20rem, 32vw, 28rem)); }
   .y-inbox-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); column-gap: clamp(2.5rem, 6vw, 6rem); margin-top: 3.5rem; align-items: start; }
   .y-arrive { position: sticky; top: 6rem; }
 }
@@ -264,15 +264,16 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 .y-shared { background: var(--y-teal); color: var(--y-teal-ink); }
 .y-shared .y-lede, .y-shared .y-small { color: var(--y-teal-ink-2); }
 .y-shared-head { display: grid; gap: 1.25rem; }
-.y-tabs { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; align-items: center; border-bottom: 1px solid var(--y-teal-line); margin-top: 2.5rem; }
+.y-tabs { position: relative; display: flex; gap: 1rem; align-items: center; border-bottom: 1px solid var(--y-teal-line); margin-top: 2.5rem; padding-right: 3rem; }
 .y-tab {
   position: relative; padding: 0.875rem 0; min-height: 3rem;
-  font-weight: 650; font-size: 1.0625rem; color: var(--y-teal-ink-2);
+  font-weight: 650; font-size: 0.9375rem; color: var(--y-teal-ink-2); white-space: nowrap;
 }
+@media (min-width: 400px) { .y-tabs { gap: 1.5rem; } .y-tab { font-size: 1.0625rem; } }
 .y-tab[aria-selected="true"] { color: #fff; }
 .y-tab[aria-selected="true"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 2px; background: #fff; }
 .y-tabs-pause {
-  margin-left: auto; width: 2.75rem; height: 2.75rem; border-radius: 999px;
+  position: absolute; right: -0.5rem; top: 50%; transform: translateY(-50%); width: 2.75rem; height: 2.75rem; border-radius: 999px;
   display: inline-flex; align-items: center; justify-content: center; color: var(--y-teal-ink);
 }
 .y-tabs-pause svg { width: 1.125rem; height: 1.125rem; }
@@ -491,3 +492,6 @@ body.y :focus-visible { outline: 2px solid var(--y-link); outline-offset: 3px; b
 html:not(.js) img[data-media], html:not(.js) video[data-media], html:not(.js) .y-video-btn, html:not(.js) .y-tabs-pause { display: none; }
 html:not(.js) .y-panel[hidden] { display: grid; }
 html:not(.js) .y-sticky[hidden] { display: block; }
+
+/* El menú salta a los bloques de la portada: que la cabecera fija no los tape. */
+body.y section[id] { scroll-margin-top: 4.5rem; }

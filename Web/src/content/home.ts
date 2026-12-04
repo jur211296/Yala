@@ -121,7 +121,7 @@ const es: HomeCopy = {
     free: 'Todo Compartido es gratis.',
     modesLabel: 'Tres maneras de compartir',
     person: {
-      tab: 'Con una persona',
+      tab: 'Una persona',
       text: 'La invitas con un enlace y llevan la cuenta entre los dos. No hace falta crear un grupo.',
       alt: 'Pantalla de Compartido con una persona: los gastos entre los dos y quién le debe a quién.',
     },
@@ -336,7 +336,7 @@ const en: HomeCopy = {
     free: 'Everything in Shared is free.',
     modesLabel: 'Three ways to share',
     person: {
-      tab: 'With one person',
+      tab: 'One person',
       text: 'You invite them with a link and keep the tab between the two of you. No group needed.',
       alt: 'Shared with one person in Yala: the expenses between you two and who owes whom.',
     },
