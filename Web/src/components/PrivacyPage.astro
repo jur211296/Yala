@@ -1,14 +1,15 @@
 ---
-import type { Language } from '../i18n/translations';
-import { getTranslation } from '../i18n/translations';
+import type { LegalLanguage } from '../i18n/translations';
+import { getLegalTranslation, isLegalOnlyLanguage, legalOnlyHome } from '../i18n/translations';
 
 interface Props {
-  lang: Language;
+  lang: LegalLanguage;
 }
 
 const { lang } = Astro.props;
-const t = getTranslation(lang);
-const homeUrl = lang === 'es' ? '/' : `/${lang}/`;
+const t = getLegalTranslation(lang);
+// nl, pl, ja y zh-Hans solo tienen privacidad y términos: su «volver al inicio» va a la portada en inglés.
+const homeUrl = lang === 'es' ? '/' : isLegalOnlyLanguage(lang) ? legalOnlyHome[lang] : `/${lang}/`;
 // **negrita** → <strong>, como en el resto de secciones.
 // [texto](https://…) → enlace (la declaración de Uso Limitado de Google lo exige enlazado).
 const md = (text: string) => text
@@ -78,29 +79,40 @@ const md = (text: string) => text
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyProTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={t.privacyProText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
-        <!-- Comercios en común (2.3): aporte anónimo comercio → tipo -->
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line mt-4" set:html={md(t.privacyCommonMerchantsText)} />
       </section>
 
-      <!-- 7. Own analytics -->
+      <!-- 7. Correo del banco (2.3) -->
+      <section class="mb-8">
+        <h2 class="text-xl font-semibold text-white mb-3">{t.privacyMailTitle}</h2>
+        <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyMailText)} />
+      </section>
+
+      <!-- 8. Tu IA (2.3) -->
+      <section class="mb-8">
+        <h2 class="text-xl font-semibold text-white mb-3">{t.privacyConnectTitle}</h2>
+        <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyConnectText)} />
+      </section>
+
+      <!-- 9. Own analytics -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyAnalyticsTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={t.privacyAnalyticsText.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white">$1</strong>')} />
       </section>
 
-      <!-- 8. Identifiers -->
+      <!-- 10. Identifiers -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyIdsTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyIdsText)} />
       </section>
 
-      <!-- 9. Providers -->
+      <!-- 11. Providers -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyProvidersTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyProvidersText)} />
       </section>
 
-      <!-- 10. What we don't do -->
+      <!-- 12. What we don't do -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyNotDoTitle}</h2>
         <ul class="space-y-3 text-neutral-300">
@@ -127,25 +139,25 @@ const md = (text: string) => text
         </ul>
       </section>
 
-      <!-- 11. Retention -->
+      <!-- 13. Retention -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyRetentionTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyRetentionText)} />
       </section>
 
-      <!-- 12. Your Rights -->
+      <!-- 14. Your Rights -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyRightsTitle}</h2>
         <p class="text-neutral-300 leading-relaxed whitespace-pre-line" set:html={md(t.privacyRightsText)} />
       </section>
 
-      <!-- 13. Changes -->
+      <!-- 15. Changes -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyChangesTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">{t.privacyChangesText}</p>
       </section>
 
-      <!-- 14. Contact -->
+      <!-- 16. Contact -->
       <section class="mb-8">
         <h2 class="text-xl font-semibold text-white mb-3">{t.privacyContactTitle}</h2>
         <p class="text-neutral-300 leading-relaxed">
