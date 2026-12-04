@@ -68,6 +68,37 @@ def git(args: list[str], cwd: Path, check: bool = True) -> str:
     return r.stdout
 
 
+def base_cercana(wt: Path) -> str:
+    """La rama de integración de la que sale el worktree, como `origin/<rama>`.
+
+    Hallazgo h-f2fab3b980 (lote F de 2.3.1, 3-dic): el valor por defecto era `origin/HEAD`, que en Yala apunta a 2.3 (la
+    rama por defecto, congelada mientras Apple revisa). Un lote de 2.3.1 cortaba entonces en un punto viejo de 2.3 y
+    «lo que la rama ya lleva» incluía la memoria que entró en 2.3.1 por otros PR. La base es la rama remota de primer
+    nivel (sin `/`: las de trabajo son `encargo/…`) con menos commits propios de HEAD encima; empata la que tenga menos
+    por detrás, y después `origin/HEAD`. Sin historia común con ninguna, `origin/HEAD` como antes. `--base` sigue
+    mandando. La misma regla que `turno_merge.rama_base_cercana` (`~/.claude/scripts/turno_merge.py`).
+    """
+    defecto = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], wt, check=False).strip()
+    preferida = defecto.split("/", 1)[1] if "/" in defecto else None
+    mejor: tuple[tuple[int, int, int], str] | None = None
+    for ref in git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], wt, check=False).split():
+        if not ref.startswith("origin/"):
+            continue
+        rama = ref[len("origin/"):]
+        if not rama or rama == "HEAD" or "/" in rama:
+            continue
+        if not git(["merge-base", ref, "HEAD"], wt, check=False).strip():
+            continue
+        cuentas = git(["rev-list", "--left-right", "--count", f"{ref}...HEAD"], wt, check=False).split()
+        if len(cuentas) != 2:
+            continue
+        detras, delante = int(cuentas[0]), int(cuentas[1])
+        clave = (delante, detras, 0 if rama == preferida else 1)
+        if mejor is None or clave < mejor[0]:
+            mejor = (clave, ref)
+    return mejor[1] if mejor else "origin/HEAD"
+
+
 def blob_en(ref: str, rel: str, cwd: Path) -> str | None:
     out = git(["ls-tree", ref, "--", rel], cwd, check=False).split()
     return out[2] if len(out) >= 3 else None
@@ -229,7 +260,7 @@ def planificar(ctx: dict, agente: str, base: str | None = None) -> dict:
     sucio_wt = sucios(wt, carpeta)
     plan["del_worktree"] = sorted(sucio_wt)
     # Y lo que la rama ya lleva respecto de su base: un segundo `llevar` lo tiene que seguir contando.
-    base = base or "origin/HEAD"
+    base = base or base_cercana(wt)
     corte = git(["merge-base", "HEAD", base], wt, check=False).strip()
     if corte:
         plan["en_rama"] = sorted(set(git(["diff", "--name-only", f"{corte}..HEAD", "--", carpeta], wt).split()))
@@ -566,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seco", action="store_true", help="llevar: muestra el plan sin tocar nada")
     p.add_argument("--json", action="store_true", help="salida en JSON")
     p.add_argument("--pr", help="limpiar: añade el resultado al cuerpo de este PR")
-    p.add_argument("--base", help="llevar: rama base del PR (por defecto, origin/HEAD)")
+    p.add_argument("--base", help="llevar: rama base del PR (por defecto, la rama de integración de la que sale el worktree)")
     a = p.parse_args(argv)
 
     ctx = contexto(Path.cwd())

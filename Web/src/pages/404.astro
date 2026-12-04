@@ -1,17 +1,17 @@
 ---
 import Layout from '../layouts/Layout.astro';
-// Una sola 404 para todos los idiomas: Vercel no sabe el idioma del visitante al fallar la ruta.
+// Una sola 404 para todos los idiomas: el servidor no sabe el idioma del visitante al fallar la ruta.
 ---
 
-<Layout title="Página no encontrada — Yala" description="Esta página no existe. Vuelve al inicio de Yala." lang="es">
-  <main id="main" class="min-h-screen flex flex-col items-center justify-center text-center px-6 py-24">
-    <p class="text-sm font-semibold tracking-wide text-accent mb-4">404</p>
-    <h1 class="text-4xl sm:text-5xl font-bold tracking-tighter mb-4">Esta página no existe.</h1>
-    <p class="text-lg text-neutral-400 max-w-md mb-2">Puede que el enlace esté roto o que la página se haya movido.</p>
-    <p class="text-lg text-neutral-400 max-w-md mb-10" lang="en">This page doesn't exist. The link may be broken or the page may have moved.</p>
-    <div class="flex flex-col sm:flex-row gap-4">
-      <a href="/" class="btn-primary">Volver al inicio</a>
-      <a href="/en/" class="btn-secondary" lang="en" hreflang="en">Go to the English site</a>
+<Layout title="Página no encontrada — Yala" description="Esta página no existe. Vuelve al inicio de Yala." lang="es" v4>
+  <main id="main" class="y-wrap y-sec" style="min-height:80vh;display:grid;align-content:center;gap:1.5rem;justify-items:start">
+    <p class="y-stop-time" aria-hidden="true">404</p>
+    <h1 class="y-display y-h2">Esta página no existe.</h1>
+    <p class="y-lede">Puede que el enlace esté roto o que la página se haya movido.</p>
+    <p class="y-lede" lang="en">This page doesn't exist. The link may be broken or the page may have moved.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:center">
+      <a href="/" class="y-btn">Volver al inicio</a>
+      <a href="/en/" class="y-link" lang="en" hreflang="en">Go to the English site</a>
     </div>
   </main>
 </Layout>

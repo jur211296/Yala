@@ -330,6 +330,34 @@ class Banco(unittest.TestCase):
         self.assertEqual(res["lineas_quitadas"], 1)
         self.assertEqual(self.estado_principal(), "")
 
+    def test_15_la_base_es_la_rama_de_la_que_sale(self):
+        """Hallazgo h-f2fab3b980: un lote de 2.3.1 sin `--base` cortaba contra `origin/HEAD` (2.2 aquí, 2.3 en Yala) y
+        contaba como suya la memoria que otro PR metió en 2.3.1."""
+        # 2.3.1 sale de 2.2 y otro PR le mete una nota; origin/HEAD sigue en 2.2.
+        sh(["git", "checkout", "-q", "-b", "2.3.1"], self.pr)
+        (self.pr / CARPETA / "feedback_de_otro_pr.md").write_text("de otro PR\n")
+        sh(["git", "add", "-A"], self.pr)
+        sh(["git", "commit", "-q", "-m", "otro PR en 2.3.1"], self.pr)
+        sh(["git", "push", "-q", "-u", "origin", "2.3.1"], self.pr)
+        sh(["git", "checkout", "-q", "2.2"], self.pr)
+        sh(["git", "fetch", "-q", "origin"], self.pr)
+        wt = self.tmp / "worktrees" / "Yala-lote-231"
+        sh(["git", "worktree", "add", "-q", "-b", "encargo/lote-231", str(wt), "origin/2.3.1"], self.pr)
+        self.assertEqual(m.base_cercana(wt), "origin/2.3.1")
+        ctx = m.contexto(wt)
+        plan = m.planificar(ctx, "frank")
+        self.assertNotIn(CARPETA + "feedback_de_otro_pr.md", plan["en_rama"])
+        # Control: con la base de antes, la nota del otro PR se contaba como de la rama.
+        viejo = m.planificar(ctx, "frank", base="origin/HEAD")
+        self.assertIn(CARPETA + "feedback_de_otro_pr.md", viejo["en_rama"])
+        # Lo que esta rama sí lleva se sigue contando.
+        (wt / CARPETA / "feedback_mia.md").write_text("mía\n")
+        sh(["git", "add", "-A"], wt)
+        sh(["git", "commit", "-q", "-m", "memoria al PR"], wt)
+        self.assertEqual(m.planificar(m.contexto(wt), "frank")["en_rama"], [CARPETA + "feedback_mia.md"])
+        # Y el worktree de siempre, que sale de la rama por defecto, sigue cortando en ella.
+        self.assertEqual(m.base_cercana(self.wt), "origin/2.2")
+
     def test_8_en_el_arbol_principal_no_hace_nada(self):
         self.assertIsNone(m.contexto(self.pr))
 

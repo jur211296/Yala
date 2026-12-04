@@ -108,7 +108,7 @@ struct GroupExpenseMissingFieldLogicTests {
 
 // MARK: - L13-15 · Contra el bridge real
 
-@Suite("L13-15 · enlazar un movimiento ya apuntado, contra el bridge real", .serialized, .wipeAppGroupMirrorIsolated)
+@Suite("L13-15 · enlazar un movimiento ya apuntado, contra el bridge real", .serialized, .privateSessionMarksIsolated, .wipeAppGroupMirrorIsolated)
 @MainActor
 struct GroupExpenseLinkDraftBehaviourTests {
 

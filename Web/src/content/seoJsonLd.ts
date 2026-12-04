@@ -1,6 +1,6 @@
 // Nodos schema.org de las páginas de funciones y preguntas frecuentes. Se suman al @graph del Layout,
 // que ya declara la organización, el sitio y la app (`#organization`, `#website`, `#app`).
-import { features, faq, featureUrl, seoPaths, ui, type Feature, type Qa, type SeoLang } from './seo';
+import { features, featureUrl, seoPaths, ui, type Feature, type Qa, type SeoLang } from './seo';
 
 const site = 'https://yala-app.pe';
 const homeUrl = (lang: SeoLang) => (lang === 'es' ? `${site}/` : `${site}/en/`);
@@ -72,17 +72,6 @@ export function featuresIndexJsonLd(lang: SeoLang) {
     breadcrumb(url, [
       { name: ui[lang].home, url: homeUrl(lang) },
       { name: ui[lang].features, url },
-    ]),
-  ];
-}
-
-export function faqJsonLd(lang: SeoLang) {
-  const url = site + seoPaths.faq[lang];
-  return [
-    faqPageNode(url, lang, faq[lang]),
-    breadcrumb(url, [
-      { name: ui[lang].home, url: homeUrl(lang) },
-      { name: ui[lang].faq, url },
     ]),
   ];
 }

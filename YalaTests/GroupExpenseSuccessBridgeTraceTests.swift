@@ -97,7 +97,7 @@ struct GroupExpenseSuccessConfirmedOutcomeTests {
 
 // MARK: - El puente de verdad
 
-@Suite("Gasto agregado · el rastro del puente real", .serialized)
+@Suite("Gasto agregado · el rastro del puente real", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupExpenseSuccessBridgeTraceReaderTests {
 

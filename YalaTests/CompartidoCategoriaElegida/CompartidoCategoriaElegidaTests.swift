@@ -62,7 +62,7 @@ struct CompartidoCategoriaElegidaReglaTests {
 
 // MARK: - El puente
 
-@Suite("Compartido · categoría elegida · el puente", .serialized)
+@Suite("Compartido · categoría elegida · el puente", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct CompartidoCategoriaElegidaPuenteTests {
 

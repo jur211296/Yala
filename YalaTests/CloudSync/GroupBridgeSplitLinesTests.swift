@@ -16,7 +16,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos B · el puente crea tus registros desde las líneas", .serialized)
+@Suite("Grupos B · el puente crea tus registros desde las líneas", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeSplitLinesTests {
 

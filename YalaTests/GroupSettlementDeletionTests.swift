@@ -26,7 +26,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Eliminar una liquidación confirmada", .serialized)
+@Suite("Eliminar una liquidación confirmada", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupSettlementDeletionTests {
 
