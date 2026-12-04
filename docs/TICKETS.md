@@ -43,9 +43,10 @@ Rules:
 
 Source repo for absorption: `jur211296/YalaWiki` @ `1934e8ad`. This environment could not read that repo (GitHub App sees only `jur211296/Yala`). Bodies are **not** invented. Paths below are the owner map.
 
-## Index (254)
+## Index (257)
 
 | id | status | path |
+| 2026-12-03-hallazgos-lote-f-scripts-y-pruebas | done | tickets/done/2026-12-03-hallazgos-lote-f-scripts-y-pruebas.md |
 | 2026-12-03-destrabe-diario | done | tickets/done/2026-12-03-destrabe-diario.md |
 | 2026-12-03-hallazgos-lote-e-permiso-y-bandeja | done | tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md |
 | 2026-12-03-verificar-parche-gateway-produccion | done | tickets/done/2026-12-03-verificar-parche-gateway-produccion.md |
