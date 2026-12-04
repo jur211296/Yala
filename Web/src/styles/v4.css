@@ -326,7 +326,8 @@ body.y ::selection { background: var(--y-action); color: #fff; }
 .y-stop-media { width: 100%; max-width: 24rem; }
 @media (min-width: 900px) {
   .y-day-head { grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); align-items: end; column-gap: 4rem; }
-  .y-stop { grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 4fr); column-gap: clamp(1.5rem, 4vw, 4rem); align-items: start; }
+  .y-stop { grid-template-columns: minmax(0, 4.4fr) minmax(0, 3.2fr) minmax(0, 5.4fr); column-gap: clamp(1.5rem, 3.5vw, 3.5rem); align-items: start; }
+  .y-stop-media { max-width: 30rem; }
   .y-stop-body { padding-top: 0.75rem; }
   .y-stop:nth-of-type(even) .y-stop-media { margin-top: 2.5rem; }
   .y-stop-media { justify-self: end; }
