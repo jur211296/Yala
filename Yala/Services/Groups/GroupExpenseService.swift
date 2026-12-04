@@ -64,6 +64,11 @@ final class GroupExpenseService {
     /// Seam de tests: el próximo guardado de un gasto nuevo falla, para medir que reintentar no deja dos. Se apaga solo
     /// tras usarse; estático, así que resetéalo en `defer`.
     static var _testFailNextExpenseSave = false
+    /// Seams del lote A de hallazgos de 2.3.1: el próximo guardado de editar un gasto, de borrarlo o de borrar un pago
+    /// falla, para medir que no queda nada a medias en el contexto. Se apagan solos; resetéalos en `defer`.
+    static var _testFailNextExpenseUpdateSave = false
+    static var _testFailNextExpenseDeletionSave = false
+    static var _testFailNextSettlementDeletionSave = false
     #endif
 
     /// Create an expense with its shares, enqueue sync, and bridge to personal transaction.
@@ -185,6 +190,13 @@ final class GroupExpenseService {
         try validateSharesSum(shares, amount: amount)
         try validateCurrentUserCanWrite(in: group)
 
+        // Un guardado fallido se deshace con `rollback()` (lote A de hallazgos de 2.3.1): sin eso, los repartos viejos
+        // borrados, los nuevos insertados y el importe cambiado se quedaban en el contexto y el siguiente guardado de
+        // cualquier otra cosa los escribía, con la persona viendo «no se pudo guardar». Lo pendiente de antes se guarda
+        // primero (molde de `convertPersonalTransaction`) para que el `rollback()` solo deshaga lo de este gesto; no hay
+        // `await` entre los dos.
+        try saveWhatIsPendingBeforeAGesture(context)
+
         // Delete old shares
         let oldShares = try fetchShares(for: expense)
         try validateMembersAreSelectable(
@@ -220,8 +232,15 @@ final class GroupExpenseService {
         }
 
         do {
+            #if DEBUG
+            if Self._testFailNextExpenseUpdateSave {
+                Self._testFailNextExpenseUpdateSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
             try context.save()
         } catch {
+            context.rollback()
             throw GroupExpenseServiceError.saveFailed(error)
         }
 
@@ -431,31 +450,54 @@ final class GroupExpenseService {
         in group: SplitGroup,
         context: ModelContext
     ) throws {
-        // Delete shares first
+        // El gasto y sus repartos se borran y GUARDAN antes de des-puentear (lote A de hallazgos de 2.3.1):
+        // `unbridgeExpense` guarda el contexto entero, así que con el orden de antes un guardado final fallido dejaba el
+        // movimiento personal ya borrado en disco y el gasto «borrado pendiente» hasta el siguiente guardado ajeno. Ahora
+        // un fallo se deshace con `rollback()` y no se ha tocado nada más: lo pendiente de antes se guardó primero.
+        try saveWhatIsPendingBeforeAGesture(context)
+        let expenseID = expense.id.uuidString
         let shares = try fetchShares(for: expense)
         for share in shares {
             context.delete(share)
         }
+        context.delete(expense)
 
-        // Unbridge personal transaction/draft
+        do {
+            #if DEBUG
+            if Self._testFailNextExpenseDeletionSave {
+                Self._testFailNextExpenseDeletionSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
+            try context.save()
+        } catch {
+            context.rollback()
+            throw GroupExpenseServiceError.saveFailed(error)
+        }
+
+        // Unbridge personal transaction/draft. Si falla, el gasto ya no está: el movimiento que quede lo recoge el
+        // barredor de huérfanas, como cuando fallaba antes.
         if GroupTransactionBridge.shared.isReady {
             do {
-                try GroupTransactionBridge.shared.unbridgeExpense(expenseID: expense.id.uuidString)
+                try GroupTransactionBridge.shared.unbridgeExpense(expenseID: expenseID)
             } catch {
                 // expense=nil: the row is being deleted, no point flagging it for retry
                 surfaceBridgeError(error, expense: nil, context: context, messageKey: "groups.bridge.errorDelete")
             }
         }
 
-        context.delete(expense)
+        SessionState.shared.incrementDataVersion()
+    }
 
+    /// Guarda lo pendiente del contexto antes de un gesto que se deshace con `rollback()` si su guardado falla, para que
+    /// el `rollback()` solo se lleve lo del gesto. Si este guardado falla, el gesto no empieza.
+    private func saveWhatIsPendingBeforeAGesture(_ context: ModelContext) throws {
+        guard context.hasChanges else { return }
         do {
             try context.save()
         } catch {
             throw GroupExpenseServiceError.saveFailed(error)
         }
-
-        SessionState.shared.incrementDataVersion()
     }
 
     // MARK: - Opening Balance (saldo inicial / deuda de apertura)
@@ -636,6 +678,26 @@ final class GroupExpenseService {
             existing, in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID
         )
         return locked ? nil : existing
+    }
+
+    /// TODOS los saldos iniciales que `setOpeningBalance` con estos datos reemplazaría: el que edita y los otros de esa
+    /// pareja y moneda que se funden en él (datos de antes de la regla «uno por pareja»). `[]` si no reemplaza nada.
+    /// Hallazgo h-ccbb43d7c5 (lote A de 2.3.1): la pregunta de «Reemplazar» enseñaba solo el más antiguo y al confirmar se
+    /// iban todos. Solo lee.
+    func openingBalancesThatAddingWouldReplace(
+        in group: SplitGroup,
+        debtorMemberID: String,
+        creditorMemberID: String,
+        currencyCode: String
+    ) throws -> [SplitExpense] {
+        guard let existing = try openingBalanceThatAddingWouldReplace(
+            in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode
+        ) else { return [] }
+        let legacyDuplicates = try openingBalancesSharingPair(
+            with: existing, in: group,
+            debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode
+        )
+        return [existing] + legacyDuplicates
     }
 
     /// Quién debe en un saldo inicial: su única share. `nil` si no se puede leer.
@@ -911,22 +973,33 @@ final class GroupExpenseService {
         let context = try requireContext()
         try validateCurrentUserCanWrite(in: group)
 
-        // A0-Bridge: unbridge antes de borrar para que el contexto siga siendo válido.
+        // El pago se borra y GUARDA antes de des-puentear (lote A de hallazgos de 2.3.1): `unbridgeSettlement` guarda el
+        // contexto entero, y con el orden de antes un guardado final fallido dejaba el movimiento ya borrado y el pago
+        // «borrado pendiente». Ahora un fallo se deshace con `rollback()`; lo pendiente de antes se guardó primero.
+        try saveWhatIsPendingBeforeAGesture(context)
         let settlementIDStr = settlement.id.uuidString
+        context.delete(settlement)
+
+        do {
+            #if DEBUG
+            if Self._testFailNextSettlementDeletionSave {
+                Self._testFailNextSettlementDeletionSave = false
+                throw CocoaError(.fileWriteUnknown)
+            }
+            #endif
+            try context.save()
+        } catch {
+            context.rollback()
+            throw GroupExpenseServiceError.saveFailed(error)
+        }
+
+        // A0-Bridge: con el pago ya borrado, se retiran sus movimientos y borradores (por su id, sin leer el pago).
         if GroupTransactionBridge.shared.isReady {
             do {
                 try GroupTransactionBridge.shared.unbridgeSettlement(settlementID: settlementIDStr)
             } catch {
-                logger.error("deleteSettlement: unbridge failed for \(settlementIDStr, privacy: .public); deleting anyway (bridged TX/drafts may be orphaned): \(error.localizedDescription, privacy: .public)")
+                logger.error("deleteSettlement: unbridge failed for \(settlementIDStr, privacy: .public) after deleting (bridged TX/drafts may be orphaned): \(error.localizedDescription, privacy: .public)")
             }
-        }
-
-        context.delete(settlement)
-
-        do {
-            try context.save()
-        } catch {
-            throw GroupExpenseServiceError.saveFailed(error)
         }
 
         SessionState.shared.incrementDataVersion()

@@ -99,6 +99,14 @@ enum FinancialScoreCalculator {
     static let weightCommitments  = 0.28
     static let weightSavings      = 0.20
 
+    /// El peso de una parte, en %, tal como se enseña. En «Solo gastos» «Lo que te queda» nunca cuenta (`countsSavings`)
+    /// y `computeTotal` reparte el 100 % entre las otras tres: la hoja decía 32 / 28 / 20 (suman 80) y la nota real era
+    /// 40 / 35 / 25 (lote E de la auditoría 2.4). Sin el modo, el peso nominal de siempre.
+    static func shownWeightPercent(_ weight: Double, isExpensesOnlyMode: Bool) -> Int {
+        let base = isExpensesOnlyMode ? weightBudget + weightRhythm + weightCommitments : 1
+        return Int((weight / base * 100).rounded())
+    }
+
     // Lo que te queda: 20 % o más de lo que entró vale 100; de 0 a 20 %, de 50 a 100 en línea; gastar más de lo que entra
     // baja de 50 con una pendiente suave y un suelo de 30, el de un presupuesto (lote 2, «no desanimar»).
     static let savingsFullRate  = 0.20

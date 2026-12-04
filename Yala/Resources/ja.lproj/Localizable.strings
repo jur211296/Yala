@@ -2031,6 +2031,7 @@
 "inbox.createAnyway" = "それでも保存";
 "inbox.bulkDuplicates.skipped" = "重複の可能性があり未保存：%d件";
 "inbox.saveLater" = "あとで";
+"inbox.planned.linkExisting" = "記録済み：記録を選ぶ";
 "inbox.deleteTitle" = "ドラフトを削除";
 "inbox.deleteMessage" = "この操作は取り消せません。";
 "inbox.reject" = "破棄";

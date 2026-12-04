@@ -53,6 +53,7 @@ const lectura: ReadOutcome = {
     amount: 45.9,
     currency: "PEN",
     merchant: "TAMBO SAN ISIDRO",
+    merchantName: "Tambo",
     date: "2026-11-28",
     bank: "BCP",
     accountLast4: "4321",

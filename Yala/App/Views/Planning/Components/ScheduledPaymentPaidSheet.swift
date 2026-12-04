@@ -26,6 +26,11 @@ struct ScheduledPaymentPaidSheet: View {
     @Bindable var viewModel: ScheduledPaymentsViewModel
     /// Sin cuenta o sin subcategoría no se puede apuntar en un toque: se abre el formulario de la Bandeja para esa fecha.
     let onRecordInForm: () -> Void
+    /// Desde la Bandeja (lote L09, «Asociar un pago ya hecho») solo se elige el registro: apuntarlo ahora es el «Guardar»
+    /// del propio pendiente.
+    var offersRecordNow: Bool = true
+    /// Avisa a quien la abrió de que el pago quedó asociado (la Bandeja cierra su pendiente).
+    var onAssociated: (() -> Void)?
 
     @State private var amountString: String = ""
     @State private var candidates: [TransactionItem] = []
@@ -50,7 +55,7 @@ struct ScheduledPaymentPaidSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                     header
-                    if !payment.isGroupPayment {
+                    if offersRecordNow && !payment.isGroupPayment {
                         recordNowCard
                     }
                     alreadyRecordedSection
@@ -83,9 +88,11 @@ struct ScheduledPaymentPaidSheet: View {
                 Button(L10n.UXL10.confirmYes) {
                     if let tx = selectedTransaction {
                         viewModel.associateTransaction(tx, to: payment)
+                        onAssociated?()
                         dismiss()
                     }
                 }
+                .accessibilityIdentifier("scheduled_paid_confirm_yes")
             } message: {
                 Text(L10n.UXL10.confirmMessage)
             }
@@ -287,7 +294,8 @@ struct ScheduledPaymentPaidSheet: View {
                 }
 
                 AmountText(
-                    value: transaction.amount,
+                    // Con «Solo gastos», un gasto sin «-» (lote E de la auditoría 2.4).
+                    value: SoloGastosPulidoLogic.shownAmount(transaction),
                     currencyCode: transaction.currencyCode,
                     font: DS.Typography.headline,
                     forceFullPrecision: true

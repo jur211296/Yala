@@ -2027,6 +2027,7 @@
 "inbox.createAnyway" = "Trotzdem speichern";
 "inbox.bulkDuplicates.skipped" = "Nicht gespeichert, mögliches Duplikat: %d";
 "inbox.saveLater" = "Für später lassen";
+"inbox.planned.linkExisting" = "Schon erfasst: Eintrag auswählen";
 "inbox.deleteTitle" = "Entwurf löschen";
 "inbox.deleteMessage" = "Diese Aktion kann nicht rückgängig gemacht werden.";
 "inbox.reject" = "Verwerfen";

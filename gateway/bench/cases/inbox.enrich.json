@@ -1,0 +1,1222 @@
+{
+ "description": "Capa de IA liviana de la Bandeja (2.3.1, inbox.enrich): cargos de Apple Pay, aviso y correo del banco con las listas de una persona de Lima y los planificados cercanos. `reglas` es lo que da hoy el emparejador sin IA (lo fija BandejaIABancoCasosTests).",
+ "cases": [
+  {
+   "id": "apple-one-1480",
+   "via": "Apple Pay",
+   "comercio": "APPLE.COM/BILL",
+   "importe": -14.8,
+   "divisa": "USD",
+   "fecha": "2026-12-01",
+   "medio": "BBVA Visa",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Apple One",
+     "importe": -14.58,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "iCloud",
+     "importe": -12.76,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Apple"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "icloud-1272",
+   "via": "Apple Pay",
+   "comercio": "APPLE.COM/BILL",
+   "importe": -12.72,
+   "divisa": "USD",
+   "fecha": "2026-12-02",
+   "medio": "BBVA Visa",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Apple One",
+     "importe": -14.58,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "iCloud",
+     "importe": -12.76,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Apple"
+    ],
+    "pareja": "p2",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p2"
+   }
+  },
+  {
+   "id": "apple-music",
+   "via": "Apple Pay",
+   "comercio": "APPLE.COM/BILL",
+   "importe": -10.9,
+   "divisa": "USD",
+   "fecha": "2026-12-03",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Apple Music",
+     "importe": -10.99,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-03",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "iCloud",
+     "importe": -12.76,
+     "divisa": "USD",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Apple"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "netflix",
+   "via": "Apple Pay",
+   "comercio": "NETFLIX.COM",
+   "importe": -44.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-05",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Netflix",
+     "importe": -44.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-05",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Netflix"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "spotify-paypal",
+   "via": "correo del banco",
+   "comercio": "PAYPAL *SPOTIFY",
+   "importe": -21.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-07",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Spotify",
+     "importe": -21.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-07",
+     "cuenta": "BCP Crédito"
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Spotify"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "youtube-premium",
+   "via": "Apple Pay",
+   "comercio": "GOOGLE *YouTubePremium",
+   "importe": -27.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-08",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "YouTube Premium",
+     "importe": -27.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-08",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "Google One",
+     "importe": -26.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-08",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "YouTube",
+     "YouTube Premium",
+     "Google"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "google-one",
+   "via": "Apple Pay",
+   "comercio": "GOOGLE *Google One",
+   "importe": -26.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-08",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "YouTube Premium",
+     "importe": -27.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-08",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "Google One",
+     "importe": -26.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-08",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Google One",
+     "Google"
+    ],
+    "pareja": "p2",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p2"
+   }
+  },
+  {
+   "id": "disney",
+   "via": "Apple Pay",
+   "comercio": "DISNEY PLUS",
+   "importe": -38.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-10",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Disney+",
+     "importe": -38.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-10",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Disney+",
+     "Disney Plus",
+     "Disney"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Suscripciones"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "luz-del-sur",
+   "via": "correo del banco",
+   "comercio": "LUZ DEL SUR SAA",
+   "importe": -134.8,
+   "divisa": "PEN",
+   "fecha": "2026-12-01",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Luz del Sur",
+     "importe": -120,
+     "divisa": "PEN",
+     "estimado": true,
+     "fecha": "2026-12-01",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Luz del Sur"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Luz"
+   },
+   "reglas": {
+    "pareja": "p1"
+   }
+  },
+  {
+   "id": "sedapal",
+   "via": "correo del banco",
+   "comercio": "SEDAPAL",
+   "importe": -72.4,
+   "divisa": "PEN",
+   "fecha": "2026-12-03",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Luz del Sur",
+     "importe": -120,
+     "divisa": "PEN",
+     "estimado": true,
+     "fecha": "2026-12-01",
+     "cuenta": null
+    },
+    {
+     "id": "p2",
+     "nombre": "Sedapal",
+     "importe": -60,
+     "divisa": "PEN",
+     "estimado": true,
+     "fecha": "2026-12-04",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Sedapal"
+    ],
+    "pareja": "p2",
+    "subcategoria": "Agua"
+   },
+   "reglas": {
+    "pareja": "p2"
+   }
+  },
+  {
+   "id": "smart-fit",
+   "via": "aviso del banco",
+   "comercio": "SMART FIT SAN BORJA",
+   "importe": -99.0,
+   "divisa": "PEN",
+   "fecha": "2026-12-05",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Gimnasio",
+     "importe": -99.0,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-05",
+     "cuenta": "BCP Crédito"
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Smart Fit",
+     "SmartFit"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Gimnasio",
+    "cuenta": "BCP Crédito"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "claro-plan",
+   "via": "aviso del banco",
+   "comercio": "CLARO PERU POSTPAGO",
+   "importe": -69.9,
+   "divisa": "PEN",
+   "fecha": "2026-12-12",
+   "medio": "Interbank ****8810",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Plan celular",
+     "importe": -69.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-12",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Claro"
+    ],
+    "pareja": "p1",
+    "subcategoria": "Celular",
+    "cuenta": "Interbank Débito"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "tambo-sin-pareja",
+   "via": "Apple Pay",
+   "comercio": "TAMBO+ MIRAFLORES",
+   "importe": -12.5,
+   "divisa": "PEN",
+   "fecha": "2026-12-02",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [
+    {
+     "id": "p1",
+     "nombre": "Seguro de celular",
+     "importe": -12.9,
+     "divisa": "PEN",
+     "estimado": false,
+     "fecha": "2026-12-02",
+     "cuenta": null
+    }
+   ],
+   "expect": {
+    "nombre": [
+     "Tambo",
+     "Tambo+"
+    ],
+    "pareja": null,
+    "subcategoria": "Supermercado"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "starbucks",
+   "via": "Apple Pay",
+   "comercio": "STARBUCKS SAN ISIDRO",
+   "importe": -18.5,
+   "divisa": "PEN",
+   "fecha": "2026-12-02",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Starbucks"
+    ],
+    "pareja": null,
+    "subcategoria": "Cafetería"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "wong-aviso",
+   "via": "aviso del banco",
+   "comercio": "WONG SAN ISIDRO",
+   "importe": -156.3,
+   "divisa": "PEN",
+   "fecha": "2026-12-03",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Wong"
+    ],
+    "pareja": null,
+    "subcategoria": "Supermercado",
+    "cuenta": "BCP Crédito"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "uber",
+   "via": "Apple Pay",
+   "comercio": "DLC*UBER RIDES",
+   "importe": -15.2,
+   "divisa": "PEN",
+   "fecha": "2026-12-03",
+   "medio": "Interbank Débito Visa",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Uber"
+    ],
+    "pareja": null,
+    "subcategoria": "Taxi",
+    "cuenta": "Interbank Débito"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "rappi",
+   "via": "correo del banco",
+   "comercio": "RAPPI*PE",
+   "importe": -45.0,
+   "divisa": "PEN",
+   "fecha": "2026-12-04",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Rappi"
+    ],
+    "pareja": null,
+    "subcategoria": "Delivery"
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "pasarela-sin-marca",
+   "via": "Apple Pay",
+   "comercio": "MP*XK29QA",
+   "importe": -30.0,
+   "divisa": "PEN",
+   "fecha": "2026-12-04",
+   "medio": null,
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     null,
+     "MP*XK29QA",
+     "XK29QA"
+    ],
+    "pareja": null,
+    "subcategoria": null
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "bodega",
+   "via": "aviso del banco",
+   "comercio": "IZI*BODEGA DON PEPE",
+   "importe": -6.5,
+   "divisa": "PEN",
+   "fecha": "2026-12-05",
+   "medio": "BCP ****4321",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Bodega Don Pepe",
+     "Don Pepe"
+    ],
+    "pareja": null
+   },
+   "reglas": {
+    "pareja": null
+   }
+  },
+  {
+   "id": "transferencia-persona",
+   "via": "aviso del banco",
+   "comercio": "PLIN - MARIA LOPEZ",
+   "importe": -50.0,
+   "divisa": "PEN",
+   "fecha": "2026-12-06",
+   "medio": "Interbank ****8810",
+   "gasto": [
+    "Supermercado",
+    "Cafetería",
+    "Restaurantes",
+    "Delivery",
+    "Taxi",
+    "Suscripciones",
+    "Luz",
+    "Agua",
+    "Gimnasio",
+    "Farmacia",
+    "Ropa",
+    "Celular"
+   ],
+   "cuentas": [
+    {
+     "nombre": "BCP Crédito",
+     "clase": "tarjeta de crédito",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "Interbank Débito",
+     "clase": "cuenta bancaria",
+     "divisa": "PEN"
+    },
+    {
+     "nombre": "BBVA Dólares",
+     "clase": "cuenta bancaria",
+     "divisa": "USD"
+    }
+   ],
+   "candidatas": [],
+   "expect": {
+    "nombre": [
+     "Maria Lopez",
+     "María López"
+    ],
+    "pareja": null
+   },
+   "reglas": {
+    "pareja": null
+   }
+  }
+ ]
+}

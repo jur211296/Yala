@@ -1745,6 +1745,7 @@
 "inbox.reject" = "Descartar";
 "inbox.returnToPending" = "Volver a pendientes";
 "inbox.saveLater" = "Dejar para después";
+"inbox.planned.linkExisting" = "Ya lo apunté: elegir el registro";
 "inbox.sourceApplePay" = "Apple Pay";
 "inbox.sourceAutomation" = "Automatización";
 "inbox.sourceEmail" = "Correo";

@@ -17,7 +17,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Apuntar pago: reintentar tras un fallo no lo duplica", .serialized)
+@Suite("Apuntar pago: reintentar tras un fallo no lo duplica", .serialized, .privateSessionCellPinned)
 @MainActor
 struct SettlementRetryDuplicateTests {
 
@@ -81,15 +81,14 @@ struct SettlementRetryDuplicateTests {
         GroupExpenseService.shared.setContext(context)
         GroupService.shared.setContext(context)
         GroupTransactionBridge.shared.setContext(context)
-        let previousPrivateSession = SessionState.shared.hasPrivateSession
-        SessionState.shared.hasPrivateSession = true
+        // La sesión privada la enciende y la deja como estaba `.privateSessionCellPinned` (hallazgo h-ab9ae097e2):
+        // asignar `SessionState.shared.hasPrivateSession` escribía la marca en `UserDefaults.standard` del simulador.
         BridgeModeResolver.shared.invalidateCache(forZoneID: nil)
         defer {
             GroupExpenseService._testFailNextSettlementSave = false
             GroupExpenseService.shared._testResetContext()
             GroupService.shared._testResetContext()
             GroupTransactionBridge.shared._testClearContext()
-            SessionState.shared.hasPrivateSession = previousPrivateSession
             BridgeModeResolver.shared.invalidateCache(forZoneID: nil)
         }
         try body()

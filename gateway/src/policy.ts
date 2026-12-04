@@ -1,7 +1,7 @@
 import type { Tier } from "./attest/session";
 
 /** Categorías de uso (cada endpoint de IA mapea a una). `sync` = tráfico de Modo Nube. */
-export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "rates" | "sync" | "web_groups_write";
+export type Category = "chat" | "vision" | "voice" | "insights" | "suggestions" | "receipt" | "inbox" | "rates" | "sync" | "web_groups_write";
 
 /**
  * Límites de un (tier × categoría). Exactamente uno de `daily` o `trial`:
@@ -27,6 +27,10 @@ export interface Limits {
  * - `receipt` (repartir un recibo en un grupo, 2.3): cupo DIARIO propio para los dos planes, aparte de las fotos y notas
  *   de personal. Decisión de Jürgen del 2026-11-14: Grupos es el gancho, así que todo Free tiene 5 recibos al día (foto
  *   o voz, un contador), use o no personal; Pro, 50. Ninguno gasta la prueba de «Configura tu Yala».
+ * - `inbox` (capa de IA liviana de la Bandeja, 2.3.1): ordena lo que llega por Apple Pay, el aviso o el correo del banco
+ *   (nombre limpio, categoría, cuenta y con qué planificado se junta). Gratis para todos (criterio de precios del
+ *   29-nov-2026): cupo DIARIO en los dos planes, holgado para un día normal de cargos. Ninguno gasta la prueba de
+ *   «Configura tu Yala».
  * - `web_groups_write` (Yala web, lote 3): lo que una CUENTA escribe en Grupos desde la web (gasto, pago,
  *   invitación), con su propio cubo `webw:<sub>`, aparte del de la app. Se aplica también en `observe`
  *   (`src/web/groupsWriter.ts`): la web no tiene App Attest y el límite es parte de lo que lo sustituye.
@@ -39,6 +43,7 @@ const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
     insights: { daily: 60, burstPerMin: 15 },
     suggestions: { daily: 300, burstPerMin: 30 },
     receipt: { daily: 50, burstPerMin: 15 },
+    inbox: { daily: 200, burstPerMin: 30 },
     rates: { daily: 2000, burstPerMin: 60 },
     sync: { daily: 20000, burstPerMin: 240 },
     web_groups_write: { daily: 300, burstPerMin: 20 },
@@ -47,6 +52,7 @@ const TABLE: Record<Tier, Partial<Record<Category, Limits>>> = {
     vision: { trial: 5, burstPerMin: 5 },
     voice: { trial: 5, burstPerMin: 5 },
     receipt: { daily: 5, burstPerMin: 5 },
+    inbox: { daily: 40, burstPerMin: 20 },
     rates: { daily: 2000, burstPerMin: 60 },
     // Modo Nube es GRATIS (decisión 4, §j.1) → sync abierto a cualquier device atestado, incl. free.
     // Generoso: un catch-up masivo tras offline drena por lotes; el burst acota el flood.
