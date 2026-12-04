@@ -19,10 +19,11 @@ cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)" || exit 1
 WF=".github/workflows/qa.yml"
 [ -f "$WF" ] || { echo "no encuentro $WF"; exit 1; }
 
-# Ramas que deben disparar el CI en push. `1.0` es producción; las demás, de integración.
-ESPERADAS=("2.3" "2.3.1" "2.4" "1.0")
-# Ramas de integración que deben exigir los checks de `2.3` antes de mergear.
-CON_RULESET=("2.3" "2.3.1" "2.4")
+# Ramas que deben disparar el CI en push. `1.0` es producción; las demás, de integración. `2.3` salió
+# el 2026-12-04: publicada, cerrada en `1.0` y borrada.
+ESPERADAS=("2.3.1" "2.4" "1.0")
+# Ramas de integración que deben exigir los mismos checks que `1.0` antes de mergear.
+CON_RULESET=("2.3.1" "2.4")
 CHECKS_EXIGIDOS=("tests" "coverage-index" "gateway")
 
 fallos=0

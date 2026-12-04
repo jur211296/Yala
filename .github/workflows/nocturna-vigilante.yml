@@ -25,7 +25,7 @@ name: Vigilante de la nocturna
 #   · `schedule` — cada hora desde el 2026-11-21 (hasta entonces, dos al día puestos tras un plazo de
 #     12 h). Llega con horas de retraso, como todos los cron de GitHub; con uno por hora, alguno
 #     despierta poco después de la hora de la nocturna.
-#   · `push` a la rama de trabajo (hoy `2.3`) — no depende del cron. Cada push lee y, si ya pasó la
+#   · `push` a la rama de trabajo (hoy `2.3.1`) — no depende del cron. Cada push lee y, si ya pasó la
 #     hora y la nocturna del día no ha nacido, la lanza. Es la red si el cron muere.
 #
 # SI MUEVES EL CRON DE `qa.yml`: el vigilante lo lee solo y corre su «día» con él.
@@ -40,7 +40,7 @@ name: Vigilante de la nocturna
 # Para despertar cerca de esa hora sin nada fuera del repo (0 USD, sin runner propio): un cron CADA
 # HORA y cada push a la rama de trabajo. Cada cron llega tarde, pero con uno por hora alguno cae poco
 # después de la hora fijada, y los pushes de la noche lo adelantan. Lo exacto al minuto pediría un
-# disparador fuera del repo (un launchd en la Mini con `gh workflow run qa.yml --ref 2.3`): queda
+# disparador fuera del repo (un launchd en la Mini con `gh workflow run qa.yml --ref 2.3.1`): queda
 # propuesto en `docs/auditorias/2026-11-21-ci-tiempos.md`, no hecho.
 #
 # El cron de `qa.yml` se queda como RESPALDO: cuando GitHub lo sirve (horas después), su job
@@ -63,7 +63,7 @@ on:
   push:
     # La rama de trabajo, a mano: GitHub no admite expresiones en este filtro. Al publicar una
     # version y cambiar la rama por defecto, cambia este valor y el de `on.push` de `qa.yml`.
-    branches: ["2.3"]
+    branches: ["2.3.1"]
   workflow_dispatch:
     inputs:
       ahora:
