@@ -141,3 +141,4 @@ Subíndice de `MEMORY.md` (2026-11-05). Ábrelo antes de diseñar un arreglo con
 - [Lo que sale de Yala Dev hereda lo solo-Dev](feedback_una_funcion_que_sale_de_yala_dev_hereda_lo_solo_dev.md) — Face ID solo en Debug-Dev: vincular un navegador cerraba la app de producción.
 - [Un respaldo que recalcula esconde al mutante](feedback_un_respaldo_que_recalcula_esconde_al_mutante.md) — compara también lo precargado: las tasas pisadas salían verdes.
 - [Hallazgo mal ubicado: mide y pide](feedback_hallazgo_mal_ubicado_se_mide_y_se_pide.md) — el fichero del encargo puede no ser; A/B al bot, Jürgen elige A.
+- [«Como antes» en un hallazgo se mide](feedback_como_antes_en_un_hallazgo_se_mide.md) — puede ser «ya pasaba»; git log -S antes de tratarlo como regresión.

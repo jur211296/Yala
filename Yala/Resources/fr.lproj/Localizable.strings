@@ -2029,6 +2029,7 @@
 "inbox.createAnyway" = "Enregistrer quand même";
 "inbox.bulkDuplicates.skipped" = "Non enregistrés, doublon possible : %d";
 "inbox.saveLater" = "Laisser pour plus tard";
+"inbox.planned.linkExisting" = "Je l’ai déjà enregistré : choisir l’opération";
 "inbox.deleteTitle" = "Supprimer le brouillon";
 "inbox.deleteMessage" = "Cette action ne peut pas être annulée.";
 "inbox.reject" = "Écarter";

@@ -64,6 +64,14 @@ export function photoMaxEdge(): number | null {
   return r.mode === "managed" ? (r.params.image?.maxEdge ?? null) : null;
 }
 
+/**
+ * ¿Está encendida la capa de IA liviana de la Bandeja (`inbox.enrich`)? Solo con "on" exacto: fail-closed, porque
+ * encendida manda a la IA datos que la política tiene que nombrar antes (lote Legal de 2.3.1).
+ */
+export function bandejaIAEnabled(raw: string | undefined): boolean {
+  return raw === "on";
+}
+
 export function handleConfig(c: Ctx): Response {
   const body = {
     v: 1,
@@ -88,6 +96,8 @@ export function handleConfig(c: Ctx): Response {
     // IA: lo que la app necesita saber de la tabla tarea → modelo para preparar la petición (sesión 2).
     ai: {
       photoMaxEdge: photoMaxEdge(),
+      // La capa de IA liviana de la Bandeja: apagada, la app ni siquiera manda la petición (siguen las reglas).
+      bandejaIA: bandejaIAEnabled(c.env.BANDEJA_IA),
     },
     // Versión del capability_manifest de ESTE Worker. La app la lee del pull y del Merkle, no de aquí; aquí la lee
     // el guard de despliegue (`scripts/check-manifest-not-older.mjs`), que no deja desplegar un Worker con un

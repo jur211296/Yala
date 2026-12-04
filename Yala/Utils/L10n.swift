@@ -7316,6 +7316,10 @@ enum L10n {
         static var saveLater: String {
             ls("inbox.saveLater", comment: "")
         }
+        /// Enlace de un pendiente de pago planificado: asociarlo a un registro ya guardado (lote L09).
+        static var plannedLinkExisting: String {
+            ls("inbox.planned.linkExisting", comment: "")
+        }
         static var deleteTitle: String {
             ls("inbox.deleteTitle", comment: "")
         }

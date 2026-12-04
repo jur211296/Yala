@@ -130,8 +130,10 @@ struct VoiceRecordingView: View {
             )
         )
         .selectorSheetSizing(.mediumFirst, selectedDetent: $selectedDetent)
-        // «Ver todo» abre el editor a pantalla entera dentro de la hoja.
-        .growsSheetToLarge(when: editingDraft != nil)
+        // «Ver todo» abre el editor a pantalla entera dentro de la hoja, y con varios registros la hoja pasa a grande sola,
+        // como la de la foto (decisión 80 de la revisión 2.3; hallazgo h-8e4d4771d2): a media altura se veía una fila.
+        .onChange(of: needsLargeSheet) { _, large in if large { selectedDetent = .large } }
+        .growsSheetToLarge(when: needsLargeSheet)
         .interactiveDismissDisabled(isBusy)
         // Cada fase y cada fallo se anuncia a VoiceOver (decisión 62 de la revisión 2.3).
         .announcesEntryPhase(phaseAnnouncement)
@@ -474,6 +476,9 @@ struct VoiceRecordingView: View {
     /// Con varios, la hoja elige: se guarda lo marcado y lo demás se queda en la Bandeja. Cuenta también lo que pasó a un
     /// grupo, para que la hoja no cambie de forma al volver del formulario.
     private var isMulti: Bool { rowCount > 1 }
+
+    /// Varios que revisar o «Ver todo» abierto: la hoja va a grande (molde de `ImageSelectionView`).
+    private var needsLargeSheet: Bool { (phase == .review && isMulti) || editingDraft != nil }
 
     private var reviewItems: [MultiDraftReviewLogic.Item<PersistentIdentifier>] {
         MultiDraftReviewLogic.items(for: drafts, defaultCurrency: appPreferences.defaultCurrencyCode.rawValue)

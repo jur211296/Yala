@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import type { Env } from "../env";
 import { requireSession } from "../auth";
 import { jsonError } from "../errors";
+import { bandejaIAEnabled } from "../config";
 import { gateAIRequest, isProviderFailure, refundQuota } from "../ratelimit";
 import type { Category } from "../policy";
 import { ADAPTERS } from "./providers";
@@ -21,7 +22,7 @@ type Ctx = Context<{ Bindings: Env }>;
 // esta ruta, y sin `voice` en la lista caía al cubo `chat`, que en free no existe → 403 «requiere Pro» en
 // cada nota de voz de la prueba gratuita desde el 2026-06-15. Decisión de Jürgen: arreglarlo ya; la cuota
 // nueva (una nota = un uso) llega con la sesión 2.
-const CHAT_CATEGORIES: readonly Category[] = ["chat", "vision", "voice", "insights", "suggestions", "receipt"];
+const CHAT_CATEGORIES: readonly Category[] = ["chat", "vision", "voice", "insights", "suggestions", "receipt", "inbox"];
 
 /**
  * La categoría que DECLARA el cliente en `X-Yala-Category`, si es una de las de la ruta; si no, `null`.
@@ -235,6 +236,12 @@ export async function handleChatCompletions(c: Ctx): Promise<Response> {
   const category = res.category;
   const shape = shapeError(info, res.task, bytes.length, body);
   if (shape) return shape;
+
+  // La capa de IA liviana de la Bandeja, apagada: ni cuota ni modelo. La app ya no la pide con `ai.bandejaIA` en false;
+  // esto corta además a una app con la config vieja en caché.
+  if (res.task === "inbox.enrich" && !bandejaIAEnabled(c.env.BANDEJA_IA)) {
+    return jsonError("yala_feature_off", "La Bandeja con IA no está encendida.", 403);
+  }
 
   const route = routeFor(res.task, res.how === "header");
   if (route.mode === "transcription") {

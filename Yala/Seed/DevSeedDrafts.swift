@@ -128,6 +128,50 @@ struct DevSeedDrafts {
         if UITestHooks.seedInboxPlannedMatch {
             seedPlannedMatch(account: account, subcategory: subcategory, in: context)
         }
+        if UITestHooks.seedBandejaIAApple {
+            seedBandejaIAApple(account: account, subcategory: subcategory, in: context)
+        }
+        if UITestHooks.seedInboxApplePair {
+            seedApplePair(account: account, subcategory: subcategory, in: context)
+        }
+    }
+
+    /// `-uitest-bandeja-ia-apple` (capa de IA liviana, 2.3.1): Apple One (−14,58) e iCloud (−12,76), fijos y que vencen hoy.
+    /// Sus dos cobros de Apple Pay los encola y drena `UITestHooks.materializeBandejaIAApple`, tras la siembra.
+    @MainActor
+    private static func seedBandejaIAApple(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        for (name, amount) in [("Apple One", 14.58), ("iCloud", 12.76)] {
+            let payment = ScheduledPayment(
+                name: name, amount: amount, currencyCode: account.currencyCode, account: account, subcategory: subcategory,
+                nextDueDate: today, dayOfMonth: calendar.component(.day, from: today), isVariableAmount: false)
+            context.insert(payment)
+            _ = ScheduledPaymentDraftService.createDraftForOccurrence(from: payment, date: today, context: context)
+        }
+        // Los dos pagos de Apple Pay entran después de la siembra (`UITestHooks.materializeBandejaIAApple`), como el seam de
+        // la notificación de Apple Pay: drenar dentro de la siembra no materializa nada.
+    }
+
+    /// `-uitest-inbox-apple-pair` (lote L09): el caso de Jürgen del 2-dic. Sin borradores de los planificados: solo
+    /// sus fechas, como dos suscripciones que aún no vencen o vencen hoy.
+    private static func seedApplePair(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        func planned(_ name: String, _ amount: Double, dueIn days: Int) {
+            let due = calendar.date(byAdding: .day, value: days, to: today) ?? today
+            context.insert(ScheduledPayment(
+                name: name, amount: amount, currencyCode: account.currencyCode, account: account, subcategory: subcategory,
+                nextDueDate: due, dayOfMonth: calendar.component(.day, from: due), isVariableAmount: false))
+        }
+        planned("Apple One", 14.58, dueIn: 1)
+        planned("iCloud+", 12.76, dueIn: 0)
+        for (amount, offset) in [(-14.80, -10.0 * 60), (-12.72, 3600.0)] {
+            context.insert(InboxDraft(
+                note: "APPLE.COM/BILL", amount: amount, date: today.addingTimeInterval(offset), account: account,
+                sourceType: .emailAlert, rawText: "BCP · ****4821", evidence: "BCP · ****4821", confidenceAmount: 0.9,
+                confidenceDate: 0.9, needsUserInput: [DraftInputRequirement.subcategory], status: .pending))
+        }
     }
 
     /// `-uitest-inbox-planned-match` (lote 4 de la Bandeja sin duplicados). Los cargos entran por la unión de producción.

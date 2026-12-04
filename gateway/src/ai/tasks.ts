@@ -68,6 +68,10 @@ export const TASKS = {
   "receipt.voice": { category: "receipt", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "ReceiptSplitService.readNote", maxBodyBytes: 128 * KB, notePairing: "consume" },
   // La nota de un recibo se transcribe con su propia tarea para contar en `receipt` y no en la prueba de voz de personal.
   "receipt.transcribe": { category: "receipt", endpoint: "transcription", legacyModel: "whisper-1", source: "VoiceTranscriptionService (repartir un recibo)", maxBodyBytes: 26 * MB, notePairing: "grant" },
+  // Capa de IA liviana de la Bandeja (2.3.1): un cargo de Apple Pay, del aviso o del correo del banco, con las listas de
+  // la persona y los planificados cercanos; devuelve el nombre limpio, la categoría, la cuenta y con qué planificado se
+  // junta. Siempre llega con cabecera: ninguna versión instalada la manda. Detrás del interruptor `BANDEJA_IA`.
+  "inbox.enrich": { category: "inbox", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "BandejaIAServicio.ordenar", maxBodyBytes: 64 * KB },
   "insights.cards": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateInsights", maxBodyBytes: 256 * KB },
   "insights.cashflow": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateCashFlowInsight", maxBodyBytes: 128 * KB },
   "insights.deviation": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateDeviationInsight", maxBodyBytes: 128 * KB },

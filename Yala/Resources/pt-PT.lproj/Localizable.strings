@@ -1748,6 +1748,7 @@
 "inbox.reject" = "Descartar";
 "inbox.returnToPending" = "Voltar para pendentes";
 "inbox.saveLater" = "Deixar para depois";
+"inbox.planned.linkExisting" = "Já registei: escolher o registo";
 "inbox.sourceApplePay" = "Apple Pay";
 "inbox.sourceAutomation" = "Automação";
 "inbox.sourceEmail" = "E-mail";

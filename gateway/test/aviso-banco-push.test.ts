@@ -85,6 +85,7 @@ const DRAFT = {
   amount: 25.9,
   currency: "PEN",
   merchant: "TAMBO SAN ISIDRO",
+  merchantName: null,
   date: "2026-11-27",
   bank: "BCP",
   account_last4: "9523",
@@ -123,6 +124,7 @@ const reading = (over: Record<string, unknown> = {}) => ({
     amount: 69,
     currency: "PEN",
     merchant: "MP*BENINO",
+    merchantName: null,
     date: "2026-11-27",
     bank: "BCP",
     accountLast4: "9523",
@@ -166,6 +168,12 @@ describe("el texto del aviso", () => {
       expect(a["loc-args"]).toHaveLength(BANK_MAIL_LOC_KEYS[a["loc-key"]]);
     }
     expect(cases[0]["loc-args"]).toEqual(["S/ 25.90", "TAMBO SAN ISIDRO"]);
+  });
+
+  it("con el nombre limpio de la lectura (2.3.1), el aviso dice ese; vacío o ausente, el del correo", () => {
+    expect(composeBankMailAlert({ ...DRAFT, merchant_name: "Tambo" })["loc-args"]).toEqual(["S/ 25.90", "Tambo"]);
+    expect(composeBankMailAlert({ ...DRAFT, merchant_name: "  " })["loc-args"]).toEqual(["S/ 25.90", "TAMBO SAN ISIDRO"]);
+    expect(composeBankMailAlert({ ...DRAFT, merchant_name: null })["loc-args"]).toEqual(["S/ 25.90", "TAMBO SAN ISIDRO"]);
   });
 
   it("es visible, despierta a la app, se agrupa y lleva el enlace al borrador", () => {
@@ -308,6 +316,7 @@ describe("la lectura con la lista de la persona", () => {
       amount: 69,
       currency: "PEN",
       merchant: "MP*BENINO",
+      merchantName: null,
       date: "2026-11-27",
       bank: "BCP",
       account_last4: "9523",

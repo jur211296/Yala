@@ -405,11 +405,12 @@ struct GroupOpeningBalanceFormView: View {
     }
 
     /// Si añadir este saldo reemplazaría el que ya tienen esas dos personas en esa moneda, prepara la pregunta y devuelve
-    /// `true`. Lo que se guarda al confirmar no cambia: `setOpeningBalance` edita ese mismo saldo, como siempre.
+    /// `true`. Lo que se guarda al confirmar no cambia: `setOpeningBalance` edita ese mismo saldo y funde en él los otros
+    /// de la pareja, así que la pregunta los nombra a todos (hallazgo h-ccbb43d7c5).
     private func askBeforeReplacing() -> Bool {
-        let existing: SplitExpense?
+        let existing: [SplitExpense]
         do {
-            existing = try GroupExpenseService.shared.openingBalanceThatAddingWouldReplace(
+            existing = try GroupExpenseService.shared.openingBalancesThatAddingWouldReplace(
                 in: group,
                 debtorMemberID: debtorMemberID,
                 creditorMemberID: creditorMemberID,
@@ -420,8 +421,8 @@ struct GroupOpeningBalanceFormView: View {
             showError = true
             return true
         }
-        guard let existing else { return false }
-        presentReplaceConfirmation(showing: [existing])
+        guard !existing.isEmpty else { return false }
+        presentReplaceConfirmation(showing: existing)
         return true
     }
 
