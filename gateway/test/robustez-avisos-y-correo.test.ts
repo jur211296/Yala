@@ -15,6 +15,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
 import { processIncomingMail, type IncomingMail } from "../src/mail/email";
 import type { MailContext, ReadOutcome } from "../src/mail/read";
+import { CODE_ALPHABET } from "../src/mail/address";
 import { getOrCreateAddress } from "../src/mail/store";
 import { makeMailD1 } from "./mail.fakeD1";
 
@@ -99,9 +100,29 @@ function setup() {
   return { env, sqlite, control, contar };
 }
 
+/**
+ * La dirección de la prueba, FIJA (lote nocturno C, 5-dic-2026). `getOrCreateAddress` saca el código de
+ * `crypto.getRandomValues`, así que cada corrida probaba otra dirección y un fallo no se podía repetir. Se fija el
+ * generador solo mientras se crea la dirección (con 8 cifras seguidas, el caso del código de Gmail); el alfabeto y el
+ * largo son los de producción.
+ */
+const CODIGO_FIJO = "k23456789m";
+async function crearDireccionFija(env: Env): Promise<string> {
+  const espia = vi.spyOn(crypto, "getRandomValues").mockImplementation(((bytes: Uint8Array) => {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = CODE_ALPHABET.indexOf(CODIGO_FIJO[i % CODIGO_FIJO.length]);
+    return bytes;
+  }) as typeof crypto.getRandomValues);
+  try {
+    const row = await getOrCreateAddress(env, SUB);
+    expect(row.code).toBe(CODIGO_FIJO);
+    return `auto+${row.code}@yalainbox.com`;
+  } finally {
+    espia.mockRestore();
+  }
+}
+
 async function direccion(env: Env): Promise<string> {
-  const row = await getOrCreateAddress(env, SUB);
-  return `auto+${row.code}@yalainbox.com`;
+  return crearDireccionFija(env);
 }
 
 afterEach(() => vi.clearAllMocks());
