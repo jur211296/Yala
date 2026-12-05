@@ -123,7 +123,8 @@ struct CompartidoPersonDetailView: View {
                 onManualEntry: { group in startComposer(initial: group, receiptSplit: nil) }
             )
             .modifier(CompartidoPersonLifecycle(
-                model: viewModel, modelContext: modelContext, dataVersion: sessionState.dataVersion))
+                model: viewModel, modelContext: modelContext, dataVersion: sessionState.dataVersion,
+                paginaVisible: isRootPageShown))
             .onChange(of: scenePhase) { _, newPhase in handleScenePhase(newPhase) }
             .onChange(of: filterOptions) { _, options in
                 filter = CompartidoPersonDetailLogic.resolved(filter, options: options)
@@ -730,16 +731,24 @@ private struct CompartidoPersonLifecycle: ViewModifier {
     let model: CompartidoPersonDetailModel
     let modelContext: ModelContext
     let dataVersion: Int
+    /// La pestaña de Grupos, donde vive este detalle, es la que se ve (`\.isRootPageShown`).
+    let paginaVisible: Bool
 
     func body(content: Content) -> some View {
         content
             .onAppear { start() }
             .onDisappear { model.cancelRecalculation() }
-            .onChange(of: dataVersion) { model.reloadAndRecalculate() }
+            .onChange(of: dataVersion) { reloadIfShown() }
     }
 
     private func start() {
         model.setContext(modelContext)
         Task { await model.refreshFromCloud() }
+    }
+
+    /// Tirones 2.3.1: con otra pestaña delante no recarga; `start()` carga siempre al volver (`setContext` → `loadGroups`).
+    private func reloadIfShown() {
+        guard PaginaOcultaEspera.decidir(paginaVisible: paginaVisible) == .calcularAhora else { return }
+        model.reloadAndRecalculate()
     }
 }
