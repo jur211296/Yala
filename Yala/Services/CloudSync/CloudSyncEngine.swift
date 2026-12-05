@@ -3206,6 +3206,11 @@ final class CloudSyncEngine {
                let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
                 SyncCapability.noteSuppressedInboxJoinRecord(draftSyncID)
             }
+            // Y con el grupo elegido de un borrador de la Bandeja (v13), también cuando se quita.
+            if level < SyncCapability.inboxChosenGroupSince, changedColumns.contains("chosen_group_id"),
+               let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
+                SyncCapability.noteSuppressedInboxChosenGroup(draftSyncID)
+            }
             // Y con el límite de una tarjeta (v10), también cuando se quita.
             if level < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
                let account = model as? Account {

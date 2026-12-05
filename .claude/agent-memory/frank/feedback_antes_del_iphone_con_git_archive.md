@@ -36,3 +36,11 @@ incremental en el mismo DerivedData (minutos, sin gigas). Dos avisos: el `git ar
 con la base compilando desde el árbol y tuve que tirarla), y `rm -rf` del scratchpad lo niega el sandbox: va por
 `osascript -e 'do shell script "rm -rf …"'`, solo lo mío. Para poner la rama al día sin commits propios,
 `git reset --keep origin/2.3` basta si mis ficheros no chocan con los nuevos.
+
+**Y si ya editaste (2026-12-05, lote nocturno D):** `git worktree add --detach <scratchpad>/base origin/<base>` +
+`Secrets.xcconfig` copiado + `build-for-testing` con `-derivedDataPath` propio, y dentro una clase XCUITest SOLO de
+capturas (sin commitear, `continueAfterFailure = true`) que reusa los helpers de la base. Se corre con
+`test-without-building -xctestrun …` dentro de `sim-lock.sh` y las fotos salen con `xcresulttool export attachments`.
+Cuatro «antes» en ~2 min de interfaz; al final `git worktree remove --force`. Dos trampas medidas: el tema de fábrica
+de Yala es oscuro con el sistema en claro (claro = `-userTheme 1`), y un `simctl install` + `simctl launch` a mano con los
+argumentos `-uitest-*` cayó en el Welcome dos veces: para capturas, por XCUITest.

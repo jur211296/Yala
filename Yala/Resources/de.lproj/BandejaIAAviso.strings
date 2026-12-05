@@ -1,0 +1,13 @@
+/* Aviso de la Bandeja para aceptar el permiso de IA (opción A de Jürgen del 4-dic-2026). Tabla propia. */
+
+/* Título del aviso, arriba de la Bandeja, con la capa de IA encendida y sin el permiso de IA. */
+"bandejaIAAviso.title" = "Die KI kann diese Abbuchungen für dich ordnen";
+
+/* Texto del aviso: qué hace la IA con los cargos que llegan. */
+"bandejaIAAviso.message" = "Mit der KI-Erlaubnis ergänzt Yala, was bei eingehenden Abbuchungen fehlt, und erkennt deine geplanten Zahlungen.";
+
+/* Botón del aviso: abre el permiso de IA con su texto vigente. */
+"bandejaIAAviso.activate" = "KI aktivieren";
+
+/* Nombre para VoiceOver de la X que cierra el aviso (vuelve a los 30 días). */
+"bandejaIAAviso.dismiss" = "Hinweis schließen";

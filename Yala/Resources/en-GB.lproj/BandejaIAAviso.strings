@@ -1,0 +1,13 @@
+/* Aviso de la Bandeja para aceptar el permiso de IA (opción A de Jürgen del 4-dic-2026). Tabla propia. */
+
+/* Título del aviso, arriba de la Bandeja, con la capa de IA encendida y sin el permiso de IA. */
+"bandejaIAAviso.title" = "AI can sort these charges for you";
+
+/* Texto del aviso: qué hace la IA con los cargos que llegan. */
+"bandejaIAAviso.message" = "With AI permission, Yala fills in what's missing on incoming charges and recognises your scheduled payments.";
+
+/* Botón del aviso: abre el permiso de IA con su texto vigente. */
+"bandejaIAAviso.activate" = "Turn on AI";
+
+/* Nombre para VoiceOver de la X que cierra el aviso (vuelve a los 30 días). */
+"bandejaIAAviso.dismiss" = "Dismiss notice";

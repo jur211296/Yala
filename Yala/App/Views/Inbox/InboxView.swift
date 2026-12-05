@@ -28,6 +28,9 @@ struct InboxView: View {
 
     @State private var viewModel = InboxViewModel()
     @State private var selectedFilter: InboxFilter = .pending
+    /// El aviso para aceptar el permiso de IA (opción A del 4-dic-2026). Se mide al abrir la Bandeja; el aviso lo apaga al
+    /// cerrarlo o al aceptar el permiso.
+    @State private var showsAIConsentNotice = false
     /// «Conecta tu IA» desde la Bandeja vacía: la página de Ajustes › Tu IA, en una hoja.
     @State private var showsConectaTuIA = false
     @State private var selectedDraft: InboxDraft?
@@ -543,6 +546,7 @@ struct InboxView: View {
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
                 viewModel.setContext(modelContext)
+                showsAIConsentNotice = BandejaIAAvisoLogic.showsNow()
                 openRequestedBankEmailDraft()
             }
             .onChange(of: sessionState.dataVersion) { _, _ in
@@ -690,6 +694,14 @@ struct InboxView: View {
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.top, DS.Spacing.sm)
                 .padding(.bottom, DS.Spacing.md)
+
+            // La IA de la Bandeja encendida y sin el permiso de IA: los cargos que llegan se quedan sin ordenar. El aviso
+            // lo dice y abre el permiso; se cierra por 30 días (opción A de Jürgen del 4-dic-2026).
+            if !isSelectionMode && selectedFilter.isPendingList {
+                BandejaIAAvisoView(isShown: $showsAIConsentNotice)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, showsAIConsentNotice ? DS.Spacing.sm : DS.Spacing.none)
+            }
 
             // Gastos de grupo a los que les sobra un borrador o un préstamo (bug del 2026-11-09): se quitan aquí, viendo qué.
             if !isSelectionMode && selectedFilter.isPendingList {

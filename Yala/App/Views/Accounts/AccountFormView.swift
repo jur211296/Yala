@@ -316,7 +316,7 @@ struct AccountFormView: View {
             },
             message: {
                 if let pending = viewModel.pendingCurrencyConversion {
-                    Text(Self.currencyConversionMessage(pending))
+                    Text(Self.currencyConversionMessage(pending, expensesOnly: viewModel.hidesBalances))
                 }
             }
         )
@@ -541,12 +541,23 @@ struct AccountFormView: View {
     /// Va en un solo `Text` con saltos de línea: es el `message` de un `.alert`, y ahí no caben
     /// vistas propias. Los importes se rotulan con el código ISO, no con el símbolo: el aviso pone
     /// dos divisas una al lado de la otra y «$» no dice cuál de las dos es.
+    /// «Solo gastos» (opción A de Jürgen del 4-dic-2026): la cuenta no enseña saldo en el modo, así que el aviso habla de
+    /// los gastos y no del saldo. Medido en el código: el aviso solo sale si el cambio no está bloqueado
+    /// (`AccountCurrencyChangeLogic`: transferencias, gastos o pagos de grupo lo bloquean entero) y con las tasas
+    /// disponibles; entonces TODOS los registros de la cuenta pasan a la moneda nueva con la tasa de su fecha. Sin el modo,
+    /// el aviso de siempre.
     static func currencyConversionMessage(
-        _ pending: AccountFormViewModel.PendingCurrencyConversion
+        _ pending: AccountFormViewModel.PendingCurrencyConversion,
+        expensesOnly: Bool = false
     ) -> String {
         var paragraphs: [String] = []
-        // Lo primero, la cifra que la persona entiende: en cuánto queda su saldo (L7-7).
-        if let balance = pending.balancePreview {
+        if expensesOnly {
+            // Con el modo, lo primero es dónde se verán los gastos (no el saldo, que el modo no enseña).
+            if pending.rowCount > 0 {
+                paragraphs.append(SoloGastosDivisaText.expensesLine(pending.toCurrencyCode))
+            }
+        } else if let balance = pending.balancePreview {
+            // Lo primero, la cifra que la persona entiende: en cuánto queda su saldo (L7-7).
             paragraphs.append(L10n.UXL7.currencyBalanceLine(
                 formatPlanAmount(balance.before, currencyCode: pending.fromCurrencyCode, isEstimate: false),
                 formatPlanAmount(balance.after, currencyCode: pending.toCurrencyCode, isEstimate: !balance.isExact)
@@ -554,8 +565,9 @@ struct AccountFormView: View {
         }
         if pending.rowCount > 0 {
             var line = L10n.Account.CurrencyChange.confirmMessage(pending.fromCurrencyCode, pending.toCurrencyCode)
-            // Con una cuenta recién creada, el único «registro» es el saldo de partida: se nombra (L7-7).
-            if pending.includesInitialBalance {
+            // Con una cuenta recién creada, el único «registro» es el saldo de partida: se nombra (L7-7). Con «Solo
+            // gastos» no: el modo no habla del saldo.
+            if pending.includesInitialBalance && !expensesOnly {
                 line += " " + L10n.UXL7.currencyIncludesInitialBalance
             }
             paragraphs.append(line)
@@ -1614,6 +1626,8 @@ struct AccountFormView: View {
             return
         }
         let lineViewModel = AccountFormViewModel(accountToEdit: account, existingNames: [])
+        // Con «Solo gastos» la línea nueva tampoco pregunta su saldo aquí (opción B del 4-dic-2026).
+        lineViewModel.hidesBalances = viewModel.hidesBalances
         lineViewModel.setContext(modelContext)
         lineOfferTarget = AccountLineOfferTarget(viewModel: lineViewModel)
     }

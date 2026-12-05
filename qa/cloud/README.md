@@ -2332,6 +2332,18 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## g40_01 — `inbox_drafts.chosen_group_id`: el grupo elegido de un borrador de la Bandeja (2026-12-05)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo aplica Jürgen antes de publicar 2.3.1, staging
+primero y producción después, y el Worker v13 va SOLO después. Detalle de despliegue y marcha atrás:
+`docs/RUNBOOK-staging-ddl.md`, entrada g40_01.
+
+Fichero: `qa/cloud/g40_01_inbox_draft_chosen_group.sql`; marcha atrás `qa/cloud/g40_01_rollback.sql` (aborta si algún
+borrador tiene grupo). Se aplica y se mide con `bash qa/cloud/g40_01-remote.sh <staging|production> <state|apply|rollback>`.
+`text` nullable con el UUID del grupo en minúsculas, grants de tabla heredados para `authenticated` y fuera del rol de
+lectura web (`yala_mcp_reader` tiene grants por columna en `inbox_drafts`). Manifest personal v13 (`since: 13`).
+`apply_delta` no cambia.
+
 ## g37_01 — `split_groups.is_person`: una persona es un grupo de dos (2026-11-26)
 
 **Estado:** **APLICADA en staging el 2026-11-26. Producción, NO** (Jürgen aprobó solo staging). Lote 1 de Compartido.

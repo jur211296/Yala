@@ -146,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(12)
+        SyncCapability.recordBackendManifestVersion(13)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 12, "v12: la categoría que el grupo le puso a tu registro")
+        #expect(SyncCapability.declaredLevel == 13, "v13: el grupo elegido de un borrador de la Bandeja")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -200,7 +200,7 @@ struct AccountLineSyncTests {
             "favorite_payments": ["destination_account_ref": 4],
             "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12],
             "scheduled_payments": ["custom_logo_ref": 7],
-            "inbox_drafts": ["join_record_raw": 11],
+            "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
         ], "control: el test lee algo")
         #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,
                 "subir el manifest sin subir lo que entiende el cliente (o al revés) deja una columna sin gate")

@@ -100,8 +100,15 @@ struct PersonalCloudKitSchemaParityTests {
     ///
     /// Los tres ya están en Production: `CD_creditLimit` el 23-nov, `CD_joinRecordRaw` el 25-nov y
     /// `CD_subcategoryFromGroupID` el 4-dic-2026, en los dos contenedores (`yala` y `yala.dev`). Los ocho `.ckdb` se
-    /// re-exportaron con `cktool export-schema` el 4-dic-2026 y Development coincide con Production. La lista queda vacía.
-    static let pendingProductionDeploy: [String: Set<String>] = [:]
+    /// re-exportaron con `cktool export-schema` el 4-dic-2026 y Development coincide con Production.
+    ///
+    /// **`CD_InboxDraft.CD_chosenGroupID`** (el grupo elegido de un borrador de la Bandeja dejado para después, decisión A
+    /// de Jürgen del 4-dic-2026): solo los esquemas de desarrollo; Production lo despliega Jürgen ANTES de publicar 2.3.1,
+    /// el build que lo escribe. Ticket `2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo`.
+    static let pendingProductionDeploy: [String: Set<String>] = [
+        "yala-production.ckdb": ["CD_InboxDraft: falta CD_chosenGroupID STRING"],
+        "yala_dev-production.ckdb": ["CD_InboxDraft: falta CD_chosenGroupID STRING"],
+    ]
 
     private static var schemasDir: URL {
         URL(fileURLWithPath: #filePath)

@@ -606,6 +606,28 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `g40_01_inbox_draft_chosen_group.sql` — el grupo elegido de un borrador de la Bandeja (PENDIENTE, 2026-12-05)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Hay que hacerlo **antes de publicar 2.3.1**.
+
+Qué es: `inbox_drafts.chosen_group_id text` nullable, con el UUID del grupo elegido en un borrador de la Bandeja dejado
+para después (decisión A de Jürgen del 4-dic-2026). Grants de tabla heredados para `authenticated`; el rol de lectura web
+no la ve. Manifest personal **v13**.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/g40_01-remote.sh <staging|production> state`. Con `chosen_group_id text YES` ya está: salta al
+   paso 3.
+2. **Aplicar.** `bash qa/cloud/g40_01-remote.sh <staging|production> apply`. Responde `[]` y luego el estado. Aborta entera
+   si la columna existe con otro tipo, si `authenticated` no hereda los grants o si `yala_mcp_reader` la puede leer.
+3. **Worker, SOLO después del paso 2**, desde la rama con este cambio: `cd gateway && npm ci && npm run deploy:staging` y,
+   tras aplicar el paso 2 en producción, `npm run deploy:production`. El `predeploy` corre `check-manifest-not-older`.
+4. **Comprobar.** `curl -s -A yala <url del gateway>/config` trae `"manifestVersion":13`.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>`. Columna: `bash qa/cloud/g40_01-remote.sh <entorno>
+rollback`, que aborta si algún borrador ya tiene un grupo elegido.
+
 ## `g37_01_group_is_person.sql` — una persona es un grupo de dos (STAGING, 2026-11-26; producción PENDIENTE)
 
 **Estado:** **APLICADA en staging el 2026-11-26** (`g37_01-remote.sh staging state`: `boolean/NO/false`, reader con la

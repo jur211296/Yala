@@ -24,6 +24,7 @@ struct FirstAccountFlowView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(SessionState.self) private var sessionState
 
     @State private var showsIntro = true
     @State private var introPart = 0
@@ -104,7 +105,7 @@ struct FirstAccountFlowView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: DS.Spacing.lg) {
                     if !(showsHelper && focusedField != nil) {
-                        FirstAccountCardPreview(draft: draft, suggestedName: suggestedName)
+                        FirstAccountCardPreview(draft: draft, suggestedName: suggestedName, showsBalance: asksBalance)
                     }
                     VStack(alignment: .leading, spacing: DS.Spacing.xs) {
                         Text(questionTitle)
@@ -164,8 +165,12 @@ struct FirstAccountFlowView: View {
     }
 
     private var allSteps: [Logic.Step] {
-        Logic.steps(kind: draft.kind, currencyCount: draft.currencies.count, paymentDay: draft.paymentDay)
+        Logic.steps(
+            kind: draft.kind, currencyCount: draft.currencies.count, paymentDay: draft.paymentDay, asksBalance: asksBalance)
     }
+
+    /// Con «Solo gastos» (opción A de Jürgen del 4-dic-2026) no se pregunta el saldo: la cuenta nace en 0.
+    private var asksBalance: Bool { Logic.asksBalance(expensesOnly: sessionState.isExpensesOnlyMode) }
 
     /// Cambia con la pregunta y con el saldo de cada moneda: la pregunta nueva se funde.
     private var questionIdentity: String {
@@ -774,7 +779,8 @@ struct FirstAccountFlowView: View {
 
     private func advance() {
         let next = Logic.next(
-            after: step, kind: draft.kind, currencyCount: draft.currencies.count, paymentDay: draft.paymentDay)
+            after: step, kind: draft.kind, currencyCount: draft.currencies.count, paymentDay: draft.paymentDay,
+            asksBalance: asksBalance)
         // La cuenta se crea al llegar a «¡Lista!». Si falla no se avanza (sale el aviso y se puede reintentar), y si sale
         // bien la historia se vacía: volver atrás desde ahí ya no puede crearla otra vez (review del lote).
         if next == .done {
@@ -860,6 +866,8 @@ struct FirstAccountFlowView: View {
 
     /// Crea la cuenta. Devuelve si se creó.
     private func createAccount() -> Bool {
+        // Sin la pregunta del saldo, la cuenta nace en 0 en cada moneda.
+        if !asksBalance { draft.balances = Logic.balancesWithoutAsking(currencies: draft.currencies) }
         do {
             let account = try FirstAccountCreator.create(draft, suggestedName: suggestedName, in: modelContext)
             createdCount += 1

@@ -106,6 +106,11 @@ enum DeltaEmitter {
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {
             SyncCapability.noteSuppressedInboxJoinRecord(draftSyncID)
         }
+        // Y con el grupo elegido de un borrador de la Bandeja (v13, 2026-12-04).
+        if capabilityLevel < SyncCapability.inboxChosenGroupSince, changedColumns.contains("chosen_group_id"),
+           let draft = model as? InboxDraft, draft.chosenGroupID != nil, let draftSyncID = draft.syncID {
+            SyncCapability.noteSuppressedInboxChosenGroup(draftSyncID)
+        }
         // Y con el límite de una tarjeta (v10, 2026-11-22).
         if capabilityLevel < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
            let account = model as? Account, account.creditLimit != nil {

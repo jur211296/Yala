@@ -1,0 +1,13 @@
+/* Aviso de la Bandeja para aceptar el permiso de IA (opción A de Jürgen del 4-dic-2026). Tabla propia. */
+
+/* Título del aviso, arriba de la Bandeja, con la capa de IA encendida y sin el permiso de IA. */
+"bandejaIAAviso.title" = "AIがこれらの請求を整理できます";
+
+/* Texto del aviso: qué hace la IA con los cargos que llegan. */
+"bandejaIAAviso.message" = "AIの許可をオンにすると、Yalaが届いた請求の足りない情報を補い、予定している支払いを見分けます。";
+
+/* Botón del aviso: abre el permiso de IA con su texto vigente. */
+"bandejaIAAviso.activate" = "AIをオンにする";
+
+/* Nombre para VoiceOver de la X que cierra el aviso (vuelve a los 30 días). */
+"bandejaIAAviso.dismiss" = "お知らせを閉じる";

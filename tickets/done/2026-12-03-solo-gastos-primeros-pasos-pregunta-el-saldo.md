@@ -1,10 +1,11 @@
 ---
 id: 2026-12-03-solo-gastos-primeros-pasos-pregunta-el-saldo
-status: backlog
+status: done
 priority: medium
 area: solo-gastos
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
+card: tablero-solo-gastos-primeros-pasos-sigue-pregunt-lljt
 source: hallazgo del lote A de «Solo gastos» (2026-12-03)
 ---
 
@@ -20,3 +21,10 @@ porque ya se había auditado en 2.3.
 ## Qué decidir
 
 Si el paso 1 del modo se salta la pregunta del saldo, como el asistente.
+
+## Decisión y cierre (2026-12-05, lote nocturno D)
+
+Opción **A** de Jürgen (4-dic): con el modo, el paso 1 de Primeros pasos no tiene la pregunta del saldo; la cuenta nace
+en 0 en cada moneda (`FirstAccountFlowLogic.steps(…asksBalance:)`, `balancesWithoutAsking`). La tarjeta de vista previa
+va sin «Saldo»; la tarjeta de crédito sigue con cierre, pago y recordatorio, y del nombre se llega a «¡Lista!». Las
+firmas viejas siguen (las usa Yala IA). Pruebas: `YalaTests/SoloGastosDecididas/` y `YalaUITests/SoloGastosDecididas/`.
