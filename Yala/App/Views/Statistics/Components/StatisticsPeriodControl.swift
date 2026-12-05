@@ -172,7 +172,7 @@ struct StatisticsPeriodControl: View {
                 .font(DS.Typography.labelSmall.weight(.semibold))
                 .foregroundStyle(target == nil ? Color.secondary.opacity(0.4) : Color.primary)
                 .frame(width: 32, height: 32)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .contentControlFill(Circle())
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)

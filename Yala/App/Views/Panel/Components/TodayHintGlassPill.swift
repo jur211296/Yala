@@ -5,7 +5,7 @@
 
 import SwiftUI
 
-/// Capsule glass tappable "Hoy ⓘ" que abre el sheet educativo del saldo al
+/// Cápsula tocable "Hoy ⓘ" (relleno sólido, `contentControlFill`: dentro del contenido que se desplaza no va vidrio) que abre el sheet educativo del saldo al
 /// tipo de cambio actual.
 ///
 /// Toda la capsule es la zona tappable (no solo el ícono): asegura que el
@@ -22,7 +22,7 @@ struct TodayHintGlassPill: View {
     var body: some View {
         if let action {
             label(showsInfo: true)
-                .glassEffect(.regular.interactive(), in: Capsule())
+                .contentControlFill(Capsule())
                 .contentShape(Capsule())
                 .onTapGesture(perform: action)
                 .accessibilityElement()
@@ -31,7 +31,7 @@ struct TodayHintGlassPill: View {
                 .accessibilityAddTraits(.isButton)
         } else {
             label(showsInfo: false)
-                .glassEffect(.regular, in: Capsule())
+                .contentControlFill(Capsule())
                 .accessibilityElement()
                 .accessibilityLabel(L10n.Widget.today)
         }
