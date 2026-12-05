@@ -23,5 +23,9 @@ Medido el 2026-12-05 en la Max con el iPhone 14 (iOS 27.2.1), sesión de tirones
   de un fichero vacío sobre `Library/Application Support/YalaModel-UITest.store` (y `-wal`, `-shm`).
 - Release-Dev necesita `DEBUG` (semilla y `CloudSyncDebugView`): ponlo SOLO en el target (línea del pbxproj), no por
   línea de comandos: global rompe `xctest-dynamic-overlay` y `swift-crypto`. Revierte el pbxproj antes de commitear.
+- Antes/después comparable (medido el 2026-12-05, encargo de Registros): la PRIMERA traza tras instalar una build se
+  corta a ~1 s («Device disconnected»); repítela. Conduce con un guion de `device-mcp-cli tap -x -y` con marcas de hora,
+  no con `tap_text`: el OCR mete ~0,5 s de trabajo de accesibilidad en el hilo de la app y ensucia la medida. Para
+  congelamientos basta Time Profiler con `--all-processes` (`potential-hangs` + tramo más largo del hilo principal).
 
 Ver [[medir-calor-con-cable-y-por-incrementos]], [[conducir-el-iphone-real-con-device-mcp]].
