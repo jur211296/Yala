@@ -180,6 +180,35 @@ struct SoloGastosYalaIAContextTests {
         #expect(!without.contains("Solo gastos"))
     }
 
+    /// H1 del barrido de 2.3.1: a «¿Cuánto dinero tengo?» con el modo, Yala IA explicaba el modo y no daba lo gastado.
+    /// La regla pide empezar por lo gastado del mes y nombra el campo, y ese campo viaja en el mismo prompt con su cifra.
+    @Test func cuantoDineroTengo_laReglaPideLoGastadoYLaCifraViaja() throws {
+        let ctx = try makeTestContext()
+        let now = midMonthNoon
+        try seed(ctx, now: now)
+        let query = try ChatAssistantService.shared.makeAskQuery(
+            context: build(ctx, now: now, expensesOnly: true), turns: [], question: "¿Cuánto dinero tengo?",
+            language: "es-419", country: "PE", currencyCode: "PEN", currencyDisplay: "S/", now: now)
+        let body = try #require(try JSONSerialization.jsonObject(with: JSONEncoder().encode(query)) as? [String: Any])
+        let prompt = try #require((body["messages"] as? [[String: Any]])?.first?["content"] as? String)
+
+        let rule = ChatAssistantService.expensesOnlyRule
+        #expect(prompt.contains(rule))
+        #expect(rule.contains("cuánto dinero tiene"))
+        #expect(rule.contains("`periods.current_month.expense`"))
+        #expect(rule.contains("Nunca contestes solo con la explicación del modo"))
+        // La pregunta del saldo empieza por la cifra, y la explicación del modo va después.
+        let spent = try #require(rule.range(of: "lo que lleva gastado este mes"))
+        let explain = try #require(rule.range(of: "su saldo lo ve desactivando el modo"))
+        #expect(spent.lowerBound < explain.lowerBound)
+
+        let month = try #require(
+            try object(build(ctx, now: now, expensesOnly: true).toJSONString())["periods"] as? [String: Any])["current_month"]
+            as? [String: Any]
+        #expect((month?["expense"] as? Double) == 200)
+        #expect(month?["income"] == nil)
+    }
+
     // MARK: - Cableado
 
     /// El chat lee el modo del mismo sitio que el registro por chat (App Group) y se lo pasa al contexto.

@@ -1,0 +1,7 @@
+/* Yala IA con «Solo gastos» (hallazgo H1 del barrido de 2.3.1): el estilo «Equilibrado» de la presentación no habla de ingresos. */
+
+/* Descripción del estilo «Equilibrado» con «Solo gastos». */
+"yalaIASoloGastos.focusBalancedDescription" = "Te cuenta en qué se va tu dinero, sin presionarte.";
+
+/* Vista previa del estilo «Equilibrado» con «Solo gastos»: un ejemplo de lo que diría Yala IA, sin ingresos. */
+"yalaIASoloGastos.focusBalancedQuote" = "Este mes llevas un gasto parecido al del mes pasado. Buen ritmo.";

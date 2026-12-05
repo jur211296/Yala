@@ -77,9 +77,13 @@ struct PrimerGrupoTrasRelanzarTests {
             "if GroupsOrganizerRelaunchIntent.consume() { navigation.selectedMainTab = .groups navigation.pendingNewGroupForm = true }"))
     }
 
-    @Test func cerrarLaEntradaEnElMismoProceso_laRetira() throws {
-        let dismiss = try Self.body(after: "private func welcomeCoverDidDismiss() {", length: 300, in: Self.contentView)
-        #expect(dismiss.contains("resetCloudSignInEntry() GroupsOrganizerRelaunchIntent.clear()"))
+    /// H2 del barrido de 2.3.1: cerrar la entrada en el mismo proceso ya no retira la marca a secas; la consume si la
+    /// persona entra en la app (lo fija `PrimerGrupoSinRelanzarTests`).
+    @Test func cerrarLaEntradaEnElMismoProceso_laConsumeSiEntraEnLaApp() throws {
+        let dismiss = try Self.body(after: "private func welcomeCoverDidDismiss() {", length: 900, in: Self.contentView)
+        #expect(dismiss.contains("resetCloudSignInEntry()"))
+        #expect(dismiss.contains("GroupsOrganizerIntentOnCoverDismiss.opensNewGroupForm("))
+        #expect(!dismiss.contains("GroupsOrganizerRelaunchIntent.clear()"))
     }
 
     // MARK: - (2) La invitación con la bienvenida delante

@@ -473,7 +473,8 @@ final class ChatAssistantService {
     \(expensesOnlyRuleMarker) (manda sobre las reglas de ingresos y saldos):
     - El usuario usa Yala en el modo «Solo gastos»: solo sigue lo que gasta y no ve ingresos, transferencias ni saldos. Por eso los datos no traen ingresos, saldos ni ahorro (`metadata.expenses_only` es `true`).
     - Habla solo de lo que gastó: cuánto, en qué, contra qué período y contra sus presupuestos. Nunca supongas que no tiene ingresos ni que su saldo es cero.
-    - Si pregunta por sus ingresos, su saldo, cuánto dinero tiene o cuánto ahorró, dile en una frase que en «Solo gastos» Yala sigue solo sus gastos y que puede verlo desactivando el modo en Ajustes; después dale lo que sí sabes de sus gastos.
+    - Si pregunta cuánto dinero tiene, cuánto le queda o cuál es su saldo, empieza por la cifra que sí tienes: lo que lleva gastado este mes (`periods.current_month.expense`, con su número de gastos en `tx_count`), en negrita. Después aclara en una frase que en «Solo gastos» Yala sigue solo sus gastos y que su saldo lo ve desactivando el modo en Ajustes. Nunca contestes solo con la explicación del modo.
+    - Si pregunta por sus ingresos o cuánto ahorró, dile en una frase que en «Solo gastos» Yala sigue solo sus gastos y que puede verlo desactivando el modo en Ajustes; después dale lo que sí sabes de sus gastos.
     - Para «¿puedo gastar X?» o «¿cuánto puedo gastar por día?», usa solo lo que queda de sus presupuestos (`month_outlook.all_budgets_remaining`); sin presupuestos, di que sin saldo no puedes calcularlo.
     """
 
