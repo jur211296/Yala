@@ -42,7 +42,7 @@ paths:
 
 ## Índice de reglas (120)
 
-> Este fichero son **331 KB en 120 reglas largas**. No lo leas entero: localiza la regla
+> Este fichero son **333 KB en 120 reglas largas**. No lo leas entero: localiza la regla
 > aquí y lee **solo su tramo** con `sed -n '<linea>,<linea+N>p'`.
 > Los números de línea se desplazan al editar — regenera con
 > `python3 scripts/indexar_doc.py <fichero> --apply`.
@@ -167,8 +167,8 @@ paths:
 | `L1963` | La pantalla de la ida y la vuelta pinta pasos con su cifra, y la cifra solo INFORMA (2026-10-23). | 1.8 KB |
 | `L1981` | El drain no carga tablas ENTERAS en cada vuelta: corre en el hilo principal (2026-10-31, YALA-IOS-2). | 2.0 KB |
 | `L2001` | La subida de la ida funde las tasas duplicadas ANTES del baseline del historial (2026-11-05, card i9wh). | 5.9 KB |
-| `L2057` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | 3.4 KB |
-| `L2088` | El ciclo de la nube solo avisa a la app si el pull cambió algo: el eco de lo propio no cuenta (2026-11-21, YALA-IOS-A). | 1.8 KB |
+| `L2057` | El apply de una página busca por LOTE, no fila a fila: corre en el hilo principal (2026-11-13, YALA-IOS-J). | 5.5 KB |
+| `L2107` | El ciclo de la nube solo avisa a la app si el pull cambió algo: el eco de lo propio no cuenta (2026-11-21, YALA-IOS-A). | 1.8 KB |
 
 <!-- INDICE:fin -->
 
@@ -2084,6 +2084,25 @@ LWW la que había cambiado otro teléfono ya en v5. Lo fija `CreditCardCycleSync
   principal que asigne cientos de filas a la misma categoría o cuenta lo hace en bloque. Lo fija
   `YalaTests/CuelguesSincronizacion/DanglerPassBatchLookupTests` (testigos `_testSingleRowFetches` y
   `DanglerRelationshipBatch._testBulkAssigned`).
+  **Y el ciclo tampoco: confirmar subidas y preparar relojes van por lote, y el ciclo cede entre pasos (2026-12-05,
+  Tirones 2.3.1 · 2).** En el iPhone 14 de Jürgen (3.078 registros) un ciclo con cambios gastaba ~450 ms de hilo
+  principal de una pieza: `confirmUploaded` buscaba en el outbox y guardaba POR FILA (274-316 ms) y `prepareUnitClocks`
+  buscaba un reloj por fila (129 ms). Ahora `SyncUnitClockStore.findRows` lee un tramo de 400 `syncID` por `fetch` (y
+  `prepareWrites` pasa por ahí), y `CloudSyncEngine.confirmUploaded(_:context:sigue:)` purga por tramos con UN guardado
+  cada uno, cediendo entre tramos con `CesionDelHilo`; `applyResults` junta las confirmaciones y las purga al final. El
+  ciclo cede entre sus pasos síncronos (`cederEntrePasos`): un `await` que no suspende no deja respirar al run loop.
+  Medido en el simulador con 3.100 registros y 100 cambios: el peor bloqueo pasa de 474-530 ms a 145-227 ms, y subir y
+  confirmar, de ~300 ms a 13-21 ms. En el iPhone 14 (Yala Dev, 3.000 registros, 100 cambios), de 316-334 ms a 202-240 ms.
+  Tres cosas que no se tocan sin reabrirlo:
+  (1) **la semántica por fila es la de siempre**: se purgan TODAS las filas con ese `(syncID, hlc)` y el espejo se borra
+  aunque el guardado falle; (2) **una lectura por lote que falla LANZA**, como `findRow`: no es «no hay reloj»;
+  (3) **una tarea cancelada no corta el ciclo ni la confirmación**: solo el teardown de la sesión (`sessionEpoch`).
+  **Lo que queda por encima de 50 ms, medido el mismo día y sin arreglar:** el drain indexa la tabla ENTERA de un tipo en
+  cuanto cambia una fila suya (`buildLookups` → `indexType`, 60-74 ms con 3.100 movimientos), aplicar la página del eco
+  de 100 filas cuesta 46-54 ms, y el drain de Grupos relee el History personal en CADA ciclo, también sin cambios
+  (80-100 ms: su token solo avanza con transacciones del store de Grupos). Lo fijan
+  `YalaTests/CloudSync/CicloNubePorLoteTests` (testigos `_testBatchFetches` y `_testConfirmChunks`); la medición,
+  `MedicionCicloNubeTests` (solo con `TEST_RUNNER_YALA_MEDIR_CICLO=1`).
 
 - **El ciclo de la nube solo avisa a la app si el pull cambió algo: el eco de lo propio no cuenta (2026-11-21, YALA-IOS-A).**
   El servidor devuelve en el pull lo que este teléfono acaba de subir (`server_seq > since`, sin filtro de origen), y desde

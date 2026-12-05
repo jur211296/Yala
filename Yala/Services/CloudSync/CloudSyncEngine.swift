@@ -3927,6 +3927,58 @@ final class CloudSyncEngine {
         outboxMirror?.remove(syncID: syncID, hlc: hlc)
     }
 
+    /// Lo mismo que `confirmUploaded` para muchas filas, con UNA lectura y UN guardado por tramo (Tirones 2.3.1 · 2,
+    /// 2026-12-05). Fila a fila, cada confirmación recorría el outbox entero (la columna no tiene índice) y guardaba: 274-316
+    /// ms de hilo principal por ciclo en el iPhone 14 de Jürgen. Misma semántica por fila: se purgan TODAS las filas con ese
+    /// `(syncID, hlc)` —también una duplicada— y el espejo se borra después aunque el guardado falle, como en
+    /// `confirmUploaded`. Entre tramos cede el hilo si el tramo pasó de `CesionDelHilo.limitePorDefecto`; `sigue` decide si
+    /// se continúa al volver (un teardown de la sesión): si no, lo que falta se queda en el outbox y lo confirma un ciclo
+    /// posterior, que es lo que pasa con una subida a medias.
+    func confirmUploaded(
+        _ uploads: [(syncID: UUID, hlc: String)], context: ModelContext,
+        sigue: @escaping @MainActor () -> Bool = { true }
+    ) async {
+        guard !uploads.isEmpty else { return }
+        let cesion = CesionDelHilo(sigue: sigue)
+        var start = 0
+        while start < uploads.count {
+            let chunk = Array(uploads[start..<min(start + SyncUnitClockStore.batchChunkSize, uploads.count)])
+            confirmUploadedChunk(chunk, context: context)
+            start += SyncUnitClockStore.batchChunkSize
+            guard start < uploads.count else { break }
+            do {
+                try await cesion.cederSiToca()
+            } catch {
+                // La cesión lanza si la tarea está cancelada (no llegó a dormir) o si `sigue` dice que no. Solo lo segundo
+                // corta: una tarea cancelada confirma lo que el servidor ya aplicó, como antes de ceder.
+                guard sigue() else { return }
+            }
+        }
+    }
+
+    /// Testigo para los tests: cuántos tramos confirmó `confirmUploaded(_:context:sigue:)`.
+    var _testConfirmChunks = 0
+
+    private func confirmUploadedChunk(_ chunk: [(syncID: UUID, hlc: String)], context: ModelContext) {
+        _testConfirmChunks += 1
+        let ids = Array(Set(chunk.map(\.syncID)))
+        let wanted = Set(chunk.map { "\($0.syncID.uuidString)|\($0.hlc)" })
+        do {
+            let rows = try context.fetch(FetchDescriptor<SyncOutbox>(predicate: #Predicate { ids.contains($0.syncID) }))
+                .filter { wanted.contains("\($0.syncID.uuidString)|\($0.hlc)") }
+            if !rows.isEmpty {
+                try saveWithAuthor(context, Self.outboxSaveAuthor) {
+                    for row in rows { context.delete(row) }
+                }
+            }
+        } catch {
+            #if DEBUG
+            print("CloudSyncEngine: confirmUploaded (tramo) purge falló: \(error)")
+            #endif
+        }
+        for upload in chunk { outboxMirror?.remove(syncID: upload.syncID, hlc: upload.hlc) }
+    }
+
     /// **Retira de la cola las altas que una baja posterior de la misma fila deja sin efecto** (bugs de cuenta nube,
     /// 2026-11-25; la regla, en `SyncOutboxBacklogLogic.supersededUpserts`). Tras «Vaciar datos» con altas que aún no
     /// habían subido, la cola llevaba el alta y la baja de cada fila: el doble de trozos para el mismo resultado.

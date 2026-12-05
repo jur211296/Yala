@@ -483,13 +483,19 @@ final class SyncPushClient {
     ///     La fila NO se purga (queda para el panel DEBUG I12; un rechazo repetido re-escribe el motivo).
     /// Correlación por `client_mutation_id` (unívoco por mutación; `sync_id` puede repetirse entre ediciones
     /// sucesivas de la misma fila con distinto HLC).
+    ///
+    /// Las confirmaciones se juntan y se purgan por tramos al final (`CloudSyncEngine.confirmUploaded(_:context:sigue:)`,
+    /// Tirones 2.3.1 · 2): una a una recorrían el outbox y guardaban por fila. Los rechazos se marcan al vuelo, como antes.
+    /// `sigue` llega a la cesión entre tramos: el motor la usa para no seguir purgando tras un teardown de la sesión.
     func applyResults(
         _ results: [SyncDeltaResult],
         rows: [SyncOutbox],
         engine: CloudSyncEngine,
-        context: ModelContext
+        context: ModelContext,
+        sigue: @escaping @MainActor () -> Bool = { true }
     ) async {
         guard !results.isEmpty else { return }
+        var uploaded: [(syncID: UUID, hlc: String)] = []
 
         // Correlación por `client_mutation_id` normalizado a lowercase: el wire emite el UUID canónico en
         // minúsculas (§d), pero `UUID.uuidString` de Foundation es MAYÚSCULAS → hay que igualar el caso o
@@ -506,7 +512,7 @@ final class SyncPushClient {
             }
             switch result.status {
             case .applied, .noop:
-                engine.confirmUploaded(syncID: row.syncID, hlc: row.hlc, context: context)
+                uploaded.append((syncID: row.syncID, hlc: row.hlc))
             case .rejected:
                 let reason = result.reason ?? "rejected"
                 // Un `rejected` con reason `upstream_*` NO es un rechazo DEFINITIVO del delta (forma/
@@ -523,6 +529,7 @@ final class SyncPushClient {
                 }
             }
         }
+        await engine.confirmUploaded(uploaded, context: context, sigue: sigue)
     }
 
     /// Marca una fila como dead-letter (§d.5). NO purga: el delta queda con su motivo para el panel DEBUG.
