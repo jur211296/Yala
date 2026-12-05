@@ -824,7 +824,18 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
 
 ## iOS 26 Liquid Glass (OBLIGATORIO)
 - `ToolbarSpacer(.fixed, placement: .topBarTrailing)` — placement es OBLIGATORIO.
-- `.glassEffect()` para chips, barras flotantes, elementos translúcidos.
+- `.glassEffect()` para barras flotantes y elementos translúcidos que NO se desplazan.
+- **Un control DENTRO del contenido que se desplaza lleva superficie sólida, no vidrio (opción B de Jürgen, 5-dic-2026,
+  tirones 2.3.1 · 4): `.contentControlFill(forma)` (`DesignSystem/ContentControlFill.swift`).** El tono también es
+  suyo: la superficie blanca de las tarjetas con sombra suave sobre el fondo gris claro (en oscuro, +12 % de blanco); ni
+  gris («demasiado gris») ni tinte de marca. Un vidrio que se mueve
+  con el scroll se recalcula en cada cuadro: medido en el iPhone 14 con 3.100 registros, desplazar el Panel pedía ~890
+  actualizaciones de SwiftUI por cuadro, la mayoría del «?» de cada widget; sin esos vidrios, ~126. Quitar solo el
+  `.interactive()` no cambiaba nada. El vidrio se queda en la barra de arriba, la de pestañas y el «+». Las piezas
+  compartidas (el «?», la píldora de período, las cabeceras de sección, los chips de filtro y de cuentas) ya lo llevan;
+  una nueva lo usa también, o vuelven los dos estilos. Pin: `YalaTests/Rendimiento231/ControlesDelContenidoSinVidrioTests`.
+  Quedan con vidrio controles propios de Grupos, Informes y Planificación (no medidos). Cómo medirlo:
+  `docs/rendimiento-2-3-1/04-desplazar-medicion.md` (plantilla SwiftUI lanzando la app desde Instruments).
 - Si existe API iOS 26 que mejore integración con sistema, USARLA.
 
 ## Design System (en cambios UI)

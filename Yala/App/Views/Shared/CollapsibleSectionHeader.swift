@@ -56,7 +56,7 @@ struct CollapsibleSectionHeader: View {
                     .fontWeight(.semibold)
                     .foregroundStyle(Color.primary)
                     .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
-                    .glassEffect(.regular.interactive(), in: Circle())
+                    .contentControlFill(Circle())
                     .contentShape(Circle())
                     .accessibilityHidden(true)
             }

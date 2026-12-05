@@ -432,7 +432,16 @@ private struct VerticalFoldReader: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { originX = $0 }
+            // Solo se mide con un pliegue en la ventana (el Duo a medio plegar). Leer `.global` dentro del scroll se
+            // reevalúa en cada cuadro del desplazamiento, y en el iPhone, sin pliegue, no hay nada que traducir
+            // (tirones 2.3.1 · 4, 5-dic-2026). En un fondo y no con un `if` sobre el contenido: aparecer o
+            // desaparecer el pliegue no cambia la identidad de lo que se mide.
+            .background {
+                if windowFold != nil {
+                    Color.clear
+                        .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { originX = $0 }
+                }
+            }
             .onChange(of: PairedColumnsLogic.localFold(windowFold, originX: originX), initial: true) { _, local in
                 fold = local
             }

@@ -163,10 +163,17 @@ private struct StaysOutOfVerticalBar271: ViewModifier {
         content
             .environment(\.verticalBarPageEdge, verticalBarPageEdge)
             .clipShape(VerticalBarSideClip(barSide: barSide))
-            .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
-                let frame = proxy.frame(in: .global)
-                return frame.minX...frame.maxX
-            } action: { pageSpan = $0 }
+            // Solo se mide con barra vertical: sin ella `verticalBarPageEdge` es `nil` y la medida no sirve. En un fondo
+            // para no cambiar la identidad del scroll al plegar (tirones 2.3.1 · 4).
+            .background {
+                if verticalEdge != nil {
+                    Color.clear
+                        .onGeometryChange(for: ClosedRange<CGFloat>.self) { proxy in
+                            let frame = proxy.frame(in: .global)
+                            return frame.minX...frame.maxX
+                        } action: { pageSpan = $0 }
+                }
+            }
     }
 
     private var verticalBarPageEdge: VerticalBarPageEdge? {
@@ -246,10 +253,18 @@ private struct FadesTowardVerticalBar271: ViewModifier {
     func body(content: Content) -> some View {
         content
             .mask(alignment: .topLeading) { mask }
-            .onGeometryChange(for: CarouselSpan.self) { proxy in
-                let frame = proxy.frame(in: .global)
-                return CarouselSpan(minX: frame.minX, width: frame.width, height: frame.height)
-            } action: { span = $0 }
+            // Leer `.global` dentro del scroll de la página se reevalúa en cada cuadro del desplazamiento vertical.
+            // Sin barra vertical (el iPhone) el fundido no se pinta y la medida no sirve: solo se mide con ella, en un
+            // fondo para no cambiar la identidad del carrusel al plegar (tirones 2.3.1 · 4, 5-dic-2026).
+            .background {
+                if pageEdge != nil {
+                    Color.clear
+                        .onGeometryChange(for: CarouselSpan.self) { proxy in
+                            let frame = proxy.frame(in: .global)
+                            return CarouselSpan(minX: frame.minX, width: frame.width, height: frame.height)
+                        } action: { span = $0 }
+                }
+            }
             .onScrollGeometryChange(for: Bool.self) { geo in
                 guard let pageEdge else { return false }
                 return pageEdge.towardTrailing

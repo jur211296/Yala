@@ -21,7 +21,7 @@ struct WidgetHelpCircleLabel: View {
             // `.secondary`, que dentro de un botón deriva del tinte.
             .foregroundStyle(Color(uiColor: .secondaryLabel))
             .frame(width: DS.Panel.widgetAccessorySize, height: DS.Panel.widgetAccessorySize)
-            .glassEffect(.regular.interactive(), in: Circle())
+            .contentControlFill(Circle())
     }
 }
 

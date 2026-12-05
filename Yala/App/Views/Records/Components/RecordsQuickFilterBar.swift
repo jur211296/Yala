@@ -225,7 +225,7 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
             .foregroundStyle(.primary)
             .padding(.horizontal, showsTitle ? DS.Spacing.md : DS.Spacing.none)
             .frame(minWidth: FilterChipView.closeHitSize, minHeight: FilterChipView.closeHitSize)
-            .glassEffect(.regular.interactive(), in: .capsule)
+            .contentControlFill(Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
@@ -266,7 +266,7 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
                 Capsule().fill(theme.accent)
             }
         }
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .contentControlFill(Capsule())
         .contentShape(Capsule())
     }
 

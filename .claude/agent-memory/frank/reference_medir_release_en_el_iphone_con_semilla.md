@@ -29,4 +29,14 @@ Medido el 2026-11-11 (lote de Estadísticas con diez años, Mini, iPhone 14 por 
   build-for-testing` llega a los paquetes SPM y el compilador revienta en `IssueReporting` (`SwiftTesting.swift`, IRGen).
   Con el iPhone ocupado, se midió en el simulador en Debug y se calibró con las cifras del aparato del lote anterior.
 
+- **Plantilla SwiftUI (actualizaciones por vista), medido el 2026-12-05 en la Max**: solo registra si Instruments LANZA
+  la app (`xctrace record --template SwiftUI --device <udid> --launch -- com.jurgenschmidt.yala.dev -uitest …`);
+  adjuntada a la app ya abierta y en el simulador, las tablas salen vacías. La tabla `swiftui-updates` pesa ~4 GB por
+  30 s: léela con `iterparse` y atribuye por el primer tipo de Yala de la columna `view-hierarchy`.
+- **Fluidez: la tabla buena es `hitches`, no contar superficies** (`displayed-surfaces-interval`): una pausa del
+  contenido entre gestos, o el final lento de un arrastre (iOS no pinta si nada cambia), sale como «cuadro perdido».
+  `--attach <pid>` del JSON de `devicectl … launch` dio «Cannot find process»; `--all-processes` sí graba.
+- **Sin símbolos del sistema si la versión no casa**: en la Max hay `iOS DeviceSupport` de 27.2 y el teléfono está en
+  27.2.1; el perfil de tiempo sale en direcciones. Para atribuir, la plantilla SwiftUI.
+
 Relacionado: [[conducir-el-iphone-real-con-device-mcp]], [[medir-un-cuelgue-de-tipos-con-sample]].

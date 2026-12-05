@@ -97,8 +97,8 @@ struct FilterChipView: View {
         // La altura la da la ✕ (44 pt); a la derecha, su propia zona hace de margen.
         .padding(.leading, DS.Chip.paddingH)
         // Lo oculto lleva contorno rojo y lo de «ver solo», relleno lila (propuesta A, 2026-10-25): el texto sigue en
-        // `.primary`, que sí se lee sobre el cristal. Va ANTES del `glassEffect`, como contenido: colgado después, el
-        // cristal lo tapaba y no se veía (medido en el simulador).
+        // `.primary`. Encima del relleno sólido de los controles del contenido (opción B de Jürgen, 5-dic-2026:
+        // `contentControlFill`, ya no vidrio).
         .background {
             if membership == .included {
                 Capsule()
@@ -120,7 +120,7 @@ struct FilterChipView: View {
                 EmptyView()
             }
         }
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .contentControlFill(Capsule())
         .pointerHighlight(cornerRadius: nil)
     }
 

@@ -107,7 +107,7 @@ struct PanelAccountChipsRow: View {
                     Capsule().fill(color)
                 }
             }
-            .glassEffect(isFilled ? .identity : .regular.interactive(), in: Capsule())
+            .contentControlFill(Capsule())
             .contentShape(Capsule())
             .opacity(style == .excluded ? 0.5 : 1.0)
         }
@@ -225,7 +225,7 @@ struct PanelAccountChipsRow: View {
             .foregroundStyle(.thAccentText)
             .padding(.horizontal, DS.Spacing.md)
             .padding(.vertical, DS.Spacing.sm)
-            .glassEffect(.regular.interactive(), in: Capsule())
+            .contentControlFill(Capsule())
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
