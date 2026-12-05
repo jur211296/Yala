@@ -69,9 +69,9 @@ struct RegistrosEntradaCableadoTests {
         // Cortada, no se da por terminada: la vuelta o la aparición la rehacen.
         let schedule = try #require(Self.body(of: "private func scheduleRecalculation(reload: Bool, desdeLaEntrada: Bool = false)", in: code))
         #expect(schedule.contains("guard await performCalculationInSteps() else { return } calculationInFlight = false"))
-        let aparicion = try #require(Self.body(of: "private func calculateOnAppear()", in: code))
+        let aparicion = try #require(Self.body(of: "private func calculateOnAppear(reload: Bool = false)", in: code))
         #expect(aparicion.contains("guard await performCalculationInSteps() else { return } calculationInFlight = false"))
-        let aparecer = try #require(Self.body(of: "private func appearAfterSetContext()", in: code))
+        let aparecer = try #require(Self.body(of: "private func appearAfterSetContext(isNewContext: Bool)", in: code))
         #expect(aparecer.contains("calculateOnAppear()"))
     }
 
