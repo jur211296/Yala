@@ -210,12 +210,48 @@ enum SyncUnitClockStore {
             if case let .upsert(_, _, unitHlcs) = $0 { return !unitHlcs.isEmpty }
             return true
         }
-        var existing: [UUID: SyncUnitClock] = [:]
-        var read: Set<UUID> = []
-        for write in effective where read.insert(write.syncID).inserted {
-            if let row = try findRow(syncID: write.syncID, context: context) { existing[write.syncID] = row }
+        var ids: [UUID] = []
+        var seen: Set<UUID> = []
+        for write in effective where seen.insert(write.syncID).inserted { ids.append(write.syncID) }
+        return PreparedWrites(writes: effective, existing: try findRows(syncIDs: ids, context: context))
+    }
+
+    /// Cuántos `syncID` entran en cada lectura por lote (el mismo tramo que `ApplyPageLookups.chunkSize`).
+    nonisolated static let batchChunkSize = 400
+
+    /// Testigo para los tests: cuántas lecturas por lote hizo `findRows` (una por tramo).
+    static var _testBatchFetches = 0
+
+    /// Las filas de reloj de varios `syncID`, con UNA lectura por tramo de `batchChunkSize` (Tirones 2.3.1 · 2,
+    /// 2026-12-05). Fila a fila eran una búsqueda por cada `syncID` —la columna no tiene índice, así que cada una recorría
+    /// la tabla—: 129 ms de hilo principal preparando los relojes de un drain en el iPhone 14 de Jürgen. Con varias filas
+    /// del mismo `syncID` (duplicados de antes del arreglo del drain, sin `.unique`) gana la primera que devuelve el
+    /// `fetch`, como en `findRow`. LANZA si un tramo no se deja leer: «no pude leer» no es «no hay fila».
+    static func findRows(syncIDs: [UUID], context: ModelContext) throws -> [UUID: SyncUnitClock] {
+        guard !syncIDs.isEmpty else { return [:] }
+        if EntityApplyMap._testThrowOnFetchOf.contains("SyncUnitClock") {
+            throw EntityApplyFetchError.unreadable("SyncUnitClock")
         }
-        return PreparedWrites(writes: effective, existing: existing)
+        var found: [UUID: SyncUnitClock] = [:]
+        var pending: [UUID] = []
+        // Dentro de una página del apply, lo que la página ya leyó por lote (YALA-IOS-J).
+        let lookups = EntityApplyMap.pageLookups(for: context)
+        for id in syncIDs {
+            if let hit = lookups?.lookup(SyncUnitClock.self, id) {
+                if let row = hit { found[id] = row }
+            } else {
+                pending.append(id)
+            }
+        }
+        var start = 0
+        while start < pending.count {
+            let chunk = Array(pending[start..<min(start + batchChunkSize, pending.count)])
+            _testBatchFetches += 1
+            let rows = try context.fetch(FetchDescriptor<SyncUnitClock>(predicate: #Predicate { chunk.contains($0.syncID) }))
+            for row in rows where found[row.syncID] == nil { found[row.syncID] = row }
+            start += batchChunkSize
+        }
+        return found
     }
 
     /// HLC de UNA unidad, parseado. `nil` = sin fila / unidad ausente / no parseable → el reconciler
