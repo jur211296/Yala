@@ -1,9 +1,11 @@
 ---
 id: 2026-12-04-gateway-d1-sin-reintento-en-attest-y-conector
-status: backlog
+status: done
 priority: medium
 area: "gateway, resiliencia"
 created: 2026-12-04
+updated: 2026-12-05
+card: tablero-el-gateway-sigue-sin-reintentar-ante-una-rkvp
 source: "revisión de escapes de diciembre 2026 (docs/verificacion/escapes/2026-12.md, propuesta F)"
 ---
 
@@ -34,3 +36,24 @@ Hoy esas rutas contestan con un error y no reintentan. Lo que pasa en la app es 
    `gateway/src` y falle si un fichero con `DB.prepare(`/`DB.batch(` no pasa por el reintento. Los ficheros que queden
    pendientes van en una lista de excepciones que solo puede bajar.
 3. Desplegar a staging y verificar con `gateway/test/d1-overloaded`.
+
+## Resuelto (2026-12-05, lote nocturno C)
+
+- **`db.ts`**: las 13 sentencias pasan por el reintento. 11 se envuelven en `db.ts`. Dos no
+  (`getAccountEntitlementByOriginalTxn` y `bindAccountEntitlement`), a propósito: su único llamador, `vincular` en
+  `sync/entitlement.ts`, ya reintenta la secuencia entera «leer → decidir → escribir», y envolverlas también daría
+  3 × 3 intentos. `getAccountEntitlement` tiene los dos tipos de llamador: el attest usa la versión nueva
+  `getAccountEntitlementConReintento`, y la secuencia sigue con la de siempre.
+- **`connector/store.ts`**: las 11, una por una. Se reintenta la sentencia y no la secuencia de
+  `enqueueConnectorDraft`: repetir la secuencia tras un paso ya hecho contaría el cupo dos veces o chocaría con su
+  propia referencia.
+- **`comercios-comun/routes.ts`**: la lectura de la edad del teléfono.
+- **Pruebas**: `gateway/test/d1-overloaded/attest-conector-comercios.test.ts` (10 casos) sobre
+  `envolverSaturable`, el mismo punto de inyección que `fakeD1Saturable.ts` puesto sobre el D1 del correo. Fallan sin
+  el arreglo (8 de 10) y pasan con él.
+- **Queda fuera**: el punto 2 (el vitest que recorre `gateway/src`, propuesta F, espera el sí de Jürgen) y el punto 3
+  (desplegar a staging y verificar, lo hace Jürgen: `gateway/RUNBOOK.md`, «Pendiente (2026-12-05…)»).
+- **Visto y no tocado**: si D1 se satura al guardar la key en `/v1/attest/register` o el contador en `/assert` y se
+  agotan los reintentos, la ruta sigue respondiendo 401 `yala_attest_invalid` en vez de 503, porque el `try` que
+  envuelve la verificación también envuelve la escritura. Cambiarlo es contrato con la app
+  (`attest-gateway-reports-a-storage-failure-as-an-invalid-attestation`).

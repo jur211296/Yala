@@ -1,3 +1,4 @@
+import { conReintentoD1 } from "../d1-reintento";
 import type { Env } from "../env";
 import { findPossibleDuplicates, type DuplicateMatch, type IncomingDraft, type MatchCandidate } from "./match";
 
@@ -13,6 +14,18 @@ import { findPossibleDuplicates, type DuplicateMatch, type IncomingDraft, type M
  * El conector ya validó y resolvió todo contra los datos de la persona, pero aquí se vuelve a validar: es la frontera
  * del gateway, y lo que entra en la cola acaba en la Bandeja de la app.
  */
+
+/**
+ * **Cada sentencia pasa sola por el reintento ante D1 saturada** (lote nocturno C, 5-dic-2026), como en `mail/store.ts`.
+ * Se envuelve una sentencia a la vez y no la secuencia de `enqueueConnectorDraft`, a propósito: la saturación significa
+ * que la sentencia NO se ejecutó, así que repetir esa sola es seguro, y repetir la secuencia entera tras un paso que sí
+ * se ejecutó (el cupo ya contado, la referencia ya reservada) contaría dos veces o chocaría con su propia reserva. Las
+ * decisiones que dependen de lo escrito ya viven DENTRO de la sentencia (el `WHERE` del cupo, el `INSERT OR IGNORE` de
+ * la referencia). Un error de SQL o de restricción sube a la primera.
+ */
+function d1<T>(etiqueta: string, fn: () => Promise<T>): Promise<T> {
+  return conReintentoD1(fn, { etiqueta: `connector-${etiqueta}` });
+}
 
 /** El `source` de lo que apunta la IA en la cola común (`AIConnectorDraftLogic.source` en la app). */
 export const CONNECTOR_SOURCE = "ai";
@@ -200,9 +213,11 @@ async function sha256Hex(text: string): Promise<string> {
 }
 
 async function findRef(env: Env, user: string, refHash: string, now: number): Promise<{ draft_id: string; created_at: number } | null> {
-  return env.DB.prepare("SELECT draft_id, created_at FROM connector_refs WHERE user_id = ? AND ref_hash = ? AND created_at > ?")
-    .bind(user, refHash, now - CONNECTOR_REF_TTL_MS)
-    .first<{ draft_id: string; created_at: number }>();
+  return d1("ref-read", () =>
+    env.DB.prepare("SELECT draft_id, created_at FROM connector_refs WHERE user_id = ? AND ref_hash = ? AND created_at > ?")
+      .bind(user, refHash, now - CONNECTOR_REF_TTL_MS)
+      .first<{ draft_id: string; created_at: number }>(),
+  );
 }
 
 /** Una fila de la cola común, sea de quien sea (correo, web o IA), tal como la guarda cada escritor. */
@@ -232,9 +247,11 @@ export function queueFuente(p: QueueRowPayload): string {
 }
 
 async function queueRows(env: Env, user: string, now: number): Promise<{ id: string; created_at: number; payload: QueueRowPayload }[]> {
-  const res = await env.DB.prepare("SELECT id, created_at, payload FROM mail_drafts WHERE user_id = ? AND created_at > ? ORDER BY created_at LIMIT 200")
-    .bind(user, now - CONNECTOR_DRAFT_TTL_MS)
-    .all<{ id: string; created_at: number; payload: string }>();
+  const res = await d1("queue-read", () =>
+    env.DB.prepare("SELECT id, created_at, payload FROM mail_drafts WHERE user_id = ? AND created_at > ? ORDER BY created_at LIMIT 200")
+      .bind(user, now - CONNECTOR_DRAFT_TTL_MS)
+      .all<{ id: string; created_at: number; payload: string }>(),
+  );
   const out: { id: string; created_at: number; payload: QueueRowPayload }[] = [];
   for (const row of res.results ?? []) {
     try {
@@ -297,11 +314,13 @@ export async function enqueueConnectorDraft(
     if (seen) return { ok: true, id: seen.draft_id, repeated: true, first_at: seen.created_at };
   }
 
-  const pending = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM mail_drafts WHERE user_id = ? AND created_at > ? AND json_extract(payload, '$.source') = ?",
-  )
-    .bind(user, now - CONNECTOR_DRAFT_TTL_MS, CONNECTOR_SOURCE)
-    .first<{ n: number }>();
+  const pending = await d1("pending-count", () =>
+    env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM mail_drafts WHERE user_id = ? AND created_at > ? AND json_extract(payload, '$.source') = ?",
+    )
+      .bind(user, now - CONNECTOR_DRAFT_TTL_MS, CONNECTOR_SOURCE)
+      .first<{ n: number }>(),
+  );
   if (Number(pending?.n ?? 0) >= CONNECTOR_MAX_PENDING) return { ok: false, reason: "queue_full" };
 
   if (options && !options.forzar) {
@@ -322,10 +341,14 @@ export async function enqueueConnectorDraft(
 
   const id = crypto.randomUUID();
   if (refHash) {
-    await env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ? AND created_at <= ?").bind(user, now - CONNECTOR_REF_TTL_MS).run();
-    const claimed = await env.DB.prepare("INSERT OR IGNORE INTO connector_refs (user_id, ref_hash, draft_id, created_at) VALUES (?, ?, ?, ?)")
-      .bind(user, refHash, id, now)
-      .run();
+    await d1("ref-purge", () =>
+      env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ? AND created_at <= ?").bind(user, now - CONNECTOR_REF_TTL_MS).run(),
+    );
+    const claimed = await d1("ref-claim", () =>
+      env.DB.prepare("INSERT OR IGNORE INTO connector_refs (user_id, ref_hash, draft_id, created_at) VALUES (?, ?, ?, ?)")
+        .bind(user, refHash, id, now)
+        .run(),
+    );
     if ((claimed.meta?.changes ?? 0) === 0) {
       // Otra llamada con la misma referencia ganó la carrera entre la lectura y aquí: su borrador es el bueno.
       const winner = await findRef(env, user, refHash, now);
@@ -334,28 +357,37 @@ export async function enqueueConnectorDraft(
     }
   }
   const release = async () => {
-    if (refHash) await env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ? AND ref_hash = ? AND draft_id = ?").bind(user, refHash, id).run();
+    if (!refHash) return;
+    await d1("ref-release", () =>
+      env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ? AND ref_hash = ? AND draft_id = ?").bind(user, refHash, id).run(),
+    );
   };
 
   const day = new Date(now).toISOString().slice(0, 10);
-  await env.DB.prepare("INSERT OR IGNORE INTO connector_quota (user_id, day_key, day_count) VALUES (?, ?, 0)").bind(user, day).run();
-  const counted = await env.DB.prepare(
-    `UPDATE connector_quota
-        SET day_count = CASE WHEN day_key = ?1 THEN day_count + 1 ELSE 1 END,
-            day_key = ?1
-      WHERE user_id = ?2 AND (day_key IS NOT ?1 OR day_count < ?3)`,
-  )
-    .bind(day, user, CONNECTOR_DAILY_CAP)
-    .run();
+  await d1("quota-row", () =>
+    env.DB.prepare("INSERT OR IGNORE INTO connector_quota (user_id, day_key, day_count) VALUES (?, ?, 0)").bind(user, day).run(),
+  );
+  const counted = await d1("quota-count", () =>
+    env.DB.prepare(
+      `UPDATE connector_quota
+          SET day_count = CASE WHEN day_key = ?1 THEN day_count + 1 ELSE 1 END,
+              day_key = ?1
+        WHERE user_id = ?2 AND (day_key IS NOT ?1 OR day_count < ?3)`,
+    )
+      .bind(day, user, CONNECTOR_DAILY_CAP)
+      .run(),
+  );
   if ((counted.meta?.changes ?? 0) === 0) {
     await release();
     return { ok: false, reason: "daily_cap" };
   }
 
   try {
-    await env.DB.prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
-      .bind(id, user, now, JSON.stringify(commonQueuePayload(payload)))
-      .run();
+    await d1("draft-insert", () =>
+      env.DB.prepare("INSERT INTO mail_drafts (id, user_id, created_at, payload) VALUES (?, ?, ?, ?)")
+        .bind(id, user, now, JSON.stringify(commonQueuePayload(payload)))
+        .run(),
+    );
   } catch (err) {
     // Sin borrador, la referencia no puede quedar reservada: el reintento de la IA volvería como «ya apuntado».
     await release();
@@ -441,6 +473,6 @@ export function commonQueuePayload(p: ConnectorDraftPayload) {
 export async function deleteConnectorData(env: Env, userId: string): Promise<void> {
   // Dos órdenes sueltas, no un lote: un lote de D1 es una transacción, y un gateway desplegado antes que su migración
   // 0007 desharía también el borrado del contador.
-  await env.DB.prepare("DELETE FROM connector_quota WHERE user_id = ?").bind(userId).run();
-  await env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ?").bind(userId).run();
+  await d1("delete-quota", () => env.DB.prepare("DELETE FROM connector_quota WHERE user_id = ?").bind(userId).run());
+  await d1("delete-refs", () => env.DB.prepare("DELETE FROM connector_refs WHERE user_id = ?").bind(userId).run());
 }

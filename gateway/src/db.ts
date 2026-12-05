@@ -1,4 +1,21 @@
+import { conReintentoD1 } from "./d1-reintento";
 import type { Env } from "./env";
+
+/**
+ * **Cada sentencia (o batch) de aquí pasa por el reintento ante D1 saturada** (lote nocturno C, 5-dic-2026; ticket
+ * `2026-12-04-gateway-d1-sin-reintento-en-attest-y-conector`). `getAttestKey` corre en cada `/v1/attest/assert`: con
+ * un instante de saturación, cada llamada firmada de la app fallaba en vez de esperar unos milisegundos. Se envuelve una
+ * sola sentencia o un batch (atómico en D1), y repetirla es seguro: la saturación significa que NO llegó a ejecutarse
+ * (`d1-reintento.ts`). Un error de SQL o de restricción sube a la primera.
+ *
+ * Dos excepciones a propósito, porque su único llamador ya reintenta la secuencia entera «leer → decidir → escribir»
+ * (`vincular` en `sync/entitlement.ts`) y envolverlas también aquí multiplicaría los intentos (3 × 3):
+ * `getAccountEntitlementByOriginalTxn` y `bindAccountEntitlement`. `getAccountEntitlement` tiene los dos tipos de
+ * llamador: la versión con reintento es `getAccountEntitlementConReintento`, para quien no está dentro de una secuencia.
+ */
+function d1<T>(etiqueta: string, fn: () => Promise<T>): Promise<T> {
+  return conReintentoD1(fn, { etiqueta: `db-${etiqueta}` });
+}
 
 /** Fila de attest_keys (ver migrations/0001_init.sql). */
 export interface AttestKeyRow {
@@ -24,7 +41,9 @@ export function publicKeyBytes(row: AttestKeyRow): Uint8Array {
 }
 
 export async function getAttestKey(env: Env, keyId: string): Promise<AttestKeyRow | null> {
-  return env.DB.prepare("SELECT * FROM attest_keys WHERE key_id = ?").bind(keyId).first<AttestKeyRow>();
+  return d1("attest-key-read", () =>
+    env.DB.prepare("SELECT * FROM attest_keys WHERE key_id = ?").bind(keyId).first<AttestKeyRow>(),
+  );
 }
 
 export async function insertAttestKey(
@@ -32,20 +51,23 @@ export async function insertAttestKey(
   row: Pick<AttestKeyRow, "key_id" | "public_key" | "counter" | "attest_env">,
 ): Promise<void> {
   const now = Date.now();
-  await env.DB.prepare(
-    `INSERT INTO attest_keys (key_id, public_key, counter, revoked, attest_env, created_at, updated_at)
-     VALUES (?, ?, ?, 0, ?, ?, ?)
-     ON CONFLICT(key_id) DO UPDATE SET public_key = excluded.public_key, counter = excluded.counter,
-       revoked = 0, attest_env = excluded.attest_env, updated_at = excluded.updated_at`,
-  )
-    .bind(row.key_id, row.public_key, row.counter, row.attest_env, now, now)
-    .run();
+  await d1("attest-key-insert", () =>
+    env.DB.prepare(
+      `INSERT INTO attest_keys (key_id, public_key, counter, revoked, attest_env, created_at, updated_at)
+       VALUES (?, ?, ?, 0, ?, ?, ?)
+       ON CONFLICT(key_id) DO UPDATE SET public_key = excluded.public_key, counter = excluded.counter,
+         revoked = 0, attest_env = excluded.attest_env, updated_at = excluded.updated_at`,
+    )
+      .bind(row.key_id, row.public_key, row.counter, row.attest_env, now, now)
+      .run(),
+  );
 }
 
 export async function updateCounter(env: Env, keyId: string, counter: number): Promise<void> {
-  await env.DB.prepare("UPDATE attest_keys SET counter = ?, updated_at = ? WHERE key_id = ?")
-    .bind(counter, Date.now(), keyId)
-    .run();
+  const now = Date.now();
+  await d1("attest-counter", () =>
+    env.DB.prepare("UPDATE attest_keys SET counter = ?, updated_at = ? WHERE key_id = ?").bind(counter, now, keyId).run(),
+  );
 }
 
 export async function updateEntitlement(
@@ -53,18 +75,21 @@ export async function updateEntitlement(
   keyId: string,
   entitlement: { product: string; expiresAtMs: number; originalTransactionId: string } | null,
 ): Promise<void> {
-  await env.DB.prepare(
-    `UPDATE attest_keys SET entitlement_product = ?, entitlement_expires_at = ?,
-       original_transaction_id = ?, updated_at = ? WHERE key_id = ?`,
-  )
-    .bind(
-      entitlement?.product ?? null,
-      entitlement?.expiresAtMs ?? null,
-      entitlement?.originalTransactionId ?? null,
-      Date.now(),
-      keyId,
+  const now = Date.now();
+  await d1("attest-entitlement", () =>
+    env.DB.prepare(
+      `UPDATE attest_keys SET entitlement_product = ?, entitlement_expires_at = ?,
+         original_transaction_id = ?, updated_at = ? WHERE key_id = ?`,
     )
-    .run();
+      .bind(
+        entitlement?.product ?? null,
+        entitlement?.expiresAtMs ?? null,
+        entitlement?.originalTransactionId ?? null,
+        now,
+        keyId,
+      )
+      .run(),
+  );
 }
 
 /** Actualiza el entitlement de TODAS las keys de una misma originalTransactionId (webhook App Store). */
@@ -73,11 +98,14 @@ export async function updateEntitlementByOriginalTxn(
   originalTransactionId: string,
   e: { product: string | null; expiresAtMs: number },
 ): Promise<void> {
-  await env.DB.prepare(
-    "UPDATE attest_keys SET entitlement_product = ?, entitlement_expires_at = ?, updated_at = ? WHERE original_transaction_id = ?",
-  )
-    .bind(e.product, e.expiresAtMs, Date.now(), originalTransactionId)
-    .run();
+  const now = Date.now();
+  await d1("attest-entitlement-by-txn", () =>
+    env.DB.prepare(
+      "UPDATE attest_keys SET entitlement_product = ?, entitlement_expires_at = ?, updated_at = ? WHERE original_transaction_id = ?",
+    )
+      .bind(e.product, e.expiresAtMs, now, originalTransactionId)
+      .run(),
+  );
 }
 
 /** Marca Pro válido si el entitlement no expiró. */
@@ -104,6 +132,14 @@ export async function getAccountEntitlement(env: Env, userId: string): Promise<A
     .first<AccountEntitlementRow>();
 }
 
+/**
+ * `getAccountEntitlement` con reintento, para quien la lee SUELTA (el tier por cuenta de `/v1/attest/*`). Dentro de la
+ * secuencia de `vincular` (`sync/entitlement.ts`) se usa la de arriba: esa secuencia ya se reintenta entera.
+ */
+export async function getAccountEntitlementConReintento(env: Env, userId: string): Promise<AccountEntitlementRow | null> {
+  return d1("account-entitlement-read", () => getAccountEntitlement(env, userId));
+}
+
 /** La fila (de cualquier cuenta) que ya reclamó esa suscripción. Gobierna el 409 y la revocación. */
 export async function getAccountEntitlementByOriginalTxn(
   env: Env,
@@ -116,7 +152,9 @@ export async function getAccountEntitlementByOriginalTxn(
 
 /** Borrado GDPR: el derecho vive en D1, fuera del RPC de Supabase que borra el resto de la cuenta. */
 export async function deleteAccountEntitlement(env: Env, userId: string): Promise<void> {
-  await env.DB.prepare("DELETE FROM account_entitlements WHERE user_id = ?").bind(userId).run();
+  await d1("account-entitlement-delete", () =>
+    env.DB.prepare("DELETE FROM account_entitlements WHERE user_id = ?").bind(userId).run(),
+  );
 }
 
 /**
@@ -162,23 +200,29 @@ export async function updateAccountEntitlementByOriginalTxn(
   // revocado. Reglas: la revocación (`expiresAtMs = 0`) siempre gana y es TERMINAL para esa
   // suscripción; una renovación solo puede EMPUJAR la fecha hacia delante, nunca acortarla ni
   // reactivar una fila revocada.
+  // Cada rama es UNA sentencia con su guarda dentro del WHERE: repetirla tras una saturación vuelve a evaluar la guarda.
+  const now = Date.now();
   if (e.expiresAtMs === 0) {
-    await env.DB.prepare(
-      `UPDATE account_entitlements SET entitlement_product = ?, entitlement_expires_at = 0,
-         updated_at = ? WHERE original_transaction_id = ?`,
-    )
-      .bind(e.product, Date.now(), originalTransactionId)
-      .run();
+    await d1("account-entitlement-revoke", () =>
+      env.DB.prepare(
+        `UPDATE account_entitlements SET entitlement_product = ?, entitlement_expires_at = 0,
+           updated_at = ? WHERE original_transaction_id = ?`,
+      )
+        .bind(e.product, now, originalTransactionId)
+        .run(),
+    );
     return;
   }
-  await env.DB.prepare(
-    `UPDATE account_entitlements SET entitlement_product = ?, entitlement_expires_at = ?,
-       updated_at = ? WHERE original_transaction_id = ?
-       AND entitlement_expires_at IS NOT NULL AND entitlement_expires_at != 0
-       AND entitlement_expires_at < ?`,
-  )
-    .bind(e.product, e.expiresAtMs, Date.now(), originalTransactionId, e.expiresAtMs)
-    .run();
+  await d1("account-entitlement-renew", () =>
+    env.DB.prepare(
+      `UPDATE account_entitlements SET entitlement_product = ?, entitlement_expires_at = ?,
+         updated_at = ? WHERE original_transaction_id = ?
+         AND entitlement_expires_at IS NOT NULL AND entitlement_expires_at != 0
+         AND entitlement_expires_at < ?`,
+    )
+      .bind(e.product, e.expiresAtMs, now, originalTransactionId, e.expiresAtMs)
+      .run(),
+  );
 }
 
 /** Pro por CUENTA: el entitlement vinculado sigue vigente. */
