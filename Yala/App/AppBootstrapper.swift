@@ -988,6 +988,7 @@ final class AppBootstrapper {
             //  · la marca de una «Eliminar cuenta» a medias (`cloudSync.*`, fuera del barrido): pegada, la corrida siguiente
             //    retomaría un cierre que borra el store sin que nadie lo pidiera.
             StorageModePersistence.clearAccountDeletedAwaitingLocalClose()
+            UITestHooks.retireSignOutWipeArmForReset()
             //  · y su PAREJA, la marca del mount neutro solo-grupos. Limpiar el eje sin limpiar esto es
             //    peor que no limpiar ninguno de los dos, porque el backfill del arranque DERIVA el eje de
             //    esta marca: una corrida que arme el mount neutro —«Activar Yala completo» y las dos altas

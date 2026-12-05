@@ -127,6 +127,9 @@ final class ProductividadLote23UITests: XCTestCase {
         keepScreenshot(app, "despues-6-nuevo-registro-sugerencias")
         let text = suggestion.label
         XCTAssertFalse(text.isEmpty)
+        // Tras `typeText` el teclado sigue entrando y la fila de sugerencias se recoloca: se toca quieta, como en
+        // `BandejaSugerenciasChipsUITests`.
+        XCTAssertTrue(app.waitForSettledLayout(of: suggestion), "La fila de sugerencias no se asentó.")
         suggestion.tap()
 
         XCTAssertEqual(note.value as? String, text, "Tocar la sugerencia no puso su texto exacto.")

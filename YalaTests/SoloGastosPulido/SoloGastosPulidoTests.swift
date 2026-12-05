@@ -188,6 +188,18 @@ struct SoloGastosPulidoWiringTests {
         #expect(!scheduledList.contains("Text(L10n.UXL10.heroScope)"))
     }
 
+    @Test("Huérfanos y «Hacer recurrente» también pasan por la regla del modo")
+    func orphanedAndRecurringAreWired() throws {
+        let orphaned = try source("Yala/App/Views/Accounts/OrphanedRecordsSheet.swift")
+        #expect(orphaned.contains("AmountText(value: shownAmount(of: record),"))
+        #expect(orphaned.contains("SoloGastosPulidoLogic.shownAmount(transaction)"))
+        #expect(!orphaned.contains("AmountText(value: record.amount,"))
+        let recurring = try source("Yala/App/Views/Transactions/RecurringQuickSheet.swift")
+        #expect(recurring.contains("SoloGastosPulidoLogic.shownAmount("))
+        #expect(recurring.contains("isExpense: record.transactionType == .expense,"))
+        #expect(!recurring.contains("appPreferences.currency(record.amount,"))
+    }
+
     @Test("La hoja de salud enseña el peso visible en sus tres sitios")
     func healthSheetIsWired() throws {
         let view = try source("Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleView.swift")
