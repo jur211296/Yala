@@ -3400,6 +3400,8 @@ final class PanelViewModel {
             return
         }
         recalculateTask = nil
+        // La foto de los widgets y Spotlight del arranque esperaban a este primer cálculo (tirones 2.3.1 · 5).
+        PanelConCifras.marcar()
         if isReady {
             LoadTimeMarks.ready(.coldLaunch)
             LoadTimeMarks.ready(.panel)

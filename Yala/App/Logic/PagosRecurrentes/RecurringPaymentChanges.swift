@@ -95,8 +95,18 @@ enum RecurringPaymentChanges {
         let candidates = planned.filter { $0.isActive && $0.isRecurring && $0.amount > 0 }
         let identities = candidates.map { PlannedIdentity($0) }
         var chargesByPayment: [String: [Charge]] = [:]
+        // Lo que sale del nombre de un cobro, una vez por nombre (tirones 2.3.1 · 5): los cobros de un pago repiten el
+        // nombre mes a mes, y buscar la marca y normalizar por cada uno era lo caro de entrar en Pagos planificados.
+        var namesSeen: [String: ChargeName] = [:]
         for charge in charges where charge.amount > 0 && charge.date <= now {
-            guard let owner = owner(of: charge, among: candidates, identities: identities) else { continue }
+            let name: ChargeName
+            if let seen = namesSeen[charge.name] {
+                name = seen
+            } else {
+                name = ChargeName(charge.name)
+                namesSeen[charge.name] = name
+            }
+            guard let owner = owner(of: charge, named: name, among: candidates, identities: identities) else { continue }
             chargesByPayment[owner.id, default: []].append(charge)
         }
 
@@ -114,12 +124,13 @@ enum RecurringPaymentChanges {
 
     /// El pago al que pertenece un cobro: el que lo generó o, si no, el de la misma divisa y comercio. Con dos pagos de
     /// la misma marca (YouTube Premium y YouTube Music), el de monto más cercano.
-    private static func owner(of charge: Charge, among payments: [Planned], identities: [PlannedIdentity]) -> Planned? {
+    private static func owner(
+        of charge: Charge, named name: ChargeName, among payments: [Planned], identities: [PlannedIdentity]
+    ) -> Planned? {
         if let id = charge.scheduledPaymentID, let linked = payments.first(where: { $0.id == id }) { return linked }
         let currency = charge.currencyCode.uppercased()
-        let brand = RecurringPaymentDetector.brand(forChargeName: charge.name)
         let matching = payments.indices.filter {
-            payments[$0].currencyCode.uppercased() == currency && identities[$0].matches(name: charge.name, brand: brand)
+            payments[$0].currencyCode.uppercased() == currency && identities[$0].matches(name)
         }
         return matching.min { abs(payments[$0].amount - charge.amount) < abs(payments[$1].amount - charge.amount) }
             .map { payments[$0] }
@@ -163,6 +174,17 @@ enum RecurringPaymentChanges {
 
     // MARK: - Identidad
 
+    /// Lo que se compara de un cobro, sacado de su nombre una vez.
+    private struct ChargeName {
+        let brand: SubscriptionBrand?
+        let merchantName: String
+
+        init(_ raw: String) {
+            brand = RecurringPaymentDetector.brand(forChargeName: raw)
+            merchantName = RecurringPaymentDetector.merchantName(raw)
+        }
+    }
+
     private struct PlannedIdentity {
         let normalizedName: String
         let brandID: String?
@@ -172,9 +194,9 @@ enum RecurringPaymentChanges {
             brandID = SubscriptionBrandCatalog.resolve(storedID: payment.storedBrandID, name: payment.name)?.id
         }
 
-        func matches(name: String, brand: SubscriptionBrand?) -> Bool {
-            if let brand, brand.id == brandID { return true }
-            let other = RecurringPaymentDetector.merchantName(name)
+        func matches(_ name: ChargeName) -> Bool {
+            if let brand = name.brand, brand.id == brandID { return true }
+            let other = name.merchantName
             guard !other.isEmpty, !normalizedName.isEmpty else { return false }
             return other == normalizedName
                 || other.hasPrefix(normalizedName + " ")

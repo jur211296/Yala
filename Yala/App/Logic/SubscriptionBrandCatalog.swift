@@ -85,7 +85,7 @@ enum SubscriptionBrandCatalog {
 
     static func brand(id: String) -> SubscriptionBrand? { byID[id] }
 
-    static func normalize(_ text: String) -> String {
+    nonisolated static func normalize(_ text: String) -> String {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
             .replacingOccurrences(of: #"[^\p{L}\p{N}+ ]"#, with: " ", options: .regularExpression)
             .split(whereSeparator: \.isWhitespace)
@@ -99,16 +99,21 @@ enum SubscriptionBrandCatalog {
         let n = normalize(name)
         guard !n.isEmpty else { return nil }
         var best: (brand: SubscriptionBrand, length: Int)?
-        for brand in all {
-            for candidate in [brand.name] + brand.aliases {
-                let c = normalize(candidate)
-                guard !c.isEmpty else { continue }
-                if n == c || n.hasPrefix(c + " ") {
-                    if best.map({ c.count > $0.length }) ?? true { best = (brand, c.count) }
-                }
-            }
+        for (c, brand) in matchKeys where n == c || n.hasPrefix(c + " ") {
+            if best.map({ c.count > $0.length }) ?? true { best = (brand, c.count) }
         }
         return best?.brand
+    }
+
+    /// El nombre y los alias de cada servicio, ya normalizados, en el orden del catálogo (el desempate de `match` depende
+    /// de ese orden). Tirones 2.3.1 · 5 (5-dic-2026): `match` los normalizaba en cada llamada —~100 expresiones regulares
+    /// por cobro—, y Pagos planificados lo llama por cada cobro de los últimos 200 días al entrar: 231 ms con la cuenta
+    /// real de Jürgen en el iPhone 14. Se arman una vez.
+    static let matchKeys: [(key: String, brand: SubscriptionBrand)] = all.flatMap { brand in
+        ([brand.name] + brand.aliases).compactMap { candidate in
+            let key = normalize(candidate)
+            return key.isEmpty ? nil : (key, brand)
+        }
     }
 
     /// Lo que se pinta para un pago: el elegido, el automático o ninguno.
