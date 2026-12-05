@@ -140,8 +140,8 @@ struct VolverSinRecalcularCableadoTests {
 
     @Test func registros_alAparecerTrasUnaVueltaOculta_comparaLaFirma() throws {
         let code = Self.codeOnly(try Self.repoFile("Yala/App/Views/Records/RecordsStandaloneView.swift"))
-        #expect(code.contains(".onAppear { dataViewModel.setContext(modelContext) appearAfterSetContext() }"))
-        let appear = try #require(code.range(of: "private func appearAfterSetContext()"))
+        #expect(code.contains(".onAppear { appearAfterSetContext(isNewContext: dataViewModel.bindContext(modelContext)) }"))
+        let appear = try #require(code.range(of: "private func appearAfterSetContext(isNewContext: Bool)"))
         #expect(Self.block(from: appear.upperBound, in: code).contains("frescura.alAparecer("))
     }
 

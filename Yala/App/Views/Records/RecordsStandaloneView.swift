@@ -148,8 +148,9 @@ struct RecordsStandaloneView: View {
                 allTransactions: dataViewModel.allTransactions
             ))
             .onAppear {
-                dataViewModel.setContext(modelContext)
-                appearAfterSetContext()
+                // Tirones 2.3.1 · 6: atar el contexto no lee nada; la primera carga va por tramos en la tarea de la
+                // aparición (`calculateOnAppear(reload:)`). Antes, `setContext` leía todo aquí, de una vez.
+                appearAfterSetContext(isNewContext: dataViewModel.bindContext(modelContext))
             }
             .onDisappear {
                 recalculateTask?.cancel()
@@ -421,10 +422,7 @@ struct RecordsStandaloneView: View {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             // Card 7e60: con el almacén de esta pantalla ya soltado (cerrar sesión en la nube), ni recarga ni recalcula.
             guard !Task.isCancelled, !dataViewModel.isDetachedFromMountedStore else { return }
-            if pendingReload {
-                dataViewModel.loadData()
-                pendingReload = false
-            }
+            guard await reloadIfPending() else { return }
             // Cancelada o cortada a medias, `calculationInFlight` sigue en true: la vuelta o la aparición la rehacen.
             guard await performCalculationInSteps() else { return }
             calculationInFlight = false
@@ -474,15 +472,18 @@ struct RecordsStandaloneView: View {
     }
 
     /// Aparecer tras una vuelta con la página oculta: recarga si algo cambió desde que la app se fue; si no, la pasada de
-    /// siempre sobre lo cargado.
-    private func appearAfterSetContext() {
+    /// siempre sobre lo cargado. Con un contexto nuevo (la primera entrada), la carga por tramos y la pasada, sin la
+    /// espera de 150 ms.
+    private func appearAfterSetContext(isNewContext: Bool) {
         let reload = frescura.alAparecer(
             ahora: currentFirma(),
             trabajoSinTerminar: calculationInFlight || pendingReload,
             cambiosSinGuardar: modelContext.hasChanges
         )
-        // Lo que se pidió con la página oculta y traía recarga (tirones 2.3.1) también recarga aquí.
-        if reload == true || pendingReload {
+        if isNewContext {
+            calculateOnAppear(reload: true)
+        } else if reload == true || pendingReload {
+            // Lo que se pidió con la página oculta y traía recarga (tirones 2.3.1) también recarga aquí.
             reloadAndRecalculate(desdeLaEntrada: true)
         } else {
             calculateOnAppear()
@@ -491,14 +492,25 @@ struct RecordsStandaloneView: View {
 
     /// La pasada de la aparición, sobre lo cargado (`setContext` ya leyó si el contexto era nuevo). Tirones 2.3.1: va en
     /// una tarea que cede el hilo, sin la espera de 150 ms, para que el esqueleto (o la lista de antes) se pinte primero.
-    /// Antes corría entera dentro del `onAppear`.
-    private func calculateOnAppear() {
+    /// Antes corría entera dentro del `onAppear`. Con `reload`, lee antes por tramos (la primera entrada).
+    private func calculateOnAppear(reload: Bool = false) {
+        if reload { pendingReload = true }
         calculationInFlight = true
         recalculateTask?.cancel()
         recalculateTask = Task { @MainActor in
+            guard await reloadIfPending() else { return }
             guard await performCalculationInSteps() else { return }
             calculationInFlight = false
         }
+    }
+
+    /// La recarga pendiente, por tramos que ceden el hilo (tirones 2.3.1 · 6). Si se corta no publica nada y la deja
+    /// pendiente: la siguiente pasada (o la vuelta, o la aparición) la rehace. `false` si se cortó.
+    private func reloadIfPending() async -> Bool {
+        guard pendingReload else { return true }
+        guard await dataViewModel.loadDataInSlices() else { return false }
+        pendingReload = false
+        return true
     }
 
     /// Filtra, agrupa y resume por tramos que ceden el hilo (`CesionDelHilo`, el molde del Panel). Devuelve false si se

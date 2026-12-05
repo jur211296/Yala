@@ -66,7 +66,7 @@ struct PaginaOcultaEsperaCableadoTests {
         let puerta = try #require(schedule.range(of: "PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown, desdeLaEntrada: desdeLaEntrada) == .calcularAhora"))
         let tarea = try #require(schedule.range(of: "recalculateTask = Task"))
         #expect(puerta.lowerBound < tarea.lowerBound)
-        let aparicion = try #require(Self.body(of: "private func appearAfterSetContext()", in: code))
+        let aparicion = try #require(Self.body(of: "private func appearAfterSetContext(isNewContext: Bool)", in: code))
         #expect(aparicion.contains("if reload == true || pendingReload { reloadAndRecalculate(desdeLaEntrada: true) }"))
         let vuelta = try #require(Self.body(of: "private func reloadIfChangedWhileAway()", in: code))
         #expect(vuelta.contains("reloadAndRecalculate(desdeLaEntrada: true)"))
