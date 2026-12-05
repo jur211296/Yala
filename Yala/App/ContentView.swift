@@ -1840,7 +1840,8 @@ struct ContentView: View {
         navigation.selectedMainTab = .groups
         // Lote L07 (ticket `groups-organizer-intent-is-lost-on-relaunch`): si el adopt termina pidiendo relanzar, la
         // pestaña y la rama se pierden con el proceso. La intención queda en disco y el arranque la retoma
-        // (`runReturningUserPostChecks`); si el adopt termina aquí mismo, el cierre del cover la retira.
+        // (`runReturningUserPostChecks`); si el adopt termina aquí mismo, el cierre del cover la consume (H2 del barrido de
+        // 2.3.1: `GroupsOrganizerIntentOnCoverDismiss`).
         GroupsOrganizerRelaunchIntent.record()
         // El proveedor con el que ACABA de firmar, leído del Keychain. `.apple` como último recurso: el
         // `Entry` solo elige el copy y el botón del intro, y ese intro no se muestra —`runSignInFlow` salta
@@ -3698,9 +3699,15 @@ private struct WelcomeFlowModifier: ViewModifier {
     private func welcomeCoverDidDismiss() {
         guard WelcomeCoverContentLogic.runsCloudSignInDismissFallback(last: lastWelcomeCoverContent) else { return }
         resetCloudSignInEntry()
-        // Lote L07: la entrada a la cuenta se cerró en este proceso, así que el adopt del organizador (si lo había)
-        // terminó o se abandonó sin relanzar. La intención durable solo sirve a un relanzamiento: aquí se retira.
-        GroupsOrganizerRelaunchIntent.clear()
+        // Lote L07 + H2 del barrido de 2.3.1: la entrada a la cuenta se cerró en este proceso. Si la persona entra en la
+        // app, el adopt del organizador terminó aquí mismo y la intención se CONSUME (Grupos con el formulario, como tras
+        // un relanzamiento); si no entra, se abandonó y se retira. La caducidad de 24 h es la de siempre.
+        let onboardingCompletedAtDismiss = UserDefaults.standard.bool(forKey: AppPreferences.Keys.hasCompletedOnboarding)
+        if GroupsOrganizerIntentOnCoverDismiss.opensNewGroupForm(
+            entersApp: onboardingCompletedAtDismiss && !showOnboarding && !showWelcomeFlow && !showGroupInviteOnboarding) {
+            navigation.selectedMainTab = .groups
+            navigation.pendingNewGroupForm = true
+        }
         // R2: `!showOnboarding` es el término nuevo. El alta born-cloud que NO relanza cierra
         // este cover y enciende el onboarding en la misma vuelta; sin este término, el respaldo
         // devolvería al usuario al chooser encima del onboarding que acaba de abrirse — dos
@@ -5321,5 +5328,20 @@ extension ContentView {
         guard let action = pendingProTryNow else { return }
         pendingProTryNow = nil
         ProTryNow.open(action)
+    }
+}
+
+/// H2 del barrido de 2.3.1 (card `tablero-crear-mi-primer-grupo-con-una-cuenta-com-raqp`): quien venía a crear su primer
+/// grupo y entró con una cuenta de Yala completo veía el formulario solo si la app se relanzaba. Al cerrarse la entrada a
+/// la cuenta en el mismo proceso, la marca se consume si la persona entra en la app y se retira si no.
+nonisolated enum GroupsOrganizerIntentOnCoverDismiss {
+    /// ¿Abre Grupos con el formulario del grupo nuevo? Entrar en la app consume la marca (y respeta su caducidad);
+    /// no entrar la retira, para que no salte en un arranque posterior.
+    static func opensNewGroupForm(entersApp: Bool, defaults: UserDefaults = .standard, now: Date = .now) -> Bool {
+        guard entersApp else {
+            GroupsOrganizerRelaunchIntent.clear(defaults: defaults)
+            return false
+        }
+        return GroupsOrganizerRelaunchIntent.consume(defaults: defaults, now: now)
     }
 }
