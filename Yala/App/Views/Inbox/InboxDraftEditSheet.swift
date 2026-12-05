@@ -111,6 +111,8 @@ struct InboxDraftEditSheet: View {
     @State private var initialSubcategory: Subcategory?
     @State private var initialTags: [Tag] = []
     @State private var initialIsExpense: Bool = true
+    /// El grupo con el que se abrió el borrador (guardado por «Dejar para después», decisión A del 4-dic-2026).
+    @State private var initialChosenGroupID: UUID?
 
     // Success view state
     @State private var showSuccessView = false
@@ -265,6 +267,7 @@ struct InboxDraftEditSheet: View {
             guard DraftConversionEligibilityLogic.convertibleSources.contains(draft.sourceType),
                   draft.status == .pending else {
                 eligibleGroups = []
+                reconcileRestoredGroup()
                 return
             }
             do {
@@ -275,6 +278,7 @@ struct InboxDraftEditSheet: View {
                 #endif
                 eligibleGroups = []
             }
+            reconcileRestoredGroup()
         }
         .alert(L10n.Inbox.discardChangesTitle, isPresented: $showDiscardChangesAlert) {
             Button(L10n.Inbox.discardChanges, role: .destructive) {
@@ -1327,6 +1331,21 @@ struct InboxDraftEditSheet: View {
         initialSubcategory = selectedSubcategory
         initialTags = selectedTags
         initialIsExpense = isExpense
+
+        // El grupo guardado al «Dejar para después». Se confirma contra los grupos elegibles al resolverlos
+        // (`reconcileRestoredGroup`): hasta entonces el botón «Compartido» no lo pinta (`chosenGroup` es nil).
+        chosenGroupID = BandejaGrupoGuardadoLogic.restoredGroupID(from: draft.chosenGroupID)
+        initialChosenGroupID = chosenGroupID
+    }
+
+    /// Con los grupos elegibles ya resueltos, el grupo guardado sigue solo si todavía se puede elegir; si no, el botón
+    /// vuelve vacío. Si la persona no lo había tocado, el valor inicial se mueve con él: soltarlo no es un cambio suyo.
+    private func reconcileRestoredGroup() {
+        let reconciled = BandejaGrupoGuardadoLogic.reconciled(
+            chosenGroupID, isExpense: isExpense, eligibleGroupIDs: Set(eligibleGroups.map(\.id)))
+        guard reconciled != chosenGroupID else { return }
+        if chosenGroupID == initialChosenGroupID { initialChosenGroupID = reconciled }
+        chosenGroupID = reconciled
     }
 
     private func hasUnsavedChanges() -> Bool {
@@ -1337,7 +1356,7 @@ struct InboxDraftEditSheet: View {
         if selectedAccount?.persistentModelID != initialAccount?.persistentModelID { return true }
         if selectedSubcategory?.persistentModelID != initialSubcategory?.persistentModelID { return true }
         if isExpense != initialIsExpense { return true }
-        if chosenGroup != nil { return true }
+        if chosenGroupID != initialChosenGroupID { return true }
 
         // Compare tags by ID
         let currentTagIDs = Set(selectedTags.map { $0.persistentModelID })
@@ -1355,6 +1374,9 @@ struct InboxDraftEditSheet: View {
         draft.account = selectedAccount
         draft.subcategory = selectedSubcategory
         draft.setTags(from: selectedTags)
+        // El grupo elegido (o el guardado, si los elegibles aún no se resolvieron: `reconcileRestoredGroup` lo suelta si ya
+        // no se puede elegir). Sin grupo, `nil`: el borrador es personal.
+        draft.chosenGroupID = BandejaGrupoGuardadoLogic.storedValue(for: chosenGroupID)
 
         draftService.setContext(modelContext)
         do {
@@ -1464,6 +1486,8 @@ struct InboxDraftEditSheet: View {
         draft.account = account
         draft.subcategory = subcategory
         draft.setTags(from: selectedTags)
+        // Aprobado como gasto personal: ya no lleva grupo (si lo tuviera, «Guardar» lo habría convertido).
+        draft.chosenGroupID = nil
         draft.status = .approved
         draft.approvedTransaction = transaction
         draft.updatedAt = Date.now

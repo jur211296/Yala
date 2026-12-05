@@ -421,9 +421,15 @@ enum EntityEmissionMap {
             ColumnEmitter("join_record_raw", since: SyncCapability.inboxJoinRecordSince) { m, _ in
                 Emit.text(m.joinRecordRaw)
             },
+            // El grupo elegido de un borrador dejado para después (decisión A, 2026-12-04). `nil` en todo borrador de antes
+            // y en los personales: la columna nace NULL en el servidor, sin valor por defecto que divergir.
+            ColumnEmitter("chosen_group_id", since: SyncCapability.inboxChosenGroupSince) { m, _ in
+                Emit.text(m.chosenGroupID)
+            },
         ],
         columnKeyPaths: [
             \InboxDraft.joinRecordRaw: ["join_record_raw"],
+            \InboxDraft.chosenGroupID: ["chosen_group_id"],
             \InboxDraft.note: ["note"],
             \InboxDraft.amount: ["amount"],
             \InboxDraft.date: ["date"],

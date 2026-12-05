@@ -26,6 +26,8 @@
  * `limit_foreign_amount`). `v7` es todo menos esas cuatro, y `v8` el set completo.
  * Desde el 2026-12-04 hay una v12: `tx_items.subcategory_from_group_id`, la categoría que el grupo le puso a tu registro
  * de un gasto de grupo (la sigue solo si no la tocaste). `v11` es todo menos esa columna.
+ * Desde el 2026-12-05 hay una v13: `inbox_drafts.chosen_group_id`, el grupo elegido de un borrador de la Bandeja dejado
+ * para después. `v12` es todo menos esa columna.
  */
 import { describe, expect, it } from "vitest";
 import { canonRowC1, merkleColumns } from "../src/sync/canon";
@@ -74,8 +76,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 12, y ninguna columna es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(12);
+  it("el Worker anuncia la versión 13, y ninguna columna es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(13);
     for (const spec of Object.values(manifest.entities)) {
       for (const c of Object.values(spec.columns) as Array<{ since?: number }>) {
         expect(c.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
@@ -83,7 +85,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11) y la categoría que puso el grupo (12)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12) y el grupo elegido en la Bandeja (13)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -102,6 +104,7 @@ describe("capability-set por versión del manifest", () => {
       "cashflow_lines.limit_foreign_amount@8",
       "cashflow_lines.scheduled_payment_ids_raw@8",
       "favorite_payments.destination_account_ref@4",
+      "inbox_drafts.chosen_group_id@13",
       "inbox_drafts.join_record_raw@11",
       "scheduled_payments.custom_logo_ref@7",
       "tx_items.split_lines_raw@6",
@@ -119,6 +122,7 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.tx_items ?? [])]).not.toContain("subcategory_from_group_id");
     expect([...(cap.columns!.scheduled_payments ?? [])]).not.toContain("custom_logo_ref");
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("join_record_raw");
+    expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("chosen_group_id");
     const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items", "scheduled_payments", "inbox_drafts"]);
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       if (later.has(entity)) continue;
@@ -269,8 +273,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v12, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v12", "v99", "full", null]) {
+  it("v13, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v13", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -289,6 +293,25 @@ describe("capability-set por versión del manifest", () => {
     const empty = { sync_id: row.sync_id, name: "Zip Visa", capture_rules_raw: null };
     expect(canonRowC1("accounts", empty, merkleColumns("accounts", resolveCapabilitySet("v9")))).toContain('"capture_rules_raw":null');
     expect(validateUpsertShape("accounts", { capture_rules_raw: null }, { capture_rules_raw: HLC })).toBeNull();
+  });
+
+  // El grupo elegido de un borrador de la Bandeja dejado para después (v13, 2026-12-05).
+  it("v12 no baja ni hashea el grupo elegido de un borrador; v13 sí (como null en un borrador personal)", () => {
+    const groupID = "3c4d5e6f-7777-4888-9999-aaaabbbbcccc";
+    const row = { sync_id: "8c3d4e5f-3333-4444-8555-b66677778888", note: "Cena", chosen_group_id: groupID };
+    const stored = { note: HLC, chosen_group_id: HLC };
+    const v12 = projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v12"));
+    expect(v12.fields).not.toHaveProperty("chosen_group_id");
+    expect(v12.field_hlcs).not.toHaveProperty("chosen_group_id");
+    expect([...(resolveCapabilitySet("v12").columns!.inbox_drafts ?? [])]).toContain("join_record_raw");
+    const v13 = projectRowToDelta("inbox_drafts", row, stored, resolveCapabilitySet("v13"));
+    expect(v13.fields.chosen_group_id).toBe(groupID);
+    expect(merkleColumns("inbox_drafts", resolveCapabilitySet("v12"))).not.toContain("chosen_group_id");
+    expect(merkleColumns("inbox_drafts", resolveCapabilitySet("v13"))).toContain("chosen_group_id");
+    const empty = { sync_id: row.sync_id, note: "Cena", chosen_group_id: null };
+    expect(canonRowC1("inbox_drafts", empty, merkleColumns("inbox_drafts", resolveCapabilitySet("v13")))).toContain('"chosen_group_id":null');
+    expect(validateUpsertShape("inbox_drafts", { chosen_group_id: null }, { chosen_group_id: HLC })).toBeNull();
+    expect(validateUpsertShape("inbox_drafts", { chosen_group_id: groupID }, { chosen_group_id: HLC })).toBeNull();
   });
 
   // La categoría que el grupo le puso a tu registro (v12, 2026-12-04).

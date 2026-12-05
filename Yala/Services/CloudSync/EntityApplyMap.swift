@@ -294,6 +294,9 @@ enum EntityApplyMap {
             // Lo que la Bandeja unió al llegar (`since: 11`): solo llega si este teléfono pidió `v11`. Con la key presente
             // manda el servidor, también con NULL (nada unido, o separado).
             "join_record_raw": Apply.textOpt(\.joinRecordRaw),
+            // El grupo elegido de un borrador dejado para después (`since: 13`): solo llega si este teléfono pidió `v13`.
+            // Con la key presente manda el servidor, también con NULL (el grupo se quitó).
+            "chosen_group_id": Apply.textOpt(\.chosenGroupID),
             "source_scheduled_payment_ref": Apply.refUUIDStringOpt(\.sourceScheduledPaymentID),
             "split_expense_id": Apply.textOpt(\.splitExpenseID),
             "split_group_zone_id": Apply.textOpt(\.splitGroupZoneID),

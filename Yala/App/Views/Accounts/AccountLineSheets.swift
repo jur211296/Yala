@@ -51,39 +51,15 @@ struct AddAccountLineSheet: View {
         return .some(isPositive ? magnitude : -magnitude)
     }
 
-    private var canAdd: Bool { selected != nil && parsedBalance != nil }
+    /// Con «Solo gastos» la hoja no pregunta el saldo (la línea nace en 0): basta con la divisa.
+    private var canAdd: Bool { selected != nil && (!viewModel.asksNewLineBalance || parsedBalance != nil) }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
-                    SectionBox(title: L10n.Account.Lines.addBalance) {
-                        VStack(spacing: DS.Spacing.none) {
-                            HStack(spacing: DS.Spacing.md) {
-                                Text(selected?.symbol ?? "")
-                                    .font(DS.Typography.headline)
-                                    .foregroundStyle(.secondary)
-                                TextField("0", text: $balanceText)
-                                    .keyboardType(.decimalPad)
-                                    .accessibilityLabel(L10n.Account.Lines.addBalance)
-                                    .accessibilityIdentifier("account_line_balance_field")
-                            }
-                            .padding()
-
-                            SubsectionDivider()
-
-                            Picker(L10n.Account.sign, selection: $isPositive) {
-                                if isCreditCard {
-                                    Text(L10n.Account.Sign.inFavor).tag(true)
-                                    Text(L10n.Account.Sign.consumed).tag(false)
-                                } else {
-                                    Text(L10n.Account.positive).tag(true)
-                                    Text(L10n.Account.negative).tag(false)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            .padding()
-                        }
+                    if viewModel.asksNewLineBalance {
+                        balanceSection
                     }
 
                     if let selected {
@@ -136,6 +112,38 @@ struct AddAccountLineSheet: View {
         }
     }
 
+    /// El saldo de la línea nueva y su signo. Sin «Solo gastos»; con el modo la línea nace en 0 sin preguntar.
+    private var balanceSection: some View {
+        SectionBox(title: L10n.Account.Lines.addBalance) {
+            VStack(spacing: DS.Spacing.none) {
+                HStack(spacing: DS.Spacing.md) {
+                    Text(selected?.symbol ?? "")
+                        .font(DS.Typography.headline)
+                        .foregroundStyle(.secondary)
+                    TextField("0", text: $balanceText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityLabel(L10n.Account.Lines.addBalance)
+                        .accessibilityIdentifier("account_line_balance_field")
+                }
+                .padding()
+
+                SubsectionDivider()
+
+                Picker(L10n.Account.sign, selection: $isPositive) {
+                    if isCreditCard {
+                        Text(L10n.Account.Sign.inFavor).tag(true)
+                        Text(L10n.Account.Sign.consumed).tag(false)
+                    } else {
+                        Text(L10n.Account.positive).tag(true)
+                        Text(L10n.Account.negative).tag(false)
+                    }
+                }
+                .pickerStyle(.segmented)
+                .padding()
+            }
+        }
+    }
+
     private func currencyRow(_ currency: CurrencyCode) -> some View {
         let info = currencyInfo(for: currency)
         return Button {
@@ -168,7 +176,14 @@ struct AddAccountLineSheet: View {
     }
 
     private func add() {
-        guard let selected, let balance = parsedBalance else { return }
+        guard let selected else { return }
+        let balance: Double?
+        if viewModel.asksNewLineBalance {
+            guard let typed = parsedBalance else { return }
+            balance = typed
+        } else {
+            balance = viewModel.newLineInitialBalance(typed: nil)
+        }
         if viewModel.addLine(currency: selected, initialBalance: balance) {
             dismiss()
         } else {
