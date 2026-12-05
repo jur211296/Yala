@@ -1,0 +1,12 @@
+{
+  "area": "tirones-2-3-1-paginas-ocultas",
+  "codeGlobs": [
+    "Yala/App/Logic/Rendimiento231/*.swift",
+    "Yala/Seed/DevSeedVolumenRegistros.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa | unit:YalaTests/Rendimiento231/PaginaOcultaEsperaDecisionTests,PanelOcultoNoRecalculaTests,PaginaOcultaEsperaCableadoTests,DevSeedVolumenRegistrosPlanTests,Rendimiento231AgrupadoRegistrosPerformanceTests — 2026-12-05 (tirones de 2.3.1): el Panel, Estadísticas y Registros ocultos no recalculan; apuntan y lo hacen al aparecer (medido en el iPhone 14 con 3.100 registros: cambiar el período en Registros de 4,8-5,7 s a 2,4-2,5 s de hilo principal, peor congelamiento de 1,56 s a 0,41 s). La semilla `-uitest-seed-volumen` siembra tras el arranque. Device QA con TestFlight: tickets/qa/2026-12-04-tirones-registros-y-panel-2-3-1.md.",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}

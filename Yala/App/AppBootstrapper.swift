@@ -1449,6 +1449,8 @@ final class AppBootstrapper {
         if UITestHooks.seedRecordForms {
             DevSeedRecordForms.create(in: context)
         }
+        // ~3.100 registros DESPUÉS del arranque: sembrados aquí, el iPhone real cierra la app a los 20 s (tirones 2.3.1).
+        DevSeedVolumenRegistros.programarSiSePide(context: context)
         #endif
         // Liquidación aprobada cuyo importe cambia después: el aviso de importe cambiado en el Inbox.
         if UITestHooks.seedSettlementAmountChange {
