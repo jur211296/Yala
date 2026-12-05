@@ -59,8 +59,17 @@ paths:
 - **Corolario en Estadísticas (medido el 2026-10-09): la señal de «datos nuevos» es `DetailContainerViewModel.dataGeneration`, no `allTransactions.count` ni `dataVersion`.** `.count` no ve una edición en sitio (mismas filas) y `dataVersion` salta 150 ms antes de la recarga del contenedor, así que quien lo observe lee los arrays viejos. Y la señal no puede avanzar en cada recarga: el contenedor recarga **dos veces por alta** (al guardar, por `dataVersion`, y al cerrar la pantalla de éxito, por el `onDisappear` del sheet), y un contador por recarga duplicaba el recálculo de Distribución. Por eso solo avanza si la recarga trae algo (otro `dataVersion` o arrays distintos). Una pestaña que precalcule cuelga de ella (`CategoriesTabView` y, desde el 2026-10-25, `TrendsTabView`).
 
 
+- **Una página montada pero OCULTA no recalcula: apunta y lo hace al aparecer (tirones 2.3.1, 5-dic-2026).** La barra
+  monta las seis páginas desde el 29-sep, y cada `dataVersion` (un guardado, lo que baja la nube, el cambio remoto que
+  la siguiente pantalla aplica al aparecer) recalculaba Panel, Estadísticas y Registros a la vez en el hilo principal,
+  aunque nadie los mirara: medido con la cuenta real de Jürgen (3.078 registros), abrir Flujo de caja recargó los tres
+  ocultos (1,7 s). Las tres pasan por `PaginaOcultaEspera` (`Logic/Rendimiento231/`): sus observadores con la página
+  oculta apuntan (`hasInterruptedWork`, `calculationInFlight`/`pendingReload`), y la aparición pasa `desdeLaEntrada:
+  true`, porque su `onAppear` puede llegar antes que el `isRootPageShown` nuevo. Reportes ya lo hacía (20-nov). ⇒ **una
+  página de pestaña nueva que recalcule por observadores pasa por la misma puerta**, y lo que pida su aparición corre
+  siempre. Pin: `YalaTests/Rendimiento231/`.
 - **Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).** La página sigue
-  montada y sus observadores recalculan con ella oculta, así que el `onAppear` solo recarga si cambió `dataVersion`, si
+  montada (y desde el 5-dic, oculta no recalcula: arriba), así que el `onAppear` solo recarga si cambió `dataVersion`, si
   hubo CUALQUIER guardado de SwiftData en el proceso (`StoreSaveCounter`, `ModelContext.didSave` de cualquier contexto),
   si cambió el día, si el contexto tiene cambios sin guardar o si un cálculo se canceló a medias
   (`PanelReloadFreshness`). Ahorra ~0,7 s de hilo principal por vuelta con 2.337 movimientos. ⇒ **un escritor que

@@ -122,7 +122,7 @@ struct RecordsStandaloneView: View {
                 isPresentingSettings: $isPresentingSettings,
                 modelContext: modelContext,
                 recalculateData: recalculateData,
-                reloadAndRecalculate: reloadAndRecalculate
+                reloadAndRecalculate: { reloadAndRecalculate() }
             ))
             // «Editar» del aviso tras guardar abre el registro con la hoja de editar de Registros (UX 2.2 · L2-5).
             .environment(\.savedRecordEditorOpener, recordsViewModel.savedRecordEditorOpener)
@@ -404,15 +404,18 @@ struct RecordsStandaloneView: View {
     }
 
     /// Data mutations (dataVersion, sheet dismiss) — reload DB + recalculate
-    private func reloadAndRecalculate() {
-        scheduleRecalculation(reload: true)
+    private func reloadAndRecalculate(desdeLaEntrada: Bool = false) {
+        scheduleRecalculation(reload: true, desdeLaEntrada: desdeLaEntrada)
     }
 
-    private func scheduleRecalculation(reload: Bool) {
+    private func scheduleRecalculation(reload: Bool, desdeLaEntrada: Bool = false) {
         if reload { pendingReload = true }
         // Pedida y no terminada: si el freno la descarta o la corta, la vuelta a primer plano la rehace.
         calculationInFlight = true
         guard !isInBackground else { return }
+        // Tirones 2.3.1: con otra pestaña delante no se calcula; la aparición lo hace (`appearAfterSetContext`).
+        guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown, desdeLaEntrada: desdeLaEntrada) == .calcularAhora
+        else { return }
         recalculateTask?.cancel()
         recalculateTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
@@ -466,7 +469,7 @@ struct RecordsStandaloneView: View {
         #if DEBUG
         print("RecordsStandaloneView: volver → \(reload ? "recarga" : "sin cambios, no recarga")")
         #endif
-        if reload { reloadAndRecalculate() }
+        if reload { reloadAndRecalculate(desdeLaEntrada: true) }
     }
 
     /// Aparecer tras una vuelta con la página oculta: recarga si algo cambió desde que la app se fue; si no, la pasada de
@@ -477,10 +480,12 @@ struct RecordsStandaloneView: View {
             trabajoSinTerminar: calculationInFlight || pendingReload,
             cambiosSinGuardar: modelContext.hasChanges
         )
-        if reload == true {
-            reloadAndRecalculate()
+        // Lo que se pidió con la página oculta y traía recarga (tirones 2.3.1) también recarga aquí.
+        if reload == true || pendingReload {
+            reloadAndRecalculate(desdeLaEntrada: true)
         } else {
             performRecalculation()
+            calculationInFlight = false
         }
     }
 

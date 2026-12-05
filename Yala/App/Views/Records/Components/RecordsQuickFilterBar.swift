@@ -163,6 +163,12 @@ struct RecordsQuickFilterBar<Model: RecordsQuickFilterModel, Trailing: View>: Vi
     }
 
     private var categoryLabel: RecordsQuickChipLabel {
+        // Tirones 2.3.1: sin nada elegido no hay nada que nombrar. Recorrer categorías × subcategorías (relaciones de
+        // SwiftData) en cada `body` costaba ~43 ms al entrar en Registros con la cuenta de Jürgen, y la `ViewThatFits`
+        // de arriba lo evalúa en cada una de sus variantes. El resultado es el mismo: los dos lados dan `[]`.
+        guard !viewModel.selectedCategories.isEmpty || !viewModel.selectedSubcategories.isEmpty else {
+            return .categories(names: [])
+        }
         let wholeCategories = categories
             .filter { viewModel.selectedCategories.contains($0.persistentModelID) }
             .map(\.name)
