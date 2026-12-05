@@ -781,9 +781,9 @@ final class UITestHooks {
     ///
     /// **Quien lo encienda tiene que saber lo que compra:** con él la puerta ejecuta el cierre de sesión
     /// privado de verdad, y ése ARMA el boot-wipe (`StorageModePersistence.armSignOutWipe`) sin guard de
-    /// uitest — el guard está en el EJECUTOR. La key es `cloudSync.*`, que ni `-uitest-reset` limpia ni
-    /// `DataWipeService` toca, así que una corrida que llegue hasta el arm deja el simulador con el borrado
-    /// puesto para el siguiente arranque MANUAL, donde el ejecutor sí corre. Un test que use este seam
+    /// uitest — el guard está en el EJECUTOR. La key es `cloudSync.*`, que `DataWipeService` no toca y
+    /// `-uitest-reset` solo retira desde el 5-dic, así que una corrida que llegue hasta el arm deja el simulador
+    /// con el borrado puesto para el siguiente arranque MANUAL, donde el ejecutor sí corre. Un test que use este seam
     /// tiene que limpiar el arm al terminar.
     nonisolated static var groupsGateMirrorLive: Bool { hasArg("-uitest-groups-gate-mirror-live") }
 
@@ -967,8 +967,9 @@ final class UITestHooks {
         // XCUITest acababa de abrir (medido el 2026-12-03). La espera pregunta al propio drenaje y no repite sus gates: así
         // esta semilla no es un lector más de la marca de sesión privada (censo de `PrivateSessionMarkTests`).
         // `wipeArmed: false`: una prueba anterior puede dejar armado el borrado del cierre de sesión en los ajustes del
-        // simulador (`cloudSync.signOutWipeArmed`), que `-uitest-reset` no retira, y entonces el drenaje no materializa
-        // nada (medido el 2026-12-03). La semilla no cierra ninguna sesión: ese arm no es de esta prueba.
+        // simulador (`cloudSync.signOutWipeArmed`), y entonces el drenaje no materializa nada (medido el 2026-12-03).
+        // Desde el 5-dic `-uitest-reset` lo retira (`retireSignOutWipeArmForReset`); esto sigue para un lanzamiento sin
+        // reset. La semilla no cierra ninguna sesión: ese arm no es de esta prueba.
         var creados = 0
         for intento in 0..<20 {
             creados = InboundCaptureDrain.drain(context: context, wipeArmed: false)
@@ -976,6 +977,22 @@ final class UITestHooks {
             do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
         }
         print("UITestHooks.materializeBandejaIAApple: \(creados) cobros a la Bandeja")
+    }
+
+    /// `-uitest-reset` retira el borrado del cierre de sesión que una prueba anterior dejó ARMADO en los ajustes del
+    /// simulador (`cloudSync.signOutWipeArmed` y su pareja «incluye grupos»). El ejecutor de ese borrado no corre bajo
+    /// `-uitest` (`SwiftDataConfiguration.performSignOutWipeIfArmed` lo corta), así que nadie lo desarmaba: el arm se
+    /// quedaba para siempre y `InboundCaptureDrain` y el aviso del banco no dejaban nada en la Bandeja en ninguna prueba
+    /// posterior, sin error (card 8v73, 5-dic-2026). Lo deja así, por ejemplo,
+    /// `WipeAndDeleteAccountLandingUITests`, que recorre el cierre local de verdad. Solo con `-uitest-reset` (lo llama
+    /// el bloque de reset de `AppBootstrapper.applyUITestHooksEarly`): fuera del modo de pruebas nada cambia, y una
+    /// prueba que relance SIN reset conserva el arm que acaba de escribir. El par se retira en el orden del arranque
+    /// real: primero la marca de grupos, el arm el último.
+    @MainActor
+    static func retireSignOutWipeArmForReset() {
+        guard isActive, shouldReset else { return }
+        StorageModePersistence.clearSignOutWipeIncludesGroups()
+        StorageModePersistence.clearSignOutWipeArm()
     }
 
     /// El cambio de `-uitest-group-push-change` en el primer grupo sembrado («Viaje a Cusco»), guardado y anunciado por
@@ -1084,8 +1101,8 @@ final class UITestHooks {
     /// del coordinador— todo es el camino de producción.
     ///
     /// **Ningún test debe CONFIRMAR con este hook solo.** Un cierre que termina bien arma un boot-wipe
-    /// REAL (`armSignOutWipe` no tiene guard de test) y su key sobrevive a `-uitest-reset`: el arranque
-    /// manual siguiente del simulador borraría el store. Para recorrer la fase de bloqueo, acompáñalo de
+    /// REAL (`armSignOutWipe` no tiene guard de test); `-uitest-reset` lo retira desde el 5-dic, pero el arranque
+    /// manual siguiente del simulador, sin reset, borraría el store. Para recorrer la fase de bloqueo, acompáñalo de
     /// `-uitest-groups-outbox-pending`.
     nonisolated static var showAppleIDChangedNotice: Bool { hasArg("-uitest-apple-id-changed") }
 
