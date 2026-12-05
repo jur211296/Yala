@@ -54,5 +54,6 @@ El protocolo con el servidor, el manifest, el esquema de iCloud ni la cadencia d
 - Medido después: lo que queda por encima de 50 ms (drain de Grupos, índice entero del drain, eco del pull) no se arregla
   aquí: va a «Encontrado» con encargo propuesto. El de Grupos está fuera de `toca:`; los otros dos tocan el drain y el
   apply, que no pide el encargo, y el primero estrenaría `persistentModelID` en un predicado sin medir.
-- El iPhone 14 estuvo ocupado toda la sesión por la del encargo 01: no se espera. Los puntos 1 y 4 en el teléfono quedan
-  con su guion en el ticket `qa`.
+- El iPhone 14 estuvo ocupado buena parte de la sesión por otras: no se esperó, se adelantó el gate. Cuando chocaron dos
+  sesiones en el teléfono, Jürgen eligió el orden («Primero la Max, luego yo»). Los puntos 1 y 4 se midieron después en
+  el teléfono; el resultado está en el ticket de `done`.
