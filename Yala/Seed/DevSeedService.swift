@@ -491,6 +491,13 @@ final class DevSeedService {
             }
         }
 
+        // Step 10-quater: «Cuenta Principal» no cierra hoy en negativo en los perfiles que salen en capturas. El generador
+        // gasta más de lo que entra en esa cuenta y cerraba en −36 mil (`realista`) y −54 mil (`ficha`) el 4-dic-2026: la
+        // nota de salud decía «Cuenta Principal en negativo» en las capturas de la web. Lo fija `SemillaDeCapturasTests`.
+        if profile == .realista || profile == .ficha {
+            Self.liftMainAccountBalance(now: endDate, in: context)
+        }
+
         // Step 10-ter: el plan de flujo de caja del perfil de medida (sin plan, Flujo de caja no proyecta nada).
         if profile == .rendimiento {
             do { try context.save() } catch {
@@ -752,6 +759,38 @@ final class DevSeedService {
         } catch {
             print("DevSeedService: Error fetching subcategories: \(error)")
             return [:]
+        }
+    }
+
+    /// Lo que le falta a un saldo para cerrar en `floor`, redondeado a la centena de arriba; 0 si ya llega.
+    nonisolated static func balanceLift(currentBalance: Double, floor: Double = 1_500) -> Double {
+        guard currentBalance < floor else { return 0 }
+        return ((floor - currentBalance) / 100).rounded(.up) * 100
+    }
+
+    /// Sube el saldo inicial de «Cuenta Principal» lo justo para que su saldo de hoy no sea negativo. Va en el saldo
+    /// inicial (la fecha más vieja), así que la curva del Saldo se desplaza entera y no salta ningún día. La cuenta está
+    /// en la divisa principal, así que el importe y el convertido son el mismo.
+    @MainActor
+    static func liftMainAccountBalance(now: Date, in context: ModelContext) {
+        do {
+            let accounts = try context.fetch(FetchDescriptor<Account>())
+            guard let main = accounts.first(where: { $0.name == L10n.DevSeed.accountMain }) else { return }
+            let transactions = main.transactions ?? []
+            guard let initial = transactions.first(where: {
+                $0.balanceAdjustmentType == InitialBalanceService.typeInitialBalance
+            }) else { return }
+            // El saldo de HOY con la regla del Panel: corte por día (`TodayCutoff`) y solo filas de una cuenta que suma.
+            let cutoff = LiveBalanceCalculator.TodayCutoff(asOf: now)
+            let balance = transactions
+                .filter { cutoff.counts($0.date) && LiveBalanceCalculator.entersBalance($0) }
+                .reduce(0) { $0 + $1.amount }
+            let lift = balanceLift(currentBalance: balance)
+            guard lift > 0 else { return }
+            initial.amount += lift
+            initial.amountInPreferredCurrency = initial.amount
+        } catch {
+            print("DevSeedService: Error lifting the main account balance: \(error)")
         }
     }
 

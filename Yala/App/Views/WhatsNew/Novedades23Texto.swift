@@ -13,8 +13,9 @@ extension L10n {
     enum Novedades23 {
         static let tabla = "Novedades23"
 
-        /// Las tarjetas, en el orden en que salen. La primera anuncia el iPhone Duo (decisión 118 de Jürgen, 17-nov-2026).
-        static let claves = ["duo", "cards", "groups", "records", "health", "planning", "ant", "hide"]
+        /// Las tarjetas, en el orden en que salen: cinco, sin la del iPhone Duo (decisión de Jürgen del 4-dic-2026, que
+        /// sustituye a la 118). La quinta, «Y mucho más», junta la nota de salud, los gastos hormiga y el ojo del Panel.
+        static let claves = ["cards", "groups", "planning", "records", "more"]
 
         static func string(_ key: String, resolution: LocaleResolution = LanguageManager.resolved) -> String {
             let sentinel = "__YALA_MISSING__"

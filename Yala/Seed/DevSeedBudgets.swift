@@ -24,8 +24,9 @@ struct DevSeedBudgets {
             (L10n.DevSeed.budgetFriendsOutings, 1200, L10n.Category.entertainment),
             (L10n.DevSeed.budgetPersonalCare, 800, L10n.Category.personal),
             (L10n.DevSeed.budgetHomeEssentials, 3200, L10n.Category.housing),
-            // Con `-uitest-seed-marketing` (`publicMaterial`) sin el nombre de una mascota real: es material público.
-            (publicMaterial ? DevSeedGroups.FichaCasa.textos(for: AppLocale.current).budgetPet : L10n.DevSeed.budgetPet,
+            // Nunca el nombre de una mascota real: `realista` también sale en capturas (las de la web, 4-dic-2026), así
+            // que lleva el nombre de la categoría de la app. Con `-uitest-seed-marketing` (`publicMaterial`), el de la ficha.
+            (publicMaterial ? DevSeedGroups.FichaCasa.textos(for: AppLocale.current).budgetPet : L10n.Category.pets,
              500, L10n.Category.pets),
         ]
 

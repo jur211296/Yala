@@ -1,10 +1,11 @@
 ---
 id: 2026-11-20-web-promete-beneficios-pro-que-la-app-no-tiene
-status: backlog
+status: done
 priority: medium
 area: "web, pro"
 created: 2026-11-20
-updated: 2026-11-20
+updated: 2026-12-04
+card: tablero-pulido-de-la-web-y-las-capturas-textos-s-uxj1
 source: "encargo 2026-11-20-oferta-pro-final-primeros-pasos-mas-beneficios-maquetas"
 ---
 
@@ -29,3 +30,15 @@ la App Store (territorio de Lola) dice lo mismo.
 
 Decidir con Jürgen si se quitan o si alguno es una promesa real de producto. Un cambio en `Web/` que deba verse ya es
 un hotfix sobre `1.0` (`docs/FLUJO-RAMAS-Y-HOTFIX.md`).
+
+## Resolución (2026-12-04, lote «pulido de la web y las capturas»)
+
+Medido sobre el build de la web de `2.3.1` tras el rediseño (58 páginas, español, inglés y las páginas legales de los
+otros ocho idiomas): **ninguna de estas promesas se pintaba ya**. `pricingPro4`, `pricingPro5` y `pricingPro6` no los
+usaba ninguna página; el párrafo de Pro de la portada y los textos de la ayuda que sí se veían los reescribió el rediseño
+con las puertas reales. Las mismas promesas vivían además en otras tres claves muertas: `supportTopic4Text` y `faq7A`
+(«reportes avanzados») y `v3ProDesc` («reportes avanzados · funciones nuevas antes que nadie»).
+
+Las seis claves se borraron de `Web/src/i18n/translations.ts` en los diez idiomas (ninguna se usa fuera de ese archivo;
+comprobado con `grep` por clave en todo `Web/` y con el build: ya no aparecen ni en el chunk del worker). No queda
+ninguna promesa Pro sin respaldo visible en la web. La ficha de la App Store (de Lola) no se revisó.

@@ -90,7 +90,7 @@ const es: HomeCopy = {
     videoAlt: 'Video de la app: se abre la Bandeja de Entrada con los gastos que llegaron solos y se guardan de un toque.',
   },
   inbox: {
-    h2: 'Todo llega a un solo lugar. Tú confirmas.',
+    h2: 'Todo llega a un solo lugar. Tú le das a Guardar.',
     lede: 'La Bandeja junta lo que Yala apuntó por ti. Lo revisas, corriges lo que haga falta y lo guardas. Antes de eso, nada entra a tus cuentas.',
     originsLabel: 'Seis caminos, una Bandeja',
     origins: [
@@ -102,11 +102,11 @@ const es: HomeCopy = {
         title: 'Wong', meta: 'Hoy', amount: 'S/ 86.40', sources: ['Aviso del banco'],
         note: 'Otro atajo le pasa a Yala la notificación de tu banco cuando llega. El texto del aviso no sale de tu iPhone: solo se guarda el gasto en tu Bandeja.',
         guide: '/guias/aviso-del-banco/' },
-      { name: 'Correo del banco', how: 'Reenvías el aviso a tu dirección de Yala.', plan: 'Gratis, con cuenta en la nube',
+      { name: 'Correo del banco', how: 'Reenvías el aviso a tu dirección de Yala.', plan: 'Gratis, con cuenta de Yala',
         title: 'Starbucks', meta: 'Hoy', amount: 'S/ 27.30', sources: ['Apple Pay', 'Correo'],
         note: 'Yala te da una dirección solo tuya. Si esa compra ya había llegado por Apple Pay, la ves una sola vez.',
         guide: '/guias/correo-del-banco/' },
-      { name: 'Tu IA', how: 'Claude, ChatGPT o Grok dejan el borrador.', plan: 'Gratis, con cuenta en la nube',
+      { name: 'Tu IA', how: 'Claude, ChatGPT o Grok dejan el borrador.', plan: 'Gratis, con cuenta de Yala',
         title: 'Almuerzo equipo', meta: 'Hoy', amount: 'S/ 42.50', sources: ['Claude'],
         note: 'Se lo dices a tu asistente y el borrador aparece en tu Bandeja con su etiqueta.',
         guide: '/guias/conecta-tu-ia/' },
@@ -210,7 +210,7 @@ const es: HomeCopy = {
       chat: [
         { u: 'Anota 42.50 del almuerzo con el equipo', a: 'Listo. Dejé el borrador en tu Bandeja de Yala: S/ 42.50, «Almuerzo equipo». Guárdalo en la app.' },
       ],
-      note: 'Lee tus datos y deja borradores en tu Bandeja. No cambia ni borra nada. Necesita tu cuenta en la nube y la desconectas cuando quieras.',
+      note: 'Lee tus datos y deja borradores en tu Bandeja. No cambia ni borra nada. Necesita tu cuenta de Yala y la desconectas cuando quieras.',
       alt: 'La pestaña «De tu IA» de la Bandeja, con borradores que dejaron Claude y ChatGPT.',
       caption: 'Así llegan a la app: cada borrador dice qué asistente lo dejó.',
     },
@@ -229,11 +229,11 @@ const es: HomeCopy = {
       text: 'Viven en tu iPhone y se sincronizan por tu iCloud. No creas una cuenta de Yala y nosotros no podemos leerlos.',
     },
     cloud: {
-      title: 'En tu cuenta en la nube',
+      title: 'En tu cuenta de Yala',
       text: 'Entras con Apple o con Google y se guardan en los servidores de Yala, para usarlos desde cualquier dispositivo. El correo del banco y Tu IA funcionan con ella.',
     },
     switch: 'Puedes pasar de uno a otro cuando quieras.',
-    alt: 'Pantalla de Yala donde eliges entre tu iCloud privado y tu cuenta en la nube.',
+    alt: 'Pantalla de Yala donde eliges entre tu iCloud privado y tu cuenta de Yala.',
     notTitle: 'Lo que no hacemos',
     nots: [
       'Conectarnos a tu banco. Nunca te pedimos tus claves.',
@@ -274,9 +274,9 @@ const es: HomeCopy = {
     items: [
       { q: '¿Yala entra a mi banco o a mi correo?', a: 'No. Yala no se conecta a tu banco ni te pide claves. De tu correo solo ve los avisos que tú reenvías a la dirección que te da la app.' },
       { q: '¿Compartir gastos cuesta?', a: 'No. Compartido es gratis completo: con una persona, con una boleta o con un grupo. Leer boletas con foto tiene un tope diario, más alto en Pro.' },
-      { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes y le pides que anote o que te diga cómo vas. En Yala es gratis y pide tu cuenta en la nube.' },
+      { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes y le pides que anote o que te diga cómo vas. Es gratis y pide tu cuenta de Yala.' },
       { q: '¿Y mis pagos por Yape, Plin o tarjeta?', a: 'Con Apple Pay llegan solos a tu Bandeja cuando activas el atajo. Si tu banco te avisa de cada pago, reenvías ese correo a Yala. Lo demás lo anotas en dos toques, o con Pro compartes la captura del comprobante.' },
-      { q: '¿Qué pasa si cambio de teléfono?', a: 'Con tu iCloud privado, configura el nuevo iPhone con la misma cuenta de iCloud y todo estará ahí. Con tu cuenta en la nube, inicia sesión con la misma cuenta de Apple o Google y tus datos vuelven.' },
+      { q: '¿Qué pasa si cambio de teléfono?', a: 'Con tu iCloud privado, configura el nuevo iPhone con la misma cuenta de iCloud y todo estará ahí. Con tu cuenta de Yala, inicia sesión con la misma cuenta de Apple o Google y tus datos vuelven.' },
       { q: '¿Y si dejo de pagar Pro?', a: 'No pierdes nada: tus datos se quedan y solo se apagan las funciones Pro.' },
     ],
     more: 'Más respuestas en Ayuda',
@@ -285,7 +285,7 @@ const es: HomeCopy = {
     tag: 'Próximamente',
     h2: 'Tu Panel, en la pantalla grande.',
     text: 'Vas a poder mirar tu mes y anotar desde la computadora. Lo que anotes ahí llegará a tu Bandeja.',
-    note: 'Funcionará con tu cuenta en la nube.',
+    note: 'Funcionará con tu cuenta de Yala.',
   },
   footer: {
     product: 'Producto', share: 'Compartir', help: 'Ayuda', legal: 'Legal',
@@ -312,7 +312,7 @@ const en: HomeCopy = {
     videoAlt: 'Video of the app: the Inbox opens with expenses that arrived on their own and they are saved in one tap.',
   },
   inbox: {
-    h2: 'Everything lands in one place. You confirm.',
+    h2: 'Everything lands in one place. You tap Save.',
     lede: 'The Inbox gathers what Yala noted for you. You review it, fix what needs fixing and save it. Until then, nothing touches your accounts.',
     originsLabel: 'Six ways in, one Inbox',
     origins: [
@@ -324,11 +324,11 @@ const en: HomeCopy = {
         title: 'Wong', meta: 'Today', amount: 'S/ 86.40', sources: ['Bank notice'],
         note: 'Another shortcut hands Yala your bank notification when it arrives. The alert text never leaves your iPhone: only the expense is saved to your Inbox.',
         guide: '/en/features/inbox/' },
-      { name: 'Bank email', how: 'You forward the alert to your Yala address.', plan: 'Free, with a cloud account',
+      { name: 'Bank email', how: 'You forward the alert to your Yala address.', plan: 'Free, with a Yala account',
         title: 'Starbucks', meta: 'Today', amount: 'S/ 27.30', sources: ['Apple Pay', 'Email'],
         note: 'Yala gives you an address of your own. If that purchase already came in through Apple Pay, you see it once.',
         guide: '/en/features/bank-email/' },
-      { name: 'Your AI', how: 'Claude, ChatGPT or Grok leave the draft.', plan: 'Free, with a cloud account',
+      { name: 'Your AI', how: 'Claude, ChatGPT or Grok leave the draft.', plan: 'Free, with a Yala account',
         title: 'Team lunch', meta: 'Today', amount: 'S/ 42.50', sources: ['Claude'],
         note: 'You tell your assistant and the draft shows up in your Inbox with its label.',
         guide: '/en/features/your-ai/' },
@@ -432,7 +432,7 @@ const en: HomeCopy = {
       chat: [
         { u: 'Log 42.50 for lunch with the team', a: 'Done. I left the draft in your Yala Inbox: S/ 42.50, “Team lunch”. Save it in the app.' },
       ],
-      note: 'It reads your data and leaves drafts in your Inbox. It never changes or deletes anything. It needs your cloud account and you can disconnect it anytime.',
+      note: 'It reads your data and leaves drafts in your Inbox. It never changes or deletes anything. It needs your Yala account and you can disconnect it anytime.',
       alt: 'The “From your AI” tab of the Inbox, with drafts left by Claude and ChatGPT.',
       caption: 'This is how they arrive in the app: each draft says which assistant left it.',
     },
@@ -451,11 +451,11 @@ const en: HomeCopy = {
       text: 'It lives on your iPhone and syncs through your iCloud. You create no Yala account and we cannot read it.',
     },
     cloud: {
-      title: 'In your cloud account',
+      title: 'In your Yala account',
       text: 'You sign in with Apple or Google and it is stored on Yala’s servers, so you can use it from any device. Bank email and Your AI run on it.',
     },
     switch: 'You can move from one to the other whenever you want.',
-    alt: 'Yala screen where you choose between your private iCloud and your cloud account.',
+    alt: 'Yala screen where you choose between your private iCloud and your Yala account.',
     notTitle: 'What we do not do',
     nots: [
       'Connect to your bank. We never ask for your credentials.',
@@ -496,9 +496,9 @@ const en: HomeCopy = {
     items: [
       { q: 'Does Yala get into my bank or my email?', a: 'No. Yala never connects to your bank or asks for credentials. From your email it only sees the alerts you forward to the address the app gives you.' },
       { q: 'Does sharing expenses cost anything?', a: 'No. Shared is entirely free: with one person, with a bill or with a group. Reading bills from a photo has a daily cap, higher on Pro.' },
-      { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings and ask it to log or to tell you how you are doing. In Yala it is free and needs your cloud account.' },
+      { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings and ask it to log or to tell you how you are doing. It is free and needs your Yala account.' },
       { q: 'What about card and wallet payments?', a: 'With Apple Pay they reach your Inbox on their own once the shortcut is on. If your bank emails you about each payment, you forward that email to Yala. Anything else takes two taps, or with Pro you share a screenshot of the receipt.' },
-      { q: 'What happens if I switch phones?', a: 'With your private iCloud, set up the new iPhone with the same iCloud account and everything will be there. With your cloud account, sign in with the same Apple or Google account and your data comes back.' },
+      { q: 'What happens if I switch phones?', a: 'With your private iCloud, set up the new iPhone with the same iCloud account and everything will be there. With your Yala account, sign in with the same Apple or Google account and your data comes back.' },
       { q: 'What if I stop paying for Pro?', a: 'You lose nothing: your data stays and only the Pro features turn off.' },
     ],
     more: 'More answers in Help',
@@ -507,7 +507,7 @@ const en: HomeCopy = {
     tag: 'Coming soon',
     h2: 'Your dashboard, on the big screen.',
     text: 'You will be able to review your month and log from your computer. What you log there will land in your Inbox.',
-    note: 'It will work with your cloud account.',
+    note: 'It will work with your Yala account.',
   },
   footer: {
     product: 'Product', share: 'Sharing', help: 'Help', legal: 'Legal',
