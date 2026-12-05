@@ -1,6 +1,6 @@
 ---
 name: medir-release-en-el-iphone-con-semilla
-description: Cómo medir con Instruments en el iPhone 14 una build optimizada con la semilla de diez años sin tocar los datos reales de Yala Dev, y qué falla por el camino (xctrace, simbolización, capturas)
+description: Cómo medir con Instruments en el iPhone 14 una build optimizada con semilla sin tocar los datos reales de Yala Dev, y qué falla por el camino (xctrace, devicectl y sus argumentos, la barra, capturas)
 metadata:
   type: reference
   indice: medir-y-entregar
@@ -28,5 +28,14 @@ Medido el 2026-11-11 (lote de Estadísticas con diez años, Mini, iPhone 14 por 
 - **Optimizar las pruebas por línea de comandos tampoco vale** (28-nov, lote 9): `xcodebuild … SWIFT_OPTIMIZATION_LEVEL=-O
   build-for-testing` llega a los paquetes SPM y el compilador revienta en `IssueReporting` (`SwiftTesting.swift`, IRGen).
   Con el iPhone ocupado, se midió en el simulador en Debug y se calibró con las cifras del aparato del lote anterior.
+
+- **Argumentos de lanzamiento con `devicectl`: van detrás de `--`** (5-dic-2026): `devicectl device process launch
+  --console --terminate-existing --device <udid> com.jurgenschmidt.yala.dev -- -uitest -uitest-seed-volumen`. Sin el
+  `--`, `devicectl` se come `-uitest` como opción suya y sale con exit 64 («Missing value for '-t'»). `--console` deja
+  los `print` de las sondas en el log, con el pid de la app viva. Para montar una página que la barra no trae (en el
+  iPhone solo se montan las pestañas de la barra): `-tabBarConfiguration '"{\"activeTabs\":[\"panel\",\"planning\",\"records\"]}"'`.
+- **El Yala Dev del iPhone 14 está en iCloud, no en la nube** (medido el 5-dic-2026): el ciclo de 60 s de la nube no
+  corre ahí. Para medir algo del ciclo, la cuenta en la nube solo está en el TestFlight (sin sondas); medirlo con sondas
+  pide pasar ese Yala Dev a la nube de staging antes.
 
 Relacionado: [[conducir-el-iphone-real-con-device-mcp]], [[medir-un-cuelgue-de-tipos-con-sample]].
