@@ -162,11 +162,41 @@ Mismos mecanismos en `1.0` (`appliesPendingRemoteChanges` y el observador de `da
 «?» con vidrio interactivo, el ciclo de la nube). No es una regresión de 2.3.1: crece con el volumen y con el uso de la
 cuenta en la nube. La medición A/B en el teléfono con la build publicada no se hizo esta noche (encargo 1).
 
+## Encargo 1 · cerrar la cascada (hecho el 5-dic-2026)
+
+- **Las páginas que faltaban ya no recalculan ocultas.** Grupos, el detalle de grupo y el detalle de persona de
+  Compartido callan su observador de datos con otra pestaña delante: su aparición carga siempre. Presupuestos y Pagos
+  planificados, que al aparecer solo calculan, apuntan lo que llega y recargan al volver a la vista
+  (`Logic/Rendimiento231/RecargaApuntadaAlVolver`). La Bandeja no lo necesita: es una hoja del Panel y solo existe
+  mientras se ve.
+- **El aviso de cambio remoto ya no cuenta los guardados de la contabilidad de la nube** (`YalaSyncMeta*`,
+  `Logic/Rendimiento231/AvisoCambioRemoto`), y el pull de Grupos marca pendiente solo si la página cambió algo.
+- **Medido en el iPhone 14** (Yala Dev, Release-Dev con `DEBUG`, `-uitest -uitest-seed-volumen`, 3.100 registros, con
+  Planificación en la barra): borrar un registro de Restaurantes en Registros y volver a Planificación.
+
+  | | Recargas de Presupuestos | Cuándo | «Comidas fuera» al volver |
+  |---|---|---|---|
+  | Antes | 3 | 2 con la página oculta, 1 al volver | 528,50 → 486,00 ✓ |
+  | Después | 1 | al volver | 486,00 → 446,00 ✓ |
+
+- **El guion del encargo** (Bandeja → Más → Flujo de caja → Registros → Panel → Registros, «Todo el tiempo», Panel,
+  Compartido, Panel; Animation Hitches, 90 s): antes 87 cuelgues potenciales (8 de 250 ms o más, peor 1.054 ms), después
+  84 (6 de 250 ms o más, peor 828 ms). Con la barra de siempre Planificación no está montada, así que la diferencia es
+  pequeña a propósito. **Los seis que quedan son de la página que se abre**, perfilados uno a uno: entrar en Flujo de caja
+  (`CashFlowProjectionCalculator`, 828 ms), la primera entrada en Registros (`DetailContainerViewModel.loadData`, 751 ms) y
+  «Todo el tiempo» en Registros (`DailySpendingCalculator.dayTotals`, `RecordsMonthSectionsLogic.months`; 394 y 447 ms).
+  Ninguno de una página oculta. La meta de 250 ms la cierran el encargo 3 (Registros) y una mejora de la entrada a Flujo
+  de caja, que no tiene encargo todavía.
+- **Lo que no se pudo medir:** de qué almacén vienen los avisos con la nube activa. El Yala Dev del iPhone 14 está en
+  iCloud, no en la nube (en 2 min de arranque e importación: 134 avisos del personal, 3 de Grupos, 2 de la
+  contabilidad), y la cuenta real solo está en el TestFlight, sin sondas. El filtro se aplicó igual: la contabilidad no
+  guarda nada que la app enseñe, así que callar sus avisos es correcto sea o no la mayoría.
+
 ## Encargos de las siguientes sesiones (por impacto)
 
 | # | Encargo | `toca:` |
 |---|---|---|
-| 1 | [Cerrar la cascada de recálculos al navegar](encargos/01-cascada-de-recalculos-al-navegar.md) | aviso de cambios remotos, Grupos, Planificación, Bandeja |
+| 1 | [Cerrar la cascada de recálculos al navegar](encargos/01-cascada-de-recalculos-al-navegar.md) — **hecho el 5-dic** (arriba) | aviso de cambios remotos, Grupos, Planificación, Bandeja |
 | 2 | [El ciclo de la nube sin bloquear el hilo principal](encargos/02-ciclo-de-la-nube-sin-bloquear.md) | `Yala/Services/CloudSync/` |
 | 3 | [Registros: entrar y cambiar de período sin congelarse](encargos/03-registros-entrar-y-filtrar.md) | `Yala/App/Views/Records/`, `RecordsTabView`, `StatsHeroView` |
 | 4 | [Desplazar a 60 cps: vidrio y geometría por cuadro](encargos/04-desplazar-a-60-cps.md) | componentes de vidrio y de pliegue |
