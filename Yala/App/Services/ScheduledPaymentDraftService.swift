@@ -654,8 +654,13 @@ struct ScheduledPaymentDraftService {
             }
 
         case .weekly:
-            // For weekly, advance by interval weeks
-            if let nextDate = calendar.date(byAdding: .weekOfYear, value: interval, to: payment.nextDueDate) {
+            // Con varios días elegidos (lunes y jueves), al siguiente día elegido: sumando semanas enteras solo vencía el
+            // primero (lote nocturno A de 2.3.1). Con uno solo, semanas enteras, como siempre.
+            if let nextDay = ScheduledPaymentDateCalculator.nextMultiWeekdayDate(
+                after: payment.nextDueDate, selectedWeekdays: payment.selectedWeekdays, interval: interval,
+                calendar: calendar) {
+                payment.nextDueDate = nextDay
+            } else if let nextDate = calendar.date(byAdding: .weekOfYear, value: interval, to: payment.nextDueDate) {
                 payment.nextDueDate = nextDate
             }
 
@@ -793,8 +798,30 @@ struct ScheduledPaymentDraftService {
                 payment.isDateSkipped(day) || hasLinkedTransaction(for: payment, on: day, context: context)
             }
         )
-        payment.lastPaidDate = max(payment.lastPaidDate ?? paidDate, paidDate)
-        if advances { advanceToNextDueDate(payment: payment) }
+        let previousPaidDate = payment.lastPaidDate
+        let resolvedOccurrence = payment.nextDueDate
+        payment.lastPaidDate = max(previousPaidDate ?? paidDate, paidDate)
+        if advances {
+            advanceToNextDueDate(payment: payment)
+            if let lastPaid = payment.lastPaidDate {
+                payment.lastPaidDate = paidDateBelowNextDue(
+                    lastPaid, previous: previousPaidDate, resolved: resolvedOccurrence, nextDue: payment.nextDueDate)
+            }
+        }
+    }
+
+    /// La fecha de pago tras avanzar no puede quedar en la nueva próxima fecha ni después: el arranque siguiente
+    /// (`processDuePayments`, «ya pagado ese día o después») la saltaría sin dejar pendiente. Pasa con un pago de varios
+    /// días: el lunes aprobado con la fecha del viernes avanza al jueves y el jueves se perdía (revisor con checklist,
+    /// lote nocturno A). Entonces queda la ocurrencia resuelta, como hace asociar cuando no avanza; nunca por debajo de la
+    /// fecha de pago anterior.
+    nonisolated static func paidDateBelowNextDue(
+        _ lastPaid: Date, previous: Date?, resolved: Date, nextDue: Date, calendar: Calendar = .current
+    ) -> Date {
+        let nextDueDay = calendar.startOfDay(for: nextDue)
+        guard calendar.startOfDay(for: lastPaid) >= nextDueDay else { return lastPaid }
+        let floor = max(previous ?? resolved, resolved)
+        return calendar.startOfDay(for: floor) < nextDueDay ? floor : lastPaid
     }
 
     /// Cierra el ciclo tras crear el SplitExpense desde un draft `.groupScheduledExpense`

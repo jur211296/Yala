@@ -121,7 +121,8 @@ struct UXAudit22Lote5LogicTests {
         #expect(!code.contains("showFloatingActions || showProFabTour"))
         // Y23-05: en la llegada tranquila tampoco salen (el mazo es la única acción). Desde la variante B (2-dic-2026)
         // esa es la única condición: el flotante ya no espera a que se pierda de vista una fila de botones.
-        #expect(code.contains("if !isQuietArrival {"))
+        // Lote nocturno A de 2.3.1: y bajo el esqueleto con forma de datos.
+        #expect(code.contains("if !isQuietArrival && !hidesFABForDataSkeleton {"))
         #expect(!code.contains("showFloatingActions"))
     }
 

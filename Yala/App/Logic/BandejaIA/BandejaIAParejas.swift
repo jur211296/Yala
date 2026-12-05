@@ -7,8 +7,8 @@
 //
 //  Las parejas viven SOLO en este teléfono, como «No es ese pago» (`InboxPlannedDistinct`): un campo sincronizado
 //  pediría otra migración, y una pareja solo vale mientras el cargo espera en la Bandeja. Cada borrador se reconoce por su
-//  origen y su instante de llegada (`InboxSameExpenseDistinct.draftKey`). Las retira el borrado de datos
-//  (`DataWipeService.removeRowDerivedKeys`).
+//  origen, su instante de llegada, la fecha del cobro y su importe (`InboxSameExpenseDistinct.draftKey(of:)`). Las
+//  retira el borrado de datos (`DataWipeService.removeRowDerivedKeys`).
 //
 
 import Foundation
@@ -19,17 +19,17 @@ enum BandejaIAParejas {
     /// Las más recientes que se guardan: un cargo viejo ya no está en la Bandeja.
     nonisolated static let limit = 300
 
-    /// La clave del cargo: origen e instante de llegada (`InboxSameExpenseDistinct.draftKey`) más la fecha del cobro y su
+    /// La clave del cargo: origen e instante de llegada (`InboxSameExpenseDistinct.arrivalKey`) más la fecha del cobro y su
     /// importe. Los dos primeros solos no bastan: dos cobros de Apple Pay de la misma tanda pueden nacer en el mismo
     /// milisegundo, y la pareja del segundo pisaba a la del primero (medido en XCUITest el 2026-12-02).
+    /// Desde el lote nocturno A es la misma clave que usan «Son distintos» y «No es ese pago»
+    /// (`InboxSameExpenseDistinct.draftKey(of:)`); el formato guardado no cambia.
     static func clave(of draft: InboxDraft) -> String {
-        clave(draftKey: InboxSameExpenseDistinct.draftKey(of: draft), fecha: draft.effectiveDate, importe: draft.amount)
+        InboxSameExpenseDistinct.draftKey(of: draft)
     }
 
     nonisolated static func clave(draftKey: String, fecha: Date, importe: Double?) -> String {
-        let ms = Int64((fecha.timeIntervalSinceReferenceDate * 1000).rounded())
-        let centimos = importe.map { Int64(($0 * 100).rounded()) }.map(String.init) ?? "-"
-        return "\(draftKey)#\(ms)#\(centimos)"
+        InboxSameExpenseDistinct.draftKey(arrivalKey: draftKey, date: fecha, amount: importe)
     }
 
     nonisolated static func entrada(draftKey: String, paymentID: UUID) -> String {

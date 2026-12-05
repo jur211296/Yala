@@ -110,6 +110,13 @@ struct PanelView: View {
         showsSetupDeck && SetupChecklistManager.shared.isQuietArrival
     }
 
+    /// Con el esqueleto «con forma de datos» (tenía datos la última vez) no hay «+» ni salida a lo que falta: mientras
+    /// carga, el Panel aún no sabe si hay cuenta, y ofrecer «Crea tu primera cuenta» a quien ya tenía datos es falso
+    /// (lote nocturno A de 2.3.1). El esqueleto de primera vez sí la conserva.
+    private var hidesFABForDataSkeleton: Bool {
+        skeletonShowsDataShape && (!viewModel.isReady || PanelSkeletonMemory.holdsForUITest)
+    }
+
     /// Lo que el Panel deja ver con Primeros pasos a medias (Panel progresivo, acuerdo de Jürgen del 19-nov-2026).
     private var panelGate: PrimerosPasosPanelGate {
         SetupChecklistManager.shared.panelGate()
@@ -259,7 +266,7 @@ struct PanelView: View {
         case .tryVoiceInput:
             FeatureGateService.shared.enableSetupTrial(for: .voiceInput)
             sheets.isVoiceSetupTrial = true
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 sheets.showVoiceRecording = true
             } else {
                 sheets.pendingAIInput = .voice
@@ -269,7 +276,7 @@ struct PanelView: View {
             FeatureGateService.shared.enableSetupTrial(for: .imageInput)
             sheets.isImageSetupTrial = true
             sheets.setupTrialExampleImages = loadExampleImages()
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 sheets.showImageSelection = true
             } else {
                 sheets.pendingAIInput = .image
@@ -960,7 +967,7 @@ struct PanelView: View {
             // El «+» flota siempre (variante B del análisis «flotante vs botones del hero», Jürgen 2-dic-2026):
             // sin la fila bajo el saldo, el Panel gana alto y el scroll deja de cambiar estado al cruzar un umbral. Solo
             // se esconden en la llegada callada de Primeros pasos, donde el mazo es la única acción.
-            if !isQuietArrival {
+            if !isQuietArrival && !hidesFABForDataSkeleton {
                 FABStackView(
                     canUseVoiceInput: viewModel.canUseVoiceInput,
                     isVoiceLocked: isVoiceLocked,

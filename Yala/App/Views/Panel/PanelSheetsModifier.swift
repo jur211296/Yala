@@ -240,7 +240,7 @@ struct PanelSheetsModifier: ViewModifier {
                 // Sin aceptar (Cancelar o la política de privacidad), el fallo de un soltar no espera a la próxima vez
                 // que se abra el registro por imagen: ahí ya no explicaría nada. Y la práctica de «Primeros pasos» que
                 // esperaba a este aviso se apaga: su hoja no se va a abrir (`endSetupTrialsThatNeverOpened`).
-                if !showing, !UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+                if !showing, !AIConsentRevision.hasCurrentProcessingConsent() {
                     navigation.pendingImageEntryFailure = nil
                     for feature in sheets.endSetupTrialsThatNeverOpened() {
                         FeatureGateService.shared.disableSetupTrial(for: feature)
@@ -276,7 +276,7 @@ struct PanelSheetsModifier: ViewModifier {
     /// Tras comprar Pro desde «Función Pro» (UX 2.2 · L17-9): el mismo camino que tocar Voz o Foto siendo Pro, con su
     /// consentimiento de datos si aún no se dio.
     private func openAIEntryAfterUnlock(_ input: PendingAIInput) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             sheets.pendingAIInput = input
             sheets.showAIConsentAlert = true
             return

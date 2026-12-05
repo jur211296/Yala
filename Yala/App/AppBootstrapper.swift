@@ -2866,7 +2866,7 @@ final class AppBootstrapper {
                 RouterEntryGate.shared.submit(.presentUpgradeSheet(.voice))
                 return
             }
-            if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+            if AIConsentRevision.hasCurrentProcessingConsent() {
                 RouterEntryGate.shared.submit(.presentVoiceEntry)
             } else {
                 RouterEntryGate.shared.submit(.requestAIConsent(.voice))
@@ -2876,7 +2876,7 @@ final class AppBootstrapper {
                 RouterEntryGate.shared.submit(.presentUpgradeSheet(.image))
                 return
             }
-            if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+            if AIConsentRevision.hasCurrentProcessingConsent() {
                 RouterEntryGate.shared.submit(.presentImageEntry)
             } else {
                 RouterEntryGate.shared.submit(.requestAIConsent(.image))
@@ -3868,7 +3868,7 @@ final class AppBootstrapper {
     func presentDroppedReceiptFailure(_ failure: ImageEntryFailure) {
         SceneRegistry.shared.routingNavigation?.pendingImageEntryFailure = failure
         RouterEntryGate.shared.submit(.navigate(.panel))
-        if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+        if AIConsentRevision.hasCurrentProcessingConsent() {
             RouterEntryGate.shared.submit(.presentImageEntry)
         } else {
             RouterEntryGate.shared.submit(.requestAIConsent(.image))
@@ -3909,7 +3909,7 @@ final class AppBootstrapper {
         // consentimiento abre la misma hoja después y la lee de ahí.
         SceneRegistry.shared.routingNavigation?.pendingSharedImageURL = url
         RouterEntryGate.shared.submit(.navigate(.panel))
-        if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+        if AIConsentRevision.hasCurrentProcessingConsent() {
             RouterEntryGate.shared.submit(.presentSharedImage(url))
         } else {
             RouterEntryGate.shared.submit(.requestAIConsent(.image))

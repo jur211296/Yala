@@ -900,7 +900,7 @@ private struct RecordsStandaloneObservers: ViewModifier {
 extension RecordsStandaloneSheets {
     /// El mismo camino que tocar Voz o Foto siendo Pro, con su consentimiento de datos si aún no se dio.
     fileprivate func openAIEntryAfterUnlock(_ input: PendingAIInput) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             pendingAIInput = input
             showAIConsentAlert = true
             return

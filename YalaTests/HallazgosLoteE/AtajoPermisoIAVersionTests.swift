@@ -76,4 +76,45 @@ struct AtajoPermisoIAVersionTests {
                 "El atajo vuelve a leer el «aceptado» suelto, sin la versión del texto.")
         #expect(source.contains("consentAccepted: route == .onDevice || aiConsentAccepted"))
     }
+
+    // MARK: - Lote nocturno A de 2.3.1: todo `Yala/`
+
+    /// Los únicos sitios que pueden leer el «aceptado» suelto, sin la versión del texto, y cuántas veces. **Esta lista solo
+    /// baja**: una entrada que mande datos a la IA pasa por `hasCurrentAIDataConsent` /
+    /// `AIConsentRevision.hasCurrentProcessingConsent`, nunca por aquí.
+    static let soloEnsenanOGuardan: [String: (veces: Int, motivo: String)] = [
+        "Yala/App/Services/AppPreferences.swift": (12, "La preferencia misma: la guarda, la recarga, la apaga sin voz ni foto y define la comprobación con versión."),
+        "Yala/App/Theme/ViewModifiers.swift": (3, "El aviso «Yala lo apunta por ti»: escribe la aceptación junto con la versión vigente."),
+        "Yala/App/Views/Settings/AIPrivacySettingsView.swift": (6, "El interruptor de Ajustes: enseña si se aceptó alguna vez y lo retira."),
+        "Yala/App/AppBootstrapper.swift": (1, "La semilla de XCUITest `-uitest-ai-consent`: escribe aceptado y versión."),
+        "Yala/App/Views/Image/CuentaSolaAlLeer/CuentaSolaReglasHoja.swift": (1, "Decide si vuelve a preguntar a quien aceptó una versión vieja: lee aceptado, versión y última pregunta."),
+        "Yala/Utils/DataWipeService.swift": (1, "El borrado de datos retira la clave.")
+    ]
+
+    @Test func ningunaEntradaDeLaIALeeElPermisoSinSuVersion() throws {
+        let repo = URL(fileURLWithPath: "\(#filePath)")
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let raiz = repo.appending(path: "Yala")
+        let enumerator = try #require(FileManager.default.enumerator(at: raiz, includingPropertiesForKeys: nil))
+        var lecturas: [String: Int] = [:]
+        for case let url as URL in enumerator where url.pathExtension == "swift" {
+            let codigo = LoteERepo.codeOnly(try String(contentsOf: url, encoding: .utf8))
+            let veces = codigo.components(separatedBy: "aiDataConsentAccepted").count - 1
+            guard veces > 0 else { continue }
+            let relativo = String(url.path.dropFirst(repo.path.count + 1))
+            lecturas[relativo] = veces
+        }
+        #expect(lecturas.count >= 3, "El escaneo no encontró nada: ¿cambió la ruta de `Yala/`?")
+        for (fichero, veces) in lecturas.sorted(by: { $0.key < $1.key }) {
+            guard let permitido = Self.soloEnsenanOGuardan[fichero] else {
+                Issue.record("\(fichero) lee `aiDataConsentAccepted` sin la versión del texto (\(veces) vez/veces). Si manda datos a la IA, usa `hasCurrentAIDataConsent`; si solo enseña, añádelo a la lista con su motivo.")
+                continue
+            }
+            #expect(veces <= permitido.veces, "\(fichero) suma lecturas del permiso sin versión: \(veces) > \(permitido.veces).")
+            #expect(veces >= permitido.veces, "\(fichero) bajó a \(veces): baja también su excepción.")
+        }
+        for fichero in Self.soloEnsenanOGuardan.keys where lecturas[fichero] == nil {
+            Issue.record("\(fichero) ya no lee el permiso suelto: quítalo de la lista.")
+        }
+    }
 }

@@ -94,7 +94,7 @@ struct RecordTutorialView: View {
         // Lo aceptado se lee de `UserDefaults`, como el Panel: `AppPreferences` se refresca una vuelta después del aviso
         // y, leído de ahí, una aceptación recién hecha parecía un «Ahora no» (review del lote).
         .onChange(of: showsAIConsent) { _, showing in
-            guard !showing, !UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) else { return }
+            guard !showing, !AIConsentRevision.hasCurrentProcessingConsent() else { return }
             let method: Method = pendingAIInput == .voice ? .voice : .photo
             FeatureGateService.shared.disableSetupTrial(for: method == .voice ? .voiceInput : .imageInput)
             session.skip(method)
@@ -318,7 +318,7 @@ struct RecordTutorialView: View {
             showsManual = true
         case .voice:
             FeatureGateService.shared.enableSetupTrial(for: .voiceInput)
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 showsVoice = true
             } else {
                 pendingAIInput = .voice
@@ -326,7 +326,7 @@ struct RecordTutorialView: View {
             }
         case .photo:
             FeatureGateService.shared.enableSetupTrial(for: .imageInput)
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 showsPhoto = true
             } else {
                 pendingAIInput = .image
