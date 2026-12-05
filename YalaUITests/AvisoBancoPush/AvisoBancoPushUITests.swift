@@ -50,6 +50,11 @@ final class AvisoBancoPushUITests: XCTestCase {
         XCTAssertFalse(save.exists, "Tras guardar, la oferta sigue ahí.")
     }
 
+    /// El toque fingido con el enlace «inbox» trae, además del aviso del banco, el pago de Apple Pay que la notificación
+    /// anuncia («Wong»), y ése llega por la cola del App Group (`InboundCaptureDrain`), la misma que deja sin nada a la
+    /// Bandeja si quedó armado el borrado de un cierre de sesión. Hasta el 5-dic esta prueba solo miraba la marca del
+    /// aviso, que se crea por otro camino: con el borrado armado pasaba igual (medido en el lote nocturno B y aquí, con
+    /// `-cloudSync.signOutWipeArmed YES`). Ahora exige también las dos filas: la del aviso, con la marca, y la de Apple Pay.
     func test_laFila_ensenaSugeridoPorYalaIA() {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: [
@@ -58,8 +63,15 @@ final class AvisoBancoPushUITests: XCTestCase {
             "-uitest-notification-tap-link", "inbox",
         ])
         XCTAssertTrue(app.buttons["inbox_close"].waitForExistence(timeout: 40), "No se abrió la Bandeja.")
+        let bankRow = app.descendants(matching: .any)["inbox_draft_row_TAMBO SAN ISIDRO"]
+        XCTAssertTrue(bankRow.waitForExistence(timeout: 10), "La Bandeja no enseña la fila del aviso del banco.")
         let mark = app.descendants(matching: .any)["inbox_draft_ai_suggested"]
         XCTAssertTrue(mark.waitForExistence(timeout: 10), "La fila del aviso no enseña «Sugerido por Yala IA».")
+        let queued = app.descendants(matching: .any)["inbox_draft_row_Wong"]
+        XCTAssertTrue(queued.waitForExistence(timeout: 10), """
+            El pago de Apple Pay que anuncia la notificación no llegó a la Bandeja: la cola del App Group no se drenó \
+            (¿quedó armado el borrado de un cierre de sesión en el simulador?).
+            """)
     }
 
     func test_alTerminarElPaso4_explicaYPideElPermiso() {

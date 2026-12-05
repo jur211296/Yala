@@ -83,7 +83,7 @@ final class CursorDelMontoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: "budgets")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let create = app.buttons["budgets_create_fab"]
+        let create = app.buttons["budgets_create_button"]
         XCTAssertTrue(create.waitForExistence(timeout: 15), "No apareció «Nuevo presupuesto».")
         create.tap()
         let next = app.buttons["asistente_next"]

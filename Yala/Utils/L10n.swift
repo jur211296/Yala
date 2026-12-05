@@ -9271,7 +9271,6 @@ enum L10n {
         static var budgetFriendsOutings: String { ls("devseed.budgetFriendsOutings", comment: "") }
         static var budgetPersonalCare: String { ls("devseed.budgetPersonalCare", comment: "") }
         static var budgetHomeEssentials: String { ls("devseed.budgetHomeEssentials", comment: "") }
-        static var budgetPet: String { ls("devseed.budgetPet", comment: "") }
         // Scheduled Payments
         static var spGym: String { ls("devseed.spGym", comment: "") }
         static var spRent: String { ls("devseed.spRent", comment: "") }

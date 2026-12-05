@@ -148,7 +148,7 @@ final class AccountCardPickersUITests: XCTestCase {
         XCTAssertTrue(planningTab.waitForExistence(timeout: 10))
         planningTab.tap()
         // «Nuevo presupuesto» abre el asistente por pasos (encargo del 17-nov): este caso prueba el formulario.
-        app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_fab"])
+        app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_button"])
 
         let nameField = app.textFields["budget_name_field"]
         XCTAssertTrue(nameField.waitForExistence(timeout: 5))
