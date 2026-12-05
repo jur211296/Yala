@@ -491,7 +491,9 @@ struct GroupsContainerView: View {
             }
             .onChange(of: scenePhase) { _, newPhase in handleScenePhase(newPhase) }
             .onChange(of: sessionState.dataVersion) {
-                // Sync remoto: debounced para coalescer ráfagas de cambios de CloudKit.
+                // Sync remoto: debounced para coalescer ráfagas de cambios de CloudKit. Tirones 2.3.1: con otra pestaña
+                // delante no recarga; su `onAppear` carga siempre al volver (`setContext` → `loadData`).
+                guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown) == .calcularAhora else { return }
                 viewModel.reloadAndRecalculate()
             }
             // Deep link: open a specific group detail once the group list is available.
