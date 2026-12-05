@@ -57,6 +57,22 @@ OK de producción de Jürgen, 21-nov 08:39). No es un pendiente: es la marcha at
 - **Comprobar:** `curl -s https://yala-gateway-staging.misty-surf-6866.workers.dev/config | jq .ai.bandejaIA` → `true`;
   en producción → `false`. Y en `yala_ai_usage`, filas `inbox.enrich` con ~700 tokens de entrada y ~70 de salida.
 
+**Pendiente (2026-12-05, rama 2.3.1): el código de Gmail con direcciones de muchas cifras y el reintento de D1 en el
+attest, el conector y Comercios en común** (lote nocturno C). Sin migración de D1, sin variables nuevas y sin cambio de
+contrato con la app. Desplegar desde `2.3.1` sube también lo de la capa de IA liviana (arriba), que va apagada en
+producción.
+- **El código de Gmail no se pierde por la dirección** (`src/mail/gmail.ts`): antes de buscar el código se quitan las
+  direcciones de correo, así que las cifras de `auto+<código>@yalainbox.com` ya no cuentan como segundo número ni se
+  cuelan tras un rótulo.
+- **Reintento ante D1 saturada** (`src/db.ts`, `src/connector/store.ts`, `src/comercios-comun/routes.ts`): las
+  sentencias del attest (`/v1/attest/register` y `/assert`, el webhook de App Store, el borrado de cuenta), del conector
+  y de la edad del teléfono de Comercios en común se repiten hasta 3 veces (≈300 ms en el peor caso) antes de fallar.
+- **Orden:** `cd gateway && npm run deploy:staging` → comprobar → `cd gateway && npm run deploy:production`.
+- **Comprobar:** en local, `npm test -- d1-overloaded mail.gmail` en verde. En staging, confirmar una dirección de reenvío
+  nueva de Gmail con Yala Dev: la guía enseña el código. En los logs (`npx wrangler tail [--env production]`) una
+  saturación aparece como `[d1-reintento] db-…`, `connector-…` o `comercios-device-age` en vez de un 503 directo.
+- **Marcha atrás:** volver a desplegar el commit anterior; nada que deshacer en D1.
+
 **Ya desplegado, comprobado el 2026-12-04** (salen de la lista de pendientes). Los dos entornos corren el código de 2.3
 del 1-dic (`acc384c18`, medido byte a byte el 2026-12-03, arriba), y ese commit trae los cinco cambios que estaban aquí
 apuntados como pendientes. Lo que no es código se midió aparte:

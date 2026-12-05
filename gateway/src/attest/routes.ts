@@ -9,7 +9,7 @@ import { issueSessionToken, type Tier } from "./session";
 import { verifyStoreKitJWS } from "../storekit/verifyStoreKitJWS";
 import {
   type AttestKeyRow,
-  getAccountEntitlement,
+  getAccountEntitlementConReintento,
   getAttestKey,
   insertAttestKey,
   isAccountProActive,
@@ -84,7 +84,7 @@ async function accountTier(env: Env, userJWT: string | null): Promise<Tier | nul
     console.log("[attest] userJWT inválido — tier solo por device");
     return null;
   }
-  const row = await getAccountEntitlement(env, user.sub);
+  const row = await getAccountEntitlementConReintento(env, user.sub);
   return isAccountProActive(row) ? "pro" : null;
 }
 
