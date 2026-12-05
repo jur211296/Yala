@@ -5,8 +5,8 @@
 > asistente de IA del usuario) o se anotan a mano en dos toques; el usuario los revisa y los guarda.
 > Compartido, para llevar gastos con una persona, dividir una boleta o armar un grupo, es gratis.
 > Presupuestos con alertas, pagos planificados, widgets, más de 50 divisas, importación y exportación
-> en CSV/Excel. Los datos viven en el iPhone y el iCloud privado del usuario, o en su cuenta en la nube
-> de Yala si la elige; Yala no se conecta a bancos ni pide credenciales bancarias. Hecha en Lima, Perú.
+> en CSV/Excel. Los datos viven en el iPhone y el iCloud privado del usuario, o en su cuenta de
+> Yala si la elige; Yala no se conecta a bancos ni pide credenciales bancarias. Hecha en Lima, Perú.
 > En la App Store desde marzo de 2026.
 
 ## Qué es y qué no es
@@ -32,9 +32,9 @@
 - **Apple Pay:** con un atajo que se activa una vez, cada pago deja un borrador.
 - **Aviso del banco:** otro atajo lee la notificación del banco en el teléfono.
 - **Correo del banco:** Yala da una dirección propia; el usuario reenvía ahí los avisos de consumo de su
-  banco. Gratis, con la cuenta en la nube.
+  banco. Gratis, con la cuenta de Yala.
 - **Tu IA:** Claude, ChatGPT o Grok, conectados por el usuario, dejan borradores. Leen y dejan borradores;
-  no cambian ni borran nada. Gratis, con la cuenta en la nube.
+  no cambian ni borran nada. Gratis, con la cuenta de Yala.
 - **Captura o foto** y **voz** (Pro, con 5 de prueba).
 - Nada entra a las cuentas hasta que el usuario lo guarda.
 
@@ -58,9 +58,9 @@
 ## Privacidad
 
 - El usuario elige dónde viven sus datos: en el iPhone y su iCloud privado, sin cuenta de Yala, o en su
-  cuenta en la nube de Yala, con inicio de sesión de Apple o Google y servidores en Estados Unidos. No hay
+  cuenta de Yala, con inicio de sesión de Apple o Google y servidores en Estados Unidos. No hay
   contraseña de Yala. Puede pasar de un modo al otro.
-- Sale información del teléfono con la cuenta en la nube y con Compartido, cuando el usuario activa Yala
+- Sale información del teléfono con la cuenta de Yala y con Compartido, cuando el usuario activa Yala
   IA, la voz o la foto (se le avisa antes), si reenvía avisos al correo del banco o conecta su IA, para
   consultar tipos de cambio y en una analítica mínima sin datos financieros.
 - Yala no vende datos, no pone publicidad y no rastrea entre apps y webs de otras empresas.
