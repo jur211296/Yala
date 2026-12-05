@@ -63,7 +63,8 @@ struct FluidezVarianteBTests {
     @Test("El Panel saca el «+» salvo en la llegada tranquila")
     func panelSoloCallaEnLaLlegadaTranquila() throws {
         let code = FluidezFuente.codeOnly(try FluidezFuente.repoFile("Yala/App/Views/Panel/PanelView.swift"))
-        #expect(code.contains("if !isQuietArrival { FABStackView("))
+        // Lote nocturno A de 2.3.1: tampoco bajo el esqueleto con forma de datos (no ofrece «Crea tu primera cuenta»).
+        #expect(code.contains("if !isQuietArrival && !hidesFABForDataSkeleton { FABStackView("))
     }
 
     @Test("Registros y Estadísticas callan el «+» solo en selección, duplicados o con el registro tapando la lista")

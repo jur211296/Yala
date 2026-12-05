@@ -281,7 +281,7 @@ struct DividirBoletaDictationSheet: View {
 
     /// El permiso de datos de IA es el de foto y voz: sin él, se pide antes de abrir el micrófono.
     private func requestListening() async {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             pendingAIInput = .voice
             showAIConsentAlert = true
             return

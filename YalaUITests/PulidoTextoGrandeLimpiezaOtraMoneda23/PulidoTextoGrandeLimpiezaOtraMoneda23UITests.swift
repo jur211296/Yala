@@ -201,7 +201,8 @@ final class PulidoTextoGrandeLimpiezaOtraMoneda23UITests: XCTestCase {
         pause(1)
 
         // El asistente de «Nuevo presupuesto» y, desde él, el formulario con su selector de tipo.
-        let create = app.buttons["budgets_create_fab"]
+        // El «+» flotante de Presupuestos se retiró con el «+» único (L01): el botón vigente es el de la página.
+        let create = app.buttons["budgets_create_button"]
         XCTAssertTrue(create.waitForExistence(timeout: 10), "Sin «Nuevo presupuesto».")
         create.tap()
         let useForm = app.buttons["asistente_use_form"]

@@ -402,7 +402,7 @@ struct GroupPhotoCaptureView: View {
 
     /// El consentimiento de datos de IA es el mismo de foto y voz: sin él, se pide antes de la primera llamada.
     private func requestRead(_ image: UIImage) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             awaitingConsent = image
             pendingAIInput = .image
             showAIConsentAlert = true

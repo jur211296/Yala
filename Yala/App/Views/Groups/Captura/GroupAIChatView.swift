@@ -402,7 +402,7 @@ struct GroupAIChatView: View {
     // MARK: - Acciones
 
     private func requestSend(_ text: String) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             awaitingConsentText = text
             pendingAIInput = .voice
             showAIConsentAlert = true
@@ -420,7 +420,7 @@ struct GroupAIChatView: View {
     }
 
     private func requestRecording() {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             awaitingConsentText = nil
             pendingAIInput = .voice
             showAIConsentAlert = true

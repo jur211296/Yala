@@ -119,7 +119,8 @@ final class InboxViewModel {
             if case .none = InboxJoinRecord.read(draft.joinRecordRaw) { isPlain = true } else { isPlain = false }
             entries.append(InboxSameExpensePairing.Entry(
                 consumption: consumption, isPlain: isPlain, createdAt: draft.createdAt,
-                key: InboxSameExpenseDistinct.draftKey(of: draft)))
+                key: InboxSameExpenseDistinct.draftKey(of: draft),
+                legacyKey: InboxSameExpenseDistinct.arrivalKey(of: draft)))
             drafts.append(draft)
         }
         let pairs = InboxSameExpensePairing.pairs(
@@ -159,8 +160,7 @@ final class InboxViewModel {
             let questions = BandejaPlanificadoMatchLogic.questions(
                 arrivals: arrivals, planned: all.map(\.planned),
                 excluded: { index, paymentID in
-                    answered.contains(InboxPlannedDistinct.pairKey(
-                        draftKey: InboxSameExpenseDistinct.draftKey(of: drafts[index]), paymentID: paymentID))
+                    InboxPlannedDistinct.isAnswered(drafts[index], paymentID: paymentID, in: answered)
                 },
                 aiPairs: aiPairs,
                 rates: InboxArrivalJoin.appRates(), calendar: calendar)
@@ -611,6 +611,9 @@ nonisolated enum InboxSameExpensePairing {
         let createdAt: Date
         /// `InboxSameExpenseDistinct.draftKey`.
         let key: String
+        /// `InboxSameExpenseDistinct.arrivalKey`: la clave con la que se guardaban las respuestas hasta el lote nocturno A
+        /// de 2.3.1. Solo se lee, para no volver a preguntar lo ya contestado.
+        var legacyKey: String? = nil
     }
 
     struct Pair: Equatable, Sendable {
@@ -630,7 +633,7 @@ nonisolated enum InboxSameExpensePairing {
                 let a = entries[first]
                 let b = entries[second]
                 guard a.isPlain || b.isPlain else { continue }
-                guard !distinct.contains(InboxSameExpenseDistinct.pairKey(a.key, b.key)) else { continue }
+                guard !InboxSameExpenseDistinct.isAnswered(a, b, in: distinct) else { continue }
                 // Se une el que no tiene nada unido; si ninguno lo tiene, el más reciente.
                 let arriving: Int
                 if a.isPlain && b.isPlain {
@@ -673,18 +676,48 @@ nonisolated enum InboxSameExpensePairing {
 /// (`InboxGroupDraftsHiddenHere`), y lo retira el borrado de datos (`DataWipeService.removeRowDerivedKeys`). Cada
 /// borrador se reconoce por su origen y su instante de llegada: el `syncID` puede llegar después, y «Separar» devuelve a
 /// cada fuente su instante de llegada.
+///
+/// **Desde el lote nocturno A de 2.3.1 la clave lleva además la fecha del cobro y su importe** (`draftKey(of:)`, la misma
+/// de `BandejaIAParejas.clave`): dos cobros de Apple Pay de la misma tanda pueden nacer en el mismo milisegundo, y un «Son
+/// distintos» o un «No es ese pago» de uno valía también para su gemelo. Las respuestas guardadas antes con la clave de
+/// llegada sola (`arrivalKey(of:)`) se siguen leyendo, para no volver a preguntar lo ya contestado; las nuevas se escriben
+/// solo con la clave completa. Editar el importe o la fecha de un pendiente cambia su clave: lo contestado sobre él se
+/// vuelve a preguntar, que es lo prudente si el cobro ya no es el mismo.
 @MainActor
 enum InboxSameExpenseDistinct {
     nonisolated static let key = "inbox.sameExpenseDistinctPairs"
     /// Las más recientes que se guardan: una pareja vieja ya no está en la Bandeja.
     nonisolated static let limit = 300
 
+    /// La clave de llegada: origen e instante de llegada al milisegundo. Sola no distingue a dos gemelos de la misma tanda.
     nonisolated static func draftKey(sourceTypeRaw: String, createdAt: Date) -> String {
         "\(sourceTypeRaw)@\(Int64((createdAt.timeIntervalSinceReferenceDate * 1000).rounded()))"
     }
 
-    static func draftKey(of draft: InboxDraft) -> String {
+    /// La clave con que se guardaban las respuestas hasta el lote nocturno A de 2.3.1. Solo se lee.
+    static func arrivalKey(of draft: InboxDraft) -> String {
         draftKey(sourceTypeRaw: draft.sourceTypeRaw, createdAt: draft.createdAt)
+    }
+
+    /// La clave del borrador: la de llegada más la fecha del cobro y su importe.
+    static func draftKey(of draft: InboxDraft) -> String {
+        draftKey(arrivalKey: arrivalKey(of: draft), date: draft.effectiveDate, amount: draft.amount)
+    }
+
+    nonisolated static func draftKey(arrivalKey: String, date: Date, amount: Double?) -> String {
+        let ms = Int64((date.timeIntervalSinceReferenceDate * 1000).rounded())
+        let cents = amount.map { Int64(($0 * 100).rounded()) }.map(String.init) ?? "-"
+        return "\(arrivalKey)#\(ms)#\(cents)"
+    }
+
+    /// Si la persona ya dijo que esas dos entradas no son el mismo gasto: con la clave completa o, para lo contestado antes
+    /// del lote nocturno A, con la de llegada.
+    nonisolated static func isAnswered(
+        _ a: InboxSameExpensePairing.Entry, _ b: InboxSameExpensePairing.Entry, in distinct: Set<String>
+    ) -> Bool {
+        if distinct.contains(pairKey(a.key, b.key)) { return true }
+        guard let legacyA = a.legacyKey, let legacyB = b.legacyKey else { return false }
+        return distinct.contains(pairKey(legacyA, legacyB))
     }
 
     nonisolated static func pairKey(_ a: String, _ b: String) -> String {
@@ -784,6 +817,13 @@ enum InboxPlannedDistinct {
 
     static func pairs(_ defaults: UserDefaults = .standard) -> Set<String> {
         Set(defaults.stringArray(forKey: key) ?? [])
+    }
+
+    /// Si ya se dijo que ese pendiente no es ese pago: con la clave completa o, para lo contestado antes del lote nocturno
+    /// A de 2.3.1, con la de llegada (`InboxSameExpenseDistinct`).
+    static func isAnswered(_ draft: InboxDraft, paymentID: UUID, in answered: Set<String>) -> Bool {
+        answered.contains(pairKey(draftKey: InboxSameExpenseDistinct.draftKey(of: draft), paymentID: paymentID))
+            || answered.contains(pairKey(draftKey: InboxSameExpenseDistinct.arrivalKey(of: draft), paymentID: paymentID))
     }
 
     static func markDistinct(_ drafts: [InboxDraft], paymentID: UUID, _ defaults: UserDefaults = .standard) {

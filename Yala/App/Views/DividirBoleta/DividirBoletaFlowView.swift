@@ -202,7 +202,7 @@ struct DividirBoletaFlowView: View {
 
     /// El permiso de datos de IA es el de foto y voz: sin él, se pide antes de la primera lectura.
     private func requestRead() {
-        guard appPreferences.aiDataConsentAccepted || model.readPhase == .read else {
+        guard appPreferences.hasCurrentAIDataConsent || model.readPhase == .read else {
             pendingAIInput = .image
             showAIConsentAlert = true
             return

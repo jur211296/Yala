@@ -105,7 +105,7 @@ struct FABStackView: View {
         case "fab_voice":
             if isVoiceLocked {
                 onUpgradeVoice()
-            } else if !appPreferences.aiDataConsentAccepted {
+            } else if !appPreferences.hasCurrentAIDataConsent {
                 pendingAIInput = .voice
                 showAIConsentAlert = true
             } else {
@@ -114,7 +114,7 @@ struct FABStackView: View {
         case "fab_image":
             if isImageLocked {
                 onUpgradeImage()
-            } else if !appPreferences.aiDataConsentAccepted {
+            } else if !appPreferences.hasCurrentAIDataConsent {
                 pendingAIInput = .image
                 showAIConsentAlert = true
             } else {

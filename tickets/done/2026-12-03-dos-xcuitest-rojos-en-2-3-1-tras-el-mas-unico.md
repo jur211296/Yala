@@ -1,6 +1,6 @@
 ---
 id: 2026-12-03-dos-xcuitest-rojos-en-2-3-1-tras-el-mas-unico
-status: backlog
+status: done
 priority: medium
 area: pruebas de interfaz, Panel, Presupuestos
 created: 2026-12-03
@@ -43,3 +43,25 @@ bash qa/scripts/sim-lock.sh -- xcodebuild -scheme "Yala Dev" -destination 'platf
 Falla siempre: 2 de 2 con el árbol del lote, y 1 de 1 en `origin/2.3.1` (17e5f0c375) con los ficheros de Nuevo registro
 del lote devueltos a la base. Centinela 0. Pasa por `app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_fab"])`,
 el mismo botón que no encuentra el primer caso de este ticket: el arreglo de uno probablemente arregla los dos.
+
+
+## Hecho (lote nocturno A, 5-dic)
+
+Las dos tienen la misma causa raíz: el «+» único del lote L01 (29d3607771). La primera era un bug de producto; la
+segunda, una prueba mal reescrita en ese mismo lote.
+
+- **Esqueleto del Panel (bug de producto, arreglado en la app).** Con el «+» flotando siempre, la salida «Crea tu
+  primera cuenta» se montaba también bajo el esqueleto «con forma de datos». En pantalla no se veía (el esqueleto deja
+  el contenido transparente), pero estaba en el árbol de accesibilidad: VoiceOver le ofrecía «Crea tu primera cuenta» a
+  quien ya tenía datos mientras el Panel cargaba. Ahora, con ese esqueleto, no hay «+» ni salida (como en 2.3). El
+  esqueleto de primera vez la conserva (`PanelView.hidesFABForDataSkeleton`).
+- **Presupuestos (la prueba).** L01 quitó el «+» flotante de Presupuestos y cambió varias pruebas de
+  `budgets_create_button` a `budgets_create_fab`, un identificador que ya no existe en la app. Esta prueba vuelve a
+  `budgets_create_button`, la píldora «Nuevo presupuesto» bajo el hero.
+- **El mismo patrón, fuera del `toca:`, sin tocar**: `AccountCardPickersUITests.swift:151`,
+  `CursorDelMontoUITests.swift:86` y el conductor de vídeos `TutorialVideoRecordingUITests.swift:464` y `:473` también
+  buscan `budgets_create_fab` y caerán igual. Arreglo: cambiar ese identificador por `budgets_create_button`.
+  `TopPrimaryActionUITests.swift:37` lo nombra a propósito (comprueba que el flotante NO vuelve).
+
+Verde los dos casos el 5-dic (Mini, iPhone 17 Pro con iOS 27.2), solos en el simulador con la cola. Evidencia del árbol
+de accesibilidad del esqueleto: `~/Claude/entregas/2026-12-05-lote-nocturno-a-bandeja-pagos-permiso-ia-panel/evidencia/`.
