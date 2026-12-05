@@ -4947,7 +4947,8 @@
 "settings.signOutPendingTitle" = "请再稍等片刻";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "我们还在保存一些更改。请稍等几秒后再试一次。";
+"settings.signOutPendingMessage" = "我们仍在保存你最近的更改，确保不会丢失任何内容。更改较多时可能需要几分钟。请稍后再试。";
+"settings.signOutPendingProgress" = "待上传的更改：%d 项";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "已退出群组登录。返回主屏幕，然后重新打开 Yala；你的个人数据仍保留在此设备上。";
@@ -10250,6 +10251,7 @@
 "iaGuided.debt.sentenceYouOwe" = "你欠 %2$@ %1$@";
 "iaGuided.debt.sentenceOwesYou" = "%1$@ 欠你 %2$@";
 "iaGuided.debt.replaces" = "该货币已有一笔之前的欠款（%@），这笔会替换它。";
+"iaGuided.debt.replacesChanged" = "在你确认时，这笔欠款要替换的内容发生了变化。请查看上方提示后再次确认。";
 "iaGuided.expense.description.question" = "是什么支出？";
 "iaGuided.expense.description.placeholder" = "晚餐、打车、超市…";
 "iaGuided.expense.amount.question" = "总共多少钱？";

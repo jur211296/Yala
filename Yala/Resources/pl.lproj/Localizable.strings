@@ -4947,7 +4947,8 @@
 "settings.signOutPendingTitle" = "Jeszcze chwila";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "Wciąż kończymy zapisywać kilka zmian. Poczekaj kilka sekund i spróbuj ponownie.";
+"settings.signOutPendingMessage" = "Wciąż zapisujemy Twoje ostatnie zmiany, żeby nic nie przepadło. Przy wielu zmianach może to potrwać kilka minut. Spróbuj ponownie za chwilę.";
+"settings.signOutPendingProgress" = "Zmiany do wysłania: %d";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "Wylogowaliśmy Cię z grup. Przejdź do ekranu początkowego i otwórz Yala ponownie; Twoje dane osobiste pozostają na tym urządzeniu.";
@@ -10250,6 +10251,7 @@
 "iaGuided.debt.sentenceYouOwe" = "Jesteś winien %2$@ %1$@";
 "iaGuided.debt.sentenceOwesYou" = "%1$@ jest ci winien %2$@";
 "iaGuided.debt.replaces" = "Był już wcześniejszy dług w tej walucie (%@): ten go zastąpi.";
+"iaGuided.debt.replacesChanged" = "Podczas potwierdzania zmieniło się to, co ten dług zastępuje. Sprawdź komunikat powyżej i potwierdź ponownie.";
 "iaGuided.expense.description.question" = "Co to było?";
 "iaGuided.expense.description.placeholder" = "Kolacja, taksówka, zakupy…";
 "iaGuided.expense.amount.question" = "Ile wyniosło w sumie?";

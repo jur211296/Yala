@@ -16,6 +16,16 @@ enum GroupFormDiscardLogic {
         guard let baseline else { return false }
         return current != baseline
     }
+
+    /// La foto de partida tras poner una cuenta que la hoja de cuentas acaba de crear (pulido 2.3.1). Crear la cuenta no es
+    /// un cambio del registro: si hasta entonces no había cambiado nada (`beforePick == baseline`), la foto nueva incluye la
+    /// cuenta y cerrar no pregunta. Si ya había algo cambiado, la foto se queda y cerrar sigue preguntando. Sin foto, nada.
+    static func baselineAfterCreatedAccount<Snapshot: Equatable>(
+        baseline: Snapshot?, beforePick: Snapshot, afterPick: Snapshot
+    ) -> Snapshot? {
+        guard let baseline else { return nil }
+        return beforePick == baseline ? afterPick : baseline
+    }
 }
 
 /// Lo que «Nuevo gasto» se lleva al cambiar de grupo (F3). Quién pagó y el reparto no viajan: son personas del grupo de

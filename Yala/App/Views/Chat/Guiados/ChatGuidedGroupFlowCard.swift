@@ -38,6 +38,9 @@ struct ChatGuidedGroupFlowCard: View {
     @State private var showsCategoryPicker = false
     @State private var pickedSubcategory: Subcategory?
     @State private var isCreating = false
+    /// Lo que el aviso «Reemplazará…» enseña ahora mismo (pulido 2.3.1). Se guarda para poder comparar al guardar: si
+    /// hay algo que reemplazar que no estaba aquí, no se guarda sin enseñarlo (`ChatGuidedReplaceGate`).
+    @State private var replaceShown: ChatGuidedReplaceLookup?
     @FocusState private var focused: Field?
     @FocusState private var amountFocused: Bool
 
@@ -107,7 +110,9 @@ struct ChatGuidedGroupFlowCard: View {
         .animation(reduceMotion ? nil : DS.Animation.appear, value: state.step)
         .task(id: state.id) { loadIfNeeded() }
         .onAppear(perform: syncFields)
+        .onAppear(perform: refreshReplaceShown)
         .onChange(of: state.step) { _, _ in syncFields() }
+        .onChange(of: answers) { _, _ in refreshReplaceShown() }
         // Lo elegido en la hoja contesta al cerrarla: preparar el selector con la moneda de ahora no es elegirla.
         .sheet(isPresented: $showsCurrencyPicker, onDismiss: applyPickedCurrency) {
             CurrencyPickerSheet(selectedCurrency: $currencyPick)
@@ -637,7 +642,7 @@ struct ChatGuidedGroupFlowCard: View {
             if state.kind == .groupOpeningBalance {
                 // «No se pudo mirar» no es «nada que reemplazar» (h-ade830b1a8): enseña el texto del formulario para ese
                 // error, y el guardado vuelve a mirar y no sigue si falla (`createOpeningBalance`).
-                switch ChatGuidedCreator.openingBalanceReplaceLookup(answers, context: modelContext) {
+                switch replaceShown ?? .nothing {
                 case .nothing:
                     EmptyView()
                 case .replaces(let replaced):
@@ -749,8 +754,33 @@ struct ChatGuidedGroupFlowCard: View {
                 isCreating = false
             }
         } else {
+            if state.kind == .groupOpeningBalance {
+                // Vuelve a mirar justo antes de guardar (pulido 2.3.1): nunca se reemplaza lo que el aviso no enseñó.
+                let current = ChatGuidedCreator.openingBalanceReplaceLookup(answers, context: modelContext)
+                switch ChatGuidedReplaceGate.decide(shown: ChatGuidedReplaceGate.shownIDs(replaceShown), current: current) {
+                case .save:
+                    break
+                case .confirmAgain:
+                    replaceShown = current
+                    errorText = G.debtReplacesChanged
+                    return
+                case .fail(let message):
+                    replaceShown = current
+                    errorText = message
+                    return
+                }
+            }
             errorText = viewModel.createGuided(messageID: messageID, data: data)
         }
+    }
+
+    /// Recalcula lo que enseña el aviso «Reemplazará…». Solo en la deuda de antes.
+    private func refreshReplaceShown() {
+        guard state.kind == .groupOpeningBalance else {
+            replaceShown = nil
+            return
+        }
+        replaceShown = ChatGuidedCreator.openingBalanceReplaceLookup(answers, context: modelContext)
     }
 
     /// Otro grupo cambia la moneda y las personas: lo que dependía de las de antes se vuelve a preguntar.

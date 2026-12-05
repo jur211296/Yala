@@ -262,13 +262,37 @@ enum PreviousPeriodHelper {
     /// - Parameter variation: The variation percentage (non-optional)
     /// - Returns: Formatted string with sign and 1 decimal max (e.g., "+12.5%", "-3.2%")
     static func formatVariationValue(_ variation: Double) -> String {
+        let formatter = variationFormatter()
+        // El signo se decide con el valor YA redondeado (pulido 2.3.1): 0,04 se pinta «0» y no
+        // puede llevar «+»; −0,04 tampoco puede salir «-0». El formateador redondea a la par
+        // (0,05 → «0»), así que se relee lo que de verdad pinta en vez de comparar con un umbral.
+        let formatted = formatter.string(from: NSNumber(value: variation)) ?? "0"
+        if displaysAsZero(variation, formatter: formatter, formatted: formatted) {
+            return "\(formatter.string(from: 0) ?? "0")%"
+        }
+        let sign = variation > 0 ? "+" : ""
+        return "\(sign)\(formatted)%"
+    }
+
+    /// `true` si la variación se pinta «0 %» a un decimal: ahí no hay subida ni bajada que enseñar
+    /// (sin «+», sin «-0», chip «sin cambio»). La misma frontera que el texto, para que el chip no
+    /// diga «=» con «+0,1 %» ni «Aumento 0 %».
+    static func displaysAsZero(_ variation: Double) -> Bool {
+        let formatter = variationFormatter()
+        let formatted = formatter.string(from: NSNumber(value: variation)) ?? "0"
+        return displaysAsZero(variation, formatter: formatter, formatted: formatted)
+    }
+
+    private static func displaysAsZero(_ variation: Double, formatter: NumberFormatter, formatted: String) -> Bool {
+        guard variation.isFinite else { return false }
+        return (formatter.number(from: formatted)?.doubleValue ?? variation) == 0
+    }
+
+    private static func variationFormatter() -> NumberFormatter {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
         formatter.maximumFractionDigits = 1
         formatter.minimumFractionDigits = 0
-
-        let sign = variation >= 0 ? "+" : ""
-        let formatted = formatter.string(from: NSNumber(value: variation)) ?? "0"
-        return "\(sign)\(formatted)%"
+        return formatter
     }
 }
