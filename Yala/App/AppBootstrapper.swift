@@ -1971,7 +1971,9 @@ final class AppBootstrapper {
             forName: .NSPersistentStoreRemoteChange,
             object: nil,
             queue: .main
-        ) { _ in
+        ) { aviso in
+            // Tirones 2.3.1: la contabilidad de la nube se guarda en cada ciclo sin cambiar nada que la app enseñe.
+            guard AvisoCambioRemoto.cuentaParaLaApp(aviso) else { return }
             MainActor.assumeIsolated {
                 let bootstrapper = AppBootstrapper.shared
 

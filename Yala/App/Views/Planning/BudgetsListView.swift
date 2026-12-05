@@ -16,6 +16,7 @@ struct BudgetsListView: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     // ViewModel
     @State private var viewModel = BudgetsViewModel()
@@ -27,6 +28,8 @@ struct BudgetsListView: View {
     /// Lo respondido en el asistente de «Nuevo presupuesto». Vive aquí, en quien presenta la hoja, y se tira al cerrarla:
     /// el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
     @State private var newBudgetWizard = AsistentePresupuestoEstado()
+    /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
+    @State private var recargaApuntada = false
 
     private var activeBudgetsCount: Int {
         viewModel.activeBudgetsCount
@@ -134,6 +137,7 @@ struct BudgetsListView: View {
         .appliesPendingRemoteChanges(sessionState)
         .onAppear {
             viewModel.setContext(modelContext)
+            cargarLoApuntado()
             viewModel.refreshBudgetData(
                 hideInactive: appPreferences.budgetsHideInactive,
                 defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
@@ -148,9 +152,10 @@ struct BudgetsListView: View {
         .onChange(of: scenePhase) { _, phase in
             viewModel.setBackground(phase != .active)
         }
-        .onChange(of: sessionState.dataVersion) { _, _ in
-            refreshData()
-        }
+        // Tirones 2.3.1: con Planificación oculta, los datos nuevos se apuntan y se recargan al volver a la vista.
+        .modifier(RecargaApuntadaAlVolver(
+            dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown,
+            recargaApuntada: $recargaApuntada, recargar: refreshData))
         // Peek first so we only drain intents this view handles —
         // ScheduledPaymentsView shares the .planning consumer.
         .routerConsumer(.planning) {
@@ -383,6 +388,13 @@ struct BudgetsListView: View {
             hideInactive: appPreferences.budgetsHideInactive,
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
+    }
+
+    /// La aparición recarga lo que se apuntó oculta, antes de calcular (`refreshBudgetData` solo calcula).
+    private func cargarLoApuntado() {
+        guard recargaApuntada else { return }
+        recargaApuntada = false
+        viewModel.loadData()
     }
 
     /// Recompute only (no re-fetch). Use when a filter or period changed

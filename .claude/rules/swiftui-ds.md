@@ -68,6 +68,15 @@ paths:
   true`, porque su `onAppear` puede llegar antes que el `isRootPageShown` nuevo. Reportes ya lo hacía (20-nov). ⇒ **una
   página de pestaña nueva que recalcule por observadores pasa por la misma puerta**, y lo que pida su aparición corre
   siempre. Pin: `YalaTests/Rendimiento231/`.
+  **Las demás páginas, desde el encargo 1 de tirones (5-dic):** Grupos, el detalle de grupo y el detalle de persona de
+  Compartido callan su `onChange(of: dataVersion)` ocultas, porque su `onAppear` carga SIEMPRE (`setContext` →
+  `loadData`). Presupuestos y Pagos planificados no recargan al aparecer (solo calculan): pasan por
+  `RecargaApuntadaAlVolver`, que apunta oculta y recarga al volver la página a la vista (un detalle empujado encima sigue
+  a su fila de la lista, y el `onAppear` de la lista no corre). ⇒ antes de callar un observador, mira si su aparición
+  recarga; si solo calcula, apunta. La Bandeja no lleva puerta: es una hoja del Panel y solo existe mientras se ve.
+  **Y el aviso de cambio remoto ya no cuenta los guardados de la contabilidad de la nube** (`YalaSyncMeta*`, cada ciclo
+  de 60 s): lo decide `AvisoCambioRemoto` en el observador de `AppBootstrapper`; el pull de Grupos marca pendiente solo
+  si la página cambió algo (`lastAppliedPageChangedData`).
 - **Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).** La página sigue
   montada (y desde el 5-dic, oculta no recalcula: arriba), así que el `onAppear` solo recarga si cambió `dataVersion`, si
   hubo CUALQUIER guardado de SwiftData en el proceso (`StoreSaveCounter`, `ModelContext.didSave` de cualquier contexto),

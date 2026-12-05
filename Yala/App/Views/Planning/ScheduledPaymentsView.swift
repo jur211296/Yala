@@ -13,6 +13,7 @@ struct ScheduledPaymentsView: View {
     @Environment(SceneNavigation.self) private var navigation
     @Environment(SessionState.self) private var sessionState
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     @Environment(AppPreferences.self) private var appPreferences
 
@@ -27,6 +28,8 @@ struct ScheduledPaymentsView: View {
     /// Lo respondido en el asistente de «Nuevo pago planificado». Vive aquí, en quien presenta la hoja, y se olvida al
     /// cerrarla: el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
     @State private var newPaymentWizard = AsistentePagoPlanificadoEstado()
+    /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
+    @State private var recargaApuntada = false
 
     var body: some View {
         ZStack {
@@ -104,6 +107,7 @@ struct ScheduledPaymentsView: View {
         .appliesPendingRemoteChanges(sessionState)
         .onAppear {
             viewModel.setContext(modelContext)
+            cargarLoApuntado()
             viewModel.calculatePaymentData(payments: viewModel.allPayments)
 
             // Auto-open editor from setup checklist — routed via AppRouter now.
@@ -120,9 +124,10 @@ struct ScheduledPaymentsView: View {
         .onChange(of: viewModel.selectedMonth) { _, _ in
             viewModel.recalculateData()
         }
-        .onChange(of: sessionState.dataVersion) { _, _ in
-            refreshData()
-        }
+        // Tirones 2.3.1: con Planificación oculta, los datos nuevos se apuntan y se recargan al volver a la vista.
+        .modifier(RecargaApuntadaAlVolver(
+            dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown,
+            recargaApuntada: $recargaApuntada, recargar: refreshData))
         .modifier(ScheduledPaymentAlertOpening(viewModel: viewModel))
         .navigationDestination(for: PersistentIdentifier.self) { paymentID in
             ScheduledPaymentDetailDestination(paymentID: paymentID, viewModel: viewModel)
@@ -172,6 +177,13 @@ struct ScheduledPaymentsView: View {
 
     private func refreshData() {
         viewModel.reloadAndRecalculate()
+    }
+
+    /// La aparición recarga lo que se apuntó oculta, antes de calcular (`calculatePaymentData` solo calcula).
+    private func cargarLoApuntado() {
+        guard recargaApuntada else { return }
+        recargaApuntada = false
+        viewModel.loadPayments()
     }
 
     /// «Listo. Primer pago: 1 de noviembre · Ver» (UX 2.2 · L10-5, opción B). Si el primer pago cae otro mes, la lista de
