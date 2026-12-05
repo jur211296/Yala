@@ -302,7 +302,9 @@ struct GroupDetailView: View {
                 close()
                 return
             }
-            // Sync remoto: debounced para coalescer ráfagas de cambios de CloudKit.
+            // Sync remoto: debounced para coalescer ráfagas de cambios de CloudKit. Tirones 2.3.1: con la pestaña de
+            // Grupos oculta no recarga (cerrar un grupo borrado, arriba, sí); su `onAppear` carga siempre al volver.
+            guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown) == .calcularAhora else { return }
             viewModel.reloadAndRecalculate()
         }
     }
