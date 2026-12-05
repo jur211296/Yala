@@ -83,7 +83,7 @@ export const guides: Guide[] = [
     description: 'Cómo hacer que los avisos de consumo de tu banco lleguen solos a tu Bandeja de Yala: tu dirección de Yala y un filtro en Gmail, Outlook o iCloud Mail. Paso a paso y en PDF.',
     lede: 'Se hace una sola vez y toma unos minutos. Después, cada aviso de tu banco llega a tu Bandeja como borrador.',
     length: 'Unos minutos, una sola vez',
-    plan: 'Gratis, con tu cuenta en la nube',
+    plan: 'Gratis, con tu cuenta de Yala',
     steps: [
       { title: 'Abre «Correo del banco»', text: 'En la app, ve a Ajustes y toca «Correo del banco».' },
       { title: 'Copia tu dirección de Yala', text: 'Es solo tuya. Toca «Copiar dirección»: queda guardada para pegarla en tu correo.' },
@@ -144,7 +144,7 @@ export const guides: Guide[] = [
     ],
     notes: [
       'El texto del aviso no sale de tu iPhone: solo se guarda el gasto en tu Bandeja.',
-      'Funciona también con tus datos en iCloud, sin cuenta en la nube.',
+      'Funciona también con tus datos en iCloud, sin cuenta de Yala.',
       'Las notificaciones de tu banco tienen que mostrar su contenido: en los Ajustes del iPhone, Notificaciones, la app de tu banco, «Mostrar vista previa: Siempre».',
       'Las claves, promociones y avisos de saldo no dejan nada en tu Bandeja.',
     ],
@@ -159,7 +159,7 @@ export const guides: Guide[] = [
     description: 'Cómo conectar a Yala el asistente que ya usas (Claude, ChatGPT o Grok) para preguntarle por tus gastos o pedirle que anote uno. Paso a paso y en PDF.',
     lede: 'Le preguntas por tus gastos o le dices «apunta 25 de almuerzo». Lo que apunte te espera en la Bandeja.',
     length: 'Unos minutos, una sola vez',
-    plan: 'Gratis, con tu cuenta en la nube',
+    plan: 'Gratis, con tu cuenta de Yala',
     steps: [
       { title: 'Abre «Tu IA» en Yala', text: 'Está en Ajustes. Si tus datos viven en tu iCloud, primero los pasas a tu cuenta en Ajustes, «Dónde viven tus datos»: tu IA no puede leerlos en iCloud.' },
       { title: 'Copia la dirección del conector', text: 'Toca «Copiar». Es la dirección que le vas a dar a tu asistente.' },

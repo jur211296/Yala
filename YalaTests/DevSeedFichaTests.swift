@@ -152,7 +152,7 @@ struct DevSeedFichaTests {
         context.insert(account)
         DevSeedBudgets.create(account: account, subcategoryLookup: [:], in: context, publicMaterial: false)
 
-        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name).contains(L10n.DevSeed.budgetPet))
+        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name).contains(L10n.Category.pets))
     }
 
     // MARK: - Vida personal

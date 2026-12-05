@@ -3,7 +3,8 @@
 //  YalaTests
 //
 //  Encargo del 22-nov-2026 (decisiones 118, 137 y 30 de Jürgen):
-//   • Novedades 2.3: ocho tarjetas, la primera el iPhone Duo, en los 16 idiomas.
+//   • Novedades 2.3: en los 16 idiomas. Desde el 4-dic-2026, cinco tarjetas sin el iPhone Duo (las fija
+//     `PulidoWebCapturas231/Novedades23CincoTarjetasTests`).
 //   • Panel progresivo: al entrar, solo los Primeros pasos; el saldo grande llega con la cuenta.
 //   • Nota de salud, lote 2: la cuarta parte «Lo que te queda», con su curva amable.
 //
@@ -34,12 +35,12 @@ struct Novedades23Tests {
         return try #require(plist as? [String: String], "\(locale)/\(table).strings no es un diccionario de textos")
     }
 
-    @Test("2.3 trae ocho tarjetas y la primera anuncia el iPhone Duo")
-    func version23_hasEightCards_duoFirst() throws {
+    @Test("2.3 trae cinco tarjetas, sin el iPhone Duo")
+    func version23_hasFiveCards_withoutDuo() throws {
         let features = try #require(WhatsNewConfig.features(for: "2.3.0"))
-        #expect(features.count == 8)
-        #expect(features.first?.icon == "rectangle.split.2x1.fill")
-        #expect(L10n.Novedades23.claves.first == "duo")
+        #expect(features.count == 5)
+        #expect(!features.map(\.icon).contains("rectangle.split.2x1.fill"))
+        #expect(!L10n.Novedades23.claves.contains("duo"))
         #expect(Set(features.map(\.icon)).count == features.count, "Dos tarjetas con el mismo icono")
     }
 
@@ -52,7 +53,7 @@ struct Novedades23Tests {
         }
     }
 
-    @Test("Los 16 idiomas tienen las 16 claves, y la del Duo nombra el iPhone Duo", arguments: locales)
+    @Test("Los 16 idiomas tienen las claves de cada tarjeta, y ninguna nombra el iPhone Duo", arguments: locales)
     func everyLocale_hasEveryKey(_ locale: String) throws {
         let strings = try Self.keys("Novedades23", locale)
         for clave in L10n.Novedades23.claves {
@@ -62,7 +63,7 @@ struct Novedades23Tests {
             #expect(!title.isEmpty && !desc.isEmpty)
         }
         #expect(strings.count == L10n.Novedades23.claves.count * 2, "\(locale): claves de más o de menos")
-        #expect(strings["novedades23.duo.title"]?.contains("iPhone Duo") == true, "\(locale): el Duo no se nombra")
+        #expect(!strings.values.contains { $0.contains("iPhone Duo") }, "\(locale): se sigue anunciando el Duo")
     }
 
     /// Lo que la app publicada no hace en producción no se anuncia: Yala web y sus navegadores, el conector de IA,

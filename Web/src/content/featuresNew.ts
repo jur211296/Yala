@@ -13,7 +13,7 @@ export const newFeatures: Feature[] = [
         nav: 'La Bandeja',
         title: 'La Bandeja: tus gastos llegan solos y tú los guardas | Yala',
         description: 'La Bandeja de Yala junta los gastos que llegaron por Apple Pay, por el aviso o el correo de tu banco, por una captura, por voz o por tu IA. Los revisas y los guardas de un toque.',
-        h1: 'Todo llega a un solo lugar. Tú confirmas',
+        h1: 'Todo llega a un solo lugar. Tú le das a Guardar',
         lede: 'La Bandeja junta lo que Yala apuntó por ti. Cada gasto llega como borrador, con su origen a la vista, y no entra a tus cuentas hasta que lo guardas.',
         steps: [
           'Abre la Bandeja desde el Panel. El número sobre su ícono dice cuántos borradores te esperan.',
@@ -36,7 +36,7 @@ export const newFeatures: Feature[] = [
         nav: 'The Inbox',
         title: 'The Inbox: your expenses arrive and you save them | Yala',
         description: 'The Yala Inbox gathers the expenses that came in through Apple Pay, your bank notification or email, a screenshot, your voice or your AI. You review them and save them in one tap.',
-        h1: 'Everything lands in one place. You confirm',
+        h1: 'Everything lands in one place. You tap Save',
         lede: 'The Inbox gathers what Yala noted for you. Each expense arrives as a draft, with its source in view, and never touches your accounts until you save it.',
         steps: [
           'Open the Inbox from the dashboard. The number on its icon tells you how many drafts are waiting.',
@@ -75,11 +75,11 @@ export const newFeatures: Feature[] = [
         ],
         details: [
           'Yala no entra a tu correo ni a tu banco: solo lee lo que llega a esa dirección.',
-          'Funciona con tu cuenta en la nube.',
+          'Funciona con tu cuenta de Yala.',
           'Si la misma compra ya había llegado por Apple Pay, la ves una sola vez.',
           'Lo apagas cuando quieras desde Ajustes.',
         ],
-        planNote: 'El correo del banco está en el plan Gratis. Pide tu cuenta en la nube.',
+        planNote: 'El correo del banco está en el plan Gratis. Pide tu cuenta de Yala.',
         faq: [
           { q: '¿Yala lee todo mi correo?', a: 'No. Solo recibe los mensajes que tu regla reenvía a tu dirección de Yala. El resto de tu correo no sale de tu buzón.' },
           { q: '¿Sirve con mi banco?', a: 'Sirve si tu banco te manda un correo por cada consumo. Si a un aviso le falta un dato, el borrador lo marca y tú lo completas.' },
@@ -98,11 +98,11 @@ export const newFeatures: Feature[] = [
         ],
         details: [
           'Yala never gets into your mail or your bank: it only reads what arrives at that address.',
-          'It runs on your cloud account.',
+          'It runs on your Yala account.',
           'If the same purchase already came in through Apple Pay, you see it once.',
           'You can turn it off anytime from Settings.',
         ],
-        planNote: 'Bank email is in the Free plan. It needs your cloud account.',
+        planNote: 'Bank email is in the Free plan. It needs your Yala account.',
         faq: [
           { q: 'Does Yala read all my email?', a: 'No. It only receives the messages your rule forwards to your Yala address. The rest of your mail never leaves your mailbox.' },
           { q: 'Does it work with my bank?', a: 'It works if your bank emails you about each purchase. If an alert is missing a detail, the draft flags it and you fill it in.' },
@@ -133,7 +133,7 @@ export const newFeatures: Feature[] = [
           'Cada borrador dice qué asistente lo dejó.',
           'Lo desconectas cuando quieras desde Ajustes.',
         ],
-        planNote: 'Tu IA está en el plan Gratis de Yala. Pide tu cuenta en la nube.',
+        planNote: 'Tu IA está en el plan Gratis de Yala. Pide tu cuenta de Yala.',
         faq: [
           { q: '¿En qué se diferencia de Yala IA?', a: 'Tu IA es el asistente que ya usas fuera de Yala, conectado a tus datos. Yala IA es el asistente dentro de la app y es parte de Yala Pro.' },
           { q: '¿Mi asistente puede borrar o cambiar mis registros?', a: 'No. Puede leer y dejar borradores en tu Bandeja. Guardar o descartar lo haces tú en la app.' },
@@ -157,7 +157,7 @@ export const newFeatures: Feature[] = [
           'Each draft says which assistant left it.',
           'You can disconnect it anytime from Settings.',
         ],
-        planNote: 'Your AI is in Yala’s Free plan. It needs your cloud account.',
+        planNote: 'Your AI is in Yala’s Free plan. It needs your Yala account.',
         faq: [
           { q: 'How is it different from Yala AI?', a: 'Your AI is the assistant you already use outside Yala, connected to your data. Yala AI is the assistant inside the app and is part of Yala Pro.' },
           { q: 'Can my assistant delete or change my records?', a: 'No. It can read and leave drafts in your Inbox. Saving or discarding is up to you, in the app.' },

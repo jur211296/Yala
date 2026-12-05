@@ -28,11 +28,15 @@ struct DevSeedDrafts {
         subcategoryLookup: [String: Subcategory],
         in context: ModelContext
     ) {
-        // Subcategoría determinista (primera por nombre): con cuenta + monto +
-        // subcategoría y `needsUserInput` vacío, el draft es `isReadyToApprove`.
-        guard let subcategory = subcategoryLookup.sorted(by: { $0.key < $1.key }).first?.value else {
+        // Con cuenta + monto + subcategoría y `needsUserInput` vacío, el draft es `isReadyToApprove`. Cada borrador lleva
+        // la subcategoría de su comercio (el almuerzo en Restaurantes, el taxi en Taxis y apps): la primera por nombre
+        // caía en «Accesorios y juguetes» y así salía en las capturas de la web. La primera por nombre queda solo de red,
+        // por si el catálogo no trae la del comercio.
+        guard let fallback = subcategoryLookup.sorted(by: { $0.key < $1.key }).first?.value else {
             return
         }
+        let subcategory = subcategoryLookup[L10n.Subcategory.restaurants] ?? fallback
+        let subcategoryB = subcategoryLookup[L10n.Subcategory.rideshare] ?? fallback
 
         // Los DOS borradores se fechaban en `Date.now`, y eso hacía el fixture CIEGO para
         // cualquier AC sobre la fecha: al convertir un borrador se veía «Hoy» en el formulario
@@ -55,9 +59,9 @@ struct DevSeedDrafts {
         // importe y cuenta) y caían los cuatro XCUITest que lo guardan (nocturna del 18-nov, 3 de 3). Con céntimos no
         // puede igualar nada que genere la semilla; el gemelo que un test SÍ quiere lo siembra
         // `-uitest-inbox-duplicate-draft`.
-        let defs: [(note: String, amount: Double, date: Date)] = [
-            (draftNoteA, -42.50, Date.now),
-            (draftNoteB, -18.40, pastDate),
+        let defs: [(note: String, amount: Double, date: Date, subcategory: Subcategory)] = [
+            (draftNoteA, -42.50, Date.now, subcategory),
+            (draftNoteB, -18.40, pastDate, subcategoryB),
         ]
 
         if UITestHooks.seedInboxEmpty { return }
@@ -68,7 +72,7 @@ struct DevSeedDrafts {
                 amount: def.amount,
                 date: def.date,
                 account: account,
-                subcategory: subcategory,
+                subcategory: def.subcategory,
                 sourceType: UITestHooks.seedInboxAIDrafts ? .aiConnector : .manual,
                 evidence: UITestHooks.seedInboxAIDrafts ? aiNames[index % aiNames.count] : nil,
                 needsUserInput: [],
@@ -126,13 +130,13 @@ struct DevSeedDrafts {
         }
 
         if UITestHooks.seedInboxPlannedMatch {
-            seedPlannedMatch(account: account, subcategory: subcategory, in: context)
+            seedPlannedMatch(account: account, subcategory: fallback, in: context)
         }
         if UITestHooks.seedBandejaIAApple {
-            seedBandejaIAApple(account: account, subcategory: subcategory, in: context)
+            seedBandejaIAApple(account: account, subcategory: fallback, in: context)
         }
         if UITestHooks.seedInboxApplePair {
-            seedApplePair(account: account, subcategory: subcategory, in: context)
+            seedApplePair(account: account, subcategory: fallback, in: context)
         }
     }
 

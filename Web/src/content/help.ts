@@ -70,14 +70,14 @@ const es: HelpCopy = {
         { q: '¿Yala entra a mi banco o a mi correo?', a: 'No. Yala no se conecta a tu banco ni te pide claves. De tu correo solo ve los avisos que tú reenvías a la dirección que te da la app.' },
         { q: '¿Entra algo a mis cuentas sin que yo lo vea?', a: 'No. Todo lo que llega queda como borrador en la Bandeja hasta que lo revisas y lo guardas.' },
         { q: '¿Cómo hago que un pago con Apple Pay llegue solo?', a: 'Activas un atajo una vez, con la guía que trae la app en Ajustes, Tutoriales. Desde ahí, cada pago deja su borrador en tu Bandeja.' },
-        { q: '¿Cómo reenvío los avisos de mi banco?', a: 'En Ajustes activas «Correo del banco» y Yala te da una dirección solo tuya. En tu correo creas una regla que reenvíe ahí los avisos de tu banco. Es gratis y funciona con tu cuenta en la nube.' },
+        { q: '¿Cómo reenvío los avisos de mi banco?', a: 'En Ajustes activas «Correo del banco» y Yala te da una dirección solo tuya. En tu correo creas una regla que reenvíe ahí los avisos de tu banco. Es gratis y funciona con tu cuenta de Yala.' },
         { q: '¿Qué pasa si la misma compra llega dos veces?', a: 'Si llega por Apple Pay y por el correo del banco, Yala la junta en un solo borrador. Si no era la misma, los separas.' },
       ],
     },
     {
       id: 'tu-ia', title: 'Tu IA', text: 'Claude, ChatGPT o Grok, y Yala IA',
       items: [
-        { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes y le pides que anote o que te diga cómo vas. En Yala es gratis y pide tu cuenta en la nube.' },
+        { q: '¿Puedo usar mi propia IA?', a: 'Sí. Conectas Claude, ChatGPT o Grok desde Ajustes y le pides que anote o que te diga cómo vas. Es gratis y pide tu cuenta de Yala.' },
         { q: '¿Qué puede hacer mi asistente con mis datos?', a: 'Leer tus cuentas, registros, presupuestos y pagos recurrentes para responderte, y dejar borradores en tu Bandeja. No cambia ni borra nada, ni ve lo que llevas en Compartido.' },
         { q: '¿Cómo la desconecto?', a: 'Desde Ajustes, cuando quieras. Al desconectarla deja de tener acceso.' },
         { q: '¿Qué es Yala IA?', a: 'Es el asistente dentro de la app, parte de Yala Pro. Conoce tus números y responde en lenguaje normal. Solo funciona si la activas, y antes te decimos qué comparte.' },
@@ -95,9 +95,9 @@ const es: HelpCopy = {
     {
       id: 'tus-datos', title: 'Tus datos', text: 'Dónde viven, exportar y eliminar',
       items: [
-        { q: '¿Dónde se guardan mis datos?', a: 'Tú eliges: en tu iPhone y tu iCloud privado, sin cuenta de Yala, o en tu cuenta en la nube de Yala, con inicio de sesión de Apple o Google. No hay contraseña de Yala.' },
-        { q: '¿Qué información sale de mi teléfono?', a: 'Sale información si eliges la cuenta en la nube o usas Compartido, si activas Yala IA, la voz o la foto (te avisamos antes), si reenvías avisos al correo del banco o conectas tu IA, para consultar tipos de cambio y en una analítica mínima sin tus datos financieros. El detalle está en la política de privacidad.' },
-        { q: '¿Qué pasa si cambio de teléfono?', a: 'Con tu iCloud privado, configura el nuevo iPhone con la misma cuenta de iCloud y todo estará ahí. Con tu cuenta en la nube, inicia sesión con la misma cuenta de Apple o Google y tus datos vuelven.' },
+        { q: '¿Dónde se guardan mis datos?', a: 'Tú eliges: en tu iPhone y tu iCloud privado, sin cuenta de Yala, o en tu cuenta de Yala, con inicio de sesión de Apple o Google. No hay contraseña de Yala.' },
+        { q: '¿Qué información sale de mi teléfono?', a: 'Sale información si eliges tu cuenta de Yala o usas Compartido, si activas Yala IA, la voz o la foto (te avisamos antes), si reenvías avisos al correo del banco o conectas tu IA, para consultar tipos de cambio y en una analítica mínima sin tus datos financieros. El detalle está en la política de privacidad.' },
+        { q: '¿Qué pasa si cambio de teléfono?', a: 'Con tu iCloud privado, configura el nuevo iPhone con la misma cuenta de iCloud y todo estará ahí. Con tu cuenta de Yala, inicia sesión con la misma cuenta de Apple o Google y tus datos vuelven.' },
         { q: '¿Puedo llevarme mis datos?', a: 'Cuando quieras, en CSV o Excel, desde la app. Exportar todo está en el plan Gratis.' },
         { q: '¿Cómo elimino mi cuenta?', a: 'Desde Ajustes. Eliminarla borra tus datos de la app y los que guardan nuestros servidores.' },
         { q: '¿Yala da asesoría financiera?', a: 'No. Yala te ayuda a registrar y entender tu dinero; no recomienda inversiones ni productos financieros.' },
@@ -154,14 +154,14 @@ const en: HelpCopy = {
         { q: 'Does Yala get into my bank or my email?', a: 'No. Yala never connects to your bank or asks for credentials. From your email it only sees the alerts you forward to the address the app gives you.' },
         { q: 'Does anything reach my accounts without me seeing it?', a: 'No. Everything that arrives stays as a draft in the Inbox until you review and save it.' },
         { q: 'How do I get Apple Pay payments to arrive on their own?', a: 'You turn on a shortcut once, with the guide in Settings, Tutorials. From then on, every payment leaves a draft in your Inbox.' },
-        { q: 'How do I forward my bank alerts?', a: 'In Settings you turn on “Bank email” and Yala gives you an address of your own. In your mail you create a rule that forwards your bank alerts there. It is free and runs on your cloud account.' },
+        { q: 'How do I forward my bank alerts?', a: 'In Settings you turn on “Bank email” and Yala gives you an address of your own. In your mail you create a rule that forwards your bank alerts there. It is free and runs on your Yala account.' },
         { q: 'What if the same purchase arrives twice?', a: 'If it arrives through Apple Pay and through the bank email, Yala merges it into one draft. If it was not the same, you split them.' },
       ],
     },
     {
       id: 'tu-ia', title: 'Your AI', text: 'Claude, ChatGPT or Grok, and Yala AI',
       items: [
-        { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings and ask it to log or to tell you how you are doing. In Yala it is free and needs your cloud account.' },
+        { q: 'Can I use my own AI?', a: 'Yes. You connect Claude, ChatGPT or Grok from Settings and ask it to log or to tell you how you are doing. It is free and needs your Yala account.' },
         { q: 'What can my assistant do with my data?', a: 'Read your accounts, records, budgets and recurring payments to answer you, and leave drafts in your Inbox. It never changes or deletes anything, and it cannot see what you keep in Shared.' },
         { q: 'How do I disconnect it?', a: 'From Settings, anytime. Once disconnected it no longer has access.' },
         { q: 'What is Yala AI?', a: 'It is the assistant inside the app, part of Yala Pro. It knows your numbers and answers in plain language. It only works if you turn it on, and we tell you what it shares first.' },
@@ -179,9 +179,9 @@ const en: HelpCopy = {
     {
       id: 'tus-datos', title: 'Your data', text: 'Where it lives, exporting and deleting',
       items: [
-        { q: 'Where is my data stored?', a: 'You choose: on your iPhone and your private iCloud, with no Yala account, or in your Yala cloud account, signing in with Apple or Google. There is no Yala password.' },
-        { q: 'What information leaves my phone?', a: 'Information leaves the phone if you choose the cloud account or use Shared, if you turn on Yala AI, voice or photo (we tell you first), if you forward alerts to the bank email or connect your AI, to look up exchange rates, and in minimal analytics without your financial data. Details are in the privacy policy.' },
-        { q: 'What happens if I switch phones?', a: 'With your private iCloud, set up the new iPhone with the same iCloud account and everything will be there. With your cloud account, sign in with the same Apple or Google account and your data comes back.' },
+        { q: 'Where is my data stored?', a: 'You choose: on your iPhone and your private iCloud, with no Yala account, or in your Yala account, signing in with Apple or Google. There is no Yala password.' },
+        { q: 'What information leaves my phone?', a: 'Information leaves the phone if you choose your Yala account or use Shared, if you turn on Yala AI, voice or photo (we tell you first), if you forward alerts to the bank email or connect your AI, to look up exchange rates, and in minimal analytics without your financial data. Details are in the privacy policy.' },
+        { q: 'What happens if I switch phones?', a: 'With your private iCloud, set up the new iPhone with the same iCloud account and everything will be there. With your Yala account, sign in with the same Apple or Google account and your data comes back.' },
         { q: 'Can I take my data with me?', a: 'Anytime, as CSV or Excel, from the app. Exporting everything is in the Free plan.' },
         { q: 'How do I delete my account?', a: 'From Settings. Deleting it erases your data from the app and what our servers store.' },
         { q: 'Does Yala give financial advice?', a: 'No. Yala helps you record and understand your money; it does not recommend investments or financial products.' },
