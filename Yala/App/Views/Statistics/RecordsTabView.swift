@@ -373,6 +373,11 @@ struct RecordsTabView: View {
 
     // MARK: - Records List Content
 
+    /// La lista enseña todos los días de `groupedRecords` (no solo el día elegido del calendario).
+    private var showsWholeList: Bool {
+        !(viewModel.recordsViewMode == .calendar && viewModel.selectedCalendarDay != nil)
+    }
+
     /// Grupos a mostrar: todos, o solo el día seleccionado en modo calendario.
     private var displayedGroups: [(date: Date, records: [TransactionItem])] {
         guard viewModel.recordsViewMode == .calendar, let day = viewModel.selectedCalendarDay else {
@@ -408,11 +413,16 @@ struct RecordsTabView: View {
         // Revisión 2.3, decisión 17 (T1 + T2): la lista va por meses. Lo único fijo es el separador de mes, con banda
         // opaca (decisión 79), y solo cuando la lista cruza meses; la cabecera de día va con el scroll (desde 2.2: sin
         // fondo, fija arriba, se escribía encima de las filas) y dice lo gastado ese día, con el año si no es el actual.
-        let months = RecordsMonthSectionsLogic.months(groups) { records in
-            DailySpendingCalculator.dayTotals(
-                records: records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode
-            ).expense
-        }
+        // Tirones 2.3.1: la lista entera sale ya agrupada y sumada de `applyFilters` (`monthSections`, con su firma);
+        // antes se agrupaba y se sumaba cada día aquí, en cada evaluación del `body` (80-106 ms con 3.100 registros en el
+        // iPhone 14). Solo el día elegido del calendario, que es una lista corta, se suma aquí.
+        let months = showsWholeList
+            ? viewModel.monthSections(currencyCode: defaultCurrencyCode)
+            : RecordsMonthSectionsLogic.months(groups) { records in
+                DailySpendingCalculator.dayTotals(
+                    records: records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode
+                ).expense
+            }
         let showsSeparator = RecordsMonthSectionsLogic.showsMonthSeparator(monthCount: months.count)
         let options = showsSeparator ? months.map(monthOption) : []
         return ScrollViewReader { proxy in

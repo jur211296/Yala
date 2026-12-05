@@ -231,7 +231,52 @@ final class RecordsViewModel: Filterable {
     // MARK: - Computed Data
 
     /// Grouped records by date (pre-computed for performance)
-    var groupedRecords: [(date: Date, records: [TransactionItem])] = []
+    var groupedRecords: [(date: Date, records: [TransactionItem])] = [] {
+        // Cualquier escritura —`applyFilters`, «Quitar repetidos», un test— deja viejo lo que la lista guardó por meses.
+        didSet { groupedRecordsRevision &+= 1 }
+    }
+
+    /// Cuántas veces se escribió `groupedRecords`: la firma de `monthSections`. Sin observar: no repinta nada.
+    @ObservationIgnored private var groupedRecordsRevision = 0
+
+    /// Firma de la lista por meses: qué `groupedRecords` y en qué divisa se sumó lo gastado.
+    struct MonthSectionsKey: Equatable {
+        let revision: Int
+        let currencyCode: String
+    }
+
+    /// La lista por meses con lo gastado de cada día (tirones 2.3.1). Sin observar: guardarla no repinta la lista.
+    @ObservationIgnored private var monthSectionsMemory =
+        StatisticsPageMemory<MonthSectionsKey, [RecordsMonthSectionsLogic.Month<TransactionItem>]>()
+
+    /// Cuántas veces la lista tuvo que calcular sus meses por su cuenta (testigo de `RegistrosMesesGuardadosTests`).
+    @ObservationIgnored private(set) var monthSectionsComputations = 0
+
+    /// La lista por meses (decisión 17 de 2.3) con lo gastado de cada día, para `RecordsTabView`.
+    ///
+    /// Se agrupaba y se sumaba dentro del `body`: 80-106 ms por evaluación con 3.100 registros en el iPhone 14, en cada
+    /// repintado (tirones de 2.3.1, encargo 3). Ahora `applyFilters` la deja hecha en la pasada del resumen, que ya lee
+    /// las mismas propiedades con la misma regla; aquí solo se calcula si `groupedRecords` cambió por otro camino
+    /// (quitar repetidos) o con otra divisa, con la regla de siempre (`DailySpendingCalculator.dayTotals`).
+    ///
+    /// Lo gastado del día deja de observar cada registro (regla de `swiftui-ds.md`): se refresca por los mismos caminos
+    /// que el resumen del hero, que ya estaba guardado así (`applyFilters` tras cada `dataVersion`).
+    func monthSections(
+        currencyCode: String,
+        converter: CurrencyConverting = CurrencyConverter.shared
+    ) -> [RecordsMonthSectionsLogic.Month<TransactionItem>] {
+        let key = MonthSectionsKey(revision: groupedRecordsRevision, currencyCode: currencyCode)
+        if let stored = monthSectionsMemory.recall(key) { return stored }
+        monthSectionsComputations += 1
+        let adjustment = statsAdjustment
+        let months = RecordsMonthSectionsLogic.months(groupedRecords) { records in
+            DailySpendingCalculator.dayTotals(
+                records: records, adjustment: adjustment, currencyCode: currencyCode, converter: converter
+            ).expense
+        }
+        monthSectionsMemory.remember(months, for: key)
+        return months
+    }
 
     /// `true` desde el primer `applyFilters`. Antes, una lista vacía no quiere decir «sin registros» sino «aún no se ha
     /// filtrado», y la pantalla no enseña el vacío (card C7: «Sin registros» salía un instante antes de cargar).
@@ -327,6 +372,51 @@ final class RecordsViewModel: Filterable {
         // Proyección "mi parte" desde el set AMPLIO (con AMBAS hermanas del bridge, antes de
         // cualquier filtro por cuenta/tag) — cierra el edge account-filter.
         statsAdjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: context)
+        let criteria = filterPassCriteria(tags: tags)
+        let eligibleTransactions = transactions.filter(eligibilityRule(for: transactions))
+
+        // Use FilterService for filtering and grouping
+        groupedRecords = FilterService.filterAndGroup(
+            transactions: eligibleTransactions,
+            criteria: criteria
+        )
+        finishApplyingFilters(eligibleCount: eligibleTransactions.count, currencyCode: currencyCode, converter: converter)
+    }
+
+    /// La misma pasada que `applyFilters`, por tramos que ceden el hilo (tirones de 2.3.1, encargo 3).
+    ///
+    /// Medido en el iPhone 14 con 3.100 registros: entrar en Registros filtraba todo de una vez en el `onAppear` (178 ms)
+    /// y lo pegaba al repintado de la lista. Aquí la proyección de grupos, el filtro de elegibilidad, los filtros de la
+    /// persona y la agrupación ceden el hilo cada ~25 ms (`CesionDelHilo`, el molde del Panel), y lo calculado se publica
+    /// junto al final, como en `applyFilters`: si la cesión se corta (otra petición, la app se fue), no se publica nada y
+    /// la pantalla sigue con lo de antes. Las reglas son las mismas piezas que usa `applyFilters`; el resultado, el mismo.
+    func applyFiltersInSteps(
+        transactions: [TransactionItem],
+        tags: [Tag],
+        context: ModelContext,
+        currencyCode: String,
+        converter: CurrencyConverting = CurrencyConverter.shared,
+        cesion: CesionDelHilo
+    ) async throws {
+        let adjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: context)
+        try await cesion.cederSiToca()
+        let criteria = filterPassCriteria(tags: tags)
+        let eligibleTransactions = try await cesion.filtrar(transactions, eligibilityRule(for: transactions))
+        let filtered = try await cesion.porTrozos(eligibleTransactions, tamano: 512) {
+            FilterService.filter(transactions: $0, criteria: criteria)
+        }
+        try await cesion.cederSiToca()
+        let grouped = FilterService.groupByDate(filtered)
+        // El resumen y la lista por meses, en su propio tramo: juntos con la agrupación pasaban del límite.
+        try await cesion.ceder()
+        statsAdjustment = adjustment
+        groupedRecords = grouped
+        finishApplyingFilters(eligibleCount: eligibleTransactions.count, currencyCode: currencyCode, converter: converter)
+        cesion.cerrar()
+    }
+
+    /// Los filtros de la persona, leídos del estado de ahora. La comparten `applyFilters` y `applyFiltersInSteps`.
+    private func filterPassCriteria(tags: [Tag]) -> FilterCriteria {
         // In expenses-only mode, force expense transaction nature filter
         let effectiveTransactionNatures: Set<TransactionNature> =
             SessionState.shared.isExpensesOnlyMode ? [.expense] : selectedTransactionNatures
@@ -352,13 +442,16 @@ final class RecordsViewModel: Filterable {
             dateInterval: effectiveDateInterval()
         )
         criteria.populateTagUUIDs(fromCatalog: tags)
+        return criteria
+    }
 
+    /// Qué filas pueden salir en Registros antes de los filtros de la persona. La comparten `applyFilters` y
+    /// `applyFiltersInSteps`.
+    private func eligibilityRule(for transactions: [TransactionItem]) -> (TransactionItem) -> Bool {
         // A0-Bridge: respeta toggle global "incluir transacciones de grupos en feed".
         // Si OFF, oculta TX bridgeadas (splitExpenseID/splitSettlementID != nil).
         // Default true; user lo desactiva en RecordsFiltersView (F10).
-        let includeGroupTxs = UserDefaults.standard.object(
-            forKey: AppPreferences.Keys.includeGroupTransactionsInFeed
-        ) as? Bool ?? true
+        let includeGroupTxs = Self.includesGroupTransactionsInFeed
 
         // Pre-filter: hide transactions from accounts that hide their history (`Account.keepsHistory`: an archived
         // account always shows them, decisión 6 de 2.3)
@@ -368,7 +461,7 @@ final class RecordsViewModel: Filterable {
         let bridgedTransferPairs: Set<String> = includeGroupTxs ? [] : Set(transactions.compactMap {
             $0.splitExpenseID != nil ? $0.transferPairID : nil
         })
-        let eligibleTransactions = transactions.filter { tx in
+        return { tx in
             if pendingDeletion.hides(tx.persistentModelID, transferPairID: tx.transferPairID) { return false }
             guard let account = tx.account else { return true }
             if !account.keepsHistory { return false }
@@ -383,13 +476,17 @@ final class RecordsViewModel: Filterable {
             }
             return true
         }
+    }
 
-        // Use FilterService for filtering and grouping
-        groupedRecords = FilterService.filterAndGroup(
-            transactions: eligibleTransactions,
-            criteria: criteria
-        )
+    /// «Incluir transacciones de grupos en el feed» (F10); sin valor guardado, sí.
+    private static var includesGroupTransactionsInFeed: Bool {
+        UserDefaults.standard.object(forKey: AppPreferences.Keys.includeGroupTransactionsInFeed) as? Bool ?? true
+    }
 
+    /// Lo que sigue a la agrupación: el comercio tocado, los repetidos, el resumen del hero y la lista por meses. La
+    /// comparten `applyFilters` y `applyFiltersInSteps`.
+    private func finishApplyingFilters(eligibleCount: Int, currencyCode: String, converter: CurrencyConverting) {
+        let includeGroupTxs = Self.includesGroupTransactionsInFeed
         // Opción B del Resumen: solo los registros del comercio tocado, antes de buscar duplicados entre ellos.
         groupedRecords = RecordsMerchantFilter.applying(merchantFilter, to: groupedRecords)
 
@@ -398,7 +495,7 @@ final class RecordsViewModel: Filterable {
         let bridgedVisible = groupedRecords.flatMap(\.records).filter {
             $0.splitExpenseID != nil || $0.splitSettlementID != nil
         }.count
-        Self.diagLogger.info("recordsRefresh visibleBridged=\(bridgedVisible, privacy: .public) totalEligible=\(eligibleTransactions.count, privacy: .public) includeGroupTxs=\(includeGroupTxs, privacy: .public)")
+        Self.diagLogger.info("recordsRefresh visibleBridged=\(bridgedVisible, privacy: .public) totalEligible=\(eligibleCount, privacy: .public) includeGroupTxs=\(includeGroupTxs, privacy: .public)")
 
         // "Identify duplicates" mode: post-filter the result to keep only records with
         // at least one potential duplicate (exact match over selected criteria). Runs on
@@ -486,8 +583,12 @@ final class RecordsViewModel: Filterable {
         var incomeTotalMagnitude: Double = 0
         var expenseApproximateMagnitude: Double = 0
         var expenseTotalMagnitude: Double = 0
+        // Lo gastado de cada día, para la lista por meses (`monthSections`): la regla de `DailySpendingCalculator.dayTotals`
+        // es la de este bucle (mismas filas fuera, misma clasificación, acumulación signed), así que se suma aquí y la
+        // lista no vuelve a leer SwiftData (tirones 2.3.1).
+        var daySpent = [Double](repeating: 0, count: groupedRecords.count)
 
-        for group in groupedRecords {
+        for (dayIndex, group) in groupedRecords.enumerated() {
             for record in group.records {
                 guard let account = record.account else { continue }
                 if !account.keepsHistory { continue }
@@ -518,6 +619,7 @@ final class RecordsViewModel: Filterable {
                         incomeApproximateMagnitude += approximate
                     } else {
                         expense -= amount
+                        daySpent[dayIndex] -= amount
                         expenseTotalMagnitude += magnitude
                         expenseApproximateMagnitude += approximate
                     }
@@ -545,6 +647,10 @@ final class RecordsViewModel: Filterable {
             )
         )
         if newSummary != recordsSummary { recordsSummary = newSummary }
+        monthSectionsMemory.remember(
+            RecordsMonthSectionsLogic.months(groupedRecords) { daySpent[$0] },
+            for: MonthSectionsKey(revision: groupedRecordsRevision, currencyCode: currencyCode)
+        )
     }
 
     /// Get effective date interval from current period

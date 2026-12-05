@@ -1,0 +1,11 @@
+{
+  "area": "tirones-2-3-1-registros-entrada",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsMonthSectionsLogic.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa | unit:YalaTests/RendimientoRegistros231/RegistrosMesesGuardadosTests,RegistrosEntradaPorTramosTests,RegistrosEntradaCableadoTests — 2026-12-05 (tirones de 2.3.1 · 3): la lista de Registros guarda sus meses y totales por día con firma en el ViewModel (antes se recalculaban en cada pintado), la entrada filtra por tramos que ceden el hilo y no publica si se corta, y el saldo del héroe de Estadísticas se recalcula una vuelta después del cambio. Medido en el iPhone 14 con 3.100 registros (`-uitest -uitest-seed-volumen`, Release-Dev): entrar de 956 a 534 ms de congelamiento; «Todo el tiempo» de 253-258 ms (microhang) a ~210 ms sin hang; «Este mes» de 181-197 a 118-128 ms. La entrada sigue por encima de 250 ms por la carga de DetailContainerViewModel y el montaje de la página (fuera de este cambio; propuesta en docs/rendimiento-2-3-1/README.md).",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}
