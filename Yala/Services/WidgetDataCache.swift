@@ -397,6 +397,9 @@ enum WidgetDataCache {
         #endif
         pendingRebuild = Task { @MainActor in
             do { try await Task.sleep(for: rebuildDelay) } catch { return }
+            // En el arranque, la foto espera a que el Panel enseñe sus cifras (`PanelConCifras`, tirones 2.3.1 · 5): sus
+            // tramos se metían entre las etapas del Panel y retrasaban su primer saldo. Con el techo vencido no espera.
+            await PanelConCifras.esperar()
             guard !Task.isCancelled else { return }
             await rebuildPendingInStages()
         }

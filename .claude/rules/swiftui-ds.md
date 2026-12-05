@@ -194,6 +194,21 @@ paths:
   borrar un movimiento entre dos tramos: un guardado que deja borrado algo del cálculo lo corta y pide la recarga
   (`lostRowsToADeletion`). Lo que sigue de una vez: la proyección del saldo (~0,9 s, motor del flujo de caja). Pin:
   `YalaTests/EficienciaRecalculoPanel/`.
+  **Y lo del arranque que no pinta el Panel, después de sus cifras (2026-12-05, tirones 2.3.1 · 5).** La foto de los
+  widgets y la reconciliación de Spotlight iban por tramos, pero empezaban 1-2 s tras el arranque y sus tramos se metían
+  entre las etapas del primer cálculo del Panel. Ahora esperan a `PanelConCifras` (`Logic/FotoWidgetsArranque/`): el
+  Panel la abre al terminar su primer cálculo y, si no hay Panel que calcule (solo grupos, bienvenida, almacén que espera
+  a la nube), la abre un techo de 6 s contado desde la primera espera. ⇒ **un trabajo nuevo del arranque que no pinte el
+  Panel pasa por `await PanelConCifras.esperar()`**; lo del paso a segundo plano no espera
+  (`WidgetDataCache.flushPendingUpdate`). Pin: `YalaTests/TironesArranquePagos231/`.
+  **Y una tarjeta que lee el historial no detecta en su `onAppear` (2026-12-05, tirones 2.3.1 · 5).** Entrar en Pagos
+  planificados congelaba 902 ms con la cuenta real porque «Pagos que se repiten» y los avisos de precio y de baja
+  detectaban antes del primer cuadro. Ahora piden el trabajo con `RefrescoTrasPintar` (`Logic/PagosRecurrentes/`), que
+  corre en el hilo principal un cuadro después, con el contexto atado al almacén (`BoundStoreContext`). ⇒ **una tarjeta
+  nueva que recorra el historial al aparecer pide su refresco por ahí**, y lo que se repite por cobro (normalizar un
+  nombre, buscar su marca) se calcula una vez por nombre o se indexa una vez (`SubscriptionBrandCatalog.matchKeys`).
+  Medido en el iPhone 14 con 3.100 registros: entrar pasa de ~700 a ~500 ms y la detección (~80 ms, antes ~200) ya no
+  cae dentro. Pin: `YalaTests/TironesArranquePagos231/`.
 
 - **«Solo grupos» tiene dos orígenes desde el 2026-10-26 (card p0iu), y la shell los lee juntos.** Sin sesión privada
   (`!hasPrivateSession`, el eje) o con sesión privada y «Solo grupos» elegido en «Cómo usas Yala» (`GroupsOnlyViewMark`,

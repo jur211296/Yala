@@ -40,3 +40,11 @@ Medido el 2026-11-11 (lote de Estadísticas con diez años, Mini, iPhone 14 por 
   27.2.1; el perfil de tiempo sale en direcciones. Para atribuir, la plantilla SwiftUI.
 
 Relacionado: [[conducir-el-iphone-real-con-device-mcp]], [[medir-un-cuelgue-de-tipos-con-sample]].
+- **Medir la entrada a una pantalla, 5-dic en la Mini (tirones 2.3.1 · 5)**: `--attach` falló con el PID correcto, tanto
+  por nombre como por PID («Cannot find process»). Lo que funcionó:
+  - `--launch` durante 45 s y, a los ~22 s, tocar con Device MCP (Más → Pagos planificados).
+  - Saber qué bloqueo es la entrada mirando las funciones de Yala en su ventana de `time-profile`, filtrando el hilo
+    principal y `tagged-backtrace`. Los scripts están en `~/Claude/entregas/tirones-2-3-1-arranque-y-pagos/evidencia/scripts/`.
+  - La primera traza tras instalar sale con «dylibs overlap»: repítela.
+  - La copia de perfilado con su DerivedData ocupa ~6,5 GB. Con la Mini justa de disco, bórrala en cuanto tengas la
+    evidencia.
