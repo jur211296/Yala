@@ -1,0 +1,43 @@
+Yala 2.3.1 (1). Novedades desde la 2.3 (16):
+
+Solo gastos (Ajustes > Cómo usas Yala)
+- Las cuentas ya no hablan de saldos: «Gastado hasta hoy» y «Agregar un gasto que faltó»; una cuenta nueva se crea en 4 pasos, sin saldo inicial.
+- Estadísticas sin ingresos: el flujo empieza en «Gastos» y, sin gastos, el hero dice «Sin gastos aún».
+- Los gastos ya no llevan «-». El widget Saldo pasa a «Gastado»; Yala IA no habla de ingresos ni saldos; Exportar avisa de que el archivo incluye los ingresos.
+
+Panel y fluidez
+- Un solo «+» índigo junto a la barra de pestañas en Panel, Registros, Estadísticas y Grupos. Un toque abre Manual, Voz, Imagen y Yala IA; mantenerlo abre el abanico.
+- Estadísticas y Registros calculan menos al entrar.
+
+Compartido (todo gratis)
+- Si alguien cambia la categoría de un gasto compartido, tu registro la sigue; si la elegiste tú, se queda la tuya.
+- Dividir una boleta (foto, voz y texto): «Nero pagó el ceviche y la chicha entre todos» reparte bien sin coma, el céntimo que sobra va a quien menos lleva y «Quién paga a quién» sale siempre igual.
+- «Entre los que participan» en las líneas sin asignar de un recibo, y «(tú)» al unirte por enlace.
+- Un guardado de grupo que falla ya no deja nada a medias.
+
+Bandeja y pagos planificados
+- Al editar un pendiente salen los chips de descripciones que ya usaste, como en Nuevo registro.
+- «Ya lo apunté: elegir el registro» marca un pago planificado como pagado con un registro que ya tenías.
+- Dos pagos parecidos (Apple One e iCloud+) se emparejan por importe.
+- Saltar o asociar una fecha atrasada retira solo su pendiente y ya no adelanta la próxima.
+- La Bandeja con IA (nombre limpio del comercio y categoría propuesta) viene apagada desde el servidor: aún no se ve.
+
+Primer uso
+- Sin cuentas, la hoja «Cuenta» deja crear la primera sin perder lo escrito.
+- Entrar por «Dividir gastos con amigos» ya no espera ni avisa de cambios que se perderán.
+
+Privacidad
+- Apple Pay sin el permiso de IA no envía nada a la IA.
+- Privacidad y términos en neerlandés, polaco, japonés y chino, en el idioma del teléfono.
+- Los informes de errores ya no llevan la ciudad.
+
+Qué probar primero (5 min, con Pro y una tarjeta real en Wallet):
+1. Ajustes > Privacidad y datos IA: apaga el permiso.
+2. Paga algo pequeño con Apple Pay en un comercio nuevo. El pendiente llega a la Bandeja sin la marca «Sugerido por Yala IA».
+3. Enciende el permiso y repite. Esta vez puede traer cuenta o categoría con la marca.
+
+Conocido, se arregla en la próxima build:
+- Con «Solo gastos», la presentación de Yala IA aún menciona los ingresos y «¿Cuánto dinero tengo?» no da lo gastado.
+- «Crear mi primer grupo» con una cuenta completa llega a Compartido sin abrir el formulario si Yala no se reabre.
+
+Si algo falla, envía una captura desde TestFlight.
