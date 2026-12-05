@@ -425,7 +425,8 @@ struct RecordsStandaloneView: View {
                 dataViewModel.loadData()
                 pendingReload = false
             }
-            performCalculation()
+            // Cancelada o cortada a medias, `calculationInFlight` sigue en true: la vuelta o la aparición la rehacen.
+            guard await performCalculationInSteps() else { return }
             calculationInFlight = false
         }
     }
@@ -484,28 +485,43 @@ struct RecordsStandaloneView: View {
         if reload == true || pendingReload {
             reloadAndRecalculate(desdeLaEntrada: true)
         } else {
-            performRecalculation()
+            calculateOnAppear()
+        }
+    }
+
+    /// La pasada de la aparición, sobre lo cargado (`setContext` ya leyó si el contexto era nuevo). Tirones 2.3.1: va en
+    /// una tarea que cede el hilo, sin la espera de 150 ms, para que el esqueleto (o la lista de antes) se pinte primero.
+    /// Antes corría entera dentro del `onAppear`.
+    private func calculateOnAppear() {
+        calculationInFlight = true
+        recalculateTask?.cancel()
+        recalculateTask = Task { @MainActor in
+            guard await performCalculationInSteps() else { return }
             calculationInFlight = false
         }
     }
 
-    /// Initial onAppear calculation. `setContext` already fetched if the context was new,
-    /// so this only runs the synchronous calc pass. Subsequent reloads go through
-    /// `reloadAndRecalculate` (dataVersion / scene foreground).
-    private func performRecalculation() {
-        performCalculation()
-    }
-
-    private func performCalculation() {
-        recordsViewModel.applyFilters(
-            transactions: dataViewModel.allTransactions,
-            accounts: dataViewModel.accounts,
-            categories: dataViewModel.categories,
-            tags: dataViewModel.tags,
-            context: modelContext,
-            currencyCode: appPreferences.defaultCurrencyCode.rawValue
-        )
+    /// Filtra, agrupa y resume por tramos que ceden el hilo (`CesionDelHilo`, el molde del Panel). Devuelve false si se
+    /// canceló o el almacén se soltó a medias: entonces no publica nada.
+    private func performCalculationInSteps() async -> Bool {
+        let cesion = CesionDelHilo(sigue: { !dataViewModel.isDetachedFromMountedStore })
+        do {
+            try await cesion.ceder()
+            try await recordsViewModel.applyFiltersInSteps(
+                transactions: dataViewModel.allTransactions,
+                tags: dataViewModel.tags,
+                context: modelContext,
+                currencyCode: appPreferences.defaultCurrencyCode.rawValue,
+                cesion: cesion
+            )
+        } catch {
+            #if DEBUG
+            print("RecordsStandaloneView: cálculo por tramos cortado: \(error)")
+            #endif
+            return false
+        }
         LoadTimeMarks.ready(.records)
+        return true
     }
 
     private func handleEditAction() {

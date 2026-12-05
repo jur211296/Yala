@@ -68,6 +68,13 @@ paths:
   true`, porque su `onAppear` puede llegar antes que el `isRootPageShown` nuevo. Reportes ya lo hacía (20-nov). ⇒ **una
   página de pestaña nueva que recalcule por observadores pasa por la misma puerta**, y lo que pida su aparición corre
   siempre. Pin: `YalaTests/Rendimiento231/`.
+- **La lista de Registros no calcula sus meses en el `body`, y su entrada filtra por tramos (tirones 2.3.1 · 3,
+  5-dic-2026).** Meses y totales por día salen de `RecordsViewModel.monthSections`, guardados con su firma; los deja
+  hechos `calculateSummary`, y `groupedRecords` sube una revisión al cambiar. Medido en el iPhone 14 con 3.100
+  registros: entrar de 956 a 534 ms de congelamiento. ⇒ **un dato nuevo que la lista pinte por mes o por día entra en esa
+  firma** (`MonthSectionsKey`), o la lista enseña cifras viejas; y **la entrada de Registros va por
+  `applyFiltersInSteps`**, que no publica si la cesión la corta (página soltada o almacén cambiado). La vista de
+  calendario con un día elegido sigue calculando a mano: es una lista corta. Pin: `YalaTests/RendimientoRegistros231/`.
 - **Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).** La página sigue
   montada (y desde el 5-dic, oculta no recalcula: arriba), así que el `onAppear` solo recarga si cambió `dataVersion`, si
   hubo CUALQUIER guardado de SwiftData en el proceso (`StoreSaveCounter`, `ModelContext.didSave` de cualquier contexto),

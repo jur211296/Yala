@@ -107,6 +107,41 @@ apagarlo es una decisión (perderíamos los avisos de cuelgues).
   (43 ms por entrada, evaluada en cada variante de la `ViewThatFits`).
 - **Semilla de volumen para el iPhone real**: `-uitest -uitest-seed-volumen` (siembra después del arranque, idempotente).
 
+## Encargo 3 · Registros: entrar y cambiar de período (5-dic-2026, segunda sesión)
+
+Medido con Instruments (Time Profiler, todos los procesos), iPhone 14, Yala Dev Release-Dev, 3.100 registros, el mismo
+guion por coordenadas antes y después (entrar, «Este mes», «Todo el tiempo», dos veces cada uno):
+
+| Evento | Antes | Después |
+|---|---|---|
+| Entrar en Registros (congelamiento que marca Instruments) | 956 ms | 534 ms |
+| «Todo el tiempo» (tramo más largo del hilo principal) | 253-258 ms, con microhang | ~210 ms, sin hang |
+| «Este mes» (tramo más largo) | 181-197 ms | 118-128 ms |
+
+Qué cambió:
+
+- **Los meses y los totales por día de la lista ya no se calculan en cada pintado.** `RecordsViewModel.monthSections`
+  los guarda con su firma (lista agrupada, moneda, tasas); `calculateSummary` los deja hechos en la misma pasada que el
+  resumen. La lista los recalcula solo si cambian los datos o los filtros.
+- **La entrada filtra por tramos que ceden el hilo** (`applyFiltersInSteps`, con `CesionDelHilo`), y una pasada cortada
+  no publica nada. Lo que se ve no cambia: mismas filas, mismo resumen, mismos meses (lo fija
+  `YalaTests/RendimientoRegistros231/`).
+- **El saldo vivo del héroe de Estadísticas se recalcula una vuelta después del cambio**, no en la misma actualización
+  que pinta la página.
+
+Lo que no llegó a la meta de 250 ms:
+
+- **Entrar sigue en ~530 ms.** Son ~265 ms de SwiftUI montando la página antes de cargar, 93 ms de
+  `DetailContainerViewModel.loadData` (síncrono en el `onAppear`) y el dibujo. Las dos primeras están fuera de este
+  encargo. Propuesta: leer en `DetailContainerViewModel` por tramos con el molde de
+  `PanelViewModel.fetchTransactionsInSlices`, y medir qué se monta al cambiar de pestaña.
+- **Cambiar de período: lo caro no es la identidad de la lista.** Medido: antes de que empiece el cálculo hay
+  ~150-200 ms de maquetación que recorren la lista VIEJA entera (meses → días → filas, con `ForEach` anidados dentro del
+  `LazyVStack`); la lista nueva, al publicarse, casi no cuesta. `ForEach(months, id: \.start)` no rehace de más. Propuesta,
+  sin cambiar lo que se ve: un solo `ForEach` por mes con elementos planos (cabecera de día o fila) e ids estables, o
+  pasar a `List`; y guardar `monthOption` y `monthTitle` (hoy, un `DateFormatter` por llamada).
+- **Desplazar a 60 cps** usa ~500 ms de hilo principal por segundo: es el encargo 4.
+
 ## Por qué las sesiones de eficiencia anteriores no bastaron
 
 1. **Atacaron cuánto cuesta cada cálculo, no cuántas veces se calcula.** Etapas, cesión del hilo, lectura por tramos:

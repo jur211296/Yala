@@ -36,17 +36,27 @@ enum RecordsMonthSectionsLogic {
         calendar: Calendar = .current,
         spent: ([Record]) -> Double
     ) -> [Month<Record>] {
+        months(groups, calendar: calendar) { index in spent(groups[index].records) }
+    }
+
+    /// Lo mismo con lo gastado de cada día ya sumado, por su posición en `groups` (tirones 2.3.1: `applyFilters` lo
+    /// suma en la pasada del resumen y la lista no vuelve a leer SwiftData).
+    static func months<Record>(
+        _ groups: [(date: Date, records: [Record])],
+        calendar: Calendar = .current,
+        spentOfDayAt: (Int) -> Double
+    ) -> [Month<Record>] {
         var result: [Month<Record>] = []
         var currentStart: Date?
         var currentDays: [Day<Record>] = []
-        for group in groups {
+        for (index, group) in groups.enumerated() {
             let start = monthStart(of: group.date, calendar: calendar)
             if start != currentStart, let previous = currentStart {
                 result.append(Month(start: previous, days: currentDays))
                 currentDays = []
             }
             currentStart = start
-            currentDays.append(Day(date: group.date, records: group.records, spent: spent(group.records)))
+            currentDays.append(Day(date: group.date, records: group.records, spent: spentOfDayAt(index)))
         }
         if let last = currentStart {
             result.append(Month(start: last, days: currentDays))
