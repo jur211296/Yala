@@ -45,12 +45,12 @@ paso, para imprimir o reenviar. Orden: de lo que más promete la portada a lo qu
 
 | # | Guía | Estado | Video | PDF | Por qué en ese lugar |
 |---|---|---|---|---|---|
-| 1 | Apple Pay: que el pago llegue solo | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Lo primero que promete la portada; pasa por Atajos |
-| 2 | Aviso del banco | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Hermana de Apple Pay: la notificación de la app del banco |
-| 3 | Correo del banco por reenvío | **Pasos y PDF hechos**; falta el video | guion abajo | 2 páginas, con 4 capturas | La mitad de los pasos pasa en Gmail, en una computadora |
+| 1 | Apple Pay: que el pago llegue solo | **Hecha** (video del 5-dic) | 47 s, 6 pasos, claro y oscuro (~1,1 MB) | 1 página | Lo primero que promete la portada; pasa por Atajos |
+| 2 | Aviso del banco | **Hecha** (video del 5-dic) | 42 s, 6 pasos, claro y oscuro (~1 MB) | 1 página | Hermana de Apple Pay: la notificación de la app del banco |
+| 3 | Correo del banco por reenvío | **Hecha** (video del 5-dic) | 36 s, 6 pasos, claro y oscuro (~0,8 MB) | 2 páginas, con 4 capturas | La mitad de los pasos pasa en Gmail, en una computadora |
 | 4 | La Bandeja: revisar y guardar | **Hecha** (muestra) | 35 s, 5 pasos, claro y oscuro (~0,5 MB) | 2 páginas | Es el centro de la app y decide la descarga |
 | 5 | Dividir una boleta | **Hecha** (muestra) | 45 s, 7 pasos, claro y oscuro (~0,7 MB) | 2 páginas | Se graba entera en la app y es lo que más se reenvía |
-| 6 | Conecta tu IA | **Pasos y PDF hechos**; falta el video | guion abajo | 1 página | Pasa en Claude, ChatGPT o Grok |
+| 6 | Conecta tu IA | **Hecha** (video del 5-dic) | 45 s, 5 pasos, claro y oscuro (~0,8 MB) | 1 página | Pasa en Claude, ChatGPT o Grok |
 
 **«Enséñame cómo» (comentario de Jürgen, 4-dic):** en la portada, cada camino de la Bandeja lleva un botón a su guía.
 Por eso las seis tienen ya página y PDF, con los pasos tal como los escribe la propia app (`tutorials.applePay.*`,
@@ -71,7 +71,12 @@ prueba en el iPhone 14.
 del banco** (la notificación de la app del banco, que un atajo lleva a la Bandeja), porque es la tercera función
 de configuración de la misma familia que Apple Pay y el correo. Si era otra cosa, se cambia.
 
-### Guiones de las que faltan
+### Guiones de las que faltaban
+
+Los cuatro videos se grabaron el 5-dic-2026 en el simulador con el esquema Yala en Debug (`captura/guia-apple-pay.sh`,
+`guia-aviso.sh`, `guia-correo.sh`, `guia-conecta-tu-ia.sh`). Lo que pasa en Atajos, Gmail o Claude se enseña con la guía
+que trae la propia app, no con la app de fuera: en el simulador no se puede comprobar que la automatización dispare.
+Los guiones de abajo quedan como idea de una versión grabada en el iPhone.
 
 **4 · Apple Pay con un atajo** (video ~40 s; PDF 2 páginas; español primero)
 1. En Yala: Ajustes, Tutoriales, «Apple Pay». La app abre su guía.
