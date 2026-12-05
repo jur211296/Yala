@@ -768,8 +768,18 @@ final class ScheduledPaymentsViewModel {
         transaction.scheduledPaymentID = payment.id.uuidString
 
         let paidDate = advances ? transaction.date : Calendar.current.startOfDay(for: occurrence)
-        payment.lastPaidDate = max(payment.lastPaidDate ?? paidDate, paidDate)
-        if advances { ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment) }
+        let previousPaidDate = payment.lastPaidDate
+        let resolvedOccurrence = payment.nextDueDate
+        payment.lastPaidDate = max(previousPaidDate ?? paidDate, paidDate)
+        if advances {
+            ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment)
+            // Mismo borde que aprobar (lote nocturno A): el registro del viernes asociado al lunes de un pago de lunes y
+            // jueves dejaba la fecha de pago en el jueves o después, y el arranque saltaba el jueves sin pendiente.
+            if let lastPaid = payment.lastPaidDate {
+                payment.lastPaidDate = ScheduledPaymentDraftService.paidDateBelowNextDue(
+                    lastPaid, previous: previousPaidDate, resolved: resolvedOccurrence, nextDue: payment.nextDueDate)
+            }
+        }
 
         // El pendiente de esa ocurrencia sobra; los de otras fechas, no.
         rejectPendingDraft(for: payment, occurrence: occurrence, schedule: schedule, skippedBefore: skippedBefore)

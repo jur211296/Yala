@@ -1251,6 +1251,9 @@ final class DataWipeService {
         defaults.removeObject(forKey: InboxSameExpenseDistinct.key)     // «Son distintos» y «Separar» de la Bandeja (solo aquí)
         defaults.removeObject(forKey: InboxPlannedDistinct.key)         // «No es ese pago» de la Bandeja (solo aquí)
         defaults.removeObject(forKey: BandejaIAParejas.key)             // Parejas que propuso la IA de la Bandeja (solo aquí)
+        // El día en que se cerró «La IA puede ordenar estos cargos por ti» (lote nocturno D): tras vaciar, la Bandeja
+        // empieza de cero y el aviso vuelve a ofrecerse, en los dos borrados (el que conserva los ajustes y el que no).
+        defaults.removeObject(forKey: BandejaIAAvisoLogic.dismissedAtKey)
         defaults.removeObject(forKey: "lastSplitType")            // Memoria del split del formulario de TX
         defaults.removeObject(forKey: "lastSplitPercentage")
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.openingsKey) // Pista de los atajos del formulario (L2-8)

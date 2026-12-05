@@ -51,7 +51,7 @@ struct SemillaDeCapturasTests {
         let nombres = try context.fetch(FetchDescriptor<Budget>()).map(\.name)
 
         #expect(nombres.contains(L10n.Category.pets), "\(nombres)")
-        #expect(!nombres.contains(L10n.DevSeed.budgetPet), "El nombre propio de la mascota no sale: \(nombres)")
+        #expect(!nombres.contains { $0.contains("Maia") }, "El nombre propio de la mascota no sale: \(nombres)")
     }
 
     @Test func elPiso_subeLoJustoYRedondeaALaCentena() {

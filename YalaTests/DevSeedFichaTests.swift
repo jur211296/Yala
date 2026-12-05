@@ -143,7 +143,7 @@ struct DevSeedFichaTests {
 
         let nombres = try context.fetch(FetchDescriptor<Budget>()).map(\.name)
         #expect(nombres.contains(DevSeedGroups.FichaCasa.textos(for: AppLocale.current).budgetPet), "\(nombres)")
-        #expect(!nombres.contains(L10n.DevSeed.budgetPet), "El nombre propio de la mascota no sale en material público: \(nombres)")
+        #expect(!nombres.contains { $0.contains("Maia") }, "El nombre propio de la mascota no sale en material público: \(nombres)")
     }
 
     @Test func budgets_withoutPublicMaterial_keepTheRealistaNames() throws {
