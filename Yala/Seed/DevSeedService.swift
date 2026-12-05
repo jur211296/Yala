@@ -789,6 +789,9 @@ final class DevSeedService {
             guard lift > 0 else { return }
             initial.amount += lift
             initial.amountInPreferredCurrency = initial.amount
+            // Misma divisa: el convertido es el importe, una tasa definitiva por construcción. Se dice en voz alta,
+            // como cada escritura del convertido (`ManualWriteRateQualityTests`).
+            initial.isExchangeRateProvisional = false
         } catch {
             print("DevSeedService: Error lifting the main account balance: \(error)")
         }
