@@ -100,7 +100,6 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/correo-del-banco/',
     source: 'correo-banco',
-    still: 'correo-banco',
   },
   {
     slug: 'apple-pay',
@@ -124,7 +123,6 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/bandeja/',
     source: 'apple-pay',
-    still: 'apple-pay',
   },
   {
     slug: 'aviso-del-banco',
@@ -150,7 +148,6 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/bandeja/',
     source: 'aviso-del-banco',
-    still: 'bandeja',
   },
   {
     slug: 'conecta-tu-ia',
@@ -175,7 +172,6 @@ export const guides: Guide[] = [
     ],
     feature: '/funciones/tu-ia/',
     source: 'conecta-tu-ia',
-    still: 'bandeja-ia',
   },
 ];
 
