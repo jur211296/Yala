@@ -174,13 +174,13 @@ export const features: Feature[] = [
         steps: [
           'Toma la captura del comprobante o de tu estado de cuenta, aunque tenga varios movimientos.',
           'Compártela a Yala desde el menú de compartir del iPhone.',
-          'Yala lee los montos, las fechas y los comercios. Revisas lo que encontró y confirmas.',
+          'Yala lee los montos, las fechas y los comercios. Revisas lo que encontró y le das a Guardar.',
         ],
         details: [
           'Una sola captura con varios movimientos se registra de una vez.',
           'Sirve para comprobantes de Yape o Plin, transferencias y pantallas de movimientos del banco.',
           'Antes de usarla por primera vez, Yala te dice qué información sale del teléfono para leer la imagen.',
-          'Siempre confirmas tú: nada se guarda sin que lo revises.',
+          'Nada se guarda hasta que lo revisas y le das a Guardar.',
         ],
         planNote: 'Leer capturas es una función de Yala Pro. Pro tiene un mes de prueba gratis.',
         faq: [
@@ -197,13 +197,13 @@ export const features: Feature[] = [
         steps: [
           'Take a screenshot of the receipt or your statement, even if it has several transactions.',
           'Share it to Yala from the iPhone share sheet.',
-          'Yala reads the amounts, dates and merchants. You review what it found and confirm.',
+          'Yala reads the amounts, dates and merchants. You review what it found and tap Save.',
         ],
         details: [
           'One screenshot with several transactions is logged in one go.',
           'Works with payment app receipts, bank transfers and bank transaction screens.',
           'Before the first use, Yala tells you what information leaves the phone to read the image.',
-          'You always confirm: nothing is saved until you review it.',
+          'Nothing is saved until you review it and tap Save.',
         ],
         planNote: 'Reading screenshots is a Yala Pro feature. Pro comes with a one-month free trial.',
         faq: [
@@ -221,13 +221,13 @@ export const features: Feature[] = [
       es: {
         nav: 'Por voz o con la foto del recibo',
         title: 'Anota gastos por voz o con la foto del recibo | Yala',
-        description: 'Dile a Yala «gasté 50 en el súper» o apunta la cámara al recibo, y el gasto queda listo para confirmar. Dictado y lectura de recibos son funciones de Yala Pro.',
+        description: 'Dile a Yala «gasté 50 en el súper» o apunta la cámara al recibo, y el gasto queda listo para guardar. Dictado y lectura de recibos son funciones de Yala Pro.',
         h1: 'Díctale el gasto o fotografía el recibo',
         lede: 'Cuando tienes las manos ocupadas o el recibo en la mano, escribir sobra. Con Yala Pro dictas el gasto o le tomas una foto al recibo, y Yala arma el registro por ti.',
         steps: [
           'Toca el micrófono y di el gasto: «gasté 50 en el súper».',
           'O toca la cámara y apunta al recibo.',
-          'Yala completa el monto, la descripción y la categoría. Tú confirmas.',
+          'Yala completa el monto, la descripción y la categoría. Tú le das a Guardar.',
         ],
         details: [
           'Hablas como hablarías con alguien; no hace falta un formato especial.',
@@ -243,13 +243,13 @@ export const features: Feature[] = [
       en: {
         nav: 'By voice or receipt photo',
         title: 'Log expenses by voice or with a receipt photo | Yala',
-        description: 'Tell Yala “spent 50 at the supermarket” or point the camera at the receipt, and the expense is ready to confirm. Dictation and receipt scanning are Yala Pro features.',
+        description: 'Tell Yala “spent 50 at the supermarket” or point the camera at the receipt, and the expense is ready to save. Dictation and receipt scanning are Yala Pro features.',
         h1: 'Dictate the expense or snap the receipt',
         lede: 'When your hands are full or the receipt is in your hand, typing is one step too many. With Yala Pro you dictate the expense or take a photo of the receipt, and Yala builds the entry for you.',
         steps: [
           'Tap the microphone and say the expense: “spent 50 at the supermarket”.',
           'Or tap the camera and point it at the receipt.',
-          'Yala fills in the amount, description and category. You confirm.',
+          'Yala fills in the amount, description and category. You tap Save.',
         ],
         details: [
           'Speak the way you’d talk to someone; no special format needed.',
