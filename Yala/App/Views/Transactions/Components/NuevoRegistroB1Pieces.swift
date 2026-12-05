@@ -469,8 +469,9 @@ struct IconFavoritesRow: View {
     let transactionType: TransactionType
     let onSelect: (FavoritePayment) -> Void
     let onSeeAll: () -> Void
-
-    @State private var chosen: PersistentIdentifier?
+    /// El favorito elegido. Lo guarda quien monta la fila (pulido 2.3.1): la fila se pliega con el teclado, y con un
+    /// `@State` propio volvía sin marca al cerrarlo. Quien la monta la quita al cambiar de tipo de registro.
+    @Binding var chosen: PersistentIdentifier?
     /// Ancho visible del scroll de bolitas: su contenido lo usa como mínimo para quedar centrado mientras quepa.
     @State private var iconRowWidth: CGFloat = 0
 
@@ -492,7 +493,6 @@ struct IconFavoritesRow: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("new_transaction_favorites_row")
-            .onChange(of: transactionType) { _, _ in chosen = nil }
         }
     }
 
@@ -568,6 +568,7 @@ struct IconFavoritesRow: View {
         .buttonStyle(.plain)
         .frame(minHeight: 44)
         .accessibilityLabel(L10n.UXL2.useFavorite(favorite.name))
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier("new_transaction_favorite_chip_\(favorite.name)")
     }
 

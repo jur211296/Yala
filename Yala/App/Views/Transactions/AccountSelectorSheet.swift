@@ -33,6 +33,9 @@ struct AccountSelectorSheet: View {
     /// El destino de una transferencia (UX 2.2 · L2-6): sin otra cuenta a la que pasar dinero, la hoja lo dice y ofrece
     /// «Crear otra cuenta», que vuelve con la cuenta nueva ya puesta. Antes decía «Aún no tienes cuentas» con una puesta.
     var offersCreatingAccount: Bool = false
+    /// Avisa a quien presenta la hoja de que la cuenta elegida es una que la hoja acaba de crear, ANTES de ponerla. Crear una
+    /// cuenta no es un cambio del registro: el formulario la incorpora a su foto de partida y cerrar no pregunta (pulido 2.3.1).
+    var onCreatedAccount: ((Account) -> Void)?
     @State private var showsAccountForm = false
     @State private var showsUpgradeForAccounts = false
     /// Las cuentas que había al abrir el formulario de cuenta: la nueva es la que no estaba.
@@ -61,7 +64,8 @@ struct AccountSelectorSheet: View {
         routingCurrency: String? = nil,
         currencyScope: String? = nil,
         sizing: SelectorSheetSizing = .large,
-        offersCreatingAccount: Bool = false
+        offersCreatingAccount: Bool = false,
+        onCreatedAccount: ((Account) -> Void)? = nil
     ) {
         _selectedAccount = selectedAccount
         self.title = title ?? L10n.Account.selectAccount
@@ -71,6 +75,7 @@ struct AccountSelectorSheet: View {
         self.currencyScope = currencyScope
         self.sizing = sizing
         self.offersCreatingAccount = offersCreatingAccount
+        self.onCreatedAccount = onCreatedAccount
     }
 
     var body: some View {
@@ -245,6 +250,7 @@ struct AccountSelectorSheet: View {
         // sigue abierta con lo que haya.
         guard AccountSelectorEmptyOffer.acceptsCreated(
             currencyCode: created.currencyCode, currencyFilter: currencyFilter) else { return }
+        onCreatedAccount?(created)
         selectedAccount = created
         dismiss()
     }

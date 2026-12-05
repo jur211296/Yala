@@ -5271,6 +5271,8 @@ enum L10n {
         static var signOutWorking: String { ls("settings.signOutWorking", comment: "") }
         static var signOutPendingTitle: String { ls("settings.signOutPendingTitle", comment: "") }
         static var signOutPendingMessage: String { ls("settings.signOutPendingMessage", comment: "") }
+        /// «Cambios por subir: %d»: cuántos faltan, para que entre intentos se vea que avanza (pulido 2.3.1).
+        static func signOutPendingProgress(_ count: Int) -> String { String(format: ls("settings.signOutPendingProgress", comment: ""), locale: AppLocale.current, count) }
         // Decisión del owner 2026-09-03 — la sesión de VISITA suma «salir igualmente» al aviso de
         // bloqueo: está en el móvil de otra persona y hay que devolverlo, así que un cierre que no se
         // puede completar la deja atrapada.

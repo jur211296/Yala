@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: pruebas de interfaz, Panel, Presupuestos
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-05
 source: gate del lote legal-y-privacidad-2-3-1 (hallazgo fuera de su alcance)
 ---
 # Dos XCUITest en rojo en 2.3.1, sin relación con el lote que los encontró
@@ -36,3 +36,10 @@ bash qa/scripts/sim-lock.sh -- xcodebuild -scheme "Yala Dev" -destination 'platf
   -only-testing:YalaUITests/PulidoTextoGrandeLimpiezaOtraMoneda23UITests/test_4_presupuestos_temaClaro \
   -only-testing:YalaUITests/ArreglosFinde23TextosUITests/test_panelSkeleton_withDataLastTime_showsTheDataShape_withoutFirstAccountBlock
 ```
+
+## Un tercer caso de la misma familia (5-dic, lote pulido-2-3-1-hallazgos)
+
+`AccountCardPickersUITests.test_budgetOnTheCard_countsTheLineExpense`, línea 151: «No apareció «Nuevo presupuesto».».
+Falla siempre: 2 de 2 con el árbol del lote, y 1 de 1 en `origin/2.3.1` (17e5f0c375) con los ficheros de Nuevo registro
+del lote devueltos a la base. Centinela 0. Pasa por `app.abrirFormularioDeNuevoPresupuesto(desde: app.buttons["budgets_create_fab"])`,
+el mismo botón que no encuentra el primer caso de este ticket: el arreglo de uno probablemente arregla los dos.

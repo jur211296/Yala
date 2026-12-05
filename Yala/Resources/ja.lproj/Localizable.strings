@@ -4947,7 +4947,8 @@
 "settings.signOutPendingTitle" = "もう少しお待ちください";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "いくつかの変更をまだ保存しています。数秒待ってからもう一度お試しください。";
+"settings.signOutPendingMessage" = "何も失われないよう、最新の変更をまだ保存しています。変更が多いと数分かかることがあります。少ししてからもう一度お試しください。";
+"settings.signOutPendingProgress" = "アップロード待ちの変更：%d件";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "グループからサインアウトしました。ホーム画面に戻り、もう一度 Yala を開いてください。個人データはこのデバイスに残ります。";
@@ -10250,6 +10251,7 @@
 "iaGuided.debt.sentenceYouOwe" = "あなたは%2$@に%1$@借りています";
 "iaGuided.debt.sentenceOwesYou" = "%1$@はあなたに%2$@借りています";
 "iaGuided.debt.replaces" = "この通貨の以前の借り（%@）がすでにあります。これで置き換えます。";
+"iaGuided.debt.replacesChanged" = "確認している間に、この借りで置き換える内容が変わりました。上のお知らせを確認して、もう一度確定してください。";
 "iaGuided.expense.description.question" = "何に使いましたか？";
 "iaGuided.expense.description.placeholder" = "夕食、タクシー、スーパー…";
 "iaGuided.expense.amount.question" = "合計はいくらでしたか？";

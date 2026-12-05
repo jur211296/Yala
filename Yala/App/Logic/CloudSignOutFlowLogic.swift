@@ -1702,3 +1702,18 @@ nonisolated enum GroupsSignOutRetryDecision {
         return .surfaceTransient
     }
 }
+
+// MARK: - Aviso pasajero con progreso (pulido 2.3.1)
+
+extension CloudSignOutFlowLogic {
+    /// La cifra que el aviso pasajero («Un momento más») enseña bajo el texto, o `nil` si no hay que enseñar ninguna.
+    ///
+    /// Tras «Vaciar datos» en la nube el cierre puede seguir en `.transient` un par de minutos mientras sube lo borrado
+    /// (barrido de 2.3.1). Sin cifra, cada intento decía lo mismo y no se veía que avanzaba. **No acorta nada**: el cierre
+    /// sigue esperando a que todo suba. `0` no se enseña (lo que espera puede estar solo en el History, sin filas
+    /// contadas) e `Int.max` tampoco: es «no se pudo contar» (`pendingCount` del push-all cuando el outbox no se lee).
+    static func transientProgressCount(_ pendingCount: Int) -> Int? {
+        guard pendingCount > 0, pendingCount != Int.max else { return nil }
+        return pendingCount
+    }
+}
