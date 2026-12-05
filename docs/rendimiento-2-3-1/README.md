@@ -1,0 +1,140 @@
+# Tirones y calor en 2.3.1 — diagnóstico de toda la app (5-dic-2026)
+
+Pedido de Jürgen (4-dic): «No puedo navegar sin tirones […] no solo pasa en Panel ni en Registros». Esta sesión midió
+toda la app con su cuenta real, encontró la causa común, arregló la parte transversal chica y deja cinco encargos.
+
+## Cómo se midió
+
+- **Con los datos reales, sin tocar nada**: iPhone 14 (iOS 27.2.1), TestFlight 2.3.1 (1) con la cuenta de Jürgen
+  (3.078 registros). Instruments en modo «todos los procesos» (Animation Hitches, Time Profiler, Activity Monitor), que
+  sí funciona contra una build de TestFlight, simbolizado con el dSYM de esa build (archive de la Mini). Ningún dato
+  creado, editado ni borrado.
+- **Perfilado fino y antes/después**: Yala Dev en `Release-Dev` optimizado (con `DEBUG` encendido de forma temporal, como
+  las sesiones de eficiencia) y la semilla nueva `-uitest -uitest-seed-volumen` (3.100 registros: 2.313 del perfil
+  `rendimiento` + 787 en los últimos 18 meses). La semilla de antes no servía en el teléfono: sembrar en el arranque
+  pasa de 20 s y iOS cierra la app (`0x8BADF00D`, medido).
+- cps = cuadros mostrados por segundo en los segundos con movimiento (meta: 60, el iPhone 14 es de 60 Hz). Congelamiento
+  = el hilo principal no atiende más de 50 ms. Estado térmico: el de Instruments.
+
+## Tabla de toda la app (TestFlight 2.3.1, cuenta real)
+
+| Pantalla y gesto | cps | Congelamientos > 50 ms | Peor | Hilo principal | Térmico |
+|---|---|---|---|---|---|
+| Panel, desplazar | 37-40 (mín. 12) | 6 en 7 s | 161 ms | 33 %, y un recálculo entero del Panel (0,5 s) en medio | nominal |
+| Panel ↔ Registros, 6 cambios | — | uno por cambio | 250-290 ms | — | nominal |
+| Registros, entrar y desplazar | 52 (mín. 20) | 5 | **958 ms** (al entrar: 741 + 958) | — | nominal |
+| Estadísticas: Resumen, Tendencias, Distribución | 46 (mín. 9) | 12 | 646 ms | — | nominal |
+| Reportes: Flujo de caja y Comparativa | 49 (mín. 8) | 19 | **1.523 ms** | — | nominal |
+| Compartido, entrar y desplazar | 34-46 | 3 | 390 ms | 40-55 % | nominal |
+| Presupuestos, entrar y desplazar | 8-49 | 3 | 528 ms | 30-40 % | nominal |
+| Pagos planificados, entrar y desplazar | 58 | 3 | **902 ms** al entrar | 60 % | nominal |
+| Bandeja, abrir y desplazar | 49-52 | 4 | 739 ms | 50-80 % | nominal |
+| Ajustes, abrir y desplazar | 59 | 1 | 408 ms al abrir | 20 % | nominal |
+| Segundo plano 10 s y volver | — | 3 | 343 ms | 80 % un segundo | nominal |
+| Arranque en frío | — | 9 | **946 ms** (a los 18 s) | ~90 % durante 5 s | nominal |
+| Reposo 60 s en el Panel | — | 0 | — | 0 % | nominal |
+| Reposo 5 min en el Panel | — | 0 | — | 1,2 % de media (máx. 6 %), 124 despertares/s | nominal |
+
+En Yala Dev (Release, 3.100 registros, sin nube): desplazar el Panel da 45-59 cps (mediana 55) con el hilo principal al
+35-40 %; entrar por primera vez en Registros, 1,0-1,2 s de bloqueo.
+
+**Calor**: en ninguna medición el estado térmico salió de «nominal», pero el teléfono estuvo siempre en carga y la sesión
+duró ~30 min de uso. En reposo Yala no gasta (1,2 %): el calor viene de usarla, por la causa 1.
+
+## Causas, con su traza
+
+### 1 · Cada aviso de datos recalcula todas las páginas montadas, también las ocultas (la causa común)
+
+Tres decisiones, cada una razonable sola, se juntaron:
+
+1. **17-mar-2026** (`1e77b5cfc`, «defer CloudKit remote change refreshes to view navigation»): un cambio remoto del
+   almacén solo se apunta; la siguiente pantalla que aparece lo aplica subiendo `dataVersion`
+   (`.appliesPendingRemoteChanges`, en ocho pantallas). El aviso (`NSPersistentStoreRemoteChange`) llega con **cada
+   guardado de cualquier almacén**, también los de la propia app.
+2. **8-jul-2026**: el motor de la nube corre un ciclo cada 60 s (drain, push, pull). En la cuenta de Jürgen los ciclos
+   suben cambios locales que nadie tocó a mano (medido: confirmar subidas busca un reloj fila a fila, ~450-520 ms de hilo
+   principal por ciclo con cambios).
+3. **29-sep-2026** (`03b1517fe`, arreglo del iPad): la barra **monta las seis páginas desde el arranque**. Cada una
+   escucha `dataVersion` y sus filtros, y recalcula aunque no se vea.
+
+Resultado: casi cada navegación después de un guardado o de un ciclo de la nube recalcula **toda la app** en el hilo
+principal. Traza (TestFlight, cuenta real): abrir Flujo de caja → Flujo de caja 624 ms, y detrás, ocultos, Registros
+341 ms, Estadísticas 754 ms (de una vez: tras su primer cálculo ya no cede el hilo) y el Panel 617 ms; bloqueos de 1,07
+y 1,52 s. Al tocar Registros: Estadísticas oculta, 762 ms. Reportes ya esperaba a estar a la vista desde el 20-nov; el
+Panel, Estadísticas y Registros, no.
+
+### 2 · Entrar en una pantalla hace el trabajo de una vez en el hilo principal
+
+- Registros: la primera entrada carga y filtra todo en el `onAppear` (178 ms), agrupa por mes y suma cada día **dentro
+  del `body`** (`RecordsMonthSectionsLogic.months` + `DailySpendingCalculator`, 80-106 ms) y el héroe calcula el saldo
+  vivo en su `body` (73-146 ms). Cambiar de período con «Todo el tiempo» rehace la lista: ~2 s de SwiftUI.
+- Pagos planificados: `RecurringChangesCards` detecta cambios de suscripciones buscando marcas por nombre de cobro
+  (`SubscriptionBrandCatalog.match`, 231 ms) al aparecer → 902 ms congelado.
+- Presupuestos (`BudgetsViewModel.loadData`), Bandeja y Compartido: 390-739 ms al entrar.
+
+### 3 · Desplazar: el vidrio y la geometría se recalculan en cada cuadro
+
+Con el instrumento de SwiftUI (Yala Dev, Panel): ~67.000 actualizaciones por segundo mientras se desplaza, casi todas de
+Liquid Glass (`GlassEntryLayout`, `GlassEffectLayout`, `GlassContainerResolver`, ~50 por cuadro) y `GeometryReader`
+(~50 por cuadro). Los `body` de Yala son solo 21 ms en 5,5 s. El primer culpable con nombre es el «?» de cada widget
+(`WidgetHelpCircleLabel`, vidrio interactivo), dentro de `VerticalFoldReader`/`StaysOutOfVerticalBar`. Quitarle solo el
+`.interactive()` **no** cambió los cps (54 → 54, medido): el arreglo es de diseño y de varias piezas, no de una línea.
+
+### 4 · Arranque y segundo plano
+
+Arranque en frío: recálculo del Panel 1,2 s, Spotlight 627 ms, foto de los widgets 619 ms, primer ciclo de la nube
+519 ms (sube cambios locales), proyección 455 ms. La card «el Panel se queda ~20 s en el esqueleto» **no se reprodujo**:
+el Panel salió con cifras en ≤ 3 s.
+
+### 5 · Reposo
+
+Sin CPU en reposo (0 % en 60 s; 1,2 % en 5 min). Los ~124 despertares por segundo vienen en parte del seguimiento de
+cuelgues de Sentry, que mantiene un `CADisplayLink` a 60 Hz siempre (`SentryFramesTracker` en las trazas). Coste bajo;
+apagarlo es una decisión (perderíamos los avisos de cuelgues).
+
+## Qué se arregló en esta sesión
+
+- **Una página oculta no recalcula: apunta y lo hace al aparecer** (`Yala/App/Logic/Rendimiento231/PaginaOcultaEspera`,
+  cableado en el Panel, Estadísticas y Registros; Reportes ya lo hacía). Medido en Yala Dev con 3.100 registros, mismo
+  guion (cambiar el período en Registros con el Panel y Estadísticas montados):
+
+  | | Hilo principal por cambio | Peor congelamiento |
+  |---|---|---|
+  | Antes | 4,8 s y 5,7 s (≈ 100 % durante 4 s) | 691 ms y **1.564 ms** |
+  | Después | 2,4 s y 2,5 s | 406 ms y 396 ms |
+
+- **La etiqueta del chip de categoría de Registros** ya no recorre categorías × subcategorías cuando no hay nada elegido
+  (43 ms por entrada, evaluada en cada variante de la `ViewThatFits`).
+- **Semilla de volumen para el iPhone real**: `-uitest -uitest-seed-volumen` (siembra después del arranque, idempotente).
+
+## Por qué las sesiones de eficiencia anteriores no bastaron
+
+1. **Atacaron cuánto cuesta cada cálculo, no cuántas veces se calcula.** Etapas, cesión del hilo, lectura por tramos:
+   cada recálculo bloquea menos, pero las seis páginas seguían recalculando juntas en cada aviso.
+2. **Midieron sin la nube.** Con un almacén copiado y `-uitest` no corre el ciclo de 60 s ni llegan cambios remotos: el
+   camino que más dispara en el teléfono de Jürgen no existía en sus mediciones. Midieron arranque, vuelta a primer plano
+   y el Panel; no la navegación entre pestañas.
+3. **El arreglo fue pantalla por pantalla.** Reportes aprendió a esperar a estar visible (20-nov); el Panel,
+   Estadísticas y Registros, que son las más caras, no.
+4. **El desplazamiento quedó como «decisión de diseño»** (eficiencia 5). Lo que ese ticket dice de `FABStackView` con
+   `GlassEffectContainer` no está en el código de hoy.
+5. Con 16.004 registros midieron más volumen que el de Jürgen, pero en el simulador o sin la cuenta real; no hay nada que
+   se perdiera en un merge salvo lo del punto 4.
+
+## Comparación con la versión publicada (2.3, rama `1.0`)
+
+Mismos mecanismos en `1.0` (`appliesPendingRemoteChanges` y el observador de `dataVersion` en las cuatro pantallas, el
+«?» con vidrio interactivo, el ciclo de la nube). No es una regresión de 2.3.1: crece con el volumen y con el uso de la
+cuenta en la nube. La medición A/B en el teléfono con la build publicada no se hizo esta noche (encargo 1).
+
+## Encargos de las siguientes sesiones (por impacto)
+
+| # | Encargo | `toca:` |
+|---|---|---|
+| 1 | [Cerrar la cascada de recálculos al navegar](encargos/01-cascada-de-recalculos-al-navegar.md) | aviso de cambios remotos, Grupos, Planificación, Bandeja |
+| 2 | [El ciclo de la nube sin bloquear el hilo principal](encargos/02-ciclo-de-la-nube-sin-bloquear.md) | `Yala/Services/CloudSync/` |
+| 3 | [Registros: entrar y cambiar de período sin congelarse](encargos/03-registros-entrar-y-filtrar.md) | `Yala/App/Views/Records/`, `RecordsTabView`, `StatsHeroView` |
+| 4 | [Desplazar a 60 cps: vidrio y geometría por cuadro](encargos/04-desplazar-a-60-cps.md) | componentes de vidrio y de pliegue |
+| 5 | [Arranque, Pagos planificados y el esqueleto de 20 s](encargos/05-arranque-y-pagos.md) | Spotlight, widgets, pagos recurrentes |
+
+Trazas, scripts de análisis y vídeos: en el scratchpad de la sesión (no van al repo por tamaño, ~5 GB).

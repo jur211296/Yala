@@ -710,11 +710,14 @@ struct DetailContainerView: View {
     /// Background guard: skip scheduling while scenePhase is background/inactive — pendingReload
     /// is preserved so the next foreground reloadAndRecalculate picks it up. The
     /// `applicationState` check mirrors PanelView and prevents work during snapshot time.
-    private func scheduleRecalculation(reload: Bool) {
+    private func scheduleRecalculation(reload: Bool, desdeLaEntrada: Bool = false) {
         if reload { pendingReload = true }
         // Pedida y no terminada: si el freno la descarta, la próxima entrada sabe que falta (`hasInterruptedWork`).
         calculationInFlight = true
         guard !isInBackground, UIApplication.shared.applicationState == .active else { return }
+        // Tirones 2.3.1: con otra pestaña delante no se calcula; `calculationInFlight` deja el trabajo para la entrada.
+        guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown, desdeLaEntrada: desdeLaEntrada) == .calcularAhora
+        else { return }
         recalculateTask?.cancel()
         let calculationID = UUID()
         liveCalculationID = calculationID
@@ -754,7 +757,7 @@ struct DetailContainerView: View {
         let reload = StatisticsEntryFreshness.needsReload(last: lastCalculationStamp, now: now)
         ForegroundResume.whenApplicationActive("estadisticas") {
             isInBackground = false
-            scheduleRecalculation(reload: reload)
+            scheduleRecalculation(reload: reload, desdeLaEntrada: true)
         }
     }
 

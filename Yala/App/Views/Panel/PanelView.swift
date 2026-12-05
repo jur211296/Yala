@@ -456,6 +456,7 @@ struct PanelView: View {
         .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
         .onAppear {
             LoadTimeMarks.begin(.panel)
+            viewModel.setPageShown(true)
             // Inject AppPreferences BEFORE setContext so the first performCalculation
             // sees per-widget visibility state (P20-03 guards).
             viewModel.setAppPreferences(appPreferences)
@@ -480,6 +481,7 @@ struct PanelView: View {
         }
         .onChange(of: sessionState.dataVersion) { _, _ in refreshCloudAdoptMarker() }
         .onDisappear {
+            viewModel.setPageShown(false)
             viewModel.cancelRecalculation()
         }
         .onChange(of: scenePhase) { _, newPhase in
