@@ -34,6 +34,11 @@ enum SaludFinancieraDetalleLogica {
         var historial: [Double] = []
         /// Lo que más pesa dentro del presupuesto en el período en curso, de más a menos (hasta 3).
         var dondeMasPesa: [Recorte] = []
+        /// Desde cuándo cuenta en la nota: el inicio del período en que se creó (de fechas: su primer día). La nota mira
+        /// el período del Panel y un período anterior no lo cuenta (`FinancialScoreCalculator.bucketIsValid`).
+        var cuentaDesde: Date? = nil
+        /// Hasta cuándo puede contar: el último día de un presupuesto de fechas; `nil` en los que se repiten.
+        var cuentaHasta: Date? = nil
 
         var porcentaje: Double { limite > 0 ? gastado / limite * 100 : 0 }
         var estado: BudgetCounterStatus { BudgetStatusCounter.classify(spent: gastado, limit: limite) }
@@ -179,6 +184,8 @@ enum SaludFinancieraDetalleLogica {
     /// Lo que dice una cápsula cuando su parte no tiene número.
     enum MotivoSinNota: Equatable {
         case creaUno
+        /// Hay presupuestos, pero el período que mira la nota es anterior a ellos: cuentan desde esa fecha.
+        case cuentaDesde(Date)
         case agregaPagos
         case registraHoy
         case sinDatos
@@ -362,14 +369,19 @@ enum SaludFinancieraDetalleLogica {
         _ seccion: Seccion,
         score: FinancialScore,
         presupuestos: [Presupuesto],
-        tienePagos: Bool
+        tienePagos: Bool,
+        now: Date = .now,
+        calendar: Calendar = .current
     ) -> MotivoSinNota? {
         switch seccion {
         case .presupuestos:
             guard score.budget == nil else { return nil }
             // Un presupuesto cuenta desde el período en que se creó: sin nota con presupuestos es que ninguno cubre
-            // este período (p. ej. «Mes pasado» con uno creado este mes).
+            // este período (p. ej. «Mes pasado» con uno creado este mes). La cápsula dice desde cuándo.
             if presupuestos.isEmpty { return .creaUno }
+            if let pendiente = aunNoCuentan(presupuestos, score: score, now: now, calendar: calendar) {
+                return .cuentaDesde(pendiente.desde)
+            }
             return .sinDatos
         case .compromisos:
             guard score.bills == nil else { return nil }
@@ -381,6 +393,27 @@ enum SaludFinancieraDetalleLogica {
             guard score.savings == nil else { return nil }
             return .sinIngresos
         }
+    }
+
+    /// Los presupuestos que aún no cuentan en la nota porque el período que mira es anterior a ellos, y desde cuándo
+    /// cuenta el primero. `nil` si la parte tiene nota, si no hay presupuestos o si ninguno contará más adelante (un
+    /// presupuesto de fechas que ya terminó no es «aún»).
+    struct AunNoCuentan: Equatable {
+        let desde: Date
+        let nombres: [String]
+    }
+
+    static func aunNoCuentan(
+        _ presupuestos: [Presupuesto], score: FinancialScore, now: Date, calendar: Calendar
+    ) -> AunNoCuentan? {
+        guard score.budget == nil else { return nil }
+        let hoy = calendar.startOfDay(for: now)
+        let pendientes = ordenar(presupuestos).filter { p in
+            guard p.cuentaDesde != nil else { return false }
+            return p.cuentaHasta.map { calendar.startOfDay(for: $0) >= hoy } ?? true
+        }
+        guard let desde = pendientes.compactMap(\.cuentaDesde).min() else { return nil }
+        return AunNoCuentan(desde: desde, nombres: pendientes.map(\.nombre))
     }
 
     /// La frase bajo la nota, lo que más la mueve primero: no llegar con los pagos, pasarse de un presupuesto, un pago

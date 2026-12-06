@@ -104,3 +104,8 @@
 "saludDetalle.streak.start" = "Dodaj dziś transakcję, aby zacząć serię.";
 "saludDetalle.streak.cta" = "Dodaj wpis";
 "saludDetalle.streak.caption" = "Ostatnie %d dni";
+
+/* Presupuestos que aún no cuentan: el período que mira la nota es anterior a ellos (6-dic-2026). */
+"saludDetalle.capsule.countsFrom" = "Od %@";
+"saludDetalle.budgets.notYetOne" = "%1$@ liczy się w twojej ocenie od %2$@. Okres, który oglądasz w Panelu, jest wcześniejszy, więc ta część jeszcze się nie liczy.";
+"saludDetalle.budgets.notYetOther" = "Twoje budżety liczą się w ocenie od %@. Okres, który oglądasz w Panelu, jest wcześniejszy, więc ta część jeszcze się nie liczy.";

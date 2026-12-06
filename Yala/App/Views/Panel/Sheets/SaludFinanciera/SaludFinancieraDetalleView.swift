@@ -321,6 +321,11 @@ struct SaludFinancieraDetalleView: View {
                 tarjeta {
                     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                         frase(frasePresupuestos(presupuestos), id: "health_budgets_lead")
+                        // La nota mira el período del Panel; si es anterior a los presupuestos, se dice por qué esta
+                        // parte aún no cuenta y desde cuándo (encargo de claridad, 6-dic-2026).
+                        if let pendiente = Logica.aunNoCuentan(presupuestos, score: nota, now: .now, calendar: .current) {
+                            lineaSecundaria(Texto.aunNoCuentan(pendiente), id: "health_budgets_not_yet")
+                        }
                     }
                     .padding(DS.Spacing.md)
                     let visibles = Array(presupuestos.prefix(Logica.maximoPresupuestos))

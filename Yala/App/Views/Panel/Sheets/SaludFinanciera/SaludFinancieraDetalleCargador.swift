@@ -264,11 +264,23 @@ final class SaludFinancieraDetalleCargador {
             }
         }
 
+        let ventana = Self.ventanaEnLaNota(budget, calendar: calendar)
         return .init(id: budget.id, nombre: budget.name, icono: display.icon, color: display.color,
                      gastado: spent, limite: budget.limitAmount, moneda: budget.currencyCode,
                      historial: historial,
                      dondeMasPesa: dondeMasPesa(budget, transactions: transactions, interval: interval,
-                                                adjustment: adjustment, converter: converter))
+                                                adjustment: adjustment, converter: converter),
+                     cuentaDesde: ventana.desde, cuentaHasta: ventana.hasta)
+    }
+
+    /// Desde y hasta cuándo puede contar un presupuesto en la nota, con la regla de `FinancialScoreCalculator`: uno que se
+    /// repite cuenta desde el período en que se creó; uno de fechas, del primer día al último.
+    static func ventanaEnLaNota(_ budget: Budget, calendar: Calendar) -> (desde: Date?, hasta: Date?) {
+        if budget.periodType == BudgetPeriodType.unique.rawValue {
+            return (budget.startDate.map { calendar.startOfDay(for: $0) },
+                    budget.endDate.map { calendar.startOfDay(for: $0) })
+        }
+        return (BudgetPeriodInterval.current(for: budget, now: budget.createdAt, calendar: calendar).start, nil)
     }
 
     /// Lo gastado dentro del presupuesto por subcategoría (o categoría si el movimiento no trae subcategoría), con los

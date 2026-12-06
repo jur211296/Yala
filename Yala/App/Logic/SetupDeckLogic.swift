@@ -82,6 +82,9 @@ struct PrimerosPasosPanelGate: Equatable {
     let showsLatestRecords: Bool
     /// La sección Planificación: la persona dijo «Sí, mostrarlo en el Panel» en el paso 3 o en el 4.
     let showsPlanning: Bool
+    /// Lo que la persona encendió ella misma en «Configurar Panel» con el mazo a medias: sale enseguida, sin esperar a
+    /// terminar Primeros pasos (encargo de claridad, 6-dic-2026; antes se veía solo al terminar).
+    var openedByHand: Set<PanelSectionKind> = []
 
     /// Sin mazo a medias: el Panel de siempre.
     static let inactive = PrimerosPasosPanelGate(isActive: false, showsAccounts: true, showsLatestRecords: true,
@@ -96,21 +99,25 @@ struct PrimerosPasosPanelGate: Equatable {
     ///   - accountStepResolved: el paso 1 está hecho u omitido.
     ///   - recordStepResolved: el paso 2 está hecho u omitido.
     ///   - planningShown: dijo «Sí» al Panel en el paso 3 o en el 4 (`SetupChecklistManager.isPlanningShownInPanel`).
+    ///   - openedByHand: lo que encendió en «Configurar Panel» con el mazo a medias
+    ///     (`SetupChecklistManager.sectionsOpenedByHand`).
     static func make(deckInProgress: Bool, accountStepResolved: Bool, recordStepResolved: Bool,
-                     planningShown: Bool) -> PrimerosPasosPanelGate {
+                     planningShown: Bool, openedByHand: Set<PanelSectionKind> = []) -> PrimerosPasosPanelGate {
         guard deckInProgress else { return .inactive }
         return PrimerosPasosPanelGate(
             isActive: true,
             showsAccounts: accountStepResolved,
             showsLatestRecords: recordStepResolved,
-            showsPlanning: planningShown)
+            showsPlanning: planningShown,
+            openedByHand: openedByHand)
     }
 
     /// Las secciones ocultas que pinta el Panel: las que ocultó la persona, más las que el mazo aún no abrió.
-    /// Salud, Tendencias, Distribución y Herramientas no salen hasta terminar Primeros pasos.
+    /// Salud, Tendencias, Distribución y Herramientas no salen hasta terminar Primeros pasos, salvo que la persona las
+    /// encienda en «Configurar Panel» (`openedByHand`).
     func hiddenSections(_ preferenceHidden: Set<PanelSectionKind>) -> Set<PanelSectionKind> {
         guard isActive else { return preferenceHidden }
-        var allowed: Set<PanelSectionKind> = []
+        var allowed = openedByHand
         if showsAccounts { allowed.insert(.accounts) }
         if showsLatestRecords { allowed.insert(.latestRecords) }
         if showsPlanning { allowed.insert(.planificacion) }

@@ -10383,3 +10383,7 @@
 /* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
 "devseed.drafts.teamLunch" = "チームランチ";
 "devseed.drafts.airportTaxi" = "空港までのタクシー";
+
+/* Widget de Pagos planificados vacío con el Panel en un período que no es desde hoy (6-dic-2026). */
+"scheduled.widget.empty.periodTitle" = "%@の未払いはありません";
+"scheduled.widget.empty.periodMessage" = "今後の支払いは今月の期間で表示されます。";

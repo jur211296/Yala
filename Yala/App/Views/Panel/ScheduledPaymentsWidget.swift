@@ -230,7 +230,7 @@ struct ScheduledPaymentsWidget: View {
             Image(systemName: "calendar.badge.clock")
                 .font(.title3)
                 .foregroundStyle(.secondary)
-            Text(L10n.Scheduled.Widget.emptyTitle)
+            Text(emptyCopy.title)
                 .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -323,11 +323,16 @@ struct ScheduledPaymentsWidget: View {
         }
     }
 
+    /// Lo que dice el vacío: «Sin pagos próximos» solo cuando el widget mira desde hoy (encargo de claridad, 6-dic-2026).
+    private var emptyCopy: ScheduledPaymentsWidgetEmptyCopy {
+        ScheduledPaymentsWidgetEmptyCopy.make(displayMonth: data.displayMonth, hasPayments: data.activeCount > 0)
+    }
+
     private var emptyListState: some View {
         YalaEmptyState(
             icon: "calendar.badge.clock",
-            title: L10n.Scheduled.Widget.emptyTitle,
-            message: L10n.Scheduled.Widget.emptyMessage,
+            title: emptyCopy.title,
+            message: emptyCopy.message,
             style: .widget
         )
     }
@@ -392,4 +397,29 @@ struct ScheduledPaymentsWidget: View {
         }
     }
 
+}
+
+
+/// El vacío del widget de Pagos planificados del Panel. Con el mes de hoy a la vista, la lista es de próximos (suma el
+/// siguiente vencimiento aunque caiga el mes que viene, `ScheduledPaymentsUpcomingLogic`) y el vacío dice «Sin pagos
+/// próximos». Con el Panel en «Mes pasado» o en un rango pasado, el widget mira ese mes: decir «Sin pagos próximos»
+/// prometía algo que no miraba aunque hubiera un pago dentro de unos días (hallazgo del 20-nov-2026). Ahí dice qué mes
+/// mira y dónde se ven los próximos.
+struct ScheduledPaymentsWidgetEmptyCopy: Equatable {
+    let title: String
+    let message: String
+
+    static func make(
+        displayMonth: Date, hasPayments: Bool, now: Date = .now, calendar: Calendar = .current,
+        locale: Locale = AppLocale.current
+    ) -> ScheduledPaymentsWidgetEmptyCopy {
+        // Sin ningún pago planificado no hay mes que nombrar: el vacío de siempre.
+        if !hasPayments || ScheduledPaymentsUpcomingLogic.looksAhead(displayMonth: displayMonth, now: now, calendar: calendar) {
+            return .init(title: L10n.Scheduled.Widget.emptyTitle, message: L10n.Scheduled.Widget.emptyMessage)
+        }
+        // El mes dentro de la frase va en minúscula donde el idioma lo pide («noviembre de 2026», no «Noviembre»).
+        return .init(title: L10n.Scheduled.Widget.emptyPeriodTitle(
+                        ScheduledPaymentDateText.monthYearInline(displayMonth, locale: locale)),
+                     message: L10n.Scheduled.Widget.emptyPeriodMessage)
+    }
 }

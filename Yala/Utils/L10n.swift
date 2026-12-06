@@ -4842,6 +4842,11 @@ enum L10n {
             static var count: String { ls("scheduled.widget.count", comment: "") }
             static var emptyTitle: String { ls("scheduled.widget.empty.title", comment: "") }
             static var emptyMessage: String { ls("scheduled.widget.empty.message", comment: "") }
+            /// El vacío cuando el widget mira un mes que no es desde hoy (el Panel en «Mes pasado» o en un rango pasado).
+            static func emptyPeriodTitle(_ periodo: String) -> String {
+                String(format: ls("scheduled.widget.empty.periodTitle", comment: ""), periodo)
+            }
+            static var emptyPeriodMessage: String { ls("scheduled.widget.empty.periodMessage", comment: "") }
             static var daysAgo: String { ls("scheduled.widget.daysAgo", comment: "") }
             static var tomorrow: String { ls("scheduled.widget.tomorrow", comment: "") }
             static var inDays: String { ls("scheduled.widget.inDays", comment: "") }
