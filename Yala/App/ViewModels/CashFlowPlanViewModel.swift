@@ -849,6 +849,14 @@ final class CashFlowPlanViewModel {
                 startOfTomorrow: startOfTomorrow, calendar: calendar, cesion: cesion
             ).movimientos
             try await cesion.ceder()
+            // Los saldos reales (cierres pasados y el de hoy), en una pasada por tramos (tirones 2.3.1 · 8): de una vez,
+            // dentro del calculador, eran ~50-60 ms en el teléfono. El de hoy sirve también a «Al 30 tendrías».
+            let saldos = try await balance?.precalcular(
+                instantes: CashFlowProjectionCalculator.instantesDeSaldo(
+                    monthsBack: monthsBack, monthsAhead: monthsAhead, now: now, calendar: calendar),
+                now: now, calendar: calendar, cesion: cesion
+            )
+            try await cesion.ceder()
             // Mientras se cedía pudo cambiar el plan (otra pantalla lo reinició o lo creó): lo calculado ya no vale.
             guard self.plan?.persistentModelID == planID else { throw CancellationError() }
 
@@ -869,11 +877,15 @@ final class CashFlowPlanViewModel {
                 historyTransactions: transactions,
                 movimientosCalculados: movimientos,
                 historiaCalculada: historia,
+                saldosCalculados: saldos,
                 now: now,
                 calendar: calendar
             )
             try await cesion.ceder()
-            let finDeMes = MonthEndBalanceLogic.compute(
+            // «Al 30 tendrías» con lo ya convertido y el saldo de hoy ya sumado, por etapas (tirones 2.3.1 · 8): rehacía la
+            // proyección entera de una vez (~140 ms en el teléfono). Lo real son las cuentas del saldo (`scope`), las
+            // mismas que las suyas; sin ellas devuelve `nil`, como siempre.
+            let finDeMes = try await MonthEndBalanceLogic.compute(
                 accounts: accounts,
                 transactions: transactions,
                 scheduledPayments: scheduledPayments,
@@ -882,6 +894,10 @@ final class CashFlowPlanViewModel {
                 adjustment: adjustment,
                 converter: converter,
                 context: modelContext,
+                motor: scope == nil ? nil : ProjectedFlowBuilder.MovimientosMotor(
+                    contados: movimientos, historia: historia),
+                hoy: saldos?.hoy,
+                cesion: cesion,
                 now: now,
                 calendar: calendar
             )

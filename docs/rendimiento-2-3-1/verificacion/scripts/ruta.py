@@ -13,12 +13,15 @@ recién abierta en el Panel y la barra de siempre (Panel · Compartido · Regist
 mueve algo, compruébalo con `device-mcp-cli elements` antes de medir y ajusta aquí.
 """
 import json
+import os
 import subprocess
 import sys
 import time
 
 CLI = "/Applications/Device MCP.app/Contents/MacOS/device-mcp-cli"
 UDID = "00008110-001A35A6267A401E"
+# La app que se mide: TestFlight por defecto; `YALA_BUNDLE=com.jurgenschmidt.yala.dev` para Yala Dev (tirones 2.3.1 · 8).
+BUNDLE = os.environ.get("YALA_BUNDLE", "com.jurgenschmidt.yala")
 MARCAS = []
 
 
@@ -162,7 +165,7 @@ def _segundo_plano():
     cli("gesture", "go_home")
     time.sleep(10)
     marca("volver")
-    cli("apps", "launch", "com.jurgenschmidt.yala")
+    cli("apps", "launch", BUNDLE)
     time.sleep(6)
     marca("fin")
 

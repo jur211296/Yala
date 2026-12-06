@@ -146,24 +146,100 @@ enum FlujoMotorMesEntrada {
         /// la curva de saldo del Panel; una pasada por el libro para todos los instantes.
         func saldos(antesDe instantes: [Date], now: Date, calendar: Calendar) -> [Date: Double] {
             guard !instantes.isEmpty else { return [:] }
-            let eligible = Set(accounts.filter(\.sumsInBalance).map(\.persistentModelID))
-            var natives: [Date: [String: Decimal]] = Dictionary(uniqueKeysWithValues: instantes.map { ($0, [:]) })
-            var currencies: Set<String> = []
+            var acumulador = AcumuladorDeSaldos(fuente: self, instantes: instantes, now: now)
+            for tx in transactions { acumulador.sumar(tx) }
+            return acumulador.pasados(calendar: calendar)
+        }
+
+        /// Los saldos pasados y el de hoy en UNA pasada por el libro, por tramos que ceden el hilo (tirones 2.3.1 · 8,
+        /// 6-dic-2026). Medido en el iPhone 14 con 3.078 registros: `saldos(antesDe:)` y `saldoDeHoy` eran ~50-60 ms de
+        /// una vez dentro del calculador del plan al entrar en Flujo de caja. Pasan por el mismo `AcumuladorDeSaldos` que
+        /// `saldos(antesDe:)` y por la misma suma del saldo vivo que `saldoDeHoy`: las cifras son las mismas.
+        @MainActor
+        func precalcular(
+            instantes: [Date], now: Date, calendar: Calendar, cesion: CesionDelHilo
+        ) async throws -> SaldosCalculados {
+            var acumulador = AcumuladorDeSaldos(fuente: self, instantes: instantes, now: now)
+            var vivo = LiveBalanceCalculator.SumaSaldoVivo(accounts: accounts, asOf: now)
+            var desdeElReloj = 0
             for tx in transactions {
-                guard LiveBalanceCalculator.entersBalance(tx), let account = tx.account,
-                      eligible.contains(account.persistentModelID) else { continue }
-                currencies.insert(tx.currencyCode)
-                for instante in instantes where tx.date < instante {
-                    LiveBalanceCalculator.addNative(tx, to: &natives[instante, default: [:]])
+                acumulador.sumar(tx)
+                vivo.sumar(tx)
+                desdeElReloj += 1
+                if desdeElReloj >= CesionDelHilo.cadaCuantos {
+                    desdeElReloj = 0
+                    try await cesion.cederSiToca()
                 }
             }
-            let cierres = instantes.map { $0.addingTimeInterval(-1) }
+            return SaldosCalculados(
+                pasados: instantes.isEmpty ? [:] : acumulador.pasados(calendar: calendar),
+                hoy: vivo.desglose(preferredCurrencyCode: currencyCode, converter: converter)
+            )
+        }
+    }
+
+    /// Lo que `FuenteSaldo.precalcular` deja hecho: los cierres pasados (`saldos(antesDe:)`) y el saldo vivo de hoy, con su
+    /// desglose (de ahí salen «Tienes hoy» y su «≈»).
+    struct SaldosCalculados {
+        let pasados: [Date: Double]
+        let hoy: LiveBalanceCalculator.Breakdown
+
+        /// `FuenteSaldo.saldoDeHoy`.
+        var saldoDeHoy: Double { (hoy.convertedTotal as NSDecimalNumber).doubleValue }
+    }
+
+    /// La suma de `FuenteSaldo.saldos(antesDe:)`, movimiento a movimiento. Cada movimiento cae en el primer instante que
+    /// lo deja antes (los instantes, ordenados) y lo de cada instante es lo suyo más lo de los anteriores: lo mismo que
+    /// sumarlo en cada instante posterior, porque la suma de `Decimal` es exacta. Antes cada movimiento se sumaba una vez
+    /// por instante (seis o siete con el horizonte de siempre).
+    struct AcumuladorDeSaldos {
+        private let elegibles: Set<PersistentIdentifier>
+        private let ordenados: [Date]
+        private let currencyCode: String
+        private let converter: any CurrencyConverting
+        private let now: Date
+        private var porTramo: [[String: Decimal]]
+        private var currencies: Set<String> = []
+
+        init(fuente: FuenteSaldo, instantes: [Date], now: Date) {
+            elegibles = Set(fuente.accounts.filter(\.sumsInBalance).map(\.persistentModelID))
+            ordenados = Array(Set(instantes)).sorted()
+            currencyCode = fuente.currencyCode
+            converter = fuente.converter
+            self.now = now
+            porTramo = Array(repeating: [:], count: ordenados.count)
+        }
+
+        mutating func sumar(_ tx: TransactionItem) {
+            guard !ordenados.isEmpty, LiveBalanceCalculator.entersBalance(tx), let account = tx.account,
+                  elegibles.contains(account.persistentModelID) else { return }
+            currencies.insert(tx.currencyCode)
+            // El primer instante con `tx.date < instante`: desde ahí, todos los posteriores lo cuentan.
+            let fecha = tx.date
+            var bajo = 0
+            var alto = ordenados.count
+            while bajo < alto {
+                let medio = (bajo + alto) / 2
+                if fecha < ordenados[medio] { alto = medio } else { bajo = medio + 1 }
+            }
+            guard bajo < ordenados.count else { return }
+            LiveBalanceCalculator.addNative(tx, to: &porTramo[bajo])
+        }
+
+        func pasados(calendar: Calendar) -> [Date: Double] {
+            var natives: [Date: [String: Decimal]] = [:]
+            var acumulado: [String: Decimal] = [:]
+            for (indice, instante) in ordenados.enumerated() {
+                for (moneda, monto) in porTramo[indice] { acumulado[moneda, default: 0] += monto }
+                natives[instante] = acumulado
+            }
+            let cierres = ordenados.map { $0.addingTimeInterval(-1) }
             let valuation = BalanceValuation(
                 currencies: currencies, to: currencyCode, closingDates: cierres, converter: converter,
                 now: now, calendar: calendar
             )
             var result: [Date: Double] = [:]
-            for instante in instantes {
+            for instante in ordenados {
                 result[instante] = valuation.doubleValue(natives[instante] ?? [:], at: instante.addingTimeInterval(-1))
             }
             return result

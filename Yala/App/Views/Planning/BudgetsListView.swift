@@ -30,6 +30,8 @@ struct BudgetsListView: View {
     @State private var newBudgetWizard = AsistentePresupuestoEstado()
     /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
     @State private var recargaApuntada = false
+    /// La primera carga, un cuadro después de aparecer (tirones 2.3.1 · 8); se cancela si la página se va antes.
+    @State private var primeraCarga: Task<Void, Never>?
 
     private var activeBudgetsCount: Int {
         viewModel.activeBudgetsCount
@@ -136,6 +138,13 @@ struct BudgetsListView: View {
         .practiceCleanupPrompt(for: [.firstBudget], editorClosedToken: budgetEditorClosedToken) { refreshData() }
         .appliesPendingRemoteChanges(sessionState)
         .onAppear {
+            // La primera entrada lee y calcula un cuadro después (tirones 2.3.1 · 8): dentro del `onAppear`, la lectura de
+            // los movimientos y el cálculo de cada presupuesto (~65 ms en el iPhone 14 con la cuenta real) se sumaban al
+            // armado de la página en el mismo congelamiento. Mientras, la lista no enseña el vacío (`hasLoadedOnce`).
+            guard viewModel.hasLoadedOnce else {
+                primeraCargaTrasPintar()
+                return
+            }
             viewModel.setContext(modelContext)
             cargarLoApuntado()
             viewModel.refreshBudgetData(
@@ -147,6 +156,8 @@ struct BudgetsListView: View {
             // drain handler below sets showBudgetEditor on .autoOpenBudgetEditor.
         }
         .onDisappear {
+            primeraCarga?.cancel()
+            primeraCarga = nil
             viewModel.cancelRecalculation()
         }
         .onChange(of: scenePhase) { _, phase in
@@ -222,8 +233,11 @@ struct BudgetsListView: View {
     private var listContent: some View {
         ZStack(alignment: .top) {
             if viewModel.groupedBudgets.isEmpty {
-                emptyState
-                    .transition(.stateSwap)
+                // Antes de la primera carga (un cuadro, tirones 2.3.1 · 8) no se sabe si hay presupuestos: ni vacío ni filas.
+                if viewModel.hasLoadedOnce {
+                    emptyState
+                        .transition(.stateSwap)
+                }
             } else {
                 budgetsList
                     .transition(.stateSwap)
@@ -388,6 +402,22 @@ struct BudgetsListView: View {
             hideInactive: appPreferences.budgetsHideInactive,
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
+    }
+
+    /// La primera aparición: deja pintar la página y, una vuelta del hilo después, lee y calcula lo que el `onAppear`
+    /// hacía en el acto. Las mismas llamadas, en el mismo orden.
+    private func primeraCargaTrasPintar() {
+        primeraCarga?.cancel()
+        primeraCarga = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(1)) } catch { return }
+            guard !Task.isCancelled else { return }
+            viewModel.setContext(modelContext)
+            cargarLoApuntado()
+            viewModel.refreshBudgetData(
+                hideInactive: appPreferences.budgetsHideInactive,
+                defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
+            )
+        }
     }
 
     /// La aparición recarga lo que se apuntó oculta, antes de calcular (`refreshBudgetData` solo calcula).

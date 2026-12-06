@@ -100,8 +100,17 @@ final class StatisticsRecalculation {
             defaultCurrencyCode: inputs.currencyCode,
             adjustment: adjustment,
             scheduledPayments: inputs.scheduledPayments,
-            context: context
+            context: context,
+            proyeccionAparte: true
         )
+        guard await Self.yieldToMainLoop() else { return false }
+        // La proyección de la tarjeta de tendencia, en su tramo y cediendo por dentro (tirones 2.3.1 · 8): pegada a las
+        // tendencias, era ~150 ms más de una vez en el iPhone 14 con la cuenta real.
+        do {
+            try await trends.calcularProyeccionPendiente(cesion: CesionDelHilo(sigue: { !Task.isCancelled }))
+        } catch {
+            return false
+        }
         guard await Self.yieldToMainLoop() else { return false }
         calculateInsights(inputs, trends: trends, insights: insights, context: context, adjustment: adjustment)
         return true

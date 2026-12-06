@@ -77,6 +77,15 @@ paths:
   **Y el aviso de cambio remoto ya no cuenta los guardados de la contabilidad de la nube** (`YalaSyncMeta*`, cada ciclo
   de 60 s): lo decide `AvisoCambioRemoto` en el observador de `AppBootstrapper`; el pull de Grupos marca pendiente solo
   si la página cambió algo (`lastAppliedPageChangedData`).
+- **Una página de pestaña no lee la pestaña elegida en su `body` (tirones 2.3.1 · 8, 6-dic-2026).** Un
+  `.onChange(of: navigation.selectedMainTab)` escrito en el `body` de una página la hace depender de la pestaña: cada cambio,
+  a cualquier pestaña, la evalúa entera aunque esté oculta. Y un `@Environment` declarado en la vista la invalida cuando
+  cambia aunque el `body` no lo lea: `\.isRootPageShown` y `\.scenePhase` en `PanelView` repintaban el Panel al irse y al
+  volver de segundo plano. Medido en el iPhone 14 con 3.100 registros: cambiar Panel ↔ Registros, de 377-511 a 227-352 ms.
+  ⇒ **la reacción al cambio de pestaña pasa por `.alCambiarLaPestanaPrincipal`** (`Logic/Rendimiento231/`), y lo que una
+  página pesada necesite de la página visible o de la fase lo lee un modificador propio (molde `PanelSegunLaPaginaVisible`,
+  que pasa el valor a sus hijos y al manejador de la fase). Se comprueba con `let _ = Self._printChanges()` en el `body`:
+  al cambiar de pestaña solo deben salir la página que se va y la que llega. Pin: `YalaTests/Tirones231Lote8/`.
 - **La lista de Registros no calcula sus meses en el `body`, y su entrada filtra por tramos (tirones 2.3.1 · 3,
   5-dic-2026).** Meses y totales por día salen de `RecordsViewModel.monthSections`, guardados con su firma; los deja
   hechos `calculateSummary`, y `groupedRecords` sube una revisión al cambiar. Medido en el iPhone 14 con 3.100

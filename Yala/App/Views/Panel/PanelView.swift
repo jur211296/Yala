@@ -17,9 +17,7 @@ struct PanelView: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// La página que se ve: la guía de «días después» no arranca con el Panel oculto.
-    @Environment(\.isRootPageShown) private var isRootPageShown
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(SessionState.self) private var sessionState
     @Environment(SceneNavigation.self) private var navigation
     @Environment(ExchangeRateService.self) private var exchangeRateService
@@ -448,10 +446,10 @@ struct PanelView: View {
             showTodayFXCoachMark = true
         }
         .appliesPendingRemoteChanges(sessionState)
-        // Guías «dónde vive cada cosa» y «días después» (Y23-15).
-        .placeGuidePanelHost(isPageShown: isRootPageShown)
-        // Paso 5 (Y23-13): «Tus grupos, a un toque» al volver de crear o unirse a un grupo.
-        .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+        // Guías «dónde vive cada cosa» y «días después» (Y23-15) y el paso 5 (Y23-13). Con ellas, «¿está el Panel a la
+        // vista?» y la fase de la escena se leen en su propio modificador (`PanelSegunLaPaginaVisible`): leídas en este
+        // `body`, cada cambio de pestaña o de fase repintaba el Panel entero (tirones 2.3.1 · 8).
+        .modifier(PanelSegunLaPaginaVisible(sheets: $sheets, handleScenePhase: handleScenePhase))
         // Panel progresivo: lo que el mazo abre o cierra cambia las secciones que se pintan, y los consejos de TipKit.
         .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
         .onAppear {
@@ -483,27 +481,6 @@ struct PanelView: View {
         .onDisappear {
             viewModel.setPageShown(false)
             viewModel.cancelRecalculation()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            switch newPhase {
-            case .background, .inactive:
-                viewModel.setBackground(true)
-            case .active:
-                // Volver no recalcula lo que no cambió (lote 1 de eficiencia, `VueltaAPrimerPlano`): con el Panel a la
-                // vista, su firma decide (`reloadOnAppearIfStale`); oculto, no calcula y su `onAppear` lo hará al volver
-                // a él. Recargar siempre costaba 7-16 s de hilo principal por vuelta con 16 k movimientos.
-                VueltaAPrimerPlano.alVolver(
-                    "panel",
-                    paginaVisible: isRootPageShown,
-                    soltarFreno: { viewModel.setBackground(false) },
-                    comprobar: {
-                        viewModel.reloadOnAppearIfStale()
-                        refreshCloudAdoptMarker()
-                    }
-                )
-            @unknown default:
-                break
-            }
         }
         .onChange(of: appPreferences.defaultCurrencyCode) { _, newValue in
             viewModel.updateDefaultCurrencyCode(newValue.rawValue)
@@ -568,6 +545,30 @@ struct PanelView: View {
     /// pollute the typed set.
     static func parseHiddenSections(_ raw: [String]) -> Set<PanelSectionKind> {
         Set(raw.compactMap(PanelSectionKind.init(rawValue:)))
+    }
+
+    /// Lo que hace el Panel al cambiar la fase de la escena (lo llama `PanelSegunLaPaginaVisible`, que lee la fase y si la
+    /// página está a la vista fuera de este `body`).
+    private func handleScenePhase(_ newPhase: ScenePhase, isRootPageShown: Bool) {
+        switch newPhase {
+        case .background, .inactive:
+            viewModel.setBackground(true)
+        case .active:
+            // Volver no recalcula lo que no cambió (lote 1 de eficiencia, `VueltaAPrimerPlano`): con el Panel a la
+            // vista, su firma decide (`reloadOnAppearIfStale`); oculto, no calcula y su `onAppear` lo hará al volver
+            // a él. Recargar siempre costaba 7-16 s de hilo principal por vuelta con 16 k movimientos.
+            VueltaAPrimerPlano.alVolver(
+                "panel",
+                paginaVisible: isRootPageShown,
+                soltarFreno: { viewModel.setBackground(false) },
+                comprobar: {
+                    viewModel.reloadOnAppearIfStale()
+                    refreshCloudAdoptMarker()
+                }
+            )
+        @unknown default:
+            break
+        }
     }
 
     /// Sincroniza `appPreferences.accountsSortOrderNames` con las cuentas activas:
@@ -1124,5 +1125,23 @@ private struct PanelAccountAlertOpening: ViewModifier {
             print("PanelAccountAlertOpening: Error: \(error)")
             #endif
         }
+    }
+}
+
+/// «¿Está el Panel a la vista?» y la fase de la escena, leídos aquí y no en el `body` del Panel (tirones 2.3.1 · 8): un
+/// `@Environment` declarado en la vista la invalida entera cuando cambia, aunque el `body` no lo lea, y el Panel se
+/// repintaba en cada cambio de pestaña y al ir y volver de segundo plano. Este modificador se repinta solo.
+private struct PanelSegunLaPaginaVisible: ViewModifier {
+    @Environment(\.isRootPageShown) private var isRootPageShown
+    @Environment(\.scenePhase) private var scenePhase
+    @Binding var sheets: PanelSheetState
+    let handleScenePhase: (_ fase: ScenePhase, _ isRootPageShown: Bool) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // Guías «dónde vive cada cosa» y «días después» (Y23-15).
+            .placeGuidePanelHost(isPageShown: isRootPageShown)
+            .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+            .onChange(of: scenePhase) { _, fase in handleScenePhase(fase, isRootPageShown) }
     }
 }

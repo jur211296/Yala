@@ -154,7 +154,8 @@ struct BoundStoreContextWiringTests {
         let guardLine = try #require(lines.firstIndex(of:
             "guard !Task.isCancelled, !dataViewModel.isDetachedFromMountedStore else { return }"))
         #expect(lines[guardLine + 1] == "if pendingReload {")
-        #expect(lines[guardLine + 2] == "dataViewModel.loadData()")
+        // Desde los tirones 2.3.1 · 8, una sola carga por tramos, que también corta con el almacén suelto (ver Registros).
+        #expect(lines[guardLine + 2] == "guard await dataViewModel.loadDataInSlices() else { return }")
     }
 
     /// Tirones 2.3.1 · 6: Registros recarga por tramos (`reloadIfPending` → `loadDataInSlices`), y la lectura vuelve a
