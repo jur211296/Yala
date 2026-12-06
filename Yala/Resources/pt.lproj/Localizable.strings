@@ -1993,6 +1993,8 @@
 "inbox.delete" = "Excluir";
 "inbox.noPending" = "Sem rascunhos pendentes";
 "inbox.noPendingDescription" = "Aqui chega o que o Yala registra por você: voz, fotos, Apple Pay, Siri e pagamentos planejados.";
+"inbox.bankSearch.title" = "Buscando a movimentação do banco…";
+"inbox.bankSearch.message" = "Ela vai aparecer aqui assim que chegar.";
 "inbox.bulkHint" = "Toque em ✓ para escolher vários de uma vez";
 "inbox.status.rejected" = "descartado";
 "inbox.status.approved" = "salvo";

@@ -1997,6 +1997,8 @@
 "inbox.delete" = "削除";
 "inbox.noPending" = "保留中のドラフトはありません";
 "inbox.noPendingDescription" = "Yalaが代わりに記録したもの（音声・写真・Apple Pay・Siri・予定支払い）がここに届きます。";
+"inbox.bankSearch.title" = "銀行の取引を探しています…";
+"inbox.bankSearch.message" = "届きしだい、ここに表示されます。";
 "inbox.bulkHint" = "✓をタップすると複数選択できます";
 "inbox.status.rejected" = "破棄済み";
 "inbox.status.approved" = "保存済み";

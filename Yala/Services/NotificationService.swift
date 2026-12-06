@@ -106,6 +106,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // cerrada, lo trae la vuelta a primer plano).
         if let mailDraftID = AvisoBancoPush.mailDraftID(fromDeepLink: destination) {
             AvisoBancoApertura.shared.pedir(mailDraftID: mailDraftID)
+            // Y se busca: el borrador puede no estar todavía (otro teléfono de la cuenta se lo llevó de la cola, o la
+            // pregunta de la vuelta a primer plano chocó con la del push). Ticket
+            // `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`.
+            AppBootstrapper.shared.buscarAvisoDelBanco(mailDraftID: mailDraftID)
         }
         // El aviso de un grupo (`groups/<id>`) del servidor: el grupo se abre con el cambio que avisa, no con lo de antes
         // (card th4n).

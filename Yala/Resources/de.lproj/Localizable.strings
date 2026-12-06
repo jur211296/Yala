@@ -1993,6 +1993,8 @@
 "inbox.delete" = "Löschen";
 "inbox.noPending" = "Keine ausstehenden Entwürfe";
 "inbox.noPendingDescription" = "Hier landet, was Yala für dich erfasst: Sprache, Fotos, Apple Pay, Siri und geplante Zahlungen.";
+"inbox.bankSearch.title" = "Bankbuchung wird gesucht…";
+"inbox.bankSearch.message" = "Sie erscheint hier, sobald sie eintrifft.";
 "inbox.bulkHint" = "Tippe auf ✓, um mehrere auszuwählen";
 "inbox.status.rejected" = "verworfen";
 "inbox.status.approved" = "gespeichert";

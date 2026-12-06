@@ -1775,6 +1775,8 @@
 "inbox.noDescription" = "No description";
 "inbox.noPending" = "No pending drafts";
 "inbox.noPendingDescription" = "This is where what Yala records for you lands: voice, photos, Apple Pay, Siri and planned payments.";
+"inbox.bankSearch.title" = "Looking for the bank transaction…";
+"inbox.bankSearch.message" = "It will show up here as soon as it arrives.";
 "inbox.pending" = "Pending";
 "inbox.reject" = "Discard";
 "inbox.returnToPending" = "Back to pending";

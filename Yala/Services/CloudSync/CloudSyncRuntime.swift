@@ -512,6 +512,19 @@ final class CloudSyncRuntime {
         }
     }
 
+    /// Un ciclo YA, para el aviso de un movimiento del banco (ticket `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`):
+    /// el teléfono que trajo el borrador lo sube, y el que tocó la notificación lo baja, sin esperar a la cadencia de 60 s.
+    ///
+    /// **No reinicia la cadencia** (`handleBecameActive` sí): reiniciarla cancela el ciclo en vuelo, y la búsqueda del toque
+    /// lo pide varias veces seguidas. Pasa por `performCycleCoalesced`, que con un ciclo en vuelo encola uno detrás. Solo con
+    /// el motor en marcha y su puerta abierta: `syncCycle` no mira `canRunDomain()`. Devuelve si corrió.
+    @discardableResult
+    func cicloDesdeAviso() async -> Bool {
+        guard CloudSyncFlags.syncRuntimeEnabled, Self.canRunDomain(), state == .running, context != nil else { return false }
+        _ = await performCycleCoalesced()
+        return true
+    }
+
     // MARK: - Dueño del motor y parada anticipada
 
     /// El `sub` con el que el motor arrancó (`start()`), o `nil` si no arrancó o un teardown lo limpió. Es el ancla con la
