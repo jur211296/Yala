@@ -1,10 +1,10 @@
 ---
 id: 2026-12-05-sesion-cerrada-tras-cerrar-a-la-fuerza
-status: backlog
+status: done
 priority: medium
 area: "cloud, auth"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 card: tablero-investigar-tras-cerrar-la-app-a-la-fuerz-qglq
 source: "tirones de 2.3.1 · 7 (solo investigación); visto una vez en el cierre del ciclo de la nube (PR #1340)"
 ---
@@ -60,3 +60,25 @@ la sesión cerrada. No se repitió en tres intentos. Este ticket solo recoge la 
 3. Relacionados: `personal-sync-does-not-retry-a-401-with-a-forced-token-refresh` y
    `groups-actions-do-not-retry-a-401-with-a-forced-token-refresh`. Si el canal personal empieza a renovar ante un 401,
    sin la cola única de la propuesta 2 multiplica la carrera de la hipótesis 1.
+
+## Qué se hizo (lote de estabilidad 2.3.1, 2026-12-06)
+
+- **Medido antes de arreglar:** con el `AuthClient` real y un servidor falso que rota el refresh token y rechaza su
+  reutilización, dos `refreshSession()` a la vez **ya hacen un solo canje** en supabase-swift 2.50: el SDK las junta por
+  dentro y la sesión sigue. La carrera de dos renovaciones del mismo proceso no explica el cierre. Queda fijado como
+  contrato (`YalaTests/Estabilidad231/RenovacionUnicaDeSesionTests.sdk_juntaLasRenovacionesALaVez`).
+- **Cola única en `forceRefreshAccessToken()`** (`SessionRenewalSingleFlight`), como pidió el encargo: quien llega con una
+  renovación en vuelo espera su resultado. Hoy duplica lo que hace el SDK; queda como red si una versión nueva deja de
+  hacerlo, y el contrato de arriba avisa.
+- **Rastro con el motivo:** `signOut()` apunta quién lo pidió (`CloudAuthService.signOutReason`, valor de tarea; la firma
+  la fijan varios source-scans): `apple-credential-revoked`, `apple-credential-not-found`, `apple-revocation-notice`, y
+  `user` en el resto. Una renovación forzada que falla deja `forcedRenewalFailed` con el código del SDK o de red y si la
+  sesión guardada seguía antes y después.
+
+## Lo que sigue abierto
+
+- **La hipótesis 1 que queda es la renovación cortada**: el cierre forzado llega después de que el servidor rote el token
+  y antes de guardar la respuesta, y el arranque siguiente reusa el viejo. Ninguna cola del cliente lo evita; lo suaviza
+  la ventana de reutilización del servidor de auth (sin medir: no se miró la configuración de staging ni de producción).
+- La hipótesis 2 (credencial de Apple `.notFound` pasajera) ahora deja `authSignedOut reason=apple-credential-not-found`:
+  si vuelve a pasar, el rastro del teléfono dice cuál fue.

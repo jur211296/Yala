@@ -424,6 +424,11 @@ struct ScheduledPaymentDraftService {
 
     /// Check if a transaction already exists linked to this payment within ±1 day of the given date.
     /// The wider window covers timezone offsets or date adjustments during draft approval.
+    ///
+    /// En un pago semanal de varios días la ventana alcanza a la ocurrencia anterior: el lunes de un pago de lunes y
+    /// jueves pagado el miércoles o el viernes deja su registro en la ventana del jueves, y el jueves se daba por pagado
+    /// (ticket `pago-de-varios-dias-ventana-del-arranque-toma-el-registro-de-otro-dia`). Por eso no cuenta el registro
+    /// que pagó la ocurrencia anterior (`transactionPaidByPreviousOccurrence`).
     private static func hasLinkedTransaction(for payment: ScheduledPayment, on date: Date, context: ModelContext) -> Bool {
         let paymentIDString = payment.id.uuidString
         let calendar = Calendar.current
@@ -437,17 +442,58 @@ struct ScheduledPaymentDraftService {
             tx.date < windowEnd
         }
 
-        var descriptor = FetchDescriptor<TransactionItem>(predicate: predicate)
-        descriptor.fetchLimit = 1
+        let descriptor = FetchDescriptor<TransactionItem>(predicate: predicate)
         do {
             let transactions = try context.fetch(descriptor)
-            return !transactions.isEmpty
+            guard !transactions.isEmpty else { return false }
+            guard let paidPrevious = try transactionPaidByPreviousOccurrence(
+                of: payment, before: startOfDay, until: windowEnd, context: context) else { return true }
+            return transactions.contains { $0.persistentModelID != paidPrevious }
         } catch {
             #if DEBUG
             print("ScheduledPaymentDraftService: Error checking for linked transaction: \(error)")
             #endif
             return false
         }
+    }
+
+    /// El registro que pagó la ocurrencia anterior a `day` en un pago semanal de varios días, o `nil`.
+    ///
+    /// El registro no guarda qué ocurrencia pagó, así que se deduce: si la ocurrencia anterior quedó pagada (la fecha de
+    /// pago llega a ella y no está saltada), su registro es el primero enlazado desde la víspera de esa ocurrencia. Así
+    /// el lunes pagado el miércoles se queda con el registro del miércoles, y el jueves pagado por adelantado el
+    /// miércoles, con el lunes pagado el lunes, sigue contando como el del jueves. Solo varios días por semana: con un
+    /// día, o mensual, las ocurrencias quedan a una semana o más y la ventana de ±1 día no las cruza; el diario no cambia.
+    private static func transactionPaidByPreviousOccurrence(
+        of payment: ScheduledPayment, before day: Date, until windowEnd: Date, context: ModelContext
+    ) throws -> PersistentIdentifier? {
+        guard payment.recurrenceType == RecurrenceType.weekly.rawValue,
+              ScheduledPaymentDateCalculator.parseWeekdays(payment.selectedWeekdays).count > 1,
+              let lastPaid = payment.lastPaidDate else { return nil }
+        let calendar = Calendar.current
+        let schedule = payment.occurrenceSchedule
+        let maxBack = 7 * max(1, payment.recurrenceInterval)
+        var previous: Date?
+        for back in 1...maxBack {
+            guard let candidate = calendar.date(byAdding: .day, value: -back, to: day) else { break }
+            if ScheduledDraftOccurrenceLogic.isOccurrence(candidate, before: day, schedule: schedule, calendar: calendar) {
+                previous = calendar.startOfDay(for: candidate)
+                break
+            }
+        }
+        guard let previous, !payment.isDateSkipped(previous),
+              calendar.startOfDay(for: lastPaid) >= previous,
+              let claimStart = calendar.date(byAdding: .day, value: -1, to: previous) else { return nil }
+
+        let paymentIDString = payment.id.uuidString
+        var descriptor = FetchDescriptor<TransactionItem>(
+            predicate: #Predicate<TransactionItem> { tx in
+                tx.scheduledPaymentID == paymentIDString && tx.date >= claimStart && tx.date < windowEnd
+            },
+            sortBy: [SortDescriptor(\.date)]
+        )
+        descriptor.fetchLimit = 1
+        return try context.fetch(descriptor).first?.persistentModelID
     }
 
     /// Evalúa el estado del grupo/membresía de un pago planificado de grupo (fetch concreto + do/catch).

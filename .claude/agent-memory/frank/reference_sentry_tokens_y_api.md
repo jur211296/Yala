@@ -16,6 +16,10 @@ iniciada (pide login): se lee por API.
   desde el 2026-11-04. **También en el Llavero de la Max** con el mismo servicio y cuenta (medido el 2026-11-12; en la Max
   no existe `~/Secrets/yala-sentry/`). Leer con `security find-generic-password -s sentry-yala -a jur -w`, sin imprimirlo; nunca al repo
   ni por chat (lo pidió el bot dueño). Pendiente ese día: que Jürgen lo copie al vault de Yala en 1Password.
+- **`YALA_SENTRY_WRITE_TOKEN` no existe como variable** (medido el 2026-12-06 en la Max y la Mini, también en el perfil
+  de zsh). Un encargo que la nombre se refiere al token del Llavero de arriba: léelo de ahí antes de preguntar. Ese día
+  pregunté al bot y me pasó YALA-IOS-B y 1G leídos con su conector de Sentry; dijo que se lo vuelva a pedir con
+  `preguntar-bot` si hace falta más.
 - **Resolver un issue «en la release que trae el arreglo»**: `PUT /api/0/organizations/yala-is/issues/?id=<id numérico>`
   con `{"status":"resolved","statusDetails":{"inRelease":"com.jurgenschmidt.yala@2.2+6"}}`. Las releases se llaman así
   (bundle@versión+build); comprueba con `git merge-base --is-ancestor` que el arreglo está en ese bump. «En la próxima»

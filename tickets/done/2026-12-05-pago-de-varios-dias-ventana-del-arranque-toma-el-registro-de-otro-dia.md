@@ -1,10 +1,11 @@
 ---
 id: 2026-12-05-pago-de-varios-dias-ventana-del-arranque-toma-el-registro-de-otro-dia
-status: backlog
+status: done
 priority: medium
 area: "pagos planificados"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
+card: tablero-un-pago-de-varios-dias-lunes-y-jueves-sa-p8g6
 source: "revisor con checklist del lote de pruebas y pulido del 5-dic (ítem ocurrencia-de-pago-planificado)"
 ---
 
@@ -34,3 +35,16 @@ el miércoles está a 1 día del jueves y a 2 del lunes, y el viernes a 1 del ju
 Va con dos pruebas en el molde de `YalaTests/PruebasYPulido5Dic/AsociarConFechaPosteriorNoSeComeElJuevesTests`: un
 registro del miércoles y otro del viernes asociados al lunes; el arranque tiene que dejar el pendiente del jueves.
 Revisar también el camino de aprobar (`handleDraftApproved`), que comparte la ventana.
+
+## Qué se hizo (lote de estabilidad 2.3.1, 2026-12-06)
+
+- **Descarte en la ventana, sin campo nuevo** (`ScheduledPaymentDraftService.transactionPaidByPreviousOccurrence`): en un
+  pago semanal de varios días, si la ocurrencia anterior quedó pagada (la fecha de pago llega a ella y no está saltada),
+  su registro es el primero enlazado desde su víspera, y ese no cuenta para la siguiente. Apuntar la ocurrencia en el
+  registro habría sido un campo nuevo del modelo (migración y sincronización).
+- Vale para el arranque (`processDuePayments`) y para aprobar (`recordPaidOccurrence`), que comparten
+  `hasLinkedTransaction`. Asociar mira el mismo día, no la ventana, y no cambia.
+- Solo semanales de varios días: con un día por semana o mensual las ventanas no se cruzan, y el diario no cambia.
+- Pruebas: `YalaTests/Estabilidad231/PagoDeVariosDiasNoSeComeElJuevesTests` (miércoles y viernes asociados al lunes,
+  aprobar con fecha del miércoles, y el control del jueves adelantado con el lunes al día). Con el arreglo quitado caen
+  las tres primeras y el control sigue verde.
