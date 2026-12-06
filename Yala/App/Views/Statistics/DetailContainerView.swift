@@ -278,7 +278,9 @@ struct DetailContainerView: View {
                     requestCalculationOnEntry()
                 }
             }
-            .onChange(of: navigation.selectedMainTab) { _, newTab in
+            // Sin leer la pestaña en este `body`: leída aquí, cada cambio de pestaña repintaba Estadísticas entera aunque
+            // estuviera oculta (tirones 2.3.1 · 8, `AlCambiarLaPestanaPrincipal`).
+            .alCambiarLaPestanaPrincipal { _, newTab in
                 // Sync filters when navigating to Statistics tab (view may already be mounted)
                 if newTab == .statistics && !isFromSearch {
                     requestCalculationOnEntry()
@@ -729,13 +731,17 @@ struct DetailContainerView: View {
             // Sin haber entrado nunca no se carga el histórico: la primera entrada lo pide (`calculationInFlight` sigue
             // en `true` y obliga). Antes la carga iba en el `onAppear`, así que estas pasadas corrían con todo vacío.
             guard hasEnteredOnce else { return }
-            // Idempotente: solo trae los datos si el contexto es nuevo (la primera entrada, o tras cambiar de almacén).
-            dataViewModel.setContext(modelContext)
+            // Un contexto nuevo (la primera entrada, o tras cambiar de almacén) obliga a cargar. Una sola carga, por tramos
+            // que ceden (tirones 2.3.1 · 8): antes `setContext` leía todo de una vez y, con la recarga pedida —la primera
+            // entrada la pide—, `loadData` lo leía OTRA vez de una vez (~85-110 ms cada una en el iPhone 14 con 3.078
+            // registros). Cortada, no publica nada y la recarga queda pedida para la próxima pasada.
+            if dataViewModel.bindContext(modelContext) { pendingReload = true }
             guard !Task.isCancelled, !dataViewModel.isDetachedFromMountedStore else { return }
             if pendingReload {
-                dataViewModel.loadData()
+                guard await dataViewModel.loadDataInSlices() else { return }
                 pendingReload = false
             }
+            guard !Task.isCancelled else { return }
             await performCalculation()
         }
     }

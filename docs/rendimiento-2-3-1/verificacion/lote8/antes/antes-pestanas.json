@@ -1,0 +1,92 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-8-restantes/trazas/antes-pestanas.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   26.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 7,
+ "congelamientos_total_50": 12,
+ "peor_total_ms": 511,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "pestanas-registros-1",
+   "inicio_s": 2.63,
+   "duracion_s": 2.9,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 511,
+   "entrada_ms": 1759,
+   "cps_mediana": 40.5,
+   "cps_min": 32,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pestanas-panel-1",
+   "inicio_s": 5.5,
+   "duracion_s": 3.1,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 463,
+   "entrada_ms": 2011,
+   "cps_mediana": 46.0,
+   "cps_min": 32,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pestanas-registros-2",
+   "inicio_s": 8.57,
+   "duracion_s": 3.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 377,
+   "entrada_ms": 1853,
+   "cps_mediana": 54.0,
+   "cps_min": 51,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pestanas-panel-2",
+   "inicio_s": 11.76,
+   "duracion_s": 3.1,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 435,
+   "entrada_ms": 1881,
+   "cps_mediana": 38.5,
+   "cps_min": 17,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pestanas-registros-3",
+   "inicio_s": 14.86,
+   "duracion_s": 3.1,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 380,
+   "entrada_ms": 1740,
+   "cps_mediana": 58.0,
+   "cps_min": 57,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pestanas-panel-3",
+   "inicio_s": 17.94,
+   "duracion_s": 2.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 444,
+   "entrada_ms": 1869,
+   "cps_mediana": 7,
+   "cps_min": 7,
+   "cpu_yala_pct": null
+  }
+ ]
+}

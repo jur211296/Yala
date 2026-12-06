@@ -53,7 +53,9 @@ struct PanelShell: View {
             // «¿Era de prueba?» llega armado desde un editor (primer gasto, presupuesto o pago) y entra por el mismo
             // candado que los intents del Panel: ver `presentPendingPracticeCleanup`.
             .modifier(PanelPracticeCleanupTrigger(onPending: drainPanelIfActive))
-            .onChange(of: navigation.selectedMainTab) { _, _ in
+            // Sin leer la pestaña en este `body`: leída aquí, cada cambio de pestaña repintaba el Panel entero aunque
+            // estuviera oculto (tirones 2.3.1 · 8, `AlCambiarLaPestanaPrincipal`).
+            .alCambiarLaPestanaPrincipal { _, _ in
                 drainPanelIfActive()
             }
             // Gate .panel intents while ChatSheet is open: prevents draining

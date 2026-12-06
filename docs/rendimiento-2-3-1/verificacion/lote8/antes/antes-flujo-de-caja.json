@@ -1,0 +1,56 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-8-restantes/trazas/antes-flujo-de-caja.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 3,
+ "congelamientos_total_50": 5,
+ "peor_total_ms": 585,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-volver-1",
+   "inicio_s": 2.82,
+   "duracion_s": 6.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 218,
+   "entrada_ms": 2235,
+   "cps_mediana": 34.5,
+   "cps_min": 21,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-entrar",
+   "inicio_s": 8.84,
+   "duracion_s": 6.6,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 585,
+   "entrada_ms": 2715,
+   "cps_mediana": 1.5,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-desplazar",
+   "inicio_s": 15.4,
+   "duracion_s": 6.1,
+   "congelamientos_100": 0,
+   "congelamientos_50": 1,
+   "peor_ms": 55,
+   "entrada_ms": null,
+   "cps_mediana": 60,
+   "cps_min": 58,
+   "cpu_yala_pct": null
+  }
+ ]
+}
