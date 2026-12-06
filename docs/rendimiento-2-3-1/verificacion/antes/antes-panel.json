@@ -1,0 +1,32 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-panel.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   20.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 3,
+ "congelamientos_total_50": 4,
+ "peor_total_ms": 319,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "panel-desplazar",
+   "inicio_s": 2.59,
+   "duracion_s": 12.8,
+   "congelamientos_100": 3,
+   "congelamientos_50": 4,
+   "peor_ms": 319,
+   "entrada_ms": null,
+   "cps_mediana": 39.0,
+   "cps_min": 19,
+   "cpu_yala_pct": null
+  }
+ ]
+}

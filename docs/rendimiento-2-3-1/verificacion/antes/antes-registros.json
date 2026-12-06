@@ -1,0 +1,80 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-registros.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 11,
+ "congelamientos_total_50": 17,
+ "peor_total_ms": 721,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "registros-entrar",
+   "inicio_s": 2.78,
+   "duracion_s": 4.1,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 696,
+   "entrada_ms": 1070,
+   "cps_mediana": 26,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "registros-abrir-periodo",
+   "inicio_s": 6.91,
+   "duracion_s": 1.4,
+   "congelamientos_100": 1,
+   "congelamientos_50": 1,
+   "peor_ms": 154,
+   "entrada_ms": 247,
+   "cps_mediana": 57,
+   "cps_min": 57,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "registros-todo-el-tiempo",
+   "inicio_s": 8.33,
+   "duracion_s": 5.8,
+   "congelamientos_100": 5,
+   "congelamientos_50": 8,
+   "peor_ms": 721,
+   "entrada_ms": 3088,
+   "cps_mediana": 4,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "registros-abrir-periodo",
+   "inicio_s": 14.09,
+   "duracion_s": 1.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 1,
+   "peor_ms": 69,
+   "entrada_ms": 170,
+   "cps_mediana": null,
+   "cps_min": null,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "registros-este-mes",
+   "inicio_s": 15.53,
+   "duracion_s": 2.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 130,
+   "entrada_ms": 2078,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  }
+ ]
+}

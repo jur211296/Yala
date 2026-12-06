@@ -28,4 +28,20 @@ Medido el 2026-12-05 en la Max con el iPhone 14 (iOS 27.2.1), sesión de tirones
   no con `tap_text`: el OCR mete ~0,5 s de trabajo de accesibilidad en el hilo de la app y ensucia la medida. Para
   congelamientos basta Time Profiler con `--all-processes` (`potential-hangs` + tramo más largo del hilo principal).
 
+- **Trazas largas, no** (medido el 2026-12-05 de noche, verificación de tirones): con «todos los procesos», una de 70 s
+  con Animation Hitches + Thermal State + Activity Monitor guardó solo los primeros ~28 s, y una de 120 s se colgó al
+  guardar (xctrace al 0 % de CPU minutos enteros). Tramos de < 30 s con Animation Hitches solo salen enteros (~470 MB
+  por 20 s; guardar tarda ~1 min). El calor y la CPU, aparte: Activity Monitor + Thermal State aguanta 5 min.
+- **Instruments trabado en el iPhone** tras cortar un xctrace colgado: las trazas siguientes salen vacías («Data
+  Providers emitted errors: Logging») o se cuelgan. Lo destraba matar el `DTServiceHub` del TELÉFONO, sin reiniciarlo:
+  `devicectl device info processes | grep DTServiceHub` y `devicectl device process signal --pid <pid> --signal
+  SIGKILL`. Reiniciar el iPhone 14 no es opción de noche: tras el reinicio solo Jürgen lo desbloquea.
+- xctrace no escribe sobre una `.trace` que ya existe («Specify append-run option»): sale con 2,6 MB y sin datos.
+- Un toque que llega mientras la lista aún se desliza solo la frena (iOS): en un guion por coordenadas, espera ~1,5 s
+  tras el último desplazamiento antes de tocar «Cerrar» o un chip. Si no, la ruta sigue en otra pantalla sin avisar.
+- En una HOJA (Bandeja, Ajustes), desplazar hacia arriba al llegar al tope la arrastra y la cierra; el «Cerrar» por
+  coordenadas cae entonces en el botón del Panel que la abre (Bandeja (38,85), avatar (354,69)) y la reabre. Dos pasadas
+  perdidas el 5-dic. En hojas: solo hacia abajo y cerrar con su botón; y revisa el vídeo antes de fiarte de un tramo.
+- Guiones listos para repetir una pasada antes/después por tramos: `docs/rendimiento-2-3-1/verificacion/scripts/`.
+
 Ver [[medir-calor-con-cable-y-por-incrementos]], [[conducir-el-iphone-real-con-device-mcp]].
