@@ -23,6 +23,8 @@ struct PanelSheetsModifier: ViewModifier {
     @Environment(SceneNavigation.self) private var navigation
 
     @Environment(AppPreferences.self) private var appPreferences
+    /// Si la pestaña del Panel está delante: al cerrar la Bandeja, solo entonces vuelve a contar como visible.
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     /// Lo escrito en «Nuevo registro» mientras su hoja siga abierta: si SwiftUI rehace el contenido de la hoja (entrada
     /// desde fuera con el formulario a medias), el formulario lo retoma. Se descarta al cerrarse la hoja.
@@ -168,12 +170,17 @@ struct PanelSheetsModifier: ViewModifier {
             }
             .sheet(isPresented: $sheets.showInbox, onDismiss: {
                 navigation.isInboxSheetVisible = false
-                viewModel.reloadAndRecalculate()
+                // Tirones 2.3.1 · 7: con la Bandeja encima, el Panel esperó oculto; al cerrarla recalcula una vez, y solo
+                // si algo cambió. Si la Bandeja llevó a otra pestaña, lo hará el `onAppear` del Panel.
+                viewModel.setPageShown(isRootPageShown)
+                if isRootPageShown { viewModel.reloadOnAppearIfStale() }
             }) {
                 InboxView(onNavigateToRecords: {
                     viewModel.navigateToStatistics(.records, in: navigation)
                 })
                 .onAppear {
+                    // Cada aprobación guarda y subía `dataVersion`: el Panel tapado se recalculaba entero cada vez.
+                    viewModel.setPageShown(false)
                     navigation.isInboxSheetVisible = true
                     RouterEntryGate.shared.inboxSheetDidAppear()
                 }

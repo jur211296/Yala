@@ -150,7 +150,10 @@ struct CashFlowSetupView: View {
             }
         }
         .onChange(of: transactions.count) { _, _ in refreshTodayBalance() }
-        .onAppear {
+        // Espera a saber si hay plan (tirones 2.3.1 · 7): al entrar en Flujo de caja esta pantalla se monta antes de que se
+        // lea el plan y, si lo hay, desaparece en el mismo instante; calcular las sugerencias ahí era trabajo tirado.
+        .task(id: viewModel.planCargado) {
+            guard viewModel.planCargado, !viewModel.hasPlan else { return }
             refreshTodayBalance()
             viewModel.generateSuggestions(
                 transactions: transactions,

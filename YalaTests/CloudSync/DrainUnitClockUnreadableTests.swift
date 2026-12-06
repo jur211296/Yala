@@ -390,7 +390,8 @@ struct DrainUnitClockUnreadableTests {
         let file = try source("Yala/Services/CloudSync/CloudSyncEngine.swift")
         let drain = try body(of: "private func performDrain(context: ModelContext) -> Bool {", in: file)
         let sweep = try body(of: "private func assignMissingSyncIDs(_ context: ModelContext) throws {", in: file)
-        let lookupsBody = try body(of: "private func buildLookups(_ context: ModelContext, only entities: Set<String>) throws -> Lookups {", in: file)
+        let lookupsBody = try body(of: "private func buildLookups(_ context: ModelContext, only ids: [String: Set<PersistentIdentifier>]) throws -> Lookups {", in: file)
+            + (try body(of: "private func indexRows<T: PersistentModel>(", in: file))
         #expect(!sweep.contains("rollback") && !lookupsBody.contains("rollback"))
         #expect(!lookupsBody.contains("save()"))  // los índices no escriben: el único guardado del barrido es el del paso 2
         #expect(drain.components(separatedBy: "context.rollback()").count == 2)  // exactamente uno
@@ -400,7 +401,7 @@ struct DrainUnitClockUnreadableTests {
         }
         let sweepCall = try at("try assignMissingSyncIDs(context)")
         let fetchCall = try at("let fetchOutcome = try fetchHistoryResolvingToken(")
-        let lookupsCall = try at("let lookups = try buildLookups(context, only: indexed)")
+        let lookupsCall = try at("let lookups = try buildLookups(context, only: idsToTranslate)")
         let prepare = try at("let unitClocks = try prepareUnitClocks(for: rows, context: context)")
         let mirror = try at("writeMirror(rows: rows)")
         let insert = try at("for row in rows { context.insert(row.makeModel()) }")
