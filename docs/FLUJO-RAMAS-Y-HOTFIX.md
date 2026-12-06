@@ -1,15 +1,16 @@
 # Ramas y hotfix
 
 Vigente desde el 22-oct-2026, cuando Apple publicó Yala 2.1 y su rama se cerró en `1.0`. Al día con el cierre de la
-2.2 (12-nov-2026), con la apertura de `2.3.1` y `2.4` (2-dic-2026) y con el cierre de la 2.3 en `1.0` (4-dic-2026).
+2.2 (12-nov-2026), con la apertura de `2.3.1` y `2.4` (2-dic-2026) con el cierre de la 2.3 en `1.0` (4-dic-2026) y con el borrado de `2.4` (6-dic-2026).
 
 ## Qué rama es qué
 
 | Rama | Para qué | Cómo entra algo |
 |---|---|---|
 | `1.0` | La oficial: lo que está en la App Store y lo que publica la web (Vercel, proyecto `yala-app`, yala-app.pe). | Solo por PR con el CI en verde (`tests`, `coverage-index`, `gateway`). Sin push directo, para nadie. |
-| `2.3.1` | La siguiente en salir. Nació del tag `v2.3`. Desde el 4-dic es la rama por defecto de GitHub, la de la nocturna y la base de `lanzar-sesion` (`~/.claude/scripts/ramas-base.conf`). Se publica en `1.0` y se mergea también a `2.4`. | PR de cada sesión con base `2.3.1`; el ruleset exige `tests`, `coverage-index` y `gateway`. |
-| `2.4` | La versión siguiente. Recibe la 2.3.1 cuando se publica. | PR de cada sesión con base `2.4`; mismo ruleset. |
+| `2.3.1` | La siguiente en salir. Nació del tag `v2.3`. Desde el 4-dic es la rama por defecto de GitHub, la de la nocturna y la base de `lanzar-sesion` (`~/.claude/scripts/ramas-base.conf`). Se publica en `1.0`. | PR de cada sesión con base `2.3.1`; el ruleset exige `tests`, `coverage-index` y `gateway`. |
+
+`2.4` se borró el 6-dic-2026 por decisión de Jürgen, hasta que de verdad se trabaje en ella: sus 3 commits propios entraron en `2.3.1` (PR #1354) y lo que iba a 2.4 va a `2.3.1`. Para restaurarla: `git push origin f7c63cd1329d125104cd5490d0e0aa83e74657af:refs/heads/2.4`. Cuando se reabra, nace de `2.3.1`.
 
 `2.1`, `2.2` y `2.3` ya no existen. Su historia está entera en `1.0`; `v2.3` está en el commit de la build 16 dentro de 2.3, como `v2.2`. El tag `v2.1` (= `v2.1.0`) está en el merge de 2.1;
 `v2.2` está en el commit de la build 9 dentro de 2.2 (el que se subió a la App Store), no en el merge, por orden de
@@ -17,14 +18,13 @@ Jürgen del 11-nov.
 
 ### Dónde va cada lote
 
-El orden y el `toca:` de cada lote están en `docs/roadmap/2.4/README.md` (en `2.4`). La rama sale de ahí:
+El orden y el `toca:` de cada lote están en `docs/roadmap/2.4/README.md`. Mientras `2.4` no exista, todo lote parte de `origin/2.3.1` y abre su PR contra `2.3.1`, también los que el roadmap marca como 2.4:
 
 - **Lotes de la tabla «2.3.1 · prioridad»** (L00 a L10, L17 y L06): parten de `origin/2.3.1` y abren el PR contra `2.3.1`.
-- **Lotes de 2.4** (graves, más valor, valor medio, infra y pulido): parten de `origin/2.4` y abren el PR contra `2.4`.
+- **Lotes de 2.4** (graves, más valor, valor medio, infra y pulido): hoy también van a `2.3.1`.
 - **Nada entra en `1.0`** salvo el cierre de una versión publicada o un hotfix, con el procedimiento de abajo.
 
-`lanzar-sesion` crea el worktree desde la rama de `ramas-base.conf`, que es `2.3.1` desde el 4-dic. Un lote de 2.4
-compara su `HEAD` con la base del encargo y, si no coincide, se rehace sobre `origin/2.4` antes del primer cambio.
+`lanzar-sesion` crea el worktree desde la rama de `ramas-base.conf`, que es `2.3.1` desde el 4-dic.
 
 ### CI de cada rama
 
