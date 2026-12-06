@@ -222,3 +222,16 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
 - **`build` "2.3.1-1"**, con su propia etiqueta en la plantilla: «1» ya es la 2.3 (1).
 - **La Bandeja con IA va como `activable`**: `BANDEJA_IA = "off"` en producción; se enciende desde el servidor.
 - **Script:** `actualizar_2026_12_04_2_3_1_build1.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 6-dic-2026 (TestFlight 2.3.1 (3))
+
+- **Alcance:** los PR mergeados en `2.3.1` desde el corte de la 2.3.1 (1) (merge de #1319) hasta el de la 2.3.1 (2)
+  (merge de #1349). La 2.3.1 (3) lleva el mismo código que la (2); suma el despliegue de iCloud, Supabase y el gateway
+  que «Dejar para después» con grupo necesitaba. 22 PR revisados: 20 ítems nuevos de 13 PR que cambian la app y 9
+  descartados, con su motivo en `delta_2026_12_06_2_3_1_build3.json`.
+- **`build` "2.3.1-2"**: la 2.3.1 (2) no tuvo actualización propia de la guía; la etiqueta dice dónde llegó cada cosa.
+- **El artifact publicado sigue en la 2.3 (16):** ni la build 1 ni esta lo republicaron. Rearmarlo pide las capturas del
+  bloque `<script id="data">` del artifact (no se guardan en el repo), y en la Mini no hay un Chrome con ventana para
+  sacarlas sin cuenta. Lo hace la próxima sesión que tenga Chrome: extraer `img` por id a `capturas.json` y
+  `python3 construir.py salida.html capturas.json`.
+- **Script:** `actualizar_2026_12_06_2_3_1_build3.py` aplica el delta (ya aplicado; no se repite).
