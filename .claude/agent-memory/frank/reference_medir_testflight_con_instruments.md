@@ -43,5 +43,11 @@ Medido el 2026-12-05 en la Max con el iPhone 14 (iOS 27.2.1), sesión de tirones
   coordenadas cae entonces en el botón del Panel que la abre (Bandeja (38,85), avatar (354,69)) y la reabre. Dos pasadas
   perdidas el 5-dic. En hojas: solo hacia abajo y cerrar con su botón; y revisa el vídeo antes de fiarte de un tramo.
 - Guiones listos para repetir una pasada antes/después por tramos: `docs/rendimiento-2-3-1/verificacion/scripts/`.
+- **Pilas de un congelamiento en TestFlight** (medido el 6-dic-2026 con 2.3.1 (2)): `xctrace symbolicate --dsym` dice
+  «No dSYMs relevant» aunque el UUID del binario de la traza coincide con el del dSYM del archivo. Funciona exportar
+  `time-profile` (las muestras van en `tagged-backtrace`, no `backtrace`), quedarse con el hilo principal de Yala dentro
+  de cada congelamiento y `atos -l <load-addr>`: `scripts/pilas.py <trace> <marcas> <evento> <DWARF>`.
+- Un antes/después de un solo pase engaña: Distribución dio 252 ms en la pasada buena del «antes» y 822/932 en las
+  otras dos. Haz dos pasadas del «después» y compara con el rango del «antes», no con un número.
 
 Ver [[medir-calor-con-cable-y-por-incrementos]], [[conducir-el-iphone-real-con-device-mcp]].
