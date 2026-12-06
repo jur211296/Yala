@@ -36,15 +36,6 @@ nonisolated enum ErrorReportContextLogic {
         receiptFileName == "sandboxReceipt"
     }
 
-    /// Cuelgues y «el sistema la mató por memoria» (WatchdogTermination) solo de las builds que usa la gente: App
-    /// Store y TestFlight. En las de desarrollo eran ruido de las pruebas en el iPhone de QA (YALA-IOS-B y YALA-IOS-D,
-    /// 2026-11-05/06): Sentry da por muerte por RAM cualquier cierre en primer plano sin crash, y cada
-    /// `devicectl … --terminate-existing` de una sesión lo era; los cuelgues caían mientras Device MCP leía la pantalla
-    /// por accesibilidad. Los crashes de desarrollo siguen llegando (así salieron YALA-IOS-C y E).
-    static func tracksHangsAndWatchdog(environment: String) -> Bool {
-        environment == production || environment == testFlight
-    }
-
     /// Clave de `UserDefaults.standard` con el id anónimo de la instalación.
     static let installIDKey = "sentry.anonymousInstallID"
 
