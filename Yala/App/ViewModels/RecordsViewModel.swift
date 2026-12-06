@@ -282,6 +282,12 @@ final class RecordsViewModel: Filterable {
     /// filtrado», y la pantalla no enseña el vacío (card C7: «Sin registros» salía un instante antes de cargar).
     private(set) var hasAppliedFilters = false
 
+    /// Con qué se publicó la última pasada por tramos (tirones 2.3.1 · 7): con la misma firma, volver a Registros no la
+    /// repite. `nil` hasta la primera, y tras cualquier cambio de la lista que no pase por la pasada.
+    private var ultimaFirmaPasada: RegistrosPasadaFirma?
+    /// Cuántas pasadas por tramos se calcularon de verdad. Lo leen los tests de `Rendimiento231b7`.
+    private(set) var pasadasCalculadas = 0
+
     /// Proyección "mi parte" (neto) de los gastos de grupo bridgeados, construida en `applyFilters`
     /// desde el set AMPLIO. La consumen el chip de resumen y el calendario (DailySpendingCalculator).
     private(set) var statsAdjustment: GroupBridgeStatsAdjustment = .none
@@ -371,6 +377,8 @@ final class RecordsViewModel: Filterable {
     ) {
         // Proyección "mi parte" desde el set AMPLIO (con AMBAS hermanas del bridge, antes de
         // cualquier filtro por cuenta/tag) — cierra el edge account-filter.
+        // La pasada de una vez no guarda firma: la siguiente por tramos recalcula.
+        ultimaFirmaPasada = nil
         statsAdjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: context)
         let criteria = filterPassCriteria(tags: tags)
         let eligibleTransactions = transactions.filter(eligibilityRule(for: transactions))
@@ -398,6 +406,16 @@ final class RecordsViewModel: Filterable {
         converter: CurrencyConverting = CurrencyConverter.shared,
         cesion: CesionDelHilo
     ) async throws {
+        // Volver sin que nada haya cambiado no repite la pasada (tirones 2.3.1 · 7): lo que se ve ya es lo que saldría.
+        let firma = firmaDeLaPasada(transactions: transactions, tags: tags, currencyCode: currencyCode)
+        if RegistrosPasadaFirma.puedeSaltar(
+            ultima: ultimaFirmaPasada, actual: firma, yaPublicada: hasAppliedFilters,
+            hayCambiosSinGuardar: context.hasChanges
+        ) {
+            cesion.cerrar()
+            return
+        }
+        pasadasCalculadas += 1
         let adjustment = GroupBridgeStatsAdjustment.build(from: transactions, context: context)
         try await cesion.cederSiToca()
         let criteria = filterPassCriteria(tags: tags)
@@ -412,7 +430,29 @@ final class RecordsViewModel: Filterable {
         statsAdjustment = adjustment
         groupedRecords = grouped
         finishApplyingFilters(eligibleCount: eligibleTransactions.count, currencyCode: currencyCode, converter: converter)
+        // Si algo cambió mientras cedía, lo publicado no corresponde a la firma del principio: la siguiente vuelta recalcula.
+        let alPublicar = firmaDeLaPasada(transactions: transactions, tags: tags, currencyCode: currencyCode)
+        ultimaFirmaPasada = alPublicar == firma ? firma : nil
         cesion.cerrar()
+    }
+
+    /// Lo que lee la pasada por tramos, para no repetirla si no cambió (`RegistrosPasadaFirma`).
+    private func firmaDeLaPasada(transactions: [TransactionItem], tags: [Tag], currencyCode: String) -> RegistrosPasadaFirma {
+        let pendiente = RecordPendingDeletion.shared
+        return RegistrosPasadaFirma(
+            criteria: filterPassCriteria(tags: tags),
+            dataVersion: SessionState.shared.dataVersion,
+            storeSaves: StoreSaveCounter.shared.count,
+            registros: transactions.count,
+            etiquetas: tags.count,
+            borradoPendiente: pendiente.pendingIDs,
+            borradoPendienteParejas: pendiente.pendingTransferPairIDs,
+            incluyeGrupos: Self.includesGroupTransactionsInFeed,
+            comercio: merchantFilter,
+            repetidosActivo: duplicateModeActive,
+            repetidosCriterio: duplicateCriteria,
+            currencyCode: currencyCode
+        )
     }
 
     /// Los filtros de la persona, leídos del estado de ahora. La comparten `applyFilters` y `applyFiltersInSteps`.
@@ -785,7 +825,8 @@ final class RecordsViewModel: Filterable {
         guard !ids.isEmpty else { return }
         deleteRecords(ids: ids, context: context)
         // La recarga llega por `dataVersion` (el host la difiere 150 ms). Mientras, la lista no puede seguir pintando
-        // los registros borrados: se quitan ya de lo que se enseña.
+        // los registros borrados: se quitan ya de lo que se enseña. Lo que se ve ya no es lo de la última pasada.
+        ultimaFirmaPasada = nil
         groupedRecords = groupedRecords.compactMap { group in
             let kept = group.records.filter { !ids.contains($0.persistentModelID) }
             return kept.isEmpty ? nil : (group.date, kept)

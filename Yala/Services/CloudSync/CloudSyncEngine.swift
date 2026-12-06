@@ -1785,6 +1785,10 @@ final class CloudSyncEngine {
     /// Las entidades cuyo índice cargó la última vuelta del drain. Testigo de YALA-IOS-2: una vuelta sin nada que
     /// traducir no carga ningún modelo. Expuesto para tests.
     private(set) var lastDrainIndexedEntities: Set<String> = []
+    /// Cuántas filas cargó el índice de la última vuelta, y de qué entidades leyó la tabla entera (más filas que
+    /// `drainIndexRowsCeiling`). Testigos de tirones 2.3.1 · 7. Expuestos para tests.
+    private(set) var lastDrainIndexedRows = 0
+    private(set) var lastDrainWholeTableEntities: Set<String> = []
     /// Si la última vuelta leyó la cola entera para deduplicar (solo cuando hay algo que traducir). Expuesto para tests.
     private(set) var lastDrainReadOutboxKeys = false
 
@@ -1971,6 +1975,8 @@ final class CloudSyncEngine {
     private func performDrain(context: ModelContext) -> Bool {
         drainSeq += 1
         lastDrainIndexedEntities = []
+        lastDrainIndexedRows = 0
+        lastDrainWholeTableEntities = []
         lastDrainReadOutboxKeys = false
         lastDrainCutTranslation = false
         drainContext = context
@@ -2039,8 +2045,11 @@ final class CloudSyncEngine {
             //    aunque no hubiera nada que traducir. Cada índice solo lo consulta su propia entidad, y el conjunto sale
             //    del mismo filtro que el bucle del paso 5 (autor y `personalEntityNames`): una entidad sin índice se
             //    leería como «borrada» y su cambio no saldría. No escribe nada.
-            let indexed = Self.entitiesToTranslate(in: txns)
-            let lookups = try buildLookups(context, only: indexed)
+            //    Y de cada entidad, solo las filas que la ventana nombra (tirones 2.3.1 · 7): el índice de la tabla ENTERA
+            //    en cuanto cambiaba una fila costaba 60-74 ms con 3.100 movimientos en cada ciclo con cambios.
+            let idsToTranslate = Self.identifiersToTranslate(in: txns)
+            let indexed = Set(idsToTranslate.keys)
+            let lookups = try buildLookups(context, only: idsToTranslate)
 
             // 4) Pre-siembra del dedup con las filas de outbox YA existentes (kill-replay: absorbe las
             //    filas persistidas en un drain previo cuyo token no llegó a avanzar).
@@ -3370,10 +3379,22 @@ final class CloudSyncEngine {
         return names
     }
 
-    private static func entitiesToTranslate(in txns: [DefaultHistoryTransaction]) -> Set<String> {
-        entitiesToTranslate(authorsAndEntities: txns.map { tx in
-            (author: tx.author, entities: tx.changes.map { $0.changedPersistentIdentifier.entityName })
-        })
+    /// Las FILAS que la traducción del paso 5 va a consultar, por entidad (tirones 2.3.1 · 7). El mismo filtro que
+    /// `entitiesToTranslate` (autor que no es el motor y entidad del muro): la traducción solo lee del índice la fila de su
+    /// propio cambio (`lookup[changedPersistentIdentifier]`), así que basta indexar esas. Si una traducción empieza a leer
+    /// otra fila del índice, esa fila entra aquí.
+    private static func identifiersToTranslate(
+        in txns: [DefaultHistoryTransaction]
+    ) -> [String: Set<PersistentIdentifier>] {
+        var ids: [String: Set<PersistentIdentifier>] = [:]
+        for tx in txns where tx.author != outboxSaveAuthor {
+            for change in tx.changes {
+                let id = change.changedPersistentIdentifier
+                guard personalEntityNames.contains(id.entityName) else { continue }
+                ids[id.entityName, default: []].insert(id)
+            }
+        }
+        return ids
     }
 
     /// Paso 2 del drain: `syncID` a las filas de los 6 tipos de identidad acuñada que no lo tengan, y guardado de todo lo
@@ -3408,45 +3429,119 @@ final class CloudSyncEngine {
         }
     }
 
-    /// Paso 3-ter del drain: los índices de las entidades que la ventana traduce. No escribe.
-    private func buildLookups(_ context: ModelContext, only entities: Set<String>) throws -> Lookups {
+    /// Paso 3-ter del drain: los índices de las filas que la ventana traduce. No escribe. Cada tipo con su descriptor
+    /// CONCRETO (regla de `#Predicate` genérico-protocolo: `persistentModelID` es un requisito de protocolo).
+    private func buildLookups(_ context: ModelContext, only ids: [String: Set<PersistentIdentifier>]) throws -> Lookups {
         // El testigo apunta lo que de verdad se carga (YALA-IOS-2), no el conjunto pedido.
-        func wants(_ entityName: String) -> Bool {
-            guard entities.contains(entityName) else { return false }
+        func wants(_ entityName: String) -> Set<PersistentIdentifier>? {
+            guard let wanted = ids[entityName], !wanted.isEmpty else { return nil }
             lastDrainIndexedEntities.insert(entityName)
-            return true
+            return wanted
         }
         var lookups = Lookups()
-        if wants(SyncEntityType.transactionItem) { lookups.transactionItem = try indexType(TransactionItem.self, context: context) }
-        if wants(SyncEntityType.inboxDraft) { lookups.inboxDraft = try indexType(InboxDraft.self, context: context) }
-        if wants(SyncEntityType.category) { lookups.category = try indexType(Category.self, context: context) }
-        if wants(SyncEntityType.favoritePayment) { lookups.favoritePayment = try indexType(FavoritePayment.self, context: context) }
-        if wants(SyncEntityType.merchantMemory) { lookups.merchantMemory = try indexType(MerchantMemory.self, context: context) }
-        if wants(SyncEntityType.exchangeRate) { lookups.exchangeRate = try indexType(ExchangeRate.self, context: context) }
-        if wants(SyncEntityType.budget) { lookups.budget = try indexType(Budget.self, context: context) }
-        if wants(SyncEntityType.scheduledPayment) { lookups.scheduledPayment = try indexType(ScheduledPayment.self, context: context) }
-        if wants(SyncEntityType.account) { lookups.account = try indexType(Account.self, context: context) }
-        if wants(SyncEntityType.subcategory) { lookups.subcategory = try indexType(Subcategory.self, context: context) }
-        if wants(SyncEntityType.tag) { lookups.tag = try indexType(Tag.self, context: context) }
-        if wants(SyncEntityType.notificationItem) { lookups.notificationItem = try indexType(NotificationItem.self, context: context) }
-        if wants(SyncEntityType.cashFlowPlan) { lookups.cashFlowPlan = try indexType(CashFlowPlan.self, context: context) }
-        if wants(SyncEntityType.cashFlowLine) { lookups.cashFlowLine = try indexType(CashFlowLine.self, context: context) }
-        if wants(SyncEntityType.cashFlowOverride) { lookups.cashFlowOverride = try indexType(CashFlowOverride.self, context: context) }
-        if wants(SyncEntityType.groupBridgePreference) { lookups.groupBridgePreference = try indexType(GroupBridgePreference.self, context: context) }
+        if let w = wants(SyncEntityType.transactionItem) {
+            lookups.transactionItem = try indexRows(w, entity: SyncEntityType.transactionItem, context: context,
+                some: FetchDescriptor<TransactionItem>(predicate: #Predicate<TransactionItem> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<TransactionItem>())
+        }
+        if let w = wants(SyncEntityType.inboxDraft) {
+            lookups.inboxDraft = try indexRows(w, entity: SyncEntityType.inboxDraft, context: context,
+                some: FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<InboxDraft>())
+        }
+        if let w = wants(SyncEntityType.category) {
+            lookups.category = try indexRows(w, entity: SyncEntityType.category, context: context,
+                some: FetchDescriptor<Category>(predicate: #Predicate<Category> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<Category>())
+        }
+        if let w = wants(SyncEntityType.favoritePayment) {
+            lookups.favoritePayment = try indexRows(w, entity: SyncEntityType.favoritePayment, context: context,
+                some: FetchDescriptor<FavoritePayment>(predicate: #Predicate<FavoritePayment> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<FavoritePayment>())
+        }
+        if let w = wants(SyncEntityType.merchantMemory) {
+            lookups.merchantMemory = try indexRows(w, entity: SyncEntityType.merchantMemory, context: context,
+                some: FetchDescriptor<MerchantMemory>(predicate: #Predicate<MerchantMemory> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<MerchantMemory>())
+        }
+        if let w = wants(SyncEntityType.exchangeRate) {
+            lookups.exchangeRate = try indexRows(w, entity: SyncEntityType.exchangeRate, context: context,
+                some: FetchDescriptor<ExchangeRate>(predicate: #Predicate<ExchangeRate> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<ExchangeRate>())
+        }
+        if let w = wants(SyncEntityType.budget) {
+            lookups.budget = try indexRows(w, entity: SyncEntityType.budget, context: context,
+                some: FetchDescriptor<Budget>(predicate: #Predicate<Budget> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<Budget>())
+        }
+        if let w = wants(SyncEntityType.scheduledPayment) {
+            lookups.scheduledPayment = try indexRows(w, entity: SyncEntityType.scheduledPayment, context: context,
+                some: FetchDescriptor<ScheduledPayment>(predicate: #Predicate<ScheduledPayment> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<ScheduledPayment>())
+        }
+        if let w = wants(SyncEntityType.account) {
+            lookups.account = try indexRows(w, entity: SyncEntityType.account, context: context,
+                some: FetchDescriptor<Account>(predicate: #Predicate<Account> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<Account>())
+        }
+        if let w = wants(SyncEntityType.subcategory) {
+            lookups.subcategory = try indexRows(w, entity: SyncEntityType.subcategory, context: context,
+                some: FetchDescriptor<Subcategory>(predicate: #Predicate<Subcategory> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<Subcategory>())
+        }
+        if let w = wants(SyncEntityType.tag) {
+            lookups.tag = try indexRows(w, entity: SyncEntityType.tag, context: context,
+                some: FetchDescriptor<Tag>(predicate: #Predicate<Tag> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<Tag>())
+        }
+        if let w = wants(SyncEntityType.notificationItem) {
+            lookups.notificationItem = try indexRows(w, entity: SyncEntityType.notificationItem, context: context,
+                some: FetchDescriptor<NotificationItem>(predicate: #Predicate<NotificationItem> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<NotificationItem>())
+        }
+        if let w = wants(SyncEntityType.cashFlowPlan) {
+            lookups.cashFlowPlan = try indexRows(w, entity: SyncEntityType.cashFlowPlan, context: context,
+                some: FetchDescriptor<CashFlowPlan>(predicate: #Predicate<CashFlowPlan> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<CashFlowPlan>())
+        }
+        if let w = wants(SyncEntityType.cashFlowLine) {
+            lookups.cashFlowLine = try indexRows(w, entity: SyncEntityType.cashFlowLine, context: context,
+                some: FetchDescriptor<CashFlowLine>(predicate: #Predicate<CashFlowLine> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<CashFlowLine>())
+        }
+        if let w = wants(SyncEntityType.cashFlowOverride) {
+            lookups.cashFlowOverride = try indexRows(w, entity: SyncEntityType.cashFlowOverride, context: context,
+                some: FetchDescriptor<CashFlowOverride>(predicate: #Predicate<CashFlowOverride> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<CashFlowOverride>())
+        }
+        if let w = wants(SyncEntityType.groupBridgePreference) {
+            lookups.groupBridgePreference = try indexRows(w, entity: SyncEntityType.groupBridgePreference, context: context,
+                some: FetchDescriptor<GroupBridgePreference>(predicate: #Predicate<GroupBridgePreference> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<GroupBridgePreference>())
+        }
         return lookups
     }
 
-    /// Índice persistentID→modelo de un tipo (fetch CONCRETO por tipo). No acuña nada: el `syncID` de los 6 tipos
-    /// acuñados lo pone el paso 2, y el UUID de los otros 10 es su identidad persistida (regenerarlo sería un
-    /// incidente, canario D4).
-    private func indexType<T: PersistentModel>(
-        _ type: T.Type, context: ModelContext
+    /// Cuántas filas como mucho se leen con un `IN` (tirones 2.3.1 · 7). Por encima —el arranque sin token, una página de la
+    /// subida de la migración— la tabla entera cuesta lo mismo o menos y no arriesga un `IN` enorme en SQLite.
+    static let drainIndexRowsCeiling = 400
+
+    /// Índice persistentID→modelo de las filas pedidas (descriptores ya CONCRETOS). No acuña nada: el `syncID` de los 6
+    /// tipos acuñados lo pone el paso 2, y el UUID de los otros 10 es su identidad persistida (regenerarlo sería un
+    /// incidente, canario D4). Una fila pedida que no vuelve es una fila borrada, como antes con la tabla entera.
+    private func indexRows<T: PersistentModel>(
+        _ wanted: Set<PersistentIdentifier>, entity: String, context: ModelContext,
+        some: FetchDescriptor<T>, all: FetchDescriptor<T>
     ) throws -> [PersistentIdentifier: T] {
-        let models = try context.fetch(FetchDescriptor<T>())
+        let whole = wanted.count > Self.drainIndexRowsCeiling
+        if whole { lastDrainWholeTableEntities.insert(entity) }
+        let models = try context.fetch(whole ? all : some)
         var map: [PersistentIdentifier: T] = [:]
+        map.reserveCapacity(whole ? models.count : wanted.count)
         for model in models {
             map[model.persistentModelID] = model
         }
+        lastDrainIndexedRows += models.count
         return map
     }
 

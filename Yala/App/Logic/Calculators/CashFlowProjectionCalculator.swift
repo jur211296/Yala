@@ -342,6 +342,9 @@ struct CashFlowProjectionCalculator {
     /// - `historyTransactions`: de dónde salen los límites de las líneas (promedios) y la mediana de «otros». Todos los
     ///   movimientos, sea quien sea quien llama, para que el Panel y el flujo de caja proyecten lo mismo. `nil` =
     ///   `transactions`.
+    /// - `movimientosCalculados` / `historiaCalculada`: lo que daría `FlujoMotorMesEntrada.movimientos` sobre
+    ///   `transactions` y sobre `historyTransactions`, ya hecho por quien llama con el mismo `now` y `calendar` (el Flujo
+    ///   de caja lo hace por tramos, cediendo el hilo: tirones 2.3.1 · 7). `nil` = se calculan aquí, como siempre.
     /// - `includesSubcategoryBreakdown`: el desglose por subcategoría de cada línea, que solo pintan las vistas del
     ///   flujo de caja (el flujo proyectado del Panel no lo calcula).
     /// - `allExpenseCategories` / `allIncomeCategories` ya no se usan: «otros» sale de los movimientos, con lo sin
@@ -361,6 +364,8 @@ struct CashFlowProjectionCalculator {
         balance: FlujoMotorMesEntrada.FuenteSaldo? = nil,
         occurrences: [ProjectedFlowBuilder.Occurrence]? = nil,
         historyTransactions: [TransactionItem]? = nil,
+        movimientosCalculados: (movimientos: [FlujoMotorMes.Movimiento], aproximado: Bool)? = nil,
+        historiaCalculada: [FlujoMotorMes.Movimiento]? = nil,
         includesSubcategoryBreakdown: Bool = true,
         excludedFutureFixed: Set<String>? = nil,
         now: Date = .now,
@@ -380,16 +385,16 @@ struct CashFlowProjectionCalculator {
         let planOrder = enabled.sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
         let motorLines = planOrder.map { FlujoMotorMesEntrada.linea($0) }
 
-        let resolved = FlujoMotorMesEntrada.movimientos(
+        let resolved = movimientosCalculados ?? FlujoMotorMesEntrada.movimientos(
             transactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             startOfTomorrow: startOfTomorrow, calendar: calendar
         )
         let movimientos = resolved.movimientos
         let history = historyTransactions ?? transactions
-        let historia = historyTransactions == nil ? movimientos : FlujoMotorMesEntrada.movimientos(
+        let historia = historiaCalculada ?? (historyTransactions == nil ? movimientos : FlujoMotorMesEntrada.movimientos(
             history, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             startOfTomorrow: startOfTomorrow, calendar: calendar
-        ).movimientos
+        ).movimientos)
 
         // Índice para las estimaciones de cada línea (promedios de meses completos), con lo que el motor da a cada línea.
         var index = TransactionIndex(movimientos: historia, calendar: calendar)

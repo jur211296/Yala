@@ -142,6 +142,29 @@ Lo que no llegó a la meta de 250 ms:
   pasar a `List`; y guardar `monthOption` y `monthTitle` (hoy, un `DateFormatter` por llamada).
 - **Desplazar a 60 cps** usa ~500 ms de hilo principal por segundo: es el encargo 4.
 
+## Encargo 7 · Flujo de caja, Bandeja, volver a Registros y el ciclo de la nube (5-dic-2026)
+
+iPhone 14, Yala Dev Release-Dev con `DEBUG` en una copia de perfilado, 3.100 registros, xctrace Time Profiler desde el
+lanzamiento y un guion de toques por coordenadas. «Racha» = hilo principal ocupado sin ceder ni 1,6 ms. El ciclo de la
+nube, en el simulador (`MedicionCicloNubeTests`, 100 cambios sobre 3.100).
+
+| Traba | Antes | Después |
+|---|---|---|
+| Entrar en Flujo de caja: bloqueo / peor racha | 865 / 689 ms | 331 / 185 ms |
+| Volver a Flujo de caja | 648 ms | 93 ms |
+| Aprobar con la Bandeja abierta: hilo principal / peor racha | 1,90 s / 228 ms (722 ms del Panel de atrás) | 0,90 s / 138 ms (Panel: 0) |
+| Cerrar la Bandeja | el Panel recargaba siempre | recarga solo si algo cambió, una vez y en etapas |
+| «Todo el tiempo» → Panel (hilo principal) | 1,45 s, racha 147 ms | sin cambios |
+| Volver a Registros (hilo principal) | 462 ms, filtros 162 ms | 307 ms, filtros 0 |
+| Ciclo de la nube: peor bloqueo / total | 113-121 / 201-287 ms | 50-54 / 112-152 ms |
+
+Qué cambió: la entrada de Flujo de caja calcula por tramos que ceden el hilo y publica al final
+(`CashFlowPlanViewModel.recalcularPorTramos`; el calculador recibe los movimientos ya hechos); la configuración no
+calcula sugerencias mientras mira si hay plan; con la Bandeja abierta el Panel cuenta como oculto y recalcula una vez al
+cerrarla; volver a Registros sin cambios no repite la pasada (`RegistrosPasadaFirma`); el drain de la nube carga solo
+las filas que traduce. Lo que queda en Flujo de caja: `MonthEndBalanceLogic` repite la proyección (~180 ms, la peor
+racha) y la `@Query` de `FinancialReportView` reordena en memoria al entrar (~190-350 ms).
+
 ## Por qué las sesiones de eficiencia anteriores no bastaron
 
 1. **Atacaron cuánto cuesta cada cálculo, no cuántas veces se calcula.** Etapas, cesión del hilo, lectura por tramos:

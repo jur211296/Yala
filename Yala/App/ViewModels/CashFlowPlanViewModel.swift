@@ -103,6 +103,10 @@ final class CashFlowPlanViewModel {
         loadPlan()
     }
 
+    /// Ya se miró si hay plan (tirones 2.3.1 · 7). Hasta entonces la pantalla de configuración asoma un instante sin que
+    /// haga falta, y no debe calcular sus sugerencias (169 ms en el iPhone 14 al entrar con un plan que sí existe).
+    private(set) var planCargado = false
+
     func loadPlan() {
         guard let ctx = modelContext else { return }
         do {
@@ -110,6 +114,7 @@ final class CashFlowPlanViewModel {
             descriptor.fetchLimit = 1
             let plans = try ctx.fetch(descriptor)
             plan = plans.first
+            planCargado = true
         } catch {
             #if DEBUG
             print("CashFlowPlanViewModel: Error loading plan: \(error)")
@@ -630,6 +635,9 @@ final class CashFlowPlanViewModel {
     private var ultimoPlanID: PersistentIdentifier?
     /// Cuántas proyecciones se calcularon de verdad. Lo leen los tests de `FlujoDeCajaFluidez`.
     private(set) var proyeccionesCalculadas = 0
+    /// Sube con cada cálculo que empieza (tirones 2.3.1 · 7): un cálculo por tramos solo publica si nadie empezó otro
+    /// mientras cedía el hilo, para que un resultado viejo no pise uno nuevo.
+    private var generacionDelCalculo = 0
 
     func recalculate(
         transactions: [TransactionItem],
@@ -668,6 +676,7 @@ final class CashFlowPlanViewModel {
         ultimaFirma = firma
         ultimoPlanID = plan.persistentModelID
         proyeccionesCalculadas += 1
+        generacionDelCalculo += 1
         let guardadosAlEmpezar = StoreSaveCounter.shared.count
 
         // Límites móviles (19-nov-2026): las líneas que el P4 guardó como monto fijo vuelven a su promedio, una vez.
@@ -748,6 +757,177 @@ final class CashFlowPlanViewModel {
             ultimaFirma = firma.conGuardados(firma.storeSaves + StoreSaveCounter.shared.count - guardadosAlEmpezar)
         }
         LoadTimeMarks.ready(.cashFlow)
+    }
+
+    /// Lo mismo que `recalculate`, por etapas que ceden el hilo (tirones 2.3.1 · 7): entrar en Flujo de caja congelaba la
+    /// pantalla ~900 ms en el iPhone 14 con 3.100 registros. Los movimientos de la historia se resuelven por tramos y el
+    /// resto, etapa a etapa; la proyección y «Al 30 tendrías» se publican juntas al final. Un cálculo cortado (`sigue`
+    /// devuelve `false`, la tarea se cancela o empezó otro cálculo) no publica nada ni deja firma.
+    func recalcularPorTramos(
+        transactions: [TransactionItem],
+        allExpenseCategories: [Category],
+        allIncomeCategories: [Category] = [],
+        scheduledPayments: [ScheduledPayment],
+        currencyCode: String,
+        converter: CurrencyConverting,
+        accounts: [Account] = [],
+        includeGroups: Bool = true,
+        firma: FlujoRecalculoFirma? = nil,
+        sigue: @escaping @MainActor () -> Bool = { true }
+    ) async {
+        guard let plan else {
+            projection = nil
+            monthEnd = nil
+            ultimaFirma = nil
+            ultimoPlanID = nil
+            return
+        }
+        let planID = plan.persistentModelID
+        if let firma {
+            let debe = FlujoFluidezLogica.flujoDebeRecalcular(
+                ultima: ultimoPlanID == planID ? ultimaFirma : nil,
+                actual: firma,
+                hayProyeccion: projection != nil,
+                hayCambiosSinGuardar: modelContext?.hasChanges ?? false
+            )
+            guard debe else {
+                LoadTimeMarks.ready(.cashFlow)
+                return
+            }
+        }
+        generacionDelCalculo += 1
+        let generacion = generacionDelCalculo
+        let cesion = CesionDelHilo(sigue: { [weak self] in sigue() && self?.generacionDelCalculo == generacion })
+        do {
+            // Lo que guarda la migración de una vez es del propio cálculo; un guardado de fuera mientras se cede, no.
+            let guardadosAntesDeMigrar = StoreSaveCounter.shared.count
+            migrarLimitesSembradosSiHaceFalta(transactions: transactions, currencyCode: currencyCode)
+            let guardadosPropios = StoreSaveCounter.shared.count - guardadosAntesDeMigrar
+            try await cesion.ceder()
+
+            let lines = (plan.lines ?? []).filter(\.isEnabled)
+            let monthsAhead = plan.defaultMonthsAhead
+            let monthsBack = plan.defaultMonthsBack
+            let adjustment: GroupBridgeStatsAdjustment = modelContext
+                .map { GroupBridgeStatsAdjustment.build(from: transactions, context: $0) }
+                ?? .build(from: transactions)
+            try await cesion.ceder()
+
+            let now = Date.now
+            let calendar = Calendar.current
+            let scope = FlujoMotorMesEntrada.alcanceDelSaldo(
+                accounts: accounts, transactions: transactions, includeGroups: includeGroups
+            )
+            let balance = scope.map {
+                FlujoMotorMesEntrada.FuenteSaldo(
+                    accounts: $0.accounts, transactions: $0.transactions, currencyCode: currencyCode, converter: converter
+                )
+            }
+            let lastMonth = calendar.date(
+                byAdding: .month, value: monthsAhead, to: calendar.dateInterval(of: .month, for: now)?.start ?? now
+            ) ?? now
+            let occurrences = FlujoMotorMesEntrada.ocurrencias(
+                allTransactions: transactions,
+                scheduledPayments: scheduledPayments,
+                paymentFilter: scope.map {
+                    ProjectedFlowBuilder.PaymentFilter(accounts: EntityFilter(included: Set($0.accounts.map(\.persistentModelID))))
+                } ?? .none,
+                currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+                lastMonth: lastMonth, now: now, calendar: calendar
+            )
+            try await cesion.ceder()
+
+            // Los movimientos de lo real y de la historia, por tramos (lo más caro del cálculo: ~210 ms en el teléfono).
+            let startOfTomorrow = LiveBalanceCalculator.TodayCutoff(asOf: now, calendar: calendar).startOfTomorrow
+            let reales = scope?.transactions ?? transactions
+            let movimientos = try await Self.movimientosPorTramos(
+                reales, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+                startOfTomorrow: startOfTomorrow, calendar: calendar, cesion: cesion
+            )
+            let historia = scope == nil ? movimientos.movimientos : try await Self.movimientosPorTramos(
+                transactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
+                startOfTomorrow: startOfTomorrow, calendar: calendar, cesion: cesion
+            ).movimientos
+            try await cesion.ceder()
+            // Mientras se cedía pudo cambiar el plan (otra pantalla lo reinició o lo creó): lo calculado ya no vale.
+            guard self.plan?.persistentModelID == planID else { throw CancellationError() }
+
+            let proyeccion = CashFlowProjectionCalculator.calculate(
+                plan: plan,
+                lines: lines,
+                transactions: reales,
+                allExpenseCategories: allExpenseCategories,
+                allIncomeCategories: allIncomeCategories,
+                scheduledPayments: scheduledPayments,
+                monthsBack: monthsBack,
+                monthsAhead: monthsAhead,
+                currencyCode: currencyCode,
+                adjustment: adjustment,
+                converter: converter,
+                balance: balance,
+                occurrences: occurrences,
+                historyTransactions: transactions,
+                movimientosCalculados: movimientos,
+                historiaCalculada: historia,
+                now: now,
+                calendar: calendar
+            )
+            try await cesion.ceder()
+            let finDeMes = MonthEndBalanceLogic.compute(
+                accounts: accounts,
+                transactions: transactions,
+                scheduledPayments: scheduledPayments,
+                currencyCode: currencyCode,
+                includeGroups: includeGroups,
+                adjustment: adjustment,
+                converter: converter,
+                context: modelContext,
+                now: now,
+                calendar: calendar
+            )
+            cesion.cerrar()
+            guard !Task.isCancelled, sigue(), generacionDelCalculo == generacion,
+                  self.plan?.persistentModelID == planID else { return }
+            projection = proyeccion
+            monthEnd = finDeMes
+            ultimaFirma = firma.map { $0.conGuardados($0.storeSaves + guardadosPropios) }
+            ultimoPlanID = planID
+            proyeccionesCalculadas += 1
+            LoadTimeMarks.ready(.cashFlow)
+        } catch {
+            // Cortado: no publica nada y no deja firma; la siguiente aparición calcula.
+            return
+        }
+    }
+
+    /// `FlujoMotorMesEntrada.movimientos` por tramos de 400 registros, cediendo entre tramo y tramo si toca. Cada registro
+    /// da su movimiento sin mirar a los demás, así que el resultado es el mismo y en el mismo orden que de una vez.
+    static func movimientosPorTramos(
+        _ transactions: [TransactionItem],
+        currencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: any CurrencyConverting,
+        startOfTomorrow: Date,
+        calendar: Calendar,
+        cesion: CesionDelHilo,
+        tamano: Int = 400
+    ) async throws -> (movimientos: [FlujoMotorMes.Movimiento], aproximado: Bool) {
+        var movimientos: [FlujoMotorMes.Movimiento] = []
+        movimientos.reserveCapacity(transactions.count)
+        var aproximado = false
+        var desde = 0
+        while desde < transactions.count {
+            let hasta = min(desde + tamano, transactions.count)
+            let tramo = FlujoMotorMesEntrada.movimientos(
+                Array(transactions[desde..<hasta]), currencyCode: currencyCode, adjustment: adjustment,
+                converter: converter, startOfTomorrow: startOfTomorrow, calendar: calendar
+            )
+            movimientos.append(contentsOf: tramo.movimientos)
+            if tramo.aproximado { aproximado = true }
+            desde = hasta
+            try await cesion.cederSiToca()
+        }
+        return (movimientos, aproximado)
     }
 
     // MARK: - Update Starting Balance
