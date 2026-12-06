@@ -94,6 +94,12 @@ enum FlujoProyeccionInteligente {
         /// pasar el almacén a la nube. Lado, subcategoría (su `shortcutID`), categoría (su `syncID` o su nombre) o sin
         /// categoría, y el comercio si el fijo es de uno.
         var claveEstable: String {
+            [claveEstableDelGrupo, clave.comercio].compactMap { $0 }.joined(separator: "|")
+        }
+
+        /// La clave estable sin el comercio: lado y grupo. Es la de un fijo del grupo entero, y la que comparten los
+        /// fijos de sus comercios (`FlujoFijosAFuturo.estaApagado`).
+        var claveEstableDelGrupo: String {
             let lado = esIngreso ? "in" : "out"
             let grupo: String
             switch clave.base {
@@ -105,7 +111,7 @@ enum FlujoProyeccionInteligente {
             case .sinCategoria:
                 grupo = "n"
             }
-            return [lado, grupo, clave.comercio].compactMap { $0 }.joined(separator: "|")
+            return [lado, grupo].joined(separator: "|")
         }
     }
 

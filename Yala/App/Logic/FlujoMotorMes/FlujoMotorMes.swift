@@ -411,8 +411,11 @@ enum FlujoMotorMes {
         let otros = porDueño[.otros] ?? Suma()
         // Una línea libre (sin categoría ni pago) no recibe nada real: su gasto cae en «otros». Lo que le falta y lo que
         // a «otros» le falta por la mediana son el mismo gasto sin categoría del plan; cuenta el mayor de los dos.
-        // Con los fijos detectados vale lo mismo: una línea libre de ingresos «Sueldo» y el sueldo fijo de «otros» son el
-        // mismo dinero. La línea absorbe primero lo variable y después, en proporción, lo que les falta a los fijos.
+        // En ingresos vale lo mismo con los fijos detectados: una línea libre «Sueldo» y el sueldo fijo de «otros» son el
+        // mismo dinero, y la línea absorbe primero lo variable y después, en proporción, lo que les falta a los fijos. En
+        // gastos, no (encargo «el mes que no cuadra», 6-dic-2026): un gasto fijo detectado es un compromiso con su día,
+        // y esconderlo dentro de una línea vaga inflaba el saldo de los meses que vienen. Cada regla toma el lado
+        // seguro: no inventar un ingreso, no esconder un gasto.
         let faltaLibres = dueños.libres(esIngreso: esIngreso).reduce(0.0) { $0 + (lineas[$1]?.falta ?? 0) }
         // La devolución de un aislado del mes no cuenta como gasto negativo de lo demás.
         for (grupo, devuelto) in devueltoPorGrupo {
@@ -446,15 +449,16 @@ enum FlujoMotorMes {
                 + FlujoProyeccionInteligente.adelantado(fijo, enElMesAnterior: mesAnterior, lado: deteccion)
             let yaLlego = FlujoProyeccionInteligente.yaLlego(llevado, de: fijo.monto)
             // Apagado en «Considerar a futuro»: en un mes que viene no se proyecta (sigue en la hoja, con su interruptor).
-            let apagado = soloFijos && entrada.excluidosAFuturo.contains(fijo.claveEstable)
+            let apagado = soloFijos && FlujoFijosAFuturo.estaApagado(fijo, en: entrada.excluidosAFuturo)
             return FijoMes(fijo: fijo, llevado: llevado, pendiente: pendiente,
                            falta: yaLlego || apagado ? 0 : max(fijo.monto - llevado - pendiente, 0),
                            cobrado: cobradoPorFijo[fijo.clave] ?? 0)
         } : []
         let fijosApagados = soloFijos
-            ? fijosBrutos.filter { entrada.excluidosAFuturo.contains($0.fijo.claveEstable) } : []
+            ? fijosBrutos.filter { FlujoFijosAFuturo.estaApagado($0.fijo, en: entrada.excluidosAFuturo) } : []
         let faltaFijosBruta = fijosBrutos.reduce(0.0) { $0 + $1.falta }
-        let factorFijos = faltaFijosBruta > 0 ? max(faltaFijosBruta - libresSobrantes, 0) / faltaFijosBruta : 0
+        let absorbidoPorLibres = esIngreso ? libresSobrantes : 0
+        let factorFijos = faltaFijosBruta > 0 ? max(faltaFijosBruta - absorbidoPorLibres, 0) / faltaFijosBruta : 0
         let fijos = fijosBrutos.map { item in
             FijoMes(fijo: item.fijo, llevado: item.llevado, pendiente: item.pendiente, falta: item.falta * factorFijos,
                     cobrado: item.cobrado)
