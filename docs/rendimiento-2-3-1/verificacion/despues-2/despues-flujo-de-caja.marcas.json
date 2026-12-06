@@ -1,0 +1,22 @@
+[
+ {
+  "t": 1796542873.8832052,
+  "evento": "bloque-flujo-de-caja"
+ },
+ {
+  "t": 1796542873.883261,
+  "evento": "mas-volver-1"
+ },
+ {
+  "t": 1796542878.610742,
+  "evento": "flujo-de-caja-entrar"
+ },
+ {
+  "t": 1796542885.0706089,
+  "evento": "flujo-de-caja-desplazar"
+ },
+ {
+  "t": 1796542891.462743,
+  "evento": "flujo-de-caja-desplazar:fin"
+ }
+]

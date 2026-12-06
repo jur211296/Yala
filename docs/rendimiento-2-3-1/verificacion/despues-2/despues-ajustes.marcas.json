@@ -1,0 +1,22 @@
+[
+ {
+  "t": 1796543279.682133,
+  "evento": "bloque-ajustes"
+ },
+ {
+  "t": 1796543279.6821802,
+  "evento": "ajustes-abrir"
+ },
+ {
+  "t": 1796543283.920844,
+  "evento": "ajustes-desplazar"
+ },
+ {
+  "t": 1796543288.801606,
+  "evento": "ajustes-desplazar:fin"
+ },
+ {
+  "t": 1796543290.435175,
+  "evento": "ajustes-cerrar"
+ }
+]

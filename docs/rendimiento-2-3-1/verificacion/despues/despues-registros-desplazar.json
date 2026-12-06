@@ -1,0 +1,44 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas/despues-registros-desplazar.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   20.9,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 4,
+ "congelamientos_total_50": 5,
+ "peor_total_ms": 344,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "registros-desplazar",
+   "inicio_s": 3.01,
+   "duracion_s": 12.9,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 58,
+   "cps_min": 27,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin-en-panel",
+   "inicio_s": 17.56,
+   "duracion_s": 2.0,
+   "congelamientos_100": 4,
+   "congelamientos_50": 5,
+   "peor_ms": 344,
+   "entrada_ms": 1296,
+   "cps_mediana": 52,
+   "cps_min": 52,
+   "cpu_yala_pct": null
+  }
+ ]
+}

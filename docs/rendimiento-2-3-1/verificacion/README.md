@@ -1,48 +1,79 @@
-# Verificar los tirones de 2.3.1 en TestFlight, con la cuenta real (5-dic-2026, noche)
+# Verificar los tirones de 2.3.1 en TestFlight, con la cuenta real (5 y 6-dic-2026)
 
 Pedido de Jürgen (5-dic, 07:48 Lima): medir toda la app en el iPhone 14 con la build de TestFlight y la cuenta real en la
 nube, antes y después de los arreglos de los tirones, para saber si de verdad mejoró.
 
-## En qué quedó
+## Veredicto
 
-- **El «antes» está medido**: TestFlight 2.3.1 (1), cuenta real de Jürgen, toda la ruta y 5 min de reposo (tabla abajo).
-- **La build 2 no se subió.** Producción de iCloud no tiene `CD_InboxDraft.CD_chosenGroupID` (lo escribe el lote D,
-  «Dejar para después» guarda el grupo) y el preflight frena la subida. Medido con `cktool export-schema`: los esquemas
-  de Producción de `iCloud.com.jurgenschmidt.yala` y `.groups` son iguales a los del repo y no tienen el campo;
-  Desarrollo sí. Una build que lo escribe ve rechazados esos registros sin aviso. Desplegar es de Dan con el OK de
-  Jürgen; la sesión dejó checkpoint y card «Espera decisión».
-- **Sin build 2 no hay «después»**, así que esta noche no hay veredicto. La continuación sube la build, mide con los
-  mismos guiones y completa la tabla.
+**Mejoró de verdad donde más dolía, y no empeoró nada.** Medido con la misma ruta en TestFlight 2.3.1 (1) (5-dic,
+21:38 Lima) y 2.3.1 (2) (6-dic, 02:01 y 02:31 Lima, dos pasadas), la misma cuenta y el mismo iPhone 14.
 
-## El «antes»: TestFlight 2.3.1 (1), cuenta real, 5-dic 21:38 Lima
+- **Flujo de caja**: el congelamiento al entrar baja de 2,3-2,5 s a 0,65 s (las dos pasadas: 654 y 659 ms).
+- **Presupuestos**: de 1,7 s a 0,3 s (327 y 292 ms).
+- **Registros**: entrar, de ~0,7 s a 0,3-0,5 s; «Todo el tiempo» pasa de 5 congelamientos (peor 0,7-0,9 s) a 0-1 de
+  ~0,1 s; «Este mes», sin ninguno de más de 100 ms.
+- **Compartido** responde en ~0,44 s (antes 1,46 s); **Pagos planificados**, peor congelamiento de 0,76 s a 0,31-0,37 s.
+- **Calor y reposo**: tras ~28 min de ruta el teléfono sigue en «Nominal» y Yala gasta 1,2-1,3 % de CPU en reposo
+  desde el primer minuto (antes «Fair» y 5,8 % el primer minuto). Ojo: el «antes» venía de tres pasadas seguidas en una
+  hora, así que la comparación del calor es orientativa.
 
-| Pantalla y gesto | Antes (2.3.1 build 1) | Después (build 2) |
-|---|---|---|
-| Panel, desplazar | 39 cps (mín. 19) · 3 cong. > 100 ms · peor 319 ms | — |
-| Registros, entrar | entra 1070 ms · 2 cong. > 100 ms · peor 696 ms | — |
-| Registros, «Todo el tiempo» | entra 3088 ms · 5 cong. > 100 ms · peor 721 ms | — |
-| Registros, «Este mes» | entra 2078 ms · 1 cong. > 100 ms · peor 130 ms | — |
-| Registros, desplazar | 58 cps (mín. 26) · 0 cong. > 100 ms · peor 44 ms | — |
-| Estadísticas, Resumen | entra 2974 ms · 2 cong. > 100 ms · peor 1155 ms | — |
-| Estadísticas, Resumen, desplazar | 58 cps (mín. 21) · 0 cong. > 100 ms · peor 35 ms | — |
-| Estadísticas, Tendencias | entra 619 ms · 1 cong. > 100 ms · peor 413 ms | — |
-| Estadísticas, Distribución | entra 536 ms · 1 cong. > 100 ms · peor 252 ms | — |
-| Flujo de caja, entrar | entra 3201 ms · 4 cong. > 100 ms · peor 2307 ms | — |
-| Flujo de caja, desplazar | 58 cps (mín. 56) · 0 cong. > 100 ms | — |
-| Comparativa, entrar | entra 345 ms · 1 cong. > 100 ms · peor 260 ms | — |
-| Comparativa, desplazar | 32.5 cps (mín. 17) · 0 cong. > 100 ms | — |
-| Presupuestos, entrar | entra 3325 ms · 3 cong. > 100 ms · peor 1746 ms | — |
-| Pagos planificados, entrar | entra 943 ms · 1 cong. > 100 ms · peor 761 ms | — |
-| Pagos planificados, desplazar | 58 cps (mín. 58) · 0 cong. > 100 ms · peor 35 ms | — |
-| Compartido, entrar | entra 1460 ms · 1 cong. > 100 ms · peor 401 ms | — |
-| Compartido, desplazar | 39.5 cps (mín. 16) · 0 cong. > 100 ms · peor 48 ms | — |
-| Bandeja, abrir | entra 521 ms · 1 cong. > 100 ms · peor 429 ms | — |
-| Bandeja, desplazar | 53.5 cps (mín. 23) · 0 cong. > 100 ms | — |
-| Ajustes, abrir | entra 473 ms · 1 cong. > 100 ms · peor 386 ms | — |
-| Ajustes, desplazar | 57.5 cps (mín. 52) · 0 cong. > 100 ms | — |
-| Volver del segundo plano | entra 3088 ms · 2 cong. > 100 ms · peor 679 ms | — |
-| Cambiar Panel ↔ Registros | 6 cambios · 6 cong. > 100 ms · peor 255 ms · entrada máx. 1728 ms | — |
-| Reposo 5 min en el Panel | min 1: CPU 5.8 %, Fair · min 2: CPU 1.5 %, Fair · min 3: CPU 2.3 %, Fair/Nominal · min 5: CPU 1.3 %, Nominal | — |
+**Lo que no cambió** (y va a encargos, abajo):
+
+- **Estadísticas, Resumen**: sigue congelando ~1,2 s al entrar (1.188 y 1.242 ms; antes 0,7-1,6 s). **Distribución**
+  ~0,8 s (796 y 811 ms; antes 0,25-0,93 s: la cifra de 252 ms de la pasada buena del «antes» era la excepción).
+- **Desplazar el Panel** a 39-43 cps (antes 34-39), con un congelamiento en plena lista porque el Panel recalcula
+  mientras se desplaza. Compartido y Comparativa siguen en 37-38 cps.
+- **Volver del segundo plano**: 4-7 congelamientos en 3 s (peor 0,55-0,64 s), como antes (2-7, peor 0,68-1,55 s).
+- **Cambiar Panel ↔ Registros**: cada cambio congela 0,12-0,21 s (antes ~0,23 s): mejor, pero se nota.
+- **Despertares en reposo**: ~124 por segundo, igual que antes.
+
+## Antes y después, pantalla por pantalla
+
+| Pantalla y gesto | Antes (2.3.1 build 1) | Después (build 2, pasada 1) | Después (build 2, pasada 2) |
+|---|---|---|---|
+| Panel, desplazar | 39 cps (mín. 19) · 3 cong. > 100 ms · peor 319 ms | 39.5 cps (mín. 17) · 3 cong. > 100 ms · peor 337 ms | 43 cps (mín. 17) · 4 cong. > 100 ms · peor 276 ms |
+| Registros, entrar | entra 1070 ms · 2 cong. > 100 ms · peor 696 ms | entra 649 ms · 2 cong. > 100 ms · peor 304 ms | entra 1118 ms · 2 cong. > 100 ms · peor 497 ms |
+| Registros, «Todo el tiempo» | entra 3088 ms · 5 cong. > 100 ms · peor 721 ms | entra 2372 ms · 1 cong. > 100 ms · peor 114 ms | entra 2363 ms · 0 cong. > 100 ms · peor 95 ms |
+| Registros, «Este mes» | entra 2078 ms · 1 cong. > 100 ms · peor 130 ms | entra 1972 ms · 0 cong. > 100 ms · peor 69 ms | entra 1982 ms · 0 cong. > 100 ms · peor 66 ms |
+| Registros, desplazar | 58 cps (mín. 26) · 0 cong. > 100 ms · peor 44 ms | 58 cps (mín. 27) · 0 cong. > 100 ms | 57 cps (mín. 30) · 0 cong. > 100 ms |
+| Estadísticas, Resumen | entra 2974 ms · 2 cong. > 100 ms · peor 1155 ms | entra 3049 ms · 2 cong. > 100 ms · peor 1188 ms | entra 3122 ms · 2 cong. > 100 ms · peor 1242 ms |
+| Estadísticas, Resumen, desplazar | 58 cps (mín. 21) · 0 cong. > 100 ms · peor 35 ms | 53 cps (mín. 26) · 0 cong. > 100 ms · peor 55 ms | 58.5 cps (mín. 16) · 0 cong. > 100 ms |
+| Estadísticas, Tendencias | entra 619 ms · 1 cong. > 100 ms · peor 413 ms | entra 614 ms · 1 cong. > 100 ms · peor 413 ms | entra 594 ms · 2 cong. > 100 ms · peor 409 ms |
+| Estadísticas, Distribución | entra 536 ms · 1 cong. > 100 ms · peor 252 ms | entra 1135 ms · 1 cong. > 100 ms · peor 796 ms | entra 996 ms · 1 cong. > 100 ms · peor 811 ms |
+| Flujo de caja, entrar | entra 3201 ms · 4 cong. > 100 ms · peor 2307 ms | entra 2707 ms · 2 cong. > 100 ms · peor 654 ms | entra 2661 ms · 2 cong. > 100 ms · peor 659 ms |
+| Flujo de caja, desplazar | 58 cps (mín. 56) · 0 cong. > 100 ms | 58 cps (mín. 57) · 0 cong. > 100 ms · peor 42 ms | 58.5 cps (mín. 57) · 0 cong. > 100 ms · peor 44 ms |
+| Comparativa, entrar | entra 345 ms · 1 cong. > 100 ms · peor 260 ms | entra 356 ms · 1 cong. > 100 ms · peor 265 ms | entra 333 ms · 1 cong. > 100 ms · peor 258 ms |
+| Comparativa, desplazar | 32.5 cps (mín. 17) · 0 cong. > 100 ms | 37 cps (mín. 15) · 0 cong. > 100 ms | 38 cps (mín. 15) · 0 cong. > 100 ms · peor 53 ms |
+| Presupuestos, entrar | entra 3325 ms · 3 cong. > 100 ms · peor 1746 ms | entra 1830 ms · 1 cong. > 100 ms · peor 327 ms | entra 1809 ms · 1 cong. > 100 ms · peor 292 ms |
+| Pagos planificados, entrar | entra 943 ms · 1 cong. > 100 ms · peor 761 ms | entra 642 ms · 2 cong. > 100 ms · peor 374 ms | entra 675 ms · 2 cong. > 100 ms · peor 307 ms |
+| Pagos planificados, desplazar | 58 cps (mín. 58) · 0 cong. > 100 ms · peor 35 ms | 59 cps (mín. 56) · 0 cong. > 100 ms · peor 36 ms | 58 cps (mín. 57) · 0 cong. > 100 ms · peor 36 ms |
+| Compartido, entrar | entra 1460 ms · 1 cong. > 100 ms · peor 401 ms | entra 436 ms · 1 cong. > 100 ms · peor 401 ms | entra 438 ms · 1 cong. > 100 ms · peor 396 ms |
+| Compartido, desplazar | 39.5 cps (mín. 16) · 0 cong. > 100 ms · peor 48 ms | 37 cps (mín. 15) · 0 cong. > 100 ms · peor 47 ms | 37.5 cps (mín. 16) · 0 cong. > 100 ms · peor 52 ms |
+| Bandeja, abrir | entra 521 ms · 1 cong. > 100 ms · peor 429 ms | entra 506 ms · 1 cong. > 100 ms · peor 432 ms | entra 545 ms · 1 cong. > 100 ms · peor 467 ms |
+| Bandeja, desplazar | 53.5 cps (mín. 23) · 0 cong. > 100 ms | 53 cps (mín. 36) · 0 cong. > 100 ms | 52 cps (mín. 37) · 0 cong. > 100 ms |
+| Ajustes, abrir | entra 473 ms · 1 cong. > 100 ms · peor 386 ms | entra 473 ms · 1 cong. > 100 ms · peor 387 ms | entra 518 ms · 1 cong. > 100 ms · peor 423 ms |
+| Ajustes, desplazar | 57.5 cps (mín. 52) · 0 cong. > 100 ms | 58.5 cps (mín. 55) · 0 cong. > 100 ms | 58 cps (mín. 54) · 0 cong. > 100 ms |
+| Volver del segundo plano | entra 3088 ms · 2 cong. > 100 ms · peor 679 ms | entra 3097 ms · 7 cong. > 100 ms · peor 554 ms | entra 3034 ms · 4 cong. > 100 ms · peor 638 ms |
+| Cambiar Panel ↔ Registros | 6 cambios · 6 cong. > 100 ms · peor 255 ms · entrada máx. 1728 ms | 6 cambios · 6 cong. > 100 ms · peor 196 ms · entrada máx. 1746 ms | 6 cambios · 6 cong. > 100 ms · peor 208 ms · entrada máx. 1658 ms |
+| Reposo 5 min en el Panel | min 1: CPU 5.8 %, Fair · min 2: CPU 1.5 %, Fair · min 3: CPU 2.3 %, Fair/Nominal · min 5: CPU 1.3 %, Nominal | min 1: CPU 1.3 %, Nominal · min 2: CPU 1.2 %, Nominal · min 3: CPU 1.2 %, Nominal · min 4: CPU 1.3 %, Nominal · min 5: CPU 1.2 %, Nominal | — |
+
+Definiciones en «Cómo se midió». «entra» = del toque al final del último congelamiento de más de 50 ms en los 3 s
+siguientes: una pantalla con «entra 1.800 ms» y un solo congelamiento de 0,3 s pinta enseguida y termina de asentarse
+después. La pasada 2 no repite el reposo.
+
+## Qué queda y por qué (pilas simbolizadas con el dSYM de 2.3.1 (2))
+
+- **La proyección de lo no planificado** (`ProjectedFlowBuilder.planRemaining`, ~150 ms cada vez en el hilo principal)
+  aparece en el Panel al desplazar y al volver del segundo plano, en Estadísticas y en Flujo de caja →
+  [`encargos/06-proyeccion-de-lo-no-planificado.md`](encargos/06-proyeccion-de-lo-no-planificado.md).
+- **Estadísticas al entrar**: `DetailContainerView.performCalculation` → `StatisticsRecalculation.runInSteps` en un tramo
+  largo, y el `fetch` completo de `DetailContainerViewModel.loadData` →
+  [`encargos/07-estadisticas-al-entrar.md`](encargos/07-estadisticas-al-entrar.md).
+- **Volver del segundo plano y las pestañas**: Spotlight lee sus tandas en el hilo principal, el héroe del Panel calcula
+  dentro del `body` y el swizzle de eventos de Sentry pesa en cada toque →
+  [`encargos/08-volver-del-segundo-plano-y-pestanas.md`](encargos/08-volver-del-segundo-plano-y-pestanas.md).
+
+## Detalle del «antes» (2.3.1 build 1)
 
 Lo que más pesa en la build 1, de peor a menos malo:
 
@@ -63,6 +94,7 @@ Lo que más pesa en la build 1, de peor a menos malo:
 congelamiento al entrar en Registros 682 / 631 / 696 ms; «Todo el tiempo» 782 / 895 / 721 ms; Estadísticas, Resumen
 1.643 / 678 / 1.155 ms; Flujo de caja 2.297 / 2.514 / 2.307 ms. En el resto la variación ronda el 10-15 %; en
 Estadísticas, Resumen, pasa del doble, así que ahí solo cuenta un cambio grande.
+
 
 
 ## Cómo se midió
@@ -100,15 +132,19 @@ al guardar y dejó Instruments trabado en el teléfono (las trazas siguientes sa
 `DTServiceHub` del iPhone con `devicectl device process signal`. Con Animation Hitches solo y menos de 30 s, cada traza
 sale entera.
 
-## Cómo continuar (build 2 y «después»)
+### El «después» (6-dic-2026)
 
-1. Comprobar que Producción ya tiene el campo: `xcrun cktool export-schema --team-id 3WKFFVD66J --container-id
-   iCloud.com.jurgenschmidt.yala --environment production --output-file <tmp>` y buscar `CD_chosenGroupID`. Si está,
-   re-exportar `Cloudkit Schemas/yala-production.ckdb` y retirar la entrada de `pendingProductionDeploy`.
-2. Subir 2.3.1 (2) con la receta de la build 1 (`CURRENT_PROJECT_VERSION = 2` en los 24 bloques; `asc builds
-   next-build-number --version 2.3.1` da 2 el 5-dic) y estas notas: `docs/qa/testflight-2-3-1-build-2/`.
-3. Actualizar Yala en el iPhone 14 **desde TestFlight** (sin borrar ni reinstalar), dejar que sincronice, comprobar con
-   `device-mcp-cli elements` que las coordenadas de `ruta.py` siguen valiendo, y repetir la pasada igual que el «antes»:
-   Yala cerrada y abierta en frío, ~15 s, y `scripts/medir.sh despues todo <carpeta>`.
-4. `scripts/analizar_fase.sh <carpeta> despues` y `scripts/comparar.py <carpeta-antes> <carpeta-despues>`; los JSON del
-   «antes» están en `antes/` de esta carpeta.
+- **2.3.1 (2)** subida esa noche desde la Max (archivo, preflight en OK, extensiones firmadas, grupo interno automático)
+  e instalada en el iPhone 14 **como actualización desde TestFlight**: sin borrar ni reinstalar, con los datos dentro.
+  Antes de medir: «Continuar» en las dos pantallas de TestFlight, «Más tarde» en el aviso de suscripciones (estado de la
+  interfaz) y ~2 min de sincronización. Ningún dato creado, editado ni borrado; no se creó nada `PRUEBA-VERIFICACION`.
+- Las coordenadas de `scripts/ruta.py` se comprobaron pantalla por pantalla en la build 2 (Registros y su menú de
+  período, Más, Estadísticas, Reportes): no cambió ninguna.
+- Una traza de calentamiento de 5 s antes de la pasada (la primera tras instalar se corta). Pasada 1 con el reposo, a
+  las 02:01; pasada 2 solo con la ruta, a las 02:31. Las dos desde Yala cerrada y abierta en frío, ~15 s después.
+- Entre las dos pasadas el Panel pasó de S/ -8.146,45 a S/ -7.584,19 y la salud de 87 a 86 sin tocar nada: lo trajo la
+  sincronización o el cambio de hora (02:30), no la ruta, que solo mira.
+- Pilas: `xctrace symbolicate` no aceptó el dSYM; se exportó la tabla `time-profile`, se filtró el hilo principal de
+  Yala dentro de cada congelamiento y se simbolizó con `atos -l <load-addr>` (UUID del binario = el del dSYM).
+- Los JSON de cada tramo están en `despues/` (pasada 1) y `despues-2/` (pasada 2); las trazas y los vídeos, fuera del
+  repo (rutas en el PR).

@@ -1,0 +1,14 @@
+[
+ {
+  "t": 1796540483.174377,
+  "evento": "bloque-panel"
+ },
+ {
+  "t": 1796540483.1745129,
+  "evento": "panel-desplazar"
+ },
+ {
+  "t": 1796540495.773869,
+  "evento": "panel-desplazar:fin"
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "t": 1796540549.887767,
+  "evento": "bloque-registros"
+ },
+ {
+  "t": 1796540549.88782,
+  "evento": "registros-entrar"
+ },
+ {
+  "t": 1796540554.0785012,
+  "evento": "registros-abrir-periodo"
+ },
+ {
+  "t": 1796540555.5367959,
+  "evento": "registros-todo-el-tiempo"
+ },
+ {
+  "t": 1796540561.29456,
+  "evento": "registros-abrir-periodo"
+ },
+ {
+  "t": 1796540562.755849,
+  "evento": "registros-este-mes"
+ }
+]

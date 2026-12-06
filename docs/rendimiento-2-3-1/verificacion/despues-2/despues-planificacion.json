@@ -1,0 +1,92 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas-pasada2/despues-planificacion.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   28.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 8,
+ "congelamientos_total_50": 11,
+ "peor_total_ms": 307,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-volver-2",
+   "inicio_s": 2.57,
+   "duracion_s": 2.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 147,
+   "entrada_ms": 724,
+   "cps_mediana": 44,
+   "cps_min": 44,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "presupuestos-entrar",
+   "inicio_s": 4.81,
+   "duracion_s": 5.1,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 292,
+   "entrada_ms": 1809,
+   "cps_mediana": 2.0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "presupuestos-desplazar",
+   "inicio_s": 9.86,
+   "duracion_s": 3.1,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 44.0,
+   "cps_min": 32,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pagos-planificados-entrar",
+   "inicio_s": 14.57,
+   "duracion_s": 4.4,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 307,
+   "entrada_ms": 675,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pagos-planificados-desplazar",
+   "inicio_s": 18.93,
+   "duracion_s": 6.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 36,
+   "entrada_ms": null,
+   "cps_mediana": 58.0,
+   "cps_min": 57,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin-en-panel",
+   "inicio_s": 26.94,
+   "duracion_s": 2.0,
+   "congelamientos_100": 4,
+   "congelamientos_50": 5,
+   "peor_ms": 292,
+   "entrada_ms": 1388,
+   "cps_mediana": 56,
+   "cps_min": 56,
+   "cpu_yala_pct": null
+  }
+ ]
+}

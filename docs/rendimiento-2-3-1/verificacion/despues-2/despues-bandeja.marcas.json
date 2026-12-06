@@ -1,0 +1,22 @@
+[
+ {
+  "t": 1796543206.565996,
+  "evento": "bloque-bandeja"
+ },
+ {
+  "t": 1796543206.566045,
+  "evento": "bandeja-abrir"
+ },
+ {
+  "t": 1796543210.786252,
+  "evento": "bandeja-desplazar"
+ },
+ {
+  "t": 1796543215.624864,
+  "evento": "bandeja-desplazar:fin"
+ },
+ {
+  "t": 1796543217.2139862,
+  "evento": "bandeja-cerrar"
+ }
+]

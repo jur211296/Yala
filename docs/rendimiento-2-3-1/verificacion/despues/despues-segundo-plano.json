@@ -1,0 +1,56 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas/despues-segundo-plano.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 9,
+ "congelamientos_total_50": 16,
+ "peor_total_ms": 685,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "segundo-plano",
+   "inicio_s": 2.43,
+   "duracion_s": 10.2,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 685,
+   "entrada_ms": 2014,
+   "cps_mediana": 0.0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "volver",
+   "inicio_s": 12.62,
+   "duracion_s": 10.3,
+   "congelamientos_100": 7,
+   "congelamientos_50": 14,
+   "peor_ms": 554,
+   "entrada_ms": 3097,
+   "cps_mediana": 2,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin",
+   "inicio_s": 22.87,
+   "duracion_s": 2.0,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": 0,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  }
+ ]
+}
