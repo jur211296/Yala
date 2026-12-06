@@ -136,18 +136,24 @@ struct CascadaRecalculosCableadoTests {
 
     @Test("Presupuestos y Pagos: usan el modificador, y la aparición recarga lo apuntado ANTES de calcular",
           arguments: [
-            ("Yala/App/Views/Planning/BudgetsListView.swift", "viewModel.refreshBudgetData(", "viewModel.loadData()"),
-            ("Yala/App/Views/Planning/ScheduledPaymentsView.swift", "viewModel.calculatePaymentData(", "viewModel.loadPayments()"),
+            // Presupuestos: desde los tirones 2.3.1 · 8 la primera aparición lee y calcula un cuadro después
+            // (`primeraCargaTrasPintar`), con el mismo orden; las siguientes, en el `onAppear`.
+            ("Yala/App/Views/Planning/BudgetsListView.swift", "viewModel.refreshBudgetData(", "viewModel.loadData()",
+             [".onAppear { guard viewModel.hasLoadedOnce else {", "private func primeraCargaTrasPintar()"]),
+            ("Yala/App/Views/Planning/ScheduledPaymentsView.swift", "viewModel.calculatePaymentData(", "viewModel.loadPayments()",
+             [".onAppear { viewModel.setContext(modelContext)"]),
           ])
-    func planificacion(fichero: String, calculo: String, recargaSincrona: String) throws {
+    func planificacion(fichero: String, calculo: String, recargaSincrona: String, apariciones: [String]) throws {
         let code = try Self.code(fichero)
         #expect(code.contains(
             ".modifier(RecargaApuntadaAlVolver( dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown, recargaApuntada: $recargaApuntada, recargar: refreshData))"))
         #expect(!code.contains(".onChange(of: sessionState.dataVersion)"), "un observador suelto volvería a recalcular oculto")
-        let aparece = try #require(Self.body(of: ".onAppear { viewModel.setContext(modelContext)", in: code))
-        let recoge = try #require(aparece.range(of: "cargarLoApuntado()"))
-        let calcula = try #require(aparece.range(of: calculo))
-        #expect(recoge.lowerBound < calcula.lowerBound, "calcular antes de recargar enseñaría lo de antes")
+        for apertura in apariciones {
+            let aparece = try #require(Self.body(of: apertura, in: code), "\(apertura)")
+            let recoge = try #require(aparece.range(of: "cargarLoApuntado()"), "\(apertura)")
+            let calcula = try #require(aparece.range(of: calculo), "\(apertura)")
+            #expect(recoge.lowerBound < calcula.lowerBound, "calcular antes de recargar enseñaría lo de antes")
+        }
         let cargar = try #require(Self.body(of: "private func cargarLoApuntado()", in: code))
         #expect(cargar.contains("guard recargaApuntada else { return } recargaApuntada = false \(recargaSincrona)"))
     }

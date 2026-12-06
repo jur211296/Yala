@@ -217,7 +217,9 @@ enum ProjectedFlowBuilder {
         private func armarLoNoPlanificado() {
             var remaining: PlanRemaining?
             if !inputs.hasSessionFilters,
-               let plan = ProjectedFlowBuilder.planRemaining(inputs, occurrences: occurrences, context: context) {
+               let plan = ProjectedFlowBuilder.planRemaining(
+                inputs, occurrences: occurrences, context: context, motor: motor
+               ) {
                 remaining = plan
                 incomeSource = .plan
                 expenseSource = .plan
@@ -463,8 +465,10 @@ enum ProjectedFlowBuilder {
     /// en orden, así que la conversión por trozos, unida, es la misma que la de una vez: el mes de cada uno sale de su
     /// fecha (la caché de meses es solo caché) y «aproximado» es si alguno lo fue.
     ///
-    /// Solo se convierte lo que `build` va a usar: si hay plan y no hay filtros, manda el plan (`planRemaining`), que no
-    /// pasa por aquí, y no se convierte nada. Si el plan no se puede leer, `othersRemaining` lo hace de una vez.
+    /// Con plan y sin filtros también se convierte (tirones 2.3.1 · 8, 6-dic-2026): `planRemaining` recibe lo convertido
+    /// y el calculador del plan ya no lo rehace de una vez. Hasta entonces, con plan no se convertía nada aquí y el
+    /// calculador convertía los dos arreglos de golpe: ~145-157 ms de hilo principal en el iPhone 14 con 3.078 registros,
+    /// en el Panel, Estadísticas y Flujo de caja (`docs/rendimiento-2-3-1/verificacion/`).
     @MainActor
     final class PrecalculoMotor {
         /// Movimientos por trozo: cada trozo es una llamada al motor.
@@ -479,11 +483,12 @@ enum ProjectedFlowBuilder {
         private var fase = 0
         private var recorrido: RecorridoConReloj?
 
+        /// `context` ya no se lee (hasta el lote 8 decidía si había plan); se queda para no tocar a quien lo crea.
         init(_ inputs: Inputs, context: ModelContext?) {
             self.inputs = inputs
             startOfTomorrow = LiveBalanceCalculator.TodayCutoff(
                 asOf: inputs.today, calendar: inputs.calendar).startOfTomorrow
-            necesario = !inputs.days.isEmpty && (inputs.hasSessionFilters || !ProjectedFlowBuilder.hayPlan(context))
+            necesario = !inputs.days.isEmpty
         }
 
         /// Convierte trozos hasta agotar el tramo. `true` si terminó.
@@ -517,25 +522,10 @@ enum ProjectedFlowBuilder {
             return true
         }
 
-        /// `nil` si no hacía falta (manda el plan) o aún no terminó.
+        /// `nil` si no hacía falta (sin días que proyectar) o aún no terminó.
         var resultado: MovimientosMotor? {
             guard necesario, fase >= 2 else { return nil }
             return MovimientosMotor(contados: (contados, aproximado), historia: historia)
-        }
-    }
-
-    /// ¿Hay plan de flujo de caja? La misma lectura que `planRemaining`; si falla, como allí: sin plan.
-    static func hayPlan(_ context: ModelContext?) -> Bool {
-        guard let context else { return false }
-        var descriptor = FetchDescriptor<CashFlowPlan>()
-        descriptor.fetchLimit = 1
-        do {
-            return try context.fetch(descriptor).first != nil
-        } catch {
-            #if DEBUG
-            print("ProjectedFlowBuilder: Error loading cash flow plan: \(error)")
-            #endif
-            return false
         }
     }
 
@@ -551,7 +541,13 @@ enum ProjectedFlowBuilder {
         var byDayOfMonth: [Date: [Int: DayFlow]] = [:]
     }
 
-    static func planRemaining(_ inputs: Inputs, occurrences: [Occurrence], context: ModelContext?) -> PlanRemaining? {
+    /// `motor`: los movimientos ya convertidos (`PrecalculoMotor`, o los que el flujo de caja convirtió por tramos), con el
+    /// mismo `today`, divisa, ajuste y conversor que `inputs`. Con ellos el calculador del plan no los vuelve a convertir;
+    /// `nil` los convierte allí, de una vez, como siempre. La historia solo vale sin filtros (con filtros la historia del
+    /// precálculo son los contados), y aquí nunca hay filtros: con filtros manda «otros».
+    static func planRemaining(
+        _ inputs: Inputs, occurrences: [Occurrence], context: ModelContext?, motor: MovimientosMotor? = nil
+    ) -> PlanRemaining? {
         guard let context else { return nil }
         let plan: CashFlowPlan?
         do {
@@ -593,6 +589,8 @@ enum ProjectedFlowBuilder {
             converter: inputs.converter,
             occurrences: occurrences,
             historyTransactions: inputs.allTransactions,
+            movimientosCalculados: motor?.contados,
+            historiaCalculada: inputs.hasSessionFilters ? nil : motor?.historia,
             includesSubcategoryBreakdown: false,
             now: inputs.today,
             calendar: calendar

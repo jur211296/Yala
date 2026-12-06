@@ -1,0 +1,18 @@
+[
+ {
+  "t": 1796574798.430261,
+  "evento": "bloque-comparativa"
+ },
+ {
+  "t": 1796574798.430283,
+  "evento": "comparativa-entrar"
+ },
+ {
+  "t": 1796574803.339343,
+  "evento": "comparativa-desplazar"
+ },
+ {
+  "t": 1796574809.5256479,
+  "evento": "comparativa-desplazar:fin"
+ }
+]

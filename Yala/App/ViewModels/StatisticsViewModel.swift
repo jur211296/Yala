@@ -437,10 +437,12 @@ final class StatisticsViewModel: Filterable {
         adjustment: GroupBridgeStatsAdjustment = .none,
         scheduledPayments: [ScheduledPayment] = [],
         context: ModelContext? = nil,
-        now: Date = .now
+        now: Date = .now,
+        proyeccionAparte: Bool = false
     ) {
         // Enforce metric lock based on filters
         enforceMetricLock()
+        proyeccionPendiente = nil
 
         // Get interval
         let interval = panelDateInterval
@@ -517,8 +519,10 @@ final class StatisticsViewModel: Filterable {
             if result.liveAnchorNativeBalances != trendLiveAnchorBreakdown { trendLiveAnchorBreakdown = result.liveAnchorNativeBalances }
             if result.liveAnchorIsApproximate != trendLiveAnchorIsApproximate { trendLiveAnchorIsApproximate = result.liveAnchorIsApproximate }
             if result.finalBalanceIsApproximate != trendFinalBalanceIsApproximate { trendFinalBalanceIsApproximate = result.finalBalanceIsApproximate }
-            let newProjection = calculateProjection(
+            let pendiente = ProyeccionPendiente(
                 metric: trendType,
+                grouping: trendGrouping,
+                period: detailPeriod,
                 interval: interval,
                 criteria: criteria,
                 accounts: accounts,
@@ -532,7 +536,13 @@ final class StatisticsViewModel: Filterable {
                 context: context,
                 now: now
             )
-            if newProjection != projection { projection = newProjection }
+            if proyeccionAparte {
+                // La primera pasada de Estadísticas la calcula en su propio tramo, cediendo (tirones 2.3.1 · 8).
+                proyeccionPendiente = pendiente
+            } else {
+                let newProjection = calculateProjection(pendiente)
+                if newProjection != projection { projection = newProjection }
+            }
             dataMetric = selectedMetric
         } else {
             if projection != nil { projection = nil }
@@ -566,61 +576,118 @@ final class StatisticsViewModel: Filterable {
 
     // MARK: - Flujo proyectado
 
+    /// Lo que la proyección de la tarjeta de tendencia lee, tomado en `calculateTrendData`.
+    struct ProyeccionPendiente {
+        let metric: TrendType
+        let grouping: TrendGrouping
+        let period: DetailPeriod
+        let interval: DateInterval
+        let criteria: FilterCriteria
+        let accounts: [Account]
+        let transactions: [TransactionItem]
+        let filtered: [TransactionItem]
+        let realPoints: [PanelViewModel.BarPoint]
+        let liveAnchorValue: Double?
+        let defaultCurrencyCode: String
+        let adjustment: GroupBridgeStatsAdjustment
+        let scheduledPayments: [ScheduledPayment]
+        let context: ModelContext?
+        let now: Date
+    }
+
+    /// La proyección que `calculateTrendData(proyeccionAparte: true)` dejó para su propio tramo. La borra la pasada
+    /// siguiente de `calculateTrendData`: una proyección pedida por una pasada no la publica otra.
+    private var proyeccionPendiente: ProyeccionPendiente?
+
+    /// Calcula la proyección que quedó pendiente, por tramos que ceden el hilo (tirones 2.3.1 · 8, 6-dic-2026). Medido en
+    /// el iPhone 14 con la cuenta real (3.078 registros): en la entrada a Estadísticas el tramo de tendencias encadenaba
+    /// la curva y esta proyección, ~150 ms de proyección de una vez. Las cifras son las de `calculateProjection`: mismo
+    /// filtro (por trozos, en el mismo orden) y el mismo armado (`ProjectedFlowBuilder.build` con cesión). Si la cesión la
+    /// corta, no publica nada y lanza.
+    func calcularProyeccionPendiente(cesion: CesionDelHilo) async throws {
+        guard let pendiente = proyeccionPendiente else { return }
+        let newProjection = try await calculateProjection(pendiente, cesion: cesion)
+        // Otra pasada pudo empezar mientras se cedía: esa pidió (o calculó) la suya.
+        guard proyeccionPendiente.map({ $0.now == pendiente.now }) == true else { throw CancellationError() }
+        proyeccionPendiente = nil
+        if newProjection != projection { projection = newProjection }
+    }
+
     /// La proyección de la tarjeta de tendencia (card «Flujo proyectado en Tendencias y Panel»). Lee los mismos filtros
     /// que la curva; sin recorte de fecha, porque el ritmo mira los últimos tres meses y los movimientos futuros quedan
     /// fuera del período de la curva.
+    private func calculateProjection(_ p: ProyeccionPendiente) -> ProjectedFlowCalculator.Projection? {
+        guard let inputs = prepararProyeccion(p, historyCounted: historyCounted(p)) else { return nil }
+        let built = ProjectedFlowBuilder.build(inputs, context: p.context)
+        return terminarProyeccion(p, days: inputs.days, built: built)
+    }
+
+    /// `calculateProjection` por tramos que ceden: el filtro sin recorte de fecha por trozos y el armado por etapas.
     private func calculateProjection(
-        metric: TrendType,
-        interval: DateInterval,
-        criteria: FilterCriteria,
-        accounts: [Account],
-        transactions: [TransactionItem],
-        filtered: [TransactionItem],
-        realPoints: [PanelViewModel.BarPoint],
-        liveAnchorValue: Double?,
-        defaultCurrencyCode: String,
-        adjustment: GroupBridgeStatsAdjustment,
-        scheduledPayments: [ScheduledPayment],
-        context: ModelContext?,
-        now: Date
-    ) -> ProjectedFlowCalculator.Projection? {
-        let calendar = Calendar.current
-        let horizon = ProjectedFlowCalculator.horizon(for: detailPeriod, interval: interval, calendar: calendar)
-        let days = ProjectedFlowCalculator.futureDays(in: horizon, today: now, calendar: calendar)
-        guard !days.isEmpty else { return nil }
-        var undated = criteria
+        _ p: ProyeccionPendiente, cesion: CesionDelHilo
+    ) async throws -> ProjectedFlowCalculator.Projection? {
+        let history: [TransactionItem]
+        if p.criteria.dateInterval == nil {
+            history = p.filtered
+        } else {
+            var undated = p.criteria
+            undated.dateInterval = nil
+            history = try await cesion.porTrozos(p.transactions) {
+                FilterService.filterForTrends(transactions: $0, accounts: p.accounts, criteria: undated)
+            }
+        }
+        guard let inputs = prepararProyeccion(p, historyCounted: history) else { return nil }
+        let built = try await ProjectedFlowBuilder.build(inputs, context: p.context, cesion: cesion)
+        return terminarProyeccion(p, days: inputs.days, built: built)
+    }
+
+    private func historyCounted(_ p: ProyeccionPendiente) -> [TransactionItem] {
+        guard p.criteria.dateInterval != nil else { return p.filtered }
+        var undated = p.criteria
         undated.dateInterval = nil
-        let historyCounted = criteria.dateInterval == nil
-            ? filtered
-            : FilterService.filterForTrends(transactions: transactions, accounts: accounts, criteria: undated)
+        return FilterService.filterForTrends(transactions: p.transactions, accounts: p.accounts, criteria: undated)
+    }
+
+    private func prepararProyeccion(
+        _ p: ProyeccionPendiente, historyCounted: [TransactionItem]
+    ) -> ProjectedFlowBuilder.Inputs? {
+        let calendar = Calendar.current
+        let horizon = ProjectedFlowCalculator.horizon(for: p.period, interval: p.interval, calendar: calendar)
+        let days = ProjectedFlowCalculator.futureDays(in: horizon, today: p.now, calendar: calendar)
+        guard !days.isEmpty else { return nil }
         // La proyección del saldo sigue a las cuentas que suman, como la del Panel (`balanceTransactions`): una cuenta
         // archivada no va a moverse y no entra en ese ritmo (decisión 6 de 2.3). La de ingresos o gastos, con todo.
-        let counted = metric == .balance
+        let counted = p.metric == .balance
             ? historyCounted.filter { $0.account?.isArchivedByThePerson != true } : historyCounted
         let inputs = ProjectedFlowBuilder.Inputs(
-            today: now,
+            today: p.now,
             calendar: calendar,
-            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: now, calendar: calendar),
+            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: p.now, calendar: calendar),
             days: days,
-            allTransactions: transactions,
+            allTransactions: p.transactions,
             countedTransactions: counted,
-            hasSessionFilters: ProjectedFlowBuilder.filtersNarrowData(criteria),
-            scheduledPayments: scheduledPayments,
-            paymentFilter: projectionPaymentFilter(metric: metric, criteria: criteria, accounts: accounts),
-            currencyCode: defaultCurrencyCode,
-            adjustment: adjustment,
+            hasSessionFilters: ProjectedFlowBuilder.filtersNarrowData(p.criteria),
+            scheduledPayments: p.scheduledPayments,
+            paymentFilter: projectionPaymentFilter(metric: p.metric, criteria: p.criteria, accounts: p.accounts),
+            currencyCode: p.defaultCurrencyCode,
+            adjustment: p.adjustment,
             converter: CurrencyConverter.shared
         )
-        let built = ProjectedFlowBuilder.build(inputs, context: context)
-        return ProjectedFlowBuilder.chartProjection(
-            metric: metric,
-            grouping: trendGrouping,
-            realPoints: realPoints,
-            liveAnchorValue: liveAnchorValue,
+        return inputs
+    }
+
+    private func terminarProyeccion(
+        _ p: ProyeccionPendiente, days: [Date], built: ProjectedFlowBuilder.Result
+    ) -> ProjectedFlowCalculator.Projection? {
+        ProjectedFlowBuilder.chartProjection(
+            metric: p.metric,
+            grouping: p.grouping,
+            realPoints: p.realPoints,
+            liveAnchorValue: p.liveAnchorValue,
             result: built,
             days: days,
-            today: now,
-            calendar: calendar
+            today: p.now,
+            calendar: Calendar.current
         )
     }
 

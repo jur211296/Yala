@@ -48,6 +48,83 @@ enum MonthEndBalanceLogic {
         now: Date = .now,
         calendar: Calendar = .current
     ) -> Result? {
+        guard let preparado = preparar(
+            accounts: accounts, transactions: transactions, scheduledPayments: scheduledPayments,
+            currencyCode: currencyCode, includeGroups: includeGroups, adjustment: adjustment, converter: converter,
+            hoy: nil, now: now, calendar: calendar
+        ) else { return nil }
+        return preparado.resultado(ProjectedFlowBuilder.build(preparado.inputs, context: context))
+    }
+
+    /// La misma cuenta, por etapas que ceden el hilo (tirones 2.3.1 · 8, 6-dic-2026). Al entrar en Flujo de caja, «Al 30»
+    /// rehacía de una vez la proyección entera, conversión de todos los movimientos incluida: ~140 ms de hilo principal
+    /// en el iPhone 14 con 3.078 registros. Aquí recibe lo que el flujo de caja ya hizo con el mismo `now`: los
+    /// movimientos convertidos (`motor`: lo real de las cuentas del saldo y la historia entera) y el saldo vivo de esas
+    /// cuentas (`hoy`), y arma la proyección por etapas. Las cifras son las de `compute`: mismo armado, misma suma.
+    static func compute(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        scheduledPayments: [ScheduledPayment],
+        currencyCode: String,
+        includeGroups: Bool,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: any CurrencyConverting,
+        context: ModelContext?,
+        motor: ProjectedFlowBuilder.MovimientosMotor?,
+        hoy: LiveBalanceCalculator.Breakdown?,
+        cesion: CesionDelHilo,
+        now: Date,
+        calendar: Calendar = .current
+    ) async throws -> Result? {
+        guard let preparado = preparar(
+            accounts: accounts, transactions: transactions, scheduledPayments: scheduledPayments,
+            currencyCode: currencyCode, includeGroups: includeGroups, adjustment: adjustment, converter: converter,
+            hoy: hoy, now: now, calendar: calendar
+        ) else { return nil }
+        let armado = ProjectedFlowBuilder.ArmadoPorEtapas(preparado.inputs, context: context, motor: motor)
+        while !armado.avanzar() { try await cesion.cederSiToca() }
+        return preparado.resultado(armado.resultado)
+    }
+
+    /// Lo que la cuenta necesita antes de proyectar: el saldo de hoy y las entradas del armado.
+    private struct Preparado {
+        let breakdown: LiveBalanceCalculator.Breakdown
+        let inputs: ProjectedFlowBuilder.Inputs
+        let days: [Date]
+        let endDate: Date
+
+        func resultado(_ built: ProjectedFlowBuilder.Result) -> Result {
+            var incomeLeft = 0.0
+            var expenseLeft = 0.0
+            for day in days {
+                guard let flow = built.flows[day] else { continue }
+                incomeLeft += flow.income
+                expenseLeft += flow.expense
+            }
+            return Result(
+                today: (breakdown.convertedTotal as NSDecimalNumber).doubleValue,
+                incomeLeft: incomeLeft,
+                expenseLeft: expenseLeft,
+                endDate: endDate,
+                isApproximate: breakdown.amountsAreApproximate || built.isApproximate,
+                source: built.source(for: .balance)
+            )
+        }
+    }
+
+    /// `hoy`: el saldo vivo de las cuentas del saldo ya sumado (`FuenteSaldo.precalcular`); `nil` lo suma aquí.
+    private static func preparar(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        scheduledPayments: [ScheduledPayment],
+        currencyCode: String,
+        includeGroups: Bool,
+        adjustment: GroupBridgeStatsAdjustment,
+        converter: any CurrencyConverting,
+        hoy: LiveBalanceCalculator.Breakdown?,
+        now: Date,
+        calendar: Calendar
+    ) -> Preparado? {
         guard let month = calendar.dateInterval(of: .month, for: now) else { return nil }
         // Las cuentas de la cifra grande del Panel sin filtro de cuentas (`PanelViewModel.computeEligibleAccounts` +
         // `PanelBalanceScopeLogic.accounts`). Es un saldo: suman las de `Account.sumsInBalance`, y una cuenta archivada
@@ -60,53 +137,35 @@ enum MonthEndBalanceLogic {
         let balanceTransactions = PanelBalanceScopeLogic.transactions(
             transactions, accountIDs: Set(balanceAccounts.map(\.persistentModelID))
         )
-        let breakdown = LiveBalanceCalculator.liveBalanceBreakdown(
+        let breakdown = hoy ?? LiveBalanceCalculator.liveBalanceBreakdown(
             accounts: balanceAccounts,
             transactions: balanceTransactions,
             preferredCurrencyCode: currencyCode,
             asOf: now,
             converter: converter
         )
-        let today = (breakdown.convertedTotal as NSDecimalNumber).doubleValue
 
         // El mes entero, como `ProjectedFlowCalculator.horizon(for: .thisMonth, …)`: hasta su último segundo.
         let horizon = DateInterval(start: month.start, end: month.end.addingTimeInterval(-1))
         let days = ProjectedFlowCalculator.futureDays(in: horizon, today: now, calendar: calendar)
-        let endDate = calendar.startOfDay(for: horizon.end)
-
-        let built = ProjectedFlowBuilder.build(
-            ProjectedFlowBuilder.Inputs(
-                today: now,
-                calendar: calendar,
-                overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: now, calendar: calendar),
-                days: days,
-                allTransactions: transactions,
-                countedTransactions: balanceTransactions,
-                hasSessionFilters: false,
-                scheduledPayments: scheduledPayments,
-                paymentFilter: ProjectedFlowBuilder.PaymentFilter(
-                    accounts: EntityFilter(included: Set(balanceAccounts.map(\.persistentModelID)))
-                ),
-                currencyCode: currencyCode,
-                adjustment: adjustment,
-                converter: converter
+        let inputs = ProjectedFlowBuilder.Inputs(
+            today: now,
+            calendar: calendar,
+            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: now, calendar: calendar),
+            days: days,
+            allTransactions: transactions,
+            countedTransactions: balanceTransactions,
+            hasSessionFilters: false,
+            scheduledPayments: scheduledPayments,
+            paymentFilter: ProjectedFlowBuilder.PaymentFilter(
+                accounts: EntityFilter(included: Set(balanceAccounts.map(\.persistentModelID)))
             ),
-            context: context
+            currencyCode: currencyCode,
+            adjustment: adjustment,
+            converter: converter
         )
-        var incomeLeft = 0.0
-        var expenseLeft = 0.0
-        for day in days {
-            guard let flow = built.flows[day] else { continue }
-            incomeLeft += flow.income
-            expenseLeft += flow.expense
-        }
-        return Result(
-            today: today,
-            incomeLeft: incomeLeft,
-            expenseLeft: expenseLeft,
-            endDate: endDate,
-            isApproximate: breakdown.amountsAreApproximate || built.isApproximate,
-            source: built.source(for: .balance)
+        return Preparado(
+            breakdown: breakdown, inputs: inputs, days: days, endDate: calendar.startOfDay(for: horizon.end)
         )
     }
 

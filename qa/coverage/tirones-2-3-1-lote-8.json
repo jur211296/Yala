@@ -1,0 +1,22 @@
+{
+  "area": "tirones-2-3-1-lote-8",
+  "codeGlobs": [
+    "Yala/App/Logic/Rendimiento231/AlCambiarLaPestanaPrincipal.swift",
+    "Yala/App/Logic/MonthEndBalanceLogic.swift",
+    "Yala/App/Logic/FlujoMotorMes/FlujoMotorMesEntrada.swift",
+    "Yala/App/Logic/Calculators/ProjectedFlowBuilder.swift",
+    "Yala/App/Logic/Calculators/CashFlowProjectionCalculator.swift",
+    "Yala/App/ViewModels/CashFlowPlanViewModel.swift",
+    "Yala/App/ViewModels/StatisticsViewModel.swift",
+    "Yala/App/ViewModels/StatisticsRecalculation.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift",
+    "Yala/App/Views/Panel/PanelShell.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Views/Planning/BudgetsListView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa | unit:YalaTests/Tirones231Lote8/FlujoSaldosYAlTreintaTests,EstadisticasYPestanasTests,YalaTests/EficienciaFotoWidgetsArranque/FotoWidgetsFilasParidadTests — 2026-12-06 (tirones de 2.3.1 · 8): cambiar de pestaña ya no repinta el Panel ni Estadísticas ocultos (AlCambiarLaPestanaPrincipal, PanelSegunLaPaginaVisible); Flujo de caja suma los saldos en una pasada por tramos y «Al 30» reusa lo convertido y arma por etapas; con plan, el precálculo del motor también convierte y planRemaining lo recibe; Estadísticas carga una vez por tramos y calcula la proyección en un tramo aparte; la primera entrada en Presupuestos lee un cuadro después sin enseñar el vacío. Mismas cifras (paridad en los tests). Medido con las pilas de TestFlight 2.3.1 (2), el simulador y el iPhone 14; cifras en docs/rendimiento-2-3-1/verificacion/README.md.",
+  "owner": "frank",
+  "lastVerified": "2026-12-06"
+}

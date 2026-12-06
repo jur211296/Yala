@@ -73,6 +73,48 @@ después. La pasada 2 no repite el reposo.
   dentro del `body` y el swizzle de eventos de Sentry pesa en cada toque →
   [`encargos/08-volver-del-segundo-plano-y-pestanas.md`](encargos/08-volver-del-segundo-plano-y-pestanas.md).
 
+## Lote 8 (tirones 2.3.1 · 8, 6-dic-2026): antes y después
+
+Medido en el iPhone 14 (iOS 27.2.1, por cable), Yala Dev optimizado (Release-Dev con `DEBUG` para la semilla) con 3.100
+registros sembrados (`-uitest -uitest-seed-volumen`) y la barra de Jürgen (Panel · Compartido · Registros · Más · Buscar).
+«Antes» = la base `origin/2.3.1` (`9b460469c`); «después» = la rama del lote. La misma ruta (`scripts/ruta.py` con
+`YALA_BUNDLE=com.jurgenschmidt.yala.dev`) y los mismos scripts, en frío y con una traza de calentamiento. Una pasada de cada
+uno (la primera del «antes» se descartó: el Instruments del teléfono se trabó a mitad y las trazas siguientes salieron sin
+datos; se destrabó matando su `DTServiceHub` y se repitió). Los JSON por tramo están en `lote8/`; las trazas, fuera del
+repo. No es la build de TestFlight: las cifras se comparan entre sí, no con la tabla de arriba.
+
+| Gesto | Antes (peor congelamiento) | Después |
+|---|---|---|
+| Cambiar Panel ↔ Registros (seis cambios) | 377-511 ms | 227-352 ms |
+| Volver a Más desde Reportes (dos veces) | 218 y 362 ms | 129 y 148 ms |
+| Flujo de caja, entrar | 585 ms | 381 ms |
+| Planificación (Presupuestos), entrar | 504 ms | 356 ms |
+| Estadísticas, Resumen, entrar | 1.772 ms | 1.122 ms |
+| Comparativa, entrar | 614 ms | 477 ms |
+| Volver al Panel | 525 ms | 397 ms |
+| Volver del segundo plano (peor de la vuelta) | 280 ms | 218 ms |
+| Pagos planificados, entrar | 213 ms | 181 ms |
+| **Más, primera entrada** | 430 ms | 425 ms |
+| Estadísticas, Tendencias / Distribución | 401 / 701 ms | 403 / 699 ms |
+
+Qué lo explica (pilas de TestFlight 2.3.1 (2) y sonda `_printChanges` en el simulador):
+
+- **Cambiar de pestaña** repintaba el Panel y Estadísticas enteros aunque estuvieran ocultos: los dos leían la pestaña
+  elegida en su `body`, y el Panel además declaraba «página a la vista» y la fase de la escena. Ahora solo se evalúan la
+  página que se va y la que llega (`AlCambiarLaPestanaPrincipal`, `PanelSegunLaPaginaVisible`).
+- **Flujo de caja**: «Al 30 tendrías» rehacía la proyección entera y los saldos por mes recorrían cada registro una vez
+  por mes; ahora reusa lo convertido y suma en una pasada por tramos.
+- **Proyección de lo no planificado**: con plan, el precálculo por tramos también convierte (Panel, Estadísticas, «Al 30»).
+- **Estadísticas**: una sola lectura, por tramos; la proyección, en su propio tramo.
+- **Presupuestos**: la primera carga, un cuadro después de pintar.
+
+Lo que no cambió y por qué:
+
+- **Más, primera entrada**: 219 de 305 muestras del congelamiento no tienen código de Yala (sistema creando la pestaña por
+  primera vez; la pantalla es una lista de tarjetas sólidas). Las vueltas siguientes a Más sí bajaron.
+- **Tendencias y Distribución**: cambiar de chip dentro de Estadísticas no entró en este lote.
+- **Segundo plano**: el primer congelamiento al volver sigue (~545 ms): Spotlight y el héroe del Panel, pendientes.
+
 ## Detalle del «antes» (2.3.1 build 1)
 
 Lo que más pesa en la build 1, de peor a menos malo:
