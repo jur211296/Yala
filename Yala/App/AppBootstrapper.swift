@@ -2576,8 +2576,49 @@ final class AppBootstrapper {
         }
         let created = await work.value
         watchdog.cancel()
-        if created > 0 { sessionState.incrementDataVersion() }
+        if created > 0 {
+            sessionState.incrementDataVersion()
+            // Los demás teléfonos de la cuenta también recibieron el aviso, y la cola ya no lo tiene (este lo confirmó): solo
+            // les llega por la nube. Se sube ya, en estos segundos de segundo plano, en vez de esperar a que abran este.
+            // Sin cancelar el ciclo si tarda: se deja de esperar y iOS lo retoma o lo corta como a cualquier otro.
+            if let runtime = CloudSyncRuntime.shared {
+                await EsperaAcotada.comoMucho(segundos: 6) { _ = await runtime.cicloDesdeAviso() }
+            }
+        }
         return created
+    }
+
+    /// Tocar la notificación de un movimiento del banco (`NotificationService.routeTap`): busca el borrador unos segundos
+    /// —cola y nube— hasta que llega, y la Bandeja dice «Buscando…» mientras (ticket
+    /// `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`). En frío espera a que el arranque monte el contexto.
+    func buscarAvisoDelBanco(mailDraftID: String) {
+        #if DEBUG
+        BusquedaAvisoBancoUITest.olvidarCorridaAnterior(mailDraftID: mailDraftID)
+        #endif
+        BusquedaAvisoBanco.shared.empezar(mailDraftID: mailDraftID, motor: BusquedaAvisoBanco.Motor(
+            listo: { [weak self] in
+                guard let self else { return false }
+                return self.isInitialized && self.remoteChangeModelContext != nil
+            },
+            estado: { [weak self] id in
+                guard let context = self?.remoteChangeModelContext else { return nil }
+                return BorradorDeAvisoBanco.estado(mailDraftID: id, in: context)
+            },
+            pedirLoNuevo: { [weak self] in
+                guard let self, let context = self.remoteChangeModelContext else { return }
+                #if DEBUG
+                if BusquedaAvisoBancoUITest.isRequested {
+                    if BusquedaAvisoBancoUITest.llegaAhora(in: context) { self.sessionState.incrementDataVersion() }
+                    return
+                }
+                #endif
+                // Sin esperar al sondeo de 2 min; si hay otra pregunta en curso, esta sale en 0 y la siguiente vuelta la
+                // repite. El ciclo de la nube no se espera: con uno en vuelo se encola, y lo que baje sube `dataVersion`.
+                if await BankEmailDraftService.syncFromPush(context: context) > 0 { self.sessionState.incrementDataVersion() }
+                if let runtime = CloudSyncRuntime.shared { Task { @MainActor in _ = await runtime.cicloDesdeAviso() } }
+            },
+            alEncontrar: { [weak self] in self?.sessionState.incrementDataVersion() }
+        ))
     }
 
     /// Llamar cuando la app se activa (scenePhase == .active)

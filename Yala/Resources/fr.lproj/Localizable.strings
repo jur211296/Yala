@@ -1995,6 +1995,8 @@
 "inbox.delete" = "Supprimer";
 "inbox.noPending" = "Aucun brouillon en attente";
 "inbox.noPendingDescription" = "C’est ici qu’arrive ce que Yala enregistre pour toi : voix, photos, Apple Pay, Siri et paiements planifiés.";
+"inbox.bankSearch.title" = "Recherche de l’opération bancaire…";
+"inbox.bankSearch.message" = "Elle apparaîtra ici dès son arrivée.";
 "inbox.bulkHint" = "Touche ✓ pour en choisir plusieurs";
 "inbox.status.rejected" = "écarté";
 "inbox.status.approved" = "enregistré";

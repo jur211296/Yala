@@ -1839,6 +1839,8 @@
 "inbox.noDescription" = "Sin descripción";
 "inbox.noPending" = "Sin borradores pendientes";
 "inbox.noPendingDescription" = "Acá llega lo que Yala anote por vos: voz, fotos, Apple Pay, Siri y pagos planificados.";
+"inbox.bankSearch.title" = "Buscando el movimiento del banco…";
+"inbox.bankSearch.message" = "Va a aparecer acá en cuanto llegue.";
 "inbox.pending" = "Pendientes";
 "inbox.reject" = "Descartar";
 "inbox.returnToPending" = "Volver a pendientes";

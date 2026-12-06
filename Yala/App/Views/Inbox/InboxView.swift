@@ -559,28 +559,22 @@ struct InboxView: View {
         }
     }
 
-    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si la app aún no lo creó (estaba cerrada), la
-    /// petición espera: la vuelta a primer plano lo trae, sube `dataVersion` y se vuelve a mirar. Si se creó pero ya no
-    /// está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si aún no llegó, la petición espera: lo trae
+    /// la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube `dataVersion` y se vuelve a mirar. Se
+    /// reconoce también si lo creó otro teléfono de la cuenta (por su identidad en la nube). Si llegó y ya no está
+    /// pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
     private func openRequestedBankEmailDraft() {
         guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
-              let createdAt = AvisoBancoPush.Localizador.createdAt(mailDraftID: mailDraftID) else { return }
-        let from = createdAt.addingTimeInterval(-0.001)
-        let to = createdAt.addingTimeInterval(0.001)
-        let pending = DraftStatus.pending.rawValue
-        let found: InboxDraft?
-        do {
-            found = try modelContext.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
-                $0.createdAt >= from && $0.createdAt <= to && $0.statusRaw == pending
-            })).first
-        } catch {
-            #if DEBUG
-            print("InboxView: Error: \(error)")
-            #endif
+              let estado = BorradorDeAvisoBanco.estado(mailDraftID: mailDraftID, in: modelContext) else { return }
+        switch estado {
+        case .noLlego:
             return
+        case .resuelto:
+            AvisoBancoApertura.shared.consumir()
+        case .pendiente(let id):
+            AvisoBancoApertura.shared.consumir()
+            if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
         }
-        AvisoBancoApertura.shared.consumir()
-        if let found { openDraftAfterDelay(found) }
     }
 
     // MARK: - Selection Bar
@@ -694,6 +688,13 @@ struct InboxView: View {
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.top, DS.Spacing.sm)
                 .padding(.bottom, DS.Spacing.md)
+
+            // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay.
+            if BusquedaAvisoBanco.shared.buscando != nil && !filteredDrafts.isEmpty && !isSelectionMode {
+                BuscandoAvisoBancoView(forma: .aviso)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, DS.Spacing.sm)
+            }
 
             // La IA de la Bandeja encendida y sin el permiso de IA: los cargos que llegan se quedan sin ordenar. El aviso
             // lo dice y abre el permiso; se cierra por 30 días (opción A de Jürgen del 4-dic-2026).
@@ -1098,11 +1099,16 @@ struct InboxView: View {
         switch selectedFilter {
         case .pending, .fromAI:
             VStack(spacing: DS.Spacing.lg) {
-                YalaEmptyState(
-                    icon: "tray",
-                    title: L10n.Inbox.noPending,
-                    message: L10n.Inbox.noPendingDescription
-                )
+                // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo.
+                if BusquedaAvisoBanco.shared.buscando != nil {
+                    BuscandoAvisoBancoView(forma: .vacio)
+                } else {
+                    YalaEmptyState(
+                        icon: "tray",
+                        title: L10n.Inbox.noPending,
+                        message: L10n.Inbox.noPendingDescription
+                    )
+                }
                 // «Conecta tu IA» (decisión D8): la puerta en la Bandeja vacía, hasta que una IA apunte algo.
                 if ConectaTuIALogic.showsInboxDoor(isPendingFilter: selectedFilter == .pending,
                                                    hasAnyAIDraft: viewModel.hasAnyAIDraft,

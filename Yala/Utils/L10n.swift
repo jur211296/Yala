@@ -7189,6 +7189,13 @@ enum L10n {
         static var noPendingDescription: String {
             ls("inbox.noPendingDescription", comment: "")
         }
+        /// Tras tocar la notificación de un movimiento del banco, mientras la app lo trae (`BusquedaAvisoBanco`).
+        static var bankSearchTitle: String {
+            ls("inbox.bankSearch.title", comment: "")
+        }
+        static var bankSearchMessage: String {
+            ls("inbox.bankSearch.message", comment: "")
+        }
         static var bulkHint: String {
             ls("inbox.bulkHint", comment: "")
         }

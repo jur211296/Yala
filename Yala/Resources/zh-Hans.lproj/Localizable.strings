@@ -1997,6 +1997,8 @@
 "inbox.delete" = "删除";
 "inbox.noPending" = "没有待处理草稿";
 "inbox.noPendingDescription" = "Yala 替你记下的内容会出现在这里：语音、照片、Apple Pay、Siri 和计划付款。";
+"inbox.bankSearch.title" = "正在查找银行交易…";
+"inbox.bankSearch.message" = "到达后会立即显示在这里。";
 "inbox.bulkHint" = "点击 ✓ 可一次选择多个";
 "inbox.status.rejected" = "已丢弃";
 "inbox.status.approved" = "已保存";

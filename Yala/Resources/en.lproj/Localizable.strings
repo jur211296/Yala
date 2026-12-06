@@ -1997,6 +1997,8 @@
 "inbox.delete" = "Delete";
 "inbox.noPending" = "No pending drafts";
 "inbox.noPendingDescription" = "This is where what Yala records for you lands: voice, photos, Apple Pay, Siri and planned payments.";
+"inbox.bankSearch.title" = "Looking for the bank transaction…";
+"inbox.bankSearch.message" = "It will show up here as soon as it arrives.";
 "inbox.bulkHint" = "Tap ✓ to pick several at once";
 "inbox.status.rejected" = "discarded";
 "inbox.status.approved" = "saved";
