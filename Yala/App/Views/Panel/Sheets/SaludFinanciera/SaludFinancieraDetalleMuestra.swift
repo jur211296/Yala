@@ -14,6 +14,8 @@ enum SaludFinancieraDetalleMuestra {
 
     enum Estado: String, CaseIterable {
         case bien, excedido, noalcanza, sinpres, sinpagos, sinpro
+        /// Presupuestos creados este mes con el Panel en un período anterior: la parte aún no cuenta en la nota.
+        case nuevo
     }
 
     static let argumento = "-uitest-salud-estado"
@@ -104,6 +106,10 @@ enum SaludFinancieraDetalleMuestra {
             datos.presupuestos = []
             datos.categoriaSugerida = .init(nombre: "Comidas fuera", promedioMensual: 1050, moneda: "PEN")
             score = FinancialScore(total: 93, budget: nil, activity: 100, bills: 84, savings: 100, savingsFigures: queda)
+        case .nuevo:
+            let inicioDelMes = mes.start
+            datos.presupuestos = dentro.map { var p = $0; p.cuentaDesde = inicioDelMes; return p }
+            score = FinancialScore(total: 95, budget: nil, activity: 100, bills: 84, savings: 100, savingsFigures: queda)
         case .sinpagos:
             datos.pagos = []
             datos.comparacion = nil

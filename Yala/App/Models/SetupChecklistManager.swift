@@ -30,6 +30,8 @@ final class SetupChecklistManager {
         static let recordTutorialRunning = "setup.recordTutorial.running"
         /// Dijo «Sí, mostrarlo en el Panel» en el paso 3 o en el 4: la puerta del Panel progresivo abre Planificación.
         static let planningShownInPanel = "setup.panel.planningShown"
+        /// Secciones que la persona encendió en «Configurar Panel» con el mazo a medias: la puerta las deja ver.
+        static let sectionsOpenedByHand = "setup.panel.sectionsOpenedByHand"
         // Step keys: SetupStepID.storageKey ("setup.step.N.completed")
     }
 
@@ -133,13 +135,34 @@ final class SetupChecklistManager {
         UserDefaults.standard.set(true, forKey: Keys.planningShownInPanel)
     }
 
+    /// Lo que la persona encendió en «Configurar Panel» con el mazo a medias (encargo de claridad, 6-dic-2026). Antes
+    /// no salía hasta terminar Primeros pasos, aunque el interruptor quedara encendido.
+    private(set) var sectionsOpenedByHand: Set<PanelSectionKind> = []
+
+    /// Encender (o apagar) una sección en «Configurar Panel». Solo se apunta con el mazo a medias: fuera de él la puerta
+    /// no oculta nada. Apagarla la quita aunque el mazo ya haya terminado, para no dejar un apunte viejo.
+    func setSectionOpenedByHand(_ kind: PanelSectionKind, isVisible: Bool) {
+        var next = sectionsOpenedByHand
+        if isVisible {
+            guard isPrimerosPasosShown else { return }
+            next.insert(kind)
+        } else {
+            next.remove(kind)
+        }
+        guard next != sectionsOpenedByHand else { return }
+        sectionsOpenedByHand = next
+        UserDefaults.standard.set(PanelSectionKind.allCases.filter(next.contains).map(\.rawValue),
+                                  forKey: Keys.sectionsOpenedByHand)
+    }
+
     /// Lo que el Panel deja ver ahora (Panel progresivo).
     func panelGate() -> PrimerosPasosPanelGate {
         PrimerosPasosPanelGate.make(
             deckInProgress: isPrimerosPasosShown,
             accountStepResolved: isResolved(.firstAccount),
             recordStepResolved: isResolved(.firstExpense),
-            planningShown: isPlanningShownInPanel)
+            planningShown: isPlanningShownInPanel,
+            openedByHand: sectionsOpenedByHand)
     }
 
     /// Se está aprendiendo a registrar (paso 2): ahí se apuntan hasta cuatro registros de prueba.
@@ -445,10 +468,12 @@ final class SetupChecklistManager {
         defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
         defaults.removeObject(forKey: Keys.recordTutorialRunning)
         defaults.removeObject(forKey: Keys.planningShownInPanel)
+        defaults.removeObject(forKey: Keys.sectionsOpenedByHand)
         // Keep isNewInstall — a new install remains new after wipe
 
         isRecordTutorialRunning = false
         isPlanningShownInPanel = false
+        sectionsOpenedByHand = []
         RecordTutorialSession.shared.reset()
         MoreTabNews.shared.clear()
         stepCompleted = [:]
@@ -476,6 +501,8 @@ final class SetupChecklistManager {
         isCompletedOfferDeclined = defaults.bool(forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
         isRecordTutorialRunning = defaults.bool(forKey: Keys.recordTutorialRunning)
         isPlanningShownInPanel = defaults.bool(forKey: Keys.planningShownInPanel)
+        sectionsOpenedByHand = Set((defaults.stringArray(forKey: Keys.sectionsOpenedByHand) ?? [])
+            .compactMap(PanelSectionKind.init(rawValue:)))
 
         let timestamp = defaults.double(forKey: Keys.completedAllDate)
         if timestamp > 0 {

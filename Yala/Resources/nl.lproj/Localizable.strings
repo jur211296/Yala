@@ -10383,3 +10383,7 @@
 /* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
 "devseed.drafts.teamLunch" = "Teamlunch";
 "devseed.drafts.airportTaxi" = "Taxi naar het vliegveld";
+
+/* Widget de Pagos planificados vacío con el Panel en un período que no es desde hoy (6-dic-2026). */
+"scheduled.widget.empty.periodTitle" = "Niets open in %@";
+"scheduled.widget.empty.periodMessage" = "Je aankomende betalingen zie je met de periode van deze maand.";

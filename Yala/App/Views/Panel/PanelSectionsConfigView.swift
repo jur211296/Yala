@@ -200,13 +200,22 @@ struct PanelSectionsConfigView: View {
 
     // MARK: - Row (compartido entre ambos layouts)
 
+    /// Si el Panel enseña la sección: la preferencia de la persona y, con el mazo a medias, la puerta del Panel progresivo.
+    private func isShownOnPanel(_ kind: PanelSectionKind) -> Bool {
+        let hidden = PanelView.parseHiddenSections(appPreferences.resolvedSectionsHidden)
+        return !SetupChecklistManager.shared.panelGate().hiddenSections(hidden).contains(kind)
+    }
+
     @ViewBuilder
     private func row(for kind: PanelSectionKind) -> some View {
         let binding = Binding<Bool>(
             // Lee el valor RESUELTO para que el interruptor coincida con lo que el
-            // Panel está pintando también antes de que la siembra haya corrido.
-            get: { !appPreferences.resolvedSectionsHidden.contains(kind.rawValue) },
+            // Panel está pintando también antes de que la siembra haya corrido. Con
+            // Primeros pasos a medias, además, lo que la puerta del Panel progresivo
+            // aún oculta sale apagado: encenderlo lo enseña enseguida (6-dic-2026).
+            get: { isShownOnPanel(kind) },
             set: { isVisible in
+                SetupChecklistManager.shared.setSectionOpenedByHand(kind, isVisible: isVisible)
                 // Antes de la primera edición hay que fijar los predeterminados: la
                 // lectura los resuelve mientras el centinela está apagado, así que sin
                 // esto el cambio se escribiría y el interruptor volvería solo a su sitio.
