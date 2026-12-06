@@ -1,14 +1,28 @@
-# Subida final de 2.3.1 a TestFlight — inventario y por qué no se subió
+# Subida final de 2.3.1 a TestFlight — inventario
 
-Medido el 6-dic-2026 a las 00:06 (Lima), en la Mini, sobre `origin/2.3.1` en `6894a6946` (merge del barrido tras los tirones).
+Medido el 6-dic-2026 a las 00:06 (Lima) y rehecho a las 03:35, en la Mini, sobre `origin/2.3.1` en `6894a6946` (merge del barrido tras los tirones). La tabla de PR y las cards siguen la medición de las 00:06, con lo que cambió después en «Lo que cambió».
 
-## Veredicto
+## Veredicto (6-dic, 04:05 Lima)
 
-**No se subió.** Todo el código de 2.3.1 está dentro de la rama, pero iCloud Producción no tiene el campo `CD_InboxDraft.CD_chosenGroupID` (`cktool export-schema`, contenedor `iCloud.com.jurgenschmidt.yala`, 00:06) y `PersonalCloudKitSchemaParityTests.pendingProductionDeploy` sigue con ese campo en `yala` y `yala_dev`. Con eso `scripts/asc-preflight.sh` frena la subida, y el encargo prohíbe desplegar esquemas (los despliega Dan).
+**Subida: Yala 2.3.1 (3)**, archivada sobre `origin/2.3.1` en `6894a6946` más la rama del PR #1348 (esquemas de iCloud
+re-exportados y `pendingProductionDeploy` vacío; no trae código de la app). Todo el código de 2.3.1 está dentro.
 
-Lo que se ve si se subiera igual: un borrador de la Bandeja dejado para después con un grupo elegido escribiría un campo que Producción no conoce, y iCloud rechazaría ese registro entero sin aviso: la cuenta dejaría de sincronizar ese borrador.
+- **Número:** `asc builds next-build-number --version 2.3.1` = 3 (última procesada y subida: 2).
+- **iCloud:** `cktool export-schema` de Producción, contenedores `yala` y `yala.dev`: los dos tienen
+  `CD_InboxDraft.CD_chosenGroupID` (medido a las 03:35). `PersonalCloudKitSchemaParityTests`: 7 de 7.
+- **Supabase producción:** `inbox_drafts.chosen_group_id` existe (`qa/cloud/g40_01-remote.sh production state`).
+- **Gateway v13:** lo desplegó Dan a la 01:32 según el encargo; no se midió desde aquí.
+- **Preflight** (`scripts/asc-preflight.sh`): OK. App y tres extensiones en 2.3.1 (3) (`plutil`);
+  `YalaNotificacionSinDuplicar.appex` en `PlugIns/` y firmada (`codesign --verify --deep --strict`).
+- **Sentry:** 4 dSYM subidos y commits asociados a `com.jurgenschmidt.yala@2.3.1+3`.
 
-Número de build: App Store Connect dice que el siguiente libre de 2.3.1 es **2** (`asc builds next-build-number`: última procesada 1, última subida 1). La build 2 nunca llegó a subirse: la sesión que la iba a subir se detuvo por el mismo campo (PR #1348, borrador).
+### Lo que cambió desde la medición de las 00:06
+
+- **#1348** (build 2 y medición de los tirones): sigue abierto, con auto-merge y el CI en curso. Ya no está en borrador:
+  la build 2 subió. Su rama va fusionada en la de esta subida, así que la build 3 lleva lo mismo.
+- **#1350** (este PR): pasa de checkpoint a la subida.
+- Ningún otro PR con base `2.3.1` se abrió ni se mergeó después de #1349.
+- **Card de «Dejar para después» con grupo (8ump), en qa para Jürgen:** su despliegue ya está hecho. No bloquea.
 
 ## PR con base 2.3.1 (desde el 2-dic)
 
@@ -72,7 +86,7 @@ Número de build: App Store Connect dice que el siguiente libre de 2.3.1 es **2*
 | [#1345](https://github.com/jur211296/Yala/pull/1345) | merged | sí | Tirones 2.3.1 · 5: arranque, Pagos planificados y el esqueleto de 20 s |
 | [#1346](https://github.com/jur211296/Yala/pull/1346) | merged | sí | Lote de pruebas y pulido 5-dic: «Ya lo pagué», Vaciar datos y cinco pruebas que mentían o tardaban |
 | [#1347](https://github.com/jur211296/Yala/pull/1347) | merged | sí | perf: tirones 2.3.1 · 7 — Flujo de caja, Bandeja, volver a Registros y el ciclo de la nube |
-| [#1348](https://github.com/jur211296/Yala/pull/1348) | open | NO | [checkpoint nocturno] Verificar tirones 2.3.1 en TestFlight: la build 2 espera un campo de iCloud — checkpoint de la build 2, espera el mismo campo de iCloud |
+| [#1348](https://github.com/jur211296/Yala/pull/1348) | open | en la build | TestFlight 2.3.1 (2) y el después de los tirones medido — auto-merge con el CI en curso; su rama va dentro de la build 3 |
 | [#1349](https://github.com/jur211296/Yala/pull/1349) | merged | sí | docs(qa): barrido de QA de 2.3.1 tras los tirones |
 
 ## Cards de la versión 2.3.1 en el tablero
@@ -80,8 +94,8 @@ Número de build: App Store Connect dice que el siguiente libre de 2.3.1 es **2*
 120 cards: 97 done, 19 en backlog, 3 en curso y 1 en qa.
 
 - **Done (97):** 85 enlazan PR; todos sus PR mergeados están dentro. Fuera de la rama solo quedan dos PR que no son de 2.3.1: #1286 (prueba del ruleset de 2.4, cerrado a propósito) y #1317 (1.0 entra en 2.4). #1112 (base 2.3), #1283 y #1313 (base 1.0) están dentro por el merge de 1.0 en 2.3.1 (#1316). Las 12 sin enlace se cruzaron por título y commit: todas dentro (#1289, #1304, #1332, #1336, #1338/#1342, #1339/#1347, #1345, `7dc2f521e`, `00abc024e`).
-- **En qa (1):** «Bandeja: “Dejar para después” con un grupo elegido no guarda el grupo» (8ump). El código está dentro (#1302, #1337); falta su despliegue: campo de iCloud en Producción, columna `g40_01` en Supabase y gateway v13. **Es el bloqueante.**
-- **En curso (3):** esta subida; «Verificar en TestFlight los tirones» (espera la build 2, mismo bloqueante); «Investigar: tras cerrar la app a la fuerza volvió con la sesión cerrada» (investigación, sin código pendiente).
+- **En qa (1):** «Bandeja: “Dejar para después” con un grupo elegido no guarda el grupo» (8ump). El código está dentro (#1302, #1337) y el despliegue también (iCloud y Supabase medidos; gateway v13 según Dan). Espera la prueba de Jürgen; no bloquea.
+- **En curso (3):** esta subida; «Verificar en TestFlight los tirones» (build 2 subida y medida; su PR #1348 en auto-merge); «Investigar: tras cerrar la app a la fuerza volvió con la sesión cerrada» (investigación, sin código pendiente).
 - **Backlog (19):** seguimiento de CI y pruebas inestables, el hallazgo H1 del barrido («Crear mi primer grupo» girando sin salida) y otros pendientes de 2.4. Ninguno tiene un PR abierto ni código esperando entrar.
 
 ## Encargos lanzados de 2.3.1
@@ -90,5 +104,5 @@ Hay 24 encargos de 2.3.1 en `encargos/lanzados/` (este incluido). Los que citan 
 
 ## Para seguir
 
-1. Dan despliega `CD_InboxDraft.CD_chosenGroupID STRING` en Producción de los contenedores `yala` y `yala.dev`, re-exporta los `.ckdb` y vacía `pendingProductionDeploy` (pasos en la card 8ump). El resto del despliegue de 8ump (Supabase y gateway) no lo exige el preflight, pero sin él «Dejar para después» con grupo no funciona entero.
-2. Con eso, una sesión nueva repite este encargo: build 2 si sigue libre, preflight, subida y notas.
+1. Jürgen prueba en su iPhone «Dejar para después» con un grupo (notas «Qué probar» de la build 3).
+2. #1348 y este PR entran solos con el CI en verde.
