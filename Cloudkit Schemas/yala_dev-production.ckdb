@@ -264,6 +264,7 @@ DEFINE SCHEMA
         CD_cachedCurrencyCode       STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_cachedSubcategoryIcon    STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_cachedSubcategoryName    STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_chosenGroupID            STRING,
         CD_confidenceAmount         DOUBLE QUERYABLE SORTABLE,
         CD_confidenceDate           DOUBLE QUERYABLE SORTABLE,
         CD_confidenceMerchant       DOUBLE QUERYABLE SORTABLE,

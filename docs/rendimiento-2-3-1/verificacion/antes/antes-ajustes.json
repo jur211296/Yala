@@ -1,0 +1,56 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-ajustes.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   20.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 5,
+ "congelamientos_total_50": 6,
+ "peor_total_ms": 386,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "ajustes-abrir",
+   "inicio_s": 2.75,
+   "duracion_s": 4.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 1,
+   "peor_ms": 386,
+   "entrada_ms": 473,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "ajustes-desplazar",
+   "inicio_s": 6.99,
+   "duracion_s": 4.9,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 57.5,
+   "cps_min": 52,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "ajustes-cerrar",
+   "inicio_s": 13.52,
+   "duracion_s": 2.0,
+   "congelamientos_100": 4,
+   "congelamientos_50": 5,
+   "peor_ms": 330,
+   "entrada_ms": 1780,
+   "cps_mediana": 24,
+   "cps_min": 24,
+   "cpu_yala_pct": null
+  }
+ ]
+}

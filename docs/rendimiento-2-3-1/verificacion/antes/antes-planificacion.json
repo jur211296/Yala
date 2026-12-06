@@ -1,0 +1,92 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-planificacion.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   28.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 6,
+ "congelamientos_total_50": 10,
+ "peor_total_ms": 1746,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-volver-2",
+   "inicio_s": 2.55,
+   "duracion_s": 2.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 167,
+   "entrada_ms": 741,
+   "cps_mediana": 43,
+   "cps_min": 43,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "presupuestos-entrar",
+   "inicio_s": 4.74,
+   "duracion_s": 5.0,
+   "congelamientos_100": 3,
+   "congelamientos_50": 5,
+   "peor_ms": 1746,
+   "entrada_ms": 3325,
+   "cps_mediana": 2.5,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "presupuestos-desplazar",
+   "inicio_s": 9.77,
+   "duracion_s": 3.0,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 46.5,
+   "cps_min": 41,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pagos-planificados-entrar",
+   "inicio_s": 14.38,
+   "duracion_s": 4.3,
+   "congelamientos_100": 1,
+   "congelamientos_50": 1,
+   "peor_ms": 761,
+   "entrada_ms": 943,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "pagos-planificados-desplazar",
+   "inicio_s": 18.66,
+   "duracion_s": 6.3,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 35,
+   "entrada_ms": null,
+   "cps_mediana": 58,
+   "cps_min": 58,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin-en-panel",
+   "inicio_s": 26.48,
+   "duracion_s": 2.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 315,
+   "entrada_ms": 994,
+   "cps_mediana": 60,
+   "cps_min": 60,
+   "cpu_yala_pct": null
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-compartido.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   20.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 2,
+ "congelamientos_total_50": 5,
+ "peor_total_ms": 401,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "compartido-entrar",
+   "inicio_s": 2.47,
+   "duracion_s": 4.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 3,
+   "peor_ms": 401,
+   "entrada_ms": 1460,
+   "cps_mediana": 0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "compartido-desplazar",
+   "inicio_s": 6.71,
+   "duracion_s": 6.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 48,
+   "entrada_ms": null,
+   "cps_mediana": 39.5,
+   "cps_min": 16,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin-en-panel",
+   "inicio_s": 14.65,
+   "duracion_s": 2.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 263,
+   "entrada_ms": 1027,
+   "cps_mediana": 60,
+   "cps_min": 60,
+   "cpu_yala_pct": null
+  }
+ ]
+}

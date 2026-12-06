@@ -1,0 +1,22 @@
+[
+ {
+  "t": 1796525544.1237,
+  "evento": "bloque-compartido"
+ },
+ {
+  "t": 1796525544.123759,
+  "evento": "compartido-entrar"
+ },
+ {
+  "t": 1796525548.357269,
+  "evento": "compartido-desplazar"
+ },
+ {
+  "t": 1796525554.7995641,
+  "evento": "compartido-desplazar:fin"
+ },
+ {
+  "t": 1796525556.300431,
+  "evento": "fin-en-panel"
+ }
+]

@@ -1,0 +1,56 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas-pasada2/despues-compartido.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   20.9,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 2,
+ "congelamientos_total_50": 4,
+ "peor_total_ms": 396,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "compartido-entrar",
+   "inicio_s": 2.72,
+   "duracion_s": 4.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 1,
+   "peor_ms": 396,
+   "entrada_ms": 438,
+   "cps_mediana": 4,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "compartido-desplazar",
+   "inicio_s": 6.92,
+   "duracion_s": 6.5,
+   "congelamientos_100": 0,
+   "congelamientos_50": 1,
+   "peor_ms": 52,
+   "entrada_ms": null,
+   "cps_mediana": 37.5,
+   "cps_min": 16,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "fin-en-panel",
+   "inicio_s": 15.07,
+   "duracion_s": 2.0,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 248,
+   "entrada_ms": 850,
+   "cps_mediana": 57,
+   "cps_min": 57,
+   "cpu_yala_pct": null
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas/despues-reposo-2.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   60.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 0,
+ "congelamientos_total_50": 0,
+ "peor_total_ms": 0,
+ "cpu_yala_total_pct": 1.2,
+ "despertares_yala_s": 124.1,
+ "tramos": [
+  {
+   "tramo": "reposo",
+   "inicio_s": 2.81,
+   "duracion_s": 2.0,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": 0,
+   "cps_mediana": null,
+   "cps_min": null,
+   "cpu_yala_pct": 1.1
+  }
+ ]
+}
