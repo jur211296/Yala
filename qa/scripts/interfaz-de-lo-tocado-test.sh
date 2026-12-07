@@ -430,6 +430,16 @@ PY
       nombre="#920 · techo $techo: dentro ${dentro_esperadas// /, }; las cuatro del mínimo, en el informe"
       if [ "$resultado" = ok ]; then ok "$nombre"; else mal "$nombre" "$resultado"; fi
     done
+    # Misma salida con otra semilla de hash (2026-12-07). Recorrer conjuntos en su orden de hash
+    # decidía qué identificador puntuaba y qué miembros se seguían: sobre este merge, 8 semillas
+    # daban 8 planes distintos (puntos, orden y motivos). Sin `-I`, que ignora `PYTHONHASHSEED`.
+    for semilla in 1 2; do
+      PYTHONHASHSEED=$semilla python3 -s "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min 30 \
+        --json-a "$TMP/semilla-$semilla.json" >/dev/null 2>"$TMP/stderr"
+    done
+    nombre="#920 · dos semillas de hash, el mismo plan"
+    if [ -s "$TMP/semilla-1.json" ] && cmp -s "$TMP/semilla-1.json" "$TMP/semilla-2.json"; then ok "$nombre"
+    else mal "$nombre" "$(diff "$TMP/semilla-1.json" "$TMP/semilla-2.json" 2>&1 | head -6)"; fi
   fi
 fi
 

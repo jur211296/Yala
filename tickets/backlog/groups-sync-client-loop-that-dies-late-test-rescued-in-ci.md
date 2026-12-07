@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "pruebas, CI, Grupos"
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-07
 source: "lote L06 de 2.3.1 (cuarentena de pruebas inestables), encargo 2026-12-03-ci-cuarentena-y-medicion-8-dic"
 ---
 
@@ -27,3 +27,22 @@ del job de la tanda) antes de tocar nada.
 
 **Hecha cuando:** se sabe qué expectativa cae, el caso espera a la condición que necesita, una semana de
 CI sin rescatarlo y sale de `qa/cuarentena.json`.
+
+## Arreglado en PR #PRNUM (2026-12-07)
+
+**El rojo, leído en el CI:** en los tres jobs cae la línea 2060, `nap.cancelled == [true]` con `nap.cancelled → [false]`.
+Es la carrera inferida, con dos matices. El sueño largo duraba **400 ms**: en un runner cargado vencía solo, antes de
+que la prueba parara el loop, y acababa sin cancelación (`[false]`). Y no era siempre «el segundo»: qué loop llega antes
+a dormir depende de la carga. Es una carrera de la prueba, no del cliente.
+
+**El arreglo:** el loop nuevo tiene su propio sueño cortable (el primero que llega sin cancelar dura 30 s hasta que lo
+cortan), y la prueba espera a que esté dormido (`nap.sleeping`, tope de 30 s) antes de pararlo.
+
+**Cifras en la Mini** (`Yala Dev`, iPhone 17 Pro con iOS 27.2, 10 iteraciones seguidas por caso, `yes` en todos los núcleos):
+antes del arreglo, 10/10 con carga ~21 y 10/10 con carga ~44; después, 10/10 con carga ~71. **La Mini no reproduce el
+rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
+
+**Mutante:** con 600 ms de espera tras la muerte del viejo (lo que hace un runner lento), la prueba vieja cae 2 de 2 con
+el mismo mensaje del CI (`nap.cancelled → [false]`); la nueva pasa 2 de 2.
+
+**Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.

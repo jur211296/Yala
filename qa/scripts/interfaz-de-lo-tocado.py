@@ -247,7 +247,9 @@ def casa_id(token, exactos, prefijos):
     """Qué identificador de la app casa con un token de prueba, o None."""
     if token in exactos:
         return token
-    for p in prefijos:
+    # Con dos prefijos que casan, el más largo (y a igual largo, el primero en orden): recorrer el
+    # conjunto en su orden de hash daba un identificador distinto en cada corrida (2026-12-07).
+    for p in sorted(prefijos, key=lambda x: (-len(x), x)):
         if token.startswith(p) or (es_prefijo(token) and p.startswith(token)):
             return p
     if es_prefijo(token):
@@ -299,7 +301,8 @@ def zona_desplazada(src, lineas):
         exactos.update(ex); prefijos.update(pr)
         if nivel == 0 or ref is None:
             return
-        for n in set(ref.findall(sin_comentarios(texto))):
+        # En orden: quién se visita primero decide hasta qué nivel se sigue a los demás.
+        for n in sorted(set(ref.findall(sin_comentarios(texto)))):
             if n not in vistos:
                 vistos.add(n)
                 sumar(cuerpo_de[n][0], nivel - 1, vistos)
@@ -452,10 +455,12 @@ class Arbol:
         self.tokens = {}
         self.df = defaultdict(int)
         for rel, src in self.fuente_prueba.items():
-            toks = dict.fromkeys(tokens_de_prueba(src), 'directo')
+            # En orden: el primero de los tokens que casan con un identificador es el que puntúa
+            # (`por_ids`), y en el orden de hash de un conjunto cambiaba de corrida a corrida.
+            toks = dict.fromkeys(sorted(tokens_de_prueba(src)), 'directo')
             for nombre, tm in self.tokens_miembro.items():
                 if tm and rel in self.llamadores(nombre):
-                    for t in tm:
+                    for t in sorted(tm):
                         toks.setdefault(t, f'vía {nombre}')
             self.tokens[rel] = toks
             for t in toks:
@@ -606,7 +611,7 @@ def planear(arbol, diff, techo_min, techo_clases):
                     usados.setdefault(k, (t, via))
             if not usados:
                 continue
-            ej = sorted(usados, key=lambda k: arbol.df[usados[k][0]])[:3]
+            ej = sorted(usados, key=lambda k: (arbol.df[usados[k][0]], k))[:3]
             vias = sorted({v for _, v in usados.values() if v != 'directo'})
             motivo = f'{origen}: {", ".join(ej)}' + (' …' if len(usados) > 3 else '') + (f' ({vias[0]})' if vias and len(vias) == len(usados) else '')
             for c in arbol.clases_de[rel]:
@@ -640,7 +645,7 @@ def planear(arbol, diff, techo_min, techo_clases):
             avisos.add(f'{f}: sin líneas tocadas que caigan en un miembro; cuenta el fichero entero ({len(nombres)} miembros)')
         for m in sorted(nombres):
             llam = arbol.llamadores(m)
-            for rel in llam:
+            for rel in sorted(llam):
                 for c in arbol.clases_de[rel]:
                     anotar(c, 'ayudante', 1.0 / len(llam), f'llama a {m} ({os.path.basename(f)})', f)
 
@@ -693,7 +698,7 @@ def planear(arbol, diff, techo_min, techo_clases):
             frontera, vistos = {f}, {f}
             for salto in (1, 2):
                 siguiente = set()
-                for g in frontera:
+                for g in sorted(frontera):
                     for t in por_fichero.get(g, []):
                         u = usos.get(t, set())
                         if len(u) > MAX_ANFITRIONES:
