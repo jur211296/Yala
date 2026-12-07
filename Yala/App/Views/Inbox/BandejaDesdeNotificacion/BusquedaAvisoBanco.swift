@@ -16,6 +16,10 @@
 //  reconoce por su identidad en la nube (`CorreoCompartido.identidad`, la misma en todos los teléfonos) o por el
 //  localizador.
 //
+//  Si la ventana se acaba sin encontrarlo, la Bandeja ya no vuelve al vacío en silencio (ticket
+//  `2026-12-07-movimiento-banco-perdido-bandeja`): dice que no llegó y ofrece «Reintentar» (`sinLlegar`). El aviso se
+//  quita cuando ese movimiento aparece por otra vía, con un toque nuevo o al reintentar.
+//
 
 import Foundation
 import SwiftData
@@ -137,15 +141,35 @@ final class BusquedaAvisoBanco {
     /// El borrador del servidor que se está buscando, o `nil`. La Bandeja enseña «Buscando…» mientras no sea `nil`.
     private(set) var buscando: String?
 
+    /// El borrador cuya búsqueda acabó sin encontrarlo, o `nil`. La Bandeja dice que no llegó y ofrece «Reintentar».
+    private(set) var sinLlegar: String?
+
     private var tarea: Task<Void, Never>?
+
+    /// El motor de la última búsqueda, para «Reintentar».
+    private var ultimoMotor: Motor?
 
     /// Empieza a buscar `mailDraftID` (reemplaza una búsqueda anterior).
     func empezar(mailDraftID: String, motor: Motor) {
         tarea?.cancel()
         buscando = mailDraftID
+        sinLlegar = nil
+        ultimoMotor = motor
         tarea = Task { @MainActor [weak self] in
             await self?.buscar(mailDraftID: mailDraftID, motor: motor)
         }
+    }
+
+    /// Vuelve a buscar el borrador que no llegó, con el mismo motor.
+    func reintentar() {
+        guard let mailDraftID = sinLlegar, let motor = ultimoMotor else { return }
+        empezar(mailDraftID: mailDraftID, motor: motor)
+    }
+
+    /// El borrador `mailDraftID` llegó por otra vía: quita el aviso de que no llegó, solo si es el de ese movimiento.
+    func olvidarSinLlegar(_ mailDraftID: String) {
+        guard sinLlegar == mailDraftID else { return }
+        sinLlegar = nil
     }
 
     /// Para la búsqueda sin abrir nada.
@@ -153,6 +177,7 @@ final class BusquedaAvisoBanco {
         tarea?.cancel()
         tarea = nil
         buscando = nil
+        sinLlegar = nil
     }
 
     /// Para los tests: espera a que la búsqueda en curso termine.
@@ -161,7 +186,13 @@ final class BusquedaAvisoBanco {
     }
 
     private func buscar(mailDraftID: String, motor: Motor) async {
-        defer { if buscando == mailDraftID, !Task.isCancelled { buscando = nil } }
+        // Si se acaba sin encontrarlo (y no la reemplazó otra), la Bandeja lo dice en vez de volver al vacío.
+        defer {
+            if buscando == mailDraftID, !Task.isCancelled {
+                buscando = nil
+                sinLlegar = mailDraftID
+            }
+        }
         // En frío: hasta que el arranque monte el contexto.
         var esperado = 0.0
         while !motor.listo() {
@@ -185,6 +216,7 @@ final class BusquedaAvisoBanco {
     private func encontrado(_ mailDraftID: String, _ motor: Motor) -> Bool {
         guard let estado = motor.estado(mailDraftID), estado != .noLlego else { return false }
         buscando = nil
+        sinLlegar = nil
         motor.alEncontrar()
         return true
     }

@@ -2560,10 +2560,14 @@ final class AppBootstrapper {
     /// subsequent ones are genuine warm resumes.
     private var hasSeenInitialActive = false
 
-    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app: trae la cola con el contexto del arranque.
-    /// Sin contexto montado (el arranque no llegó a configurarlo) no hace nada: el borrador llega al abrir. Acotado por
-    /// `timeout` porque iOS corta la ventana de segundo plano.
+    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app en segundo plano. **Ya no trae la cola**
+    /// (ticket `2026-12-07-movimiento-banco-perdido-bandeja`, `AvisoBancoPush.traeLaCola`): confirmarla desde aquí la vaciaba
+    /// en un teléfono que podía suspenderse antes de subir el borrador, y el teléfono donde se tocaba el aviso no lo veía
+    /// nunca. El borrador lo trae la búsqueda del toque (`buscarAvisoDelBanco`) o la vuelta a primer plano. El resto del
+    /// cuerpo queda detrás de la política, por si vuelve a cambiar: acotado por `timeout` porque iOS corta la ventana de
+    /// segundo plano.
     func syncBankEmailFromPush(timeout: Duration) async -> Int {
+        guard AvisoBancoPush.traeLaCola(desde: .avisoEnSegundoPlano) else { return 0 }
         guard let context = remoteChangeModelContext else { return 0 }
         let work = Task { @MainActor in await BankEmailDraftService.syncFromPush(context: context) }
         let watchdog = Task {
@@ -2614,7 +2618,9 @@ final class AppBootstrapper {
                 #endif
                 // Sin esperar al sondeo de 2 min; si hay otra pregunta en curso, esta sale en 0 y la siguiente vuelta la
                 // repite. El ciclo de la nube no se espera: con uno en vuelo se encola, y lo que baje sube `dataVersion`.
-                if await BankEmailDraftService.syncFromPush(context: context) > 0 { self.sessionState.incrementDataVersion() }
+                // La Bandeja está delante: este teléfono sí trae la cola (`AvisoBancoPush.traeLaCola(desde: .toqueDelAviso)`).
+                if AvisoBancoPush.traeLaCola(desde: .toqueDelAviso),
+                   await BankEmailDraftService.syncFromPush(context: context) > 0 { self.sessionState.incrementDataVersion() }
                 if let runtime = CloudSyncRuntime.shared { Task { @MainActor in _ = await runtime.cicloDesdeAviso() } }
             },
             alEncontrar: { [weak self] in self?.sessionState.incrementDataVersion() }

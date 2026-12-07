@@ -559,6 +559,14 @@ struct InboxView: View {
         }
     }
 
+    /// Qué enseña la Bandeja del movimiento del banco cuya notificación se tocó: buscando, que no llegó, o nada.
+    private var estadoAvisoBanco: BuscandoAvisoBancoView.Estado? {
+        let busqueda = BusquedaAvisoBanco.shared
+        if busqueda.buscando != nil { return .buscando }
+        if busqueda.sinLlegar != nil { return .sinLlegar }
+        return nil
+    }
+
     /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si aún no llegó, la petición espera: lo trae
     /// la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube `dataVersion` y se vuelve a mirar. Se
     /// reconoce también si lo creó otro teléfono de la cuenta (por su identidad en la nube). Si llegó y ya no está
@@ -571,8 +579,10 @@ struct InboxView: View {
             return
         case .resuelto:
             AvisoBancoApertura.shared.consumir()
+            BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
         case .pendiente(let id):
             AvisoBancoApertura.shared.consumir()
+            BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
             if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
         }
     }
@@ -689,9 +699,10 @@ struct InboxView: View {
                 .padding(.top, DS.Spacing.sm)
                 .padding(.bottom, DS.Spacing.md)
 
-            // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay.
-            if BusquedaAvisoBanco.shared.buscando != nil && !filteredDrafts.isEmpty && !isSelectionMode {
-                BuscandoAvisoBancoView(forma: .aviso)
+            // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay, también
+            // cuando la búsqueda se acabó sin encontrarlo (con «Reintentar»).
+            if let estadoAviso = estadoAvisoBanco, !filteredDrafts.isEmpty && !isSelectionMode {
+                BuscandoAvisoBancoView(forma: .aviso, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
                     .padding(.horizontal, DS.Spacing.lg)
                     .padding(.bottom, DS.Spacing.sm)
             }
@@ -1099,9 +1110,10 @@ struct InboxView: View {
         switch selectedFilter {
         case .pending, .fromAI:
             VStack(spacing: DS.Spacing.lg) {
-                // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo.
-                if BusquedaAvisoBanco.shared.buscando != nil {
-                    BuscandoAvisoBancoView(forma: .vacio)
+                // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo; y si
+                // la búsqueda se acaba sin encontrarlo, que no llegó, con «Reintentar».
+                if let estadoAviso = estadoAvisoBanco {
+                    BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
                 } else {
                     YalaEmptyState(
                         icon: "tray",
