@@ -45,6 +45,9 @@ enum FlujoDetalleMesLogica {
         /// Lo que hace falta para que la suma cuadre con el saldo de tus cuentas (ajustes de saldo, movimientos sin
         /// cuenta, divisas a otra tasa). `nil` si se pinta como cero o no hay saldo.
         let ajuste: Double?
+        /// De qué se compone esa fila, por motivo (`CashFlowMonth.balanceAdjustment`): da su nombre. `nil` sin fila de
+        /// ajustes o sin desglose del motor.
+        var partida: FlujoPartidaDeSaldo.Partida? = nil
         /// Con cuánto termina el mes. `nil` sin cuentas que sumen.
         let terminas: Double?
         /// Lo que entra menos lo que sale en el mes entero.
@@ -83,6 +86,7 @@ enum FlujoDetalleMesLogica {
             empezaste: terminas == nil ? nil : empezaste,
             entro: entro, salio: salio,
             ajuste: ajuste,
+            partida: ajuste == nil ? nil : month.balanceAdjustment,
             terminas: empezaste == nil ? nil : terminas,
             neto: month.netFlow
         )
