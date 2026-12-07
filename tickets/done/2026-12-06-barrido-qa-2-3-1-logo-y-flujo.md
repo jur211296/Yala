@@ -1,6 +1,6 @@
 ---
 id: 2026-12-06-barrido-qa-2-3-1-logo-y-flujo
-status: backlog
+status: done
 priority: low
 area: panel
 created: 2026-12-06
@@ -27,3 +27,9 @@ El barrido del 6-dic-2026 encontró un solo hallazgo, y no frena la subida de 2.
 - **Captura:** `docs/qa/barrido-2-3-1-logo-y-flujo/capturas/estres-01-panel-ax-max-oscuro.jpg`.
 - **Hecha cuando:** con el texto de accesibilidad más grande, el título de la tarjeta se lee sin cortes de palabra en
   el iPhone más pequeño y en el más grande.
+
+## Cierre de H1 (6-dic-2026, lote «fallas visibles de 2.3.1»)
+
+Con tamaños de accesibilidad, la tarjeta pone el anillo arriba (con la flecha a la derecha) y el texto debajo a todo el
+ancho (`FinancialScoreCompactCard.cardContent`). A tamaño normal, la fila de siempre, sin cambios. Capturas antes y
+después con el texto más grande y en oscuro, en el iPhone SE (3.ª gen.) y el 18 Pro Max, en `capturas/` del PR.

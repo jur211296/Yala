@@ -1,10 +1,10 @@
 ---
 id: 2026-12-05-barrido-qa-2-3-1-tras-tirones
-status: backlog
+status: done
 priority: medium
 area: "qa"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-06
 source: "encargo encargos/lanzados/2026-12-05-barrido-qa-2-3-1-tras-tirones.md · card tablero-barrido-qa-de-2-3-1-despues-de-los-tiron-19mz"
 ---
 
@@ -57,3 +57,21 @@ bienvenida.
   espera agotada o en un error con botón.
 - [ ] Un test fija ese techo.
 - [ ] Si se reproduce con logs, la causa queda escrita en este ticket.
+
+## Cierre de H1 (6-dic-2026, lote «fallas visibles de 2.3.1»)
+
+- **No se reprodujo con logs**: el atasco fue 1 de 3 en el iPhone 14 y no dejó traza. La causa queda **inferida, no
+  medida**: en la fase `.working` del cierre que lanza la puerta hay esperas sin techo efectivo. La más clara, el
+  desregistro del token de avisos (`PushTokenSignOutSeam.clearForSignOut`): su grupo de tareas espera a TODAS sus tareas
+  aunque venza su plazo de 4 s, así que una petición que no vuelve lo cuelga. También un ciclo de red del canal de Grupos
+  sin tope propio y el tope de 45 s de la subida, que solo se mira entre intentos.
+- **Arreglo** (`CloudSessionSignOut.withNeutralReturnCeiling`, lógica en `GroupsGateNeutralReturnCeiling`): la vuelta al
+  neutro de la puerta lleva techo de 180 s antes del arm. Pasado el techo, la fase pasa a `.blocked(.transient)` y la
+  puerta enseña su aviso de siempre con «Volver»; la corrida que despierte tarde no vuelve a `.working` ni arma el
+  borrado. Ajustes y la hoja del cambio de Apple ID no cambian. Deja rastro en Console.app (`com.yala` / `CloudSignOut`,
+  «neutral return abandoned»).
+- **Test**: `YalaTests/FallasVisibles231/NeutralReturnCeilingTests` cuelga ese desregistro de verdad y comprueba el aviso,
+  que no se arma nada al despertar y que «Volver» deja el coordinador listo.
+- **Fuera de este arreglo**, con ticket propio: lo que pasa DESPUÉS del arm (el cambio de almacén en caliente y su
+  re-arranque) y el plazo del desregistro que no corta. Ticket
+  `tickets/backlog/2026-12-06-fallas-visibles-2-3-1.md`.
