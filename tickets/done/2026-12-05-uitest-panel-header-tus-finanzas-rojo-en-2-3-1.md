@@ -1,6 +1,6 @@
 ---
 id: 2026-12-05-uitest-panel-header-tus-finanzas-rojo-en-2-3-1
-status: backlog
+status: done
 priority: medium
 area: "panel, tests, adaptive"
 created: 2026-12-05
@@ -38,3 +38,8 @@ de `PanelHeroSection`, columna `.leading` de `HeaderBandLayout`).
 
 Sigue roja en la corrida del 7-dic (run 47738920222, tanda 5, 3 de 3). `AdaptiveNavigationUITests.swift` queda fuera del
 alcance del lote de rojos de 2.3.1: el caso va a `qa/cuarentena.json` con este ticket hasta el arreglo.
+
+## Arreglo (lote «cierre de sesión y pruebas» de 2.3.1, 7-dic-2026)
+
+La prueba compara «Tus finanzas» con el saldo (`panel_hero_figure`): debajo en iPhone, a su derecha y en su banda en
+ancho. Pasa 2 de 2 en la Max (iPhone 17 Pro, iOS 27.2) y sale de `qa/cuarentena.json`. El Panel no se tocó.

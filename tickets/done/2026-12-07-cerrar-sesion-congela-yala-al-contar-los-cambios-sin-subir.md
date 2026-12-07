@@ -1,6 +1,6 @@
 ---
 id: 2026-12-07-cerrar-sesion-congela-yala-al-contar-los-cambios-sin-subir
-status: backlog
+status: done
 priority: medium
 area: "cloud-sync, sign-out, performance, tests"
 created: 2026-12-07
@@ -49,3 +49,26 @@ El recuento no bloquea el hilo principal más de lo que dura un cuadro (leer el 
 tramos que cedan el hilo, como `PanelViewModel.fetchTransactionsInSlices`), con su test, y los cuatro casos pasan en el
 CI y salen de la cuarentena. Relacionado: card «Soltar la cuenta de grupos lee el historial entero en el hilo principal
 y puede congelar Yala» (misma familia, otro recorrido).
+
+## Arreglo (lote «cierre de sesión y pruebas» de 2.3.1, 7-dic-2026)
+
+- **El grueso del historial se lee en otro hilo** (`PersonalExportPendingCounter.scanHistory`, con su propio contexto), y
+  en el hilo principal solo se lee lo llegado desde 5 s antes de esa lectura (`pendingChangeCount(…, since:)`). La regla
+  de qué cuenta no cambió: se suman los mismos conjuntos por objeto, y leer dos veces lo mismo no cuenta dos veces.
+- `CloudSessionSignOut` hace la lectura de fondo antes de la espera, antes del recuento con la pérdida aceptada y antes
+  de comparar en «Cerrar sesión igualmente»; el recuento pegado al arm sigue síncrono y sin `await` delante. Dentro del
+  mismo cierre la reutiliza (mismo almacén, misma ancla, menos de 10 min): repetirla tras «Esperar» dejaba más de 10 s
+  sin la tarjeta en el simulador.
+- Si la hora del sistema se movió más que el solape desde la lectura de fondo, esa lectura se descarta y se lee entero
+  como antes (lo pidió el revisor con checklist: un reloj hacia atrás dejaba un hueco).
+
+**Cifras** (Max, iPhone 17 Pro, iOS 27.2, historial de 6.000 altas y 3.000 cambios, sin ancla): leerlo entero en el hilo
+principal lo bloqueaba **13,3 s**; con el arreglo, el mayor hueco del hilo principal durante la lectura de fondo fue
+**59 ms** y el tramo que queda en él, **4,5 ms**. El mutante que vuelve a leer en el hilo principal tumba el test.
+
+**Pruebas.** `YalaTests/CierreSesion231/RecuentoSinCongelarTests` (igualdad con la lectura entera, sin ancla, otra ancla,
+salto de hora, hilo libre). Los cuatro casos de interfaz pasan 2 de 2 en local y salen de `qa/cuarentena.json`.
+
+**Relacionado, sin tocar:** la card «Soltar la cuenta de grupos lee el historial entero en el hilo principal» es de la
+misma familia; `scanHistory` le serviría con la misma forma (lectura de fondo + tramo), pero su lectura es otra
+(`GroupsSyncClient.uncapturedGroupsChanges`).

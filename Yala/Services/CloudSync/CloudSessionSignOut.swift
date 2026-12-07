@@ -934,9 +934,41 @@ final class CloudSessionSignOut {
     }
 
     /// Solo el historial del store personal, sin tocar las colas del App Group.
+    ///
+    /// Con la lectura gruesa ya hecha fuera del hilo principal (`refreshPersonalHistoryScan`), aquí solo se lee lo que
+    /// llegó después: el recuento sigue siendo síncrono —el de pegado al arm no puede tener un `await` delante— sin
+    /// congelar la app (card «Cerrar sesión congela Yala mientras cuenta los cambios», 2.3.1).
     private static func personalHistoryPendingCount(context: ModelContext) -> Int? {
         PersonalExportPendingCounter.pendingChangeCount(
-            context: context, confirmedExportStart: iCloudSyncService.shared.confirmedExportStart)
+            context: context, confirmedExportStart: iCloudSyncService.shared.confirmedExportStart,
+            since: personalHistoryScanContainer === context.container ? personalHistoryScan : nil)
+    }
+
+    /// La última lectura gruesa del historial personal, hecha en otro hilo, y el almacén que leyó (sin retenerlo: el
+    /// cambio en caliente necesita que muera). `pendingChangeCount` la descarta si el ancla cambió o la hora saltó.
+    private static var personalHistoryScan: PersonalExportPendingCounter.HistoryScan?
+    private static weak var personalHistoryScanContainer: ModelContainer?
+
+    /// Cuánto vale una lectura de fondo: pasado esto, el tramo que queda para el hilo principal ya no es corto y se
+    /// vuelve a leer de fondo. Dentro, «Esperar» tras el aviso no repite la lectura entera (medido el 7-dic-2026 en el
+    /// simulador: repetirla dejaba más de 10 s sin la tarjeta «Subiendo tus cambios a iCloud»).
+    private static let personalHistoryScanReuse: Duration = .seconds(10 * 60)
+
+    /// Deja lista la lectura gruesa del historial personal, fuera del hilo principal: reutiliza la que hay si es de este
+    /// almacén, de la misma ancla, con el reloj estable y reciente; si no, la hace. El hilo queda libre mientras dura.
+    private static func refreshPersonalHistoryScan(context: ModelContext) async {
+        let anchor = iCloudSyncService.shared.confirmedExportStart
+        if let scan = personalHistoryScan, personalHistoryScanContainer === context.container,
+           scan.confirmedExportStart == anchor, scan.clockHeldSteady(),
+           ContinuousClock.now - scan.monotonicStart < personalHistoryScanReuse {
+            return
+        }
+        let container = context.container
+        let scan = await PersonalExportPendingCounter.scanHistory(
+            container: container, confirmedExportStart: anchor,
+            personalEntityNames: CloudSyncEngine.personalStoreEntityNames)
+        personalHistoryScan = scan
+        personalHistoryScanContainer = scan == nil ? nil : container
     }
 
     /// ¿El store de grupos guarda filas del canal BACKEND? Son re-descargables (las devuelve el pull), así
@@ -1036,6 +1068,11 @@ final class CloudSessionSignOut {
     /// el número nuevo en vez de llevárselos sin decirlo (review adversarial del paso 9: antes solo se
     /// comparaba al tocar). Los grupos NO se descartan nunca: el cierre los vuelve a subir.
     func exitDiscardingUnconfirmed(context: ModelContext) async {
+        // 2.3.1 · con cifra que comparar, el grueso del historial se lee fuera del hilo principal ANTES de los `guard`: tras
+        // ellos no hay ni un `await` hasta soltar `blockedExit`, así que un segundo toque sigue sin poder colarse.
+        if case .blocked(let shown, .exportUnconfirmed) = phase, shown > 0, blockedExit != nil {
+            await Self.refreshPersonalHistoryScan(context: context)
+        }
         guard case .blocked(let shown, .exportUnconfirmed) = phase else { return }
         guard let blocked = blockedExit else { return }
         // Un 0 en el aviso es «no pudimos confirmar», sin cifra: lo aceptado no tiene número con que comparar.
@@ -1421,6 +1458,8 @@ final class CloudSessionSignOut {
         // de verdad (`onWaiting`), así que un export ya confirmado no la enciende ni un instante.
         var lastCounted: Int?
         defer { iCloudExportWait = nil }
+        // 2.3.1 · el grueso del historial se lee en otro hilo antes de la primera vuelta; las vueltas solo leen lo nuevo.
+        await Self.refreshPersonalHistoryScan(context: context)
         let verdict = await PrivateSignOutExportGateLogic.awaitConfirmedExport(
             pendingCount: {
                 let counted = PrivateSignOutExportGateLogic.pendingCountMaterializingInbound(
@@ -1452,10 +1491,14 @@ final class CloudSessionSignOut {
             sleep: { seconds in
                 do {
                     try await Task.sleep(for: .seconds(seconds))
-                    return true
                 } catch {
                     return false  // cancelación del caller → «no se pudo demostrar», jamás borrar
                 }
+                // Un export que terminó movió el ancla: la lectura gruesa de la otra ya no vale, se rehace fuera del hilo.
+                if Self.personalHistoryScan?.confirmedExportStart != iCloudSyncService.shared.confirmedExportStart {
+                    await Self.refreshPersonalHistoryScan(context: context)
+                }
+                return true
             })
         guard case .stalled(let pending) = verdict else { return true }
         if isAbandonedNeutralReturn { return false }  // fallas visibles 2.3.1 · H1: tras el techo, ningún aviso más
@@ -1633,6 +1676,9 @@ final class CloudSessionSignOut {
         // Fallas visibles 2.3.1 · H1: aquí la sesión ya está suelta, también en las dos entradas que retoman un bloqueo con
         // `credentialsReleased`, que no vuelven a pasar por `CloudAuthService.signOut()`. El techo deja de abandonar.
         if let run = Self.neutralReturnRun { neutralReturnRunsPastCredentials.insert(run) }
+        // 2.3.1 · con cifra aceptada, el grueso del historial se lee fuera del hilo principal AQUÍ, antes de los recuentos:
+        // entre cada recuento y el arm sigue sin haber ni un `await`.
+        if case .acceptLoss(.some) = export { await Self.refreshPersonalHistoryScan(context: context) }
         switch export {
         case .confirm:
             while true {

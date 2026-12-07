@@ -1,12 +1,13 @@
 ---
 id: 2026-12-06-fallas-visibles-2-3-1
-status: backlog
+status: done
 priority: low
 area: "cierre de sesión, puerta de Grupos"
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 owner: frank
 source: "encargo «fallas visibles de 2.3.1» (6-dic-2026), lo que quedó fuera de su `toca:`"
+card: tablero-esperas-sin-techo-del-cierre-de-sesion-q-2un0
 ---
 
 # Esperas sin techo del cierre de sesión que el techo de la puerta no cubre
@@ -37,3 +38,22 @@ el remonte en vuelo) y lo que se ve es el progreso. Hace falta un techo con sali
 
 - [ ] El desregistro corta de verdad a los 4 s, fijado con un test que cuelgue la petición.
 - [ ] Tras el arm, la pantalla de progreso termina en la de reabrir o en la app como mucho en un techo fijado con test.
+
+## Arreglo (lote «cierre de sesión y pruebas» de 2.3.1, 7-dic-2026)
+
+- [x] **El desregistro corta de verdad a los 4 s.** `PushTokenSignOutSeam.clearForSignOut` espera con una continuación
+  que se reanuda con lo primero que llegue (molde `AppAttestClient.awaitRefresh`) y cancela la petición al vencer. Test
+  `YalaTests/CierreSesion231/DesregistroAvisosCortaTests`: con la petición colgada sin atender la cancelación, vuelve a
+  los 4 s; con el `withTaskGroup` de antes (mutante) no volvía en 8 s.
+- [x] **Tras el arm, techo de 60 s al cambio en caliente.** `PersonalContainerSwap.attemptSignOutSwap` espera el cambio
+  como mucho `signOutSwapCeiling` (`awaitBounded`). Vencido: con el almacén nuevo ya montado devuelve `.swapped` (la
+  persona entra en la app y el re-arranque termina detrás); sin él, `.ceilingReached` (los cuatro cierres dejan la fase
+  en `.awaitingRelaunch` y `ContentView` arma la pantalla de reabrir al apagarse `inPlaceSwapInFlight`). El cambio no se
+  cancela: corre en su propia tarea. No cambia qué se borra ni cuándo se arma. Test
+  `YalaTests/CierreSesion231/TechoTrasElArmTests`.
+
+**Por qué 60 s:** el cambio normal tarda unos segundos (re-arranque de un almacén vacío), así que solo lo alcanza uno
+atascado, y nadie se queda más de un minuto mirando «Cerrando sesión…».
+
+**Sin medir en un aparato:** el simulador monta con espejo y el cambio en caliente se salta, así que la salida tras el
+techo no se pudo provocar con la app real (como dice la regla de `swiftui-ds.md`).
