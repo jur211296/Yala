@@ -1,0 +1,25 @@
+Yala 2.3.1 (4). Trae el logo de los pagos planificados en todos tus equipos y Flujo de caja que cuadra.
+
+Frente a la 2.3.1 (3)
+- Pagos planificados: el logo que eliges a mano del catálogo ahora llega a tus otros equipos con Modo Nube.
+- Flujo de caja: el mes cuadra, una línea libre del plan (como «Otros gastos») ya no se come los gastos fijos, y un fijo que apagaste sigue apagado.
+- Bandeja: al tocar la notificación de un movimiento del banco, dice «Buscando el movimiento del banco…» y lo abre en cuanto llega.
+- Salud financiera: un presupuesto nuevo explica desde cuándo cuenta, y el widget de pagos dice qué mes mira.
+- Configurar Panel: lo que enciendes sale enseguida, también con Primeros pasos a medias.
+- Pagos de varios días: si pagas el lunes con retraso, el jueves sigue pendiente.
+- Más fluida al cambiar de pestaña, en Flujo de caja, Planificación y Estadísticas. Gasta menos batería con la app quieta.
+
+Frente a la 2.3, resumido
+- Más fluida con muchos registros, «Solo gastos», un solo «+» para registrar, Bandeja con más formas de emparejar, pagos de varios días y Compartido que sigue la categoría del grupo.
+
+Qué probar primero (5 min)
+1. Pagos planificados: abre un pago, toca el lápiz, elige un logo del catálogo (por ejemplo «Movistar») y guarda. Si tienes otro equipo con Yala o Yala web, mira que el pago llegue con el mismo logo. Después quítalo («Sin logo») en el otro equipo y mira que en el primero no vuelva el logo automático.
+2. Con la app cerrada, toca la notificación de un movimiento del banco: la Bandeja lo busca y lo abre.
+3. Flujo de caja con tus datos: el mes en curso cuadra («Empezaste con» + «Entró» − «Salió» ± «Ajustes de saldo»).
+
+Conocido, no frena
+- Con el texto al máximo, la tarjeta «Tu salud financiera» del Panel corta la palabra («finan-ciera»).
+- En una instalación nueva, «Crear mi primer grupo» puede quedarse girando en «Estamos subiendo tus últimos cambios a iCloud…». Cerrar Yala y volver a intentarlo suele pasar; no se pierde nada.
+- Flujo de caja todavía enseña la diferencia del mes como «Ajustes de saldo». Cómo enseñarla está pendiente de tu decisión.
+
+Si algo falla, envía una captura desde TestFlight.
