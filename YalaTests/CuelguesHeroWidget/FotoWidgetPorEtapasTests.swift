@@ -19,6 +19,12 @@
 //  (13 en vez de 12). Cada caso de los tres con `updateCache` pasa por `aislar()`, que desarma el borrado y lo restaura
 //  al salir, y espera a que no quede foto en marcha; y el contador de reinicios se lee pegado al gesto que reinicia.
 //
+//  Sin relojes (pruebas inestables del CI de 2.3.1, 7-dic-2026). El arreglo de arriba no bastó: el CI siguió rescatando
+//  el caso 2, que contaba vueltas de `Task.sleep(1 ms)` mientras se hacía la foto, y con el runner cargado cada una tarda
+//  más y caben menos (`measured.turns >= 3` cayó el 1-dic). Ahora cada vuelta es un `Task.yield()`: solo vuelve cuando
+//  el hilo principal quedó libre entre dos etapas, tarde lo que tarde, y con la foto hecha de una vez no hay ninguna.
+//  Las esperas (arranque, foto ajena, publicación) son condiciones con tope de reloj, no un número de vueltas.
+//
 
 import CoreData
 import Foundation
@@ -37,11 +43,23 @@ struct FotoWidgetPorEtapasTests {
         return try encoder.encode(snapshot)
     }
 
-    /// Espera a que la foto pedida empiece a hacerse por etapas.
+    /// Espera a que la foto pedida empiece a hacerse por etapas (la petición espera `rebuildDelay` antes de empezar).
     private func waitUntilStagedBuildStarts() async throws {
-        for _ in 0..<400 where !WidgetDataCache.debugIsStagedBuildRunning {
-            try await Task.sleep(for: .milliseconds(10))
+        _ = await EsperaConTope.hasta { WidgetDataCache.debugIsStagedBuildRunning }
+    }
+
+    /// Cuántas veces el hilo principal atendió OTRA tarea mientras la foto seguía a medias. No mide tiempo: cada vuelta es
+    /// un `Task.yield()`, que se pone a la cola del hilo principal y solo vuelve cuando quedó libre, y eso solo pasa entre
+    /// dos etapas. Una foto hecha de una vez no deja ninguna.
+    private func vueltasDelHiloMientrasSeHace(tope: Duration = .seconds(60)) async -> Int {
+        let reloj = ContinuousClock()
+        let limite = reloj.now + tope
+        var vueltas = 0
+        while WidgetDataCache.debugIsStagedBuildRunning && reloj.now < limite {
+            await Task.yield()
+            vueltas += 1
         }
+        return vueltas
     }
 
     /// Deja `WidgetDataCache` como si ninguna otra suite hubiera corrido: sin borrado armado, sin foto pedida y sin
@@ -51,9 +69,7 @@ struct FotoWidgetPorEtapasTests {
         if wipeWasArmed { StorageModePersistence.clearSignOutWipeArm() }
         WidgetDataCache.cancelPendingUpdate()
         // Una foto cancelada sale en su siguiente pausa entre etapas.
-        for _ in 0..<500 where WidgetDataCache.debugIsStagedBuildRunning {
-            try await Task.sleep(for: .milliseconds(10))
-        }
+        _ = await EsperaConTope.hasta { !WidgetDataCache.debugIsStagedBuildRunning }
         #expect(!WidgetDataCache.isWipeArmed)
         #expect(!WidgetDataCache.debugIsStagedBuildRunning, "quedó una foto de otra suite en marcha")
         return {
@@ -63,9 +79,7 @@ struct FotoWidgetPorEtapasTests {
     }
 
     private func waitUntilPublished() async throws {
-        for _ in 0..<1_500 where WidgetDataCache.hasPendingUpdate {
-            try await Task.sleep(for: .milliseconds(20))
-        }
+        _ = await EsperaConTope.hasta(tope: .seconds(60)) { !WidgetDataCache.hasPendingUpdate }
     }
 
     // MARK: - 1. La misma foto
@@ -105,10 +119,10 @@ struct FotoWidgetPorEtapasTests {
         WidgetDataCache.updateCache(context: context)
         try await waitUntilStagedBuildStarts()
         #expect(WidgetDataCache.debugIsStagedBuildRunning, "la foto pedida no se hizo por etapas")
-        let measured = try await CuelguesFixture.measureMainThread(while: { WidgetDataCache.debugIsStagedBuildRunning })
-        // De una vez, la foto acaba en un solo bloque y aquí no se atiende nada (0 o 1 vueltas). Con la máquina cargada
-        // caben menos vueltas por etapa, así que el umbral separa «cede» de «no cede» sin pedir un ritmo.
-        #expect(measured.turns >= 3, "el hilo principal solo atendió \(measured.turns) tareas mientras se hacía la foto")
+        let vueltas = await vueltasDelHiloMientrasSeHace()
+        // De una vez, la foto acaba en un solo bloque y aquí no se atiende nada (0 vueltas). Por etapas, cada pausa entre
+        // dos etapas deja al menos una, y son ≥ 10 etapas: el umbral no depende de cuánto tarde cada una.
+        #expect(vueltas >= 3, "el hilo principal solo atendió \(vueltas) tareas mientras se hacía la foto")
         try await waitUntilPublished()
         #expect(!WidgetDataCache.hasPendingUpdate)
         #expect(WidgetDataCache.debugLastStagedBuildStages >= 10)

@@ -85,7 +85,7 @@ GitHub servía el cron de `qa.yml` con 6-10 h de retraso (entre las 09:00 y las 
 
 ## `coverage-index` corre dos bancos en segundo plano (2026-11-21)
 
-`interfaz-de-lo-tocado-test.sh` (~100 s) y `sim-lock-test.sh` (~82 s) se lanzan con
+`interfaz-de-lo-tocado-test.sh` (~6 s en la Mac desde el arreglo del 3-dic; medido el 7-dic) y `sim-lock-test.sh` (~82 s) se lanzan con
 `qa/scripts/bancos-en-fondo.sh lanzar` y un último paso (`if: !cancelled()`) los espera. **El sitio en
 el job importa**: `sim-lock-test` cuenta procesos `xcodebuild` y va después de los bancos que crean uno
 de mentira; `interfaz-de-lo-tocado-test` hace `git fetch` y va después del otro paso que lo hace. Un
@@ -106,6 +106,9 @@ por PR sin un presupuesto de macOS aprobado.
 - **Lo que queda**: el script elige las clases del paso 3 de `/gate` en la Mini o la Max (gratis),
   con techo de 30 min y la lista de lo que deja fuera. Su banco (`interfaz-de-lo-tocado-test.sh`)
   corre en `coverage-index`, que es ubuntu y no cuesta.
+  **El plan no depende del orden de hash de Python** (7-dic): todo recorrido que decide un empate va
+  en orden, y un caso del banco corre el merge real dos veces con `PYTHONHASHSEED` distinto y exige el
+  mismo JSON. Antes, 8 semillas daban 8 planes distintos sobre el mismo diff.
 - **Lo que eso significa**: la interfaz no tiene red en el PR. Un PR que se cuele sin gate (o con
   el paso 3 saltado) solo se ve en la nocturna, ya dentro de la rama de integración. Por eso el paso 3 del gate no
   se salta, y lo que el script deja FUERA va al informe del gate como no corrido.

@@ -4,7 +4,7 @@ status: backlog
 priority: high
 area: "pruebas, CI, Panel"
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-07
 source: "lote L06 de 2.3.1 (cuarentena de pruebas inestables), encargo 2026-12-03-ci-cuarentena-y-medicion-8-dic"
 ---
 
@@ -35,3 +35,23 @@ corrida. El arreglo probable es esperar a una condición (el recálculo terminad
 
 **Hecha cuando:** la suite espera condiciones y no tiempos, una semana de CI sin rescatarla, y sale de
 `qa/cuarentena.json` en el mismo PR del arreglo (o en uno propio a la rama de integración).
+
+## Arreglado en PR #1365 (2026-12-07)
+
+Se confirma lo inferido: la suite esperaba 250 ms y 400 ms de reloj. Ahora espera condiciones con tope de 30 s, leídas
+de los contadores de depuración del Panel:
+
+- **Carga inicial asentada:** `isReady`, tantos cálculos hechos como esperas abiertas, y ninguna carga en curso.
+- **La vuelta:** cuenta las esperas que se abren **al volver**, no desde la ida. Si abrió alguna, espera a que se hagan
+  sus cálculos y no quede carga en curso. Si no abrió ninguna, no hay nada que esperar y el caso «no recalcula» afirma
+  cero esperas y cero cálculos.
+
+**Cifras en la Mini** (`Yala Dev`, iPhone 17 Pro con iOS 27.2, 10 iteraciones seguidas por caso, `yes` en todos los núcleos):
+antes del arreglo, 10/10 con carga ~21 y 10/10 con carga ~44; después, 10/10 con carga ~71. **La Mini no reproduce el
+rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
+
+**Mutantes** (2 de 2 veces cada uno): con «volver al Panel» recargando siempre cae `volverSinQueNadaCambie_noRecalcula`;
+con «volver» sin recargar nunca caen los cuatro casos que exigen recálculo. `elFrenoApuntaLoQueDescarta` no depende de
+esa decisión y sigue verde en los dos.
+
+**Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.

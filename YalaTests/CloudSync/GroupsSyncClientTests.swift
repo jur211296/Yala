@@ -1807,17 +1807,37 @@ struct GroupsSyncClientTests {
     }
 
     /// Instala el sueño cortable en el cliente. Todo corre en el MainActor (el loop lo invoca desde su
-    /// `Task { @MainActor }`), como `SleeperCounter` y `DelayLog`. `longNapIndex` elige QUÉ sueño es el
-    /// largo: el 1 en los tests de una sola vida del loop, el 2 cuando el primero se lo gasta un loop
-    /// moribundo y lo que interesa medir es el del loop que nació detrás.
-    private func installCuttableNap(_ client: GroupsSyncClient, longNapIndex: Int = 1) -> CuttableNap {
+    /// `Task { @MainActor }`), como `SleeperCounter` y `DelayLog`. El largo es el PRIMER sueño: son tests
+    /// de una sola vida del loop. Con dos loops, el del que nace detrás va con `installNapOfTheNewLoop`.
+    private func installCuttableNap(_ client: GroupsSyncClient) -> CuttableNap {
         let nap = CuttableNap()
         client.sleeper = { seconds in
             nap.delays.append(seconds)
-            guard nap.delays.count == longNapIndex else { return }
+            guard nap.delays.count == 1 else { return }
             nap.sleeping = true
             do {
                 try await Task.sleep(for: .milliseconds(400))
+                nap.cancelled.append(false)
+            } catch {
+                nap.cancelled.append(true)
+            }
+            nap.sleeping = false
+        }
+        return nap
+    }
+
+    /// El sueño largo del loop que NACE detrás de uno que muere tarde (pruebas inestables del CI de 2.3.1, 7-dic-2026).
+    /// No es «el segundo sueño»: cuál de los dos loops llega antes a dormir depende de la carga, y el del viejo llega ya
+    /// cancelado (su `nap` lo corta en el acto). El largo es el primero que llega SIN cancelar, y dura hasta que lo
+    /// cortan, con un tope de 30 s: con 400 ms, en un runner cargado vencía antes de que la prueba parara el loop.
+    private func installNapOfTheNewLoop(_ client: GroupsSyncClient) -> CuttableNap {
+        let nap = CuttableNap()
+        client.sleeper = { seconds in
+            nap.delays.append(seconds)
+            guard !Task.isCancelled, !nap.sleeping, nap.cancelled.isEmpty else { return }
+            nap.sleeping = true
+            do {
+                try await Task.sleep(for: .seconds(30))
                 nap.cancelled.append(false)
             } catch {
                 nap.cancelled.append(true)
@@ -2039,8 +2059,8 @@ struct GroupsSyncClientTests {
             tokenProvider: { "jwt" }, urlSession: stub, sessionCheck: { stub.callCount < 2 },
             currentUserIDProvider: { nil }, outboxMirror: nil,
             forceRefreshTokenProvider: { nil }, canRenewSession: { true })
-        // El sueño largo es el SEGUNDO: el primero se lo gasta el loop viejo, que ya viene cancelado.
-        let nap = installCuttableNap(client, longNapIndex: 2)
+        // El sueño largo es el del loop NUEVO: el primero que llega sin cancelar (el del viejo llega ya cortado).
+        let nap = installNapOfTheNewLoop(client)
 
         client.startIfEligible(context: context)
         let viejo = client._testLoopTask
@@ -2050,6 +2070,9 @@ struct GroupsSyncClientTests {
         })
 
         await viejo?.value                                   // el viejo muere y corre su `defer`
+        // El nuevo, dormido en su sueño largo: hasta aquí se espera a la condición, no a un reloj.
+        let dormido = await EsperaConTope.hasta { nap.sleeping }
+        #expect(dormido, "el loop nuevo no llegó a dormir")
 
         let nuevo = client._testLoopTask
         #expect(nuevo != nil)                                // el handle publicado sigue siendo el del nuevo

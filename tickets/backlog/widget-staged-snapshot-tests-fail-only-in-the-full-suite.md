@@ -4,7 +4,7 @@ status: backlog
 priority: medium
 area: "tests, widgets"
 created: 2026-11-20
-updated: 2026-11-22
+updated: 2026-12-07
 source: "gate del encargo 2026-11-20-captura-cuenta-automatica-parte-1-implementar"
 ---
 
@@ -37,3 +37,16 @@ y `updateCache` no arranca la foto. A solas pasa 4/4. Arreglo probable: que `Fot
 borrado al empezar (y lo restaure), o encontrar la suite que lo arma sin limpiarlo.
 
 - 2026-11-24 (gate del lote de bugs del barrido de la build 8): otra vez solo en la suite entera (16 177 casos), `measured.turns → 1`; sola, 2 de 2 en verde.
+
+## 2026-12-07 · PR #1365
+
+Las esperas de la suite ya no son de vueltas ni de reloj: esperan a una condición con tope, y la medida del hilo cuenta
+turnos durante la foto en vez de vueltas en una ventana (detalle en `foto-widget-por-etapas-test-falls-under-load`).
+Este PR **no** toca el borrado armado que el 23-nov dejaba la foto sin arrancar en la suite entera: si vuelve, el rojo
+ahora sale en la espera de arranque («la foto no arrancó») y no en una cuenta, que es más fácil de leer.
+
+**Cifras en la Mini** (`Yala Dev`, iPhone 17 Pro con iOS 27.2, 10 iteraciones seguidas por caso, `yes` en todos los núcleos):
+antes del arreglo, 10/10 con carga ~21 y 10/10 con carga ~44; después, 10/10 con carga ~71. **La Mini no reproduce el
+rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
+
+**Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, junto con su gemelo.
