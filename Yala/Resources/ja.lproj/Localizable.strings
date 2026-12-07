@@ -366,8 +366,6 @@
 "import.continue" = "続ける";
 "import.noAccountsAvailable" = "利用可能な口座がありません";
 "import.createAccountFirst" = "記録をインポートする前に少なくとも1つの口座を作成してください。";
-"import.completed" = "インポートが完了しました";
-"import.error" = "インポート中に問題が発生しました";
 "import.templateGenerated" = "テンプレートを生成しました";
 "import.templateGeneratedMessage" = "保存した場所（「ファイル」など）にあります。Numbers や Excel で開き、例の行を自分のデータに書き換えてから、ここに戻ってインポートしてください。";
 "import.introDescription" = "CSV や Excel ファイルから記録を取り込めます。支出をつけている表計算シートなどです。";

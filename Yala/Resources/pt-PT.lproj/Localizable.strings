@@ -1674,14 +1674,12 @@
 "image.youCanUpload" = "Podes enviar:";
 "import.assignAccountPerCurrency" = "Atribui uma conta para cada moeda encontrada no ficheiro.";
 "import.categoriesDescription" = "Se o ficheiro incluir categorias que não existem, serão criadas automaticamente.";
-"import.completed" = "Importação concluída";
 "import.continue" = "Continuar";
 "import.createAccountBeforeImport" = "Cria pelo menos uma conta antes de importar registos.";
 "import.createAccountFirst" = "Cria pelo menos uma conta antes de importar registos.";
 "import.createCategories" = "Criar novas categorias";
 "import.currenciesDetected" = "%d moedas detectadas";
 "import.downloadTemplate" = "Transferir modelo";
-"import.error" = "Erro na importação";
 "import.fileUrlError" = "Não foi possível ler esse ficheiro. Tenta selecioná-lo novamente.";
 "import.importAction" = "Importar";
 "import.importing" = "A importar...";

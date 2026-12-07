@@ -364,8 +364,6 @@
 "import.continue" = "Continua";
 "import.noAccountsAvailable" = "Nessun conto disponibile";
 "import.createAccountFirst" = "Crea almeno un conto prima di importare registrazioni.";
-"import.completed" = "Importazione completata";
-"import.error" = "Errore di importazione";
 "import.templateGenerated" = "Modello generato";
 "import.templateGeneratedMessage" = "La trovi dove l'hai salvata (per esempio in File). Aprila con Numbers o Excel, sostituisci le righe di esempio con le tue e torna qui per importarla.";
 "import.introDescription" = "Porta le tue registrazioni da un file CSV o Excel, per esempio il foglio dove segni già le spese.";

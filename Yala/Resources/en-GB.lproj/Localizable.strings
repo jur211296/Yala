@@ -1706,14 +1706,12 @@
 "image.youCanUpload" = "You can upload:";
 "import.assignAccountPerCurrency" = "Assign an account for each currency found in the file.";
 "import.categoriesDescription" = "If the file includes categories that don't exist, they will be created automatically.";
-"import.completed" = "Import completed";
 "import.continue" = "Continue";
 "import.createAccountBeforeImport" = "Create at least one account before importing records.";
 "import.createAccountFirst" = "Create at least one account before importing records.";
 "import.createCategories" = "Create new categories";
 "import.currenciesDetected" = "%d currencies detected";
 "import.downloadTemplate" = "Download template";
-"import.error" = "There was a problem importing";
 "import.fileUrlError" = "We couldn't read that file. Try selecting it again.";
 "import.importAction" = "Import";
 "import.importing" = "Importing...";

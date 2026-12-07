@@ -364,8 +364,6 @@
 "import.continue" = "Fortfahren";
 "import.noAccountsAvailable" = "Keine Konten verfügbar";
 "import.createAccountFirst" = "Erstelle mindestens ein Konto, bevor du Einträge importierst.";
-"import.completed" = "Import abgeschlossen";
-"import.error" = "Importfehler";
 "import.templateGenerated" = "Vorlage erstellt";
 "import.templateGeneratedMessage" = "Du findest sie dort, wo du sie gespeichert hast (zum Beispiel in Dateien). Öffne sie mit Numbers oder Excel, ersetze die Beispielzeilen durch deine und komm hierher zurück, um sie zu importieren.";
 "import.introDescription" = "Hol deine Einträge aus einer CSV- oder Excel-Datei, zum Beispiel aus der Tabelle, in der du deine Ausgaben schon führst.";

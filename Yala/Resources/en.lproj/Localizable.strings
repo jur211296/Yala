@@ -366,8 +366,6 @@
 "import.continue" = "Continue";
 "import.noAccountsAvailable" = "No accounts available";
 "import.createAccountFirst" = "Create at least one account before importing records.";
-"import.completed" = "Import completed";
-"import.error" = "There was a problem importing";
 "import.templateGenerated" = "Template generated";
 "import.templateGeneratedMessage" = "You'll find it where you saved it (for example, in Files). Open it with Numbers or Excel, replace the example rows with yours, and come back here to import it.";
 "import.introDescription" = "Bring your records in from a CSV or Excel file, like the spreadsheet where you already track your spending.";

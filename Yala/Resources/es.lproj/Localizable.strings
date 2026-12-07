@@ -366,8 +366,6 @@
 "import.continue" = "Continuar";
 "import.noAccountsAvailable" = "No hay cuentas disponibles";
 "import.createAccountFirst" = "Crea al menos una cuenta antes de importar registros.";
-"import.completed" = "Importación completada";
-"import.error" = "Hubo un problema al importar";
 "import.templateGenerated" = "Plantilla generada";
 "import.templateGeneratedMessage" = "La encuentras donde la guardaste (por ejemplo, en Archivos). Ábrela con Numbers o Excel, cambia las filas de ejemplo por las tuyas y vuelve aquí para importarla.";
 "import.introDescription" = "Trae tus registros desde un archivo CSV o Excel, por ejemplo la hoja donde ya llevas tus gastos.";

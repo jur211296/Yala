@@ -366,8 +366,6 @@
 "import.continue" = "Doorgaan";
 "import.noAccountsAvailable" = "Geen rekeningen beschikbaar";
 "import.createAccountFirst" = "Maak eerst minstens één rekening aan voordat je boekingen importeert.";
-"import.completed" = "Importeren voltooid";
-"import.error" = "Er ging iets mis bij het importeren";
 "import.templateGenerated" = "Sjabloon aangemaakt";
 "import.templateGeneratedMessage" = "Je vindt hem waar je hem bewaarde (bijvoorbeeld in Bestanden). Open hem met Numbers of Excel, vervang de voorbeeldrijen door je eigen en kom hier terug om te importeren.";
 "import.introDescription" = "Haal je boekingen uit een CSV- of Excel-bestand, bijvoorbeeld de spreadsheet waarin je je uitgaven al bijhoudt.";
