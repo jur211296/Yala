@@ -5553,12 +5553,6 @@ enum L10n {
             ls("profile.aliasPlaceholder", comment: "")
         }
         static var characters: String { ls("profile.characters", comment: "") }
-        static var minChars: String { ls("profile.minChars", comment: "") }
-        static var maxChars: String { ls("profile.maxChars", comment: "") }
-        static var allowedChars: String { ls("profile.allowedChars", comment: "") }
-        static var aliasAvailable: String {
-            ls("profile.aliasAvailable", comment: "")
-        }
         static var aliasHelper: String { ls("profile.aliasHelper", comment: "") }
         static var privacyTitle: String { ls("profile.privacyTitle", comment: "") }
         static var privacyDesc: String { ls("profile.privacyDesc", comment: "") }
@@ -5568,8 +5562,6 @@ enum L10n {
         static var proMember: String {
             ls("profile.proMember", comment: "Pro member subtitle")
         }
-        static var choosePhoto: String { ls("profile.choosePhoto", comment: "") }
-        static var chooseIcon: String { ls("profile.chooseIcon", comment: "") }
         /// Nombre visible de cada icono de perfil (`IconPickerSheet`). Antes eran literales en español en los 16 idiomas.
         static var iconPerson: String { ls("profile.icon.person", comment: "Name of a profile avatar icon") }
         static var iconSmiley: String { ls("profile.icon.smiley", comment: "Name of a profile avatar icon") }
@@ -5583,7 +5575,6 @@ enum L10n {
         static var iconSun: String { ls("profile.icon.sun", comment: "Name of a profile avatar icon") }
         static var iconCloud: String { ls("profile.icon.cloud", comment: "Name of a profile avatar icon") }
         static var iconDrop: String { ls("profile.icon.drop", comment: "Name of a profile avatar icon") }
-        static var removeAvatar: String { ls("profile.removeAvatar", comment: "") }
         static var editAvatar: String { ls("profile.editAvatar", comment: "") }
     }
 

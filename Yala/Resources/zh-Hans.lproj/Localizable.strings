@@ -1123,18 +1123,11 @@
 "profile.yourName" = "你的名字";
 "profile.aliasPlaceholder" = "user_123";
 "profile.characters" = "字符";
-"profile.minChars" = "至少 3 个字符";
-"profile.maxChars" = "最多 20 个字符";
-"profile.allowedChars" = "只能包含字母、数字和下划线";
-"profile.aliasAvailable" = "别名可用";
 "profile.aliasHelper" = "3-20 个字符。只能包含字母、数字和下划线。";
 "profile.privacyTitle" = "你的数据存放在哪里";
 "profile.privacyDesc" = "数据在你的 iCloud 中时，保存在你的设备和你的 iCloud 中。数据在你的 Yala 账户中时，保存在 Yala 的服务器上。你在群组中记录的内容会连同你的昵称保存在 Yala 的服务器上，以便群组成员查看。AI 功能(语音、图片和洞察)是可选的：你发送的内容会经由我们的服务器传到 AI 服务进行处理。具体是哪项服务，请见隐私政策。数据在你的 Yala 账户中时，AI 还可以读取为准确、详细所需的你的所有数据。";
 "profile.aliasFutureNote" = "注意:别名唯一性验证将在共享支出功能上线时可用。";
 "profile.proMember" = "PRO 会员";
-"profile.choosePhoto" = "选择照片";
-"profile.chooseIcon" = "选择图标";
-"profile.removeAvatar" = "移除";
 "profile.editAvatar" = "编辑头像";
 
 "settings.currencyDescription" = "选择你的主货币并查看最新汇率。";

@@ -69,6 +69,8 @@ struct BudgetEditorView: View {
 
     // Sheet states
     @State private var showCategoriesSheet = false
+    /// Ancho útil de «¿Qué gastos cuenta?», para que ningún chip se salga de la tarjeta.
+    @State private var whatCountsWidth: CGFloat?
     @State private var showDeleteConfirmation = false
     /// El nombre del presupuesto, copiado al tocar «Eliminar». El título de la alerta se vuelve a evaluar al cerrarse,
     /// con el presupuesto ya borrado y el editor aún presentado: leerlo ahí aborta en iOS 27.x (card 1w89).
@@ -408,7 +410,8 @@ struct BudgetEditorView: View {
                         selectedSubcategories = []
                     }
                     whatCountsChip(
-                        selectedSubcategories.isEmpty ? L10n.UXL9.chooseCategories : selectedCategoriesText,
+                        selectedSubcategories.isEmpty ? L10n.UXL9.chooseCategories : whatCountsChipParts.nombre,
+                        count: selectedSubcategories.isEmpty ? nil : whatCountsChipParts.mas,
                         icon: "tag",
                         isSelected: !selectedSubcategories.isEmpty,
                         identifier: "budget_what_counts_choose"
@@ -421,6 +424,8 @@ struct BudgetEditorView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { whatCountsWidth = $0 }
             .padding()
         }
     }
@@ -428,6 +433,7 @@ struct BudgetEditorView: View {
     /// Lo elegido va relleno de color, no solo con contorno (criterios UX/UI permanentes de Jürgen).
     private func whatCountsChip(
         _ title: String,
+        count: String? = nil,
         icon: String,
         isSelected: Bool,
         identifier: String,
@@ -441,12 +447,21 @@ struct BudgetEditorView: View {
                 Text(title)
                     .font(DS.Typography.subheadline)
                     .lineLimit(1)
+                if let count {
+                    Text(count)
+                        .font(DS.Typography.subheadline)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
             }
             .foregroundStyle(isSelected ? theme.onAccent : .primary)
             .padding(.horizontal, DS.Spacing.md)
             .padding(.vertical, DS.Spacing.sm)
             .background(Capsule().fill(isSelected ? theme.accent : Color.clear))
             .glassEffect(isSelected ? .clear : .regular.interactive(), in: .capsule)
+            // La fila de chips coloca cada uno a su ancho ideal: sin este tope, con el texto grande el chip se sale
+            // de la tarjeta y se pierde el «+N». Con el tope, se acorta el nombre.
+            .frame(maxWidth: whatCountsWidth)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)
@@ -735,6 +750,13 @@ struct BudgetEditorView: View {
 
     private var selectedCategoriesText: String {
         viewModel.selectedCategoriesText(selectedSubcategories: selectedSubcategories)
+    }
+
+    /// El chip de «¿Qué gastos cuenta?» nombra CATEGORÍAS: elegir es por categoría, aunque el selector baje a
+    /// subcategorías. La cabecera de filtros de abajo sigue contando subcategorías.
+    private var whatCountsChipParts: (nombre: String, mas: String?) {
+        let elegidas = viewModel.allSubcategories.filter { selectedSubcategories.contains($0.persistentModelID) }
+        return BudgetWhatCountsChipText.parts(for: elegidas) ?? (selectedCategoriesText, nil)
     }
 
     // MARK: - Tags Content
@@ -1218,5 +1240,36 @@ private struct BudgetPrefillDiscardPresentation: ViewModifier {
             } message: {
                 Text(AsistenteCreacionTexto.descartarMensaje)
             }
+    }
+}
+
+/// Texto del chip de categorías elegidas del presupuesto: la primera categoría (por su orden y luego su nombre) y
+/// «+N» con las demás. Una categoría elegida a medias cuenta como esa categoría; una subcategoría sin categoría cuenta
+/// por su propio nombre. `nil` si no hay nada elegido.
+enum BudgetWhatCountsChipText {
+    static func text(for subcategorias: [Subcategory]) -> String? {
+        guard let partes = parts(for: subcategorias) else { return nil }
+        return partes.mas.map { "\(partes.nombre) \($0)" } ?? partes.nombre
+    }
+
+    /// El nombre y el «+N» por separado: el chip acorta el nombre y deja siempre a la vista la cuenta.
+    static func parts(for subcategorias: [Subcategory]) -> (nombre: String, mas: String?)? {
+        var vistas = Set<ObjectIdentifier>()
+        var grupos: [(orden: Int, nombre: String)] = []
+        for sub in subcategorias {
+            if let categoria = sub.category {
+                guard vistas.insert(ObjectIdentifier(categoria)).inserted else { continue }
+                grupos.append((categoria.sortOrder, categoria.name))
+            } else {
+                guard vistas.insert(ObjectIdentifier(sub)).inserted else { continue }
+                grupos.append((Int.max, sub.name))
+            }
+        }
+        let ordenados = grupos.sorted {
+            $0.orden != $1.orden ? $0.orden < $1.orden
+                : $0.nombre.localizedStandardCompare($1.nombre) == .orderedAscending
+        }
+        guard let primera = ordenados.first else { return nil }
+        return (primera.nombre, ordenados.count > 1 ? "+\(ordenados.count - 1)" : nil)
     }
 }
