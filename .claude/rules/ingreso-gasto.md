@@ -152,8 +152,10 @@ con su monto y su día típico; y **aislados** (≥ 3 meses típicos sin repetir
 de la mediana de gastos, sin comerse lo que falta del mes en que ocurren (ni ellos ni su devolución). Los ingresos que
 varían no se proyectan; con < 3 meses de historia no se detecta nada. En gastos no se parte por grupos: la mediana
 mensual de «otros» sigue siendo una sola. Sin doble conteo: lo ya cobrado del fijo (también con otra categoría de monto
-parecido, o adelantado a fin del mes anterior), los pagos planificados de su grupo y una línea libre del plan descuentan
-de lo que le falta; si ya llegó el 75 %, no se proyecta la diferencia. Los ingresos fijos se detectan solo en lo que
+parecido, o adelantado a fin del mes anterior) y los pagos planificados de su grupo descuentan de lo que le falta; si ya
+llegó el 75 %, no se proyecta la diferencia. **Una línea libre del plan descuenta solo en ingresos** (no inventar un
+ingreso); **en gastos no absorbe ningún fijo** (no esconder un gasto): el gimnasio de los meses que vienen se suma aunque
+haya una línea libre (decisión del 6-dic-2026, `FlujoMotorMes.lado`; lo fija `YalaTests/FlujoMesQueNoCuadra/`). Los ingresos fijos se detectan solo en lo que
 cuenta para la cifra (con Saldo, las cuentas que suman): un cobro en una cuenta excluida no se proyecta en ese saldo.
 En «Ver proyectado», un fijo de una vez al mes se dibuja en su día (`dayPlacedFlows`), no repartido; el cierre del mes no
 cambia. Los umbrales viven en `FlujoProyeccionInteligente.Umbrales`; lo fijan `YalaTests/FlujoProyeccionInteligente/`
@@ -164,12 +166,20 @@ cambia. Los umbrales viven en `FlujoProyeccionInteligente.Umbrales`; lo fijan `Y
 plan): en «otros» de un mes que viene no hay mediana, solo los fijos a futuro de `FlujoProyeccionInteligente.Lado`
 (ingresos: los mismos fijos; gastos: una vez al mes, ±25 %, día dentro de ±5 de su día típico, sin aislados). El mes en
 curso y los pasados no cambian, y sin plan (Panel sin plan) se sigue proyectando lo variable. Cada fijo se puede apagar
-en «Considerar a futuro» (`FlujoFijosAFuturo`). Desde el 19-nov-2026 (tarde) viaja entre teléfonos como preferencia
+en «Considerar a futuro» (`FlujoFijosAFuturo`), y apagado se queda apagado aunque su detección salte entre el grupo y
+el comercio de su nota: `FlujoFijosAFuturo.estaApagado` mira la clave propia y la de su grupo del mismo lado, y encenderlo
+retira las dos (6-dic-2026). Desde el 19-nov-2026 (tarde) viaja entre teléfonos como preferencia
 sincronizada (`PrefSyncKey.cashFlowFutureExcludedFixed`, lista JSON; iCloud clave-valor o la tabla de preferencias del
 Modo Nube, sin despliegue); la lista local de antes la une la lectura y la sube una pasada al arrancar. Lo fija
 `YalaTests/FlujoSyncYPanelDia1/`. La hoja de no
 considerados pinta `CashFlowOtherResult.items` (una fila por subcategoría): su suma más `variableLeft` es el total del
 mes. Lo fijan `FlujoAisladosPromedioTests` y el caso «partida apagada» de `FlujoProyeccionInteligenteParidadTests`.
+
+**El mes cuadra siempre: «Empezaste con + Entró − Salió ± partida = Terminas con» (6-dic-2026).**
+`CashFlowMonth.balanceAdjustment` (`FlujoPartidaDeSaldo`, nil sin cuentas) nombra lo que mueve el saldo fuera de
+ingresos y gastos: ajustes de saldo y saldos iniciales, transferencias con una cuenta que no suma, la parte de grupos que
+no es tuya, y el **tipo de cambio**, que es el resto (`cuadrar`): con cuentas solo en la divisa del plan da 0. Es la
+misma cifra que «Ajustes de saldo» del detalle del mes. Lo fija `YalaTests/FlujoMesQueNoCuadra/`.
 
 **El saldo al empezar el mes es una cifra, la de «Empezaste con» (decisión de Jürgen del 19-nov-2026, 14:04).** La fila
 del gráfico de saldo del Panel («1 nov S/ … → hoy S/ … · %») parte de lo que había ANTES del primer instante del período,

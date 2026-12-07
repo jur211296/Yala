@@ -44,6 +44,11 @@ struct CashFlowMonth {
     let accumulatedBalance: Double?
     /// Con lo que empieza el mes (el cierre del anterior). `nil` sin cuentas que sumen.
     var openingBalance: Double? = nil
+    /// Lo que mueve el saldo de tus cuentas y no es entrada ni salida del mes, por motivo (ajustes de saldo,
+    /// transferencias, gastos de grupo, tipo de cambio): `openingBalance + totalIncome − totalExpense +
+    /// balanceAdjustment.total == accumulatedBalance`, siempre (encargo «el mes que no cuadra», 6-dic-2026). `nil` sin
+    /// cuentas que sumen.
+    var balanceAdjustment: FlujoPartidaDeSaldo.Partida? = nil
     /// Lo que ya entró y salió (fechado antes de mañana).
     var realIncome: Double = 0
     var realExpense: Double = 0
@@ -478,6 +483,14 @@ struct CashFlowProjectionCalculator {
         let startingBalance = balance == nil ? nil : pastBalances[currentMonthStart]
         let todayBalance = balance == nil ? nil : saldosCalculados?.saldoDeHoy ?? balance?.saldoDeHoy(now)
         var previousClosing: Double? = months.first.flatMap { pastBalances[$0] }
+        // Lo que explica cada movimiento de la partida de saldo de cada mes (sin el tipo de cambio, que es el resto).
+        let explicadoPorMes: [Date: FlujoPartidaDeSaldo.Partida] = balance.map { fuente in
+            FlujoPartidaDeSaldo.explicadoPorMes(
+                transacciones: fuente.transactions, cuentas: fuente.accounts,
+                desde: months.first ?? currentMonthStart, hasta: startOfTomorrow,
+                currencyCode: currencyCode, adjustment: adjustment, converter: converter, calendar: calendar
+            )
+        } ?? [:]
         let ownership = FlujoMotorMes.Dueños(lineas: motorLines)
         let movimientosPorMes = includesSubcategoryBreakdown
             ? Dictionary(grouping: movimientos.filter { !$0.esFechado }, by: \.mes) : [:]
@@ -524,6 +537,14 @@ struct CashFlowProjectionCalculator {
             let expenseResults = expenseLines.map(lineResults)
             let totalIncome = result.ingresos.total
             let totalExpense = result.gastos.total
+            let opening = result.esEnCurso ? startingBalance : previousClosing
+            var partida: FlujoPartidaDeSaldo.Partida?
+            if balance != nil, let opening, let closing {
+                partida = FlujoPartidaDeSaldo.cuadrar(
+                    explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida(),
+                    diferencia: closing - (opening + totalIncome - totalExpense)
+                )
+            }
             projectedMonths.append(CashFlowMonth(
                 monthKey: mKey, date: month, isPast: result.esPasado, isCurrent: result.esEnCurso,
                 incomeLines: incomeResults, expenseLines: expenseResults,
@@ -534,7 +555,8 @@ struct CashFlowProjectionCalculator {
                 totalIncome: totalIncome, totalExpense: totalExpense,
                 netFlow: totalIncome - totalExpense,
                 accumulatedBalance: closing,
-                openingBalance: result.esEnCurso ? startingBalance : previousClosing,
+                openingBalance: opening,
+                balanceAdjustment: partida,
                 realIncome: result.ingresos.real,
                 realExpense: result.gastos.real,
                 incomeGroups: groups(result.ingresos, results: incomeResults, categories: categoriesByID),
