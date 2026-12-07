@@ -1,4 +1,4 @@
-# Guía de novedades 2.3 (TestFlight 2.3.1 (3))
+# Guía de novedades 2.3 (TestFlight 2.3.1 (4))
 
 Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3.1 (3)
 de TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»:
