@@ -1123,18 +1123,11 @@
 "profile.yourName" = "Twoje imię";
 "profile.aliasPlaceholder" = "uzytkownik_123";
 "profile.characters" = "znaków";
-"profile.minChars" = "Minimum 3 znaki";
-"profile.maxChars" = "Maksymalnie 20 znaków";
-"profile.allowedChars" = "Tylko litery, cyfry i podkreślenia";
-"profile.aliasAvailable" = "Alias dostępny";
 "profile.aliasHelper" = "3-20 znaków. Tylko litery, cyfry i podkreślenia.";
 "profile.privacyTitle" = "Gdzie są Twoje dane";
 "profile.privacyDesc" = "W Twoim iCloud Twoje dane są przechowywane na urządzeniu i w Twoim iCloud. Na Twoim koncie Yala są przechowywane na serwerach Yala. To, co dodajesz w grupie, razem z Twoim pseudonimem, jest przechowywane na serwerach Yala, żeby grupa to widziała. Funkcje AI (głos, obraz, obserwacje) są opcjonalne: to, co do nich wysyłasz, trafia przez nasz serwer do usługi AI, która to przetwarza. Nazwę usługi podaje Polityka prywatności. Gdy Twoje dane są na Twoim koncie Yala, AI może też odczytać wszystkie Twoje dane potrzebne do precyzyjnej i szczegółowej odpowiedzi.";
 "profile.aliasFutureNote" = "Uwaga: walidacja unikalności aliasu będzie dostępna, gdy zostanie wdrożona funkcja wydatków współdzielonych.";
 "profile.proMember" = "Członek PRO";
-"profile.choosePhoto" = "Wybierz zdjęcie";
-"profile.chooseIcon" = "Wybierz ikonę";
-"profile.removeAvatar" = "Usuń";
 "profile.editAvatar" = "Edytuj awatar";
 
 "settings.currencyDescription" = "Wybierz główną walutę i sprawdź aktualne kursy wymiany.";

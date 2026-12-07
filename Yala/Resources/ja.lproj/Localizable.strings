@@ -1123,18 +1123,11 @@
 "profile.yourName" = "お名前";
 "profile.aliasPlaceholder" = "user_123";
 "profile.characters" = "文字";
-"profile.minChars" = "最小3文字";
-"profile.maxChars" = "最大20文字";
-"profile.allowedChars" = "英数字とアンダースコアのみ";
-"profile.aliasAvailable" = "このエイリアスは利用可能です";
 "profile.aliasHelper" = "3〜20文字。英数字とアンダースコアのみ。";
 "profile.privacyTitle" = "データの保存先";
 "profile.privacyDesc" = "あなたの iCloud では、データはこの端末とあなたの iCloud に保存されます。あなたの Yala アカウントでは、Yala のサーバーに保存されます。グループに記録した内容はニックネームとともにYalaのサーバーに保存され、グループのメンバーが見られるようになります。AI機能(音声、画像、インサイト)は任意です。送信した内容は当社のサーバーを経由してAIサービスに届き、そこで処理されます。どのサービスかはプライバシーポリシーに記載しています。データがあなたの Yala アカウントにある場合、正確で詳しく読み取るために必要なデータをすべてAIが読み取れます。";
 "profile.aliasFutureNote" = "備考: エイリアスの一意性チェックは、シェア支出機能の実装時に利用可能になります。";
 "profile.proMember" = "PROメンバー";
-"profile.choosePhoto" = "写真を選ぶ";
-"profile.chooseIcon" = "アイコンを選ぶ";
-"profile.removeAvatar" = "削除";
 "profile.editAvatar" = "アバターを編集";
 
 "settings.currencyDescription" = "メイン通貨を選択し、最新の為替レートを確認します。";
