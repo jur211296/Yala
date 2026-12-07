@@ -36,7 +36,7 @@ corrida. El arreglo probable es esperar a una condición (el recálculo terminad
 **Hecha cuando:** la suite espera condiciones y no tiempos, una semana de CI sin rescatarla, y sale de
 `qa/cuarentena.json` en el mismo PR del arreglo (o en uno propio a la rama de integración).
 
-## Arreglado en PR #PRNUM (2026-12-07)
+## Arreglado en PR #1365 (2026-12-07)
 
 Se confirma lo inferido: la suite esperaba 250 ms y 400 ms de reloj. Ahora espera condiciones con tope de 30 s, leídas
 de los contadores de depuración del Panel:

@@ -16,7 +16,7 @@ Recorría conjuntos en el orden de hash de Python, que cambia en cada arranque. 
 seguidas dejaban dentro o fuera clases distintas (en el merge e723f84 de 2.3.1, `FavoritesCrudUITests` contra
 `WelcomeFirstGroupCloseUITests`) y reordenaban motivos y puntos. El gate no era reproducible.
 
-**Arreglo (PR #PRNUM):** cada recorrido que decide un empate va ordenado (`sorted`). Entre dos prefijos de
+**Arreglo (PR #1365):** cada recorrido que decide un empate va ordenado (`sorted`). Entre dos prefijos de
 identificador que casan, gana el más largo y, a igual largo, el primero en orden alfabético. El banco
 (`qa/scripts/interfaz-de-lo-tocado-test.sh`) suma el caso 31: corre el merge real #920 con `PYTHONHASHSEED=1` y `=2`
 y exige el mismo plan, byte a byte. Va sin `python3 -I`, que ignora `PYTHONHASHSEED`.

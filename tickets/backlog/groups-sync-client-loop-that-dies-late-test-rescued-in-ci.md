@@ -28,7 +28,7 @@ del job de la tanda) antes de tocar nada.
 **Hecha cuando:** se sabe qué expectativa cae, el caso espera a la condición que necesita, una semana de
 CI sin rescatarlo y sale de `qa/cuarentena.json`.
 
-## Arreglado en PR #PRNUM (2026-12-07)
+## Arreglado en PR #1365 (2026-12-07)
 
 **El rojo, leído en el CI:** en los tres jobs cae la línea 2060, `nap.cancelled == [true]` con `nap.cancelled → [false]`.
 Es la carrera inferida, con dos matices. El sueño largo duraba **400 ms**: en un runner cargado vencía solo, antes de

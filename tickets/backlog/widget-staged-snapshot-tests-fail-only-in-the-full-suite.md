@@ -38,7 +38,7 @@ borrado al empezar (y lo restaure), o encontrar la suite que lo arma sin limpiar
 
 - 2026-11-24 (gate del lote de bugs del barrido de la build 8): otra vez solo en la suite entera (16 177 casos), `measured.turns → 1`; sola, 2 de 2 en verde.
 
-## 2026-12-07 · PR #PRNUM
+## 2026-12-07 · PR #1365
 
 Las esperas de la suite ya no son de vueltas ni de reloj: esperan a una condición con tope, y la medida del hilo cuenta
 turnos durante la foto en vez de vueltas en una ventana (detalle en `foto-widget-por-etapas-test-falls-under-load`).

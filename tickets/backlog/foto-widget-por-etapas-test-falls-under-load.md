@@ -33,7 +33,7 @@ la prueba cuenta etapas (o espera una condición) en vez de vueltas del hilo, o 
 Gemelo sin cerrar: `widget-staged-snapshot-tests-fail-only-in-the-full-suite` (la misma suite, en la corrida
 entera de `YalaTests` del 20-nov). Se cierran juntos.
 
-## Arreglado en PR #PRNUM (2026-12-07)
+## Arreglado en PR #1365 (2026-12-07)
 
 La prueba ya no cuenta vueltas del hilo en una ventana de reloj (`measured.turns >= 8`). Ahora cuenta cuántas veces el
 hilo principal consigue turno **mientras la foto se hace** (`Task.yield` hasta que `debugIsStagedBuildRunning` baja,
