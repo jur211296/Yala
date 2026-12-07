@@ -364,8 +364,6 @@
 "import.continue" = "Continuer";
 "import.noAccountsAvailable" = "Aucun compte disponible";
 "import.createAccountFirst" = "Créez au moins un compte avant d'importer des enregistrements.";
-"import.completed" = "Importation terminée";
-"import.error" = "Erreur d'importation";
 "import.templateGenerated" = "Modèle généré";
 "import.templateGeneratedMessage" = "Tu la trouveras là où tu l'as enregistrée (par exemple dans Fichiers). Ouvre-la avec Numbers ou Excel, remplace les lignes d'exemple par les tiennes et reviens ici pour l'importer.";
 "import.introDescription" = "Importe tes enregistrements depuis un fichier CSV ou Excel, par exemple le tableau où tu notes déjà tes dépenses.";

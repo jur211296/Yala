@@ -366,8 +366,6 @@
 "import.continue" = "继续";
 "import.noAccountsAvailable" = "没有可用账户";
 "import.createAccountFirst" = "导入记录前请至少创建一个账户。";
-"import.completed" = "导入完成";
-"import.error" = "导入时出现问题";
 "import.templateGenerated" = "模板已生成";
 "import.templateGeneratedMessage" = "它在你保存的位置（例如“文件”App）。用 Numbers 或 Excel 打开，把示例行换成你的数据，再回到这里导入。";
 "import.introDescription" = "从 CSV 或 Excel 文件导入记录，比如你记账用的表格。";

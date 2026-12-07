@@ -4525,12 +4525,6 @@ enum L10n {
         static var createAccountFirst: String {
             ls("import.createAccountFirst", comment: "")
         }
-        static var completed: String {
-            ls("import.completed", comment: "")
-        }
-        static var importError: String {
-            ls("import.error", comment: "")
-        }
         static var templateGenerated: String {
             ls("import.templateGenerated", comment: "")
         }

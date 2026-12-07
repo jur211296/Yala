@@ -1775,14 +1775,12 @@
 "image.transactionsDetectedCount" = "registros detectados";
 "import.assignAccountPerCurrency" = "Asigna una cuenta para cada moneda encontrada en el archivo.";
 "import.categoriesDescription" = "Si el archivo incluye categorías que no existen, se crearán automáticamente.";
-"import.completed" = "Importación completada";
 "import.continue" = "Continuar";
 "import.createAccountBeforeImport" = "Crea al menos una cuenta antes de importar registros.";
 "import.createAccountFirst" = "Crea al menos una cuenta antes de importar registros.";
 "import.createCategories" = "Crear categorías nuevas";
 "import.currenciesDetected" = "%d monedas detectadas";
 "import.downloadTemplate" = "Descargar plantilla";
-"import.error" = "Hubo un problema al importar";
 "import.fileUrlError" = "No pudimos leer ese archivo. Intenta seleccionarlo de nuevo.";
 "import.importAction" = "Importar";
 "import.importing" = "Importando...";

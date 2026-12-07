@@ -366,8 +366,6 @@
 "import.continue" = "Dalej";
 "import.noAccountsAvailable" = "Brak dostępnych kont";
 "import.createAccountFirst" = "Utwórz co najmniej jedno konto przed zaimportowaniem wpisów.";
-"import.completed" = "Import zakończony";
-"import.error" = "Wystąpił problem podczas importu";
 "import.templateGenerated" = "Szablon wygenerowany";
 "import.templateGeneratedMessage" = "Znajdziesz go tam, gdzie go zapisano (np. w Plikach). Otwórz go w Numbers lub Excelu, zamień przykładowe wiersze na swoje i wróć tutaj, aby go zaimportować.";
 "import.introDescription" = "Przenieś swoje wpisy z pliku CSV lub Excel, np. z arkusza, w którym już notujesz wydatki.";
