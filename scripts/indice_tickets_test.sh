@@ -4,6 +4,7 @@ set -u
 export LC_ALL=C
 AQUI="$(cd "$(dirname "$0")" && pwd)"
 GEN="$AQUI/indice_tickets.py"
+RAIZ_REAL="$(cd "$AQUI/.." && pwd)"
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 fallos=0
 caso() { if [ "$2" = "$3" ]; then echo "  ✓ $1"; else echo "  ✗ $1 — esperaba «$3», salió «$2»"; fallos=$((fallos + 1)); fi; }
@@ -36,6 +37,15 @@ caso "el índice queda en info/exclude (ramas sin la línea en .gitignore)" "$(g
 caso "y git status no lo ve como no rastreado" "$(git status --porcelain -- docs/TICKETS-INDEX.md | wc -l | tr -d ' ')" 0
 python3 "$GEN" --repo "$T" --apply >/dev/null
 caso "info/exclude no se repite al regenerar" "$(grep -cx '/docs/TICKETS-INDEX.md' .git/info/exclude)" 1
+
+python3 "$GEN" --repo "$T" --comprobar >/dev/null; caso "--comprobar: carpetas sanas sale 0" "$?" 0
+cp tickets/qa/q-uno.md tickets/done/q-uno.md
+python3 "$GEN" --repo "$T" --comprobar > "$T/out"; caso "--comprobar: un ticket copiado en vez de movido sale 1" "$?" 1
+caso "y nombra el id y sus dos carpetas" "$(grep -c 'q-uno» está en tickets/done y tickets/qa' "$T/out")" 1
+rm tickets/done/q-uno.md
+python3 "$GEN" --repo "$T" --comprobar >/dev/null; caso "--comprobar: un movimiento normal sale 0" "$?" 0
+caso "--comprobar no escribe el índice" "$(git status --porcelain -- docs | wc -l | tr -d ' ')" 0
+python3 "$GEN" --repo "$RAIZ_REAL" --comprobar >/dev/null; caso "--comprobar sobre el árbol real sale 0" "$?" 0
 
 [ "$fallos" = 0 ] && echo "✅ indice_tickets: todo en verde" || echo "❌ indice_tickets: $fallos caso(s) en rojo"
 exit $((fallos > 0))

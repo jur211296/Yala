@@ -16,6 +16,12 @@ primero) y, dentro, por id descendente (los ids con fecha quedan del más recien
     python3 scripts/indice_tickets.py --huella     # sha256 corto del índice que saldría del disco
     python3 scripts/indice_tickets.py --ref R      # con --huella: el índice del árbol del commit R
     python3 scripts/indice_tickets.py --repo <ruta>
+    python3 scripts/indice_tickets.py --comprobar  # CI: sale 1 si un mismo id está en dos carpetas de estado
+
+POR QUÉ --comprobar (2026-12-07). En el CI el índice no existe (está ignorado), así que verificarlo no dice
+nada. Lo que sí puede salir mal al mover un ticket es copiarlo en vez de moverlo, o que un merge deje el id en
+las dos carpetas: el índice saldría con dos filas para un ticket y su estado sería ambiguo. Corre en el job
+`coverage-index` (y por eso en el `/gate`).
 
 Banco: bash scripts/indice_tickets_test.sh
 """
@@ -104,6 +110,14 @@ def excluir(repo):
         return
 
 
+def duplicados(filas):
+    """{id: [estados]} de los ids que están en más de una carpeta de estado."""
+    por_id = {}
+    for estado, i in filas:
+        por_id.setdefault(i, []).append(estado)
+    return {i: sorted(e) for i, e in por_id.items() if len(e) > 1}
+
+
 def huella(texto):
     return hashlib.sha256(texto.encode()).hexdigest()[:12]
 
@@ -114,12 +128,19 @@ def main(argv=None):
     modo = ap.add_mutually_exclusive_group()
     modo.add_argument("--apply", action="store_true", help="escribe el índice si cambió")
     modo.add_argument("--huella", action="store_true", help="imprime la huella del índice que sale del disco")
+    modo.add_argument("--comprobar", action="store_true", help="sale 1 si un id está en dos carpetas de estado")
     ap.add_argument("--ref", help="con --huella, lee los tickets de este commit en vez del disco")
     a = ap.parse_args(argv)
     repo = a.repo or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     if a.ref and not a.huella:
         ap.error("--ref solo vale con --huella")
 
+    if a.comprobar:
+        dobles = duplicados(de_disco(repo))
+        for i, estados in sorted(dobles.items()):
+            print(f"indice_tickets: «{i}» está en {' y '.join('tickets/' + e for e in estados)}: "
+                  "deja solo la carpeta de su estado (mover es mover, no copiar)")
+        return 1 if dobles else 0
     texto = generar(de_ref(repo, a.ref) if a.ref else de_disco(repo))
     if a.huella:
         print(huella(texto))

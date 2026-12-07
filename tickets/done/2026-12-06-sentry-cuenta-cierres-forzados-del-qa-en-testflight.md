@@ -1,10 +1,10 @@
 ---
 id: 2026-12-06-sentry-cuenta-cierres-forzados-del-qa-en-testflight
-status: backlog
+status: done
 priority: low
 area: "stability, telemetry"
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 card: tablero-sentry-cuenta-como-cierre-por-memoria-lo-ug54
 source: "lote de estabilidad 2.3.1, punto 1 (docs/qa/estabilidad-2-3-1/cierre-por-memoria-panel.md)"
 ---
@@ -25,3 +25,10 @@ investigación.
 - Etiquetar en Sentry las sesiones del iPhone de QA y filtrarlas del issue.
 - Una regla de filtrado en el proyecto de Sentry para ese aparato.
 - Aceptar el ruido y cruzar cada pico con los cierres de las sesiones de QA antes de abrir trabajo, como se hizo aquí.
+
+## Cierre (7-dic-2026, lote «CI y registro de 2.3.1»)
+
+Resuelto sin código nuevo. El PR «Sentry sin costo de fluidez» (mergeado el 6-dic, 17:30) apagó
+`enableWatchdogTerminationTracking` en todas las builds, y la build 4 de 2.3.1 en TestFlight ya lo lleva: un cierre
+forzado del QA ya no llega como WatchdogTermination, porque ningún cierre lo hace. Los 7 eventos eran de la build 2.
+Lo fija `SentryFluidezTests`. Cómo leerlo en cada barrido: `docs/ci-y-registro-2-3-1/informe.md`, punto 4.
