@@ -70,12 +70,17 @@ final class StatisticsRecalculation {
         calculateInsights(inputs, trends: trends, insights: insights, context: context, adjustment: adjustment)
     }
 
-    /// La misma pasada que `run`, en tres tramos con una vuelta del bucle principal entre medias (G1 de la decisión 28).
+    /// La misma pasada que `run`, en tramos con una vuelta del bucle principal entre medias (G1 de la decisión 28).
     ///
     /// Medido el 2026-11-11 en el iPhone 14 con diez años: Registros 0,7 s, Tendencias 1,2 s y Resumen 4,1 s, seguidos.
     /// Todo vive en el hilo principal (los `@Model` son suyos), así que no se puede llevar a otro hilo; lo que sí se
     /// puede es devolverle el control entre tramos para que pinte y atienda toques. Devuelve `false` si se canceló a
     /// medias: lo calculado hasta ahí se queda y la pasada siguiente lo completa.
+    ///
+    /// Desde el lote de ajustes 2.3.1 (7-dic-2026) Tendencias va en sus cuatro tramos y Resumen en dos (sus datos; la
+    /// Salud Financiera). Medido en el simulador con 3.100 registros: el bloqueo más largo de la entrada bajó de
+    /// 136-143 ms a 82-90 ms; el que queda es `InsightsViewModel.calculateInsightsData`, de una pieza. Mismas funciones y
+    /// en el mismo orden que `run`: las cifras son las mismas (`YalaTests/LoteAjustes231/EstadisticasPorTramosTests`).
     func runInSteps(
         _ inputs: Inputs,
         records: RecordsViewModel,
@@ -93,16 +98,22 @@ final class StatisticsRecalculation {
             currencyCode: inputs.currencyCode
         )
         guard await Self.yieldToMainLoop() else { return false }
-        trends.calculateTrendData(
-            accounts: inputs.accounts,
-            transactions: inputs.transactions,
-            allTags: inputs.tags,
-            defaultCurrencyCode: inputs.currencyCode,
-            adjustment: adjustment,
-            scheduledPayments: inputs.scheduledPayments,
-            context: context,
-            proyeccionAparte: true
-        )
+        // Tendencias, en sus cuatro tramos (lote de ajustes 2.3.1): de una vez eran ~90-140 ms seguidos en el simulador.
+        do {
+            try await trends.calculateTrendDataInSteps(
+                accounts: inputs.accounts,
+                transactions: inputs.transactions,
+                allTags: inputs.tags,
+                defaultCurrencyCode: inputs.currencyCode,
+                adjustment: adjustment,
+                scheduledPayments: inputs.scheduledPayments,
+                context: context,
+                proyeccionAparte: true,
+                cesion: CesionDelHilo(sigue: { !Task.isCancelled })
+            )
+        } catch {
+            return false
+        }
         guard await Self.yieldToMainLoop() else { return false }
         // La proyección de la tarjeta de tendencia, en su tramo y cediendo por dentro (tirones 2.3.1 · 8): pegada a las
         // tendencias, era ~150 ms más de una vez en el iPhone 14 con la cuenta real.
@@ -112,7 +123,12 @@ final class StatisticsRecalculation {
             return false
         }
         guard await Self.yieldToMainLoop() else { return false }
-        calculateInsights(inputs, trends: trends, insights: insights, context: context, adjustment: adjustment)
+        // Resumen en dos tramos (lote de ajustes 2.3.1): sus datos y, aparte, la Salud Financiera. Juntos eran ~95 ms.
+        let criteria = calculateInsightsData(inputs, trends: trends, insights: insights, context: context,
+                                             adjustment: adjustment)
+        guard await Self.yieldToMainLoop() else { return false }
+        finishInsights(inputs, criteria: criteria, trends: trends, insights: insights, context: context,
+                       adjustment: adjustment)
         return true
     }
 
@@ -134,6 +150,21 @@ final class StatisticsRecalculation {
         context: ModelContext,
         adjustment: GroupBridgeStatsAdjustment
     ) {
+        let criteria = calculateInsightsData(inputs, trends: trends, insights: insights, context: context,
+                                             adjustment: adjustment)
+        finishInsights(inputs, criteria: criteria, trends: trends, insights: insights, context: context,
+                       adjustment: adjustment)
+    }
+
+    /// Primer tramo de Resumen: `insightData` con lo que falta pagar. Devuelve los filtros con que se calculó, que el
+    /// segundo tramo guarda con el contexto de la IA.
+    private func calculateInsightsData(
+        _ inputs: Inputs,
+        trends: StatisticsViewModel,
+        insights: InsightsViewModel,
+        context: ModelContext,
+        adjustment: GroupBridgeStatsAdjustment
+    ) -> FilterCriteria {
         let criteria = trends.filterCriteria(withTagCatalog: inputs.tags)
         // «Lo que te falta pagar» descuenta lo ya pagado con un movimiento enlazado, como la nota y la hoja de Salud
         // financiera: se lee en el mismo intervalo que cuenta lo pendiente (hasta el final de un período en curso).
@@ -159,7 +190,18 @@ final class StatisticsRecalculation {
             adjustment: adjustment,
             paidAmounts: pendingPaidAmounts
         )
+        return criteria
+    }
 
+    /// Segundo tramo de Resumen: la Salud Financiera (si cambió su firma) y el contexto de la IA.
+    private func finishInsights(
+        _ inputs: Inputs,
+        criteria: FilterCriteria,
+        trends: StatisticsViewModel,
+        insights: InsightsViewModel,
+        context: ModelContext,
+        adjustment: GroupBridgeStatsAdjustment
+    ) {
         // Salud Financiera del período. Depende de los datos y del intervalo; los filtros no la mueven.
         let scoreInterval = trends.detailPeriod.dateInterval(customRange: trends.customDateRange)
         var scoreHasher = Hasher()

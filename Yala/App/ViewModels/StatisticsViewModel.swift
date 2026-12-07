@@ -440,6 +440,73 @@ final class StatisticsViewModel: Filterable {
         now: Date = .now,
         proyeccionAparte: Bool = false
     ) {
+        let entrada = TrendPasada(
+            accounts: accounts, transactions: transactions, allTags: allTags, defaultCurrencyCode: defaultCurrencyCode,
+            adjustment: adjustment, scheduledPayments: scheduledPayments, context: context, now: now,
+            proyeccionAparte: proyeccionAparte)
+        let filtrado = trendFiltrar(entrada)
+        trendTotales(entrada, filtrado)
+        trendCurva(entrada, filtrado)
+        trendHistoricos(entrada)
+    }
+
+    /// La misma pasada que `calculateTrendData`, en cuatro tramos que ceden el hilo entre uno y otro (lote de ajustes
+    /// 2.3.1, 7-dic-2026). Medido en el simulador con 3.100 registros: de una vez era un bloque de ~90-140 ms del hilo
+    /// principal al entrar en Estadísticas, y ninguna de sus piezas pasaba de ~25 ms. Son las MISMAS funciones, en el
+    /// mismo orden y con las mismas entradas que `calculateTrendData`: las cifras no cambian. Si la cesión se corta, lo
+    /// publicado hasta ahí se queda (lo tapa el esqueleto de la primera pasada) y la pasada siguiente lo rehace entero.
+    func calculateTrendDataInSteps(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        allTags: [Tag],
+        defaultCurrencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        scheduledPayments: [ScheduledPayment] = [],
+        context: ModelContext? = nil,
+        now: Date = .now,
+        proyeccionAparte: Bool = false,
+        cesion: CesionDelHilo
+    ) async throws {
+        let entrada = TrendPasada(
+            accounts: accounts, transactions: transactions, allTags: allTags, defaultCurrencyCode: defaultCurrencyCode,
+            adjustment: adjustment, scheduledPayments: scheduledPayments, context: context, now: now,
+            proyeccionAparte: proyeccionAparte)
+        let filtrado = trendFiltrar(entrada)
+        try await cesion.ceder()
+        trendTotales(entrada, filtrado)
+        try await cesion.ceder()
+        trendCurva(entrada, filtrado)
+        try await cesion.ceder()
+        trendHistoricos(entrada)
+        cesion.cerrar()
+    }
+
+    /// Lo que `calculateTrendData` recibe, junto, para pasarlo entre sus tramos.
+    private struct TrendPasada {
+        let accounts: [Account]
+        let transactions: [TransactionItem]
+        let allTags: [Tag]
+        let defaultCurrencyCode: String
+        let adjustment: GroupBridgeStatsAdjustment
+        let scheduledPayments: [ScheduledPayment]
+        let context: ModelContext?
+        let now: Date
+        let proyeccionAparte: Bool
+    }
+
+    /// Lo que el primer tramo deja a los siguientes.
+    private struct TrendFiltrado {
+        let interval: DateInterval
+        let criteria: FilterCriteria
+        let filtered: [TransactionItem]
+        let eligibleAccounts: [Account]
+    }
+
+    /// Tramo 1: el intervalo, la granularidad de la curva y el filtro del historial.
+    private func trendFiltrar(_ entrada: TrendPasada) -> TrendFiltrado {
+        let transactions = entrada.transactions
+        let accounts = entrada.accounts
+        let now = entrada.now
         // Enforce metric lock based on filters
         enforceMetricLock()
         proyeccionPendiente = nil
@@ -464,7 +531,7 @@ final class StatisticsViewModel: Filterable {
         if newGrouping != trendGrouping { trendGrouping = newGrouping }
 
         // Build filter criteria and apply
-        let criteria = buildTrendFilterCriteria(interval: interval, allTags: allTags)
+        let criteria = buildTrendFilterCriteria(interval: interval, allTags: entrada.allTags)
 
         let filtered = FilterService.filterForTrends(
             transactions: transactions,
@@ -473,16 +540,35 @@ final class StatisticsViewModel: Filterable {
         )
 
         let eligibleAccounts = computeEligibleAccounts(from: accounts)
+        return TrendFiltrado(interval: interval, criteria: criteria, filtered: filtered, eligibleAccounts: eligibleAccounts)
+    }
 
+    /// Tramo 2: los totales del período.
+    private func trendTotales(_ entrada: TrendPasada, _ filtrado: TrendFiltrado) {
         // Calculate totals from filtered data
         calculateTotals(
-            filtered: filtered,
-            eligibleAccounts: eligibleAccounts,
-            allTransactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode,
-            adjustment: adjustment
+            filtered: filtrado.filtered,
+            eligibleAccounts: filtrado.eligibleAccounts,
+            allTransactions: entrada.transactions,
+            defaultCurrencyCode: entrada.defaultCurrencyCode,
+            adjustment: entrada.adjustment
         )
+    }
 
+    /// Tramo 3: la curva (o las curvas por cuenta), la proyección pendiente, los últimos registros y el conteo.
+    private func trendCurva(_ entrada: TrendPasada, _ filtrado: TrendFiltrado) {
+        let accounts = entrada.accounts
+        let transactions = entrada.transactions
+        let defaultCurrencyCode = entrada.defaultCurrencyCode
+        let adjustment = entrada.adjustment
+        let scheduledPayments = entrada.scheduledPayments
+        let context = entrada.context
+        let now = entrada.now
+        let proyeccionAparte = entrada.proyeccionAparte
+        let interval = filtrado.interval
+        let criteria = filtrado.criteria
+        let filtered = filtrado.filtered
+        let eligibleAccounts = filtrado.eligibleAccounts
         // Calculate trend points based on metric using unified TrendDataProcessor
         if isAggregatedView {
             let trendType = mapMetricToTrendType(selectedMetric)
@@ -564,13 +650,16 @@ final class StatisticsViewModel: Filterable {
             interval.contains(tx.date) && tx.balanceAdjustmentType == nil ? partial + 1 : partial
         }
         if count != periodTransactionCount { periodTransactionCount = count }
+    }
 
+    /// Tramo 4: los totales de todo el historial.
+    private func trendHistoricos(_ entrada: TrendPasada) {
         calculateHistoricalTotals(
-            accounts: accounts,
-            transactions: transactions,
-            allTags: allTags,
-            defaultCurrencyCode: defaultCurrencyCode,
-            adjustment: adjustment
+            accounts: entrada.accounts,
+            transactions: entrada.transactions,
+            allTags: entrada.allTags,
+            defaultCurrencyCode: entrada.defaultCurrencyCode,
+            adjustment: entrada.adjustment
         )
     }
 
