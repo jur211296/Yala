@@ -42,7 +42,7 @@ struct AsistentePagoPlanificadoLogicaTests {
     /// Sin grupos: ocho preguntas, con «¿Algo más?» antes del resumen (21-nov). Las de lo compartido, en
     /// `AsistentePagoCompartidoTests`.
     @Test func ochoPreguntasSinGrupos_enOrden_terminandoEnElResumen() {
-        #expect(Logica.pasos == [.tipo, .nombre, .monto, .frecuencia, .dia, .aviso, .algoMas, .resumen])
+        #expect(Logica.pasos == [.tipo, .nombre, .cuenta, .monto, .frecuencia, .dia, .aviso, .algoMas, .resumen])
     }
 
     @Test func tipo_pideElegirUno_noLlegaElegido() {
@@ -116,7 +116,7 @@ struct AsistentePagoPlanificadoNavegadorTests {
         #expect(nav.indice(en: pasos) == 0)
         while nav.avanzar(en: pasos) {}
         #expect(nav.actual == .resumen)
-        #expect(nav.indice(en: pasos) == 7)
+        #expect(nav.indice(en: pasos) == 8)
         nav.retroceder(en: pasos)
         #expect(nav.actual == .algoMas)
     }
@@ -210,6 +210,7 @@ struct AsistentePagoPlanificadoEstadoTests {
         estado.empezar(esSuscripcion: false)
         estado.draft.name = "Gimnasio"
         estado.navegador.avanzar(en: AsistentePagoPlanificadoLogica.pasos)   // → nombre
+        estado.navegador.avanzar(en: AsistentePagoPlanificadoLogica.pasos)   // → cuenta
         estado.navegador.avanzar(en: AsistentePagoPlanificadoLogica.pasos)   // → monto
         estado.montoTexto = "1,250.50"
         estado.usarFormulario()
@@ -315,7 +316,10 @@ struct AsistentePagoPlanificadoStringsTests {
         for texto in leidas {
             #expect(!texto.hasPrefix("asistentePago."), "Clave sin texto: \(texto)")
         }
-        #expect(es.count == 56, "29 del 17-nov y 27 de lo compartido y «¿Algo más?» del 21-nov.")
+        #expect(es.count == 57, """
+            29 del 17-nov, 27 de lo compartido y «¿Algo más?» del 21-nov, y del 7-dic-2026 las dos de «¿De qué cuenta \
+            sale?» menos la fila de cuenta que dejó «¿Algo más?».
+            """)
     }
 
     @Test func elEspanol_diceLoQueSePidio() throws {

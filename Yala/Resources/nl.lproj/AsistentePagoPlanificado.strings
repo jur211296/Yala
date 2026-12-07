@@ -12,6 +12,8 @@
 "asistentePago.createShort" = "Maken";
 "asistentePago.name.question" = "Hoe noemen we het?";
 "asistentePago.name.detail" = "Zo zie je het in je lijst en in de herinnering.";
+"asistentePago.account.question" = "Van welke rekening gaat het af?";
+"asistentePago.account.detail" = "Het bedrag staat in de valuta van deze rekening.";
 "asistentePago.amount.question" = "Hoeveel betaal je elke keer?";
 "asistentePago.amount.detail" = "Verschilt het per keer, vul dan het gebruikelijke bedrag in en zet „Verschilt per keer” aan.";
 "asistentePago.frequency.question" = "Hoe vaak betaal je het?";
@@ -50,7 +52,6 @@
 "asistentePago.split.change" = "Verdeling wijzigen";
 "asistentePago.extra.question" = "Nog iets?";
 "asistentePago.extra.detail" = "Alles staat klaar. Wijzig wat je wilt of ga verder.";
-"asistentePago.extra.account" = "Rekening";
 "asistentePago.extra.note" = "Beschrijving (optioneel)";
 "asistentePago.extra.tags" = "Tags";
 "asistentePago.extra.ends" = "Heeft een einddatum";

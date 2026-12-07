@@ -4,7 +4,8 @@
 //
 //  Los tres pasos que el asistente de «Nuevo pago planificado» ganó el 21-nov: «¿Es un gasto compartido?» (solo con
 //  algún grupo activo), «¿Cómo lo dividen?» (moneda y división, con el mismo selector que el formulario) y «¿Algo
-//  más?» (cuenta, descripción, etiquetas, fecha de fin y activo, con todo ya puesto). Lo elegido vive en
+//  más?» (descripción, etiquetas, fecha de fin y activo, con todo ya puesto; la cuenta tiene su propio paso desde el
+//  7-dic-2026, `AsistentePasoCuenta`). Lo elegido vive en
 //  `AsistentePagoPlanificadoEstado` (quien presenta la hoja), no aquí: el contenido de una hoja puede rehacerse.
 //
 
@@ -131,10 +132,14 @@ struct AsistentePasoCompartido: View {
         }
     }
 
-    /// Elegir un grupo deja ya su división por defecto (todos, en su modo): el camino común sigue sin tocar nada más.
+    /// Elegir un grupo deja ya su división por defecto (todos, en su modo): el camino común sigue sin tocar nada más. La
+    /// moneda llega marcada con la de la cuenta elegida (encargo del 7-dic-2026): el monto ya se escribió en ella.
     private func elegir(_ grupo: SplitGroup) {
         guard estado.reparto.grupoZona != grupo.cloudKitZoneID else { return }
-        let base = AsistentePagoPlanificadoReparto(grupoZona: grupo.cloudKitZoneID, moneda: grupo.currencyCode)
+        let cuenta = estado.extras.accountID.flatMap { modelContext.model(for: $0) as? Account }
+        let moneda = AsistentePagoPlanificadoLogica.monedaDelReparto(cuenta: cuenta?.currencyCode,
+                                                                    grupo: grupo.currencyCode)
+        let base = AsistentePagoPlanificadoReparto(grupoZona: grupo.cloudKitZoneID, moneda: moneda)
         let vm = AsistenteRepartoPuente.viewModel(
             base, grupo: grupo, miembros: AsistenteRepartoPuente.miembros(de: grupo, in: modelContext),
             monto: estado.monto, in: modelContext)
@@ -149,6 +154,9 @@ struct AsistentePasoReparto: View {
 
     @Bindable var estado: AsistentePagoPlanificadoEstado
     let grupos: [SplitGroup]
+    /// Las cuentas y la propuesta: al cambiar la moneda, la cuenta pasa a una de esa moneda.
+    let cuentas: [Account]
+    let cuentaPorDefecto: Account?
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
@@ -239,7 +247,8 @@ struct AsistentePasoReparto: View {
     }
 
     /// Otra moneda: la división vuelve a la del grupo (los montos exactos de antes eran de la otra moneda), como en el
-    /// formulario.
+    /// formulario. La cuenta pasa a una de esa moneda (la propuesta, o la primera), o a ninguna si no hay: el monto se
+    /// lee en la moneda del reparto y la cuenta no la contradice.
     private func cambiarMoneda(_ nueva: CurrencyCode) {
         guard nueva.rawValue != estado.reparto.moneda, let grupo, let zona = estado.reparto.grupoZona else { return }
         let base = AsistentePagoPlanificadoReparto(grupoZona: zona, moneda: nueva.rawValue)
@@ -247,10 +256,10 @@ struct AsistentePasoReparto: View {
             base, grupo: grupo, miembros: AsistenteRepartoPuente.miembros(de: grupo, in: modelContext),
             monto: estado.monto, in: modelContext)
         estado.reparto = AsistenteRepartoPuente.extraer(vm, zona: zona)
-        if let elegida = estado.extras.accountID,
-           (modelContext.model(for: elegida) as? Account)?.currencyCode != nueva.rawValue {
-            estado.extras.accountID = nil
-        }
+        let elegida = estado.extras.accountID.flatMap { id in cuentas.first { $0.persistentModelID == id } }
+        estado.extras.accountID = AsistentePagoPlanificadoLogica.cuenta(
+            para: nueva.rawValue, elegida: elegida, propuesta: cuentaPorDefecto, cuentas: cuentas,
+            moneda: \.currencyCode)?.persistentModelID
     }
 }
 
@@ -261,21 +270,15 @@ struct AsistentePasoAlgoMas: View {
     private typealias T = L10n.PrimerosPasos23.Payment
 
     @Bindable var estado: AsistentePagoPlanificadoEstado
-    let cuentas: [Account]
     let etiquetas: [Tag]
-    /// La cuenta que se usa si no se elige otra.
-    let cuentaPorDefecto: Account?
 
     // Copias locales de lo de `estado.extras` para los controles (sin `Binding(get:set:)`, `swiftui-ds.md`).
-    @State private var cuentaID: PersistentIdentifier?
     @State private var termina = false
     @State private var fin = Calendar.current.startOfDay(for: .now)
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             AsistenteTarjeta {
-                cuentaFila
-                Divider().padding(.leading, DS.Spacing.lg)
                 TextField("", text: $estado.extras.note, prompt: Text(A.algoMasNota).yalaFieldPrompt())
                     .yalaFieldText()
                     .padding(DS.Spacing.lg)
@@ -320,7 +323,6 @@ struct AsistentePasoAlgoMas: View {
             }
         }
         .onAppear(perform: copiar)
-        .onChange(of: cuentaID) { _, nueva in estado.extras.accountID = nueva }
         .onChange(of: termina) { _, encendido in estado.extras.endDate = encendido ? fin : nil }
         .onChange(of: fin) { _, nueva in if termina { estado.extras.endDate = nueva } }
     }
@@ -328,44 +330,11 @@ struct AsistentePasoAlgoMas: View {
     /// Lo que ya estaba respondido (volver a este paso desde el resumen). Sin fin elegido, la fecha propuesta es dentro
     /// de un año.
     private func copiar() {
-        cuentaID = cuentaElegida?.persistentModelID
         termina = estado.extras.endDate != nil
         let calendario = Calendar.current
         fin = estado.extras.endDate
             ?? calendario.date(byAdding: .year, value: 1, to: calendario.startOfDay(for: .now))
             ?? calendario.startOfDay(for: .now)
-    }
-
-    /// Las cuentas que se pueden elegir: en un pago compartido, las de su moneda.
-    private var opciones: [Account] {
-        guard estado.reparto.grupoZona != nil else { return cuentas }
-        return cuentas.filter { $0.currencyCode == estado.reparto.moneda }
-    }
-
-    private var cuentaElegida: Account? {
-        if let id = estado.extras.accountID, let elegida = opciones.first(where: { $0.persistentModelID == id }) {
-            return elegida
-        }
-        return cuentaPorDefecto
-    }
-
-    private var cuentaFila: some View {
-        HStack(spacing: DS.Spacing.sm) {
-            Text(A.algoMasCuenta)
-                .font(DS.Typography.body)
-            Spacer(minLength: DS.Spacing.sm)
-            Picker(A.algoMasCuenta, selection: $cuentaID) {
-                ForEach(opciones) { cuenta in
-                    Text(cuenta.name).tag(Optional(cuenta.persistentModelID))
-                }
-            }
-            .labelsHidden()
-            .pickerStyle(.menu)
-            .accessibilityLabel(A.algoMasCuenta)
-            .accessibilityIdentifier("asistente_pago_extra_cuenta")
-        }
-        .padding(.horizontal, DS.Spacing.lg)
-        .padding(.vertical, DS.Spacing.sm)
     }
 
     private func alternar(_ etiqueta: Tag) {

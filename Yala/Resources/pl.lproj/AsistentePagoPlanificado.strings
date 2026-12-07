@@ -12,6 +12,8 @@
 "asistentePago.createShort" = "Utwórz";
 "asistentePago.name.question" = "Jak ją nazwiemy?";
 "asistentePago.name.detail" = "Tak zobaczysz ją na liście i w przypomnieniu.";
+"asistentePago.account.question" = "Z którego konta płacisz?";
+"asistentePago.account.detail" = "Kwota jest w walucie tego konta.";
 "asistentePago.amount.question" = "Ile płacisz za każdym razem?";
 "asistentePago.amount.detail" = "Jeśli kwota się zmienia, wpisz zwykłą i włącz „Zmienia się za każdym razem”.";
 "asistentePago.frequency.question" = "Jak często ją płacisz?";
@@ -50,7 +52,6 @@
 "asistentePago.split.change" = "Zmień podział";
 "asistentePago.extra.question" = "Coś jeszcze?";
 "asistentePago.extra.detail" = "Wszystko gotowe. Zmień, co chcesz, albo kontynuuj.";
-"asistentePago.extra.account" = "Konto";
 "asistentePago.extra.note" = "Opis (opcjonalnie)";
 "asistentePago.extra.tags" = "Tagi";
 "asistentePago.extra.ends" = "Ma datę końcową";
