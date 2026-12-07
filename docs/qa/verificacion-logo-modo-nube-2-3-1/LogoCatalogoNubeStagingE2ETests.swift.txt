@@ -1,0 +1,176 @@
+//
+//  LogoCatalogoNubeStagingE2ETests.swift
+//  YalaTests / VerificacionLogoModoNube231 (TEMPORAL: no va al PR; su fuente queda en docs/qa/verificacion-logo-modo-nube-2-3-1/)
+//
+//  E2E REAL contra el Worker de STAGING y Supabase staging: el logo del catálogo elegido a mano en un pago planificado
+//  (`brandLogoID` → `scheduled_payments.brand_logo_id`, manifest v14) viaja entre dos stores del mismo usuario (A).
+//  Pasos: A elige «netflix» → B lo ve · B cambia a «spotify» → A lo ve · A quita el logo («none») → B lo ve ·
+//  A lo vuelve a automático (nil) → B lo ve · A borra el pago (tombstone) → B deja de tenerlo.
+//  Gateado igual que `CloudSyncE2EStagingTests` (YALA_CLOUD_E2E=1 + USER_A_PASS).
+//
+
+import Foundation
+import SwiftData
+import Testing
+
+@testable import Yala
+
+@Suite(.serialized)
+@MainActor
+struct LogoCatalogoNubeStagingE2ETests {
+
+    private nonisolated static var isEnabled: Bool {
+        ProcessInfo.processInfo.environment["YALA_CLOUD_E2E"] == "1"
+            && StagingTestCredentials.areAvailable(.a)
+    }
+
+    private static let supabaseURL = "https://fostjbbwstyuunmmefuk.supabase.co"
+    private static let anonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZvc3RqYmJ3c3R5dXVubW1lZnVrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODM0NTAxNTMsImV4cCI6MjA5OTAyNjE1M30.gTWg5a8NKNuL_RhOmaaSGhnJpdV6iMXhwYwZVJb-FKg"
+    private static let workerURL = URL(string: "https://yala-gateway-staging.misty-surf-6866.workers.dev")!
+
+    private func log(_ s: String) { print("[VLMN] \(s)") }
+
+    private func freshDir() -> URL {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("vlmn-e2e-\(UUID().uuidString)")
+        do { try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true) } catch {
+            Issue.record("freshDir: \(error)")
+        }
+        return dir
+    }
+
+    private func makeContext(_ dir: URL) throws -> ModelContext {
+        let p = ModelConfiguration("VLMN-Personal", schema: SwiftDataConfiguration.personalSchema,
+                                   url: dir.appendingPathComponent("personal.sqlite"), cloudKitDatabase: .none)
+        let g = ModelConfiguration("VLMN-Groups", schema: SwiftDataConfiguration.groupsSchema,
+                                   url: dir.appendingPathComponent("groups.sqlite"), cloudKitDatabase: .none)
+        let m = ModelConfiguration("VLMN-SyncMeta", schema: SwiftDataConfiguration.syncMetaSchema,
+                                   url: dir.appendingPathComponent("syncmeta.sqlite"), cloudKitDatabase: .none)
+        let container = try ModelContainer(for: SwiftDataConfiguration.schema, configurations: p, g, m)
+        let context = ModelContext(container)
+        context.autosaveEnabled = false
+        return context
+    }
+
+    private func login() async throws -> String {
+        var request = URLRequest(url: URL(string: "\(Self.supabaseURL)/auth/v1/token?grant_type=password")!)
+        request.httpMethod = "POST"
+        request.setValue(Self.anonKey, forHTTPHeaderField: "apikey")
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try StagingTestCredentials.passwordGrantBody(for: .a)
+        let (data, _) = try await URLSession.shared.data(for: request)
+        struct TokenResponse: Decodable { let access_token: String? }
+        guard let token = try JSONDecoder().decode(TokenResponse.self, from: data).access_token else {
+            throw CocoaError(.coderValueNotFound)
+        }
+        return token
+    }
+
+    /// Drena, sube el outbox vivo y aplica resultados. Devuelve los estados del push.
+    private func drainAndPush(_ engine: CloudSyncEngine, _ context: ModelContext,
+                              _ push: SyncPushClient) async throws -> [String] {
+        engine.drainOnce(context: context)
+        let rows = try context.fetch(FetchDescriptor<SyncOutbox>()).filter { $0.rejectedReason == nil }
+        guard !rows.isEmpty else { return ["(outbox vacío)"] }
+        guard case .completed(let results) = await push.push(rows) else {
+            Issue.record("push no completó"); return ["(push no completó)"]
+        }
+        await push.applyResults(results, rows: rows, engine: engine, context: context)
+        #expect(results.allSatisfy { $0.status == .applied || $0.status == .noop }, "push: \(results)")
+        return results.map { "\($0.status)" }
+    }
+
+    private func pull(_ engine: CloudSyncEngine, _ context: ModelContext, _ client: SyncPullClient,
+                      _ label: String) async -> Bool {
+        let t0 = Date()
+        let outcome = await engine.pullAndApplyOnce(using: client, context: context)
+        log("\(label): pull \(outcome) en \(String(format: "%.1f", Date().timeIntervalSince(t0))) s")
+        guard case .completed = outcome else { Issue.record("\(label): pull no completó: \(outcome)"); return false }
+        return true
+    }
+
+    private func spIn(_ context: ModelContext, _ id: UUID) throws -> ScheduledPayment? {
+        try context.fetch(FetchDescriptor<ScheduledPayment>(predicate: #Predicate<ScheduledPayment> { $0.id == id })).first
+    }
+
+    @Test(.enabled(if: LogoCatalogoNubeStagingE2ETests.isEnabled))
+    func logoDelCatalogo_viajaEntreDosStores_elegir_cambiar_quitar_borrar() async throws {
+        // Defaults de capacidad aislados y SIN nivel: el nivel 14 lo tiene que anunciar el Worker real.
+        let previous = SyncCapability.defaults
+        let suite = "test.vlmn.\(UUID().uuidString)"
+        let isolated = testDefaults(suiteName: suite) ?? previous
+        SyncCapability.defaults = isolated
+        defer { isolated.removePersistentDomain(forName: suite); SyncCapability.defaults = previous }
+
+        let jwt = try await login()
+        let tokenProvider: () async -> String? = { jwt }
+        let push = SyncPushClient(baseURL: Self.workerURL, tokenProvider: tokenProvider)
+        let run = String(UUID().uuidString.prefix(8))
+        let name = "PRUEBA-logo-\(run)"
+        log("cliente v\(SyncCapability.clientManifestVersion); nivel antes de hablar con el Worker: \(SyncCapability.declaredLevel)")
+
+        // ---------- Equipo A y equipo B: dos stores frescos, puestos al día ----------
+        let dirA = freshDir(); defer { discardTestStoreDirectory(dirA) }
+        let dirB = freshDir(); defer { discardTestStoreDirectory(dirB) }
+        let ctxA = try makeContext(dirA), ctxB = try makeContext(dirB)
+        let engA = CloudSyncEngine(), engB = CloudSyncEngine()
+        let pullA = SyncPullClient(baseURL: Self.workerURL, tokenProvider: tokenProvider)
+        let pullB = SyncPullClient(baseURL: Self.workerURL, tokenProvider: tokenProvider)
+        guard await pull(engA, ctxA, pullA, "A al día") else { return }
+        guard await pull(engB, ctxB, pullB, "B al día") else { return }
+        log("manifest anunciado por el Worker: \(SyncCapability.backendManifestVersion); nivel declarado: \(SyncCapability.declaredLevel)")
+        #expect(SyncCapability.backendManifestVersion == 14, "el Worker de staging debe anunciar el manifest 14")
+        #expect(SyncCapability.declaredLevel == 14)
+
+        // ---------- Paso 1: A crea el pago y elige a mano el logo «netflix» ----------
+        let sp = ScheduledPayment(name: name, amount: 1, currencyCode: "PEN", nextDueDate: Date(timeIntervalSince1970: 1_798_000_000))
+        sp.createdAt = Date()
+        sp.brandLogoID = "netflix"
+        ctxA.insert(sp)
+        try ctxA.save()
+        let spID = sp.id
+        log("paso 1 · A crea \(name) id=\(spID) con brandLogoID=netflix · push \(try await drainAndPush(engA, ctxA, push))")
+        guard await pull(engB, ctxB, pullB, "paso 1 · B") else { return }
+        let b1 = try spIn(ctxB, spID)
+        log("paso 1 · B ve: nombre=\(b1?.name ?? "nil") brandLogoID=\(b1?.brandLogoID ?? "nil")")
+        #expect(b1?.name == name)
+        #expect(b1?.brandLogoID == "netflix", "B debe ver el logo elegido en A")
+
+        // ---------- Paso 2: B cambia a «spotify» → A lo ve ----------
+        guard let bSP = b1 else { return }
+        bSP.brandLogoID = "spotify"
+        try ctxB.save()
+        log("paso 2 · B cambia a spotify · push \(try await drainAndPush(engB, ctxB, push))")
+        guard await pull(engA, ctxA, pullA, "paso 2 · A") else { return }
+        log("paso 2 · A ve: brandLogoID=\(try spIn(ctxA, spID)?.brandLogoID ?? "nil")")
+        #expect(try spIn(ctxA, spID)?.brandLogoID == "spotify", "A debe ver el cambio hecho en B")
+
+        // ---------- Paso 3: A quita el logo («Sin logo» = "none") → B lo ve ----------
+        guard let aSP = try spIn(ctxA, spID) else { return }
+        aSP.brandLogoID = "none"
+        try ctxA.save()
+        log("paso 3 · A quita el logo (none) · push \(try await drainAndPush(engA, ctxA, push))")
+        guard await pull(engB, ctxB, pullB, "paso 3 · B") else { return }
+        log("paso 3 · B ve: brandLogoID=\(try spIn(ctxB, spID)?.brandLogoID ?? "nil")")
+        #expect(try spIn(ctxB, spID)?.brandLogoID == "none", "B debe ver el logo quitado")
+
+        // ---------- Paso 4: A vuelve a automático (nil) → B lo ve ----------
+        aSP.brandLogoID = nil
+        try ctxA.save()
+        log("paso 4 · A vuelve a automático (nil) · push \(try await drainAndPush(engA, ctxA, push))")
+        guard await pull(engB, ctxB, pullB, "paso 4 · B") else { return }
+        log("paso 4 · B ve: brandLogoID=\(try spIn(ctxB, spID)?.brandLogoID ?? "nil")")
+        #expect(try spIn(ctxB, spID)?.brandLogoID == nil, "B debe volver a automático")
+
+        // ---------- Limpieza: A borra el pago PRUEBA- (tombstone) → B deja de tenerlo ----------
+        ctxA.delete(aSP)
+        try ctxA.save()
+        log("limpieza · A borra \(name) · push \(try await drainAndPush(engA, ctxA, push))")
+        guard await pull(engB, ctxB, pullB, "limpieza · B") else { return }
+        let gone = try spIn(ctxB, spID) == nil
+        log("limpieza · B ya no tiene el pago: \(gone)")
+        #expect(gone, "el borrado del pago PRUEBA- debe llegar a B")
+        let leftovers = try ctxB.fetch(FetchDescriptor<ScheduledPayment>()).filter { $0.name.hasPrefix("PRUEBA-logo-") }.count
+        log("limpieza · pagos PRUEBA-logo- vivos en B: \(leftovers)")
+        #expect(leftovers == 0)
+    }
+}
