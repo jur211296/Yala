@@ -44,4 +44,6 @@ build verde del intento 2 y solo piden una máquina para la tanda 2.
 
 **Si vuelve a pasar:** antes de leer el log de una tanda «cortada», mira la anotación del job
 (`gh api repos/jur211296/Yala/check-runs/<job>/annotations`). Si dice «was not acquired», es la cola de máquinas,
-no el código, y un reintento de los jobs fallidos (`gh run rerun <run> --failed`) basta.
+no el código, y un reintento de los jobs fallidos (`gh run rerun <run> --failed`) basta. El relanzado automático de
+esos jobs ya está en curso en otro PR (#1366, «CI de 2.3.1: relanzar los jobs que GitHub no asigna»); este ticket no
+lo duplica.
