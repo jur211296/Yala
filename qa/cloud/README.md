@@ -2332,6 +2332,18 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## g41_01 — `scheduled_payments.brand_logo_id`: el logo del catálogo elegido a mano en un pago planificado (2026-12-06)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker v14 va SOLO después. Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada
+g41_01.
+
+Fichero: `qa/cloud/g41_01_scheduled_payment_brand_logo.sql`; marcha atrás `qa/cloud/g41_01_rollback.sql` (aborta si algún
+pago tiene un logo elegido). Se aplica y se mide con `bash qa/cloud/g41_01-remote.sh <staging|production> <state|apply|rollback>`.
+`text` nullable, sin CHECK: el id del comercio del catálogo, `none` («Sin logo» o foto propia) o NULL (automático). Grants
+de tabla heredados para `authenticated`; `yala_mcp_reader` la lee porque su grant en `scheduled_payments` es de tabla
+(como `custom_logo_ref`). Manifest personal v14 (`since: 14`). `apply_delta` no cambia.
+
 ## g40_01 — `inbox_drafts.chosen_group_id`: el grupo elegido de un borrador de la Bandeja (2026-12-05)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo aplica Jürgen antes de publicar 2.3.1, staging
