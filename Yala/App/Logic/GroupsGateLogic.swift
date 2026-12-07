@@ -172,3 +172,28 @@ extension GroupsGateLogic.Entry {
         }
     }
 }
+
+// MARK: - El techo de la vuelta al neutro (fallas visibles 2.3.1 · H1)
+
+/// **La pantalla de progreso de la puerta de Grupos nunca gira sin salida.** «Crear mi primer grupo» lanza un cierre de
+/// sesión (`CloudSessionSignOut.signOut(neutralReturnFromGroupsGate: true)`), y mientras su fase siga en `.working` la puerta
+/// pinta el progreso sin ningún botón. Medido en el barrido de 2.3.1 (5-dic, iPhone 14): más de 7 min girando, 1 de 3.
+/// Pasado este techo el coordinador abandona el cierre y la puerta enseña su aviso de `.transient`, con «Volver».
+nonisolated enum GroupsGateNeutralReturnCeiling {
+    /// Por encima de la suma de los techos legítimos del cierre (quiescencia del import 60 s, subida de grupos 45 s, copia a
+    /// iCloud 45 s), para no cortar una corrida sana; muy por debajo de los 7 min medidos.
+    static let ceiling: Duration = .seconds(180)
+
+    /// Solo se abandona lo que sigue TRABAJANDO y aún no soltó la sesión: un aviso que ya salió (`.blocked`) tiene su salida;
+    /// con la sesión suelta, abandonar dejaría a la persona sin sesión y sin borrado, y lo que queda tiene su techo (la
+    /// espera de la copia) y sus avisos; con el borrado armado (`.awaitingRelaunch`) la salida es la pantalla de reabrir.
+    static func abandons(phaseIsWorking: Bool, credentialsReleased: Bool) -> Bool {
+        phaseIsWorking && !credentialsReleased
+    }
+
+    /// ¿La corrida de la tarea actual es una que el techo abandonó? Fuera de una vuelta al neutro (`run == nil`), nunca.
+    static func runIsAbandoned(_ run: Int?, abandoned: Set<Int>) -> Bool {
+        guard let run else { return false }
+        return abandoned.contains(run)
+    }
+}
