@@ -22,6 +22,9 @@ enum AsistentePagoPlanificadoLogica {
         case tipo
         /// ¿Cómo lo llamamos?
         case nombre
+        /// ¿De qué cuenta sale? (encargo del 7-dic-2026): justo antes del monto, porque el monto va en su moneda. Llega
+        /// con la cuenta que propone el formulario; una tarjeta con líneas elige aquí la moneda. Solo con alguna cuenta.
+        case cuenta
         /// ¿Cuánto pagas cada vez? y «Cambia cada vez».
         case monto
         /// ¿Es un gasto compartido? (No, solo mío / un grupo). Solo con algún grupo activo (encargo del 21-nov).
@@ -34,7 +37,7 @@ enum AsistentePagoPlanificadoLogica {
         case dia
         /// ¿Te avisamos antes de que toque pagar?
         case aviso
-        /// ¿Algo más? (cuenta, descripción, etiquetas, fecha de fin, activo), con todo ya puesto: «Siguiente» siempre.
+        /// ¿Algo más? (descripción, etiquetas, fecha de fin, activo), con todo ya puesto: «Siguiente» siempre.
         case algoMas
         /// ¿Lo creamos así? (el resumen, que crea).
         case resumen
@@ -42,10 +45,11 @@ enum AsistentePagoPlanificadoLogica {
 
     /// Las preguntas, en orden. «¿Es un gasto compartido?» solo aparece con algún grupo activo y «¿Cómo lo dividen?»
     /// solo con un grupo elegido; «¿Qué día?» cambia de forma con la frecuencia. Lo compartido va tras el monto porque
-    /// el monto es el total que se divide.
-    static func pasos(tieneGrupos: Bool, conGrupo: Bool) -> [Paso] {
+    /// el monto es el total que se divide. «¿De qué cuenta sale?», solo si hay alguna cuenta que elegir.
+    static func pasos(tieneGrupos: Bool, conGrupo: Bool, tieneCuentas: Bool = true) -> [Paso] {
         Paso.allCases.filter { paso in
             switch paso {
+            case .cuenta: return tieneCuentas
             case .compartido: return tieneGrupos
             case .reparto: return tieneGrupos && conGrupo
             default: return true
@@ -60,6 +64,8 @@ enum AsistentePagoPlanificadoLogica {
     struct Respuestas: Equatable {
         var tieneTipo = false
         var nombre = ""
+        /// Hay una cuenta elegida (llega la propuesta).
+        var tieneCuenta = true
         var monto: Double?
         var frecuencia: Frecuencia = .monthly
         var diaDelMes = 1
@@ -78,6 +84,8 @@ enum AsistentePagoPlanificadoLogica {
             return r.tieneTipo
         case .nombre:
             return !nombreLimpio(r.nombre).isEmpty
+        case .cuenta:
+            return r.tieneCuenta
         case .monto:
             return montoValido(r.monto)
         case .frecuencia, .aviso, .compartido:
@@ -176,6 +184,31 @@ enum AsistentePagoPlanificadoLogica {
             group: compartido,
             extras: extras
         )
+    }
+
+    // MARK: - La cuenta y su moneda
+
+    /// La moneda en que se escribe el monto: la del reparto si es compartido (el monto es el total que se divide), si
+    /// no la de la cuenta elegida, y sin cuenta la de siempre. Es la misma con que se guarda el pago
+    /// (`AsistentePagoPlanificadoCreador`).
+    static func monedaDelMonto(cuenta: String?, reparto: String?, porDefecto: String) -> String {
+        reparto ?? cuenta ?? porDefecto
+    }
+
+    /// La moneda con que llega marcado «¿Cómo lo dividen?»: la de la cuenta elegida, para que no se contradigan; sin
+    /// cuenta, la del grupo.
+    static func monedaDelReparto(cuenta: String?, grupo: String) -> String {
+        cuenta ?? grupo
+    }
+
+    /// La cuenta que va con una moneda (al cambiar la del reparto): la elegida si ya es de esa moneda; si no, la
+    /// propuesta de esa moneda; si tampoco, la primera de esa moneda; y si no hay ninguna, `nil` (como el formulario).
+    static func cuenta<C: Equatable>(
+        para codigo: String, elegida: C?, propuesta: C?, cuentas: [C], moneda: (C) -> String
+    ) -> C? {
+        if let elegida, moneda(elegida) == codigo { return elegida }
+        if let propuesta, moneda(propuesta) == codigo { return propuesta }
+        return cuentas.first { moneda($0) == codigo }
     }
 
     // MARK: - Lo compartido

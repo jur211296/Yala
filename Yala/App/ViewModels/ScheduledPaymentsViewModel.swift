@@ -335,6 +335,10 @@ final class ScheduledPaymentsViewModel {
         }
         do {
             try persistAndRefresh(context: context)
+            // Reanudado y con la próxima fecha hoy: su borrador entra en la Bandeja ahora, no en el próximo arranque.
+            if !paused, ScheduledPaymentEditorViewModel.llevarALaBandejaSiVence(payment, context: context) > 0 {
+                SessionState.shared.incrementDataVersion()
+            }
             // Pausar o reanudar, una vez guardado (card C4; mapa de `DS.Haptic`).
             DS.Haptic.success()
         } catch {

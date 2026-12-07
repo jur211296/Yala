@@ -549,6 +549,7 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         next(app)
         replace(app.textFields["asistente_pago_nombre"], "Alquiler")
         next(app)
+        next(app)                                                   // «¿De qué cuenta sale?», la propuesta
         type(app.textFields["asistente_pago_monto"], "1200")
         next(app)
         pause(1.2)                                                  // «¿Cada cuánto toca pagar?»
@@ -564,6 +565,7 @@ final class TutorialVideoRecordingUITests: XCTestCase {
         tap(app.buttons["asistente_pago_tipo_rent"], "Alquiler")
         next(app, after: 0.3)
         next(app, after: 0.3)                                       // el nombre que propone
+        next(app, after: 0.3)                                       // la cuenta que propone
         type(app.textFields["asistente_pago_monto"], "1200")
         next(app, after: 0.5)
         question(app, "¿Cada cuánto toca pagar?")

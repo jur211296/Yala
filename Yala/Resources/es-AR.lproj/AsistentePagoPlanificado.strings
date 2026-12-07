@@ -12,6 +12,8 @@
 "asistentePago.createShort" = "Crear";
 "asistentePago.name.question" = "¿Cómo lo llamamos?";
 "asistentePago.name.detail" = "Así lo vas a ver en tu lista y en el aviso.";
+"asistentePago.account.question" = "¿De qué cuenta sale?";
+"asistentePago.account.detail" = "El monto va en la moneda de esta cuenta.";
 "asistentePago.amount.question" = "¿Cuánto pagás cada vez?";
 "asistentePago.amount.detail" = "Si cambia cada vez, poné lo de siempre y marcá «Cambia cada vez».";
 "asistentePago.frequency.question" = "¿Cada cuánto toca pagar?";
@@ -50,7 +52,6 @@
 "asistentePago.split.change" = "Cambiar la división";
 "asistentePago.extra.question" = "¿Algo más?";
 "asistentePago.extra.detail" = "Ya está todo listo. Cambiá lo que quieras o seguí.";
-"asistentePago.extra.account" = "Cuenta";
 "asistentePago.extra.note" = "Descripción (opcional)";
 "asistentePago.extra.tags" = "Etiquetas";
 "asistentePago.extra.ends" = "Tiene fecha de fin";

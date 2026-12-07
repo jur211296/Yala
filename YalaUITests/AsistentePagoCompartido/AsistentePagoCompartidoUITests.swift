@@ -61,6 +61,8 @@ final class AsistentePagoCompartidoUITests: XCTestCase {
         let actual = nombre.value as? String ?? ""
         nombre.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: actual.count) + "Luz compartida")
         siguiente(app)
+        pregunta(app, es: "¿De qué cuenta sale?")
+        siguiente(app)
         let monto = app.textFields["asistente_pago_monto"]
         XCTAssertTrue(monto.waitForExistence(timeout: 5))
         monto.tap()
