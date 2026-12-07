@@ -229,6 +229,17 @@ jobs:
       # mal; su banco lo simula con un `gh` falso que miente a proposito.
       - name: Vigilante de la nocturna (ci-vigilante-nocturna.sh)
         run: bash qa/scripts/ci-vigilante-nocturna-test.sh
+      # El relanzador de jobs que GitHub no llegó a asignar (`relanzar-no-adquiridos.yml`, 2026-12-07). Solo
+      # se ejerce el día que GitHub falla; su banco lo simula con un `gh` falso y los datos medidos del 3-dic.
+      - name: Relanzar jobs no adquiridos (relanzar-no-adquiridos.py)
+        run: bash qa/scripts/relanzar-no-adquiridos-test.sh
+      # El índice de tickets se genera y está ignorado desde el 2026-12-04: aquí no hay índice que verificar.
+      # Lo que sí puede romperse al mover un ticket es dejarlo en dos carpetas (pasó el 4-dic, 16 commits
+      # seguidos de 2.3.1). `--comprobar` lo pone en rojo; el banco cubre también el generador.
+      - name: Índice de tickets, su banco (indice_tickets_test.sh)
+        run: bash scripts/indice_tickets_test.sh
+      - name: Un ticket en una sola carpeta (indice_tickets.py --comprobar)
+        run: python3 scripts/indice_tickets.py --comprobar
       # El reparto de la suite de UI en tandas (job `ui`). Si se rompe, no da error: deja una suite
       # sin correr ninguna noche, que es justo el fallo que el reparto vino a quitar. Su banco
       # comprueba sobre el árbol real que entre las tandas corren todas, una vez cada una.

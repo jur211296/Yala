@@ -1,0 +1,48 @@
+name: Relanzar jobs no adquiridos
+
+# ---------------------------------------------------------------------------------
+# POR QUE EXISTE  (2026-12-07)
+#
+# Del 19-nov al 2-dic, 11 jobs `xcode-27` de QA murieron sin pasos con la anotacion «The job was not acquired
+# by Runner of type hosted even after multiple attempts». El check `tests` sale rojo, el auto-merge se para y
+# nadie lo relanza: hasta hoy se hacia a mano con `gh run rerun --failed`, y salia verde.
+#
+# Cuando un run de QA acaba en `failure`, este workflow mira si el rojo es ese caso y, si lo es, lo relanza
+# UNA vez. Que relanza y que no lo decide `qa/scripts/relanzar-no-adquiridos.py` (cabecera), con su banco en
+# el job `coverage-index` de `qa.yml`: solo PR y push, solo el intento 1, solo el commit vigente, y nunca un
+# rojo de verdad.
+#
+# `workflow_run` solo dispara con el fichero de la RAMA POR DEFECTO (hoy `2.3.1`): un cambio aqui no se
+# estrena en su propio PR, sino cuando entra en la rama por defecto.
+# ---------------------------------------------------------------------------------
+
+on:
+  workflow_run:
+    workflows: ['QA']
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: relanzar-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  relanzar:
+    name: ¿Algun job se quedo sin runner?
+    if: ${{ github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 2 }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: qa/scripts/relanzar-no-adquiridos.py
+          sparse-checkout-cone-mode: false
+      - name: Relanzar si GitHub no asigno runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 qa/scripts/relanzar-no-adquiridos.py --repo "${{ github.repository }}" --run "${{ github.event.workflow_run.id }}"

@@ -1,0 +1,25 @@
+{
+ "rama": "origin/2.3.1",
+ "dias": 14,
+ "prs": 216,
+ "prs_con_notas": 91,
+ "notas": 107,
+ "pares_simultaneos": 48,
+ "pares_que_chocan": 2,
+ "choques": [
+  {
+   "a": "1235",
+   "b": "1240",
+   "ficheros": [
+    ".claude/agent-memory/frank/indice_medir_y_entregar.md"
+   ]
+  },
+  {
+   "a": "1235",
+   "b": "1236",
+   "ficheros": [
+    ".claude/agent-memory/frank/indice_medir_y_entregar.md"
+   ]
+  }
+ ]
+}
