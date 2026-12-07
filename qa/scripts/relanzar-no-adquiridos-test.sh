@@ -150,7 +150,7 @@ for n in $(python3 -c "import importlib.util as u,sys; s=u.spec_from_file_locati
   else
     c="$(grep -cF "name: $nombre" "$RAIZ/.github/workflows/qa.yml")"
   fi
-  caso "VEREDICTOS «$nombre» existe en qa.yml" "$c" 1
+  caso "VEREDICTOS «${nombre}» existe en qa.yml" "$c" 1
 done
 
 # El workflow que lo llama: dispara al acabar QA y pide permiso para relanzar.
