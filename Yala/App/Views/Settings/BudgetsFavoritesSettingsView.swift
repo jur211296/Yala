@@ -21,6 +21,10 @@ struct BudgetsFavoritesSettingsView: View {
     @State private var viewModel = BudgetsFavoritesSettingsViewModel()
     /// Lo gastado de cada favorito en su período actual, para que la vista previa enseñe cifras reales (UX 2.2 · L9-11).
     @State private var spendingViewModel = BudgetsViewModel()
+    /// Lo respondido en el asistente de «Nuevo presupuesto» (lote de ajustes 2.3.1, 7-dic-2026): crear abre el mismo
+    /// asistente que Planificación; editar sigue en el formulario. Vive aquí, en quien presenta la hoja, y se tira al
+    /// cerrarla: el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
+    @State private var newBudgetWizard = AsistentePresupuestoEstado()
 
     var body: some View {
         ScrollView {
@@ -86,12 +90,16 @@ struct BudgetsFavoritesSettingsView: View {
                         YalaToolbarButton(systemName: "plus", label: L10n.Action.add) {
                             viewModel.requestCreate()
                         }
+                        .accessibilityIdentifier("budgets_favorites_add")
                     }
                 }
             }
         }
-        .sheet(isPresented: $viewModel.showEditor, onDismiss: { viewModel.closeEditor() }) {
-            BudgetEditorView(budget: viewModel.budgetToEdit)
+        .sheet(isPresented: $viewModel.showEditor, onDismiss: {
+            viewModel.closeEditor()
+            newBudgetWizard.empezar(periodo: .monthly)
+        }) {
+            budgetSheetContent
         }
         // Si compra Pro ahí, al cerrarse se abre el presupuesto nuevo (UX 2.2 · L17-9).
         .proUpgradeSheet(isPresented: $viewModel.showUpgradeSheet, feature: .budgets, context: .limitReached) {
@@ -130,6 +138,16 @@ struct BudgetsFavoritesSettingsView: View {
         .onAppear {
             viewModel.setContext(modelContext, sessionState: sessionState)
             spendingViewModel.setContext(modelContext)
+        }
+    }
+
+    /// Editar abre el formulario; crear, el asistente de Planificación (que lleva dentro «Usar formulario»).
+    @ViewBuilder
+    private var budgetSheetContent: some View {
+        if let budget = viewModel.budgetToEdit {
+            BudgetEditorView(budget: budget)
+        } else {
+            NuevoPresupuestoHoja(estado: newBudgetWizard) { viewModel.showEditor = false }
         }
     }
 
@@ -302,6 +320,7 @@ struct BudgetsFavoritesSettingsView: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .accessibilityIdentifier("budgets_favorites_row_\(budget.name)")
 
             // Favorite star — separate Button, not inside the row Button
             Button {
