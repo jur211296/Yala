@@ -1,6 +1,6 @@
 ---
 id: 2026-12-07-uitest-guia-viven-en-mas-no-encoge-la-barra
-status: backlog
+status: done
 priority: low
 area: "tests, primeros-pasos, guias"
 created: 2026-12-07
@@ -35,3 +35,11 @@ barra encogida.
 
 La prueba encoge la barra de forma fiable (arrastrar hasta que «Más» desaparezca, con techo de intentos, sin perder el
 mazo de vista; o una semilla con más contenido) y pasa en el CI.
+
+## Arreglo (lote «cierre de sesión y pruebas» de 2.3.1, 7-dic-2026)
+
+Primero se probó arrastrar más (seis arrastres crecientes, hasta el 70 % del alto): 0 de 2, el Panel del paso 3 no tiene
+recorrido a tamaño normal. La prueba se lanza ahora con texto XXXL (el mayor que no es de accesibilidad), con lo que el
+contenido pasa del alto de la pantalla, y arrastra hasta que «Más» desaparezca con techo de intentos. Pasa 2 de 2 en la
+Max y sale de `qa/cuarentena.json`. Lo que prueba (el aviso despliega la barra y tocar «Más» sigue la guía) no depende del
+tamaño del texto.

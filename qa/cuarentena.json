@@ -80,48 +80,6 @@
       "ticket": "groups-sync-client-loop-that-dies-late-test-rescued-in-ci",
       "entrada": "2026-12-03",
       "motivo": "3 rescates el 23, 27 y 30-nov; los del 27 y 30 son este caso. Solo el caso, no la suite: tiene 112. Sale el 2026-12-17, o antes si su arreglo mergea y una semana de CI no la rescata."
-    },
-    {
-      "prueba": "YalaUITests/UXAudit22Lote04UITests/test_privateSignOut_waitShowsTheUploadCard_andTheNoticeOffersExportFirst()",
-      "dueno": "frank",
-      "ticket": "2026-12-07-cerrar-sesion-congela-yala-al-contar-los-cambios-sin-subir",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI el 5 y el 7-dic («Timed out while evaluating UI query»). Es el producto: muestreado en la Max, el hilo principal pasa segundos enteros en CloudSessionSignOut.personalHistoryPendingCount durante la espera del cierre; en el runner, más de 30 s. En local pasa (110 s). Sale cuando el recuento deje de bloquear el hilo principal y la prueba pase en el CI."
-    },
-    {
-      "prueba": "YalaUITests/SignOutProgressScreenUITests/test_signOut_showsItsOwnScreen_andGivesAjustesBackWhenItStops()",
-      "dueno": "frank",
-      "ticket": "2026-12-07-cerrar-sesion-congela-yala-al-contar-los-cambios-sin-subir",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI del 5-dic («Timed out while evaluating UI query»), misma espera y misma causa que UXAudit22Lote04 privateSignOut. En local pasa (91 s). Sale cuando el recuento deje de bloquear el hilo principal y la prueba pase en el CI."
-    },
-    {
-      "prueba": "YalaUITests/SessionExitsPerCellUITests/test_privateCell_C_signOutAfterAFailedMigrationWithNothingPending_isNoLongerStoppedByIt()",
-      "dueno": "frank",
-      "ticket": "2026-12-07-cerrar-sesion-congela-yala-al-contar-los-cambios-sin-subir",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI del 5-dic («process main thread busy for 30.0s»): la espera del cierre privado cuenta los cambios sin subir en el hilo principal. Sale cuando el recuento deje de bloquear el hilo principal y la prueba pase en el CI."
-    },
-    {
-      "prueba": "YalaUITests/SessionExitsPerCellUITests/test_privateCell_C_signOutWithASurvivingSession_stopsAndSaysSo()",
-      "dueno": "frank",
-      "ticket": "2026-12-07-cerrar-sesion-congela-yala-al-contar-los-cambios-sin-subir",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI del 5-dic («Timed out while evaluating UI query»), misma causa que su hermana de la celda C. Sale cuando el recuento deje de bloquear el hilo principal y la prueba pase en el CI."
-    },
-    {
-      "prueba": "YalaUITests/AdaptiveNavigationUITests/test_panelHeader_putsYourFinancesBesideTheBalance_inWideWindow()",
-      "dueno": "frank",
-      "ticket": "2026-12-05-uitest-panel-header-tus-finanzas-rojo-en-2-3-1",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI el 5 y el 7-dic. Es la prueba: compara «Tus finanzas» con fab_new_transaction, que desde el «+» único del 2-dic es el botón flotante de abajo, no una fila de la cabecera. Sale cuando compare con el saldo (panel_hero_figure) y pase en el CI."
-    },
-    {
-      "prueba": "YalaUITests/GuiasSenalanBienUITests/test_avisoVivenEnMas_despliegaLaBarra_yTocarMasSigue()",
-      "dueno": "frank",
-      "ticket": "2026-12-07-uitest-guia-viven-en-mas-no-encoge-la-barra",
-      "entrada": "2026-12-07",
-      "motivo": "Rojo 3/3 en el CI del 5-dic y en local el 7-dic: con el Panel progresivo el contenido casi cabe y tres arrastres cortos no encogen la barra de pestañas. Es la prueba. Sale cuando encoja la barra de forma fiable y pase en el CI."
     }
   ]
 }

@@ -52,23 +52,52 @@ enum PushTokenSignOutSeam {
               hasSession(),
               let token = storedToken(), !token.isEmpty else { return }
 
-        await withTaskGroup(of: Void.self) { group in
-            group.addTask { @MainActor in
-                do {
-                    try await client.unregister(deviceToken: token)
-                } catch {
-                    // Best-effort: offline / cancelado por el timeout / rechazo → log y seguir.
-                    #if DEBUG
-                    print("PushTokenSignOutSeam: unregister falló (best-effort, se abandona): \(error)")
-                    #endif
-                }
+        // 2.3.1 (card «Esperas sin techo del cierre de sesión»): la espera va con una continuación que se reanuda con lo
+        // primero que llegue, molde de `AppAttestClient.awaitRefresh`. Con un `withTaskGroup` el grupo esperaba a TODAS sus
+        // tareas al cerrar, y una petición que no atiende la cancelación (el token de sesión o el de App Attest esperando)
+        // dejaba «Cerrar sesión» de Ajustes colgado aquí, sin plazo.
+        let unregister = Task { @MainActor in
+            do {
+                try await client.unregister(deviceToken: token)
+            } catch {
+                // Best-effort: offline / cancelado por el timeout / rechazo → log y seguir.
+                #if DEBUG
+                print("PushTokenSignOutSeam: unregister falló (best-effort, se abandona): \(error)")
+                #endif
             }
-            group.addTask {
-                try? await Task.sleep(for: unregisterTimeout)
-            }
-            // El primero en terminar (el unregister o el timeout) libera; cancelamos el otro.
-            await group.next()
-            group.cancelAll()
         }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            let once = PushTokenUnregisterWaitResume(continuation)
+            let timer = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: unregisterTimeout)
+                } catch {
+                    return
+                }
+                once.resume()
+            }
+            Task { @MainActor in
+                await unregister.value
+                timer.cancel()
+                once.resume()
+            }
+        }
+        // Vencido el plazo, la petición recibe la cancelación; si no la atiende, termina sola sin retener a nadie.
+        unregister.cancel()
+    }
+}
+
+/// Reanuda la espera del desregistro UNA sola vez: lo llaman el plazo y la petición, y el segundo no hace nada.
+private final class PushTokenUnregisterWaitResume {
+    private var continuation: CheckedContinuation<Void, Never>?
+
+    init(_ continuation: CheckedContinuation<Void, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume() {
+        guard let continuation else { return }
+        self.continuation = nil
+        continuation.resume()
     }
 }
