@@ -4,8 +4,9 @@ status: backlog
 priority: medium
 area: "panel, tests, adaptive"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-07
 owner: frank
+card: tablero-la-prueba-de-la-cabecera-del-panel-busca-ks7n
 source: "gate del encargo «Tirones 2.3.1 · 1 — cascada de recálculos» (5-dic-2026)"
 ---
 
@@ -26,3 +27,14 @@ posición al leer) o el aviso del Panel de los lotes del 4-5 dic.
 
 El caso pasa en el simulador sobre `2.3.1`, o el test se corrige si lo que cambió es el diseño y no un bug, con la
 causa escrita aquí.
+
+## Causa (medida el 7-dic-2026)
+
+Es la prueba, no el Panel. `fab_new_transaction` ya no es una fila de acciones de la cabecera: desde «un solo «+» en Panel,
+Registros y Estadísticas» (lote L01, 2-dic-2026) es el «+» flotante de `FABStackView`, abajo a la derecha. Su `maxY`
+(784) es el del «+» flotante, y «Tus finanzas» (233) queda por encima. La comparación que quería la prueba (cabecera:
+saldo y acciones; «Tus finanzas» debajo en iPhone y al lado en ancho) se hace hoy contra el saldo (`panel_hero_figure`
+de `PanelHeroSection`, columna `.leading` de `HeaderBandLayout`).
+
+Sigue roja en la corrida del 7-dic (run 47738920222, tanda 5, 3 de 3). `AdaptiveNavigationUITests.swift` queda fuera del
+alcance del lote de rojos de 2.3.1: el caso va a `qa/cuarentena.json` con este ticket hasta el arreglo.

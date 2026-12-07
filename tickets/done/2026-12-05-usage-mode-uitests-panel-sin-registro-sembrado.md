@@ -1,10 +1,10 @@
 ---
 id: 2026-12-05-usage-mode-uitests-panel-sin-registro-sembrado
-status: backlog
+status: done
 priority: high
 area: "tests, panel"
 created: 2026-12-05
-updated: 2026-12-05
+updated: 2026-12-07
 card: tablero-usagemodeuitests-el-panel-no-ensena-el-r-lilp
 source: "gate de Tirones 2.3.1 · 2 (ciclo de la nube), contraprueba sobre origin/2.3.1"
 ---
@@ -33,3 +33,10 @@ commit anterior a #1334.
 
 El CI del PR no corre interfaz, así que este rojo solo lo ve el gate de quien toque algo que dispare esta clase, y la
 nocturna. Si la sospecha es buena, también lo vería una persona: el Panel sin el registro que acaba de entrar.
+
+## Cerrado (7-dic-2026, lote «Pruebas de interfaz en rojo en 2.3.1»)
+
+**Los tres casos pasan hoy en 2.3.1**, a la primera y sin repetir: corrida de UI del CI sobre `c2f11d70c` (run
+47738920222, tanda 3, 6-dic). No se bisecó contra el PR de páginas ocultas: ya no hay rojo que bisecar. Entre el rojo
+(`17e5f0c`) y hoy entraron varios cambios del Panel (las páginas ocultas que faltaban, «widgets y Spotlight esperan al
+Panel», tirones 7 y 8); el que lo arregló no está aislado. `PanelViewModel` no se tocó en este lote.

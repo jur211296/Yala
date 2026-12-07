@@ -1,10 +1,10 @@
 ---
 id: 2026-12-05-uitest-calendario-pagos-capsula-vencidos-rojo
-status: backlog
+status: done
 priority: medium
 area: "scheduled-payments, tests, dates"
 created: 2026-12-05
-updated: 2026-12-06
+updated: 2026-12-07
 owner: frank
 source: "gate del encargo «Tirones 2.3.1 · 1 — cascada de recálculos» (5-dic-2026)"
 ---
@@ -29,3 +29,14 @@ misma línea 47. Así que no es solo la madrugada del día 5: desde el día 5 no
 
 El caso pasa a cualquier hora del día 5 en adelante, o su condición se ajusta a la regla real de «vencido», con la causa
 escrita aquí.
+
+## Cerrado (7-dic-2026, lote «Pruebas de interfaz en rojo en 2.3.1»)
+
+**Era la prueba.** La semilla `minimal` de registros cubre los últimos 7 días y crea un registro que paga cada pago
+planificado cuyo día cae dentro (`DevSeedTransactions`, enlazado por `scheduledPaymentID`). Del día 5 al ~10 el alquiler
+(día 5) y el gimnasio (día 3) salen pagados y no queda nada vencido: medido el 7-dic, «Pagaste S/ 2,350.00 de S/ 2,793.00»
+y ninguna celda «Vencido». La prueba deducía «desde el día 5 hay vencidos» del día del mes.
+
+Ahora compara la cápsula con las celdas del mismo calendario (su valor de accesibilidad dice «Vencido»): sale si alguna lo
+dice y no sale si ninguna. Verde en la Max (iPhone 17 Pro, iOS 27.2) el 7-dic. Límite conocido: los días en que no hay
+vencidos, el caso solo prueba la ausencia; un gancho que siembre un vencido sin pagar lo haría discriminante todo el mes.
