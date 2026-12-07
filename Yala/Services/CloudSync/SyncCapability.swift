@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 13
+    static let clientManifestVersion = 14
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -97,6 +97,10 @@ nonisolated enum SyncCapability {
     /// se dejó para después, decisión A de Jürgen del 4-dic-2026).
     static let inboxChosenGroupSince = 13
 
+    /// Versión del manifest que estrena `scheduled_payments.brand_logo_id` (el logo del catálogo elegido a mano en un pago
+    /// planificado, o «Sin logo»; card del 2026-12-06). Por iCloud ya viajaba en `CD_brandLogoID`.
+    static let brandLogoSince = 14
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -112,6 +116,7 @@ nonisolated enum SyncCapability {
     static let suppressedInboxJoinRecordsKey = "cloudSync.inboxJoinRecordsSuppressed"
     static let suppressedSubcategoriesFromGroupKey = "cloudSync.subcategoriesFromGroupSuppressed"
     static let suppressedInboxChosenGroupsKey = "cloudSync.inboxChosenGroupsSuppressed"
+    static let suppressedBrandLogosKey = "cloudSync.brandLogosSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -395,6 +400,29 @@ nonisolated enum SyncCapability {
         let remaining = suppressedSubcategoriesFromGroup.subtracting(syncIDs)
         if remaining.isEmpty { defaults.removeObject(forKey: suppressedSubcategoriesFromGroupKey) }
         else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedSubcategoriesFromGroupKey) }
+    }
+
+    // MARK: - Logos del catálogo de pagos planificados que no subieron (v14)
+
+    /// Los pagos planificados (por `id`) cuyo logo del catálogo este teléfono cambió mientras hablaba una versión que no
+    /// conoce `brand_logo_id`. Una sola columna: el apunte es por fila (molde de la v7).
+    static var suppressedBrandLogos: Set<UUID> {
+        Set((defaults.stringArray(forKey: suppressedBrandLogosKey) ?? []).compactMap(UUID.init(uuidString:)))
+    }
+
+    /// Lo llama quien filtró `brand_logo_id` por la versión, también al volver a automático. Apuntar de más es inocuo: la
+    /// reemisión sube el valor de ese momento.
+    static func noteSuppressedBrandLogo(_ paymentID: UUID) {
+        var current = suppressedBrandLogos
+        guard current.insert(paymentID).inserted else { return }
+        defaults.set(current.map(\.uuidString).sorted(), forKey: suppressedBrandLogosKey)
+    }
+
+    /// Retira los que ya se encolaron. Solo esos: uno que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedBrandLogos(_ paymentIDs: Set<UUID>) {
+        let remaining = suppressedBrandLogos.subtracting(paymentIDs)
+        if remaining.isEmpty { defaults.removeObject(forKey: suppressedBrandLogosKey) }
+        else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedBrandLogosKey) }
     }
 
     // MARK: - Grupos elegidos en la Bandeja que no subieron (v13)

@@ -291,6 +291,9 @@ enum EntityEmissionMap {
             // Logo propio (2026-11-20): la referencia de la foto en Storage, nunca la foto. Columna posterior al
             // lanzamiento: no viaja hasta que el backend anuncia la versión que la conoce.
             ColumnEmitter("custom_logo_ref", since: SyncCapability.customLogoSince) { m, _ in Emit.text(m.customLogoRef) },
+            // Logo del catálogo elegido a mano (2026-12-06): `nil` = automático por el nombre (NULL, como toda fila de
+            // antes), `"none"` = «Sin logo» o foto propia, o el id del comercio. Columna posterior al lanzamiento.
+            ColumnEmitter("brand_logo_id", since: SyncCapability.brandLogoSince) { m, _ in Emit.text(m.brandLogoID) },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -326,6 +329,7 @@ enum EntityEmissionMap {
             \ScheduledPayment.splitParticipantIDsRaw: ["split_participant_ids_raw"],
             \ScheduledPayment.splitValuesRaw: ["split_values_raw"],
             \ScheduledPayment.customLogoRef: ["custom_logo_ref"],
+            \ScheduledPayment.brandLogoID: ["brand_logo_id"],
         ]
     )
 

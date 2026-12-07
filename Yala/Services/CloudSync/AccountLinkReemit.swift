@@ -29,6 +29,7 @@
 //  Y desde la v11 (2026-11-24), con lo que la Bandeja unió al llegar (`inbox_drafts.join_record_raw`).
 //  Y desde la v12 (2026-12-03), con la categoría que el grupo le puso a tu registro (`tx_items.subcategory_from_group_id`).
 //  Y desde la v13 (2026-12-04), con el grupo elegido de un borrador de la Bandeja (`inbox_drafts.chosen_group_id`).
+//  Y desde la v14 (2026-12-06), con el logo del catálogo de un pago planificado (`scheduled_payments.brand_logo_id`).
 //  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
 //  Y desde la v8 (2026-11-20), con los límites del flujo de caja con pagos y en otra moneda (las cuatro columnas de
 //  `SyncCapability.cashFlowLimitColumns`), por columna como la v5.
@@ -227,6 +228,53 @@ extension CloudSyncEngine {
                         #endif
                         CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
                                                            reason: "customLogoReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // El logo del catálogo de un pago planificado (v14, 2026-12-06), con el molde del logo propio. A diferencia de las
+        // columnas de antes, `brandLogoID` ya lo escribía la 2.3 sin apuntar nada, así que lo apuntado no basta: también
+        // sube el pago con logo cuyo reloj por unidad no tiene `brand_logo_id` (el servidor nunca recibió ese valor). Sin
+        // eso, la re-bajada desde 0 trae NULL y borra el logo elegido. Un valor que bajó de otro teléfono v14 sí tiene
+        // reloj y no se reemite: no pisa por LWW un cambio más nuevo. Un pago sin fila de reloj no se ha subido nunca y
+        // sale entero con el drain. La lectura de los relojes LANZA: «no pude leer» no es «no hay reloj».
+        let notedBrandLogos = level >= SyncCapability.brandLogoSince ? SyncCapability.suppressedBrandLogos : []
+        var brandLogoPayments: [ScheduledPayment] = []
+        if level >= SyncCapability.brandLogoSince {
+            let withLogo = try context.fetch(FetchDescriptor<ScheduledPayment>()).filter {
+                notedBrandLogos.contains($0.id) || $0.brandLogoID != nil
+            }
+            let clocks = try SyncUnitClockStore.findRows(
+                syncIDs: withLogo.filter { !notedBrandLogos.contains($0.id) }.map(\.id), context: context)
+            brandLogoPayments = withLogo.filter { payment in
+                if notedBrandLogos.contains(payment.id) { return true }
+                guard let clock = clocks[payment.id] else { return false }
+                return SyncUnitClockStore.decodeMap(clock.unitHlcsJSON)["brand_logo_id"] == nil
+            }
+        }
+        let pendingBrandLogos = notedBrandLogos
+        if !brandLogoPayments.isEmpty {
+            let payments = brandLogoPayments
+            let emission = EntityEmissionMap.scheduledPayment
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = payments.compactMap { payment in
+                SnapshotRowInput(syncID: payment.id, entityType: SyncEntityType.scheduledPayment) { hlc in
+                    let result = DeltaEmitter.emit(model: payment, emission: emission,
+                                                   changedColumns: ["brand_logo_id"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el pago: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
+                                                           reason: "brandLogoReemit:\(error)")
                         return nil
                     }
                 }
@@ -438,6 +486,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedInboxJoinRecords(pendingJoinRecords)
         SyncCapability.clearSuppressedSubcategoriesFromGroup(pendingFromGroup)
         SyncCapability.clearSuppressedInboxChosenGroups(pendingChosenGroups)
+        SyncCapability.clearSuppressedBrandLogos(pendingBrandLogos)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

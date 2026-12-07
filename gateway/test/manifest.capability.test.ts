@@ -28,6 +28,8 @@
  * de un gasto de grupo (la sigue solo si no la tocaste). `v11` es todo menos esa columna.
  * Desde el 2026-12-05 hay una v13: `inbox_drafts.chosen_group_id`, el grupo elegido de un borrador de la Bandeja dejado
  * para después. `v12` es todo menos esa columna.
+ * Desde el 2026-12-06 hay una v14: `scheduled_payments.brand_logo_id`, el logo del catálogo elegido a mano en un pago
+ * planificado (o «Sin logo»). `v13` es todo menos esa columna.
  */
 import { describe, expect, it } from "vitest";
 import { canonRowC1, merkleColumns } from "../src/sync/canon";
@@ -76,8 +78,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 13, y ninguna columna es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(13);
+  it("el Worker anuncia la versión 14, y ninguna columna es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(14);
     for (const spec of Object.values(manifest.entities)) {
       for (const c of Object.values(spec.columns) as Array<{ since?: number }>) {
         expect(c.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
@@ -85,7 +87,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12) y el grupo elegido en la Bandeja (13)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13) y el logo del catálogo de un pago (14)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -106,6 +108,7 @@ describe("capability-set por versión del manifest", () => {
       "favorite_payments.destination_account_ref@4",
       "inbox_drafts.chosen_group_id@13",
       "inbox_drafts.join_record_raw@11",
+      "scheduled_payments.brand_logo_id@14",
       "scheduled_payments.custom_logo_ref@7",
       "tx_items.split_lines_raw@6",
       "tx_items.subcategory_from_group_id@12",
@@ -121,6 +124,7 @@ describe("capability-set por versión del manifest", () => {
     expect([...(cap.columns!.tx_items ?? [])]).not.toContain("split_lines_raw");
     expect([...(cap.columns!.tx_items ?? [])]).not.toContain("subcategory_from_group_id");
     expect([...(cap.columns!.scheduled_payments ?? [])]).not.toContain("custom_logo_ref");
+    expect([...(cap.columns!.scheduled_payments ?? [])]).not.toContain("brand_logo_id");
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("join_record_raw");
     expect([...(cap.columns!.inbox_drafts ?? [])]).not.toContain("chosen_group_id");
     const later = new Set(["accounts", "cashflow_lines", "favorite_payments", "tx_items", "scheduled_payments", "inbox_drafts"]);
@@ -180,14 +184,16 @@ describe("capability-set por versión del manifest", () => {
     );
   });
 
-  it("v6 = todo menos el logo propio: la receta de líneas sí", () => {
+  it("v6 = todo menos el logo propio (y el del catálogo, v14): la receta de líneas sí", () => {
     const cap = resolveCapabilitySet("v6");
     expect(cap.columns).toBeDefined();
     expect([...(cap.columns!.tx_items ?? [])]).toContain("split_lines_raw");
     const payments = [...(cap.columns!.scheduled_payments ?? [])];
     expect(payments).not.toContain("custom_logo_ref");
+    expect(payments).not.toContain("brand_logo_id");
     expect(payments.sort()).toEqual(
-      Object.keys(manifest.entities.scheduled_payments.columns).filter((c) => c !== "custom_logo_ref").sort(),
+      Object.keys(manifest.entities.scheduled_payments.columns)
+        .filter((c) => c !== "custom_logo_ref" && c !== "brand_logo_id").sort(),
     );
   });
 
@@ -273,8 +279,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v13, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v13", "v99", "full", null]) {
+  it("v14, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v14", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -293,6 +299,28 @@ describe("capability-set por versión del manifest", () => {
     const empty = { sync_id: row.sync_id, name: "Zip Visa", capture_rules_raw: null };
     expect(canonRowC1("accounts", empty, merkleColumns("accounts", resolveCapabilitySet("v9")))).toContain('"capture_rules_raw":null');
     expect(validateUpsertShape("accounts", { capture_rules_raw: null }, { capture_rules_raw: HLC })).toBeNull();
+  });
+
+  // El logo del catálogo elegido a mano en un pago planificado (v14, 2026-12-06).
+  it("v13 no baja ni hashea el logo del catálogo de un pago; v14 sí (como null en automático, también «none»)", () => {
+    const row = { sync_id: "7d4e5f60-4444-4555-8666-b77788889999", name: "Netflix", brand_logo_id: "netflix", custom_logo_ref: null };
+    const stored = { name: HLC, brand_logo_id: HLC };
+    const v13 = projectRowToDelta("scheduled_payments", row, stored, resolveCapabilitySet("v13"));
+    expect(v13.fields).not.toHaveProperty("brand_logo_id");
+    expect(v13.field_hlcs).not.toHaveProperty("brand_logo_id");
+    expect(v13.fields.name).toBe("Netflix");
+    expect([...(resolveCapabilitySet("v13").columns!.scheduled_payments ?? [])]).toContain("custom_logo_ref");
+    expect([...(resolveCapabilitySet("v13").columns!.inbox_drafts ?? [])]).toContain("chosen_group_id");
+    const v14 = projectRowToDelta("scheduled_payments", row, stored, resolveCapabilitySet("v14"));
+    expect(v14.fields.brand_logo_id).toBe("netflix");
+    expect(v14.field_hlcs.brand_logo_id).toBe(HLC);
+    expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v13"))).not.toContain("brand_logo_id");
+    expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v14"))).toContain("brand_logo_id");
+    const auto = { ...row, brand_logo_id: null };
+    expect(canonRowC1("scheduled_payments", auto, merkleColumns("scheduled_payments", resolveCapabilitySet("v14")))).toContain('"brand_logo_id":null');
+    expect(validateUpsertShape("scheduled_payments", { brand_logo_id: null }, { brand_logo_id: HLC })).toBeNull();
+    expect(validateUpsertShape("scheduled_payments", { brand_logo_id: "none" }, { brand_logo_id: HLC })).toBeNull();
+    expect(validateUpsertShape("scheduled_payments", { brand_logo_id: "netflix" }, { brand_logo_id: HLC })).toBeNull();
   });
 
   // El grupo elegido de un borrador de la Bandeja dejado para después (v13, 2026-12-05).

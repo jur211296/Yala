@@ -186,7 +186,7 @@ struct PagoLogoPropioSyncTests {
         let v7 = DeltaEmitter.emit(model: pago, emission: emission, changedColumns: emission.columns,
                                    hlc: hlc(1), capabilityLevel: 7)
         #expect(!emission.columns.contains { $0.contains("logo_data") })
-        #expect(v7.fields.count == emission.columns.count)
+        #expect(v7.fields.count == emission.columns(upTo: 7).count, "todo lo que conoce la v7, ni una columna posterior")
     }
 
     @Test func drain_v6_notesThePayment_v7_sendsOnlyTheReference() throws {

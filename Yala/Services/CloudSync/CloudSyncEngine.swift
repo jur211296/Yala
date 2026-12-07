@@ -3235,6 +3235,11 @@ final class CloudSyncEngine {
                let payment = model as? ScheduledPayment {
                 SyncCapability.noteSuppressedCustomLogo(payment.id)
             }
+            // Y con el logo del catálogo de un pago planificado (v14), también cuando vuelve a automático.
+            if level < SyncCapability.brandLogoSince, changedColumns.contains("brand_logo_id"),
+               let payment = model as? ScheduledPayment {
+                SyncCapability.noteSuppressedBrandLogo(payment.id)
+            }
             changedColumns.formIntersection(emission.columns(upTo: level))
             guard !changedColumns.isEmpty else { return }
             try appendUpsert(model: model, emission: emission, syncID: syncID, entityType: entityType,

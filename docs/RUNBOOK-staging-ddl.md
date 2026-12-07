@@ -606,6 +606,33 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `g41_01_scheduled_payment_brand_logo.sql` — el logo del catálogo elegido a mano en un pago planificado (PENDIENTE, 2026-12-06)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Lo despliega Dan. No es bloqueante: la app declara la versión más baja entre la suya y la del Worker, así que sin este
+despliegue todo sigue como hoy (el logo elegido viaja por iCloud, no por la nube).
+
+Qué es: `scheduled_payments.brand_logo_id text` nullable, con el id del comercio del catálogo elegido a mano, `none`
+(«Sin logo» o foto propia) o NULL (automático). Grants de tabla heredados para `authenticated`; `yala_mcp_reader` la lee
+por su grant de tabla, como `custom_logo_ref`. Manifest personal **v14**. Medido el 2026-12-06: los dos gateways anuncian
+`manifestVersion: 13` en `/config`, así que la v13 ya está fuera y esta es la única pieza pendiente.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/g41_01-remote.sh staging state`. Con `brand_logo_id text YES` ya está: salta al paso 3.
+2. **Aplicar.** `bash qa/cloud/g41_01-remote.sh staging apply`. Responde `[]` y luego el estado
+   (`[{"column_name":"brand_logo_id","data_type":"text","is_nullable":"YES"}]`). Aborta entera si la columna existe con
+   otro tipo o si `authenticated` no hereda los grants. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde la rama `2.3.1` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras aplicar el paso 2 en producción, `npm run deploy:production`.
+   El `predeploy` corre `check-manifest-not-older`.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y
+   `curl -s -A yala https://yala-gateway-production.misty-surf-6866.workers.dev/config` traen `"manifestVersion":14`.
+5. **La app** puede ir antes o después: con un Worker v13 apunta los cambios y los sube al llegar la v14.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columna:
+`bash qa/cloud/g41_01-remote.sh <entorno> rollback`, que aborta si algún pago ya tiene un logo elegido.
+
 ## `g40_01_inbox_draft_chosen_group.sql` — el grupo elegido de un borrador de la Bandeja (PENDIENTE, 2026-12-05)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.

@@ -539,6 +539,9 @@ enum EntityApplyMap {
                 m.customLogoRef = ref
                 m.customLogoData = nil
             },
+            // Logo del catálogo elegido a mano (`since: 14`): solo llega si este teléfono pidió `v14`. Con la key presente
+            // manda el servidor, también con NULL (volvió a automático). La foto propia no se toca: si la hay, se pinta.
+            "brand_logo_id": Apply.textOpt(\.brandLogoID),
         ]
     )
 

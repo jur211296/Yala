@@ -126,6 +126,11 @@ enum DeltaEmitter {
            let payment = model as? ScheduledPayment, payment.customLogoRef != nil {
             SyncCapability.noteSuppressedCustomLogo(payment.id)
         }
+        // Y con el logo del catálogo de un pago planificado (v14, 2026-12-06).
+        if capabilityLevel < SyncCapability.brandLogoSince, changedColumns.contains("brand_logo_id"),
+           let payment = model as? ScheduledPayment, payment.brandLogoID != nil {
+            SyncCapability.noteSuppressedBrandLogo(payment.id)
+        }
         // 1) Índices de grupo desde los emisores: group_key → [columnas], y columna → group_key.
         var columnsByGroup: [String: [String]] = [:]
         var groupByColumn: [String: String] = [:]

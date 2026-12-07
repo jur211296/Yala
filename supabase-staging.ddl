@@ -349,6 +349,7 @@ CREATE TABLE scheduled_payments (
   split_participant_ids_raw TEXT,
   split_values_raw TEXT,
   custom_logo_ref TEXT,
+  brand_logo_id TEXT,  -- g41_01 (2026-12-06): el logo del catálogo elegido a mano (id o `none`; NULL = automático); manifest v14
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,
