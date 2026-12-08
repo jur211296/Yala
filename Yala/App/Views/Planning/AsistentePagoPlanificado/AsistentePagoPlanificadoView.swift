@@ -44,6 +44,8 @@ struct AsistentePagoPlanificadoView: View {
     @State private var creando = false
     @State private var fallo = false
     @State private var muestraPermiso = false
+    /// La hoja del logo, desde la fila «Logo» del resumen (8-dic-2026).
+    @State private var muestraLogo = false
     /// Los grupos activos (no archivados ni ocultos), las cuentas y las etiquetas: datos, no respuestas.
     @State private var grupos: [SplitGroup] = []
     @State private var miembrosPorZona: [String: Int] = [:]
@@ -348,6 +350,8 @@ struct AsistentePagoPlanificadoView: View {
                 fila(.tipo, A.resumenTipo, valorTipo)
                 Divider().padding(.leading, DS.Spacing.lg)
                 fila(.nombre, A.resumenNombre, Logica.nombreLimpio(draft.name))
+                Divider().padding(.leading, DS.Spacing.lg)
+                filaLogo
                 if estado.tieneCuentas {
                     Divider().padding(.leading, DS.Spacing.lg)
                     fila(.cuenta, A.resumenCuenta, valorCuenta)
@@ -386,6 +390,25 @@ struct AsistentePagoPlanificadoView: View {
                 }
                 fila(.algoMas, A.resumenEstado, estado.extras.isActive ? L10n.Scheduled.Editor.active : A.pausado)
             }
+        }
+    }
+
+    /// «Logo», opcional y con el que propone el nombre ya puesto: abre el mismo selector que el formulario (banco de
+    /// logos, «Automático», «Ninguno» y logo propio). No es un paso: solo se cambia desde aquí.
+    private var filaLogo: some View {
+        AsistenteResumenFila(
+            etiqueta: L10n.Scheduled.logoTitle,
+            valor: MerchantLogoRowValue.text(brandLogoID: estado.extras.brandLogoID,
+                                             hasCustomPhoto: estado.extras.customLogoData != nil,
+                                             paymentName: Logica.nombreLimpio(draft.name)),
+            id: "asistente_pago_resumen_logo"
+        ) {
+            muestraLogo = true
+        }
+        .sheet(isPresented: $muestraLogo) {
+            MerchantLogoPickerSheet(brandLogoID: $estado.extras.brandLogoID,
+                                    customLogoData: $estado.extras.customLogoData,
+                                    paymentName: Logica.nombreLimpio(draft.name))
         }
     }
 

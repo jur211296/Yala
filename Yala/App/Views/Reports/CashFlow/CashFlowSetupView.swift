@@ -503,10 +503,11 @@ struct CashFlowSetupView: View {
         let colorHex = line.subcategory?.colorHex ?? line.category?.colorHex ?? AppConstants.defaultColorHex
 
         return Group {
-            // A tamaños de accesibilidad, molde de `FinancialScoreCompactCard`: la marca, el icono y el chevron arriba, y
-            // el nombre, de dónde sale y el importe debajo a todo lo ancho. En una fila, en el SE con el mayor tamaño el
-            // nombre quedaba letra por letra y el importe cortado (barrido final de 2.3.1, H2). A tamaño normal, igual.
-            if dynamicTypeSize.isAccessibilitySize {
+            // Desde XXXL (y a tamaños de accesibilidad), molde de `FinancialScoreCompactCard`: la marca, el icono y el
+            // chevron arriba, y el nombre, de dónde sale y el importe debajo a todo lo ancho. En una fila, en el SE con el
+            // mayor tamaño el nombre quedaba letra por letra y el importe cortado (barrido final de 2.3.1, H2), y con XXXL
+            // el importe de cuatro cifras («S/ 3,….62», 8-dic-2026). Hasta XXL, igual.
+            if CashFlowSetupRowLayout.stacksLine(dynamicTypeSize) {
                 VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                     HStack(spacing: DS.Spacing.md) {
                         lineCheckButton(line, index: index)
@@ -569,8 +570,8 @@ struct CashFlowSetupView: View {
             Text(line.name)
                 .font(DS.Typography.body)
                 .foregroundStyle(.primary)
-                // A tamaños de accesibilidad el nombre tiene la fila entera y caben más líneas antes de cortarlo.
-                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+                // Apilada, el nombre tiene la fila entera y caben más líneas antes de cortarlo.
+                .lineLimit(CashFlowSetupRowLayout.stacksLine(dynamicTypeSize) ? 4 : 2)
             Text(line.scheduledPayment != nil
                  ? L10n.CashFlowPlan.scheduled
                  : L10n.CashFlowPlan.suggestedSource(line.monthsWithActivity))
@@ -667,5 +668,14 @@ struct CashFlowSetupView: View {
                 incomeCategory: CashFlowSetupLogic.typedIncomeCategory(in: categories)
             )
         }
+    }
+}
+
+/// Cuándo una línea del plan de Flujo de caja se apila (el importe en su propia línea): desde XXXL, el mayor tamaño que
+/// no es de accesibilidad (8-dic-2026). Con XXXL en el iPhone SE el importe de cuatro cifras salía cortado en la fila
+/// («S/ 3,….62»); hasta XXL cabe y la fila no cambia.
+enum CashFlowSetupRowLayout {
+    static func stacksLine(_ size: DynamicTypeSize) -> Bool {
+        size >= .xxxLarge
     }
 }

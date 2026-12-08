@@ -18,6 +18,20 @@
 import PhotosUI
 import SwiftUI
 
+/// El valor de la fila «Logo» del formulario y del resumen del asistente de pago planificado: una sola regla para los
+/// dos (8-dic-2026). La foto propia gana; «Ninguno» si se eligió sin logo; sin elegir, el que propone el nombre.
+enum MerchantLogoRowValue {
+    static func text(brandLogoID: String?, hasCustomPhoto: Bool, paymentName: String) -> String {
+        if hasCustomPhoto { return PagoLogoPropioText.yourPhoto }
+        if brandLogoID == SubscriptionBrandCatalog.noneID { return L10n.Scheduled.logoNone }
+        let resolved = PaymentLogoResolver.resolve(storedID: brandLogoID, name: paymentName)
+        if brandLogoID == nil {
+            return resolved.map { L10n.Scheduled.logoAutoNamed($0.name) } ?? L10n.Scheduled.logoNone
+        }
+        return resolved?.name ?? L10n.Scheduled.logoNone
+    }
+}
+
 struct MerchantLogoPickerSheet: View {
     /// Lo que guarda el pago: `nil` = automático, `SubscriptionBrandCatalog.noneID` = sin logo, o el id elegido.
     @Binding var brandLogoID: String?

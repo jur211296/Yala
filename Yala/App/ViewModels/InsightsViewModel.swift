@@ -183,8 +183,21 @@ final class InsightsViewModel {
             focus: currentFocus,
             includeBridgedGroupTx: includeBridgedGroupTx,
             adjustment: adjustment,
-            paidAmounts: paidAmounts
+            paidAmounts: paidAmounts,
+            budgetDisplay: Self.budgetDisplayLookup(budgets)
         )
+    }
+
+    /// Icono y color de cada presupuesto por el camino que lee el espejo CSV (card osef, 8-dic-2026): con la relación de
+    /// subcategorías aún sin cargar al abrir la app en frío, un presupuesto en riesgo salía con el icono genérico. Cada
+    /// presupuesto trae su propio contexto; uno borrado o sin contexto se queda fuera (el calculador cae al de siempre).
+    static func budgetDisplayLookup(_ budgets: [Budget]) -> InsightsCalculator.BudgetDisplayLookup {
+        var lookup: InsightsCalculator.BudgetDisplayLookup = [:]
+        for budget in budgets where !budget.isDeleted {
+            guard let context = budget.modelContext else { continue }
+            lookup[budget.persistentModelID] = Budget.computeDisplayProperties(for: budget, in: context)
+        }
+        return lookup
     }
 
     /// Recalcula el Financial Score para el período seleccionado. Se invoca aparte

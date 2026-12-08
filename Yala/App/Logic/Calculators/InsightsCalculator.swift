@@ -254,6 +254,10 @@ enum InsightFocus: String, CaseIterable, Identifiable {
 
 struct InsightsCalculator {
 
+    /// Icono y color de cada presupuesto, resueltos en el hilo principal (`Budget.computeDisplayProperties`, que lee el
+    /// espejo CSV y necesita un `ModelContext`). El calculador es puro y no puede resolverlos él.
+    typealias BudgetDisplayLookup = [PersistentIdentifier: (icon: String, color: String)]
+
     /// Computes all insight data for the current period and filters.
     /// - Parameters:
     ///   - transactions: All transactions (unfiltered)
@@ -286,6 +290,7 @@ struct InsightsCalculator {
         includeBridgedGroupTx: Bool = true,
         adjustment: GroupBridgeStatsAdjustment = .none,
         paidAmounts: [String: [PaidOccurrenceInfo]] = [:],
+        budgetDisplay: BudgetDisplayLookup = [:],
         now: Date = .now
     ) -> InsightData {
         // Filter transactions using FilterService
@@ -505,6 +510,7 @@ struct InsightsCalculator {
             period: period, fallback: interval, now: now, calendar: pendingCalendar)
         let commitments = calculateCommitments(
             budgets: budgets,
+            budgetDisplay: budgetDisplay,
             scheduledPayments: scheduledPayments,
             paidAmounts: paidAmounts,
             periodTxns: periodTxns,
@@ -766,6 +772,7 @@ struct InsightsCalculator {
 
     private static func calculateCommitments(
         budgets: [Budget],
+        budgetDisplay: BudgetDisplayLookup,
         scheduledPayments: [ScheduledPayment],
         paidAmounts: [String: [PaidOccurrenceInfo]],
         periodTxns: [TransactionItem],
@@ -861,9 +868,10 @@ struct InsightsCalculator {
             let spent = checked.spent
 
             let usage = (spent / budget.limitAmount) * 100
-            // Icon genérico en cold launch si M2M lazy nil — se auto-cura via hot
-            // path upstream. Refactor con iconLookup precomputado: ver Backlog.
-            let display = budget.displayProperties
+            // El icono sale del espejo CSV, que viaja con el presupuesto (`Budget.computeDisplayProperties`, armado por
+            // quien llama en el hilo principal). La relación M2M puede llegar vacía al abrir la app en frío y daba el
+            // icono genérico; solo se lee si falta en el lookup (tests, previews).
+            let display = budgetDisplay[budget.persistentModelID] ?? budget.displayProperties
             let row = BudgetAtRisk(
                 id: budget.persistentModelID,
                 name: budget.name,

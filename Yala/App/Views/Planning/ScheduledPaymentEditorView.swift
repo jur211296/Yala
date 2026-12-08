@@ -378,10 +378,8 @@ struct ScheduledPaymentEditorView: View {
                 .padding()
                 .id(EditorField.name)
 
-                if showsLogoRow {
-                    SubsectionDivider()
-                    logoRow
-                }
+                SubsectionDivider()
+                logoRow
 
                 SubsectionDivider()
 
@@ -573,19 +571,11 @@ struct ScheduledPaymentEditorView: View {
         return PaymentLogoResolver.resolve(storedID: brandLogoID, name: name)
     }
 
-    /// En todo pago personal: desde el logo propio (2026-11-20) la fila también sirve al pago cuyo comercio no está en
-    /// el banco, que es justo el que no proponía nada. Un gasto de grupo no lleva logo.
-    private var showsLogoRow: Bool {
-        !isGroupExpense
-    }
-
+    /// La fila «Logo» sale en todo pago, también en uno compartido (8-dic-2026): el logo es del pago planificado de la
+    /// persona y no viaja al gasto del grupo. Desde el logo propio (2026-11-20) sirve también al pago cuyo comercio no
+    /// está en el banco.
     private var logoRowValue: String {
-        if customLogoData != nil { return PagoLogoPropioText.yourPhoto }
-        if brandLogoID == SubscriptionBrandCatalog.noneID { return L10n.Scheduled.logoNone }
-        if brandLogoID == nil {
-            return resolvedLogo.map { L10n.Scheduled.logoAutoNamed($0.name) } ?? L10n.Scheduled.logoNone
-        }
-        return resolvedLogo?.name ?? L10n.Scheduled.logoNone
+        MerchantLogoRowValue.text(brandLogoID: brandLogoID, hasCustomPhoto: customLogoData != nil, paymentName: name)
     }
 
     /// Con cientos de comercios, elegir es una hoja con buscador (`MerchantLogoPickerSheet`), no un menú.
@@ -1992,6 +1982,8 @@ struct ScheduledPaymentEditorView: View {
             endDate = end
         }
         isActive = wizard.extras.isActive
+        brandLogoID = wizard.extras.brandLogoID
+        customLogoData = wizard.extras.customLogoData
         if let group = wizard.group { applyGroupPrefill(group) }
     }
 
@@ -2212,6 +2204,9 @@ struct ScheduledPaymentWizardExtras: Equatable {
     var tagIDs: Set<PersistentIdentifier> = []
     var endDate: Date?
     var isActive = true
+    /// El logo elegido en el resumen (`nil` = automático, por el nombre), como en la fila «Logo» del formulario.
+    var brandLogoID: String?
+    var customLogoData: Data?
 }
 
 /// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos

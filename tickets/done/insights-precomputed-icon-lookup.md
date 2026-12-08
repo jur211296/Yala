@@ -1,10 +1,11 @@
 ---
 id: insights-precomputed-icon-lookup
-status: backlog
+status: done
 priority: very-low
 area: insights
 created: 2026-05-25
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-en-insights-un-presupuesto-en-riesgo-pue-osef
 source: YalaWiki/Backlog/insights-calculator-iconlookup-precomputed.md
 ---
 
@@ -90,3 +91,16 @@ migrated from YalaWiki Backlog/insights-calculator-iconlookup-precomputed.md @ 1
 - Baja a `very-low`: el propio ticket lo describe como cosmético y transitorio, y no toca montos ni porcentajes.
 
 Triage 2026-10-08: abierto · low → very-low · `InsightsCalculator.calculateCommitments` sigue leyendo `budget.displayProperties.icon` (ruta M2M legacy) con el TODO; es un icono genérico transitorio que se autocura, pulido puro.
+
+## Cierre (8-dic-2026, lote de arreglos chicos de 2.4)
+
+- Lo medido antes de tocar: el ticket nombraba `DetailContainerView` como quien llama, pero hoy la llamada vive en
+  `StatisticsRecalculation` (fuera del `toca:`). No hizo falta: `InsightsViewModel` es `@MainActor` y cada presupuesto
+  trae su `modelContext`, así que el ViewModel arma el lookup él mismo (`budgetDisplayLookup`) con
+  `Budget.computeDisplayProperties` y se lo pasa a `InsightsCalculator.calculate(budgetDisplay:)`. El calculador sigue
+  puro; sin lookup (tests, previews) cae al `displayProperties` de siempre. Se usa también para el color.
+- Las otras lecturas de `displayProperties` (Panel, Presupuestos) ya iban por `computeDisplayProperties` y solo caen al
+  legado sin contexto: Insights era el único rezagado.
+- Pruebas: `YalaTests/ArreglosChicos24/InsightsIconoPresupuestoTests` (presupuesto con la relación vacía y el espejo CSV
+  lleno: la ruta vieja da `chart.pie.fill`, la nueva el icono de la subcategoría). Mutante: pasar `[:]` desde el
+  ViewModel lo pone en rojo.
