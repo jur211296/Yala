@@ -78,8 +78,26 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
 
     // MARK: - Initialization
 
-    init(provider: ExchangeRateProviderProtocol) {
+    /// Dónde se avisa de tasas nuevas. El default en producción; un test pasa el suyo para contar los avisos sin oír los
+    /// de otros (`testing.md`, «Un test que afirma que algo SIGUE lleno no escucha `NotificationCenter.default`»).
+    private let notificationCenter: NotificationCenter
+    /// Qué se hace con el widget de inicio al guardar tasas: pedir la foto nueva (`WidgetDataCache.updateCache`, que
+    /// funde las peticiones de una ventana en una). Un test lo sustituye para contar y no rehacer la foto de verdad.
+    var widgetRefresh: (ModelContext) -> Void = { WidgetDataCache.updateCache(context: $0) }
+
+    init(provider: ExchangeRateProviderProtocol, notificationCenter: NotificationCenter = .default) {
         self.provider = provider
+        self.notificationCenter = notificationCenter
+    }
+
+    /// **El aviso de todo escritor de tasas, en un sitio** (lote L18, tickets `escritores-de-tasas-que-no-avisan` y
+    /// `estadisticas-y-widget-no-se-enteran-de-tasas-nuevas`). El aviso repinta el Panel y Estadísticas y vacía la caché
+    /// del TC actual; el widget de inicio no lo oye (vive en otro proceso y solo relee su foto), así que la foto se pide
+    /// aquí. `fetchRates`, `ensureRates` y la reparación guardaban filas sin avisar, y con la app abierta las pantallas
+    /// seguían con la tasa de antes y su «≈» hasta el siguiente guardado. Un escritor nuevo llama aquí.
+    private func announceRatesPersisted(context: ModelContext) {
+        notificationCenter.post(name: .yalaExchangeRatesUpdated, object: nil)
+        widgetRefresh(context)
     }
 
     // MARK: - Public API
@@ -114,7 +132,7 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         let today = Date.now
 
         // Fetch in monthly chunks (exchangerate.host allows max 365 days per request)
-        var persistedAnyChunk = false
+        var persistedRows = 0
         for monthOffset in 0..<12 {
             // Card apsn · desde que el histórico corre fuera del arranque, el swap de persona puede cancelarlo a mitad.
             // Cancelado no se sigue pidiendo (cada petición fallaría en seco) ni se sella como cargado abajo.
@@ -126,9 +144,8 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
             }
 
             do {
-                try await fetchAndPersistRates(
+                persistedRows += try await fetchAndPersistRates(
                     from: chunkStart, to: chunkEnd, symbols: requiredCurrencies, context: context)
-                persistedAnyChunk = true
                 // Small delay between requests to avoid rate limiting
                 try? await Task.sleep(for: .seconds(0.5))
             } catch {
@@ -146,8 +163,8 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         // Todo escritor de tasas avisa (`currency-fx.md`). Hasta la card apsn el histórico estaba en disco antes de que el
         // arranque asentara y nadie lo echaba de menos; ahora llega después, y sin el aviso el Panel seguía valorando las
         // fechas pasadas con los escalones de respaldo.
-        if persistedAnyChunk {
-            NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+        if persistedRows > 0 {
+            announceRatesPersisted(context: context)
         }
     }
 
@@ -185,11 +202,11 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         do {
             let result = try await provider.fetchLatest(
                 base: baseCurrency, symbols: supportedSymbols)
-            try persistRate(
+            let persisted = try persistRate(
                 dateKey: todayKey, rates: result.rates, timestamp: result.timestamp,
                 context: context)
             UserDefaults.standard.set(Date.now, forKey: lastTodayUpdateKey)
-            NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+            if persisted { announceRatesPersisted(context: context) }
         } catch {
             #if DEBUG
             print("ExchangeRateService: Error updating today's rate: \(error.localizedDescription)")
@@ -207,11 +224,11 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         do {
             let result = try await provider.fetchLatest(
                 base: baseCurrency, symbols: supportedSymbols)
-            try persistRate(
+            let persisted = try persistRate(
                 dateKey: todayKey, rates: result.rates, timestamp: result.timestamp,
                 context: context)
             UserDefaults.standard.set(Date.now, forKey: lastTodayUpdateKey)
-            NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+            if persisted { announceRatesPersisted(context: context) }
             #if DEBUG
             print("ExchangeRateService: Force updated today's rate with all \(supportedSymbols.count) currencies")
             #endif
@@ -255,9 +272,11 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         // Group into contiguous ranges for efficient fetching
         let ranges = groupIntoRanges(dates: datesToRefresh)
 
+        var persistedRows = 0
         for range in ranges {
             do {
-                try await fetchAndPersistRates(from: range.start, to: range.end, context: context)
+                persistedRows += try await fetchAndPersistRates(
+                    from: range.start, to: range.end, context: context)
                 // Small delay between requests
                 try? await Task.sleep(for: .seconds(0.3))
             } catch {
@@ -272,7 +291,7 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         // es su caso normal— y nadie invalida, el converter sigue sirviendo lo que sembró antes y
         // además lo sigue declarando aproximado hasta medianoche, con la fila buena ya en disco.
         // Los otros dos escritores de tasas ya postean esta señal; éste se quedó sin ella.
-        NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+        if persistedRows > 0 { announceRatesPersisted(context: context) }
 
         #if DEBUG
         print("ExchangeRateService: Force refresh complete")
@@ -289,6 +308,21 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
     func ensureRates(for dateRange: DateInterval, context: ModelContext) async {
         await ensureRates(
             for: dateRange, needing: getRequiredCurrencies(context: context), context: context)
+    }
+
+    /// Las de la app **y además** `extra`.
+    ///
+    /// **Existe por el cambio de divisa preferida** (ticket `currency-change-asks-rates-for-the-old-currency`):
+    /// `CurrencySettingsView` guarda la divisa nueva solo DESPUÉS de migrar, así que en el momento de pedir las tasas
+    /// `getRequiredCurrencies` todavía lee la vieja y la de destino no entraba en la pregunta. Sin ella, una fila del
+    /// día sin esa divisa daba «no falta nada» y la migración dejaba todo provisional hasta el arranque siguiente.
+    /// Se suma a las de la app en vez de nombrar solo la nueva: las cuentas siguen necesitando las suyas.
+    func ensureRates(for dateRange: DateInterval, alsoNeeding extra: Set<String>, context: ModelContext)
+        async
+    {
+        await ensureRates(
+            for: dateRange, needing: getRequiredCurrencies(context: context).union(extra),
+            context: context)
     }
 
     /// Igual, pero para quien SÍ sabe qué divisas necesita.
@@ -339,9 +373,12 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         guard !dates.isEmpty else { return true }
 
         var allSucceeded = true
+        var persistedRows = 0
+        defer { if persistedRows > 0 { announceRatesPersisted(context: context) } }
         for range in groupIntoRanges(dates: dates) {
             do {
-                try await fetchAndPersistRates(from: range.start, to: range.end, context: context)
+                persistedRows += try await fetchAndPersistRates(
+                    from: range.start, to: range.end, context: context)
                 // Small delay between requests
                 try? await Task.sleep(for: .seconds(0.3))
             } catch {
@@ -472,9 +509,12 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
 
     // MARK: - Private Helpers
 
+    /// - Returns: cuántas filas guardó. Cero con la respuesta vacía o con el import sin asentar (el gate de
+    ///   `persistRate`): ahí no hay nada que avisar.
+    @discardableResult
     private func fetchAndPersistRates(
         from startDate: Date, to endDate: Date, symbols: [String]? = nil, context: ModelContext
-    ) async throws {
+    ) async throws -> Int {
         // Use provided symbols or default to all supported currencies
         let symbolsToFetch = symbols ?? supportedSymbols
 
@@ -485,20 +525,24 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
             endDate: endDate
         )
 
+        var persisted = 0
         for (dateKey, dayRates) in rates {
-            try persistRate(dateKey: dateKey, rates: dayRates, context: context)
+            if try persistRate(dateKey: dateKey, rates: dayRates, context: context) { persisted += 1 }
         }
+        return persisted
     }
 
+    /// - Returns: `false` si el gate de quiescencia la difirió sin escribir nada.
+    @discardableResult
     private func persistRate(
         dateKey: String, rates: [String: Double], timestamp: Date? = nil, context: ModelContext
-    ) throws {
+    ) throws -> Bool {
         // Gate de quiescencia: `ExchangeRate` vive en el store personal (CloudKit private) → su `save()`
         // durante el import del restore dispararía el `_assertionFailure`. Diferir (cache best-effort:
         // se re-cachea tras la quiescencia). Guard antes de fetch/insert para no dejar inserts pendientes.
         guard iCloudSyncService.shared.isImportQuiescent else {
             SaveBreadcrumb.deferred("ExchangeRateService.persistRate", "import not quiescent")
-            return
+            return false
         }
         // Check if rate already exists for this date
         if let existing = fetchExchangeRate(for: dateKey, context: context) {
@@ -530,6 +574,7 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         SaveBreadcrumb.willSave("ExchangeRateService.persistRate")
         try context.save()
         SaveBreadcrumb.didSave("ExchangeRateService.persistRate")
+        return true
     }
 
     /// Las filas guardadas para ese día. Casi siempre una; varias cuando el día llegó de más de un dispositivo.
@@ -615,7 +660,7 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
         do {
             let changed = try cleanUpStoredRates(currentYear: currentYear, context: context)
             if changed > 0 {
-                NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+                announceRatesPersisted(context: context)
             }
         } catch {
             #if DEBUG

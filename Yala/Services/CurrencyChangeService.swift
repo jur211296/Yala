@@ -19,6 +19,9 @@ final class CurrencyChangeService {
     /// forzar su fallo). `nil` en producción.
     var ensureRatesOverride: ((DateInterval, ModelContext) async -> Void)?
     var saveOverride: ((ModelContext) throws -> Void)?
+    /// El servicio de tasas que se usa sin `ensureRatesOverride`. Un test pone uno con un proveedor falso para medir
+    /// QUÉ divisas se piden; en producción, `nil` y se usa el compartido.
+    var exchangeRateServiceOverride: ExchangeRateService?
 
     /// Lo que la migración reescribe de un registro, para devolverlo tal cual si el guardado falla.
     private struct Snapshot {
@@ -69,12 +72,13 @@ final class CurrencyChangeService {
         let dates = allTransactions.map { $0.date }
         if let minDate = dates.min(), let maxDate = dates.max() {
             let dateInterval = DateInterval(start: minDate, end: maxDate)
-            // Ensure we have rates for the new target currency for this range
-            // (ExchangeRateService handles fetching missing rates from API)
+            // La divisa de destino se nombra: la preferida guardada sigue siendo la vieja hasta que la migración sale
+            // bien, y sin nombrarla una fila del día sin ella contaba como cubierta.
             if let ensureRatesOverride {
                 await ensureRatesOverride(dateInterval, context)
             } else {
-                await ExchangeRateService.shared.ensureRates(for: dateInterval, context: context)
+                await (exchangeRateServiceOverride ?? ExchangeRateService.shared).ensureRates(
+                    for: dateInterval, alsoNeeding: [newCurrencyCode], context: context)
             }
         }
 

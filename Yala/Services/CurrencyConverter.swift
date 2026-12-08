@@ -429,7 +429,28 @@ final class CurrencyConverter: CurrencyConverting {
     /// el arranque de la app (antes de `setContext`) marcaría como aproximado cualquier total
     /// monomoneda, que es el caso de la inmensa mayoría de los usuarios.
     private func contextFreeQuality(_ from: String, _ to: String) -> RateQuality {
-        normalizeCurrencyCode(from) == normalizeCurrencyCode(to) ? .exact : .staticFallback
+        if let outside = Self.outsideCatalogQuality(from, to) { return outside }
+        return normalizeCurrencyCode(from) == normalizeCurrencyCode(to) ? .exact : .staticFallback
+    }
+
+    /// **Una divisa fuera del catálogo no puede salir como conversión exacta** (lote L18, ticket
+    /// `fx-unknown-currency-code-collapses-to-usd`). `normalizeCurrencyCode` lleva a "USD" todo código que no reconoce
+    /// —ISK, VES, una cripto—, así que 1000 BTC → USD entraba por la identidad y salía como 1000 exactos, y 1000 BTC →
+    /// PEN se convertía con la tasa del dólar y también exacta: la marca «≈» no podía saltar. No se toca la
+    /// normalización (la consumen la UI, el import, los widgets y la nube): se degrada la calidad aquí, en las tres
+    /// rutas, para que quien persiste marque provisional y quien pinta ponga «≈». El importe no cambia: no hay tasa de
+    /// esa divisa con la que hacerlo mejor.
+    ///
+    /// - Returns: `.staticFallback` si alguna punta trae un código no vacío que el catálogo no reconoce
+    ///   (`recognizedCurrencyCode`) y las dos puntas no son el mismo código; `nil` si no. El mismo código en las dos
+    ///   (BTC → BTC) sigue siendo identidad exacta. El código vacío no cuenta: es el «sin divisa» de filas antiguas, que
+    ///   la app lee como la de reserva.
+    static func outsideCatalogQuality(_ from: String, _ to: String) -> RateQuality? {
+        let rawFrom = from.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        let rawTo = to.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        guard rawFrom != rawTo else { return nil }
+        let isOutside = { (raw: String) in !raw.isEmpty && recognizedCurrencyCode(raw) == nil }
+        return isOutside(rawFrom) || isOutside(rawTo) ? .staticFallback : nil
     }
 
     // MARK: - Public API (with context)
@@ -469,16 +490,18 @@ final class CurrencyConverter: CurrencyConverting {
     ) -> (amount: Decimal, quality: RateQuality) {
         let fromCode = normalizeCurrencyCode(from)
         let toCode = normalizeCurrencyCode(to)
+        let outside = Self.outsideCatalogQuality(from, to)
 
-        // Misma divisa: no hay conversión que hacer y la tasa es exacta por definición, no por dato.
+        // Misma divisa: no hay conversión que hacer y la tasa es exacta por definición, no por dato. Salvo que una punta
+        // fuera del catálogo se haya convertido en dólares al normalizar (`outsideCatalogQuality`).
         if fromCode == toCode {
-            return (amount, .exact)
+            return (amount, outside ?? .exact)
         }
 
         let resolved = resolveRates(for: date, needing: [fromCode, toCode], context: context)
         return (
             performConversion(amount: amount, from: fromCode, to: toCode, rates: resolved.rates),
-            resolved.quality
+            outside.map { .worse($0, resolved.quality) } ?? resolved.quality
         )
     }
 
@@ -522,16 +545,18 @@ final class CurrencyConverter: CurrencyConverting {
     ) -> (amount: Decimal, quality: RateQuality) {
         let fromCode = normalizeCurrencyCode(from)
         let toCode = normalizeCurrencyCode(to)
+        let outside = Self.outsideCatalogQuality(from, to)
 
         if fromCode == toCode {
-            return (amount, .exact)
+            return (amount, outside ?? .exact)
         }
 
         let cached = cachedLatestRates(context: context)
         if let fromQuality = cached.origins[fromCode], let toQuality = cached.origins[toCode] {
+            let quality = RateQuality.worse(fromQuality, toQuality)
             return (
                 performConversion(amount: amount, from: fromCode, to: toCode, rates: cached.rates),
-                .worse(fromQuality, toQuality)
+                outside.map { .worse($0, quality) } ?? quality
             )
         }
 
@@ -550,7 +575,7 @@ final class CurrencyConverter: CurrencyConverting {
         )
         return (
             performConversion(amount: amount, from: fromCode, to: toCode, rates: resolved.rates),
-            resolved.quality
+            outside.map { .worse($0, resolved.quality) } ?? resolved.quality
         )
     }
 
@@ -787,8 +812,10 @@ final class CurrencyConverter: CurrencyConverting {
             var byCode: [String: RateFactor] = [:]
             for rawCode in codes {
                 let fromCode = normalizeCurrencyCode(rawCode)
+                // La misma degradación que `convertChecked`: una punta fuera del catálogo no sale exacta (lote L18).
+                let outside = Self.outsideCatalogQuality(rawCode, to)
                 if fromCode == toCode {
-                    byCode[rawCode] = RateFactor(factor: 1, quality: .exact)
+                    byCode[rawCode] = RateFactor(factor: 1, quality: outside ?? .exact)
                     continue
                 }
                 let needing: Set<String> = [fromCode, toCode]
@@ -822,7 +849,7 @@ final class CurrencyConverter: CurrencyConverting {
                 }
                 byCode[rawCode] = RateFactor(
                     factor: performConversion(amount: 1, from: fromCode, to: toCode, rates: merged),
-                    quality: quality
+                    quality: outside.map { .worse($0, quality) } ?? quality
                 )
             }
             out[date] = byCode

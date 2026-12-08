@@ -1,11 +1,12 @@
 ---
 id: fx-widget-drops-missing-currency
-status: backlog
+status: done
 priority: low
 area: currency
 created: 2026-09-03
-updated: 2026-10-08
+updated: 2026-12-08
 source: 5.ª instancia del patrón, hallada al barrer fx-partial-rate-rows-silent-1to1 (2026-09-03)
+card: tablero-el-widget-de-tasas-deja-de-ensenar-tu-di-yvdy
 ---
 
 # El widget de tasas descarta en silencio la divisa que le falta
@@ -34,3 +35,10 @@ No hay ni un test que lo fije, así que hoy nada impide que alguien lo "arregle"
 - Sigue sin un test que fije «omitir, no inventar 1:1».
 
 Triage 2026-10-08: abierto · low → low · el widget sigue omitiendo la divisa cuando la fila del día no la trae; es de presentación y se cura al llegar las tasas.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- Decisión de Jürgen (chat, 2026-12-08): la divisa que no trae la fila más reciente se enseña con la última tasa conocida, marcada como tal. `ExchangeRateWidgetHelper.currentRates` la busca en las filas anteriores y la devuelve en `carried`; la leyenda la pinta con «≈» en vez de «=». Sin ninguna fila que la traiga, la divisa sigue fuera: nunca un 1:1 inventado.
+- Con la regla del converter (lo pidió el revisor del gate): las copias de un mismo día se funden (`ExchangeRateDuplicateLogic.mergedDayRates`) y una tasa inservible cuenta como ausente (`CurrencyConverter.isUsableRate`). Así, con una copia parcial y otra completa del día, el widget no arrastra la de ayer mientras la conversión usa la de hoy.
+- Pruebas: `YalaTests/LoteL18Tasas/WidgetDeTasasArrastraLaDivisaTests` (la lógica) y `WidgetDeTasasCableadoTests` (que el Panel le pasa las filas anteriores y la leyenda pinta «≈»). Mutantes de las dos en rojo.
+- Capturas antes/después en `capturas/2026-12-08-l18-tasas-de-cambio-2-4/` (antes, EUR desaparece; después, «1 EUR ≈ 3.9527 PEN»).

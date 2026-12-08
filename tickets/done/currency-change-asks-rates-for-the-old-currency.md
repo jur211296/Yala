@@ -1,11 +1,12 @@
 ---
 id: currency-change-asks-rates-for-the-old-currency
-status: backlog
+status: done
 priority: low
 area: "currency, fx"
 created: 2026-09-08
 source: review adversarial de repair-queue-has-no-exit-for-partial-rate-rows (2026-09-08)
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-al-cambiar-de-divisa-preferida-la-app-pi-jeuh
 ---
 
 # Al cambiar de divisa preferida se piden las tasas de la divisa que se abandona
@@ -42,3 +43,8 @@ Desde `repair-queue-has-no-exit-for-partial-rate-rows` existe la sobrecarga
 - La divisa nueva solo entra si ya era secundaria o de alguna cuenta; si no, las transacciones quedan provisionales hasta que el reparador las cure en el arranque siguiente.
 
 Triage 2026-10-08: abierto · low → low · `CurrencyChangeService` sigue sin nombrar la divisa de destino; el efecto se auto-cura en el siguiente arranque.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- `CurrencyChangeService` pide las tasas con `ensureRates(for:alsoNeeding: [newCurrencyCode])`: nombra la divisa de destino en vez de heredar la preferida de la app, que en ese momento todavía es la vieja.
+- Prueba: `YalaTests/LoteL18Tasas/CambioDeDivisaPideLaDeDestinoTests` (con la fila del día sin la divisa de destino, la migración la pide). Mutante: quitar `alsoNeeding` la pone en rojo.

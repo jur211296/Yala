@@ -2955,11 +2955,13 @@ final class PanelViewModel {
             return
         }
 
-        // Calculate current rates for selected comparison currencies only
-        let currentRates = ExchangeRateWidgetHelper.calculateRatesFromPreferred(
+        // Las tasas de las divisas elegidas; la que no traiga la fila más reciente sale de la anterior que la tenga, marcada
+        // para «≈» (lote L18, `fx-widget-drops-missing-currency`).
+        let current = ExchangeRateWidgetHelper.currentRates(
             preferredCurrency: preferredCurrencyCode,
             targetCurrencies: targetCurrencies.map { $0.rawValue },
-            exchangeRate: latestRate
+            latest: ExchangeRateWidgetHelper.dayCopies(of: latestRate, context: context),
+            previous: { ExchangeRateWidgetHelper.rows(before: latestRate.dateKey, context: context) }
         )
 
         // Use API timestamp if available, otherwise fall back to parsing dateKey
@@ -2981,8 +2983,9 @@ final class PanelViewModel {
         let newER = PanelExchangeRateData(
             exchangeRateWidgetData: ExchangeRateWidgetData(
                 preferredCurrency: preferredCurrencyCode,
-                currentRates: currentRates,
+                currentRates: current.rates,
                 currentRatesDate: currentRatesDate,
+                carriedCurrencies: current.carried,
                 chartPoints: chartPoints
             ),
             exchangeRateGrouping: newGrouping

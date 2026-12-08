@@ -1,11 +1,12 @@
 ---
 id: converted-amount-sweep-blind-to-input-changes
-status: backlog
+status: done
 priority: low
 area: "fx, testing"
 created: 2026-09-08
-updated: 2026-10-08
+updated: 2026-12-08
 source: barrido del patrón de bulk-update-account-leaves-converted-amount-stale (2026-09-08)
+card: tablero-ningun-detector-caza-que-se-cambie-la-di-5a5k
 ---
 
 # El barrido de montos convertidos vigila la mitad del patrón: mira quién escribe, no quién cambia el input
@@ -89,3 +90,10 @@ modelo que recompute por construcción y prohibir la asignación directa.
 - **No es duplicado de `initial-balance-date-move-leaves-converted-amount-stale` (comprobado en este triage).** Arreglar el barrido detecta ese caso, no lo arregla: el recálculo y su test siguen haciendo falta. Solo la tercera vía (encapsular la escritura del input en un método que recompute) lo arreglaría de paso, y no está elegida. Se quedan los dos: aquel como hijo y control positivo de éste.
 
 Triage 2026-10-08: abierto · medium → low · el barrido sigue mirando solo la escritura de la derivada (`ManualWriteRateQualityTests`) y `currency_code` sigue fuera del grupo `money` (`EntityEmissionMap.swift:180`); es un hueco de detector, y su positivo vivo tiene ticket propio.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- Mecanismo elegido: el **source-scan gemelo** (`YalaTests/LoteL18Tasas/EntradaDeConversionSinRecalcularTests`). Escanea `Yala/`, `YalaWidgets/` y `YalaShare/`: toda función que escriba `amount`, `currencyCode` o `date` de un registro (el receptor se resuelve por su tipo o por el `for … in`) tiene que reconvertir en el mismo cuerpo. Los otros dos se descartaron sin tocar el grupo `money` ni el modelo: la cabecera del test explica por qué.
+- Caza los dos controles positivos del 2026-09-08 (el `bulkUpdateAccount` borrado y el saldo inicial de antes del arreglo) y deja pasar el recálculo y otros modelos. Exentas, cada una con su motivo: los dos `relabel` del seed de desarrollo y `ImportUndoService.performUndo`.
+- Hallazgo real del detector: deshacer una importación devuelve la fecha del saldo inicial sin reconvertir. Ticket `import-undo-restores-initial-balance-date-without-reconverting`, con su card; al arreglarlo se retira la exención.
+- Mutantes: quitar la resolución por tipo o por `for … in`, o el control de reconversión, pone en rojo su caso.

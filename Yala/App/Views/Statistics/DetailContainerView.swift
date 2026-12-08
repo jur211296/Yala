@@ -325,6 +325,7 @@ struct DetailContainerView: View {
                 recordsTabIsShown: selectedTab == .records,
                 allTransactions: dataViewModel.allTransactions))
             .modifier(StatsAIAutoRefreshTrigger(insights: insightsViewModel))
+            .modifier(StatisticsExchangeRateObserver(recalculateData: recalculateData))
     }
 
     // MARK: - Main Content
@@ -1027,6 +1028,20 @@ private struct DetailContainerSheets: ViewModifier {
             .sheet(isPresented: $isPresentingSettings) {
                 ProfileView()
             }
+    }
+}
+
+/// Tasas nuevas en disco → Estadísticas recalcula, como el Panel (`PanelExchangeRateObserver`). Guardar tasas no toca
+/// ninguna fila: basta la pasada sin recarga, que vuelve a convertir el saldo vivo con la caché del converter ya vaciada
+/// por el aviso. Sin esto, con la pestaña a la vista el saldo de Distribución seguía con la tasa de antes y su «≈» hasta
+/// el siguiente toque (lote L18, ticket `estadisticas-y-widget-no-se-enteran-de-tasas-nuevas`). Con la pestaña oculta,
+/// `scheduleRecalculation` lo apunta y la entrada lo hace. En su propio modificador por la regla del compilador del CI.
+private struct StatisticsExchangeRateObserver: ViewModifier {
+    let recalculateData: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .yalaExchangeRatesUpdated)) { _ in recalculateData() }
     }
 }
 
