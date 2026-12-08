@@ -396,6 +396,7 @@ struct SignOutRowIdentifiersTests {
             .filter { !$0.isEmpty }
         let signatureEnd = try #require(lines.firstIndex(of: ") throws {"), "la firma cambió: \(body)")
         #expect(Array(lines[(signatureEnd + 1)...]) == [
+            "GroupsWholeConvergenceOrigin.markWipe(defaults)",
             "GroupsBridgeRestoreConvergenceStore.markSettlementLegsPending(defaults)",
             "GroupsBridgeRestoreConvergenceStore.markPending(defaults)",
             "let signalTimestamp = Date.now",

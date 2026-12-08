@@ -4,8 +4,9 @@ status: backlog
 priority: low
 area: "groups, onboarding"
 created: 2026-09-27
+card: tablero-tras-vaciar-los-datos-en-solo-grupos-y-r-841m
 source: "review adversarial de `wipe-data-keeps-groups-but-drops-their-bridged-rows` (2026-09-27, lentes de momento y de dinero); inferido por lectura, NO reproducido"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # La petición de convergencia de un «Vaciar datos» en solo-grupos queda dormida y la heredan caminos que no la pidieron
@@ -42,3 +43,30 @@ Ninguno visible casi nunca. En el peor caso: tras vaciar mis datos en solo-grupo
 - Sigue pendiente la decisión. Recomendación: sí a las dos (restaurar retira la de liquidaciones heredada; el cierre retira las dos), que cierra el doble conteo sin cambiar el caso normal.
 
 Triage 2026-10-08: abierto · low → low · las dos peticiones siguen dormidas y heredables; el doble conteo exige restaurar con un import de más de 30 s y aprobar el borrador.
+
+## Medido en el lote L22 (2026-12-08) — la recomendación del triage no se aplicó
+
+- `FullModeActivationView.run` sigue pidiendo solo `markPending()` y hereda la petición de liquidaciones de un «Vaciar datos»
+  en solo-grupos. `removeUserPreferenceKeys` sigue sin nombrar las dos keys.
+- **Por qué no se retiró la de liquidaciones al restaurar**: en solo-grupos el puente crea la pata virtual de cada
+  liquidación, ese borrado se la lleva y esa pata no está en el corpus de iCloud que se restaura. La única que la repone es
+  justo la petición heredada. Retirarla cambia un duplicado raro por una pérdida segura: la cuenta «Grupos» contaría lo
+  prestado sin descontar lo cobrado de esas liquidaciones.
+- **Por qué no se retiraron las dos al cerrar sesión**: `removeUserPreferenceKeys` corre también dentro de «Vaciar datos», y
+  ahí se llevaría las peticiones que el propio borrado acaba de poner.
+- **El dinero doble del síntoma ya lo frena otra pieza**: si la liquidación estaba aprobada, el corpus restaurado trae su
+  marca; el re-puente no vuelve a preguntar con la marca puesta, y aprobar un pendiente con la marca lanza
+  `groupSettlementAlreadyRegistered` ([PR 288](https://github.com/jur211296/Yala/pull/288)). Queda la pata virtual repetida si
+  la restaurada llega después de la convergencia (la deduplicación ya corrió).
+
+### Opciones para Jürgen
+- **A** · Retirar al restaurar la petición de liquidaciones heredada (la del triage). Pierde las patas de las liquidaciones de
+  la etapa solo-grupos.
+- **B (recomendada)** · Conservarla, pero que la convergencia de liquidaciones espere al import del restaurar en vez de los
+  30 s de quiescencia, o que repita la deduplicación de patas virtuales al terminar el import. Toca
+  `GroupsBridgeRestoreConvergence`, fuera del alcance de este lote.
+- **C** · Dejarlo: sin dinero doble desde la marca; la pata virtual repetida es el residual.
+
+## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
+
+**B**: se conserva la petición de liquidaciones y su convergencia espera al import del restaurar (o repite la deduplicación de patas virtuales al terminarlo). Lote propio: toca `GroupsBridgeRestoreConvergence`.

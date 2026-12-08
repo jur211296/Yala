@@ -19,6 +19,42 @@ enum WipeSeamError: Error {
 }
 #endif
 
+/// **Quién pidió la convergencia ENTERA que está puesta** (ticket
+/// `consecutive-wipes-whole-convergence-ignores-the-second-division`, lote L22).
+///
+/// Una entera la piden dos clases de camino, y ante el reparto de un vaciado posterior de otro dispositivo deben portarse
+/// distinto:
+/// - **un borrado que conserva los grupos** («Vaciar datos», el receptor tardío, los borrados de iCloud): lo que pide es
+///   «repón todo lo que ya no está». Si después llega la señal de otro vaciado, el corte de esa señal se lleva lo de antes y
+///   el otro dispositivo repone lo que prometió en su reparto. Seguir entera duplicaba lo suyo;
+/// - **el restaurar dentro de «Activar Yala completo»**: no pide las liquidaciones a propósito, porque con el corpus aún
+///   bajando re-puentearlas borraría las reales que vuelven. A esa no se le cambia nada.
+///
+/// Solo se apunta el restaurar. La retiran «Vaciar datos», el receptor tardío y el relevo de persona; los borrados de iCloud
+/// que piden su entera desde `ContentView` y `ShellDataAlertsModifier` no, y `GroupsBridgeRestoreConvergenceStore.clear`
+/// tampoco la nombra. Una marca vieja solo puede dejar la entera como estaba (el duplicado de antes del lote), nunca
+/// convertir la de un restaurar. Prefijo `fullModeActivation.*`: sobrevive al reset de preferencias del borrado, como las
+/// peticiones.
+nonisolated enum GroupsWholeConvergenceOrigin {
+
+    static let restoreKey = "fullModeActivation.groupsConvergenceWholeFromRestore"
+
+    /// El restaurar de la activación pide su entera. Va ANTES de `markPending()`: un corte entre las dos deja la marca sin
+    /// petición, que solo impide convertir y es inocuo.
+    static func markRestore(_ defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: restoreKey)
+    }
+
+    /// Un borrado pide su entera: la de ahora ya no es la de un restaurar.
+    static func markWipe(_ defaults: UserDefaults = .standard) {
+        defaults.removeObject(forKey: restoreKey)
+    }
+
+    static func isFromRestore(_ defaults: UserDefaults = .standard) -> Bool {
+        defaults.bool(forKey: restoreKey)
+    }
+}
+
 // Clase de utilidad para operaciones de borrado masivo de datos de usuario.
 // Marcada como @MainActor porque ModelContext debe usarse desde el hilo principal.
 @MainActor
@@ -378,6 +414,7 @@ final class DataWipeService {
         defaults: UserDefaults = .standard,
         divisionStore: OwnerKeyValueWriting = GroupsRemoteWipeDivision.defaultStore
     ) throws {
+        GroupsWholeConvergenceOrigin.markWipe(defaults)
         GroupsBridgeRestoreConvergenceStore.markSettlementLegsPending(defaults)
         GroupsBridgeRestoreConvergenceStore.markPending(defaults)
         let signalTimestamp = Date.now
@@ -442,9 +479,11 @@ final class DataWipeService {
                 predicate: #Predicate { $0.splitExpenseID != nil || $0.splitSettlementID != nil }))
             if GroupsBridgeRestoreConvergenceLogic.remoteWipeTakesRowsTheOriginReconverged(
                 bridgedRowsCreatedAt: bridgedRows.map(\.createdAt), signaledAt: cut.signaledAt) {
+                GroupsWholeConvergenceOrigin.markWipe(defaults)
                 GroupsBridgeRestoreConvergenceStore.markSettlementLegsPending(defaults)
                 GroupsBridgeRestoreConvergenceStore.markPending(defaults)
             } else {
+                yieldWholeConvergenceToIncomingDivision(defaults)
                 GroupsRemoteWipeDivision.awaitOrigin(signaledAt: cut.signaledAt, defaults: defaults)
             }
         }
@@ -458,6 +497,35 @@ final class DataWipeService {
                             resetsPreferences: !fleetStartedOver, remoteWipeCut: cut,
                             keepsReminders: fleetStartedOver)
         if cut != nil || fleetStartedOver { rescheduleReminders(context) }
+    }
+
+    /// **La entera que pidió un borrado ANTERIOR cede ante el reparto de la señal que llega** (ticket
+    /// `consecutive-wipes-whole-convergence-ignores-the-second-division`, lote L22).
+    ///
+    /// Vacío en el iPhone y, antes de que converja, vacío también el iPad. El iPhone procesa la señal del iPad en el orden
+    /// normal y espera su reparto, pero su petición entera ganaba siempre (`markPending(excluding:)` no toca una entera): los
+    /// dos reponían todo y, si convergían antes de cruzarse por el espejo, cada gasto de grupo del reparto salía dos veces.
+    ///
+    /// Aquí la entera pasa a ser una petición con exclusión VACÍA, que repone exactamente lo mismo
+    /// (`GroupsBridgeRestoreConvergence.convergeIfPending` solo mira los ids excluidos) pero ya no gana: cuando el reparto
+    /// llega, `resolveIfArrived` la sustituye por la suya, como a cualquier otra con exclusión. **Si el reparto no llega
+    /// nunca** (un origen de un build anterior, un KV que no escribió), la vacía sigue reponiendo todo: el cambio no pierde
+    /// nada en ningún caso. Las liquidaciones que pidió el borrado se quedan pedidas.
+    ///
+    /// **La entera del restaurar dentro de «Activar Yala completo» no se toca** (`GroupsWholeConvergenceOrigin`): no pide
+    /// liquidaciones a propósito, y la exclusión del reparto se las pediría.
+    static func yieldWholeConvergenceToIncomingDivision(_ defaults: UserDefaults) {
+        guard GroupsBridgeRestoreConvergenceStore.isWholePending(defaults),
+              !GroupsWholeConvergenceOrigin.isFromRestore(defaults) else { return }
+        do {
+            let everything = GroupsBridgeRestoreConvergenceStore.Exclusion(expenseIDs: [], settlementIDs: [])
+            defaults.set(try JSONEncoder().encode(everything), forKey: GroupsBridgeRestoreConvergenceStore.excludedKey)
+        } catch {
+            // Sin convertir, la entera sigue: el duplicado de antes, nunca una pérdida.
+            #if DEBUG
+            print("DataWipeService: Error: \(error)")
+            #endif
+        }
     }
 
     /// **Los recordatorios que «Vaciar datos» conserva, re-creados con fecha posterior a la señal** (ticket
@@ -1066,6 +1134,8 @@ final class DataWipeService {
         // Y la convergencia pendiente del bridge, con su petición de liquidaciones, por lo mismo: la pidió un borrado del
         // humano ANTERIOR (o su activación a medias), y correría sobre los grupos del nuevo en cuanto tenga sesión privada.
         GroupsBridgeRestoreConvergenceStore.clear(defaults)
+        // Y quién la pidió: sin petición no describe nada.
+        GroupsWholeConvergenceOrigin.markWipe(defaults)
         // Y el reparto que esperaba del origen de un vaciado: pediría la convergencia sobre los grupos del nuevo.
         GroupsRemoteWipeDivisionStore.clearAwaiting(defaults)
         // Y lo que dejó en manos del origen de un vaciado: pasado el techo lo re-puentearía sobre los grupos del nuevo.

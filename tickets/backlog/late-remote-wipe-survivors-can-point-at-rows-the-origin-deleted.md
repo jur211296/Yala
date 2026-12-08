@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "sync, settings"
 created: 2026-09-28
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-un-gasto-apuntado-sin-red-despues-de-vac-qq6z
 source: "review adversarial de `late-remote-wipe-signal-also-wipes-rows-created-after-it` (lentes de sync y de tests, 2026-09-28); inferido leyendo código, NO reproducido"
 ---
 
@@ -47,3 +48,21 @@ huérfanas— o conservarlas con lo que usan, resucitando en el origen esas cuen
 - Decisión pendiente. A) «Vaciar datos» gana y esas filas se quedan huérfanas o se van; B) se conservan con lo que usan y esas cuentas y etiquetas resucitan en el origen. Recomendada: B, porque ante la duda no se pierde lo que la persona apuntó después del vaciado. Con B sigue en `low`.
 
 Triage 2026-10-08: abierto · low → low · `RemoteWipeCutLogic` sigue cortando las etiquetas por fecha y conservando cuentas y categorías por uso, que el origen ya borró; la decisión de producto sigue sin tomar.
+
+## Medido en el lote L22 (2026-12-08)
+
+- `RemoteWipeCutLogic` sin cambios: lo fechado (etiquetas incluidas) se corta por `createdAt`, lo no fechado por uso.
+- **Conservar en el receptor la etiqueta vieja que usa un gasto nuevo no arregla nada por sí solo**: el origen ya la borró al
+  vaciar, y ese borrado llega por el espejo igual que el de una cuenta. Por eso no se tocó el corte. La opción B del triage
+  (resucitar) exige más que el corte: re-crear esas cuentas y etiquetas con identidad nueva y re-apuntar los movimientos que
+  las usan antes de que llegue el borrado.
+
+### Opciones para Jürgen
+- **A** · «Vaciar datos» gana: esos movimientos se quedan sin cuenta o sin etiqueta (hoy).
+- **B (recomendada en el triage)** · Resucitar: el receptor re-crea con identidad nueva la cuenta, la categoría o la etiqueta
+  vieja que usa algo apuntado después y re-apunta esos movimientos. En el origen reaparecen esas cuentas y etiquetas.
+- **B'** · Variante barata de B: a esos movimientos sin cuenta los recoge el aviso de «Movimientos sin cuenta», que ya existe.
+
+## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
+
+**B**, resucitar: el receptor re-crea con identidad nueva la cuenta, la categoría o la etiqueta vieja que usa algo apuntado después y re-apunta esos movimientos antes de que llegue el borrado. Lote propio.

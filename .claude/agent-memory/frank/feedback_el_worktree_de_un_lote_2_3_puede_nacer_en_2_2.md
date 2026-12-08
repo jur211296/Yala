@@ -1,6 +1,6 @@
 ---
 name: el-worktree-de-un-lote-2-3-puede-nacer-en-2-2
-description: un encargo con «Base: origin/2.3» aterrizó en un worktree cuya rama apuntaba a origin/2.2; se comprueba y se reapunta antes de tocar nada
+description: el worktree nace de la rama por defecto del remoto, no de la base del encargo (2.3→2.2 el 10-nov, 2.4→2.3.1 el 8-dic); se comprueba y se reapunta antes de tocar nada
 metadata:
   type: feedback
   indice: raiz
@@ -16,3 +16,8 @@ base en texto y nadie la aplica. Trabajar encima habría metido 2.2 en el PR a 2
 
 **How to apply:** en todo encargo de 2.3, antes del primer cambio, mira `git log --oneline -1` contra la `Base:` del
 encargo y, si no casa, `git reset --keep origin/<base>` y apúntalo en el Paso 0. Relacionado: [[bug-de-otra-rama-va-en-su-pr]].
+
+**Otra vez el 8-dic (lote L22 de 2.4):** el encargo decía `origin/2.4` (ver `ramas-base.conf`) y la rama nació en
+`origin/2.3.1`, la rama por defecto. Con `git checkout -B <rama> origin/2.4` basta (sin cambios propios aún, y el
+`reset --hard` lo niega el permiso). Ojo: el `CLAUDE.md` decía que 2.4 «se borró» y ese día ya existía de nuevo: manda el
+encargo y `git branch -r`, no el documento.
