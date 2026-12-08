@@ -125,7 +125,7 @@ footer{font-size:13px;color:var(--muted)}
 .ic{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;flex:none}
 .pr .tx{flex:1;min-width:0}
 .pr .t1{font-size:14.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
-.pr .t2{font-size:12px;color:var(--p-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.pr .t2{font-size:12px;color:var(--p-mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
 .pr .am{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
 .pr .am small{display:block;font-weight:400;font-size:11.5px;color:var(--p-mut)}
 .bar{height:7px;border-radius:9px;background:var(--p-fill);overflow:hidden;margin-top:7px}
@@ -135,6 +135,7 @@ footer{font-size:13px;color:var(--muted)}
 .chip.ok{background:var(--p-ok-bg);color:var(--p-ok)}.chip.w{background:var(--p-warn-bg);color:var(--p-warn)}.chip.b{background:var(--p-bad-bg);color:var(--p-bad)}
 .pb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:600 15px -apple-system,var(--f-b);border:0;border-radius:99px;padding:12px;margin-top:8px;background:var(--p-acc);color:#fff;cursor:pointer}
 .pb.sec{background:var(--p-card);color:var(--p-ink);border:1px solid var(--p-line)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.trio .pb{padding:11px 6px;font-size:14px}
 .tb{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;background:var(--p-tb);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:10px;color:var(--p-mut);border:1px solid var(--p-line)}
 .tb span{display:grid;justify-items:center;gap:3px}.tb span.on{color:var(--p-acc);font-weight:600}
 .tb i{width:20px;height:18px;border-radius:5px;background:currentColor;opacity:.85;display:block}
@@ -268,7 +269,7 @@ footer{font-size:13px;color:var(--muted)}
      <li>Aporte mensual opcional como pago planificado: Yala te avisa y el Flujo de caja lo descuenta.</li>
      <li>«Llegas en abril de 2027» sale del Flujo de caja, con el mes marcado en la gráfica.</li>
      <li>Cuentas de ahorro y depósitos a plazo con TREA: interés ganado y proyectado en su ficha. El interés se proyecta, y un botón lo registra con el monto ya puesto cuando llega tu estado de cuenta.</li>
-     <li>Dos metas gratis y sin límite con Pro, como hoy presupuestos (3) y cuentas (4).</li>
+     <li>Cada meta es un bolsillo: <b>Agregar</b>, <b>Retirar</b> y <b>Usar</b>. «Usar» paga desde la meta y el gasto no cuenta en tu presupuesto del mes. Arriba, la tasa de ahorro del mes: qué parte de lo que entra apartas.</li><li>Dos metas gratis y sin límite con Pro, como hoy presupuestos (3) y cuentas (4).</li>
     </ul>
    </div>
    <div>
@@ -499,10 +500,10 @@ function mRow(m,s,i){
  const locked=s.S==="sinpro"&&s.Q==="dos"&&i>=2;const p=m.act/m.obj;const li=llega(m);
  const tarde=m.fecha&&li>m.fecha;const proLock=s.S==="sinpro"&&s.Q==="proy";
  const sub=s.V===1&&m.cta?m.cta:m.grupo?`Grupo ${m.grupo} · 3 personas`:`Alcancía · aportas ${f0(m.ap)} al mes`;
- return `<div class="pr ${locked?"blur":""}" data-go="detalle:${m.id}" style="align-items:flex-start">${ic(m.ic,m.col)}<div class="tx"><div class="t1">${esc(m.nom)}</div><div class="t2">${esc(sub)}</div>${bar(p,"ok")}<div class="t2" style="margin-top:5px;white-space:normal">${f0(m.act)} de ${f0(m.obj)}<br>${proLock?lock()+" cuándo llegas":`llegas en ${mlab(li)} ${tarde?'<span class="chip w">tarde</span>':m.fecha?'<span class="chip ok">a tiempo</span>':""}`}</div></div><div class="am">${Math.round(p*100)} %</div></div>`;
+ return `<div class="pr ${locked?"blur":""}" data-go="detalle:${m.id}" style="align-items:flex-start">${ic(m.ic,m.col)}<div class="tx"><div class="t1">${esc(m.nom)}</div><div class="t2">${esc(sub)}</div>${bar(p,"ok")}<div class="t2" style="margin-top:5px;display:block">${f0(m.act)} de ${f0(m.obj)}<br>${proLock?lock()+" cuándo llegas":`llegas en ${mlab(li)} ${tarde?'<span class="chip w">tarde</span>':m.fecha?'<span class="chip ok">a tiempo</span>':""}`}</div></div><div class="am">${Math.round(p*100)} %</div></div>`;
 }
 function ctaRow(k){
- const c=k===0?{n:"Ahorros Interbank",ic:"IB",col:"#00A94F",sub:"Cuenta de ahorros · TREA 3.5 %",v:7400}:{n:"Depósito a plazo",ic:"CA",col:"#B91C1C",sub:"Caja Arequipa · TREA 6.5 % · vence 12 oct 27",v:15150};
+ const c=k===0?{n:"Ahorros Interbank",ic:"IB",col:"#00A94F",sub:"Cuenta de ahorros · TREA 3.5 %",v:7400}:{n:"Depósito Caja Arequipa",ic:"CA",col:"#B91C1C",sub:"TREA 6.5 % · vence 12 oct 27",v:15150};
  return `<div class="pr" data-go="cuenta:${k}">${ic(c.ic,c.col)}<div class="tx"><div class="t1">${c.n}</div><div class="t2">${c.sub}</div></div><div class="am">${fm(c.v)}</div></div>`;
 }
 function aHome(s){
@@ -513,7 +514,7 @@ function aHome(s){
  if(s.S==="error"&&Ls.length)h+=msg("b",s.V===1?"<b>La cuenta de «Viaje a Cusco» se eliminó.</b> Elige otra cuenta o pásala a alcancía.":"<b>No se pudo guardar tu último aporte.</b> Vuelve a intentarlo.");
  if(!Ls.length){h+=`<div class="pk empty"><div class="ill">◎</div><h4>Ponle meta a tu ahorro</h4><p>Elige cuánto y para cuándo. Yala te dice cuánto apartar al mes y cuándo llegas según tu Flujo de caja.</p><button class="pb" data-go="nueva">＋ Crear meta</button></div>`;
   if(s.P!=="A")h+=`<div class="sh">Cuentas de ahorro y depósitos</div><div class="rows">${ctaRow(0)}</div>`;return h;}
- h+=`<div class="hero"><div class="lbl">${s.P==="C"?"Ahorrado en total":"Ahorrado para tus metas"}</div><div class="big">${big(s.P==="C"?tot+2250:tot)}</div>${bar(tot/Ls.reduce((a,m)=>a+m.obj,0),"ok")}<div class="sub2">${s.P==="C"?"Metas, cuentas de ahorro y depósitos":"Apartas "+f0(Ls.reduce((a,m)=>a+m.ap,0))+" al mes"}</div><div class="sub">Interés este año: ${proj?lock():fm(412.8)}</div></div>`;
+ h+=`<div class="hero"><div class="lbl">${s.P==="C"?"Ahorrado en total":"Ahorrado para tus metas"}</div><div class="big">${big(s.P==="C"?tot+2250:tot)}</div>${bar(tot/Ls.reduce((a,m)=>a+m.obj,0),"ok")}<div class="sub2">${s.P==="C"?"Metas, cuentas de ahorro y depósitos":"Apartas "+f0(Ls.reduce((a,m)=>a+m.ap,0))+" al mes"}</div><div class="sub">Tasa de ahorro de diciembre: ${Math.round(Ls.reduce((a,m)=>a+m.ap,0)/8500*100)} % de lo que entra · Interés este año: ${proj?lock():fm(412.8)}</div></div>`;
  if(s.P==="A")h+=`<button class="pb" data-go="nueva">＋ Nueva meta</button>`;
  if(s.P==="B")h+=`<div class="sh">Cuentas de ahorro y depósitos</div><div class="rows">${ctaRow(0)}${ctaRow(1)}</div><div class="sh">Para qué es cada una</div><div class="rows">${Ls.map((m,i)=>mRow(m,s,i)).join("")}</div>`;
  else{h+=`<div class="sh">Metas · ${Ls.length}</div><div class="rows">${Ls.map((m,i)=>mRow(m,s,i)).join("")}</div>`;if(s.P==="C")h+=`<div class="sh">Cuentas de ahorro y depósitos</div><div class="rows">${ctaRow(0)}${ctaRow(1)}</div>`;}
@@ -545,8 +546,19 @@ function aDetalle(s){
  if(m.gente)h+=m.gente.map(g=>`<div class="ln"><span class="n"><span class="av" style="background:${g[2]};margin-right:4px">${g[0][0]}</span><span>${g[0]}</span></span><span class="q">${fm(g[1])}</span></div>`).join("");
  else if(s.V===1)h+=L("#2DD4BF","Transferencia desde BCP Soles · 1 dic","+"+m.ap.toFixed(2))+L("#0891B2","Intereses · 30 nov"+(s.I==="mov"?" (automático)":""),"+"+(m.act*(Math.pow(1+m.tasa,1/12)-1)).toFixed(2))+L("#2DD4BF","Transferencia desde BCP Soles · 1 nov","+"+m.ap.toFixed(2));
  else h+=L("#5457E8","Aporte · 1 dic","+"+m.ap.toFixed(2))+L("#5457E8","Aporte · 1 nov","+"+m.ap.toFixed(2))+L("#D70F5F","Retiro · 18 oct","−80.00");
- h+=`</div><button class="pb" data-go="detalle:${m.id}">${s.V===1?"Transferir a esta meta":"Anotar aporte"}</button>`;
+ h+=`</div><div class="trio"><button class="pb" data-go="detalle:${m.id}">Agregar</button><button class="pb sec" data-go="detalle:${m.id}">Retirar</button><button class="pb sec" data-go="usar:${m.id}">Usar</button></div>`;
+ if(s.V===1)h+=`<div class="note" style="margin:6px 4px 0">Agregar es una transferencia a ${esc(m.cta||"la cuenta")}. Usar paga desde la meta sin tocar tu presupuesto del mes.</div>`;
  if(s.V===2)h+=msg("i","El aporte no mueve dinero entre tus cuentas: es una nota en la meta.");
+ return h;
+}
+function aUsar(s){
+ const Ls=metas(s);const m=Ls.find(x=>x.id===s.sel)||Ls[0]||ME[1];const u=380;const err=s.S==="error";
+ let h=nb(["detalle:"+m.id,"Cancelar"],"Usar de la meta",["detalle:"+m.id,"Guardar"]);
+ h+=`<div class="pk hero">${ic(m.ic,m.col)}<div class="lbl" style="margin-top:8px">${esc(m.nom)}${m.gente?" · tu parte":""}</div><div class="big">${big(m.gente?m.gente[0][1]:m.act)}</div><div class="sub">disponible en la meta</div></div>`;
+ h+=`<div class="pk">${fr("Monto",fm(u),err?"err":"inp")}${fr("En","LATAM · pasajes")}${fr("Categoría","Viajes")}${fr("Paga con",s.V===1&&m.cta?esc(m.cta):"BCP Soles")}${fr("Fecha","Hoy")}</div>`;
+ if(err)h+=msg("b",`<b>No alcanza.</b> En la meta hay ${fm(m.gente?m.gente[0][1]:m.act)}; el resto lo pagas aparte.`);
+ h+=msg("i",`<b>No cuenta en tu presupuesto de diciembre:</b> lo pagas con lo que ya apartaste. La meta baja a ${fm((m.gente?m.gente[0][1]:m.act)-u)}${m.fecha?" y Yala recalcula cuándo llegas":""}.`);
+ h+=`<div class="note" style="margin:0 4px 10px">${s.V===1?"Es un gasto normal de la cuenta de la meta, marcado «de la meta».":s.V===2?"Es un gasto de la cuenta que elijas; la alcancía baja lo mismo.":"Solo baja tu parte; el grupo ve el retiro."}</div>`;
  return h;
 }
 function aMes(s,i){
@@ -587,8 +599,8 @@ function aCuenta(s){
  if(s.P==="A")h+=msg("i","En A la tasa vive en la ficha de la cuenta, en Tus finanzas; la meta solo la usa.");
  return h;
 }
-const ASCR={home:aHome,nueva:aNueva,detalle:aDetalle,flujo:aFlujo,cuenta:aCuenta};
-const ACAP={home:"Lista de metas: cuánto llevas y cuándo llegas",nueva:"Crear meta: la variante cambia dónde está el dinero",detalle:"Detalle de la meta y sus aportes",flujo:"Flujo de caja: «Aportes a metas» y el mes en que llegas (◎)",cuenta:"Cuenta de ahorro o depósito a plazo con su interés"};
+const ASCR={home:aHome,nueva:aNueva,detalle:aDetalle,flujo:aFlujo,cuenta:aCuenta,usar:aUsar};
+const ACAP={home:"Lista de metas: cuánto llevas y cuándo llegas",nueva:"Crear meta: la variante cambia dónde está el dinero",detalle:"Detalle de la meta y sus aportes",flujo:"Flujo de caja: «Aportes a metas» y el mes en que llegas (◎)",cuenta:"Cuenta de ahorro o depósito a plazo con su interés",usar:"Usar: pagar desde la meta sin tocar el presupuesto del mes"};
 
 /* =================== motor =================== */
 function screenHTML(kind,s){
@@ -601,6 +613,7 @@ function go(s,cmd){
  if(a==="mes")s.mes=+b;
  else if(a==="detalle"){s.scr="detalle";if(b)s.sel=b;}
  else if(a==="cuenta"){s.scr="cuenta";s.selc=+(b||0);}
+ else if(a==="usar"){s.scr="usar";if(b)s.sel=b;}
  else if(a==="panel")s.scr="home";
  else s.scr=a;
 }
@@ -629,7 +642,7 @@ const CTRL={
     {k:"Q",t:"Qué sería Pro",o:[["todo","Todo gratis"],["dos","2 metas gratis, más con Pro"],["proy","Metas gratis; «cuándo llegas» e interés proyectado, Pro"]],h:"Se ve con el estado «Sin Pro»."},
     {k:"S",t:"Estado",o:[["datos","Con datos"],["vacio","Vacío"],["error","Error"],["sinpro","Sin Pro"]]},
     {k:"T",t:"Tema",o:[["d","Oscuro (por defecto)"],["l","Claro"]]},
-    {k:"scr",t:"Pantalla",o:[["home","Lista"],["nueva","Crear meta"],["detalle","Detalle"],["flujo","Flujo de caja"],["cuenta","Cuenta y depósito"]],w:1}]};
+    {k:"scr",t:"Pantalla",o:[["home","Lista"],["nueva","Crear meta"],["detalle","Detalle"],["flujo","Flujo de caja"],["cuenta","Cuenta y depósito"],["usar","Usar (bolsillo)"]],w:1}]};
 function ctrls(kind){
  const s=st[kind];
  $("#ctrl-"+kind).innerHTML=CTRL[kind].map(c=>{const dis=kind==="c"&&c.k==="R"&&(s.V!==2||s.P==="B");return `<div class="ctrl ${c.w?"wide":""}"><h3>${c.t}</h3><div class="seg" role="group" aria-label="${esc(c.t)}">${c.o.map(([v,t])=>`<button type="button" data-k="${c.k}" data-v="${v}" aria-pressed="${String(s[c.k])===String(v)}" ${dis?"disabled":""}>${esc(t)}</button>`).join("")}</div>${c.h?`<div class="hint">${esc(c.h)}</div>`:""}</div>`;}).join("");

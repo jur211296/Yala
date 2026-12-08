@@ -58,6 +58,9 @@ comparten el cálculo de interés y la pieza de Flujo de caja, así que conviene
 - **Chip «Metas» en Planificación.** Cada meta tiene nombre, objetivo, fecha opcional y **una cuenta**: el progreso es
   el saldo de esa cuenta (o la parte apartada de ella). Si la cuenta sube, la meta sube; no se anota dos veces.
 - **Aporte mensual opcional** como pago planificado de transferencia: Yala avisa y el Flujo de caja lo descuenta.
+- **Cada meta es un bolsillo: Agregar, Retirar y Usar.** «Usar» registra un gasto pagado desde la meta (marcado «de la
+  meta»): la meta baja, «cuándo llegas» se recalcula y el gasto **no cuenta en el presupuesto del mes**.
+- **Tasa de ahorro del mes** arriba de la lista: qué parte de lo que entra se aparta (ya existe la regla de Insights).
 - **«Llegas en abril de 2027»** sale del Flujo de caja, con el mes marcado en su gráfica.
 - **Cuentas de ahorro y depósitos a plazo con TREA.** La ficha de la cuenta muestra el interés ganado y el proyectado.
   El interés **se proyecta**, y un botón lo registra con el monto ya puesto cuando llega el estado de cuenta
@@ -72,6 +75,7 @@ comparten el cálculo de interés y la pieza de Flujo de caja, así que conviene
 - `Yala/App/Views/Planning/PlanningView.swift`: chip «Metas», lista, detalle y editor.
 - Ficha de cuenta en `Yala/App/Views/Accounts/`: interés ganado y proyectado, botón «Registrar interés».
 - Flujo de caja: línea «Aportes a metas» y el mes en que se llega.
+- `TransactionItem`: marca «pagado desde la meta» y su exclusión del cálculo de presupuestos (`Budget`).
 - `Yala/App/Services/FeatureGateService.swift`: `ProFeature` nuevo para metas con `freeLimit` 2.
 - Copy nuevo en los 16 idiomas.
 
@@ -86,9 +90,10 @@ comparten el cálculo de interés y la pieza de Flujo de caja, así que conviene
 6. La línea «Cuotas» del Flujo de caja desaparece el mes siguiente a la última cuota.
 7. Una meta atada a una cuenta sube cuando sube el saldo de esa cuenta, sin otro registro.
 8. La tercera meta sin Pro abre la hoja de Pro; con Pro no hay límite.
-9. El interés proyectado de un depósito a plazo no cambia ningún saldo hasta pulsar «Registrar interés».
-10. Cuotas y metas viajan por iCloud y por la nube a un segundo dispositivo.
-11. Fechas: el día 1 a medianoche no cuenta en dos meses (`CLAUDE.md`, «Cálculos con fechas»).
+9. Un gasto «Usar» de S/ 380.00 baja la meta en S/ 380.00 y no suma en el presupuesto de su categoría.
+10. El interés proyectado de un depósito a plazo no cambia ningún saldo hasta pulsar «Registrar interés».
+11. Cuotas y metas viajan por iCloud y por la nube a un segundo dispositivo.
+12. Fechas: el día 1 a medianoche no cuenta en dos meses (`CLAUDE.md`, «Cálculos con fechas»).
 
 ## Pruebas previstas
 
