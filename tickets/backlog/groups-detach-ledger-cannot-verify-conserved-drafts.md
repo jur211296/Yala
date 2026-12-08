@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "groups, modo-nube"
 created: 2026-10-01
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-tras-soltar-y-volver-a-asociar-tu-cuenta-6dru
 source: "residual de `groups-detach-ledger-has-no-exit`"
 ---
 
@@ -42,3 +43,20 @@ Para los borradores, la vía honesta es la del enlace de `groups-reassociation-d
 - Pide tres pasos de la persona (soltar conservando con un borrador, volver a asociar la misma cuenta, borrar ese borrador o su movimiento), y lo que se pierde es el movimiento personal, no el gasto del grupo.
 
 Triage 2026-10-08: abierto · low → low · los borradores conservados siguen fuera del libro por diseño; la cadena que lo dispara es larga y depende de un ticket very-low.
+
+## Medido en el lote L22 (2026-12-08)
+
+- `GroupsDetachedBridgeLedger` sigue sin anotar identidad a los borradores conservados.
+- La vía honesta sigue dependiendo de `groups-reassociation-does-not-restore-the-bridge-link` (backlog): un campo nuevo en
+  el modelo personal, que pide desplegar el schema de CloudKit a Production y una columna en el canal de la nube (lo hace
+  Dan). Fuera del alcance del lote, que no toca `GroupsAssociationDetach.swift` (lo cambia el PR de dinero de grupos, L24a).
+
+### Opciones para Jürgen
+- **A (recomendada)** · Esperar al enlace del ticket hermano y cerrar los dos juntos.
+- **B** · Sin schema: al soltar conservando, aprobar el borrador conservado copia la huella del gasto (fecha, importe, nota) a
+  la transacción nueva, y el libro la reconoce por huella. Frágil: la persona puede cambiar el importe al aprobar.
+- **C** · Dejarlo: tres pasos de la persona, y lo que se pierde es el movimiento personal, no el gasto del grupo.
+
+## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
+
+**A**: se espera al enlace de `groups-reassociation-does-not-restore-the-bridge-link` (campo con deploy coordinado de Dan) y se cierran los dos juntos.

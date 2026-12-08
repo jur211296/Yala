@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "sesiones, modo-nube"
 created: 2026-09-14
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-si-llega-vaciar-datos-desde-otro-disposi-mymh
 source: "review adversarial de `remote-wipe-signal-honored-by-any-session`, lentes de caminos y de producto"
 ---
 
@@ -76,3 +77,17 @@ Qué hacer con una señal de vaciado que llega mientras el eje de sesión está 
 se cierra cuando se cierre el hermano.
 
 Triage 2026-10-08: abierto · medium → low · WipeKey.localWipe se sigue escribiendo antes de consultar el decisor; el docblock del decisor ya dice lo que la segunda evaluación no puede hacer (2.º criterio hecho), falta decidir qué hacer con la señal en la ventana del eje.
+
+## Medido en el lote L22 (2026-12-08)
+
+- La marca incondicional sigue: `PreferenceSyncService.swift:710` (`local.set(remoteWipe, forKey: WipeKey.localWipe)`) va
+  antes de `decideNow()` (`:713`), que es donde se consulta `RemoteWipeSignalDecider.decide` (`:692`).
+- El hermano `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal` sigue en backlog, así que la opción C recomendada
+  todavía no tiene dónde apoyarse.
+- `PreferenceSyncService` no está en el alcance de este lote: no se tocó.
+
+Sigue la pregunta del triage (A / B / C, recomendada C). Con C este ticket se cierra cuando se cierre el hermano.
+
+## Decisión de Jürgen (2026-12-08, en el chat del lote L22)
+
+**C**: se arregla primero `storage-mode-is-a-proxy-for-the-mirror-in-the-wipe-signal` y este ticket se cierra con él.
