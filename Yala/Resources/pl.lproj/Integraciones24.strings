@@ -1,0 +1,100 @@
+/*
+  Integraciones24.strings
+  Yala
+
+  Ajustes › Integraciones (2.4, parte 1): la página, el detalle de cada integración, la hoja «?» y «¿Tienes problemas?».
+  Tabla propia, leída con el idioma de la app (`L10n.Integraciones24`). Apple Pay, Siri, Claude, ChatGPT, Grok y Yala son
+  marcas y no se traducen. Plurales sin .stringsdict: .one / .few (polaco) / .other.
+*/
+
+"integraciones24.account.body" = "Do tego twoje dane muszą być na koncie Yala, a nie tylko w iCloud: wtedy Yala je dostaje, nawet gdy iPhone jest wyłączony.";
+"integraciones24.account.button" = "Przenieś moje dane na moje konto";
+"integraciones24.account.header" = "Zanim zaczniesz";
+"integraciones24.accountFor" = "Konto dla %@";
+"integraciones24.accountFor.detail" = "Używane, gdy powiadomienie nie mówi, czym płacisz";
+"integraciones24.accounts.header" = "Dla każdej aplikacji";
+"integraciones24.app.last" = "Ostatnie powiadomienie %@";
+"integraciones24.app.paused" = "Wstrzymane: to, co dotrze, jest ignorowane";
+"integraciones24.app.silent.few" = "Od %d dni nic nie dotarło";
+"integraciones24.app.silent.one" = "Od %d dnia nic nie dotarło";
+"integraciones24.app.silent.other" = "Od %d dni nic nie dotarło";
+"integraciones24.app.toggle" = "Czytaj powiadomienia z %@";
+"integraciones24.app.waiting" = "Czekam na pierwsze powiadomienie";
+"integraciones24.app.working" = "Ostatnie powiadomienie %1$@ · w tym miesiącu: %2$d";
+"integraciones24.applePay.active" = "Aktywne";
+"integraciones24.applePay.activeDetail" = "To, co dotrze, trafia do twojej Skrzynki";
+"integraciones24.applePay.last" = "Ostatnia płatność: %@";
+"integraciones24.applePay.noneYet" = "Jeszcze nie dotarła żadna płatność.";
+"integraciones24.applePay.pausedDetail" = "Wstrzymane: to, co dotrze, jest ignorowane";
+"integraciones24.apps.add" = "Dodaj kolejną aplikację";
+"integraciones24.apps.footer" = "Każdą aplikację wstrzymujesz osobno: to, co dotrze, jest ignorowane i nie jest zapisywane. Nie musisz ruszać Skrótów.";
+"integraciones24.apps.header" = "Twoje aplikacje";
+"integraciones24.apps.silentFooter" = "Jeśli nadal używasz %@, sprawdź w Skrótach, czy jej automatyzacja jest wciąż włączona.";
+"integraciones24.cancel" = "Anuluj";
+"integraciones24.chip.apps.few" = "%d aplikacje";
+"integraciones24.chip.apps.one" = "%d aplikacja";
+"integraciones24.chip.apps.other" = "%d aplikacji";
+"integraciones24.chip.conectado" = "Połączone";
+"integraciones24.chip.enPausa" = "Wstrzymane";
+"integraciones24.chip.leyendo.few" = "Czyta %d e-maile";
+"integraciones24.chip.leyendo.one" = "Czyta %d e-mail";
+"integraciones24.chip.leyendo.other" = "Czyta %d e-maili";
+"integraciones24.chip.listo" = "Gotowe";
+"integraciones24.chip.necesitaTuCuenta" = "Wymaga konta";
+"integraciones24.chip.revisar" = "Sprawdź";
+"integraciones24.chip.sinConectar" = "Niepołączone";
+"integraciones24.chip.vuelveAConectar" = "Połącz ponownie";
+"integraciones24.correos.addressHeader" = "Twój adres Yala";
+"integraciones24.correos.copied" = "Adres skopiowany.";
+"integraciones24.correos.copyHint" = "Dotknij, żeby skopiować.";
+"integraciones24.correos.footer" = "Żeby przestać przekazywać, usuń filtr w Gmailu. Yala nie przechowuje twoich e-maili.";
+"integraciones24.correos.last" = "Ostatni e-mail: %@";
+"integraciones24.correos.loading" = "Szukam twoich e-maili…";
+"integraciones24.correos.never" = "Jeszcze nie dotarł żaden e-mail. Prześlij stary, żeby spróbować.";
+"integraciones24.correos.other" = "Czytaj e-maile kogoś innego";
+"integraciones24.desc.applePay" = "Za każdym razem, gdy płacisz przez Apple Pay, kwota i sklep trafiają do twojej Skrzynki do sprawdzenia.";
+"integraciones24.desc.avisos" = "Gdy aplikacja, jak Yape, albo twój bank wyśle ci powiadomienie o płatności, iPhone przekazuje ten tekst do Yala. Yala go czyta i odkłada wydatek do twojej Skrzynki do sprawdzenia. Tekst nie opuszcza twojego iPhone’a.";
+"integraciones24.desc.correos" = "Przekazujesz na swój adres Yala e-maile, które chcesz: z banku, od Rappi czy Ubera. Yala je czyta i, jeśli wynika z nich, że coś już zostało zapłacone, odkłada wydatek do twojej Skrzynki. Nie przechowuje e-maila.";
+"integraciones24.desc.ia" = "Połącz %@. Może czytać twoje konta i wpisy, żeby ci odpowiadać, oraz odkładać do twojej Skrzynki to, co każesz mu zapisać. Nie może niczego usuwać ani zmieniać.";
+"integraciones24.desc.iaGrupo" = "Połącz asystenta, którego już używasz. Może czytać twoje konta i wpisy, żeby ci odpowiadać, oraz odkładać do twojej Skrzynki to, co każesz mu zapisać. Nie może niczego usuwać ani zmieniać.";
+"integraciones24.desc.siri" = "Mówisz Siri „Utwórz wpis w Yala” i dyktujesz, ile i na co. Nic nie trzeba ustawiać.";
+"integraciones24.group.asistentes" = "Asystenci";
+"integraciones24.group.solo" = "Zapisują się same";
+"integraciones24.help.button" = "Jak działa każda z nich";
+"integraciones24.help.done" = "Rozumiem";
+"integraciones24.help.footer" = "To, co dociera, czeka w twojej Skrzynce, czyli na liście wydatków do sprawdzenia. Nic się nie liczy, dopóki tego nie zapiszesz.";
+"integraciones24.help.iaTitle" = "Claude, ChatGPT i Grok";
+"integraciones24.help.title" = "Jak działa każda z nich";
+"integraciones24.ia.connected" = "Połączone";
+"integraciones24.ia.connectedDetail" = "Wyłącz, żeby rozłączyć %@";
+"integraciones24.ia.disconnectBody" = "%@ od razu przestaje widzieć twoje dane. Żeby wrócić, powtarzasz kroki: to minuta.";
+"integraciones24.ia.disconnectConfirm" = "Rozłącz";
+"integraciones24.ia.disconnectFailed" = "Nie udało się rozłączyć. Spróbuj jeszcze raz.";
+"integraciones24.ia.disconnectTitle" = "Rozłączyć %@?";
+"integraciones24.ia.loading" = "Szukam twoich asystentów…";
+"integraciones24.ia.lost" = "%@ stracił dostęp. Połącz go ponownie: twoje dane są bez zmian.";
+"integraciones24.ia.reconnect" = "Połącz ponownie";
+"integraciones24.ia.since" = "Połączone od %@";
+"integraciones24.lock" = "Yala czyta tylko to, co do niej trafia. Nie może płacić ani przenosić twoich pieniędzy.";
+"integraciones24.name.avisos" = "Powiadomienia z aplikacji";
+"integraciones24.name.correos" = "E-maile";
+"integraciones24.need.applePay" = "Około 3 minut, tylko raz, w aplikacji Skróty, która jest już na twoim iPhonie.";
+"integraciones24.need.avisos" = "Około 3 minut, raz dla każdej aplikacji. Robisz to w aplikacji Skróty, która jest już na twoim iPhonie.";
+"integraciones24.need.correos" = "Kilka minut, tylko raz. Robisz to na stronie swojej poczty, w Safari albo na komputerze.";
+"integraciones24.need.header" = "Czego potrzebujesz";
+"integraciones24.need.ia" = "Około 2 minut, w aplikacji twojego asystenta.";
+"integraciones24.problems" = "Masz problemy?";
+"integraciones24.problems.body" = "Pełny przewodnik jest na stronie Yala, z wideo i w PDF.";
+"integraciones24.problems.close" = "Zamknij";
+"integraciones24.problems.pdf" = "Zobacz przewodnik w PDF";
+"integraciones24.problems.siriBody" = "Siri nie ma własnego przewodnika na stronie: zabierzemy cię do wszystkich przewodników Yala.";
+"integraciones24.problems.web" = "Otwórz przewodnik w sieci";
+"integraciones24.problems.write" = "Napisz do Yala";
+"integraciones24.resume" = "Kontynuuj tam, gdzie przerwano";
+"integraciones24.row.hint" = "Otwiera szczegóły.";
+"integraciones24.siri.footer" = "Siri nie da się wyłączyć z poziomu Yala: iPhone na to nie pozwala.";
+"integraciones24.siri.open" = "Otwórz moje skróty Yala";
+"integraciones24.start" = "Zacznij";
+"integraciones24.status.header" = "Stan";
+"integraciones24.stepsAgain" = "Zobacz kroki jeszcze raz";
+"integraciones24.title" = "Integracje";

@@ -1,0 +1,97 @@
+/*
+  Integraciones24.strings
+  Yala
+
+  Ajustes › Integraciones (2.4, parte 1): la página, el detalle de cada integración, la hoja «?» y «¿Tienes problemas?».
+  Tabla propia, leída con el idioma de la app (`L10n.Integraciones24`). Apple Pay, Siri, Claude, ChatGPT, Grok y Yala son
+  marcas y no se traducen. Plurales sin .stringsdict: .one / .few (polaco) / .other.
+*/
+
+"integraciones24.account.body" = "Hiervoor moeten je gegevens in je Yala-account staan en niet alleen in je iCloud: zo ontvangt Yala ze ook als je iPhone uit staat.";
+"integraciones24.account.button" = "Mijn gegevens naar mijn account zetten";
+"integraciones24.account.header" = "Voor je begint";
+"integraciones24.accountFor" = "Rekening voor %@";
+"integraciones24.accountFor.detail" = "Wordt gebruikt als de melding niet zegt waarmee je betaalde";
+"integraciones24.accounts.header" = "Voor elke app";
+"integraciones24.app.last" = "Laatste melding %@";
+"integraciones24.app.paused" = "Gepauzeerd: wat binnenkomt, wordt genegeerd";
+"integraciones24.app.silent.one" = "Al %d dag komt er niets binnen";
+"integraciones24.app.silent.other" = "Al %d dagen komt er niets binnen";
+"integraciones24.app.toggle" = "Meldingen van %@ lezen";
+"integraciones24.app.waiting" = "Wachten op de eerste melding";
+"integraciones24.app.working" = "Laatste melding %1$@ · deze maand: %2$d";
+"integraciones24.applePay.active" = "Actief";
+"integraciones24.applePay.activeDetail" = "Wat binnenkomt, gaat naar je Inbox";
+"integraciones24.applePay.last" = "Laatste betaling: %@";
+"integraciones24.applePay.noneYet" = "Er is nog geen betaling binnengekomen.";
+"integraciones24.applePay.pausedDetail" = "Gepauzeerd: wat binnenkomt, wordt genegeerd";
+"integraciones24.apps.add" = "Nog een app toevoegen";
+"integraciones24.apps.footer" = "Elke app pauzeer je apart: wat binnenkomt, wordt genegeerd en niet bewaard. Je hoeft Opdrachten niet aan te raken.";
+"integraciones24.apps.header" = "Je apps";
+"integraciones24.apps.silentFooter" = "Gebruik je %@ nog steeds, controleer dan in Opdrachten of de automatisering nog aan staat.";
+"integraciones24.cancel" = "Annuleer";
+"integraciones24.chip.apps.one" = "%d app";
+"integraciones24.chip.apps.other" = "%d apps";
+"integraciones24.chip.conectado" = "Gekoppeld";
+"integraciones24.chip.enPausa" = "Gepauzeerd";
+"integraciones24.chip.leyendo.one" = "Leest %d e-mail";
+"integraciones24.chip.leyendo.other" = "Leest %d e-mails";
+"integraciones24.chip.listo" = "Klaar";
+"integraciones24.chip.necesitaTuCuenta" = "Heeft je account nodig";
+"integraciones24.chip.revisar" = "Controleren";
+"integraciones24.chip.sinConectar" = "Niet gekoppeld";
+"integraciones24.chip.vuelveAConectar" = "Koppel opnieuw";
+"integraciones24.correos.addressHeader" = "Je Yala-adres";
+"integraciones24.correos.copied" = "Adres gekopieerd.";
+"integraciones24.correos.copyHint" = "Tik om het te kopiëren.";
+"integraciones24.correos.footer" = "Om het doorsturen te stoppen, verwijder je het filter in Gmail. Yala bewaart je e-mails niet.";
+"integraciones24.correos.last" = "Laatste e-mail: %@";
+"integraciones24.correos.loading" = "Je e-mails zoeken…";
+"integraciones24.correos.never" = "Er is nog geen e-mail binnengekomen. Stuur een oude door om het te proberen.";
+"integraciones24.correos.other" = "E-mails van iemand anders lezen";
+"integraciones24.desc.applePay" = "Elke keer dat je met Apple Pay betaalt, komen het bedrag en de winkel in je Inbox, zodat jij ze kunt controleren.";
+"integraciones24.desc.avisos" = "Als een app zoals Yape of je bank je een betaalmelding stuurt, geeft je iPhone die tekst door aan Yala. Yala leest hem en zet de uitgave in je Inbox, zodat jij hem kunt controleren. De tekst verlaat je iPhone niet.";
+"integraciones24.desc.correos" = "Je stuurt de e-mails die je wilt door naar je Yala-adres: die van je bank, Rappi of Uber. Yala leest ze en zet de uitgave in je Inbox als erin staat dat je iets al hebt betaald. De e-mail bewaart Yala niet.";
+"integraciones24.desc.ia" = "Koppel %@. Het kan je rekeningen en boekingen lezen om je te antwoorden en zet in je Inbox wat jij het laat noteren. Het kan niets verwijderen of wijzigen.";
+"integraciones24.desc.iaGrupo" = "Koppel de assistent die je al gebruikt. Hij kan je rekeningen en boekingen lezen om je te antwoorden en zet in je Inbox wat jij hem laat noteren. Hij kan niets verwijderen of wijzigen.";
+"integraciones24.desc.siri" = "Je zegt tegen Siri “Maak een boeking in Yala” en dicteert hoeveel en waarvoor. Je hoeft niets in te stellen.";
+"integraciones24.group.asistentes" = "Assistenten";
+"integraciones24.group.solo" = "Worden vanzelf genoteerd";
+"integraciones24.help.button" = "Hoe elke koppeling werkt";
+"integraciones24.help.done" = "Begrepen";
+"integraciones24.help.footer" = "Wat binnenkomt, wacht in je Inbox, de lijst met uitgaven om te controleren. Niets telt mee totdat je het bewaart.";
+"integraciones24.help.iaTitle" = "Claude, ChatGPT en Grok";
+"integraciones24.help.title" = "Hoe elke koppeling werkt";
+"integraciones24.ia.connected" = "Gekoppeld";
+"integraciones24.ia.connectedDetail" = "Zet het uit om %@ los te koppelen";
+"integraciones24.ia.disconnectBody" = "%@ ziet je gegevens vanaf nu niet meer. Om terug te komen, doe je de stappen opnieuw: dat kost een minuut.";
+"integraciones24.ia.disconnectConfirm" = "Loskoppelen";
+"integraciones24.ia.disconnectFailed" = "Loskoppelen is niet gelukt. Probeer het opnieuw.";
+"integraciones24.ia.disconnectTitle" = "%@ loskoppelen?";
+"integraciones24.ia.loading" = "Je assistenten zoeken…";
+"integraciones24.ia.lost" = "%@ heeft geen toegang meer. Koppel opnieuw: je gegevens zijn nog precies hetzelfde.";
+"integraciones24.ia.reconnect" = "Opnieuw koppelen";
+"integraciones24.ia.since" = "Gekoppeld sinds %@";
+"integraciones24.lock" = "Yala leest alleen wat er binnenkomt. Het kan niet betalen en je geld niet verplaatsen.";
+"integraciones24.name.avisos" = "App-meldingen";
+"integraciones24.name.correos" = "E-mails";
+"integraciones24.need.applePay" = "Ongeveer 3 minuten, maar één keer, in de app Opdrachten, die al op je iPhone staat.";
+"integraciones24.need.avisos" = "Ongeveer 3 minuten, één keer per app. Je doet het in de app Opdrachten, die al op je iPhone staat.";
+"integraciones24.need.correos" = "Een paar minuten, maar één keer. Je doet het op de website van je e-mail, in Safari of op de computer.";
+"integraciones24.need.header" = "Wat je nodig hebt";
+"integraciones24.need.ia" = "Ongeveer 2 minuten, in de app van je assistent.";
+"integraciones24.problems" = "Problemen?";
+"integraciones24.problems.body" = "De volledige handleiding staat op de website van Yala, met video en als pdf.";
+"integraciones24.problems.close" = "Sluit";
+"integraciones24.problems.pdf" = "Handleiding als pdf bekijken";
+"integraciones24.problems.siriBody" = "Siri heeft geen eigen handleiding op de website: we brengen je naar alle handleidingen van Yala.";
+"integraciones24.problems.web" = "Handleiding op het web openen";
+"integraciones24.problems.write" = "Yala een bericht sturen";
+"integraciones24.resume" = "Verdergaan waar je was";
+"integraciones24.row.hint" = "Opent de details.";
+"integraciones24.siri.footer" = "Siri kun je niet uitzetten vanuit Yala: dat staat de iPhone niet toe.";
+"integraciones24.siri.open" = "Mijn Yala-opdrachten openen";
+"integraciones24.start" = "Beginnen";
+"integraciones24.status.header" = "Status";
+"integraciones24.stepsAgain" = "De stappen opnieuw bekijken";
+"integraciones24.title" = "Koppelingen";

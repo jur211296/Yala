@@ -52,20 +52,49 @@ enum ApplePayPendingStore {
         UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier)
     }
 
+    // MARK: - Pausa y última llegada (Integraciones 2.4, parte 1)
+
+    /// La pausa de Apple Pay que pone el interruptor de Ajustes › Integraciones › Apple Pay. La lee `append` antes de
+    /// encolar: con la pausa puesta, el pago se ignora y no se guarda. Vive en el App Group porque la acción de Atajos
+    /// corre en otro proceso.
+    nonisolated static let pausedKey = "applePayPaused"
+    /// El instante de la última vez que la acción llegó a Yala, con o sin pausa: es lo que dice que la automatización
+    /// existe aunque la persona ya haya revisado todos los gastos de Apple Pay de la Bandeja.
+    nonisolated static let lastArrivalKey = "applePayLastArrival"
+
+    nonisolated static func isPaused(defaults: UserDefaults? = ApplePayPendingStore.appGroupDefaults) -> Bool {
+        defaults?.bool(forKey: pausedKey) ?? false
+    }
+
+    nonisolated static func setPaused(_ paused: Bool, defaults: UserDefaults? = ApplePayPendingStore.appGroupDefaults) {
+        defaults?.set(paused, forKey: pausedKey)
+    }
+
+    nonisolated static func lastArrival(defaults: UserDefaults? = ApplePayPendingStore.appGroupDefaults) -> Date? {
+        guard let seconds = defaults?.object(forKey: lastArrivalKey) as? Double else { return nil }
+        return Date(timeIntervalSince1970: seconds)
+    }
+
     /// Encola un gasto bajo su propia key única. Cross-process seguro: cada `set` toca una key
-    /// distinta, sin read-modify-write de una lista compartida.
+    /// distinta, sin read-modify-write de una lista compartida. Con la pausa puesta no encola nada: solo apunta la
+    /// llegada. Devuelve si encoló.
+    @discardableResult
     nonisolated static func append(
         _ expense: ApplePayPendingExpense,
         defaults: UserDefaults? = ApplePayPendingStore.appGroupDefaults
-    ) {
-        guard let defaults else { return }
+    ) -> Bool {
+        guard let defaults else { return false }
+        defaults.set(expense.savedAt, forKey: lastArrivalKey)
+        guard !isPaused(defaults: defaults) else { return false }
         do {
             let data = try JSONEncoder().encode(expense)
             defaults.set(data, forKey: keyPrefix + expense.id.uuidString)
+            return true
         } catch {
             #if DEBUG
             print("ApplePayPendingStore: Error encoding pending expense: \(error)")
             #endif
+            return false
         }
     }
 

@@ -52,7 +52,7 @@ final class ArreglosFinde23TextosCapturasUITests: XCTestCase {
         _ = english.waitForNonExistence(timeout: 10)
         let back = app.buttons.matching(NSPredicate(format: "label IN %@", ["Back", "Atrás"])).firstMatch
         if back.waitForExistence(timeout: 15) { back.tap() }
-        let siri = app.buttons["profile_siri_shortcuts"]
+        let siri = app.buttons["profile_integraciones"]  // Integraciones 2.4: la fila de Siri pasó a Integraciones.
         scrollTo(app, siri)
         sleep(1)
         capture(app, "1-ajustes-ingles")
@@ -126,11 +126,7 @@ final class ArreglosFinde23TextosCapturasUITests: XCTestCase {
             let app = XCUIApplication()
             app.launchForUITest(extraArguments: ["-uitest-bank-email", "-stepGuide.progress.bankEmailGmail", progress])
             _ = app.waitForUITestReady()
-            app.openProfile(timeout: 20)
-            let row = app.buttons["profile_bank_email"]
-            scrollTo(app, row)
-            guard row.waitForExistence(timeout: 5) else { return }
-            row.tap()
+            app.openIntegracionGuide("correos")  // Integraciones 2.4: antes, la fila «Correo del banco».
             let gmail = app.buttons["bank_email_provider_gmail"]
             guard gmail.waitForExistence(timeout: 10) else { return }
             gmail.tap()

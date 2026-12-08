@@ -1,0 +1,97 @@
+/*
+  Integraciones24.strings
+  Yala
+
+  Ajustes › Integraciones (2.4, parte 1): la página, el detalle de cada integración, la hoja «?» y «¿Tienes problemas?».
+  Tabla propia, leída con el idioma de la app (`L10n.Integraciones24`). Apple Pay, Siri, Claude, ChatGPT, Grok y Yala son
+  marcas y no se traducen. Plurales sin .stringsdict: .one / .few (polaco) / .other.
+*/
+
+"integraciones24.account.body" = "为此，你的数据需要放在 Yala 账户里，而不只是在 iCloud 里：这样即使你的 iPhone 关机，Yala 也能收到。";
+"integraciones24.account.button" = "把我的数据转到我的账户";
+"integraciones24.account.header" = "开始之前";
+"integraciones24.accountFor" = "%@ 的账户";
+"integraciones24.accountFor.detail" = "通知里没写用什么付款时使用";
+"integraciones24.accounts.header" = "每个 App 的设置";
+"integraciones24.app.last" = "最近一次通知：%@";
+"integraciones24.app.paused" = "已暂停：收到的内容会被忽略";
+"integraciones24.app.silent.one" = "已有 %d 天没收到任何内容";
+"integraciones24.app.silent.other" = "已有 %d 天没收到任何内容";
+"integraciones24.app.toggle" = "读取 %@ 的通知";
+"integraciones24.app.waiting" = "等待第一条通知";
+"integraciones24.app.working" = "最近一条通知 %1$@ · 本月：%2$d";
+"integraciones24.applePay.active" = "已开启";
+"integraciones24.applePay.activeDetail" = "收到的内容会进入你的收件箱";
+"integraciones24.applePay.last" = "最近一笔付款：%@";
+"integraciones24.applePay.noneYet" = "还没有收到任何付款。";
+"integraciones24.applePay.pausedDetail" = "已暂停：收到的内容会被忽略";
+"integraciones24.apps.add" = "添加其他 App";
+"integraciones24.apps.footer" = "每个 App 单独暂停：暂停后收到的内容会被忽略，不会保存。不需要动“快捷指令”。";
+"integraciones24.apps.header" = "你的 App";
+"integraciones24.apps.silentFooter" = "如果你还在用 %@，请在“快捷指令”里检查它的自动化是否仍然开着。";
+"integraciones24.cancel" = "取消";
+"integraciones24.chip.apps.one" = "%d 个 App";
+"integraciones24.chip.apps.other" = "%d 个 App";
+"integraciones24.chip.conectado" = "已连接";
+"integraciones24.chip.enPausa" = "已暂停";
+"integraciones24.chip.leyendo.one" = "正在读取 %d 封邮件";
+"integraciones24.chip.leyendo.other" = "正在读取 %d 封邮件";
+"integraciones24.chip.listo" = "就绪";
+"integraciones24.chip.necesitaTuCuenta" = "需要你的账户";
+"integraciones24.chip.revisar" = "待检查";
+"integraciones24.chip.sinConectar" = "未连接";
+"integraciones24.chip.vuelveAConectar" = "重新连接";
+"integraciones24.correos.addressHeader" = "你的 Yala 地址";
+"integraciones24.correos.copied" = "地址已复制。";
+"integraciones24.correos.copyHint" = "点按即可复制。";
+"integraciones24.correos.footer" = "想停止转发，请在 Gmail 里删除过滤器。Yala 不会保存你的邮件。";
+"integraciones24.correos.last" = "最近一封邮件：%@";
+"integraciones24.correos.loading" = "正在查找你的邮件…";
+"integraciones24.correos.never" = "还没有收到任何邮件。转发一封旧邮件试试。";
+"integraciones24.correos.other" = "读取别人的邮件";
+"integraciones24.desc.applePay" = "每次用 Apple Pay 付款，金额和商家都会进入你的收件箱，等你检查。";
+"integraciones24.desc.avisos" = "当 Yape 之类的 App 或你的银行发来付款通知时，你的 iPhone 会把这段文字交给 Yala。Yala 读取后，把这笔支出放进你的收件箱，等你检查。文字不会离开你的 iPhone。";
+"integraciones24.desc.correos" = "把你想要的邮件转发到你的 Yala 地址：银行的、Rappi 的或 Uber 的。Yala 读取后，如果邮件说明你已经付过款，就把这笔支出放进你的收件箱。Yala 不会保存邮件。";
+"integraciones24.desc.ia" = "连接 %@。它可以读取你的账户和记录来回答你，并把你让它记下的内容放进你的收件箱。它不能删除或更改任何内容。";
+"integraciones24.desc.iaGrupo" = "连接你已经在用的助手。它可以读取你的账户和记录来回答你，并把你让它记下的内容放进你的收件箱。它不能删除或更改任何内容。";
+"integraciones24.desc.siri" = "对 Siri 说“在 Yala 中创建一条记录”，再口述金额和用途。无需任何设置。";
+"integraciones24.group.asistentes" = "助手";
+"integraciones24.group.solo" = "自动记录";
+"integraciones24.help.button" = "各项如何运作";
+"integraciones24.help.done" = "明白了";
+"integraciones24.help.footer" = "收到的内容会在你的收件箱里等着，那是待检查的支出列表。你保存之前，什么都不会计入。";
+"integraciones24.help.iaTitle" = "Claude、ChatGPT 和 Grok";
+"integraciones24.help.title" = "各项如何运作";
+"integraciones24.ia.connected" = "已连接";
+"integraciones24.ia.connectedDetail" = "关闭即可断开 %@";
+"integraciones24.ia.disconnectBody" = "%@ 会立刻看不到你的数据。想再连接时，重做一遍步骤就行，只要一分钟。";
+"integraciones24.ia.disconnectConfirm" = "断开";
+"integraciones24.ia.disconnectFailed" = "无法断开。请再试一次。";
+"integraciones24.ia.disconnectTitle" = "断开 %@？";
+"integraciones24.ia.loading" = "正在查找你的助手…";
+"integraciones24.ia.lost" = "%@ 失去了访问权限。请重新连接：你的数据原封不动。";
+"integraciones24.ia.reconnect" = "重新连接";
+"integraciones24.ia.since" = "自 %@ 起连接";
+"integraciones24.lock" = "Yala 只读取发给它的内容，不能付款，也不能转移你的钱。";
+"integraciones24.name.avisos" = "App 通知";
+"integraciones24.name.correos" = "邮件";
+"integraciones24.need.applePay" = "大约 3 分钟，只做一次，在你的 iPhone 自带的“快捷指令”App 里完成。";
+"integraciones24.need.avisos" = "大约 3 分钟，每个 App 做一次。在你的 iPhone 自带的“快捷指令”App 里完成。";
+"integraciones24.need.correos" = "几分钟，只做一次。在你的邮箱网页上完成，用 Safari 或电脑都行。";
+"integraciones24.need.header" = "你需要什么";
+"integraciones24.need.ia" = "大约 2 分钟，在你的助手 App 里完成。";
+"integraciones24.problems" = "遇到问题？";
+"integraciones24.problems.body" = "完整指南在 Yala 网站上，有视频，也有 PDF。";
+"integraciones24.problems.close" = "关闭";
+"integraciones24.problems.pdf" = "查看 PDF 指南";
+"integraciones24.problems.siriBody" = "Siri 在网站上没有单独的指南：我们带你去 Yala 的所有指南。";
+"integraciones24.problems.web" = "在网页上打开指南";
+"integraciones24.problems.write" = "给 Yala 留言";
+"integraciones24.resume" = "从上次停下的地方继续";
+"integraciones24.row.hint" = "打开详情。";
+"integraciones24.siri.footer" = "无法在 Yala 里关闭 Siri：iPhone 不允许。";
+"integraciones24.siri.open" = "打开我的 Yala 快捷指令";
+"integraciones24.start" = "开始";
+"integraciones24.status.header" = "状态";
+"integraciones24.stepsAgain" = "再看一遍步骤";
+"integraciones24.title" = "集成";

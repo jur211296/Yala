@@ -1,0 +1,15 @@
+{
+  "area": "integraciones-2-4",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/Integraciones/**",
+    "Yala/App/Logic/Integraciones/**",
+    "Yala/Resources/*.lproj/Integraciones24.strings"
+  ],
+  "scenarioIDs": [
+    "2026-12-07-maquetas-integraciones-2-4"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Integraciones24/Integraciones24UITests | 2026-12-08 (Integraciones 2.4, parte 1): Preferencias termina en «Integraciones» y las filas de Siri y Atajos, Avisos del banco, Correo del banco y Tu IA ya no están; la lista lleva chips de datos reales y ningún interruptor; la fila abre el detalle; «Empezar» abre la guía de hoy; pausar y reanudar una app de Avisos y Apple Pay; apagar una IA pide confirmación; sin cuenta, Correos dice por qué; la hoja «?» explica cada una. Las ocho pruebas que llegaban a cada guía por su fila vieja pasan por YalaUITests/Integraciones24/XCUIApplication+Integraciones.swift. unit:YalaTests/Integraciones24 (chips por fuente y escenario, pausa de Apple Pay en la cola, estado y pausa por app, IA vistas por cuenta, guías de la web, plurales, los 16 idiomas y el cableado de Ajustes). Device-QA en el iPhone 14: solo mirar pantallas.",
+  "owner": "",
+  "lastVerified": "2026-12-08"
+}

@@ -60,16 +60,8 @@ final class AvisosDelBancoActivacionUITests: XCTestCase {
     // MARK: - Ayudantes
 
     private func openBankNotices(_ app: XCUIApplication) {
-        app.openProfile()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        let row = app.buttons["profile_bank_notices"]
-        var attempts = 0
-        while !(row.exists && row.isHittable) && attempts < 12 {
-            app.swipeUp()
-            attempts += 1
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No apareció la fila «Avisos del banco».")
-        row.tap()
+        // Integraciones 2.4: Ajustes › Integraciones › Avisos de apps › «Empezar» (antes, la fila «Avisos del banco»).
+        app.openIntegracionGuide("avisos")
     }
 
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {

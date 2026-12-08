@@ -52,4 +52,13 @@ enum ProfileDestination: Hashable {
     /// «Pagos que se repiten» (lote 5 de 2.3): el interruptor de las propuestas y lo descartado, donde lo pone la
     /// definición. La misma pantalla que abren la tarjeta y el pie de Pagos planificados.
     case recurringProposals
+    /// «Integraciones» (2.4, parte 1): la última fila de Preferencias, que sustituye a Siri y Atajos, Avisos del banco,
+    /// Correo del banco y Tu IA. Esas cuatro pantallas siguen aquí: las abre el detalle de cada integración.
+    case integraciones
+    /// El detalle de una integración, lo que abre su fila.
+    case integracion(IntegracionKind)
+    /// La guía de Apple Pay de Tutoriales, abierta con «Empezar» desde el detalle de Apple Pay.
+    case integracionGuiaApplePay
+    /// La cuenta y los ajustes de una app de Avisos (la pantalla de cada banco de hoy).
+    case integracionCuentaApp(BankNoticeBank)
 }

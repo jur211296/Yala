@@ -210,7 +210,8 @@ struct SettingsSecuritySplitTests {
         let src = try profile()
         let prefs = try PJ22Repo.slice(src, from: "private var preferenciasSection: some View {",
                                        to: "private var datosSection: some View {")
-        #expect(prefs.contains("destination: .siriShortcuts"))
+        // Integraciones 2.4: Siri pasó a Integraciones, que es la última fila de Preferencias.
+        #expect(prefs.contains("destination: .integraciones"))
         let help = try PJ22Repo.slice(src, from: "private var ayudaSection: some View {",
                                       to: "private var legalSection: some View {")
         let contact = try #require(help.range(of: "profile_help_contact"))
@@ -218,7 +219,7 @@ struct SettingsSecuritySplitTests {
         let recommend = try #require(help.range(of: "profile_recommend_app"))
         #expect(contact.lowerBound < rate.lowerBound && rate.lowerBound < recommend.lowerBound)
         #expect(src.components(separatedBy: "profile_rate_app").count - 1 == 1, "«Valorar Yala» está dos veces")
-        #expect(src.components(separatedBy: "destination: .siriShortcuts").count - 1 == 1, "«Siri y Atajos» está dos veces")
+        #expect(src.components(separatedBy: "destination: .integraciones").count - 1 == 1, "«Integraciones» está dos veces")
     }
 
     @Test("El título del bloque ya no dice «cuenta» en ningún idioma")
