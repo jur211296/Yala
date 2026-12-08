@@ -1,10 +1,10 @@
 ---
 id: group-balance-service-shares-not-deduped
-status: backlog
+status: done
 priority: low
 area: groups
 created: 2026-09-07
-updated: 2026-10-21
+updated: 2026-12-08
 source: review adversarial de groups-shareable-summary (2026-09-07)
 ---
 
@@ -72,3 +72,12 @@ de una línea; no entró en ese cambio porque son repartos, no gastos.
   que con un reparto repetido por el sync la imagen y la pestaña dan cifras distintas para la misma deuda (lo cazó la
   review adversarial del lote). Arreglarlo aquí cierra también esa diferencia.
 - No se tocó en el lote a propósito: es el servicio de media docena de pantallas y sus AC piden su propia verificación.
+
+## Resuelto en el lote L24a (2026-12-08)
+
+- `calculateBalances` y `rawDebts` deduplican los repartos por `id` (`uniqueShares`), el primero que llega.
+- Prueba: `YalaTests/LoteL24aGruposDinero/RepartosDuplicadosBalanceTests` (balances, deudas y un control de que dos repartos
+  distintos siguen sumando). Mutante: volver a agrupar `shares` sin deduplicar pone en rojo los dos primeros casos.
+- Ninguna pantalla dependía del doble conteo: todas leen estas dos funciones.
+- Fuera: la segunda vía del ticket (repartos viejos y nuevos con `id` distinto tras una edición en otro teléfono) no la cubre
+  un dedup por `id`. Y `GroupStatsViewModel` (`computeMyPortion`, `recalculateDualTotals`) sigue sin deduplicar.

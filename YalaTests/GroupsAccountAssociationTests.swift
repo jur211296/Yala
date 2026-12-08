@@ -453,7 +453,10 @@ struct GroupsAccountAssociationStoreTests {
     }
 
     @MainActor
-    @Test("Un espejo local corrupto se descarta y se cae al iCloud-KV")
+    /// Card ajjb (lote L24a): leer no escribe. Hasta ese lote el payload ilegible se BORRABA aquí, desde el `body` de
+    /// Ajustes; ahora se lee como ausente y lo retira la escritura siguiente. El caso del lote lo fija con más detalle
+    /// (`LoteL24aGruposDinero/AsociacionLecturaSinEscribirTests`).
+    @Test("Un espejo local corrupto se lee como ausente y se cae al iCloud-KV, sin borrarlo")
     func espejoCorrupto() {
         let kv = FakeKV()
         let defaults = isolatedDefaults()
@@ -463,8 +466,8 @@ struct GroupsAccountAssociationStoreTests {
 
         let sut = GroupsAccountAssociation(iKV: kv, defaults: defaults)
         #expect(sut.read()?.sub == "sub-remoto")
-        #expect(defaults.data(forKey: GroupsAccountAssociation.localKey) == nil,
-                "el payload ilegible se retira en vez de quedarse para fallar en cada lectura")
+        #expect(defaults.data(forKey: GroupsAccountAssociation.localKey) == Data("{ esto no es".utf8),
+                "leer no escribe: el payload ilegible se queda hasta la escritura siguiente")
     }
 }
 

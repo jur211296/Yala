@@ -1,11 +1,11 @@
 ---
 id: association-read-writes-defaults-from-a-view-body
-status: backlog
+status: done
 priority: low
 area: "groups, modo-nube"
 created: 2026-09-11
 source: "review adversarial de `cloud-killswitch-hides-the-only-door-to-detach-groups`, lente de estados"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # Leer la cuenta de grupos asociada puede ESCRIBIR en preferencias, y se lee desde un body
@@ -48,3 +48,12 @@ clase de escritura que este repo ya pagó una vez (el «lavado» documentado en 
 - `GroupsAssociationSection.accountDisplayName`, una computed property del body, sigue llamando a `GroupsAccountAssociation.shared.read()`, y `read()` sigue cayendo a `readICloud()` sin caché.
 
 Triage 2026-10-08: abierto · low → low · la escritura en el camino de lectura y la lectura desde el body siguen; sin efecto visible medido, es higiene.
+
+## Resuelto en el lote L24a (2026-12-08)
+
+- Punto 1, hecho: `readLocal()` ya no borra. Un espejo ilegible se lee como ausente (se cae al iCloud-KV) y lo retira la
+  escritura siguiente (`writeLocal`) o `clear`. Los demás sitios que retiran la clave son borrados explícitos.
+- Punto 2, valorado y no hecho: no hay medición del coste de los 6 accesos al iCloud-KV por evaluación, y una caché añade un
+  estado que invalidar. Queda como está.
+- Prueba: `YalaTests/LoteL24aGruposDinero/AsociacionLecturaSinEscribirTests` (mutante: devolver el `removeObject` la pone en
+  rojo). `GroupsAccountAssociationTests.espejoCorrupto` invierte su aserto.

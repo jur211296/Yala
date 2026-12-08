@@ -1,11 +1,11 @@
 ---
 id: detach-second-pass-replaces-the-conserved-ledger
-status: backlog
+status: done
 priority: low
 area: "groups, modo-nube"
 created: 2026-10-01
 source: "review adversarial de `groups-detach-ledger-has-no-exit` (lente del arranque y los escritores del libro)"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # Un segundo desasociar con transacciones REEMPLAZA el libro de conservados en vez de sumarle
@@ -38,3 +38,11 @@ otro `sub`, reemplaza como hoy.
 - `detachBridge` solo conserva el libro anterior por `ledgerBelongsToThisAccount` en la pasada que no encuentra nada. Sin commits funcionales en el fichero desde el 2026-10-01 (solo el merge `b4108e9c3`).
 
 Triage 2026-10-08: abierto · low → low · `record` sigue reemplazando con el mismo `sub`; el duplicado exige un borrado fallido, volver a entrar, un gasto nuevo puenteado y re-asociar.
+
+## Resuelto en el lote L24a (2026-12-08)
+
+- `GroupsDetachedBridgeLedger.record`: con el mismo `sub`, une gastos, liquidaciones y movimientos (sin repetir un
+  movimiento); con otro `sub`, reemplaza como antes.
+- Prueba: `YalaTests/LoteL24aGruposDinero/LibroConservadosSegundaPasadaTests`. Mutante: quitar la unión pone en rojo los dos
+  primeros casos.
+- Fuera: «Quitar» en una segunda pasada (`.remove`) sigue vaciando el libro entero, también lo conservado en la primera.

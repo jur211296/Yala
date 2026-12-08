@@ -52,3 +52,15 @@ efecto de ese cambio, es preexistente.
 - Llamadores: Caso B (`:357`, borra la real si el puente está activo) y Caso A con puente apagado (`:400`, la conserva). El hueco vive sobre todo en el segundo.
 
 Triage 2026-10-08: abierto · medium → medium · `bridgeVirtualOnly` sigue con el gate de divisa sin `else` (`GroupTransactionBridge.swift:576`); ningún commit desde el 09-09 lo toca.
+
+## Medido en el lote L24a (2026-12-08)
+
+- Coordenadas de hoy: `bridgeVirtualOnly` en `GroupTransactionBridge.swift:872`; el gate sin `else`, en `:896`
+  (`if let realTx, realTx.currencyCode == expense.currencyCode`). `bridgeExpense` resuelve el mismo caso en `:609` borrando la
+  pata y creando un borrador (`createDraftCaseA(reason: .currencyChanged, …)`).
+- No se arregló. La salida de `bridgeExpense` borra el registro real que la persona aceptó con «Sí, registrar» con el puente
+  apagado, y la decisión escrita del puente apagado es conservarlo; el encargo del lote prohíbe borrar o recalcular
+  movimientos existentes sin preguntar. No hay test: el que pide el ticket fija una decisión que aún no está tomada.
+- Para Jürgen, cuando estés: (A) hacer lo mismo que `bridgeExpense` (borrar el registro y dejar un borrador para aprobar en la
+  divisa nueva), (B) conservar el registro y no crear la pata virtual en la otra divisa, con un aviso en la Bandeja para que
+  lo revise a mano, o (C) dejarlo como está.
