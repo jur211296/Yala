@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Presupuestos y avisos con IA · Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas para una app de finanzas personales: predicción del gasto del mes en el flujo de caja, presupuesto que se adapta a lo que ganas o gastas, presupuestos recomendados con IA y avisos inteligentes en tono de consejero. Estado actual con capturas, tres propuestas por nivel de autonomía de la IA con variantes, mandos de historial y de qué es Pro, claro y oscuro, montos en soles, y un selector para elegir.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<style>
+/* VOICE: mesa de trabajo de producto — clara, comparativa, sin adornos; la recomendación primero.
+   IDEA: un mismo presupuesto (Comida fuera, S/ 900.00) visto con tres niveles de autonomía de la IA.
+   PICTURE: teléfonos de 300 px que se tocan (Flujo de caja, presupuesto, sugerencias, editor, avisos).
+   COLOUR and TYPE: índigo de Yala; ámbar y gris como niveles de aviso (los de la sesión 1); tarjetas blancas sobre gris claro. Inter Tight + Inter.
+   LAYOUT: columna de lectura; filas de teléfonos que se deslizan en el celular; decisión al pie. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F2F2F7,#0B0B10);--surface:light-dark(#FFFFFF,#17171F);--ink:light-dark(#15151F,#ECECF4);
+  --muted:light-dark(#5C5C6E,#A2A2B5);--line:light-dark(#E1E1EA,#2A2A36);
+  --acc:light-dark(#5457E8,#8E91FF);--acc-t:light-dark(#ECECFD,#23244A);
+  --sab:light-dark(#A86400,#FFB547);--sab-t:light-dark(#FFF1DB,#3A2A10);
+  --reg:light-dark(#5E6272,#A3A7B7);--reg-t:light-dark(#EDEEF2,#26282F);
+  --ok:light-dark(#1F8A4C,#4FD08A);--err:light-dark(#C8352A,#FF7A6E);
+  --f-d:"Inter Tight",system-ui,sans-serif;--f-b:"Inter",-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,50px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3.6vw,34px);font-weight:700}
+h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:70ch}
+.lead{color:var(--muted);font-size:17px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px max(4vw,16px)}
+.nav a{flex:none;color:var(--muted);text-decoration:none;font:600 14px var(--f-b);padding:10px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--surface);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--f-b);padding:3px 10px;border-radius:999px;background:var(--acc-t);color:var(--acc);width:fit-content}
+.pill.s{background:var(--sab-t);color:var(--sab)}.pill.r{background:var(--reg-t);color:var(--reg)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.reco{display:grid;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){.reco{grid-template-columns:1fr}}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpis div{display:flex;flex-direction:column}
+.kpis b{font:700 34px/1.1 var(--f-d)} .kpis span{font-size:13.5px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13.5px}
+.bars i{display:block;height:12px;border-radius:6px;background:var(--reg)}
+.bars i.b{background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 13px var(--f-b);color:var(--muted)}
+.scroll{overflow-x:auto}
+.t-m{color:var(--acc);font-weight:600}.t-b{color:var(--sab);font-weight:600}.t-r{color:var(--reg);font-weight:600}.t-x{color:var(--err);font-weight:600}
+.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.shots figure{margin:0;flex:0 0 auto;width:220px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.shots img{width:100%;border-radius:22px;border:1px solid var(--line);display:block;background:var(--surface)}
+.shots figcaption{font-size:13.5px;color:var(--muted)}
+.prob{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.prob div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14.5px}
+.prob b{display:block;font-family:var(--f-d);font-size:16px;margin-bottom:4px}
+.lv{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.lvl{border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);background:var(--surface)}
+.lvl .h{display:flex;gap:10px;align-items:center}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ico svg{width:19px;height:19px}
+.i-a{background:var(--acc-t);color:var(--acc)}.i-s{background:var(--sab-t);color:var(--sab)}.i-r{background:var(--reg-t);color:var(--reg)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw span{font:500 12px var(--f-b);padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.rules li{margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
+.seg button{font:600 13.5px var(--f-b);border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:11px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lab{font:600 12.5px var(--f-b);color:var(--muted);display:block;margin-bottom:4px}
+.prop{border-top:1px solid var(--line);padding-top:28px}
+.prop .t{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.k{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--acc);color:#fff;font:700 20px var(--f-d);flex:none}
+.rec{font:600 12px var(--f-b);color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:2px 10px}
+.vars{display:flex;gap:8px;flex-wrap:wrap}
+.vars button{font:600 14px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;text-align:left;max-width:420px}
+.vars button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.vars button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.mix{font-size:13px;color:var(--sab);min-height:18px}
+.phones{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.pcol{flex:0 0 auto;width:302px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+.pcol .cap{font:600 14px var(--f-b)}.pcol .cap small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.4}
+.note{font-size:13.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.note b{color:var(--ink)}
+.pc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));font-size:14.5px}
+.pc ul{margin:4px 0 0;padding-left:18px}
+/* ---------- Teléfono ---------- */
+.ph{--p-bg:#F2F2F7;--p-card:#FFFFFF;--p-ink:#111118;--p-mu:#6C6C78;--p-line:#E4E4EA;--p-acc:#5457E8;--p-acc-t:#ECECFD;--p-sab:#A86400;--p-sab-t:#FFF1DB;--p-reg:#5E6272;--p-reg-t:#EDEEF2;--p-ok:#1F8A4C;--p-err:#C8352A;
+  width:300px;height:650px;border-radius:44px;background:#0A0A0D;padding:9px;box-shadow:0 18px 40px -18px rgba(20,20,50,.45);position:relative;flex:none;color-scheme:light;color:var(--p-ink)}
+.ph.dk{--p-bg:#000;--p-card:#1C1C1E;--p-ink:#F2F2F7;--p-mu:#9A9AA6;--p-line:#2C2C31;--p-acc:#8E91FF;--p-acc-t:#24254A;--p-sab:#FFB547;--p-sab-t:#3A2A10;--p-reg:#A3A7B7;--p-reg-t:#26282F;--p-ok:#4FD08A;--p-err:#FF7A6E;color-scheme:dark}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:var(--p-bg);color:var(--p-ink);font:13px/1.35 -apple-system,"Inter",system-ui,sans-serif;display:flex;flex-direction:column}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;background:#000;border-radius:20px;z-index:4}
+.sb{height:40px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;font:600 13px -apple-system,system-ui;z-index:3}
+.sb i{display:inline-block;width:22px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.sb i::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 12px 16px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.lock{background:linear-gradient(170deg,#3C3FB8 0%,#6E4FC2 45%,#E7A06A 100%);color:#fff}
+.ph.dk .lock{background:linear-gradient(170deg,#11123A 0%,#2A1E52 55%,#5A3A44 100%)}
+.lock .sb{color:#fff}
+.clock{text-align:center;padding:4px 0 10px}
+.clock .d{font:600 14px -apple-system,system-ui;opacity:.9}
+.clock .h{font:700 62px/1 -apple-system,system-ui;letter-spacing:-1px}
+.nc{display:flex;flex-direction:column;gap:7px}
+.chip{align-self:center;font:600 11.5px -apple-system,system-ui;background:rgba(255,255,255,.22);padding:4px 10px;border-radius:999px;margin-bottom:2px;text-align:center}
+.nt{background:rgba(250,250,252,.8);color:#111;border-radius:18px;padding:9px 11px;display:flex;gap:9px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ph.dk .nt{background:rgba(38,38,46,.84);color:#F2F2F7}
+.nt .ai{width:30px;height:30px;border-radius:8px;flex:none;background:linear-gradient(150deg,#6E71F5,#4A4DDB);display:grid;place-items:center;color:#fff;font:800 15px var(--f-d)}
+.nt .tx{flex:1;min-width:0}
+.nt .tp{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;opacity:.65}
+.nt b{display:block;font-size:13px;margin-top:1px}
+.nt p{font-size:12.5px;margin:1px 0 0}
+.nt.grp{box-shadow:0 5px 0 -2px rgba(250,250,252,.45),0 10px 0 -5px rgba(250,250,252,.3)}
+.ph.dk .nt.grp{box-shadow:0 5px 0 -2px rgba(60,60,70,.6),0 10px 0 -5px rgba(60,60,70,.4)}
+.nt .lst{margin:5px 0 0;padding:0;list-style:none;font-size:12px}
+.nt .lst li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-top:1px solid rgba(0,0,0,.08)}
+.ph.dk .nt .lst li{border-color:rgba(255,255,255,.1)}
+.quiet{font:600 11px -apple-system,system-ui;opacity:.85;display:flex;gap:5px;align-items:center;justify-content:center;margin-top:2px;text-align:center}
+.quiet svg{width:12px;height:12px;flex:none}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.acts{background:rgba(245,245,248,.94);border-radius:14px;overflow:hidden;color:#111;margin-top:8px}
+.ph.dk .acts{background:rgba(44,44,50,.96);color:#F2F2F7}
+.acts button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;font-size:14px;border-top:1px solid rgba(0,0,0,.1);cursor:pointer}
+.acts button:first-child{border-top:0}.ph.dk .acts button{border-color:rgba(255,255,255,.12)}
+.acts button:focus-visible{outline:2px solid #5457E8;outline-offset:-3px}
+.ext{background:var(--p-card);color:var(--p-ink);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.ext .amt{font:700 26px/1 -apple-system,system-ui}
+.ext .lb{font:600 11px -apple-system,system-ui;color:var(--p-mu)}
+.ext small{font-size:12px;color:var(--p-mu)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{all:unset;box-sizing:border-box;cursor:pointer;font:500 12px -apple-system,system-ui;padding:6px 9px;border-radius:999px;border:1px solid var(--p-line);min-height:30px}
+.chips button[aria-pressed=true]{background:var(--p-acc);border-color:var(--p-acc);color:#fff}
+.chips button:focus-visible{outline:2px solid var(--p-acc);outline-offset:1px}
+.pbtn{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:600 14px -apple-system,system-ui;padding:11px;border-radius:12px;background:var(--p-acc);color:#fff;display:block;width:100%}
+.pbtn.sec{background:var(--p-acc-t);color:var(--p-acc)}
+.pbtn:focus-visible{outline:2px solid var(--p-ink);outline-offset:2px}
+.btns{display:flex;gap:7px}.btns .pbtn{flex:1}
+.nb{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 4px;color:var(--p-acc);font-size:13.5px}
+.lt{font:700 26px/1.1 -apple-system,system-ui;margin:2px 2px 8px}
+.sub{font-size:12px;color:var(--p-mu);margin:-4px 2px 10px}
+.sec-h{font:600 11.5px -apple-system,system-ui;color:var(--p-mu);margin:12px 4px 5px;display:flex;justify-content:space-between}
+.lst2{background:var(--p-card);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:9px;align-items:center;padding:9px 11px;border-top:1px solid var(--p-line)}
+.row:first-child{border-top:0}
+.row .ico{width:30px;height:30px;border-radius:8px}
+.row .ico svg{width:16px;height:16px}
+.row .m{flex:1;min-width:0}.row .m b{display:block;font-size:13px;font-weight:600}.row .m span{font-size:11.5px;color:var(--p-mu)}
+.row .r{font:600 13px -apple-system,system-ui;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--p-acc);flex:none}
+.pi-a{background:var(--p-acc-t);color:var(--p-acc)}.pi-s{background:var(--p-sab-t);color:var(--p-sab)}.pi-r{background:var(--p-reg-t);color:var(--p-reg)}
+.pi-ok{background:color-mix(in srgb,var(--p-ok) 16%,transparent);color:var(--p-ok)}.pi-e{background:color-mix(in srgb,var(--p-err) 15%,transparent);color:var(--p-err)}
+.av{background:var(--p-card);border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;border:1px solid var(--p-line)}
+.av .hd{display:flex;gap:9px;align-items:flex-start}
+.av .hd .ico{width:30px;height:30px;border-radius:8px}.av .hd .ico svg{width:16px;height:16px}
+.av b{font-size:13px}.av p{font-size:12px;color:var(--p-mu);margin:1px 0 0}
+.av .btns .pbtn{font-size:12.5px;padding:8px}
+.tabs{display:flex;background:var(--p-reg-t);border-radius:10px;padding:2px;margin:0 2px 8px}
+.tabs span{flex:1;text-align:center;font:600 12px -apple-system,system-ui;padding:6px;border-radius:8px;color:var(--p-mu)}
+.tabs span.on{background:var(--p-card);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.banner{border-radius:12px;padding:9px 11px;font-size:12px;display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.banner svg{width:16px;height:16px;flex:none}
+.banner.e{background:color-mix(in srgb,var(--p-err) 12%,var(--p-card));color:var(--p-ink)}
+.banner.i{background:var(--p-acc-t);color:var(--p-ink)}
+.tg{width:38px;height:23px;border-radius:12px;background:var(--p-line);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tg.on{background:#34C759}.tg.on::after{left:17px}
+.tg.off-d{opacity:.45}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:40px 16px;color:var(--p-mu)}
+.empty .ico{width:52px;height:52px;border-radius:16px}.empty .ico svg{width:26px;height:26px}
+.empty b{color:var(--p-ink);font-size:15px}
+.ptabs{display:flex;gap:4px;flex-wrap:wrap}
+.ptabs button{font:600 12.5px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:7px 10px;border-radius:10px;cursor:pointer;min-height:36px}
+.ptabs button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+legend{font:600 15px var(--f-d);padding:0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:42px}
+.opts input{accent-color:var(--acc);width:18px;height:18px}
+textarea{font:16px var(--f-b);width:100%;min-height:58px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+.save{font:600 16px var(--f-b);background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 20px;cursor:pointer;min-height:48px}
+.save:disabled{opacity:.5}
+#status{font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stk td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--muted);font-size:12px}.stk td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.phones .ph{transition:transform .25s ease}.phones .ph:hover{transform:translateY(-3px)}}
+/* ---------- Propio de esta página ---------- */
+.pro{font:700 9.5px -apple-system,system-ui;letter-spacing:.04em;padding:2px 6px;border-radius:6px;background:linear-gradient(135deg,#5457E8,#8E5CE8);color:#fff;vertical-align:1px}
+.fl{background:var(--p-card);border-radius:14px;overflow:hidden}
+.fr{all:unset;box-sizing:border-box;display:block;width:100%;padding:10px 11px;border-top:1px solid var(--p-line);cursor:pointer}
+.fr:first-child{border-top:0}
+.fr:focus-visible{outline:2px solid var(--p-acc);outline-offset:-3px}
+.fr .top{display:flex;gap:9px;align-items:center}
+.fr .cat{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:14px}
+.fr .nm{flex:1;min-width:0;font-weight:600;font-size:13px}
+.fr .am{text-align:right;font:600 13px ui-rounded,-apple-system,system-ui;white-space:nowrap}
+.fr .am small{display:block;font:400 11px -apple-system,system-ui;color:var(--p-mu)}
+.trk{position:relative;height:8px;border-radius:4px;background:var(--p-line);margin:8px 0 0 37px}
+.trk .rl{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--p-acc)}
+.trk .pr{position:absolute;top:0;bottom:0;border-radius:0 4px 4px 0;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--p-acc) 45%,transparent) 0 3px,transparent 3px 6px)}
+.trk .pr.ov{background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--p-sab) 60%,transparent) 0 3px,transparent 3px 6px)}
+.trk .rg{position:absolute;top:-3px;bottom:-3px;border-top:2px solid var(--p-mu);border-bottom:2px solid var(--p-mu);opacity:.35;border-radius:2px}
+.trk .lim{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--p-ink);border-radius:1px}
+.pl{margin:6px 0 0 37px;font-size:11.5px;line-height:1.35;color:var(--p-mu)}
+.pl b{font-weight:600}
+.pl .ov{color:var(--p-sab)}.pl .ok{color:var(--p-ok)}
+.shd{position:absolute;inset:0;background:rgba(0,0,0,.32);z-index:5;display:flex;align-items:flex-end}
+.sht{background:var(--p-bg);width:100%;border-radius:22px 22px 0 0;padding:8px 12px 18px;max-height:84%;overflow-y:auto;scrollbar-width:none}
+.sht .grab{width:36px;height:5px;border-radius:3px;background:var(--p-line);margin:0 auto 8px}
+.big{font:700 24px/1.1 ui-rounded,-apple-system,system-ui}
+.mini{font-size:11.5px;color:var(--p-mu)}
+.cardp{background:var(--p-card);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:7px}
+.cardp + .cardp{margin-top:8px}
+.sug{border:1px solid color-mix(in srgb,var(--p-acc) 35%,transparent)}
+.sug.done{border-color:color-mix(in srgb,var(--p-ok) 40%,transparent)}
+.why{font-size:11.5px;color:var(--p-mu);background:var(--p-bg);border-radius:10px;padding:7px 9px}
+.toast{background:var(--p-ink);color:var(--p-bg);border-radius:12px;padding:9px 11px;font-size:12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.toast button{all:unset;cursor:pointer;font-weight:700;color:var(--p-acc)}
+.ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--p-line);flex:none;display:grid;place-items:center}
+.ck.on{background:var(--p-acc);border-color:var(--p-acc);color:#fff}
+.ck svg{width:12px;height:12px}
+.rad{all:unset;box-sizing:border-box;display:flex;gap:9px;align-items:flex-start;padding:10px 11px;border-top:1px solid var(--p-line);cursor:pointer;width:100%}
+.rad:first-child{border-top:0}
+.rad:focus-visible{outline:2px solid var(--p-acc);outline-offset:-3px}
+.rad .m{flex:1}.rad b{display:block;font-size:13px}.rad span.d{font-size:11.5px;color:var(--p-mu)}
+.dotr{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--p-line);flex:none;margin-top:1px}
+.dotr.on{border:5px solid var(--p-acc)}
+.lockd{opacity:.5}
+.chart{width:100%;height:120px;display:block}
+.mat{font-size:13.5px}
+.mat td,.mat th{text-align:center}.mat td:first-child,.mat th:first-child{text-align:left}
+.y{color:var(--ok);font-weight:700}.n{color:var(--acc);font-weight:700}.x{color:var(--muted)}
+.hist{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stk td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Secciones"><div class="scroll">
+<a href="#resumen">Recomendación</a><a href="#hoy">Hoy</a><a href="#reglas">Lo común</a><a href="#propuesta-a">A · Sugiere</a><a href="#propuesta-b">B · Aplica y deshaces</a><a href="#propuesta-c">C · Ajusta sola</a><a href="#pro">Qué es Pro</a><a href="#comparar">Comparar</a><a href="#decidir">Elegir</a>
+</div></nav>
+
+<header class="band stack" id="resumen">
+  <span class="pill">Yala 2.4 · maquetas de diseño · nada construido todavía</span>
+  <h1>Que Yala te diga cómo vas a cerrar el mes, y te proponga qué hacer, sin decidir por ti</h1>
+  <p class="lead">Cuatro piezas de 2.4 en una sola sesión: la predicción del gasto del mes dentro de cada línea del Flujo de caja, el presupuesto que se adapta a lo que ganas o gastas, los presupuestos recomendados con IA y los avisos que llegan cuando de verdad importan. Tres propuestas, una por cuánto decide la IA, con el mismo presupuesto de ejemplo: <b>Comida fuera, S/ 900.00 al mes</b>, con S/ 612.40 gastados al 14 de diciembre. Todo se toca.</p>
+  <div class="reco">
+    <div class="card stack">
+      <span class="pill ok">Recomendación de la sesión</span>
+      <h2>A1: la IA sugiere, tú aceptas con un toque</h2>
+      <p>Cada línea del Flujo de caja dice cómo cierra el mes («Cierras en ~S/ 1,160.00 · S/ 260.00 sobre lo planeado»), con un rango que se estrecha según cuánta historia tengas. El presupuesto puede seguir una regla que tú eliges (un porcentaje de lo que ganas o tu gasto real) y se recalcula solo cada mes. La IA propone límites y presupuestos nuevos, cada uno con su porqué, y nada cambia hasta que tocas «Usar». Solo suena un aviso: «a punto de pasarte», con días suficientes para cambiar el rumbo; el resto se lee en la Bandeja.</p>
+      <p><b>Por qué:</b> el límite de un presupuesto es un dato tuyo, y Yala no cambia tus datos sin que lo digas (ya pasa así con «Ajusta el límite a lo real» de Salud financiera, que abre el editor con el monto escrito). Un límite que sube solo cuando te pasas deja de servir de freno. La regla que eliges tú sí se aplica sola: ahí no decide la IA, decides tú una vez.</p>
+      <p><b>Qué es Pro (P1):</b> la predicción, el presupuesto que se adapta y los avisos calculados son gratis; la IA (recomendaciones y la frase de consejero de cada aviso) es Pro.</p>
+      <p><b>Cómo construirla:</b> tamaño L en tres lotes de M: predicción (Flujo de caja y presupuestos), presupuesto que se adapta, y recomendaciones con IA y avisos.</p>
+    </div>
+    <div class="card stack">
+      <h3>Cuánto acierta cada forma de predecir el cierre de Comida fuera</h3>
+      <div class="bars" id="kpis"></div>
+      <p style="font-size:14px;color:var(--muted)">Al 14 de diciembre, con S/ 612.40 gastados. «Hoy» es la cuenta de la app actual: lo gastado ÷ los días que van × los días del mes. Cerró en S/ 1,148.70 en el ejemplo. La nueva aprende qué días gastas (viernes y sábados pesan 58 %) y saca lo que no se repite (la cena de S/ 186.00 del 6 de diciembre).</p>
+    </div>
+  </div>
+</header>
+
+<section class="band stack" id="hoy">
+  <h2>Hoy: la predicción existe, pero escondida, en línea recta y en rojo; el límite es fijo y los avisos, por porcentaje</h2>
+  <p class="lead">Capturas reales de Yala Dev en el simulador (rama 2.4, 8 de diciembre, datos de prueba sembrados, tema oscuro). Lo demás, medido en el código de esa rama.</p>
+  <div class="shots" id="shots"></div>
+  <div class="prob">
+    <div><b>La predicción está a un toque</b>«Al ritmo de este mes llegarías a ~S/ X» solo sale en la hoja de detalle de una línea del Flujo de caja. La fila no dice cómo cierra.</div>
+    <div><b>En línea recta, y en rojo</b>Divide lo gastado por los días que van y multiplica por los días del mes. En la captura, el día 8: «llegarías a ~S/ 685.88» para un gasto que cerró cerca de S/ 250 los dos meses anteriores. Un fin de semana caro a principio de mes, o una compra que no se repite, lo infla.</div>
+    <div><b>Presupuestos sin predicción</b>La lista dice cuánto te queda y los días; el detalle, cuánto puedes gastar por día y si hoy te pasaste de eso. Ninguno dice si a este ritmo cierras el mes por encima.</div>
+    <div><b>El límite es una cifra fija</b>Un presupuesto solo guarda su monto. Nada de un porcentaje de lo que ganas ni de seguir tu gasto real.</div>
+    <div><b>Avisos por porcentaje, apagados</b>50, 75, 90 y 100 %, apagados de fábrica (en el presupuesto y en Ajustes). «Queda poco en "Comida fuera" — S/ 810.00 de S/ 900.00 usados» llega el día 25 o el día 9, igual.</div>
+    <div><b>La IA no propone límites</b>La IA de Estadísticas menciona presupuestos en riesgo dentro de sus tarjetas. Las cifras que se proponen hoy son cálculos: Salud financiera (promedio de 4 períodos, redondeado) y el asistente de Nuevo presupuesto (lo del mes pasado, 10 % y 20 % menos).</div>
+  </div>
+  <div class="note"><b>Lo que ya existe y se reutiliza:</b> la proyección inteligente del Flujo de caja (saca los gastos aislados, detecta ingresos fijos, pide 3 meses), «Ajusta el límite a lo real» con el monto escrito en el editor, el aviso «Te pasaste por S/ X. ¿Ajustamos el límite?» y el lenguaje de avisos de la sesión 1 (tres niveles, tarjetas de la Bandeja). La frase «Pasaste tu presupuesto, ¡el próximo período será mejor!» ya no está en el código.</div>
+</section>
+
+<section class="band stack" id="reglas">
+  <h2>Lo común a las tres propuestas</h2>
+  <div class="grid">
+    <div class="card stack"><h3>Cómo se predice</h3>
+      <p style="font-size:14.5px">Lo gastado hasta hoy, más lo que suele faltar según tus meses anteriores <b>día a día</b> (no en línea recta), sin los gastos aislados que ya detecta el Flujo de caja. Lo que tiene pago planificado entra por su monto y su fecha. Sale una cifra y un rango; el rango se estrecha con la historia.</p></div>
+    <div class="card stack"><h3>La regla que eliges y la IA son cosas distintas</h3>
+      <p style="font-size:14.5px">Si eliges «20 % de lo que ganas», el límite se recalcula solo cada mes en las tres propuestas: lo decidiste tú una vez. Lo que cambia de A a C es qué hace Yala con lo que <b>propone la IA</b>: sugerirlo, aplicarlo con «Deshacer» o ajustarlo sola.</p></div>
+    <div class="card stack"><h3>Los avisos, con el lenguaje de la sesión 1</h3>
+      <p style="font-size:14.5px">«A punto de pasarte» y «Ritmo alto» son <span class="pill s">Te conviene saber</span>; «Buena racha» es <span class="pill r">Para tu registro</span>, sin sonido. Tarjeta de la Bandeja con ícono de nivel, título con qué y cuánto, una línea de contexto y hasta dos botones. Nunca rojo. Supuesto: la sesión 1 aún no tiene elección; se parte de su recomendada (B1: suena solo lo que pide algo, silencio de 22:00 a 7:00).</p></div>
+    <div class="card stack"><h3>Cuándo llega un aviso</h3>
+      <ul class="rules" style="margin:0;padding-left:18px;font-size:14.5px">
+        <li><b>A punto de pasarte:</b> cuando la predicción pasa el límite y quedan al menos 7 días. Uno por presupuesto y período.</li>
+        <li><b>Ritmo alto:</b> una línea va un 25 % por encima de lo normal a esta altura del mes. Uno por línea al mes.</li>
+        <li><b>Buena racha:</b> el segundo mes seguido dentro del límite, a mitad de mes. Uno al mes.</li>
+        <li>Con un mes de historia, solo «a punto de pasarte» y desde el 90 %. Sin historia, solo el aviso del 100 %.</li>
+      </ul></div>
+  </div>
+</section>
+
+<div class="band" style="padding-block:0 8px">
+  <div class="card ctl">
+    <div><span class="lab">Tema de los teléfonos</span><div class="seg" data-g="theme"><button type="button" data-v="light" aria-pressed="true">Claro</button><button type="button" data-v="dark" aria-pressed="false">Oscuro</button></div></div>
+    <div><span class="lab">Historia de registros</span><div class="seg" data-g="hist"><button type="button" data-v="h12" aria-pressed="true">12 meses</button><button type="button" data-v="h3" aria-pressed="false">3 meses</button><button type="button" data-v="h1" aria-pressed="false">1 mes</button><button type="button" data-v="h0" aria-pressed="false">Menos de un mes</button></div></div>
+    <div><span class="lab">Estado</span><div class="seg" data-g="estado"><button type="button" data-v="datos" aria-pressed="true">Con datos</button><button type="button" data-v="vacio" aria-pressed="false">Vacío</button><button type="button" data-v="error" aria-pressed="false">Error de la IA</button><button type="button" data-v="sinpro" aria-pressed="false">Sin Pro</button></div></div>
+    <div><span class="lab">Qué es Pro (se ve con «Sin Pro»)</span><div class="seg" data-g="pro"><button type="button" data-v="P1" aria-pressed="true">P1 · la IA</button><button type="button" data-v="P2" aria-pressed="false">P2 · lo que se adapta y la IA</button><button type="button" data-v="P3" aria-pressed="false">P3 · todo lo nuevo</button></div></div>
+    <p style="font-size:13.5px;color:var(--muted)">Valen para los teléfonos de las tres propuestas. Desliza cada fila de teléfonos hacia el lado; toca las líneas, los botones y las pestañas.</p>
+  </div>
+</div>
+
+<main id="props"></main>
+
+<section class="band stack" id="pro">
+  <h2>Qué parte es Pro: tres cortes</h2>
+  <p class="lead">Elige «Sin Pro» arriba y cambia de corte para ver cada pantalla como la ve quien no paga. «Gratis» es cálculo en el teléfono; la IA pasa por el servidor y gasta cuota.</p>
+  <div class="scroll"><table class="stk mat" id="promat"></table></div>
+</section>
+
+<section class="band stack" id="comparar">
+  <h2>Pros, contras y lo que cuesta construir cada una</h2>
+  <div class="grid" id="cmp"></div>
+</section>
+
+<section class="band stack" id="decidir">
+  <h2>Elige</h2>
+  <p class="lead">Se guarda en la base de esta página, un documento por tema. Puedes mezclar: por ejemplo, el nivel de A con los avisos de B.</p>
+  <form id="dec" class="stack"></form>
+  <div class="ctl"><button class="save" id="save" type="button">Guardar mi elección</button><span id="status" role="status"></span></div>
+</section>
+
+<footer class="band" style="color:var(--muted);font-size:13.5px">Datos de ejemplo inventados (comercios de Lima, montos en soles). Ninguno es de una persona real. Fuente de esta página: <code>docs/propuestas/presupuestos-ia-2-4/</code> en el repo de Yala.</footer>
+
+<script>
+{
+const IC={check:'<path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+chart:'<path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+tray:'<path d="M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h5l1.5 2.5h5L16 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+pie:'<path d="M12 3v9h9A9 9 0 1 1 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" fill="currentColor"/>',
+warn:'<path d="M12 4l9 16H3zM12 10v4M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+speed:'<path d="M4 17a8 8 0 1 1 16 0M12 17l4.5-5.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/>',
+lock:'<rect x="5" y="11" width="14" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>'};
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC[k]||'')+'</svg>';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fm=n=>'S/ '+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- Capturas de hoy ---------- */
+const SHOTS=[['img/hoy-flujo.jpg','Flujo de caja, diciembre','«Terminas con ≈ S/ 58,886.30» y «Falta salir (estimado)»: el cierre del mes entero, no el de cada línea'],
+ ['img/hoy-flujo-lineas.jpg','Las líneas de gasto','«Estimado que falta»: lo planeado menos lo gastado. Ninguna dice cómo cierra'],
+ ['img/hoy-flujo-linea.jpg','Detalle de una línea, el día 8','«Al ritmo de este mes llegarías a ~S/ 685.88: S/ 259.71 más que el límite», en rojo, para un gasto que en octubre y noviembre cerró cerca de S/ 250'],
+ ['img/hoy-presupuestos.jpg','Planificación › Presupuestos','cuánto te queda y los días; el pasado, «Te pasaste» en rosa'],
+ ['img/hoy-presupuesto-detalle.jpg','Detalle del presupuesto','«unos S/ 48.00 al día. Hoy llevas S/ 115.00, S/ 67.00 más que eso»: el día, no el mes'],
+ ['img/hoy-editor-alertas.jpg','Editor del presupuesto','avisos al 50, 75, 90 y 100 %; «Las alertas de presupuesto están apagadas en Notificaciones»'],
+ ['img/hoy-salud-limite.jpg','Salud financiera','«Ajusta el límite a lo real»: la única propuesta de límite, un promedio sin IA']];
+document.getElementById('shots').innerHTML=SHOTS.map(s=>'<figure><img src="'+s[0]+'" alt="'+esc(s[1]+': '+s[2])+'" loading="lazy"><figcaption><b>'+esc(s[1])+'.</b> '+esc(s[2])+'.</figcaption></figure>').join('');
+
+/* ---------- Datos del ejemplo: lunes 14 de diciembre, día 14 de 31 ---------- */
+const DIA=14,DIAS=31;
+const LINES=[
+ {k:'comida',n:'Comida fuera',e:'🍽️',c:'#FFE6D6',plan:900,real:612.40,P:{h12:[1160,1110,1220],h3:[1170,1060,1290],h1:[1200,950,1450]}},
+ {k:'super',n:'Supermercado',e:'🛒',c:'#DDF3E4',plan:1100,real:486.30,P:{h12:[1020,980,1070],h3:[1040,950,1130],h1:[1050,850,1250]}},
+ {k:'transp',n:'Transporte',e:'🚕',c:'#E3E6FF',plan:300,real:214.80,P:{h12:[430,400,470],h3:[440,390,500],h1:[460,330,590]}},
+ {k:'serv',n:'Servicios',e:'💡',c:'#FFF3C9',plan:380,real:231.20,fijo:379.80},
+ {k:'subs',n:'Suscripciones',e:'▶️',c:'#F1E3FF',plan:120,real:104.70,fijo:120.60}];
+const lin=k=>LINES.find(l=>l.k===k);
+const pace=l=>l.real/DIA*DIAS;
+const HN={h12:'12 meses',h3:'3 meses',h1:'1 mes',h0:'menos de un mes'};
+
+/* ---------- Propuestas ---------- */
+const P=[
+ {id:'A',name:'La IA sugiere; tú aceptas',rec:1,sum:'La IA propone límites y presupuestos nuevos con su porqué. Nada cambia hasta que tocas «Usar». Es el mismo trato que hoy da «Ajusta el límite a lo real».',
+  v:[{id:'A1',d:'Predicción en la línea · el límite sigue lo que ganas o lo que gastas, tú eliges · suena solo «a punto de pasarte»',pf:'linea',ad:'elige',av:'apunto',rec:1},
+     {id:'A2',d:'Predicción al tocar la línea · el límite solo sigue tu gasto · ningún aviso suena: todo en la Bandeja',pf:'tocar',ad:'gasto',av:'ninguno'}],
+  pros:['Nadie encuentra su límite cambiado sin haberlo pedido.','Reusa el editor con el monto escrito que ya existe.','Cada propuesta trae su porqué: se aprende algo al aceptarla.','La más barata de las tres.'],
+  cons:['Si no la tocas, la sugerencia se queda ahí: un toque más cada mes.','Quien quiere «que lo haga solo» tiene que elegir una regla (lo que ganas o lo que gastas).'],
+  size:'L (tres lotes de M)',toca:'Predicción nueva sobre la proyección inteligente del Flujo de caja; la fila de cada línea y del presupuesto; el modelo del presupuesto (cómo se fija el límite: fijo, % de lo que ganas, tu gasto) con su esquema de iCloud; una tarea nueva de IA en el servidor; el servicio de avisos de presupuesto y la Bandeja de la sesión 1.'},
+ {id:'B',name:'La IA aplica y te deja deshacer',sum:'Cada mes Yala pone el límite que propone la IA y te lo dice con «Deshacer» a mano durante todo el mes. Lo que se crea nuevo también se crea solo.',
+  v:[{id:'B1',d:'Predicción en la línea · tú eliges lo que ganas o lo que gastas · suena solo «a punto de pasarte»',pf:'linea',ad:'elige',av:'apunto'},
+     {id:'B2',d:'Predicción al tocar · el límite solo sigue lo que ganas · suenan los tres avisos',pf:'tocar',ad:'ingreso',av:'todos'}],
+  pros:['Sin un toque, el presupuesto se mantiene realista.','«Deshacer» siempre a mano: nada se pierde.','Los presupuestos nuevos aparecen hechos.'],
+  cons:['Cambia un dato tuyo sin preguntar: hay que guardar el límite anterior y saber deshacer también desde el otro teléfono.','Si no lees el aviso, el límite subió y no lo sabes.','Un presupuesto que sube cuando te pasas frena menos.'],
+  size:'L (M, M y L)',toca:'Lo de A, más el historial de límites de cada presupuesto (para deshacer) en iCloud, el ajuste mensual al abrir la app y un aviso nuevo «Ajusté tu límite».'},
+ {id:'C',name:'La IA ajusta sola y te avisa',sum:'El límite se mueve solo cada mes y cuando la predicción lo pide. Te enterás por el aviso y por la marca «Se ajusta solo». Puedes fijarlo cuando quieras.',
+  v:[{id:'C1',d:'Predicción en la línea · el límite sigue tu gasto · suena solo «a punto de pasarte»',pf:'linea',ad:'gasto',av:'apunto'},
+     {id:'C2',d:'Predicción en la línea · el límite sigue lo que ganas · ningún aviso suena: un resumen al mes en la Bandeja',pf:'linea',ad:'ingreso',av:'ninguno'}],
+  pros:['Cero mantenimiento: el presupuesto acompaña tu vida.','Para quien solo quiere ver «cuánto me queda» sin pensar en límites.'],
+  cons:['El presupuesto deja de ser un freno: si gastas más, el límite sube.','«Me cambió el límite y no sé por qué» es la queja más probable.','Dos teléfonos pueden ajustar el mismo mes a la vez: riesgo de sincronización.','La más cara de las tres.'],
+  size:'L (y un riesgo de sincronización)',toca:'Lo de B, más el ajuste a mitad de mes, la marca «Se ajusta solo», «Fijar el límite» y una regla para que dos teléfonos no ajusten el mismo mes dos veces.'}
+];
+const PF={linea:'Dentro de la línea',tocar:'Al tocar la línea'};
+const AD={elige:'Tú eliges: lo que ganas o lo que gastas',ingreso:'Solo lo que ganas',gasto:'Solo lo que gastas'};
+const AV={apunto:'Suena solo «a punto de pasarte»',ninguno:'Ninguno suena: todo en la Bandeja',todos:'Suenan los tres'};
+const G={theme:'light',estado:'datos',hist:'h12',pro:'P1'};
+const S={};
+P.forEach(p=>{const v=p.v[0];S[p.id]={v:v.id,pf:v.pf,ad:v.ad,av:v.av,sheet:0,acc:0,recs:{comida:1,transp:1,subs:1},recDone:0,modo:v.ad==='gasto'?'gasto':'ingreso',aviso:'apunto',avv:'lock',avDone:0}});
+
+/* Pro: qué es gratis en cada corte */
+const FREE={P1:{pred:1,adapta:1,avisos:1,ia:0},P2:{pred:1,adapta:0,avisos:0,ia:0},P3:{pred:0,adapta:0,avisos:0,ia:0}};
+const can=f=>G.estado!=='sinpro'||FREE[G.pro][f];
+const proLine=t=>'<div class="banner i" style="margin-top:8px">'+svg('spark')+'<span>'+t+'</span></div>';
+
+const shell=(inner,overlay)=>'<div class="ph'+(G.theme==='dark'?' dk':'')+'"><div class="scr"><span class="island"></span><div class="sb"><span>9:41</span><i></i></div><div class="body">'+inner+'</div>'+(overlay||'')+'</div></div>';
+const nb=(back,right)=>'<div class="nb"><span>‹ '+back+'</span><span>'+(right||'')+'</span></div>';
+
+/* ---------- Predicción de una línea ---------- */
+function pred(l){
+  if(l.fijo)return {c:l.fijo,fijo:1};
+  if(G.hist==='h0'||!can('pred'))return null;
+  const p=l.P[G.hist];return {c:p[0],lo:p[1],hi:p[2],poca:G.hist==='h1'};
+}
+function predText(l,pr,short){
+  if(!pr)return '';
+  if(pr.fijo)return '<span>Cierra en '+fm(pr.c)+': pagos planificados</span>';
+  const d=pr.c-l.plan,ov=d>0;
+  let t=pr.poca?'Cierras entre <b>'+fm(pr.lo)+'</b> y <b>'+fm(pr.hi)+'</b>':'Cierras en <b>~'+fm(pr.c)+'</b>';
+  t+=' · <span class="'+(ov?'ov':'ok')+'">'+fm(Math.abs(d))+(ov?' sobre lo planeado':' por debajo')+'</span>';
+  if(pr.poca)t+='<br><span>Poca certeza: solo tienes un mes de registros.</span>';
+  else if(!short&&G.hist==='h3')t+='<br><span>Con 3 meses de historia, el rango es '+fm(pr.lo)+' a '+fm(pr.hi)+'.</span>';
+  return t;
+}
+function track(l,pr,show){
+  const mx=Math.max(l.plan,pr&&!pr.fijo?pr.hi:0,pr?pr.c:0,l.real)*1.08;
+  const w=x=>(x/mx*100).toFixed(1)+'%';
+  let h='<div class="trk"><span class="rl" style="width:'+w(l.real)+'"></span>';
+  if(show&&pr){h+='<span class="pr'+(pr.c>l.plan?' ov':'')+'" style="left:'+w(l.real)+';width:'+((pr.c-l.real)/mx*100).toFixed(1)+'%"></span>';
+    if(!pr.fijo)h+='<span class="rg" style="left:'+w(pr.lo)+';width:'+((pr.hi-pr.lo)/mx*100).toFixed(1)+'%"></span>';}
+  return h+'<span class="lim" style="left:'+w(l.plan)+'" aria-label="Planeado"></span></div>';
+}
+
+/* ---------- Teléfono 1: Flujo de caja ---------- */
+function flujo(st){
+  let h=nb('Reportes','Diciembre')+'<div class="lt">Flujo de caja</div><div class="sub">Diciembre · en curso · hoy es 14</div>';
+  if(G.estado==='vacio')return shell(h+'<div class="empty"><span class="ico pi-r">'+svg('chart')+'</span><b>Aún no hay gastos este mes</b><span>Cuando anotes los primeros, cada línea te dirá cómo va a cerrar diciembre.</span></div>');
+  if(G.hist==='h0'&&can('pred'))h+='<div class="banner i">'+svg('spark')+'<span>Desde el 1 de enero, con un mes completo de registros, cada línea te dice cómo cierra el mes.</span></div>';
+  const inl=st.pf==='linea';
+  h+='<div class="sec-h"><span>GASTOS</span><span>Real · Planeado</span></div><div class="fl">';
+  LINES.forEach(l=>{const pr=pred(l);
+    h+='<button type="button" class="fr" data-line="'+l.k+'"><div class="top"><span class="cat" style="background:'+l.c+'">'+l.e+'</span><span class="nm">'+esc(l.n)+'</span><span class="am">'+fm(l.real)+'<small>de '+fm(l.plan)+'</small></span></div>'+track(l,pr,inl)+(inl&&pr?'<div class="pl">'+predText(l,pr,1)+'</div>':'')+'</button>'});
+  h+='</div>';
+  h+='<div class="sec-h"><span>INGRESOS</span></div><div class="fl"><div class="fr" style="cursor:default"><div class="top"><span class="cat" style="background:#DDF3E4">💼</span><span class="nm">Sueldo</span><span class="am">'+fm(0)+'<small>de '+fm(4800)+'</small></span></div><div class="pl">Llega el 28 · fijo. Los ingresos no se predicen por ritmo.</div></div></div>';
+  if(!inl&&pr0())h+='<p class="sub" style="margin:8px 4px 0">Toca una línea para ver cómo cierra.</p>';
+  if(G.estado==='sinpro'&&!FREE[G.pro].pred)h+=proLine('Con Pro, cada línea te dice cómo cierra el mes. <b>Hoy</b> la hoja de cada línea sigue diciendo «Al ritmo de este mes…».');
+  return shell(h,st.sheet?lineSheet(st,lin(st.sheet)):'');
+}
+const pr0=()=>G.hist!=='h0'&&can('pred');
+function chart(l,pr){
+  const W=260,H=110,mx=Math.max(l.plan,pr&&pr.hi?pr.hi:0,pace(l))*1.1,x=d=>8+(d/DIAS)*(W-16),y=v=>H-10-(v/mx)*(H-20);
+  const real=[0,40,95,140,186,330,402,430,452,470,488,505,540,612.40].map((v,i)=>[i+1,i===13?l.real:v*l.real/612.40]);
+  let s='<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Gasto acumulado del mes y predicción">';
+  s+='<line x1="8" x2="'+(W-8)+'" y1="'+y(l.plan)+'" y2="'+y(l.plan)+'" stroke="currentColor" stroke-dasharray="3 3" opacity=".5"/>';
+  s+='<text x="'+(W-8)+'" y="'+(y(l.plan)-4)+'" font-size="9" text-anchor="end" fill="currentColor" opacity=".7">Planeado '+fm(l.plan)+'</text>';
+  if(pr&&!pr.fijo){s+='<polygon points="'+x(DIA)+','+y(l.real)+' '+x(DIAS)+','+y(pr.hi)+' '+x(DIAS)+','+y(pr.lo)+'" fill="var(--p-sab)" opacity=".16"/>';
+    s+='<line x1="'+x(DIA)+'" y1="'+y(l.real)+'" x2="'+x(DIAS)+'" y2="'+y(pr.c)+'" stroke="var(--p-sab)" stroke-width="2" stroke-dasharray="4 3"/>';
+    s+='<circle cx="'+x(DIAS)+'" cy="'+y(pr.c)+'" r="3.5" fill="var(--p-sab)"/>';}
+  s+='<polyline points="'+real.map(p=>x(p[0])+','+y(p[1])).join(' ')+'" fill="none" stroke="var(--p-acc)" stroke-width="2.4" stroke-linejoin="round"/>';
+  s+='<text x="'+x(DIA)+'" y="'+(H-1)+'" font-size="9" text-anchor="middle" fill="currentColor" opacity=".6">hoy, 14</text><text x="'+(W-8)+'" y="'+(H-1)+'" font-size="9" text-anchor="end" fill="currentColor" opacity=".6">31</text>';
+  return s+'</svg>';
+}
+function lineSheet(st,l){
+  const pr=pred(l);
+  let h='<div class="grab"></div><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">'+esc(l.n)+' en diciembre</b><button type="button" class="pbtn sec" style="width:auto;padding:5px 10px;font-size:12px" data-act="closesheet">Listo</button></div>';
+  h+='<div class="cardp" style="margin-top:8px"><div class="mini">Llevas</div><div class="big">'+fm(l.real)+'</div><div class="mini">de '+fm(l.plan)+' planeados · te quedan '+fm(Math.max(0,l.plan-l.real))+'</div>'+chart(l,pr)+'</div>';
+  if(pr&&!pr.fijo){
+    h+='<div class="cardp"><b>'+(pr.poca?'Cierras entre '+fm(pr.lo)+' y '+fm(pr.hi):'Cierras en ~'+fm(pr.c))+'</b><div class="mini">'+(pr.poca?'Con un solo mes de registros, tómalo como una pista.':'Rango probable: '+fm(pr.lo)+' a '+fm(pr.hi)+', con '+HN[G.hist]+' de historia.')+'</div>';
+    h+='<div class="why"><b>De dónde sale.</b> Lo que llevas más lo que sueles gastar del 15 al 31. '+(l.k==='comida'?'Tus viernes y sábados pesan 58 %; la cena del 6 de diciembre ('+fm(186)+') no se repite y no cuenta. En línea recta saldría '+fm(pace(l))+'.':'En línea recta saldría '+fm(pace(l))+'.')+'</div>';
+    if(G.estado==='sinpro'&&!FREE[G.pro].ia)h+='<div class="mini">'+svg('spark').replace('<svg','<svg width="12" height="12"')+' Con Pro, tu IA te dice en qué se va: <span class="pro">PRO</span></div>';
+    else if(G.estado==='error')h+='<div class="banner e">'+svg('warn')+'<span>No pude preparar la explicación de tu IA. La predicción es cálculo de tu teléfono y sigue bien. <u>Reintentar</u></span></div>';
+    else if(l.k==='comida')h+='<div class="mini">✨ <b>Tu IA:</b> las cenas de fin de semana en Miraflores son la mitad del gasto; los almuerzos de semana van como siempre.</div>';
+    h+='</div>';
+  }else if(pr&&pr.fijo)h+='<div class="cardp"><b>Cierra en '+fm(pr.c)+'</b><div class="mini">Son pagos planificados: entran por su monto y su fecha.</div></div>';
+  else h+='<div class="cardp"><b>'+(can('pred')?'Aún no te digo cómo cierra':'Al ritmo de este mes llegarías a ~'+fm(pace(l)))+'</b><div class="mini">'+(can('pred')?'Con un mes completo de registros, desde el 1 de enero.':'Es la cuenta de hoy: lo gastado ÷ los días que van × los días del mes.')+'</div></div>';
+  return '<div class="shd" data-act="closesheet"><div class="sht" onclick="event.stopPropagation()">'+h+'</div></div>';
+}
+
+/* ---------- Teléfono 2: detalle del presupuesto ---------- */
+const NEWLIM=1050;
+function sugCard(p,st){
+  const iaOK=can('ia'),h1=G.hist==='h1',h0=G.hist==='h0';
+  if(h0)return '<div class="cardp"><b>Aún no te propongo un límite</b><div class="mini">Con un mes completo de registros te digo si S/ 900.00 te queda corto o largo.</div></div>';
+  if(G.estado==='error')return '<div class="cardp"><div class="banner e" style="margin:0">'+svg('warn')+'<span><b>No pude preparar tu sugerencia.</b> Tu límite sigue en '+fm(900)+'. <u>Reintentar</u></span></div></div>';
+  if(!iaOK){
+    const calc=can('adapta')||G.pro!=='P3';
+    return '<div class="cardp"><b>Te pasaste 3 de los últimos 4 meses</b><div class="mini">Promedio de esos meses: '+fm(1080)+'. Un límite de '+fm(1100)+' te sirve de guía real.</div><div class="btns"><button type="button" class="pbtn sec" data-act="noop">Ajusta el límite a lo real ›</button></div><div class="mini">'+svg('spark').replace('<svg','<svg width="12" height="12"')+' Con Pro, tu IA te propone el límite y te dice por qué <span class="pro">PRO</span></div></div>';
+  }
+  const why='<div class="why"><b>Por qué '+fm(NEWLIM)+'.</b> Cerraste en '+fm(1040)+', '+fm(1120)+' y '+fm(1080)+' los últimos tres meses. '+fm(NEWLIM)+' queda un poco por debajo de lo real: te pide un esfuerzo que sí se puede.'+(h1?' Con un mes de datos, tómalo como punto de partida.':'')+'</div>';
+  if(p.id==='A'){
+    if(st.acc==='ok')return '<div class="cardp sug done"><div style="display:flex;gap:8px;align-items:center"><span class="ico pi-ok" style="width:26px;height:26px;border-radius:8px">'+svg('check')+'</span><b>Listo: tu límite es '+fm(NEWLIM)+'</b></div><div class="mini">Desde diciembre. Los meses pasados no cambian.</div></div>';
+    if(st.acc==='no')return '<div class="cardp"><b>Sigue en '+fm(900)+'</b><div class="mini">No te lo vuelvo a proponer hasta enero.</div></div>';
+    return '<div class="cardp sug"><div class="mini">✨ SUGERENCIA DE TU IA</div><b>Te propongo '+fm(NEWLIM)+' para Comida fuera</b>'+why+'<div class="btns"><button type="button" class="pbtn" data-act="acc">Usar '+fm(NEWLIM)+'</button><button type="button" class="pbtn sec" data-act="rej">Ahora no</button></div></div>';
+  }
+  if(p.id==='B'){
+    if(st.acc==='undo')return '<div class="cardp"><b>Volviste a '+fm(900)+'</b><div class="mini">No lo vuelvo a cambiar este mes. En enero te propongo otra vez.</div></div>';
+    return '<div class="cardp sug done"><div class="mini">✨ AJUSTADO POR TU IA · 1 DE DICIEMBRE</div><b>Subí tu límite de '+fm(900)+' a '+fm(NEWLIM)+'</b>'+why+'<div class="btns"><button type="button" class="pbtn sec" data-act="undo">Deshacer</button></div><div class="mini">Puedes deshacerlo hasta el 31 de diciembre.</div></div>';
+  }
+  if(st.acc==='fix')return '<div class="cardp"><b>Límite fijo: '+fm(NEWLIM)+'</b><div class="mini">Ya no se ajusta solo. Puedes volver a soltarlo en el editor.</div></div>';
+  return '<div class="cardp sug done"><div class="mini">✨ SE AJUSTA SOLO</div><b>En diciembre: '+fm(NEWLIM)+' (era '+fm(900)+')</b>'+why+'<div class="mini">Historial: oct '+fm(950)+' · nov '+fm(1000)+' · dic '+fm(NEWLIM)+'</div><div class="btns"><button type="button" class="pbtn sec" data-act="fix">Fijar en '+fm(NEWLIM)+'</button></div></div>';
+}
+function budget(p,st){
+  const l=lin('comida'),pr=pred(l);
+  const lim=(p.id==='B'&&st.acc!=='undo'&&can('ia')&&G.hist!=='h0'&&G.estado!=='error')||(p.id==='C'&&can('ia')&&G.hist!=='h0'&&G.estado!=='error')||(p.id==='A'&&st.acc==='ok')?NEWLIM:900;
+  let h=nb('Presupuestos','Editar')+'<div class="lt">Comida fuera</div><div class="sub">Mensual · diciembre · 17 días restantes</div>';
+  if(G.estado==='vacio')return shell(h+'<div class="empty"><span class="ico pi-a">'+svg('pie')+'</span><b>Aún no tienes presupuestos</b><span>Crea uno y te digo cómo vas a cerrar el mes. O mira los que te propone tu IA.</span><button type="button" class="pbtn" style="width:auto">Nuevo presupuesto</button></div>');
+  const L2=Object.assign({},l,{plan:lim});
+  h+='<div class="cardp"><div style="display:flex;justify-content:space-between;align-items:baseline"><div class="big">'+fm(l.real)+'</div><div class="mini">de '+fm(lim)+'</div></div>'+track(L2,pr,1).replace('margin:8px 0 0 37px','')+'<div class="pl" style="margin-left:0">'+(pr?predText(L2,pr,0):(can('pred')?'Con un mes completo de registros, aquí verás cómo cierras.':'Te quedan '+fm(lim-l.real)+'.'))+'</div>'+(pr&&!pr.poca&&pr.c>lim?'<div class="mini">Para llegar, unos '+fm((lim-l.real)/17)+' por día de aquí al 31.</div>':'')+'</div>';
+  h+='<div style="height:8px"></div>'+sugCard(p,st);
+  const modo=st.ad==='gasto'?'Según lo que gastas':st.ad==='ingreso'?'Según lo que ganas':'Fijo';
+  h+='<div class="sec-h"><span>CÓMO SE FIJA EL LÍMITE</span></div><div class="lst2"><div class="row"><div class="m"><b>'+(p.id==='C'?'Se ajusta solo':'Fijo · '+fm(lim))+'</b><span>'+(p.id==='C'?'Lo propone tu IA cada mes':'También puede seguir lo que ganas o lo que gastas')+'</span></div><span class="r" style="color:var(--p-mu)">›</span></div></div>';
+  h+='<div class="sec-h"><span>ÚLTIMOS GASTOS</span></div><div class="lst2">'+[['Pardos Chicken','sáb 12','86.50'],['La Lucha Sanguchería','vie 11','42.00'],['Starbucks Larco','jue 10','18.90']].map(r=>'<div class="row"><span class="cat" style="background:#FFE6D6;width:28px;height:28px;border-radius:50%;display:grid;place-items:center">🍽️</span><div class="m"><b>'+r[0]+'</b><span>'+r[1]+'</span></div><span class="r">S/ '+r[2]+'</span></div>').join('')+'</div>';
+  return shell(h);
+}
+
+/* ---------- Teléfono 3: presupuestos que te propone tu IA ---------- */
+const RECS=[
+ {k:'comida',n:'Comida fuera',e:'🍽️',tipo:'ajuste',de:900,a:1050,why:'Te pasaste 3 de los últimos 4 meses. Con S/ 1,050.00 tienes una guía que sí se cumple.'},
+ {k:'transp',n:'Transporte',e:'🚕',tipo:'nuevo',a:320,why:'Taxis y Cabify suman S/ 310.00 al mes; casi la mitad, de noche.'},
+ {k:'subs',n:'Suscripciones',e:'▶️',tipo:'nuevo',a:125,why:'Netflix, Spotify, iCloud+ y YouTube Premium: S/ 120.60, con margen para una subida de precio.'},
+ {k:'super',n:'Supermercado',e:'🛒',tipo:'igual',a:1100,why:'Tercer mes dentro del límite. Déjalo como está.'}];
+function recs(p,st){
+  let h=nb('Presupuestos','')+'<div class="lt">Para ti</div><div class="sub">Presupuestos que te propone tu IA · diciembre</div>';
+  if(G.estado==='sinpro'&&!FREE[G.pro].ia){
+    h+='<div class="cardp"><b>Con Pro, tu IA arma tus presupuestos</b><div class="mini">Mira tus últimos meses y te propone límites con su porqué, y los que te faltan.</div><button type="button" class="pbtn">Probar Yala Pro</button></div>';
+    if(G.pro!=='P3')h+='<div class="sec-h"><span>SIN IA, YA PUEDES</span></div><div class="lst2"><div class="row"><span class="ico pi-s">'+svg('pie')+'</span><div class="m"><b>Comida fuera: ajusta el límite a lo real</b><span>Promedio de 4 meses: '+fm(1080)+' → '+fm(1100)+'</span></div><span class="r">›</span></div></div>';
+    return shell(h);
+  }
+  if(G.estado==='vacio'||G.hist==='h0')return shell(h+'<div class="empty"><span class="ico pi-a">'+svg('spark')+'</span><b>Te propongo presupuestos en enero</b><span>Necesito un mes completo de tus gastos para saber dónde te conviene un límite.</span></div>');
+  if(G.estado==='error')return shell(h+'<div class="banner e">'+svg('warn')+'<span><b>No pude preparar tus sugerencias.</b> Tus presupuestos siguen como estaban. <u>Reintentar</u></span></div>');
+  if(G.hist==='h1')h+='<div class="banner i">'+svg('bulb')+'<span>Con un mes de datos, tómalas como punto de partida. Solo te propongo presupuestos nuevos; tus límites los miro desde 3 meses.</span></div>';
+  const list=RECS.filter(r=>G.hist!=='h1'||r.tipo==='nuevo');
+  const lbl=r=>r.tipo==='ajuste'?fm(r.de)+' → <b>'+fm(r.a)+'</b>':r.tipo==='nuevo'?'Nuevo · <b>'+fm(r.a)+'</b>':'Se queda en '+fm(r.a);
+  if(p.id==='A'){
+    if(st.recDone){const n=list.filter(r=>r.tipo!=='igual'&&st.recs[r.k]);return shell(h+'<div class="cardp sug done"><b>Listo</b><div class="mini">'+n.map(r=>esc(r.n)+': '+fm(r.a)).join(' · ')+'</div></div><p class="sub" style="margin:8px 4px">Puedes cambiar cualquiera desde su editor.</p>')}
+    h+='<div class="lst2">'+list.map(r=>'<button type="button" class="rad" data-rec="'+r.k+'"'+(r.tipo==='igual'?' disabled':'')+'><span class="ck'+(r.tipo!=='igual'&&st.recs[r.k]?' on':'')+'">'+(r.tipo!=='igual'&&st.recs[r.k]?svg('check'):'')+'</span><span class="m"><b>'+r.e+' '+esc(r.n)+'</b><span class="d">'+lbl(r)+'</span><span class="d" style="display:block;margin-top:2px">'+esc(r.why)+'</span></span></button>').join('')+'</div>';
+    const sel=list.filter(r=>r.tipo!=='igual'&&st.recs[r.k]),nn=sel.filter(r=>r.tipo==='nuevo').length,na=sel.filter(r=>r.tipo==='ajuste').length;
+    h+='<div style="height:10px"></div><button type="button" class="pbtn" data-act="recok"'+(sel.length?'':' disabled')+'>'+(sel.length?[nn?'Crear '+nn:'',na?(nn?'y ajustar ':'Ajustar ')+na:''].filter(Boolean).join(' '):'Elige al menos uno')+'</button>';
+    return shell(h);
+  }
+  if(p.id==='B'){
+    h+='<div class="cardp sug done"><b>Hice '+list.filter(r=>r.tipo!=='igual').length+' cambios el 1 de diciembre</b><div class="mini">Cada uno se deshace por separado, hasta el 31.</div></div><div style="height:8px"></div><div class="lst2">'+list.map(r=>'<div class="row"><span style="font-size:16px">'+r.e+'</span><div class="m"><b>'+esc(r.n)+'</b><span>'+(st.recs[r.k]===0?'Deshecho':(r.tipo==='ajuste'?'Ajustado a '+fm(r.a):r.tipo==='nuevo'?'Creado con '+fm(r.a):'Sin cambios'))+'</span></div>'+(r.tipo!=='igual'&&st.recs[r.k]!==0?'<button type="button" class="pbtn sec" style="width:auto;padding:5px 9px;font-size:12px" data-undo="'+r.k+'">Deshacer</button>':'')+'</div>').join('')+'</div>';
+    return shell(h);
+  }
+  h+='<div class="cardp"><b>Yala los lleva al día</b><div class="mini">Cada 1 de mes los ajusto con tu IA y te aviso. Fija el que quieras mantener.</div></div><div style="height:8px"></div><div class="lst2">'+list.map(r=>'<div class="row"><span style="font-size:16px">'+r.e+'</span><div class="m"><b>'+esc(r.n)+' · '+fm(r.a)+'</b><span>'+(st.recs[r.k]==='f'?'Fijo':'Se ajusta solo')+'</span></div><button type="button" class="pbtn sec" style="width:auto;padding:5px 9px;font-size:12px" data-fixr="'+r.k+'">'+(st.recs[r.k]==='f'?'Soltar':'Fijar')+'</button></div>').join('')+'</div>';
+  return shell(h);
+}
+
+/* ---------- Teléfono 4: editor, cómo se fija el límite ---------- */
+function editor(p,st){
+  let h=nb('Cancelar','<b>Guardar</b>')+'<div class="lt" style="font-size:20px">Editar presupuesto</div>';
+  h+='<div class="lst2"><div class="row"><div class="m"><b>Comida fuera</b><span>Categoría · mensual</span></div></div></div>';
+  h+='<div class="sec-h"><span>¿CÓMO SE FIJA EL LÍMITE?</span></div><div class="lst2">';
+  const adOK=can('adapta'),opts=[['fijo','Un monto fijo',fm(900)+' cada mes']];
+  if(st.ad!=='gasto')opts.push(['ingreso','Según lo que ganas','20 % de tus ingresos → '+fm(1050)+' en diciembre']);
+  if(st.ad!=='ingreso')opts.push(['gasto','Según lo que gastas','Tu gasto típico de 3 meses, sin aislados → '+fm(1080)]);
+  h+=opts.map(o=>{const lk=o[0]!=='fijo'&&!adOK;return '<button type="button" class="rad'+(lk?' lockd':'')+'" data-modo="'+o[0]+'"><span class="dotr'+(st.modo===o[0]?' on':'')+'"></span><span class="m"><b>'+o[1]+(lk?' <span class="pro">PRO</span>':'')+'</b><span class="d">'+o[2]+'</span></span></button>'}).join('')+'</div>';
+  if(st.modo==='ingreso'&&adOK){
+    if(G.hist==='h0'||G.estado==='vacio')h+='<p class="sub" style="margin:6px 4px 0">Aún no sé cuánto ganas al mes. Mientras, el límite es '+fm(900)+'; cuando llegue tu primer sueldo, lo recalculo.</p>';
+    else h+='<div class="lst2" style="margin-top:8px"><div class="row"><div class="m"><b>Porcentaje</b></div><span class="r">20 % ›</span></div><div class="row"><div class="m"><b>Ingresos de diciembre</b><span>Sueldo '+fm(4800)+' (llega el 28) + freelance '+fm(450)+' ya cobrado</span></div><span class="r">'+fm(5250)+'</span></div></div><p class="sub" style="margin:6px 4px 0">Si un ingreso no llega, el límite baja ese día y te lo digo. Lo que ya gastaste no cambia.</p>';
+  }else if(st.modo==='gasto'&&adOK)h+='<p class="sub" style="margin:6px 4px 0">'+(G.hist==='h0'||G.hist==='h1'?'Con menos de 3 meses uso lo que tengas y te lo marco como provisional.':'Se recalcula el 1 de cada mes con tus 3 últimos meses. Las compras aisladas (como un viaje) no cuentan.')+'</p>';
+  else if(!adOK&&st.modo!=='fijo')h+=proLine('Un límite que sigue lo que ganas o lo que gastas es de Yala Pro.');
+  h+='<div class="sec-h"><span>LO QUE PROPONE TU IA</span></div><div class="lst2"><div class="row"><div class="m"><b>'+(p.id==='A'?'Te lo sugiere':p.id==='B'?'Lo aplica y puedes deshacer':'Lo ajusta sola')+'</b><span>'+(p.id==='A'?'Cada mes, si tu límite no te sirve. Tú lo aceptas.':p.id==='B'?'El 1 de cada mes. «Deshacer» todo el mes.':'El 1 de cada mes y si la predicción lo pide.')+(can('ia')?'':' Con Pro.')+'</span></div>'+(p.id==='C'?'<span class="tg'+(can('ia')?' on':' off-d')+'" role="img" aria-label="Encendido"></span>':'')+'</div></div>';
+  h+='<div class="sec-h"><span>AVISOS</span></div><div class="lst2">'+tgl('Cuando vayas a pasarte','Con tiempo para cambiar el rumbo',can('avisos'))+tgl('Al llegar al 100 %','',1)+'</div>';
+  return shell(h);
+}
+const tgl=(t,s,on)=>'<div class="row"><div class="m"><b>'+esc(t)+(on?'':' <span class="pro">PRO</span>')+'</b>'+(s?'<span>'+esc(s)+'</span>':'')+'</div><span class="tg'+(on?' on':' off-d')+'" role="img" aria-label="'+(on?'Encendido':'Apagado')+'"></span></div>';
+
+/* ---------- Teléfono 5: avisos ---------- */
+const AVS={
+ apunto:{lv:'s',ic:'pie',ti:'Comida fuera: a tu ritmo cierras en '+fm(1160),
+   bo:'Te quedan '+fm(287.60)+' para 17 días. Con unos '+fm(16.92)+' por día, llegas.',ia:'💡 Las cenas de fin de semana son la mitad. Un sábado en casa ya te deja dentro.'},
+ ritmo:{lv:'s',ic:'speed',ti:'Transporte va más rápido que otros meses',
+   bo:'Llevas '+fm(214.80)+' en 14 días. Si sigue así, cierras en '+fm(430)+', '+fm(130)+' más de lo planeado.',ia:'💡 6 de tus 11 viajes fueron después de las 22:00.'},
+ racha:{lv:'r',ic:'star',ti:'Supermercado: vas '+fm(80)+' por debajo',
+   bo:'Segundo mes seguido dentro del límite. Si sigue así, te sobran unos '+fm(80)+' en diciembre.',ia:'💡 La compra grande de los sábados te está funcionando.'}};
+function sounds(st,k){return st.av==='todos'||(st.av==='apunto'&&k==='apunto')}
+function avBtns(p,st,k){
+  if(k!=='apunto')return k==='ritmo'?'<button class="pbtn sec" type="button">Ver los viajes</button>':'';
+  if(st.avDone==='ok')return '';
+  if(p.id==='A')return '<button class="pbtn" type="button" data-act="avok">Ajustar a '+fm(NEWLIM)+'</button><button class="pbtn sec" type="button">Ver en qué se fue</button>';
+  if(p.id==='B')return '<button class="pbtn" type="button" data-act="avok">Subir a '+fm(NEWLIM)+'</button><button class="pbtn sec" type="button">Ver en qué se fue</button>';
+  return '<button class="pbtn sec" type="button" data-act="avok">Deshacer</button><button class="pbtn sec" type="button">Ver en qué se fue</button>';
+}
+function avisoData(p,k){
+  const a=Object.assign({},AVS[k]);
+  if(k==='apunto'&&p.id==='C')a.bo='Subí tu límite a '+fm(NEWLIM)+' para que te sirva de guía. '+a.bo.replace(fm(287.60),fm(437.60));
+  if(k==='apunto'&&G.hist==='h1'){a.ti='Comida fuera: ya usaste el 90 %';a.bo='Te quedan '+fm(90)+' para 17 días. Con un mes de datos, todavía no te digo cómo cierras.'}
+  return a;
+}
+function avisos(p,st){
+  const k=st.aviso,tabs='<div class="tabs" role="tablist">'+[['apunto','A punto'],['ritmo','Ritmo alto'],['racha','Buena racha']].map(t=>'<span role="tab" tabindex="0" class="'+(k===t[0]?'on':'')+'" data-av="'+t[0]+'" style="cursor:pointer">'+t[1]+'</span>').join('')+'</div>';
+  const view='<div class="tabs" style="margin-top:-2px">'+[['lock','Pantalla bloqueada'],['inbox','En la Bandeja']].map(t=>'<span tabindex="0" class="'+(st.avv===t[0]?'on':'')+'" data-avv="'+t[0]+'" style="cursor:pointer">'+t[1]+'</span>').join('')+'</div>';
+  const iaOK=can('ia')&&G.estado!=='error';
+  const off=!can('avisos')||(G.hist==='h0'&&k!=='apunto')||(G.hist==='h1'&&k!=='apunto');
+  const a=avisoData(p,k);
+  if(st.avv==='lock'){
+    let inner;
+    if(G.estado==='vacio')inner='<div class="chip">No hay avisos de Yala</div>';
+    else if(off)inner='<div class="chip">'+(!can('avisos')?'Sin Pro: solo el aviso del 100 %, como hoy':'Con '+HN[G.hist]+' de historia, este aviso aún no existe')+'</div>'+(!can('avisos')&&k==='apunto'?nt9('Llegaste al límite de "Comida fuera"','S/ 900.00 de S/ 900.00','lun 21'):'');
+    else if(G.hist==='h0'&&k==='apunto')inner='<div class="chip">Sin historia: solo el aviso del 100 %</div>'+nt9('Llegaste al límite de "Comida fuera"','S/ 900.00 de S/ 900.00','lun 21');
+    else if(sounds(st,k))inner=nt9(a.ti,a.bo+(iaOK?' '+a.ia:''),'18:30');
+    else inner='<div class="chip">No sonó</div><div class="quiet">'+svg('tray')+' Está en tu Bandeja, sin sonido</div>'+(p.id==='C'&&st.av==='ninguno'&&k==='apunto'?'':'');
+    return shell(tabs+view+'<div class="lock" style="margin:2px -12px 0;padding:10px 12px 20px;min-height:470px;border-radius:0 0 30px 30px"><div class="clock"><div class="d">lunes 14 de diciembre</div><div class="h">18:31</div></div><div class="nc">'+inner+'</div></div>'+(st.av==='ninguno'&&p.id==='C'?'<p class="sub" style="margin:8px 4px 0">C2: un resumen el 1 de cada mes en la Bandeja dice qué se ajustó.</p>':''));
+  }
+  let h=tabs+view;
+  if(G.estado==='vacio')return shell(h+'<div class="empty"><span class="ico pi-ok">'+svg('check')+'</span><b>Todo al día</b><span>Cuando un presupuesto necesite tu atención, lo ves aquí.</span></div>');
+  if(off)return shell(h+'<div class="note" style="font-size:12px">'+(!can('avisos')?'Sin Pro (corte '+G.pro+'): llegan solo los avisos por porcentaje de hoy.':'Con '+HN[G.hist]+' de historia este aviso aún no sale.')+'</div>');
+  const btns=avBtns(p,st,k);
+  let card='<div class="av"><div class="hd"><span class="ico pi-'+a.lv+'">'+svg(a.ic)+'</span><div style="flex:1"><b>'+esc(a.ti)+'</b><p>'+esc(a.bo)+'</p>'+(iaOK?'<p style="margin-top:4px">'+esc(a.ia)+'</p>':(G.estado==='sinpro'?'<p style="margin-top:4px">Con Pro, tu IA te dice el porqué. <span class="pro">PRO</span></p>':''))+'</div><span class="dot" aria-label="Sin leer"></span></div>'+(btns?'<div class="btns">'+btns+'</div>':'')+'</div>';
+  if(k==='apunto'&&st.avDone==='ok')card+='<div style="height:6px"></div><div class="toast"><span>'+(p.id==='C'?'Volvió a '+fm(900):(p.id==='A'?'Listo: '+fm(NEWLIM)+' desde hoy':'Subí tu límite a '+fm(NEWLIM)))+'</span>'+(p.id==='B'?'<button type="button" data-act="avundo">Deshacer</button>':'')+'</div>';
+  h+='<div class="sec-h"><span>AVISOS · HOY</span><span>'+(sounds(st,k)?'Sonó a las 18:30':'Sin sonido')+'</span></div>'+card;
+  h+='<div class="sec-h"><span>NIVEL</span></div><p class="sub" style="margin:0 4px">'+(a.lv==='s'?'Te conviene saber · ámbar, nunca rojo':'Para tu registro · gris, sin sonido')+'</p>';
+  return shell(h);
+}
+const nt9=(ti,bo,t)=>'<div class="nt"><span class="ai">Y</span><div class="tx"><div class="tp"><span>YALA</span><span>'+t+'</span></div><b>'+esc(ti)+'</b><p>'+esc(bo)+'</p></div></div>';
+
+/* ---------- Render ---------- */
+function propHTML(p){
+  const st=S[p.id],cur=p.v.find(v=>v.id===st.v),custom=cur.pf!==st.pf||cur.ad!==st.ad||cur.av!==st.av;
+  const seg=(k,obj,v)=>'<div class="seg" data-p="'+p.id+'" data-k="'+k+'">'+Object.keys(obj).map(x=>'<button type="button" data-v="'+x+'" aria-pressed="'+(x===v)+'">'+esc(obj[x])+'</button>').join('')+'</div>';
+  let h='<section class="band stack prop" id="propuesta-'+p.id.toLowerCase()+'" data-id="'+p.id+'"><div class="t"><span class="k">'+p.id+'</span><h2>'+esc(p.name)+'</h2>'+(p.rec?'<span class="rec">Recomendada: A1</span>':'')+'</div><p class="lead">'+esc(p.sum)+'</p>';
+  h+='<div class="vars">'+p.v.map(v=>'<button type="button" data-var="'+v.id+'" aria-pressed="'+(v.id===st.v&&!custom)+'"><b>'+v.id+'</b>'+(v.rec?' · recomendada':'')+'<small>'+esc(v.d)+'</small></button>').join('')+'</div>';
+  h+='<div class="ctl"><div><span class="lab">Predicción en el Flujo de caja</span>'+seg('pf',PF,st.pf)+'</div><div><span class="lab">El límite puede seguir</span>'+seg('ad',AD,st.ad)+'</div><div><span class="lab">Avisos</span>'+seg('av',AV,st.av)+'</div></div><div class="mix">'+(custom?'Combinación propia: '+esc(st.v)+' con cambios.':'')+'</div>';
+  h+='<div class="phones">';
+  h+='<div class="pcol"><div class="cap">Flujo de caja, mes en curso<small>'+esc(PF[st.pf])+' · toca una línea</small></div>'+flujo(st)+'</div>';
+  h+='<div class="pcol"><div class="cap">El presupuesto de ejemplo<small>Comida fuera, '+fm(900)+' · '+esc(p.name.toLowerCase())+'</small></div>'+budget(p,st)+'</div>';
+  h+='<div class="pcol"><div class="cap">Presupuestos para ti<small>Lo que propone la IA · Planificación › Presupuestos</small></div>'+recs(p,st)+'</div>';
+  h+='<div class="pcol"><div class="cap">Editor: cómo se fija el límite<small>'+esc(AD[st.ad])+'</small></div>'+editor(p,st)+'</div>';
+  h+='<div class="pcol"><div class="cap">Los avisos<small>'+esc(AV[st.av])+' · elige el aviso y dónde</small></div>'+avisos(p,st)+'</div>';
+  h+='</div>';
+  h+='<div class="pc"><div><b>A favor</b><ul>'+p.pros.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div><div><b>En contra</b><ul>'+p.cons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div><div><b>Tamaño: '+esc(p.size)+'</b><p style="font-size:14px;color:var(--muted)">'+esc(p.toca)+'</p></div></div>';
+  return h+'</section>';
+}
+function renderProp(id){const old=document.getElementById('propuesta-'+id.toLowerCase());const sc=[...old.querySelectorAll('.phones')].map(x=>x.scrollLeft);const tmp=document.createElement('div');tmp.innerHTML=propHTML(P.find(x=>x.id===id));const nw=tmp.firstElementChild;old.replaceWith(nw);nw.querySelectorAll('.phones').forEach((x,i)=>x.scrollLeft=sc[i]||0)}
+function renderAll(){const sc={};document.querySelectorAll('.prop').forEach(s=>sc[s.dataset.id]=[...s.querySelectorAll('.phones')].map(x=>x.scrollLeft));document.getElementById('props').innerHTML=P.map(propHTML).join('');document.querySelectorAll('.prop').forEach(s=>s.querySelectorAll('.phones').forEach((x,i)=>x.scrollLeft=(sc[s.dataset.id]||[])[i]||0))}
+
+/* KPIs: error de cada forma contra el cierre real del ejemplo */
+const REAL=1148.70,K=[['Hoy, en línea recta',pace(lin('comida'))],['Nueva, 1 mes',1200],['Nueva, 3 meses',1170],['Nueva, 12 meses',1160]];
+const mx=Math.max(...K.map(k=>Math.abs(k[1]-REAL)));
+document.getElementById('kpis').innerHTML=K.map((k,i)=>'<div style="grid-template-columns:9em minmax(0,1fr) 6.5em"><span>'+esc(k[0])+'</span><i class="'+(i?'b':'')+'" style="width:'+(Math.abs(k[1]-REAL)/mx*100).toFixed(0)+'%"></i><b style="font:600 13px var(--f-b)">'+fm(k[1])+'</b></div>').join('')+'<p style="font-size:13px;color:var(--muted);margin-top:4px">La barra es cuánto se aleja del cierre real (más corta, mejor).</p>';
+
+/* Matriz de Pro */
+const ROWS=[['Predicción del cierre en el Flujo de caja','pred'],['Predicción en cada presupuesto','pred'],['Límite que sigue lo que ganas o lo que gastas','adapta'],['Avisos «a punto de pasarte», «ritmo alto» y «buena racha»','avisos'],['Presupuestos que propone tu IA, con su porqué','ia'],['La frase de consejero de tu IA en cada aviso y en la hoja de la línea','ia']];
+document.getElementById('promat').innerHTML='<thead><tr><th>Qué</th><th>P1 · la IA es Pro</th><th>P2 · lo que se adapta y la IA</th><th>P3 · todo lo nuevo</th></tr></thead><tbody>'+ROWS.map(r=>'<tr><td>'+esc(r[0])+'</td>'+['P1','P2','P3'].map(c=>'<td class="'+(FREE[c][r[1]]?'y':'n')+'">'+(FREE[c][r[1]]?'Gratis':'Pro')+'</td>').join('')+'</tr>').join('')+'<tr><td>Lo de hoy (avisos 50–100 %, «Al ritmo de este mes…», «Ajusta el límite a lo real»)</td><td class="y">Gratis</td><td class="y">Gratis</td><td class="y">Gratis</td></tr></tbody>';
+document.getElementById('cmp').innerHTML=P.map(p=>'<div class="card stack"><div style="display:flex;gap:10px;align-items:center"><span class="k">'+p.id+'</span><h3>'+esc(p.name)+'</h3></div><p style="font-size:14px"><b>Tamaño '+esc(p.size)+'.</b> '+esc(p.toca)+'</p><ul style="margin:0;padding-left:18px;font-size:14px">'+p.pros.map(x=>'<li>'+esc(x)+'</li>').join('')+p.cons.map(x=>'<li style="color:var(--muted)">'+esc(x)+'</li>').join('')+'</ul>'+(p.rec?'<span class="rec">La que recomienda la sesión</span>':'')+'</div>').join('')+
+ '<div class="card stack"><h3>Recomendación de la sesión</h3><p style="font-size:14.5px"><b>A1, con P1 y la predicción desde el primer mes con rango.</b> El límite es un dato tuyo y Yala no lo cambia sin que lo digas; la regla que eliges sí corre sola. Gratis lo que es cálculo, Pro lo que es IA: así cada persona tiene la predicción y la IA suma el porqué. Suena un solo aviso, el que te deja tiempo para cambiar algo.</p><p style="font-size:14.5px"><b>Si eliges B:</b> sale un lote más (historial de límites para deshacer, M → L). <b>Si eliges C:</b> además una regla para que dos teléfonos no ajusten el mismo mes.</p></div>';
+
+renderAll();
+document.addEventListener('click',ev=>{
+  const tab=ev.target.closest('[data-av],[data-avv]');
+  if(tab){const sec=tab.closest('.prop'),st=S[sec.dataset.id];if(tab.dataset.av)st.aviso=tab.dataset.av;else st.avv=tab.dataset.avv;st.avDone=0;renderProp(sec.dataset.id);return}
+  const shd=ev.target.closest('.shd');if(shd&&ev.target===shd){const sec=shd.closest('.prop');S[sec.dataset.id].sheet=0;renderProp(sec.dataset.id);return}
+  const b=ev.target.closest('button');if(!b)return;
+  const g=b.closest('[data-g]');
+  if(g){G[g.dataset.g]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));P.forEach(p=>Object.assign(S[p.id],{acc:0,recDone:0,avDone:0,sheet:0,recs:{comida:1,transp:1,subs:1}}));renderAll();return}
+  const sec=b.closest('.prop');if(!sec)return;const id=sec.dataset.id,st=S[id];
+  const seg=b.closest('.seg[data-k]');
+  if(seg){st[seg.dataset.k]=b.dataset.v;if(seg.dataset.k==='ad')st.modo=b.dataset.v==='gasto'?'gasto':'ingreso';st.avDone=0;renderProp(id);return}
+  if(b.dataset.var){const v=P.find(x=>x.id===id).v.find(x=>x.id===b.dataset.var);Object.assign(st,{v:v.id,pf:v.pf,ad:v.ad,av:v.av,modo:v.ad==='gasto'?'gasto':'ingreso',acc:0,avDone:0,sheet:0});renderProp(id);return}
+  if(b.dataset.line){if(st.pf==='tocar'||true){st.sheet=b.dataset.line;renderProp(id)}return}
+  if(b.dataset.rec){st.recs[b.dataset.rec]=st.recs[b.dataset.rec]?0:1;renderProp(id);return}
+  if(b.dataset.undo){st.recs[b.dataset.undo]=0;renderProp(id);return}
+  if(b.dataset.fixr){st.recs[b.dataset.fixr]=st.recs[b.dataset.fixr]==='f'?1:'f';renderProp(id);return}
+  if(b.dataset.modo){if(b.classList.contains('lockd'))return;st.modo=b.dataset.modo;renderProp(id);return}
+  const a=b.dataset.act;if(!a)return;
+  if(a==='closesheet'){st.sheet=0}
+  else if(a==='acc')st.acc='ok';else if(a==='rej')st.acc='no';else if(a==='undo')st.acc='undo';else if(a==='fix')st.acc='fix';
+  else if(a==='recok')st.recDone=1;else if(a==='avok')st.avDone='ok';else if(a==='avundo')st.avDone=0;else return;
+  renderProp(id);
+});
+
+/* Decisión: colección «decisiones», un documento por tema, con opcion, nota y cuando */
+const TEMAS=[
+ {id:'propuesta',t:'Propuesta',o:['A1','A2','B1','B2','C1','C2','Mezcla (explícala en la nota)']},
+ {id:'autonomia',t:'¿Cuánto decide la IA?',o:['Solo sugiere; tú aceptas','Aplica y te deja deshacer','Ajusta sola y te avisa']},
+ {id:'historial',t:'Predicción con poca historia',o:['Desde el primer mes, con rango amplio y «poca certeza»','Desde 3 meses; antes, nada','Desde el primer mes, sin rango']},
+ {id:'pro',t:'Qué es Pro',o:['P1 · la IA es Pro','P2 · lo que se adapta y la IA','P3 · todo lo nuevo']},
+ {id:'prediccion',t:'Predicción en el Flujo de caja',o:['Dentro de la línea','Al tocar la línea']},
+ {id:'adapta',t:'El límite puede seguir',o:['Tú eliges: lo que ganas o lo que gastas','Solo lo que ganas','Solo lo que gastas']},
+ {id:'avisos',t:'Qué avisos suenan',o:['Solo «a punto de pasarte»','Ninguno: todo en la Bandeja','Los tres']},
+ {id:'umbrales',t:'Los avisos de 50, 75 y 90 % de hoy',o:['Se quitan al encender los nuevos; el del 100 % se queda','Se quedan y se suman los nuevos','Cada persona elige']}];
+const form=document.getElementById('dec');
+form.innerHTML='<div class="grid">'+TEMAS.map(t=>'<fieldset><legend>'+esc(t.t)+'</legend><div class="opts">'+t.o.map((o,i)=>'<label><input type="radio" name="'+t.id+'" value="'+esc(o)+'" id="'+t.id+'-'+i+'">'+esc(o)+'</label>').join('')+'</div><label class="lab" for="nota-'+t.id+'">Nota</label><textarea id="nota-'+t.id+'" maxlength="1000"></textarea></fieldset>').join('')+'</div>';
+form.addEventListener('submit',e=>e.preventDefault());
+const statusEl=document.getElementById('status'),saveBtn=document.getElementById('save'),saved={};let db=null;
+const pick=n=>{const r=form.querySelector('input[name="'+n+'"]:checked');return r?r.value:''};
+const setPick=(n,v)=>form.querySelectorAll('input[name="'+n+'"]').forEach(r=>{if(r.value===v)r.checked=true});
+const offline=()=>{statusEl.textContent='Para guardar, ábrelo en claude.ai con tu cuenta.'};
+if(window.claude&&window.claude.use){
+  window.claude.use('db').then(d=>{db=d;if(!db){offline();return}
+    const tm=setTimeout(()=>{statusEl.textContent='No se pudo leer lo guardado; puedes guardar igual.'},10000);
+    db.collection('decisiones').get().then(snap=>{clearTimeout(tm);snap.docs.forEach(s=>{const v=s.data();saved[s.id]=v;setPick(s.id,v.opcion);const ta=document.getElementById('nota-'+s.id);if(ta)ta.value=v.nota||''});const n=snap.docs.length;if(n)statusEl.textContent='Guardado antes: '+n+' tema'+(n>1?'s':'')+'.'}).catch(()=>clearTimeout(tm));
+  }).catch(offline);
+}else offline();
+saveBtn.addEventListener('click',async()=>{
+  if(!db){offline();return}
+  const ch=TEMAS.map(t=>({id:t.id,opcion:pick(t.id),nota:document.getElementById('nota-'+t.id).value.slice(0,1000)})).filter(v=>(v.opcion||v.nota)&&(!saved[v.id]||saved[v.id].opcion!==v.opcion||(saved[v.id].nota||'')!==v.nota));
+  if(!ch.length){statusEl.textContent=Object.keys(saved).length?'No hay cambios que guardar.':'Elige al menos una opción.';return}
+  saveBtn.disabled=true;statusEl.textContent='Guardando…';let ok=0;
+  for(const v of ch){const doc={opcion:v.opcion,nota:v.nota,cuando:new Date().toISOString()};
+    try{await db.collection('decisiones').doc(v.id).set(doc);saved[v.id]=doc;ok++}catch(e){statusEl.textContent='No se pudo guardar «'+v.id+'». Solo Jürgen puede guardar la elección.';saveBtn.disabled=false;return}}
+  statusEl.textContent='Guardado: '+ok+' tema'+(ok>1?'s':'')+'. Frank lo lee desde aquí.';saveBtn.disabled=false;
+});
+}
+</script>
+</body>
+</html>
