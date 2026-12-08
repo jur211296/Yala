@@ -357,8 +357,8 @@ struct AsistenteFavoritoView: View {
         case .destino:
             sugerirDestino()
         case .resumen:
-            // Pasar a transferencia desde el resumen vuelve aquí sin preguntar el destino (el navegador compartido salta
-            // a lo ya contestado): llega el sugerido, con su fila para cambiarlo.
+            // Red por si se llega sin haber pasado por «¿A qué cuenta va?» (el navegador la pregunta al pasar a
+            // transferencia desde el resumen): llega el sugerido, con su fila para cambiarlo.
             if estado.tipo == .transfer, !estado.navegador.respondidos.contains(.destino) { sugerirDestino() }
         default:
             break

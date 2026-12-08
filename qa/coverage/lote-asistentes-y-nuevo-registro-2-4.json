@@ -1,0 +1,16 @@
+{
+  "area": "lote-asistentes-y-nuevo-registro-2-4",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/AsistenteCreacion/AsistenteCreacionNavegador.swift",
+    "Yala/App/Views/Favorites/AsistenteFavorito/AsistenteFavoritoEstado.swift",
+    "Yala/App/Views/Favorites/FavoriteRowView.swift",
+    "Yala/App/Views/Transactions/Components/FavoriteChipsRow.swift",
+    "Yala/App/Views/Transactions/Components/NuevoRegistroB1Pieces.swift",
+    "Yala/App/Views/Transactions/NewTransactionView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/LoteAsistentes24AsistenteUITests + YalaUITests/LoteAsistentes24NuevoRegistroSEUITests | 2026-12-07 (lote 2.4): (1) en el asistente de favorito, pasar de gasto a transferencia desde el resumen pregunta «¿A qué cuenta va?» antes de volver al resumen; (2) «Atrás» desde el resumen y «Siguiente» vuelven al resumen sin repetir lo contestado, y si el cambio invalida una respuesta solo se pregunta esa (favorito, presupuesto, pago planificado, cuenta, grupo); (3) en el iPhone SE con el texto al máximo la línea de lo que falta baja al final del formulario y el monto ya no queda bajo la barra de «Guardar» (a tamaño normal, igual que antes); (4) los favoritos de transferencia llevan el ícono y el color de su cuenta de destino en Nuevo registro y en la lista, ⇄ sin destino o con la cuenta borrada, y VoiceOver sigue diciendo «Transferencia». unit:YalaTests/LoteAsistentes24/LoteAsistentes24Tests (4 suites; 5 mutantes muertos).",
+  "owner": "frank",
+  "lastVerified": "2026-12-07"
+}

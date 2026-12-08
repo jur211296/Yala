@@ -19,8 +19,9 @@ nonisolated struct AsistenteCreacionNavegador<Paso: Hashable>: Equatable {
     /// Las preguntas que ya se pasaron con «Siguiente». Sirve para saber si hay algo respondido y para volver al
     /// resumen sin repetir las que ya se contestaron.
     private(set) var respondidos: Set<Paso> = []
-    /// Se entró desde el resumen a cambiar una respuesta: «Siguiente» vuelve ahí en cuanto la siguiente pregunta ya
-    /// esté contestada (una que aparece nueva con el cambio, como «¿Cuáles?», sí se pregunta).
+    /// Hay que volver al resumen: se entró desde él a cambiar una respuesta, o se salió de él con «Atrás». «Siguiente»
+    /// salta lo que ya está contestado y para solo en lo que falta (una pregunta que aparece nueva con el cambio, como
+    /// «¿Cuáles?» o «¿A qué cuenta va?», o una que el cambio dejó sin respuesta: `olvidarRespuesta(_:)`).
     private(set) var vuelveA: Paso?
 
     init(inicio: Paso) {
@@ -44,23 +45,27 @@ nonisolated struct AsistenteCreacionNavegador<Paso: Hashable>: Equatable {
         respondidos.insert(actual)
         historial.append(actual)
         var siguiente = pasos[index + 1]
-        if let destino = vuelveA, respondidos.contains(siguiente) || siguiente == destino {
-            siguiente = destino
-            vuelveA = nil
-            // Lo de en medio ya se contestó: «Atrás» desde el resumen vuelve a la que se acaba de cambiar.
+        if let destino = vuelveA {
+            // De vuelta al resumen: la primera que falte por contestar, o el resumen si no falta ninguna. Lo de en
+            // medio ya se contestó: «Atrás» desde el resumen vuelve a la que se acaba de cambiar.
+            siguiente = pasos[(index + 1)...].first { $0 == destino || !respondidos.contains($0) } ?? destino
+            if siguiente == destino { vuelveA = nil }
         }
         actual = siguiente
         return true
     }
 
-    /// «Atrás». Salta lo que ya no toca (una pregunta que desapareció al cambiar otra respuesta). Devuelve `false`
-    /// si no hay dónde volver.
+    /// «Atrás». Salta lo que ya no toca (una pregunta que desapareció al cambiar otra respuesta). Desde el resumen (la
+    /// última pregunta), o volviendo hacia él, recuerda la vuelta: «Siguiente» vuelve al resumen en cuanto lo demás
+    /// esté contestado. Devuelve `false` si no hay dónde volver.
     @discardableResult
     mutating func retroceder(en pasos: [Paso]) -> Bool {
+        let desde = actual
         while let anterior = historial.popLast() {
             if pasos.contains(anterior) {
+                if desde == pasos.last { vuelveA = desde }
+                if anterior == vuelveA { vuelveA = nil }
                 actual = anterior
-                vuelveA = nil
                 return true
             }
         }
@@ -73,5 +78,10 @@ nonisolated struct AsistenteCreacionNavegador<Paso: Hashable>: Equatable {
         historial.append(actual)
         vuelveA = resumen
         actual = paso
+    }
+
+    /// Un cambio dejó sin respuesta esta pregunta (otro tipo, otra categoría): de vuelta al resumen se vuelve a hacer.
+    mutating func olvidarRespuesta(_ paso: Paso) {
+        respondidos.remove(paso)
     }
 }
