@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Préstamos con personas 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas para una app de finanzas personales de iPhone: anotar que le prestaste dinero a alguien o que te prestaron, con abonos parciales, fecha opcional y recordatorio, sobre la pantalla de Personas. Tres propuestas con variantes, un iPhone que se puede tocar en claro y oscuro, capturas del estado actual, efecto en el saldo, pros y contras, y un selector para guardar la elección. Parecido a un libro de deudas o a Splitwise.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: la ficha de Personas de Yala 2.3 como banco de pruebas: el mismo Diego, el mismo préstamo de S/ 500 en las tres propuestas.
+   PICTURE: un iPhone vivo con sus mandos (propuesta, alta, fecha, saldo, estado, tema), las capturas de hoy y tres iPhones para comparar.
+   COLOUR and TYPE: los de Yala y de las maquetas hermanas de 2.4: gris claro y tarjetas blancas, índigo de la app; Space Grotesk + Inter.
+   LAYOUT: recomendación, hoy, probar, comparar, cómo cuenta, pros y contras, elegir. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--pink:#FF0080;--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:4px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tabs button{font:600 17px var(--f-d);min-height:48px;padding:10px 22px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:18px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.35fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:14px}
+@media(min-width:880px){.lab{grid-template-columns:auto 1fr}}
+.phcol{display:grid;gap:10px;justify-items:center}
+.cap{max-width:320px;font-size:13px;color:var(--muted);text-align:center;min-height:40px}
+.ctrls{display:grid;gap:12px}
+@media(min-width:1120px){.ctrls{grid-template-columns:1fr 1fr}}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}.ctrl.wide{grid-column:1/-1}
+.ctrl .hint{font-size:13px;color:var(--muted);margin-top:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.gal figure{flex:none;margin:0;width:200px;scroll-snap-align:start}
+.gal img{width:200px;height:auto;border-radius:22px;border:1px solid var(--line);display:block;background:#1a1840}
+.gal figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.gal figcaption b{color:var(--ink)}
+.cmp{display:grid;gap:18px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));justify-items:center}
+.cmp .phcol h3{font-size:16px;text-align:center}
+.cards3{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.pc h3{margin-bottom:6px}.pc .k{font-size:13px;font-weight:700;margin-top:10px}
+.pc.rec{border:2px solid var(--acc)}
+.scroll{overflow-x:auto}
+table.rules{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
+table.rules th,table.rules td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.rules th{font-size:13px;color:var(--muted);font-weight:600}
+form.dec{display:grid;gap:12px;margin-top:12px;max-width:760px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card);margin:0}
+legend{font-weight:700;font-size:15px;padding:0 4px}
+fieldset .opts{display:flex;flex-wrap:wrap;gap:4px 18px}
+fieldset label{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:15px;cursor:pointer;min-height:40px}
+fieldset input[type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:70px}
+.status{font-size:14px;color:var(--muted);min-height:22px}
+.panel[hidden]{display:none}
+footer{font-size:13px;color:var(--muted)}
+@media(max-width:600px){table.rules{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.6em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--muted)}.stack td:first-child{font-weight:700;padding-inline-start:12px}.stack td:first-child::before{display:none}}
+/* ---- el iPhone (piezas de Yala) ---- */
+.phone{width:316px;height:664px;border-radius:46px;padding:9px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;font:14px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.scr.l{--p-bgi:#F2F2F7;--p-card:#FFFFFF;--p-ink:#111114;--p-mut:#74747E;--p-line:#E6E6EC;--p-acc:#5457E8;--p-acc-bg:#ECECFD;--p-fill:#E8E8EE;--p-ok:#0E9F8A;--p-ok-bg:#DDF5F1;--p-warn:#A86400;--p-warn-bg:#FFF1DB;--p-bad:#D70F5F;--p-bad-bg:#FFE3EE;--p-tb:rgba(255,255,255,.86);--p-sh:0 1px 2px rgba(0,0,0,.05)}
+.scr.d{--p-bgi:linear-gradient(180deg,#2B2878 0%,#17154A 38%,#0B0A22 100%);--p-card:rgba(255,255,255,.065);--p-ink:#F4F4FB;--p-mut:#A3A2C2;--p-line:rgba(255,255,255,.10);--p-acc:#7E80FF;--p-acc-bg:rgba(126,128,255,.20);--p-fill:rgba(255,255,255,.10);--p-ok:#2DD4BF;--p-ok-bg:rgba(45,212,191,.16);--p-warn:#F4B860;--p-warn-bg:rgba(244,184,96,.16);--p-bad:#FF5FA2;--p-bad-bg:rgba(255,95,162,.17);--p-tb:rgba(52,49,110,.86);--p-sh:none}
+.scr{background:var(--p-bgi);color:var(--p-ink)}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:600;font-size:14px}
+.sb .isl{width:96px;height:28px;border-radius:20px;background:#000}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 86px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.nb{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:2px;gap:6px}
+.nb .bk,.nb .rt{color:var(--p-acc);font-size:15px;background:none;border:0;padding:4px 0;cursor:pointer;font-family:inherit}
+.nb .rt{font-weight:600}
+.nb .av0{width:32px;height:32px;border-radius:16px;background:var(--p-card);border:1px solid var(--p-line);display:grid;place-items:center;font-size:15px;color:var(--p-acc)}
+.lt{font:700 28px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:2px 2px 10px}
+.mt{font-weight:600;font-size:16px;text-align:center;flex:1}
+.chips{display:flex;gap:7px;overflow:hidden;margin-bottom:12px}
+.chips span{flex:none;padding:7px 12px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:13px;font-weight:500;white-space:nowrap}
+.chips span.on{background:var(--p-acc);border-color:transparent;color:#fff}
+.chips span.new{outline:2px dashed var(--p-ok);outline-offset:1px}
+.psg{display:flex;background:var(--p-fill);border-radius:10px;padding:2px;margin-bottom:12px}
+.psg span{flex:1;text-align:center;font-size:11.5px;padding:6px 2px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psg span.on{background:var(--p-card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scr.d .psg span.on{background:rgba(255,255,255,.18)}
+.pk{background:var(--p-card);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--p-sh)}
+.scr.d .pk,.scr.d .rows .pr{border:1px solid var(--p-line)}
+.sh{font-size:15px;font-weight:700;margin:14px 2px 8px}
+.hero{margin:2px 2px 12px}
+.hero .lbl{font-size:13px;color:var(--p-mut)}
+.hero .big{font:700 34px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:4px 0 6px;letter-spacing:-.5px}
+.hero .big small{font-size:16px;font-weight:500;color:var(--p-mut);letter-spacing:0}
+.hero .sub{font-size:12.5px;color:var(--p-mut)}
+.hero .sub2{font-size:13px;font-weight:600;margin-top:6px}
+.pk.hero{margin:0 0 10px}
+.pr{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
+.pk>.pr+.pr{border-top:1px solid var(--p-line)}
+.rows .pr{background:var(--p-card);border-radius:18px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--p-sh)}
+.ic{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;flex:none}
+.pr .tx{flex:1;min-width:0}
+.pr .t1{font-size:14.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.pr .t2{font-size:12px;color:var(--p-mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
+.pr .am{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
+.pr .am small{display:block;font-weight:400;font-size:11.5px;color:var(--p-mut)}
+.bar{height:7px;border-radius:9px;background:var(--p-fill);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--p-acc)}
+.bar i.ok{background:var(--p-ok)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;background:var(--p-acc-bg);color:var(--p-acc);margin-right:4px;vertical-align:1px}
+.chip.ok{background:var(--p-ok-bg);color:var(--p-ok)}.chip.w{background:var(--p-warn-bg);color:var(--p-warn)}.chip.b{background:var(--p-bad-bg);color:var(--p-bad)}
+.pb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:600 15px -apple-system,var(--f-b);border:0;border-radius:99px;padding:12px;margin-top:8px;background:var(--p-acc);color:#fff;cursor:pointer}
+.pb.sec{background:var(--p-card);color:var(--p-ink);border:1px solid var(--p-line)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.trio .pb{padding:11px 6px;font-size:14px}
+.tb{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;background:var(--p-tb);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:10px;color:var(--p-mut);border:1px solid var(--p-line)}
+.tb span{display:grid;justify-items:center;gap:3px}.tb span.on{color:var(--p-acc);font-weight:600}
+.tb i{width:20px;height:18px;border-radius:5px;background:currentColor;opacity:.85;display:block}
+.fr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:14.5px;gap:10px}
+.fr+.fr{border-top:1px solid var(--p-line)}
+.fr .v{color:var(--p-mut);text-align:right}
+.fr .v.inp{color:var(--p-ink);font-weight:600}
+.fr .v.err{color:var(--p-bad);font-weight:600}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--p-fill);position:relative;flex:none}
+.tog.on{background:#34C759}.tog::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog.on::after{left:20px}
+.msg{font-size:12.5px;padding:9px 11px;border-radius:14px;margin:0 0 10px;line-height:1.38}
+.msg.i{background:var(--p-acc-bg)}.msg.w{background:var(--p-warn-bg)}.msg.b{background:var(--p-bad-bg)}
+.msg b{font-weight:600}
+.lock{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:linear-gradient(90deg,#FF0080,#7A5CFF);color:#fff;vertical-align:1px}
+.blur{filter:blur(3.5px);opacity:.55;pointer-events:none}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl td,.tbl th{padding:6px 2px;border-bottom:1px solid var(--p-line);text-align:right;white-space:nowrap}
+.tbl th{color:var(--p-mut);font-weight:500}.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl tr.pg td{color:var(--p-mut)}.tbl tr.nx td{font-weight:700}
+.mstrip{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.mstrip span{flex:none;padding:7px 11px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:12.5px;cursor:pointer}
+.mstrip span.on{background:var(--p-acc);border-color:transparent;color:#fff;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:96px;margin:8px 0 4px}
+.cols div{flex:1;display:grid;gap:3px;justify-items:center;font-size:10px;color:var(--p-mut);cursor:pointer}
+.cols b{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--p-acc);opacity:.35}
+.cols div.on b{opacity:1}.cols b.neg{background:var(--p-bad)}
+.cols em{font-style:normal;font-size:9.5px;color:var(--p-ok);font-weight:700;height:12px}
+.ln{display:flex;justify-content:space-between;font-size:13.5px;padding:8px 0;gap:8px}
+.ln+.ln{border-top:1px solid var(--p-line)}
+.ln .n{display:flex;gap:7px;align-items:center;min-width:0}
+.ln .n span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .q{white-space:nowrap;font-weight:600}
+.ln.sub{padding-left:15px;font-size:12.5px;color:var(--p-mut);cursor:pointer}.ln.sub .q{font-weight:500}
+.ln.new{background:var(--p-acc-bg);border-radius:10px;padding-left:8px;padding-right:8px}
+.dot{width:8px;height:8px;border-radius:4px;flex:none;display:inline-block}
+.lockscr{background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%);border-radius:18px;padding:10px;margin-bottom:12px}
+.scr.d .lockscr{background:linear-gradient(170deg,#1B1A3A 0%,#10303A 55%,#3A1830 100%)}
+.ntf{background:rgba(255,255,255,.9);color:#111;border-radius:16px;padding:10px 12px;font-size:13px;display:flex;gap:9px}
+.scr.d .ntf{background:rgba(40,40,48,.94);color:#F2F2F7}
+.ntf .ap{width:30px;height:30px;border-radius:8px;background:#5457E8;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.ntf b{display:block}.ntf small{opacity:.6;float:right;font-size:11px}
+.av{width:24px;height:24px;border-radius:12px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;margin-right:-6px;border:2px solid var(--p-card)}
+.empty{text-align:center;padding:24px 10px 12px}
+.empty .ill{width:62px;height:62px;border-radius:31px;background:var(--p-acc-bg);margin:0 auto 12px;display:grid;place-items:center;color:var(--p-acc);font:700 24px -apple-system}
+.empty h4{margin:0 0 6px;font-size:17px}.empty p{font-size:13px;color:var(--p-mut);margin:0 auto 6px;max-width:30ch}
+.note{font-size:12px;color:var(--p-mut);margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+@media(max-width:360px){.phone{transform:scale(.92);transform-origin:top center;margin-bottom:-52px}}
+.cap2{display:inline-block;font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px}
+.cap2.te{background:var(--p-ok-bg);color:var(--p-ok)}.cap2.le{background:var(--p-bad-bg);color:var(--p-bad)}.cap2.sa{background:var(--p-fill);color:var(--p-mut)}
+.ask{display:grid;gap:8px;margin-top:6px}.ask div{border:1.5px solid var(--p-line);border-radius:16px;padding:11px 12px;background:var(--p-card);cursor:pointer}
+.ask div.on{border-color:var(--p-acc);background:var(--p-acc-bg)}.ask b{display:block;font-size:14.5px}.ask small{color:var(--p-mut);font-size:12px}
+.lvl{display:flex;gap:9px;align-items:flex-start;background:var(--p-card);border-radius:16px;padding:11px 12px;margin-bottom:10px;box-shadow:var(--p-sh)}
+.lvl .li{width:30px;height:30px;border-radius:8px;flex:none;display:grid;place-items:center;font-weight:800;font-size:14px}
+.lvl.w .li{background:var(--p-warn-bg);color:var(--p-warn)}.lvl.a .li{background:var(--p-acc-bg);color:var(--p-acc)}
+.lvl .lb{display:flex;gap:6px;margin-top:8px}.lvl .lb span{font-size:12.5px;font-weight:600;padding:6px 10px;border-radius:99px;background:var(--p-acc);color:#fff}.lvl .lb span.s{background:var(--p-acc-bg);color:var(--p-acc)}
+.scrtabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:330px}
+.scrtabs button{font:500 13px var(--f-b);min-height:36px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.scrtabs button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.vgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.vgrid button{text-align:left;font:500 13px/1.3 var(--f-b);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.vgrid button b{display:block;font:600 15px var(--f-d)}
+.vgrid button[aria-pressed=true]{border:2px solid var(--acc);background:var(--acc-soft)}
+.mark{font-size:11px;font-weight:700;color:var(--p-ok);margin-left:4px}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <span class="pill">Yala 2.4 · sesión de diseño 7 de 8</span>
+  <h1 style="margin-top:12px">Préstamos con personas: «Le presté S/ 500 a Diego», sobre la pantalla de Personas</h1>
+  <p class="lead">Quién te debe y a quién le debes fuera de los grupos, con abonos como pagos parciales y sin intereses. Tres propuestas con variantes; las tres preguntas abiertas (cómo se distingue de un gasto compartido, si tiene fecha y si cuenta en tu saldo) se prenden en el iPhone de abajo. Al final eliges y se guarda.</p>
+  <p class="small muted" style="margin-top:8px">Datos de ejemplo, inventados: Diego, Mamá, Carla y Lucía no son personas reales.</p>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones"><a href="#reco">Recomendación</a><a href="#hoy">Hoy</a><a href="#lab">Probar</a><a href="#cmp">Comparar</a><a href="#cuenta">Cómo cuenta</a><a href="#pros">Pros y contras</a><a href="#elegir">Elegir</a></nav>
+<main>
+ <div class="band" id="reco"><div class="wrap">
+  <h2>Recomiendo A1: el préstamo vive en la ficha de la persona, con «Le presté» y «Me prestó» al lado de «Nuevo gasto»</h2>
+  <div class="reco">
+   <div>
+    <p>Personas ya responde «¿cuánto me debe Diego?». Un préstamo es otra razón por la que Diego te debe, así que A1 lo pone en la misma ficha y en el mismo saldo, con el desglose a la vista.</p>
+    <ul class="tight">
+     <li><b>Alta:</b> en la ficha de Diego, «Le presté» y «Me prestó» bajo «Nuevo gasto · Voz · Foto». Nadie tiene que elegir un tipo en un formulario.</li>
+     <li><b>Abonos:</b> «Registrar abono» con «Todo» o «Una parte», como el saldar de 2.3. La barra muestra cuánto devolvió.</li>
+     <li><b>Fecha:</b> opcional. Si la pones, el día acordado te llega un recordatorio suave solo a ti, con el estilo «Te conviene saber» de los avisos de 2.4. Diego no recibe nada si no lo mandas tú.</li>
+     <li><b>Saldo:</b> lo que te deben queda «por cobrar» dentro de tu saldo y en el Flujo de caja, igual que hoy lo que te deben en Grupos. Prestar no es gasto y que te devuelvan no es ingreso.</li>
+     <li><b>Gratis</b>, como Compartido: es el gancho, no la barrera.</li>
+    </ul>
+   </div>
+   <div>
+    <span class="pill g">Complejidad M</span> <span class="pill">Reusa el grupo de dos oculto de Personas</span>
+    <p class="small muted" style="margin-top:10px">Por dentro, cada persona de 2.3 ya es un grupo de dos oculto. Un préstamo puede ser un gasto de ese grupo con toda la parte en la otra persona y la marca «préstamo»: el sync, los abonos parciales, el «por cobrar» y el recordatorio ya existen. B (pestaña de préstamos aparte) y C (préstamo como tipo de Nuevo registro) son L y parten el saldo de una persona en dos sitios.</p>
+    <button class="btn" data-preset="A1">Probar la recomendada</button>
+   </div>
+  </div>
+ </div></div>
+
+ <div class="band" id="hoy"><div class="wrap">
+  <h2>Hoy en Yala</h2>
+  <p class="muted">Capturas de Yala Dev en el simulador (iPhone 17 Pro, rama 2.4, datos de demo locales; ninguna cuenta real). Hoy no existe el préstamo: si le prestas a Diego, lo más parecido es un gasto «sin grupo» en el que él paga el 100 %, y Yala lo cuenta como gasto compartido.</p>
+  <div class="gal" id="gal"></div>
+ </div></div>
+
+ <div class="band" id="lab"><div class="wrap">
+  <h2>Pruébalo</h2>
+  <p class="muted">Toca dentro del iPhone: filas y botones llevan a otra pantalla. Los mandos cambian la propuesta, la variante y cada pregunta abierta con el mismo préstamo de ejemplo.</p>
+  <div class="lab"><div class="phcol"><div class="phone" id="ph"></div><div class="scrtabs" id="scrtabs"></div><div class="cap" id="cap" aria-live="polite"></div></div><div class="ctrls" id="ctrls"></div></div>
+ </div></div>
+
+ <div class="band" id="cmp"><div class="wrap">
+  <h2>Las tres, lado a lado</h2>
+  <p class="muted">La misma pantalla en A, B y C, cada una con su primera variante. También se pueden tocar.</p>
+  <div class="scrtabs" id="cmptabs" style="max-width:none;justify-content:flex-start"></div>
+  <div class="cmp" id="cmpph"></div>
+ </div></div>
+
+ <div class="band" id="cuenta"><div class="wrap">
+  <h2>Cómo cuenta el dinero: tres respuestas a «¿entra en mi saldo?»</h2>
+  <p class="muted">El mismo caso en las tres: le prestas S/ 500.00 a Diego desde BCP Soles el 14 nov, te abona S/ 150.00 el 30 nov; mamá te prestó S/ 1,200.00 y ya le devolviste S/ 400.00. Tus tres cuentas suman S/ 8,420.60 y en noviembre gastaste S/ 2,315.40.</p>
+  <div class="scroll"><table class="rules stack">
+   <thead><tr><th>Opción</th><th>Al prestar</th><th>Panel: «Tienes»</th><th>Gastos del mes</th><th>Flujo de caja</th><th>Al cobrar</th></tr></thead>
+   <tbody>
+    <tr><td>No cuenta: libro aparte</td><td>No mueve ninguna cuenta. Si el dinero salió de BCP, lo anotas tú aparte.</td><td>S/ 8,420.60, con una tarjeta aparte «Préstamos: te deben S/ 350.00 · debes S/ 800.00»</td><td>S/ 2,315.40</td><td>Nada</td><td>Solo baja lo que te deben</td></tr>
+    <tr><td><b>Por cobrar y por pagar</b> <span class="pill g">recomendada</span></td><td>Salen S/ 500.00 de BCP y entran a «Por cobrar». Tu patrimonio no cambia.</td><td>S/ 7,970.60 = S/ 8,420.60 + S/ 350.00 por cobrar − S/ 800.00 por pagar. Se apaga con el mismo interruptor de hoy, «Incluir grupos en saldo total».</td><td>S/ 2,315.40</td><td>«Diego te devuelve S/ 350.00» en su fecha (o al final, sin fecha) y «A mamá S/ 800.00»</td><td>Pasa de «Por cobrar» a la cuenta donde te pagó</td></tr>
+    <tr><td>Cuenta solo al cobrarse</td><td>Salen S/ 500.00 de BCP sin ser gasto. Lo prestado no aparece en ningún saldo.</td><td>S/ 8,420.60. Lo de Diego vuelve a tu saldo cuando te paga.</td><td>S/ 2,315.40</td><td>Nada hasta el cobro</td><td>Entra a la cuenta como «Cobro de préstamo», que no es ingreso</td></tr>
+   </tbody></table></div>
+  <p class="small muted" style="margin-top:10px">Medido en 2.4: lo que te deben en Grupos ya vive en una cuenta del sistema «Grupos» por moneda, con las subcategorías «Préstamo a grupos» y «Cobro de préstamo», y el Panel la suma salvo que apagues «Incluir grupos en saldo total». La opción recomendada no inventa otra regla: usa esa.</p>
+ </div></div>
+
+ <div class="band" id="pros"><div class="wrap">
+  <h2>Pros, contras y lo que cuesta construir cada una</h2>
+  <div class="cards3" id="pcards"></div>
+ </div></div>
+
+ <div class="band" id="elegir"><div class="wrap">
+  <h2>Elige</h2>
+  <p class="muted">Se guarda en la base de esta página, un tema por fila con tu opción y tu nota. Solo tú puedes guardar. Frank lo lee desde aquí y reescribe el ticket si eliges otra cosa.</p>
+  <form class="dec" id="dec"></form>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px"><button class="btn" id="save" type="button">Guardar mi elección</button><span class="status" id="status" aria-live="polite"></span></div>
+ </div></div>
+</main>
+<footer class="band"><div class="wrap">Fuente: docs/propuestas/prestamos-personas-2-4/ en el repo de Yala. Sigue a las maquetas de deudas 1 a 1 (2.3) y al informe de préstamos frente a Vuelto (16-nov), donde se eligió separar los préstamos con personas de las cuotas del banco.</div></footer>
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOY=[
+ {f:'img/hoy-personas-claro.jpg',t:'Personas',d:'La lista de 2.3: «te deben en total» arriba y una tarjeta por persona con lo que debe en cada grupo.'},
+ {f:'img/hoy-personas-abajo-claro.jpg',t:'Personas, abajo',d:'Más personas y sus monedas. Un préstamo hoy no tiene marca propia.'},
+ {f:'img/hoy-persona-gastos-claro.jpg',t:'Ficha de Ana: gastos',d:'El molde de las propuestas: nombre grande, «Con Ana te deben» y la fila Nuevo gasto · Voz · Foto · Yala IA.'},
+ {f:'img/hoy-persona-saldos-claro.jpg',t:'Ficha de Ana: saldos',d:'«Para quedar a mano» por grupo y «Saldar todo».'},
+ {f:'img/hoy-persona-saldar-claro.jpg',t:'Saldar todo',d:'Un pago por grupo y moneda. El abono de un préstamo reusa este saldar, con «Una parte».'},
+ {f:'img/hoy-personas-oscuro.jpg',t:'Personas, oscuro',d:'La misma lista con el tema oscuro.'},
+ {f:'img/hoy-persona-gastos-oscuro.jpg',t:'Ficha, oscuro',d:'La ficha de Ana en oscuro.'},
+ {f:'img/hoy-persona-saldos-oscuro.jpg',t:'Saldos, oscuro',d:'Saldos por grupo en oscuro.'}];
+document.getElementById('gal').innerHTML=HOY.map(h=>'<figure><img src="'+h.f+'" alt="'+esc(h.t)+'" loading="lazy"><figcaption><b>'+esc(h.t)+'</b><br>'+esc(h.d)+'</figcaption></figure>').join('');
+
+const VAR={
+ A1:{p:'A',alta:'botones',fecha:'recordatorio',saldo:'cobrar',t:'A1 · Botones en la ficha',d:'«Le presté / Me prestó» junto a «Nuevo gasto».'},
+ A2:{p:'A',alta:'selector',fecha:'opcional',saldo:'cobrar',t:'A2 · Selector al crear',d:'Un solo «Nuevo» con «Gasto compartido | Préstamo».'},
+ A3:{p:'A',alta:'pregunta',fecha:'opcional',saldo:'cobro',t:'A3 · Un alta que pregunta',d:'Pones monto y persona; Yala pregunta qué fue.'},
+ B1:{p:'B',alta:'pregunta',fecha:'recordatorio',saldo:'libro',t:'B1 · Libro aparte',d:'Chip «Préstamos», saldo propio, no toca tus cuentas.'},
+ B2:{p:'B',alta:'botones',fecha:'opcional',saldo:'cobrar',t:'B2 · Libro con por cobrar',d:'El mismo chip, con el préstamo dentro de tu saldo.'},
+ C1:{p:'C',alta:'selector',fecha:'opcional',saldo:'cobro',t:'C1 · Tipo de registro',d:'«Préstamo» como cuarto tipo de Nuevo registro.'},
+ C2:{p:'C',alta:'pregunta',fecha:'sin',saldo:'cobrar',t:'C2 · Registro que pregunta',d:'Nuevo registro con persona pregunta si es préstamo.'}};
+const PROP={A:'A · En la ficha de la persona',B:'B · Pestaña «Préstamos»',C:'C · Desde Nuevo registro'};
+const OPT={
+ alta:[['botones','Botones aparte de «Nuevo gasto»'],['selector','Selector de tipo al crear'],['pregunta','Un alta que pregunta']],
+ fecha:[['sin','Sin fecha'],['opcional','Fecha opcional'],['recordatorio','Fecha y recordatorio suave']],
+ saldo:[['libro','No cuenta (libro aparte)'],['cobrar','Por cobrar en saldo y Flujo'],['cobro','Cuenta solo al cobrarse']],
+ estado:[['datos','Con datos'],['vacio','Vacío'],['error','Error'],['sinpro','Sin Pro']],
+ tema:[['l','Claro'],['d','Oscuro']]};
+const SCR=[['lista','Lista'],['persona','Diego'],['alta','Nuevo préstamo'],['abono','Abono'],['aviso','Recordatorio'],['panel','Panel y Flujo']];
+const S={v:'A1',alta:'botones',fecha:'recordatorio',saldo:'cobrar',estado:'datos',tema:'l',scr:'lista'};
+const CMP={scr:'persona'};
+
+const sb='<div class="sb"><span>9:41</span><span class="isl"></span><span>●●● ▮</span></div>';
+const tb=on=>'<div class="tb">'+['Panel','Estadísticas','Planificación','Compartido','Más'].map(x=>'<span class="'+(x===on?'on':'')+'"><i></i>'+x+'</span>').join('')+'</div>';
+const ic=(t,c)=>'<span class="ic" style="background:'+c+'">'+t+'</span>';
+const row=(a,t1,t2,am,go,extra)=>'<div class="pr" '+(go?'data-go="'+go+'"':'')+'>'+a+'<div class="tx"><div class="t1">'+t1+'</div><div class="t2">'+t2+'</div>'+(extra||'')+'</div><div class="am">'+am+'</div></div>';
+const C={d:'#4F7CF7',m:'#E0569B',c:'#13A38A',l:'#9B8AF5',a:'#F08A24'};
+const fechaRow=st=>st.fecha==='sin'?'':'<div class="fr"><span>Quedaron en</span><span class="v inp">antes del 15 dic</span></div>'+(st.fecha==='recordatorio'?'<div class="fr"><span>Recordármelo ese día<div class="note">Solo a ti. A Diego no le llega nada.</div></span><span class="tog on"></span></div>':'');
+const saldoNote=st=>({libro:'Este préstamo no toca tus cuentas. Si el dinero salió de BCP, anótalo aparte.',cobrar:'Los S/ 350.00 están en «Por cobrar», dentro de tu saldo y del Flujo de caja.',cobro:'Salieron S/ 500.00 de BCP Soles sin contar como gasto. Vuelven a tu saldo cuando te paga.'})[st.saldo];
+
+function lista(st){
+ const P=VAR[st.v].p;
+ let h=sb+'<div class="body"><div class="nb"><span></span><span style="display:flex;gap:6px"><span class="av0">+</span><span class="av0">⚙</span></span></div><div class="lt">Compartido</div>';
+ h+='<div class="chips"><span>Grupos</span><span class="'+(P==='B'?'':'on')+'">Personas</span>'+(P==='B'?'<span class="on new">Préstamos</span>':'')+'</div>';
+ if(st.estado==='error')h+='<div class="msg b"><b>No se pudo actualizar.</b> Ves lo último guardado en este iPhone. <u>Reintentar</u></div>';
+ if(st.estado==='sinpro')h+='<div class="msg w"><b>3 préstamos abiertos, el máximo sin Pro.</b> Con Pro, sin límite. Solo aplica si eliges «límite» en la pregunta de Pro; la recomendación es gratis.</div>';
+ if(st.estado==='vacio'){
+  h+='<div class="empty"><div class="ill">S/</div><h4>'+(P==='B'?'Aún no anotas préstamos':'Aún no compartes nada con nadie')+'</h4><p>'+(P==='C'?'Para un préstamo, toca + y elige «Préstamo». Aparecerá aquí con su persona.':'Anota un almuerzo a medias o lo que le prestaste a alguien. Diego no necesita tener Yala.')+'</p></div>';
+  h+=P==='C'?'':(st.alta==='botones'?'<div class="trio"><button class="pb sec" data-go="alta">Nuevo gasto</button><button class="pb" data-go="alta">Le presté</button><button class="pb sec" data-go="alta">Me prestó</button></div>':'<button class="pb" data-go="alta">'+(P==='B'?'Nuevo préstamo':'Nuevo')+'</button>');
+  return h+'</div>'+tb('Compartido');
+ }
+ if(P==='B'){
+  h+='<div class="pk hero"><div class="lbl">En préstamos</div><div class="big" style="font-size:24px">Te deben S/ 350.00</div><div class="sub2" style="color:var(--p-bad)">Debes S/ 800.00</div></div>';
+  h+='<div class="rows">'+row(ic('DR',C.d),'Diego Ramírez','Le prestaste S/ 500.00 · abonó S/ 150.00','<span class="cap2 te">Te debe</span><small>S/ 350.00</small>','persona','<div class="bar"><i class="ok" style="width:30%"></i></div>')
+   +row(ic('MA',C.m),'Mamá','Te prestó S/ 1,200.00 · matrícula','<span class="cap2 le">Le debes</span><small>S/ 800.00</small>','persona','<div class="bar"><i style="width:33%"></i></div>')
+   +row(ic('LU',C.l),'Lucía Paredes','Le prestaste S/ 80.00 · 3 oct','<span class="cap2 sa">Saldado</span><small>S/ 0.00</small>','persona')+'</div>';
+  h+='<div class="note" style="text-align:center">Los gastos compartidos siguen en Personas.</div>';
+  h+=st.alta==='botones'?'<div class="trio" style="grid-template-columns:1fr 1fr"><button class="pb" data-go="alta">Le presté</button><button class="pb sec" data-go="alta">Me prestó</button></div>':'<button class="pb" data-go="alta">Nuevo préstamo</button>';
+  return h+'</div>'+tb('Compartido');
+ }
+ h+='<div class="hero"><div class="lbl">Debes en total · en S/</div><div class="big" style="color:var(--p-bad)">S/ 272.50</div><div class="bar" style="display:flex;gap:4px;background:none"><i style="width:60%;background:var(--p-bad)"></i><i class="ok" style="width:40%"></i></div><div style="display:flex;justify-content:space-between;margin-top:6px;font-size:12.5px"><span>↗ Debes<br><b>S/ 800.00</b></span><span style="text-align:right">Te deben ↙<br><b>S/ 527.50</b></span></div></div>';
+ const pc=(a,n,sub,lines)=>'<div class="pk" data-go="persona" style="cursor:pointer"><div class="pr" style="padding:2px 0 6px">'+a+'<div class="tx"><div class="t1">'+n+'</div><div class="t2">'+sub+'</div></div></div>'+lines.map(l=>'<div class="ln"><span class="n"><span>'+l[0]+'</span></span><span class="q" style="color:var(--p-'+(l[2]||'ok')+')">'+l[1]+'</span></div>').join('')+'</div>';
+ h+=pc(ic('D',C.d),'Diego','<span class="chip">Préstamo</span>Sin grupo',[['Diego te debe · préstamo','S/ 350.00'],['Diego te debe · sin grupo','S/ 42.50']])
+  +pc(ic('M',C.m),'Mamá','<span class="chip">Préstamo</span>Matrícula'+(st.fecha==='sin'?'':' · sin fecha'),[['Le debes · préstamo','S/ 800.00','bad']])
+  +pc(ic('C',C.c),'Carla','En Viaje a Cusco',[['Carla te debe','S/ 135.00']]);
+ h+='<div class="note" style="text-align:center">Ver liquidadas (1)</div>';
+ if(P==='C')h+='<div class="msg i" style="margin-top:10px">En C, el préstamo se anota con <b>+</b> › Nuevo registro › «Préstamo». Aquí solo se ve.</div><button class="pb" data-go="alta">+ Nuevo registro</button>';
+ return h+'</div>'+tb('Compartido');
+}
+
+function persona(st){
+ const P=VAR[st.v].p;
+ let h=sb+'<div class="body"><div class="nb"><button class="bk" data-go="lista">‹ '+(P==='B'?'Préstamos':'Personas')+'</button><span class="rt">Editar</span></div>';
+ h+='<div class="lt">Diego</div><div class="chips"><span class="on">Gastos</span><span>Saldos</span><span>Estadísticas</span></div>';
+ if(st.estado==='vacio'){
+  h+='<div class="pk"><div class="empty" style="padding:12px 4px"><h4>Con Diego estás a mano</h4><p>Aún no hay gastos ni préstamos con él.</p></div></div>';
+  h+=acciones(st,P)+'</div>'+tb('Compartido');return h;
+ }
+ if(P==='B'){
+  h+='<div class="pk hero"><div class="lbl">Préstamo del 14 nov</div><div class="big">S/ 350.00 <small>te debe</small></div><div class="sub">Abonó S/ 150.00 de S/ 500.00</div><div class="bar"><i class="ok" style="width:30%"></i></div></div>';
+  h+='<div class="msg i">Además, en gastos compartidos te debe S/ 42.50. <u>Ver en Personas</u></div>';
+ }else{
+  h+='<div class="hero"><div class="lbl">Con Diego te deben</div><div class="big"><small>S/</small>392<small>.50</small></div>';
+  h+='<div class="ln"><span class="n"><span class="dot" style="background:var(--p-acc)"></span><span>Préstamo del 14 nov</span></span><span class="q">S/ 350.00</span></div>';
+  h+='<div class="ln"><span class="n"><span class="dot" style="background:var(--p-ok)"></span><span>Sin grupo</span></span><span class="q">S/ 42.50</span></div>';
+  h+='<div class="note">Abonó S/ 150.00 de S/ 500.00</div><div class="bar"><i class="ok" style="width:30%"></i></div></div>';
+  h+='<div class="trio" style="grid-template-columns:2fr 1fr 1fr;margin-bottom:8px"><button class="pb" data-go="alta" style="margin:0">Nuevo gasto</button><button class="pb sec" style="margin:0">Voz</button><button class="pb sec" style="margin:0">Foto</button></div>';
+ }
+ h+='<div class="pk">'+(fechaRow(st)||'<div class="fr"><span>Fecha para devolver</span><span class="v">no se pide</span></div>')+'</div>';
+ h+=acciones(st,P);
+ h+='<div class="sh">Movimientos</div><div class="pk">'
+  +row(ic('↓',C.c),'Abonó','30 nov · Yape → BCP Soles','<span style="color:var(--p-ok)">+150.00</span>')
+  +row(ic('↑',C.d),'Le prestaste','14 nov · '+(st.saldo==='libro'?'sin cuenta':'BCP Soles')+' · pasaje a Arequipa','−500.00')
+  +(P==='B'?'':row(ic('½',C.a),'Almuerzo en La Lucha','10 nov · tu parte S/ 42.50','S/ 85.00'))+'</div>';
+ h+='<div class="note">'+saldoNote(st)+'</div>';
+ return h+'</div>'+tb('Compartido');
+}
+function acciones(st,P){
+ const LP='<button class="pb" data-go="alta">Le presté</button>',MP='<button class="pb sec" data-go="alta">Me prestó</button>';
+ let h='';
+ if(P!=='C'){
+  if(st.alta==='botones')h='<div class="trio" style="grid-template-columns:1fr 1fr">'+LP+MP+'</div>';
+  else h='<button class="pb sec" data-go="alta">'+(P==='B'?'Nuevo préstamo':'Nuevo')+'</button>';
+ }
+ if(st.estado!=='vacio')h+='<div class="trio" style="grid-template-columns:1fr 1fr"><button class="pb" data-go="abono">Registrar abono</button><button class="pb sec" data-go="aviso">Recordarle</button></div>';
+ return h;
+}
+
+function alta(st){
+ const P=VAR[st.v].p;
+ let h=sb+'<div class="body"><div class="nb"><button class="bk" data-go="'+(P==='C'?'lista':'persona')+'">Cancelar</button><span class="mt">'+(P==='C'?'Nuevo registro':st.alta==='botones'?'Le presté a Diego':'Nuevo')+'</span><span class="rt">Guardar</span></div>';
+ if(st.estado==='sinpro'){
+  return h+'<div class="pk" style="text-align:center;padding:20px 14px"><span class="lock">PRO</span><h4 style="margin:10px 0 6px;font-size:18px">Préstamos sin límite</h4><p class="note">Sin Pro puedes tener 3 préstamos abiertos. Los saldados no cuentan. Los gastos compartidos siguen gratis.</p><button class="pb">Ver Pro</button><button class="pb sec" data-go="persona">Ahora no</button></div><div class="note">Esta hoja solo existe si eliges «límite» en la pregunta de Pro.</div></div>'+tb('Compartido');
+ }
+ if(P==='C'&&st.alta!=='pregunta')h+='<div class="psg"><span>Gasto</span><span>Ingreso</span><span>Transfer.</span><span class="on">Préstamo</span></div>';
+ else if(st.alta==='selector')h+='<div class="psg"><span>Gasto compartido</span><span class="on">Préstamo</span></div>';
+ if(st.alta!=='botones'||P==='C')h+='<div class="psg"><span class="on">Le presté</span><span>Me prestó</span></div>';
+ h+='<div class="pk" style="text-align:center"><div class="lbl note">¿Cuánto?</div><div class="hero"><div class="big">S/ 500.00</div></div></div>';
+ if(st.alta==='pregunta'){
+  h+='<div class="sh">¿Qué fue con Diego?</div><div class="ask"><div class="on"><b>Un préstamo</b><small>Diego te lo devuelve entero, en una o varias partes.</small></div><div><b>Un gasto compartido</b><small>Lo pagaste tú y se reparte entre los dos.</small></div></div>';
+ }
+ h+='<div class="pk"><div class="fr"><span>Con</span><span class="v inp">Diego Ramírez</span></div>';
+ h+=st.saldo==='libro'?'<div class="fr"><span>Cuenta</span><span class="v">no mueve tus cuentas</span></div>':'<div class="fr"><span>Desde</span><span class="v inp">BCP Soles</span></div>';
+ h+='<div class="fr"><span>Fecha</span><span class="v inp">14 nov</span></div>';
+ if(st.fecha!=='sin')h+='<div class="fr"><span>¿Para cuándo?</span><span class="v">opcional · 15 dic</span></div>';
+ if(st.fecha==='recordatorio')h+='<div class="fr"><span>Recordármelo ese día</span><span class="tog on"></span></div>';
+ h+='<div class="fr"><span>Nota</span><span class="v">Pasaje a Arequipa</span></div></div>';
+ h+='<div class="note">Sin intereses: Diego te devuelve lo mismo que le prestaste. '+(st.saldo==='cobrar'?'Va a «Por cobrar», no es un gasto.':st.saldo==='cobro'?'Sale de BCP sin contar como gasto.':'Queda en tu libro de préstamos.')+'</div>';
+ h+='<button class="pb" data-go="persona">Guardar préstamo</button>';
+ return h+'</div>'+tb('Compartido');
+}
+
+function abono(st){
+ let h=sb+'<div class="body"><div class="nb"><button class="bk" data-go="persona">Cancelar</button><span class="mt">Abono de Diego</span><span class="rt">Apuntar</span></div>';
+ if(st.estado==='error')h+='<div class="msg b"><b>No se pudo apuntar el abono.</b> Lo que debía Diego sigue igual. Revisa tu conexión y vuelve a intentarlo.</div>';
+ h+='<div class="pk" style="text-align:center"><div class="note">Te debe S/ 350.00 de S/ 500.00</div><div class="hero"><div class="big">S/ 150.00</div></div></div>';
+ h+='<div class="psg"><span>Todo · S/ 350.00</span><span class="on">Una parte</span></div>';
+ h+='<div class="pk">'+(st.saldo==='libro'?'<div class="fr"><span>Cuenta</span><span class="v">no mueve tus cuentas</span></div>':'<div class="fr"><span>Entra a</span><span class="v inp">BCP Soles</span></div>')+'<div class="fr"><span>Fecha</span><span class="v inp">7 dic</span></div><div class="fr"><span>Cómo</span><span class="v">Yape</span></div></div>';
+ h+='<div class="pk"><div class="ln"><span class="n"><span>Después de este abono</span></span><span class="q">queda S/ 200.00</span></div><div class="bar"><i class="ok" style="width:60%"></i></div></div>';
+ h+='<div class="note">'+({libro:'Solo baja lo que te debe.',cobrar:'Pasa de «Por cobrar» a BCP Soles. No es un ingreso.',cobro:'Entra a BCP Soles como «Cobro de préstamo». No es un ingreso.'})[st.saldo]+'</div>';
+ h+='<button class="pb" data-go="persona">'+(st.estado==='error'?'Reintentar':'Apuntar abono')+'</button>';
+ return h+'</div>'+tb('Compartido');
+}
+
+function aviso(st){
+ let h=sb+'<div class="body"><div class="nb"><button class="bk" data-go="persona">‹ Diego</button><span></span></div>';
+ if(st.fecha!=='recordatorio'){
+  h+='<div class="lt" style="font-size:22px">Recordarle a Diego</div><div class="pk"><p class="note" style="margin:0 0 8px">'+(st.fecha==='sin'?'En esta variante el préstamo no tiene fecha, así que Yala no te avisa sola.':'En esta variante hay fecha, pero Yala no te avisa: la fecha solo se ve en la ficha.')+' «Recordarle» arma una imagen para que se la mandes tú por WhatsApp.</p></div>';
+ }else{
+  h+='<div class="lt" style="font-size:22px">15 dic</div><div class="lockscr"><div class="ntf"><span class="ap">Y</span><div><small>9:00</small><b>Diego: hoy era la fecha acordada</b>Te debe S/ 350.00 de los S/ 500.00 del 14 nov.</div></div></div>';
+  h+='<div class="sh">En Bandeja › Avisos</div><div class="lvl w"><span class="li">!</span><div><b style="font-size:14px">Diego te debe S/ 350.00</b><div class="note" style="margin:2px 0 0">Hoy era la fecha acordada. Solo te avisamos a ti.</div><div class="lb"><span>Mandarle recordatorio</span><span class="s">Mover fecha</span></div></div></div>';
+  h+='<div class="note">Nivel «Te conviene saber» de los avisos de 2.4: suena una vez, a las 9:00, fuera de las horas de silencio. Se apaga en la ficha del préstamo.</div>';
+ }
+ h+='<div class="sh">La imagen que le mandas</div><div class="pk" style="text-align:center"><div style="display:flex;justify-content:center;gap:6px;align-items:center">'+ic('JS',C.a)+'<b>Jürgen te prestó S/ 500.00</b></div><div class="note">14 nov · Pasaje a Arequipa</div><div class="big" style="font:700 26px -apple-system;margin:6px 0">Faltan S/ 350.00</div><div class="bar"><i class="ok" style="width:30%"></i></div><div class="note">Abonaste S/ 150.00 el 30 nov</div></div>';
+ h+='<button class="pb">Compartir imagen</button>';
+ return h+'</div>'+tb('Compartido');
+}
+
+function panel(st){
+ const tienes={libro:'8,420.60',cobrar:'7,970.60',cobro:'8,420.60'}[st.saldo];
+ let h=sb+'<div class="body"><div class="lt">Panel</div>';
+ h+='<div class="pk hero"><div class="lbl">Tienes</div><div class="big">S/ '+tienes+'</div><div class="sub">'+(st.saldo==='cobrar'?'En 3 cuentas, más S/ 350.00 por cobrar y menos S/ 800.00 por pagar':'En 3 cuentas')+'</div></div>';
+ h+='<div class="pk"><div class="ln"><span class="n"><span>Gastos de noviembre</span></span><span class="q">S/ 2,315.40</span></div><div class="note">Prestar no es gasto. Que te devuelvan no es ingreso.</div></div>';
+ if(st.saldo==='libro')h+='<div class="pk"><div class="ln"><span class="n"><span>Préstamos (aparte)</span></span><span class="q"></span></div><div class="ln sub"><span class="n"><span>Te deben</span></span><span class="q">S/ 350.00</span></div><div class="ln sub"><span class="n"><span>Debes</span></span><span class="q">S/ 800.00</span></div><div class="note">No suman en tu saldo.</div></div>';
+ h+='<div class="sh">Flujo de caja · diciembre</div><div class="pk">';
+ h+='<div class="ln"><span class="n"><span class="dot" style="background:var(--p-ok)"></span><span>Sueldo</span></span><span class="q">S/ 4,800.00</span></div>';
+ h+='<div class="ln"><span class="n"><span class="dot" style="background:var(--p-bad)"></span><span>Pagos planificados</span></span><span class="q">−S/ 1,640.00</span></div>';
+ if(st.saldo==='cobrar'){
+  h+='<div class="ln new"><span class="n"><span class="dot" style="background:var(--p-ok)"></span><span>Diego te devuelve'+(st.fecha==='sin'?' · sin fecha':' · 15 dic')+'</span></span><span class="q">S/ 350.00</span></div>';
+  h+='<div class="ln new"><span class="n"><span class="dot" style="background:var(--p-bad)"></span><span>A mamá · sin fecha</span></span><span class="q">−S/ 800.00</span></div>';
+  h+='<div class="note">Lo que no tiene fecha se muestra al final del mes, en gris, y no cambia el «te queda».</div>';
+ }else h+='<div class="note">'+(st.saldo==='libro'?'Los préstamos no entran en el Flujo de caja.':'Nada de préstamos hasta que Diego te pague: ahí entra como «Cobro de préstamo».')+'</div>';
+ h+='</div>';
+ if(st.saldo==='cobrar')h+='<div class="pk"><div class="fr"><span>Incluir grupos y préstamos en el saldo total</span><span class="tog on"></span></div><div class="note">El interruptor de Ajustes que hoy dice «Incluir grupos en saldo total».</div></div>';
+ return h+'</div>'+tb('Panel');
+}
+const R={lista,persona,alta,abono,aviso,panel};
+const CAPS={lista:'La lista de Compartido con préstamos dentro.',persona:'La ficha de Diego: saldo, fecha y movimientos.',alta:'Cómo se anota «Le presté S/ 500 a Diego».',abono:'Un abono de S/ 150.00, como pago parcial.',aviso:'El recordatorio y la imagen para mandarle.',panel:'Qué pasa en el Panel y en el Flujo de caja.'};
+
+function paint(el,st){el.innerHTML='<div class="scr '+st.tema+'">'+R[st.scr](st)+'</div>'}
+const ph=document.getElementById('ph');
+function draw(){
+ paint(ph,S);
+ document.getElementById('cap').textContent=VAR[S.v].t+' — '+CAPS[S.scr];
+ document.getElementById('scrtabs').innerHTML=SCR.map(([k,t])=>'<button data-scr="'+k+'" aria-pressed="'+(S.scr===k)+'">'+t+'</button>').join('');
+ const seg=(k,title,hint)=>'<div class="ctrl"><h3>'+title+'</h3><div class="seg">'+OPT[k].map(([v,t])=>'<button data-k="'+k+'" data-v="'+v+'" aria-pressed="'+(S[k]===v)+'">'+t+'</button>').join('')+'</div>'+(hint?'<div class="hint">'+hint+'</div>':'')+'</div>';
+ document.getElementById('ctrls').innerHTML='<div class="ctrl wide"><h3>Propuesta y variante</h3><div class="vgrid">'+Object.entries(VAR).map(([k,v])=>'<button data-var="'+k+'" aria-pressed="'+(S.v===k)+'"><b>'+v.t+(k==='A1'?'<span class="mark">recomendada</span>':'')+'</b>'+v.d+'</button>').join('')+'</div><div class="hint">Elegir una variante pone sus respuestas por defecto; luego puedes cambiar cada pregunta abajo.</div></div>'
+  +seg('alta','1 · ¿Cómo se distingue de un gasto compartido?','Mira «Diego» y «Nuevo préstamo».')
+  +seg('fecha','2 · ¿Tiene fecha o recordatorio?','Mira «Diego» y «Recordatorio».')
+  +seg('saldo','3 · ¿Cuenta en tu saldo y en el Flujo de caja?','Mira «Panel y Flujo».')
+  +seg('estado','Estado')+seg('tema','Tema');
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button,[data-go]');if(!b)return;
+ if(b.dataset.preset){Object.assign(S,{v:b.dataset.preset},VAR[b.dataset.preset],{scr:'persona',estado:'datos'});draw();document.getElementById('lab').scrollIntoView({behavior:'smooth'});return}
+ if(b.dataset.var){const v=VAR[b.dataset.var];Object.assign(S,{v:b.dataset.var,alta:v.alta,fecha:v.fecha,saldo:v.saldo});draw();return}
+ if(b.dataset.k){S[b.dataset.k]=b.dataset.v;draw();return}
+ if(b.dataset.scr){S.scr=b.dataset.scr;draw();return}
+ if(b.dataset.cscr){CMP.scr=b.dataset.cscr;drawCmp();return}
+ if(b.dataset.go){const box=b.closest('.phone');if(!box)return;if(box.id==='ph'){S.scr=b.dataset.go;draw()}else{const p=box.dataset.p;CMPS[p].scr=b.dataset.go;paint(box,CMPS[p])}}
+});
+const CMPS={};
+function drawCmp(){
+ document.getElementById('cmptabs').innerHTML=SCR.map(([k,t])=>'<button data-cscr="'+k+'" aria-pressed="'+(CMP.scr===k)+'">'+t+'</button>').join('');
+ const box=document.getElementById('cmpph');
+ box.innerHTML=['A1','B1','C1'].map(k=>'<div class="phcol"><h3>'+PROP[VAR[k].p]+'</h3><div class="phone" data-p="'+k+'"></div><div class="cap">'+VAR[k].t+'</div></div>').join('');
+ box.querySelectorAll('.phone').forEach(el=>{const k=el.dataset.p,v=VAR[k];CMPS[k]={v:k,alta:v.alta,fecha:v.fecha,saldo:v.saldo,estado:'datos',tema:S.tema,scr:CMP.scr};paint(el,CMPS[k])});
+}
+
+const PC=[
+ {k:'A',rec:1,t:'A · En la ficha de la persona',pro:['Un solo número por persona: «Diego te debe S/ 392.50», con el desglose préstamo y gastos.','Extiende Personas de 2.3 sin pantallas nuevas: la ficha, el saldar y el recordatorio ya existen.','Por dentro reusa el grupo de dos oculto: sync, abonos parciales y «por cobrar» salen gratis.'],con:['Quien presta mucho no tiene una lista solo de préstamos (se puede filtrar después).','Mezclar préstamos y gastos en un saldo exige el desglose siempre visible.'],cx:'M',files:'Yala/App/Views/Compartido/ (ficha, alta y abono) · SplitExpense con marca «préstamo» (columna nueva en el servidor: despliegue de Dan) · GroupBalanceService y el saldar por partes · GroupSettlementReminderService para el recordatorio · 16 idiomas.'},
+ {k:'B',t:'B · Pestaña «Préstamos»',pro:['Se parece a Vuelto: te debe / le debes / saldado, de un vistazo.','El saldo de préstamos se lee solo, sin mezclar con lo compartido.'],con:['Diego aparece en dos sitios con dos números (S/ 350.00 y S/ 42.50): la pregunta «¿cuánto me debe Diego?» tiene dos respuestas.','Tercer chip en Compartido y otra lista que mantener.','Si es libro aparte (B1), tus cuentas no cuadran cuando el dinero sí salió de BCP.'],cx:'L',files:'Modelo nuevo de préstamo y abono con su sync por la nube y por iCloud (tablas nuevas en el servidor: despliegue de Dan) · chip y lista nuevos en Compartido · cruce con Personas · 16 idiomas.'},
+ {k:'C',t:'C · Desde Nuevo registro',pro:['El dinero que sale de tu cuenta se anota donde ya anotas todo.','Encaja con «cuenta solo al cobrarse»: es un movimiento de cuenta con persona.'],con:['El formulario de registro gana un cuarto tipo y se complica para todos.','La persona queda en segundo plano: el préstamo es una fila de Registros, no una relación.','Toca el formulario de registro, que pide revisión de lógica cara.'],cx:'L',files:'Formulario de Nuevo registro y TransactionItem (tipo y persona) · Registros y filtros · cálculo de estadísticas para excluirlo de gastos e ingresos · Personas como lectura · 16 idiomas.'}];
+document.getElementById('pcards').innerHTML=PC.map(p=>'<div class="pc'+(p.rec?' rec':'')+'"><h3>'+p.t+'</h3>'+(p.rec?'<span class="pill g">Recomendada</span> ':'')+'<span class="pill'+(p.cx==='M'?'':' w')+'">Complejidad '+p.cx+'</span><div class="k">A favor</div><ul class="tight">'+p.pro.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="k">En contra</div><ul class="tight">'+p.con.map(x=>'<li>'+x+'</li>').join('')+'</ul><div class="k">Qué toca</div><p class="small">'+p.files+'</p></div>').join('');
+
+const TEMAS=[
+ {id:'propuesta',t:'Propuesta',o:['A1','A2','A3','B1','B2','C1','C2','Mezcla (explícala en la nota)']},
+ {id:'alta',t:'¿Cómo se distingue de un gasto compartido?',o:OPT.alta.map(x=>x[1])},
+ {id:'fecha',t:'¿Fecha o recordatorio?',o:OPT.fecha.map(x=>x[1])},
+ {id:'saldo',t:'¿Cuenta en tu saldo y en el Flujo de caja?',o:OPT.saldo.map(x=>x[1])},
+ {id:'pro',t:'¿Gratis o con Pro?',o:['Gratis, sin límite','3 préstamos abiertos gratis, sin límite con Pro','Solo con Pro']}];
+const form=document.getElementById('dec');
+form.innerHTML=TEMAS.map(t=>'<fieldset><legend>'+esc(t.t)+'</legend><div class="opts">'+t.o.map((o,i)=>'<label><input type="radio" name="'+t.id+'" value="'+esc(o)+'" id="'+t.id+'-'+i+'">'+esc(o)+'</label>').join('')+'</div><label class="lab" for="nota-'+t.id+'" style="display:block;margin-top:6px;font-size:13px">Nota</label><textarea id="nota-'+t.id+'" maxlength="1000"></textarea></fieldset>').join('');
+form.addEventListener('submit',e=>e.preventDefault());
+const statusEl=document.getElementById('status'),saveBtn=document.getElementById('save'),saved={};let db=null;
+const pick=n=>{const r=form.querySelector('input[name="'+n+'"]:checked');return r?r.value:''};
+const setPick=(n,v)=>form.querySelectorAll('input[name="'+n+'"]').forEach(r=>{if(r.value===v)r.checked=true});
+const offline=()=>{statusEl.textContent='Para guardar, ábrelo en claude.ai con tu cuenta.'};
+if(window.claude&&window.claude.use){
+ window.claude.use('db').then(d=>{db=d;if(!db){offline();return}
+  const tm=setTimeout(()=>{statusEl.textContent='No se pudo leer lo guardado; puedes guardar igual.'},10000);
+  db.collection('decisiones').get().then(snap=>{clearTimeout(tm);snap.docs.forEach(s=>{const v=s.data();saved[s.id]=v;setPick(s.id,v.opcion);const ta=document.getElementById('nota-'+s.id);if(ta)ta.value=v.nota||''});const n=snap.docs.length;if(n)statusEl.textContent='Guardado antes: '+n+' tema'+(n>1?'s':'')+'.'}).catch(()=>clearTimeout(tm));
+ }).catch(offline);
+}else offline();
+saveBtn.addEventListener('click',async()=>{
+ if(!db){offline();return}
+ const ch=TEMAS.map(t=>({id:t.id,opcion:pick(t.id),nota:document.getElementById('nota-'+t.id).value.slice(0,1000)})).filter(v=>(v.opcion||v.nota)&&(!saved[v.id]||saved[v.id].opcion!==v.opcion||(saved[v.id].nota||'')!==v.nota));
+ if(!ch.length){statusEl.textContent=Object.keys(saved).length?'No hay cambios que guardar.':'Elige al menos una opción.';return}
+ saveBtn.disabled=true;statusEl.textContent='Guardando…';let ok=0;
+ for(const v of ch){const doc={opcion:v.opcion,nota:v.nota,cuando:new Date().toISOString()};
+  try{await db.collection('decisiones').doc(v.id).set(doc);saved[v.id]=doc;ok++}catch(e){statusEl.textContent='No se pudo guardar «'+v.id+'». Solo Jürgen puede guardar la elección.';saveBtn.disabled=false;return}}
+ statusEl.textContent='Guardado: '+ok+' tema'+(ok>1?'s':'')+'. Frank lo lee desde aquí.';saveBtn.disabled=false;
+});
+draw();drawCmp();
+}
+</script>
+</body>
+</html>
