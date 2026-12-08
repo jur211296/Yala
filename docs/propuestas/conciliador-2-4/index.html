@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conciliador de Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de un conciliador de estados de cuenta para una app de finanzas personales en iPhone: se sube el PDF o las fotos del estado de cuenta de un mes, la app lo compara con lo registrado y muestra lo que falta, los montos distintos y el saldo con el que quedaría. Tres propuestas con variantes (por lotes, una por una, resumen primero), entradas, planes y un selector para guardar la elección. Parecido a la conciliación bancaria de un programa contable.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: la hoja de conciliación de un contador: el extracto del banco al lado del libro, fila contra fila, y el saldo que tiene que cuadrar.
+   PICTURE: el iPhone vivo con el conciliador, y al lado los mandos de cada pregunta abierta.
+   COLOUR and TYPE: los de Yala: gris claro y tarjetas blancas, índigo de la app, turquesa y rosa de marca; Space Grotesk + Inter.
+   LAYOUT: recomendación, probador, hoy, comparar, pros y contras, elegir. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;--pink:#FF2D87;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band.alt{background:var(--card);border-block:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:64ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:22px;background:var(--card);border-radius:20px;padding:20px;border:2px solid var(--acc);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.3fr 1fr}}
+.band.alt .pc{background:var(--bg)}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:18px}
+@media(min-width:880px){.lab{grid-template-columns:minmax(0,1fr) 350px}}
+@media(max-width:879px){.lab .pcol{order:-1}}
+.ctrls{display:grid;gap:10px}
+.ctrl{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hoy{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.why{background:var(--acc-soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.why b{display:block;margin-bottom:2px}
+/* --- teléfono --- */
+.phone{width:330px;height:700px;border-radius:48px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.5);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;font:15px/1.35 -apple-system,"SF Pro Text",var(--f-b)}
+.scr.l{--s-bg:#F4F4F6;--s-card:#fff;--s-ink:#111;--s-mut:#6b6b73;--s-line:#E6E6EA;--s-acc:#5B5EE4;--s-fill:#E6E6EC;--s-amber:#B45F00;--s-red:#D02F44;--s-green:#13804A;background:var(--s-bg);color:var(--s-ink)}
+.scr.d{--s-bg:#0D0C24;--s-card:#1B1A36;--s-ink:#F2F2F7;--s-mut:#A09FBC;--s-line:#2C2B4A;--s-acc:#7C7EF7;--s-fill:#2B2A48;--s-amber:#F2A93B;--s-red:#FF7A85;--s-green:#4FD08A;background:linear-gradient(180deg,#1A1846 0%,#0D0C24 45%);color:var(--s-ink)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px;position:relative;z-index:3}
+.island{width:96px;height:28px;background:#000;border-radius:20px}
+.view{position:absolute;inset:44px 0 0;overflow-y:auto;padding:0 14px 30px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.foot{padding-bottom:170px}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px;gap:8px}
+.circ{width:38px;height:38px;border-radius:50%;background:var(--s-card);display:grid;place-items:center;border:0;color:var(--s-ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:16px;flex:none}
+.bar .t{font-weight:700;font-size:17px;text-align:center;flex:1}
+.big{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:2px 2px 6px;line-height:1.12}
+.sec{font-size:12px;font-weight:600;color:var(--s-mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 6px 6px;display:flex;justify-content:space-between;gap:8px}
+.grp{background:var(--s-card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:56px;border-bottom:1px solid var(--s-line)}
+.row:last-child{border-bottom:0}
+.ico{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:14px}
+.ico.q{background:none;border:2px dashed var(--s-amber);color:var(--s-amber)}
+.rt{flex:1;cursor:pointer}.rt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600;font-size:14.5px;line-height:1.2}
+.rt span{display:block;font-size:12px;color:var(--s-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-weight:700;font-size:14px;white-space:nowrap;text-align:right}.amt.in{color:var(--s-green)}
+.amt small{display:block;font-size:11px;font-weight:500;color:var(--s-mut)}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--s-mut);flex:none;display:grid;place-items:center;cursor:pointer;background:none;padding:0;color:#fff;font-size:13px}
+.ck.on{background:var(--s-acc);border-color:var(--s-acc)}
+.tag{display:inline-block;font-size:11px;font-weight:600;border-radius:99px;padding:1px 7px;border:1px solid currentColor;white-space:nowrap}
+.tag.amb{color:var(--s-amber)}.tag.grn{color:var(--s-green)}
+.chip{font:600 12px var(--f-b);border-radius:99px;padding:7px 10px;border:0;cursor:pointer;background:var(--s-fill);color:var(--s-ink);flex:none}
+.chip.on{background:var(--s-acc);color:#fff}
+.foot-bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 22px;background:linear-gradient(transparent,var(--s-bg) 18%);z-index:4}
+.scr.d .foot-bar{background:linear-gradient(transparent,#0D0C24 18%)}
+.bal{background:var(--s-card);border-radius:16px;padding:10px 12px;margin-bottom:8px;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.bal .l{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bal .l b{font-size:16px;white-space:nowrap}
+.btns{display:flex;gap:8px}
+.sbtn{font:600 15px var(--f-b);border:0;border-radius:99px;padding:12px 14px;width:100%;background:var(--s-acc);color:#fff;cursor:pointer;min-height:48px;line-height:1.15}
+.sbtn.sec2{background:var(--s-fill);color:var(--s-ink)}
+.sbtn[disabled]{opacity:.45;cursor:default}
+.hot{outline:3px solid #FFD60A;outline-offset:2px;border-radius:14px;animation:pulse 1.4s infinite;cursor:pointer}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,10,.6)}50%{box-shadow:0 0 0 10px rgba(255,214,10,0)}}
+.menu{position:absolute;top:96px;right:14px;width:240px;background:var(--s-card);border-radius:18px;box-shadow:0 12px 40px rgba(0,0,0,.35);z-index:6;overflow:hidden}
+.menu div{padding:12px 14px;border-bottom:1px solid var(--s-line);font-size:15px}
+.menu div:last-child{border-bottom:0}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:110px;background:var(--s-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);padding:8px 16px 20px;overflow-y:auto;z-index:8}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--s-fill);margin:0 auto 4px}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:7}
+.fld{background:var(--s-card);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.fld label,.fld .lb{display:block;font-size:12px;color:var(--s-mut)}
+.fld input{font:600 16px var(--f-b);border:0;background:none;color:var(--s-ink);width:100%;padding:4px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.tile{background:var(--s-card);border-radius:20px;padding:16px 10px;text-align:center;cursor:pointer;border:0;color:var(--s-ink);font:600 15px var(--f-b);position:relative;min-height:112px}
+.tile.prim{background:var(--s-acc);color:#fff}
+.tile i{display:block;font-style:normal;font-size:24px;margin-bottom:8px}
+.tile small{display:block;font-weight:500;font-size:11.5px;opacity:.85;margin-top:4px}
+.tile .lk{position:absolute;top:8px;right:10px;font-size:11px}
+.steps{display:grid;gap:14px;margin-top:20px}
+.step{display:flex;gap:12px;align-items:center;font-size:15px}
+.step .dot{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--s-fill);flex:none;font-size:13px}
+.step.ok .dot{background:var(--s-green);color:#fff}
+.step.run .dot{border:3px solid var(--s-acc);border-top-color:transparent;background:none;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.kpi{background:var(--s-card);border-radius:16px;padding:12px;cursor:pointer;border:0;text-align:left;color:var(--s-ink);font:inherit}
+.kpi b{display:block;font-size:24px;font-weight:800}
+.kpi span{font-size:12.5px;color:var(--s-mut)}
+.meter{height:10px;border-radius:9px;background:var(--s-fill);overflow:hidden;display:flex;margin:8px 0 4px}
+.meter i{display:block;height:100%}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px;text-align:center;font-size:12px}
+.cal .h{color:var(--s-mut);font-weight:600;font-size:11px}
+.cal button{aspect-ratio:1;border:0;border-radius:10px;background:var(--s-card);color:var(--s-ink);font:600 12px var(--f-b);cursor:pointer;position:relative;padding:0}
+.cal button.sel{outline:2px solid var(--s-acc)}
+.cal button i{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;gap:2px}
+.cal u,.lg u{width:5px;height:5px;border-radius:50%;display:inline-block}
+.lg{display:flex;gap:12px;font-size:12px;color:var(--s-mut);margin:8px 4px}.lg u{width:8px;height:8px;margin-right:4px}
+.card3{background:var(--s-card);border-radius:24px;padding:16px;margin-top:6px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.card3 .kind{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0 0}
+.vs div{background:var(--s-bg);border-radius:14px;padding:10px;font-size:12.5px;color:var(--s-mut)}
+.vs div b{display:block;font-size:16px;margin:3px 0;color:var(--s-ink)}
+.prog{display:flex;gap:3px;margin:6px 0 2px}.prog i{flex:1;height:4px;border-radius:4px;background:var(--s-fill)}.prog i.on{background:var(--s-acc)}
+.swipehint{display:flex;justify-content:space-between;font-size:12.5px;color:var(--s-mut);margin-top:10px;font-weight:600}
+.swz{position:relative}
+.swz button.side{position:absolute;top:0;bottom:0;width:34%;background:none;border:0;cursor:pointer}
+.empty{text-align:center;padding:36px 10px 10px}
+.empty .ring{width:88px;height:88px;border-radius:50%;display:grid;place-items:center;margin:0 auto 16px;font-size:36px;color:#fff;font-weight:800}
+.note{font-size:12.5px;color:var(--s-mut);margin:8px 4px}
+.pro{position:absolute;inset:0;background:#0B0A1C;color:#fff;z-index:9;padding:70px 20px 24px;display:flex;flex-direction:column}
+.pro .pi{width:54px;height:54px;border-radius:14px;background:#5B5EE4;display:grid;place-items:center;font-size:24px;margin-bottom:16px}
+.pro h4{font-size:22px;margin:0 0 6px;font-weight:800}
+.plan{border-radius:16px;padding:12px 14px;margin-top:10px;background:#1C1B33;font-size:14px}
+.plan.on{background:#5B5EE4}
+.lock{font-size:11px;margin-left:4px}
+.toast{position:absolute;left:14px;right:14px;bottom:26px;background:rgba(30,30,34,.95);color:#fff;border-radius:16px;padding:11px 14px;font-size:13px;z-index:10}
+@media(prefers-reduced-motion:reduce){.hot,.step.run .dot{animation:none}}
+/* --- página --- */
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shot{flex:none;width:228px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin:0}
+.shot img{width:100%;height:auto;border-radius:12px;display:block;background:#000}
+.shot h3{font-size:15px;margin:10px 2px 4px}.shot p{font-size:13px;color:var(--muted);margin:0 2px}
+.cmp{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.cmp>div{flex:none;scroll-snap-align:start;display:grid;gap:8px;justify-items:center;text-align:center;width:330px}
+.cmp .scr{text-align:left}
+.cards3{display:grid;gap:16px}@media(min-width:900px){.cards3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.pc.rec{border:2px solid var(--acc)}
+.pc h4{margin:8px 0 0;font-size:14px}
+code{font-size:.88em;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.dec{display:grid;gap:12px}@media(min-width:820px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dec fieldset{border:1px solid var(--line);border-radius:16px;background:var(--bg);padding:12px 14px;margin:0}
+.dec legend{font-weight:700;font-family:var(--f-d);padding:0 4px}
+.dec label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.dec input[type=radio]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.dec input[type=text]{width:100%;font:16px var(--f-b);padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Secciones">
+  <a href="#reco">Recomendación</a><a href="#probar">Probar</a><a href="#hoy">Hoy</a><a href="#comparar">Comparar</a><a href="#pros">Pros y contras</a><a href="#elegir">Elegir</a>
+</nav>
+
+<header class="band" id="reco">
+<div class="wrap">
+  <span class="pill">Yala 2.4 · diseño: no se construye nada todavía</span>
+  <h1 style="margin-top:12px">Conciliador: subes el estado de cuenta del mes y Yala te dice qué falta para cuadrar con tu banco</h1>
+  <p class="lead">Tres formas de revisar las diferencias, cada una con dos variantes. Aparte, dónde empieza, qué es Pro y adónde va lo que falta. Toca el iPhone: todo funciona. Abajo eliges y se guarda.</p>
+  <div class="reco">
+    <div>
+      <h3>Lo que recomiendo: A1, desde la hoja de la cuenta, primera gratis</h3>
+      <ul class="tight">
+        <li><b>A1 · Todo de una:</b> una lista como «Esto leí» con lo que falta ya marcado, el saldo con el que quedarías y «Registrar los 6». Es tu idea del 26-nov casi tal cual y reusa la lista que ya existe.</li>
+        <li><b>Entrada en la hoja de la cuenta</b> (la que abre el Panel al tocar una cuenta): ya trae la cuenta elegida y el saldo a la vista. Ahí va «¿No cuadra con tu banco?».</li>
+        <li><b>Pro, con la primera gratis:</b> leer un PDF usa IA, como la foto, que hoy ya es Pro con prueba.</li>
+        <li><b>Lo que falta se registra directo</b> y la Bandeja queda como segundo botón: ya lo revisaste en la lista, mandarlo a la Bandeja sería revisarlo dos veces.</li>
+      </ul>
+    </div>
+    <div class="why">
+      <b>Lo que ya hay en Yala y se reusa</b>
+      Lectura de foto y PDF con IA (hasta 10 páginas), el detector de duplicados de la Bandeja (mismo monto ±S/ 0.01, del día anterior a dos días después), la memoria de nombres de comercios y el ajuste de saldo. Lo nuevo es el cruce contra un mes entero y la pantalla de revisión.
+      <p class="small" style="margin:8px 0 0">Datos de ejemplo inventados: cuenta «BCP Sueldo ••4821», noviembre de 2026, 32 movimientos del banco y 27 en Yala.</p>
+    </div>
+  </div>
+</div>
+</header>
+
+<section class="band alt" id="probar">
+<div class="wrap">
+  <h2>Pruébalo</h2>
+  <p class="muted">Elige propuesta, entrada, plan y estado. El borde amarillo marca dónde tocar. Cambiar un mando reinicia el recorrido.</p>
+  <div class="lab">
+    <div class="ctrls" id="ctrls"></div>
+    <div class="pcol" style="display:grid;gap:12px;justify-items:center;align-self:start">
+      <div class="phone"><div class="scr l" id="ph-main"></div></div>
+      <button class="btn ghost" id="restart" type="button">Empezar de nuevo</button>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="band" id="hoy">
+<div class="wrap">
+  <h2>Cómo está hoy</h2>
+  <p class="muted">Capturas del simulador (Yala de pruebas con datos sembrados, 8-dic-2026). Hoy no hay conciliador: si el saldo no cuadra, la única salida es escribir el saldo del banco y que Yala meta un ajuste por la diferencia, sin saber qué faltó.</p>
+  <div class="shots" id="shots" tabindex="0" aria-label="Capturas de hoy"></div>
+  <div class="btns" style="margin-top:8px;max-width:200px"><button class="btn ghost" data-sh="-1" aria-label="Anterior" type="button">‹</button><button class="btn ghost" data-sh="1" aria-label="Siguiente" type="button">›</button></div>
+</div>
+</section>
+
+<section class="band alt" id="comparar">
+<div class="wrap">
+  <h2>Las tres, lado a lado</h2>
+  <p class="muted">La pantalla de resultado de cada propuesta con los mismos datos.</p>
+  <div class="cmp" id="cmp"></div>
+</div>
+</section>
+
+<section class="band" id="pros">
+<div class="wrap">
+  <h2>Pros, contras y lo que cuesta construir</h2>
+  <p class="muted">Las tres comparten el motor (leer, cruzar y calcular el saldo): eso es lo grande, tamaño L. Lo que cambia es la pantalla de revisión.</p>
+  <div class="cards3" id="pcs"></div>
+  <h3 style="margin:26px 0 10px">El motor común, igual para cualquiera</h3>
+  <table class="stack">
+    <thead><tr><th>Pieza</th><th>Qué hace</th><th>Qué toca</th></tr></thead>
+    <tbody>
+      <tr><td>Leer</td><td>PDF o fotos del mes, hasta 10 páginas. La divisa de una página se hereda a las que no la escriben.</td><td>La lectura de foto y archivo de hoy (<code>ImageVisionService</code>, <code>PDFPageImport</code>) y el ticket abierto de páginas sin divisa.</td></tr>
+      <tr><td>Cruzar</td><td>Cada fila del banco busca su par en esa cuenta y ese mes: mismo monto (±S/ 0.01) y fecha cercana. El nombre solo desempata y, cuando cambia, se aprende («Supermercados Peruanos» es Plaza Vea).</td><td>Lógica nueva en <code>Logic/Conciliador/</code>, con la tolerancia de <code>InboxDuplicateCheck</code> y la memoria de comercios (<code>MerchantMemoryService</code>).</td></tr>
+      <tr><td>Saldo</td><td>Saldo según el banco, según Yala y con el que quedarías tras registrar lo elegido.</td><td>El saldo calculado de la cuenta y, si queda diferencia, el ajuste de siempre (<code>InitialBalanceService</code>).</td></tr>
+      <tr><td>Guardar</td><td>Registrar directo o mandar a la Bandeja, con nombre y categoría sugeridos.</td><td>Los borradores de la Bandeja (<code>DraftService</code>) o el alta normal.</td></tr>
+    </tbody>
+  </table>
+</div>
+</section>
+
+<section class="band alt" id="elegir">
+<div class="wrap">
+  <h2>Elegir</h2>
+  <p class="muted">Una respuesta por tema; la nota es opcional. Se guarda en este artifact y desde aquí la leo para cerrar el ticket.</p>
+  <form class="dec" id="dec" onsubmit="return false"></form>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+    <button class="btn" id="save" type="button">Guardar elección</button>
+    <span id="status" class="muted small" role="status">Cargando…</span>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>{const a=Math.abs(n),p=a.toFixed(2).split(".");return (n<0?"−":"")+"S/ "+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+p[1]};
+const sgn=n=>(n>0?"+":"")+fmt(n);
+const sum=a=>a.reduce((s,x)=>s+x,0);
+
+/* ---------- datos inventados ---------- */
+const CC={"Supermercado":"#22A55A","Delivery":"#F97316","Taxi":"#64748B","Streaming":"#EC4899","Servicios":"#0EA5E9","Vivienda":"#8B5CF6","Salud":"#14B8A6","Café":"#A16207","Comisiones del banco":"#6366F1","Impuestos":"#6366F1","Ingresos":"#16A34A","Efectivo":"#65A30D","Compras":"#F59E0B","Celular":"#0284C7","Combustible":"#475569","Entretenimiento":"#DB2777","Deporte":"#EF4444","Suscripciones":"#C026D3","Vehículo":"#475569","Restaurantes":"#EA580C"};
+const CATS=["Compras","Supermercado","Comisiones del banco","Impuestos","Efectivo","Ingresos","Restaurantes"];
+// [día, texto del banco, monto del banco, nombre, categoría, estado, monto en Yala, tipo]
+const R=[
+[1,"ABONO HABERES EMPRESA ANDINA SAC",4200,"Sueldo","Ingresos","ok"],
+[1,"PAGO LUZ DEL SUR",-118.40,"Luz del Sur","Servicios","ok"],
+[2,"COMIS. MANTENIMIENTO CUENTA",-10.00,"Mantenimiento de cuenta","Comisiones del banco","falta",0,"banco"],
+[3,"NETFLIX.COM",-44.90,"Netflix","Streaming","ok"],
+[4,"SUPERMERCADOS PERUANOS SA",-182.40,"Plaza Vea","Supermercado","ia"],
+[5,"UBER *TRIP",-18.90,"Uber","Taxi","ok"],
+[6,"SPOTIFY P1A2B3",-21.90,"Spotify","Streaming","ok"],
+[7,"PAGO SEDAPAL",-62.10,"Sedapal","Servicios","ok"],
+[8,"STARBUCKS LARCO",-16.50,"Starbucks","Café","ok"],
+[9,"RAPPI*RESTAURANTE",-54.80,"Rappi","Delivery","ok"],
+[10,"TRANSF. ALQUILER DEPA",-1800,"Alquiler","Vivienda","ok"],
+[10,"ITF",-0.09,"ITF","Impuestos","falta",0,"banco"],
+[11,"INKAFARMA 2214",-38.70,"Inkafarma","Salud","ok"],
+[12,"CENCOSUD RETAIL PERU SA",-126.30,"Wong","Supermercado","ia"],
+[12,"UBER *TRIP",-22.40,"Uber","Taxi","ok"],
+[13,"CLARO PERU RECARGA",-59.90,"Claro","Celular","ok"],
+[14,"RAPPI*RAPPIPRIME",-29.90,"Rappi Prime","Suscripciones","monto",-24.90],
+[15,"PRIMAX AV JAVIER PRADO",-150,"Primax","Combustible","ok"],
+[16,"CINEPLANET SALAVERRY",-36,"Cineplanet","Entretenimiento","ok"],
+[17,"RETIRO ATM OTRO BANCO",-200,"Retiro en cajero","Efectivo","falta",0,"tuyo"],
+[17,"COM. RETIRO OTRO BANCO",-7.50,"Comisión por retiro","Comisiones del banco","falta",0,"banco"],
+[18,"RAPPI*RESTAURANTE",-41.30,"Rappi","Delivery","ok"],
+[19,"HIPERMERCADOS TOTTUS SA",-97.80,"Tottus","Supermercado","ia"],
+[20,"STARBUCKS LARCO",-14.90,"Starbucks","Café","ok"],
+[22,"GIMNASIO SMART FIT",-109,"Smart Fit","Deporte","ok"],
+[23,"DELOSI SA",-29.90,"KFC","Restaurantes","ia"],
+[24,"UBER *TRIP",-16.20,"Uber","Taxi","ok"],
+[25,"OPEN PLAZA ESTACIONAM.",-12,"Estacionamiento","Vehículo","monto",-10],
+[26,"INKAFARMA 2214",-27.50,"Inkafarma","Salud","ok"],
+[27,"MERCADOPAGO*TIENDAONLINE",-89.90,"Compra en línea","Compras","falta",0,"tuyo"],
+[28,"PEDIDOSYA",-48.60,"PedidosYa","Delivery","ok"],
+[30,"INTERESES GANADOS",0.84,"Intereses","Ingresos","falta",0,"banco"]
+].map((r,i)=>({id:"r"+i,d:r[0],raw:r[1],amt:r[2],name:r[3],cat:r[4],st:r[5],y:r[6]||0,kind:r[7]||""}));
+const SOLO={id:"solo",d:13,name:"Almuerzo menú",cat:"Restaurantes",amt:-15};
+const INI=2480;
+const BANK_END=INI+sum(R.map(r=>r.amt));
+const YALA_END=INI+sum(R.filter(r=>r.st==="ok"||r.st==="ia").map(r=>r.amt))+sum(R.filter(r=>r.st==="monto").map(r=>r.y))+SOLO.amt;
+const FALTA=R.filter(r=>r.st==="falta"),MONTO=R.filter(r=>r.st==="monto"),IA=R.filter(r=>r.st==="ia"),OK=R.filter(r=>r.st==="ok");
+const MATCH=OK.length+IA.length;
+const DOW=["dom","lun","mar","mié","jue","vie","sáb"];
+const dlabel=d=>`${DOW[new Date(2026,10,d).getDay()]} ${d} nov`;
+
+/* ---------- opciones ---------- */
+const PROPS={A1:"A1 · Todo de una",A2:"A2 · Por tipo",B1:"B1 · Una por una, con botones",B2:"B2 · Una por una, deslizando",C1:"C1 · Resumen en tarjetas",C2:"C2 · Calendario del mes"};
+const PDESC={
+A1:"Lista como «Esto leí» con todo lo que falta marcado. Abajo, el saldo con el que quedarías, «Registrar los 6» y «A la Bandeja».",
+A2:"La misma lista partida en «Cobros del banco» (marcados) y «Movimientos tuyos» (sin marcar, por si ya los registraste en otra cuenta). Cada fila elige si se registra o va a la Bandeja.",
+B1:"Una tarjeta por diferencia, con la línea del banco y lo que hay en Yala. Botones: registrar, a la Bandeja u omitir. Al final, el resumen.",
+B2:"Las mismas tarjetas, pero se deslizan: a la derecha registra, a la izquierda omite. Más rápido.",
+C1:"Primero el resultado del mes: cuánto cuadra, cuánto falta y la diferencia en soles. Cada tarjeta abre su lista. Un botón resuelve lo que falta.",
+C2:"El mes como calendario: cada día con un punto verde (cuadra), rojo (falta) o ámbar (monto distinto). Tocas un día y ves sus movimientos."};
+const ENTS={panel:"Hoja de la cuenta (Panel)",cuenta:"Editar cuenta › Tu saldo",registros:"Menú ··· de Registros"};
+const ENTD={panel:"Hoy en esa hoja: el saldo, «Así se forma tu saldo» y «Filtrar por esta cuenta».",cuenta:"Hoy ahí: «Según Yala» y «¿Cuánto tienes de verdad hoy?», que mete un ajuste por la diferencia.",registros:"Hoy en ese menú: Seleccionar, Filtros, Identificar duplicados y Coincidir por. Aquí hay que elegir la cuenta."};
+const PROS={P1:"P1 · Todo Pro",P2:"P2 · Primera gratis, luego Pro",P3:"P3 · Excel gratis; PDF y fotos, Pro"};
+const PROD={P1:"Sin Pro, la entrada lleva candado y abre la oferta, como la foto hoy.",P2:"Sin Pro, la primera conciliación es gratis; la siguiente abre la oferta. Reusa el cupo de prueba que ya tiene la foto.",P3:"Sin Pro, se concilia con el Excel o CSV que da el banco, sin IA: los nombres vienen como los escribe el banco y la categoría la eliges tú. Leer PDF o fotos y sugerir nombres es Pro."};
+const ESTS={datos:"Con diferencias",cuadra:"Todo cuadra",vacio:"Sin registros ese mes",error:"Página ilegible",otra:"Otra cuenta"};
+
+const st={prop:"A1",ent:"panel",pro:"P2",plan:"pro",est:"datos",theme:"l"};
+let fl={};
+function newFlow(s){const f={scr:"entry",menu:false,sel:new Set(FALTA.map(r=>r.id)),fix:new Set(MONTO.map(r=>r.id)),dest:{},soloMove:false,card:0,acts:{},tile:null,day:null,edit:null,ov:{},showMatch:false,toast:"",timer:null,phase:0,freeUsed:false,pro:false,bandeja:false};
+  if(s.prop==="A2")f.sel=new Set(FALTA.filter(r=>r.kind==="banco").map(r=>r.id));
+  FALTA.forEach(r=>f.dest[r.id]="reg");return f;}
+fl=newFlow(st);
+
+/* ---------- piezas del teléfono ---------- */
+const free=s=>s.plan==="free";
+const noIA=s=>s.pro==="P3"&&free(s);
+const nm=(s,r,f)=>(f.ov[r.id]&&f.ov[r.id].name)||(noIA(s)&&r.st==="falta"?r.raw:r.name);
+const ct=(s,r,f)=>(f.ov[r.id]&&f.ov[r.id].cat)||(noIA(s)&&r.st==="falta"?"":r.cat);
+const ico=(name,cat)=>cat?`<div class="ico" style="background:${CC[cat]||"#888"}">${esc(name.slice(0,1))}</div>`:`<div class="ico q">?</div>`;
+const sb=`<div class="sb"><span>9:41</span><span class="island"></span><span aria-hidden="true">▂▄▆ ▮</span></div>`;
+const finalBal=f=>YALA_END+sum(FALTA.filter(r=>f.sel.has(r.id)).map(r=>r.amt))+sum(MONTO.filter(r=>f.fix.has(r.id)).map(r=>r.amt-r.y))-(f.soloMove?SOLO.amt:0);
+const balBox=f=>{const fb=finalBal(f),d=BANK_END-fb,ok=Math.abs(d)<0.005;
+  return `<div class="bal"><div class="l"><span>Tu saldo terminaría en</span><b>${fmt(fb)}</b></div><div class="l"><span style="color:var(--s-mut)">El banco dice ${fmt(BANK_END)}</span>${ok?`<span class="tag grn">Cuadra</span>`:`<span class="tag amb">A ${fmt(Math.abs(d))}</span>`}</div></div>`;};
+function rowFalta(s,r,f,opt={}){
+  const on=f.sel.has(r.id),name=nm(s,r,f),cat=ct(s,r,f);
+  const sub=cat?`${esc(cat)} · ${dlabel(r.d)}`:`<span class="tag amb">Elige categoría</span>`;
+  const chip=opt.dest&&on?`<div style="margin-top:5px"><button class="chip${f.dest[r.id]==="ban"?" on":""}" data-a="dest:${r.id}" aria-label="Destino: ${f.dest[r.id]==="ban"?"Bandeja":"Registrar"}. Tocar para cambiar">${f.dest[r.id]==="ban"?"Va a la Bandeja ⇄":"Se registra ⇄"}</button></div>`:"";
+  return `<div class="row"><button class="ck${on?" on":""}" data-a="sel:${r.id}" aria-label="Marcar ${esc(name)}" aria-pressed="${on}">${on?"✓":""}</button>${ico(name,cat)}<div class="rt" data-a="edit:${r.id}"><b>${esc(name)}</b><span>${sub}</span>${chip}</div><div class="amt${r.amt>0?" in":""}">${sgn(r.amt)}</div></div>`;}
+function rowMonto(r,f){const on=f.fix.has(r.id);
+  return `<div class="row"><button class="ck${on?" on":""}" data-a="fix:${r.id}" aria-label="Usar el monto del banco" aria-pressed="${on}">${on?"✓":""}</button>${ico(r.name,r.cat)}<div class="rt" data-a="fix:${r.id}"><b>${esc(r.name)}</b><span>Yala ${fmt(r.y)} · banco ${fmt(r.amt)}</span></div><div class="amt">${on?"Usar el del banco":"Dejar el mío"}</div></div>`;}
+function rowSolo(f){return `<div class="row"><button class="ck${f.soloMove?" on":""}" data-a="solo" aria-label="Mover a Efectivo" aria-pressed="${f.soloMove}">${f.soloMove?"✓":""}</button>${ico(SOLO.name,SOLO.cat)}<div class="rt" data-a="solo"><b>${esc(SOLO.name)}</b><span>${dlabel(SOLO.d)} · no está en el banco</span></div><div class="amt">${f.soloMove?"A Efectivo":fmt(SOLO.amt)}</div></div>`;}
+function matchList(s,f,open){const show=open||f.showMatch;
+  return `${open?"":`<div class="sec" data-a="match" style="cursor:pointer"><span>Coinciden ${MATCH}</span><span>${show?"Ocultar":"Ver"} ›</span></div>`}${show?`<div class="grp">${IA.map(r=>`<div class="row">${ico(r.name,r.cat)}<div class="rt"><b>${esc(r.name)}</b><span>Banco: ${esc(r.raw)}</span></div><div class="amt">${fmt(r.amt)}<small>otro nombre</small></div></div>`).join("")}<div class="row" style="min-height:0"><div class="rt"><span>y ${OK.length} más con el mismo nombre, monto y día</span></div></div></div><p class="note">Mismo monto y mismo día: es el mismo pago aunque el banco use la razón social. Yala recordará que «SUPERMERCADOS PERUANOS SA» es Plaza Vea.</p>`:""}`;}
+function head(t,left,right){const cl=left==="✕";return `<div class="bar"><button class="circ" data-a="${cl?"close":"back"}" aria-label="${cl?"Cerrar":"Atrás"}">${left}</button><div class="t">${t}</div>${right||`<span style="width:38px"></span>`}</div>`;}
+
+/* ---------- pantallas ---------- */
+function entry(s,f){
+  const lockP1=s.pro==="P1"&&free(s),usedP2=s.pro==="P2"&&free(s)&&f.freeUsed;
+  const badge=lockP1||usedP2?`<span class="lock">🔒 Pro</span>`:(s.pro==="P2"&&free(s)?` <span class="tag grn">1 gratis</span>`:"");
+  if(s.ent==="panel") return `${sb}<div class="view"><div class="bar"><span class="circ" aria-hidden="true">✕</span><div class="t">BCP Sueldo</div><span class="chip">Editar</span></div>
+    <div style="border-radius:20px;padding:16px;background:linear-gradient(135deg,#3B3A8C,#5B5EE4);color:#fff;height:120px;display:flex;flex-direction:column;justify-content:space-between"><b>BCP Sueldo</b><span style="font-size:12px;opacity:.9">Cuenta de ahorros · PEN · ••4821</span></div>
+    <div style="text-align:center;margin:12px 0 0;color:var(--s-mut);font-size:13px">Saldo</div><div class="big" style="text-align:center">${fmt(YALA_END)}</div>
+    <div class="grp" style="font-size:13px"><div class="row" style="min-height:0"><div class="rt"><span>Así se forma tu saldo en noviembre</span></div></div><div class="row" style="min-height:0"><div class="rt">Saldo al 31 oct</div><div class="amt">${fmt(INI)}</div></div><div class="row" style="min-height:0"><div class="rt"><b>Saldo hoy</b></div><div class="amt">${fmt(YALA_END)}</div></div></div>
+    <div class="grp hot" data-a="start" role="button" tabindex="0" style="margin-top:10px;padding:12px 14px;display:flex;gap:10px;align-items:center"><div class="ico" style="background:var(--s-acc)">⇄</div><div class="rt"><b style="white-space:normal">¿No cuadra con tu banco?${badge}</b><span style="white-space:normal">Sube el estado de cuenta y Yala te dice qué falta</span></div><span>›</span></div>
+    <div class="sbtn sec2" style="margin-top:10px;text-align:center">Filtrar por esta cuenta</div></div>`;
+  if(s.ent==="cuenta") return `${sb}<div class="view"><div class="bar"><span class="circ" aria-hidden="true">✕</span><div class="t">Editar cuenta</div><span class="circ" style="background:var(--s-acc);color:#fff" aria-hidden="true">✓</span></div>
+    <div class="sec"><span>Tu saldo</span></div><div class="grp"><div class="row"><div class="rt">Según Yala</div><div class="amt">${fmt(YALA_END)}</div></div>
+    <div style="padding:12px"><b>¿Cuánto tienes de verdad hoy?</b><p class="note" style="margin:4px 0 10px">Mira tu app del banco o cuenta tu efectivo y escribe lo que tienes hoy.</p><div style="font-size:26px;font-weight:700;color:var(--s-mut);text-align:right">Ej. 1500</div></div>
+    <div class="row hot" data-a="start" role="button" tabindex="0" style="border-top:1px solid var(--s-line);border-radius:0 0 18px 18px;outline-offset:-3px"><div class="rt" style="color:var(--s-acc)"><b style="white-space:normal">¿No cuadra? Concilia con tu estado de cuenta${badge}</b><span style="white-space:normal">Antes de ajustar, mira qué movimientos faltan</span></div><span>›</span></div></div>
+    <div class="sec"><span>Acciones</span></div><div class="grp"><div class="row"><div class="rt">Sumar en «Tu dinero hoy»</div></div><div class="row"><div class="rt">Archivar cuenta</div></div></div></div>`;
+  return `${sb}<div class="view"><div class="bar"><span></span><span class="chip">Seleccionar</span><button class="circ${f.menu?"":" hot"}" data-a="menu" aria-label="Más opciones">···</button></div>
+    <div class="big">Registros</div><div class="sec"><span>Noviembre de 2026</span><span>27 registros</span></div>
+    ${OK.slice(0,7).map(r=>`<div class="grp" style="margin-bottom:6px"><div class="row">${ico(r.name,r.cat)}<div class="rt"><b>${esc(r.name)}</b><span>${esc(r.cat)} · BCP Sueldo</span></div><div class="amt${r.amt>0?" in":""}">${sgn(r.amt)}</div></div></div>`).join("")}</div>
+    ${f.menu?`<div class="menu"><div>Seleccionar</div><div>Filtros</div><div>Identificar duplicados</div><div>Coincidir por ›</div><div class="hot" data-a="start" role="button" tabindex="0" style="border-radius:0;outline-offset:-3px">Conciliar con mi banco${badge}</div></div>`:""}`;
+}
+function setup(s,f){
+  const p3=s.pro==="P3"&&free(s),p2=s.pro==="P2"&&free(s);
+  const tile=(k,ic,t,sub,lock,prim)=>`<button class="tile${prim?" prim":""}${prim&&!lock?" hot":""}" data-a="${lock?"pro":"read:"+k}">${lock?`<span class="lk">🔒 Pro</span>`:""}<i aria-hidden="true">${ic}</i>${t}<small>${sub}</small></button>`;
+  return `${sb}<div class="view">${head("Conciliar con tu banco","✕")}
+    <p class="note" style="font-size:14px;margin:0 4px 10px">Sube el estado de cuenta de un mes. Yala lo compara con lo que tienes y te dice qué falta.</p>
+    ${p2?`<div class="bal" style="display:flex;gap:8px;align-items:center"><span class="tag grn">Gratis</span><span>Tu primera conciliación es gratis. Después es de Yala Pro.</span></div>`:""}
+    <div class="grp"><div class="row"><div class="rt"><span>Cuenta</span><b>BCP Sueldo ••4821</b></div><span class="chip">${s.ent==="registros"?"Elegir":"Cambiar"}</span></div><div class="row"><div class="rt"><span>Mes</span><b>Noviembre de 2026</b></div><span class="chip">Cambiar</span></div></div>
+    <div class="tiles">${p3?tile("xls","▦","Excel o CSV","Sin IA · gratis",false,true)+tile("pdf","▤","PDF o fotos","Lo lee la IA",true,false):tile("pdf","▤","PDF del banco","Hasta 10 páginas",false,true)+tile("fotos","▣","Fotos o capturas","Del mes completo",false,false)}</div>
+    <p class="note">${p3?"El Excel trae los nombres como los escribe el banco; la categoría la eliges tú.":"La IA lee el archivo solo en ese momento, como en «Esto leí». Yala no guarda el PDF: solo los movimientos que registres."}</p></div>`;
+}
+function reading(s,f){
+  const xls=f.src==="xls",ph=f.phase;
+  const st2=(i,t)=>`<div class="step ${ph>i?"ok":ph===i?"run":""}"><span class="dot">${ph>i?"✓":""}</span><span>${t}</span></div>`;
+  return `${sb}<div class="view">${head("Conciliar con tu banco","✕")}
+    <div class="big" style="margin-top:20px">Comparando noviembre</div><p class="note">BCP Sueldo ••4821</p>
+    <div class="steps">${st2(0,xls?"Abriendo el Excel · 32 filas":"Leyendo las 2 páginas del PDF")}${st2(1,s.est==="error"?"Leí 18 movimientos de la página 1":"Leí 32 movimientos")}${st2(2,"Comparando con tus registros de noviembre")}${st2(3,"Buscando el mismo pago con otro nombre")}</div>
+    ${xls?"":`<p class="note" style="margin-top:24px">La IA lee el estado de cuenta y sugiere nombre y categoría para lo que falta.</p>`}
+    <button class="sbtn sec2" data-a="skip" style="margin-top:20px">Ver resultado</button></div>`;
+}
+function result(s,f){
+  if(s.est==="cuadra") return `${sb}<div class="view">${head("Noviembre","✕")}<div class="empty"><div class="ring" style="background:var(--s-green)">✓</div><div class="big">Noviembre cuadra</div><p class="note" style="font-size:14px">Los 32 movimientos del banco ya están en Yala. Tu saldo es el mismo que el del banco.</p></div><button class="sbtn" data-a="close">Listo</button></div>`;
+  if(s.est==="vacio") return `${sb}<div class="view foot">${head("Noviembre","✕")}<div class="empty"><div class="ring" style="background:var(--s-acc)">32</div><div class="big">No tienes registros de noviembre en esta cuenta</div><p class="note" style="font-size:14px">Los 32 movimientos del banco faltan en Yala. Puedes registrarlos todos y empezar diciembre cuadrado.</p></div></div>
+    <div class="foot-bar"><div class="btns"><button class="sbtn sec2" data-a="close">A la Bandeja</button><button class="sbtn" data-a="close">Registrar los 32</button></div></div>`;
+  if(s.est==="error") return `${sb}<div class="view">${head("No pude leer todo","✕")}<div class="empty"><div class="ring" style="background:var(--s-amber)">!</div><div class="big">La página 2 salió borrosa</div><p class="note" style="font-size:14px">Leí 18 movimientos de la página 1. Sin la 2, la comparación dejaría fuera del 16 al 30 de noviembre.</p></div><div style="display:grid;gap:8px"><button class="sbtn" data-a="back">Subir otra vez la página 2</button><button class="sbtn sec2" data-a="partial">Seguir solo con la página 1</button></div></div>`;
+  if(s.est==="otra") return `${sb}<div class="view">${head("Revisa la cuenta","✕")}<div class="empty"><div class="ring" style="background:var(--s-amber)">≠</div><div class="big">Este estado es de otra cuenta</div><p class="note" style="font-size:14px">El PDF dice <b>••7710 · BCP Dólares</b> y elegiste <b>BCP Sueldo ••4821</b>.</p></div><div style="display:grid;gap:8px"><button class="sbtn" data-a="switch">Comparar con BCP Dólares</button><button class="sbtn sec2" data-a="force">Es esta cuenta, seguir</button><button class="sbtn sec2" data-a="back">Cambiar el archivo</button></div></div>`;
+  const P=s.prop[0];
+  return P==="A"?resA(s,f):P==="B"?resB(s,f):resC(s,f);
+}
+function resA(s,f){
+  const a2=s.prop==="A2",n=f.sel.size,tot=sum(FALTA.filter(r=>f.sel.has(r.id)).map(r=>r.amt));
+  const needCat=noIA(s)&&FALTA.some(r=>f.sel.has(r.id)&&!ct(s,r,f));
+  let list;
+  if(a2){const bk=FALTA.filter(r=>r.kind==="banco"),tu=FALTA.filter(r=>r.kind==="tuyo");
+    list=`<div class="sec"><span>Cobros del banco</span><span>${fmt(sum(bk.map(r=>r.amt)))}</span></div><div class="grp">${bk.map(r=>rowFalta(s,r,f,{dest:1})).join("")}</div>
+    <div class="sec"><span>Movimientos tuyos</span><span>${fmt(sum(tu.map(r=>r.amt)))}</span></div><p class="note" style="margin-top:0">¿Ya los registraste en otra cuenta? Por eso van sin marcar.</p><div class="grp">${tu.map(r=>rowFalta(s,r,f,{dest:1})).join("")}</div>`;
+  }else{const days=[...new Set(FALTA.map(r=>r.d))];
+    list=days.map(d=>{const rs=FALTA.filter(r=>r.d===d);return `<div class="sec"><span>${dlabel(d)}</span><span>${fmt(sum(rs.map(r=>r.amt)))}</span></div><div class="grp">${rs.map(r=>rowFalta(s,r,f)).join("")}</div>`}).join("");}
+  const ban=a2?FALTA.filter(r=>f.sel.has(r.id)&&f.dest[r.id]==="ban").length:0;
+  const foot=a2?`<button class="sbtn" data-a="done"${n&&!needCat?"":" disabled"}>Guardar ${n} · ${fmt(tot)}${ban?` (${ban} a la Bandeja)`:""}</button>`:`<div class="btns"><button class="sbtn sec2" data-a="bandeja"${n?"":" disabled"}>A la Bandeja</button><button class="sbtn" data-a="done"${n&&!needCat?"":" disabled"}>Registrar ${n===FALTA.length?"los "+n:n}</button></div>`;
+  return `${sb}<div class="view foot">${head("Noviembre","✕",`<button class="chip" data-a="all">${f.sel.size?"Quitar todos":"Marcar todos"}</button>`)}
+    <div class="big">Faltan ${FALTA.length} registros</div>
+    <p class="note" style="margin:0 4px">${MATCH} coinciden · ${MONTO.length} con otro monto · 1 solo en Yala</p>
+    ${list}
+    <div class="sec"><span>Monto distinto</span></div><div class="grp">${MONTO.map(r=>rowMonto(r,f)).join("")}</div>
+    <div class="sec"><span>Solo en Yala</span></div><div class="grp">${rowSolo(f)}</div>
+    ${matchList(s,f)}</div>
+    <div class="foot-bar">${balBox(f)}${needCat?`<p class="note" style="color:var(--s-amber);margin-top:0">Elige la categoría de los marcados en ámbar (toca el nombre) o desmárcalos.</p>`:""}${foot}</div>`;
+}
+const queueB=()=>[...FALTA.map(r=>({t:"falta",r})),...MONTO.map(r=>({t:"monto",r})),{t:"solo",r:SOLO}];
+function resB(s,f){
+  const Q=queueB(),i=f.card;
+  if(i>=Q.length){const res=Object.values(f.acts).filter(v=>v!=="omit").length;
+    return `${sb}<div class="view">${head("Noviembre","✕")}<div class="empty" style="padding-top:20px"><div class="ring" style="background:var(--s-green)">✓</div><div class="big">Revisaste las ${Q.length}</div><p class="note" style="font-size:14px">Resolviste ${res} y dejaste ${Q.length-res}. Otras ${MATCH} ya coincidían.</p></div>${balBox(f)}<button class="sbtn" data-a="done">Guardar</button><button class="sbtn sec2" data-a="restartB" style="margin-top:8px">Revisar otra vez</button></div>`;}
+  const q=Q[i],r=q.r,b2=s.prop==="B2";
+  let kind,body,acts;
+  if(q.t==="falta"){const name=nm(s,r,f),cat=ct(s,r,f);kind=`<span class="kind" style="color:var(--s-red)">Falta en Yala</span>`;
+    body=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px">${ico(name,cat)}<div class="rt" data-a="edit:${r.id}"><b style="font-size:18px;white-space:normal">${esc(name)}</b><span>${cat?esc(cat):`<span class="tag amb">Elige categoría</span>`} · toca para editar</span></div></div>
+      <div class="vs"><div>Banco<b>${sgn(r.amt)}</b>${esc(r.raw)}</div><div>Yala<b>—</b>Nada ese día por ese monto</div></div>`;
+    acts=[["reg","Registrar"],["ban","A la Bandeja"],["omit","Omitir"]];}
+  else if(q.t==="monto"){kind=`<span class="kind" style="color:var(--s-amber)">Monto distinto</span>`;
+    body=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px">${ico(r.name,r.cat)}<div class="rt"><b style="font-size:18px">${esc(r.name)}</b><span>${dlabel(r.d)}</span></div></div><div class="vs"><div>Banco<b>${fmt(r.amt)}</b>${esc(r.raw)}</div><div>Yala<b>${fmt(r.y)}</b>Lo que anotaste</div></div>`;
+    acts=[["reg","Usar el del banco"],["omit","Dejar el mío"]];}
+  else{kind=`<span class="kind" style="color:var(--s-mut)">Solo en Yala</span>`;
+    body=`<div style="display:flex;gap:10px;align-items:center;margin-top:10px">${ico(r.name,r.cat)}<div class="rt"><b style="font-size:18px">${esc(r.name)}</b><span>${dlabel(r.d)} · ${fmt(r.amt)}</span></div></div><p class="note">No aparece en el banco. ¿Lo pagaste en efectivo?</p>`;
+    acts=[["mover","Moverlo a Efectivo"],["omit","Dejarlo aquí"]];}
+  const cardHtml=`<div class="card3">${kind}${body}</div>`;
+  const last=acts[acts.length-1];
+  return `${sb}<div class="view">${head("Noviembre","✕")}<div class="prog">${Q.map((_,k)=>`<i class="${k<=i?"on":""}"></i>`).join("")}</div><p class="note" style="margin:2px 4px">${i+1} de ${Q.length} por revisar · ${MATCH} ya coinciden</p>
+    ${b2?`<div class="swz">${cardHtml}<button class="side" style="left:0" data-a="b:${last[0]}" aria-label="Deslizar a la izquierda: ${last[1]}"></button><button class="side${i===0?" hot":""}" style="right:0" data-a="b:${acts[0][0]}" aria-label="Deslizar a la derecha: ${acts[0][1]}"></button></div><div class="swipehint"><span style="color:var(--s-red)">← ${last[1]}</span><span style="color:var(--s-green)">${acts[0][1]} →</span></div><p class="note" style="text-align:center">Aquí se toca un lado de la tarjeta; en la app se desliza.${q.t==="falta"?" «A la Bandeja» queda en el menú de la tarjeta.":""}</p>`
+    :`${cardHtml}<div style="display:grid;gap:8px;margin-top:12px">${acts.map((a,k)=>`<button class="sbtn${k?" sec2":""}${k===0&&i===0?" hot":""}" data-a="b:${a[0]}">${a[1]}</button>`).join("")}</div>`}
+    <div style="margin-top:12px">${balBox(f)}</div></div>`;
+}
+function resC(s,f){
+  if(f.tile) return subC(s,f);
+  const tot=R.length,pc=Math.round(MATCH/tot*100),diff=BANK_END-YALA_END;
+  const top=`<div class="bal" style="padding:14px"><div class="l"><span>Hoy, Yala y el banco difieren en</span><b style="font-size:22px">${fmt(Math.abs(diff))}</b></div><div class="meter" role="img" aria-label="${MATCH} coinciden, ${MONTO.length} distintos, ${FALTA.length} faltan"><i style="width:${MATCH/tot*100}%;background:var(--s-green)"></i><i style="width:${MONTO.length/tot*100}%;background:var(--s-amber)"></i><i style="width:${FALTA.length/tot*100}%;background:var(--s-red)"></i></div><div class="l"><span style="color:var(--s-mut)">Cuadra el ${pc} % de los movimientos</span></div></div>`;
+  if(s.prop==="C1") return `${sb}<div class="view foot">${head("Noviembre","✕")}<div class="big">Así está noviembre</div>${top}
+    <div class="kpis"><button class="kpi hot" data-a="tile:falta"><b style="color:var(--s-red)">${FALTA.length}</b><span>Faltan en Yala · ${fmt(sum(FALTA.map(r=>r.amt)))}</span></button><button class="kpi" data-a="tile:monto"><b style="color:var(--s-amber)">${MONTO.length}</b><span>Monto distinto · ${fmt(sum(MONTO.map(r=>r.amt-r.y)))}</span></button><button class="kpi" data-a="tile:match"><b style="color:var(--s-green)">${MATCH}</b><span>Coinciden · ${IA.length} con otro nombre</span></button><button class="kpi" data-a="tile:solo"><b>1</b><span>Solo en Yala · ${fmt(SOLO.amt)}</span></button></div>
+    <p class="note">Toca una tarjeta para ver el detalle.</p></div><div class="foot-bar">${balBox(f)}<button class="sbtn" data-a="done">Resolver lo que falta (${f.sel.size+f.fix.size+(f.soloMove?1:0)})</button></div>`;
+  const byDay={};R.forEach(r=>{(byDay[r.d]=byDay[r.d]||[]).push(r.st)});byDay[SOLO.d].push("solo");
+  const first=new Date(2026,10,1).getDay(),cells=[];for(let k=0;k<first;k++)cells.push("<span></span>");
+  for(let d=1;d<=30;d++){const t=byDay[d]||[],dots=[t.includes("falta")?"var(--s-red)":"",t.some(x=>x==="monto"||x==="solo")?"var(--s-amber)":"",t.some(x=>x==="ok"||x==="ia")?"var(--s-green)":""].filter(Boolean);
+    cells.push(`<button class="${f.day===d?"sel":""}${!f.day&&d===2?" hot":""}" data-a="day:${d}" aria-label="${d} de noviembre">${d}<i>${dots.map(c=>`<u style="background:${c}"></u>`).join("")}</i></button>`);}
+  const dayList=f.day?(()=>{const rs=R.filter(r=>r.d===f.day),solo=f.day===SOLO.d;return `<div class="sec"><span>${dlabel(f.day)}</span></div><div class="grp">${rs.map(r=>r.st==="falta"?rowFalta(s,r,f):r.st==="monto"?rowMonto(r,f):`<div class="row">${ico(r.name,r.cat)}<div class="rt"><b>${esc(r.name)}</b><span>${r.st==="ia"?"Banco: "+esc(r.raw):"Coincide"}</span></div><div class="amt${r.amt>0?" in":""}">${sgn(r.amt)}</div></div>`).join("")}${solo?rowSolo(f):""}${!rs.length&&!solo?`<div class="row"><div class="rt"><span>Sin movimientos</span></div></div>`:""}</div>`})():`<p class="note">Toca un día con punto rojo.</p>`;
+  return `${sb}<div class="view foot">${head("Noviembre","✕")}${top}
+    <div class="cal">${["D","L","M","M","J","V","S"].map(x=>`<span class="h">${x}</span>`).join("")}${cells.join("")}</div>
+    <div class="lg"><span><u style="background:var(--s-red)"></u>falta</span><span><u style="background:var(--s-amber)"></u>distinto</span><span><u style="background:var(--s-green)"></u>cuadra</span></div>
+    ${dayList}</div><div class="foot-bar">${balBox(f)}<button class="sbtn" data-a="done">Registrar lo marcado (${f.sel.size})</button></div>`;
+}
+function subC(s,f){const t=f.tile;let body="",title="";
+  if(t==="falta"){title="Faltan en Yala";body=`<div class="grp" style="margin-top:6px">${FALTA.map(r=>rowFalta(s,r,f)).join("")}</div>`;}
+  if(t==="monto"){title="Monto distinto";body=`<div class="grp" style="margin-top:6px">${MONTO.map(r=>rowMonto(r,f)).join("")}</div>`;}
+  if(t==="solo"){title="Solo en Yala";body=`<div class="grp" style="margin-top:6px">${rowSolo(f)}</div><p class="note">No aparece en el banco. Si lo pagaste en efectivo, muévelo a esa cuenta.</p>`;}
+  if(t==="match"){title="Coinciden";body=matchList(s,f,true);}
+  return `${sb}<div class="view foot">${head(title,"‹")}${body}</div><div class="foot-bar">${balBox(f)}${t==="falta"?`<button class="sbtn" data-a="done"${f.sel.size?"":" disabled"}>Registrar ${f.sel.size}</button>`:`<button class="sbtn sec2" data-a="back">Volver al resumen</button>`}</div>`;}
+function done(s,f){const fb=finalBal(f),d=BANK_END-fb,ok=Math.abs(d)<0.005,p2=s.pro==="P2"&&free(s);
+  const ban=f.bandeja?f.sel.size:FALTA.filter(r=>f.sel.has(r.id)&&f.dest[r.id]==="ban").length;
+  return `${sb}<div class="view">${head("Listo","✕")}<div class="empty" style="padding-top:20px"><div class="ring" style="background:${ok?"var(--s-green)":"var(--s-amber)"}">${ok?"✓":"≈"}</div><div class="big">${ok?"Noviembre cuadra con tu banco":"Quedó a "+fmt(Math.abs(d))+" del banco"}</div>
+    <p class="note" style="font-size:14px">${ban?`${ban} van a la Bandeja: el saldo cambia cuando los confirmes. `:""}${f.sel.size-ban>0?`Registré ${f.sel.size-ban} en BCP Sueldo. `:""}${ban?"Cuando los confirmes, tu saldo":"Saldo en Yala"}: <b>${fmt(fb)}</b>.</p>
+    ${ok?"":`<p class="note">No hace falta cuadrar al 100 %: lo que queda es lo que tú decidiste dejar. Si quieres, ajusto el saldo por la diferencia.</p><button class="sbtn sec2" style="margin-top:6px">Ajustar ${fmt(Math.abs(d))}</button>`}
+    ${p2?`<p class="note" style="margin-top:14px">Esta fue tu conciliación gratis. La próxima es de Yala Pro.</p>`:""}</div><button class="sbtn" data-a="close">Ver noviembre en Registros</button></div>`;}
+function proSheet(){return `<div class="pro"><div class="pi" aria-hidden="true">⇄</div><h4>Conciliar con tu banco es de Yala Pro</h4><p style="opacity:.75;font-size:14px;margin:0 0 4px">Registrar a mano sigue gratis, como siempre.</p><p style="font-size:13px;font-style:italic;opacity:.9">Subes el estado de cuenta del mes y Yala te dice qué movimientos faltan para cuadrar.</p>
+  <div class="plan on">Anual · 1 mes gratis, luego $24.99 al año</div><div class="plan">Mensual · 1 mes gratis, luego $2.99 al mes</div>
+  <div style="margin-top:auto;display:grid;gap:8px"><button class="sbtn" data-a="goPro">Probar Pro gratis 1 mes</button><button class="sbtn sec2" data-a="closePro" style="background:transparent;color:#fff">Ahora no</button></div></div>`;}
+function editSheet(s,f){const r=R.find(x=>x.id===f.edit),name=nm(s,r,f),cat=ct(s,r,f);
+  return `<div class="dim" data-a="closeEdit"></div><div class="sheet"><div class="grab"></div><div class="bar"><button class="circ" data-a="closeEdit" aria-label="Cerrar">✕</button><div class="t">Editar</div><button class="chip on" data-a="closeEdit">Listo</button></div>
+  <div class="fld"><label for="ed-name">Nombre</label><input id="ed-name" value="${esc(name)}" maxlength="40" autocomplete="off"></div>
+  <div class="fld"><span class="lb">Categoría</span><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${CATS.map(c=>`<button class="chip${c===cat?" on":""}" data-a="cat:${c}">${esc(c)}</button>`).join("")}</div></div>
+  <div class="fld"><span class="lb">Monto y fecha, como en el banco</span><b>${sgn(r.amt)} · ${dlabel(r.d)}</b></div><p class="note">Banco: ${esc(r.raw)}</p></div>`;}
+function screen(s,f){
+  let h=f.scr==="entry"?entry(s,f):f.scr==="setup"?setup(s,f):f.scr==="reading"?reading(s,f):f.scr==="result"?result(s,f):done(s,f);
+  if(f.edit&&f.scr==="result")h+=editSheet(s,f);
+  if(f.pro)h+=proSheet();
+  if(f.toast)h+=`<div class="toast" role="status">${esc(f.toast)}</div>`;
+  return h;
+}
+
+/* ---------- teléfono principal ---------- */
+const ph=$("#ph-main");
+function render(keep){const v0=ph.querySelector(".view"),y=v0?v0.scrollTop:0;ph.className="scr "+st.theme;ph.innerHTML=screen(st,fl);const v=ph.querySelector(".view");if(v&&keep)v.scrollTop=y;}
+function toast(t){fl.toast=t;render(true);clearTimeout(fl.tt);fl.tt=setTimeout(()=>{fl.toast="";render(true);},2400);}
+function runReading(){clearTimeout(fl.timer);fl.phase=0;render();const step=()=>{fl.phase++;if(fl.phase>=4){fl.scr="result";render();return;}render();fl.timer=setTimeout(step,650);};fl.timer=setTimeout(step,650);}
+function restart(){clearTimeout(fl.timer);const fu=fl.freeUsed;fl=newFlow(st);fl.freeUsed=fu;render();}
+ph.addEventListener("input",e=>{if(e.target.id==="ed-name"&&fl.edit){fl.ov[fl.edit]=Object.assign({},fl.ov[fl.edit],{name:e.target.value.slice(0,40)});}});
+ph.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[role=button][data-a]")){e.preventDefault();e.target.click();}});
+ph.addEventListener("click",e=>{
+  const el=e.target.closest("[data-a]");if(!el)return;const i=el.dataset.a.indexOf(":"),a=i<0?el.dataset.a:el.dataset.a.slice(0,i),v=i<0?"":el.dataset.a.slice(i+1);
+  if(a==="menu"){fl.menu=!fl.menu;render();return;}
+  if(a==="start"){fl.menu=false;if((st.pro==="P1"&&free(st))||(st.pro==="P2"&&free(st)&&fl.freeUsed)){fl.pro=true;render();return;}fl.scr="setup";render();return;}
+  if(a==="pro"){fl.pro=true;render();return;}
+  if(a==="closePro"){fl.pro=false;render();return;}
+  if(a==="goPro"){fl.pro=false;st.plan="pro";ctrls();if(fl.scr==="entry")fl.scr="setup";toast("Prueba de Pro activada (de mentira)");return;}
+  if(a==="read"){fl.src=v;fl.scr="reading";runReading();return;}
+  if(a==="skip"){clearTimeout(fl.timer);fl.scr="result";render();return;}
+  if(a==="close"){const used=fl.scr==="done"&&st.pro==="P2"&&free(st);if(used)fl.freeUsed=true;restart();if(used)toast("Gastaste la conciliación gratis: la próxima abre la oferta.");return;}
+  if(a==="back"){if(fl.tile){fl.tile=null;render();return;}fl.scr=fl.scr==="result"?"setup":"entry";render();return;}
+  if(a==="partial"||a==="force"){st.est="datos";ctrls();toast(a==="partial"?"Comparo solo del 1 al 15 de noviembre":"Sigo con BCP Sueldo");return;}
+  if(a==="switch"){toast("Pasaría a BCP Dólares (no está en esta maqueta)");return;}
+  if(a==="sel"){fl.sel.has(v)?fl.sel.delete(v):fl.sel.add(v);render(true);return;}
+  if(a==="fix"){fl.fix.has(v)?fl.fix.delete(v):fl.fix.add(v);render(true);return;}
+  if(a==="solo"){fl.soloMove=!fl.soloMove;render(true);return;}
+  if(a==="dest"){fl.dest[v]=fl.dest[v]==="ban"?"reg":"ban";render(true);return;}
+  if(a==="all"){if(fl.sel.size)fl.sel.clear();else FALTA.forEach(r=>fl.sel.add(r.id));render(true);return;}
+  if(a==="match"){fl.showMatch=!fl.showMatch;render(true);return;}
+  if(a==="edit"){fl.edit=v;render(true);return;}
+  if(a==="closeEdit"){fl.edit=null;render(true);return;}
+  if(a==="cat"){fl.ov[fl.edit]=Object.assign({},fl.ov[fl.edit],{cat:v});render(true);return;}
+  if(a==="b"){const Q=queueB(),q=Q[fl.card];
+    if(q.t==="falta"&&v!=="omit"&&noIA(st)&&!ct(st,q.r,fl)){toast("Elige la categoría primero: toca el nombre.");return;}
+    fl.acts[fl.card]=v;
+    if(q.t==="falta"){if(v==="omit")fl.sel.delete(q.r.id);else{fl.sel.add(q.r.id);fl.dest[q.r.id]=v==="ban"?"ban":"reg";}}
+    if(q.t==="monto"){if(v==="omit")fl.fix.delete(q.r.id);else fl.fix.add(q.r.id);}
+    if(q.t==="solo")fl.soloMove=v==="mover";
+    fl.card++;render();return;}
+  if(a==="restartB"){fl.card=0;fl.acts={};render();return;}
+  if(a==="tile"){fl.tile=v;render();return;}
+  if(a==="day"){fl.day=+v;render(true);return;}
+  if(a==="bandeja"){fl.bandeja=true;fl.scr="done";render();return;}
+  if(a==="done"){fl.bandeja=false;fl.scr="done";render();return;}
+});
+
+/* ---------- mandos ---------- */
+const CTRL=[["prop","Propuesta",PROPS],["ent","Dónde empieza",ENTS],["pro","Pro e IA",PROS],["plan","Plan de la persona",{pro:"Con Pro",free:"Sin Pro"}],["est","Estado",ESTS],["theme","Tema",{l:"Claro",d:"Oscuro"}]];
+function ctrls(){
+  $("#ctrls").innerHTML=CTRL.map(([k,t,o])=>`<div class="ctrl"><h3>${t}</h3><div class="seg">${Object.entries(o).map(([v,l])=>`<button type="button" aria-pressed="${st[k]===v}" data-k="${k}" data-v="${v}">${esc(l)}</button>`).join("")}</div>${k==="prop"?`<p class="hoy">${esc(PDESC[st.prop])}</p>`:k==="pro"?`<p class="hoy">${esc(PROD[st.pro])}</p>`:k==="ent"?`<p class="hoy">${esc(ENTD[st.ent])}</p>`:""}</div>`).join("");
+}
+$("#ctrls").addEventListener("click",e=>{const b=e.target.closest("button[data-k]");if(!b)return;st[b.dataset.k]=b.dataset.v;ctrls();if(b.dataset.k==="theme"){render(true);renderCmp();}else restart();});
+$("#restart").addEventListener("click",()=>{fl.freeUsed=false;restart();});
+
+/* ---------- comparar ---------- */
+function renderCmp(){
+  $("#cmp").innerHTML=["A1","B1","C1"].map(p=>{const s=Object.assign({},st,{prop:p,est:"datos",plan:"pro",pro:"P2"});const f=newFlow(s);f.scr="result";
+    return `<div><div class="phone" aria-hidden="true" style="pointer-events:none"><div class="scr ${st.theme}">${screen(s,f)}</div></div><b>${esc(PROPS[p])}</b><span class="muted small">${esc(PDESC[p])}</span></div>`;}).join("");
+}
+
+/* ---------- capturas de hoy ---------- */
+const SH=[["hoy-panel.jpg","Panel","Las cuentas son chips bajo «Tus finanzas». Tocar una abre su hoja."],
+["hoy-hoja-cuenta-2.jpg","Hoja de la cuenta","Saldo, «Así se forma tu saldo» y «Filtrar por esta cuenta». Aquí iría la entrada recomendada."],
+["hoy-editar-cuenta-saldo.jpg","Editar cuenta › Tu saldo","«Según Yala» y «¿Cuánto tienes de verdad hoy?». Si no cuadra, hoy solo queda meter un ajuste."],
+["hoy-registros.jpg","Registros","Dentro de Estadísticas, con chips de cuenta y categoría."],
+["hoy-registros-menu.jpg","Menú ··· de Registros","Seleccionar, Filtros, Identificar duplicados y Coincidir por. Otra entrada posible."],
+["hoy-nuevo-registro.jpg","Nuevo registro","Manual, Voz, Imagen y Yala IA."],
+["hoy-consentimiento-ia.jpg","Permiso de IA","La primera vez, Yala pide permiso para mandar la foto o el PDF a la IA. El conciliador pasaría por aquí."],
+["hoy-imagen.jpg","Foto o archivo","Fotos o Archivo (PDF), hasta 10 a la vez. La carga del conciliador se le parece."],
+["hoy-sin-pro.jpg","Sin Pro","«Apuntar con una foto es de Yala Pro», con prueba de un mes. Es el molde del candado."],
+["hoy-esto-lei.jpg","«Esto leí»","Lo leído con casillas, categoría en ámbar si falta y «Guardar 7». Captura del 22-nov, de la sesión que lo diseñó. La propuesta A sale de aquí."]];
+$("#shots").innerHTML=SH.map(([f,t,d])=>`<figure class="shot"><img src="img/${f}" alt="${esc(t)}" loading="lazy" width="600" height="1304"><h3>${esc(t)}</h3><p>${esc(d)}</p></figure>`).join("");
+document.querySelectorAll("[data-sh]").forEach(b=>b.addEventListener("click",()=>{$("#shots").scrollBy({left:+b.dataset.sh*242,behavior:"smooth"});}));
+$("#shots").addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();$("#shots").scrollBy({left:(e.key==="ArrowRight"?1:-1)*242,behavior:"smooth"});}});
+
+/* ---------- pros y contras ---------- */
+const PC=[
+{t:"A · Por lotes",rec:true,size:"Pantalla M · total L",
+ pros:["Es tu idea del 26-nov: «Se encontraron N», marcar, editar ahí y «Tu saldo terminaría en».","Reusa la lista de «Esto leí» (casillas, ámbar, «Guardar N»), que la persona ya conoce.","Un toque para el caso normal, y el saldo se mueve en vivo."],
+ contras:["Con muchas diferencias (un mes sin registrar) la lista se alarga.","Lo que está «solo en Yala» y los montos distintos quedan abajo y se pueden pasar por alto."],
+ toca:"Vista nueva sobre las filas de «Esto leí» (<code>Views/Image/</code>), motor en <code>Logic/Conciliador/</code> y la entrada en la hoja de la cuenta (<code>Views/Accounts/</code>). A2 suma el destino por fila."},
+{t:"B · Una por una",size:"Pantalla M · total L",
+ pros:["Cada diferencia se entiende sola: banco a un lado, Yala al otro.","Obliga a mirar lo «solo en Yala» y los montos distintos.","B2 (deslizar) es rápida cuando hay pocas."],
+ contras:["Nueve diferencias son nueve decisiones; con 30, cansa.","Sin vista de conjunto hasta el final.","Tarjetas nuevas; deslizar dentro de un scroll tiene trampas en iOS ya documentadas."],
+ toca:"Vista de tarjetas nueva, el mismo motor y el mismo guardado. B2 usa el gesto horizontal propio de la app (<code>HorizontalSwipeGesture</code>)."},
+{t:"C · Resumen primero",size:"Pantalla L · total L+",
+ pros:["Contesta primero lo que la persona quiere saber: cuánto no cuadra y por qué.","C2 (calendario) ubica el problema en el mes de un vistazo.","Escala bien de 3 a 40 diferencias."],
+ contras:["Un paso más antes de arreglar nada.","Cuatro listas (o calendario más lista) que construir y probar.","El calendario en el iPhone SE y con letra grande pide trabajo aparte."],
+ toca:"Tablero o calendario nuevos más las listas de A por grupo; el calendario puede partir del de Registros (<code>RecordsCalendarView</code>)."}];
+$("#pcs").innerHTML=PC.map(p=>`<div class="pc${p.rec?" rec":""}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><h3>${p.t}</h3>${p.rec?`<span class="pill">Recomendada</span>`:""}</div><span class="pill w" style="align-self:flex-start">${p.size}</span><h4>A favor</h4><ul class="tight">${p.pros.map(x=>`<li>${x}</li>`).join("")}</ul><h4>En contra</h4><ul class="tight">${p.contras.map(x=>`<li>${x}</li>`).join("")}</ul><h4>Qué toca</h4><p class="small" style="margin:0">${p.toca}</p></div>`).join("");
+
+/* ---------- elegir ---------- */
+const TEMAS={
+ propuesta:{t:"Propuesta",o:{A1:"A1 · Todo de una (recomendada)",A2:"A2 · Por tipo",B1:"B1 · Una por una, botones",B2:"B2 · Una por una, deslizando",C1:"C1 · Resumen en tarjetas",C2:"C2 · Calendario",mezcla:"Mezcla (cuéntamela en la nota)"}},
+ entrada:{t:"Dónde empieza",o:{panel:"Hoja de la cuenta (recomendada)",cuenta:"Editar cuenta › Tu saldo",registros:"Menú ··· de Registros",varias:"Hoja de la cuenta y Editar cuenta"}},
+ pro:{t:"Pro e IA",o:{P1:"P1 · Todo Pro",P2:"P2 · Primera gratis, luego Pro (recomendada)",P3:"P3 · Excel gratis; PDF y fotos, Pro"}},
+ destino:{t:"Lo que falta va…",o:{directo:"Registrado directo; Bandeja como segundo botón (recomendada)",bandeja:"Siempre a la Bandeja",porfila:"Se elige por fila"}}};
+$("#dec").innerHTML=Object.entries(TEMAS).map(([k,q])=>`<fieldset><legend>${esc(q.t)}</legend>${Object.entries(q.o).map(([v,t])=>`<label><input type="radio" name="${k}" value="${v}">${esc(t)}</label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(q.t)}"></fieldset>`).join("");
+const statusEl=$("#status"),saveBtn=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true;};
+const offline=()=>{statusEl.textContent="Para guardar, ábrelo en claude.ai con tu cuenta.";};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{
+  db=d;if(!db){offline();return;}
+  const t=setTimeout(()=>{statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";},10000);
+  db.collection("decisiones").get().then(q=>{clearTimeout(t);let n=0;
+   q.docs.forEach(s=>{if(!TEMAS[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++;});
+   statusEl.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";});
+ }).catch(()=>offline());
+}else offline();
+saveBtn.addEventListener("click",async()=>{
+ if(!db){offline();return;}
+ const todo=Object.keys(TEMAS).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){statusEl.textContent="Elige al menos una opción.";return;}
+ saveBtn.disabled=true;statusEl.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);statusEl.textContent=`Guardado: ${todo.map(([k,v])=>k+" = "+(v.opcion||"solo nota")).join(" · ")}. Frank lo lee desde aquí.`;}
+ catch(err){statusEl.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección.";}
+ finally{saveBtn.disabled=false;}
+});
+
+ctrls();render();renderCmp();
+}
+</script>
+</body>
+</html>
