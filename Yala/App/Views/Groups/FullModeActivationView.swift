@@ -417,6 +417,8 @@ struct FullModeActivationView: View {
         guard !isRunningPlan else { return }
         isRunningPlan = true
         if FullModeActivationFlowLogic.needsDurableConvergence(plan) {
+            // La entera del restaurar no cede ante el reparto de un vaciado (lote L22): no pide liquidaciones a propósito.
+            GroupsWholeConvergenceOrigin.markRestore()
             GroupsBridgeRestoreConvergenceStore.markPending()
         }
         // Un `Task` no estructurado y no `.task(id:)`, a propósito: cancelar un plan a medias —con el claim ya

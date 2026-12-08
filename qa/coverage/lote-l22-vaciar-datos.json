@@ -1,0 +1,12 @@
+{
+  "area": "lote-l22-vaciar-datos",
+  "codeGlobs": [
+    "Yala/Utils/DataWipeService.swift",
+    "Yala/App/Views/Groups/FullModeActivationView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/LoteL22VaciarDatos/DosVaciadosSeguidosTests,DosVaciadosSeguidosReceptorTests,AprobarDosVecesTrasVaciarTests | 2026-12-08 (lote L22, «Vaciar datos» sin duplicar gastos de grupo): la convergencia entera que pidió un borrado cede ante el reparto de un vaciado posterior de otro dispositivo (pasa a una petición con exclusión vacía, que repone lo mismo y el reparto sustituye); la del restaurar de «Activar Yala completo» no cede (`GroupsWholeConvergenceOrigin`); y aprobar los dos borradores que dejan dos dispositivos tras vaciar no cuenta doble el gasto ni el pago (guardas 9o4n y marca de aprobación, fijadas en el escenario del vaciado). Mutantes medidos: quitar la cesión, vaciar su cuerpo, quitar su guard del restaurar, quitar `markRestore()` y las dos guardas de aprobación.",
+  "owner": "frank",
+  "lastVerified": "2026-12-08"
+}

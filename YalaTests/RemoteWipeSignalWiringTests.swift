@@ -697,7 +697,9 @@ struct RemoteWipeSignalWiringTests {
         let resto = fuente[inicio.upperBound...]
         let fin = try #require(resto.range(of: "static func rescheduleSurvivingReminders"), "no se encuentra el final")
         let cuerpo = String(resto[resto.startIndex..<fin.lowerBound])
+        // Lote L22: antes de esperar, la entera que pidió un borrado anterior cede ante este reparto.
         let espera = try #require(cuerpo.range(of: "GroupsBridgeRestoreConvergenceStore.markPending(defaults) } else { "
+                                              + "yieldWholeConvergenceToIncomingDivision" + abre + "defaults) "
                                               + "GroupsRemoteWipeDivision.awaitOrigin" + abre
                                               + "signaledAt: cut.signaledAt, defaults: defaults) }"),
                                   "el receptor del orden normal ya no espera el reparto del origen, o lo espera también en el tardío")
