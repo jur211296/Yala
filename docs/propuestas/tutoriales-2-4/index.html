@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tutoriales y guías de Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de los tutoriales y guías de una app de finanzas personales en iPhone: la biblioteca de tutoriales, el mismo tutorial en tres formatos (pasos sobre la app real, tarjetas deslizables y video corto), la bienvenida que propone importar el último estado de cuenta, una guía con ejemplos para pedirle cosas al asistente de IA y qué pasa con las guías en un segundo teléfono. Incluye capturas del estado actual, pros y contras, y un selector para guardar la elección.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: el cuaderno de un profesor: la misma lección contada de tres maneras, al lado de la app de verdad.
+   PICTURE: el iPhone vivo con el tutorial del correo del banco, y al lado los mandos de cada pregunta abierta.
+   COLOUR and TYPE: los de Yala: gris claro y tarjetas blancas, índigo de la app, turquesa y rosa de marca; Space Grotesk + Inter.
+   LAYOUT: recomendación, probador, mapa de la biblioteca, hoy, pros y contras, elegir. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;--pink:#FF2D87;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band.alt{background:var(--card);border-block:1px solid var(--line)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:22px;background:var(--card);border-radius:20px;padding:20px;border:2px solid var(--acc);display:grid;gap:16px}
+@media(min-width:820px){.reco{grid-template-columns:1.25fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:4px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:18px}
+@media(min-width:880px){.lab{grid-template-columns:350px minmax(0,1fr)}}
+.pcol{display:grid;gap:10px;justify-items:center}
+.ptabs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:350px}
+.ptabs button,.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ptabs button[aria-pressed=true],.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.ctrls{display:grid;gap:10px}
+@media(min-width:1100px){.ctrls{grid-template-columns:1fr 1fr}.ctrl.wide{grid-column:1/-1}}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.band.alt .ctrl{background:var(--bg)}
+.ctrl h3{font-size:15px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.hoy{margin:8px 0 0;font-size:13px;color:var(--muted)}
+.desc{margin:8px 0 0;font-size:14px}
+.cap{font-size:13px;color:var(--muted);text-align:center;max-width:330px;margin:0}
+/* --- teléfono --- */
+.phone>div{height:100%}
+.phone{width:330px;height:700px;border-radius:48px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.5);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:39px;overflow:hidden;font:15px/1.35 -apple-system,"SF Pro Text",var(--f-b)}
+.scr.l{--s-bg:#F2F2F5;--s-card:#fff;--s-ink:#111;--s-mut:#6b6b73;--s-line:#E6E6EA;--s-acc:#5B5EE4;--s-fill:#E6E6EC;--s-amber:#B45F00;--s-red:#D02F44;--s-green:#13804A;background:var(--s-bg);color:var(--s-ink)}
+.scr.d{--s-bg:#0D0C24;--s-card:#1B1A36;--s-ink:#F2F2F7;--s-mut:#A09FBC;--s-line:#2C2B4A;--s-acc:#7C7EF7;--s-fill:#2B2A48;--s-amber:#F2A93B;--s-red:#FF7A85;--s-green:#4FD08A;background:linear-gradient(180deg,#1A1846 0%,#0D0C24 45%);color:var(--s-ink)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px;position:relative;z-index:3}
+.sb.w{color:#fff}
+.island{width:96px;height:28px;background:#000;border-radius:20px}
+.view{position:absolute;inset:44px 0 0;overflow-y:auto;padding:0 14px 30px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.view.tabs{padding-bottom:96px}.view.foot{padding-bottom:150px}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px;gap:8px}
+.circ{width:38px;height:38px;border-radius:50%;background:var(--s-card);display:grid;place-items:center;border:0;color:var(--s-ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);font-size:16px;flex:none;padding:0}
+.circ svg{width:18px;height:18px}
+.bar .t{font-weight:700;font-size:17px;text-align:center;flex:1}
+.big{font-size:27px;font-weight:800;letter-spacing:-.02em;margin:2px 2px 6px;line-height:1.12}
+.sub{color:var(--s-mut);font-size:14px;margin:0 2px 10px}
+.sec{font-size:12px;font-weight:600;color:var(--s-mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 6px 6px;display:flex;justify-content:space-between;gap:8px}
+.grp{background:var(--s-card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;min-height:54px;border-bottom:1px solid var(--s-line);width:100%;text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;cursor:pointer}
+.row:last-child{border-bottom:0}
+.ico{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;color:#fff}
+.ico svg{width:18px;height:18px}
+.ico.r{border-radius:50%}
+.rt{flex:1}.rt b{display:block;font-weight:600;font-size:14.5px;line-height:1.2}
+.rt span{display:block;font-size:12px;color:var(--s-mut);margin-top:2px}
+.amt{font-weight:700;font-size:14px;white-space:nowrap;text-align:right}.amt.in{color:var(--s-green)}
+.st{font-size:11px;font-weight:700;border-radius:99px;padding:2px 8px;white-space:nowrap;flex:none}
+.st.ok{background:color-mix(in srgb,var(--s-green) 16%,transparent);color:var(--s-green)}
+.st.cur{background:color-mix(in srgb,var(--s-amber) 18%,transparent);color:var(--s-amber)}
+.st.new{background:color-mix(in srgb,var(--s-acc) 18%,transparent);color:var(--s-acc)}
+.st.mut{background:var(--s-fill);color:var(--s-mut)}
+.st.pro{background:#FF9F0A;color:#fff}
+.prog{height:6px;border-radius:6px;background:var(--s-fill);overflow:hidden;margin:6px 2px 2px}.prog i{display:block;height:100%;background:var(--s-acc);border-radius:6px}
+.ck{width:24px;height:24px;border-radius:50%;border:2px solid var(--s-mut);flex:none;display:grid;place-items:center;background:none;padding:0;color:#fff;font-size:13px}
+.ck.on{background:var(--s-acc);border-color:var(--s-acc)}
+.ck.ok{background:var(--s-green);border-color:var(--s-green)}
+.foot-bar{position:absolute;left:0;right:0;bottom:0;padding:10px 14px 22px;background:linear-gradient(transparent,var(--s-bg) 20%);z-index:4}
+.scr.d .foot-bar{background:linear-gradient(transparent,#0D0C24 20%)}
+.sbtn{font:600 15px var(--f-b);border:0;border-radius:99px;padding:12px 14px;width:100%;background:var(--s-acc);color:#fff;cursor:pointer;min-height:48px;line-height:1.15;margin-top:8px}
+.sbtn.sec2{background:var(--s-fill);color:var(--s-ink)}
+.sbtn.link{background:none;color:var(--s-acc);min-height:40px}
+.mock{display:block;margin:8px auto 0;font:600 12px var(--f-b);border:1px dashed var(--s-mut);color:var(--s-mut);background:none;border-radius:99px;padding:7px 12px;cursor:pointer}
+.hot{outline:3px solid #FFD60A;outline-offset:2px;border-radius:14px;animation:pulse 1.4s infinite;cursor:pointer}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,10,.6)}50%{box-shadow:0 0 0 10px rgba(255,214,10,0)}}
+.spot{position:relative;z-index:6;box-shadow:0 0 0 999px rgba(0,0,0,.58)}
+.coach{position:absolute;left:14px;right:14px;z-index:7;background:var(--s-card);border-radius:18px;padding:14px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.coach .ey{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--s-acc);border-radius:99px;padding:2px 8px;margin-bottom:6px}
+.coach b{display:block;font-size:16px;margin-bottom:4px}.coach p{font-size:13.5px;margin:0 0 6px;color:var(--s-mut)}
+.coach ol{margin:4px 0 8px;padding-left:18px;font-size:13.5px}.coach li{margin:3px 0}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:6}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:96px;background:var(--s-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.3);padding:8px 16px 24px;overflow-y:auto;z-index:8;scrollbar-width:none}
+.sheet.low{top:auto;max-height:78%}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--s-fill);margin:0 auto 8px}
+.toast{position:absolute;left:16px;right:16px;bottom:96px;background:rgba(20,20,30,.92);color:#fff;border-radius:14px;padding:10px 12px;font-size:13px;z-index:20;text-align:center}
+.addr{font:600 13px ui-monospace,Menlo,monospace;background:var(--s-fill);border-radius:10px;padding:8px 10px;margin:6px 0;overflow-wrap:anywhere}
+.card{background:var(--s-card);border-radius:18px;padding:14px;margin-top:10px}
+.card h4{margin:0 0 4px;font-size:15px}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--s-acc);border-top-color:transparent;animation:spin 1s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tabbar{position:absolute;left:12px;right:12px;bottom:14px;height:62px;border-radius:31px;background:color-mix(in srgb,var(--s-card) 88%,transparent);backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center;z-index:5;box-shadow:0 4px 18px rgba(0,0,0,.15);font-size:10px;color:var(--s-mut)}
+.tabbar span{display:grid;justify-items:center;gap:2px}.tabbar span.on{color:var(--s-acc)}
+.tabbar svg{width:20px;height:20px}
+.deck{background:var(--s-acc);color:#fff;border-radius:18px;padding:12px 14px;margin-top:10px;cursor:pointer;position:relative}
+.deck small span{white-space:nowrap}
+.deck small{display:flex;justify-content:space-between;font-size:11px;font-weight:700;letter-spacing:.04em;opacity:.9}
+.deck b{display:block;font-size:17px;margin-top:6px}.deck p{font-size:12.5px;margin:4px 0 0;opacity:.9}
+.segs{display:flex;gap:4px;margin-top:4px}.segs i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35)}.segs i.on{background:#fff}
+.behind{margin:0 12px;background:color-mix(in srgb,var(--s-acc) 55%,var(--s-card));color:#fff;border-radius:0 0 14px 14px;font-size:12px;padding:5px 10px;text-align:center}
+.behind+.behind{margin:0 22px;opacity:.85}
+.bars div{display:grid;grid-template-columns:96px 1fr 70px;gap:8px;align-items:center;font-size:12.5px;margin:6px 0}
+.bars i{display:block;height:8px;border-radius:8px;background:var(--s-acc)}
+.bars span:last-child{text-align:right;font-weight:600}
+.story{position:absolute;inset:0;background:linear-gradient(180deg,#24206A,#0D0C24 70%);color:#fff;z-index:2;display:flex;flex-direction:column;padding:50px 18px 26px}
+.story .segs i{height:3px}
+.story h3{font-family:-apple-system,var(--f-b);font-size:26px;font-weight:800;margin:22px 0 8px;line-height:1.12}
+.story p{font-size:15px;color:#CFCDEB;margin:0}
+.story .ill{margin-top:auto;margin-bottom:auto}
+.story .tapz{position:absolute;top:60px;bottom:110px;width:50%;background:none;border:0;cursor:pointer}
+.mini{background:#fff;color:#111;border-radius:16px;padding:12px;font-size:12.5px;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.mini .h{font-weight:700;font-size:13px;margin-bottom:4px;display:flex;gap:6px;align-items:center}
+.mini .m{color:#555}
+.mini svg{width:16px;height:16px;flex:none}
+.compose svg,.compose .circ svg{width:18px;height:18px;flex:none}
+.card b,.amt{white-space:nowrap}
+.mini .b{display:inline-block;margin-top:8px;background:#5B5EE4;color:#fff;border-radius:99px;padding:6px 12px;font-weight:600}
+.mini .b.g{background:#13804A}.mini .b.x{background:#E6E6EC;color:#111}
+.mini .f{display:flex;gap:6px;align-items:center;border:1px solid #E6E6EA;border-radius:8px;padding:6px 8px;margin-top:5px}
+.mini .f span{color:#777;width:64px;flex:none}
+.cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:12px;padding:6px 2px 10px;scrollbar-width:none}
+.cards::-webkit-scrollbar{display:none}
+.tc{flex:0 0 100%;scroll-snap-align:center;background:var(--s-card);border-radius:22px;padding:16px;min-height:430px;display:flex;flex-direction:column}
+.tc h3{font-family:-apple-system,var(--f-b);font-size:21px;font-weight:800;margin:14px 0 6px}
+.tc p{font-size:14px;color:var(--s-mut);margin:0}
+.draw{height:200px;border-radius:16px;display:grid;place-items:center;position:relative;overflow:hidden}
+.draw .o{position:absolute;border-radius:50%;opacity:.25;background:#fff}
+.draw .bigi{width:88px;height:88px;border-radius:26px;background:rgba(255,255,255,.95);display:grid;place-items:center;position:relative}
+.draw .bigi svg{width:46px;height:46px}
+.dots{display:flex;gap:6px;justify-content:center;margin:4px 0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--s-fill)}.dots i.on{background:var(--s-acc)}
+.vid{position:absolute;inset:0;background:#000;color:#fff;z-index:2}
+.vid .scene{position:absolute;left:22px;right:22px;top:150px}
+.vid .subt{position:absolute;left:20px;right:20px;bottom:120px;text-align:center;font-size:17px;font-weight:600;text-shadow:0 1px 4px #000;background:rgba(0,0,0,.45);border-radius:10px;padding:8px}
+.vid .top{position:absolute;left:14px;right:14px;top:50px}
+.vid .chipx{display:inline-block;margin-top:10px;font-size:11px;background:rgba(255,255,255,.18);border-radius:99px;padding:4px 9px}
+.vid .pp{position:absolute;inset:0;display:grid;place-items:center;background:none;border:0;cursor:pointer;color:#fff}
+.vid .pp span{width:66px;height:66px;border-radius:50%;background:rgba(255,255,255,.25);display:grid;place-items:center;font-size:26px}
+.vbox{background:#0B0A1E;border-radius:16px;aspect-ratio:16/10;position:relative;overflow:hidden;margin-top:8px}
+.vbox .scene{position:absolute;left:12%;right:12%;top:12%;transform:scale(.8);transform-origin:top center}
+.vbox .pbar{position:absolute;left:10px;right:10px;bottom:8px;height:4px;background:rgba(255,255,255,.25);border-radius:4px}.vbox .pbar i{display:block;height:100%;background:#fff;border-radius:4px}
+.vbox .pp{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:0;background:rgba(255,255,255,.25);color:#fff;cursor:pointer}
+.bub{max-width:82%;border-radius:18px;padding:9px 12px;font-size:14px;margin:6px 0}
+.bub.me{margin-left:auto;background:var(--s-acc);color:#fff;border-bottom-right-radius:6px}
+.bub.y{background:var(--s-card);border-bottom-left-radius:6px}
+.opt{display:flex;align-items:center;gap:10px;border-radius:16px;padding:14px;color:#fff;font-weight:600;margin-top:8px;font-size:15px}
+.opt i{width:28px;height:28px;border-radius:8px;background:rgba(255,255,255,.22);display:grid;place-items:center;font-style:normal}
+.compose{position:absolute;left:10px;right:10px;bottom:16px;display:flex;gap:8px;align-items:center;z-index:5}
+.compose .fld{flex:1;background:var(--s-card);border-radius:99px;padding:11px 14px;font-size:14px;color:var(--s-mut);display:flex;justify-content:space-between;gap:6px;min-height:44px;align-items:center}
+.compose .fld.full{color:var(--s-ink)}
+.compose .send{width:38px;height:38px;border-radius:50%;border:0;background:var(--s-acc);color:#fff;cursor:pointer;font-size:17px;flex:none}
+.ex{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--s-line);cursor:pointer;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
+.ex:last-child{border-bottom:0}
+.ex b{flex:1;font-weight:600;font-size:14px}
+.ex .why2{display:block;font-weight:400;font-size:12px;color:var(--s-mut);margin-top:2px}
+.ex .go{color:var(--s-acc);font-weight:700}.ex .no{color:var(--s-red);font-weight:800}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chip{font:600 12.5px var(--f-b);border-radius:99px;padding:8px 11px;border:0;cursor:pointer;background:var(--s-fill);color:var(--s-ink)}
+.minitabs{display:flex;background:var(--s-fill);border-radius:10px;padding:3px;margin:8px 0}
+.minitabs button{flex:1;border:0;background:none;font:600 13px var(--f-b);padding:7px;border-radius:8px;color:var(--s-ink);cursor:pointer}
+.minitabs button.on{background:var(--s-card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.draft{background:var(--s-card);border-radius:16px;padding:12px;margin:6px 0;font-size:13.5px}
+.draft .l{display:flex;justify-content:space-between;padding:3px 0}
+.skel{background:var(--s-fill);border-radius:12px;height:16px;margin:10px 0;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{50%{opacity:.5}}
+.ribbon{font-size:11.5px;font-weight:700;text-align:center;background:color-mix(in srgb,var(--s-acc) 18%,transparent);color:var(--s-acc);border-radius:99px;padding:5px 10px;margin:2px 20px 0}
+/* --- secciones --- */
+.why{background:var(--acc-soft);border-radius:14px;padding:12px 14px;font-size:14px}
+.why b{display:block;margin-bottom:2px}
+.cards3{display:grid;gap:14px}
+@media(min-width:900px){.cards3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.band.alt .pc{background:var(--bg)}
+.pc h3{margin-bottom:6px}.pc .k{font-weight:700;font-size:13px;margin-top:10px}
+.pc .size{float:right;font:700 13px var(--f-d);background:var(--acc-soft);color:var(--acc);border-radius:8px;padding:3px 8px}
+.shots{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));margin-top:14px}
+.shot{margin:0;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px}
+.shot img{width:100%;height:auto;border-radius:12px;display:block;background:#111}
+.shot h3{font-size:14px;margin:10px 2px 4px}.shot p{font-size:13px;color:var(--muted);margin:0 2px}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:12px;color:var(--muted);font-weight:600}
+td .e{font-weight:700;color:var(--good)}td .o{color:var(--muted)}
+.dec{display:grid;gap:14px}
+@media(min-width:900px){.dec{grid-template-columns:1fr 1fr}}
+fieldset{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:0;background:var(--bg)}
+legend{font-weight:700;padding:0 6px}
+fieldset label{display:flex;gap:8px;align-items:center;min-height:40px;font-size:15px;cursor:pointer}
+fieldset input[type=radio]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+fieldset input[type=text]{width:100%;font:16px var(--f-b);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){.hot,.spin,.skel{animation:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="wrap">
+  <span class="pill">Yala 2.4 · lote P10 · maquetas para elegir</span>
+  <h1 style="margin-top:12px">Tutoriales y guías: que enseñen la app de hoy y no se repitan</h1>
+  <p class="lead">La biblioteca de Ajustes › Tutoriales enseña pantallas de 2.2 en video, no tiene el del correo del banco y te felicita con solo pasar las páginas. Aquí van tres formas de rehacerla (A, B y C, cada una con dos variantes), más la bienvenida que ofrece importar tu último estado de cuenta, una guía para pedirle cosas a Yala IA y qué pasa con las guías en tu segundo teléfono. Todo se toca en el iPhone de abajo.</p>
+  <div class="reco">
+    <div>
+      <h2 style="font-size:22px">La recomendada: A1 + lista completa + paso propio + hoja en el chat + deducir de tus datos</h2>
+      <ul class="tight">
+        <li><b>A1 · Guía encima de tu app.</b> Una historia corta de tres partes y luego Yala te señala, en tus pantallas reales, dónde tocar. Es el molde de Primeros pasos 2.3, así que la biblioteca y la bienvenida hablan igual.</li>
+        <li><b>Lista completa, con lo esencial arriba</b> (6 esenciales y 9 para cuando los necesites).</li>
+        <li><b>Importar, como paso propio de la bienvenida</b>, que se salta con un toque. Si no tienes el estado de cuenta a mano, el Panel vacío te lo recuerda.</li>
+        <li><b>Yala IA: un botón «?» en el chat</b> que abre ejemplos buenos y malos. Al tocar un ejemplo, se escribe en el campo.</li>
+        <li><b>Segundo teléfono: si entras con tus datos, las guías ya vistas no vuelven.</b> Primeros pasos y las guías se dan por hechos; no hace falta una clave nueva en tu cuenta.</li>
+      </ul>
+    </div>
+    <div class="why">
+      <b>Por qué</b>
+      Los videos de hoy son la razón de que la biblioteca vaya por detrás: cada cambio de pantalla obliga a regrabar 38 videos y a traducirlos a 16 idiomas. A1 dibuja la app de verdad, así que no envejece, y como mira tus datos solo felicita cuando de verdad lo hiciste. Reusa la historia corta y la guía de foco que ya existen en Primeros pasos.
+      <div style="margin-top:12px"><button class="btn" id="verReco" type="button">Ver la recomendada en el iPhone</button></div>
+    </div>
+  </div>
+</div>
+</header>
+
+<nav class="nav" aria-label="Secciones">
+  <a href="#probador">Probador</a><a href="#mapa">Mapa de la biblioteca</a><a href="#hoy">Cómo está hoy</a><a href="#comparar">Pros y contras</a><a href="#elegir">Elegir</a>
+</nav>
+
+<section class="band" id="probador">
+<div class="wrap">
+  <h2>Probador</h2>
+  <p class="muted">Elige pantalla arriba del iPhone y mueve los mandos. Lo que brilla en amarillo se toca. Todos los datos son inventados: nombres, comercios, montos y el estado de cuenta.</p>
+  <div class="lab">
+    <div class="pcol">
+      <div class="ptabs" id="ptabs" role="group" aria-label="Pantalla"></div>
+      <div class="phone"><div id="scr"></div></div>
+      <p class="cap" id="pcap"></p>
+    </div>
+    <div class="ctrls" id="ctrls"></div>
+  </div>
+</div>
+</section>
+
+<section class="band alt" id="mapa">
+<div class="wrap">
+  <h2>Mapa de la biblioteca: qué entra</h2>
+  <p class="muted">Hoy hay 12 tutoriales. Propongo 15: los 6 esenciales salen en las dos listas; los otros 9, solo en la completa. En la corta, lo demás lo explica su propia pantalla la primera vez que entras.</p>
+  <table class="stack">
+    <thead><tr><th>Tutorial</th><th>Qué enseña</th><th>Lista</th><th>Hoy</th></tr></thead>
+    <tbody id="mapaBody"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="band" id="hoy">
+<div class="wrap">
+  <h2>Cómo está hoy</h2>
+  <p class="muted">Capturas de Yala Dev 2.3.1 en el simulador (iPhone 17 Pro, 8-dic-2026), con datos de prueba.</p>
+  <div class="shots" id="shots"></div>
+</div>
+</section>
+
+<section class="band alt" id="comparar">
+<div class="wrap">
+  <h2>Pros, contras y lo que cuesta construir</h2>
+  <p class="muted">El tamaño es el de la biblioteca entera (15 tutoriales) en ese formato. Las otras cuatro preguntas se suman aparte, abajo.</p>
+  <div class="cards3" id="pcs"></div>
+  <h3 style="margin:26px 0 10px">Las otras preguntas, cada una con su costo</h3>
+  <table class="stack">
+    <thead><tr><th>Pieza</th><th>Variante</th><th>Tamaño</th><th>Qué toca</th></tr></thead>
+    <tbody id="extraBody"></tbody>
+  </table>
+</div>
+</section>
+
+<section class="band" id="elegir">
+<div class="wrap">
+  <h2>Elegir</h2>
+  <p class="muted">Una respuesta por tema; la nota es opcional. Se guarda en este artifact y desde aquí la leo para cerrar el ticket.</p>
+  <form class="dec" id="dec" onsubmit="return false"></form>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+    <button class="btn" id="save" type="button">Guardar elección</button>
+    <span id="status" class="muted small" role="status">Cargando…</span>
+  </div>
+</div>
+</section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt=n=>{const a=Math.abs(n),p=a.toFixed(2).split(".");return (n<0?"−":"")+"S/ "+p[0].replace(/\B(?=(\d{3})+(?!\d))/g,",")+"."+p[1]};
+
+/* ---------- iconos ---------- */
+const P={plus:'M12 5v14M5 12h14',bank:'M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18',mail:'M3 6h18v12H3zM3 7l9 6 9-6',
+ tray:'M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6H3v-6z',people:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5M16 4.5a3.2 3.2 0 0 1 0 6.3M18 14.8c2 .7 3.2 2.4 3.5 5.2',
+ spark:'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z',pie:'M12 3v9h9M20.5 15.5A9 9 0 1 1 8.5 3.7',cal:'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4',
+ down:'M12 4v11M7 10l5 5 5-5M5 20h14',wallet:'M3 7h15a2 2 0 0 1 2 2v9H3zM3 7l12-3v3M16 13h2',phone:'M7 3h10v18H7zM11 18h2',chart:'M5 20V11M12 20V4M19 20v-7',
+ grid:'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',tag:'M3 12V3h9l9 9-9 9zM7.5 7.5h.01',star:'M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z',
+ back:'M15 5l-7 7 7 7',x:'M6 6l12 12M18 6L6 18',q:'M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.1-1.5 2.1V15M12 18.5h.01',sliders:'M4 7h10M18 7h2M4 17h4M12 17h8M14 4v6M8 14v6',
+ check:'M5 12.5l4.5 4.5L19 7.5',copy:'M8 8h12v12H8zM4 16V4h12',mic:'M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
+ home:'M3 11l9-7 9 7M5 10v10h14V10',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',more:'M5 12h.01M12 12h.01M19 12h.01',search:'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+ doc:'M6 3h9l4 4v14H6zM14 3v5h5',sheet:'M4 4h16v16H4zM4 10h16M4 15h16M10 4v16',book:'M4 5c3-1 5-1 8 1 3-2 5-2 8-1v14c-3-1-5-1-8 1-3-2-5-2-8-1z',hand:'M12 4v8M15 6v6M9 6v7M18 9v5a6 6 0 0 1-12 0v-2'};
+const I=(n,sw)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw||2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* ---------- datos ---------- */
+const TUT=[
+ {id:"registrar",t:"Registra un gasto",d:"A mano, con la voz, con una foto o con Yala IA.",e:1,ic:"plus",c:"#FF2D87",min:2,cards:4,sec:40,hoy:"Sí («Registrar un gasto», video de 2.2)"},
+ {id:"cuentas",t:"Tus cuentas y su saldo",d:"Efectivo, banco, ahorros y tarjeta; cómo dejar el saldo al día.",e:1,ic:"bank",c:"#22A45D",min:2,cards:4,sec:35,hoy:"Sí («Crear una cuenta», video de 2.2)"},
+ {id:"correo",t:"Conecta el correo de tu banco",d:"Los avisos de cada compra llegan solos a tu Bandeja.",e:1,nuevo:1,ic:"mail",c:"#0A84FF",min:3,cards:4,sec:40,hoy:"No está"},
+ {id:"bandeja",t:"Aprueba lo que llega a la Bandeja",d:"Correo, voz, fotos, Apple Pay y pagos que vencen: nada cuenta hasta que lo apruebas.",e:1,ic:"tray",c:"#00A3AD",min:1,cards:3,sec:30,hoy:"Sí («Bandeja», video de 2.2)"},
+ {id:"grupos",t:"Divide gastos con Grupos y Personas",d:"Quién pagó, cómo se reparte y quién le debe a quién.",e:1,nuevo:1,ic:"people",c:"#AF52DE",min:3,cards:5,sec:45,hoy:"No está (solo en Primeros pasos)"},
+ {id:"ia",t:"Cómo pedirle cosas a Yala IA",d:"Ejemplos buenos y malos para anotar, preguntar y crear.",e:1,nuevo:1,pro:1,ic:"spark",c:"#FF9F0A",min:1,cards:3,sec:30,hoy:"No está"},
+ {id:"presu",t:"Presupuestos",d:"Un límite por categoría y cómo vas en el mes.",e:0,ic:"pie",c:"#8E44EC",min:2,cards:4,sec:35,hoy:"Sí («Crear presupuestos», video de 2.2)"},
+ {id:"pagos",t:"Pagos planificados",d:"Alquiler, luz o cuotas: Yala te avisa y los deja en la Bandeja.",e:0,ic:"cal",c:"#0A84FF",min:2,cards:4,sec:35,hoy:"Sí («Pagos planificados», video de 2.2)"},
+ {id:"importar",t:"Importa un estado de cuenta",d:"PDF del banco (también con contraseña), Excel o CSV.",e:0,ic:"down",c:"#00A3AD",min:2,cards:3,sec:30,hoy:"Sí («Importar datos», solo CSV y Excel)"},
+ {id:"applepay",t:"Apple Pay sin abrir Yala",d:"Una automatización de Atajos anota cada pago con el iPhone.",e:0,ic:"wallet",c:"#1C1C1E",min:4,cards:4,sec:45,hoy:"Sí (guía por pasos con capturas)"},
+ {id:"inicio",t:"Yala en tu pantalla de inicio",d:"Widgets y anotar sin abrir la app.",e:0,nuevo:1,ic:"phone",c:"#5B5EE4",min:2,cards:3,sec:30,hoy:"No está (solo en Primeros pasos, paso 7)"},
+ {id:"stats",t:"Tus gráficas y Estadísticas",d:"A dónde va tu dinero y cómo cambia mes a mes.",e:0,nuevo:1,ic:"chart",c:"#FF2D87",min:1,cards:3,sec:30,hoy:"No está (solo en Primeros pasos, paso 6)"},
+ {id:"panel",t:"Arma tu Panel",d:"Qué ves en el Panel y cómo filtrarlo.",e:0,ic:"grid",c:"#5B5EE4",min:1,cards:3,sec:30,hoy:"Sí, en dos («Personalizar el Panel» y «Filtros del Panel»)"},
+ {id:"cats",t:"Categorías y etiquetas",d:"Ordenar tus gastos a tu manera.",e:0,ic:"tag",c:"#FF9500",min:1,cards:3,sec:30,hoy:"Sí, en dos («Crear categorías» y «Crear etiquetas»)"},
+ {id:"favs",t:"Favoritos",d:"Lo que repites, en un toque.",e:0,ic:"star",c:"#E6B800",min:1,cards:2,sec:20,hoy:"Sí («Favoritos», video de 2.2)"}];
+
+const MANDOS={
+ f:{t:"¿En qué formato? (la propuesta)",o:{A1:"A1 · Guía encima de tu app",A2:"A2 · Modo práctica",B1:"B1 · Tarjetas dibujadas",B2:"B2 · Tarjetas con pantallas",C1:"C1 · Video vertical",C2:"C2 · Video con capítulos"},
+   d:{A1:"A · Pasos interactivos. Historia corta de 3 partes y luego Yala te señala dónde tocar en tus pantallas reales. Se marca hecho cuando llega tu primer aviso.",
+      A2:"A · Pasos interactivos. Primero lo pruebas con un aviso de ejemplo que no se guarda; después, si quieres, lo conectas de verdad con la misma guía.",
+      B1:"B · Tarjetas. Cuatro tarjetas que pasas tú, con un dibujo y una frase. Al final, «Conectar ahora» te deja en la pantalla, sin guía.",
+      B2:"B · Tarjetas. Las tarjetas llevan la pantalla de la app y un botón «Probar este paso» que te lleva allí.",
+      C1:"C · Video. 40 segundos a pantalla completa, sin sonido y con subtítulos, como una historia. Al final, «Hazlo ahora».",
+      C2:"C · Video. Video en la ficha con capítulos, y debajo «Hazlo tú» con lo que ya hiciste marcado."},
+   hoy:"Hoy: carrusel de videos grabados en 2.2 (38 en la app); Apple Pay va con capturas. Termina con «Ya sabes…» aunque no hayas hecho nada."},
+ bib:{t:"¿Qué entra en la biblioteca?",o:{L1:"L1 · Lista corta (6)",L2:"L2 · Lista completa (15)"},
+   d:{L1:"Solo lo esencial. Lo demás lo explica su pantalla la primera vez que entras.",L2:"Lo esencial arriba y 9 más para cuando los necesites. Todo lo de 2.3 tiene su tutorial."},
+   hoy:"Hoy: 12 tutoriales en Primeros pasos, Uso diario y Avanzado. Faltan correo del banco, Grupos y Yala IA."},
+ imp:{t:"¿Cómo ofrece la bienvenida importar tu último estado de cuenta?",o:{I1:"I1 · Paso propio en la bienvenida",I2:"I2 · Tarjeta en Primeros pasos",I3:"I3 · Aviso en el Panel vacío"},
+   d:{I1:"Una pantalla al final de la bienvenida: subir el PDF o el Excel del banco, o saltarlo. Si no lo tienes a mano, el Panel vacío te lo recuerda.",
+      I2:"Una tarjeta opcional al frente del mazo de Primeros pasos, «Trae tu último mes». Crea tu primera cuenta con el saldo del estado de cuenta.",
+      I3:"Nada en la bienvenida: mientras el Panel esté vacío, un aviso arriba propone subirlo."},
+   hoy:"Hoy: la bienvenida no lo propone y el Panel arranca vacío. Importar vive en Ajustes."},
+ ia:{t:"¿Dónde va la guía de Yala IA?",o:{G1:"G1 · Hoja «?» en el chat",G2:"G2 · Ejemplos dentro del chat",G3:"G3 · Tutorial en la biblioteca"},
+   d:{G1:"Un botón «?» arriba del chat abre ejemplos buenos y malos por tema. Tocar uno lo escribe en el campo; lo cambias y lo envías.",
+      G2:"Sin botón: una tarjeta «Prueba así» bajo el saludo y, si le escribes algo vago, Yala responde con el ejemplo bien dicho.",
+      G3:"Un tutorial más en la biblioteca, con «Probar en el chat» en cada ejemplo."},
+   hoy:"Hoy: al tocar «Apunta un gasto» salen tres ejemplos; no hay ejemplos de qué evitar ni de preguntar o crear."},
+ sy:{t:"¿Qué pasa en tu segundo teléfono?",o:{S1:"S1 · Se guarda en tu cuenta",S2:"S2 · Se deduce de tus datos",S3:"S3 · Como hoy"},
+   d:{S1:"Lo visto y lo hecho viaja con tu cuenta de Yala, también Primeros pasos a medias. Solo en modo nube: con iCloud privado no viaja (no usamos el llavero de iCloud para esto) y se comporta como S2.",
+      S2:"Si entras con datos, las guías y Primeros pasos se dan por vistos en todas las pantallas. Sin datos, las ves como alguien nuevo.",
+      S3:"No se cambia nada: la regla de hoy y las guías que el 13-nov volvieron al recuperar los datos."},
+   hoy:"Hoy: lo visto vive solo en el teléfono. Desde el 22-oct, entrar con datos marca vistas 20 guías; el 13-nov aun así volvieron «Arma tu Panel», «Tus gráficas viven en Más» y la de Ajustes."},
+ st:{t:"Estado",o:{datos:"Con datos",vacio:"Vacío",error:"Error",sinpro:"Sin Pro"},
+   d:{datos:"Alguien que ya usa Yala.",vacio:"Recién llegado, sin movimientos.",error:"Lo que falla en cada pantalla: el aviso que no llega, el PDF con contraseña, sin conexión, los datos que aún bajan.",sinpro:"Sin Yala Pro: Yala IA y leer PDF son de Pro."}},
+ th:{t:"Apariencia",o:{l:"Claro",d:"Oscuro"}}};
+const RECO={f:"A1",bib:"L2",imp:"I1",ia:"G1",sy:"S2"};
+const SCRS={biblio:"Biblioteca",tut:"Tutorial del correo",bienv:"Bienvenida",ia:"Yala IA",otro:"Otro teléfono"};
+const S={f:"A1",bib:"L2",imp:"I1",ia:"G1",sy:"S2",st:"datos",th:"l",scr:"biblio",k:0,part:0,sheet:null,tab:"anotar",conv:null,draft:"",vt:0,play:true,copied:false,correo:null,toast:"",pw:false};
+let toastT=null,vidT=null;
+const reset=()=>{S.k=0;S.part=0;S.sheet=null;S.conv=null;S.draft="";S.vt=0;S.play=true;S.pw=false;};
+
+/* ---------- piezas comunes ---------- */
+const sb=w=>`<div class="sb${w?" w":""}"><span>9:41</span><span class="island"></span><span style="letter-spacing:1px">▂▄▆ ▭</span></div>`;
+const bar=(l,t,r)=>`<div class="bar">${l||'<span style="width:38px"></span>'}<div class="t">${t||""}</div>${r||'<span style="width:38px"></span>'}</div>`;
+const circ=(ic,a,hot,lbl)=>`<button class="circ${hot?" hot":""}" data-a="${a}" aria-label="${esc(lbl||ic)}">${I(ic)}</button>`;
+const tabbar=on=>`<div class="tabbar">${[["Panel","grid"],["Compartido","people"],["Registros","list"],["Más","more"],["Buscar","search"]].map(([n,i])=>`<span class="${n===on?"on":""}">${I(i)}${n}</span>`).join("")}</div>`;
+const ico=(t,r)=>`<span class="ico${r?" r":""}" style="background:${t.c}">${I(t.ic)}</span>`;
+const done=()=>S.st!=="vacio";
+const seen=id=>done()&&["registrar","cuentas","bandeja"].includes(id);
+const meta=t=>S.f[0]==="A"?`Hazlo en tu app · ${t.min} min`:S.f[0]==="B"?`${t.cards} tarjetas · a tu ritmo`:`Video · ${t.sec} s`;
+
+/* ---------- escenas (tarjetas B2 y videos C) ---------- */
+const ADDR="auto+r4t8n2c6@yalainbox.com";
+const SC=[
+ ()=>`<div class="mini"><div class="h">${I("mail")} Notificación de consumo · BCP</div><div class="m">Realizaste un consumo de <b>S/ 84.90</b> en PLAZA VEA AV. BENAVIDES con tu tarjeta ••4821.</div></div>`,
+ ()=>`<div class="mini"><div class="h">Tu dirección de Yala</div><div class="addr" style="background:#EEE;color:#111">${ADDR}</div><span class="b">Copiar dirección</span></div>`,
+ ()=>`<div class="mini"><div class="h">Crear filtro · tu correo en la web</div><div class="f"><span>De</span>el correo de tu banco</div><div class="f"><span>Reenviar a</span>${ADDR}</div><span class="b">Crear filtro</span></div>`,
+ ()=>`<div class="mini"><div class="h">${I("tray")} Bandeja · llegó por correo</div><div style="display:flex;justify-content:space-between;font-weight:600"><span>Plaza Vea</span><span>S/ 84.90</span></div><div class="m">Supermercado · BCP ••4821 · hoy</div><span class="b g">Aprobar</span> <span class="b x">Descartar</span></div>`];
+const CARDS=[
+ ["Tus avisos del banco, solos en Yala","Cada compra con tu tarjeta te llega por correo. Yala lee ese aviso y lo deja en tu Bandeja.","mail","#0A84FF"],
+ ["Copia tu dirección de Yala","Está en Ajustes › Correo del banco y es solo tuya.","copy","#5B5EE4"],
+ ["Crea un filtro en tu correo","En la web de Gmail, Outlook o iCloud Mail: los correos de tu banco se reenvían a tu dirección. Si Gmail te pide un código, lo ves en Yala.","mail","#00A3AD"],
+ ["Apruébalos en la Bandeja","Nada se registra sin que lo apruebes. Lo que no apruebes no cuenta en tus totales.","tray","#13804A"]];
+const SUBS=["Cada compra con tu tarjeta te llega por correo.","Copia tu dirección de Yala: es solo tuya.","En la web de tu correo, crea un filtro que reenvíe los avisos de tu banco.","Llegan a tu Bandeja. Nada se registra sin que lo apruebes."];
+
+/* ---------- 1 · biblioteca ---------- */
+function biblio(){
+ const list=TUT.filter(t=>S.bib==="L2"||t.e);
+ const ess=TUT.filter(t=>t.e);const nDone=ess.filter(t=>seen(t.id)||(t.id==="correo"&&S.correo==="hecho")).length;
+ const status=t=>{
+  if(t.id==="correo"){const c=S.correo;
+   if(c==="hecho")return'<span class="st ok">Hecho</span>';
+   if(c==="curso")return S.st==="error"?'<span class="st cur">No llega nada</span>':'<span class="st cur">Esperando tu aviso</span>';
+   if(c==="practicado")return'<span class="st mut">Practicado · sin conectar</span>';
+   if(c==="visto")return'<span class="st mut">Visto · sin conectar</span>';}
+  if(t.pro&&S.st==="sinpro")return'<span class="st pro">Pro</span>';
+  if(seen(t.id))return'<span class="st ok">Hecho</span>';
+  if(t.nuevo)return'<span class="st new">Nuevo</span>';return"";};
+ const row=t=>`<button class="row${t.id==="correo"?" hot":""}" data-a="open:${t.id}">${ico(t)}<span class="rt"><b>${esc(t.t)}</b><span>${t.id==="importar"&&S.st==="sinpro"?"PDF: la primera lectura es gratis":esc(meta(t))}</span></span>${status(t)}</button>`;
+ const sync={S1:"Tu avance se guarda en tu cuenta de Yala y sigue en tu otro teléfono.",S2:"Si entras en otro teléfono con tus datos, lo que ya viste no vuelve a salir.",S3:""}[S.sy];
+ return`<div class="view">${bar(circ("back","toast:Vuelve a Ajustes","","Atrás"),"Tutoriales")}
+ <div class="big">Aprende Yala</div><p class="sub">Lo de hoy de la app, en un par de minutos y en tus propias pantallas.</p>
+ <div class="card" style="margin-top:4px"><div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Lo esencial</span><span>${nDone} de ${ess.length}</span></div><div class="prog"><i style="width:${Math.round(nDone/ess.length*100)}%"></i></div></div>
+ <div class="sec"><span>Lo esencial</span></div><div class="grp">${list.filter(t=>t.e).map(row).join("")}</div>
+ ${S.bib==="L2"?`<div class="sec"><span>Cuando lo necesites</span></div><div class="grp">${list.filter(t=>!t.e).map(row).join("")}</div>`:`<p class="sub" style="margin-top:12px">Presupuestos, pagos, Apple Pay y lo demás te lo explica su pantalla la primera vez que entras.</p>`}
+ <div class="sec"><span>Guías de cada pantalla</span></div><div class="grp"><button class="row" data-a="toast:Las guías de cada pantalla volverán a salir una vez">${ico({c:"#8E8E93",ic:"book"})}<span class="rt"><b>Volver a ver las guías</b><span>«Arma tu Panel», «Tus gráficas viven en Más»…</span></span></button></div>
+ ${sync?`<p class="sub" style="margin-top:10px">${sync}</p>`:""}</div>`;}
+
+/* ---------- 2 · tutorial del correo ---------- */
+function correoScreen(guided){
+ const spot=guided&&S.k==="real";
+ return`<div class="view foot">${bar(circ("back","toast:Vuelve a Ajustes","","Atrás"),"Correo del banco")}
+ <p class="sub">Los avisos de tu banco llegan a tu Bandeja como borrador.</p>
+ <div class="card${spot?" spot":""}"><h4>Tu dirección de Yala</h4><div class="addr">${ADDR}</div><button class="sbtn${spot?" hot":""}" data-a="copy">${S.copied?"Copiada ✓":"Copiar dirección"}</button></div>
+ <div class="sec"><span>Cómo funciona</span></div><div class="grp">
+ ${[["copy","Copia tu dirección"],["mail","Crea un filtro en tu correo"],["tray","Aprueba en tu Bandeja"]].map(([i,t],n)=>`<div class="row">${ico({c:"#5B5EE4",ic:i},1)}<span class="rt"><b>${n+1}. ${t}</b></span></div>`).join("")}</div>
+ <p class="sub" style="margin-top:10px">Reenvía solo los avisos de tu banco. Yala lee cada correo para sacar el movimiento y no lo guarda.</p></div>
+ ${spot?`<div class="coach" style="top:330px"><span class="ey">1 de 3</span><b>Copia tu dirección</b><p>La pegarás en el filtro de tu correo. Es solo tuya.</p></div>`:""}
+ ${!guided?`<div class="foot-bar"><button class="sbtn${S.copied?" hot":""}" data-a="k:wait">Ya creé el filtro</button></div>`:""}`;}
+function filtroCoach(){
+ return correoScreen(false).replace(/<div class="foot-bar">[\s\S]*$/,"")+`<div class="dim"></div><div class="coach" style="top:150px"><span class="ey">2 de 3</span><b>Ahora, en tu correo</b><p>Esto se hace fuera de Yala, en la web de tu correo. Te esperamos aquí.</p>
+ <ol><li>Abre Gmail, Outlook o iCloud Mail en la web.</li><li>Crea un filtro con el correo de tu banco como remitente.</li><li>Que lo reenvíe a tu dirección de Yala (ya la copiaste).</li><li>Si Gmail te pide un código, lo verás en Correo del banco.</li></ol>
+ <button class="sbtn sec2" data-a="toast:Se abre tu correo en Safari">Abrir mi correo</button><button class="sbtn hot" data-a="k:wait">Ya creé el filtro</button></div>`;}
+function waitScreen(){
+ const g=S.f[0]==="A";
+ if(S.st==="error")return`<div class="view foot">${bar(circ("back","scr:biblio","","Atrás"),"Correo del banco")}
+ <div class="card" style="border:2px solid var(--s-amber)"><h4>Pasaron 2 días y no llegó nada</h4><p class="sub" style="margin:0">Suele ser una de estas tres cosas:</p></div>
+ <div class="grp" style="margin-top:10px">${["El filtro tiene como remitente el correo de tu banco","Pegaste tu dirección de Yala completa","Gmail pidió confirmar el reenvío con un código"].map((t,i)=>`<div class="row"><span class="ck${i<2?" ok":""}">${i<2?"✓":""}</span><span class="rt"><b>${t}</b>${i===2?'<span>Tu código: <b style="display:inline">482 913</b></span>':""}</span></div>`).join("")}</div>
+ <p class="sub" style="margin-top:10px">El tutorial sigue abierto y no se marca hecho hasta que llegue el primer aviso.</p></div>
+ <div class="foot-bar"><button class="sbtn hot" data-a="toast:Código copiado: pégalo en Gmail">Copiar código</button><button class="sbtn sec2" data-a="k:done">Maqueta: ya llegó</button></div>`;
+ return`<div class="view foot">${bar(circ("back","scr:biblio","","Atrás"),"Bandeja")}
+ <div class="card">${g?'<span class="st new">3 de 3</span>':""}<div style="display:flex;gap:10px;align-items:center;margin-top:8px"><span class="spin"></span><h4 style="margin:0">Esperando tu primer aviso</h4></div>
+ <p class="sub" style="margin:8px 0 0">Cuando tu banco te mande un aviso, llegará aquí y te lo diremos. Puedes seguir: esto queda abierto.</p></div>
+ <div class="sec"><span>Por aprobar</span></div><div class="card" style="text-align:center;color:var(--s-mut);font-size:13px">Tu Bandeja está vacía</div></div>
+ <div class="foot-bar"><button class="sbtn" data-a="leave:curso">Seguir usando Yala</button><button class="mock" data-a="k:done">Maqueta: simular que llega un aviso</button></div>`;}
+function doneScreen(){
+ return`<div class="view foot" style="text-align:center">${bar(circ("x","leave:hecho","","Cerrar"),"")}
+ <div style="width:86px;height:86px;border-radius:50%;background:var(--s-green);color:#fff;display:grid;place-items:center;margin:30px auto 14px">${I("check",3)}</div>
+ <div class="big" style="font-size:24px">¡Llegó tu primer aviso!</div>
+ <div class="grp" style="text-align:left;margin-top:14px"><div class="row">${ico({c:"#0A84FF",ic:"mail"},1)}<span class="rt"><b>Plaza Vea</b><span>Supermercado · BCP ••4821 · hoy</span></span><span class="amt">S/ 84.90</span></div></div>
+ <p class="sub" style="margin-top:12px">Desde ahora cada aviso llega solo a tu Bandeja. Nada se registra sin que lo apruebes.</p></div>
+ <div class="foot-bar"><button class="sbtn hot" data-a="toast:Se abre la Bandeja con Plaza Vea">Verlo en la Bandeja</button><button class="sbtn sec2" data-a="leave:hecho">Volver a Tutoriales</button></div>`;}
+function story(btn){
+ const parts=[["Tus avisos del banco, solos en Yala","Cada compra con tu tarjeta te llega por correo. Yala puede leer ese aviso por ti.",0],
+  ["Tú creas un filtro, una sola vez","En la web de tu correo, los avisos de tu banco se reenvían a tu dirección de Yala.",2],
+  ["Nada se registra sin que lo apruebes","Llegan a tu Bandeja como borrador. Tú decides.",3]];
+ const [h,p,sc]=parts[S.part];
+ return`<div class="story">${bar(`<button class="circ" data-a="scr:biblio" aria-label="Cerrar" style="background:rgba(255,255,255,.15);color:#fff">${I("x")}</button>`,'<span style="color:#fff;font-size:14px;font-weight:600">Antes de empezar</span>')}
+ <div class="segs">${parts.map((_,i)=>`<i class="${i<=S.part?"on":""}"></i>`).join("")}</div>
+ <h3>${h}</h3><p>${p}</p><div class="ill">${SC[sc]()}</div>
+ <button class="tapz" style="left:0" data-a="part:-1" aria-label="Parte anterior"></button><button class="tapz" style="right:0" data-a="part:1" aria-label="Parte siguiente"></button>
+ <button class="sbtn hot" data-a="${btn[1]}">${btn[0]}</button></div>`;}
+function practice(){
+ if(S.k===1)return`<div class="view foot">${bar(circ("back","k:0","","Atrás"),"Bandeja")}<div class="ribbon" style="margin:0 0 8px">Práctica · datos de ejemplo, nada se guarda</div>
+ <div class="sec"><span>Por aprobar</span><span>1</span></div>
+ <div class="grp spot" style="border-radius:18px"><div class="row" style="flex-wrap:wrap">${ico({c:"#0A84FF",ic:"mail"},1)}<span class="rt"><b>Tambo</b><span>Tienda · Interbank ••7710 · llegó por correo hace un momento</span></span><span class="amt">S/ 12.50</span>
+ <div style="display:flex;gap:8px;width:100%"><button class="sbtn hot" style="margin:0" data-a="k:2">Aprobar</button><button class="sbtn sec2" style="margin:0" data-a="k:2">Descartar</button></div></div></div>
+ <div class="coach" style="top:330px"><span class="ey">Práctica</span><b>Así llega cada aviso</b><p>Apruébalo y se registra. Si no es tuyo o ya lo anotaste, lo descartas.</p></div></div>`;
+ return`<div class="view foot" style="text-align:center">${bar(circ("back","k:1","","Atrás"),"")}
+ <div style="width:80px;height:80px;border-radius:50%;background:var(--s-acc);color:#fff;display:grid;place-items:center;margin:30px auto 14px">${I("hand",2)}</div>
+ <div class="big" style="font-size:24px">Así de fácil</div><p class="sub">Eso fue un ejemplo y ya se borró. ¿Lo conectas de verdad? Toma unos 3 minutos en la web de tu correo.</p></div>
+ <div class="foot-bar"><button class="sbtn hot" data-a="k:real">Conectar mi correo</button><button class="sbtn sec2" data-a="leave:practicado">Más tarde</button></div>`;}
+function cardsScreen(){
+ const b2=S.f==="B2";
+ return`<div class="view foot">${bar(circ("x","leave:visto","","Cerrar"),"Conecta el correo de tu banco")}
+ <div class="cards" id="cards">${CARDS.map(([h,p,ic,c],i)=>`<div class="tc">
+ ${b2?`<div class="draw" style="background:linear-gradient(160deg,#24206A,#0D0C24);padding:14px">${SC[i]()}</div>`:`<div class="draw" style="background:${c}"><i class="o" style="width:180px;height:180px;left:-40px;top:-60px"></i><i class="o" style="width:120px;height:120px;right:-30px;bottom:-40px"></i><span class="bigi" style="color:${c}">${I(ic)}</span></div>`}
+ <span class="st new" style="align-self:flex-start;margin-top:12px">${i+1} de 4</span><h3>${h}</h3><p>${p}</p>
+ ${b2&&(i===1||i===3)?`<button class="sbtn sec2" style="margin-top:auto" data-a="toast:${i===1?"Se abre Ajustes › Correo del banco":"Se abre tu Bandeja"}">Probar este paso</button>`:""}</div>`).join("")}</div>
+ <div class="dots" id="dots">${CARDS.map((_,i)=>`<i class="${i===0?"on":""}"></i>`).join("")}</div></div>
+ <div class="foot-bar"><button class="sbtn" id="cnext" data-a="cnext">Siguiente</button></div>`;}
+function videoV(){
+ const i=Math.min(3,Math.floor(S.vt/10)),end=S.vt>=40;
+ return`<div class="vid">${sb(1)}<div class="top"><div class="segs">${[0,1,2,3].map(n=>`<i style="background:linear-gradient(90deg,#fff ${Math.max(0,Math.min(100,(S.vt-n*10)*10))}%,rgba(255,255,255,.3) 0)"></i>`).join("")}</div>
+ <div style="display:flex;justify-content:space-between;align-items:center"><span class="chipx">Sin sonido · con subtítulos</span><button class="circ" style="margin-top:8px;background:rgba(255,255,255,.18);color:#fff" data-a="leave:visto" aria-label="Cerrar">${I("x")}</button></div></div>
+ <div class="scene">${SC[i]()}</div><div class="subt">${SUBS[i]}</div>
+ <button class="pp" data-a="pp" aria-label="${S.play?"Pausar":"Seguir"}">${S.play?"":"<span>▶</span>"}</button>
+ ${end?`<div class="foot-bar" style="background:none"><button class="sbtn hot" data-a="k:real">Hazlo ahora</button><button class="sbtn sec2" data-a="replay">Ver otra vez</button></div>`:`<div style="position:absolute;bottom:40px;width:100%;text-align:center;font-size:12px;opacity:.8">0:${String(Math.floor(S.vt)).padStart(2,"0")} / 0:40 · toca para pausar</div>`}</div>`;}
+function videoFicha(){
+ const i=Math.min(3,Math.floor(S.vt/10));const ch=[["0:00","Qué hace"],["0:10","Tu dirección"],["0:20","El filtro en tu correo"],["0:30","La Bandeja"]];
+ const hz=[["Copia tu dirección",S.copied],["Crea el filtro en tu correo",false,"Lo sabremos cuando llegue el primer aviso"],["Aprueba tu primer aviso",false]];
+ return`<div class="view foot">${bar(circ("back","scr:biblio","","Atrás"),"Correo del banco")}
+ <div class="vbox"><div class="scene">${SC[i]()}</div><div class="pbar"><i style="width:${Math.min(100,S.vt/40*100)}%"></i></div><button class="pp" data-a="pp" aria-label="${S.play?"Pausar":"Reproducir"}">${S.play?"❚❚":"▶"}</button></div>
+ <p class="sub" style="margin-top:8px">${SUBS[i]}</p>
+ <div class="sec"><span>Capítulos</span><span>0:40</span></div><div class="grp">${ch.map(([t,n],k)=>`<button class="row" data-a="ch:${k}"><span class="st ${k===i?"new":"mut"}">${t}</span><span class="rt"><b>${n}</b></span></button>`).join("")}</div>
+ <div class="sec"><span>Hazlo tú</span></div><div class="grp">${hz.map(([t,ok,s])=>`<div class="row"><span class="ck${ok?" ok":""}">${ok?"✓":""}</span><span class="rt"><b>${t}</b>${s?`<span>${s}</span>`:""}</span></div>`).join("")}</div></div>
+ <div class="foot-bar"><button class="sbtn hot" data-a="k:real">Abrir Correo del banco</button></div>`;}
+function tut(){
+ if(S.k==="wait")return waitScreen();
+ if(S.k==="done")return doneScreen();
+ if(S.k==="filtro")return filtroCoach();
+ if(S.k==="real")return correoScreen(S.f[0]==="A");
+ switch(S.f){
+  case"A1":return story(["Empezar","k:real"]);
+  case"A2":return S.k===0?story(["Probarlo con un ejemplo","k:1"]):practice();
+  case"B1":case"B2":return cardsScreen();
+  case"C1":return videoV();
+  case"C2":return videoFicha();}}
+
+/* ---------- 3 · bienvenida ---------- */
+const LEIDO=[["30 nov",[["Plaza Vea Av. Benavides","Supermercado",-84.90],["Rappi","Delivery",-38.50]]],["29 nov",[["Cabify","Taxi",-16.20],["Bembos","Comida rápida",-27.90]]],
+ ["28 nov",[["Yape de Carla M.","Transferencia",45.00],["Inkafarma","Farmacia",-32.80]]],["27 nov",[["Luz del Sur","Luz",-112.40],["Netflix","Suscripciones",-44.90]]],["26 nov",[["Tambo","Tienda",-12.50]]]];
+function panelVacio(o){
+ o=o||{};
+ return`<div class="view tabs"><div class="bar">${circ("tray","toast:La Bandeja está vacía","","Bandeja")}<span></span><div style="display:flex;gap:6px">${circ("sliders","toast:Configurar Panel","","Configurar Panel")}<span class="circ" style="background:var(--s-acc);color:#fff">J</span></div></div>
+ ${o.aviso?`<div class="card hot" style="margin-top:4px" data-a="bk:1"><div style="display:flex;gap:10px;align-items:flex-start">${ico({c:"#00A3AD",ic:"doc"})}<div style="flex:1"><h4>${o.recuerda?"Te lo recordamos hoy":"Tu Panel está vacío"}</h4><p class="sub" style="margin:0">¿Traes tu último estado de cuenta? En un minuto ves tu mes real.</p></div></div><button class="sbtn" style="margin-top:10px" data-a="bk:1">Subir estado de cuenta</button></div>`:""}
+ <div class="big" style="margin-top:14px">Hola</div><p class="sub">Siete pasos cortos para dejar Yala a tu medida.</p>
+ ${o.trae?`<div class="deck hot" data-a="bk:1"><small><span>OPCIONAL · 1 MIN</span><span>Antes de empezar</span></small><b>Trae tu último mes</b><p>Sube el estado de cuenta de tu banco: creamos tu cuenta y tus movimientos.</p></div><div class="behind">Después: Crea tu primera cuenta</div><div class="behind">Luego: Aprende a registrar</div><button class="sbtn link" data-a="toast:La tarjeta pasa al final del mazo">Ahora no</button>`
+ :`<div class="deck"><small><span>PRIMEROS PASOS · 1 DE 7</span><span>Seguir donde iba ›</span></small><div class="segs">${[1,0,0,0,0,0,0].map(x=>`<i class="${x?"on":""}"></i>`).join("")}</div><b>+ Crea tu primera cuenta</b></div><div class="behind">Después: Aprender a registrar</div><div class="behind">Luego: Crea tu primer presupuesto</div>`}
+ </div>${tabbar("Panel")}`;}
+function panelDatos(o){
+ o=o||{};
+ const cats=[["Supermercado",642.30],["Vivienda y luz",1214.40],["Comida fuera",396.20],["Transporte",218.60],["Suscripciones",89.80]];const mx=1214.40;
+ return`<div class="view tabs"><div class="bar">${circ("tray","toast:Bandeja","","Bandeja")}<span></span><div style="display:flex;gap:6px">${circ("sliders","toast:Configurar Panel","","Configurar Panel")}<span class="circ" style="background:var(--s-acc);color:#fff">J</span></div></div>
+ <p class="sub" style="margin:4px 2px 0">Tu saldo hoy</p><div class="big" style="font-size:32px">${o.vacio?"S/ 0.00":"S/ 3,482.60"}</div>
+ ${o.extra||""}
+ ${o.vacio?"":`<div class="card"><div style="display:flex;justify-content:space-between;font-size:13px"><b>Noviembre</b><span class="sub" style="margin:0">41 movimientos</span></div>
+ <div style="display:flex;gap:16px;margin:6px 0 4px;font-size:13px"><span>Gastaste <b>S/ 2,946.30</b></span><span>Entró <b style="color:var(--s-green)">S/ 4,245.00</b></span></div>
+ <div class="bars">${cats.map(([n,v])=>`<div><span>${n}</span><i style="width:${Math.round(v/mx*100)}%"></i><span>${fmt(-v).replace("−","")}</span></div>`).join("")}</div></div>
+ <div class="sec"><span>Tus finanzas</span></div><div class="grp"><div class="row">${ico({c:"#0A4DA2",ic:"bank"})}<span class="rt"><b>BCP Ahorros ••4821</b><span>Saldo según tu estado de cuenta</span></span><span class="amt">S/ 3,482.60</span></div></div>`}
+ </div>${tabbar("Panel")}`;}
+function bienv(){
+ const sp=S.st==="sinpro",err=S.st==="error";
+ if(S.k==="nolo")return panelVacio()+`<div class="dim"></div><div class="sheet low"><div class="grab"></div><h3 style="font-family:-apple-system,var(--f-b);font-size:20px">Sin problema</h3>
+ <p class="sub" style="margin-top:6px">Lo encuentras en la app o la web de tu banco, en «Estados de cuenta» o «Movimientos». Bájalo en PDF o Excel y vuelve cuando lo tengas.</p>
+ <button class="sbtn hot" data-a="k:recuerda">Recuérdamelo mañana</button><button class="sbtn sec2" data-a="k:blank">Empezar registrando a mano</button></div>`;
+ if(S.k==="recuerda")return panelVacio({aviso:1,recuerda:1});
+ if(S.k==="blank")return panelVacio();
+ if(S.k===0){
+  if(S.imp==="I2")return panelVacio({trae:1});
+  if(S.imp==="I3")return panelVacio({aviso:1});
+  return`<div class="view foot"><div class="segs" style="margin-top:10px">${[1,1,1,1].map(()=>`<i class="on" style="background:var(--s-acc)"></i>`).join("")}</div>
+  <div class="big" style="margin-top:22px">Empieza con tu último mes</div><p class="sub">Sube el estado de cuenta de tu banco y Yala arma tu Panel con tus movimientos reales. Revisas todo antes de guardar.</p>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px">
+   <button class="card hot" style="margin:0;border:0;text-align:center;cursor:pointer;color:inherit;font:inherit" data-a="bk:1"><span class="ico" style="background:#D02F44;margin:0 auto 8px">${I("doc")}</span><b>PDF del banco</b><span class="sub" style="display:block;margin:4px 0 0;font-size:12px">${sp?"La primera lectura es gratis":"También con contraseña"}</span></button>
+   <button class="card" style="margin:0;border:0;text-align:center;cursor:pointer;color:inherit;font:inherit" data-a="bk:1"><span class="ico" style="background:#13804A;margin:0 auto 8px">${I("sheet")}</span><b>Excel o CSV</b><span class="sub" style="display:block;margin:4px 0 0;font-size:12px">${sp?"Siempre gratis":"Lo que baja tu banco"}</span></button></div>
+  ${sp?`<p class="sub" style="margin-top:10px;font-size:12.5px">Leer un PDF usa Yala IA, que es de Yala Pro: la primera vez va de regalo. Excel y CSV no usan IA.</p>`:""}
+  <p class="sub" style="margin-top:12px;font-size:12.5px">Tu estado de cuenta no se guarda: Yala saca los movimientos y lo descarta.</p></div>
+  <div class="foot-bar"><button class="sbtn sec2" data-a="k:nolo">No lo tengo a mano</button><button class="sbtn link" data-a="k:blank">Empezar en blanco</button></div>`;}
+ if(S.k===1){
+  const steps=err?[["Abriendo EECC_BCP_nov-2026.pdf",1],["Leyendo 3 páginas",1],["La página 3 no se lee bien",2]]:[["Abriendo EECC_BCP_nov-2026.pdf",1],["Leyendo 3 páginas",1],["Leí 41 movimientos",1]];
+  const body=`<div class="view foot">${bar(circ("back","k:0","","Atrás"),"Tu estado de cuenta")}
+  <div class="card"><div style="display:flex;gap:10px;align-items:center">${ico({c:"#D02F44",ic:"doc"})}<span class="rt"><b>EECC_BCP_nov-2026.pdf</b><span>3 páginas · 412 KB</span></span></div></div>
+  <div class="card">${steps.map(([t,s])=>`<div style="display:flex;gap:10px;align-items:center;padding:6px 0"><span class="ck ${s===1?"ok":""}" style="${s===2?"border-color:var(--s-amber);color:var(--s-amber)":""}">${s===1?"✓":s===2?"!":""}</span><span>${t}</span></div>`).join("")}</div>
+  ${err?`<p class="sub" style="margin-top:10px">Leí 28 movimientos de las páginas 1 y 2.</p>`:""}</div>
+  <div class="foot-bar">${err?`<button class="sbtn hot" data-a="bk:2">Seguir con los 28</button><button class="sbtn sec2" data-a="toast:Elige una foto o el PDF otra vez">Subir otra vez la página 3</button>`:`<button class="sbtn hot" data-a="bk:2">Ver lo que leí</button>`}</div>`;
+  if(err&&!S.pw)return body+`<div class="dim"></div><div class="sheet low"><div class="grab"></div><h3 style="font-family:-apple-system,var(--f-b);font-size:20px">Este PDF tiene contraseña</h3>
+  <div class="card"><span class="sub" style="font-size:12px;margin:0">Contraseña</span><div style="font-size:18px;letter-spacing:4px">••••••••</div></div>
+  <p class="sub" style="margin-top:8px;font-size:12.5px">La puso tu banco: suele ser tu número de documento (DNI) o tu fecha de nacimiento. Búscala en el correo con el que llegó el PDF.</p>
+  <button class="sbtn hot" data-a="pw">Abrir</button></div>`;
+  return body;}
+ if(S.k===2){const n=err?28:41;
+  return`<div class="view foot">${bar(circ("back","k:1","","Atrás"),"Esto leí")}
+  <div class="big" style="font-size:24px">Leí ${n} movimientos</div><p class="sub">BCP · Cuenta de ahorros ••4821 · 1 al 30 de noviembre</p>
+  <div class="card" style="border:2px solid var(--s-acc)"><h4>Creamos tu cuenta</h4><div style="display:flex;justify-content:space-between;font-size:14px"><span>BCP Ahorros ••4821</span><b>S/ 3,482.60</b></div><p class="sub" style="margin:4px 0 0;font-size:12px">Saldo al 30 de noviembre, según tu banco. Puedes cambiar el nombre.</p></div>
+  ${LEIDO.map(([d,rs])=>`<div class="sec"><span>${d}</span></div><div class="grp">${rs.map(([nm,c,a])=>`<div class="row"><span class="ck on">✓</span><span class="rt"><b>${nm}</b><span>${c}</span></span><span class="amt${a>0?" in":""}">${a>0?"+":""}${fmt(a).replace("−","−")}</span></div>`).join("")}</div>`).join("")}
+  <p class="sub" style="margin-top:10px;text-align:center">y ${n-9} más</p></div>
+  <div class="foot-bar"><button class="sbtn hot" data-a="bk:3">Guardar los ${n}</button><button class="sbtn link" data-a="bk:3">Mejor a la Bandeja, los reviso después</button></div>`;}
+ return panelDatos({extra:`<div class="deck"><small><span>PRIMEROS PASOS · 2 DE 7</span><span>Seguir donde iba ›</span></small><div class="segs">${[1,1,0,0,0,0,0].map(x=>`<i class="${x?"on":""}"></i>`).join("")}</div><b>+ Aprende a registrar</b><p>«Crea tu primera cuenta» quedó hecho con tu estado de cuenta.</p></div>`});}
+
+/* ---------- 4 · Yala IA ---------- */
+const EX={anotar:{good:[["Almuerzo 25","El monto y en qué. Yala pone hoy y tu cuenta."],["Taxi 18 y café 9","Dos gastos en una sola frase."],["Ayer pagué 120 en el súper con la tarjeta","Di cuándo y con qué cuenta si no es lo de siempre."],["Pagué S/ 112.40 de luz a Luz del Sur","El comercio ayuda a elegir la categoría."]],
+  bad:[["Guárdalo por ahí","No dice cuánto ni en qué."],["Gasté","Falta el monto."],["Lo de siempre","Yala no sabe qué es «lo de siempre». Para eso están los favoritos."]]},
+ preguntar:{good:[["¿Cuánto gasté en delivery este mes?",""],["¿En qué se me fue más plata en noviembre?",""],["¿Cómo voy con mi presupuesto de comida?",""],["Compara noviembre con octubre",""]],
+  bad:[["¿Estoy bien?","Muy abierta: dile de qué (gasto, ahorro o un presupuesto)."],["Dime todo","Una cosa a la vez: la respuesta sale más clara."]]},
+ crear:{good:[["Crea un presupuesto de S/ 600 para comida al mes",""],["Recuérdame el alquiler de S/ 1,500 cada día 1",""],["Quiero una categoría para el gimnasio",""],["Crea un grupo para el viaje a Cusco",""]],
+  bad:[["Hazme un presupuesto","Le falta de qué y de cuánto. Yala te lo preguntará, pero si lo dices vas más rápido."]]}};
+function reply(txt){
+ if(S.st==="error")return`<div class="bub y" style="border:1px solid var(--s-red)">Sin conexión. Tu mensaje queda aquí; envíalo cuando vuelvas a tener internet.<br><button class="chip" style="margin-top:6px" data-a="toast:Reintentando…">Reintentar</button></div>`;
+ const bad=Object.values(EX).some(g=>g.bad.some(b=>b[0]===txt));
+ if(bad)return`<div class="bub y">Me falta saber cuánto y en qué fue. Por ejemplo:<div class="chips"><button class="chip" data-a="ex:Gasté S/ 25 en almuerzo hoy">Gasté S/ 25 en almuerzo hoy</button></div></div>`;
+ if(S.tab==="preguntar"){
+  if(S.st==="vacio")return`<div class="bub y">Aún no tienes movimientos este mes. Cuando anotes algunos, te digo en qué se va tu dinero.</div>`;
+  return`<div class="bub y">${txt.includes("delivery")?"En delivery llevas <b>S/ 186.40</b> en diciembre, en 7 pedidos (Rappi 5, PedidosYa 2). En noviembre, a esta fecha, ibas en S/ 142.10.":txt.includes("noviembre con")?"Noviembre: gastaste <b>S/ 2,946.30</b>, S/ 312.80 más que en octubre. Lo que más subió: Comida fuera (+S/ 148.20).":txt.includes("presupuesto")?"Comida: llevas <b>S/ 412.60 de S/ 600.00</b> (69 %) y faltan 23 días. Vas bien.":"En noviembre, lo que más se llevó fue <b>Vivienda y luz: S/ 1,214.40</b>, y después Supermercado: S/ 642.30."}</div>`;}
+ if(S.tab==="crear")return`<div class="draft"><b>${txt.includes("presupuesto")?"Presupuesto · Comida":txt.includes("alquiler")?"Pago planificado · Alquiler":txt.includes("grupo")?"Grupo · Viaje a Cusco":"Categoría · Gimnasio"}</b><div class="l"><span class="sub" style="margin:0">${txt.includes("presupuesto")?"S/ 600.00 al mes":txt.includes("alquiler")?"S/ 1,500.00 · cada día 1":"Lo revisas antes de guardar"}</span></div><button class="sbtn" style="margin-top:6px" data-a="toast:Guardado">Revisar y guardar</button></div>`;
+ const lines=txt.startsWith("Taxi")?[["Taxi","Taxi",18],["Café","Comida fuera",9]]:txt.startsWith("Ayer")?[["Súper","Supermercado",120]]:txt.includes("Luz")?[["Luz del Sur","Luz",112.40]]:[["Almuerzo","Comida fuera",25]];
+ return`<div class="draft">${lines.map(([n,c,a])=>`<div class="l"><span><b>${n}</b> · ${c}</span><b>${fmt(a)}</b></div>`).join("")}<div class="sub" style="margin:4px 0 0;font-size:12px">${txt.startsWith("Ayer")?"Ayer · Tarjeta BCP":"Hoy · BCP Ahorros"}</div><button class="sbtn" style="margin-top:6px" data-a="toast:Guardado en tus registros">Guardar</button></div>`;}
+function exList(){
+ const g=EX[S.tab];
+ return`<div class="minitabs">${[["anotar","Anotar"],["preguntar","Preguntar"],["crear","Crear"]].map(([k,n])=>`<button class="${S.tab===k?"on":""}" data-a="tab:${k}">${n}</button>`).join("")}</div>
+ <div class="sec"><span>Así funciona mejor</span></div><div class="grp">${g.good.map(([t,w],i)=>`<button class="ex${i===0?" hot":""}" data-a="ex:${esc(t)}"><b>«${esc(t)}»${w?`<span class="why2">${esc(w)}</span>`:""}</b><span class="go">↗</span></button>`).join("")}</div>
+ <div class="sec"><span>Mejor evita</span></div><div class="grp">${g.bad.map(([t,w])=>`<button class="ex" data-a="ex:${esc(t)}"><span class="no">✕</span><b>«${esc(t)}»<span class="why2">${esc(w)}</span></b></button>`).join("")}</div>
+ <p class="sub" style="margin-top:10px;font-size:12.5px">Si no fue hoy, di cuándo: «ayer», «el lunes», «el 3». Una frase puede traer varios gastos.</p>`;}
+function chat(){
+ const sp=S.st==="sinpro";
+ const head=bar(circ("x","toast:Se cierra Yala IA","","Cerrar"),"Yala IA",`<div style="display:flex;gap:6px">${S.ia==="G1"?circ("q","sheet:guia",!S.sheet&&!S.conv,"Cómo pedirle cosas"):""}${circ("sliders","toast:Ajustes de Yala IA","","Ajustes")}</div>`);
+ let body=`<p class="sub" style="text-align:center;font-size:11px">HOY · Esta conversación se borra al cambiar de día. Yala IA puede cometer errores.</p>
+ <div class="bub y">Hola, soy Yala IA. Puedo ayudarte con esto:</div>
+ <div class="opt" style="background:#D6105F"><i>✎</i>Apunta un gasto</div><div class="opt" style="background:#5B5EE4"><i>?</i>Pregunta por tus finanzas</div><div class="opt" style="background:#0E7C7B"><i>✦</i>Crea conversando</div>`;
+ if(S.ia==="G2"&&!S.conv)body+=`<div class="card"><h4>Prueba así</h4><div class="chips">${["Almuerzo 25","¿Cuánto gasté en delivery este mes?","Crea un presupuesto de S/ 600 para comida al mes"].map((t,i)=>`<button class="chip${i===0?" hot":""}" data-a="ex:${esc(t)}">${esc(t)}</button>`).join("")}</div><button class="sbtn link" style="margin-top:4px" data-a="vago">¿Y si le escribo algo vago?</button></div>`;
+ if(S.conv)body+=`<div class="bub me">${esc(S.conv)}</div>${reply(S.conv)}`;
+ const comp=sp?`<div class="compose" style="flex-direction:column;align-items:stretch"><div class="card" style="margin:0;padding:10px 12px;font-size:13px">Yala IA es de Yala Pro. Puedes leer los ejemplos; para enviarlos, prueba Pro.<button class="sbtn" style="margin-top:6px" data-a="toast:Se abre la oferta de Yala Pro">Ver Yala Pro</button></div></div>`
+  :`<div class="compose"><button class="circ" aria-label="Adjuntar">${I("plus")}</button><div class="fld${S.draft?" full":""}"><span>${S.draft?esc(S.draft):"Escribe tu pregunta…"}</span>${S.draft?"":I("mic")}</div>${S.draft?`<button class="send hot" data-a="send" aria-label="Enviar">↑</button>`:""}</div>`;
+ let out=`<div class="view foot">${head}${body}</div>${comp}`;
+ if(S.sheet==="guia")out+=`<div class="dim" data-a="sheet:"></div><div class="sheet"><div class="grab"></div><h3 style="font-family:-apple-system,var(--f-b);font-size:20px">Cómo pedirle cosas a Yala IA</h3><p class="sub" style="margin-top:4px">Toca un ejemplo: se escribe abajo y lo cambias antes de enviar.</p>${exList()}</div>`;
+ return out;}
+function ia(){
+ if(S.ia==="G3"&&S.k===0)return`<div class="view">${bar(circ("back","toast:Vuelve a Tutoriales","","Atrás"),"Tutoriales")}<div class="big" style="font-size:24px">Cómo pedirle cosas a Yala IA</div><p class="sub">Un tutorial más de la biblioteca. Cada ejemplo se prueba en el chat.</p>${exList().replace(/data-a="ex:/g,'data-a="exg:')}</div>`;
+ return chat();}
+
+/* ---------- 5 · otro teléfono ---------- */
+function otro(){
+ const rib=`<div class="ribbon">Tu segundo iPhone · acabas de entrar con tu cuenta</div>`;
+ const guide=`<div class="dim"></div><div class="coach" style="top:118px"><span class="ey">1 de 2</span><span class="st cur" style="float:right">Ya la viste en tu otro iPhone</span><b>Arma tu Panel</b><p>Desde aquí sumas gráficas a tu Panel, como «Distribución por categoría» o «Entradas y salidas».</p><div style="display:flex;justify-content:space-between;align-items:center"><span class="sub" style="margin:0">Omitir</span><button class="sbtn" style="width:auto;margin:0;padding:10px 18px" data-a="toast:Sigue «Tus gráficas viven en Más»">Siguiente</button></div></div>`;
+ if(S.st==="error"){
+  return`<div class="view tabs">${rib}<p class="sub" style="margin-top:14px">Bajando tus datos…</p>${[70,40,90,60,80,50].map(w=>`<div class="skel" style="width:${w}%"></div>`).join("")}
+  <div class="card" style="margin-top:16px"><h4>${S.sy==="S3"?"Hoy: la guía sale encima, antes de que lleguen tus datos":"Las guías esperan"}</h4><p class="sub" style="margin:0">${S.sy==="S3"?"La regla de hoy pregunta si llegaron datos; si aún no, la guía puede salir.":"No sale ninguna guía hasta que terminan de bajar tus datos."}</p></div></div>${tabbar("Panel")}${S.sy==="S3"?guide:""}`;}
+ if(S.st==="vacio"){
+  if(S.sy==="S1")return panelVacio().replace('<div class="big"',rib+'<div class="big"').replace("PRIMEROS PASOS · 1 DE 7","PRIMEROS PASOS · 4 DE 7").replace("+ Crea tu primera cuenta","+ Divide gastos con tu grupo").replace(/<div class="segs">[\s\S]*?<\/div>/,`<div class="segs">${[1,1,1,1,0,0,0].map(x=>`<i class="${x?"on":""}"></i>`).join("")}</div>`)
+   .replace('<div class="behind">Después: Aprender a registrar</div>','<div class="behind">Lo empezaste en tu otro iPhone</div>');
+  return panelVacio().replace('<div class="big"',rib+'<div class="big"')+guide.replace("Ya la viste en tu otro iPhone","Sin datos no hay cómo saberlo");}
+ if(S.sy==="S1")return panelDatos({extra:rib+`<div class="deck"><small><span>PRIMEROS PASOS · 4 DE 7</span><span>Seguir donde iba ›</span></small><div class="segs">${[1,1,1,1,0,0,0].map(x=>`<i class="${x?"on":""}"></i>`).join("")}</div><b>+ Divide gastos con tu grupo</b><p>Lo empezaste en tu otro iPhone.</p></div>`});
+ if(S.sy==="S2")return panelDatos({extra:rib});
+ return panelDatos({extra:rib})+guide;}
+
+/* ---------- pintar ---------- */
+const CAPS={biblio:"Ajustes › Tutoriales. Toca «Conecta el correo de tu banco».",tut:"El mismo tutorial en el formato elegido. Cambia el formato a la derecha.",bienv:"Lo que ve alguien nuevo al terminar la bienvenida.",ia:"El chat de Yala IA con la guía elegida.",otro:"En el primer iPhone ya viste las guías y vas en 4 de 7 de Primeros pasos."};
+function render(){
+ const scr=$("#scr");
+ const f={biblio,tut,bienv,ia,otro}[S.scr];
+ const full=S.scr==="tut"&&((S.f[0]==="A"&&S.k===0)||(S.f==="C1"&&S.k===0));
+ scr.innerHTML=`<div class="scr ${S.th}">${full?"":sb()}${f()}${S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:""}</div>`;
+ $("#ptabs").innerHTML=Object.entries(SCRS).map(([k,n])=>`<button type="button" aria-pressed="${S.scr===k}" data-scr="${k}">${n}</button>`).join("");
+ $("#pcap").textContent=CAPS[S.scr];
+ const cs=$("#cards");if(cs){cs.addEventListener("scroll",()=>{const i=Math.round(cs.scrollLeft/cs.clientWidth);document.querySelectorAll("#dots i").forEach((d,n)=>d.classList.toggle("on",n===i));const b=$("#cnext");if(b)b.textContent=i>=3?"Conectar ahora":"Siguiente";if(i>=3&&!S.correo)S.correo="visto";},{passive:true});}
+ clearInterval(vidT);
+ if(S.scr==="tut"&&S.k===0&&(S.f==="C1"||S.f==="C2")&&S.play&&S.vt<40){vidT=setInterval(()=>{S.vt=Math.min(40,S.vt+1);if(S.vt>=40){S.play=false;if(!S.correo)S.correo="visto";}render();},400);}}
+function toast(t){S.toast=t;render();clearTimeout(toastT);toastT=setTimeout(()=>{S.toast="";render();},2200);}
+function act(a){
+ const [k,...r]=a.split(":");const v=r.join(":");
+ if(k==="toast")return toast(v);
+ if(k==="scr"){S.scr=v;reset();}
+ else if(k==="open"){if(v==="correo"){S.scr="tut";reset();}else if(v==="ia"){S.scr="ia";reset();}else return toast("En la maqueta se abren «Conecta el correo de tu banco» y «Cómo pedirle cosas a Yala IA».");}
+ else if(k==="k"){S.k=/^\d+$/.test(v)?+v:v;S.sheet=null;if(v==="done")S.correo="hecho";}
+ else if(k==="bk"){S.k=+v;}
+ else if(k==="part"){const n=S.part+ +v;if(n>2)S.k=S.f==="A1"?"real":1;else S.part=Math.max(0,n);}
+ else if(k==="copy"){S.copied=true;if(S.f[0]==="A"&&S.k==="real"){S.k="filtro";}else return toast("Dirección copiada");}
+ else if(k==="leave"){S.correo=S.correo==="hecho"?"hecho":v;S.scr="biblio";reset();}
+ else if(k==="cnext"){const cs=$("#cards");const i=Math.round(cs.scrollLeft/cs.clientWidth);if(i>=3){S.correo=S.correo||"visto";S.k="real";}else{cs.scrollTo({left:(i+1)*cs.clientWidth,behavior:"smooth"});return;}}
+ else if(k==="pp"){S.play=!S.play;}
+ else if(k==="replay"){S.vt=0;S.play=true;}
+ else if(k==="ch"){S.vt=+v*10;S.play=true;}
+ else if(k==="pw"){S.pw=true;}
+ else if(k==="sheet"){S.sheet=v||null;}
+ else if(k==="tab"){S.tab=v;}
+ else if(k==="ex"){if(S.st==="sinpro"){S.sheet=null;return toast("Para enviarlo hace falta Yala Pro");}S.draft=v;S.sheet=null;S.conv=null;}
+ else if(k==="exg"){S.k=1;S.draft=v;S.conv=null;}
+ else if(k==="send"){S.conv=S.draft;S.draft="";}
+ else if(k==="vago"){S.conv="Guárdalo por ahí";S.draft="";}
+ render();}
+$("#scr").addEventListener("click",e=>{const el=e.target.closest("[data-a]");if(el){e.preventDefault();act(el.dataset.a);}});
+$("#ptabs").addEventListener("click",e=>{const b=e.target.closest("[data-scr]");if(b){S.scr=b.dataset.scr;reset();render();}});
+
+/* ---------- mandos ---------- */
+const forScr={f:["tut","biblio"],bib:["biblio"],imp:["bienv"],ia:["ia"],sy:["otro","biblio"]};
+function ctrls(){
+ $("#ctrls").innerHTML=Object.entries(MANDOS).map(([k,m])=>`<div class="ctrl${k==="f"?" wide":""}"><h3>${m.t}</h3><div class="seg" role="group" aria-label="${esc(m.t)}">${Object.entries(m.o).map(([v,t])=>`<button type="button" data-k="${k}" data-v="${v}" aria-pressed="${S[k]===v}">${esc(t)}${RECO[k]===v?" ★":""}</button>`).join("")}</div>${m.d?`<p class="desc">${esc(m.d[S[k]]||"")}</p>`:""}${m.hoy?`<p class="hoy">${esc(m.hoy)}</p>`:""}</div>`).join("")
+ +`<p class="hoy" style="grid-column:1/-1">★ = la recomendada.</p>`;}
+$("#ctrls").addEventListener("click",e=>{const b=e.target.closest("[data-k]");if(!b)return;const k=b.dataset.k;S[k]=b.dataset.v;
+ if(forScr[k]&&!forScr[k].includes(S.scr))S.scr=forScr[k][0];reset();ctrls();render();});
+$("#verReco").addEventListener("click",()=>{Object.assign(S,RECO,{scr:"tut",st:"datos",correo:null,copied:false});reset();ctrls();render();$("#probador").scrollIntoView({behavior:"smooth"});});
+
+/* ---------- mapa ---------- */
+$("#mapaBody").innerHTML=TUT.map(t=>`<tr><td><b>${esc(t.t)}</b>${t.nuevo?' <span class="pill">nuevo</span>':""}</td><td>${esc(t.d)}</td><td>${t.e?'<span class="e">Esencial · en las dos</span>':'<span class="o">Opcional · solo en la completa</span>'}</td><td>${esc(t.hoy)}</td></tr>`).join("");
+
+/* ---------- hoy ---------- */
+const SH=[["hoy-tutoriales.jpg","Ajustes › Tutoriales","12 tutoriales en tres grupos. El del correo del banco, Grupos y Yala IA no están."],
+ ["hoy-tutoriales-2.jpg","El final de la lista","«Filtros del Panel» y «Personalizar el Panel» van aparte; Apple Pay es el único con guía por pasos."],
+ ["hoy-tutorial-bandeja.jpg","La portada de un tutorial","Un ícono, un título y «Empezar»."],
+ ["hoy-tutorial-video.jpg","El paso con video","El video enseña la barra de pestañas de 2.2 (Estadísticas, Planificación), que ya no es la de 2.3."],
+ ["hoy-tutorial-fin.jpg","El final felicita sin haber hecho nada","«Ya sabes cómo usar la Bandeja» tras pasar cuatro páginas."],
+ ["hoy-primeros-pasos.jpg","Primeros pasos 2.3","El mazo de siete pasos en el Panel vacío. Es lo más nuevo y lo que la biblioteca no sigue."],
+ ["hoy-historia-paso1.jpg","La historia corta de Primeros pasos","Partes que avanzan solas, como las historias de Instagram. La propuesta A reusa esta pieza."],
+ ["hoy-guia-arma-panel.jpg","Una guía sobre la pantalla","«Arma tu Panel», 1 de 2. Es la que el 13-nov volvió a salir al recuperar los datos en otro teléfono."],
+ ["hoy-yala-ia.jpg","El inicio de Yala IA","Tres caminos: apuntar, preguntar y crear."],
+ ["hoy-yala-ia-ejemplos.jpg","Los ejemplos de hoy","Al tocar «Apunta un gasto» salen tres ejemplos. No hay de qué evitar, ni de preguntar o crear."],
+ ["hoy-bienvenida.jpg","La bienvenida","Entrar con Google, Apple o iCloud privado. Después, el Panel arranca vacío: no propone importar."]];
+$("#shots").innerHTML=SH.map(([f,t,d])=>`<figure class="shot"><img src="img/${f}" alt="${esc(t)}" loading="lazy" width="500" height="1087"><h3>${esc(t)}</h3><p>${esc(d)}</p></figure>`).join("");
+
+/* ---------- pros y contras ---------- */
+const PC=[
+ {n:"A · Pasos interactivos sobre tu app",s:"L",pro:["Nunca se queda vieja: dibuja la app de verdad, no hay video que regrabar en cada cambio.","Felicita solo lo que hiciste: mira tus datos (llegó el aviso, existe el presupuesto).","Es el molde de Primeros pasos 2.3 (historia corta y guía de foco): la biblioteca y la bienvenida hablan igual.","Funciona sin conexión y en 16 idiomas con los textos de siempre."],
+  con:["Cada tutorial es código: una guía por pantalla. Si la pantalla cambia, hay que tocar la guía (pero falla en las pruebas, no en silencio).","Lo que pasa fuera de Yala (Gmail, Atajos) no se puede señalar: solo explicar.","A2 suma datos de ejemplo aislados, que hay que borrar al salir."],
+  toca:"TutorialCatalog y TutorialsListView; TutorialDetailView se reemplaza por TutorialStoryPage + la guía de foco (PlaceGuide, CoachMarkOverlay); una comprobación de «hecho» por tutorial; textos en 16 idiomas; una prueba de interfaz por tutorial. Se retiran los 38 videos."},
+ {n:"B · Tarjetas deslizables",s:"M",pro:["Lo más rápido de construir y de leer: unos 20 segundos.","A tu ritmo, sin nada que avance solo.","B2 lleva a la pantalla real con «Probar este paso»."],
+  con:["No hace nada por ti: lees y luego vas a hacerlo solo.","Las pantallas de B2 envejecen como los videos de hoy, en 16 idiomas; los dibujos de B1 no son la app.","Se parece bastante a lo que ya hay."],
+  toca:"Un visor de tarjetas (puede ser TutorialStoryPage sin avance automático), el contenido de 15 tutoriales y, en B2, capturas por idioma regeneradas en cada versión."},
+ {n:"C · Mini video",s:"M + mantener",pro:["Lo más claro para lo que pasa fuera de Yala (Gmail, Atajos).","Formato conocido: historias de 30 a 45 segundos."],
+  con:["Es el formato de hoy, y por eso la biblioteca va por detrás: cada cambio de pantalla obliga a regrabar.","16 idiomas: subtítulos y grabación por idioma.","Pesa en la app y no sabe si lo hiciste."],
+  toca:"TutorialDetailView (reproductor vertical o con capítulos), grabar 15 videos con pruebas de interfaz y subtitularlos; volver a hacerlo en cada versión que cambie una pantalla."}];
+$("#pcs").innerHTML=PC.map(p=>`<div class="pc"><span class="size">${p.s}</span><h3>${p.n}</h3><div class="k">A favor</div><ul class="tight">${p.pro.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul class="tight">${p.con.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">Qué toca</div><p class="small muted">${esc(p.toca)}</p></div>`).join("");
+const EXTRA=[
+ ["Importar en la bienvenida","I1 · paso propio","M","Una pantalla nueva al final de la bienvenida (WelcomeFlowContainer) que reusa la lectura de PDF, Excel y CSV de hoy y la lista «Esto leí»; crear la cuenta con el saldo del estado de cuenta y dar por hecho el paso 1 de Primeros pasos. La primera lectura de PDF, gratis como la prueba de Primeros pasos. Comparte la lectura con el conciliador de 2.4."],
+ ["","I2 · tarjeta en Primeros pasos","M","Una tarjeta opcional nueva en el mazo (SetupStepID, SetupChecklistManager) con el mismo flujo de lectura."],
+ ["","I3 · aviso en el Panel vacío","S","Un aviso en el Panel mientras no haya movimientos; también es el respaldo de I1 con «Recuérdamelo»."],
+ ["Guía de Yala IA","G1 · hoja «?» en el chat","S","Una hoja nueva en el chat (ChatSheetView) con ejemplos en 16 idiomas; tocar uno escribe en el campo."],
+ ["","G2 · ejemplos dentro del chat","M","La tarjeta «Prueba así» en el inicio (ChatInicioOptionsView) y la respuesta con un ejemplo a un mensaje vago, que es un cambio de la instrucción de la IA en el gateway (lo despliega Dan)."],
+ ["","G3 · tutorial en la biblioteca","S","Un tutorial más con «Probar en el chat»."],
+ ["Segundo teléfono","S1 · se guarda en tu cuenta","M","Claves nuevas en las preferencias que viajan con la cuenta (PrefSyncKey), solo en modo nube, con sus pruebas de paridad y su aplicación al bajar. En iCloud privado no viaja: el llavero de iCloud no es tu cuenta de Yala."],
+ ["","S2 · se deduce de tus datos","S","Ampliar la regla de hoy (ReturningUserBeginnerTips) a todas las guías nuevas de 2.3 y a la biblioteca, y medir antes por qué el 13-nov volvieron tres guías. Sin clave nueva."],
+ ["","S3 · como hoy","—","Nada."]];
+$("#extraBody").innerHTML=EXTRA.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
+
+/* ---------- elegir ---------- */
+const TEMAS={
+ formato:{t:"Formato (la propuesta)",o:{A1:"A1 · Guía encima de tu app (recomendada)",A2:"A2 · Modo práctica",B1:"B1 · Tarjetas dibujadas",B2:"B2 · Tarjetas con pantallas",C1:"C1 · Video vertical",C2:"C2 · Video con capítulos",mezcla:"Mezcla (cuéntamela en la nota)"}},
+ biblioteca:{t:"Qué entra en la biblioteca",o:{L1:"L1 · Lista corta (6)",L2:"L2 · Lista completa (15) (recomendada)"}},
+ importar:{t:"Importar el último estado de cuenta",o:{I1:"I1 · Paso propio en la bienvenida, con aviso si no lo tienes (recomendada)",I2:"I2 · Tarjeta en Primeros pasos",I3:"I3 · Solo aviso en el Panel vacío"}},
+ guia_ia:{t:"Guía de Yala IA",o:{G1:"G1 · Hoja «?» en el chat (recomendada)",G2:"G2 · Ejemplos dentro del chat",G3:"G3 · Tutorial en la biblioteca"}},
+ segundo_telefono:{t:"Guías y Primeros pasos en el segundo teléfono",o:{S1:"S1 · Se guarda en tu cuenta",S2:"S2 · Se deduce de tus datos (recomendada)",S3:"S3 · Como hoy"}}};
+$("#dec").innerHTML=Object.entries(TEMAS).map(([k,q])=>`<fieldset><legend>${esc(q.t)}</legend>${Object.entries(q.o).map(([v,t])=>`<label><input type="radio" name="${k}" value="${v}">${esc(t)}</label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(q.t)}"></fieldset>`).join("");
+const statusEl=$("#status"),saveBtn=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true;};
+const offline=()=>{statusEl.textContent="Para guardar, ábrelo en claude.ai con tu cuenta.";};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{
+  db=d;if(!db){offline();return;}
+  const t=setTimeout(()=>{statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";},10000);
+  db.collection("decisiones").get().then(q=>{clearTimeout(t);let n=0;
+   q.docs.forEach(s=>{if(!TEMAS[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++;});
+   statusEl.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";});
+ }).catch(()=>offline());
+}else offline();
+saveBtn.addEventListener("click",async()=>{
+ if(!db){offline();return;}
+ const todo=Object.keys(TEMAS).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){statusEl.textContent="Elige al menos una opción.";return;}
+ saveBtn.disabled=true;statusEl.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);statusEl.textContent=`Guardado: ${todo.map(([k,v])=>k+" = "+(v.opcion||"solo nota")).join(" · ")}. Frank lo lee desde aquí.`;}
+ catch(err){statusEl.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección.";}
+ finally{saveBtn.disabled=false;}
+});
+
+ctrls();render();
+}
+</script>
+</body>
+</html>
