@@ -35,7 +35,9 @@ grupos terminada en el mismo cierre, el recuento de la pérdida lee también el 
 durante la espera de iCloud entra en el aviso de siempre, con su salida de perderlo. `CloudSessionSignOut`
 (`groupsCapturedForThisExit`, `groupsLossReadsHistory`). Prueba: `CierrePrivadoCuentaGruposEnLaEsperaTests` (tabla de la
 decisión y cableado). Residual aceptado: aceptar la pérdida y retomar convierte esos cambios en filas y el aviso puede salir
-una segunda vez. El recorrido real en el iPhone queda en el guion de QA del ticket.
+una segunda vez. El recorrido real en el iPhone queda en el guion de QA del ticket. **La prueba del 2026-10-05 que esto contradecía** (una
+sola lectura del History con la captura completa) se reescribió el 2026-12-08 por decisión de Jürgen (opción A: gana el
+arreglo); detalle en el ticket `private-sign-out-misses-group-edits-made-during-the-icloud-wait`.
 
 ## Medidas, sin arreglar (esperan a Jürgen)
 

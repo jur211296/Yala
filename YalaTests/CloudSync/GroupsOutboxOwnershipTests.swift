@@ -881,9 +881,40 @@ struct GroupsNoSessionLossExitTests {
             """)
     }
 
+    /// El History de Grupos visto por la sonda, con el cursor del drain modelado: mientras ninguna captura de este gesto
+    /// termina, la sonda ve `beforeCapture` (lo que el intento fallido dejó fuera); una captura TERMINADA ancla el cursor y
+    /// desde ahí la sonda solo ve lo apuntado después (`afterCapture`, que el test deja vacío o con la edición de la espera).
+    private final class AnchoredHistory {
+        var anchored = false
+        var beforeCapture: [String] = ["h1"]
+        var afterCapture: [String] = []
+        var reads = 0
+    }
+
+    /// Captura que falla en el primer intento y termina en el segundo, y sonda que respeta el cursor anclado.
+    private func witnessThatHeals(_ history: AnchoredHistory, laps: Calls) -> CloudSessionSignOut.GroupsExitWitness {
+        hermeticWitness(
+            capture: { _ in
+                laps.count += 1
+                guard laps.count % 2 == 0 else { return false }
+                history.anchored = true
+                return true
+            },
+            uncaptured: {
+                history.reads += 1
+                return Self.history(history.anchored ? history.afterCapture : history.beforeCapture)
+            })
+    }
+
     /// **Lo pasajero se cura con otro intento** (2026-10-05): una captura que falla una vez y termina en la siguiente no
-    /// cuenta el History y no lo lee; el aviso cuenta la fila, como con la captura completa.
-    @Test("MUTACIÓN: la captura que falla una vez y termina en el intento siguiente cuenta solo las filas")
+    /// abre la salida del atasco ni cuenta lo que el intento fallido vio fuera; el aviso cuenta las filas.
+    ///
+    /// **Sustituido el 2026-12-08** (decisión de Jürgen, opción A, en el lote L24a de dinero de grupos): hasta ese día la
+    /// regla del 2026-10-05 decía además que, con la captura completa, la oferta NO leía el History (una lectura). Desde la
+    /// card z4fw, tras una captura terminada en este gesto la oferta SÍ lo lee (`groupsLossReadsHistory`), para que lo
+    /// apuntado en un grupo durante la espera de iCloud cuente en el aviso. Con el cursor anclado tras la captura la sonda
+    /// sale vacía, así que son dos lecturas —la del intento fallido y la de la oferta— y la cifra sigue siendo la de las filas.
+    @Test("MUTACIÓN: la captura que falla una vez y termina en el intento siguiente cuenta las filas y relee el History anclado")
     func lossExit_withACaptureThatHeals_countsOnlyTheRows() async throws {
         reset(); defer { reset(); disarmIfArmed() }
         try #require(coordinator.phase == .idle)
@@ -893,15 +924,47 @@ struct GroupsNoSessionLossExitTests {
         let context = try F.makeContext(dir)
         try F.seedRow(context, owner: "user-a")
         try F.seedRow(context, owner: "user-a")
+        let history = AnchoredHistory()
         let laps = Calls()
-        let historyReads = Calls()
-        let witness = hermeticWitness(
-            capture: { _ in laps.count += 1; return laps.count % 2 == 0 },
-            uncaptured: { historyReads.count += 1; return Self.history(["h1"]) })
-        try await blockOnGroups(context, calls: Calls(), witness: witness)
+        try await blockOnGroups(context, calls: Calls(), witness: witnessThatHeals(history, laps: laps))
 
-        #expect(coordinator.phase == .blocked(pendingCount: 2, reason: .sessionExpired), "\(coordinator.phase)")
-        #expect(historyReads.count == 1, "solo tras el intento fallido; con la captura completa la oferta no lo lee ni lo cuenta")
+        #expect(laps.count == 2, "control: la captura falló una vez y terminó en el reintento (\(laps.count) intentos)")
+        #expect(coordinator.phase == .blocked(pendingCount: 2, reason: .sessionExpired), """
+            lo que el intento fallido vio fuera no se pierde: la captura siguiente lo drenó. \(coordinator.phase)
+            """)
+        #expect(history.reads == 2, """
+            una tras el intento fallido y otra en la oferta, con el cursor anclado (card z4fw, opción A del 2026-12-08); \
+            con una sola, la oferta no mira lo apuntado durante la espera de iCloud: \(history.reads)
+            """)
+        #expect(!coordinator.groupsLossReadsUncaptured, "con la sonda anclada vacía el aviso nombra solo las filas")
+    }
+
+    /// **Lo apuntado en un grupo después de la captura cuenta** (decisión de Jürgen del 2026-12-08, opción A; ticket
+    /// `private-sign-out-misses-group-edits-made-during-the-icloud-wait`). Con la captura curada y una edición que llega al
+    /// History después de anclar el cursor —la que se apunta durante la espera de iCloud—, el aviso suma las dos filas y esa
+    /// edición. Sin `groupsLossReadsHistory` la oferta no la leería y el borrado se la llevaría sin contarla.
+    @Test("MUTACIÓN: tras una captura curada, lo apuntado después en el History entra en el aviso")
+    func lossExit_withACaptureThatHeals_countsWhatWasWrittenAfterIt() async throws {
+        reset(); defer { reset(); disarmIfArmed() }
+        try #require(coordinator.phase == .idle)
+        try requirePrivateOnlyCell()
+        coordinator.exitCaptureDelayOverride = .milliseconds(1)
+        let dir = F.freshDir(); defer { F.cleanup(dir) }
+        let context = try F.makeContext(dir)
+        try F.seedRow(context, owner: "user-a")
+        try F.seedRow(context, owner: "user-a")
+        let history = AnchoredHistory()
+        history.afterCapture = ["w1"]
+        let laps = Calls()
+        try await blockOnGroups(context, calls: Calls(), witness: witnessThatHeals(history, laps: laps))
+
+        #expect(laps.count == 2, "control: la captura falló una vez y terminó en el reintento (\(laps.count) intentos)")
+        #expect(coordinator.phase == .blocked(pendingCount: 3, reason: .sessionExpired), """
+            la edición apuntada tras la captura no entró en el aviso: el borrado se la llevaría sin contarla. \(coordinator.phase)
+            """)
+        #expect(coordinator.offersGroupsLossExit)
+        #expect(coordinator.groupsLossReadsUncaptured, "el aviso cuenta una edición del History y el texto tiene que saberlo")
+        #expect(!StorageModePersistence.isSignOutWipeArmed())
     }
 
     /// El History se lee bien justo después de cada intento de captura, y falla en la lectura siguiente mientras
