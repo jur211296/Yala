@@ -2339,14 +2339,12 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
 
         if backendSyncIDs.isEmpty && pendingUploads > 0 {
             CloudSyncBreadcrumb.adoptReconcileAbortedEmptyBackend(orphans: pendingUploads)
-            // Esta salida también termina el adopt, y con el backend vacío no hay nada que proteger: lo que una pasada
-            // ANTERIOR guardó como conocido ya no describe el backend (ticket `adopt-window-late-imports-overwrite-newer-cloud-edits`).
-            do {
-                try RelayIdentityLedger.clearAdoptBackendKnown(for: relayIdentityLedgerURL)
-            } catch {
-                CloudSyncBreadcrumb.relayIdentityLedgerUnavailable(step: "adopt-backend-known-clear",
-                                                                   errorType: String(describing: type(of: error)))
-            }
+            // Esta salida también termina el adopt (`runAdoptFlow` sigue al paso 3 y arma `.cloud`), así que deja la ventana
+            // como las demás: la marca del adopt, la lista de lo que el backend conoce —VACÍA, que reemplaza la de una pasada
+            // anterior: ya no describe el backend— y su camino. Con la lista vacía el drain no salta nada, y el canario
+            // cuenta lo que el espejo baje antes del remonte; hasta el 2026-12-08 esta salida borraba la lista sin marca, y
+            // eso subía sin contarse (ticket `adopt-empty-backend-exit-leaves-the-window-unmeasured`).
+            pinAdoptedIdentities(backendKnown: [], route: adoptEntryRoute)
             return .abortedEmptyBackend
         }
 
@@ -2397,7 +2395,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         // (el push): el espejo sigue vivo hasta el remonte y puede cambiarlas por debajo. El runtime lo usa al arrancar tras
         // el remonte, y el drain para los borrados (ticket `adopt-window-late-leader-identity-export-can-duplicate-after-the-remount`).
         // En todas las salidas que terminan el adopt con el backend poblado, también sin huérfanas. La de backend vacío
-        // (`abortedEmptyBackend`) sale antes y no siembra: sin filas en el backend no hay identidad que el espejo pueda pisar.
+        // (`abortedEmptyBackend`) sale antes y siembra lo suyo, con la lista vacía (2026-12-08).
         // Con él va lo que el backend conoce, para que el drain no traduzca lo que el espejo importe de esas filas hasta el
         // remonte (ticket `adopt-window-late-imports-overwrite-newer-cloud-edits`).
         pinAdoptedIdentities(backendKnown: backendSyncIDs, route: adoptEntryRoute)
@@ -2448,8 +2446,10 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         // snapshot (reusa `MigrationSnapshotUploader.makeSnapshotRowInput` — misma emisión DeltaEmitter→codec).
         // Ilegible → `.localFailure`: saltar la tabla subía las demás y cerraba el adopt con las suyas fuera.
         let inputs: [SnapshotRowInput]
+        var mirrorOnly: Set<UUID> = []
         do {
-            inputs = try buildOrphanRowInputs(plan.orphans)
+            let history = adoptOrphanHistory()
+            inputs = try buildOrphanRowInputs(plan.orphans, history: history, mirrorOnly: &mirrorOnly)
         } catch {
             return .localFailure
         }
@@ -2457,7 +2457,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         // (HLC) es `.transient` —el reloj puede corregirse solo—; cualquier otro error es un `fetch`/`save` LOCAL.
         do {
             if let error = _testAdoptEnqueueError { throw error }
-            try engine.enqueueSnapshotRows(inputs, context: context, now: now())
+            try engine.enqueueSnapshotRows(inputs, context: context, now: now(), floorStamped: mirrorOnly)
         } catch let error where error is ClockDriftError || error is CanonicalTimeError {
             #if DEBUG
             print("MigrationWorkExecutor.runAdoptOrphanReconcile: enqueueSnapshotRows lanzó (drift): \(error)")
@@ -3611,38 +3611,99 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
     /// Construye los `SnapshotRowInput` full-row de EXACTAMENTE las filas huérfanas del plan (fetch dirigido +
     /// filtro por el set de identidades objetivo, por tabla). Reusa el builder per-row del uploader (misma
     /// emisión). Fetch CONCRETO por tipo (regla `#Predicate`). LANZA si una tabla con huérfanas no se deja leer.
-    private func buildOrphanRowInputs(_ orphans: [String: [UUID]]) throws -> [SnapshotRowInput] {
+    /// Lo que el History dice de cada fila para decidir el HLC de su huérfana (ticket
+    /// `adopt-orphan-with-a-fresh-hlc-beats-the-absent-leaders-edit`): quién la insertó y qué cambios suyos NO vienen del
+    /// espejo. `nil` si el History no se deja leer: entonces todas suben como antes, con HLC fresco (no se para el adopt por
+    /// esta red).
+    struct OrphanHistory {
+        var mirrorInserted: Set<PersistentIdentifier> = []
+        var localInserted: Set<PersistentIdentifier> = []
+        var localUpdates: [PersistentIdentifier: [HistoryChange]] = [:]
+    }
+
+    private func adoptOrphanHistory() -> OrphanHistory? {
+        let transactions: [DefaultHistoryTransaction]
+        do {
+            if _testInventoryFetchThrows?("adopt-orphan-history", "History") == true { throw CocoaError(.fileReadCorruptFile) }
+            transactions = try context.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>())
+        } catch {
+            #if DEBUG
+            print("MigrationWorkExecutor: el History de las huérfanas no se deja leer: \(error)")
+            #endif
+            CloudSyncBreadcrumb.migrationInventoryReadFailed(step: "adopt-orphan-history", entity: "History")
+            return nil
+        }
+        var history = OrphanHistory()
+        for transaction in transactions where transaction.author != CloudSyncEngine.outboxSaveAuthor {
+            let fromMirror = transaction.author?.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) ?? false
+            for change in transaction.changes {
+                switch change {
+                case .insert(let insert):
+                    if fromMirror { history.mirrorInserted.insert(insert.changedPersistentIdentifier) }
+                    else { history.localInserted.insert(insert.changedPersistentIdentifier) }
+                case .update(let update) where !fromMirror:
+                    history.localUpdates[update.changedPersistentIdentifier, default: []].append(change)
+                default:
+                    break
+                }
+            }
+        }
+        return history
+    }
+
+    private func buildOrphanRowInputs(_ orphans: [String: [UUID]], history: OrphanHistory? = nil,
+                                      mirrorOnly: inout Set<UUID>) throws -> [SnapshotRowInput] {
         var inputs: [SnapshotRowInput] = []
-        try addOrphanInputs(TransactionItem.self, emission: EntityEmissionMap.transactionItem, className: SyncEntityType.transactionItem, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(InboxDraft.self, emission: EntityEmissionMap.inboxDraft, className: SyncEntityType.inboxDraft, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(Category.self, emission: EntityEmissionMap.category, className: SyncEntityType.category, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(FavoritePayment.self, emission: EntityEmissionMap.favoritePayment, className: SyncEntityType.favoritePayment, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(MerchantMemory.self, emission: EntityEmissionMap.merchantMemory, className: SyncEntityType.merchantMemory, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(ExchangeRate.self, emission: EntityEmissionMap.exchangeRate, className: SyncEntityType.exchangeRate, identity: { $0.syncID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(Budget.self, emission: EntityEmissionMap.budget, className: SyncEntityType.budget, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(ScheduledPayment.self, emission: EntityEmissionMap.scheduledPayment, className: SyncEntityType.scheduledPayment, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(Account.self, emission: EntityEmissionMap.account, className: SyncEntityType.account, identity: { $0.shortcutID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(Subcategory.self, emission: EntityEmissionMap.subcategory, className: SyncEntityType.subcategory, identity: { $0.shortcutID }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(Tag.self, emission: EntityEmissionMap.tag, className: SyncEntityType.tag, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(NotificationItem.self, emission: EntityEmissionMap.notificationItem, className: SyncEntityType.notificationItem, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(CashFlowPlan.self, emission: EntityEmissionMap.cashFlowPlan, className: SyncEntityType.cashFlowPlan, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(CashFlowLine.self, emission: EntityEmissionMap.cashFlowLine, className: SyncEntityType.cashFlowLine, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(CashFlowOverride.self, emission: EntityEmissionMap.cashFlowOverride, className: SyncEntityType.cashFlowOverride, identity: { $0.id }, orphans: orphans, into: &inputs)
-        try addOrphanInputs(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference, className: SyncEntityType.groupBridgePreference, identity: { $0.id }, orphans: orphans, into: &inputs)
+        try addOrphanInputs(TransactionItem.self, emission: EntityEmissionMap.transactionItem, className: SyncEntityType.transactionItem, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(InboxDraft.self, emission: EntityEmissionMap.inboxDraft, className: SyncEntityType.inboxDraft, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(Category.self, emission: EntityEmissionMap.category, className: SyncEntityType.category, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(FavoritePayment.self, emission: EntityEmissionMap.favoritePayment, className: SyncEntityType.favoritePayment, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(MerchantMemory.self, emission: EntityEmissionMap.merchantMemory, className: SyncEntityType.merchantMemory, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(ExchangeRate.self, emission: EntityEmissionMap.exchangeRate, className: SyncEntityType.exchangeRate, identity: { $0.syncID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(Budget.self, emission: EntityEmissionMap.budget, className: SyncEntityType.budget, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(ScheduledPayment.self, emission: EntityEmissionMap.scheduledPayment, className: SyncEntityType.scheduledPayment, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(Account.self, emission: EntityEmissionMap.account, className: SyncEntityType.account, identity: { $0.shortcutID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(Subcategory.self, emission: EntityEmissionMap.subcategory, className: SyncEntityType.subcategory, identity: { $0.shortcutID }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(Tag.self, emission: EntityEmissionMap.tag, className: SyncEntityType.tag, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(NotificationItem.self, emission: EntityEmissionMap.notificationItem, className: SyncEntityType.notificationItem, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(CashFlowPlan.self, emission: EntityEmissionMap.cashFlowPlan, className: SyncEntityType.cashFlowPlan, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(CashFlowLine.self, emission: EntityEmissionMap.cashFlowLine, className: SyncEntityType.cashFlowLine, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(CashFlowOverride.self, emission: EntityEmissionMap.cashFlowOverride, className: SyncEntityType.cashFlowOverride, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
+        try addOrphanInputs(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference, className: SyncEntityType.groupBridgePreference, identity: { $0.id }, orphans: orphans, history: history, mirrorOnly: &mirrorOnly, into: &inputs)
         return inputs
     }
 
     private func addOrphanInputs<M: PersistentModel>(
         _ type: M.Type, emission: EntityEmission<M>, className: String, identity: (M) -> UUID?,
-        orphans: [String: [UUID]], into inputs: inout [SnapshotRowInput]
+        orphans: [String: [UUID]], history: OrphanHistory?, mirrorOnly: inout Set<UUID>,
+        into inputs: inout [SnapshotRowInput]
     ) throws {
         guard let ids = orphans[emission.table], !ids.isEmpty else { return }
         let targetSet = Set(ids)
         for model in try fetchInventory(M.self, step: "adopt-orphan-inputs") {
             guard let sid = identity(model), targetSet.contains(sid) else { continue }
+            if let history, Self.arrivedOnlyByTheMirror(model.persistentModelID, emission: emission, history: history) {
+                mirrorOnly.insert(sid)
+            }
             inputs.append(MigrationSnapshotUploader.makeSnapshotRowInput(
                 model: model, syncID: sid, emission: emission, className: className, calendar: calendar))
         }
+    }
+}
+
+extension MigrationWorkExecutor {
+    /// ¿Conoce este teléfono la fila SOLO por el espejo? Con prueba positiva: la insertó el espejo, no la insertó nadie de
+    /// aquí y ningún cambio de aquí tocó una columna que sube (`emission.columnKeyPaths`; dar identidad —el backfill, el
+    /// casado— no es editarla). Sin el insert en el History (purgado, o anterior) no hay prueba: sube como antes.
+    static func arrivedOnlyByTheMirror<M: PersistentModel>(
+        _ id: PersistentIdentifier, emission: EntityEmission<M>, history: OrphanHistory
+    ) -> Bool {
+        guard history.mirrorInserted.contains(id), !history.localInserted.contains(id) else { return false }
+        for change in history.localUpdates[id] ?? [] {
+            guard case .update(let update) = change, let typed = update as? DefaultHistoryUpdate<M> else { return false }
+            if typed.updatedAttributes.contains(where: { emission.columnKeyPaths[$0 as PartialKeyPath<M>] != nil }) { return false }
+        }
+        return true
     }
 }
 

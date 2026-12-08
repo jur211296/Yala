@@ -1,10 +1,11 @@
 ---
 id: adopt-orphan-with-a-fresh-hlc-beats-the-absent-leaders-edit
-status: backlog
+status: done
 priority: low
 area: "modo-nube, migración, adopt"
 created: 2026-09-24
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-una-edicion-o-un-borrado-que-el-primer-t-trqe
 source: "review adversarial de `claim-grants-a-takeover-after-the-leader-passed-the-cutover` (2026-09-24), lente de consumidores"
 ---
 
@@ -36,3 +37,21 @@ la copia que subió B, y un gasto que A borró puede reaparecer.
 - Sigue sin test que mida la edición del líder que vuelve contra la huérfana del adoptador: ningún test ni commit cita este ticket.
 
 Triage 2026-10-08: abierto · low → low · el HLC fresco de las huérfanas sigue igual y falta el test que pide el criterio; secuencia rara (líder que edita sin red y no vuelve a abrir mientras otro adopta).
+
+## Resuelto (lote L23, 2026-12-08)
+
+**Decisión.** Se corrige, no se acepta como residual.
+
+**Qué cambia.** Cuando el segundo teléfono entra en la cuenta y sube lo que solo conoce por iCloud, esa copia ya no gana a la
+edición o al borrado que el primer teléfono aún no subió.
+
+**Arreglo.** Las huérfanas del adopt que este teléfono conoce SOLO por el espejo (las insertó el espejo y ningún cambio de aquí
+tocó una columna que sube; dar identidad no cuenta) suben con un HLC suelo (`CloudSyncEngine.adoptFloorHLC`, el instante 0,
+sin mover el reloj): cualquier edición real gana; si nadie más la tiene, entra igual. Lo creado o editado aquí sigue con HLC
+fresco. Sin el insert en el History (purgado) no hay prueba y sube como antes. Un History ilegible tampoco para el adopt.
+
+**Prueba.** `MigrationWorkExecutorTests.adoptOrphan_onlyFromTheMirror_isFloorStamped`: la del espejo sale con el suelo; la
+editada aquí y la creada aquí, con HLC fresco.
+
+**Por medir en staging.** Que `apply_delta` acepte sin quejarse un HLC de 1970 en un alta (el cuerpo del RPC no vive en el
+repo; el tope `hlc01` solo acota el futuro).

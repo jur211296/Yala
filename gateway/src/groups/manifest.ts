@@ -114,9 +114,22 @@ export function validUnits(entity: string): Set<string> {
 }
 
 export interface ShapeError {
-  type: "unknown_entity" | "unknown_column" | "unknown_unit" | "coherence_group_partial";
+  type: "unknown_entity" | "unknown_column" | "unknown_unit" | "coherence_group_partial" | "non_finite_number";
   detail: string;
   group?: string;
+}
+
+/**
+ * ¿Es `value` un número NO finito escrito en una columna `decimal_fixed`? (ticket `gateway-push-accepts-non-finite-numbers`,
+ * lote L23). Postgres guarda `'NaN'::numeric` sin quejarse, y después el re-serializador del Merkle no puede hashear esa
+ * fila (`decimalFixedFromString` lanza `malformedNumericText`): la verificación de integridad de la cuenta o del grupo se
+ * cae entera. Ninguna app lo emite (`Canonc1Codec` rechaza los no finitos); lo mete un cliente que no pase por el códec. Se
+ * rechaza el texto (`NaN`, `Infinity`, `-Infinity`, `inf`, sin distinguir mayúsculas) y el número JS no finito.
+ */
+export function isNonFiniteDecimal(value: unknown): boolean {
+  if (typeof value === "number") return !Number.isFinite(value);
+  if (typeof value === "string") return /^[+-]?(nan|inf|infinity)$/i.test(value.trim());
+  return false;
 }
 
 /**
@@ -149,6 +162,13 @@ export function validateUpsertShape(
     const unit = unitOfColumn(entity, col)!;
     if (!(unit in fieldHlcs)) {
       return { type: "unknown_unit", detail: `${entity}.${col} sin field_hlcs['${unit}']` };
+    }
+  }
+  // El VALOR, no solo la forma: un no finito en dinero o en una tasa (lote L23). Va antes del invariante de grupo para que
+  // el motivo sea éste aunque el grupo también venga partido.
+  for (const [col, value] of Object.entries(fields)) {
+    if (groupManifest.entities[entity].columns[col].format === "decimal_fixed" && isNonFiniteDecimal(value)) {
+      return { type: "non_finite_number", detail: `${entity}.${col}` };
     }
   }
 

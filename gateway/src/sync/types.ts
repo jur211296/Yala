@@ -45,7 +45,7 @@ export interface SyncDeltaResult {
   sync_id: string;
   client_mutation_id?: string;
   status: "applied" | "noop" | "rejected";
-  /** Motivo cuando `rejected`/`noop` (p.ej. "coherence_group_partial", "schema_version_too_old"). */
+  /** Motivo cuando `rejected`/`noop` (p.ej. "coherence_group_partial", "schema_version_too_old" o, con 422, "non_finite_number"). */
   reason?: string;
   /** Outcome crudo del RPC (telemetría): {applied_units, resurrected, inserted, noop, …}. */
   outcome?: unknown;

@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "modo-nube, migración, backend"
 created: 2026-09-24
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-si-dos-telefonos-se-cruzan-en-el-servido-4fg0
 source: "review adversarial de `claim-grants-a-takeover-after-the-leader-passed-the-cutover` (2026-09-24), lente de servidor"
 ---
 
@@ -43,3 +44,19 @@ p_device_id`, y `other_leader` si no hay `found`. Se prueba con dos sesiones y `
 - Ninguna migración posterior a `qa/cloud/g16_04_claim_no_takeover_after_the_cutover.sql` toca `claim_account` ni `migration_progress`: las más nuevas de `qa/cloud/` son `hlc01_*` y `mcp0_*`. No se pudo releer el cuerpo vivo (sin acceso a staging ni producción en este triage).
 
 Triage 2026-10-08: abierto · low → low · no hay migración que añada el CAS después de g16_04; carrera de milisegundos con producción a 0 perfiles medidos el 2026-09-24.
+
+## Medido en el lote L23 (2026-12-08) — queda con opciones
+
+**Lo que se midió.** El cuerpo de `claim_account` está en el repo (última versión, `qa/cloud/g31_01_claim_recutover_after_return_to_icloud.sql`):
+el UPDATE del relevo (`set leader_device_id = p_device_id, migration_updated_at = now() where id = v_uid`) sigue sin CAS. El de
+`migration_progress('cutover')` **no está en el repo**: solo su md5 (`776dac35…` en g31_01). Sin ese cuerpo no se puede
+escribir su CAS ni probarlo con dos sesiones y `pg_sleep`, que es lo que pide el ticket.
+
+**Opciones:**
+- **A (recomendada).** Una migración `g42_01` con el CAS en los DOS UPDATE (el relevo con `and migrated_at is null and
+  migration_updated_at = v_updated`, re-leer y clasificar si no hay `found`; el cutover con `and leader_device_id =
+  p_device_id`, `other_leader` si no). Necesita antes que alguien con acceso vuelque el cuerpo vivo de `migration_progress`
+  (Dan, o una sesión con la clave de staging) y el banco local de dos sesiones. Lo despliega Dan.
+- **B.** Solo el CAS del relevo (`claim_account`): cierra el orden «B lee, A estampa, B escribe»; el orden contrario sigue
+  abierto hasta tener el cuerpo del cutover.
+- **C.** Asumirlo: producción tenía 0 perfiles con migración en curso al medirlo (2026-09-24).

@@ -162,6 +162,50 @@ enum SyncUnitClockStore {
         }
     }
 
+    // MARK: Fusión de duplicados de antes del arreglo del drain
+
+    /// **Funde los relojes duplicados que ya estén en disco** (ticket `unit-clocks-duplicated-before-the-fix-are-never-merged`).
+    /// Antes del 23-sep un drain que no pudo leer el reloj de un `syncID` insertaba otro (sin `.unique`), y desde entonces los
+    /// lectores (`findRow`, `findRows`, `unitHLC`) toman uno cualquiera: el reconciler de transferencias podía leer el viejo y
+    /// los escritores actualizaban o borraban solo uno, así que un tombstone dejaba el otro vivo.
+    ///
+    /// Por cada `syncID` con varias filas deja UNA con el MAX por unidad de todas (el mismo merge que el upsert) y borra el
+    /// resto. Qué fila se queda no importa —es una caché local, nunca viaja—, pero se elige igual en cada corrida: la de
+    /// `updatedAt` más reciente. Primero lee solo los `syncID` para encontrar los repetidos, y después las filas de esos.
+    /// No guarda: lo decide el llamador. LANZA si no puede leer; «no pude leer» no es «no hay duplicados». Devuelve cuántas
+    /// filas sobrantes borró.
+    @discardableResult
+    static func mergeDuplicateRows(context: ModelContext, now: Date = .now) throws -> Int {
+        if EntityApplyMap._testThrowOnFetchOf.contains("SyncUnitClock") {
+            throw EntityApplyFetchError.unreadable("SyncUnitClock")
+        }
+        var idsOnly = FetchDescriptor<SyncUnitClock>()
+        idsOnly.propertiesToFetch = [\.syncID]
+        var counts: [UUID: Int] = [:]
+        for row in try context.fetch(idsOnly) { counts[row.syncID, default: 0] += 1 }
+        let repeated = counts.filter { $0.value > 1 }.map(\.key)
+        guard !repeated.isEmpty else { return 0 }
+
+        var removed = 0
+        var start = 0
+        while start < repeated.count {
+            let chunk = Array(repeated[start..<min(start + batchChunkSize, repeated.count)])
+            let rows = try context.fetch(FetchDescriptor<SyncUnitClock>(predicate: #Predicate { chunk.contains($0.syncID) }))
+            for (syncID, group) in Dictionary(grouping: rows, by: \.syncID) where group.count > 1 {
+                let ordered = group.sorted { $0.updatedAt > $1.updatedAt }
+                let keeper = ordered[0]
+                for other in ordered.dropFirst() {
+                    upsert(syncID: syncID, entityTable: keeper.entityTable, unitHlcs: decodeMap(other.unitHlcsJSON),
+                           existing: keeper, context: context, now: now)
+                    context.delete(other)
+                    removed += 1
+                }
+            }
+            start += batchChunkSize
+        }
+        return removed
+    }
+
     // MARK: Lote de escrituras (drain, snapshot, remap)
 
     /// Una escritura de reloj que el lote aplica en orden.

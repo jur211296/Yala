@@ -462,7 +462,18 @@ struct FullModeActivationView: View {
                 // `reinstallNotice` antes del chooser. Queda el rastro por si alguien quita esa puerta.
                 FullModeActivationBreadcrumb.cloudStorage(terminal: String(describing: terminal))
             case .persistOnboarding:
-                pendingCommit?()
+                // Lote L23: tras un cierre forzado entre guardar y subir, el reintento no guarda otra vez lo de [P].
+                let account = CloudAuthService.shared.currentUserID.map(CloudBeacon.hash)
+                if let pendingSource, FullModeActivationFlowLogic.skipsPersistOnboarding(
+                    source: pendingSource, markedAccount: FullModeActivationFlowLogic.CloudOnboardingPersistedMark.read(),
+                    currentAccount: account, storeHasOwnAccounts: hasOwnAccounts()) {
+                    FullModeActivationBreadcrumb.onboardingAlreadyPersisted()
+                } else {
+                    pendingCommit?()
+                    if pendingSource == .freshCloud, let account {
+                        FullModeActivationFlowLogic.CloudOnboardingPersistedMark.write(account: account)
+                    }
+                }
             case .applyHistoryChoice:
                 applyHistoryChoice()
             case .completeActivation:
@@ -502,6 +513,21 @@ struct FullModeActivationView: View {
             #if DEBUG
             print("FullModeActivationView: Error applying the history choice to budgets: \(error)")
             #endif
+        }
+    }
+
+    /// ¿Hay alguna cuenta propia (no de sistema) en el teléfono? Es la prueba de que lo de [P] llegó al store (lote L23). Un
+    /// fallo de lectura cuenta como «no»: entonces se guarda como siempre, que es lo que pasaba antes de la marca.
+    private func hasOwnAccounts() -> Bool {
+        do {
+            var descriptor = FetchDescriptor<Account>(predicate: #Predicate { !$0.isSystemAccount })
+            descriptor.fetchLimit = 1
+            return try modelContext.fetchCount(descriptor) > 0
+        } catch {
+            #if DEBUG
+            print("FullModeActivationView: own accounts count failed: \(error)")
+            #endif
+            return false
         }
     }
 
@@ -583,6 +609,8 @@ struct FullModeActivationView: View {
     /// `hasCompletedOnboarding=true` (o el restore trajo los suyos). Aquí cambiamos al modo `.completed` y
     /// expandimos el TabBar.
     private func completeFullActivation() {
+        // La activación terminó: el guardado de [P] ya no está a medias (lote L23).
+        FullModeActivationFlowLogic.CloudOnboardingPersistedMark.clear()
         // **El orden de las marcas frente al modo es el de la kill-safety.** Las dos que cambian el arranque
         // siguiente —el borrado de iCloud armado y el neutro solo-grupos— salen ANTES de escribir `.completed`:
         // con cualquiera de las dos viva y el modo ya completo, ese arranque borraría a ciegas o montaría sin
@@ -697,5 +725,10 @@ enum FullModeActivationBreadcrumb {
 
     static func cloudStorage(terminal: String) {
         logger.notice("FullModeActivation cloudStorage terminal=\(terminal, privacy: .public)")
+    }
+
+    /// El reintento de la activación en la nube encontró el onboarding ya guardado para esta cuenta y no lo repitió.
+    static func onboardingAlreadyPersisted() {
+        logger.notice("FullModeActivation persistOnboarding skipped=alreadyPersisted")
     }
 }

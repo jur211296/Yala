@@ -1,10 +1,11 @@
 ---
 id: adopt-empty-backend-exit-leaves-the-window-unmeasured
-status: backlog
+status: done
 priority: low
 area: "modo-nube, migración"
 created: 2026-10-05
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-al-entrar-en-una-cuenta-de-la-nube-vacia-qqgj
 source: "review adversarial (lente de exactitud) de `adopt-window-uploads-what-reaches-the-mirror-after-the-icloud-check`, 2026-10-05"
 ---
 
@@ -43,3 +44,16 @@ sube a la cuenta en la nube, y el canario que mide justo esto no lo ve.
 - `runAdoptFlow` sigue tratando `.completed, .abortedEmptyBackend` igual y pasa al paso 3 y a `writeCloudArmed`. Ningún commit desde el 2026-10-05 toca esa salida.
 
 Triage 2026-10-08: abierto · low → low · la salida por backend vacío sigue sin marca ni ventana; requiere cuenta existente vacía y un import tardío, y queda por medir cuántas hay.
+
+## Resuelto (lote L23, 2026-12-08)
+
+**Qué cambia.** Lo que iCloud baje antes de reabrir, al entrar en una cuenta de la nube vacía, ya se cuenta: el canario
+`cloudAdoptLateImportUnproven` lo ve. No cambia lo que sube (la lista vacía no salta nada); cambia que deja de ser invisible.
+
+**Arreglo.** `MigrationWorkExecutor.runAdoptOrphanReconcile`: la salida `abortedEmptyBackend` deja la marca del adopt con la
+lista vacía y su camino (`pinAdoptedIdentities(backendKnown: [])`) en vez de borrar la lista sin marca. Opción 1 del ticket.
+
+**Prueba.** `MigrationWorkExecutorTests.adoptLateImport_emptyBackendExitClearsAnOldList`, reforzada: tras la salida, la lista
+existe (vacía) y la marca del adopt está puesta. Mutante: la salida de antes deja las dos aserciones en rojo.
+
+**Sigue sin medir** cuántas cuentas `existing_stable` tienen el backend vacío: lo dirá este canario.

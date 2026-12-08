@@ -1608,6 +1608,16 @@ enum CloudSyncBreadcrumb {
         logger.notice("CloudSyncMigration relayIdentityLedgerUnavailable step=\(step, privacy: .public) error=\(errorType, privacy: .public)")
     }
 
+    /// El barrido único de relojes por unidad duplicados (`mergeDuplicateUnitClocksOnce`): `removed` filas sobrantes
+    /// fundidas en su gemela, o `failed` con el tipo del error (se reintenta en el arranque siguiente).
+    static func unitClockDuplicatesMerged(removed: Int) {
+        logger.notice("CloudSync unitClockDuplicatesMerged removed=\(removed, privacy: .public)")
+    }
+
+    static func unitClockDuplicatesMergeFailed(errorType: String) {
+        logger.notice("CloudSync unitClockDuplicatesMergeFailed error=\(errorType, privacy: .public)")
+    }
+
     /// El relevo comparte filas con la cuenta pero a `table`, que tiene algo que subir, le faltan `missing` filas vivas del
     /// backend: las identidades del líder callado no llegaron por iCloud y subir duplicaría (ticket
     /// `migration-takeover-may-duplicate-rows-whose-leader-identities-never-arrived`). Solo conteos, sin PII.
@@ -1916,6 +1926,12 @@ final class CloudSyncEngine {
     /// la lista no sabe cuáles conocía el backend.
     private var drainAdoptBackendKnownUnreadable = false
 
+    /// En la ventana del adopt, los cambios del espejo de esta vuelta por fila, con su posición en la ventana, y la posición de
+    /// la transacción que se traduce ahora. Con los dos se sabe si el espejo pisa DESPUÉS lo que una edición local escribió
+    /// (ticket `adopt-window-user-edit-uploads-the-value-the-mirror-wrote-over-it`). Vacío fuera de la ventana.
+    private var drainAdoptMirrorChanges: [PersistentIdentifier: [(index: Int, change: HistoryChange)]] = [:]
+    private var drainTxIndex = 0
+
     /// La ventana del adopt para el canario de las altas que el backend no conocía (ticket
     /// `adopt-window-uploads-what-reaches-the-mirror-after-the-icloud-check`), leída una vez por vuelta: `nil` = aún no se
     /// miró; `.some(nil)` = no hay ventana que contar; `.some(camino)` = sí, y por qué camino entró el adopt.
@@ -1987,7 +2003,11 @@ final class CloudSyncEngine {
         drainAdoptWindowFloor = nil
         drainAdoptSkipped = [:]
         drainAdoptUnproven = [:]
+        drainAdoptMirrorChanges = [:]
+        drainTxIndex = 0
         defer {
+            drainAdoptMirrorChanges = [:]
+            drainTxIndex = 0
             drainContext = nil
             drainRelayLedger = nil
             drainAdoptBackendKnown = nil
@@ -2078,7 +2098,9 @@ final class CloudSyncEngine {
             // txs externas no consumidas — el paso 7 los suprime y cae al avance normal (`advancedToken`
             // = última tx consumida, el punto de retry seguro de la traducción cortada).
             var translationAborted = false
-            for tx in txns {
+            drainAdoptMirrorChanges = adoptWindowMirrorChanges(txns)
+            for (txIndex, tx) in txns.enumerated() {
+                drainTxIndex = txIndex
                 // Anti-auto-captura (echo suppression): los writes del propio motor NO se TRADUCEN — el
                 // apply de un pull no se re-emite al backend como si fuera una edición local. Ojo: esto
                 // decide QUÉ SE EMITE, no dónde se ancla el high-water (bloque de abajo).
@@ -2832,15 +2854,59 @@ final class CloudSyncEngine {
     /// Lo que el backend conoce lo escribió el reconcile del adopt al lado del registro, y se retira con él tras el primer
     /// drain completo después del remonte. Sin fichero no hay ventana: todo sale como antes. Un fichero ilegible, igual, con
     /// rastro: parar el motor por esta red sería peor que el daño que cubre (la regla del registro).
+    ///
+    /// - **Y la edición local que el espejo pisa DESPUÉS en la misma vuelta** (`overwrittenLater`, solo con
+    ///   `requiresMirrorAuthor`; ticket `adopt-window-user-edit-uploads-the-value-the-mirror-wrote-over-it`): el drain
+    ///   construye el cambio desde la fila VIVA, y en lo que el espejo volvió a escribir esa fila ya lleva su valor. Traducida,
+    ///   subía el valor del espejo con un HLC fresco —el mismo daño de arriba—. Tampoco sale: manda el backend. Solo si el
+    ///   espejo pisa ALGUNO de los atributos que la edición cambió (`mirrorOverwritesLater`): uno que solo toca otro campo deja
+    ///   el de la persona en la fila, y saltarla lo perdía (review del lote L23).
     private func skipsAdoptBackendKnownRow(_ syncIDs: [UUID], entityType: String, tx: DefaultHistoryTransaction,
-                                           requiresMirrorAuthor: Bool) -> Bool {
+                                           requiresMirrorAuthor: Bool, overwrittenLater: Bool = false) -> Bool {
         if requiresMirrorAuthor {
-            guard let author = tx.author, author.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) else { return false }
+            let fromMirror = tx.author?.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) ?? false
+            guard fromMirror || overwrittenLater else { return false }
         }
         let known = drainAdoptBackendKnownIDs()
         guard syncIDs.contains(where: known.contains) else { return false }
         drainTxAdoptSkipped[entityType, default: 0] += 1
         return true
+    }
+
+    /// Los cambios del ESPEJO de la ventana por fila personal, con su posición en `txns`. Solo con la lista del adopt presente
+    /// —fuera de la ventana no hay nada que saltar— y sin leer ninguna fila: lo da el propio History.
+    private func adoptWindowMirrorChanges(_ txns: [DefaultHistoryTransaction])
+        -> [PersistentIdentifier: [(index: Int, change: HistoryChange)]] {
+        guard RelayIdentityLedger.hasAdoptBackendKnown(for: relayIdentityLedgerURL) else { return [:] }
+        var changes: [PersistentIdentifier: [(index: Int, change: HistoryChange)]] = [:]
+        for (index, tx) in txns.enumerated()
+        where tx.author?.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) ?? false {
+            for change in tx.changes {
+                let id = change.changedPersistentIdentifier
+                guard Self.personalEntityNames.contains(id.entityName) else { continue }
+                changes[id, default: []].append((index, change))
+            }
+        }
+        return changes
+    }
+
+    /// ¿Vuelve el espejo a escribir, DESPUÉS en esta vuelta, alguno de los atributos que cambió esta edición local? Un alta del
+    /// espejo sobre la misma fila la reescribe entera.
+    private func mirrorOverwritesLater<T: PersistentModel>(_ update: DefaultHistoryUpdate<T>) -> Bool {
+        guard let later = drainAdoptMirrorChanges[update.changedPersistentIdentifier] else { return false }
+        let edited = Set(update.updatedAttributes.map { $0 as PartialKeyPath<T> })
+        for entry in later where entry.index > drainTxIndex {
+            switch entry.change {
+            case .insert:
+                return true
+            case .update(let mirrorUpdate):
+                guard let typed = mirrorUpdate as? DefaultHistoryUpdate<T> else { continue }
+                if typed.updatedAttributes.contains(where: { edited.contains($0 as PartialKeyPath<T>) }) { return true }
+            default:
+                continue
+            }
+        }
+        return false
     }
 
     /// Lo que el backend conocía en el adopt, leído una vez por vuelta. Sin fichero, vacío; ilegible, vacío con rastro.
@@ -3159,8 +3225,10 @@ final class CloudSyncEngine {
                 CloudSyncBreadcrumb.identityMutationObserved(entity: entityType)
             }
             // Lo que el espejo le cambió a una fila que el backend ya conoce, en la ventana del adopt. Una edición de ESTE
-            // teléfono no lleva el autor del espejo y sale como siempre.
-            guard !skipsAdoptBackendKnownRow([syncID], entityType: entityType, tx: tx, requiresMirrorAuthor: true) else { return }
+            // teléfono no lleva el autor del espejo y sale como siempre, salvo que el espejo pise esa fila DESPUÉS en esta
+            // vuelta: la fila viva ya lleva su valor (ticket `adopt-window-user-edit-uploads-the-value-the-mirror-wrote-over-it`).
+            guard !skipsAdoptBackendKnownRow([syncID], entityType: entityType, tx: tx, requiresMirrorAuthor: true,
+                                             overwrittenLater: mirrorOverwritesLater(typed)) else { return }
             // PATCH parcial: mapea los keypaths cambiados a columnas Postgres. La identidad NO está en el
             // mapa (es la PK) → si SOLO cambió la identidad el set queda vacío → SKIP. Los keypaths sin
             // mapeo (relaciones no-columna, internos) se ignoran.
@@ -3559,12 +3627,48 @@ final class CloudSyncEngine {
         if let existing = try context.fetch(descriptor).first {
             return existing
         }
+        // Lo que el contexto compartido tenga pendiente se guarda ANTES y con el autor que traiga (el de la persona): el
+        // save del cursor, con el autor del motor, se lo llevaba entero bajo esa firma y el drain lo descartaba como eco,
+        // así que ese cambio no subía nunca (ticket `first-drain-cursor-creation-saves-pending-edits-under-the-engine-author`).
+        // Solo pasa al crear el cursor: el primer drain de la instalación o tras recrear el store sync-meta.
+        if context.hasChanges { try context.save() }
         let cursor = SyncCursor()
         context.insert(cursor)
         // Persistir de inmediato para no crear un segundo single-row si el drain no avanza el token.
         // Autor del motor → esta creación NO se re-lee como history externa.
         try saveWithAuthor(context, Self.outboxSaveAuthor) { }
         return cursor
+    }
+
+    // MARK: - Relojes por unidad duplicados (ticket `unit-clocks-duplicated-before-the-fix-are-never-merged`)
+
+    /// Centinela del barrido: una vez por instalación. Desde el 23-sep ningún escritor duplica un reloj (lee antes de
+    /// escribir), así que lo que haya duplicado viene de antes y un barrido basta. Describe al TELÉFONO, no a la persona.
+    nonisolated static let unitClockDuplicatesMergedKey = "cloudSync.unitClockDuplicatesMerged.v1"
+    var unitClockMergeDefaults: UserDefaults = .standard
+
+    /// Funde una vez los relojes por unidad duplicados (`SyncUnitClockStore.mergeDuplicateRows`) y guarda con el autor del
+    /// motor. Va en el arranque del runtime, ANTES del primer drain y del primer pull, que son los que los leen. Lo pendiente
+    /// del contexto compartido se guarda antes con su autor, por lo mismo que al crear el cursor (`loadOrCreateCursor`). Sin
+    /// `rollback` (el contexto es compartido): lo fundido antes de un fallo ya es correcto por `syncID`, y lo guarda el
+    /// siguiente save del motor. Un fallo no marca el centinela: el arranque siguiente reintenta. Nunca para el arranque:
+    /// sin el barrido todo sigue como antes del ticket.
+    func mergeDuplicateUnitClocksOnce(context: ModelContext, now: Date = .now) {
+        guard !unitClockMergeDefaults.bool(forKey: Self.unitClockDuplicatesMergedKey) else { return }
+        do {
+            if context.hasChanges { try context.save() }
+            let removed = try SyncUnitClockStore.mergeDuplicateRows(context: context, now: now)
+            if removed > 0 {
+                try saveWithAuthor(context, Self.outboxSaveAuthor) { }
+                CloudSyncBreadcrumb.unitClockDuplicatesMerged(removed: removed)
+            }
+            unitClockMergeDefaults.set(true, forKey: Self.unitClockDuplicatesMergedKey)
+        } catch {
+            #if DEBUG
+            print("CloudSyncEngine: fundir relojes por unidad duplicados falló: \(error)")
+            #endif
+            CloudSyncBreadcrumb.unitClockDuplicatesMergeFailed(errorType: String(describing: type(of: error)))
+        }
     }
 
     // MARK: - Reloj (D-3): carga/persistencia + receive de remotos (apply)
@@ -4320,14 +4424,24 @@ final class CloudSyncEngine {
     /// RE-DERIVABLES (kill → el cursor no avanzó → la página se re-emite); el espejo A1 protege ediciones
     /// pendientes no re-derivables. `confirmUploaded` sobre una fila sin entrada de espejo es no-op benigno
     /// (`outboxMirror?.remove` sobre una key ausente no hace nada).
-    func enqueueSnapshotRows(_ inputs: [SnapshotRowInput], context: ModelContext, now: Date) throws {
+    ///
+    /// `floorStamped` (solo el adopt, ticket `adopt-orphan-with-a-fresh-hlc-beats-the-absent-leaders-edit`): las filas que
+    /// llevan el HLC SUELO (`adoptFloorHLC`) en vez de uno fresco, sin mover el reloj. Son huérfanas que este teléfono solo
+    /// conoce por el espejo de iCloud y nunca editó: su versión es la de otro teléfono, de edad desconocida, y con un HLC
+    /// fresco ganaba por LWW a la edición o al borrado que ese teléfono aún no había subido. Con el suelo, cualquier edición
+    /// real gana; si nadie más la tiene, entra igual (el backend no la conoce). El HLC es fijo, así que un reintento del
+    /// adopt la deduplica.
+    func enqueueSnapshotRows(_ inputs: [SnapshotRowInput], context: ModelContext, now: Date,
+                             floorStamped: Set<UUID> = []) throws {
         guard !inputs.isEmpty else { return }
         let cursor = try loadOrCreateCursor(context)
         loadClock(from: cursor)
         var seen = try existingOutboxKeys(context)
         var rows: [PendingOutboxRow] = []
         for input in inputs {
-            let hlc = try clock.send(now: now).description
+            let hlc = floorStamped.contains(input.syncID)
+                ? try Self.adoptFloorHLC(nodeID: clock.nodeID).description
+                : try clock.send(now: now).description
             let key = dedupKey(syncID: input.syncID, hlc: hlc, op: .upsert)
             guard !seen.contains(key) else { continue }
             seen.insert(key)
@@ -4349,6 +4463,12 @@ final class CloudSyncEngine {
             unitClocks.apply(context: context)
             cursor.clockLatestHLC = clock.latest?.description
         }
+    }
+
+    /// El HLC suelo de las huérfanas del adopt que solo llegaron por el espejo (`enqueueSnapshotRows(floorStamped:)`): el
+    /// instante 0 del reloj, con el nodo de este teléfono. Pierde ante cualquier HLC real y no mueve el reloj.
+    static func adoptFloorHLC(nodeID: NodeID) throws -> HLC {
+        try HLC(physicalMs: 0, counter: 0, nodeID: nodeID)
     }
 
     /// Dead-letterea filas poison (#26) fuera del camino del runtime (que conserva su copia privada ya

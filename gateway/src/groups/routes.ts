@@ -470,6 +470,12 @@ async function applyOneGroupDelta(
       serverCanary(c.env, "groupSyncCoherenceGroupPartial", delta.entity_type);
       return { ...base, reason: `coherence_group_partial:${shape.group ?? shape.detail}`, outcome: { http: 422 } };
     }
+    if (shape.type === "non_finite_number") {
+      // Canario groupSyncPushNonFiniteNumber (lote L23): un miembro con un cliente propio dejaba sin Merkle al grupo entero.
+      console.log(`[canary] groupSyncPushNonFiniteNumber (${shape.detail})`);
+      serverCanary(c.env, "groupSyncPushNonFiniteNumber", delta.entity_type);
+      return { ...base, reason: `non_finite_number:${shape.detail}`, outcome: { http: 422 } };
+    }
     return { ...base, reason: `${shape.type}:${shape.detail}` };
   }
 
