@@ -17,3 +17,8 @@ desactualizada. Esperar ~25 min dejaba la sesión parada para nada.
 
 **How to apply:** si un encargo trae «espera a que entre el PR anterior», trátalo como obsoleto y sigue. Lo que dependa
 del PR ajeno (capturas, pruebas) se saca de su propia evidencia.
+
+**8-dic (lote L22): también con `depende:` en el frontmatter.** El encargo decía «si el PR #1392 sigue en CI, espera a
+que entre» y declaraba `depende:` de él; esperé ~50 min y Jürgen preguntó «¿por qué estamos esperando?». Si el PR del que
+dependes no comparte ficheros con los tuyos (`gh pr view N --json files`), no esperes: sigue y rebasa una vez antes de
+abrir el tuyo. Solo espera si comparte código y su arreglo cambia lo que haces.
