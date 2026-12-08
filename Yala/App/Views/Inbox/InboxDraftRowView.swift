@@ -128,7 +128,7 @@ struct InboxDraftRowView: View {
             ?? draft.sourceDisplayName
         var base = L10n.Accessibility.draftRow(shownNote, draft.amount.map { appPreferences.currency(shownAmount($0), currencyCode: currencyCode) } ?? L10n.Inbox.noAmount, L10n.Inbox.status(draft.status)) + ", " + origin
         if let before = draft.plannedEstimateBeforeText { base += ", " + L10n.BandejaUnir.antesEstimado(before) }
-        guard let detail = settlementAmountChangeDetail(accountName: draft.displayAccountName ?? "") else { return base }
+        guard let detail = settlementAmountChangeDetail else { return base }
         return "\(base), \(detail)"
     }
 
@@ -137,8 +137,13 @@ struct InboxDraftRowView: View {
     @ViewBuilder
     private var completeContentView: some View {
         // Use display properties that fall back to cached values
-        let subcategoryName = draft.displaySubcategoryName ?? L10n.Common.uncategorized
-        let accountName = draft.displayAccountName ?? ""
+        // El aviso de importe cambiado no lleva cuenta ni categoría: las lee de la transacción, por la marca.
+        let noticeSubcategory = draft.settlementAmountChangeSubcategory(in: modelContext)
+        let subcategoryName = (draft.isSettlementAmountChangeNotice ? noticeSubcategory?.name : draft.displaySubcategoryName)
+            ?? L10n.Common.uncategorized
+        let accountName = (draft.isSettlementAmountChangeNotice
+            ? draft.settlementAmountChangeTarget(in: modelContext)?.transaction.account?.name
+            : draft.displayAccountName) ?? ""
 
         // Line 1: Note (primary text) OR Subcategory (if no note)
         if !draft.note.isEmpty {
@@ -148,7 +153,7 @@ struct InboxDraftRowView: View {
                 .lineLimit(conceptLineLimit)
 
             // Line 2: Subcategory • Account (el aviso de importe cambiado: la cuenta y lo que tiene ahora)
-            Text(settlementAmountChangeDetail(accountName: accountName) ?? "\(subcategoryName) • \(accountName)")
+            Text(settlementAmountChangeDetail ?? "\(subcategoryName) • \(accountName)")
                 .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
@@ -159,9 +164,14 @@ struct InboxDraftRowView: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
 
-            // Line 2: Account name
-            if !accountName.isEmpty {
-                Text(settlementAmountChangeDetail(accountName: accountName) ?? accountName)
+            // Line 2: Account name (el aviso de importe cambiado la enseña siempre: dice qué cambió)
+            if let detail = settlementAmountChangeDetail {
+                Text(detail)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+            } else if !accountName.isEmpty {
+                Text(accountName)
                     .font(DS.Typography.caption)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
@@ -259,25 +269,26 @@ struct InboxDraftRowView: View {
         .accessibilityIdentifier("inbox_draft_origin")
     }
 
-    /// Segunda línea del aviso de importe cambiado pendiente: la cuenta de la transacción y lo que tiene ahora, leídos por
-    /// la marca (`GroupTransactionBridge.amountChangeTarget`), no por el aviso. Solo pendiente: un archivado no lee
-    /// relaciones (pueden estar invalidadas) y cae a la línea de siempre.
-    private func settlementAmountChangeDetail(accountName: String) -> String? {
-        guard draft.isSettlementAmountChangeNotice, draft.status == .pending else { return nil }
-        let resolved: (mark: InboxDraft, transaction: TransactionItem)?
-        do {
-            resolved = try GroupTransactionBridge.amountChangeTarget(
-                settlementID: draft.splitSettlementID, in: modelContext)
-        } catch {
-            #if DEBUG
-            print("InboxDraftRowView: amountChangeTarget: Error: \(error)")
-            #endif
-            return nil
+    /// Segunda línea del aviso de importe cambiado: la cuenta de la transacción y lo que tiene ahora, leídos por la marca
+    /// (`InboxDraft.settlementAmountChangeTarget(in:)`), no por el aviso, que no lleva cuenta. Pendiente y archivado: el
+    /// archivado lo lee igual, porque rechazar el aviso no toca la marca. `nil` si no es un aviso.
+    private var settlementAmountChangeDetail: String? {
+        guard draft.isSettlementAmountChangeNotice else { return nil }
+        let transaction = draft.settlementAmountChangeTarget(in: modelContext)?.transaction
+        let inAccount = transaction.map {
+            appPreferences.currency(abs($0.amount), currencyCode: $0.currencyCode, forceFullPrecision: true)
         }
-        guard let transaction = resolved?.transaction else { return nil }
-        let inAccount = appPreferences.currency(
-            abs(transaction.amount), currencyCode: transaction.currencyCode, forceFullPrecision: true)
-        return L10n.Inbox.GroupSettlementAmountChange.rowDetail(transaction.account?.name ?? accountName, inAccount)
+        return Self.amountChangeDetail(status: draft.status, accountName: transaction?.account?.name, inAccount: inAccount)
+    }
+
+    /// **Qué dice la segunda línea del aviso de importe cambiado.** Pendiente: «Banco · tienes S/ 25.00». Archivado, lleva
+    /// delante «Cambió el monto»: sin él, el aviso que la persona dejó como estaba se leía como un pago rechazado (ticket
+    /// `settlement-amount-change-notice-archived-row-reads-as-a-rejected-payment`). Sin transacción que leer, solo el título.
+    static func amountChangeDetail(status: DraftStatus, accountName: String?, inAccount: String?) -> String {
+        let title = L10n.Inbox.GroupSettlementAmountChange.title
+        guard let accountName, let inAccount else { return title }
+        let detail = L10n.Inbox.GroupSettlementAmountChange.rowDetail(accountName, inAccount)
+        return status == .pending ? detail : "\(title) · \(detail)"
     }
 
     /// Una línea a los tamaños normales; dos a los de accesibilidad, donde el concepto ya tiene la fila entera.
@@ -451,8 +462,13 @@ struct InboxDraftRowView: View {
             if draft.hasAllRequiredFields {
                 // Complete: show subcategory icon with category color (like RecordRowView)
                 // Use display properties that fall back to cached values
-                let colorHex = draft.displayCategoryColorHex
-                let iconName = draft.displaySubcategoryIcon
+                // El aviso de importe cambiado, con la categoría de la transacción que ajusta (por la marca).
+                let noticeSubcategory = draft.settlementAmountChangeSubcategory(in: modelContext)
+                let colorHex = draft.isSettlementAmountChangeNotice
+                    ? (noticeSubcategory?.category?.colorHex ?? "#6366F1") : draft.displayCategoryColorHex
+                let iconName = draft.isSettlementAmountChangeNotice
+                    ? (noticeSubcategory?.iconName ?? noticeSubcategory?.category?.iconName ?? "tag.fill")
+                    : draft.displaySubcategoryIcon
 
                 ZStack {
                     Circle()

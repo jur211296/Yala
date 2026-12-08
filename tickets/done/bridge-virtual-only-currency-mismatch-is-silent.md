@@ -1,10 +1,10 @@
 ---
 id: bridge-virtual-only-currency-mismatch-is-silent
-status: backlog
+status: done
 priority: medium
 area: "groups, bridge, currency"
 created: 2026-09-09
-updated: 2026-10-08
+updated: 2026-12-08
 source: barrido de changing-an-account-currency-orphans-its-whole-history (2026-09-09)
 ---
 
@@ -64,3 +64,15 @@ Triage 2026-10-08: abierto · medium → medium · `bridgeVirtualOnly` sigue con
 - Para Jürgen, cuando estés: (A) hacer lo mismo que `bridgeExpense` (borrar el registro y dejar un borrador para aprobar en la
   divisa nueva), (B) conservar el registro y no crear la pata virtual en la otra divisa, con un aviso en la Bandeja para que
   lo revise a mano, o (C) dejarlo como está.
+
+## Resuelto el 2026-12-08 (decisiones de Jürgen del 8-dic, opción B)
+
+- `bridgeVirtualOnly` tiene ya su salida cuando la divisa no casa: conserva el registro real sin tocarlo, retira la pata
+  clasificable si la había, **no** crea la pata «te deben» en la divisa nueva y deja en la Bandeja el aviso
+  `.currencyChanged` con `createDraftCaseA` (los mismos textos que el puente encendido). Vale para los dos llamadores
+  (Caso B y Caso A con el puente apagado).
+- Test: `YalaTests/GruposDecisiones8Dic/PuenteApagadoCambioDeDivisaTests` (Caso A y Caso B, con control del escenario y
+  una segunda pasada que no apila avisos). Mutante: quitar la rama nueva pone los dos casos en rojo.
+- Queda como está, y se dice en el cierre: aprobar el aviso con el registro real presente da «ya registrado» (la persona
+  ajusta el registro a mano), y un aviso rechazado vuelve en la siguiente pasada del puente de ese gasto (la limpieza del
+  gasto no recuerda rechazos).

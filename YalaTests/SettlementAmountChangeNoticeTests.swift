@@ -284,7 +284,9 @@ struct SettlementAmountChangeBehaviourTests {
             #expect(storedMark.isLiveSettlementApprovalMark, "en disco la marca quedó sin su transacción")
             #expect(notice.requiresApprovalForm, "deslizar o «Aprobar todo» ajustarían sin ver las cifras")
             #expect(notice.originActorName == "Ana" && notice.originGroupName == "Viaje")
-            #expect(notice.account?.persistentModelID == f.bank.persistentModelID && notice.isReadyToApprove)
+            // Sin cuenta ni categoría (Jürgen, 8-dic-2026): la fila las lee por la marca, y un build anterior a la marca no
+            // lo toma por un borrador listo para registrar.
+            #expect(notice.account == nil && notice.subcategory == nil && !notice.isReadyToApprove)
             #expect(!notice.isLiveSettlementApprovalMark, "el aviso no es la marca")
             #expect(try bankRows(context, f) == [25], "D7: la transacción real no se toca sola")
             #expect(try mark(context, s).amount == 25)
