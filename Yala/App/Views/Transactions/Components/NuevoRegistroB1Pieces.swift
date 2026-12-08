@@ -539,7 +539,7 @@ struct IconFavoritesRow: View {
     }
 
     private func chip(for favorite: FavoritePayment, alwaysNamed: Bool) -> some View {
-        let style = IconFavoriteStyle(favorite: favorite)
+        let style = FavoriteChipStyle(favorite: favorite)
         let isChosen = chosen == favorite.persistentModelID
         let showsName = alwaysNamed || isChosen || dynamicTypeSize.isAccessibilitySize
         return Button {
@@ -567,7 +567,10 @@ struct IconFavoritesRow: View {
         }
         .buttonStyle(.plain)
         .frame(minHeight: 44)
-        .accessibilityLabel(L10n.UXL2.useFavorite(favorite.name))
+        // El icono de una transferencia es el de su cuenta de destino: la etiqueta dice que es una transferencia.
+        .accessibilityLabel(favorite.type == .transfer
+            ? "\(L10n.UXL2.useFavorite(favorite.name)), \(TransactionType.transfer.displayName)"
+            : L10n.UXL2.useFavorite(favorite.name))
         .accessibilityAddTraits(isChosen ? .isSelected : [])
         .accessibilityIdentifier("new_transaction_favorite_chip_\(favorite.name)")
     }
@@ -592,23 +595,5 @@ struct IconFavoritesRow: View {
         .buttonStyle(.plain)
         .padding(.vertical, -(DS.Spacing.md + DS.Spacing.xxs))
         .accessibilityIdentifier("new_transaction_favorites_see_all")
-    }
-}
-
-/// Icono y color de un favorito de solo icono: los de su categoría; en una transferencia, los de su cuenta de destino
-/// (todas llevaban ⇄ y con solo el icono no se distinguían).
-struct IconFavoriteStyle {
-    let iconName: String
-    let color: Color
-
-    init(favorite: FavoritePayment) {
-        if favorite.type == .transfer, let destination = favorite.destinationAccount {
-            iconName = destination.iconName
-            color = Color(hex: destination.colorHex)
-            return
-        }
-        let base = FavoriteChipStyle(favorite: favorite)
-        iconName = base.iconName
-        color = base.color
     }
 }

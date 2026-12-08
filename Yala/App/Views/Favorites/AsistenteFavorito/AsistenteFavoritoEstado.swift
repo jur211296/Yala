@@ -73,12 +73,17 @@ final class AsistenteFavoritoEstado {
         preparado = false
     }
 
-    /// Cambiar de tipo: la categoría es de un tipo (gasto o ingreso) y una transferencia no la lleva.
+    /// Cambiar de tipo: la categoría es de un tipo (gasto o ingreso) y una transferencia no la lleva. Lo que el cambio
+    /// deja sin respuesta (la categoría, el nombre propuesto) se vuelve a preguntar camino del resumen.
     func elegirTipo(_ nuevo: TransactionType) {
         guard nuevo != tipo else { return }
         tipo = nuevo
         subcategoriaID = nil
-        if !nombreEditado { nombre = "" }
+        navegador.olvidarRespuesta(.categoria)
+        if !nombreEditado {
+            nombre = ""
+            navegador.olvidarRespuesta(.nombre)
+        }
     }
 
     var respuestas: Logica.Respuestas<PersistentIdentifier> {

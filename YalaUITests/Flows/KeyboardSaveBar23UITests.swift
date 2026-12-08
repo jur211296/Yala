@@ -235,7 +235,9 @@ final class KeyboardSaveBar23UITests: XCTestCase {
         openForm(app)
         let line = element(app, "new_transaction_missing_line")
         XCTAssertTrue(line.waitForExistence(timeout: 5), "Sin nada escrito, la línea dice lo que falta.")
-        let reached = scrollTagsChip(app) { line.frame.minY }
+        // En el SE a AX5 la línea baja al final del formulario (lote de asistentes de 2.4): ahí tapa «Guardar».
+        let save = app.buttons["new_transaction_save"]
+        let reached = scrollTagsChip(app) { min(line.frame.minY, save.frame.minY) }
         capture(app, "linea-de-lo-que-falta-con-la-guia-al-final")
         XCTAssertTrue(reached, "Al bajar del todo, «Etiquetas» tiene que quedar por encima de «Para guardar, falta…».")
     }

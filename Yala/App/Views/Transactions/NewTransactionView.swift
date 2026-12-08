@@ -599,6 +599,7 @@ struct NewTransactionView: View {
                             if !isKeyboardVisible {
                                 bottomChips
                                     .padding(.bottom, DS.Spacing.lg)
+                                if missingLineGoesInForm { saveBlockedLine }
                             }
                         }
                     }
@@ -2011,7 +2012,7 @@ struct NewTransactionView: View {
     /// otro: si no caben, «Agregar otro» queda como «+» con su etiqueta.
     private var saveArea: some View {
         VStack(spacing: DS.Spacing.none) {
-            saveBlockedLine
+            if !missingLineGoesInForm { saveBlockedLine }
 
             // Habilitado si algún campo personal es editable (Caso A y Caso B clasificable). Solo toca campos personales
             // en SwiftData, no invoca service del grupo.
@@ -2019,6 +2020,12 @@ struct NewTransactionView: View {
                 .padding(.horizontal, DS.Spacing.xl)
                 .padding(.bottom, DS.Spacing.xxl)
         }
+    }
+
+    /// Poco alto y texto de accesibilidad: la línea de lo que falta va al final del formulario (`NewTransactionFormLayout`).
+    private var missingLineGoesInForm: Bool {
+        NewTransactionFormLayout.missingLineGoesInForm(
+            isCompactHeight: isCompactHeight, isAccessibilityText: dynamicTypeSize.isAccessibilitySize)
     }
 
     /// «Agregar otro» solo en un registro nuevo: al editar se guarda lo que hay, y lo que viene de un grupo tampoco lo
@@ -3067,6 +3074,14 @@ enum NewTransactionFormLayout {
 
     static func isCompact(height: CGFloat) -> Bool {
         height > 0 && height < compactHeightThreshold
+    }
+
+    /// Con poco alto y texto de accesibilidad, la línea de lo que falta para guardar va al final del formulario y no en
+    /// la barra de «Guardar» (lote 2.4, 7-dic-2026). En el iPhone SE con el texto al máximo medía 204 pt y la barra,
+    /// ~290: tapaba el monto, y arrastrar sobre él tocaba la barra en vez de desplazar el formulario. En el resto de
+    /// tamaños de pantalla y de letra, la línea sigue sobre «Guardar».
+    static func missingLineGoesInForm(isCompactHeight: Bool, isAccessibilityText: Bool) -> Bool {
+        isCompactHeight && isAccessibilityText
     }
 }
 

@@ -187,7 +187,13 @@ final class TextosGrandesPanelYRegistroUITests: XCTestCase {
         let date = app.buttons["new_transaction_date_chip"]
         let missing = element(app, "new_transaction_missing_line")
         XCTAssertTrue(date.waitForExistence(timeout: 5), "Sin el chip de fecha.")
-        XCTAssertTrue(missing.waitForExistence(timeout: 5), "Sin la línea de lo que falta encima de «Guardar».")
+        let save = app.buttons["new_transaction_save"]
+        XCTAssertTrue(missing.waitForExistence(timeout: 5), "Sin la línea de lo que falta.")
+        XCTAssertTrue(save.waitForExistence(timeout: 5), "Sin «Guardar».")
+        // Lo que tapa por abajo empieza en la línea de lo que falta si va en la barra, o en «Guardar» si la línea bajó al
+        // final del formulario (SE a AX5, desde el lote de asistentes de 2.4): el mínimo de los dos vale en los dos casos,
+        // porque en el formulario la línea va siempre debajo de los chips.
+        func coverTop() -> CGFloat { min(missing.frame.minY, save.frame.minY) }
         pause(1)
         capture(app, "3-chips-se-ax5-arriba")
 
@@ -195,14 +201,14 @@ final class TextosGrandesPanelYRegistroUITests: XCTestCase {
         // final) no llegaba y el ticket lo leyó como «no se puede subir» (medido el 29-nov-2026 en el SE a AX5: con
         // arrastres largos el chip queda en y 312 y la barra empieza en 431).
         var drags = 0
-        while date.frame.maxY > missing.frame.minY && drags < 6 {
+        while date.frame.maxY > coverTop() && drags < 6 {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
             from.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)))
             pause(0.8)
             drags += 1
         }
         capture(app, "3-chips-se-ax5-abajo")
-        XCTAssertLessThanOrEqual(date.frame.maxY, missing.frame.minY,
+        XCTAssertLessThanOrEqual(date.frame.maxY, coverTop(),
                                  "La fila de chips sigue bajo la barra de «Guardar» tras \(drags) arrastres.")
         date.tap()
         XCTAssertTrue(element(app, "date_picker_calendar").waitForExistence(timeout: 5),

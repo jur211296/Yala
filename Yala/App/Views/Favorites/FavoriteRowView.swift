@@ -117,11 +117,13 @@ struct FavoriteRowView: View {
             .fill(.thCard)
     }
 
-    /// Icono y color de su categoría; los de transferencia, los de transferencia (UX 2.2 · L2-14). Los comparte con
-    /// la fila de chips del formulario (`FavoriteChipStyle`).
+    /// Icono y color de su categoría; en una transferencia, los de su cuenta de destino (lote 2.4). Los comparte con
+    /// la fila de Nuevo registro (`FavoriteChipStyle`). VoiceOver sigue oyendo que es una transferencia, no el icono de
+    /// la cuenta.
+    @ViewBuilder
     private var favoriteIcon: some View {
         let style = FavoriteChipStyle(favorite: favorite)
-        return ZStack {
+        let icon = ZStack {
             Circle()
                 .fill(style.color)
                 .frame(width: DS.ListRow.iconSize, height: DS.ListRow.iconSize)
@@ -129,6 +131,13 @@ struct FavoriteRowView: View {
             Image(systemName: style.iconName)
                 .font(DS.Typography.label)
                 .foregroundStyle(.white)
+        }
+        if favorite.type == .transfer {
+            icon
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(TransactionType.transfer.displayName)
+        } else {
+            icon
         }
     }
 

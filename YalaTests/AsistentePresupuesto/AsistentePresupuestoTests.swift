@@ -83,13 +83,13 @@ struct AsistenteCreacionNavegadorTests {
         let paso7 = nav.avanzar(en: todos)
         #expect(paso7)
         #expect(nav.actual == .resumen, "Cambiar una respuesta obligaba a pasar otra vez por todas las demás.")
-        // Y la vuelta se olvida: con Atrás desde el resumen se vuelve a la que se cambió, y desde ahí «Siguiente» sigue
-        // el orden de siempre.
+        // Con Atrás desde el resumen se vuelve a la que se cambió, y desde ahí «Siguiente» vuelve al resumen: lo demás
+        // ya está contestado (lote 2.4; antes seguía el orden de siempre).
         let paso8 = nav.retroceder(en: todos)
         #expect(paso8)
         #expect(nav.actual == .periodo)
         nav.avanzar(en: todos)
-        #expect(nav.actual == .tope)
+        #expect(nav.actual == .resumen)
     }
 
     /// Cambiar a «Solo algunas categorías» desde el resumen hace aparecer «¿Cuáles?», que nunca se contestó: se pregunta.

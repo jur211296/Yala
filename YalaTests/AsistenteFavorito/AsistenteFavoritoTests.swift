@@ -105,19 +105,18 @@ struct AsistenteFavoritoLogicaTests {
         #expect(nav.actual == .nombre)
     }
 
-    /// Pasar a transferencia desde el resumen: el navegador compartido vuelve al resumen en cuanto la siguiente
-    /// («¿Cómo lo llamamos?») ya está contestada, así que «¿A qué cuenta va?» no se pregunta. Por eso la vista pone el
-    /// destino sugerido al entrar al resumen si nunca se respondió (`AsistenteFavoritoView.alEntrar`), y el resumen
-    /// tiene su fila para cambiarlo.
-    @Test func cambiarATransferencia_desdeElResumen_vuelveAlResumenSinElDestino() {
+    /// Pasar a transferencia desde el resumen: «¿A qué cuenta va?» no estaba en la lista y se pregunta antes de volver
+    /// al resumen (lote 2.4; antes el navegador saltaba al resumen porque «¿Cómo lo llamamos?» ya estaba contestada).
+    @Test func cambiarATransferencia_desdeElResumen_preguntaElDestino() {
         let gasto = Logica.pasos(tipo: .expense, tiposDisponibles: 3)
         var nav = AsistenteCreacionNavegador<Logica.Paso>(inicio: .tipo)
         for _ in 0..<5 { nav.avanzar(en: gasto) }
         nav.cambiar(.tipo, desde: .resumen)
         let transferencia = Logica.pasos(tipo: .transfer, tiposDisponibles: 3)
         nav.avanzar(en: transferencia)
+        #expect(nav.actual == .destino)
+        nav.avanzar(en: transferencia)
         #expect(nav.actual == .resumen)
-        #expect(!nav.respondidos.contains(.destino))
     }
 
     /// Y al revés: de transferencia a gasto, la categoría va justo después del tipo y sí se pregunta.
