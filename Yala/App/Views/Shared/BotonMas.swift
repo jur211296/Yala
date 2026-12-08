@@ -46,13 +46,15 @@ struct BotonMas: View {
     @State private var hojaAbierta = false
     /// Lo elegido en la hoja, a la espera de que termine de cerrarse.
     @State private var elegidaEnHoja: String?
+    /// El sitio que tiene el abanico (el contenedor del «+»): decide su radio (`BotonMasAbanico.radio(para:)`).
+    @State private var contenedor: CGSize = .zero
     /// El dedo sobre el «+»: el rebote de `BouncyButtonStyle` (0,9 con muelle), como el «+» de antes.
     @GestureState private var apretado = false
 
     /// El hueco del gesto, algo mayor que el círculo visible para que el dedo no se salga.
     static let ladoGesto: CGFloat = 62
-    private static let radio: CGFloat = 104
-    private static let ladoOpcion: CGFloat = 48
+
+    private var radio: CGFloat { BotonMasAbanico.radio(para: contenedor) }
 
     var body: some View {
         ZStack(alignment: .bottomTrailing) {
@@ -74,6 +76,7 @@ struct BotonMas: View {
             .padding(.bottom, DS.Button.compactFabLift - (Self.ladoGesto - DS.Button.compactFabSize) / 2)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .onGeometryChange(for: CGSize.self, of: \.size) { contenedor = $0 }
         .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: arcoAbierto)
         .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7), value: resaltada)
         .sensoryFeedback(.selection, trigger: resaltada)
@@ -128,21 +131,28 @@ struct BotonMas: View {
     private func opcionDelAbanico(_ opcion: BotonMasOpcion, en indice: Int) -> some View {
         let elegida = resaltada == opcion.id
         let apagada = resaltada != nil && !elegida
-        return VStack(spacing: DS.Spacing.xs) {
-            if elegida {
-                Text(opcion.texto)
-                    .font(DS.Typography.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .padding(.horizontal, DS.Spacing.md)
-                    .padding(.vertical, DS.Spacing.xs)
-                    .background(Capsule().fill(Color.black.opacity(0.75)))
-                    .fixedSize()
-                    .transition(.opacity)
+        let lugar = posicion(indice)
+        let alDerecho = BotonMasAbanico.etiquetaAlDerecho(lugar, radio: radio)
+        // El nombre va en capa encima del círculo resaltado: no lo empuja hacia abajo y, en la mitad derecha del arco,
+        // se alinea a su borde derecho para no salir de la pantalla con letra grande (refinamientos 2.4).
+        let encima = DS.Spacing.xs + BotonMasAbanico.ladoOpcion * (BotonMasAbanico.escalaResaltada - 1) / 2
+        return BotonMasCirculo(opcion: opcion, lado: BotonMasAbanico.ladoOpcion)
+            .scaleEffect(elegida ? BotonMasAbanico.escalaResaltada : (apagada ? 0.9 : 1))
+            .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
+            .overlay(alignment: alDerecho ? .topTrailing : .top) {
+                if elegida {
+                    Text(opcion.texto)
+                        .font(DS.Typography.subheadline.weight(.semibold))
+                        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, DS.Spacing.md)
+                        .padding(.vertical, DS.Spacing.xs)
+                        .background(Capsule().fill(Color.black.opacity(0.75)))
+                        .fixedSize()
+                        .alignmentGuide(.top) { $0[.bottom] + encima }
+                        .transition(.opacity)
+                }
             }
-            BotonMasCirculo(opcion: opcion, lado: Self.ladoOpcion)
-                .scaleEffect(elegida ? 1.25 : (apagada ? 0.9 : 1))
-                .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
-        }
         .opacity(apagada ? 0.35 : 1)
         .offset(arcoAbierto ? posicion(indice) : .zero)
         .scaleEffect(arcoAbierto ? 1 : 0.3)
@@ -153,9 +163,7 @@ struct BotonMas: View {
 
     /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
     private func posicion(_ indice: Int) -> CGSize {
-        let paso = 90.0 / Double(max(opciones.count - 1, 1))
-        let radianes = (180.0 - paso * Double(indice)) * .pi / 180
-        return CGSize(width: cos(radianes) * Self.radio, height: -sin(radianes) * Self.radio)
+        BotonMasAbanico.posicion(indice, de: opciones.count, radio: radio)
     }
 
     private var mantenerYArrastrar: some Gesture {
@@ -171,7 +179,7 @@ struct BotonMas: View {
                 case .second(true, let arrastre):
                     abrirAbanico()
                     resaltada = arrastre.flatMap { BotonMasAbanico.cercana(a: $0.translation, de: opciones.map(\.id),
-                                                                          posicion: posicion) }
+                                                                          posicion: posicion, radio: radio) }
                 default:
                     break
                 }
@@ -191,10 +199,54 @@ struct BotonMas: View {
     }
 }
 
-/// La opción más cercana al dedo. Lógica pura para poder probarla.
+/// La geometría del abanico y la opción más cercana al dedo. Lógica pura para poder probarla.
+///
+/// Refinamientos 2.4 (Jürgen, 7-dic-2026): los círculos eran de 48 pt a 104 pt del «+», con ~6 pt entre uno y otro, y el
+/// dedo tapaba la opción. Ahora son de 64 pt a 168 pt (~23 pt de aire con cuatro opciones); el radio solo se encoge si
+/// el contenedor no da (un iPhone chico girado), sin bajar de `radioMinimo`.
 enum BotonMasAbanico {
+    /// Diámetro de cada círculo. Apple pide 44 pt como mínimo; el de la hoja mide 62.
+    static let ladoOpcion: CGFloat = 64
+    /// Escala del círculo resaltado al arrastrar.
+    static let escalaResaltada: CGFloat = 1.25
+    static let radioMaximo: CGFloat = 168
+    static let radioMinimo: CGFloat = 140
+    /// Alto reservado para el nombre que sale encima del círculo resaltado.
+    static let altoEtiqueta: CGFloat = 36
+    /// Aire hasta el borde del contenedor.
+    static let margen: CGFloat = DS.Spacing.sm
+
+    /// El centro del «+» medido desde la esquina de abajo a la derecha del contenedor (como lo coloca `BotonMas`).
+    static var centroDelMas: CGSize {
+        CGSize(width: DS.Spacing.xl + BotonMas.ladoGesto / 2,
+               height: DS.Button.compactFabLift - (BotonMas.ladoGesto - DS.Button.compactFabSize) / 2
+                   + BotonMas.ladoGesto / 2)
+    }
+
+    /// El radio del arco para un contenedor: el máximo si cabe; si no, el que cabe, sin bajar del mínimo.
+    static func radio(para contenedor: CGSize) -> CGFloat {
+        guard contenedor.width > 0, contenedor.height > 0 else { return radioMaximo }
+        let mitadResaltada = ladoOpcion * escalaResaltada / 2
+        let aLaIzquierda = contenedor.width - centroDelMas.width - mitadResaltada - margen
+        let arriba = contenedor.height - centroDelMas.height - mitadResaltada - altoEtiqueta - margen
+        return min(radioMaximo, max(radioMinimo, min(aLaIzquierda, arriba)))
+    }
+
+    /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
+    static func posicion(_ indice: Int, de cantidad: Int, radio: CGFloat) -> CGSize {
+        let paso = 90.0 / Double(max(cantidad - 1, 1))
+        let radianes = (180.0 - paso * Double(indice)) * .pi / 180
+        return CGSize(width: cos(radianes) * radio, height: -sin(radianes) * radio)
+    }
+
+    /// En la mitad derecha del arco (cerca del borde de la pantalla), el nombre se alinea al borde derecho del círculo.
+    static func etiquetaAlDerecho(_ posicion: CGSize, radio: CGFloat) -> Bool {
+        posicion.width > -radio / 2
+    }
+
     /// `nil` si el dedo no se alejó del «+» lo bastante (menos de casi la mitad del radio): soltar ahí no elige nada.
-    static func cercana(a dedo: CGSize, de ids: [String], posicion: (Int) -> CGSize, radio: CGFloat = 104) -> String? {
+    static func cercana(a dedo: CGSize, de ids: [String], posicion: (Int) -> CGSize,
+                        radio: CGFloat = radioMaximo) -> String? {
         guard hypot(dedo.width, dedo.height) > radio * 0.45 else { return nil }
         let distancias = ids.indices.map { indice -> (String, CGFloat) in
             let punto = posicion(indice)
