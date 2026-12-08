@@ -60,7 +60,10 @@ enum AsistentePagoPlanificadoCreador {
             groupZoneID: compartido?.groupZoneID,
             splitType: compartido?.splitType.rawValue,
             splitParticipantIDs: compartido?.participantIDs ?? [],
-            splitValues: compartido?.values ?? [:]
+            splitValues: compartido?.values ?? [:],
+            // El logo elegido en el resumen, también en un pago compartido: es del pago de la persona, no del grupo.
+            brandLogoID: .some(extras.brandLogoID),
+            customLogoData: .some(extras.customLogoData)
         ) else {
             throw PrimerosPasosPlanningError.notSaved
         }

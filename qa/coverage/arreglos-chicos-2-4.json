@@ -1,0 +1,18 @@
+{
+  "area": "arreglos-chicos-2-4",
+  "codeGlobs": [
+    "Yala/App/ViewModels/ScheduledPaymentEditorViewModel.swift",
+    "Yala/App/Views/Planning/ScheduledPaymentEditorView.swift",
+    "Yala/App/Views/Planning/MerchantLogoPicker.swift",
+    "Yala/App/Views/Planning/AsistentePagoPlanificado/AsistentePagoPlanificadoCreador.swift",
+    "Yala/App/Views/Planning/AsistentePagoPlanificado/AsistentePagoPlanificadoView.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowSetupView.swift",
+    "Yala/App/Logic/Calculators/InsightsCalculator.swift",
+    "Yala/App/ViewModels/InsightsViewModel.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/ArreglosChicos24UITests | unit:YalaTests/ArreglosChicos24/LogoPagoCompartidoTests,YalaTests/ArreglosChicos24/InsightsIconoPresupuestoTests,YalaTests/ArreglosChicos24/FlujoCajaFilasApiladasTests — 2026-12-08 (arreglos chicos de 2.4, lote 1): un pago planificado compartido tiene logo en el formulario y en el resumen del asistente, y se guarda (no viaja al grupo); el plan de Flujo de caja apila sus líneas desde XXXL (importes de 4 cifras enteros en el iPhone SE); Resumen de Estadísticas toma el icono de cada presupuesto del espejo CSV (no el genérico al abrir en frío). Capturas en capturas/2026-12-08-arreglos-chicos-2-4/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-08"
+}

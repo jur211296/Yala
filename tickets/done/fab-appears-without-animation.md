@@ -1,11 +1,12 @@
 ---
 id: fab-appears-without-animation
-status: backlog
+status: done
 priority: very-low
 area: ui
 created: 2026-09-09
 source: idea Jürgen 2026-09-09
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-el-boton-de-nuevo-registro-aparece-de-go-gbor
 ---
 
 # El botón flotante de nuevo registro aparece de golpe
@@ -56,3 +57,12 @@ ni corrige nada incorrecto. Si Jürgen la quiere antes, es cambiar una línea de
 - `DetailContainerView.swift` sigue con cero `.transition(` y el bloque del FAB de `RecordsStandaloneView` tampoco lleva transición propia. Los commits posteriores (iPad, observadores de Registros) no tocan la entrada del FAB.
 
 Triage 2026-10-08: abierto · low → very-low · el «+» sigue entrando sin transición en Estadísticas y Registros; es pulido visual que no corrige nada incorrecto (lo dice el propio ticket).
+
+## Cierre (8-dic-2026, lote de arreglos chicos de 2.4): ya estaba hecho
+
+Medido en `origin/2.4` antes de tocar nada: el lote L01 del 2-dic, «un solo + en Panel, Registros y Estadísticas»
+(PR https://github.com/jur211296/Yala/pull/1289), rehízo el botón. Ya no existen `transactionFAB` ni
+`fabScaleTransition`: el «+» es `BotonMas` y sus «hermanos» con escala (el FAB de IA y el menú) se fueron con él. Hoy
+el «+» entra igual en las tres pantallas: `.transition(.opacity)` con animación implícita en su contenedor y sin
+animación con «Reducir movimiento» (`PanelView` ~l. 1001, `DetailContainerView` ~l. 391 y `RecordsStandaloneView`
+~l. 302, cada una con su `.animation(reduceMotion ? nil : …)`). No se tocó código.

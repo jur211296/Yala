@@ -22,11 +22,11 @@ final class ScheduledPaymentEditorViewModel {
         if photo != nil { PagoLogoPropioSync.shared.noteLocalChange() }
     }
 
-    /// Qué se guarda del logo: un gasto de grupo no lleva (`.some(nil)`); si no, solo lo que cambió en esta edición
-    /// (`.none` = no tocar lo guardado). Guardar a ciegas lo que se leyó al abrir pisaría una foto o un logo que llegó
-    /// de otro teléfono mientras el editor estaba abierto.
+    /// Qué se guarda del logo: solo lo que cambió en esta edición (`.none` = no tocar lo guardado), también en un pago
+    /// compartido (8-dic-2026): el logo es del pago planificado de la persona y no viaja al gasto del grupo. Guardar a
+    /// ciegas lo que se leyó al abrir pisaría una foto o un logo que llegó de otro teléfono mientras el editor estaba
+    /// abierto.
     static func logoEdit<T: Equatable>(_ current: T?, loaded: T?, isGroupExpense: Bool) -> T?? {
-        if isGroupExpense { return .some(nil) }
         return current == loaded ? .none : .some(current)
     }
 

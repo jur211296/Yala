@@ -125,8 +125,8 @@ struct PagoLogoPropioSyncTests {
         #expect(ScheduledPaymentEditorViewModel.logoEdit(nil as Data?, loaded: nil, isGroupExpense: false) == .none)
         #expect(ScheduledPaymentEditorViewModel.logoEdit(blue, loaded: red, isGroupExpense: false) == .some(blue))
         #expect(ScheduledPaymentEditorViewModel.logoEdit(nil, loaded: red, isGroupExpense: false) == .some(nil))
-        #expect(ScheduledPaymentEditorViewModel.logoEdit(red, loaded: red, isGroupExpense: true) == .some(nil),
-                "un gasto de grupo no lleva logo")
+        #expect(ScheduledPaymentEditorViewModel.logoEdit(blue, loaded: red, isGroupExpense: true) == .some(blue),
+                "un pago compartido también guarda su logo (8-dic-2026)")
 
         // El caso del revisor: el editor abrió sin foto, la foto llegó, se guarda otra cosa → la foto se queda.
         let context = try makeContext(freshDir())
