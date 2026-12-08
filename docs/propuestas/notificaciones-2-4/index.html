@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Avisos de Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas para rediseñar los avisos de una app de finanzas personales: el estado actual con capturas, tres propuestas con variantes y un selector para elegir. Teléfonos de muestra con pantalla bloqueada, notificación ampliada con botones, bandeja de entrada y ajustes, en claro y oscuro, con montos en soles. También fija el lenguaje visual de los avisos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<style>
+/* VOICE: mesa de trabajo de producto — clara, comparativa, sin adornos; la recomendación primero.
+   IDEA: la pila de notificaciones de un día cualquiera; cada propuesta cambia cuántas suenan y qué se hace con ellas.
+   PICTURE: teléfonos de 300 px que se tocan (bloqueo, notificación ampliada, Bandeja, Ajustes).
+   COLOUR and TYPE: índigo de Yala dominante; ámbar y gris como niveles; tarjetas blancas sobre gris claro. Inter Tight + Inter.
+   LAYOUT: columna de lectura; filas de teléfonos que se deslizan en el celular; decisión al pie. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F2F2F7,#0B0B10);--surface:light-dark(#FFFFFF,#17171F);--ink:light-dark(#15151F,#ECECF4);
+  --muted:light-dark(#5C5C6E,#A2A2B5);--line:light-dark(#E1E1EA,#2A2A36);
+  --acc:light-dark(#5457E8,#8E91FF);--acc-t:light-dark(#ECECFD,#23244A);
+  --sab:light-dark(#A86400,#FFB547);--sab-t:light-dark(#FFF1DB,#3A2A10);
+  --reg:light-dark(#5E6272,#A3A7B7);--reg-t:light-dark(#EDEEF2,#26282F);
+  --ok:light-dark(#1F8A4C,#4FD08A);--err:light-dark(#C8352A,#FF7A6E);
+  --f-d:"Inter Tight",system-ui,sans-serif;--f-b:"Inter",-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,50px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3.6vw,34px);font-weight:700}
+h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:70ch}
+.lead{color:var(--muted);font-size:17px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px max(4vw,16px)}
+.nav a{flex:none;color:var(--muted);text-decoration:none;font:600 14px var(--f-b);padding:10px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--surface);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 12.5px var(--f-b);padding:3px 10px;border-radius:999px;background:var(--acc-t);color:var(--acc);width:fit-content}
+.pill.s{background:var(--sab-t);color:var(--sab)}.pill.r{background:var(--reg-t);color:var(--reg)}
+.pill.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.reco{display:grid;gap:20px;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){.reco{grid-template-columns:1fr}}
+.kpis{display:flex;gap:22px;flex-wrap:wrap}
+.kpis div{display:flex;flex-direction:column}
+.kpis b{font:700 34px/1.1 var(--f-d)} .kpis span{font-size:13.5px;color:var(--muted)}
+.bars{display:flex;flex-direction:column;gap:6px}
+.bars div{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2em;gap:8px;align-items:center;font-size:13.5px}
+.bars i{display:block;height:12px;border-radius:6px;background:var(--reg)}
+.bars i.b{background:var(--acc)}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 13px var(--f-b);color:var(--muted)}
+.scroll{overflow-x:auto}
+.t-m{color:var(--acc);font-weight:600}.t-b{color:var(--sab);font-weight:600}.t-r{color:var(--reg);font-weight:600}.t-x{color:var(--err);font-weight:600}
+.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.shots figure{margin:0;flex:0 0 auto;width:220px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.shots img{width:100%;border-radius:22px;border:1px solid var(--line);display:block;background:var(--surface)}
+.shots figcaption{font-size:13.5px;color:var(--muted)}
+.prob{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.prob div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14.5px}
+.prob b{display:block;font-family:var(--f-d);font-size:16px;margin-bottom:4px}
+.lv{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.lvl{border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);background:var(--surface)}
+.lvl .h{display:flex;gap:10px;align-items:center}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.ico svg{width:19px;height:19px}
+.i-a{background:var(--acc-t);color:var(--acc)}.i-s{background:var(--sab-t);color:var(--sab)}.i-r{background:var(--reg-t);color:var(--reg)}
+.sw{display:flex;gap:8px;flex-wrap:wrap}
+.sw span{font:500 12px var(--f-b);padding:4px 8px;border-radius:8px;border:1px solid var(--line)}
+.rules li{margin-bottom:6px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
+.seg button{font:600 13.5px var(--f-b);border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:11px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.lab{font:600 12.5px var(--f-b);color:var(--muted);display:block;margin-bottom:4px}
+.prop{border-top:1px solid var(--line);padding-top:28px}
+.prop .t{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.k{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--acc);color:#fff;font:700 20px var(--f-d);flex:none}
+.rec{font:600 12px var(--f-b);color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:2px 10px}
+.vars{display:flex;gap:8px;flex-wrap:wrap}
+.vars button{font:600 14px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;text-align:left;max-width:420px}
+.vars button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.vars button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.mix{font-size:13px;color:var(--sab);min-height:18px}
+.phones{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.pcol{flex:0 0 auto;width:302px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+.pcol .cap{font:600 14px var(--f-b)}.pcol .cap small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.4}
+.note{font-size:13.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.note b{color:var(--ink)}
+.pc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));font-size:14.5px}
+.pc ul{margin:4px 0 0;padding-left:18px}
+/* ---------- Teléfono ---------- */
+.ph{--p-bg:#F2F2F7;--p-card:#FFFFFF;--p-ink:#111118;--p-mu:#6C6C78;--p-line:#E4E4EA;--p-acc:#5457E8;--p-acc-t:#ECECFD;--p-sab:#A86400;--p-sab-t:#FFF1DB;--p-reg:#5E6272;--p-reg-t:#EDEEF2;--p-ok:#1F8A4C;--p-err:#C8352A;
+  width:300px;height:650px;border-radius:44px;background:#0A0A0D;padding:9px;box-shadow:0 18px 40px -18px rgba(20,20,50,.45);position:relative;flex:none;color-scheme:light;color:var(--p-ink)}
+.ph.dk{--p-bg:#000;--p-card:#1C1C1E;--p-ink:#F2F2F7;--p-mu:#9A9AA6;--p-line:#2C2C31;--p-acc:#8E91FF;--p-acc-t:#24254A;--p-sab:#FFB547;--p-sab-t:#3A2A10;--p-reg:#A3A7B7;--p-reg-t:#26282F;--p-ok:#4FD08A;--p-err:#FF7A6E;color-scheme:dark}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:var(--p-bg);color:var(--p-ink);font:13px/1.35 -apple-system,"Inter",system-ui,sans-serif;display:flex;flex-direction:column}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;background:#000;border-radius:20px;z-index:4}
+.sb{height:40px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;font:600 13px -apple-system,system-ui;z-index:3}
+.sb i{display:inline-block;width:22px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.sb i::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 12px 16px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.lock{background:linear-gradient(170deg,#3C3FB8 0%,#6E4FC2 45%,#E7A06A 100%);color:#fff}
+.ph.dk .lock{background:linear-gradient(170deg,#11123A 0%,#2A1E52 55%,#5A3A44 100%)}
+.lock .sb{color:#fff}
+.clock{text-align:center;padding:4px 0 10px}
+.clock .d{font:600 14px -apple-system,system-ui;opacity:.9}
+.clock .h{font:700 62px/1 -apple-system,system-ui;letter-spacing:-1px}
+.nc{display:flex;flex-direction:column;gap:7px}
+.chip{align-self:center;font:600 11.5px -apple-system,system-ui;background:rgba(255,255,255,.22);padding:4px 10px;border-radius:999px;margin-bottom:2px;text-align:center}
+.nt{background:rgba(250,250,252,.8);color:#111;border-radius:18px;padding:9px 11px;display:flex;gap:9px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.ph.dk .nt{background:rgba(38,38,46,.84);color:#F2F2F7}
+.nt .ai{width:30px;height:30px;border-radius:8px;flex:none;background:linear-gradient(150deg,#6E71F5,#4A4DDB);display:grid;place-items:center;color:#fff;font:800 15px var(--f-d)}
+.nt .tx{flex:1;min-width:0}
+.nt .tp{display:flex;justify-content:space-between;gap:6px;font-size:11.5px;opacity:.65}
+.nt b{display:block;font-size:13px;margin-top:1px}
+.nt p{font-size:12.5px;margin:1px 0 0}
+.nt.grp{box-shadow:0 5px 0 -2px rgba(250,250,252,.45),0 10px 0 -5px rgba(250,250,252,.3)}
+.ph.dk .nt.grp{box-shadow:0 5px 0 -2px rgba(60,60,70,.6),0 10px 0 -5px rgba(60,60,70,.4)}
+.nt .lst{margin:5px 0 0;padding:0;list-style:none;font-size:12px}
+.nt .lst li{display:flex;justify-content:space-between;gap:6px;padding:2px 0;border-top:1px solid rgba(0,0,0,.08)}
+.ph.dk .nt .lst li{border-color:rgba(255,255,255,.1)}
+.quiet{font:600 11px -apple-system,system-ui;opacity:.85;display:flex;gap:5px;align-items:center;justify-content:center;margin-top:2px;text-align:center}
+.quiet svg{width:12px;height:12px;flex:none}
+.dim{position:absolute;inset:0;background:rgba(0,0,0,.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.acts{background:rgba(245,245,248,.94);border-radius:14px;overflow:hidden;color:#111;margin-top:8px}
+.ph.dk .acts{background:rgba(44,44,50,.96);color:#F2F2F7}
+.acts button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;align-items:center;width:100%;padding:12px 14px;font-size:14px;border-top:1px solid rgba(0,0,0,.1);cursor:pointer}
+.acts button:first-child{border-top:0}.ph.dk .acts button{border-color:rgba(255,255,255,.12)}
+.acts button:focus-visible{outline:2px solid #5457E8;outline-offset:-3px}
+.ext{background:var(--p-card);color:var(--p-ink);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:9px}
+.ext .amt{font:700 26px/1 -apple-system,system-ui}
+.ext .lb{font:600 11px -apple-system,system-ui;color:var(--p-mu)}
+.ext small{font-size:12px;color:var(--p-mu)}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.chips button{all:unset;box-sizing:border-box;cursor:pointer;font:500 12px -apple-system,system-ui;padding:6px 9px;border-radius:999px;border:1px solid var(--p-line);min-height:30px}
+.chips button[aria-pressed=true]{background:var(--p-acc);border-color:var(--p-acc);color:#fff}
+.chips button:focus-visible{outline:2px solid var(--p-acc);outline-offset:1px}
+.pbtn{all:unset;box-sizing:border-box;cursor:pointer;text-align:center;font:600 14px -apple-system,system-ui;padding:11px;border-radius:12px;background:var(--p-acc);color:#fff;display:block;width:100%}
+.pbtn.sec{background:var(--p-acc-t);color:var(--p-acc)}
+.pbtn:focus-visible{outline:2px solid var(--p-ink);outline-offset:2px}
+.btns{display:flex;gap:7px}.btns .pbtn{flex:1}
+.nb{display:flex;justify-content:space-between;align-items:center;padding:2px 2px 4px;color:var(--p-acc);font-size:13.5px}
+.lt{font:700 26px/1.1 -apple-system,system-ui;margin:2px 2px 8px}
+.sub{font-size:12px;color:var(--p-mu);margin:-4px 2px 10px}
+.sec-h{font:600 11.5px -apple-system,system-ui;color:var(--p-mu);margin:12px 4px 5px;display:flex;justify-content:space-between}
+.lst2{background:var(--p-card);border-radius:14px;overflow:hidden}
+.row{display:flex;gap:9px;align-items:center;padding:9px 11px;border-top:1px solid var(--p-line)}
+.row:first-child{border-top:0}
+.row .ico{width:30px;height:30px;border-radius:8px}
+.row .ico svg{width:16px;height:16px}
+.row .m{flex:1;min-width:0}.row .m b{display:block;font-size:13px;font-weight:600}.row .m span{font-size:11.5px;color:var(--p-mu)}
+.row .r{font:600 13px -apple-system,system-ui;white-space:nowrap}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--p-acc);flex:none}
+.pi-a{background:var(--p-acc-t);color:var(--p-acc)}.pi-s{background:var(--p-sab-t);color:var(--p-sab)}.pi-r{background:var(--p-reg-t);color:var(--p-reg)}
+.pi-ok{background:color-mix(in srgb,var(--p-ok) 16%,transparent);color:var(--p-ok)}.pi-e{background:color-mix(in srgb,var(--p-err) 15%,transparent);color:var(--p-err)}
+.av{background:var(--p-card);border-radius:14px;padding:10px 11px;display:flex;flex-direction:column;gap:7px;border:1px solid var(--p-line)}
+.av .hd{display:flex;gap:9px;align-items:flex-start}
+.av .hd .ico{width:30px;height:30px;border-radius:8px}.av .hd .ico svg{width:16px;height:16px}
+.av b{font-size:13px}.av p{font-size:12px;color:var(--p-mu);margin:1px 0 0}
+.av .btns .pbtn{font-size:12.5px;padding:8px}
+.tabs{display:flex;background:var(--p-reg-t);border-radius:10px;padding:2px;margin:0 2px 8px}
+.tabs span{flex:1;text-align:center;font:600 12px -apple-system,system-ui;padding:6px;border-radius:8px;color:var(--p-mu)}
+.tabs span.on{background:var(--p-card);color:var(--p-ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.banner{border-radius:12px;padding:9px 11px;font-size:12px;display:flex;gap:8px;align-items:flex-start;margin-bottom:8px}
+.banner svg{width:16px;height:16px;flex:none}
+.banner.e{background:color-mix(in srgb,var(--p-err) 12%,var(--p-card));color:var(--p-ink)}
+.banner.i{background:var(--p-acc-t);color:var(--p-ink)}
+.tg{width:38px;height:23px;border-radius:12px;background:var(--p-line);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tg.on{background:#34C759}.tg.on::after{left:17px}
+.tg.off-d{opacity:.45}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:40px 16px;color:var(--p-mu)}
+.empty .ico{width:52px;height:52px;border-radius:16px}.empty .ico svg{width:26px;height:26px}
+.empty b{color:var(--p-ink);font-size:15px}
+.ptabs{display:flex;gap:4px;flex-wrap:wrap}
+.ptabs button{font:600 12.5px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:7px 10px;border-radius:10px;cursor:pointer;min-height:36px}
+.ptabs button[aria-pressed=true]{color:var(--acc);border-color:var(--acc)}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+legend{font:600 15px var(--f-d);padding:0 6px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:flex;align-items:center;gap:6px;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;min-height:42px}
+.opts input{accent-color:var(--acc);width:18px;height:18px}
+textarea{font:16px var(--f-b);width:100%;min-height:58px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+.save{font:600 16px var(--f-b);background:var(--acc);color:#fff;border:0;border-radius:12px;padding:12px 20px;cursor:pointer;min-height:48px}
+.save:disabled{opacity:.5}
+#status{font-size:14px;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em;text-align:start}.stk td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;white-space:normal;color:var(--muted);font-size:12px}.stk td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.phones .ph{transition:transform .25s ease}.phones .ph:hover{transform:translateY(-3px)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stk td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Secciones"><div class="scroll">
+<a href="#resumen">Recomendación</a><a href="#hoy">Hoy</a><a href="#lenguaje">Lenguaje visual</a><a href="#propuesta-a">A · Todo</a><a href="#propuesta-b">B · Lo que pide algo</a><a href="#propuesta-c">C · Un resumen</a><a href="#inventario">Inventario</a><a href="#comparar">Comparar</a><a href="#decidir">Elegir</a>
+</div></nav>
+
+<header class="band stack" id="resumen">
+  <span class="pill">Yala 2.4 · maquetas de diseño · nada construido todavía</span>
+  <h1>Que cada aviso de Yala pida algo, y que se pueda resolver desde el aviso</h1>
+  <p class="lead">Rediseño de las notificaciones desde cero: qué avisos existen, cuándo suenan, qué se hace sin abrir Yala y cómo se ven dentro de la Bandeja. Tres propuestas con variantes. Todo se toca: cambia de variante, de pantalla, de estado y de tema.</p>
+  <div class="reco">
+    <div class="card stack">
+      <span class="pill ok">Recomendación de la sesión</span>
+      <h2>B1: solo lo que pide algo de ti</h2>
+      <p>Suenan los avisos que esperan una acción: un gasto por revisar, un pago automático que aprobar, un pago que vence, alguien que pide entrar a tu grupo, una deuda que espera. Lo demás (informes, «vas al 90 % del presupuesto», quién agregó qué en el grupo si no te toca nada) se queda en la Bandeja, sin sonar. De 22:00 a 7:00 nada suena. El pago automático se aprueba desde la propia notificación, eligiendo cuenta y subcategoría.</p>
+      <p><b>Por qué:</b> hoy Yala avisa igual de fuerte por un «Hoy gastaste S/ 243.40» que por un pago que vence. La gente apaga todo, y con eso pierde lo que sí importa. B1 deja pocos avisos y cada uno trae algo que hacer; el resto no se pierde, se lee en la Bandeja.</p>
+      <p><b>Cómo construirla:</b> en dos lotes. Primero inventario, ajustes, horas de silencio, avisos en la Bandeja y botones fijos (tamaño M). Después, aprobar eligiendo cuenta y subcategoría (tamaño L).</p>
+    </div>
+    <div class="card stack">
+      <h3>Cuántos suenan en 24 horas, según la propuesta</h3>
+      <div class="bars" id="kpis"></div>
+      <p style="font-size:14px;color:var(--muted)">Un lunes con 4 gastos capturados, 2 pagos que vencen, la tarjeta, un grupo activo, una solicitud para entrar y una deuda. «Hoy» es la app actual con todo encendido.</p>
+    </div>
+  </div>
+</header>
+
+<section class="band stack" id="hoy">
+  <h2>Hoy: 16 tipos de aviso, ningún botón y casi todo apagado de fábrica</h2>
+  <p class="lead">Capturas reales de Yala Dev en el simulador, con datos de prueba y el tema oscuro de la app. Lo demás, medido en el código de la rama 2.3.1 el 7 de diciembre.</p>
+  <div class="shots">
+    <figure><img src="img/actual-ajustes.jpg" alt="Ajustes de notificaciones de Yala hoy: una tarjeta por recordatorio, cada una con su interruptor" loading="lazy"><figcaption>Perfil › Notificaciones: una tarjeta por recordatorio. Ni interruptor general ni horas de silencio.</figcaption></figure>
+    <figure><img src="img/actual-ajustes-2.jpg" alt="Parte baja de Ajustes de notificaciones: recordatorios de deudas y alertas de presupuesto" loading="lazy"><figcaption>Más abajo: «Recordatorios de deudas» y «Alertas de presupuesto», apagados de fábrica.</figcaption></figure>
+    <figure><img src="img/actual-aviso.jpg" alt="Banner de Yala con la app abierta: Netflix, hoy toca pagar Netflix por S/ 44.90" loading="lazy"><figcaption>«Hoy toca pagar Netflix por S/ 44.90»: sale con Yala abierta, con banner y sonido, y lleva a Pagos planificados.</figcaption></figure>
+    <figure><img src="img/actual-aviso-2.jpg" alt="Banner de Yala: Nuevo movimiento del banco, S/ 186.40 en Wong" loading="lazy"><figcaption>El aviso del correo del banco, tal cual lo manda el servidor. Sin botones: hay que abrir Yala.</figcaption></figure>
+    <figure><img src="img/actual-bandeja.jpg" alt="Bandeja de Entrada de Yala con borradores pendientes" loading="lazy"><figcaption>La Bandeja hoy: solo borradores. Ningún aviso vive aquí.</figcaption></figure>
+    <figure><img src="img/actual-bandeja-2.jpg" alt="Bandeja con el borrador de Netflix que creó un pago planificado" loading="lazy"><figcaption>El borrador de Netflix que dejó el pago planificado: llegó sin notificación propia.</figcaption></figure>
+  </div>
+  <div class="prob">
+    <div><b>Todo suena igual</b>Con Yala abierta, cada aviso sale con banner y sonido. Ninguno usa los niveles de iOS (pasivo, activo, urgente).</div>
+    <div><b>Sin botones</b>Ninguna notificación tiene acciones. Aprobar el gasto de Apple Pay obliga a abrir Yala.</div>
+    <div><b>Apagado de fábrica</b>De 9 interruptores, solo «Pagos planificados» viene encendido. Presupuestos, Grupos y deudas, apagados.</div>
+    <div><b>Sin silencio</b>Un gasto del grupo a las 23:40 suena a las 23:40. No hay horas de silencio.</div>
+    <div><b>El pago automático no avisa</b>Cuando un pago planificado deja su borrador en la Bandeja, no llega notificación. El aviso «Hoy toca pagar» lleva a Pagos planificados, no al borrador.</div>
+    <div><b>La deuda que «lleva semanas»</b>El reloj de la deuda usa la fecha que tecleaste. Si registras hoy un pago con fecha del 2 de noviembre, el aviso puede salir minutos después.</div>
+  </div>
+</section>
+
+<section class="band stack" id="lenguaje">
+  <span class="pill">Lenguaje visual de los avisos de 2.4 · lo reutilizan Live Activities y Presupuestos con IA</span>
+  <h2>Tres niveles, un color cada uno, y lo que Yala sí controla</h2>
+  <p class="lead">Vale para las tres propuestas. La notificación del sistema la dibuja iOS; el color y los botones propios viven dentro de Yala (Bandeja, avisos en la app) y en la vista ampliada de la notificación.</p>
+  <div class="lv">
+    <div class="lvl"><div class="h"><span class="ico i-a" data-i="check"></span><div><h3>Necesita tu acción</h3><span class="pill">Índigo · nivel «activo» de iOS</span></div></div>
+      <p>Algo espera de ti: un gasto por revisar, un pago que aprobar o que vence, una solicitud de grupo. «Vence hoy» sube a «urgente», que atraviesa los modos de concentración.</p>
+      <div class="sw"><span style="background:#5457E8;color:#fff">#5457E8 claro</span><span style="background:#8E91FF;color:#111">#8E91FF oscuro</span><span style="background:#ECECFD;color:#111">#ECECFD fondo</span><span style="background:#24254A;color:#fff">#24254A fondo oscuro</span></div></div>
+    <div class="lvl"><div class="h"><span class="ico i-s" data-i="bulb"></span><div><h3>Te conviene saber</h3><span class="pill s">Ámbar · «activo» o solo en la Bandeja</span></div></div>
+      <p>No pide nada ahora, pero algo cambió: llegaste al límite del presupuesto, te pagaron, una deuda espera. Nunca en rojo: el rojo es solo para errores.</p>
+      <div class="sw"><span style="background:#A86400;color:#fff">#A86400 claro</span><span style="background:#FFB547;color:#111">#FFB547 oscuro</span><span style="background:#FFF1DB;color:#111">#FFF1DB fondo</span><span style="background:#3A2A10;color:#fff">#3A2A10 fondo oscuro</span></div></div>
+    <div class="lvl"><div class="h"><span class="ico i-r" data-i="chart"></span><div><h3>Para tu registro</h3><span class="pill r">Gris · nivel «pasivo»: sin sonido</span></div></div>
+      <p>Informes, «día tranquilo», recordatorios para anotar. No encienden la pantalla; se leen en el Centro de notificaciones o en la Bandeja.</p>
+      <div class="sw"><span style="background:#5E6272;color:#fff">#5E6272 claro</span><span style="background:#A3A7B7;color:#111">#A3A7B7 oscuro</span><span style="background:#EDEEF2;color:#111">#EDEEF2 fondo</span><span style="background:#26282F;color:#fff">#26282F fondo oscuro</span></div></div>
+  </div>
+  <div class="grid">
+    <div class="card stack"><h3>La tarjeta de aviso, en claro y oscuro</h3>
+      <div id="anat" style="display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))"></div>
+      <p style="font-size:14px">Ícono de nivel (cuadro de 30 pt, esquina 8) · título con quién o qué y el monto · una línea de contexto (cuenta, grupo, fecha) · punto índigo si no se ha leído · hasta dos botones: el principal relleno, el segundo en tono suave. Destructivo («Descartar») solo dentro de Yala, nunca en la notificación. Confirmación en verde, error en rojo, siempre con el siguiente paso.</p></div>
+    <div class="card stack"><h3>El tono</h3>
+      <ul class="rules" style="margin:0;padding-left:18px;font-size:14.5px">
+        <li>El título dice qué pasó o qué falta: «Netflix · S/ 44.90 listo para aprobar», no «Pagos planificados».</li>
+        <li>Montos siempre con su moneda y dos decimales: «S/ 1,284.60».</li>
+        <li>Sin emoji en el título. Uno como mucho al inicio del cuerpo, del set de la marca (💡 ⏰ 🎉).</li>
+        <li>Lo que pide algo termina en el verbo: «Apruébalo», «Revísalo». Lo informativo no pide nada.</li>
+        <li>Una negativa (rechazo, error de otro) nunca se lee en la pantalla bloqueada: «Hay una novedad en tu grupo».</li>
+        <li>Las fechas, concretas: «Último movimiento: 16 de noviembre», no «hace semanas».</li>
+      </ul></div>
+    <div class="card stack"><h3>Qué controla Yala en una notificación de iOS</h3>
+      <p style="font-size:14.5px"><b>Sí:</b> título, subtítulo, cuerpo, una miniatura (logo del comercio), cómo se agrupan (hilo por borrador o por grupo), el nivel (pasivo, activo, urgente), hasta 4 botones al mantener pulsado y una vista ampliada propia.</p>
+      <p style="font-size:14.5px"><b>No:</b> el color del banner, la letra, el ícono (siempre el de Yala) ni el orden en el Centro de notificaciones. Por eso los colores de nivel no aparecen en la pantalla bloqueada de estas maquetas.</p></div>
+  </div>
+</section>
+
+<div class="band" style="padding-block:0 8px">
+  <div class="card ctl">
+    <div><span class="lab">Tema de los teléfonos</span><div class="seg" data-g="theme"><button type="button" data-v="light" aria-pressed="true">Claro</button><button type="button" data-v="dark" aria-pressed="false">Oscuro</button></div></div>
+    <div><span class="lab">Estado</span><div class="seg" data-g="estado"><button type="button" data-v="datos" aria-pressed="true">Con avisos</button><button type="button" data-v="deuda" aria-pressed="false">Deuda atrasada</button><button type="button" data-v="vacio" aria-pressed="false">Vacío</button><button type="button" data-v="error" aria-pressed="false">Error</button><button type="button" data-v="sinpro" aria-pressed="false">Sin Pro</button></div></div>
+    <p style="font-size:13.5px;color:var(--muted)">Vale para los teléfonos de las tres propuestas. Desliza cada fila de teléfonos hacia el lado.</p>
+  </div>
+</div>
+
+<main id="props"></main>
+
+<section class="band stack" id="inventario">
+  <h2>Qué pasa con cada aviso en cada propuesta</h2>
+  <p class="lead">Los 16 avisos de hoy, leídos en el código, y uno nuevo: el del pago automático. «Bandeja» significa que no suena, pero se lee en la Bandeja.</p>
+  <div class="scroll"><table class="stk" id="inv"></table></div>
+</section>
+
+<section class="band stack" id="comparar">
+  <h2>Pros, contras y lo que cuesta construir cada una</h2>
+  <div class="grid" id="cmp"></div>
+  <div class="card stack">
+    <h3>La deuda que «lleva semanas sin moverse», igual en las tres</h3>
+    <p style="font-size:14.5px">El reloj pasa a contar desde que <b>registraste</b> el último movimiento, no desde la fecha que tecleaste. Un pago con fecha atrasada o un gasto viejo editado hoy reinician la cuenta, y el aviso dice la fecha del último movimiento en vez de «semanas». Necesita guardar cuándo se registró o editó cada gasto y pago de Grupos, también en el servidor de Grupos: es la parte más delicada del lote. Elige «Deuda atrasada» arriba para verlo en los teléfonos.</p>
+  </div>
+</section>
+
+<section class="band stack" id="decidir">
+  <h2>Elige</h2>
+  <p class="lead">Se guarda en la base de esta página, un documento por tema. Puedes mezclar: por ejemplo, la propuesta B con la Bandeja de C.</p>
+  <form id="dec" class="stack"></form>
+  <div class="ctl"><button class="save" id="save" type="button">Guardar mi elección</button><span id="status" role="status"></span></div>
+</section>
+
+<footer class="band" style="color:var(--muted);font-size:13.5px">Datos de ejemplo inventados (Carla, Diego y Martín; comercios de Lima; montos en soles). Ninguno es de una persona real. Fuente de esta página: <code>docs/propuestas/notificaciones-2-4/</code> en el repo de Yala.</footer>
+
+<script>
+{
+const IC={check:'<path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+chart:'<path d="M5 20V10M12 20V4M19 20v-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+tray:'<path d="M3 13l2.5-7.5A2 2 0 0 1 7.4 4h9.2a2 2 0 0 1 1.9 1.5L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 13h5l1.5 2.5h5L16 13h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+cal:'<rect x="3.5" y="5" width="17" height="15" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+card:'<rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 10h19M6 15h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+people:'<circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5M16 5.2a3 3 0 0 1 0 5.6M18 14c1.6.6 2.7 2.4 3 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+pie:'<path d="M12 3v9h9A9 9 0 1 1 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" fill="currentColor"/>',
+bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+moon:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+warn:'<path d="M12 4l9 16H3zM12 10v4M12 17.2v.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
+coin:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14.8 9.2c-.6-.8-1.6-1.2-2.8-1.2-1.7 0-2.8.8-2.8 2s1.1 1.7 2.8 2 2.8.8 2.8 2-1.2 2-2.8 2c-1.3 0-2.3-.5-2.9-1.3M12 6v2M12 16v2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+spark:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor"/>'};
+const svg=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(IC[k]||'')+'</svg>';
+document.querySelectorAll('[data-i]').forEach(e=>e.innerHTML=svg(e.dataset.i));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* Inventario. m=al momento, u=al momento y urgente, uh=solo «hoy» y «vencido», p=sin sonido, b=Bandeja, bt=Bandeja salvo si te toca pagar, b100=Bandeja salvo al 100 %, m100=al momento solo al 100 %, r=en el resumen, j=se junta en el resumen, x=se quita, nada=solo si hoy no anotaste */
+const T={
+ captura:{n:'Gasto capturado (Apple Pay, Siri)',lvl:'a',hoy:'Siempre; abre la Bandeja',A:'m',B:'m',C1:'r',C2:'r'},
+ banco:{n:'Movimiento del correo del banco',lvl:'a',hoy:'Siempre; abre el borrador',A:'m',B:'m',C1:'r',C2:'r'},
+ auto:{n:'Pago automático listo para aprobar (nuevo)',lvl:'a',hoy:'No existe: el borrador llega sin aviso',A:'m',B:'m',C1:'m',C2:'r'},
+ vence:{n:'Pago planificado: hoy, mañana, en N días, vencido',lvl:'a',hoy:'Encendido de fábrica; abre el pago',A:'u',B:'uh',C1:'uh',C2:'r'},
+ resumenpagos:{n:'Resumen de pagos del día',lvl:'r',hoy:'Encendido de fábrica, 9:00',A:'p',B:'x',C1:'j',C2:'j'},
+ tarjeta:{n:'Pago de la tarjeta de crédito',lvl:'a',hoy:'Si la tarjeta tiene fecha de pago',A:'m',B:'m',C1:'m',C2:'r'},
+ ppto:{n:'Presupuesto al 50, 75, 90 y 100 %',lvl:'s',hoy:'Apagado de fábrica',A:'m',B:'b100',C1:'m100',C2:'r'},
+ informe:{n:'Resumen del día, de la semana y del mes',lvl:'r',hoy:'Apagado de fábrica',A:'p',B:'b',C1:'j',C2:'j'},
+ recordatorio:{n:'Cierre del día, hora de comer y personalizados',lvl:'r',hoy:'Apagado de fábrica',A:'p',B:'nada',C1:'j',C2:'j'},
+ grupogasto:{n:'Grupo: gasto nuevo, editado o borrado',lvl:'s',hoy:'Grupos, apagado de fábrica',A:'m',B:'bt',C1:'r',C2:'r'},
+ grupopago:{n:'Grupo: te pagaron',lvl:'s',hoy:'Igual',A:'m',B:'b',C1:'r',C2:'r'},
+ gruposolic:{n:'Grupo: alguien quiere unirse',lvl:'a',hoy:'Igual (solo administradores)',A:'m',B:'m',C1:'m',C2:'r'},
+ membresia:{n:'Grupo: te aprobaron, ya estás dentro',lvl:'s',hoy:'Igual',A:'m',B:'m',C1:'m',C2:'r'},
+ grupoppto:{n:'Grupo: presupuesto del grupo',lvl:'s',hoy:'Igual',A:'m',B:'b',C1:'r',C2:'r'},
+ deuda:{n:'Recordatorio de deuda de grupo',lvl:'s',hoy:'Apagado de fábrica; cada 7 días',A:'m',B:'m',C1:'r',C2:'r'},
+ prueba:{n:'Tu prueba de Pro termina pronto',lvl:'a',hoy:'Siempre',A:'m',B:'m',C1:'m',C2:'m'},
+ erroratajo:{n:'Error del atajo de Apple Pay',lvl:'s',hoy:'Siempre',A:'m',B:'m',C1:'m',C2:'m'}
+};
+const TR={m:['Al momento','t-m'],u:['Al momento; «vence hoy», urgente','t-m'],uh:['Solo «hoy» y «vencido»; lo demás, a la Bandeja','t-m'],p:['Sin sonido (pasivo)','t-r'],b:['Bandeja','t-b'],bt:['Bandeja; suena si te toca pagar','t-b'],b100:['Bandeja; suena al llegar al 100 %','t-b'],m100:['Al momento solo al 100 %; lo demás, al resumen','t-m'],r:['En el resumen','t-r'],j:['Se junta en el resumen','t-r'],x:['Se quita','t-x'],nada:['Solo si hoy no anotaste nada (21:00)','t-m']};
+/* El día de ejemplo: lunes 7 de diciembre; n = la noche anterior al martes. pct, toca, sinRegistro afinan si suena */
+const DAY=[
+ {k:'captura',t:'08:42',ti:'Tambo · S/ 12.50 por revisar',bo:'Pagaste con Visa BBVA ••5512. Revísalo en tu Bandeja.'},
+ {k:'resumenpagos',t:'09:00',ti:'Pagos planificados',bo:'Tienes 2 pagos planificados para hoy 📅'},
+ {k:'auto',t:'09:15',ti:'Netflix · S/ 44.90 listo para aprobar',bo:'Pago automático de hoy · Visa BBVA ••5512 · Streaming'},
+ {k:'vence',t:'09:16',ti:'Hoy vence Luz del Sur · S/ 142.30',bo:'Págalo hoy para no tener recargo.'},
+ {k:'tarjeta',t:'10:00',ti:'Paga tu Visa BBVA antes del jueves',bo:'S/ 1,284.60 · estado de cuenta del 25 de noviembre'},
+ {k:'banco',t:'13:05',ti:'Wong · S/ 186.40 por revisar',bo:'Llegó del correo de BCP. Revísalo en tu Bandeja.'},
+ {k:'recordatorio',t:'13:30',ti:'Hora de comer',bo:'¿Qué comiste? Anótalo mientras lo recuerdas.'},
+ {k:'grupogasto',t:'16:20',ti:'Depa Miraflores',bo:'Carla agregó «Supermercado» · S/ 96.00. Te toca S/ 48.00.',toca:1},
+ {k:'ppto',t:'18:00',ti:'Comida fuera: 90 % usado',bo:'💡 Te quedan S/ 32.00 para 24 días.',pct:90},
+ {k:'gruposolic',t:'19:10',ti:'Martín quiere unirse a Depa Miraflores',bo:'Apruébalo o recházalo.'},
+ {k:'recordatorio',t:'20:00',ti:'Cierre del día',bo:'¿Cómo te fue hoy? Anota lo que falte.'},
+ {k:'informe',t:'21:00',ti:'Resumen del día',bo:'Hoy gastaste S/ 243.40 en 4 gastos.'},
+ {k:'deuda',t:'22:10',n:1,ti:'Depa Miraflores',bo:'Le debes S/ 85.00 a Carla. Último movimiento: 16 de noviembre.'},
+ {k:'grupopago',t:'23:40',n:1,ti:'Diego te pagó S/ 30.00',bo:'Depa Miraflores · ahora te debe S/ 12.00'},
+ {k:'grupogasto',t:'01:15',n:1,ti:'Depa Miraflores',bo:'Diego agregó «Uber» · S/ 18.60. No te toca nada.'}
+];
+const sounds=(e,inv)=>{const v=T[e.k][inv];
+  if(v==='m'||v==='u'||v==='uh')return true;
+  if(v==='bt')return!!e.toca;
+  if(v==='b100'||v==='m100')return e.pct>=100;
+  return false};
+const isC=inv=>inv[0]==='C';
+const countDay=inv=>DAY.filter(e=>sounds(e,inv)).length+(isC(inv)?1:0);
+
+const P=[
+ {id:'A',name:'Todo, ordenado por importancia',inv:'A',sum:'Se queda el inventario completo. Cada aviso tiene nivel e interruptor; los informativos dejan de sonar. Frecuencia: todo al momento.',
+  v:[{id:'A1',d:'Silencio nocturno · botones fijos · Bandeja en pestaña aparte',s:'noche',a:'fijos',b:'pestana'},
+     {id:'A2',d:'Tú eliges las horas · solo abre Yala · mezclados por fecha',s:'elige',a:'ninguna',b:'mezcla'}],
+  pros:['Nadie pierde un aviso que ya usaba.','Cada tipo con su interruptor: control total.','Lo más barato en lógica nueva.'],
+  cons:['El día de ejemplo hace sonar 11 avisos.','Pantalla de ajustes larga (16 interruptores).','No resuelve el «son demasiadas»: solo las ordena.'],
+  size:'M',toca:'Ajustes de notificaciones, el modelo de cada aviso (nivel), el servicio de notificaciones (nivel de iOS y botones), la Bandeja (pestaña) y el servidor de Grupos (silencio de noche).'},
+ {id:'B',name:'Solo lo que pide algo de ti',inv:'B',rec:1,sum:'Suena lo que espera una acción. Lo informativo vive en la Bandeja, sin sonar. Frecuencia: solo lo importante al momento.',
+  v:[{id:'B1',d:'Silencio nocturno · aprobar con cuenta y subcategoría · sección fija arriba',s:'noche',a:'elegir',b:'arriba',rec:1},
+     {id:'B2',d:'Sin silencio · botones fijos · mezclados por fecha',s:'ninguno',a:'fijos',b:'mezcla'}],
+  pros:['8 avisos en un día cargado, cada uno con algo que hacer.','Aprobar Netflix sin abrir Yala.','La Bandeja pasa a ser el sitio de «lo que espera de ti».','Quien ya tenía un informe encendido lo conserva.'],
+  cons:['Quien leía «Hoy gastaste» en la pantalla bloqueada ahora lo ve en la Bandeja.','Aprobar con cuenta y subcategoría es la pieza más cara (vista ampliada nueva que guarda el borrador).'],
+  size:'M + L',toca:'Lote 1 (M): ajustes, inventario, silencio, avisos en la Bandeja y botones fijos. Lote 2 (L): la vista ampliada de la notificación, que lee y guarda el borrador en el almacén compartido con la app.'},
+ {id:'C',name:'Un resumen al día',inv:'C1',sum:'Casi todo se junta en un resumen a la hora que elijas. Al momento, solo lo que no puede esperar (C1) o nada (C2). Frecuencia: resumen diario.',
+  v:[{id:'C1',d:'Resumen + lo importante al momento · tú eliges las horas · botones fijos · pestaña aparte',s:'elige',a:'fijos',b:'pestana',inv:'C1'},
+     {id:'C2',d:'Todo en el resumen · sin silencio · solo abre Yala · sección fija arriba',s:'ninguno',a:'ninguna',b:'arriba',inv:'C2'}],
+  pros:['Un aviso al día (C2) o cinco (C1): el mínimo ruido.','El resumen puede llevar la frase de la IA para Pro.','C2 no necesita horas de silencio.'],
+  cons:['El gasto de Apple Pay espera hasta la noche: se pierde el «revísalo mientras te acuerdas».','C2 deja un pago que vence hoy para el resumen de la noche.','El resumen es un componente nuevo, y el servidor de Grupos no puede resumir: sus avisos pasan a silenciosos.'],
+  size:'L',toca:'Generador y programación del resumen, servicio de notificaciones, servidor de Grupos (avisos silenciosos), Bandeja (pestaña) y ajustes nuevos.'}
+];
+const SIL={ninguno:'Sin silencio',noche:'Silencio 22:00–7:00 por defecto',elige:'Tú eliges las horas'};
+const ACT={ninguna:'Solo abre Yala',fijos:'Botones fijos',elegir:'Aprobar con cuenta y subcategoría'};
+const BAN={arriba:'Sección fija arriba',pestana:'Pestaña aparte',mezcla:'Mezclados por fecha'};
+const G={theme:'light',estado:'datos'};
+const S={};
+P.forEach(p=>{const v=p.v[0];S[p.id]={v:v.id,s:v.s,a:v.a,b:v.b,inv:v.inv||p.inv,lock:'dia',acc:'Visa BBVA ••5512',sub:'Streaming',done:0}});
+
+const nt=(e,o)=>{o=o||{};return '<div class="nt'+(o.grp?' grp':'')+'"><span class="ai">Y</span><div class="tx"><div class="tp"><span>YALA</span><span>'+esc(o.when||e.t)+'</span></div><b>'+esc(e.ti)+'</b><p>'+esc(e.bo)+'</p>'+(o.list||'')+'</div></div>'};
+const shell=(cls,inner,head)=>'<div class="ph'+(G.theme==='dark'?' dk':'')+'"><div class="scr '+cls+'"><span class="island"></span><div class="sb"><span>'+(head||'9:41')+'</span><i></i></div>'+inner+'</div></div>';
+const moon='<span style="display:inline-flex">'+svg('moon')+'</span>';
+
+function lockScreen(st){
+  const inv=st.inv;let out='';
+  if(st.lock==='dia'){
+    const date='lunes 7 de diciembre',time='21:35';
+    if(G.estado==='vacio')return shell('lock','<div class="body"><div class="clock"><div class="d">'+date+'</div><div class="h">'+time+'</div></div><div class="nc"><div class="chip">No hay avisos de Yala</div></div></div>','21:35');
+    const evs=DAY.filter(e=>!e.n);let shown=evs.filter(e=>sounds(e,inv)).slice().reverse();
+    if(G.estado==='deuda'&&!isC(inv))shown.unshift({t:'21:28',ti:'Pagaste S/ 40.00 a Carla',bo:'Con fecha del 2 de noviembre. Te queda debiendo S/ 45.00; la cuenta de la deuda empieza hoy.'});
+    if(G.estado==='error')shown.unshift({t:'09:16',ti:'No pude aprobar Netflix',bo:'Ábrelo en Yala para terminar. El borrador sigue en tu Bandeja.'});
+    if(isC(inv)){const pro=G.estado!=='sinpro';
+      const list='<ul class="lst"><li><span>4 gastos por revisar</span><span>S/ 255.70</span></li><li><span>Pagos de mañana</span><span>S/ 89.90</span></li><li><span>Depa Miraflores: te toca</span><span>S/ 48.00</span></li><li><span>Comida fuera</span><span>90 %</span></li>'+(G.estado==='deuda'?'<li><span>Le debes a Carla</span><span>S/ 45.00</span></li>':'')+'</ul>'+(pro?'<p style="margin-top:5px;font-size:12px">✨ Gastaste más que un lunes normal por Wong; lo demás, en tu ritmo.</p>':'<p style="margin-top:5px;font-size:12px;opacity:.75">Con Pro, tu IA te explica el día.</p>');
+      out+=nt({t:'20:00',ti:'Tu día en Yala',bo:'Lo de hoy, en un vistazo'},{list:list});}
+    out+=shown.map(e=>nt(e)).join('');
+    const quiet=evs.length-evs.filter(e=>sounds(e,inv)).length;
+    const chip='<div class="chip">Hoy sonaron '+(evs.filter(e=>sounds(e,inv)).length+(isC(inv)?1:0))+' · '+quiet+' sin sonar</div>';
+    return shell('lock','<div class="body"><div class="clock"><div class="d">'+date+'</div><div class="h">'+time+'</div></div><div class="nc">'+chip+out+'</div></div>','21:35');
+  }
+  const date='martes 8 de diciembre',time='7:05';
+  const night=DAY.filter(e=>e.n),son=night.filter(e=>sounds(e,inv));
+  if(G.estado==='vacio')out='<div class="chip">No hay avisos de Yala</div>';
+  else if(isC(inv))out='<div class="chip">Nada sonó de noche</div><div class="quiet">'+moon+' Lo de la noche entra en el resumen de las 20:00</div>';
+  else if(!son.length)out='<div class="chip">Nada sonó de noche</div>';
+  else if(st.s==='ninguno')out='<div class="chip">'+son.length+' sonaron entre '+son[0].t+' y '+son[son.length-1].t+'</div>'+son.slice().reverse().map(e=>nt(e)).join('');
+  else{const h=st.s==='noche'?'7:00':'6:30';out='<div class="chip">Mientras dormías · '+son.length+' aviso'+(son.length>1?'s':'')+', entregados a las '+h+'</div>'+son.slice().reverse().map((e,i)=>nt(e,{when:'hoy '+h,grp:son.length>1&&i===0})).join('')+'<div class="quiet">'+moon+' Silencio de '+(st.s==='noche'?'22:00 a 7:00':'23:00 a 6:30, lo elegiste tú')+'</div>';}
+  const bq=night.length-son.length;if(G.estado!=='vacio'&&!isC(inv)&&bq)out+='<div class="quiet">'+bq+' más esperan en la Bandeja, sin sonar</div>';
+  return shell('lock','<div class="body"><div class="clock"><div class="d">'+date+'</div><div class="h">'+time+'</div></div><div class="nc">'+out+'</div></div>','7:05');
+}
+
+const ACCS=['Visa BBVA ••5512','BCP Soles ••4821','Yape'],SUBS=['Streaming','Suscripciones','Ocio'];
+function actionScreen(st){
+  let inner='',note='';const sug=G.estado!=='vacio';
+  const base={t:'9:15',ti:'Netflix · S/ 44.90 listo para aprobar',bo:sug?'Pago automático de hoy · '+st.acc+' · '+st.sub:'Pago automático de hoy. Falta elegir cuenta y subcategoría.'};
+  const doneBox=(t,s,ok)=>'<div class="ext"><div style="display:flex;gap:9px;align-items:center"><span class="ico '+(ok?'pi-ok':'pi-e')+'">'+svg(ok?'check':'warn')+'</span><div><b>'+esc(t)+'</b><br><small>'+esc(s)+'</small></div></div>'+(ok?'<button type="button" class="pbtn sec" data-act="undo">Deshacer</button>':'<button type="button" class="pbtn" data-act="open">Abrir Yala para terminar</button>')+'</div>';
+  if(st.done==='ok')inner=doneBox('Aprobado','Netflix · S/ 44.90 · '+st.acc+' · '+st.sub,1);
+  else if(st.done==='later')inner=doneBox('Te lo recuerdo a las 10:15','Netflix sigue en tu Bandeja.',1).replace('Deshacer','Deshacer');
+  else if(st.done==='open')inner='<div class="ext"><b>Se abre Yala</b><small>En el borrador de Netflix, con lo que elegiste.</small><button type="button" class="pbtn sec" data-act="undo">Volver</button></div>';
+  else if(st.a==='ninguna'){
+    inner=nt(base)+'<div class="acts"><button type="button" data-act="open">Abrir Yala <span>›</span></button></div>';
+    note='<b>Cabe:</b> el texto entero. Tocar abre Yala en el borrador de Netflix. <b>Obliga a abrir Yala:</b> todo lo demás, también aprobar.';
+  }else if(st.a==='fijos'){
+    if(G.estado==='error'&&st.done==='fail')inner=doneBox('No se pudo aprobar','Netflix sigue en tu Bandeja.',0);
+    else inner=nt(base)+'<div class="acts">'+(sug?'<button type="button" data-act="ok">Aprobar <span>✓</span></button>':'')+'<button type="button" data-act="later">Recordar en 1 hora <span>⏰</span></button><button type="button" data-act="open">'+(sug?'Cambiar en Yala':'Completar en Yala')+' <span>›</span></button></div>';
+    note=sug?'<b>Cabe:</b> hasta 4 botones con texto e ícono. «Aprobar» usa la cuenta y la subcategoría sugeridas y pide Face ID si el teléfono está bloqueado. <b>Obliga a abrir Yala:</b> cambiar cuenta, subcategoría o monto.':'<b>Sin sugerencia</b> (pago sin cuenta o sin subcategoría): no se ofrece «Aprobar», solo «Completar en Yala».';
+  }else{
+    const ch=(arr,cur,key)=>'<div class="chips">'+arr.map(x=>'<button type="button" data-pick="'+key+'" data-val="'+esc(x)+'" aria-pressed="'+(x===cur)+'">'+esc(x)+'</button>').join('')+'<button type="button" data-act="open" aria-pressed="false">Otra… ›</button></div>';
+    if(st.done==='fail')inner=doneBox('No se pudo guardar','Netflix sigue en tu Bandeja, con lo que elegiste.',0);
+    else inner='<div class="ext"><div style="display:flex;justify-content:space-between"><span class="lb">YALA · PAGO AUTOMÁTICO</span><span class="lb">9:15</span></div><div><div class="amt">S/ 44.90</div><small>Netflix · hoy, lunes 7</small></div><div><div class="lb" style="margin-bottom:4px">Cuenta</div>'+ch(ACCS,sug?st.acc:'',`acc`)+'</div><div><div class="lb" style="margin-bottom:4px">Subcategoría</div>'+ch(SUBS,sug?st.sub:'','sub')+'</div><div class="btns"><button type="button" class="pbtn" data-act="ok">Aprobar S/ 44.90</button><button type="button" class="pbtn sec" data-act="later">Más tarde</button></div></div>';
+    note='<b>Cabe:</b> una vista ampliada propia, al mantener pulsado: las 3 cuentas y subcategorías más usadas y dos botones. Con el teléfono bloqueado, «Aprobar» pide Face ID. <b>Obliga a abrir Yala:</b> «Otra…» cuenta o subcategoría, cambiar el monto o la fecha.'+(sug?'':' <b>Sin sugerencia:</b> nada viene marcado; «Aprobar» pide elegir antes.');
+  }
+  if(G.estado==='error')note+=' <b>Error:</b> toca «Aprobar» para ver el fallo de guardado.';
+  if(G.estado==='sinpro')note+=' <b>Sin Pro:</b> igual; aprobar desde la notificación es gratis.';
+  return {html:shell('lock','<div class="dim"></div><div class="body" style="position:relative;z-index:2;padding-top:70px"><div class="nc">'+inner+'</div></div>'),note:note};
+}
+
+const avCard=(ic,lv,ti,bo,btns,unread)=>'<div class="av"><div class="hd"><span class="ico pi-'+lv+'">'+svg(ic)+'</span><div style="flex:1"><b>'+esc(ti)+'</b><p>'+esc(bo)+'</p></div>'+(unread?'<span class="dot" aria-label="Sin leer"></span>':'')+'</div>'+(btns?'<div class="btns">'+btns+'</div>':'')+'</div>';
+const avRow=(ic,lv,ti,bo,r,unread)=>'<div class="row">'+(unread?'<span class="dot" aria-label="Sin leer"></span>':'')+'<span class="ico pi-'+lv+'">'+svg(ic)+'</span><div class="m"><b>'+esc(ti)+'</b><span>'+esc(bo)+'</span></div>'+(r?'<span class="r">'+esc(r)+'</span>':'')+'</div>';
+const B2=(a,b)=>'<button class="pbtn" type="button">'+a+'</button><button class="pbtn sec" type="button">'+b+'</button>';
+function avisos(){
+  const L=[];
+  if(G.estado==='deuda')L.push({u:1,f:'Hoy',c:avCard('coin','s','Le debes S/ 45.00 a Carla','Depa Miraflores · pagaste S/ 40.00 hoy, con fecha del 2 de noviembre. Si sigue igual, te aviso el 14 de diciembre.',B2('Saldar','Ver grupo'),1),r:avRow('coin','s','Le debes S/ 45.00 a Carla','Pagaste S/ 40.00 hoy · próximo aviso: 14 dic','S/ 45.00',1)});
+  else L.push({u:1,f:'Hoy',c:avCard('coin','s','Le debes S/ 85.00 a Carla','Depa Miraflores · último movimiento registrado el 16 de noviembre.',B2('Saldar','Recordar en 1 semana'),1),r:avRow('coin','s','Le debes S/ 85.00 a Carla','Último movimiento: 16 nov','S/ 85.00',1)});
+  L.push({u:1,f:'Hoy',c:avCard('people','a','Martín quiere unirse a Depa Miraflores','Pidió entrar con el enlace a las 19:10.',B2('Aprobar','Ver'),1),r:avRow('people','a','Martín quiere unirse','Depa Miraflores · 19:10','',1)});
+  L.push({u:1,f:'Hoy',c:avCard('pie','s','Comida fuera: 90 % usado','Te quedan S/ 32.00 para 24 días.','',1),r:avRow('pie','s','Comida fuera: 90 % usado','Te quedan S/ 32.00','',1)});
+  L.push({f:'Hoy',c:avCard('people','s','Carla agregó «Supermercado»','Depa Miraflores · te toca S/ 48.00','',0),r:avRow('people','s','Carla agregó «Supermercado»','Te toca S/ 48.00','S/ 96.00',0)});
+  L.push({f:'Hoy',c:avCard('chart','r','Hoy gastaste S/ 243.40','4 gastos · resumen del día','',0),r:avRow('chart','r','Hoy gastaste S/ 243.40','Resumen del día','',0)});
+  L.push({f:'Ayer',c:avCard('coin','s','Diego te pagó S/ 30.00','Depa Miraflores · ayer, 23:40','',0),r:avRow('coin','s','Diego te pagó S/ 30.00','Ayer, 23:40','S/ 30.00',0)});
+  return L;
+}
+const DRAFTS=[{f:'Hoy',r:avRow('cal','a','Netflix','Pago automático · Visa BBVA ••5512','S/ 44.90',0)},{f:'Hoy',r:avRow('tray','a','Wong','Correo de BCP · 13:05','S/ 186.40',0)},{f:'Hoy',r:avRow('tray','a','Tambo','Apple Pay · 08:42','S/ 12.50',0)},{f:'Ayer',r:avRow('tray','a','Rappi','Siri · ayer','S/ 38.90',0)}];
+function inboxScreen(st){
+  let h='<div class="nb"><span>‹ Panel</span><span>Elegir</span></div><div class="lt">Bandeja</div>';
+  if(G.estado==='error')h+='<div class="banner e">'+svg('warn')+'<span><b>iOS tiene los avisos de Yala apagados.</b> Igual los ves aquí. <u>Activarlos</u></span></div>';
+  if(G.estado==='vacio')return shell('','<div class="body">'+h+'<div class="empty"><span class="ico pi-ok">'+svg('check')+'</span><b>Todo al día</b><span>No hay gastos por revisar ni avisos. Lo que Yala apunte por ti, o lo que pase en tus grupos, llega aquí.</span></div></div>');
+  const av=avisos(),unread=av.filter(a=>a.u).length;
+  if(st.b==='arriba'){
+    h+='<div class="sec-h"><span>AVISOS · '+unread+' SIN LEER</span><span style="color:var(--p-acc)">Ver los '+av.length+'</span></div><div class="stack" style="gap:6px">'+av.slice(0,2).map(a=>a.c).join('')+'</div>';
+    h+='<div class="sec-h"><span>POR REVISAR · '+DRAFTS.length+'</span></div><div class="lst2">'+DRAFTS.map(d=>d.r).join('')+'</div>';
+  }else if(st.b==='pestana'){
+    h+='<div class="tabs"><span>Por revisar · '+DRAFTS.length+'</span><span class="on">Avisos · '+unread+'</span></div><div class="stack" style="gap:6px">'+av.map(a=>a.c).join('')+'</div>';
+  }else{
+    ['Hoy','Ayer'].forEach(f=>{const it=av.filter(a=>a.f===f).map(a=>a.r).concat(DRAFTS.filter(d=>d.f===f).map(d=>d.r));if(it.length)h+='<div class="sec-h"><span>'+f.toUpperCase()+'</span></div><div class="lst2">'+it.join('')+'</div>'});
+  }
+  if(G.estado==='sinpro')h+='<div class="banner i" style="margin-top:10px">'+svg('spark')+'<span>Con Pro, el resumen del día trae la explicación de tu IA. Los avisos son gratis.</span></div>';
+  return shell('','<div class="body">'+h+'</div>');
+}
+const tg=(t,s,on,dis)=>'<div class="row"><div class="m"><b>'+esc(t)+'</b>'+(s?'<span>'+esc(s)+'</span>':'')+'</div><span class="tg'+(on&&!dis?' on':'')+(dis?' off-d':'')+'" role="img" aria-label="'+(on&&!dis?'Encendido':'Apagado')+'"></span></div>';
+const val=(t,v)=>'<div class="row"><div class="m"><b>'+esc(t)+'</b></div><span class="r" style="color:var(--p-mu);font-weight:500">'+esc(v)+' ›</span></div>';
+function settingsScreen(p,st){
+  const d=G.estado==='error';let h='<div class="nb"><span>‹ Perfil</span><span></span></div><div class="lt">Notificaciones</div>';
+  if(d)h+='<div class="banner e">'+svg('warn')+'<span><b>iOS tiene los avisos de Yala apagados.</b> Enciéndelos en Ajustes de iOS › Yala › Notificaciones. <u>Abrir Ajustes</u></span></div>';
+  h+='<div class="lst2">'+tg('Avisos de Yala','Interruptor general',1,d)+'</div>';
+  if(p.id==='A'){
+    h+='<div class="sec-h"><span>NECESITAN TU ACCIÓN</span></div><div class="lst2">'+tg('Gastos por revisar','Apple Pay, Siri y correo del banco',1,d)+tg('Pagos automáticos','Cuando uno queda listo para aprobar',1,d)+tg('Pagos que vencen','Hoy, mañana y vencidos',1,d)+tg('Pago de tarjetas','',1,d)+tg('Solicitudes de grupo','',1,d)+'</div>';
+    h+='<div class="sec-h"><span>TE CONVIENE SABER</span></div><div class="lst2">'+tg('Presupuestos','Al 50, 75, 90 y 100 %',1,d)+tg('Actividad de grupos','',1,d)+tg('Te pagaron','',1,d)+tg('Deudas que esperan','Cada 7 días si no se mueve',1,d)+'</div>';
+    h+='<div class="sec-h"><span>PARA TU REGISTRO · SIN SONIDO</span></div><div class="lst2">'+val('Resumen del día','21:00')+val('Resumen semanal','lun 9:00')+val('Recordatorios para anotar','2 activos')+'</div>';
+  }else if(p.id==='B'){
+    h+='<div class="sec-h"><span>SUENAN</span></div><div class="lst2">'+tg('Gastos por revisar','Apple Pay, Siri y correo del banco',1,d)+tg('Pagos automáticos y vencimientos','Aprobar desde el aviso',1,d)+tg('Pago de tarjetas','',1,d)+tg('Grupos','Si te toca pagar o alguien pide entrar',1,d)+tg('Deudas que esperan','Cada 7 días si no se mueve',1,d)+tg('Presupuesto superado','Solo al llegar al 100 %',1,d)+tg('Si hoy no anotaste nada','A las 21:00',1,d)+'</div>';
+    h+='<p class="sub" style="margin:6px 4px 0">Lo demás (informes, actividad del grupo, presupuesto al 90 %) lo ves en Bandeja › Avisos, sin que suene.</p>';
+  }else{
+    h+='<div class="sec-h"><span>RESUMEN DEL DÍA</span></div><div class="lst2">'+val('Hora del resumen','20:00')+tg('Explicación de tu IA',G.estado==='sinpro'?'Con Pro':'Una frase sobre tu día',G.estado!=='sinpro',d||G.estado==='sinpro')+'</div>';
+    if(st.inv==='C1')h+='<div class="sec-h"><span>AL MOMENTO, SOLO ESTO</span></div><div class="lst2">'+tg('Pagos que vencen hoy','',1,d)+tg('Pagos automáticos','',1,d)+tg('Pago de tarjetas','',1,d)+tg('Presupuesto superado','',1,d)+tg('Solicitudes de grupo','',1,d)+'</div>';
+    else h+='<p class="sub" style="margin:6px 4px 0">Nada suena al momento. Todo llega en el resumen, salvo el aviso de tu prueba de Pro.</p>';
+  }
+  h+='<div class="sec-h"><span>HORAS DE SILENCIO</span></div>';
+  if(st.s==='ninguno')h+='<p class="sub" style="margin:0 4px">Yala avisa a cualquier hora. Para callarla de noche, usa un modo de concentración de iOS.</p>';
+  else if(st.s==='noche')h+='<div class="lst2">'+tg('De 22:00 a 7:00','Lo de la noche llega a las 7:00, sin sonar',1,d)+'</div>';
+  else h+='<div class="lst2">'+tg('Silencio','',1,d)+val('Desde','23:00')+val('Hasta','6:30')+'</div><p class="sub" style="margin:6px 4px 0">«Vence hoy» y tu prueba de Pro también esperan a que termine.</p>';
+  return shell('','<div class="body">'+h+'</div>');
+}
+
+function propHTML(p){
+  const st=S[p.id],cur=p.v.find(v=>v.id===st.v);
+  const custom=cur.s!==st.s||cur.a!==st.a||cur.b!==st.b;
+  const seg=(k,obj,v)=>'<div class="seg" data-p="'+p.id+'" data-k="'+k+'">'+Object.keys(obj).map(x=>'<button type="button" data-v="'+x+'" aria-pressed="'+(x===v)+'">'+esc(obj[x])+'</button>').join('')+'</div>';
+  const act=actionScreen(st);
+  let h='<section class="band stack prop" id="propuesta-'+p.id.toLowerCase()+'" data-id="'+p.id+'"><div class="t"><span class="k">'+p.id+'</span><h2>'+esc(p.name)+'</h2>'+(p.rec?'<span class="rec">Recomendada: B1</span>':'')+'</div><p class="lead">'+esc(p.sum)+'</p>';
+  h+='<div class="vars">'+p.v.map(v=>'<button type="button" data-var="'+v.id+'" aria-pressed="'+(v.id===st.v&&!custom)+'"><b>'+v.id+'</b>'+(v.rec?' · recomendada':'')+'<small>'+esc(v.d)+'</small></button>').join('')+'</div>';
+  h+='<div class="ctl"><div><span class="lab">Horas de silencio</span>'+seg('s',SIL,st.s)+'</div><div><span class="lab">Desde la notificación</span>'+seg('a',ACT,st.a)+'</div><div><span class="lab">Avisos en la Bandeja</span>'+seg('b',BAN,st.b)+'</div></div><div class="mix">'+(custom?'Combinación propia: '+esc(st.v)+' con cambios.':'')+'</div>';
+  h+='<div class="phones">';
+  h+='<div class="pcol"><div class="cap">Pantalla bloqueada<small>'+(st.lock==='dia'?'Todo el lunes, visto a las 21:35':'Al despertar el martes, tras la noche')+'</small></div><div class="ptabs"><button type="button" data-lock="dia" aria-pressed="'+(st.lock==='dia')+'">Durante el día</button><button type="button" data-lock="noche" aria-pressed="'+(st.lock==='noche')+'">Al despertar</button></div>'+lockScreen(st)+'</div>';
+  h+='<div class="pcol"><div class="cap">Al mantener pulsado el aviso de Netflix<small>'+esc(ACT[st.a])+' · toca los botones</small></div>'+act.html+'<div class="note">'+act.note+'</div></div>';
+  h+='<div class="pcol"><div class="cap">Bandeja<small>'+esc(BAN[st.b])+'</small></div>'+inboxScreen(st)+'</div>';
+  h+='<div class="pcol"><div class="cap">Ajustes › Notificaciones<small>'+esc(SIL[st.s])+'</small></div>'+settingsScreen(p,st)+'</div>';
+  h+='</div>';
+  if(G.estado==='deuda')h+='<div class="note"><b>Deuda atrasada.</b> Hoy: registras a las 21:28 un pago de S/ 40.00 a Carla con fecha del 2 de noviembre, y a las 21:30 llega «Te recordamos que le debes S/ 45.00 a Carla», porque el reloj mira la fecha tecleada. Propuesta: el reloj cuenta desde el registro, así que el aviso no vuelve hasta dentro de 7 días; cuando vuelve, dice la fecha del último movimiento.'+(isC(st.inv)?' En C, la deuda va dentro del resumen, no sola.':'')+'</div>';
+  h+='<div class="pc"><div><b>A favor</b><ul>'+p.pros.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div><div><b>En contra</b><ul>'+p.cons.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div><div><b>Tamaño: '+esc(p.size)+'</b><p style="font-size:14px;color:var(--muted)">'+esc(p.toca)+'</p></div></div>';
+  return h+'</section>';
+}
+function renderProp(id){const old=document.getElementById('propuesta-'+id.toLowerCase());const sc=[...old.querySelectorAll('.phones')].map(x=>x.scrollLeft);const tmp=document.createElement('div');tmp.innerHTML=propHTML(P.find(x=>x.id===id));const nw=tmp.firstElementChild;old.replaceWith(nw);nw.querySelectorAll('.phones').forEach((x,i)=>x.scrollLeft=sc[i]||0)}
+function renderAll(){const sc={};document.querySelectorAll('.prop').forEach(s=>sc[s.dataset.id]=[...s.querySelectorAll('.phones')].map(x=>x.scrollLeft));document.getElementById('props').innerHTML=P.map(propHTML).join('');document.querySelectorAll('.prop').forEach(s=>s.querySelectorAll('.phones').forEach((x,i)=>x.scrollLeft=(sc[s.dataset.id]||[])[i]||0))}
+
+const K=[['Hoy, todo encendido',DAY.filter(e=>e.k!=='auto').length],['A',countDay('A')],['B (recomendada)',countDay('B')],['C1',countDay('C1')],['C2',countDay('C2')]];
+const mx=Math.max(...K.map(k=>k[1]));
+document.getElementById('kpis').innerHTML=K.map(k=>'<div><span>'+esc(k[0])+'</span><i class="'+(k[0][0]==='B'?'b':'')+'" style="width:'+(k[1]/mx*100).toFixed(0)+'%"></i><b style="font:700 15px var(--f-d)">'+k[1]+'</b></div>').join('');
+document.getElementById('inv').innerHTML='<thead><tr><th>Aviso</th><th>Nivel</th><th>Hoy</th><th>A</th><th>B</th><th>C1</th><th>C2</th></tr></thead><tbody>'+Object.keys(T).map(k=>{const t=T[k],lv={a:['Acción','pill'],s:['Saber','pill s'],r:['Registro','pill r']}[t.lvl];return '<tr><td>'+esc(t.n)+'</td><td><span class="'+lv[1]+'">'+lv[0]+'</span></td><td>'+esc(t.hoy)+'</td>'+['A','B','C1','C2'].map(i=>{const r=TR[t[i]];return '<td class="'+r[1]+'">'+esc(r[0])+'</td>'}).join('')+'</tr>'}).join('')+'</tbody>';
+document.getElementById('cmp').innerHTML=P.map(p=>'<div class="card stack"><div style="display:flex;gap:10px;align-items:center"><span class="k">'+p.id+'</span><h3>'+esc(p.name)+'</h3></div><p style="font-size:14px"><b>Tamaño '+esc(p.size)+'.</b> '+esc(p.toca)+'</p><ul style="margin:0;padding-left:18px;font-size:14px">'+p.pros.map(x=>'<li>'+esc(x)+'</li>').join('')+p.cons.map(x=>'<li style="color:var(--muted)">'+esc(x)+'</li>').join('')+'</ul>'+(p.rec?'<span class="rec">La que recomienda la sesión</span>':'')+'</div>').join('');
+const anat=()=>avCard('cal','a','Netflix · S/ 44.90 listo para aprobar','Pago automático · Visa BBVA ••5512 · Streaming',B2('Aprobar','Más tarde'),1)+'<div style="height:8px"></div>'+avCard('pie','s','Comida fuera: 90 % usado','Te quedan S/ 32.00 para 24 días.','',1)+'<div style="height:8px"></div>'+avCard('chart','r','Hoy gastaste S/ 243.40','4 gastos · resumen del día','',0)+'<div style="height:8px"></div>'+avCard('warn','e','No se pudo aprobar Netflix','Sigue en tu Bandeja. Ábrelo para terminar.','',0);
+document.getElementById('anat').innerHTML='<div class="ph" style="width:auto;height:auto;padding:12px;border-radius:16px;background:var(--p-bg);box-shadow:none">'+anat()+'</div><div class="ph dk" style="width:auto;height:auto;padding:12px;border-radius:16px;background:var(--p-bg);box-shadow:none">'+anat()+'</div>';
+
+renderAll();
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;
+  const g=b.closest('[data-g]');
+  if(g){G[g.dataset.g]=b.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));P.forEach(p=>S[p.id].done=0);renderAll();return}
+  const sec=b.closest('.prop');if(!sec)return;const id=sec.dataset.id,st=S[id];
+  const seg=b.closest('.seg[data-k]');
+  if(seg){st[seg.dataset.k]=b.dataset.v;st.done=0;renderProp(id);return}
+  if(b.dataset.var){const v=P.find(x=>x.id===id).v.find(x=>x.id===b.dataset.var);Object.assign(st,{v:v.id,s:v.s,a:v.a,b:v.b,inv:v.inv||P.find(x=>x.id===id).inv,done:0});renderProp(id);return}
+  if(b.dataset.lock){st.lock=b.dataset.lock;renderProp(id);return}
+  if(b.dataset.pick){st[b.dataset.pick]=b.dataset.val;renderProp(id);return}
+  const a=b.dataset.act;if(!a)return;
+  if(a==='ok'){st.done=G.estado==='error'?'fail':(G.estado==='vacio'&&st.a==='elegir'?0:'ok');if(G.estado==='vacio'&&st.a==='elegir'){b.textContent='Elige cuenta y subcategoría';return}renderProp(id);return}
+  st.done=a==='undo'?0:a;renderProp(id);
+});
+
+/* Decisión: colección «decisiones», un documento por tema, con opcion, nota y cuando */
+const TEMAS=[
+ {id:'propuesta',t:'Propuesta',o:['A1','A2','B1','B2','C1','C2','Mezcla (explícala en la nota)']},
+ {id:'avisos',t:'Qué avisos existen',o:['A · todos, por importancia','B · solo los que piden algo','C · resumidos en uno diario']},
+ {id:'frecuencia',t:'Frecuencia',o:['Todo al momento','Solo lo importante al momento','Resumen diario y lo importante al momento','Solo el resumen diario']},
+ {id:'silencio',t:'Horas de silencio',o:['Sin silencio','Silencio 22:00–7:00 por defecto','El usuario elige']},
+ {id:'acciones',t:'Desde la notificación',o:['Solo abre Yala','Botones fijos','Aprobar eligiendo cuenta y subcategoría']},
+ {id:'bandeja',t:'Avisos en la Bandeja',o:['Sección fija arriba','Pestaña aparte','Mezclados por fecha']}];
+const form=document.getElementById('dec');
+form.innerHTML='<div class="grid">'+TEMAS.map(t=>'<fieldset><legend>'+esc(t.t)+'</legend><div class="opts">'+t.o.map((o,i)=>'<label><input type="radio" name="'+t.id+'" value="'+esc(o)+'" id="'+t.id+'-'+i+'">'+esc(o)+'</label>').join('')+'</div><label class="lab" for="nota-'+t.id+'">Nota</label><textarea id="nota-'+t.id+'" maxlength="1000"></textarea></fieldset>').join('')+'</div>';
+form.addEventListener('submit',e=>e.preventDefault());
+const statusEl=document.getElementById('status'),saveBtn=document.getElementById('save'),saved={};let db=null;
+const pick=n=>{const r=form.querySelector('input[name="'+n+'"]:checked');return r?r.value:''};
+const setPick=(n,v)=>form.querySelectorAll('input[name="'+n+'"]').forEach(r=>{if(r.value===v)r.checked=true});
+const offline=()=>{statusEl.textContent='Para guardar, ábrelo en claude.ai con tu cuenta.'};
+if(window.claude&&window.claude.use){
+  window.claude.use('db').then(d=>{db=d;if(!db){offline();return}
+    const tm=setTimeout(()=>{statusEl.textContent='No se pudo leer lo guardado; puedes guardar igual.'},10000);
+    db.collection('decisiones').get().then(snap=>{clearTimeout(tm);snap.docs.forEach(s=>{const v=s.data();saved[s.id]=v;setPick(s.id,v.opcion);const ta=document.getElementById('nota-'+s.id);if(ta)ta.value=v.nota||''});const n=snap.docs.length;if(n)statusEl.textContent='Guardado antes: '+n+' tema'+(n>1?'s':'')+'.'}).catch(()=>clearTimeout(tm));
+  }).catch(offline);
+}else offline();
+saveBtn.addEventListener('click',async()=>{
+  if(!db){offline();return}
+  const ch=TEMAS.map(t=>({id:t.id,opcion:pick(t.id),nota:document.getElementById('nota-'+t.id).value.slice(0,1000)})).filter(v=>(v.opcion||v.nota)&&(!saved[v.id]||saved[v.id].opcion!==v.opcion||(saved[v.id].nota||'')!==v.nota));
+  if(!ch.length){statusEl.textContent=Object.keys(saved).length?'No hay cambios que guardar.':'Elige al menos una opción.';return}
+  saveBtn.disabled=true;statusEl.textContent='Guardando…';let ok=0;
+  for(const v of ch){const doc={opcion:v.opcion,nota:v.nota,cuando:new Date().toISOString()};
+    try{await db.collection('decisiones').doc(v.id).set(doc);saved[v.id]=doc;ok++}catch(e){statusEl.textContent='No se pudo guardar «'+v.id+'». Solo Jürgen puede guardar la elección.';saveBtn.disabled=false;return}}
+  statusEl.textContent='Guardado: '+ok+' tema'+(ok>1?'s':'')+'. Frank lo lee desde aquí.';saveBtn.disabled=false;
+});
+}
+</script>
+</body>
+</html>
