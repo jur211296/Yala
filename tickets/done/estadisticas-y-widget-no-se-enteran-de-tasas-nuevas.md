@@ -1,10 +1,12 @@
 ---
 id: estadisticas-y-widget-no-se-enteran-de-tasas-nuevas
-status: backlog
+status: done
 priority: low
 area: currency
 created: 2026-10-09
 source: medición de la sesión `panel-recalculates-on-new-rates` (2026-10-09)
+updated: 2026-12-08
+card: tablero-estadisticas-y-el-widget-de-inicio-no-se-zrtr
 ---
 
 # Estadísticas y el widget de inicio no se enteran de las tasas nuevas fuera del arranque
@@ -40,3 +42,9 @@ inicio igual, hasta el siguiente movimiento guardado o la siguiente tarea de seg
 
 - [ ] Llegan tasas fuera del arranque → el Balance de Distribución y el widget se corrigen solos.
 - [ ] Reparar importes provisionales fuera del arranque refresca el widget.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- AC1: Estadísticas oye `.yalaExchangeRatesUpdated` (`StatisticsExchangeRateObserver` en `DetailContainerView`) y recalcula; el widget de inicio se refresca en `announceRatesPersisted` (`WidgetDataCache.updateCache`), así que unas tasas que llegan fuera del arranque corrigen las dos cosas solas.
+- AC2 (reparar importes provisionales fuera del arranque refresca el widget) **no entra**: la reparación vive en `TransactionUpdateService`, fuera del `toca:` del lote. Sigue en el ticket `fx-repair-outside-boot-does-not-refresh-the-home-widget`, con su card.
+- Pruebas: `YalaTests/LoteL18Tasas/EstadisticasOyeTasasNuevasTests` y `EscritoresDeTasasAvisanTests` (el refresco del widget). Mutante: quitar el observador del `body` lo pone en rojo.

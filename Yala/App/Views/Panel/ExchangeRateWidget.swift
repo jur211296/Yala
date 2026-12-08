@@ -312,7 +312,9 @@ struct ExchangeRateWidget: View {
                                     .fill(color)
                                     .frame(width: 6, height: 6)
 
-                                Text("1 \(currency.rawValue) = \(formatRate(rate)) \(preferredCurrency)")
+                                // «≈» en vez de «=» si la tasa salió de un día anterior (lote L18): el mismo glifo de aproximado.
+                                let sign = data.carriedCurrencies.contains(currency.rawValue) ? "≈" : "="
+                                Text("1 \(currency.rawValue) \(sign) \(formatRate(rate)) \(preferredCurrency)")
                                     .font(DS.Typography.labelTiny)
                                     .foregroundStyle(color)
                             }

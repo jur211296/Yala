@@ -39,6 +39,10 @@ struct ExchangeRateWidgetData: Equatable {
     /// Date of the current rates (might be today or last available).
     let currentRatesDate: Date
 
+    /// Las divisas de `currentRates` cuya tasa salió de una fila anterior a la de `currentRatesDate`: la leyenda las
+    /// pinta con «≈» (lote L18, `fx-widget-drops-missing-currency`).
+    let carriedCurrencies: Set<String>
+
     /// Whether the current rates are from today or a fallback.
     var isToday: Bool {
         Calendar.current.isDateInToday(currentRatesDate)
@@ -55,6 +59,7 @@ struct ExchangeRateWidgetData: Equatable {
         lhs.preferredCurrency == rhs.preferredCurrency
             && lhs.currentRates == rhs.currentRates
             && lhs.currentRatesDate == rhs.currentRatesDate
+            && lhs.carriedCurrencies == rhs.carriedCurrencies
             && lhs.chartPoints == rhs.chartPoints
             && lhs.hasError == rhs.hasError
             && lhs.errorMessage == rhs.errorMessage
@@ -66,11 +71,13 @@ struct ExchangeRateWidgetData: Equatable {
         preferredCurrency: String,
         currentRates: [String: Double],
         currentRatesDate: Date,
+        carriedCurrencies: Set<String> = [],
         chartPoints: [ExchangeRateChartPoint]
     ) {
         self.preferredCurrency = preferredCurrency
         self.currentRates = currentRates
         self.currentRatesDate = currentRatesDate
+        self.carriedCurrencies = carriedCurrencies
         self.chartPoints = chartPoints
         self.hasError = false
         self.errorMessage = nil
@@ -81,6 +88,7 @@ struct ExchangeRateWidgetData: Equatable {
         self.preferredCurrency = preferredCurrency
         self.currentRates = [:]
         self.currentRatesDate = Date.now
+        self.carriedCurrencies = []
         self.chartPoints = []
         self.hasError = true
         self.errorMessage = errorMessage

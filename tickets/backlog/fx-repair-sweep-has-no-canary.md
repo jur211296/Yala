@@ -4,8 +4,9 @@ status: backlog
 priority: low
 area: "currency, telemetría"
 created: 2026-09-08
-updated: 2026-10-08
+updated: 2026-12-08
 source: hallazgo de camino en chat-rows-sealed-before-the-fix-have-no-repair-path (2026-09-08)
+card: tablero-el-barrido-que-corrige-tasas-1-1-antigua-pnkt
 ---
 
 # El barrido que rebobina tasas no deja ni un canario
@@ -42,3 +43,7 @@ mirar».
 - Sigue colgando de `AppBootstrapper.loadExchangeRates`, justo antes de `updateProvisionalTransactions`.
 
 Triage 2026-10-08: abierto · low → low · el barrido one-shot sigue sin canario; es telemetría, no un daño visible.
+
+## Lote L18 (2026-12-08): no entra, espera una decisión
+
+El canario necesita un caso nuevo en `MetricsService` (al final del enum), y ese archivo queda fuera del `toca:` del lote. Se dejó como BLOQUEANTE en el cierre del lote para que Jürgen decida si se amplía el `toca:` o va en un lote propio. No se tocó código.

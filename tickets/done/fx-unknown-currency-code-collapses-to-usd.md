@@ -1,11 +1,12 @@
 ---
 id: fx-unknown-currency-code-collapses-to-usd
-status: backlog
+status: done
 priority: low
 area: currency
 created: 2026-09-06
-updated: 2026-10-08
+updated: 2026-12-08
 source: review adversarial de fx-presentation-still-shows-1to1 (2026-09-06)
+card: tablero-una-divisa-fuera-del-catalogo-se-trata-c-ozeo
 ---
 
 # Una divisa fuera del catálogo se convierte en dólares sin decirlo
@@ -56,3 +57,9 @@ cerrarlo en el mismo cambio.
 - Los `return (merged, .exact)` de `resolveRates` están en `CurrencyConverter.swift:457` y `:488`. Ningún commit en esos ficheros desde el 06-sep.
 
 Triage 2026-10-08: abierto · medium → low · `normalizeCurrencyCode` sigue cayendo a USD (`CurrencyUtils.swift:782`) y `GroupBalanceService` convierte códigos crudos (`:338-375`); baja frecuencia, fuera de las 54 divisas.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- Un código fuera del catálogo ya no sale como conversión exacta: `CurrencyConverter` lo marca `.staticFallback` (`outsideCatalogQuality`) en sus tres rutas (`convertChecked`, la de la última tasa y `rateFactors`, la de las curvas de saldo y los widgets), así que la pantalla lo enseña como aproximado. La tercera la cazó el revisor del gate; `rutaEnBloque_coincideConLaDeUnaFecha` compara las rutas entre sí.
+- AC2 (`GroupBalanceService` normaliza antes de convertir): medido, ya lo cubre `convertWithLatestRate`, que normaliza el código antes de convertir.
+- Prueba: `YalaTests/LoteL18Tasas/DivisaFueraDelCatalogoTests` (un código fuera del catálogo que antes devolvía el monto crudo con `.exact`). Mutante en rojo.

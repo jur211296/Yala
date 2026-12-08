@@ -1,10 +1,12 @@
 ---
 id: escritores-de-tasas-que-no-avisan
-status: backlog
+status: done
 priority: low
 area: currency
 created: 2026-10-09
 source: medición de la sesión `panel-recalculates-on-new-rates` (2026-10-09)
+updated: 2026-12-08
+card: tablero-tres-caminos-guardan-tasas-sin-avisar-a-shqw
 ---
 
 # Tres escritores de tasas persisten sin postear `.yalaExchangeRatesUpdated`
@@ -41,3 +43,9 @@ Postear al final de `fetchRates`/`ensureRates`/`preloadHistoricalIfNeeded` cuand
 ## Criterio de hecho (AC)
 
 - [ ] Todo camino que persiste filas de tasas postea, con test que lo fije por escritor.
+
+## Resuelto en el lote L18 (2026-12-08)
+
+- Los caminos que guardan filas de tasas pasan por `ExchangeRateService.announceRatesPersisted`, que postea `.yalaExchangeRatesUpdated` y refresca el widget; `forceRefreshRates` avisa solo si guardó alguna fila.
+- Prueba por escritor: `YalaTests/LoteL18Tasas/EscritoresDeTasasAvisanTests` (centro de avisos inyectado, sin `NotificationCenter.default`). Mutantes: quitar el aviso de cada escritor pone su caso en rojo.
+- Encontrado al medir: `AccountCurrencyMigrationService` postea el mismo aviso por su cuenta tras llamar a un escritor que ya avisa (aviso doble, inofensivo). No se toca: queda fuera del `toca:`.
