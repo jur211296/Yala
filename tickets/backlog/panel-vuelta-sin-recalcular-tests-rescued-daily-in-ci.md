@@ -4,7 +4,7 @@ status: backlog
 priority: high
 area: "pruebas, CI, Panel"
 created: 2026-12-03
-updated: 2026-12-07
+updated: 2026-12-08
 source: "lote L06 de 2.3.1 (cuarentena de pruebas inestables), encargo 2026-12-03-ci-cuarentena-y-medicion-8-dic"
 ---
 
@@ -55,3 +55,9 @@ con «volver» sin recargar nunca caen los cuatro casos que exigen recálculo. `
 esa decisión y sigue verde en los dos.
 
 **Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.
+
+## Medición del 8-dic
+
+Del 3-dic (entrada en la lista) al 8-dic 00:00 Lima: rescatada dentro de la lista 4 casos el 3-dic (push a `2.3.1`),
+antes del arreglo; ninguno después. El arreglo mergeó el 7-dic a las 12:40, con menos de un día de CI detrás:
+**sigue en la lista** hasta una semana sin rescate o hasta el 17-dic. Cifras: `docs/verificacion/medicion-2026-12-01/README.md`, §4.

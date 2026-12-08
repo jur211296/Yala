@@ -14,9 +14,9 @@ Jürgen eligió lo recomendado el 1-dic. **Aplicadas las opciones 1 y 2**, a 0 U
 - **2 · Nocturna con `max-parallel: 4`** en las tandas de UI (antes 3).
 - **Seguimiento:** medir una semana después (hacia el 8-dic) con los mismos scripts de `medicion/`:
   consumo de macOS, cola de un PR y hora de fin de la nocturna. Card «Medir el CI de macOS una semana
-  después de aplicar push solo compila y nocturna con 4» Preparado abajo, en «Medición del 8-dic».
+  después de aplicar push solo compila y nocturna con 4». Hecho el 8-dic: «Medido el 8-dic», abajo.
 
-## Medición del 8-dic: preparada, pendiente (3-dic-2026)
+## Medición del 8-dic: cómo se prepara (3-dic-2026)
 
 Las dos opciones entraron en `2.3` el 1-dic a las 21:20 de Lima. La semana que se compara es **del 2-dic
 00:00 al 8-dic 00:00 de Lima** (6 días completos; las cifras por día se dividen por 6). Se mide el 8-dic,
@@ -50,6 +50,61 @@ encima de ~60 min, se le propone a Jürgen la opción 6 con las cifras.
 
 **Página visual para decidir, con un sí / no / después por opción:**
 https://claude.ai/artifact/KMLqvXT2rWpDyaF2kV2mGC (su fuente es `propuesta.html`).
+
+## Medido el 8-dic (semana del 2 al 7-dic)
+
+Ventana: del 2-dic 00:00 al 8-dic 00:00 de Lima, 6 días. Comandos de «Medición del 8-dic»; resultado en
+`medicion/cifras-2026-12-02-al-07.json`. Medido el 8-dic a la 01:30 de Lima.
+
+| Qué | 24-nov al 30-nov (antes) | 2-dic al 7-dic (después) |
+|---|---|---|
+| Consumo de macOS, por día | 4 250 min | **3 727 min** (−12 %) |
+| · PR | 1 581 | 1 628 |
+| · Nocturna | 1 578 | 1 566 (incluye 2 979 min de una corrida manual de día, el 4-dic, cancelada) |
+| · Push | 1 091 | **532** (−51 %; casi todo a `2.3.1`: 2 947 de 3 191 min) |
+| PR que compila, de nacer a `tests` | p50 59 · p90 112 · máx 211 min (105 PR) | p50 **67** · p90 **194** · máx 312 min (91 PR) |
+| Cola del build de un PR | p50 0,1 · p90 25 · máx 64 min | p50 0,1 · p90 **37** · máx 147 min |
+| Cola de una tanda de unit de un PR | p50 0,1 · p90 36 · máx 110 min | p50 **5,1** · p90 **78** · máx 189 min |
+| Jornada (07-21 Lima) con los 5 macOS ocupados | 15,7 % | 14,6 % (con 0 ocupados: 23 % → 32 %) |
+
+Consumo por día (min de macOS):
+
+| Día | PR | Nocturna | Push | Total |
+|---|---|---|---|---|
+| 2-dic | 362 | 1 744 | 218 | 2 324 |
+| 3-dic | 2 492 | 1 393 | 1 263 | 5 148 |
+| 4-dic | 3 148 | 1 790 | 774 | 5 712 |
+| 5-dic | 1 328 | 1 671 | 341 | 3 341 |
+| 6-dic | 1 040 | 1 604 | 269 | 2 914 |
+| 7-dic | 1 399 | 1 195 | 327 | 2 921 |
+
+Hora de fin de la nocturna (Lima). Las corridas de las 05:30 que acaban en un minuto son el `schedule`,
+que ya no hace nada; la nocturna real es la que se lanza por `workflow_dispatch` hacia las 22:00.
+
+| Noche | Antes (24-nov al 30-nov) | Después |
+|---|---|---|
+| 1 | 24→25-nov 06:18 | 2→3-dic 06:38 (sobre `2.3`) |
+| 2 | 25→26-nov 08:22 | 3→4-dic 06:23 (`2.3`, cancelada) |
+| 3 | 26→27-nov 06:47 | 4→5-dic 06:40 (`2.3.1`) |
+| 4 | 27→28-nov 05:13 | 5→6-dic 05:41 |
+| 5 | 28→29-nov 05:05 | 6→7-dic 04:56 |
+| 6 | 29→30-nov 07:27 | — |
+| 7 | 30-nov→1-dic 09:24 | — |
+
+**Cómo se lee:**
+
+- **La opción 1 funciona:** el push gasta la mitad. Lo que queda es casi todo el push a `2.3.1`, que sigue
+  corriendo las tres tandas (como `1.0`), tal como avisaba «Tres cosas cambiaron a la vez».
+- **La opción 2 funciona:** la nocturna termina antes de las 07:00 todas las noches (antes, 3 de 7 pasaban
+  de las 07:00 y una llegó a las 09:24), con el mismo consumo.
+- **El PR no mejora, empeora:** p90 de 194 min, el triple del umbral de ~60. Las tandas de unit esperan
+  más (p90 de cola 36 → 78 min) aunque la jornada no está más llena: los picos del 3 y 4-dic (5 100 y
+  5 700 min, con lotes grandes de PR a la vez y la corrida manual de día) se llevan la cola. Además, 42 de
+  163 corridas de PR se cancelaron (un push nuevo al mismo PR), y esas plazas se gastaron igual.
+
+**Criterio cumplido para proponer la opción 6** (más plazas con GitHub Enterprise Cloud, tabla de
+«Opciones»): el p90 de un PR que compila sigue por encima de ~60 min. Queda propuesta para Jürgen; no se
+aplica nada.
 
 ## Cómo se midió
 

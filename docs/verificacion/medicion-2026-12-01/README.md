@@ -122,3 +122,43 @@ la cuarentena sin querer). Ojo: el CI deja el fichero «ilegible» a propósito 
 
 **`Origen:`:** 0 de 78. Lo que la revisión de noviembre ya preveía: un aviso (no un bloqueo) en el CI cuando
 un PR con commits `fix` no trae la línea. Es otra sesión.
+
+## 4. Medición del 8-dic: la cuarentena sigue en observar
+
+Medido el 8-dic a la 01:30 de Lima con `recoger.py` y `analizar.py` (comandos de la cabecera, «Para la promoción
+del 8-dic»), sobre las corridas de `qa.yml` desde el 3-dic: 264 corridas y 100 PR. La lista con las tres familias
+entró en `2.3.1` con el merge del PR del lote L06 (3-dic, 09:16 Lima).
+
+**Criterio de la opción A:** ningún PR cae por un rescate fuera de la lista en la semana. **No se cumple**, así que
+`_meta.modo` y `CUARENTENA_ILEGIBLE` siguen en `observar` y `bloquearDesde` no se toca (cambiarlo es la decisión de
+Jürgen).
+
+| Cuándo (Lima) | Dónde | Prueba rescatada fuera de lista | ¿Habría quedado en rojo con `bloquear`? |
+|---|---|---|---|
+| 5-dic 16:04 | PR «Tirones 2.3.1 · 1» (mergeado) | `MemoriaPorCicloTests/recargasDelPanel_noHacenCrecerLaMemoria()` | **Sí**: fue su última corrida |
+| 6-dic 21:56 | Nocturna de `2.3.1` | `EmpujonFinDeArranqueTests/panelCargado_elEmpujonNoRecalcula()` | Sí, la tanda 1 de unit de la nocturna |
+
+Los otros 3 rescates fuera de lista de la ventana son de `PanelVueltaSinRecalcularTests` en un PR del 3-dic a las
+06:05, **antes** de que la lista los incluyera; no cuentan. Ningún push a `2.3.1`, `2.4` o `1.0` tuvo rescate
+fuera de lista.
+
+- PR con unit corrido: 71. Con algún rescate fuera: 2 (2,8 %); con la **última** corrida rescatada fuera: 1 (1,4 %).
+- Antes (17-nov al 1-dic) era ~1 de cada 8 PR. Las tres familias en la lista bajan el ruido a 1 de 71, pero no a 0.
+
+**Las tres familias de la lista** siguen con dueño (Frank) y ticket vivo en `tickets/backlog/`. Rescates dentro de
+la lista desde el 3-dic: `PanelVueltaSinRecalcularTests` 4 casos el 3-dic (push a `2.3.1`), `GroupsSyncClientTests`
+1 el 4-dic (push a `2.3.1`), `FotoWidgetPorEtapasTests` ninguno. Su arreglo (esperar a una condición con tope)
+mergeó el 7-dic a las 12:40: hay menos de un día de CI después, así que **no salen de la lista**; vencen el 17-dic.
+
+**Para promover hace falta una decisión de Jürgen**, con tres caminos:
+
+| Opción | Qué pasa |
+|---|---|
+| A. Medir otra semana (hasta el 15-dic) sin tocar la lista | Si `MemoriaPorCiclo` y `EmpujonFinDeArranque` no vuelven, se promueve entonces |
+| B. Apuntar esas dos con dueño y ticket y promover ya | `MemoriaPorCiclo` ya tiene ticket abierto (`2026-11-29-memoria-por-ciclo-ruidosa-en-la-suite-entera`); `EmpujonFinDeArranque` solo uno cerrado. Es lo que el encargo del 8-dic prohibía hacer solo para pasar |
+| C. Promover sin apuntarlas | Un PR de cada ~70 queda en rojo por una prueba ajena |
+
+**Encontrado:** el workflow que tiene hoy `1.0` aún lee la cuarentena de `origin/2.3`, que ya no existe; el push a
+`1.0` del 4-dic avisó «Cuarentena ilegible» y corrió sin lista. No frena: `1.0` usa su propio workflow, en
+`observar`. Se arregla solo cuando `2.3.1` (que ya la lee de la rama base) llegue a `1.0`; hasta entonces, un rescate
+en `1.0` no distingue lo apuntado de lo nuevo.
