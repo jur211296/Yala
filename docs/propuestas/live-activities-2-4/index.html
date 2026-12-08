@@ -64,11 +64,12 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 /* ---- el iPhone ---- */
 .phone{width:320px;height:680px;border-radius:46px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
 .scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;font:15px/1.3 -apple-system,"SF Pro Text",var(--f-b);color:#fff}
-.scr.l{--la:#FFFFFFF0;--la-ink:#111;--la-mut:#6b6b73;--la-fill:#ECECF1;--acc2:#6063F1;background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%)}
-.scr.d{--la:#1C1C1EF2;--la-ink:#F2F2F7;--la-mut:#98989F;--la-fill:#2C2C2E;--acc2:#8A8CFF;background:linear-gradient(170deg,#0C0B24 0%,#231B57 55%,#3A1240 100%)}
+.scr.l{--la:#FFFFFFF0;--la-ink:#111;--la-mut:#6b6b73;--la-fill:#ECECF1;--acc2:#5457E8;--lv-a:#5457E8;--lv-a-bg:#ECECFD;--lv-s:#A86400;--lv-s-bg:#FFF1DB;--lv-ok:#1F8A4C;--lv-ok-bg:#E2F4EA;background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%)}
+.scr.d{--la:#1C1C1EF2;--la-ink:#F2F2F7;--la-mut:#98989F;--la-fill:#2C2C2E;--acc2:#8E91FF;--lv-a:#8E91FF;--lv-a-bg:#24254A;--lv-s:#FFB547;--lv-s-bg:#3A2A10;--lv-ok:#4FD08A;--lv-ok-bg:#143524;background:linear-gradient(170deg,#0C0B24 0%,#231B57 55%,#3A1240 100%)}
 .sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px;z-index:6}
 .scr.l .sb{color:#111}
 .isl{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:96px;height:28px;background:#000;border-radius:20px;z-index:7;transition:all .35s cubic-bezier(.3,1.3,.5,1);display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#fff;font-size:13px;font-weight:600;overflow:hidden}
+.scr:has(.isl.c) .sb,.scr:has(.isl.x) .sb{visibility:hidden}
 .isl.c{width:180px;height:32px;top:8px;border-radius:20px;cursor:pointer;font-size:12.5px}
 .isl.x{width:290px;height:auto;min-height:150px;border-radius:40px;top:6px;padding:14px 16px 14px;display:block}
 .isl .gl{width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center}
@@ -80,13 +81,15 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px}
 .scr.l .lsbot i{background:rgba(255,255,255,.55)}
 .slot{position:absolute;left:10px;right:10px;bottom:92px;display:grid;gap:8px}
 .la{background:var(--la);color:var(--la-ink);border-radius:24px;padding:13px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);cursor:pointer;position:relative}
-.la.c{background:rgba(10,10,14,.8);color:#fff;--la-mut:#B4B4BE;--la-fill:#2C2C34;--la-ink:#fff}
+.la.c{background:rgba(10,10,14,.8);color:#fff;--lv-a:#8E91FF;--lv-a-bg:#24254A;--lv-s:#FFB547;--lv-s-bg:#3A2A10;--lv-ok:#4FD08A;--lv-ok-bg:#143524;--acc2:#8E91FF;--la-mut:#B4B4BE;--la-fill:#2C2C34;--la-ink:#fff}
 .la.ended{opacity:.75;filter:saturate(.25)}
-.la.inx{background:transparent;box-shadow:none;padding:0;color:#fff;--la-mut:#A9A9B2;--la-fill:#2A2A30;--la-ink:#fff}
+.la.inx{background:transparent;box-shadow:none;padding:0;color:#fff;--lv-a:#8E91FF;--lv-a-bg:#24254A;--lv-s:#FFB547;--lv-s-bg:#3A2A10;--lv-ok:#4FD08A;--lv-ok-bg:#143524;--acc2:#8E91FF;--la-mut:#A9A9B2;--la-fill:#2A2A30;--la-ink:#fff}
 .la .hd{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--la-mut);font-weight:600}
 .la .hd img{width:18px;height:18px;border-radius:5px}
 .la .hd .r{margin-left:auto;font-weight:500}
 .la .t{font-weight:700;font-size:15.5px;margin-top:6px}
+.lvl{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}.lvl svg{width:17px;height:17px}
+.trow{display:flex;gap:10px;align-items:center;margin-top:8px}.trow .t{margin:0}
 .la .amt{font:700 30px/1.05 -apple-system,"SF Pro Display",var(--f-d);letter-spacing:-.5px;margin-top:2px}
 .la .sub{font-size:13px;color:var(--la-mut);margin-top:2px}
 .la .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
@@ -175,7 +178,7 @@ th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vert
   <div class="small">
    <p><b>Por qué A1.</b> Resuelve el gasto con un toque sin preguntar nada: la sugerencia de cuenta (por la tarjeta de Wallet) y de categoría ya existe. B pide hasta cuatro toques en la pantalla de bloqueo. C se queda casi en la notificación de hoy.</p>
    <p><b>Antes de construir</b> hay que medir en el iPhone si la tarjeta de Apple Pay se abre con Yala cerrada (ver <a href="#riesgos">Riesgos</a>). Si no se abre, el lote L11 se queda en la notificación de hoy.</p>
-   <p class="muted">Supuesto: la sesión de maquetas de notificaciones de 2.4 aún no existía al hacer esta. El estilo sale de la app de hoy y habrá que alinearlo cuando esa sesión cierre.</p>
+   <p class="muted">Sigue el lenguaje visual de la sesión de avisos de 2.4 (su PR seguía abierto, sin elegir): ícono de nivel en un cuadro, índigo para «necesita tu acción», ámbar para «te conviene saber», verde para lo hecho, y ninguna negativa en la pantalla bloqueada. Si Jürgen cambia ese lenguaje al elegir, estas tarjetas lo siguen.</p>
   </div>
  </div>
 </div></header>
@@ -318,12 +321,12 @@ const leftTxt=s=>{const m=Math.max(0,s.dur-s.min);return m<1?"se va ya":`se va e
 
 function model(s){
  const d=data(s),st=s.step;
- const m={hdr:"",title:"",amount:"",sub:"",meta:[],bar:null,bts:"",q:"",chips:"",dots:"",res:false,hint:""};
+ const m={hdr:"",title:"",amount:"",sub:"",meta:[],bar:null,bts:"",q:"",chips:"",dots:"",res:false,hint:"",lvl:s.caso==="presupuesto"?"s":"a"};
  if(s.caso==="applepay"){
   m.hdr="Apple Pay";
   if(st==="saved"){m.res=true;m.title="Guardado ✓";m.sub=`${money(d.monto||38.9)} · ${d.com||"Pago"} · ${s.pick1||d.cta||"Interbank Sueldo"} · ${s.pick2||d.cat}`;m.bts=btn("Deshacer","undo");return m;}
   if(st==="undone"){m.res=true;m.title="Volvió a tu Bandeja";m.sub="Ahí lo revisas cuando quieras.";return m;}
-  if(d.monto===null){m.title="Llegó un pago con Apple Pay";m.sub="No pudimos leer el monto.";m.meta=[["Falta el monto","miss"]];if(s.bap!=="abrir")m.bts=btn("Completar en Yala","open",true);else m.hint="Toca para completarlo en la Bandeja";return m;}
+  if(d.monto===null){m.title="Llegó un pago con Apple Pay";m.sub="Falta el monto: complétalo en Yala.";m.meta=[["Falta el monto","miss"]];if(s.bap!=="abrir")m.bts=btn("Completar en Yala","open",true);else m.hint="Toca para completarlo en la Bandeja";return m;}
   m.title="Registramos tu gasto";m.amount=money(d.monto);m.sub=[d.com||"Comercio sin nombre",d.tarj].join(" · ");
   m.meta=[[d.cta||"Falta la cuenta",d.cta?"":"miss"],[d.cat||"Falta la categoría",d.cat?"":"miss"]];
   if(s.bap==="abrir"){m.hint="Toca para revisarlo en la Bandeja";return m;}
@@ -344,7 +347,7 @@ function model(s){
   if(st==="undone"){m.res=true;m.title="Sigue pendiente";m.sub=`${d.n} vuelve a «Por pagar».`;return m;}
   m.title=d.n;m.amount=money(d.m);m.sub=d.cuando;
   m.meta=[[d.cta||"Sin cuenta asignada",d.cta?"":"miss"]];
-  if(s.est==="error")m.meta.push(["No pude marcarlo: ábrelo en Yala","miss"]);
+  if(s.est==="error")m.meta.push(["Márcalo desde Yala","miss"]);
   if(s.bpago==="abrir"){m.hint="Toca para abrir el pago";return m;}
   if(!d.cta||s.est==="error"){m.bts=btn(d.cta?"Abrir en Yala":"Elegir cuenta","open",true);return m;}
   m.bts=(s.bpago==="ambos"?btn("Posponer","snooze"):"")+btn("Marcar pagado","pay",true);
@@ -361,8 +364,8 @@ function model(s){
  m.hdr="Nota de voz";
  if(st==="cancelled"){m.res=true;m.title="Cancelada";m.sub="No se guardó nada.";return m;}
  if(st==="heard"){m.res=true;m.title="En tu Bandeja";m.amount=money(25);m.sub="Almuerzo · Chifa · Yape";m.meta=[["Comida · Restaurantes",""]];m.bts=btn("Revisar","open",true);return m;}
- if(s.est==="falta"){m.title="No te escuché";m.sub="Toca para intentarlo otra vez.";m.bts=btn("Intentar otra vez","open",true);return m;}
- if(s.est==="error"){m.title="Sin conexión";m.sub="Guardé el audio. Lo leo cuando vuelva la red.";m.bts=btn("Entendido","cancel");return m;}
+ if(s.est==="falta"){m.title="Dilo otra vez";m.sub="El audio llegó en silencio.";m.bts=btn("Dictar de nuevo","open",true);return m;}
+ if(s.est==="error"){m.lvl="s";m.title="Guardé tu audio";m.sub="Lo leo cuando vuelva la red.";m.bts=btn("Entendido","cancel");return m;}
  const paused=s.vfondo==="pausa";
  m.voice=true;m.paused=paused;
  m.title=paused?"En pausa":"Escuchando…";m.amount=`0:${String(s.sec).padStart(2,"0")}`;
@@ -383,6 +386,9 @@ function notiOf(s){const d=data(s);
  return["Presupuestos",`${t} — ${money(d.u)} de ${money(d.l)}${d.pct<100?" usados":""}`];}
 
 /* ---------- piezas de pantalla ---------- */
+const GLY={applepay:'<path d="M3 6h14v9H3z M3 9h14" fill="none" stroke="currentColor" stroke-width="1.8"/>',pago:'<path d="M4 5h12v11H4z M4 8h12 M7 3v3 M13 3v3" fill="none" stroke="currentColor" stroke-width="1.8"/>',presupuesto:'<path d="M3 14a7 7 0 0 1 14 0 M10 14l3-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',voz:'<path d="M8 4a2 2 0 0 1 4 0v6a2 2 0 0 1-4 0z M5 10a5 5 0 0 0 10 0 M10 15v2" fill="none" stroke="currentColor" stroke-width="1.8"/>',ok:'<path d="M5 10l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>'};
+const LV={a:["var(--lv-a)","var(--lv-a-bg)"],s:["var(--lv-s)","var(--lv-s-bg)"],ok:["var(--lv-ok)","var(--lv-ok-bg)"]};
+const lvl=(s,m)=>{const k=m.res&&!["Cancelada","Sigue pendiente","Volvió a tu Bandeja"].includes(m.title)?"ok":m.lvl;const[c,bg]=LV[k];return `<span class="lvl" style="color:${c};background:${bg}"><svg viewBox="0 0 20 20">${GLY[k==="ok"?"ok":s.caso]}</svg></span>`;};
 function cardHTML(s,m,isEnded,inIsland){
  const C=s.prop==="C"&&!inIsland;
  const right=m.res?"ahora":isEnded?`hace ${s.dur} min`:C?leftTxt(s):"ahora";
@@ -397,7 +403,7 @@ function cardHTML(s,m,isEnded,inIsland){
   const lead=m.voice?(m.paused?`<span class="pulse off"></span>`:`<span class="wav"><i></i><i></i><i></i><i></i></span>`):ring(frac,38);
   return `<div class="la c"${tapOpen}>${hd}<div class="row" style="margin-top:8px">${lead}<div style="flex:1"><div class="t" style="margin:0">${esc(m.title)}${m.amount?` · ${esc(m.amount)}`:""}</div><div class="sub">${esc(m.sub)}</div></div>${tapOpen?`<span style="font-size:22px;opacity:.6">›</span>`:""}</div>${meta}${bar}${qa}${bts}</div>`;}
  const head=m.voice?`<div class="row" style="margin-top:6px">${m.paused?`<span class="pulse off"></span>`:`<span class="wav"><i></i><i></i><i></i><i></i></span>`}<div class="t" style="margin:0">${esc(m.title)}</div><div class="amt" style="margin:0 0 0 auto;font-size:22px">${esc(m.amount)}</div></div>`
-  :`<div class="t">${esc(isEnded?"Sin revisar · "+m.title:m.title)}</div>${m.amount?`<div class="amt">${esc(m.amount)}</div>`:""}`;
+  :`<div class="trow">${lvl(s,m)}<div class="t">${esc(isEnded?"Sin revisar · "+m.title:m.title)}</div></div>${m.amount?`<div class="amt">${esc(m.amount)}</div>`:""}`;
  return `<div class="la${isEnded?" ended":""}${inIsland?" inx":""}"${tapOpen}>${hd}${head}${m.sub?`<div class="sub">${esc(m.sub)}</div>`:""}${meta}${bar}${qa}${bts}${m.hint&&!isEnded?`<div class="sub" style="margin-top:8px">${esc(m.hint)} ›</div>`:""}</div>`;
 }
 function islCompact(s,m){
