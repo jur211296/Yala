@@ -169,9 +169,16 @@ nonisolated enum PrivateSignOutExportGateLogic {
         return elapsedSeconds < budgetSeconds ? .wait : .stalled(pendingCount: pendingCount)
     }
 
-    /// El bucle de la espera, con el conteo y el reloj INYECTADOS (regla del repo: ni `Date()` ni `sleep`
-    /// crudos en lógica testeada). El tiempo transcurrido se suma por intervalos, así que un test lo recorre
-    /// entero sin esperar. Devuelve `.proceed` o `.stalled`, nunca `.wait`.
+    /// El bucle de la espera, con el conteo y los dos relojes INYECTADOS (regla del repo: ni `Date()` ni `sleep`
+    /// crudos en lógica testeada). Devuelve `.proceed` o `.stalled`, nunca `.wait`.
+    ///
+    /// **El presupuesto es de reloj, no de siestas** (lote de arreglos del barrido final de 2.3.1, H1). Hasta el
+    /// 7-dic-2026 el tiempo transcurrido era solo la suma de las siestas, así que cada vuelta costaba un segundo MÁS lo
+    /// que tardaran el recuento y el hilo principal en atenderla, y nada de eso contaba: con la máquina cargada (la Mini
+    /// en el barrido, el XCUITest consultando la pantalla a la vez) las 45 vueltas pasaban de 150 s y el aviso con
+    /// «Cerrar sesión igualmente» no llegaba. Ahora vale el MAYOR de los dos: lo dormido (un test con siestas falsas lo
+    /// recorre entero sin esperar) y lo que marcó el reloj monotónico desde que empezó la espera. La lectura gruesa del
+    /// historial que la precede no entra: la mide su propio ticket (`recuento-del-cierre-tarda-en-clasificar-cada-cambio`).
     ///
     /// Una CANCELACIÓN devuelve `.stalled(pendingCount: nil)`: el sesgo seguro es no borrar sobre una
     /// espera que nadie terminó de mirar.
@@ -181,10 +188,19 @@ nonisolated enum PrivateSignOutExportGateLogic {
         pollIntervalSeconds: Double = pollIntervalSeconds,
         pendingCount: @MainActor () -> Int?,
         onWaiting: @MainActor () -> Void = {},
-        sleep: @MainActor (Double) async -> Bool
+        sleep: @MainActor (Double) async -> Bool,
+        monotonicSeconds: @MainActor () -> Double = liveMonotonicSeconds
     ) async -> Verdict {
-        var elapsed: Double = 0
+        let start = monotonicSeconds()
+        var slept: Double = 0
+        #if DEBUG
+        var laps = 0
+        defer {
+            NSLog("PrivateSignOutExportGate: vueltas=%@", "\(laps) dormido=\(slept)s reloj=\(monotonicSeconds() - start)s")
+        }
+        #endif
         while true {
+            let elapsed = max(slept, monotonicSeconds() - start)
             let current = verdict(pendingCount: pendingCount(), elapsedSeconds: elapsed,
                                   budgetSeconds: budgetSeconds)
             switch current {
@@ -193,8 +209,22 @@ nonisolated enum PrivateSignOutExportGateLogic {
             case .wait:
                 onWaiting()
                 guard await sleep(pollIntervalSeconds) else { return .stalled(pendingCount: nil) }
-                elapsed += pollIntervalSeconds
+                slept += pollIntervalSeconds
+                #if DEBUG
+                laps += 1
+                #endif
             }
         }
     }
+
+    /// El reloj de la espera en producción: monotónico (no lo mueve un cambio de hora) y en segundos desde un origen fijo
+    /// del proceso. Solo importan las diferencias.
+    @MainActor
+    static func liveMonotonicSeconds() -> Double {
+        let elapsed = ContinuousClock.now - monotonicOrigin
+        let parts = elapsed.components
+        return Double(parts.seconds) + Double(parts.attoseconds) / 1e18
+    }
+
+    private static let monotonicOrigin = ContinuousClock.now
 }

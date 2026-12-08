@@ -138,6 +138,13 @@ struct PanelView: View {
             naturalTop: setupDeckBlockFrame.minY - setupDeckAppliedOffset + DS.Spacing.lg)
     }
 
+    /// El título al bajar: con nombre propio, «Panel de <nombre>»; sin él, «Panel» en el idioma de la app.
+    private var panelInlineTitle: String {
+        let name = AppPreferences.panelTitleName(userName: appPreferences.userName,
+                                                 placeholders: ["Usuario", L10n.Profile.defaultName])
+        return name.map { L10n.Panel.title($0) } ?? L10n.Tab.panel
+    }
+
     /// El saludo: el nombre que Yala sabe (el de Ajustes, que llena la bienvenida con Apple o Google), o solo «Hola».
     private var setupDeckGreeting: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
@@ -406,7 +413,7 @@ struct PanelView: View {
                                       showsDataShape: skeletonShowsDataShape)
                 // Title aparece solo tras scrollear (ver `showInlineTitle`),
                 // evitando duplicación con el saludo del hero al inicio.
-                .navigationTitle(showInlineTitle ? L10n.Panel.title(appPreferences.userName) : "")
+                .navigationTitle(showInlineTitle ? panelInlineTitle : "")
                 .navigationBarTitleDisplayMode(.inline)
                 .prefersToolbarItemsInVerticalBar()
                 .toolbar {

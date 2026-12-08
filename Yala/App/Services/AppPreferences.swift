@@ -133,6 +133,17 @@ final class AppPreferences {
         }
     }
 
+    /// El nombre con que el Panel titula al bajar («Panel de <nombre>»), o `nil` si no hay nombre de la persona: vacío o
+    /// el de relleno («Usuario» guardado en español en cualquier idioma, o el «Usuario/User» del idioma). Sin nombre, el
+    /// título es el de la pestaña a secas; antes salía «Usuario's Panel» en inglés y «Usuarioさんの…» en japonés (barrido
+    /// final de 2.3.1, H3). No cambia el valor guardado: solo cómo se lee. El nombre se usa entero, como antes.
+    nonisolated static func panelTitleName(userName: String, placeholders: Set<String>) -> String? {
+        let trimmed = userName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+              !placeholders.contains(where: { $0.caseInsensitiveCompare(trimmed) == .orderedSame }) else { return nil }
+        return userName
+    }
+
     var userAlias: String = "" {
         didSet {
             guard oldValue != userAlias else { return }

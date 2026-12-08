@@ -1,0 +1,15 @@
+{
+  "area": "lote-arreglos-barrido-final-2-4",
+  "codeGlobs": [
+    "Yala/App/Logic/PrivateSignOutExportGateLogic.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowSetupView.swift",
+    "Yala/App/Views/Shared/LimitReachedBanner.swift",
+    "Yala/App/Views/Panel/PanelView.swift",
+    "Yala/App/Services/AppPreferences.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/LoteArreglosBarrido24UITests,YalaUITests/SignOutProgressScreenUITests,YalaUITests/ReusarRegistroGruposUITests | unit:YalaTests/LoteArreglosBarrido24/LoteArreglosBarrido24Tests — 2026-12-07 (lote de arreglos del barrido final de 2.3.1, para 2.4): la espera del cierre de sesión a iCloud tiene techo de reloj (45 s) y no solo de siestas; con texto de accesibilidad, la cabecera y las filas del plan de Flujo de caja y el aviso de presupuestos se apilan (capturas en capturas/2026-12-07-lote-arreglos-barrido-final-2-4/); sin nombre propio, el título del Panel es el de la pestaña («Panel», «パネル», «Painel»); la prueba de Reusar un gasto de grupo espera a que se vaya el aviso de guardado.",
+  "owner": "frank",
+  "lastVerified": "2026-12-07"
+}

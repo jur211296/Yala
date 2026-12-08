@@ -375,34 +375,30 @@ struct CashFlowSetupView: View {
             // Lo anima la implícita del `VStack` del `body` (card oxyr).
             if isCollapsed { collapsedGroups.remove(group.id) } else { collapsedGroups.insert(group.id) }
         } label: {
-            HStack(spacing: DS.Spacing.md) {
-                Image(systemName: iconName)
-                    .font(DS.Typography.caption.weight(.semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: 28, height: 28)
-                    .background(Circle().fill(Color(hex: colorHex)))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(name)
-                        .font(DS.Typography.label.weight(.semibold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(2)
-                    Text(L10n.FlujoCrearPlan.elegidas(group.elegidas, de: group.lineas.count))
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                    // A tamaños de accesibilidad el importe baja a su línea: al lado partía el nombre («Ingre-sos»).
-                    if dynamicTypeSize.isAccessibilitySize {
+            Group {
+                // A tamaños de accesibilidad, molde de `FinancialScoreCompactCard`: el icono y el chevron arriba, y el
+                // nombre, la cuenta y el importe debajo a todo lo ancho. Con el importe bajo el nombre pero al lado del
+                // icono y el chevron, en el SE con el mayor tamaño seguía cortado por el medio («S/ 11,….62», barrido
+                // final de 2.3.1, H2). A tamaño normal, la fila de siempre.
+                if dynamicTypeSize.isAccessibilitySize {
+                    VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                        HStack(spacing: DS.Spacing.md) {
+                            groupIcon(iconName: iconName, colorHex: colorHex)
+                            Spacer(minLength: 0)
+                            groupChevron(isCollapsed: isCollapsed)
+                        }
+                        groupTexts(group, name: name)
                         groupAmount(group, isIncome: isIncome)
                     }
+                } else {
+                    HStack(spacing: DS.Spacing.md) {
+                        groupIcon(iconName: iconName, colorHex: colorHex)
+                        groupTexts(group, name: name)
+                        Spacer(minLength: DS.Spacing.xs)
+                        groupAmount(group, isIncome: isIncome)
+                        groupChevron(isCollapsed: isCollapsed)
+                    }
                 }
-                Spacer(minLength: DS.Spacing.xs)
-                if !dynamicTypeSize.isAccessibilitySize {
-                    groupAmount(group, isIncome: isIncome)
-                }
-                Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
             }
             .padding(.horizontal, DS.Spacing.lg)
             .padding(.vertical, DS.Spacing.md)
@@ -412,6 +408,34 @@ struct CashFlowSetupView: View {
         .accessibilityValue(isCollapsed ? L10n.FlujoCrearPlan.plegado : L10n.FlujoCrearPlan.desplegado)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("cashflow_setup_group")
+    }
+
+    private func groupIcon(iconName: String, colorHex: String) -> some View {
+        Image(systemName: iconName)
+            .font(DS.Typography.caption.weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(width: 28, height: 28)
+            .background(Circle().fill(Color(hex: colorHex)))
+            .accessibilityHidden(true)
+    }
+
+    private func groupTexts(_ group: FlujoCrearPlanLogica.Grupo, name: String) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(name)
+                .font(DS.Typography.label.weight(.semibold))
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+            Text(L10n.FlujoCrearPlan.elegidas(group.elegidas, de: group.lineas.count))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func groupChevron(isCollapsed: Bool) -> some View {
+        Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
+            .font(DS.Typography.caption)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
     }
 
     private func groupAmount(_ group: FlujoCrearPlanLogica.Grupo, isIncome: Bool) -> some View {
@@ -478,56 +502,31 @@ struct CashFlowSetupView: View {
         let iconName = line.subcategory?.iconName ?? line.category?.iconName ?? "tag.fill"
         let colorHex = line.subcategory?.colorHex ?? line.category?.colorHex ?? AppConstants.defaultColorHex
 
-        return HStack(spacing: DS.Spacing.md) {
-            Button {
-                if let index {
-                    viewModel.suggestedLines[index].isSelected.toggle()
+        return Group {
+            // A tamaños de accesibilidad, molde de `FinancialScoreCompactCard`: la marca, el icono y el chevron arriba, y
+            // el nombre, de dónde sale y el importe debajo a todo lo ancho. En una fila, en el SE con el mayor tamaño el
+            // nombre quedaba letra por letra y el importe cortado (barrido final de 2.3.1, H2). A tamaño normal, igual.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    HStack(spacing: DS.Spacing.md) {
+                        lineCheckButton(line, index: index)
+                        lineIcon(iconName: iconName, colorHex: colorHex)
+                        Spacer(minLength: 0)
+                        lineChevron
+                    }
+                    lineTexts(line)
+                    lineAmount(line)
                 }
-            } label: {
-                Image(systemName: line.isSelected ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(line.isSelected ? theme.accentText : .secondary)
-                    .font(DS.Typography.headline)
+            } else {
+                HStack(spacing: DS.Spacing.md) {
+                    lineCheckButton(line, index: index)
+                    lineIcon(iconName: iconName, colorHex: colorHex)
+                    lineTexts(line)
+                    Spacer(minLength: DS.Spacing.xs)
+                    lineAmount(line)
+                    lineChevron
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(line.name)
-            .accessibilityAddTraits(line.isSelected ? .isSelected : [])
-
-            ZStack {
-                Circle()
-                    .fill(Color(hex: colorHex))
-                    .frame(width: 40, height: 40)
-                Image(systemName: iconName)
-                    .font(DS.Typography.label)
-                    .foregroundStyle(.white)
-            }
-            .accessibilityHidden(true)
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(line.name)
-                    .font(DS.Typography.body)
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                Text(line.scheduledPayment != nil
-                     ? L10n.CashFlowPlan.scheduled
-                     : L10n.CashFlowPlan.suggestedSource(line.monthsWithActivity))
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-            }
-
-            Spacer(minLength: DS.Spacing.xs)
-
-            AmountText(
-                value: line.suggestedAmount,
-                currencyCode: currencyCode,
-                font: DS.Typography.body.monospacedDigit(),
-                tint: .color(Color.amountTint(isIncome: line.isIncome)),
-                isEstimate: line.isApproximate
-            )
-
-            Image(systemName: "chevron.right")
-                .foregroundStyle(.tertiary)
-                .font(DS.Typography.caption)
-                .accessibilityHidden(true)
         }
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.vertical, DS.Spacing.md)
@@ -536,6 +535,65 @@ struct CashFlowSetupView: View {
             editingLine = line
         }
         .accessibilityIdentifier("cashflow_setup_line")
+    }
+
+    private func lineCheckButton(_ line: SuggestedLine, index: Int?) -> some View {
+        Button {
+            if let index {
+                viewModel.suggestedLines[index].isSelected.toggle()
+            }
+        } label: {
+            Image(systemName: line.isSelected ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(line.isSelected ? theme.accentText : .secondary)
+                .font(DS.Typography.headline)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(line.name)
+        .accessibilityAddTraits(line.isSelected ? .isSelected : [])
+    }
+
+    private func lineIcon(iconName: String, colorHex: String) -> some View {
+        ZStack {
+            Circle()
+                .fill(Color(hex: colorHex))
+                .frame(width: 40, height: 40)
+            Image(systemName: iconName)
+                .font(DS.Typography.label)
+                .foregroundStyle(.white)
+        }
+        .accessibilityHidden(true)
+    }
+
+    private func lineTexts(_ line: SuggestedLine) -> some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(line.name)
+                .font(DS.Typography.body)
+                .foregroundStyle(.primary)
+                // A tamaños de accesibilidad el nombre tiene la fila entera y caben más líneas antes de cortarlo.
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 4 : 2)
+            Text(line.scheduledPayment != nil
+                 ? L10n.CashFlowPlan.scheduled
+                 : L10n.CashFlowPlan.suggestedSource(line.monthsWithActivity))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    private func lineAmount(_ line: SuggestedLine) -> some View {
+        AmountText(
+            value: line.suggestedAmount,
+            currencyCode: currencyCode,
+            font: DS.Typography.body.monospacedDigit(),
+            tint: .color(Color.amountTint(isIncome: line.isIncome)),
+            isEstimate: line.isApproximate
+        )
+    }
+
+    private var lineChevron: some View {
+        Image(systemName: "chevron.right")
+            .foregroundStyle(.tertiary)
+            .font(DS.Typography.caption)
+            .accessibilityHidden(true)
     }
 
     // MARK: - Summary
