@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Live Activities de Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de cuatro Live Activities de una app de finanzas personales para iPhone: gasto con Apple Pay, pago planificado, umbral de presupuesto y registro por voz, en pantalla de bloqueo e isla dinámica. Tres propuestas con variantes, un reloj para ver qué queda en pantalla con el tiempo y un selector para guardar la elección. Parecido a las tarjetas en vivo de apps de delivery o de viajes.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: la pantalla de bloqueo del iPhone como banco de pruebas, con un reloj que se puede adelantar.
+   PICTURE: el iPhone vivo con la Live Activity y su isla, y tres iPhones iguales para comparar A, B y C.
+   COLOUR and TYPE: los de Yala: fondo gris claro, tarjetas blancas, índigo de la app, rosa de marca para lo que se pasa; Space Grotesk + Inter.
+   LAYOUT: recomendación, probador, comparar, hoy, preguntas, propuestas, riesgos, elegir. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--pink:#FF0080;--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:64ch}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:22px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.3fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:18px}
+@media(min-width:860px){.lab{grid-template-columns:auto 1fr}}
+.phcol{display:grid;gap:10px;justify-items:center}
+.cap{max-width:320px;font-size:13px;color:var(--muted);text-align:center;min-height:40px}
+.ctrls{display:grid;gap:12px}
+@media(min-width:1100px){.ctrls{grid-template-columns:1fr 1fr}}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}
+.ctrl.wide{grid-column:1/-1}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button:disabled{opacity:.45;cursor:not-allowed}
+.hoy{margin-top:8px;font-size:13px;color:var(--muted)}.hoy b{color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.presets button{font:700 14px var(--f-d);min-width:52px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.presets button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+/* ---- el iPhone ---- */
+.phone{width:320px;height:680px;border-radius:46px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;font:15px/1.3 -apple-system,"SF Pro Text",var(--f-b);color:#fff}
+.scr.l{--la:#FFFFFFF0;--la-ink:#111;--la-mut:#6b6b73;--la-fill:#ECECF1;--acc2:#6063F1;background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%)}
+.scr.d{--la:#1C1C1EF2;--la-ink:#F2F2F7;--la-mut:#98989F;--la-fill:#2C2C2E;--acc2:#8A8CFF;background:linear-gradient(170deg,#0C0B24 0%,#231B57 55%,#3A1240 100%)}
+.sb{position:absolute;top:0;left:0;right:0;height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px;z-index:6}
+.scr.l .sb{color:#111}
+.isl{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:96px;height:28px;background:#000;border-radius:20px;z-index:7;transition:all .35s cubic-bezier(.3,1.3,.5,1);display:flex;align-items:center;justify-content:space-between;padding:0 10px;color:#fff;font-size:13px;font-weight:600;overflow:hidden}
+.isl.c{width:180px;height:32px;top:8px;border-radius:20px;cursor:pointer;font-size:12.5px}
+.isl.x{width:290px;height:auto;min-height:150px;border-radius:40px;top:6px;padding:14px 16px 14px;display:block}
+.isl .gl{width:22px;height:22px;border-radius:6px;flex:none;display:grid;place-items:center}
+.date{position:absolute;top:58px;left:0;right:0;text-align:center;font-size:17px;font-weight:600;opacity:.9}
+.clock{position:absolute;top:76px;left:0;right:0;text-align:center;font:700 80px/1 -apple-system,"SF Pro Display",var(--f-d);letter-spacing:-2px}
+.scr.l .date,.scr.l .clock{color:#1b1640}
+.lsbot{position:absolute;bottom:20px;left:28px;right:28px;display:flex;justify-content:space-between}
+.lsbot i{width:46px;height:46px;border-radius:50%;background:rgba(0,0,0,.28);display:block}
+.scr.l .lsbot i{background:rgba(255,255,255,.55)}
+.slot{position:absolute;left:10px;right:10px;bottom:92px;display:grid;gap:8px}
+.la{background:var(--la);color:var(--la-ink);border-radius:24px;padding:13px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);cursor:pointer;position:relative}
+.la.c{background:rgba(10,10,14,.8);color:#fff;--la-mut:#B4B4BE;--la-fill:#2C2C34;--la-ink:#fff}
+.la.ended{opacity:.75;filter:saturate(.25)}
+.la.inx{background:transparent;box-shadow:none;padding:0;color:#fff;--la-mut:#A9A9B2;--la-fill:#2A2A30;--la-ink:#fff}
+.la .hd{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--la-mut);font-weight:600}
+.la .hd img{width:18px;height:18px;border-radius:5px}
+.la .hd .r{margin-left:auto;font-weight:500}
+.la .t{font-weight:700;font-size:15.5px;margin-top:6px}
+.la .amt{font:700 30px/1.05 -apple-system,"SF Pro Display",var(--f-d);letter-spacing:-.5px;margin-top:2px}
+.la .sub{font-size:13px;color:var(--la-mut);margin-top:2px}
+.la .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.la .meta span{font-size:12px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--la-fill)}
+.la .meta span.miss{background:#FFE7C2;color:#7A4600}
+.la .bts{display:flex;gap:8px;margin-top:11px}
+.lb{flex:1;font:600 14px -apple-system,var(--f-b);border:0;border-radius:99px;min-height:40px;padding:8px 10px;background:var(--la-fill);color:var(--la-ink);cursor:pointer}
+.lb.p{background:var(--acc2);color:#fff}
+.lb.chip{flex:none}
+.la .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.la .q{font-weight:700;font-size:17px;margin-top:6px}
+.dots{display:flex;gap:4px;margin-left:6px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--la-fill)}.dots i.on{background:var(--acc2)}
+.bar{height:8px;border-radius:8px;background:var(--la-fill);overflow:hidden;margin-top:9px}
+.bar i{display:block;height:100%;border-radius:8px;width:0;transition:width 1.2s cubic-bezier(.2,.8,.2,1)}
+.ring{width:38px;height:38px;flex:none}
+.row{display:flex;gap:10px;align-items:center}
+.noti{background:rgba(245,245,247,.88);color:#111;border-radius:20px;padding:10px 12px;display:flex;gap:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.18);cursor:pointer}
+.scr.d .noti{background:rgba(40,40,46,.88);color:#F2F2F7}
+.noti img{width:34px;height:34px;border-radius:8px;flex:none}
+.noti b{display:block;font-size:13.5px}.noti .tm{margin-left:auto;font-size:12px;opacity:.6;flex:none}
+.gone{position:absolute;left:24px;right:24px;bottom:110px;text-align:center;font-size:13px;opacity:.8}
+.scr.l .gone{color:#1b1640}
+.home{position:absolute;inset:60px 20px 110px;display:grid;grid-template-columns:repeat(4,1fr);gap:22px 18px;align-content:start}
+.home i{aspect-ratio:1;border-radius:14px;background:rgba(255,255,255,.28);display:block}
+.scr.l .home i{background:rgba(255,255,255,.6)}
+.dock{position:absolute;left:12px;right:12px;bottom:14px;height:78px;border-radius:30px;background:rgba(255,255,255,.18);display:flex;justify-content:space-around;align-items:center}
+.dock i{width:52px;height:52px;border-radius:14px;background:rgba(255,255,255,.3);display:block}
+.app{position:absolute;inset:0;background:#0b0b18;z-index:8}
+.app img{width:100%;height:100%;object-fit:cover;object-position:top}
+.app .ov{position:absolute;left:12px;right:12px;bottom:18px;background:rgba(20,20,28,.95);border-radius:18px;padding:12px 14px;font-size:13px;color:#fff;display:grid;gap:8px}
+.pro{position:absolute;inset:0;background:#0d0c22;z-index:8;padding:70px 20px 20px;display:flex;flex-direction:column;gap:12px;color:#fff}
+.pro .b{align-self:flex-start;background:#F5B700;color:#111;font-weight:800;font-size:12px;padding:3px 8px;border-radius:6px}
+.wav{display:flex;gap:2px;align-items:center;height:16px}.wav i{width:3px;border-radius:2px;background:#FF453A;animation:wv 1s ease-in-out infinite}
+.wav i:nth-child(2){animation-delay:.15s}.wav i:nth-child(3){animation-delay:.3s}.wav i:nth-child(4){animation-delay:.45s}
+@keyframes wv{0%,100%{height:4px}50%{height:15px}}
+.pulse{width:9px;height:9px;border-radius:50%;background:#FF453A;animation:pl 1.2s infinite;flex:none}
+.pulse.off{background:#FF9F0A;animation:none}
+@keyframes pl{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.wav i,.pulse{animation:none}.bar i{transition:none}.isl{transition:none}}
+/* ---- secciones ---- */
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shot{flex:none;width:236px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin:0}
+.shot img{width:100%;border-radius:12px;display:block;background:#000}
+.shot h3{font-size:15px;margin:10px 2px 4px}.shot p{font-size:13px;color:var(--muted);margin:0 2px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.cmp{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.cmp>div{flex:none;scroll-snap-align:start;display:grid;gap:8px;justify-items:center;text-align:center}
+.cards3{display:grid;gap:16px}@media(min-width:900px){.cards3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.pc.rec{border:2px solid var(--acc)}
+.tl{display:grid;gap:6px;margin-top:10px}
+.tlr{display:grid;grid-template-columns:9em 1fr;gap:10px;align-items:center;font-size:13px}
+.tlb{display:flex;height:30px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--card)}
+.tlb span{display:flex;align-items:center;padding:0 8px;font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden}
+.tlb .on{background:var(--acc);color:#fff}.tlb .nt{background:var(--acc-soft);color:var(--acc)}.tlb .rs{background:light-dark(#E9E9EF,#2A2940);color:var(--muted)}.tlb .no{color:var(--muted)}
+.dec{display:grid;gap:12px}@media(min-width:820px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dec fieldset{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px;margin:0}
+.dec legend{font-weight:700;font-family:var(--f-d);padding:0 4px}
+.dec label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.dec input[type=radio]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.dec input[type=text]{width:100%;font:16px var(--f-b);padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}.tlr{grid-template-columns:1fr;gap:2px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<nav class="nav" aria-label="Secciones">
+ <a href="#probar">Probar</a><a href="#comparar">A, B y C juntas</a><a href="#hoy">Cómo es hoy</a><a href="#preguntas">Las tres preguntas</a><a href="#propuestas">Propuestas</a><a href="#riesgos">Riesgos</a><a href="#elegir">Elegir</a>
+</nav>
+
+<header class="band"><div class="wrap">
+ <span class="pill">Yala 2.4 · lotes L11 y L15 · diseño, sin construir</span>
+ <h1 style="margin-top:12px">Cuatro avisos que se quedan vivos en la pantalla de bloqueo</h1>
+ <p class="lead" style="margin-top:12px">Hoy Yala avisa con una notificación quieta. Estas maquetas la cambian por una Live Activity: una tarjeta que vive unos minutos en la pantalla de bloqueo y en la isla, con botones. Son cuatro casos: el gasto de Apple Pay, el pago planificado del día, el presupuesto que llega al umbral y la nota de voz.</p>
+ <div class="reco">
+  <div>
+   <span class="pill g">Recomendación de la sesión</span>
+   <h3 style="margin-top:10px;font-size:22px">A1 · «Recibo»: una tarjeta que ya trae lo que Yala entendió, con un botón que lo guarda</h3>
+   <ul class="tight">
+    <li>Apple Pay: «Guardar» con la cuenta y la categoría que Yala ya sugiere hoy, y «Editar» abre la Bandeja. Si falta la cuenta, el botón pasa a «Completar».</li>
+    <li>Pago planificado: «Marcar pagado» y «Posponer». Presupuesto: nombre y barra, sin botones. Voz: «Listo» y «Cancelar».</li>
+    <li>Se queda 5 minutos. Si nadie la toca, cae a la notificación de siempre, que ya se limpia sola.</li>
+   </ul>
+  </div>
+  <div class="small">
+   <p><b>Por qué A1.</b> Resuelve el gasto con un toque sin preguntar nada: la sugerencia de cuenta (por la tarjeta de Wallet) y de categoría ya existe. B pide hasta cuatro toques en la pantalla de bloqueo. C se queda casi en la notificación de hoy.</p>
+   <p><b>Antes de construir</b> hay que medir en el iPhone si la tarjeta de Apple Pay se abre con Yala cerrada (ver <a href="#riesgos">Riesgos</a>). Si no se abre, el lote L11 se queda en la notificación de hoy.</p>
+   <p class="muted">Supuesto: la sesión de maquetas de notificaciones de 2.4 aún no existía al hacer esta. El estilo sale de la app de hoy y habrá que alinearlo cuando esa sesión cierre.</p>
+  </div>
+ </div>
+</div></header>
+
+<section class="band" id="probar"><div class="wrap">
+ <h2>Pruébalo</h2>
+ <p class="muted">Toca los botones de la tarjeta. Mueve el reloj para ver qué queda en pantalla cuando pasa el tiempo. Cada variante (A1, A2…) carga sus respuestas; luego puedes cambiar cualquiera.</p>
+ <div class="lab">
+  <div class="phcol"><div class="phone"><div class="scr l" id="ph-main"></div></div><div class="cap" id="cap-main" aria-live="polite"></div></div>
+  <div class="ctrls" id="ctrls"></div>
+ </div>
+</div></section>
+
+<section class="band" id="comparar"><div class="wrap">
+ <h2>A, B y C con el mismo caso</h2>
+ <p class="muted">Los tres iPhones siguen el caso, la vista, el estado y el tema que elijas arriba. Cada uno se puede tocar por separado.</p>
+ <div class="cmp" id="cmp"></div>
+</div></section>
+
+<section class="band" id="hoy"><div class="wrap">
+ <h2>Cómo es hoy</h2>
+ <p class="muted">Capturas del simulador con Yala Dev (7-dic-2026). Hoy ninguno de los cuatro casos tiene Live Activity: todo llega como notificación y se resuelve dentro de la app.</p>
+ <div class="shots" id="shots"></div>
+ <h3 style="margin:18px 0 8px">Lo que dicen hoy las notificaciones</h3>
+ <table class="stack"><thead><tr><th>Caso</th><th>Título</th><th>Texto</th><th>Al tocarla</th></tr></thead><tbody>
+  <tr><td>Apple Pay</td><td>«Pago de S/ 38.90 en Tambo por revisar»</td><td>«Tócalo para aprobarlo.»</td><td>Abre la Bandeja. Sin botones.</td></tr>
+  <tr><td>Pago planificado</td><td>«Netflix»</td><td>«Hoy toca pagar Netflix por S/ 44.90 💰» (a las 9:00 por defecto)</td><td>Abre el pago. Sin botones.</td></tr>
+  <tr><td>Presupuesto</td><td>«Presupuestos»</td><td>«Queda poco en "Comida y restaurantes" — S/ 905.00 de S/ 1,000.00 usados» (umbrales 50, 75, 90 y 100 %)</td><td>Abre ese presupuesto.</td></tr>
+  <tr><td>Voz</td><td>—</td><td>No hay aviso: la hoja «Escuchando…» vive dentro de Yala, con «Cancelar» y «Listo».</td><td>—</td></tr>
+ </tbody></table>
+ <p class="small muted" style="margin-top:8px">Las notificaciones no se pudieron fotografiar en el simulador: el permiso de avisos no se activa en el modo de pruebas. Los textos están copiados tal cual del código de hoy, con montos de ejemplo.</p>
+</div></section>
+
+<section class="band" id="preguntas"><div class="wrap">
+ <h2>Las tres preguntas abiertas</h2>
+ <h3 style="margin-top:14px">1. ¿Cuánto tiempo se queda, y qué pasa al terminar?</h3>
+ <p class="muted small">Esto es si nadie la toca. Si la usas, la tarjeta muestra el resultado («Guardado», «Pagado») y se va sola a los 2 minutos.</p>
+ <div class="tl" id="tl"></div>
+ <p class="small muted" style="margin-top:8px">Detalle de iOS: una Live Activity terminada sale de la isla en el acto, pero puede quedarse en la pantalla de bloqueo. Por eso «Queda un resumen» solo se ve con el iPhone bloqueado.</p>
+ <h3 style="margin-top:22px">2. ¿Qué botones lleva cada una?</h3>
+ <table class="stack" style="margin-top:8px"><thead><tr><th>Caso</th><th>Opciones en las maquetas</th><th>Recomendado</th><th>Por qué</th></tr></thead><tbody id="tbtn"></tbody></table>
+ <h3 style="margin-top:22px">3. ¿Se puede vivir sin elegir cuenta ni categoría ahí?</h3>
+ <p class="muted small">iOS solo deja botones en la tarjeta: nada de listas, menús ni campos. Hay tres salidas, cada una con su costo.</p>
+ <table class="stack" style="margin-top:8px"><thead><tr><th>Variante</th><th>Qué ve la persona</th><th>Costo de construir</th><th>Riesgo</th></tr></thead><tbody id="telegir"></tbody></table>
+</div></section>
+
+<section class="band" id="propuestas"><div class="wrap">
+ <h2>Las tres propuestas</h2>
+ <div class="cards3" id="props"></div>
+ <h3 style="margin-top:22px">Qué toca construir cualquiera de ellas</h3>
+ <ul class="tight small">
+  <li><b>La base:</b> declarar Live Activities en la app, un tipo de tarjeta por caso dentro de la extensión de widgets que ya existe (<code>YalaWidgets</code>) y los textos en los 16 idiomas.</li>
+  <li><b>Apple Pay:</b> la acción de Atajos que hoy deja el pago en cola (<code>ApplePayTransactionIntent</code>) tendría que abrir la tarjeta. «Guardar» necesita convertir la cola en registro sin abrir Yala (<code>ApplePayDraftService</code>).</li>
+  <li><b>Pago planificado:</b> un botón «Marcar pagado» con su propia acción, y que la tarjeta aparezca sola el día del pago (<code>ScheduledPaymentNotificationService</code>).</li>
+  <li><b>Presupuesto:</b> se abre donde hoy se manda el aviso (<code>BudgetAlertService</code>), con la app abierta.</li>
+  <li><b>Voz:</b> la hoja de grabación abre, actualiza y cierra la tarjeta (<code>VoiceRecordingView</code>).</li>
+  <li><b>Al terminar:</b> la notificación de respaldo se deja programada a los N minutos y se cancela si la persona usó la tarjeta.</li>
+ </ul>
+</div></section>
+
+<section class="band" id="riesgos"><div class="wrap">
+ <h2>Lo que hay que medir antes de construir</h2>
+ <p class="muted">Nada de esto se probó aquí: es diseño. Son las cosas que pueden cambiar el plan, en el orden en que se miden.</p>
+ <table class="stack"><thead><tr><th>Riesgo</th><th>Por qué importa</th><th>Cómo se mide</th><th>Si sale mal</th></tr></thead><tbody>
+  <tr><td><b>¿La tarjeta de Apple Pay se abre con Yala cerrada?</b> (el que pide el roadmap)</td><td>El pago llega por una automatización de Wallet que corre sin abrir Yala. iOS solo deja abrir una Live Activity desde ahí si la acción se declara como tal, y en los foros hay reportes de fallos.</td><td>En el iPhone 14, con Yala cerrada: un pago de prueba por la automatización y ver si aparece la tarjeta. El simulador no corre automatizaciones de Wallet.</td><td>Apple Pay se queda con la notificación de hoy y el lote L11 se corta ahí. L15 sigue.</td></tr>
+  <tr><td>¿Puede aparecer sola el día del pago?</td><td>A las 9:00 Yala no está abierta. Depende de una Live Activity programada de iOS 26, por confirmar.</td><td>Buscarla en la referencia de la API y probarla en el iPhone.</td><td>Solo aparece al abrir Yala ese día y pierde casi todo el valor. El plan B (avisos desde el servidor) no se toma sin Jürgen.</td></tr>
+  <tr><td>¿«Guardar» funciona con el iPhone bloqueado?</td><td>El botón escribe un registro sin abrir Yala. Hay que ver si los datos se pueden escribir con el iPhone bloqueado y si iOS pide Face ID.</td><td>En el iPhone: pago de prueba, bloquear, tocar «Guardar».</td><td>«Guardar» pide desbloquear, o se queda solo «Editar».</td></tr>
+  <tr><td>Voz con Yala en segundo plano</td><td>Con Yala abierta, la isla no enseña su propia tarjeta. Sin grabar en segundo plano, la tarjeta solo puede decir «en pausa».</td><td>Declarar audio en segundo plano y pasar la revisión de Apple.</td><td>Se queda la variante «se pausa al salir».</td></tr>
+  <tr><td>Qué queda mejor a los 5 minutos</td><td>Terminada sale de la isla; caducada se queda gris.</td><td>Verlo en el iPhone.</td><td>Se cambia la opción «al terminar».</td></tr>
+ </tbody></table>
+</div></section>
+
+<section class="band" id="elegir"><div class="wrap">
+ <h2>Elegir</h2>
+ <p class="muted">Marca lo que quieras y guarda. Queda en la base de esta página y Frank lo lee desde aquí. Puedes guardar solo algunos temas.</p>
+ <form class="dec" id="dec" onsubmit="return false"></form>
+ <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px"><button class="btn" id="save" type="button">Guardar mi elección</button><span class="small muted" id="status" aria-live="polite">Cargando…</span></div>
+</div></section>
+
+<footer class="band"><div class="wrap small muted">Datos de ejemplo de Perú, inventados: Tambo, Netflix, Interbank, BCP, montos en soles. Ningún dato real de nadie. Fuente: <code>docs/propuestas/live-activities-2-4/</code>.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ICON="img/icono.png";
+
+const CASOS={applepay:"Apple Pay",pago:"Pago planificado",presupuesto:"Presupuesto",voz:"Voz"};
+const SUPS={lock:"Pantalla de bloqueo",compact:"Isla compacta",expanded:"Isla expandida",final:"Al terminar"};
+const STATES={
+ applepay:{datos:"Con datos",falta:"Falta la cuenta",error:"No se leyó el monto",sinpro:"Sin Pro"},
+ pago:{datos:"Con datos",falta:"Sin cuenta asignada",error:"Falla al marcar",sinpro:"Sin Pro"},
+ presupuesto:{datos:"90 %",falta:"50 %",error:"Pasado del límite",sinpro:"Sin Pro"},
+ voz:{datos:"Escuchando",falta:"No te escuchó",error:"Sin conexión",sinpro:"Sin Pro"}};
+const Q={
+ dur:{t:"Cuánto se queda",o:{2:"2 min",5:"5 min",10:"10 min"}},
+ fin:{t:"Al terminar, si nadie la tocó",o:{desaparece:"Desaparece",notificacion:"Cae a la notificación de siempre",resumen:"Queda un resumen"}},
+ elegir:{t:"Cuenta y categoría (Apple Pay)",o:{sugerida:"Sin elegir: usa la sugerida",botones:"Botones con las 2 o 3 más probables",abrir:"Abrir Yala para elegir"}},
+ bap:{t:"Botones · Apple Pay",o:{abrir:"Solo «Abrir»",guardar:"«Guardar» y «Editar»"}},
+ bpago:{t:"Botones · Pago planificado",o:{abrir:"Solo «Abrir»",ambos:"«Marcar pagado» y «Posponer»",pagado:"Solo «Marcar pagado»"}},
+ bpres:{t:"Botones · Presupuesto",o:{abrir:"Sin botones (tocar abre)",entendido:"«Ver» y «Entendido»"}},
+ bvoz:{t:"Botones · Voz",o:{ambos:"«Listo» y «Cancelar»",listo:"Solo «Listo»"}},
+ vfondo:{t:"Voz · al salir de Yala mientras grabas",o:{pausa:"Se pausa y la isla lo recuerda",sigue:"Sigue grabando en segundo plano"}}};
+const PRE={
+ A1:{prop:"A",dur:5,fin:"notificacion",elegir:"sugerida",preg:"ambas",bap:"guardar",bpago:"ambos",bpres:"abrir",bvoz:"ambos",vfondo:"pausa"},
+ A2:{prop:"A",dur:5,fin:"resumen",elegir:"sugerida",preg:"ambas",bap:"abrir",bpago:"pagado",bpres:"entendido",bvoz:"listo",vfondo:"pausa"},
+ B1:{prop:"B",dur:10,fin:"resumen",elegir:"botones",preg:"ambas",bap:"guardar",bpago:"ambos",bpres:"entendido",bvoz:"ambos",vfondo:"sigue"},
+ B2:{prop:"B",dur:5,fin:"notificacion",elegir:"botones",preg:"cat",bap:"guardar",bpago:"pagado",bpres:"abrir",bvoz:"ambos",vfondo:"pausa"},
+ C1:{prop:"C",dur:2,fin:"desaparece",elegir:"abrir",preg:"ambas",bap:"guardar",bpago:"abrir",bpres:"abrir",bvoz:"ambos",vfondo:"pausa"},
+ C2:{prop:"C",dur:5,fin:"notificacion",elegir:"sugerida",preg:"ambas",bap:"guardar",bpago:"ambos",bpres:"abrir",bvoz:"ambos",vfondo:"sigue"}};
+const PRED={A1:"Recibo · «Guardar» con lo sugerido · 5 min, luego la notificación",A2:"Recibo solo para mirar · 5 min, luego un resumen",B1:"Pregunta cuenta y categoría con botones · 10 min, luego un resumen",B2:"Pregunta solo la categoría · 5 min, luego la notificación",C1:"Señal mínima, todo abre Yala · 2 min y desaparece",C2:"Señal con «Guardar» · 5 min, luego la notificación"};
+
+const P={};
+const fresh=(v,extra)=>Object.assign({v,caso:"applepay",sup:"lock",est:"datos",tema:"l",min:0,step:"",sec:12},PRE[v],extra||{});
+const money=n=>"S/\u00a0"+n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+/* ---------- datos por caso ---------- */
+function data(s){
+ const e=s.est;
+ if(s.caso==="applepay"){
+  const d={monto:38.90,com:"Tambo",tarj:"Interbank Visa",cta:"Interbank Sueldo",cat:"Comida · Bodega",ctas:["Interbank Sueldo","BCP Ahorros"],cats:["Bodega","Antojos","Limpieza"]};
+  if(e==="falta"){d.com=null;d.cta=null;d.tarj="Visa ·· 4821";}
+  if(e==="error"){d.monto=null;d.cta=null;d.cat=null;}
+  return d;}
+ if(s.caso==="pago"){
+  if(e==="falta")return{n:"Alquiler",m:1800,cta:null,cuando:"Vence hoy"};
+  return{n:"Netflix",m:44.90,cta:"Tarjeta BCP",cuando:"Vence hoy"};}
+ if(s.caso==="presupuesto"){
+  if(e==="falta")return{n:"Transporte",u:150,l:300,pct:50,prev:38};
+  if(e==="error")return{n:"Salidas",u:412,l:400,pct:103,prev:88};
+  return{n:"Comida y restaurantes",u:905,l:1000,pct:90,prev:76};}
+ return{txt:"almuerzo en el chifa veinticinco soles con yape"};
+}
+
+/* ---------- lo que pinta la tarjeta ---------- */
+const btn=(t,act,pri,chip)=>`<button type="button" class="lb${pri?" p":""}${chip?" chip":""}" data-act="${esc(act)}">${esc(t)}</button>`;
+function ring(frac,size){const r=16,c=2*Math.PI*r,o=c*(1-Math.max(0,Math.min(1,frac)));
+ return `<svg class="ring" style="width:${size}px;height:${size}px" viewBox="0 0 38 38" aria-hidden="true"><circle cx="19" cy="19" r="${r}" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="3.5"/><circle cx="19" cy="19" r="${r}" fill="none" stroke="#8A8CFF" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${o.toFixed(1)}" transform="rotate(-90 19 19)"/><image href="${ICON}" x="10" y="10" width="18" height="18"/></svg>`;}
+const leftTxt=s=>{const m=Math.max(0,s.dur-s.min);return m<1?"se va ya":`se va en ${m} min`;};
+
+function model(s){
+ const d=data(s),st=s.step;
+ const m={hdr:"",title:"",amount:"",sub:"",meta:[],bar:null,bts:"",q:"",chips:"",dots:"",res:false,hint:""};
+ if(s.caso==="applepay"){
+  m.hdr="Apple Pay";
+  if(st==="saved"){m.res=true;m.title="Guardado ✓";m.sub=`${money(d.monto||38.9)} · ${d.com||"Pago"} · ${s.pick1||d.cta||"Interbank Sueldo"} · ${s.pick2||d.cat}`;m.bts=btn("Deshacer","undo");return m;}
+  if(st==="undone"){m.res=true;m.title="Volvió a tu Bandeja";m.sub="Ahí lo revisas cuando quieras.";return m;}
+  if(d.monto===null){m.title="Llegó un pago con Apple Pay";m.sub="No pudimos leer el monto.";m.meta=[["Falta el monto","miss"]];if(s.bap!=="abrir")m.bts=btn("Completar en Yala","open",true);else m.hint="Toca para completarlo en la Bandeja";return m;}
+  m.title="Registramos tu gasto";m.amount=money(d.monto);m.sub=[d.com||"Comercio sin nombre",d.tarj].join(" · ");
+  m.meta=[[d.cta||"Falta la cuenta",d.cta?"":"miss"],[d.cat||"Falta la categoría",d.cat?"":"miss"]];
+  if(s.bap==="abrir"){m.hint="Toca para revisarlo en la Bandeja";return m;}
+  if(s.elegir==="abrir"){m.bts=btn("Completar en Yala","open",true);return m;}
+  if(s.elegir==="botones"){
+   const askAcc=s.preg==="ambas"||!d.cta;
+   const step2=st==="q2"||!askAcc;
+   m.meta=[];
+   if(!step2){m.q="¿Con qué pagaste?";m.chips=d.ctas.map(c=>btn(c,"pick1:"+c,false,true)).join("")+btn("Otra…","open",false,true);m.dots="<i class='on'></i><i></i>";}
+   else{m.q="¿Qué fue?";if(!askAcc)m.meta=[[d.cta,""]];m.chips=d.cats.map(c=>btn(c,"pick2:Comida · "+c,false,true)).join("")+btn("Otra…","open",false,true);m.dots=askAcc?"<i class='on'></i><i class='on'></i>":"";}
+   return m;}
+  m.bts=d.cta?btn("Editar","open")+btn("Guardar","save",true):btn("Completar","open",true);
+  return m;}
+ if(s.caso==="pago"){
+  m.hdr="Pago planificado";
+  if(st==="paid"){m.res=true;m.title="Pagado ✓";m.sub=`${d.n} · ${money(d.m)} desde ${d.cta}`;m.bts=btn("Deshacer","undo");return m;}
+  if(st==="snoozed"){m.res=true;m.title="Te aviso mañana a las 9:00";m.sub=`${d.n} · ${money(d.m)}`;return m;}
+  if(st==="undone"){m.res=true;m.title="Sigue pendiente";m.sub=`${d.n} vuelve a «Por pagar».`;return m;}
+  m.title=d.n;m.amount=money(d.m);m.sub=d.cuando;
+  m.meta=[[d.cta||"Sin cuenta asignada",d.cta?"":"miss"]];
+  if(s.est==="error")m.meta.push(["No pude marcarlo: ábrelo en Yala","miss"]);
+  if(s.bpago==="abrir"){m.hint="Toca para abrir el pago";return m;}
+  if(!d.cta||s.est==="error"){m.bts=btn(d.cta?"Abrir en Yala":"Elegir cuenta","open",true);return m;}
+  m.bts=(s.bpago==="ambos"?btn("Posponer","snooze"):"")+btn("Marcar pagado","pay",true);
+  return m;}
+ if(s.caso==="presupuesto"){
+  m.hdr="Presupuesto";
+  if(st==="ok"){m.res=true;m.title="Entendido";m.sub="Te vuelvo a avisar si llegas al 100 %.";return m;}
+  const over=d.pct>=100;
+  m.title=over?`Te pasaste en ${d.n}`:d.pct>=90?`Queda poco en ${d.n}`:`Vas a la mitad en ${d.n}`;
+  m.amount=`${d.pct} %`;m.sub=`${money(d.u)} de ${money(d.l)}`+(over?` · te pasaste por ${money(d.u-d.l)}`:` · quedan ${money(d.l-d.u)} para 24 días`);
+  m.bar={pct:Math.min(100,d.pct),prev:d.prev,color:over?"#FF0080":d.pct>=90?"#FF9F0A":"#30C26A"};
+  if(s.bpres==="entendido")m.bts=btn("Ver","open")+btn("Entendido","ok",true);else m.hint="Toca para ver el presupuesto";
+  return m;}
+ m.hdr="Nota de voz";
+ if(st==="cancelled"){m.res=true;m.title="Cancelada";m.sub="No se guardó nada.";return m;}
+ if(st==="heard"){m.res=true;m.title="En tu Bandeja";m.amount=money(25);m.sub="Almuerzo · Chifa · Yape";m.meta=[["Comida · Restaurantes",""]];m.bts=btn("Revisar","open",true);return m;}
+ if(s.est==="falta"){m.title="No te escuché";m.sub="Toca para intentarlo otra vez.";m.bts=btn("Intentar otra vez","open",true);return m;}
+ if(s.est==="error"){m.title="Sin conexión";m.sub="Guardé el audio. Lo leo cuando vuelva la red.";m.bts=btn("Entendido","cancel");return m;}
+ const paused=s.vfondo==="pausa";
+ m.voice=true;m.paused=paused;
+ m.title=paused?"En pausa":"Escuchando…";m.amount=`0:${String(s.sec).padStart(2,"0")}`;
+ m.sub=paused?"Toca para volver y seguir dictando.":"«…"+d.txt.split(" ").slice(-5).join(" ")+"»";
+ m.bts=paused?btn("Seguir","open",true):(s.bvoz==="ambos"?btn("Cancelar","cancel"):"")+btn("Listo","done",true);
+ return m;
+}
+
+function ended(s){
+ if(s.caso==="voz")return false;
+ if(s.step&&s.step!=="q2")return false;
+ const min=s.sup==="final"?s.dur:s.min;return min>=s.dur;
+}
+function notiOf(s){const d=data(s);
+ if(s.caso==="applepay")return d.monto===null?["Pago por revisar","Tócalo para aprobarlo."]:[`Pago de ${money(d.monto)}${d.com?" en "+d.com:""} por revisar`,"Tócalo para aprobarlo."];
+ if(s.caso==="pago")return[d.n,`Hoy toca pagar ${d.n} por ${money(d.m)} 💰`];
+ const t=d.pct>=100?`Llegaste al límite de "${d.n}"`:d.pct>=90?`Queda poco en "${d.n}"`:`Vas a la mitad en "${d.n}"`;
+ return["Presupuestos",`${t} — ${money(d.u)} de ${money(d.l)}${d.pct<100?" usados":""}`];}
+
+/* ---------- piezas de pantalla ---------- */
+function cardHTML(s,m,isEnded,inIsland){
+ const C=s.prop==="C"&&!inIsland;
+ const right=m.res?"ahora":isEnded?`hace ${s.dur} min`:C?leftTxt(s):"ahora";
+ const hd=`<div class="hd"><img src="${ICON}" alt="">Yala · ${esc(m.hdr)}${m.dots?`<span class="dots">${m.dots}</span>`:""}<span class="r">${esc(right)}</span></div>`;
+ const tapOpen=(m.bts||m.chips)?"":` data-act="open"`;
+ const bar=m.bar?`<div class="bar"><i data-w="${m.bar.pct}" data-p="${m.bar.prev}" style="background:${m.bar.color}"></i></div>`:"";
+ const qa=m.q?`<div class="q">${esc(m.q)}</div><div class="chips">${m.chips}</div>`:"";
+ const bts=!isEnded&&m.bts?`<div class="bts">${m.bts}</div>`:"";
+ const meta=m.meta.length?`<div class="meta">${m.meta.map(([t,c])=>`<span class="${c}">${esc(t)}</span>`).join("")}</div>`:"";
+ if(C&&!m.res&&!isEnded){
+  const frac=1-(s.sup==="final"?1:s.min/s.dur);
+  const lead=m.voice?(m.paused?`<span class="pulse off"></span>`:`<span class="wav"><i></i><i></i><i></i><i></i></span>`):ring(frac,38);
+  return `<div class="la c"${tapOpen}>${hd}<div class="row" style="margin-top:8px">${lead}<div style="flex:1"><div class="t" style="margin:0">${esc(m.title)}${m.amount?` · ${esc(m.amount)}`:""}</div><div class="sub">${esc(m.sub)}</div></div>${tapOpen?`<span style="font-size:22px;opacity:.6">›</span>`:""}</div>${meta}${bar}${qa}${bts}</div>`;}
+ const head=m.voice?`<div class="row" style="margin-top:6px">${m.paused?`<span class="pulse off"></span>`:`<span class="wav"><i></i><i></i><i></i><i></i></span>`}<div class="t" style="margin:0">${esc(m.title)}</div><div class="amt" style="margin:0 0 0 auto;font-size:22px">${esc(m.amount)}</div></div>`
+  :`<div class="t">${esc(isEnded?"Sin revisar · "+m.title:m.title)}</div>${m.amount?`<div class="amt">${esc(m.amount)}</div>`:""}`;
+ return `<div class="la${isEnded?" ended":""}${inIsland?" inx":""}"${tapOpen}>${hd}${head}${m.sub?`<div class="sub">${esc(m.sub)}</div>`:""}${meta}${bar}${qa}${bts}${m.hint&&!isEnded?`<div class="sub" style="margin-top:8px">${esc(m.hint)} ›</div>`:""}</div>`;
+}
+function islCompact(s,m){
+ let L=`<img src="${ICON}" alt="" style="width:20px;height:20px;border-radius:5px">`,R=esc(m.amount||"");
+ if(s.prop==="C"&&!m.res&&!m.voice)L=ring(1-s.min/s.dur,26);
+ if(m.voice){L=m.paused?`<span class="pulse off"></span>`:`<span class="wav"><i></i><i></i><i></i><i></i></span>`;R=m.paused?"En pausa":esc(m.amount);}
+ if(s.caso==="presupuesto"&&m.bar)R=`<span style="color:${m.bar.color}">${esc(m.amount)}</span>`;
+ if(m.res)R="✓";
+ if(!R)R="…";
+ return `<div class="isl c" data-act="expand" title="Toca para abrirla">${L}<span>${R}</span></div>`;
+}
+const islExpanded=(s,m)=>`<div class="isl x">${cardHTML(s,m,false,true)}</div>`;
+const SHOT_OF={applepay:"img/hoy-bandeja.jpg",pago:"img/hoy-pagos.jpg",presupuesto:"img/hoy-presupuestos.jpg",voz:"img/hoy-voz.jpg"};
+const OPEN_TXT={applepay:"En la Bandeja, con este gasto listo para completar.",pago:"En el pago, para marcarlo o elegir la cuenta.",presupuesto:"En ese presupuesto.",voz:"En la hoja de voz, donde la dejaste."};
+
+function render(id){
+ const s=P[id],el=document.getElementById(id);if(!s||!el)return;
+ el.className="scr "+s.tema;
+ let h=`<div class="sb"><span>9:41</span><span>●●● ▮</span></div>`;
+ if(s.opened){
+  h+=`<div class="app"><img src="${SHOT_OF[s.caso]}" alt="Yala abierta, captura de hoy"><div class="ov"><b>Face ID y se abre Yala</b><span>${OPEN_TXT[s.caso]}</span><button type="button" class="lb p" data-act="back">Volver a la pantalla de bloqueo</button></div></div>`;
+  el.innerHTML=h;if(id==="ph-main")caption();return;}
+ if(s.caso==="voz"&&s.est==="sinpro"){
+  h+=`<div class="pro"><span class="b">PRO</span><h3 style="font-size:24px">Anota con tu voz</h3><p style="color:#C9C8E0">Sin Pro no hay grabación, así que tampoco hay Live Activity: el control de voz abre esta hoja dentro de Yala, como hoy.</p></div>`;
+  el.innerHTML=h;if(id==="ph-main")caption();return;}
+ const m=model(s),isEnd=ended(s);
+ const sup=s.sup==="final"?"lock":s.sup;
+ const shownMin=s.sup==="final"?s.dur:s.min;
+ if(sup==="lock"){
+  h+=`<div class="isl"></div><div class="date">lunes, 7 de diciembre</div><div class="clock">9:${String(41+shownMin).padStart(2,"0")}</div>`;
+  if(isEnd){
+   if(s.fin==="notificacion"){const[t,b]=notiOf(s);h+=`<div class="slot"><div class="noti" data-act="open"><img src="${ICON}" alt=""><div><b>${esc(t)}</b>${esc(b)}</div><span class="tm">ahora</span></div></div>`;}
+   else if(s.fin==="resumen")h+=`<div class="slot">${cardHTML(s,m,true,false)}</div>`;
+   else h+=`<div class="gone">Ya no hay nada en pantalla.${s.caso==="applepay"?" El gasto sigue esperando en la Bandeja.":""}</div>`;
+  }else h+=`<div class="slot">${cardHTML(s,m,false,false)}</div>`;
+  h+=`<div class="lsbot"><i></i><i></i></div>`;
+ }else{
+  h+=`<div class="home">${"<i></i>".repeat(20)}</div><div class="dock"><i></i><i></i><i></i><i></i></div>`;
+  if(isEnd){
+   h+=`<div class="isl"></div>`;
+   if(s.fin==="notificacion"){const[t,b]=notiOf(s);h+=`<div class="slot" style="top:52px;bottom:auto"><div class="noti" data-act="open"><img src="${ICON}" alt=""><div><b>${esc(t)}</b>${esc(b)}</div><span class="tm">ahora</span></div></div>`;}
+   else h+=`<div class="gone" style="bottom:auto;top:70px;color:#fff;background:rgba(0,0,0,.45);border-radius:14px;padding:10px">La isla ya está vacía: una Live Activity terminada sale de la isla.</div>`;
+  }else h+=sup==="compact"?islCompact(s,m):islExpanded(s,m);
+ }
+ el.innerHTML=h;
+ requestAnimationFrame(()=>{el.querySelectorAll(".bar i").forEach(b=>{b.style.transition="none";b.style.width=b.dataset.p+"%";void b.offsetWidth;b.style.transition="";requestAnimationFrame(()=>{b.style.width=b.dataset.w+"%";});});});
+ if(id==="ph-main")caption();
+}
+
+/* ---------- acciones dentro del iPhone ---------- */
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-act]");if(!t)return;const scr=t.closest(".scr");if(!scr)return;
+ const id=scr.id,s=P[id];if(!s)return;
+ const a=t.dataset.act;
+ if(a==="expand"){s.sup="expanded";if(id==="ph-main")ctrls();}
+ else if(a.startsWith("pick1:")){s.pick1=a.slice(6);s.step="q2";}
+ else if(a.startsWith("pick2:")){s.pick2=a.slice(6);s.step="saved";}
+ else{const f={open:()=>{s.opened=true},back:()=>{s.opened=false},save:()=>{s.step="saved"},undo:()=>{s.step="undone"},pay:()=>{s.step="paid"},snooze:()=>{s.step="snoozed"},ok:()=>{s.step="ok"},done:()=>{s.step="heard"},cancel:()=>{s.step="cancelled"}}[a];if(f)f();}
+ render(id);
+});
+
+function caption(){
+ const s=P["ph-main"],c=$("#cap-main");if(!c)return;
+ let t;
+ if(s.opened)t="Tocar la tarjeta abre Yala justo donde hace falta.";
+ else if(s.caso==="voz"&&s.est==="sinpro")t="Sin Pro, la voz no arranca: no hay tarjeta.";
+ else if(["saved","paid","heard"].includes(s.step))t="Hecho sin abrir Yala. El resultado se va solo a los 2 minutos.";
+ else if(s.step==="q2")t="Segunda pregunta. «Otra…» abre Yala.";
+ else if(s.step)t="Listo. Toca «Empezar de nuevo» para repetir.";
+ else if(ended(s))t=`Pasaron ${s.dur} min sin tocarla: ${Q.fin.o[s.fin].toLowerCase()}.`;
+ else if(s.caso==="voz")t=s.vfondo==="pausa"?"Saliste de Yala con la nota a medias: la isla lo recuerda.":"Sigues dictando con Yala cerrada: pide grabar en segundo plano.";
+ else if(s.sup==="compact")t="Isla compacta. Tócala para abrirla.";
+ else if(s.sup==="expanded")t="Isla expandida: se abre al mantener pulsada la isla.";
+ else t=`Minuto ${s.min} de ${s.dur}.`+(s.caso==="presupuesto"?" La barra se llena al aparecer.":"");
+ c.textContent=t;
+}
+
+/* ---------- controles ---------- */
+const seg=(key,opts,cur,dis)=>`<div class="seg" role="group">${Object.entries(opts).map(([v,t])=>`<button type="button" data-k="${key}" data-v="${v}" aria-pressed="${String(cur)===String(v)}"${dis?" disabled":""}>${esc(t)}</button>`).join("")}</div>`;
+function ctrls(){
+ const s=P["ph-main"],ap=s.caso==="applepay";
+ const bk=ap?["bap",Q.bap]:s.caso==="pago"?["bpago",Q.bpago]:s.caso==="presupuesto"?["bpres",Q.bpres]:["bvoz",Q.bvoz];
+ $("#ctrls").innerHTML=`
+ <div class="ctrl wide"><h3>Variante</h3><div class="presets">${Object.keys(PRE).map(v=>`<button type="button" data-preset="${v}" aria-pressed="${s.v===v}">${v}</button>`).join("")}</div><div class="hoy"><b>${esc(s.v==="mezcla"?"Mezcla propia":s.v)}</b>${s.v!=="mezcla"?" · "+esc(PRED[s.v]):""}</div></div>
+ <div class="ctrl"><h3>Caso</h3>${seg("caso",CASOS,s.caso)}</div>
+ <div class="ctrl"><h3>Dónde se ve</h3>${seg("sup",SUPS,s.sup)}</div>
+ <div class="ctrl"><h3>Estado</h3>${seg("est",STATES[s.caso],s.est)}<div class="hoy">${s.est==="sinpro"?(s.caso==="voz"?"La voz es Pro hoy.":"Hoy este aviso no pide Pro: se ve igual."):""}</div></div>
+ <div class="ctrl"><h3>Tema</h3>${seg("tema",{l:"Claro",d:"Oscuro"},s.tema)}</div>
+ <div class="ctrl wide"><h3>Reloj: minuto ${s.min}</h3><input type="range" id="min" min="0" max="12" step="1" value="${s.min}" aria-label="Minutos desde que apareció"${s.caso==="voz"?" disabled":""}><div class="hoy">${s.caso==="voz"?"En voz la tarjeta vive mientras dictas: el reloj no aplica.":"Adelántalo para ver qué queda al terminar."}</div></div>
+ <div class="ctrl"><h3>${Q.dur.t}</h3>${seg("dur",Q.dur.o,s.dur)}</div>
+ <div class="ctrl"><h3>${Q.fin.t}</h3>${seg("fin",Q.fin.o,s.fin)}</div>
+ <div class="ctrl"><h3>${bk[1].t}</h3>${seg(bk[0],bk[1].o,s[bk[0]])}</div>
+ ${ap?`<div class="ctrl"><h3>${Q.elegir.t}</h3>${seg("elegir",Q.elegir.o,s.elegir,s.bap==="abrir")}${s.elegir==="botones"&&s.bap!=="abrir"?`<div style="margin-top:8px">${seg("preg",{ambas:"Pregunta cuenta y categoría",cat:"Solo la categoría si la tarjeta ya dice la cuenta"},s.preg)}</div>`:""}<div class="hoy">${s.bap==="abrir"?"Con solo «Abrir» no se elige nada aquí.":""}</div></div>`:""}
+ ${s.caso==="voz"?`<div class="ctrl"><h3>${Q.vfondo.t}</h3>${seg("vfondo",Q.vfondo.o,s.vfondo)}</div>`:""}
+ <div class="ctrl"><h3>Propuesta visual</h3>${seg("prop",{A:"A · Recibo",B:"B · Pregunta",C:"C · Señal"},s.prop)}<div style="margin-top:8px"><button type="button" class="btn ghost" id="again">Empezar de nuevo</button></div></div>`;
+ $("#min").addEventListener("input",ev=>{s.min=+ev.target.value;s.step="";s.opened=false;ctrls();render("ph-main");});
+ $("#again").addEventListener("click",()=>{s.step="";s.opened=false;s.min=0;s.pick1=s.pick2=null;ctrls();render("ph-main");});
+}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-preset]");
+ if(p){const o=P["ph-main"];P["ph-main"]=fresh(p.dataset.preset,{caso:o.caso,sup:o.sup,tema:o.tema,est:o.est});ctrls();render("ph-main");return;}
+ const b=e.target.closest("#ctrls [data-k]");if(!b)return;
+ const s=P["ph-main"],k=b.dataset.k,v=b.dataset.v;
+ s[k]=k==="dur"?+v:v;
+ if(k==="caso")s.est="datos";
+ if(["dur","fin","elegir","bap","bpago","bpres","bvoz","vfondo","prop","preg"].includes(k))s.v="mezcla";
+ s.step="";s.opened=false;s.pick1=s.pick2=null;
+ ctrls();render("ph-main");
+ if(["caso","sup","tema","est"].includes(k))renderCmp();
+});
+
+/* ---------- comparar ---------- */
+const CMP=["A1","B1","C1"];
+$("#cmp").innerHTML=CMP.map(v=>`<div><div class="phone"><div class="scr l" id="cmp-${v}"></div></div><b style="font-family:var(--f-d);max-width:300px">${v} · ${esc(PRED[v])}</b></div>`).join("");
+function renderCmp(){const m=P["ph-main"];CMP.forEach(v=>{const id="cmp-"+v;P[id]=fresh(v,{caso:m.caso,sup:m.sup,tema:m.tema,est:m.est});render(id);});}
+
+/* ---------- reloj de la voz (lo lleva el sistema en la tarjeta real) ---------- */
+const tick=setInterval(()=>{for(const id in P){const s=P[id];if(s.caso==="voz"&&!s.step&&s.est==="datos"&&s.vfondo==="sigue"&&!s.opened){s.sec=(s.sec+1)%60;document.querySelectorAll(`#${id} .amt, #${id} .isl.c span:last-child`).forEach(x=>{x.textContent="0:"+String(s.sec).padStart(2,"0");});}}},1000);
+
+/* ---------- hoy ---------- */
+const SHOTS=[
+ ["img/hoy-bandeja.jpg","Bandeja: el gasto de Apple Pay","Hoy el pago de Apple Pay solo se ve al abrir Yala: llega como «Rappi · Falta: Categoría» y se completa aquí. La Live Activity trae esto a la pantalla de bloqueo."],
+ ["img/hoy-pagos.jpg","Pagos planificados","«Recibo vence hoy» en la lista. Para marcarlo pagado hay que entrar al pago. La tarjeta pondría «Marcar pagado» fuera de la app."],
+ ["img/hoy-presupuestos.jpg","Presupuestos","Barras con color por estado: verde va bien, rosa te pasaste. La Live Activity reusa estas barras y estos colores."],
+ ["img/hoy-voz.jpg","Voz: «Escuchando…»","Onda, reloj, lo que va entendiendo, «Cancelar» y «Listo». Hoy vive solo dentro de Yala. La isla no puede pintar la onda en vivo: queda un indicador que late y el reloj."]];
+$("#shots").innerHTML=SHOTS.map(([src,h,p])=>`<figure class="shot"><img src="${src}" alt="${esc(h)}" loading="lazy"><h3>${esc(h)}</h3><p>${esc(p)}</p></figure>`).join("");
+
+/* ---------- preguntas ---------- */
+const tlRow=(lab,w,cls,txt)=>`<div class="tlr"><span>${lab}</span><div class="tlb"><span class="on" style="width:${w}%">Viva</span><span class="${cls}" style="width:${100-w}%">${txt}</span></div></div>`;
+$("#tl").innerHTML=[2,5,10].map(d=>{const w=Math.round(d/12*100);return tlRow(`${d} min · desaparece`,w,"no","nada")+tlRow(`${d} min · notificación`,w,"nt","notificación de siempre")+tlRow(`${d} min · resumen`,w,"rs","resumen gris")}).join("<div style='height:6px'></div>")
+ +`<p class="small muted" style="margin:8px 0 0">Escala: los primeros 12 minutos. Recomendado: <b>5 min y la notificación de siempre</b>. Así nada se pierde aunque no mires el teléfono a tiempo, y esa notificación ya se limpia sola al resolver el gasto.</p>`;
+$("#tbtn").innerHTML=[
+ ["Apple Pay","Solo «Abrir» · «Guardar» y «Editar»","«Guardar» y «Editar»","«Guardar» resuelve el caso más común con un toque. «Editar» cubre la sugerencia equivocada."],
+ ["Pago planificado","Solo «Abrir» · «Marcar pagado» y «Posponer» · Solo «Marcar pagado»","«Marcar pagado» y «Posponer»","«Posponer» («Te aviso mañana») da una respuesta cuando aún no pagaste."],
+ ["Presupuesto","Sin botones · «Ver» y «Entendido»","Sin botones","Es un aviso, no una tarea: el toque abre el presupuesto. «Entendido» solo la cierra antes."],
+ ["Voz","«Listo» y «Cancelar» · Solo «Listo»","«Listo» y «Cancelar»","Son los mismos dos botones de la hoja de hoy. Cancelar desde la isla evita volver a Yala para tirar una nota."]
+].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+$("#telegir").innerHTML=[
+ ["Sin elegir (A1, C2)","La tarjeta ya dice «Interbank Sueldo · Comida · Bodega». «Guardar» lo guarda así. Si falta la cuenta, el botón dice «Completar» y abre Yala.","M. Reusa lo que ya sugiere la app (la cuenta por la tarjeta de Wallet, la categoría por el comercio). Lo nuevo es guardar sin abrir Yala.","Una sugerencia mala queda guardada. Se arregla con «Deshacer» en el resultado o editando el registro."],
+ ["Botones con 2 o 3 (B1, B2)","«¿Con qué pagaste?» con dos cuentas y «Otra…», luego «¿Qué fue?» con tres categorías.","L. Hay que ordenar las cuentas y categorías más probables por comercio (hoy no existe), una acción por respuesta y tres estados más de la tarjeta.","Hasta cuatro toques en la pantalla de bloqueo; con el iPhone bloqueado cada uno puede pedir Face ID."],
+ ["Abrir Yala (C1)","Un solo botón, «Completar en Yala», que abre la Bandeja con el gasto.","S. Nada se escribe sin abrir la app.","Aporta poco sobre la notificación de hoy: solo se ve más y dura más."]
+].map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join("")}</tr>`).join("");
+
+/* ---------- propuestas ---------- */
+const PROPS=[
+ {id:"A",t:"Recibo",rec:true,d:"Tarjeta blanca como las de Yala, con el monto grande y lo que Yala entendió en etiquetas. Un botón principal.",vs:["A1","A2"],
+  pro:["Un toque resuelve el gasto de Apple Pay en el caso común.","Se parece a las tarjetas de la app: blanco, con el índigo en el botón.","Reusa la sugerencia de cuenta y categoría que ya existe."],
+  con:["«Guardar» escribe sin abrir Yala: hay que medir que funcione con el iPhone bloqueado.","Una sugerencia mala se guarda; depende de «Deshacer»."],
+  cx:"<b>L</b> en total, en dos lotes. L11 (M): base de Live Activities, tarjeta de Apple Pay y «Guardar». L15 (M): pago planificado con «Marcar pagado» y «Posponer», presupuesto (S) y voz (M)."},
+ {id:"B",t:"Pregunta",d:"La tarjeta hace una pregunta a la vez con 2 o 3 respuestas. Al responder la última, guarda.",vs:["B1","B2"],
+  pro:["Lo guardado sale bien a la primera: la persona elige.","Se siente como conversar con Yala."],
+  con:["Hasta cuatro toques en la pantalla de bloqueo.","Hace falta ordenar las opciones más probables por comercio, y eso no existe hoy.","Más estados que probar en el iPhone."],
+  cx:"<b>L+</b>, la más cara. Todo lo de A, más el orden de sugerencias por comercio, una acción por respuesta y la tarjeta en tres pasos."},
+ {id:"C",t:"Señal",d:"Tarjeta oscura y corta, con un anillo que cuenta el tiempo que le queda. Casi todo abre Yala.",vs:["C1","C2"],
+  pro:["La más barata: casi nada escribe sin abrir la app.","El anillo deja claro cuánto vive la tarjeta, y lo dibuja iOS solo."],
+  con:["Aporta poco sobre la notificación de hoy.","Oscura en los dos temas: se aleja de las tarjetas blancas de Yala."],
+  cx:"<b>M</b>. Base, cuatro tarjetas con el anillo de tiempo y «Marcar pagado». Sin guardar gastos desde la pantalla de bloqueo, salvo C2."}];
+$("#props").innerHTML=PROPS.map(p=>`<article class="pc ${p.rec?"rec":""}"><div>${p.rec?'<span class="pill g">Recomendada</span> ':""}<span class="pill">Propuesta ${p.id}</span></div><h3 style="font-size:21px">${p.t}</h3><p class="small muted" style="margin:0">${p.d}</p>${p.vs.map(v=>`<div style="display:flex;gap:10px;align-items:center"><button type="button" class="btn ghost" data-try="${v}" style="min-width:92px;flex:none">Probar ${v}</button><span class="small muted">${esc(PRED[v])}</span></div>`).join("")}<div class="small"><b>A favor</b><ul class="tight">${p.pro.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="small"><b>En contra</b><ul class="tight">${p.con.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="small muted">${p.cx}</div></article>`).join("");
+document.addEventListener("click",e=>{const b=e.target.closest("[data-try]");if(!b)return;const m=P["ph-main"];P["ph-main"]=fresh(b.dataset.try,{caso:m.caso,sup:m.sup,tema:m.tema,est:"datos"});ctrls();render("ph-main");document.getElementById("probar").scrollIntoView({behavior:"smooth"});});
+
+/* ---------- elegir ---------- */
+const TEMAS={
+ propuesta:{t:"Propuesta entera",o:{A1:"A1 (recomendada)",A2:"A2",B1:"B1",B2:"B2",C1:"C1",C2:"C2",mezcla:"Mezcla: las respuestas de los otros temas"}},
+ duracion:{t:Q.dur.t,o:{2:"2 min",5:"5 min (recomendado)",10:"10 min"}},
+ final:{t:Q.fin.t,o:{desaparece:"Desaparece",notificacion:"Cae a la notificación de siempre (recomendado)",resumen:"Queda un resumen"}},
+ elegir:{t:Q.elegir.t,o:{sugerida:"Sin elegir: usa la sugerida (recomendado)",botones:"Botones con las 2 o 3 más probables",abrir:"Abrir Yala para elegir"}},
+ "botones-applepay":{t:Q.bap.t,o:{abrir:"Solo «Abrir»",guardar:"«Guardar» y «Editar» (recomendado)"}},
+ "botones-pago":{t:Q.bpago.t,o:{abrir:"Solo «Abrir»",ambos:"«Marcar pagado» y «Posponer» (recomendado)",pagado:"Solo «Marcar pagado»"}},
+ "botones-presupuesto":{t:Q.bpres.t,o:{abrir:"Sin botones (recomendado)",entendido:"«Ver» y «Entendido»"}},
+ "botones-voz":{t:Q.bvoz.t,o:{ambos:"«Listo» y «Cancelar» (recomendado)",listo:"Solo «Listo»"}},
+ "voz-fondo":{t:Q.vfondo.t,o:{pausa:"Se pausa y la isla lo recuerda (recomendado)",sigue:"Sigue grabando (pide la revisión de Apple)"}}};
+$("#dec").innerHTML=Object.entries(TEMAS).map(([k,q])=>`<fieldset><legend>${esc(q.t)}</legend>${Object.entries(q.o).map(([v,t])=>`<label><input type="radio" name="${k}" value="${v}">${esc(t)}</label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(q.t)}"></fieldset>`).join("");
+const statusEl=$("#status"),saveBtn=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true;};
+const offline=()=>{statusEl.textContent="Para guardar, ábrelo en claude.ai con tu cuenta.";};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{
+  db=d;if(!db){offline();return;}
+  const t=setTimeout(()=>{statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";},10000);
+  db.collection("decisiones").get().then(q=>{clearTimeout(t);let n=0;
+   q.docs.forEach(s=>{if(!TEMAS[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++;});
+   statusEl.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";});
+ }).catch(()=>offline());
+}else offline();
+saveBtn.addEventListener("click",async()=>{
+ if(!db){offline();return;}
+ const todo=Object.keys(TEMAS).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){statusEl.textContent="Elige al menos una opción.";return;}
+ saveBtn.disabled=true;statusEl.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);statusEl.textContent=`Guardado: ${todo.map(([k,v])=>k+" = "+(v.opcion||"solo nota")).join(" · ")}. Frank lo lee desde aquí.`;}
+ catch(err){statusEl.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección.";}
+ finally{saveBtn.disabled=false;}
+});
+
+P["ph-main"]=fresh("A1");ctrls();render("ph-main");renderCmp();
+}
+</script>
+</body>
+</html>
