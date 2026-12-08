@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Integraciones de Yala 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de la página Integraciones de una app de finanzas personales para iPhone: avisos del banco, Apple Pay, correo del banco, asistentes de IA y Siri en una sola lista con estado e interruptor. Incluye tres propuestas de guía de conexión paso a paso, variantes para elegir y un selector para guardar la elección. Parecido a la pantalla de integraciones de apps de gastos.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: un banco de pruebas: el iPhone de Yala sobre la mesa, con los mandos de cada pregunta al lado.
+   PICTURE: el iPhone vivo con la página Integraciones y sus guías, y tres iPhones iguales para comparar guías.
+   COLOUR and TYPE: los de Yala: fondo gris claro, tarjetas blancas, índigo de la app, turquesa y rosa de marca; Space Grotesk + Inter.
+   LAYOUT: recomendación arriba, probador, hoy, interruptor, guías, propuestas, patrón, elegir. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;--pink:#FF2D87;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:70ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:62ch}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:22px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.3fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FBE3E5,#3B1A1F);color:var(--bad)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:18px}
+@media(min-width:860px){.lab{grid-template-columns:auto 1fr}}
+.ctrls{display:grid;gap:12px}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.hoy{margin-top:8px;font-size:13px;color:var(--muted)}
+.hoy b{color:var(--ink)}
+.phone{width:320px;height:680px;border-radius:46px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;font:15px/1.35 -apple-system,"SF Pro Text",var(--f-b)}
+.scr.l{--s-bg:#F4F4F6;--s-card:#fff;--s-ink:#111;--s-mut:#6b6b73;--s-line:#E6E6EA;--s-acc:#5B5EE4;--s-fill:#E6E6EC;background:var(--s-bg);color:var(--s-ink)}
+.scr.d{--s-bg:#000;--s-card:#1C1C1E;--s-ink:#F2F2F7;--s-mut:#98989F;--s-line:#2C2C2E;--s-acc:#818CF8;--s-fill:#2C2C2E;background:var(--s-bg);color:var(--s-ink)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px}
+.island{width:96px;height:28px;background:#000;border-radius:20px}
+.view{position:absolute;inset:44px 0 0;overflow-y:auto;padding:0 14px 30px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px}
+.circ{width:38px;height:38px;border-radius:50%;background:var(--s-card);display:grid;place-items:center;border:0;color:var(--s-ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.bar .t{font-weight:700;font-size:17px}
+.sec{font-size:12px;font-weight:600;color:var(--s-mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 6px 6px}
+.grp{background:var(--s-card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:11px;padding:11px 12px;min-height:58px;border-bottom:1px solid var(--s-line);cursor:pointer}
+.row:last-child{border-bottom:0}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:15px}
+.rt{flex:1}.rt b{display:block;font-weight:600;font-size:15px}.rt span{display:block;font-size:13px;color:var(--s-mut)}
+.rt span.w{color:#D97A00}.rt span.e{color:#E5484D}.rt span.p{font-style:italic}
+.tg{width:50px;height:30px;border-radius:99px;background:var(--s-fill);position:relative;flex:none;border:0;cursor:pointer;transition:background .2s}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tg.on{background:var(--s-acc)}.tg.on::after{left:22px}.tg.dis{opacity:.4}
+.cbtn{font:600 13px var(--f-b);border:0;border-radius:99px;padding:7px 12px;background:var(--s-acc);color:#fff;cursor:pointer;flex:none}
+.chev{color:var(--s-mut);font-size:18px;flex:none}
+.lock{display:flex;gap:8px;font-size:12.5px;color:var(--s-mut);margin:9px 8px 0;align-items:flex-start}
+.lock svg{flex:none;margin-top:1px}
+.exp{padding:2px 14px 12px 59px;font-size:13px;color:var(--s-mut);border-bottom:1px solid var(--s-line)}
+.exp ol{margin:4px 0 8px;padding-left:16px}
+.sbtn{font:600 15px var(--f-b);border:0;border-radius:99px;padding:13px 16px;width:100%;background:var(--s-acc);color:#fff;cursor:pointer;min-height:48px}
+.sbtn.sec2{background:var(--s-fill);color:var(--s-ink)}
+.toast{position:absolute;left:14px;right:14px;bottom:22px;background:rgba(30,30,34,.94);color:#fff;border-radius:16px;padding:11px 14px;font-size:13px;z-index:9}
+.gv{position:absolute;inset:44px 0 0;display:flex;flex-direction:column;padding:0 16px 22px;overflow:hidden}
+.prog{display:flex;gap:4px;margin:4px 0 4px}.prog i{flex:1;height:4px;border-radius:4px;background:var(--s-fill)}.prog i.on{background:var(--s-acc)}
+.gtop{display:flex;align-items:center;justify-content:space-between;height:44px;font-size:13px;color:var(--s-mut)}
+.illu{border-radius:22px;background:var(--s-card);height:236px;display:grid;place-items:center;margin:8px 0 14px;overflow:hidden;position:relative}
+.gh{font-size:23px;font-weight:800;letter-spacing:-.01em;margin:0 0 6px;line-height:1.15}
+.gp{font-size:15px;color:var(--s-mut);margin:0}
+.gfoot{margin-top:auto;display:grid;gap:8px;padding-top:10px}
+.story{position:absolute;inset:0;display:flex;flex-direction:column;padding:50px 16px 22px;color:#fff}
+.sbars{display:flex;gap:4px}.sbars i{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35)}.sbars i.on{background:#fff}
+.tapz{position:absolute;top:90px;bottom:130px;width:38%;cursor:pointer;background:none;border:0}
+.mock{position:absolute;inset:44px 0 0;background:#000;color:#F2F2F7;padding:0 14px}
+.coach{position:absolute;left:12px;right:12px;bottom:16px;background:var(--s-card);color:var(--s-ink);border-radius:20px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.4);font-size:14px;z-index:4}
+.coach b{display:block;font-size:15px;margin-bottom:3px}
+.hot{position:relative;outline:3px solid #FFD60A;outline-offset:2px;border-radius:12px;cursor:pointer;animation:pulse 1.4s infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,214,10,.6)}50%{box-shadow:0 0 0 10px rgba(255,214,10,0)}}
+.ring{width:130px;height:130px;border-radius:50%;display:grid;place-items:center;position:relative}
+.ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--s-acc);animation:wave 2.2s infinite}
+.ring::after{animation-delay:1.1s}
+@keyframes wave{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.confeti i{position:absolute;width:7px;height:12px;border-radius:2px;top:-14px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(700px) rotate(540deg)}}
+.banner{background:rgba(245,245,247,.97);color:#111;border-radius:20px;padding:10px 12px;display:flex;gap:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.watch{width:136px;height:160px;border-radius:34px;background:#111;border:6px solid #2a2a2e;padding:12px 11px;color:#fff;font-size:11px;line-height:1.3;margin:16px auto 0}
+.draft{background:var(--s-card);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;text-align:left}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:70px;background:var(--s-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:8px 16px 20px;overflow-y:auto;z-index:8}
+.sheet.short{top:auto}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--s-fill);margin:0 auto 8px}
+.qa{border-bottom:1px solid var(--s-line);padding:11px 2px}.qa b{display:block;font-size:14.5px}.qa span{display:block;font-size:13px;color:var(--s-mut);margin-top:3px}
+@media(prefers-reduced-motion:reduce){.hot,.ring::before,.ring::after,.confeti i{animation:none}.confeti{display:none}}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shot{flex:none;width:236px;scroll-snap-align:start;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px;margin:0}
+.shot img{width:100%;border-radius:12px;display:block;background:#000}
+.shot h3{font-size:15px;margin:10px 2px 4px}.shot p{font-size:13px;color:var(--muted);margin:0 2px}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.cmp{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.cmp>div{flex:none;scroll-snap-align:start;display:grid;gap:8px;justify-items:center;text-align:center}
+.cmp .scr{text-align:left}
+.scr.d .ico{box-shadow:inset 0 0 0 1px #ffffff30}
+.cards3{display:grid;gap:16px}@media(min-width:900px){.cards3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.pc.rec{border:2px solid var(--acc)}
+.spec{display:grid;gap:12px}@media(min-width:820px){.spec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.spec>div{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.dec{display:grid;gap:12px}@media(min-width:820px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dec fieldset{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px;margin:0}
+.dec legend{font-weight:700;font-family:var(--f-d);padding:0 4px}
+.dec label{display:flex;gap:8px;align-items:center;min-height:36px;font-size:15px}
+.dec input[type=radio]{width:20px;height:20px;accent-color:var(--acc);flex:none}
+.dec input[type=text]{width:100%;font:16px var(--f-b);padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:20px">
+ <div class="wrap">
+  <span class="pill">Maquetas · Yala 2.4 · solo diseño</span>
+  <h1 style="margin-top:10px">Una sola página para todo lo que alimenta tu Yala</h1>
+  <p class="lead" style="margin-top:12px">Avisos del banco, Apple Pay, Correo del banco, Siri y tus IA, juntos al final de Preferencias, cada uno con su estado real y un interruptor. Y una guía de conexión con un solo esqueleto para las cinco. Todo se toca: el iPhone del probador responde a los mandos de al lado.</p>
+  <div class="reco">
+   <div>
+    <span class="pill g">Recomendación de Frank</span>
+    <h3 style="margin:8px 0 6px">Propuesta A1: pasos a pantalla completa, página agrupada, interruptor que guía la primera vez y luego pausa</h3>
+    <p class="muted" style="margin:0">Es la única que mantiene el mismo esqueleto para las cinco fuentes sin redibujar pantallas de Apple, Google o Claude en 16 idiomas, y casi todo lo que promete el interruptor ya existe en el código o es pequeño. De la C toma una idea: en los pasos de Atajos, el dibujo marca el botón exacto.</p>
+   </div>
+   <div class="small">
+    <b>Tamaño:</b> M para la página, L para las guías (cinco guías y unos 20 dibujos).<br>
+    <b>Servidor:</b> solo para pausar el Correo y para que «usado hoy» de una IA sea verdad. Lo demás vive en el iPhone.<br>
+    <b>Decides tú:</b> abajo, en «Elegir», tema por tema. Puedes mezclar variantes.
+    <div style="margin-top:10px"><button class="btn" type="button" data-preset="A1">Ver A1 en el iPhone</button></div>
+   </div>
+  </div>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones">
+ <a href="#probador">Probador</a><a href="#hoy">Cómo está hoy</a><a href="#interruptor">Qué hace cada interruptor</a><a href="#guias">Guías lado a lado</a><a href="#propuestas">Las tres propuestas</a><a href="#patron">Patrón de guía</a><a href="#elegir">Elegir</a>
+</nav>
+
+<section class="band" id="probador">
+ <div class="wrap">
+  <h2>Probador</h2>
+  <p class="muted">Empieza en Ajustes. Toca «Integraciones», el «?», un interruptor o una fila. Las guías se recorren hasta el paso que escucha, y ahí «Simular que llega» hace de primer movimiento. Datos de ejemplo, en soles y con comercios de muestra.</p>
+  <div class="lab">
+   <div style="display:grid;justify-items:center;gap:10px">
+    <div class="phone"><div class="scr l" id="ph-main"></div></div>
+    <button class="btn ghost" type="button" id="restart">Volver a empezar</button>
+   </div>
+   <div class="ctrls" id="ctrls"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="hoy" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Cómo está hoy</h2>
+  <p class="muted">Las pantallas que mandó Jürgen (iPhone, 2.3.1, modo oscuro) y la referencia de Kesef. Debajo de cada una, qué la hace difícil. La dirección de correo de la captura está tapada.</p>
+  <div class="shots" id="shots"></div>
+ </div>
+</section>
+
+<section class="band" id="interruptor">
+ <div class="wrap">
+  <h2>Qué puede hacer cada interruptor, medido en el código de hoy</h2>
+  <p class="muted">iPhone no deja que una app cree por ti la automatización de Atajos ni el filtro del correo. Por eso, la primera vez, el interruptor solo puede abrir la guía. Lo que viene después depende de cada fuente. Leído en la rama 2.4 el 7 de diciembre.</p>
+  <table class="stack">
+   <thead><tr><th>Fuente</th><th>Qué estado sabe Yala</th><th>Pausar desde Yala</th><th>Quitar del todo</th><th>Costo</th></tr></thead>
+   <tbody>
+    <tr><td><b>Avisos del banco</b></td><td>Por banco: esperando el primer aviso, funcionando con el último («S/&nbsp;45.90 en Tambo+»), «hace 9 días que no llega nada» y pausado. Ya existe. No ve la automatización de Atajos: solo lo que llega.</td><td><span class="pill g">Ya existe</span> por banco: lo que llega se ignora y no se guarda. El interruptor de la página pausa todos los bancos a la vez.</td><td>Hay que borrar la automatización en Atajos. Yala solo puede explicar cómo.</td><td><span class="pill g">S</span> sin servidor</td></tr>
+    <tr><td><b>Apple Pay</b></td><td>El último pago que llegó, o «nunca llegó nada», contando todos los borradores de Apple Pay, también los aprobados. Ya existe.</td><td><span class="pill w">Nuevo, pequeño</span> una marca en el iPhone que la acción de Atajos lee antes de dejar el pago en la Bandeja.</td><td>Igual que Avisos: se borra en Atajos.</td><td><span class="pill g">S</span> sin servidor</td></tr>
+    <tr><td><b>Correo del banco</b></td><td>La dirección de la persona y cuándo llegó el último correo (el servidor ya lo cuenta). Pide cuenta de Yala y datos en la nube.</td><td><span class="pill b">Pide servidor</span> que el servidor deje de leer esa dirección mientras está en pausa. Hacerlo solo en el iPhone es posible, pero el servidor seguiría leyendo los correos.</td><td>Quitar el filtro en Gmail, Outlook o iCloud. Yala podría además desactivar la dirección (servidor).</td><td><span class="pill w">M</span> servidor y despliegue</td></tr>
+    <tr><td><b>Claude, ChatGPT, Grok</b></td><td>Qué IA está conectada y desde cuándo. «Usado hoy» solo se puede aproximar con el último apunte de esa IA en este iPhone: una IA que solo lee no deja rastro.</td><td><span class="pill b">Pide servidor</span> que el conector rechace a esa IA sin borrar la conexión.</td><td><span class="pill g">Ya existe</span> desconectar corta el acceso al momento.</td><td>Desconectar: <span class="pill g">S</span>. Pausar y «usado hoy» real: <span class="pill w">M</span> servidor</td></tr>
+    <tr><td><b>Siri y Atajos</b></td><td>Siempre listo. Se puede contar el último registro por voz. Dictar con IA es de Pro; sin Pro anota con el modelo del iPhone si está disponible.</td><td><span class="pill w">No recomendado</span> iOS no deja esconder las frases de Siri: «pausar» solo haría que Siri contestara que está apagado.</td><td>No aplica.</td><td>Sin interruptor: fila con estado y guía</td></tr>
+   </tbody>
+  </table>
+  <p class="small muted" style="margin-top:10px">Sin Pro casi nada cambia: Avisos, Apple Pay, Correo y las IA son gratis; solo dictar a Siri con IA pide Pro. Sin cuenta de Yala (datos solo en el iPhone), Correo y las IA no pueden funcionar, y hoy la fila del Correo ni aparece. Las propuestas la dejan visible con «Necesita tu cuenta de Yala».</p>
+ </div>
+</section>
+
+<section class="band" id="guias" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Las tres guías, con la misma fuente</h2>
+  <p class="muted">Avisos del banco con BCP en los tres iPhones. Cambia la fuente para ver que el patrón es uno solo. Estos teléfonos no dependen de los mandos del probador; la celebración del final sí.</p>
+  <div class="seg" id="cmpsrc" role="group" aria-label="Fuente de ejemplo" style="margin:8px 0 14px"></div>
+  <div class="cmp" id="cmp"></div>
+ </div>
+</section>
+
+<section class="band" id="propuestas">
+ <div class="wrap">
+  <h2>Las tres propuestas</h2>
+  <p class="muted">Cada propuesta es un estilo de guía con sus respuestas a las demás preguntas. Las variantes cambian algunas respuestas. «Probar» las pone en el iPhone del probador.</p>
+  <div class="cards3" id="props"></div>
+ </div>
+</section>
+
+<section class="band" id="patron" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Patrón de guía de Yala</h2>
+  <p class="muted">Lo que salga de aquí lo reutiliza la sesión de tutoriales y guías 2.4. Vale para cualquier cosa que la persona tenga que hacer fuera de Yala.</p>
+  <div class="spec">
+   <div><h3>1. Un paso por pantalla</h3><p class="small muted">Título de una línea, una frase de apoyo, un dibujo grande y un botón. Nada de listas de pasos en la misma pantalla. La barra de avance de arriba dice cuántos quedan.</p></div>
+   <div><h3>2. El mismo esqueleto en las cinco</h3><p class="small muted">Elegir (banco, IA, correo) → ir a la otra app → hacer lo que pide → volver → escuchar. Cambian el dibujo y el texto, nunca el orden ni los botones.</p></div>
+   <div><h3>3. El botón hace el paso</h3><p class="small muted">«Abrir Atajos», «Copiar dirección», «Abrir Gmail». Si iOS contesta que abrió la app, el paso queda hecho solo; si no, «Ya lo hice». Al volver a Yala la guía sigue donde estaba: el avance ya se guarda hoy.</p></div>
+   <div><h3>4. Dibujos sin texto dentro</h3><p class="small muted">Esquemas de la pantalla real con el botón marcado, dibujados en SwiftUI y sin palabras incrustadas: sirven en los 16 idiomas y no se rompen cuando Apple cambia un rótulo.</p></div>
+   <div><h3>5. El último paso escucha</h3><p class="small muted">«Mándate un aviso de prueba» y Yala espera. Cuando llega, lo celebra con el movimiento ya en la Bandeja. Si no llega en 2 minutos, ofrece revisar el paso que suele fallar.</p></div>
+   <div><h3>6. Salidas claras</h3><p class="small muted">«Salir» guarda el avance. «Me trabé» abre el formulario de ayuda que ya existe. La garantía va al pie: «Yala no puede pagar ni mover dinero».</p></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="elegir">
+ <div class="wrap">
+  <h2>Elegir</h2>
+  <p class="muted">Un bloque por tema; cada uno se guarda con su nota. Puedes elegir la propuesta entera o mezclar respuestas. Frank lee la elección desde aquí.</p>
+  <form class="dec" id="dec"></form>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+   <button class="btn" id="save" type="button">Guardar mi elección</button>
+   <span id="status" class="small muted">Cargando lo guardado…</span>
+  </div>
+ </div>
+</section>
+
+<footer class="band small muted" style="padding-top:0">
+ <div class="wrap">Montos, comercios y cuentas son de ejemplo: los comercios salen de los avisos de muestra que ya usa Yala. La dirección del conector de IA es la real del producto. Las capturas de Kesef son material público suyo, solo como referencia.</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const Q={
+ orden:{t:"¿Cómo se ordena la página?",o:{agrupada:"Agrupada: Movimientos automáticos y Asistentes",unica:"Una lista única",conectado:"Lo conectado primero"}},
+ interruptor:{t:"¿Qué hace el interruptor?",o:{t1:"Abre la guía la primera vez y luego pausa",t2:"Sin interruptor hasta conectar: botón «Conectar»",t3:"Solo pausa; la guía va dentro de la fila"}},
+ guia:{t:"¿Cómo es la guía?",o:{g1:"A · Pasos a pantalla completa con dibujo",g2:"B · Tarjetas tipo historia",g3:"C · Como en tu iPhone, con la zona marcada"}},
+ celebra:{t:"¿Cómo se celebra el primer movimiento?",o:{espera:"Espera animada y «¡Llegó!»",confeti:"Confeti y el movimiento en la Bandeja",aviso:"Aviso como el del reloj"}},
+ ayuda:{t:"¿Qué explica el «?»?",o:{dibujos:"Hoja corta con 3 dibujos",faq:"Preguntas frecuentes"}}
+};
+const HOY={
+ interruptor:{t1:"<b>Hoy:</b> abrir la guía, sí. Pausar ya existe en Avisos; es pequeño en Apple Pay; pide servidor en Correo. En las IA, apagar = desconectar (ya existe), con confirmación.",t2:"<b>Hoy:</b> todo posible. El interruptor aparece al conectar, con los mismos límites de pausa.",t3:"<b>Hoy:</b> igual que «guía y luego pausa»; la fila que se despliega es trabajo solo de la app."},
+ orden:{agrupada:"Siri va con las IA: los dos son asistentes que apuntan por ti.",unica:"Una tarjeta con las siete filas y el candado al pie.",conectado:"Arriba lo que ya funciona; abajo «Por conectar». Cambia de sitio al conectar."},
+ guia:{g1:"<b>L.</b> Dibujos sin texto: sirven en 16 idiomas.",g2:"<b>L.</b> Ojo: al volver de Atajos hay que reabrir la historia en el mismo paso.",g3:"<b>XL.</b> Réplicas de pantallas de Apple, Google y Claude por idioma y por versión de iOS: se rompen cada septiembre."},
+ celebra:{espera:"<b>S.</b> El movimiento llega a Yala al volver a la app.",confeti:"<b>S.</b> El confeti y la fila de la Bandeja ya existen.",aviso:"<b>S.</b> En Correo, el aviso al teléfono ya existe. En Avisos y Apple Pay, un aviso local desde la acción de Atajos; encaja con la Live Activity de Apple Pay de 2.4."},
+ ayuda:{dibujos:"<b>S.</b> Tres dibujos nuevos.",faq:"<b>S.</b> Solo texto, en los 16 idiomas."},
+ escenario:{primera:"Nada conectado. Siri ya está lista.",andando:"Cinco fuentes conectadas, con su último movimiento.",problemas:"Un banco en silencio, Apple Pay en pausa, un correo que nunca llegó y la sesión de Claude vencida.",sinpro:"Solo cambia Siri.",sincuenta:"Correo y las IA piden la cuenta de Yala."},
+ tema:{l:"",d:""}
+};
+const PRESETS={
+ A1:{orden:"agrupada",interruptor:"t1",guia:"g1",celebra:"confeti",ayuda:"dibujos"},
+ A2:{orden:"conectado",interruptor:"t1",guia:"g1",celebra:"aviso",ayuda:"faq"},
+ B1:{orden:"unica",interruptor:"t2",guia:"g2",celebra:"aviso",ayuda:"dibujos"},
+ B2:{orden:"agrupada",interruptor:"t2",guia:"g2",celebra:"confeti",ayuda:"faq"},
+ C1:{orden:"conectado",interruptor:"t3",guia:"g3",celebra:"espera",ayuda:"faq"},
+ C2:{orden:"agrupada",interruptor:"t1",guia:"g3",celebra:"confeti",ayuda:"dibujos"}
+};
+const ESC={primera:"Primera vez",andando:"Todo funcionando",problemas:"Con problemas",sinpro:"Sin Pro",sincuenta:"Sin cuenta de Yala"};
+const cfg=Object.assign({escenario:"andando",tema:"l"},PRESETS.A1);
+
+const svg=(p,c="#fff",w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+ bell:svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
+ wallet:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),
+ mail:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+ mic:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+ star:svg('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>'),
+ knot:svg('<circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/>'),
+ x:svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+ lock:svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',"currentColor",16),
+ back:svg('<path d="m15 18-6-6 6-6"/>',"currentColor"),
+ q:svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',"currentColor"),
+ close:svg('<path d="M6 6l12 12M18 6 6 18"/>',"currentColor"),
+ check:svg('<path d="m5 12 5 5 9-10"/>'),
+ checkBig:svg('<path d="m5 12 5 5 9-10"/>',"#fff",40)
+};
+const SRC={
+ avisos:{n:"Avisos del banco",ic:"bell",bg:"#0FA3AD",g:"mov",guide:"avisos"},
+ applepay:{n:"Apple Pay",ic:"wallet",bg:"#1C1C1E",g:"mov",guide:"applepay"},
+ correo:{n:"Correo del banco",ic:"mail",bg:"#5B5EE4",g:"mov",guide:"correo",cuenta:1},
+ siri:{n:"Siri y Atajos",ic:"mic",bg:"#2F7CF6",g:"ia",guide:"siri",fixed:1},
+ claude:{n:"Claude",ic:"star",bg:"#D97757",g:"ia",guide:"ia",cuenta:1},
+ chatgpt:{n:"ChatGPT",ic:"knot",bg:"#10A37F",g:"ia",guide:"ia",cuenta:1},
+ grok:{n:"Grok",ic:"x",bg:"#111111",g:"ia",guide:"ia",cuenta:1}
+};
+const ORDER=["avisos","applepay","correo","siri","claude","chatgpt","grok"];
+function initState(e){
+ const s={};ORDER.forEach(k=>s[k]={c:false,p:false,err:"",note:"",just:false});
+ if(e==="primera"||e==="sincuenta")return s;
+ ["avisos","applepay","correo","claude","chatgpt"].forEach(k=>s[k].c=true);
+ if(e==="problemas"){s.avisos.note="silencio";s.applepay.p=true;s.correo.note="nunca";s.claude.err="sesion";s.chatgpt.c=false;}
+ return s;
+}
+function line(k,st,e){
+ const x=st[k];
+ if(SRC[k].cuenta&&e==="sincuenta")return ["Necesita tu cuenta de Yala","w"];
+ if(k==="siri"){if(e==="sinpro")return ["Dictar con IA es de Pro · gratis con el modelo del iPhone",""];return [e==="primera"||e==="sincuenta"?"Listo para usar":"Listo · último registro por voz el lunes",""];}
+ if(!x.c)return [k==="avisos"?"BCP, Yape, Interbank, Plin y más":(SRC[k].g==="ia"?"Sin conectar":"Sin configurar"),""];
+ if(x.err==="sesion")return ["Tu sesión venció · vuelve a conectar","e"];
+ if(x.p)return [k==="correo"?"En pausa":"En pausa · lo que llegue se ignora","p"];
+ if(x.just)return ["Conectado · hace un momento",""];
+ if(k==="avisos")return x.note==="silencio"?["Interbank: hace 9 días que no llega nada","w"]:["BCP y Yape · último aviso hace 5 min",""];
+ if(k==="applepay")return ["Último pago · ayer 18:28",""];
+ if(k==="correo")return x.note==="nunca"?["Listo · aún no llegó ningún correo","w"]:["Último correo · hoy 9:12",""];
+ if(k==="claude")return ["Conectado · último apunte hoy",""];
+ if(k==="chatgpt")return ["Conectado el 29 nov",""];
+ return ["Conectado",""];
+}
+
+const BANKS=["BCP","Yape","Interbank","Plin","BBVA","Scotiabank","Otro"];
+const G={
+ avisos:{who:"BCP",steps:[
+  {k:"pick",h:"¿De qué banco son tus avisos?",p:"Elige uno. Luego puedes sumar otros: cada banco es una automatización.",btn:"Seguir con BCP"},
+  {k:"plus",h:"Abre Atajos y toca +",p:"Abajo, al centro. Luego, la pestaña «Automatización».",btn:"Abrir Atajos",mock:"atajos"},
+  {k:"notif",h:"Elige «Notificación» de BCP",p:"En «Apps», toca «Notificación» y elige BCP, sin filtros. Marca «Ejecutar inmediatamente».",btn:"Ya lo hice",mock:"trigger"},
+  {k:"action",h:"Añade la acción de Yala",p:"Escribe «Yala» y toca «Registrar movimiento desde texto».",btn:"Ya lo hice",mock:"search"},
+  {k:"var",h:"Dile qué leer",p:"En «Texto» elige «Notificación»; en «Banco», BCP. Guarda con ‹.",btn:"Ya lo hice",mock:"block"},
+  {k:"listen"}],test:"Paga algo pequeño con tu tarjeta BCP, o toca «Probar con un aviso de ejemplo».",mv:["Tambo+ Miraflores","S/ 45.90","Débito BCP ····4821"]},
+ applepay:{who:"Apple Pay",steps:[
+  {k:"plus",h:"Abre Atajos y toca +",p:"Abajo, al centro. Luego, la pestaña «Automatización».",btn:"Abrir Atajos",mock:"atajos"},
+  {k:"wallet",h:"Elige «Wallet»",p:"Marca tus tarjetas y «Ejecutar inmediatamente».",btn:"Ya lo hice",mock:"wallet"},
+  {k:"action",h:"Añade «Registrar pago de Apple Pay»",p:"Busca «Yala» y pásale el importe y el comercio.",btn:"Ya lo hice",mock:"search"},
+  {k:"card",h:"¿Qué cuenta paga?",p:"Elige la cuenta de Yala de esa tarjeta. Puedes saltarlo.",btn:"Elegir «Visa Interbank»"},
+  {k:"listen"}],test:"Paga algo con Apple Pay: un café basta.",mv:["Starbucks Larcomar","S/ 18.50","Visa Interbank"]},
+ correo:{who:"Gmail",steps:[
+  {k:"copy",h:"Esta es tu dirección de Yala",p:"Solo tú la tienes. Cópiala para pegarla en tu correo.",btn:"Copiar dirección"},
+  {k:"fwd",h:"Añádela en Gmail",p:"En Gmail web: Ajustes › Reenvío › «Añadir una dirección de reenvío».",btn:"Abrir Gmail",mock:"gmail"},
+  {k:"confirm",h:"Confírmala aquí",p:"Gmail manda un enlace a Yala. Yala lo busca solo y te lo enseña.",btn:"Abrir el enlace de Gmail"},
+  {k:"filter",h:"Reenvía solo los avisos del banco",p:"Crea un filtro: «De» = el correo de tu banco, y «Reenviar a» tu dirección de Yala.",btn:"Ya lo hice",mock:"filter"},
+  {k:"listen"}],test:"Reenvía a mano un aviso viejo de tu banco.",mv:["Wong Benavides","S/ 32.50","Interbank ····1234"]},
+ ia:{who:"Claude",steps:[
+  {k:"pickia",h:"¿Qué IA usas?",p:"Funciona igual con las tres.",btn:"Seguir con Claude"},
+  {k:"copy",h:"Copia la dirección del conector",p:"https://mcp.yala-app.pe/mcp",btn:"Copiar y abrir Claude"},
+  {k:"conn",h:"Añádela en Claude",p:"Ajustes › Conectores › «Añadir conector personalizado». Nombre: Yala.",btn:"Ya lo hice",mock:"claude"},
+  {k:"consent",h:"Acepta el permiso de Yala",p:"Entra con Apple o Google. Claude lee tus datos y deja apuntes en la Bandeja; nunca borra nada.",btn:"Ya lo hice",mock:"consent"},
+  {k:"listen"}],test:"Dile a Claude: «apunta 25 soles de almuerzo en Yala».",mv:["Almuerzo","S/ 25.00","Apuntado por Claude"]},
+ siri:{who:"Siri",steps:[
+  {k:"say",h:"Pruébalo ya",p:"Di «Oye Siri, anota un gasto en Yala» y dicta el monto y qué fue.",btn:"Lo voy a decir"},
+  {k:"tiles",h:"Tus atajos de Yala",p:"Mi saldo, Cuánto gasté, Foto o archivo. Ponlos en la pantalla de inicio o en el botón de acción.",btn:"Abrir mis atajos de Yala"},
+  {k:"listen"}],test:"Dile a Siri: «Anota 12 soles de taxi en Yala».",mv:["Taxi","S/ 12.00","Registrado por voz"]}
+};
+
+function illu(k){
+ const A="var(--s-acc)",F="var(--s-fill)",C="var(--s-bg)";
+ const box=b=>`<svg viewBox="0 0 240 200" width="230" height="190" aria-hidden="true">${b}</svg>`;
+ const scr=`<rect x="70" y="12" width="100" height="178" rx="18" fill="${C}" stroke="${F}" stroke-width="3"/>`;
+ const bar=(y,w)=>`<rect x="84" y="${y}" width="${w}" height="12" rx="6" fill="${F}"/>`;
+ const tap=(x,y)=>`<circle cx="${x}" cy="${y}" r="15" fill="none" stroke="#FFC400" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="#FFC400"/>`;
+ switch(k){
+  case"pick":case"pickia":return box(`${[0,1,2,3,4,5].map(i=>`<circle cx="${60+(i%3)*60}" cy="${62+Math.floor(i/3)*70}" r="24" fill="${i===0?A:F}"/>`).join("")}${tap(60,62)}`);
+  case"plus":return box(`${scr}${[0,1,2,3].map(i=>`<rect x="${84+(i%2)*38}" y="${34+Math.floor(i/2)*42}" width="32" height="34" rx="8" fill="${F}"/>`).join("")}<circle cx="120" cy="166" r="11" fill="${A}"/>${tap(120,166)}`);
+  case"notif":case"wallet":return box(`${scr}<rect x="80" y="40" width="80" height="44" rx="10" fill="${F}"/><circle cx="96" cy="62" r="8" fill="${k==="wallet"?"#333":"#E5484D"}"/><rect x="110" y="56" width="40" height="12" rx="6" fill="${A}"/>${tap(130,62)}<rect x="80" y="96" width="80" height="14" rx="7" fill="${F}"/><rect x="134" y="97" width="24" height="12" rx="6" fill="#34C759"/>`);
+  case"action":return box(`${scr}${bar(40,72)}<rect x="80" y="64" width="80" height="28" rx="8" fill="${F}"/><rect x="86" y="71" width="14" height="14" rx="4" fill="${A}"/>${bar(106,72)}${bar(126,60)}${tap(126,78)}`);
+  case"var":return box(`${scr}<rect x="80" y="44" width="80" height="60" rx="10" fill="${F}"/><rect x="88" y="54" width="34" height="14" rx="7" fill="${A}"/><rect x="88" y="80" width="56" height="12" rx="6" fill="${C}"/>${tap(105,61)}`);
+  case"card":return box(`<rect x="50" y="52" width="140" height="88" rx="14" fill="#1E8A4C"/><rect x="66" y="114" width="60" height="10" rx="5" fill="#ffffff88"/><circle cx="170" cy="72" r="10" fill="#ffffff55"/>`);
+  case"copy":return box(`<rect x="24" y="76" width="192" height="40" rx="20" fill="${F}"/><rect x="40" y="90" width="120" height="12" rx="6" fill="${A}"/><rect x="172" y="85" width="22" height="22" rx="5" fill="none" stroke="${A}" stroke-width="3"/>${tap(183,96)}`);
+  case"fwd":case"filter":return box(`<rect x="22" y="56" width="84" height="60" rx="8" fill="${F}"/><path d="M22 60l42 30 42-30" stroke="${A}" stroke-width="3" fill="none"/><path d="M116 86h44" stroke="${A}" stroke-width="4"/><path d="m152 76 12 10-12 10" stroke="${A}" stroke-width="4" fill="none"/><rect x="172" y="64" width="46" height="46" rx="12" fill="${A}"/>${k==="filter"?`<path d="M44 134h40l-15 18v16l-10-5v-11z" fill="${A}"/>`:""}`);
+  case"confirm":return box(`<rect x="40" y="58" width="160" height="80" rx="14" fill="${F}"/><rect x="56" y="76" width="100" height="12" rx="6" fill="${A}"/><rect x="56" y="98" width="70" height="12" rx="6" fill="${C}"/><circle cx="176" cy="98" r="14" fill="#34C759"/>${tap(100,82)}`);
+  case"conn":case"consent":return box(`<rect x="34" y="76" width="60" height="44" rx="10" fill="#D97757"/><rect x="146" y="76" width="60" height="44" rx="10" fill="${A}"/><path d="M98 98h44" stroke="${A}" stroke-width="5" stroke-dasharray="6 6"/>${k==="consent"?`<path d="M120 136l-18 8v14c0 12 8 20 18 24 10-4 18-12 18-24v-14z" fill="#34C759"/>`:tap(120,98)}`);
+  case"say":return box(`<circle cx="120" cy="98" r="44" fill="${A}"/>${[0,1,2,3,4].map(i=>`<rect x="${97+i*10}" y="${82+Math.abs(2-i)*6}" width="6" height="${32-Math.abs(2-i)*12}" rx="3" fill="#fff"/>`).join("")}`);
+  case"tiles":return box(`${[0,1,2,3].map(i=>`<rect x="${52+(i%2)*72}" y="${38+Math.floor(i/2)*66}" width="64" height="58" rx="14" fill="${["#F4A23C","#34C759","#2EC4D6","#E5484D"][i]}"/>`).join("")}`);
+  default:return "";
+ }
+}
+
+function mock(kind,who){
+ const hot=`class="hot" data-a="next" role="button" tabindex="0"`;
+ const row=(t,hl,sub)=>`<div ${hl?hot:""} style="background:#1C1C1E;border-radius:12px;padding:12px 13px;margin:6px 0;font-size:14.5px">${t}${sub?`<div style="font-size:12px;color:#98989F">${sub}</div>`:""}</div>`;
+ const head=t=>`<div style="text-align:center;font-weight:700;padding:12px 0 6px">${t}</div>`;
+ switch(kind){
+  case"atajos":return `<div style="font-size:30px;font-weight:800;margin:8px 2px 10px">Atajos</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${["#F4A23C","#5B5EE4","#E5484D","#34C759"].map(c=>`<div style="height:74px;border-radius:14px;background:${c}"></div>`).join("")}</div><div style="position:absolute;left:14px;right:14px;top:300px;background:#1C1C1E;border-radius:22px;padding:12px;display:flex;justify-content:space-around;align-items:center;color:#98989F"><span>↶</span><span ${hot} style="width:44px;height:44px;border-radius:50%;background:#2C2C2E;display:grid;place-items:center;font-size:26px;color:#fff">+</span><span>ⓘ</span></div>`;
+  case"trigger":return head("Nuevo atajo")+`<div style="background:#1C1C1E;border-radius:16px;padding:12px 13px"><div style="font-size:16px">Al recibir una notificación de <span ${hot} style="color:#0A84FF;padding:2px 6px;display:inline-block">${esc(who)}</span></div><div style="border-top:1px solid #2C2C2E;margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;align-items:center">Ejecutar inmediatamente <span style="width:44px;height:26px;border-radius:99px;background:#34C759;display:inline-block"></span></div></div>`;
+  case"wallet":return head("Nueva automatización")+row("Wallet",true,"Al tocar cualquier tarjeta")+row("Correo")+row("Mensaje");
+  case"search":return head("Acciones")+`<div style="background:#1C1C1E;border-radius:10px;padding:9px 12px;color:#98989F">Buscar: Yala</div>`+row(who==="Apple Pay"?"Registrar pago de Apple Pay":"Registrar movimiento desde texto",true,"Yala")+row("Mi saldo",false,"Yala")+row("Cuánto gasté",false,"Yala");
+  case"block":return head("Nuevo atajo")+`<div style="background:#1C1C1E;border-radius:14px;padding:12px 13px;font-size:15px">Registrar movimiento desde <span ${hot} style="color:#0A84FF;padding:2px 6px;display:inline-block">Texto</span><div style="color:#98989F;margin-top:8px">Banco: ${esc(who)}</div></div>`;
+  case"gmail":return `<div style="background:#1C1C1E;border-radius:10px;padding:8px 12px;color:#98989F;font-size:12px;margin-top:8px">mail.google.com</div>`+head("Reenvío y correo POP/IMAP")+row("Añadir una dirección de reenvío",true)+row("Inhabilitar el reenvío");
+  case"filter":return `<div style="background:#1C1C1E;border-radius:10px;padding:8px 12px;color:#98989F;font-size:12px;margin-top:8px">mail.google.com</div>`+head("Crear un filtro")+row("De: el correo de tu banco")+row("Reenviar a: tu dirección de Yala",true)+row("Crear filtro");
+  case"claude":return head("Conectores")+row("Añadir conector personalizado",true)+row("Calendario")+row("Archivos");
+  case"consent":return head("Yala quiere acceder")+`<div style="color:#98989F;font-size:13px;margin:0 4px 10px">Leer tus cuentas y movimientos, y dejar borradores en tu Bandeja.</div>`+row("Permitir",true)+row("Cancelar");
+  default:return "";
+ }
+}
+
+const P={};
+function phone(id,o){P[id]=Object.assign({id,scr:"prefs",src:null,step:0,arrived:false,exp:null,sheet:null,toast:"",confirm:null,st:initState(cfg.escenario),fixedGuide:null},o||{});return P[id];}
+function C(ph){return ph.fixedGuide?Object.assign({},cfg,{guia:ph.fixedGuide,tema:"l"}):cfg;}
+function sb(){return `<div class="sb"><span>9:41</span><span class="island"></span><span style="letter-spacing:1px">▮▮▮</span></div>`;}
+function rowHTML(ph,k){
+ const s=SRC[k],c=C(ph),[t,cls]=line(k,ph.st,c.escenario),x=ph.st[k],off=s.cuenta&&c.escenario==="sincuenta";
+ let right;
+ if(s.fixed||off)right=`<span class="chev">›</span>`;
+ else if(c.interruptor==="t2"&&!x.c)right=`<button type="button" class="cbtn" data-a="conn:${k}">Conectar</button>`;
+ else right=`<button type="button" class="tg ${x.c&&!x.p&&!x.err?"on":""} ${c.interruptor==="t3"&&!x.c?"dis":""}" data-a="tg:${k}" aria-label="${esc(s.n)}" aria-pressed="${x.c&&!x.p&&!x.err}"></button>`;
+ let h=`<div class="row" data-a="row:${k}" role="button" tabindex="0"><span class="ico" style="background:${s.bg}">${IC[s.ic]}</span><span class="rt"><b>${esc(s.n)}</b><span class="${cls}">${esc(t)}</span></span>${right}</div>`;
+ if(c.interruptor==="t3"&&ph.exp===k&&!off){
+  const st=G[s.guide].steps.filter(z=>z.k!=="listen");
+  h+=`<div class="exp">${x.c?"Conectado. El interruptor pausa sin borrar nada en Atajos ni en tu correo.":`<ol>${st.map(z=>`<li>${esc(z.h)}</li>`).join("")}</ol>`}<button type="button" class="cbtn" data-a="guide:${k}">${x.c?"Ver la guía otra vez":"Empezar la guía"}</button></div>`;
+ }
+ return h;
+}
+const grp=(ph,keys)=>`<div class="grp">${keys.map(k=>rowHTML(ph,k)).join("")}</div>`;
+const LOCK=`<div class="lock">${IC.lock}<span>Yala recibe tus movimientos. No puede pagar, transferir ni mover dinero de tus cuentas.</span></div>`;
+function pageHTML(ph){
+ const c=C(ph),mov=ORDER.filter(k=>SRC[k].g==="mov"),ia=ORDER.filter(k=>SRC[k].g==="ia");
+ let body;
+ if(c.orden==="agrupada")body=`<div class="sec">Movimientos automáticos</div>${grp(ph,mov)}${LOCK}<div class="sec">Asistentes</div>${grp(ph,ia)}`;
+ else if(c.orden==="unica")body=`<div style="height:6px"></div>${grp(ph,ORDER)}${LOCK}`;
+ else{const on=ORDER.filter(k=>ph.st[k].c||SRC[k].fixed),off=ORDER.filter(k=>!on.includes(k));
+  body=(on.length?`<div class="sec">Conectadas</div>${grp(ph,on)}`:"")+(off.length?`<div class="sec">Por conectar</div>${grp(ph,off)}`:"")+LOCK;}
+ return `<div class="view"><div class="bar"><button type="button" class="circ" data-a="go:prefs" aria-label="Atrás">${IC.back}</button><span class="t">Integraciones</span><button type="button" class="circ" data-a="help" aria-label="Cómo funcionan">${IC.q}</button></div>${body}</div>`;
+}
+function prefsHTML(){
+ const r=(t,col,s,a)=>`<div class="row" ${a?`data-a="${a}" role="button" tabindex="0"`:""}><span class="ico" style="background:${col};border-radius:9px;width:30px;height:30px"></span><span class="rt"><b>${t}</b>${s?`<span>${s}</span>`:""}</span><span class="chev">›</span></div>`;
+ return `<div class="view"><div class="bar"><span style="width:38px"></span><span class="t">Ajustes</span><span style="width:38px"></span></div><div class="sec">Preferencias</div><div class="grp">${r("Notificaciones","#E5484D")}${r("Divisa y tipo de cambio","#1D7A4A")}${r("Icono de la app","#2F7CF6")}${r("Tema","#E64C9B")}${r("Integraciones","#0FA3AD","Bancos, Apple Pay, correo, Siri y tus IA","go:page")}</div><p style="font-size:12.5px;color:var(--s-mut);margin:10px 8px">«Integraciones» reemplaza las filas de Siri y Atajos, Avisos del banco y Correo del banco, y «Tu IA» de la sección de cuenta.</p></div>`;
+}
+function helpHTML(ph){
+ const c=C(ph);
+ const head=t=>`<div class="grab"></div><div class="bar" style="height:40px"><b style="font-size:18px">${t}</b><button type="button" class="circ" data-a="closesheet" aria-label="Cerrar">${IC.close}</button></div>`;
+ if(c.ayuda==="dibujos"){
+  const pics=[`<svg viewBox="0 0 120 80" width="96" aria-hidden="true"><rect x="22" y="4" width="40" height="72" rx="8" fill="var(--s-fill)"/><rect x="26" y="12" width="32" height="12" rx="4" fill="#0FA3AD"/><path d="M68 40h30m-7-7 7 7-7 7" stroke="var(--s-acc)" stroke-width="3" fill="none"/></svg>`,
+   `<svg viewBox="0 0 120 80" width="96" aria-hidden="true"><rect x="16" y="16" width="84" height="48" rx="10" fill="var(--s-fill)"/><rect x="26" y="28" width="40" height="8" rx="4" fill="var(--s-acc)"/><rect x="26" y="42" width="56" height="8" rx="4" fill="var(--s-card)"/><circle cx="96" cy="20" r="10" fill="#34C759"/></svg>`,
+   `<svg viewBox="0 0 120 80" width="96" aria-hidden="true"><rect x="40" y="34" width="40" height="34" rx="6" fill="var(--s-acc)"/><path d="M48 34v-8a12 12 0 0 1 24 0v8" stroke="var(--s-acc)" stroke-width="5" fill="none"/></svg>`];
+  const it=(i,h,p)=>`<div style="display:flex;gap:10px;align-items:center;background:var(--s-card);border-radius:16px;padding:10px;margin:8px 0">${pics[i]}<div><b style="font-size:14.5px">${h}</b><div style="font-size:12.5px;color:var(--s-mut)">${p}</div></div></div>`;
+  return `<div class="sheet">${head("Cómo funcionan")}${it(0,"Tu banco te avisa","Al pagar llega un aviso, un correo o el pago de Apple Pay.")}${it(1,"Yala lo deja en tu Bandeja","Lo lee en tu iPhone y cuenta cuando tú lo confirmas.")}${it(2,"Yala no puede mover dinero","No ve tus claves, no paga ni transfiere. Pausas o quitas cada una cuando quieras.")}<button type="button" class="sbtn sec2" data-a="closesheet" style="margin-top:8px">Entendido</button></div>`;
+ }
+ const qs=[["¿Yala ve la clave de mi banco?","No. Solo lee el aviso que tu banco ya te manda."],["¿Puede pagar o transferir?","No. Recibe movimientos; nunca mueve dinero."],["¿Por qué hay que ir a Atajos o a Gmail?","iPhone no deja que una app cree esas reglas por ti. Te guiamos y se hace una sola vez."],["¿Qué pasa si apago el interruptor?","Yala deja de aceptar lo que llega de esa fuente. No borra nada en Atajos ni en tu correo."],["¿Funciona con el iPhone bloqueado?","Sí. La automatización corre sola."],["¿Qué ve mi IA?","Tus cuentas y movimientos. Lo que apunta espera en la Bandeja hasta que lo confirmes."],["¿Cuesta algo?","Es gratis. Dictar a Siri con IA es de Pro."]];
+ return `<div class="sheet">${head("Preguntas frecuentes")}${qs.map(([q,a])=>`<div class="qa"><b>${q}</b><span>${a}</span></div>`).join("")}</div>`;
+}
+function bancosHTML(ph){
+ const sil=ph.st.avisos.note==="silencio";
+ const items=[["BCP","#1D4FBF","B","Funcionando · S/ 45.90 en Tambo+ hace 5 min",""],["Yape","#6C2BA5","Y","Funcionando · ayer 20:14",""],["Interbank","#1E8A4C","I",sil?"Hace 9 días que no llega nada":"Esperando el primer aviso",sil?"w":""]];
+ return `<div class="sheet"><div class="grab"></div><div class="bar" style="height:40px"><b style="font-size:18px">Avisos del banco</b><button type="button" class="circ" data-a="closesheet" aria-label="Cerrar">${IC.close}</button></div><div class="grp">${items.map(([n,col,l,s,w])=>`<div class="row"><span class="ico" style="background:${col}">${l}</span><span class="rt"><b>${n}</b><span class="${w}">${s}</span></span><span class="tg on" aria-hidden="true"></span></div>`).join("")}</div><button type="button" class="sbtn sec2" data-a="guide:avisos" style="margin-top:12px">Añadir otro banco</button><p style="font-size:12.5px;color:var(--s-mut);margin:10px 4px">Cada banco se pausa por separado: eso ya existe hoy. ${sil?"Si sigues usando Interbank, revisa en Atajos que la automatización siga activada.":""}</p></div>`;
+}
+function guideHTML(ph){
+ const c=C(ph),g=G[SRC[ph.src].guide],steps=g.steps,s=steps[ph.step],n=steps.length;
+ const who=SRC[ph.src].guide==="ia"?SRC[ph.src].n:g.who;
+ const sub=t=>String(t).replace(/Claude/g,who);
+ if(s.k==="listen")return listenHTML(ph,g,who);
+ const chips=(list,sel,inv)=>`<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${list.map(b=>`<span style="padding:6px 11px;border-radius:99px;font-size:13px;background:${b===sel?(inv?"#fff":"var(--s-acc)"):(inv?"#ffffff26":"var(--s-fill)")};color:${b===sel?(inv?"#111":"#fff"):(inv?"#fff":"var(--s-ink)")}">${b}</span>`).join("")}</div>`;
+ const extra=inv=>s.k==="pick"?chips(BANKS,"BCP",inv):s.k==="pickia"?chips(["Claude","ChatGPT","Grok"],who,inv):(s.k==="copy"&&ph.src==="correo")?`<div style="margin-top:10px;padding:9px 12px;border-radius:12px;background:${inv?"#ffffff26":"var(--s-card)"};font:13px ui-monospace,Menlo,monospace">auto+7kq2m9x4ab@yalainbox.com</div><div style="font-size:12px;opacity:.7;margin-top:4px">Dirección de ejemplo.</div>`:"";
+ if(c.guia==="g2"){
+  const bgc=["#3D36B3","#0F7A80","#7A2E8F","#B3361F","#1D4FBF"][ph.step%5];
+  return `<div class="story" style="background:linear-gradient(165deg,${bgc},#111)"><div class="sbars">${steps.map((_,i)=>`<i class="${i<=ph.step?"on":""}"></i>`).join("")}</div><div style="display:flex;justify-content:space-between;font-size:13px;margin-top:10px;opacity:.85"><span>${esc(SRC[ph.src].n)} · ${ph.step+1} de ${n}</span><span data-a="exit" role="button" tabindex="0">Salir</span></div><div style="margin:20px 0 10px;display:grid;place-items:center;--s-fill:#ffffff33;--s-bg:#ffffff14;--s-acc:#fff">${illu(s.k)}</div><div style="font-size:25px;font-weight:800;line-height:1.15">${esc(sub(s.h))}</div><div style="font-size:15px;opacity:.85;margin-top:6px">${esc(s.p)}</div>${extra(true)}<button type="button" class="tapz" style="left:0" data-a="prev" aria-label="Paso anterior"></button><button type="button" class="tapz" style="right:0" data-a="next" aria-label="Paso siguiente"></button><div style="margin-top:auto"><button type="button" class="sbtn" style="background:#fff;color:#111" data-a="next">${esc(sub(s.btn))}</button><div style="text-align:center;font-size:12px;opacity:.7;margin-top:8px">Toca a la derecha para seguir, a la izquierda para volver</div></div></div>`;
+ }
+ if(c.guia==="g3"&&s.mock){
+  return `<div class="mock"><div style="display:flex;justify-content:space-between;font-size:12px;color:#98989F;padding-top:6px"><span>Así se ve en tu iPhone · ${ph.step+1} de ${n}</span><span data-a="exit" role="button" tabindex="0">Salir</span></div>${mock(s.mock,who)}<div class="coach"><b>${esc(sub(s.h))}</b>${esc(s.p)}<div style="font-size:12px;color:var(--s-mut);margin-top:6px">Toca lo marcado en amarillo · <span data-a="prev" role="button" tabindex="0" style="color:var(--s-acc)">Atrás</span></div></div></div>`;
+ }
+ const prog=`<div class="prog">${steps.map((_,i)=>`<i class="${i<=ph.step?"on":""}"></i>`).join("")}</div>`;
+ return `<div class="gv"><div class="gtop"><span data-a="${ph.step?"prev":"exit"}" role="button" tabindex="0" style="color:var(--s-acc)">${ph.step?"‹ Atrás":"Salir"}</span><span>${esc(SRC[ph.src].n)}</span><span>${ph.step+1} de ${n}</span></div>${prog}<div class="illu">${illu(s.k)}</div><div class="gh">${esc(sub(s.h))}</div><p class="gp">${esc(s.p)}</p>${extra(false)}<div class="gfoot"><button type="button" class="sbtn" data-a="next">${esc(sub(s.btn))}</button><button type="button" class="sbtn sec2" data-a="stuck">Me trabé</button></div></div>`;
+}
+function listenHTML(ph,g,who){
+ const c=C(ph),[m,amt,acct]=g.mv,s=SRC[ph.src];
+ const acc2=acct.replace(/Claude/g,who);
+ const draft=`<div class="draft"><span class="ico" style="background:${s.bg}">${IC[s.ic]}</span><span class="rt"><b>${esc(m)}</b><span>${esc(acc2)} · ahora</span></span><b style="white-space:nowrap">${amt}</b></div>`;
+ const head=`<div class="gtop"><span data-a="exit" role="button" tabindex="0" style="color:var(--s-acc)">Salir</span><span>${esc(s.n)}</span><span>Último paso</span></div>`;
+ if(!ph.arrived)return `<div class="gv">${head}<div style="display:grid;place-items:center;margin:34px 0 24px"><div class="ring"><span class="ico" style="width:70px;height:70px;background:${s.bg}">${IC[s.ic]}</span></div></div><div class="gh" style="text-align:center">Yala está escuchando</div><p class="gp" style="text-align:center">${esc(g.test.replace(/Claude/g,who))}</p><div class="gfoot"><button type="button" class="sbtn" data-a="arrive">Simular que llega</button><button type="button" class="sbtn sec2" data-a="finish">Lo pruebo más tarde</button><p style="font-size:12px;color:var(--s-mut);text-align:center;margin:0">Si en 2 minutos no llega, Yala te muestra el paso que suele fallar.</p></div></div>`;
+ if(c.celebra==="espera")return `<div class="gv">${head}<div style="display:grid;place-items:center;margin:40px 0 20px"><span class="ico" style="width:84px;height:84px;background:#34C759">${IC.checkBig}</span></div><div class="gh" style="text-align:center">¡Llegó!</div><p class="gp" style="text-align:center;margin-bottom:16px">Desde ahora tus movimientos de ${esc(who)} llegan solos.</p>${draft}<div class="gfoot"><button type="button" class="sbtn" data-a="finish">Listo</button></div></div>`;
+ if(c.celebra==="confeti"){
+  const conf=Array.from({length:26},(_,i)=>`<i style="left:${(i*37)%100}%;background:${["#5B5EE4","#00C2CB","#FF2D87","#F4A23C"][i%4]};animation-delay:${(i%7)*.12}s"></i>`).join("");
+  return `<div class="gv"><div class="confeti" aria-hidden="true">${conf}</div>${head}<div class="gh" style="text-align:center;margin-top:30px;font-size:26px">¡Tu primer movimiento llegó solo!</div><p class="gp" style="text-align:center;margin-bottom:18px">Ya está en tu Bandeja. Confírmalo y cuenta en tus cifras.</p><div class="sec" style="margin-left:2px">Bandeja</div>${draft}<div class="gfoot"><button type="button" class="sbtn" data-a="finish">Confirmar y terminar</button><button type="button" class="sbtn sec2" data-a="finish">Verlo en la Bandeja</button></div></div>`;
+ }
+ return `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#1b2a4a,#0b0b12);padding:56px 12px 0;color:#fff"><div style="text-align:center;font-size:60px;font-weight:300;letter-spacing:-1px">9:42</div><div class="banner" style="margin-top:18px"><span class="ico" style="width:34px;height:34px;border-radius:9px;background:#5B5EE4">${IC.check}</span><div><b>Yala</b><div>Ya anotamos tu gasto en ${esc(m)} por ${amt}. Toca para revisarlo.</div></div></div><div class="watch"><div style="opacity:.7">Ahora</div><b>Yala</b><div>Ya anotamos ${esc(m)} · ${amt}. Toca para ver y editar.</div></div><div style="position:absolute;left:14px;right:14px;bottom:26px"><button type="button" class="sbtn" data-a="finish">Abrir la Bandeja</button></div></div>`;
+}
+function render(id){
+ const ph=P[id],el=document.getElementById(id);if(!el||!ph)return;
+ el.className="scr "+(C(ph).tema||"l");
+ let v="";
+ if(ph.scr==="prefs")v=prefsHTML();
+ else if(ph.scr==="page")v=pageHTML(ph);
+ else if(ph.scr==="guide")v=guideHTML(ph);
+ if(ph.sheet==="help")v+=helpHTML(ph);
+ if(ph.sheet==="bancos")v+=bancosHTML(ph);
+ if(ph.sheet==="confirm"&&ph.confirm){const s=SRC[ph.confirm];v+=`<div class="sheet short"><div class="grab"></div><b style="font-size:18px">¿Desconectar ${esc(s.n)}?</b><p style="font-size:14px;color:var(--s-mut);margin:6px 0 14px">${esc(s.n)} deja de ver tus datos desde ya. Para volver, repites la guía (1 minuto). Pausar sin desconectar pide trabajo de servidor.</p><button type="button" class="sbtn" style="background:#E5484D" data-a="disc">Desconectar</button><button type="button" class="sbtn sec2" style="margin-top:8px" data-a="closesheet">Cancelar</button></div>`;}
+ if(ph.toast)v+=`<div class="toast" role="status">${esc(ph.toast)}</div>`;
+ el.innerHTML=sb()+v;
+}
+function flash(ph,t){ph.toast=t;render(ph.id);clearTimeout(ph.tt);ph.tt=setTimeout(()=>{ph.toast="";render(ph.id);},2800);}
+function openGuide(ph,k){ph.src=k;ph.step=0;ph.arrived=false;ph.scr="guide";ph.sheet=null;}
+function act(ph,a){
+ const c=C(ph),i=a.indexOf(":"),cmd=i<0?a:a.slice(0,i),k=i<0?"":a.slice(i+1);
+ const noCuenta=k&&SRC[k]&&SRC[k].cuenta&&c.escenario==="sincuenta";
+ if(cmd==="go"){ph.scr=k;ph.sheet=null;}
+ else if(cmd==="help")ph.sheet="help";
+ else if(cmd==="closesheet")ph.sheet=null;
+ else if(cmd==="conn"||cmd==="guide")openGuide(ph,k);
+ else if(cmd==="row"){
+  if(noCuenta){flash(ph,"Correo y las IA necesitan tu cuenta de Yala. Se crea en Ajustes › Tu cuenta.");return;}
+  if(c.interruptor==="t3")ph.exp=ph.exp===k?null:k;
+  else if(k==="avisos"&&ph.st[k].c)ph.sheet="bancos";
+  else openGuide(ph,k);
+ }
+ else if(cmd==="tg"){
+  const x=ph.st[k];
+  if(!x.c){if(c.interruptor==="t3"){ph.exp=k;flash(ph,"Primero conecta: los pasos están en la fila.");return;}openGuide(ph,k);}
+  else if(x.err)openGuide(ph,k);
+  else if(SRC[k].g==="ia"){ph.sheet="confirm";ph.confirm=k;}
+  else{x.p=!x.p;x.just=false;flash(ph,x.p?`${SRC[k].n} en pausa. No borramos nada en ${k==="correo"?"tu correo":"Atajos"}.`:`${SRC[k].n} activo otra vez.`);return;}
+ }
+ else if(cmd==="disc"){const x=ph.st[ph.confirm];x.c=false;x.p=false;x.err="";ph.sheet=null;flash(ph,`${SRC[ph.confirm].n} desconectado.`);return;}
+ else if(cmd==="next"){const n=G[SRC[ph.src].guide].steps.length;if(ph.step<n-1)ph.step++;}
+ else if(cmd==="prev"){if(ph.step>0)ph.step--;}
+ else if(cmd==="stuck"){flash(ph,"Se abre el formulario de ayuda que ya existe, con este paso adjunto.");return;}
+ else if(cmd==="exit"){
+  if(ph.fixedGuide){ph.step=0;ph.arrived=false;}
+  else{ph.scr="page";flash(ph,"Guardamos tu avance: sigues donde lo dejaste.");return;}
+ }
+ else if(cmd==="arrive")ph.arrived=true;
+ else if(cmd==="finish"){
+  if(ph.fixedGuide){ph.step=0;ph.arrived=false;}
+  else{const x=ph.st[ph.src];x.c=true;x.p=false;x.err="";x.note="";x.just=true;ph.scr="page";ph.exp=null;}
+ }
+ render(ph.id);
+}
+document.addEventListener("click",e=>{
+ const t=e.target.closest("[data-a]");if(!t)return;const s=t.closest(".scr");if(!s||!P[s.id])return;
+ e.stopPropagation();act(P[s.id],t.dataset.a);
+});
+document.addEventListener("keydown",e=>{const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.matches&&t.matches(".scr [data-a][role=button]")){e.preventDefault();t.click();}});
+
+function ctrls(){
+ const seg=(key,opts,label)=>`<div class="ctrl"><h3>${esc(label)}</h3><div class="seg" role="group" aria-label="${esc(label)}">${Object.entries(opts).map(([v,t])=>`<button type="button" data-set="${key}" data-v="${v}" aria-pressed="${cfg[key]===v}">${esc(t)}</button>`).join("")}</div>${HOY[key]&&HOY[key][cfg[key]]?`<div class="hoy">${HOY[key][cfg[key]]}</div>`:""}</div>`;
+ const pre=Object.keys(PRESETS).find(p=>Object.entries(PRESETS[p]).every(([k,v])=>cfg[k]===v));
+ $("#ctrls").innerHTML=`<div class="ctrl"><h3>Propuesta${pre?` · ahora ves ${pre}`:" · mezcla tuya"}</h3><div class="seg" role="group" aria-label="Propuesta">${Object.keys(PRESETS).map(p=>`<button type="button" data-preset="${p}" aria-pressed="${pre===p}">${p}${p==="A1"?" · recomendada":""}</button>`).join("")}</div></div>`+
+  Object.entries(Q).map(([k,q])=>seg(k,q.o,q.t)).join("")+seg("escenario",ESC,"Estado de la cuenta")+seg("tema",{l:"Claro",d:"Oscuro"},"Tema del iPhone");
+}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-set],[data-preset]");if(!b)return;
+ if(b.dataset.preset){Object.assign(cfg,PRESETS[b.dataset.preset]);if(!b.closest("#ctrls"))document.getElementById("probador").scrollIntoView({behavior:"smooth"});}
+ else cfg[b.dataset.set]=b.dataset.v;
+ const m=P["ph-main"];
+ if(b.dataset.set==="escenario"){m.st=initState(cfg.escenario);m.exp=null;}
+ ctrls();render("ph-main");renderCmp();
+});
+$("#restart").addEventListener("click",()=>{phone("ph-main");render("ph-main");});
+
+let cmpSrc="avisos";
+function renderCmp(){
+ $("#cmpsrc").innerHTML=["avisos","applepay","correo","claude","siri"].map(k=>`<button type="button" data-cmp="${k}" aria-pressed="${cmpSrc===k}">${esc(SRC[k].n)}</button>`).join("");
+ ["g1","g2","g3"].forEach(g=>{const ph=P["cmp-"+g];if(ph.src!==cmpSrc){ph.src=cmpSrc;ph.step=0;ph.arrived=false;}render("cmp-"+g);});
+}
+$("#cmp").innerHTML=["g1","g2","g3"].map(g=>`<div><div class="phone"><div class="scr l" id="cmp-${g}"></div></div><b style="font-family:var(--f-d);max-width:300px">${esc(Q.guia.o[g])}</b></div>`).join("");
+["g1","g2","g3"].forEach(g=>phone("cmp-"+g,{fixedGuide:g,scr:"guide",src:"avisos"}));
+document.addEventListener("click",e=>{const b=e.target.closest("[data-cmp]");if(!b)return;cmpSrc=b.dataset.cmp;renderCmp();});
+
+const SHOTS=[
+ ["img/yala-hoy-avisos-del-banco.jpg","Avisos del banco","Tres párrafos antes de elegir el banco; los 6 pasos viven dentro de cada banco, en una lista larga. «Listo» junto a cada banco no dice si funciona."],
+ ["img/yala-hoy-correo-del-banco.jpg","Correo del banco","Una dirección rara sin contexto y tres filas de correo que llevan a otra lista de pasos. No dice si alguna vez llegó algo."],
+ ["img/yala-hoy-siri-y-atajos-1.jpg","Siri y Atajos (1)","Frases entre comillas apiladas: se lee como un manual. No dice qué hacer primero."],
+ ["img/yala-hoy-siri-y-atajos-2.jpg","Siri y Atajos (2)","Seis atajos con el mismo peso, un botón grande y preguntas frecuentes al final: tres pantallas en una."],
+ ["img/yala-hoy-tu-ia-1.jpg","Tu IA (1)","Los tres pasos se cuentan en texto con flechas (Ajustes → Conectores → …) y la dirección se parte en dos líneas."],
+ ["img/yala-hoy-tu-ia-2.jpg","Tu IA (2)","Lo conectado queda al fondo, bajo el manual. «Desconectar» en rojo es lo único que se puede hacer."],
+ ["img/kesef-integraciones.jpg","Referencia: Kesef","Una fila por fuente con su estado en vivo y un interruptor; el «?» arriba y el candado debajo."],
+ ["img/kesef-aviso-reloj.jpg","Referencia: Kesef en el reloj","Vende la integración por el resultado: «Ya cargamos tu gasto en…». Es la idea del paso final y del «?»."]
+];
+$("#shots").innerHTML=SHOTS.map(([src,h,p])=>`<figure class="shot"><img src="${src}" alt="${esc(h)}" loading="lazy"><h3>${esc(h)}</h3><p>${esc(p)}</p></figure>`).join("");
+
+const PROPS=[
+ {id:"A",t:"Paso a paso con dibujo",rec:true,vs:{A1:"Agrupada · guía y luego pausa · confeti y Bandeja · 3 dibujos",A2:"Lo conectado primero · aviso tipo reloj · preguntas frecuentes"},
+  pro:["Un esqueleto para las cinco fuentes y para las guías de tutoriales.","Dibujos sin texto: sirven en 16 idiomas y aguantan los cambios de iOS.","Reusa el avance guardado y la ayuda «Me trabé» que ya existen."],
+  con:["Hay que dibujar unos 20 esquemas en SwiftUI.","Se siente menos «como tu iPhone» que la C en los pasos de Atajos."],
+  cx:"<b>L.</b> Página Integraciones (M): una vista nueva que lee los estados que ya existen y quita 4 filas de Ajustes. Guías (L): un componente nuevo sobre la guía por pasos de hoy, 5 guías, unos 20 dibujos. Pausa: Avisos ya existe, Apple Pay S, Correo M con servidor."},
+ {id:"B",t:"Historias",vs:{B1:"Lista única · botón «Conectar» · aviso tipo reloj · 3 dibujos",B2:"Agrupada · confeti y Bandeja · preguntas frecuentes"},
+  pro:["La más amable a primera vista: se parece a las historias de Instagram.","El botón «Conectar» deja claro qué falta sin explicar nada."],
+  con:["Una historia invita a pasar rápido, y aquí cada paso pide salir a otra app y volver.","Al volver de Atajos hay que reabrir la historia en el mismo paso, o se pierde.","Tocar a los lados choca con VoiceOver: necesita botones explícitos igual."],
+  cx:"<b>L.</b> Lo de A, más el gesto de historia y la vuelta desde otra app. Mismo servidor que A."},
+ {id:"C",t:"Como en tu iPhone",vs:{C1:"Lo conectado primero · solo pausa, guía en la fila · espera animada · preguntas frecuentes",C2:"Agrupada · guía y luego pausa · confeti · 3 dibujos"},
+  pro:["La que mejor guía dentro de Atajos: se ve el botón exacto que hay que tocar.","Se puede practicar antes de ir a la app real."],
+  con:["Réplicas de pantallas de Apple, Google y Claude por idioma y versión de iOS: se rompen cada septiembre (la guía de Atajos ya tiene dos versiones).","Pintar pantallas de otras marcas pide cuidado con sus marcas.","El paso no se hace aquí: se hace dos veces, en la réplica y en la app real."],
+  cx:"<b>XL.</b> Todo lo de A, más unas 15 réplicas de pantallas ajenas en 16 idiomas, con revisión en cada versión de iOS."}
+];
+$("#props").innerHTML=PROPS.map(p=>`<article class="pc ${p.rec?"rec":""}"><div>${p.rec?'<span class="pill g">Recomendada</span> ':""}<span class="pill">Propuesta ${p.id}</span></div><h3 style="font-size:21px">${p.t}</h3>${Object.entries(p.vs).map(([v,d])=>`<div style="display:flex;gap:10px;align-items:center"><button type="button" class="btn ghost" data-preset="${v}" style="min-width:92px;white-space:nowrap;flex:none">Probar ${v}</button><span class="small muted">${d}</span></div>`).join("")}<div class="small"><b>A favor</b><ul class="tight">${p.pro.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="small"><b>En contra</b><ul class="tight">${p.con.map(x=>`<li>${x}</li>`).join("")}</ul></div><div class="small muted">${p.cx}</div></article>`).join("");
+
+const TEMAS=Object.assign({propuesta:{t:"Propuesta entera",o:{A1:"A1 (recomendada)",A2:"A2",B1:"B1",B2:"B2",C1:"C1",C2:"C2",mezcla:"Mezcla: las respuestas de los otros bloques"}}},Q);
+$("#dec").innerHTML=Object.entries(TEMAS).map(([k,q])=>`<fieldset><legend>${esc(q.t)}</legend>${Object.entries(q.o).map(([v,t])=>`<label><input type="radio" name="${k}" value="${v}">${esc(t)}</label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(q.t)}"></fieldset>`).join("");
+const statusEl=$("#status"),saveBtn=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true;};
+const offline=()=>{statusEl.textContent="Para guardar, ábrelo en claude.ai con tu cuenta.";};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{
+  db=d;if(!db){offline();return;}
+  const t=setTimeout(()=>{statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";},10000);
+  db.collection("decisiones").get().then(q=>{clearTimeout(t);let n=0;
+   q.docs.forEach(s=>{if(!TEMAS[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++;});
+   statusEl.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";});
+ }).catch(()=>offline());
+}else offline();
+saveBtn.addEventListener("click",async()=>{
+ if(!db){offline();return;}
+ const todo=Object.keys(TEMAS).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){statusEl.textContent="Elige al menos una opción.";return;}
+ saveBtn.disabled=true;statusEl.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);statusEl.textContent=`Guardado: ${todo.map(([k,v])=>k+" = "+(v.opcion||"solo nota")).join(" · ")}. Frank lo lee desde aquí.`;}
+ catch(err){statusEl.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección.";}
+ finally{saveBtn.disabled=false;}
+});
+
+phone("ph-main");ctrls();render("ph-main");renderCmp();
+}
+</script>
+</body>
+</html>
