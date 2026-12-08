@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cuentas en 2.4 · Yala</title>
+<meta name="claude:search" content="Maquetas interactivas de las cuentas de una app de finanzas personales en iPhone: cuánto espacio ocupan en la pantalla de inicio, el análisis de cada cuenta con gráficas, el ranking de comercios y el reparto del gasto por cuenta, la lista de cuentas en Ajustes con desarchivar en lote, el formulario con vista previa en vivo y el cambio de divisa con progreso. Tres propuestas con variantes, capturas del estado actual, montos en soles, claro y oscuro, y un selector para guardar la elección.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700&display=swap">
+<style>
+/* VOICE: mesa de trabajo de producto — clara, comparativa; la recomendación primero.
+   IDEA: las mismas cuentas de una persona en Lima vistas con tres posturas: siempre abiertas, en franja, plegables.
+   PICTURE: teléfonos de 300 px que se tocan (Panel, análisis, Ajustes › Cuentas, formulario, cambio de divisa).
+   COLOUR and TYPE: índigo de Yala, tarjetas blancas sobre gris claro, rosa solo para lo que avisa. Inter Tight + Inter.
+   LAYOUT: columna de lectura; filas de teléfonos que se deslizan en el celular; decisión al pie. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F2F2F7,#0B0B10);--surface:light-dark(#FFFFFF,#17171F);--ink:light-dark(#15151F,#ECECF4);
+  --muted:light-dark(#5C5C6E,#A2A2B5);--line:light-dark(#E1E1EA,#2A2A36);
+  --acc:light-dark(#5457E8,#8E91FF);--acc-t:light-dark(#ECECFD,#23244A);
+  --ok:light-dark(#1F8A4C,#4FD08A);--err:light-dark(#C8352A,#FF7A6E);--warn:light-dark(#A86400,#FFB547);
+  --f-d:"Inter Tight",system-ui,sans-serif;--f-b:"Inter",-apple-system,system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:20;background:var(--bg)}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5.4vw,50px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(24px,3.6vw,34px);font-weight:700}
+h3{font-size:18px;font-weight:600}
+p{margin:0;max-width:72ch}
+.lead{color:var(--muted);font-size:17px}
+.stack{display:flex;flex-direction:column;gap:14px}
+.nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);border-bottom:1px solid var(--line)}
+.nav .scroll{display:flex;gap:6px;overflow-x:auto;max-width:1240px;margin:0 auto;padding:8px max(4vw,16px)}
+.nav a{flex:none;color:var(--muted);text-decoration:none;font:600 14px var(--f-b);padding:10px 12px;border-radius:999px}
+.nav a:hover,.nav a:focus-visible{background:var(--surface);color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.reco{display:grid;gap:20px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+@media(max-width:820px){.reco{grid-template-columns:1fr}}
+.rec{font:600 12px var(--f-b);color:var(--ok);border:1px solid currentColor;border-radius:999px;padding:2px 10px;width:fit-content}
+.k{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--acc);color:#fff;font:700 20px var(--f-d);flex:none}
+.shots{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.shots figure{margin:0;flex:0 0 auto;width:210px;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px}
+.shots img{width:100%;border-radius:22px;border:1px solid var(--line);display:block;background:var(--surface)}
+.shots figcaption{font-size:13.5px;color:var(--muted)}
+.shots figcaption b{color:var(--ink);display:block}
+.prob{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.prob div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:14.5px}
+.prob b{display:block;font-family:var(--f-d);font-size:16px;margin-bottom:4px}
+.ctl{display:flex;flex-wrap:wrap;gap:12px 18px;align-items:flex-end}
+.ctl>div{display:flex;flex-direction:column;gap:4px}
+.lab{font:600 12.5px var(--f-b);color:var(--muted);display:block}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:3px;gap:2px}
+.seg button{font:600 13.5px var(--f-b);border:0;background:transparent;color:var(--muted);padding:9px 12px;border-radius:11px;cursor:pointer;min-height:40px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.mandos{position:sticky;top:calc(env(safe-area-inset-top,0px) + 57px);z-index:12;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.mandos .band{padding-top:10px;padding-bottom:10px}
+@media(max-width:700px){.mandos{position:static}}
+.prop{border-top:1px solid var(--line);padding-top:28px}
+.prop .t{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.vars{display:flex;gap:8px;flex-wrap:wrap}
+.vars button{font:600 14px var(--f-b);border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;min-height:44px;text-align:left;max-width:420px}
+.vars button small{display:block;font-weight:400;color:var(--muted);font-size:12.5px}
+.vars button[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.phones{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.pcol{flex:0 0 auto;width:302px;display:flex;flex-direction:column;gap:8px;scroll-snap-align:start}
+.pcol .cap{font:600 14px var(--f-b)}.pcol .cap small{display:block;font-weight:400;color:var(--muted);font-size:12.5px;line-height:1.4}
+.note{font-size:13.5px;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.note b{color:var(--ink)}
+.pc{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));font-size:14.5px}
+.pc ul{margin:4px 0 0;padding-left:18px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 13px var(--f-b);color:var(--muted)}
+.scroll{overflow-x:auto}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0;background:var(--surface)}
+legend{font:600 15px var(--f-d);padding:0 4px}
+.opts{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.opts label{display:flex;gap:8px;align-items:flex-start;font-size:14.5px;padding:7px 2px;cursor:pointer}
+.opts input{margin-top:4px;width:18px;height:18px;flex:none}
+textarea{width:100%;min-height:58px;font:16px var(--f-b);border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink)}
+.save{font:600 16px var(--f-b);background:var(--acc);color:#fff;border:0;border-radius:14px;padding:13px 22px;cursor:pointer;min-height:48px}
+.save:disabled{opacity:.6}
+/* ---------- Teléfono ---------- */
+.ph{--p-bg:#F4F4F6;--p-card:#FFFFFF;--p-ink:#111118;--p-mu:#6C6C78;--p-line:#E6E6EC;--p-acc:#5B5EE4;--p-acc-f:#6366F1;--p-acc-t:#ECECFD;--p-pink:#D6246E;--p-pink-f:#FF2D87;--p-inc:#0F7A80;--p-warn:#A86400;--p-warn-t:#FFF1DB;--p-ok:#1F8A4C;--p-err:#C8352A;--p-err-t:#FDECEA;--p-fill:#EDEDF2;
+  width:300px;height:650px;border-radius:44px;background:#0A0A0D;padding:9px;box-shadow:0 18px 40px -18px rgba(20,20,50,.45);position:relative;flex:none;color-scheme:light;color:var(--p-ink)}
+.ph.dk{--p-bg:#000;--p-card:#1C1C1E;--p-ink:#F2F2F7;--p-mu:#9A9AA6;--p-line:#2C2C31;--p-acc:#818CF8;--p-acc-f:#6366F1;--p-acc-t:#24254A;--p-pink:#FF6BA6;--p-pink-f:#FF2D87;--p-inc:#00C2CB;--p-warn:#FFB547;--p-warn-t:#3A2A10;--p-ok:#4FD08A;--p-err:#FF7A6E;--p-err-t:#3A1B18;--p-fill:#2A2A30;color-scheme:dark}
+.scr{width:100%;height:100%;border-radius:36px;overflow:hidden;position:relative;background:var(--p-bg);color:var(--p-ink);font:13px/1.35 -apple-system,"Inter",system-ui,sans-serif;display:flex;flex-direction:column}
+.island{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:88px;height:25px;background:#000;border-radius:20px;z-index:6}
+.sb{height:40px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;font:600 13px -apple-system,system-ui;z-index:3}
+.sb i{display:inline-block;width:22px;height:10px;border:1.5px solid currentColor;border-radius:3px;position:relative;opacity:.9}
+.sb i::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:currentColor;border-radius:1px}
+.nb{flex:none;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 12px 6px;min-height:36px}
+.nb .tt{font:700 15px -apple-system,system-ui;text-align:center;flex:1}
+.nb .big{font:700 26px/1.1 -apple-system,system-ui;flex:1}
+.nb button,.lnk{all:unset;box-sizing:border-box;cursor:pointer;color:var(--p-acc);font:600 13.5px -apple-system,system-ui;min-height:32px;display:inline-flex;align-items:center;gap:3px;padding:0 4px}
+.nb .gl{width:32px;height:32px;border-radius:50%;background:var(--p-card);display:grid;place-items:center;color:var(--p-ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 12px 18px;scrollbar-width:none;position:relative}
+.body::-webkit-scrollbar{display:none}
+.tabbar{flex:none;display:flex;justify-content:space-around;padding:6px 10px 16px;background:var(--p-bg);border-top:1px solid var(--p-line);font:600 9.5px -apple-system,system-ui;color:var(--p-mu)}
+.tabbar span{display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar span.on{color:var(--p-acc)}
+.tabbar svg{width:19px;height:19px}
+.w{background:var(--p-card);border-radius:18px;padding:12px;margin-top:10px;box-shadow:0 1px 2px rgba(20,20,40,.05)}
+.ph.dk .w{box-shadow:none}
+.wh{display:flex;align-items:center;gap:7px;font:600 12.5px -apple-system,system-ui;margin-bottom:8px}
+.wh .bd{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;color:#fff;flex:none}
+.wh .bd svg{width:13px;height:13px}
+.wh .sp{flex:1}
+.wh .mu{color:var(--p-mu);font-weight:500}
+.hero{font:600 32px/1.05 -apple-system,system-ui;letter-spacing:-.5px}
+.hero small{font-size:.55em;opacity:.6}
+.mu{color:var(--p-mu)}.sm{font-size:11.5px}.xs{font-size:10.5px}
+.pillp{display:inline-flex;gap:3px;align-items:center;font:600 10.5px -apple-system,system-ui;padding:2px 7px;border-radius:999px;background:var(--p-fill);color:var(--p-mu)}
+.pillp.up{background:color-mix(in srgb,var(--p-inc) 14%,transparent);color:var(--p-inc)}
+.pillp.dn{background:color-mix(in srgb,var(--p-pink) 12%,transparent);color:var(--p-pink)}
+.pillp.wa{background:var(--p-warn-t);color:var(--p-warn)}
+.row{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:9px;width:100%;padding:8px 2px;border-top:1px solid var(--p-line);cursor:pointer}
+.row:first-child{border-top:0}
+.row:focus-visible{outline:2px solid var(--p-acc);outline-offset:-2px;border-radius:8px}
+.row .nm{flex:1;min-width:0}
+.row .nm b{display:block;font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .nm span{display:block;color:var(--p-mu);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .am{font:600 13px -apple-system,system-ui;text-align:right;white-space:nowrap}
+.row .am small{display:block;font-weight:500;color:var(--p-mu);font-size:10.5px}
+.ai{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;flex:none;font:700 12px -apple-system,system-ui}
+.ai svg{width:16px;height:16px}
+.ai.s{width:22px;height:22px;border-radius:7px}.ai.s svg{width:12px;height:12px}
+.chev{color:var(--p-mu);font-size:15px;flex:none}
+.sec{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:16px 4px 2px;font:700 15px -apple-system,system-ui}
+.sec .lnk{font-size:12.5px}
+.grp{font:600 10.5px -apple-system,system-ui;color:var(--p-mu);text-transform:none;margin:14px 6px 4px;display:flex;justify-content:space-between}
+.lst{background:var(--p-card);border-radius:14px;padding:2px 10px}
+.bar{height:7px;border-radius:4px;background:var(--p-fill);overflow:hidden;display:flex}
+.bar i{display:block;height:100%}
+.chips{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chip{all:unset;box-sizing:border-box;flex:none;display:flex;align-items:center;gap:6px;background:var(--p-card);border-radius:14px;padding:7px 10px 7px 7px;cursor:pointer;scroll-snap-align:start}
+.chip b{display:block;font:600 11.5px -apple-system,system-ui;white-space:nowrap}
+.chip span{display:block;font:600 12.5px -apple-system,system-ui;white-space:nowrap}
+.tcard{all:unset;box-sizing:border-box;flex:none;width:150px;background:var(--p-card);border-radius:16px;padding:10px;cursor:pointer;display:flex;flex-direction:column;gap:6px;scroll-snap-align:start}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{all:unset;box-sizing:border-box;background:var(--p-card);border-radius:14px;padding:9px;cursor:pointer;display:flex;flex-direction:column;gap:5px}
+.tile b{font:600 11.5px -apple-system,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile span{font:600 14px -apple-system,system-ui;white-space:nowrap}
+.segp{display:flex;background:var(--p-fill);border-radius:10px;padding:2px;gap:2px}
+.segp button{all:unset;flex:1;text-align:center;font:600 11.5px -apple-system,system-ui;padding:6px 4px;border-radius:8px;cursor:pointer;color:var(--p-ink)}
+.segp button[aria-pressed=true]{background:var(--p-card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.kp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.kp div{background:var(--p-bg);border-radius:10px;padding:7px}
+.ph .kp div{background:var(--p-fill)}
+.kp b{display:block;font:600 13px -apple-system,system-ui;white-space:nowrap}
+.kp span{font-size:10px;color:var(--p-mu)}
+.rk{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:2px 7px;align-items:center;padding:5px 0}
+.rk .n{font:600 11px -apple-system,system-ui;color:var(--p-mu)}
+.rk .t{font:600 12px -apple-system,system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .v{font:600 12px -apple-system,system-ui;text-align:right;white-space:nowrap}
+.rk .b{grid-column:2/4;height:5px;border-radius:3px;background:var(--p-fill)}
+.rk .b i{display:block;height:100%;border-radius:3px;background:var(--p-acc-f)}
+.rk .d{grid-column:2/4;font-size:10px;color:var(--p-mu);margin-top:-1px}
+.btnp{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;border-radius:13px;background:var(--p-acc-f);color:#fff;font:600 14px -apple-system,system-ui;margin-top:10px}
+.btnp.sec2{background:var(--p-fill);color:var(--p-ink)}
+.btnp.dan{background:var(--p-err-t);color:var(--p-err)}
+.btnp:focus-visible{outline:2px solid var(--p-acc);outline-offset:2px}
+.fld{background:var(--p-card);border-radius:14px;padding:2px 12px;margin-top:10px}
+.fr{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-top:1px solid var(--p-line);min-height:40px}
+.fr:first-child{border-top:0}
+.fr label{font-size:12.5px;color:var(--p-mu);flex:none}
+.fr input{all:unset;flex:1;text-align:right;font:500 13.5px -apple-system,system-ui;color:var(--p-ink);min-width:0}
+.fr input:focus-visible{outline:none;box-shadow:0 1.5px 0 var(--p-acc)}
+.sws{display:flex;gap:7px;flex-wrap:wrap;padding:8px 0}
+.swc{all:unset;width:26px;height:26px;border-radius:50%;cursor:pointer;box-sizing:border-box}
+.swc[aria-pressed=true]{box-shadow:0 0 0 2px var(--p-card),0 0 0 4px var(--p-ink)}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 0}
+.types button{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:11px;background:var(--p-fill);font:600 10px -apple-system,system-ui;text-align:center}
+.types button svg{width:17px;height:17px}
+.types button[aria-pressed=true]{background:var(--p-acc-t);color:var(--p-acc);box-shadow:inset 0 0 0 1.5px var(--p-acc)}
+.toast{position:absolute;left:14px;right:14px;bottom:22px;background:#1C1C22;color:#fff;border-radius:14px;padding:10px 12px;font:600 12.5px -apple-system,system-ui;display:flex;justify-content:space-between;gap:8px;align-items:center;z-index:5;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.ph.dk .toast{background:#3A3A42}
+.toast .lnk{color:#A9ABFF}
+.selbar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 14px 18px;background:var(--p-card);border-top:1px solid var(--p-line);font:600 12.5px -apple-system,system-ui}
+.ck{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--p-mu);flex:none;display:grid;place-items:center;color:#fff}
+.ck.on{background:var(--p-acc-f);border-color:var(--p-acc-f)}
+.ck svg{width:12px;height:12px}
+.prog{height:8px;border-radius:4px;background:var(--p-fill);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--p-acc-f);border-radius:4px;transition:width .4s}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+.banner{display:flex;gap:9px;align-items:flex-start;background:var(--p-warn-t);color:var(--p-warn);border-radius:13px;padding:9px 10px;margin-top:10px;font-size:11.5px}
+.banner.er{background:var(--p-err-t);color:var(--p-err)}
+.banner.in{background:var(--p-acc-t);color:var(--p-acc)}
+.banner b{display:block;font-size:12.5px}
+.lockw{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:14px 8px}
+.lockw .pro{font:700 10px -apple-system,system-ui;background:var(--p-acc-f);color:#fff;padding:2px 7px;border-radius:6px}
+.empty{text-align:center;padding:18px 10px;color:var(--p-mu);font-size:12px}
+.empty b{display:block;color:var(--p-ink);font-size:13.5px;margin-bottom:3px}
+.srch{display:flex;align-items:center;gap:6px;background:var(--p-fill);border-radius:11px;padding:7px 10px;margin:4px 0 6px}
+.srch input{all:unset;flex:1;font:13px -apple-system,system-ui;color:var(--p-ink)}
+.srch svg{width:14px;height:14px;color:var(--p-mu)}
+.big-amt{font:600 26px/1.1 -apple-system,system-ui;letter-spacing:-.4px}
+.strike{text-decoration:line-through;color:var(--p-mu)}
+.opt{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:9px;align-items:flex-start;width:100%;padding:10px;border-radius:12px;background:var(--p-fill);margin-top:7px}
+.opt[aria-pressed=true]{background:var(--p-acc-t);box-shadow:inset 0 0 0 1.5px var(--p-acc)}
+.opt b{display:block;font-size:12.5px}.opt span{display:block;font-size:11px;color:var(--p-mu)}
+.rad{width:18px;height:18px;border-radius:50%;border:1.5px solid var(--p-mu);flex:none;margin-top:1px}
+.opt[aria-pressed=true] .rad{border:5px solid var(--p-acc-f)}
+</style>
+</head>
+<body>
+<nav class="nav" aria-label="Secciones"><div class="scroll">
+<a href="#eleccion">La recomendación</a><a href="#hoy">Cómo está hoy</a><a href="#prop-A">A · Siempre abiertas</a><a href="#prop-B">B · Franja</a><a href="#prop-C">C · Plegables</a><a href="#comparar">Comparar</a><a href="#decidir">Elegir</a>
+</div></nav>
+
+<header class="band stack" id="eleccion">
+  <h1>Cuentas en 2.4: siempre a la vista, sin quitarle el foco al Panel</h1>
+  <p class="lead">Tres posturas para las cuentas en el Panel, cada una con su análisis de cuenta, su lista en Ajustes, su formulario y su cambio de divisa. Todo se toca. Los mandos de arriba cambian cuántas cuentas hay, qué cuenta se analiza, el estado y el tema en los cinco teléfonos de cada propuesta.</p>
+  <div class="reco">
+    <div class="card stack">
+      <span class="rec">La que recomienda la sesión</span>
+      <h3>B1 · Franja de cuentas bajo el saldo, y el análisis con los mismos widgets del Panel</h3>
+      <p style="font-size:15px">Una fila de cuentas que se desliza, siempre abierta y siempre del mismo alto: con 2, 6 o 15 cuentas ocupa lo mismo. Es casi lo que hoy ves con «Tus finanzas» plegada (fichas con nombre y saldo), pero fuera del plegable: siempre ahí, sin chevron que abrir. Al tocar una cuenta se abre su análisis, armado con las mismas piezas del Panel filtradas a esa cuenta: lo que Jürgen pidió el 15-nov. La lista de Ajustes y el desarchivar en lote son los que aprobó el 3-oct. El cambio de divisa enseña progreso real y se puede cancelar sin perder nada.</p>
+    </div>
+    <div class="card stack" style="font-size:14.5px">
+      <h3>Qué se decide abajo</h3>
+      <ul style="margin:0;padding-left:18px">
+        <li><b>Espacio en el Panel:</b> sección abierta (A), franja (B) o plegable con un control que dice qué hace (C).</li>
+        <li><b>Análisis de cada cuenta:</b> una página larga (A), el Panel de esa cuenta (B) o pestañas (C), con ahorro, crédito o efectivo.</li>
+        <li><b>Ajustes › Cuentas:</b> agrupada por tipo, nombre y saldo, o con buscador; y cómo se desarchivan varias.</li>
+        <li><b>Formulario y divisa:</b> tres vistas previas en vivo y tres formas de convertir con progreso y Cancelar.</li>
+        <li><b>Widgets nuevos:</b> «Dónde más gastas» (comercios) y «De qué cuenta salió tu gasto».</li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<section class="band stack" id="hoy">
+  <h2>Cómo está hoy</h2>
+  <p class="lead">Capturas de Yala Dev en el simulador (rama 2.4, 8-dic, datos de prueba). Lo medido en el código va en las tarjetas de abajo.</p>
+  <div class="shots" id="shots"></div>
+  <div class="prob">
+    <div><b>Las cuentas viven dentro de «Tus finanzas»</b>Una sección plegable, plegada por defecto, que también lleva la salud financiera. Plegada enseña fichas con nombre y saldo que se deslizan; abierta, un carrusel de tarjetas grandes donde asoma la siguiente. El control es un chevron junto a «Tus finanzas»: no dice «cuentas» ni qué cambia al tocarlo.</div>
+    <div><b>El análisis es la hoja de la cuenta</b>Saldo, «Así se forma tu saldo», curva de tendencia, flujo de caja y donut de categorías, más tus gastos más grandes y los últimos registros. Es gratis. No hay comercios ni comparación con meses anteriores.</div>
+    <div><b>Ajustes › Cuentas abre el formulario</b>La fila enseña el número de cuenta en lugar del nombre si lo hay. Tocar abre el formulario, no la cuenta. Archivadas se tocan una a una: no hay selección en lote ni buscador.</div>
+    <div><b>El formulario no deja elegir color</b>El tipo ya se elige con iconos y el saldo ya pregunta «¿Cuánto tienes de verdad hoy?» frente a «Según Yala». Falta la vista previa, y el color: su sección existe pero no está montada, así que solo cambia desde el editor de diseño de la tarjeta.</div>
+    <div><b>Cambiar la divisa tapa la pantalla</b>«Convirtiendo registros» con una rueda sin progreso, sin Cancelar y sin poder cerrar la hoja. Con años de historia pide una tasa por día, en serie: puede tardar minutos. No mira si hay internet antes de empezar.</div>
+    <div><b>No hay comercios ni reparto por cuenta</b>El Panel tiene tendencias, distribución por categorías, presupuestos y pagos, pero ningún ranking de comercios. El gasto por cuenta solo sale como cifra suelta en cada tarjeta.</div>
+  </div>
+</section>
+
+<div class="mandos" id="mandos"><div class="band ctl">
+  <div><span class="lab" id="l-n">Cuentas en el ejemplo</span><div class="seg" data-g="n" role="group" aria-labelledby="l-n"><button data-v="2" aria-pressed="false">2</button><button data-v="6" aria-pressed="true">6</button><button data-v="15" aria-pressed="false">15</button></div></div>
+  <div><span class="lab" id="l-ej">Cuenta que se analiza</span><div class="seg" data-g="ej" role="group" aria-labelledby="l-ej"><button data-v="ahorro" aria-pressed="true">Ahorro</button><button data-v="credito" aria-pressed="false">Crédito</button><button data-v="efectivo" aria-pressed="false">Efectivo</button></div></div>
+  <div><span class="lab" id="l-st">Estado</span><div class="seg" data-g="st" role="group" aria-labelledby="l-st"><button data-v="datos" aria-pressed="true">Con datos</button><button data-v="vacio" aria-pressed="false">Vacío</button><button data-v="error" aria-pressed="false">Sin conexión</button></div></div>
+  <div><span class="lab" id="l-pro">Plan</span><div class="seg" data-g="pro" role="group" aria-labelledby="l-pro"><button data-v="pro" aria-pressed="true">Pro</button><button data-v="p1" aria-pressed="false">Gratis · lo nuevo gratis</button><button data-v="p2" aria-pressed="false">Gratis · comercios y reparto Pro</button></div></div>
+  <div><span class="lab" id="l-th">Tema</span><div class="seg" data-g="th" role="group" aria-labelledby="l-th"><button data-v="claro" aria-pressed="true">Claro</button><button data-v="oscuro" aria-pressed="false">Oscuro</button></div></div>
+</div></div>
+
+<main id="props"></main>
+
+<section class="band stack" id="comparar">
+  <h2>Comparar y recomendación</h2>
+  <div class="grid" id="cmp"></div>
+  <div class="card scroll"><table id="mat"></table></div>
+</section>
+
+<section class="band stack" id="decidir">
+  <h2>Elegir</h2>
+  <p class="lead">Marca una opción por tema; puedes mezclar propuestas. Se guarda en este artifact y Frank lo lee de aquí para escribir el encargo de construcción.</p>
+  <form id="dec" class="stack"></form>
+  <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="save" id="save" type="button">Guardar mi elección</button><span id="status" class="lead" style="font-size:14.5px" aria-live="polite"></span></div>
+  <p style="font-size:13px;color:var(--muted)">Datos de ejemplo inventados: nombres de bancos peruanos comunes, montos en soles y comercios conocidos. Ninguno es de una persona real.</p>
+</section>
+<script>
+{
+/* ---------- Datos de ejemplo (inventados) ---------- */
+const USD=3.74;
+const T={savings:'Cuenta de ahorros',checking:'Cuenta corriente',credit:'Tarjeta de crédito',cash:'Efectivo',general:'General'};
+const AC=[
+ {id:'bcp',n:'BCP Ahorro Soles',t:'savings',c:'#6366F1',b:8420.50,cur:'PEN',num:'4821',g:905.40},
+ {id:'ibk',n:'Interbank Visa Signature',t:'credit',c:'#00A3AD',b:-2486.40,cur:'PEN',num:'7730',lim:6000,g:1486.20},
+ {id:'efe',n:'Efectivo',t:'cash',c:'#22A06B',b:312.00,cur:'PEN',g:296.50},
+ {id:'yape',n:'Yape',t:'general',c:'#8B5CF6',b:145.80,cur:'PEN',g:352.10},
+ {id:'bbva',n:'BBVA Cuenta Sueldo',t:'checking',c:'#0EA5E9',b:3905.10,cur:'PEN',num:'0193',g:193.80},
+ {id:'scot',n:'Scotiabank Dólares',t:'savings',c:'#EF4444',b:1250,cur:'USD',num:'5502',g:0},
+ {id:'cmr',n:'CMR Falabella Mastercard',t:'credit',c:'#F59E0B',b:-640,cur:'PEN',lim:3500,g:410},
+ {id:'caja',n:'Caja Arequipa Plazo fijo',t:'savings',c:'#D97706',b:12000,cur:'PEN',g:0},
+ {id:'amex',n:'BCP Amex Platinum',t:'credit',c:'#64748B',b:-318.90,cur:'PEN',lim:8000,g:268.90},
+ {id:'mib',n:'Mibanco Ahorro',t:'savings',c:'#FF2D87',b:980.30,cur:'PEN',g:0},
+ {id:'plin',n:'Plin',t:'general',c:'#06B6D4',b:64.00,cur:'PEN',g:64},
+ {id:'efeusd',n:'Efectivo dólares',t:'cash',c:'#16A34A',b:200,cur:'USD',g:0},
+ {id:'dine',n:'Diners Club',t:'credit',c:'#475569',b:-95.50,cur:'PEN',lim:4000,g:95.50},
+ {id:'cus',n:'Ahorro viaje Cusco',t:'savings',c:'#C2410C',b:1450,cur:'PEN',g:0},
+ {id:'cts',n:'CTS BCP',t:'savings',c:'#4F46E5',b:6890.75,cur:'PEN',g:0}];
+const ARCH0=[
+ {id:'rip',n:'Ripley Visa',t:'credit',c:'#94A3B8',b:0,cur:'PEN'},
+ {id:'bif',n:'BanBif Ahorro',t:'savings',c:'#A78BFA',b:0,cur:'PEN'},
+ {id:'chl',n:'Efectivo viaje Chile',t:'cash',c:'#34D399',b:0,cur:'PEN'},
+ {id:'oh',n:'Tarjeta Oh!',t:'credit',c:'#FB7185',b:0,cur:'PEN'}];
+const SYS=[{id:'gp',n:'Grupos PEN',t:'general',c:'#9CA3AF',b:-86.50,cur:'PEN'},{id:'gu',n:'Grupos USD',t:'general',c:'#9CA3AF',b:12,cur:'USD'}];
+const MERCH=[['Plaza Vea',9,612.40],['Rappi',11,389.50],['Tottus',4,301.20],['Uber',14,246.80],['Starbucks',8,132.00],['Inkafarma',3,118.60]];
+const EJ={
+ ahorro:{acc:'bcp',ini:5125.90,in:4200,out:905.40,mov:23,
+   serie:{mes:[5126,5090,9290,9240,9105,8980,8860,8790,8640,8420.5],tri:[6420,7010,6800,7440,6980,7320,7800,7400,8100,8420.5],ano:[3200,3900,4400,4100,5000,5600,5300,6100,6900,7300,7900,8420.5]},
+   io:[['jul',4200,3610],['ago',4200,3980],['set',4350,3720],['oct',4200,4105],['nov',4500,3890],['dic',4200,905.4]],
+   cat:[['Supermercado',312.60,'#6366F1'],['Servicios',236.30,'#00A3AD'],['Restaurantes',168.20,'#F59E0B'],['Transporte',110.00,'#8B5CF6'],['Salud',78.30,'#FF2D87']],
+   com:[['Plaza Vea',4,268.10],['Luz del Sur',1,136.30],['Movistar',1,99.90],['Inkafarma',2,78.30],['Bembos',2,62.40]],
+   big:[['Luz del Sur','Servicios','3 dic',136.30],['Plaza Vea','Supermercado','6 dic',128.40],['Movistar','Servicios','2 dic',99.90]],
+   last:[['Plaza Vea','Supermercado','Hoy',-74.20],['Bembos','Restaurantes','Ayer',-31.20],['Sueldo diciembre','Ingreso','1 dic',4200]],
+   dia:[120,64,210,88,145,190,88]},
+ credito:{acc:'ibk',ini:1000.20,in:1000.20,out:1486.20,mov:31,
+   serie:{mes:[1000,1180,1320,1500,1710,1890,2050,2210,2380,2486.4],tri:[1600,2100,980,1500,2300,1180,1750,2400,1300,2486.4],ano:[900,1400,1800,1200,2200,1700,2500,1900,2100,2300,1000,2486.4]},
+   io:[['jul',1820,2104],['ago',2104,1690],['set',1690,2230],['oct',2230,1840],['nov',1840,1000.2],['dic',1000.2,1486.2]],
+   cat:[['Compras',396.00,'#F59E0B'],['Restaurantes',482.70,'#00A3AD'],['Viajes',318.50,'#6366F1'],['Transporte',199.10,'#8B5CF6'],['Suscripciones',89.90,'#FF2D87']],
+   com:[['Rappi',7,268.40],['Saga Falabella',1,396.00],['LATAM',1,318.50],['Uber',9,199.10],['Netflix',1,44.90]],
+   big:[['Saga Falabella','Compras','4 dic',396.00],['LATAM','Viajes','2 dic',318.50],['Central','Restaurantes','6 dic',214.00]],
+   last:[['Rappi','Restaurantes','Hoy',-48.90],['Uber','Transporte','Hoy',-14.60],['Pago de tarjeta','Desde BCP Ahorro','5 dic',1000.20]],
+   dia:[150,98,240,180,260,330,228]},
+ efectivo:{acc:'efe',ini:208.50,in:400,out:296.50,mov:22,
+   serie:{mes:[208,180,380,340,320,500,460,410,350,312],tri:[150,320,260,190,410,300,220,380,260,312],ano:[90,240,180,300,210,420,260,180,330,280,210,312]},
+   io:[['jul',300,284],['ago',400,402],['set',300,296],['oct',400,388],['nov',300,315],['dic',400,296.5]],
+   cat:[['Mercado',118.00,'#22A06B'],['Menú',84.00,'#F59E0B'],['Taxi',52.50,'#8B5CF6'],['Bodega',42.00,'#00A3AD']],
+   com:[['Mercado de Surquillo',5,118.00],['Menú La Sazón',6,84.00],['Bodega Don Lucho',7,42.00]],
+   nocom:[4,52.50],
+   big:[['Mercado de Surquillo','Mercado','5 dic',38.50],['Menú La Sazón','Menú','4 dic',15.00],['Taxi','Taxi','3 dic',15.00]],
+   last:[['Bodega Don Lucho','Bodega','Hoy',-6.50],['Retiro de cajero','Desde BCP Ahorro','6 dic',200],['Menú La Sazón','Menú','Ayer',-14.00]],
+   dia:[40,32,45,38,52,61,28]}};
+
+/* ---------- Ayudas ---------- */
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const num=v=>Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fm=(v,cur)=>(cur==='USD'?'US$ ':'S/ ')+num(v);
+const sgn=(v,cur)=>(v<0?'−':'')+fm(v,cur);
+const pen=a=>a.cur==='USD'?a.b*USD:a.b;
+const pct=(a,b)=>b?Math.round(a/b*100):0;
+const IC={
+ savings:'<path d="M4 10h16M6 10v7M10 10v7M14 10v7M18 10v7M3 20h18M12 3l9 5H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ checking:'<path d="M4 10h16M6 10v7M10 10v7M14 10v7M18 10v7M3 20h18M12 3l9 5H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ credit:'<rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18" stroke="currentColor" stroke-width="2"/>',
+ cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="2"/>',
+ general:'<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z M4 7l11-3v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="16" cy="13.5" r="1.4" fill="currentColor"/>',
+ store:'<path d="M4 9l1.5-5h13L20 9M4 9h16v11H4zM9 20v-6h6v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+ pie:'<path d="M12 3a9 9 0 1 0 9 9h-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z" fill="currentColor"/>',
+ chart:'<path d="M4 18l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ search:'<circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ check:'<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+ home:'<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="currentColor"/>',
+ list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ plan:'<rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 10h16M9 3v4M15 3v4" stroke="currentColor" stroke-width="2"/>',
+ more:'<circle cx="6" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="18" cy="12" r="1.8" fill="currentColor"/>',
+ swap:'<path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
+ wifi:'<path d="M3 9a13 13 0 0 1 18 0M6.5 12.5a8 8 0 0 1 11 0M10 16a3 3 0 0 1 4 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M3 3l18 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+ lock:'<rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/>'};
+const svg=(k,cls)=>'<svg viewBox="0 0 24 24" aria-hidden="true"'+(cls?' class="'+cls+'"':'')+'>'+IC[k]+'</svg>';
+const aico=(a,s)=>'<span class="ai'+(s?' s':'')+'" style="background:'+a.c+'">'+svg(a.t)+'</span>';
+const sub=a=>T[a.t]+' · '+(a.cur==='USD'?'Dólares':'Soles')+(a.num?' · ••'+a.num:'');
+const amtCell=a=>a.t==='credit'?'<div class="am">'+fm(a.b,a.cur)+'<small>'+pct(-a.b,a.lim)+' % del límite</small></div>':'<div class="am">'+sgn(a.b,a.cur)+'<small>'+(a.cur==='USD'?'≈ '+fm(a.b*USD,'PEN'):'Saldo')+'</small></div>';
+
+/* ---------- Gráficas (SVG a tamaño fijo: el teléfono mide siempre 282 px por dentro) ---------- */
+function spark(v,w,h,col,dots){const mn=Math.min(...v),mx=Math.max(...v),r=(mx-mn)||1,stp=w/(v.length-1);
+  const pts=v.map((x,i)=>[i*stp,h-4-(x-mn)/r*(h-10)]);const d=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
+  const l=pts[pts.length-1];
+  return '<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true"><path d="'+d+'L'+w+' '+h+'L0 '+h+'Z" fill="'+col+'" opacity=".12"/><path d="'+d+'" fill="none" stroke="'+col+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+(dots?'<circle cx="'+l[0].toFixed(1)+'" cy="'+l[1].toFixed(1)+'" r="3.5" fill="'+col+'" stroke="var(--p-card)" stroke-width="2"/>':'')+'</svg>'}
+function io(rows,w,h){const mx=Math.max(...rows.flatMap(r=>[r[1],r[2]])),bw=(w/rows.length-10)/2;
+  return '<svg width="'+w+'" height="'+(h+14)+'" viewBox="0 0 '+w+' '+(h+14)+'" aria-hidden="true">'+rows.map((r,i)=>{const x=i*(w/rows.length)+4,hi=r[1]/mx*h,ho=r[2]/mx*h;
+   return '<rect x="'+x+'" y="'+(h-hi)+'" width="'+bw+'" height="'+hi+'" rx="2.5" fill="var(--p-inc)"/><rect x="'+(x+bw+2)+'" y="'+(h-ho)+'" width="'+bw+'" height="'+ho+'" rx="2.5" fill="var(--p-pink-f)" opacity=".85"/><text x="'+(x+bw+1)+'" y="'+(h+12)+'" text-anchor="middle" font-size="9" fill="var(--p-mu)">'+r[0]+'</text>'}).join('')+'</svg>'}
+function donut(parts,sz,center,sub2){const tot=parts.reduce((s,p)=>s+p[1],0),r=sz/2-9,C=2*Math.PI*r;let off=0;
+  return '<svg width="'+sz+'" height="'+sz+'" viewBox="0 0 '+sz+' '+sz+'" aria-hidden="true"><g transform="rotate(-90 '+sz/2+' '+sz/2+')">'+parts.map(p=>{const L=p[1]/tot*C;const s='<circle cx="'+sz/2+'" cy="'+sz/2+'" r="'+r+'" fill="none" stroke="'+p[2]+'" stroke-width="14" stroke-dasharray="'+Math.max(L-2,0.5).toFixed(1)+' '+C.toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'"/>';off+=L;return s}).join('')+'</g><text x="50%" y="47%" text-anchor="middle" font-size="13" font-weight="600" fill="var(--p-ink)">'+center+'</text><text x="50%" y="60%" text-anchor="middle" font-size="9.5" fill="var(--p-mu)">'+sub2+'</text></svg>'}
+function wk(v,w,h){const mx=Math.max(...v),L=['L','M','M','J','V','S','D'],bw=w/7-8;
+  return '<svg width="'+w+'" height="'+(h+13)+'" viewBox="0 0 '+w+' '+(h+13)+'" aria-hidden="true">'+v.map((x,i)=>{const hh=x/mx*h,X=i*(w/7)+4;return '<rect x="'+X+'" y="'+(h-hh)+'" width="'+bw+'" height="'+hh+'" rx="3" fill="'+(x===mx?'var(--p-acc-f)':'var(--p-fill)')+'"/><text x="'+(X+bw/2)+'" y="'+(h+11)+'" text-anchor="middle" font-size="9" fill="var(--p-mu)">'+L[i]+'</text>'}).join('')+'</svg>'}
+function stackBar(parts,h){const tot=parts.reduce((s,p)=>s+p.v,0)||1;return '<div class="bar" style="height:'+(h||9)+'px;gap:2px;background:transparent">'+parts.map(p=>'<i style="width:'+(p.v/tot*100).toFixed(1)+'%;background:'+p.c+';border-radius:3px"></i>').join('')+'</div>'}
+
+/* ---------- Propuestas: cada variante es una combinación de piezas ---------- */
+const P=[
+ {id:'A',name:'Siempre abiertas: una sección de cuentas propia',desc:'Las cuentas salen de «Tus finanzas» y tienen su sección en el Panel, siempre abierta, bajo el saldo. Se ven todas de un vistazo con su saldo; con muchas cuentas se enseñan las primeras y el resto está a un toque.',
+  v:[{id:'A1',t:'Lista con saldo',d:'Hasta 5 filas; las demás en «Ver todas».',c:{panel:'lista',an:'pagina',aj:'tipo',lote:'enlista',fm:'grande',dv:'tapa',wg:'separados'}},
+     {id:'A2',t:'Cuadrícula de tarjetas',d:'Hasta 6 tarjetas pequeñas en dos columnas; Ajustes con buscador.',c:{panel:'cuadricula',an:'pagina',aj:'buscador',lote:'enlista',fm:'grande',dv:'tapa',wg:'separados'}}],
+  size:'L',toca:'Panel (sección nueva y dos widgets), hoja de la cuenta rehecha, Ajustes › Cuentas, formulario y conversión de divisa.',
+  pros:['Lo más visible: cada saldo se lee sin tocar nada.','El análisis enseña todo en una página: nada escondido.','Ajustes agrupada por tipo separa lo que tienes de lo que debes.'],
+  cons:['Con 6 o más cuentas empuja Tendencias y el resto del Panel hacia abajo: es lo que preocupaba a Jürgen.','Una página de análisis larga cuesta de recorrer en el iPhone pequeño.','Seleccionar en la misma lista mezcla dos tareas (ver y archivar).']},
+ {id:'B',name:'Franja: una fila de cuentas que se desliza',rec:true,desc:'Bajo el saldo, una fila de cuentas siempre abierta que ocupa lo mismo con 2 o con 15. Tocar una abre su análisis, armado con los mismos widgets del Panel filtrados a esa cuenta.',
+  v:[{id:'B1',t:'Fichas con nombre y saldo',d:'Una línea, la más baja. Conversión con progreso y Cancelar.',c:{panel:'chips',an:'panel',aj:'simple',lote:'archivadas',fm:'franja',dv:'tapa',wg:'conmutador'}},
+     {id:'B2',t:'Tarjetas con curva',d:'Más altas, con la curva del mes. Conversión en segundo plano.',c:{panel:'tarjetas',an:'panel',aj:'simple',lote:'archivadas',fm:'franja',dv:'fondo',wg:'conmutador'}}],
+  size:'M',toca:'Panel (franja y un widget con dos vistas), hoja de la cuenta con las piezas del Panel, Ajustes › Cuentas, formulario y conversión de divisa.',
+  pros:['Altura fija: con 15 cuentas el Panel no crece.','Es casi lo que hoy sale plegado, así que no hay que aprender nada.','El análisis reusa los widgets del Panel: lo que pidió Jürgen el 15-nov y lo más barato de construir.','Lista y desarchivar en lote = el diseño aprobado el 3-oct.'],
+  cons:['Con muchas cuentas hay que deslizar para encontrar la de atrás (la lista completa está a un toque).','Un widget con dos vistas esconde una de las dos.','B2: convertir en segundo plano obliga a bloquear la cuenta mientras tanto.']},
+ {id:'C',name:'Plegable, con un control que dice qué hace',desc:'Las cuentas siguen pudiendo plegarse, pero en su propia sección y con un botón «Ver cuentas / Ocultar» en vez del chevron. Plegadas no desaparecen: queda un resumen de una línea.',
+  v:[{id:'C1',t:'Plegada: barra de reparto',d:'Una barra con cuánto pesa cada cuenta en tu saldo.',c:{panel:'plegable-barra',an:'pestanas',aj:'buscador',lote:'enlista',fm:'cabecera',dv:'estimar',wg:'separados'}},
+     {id:'C2',t:'Plegada: una línea',d:'Iconos de las cuentas, cuántas y el total.',c:{panel:'plegable-linea',an:'pestanas',aj:'buscador',lote:'archivadas',fm:'cabecera',dv:'estimar',wg:'separados'}}],
+  size:'M',toca:'Panel (sección plegable nueva y dos widgets), hoja de la cuenta en pestañas, Ajustes › Cuentas, formulario y conversión de divisa.',
+  pros:['Quien no quiere ver cuentas en el Home las pliega y gana espacio.','Pestañas: el análisis cabe sin desplazarse mucho.','Antes de convertir, dice cuánto tardará y deja elegir la tasa de hoy si hay prisa.'],
+  cons:['Sigue siendo un plegable: hay que tocar para ver cada saldo.','Las pestañas esconden la mitad del análisis.','Elegir «tasa de hoy para todo» cambia lo que valían los meses viejos: es una decisión de datos, no solo de pantalla.']}];
+
+const G={n:'6',ej:'ahorro',st:'datos',pro:'pro',th:'claro'};
+const S={},TM={};
+const fresh=()=>({v:null,pan:{all:false,open:null,exp:false,wtab:'com'},an:{per:'mes',tab:'res'},aj:{scr:'list',sel:{},selm:false,q:'',arch:ARCH0.map(a=>a.id),toast:'',undo:null,open:null},
+  fm:{mode:'nueva',n:'BCP Ahorro Soles',t:'savings',c:'#6366F1',bal:'8,420.50',more:false,scr:'form',real:'8,380.00',how:'reg',toast:''},dv:{scr:'pre',p:0,how:'dia'}});
+P.forEach(p=>{S[p.id]=fresh();S[p.id].v=p.v[0].id});
+const cur=p=>p.v.find(v=>v.id===S[p.id].v);
+const accs=()=>G.st==='vacio'?[]:AC.slice(0,G.pro==='pro'?+G.n:Math.min(+G.n,4));
+const allAcc=()=>[...accs(),...(G.st==='vacio'?[]:ARCH0)];
+const byId=id=>[...AC,...ARCH0].find(a=>a.id===id);
+const total=l=>l.reduce((s,a)=>s+pen(a),0);
+const lockedP2=()=>G.pro==='p2';
+
+/* ---------- Piezas del teléfono ---------- */
+function shell(inner,o){o=o||{};return '<div class="ph'+(G.th==='oscuro'?' dk':'')+'"><div class="scr"><span class="island"></span><div class="sb"><span>9:41</span><i></i></div>'+inner+(o.tab?tabbar():'')+(o.over||'')+'</div></div>'}
+const tabbar=()=>'<div class="tabbar"><span class="on">'+svg('home')+'Panel</span><span>'+svg('chart')+'Estadísticas</span><span>'+svg('plan')+'Planificación</span><span>'+svg('more')+'Más</span></div>';
+const nb=(l,t,r)=>'<div class="nb">'+(l||'<span style="width:60px"></span>')+'<span class="tt">'+esc(t)+'</span>'+(r||'<span style="width:60px"></span>')+'</div>';
+const btn=(a,x,txt,cls)=>'<button class="'+(cls||'lnk')+'" data-a="'+a+'"'+(x!=null?' data-x="'+esc(x)+'"':'')+'>'+txt+'</button>';
+const wh=(ic,col,t,r)=>'<div class="wh"><span class="bd" style="background:'+col+'">'+svg(ic)+'</span><span>'+t+'</span><span class="sp"></span>'+(r||'')+'</div>';
+const empty=(t,s,b)=>'<div class="empty"><b>'+t+'</b>'+s+(b||'')+'</div>';
+const toast=(t,a)=>t?'<div class="toast" role="status"><span>'+esc(t)+'</span>'+(a||'')+'</div>':'';
+function rowAcc(a,act,x,extra){return '<button class="row" data-a="'+act+'" data-x="'+a.id+'">'+(extra||'')+aico(a)+'<div class="nm"><b>'+esc(a.n)+'</b><span>'+esc(sub(a))+'</span></div>'+amtCell(a)+'<span class="chev">›</span></button>'}
+
+/* ---------- 1 · Panel ---------- */
+function accBlock(st,c){
+  const l=accs(),N=l.length,cap=G.pro!=='pro'&&+G.n>4?'<p class="xs mu" style="margin:6px 4px 0">Con el plan gratis, 4 cuentas. Más con Yala Pro.</p>':'';
+  if(!N)return '<div class="w">'+empty('Aún no tienes cuentas','Agrega la primera y su saldo saldrá aquí.',btn('noop',null,'Agregar cuenta','btnp'))+'</div>';
+  const tot=total(l);
+  if(c.panel==='lista'){const show=st.pan.all?l:l.slice(0,5);
+    return '<div class="sec"><span>Cuentas</span>'+(N>5?btn('pan-all',null,st.pan.all?'Ver menos':'Ver todas ('+N+')'):'')+'</div><div class="lst">'+show.map(a=>rowAcc(a,'pan-open')).join('')+(N>5&&!st.pan.all?'<button class="row" data-a="pan-all"><span class="nm"><b style="color:var(--p-acc)">y '+(N-5)+' más</b></span><span class="chev">›</span></button>':'')+'</div>'+cap}
+  if(c.panel==='cuadricula'){const show=N>6?l.slice(0,5):l;
+    return '<div class="sec"><span>Cuentas</span>'+(N>6?btn('noop',null,'Ver todas ('+N+')'):'')+'</div><div class="g2">'+show.map(a=>'<button class="tile" data-a="pan-open" data-x="'+a.id+'">'+aico(a,1)+'<b>'+esc(a.n)+'</b><span>'+(a.t==='credit'?fm(a.b,a.cur):sgn(a.b,a.cur))+'</span><small class="xs mu">'+(a.t==='credit'?'Por pagar':'Saldo')+'</small></button>').join('')+(N>6?'<button class="tile" data-a="noop" style="justify-content:center;align-items:center"><b style="color:var(--p-acc);font-size:14px">+'+(N-5)+' más</b><small class="xs mu">Ver todas</small></button>':'')+'</div>'+cap}
+  if(c.panel==='chips'||c.panel==='tarjetas'){
+    const items=l.map(a=>c.panel==='chips'?'<button class="chip" data-a="pan-open" data-x="'+a.id+'">'+aico(a,1)+'<div><b>'+esc(a.n.length>16?a.n.slice(0,15)+'…':a.n)+'</b><span>'+(a.t==='credit'?fm(a.b,a.cur):sgn(a.b,a.cur))+'</span></div></button>':
+      '<button class="tcard" data-a="pan-open" data-x="'+a.id+'"><div style="display:flex;gap:6px;align-items:center">'+aico(a,1)+'<b class="sm" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a.n)+'</b></div><span style="font:600 15px -apple-system,system-ui">'+(a.t==='credit'?fm(a.b,a.cur):sgn(a.b,a.cur))+'</span>'+spark(EJ[a.t==='credit'?'credito':a.t==='cash'?'efectivo':'ahorro'].serie.mes.map((v,i)=>v*(1+((a.id.charCodeAt(0)+i)%5)/40)),128,30,a.c)+'</button>').join('');
+    return '<div class="sec" style="margin-top:12px"><span style="font-size:13px">Tus cuentas · '+N+'</span>'+btn('noop',null,'Todas ›')+'</div><div class="chips">'+items+'</div>'+cap}
+  /* plegables */
+  const head='<button class="row" data-a="pan-exp" aria-expanded="'+st.pan.exp+'" style="background:var(--p-card);border-radius:14px;padding:10px 12px;margin-top:12px"><div class="nm"><b style="font-size:14px">Cuentas · '+N+'</b><span>'+sgn(tot,'PEN')+' en total</span></div><span class="pillp" style="background:var(--p-acc-t);color:var(--p-acc);font-size:11.5px;padding:5px 10px">'+(st.pan.exp?'Ocultar ⌃':'Ver cuentas ⌄')+'</span></button>';
+  if(st.pan.exp)return head+'<div class="lst" style="margin-top:6px">'+l.map(a=>rowAcc(a,'pan-open')).join('')+'</div>'+cap;
+  if(c.panel==='plegable-barra'){const pos=l.filter(a=>pen(a)>0).sort((x,y)=>pen(y)-pen(x)),ps=pos.reduce((s,a)=>s+pen(a),0);
+    return head.replace('margin-top:12px"','margin-top:12px;border-radius:14px 14px 0 0"')+'<div style="background:var(--p-card);border-radius:0 0 14px 14px;padding:0 12px 11px;margin-top:-1px">'+stackBar(pos.map(a=>({v:pen(a),c:a.c})),8)+'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px" class="xs">'+pos.slice(0,3).map(a=>'<span><i style="display:inline-block;width:7px;height:7px;border-radius:2px;background:'+a.c+';margin-right:4px"></i>'+esc(a.n.split(' ')[0])+' '+pct(pen(a),ps)+' %</span>').join('')+'</div></div>'+cap}
+  return head.replace('<div class="nm">','<span style="display:flex">'+l.slice(0,4).map((a,i)=>'<span class="ai s" style="background:'+a.c+';margin-left:'+(i?-7:0)+'px;box-shadow:0 0 0 2px var(--p-card)">'+svg(a.t)+'</span>').join('')+'</span><div class="nm">')+cap}
+
+function wgCom(locked){const tg=MERCH.reduce((s,m)=>s+m[2],0),T0=3234;
+  const rows=MERCH.slice(0,5).map((m,i)=>'<div class="rk"><span class="n">'+(i+1)+'</span><span class="t">'+m[0]+'</span><span class="v">'+fm(m[2],'PEN')+'</span><span class="b"><i style="width:'+(m[2]/MERCH[0][2]*100).toFixed(0)+'%"></i></span><span class="d">'+m[1]+' compras · '+pct(m[2],T0)+' % del gasto</span></div>').join('');
+  if(G.st==='vacio')return empty('Aún no hay gastos este mes','Cuando registres compras, aquí verás dónde gastas más.');
+  if(locked)return '<div style="filter:blur(3px);opacity:.5" aria-hidden="true">'+rows+'</div><div class="lockw" style="margin-top:-60px;position:relative"><span class="pro">PRO</span><b class="sm">Dónde más gastas es de Yala Pro</b>'+btn('noop',null,'Ver Yala Pro')+'</div>';
+  return rows+'<p class="xs mu" style="margin-top:4px">Y otros 17 comercios · '+fm(T0-tg,'PEN')+'</p>'}
+function wgRep(locked){const l=accs().filter(a=>a.g>0).sort((x,y)=>y.g-x.g),T0=l.reduce((s,a)=>s+a.g,0);
+  if(G.st==='vacio'||!l.length)return empty('Aún no hay gastos este mes','Aquí verás de qué cuenta o tarjeta sale cada sol.');
+  const top=l.slice(0,4),rest=l.slice(4).reduce((s,a)=>s+a.g,0),parts=top.map(a=>({v:a.g,c:a.c,n:a.n})).concat(rest?[{v:rest,c:'#A1A1AA',n:'Otras '+(l.length-4)}]:[]);
+  const body=stackBar(parts,12)+'<div style="margin-top:8px">'+parts.map(p=>'<div style="display:flex;justify-content:space-between;gap:6px;padding:3px 0" class="sm"><span style="display:flex;gap:6px;align-items:center;min-width:0"><i style="width:8px;height:8px;border-radius:2px;background:'+p.c+';flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(p.n)+'</span></span><b style="white-space:nowrap">'+fm(p.v,'PEN')+' · '+pct(p.v,T0)+' %</b></div>').join('')+'</div>';
+  if(locked)return '<div style="filter:blur(3px);opacity:.5" aria-hidden="true">'+body+'</div><div class="lockw" style="margin-top:-70px;position:relative"><span class="pro">PRO</span><b class="sm">El reparto por cuenta es de Yala Pro</b>'+btn('noop',null,'Ver Yala Pro')+'</div>';
+  return body}
+function widgets(st,c){const L=lockedP2();
+  if(c.wg==='conmutador'){const t=st.pan.wtab;return '<div class="w">'+wh(t==='com'?'store':'pie','#6366F1','Tu gasto del mes','<span class="mu sm">Este mes</span>')+'<div class="segp" role="group" style="margin-bottom:8px"><button data-a="pan-wtab" data-x="com" aria-pressed="'+(t==='com')+'">Dónde gastas</button><button data-a="pan-wtab" data-x="cta" aria-pressed="'+(t==='cta')+'">Con qué cuenta</button></div>'+(t==='com'?wgCom(L):wgRep(L))+'</div>'}
+  return '<div class="w">'+wh('store','#6366F1','Dónde más gastas','<span class="mu sm">Este mes</span>')+wgCom(L)+'</div><div class="w">'+wh('pie','#00A3AD','De qué cuenta salió tu gasto','<span class="mu sm">Este mes</span>')+wgRep(L)+'</div>'}
+function phPanel(p,st,c){
+  if(st.pan.open){const a=byId(st.pan.open);return shell(anView(st,c,a,'pan-back','Panel'))}
+  const l=accs(),tot=total(l);
+  let h=nb('<span class="gl">'+svg('list')+'</span>','','<span class="gl" style="background:var(--p-acc-f);color:#fff;font-weight:700">J</span>')+'<div class="body">';
+  if(G.st==='error')h+='<div class="banner">'+svg('wifi','')+'<div><b>Sin conexión</b>Los saldos en dólares usan la última tasa guardada (ayer, 3.74).</div></div>';
+  h+='<div style="padding:6px 4px 0"><span class="mu sm">Tu saldo hoy</span><div class="hero">'+(l.length?'<small>S/ </small>'+num(tot):'<small>S/ </small>0.00')+'</div>'+(l.length?'<span class="pillp up" style="margin-top:4px">▲ S/ 1,240.30 este mes</span>':'')+'</div>';
+  h+=accBlock(st,c)+widgets(st,c);
+  h+='<div class="sec"><span>Tendencias</span></div><div class="w" style="opacity:.55">'+wh('chart','#8B5CF6','Saldo')+spark(EJ.ahorro.serie.ano,234,60,'var(--p-acc-f)')+'</div></div>';
+  return shell(h,{tab:1})}
+
+/* ---------- 2 · Análisis de la cuenta ---------- */
+function ejFor(a){return EJ[a.t==='credit'?'credito':a.t==='cash'?'efectivo':'ahorro']}
+function anHero(a,e){const cr=a.t==='credit';
+  let h='<div class="w" style="margin-top:4px"><div style="display:flex;gap:9px;align-items:center">'+aico(a)+'<div class="nm" style="flex:1;min-width:0"><b style="display:block;font-size:14px">'+esc(a.n)+'</b><span class="mu xs">'+esc(sub(a))+'</span></div></div>';
+  if(G.st==='vacio')return h+'<div style="margin-top:8px"><span class="mu sm">Saldo</span><div class="big-amt">S/ 0.00</div></div></div>';
+  if(cr){const u=-a.b;h+='<div style="margin-top:9px"><span class="mu sm">Por pagar</span><div class="big-amt">'+fm(u,a.cur)+'</div><div class="bar" style="margin-top:7px;height:8px"><i style="width:'+pct(u,a.lim)+'%;background:var(--p-acc-f)"></i></div><div style="display:flex;justify-content:space-between;margin-top:4px" class="xs mu"><span>Usado '+pct(u,a.lim)+' % de '+fm(a.lim,'PEN')+'</span><span>Disponible '+fm(a.lim-u,'PEN')+'</span></div><div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><span class="pillp">Cierra el 20 dic</span><span class="pillp wa">Pagas el 5 ene</span><span class="pillp up">✓ Pagaste S/ 1,000.20 el 5 dic</span></div></div></div>';return h}
+  return h+'<div style="margin-top:8px"><span class="mu sm">Saldo</span><div class="big-amt">'+sgn(a.b,a.cur)+'</div>'+(a.t==='cash'?'<span class="pillp" style="margin-top:4px">Entró: 2 retiros desde BCP Ahorro</span>':'')+'</div></div>'}
+function eqn(a,e){return '<div class="w">'+wh('swap','#64748B','Así se forma tu saldo este mes')+[['Al 1 dic',e.ini,''],['Entró',e.in,'+'],['Salió',e.out,'−']].map(r=>'<div style="display:flex;justify-content:space-between;padding:3px 0" class="sm"><span class="mu">'+r[2]+' '+r[0]+'</span><b>'+fm(r[1],'PEN')+'</b></div>').join('')+'<div style="display:flex;justify-content:space-between;padding:5px 0 0;border-top:1px solid var(--p-line);margin-top:3px" class="sm"><span>= Hoy</span><b>'+fm(Math.abs(a.b),'PEN')+'</b></div></div>'}
+const perSeg=st=>'<div class="segp" role="group" style="margin-top:10px">'+[['mes','Este mes'],['tri','3 meses'],['ano','Año']].map(x=>'<button data-a="an-per" data-x="'+x[0]+'" aria-pressed="'+(st.an.per===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
+const wTend=(a,e,st,t)=>'<div class="w">'+wh('chart','#8B5CF6',t||(a.t==='credit'?'Lo que debes':'Saldo'),'<span class="mu sm">'+({mes:'Este mes',tri:'3 meses',ano:'12 meses'})[st.an.per]+'</span>')+spark(e.serie[st.an.per],234,78,a.c,1)+'</div>';
+const wIO=(a,e)=>'<div class="w">'+wh('swap','#00A3AD',a.t==='credit'?'Pagos y consumos':'Entradas y salidas','<span class="mu sm">6 meses</span>')+io(e.io,234,64)+'<div style="display:flex;gap:12px" class="xs mu"><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--p-inc);margin-right:4px"></i>'+(a.t==='credit'?'Pagos':'Entró')+'</span><span><i style="display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--p-pink-f);margin-right:4px"></i>'+(a.t==='credit'?'Consumos':'Salió')+'</span></div></div>';
+const wCat=e=>{const t=e.cat.reduce((s,c)=>s+c[1],0);return '<div class="w">'+wh('pie','#F59E0B','Categorías')+'<div style="display:flex;gap:10px;align-items:center">'+donut(e.cat,108,'S/ '+Math.round(t).toLocaleString('en-US'),'gastado')+'<div style="flex:1;min-width:0">'+e.cat.map(c=>'<div style="display:flex;justify-content:space-between;gap:4px;padding:2px 0" class="xs"><span style="display:flex;gap:5px;align-items:center;min-width:0"><i style="width:7px;height:7px;border-radius:50%;background:'+c[2]+';flex:none"></i><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+c[0]+'</span></span><b>'+pct(c[1],t)+' %</b></div>').join('')+'</div></div></div>'};
+const wCom=e=>{const t=e.out;const rows=e.com.map((m,i)=>'<div class="rk"><span class="n">'+(i+1)+'</span><span class="t">'+m[0]+'</span><span class="v">'+fm(m[2],'PEN')+'</span><span class="b"><i style="width:'+(m[2]/Math.max(...e.com.map(x=>x[2]))*100).toFixed(0)+'%"></i></span><span class="d">'+m[1]+(m[1]>1?' compras':' compra')+' · '+pct(m[2],t)+' %</span></div>').join('')+(e.nocom?'<p class="xs mu" style="margin-top:4px">Sin comercio: '+e.nocom[0]+' registros · '+fm(e.nocom[1],'PEN')+'</p>':'');
+  return '<div class="w">'+wh('store','#6366F1','Dónde gastas con esta cuenta')+(lockedP2()?'<div class="lockw"><span class="pro">PRO</span><b class="sm">Los comercios son de Yala Pro</b>'+btn('noop',null,'Ver Yala Pro')+'</div>':rows)+'</div>'};
+const wWk=e=>'<div class="w">'+wh('chart','#0EA5E9','Gasto por día','<span class="mu sm">Promedio</span>')+wk(e.dia,234,46)+'</div>';
+const recRows=(l)=>'<div class="lst">'+l.map(r=>'<div class="row" style="cursor:default"><div class="nm"><b>'+r[0]+'</b><span>'+r[1]+' · '+r[2]+'</span></div><div class="am" style="color:'+(r[3]>0?'var(--p-inc)':'inherit')+'">'+(r[3]>0?'+':'−')+fm(r[3],'PEN')+'</div></div>').join('')+'</div>';
+const wBig=e=>'<div class="sec" style="font-size:13.5px"><span>Tus gastos más grandes</span></div>'+recRows(e.big.map(b=>[b[0],b[1],b[2],-b[3]]));
+const wLast=e=>'<div class="sec" style="font-size:13.5px"><span>Últimos registros</span>'+btn('noop',null,'Ver todos')+'</div>'+recRows(e.last);
+function anView(st,c,a,back,backT){const e=ejFor(a);
+  let h=nb(back?btn(back,null,'‹ '+backT):'<span class="gl">✕</span>',a.n.length>20?a.n.slice(0,19)+'…':a.n,btn('noop',null,'Editar'))+'<div class="body">';
+  if(G.st==='vacio')return h+anHero(a,e)+'<div class="w">'+empty('Aún no hay registros en esta cuenta','Con el primero verás aquí su curva, en qué gastas y dónde.',btn('noop',null,'Agregar registro','btnp'))+'</div></div>';
+  if(c.an==='pagina'){h+=perSeg(st)+anHero(a,e)+'<div class="kp" style="margin-top:10px"><div><span>Entró</span><b>'+fm(e.in,'PEN')+'</b></div><div><span>Salió</span><b>'+fm(e.out,'PEN')+'</b></div><div><span>Movimientos</span><b>'+e.mov+'</b></div></div>'+wTend(a,e,st)+eqn(a,e)+wIO(a,e)+wCat(e)+wCom(e)+wBig(e)+wLast(e)}
+  else if(c.an==='panel'){h+='<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;gap:6px"><span class="pillp" style="background:var(--p-acc-t);color:var(--p-acc)">Panel de '+esc(a.n.split(' ')[0])+'</span>'+'<span class="pillp">'+({mes:'Este mes',tri:'3 meses',ano:'12 meses'})[st.an.per]+' ⌄</span></div>'+anHero(a,e)+perSeg(st)+wTend(a,e,st)+wIO(a,e)+wWk(e)+wCat(e)+wCom(e)+wLast(e)+'<p class="xs mu" style="margin:10px 4px 0">Las mismas piezas del Panel, filtradas a esta cuenta. Si cambias una en el Panel, cambia aquí.</p>'}
+  else{const t=st.an.tab;h+=anHero(a,e)+'<div class="segp" role="group" style="margin-top:10px">'+[['res','Resumen'],['gas','Gastos'],['reg','Registros']].map(x=>'<button data-a="an-tab" data-x="'+x[0]+'" aria-pressed="'+(t===x[0])+'">'+x[1]+'</button>').join('')+'</div>';
+    h+=t==='res'?perSeg(st)+wTend(a,e,st)+eqn(a,e)+wIO(a,e):t==='gas'?wCat(e)+wCom(e)+wBig(e):wLast(e)+recRows(e.big.map(b=>[b[0],b[1],b[2],-b[3]]))}
+  return h+'</div>'}
+function phAn(p,st,c){const a=byId(EJ[G.ej].acc);return shell(anView(st,c,a))}
+
+/* ---------- 3 · Ajustes › Cuentas ---------- */
+function phAj(p,st,c){const s=st.aj;
+  if(s.scr==='acc')return shell(anView(st,c,byId(s.open),'aj-back',s.from==='arch'?'Archivadas':'Cuentas'));
+  const all=allAcc(),act=all.filter(a=>!s.arch.includes(a.id)),arc=all.filter(a=>s.arch.includes(a.id));
+  const nsel=Object.keys(s.sel).filter(k=>s.sel[k]).length,ck=id=>'<span class="ck'+(s.sel[id]?' on':'')+'">'+(s.sel[id]?svg('check'):'')+'</span>';
+  const tst=toast(s.toast,s.undo?btn('aj-undo',null,'Deshacer'):'');
+  const selRow=a=>'<button class="row" data-a="aj-tog" data-x="'+a.id+'" aria-pressed="'+!!s.sel[a.id]+'">'+ck(a.id)+aico(a)+'<div class="nm"><b>'+esc(a.n)+'</b><span>'+esc(sub(a))+'</span></div></button>';
+  if(s.scr==='arch'){const canSel=c.lote==='archivadas'&&arc.length;
+    let h=nb(btn('aj-back',null,'‹ Cuentas'),'Archivadas',canSel?btn('aj-selm',null,s.selm?'Cancelar':'Seleccionar'):'')+'<div class="body">';
+    if(s.selm&&canSel)h+='<div style="display:flex;justify-content:flex-end">'+btn('aj-all',null,'Seleccionar todo')+'</div>';
+    h+=arc.length?'<div class="lst">'+arc.map(a=>s.selm?selRow(a):rowAcc(a,'aj-open')).join('')+'</div><p class="xs mu" style="margin:8px 4px">No salen en el Panel ni al registrar. Sus registros siguen en tu historial.'+(c.lote==='enlista'?' Para desarchivar varias, toca «Seleccionar» en Cuentas.':'')+'</p>':empty('No tienes cuentas archivadas','Cuando archives una, la encuentras aquí.');
+    return shell(h+'</div>'+(s.selm&&canSel?'<div class="selbar"><span>'+nsel+' seleccionada'+(nsel===1?'':'s')+'</span>'+btn('aj-unarch',null,'Desarchivar',nsel?'lnk':'lnk" disabled style="opacity:.4')+'</div>':''),{over:tst})}
+  const selL=c.lote==='enlista'&&s.selm;
+  let h=nb(btn('noop',null,'‹ Ajustes'),'Cuentas',c.lote==='enlista'&&all.length?btn('aj-selm',null,s.selm?'Listo':'Seleccionar'):btn('noop',null,'＋'))+'<div class="body">';
+  if(G.pro!=='pro'&&all.length&&!s.selm)h+='<div class="banner in"><div><b>Usas '+Math.min(act.length,4)+' de 4 cuentas del plan gratis</b>Con Yala Pro, sin límite. Las archivadas no cuentan.</div></div>';
+  if(!all.length)return shell(h+'<div class="w">'+empty('Aún no tienes cuentas','Agrega tu banco, tu tarjeta o tu efectivo.',btn('noop',null,'Agregar cuenta','btnp'))+'</div></div>');
+  const q=s.q.trim().toLowerCase(),f=a=>!q||a.n.toLowerCase().includes(q)||T[a.t].toLowerCase().includes(q);
+  const actF=act.filter(f),arcF=arc.filter(f),rf=a=>selL?selRow(a):rowAcc(a,'aj-open');
+  h+='<div class="w" style="margin-top:4px;display:flex;justify-content:space-between;align-items:flex-end"><div><span class="mu sm">'+act.length+' activas</span><div class="big-amt" style="font-size:21px">'+sgn(total(act),'PEN')+'</div></div><span class="mu xs" style="text-align:right">en total,<br>en soles</span></div>';
+  if(c.aj==='buscador')h+='<label class="srch">'+svg('search')+'<input data-in="q" value="'+esc(s.q)+'" placeholder="Buscar por nombre o tipo" aria-label="Buscar cuentas"></label>';
+  if(c.aj==='tipo'){const G3=[['Bancos y ahorro',a=>a.t==='savings'||a.t==='checking'],['Tarjetas de crédito',a=>a.t==='credit'],['Efectivo y billeteras',a=>a.t==='cash'||a.t==='general']];
+    h+=G3.map(g=>{const l=actF.filter(g[1]);if(!l.length)return '';const t=total(l);return '<div class="grp"><span>'+g[0]+'</span><span>'+(t<0?'Por pagar '+fm(t,'PEN'):fm(t,'PEN'))+'</span></div><div class="lst">'+l.map(rf).join('')+'</div>'}).join('')}
+  else h+='<div class="grp"><span>Activas</span></div>'+(actF.length?'<div class="lst">'+actF.map(rf).join('')+'</div>':'<p class="sm mu" style="padding:6px">Ninguna activa con «'+esc(s.q)+'».</p>');
+  if((selL||q)&&arcF.length)h+='<div class="grp"><span>Archivadas</span></div><div class="lst" style="opacity:.8">'+arcF.map(rf).join('')+'</div>';
+  if(!s.selm)h+='<div class="lst" style="margin-top:12px">'+[['Colecciones de cuentas','',''],['Cuentas del sistema','2 · Grupos PEN, Grupos USD',''],['Archivadas',arc.length+(arc.length===1?' cuenta':' cuentas'),'aj-arch']].map(r=>'<button class="row" data-a="'+(r[2]||'noop')+'"><div class="nm"><b>'+r[0]+'</b>'+(r[1]?'<span>'+r[1]+'</span>':'')+'</div><span class="chev">›</span></button>').join('')+'</div>';
+  h+='</div>';
+  const sa=Object.keys(s.sel).filter(k=>s.sel[k]),na=sa.filter(k=>!s.arch.includes(k)).length,nr=sa.length-na;
+  const bar=selL?'<div class="selbar"><span>'+sa.length+' seleccionada'+(sa.length===1?'':'s')+'</span><span style="display:flex;gap:10px">'+btn('aj-archv',null,'Archivar',na?'lnk':'lnk" disabled style="opacity:.4')+btn('aj-unarch',null,'Desarchivar',nr?'lnk':'lnk" disabled style="opacity:.4')+'</span></div>':'';
+  return shell(h+bar,{over:tst})}
+
+/* ---------- 4 · Formulario ---------- */
+const COLS=['#6366F1','#00A3AD','#F59E0B','#FF2D87','#22A06B','#8B5CF6','#0EA5E9','#EF4444','#64748B','#D97706'];
+const pnum=s=>parseFloat(String(s).replace(/[^0-9.\-]/g,''))||0;
+function fmAcc(st){const f=st.fm;return {n:f.n.trim()||'Nueva cuenta',t:f.t,c:f.c,b:(f.t==='credit'?-1:1)*pnum(f.bal),cur:'PEN',num:f.mode==='editar'?'4821':'',lim:6000}}
+function prevHTML(st,c){const a=fmAcc(st),amt=a.t==='credit'?fm(a.b,'PEN'):sgn(a.b,'PEN');
+  if(c.fm==='grande')return '<div class="w" style="margin-top:4px"><div style="display:flex;gap:9px;align-items:center">'+aico(a)+'<div class="nm" style="flex:1;min-width:0"><b style="display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(a.n)+'</b><span class="mu xs">'+esc(sub(a))+'</span></div></div><div style="margin-top:9px"><span class="mu xs">'+(a.t==='credit'?'Por pagar':'Saldo')+'</span><div class="big-amt" style="font-size:22px">'+amt+'</div></div></div><p class="xs mu" style="text-align:center;margin-top:4px">Así se verá en tu Panel</p>';
+  if(c.fm==='franja')return '<div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><span class="chip" style="cursor:default;box-shadow:0 2px 8px rgba(0,0,0,.08)">'+aico(a,1)+'<div><b>'+esc(a.n.length>18?a.n.slice(0,17)+'…':a.n)+'</b><span>'+amt+'</span></div></span></div><p class="xs mu" style="text-align:center;margin-top:5px">Así se verá en tu franja de cuentas</p>';
+  return '<div style="text-align:center;padding:8px 0 2px"><span class="ai" style="width:64px;height:64px;border-radius:20px;margin:0 auto;background:'+a.c+'"><svg viewBox="0 0 24 24" style="width:30px;height:30px" aria-hidden="true">'+IC[a.t]+'</svg></span><b style="display:block;font-size:16px;margin-top:7px">'+esc(a.n)+'</b><span class="mu sm">'+esc(T[a.t])+' · '+amt+'</span></div>'}
+const swatches=st=>'<div class="sws" role="group" aria-label="Color">'+COLS.map(x=>'<button class="swc" data-a="fm-c" data-x="'+x+'" style="background:'+x+'" aria-label="Color '+x+'" aria-pressed="'+(st.fm.c===x)+'"></button>').join('')+'</div>';
+function phFm(p,st,c){const f=st.fm;
+  if(f.scr==='saldo'){const ya=8420.50,re=pnum(f.real),d=re-ya;
+    let h=nb(btn('fm-back',null,'‹ Editar'),'Corregir el saldo','')+'<div class="body">';
+    h+='<div class="w"><span class="mu sm">Según Yala</span><div class="big-amt strike" style="font-size:20px">'+fm(ya,'PEN')+'</div><label class="mu sm" for="real-'+p.id+'" style="display:block;margin-top:10px">¿Cuánto tienes de verdad hoy?</label><div class="fr" style="border:0;padding:4px 0"><span style="font:600 22px -apple-system,system-ui">S/</span><input id="real-'+p.id+'" data-in="real" inputmode="decimal" value="'+esc(f.real)+'" style="text-align:left;font:600 22px -apple-system,system-ui"></div><p class="xs mu">Mira tu app del banco o cuenta tu efectivo.</p></div>';
+    h+='<div class="w" id="dif-'+p.id+'">'+difHTML(d)+'</div>';
+    h+='<div class="sec" style="font-size:13.5px"><span>¿Cómo lo corregimos?</span></div>';
+    h+='<button class="opt" data-a="fm-how" data-x="reg" aria-pressed="'+(f.how==='reg')+'"><span class="rad"></span><div><b>Con un registro de ajuste · recomendado</b><span>Yala anota la diferencia como un registro de hoy. Tus meses anteriores no cambian. Úsalo si se te pasó anotar algo.</span></div></button>';
+    h+='<button class="opt" data-a="fm-how" data-x="ini" aria-pressed="'+(f.how==='ini')+'"><span class="rad"></span><div><b>Cambiando el saldo con el que empezaste</b><span>Mueve el punto de partida de la cuenta: cambia el saldo de todos los meses. Úsalo si al crearla escribiste mal el saldo.</span></div></button>';
+    if(f.how==='reg')h+='<div class="fld"><div class="fr"><label>Fecha del ajuste</label><span class="sm">Hoy, 8 dic</span></div></div>';
+    h+='<p class="sm" style="margin:12px 4px 0" id="fin-'+p.id+'">Al guardar, BCP Ahorro Soles queda en <b>'+fm(re,'PEN')+'</b>.</p>'+btn('fm-saldo-ok',null,'Guardar','btnp')+'</div>';
+    return shell(h)}
+  let h=nb(btn('noop',null,'✕'),f.mode==='nueva'?'Nueva cuenta':'Editar cuenta',btn('fm-save',null,'Guardar'))+'<div class="body">';
+  h+='<div class="segp" role="group" aria-label="Qué ver" style="margin-top:2px"><button data-a="fm-mode" data-x="nueva" aria-pressed="'+(f.mode==='nueva')+'">Crear</button><button data-a="fm-mode" data-x="editar" aria-pressed="'+(f.mode==='editar')+'">Editar</button></div>';
+  h+='<div class="prev" id="prev-'+p.id+'">'+prevHTML(st,c)+'</div>';
+  if(c.fm==='cabecera')h+='<div style="display:flex;justify-content:center">'+swatches(st)+'</div>';
+  h+='<div class="fld"><div class="fr"><label for="n-'+p.id+'">Nombre</label><input id="n-'+p.id+'" data-in="n" value="'+esc(f.n)+'" placeholder="Ej.: BCP Ahorro"></div></div>';
+  h+='<div class="fld"><div class="fr" style="border:0;padding-bottom:0"><label>Tipo</label></div><div class="types">'+['cash','savings','checking','credit','general'].map(t=>'<button data-a="fm-t" data-x="'+t+'" aria-pressed="'+(f.t===t)+'">'+svg(t)+({cash:'Efectivo',savings:'Ahorros',checking:'Corriente',credit:'Tarjeta',general:'General'})[t]+'</button>').join('')+'</div></div>';
+  if(c.fm!=='cabecera')h+='<div class="fld"><div class="fr" style="border:0;padding-bottom:0"><label>Color</label></div>'+swatches(st)+'</div>';
+  h+='<div class="fld"><div class="fr"><label>Moneda</label><span class="sm">Soles (S/) <span class="mu">›</span></span></div>'+(f.mode==='nueva'?'<div class="fr"><label for="b-'+p.id+'">'+(f.t==='credit'?'Lo que debes hoy':'Saldo de hoy')+'</label><input id="b-'+p.id+'" data-in="bal" inputmode="decimal" value="'+esc(f.bal)+'"></div>':'<div class="fr"><label>Saldo de hoy</label><span class="sm">'+fm(8420.50,'PEN')+' '+btn('fm-saldo',null,'Corregir ›')+'</span></div>')+'</div>';
+  if(f.mode==='editar')h+='<p class="xs mu" style="margin:5px 6px 0">Cambiar la moneda: mira el último teléfono →</p>';
+  if(f.t==='credit')h+='<div class="fld"><div class="fr"><label>Límite de la tarjeta</label><span class="sm">S/ 6,000.00</span></div><div class="fr"><label>Cierra el día</label><span class="sm">20</span></div><div class="fr"><label>Pagas el día</label><span class="sm">5</span></div></div>';
+  h+='<div class="fld"><button class="row" data-a="fm-more" aria-expanded="'+f.more+'" style="padding:10px 0"><div class="nm"><b>Más opciones</b><span>Número, estadísticas, «Tu dinero hoy»</span></div><span class="chev">'+(f.more?'⌃':'⌄')+'</span></button>'+(f.more?'<div class="fr"><label>Número de cuenta</label><span class="sm mu">'+(f.mode==='editar'?'••4821':'Opcional')+'</span></div><div class="fr"><label>Excluir de las estadísticas</label><span class="pillp">No</span></div><div class="fr"><label>Sumar en «Tu dinero hoy»</label><span class="pillp up">Sí</span></div>':'')+'</div>';
+  if(f.mode==='editar')h+=btn('noop',null,'Archivar cuenta','btnp sec2')+btn('noop',null,'Eliminar cuenta','btnp dan');
+  return shell(h+'</div>',{over:toast(f.toast)})}
+const difHTML=d=>'<span class="mu sm">Diferencia</span><div class="big-amt" style="font-size:20px;color:'+(Math.abs(d)<0.005?'var(--p-ok)':d>0?'var(--p-inc)':'var(--p-pink)')+'">'+(Math.abs(d)<0.005?'Cuadra':(d>0?'+':'−')+fm(d,'PEN'))+'</div><p class="xs mu">'+(Math.abs(d)<0.005?'No hay nada que corregir.':d>0?'Tienes más de lo que Yala cree.':'Tienes menos de lo que Yala cree: quizá falta anotar un gasto.')+'</p>';
+
+/* ---------- 5 · Cambiar la divisa ---------- */
+const REG=412,DIAS=148;
+function phDv(p,st,c){const d=st.dv,e=G.st==='error',vac=G.st==='vacio';let h,over='';
+  const head=t=>nb(btn('dv-reset',null,'‹ Editar'),t,'');
+  if(d.scr==='pre'){h=head('Moneda')+'<div class="body"><p class="sm mu" style="margin:6px 4px">BCP Ahorro Soles · '+(vac?'sin registros':REG+' registros desde marzo de 2023')+'</p><div class="lst">'+[['Soles','S/',1],['Dólares','US$',0],['Euros','€',0]].map(x=>'<button class="row" data-a="'+(x[2]?'noop':'dv-pick')+'"><div class="nm"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'+(x[2]?'<span style="color:var(--p-acc);font-weight:700">✓</span>':'<span class="chev">›</span>')+'</button>').join('')+'</div><p class="xs mu" style="margin:8px 4px">Toca «Dólares» para ver qué pasa con una cuenta con años de historia.</p></div>';return shell(h)}
+  if(d.scr==='conf'){h=head('Cambiar a dólares')+'<div class="body">';
+    if(vac){h+='<div class="w"><b>Esta cuenta no tiene registros</b><p class="sm mu" style="margin-top:4px">El cambio es al instante: no hay nada que convertir.</p>'+btn('dv-done',null,'Cambiar a dólares','btnp')+'</div></div>';return shell(h)}
+    if(e)h+='<div class="banner er">'+svg('wifi')+'<div><b>Sin conexión</b>Para convertir hacen falta las tasas de '+DIAS+' días. Conéctate y vuelve a intentarlo: tu cuenta no cambió.</div></div>';
+    if(c.dv==='estimar'){h+='<div class="w"><b style="font-size:14px">¿Cómo convertimos tus '+REG+' registros?</b></div>';
+      h+='<button class="opt" data-a="dv-how" data-x="dia" aria-pressed="'+(d.how==='dia')+'"><span class="rad"></span><div><b>Con la tasa de cada día · exacto</b><span>Cada registro vale lo que valía ese día. Hacen falta tasas de '+DIAS+' días: unos 40 s con buena conexión.</span></div></button>';
+      h+='<button class="opt" data-a="dv-how" data-x="hoy" aria-pressed="'+(d.how==='hoy')+'"><span class="rad"></span><div><b>Con la tasa de hoy para todo · al instante</b><span>Rápido, pero los montos antiguos ya no reflejan lo que valían ese día.</span></div></button>'}
+    else h+='<div class="w"><b style="font-size:14px">¿Cambiar BCP Ahorro Soles a dólares?</b><p class="sm" style="margin-top:6px">Convertiremos sus '+REG+' registros con la tasa de cada día. Hacen falta tasas de '+DIAS+' días: con buena conexión, menos de un minuto.</p><p class="sm mu" style="margin-top:6px">'+(c.dv==='fondo'?'Puedes seguir usando Yala mientras tanto. Si lo detienes, la cuenta queda como estaba.':'Verás el progreso y podrás cancelar: hasta el final no se guarda nada.')+'</p></div>';
+    h+=btn(e?'noop':'dv-go',null,'Convertir a dólares','btnp'+(e?'" disabled style="opacity:.45':''))+btn('dv-reset',null,'Ahora no','btnp sec2')+'</div>';return shell(h)}
+  const pp=Math.min(100,Math.round(d.p)),rates=Math.min(DIAS,Math.round(DIAS*Math.min(1,pp/70))),regs=pp<70?0:Math.round(REG*(pp-70)/30),eta=Math.max(1,Math.round((100-pp)*0.42));
+  if(d.scr==='run'){
+    if(c.dv==='fondo'){h=nb('<span class="gl">'+svg('list')+'</span>','',' ')+'<div class="body"><div class="banner in" style="flex-direction:column;gap:6px"><div style="display:flex;justify-content:space-between;width:100%"><b>Convirtiendo BCP Ahorro Soles · '+pp+' %</b>'+btn('dv-cancel',null,'Detener')+'</div><div class="prog" style="width:100%"><i style="width:'+pp+'%"></i></div><span>Puedes seguir usando Yala. Quedan unos '+eta+' s.</span></div><div class="sec"><span>Tus cuentas</span></div><div class="lst">'+[AC[0],AC[2],AC[4]].map((a,i)=>'<div class="row" style="cursor:default;'+(i?'':'opacity:.55')+'">'+aico(a)+'<div class="nm"><b>'+esc(a.n)+'</b><span>'+(i?esc(sub(a)):'Convirtiendo a dólares… no se puede editar')+'</span></div><div class="am">'+sgn(a.b,a.cur)+'</div></div>').join('')+'</div></div>';return shell(h,{tab:1})}
+    if(c.dv==='estimar'&&d.how==='hoy'){d.p=100}
+    h=nb('','Convirtiendo','')+'<div class="body" style="display:flex;flex-direction:column;justify-content:center"><div class="w" style="text-align:center"><b style="font-size:15px">Convirtiendo a dólares</b><div class="big-amt" style="margin:8px 0">'+pp+' %</div><div class="prog"><i style="width:'+pp+'%"></i></div>';
+    h+=c.dv==='estimar'?'<div style="text-align:left;margin-top:10px" class="sm">'+[['Bajar las tasas de '+DIAS+' días',pp>=70,rates+' de '+DIAS],['Convertir '+REG+' registros',pp>=98,regs+' de '+REG],['Guardar',pp>=100,'']].map(s=>'<div style="display:flex;justify-content:space-between;padding:4px 0"><span>'+(s[1]?'✓ ':'· ')+s[0]+'</span><span class="mu">'+(s[1]?'':s[2])+'</span></div>').join('')+'</div>':'<p class="sm mu" style="margin-top:8px">'+(pp<70?'Tasas: '+rates+' de '+DIAS+' días':'Registros: '+regs+' de '+REG)+' · quedan unos '+eta+' s</p>';
+    h+='<p class="xs mu" style="margin-top:10px">Hasta el final no se guarda nada. Si cancelas, tu cuenta queda en soles, como estaba.</p>'+btn('dv-cancel',null,'Cancelar','btnp dan')+'</div></div>';return shell(h)}
+  if(d.scr==='done'){h=head('Listo')+'<div class="body"><div class="w" style="text-align:center"><span class="ai" style="width:46px;height:46px;border-radius:50%;margin:4px auto;background:var(--p-ok)">'+svg('check')+'</span><b style="display:block;font-size:15px;margin-top:6px">BCP Ahorro Soles ya está en dólares</b><p class="sm mu" style="margin-top:4px">'+(vac?'Sin registros que convertir.':REG+' registros convertidos'+(d.how==='hoy'&&c.dv==='estimar'?' con la tasa de hoy (3.74).':' con la tasa de cada día.'))+'</p><div class="big-amt" style="margin-top:8px">US$ 2,251.47</div>'+btn('dv-reset',null,'Volver a probar','btnp sec2')+'</div></div>';return shell(h)}
+  h=head('Cancelado')+'<div class="body"><div class="w" style="text-align:center"><b style="font-size:15px">No se cambió nada</b><p class="sm mu" style="margin-top:4px">BCP Ahorro Soles sigue en soles, con sus '+REG+' registros como estaban. Las tasas que ya bajaron quedan guardadas: la próxima vez irá más rápido.</p>'+btn('dv-reset',null,'Volver','btnp sec2')+'</div></div>';return shell(h)}
+function runDv(id){clearInterval(TM[id]);TM[id]=setInterval(()=>{const d=S[id].dv;if(d.scr!=='run'){clearInterval(TM[id]);return}d.p+=3+Math.random()*4;if(d.p>=100){d.p=100;d.scr='done';clearInterval(TM[id])}renderProp(id)},380)}
+
+/* ---------- Pintar ---------- */
+const CAP={
+ panel:{lista:'Sección «Cuentas» siempre abierta: hasta 5 filas con su saldo. Toca una cuenta o «Ver todas».',cuadricula:'Tarjetas pequeñas en dos columnas, siempre abiertas. Con más de 6, la última dice cuántas faltan.',chips:'Una fila bajo el saldo, siempre abierta y del mismo alto con 2 o con 15. Desliza y toca una cuenta.',tarjetas:'La franja con tarjetas algo más altas y la curva del mes de cada cuenta.','plegable-barra':'Plegada queda una barra con cuánto pesa cada cuenta en tu saldo. «Ver cuentas» la abre.','plegable-linea':'Plegada queda una línea: iconos, cuántas y el total. «Ver cuentas» la abre.'},
+ an:{pagina:'Todo en una página: saldo, cifras, curva, entradas y salidas, categorías, comercios y registros.',panel:'Las mismas piezas del Panel filtradas a la cuenta, en el mismo orden, más «Dónde gastas con esta cuenta».',pestanas:'Resumen, Gastos y Registros en pestañas: cabe sin desplazarse mucho.'},
+ aj:{tipo:'Agrupada por tipo, con el subtotal de cada grupo. Toca una cuenta: se abre la cuenta, no el formulario.',simple:'Nombre, tipo y saldo, con el total arriba (el diseño del 3-oct). Toca «Archivadas» para desarchivar varias.',buscador:'Con buscador por nombre o tipo; al buscar salen también las archivadas.'},
+ lote:{archivadas:'En Archivadas: «Seleccionar», marca varias y «Desarchivar», como en la Bandeja.',enlista:'«Seleccionar» en la misma lista: archivar y desarchivar varias a la vez.'},
+ fm:{grande:'Vista previa de la tarjeta del Panel arriba; cambia mientras escribes, eliges tipo o color.',franja:'Vista previa de la ficha tal como saldrá en la franja.',cabecera:'Icono grande con el color arriba, como un contacto; el color justo debajo.'},
+ dv:{tapa:'Pantalla con progreso real, tiempo que falta y Cancelar. Prueba también «Sin conexión».',fondo:'Convierte en segundo plano: la hoja se cierra y un aviso en el Panel enseña el progreso y «Detener».',estimar:'Antes de empezar dice cuánto tardará y deja elegir la tasa; luego, pasos con progreso y Cancelar.'}};
+function propHTML(p){const st=S[p.id],v=cur(p),c=v.c;
+  const cols=[['Panel',CAP.panel[c.panel]+' '+(c.wg==='conmutador'?'Debajo, un widget con dos vistas: dónde gastas y con qué cuenta.':'Debajo, dos widgets nuevos: dónde gastas y de qué cuenta salió.'),phPanel(p,st,c)],
+   ['Análisis de la cuenta',CAP.an[c.an]+' Cambia la cuenta con el mando de arriba.',phAn(p,st,c)],
+   ['Ajustes › Cuentas',CAP.aj[c.aj]+' '+CAP.lote[c.lote],phAj(p,st,c)],
+   ['Formulario',CAP.fm[c.fm]+' «Editar» › «Corregir» abre el saldo explicado.',phFm(p,st,c)],
+   ['Cambiar la divisa',CAP.dv[c.dv],phDv(p,st,c)]];
+  return '<section class="band prop stack" id="prop-'+p.id+'" data-id="'+p.id+'"><div class="t"><span class="k">'+p.id+'</span><h2>'+esc(p.name)+'</h2>'+(p.rec?'<span class="rec">La que recomienda la sesión</span>':'')+'</div><p class="lead">'+esc(p.desc)+'</p><div class="vars" role="group" aria-label="Variantes de '+p.id+'">'+p.v.map(x=>'<button data-var="'+x.id+'" aria-pressed="'+(x.id===st.v)+'">'+x.id+' · '+esc(x.t)+'<small>'+esc(x.d)+'</small></button>').join('')+'</div><div class="phones">'+cols.map(x=>'<div class="pcol"><div class="cap">'+x[0]+'<small>'+esc(x[1])+'</small></div>'+x[2]+'</div>').join('')+'</div></section>'}
+function renderProp(id){const sec=document.querySelector('.prop[data-id="'+id+'"]');if(!sec)return;
+  const ph=sec.querySelector('.phones'),sl=ph?ph.scrollLeft:0,bs=[...sec.querySelectorAll('.body')].map(b=>b.scrollTop);
+  const fi=document.activeElement&&sec.contains(document.activeElement)?document.activeElement.dataset.in:null;
+  const tmp=document.createElement('div');tmp.innerHTML=propHTML(P.find(x=>x.id===id));sec.replaceWith(tmp.firstChild);
+  const n=document.querySelector('.prop[data-id="'+id+'"]');n.querySelector('.phones').scrollLeft=sl;n.querySelectorAll('.body').forEach((b,i)=>b.scrollTop=bs[i]||0);
+  if(fi){const el=n.querySelector('[data-in="'+fi+'"]');if(el){el.focus();const L=el.value.length;try{el.setSelectionRange(L,L)}catch(e){}}}}
+function renderAll(){document.getElementById('props').innerHTML=P.map(propHTML).join('')}
+
+/* ---------- Toques ---------- */
+let TT={};
+function flash(id,k,t,undo){const st=S[id];if(k==='aj'){st.aj.toast=t;st.aj.undo=undo||null}else st.fm.toast=t;clearTimeout(TT[id+k]);TT[id+k]=setTimeout(()=>{if(k==='aj'){st.aj.toast='';st.aj.undo=null}else st.fm.toast='';renderProp(id)},4200)}
+document.addEventListener('click',ev=>{
+  const gb=ev.target.closest('[data-g] button');
+  if(gb){const g=gb.closest('[data-g]');G[g.dataset.g]=gb.dataset.v;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===gb)));
+    P.forEach(p=>{clearInterval(TM[p.id]);const v=S[p.id].v,k=S[p.id];k.pan.open=null;k.aj=fresh().aj;k.dv=fresh().dv;k.fm.scr='form';});renderAll();return}
+  const sec=ev.target.closest('.prop');if(!sec)return;const id=sec.dataset.id,st=S[id];
+  const vb=ev.target.closest('[data-var]');if(vb){clearInterval(TM[id]);const keep=st.v;S[id]=fresh();S[id].v=vb.dataset.var;renderProp(id);return}
+  const b=ev.target.closest('[data-a]');if(!b||b.disabled)return;const a=b.dataset.a,x=b.dataset.x,s=st.aj;
+  switch(a){
+   case 'pan-open':st.pan.open=x;break;case 'pan-back':st.pan.open=null;break;case 'pan-all':st.pan.all=!st.pan.all;break;
+   case 'pan-exp':st.pan.exp=!st.pan.exp;break;case 'pan-wtab':st.pan.wtab=x;break;
+   case 'an-per':st.an.per=x;break;case 'an-tab':st.an.tab=x;break;
+   case 'aj-open':s.from=s.scr;s.open=x;s.scr='acc';break;
+   case 'aj-back':s.scr=s.scr==='acc'?(s.from||'list'):'list';s.selm=false;s.sel={};break;
+   case 'aj-arch':s.scr='arch';s.selm=false;s.sel={};break;
+   case 'aj-selm':s.selm=!s.selm;s.sel={};break;
+   case 'aj-tog':s.sel[x]=!s.sel[x];break;
+   case 'aj-all':allAcc().filter(q=>s.arch.includes(q.id)).forEach(q=>s.sel[q.id]=true);break;
+   case 'aj-unarch':{const ids=Object.keys(s.sel).filter(k=>s.sel[k]&&s.arch.includes(k));if(!ids.length)return;
+     const actN=allAcc().filter(q=>!s.arch.includes(q.id)).length;
+     if(G.pro!=='pro'&&actN+ids.length>4){flash(id,'aj','Con el plan gratis tienes 4 cuentas activas: archiva otra o pasa a Yala Pro.');s.selm=false;s.sel={};break}
+     const prev=s.arch.slice();s.arch=s.arch.filter(k=>!ids.includes(k));s.selm=false;s.sel={};flash(id,'aj',ids.length+(ids.length===1?' cuenta de vuelta en Activas':' cuentas de vuelta en Activas'),prev);break}
+   case 'aj-archv':{const ids=Object.keys(s.sel).filter(k=>s.sel[k]&&!s.arch.includes(k));if(!ids.length)return;const prev=s.arch.slice();s.arch=s.arch.concat(ids);s.selm=false;s.sel={};flash(id,'aj',ids.length+(ids.length===1?' cuenta archivada':' cuentas archivadas'),prev);break}
+   case 'aj-undo':if(s.undo){s.arch=s.undo;s.undo=null;s.toast=''}break;
+   case 'fm-mode':st.fm.mode=x;if(x==='editar'){st.fm.n='BCP Ahorro Soles';st.fm.t='savings'}break;
+   case 'fm-t':st.fm.t=x;break;case 'fm-c':st.fm.c=x;break;case 'fm-more':st.fm.more=!st.fm.more;break;
+   case 'fm-saldo':st.fm.scr='saldo';break;case 'fm-back':st.fm.scr='form';break;case 'fm-how':st.fm.how=x;break;
+   case 'fm-saldo-ok':st.fm.scr='form';flash(id,'fm','Saldo corregido: '+fm(pnum(st.fm.real),'PEN'));break;
+   case 'fm-save':flash(id,'fm',st.fm.mode==='nueva'?'Cuenta creada (en la maqueta no se guarda)':'Cambios guardados (en la maqueta no se guardan)');break;
+   case 'dv-pick':st.dv.scr='conf';break;case 'dv-how':st.dv.how=x;break;
+   case 'dv-go':st.dv.scr='run';st.dv.p=0;runDv(id);break;
+   case 'dv-done':st.dv.scr='done';break;
+   case 'dv-cancel':clearInterval(TM[id]);st.dv.scr='cancel';break;
+   case 'dv-reset':clearInterval(TM[id]);st.dv=fresh().dv;break;
+   default:return}
+  renderProp(id)});
+document.addEventListener('input',ev=>{const el=ev.target.closest('[data-in]');if(!el)return;const sec=el.closest('.prop');if(!sec)return;const id=sec.dataset.id,st=S[id],k=el.dataset.in,c=cur(P.find(x=>x.id===id)).c;
+  if(k==='q'){st.aj.q=el.value.slice(0,40);renderProp(id);return}
+  if(k==='n'||k==='bal'){st.fm[k]=el.value.slice(0,40);const pv=document.getElementById('prev-'+id);if(pv)pv.innerHTML=prevHTML(st,c);return}
+  if(k==='real'){st.fm.real=el.value.slice(0,14);const re=pnum(st.fm.real),df=document.getElementById('dif-'+id),fi=document.getElementById('fin-'+id);if(df)df.innerHTML=difHTML(re-8420.50);if(fi)fi.innerHTML='Al guardar, BCP Ahorro Soles queda en <b>'+fm(re,'PEN')+'</b>.'}});
+
+/* ---------- Capturas de hoy ---------- */
+const SH=[['hoy-panel-plegado','«Tus finanzas» plegada','Así arranca: fichas con nombre y saldo bajo el chevron.'],['hoy-panel-abierto','«Tus finanzas» abierta','Carrusel de tarjetas grandes; asoma la siguiente.'],['hoy-cuenta-1','La hoja de una cuenta','Saldo y «Así se forma tu saldo».'],['hoy-cuenta-2','Sus gráficas','Tendencia, entradas y salidas y el donut de categorías.'],['hoy-ajustes-cuentas','Ajustes › Cuentas','Activas; tocar abre el formulario.'],['hoy-formulario-1','Editar cuenta','Nombre y tipo con iconos; sin color ni vista previa.'],['hoy-formulario-2','El saldo','«Según Yala» y «¿Cuánto tienes de verdad hoy?».']];
+document.getElementById('shots').innerHTML=SH.map(s=>'<figure><img src="img/'+s[0]+'.jpg" alt="'+esc(s[1])+'" loading="lazy" width="210" height="455"><figcaption><b>'+esc(s[1])+'</b>'+esc(s[2])+'</figcaption></figure>').join('');
+
+/* ---------- Comparar ---------- */
+document.getElementById('cmp').innerHTML=P.map(p=>'<div class="card stack"><div style="display:flex;gap:10px;align-items:center"><span class="k">'+p.id+'</span><h3>'+esc(p.name)+'</h3></div><p style="font-size:14px"><b>Tamaño '+p.size+'.</b> '+esc(p.toca)+'</p><ul style="margin:0;padding-left:18px;font-size:14px">'+p.pros.map(x=>'<li>'+esc(x)+'</li>').join('')+p.cons.map(x=>'<li style="color:var(--muted)">'+esc(x)+'</li>').join('')+'</ul>'+(p.rec?'<span class="rec">La que recomienda la sesión</span>':'')+'</div>').join('')+
+ '<div class="card stack"><h3>Recomendación de la sesión: B1</h3><p style="font-size:14.5px"><b>Por qué.</b> Responde a las dos cosas que dijo Jürgen el 12-oct: las cuentas siempre a la vista, y sin quitarle foco al resto (la franja mide lo mismo con 2 o con 15). El análisis con las piezas del Panel es justo lo que pidió el 15-nov y reusa componentes que ya existen. La lista y el lote son los del 3-oct. La conversión enseña progreso y deja cancelar sin dejar la cuenta a medias.</p><p style="font-size:14.5px"><b>Lo nuevo, gratis.</b> El análisis de hoy es gratis; quitar algo sería un paso atrás. Pro sigue siendo más de 4 cuentas.</p><p style="font-size:14.5px"><b>Si eliges A:</b> el Panel crece con cada cuenta; conviene un tope de filas. <b>Si eliges C1/C2:</b> la tasa de hoy para todo es una decisión de datos aparte; se puede quitar esa opción y quedarse con la estimación.</p></div>';
+const ROWS=[['Espacio en el Panel','Crece con las cuentas (tope 5 o 6)','Fijo: una fila','Una línea plegada; crece al abrir'],['Con 15 cuentas','5 filas + «Ver todas»','Se desliza','Plegada igual; abierta, 15 filas'],['Análisis','Una página larga','El Panel de esa cuenta','Pestañas'],['Ajustes › Cuentas','Agrupada por tipo (A2: buscador)','Nombre y saldo con total','Con buscador'],['Desarchivar varias','En la misma lista','En Archivadas, como la Bandeja','En la lista (C2: en Archivadas)'],['Formulario','Tarjeta del Panel arriba','La ficha de la franja','Icono grande y color debajo'],['Cambio de divisa','Pantalla con progreso y Cancelar','B1 igual que A · B2 en segundo plano','Estimación, elegir tasa, pasos'],['Widgets nuevos','Dos: comercios y cuentas','Uno con dos vistas','Dos: comercios y cuentas'],['Tamaño','L','M','M']];
+document.getElementById('mat').innerHTML='<thead><tr><th>Tema</th><th>A · Siempre abiertas</th><th>B · Franja</th><th>C · Plegables</th></tr></thead><tbody>'+ROWS.map(r=>'<tr>'+r.map((x,i)=>i?'<td>'+esc(x)+'</td>':'<th scope="row" style="color:var(--ink)">'+esc(x)+'</th>').join('')+'</tr>').join('')+'</tbody>';
+
+renderAll();
+
+/* ---------- Elegir: colección «decisiones», un documento por tema, con opcion, nota y cuando ---------- */
+const TEMAS=[
+ {id:'propuesta',t:'Propuesta',o:['A1','A2','B1','B2','C1','C2','Mezcla (explícala en las notas)']},
+ {id:'panel',t:'Cuentas en el Panel',o:['Sección siempre abierta, en lista','Sección siempre abierta, en cuadrícula','Franja de fichas','Franja de tarjetas con curva','Plegable con barra de reparto','Plegable en una línea']},
+ {id:'analisis',t:'Análisis de cada cuenta',o:['Todo en una página','El Panel de esa cuenta (mismas piezas)','Pestañas: Resumen, Gastos, Registros']},
+ {id:'lista',t:'Ajustes › Cuentas',o:['Nombre y saldo, con el total arriba','Agrupada por tipo','Con buscador']},
+ {id:'lote',t:'Desarchivar varias',o:['En Archivadas, como la Bandeja','Seleccionar en la misma lista']},
+ {id:'formulario',t:'Vista previa del formulario',o:['La tarjeta del Panel arriba','La ficha de la franja','Icono grande con el color debajo']},
+ {id:'divisa',t:'Cambiar la divisa',o:['Pantalla con progreso y Cancelar','En segundo plano, con aviso y Detener','Estimar antes y elegir la tasa']},
+ {id:'widgets',t:'Widgets nuevos del Panel',o:['Dos: «Dónde más gastas» y «De qué cuenta salió»','Uno con dos vistas','Ninguno en el Panel: solo en el análisis de cada cuenta']},
+ {id:'pro',t:'Qué es Pro',o:['Lo nuevo es gratis; Pro sigue siendo más de 4 cuentas','Comercios y reparto por cuenta son Pro']}];
+const form=document.getElementById('dec');
+form.innerHTML='<div class="grid">'+TEMAS.map(t=>'<fieldset><legend>'+esc(t.t)+'</legend><div class="opts">'+t.o.map((o,i)=>'<label><input type="radio" name="'+t.id+'" value="'+esc(o)+'" id="'+t.id+'-'+i+'">'+esc(o)+'</label>').join('')+'</div><label class="lab" for="nota-'+t.id+'">Nota</label><textarea id="nota-'+t.id+'" maxlength="1000"></textarea></fieldset>').join('')+'</div>';
+form.addEventListener('submit',e=>e.preventDefault());
+const statusEl=document.getElementById('status'),saveBtn=document.getElementById('save'),saved={};let db=null;
+const pick=n=>{const r=form.querySelector('input[name="'+n+'"]:checked');return r?r.value:''};
+const setPick=(n,v)=>form.querySelectorAll('input[name="'+n+'"]').forEach(r=>{if(r.value===v)r.checked=true});
+const offline=()=>{statusEl.textContent='Para guardar, ábrelo en claude.ai con tu cuenta.'};
+if(window.claude&&window.claude.use){
+  window.claude.use('db').then(d=>{db=d;if(!db){offline();return}
+    const tm=setTimeout(()=>{statusEl.textContent='No se pudo leer lo guardado; puedes guardar igual.'},10000);
+    db.collection('decisiones').get().then(snap=>{clearTimeout(tm);snap.docs.forEach(s=>{const v=s.data();saved[s.id]=v;setPick(s.id,String(v.opcion||''));const ta=document.getElementById('nota-'+s.id);if(ta)ta.value=String(v.nota||'')});const n=snap.docs.length;if(n)statusEl.textContent='Guardado antes: '+n+' tema'+(n>1?'s':'')+'.'}).catch(()=>clearTimeout(tm));
+  }).catch(offline);
+}else offline();
+saveBtn.addEventListener('click',async()=>{
+  if(!db){offline();return}
+  const ch=TEMAS.map(t=>({id:t.id,opcion:pick(t.id),nota:document.getElementById('nota-'+t.id).value.slice(0,1000)})).filter(v=>(v.opcion||v.nota)&&(!saved[v.id]||saved[v.id].opcion!==v.opcion||(saved[v.id].nota||'')!==v.nota));
+  if(!ch.length){statusEl.textContent=Object.keys(saved).length?'No hay cambios que guardar.':'Elige al menos una opción.';return}
+  saveBtn.disabled=true;statusEl.textContent='Guardando…';let ok=0;
+  for(const v of ch){const doc={opcion:v.opcion,nota:v.nota,cuando:new Date().toISOString()};
+    try{await db.collection('decisiones').doc(v.id).set(doc);saved[v.id]=doc;ok++}catch(e){statusEl.textContent='No se pudo guardar «'+v.id+'». Solo Jürgen puede guardar la elección.';saveBtn.disabled=false;return}}
+  statusEl.textContent='Guardado: '+ok+' tema'+(ok>1?'s':'')+'. Frank lo lee desde aquí.';saveBtn.disabled=false;
+});
+}
+</script>
+</body>
+</html>
