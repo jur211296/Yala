@@ -4,68 +4,109 @@ status: backlog
 priority: high
 area: settings
 created: 2026-12-07
-updated: 2026-12-07
-source: Pedido de Jürgen (7-dic-2026, t2312u y t2313u). Diseño en docs/propuestas/integraciones-2-4/. Card tablero-integraciones-2-4-construir-la-pagina-y-m77n
+updated: 2026-12-08
+source: Pedido de Jürgen (7-dic-2026, t2312u y t2313u) y su segunda ronda (8-dic). Diseño en docs/propuestas/integraciones-2-4/ronda-2/. Card tablero-integraciones-2-4-construir-la-pagina-y-m77n
 ---
-# Integraciones: una sola página en Preferencias y guías de conexión con un solo patrón (2.4)
+# Integraciones: una sola página en Preferencias, con chips, detalle por integración y guías de pasos exactos (2.4)
 
-**Espera la elección de Jürgen.** Las maquetas están en el artifact
-https://claude.ai/artifact/XR7b6YebrMuEVeZXCk6x9Y (fuente: `docs/propuestas/integraciones-2-4/index.html`). La
-elección se guarda en su base, colección `decisiones` (`propuesta`, `orden`, `interruptor`, `guia`, `celebra`,
-`ayuda`; cada documento con `opcion` y `nota`). Este ticket describe la **recomendación A1**; si Jürgen elige otra
-cosa, se reescriben las secciones afectadas antes de encolarlo.
+**Espera la elección de Jürgen.** Este ticket describe la **segunda ronda**, que sustituye a la primera. Las
+maquetas están en el artifact https://claude.ai/artifact/EPcmRBsPrHUSnnjgbMfZZq (fuente:
+`docs/propuestas/integraciones-2-4/ronda-2/index.html`). La ronda 1 sigue en
+https://claude.ai/artifact/XR7b6YebrMuEVeZXCk6x9Y para comparar, y ya no manda.
+
+La elección se guarda en la base de la ronda 2, colección `decisiones`: un documento por tema (`navegacion`,
+`interruptor`, `ayuda`, `nombres`, `chips`, `app_o_banco`, `pantalla`, `guarda`, `palabras`, `facilidades`,
+`correos_cualquiera`, `filtros`, `web_siri`, `web_nombres`, `qr`, `accion`), cada uno con `opcion` y `nota`. Lo de abajo
+es la **recomendación**; si Jürgen elige otra cosa, se reescriben las secciones afectadas antes de encolarlo.
 
 ## Qué cambia para la persona
 
-- En Ajustes › Preferencias, la última fila es **Integraciones**. Dentro, dos grupos: **Movimientos automáticos**
-  (Avisos del banco, Apple Pay, Correo del banco) y **Asistentes** (Siri y Atajos, Claude, ChatGPT, Grok). Cada
-  fila lleva ícono, una línea de estado real y un interruptor (Siri no lleva interruptor).
-- Bajo los movimientos, la nota del candado: «Yala recibe tus movimientos. No puede pagar, transferir ni mover
-  dinero de tus cuentas».
-- Arriba a la derecha, un «?» con una hoja corta de tres dibujos: cómo llega un movimiento, qué ve Yala, qué no
-  puede hacer.
-- El interruptor, la primera vez, abre la guía. Ya conectado, pausa y reanuda sin borrar nada en Atajos ni en el
-  correo. En una IA, apagar desconecta (con confirmación).
-- Las cinco guías comparten un esqueleto: un paso por pantalla con dibujo, barra de avance, un botón que hace el
-  paso, «Me trabé», y un último paso que escucha y celebra el primer movimiento con confeti y la fila ya en la
-  Bandeja.
+- En Ajustes › Preferencias, la última fila es **Integraciones**. Dentro, dos grupos: **Se anotan solos** (Avisos
+  de apps, Apple Pay, Correos) y **Asistentes** (Siri, Claude, ChatGPT, Grok).
+- **Sin interruptores en la lista.** Cada fila lleva ícono, nombre, un chip de estado y una flecha: «Sin conectar»,
+  «2 apps», «Conectado», «Leyendo 3 correos», «En pausa», «Revisar», «Vuelve a conectar», «Necesita tu cuenta»,
+  «Listo» (Siri).
+- Bajo el primer grupo, el candado: «Yala solo lee lo que le llega. No puede pagar ni mover tu dinero.»
+- El «?» de arriba abre **una hoja con una sección por integración**: qué hace cada una, en dos o tres frases.
+- La fila abre **siempre su detalle**. Sin conectar, el detalle dice qué hace falta y cuánto tarda, con
+  «Empezar» (o «Seguir donde quedaste»). Conectada, el detalle trae el estado, **el interruptor dentro**, «Ver los pasos
+  otra vez» y la guía de la web. En Avisos (por app) y Apple Pay el interruptor pausa; en las IA, apagarlo
+  desconecta, con confirmación. Correos no lleva interruptor: se deja de reenviar borrando el filtro.
+- **Avisos de apps** (antes «Avisos del banco»): se elige la **app** que avisa (Yape, el banco u «Otra app»), no el
+  banco. En el detalle, una fila por app con su interruptor, la cuenta de cada app y «Añadir otra app».
+- **Correos** (antes «Correo del banco»): de **cualquier remitente** (banco, Rappi, Uber…), un filtro de Gmail por
+  remitente.
+- Todas las guías: un paso por pantalla con dibujo sin texto; arriba «Salir», el nombre, «x de n» y unas rayitas
+  que llevan a un paso ya visto; cada paso dice **en qué app se hace** y el nombre exacto de lo que se toca;
+  abajo, siempre, «‹ Atrás» y «Siguiente ›». Un botón por paso hace lo que Yala puede dejar listo (abrir la app,
+  copiar). El último paso espera el primer gasto y lo celebra con confeti y el gasto ya en la Bandeja.
+- **«¿Tienes problemas?»** en cada paso y en el detalle (sustituye a «Me trabé»): abre la guía de la web
+  (`https://yala-app.pe/guias/<guía>/`), su PDF y «Escribirle a Yala». Siri lleva a `https://yala-app.pe/guias/`.
+- Textos revisados contra `docs/planning/BRAND-VOICE.md`; la tabla, en la sección «Textos» del artifact.
+
+## Pasos exactos (iOS 27, español de Latinoamérica)
+
+Están en la sección «Pasos exactos» del artifact, cada uno con su fuente y si se vio en un iPhone. Resumen de
+Avisos de apps: elegir la app · Ajustes › Notificaciones › Yape › «Previsualización» › «Siempre» · Atajos, «+» ·
+pestaña «Automatización» › «Apps» › «Notificación» · «App» › Yape, sin filtros · buscar «Yala» › «Registrar
+movimiento desde texto» · «Texto» › «Seleccionar variable» › «Notificación» · la flecha › y «Banco» › Yape, «‹» para
+guardar · esperar el primer gasto. **Sin verificar en un iPhone, y hay que medirlo antes de grabar la guía:** los
+pasos de Apple Pay desde «Cartera» y los menús de Claude, ChatGPT y Grok.
 
 ## Qué se toca
 
 - `Yala/App/Views/Profile/ProfileView.swift`: quitar las filas de Siri y Atajos, Avisos del banco, Correo del
-  banco y «Tu IA»; añadir la fila Integraciones al final de Preferencias (fuera en solo grupos, como hoy).
-- Vista nueva `Views/Settings/Integraciones/` y lógica pura de estados en `Logic/Integraciones/`, que lee lo que
-  ya existe: `BankNoticeActivityStore` + `BankNoticeStatus` (avisos), borradores `applePay` / `siri` /
-  `aiConnector` (como `ApplePayAutomationGuideView` y `ConectaTuIAView`), `BankEmailAddressInfo.lastReceivedAtMs`
-  (correo) y `ConectaTuIAClient.connections()` (IA).
-- Pausa de Apple Pay: marca en el App Group que la acción de Atajos lee antes de encolar (`ApplePayPendingStore`).
-- Pausa de avisos desde la página: pone `BankNoticeSettings.isPaused` en todos los bancos conocidos.
-- Componente de guía nuevo sobre `YalaStepGuide` (mismo guardado de avance, `StepGuideProgressStore`) con dibujos
-  en SwiftUI sin texto incrustado; las cinco guías lo usan. Las entradas de hoy (Tutoriales, Bandeja, paso 7 de
-  Primeros pasos, `BankNoticeBankView`) abren las guías nuevas.
+  banco y «Tu IA»; añadir Integraciones al final de Preferencias (fuera en solo grupos, como hoy).
+- Vista nueva `Views/Settings/Integraciones/` (página, detalle, hoja «?», hoja «¿Tienes problemas?») y lógica pura
+  de estados y chips en `Logic/Integraciones/`, sobre lo que ya existe: `BankNoticeActivityStore` +
+  `BankNoticeStatus`, borradores `applePay` / `siri` / `aiConnector`, `BankEmailAddressInfo.lastReceivedAtMs`,
+  `ConectaTuIAClient.connections()`.
+- Avisos de apps: la elección del primer paso sigue alimentando `BankNoticeIntent` (estado, pausa y cuenta por app;
+  ver «Lo verificado» del artifact). «Otra app» va sin reglas propias.
+- Pausa de Apple Pay: marca en el App Group que la acción lee antes de encolar (`ApplePayPendingStore`).
+- Componente de guía nuevo sobre `YalaStepGuide` (mismo `StepGuideProgressStore`) con Atrás/Siguiente, saltar a un
+  paso visto y la etiqueta de la app. Las entradas de hoy (Tutoriales, Bandeja, Primeros pasos,
+  `BankNoticeBankView`) abren las guías nuevas.
+- Facilidades nuevas y pequeñas: «Copiar «Yala»» para el buscador de Atajos y «Mandarme el enlace» (hoja de
+  compartir) en el paso de Gmail.
+- El código QR que pediste, si Jürgen elige la recomendada: en cada guía de la web, un QR que abre en el iPhone esa
+  guía de Yala en el mismo paso. Pide un enlace propio de Yala a cada guía y un cambio en `Web/`, aparte.
 - Textos nuevos en los 16 idiomas.
-- **Servidor (aparte, lo despliega Dan):** pausa del Correo en el gateway (dejar de leer esa dirección mientras
-  está en pausa) y, si se quiere «usado hoy» real en las IA, que el conector guarde el último uso por conexión.
-  Sin eso, el Correo sale sin interruptor de pausa y las IA muestran su último apunte.
+- **Corregir dos nombres de iOS** en la app y en la web: «Mostrar vista previa» → «Previsualización» y «Wallet» →
+  «Cartera» (vistos en iOS 27.2.1 el 8-dic). La web (`Web/`) va en su propio cambio.
+
+## Lo que pide al servidor (aparte, lo despliega Dan)
+
+1. **Lectura de recibos**: ajustar las instrucciones de `gateway/src/mail/read.ts` (hoy hablan de bancos y
+   billeteras) para recibos de comercios (Rappi, Uber) y probarlas con correos reales.
+2. **Remitentes para el chip de Correos**: guardar quién mandó cada correo leído. Sin esto, el chip se aproxima en
+   el iPhone con los gastos que llegaron.
+3. **Pausa de Correos y de las IA** sin desconectar: solo si Jürgen elige «En todas, con servidor». Con la
+   recomendada, Correos se deja de reenviar borrando el filtro y las IA se desconectan.
 
 ## Criterios de aceptación
 
 1. Preferencias termina en «Integraciones»; las cuatro filas viejas ya no están en Ajustes.
-2. Cada estado sale de un dato real: avisos (esperando, funcionando con el último, silencio, pausa), Apple Pay
-   (último pago o «nunca llegó nada»), correo (último correo o «aún no llegó ninguno»), IA (conectada desde,
-   último apunte, sesión vencida), Siri (listo; «Pro o modelo del iPhone» sin Pro).
-3. Sin cuenta de Yala, Correo y las IA se ven con «Necesita tu cuenta de Yala» en vez de desaparecer.
-4. Pausar Avisos o Apple Pay hace que lo que llega se ignore y no se guarde; reanudar vuelve a aceptarlo.
-5. Apagar una IA pide confirmación y desconecta.
-6. Las cinco guías usan el mismo componente: avance arriba, un paso por pantalla, «Salir» guarda el avance, «Me
-   trabé» abre el formulario de ayuda.
-7. El último paso espera el primer movimiento de esa fuente y, al llegar, lo celebra con la fila ya en la Bandeja.
-8. Claro y oscuro, Dynamic Type hasta AX5 y VoiceOver en la página y en las guías.
+2. La lista no tiene interruptores: cada fila lleva chip y flecha, y cada chip sale de un dato real.
+3. La fila abre su detalle; el interruptor vive dentro: pausa en Avisos (por app) y Apple Pay, y en las IA
+   desconecta con confirmación.
+4. El «?» explica cada integración por separado.
+5. Avisos de apps pide la app, no el banco; con una app sin reglas, lo que llega queda en la Bandeja para completar.
+6. Sin cuenta de Yala, Correos y las IA se ven con «Necesita tu cuenta» y explican por qué.
+7. Todas las guías usan el mismo componente: Atrás y Siguiente siempre abajo, rayitas que saltan a un paso visto,
+   «Salir» guarda el avance, la app de cada paso a la vista, «¿Tienes problemas?» lleva a la guía de la web.
+8. El último paso espera el primer gasto de esa fuente y lo celebra con el gasto ya en la Bandeja.
+9. Ningún texto usa «movimiento» para lo que se anota, ni «Me trabé».
+10. Claro y oscuro, Dynamic Type hasta AX5 y VoiceOver en la página, el detalle y las guías.
 
 ## Pruebas previstas
 
-- Unit: lógica de estado por fuente (tabla de casos), pausa de Apple Pay en la acción, pausa global de avisos.
-- XCUITest: Preferencias → Integraciones; interruptor sin conectar abre la guía; pausar y reanudar Apple Pay;
-  recorrer una guía hasta el paso que escucha con un aviso de ejemplo sembrado (`-uitest-*`).
-- Device-QA en el iPhone 14: una automatización real de Atajos (Yala Dev) que llegue con el teléfono bloqueado y la
-  celebración al volver.
+- Unit: chips por fuente y escenario (tabla de casos); pausa de Apple Pay en la acción; elección de app →
+  `BankNoticeIntent` (estado, pausa y cuenta por app).
+- XCUITest: Preferencias → Integraciones → detalle; «Empezar» abre la guía; Atrás/Siguiente y saltar a un paso
+  visto; «Salir» y «Seguir donde quedaste»; pausar y reanudar una app de Avisos; recorrer una guía hasta el paso que
+  escucha con un aviso de ejemplo sembrado (`-uitest-*`).
+- Servidor: un recibo real de Rappi y otro de Uber reenviados a una dirección de staging llegan como gasto; el mismo
+  pedido por correo de Rappi y por aviso de la tarjeta, ¿se juntan o salen dos?
+- Device-QA en el iPhone 14 (Yala Dev): medir los pasos de Apple Pay desde «Cartera» antes de grabar la guía; una
+  automatización real de Avisos que llegue con el teléfono bloqueado y la celebración al volver.
