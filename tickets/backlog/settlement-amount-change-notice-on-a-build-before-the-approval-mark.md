@@ -42,3 +42,13 @@ finalizo, o si en el iPad salgo del grupo y el aviso pasa a borrador manual y lo
 - Recomendación: la segunda opción, crear el aviso sin cuenta ni subcategoría, porque la fila y la hoja ya leen la cuenta por la marca. Sigue en low: hace falta aprobar a mano en el dispositivo viejo un borrador que parece repetido, y el doble registro se ve y se borra.
 
 Triage 2026-10-08: abierto · low → low · sigue pasando y la versión publicada 2.0.4 no tiene el freno, pero exige aprobar a mano en el dispositivo sin actualizar y el pago repetido se ve y se borra.
+
+## Medido en el lote L24a (2026-12-08)
+
+- Sigue igual: el aviso se crea en `GroupTransactionBridge.reconcileAmountChangeNotices` (`GroupTransactionBridge.swift:1651`)
+  con cuenta, importe y subcategoría, y un build sin `groupSettlementAlreadyRegistered` lo puede aprobar sin elegir nada.
+- No se arregló en el lote. La opción recomendada (aviso sin cuenta ni subcategoría) obliga a tocar
+  `InboxDraft.hasAllRequiredFields` (`InboxDraft.swift:276`), `InboxDraftRowView` y `SettlementAmountChangeNoticeTests`, fuera del
+  `toca:` del lote: sin ellos, la fila del aviso saldría como «incompleta» en el build nuevo.
+- Para Jürgen: (A) ampliar el alcance a esos tres ficheros en un lote propio, o (B) aceptar la ventana, que es la de los
+  dispositivos que no se han actualizado desde 2.0.4.

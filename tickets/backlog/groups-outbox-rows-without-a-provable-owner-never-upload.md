@@ -40,3 +40,13 @@ antes cuántos teléfonos caen aquí: hoy no hay canario.
 - No hay pérdida silenciosa: el cierre de sesión las cuenta y ofrece perderlas con aviso.
 
 Triage 2026-10-08: abierto · low → low · las filas sin dueño probado siguen sin subir por diseño, con aviso al cerrar sesión; población sin medir y probablemente muy pequeña.
+
+## Medido en el lote L24a (2026-12-08)
+
+- Sigue igual: la única prueba de dueño es `GroupsSyncClient.adoptOwnersForUnownedRows` (`GroupsSyncClient.swift:1219`), y lo
+  que no explica no sube. No hay canario de la población.
+- Sin cambio de código en el lote: las dos salidas del ticket (un gesto «estos cambios son míos» o una prueba de dueño nueva)
+  son preguntar a la persona o cambiar la regla «retener gana a reatribuir», y el encargo lo marca como decisión de Jürgen.
+  El canario que pide medir la población vive en `MetricsService`, fuera del `toca:`.
+- Para Jürgen: (A) primero el canario (cuántos teléfonos caen aquí) en un lote propio, y decidir con el número; (B) el gesto
+  «estos cambios son míos» con confirmación; (C) dejarlo así (no hay pérdida silenciosa: el cierre las cuenta y avisa).

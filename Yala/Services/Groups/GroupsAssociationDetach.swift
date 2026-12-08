@@ -128,8 +128,13 @@ nonisolated enum GroupsDetachedBridgeLedger {
         }
     }
 
-    /// Registra lo conservado. **Reemplaza**, no acumula: un `sub` distinto es otra cuenta, y sus
-    /// conservados no tienen nada que ver con los de la anterior.
+    /// Registra lo conservado. **Con el MISMO `sub`, suma** a lo que el libro ya tenía; con otro, reemplaza: un `sub`
+    /// distinto es otra cuenta, y sus conservados no tienen nada que ver con los de la anterior.
+    ///
+    /// Suma porque un desasociar puede repetirse con la misma cuenta (el borrado local de la primera vez no terminó y
+    /// la persona vuelve a entrar): lo conservado la primera vez sigue en el Panel aunque esta pasada no lo vea, y
+    /// sustituir el libro lo sacaba de él, así que al re-asociar el puente lo volvía a crear (card pdau). Una entrada
+    /// del libro anterior sin movimientos se queda sin ellos: sigue frenando como `.unknown`.
     ///
     /// `expenseMovements`/`settlementMovements` nombran las transacciones que quedaron en el Panel. Un gasto
     /// que conservó un BORRADOR no va ahí a propósito: aprobarlo lo convierte en una transacción nueva sin
@@ -138,10 +143,23 @@ nonisolated enum GroupsDetachedBridgeLedger {
                        expenseMovements: [String: [Movement]] = [:],
                        settlementMovements: [String: [Movement]] = [:],
                        defaults: UserDefaults = .standard) {
-        let stored = Stored(sub: sub, expenseIDs: expenseIDs, settlementIDs: settlementIDs,
+        var stored = Stored(sub: sub, expenseIDs: expenseIDs, settlementIDs: settlementIDs,
                             expenseMovements: expenseMovements.filter { expenseIDs.contains($0.key) && !$0.value.isEmpty },
                             settlementMovements: settlementMovements.filter { settlementIDs.contains($0.key) && !$0.value.isEmpty })
+        if let previous = read(defaults: defaults), previous.sub == sub {
+            stored.expenseIDs.formUnion(previous.expenseIDs)
+            stored.settlementIDs.formUnion(previous.settlementIDs)
+            stored.expenseMovements = Self.merged(stored.expenseMovements, previous.expenseMovements)
+            stored.settlementMovements = Self.merged(stored.settlementMovements, previous.settlementMovements)
+        }
         write(stored, defaults: defaults)
+    }
+
+    /// Une los movimientos de dos pasadas por gasto, sin repetir el mismo.
+    private static func merged(_ current: [String: [Movement]]?,
+                               _ previous: [String: [Movement]]?) -> [String: [Movement]]? {
+        guard let previous else { return current }
+        return (current ?? [:]).merging(previous) { new, old in new + old.filter { !new.contains($0) } }
     }
 
     /// Si el libro con movimientos no se deja codificar, se escribe sin ellos: perder los movimientos

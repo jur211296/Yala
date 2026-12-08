@@ -288,6 +288,7 @@ final class CloudSessionSignOut {
         acceptedPersonalLoss = nil
         // Ni lo que vio la captura de otro gesto: una celda que no captura no puede contar el History por un atasco viejo.
         groupsCaptureStuck = false
+        groupsCapturedForThisExit = false
         provenStuckGroupsChanges = []
         let path = CloudSignOutFlowLogic.path(
             for: CloudSyncFlags.storageMode,
@@ -396,6 +397,7 @@ final class CloudSessionSignOut {
         acceptedPersonalLoss = nil
         // Ni lo que vio la captura de otro gesto: una celda que no captura no puede contar el History por un atasco viejo.
         groupsCaptureStuck = false
+        groupsCapturedForThisExit = false
         provenStuckGroupsChanges = []
 
         // (1) Antes de tocar credenciales.
@@ -828,6 +830,14 @@ final class CloudSessionSignOut {
     /// oferta de perder los cambios lee el History (`groupsLoss`): con la captura completa no hay nada fuera del outbox y el
     /// History no se lee. La pone cada captura con reintentos y la baja cada gesto nuevo.
     private var groupsCaptureStuck = false
+
+    /// **¿Una captura de grupos de ESTE gesto terminó entera?** (card z4fw, lote L24a). La pone
+    /// `captureGroupsBeforeCountingThem` con `.completed` y la baja cada gesto nuevo. Con ella, el recuento pegado al arm
+    /// lee también el History de Grupos, sin escribir (`groupsLossReadsHistory`): lo que se apuntó en un grupo durante la
+    /// espera de iCloud de `armAfterCredentials` solo vive ahí, y el borrado se lo llevaba sin contarlo. Exige la captura
+    /// TERMINADA a propósito: deja el cursor del drain anclado justo antes de esa espera, así que la sonda solo ve lo
+    /// posterior. Sin cursor leería el History entero y contaría cambios de grupos de la era CloudKit que nunca suben.
+    private var groupsCapturedForThisExit = false
 
     /// **Los cambios del History que este gesto ya probó atascados** (`captureGroupsForExit`): con ellos, la captura siguiente
     /// del mismo gesto no repite los segundos de reintentos si alguno sigue fuera. La baja cada gesto nuevo.
@@ -1266,7 +1276,8 @@ final class CloudSessionSignOut {
     /// Solo en la celda C, que es la única que no pasa por el push-all (las otras capturan dentro de él). Corre al empezar el
     /// cierre y al entrar en `finalizeSessionExit`, tras la espera de iCloud. La comprobación pegada al arm no vuelve a
     /// capturar —ahí no puede haber `await`—: lo escrito en grupos durante la segunda espera, la de `armAfterCredentials` con
-    /// la sesión ya suelta, sigue fuera (residual con ticket propio).
+    /// la sesión ya suelta, lo LEE del History sin escribir cuando esta captura terminó (card z4fw del lote L24a,
+    /// `groupsCapturedForThisExit`).
     private func captureGroupsBeforeCountingThem(context: ModelContext, kind: CloudSignOutFlowLogic.ExitKind) async -> Bool {
         guard !kind.pushesGroups else { return true }
         // Sin grupos del canal backend ni filas en el outbox, el drain no tiene nada que emitir: la sesión privada de siempre
@@ -1294,6 +1305,7 @@ final class CloudSessionSignOut {
             CloudSyncBreadcrumb.signOutPushBlocked(pending: pending)
             return false
         }
+        if capture == .completed { groupsCapturedForThisExit = true }
         return true
     }
 
@@ -1389,8 +1401,22 @@ final class CloudSessionSignOut {
     /// 2026-10-05, lente 1): si el drain se cura entre medias, la comprobación pegada al arm de la celda C tiene que seguir
     /// leyendo el History que la persona aceptó perder, o un cambio nuevo que se quedara ahí se iría sin aviso.
     private func groupsLossUncaptured(context: ModelContext) -> Set<String>? {
-        guard groupsCaptureStuck || acceptedGroupsLoss?.readsUncaptured == true else { return [] }
+        guard Self.groupsLossReadsHistory(captureStuck: groupsCaptureStuck,
+                                          capturedForThisExit: groupsCapturedForThisExit,
+                                          acceptedReadsUncaptured: acceptedGroupsLoss?.readsUncaptured == true) else {
+            return []
+        }
         return exitWitness.uncapturedChanges(context).map { Set($0.map(\.key)) }
+    }
+
+    /// **¿La oferta de grupos lee el History?** Con la captura atascada, con lo aceptado sobre una que lo leyó, y —desde la
+    /// card z4fw del lote L24a— cuando este gesto de la celda C terminó una captura (`groupsCapturedForThisExit`): es lo que
+    /// deja contar en el recuento pegado al arm lo que se apuntó en un grupo durante la espera de iCloud, que solo vive en el
+    /// History. Leerlo justo tras la captura no cuesta nada: el cursor acaba de anclarse y la sonda sale vacía. Sin ninguna
+    /// de las tres no se lee: sin cursor anclado la sonda leería el History entero.
+    nonisolated static func groupsLossReadsHistory(captureStuck: Bool, capturedForThisExit: Bool,
+                                                   acceptedReadsUncaptured: Bool) -> Bool {
+        captureStuck || capturedForThisExit || acceptedReadsUncaptured
     }
 
     /// **La relectura del History pegada al borrado, con la pérdida aceptada sobre una captura atascada**
@@ -1414,7 +1440,8 @@ final class CloudSessionSignOut {
     private func blockIfGroupsCannotUpload(context: ModelContext, kind: CloudSignOutFlowLogic.ExitKind,
                                            lossExit: GroupsLossResume) -> Bool {
         guard !kind.pushesGroups else { return false }
-        // Desde el 2026-10-05, con la captura atascada, también lo que el drain no capturó (`groupsLoss`).
+        // Desde el 2026-10-05, con la captura atascada, también lo que el drain no capturó (`groupsLoss`); y desde la card
+        // z4fw, tras una captura terminada de este gesto, lo apuntado después (la espera de iCloud del arm).
         let loss = groupsLoss(context: context)
         if loss.isEmpty { return false }
         if let accepted = acceptedGroupsLoss, accepted.cause == .noSession,
@@ -1702,6 +1729,10 @@ final class CloudSessionSignOut {
         // ── Desde aquí no hay ni un `await` hasta el arm. ──
         // Fallas visibles 2.3.1 · H1: la corrida que el techo abandonó no arma nada; la persona ya vio el aviso con «Volver».
         if isAbandonedNeutralReturn { return }
+        // Card z4fw (lote L24a): aquí no se puede capturar —el drain necesita la quiescencia, y eso es un `await`—, así que
+        // lo que se apuntó en un grupo durante la espera de iCloud de arriba se LEE del History sin escribir y entra en el
+        // aviso (`groupsCapturedForThisExit`). Residual aceptado: aceptarlo y retomar captura esos cambios como filas
+        // nuevas, y el aviso sale otra vez.
         if blockIfGroupsCannotUpload(context: context, kind: kind, lossExit: .finalize(kind: kind, export: export)) { return }
         // **La migración se re-lee aquí, pegada al arm** (ticket `private-sign-out-proceeds-with-a-migration-in-flight`).
         // Desde el principio del cierre han pasado la subida de grupos, la espera de iCloud y la suelta de la sesión, y

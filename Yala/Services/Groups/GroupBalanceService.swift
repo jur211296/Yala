@@ -67,8 +67,9 @@ enum GroupBalanceService {
             uniquingKeysWith: { first, _ in first }
         )
 
-        // Build share lookup: expenseID → [SplitShare]
-        let sharesByExpense = Dictionary(grouping: shares, by: \.expenseID)
+        // Build share lookup: expenseID → [SplitShare]. Los repartos se deduplican por `id` igual que los gastos
+        // (card g4h4, lote L24a): con un reparto repetido, lo que «debe» cada miembro salía al doble.
+        let sharesByExpense = Dictionary(grouping: uniqueShares(shares), by: \.expenseID)
 
         // Accumulate per (memberID, currencyCode)
         struct BalanceKey: Hashable {
@@ -120,6 +121,12 @@ enum GroupBalanceService {
         return result.sorted { ($0.memberID, $0.currencyCode) < ($1.memberID, $1.currencyCode) }
     }
 
+    /// Defensa contra repartos duplicados (merge de sync): uno por `id`, el primero que llega.
+    private static func uniqueShares(_ shares: [SplitShare]) -> [SplitShare] {
+        var seen = Set<UUID>()
+        return shares.filter { seen.insert($0.id).inserted }
+    }
+
     // MARK: - Debts
 
     /// Calculate debts (who owes whom). Optionally simplified.
@@ -148,7 +155,7 @@ enum GroupBalanceService {
         // Defensa contra duplicados de CloudKit (race en merge resolution): dedup por id.
         let uniqueExpenses = Dictionary(grouping: expenses, by: \.id).values.compactMap(\.first)
         let activeExpenses = uniqueExpenses.filter { !$0.isSettled }
-        let sharesByExpense = Dictionary(grouping: shares, by: \.expenseID)
+        let sharesByExpense = Dictionary(grouping: uniqueShares(shares), by: \.expenseID)
 
         var debts: [Debt] = []
 

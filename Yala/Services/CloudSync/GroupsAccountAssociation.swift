@@ -148,12 +148,14 @@ final class GroupsAccountAssociation {
         do {
             return try decoder.decode(GroupsAssociationRecord.self, from: data)
         } catch {
-            // Payload ilegible (formato viejo, escritura truncada). Se descarta el espejo y se cae al
+            // Payload ilegible (formato viejo, escritura truncada). Se ignora el espejo y se cae al
             // iCloud-KV, que es la copia autoritativa para el dispositivo que no la escribió.
+            // Card ajjb: leer no escribe. Esta lectura corre también desde el `body` de Ajustes, y un borrado aquí cambiaba
+            // las preferencias mientras se pintaba la pantalla. Ilegible se lee como ausente; la escritura siguiente
+            // (`writeLocal`) lo sobrescribe y `clear` lo retira.
             #if DEBUG
-            print("GroupsAccountAssociation: espejo local ilegible, se descarta: \(error)")
+            print("GroupsAccountAssociation: espejo local ilegible, se lee como ausente: \(error)")
             #endif
-            defaults.removeObject(forKey: Self.localKey)
             return nil
         }
     }

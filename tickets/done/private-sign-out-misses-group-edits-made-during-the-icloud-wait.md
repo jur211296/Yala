@@ -1,10 +1,10 @@
 ---
 id: private-sign-out-misses-group-edits-made-during-the-icloud-wait
-status: backlog
+status: done
 priority: low
 area: "settings, groups"
 created: 2026-09-28
-updated: 2026-10-08
+updated: 2026-12-08
 source: "residual de `groups-outbox-rows-without-a-live-session-have-no-exit` (review adversarial, 2026-09-28)"
 ---
 
@@ -37,3 +37,14 @@ Capturar tras la segunda espera y antes del tramo sin `await`, o una lectura del
 - Su hermano `private-sign-out-counts-group-writes-without-capturing-them` se cierra hoy como resuelto (PR #294): este es el resto que dejó fuera.
 
 Triage 2026-10-08: abierto · low → low · pérdida real pero exige apuntar un gasto de grupo, sin sesión de grupos, justo durante la espera final del cierre.
+
+## Resuelto en el lote L24a (2026-12-08)
+
+- `CloudSessionSignOut`: si una captura de grupos de este mismo cierre terminó (`groupsCapturedForThisExit`), el recuento de
+  la pérdida lee también el History de Grupos sin escribir (`groupsLossReadsHistory`). El recuento pegado al arm ve así lo
+  apuntado durante la espera de iCloud, y lo cuenta en el aviso de siempre, con su salida de perderlo.
+- Se exige la captura terminada: deja el cursor del drain anclado y la sonda solo ve lo posterior. Sin cursor leería el
+  History entero.
+- Residual aceptado: aceptar la pérdida y retomar captura esos cambios como filas nuevas, y el aviso puede salir otra vez.
+- Prueba: `YalaTests/LoteL24aGruposDinero/CierrePrivadoCuentaGruposEnLaEsperaTests` (tabla de la decisión y cableado, con
+  mutantes). El recorrido real (apuntar un gasto durante la espera) no se ejerció en el simulador ni en un iPhone.
