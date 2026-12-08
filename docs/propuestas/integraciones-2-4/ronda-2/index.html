@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Integraciones de Yala 2.4 · segunda ronda</title>
+<meta name="claude:search" content="Segunda ronda de maquetas interactivas de la página Integraciones de una app de finanzas personales para iPhone: avisos de apps, Apple Pay, correos de cualquier remitente, Siri y asistentes de IA, cada uno con chip de estado y flecha, una pantalla de detalle con su interruptor y guías paso a paso con Atrás y Siguiente. Incluye antes y después frente a la primera ronda, tabla de textos, facilidades posibles y un selector para guardar la elección.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo. Igual que la ronda 1.
+   IDEA: el mismo banco de pruebas de la ronda 1, ahora con la ronda vieja al lado para comparar.
+   PICTURE: el iPhone vivo con la página rehecha (chips y flechas), su detalle y sus guías con Atrás y Siguiente.
+   COLOUR and TYPE: los de Yala y los de la ronda 1: gris claro, tarjetas blancas, índigo, turquesa; Space Grotesk + Inter.
+   LAYOUT: recomendación, probador, antes y después, pasos exactos, facilidades, lo verificado, textos, elegir. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(24px,3.4vw,32px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:64ch}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:22px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.3fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);white-space:nowrap}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FBE3E5,#3B1A1F);color:var(--bad)}.pill.n{background:light-dark(#EDEDF2,#26253A);color:var(--muted)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,[role=button]:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:18px}
+@media(min-width:860px){.lab{grid-template-columns:auto 1fr}}
+.ctrls{display:grid;gap:12px}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.notes{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:16px;padding:12px 14px;font-size:14px}
+.notes h3{font-size:15px;margin-bottom:6px}
+.phone{width:340px;height:680px;border-radius:46px;padding:10px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:37px;overflow:hidden;font:15px/1.35 -apple-system,"SF Pro Text",var(--f-b)}
+.scr.l{--s-bg:#F4F4F6;--s-card:#fff;--s-ink:#111;--s-mut:#6b6b73;--s-line:#E6E6EA;--s-acc:#5B5EE4;--s-fill:#E6E6EC;--s-ok:#1D7A4A;--s-okbg:#E3F4EA;--s-wa:#A35A00;--s-wabg:#FBEEDC;--s-er:#C42B37;--s-erbg:#FBE3E5;background:var(--s-bg);color:var(--s-ink)}
+.scr.d{--s-bg:#000;--s-card:#1C1C1E;--s-ink:#F2F2F7;--s-mut:#98989F;--s-line:#2C2C2E;--s-acc:#818CF8;--s-fill:#2C2C2E;--s-ok:#5BD08F;--s-okbg:#16301F;--s-wa:#F2B35A;--s-wabg:#3A2A12;--s-er:#FF8A8A;--s-erbg:#3B1A1F;background:var(--s-bg);color:var(--s-ink)}
+.sb{height:44px;display:flex;justify-content:space-between;align-items:center;padding:0 26px 0 30px;font-weight:600;font-size:14px}
+.island{width:96px;height:28px;background:#000;border-radius:20px}
+.view{position:absolute;inset:44px 0 0;overflow-y:auto;padding:0 14px 30px;scrollbar-width:none}
+.view::-webkit-scrollbar{display:none}
+.bar{display:flex;align-items:center;justify-content:space-between;height:52px;gap:8px}
+.circ{width:38px;height:38px;border-radius:50%;background:var(--s-card);display:grid;place-items:center;border:0;color:var(--s-ink);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08);flex:none}
+.bar .t{font-weight:700;font-size:17px;text-align:center;flex:1}
+.sec{font-size:12px;font-weight:600;color:var(--s-mut);text-transform:uppercase;letter-spacing:.04em;margin:16px 6px 6px}
+.grp{background:var(--s-card);border-radius:18px;overflow:hidden}
+.row{display:flex;align-items:center;gap:9px;padding:11px 12px;min-height:56px;border-bottom:1px solid var(--s-line);cursor:pointer}
+.row:last-child{border-bottom:0}.row.static{cursor:default}
+.ico{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;flex:none;color:#fff;font-weight:700;font-size:15px}
+.rt{flex:1}.rt b{display:block;font-weight:600;font-size:15px}.rt span{display:block;font-size:13px;color:var(--s-mut)}
+.rt span.w{color:var(--s-wa)}.rt span.e{color:var(--s-er)}.rt span.p{font-style:italic}
+.row .rt:not(:has(span)){min-width:fit-content}.row .rt:not(:has(span)) b{white-space:nowrap}
+.chip{font-size:12px;font-weight:600;padding:4px 8px;border-radius:99px;white-space:nowrap;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;background:var(--s-fill);color:var(--s-mut)}
+.chip.ok{background:var(--s-okbg);color:var(--s-ok)}.chip.wa{background:var(--s-wabg);color:var(--s-wa)}.chip.er{background:var(--s-erbg);color:var(--s-er)}.chip.pa{font-style:italic}
+.tg{width:50px;height:30px;border-radius:99px;background:var(--s-fill);position:relative;flex:none;border:0;cursor:pointer;transition:background .2s;display:inline-block}
+.tg::after{content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+.tg.on{background:#34C759}.tg.on::after{left:22px}
+.chev{color:var(--s-mut);font-size:20px;flex:none;line-height:1}
+.lock{display:flex;gap:8px;font-size:12.5px;color:var(--s-mut);margin:9px 8px 0;align-items:flex-start}
+.lock svg{flex:none;margin-top:1px}
+.hero{background:var(--s-card);border-radius:20px;padding:14px;display:grid;gap:8px;margin-top:4px}
+.hero .top{display:flex;gap:10px;align-items:center}
+.hero p{margin:0;font-size:14px;color:var(--s-mut)}
+.lnk{color:var(--s-acc);font-weight:600;font-size:14px;cursor:pointer;background:none;border:0;padding:10px 4px;text-align:left;font-family:inherit;display:block;width:100%}
+.lnk.red{color:#E5484D}
+.foot{font-size:12.5px;color:var(--s-mut);margin:6px 8px 0}
+.sbtn{font:600 15px var(--f-b);border:0;border-radius:99px;padding:12px 16px;width:100%;background:var(--s-acc);color:#fff;cursor:pointer;min-height:46px}
+.sbtn.sec2{background:var(--s-fill);color:var(--s-ink)}.sbtn.red{background:#E5484D}
+.toast{position:absolute;left:14px;right:14px;bottom:86px;background:rgba(30,30,34,.94);color:#fff;border-radius:16px;padding:11px 14px;font-size:13px;z-index:9}
+.gv{position:absolute;inset:44px 0 0;display:flex;flex-direction:column;padding:0 16px 14px;overflow:hidden}
+.gtop{display:flex;align-items:center;justify-content:space-between;height:40px;font-size:13px;color:var(--s-mut);gap:6px}
+.gtop .x{color:var(--s-acc);cursor:pointer;font-weight:600}
+.dots{display:flex;gap:5px;margin:2px 0 8px}
+.dots button{flex:1;height:6px;border-radius:6px;border:0;padding:0;background:var(--s-fill);cursor:pointer}
+.dots button.done{background:var(--s-acc)}.dots button.cur{background:var(--s-acc);box-shadow:0 0 0 2px var(--s-bg),0 0 0 4px var(--s-acc)}
+.dots button:disabled{cursor:default;opacity:.7}
+.where{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:600;color:var(--s-mut);background:var(--s-card);border-radius:99px;padding:4px 10px 4px 5px;align-self:flex-start}
+.where i{width:18px;height:18px;border-radius:5px;display:inline-block}
+.illu{border-radius:20px;background:var(--s-card);height:150px;display:grid;place-items:center;margin:8px 0 10px;overflow:hidden;flex:none}
+.gh{font-size:21px;font-weight:800;letter-spacing:-.01em;margin:0 0 6px;line-height:1.15}
+.gp{font-size:14.5px;color:var(--s-ink);margin:0;opacity:.85}
+q{quotes:"«" "»"}
+.gp q,.gh q,td q,.hcard q,.toast q,.facb q,.st q,.hero q{quotes:"«" "»";font-weight:600}
+.gscroll{flex:1;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;padding-bottom:6px}
+.gscroll::-webkit-scrollbar{display:none}
+.fac{display:grid;gap:6px;margin-top:10px}
+.facb{display:flex;align-items:center;gap:8px;background:var(--s-card);border-radius:14px;padding:9px 11px;font-size:14px;font-weight:600;color:var(--s-acc);cursor:pointer;border:0;font-family:inherit;text-align:left;min-height:44px}
+.facb small{display:block;font-weight:500;color:var(--s-mut);font-size:12px}
+.code{font:600 13px ui-monospace,Menlo,monospace;background:var(--s-card);border-radius:12px;padding:9px 11px;margin-top:8px;overflow-wrap:anywhere}
+.navb{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;padding-top:8px}
+.help{font-size:13px;text-align:center;color:var(--s-acc);font-weight:600;cursor:pointer;padding:6px;background:none;border:0;font-family:inherit}
+.ring{width:110px;height:110px;border-radius:50%;display:grid;place-items:center;position:relative}
+.ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--s-acc);animation:wave 2.2s infinite}
+.ring::after{animation-delay:1.1s}
+@keyframes wave{0%{transform:scale(.6);opacity:1}100%{transform:scale(1.35);opacity:0}}
+.confeti i{position:absolute;width:7px;height:12px;border-radius:2px;top:-14px;animation:fall 2.4s linear forwards}
+@keyframes fall{to{transform:translateY(700px) rotate(540deg)}}
+.draft{background:var(--s-card);border-radius:16px;padding:12px;display:flex;gap:10px;align-items:center;text-align:left}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:64px;background:var(--s-bg);border-radius:26px 26px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);padding:8px 16px 20px;overflow-y:auto;z-index:8;scrollbar-width:none}
+.sheet.short{top:auto}
+.grab{width:38px;height:5px;border-radius:5px;background:var(--s-fill);margin:0 auto 8px}
+.hcard{background:var(--s-card);border-radius:16px;padding:12px;margin:8px 0;display:grid;gap:4px}
+.hcard b{font-size:15px}.hcard span{font-size:13.5px;color:var(--s-mut)}
+.hchips{display:flex;gap:6px;overflow-x:auto;padding:4px 0 6px;scrollbar-width:none}
+.hchips button{flex:none;font:600 13px var(--f-b);border:0;border-radius:99px;padding:8px 12px;background:var(--s-fill);color:var(--s-ink);cursor:pointer}
+.hchips button[aria-pressed=true]{background:var(--s-acc);color:#fff}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.picks span{padding:7px 11px;border-radius:99px;font-size:13px;background:var(--s-fill);color:var(--s-ink)}
+.picks span.on{background:var(--s-acc);color:#fff}
+@media(prefers-reduced-motion:reduce){.ring::before,.ring::after,.confeti i{animation:none}.confeti{display:none}}
+.cmp{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.cmp>div{flex:none;scroll-snap-align:start;display:grid;gap:8px;justify-items:center;text-align:center}
+.cmp .scr{text-align:left}
+.pair{background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:16px;margin-top:16px}
+.pair>h3{margin-bottom:4px}
+.tagb{font:700 12px var(--f-b);padding:3px 10px;border-radius:99px}
+.tagb.a{background:light-dark(#EDEDF2,#26253A);color:var(--muted)}.tagb.d{background:var(--acc);color:#fff}
+.scr.d .ico{box-shadow:inset 0 0 0 1px #ffffff30}
+table{width:100%;border-collapse:collapse;background:var(--card);border-radius:16px;overflow:hidden;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+.tabs{margin:10px 0 14px}
+.steps{display:grid;gap:10px}
+.st{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;display:grid;grid-template-columns:32px 1fr;gap:10px}
+.st .n{width:32px;height:32px;border-radius:50%;background:var(--acc-soft);color:var(--acc);display:grid;place-items:center;font-weight:700;font-family:var(--f-d)}
+.st b{display:block}.st .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dec{display:grid;gap:12px}@media(min-width:820px){.dec{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dec fieldset{border:1px solid var(--line);border-radius:16px;background:var(--card);padding:12px 14px;margin:0}
+.dec legend{font-weight:700;font-family:var(--f-d);padding:0 4px}
+.dec .why{font-size:13px;color:var(--muted);margin:2px 0 6px}
+.dec label{display:flex;gap:8px;align-items:flex-start;min-height:36px;font-size:15px;padding-top:6px}
+.dec input[type=radio]{width:20px;height:20px;accent-color:var(--acc);flex:none;margin-top:1px}
+.dec input[type=text]{width:100%;font:16px var(--f-b);padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin-top:6px}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:10px}
+.shot{flex:none;width:220px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px;margin:0}
+.shot img{width:100%;border-radius:12px;display:block;background:#000}
+.shot p{font-size:13px;color:var(--muted);margin:8px 2px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.5em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:20px">
+ <div class="wrap">
+  <span class="pill">Maquetas · Yala 2.4 · segunda ronda · solo diseño</span>
+  <h1 style="margin-top:10px">Integraciones, fiel a lo que pediste</h1>
+  <p class="lead" style="margin-top:12px">«Avisos de apps» en vez de «Avisos del banco», «Correos» de cualquier remitente, filas con chip de estado y flecha, el interruptor dentro, un «?» que explica cada una, pasos exactos con Atrás y Siguiente, y un botón a la guía de la web. La ronda 1 sigue en su artifact; aquí la tienes también al lado, en «Antes y después».</p>
+  <div class="reco">
+   <div>
+    <span class="pill g">Recomendación de Frank</span>
+    <h3 style="margin:8px 0 6px">La fila abre siempre su detalle; el interruptor vive ahí; una sola hoja «?» con una sección por integración</h3>
+    <p class="muted" style="margin:0">Así la fila siempre lleva al mismo sitio, y la guía se abre desde el detalle con «Empezar». En la ronda 1 no quedó ninguna elección guardada, así que el estilo de guía parte de A1, la recomendada: un paso por pantalla con dibujo. Lo que no tocaste se queda igual: los dos grupos, el candado, la celebración con confeti y guardar el avance.</p>
+   </div>
+   <div class="small">
+    <b>Medido:</b> el código de la rama 2.4 y el iPhone 14 (iOS 27.2.1), en solo lectura, el 8 de diciembre.<br>
+    <b>Tres hallazgos que cambian textos:</b> elegir el banco sí cambia cosas hoy; Yala no lee la pantalla sino el texto de la notificación; y en iOS 27 el ajuste se llama «Previsualización», no «Mostrar vista previa».<br>
+    <b>Decides tú:</b> en «Elegir», al final.
+    <div style="margin-top:10px"><a class="btn" href="#probador" style="display:inline-block;text-decoration:none">Probarlo en el iPhone</a></div>
+   </div>
+  </div>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones">
+ <a href="#probador">Probador</a><a href="#antes">Antes y después</a><a href="#pasos">Pasos exactos</a><a href="#facilidades">Lo que Yala deja listo</a><a href="#verificado">Lo verificado</a><a href="#textos">Textos</a><a href="#elegir">Elegir</a>
+</nav>
+
+<section class="band" id="probador">
+ <div class="wrap">
+  <h2>Probador</h2>
+  <p class="muted">Empieza en Ajustes. Toca «Integraciones», el «?», una fila, «Empezar» y recorre la guía con Atrás y Siguiente; las rayitas de arriba te llevan a un paso ya visto. «Salir» guarda dónde quedaste. Datos de ejemplo, en soles.</p>
+  <div class="lab">
+   <div style="display:grid;justify-items:center;gap:10px">
+    <div class="phone"><div class="scr l" id="ph-main"></div></div>
+    <button class="btn ghost" type="button" id="restart">Volver a empezar</button>
+   </div>
+   <div class="ctrls"><div class="notes" id="notes" aria-live="polite"></div><div id="ctrls" class="ctrls"></div></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="antes" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Antes y después</h2>
+  <p class="muted">A la izquierda, la ronda 1 (la recomendada, A1); a la derecha, esta ronda. Estos teléfonos son fotos fijas: lo vivo está en el probador.</p>
+  <div id="pairs"></div>
+  <div class="pair">
+   <h3>Sin cambios, porque no lo tocaste</h3>
+   <ul class="tight small">
+    <li>La página en dos grupos: los que anotan solos arriba, los asistentes abajo. Solo cambia el nombre del primer grupo (ver «Textos»).</li>
+    <li>El candado debajo del primer grupo, con texto más corto.</li>
+    <li>Un paso por pantalla, con dibujo sin palabras dentro: sirve en los 16 idiomas.</li>
+    <li>El último paso espera el primer gasto y lo celebra con confeti y el gasto ya en la Bandeja.</li>
+    <li>«Salir» guarda el avance (ya existe hoy).</li>
+   </ul>
+  </div>
+  <div class="pair">
+   <h3>La app de hoy, para recordar de dónde venimos</h3>
+   <div class="shots">
+    <figure class="shot"><img src="img/yala-hoy-avisos-del-banco.jpg" alt="Avisos del banco en la app de hoy" loading="lazy"><p>Avisos del banco: tres párrafos antes de elegir.</p></figure>
+    <figure class="shot"><img src="img/yala-hoy-correo-del-banco.jpg" alt="Correo del banco en la app de hoy" loading="lazy"><p>Correo del banco: dirección sin contexto, pasos en otra lista.</p></figure>
+    <figure class="shot"><img src="img/yala-hoy-tu-ia-1.jpg" alt="Tu IA en la app de hoy" loading="lazy"><p>Tu IA: pasos en texto con flechas.</p></figure>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="pasos">
+ <div class="wrap">
+  <h2>Los pasos exactos de cada guía</h2>
+  <p class="muted">Un paso por pantalla. Cada uno dice en qué app se hace y el nombre exacto de lo que se toca, en el español de Latinoamérica de iOS 27, y cómo lo sabemos: <span class="pill g">Visto en el iPhone 14 (8-dic)</span> en solo lectura, <span class="pill n">Medido antes</span> según el código o la guía de la app, o <span class="pill w">Sin verificar en un iPhone</span>.</p>
+  <div class="tabs seg" id="ptabs" role="group" aria-label="Integración"></div>
+  <div class="steps" id="psteps"></div>
+ </div>
+</section>
+
+<section class="band" id="facilidades" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Lo que Yala puede dejar listo, integración por integración</h2>
+  <p class="muted">Lo que no se puede no se dibuja en el probador como si existiera. Costo: S, pequeño; M, mediano.</p>
+  <table class="stack"><thead><tr><th>Integración</th><th>Facilidad</th><th>Estado</th><th>Costo</th><th>Lo que lo demuestra</th></tr></thead><tbody id="ftable"></tbody></table>
+ </div>
+</section>
+
+<section class="band" id="verificado">
+ <div class="wrap">
+  <h2>Lo que verificamos antes de dibujar</h2>
+  <table class="stack"><thead><tr><th>Pregunta</th><th>Lo que hay hoy</th><th>Qué hace la maqueta</th></tr></thead><tbody id="vtable"></tbody></table>
+ </div>
+</section>
+
+<section class="band" id="textos" style="background:var(--card)">
+ <div class="wrap">
+  <h2>Los textos, uno por uno</h2>
+  <p class="muted">Revisados contra la voz de marca de Yala (docs/planning/BRAND-VOICE.md, citada por sección). Donde lo que dijiste choca con una regla, gana lo tuyo y el choque va a «Elegir».</p>
+  <table class="stack"><thead><tr><th>Ronda 1</th><th>Ronda 2</th><th>Por qué</th></tr></thead><tbody id="ttable"></tbody></table>
+  <h3 style="margin:26px 0 8px">Palabras que solo conoce quien ya usa Yala</h3>
+  <p class="muted small">Para alguien nuevo no dicen nada. Cada una con una opción en palabras simples y otra que la explica la primera vez que aparece (§2.2). La elección va a «Elegir».</p>
+  <table class="stack"><thead><tr><th>Palabra</th><th>En palabras simples</th><th>Explicada la primera vez</th><th>Frank propone</th></tr></thead><tbody id="wtable"></tbody></table>
+ </div>
+</section>
+
+<section class="band" id="elegir">
+ <div class="wrap">
+  <h2>Elegir</h2>
+  <p class="muted">Un bloque por decisión, con la recomendación y su razón. Cada uno se guarda con su nota; Frank lee la elección desde aquí.</p>
+  <form class="dec" id="dec"></form>
+  <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:14px">
+   <button class="btn" id="save" type="button">Guardar mi elección</button>
+   <span id="status" class="small muted">Cargando lo guardado…</span>
+  </div>
+ </div>
+</section>
+
+<footer class="band small muted" style="padding-top:0">
+ <div class="wrap">Montos, comercios, códigos y direcciones son de ejemplo. La dirección del conector de IA y las de la web de Yala son las reales; las guías de la web salen con la próxima versión y hoy dan «no encontrada».</div>
+</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const q=s=>esc(s).replace(/«([^«»]+)»/g,"<q>$1</q>");
+const WEB="https://yala-app.pe/guias/";
+
+const svg=(p,c="#fff",w=20)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+ bell:svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/>'),
+ wallet:svg('<rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/>'),
+ mail:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>'),
+ mic:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+ star:svg('<path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4"/>'),
+ knot:svg('<circle cx="12" cy="12" r="7"/><path d="M12 5v14M5 12h14"/>'),
+ x:svg('<path d="M6 6l12 12M18 6 6 18"/>'),
+ lock:svg('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',"currentColor",16),
+ back:svg('<path d="m15 18-6-6 6-6"/>',"currentColor"),
+ q:svg('<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01"/>',"currentColor"),
+ close:svg('<path d="M6 6l12 12M18 6 6 18"/>',"currentColor"),
+ copy:svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>',"currentColor",18),
+ open:svg('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',"currentColor",18),
+ share:svg('<path d="M12 3v12M7 8l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>',"currentColor",18),
+ plus:svg('<path d="M12 5v14M5 12h14"/>',"currentColor",18)
+};
+
+/* ---------- integraciones ---------- */
+const SRC={
+ avisos:{n:"Avisos de apps",ic:"bell",bg:"#0FA3AD",g:"solo",guide:"avisos",web:"aviso-del-banco"},
+ applepay:{n:"Apple Pay",ic:"wallet",bg:"#1C1C1E",g:"solo",guide:"applepay",web:"apple-pay"},
+ correo:{n:"Correos",ic:"mail",bg:"#5B5EE4",g:"solo",guide:"correo",web:"correo-del-banco",cuenta:1},
+ siri:{n:"Siri",ic:"mic",bg:"#2F7CF6",g:"ia",guide:"siri",web:null,fixed:1},
+ claude:{n:"Claude",ic:"star",bg:"#D97757",g:"ia",guide:"ia",web:"conecta-tu-ia",cuenta:1},
+ chatgpt:{n:"ChatGPT",ic:"knot",bg:"#10A37F",g:"ia",guide:"ia",web:"conecta-tu-ia",cuenta:1},
+ grok:{n:"Grok",ic:"x",bg:"#111111",g:"ia",guide:"ia",web:"conecta-tu-ia",cuenta:1}
+};
+const ORDER=["avisos","applepay","correo","siri","claude","chatgpt","grok"];
+const APPS={Yape:["#6C2BA5","Y"],BCP:["#1D4FBF","B"],Interbank:["#1E8A4C","I"],Plin:["#00A3E0","P"],BBVA:["#004481","B"],Scotiabank:["#EC111A","S"],"Otra app":["#8E8E93","+"]};
+const ESC={primera:"Primera vez",andando:"Todo funcionando",problemas:"Con problemas",sincuenta:"Sin cuenta de Yala"};
+function initState(e){
+ const s={avisos:{apps:[]},applepay:{c:false,p:false},correo:{c:false,senders:[],nunca:false,p:false},siri:{c:true},claude:{c:false,err:false,p:false},chatgpt:{c:false,err:false,p:false},grok:{c:false,err:false,p:false}};
+ if(e==="primera"||e==="sincuenta")return s;
+ s.avisos.apps=[{n:"Yape",on:true,last:"S/ 22.00 a Rosa M. · hace 5 min"},{n:"BCP",on:true,last:"S/ 45.90 en Tambo+ · ayer 20:14"}];
+ s.applepay.c=true;s.correo.c=true;s.correo.senders=["BCP","Rappi","Uber"];s.claude.c=true;s.chatgpt.c=true;
+ if(e==="problemas"){s.avisos.apps[0].silent=9;s.applepay.p=true;s.correo.senders=[];s.correo.nunca=true;s.claude.err=true;s.chatgpt.c=false;}
+ return s;
+}
+const plural=(n,a,b)=>n===1?a:b;
+function chip(k,st,c){
+ const x=st[k];
+ if(SRC[k].cuenta&&c.escenario==="sincuenta")return ["Necesita tu cuenta","wa"];
+ if(k==="siri")return ["Listo","ok"];
+ if(k==="avisos"){const n=x.apps.length;if(!n)return ["Sin conectar",""];if(x.apps.every(a=>!a.on))return ["En pausa","pa"];if(x.apps.some(a=>a.silent))return ["Revisar","wa"];return [n+" "+plural(n,"app","apps"),"ok"];}
+ if(!x.c)return ["Sin conectar",""];
+ if(x.err)return ["Vuelve a conectar","er"];
+ if(x.p)return ["En pausa","pa"];
+ if(k==="correo"){if(x.nunca)return ["Revisar","wa"];const n=x.senders.length;return c.chipcorreo==="nombres"?[x.senders.slice(0,2).join(", ")+(n>2?" +"+(n-2):""),"ok"]:c.chipcorreo==="rem"?[n+" "+plural(n,"remitente","remitentes"),"ok"]:["Leyendo "+n+" "+plural(n,"correo","correos"),"ok"];}
+ return ["Conectado","ok"];
+}
+const connected=(k,st)=>k==="avisos"?st.avisos.apps.length>0:k==="siri"?true:st[k].c;
+
+/* ---------- pasos exactos ---------- */
+const V={m:["Visto en el iPhone 14 (8-dic)","g"],c:["Medido antes","n"],s:["Sin verificar en un iPhone","w"],y:["Pantalla de Yala","n"]};
+const G={
+ avisos:{steps:[
+  {app:"Yala",k:"pick",h:"¿De qué app quieres leer los avisos?",p:"Elige la app que te avisa cuando pagas o te pagan: Yape, tu banco u otra. Después puedes sumar más.",ver:"y",src:"Hoy dice «¿De qué banco?» (CapturaAtajoParte2.strings). «Otra app» la lee el modelo del iPhone si es compatible; si no la entiende, queda en la Bandeja para completarla."},
+  {app:"Ajustes",k:"preview",h:"Deja que se vea el texto del aviso",p:"En los Ajustes del iPhone, toca «Notificaciones», luego «Yape», luego «Previsualización» y elige «Siempre». Así el aviso trae el monto aunque el iPhone esté bloqueado.",ver:"m",src:"Visto en el iPhone 14: se llama «Previsualización», con «Siempre», «Si está desbloqueado (por omisión)» y «Nunca». La app y la web dicen «Mostrar vista previa»."},
+  {app:"Atajos",k:"plus",h:"Abre la app Atajos y toca +",p:"El + está abajo, al centro. Se abre «Nuevo atajo».",fac:["open","Abrir Atajos","Abre la app, no un menú concreto"],ver:"m",src:"Visto: el botón «Nuevo atajo» (+) abajo al centro. Que abre «Nuevo atajo» lo midió el código el 24-nov (BankNoticeGuideVersion.swift)."},
+  {app:"Atajos",k:"notif",h:"Elige «Notificación»",p:"En la hoja de abajo, toca la pestaña «Automatización». Baja hasta «Apps» y toca «Notificación».",ver:"c",src:"guide27.step2 y step3 (CapturaAtajoParte2.strings), medido en iOS 27.2.1 el 24-nov."},
+  {app:"Atajos",k:"app",h:"Elige la app Yape",p:"En el bloque de arriba, toca «App» y elige Yape. No pongas ningún filtro.",ver:"c",src:"guide27.step3, 24-nov."},
+  {app:"Atajos",k:"action",h:"Añade la acción de Yala",p:"En el buscador de la hoja, escribe «Yala» y toca «Registrar movimiento desde texto». Queda debajo de la notificación.",fac:["copy","Copiar «Yala»","Para pegarlo en el buscador"],ver:"c",src:"guide27.step4, 24-nov. El nombre de la acción lleva «movimiento»: ver «Elegir»."},
+  {app:"Atajos",k:"var",h:"Elige qué texto leer",p:"Toca «Texto», luego «Seleccionar variable» y elige «Notificación».",ver:"c",src:"guide27.step5, 24-nov."},
+  {app:"Atajos",k:"bank",h:"Dile qué app es y guarda",p:"Toca la flecha › de la acción y, en «Banco», elige Yape. Toca ‹ arriba a la izquierda para guardar.",ver:"c",src:"guide27.step5, 24-nov. El campo se llama «Banco» en el código de hoy; ver «Elegir»."},
+  {k:"listen"}],test:"Haz un pago pequeño con Yape. También puedes tocar «Probar con un aviso de ejemplo».",mv:["Rosa M.","S/ 22.00","Aviso de Yape"]},
+ applepay:{steps:[
+  {app:"Atajos",k:"plus",h:"Abre la app Atajos y toca +",p:"El + está abajo, al centro. Se abre «Nuevo atajo».",fac:["open","Abrir Atajos",""],ver:"m",src:"Visto: botón «Nuevo atajo» abajo al centro."},
+  {app:"Atajos",k:"wallet",h:"Elige «Cartera»",p:"En la hoja de abajo, toca la pestaña «Automatización» y elige «Cartera». Marca las tarjetas que usas.",ver:"s",src:"En el iPhone 14 una automatización de Apple Pay ya hecha se lee «Cuando acerco una tarjeta de pago o pase de la app Cartera». La app y la web dicen «Wallet». La lista de la hoja no se abrió, para no crear nada."},
+  {app:"Atajos",k:"action",h:"Añade la acción de Yala",p:"En el buscador, escribe «Yala» y toca «Registrar pago de Apple Pay».",fac:["copy","Copiar «Yala»",""],ver:"c",src:"tutorials.applePay.step2 (Localizable.strings)."},
+  {app:"Atajos",k:"amount",h:"Pasa el monto",p:"Toca «Cantidad», elige «Entrada de atajo» y luego «Cantidad».",ver:"s",src:"tutorials.applePay.step3, escrito para iOS 26."},
+  {app:"Atajos",k:"merchant",h:"Pasa el comercio y guarda",p:"Toca «Comercio», elige «Entrada de atajo» y luego «Comercio». Si ves «Mostrar al ejecutar», apágalo. Toca ‹ para guardar.",ver:"s",src:"tutorials.applePay.step3, iOS 26."},
+  {app:"Atajos",k:"card",h:"Dile con qué tarjeta pagaste (puedes saltarlo)",p:"En la acción de Yala, toca «Mostrar más» y en «Tarjeta» elige la variable «Tarjeta».",ver:"s",src:"Guía de la web, paso 5."},
+  {k:"listen"}],test:"Paga algo con Apple Pay: un café basta.",mv:["Starbucks Larcomar","S/ 18.50","Visa Interbank"]},
+ correo:{steps:[
+  {app:"Yala",k:"who",h:"¿Qué correos quieres que lea Yala?",p:"Los de tu banco, los de Rappi, los de Uber… Abre un correo de cada uno y mira quién lo manda, en «De». Esa dirección la vas a necesitar.",ver:"y",src:"correosGuia.findBank (CorreosBancoGuia.strings), ampliado a cualquier remitente."},
+  {app:"Yala",k:"pickmail",h:"¿Qué correo usas?",p:"Gmail, Outlook o iCloud Mail. Te mostramos los pasos de ese.",ver:"y",src:"BankEmailForwardingView.swift."},
+  {app:"Yala",k:"copy",h:"Copia tu dirección de Yala",p:"Es solo tuya. Cópiala: la vas a pegar en Gmail.",fac:["copy","Copiar dirección",""],ver:"y",src:"correosGuia.copy."},
+  {app:"Safari",k:"desktop",h:"Abre Gmail en versión de escritorio",p:"Solo la primera vez: en Safari abre mail.google.com, toca el botón de menú de la barra de direcciones, «Ajustes del sitio web…» y activa «Usar versión de escritorio».",fac:["share","Mandarme el enlace","Para hacerlo en la computadora: AirDrop, Mensajes o correo"],ver:"c",src:"correosGuia.gmail.add, punto 1 (23-nov)."},
+  {app:"Safari",k:"fwd",h:"Agrega tu dirección de Yala",p:"Escribe tu Gmail y toca «Abrir Gmail»: se abre en «Reenvío y correo POP/IMAP». Toca «Agregar una dirección de reenvío», pega tu dirección y toca «Siguiente», «Continuar» y «Aceptar».",fac:["open","Abrir Gmail","Abre la pestaña de reenvío de tu cuenta"],ver:"c",src:"correosGuia.gmail.add y el enlace de BankEmailForwardingView.swift (línea 57)."},
+  {app:"Yala",k:"code",h:"Copia el código que mandó Gmail",p:"Yala lo busca solo. Cuando llegue, cópialo, vuelve a Gmail, pégalo en el recuadro de confirmación y toca «Verificar».",fac:["copy","Copiar código 482 913","Yala ya lo leyó por ti"],ver:"c",src:"correosGuia.gmail.confirm.code; el servidor lee el código (gateway/src/mail/gmail.ts)."},
+  {app:"Safari",k:"filter",h:"Crea un filtro por cada remitente",p:"En Gmail toca «Mostrar opciones de búsqueda». En «De» escribe la dirección de Rappi y toca «Crear filtro». Marca «Reenviarlo a», elige tu dirección de Yala y toca «Crear filtro». Repite con cada remitente.",ver:"c",src:"correosGuia.gmail.filter (23-nov)."},
+  {k:"listen"}],test:"Reenvía a tu dirección de Yala un recibo viejo de Rappi o un aviso de tu banco.",mv:["Rappi","S/ 38.90","Correo de Rappi"]},
+ ia:{steps:[
+  {app:"Yala",k:"pickia",h:"¿Qué IA usas?",p:"Claude, ChatGPT o Grok. Los pasos cambian un poco en cada una.",ver:"y",src:"ConectaTuIA.strings."},
+  {app:"Yala",k:"copy",h:"Copia la dirección de Yala para tu IA",p:"https://mcp.yala-app.pe/mcp",fac:["copy","Copiar dirección",""],ver:"y",src:"Dirección real del conector."},
+  {app:"Claude",k:"conn",h:"Añádela en Claude",p:"En Claude, toca «Ajustes», luego «Conectores» y «Añadir conector personalizado». Ponle de nombre «Yala» y pega la dirección.",fac:["open","Abrir Claude","Abrirla directo en Conectores: sin verificar"],ver:"s",src:"conectaTuIA.claude.step1 y step2; los menús de Claude no se abrieron en esta sesión."},
+  {app:"Claude",k:"consent",h:"Conecta y acepta el permiso",p:"Toca «Conectar», acepta el permiso de Yala e inicia sesión con Apple o Google, con la misma cuenta que usas en Yala.",ver:"s",src:"conectaTuIA.claude.step3."},
+  {k:"listen"}],test:"Dile a Claude: «apunta 25 soles de almuerzo en Yala».",mv:["Almuerzo","S/ 25.00","Lo anotó Claude"]},
+ siri:{steps:[
+  {app:"Yala",k:"say",h:"Pruébalo ya",p:"Di «Oye Siri, anota un gasto en Yala» y dicta el monto y qué fue. No hay que configurar nada.",ver:"c",src:"Frase de AppShortcutsProvider.swift (línea 94)."},
+  {app:"Atajos",k:"tiles",h:"Tus atajos de Yala",p:"«Cuánto gasté», «Mi saldo», «Registra con foto o archivo»… Mantén el dedo sobre uno para ponerlo en tu pantalla de inicio.",fac:["open","Abrir mis atajos de Yala","Ya existe"],ver:"s",src:"El botón existe (ShortcutsPageOpener.swift, medido el 21-oct). El gesto para la pantalla de inicio no se probó."},
+  {k:"listen"}],test:"Dile a Siri: «Anota un gasto en Yala» y luego «12 soles de taxi».",mv:["Taxi","S/ 12.00","Anotado con Siri"]}
+};
+const IAX={chatgpt:{conn:["Activa el modo desarrollador","En ChatGPT, toca «Ajustes», luego «Apps y conectores», luego «Ajustes avanzados», y activa el modo desarrollador. Necesita un plan de pago de ChatGPT."],consent:["Crea el conector «Yala»","Crea un conector llamado «Yala», con autenticación OAuth, y pega la dirección. Acepta el permiso e inicia sesión con Apple o Google."]},
+ grok:{conn:["Añádela en Grok","En Grok, busca la opción para añadir un conector personalizado (MCP). Ponle de nombre «Yala» y pega la dirección."],consent:["Acepta el permiso","Acepta el permiso de Yala e inicia sesión con Apple o Google."]}};
+function stepsFor(k){
+ const g=G[SRC[k].guide];
+ if(SRC[k].guide!=="ia"||k==="claude")return g.steps;
+ return g.steps.map(s=>IAX[k][s.k]?Object.assign({},s,{h:IAX[k][s.k][0],p:IAX[k][s.k][1],app:SRC[k].n,src:"conectaTuIA."+k+" (ConectaTuIA.strings); los menús de "+SRC[k].n+" no se abrieron.",fac:s.fac?["open","Abrir "+SRC[k].n,"Sin verificar"]:null}):s);
+}
+
+/* ---------- dibujos (sin texto dentro) ---------- */
+function illu(k){
+ const A="var(--s-acc)",F="var(--s-fill)",C="var(--s-bg)";
+ const box=b=>`<svg viewBox="0 0 240 170" width="220" height="150" aria-hidden="true">${b}</svg>`;
+ const scr=`<rect x="70" y="6" width="100" height="160" rx="16" fill="${C}" stroke="${F}" stroke-width="3"/>`;
+ const tap=(x,y)=>`<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#FFC400" stroke-width="3"/><circle cx="${x}" cy="${y}" r="5" fill="#FFC400"/>`;
+ const bar=(y,w,f)=>`<rect x="82" y="${y}" width="${w}" height="11" rx="5.5" fill="${f||F}"/>`;
+ switch(k){
+  case"pick":case"pickia":case"pickmail":case"who":return box(`${[0,1,2,3,4,5].map(i=>`<circle cx="${60+(i%3)*60}" cy="${50+Math.floor(i/3)*66}" r="23" fill="${i===0?A:F}"/>`).join("")}${tap(60,50)}`);
+  case"preview":return box(`${scr}${bar(24,60)}<rect x="80" y="86" width="80" height="58" rx="8" fill="${F}"/><circle cx="92" cy="100" r="5" fill="${A}"/>${bar(95,40,C)}${bar(113,40,C)}${bar(131,40,C)}${tap(92,100)}`);
+  case"plus":return box(`${scr}${[0,1,2,3].map(i=>`<rect x="${82+(i%2)*40}" y="${26+Math.floor(i/2)*40}" width="34" height="32" rx="8" fill="${F}"/>`).join("")}<circle cx="120" cy="146" r="11" fill="${A}"/>${tap(120,146)}`);
+  case"notif":case"wallet":return box(`${scr}<rect x="70" y="90" width="100" height="76" rx="14" fill="${F}"/>${bar(100,30,A)}${bar(118,64,C)}${bar(136,52,C)}${tap(100,123)}`);
+  case"app":return box(`${scr}<rect x="78" y="20" width="84" height="40" rx="10" fill="${F}"/>${bar(34,28,A)}${tap(98,40)}${[0,1,2].map(i=>`<circle cx="${96+i*24}" cy="100" r="10" fill="${i===0?"#6C2BA5":F}"/>`).join("")}`);
+  case"action":case"amount":case"merchant":return box(`${scr}${bar(22,70)}<rect x="78" y="44" width="84" height="30" rx="8" fill="${F}"/><rect x="84" y="51" width="16" height="16" rx="4" fill="${A}"/>${bar(52,44,C)}${bar(90,70)}${bar(110,56)}${tap(128,59)}`);
+  case"var":case"bank":return box(`${scr}<rect x="78" y="30" width="84" height="64" rx="10" fill="${F}"/><rect x="86" y="40" width="34" height="14" rx="7" fill="${A}"/><rect x="86" y="66" width="60" height="12" rx="6" fill="${C}"/>${tap(k==="var"?103:140,k==="var"?47:72)}`);
+  case"card":return box(`<rect x="50" y="40" width="140" height="88" rx="14" fill="#1E8A4C"/><rect x="66" y="102" width="60" height="10" rx="5" fill="#ffffff88"/><circle cx="170" cy="60" r="10" fill="#ffffff55"/>`);
+  case"copy":return box(`<rect x="24" y="64" width="192" height="40" rx="20" fill="${F}"/><rect x="40" y="78" width="120" height="12" rx="6" fill="${A}"/><rect x="172" y="73" width="22" height="22" rx="5" fill="none" stroke="${A}" stroke-width="3"/>${tap(183,84)}`);
+  case"desktop":return box(`<rect x="34" y="22" width="172" height="110" rx="10" fill="${F}"/><rect x="34" y="22" width="172" height="20" rx="10" fill="${A}"/><rect x="96" y="132" width="48" height="16" fill="${F}"/><rect x="70" y="146" width="100" height="8" rx="4" fill="${F}"/>`);
+  case"fwd":case"filter":return box(`<rect x="22" y="46" width="84" height="60" rx="8" fill="${F}"/><path d="M22 50l42 30 42-30" stroke="${A}" stroke-width="3" fill="none"/><path d="M116 76h44" stroke="${A}" stroke-width="4"/><path d="m152 66 12 10-12 10" stroke="${A}" stroke-width="4" fill="none"/><rect x="172" y="54" width="46" height="46" rx="12" fill="${A}"/>${k==="filter"?`<path d="M44 120h40l-15 18v16l-10-5v-11z" fill="${A}"/>`:""}`);
+  case"code":return box(`<rect x="30" y="50" width="180" height="70" rx="14" fill="${F}"/>${[0,1,2,3,4,5].map(i=>`<rect x="${46+i*26}" y="68" width="20" height="34" rx="6" fill="${A}"/>`).join("")}`);
+  case"conn":case"consent":return box(`<rect x="34" y="64" width="60" height="44" rx="10" fill="#D97757"/><rect x="146" y="64" width="60" height="44" rx="10" fill="${A}"/><path d="M98 86h44" stroke="${A}" stroke-width="5" stroke-dasharray="6 6"/>${k==="consent"?`<path d="M120 118l-16 7v12c0 11 7 18 16 21 9-3 16-10 16-21v-12z" fill="#34C759"/>`:tap(120,86)}`);
+  case"say":return box(`<circle cx="120" cy="84" r="44" fill="${A}"/>${[0,1,2,3,4].map(i=>`<rect x="${97+i*10}" y="${68+Math.abs(2-i)*6}" width="6" height="${32-Math.abs(2-i)*12}" rx="3" fill="#fff"/>`).join("")}`);
+  case"tiles":return box(`${[0,1,2,3].map(i=>`<rect x="${52+(i%2)*72}" y="${24+Math.floor(i/2)*66}" width="64" height="58" rx="14" fill="${["#F4A23C","#34C759","#2EC4D6","#E5484D"][i]}"/>`).join("")}`);
+  default:return "";
+ }
+}
+const APPCOL={Yala:"#5B5EE4",Ajustes:"#8E8E93",Atajos:"#E5484D",Safari:"#2F7CF6",Claude:"#D97757",ChatGPT:"#10A37F",Grok:"#111"};
+
+/* ---------- teléfono ---------- */
+const cfg={escenario:"andando",tema:"l",nav:"n1",inter:"i1",ayuda:"h2",chipcorreo:"correos"};
+const P={};
+function phone(id,o){P[id]=Object.assign({id,scr:"prefs",src:null,step:0,max:0,arrived:false,sheet:null,toast:"",st:initState(cfg.escenario),saved:{},fix:null,hsel:"avisos"},o||{});return P[id];}
+const C=ph=>ph.fix?Object.assign({},cfg,ph.fix):cfg;
+const sb=()=>`<div class="sb"><span>9:41</span><span class="island"></span><span style="letter-spacing:1px">▮▮▮</span></div>`;
+const LOCK=`<div class="lock">${IC.lock}<span>Yala solo lee lo que le llega. No puede pagar ni mover tu dinero.</span></div>`;
+function rowHTML(ph,k){
+ const s=SRC[k],[t,cls]=chip(k,ph.st,C(ph));
+ return `<div class="row" data-a="row:${k}" role="button" tabindex="0" aria-label="${esc(s.n)}, ${esc(t)}"><span class="ico" style="background:${s.bg}">${IC[s.ic]}</span><span class="rt"><b>${esc(s.n)}</b></span><span class="chip ${cls}">${esc(t)}</span><span class="chev" aria-hidden="true">›</span></div>`;
+}
+function pageHTML(ph){
+ const solo=ORDER.filter(k=>SRC[k].g==="solo"),ia=ORDER.filter(k=>SRC[k].g==="ia");
+ return `<div class="view"><div class="bar"><button type="button" class="circ" data-a="go:prefs" aria-label="Atrás">${IC.back}</button><span class="t">Integraciones</span><button type="button" class="circ" data-a="help" aria-label="Cómo funciona cada una">${IC.q}</button></div><div class="sec">Se anotan solos</div><div class="grp">${solo.map(k=>rowHTML(ph,k)).join("")}</div>${LOCK}<div class="sec">Asistentes</div><div class="grp">${ia.map(k=>rowHTML(ph,k)).join("")}</div></div>`;
+}
+function prefsHTML(){
+ const r=(t,col,a)=>`<div class="row" ${a?`data-a="${a}" role="button" tabindex="0"`:""}><span class="ico" style="background:${col};border-radius:9px;width:30px;height:30px"></span><span class="rt"><b>${t}</b></span><span class="chev">›</span></div>`;
+ return `<div class="view"><div class="bar"><span style="width:38px"></span><span class="t">Ajustes</span><span style="width:38px"></span></div><div class="sec">Preferencias</div><div class="grp">${r("Notificaciones","#E5484D")}${r("Moneda y tipo de cambio","#1D7A4A")}${r("Ícono de la app","#2F7CF6")}${r("Tema","#E64C9B")}${r("Integraciones","#0FA3AD","go:page")}</div><p class="foot" style="margin-top:10px">Como en la ronda 1: «Integraciones» reemplaza Siri y Atajos, Avisos del banco, Correo del banco y Tu IA.</p></div>`;
+}
+const DESC={
+ avisos:"Cuando una app como Yape o tu banco te manda una notificación de un pago, tu iPhone le pasa ese texto a Yala. Yala lo lee y deja el gasto en tu Bandeja para que lo revises. El texto no sale de tu iPhone.",
+ applepay:"Cada vez que pagas con Apple Pay, el monto y el comercio llegan a tu Bandeja para que lo revises.",
+ correo:"Reenvías a tu dirección de Yala los correos que quieras: los de tu banco, Rappi o Uber. Yala los lee y, si dicen que ya pagaste algo, deja el gasto en tu Bandeja. No guarda el correo.",
+ siri:"Le dices a Siri «Anota un gasto en Yala» y le dictas cuánto y en qué. No hay que configurar nada.",
+ ia:"Conecta el asistente que ya usas. Puede leer tus cuentas y registros para responderte, y dejar en tu Bandeja lo que le pidas anotar. No puede borrar ni cambiar nada."
+};
+const NEED={avisos:"Unos 3 minutos, una vez por cada app. Se hace en la app Atajos, que ya viene en tu iPhone.",applepay:"Unos 3 minutos, una sola vez, en la app Atajos.",correo:"Unos minutos, una sola vez. Se hace en la web de tu correo, en Safari o en la computadora.",ia:"Unos 2 minutos, en la app de tu IA.",siri:"Nada: ya funciona."};
+const descOf=k=>SRC[k].guide==="ia"?DESC.ia.replace("el asistente que ya usas",SRC[k].n):DESC[k];
+const tog=(a,on,label)=>`<button type="button" class="tg ${on?"on":""}" data-a="${a}" role="switch" aria-checked="${on}" aria-label="${esc(label)}"></button>`;
+function detailHTML(ph){
+ const k=ph.src,s=SRC[k],c=C(ph),x=ph.st[k],[t,cls]=chip(k,ph.st,c),con=connected(k,ph.st),noAcc=s.cuenta&&c.escenario==="sincuenta";
+ let body=`<div class="hero"><div class="top"><span class="ico" style="background:${s.bg};width:44px;height:44px">${IC[s.ic]}</span><span class="rt"><b style="font-size:17px">${esc(s.n)}</b></span><span class="chip ${cls}">${esc(t)}</span></div><p>${q(descOf(k))}</p></div>`;
+ const web=`<button type="button" class="lnk" data-a="web">¿Tienes problemas? Mira la guía en la web</button>`;
+ if(noAcc){
+  body+=`<div class="sec">Antes de empezar</div><div class="hero"><p>Para esto, tus datos tienen que estar en tu cuenta de Yala y no solo en tu iCloud: así Yala los recibe aunque tu iPhone esté apagado.</p><button type="button" class="sbtn" data-a="toast:Te llevamos a «Dónde viven tus datos», que ya existe en Ajustes.">Pasar mis datos a mi cuenta</button></div>${web}`;
+ }else if(!con){
+  body+=`<div class="sec">Qué necesitas</div><div class="hero"><p>${esc(NEED[s.guide])}</p><button type="button" class="sbtn" data-a="guide:${k}">${ph.saved[k]?"Seguir donde quedaste":"Empezar"}</button></div>${web}`;
+ }else if(k==="avisos"){
+  body+=`<div class="sec">Tus apps</div><div class="grp">${x.apps.map((a,i)=>{const [col,l]=APPS[a.n]||APPS["Otra app"];const line=!a.on?"En pausa: lo que llegue se ignora":a.silent?`Hace ${a.silent} días que no llega nada`:"Último: "+a.last;return `<div class="row static"><span class="ico" style="background:${col}">${l}</span><span class="rt"><b>${esc(a.n)}</b><span class="${!a.on?"p":a.silent?"w":""}">${esc(line)}</span></span>${tog("app:"+i,a.on,"Leer avisos de "+a.n)}</div>`;}).join("")}<div class="row" data-a="guide:avisos" role="button" tabindex="0"><span class="ico" style="background:var(--s-fill);color:var(--s-acc)">${IC.plus}</span><span class="rt"><b style="color:var(--s-acc)">Añadir otra app</b></span></div></div><p class="foot">Cada app se pausa por separado: lo que llegue se ignora y no se guarda. No hace falta tocar Atajos.${x.apps.some(a=>a.silent)?" Si sigues usando Yape, revisa en Atajos que su automatización siga encendida.":""}</p><div class="sec">Para cada app</div><div class="grp"><div class="row static"><span class="rt"><b>Cuenta para Yape</b><span>Se usa si el aviso no dice con qué pagaste</span></span><span class="chip">Yape</span><span class="chev">›</span></div></div>${web}<button type="button" class="lnk" data-a="steps">Ver los pasos otra vez</button><button type="button" class="lnk red" data-a="toast:Te mostramos cómo borrar la automatización en Atajos: Yala no puede borrarla por ti.">Quitar una app del todo</button>`;
+ }else if(k==="siri"){
+  body+=`<div class="sec">Prueba a decir</div><div class="grp">${["Anota un gasto en Yala","Cuánto gasté en Yala","Mi saldo en Yala"].map(f=>`<div class="row static"><span class="rt"><b>«${f}»</b></span></div>`).join("")}</div><div style="margin-top:12px"><button type="button" class="sbtn sec2" data-a="toast:Abre la página de Yala en Atajos (ya existe).">Abrir mis atajos de Yala</button></div><p class="foot">Siri no se puede apagar desde Yala: iPhone no lo permite. Para que Siri entienda frases largas con IA (inteligencia artificial) necesitas Yala Pro, el plan de pago; sin Pro lo lee el iPhone, si es compatible.</p>${web}`;
+ }else{
+  const ia=s.g==="ia",srv=(k==="correo"||ia),iaConn=ia&&c.inter==="i1",showTog=c.inter==="i2"||(!srv&&c.inter!=="i3")||iaConn;
+  const line=k==="applepay"?"Último pago: Starbucks Larcomar · S/ 18.50 · ayer 18:28":k==="correo"?(x.nunca?"Aún no llegó ningún correo. Reenvía uno viejo para probar.":"Últimos: Rappi hoy 9:12 · BCP ayer · Uber el lunes"):x.err?`${s.n} perdió el acceso. Vuelve a conectarlo: tus datos siguen igual.`:"Conectado desde el 29 nov · último gasto anotado hoy";
+  body+=`<div class="sec">Estado</div><div class="grp">${showTog&&!x.err?`<div class="row static"><span class="rt"><b>${iaConn?"Conectado":ia?"Puede usar tus datos":"Activo"}</b><span>${iaConn?"Apágalo para desconectar "+esc(s.n):x.p?"En pausa: lo que llegue se ignora":ia?"Puede leer y anotar":"Lo que llegue va a tu Bandeja"}</span></span>${iaConn?tog("disc",true,"Conectado"):tog("pause:"+k,!x.p,ia?"Puede usar tus datos":"Activo")}</div>`:""}<div class="row static"><span class="rt"><span class="${x.nunca?"w":x.err?"e":""}">${esc(line)}</span></span></div></div>`;
+  if(k==="correo")body+=`<div class="sec">Tu dirección de Yala</div><div class="grp"><div class="row" data-a="toast:Dirección copiada." role="button" tabindex="0"><span class="rt"><b style="font:600 13px ui-monospace,Menlo,monospace">auto+7kq2m9x4ab@yalainbox.com</b><span>Dirección de ejemplo</span></span><span style="color:var(--s-acc)">${IC.copy}</span></div><div class="row" data-a="guide:correo" role="button" tabindex="0"><span class="rt"><b style="color:var(--s-acc)">Leer correos de alguien más</b></span><span class="chev">›</span></div></div>`;
+  if(x.err)body+=`<div style="margin-top:12px"><button type="button" class="sbtn" data-a="guide:${k}">Conectar otra vez</button></div>`;
+  body+=web+`<button type="button" class="lnk" data-a="steps">Ver los pasos otra vez</button>`;
+  if(ia){if(!iaConn||x.err)body+=`<button type="button" class="lnk red" data-a="disc">Desconectar ${esc(s.n)}</button>`;}
+  else if(k==="correo")body+=`<p class="foot">${showTog?"":"Para dejar de reenviar, borra el filtro en Gmail. "}Yala no guarda tus correos.</p>`;
+  else body+=`<button type="button" class="lnk red" data-a="toast:Te mostramos cómo borrar la automatización en Atajos.">Quitarlo del todo</button>`;
+ }
+ return `<div class="view"><div class="bar"><button type="button" class="circ" data-a="go:page" aria-label="Volver a Integraciones">${IC.back}</button><span class="t">${esc(s.n)}</span><button type="button" class="circ" data-a="help" aria-label="Cómo funciona">${IC.q}</button></div>${body}</div>`;
+}
+function helpHTML(ph){
+ const c=C(ph),head=t=>`<div class="grab"></div><div class="bar" style="height:40px"><b style="font-size:18px">${t}</b><button type="button" class="circ" data-a="closesheet" aria-label="Cerrar">${IC.close}</button></div>`;
+ const items=[["avisos","Avisos de apps"],["applepay","Apple Pay"],["correo","Correos"],["siri","Siri"],["claude","Claude, ChatGPT y Grok"]];
+ const card=([k,n])=>`<div class="hcard"><div style="display:flex;gap:10px;align-items:center"><span class="ico" style="background:${SRC[k].bg};width:30px;height:30px">${IC[SRC[k].ic]}</span><b>${esc(n)}</b></div><span>${q(DESC[k==="claude"?"ia":k])}</span></div>`;
+ const pie=`<p class="foot">Lo que llega espera en tu Bandeja, la lista de gastos por revisar. Nada cuenta hasta que lo guardas.</p>${LOCK}`;
+ if(c.ayuda==="h1"){
+  const sel=items.find(i=>i[0]===ph.hsel)||items[0];
+  return `<div class="sheet">${head("Cómo funciona")}<div class="hchips" role="group" aria-label="Integración">${items.map(([k,n])=>`<button type="button" data-a="hsel:${k}" aria-pressed="${sel[0]===k}">${esc(n.split(",")[0])}</button>`).join("")}</div><div class="illu" style="height:130px">${illu({avisos:"notif",applepay:"card",correo:"fwd",siri:"say",claude:"conn"}[sel[0]])}</div>${card(sel)}${pie}</div>`;
+ }
+ return `<div class="sheet">${head("Cómo funciona cada una")}${items.map(card).join("")}${pie}<button type="button" class="sbtn sec2" data-a="closesheet" style="margin-top:12px">Entendido</button></div>`;
+}
+function webSheet(ph){
+ const s=SRC[ph.src]||SRC.avisos,slug=s.web,url=slug?WEB+slug+"/":WEB,pdf=slug?WEB+slug+"-es.pdf":null;
+ return `<div class="sheet short"><div class="grab"></div><b style="font-size:18px">¿Tienes problemas?</b><p style="font-size:14px;color:var(--s-mut);margin:6px 0 12px">${slug?"En la web de Yala está la guía completa, con video y en PDF.":"Siri no tiene guía propia en la web: te llevamos a todas las guías de Yala."}</p><a class="sbtn" style="display:block;text-align:center;text-decoration:none" href="${url}" target="_blank" rel="noopener">Abrir la guía en la web</a>${pdf?`<a class="sbtn sec2" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="${pdf}" target="_blank" rel="noopener">Ver la guía en PDF</a>`:""}<button type="button" class="sbtn sec2" style="margin-top:8px" data-a="toast:Se abre el formulario de ayuda que ya existe, con este paso adjunto.">Escribirle a Yala</button><button type="button" class="lnk" style="text-align:center" data-a="closesheet">Cerrar</button><p class="foot" style="text-align:center">${esc(url.replace("https://",""))} · sale con la próxima versión</p></div>`;
+}
+function guideHTML(ph){
+ const k=ph.src,steps=stepsFor(k),s=steps[ph.step],n=steps.length,src=SRC[k];
+ if(s.k==="listen")return listenHTML(ph);
+ const dots=`<div class="dots" role="group" aria-label="Pasos">${steps.map((_,i)=>`<button type="button" class="${i===ph.step?"cur":i<=ph.max?"done":""}" data-a="jump:${i}" ${i>ph.max?"disabled":""} aria-label="Paso ${i+1}${i<=ph.max?"":", todavía no"}"></button>`).join("")}</div>`;
+ const pk=(list,on)=>`<div class="picks">${list.map(a=>`<span class="${on.includes(a)?"on":""}">${esc(a)}</span>`).join("")}</div>`;
+ const picks=s.k==="pick"?pk(Object.keys(APPS),["Yape"]):s.k==="pickia"?pk(["Claude","ChatGPT","Grok"],[src.n]):s.k==="pickmail"?pk(["Gmail","Outlook","iCloud Mail"],["Gmail"]):s.k==="who"?pk(["Mi banco","Rappi","Uber","Otro"],["Mi banco","Rappi","Uber"]):"";
+ const addr=s.k==="copy"&&k==="correo"?`<div class="code">auto+7kq2m9x4ab@yalainbox.com</div>`:"";
+ const fac=s.fac?`<div class="fac"><button type="button" class="facb" data-a="fac:${s.fac[0]}">${IC[s.fac[0]]}<span>${q(s.fac[1])}${s.fac[2]?`<small>${esc(s.fac[2])}</small>`:""}</span></button></div>`:"";
+ const isLast=ph.step===n-2;
+ return `<div class="gv"><div class="gtop"><span class="x" data-a="exit" role="button" tabindex="0">Salir</span><span>${esc(src.n)}</span><span>${ph.step+1} de ${n}</span></div>${dots}<div class="gscroll"><span class="where"><i style="background:${APPCOL[s.app]||"#888"}"></i>En ${esc(s.app)}</span><div class="illu">${illu(s.k)}</div><div class="gh">${q(s.h)}</div><p class="gp">${q(s.p)}</p>${picks}${addr}${fac}<button type="button" class="help" data-a="web">¿Tienes problemas?</button></div><div class="navb"><button type="button" class="sbtn sec2" data-a="prev" ${ph.step===0?'disabled style="opacity:.45"':""}>‹ Atrás</button><button type="button" class="sbtn" data-a="next">${isLast?"Listo, a probar":"Siguiente ›"}</button></div></div>`;
+}
+function listenHTML(ph){
+ const k=ph.src,g=G[SRC[k].guide],[m,amt,orig]=g.mv,s=SRC[k],nm=SRC[k].guide==="ia"?s.n:"Claude";
+ const draft=`<div class="draft"><span class="ico" style="background:${s.bg}">${IC[s.ic]}</span><span class="rt"><b>${esc(m)}</b><span>${esc(orig.replace("Claude",nm))} · ahora</span></span><b style="white-space:nowrap">${amt}</b></div>`;
+ const n=stepsFor(k).length,head=`<div class="gtop"><span class="x" data-a="exit" role="button" tabindex="0">Salir</span><span>${esc(s.n)}</span><span>${n} de ${n}</span></div>`;
+ if(!ph.arrived)return `<div class="gv">${head}<div style="display:grid;place-items:center;margin:30px 0 22px"><div class="ring"><span class="ico" style="width:64px;height:64px;background:${s.bg}">${IC[s.ic]}</span></div></div><div class="gh" style="text-align:center">Esperando tu primer gasto</div><p class="gp" style="text-align:center">${q(g.test.replace(/Claude/g,nm))}</p><div style="margin-top:auto;display:grid;gap:8px">${k==="avisos"?`<button type="button" class="sbtn sec2" data-a="arrive">Probar con un aviso de ejemplo</button>`:""}<button type="button" class="sbtn" data-a="arrive">Simular que llega</button><div class="navb" style="grid-template-columns:1fr 1fr"><button type="button" class="sbtn sec2" data-a="prev">‹ Atrás</button><button type="button" class="sbtn sec2" data-a="finish">Lo pruebo después</button></div><button type="button" class="help" data-a="web">¿Tienes problemas?</button></div></div>`;
+ const conf=Array.from({length:24},(_,i)=>`<i style="left:${(i*37)%100}%;background:${["#5B5EE4","#00C2CB","#FF2D87","#F4A23C"][i%4]};animation-delay:${(i%7)*.12}s"></i>`).join("");
+ return `<div class="gv"><div class="confeti" aria-hidden="true">${conf}</div>${head}<div class="gh" style="text-align:center;margin-top:28px;font-size:25px">¡Tu primer gasto llegó solo!</div><p class="gp" style="text-align:center;margin-bottom:16px">Está en tu Bandeja, donde esperan los gastos por revisar. Guárdalo y ya cuenta.</p><div class="sec" style="margin-left:2px">Bandeja</div>${draft}<div style="margin-top:auto;display:grid;gap:8px"><button type="button" class="sbtn" data-a="finish">Guardar y terminar</button><button type="button" class="sbtn sec2" data-a="finish">Verlo en la Bandeja</button></div></div>`;
+}
+function render(id){
+ const ph=P[id],el=document.getElementById(id);if(!el||!ph)return;
+ el.className="scr "+(C(ph).tema||"l");
+ let v=ph.scr==="prefs"?prefsHTML():ph.scr==="page"?pageHTML(ph):ph.scr==="detail"?detailHTML(ph):guideHTML(ph);
+ if(ph.sheet==="help")v+=helpHTML(ph);
+ if(ph.sheet==="web")v+=webSheet(ph);
+ if(ph.sheet==="disc"){const s=SRC[ph.src];v+=`<div class="sheet short"><div class="grab"></div><b style="font-size:18px">¿Desconectar ${esc(s.n)}?</b><p style="font-size:14px;color:var(--s-mut);margin:6px 0 14px">${esc(s.n)} deja de ver tus datos desde ya. Para volver, repites los pasos: es un minuto.</p><button type="button" class="sbtn red" data-a="discok">Desconectar</button><button type="button" class="sbtn sec2" style="margin-top:8px" data-a="closesheet">Cancelar</button></div>`;}
+ if(ph.toast)v+=`<div class="toast" role="status">${q(ph.toast)}</div>`;
+ el.innerHTML=sb()+v;
+ if(id==="ph-main")notes(ph);
+}
+function flash(ph,t){ph.toast=t;render(ph.id);clearTimeout(ph.tt);ph.tt=setTimeout(()=>{ph.toast="";render(ph.id);},2600);}
+function openGuide(ph,k){ph.src=k;const sv=ph.saved[k];ph.step=sv?sv.step:0;ph.max=sv?sv.max:0;ph.arrived=false;ph.scr="guide";ph.sheet=null;}
+function act(ph,a){
+ const c=C(ph),i=a.indexOf(":"),cmd=i<0?a:a.slice(0,i),k=i<0?"":a.slice(i+1);
+ if(cmd==="go"){ph.scr=k;ph.sheet=null;}
+ else if(cmd==="help")ph.sheet="help";
+ else if(cmd==="hsel")ph.hsel=k;
+ else if(cmd==="closesheet")ph.sheet=null;
+ else if(cmd==="web")ph.sheet="web";
+ else if(cmd==="toast"){flash(ph,k);return;}
+ else if(cmd==="row"){ph.src=k;const noAcc=SRC[k].cuenta&&c.escenario==="sincuenta";
+  if(c.nav==="n2"&&!connected(k,ph.st)&&!noAcc)openGuide(ph,k);else ph.scr="detail";}
+ else if(cmd==="guide")openGuide(ph,k);
+ else if(cmd==="steps"){openGuide(ph,ph.src);ph.step=0;ph.max=stepsFor(ph.src).length-2;}
+ else if(cmd==="app"){const ap=ph.st.avisos.apps[+k];ap.on=!ap.on;flash(ph,ap.on?`${ap.n} activo otra vez.`:`${ap.n} en pausa. No borramos nada en Atajos.`);return;}
+ else if(cmd==="pause"){const x=ph.st[k];x.p=!x.p;flash(ph,x.p?`${SRC[k].n} en pausa.`:`${SRC[k].n} activo otra vez.`);return;}
+ else if(cmd==="disc")ph.sheet="disc";
+ else if(cmd==="discok"){const x=ph.st[ph.src];x.c=false;x.err=false;x.p=false;ph.sheet=null;flash(ph,`${SRC[ph.src].n} desconectado.`);return;}
+ else if(cmd==="fac"){flash(ph,k==="copy"?"Copiado.":k==="share"?"Se abre el menú para compartir: AirDrop, Mensajes o correo.":"Se abre la otra app. Al volver, sigues en este paso.");return;}
+ else if(cmd==="next"){const n=stepsFor(ph.src).length;if(ph.step<n-1){ph.step++;ph.max=Math.max(ph.max,ph.step);}}
+ else if(cmd==="prev"){if(ph.step>0)ph.step--;ph.arrived=false;}
+ else if(cmd==="jump"){const j=+k;if(j<=ph.max){ph.step=j;ph.arrived=false;}}
+ else if(cmd==="exit"){if(ph.fix){ph.step=0;}else{ph.saved[ph.src]={step:ph.step,max:ph.max};ph.scr="detail";flash(ph,"Guardamos tu avance. Cuando vuelvas, sigues aquí.");return;}}
+ else if(cmd==="arrive")ph.arrived=true;
+ else if(cmd==="finish"){
+  const x=ph.st[ph.src];delete ph.saved[ph.src];
+  if(ph.src==="avisos"){if(!x.apps.find(a=>a.n==="Yape"))x.apps.push({n:"Yape",on:true,last:"S/ 22.00 a Rosa M. · hace un momento"});}
+  else if(ph.src!=="siri"){x.c=true;x.p=false;x.err=false;x.nunca=false;if(ph.src==="correo"&&!x.senders.length)x.senders=["Rappi"];}
+  ph.scr="detail";ph.arrived=false;
+ }
+ render(ph.id);
+}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-a]");if(!t)return;const s=t.closest(".scr");if(!s||!P[s.id])return;e.preventDefault();act(P[s.id],t.dataset.a);});
+document.addEventListener("keydown",e=>{const t=e.target;if((e.key==="Enter"||e.key===" ")&&t&&t.matches&&t.matches(".scr [data-a][role=button]")){e.preventDefault();t.click();}});
+
+/* ---------- notas al lado del probador ---------- */
+const FACNOTE={open:"«Abrir…» abre la otra app. Abrir Atajos ya existe (shortcuts://); llevar a un menú concreto de Atajos no se puede (medido el 21-oct).",copy:"Copiar ya existe en Correo y en Tu IA; en Atajos es nuevo y pequeño.",share:"Mandarme el enlace: nuevo y pequeño, con la hoja de compartir de iOS."};
+function notes(ph){
+ const c=C(ph);let h="";
+ if(ph.scr==="prefs")h=`<h3>Ajustes</h3><p class="small" style="margin:0">Toca «Integraciones». Lo demás de Ajustes no cambia.</p>`;
+ else if(ph.scr==="page")h=`<h3>Página Integraciones</h3><p class="small" style="margin:0">Sin interruptores: cada fila lleva chip de estado y flecha, y abre ${c.nav==="n1"?"siempre su detalle":"la guía si aún no está conectada, o su detalle si ya lo está"}. Los chips salen de datos que Yala ya guarda, salvo el de Correos, que necesita saber quién te escribe (ver «Lo verificado»).</p>`;
+ else if(ph.scr==="detail"){const k=ph.src,srv=k==="correo"||SRC[k].g==="ia";
+  const why=k==="avisos"?'<span class="pill g">Ya existe</span> pausar por app. <span class="pill w">Nuevo, pequeño</span> todas las apps en una pantalla.':k==="applepay"?(c.inter==="i3"?"Sin interruptor: solo «Quitarlo del todo».":'<span class="pill w">Nuevo, pequeño</span> el interruptor: una marca que la acción de Atajos lee antes de dejar el pago.'):k==="siri"?"Sin interruptor: iOS no deja apagar las frases de Siri.":srv?(c.inter==="i2"?'<span class="pill b">Pide servidor</span> pausar sin desconectar. Lo despliega Dan.':k==="correo"?"Sin interruptor: se deja de reenviar borrando el filtro.":c.inter==="i1"?'El interruptor «Conectado» desconecta, con confirmación. <span class="pill g">Ya existe</span> desconectar; volver a conectar es repetir los pasos.':'Sin interruptor. <span class="pill g">Ya existe</span> desconectar.'):"";
+  h=`<h3>Detalle de ${esc(SRC[k].n)}</h3><p class="small" style="margin:0 0 6px">Para volver: la flecha de arriba a la izquierda lleva a Integraciones. La guía se abre con «Empezar» o «Ver los pasos otra vez»; la web, con «¿Tienes problemas?».</p><p class="small" style="margin:0">${why}</p>`;}
+ else{const s=stepsFor(ph.src)[ph.step];
+  if(s.k==="listen")h=`<h3>Último paso</h3><p class="small" style="margin:0">Igual que en A1, salvo los textos. «Simular que llega» es solo de esta maqueta.</p>`;
+  else{const [vt,vc]=V[s.ver];h=`<h3>Paso ${ph.step+1}: en ${esc(s.app)}</h3><p class="small" style="margin:0 0 6px"><span class="pill ${vc}">${vt}</span></p><p class="small" style="margin:0 0 6px">${q(s.src)}</p>${s.fac?`<p class="small" style="margin:0">${q(FACNOTE[s.fac[0]])}</p>`:""}<p class="small muted" style="margin:6px 0 0">Las rayitas de arriba llevan a un paso ya visto. «Atrás» y «Siguiente» siempre abajo.</p>`;}
+ }
+ $("#notes").innerHTML=h;
+}
+
+/* ---------- mandos ---------- */
+const CTRL={
+ nav:["Cómo se navega",{n1:"La fila abre su detalle (recomendada)",n2:"Sin conectar, la fila abre la guía"}],
+ inter:["Interruptor dentro del detalle",{i1:"Sin servidor (recomendada)",i2:"En todas, con servidor",i3:"En ninguna"}],
+ ayuda:["Qué abre el «?»",{h2:"Una hoja con secciones (recomendada)",h1:"Una por integración"}],
+ chipcorreo:["Chip de Correos",{correos:"Leyendo 3 correos",rem:"3 remitentes",nombres:"BCP, Rappi +1"}],
+ escenario:["Estado de la cuenta",ESC],
+ tema:["Tema del iPhone",{l:"Claro",d:"Oscuro"}]
+};
+function ctrls(){$("#ctrls").innerHTML=Object.entries(CTRL).map(([key,[label,opts]])=>`<div class="ctrl"><h3>${q(label)}</h3><div class="seg" role="group" aria-label="${esc(label)}">${Object.entries(opts).map(([v,t])=>`<button type="button" data-set="${key}" data-v="${v}" aria-pressed="${cfg[key]===v}">${esc(t)}</button>`).join("")}</div></div>`).join("");}
+document.addEventListener("click",e=>{
+ const b=e.target.closest("[data-set]");if(!b)return;
+ cfg[b.dataset.set]=b.dataset.v;const m=P["ph-main"];
+ if(b.dataset.set==="escenario"){m.st=initState(cfg.escenario);m.saved={};if(m.scr!=="prefs")m.scr="page";m.sheet=null;}
+ ctrls();render("ph-main");
+});
+$("#restart").addEventListener("click",()=>{phone("ph-main");render("ph-main");});
+
+/* ---------- antes y después ---------- */
+const r1Row=(k,sub,on)=>`<div class="row static"><span class="ico" style="background:${SRC[k].bg}">${IC[SRC[k].ic]}</span><span class="rt"><b>${{avisos:"Avisos del banco",correo:"Correo del banco",siri:"Siri y Atajos"}[k]||SRC[k].n}</b><span>${sub}</span></span>${k==="siri"?'<span class="chev">›</span>':`<span class="tg ${on?"on":""}"></span>`}</div>`;
+const R1={
+ page:`<div class="view"><div class="bar"><span class="circ">${IC.back}</span><span class="t">Integraciones</span><span class="circ">${IC.q}</span></div><div class="sec">Movimientos automáticos</div><div class="grp">${r1Row("avisos","BCP y Yape · último aviso hace 5 min",1)}${r1Row("applepay","Último pago · ayer 18:28",1)}${r1Row("correo","Último correo · hoy 9:12",1)}</div><div class="lock">${IC.lock}<span>Yala recibe tus movimientos. No puede pagar, transferir ni mover dinero de tus cuentas.</span></div><div class="sec">Asistentes</div><div class="grp">${r1Row("siri","Listo · último registro por voz el lunes")}${r1Row("claude","Conectado · último apunte hoy",1)}${r1Row("chatgpt","Conectado el 29 nov",1)}${r1Row("grok","Sin conectar",0)}</div></div>`,
+ help:`<div class="view"><div class="bar"><span class="t">Integraciones</span></div></div><div class="sheet"><div class="grab"></div><div class="bar" style="height:40px"><b style="font-size:18px">Cómo funcionan</b></div>${[["Tu banco te avisa","Al pagar llega un aviso, un correo o el pago de Apple Pay."],["Yala lo deja en tu Bandeja","Lo lee en tu iPhone y cuenta cuando tú lo confirmas."],["Yala no puede mover dinero","No ve tus claves, no paga ni transfiere. Pausas o quitas cada una cuando quieras."]].map(([h,p])=>`<div class="hcard"><b>${h}</b><span>${p}</span></div>`).join("")}</div>`,
+ bancos:`<div class="view"><div class="bar"><span class="t">Integraciones</span></div></div><div class="sheet"><div class="grab"></div><div class="bar" style="height:40px"><b style="font-size:18px">Avisos del banco</b></div><div class="grp">${[["BCP","#1D4FBF","B","Funcionando · S/ 45.90 en Tambo+ hace 5 min"],["Yape","#6C2BA5","Y","Funcionando · ayer 20:14"],["Interbank","#1E8A4C","I","Esperando el primer aviso"]].map(([n,c,l,s])=>`<div class="row static"><span class="ico" style="background:${c}">${l}</span><span class="rt"><b>${n}</b><span>${s}</span></span><span class="tg on"></span></div>`).join("")}</div><div style="margin-top:12px"><span class="sbtn sec2" style="display:block;text-align:center">Añadir otro banco</span></div></div>`,
+ pick:`<div class="gv"><div class="gtop"><span class="x">Salir</span><span>Avisos del banco</span><span>1 de 6</span></div><div class="dots">${[1,0,0,0,0,0].map(o=>`<button type="button" class="${o?"done":""}" disabled></button>`).join("")}</div><div class="illu" style="height:190px">${illu("pick")}</div><div class="gh">¿De qué banco son tus avisos?</div><p class="gp">Elige uno. Luego puedes sumar otros: cada banco es una automatización.</p><div class="picks">${["BCP","Yape","Interbank","Plin","BBVA","Scotiabank","Otro"].map((b,i)=>`<span class="${i===0?"on":""}">${b}</span>`).join("")}</div><div style="margin-top:auto;display:grid;gap:8px"><span class="sbtn" style="text-align:center">Seguir con BCP</span><span class="sbtn sec2" style="text-align:center">Me trabé</span></div></div>`,
+ step:`<div class="gv"><div class="gtop"><span class="x">‹ Atrás</span><span>Avisos del banco</span><span>3 de 6</span></div><div class="dots">${[1,1,1,0,0,0].map(o=>`<button type="button" class="${o?"done":""}" disabled></button>`).join("")}</div><div class="illu" style="height:190px">${illu("notif")}</div><div class="gh">Elige «Notificación» de BCP</div><p class="gp">En «Apps», toca «Notificación» y elige BCP, sin filtros. Marca «Ejecutar inmediatamente».</p><div style="margin-top:auto;display:grid;gap:8px"><span class="sbtn" style="text-align:center">Ya lo hice</span><span class="sbtn sec2" style="text-align:center">Me trabé</span></div></div>`,
+ ia:`<div class="view"><div class="bar"><span class="t">Integraciones</span></div></div><div class="sheet short"><div class="grab"></div><b style="font-size:18px">¿Desconectar Claude?</b><p style="font-size:14px;color:var(--s-mut);margin:6px 0 14px">Claude deja de ver tus datos desde ya. Para volver, repites la guía (1 minuto). Pausar sin desconectar pide trabajo de servidor.</p><span class="sbtn red" style="display:block;text-align:center">Desconectar</span></div>`
+};
+const PAIRS=[
+ {t:"La página",d:"Fuera los interruptores y la línea de estado larga. Cada fila: ícono, nombre, chip y flecha. «Avisos del banco» pasa a «Avisos de apps» y «Correo del banco» a «Correos».",b:R1.page,a:{scr:"page"}},
+ {t:"El «?»",d:"Antes, tres ideas generales. Ahora, una explicación breve de cada integración (aquí, la variante de una sola hoja).",b:R1.help,a:{scr:"page",sheet:"help"}},
+ {t:"Avisos de apps, ya conectado",d:"Antes, una hoja con los bancos y sus interruptores, que salía de un interruptor de la lista. Ahora, el detalle: las apps con su interruptor dentro, la cuenta de cada app y la guía de la web.",b:R1.bancos,a:{scr:"detail",src:"avisos"}},
+ {t:"El primer paso de la guía",d:"Antes se elegía el banco. Ahora se elige la app: Yape, el banco o cualquier otra que te avise.",b:R1.pick,a:{scr:"guide",src:"avisos",step:0}},
+ {t:"Un paso en Atajos",d:"Antes, un paso con tres acciones juntas y «Me trabé». Ahora, una acción por paso con el nombre exacto y dónde se hace, «Atrás» y «Siguiente» siempre abajo, y «¿Tienes problemas?».",b:R1.step,a:{scr:"guide",src:"avisos",step:3,max:3}},
+ {t:"Desconectar una IA",d:"Antes, el interruptor de la lista abría «¿Desconectar?» y el texto hablaba de servidor. Ahora, el interruptor «Conectado» vive en el detalle: apagarlo pide confirmar, con texto sin jerga.",b:R1.ia,a:{scr:"detail",src:"claude"}}
+];
+$("#pairs").innerHTML=PAIRS.map((p,i)=>`<div class="pair"><h3>${q(p.t)}</h3><p class="small muted">${q(p.d)}</p><div class="cmp"><div><span class="tagb a">Ronda 1</span><div class="phone"><div class="scr l">${sb()}${p.b}</div></div></div><div><span class="tagb d">Ronda 2</span><div class="phone"><div class="scr l" id="ba-${i}"></div></div></div></div></div>`).join("");
+PAIRS.forEach((p,i)=>{phone("ba-"+i,Object.assign({fix:{escenario:"andando",tema:"l",nav:"n1",inter:"i1",ayuda:"h2",chipcorreo:"correos"},st:initState("andando")},p.a));render("ba-"+i);});
+
+/* ---------- pasos exactos ---------- */
+let ptab="avisos";
+const PT={avisos:"Avisos de apps",applepay:"Apple Pay",correo:"Correos",claude:"Claude",chatgpt:"ChatGPT",grok:"Grok",siri:"Siri"};
+function renderSteps(){
+ $("#ptabs").innerHTML=Object.entries(PT).map(([k,n])=>`<button type="button" data-pt="${k}" aria-pressed="${ptab===k}">${esc(n)}</button>`).join("");
+ const steps=stepsFor(ptab).filter(s=>s.k!=="listen"),g=G[SRC[ptab].guide],nm=SRC[ptab].guide==="ia"?SRC[ptab].n:"Claude";
+ let h=steps.map((s,i)=>{const [vt,vc]=V[s.ver];return `<div class="st"><span class="n">${i+1}</span><div><b>${q(s.h)}</b><span class="small">${q(s.p)}</span><div class="meta"><span class="pill n">En ${esc(s.app)}</span><span class="pill ${vc}">${vt}</span>${s.fac?`<span class="pill">Botón: ${q(s.fac[1])}</span>`:""}</div><div class="small muted" style="margin-top:4px">${q(s.src)}</div></div></div>`;}).join("");
+ h+=`<div class="st"><span class="n">${steps.length+1}</span><div><b>Esperando tu primer gasto</b><span class="small">${q(g.test.replace(/Claude/g,nm))}</span></div></div>`;
+ if(ptab==="correo")h+=`<div class="st"><span class="n">+</span><div><b>Si usas Outlook o iCloud Mail</b><span class="small">Outlook: «Abrir Outlook» abre sus reglas en Safari; toca «Agregar nueva regla», ponle de nombre «Yala», en la condición elige «De» con la dirección, en la acción «Reenviar a» con tu dirección de Yala, y «Guardar». iCloud Mail: «Abrir iCloud Mail», el engranaje, «Reglas», «Agregar una regla», «es de» con la dirección, «Reenviar a» tu dirección de Yala y «Listo».</span><div class="meta"><span class="pill n">Medido antes</span></div><div class="small muted" style="margin-top:4px">correosGuia.outlook.rule y correosGuia.icloud.rule (23-nov). iCloud abre icloud.com/mail, no sus reglas directo.</div></div></div>`;
+ $("#psteps").innerHTML=h;
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pt]");if(!b)return;ptab=b.dataset.pt;renderSteps();});
+renderSteps();
+
+/* ---------- facilidades ---------- */
+const ST={hoy:["Ya existe","g"],s:["Posible, nuevo","w"],srv:["Pide servidor","b"],no:["No se puede","n"],dud:["Dudoso: hay que medirlo","w"]};
+const FAC=[
+ ["Avisos de apps","«Abrir Atajos»","hoy","—","shortcuts:// en BankNoticeBankView.swift (línea 429)"],
+ ["Avisos de apps","Abrir Atajos directo en «Automatización» o en un atajo","no","—","ShortcutsPageOpener.swift: cinco formas de shortcuts:// abren siempre «Todos los atajos» (21-oct)"],
+ ["Avisos de apps","Abrir los ajustes de notificaciones de Yape para «Previsualización»","no","—","iOS solo abre los ajustes de la propia Yala (openSettingsURLString). El paso dice el camino exacto"],
+ ["Avisos de apps","Atajo ya creado que se instala con un toque («Añadir a Atajos»)","dud","M","El botón ya existe en el código, con la lista de enlaces vacía (BankNoticeShortcutLinks). Un enlace de iCloud instala un atajo, no la automatización: la persona igual elige la app en «Notificación». Pide publicar el atajo y medir en un iPhone que el texto del aviso le llega"],
+ ["Avisos de apps","«Copiar «Yala»» para el buscador de Atajos","s","S","Portapapeles, sin servidor"],
+ ["Avisos de apps","Probar con un aviso de ejemplo","hoy","—","BankNoticeChoiceLogic.sampleText"],
+ ["Avisos de apps","Saber solo que el paso quedó hecho","no","—","Yala no ve la automatización, solo lo que llega (BankNoticeStatus.swift). Se confirma con el primer aviso"],
+ ["Apple Pay","«Abrir Atajos»","hoy","—","ApplePayAutomationGuideView.swift (línea 89)"],
+ ["Apple Pay","Atajo ya creado de Apple Pay","dud","M","Mismo límite que Avisos; ya hay una card en el tablero para esto"],
+ ["Apple Pay","Interruptor para pausar desde Yala","s","S","Una marca en el App Group que la acción lee antes de dejar el pago (ApplePayPendingStore)"],
+ ["Correos","«Copiar dirección»","hoy","—","BankEmailForwardingView.swift"],
+ ["Correos","«Abrir Gmail» en la pestaña de reenvío de tu cuenta","hoy","—","Enlace con tu cuenta y #settings/fwdandpop (línea 57)"],
+ ["Correos","«Abrir Outlook» en sus reglas","hoy","—","outlook.live.com/mail/0/options/mail/rules (línea 64)"],
+ ["Correos","«Abrir iCloud Mail» directo en Reglas","no","—","Solo abre icloud.com/mail (línea 65); el paso dice engranaje y «Reglas»"],
+ ["Correos","Leer el código de Gmail y mostrarlo con «Copiar código»","hoy","—","gateway/src/mail/gmail.ts y correosGuia.gmail.confirm.code"],
+ ["Correos","Pegar el código en Gmail por la persona","no","—","Gmail es una página en Safari: Yala no puede escribir ahí"],
+ ["Correos","«Mandarme el enlace» para hacerlo en la computadora (AirDrop, Mensajes, correo)","s","S","Hoja de compartir de iOS, sin servidor"],
+ ["Correos","Código QR en el iPhone para abrir el paso en la computadora","dud","S","Se puede dibujar, pero una computadora casi nunca lee un QR: sirve más «Mandarme el enlace»"],
+ ["Todas","Código QR en la guía de la web que abre en el iPhone esa misma guía de Yala, en el paso en que vas","s","M","Al revés sí sirve: quien sigue la guía en la computadora escanea con la cámara del iPhone y Yala se abre en ese paso. Pide un enlace propio de Yala a cada guía y tocar la web (otro cambio, fuera de esta maqueta)"],
+ ["Correos","Leer recibos de Rappi, Uber y otros","dud","S","El servidor no filtra por remitente, pero sus instrucciones hablan de bancos (gateway/src/mail/read.ts, línea 81). Pide ajustarlas y probar con recibos reales; lo despliega Dan"],
+ ["Correos","Saber quién te escribe para el chip","srv","M","Hoy el servidor guarda el banco de cada lectura, no el remitente. Aproximarlo en el iPhone con los gastos que llegaron es S"],
+ ["Correos","Pausar sin borrar el filtro","srv","M","Que el servidor deje de leer esa dirección mientras está en pausa"],
+ ["Claude, ChatGPT, Grok","«Copiar dirección»","hoy","—","ConectaTuIAView.swift"],
+ ["Claude, ChatGPT, Grok","Abrir la app de la IA directo en «Conectores»","dud","S","No medido: depende de que cada app tenga un enlace público a esa pantalla"],
+ ["Claude, ChatGPT, Grok","Desconectar","hoy","—","ConectaTuIAClient"],
+ ["Claude, ChatGPT, Grok","Pausar sin desconectar","srv","M","Que el conector rechace a esa IA sin borrar la conexión"],
+ ["Siri","«Abrir mis atajos de Yala»","hoy","—","ShortcutsPageOpener.swift"],
+ ["Siri","Poner un atajo en la pantalla de inicio por la persona","no","—","iOS lo hace solo desde Atajos; el paso explica cómo"]
+];
+$("#ftable").innerHTML=FAC.map(([i,f,s,c,ev])=>`<tr><td><b>${esc(i)}</b></td><td>${q(f)}</td><td><span class="pill ${ST[s][1]}">${ST[s][0]}</span></td><td>${esc(c)}</td><td class="small muted">${q(ev)}</td></tr>`).join("");
+
+/* ---------- verificado ---------- */
+const VER=[
+ ["¿Elegir el banco cambia algo hoy?","<b>Sí, cinco cosas.</b> Con ese dato Yala guarda por banco el estado («hace 9 días que no llega nada») y la pausa; elige la cuenta por defecto y casa la cuenta por el nombre del banco; pone «Aviso de BCP» en la Bandeja y «BCP ****4821» como medio de pago; y prueba primero las reglas de ese banco. Sin el dato, Yala adivina el banco por el texto (BankNoticeIntent.swift, BankNoticeDraftService.swift, BankNoticeOrigin.swift).","La persona elige la <b>app</b>, nunca «el banco»: ese mismo dato ya hace falta en Atajos («App» y luego Yape). Para una app sin reglas, «Otra app». La alternativa, en «Elegir»."],
+ ["«Yala lee tu pantalla», ¿es exacto?","<b>No del todo.</b> Yala no ve la pantalla: Atajos le pasa el título y el texto de la notificación, también con el iPhone bloqueado (medido el 14-nov en el iPhone 14). El texto no sale del iPhone.","Dice «tu iPhone le pasa ese texto a Yala». Las dos redacciones, en «Elegir»."],
+ ["«Si hay un registro, lo guarda», ¿es exacto?","<b>No: lo deja en la Bandeja.</b> Avisos, Apple Pay, Correos e IA dejan un gasto por revisar; nada cuenta hasta que la persona lo guarda.","Dice «deja el gasto en tu Bandeja para que lo revises». Va a «Elegir»."],
+ ["¿Se leen correos de cualquier remitente?","<b>El servidor no filtra:</b> lee con IA cualquier correo que llegue a la dirección, con un techo de 50 al día. <b>Pero sus instrucciones hablan de bancos y billeteras.</b> Un recibo de Rappi o de Uber es una compra ya hecha y probablemente se lea, pero no está probado (gateway/src/mail/read.ts).","La guía ya no dice «tu banco»: dice los remitentes que tú elijas. El ticket pide ajustar las instrucciones y probar con recibos reales. Si se descarta, la guía dirá «funciona mejor con bancos»."],
+ ["¿Un mismo gasto puede llegar dos veces?","<b>Sí.</b> El pedido de Rappi llega por su correo y también por el aviso de tu tarjeta. La Bandeja ya junta Apple Pay con el correo del banco; un recibo de comercio junto al aviso del banco no está medido.","El ticket lo pide como prueba. No se dibuja nada nuevo."],
+ ["¿Qué se puede apagar desde Yala?","Avisos: por app, ya existe. Apple Pay: pequeño, sin servidor. Correos e IA: desconectar existe; pausar pide servidor. Siri: nada. Es el análisis de la ronda 1 y sigue valiendo.","El interruptor va dentro del detalle: solo donde se puede, en todas con servidor o en ninguna. «Elegir»."],
+ ["¿Los nombres de iOS de las guías de hoy siguen valiendo?","<b>Dos no.</b> En iOS 27, en español de Latinoamérica, el ajuste es «Previsualización» (no «Mostrar vista previa») y Apple Pay aparece como «Cartera» (no «Wallet»). Visto en el iPhone 14 el 8-dic, sin cambiar nada.","Los pasos usan lo visto. La app y la web de hoy usan los nombres viejos: queda anotado en el ticket."]
+];
+$("#vtable").innerHTML=VER.map(([a,b,c])=>`<tr><td><b>${q(a)}</b></td><td>${b}</td><td>${c}</td></tr>`).join("");
+
+/* ---------- textos ---------- */
+const TX=[
+ ["Avisos del banco","Avisos de apps","Lo pediste: no siempre es un banco (Yape, Mercado Pago)."],
+ ["Correo del banco","Correos","Lo pediste: correos de cualquier remitente."],
+ ["Movimientos automáticos (grupo)","Se anotan solos","§8: «movimiento» no se usa para lo que la persona anota. §2.1: conversacional."],
+ ["Yala recibe tus movimientos. No puede pagar, transferir ni mover dinero de tus cuentas.","Yala solo lee lo que le llega. No puede pagar ni mover tu dinero.","§8 (movimiento) y §2.1: más corto, de tú."],
+ ["BCP y Yape · último aviso hace 5 min (debajo del nombre)","Chip «2 apps»","Lo pediste: chip de estado en la fila; el detalle va dentro."],
+ ["Me trabé","¿Tienes problemas?","Lo pediste. §2.3: «trabarse» no se entiende igual en todos los países."],
+ ["¿De qué banco son tus avisos?","¿De qué app quieres leer los avisos?","Lo pediste: solo importa la app."],
+ ["Elige uno. Luego puedes sumar otros: cada banco es una automatización.","Elige la app que te avisa cuando pagas o te pagan: Yape, tu banco u otra. Después puedes sumar más.","§2.2: «automatización» sin explicar; §2.1."],
+ ["Elige «Notificación» de BCP · En «Apps», toca «Notificación» y elige BCP, sin filtros. Marca «Ejecutar inmediatamente».","Dos pasos: «Elige «Notificación»» y «Elige la app Yape»","Lo pediste: pasos exactos y uno por pantalla. En iOS 27 ya no existe «Ejecutar inmediatamente» (BankNoticeGuideVersion.swift)."],
+ ["Ya lo hice","Siguiente ›","Lo pediste: «Atrás» y «Siguiente» siempre visibles."],
+ ["Yala está escuchando","Esperando tu primer gasto","§2.1: dice qué esperamos, sin metáfora."],
+ ["Lo pruebo más tarde","Lo pruebo después","§2.3: igual de neutro y más corto."],
+ ["¡Tu primer movimiento llegó solo!","¡Tu primer gasto llegó solo!","§8: «movimiento»."],
+ ["Ya está en tu Bandeja. Confírmalo y cuenta en tus cifras.","Está en tu Bandeja, donde esperan los gastos por revisar. Guárdalo y ya cuenta.","§2.2: explica la Bandeja la primera vez; «cifras» sobraba."],
+ ["Confirmar y terminar","Guardar y terminar","La Bandeja usa «Guardar» (guía de la web «La Bandeja»)."],
+ ["Cómo funcionan","Cómo funciona cada una","Lo pediste: explicación por integración."],
+ ["Tu banco te avisa · Al pagar llega un aviso, un correo o el pago de Apple Pay.","Una explicación breve por integración (ver el «?»)","Lo pediste."],
+ ["¿Desconectar Claude? … Pausar sin desconectar pide trabajo de servidor.","¿Desconectar Claude? Claude deja de ver tus datos desde ya. Para volver, repites los pasos: es un minuto.","§2.1: el trabajo de servidor no es asunto de la persona."],
+ ["Tu sesión venció · vuelve a conectar","Chip «Vuelve a conectar»; dentro: «Claude perdió el acceso. Vuelve a conectarlo: tus datos siguen igual.»","§2.4 y §4.4: sin culpa y dice qué hacer."],
+ ["Necesita tu cuenta de Yala","Chip «Necesita tu cuenta»; dentro: «Para esto, tus datos tienen que estar en tu cuenta de Yala y no solo en tu iCloud.»","§2.2: explica por qué."],
+ ["Guardamos tu avance: sigues donde lo dejaste.","Guardamos tu avance. Cuando vuelvas, sigues aquí.","§2.1: una idea por frase."],
+ ["Bancos, Apple Pay, correo, Siri y tus IA (debajo de «Integraciones» en Ajustes)","Sin línea debajo","La fila de Ajustes queda como las demás."],
+ ["(nueva) Yala lee tu pantalla cada vez que llega una notificación de esa app…","Cuando una app como Yape o tu banco te manda una notificación de un pago, tu iPhone le pasa ese texto a Yala. Yala lo lee y deja el gasto en tu Bandeja para que lo revises.","Tu idea, ajustada a lo que hace la app (ver «Lo verificado»). Tu versión literal está en «Elegir»."],
+ ["Registrar movimiento desde texto (la acción en Atajos)","Sin cambio por ahora","Es el nombre exacto que se busca en Atajos. Cambiarlo cumple §8, pero obliga a rehacer guías y videos: «Elegir»."]
+];
+$("#ttable").innerHTML=TX.map(([a,b,c])=>`<tr><td>${q(a)}</td><td><b>${q(b)}</b></td><td class="small">${q(c)}</td></tr>`).join("");
+const WD=[
+ ["Bandeja","Por revisar","«tu Bandeja, donde esperan los gastos por revisar»","Explicarla: es un lugar de la app con ese nombre"],
+ ["borrador","gasto por revisar","—","Palabra simple: «borrador» no sale"],
+ ["conector","la dirección de Yala para tu IA","«conector (la dirección que une tu IA con Yala)»","Palabra simple"],
+ ["registro","gasto o ingreso","«registro (un gasto o un ingreso)»","«gasto» cuando se sabe; «registro» solo para la pestaña"],
+ ["Pro","el plan de pago","«Yala Pro, el plan de pago»","Explicarla"],
+ ["Atajos","—","«la app Atajos, que ya viene en tu iPhone»","Explicarla: es el nombre exacto de la app de Apple"],
+ ["automatización","«una tarea que tu iPhone hace solo»","«Automatización» solo como nombre de la pestaña de Atajos","Palabra simple; la pestaña, con su nombre exacto"],
+ ["cuenta de Yala","—","«tu cuenta de Yala, donde guardas tus datos para usarlos en otros lugares»","Explicarla"],
+ ["remitente","quién te escribe","—","Palabra simple (salvo en el chip, si eliges «3 remitentes»)"],
+ ["Integraciones","Conexiones / Apps conectadas","—","Mantener «Integraciones»: es tu palabra. Ver «Elegir»"]
+];
+$("#wtable").innerHTML=WD.map(r=>`<tr>${r.map((c,i)=>`<td>${i===0?`<b>${esc(c)}</b>`:q(c)}</td>`).join("")}</tr>`).join("");
+
+/* ---------- elegir ---------- */
+const TEMAS={
+ navegacion:{t:"Cómo se va de la fila a la guía",r:"n1",why:"Recomiendo «siempre al detalle»: la fila lleva siempre al mismo sitio, y el detalle sin conectar hace de portada («Qué necesitas» y «Empezar»). Cuesta un toque más la primera vez.",o:{n1:"La fila abre siempre su detalle; la guía se abre con «Empezar»",n2:"Sin conectar, la fila abre la guía directo; conectada, el detalle"}},
+ interruptor:{t:"Qué hace el interruptor de dentro del detalle",r:"i1",why:"Recomiendo «sin servidor», que es lo que pediste: interruptor dentro en Avisos (por app), Apple Pay y las IA. En las IA, apagarlo desconecta, con confirmación, como el de la ronda 1. Una pausa de verdad en Correos e IA puede llegar después sin rehacer la pantalla.",o:{i1:"Avisos (por app) y Apple Pay pausan; en las IA, apagarlo desconecta con confirmación; Correos, sin interruptor (se deja de reenviar borrando el filtro)",i2:"En todas, pausa sin desconectar, con trabajo de servidor para Correos e IA (lo despliega Dan)",i3:"En ninguna: solo «Quitar» o «Desconectar»"}},
+ ayuda:{t:"Qué abre el «?»",r:"h2",why:"Recomiendo una hoja con secciones: se lee todo de un vistazo, sin tocar para descubrir.",o:{h2:"Una sola hoja con una sección por integración",h1:"Una hoja con pestañas: una explicación por integración, con dibujo"}},
+ nombres:{t:"Cómo se llaman la página, las filas y el primer grupo",r:"a",why:"Recomiendo tus palabras: «Integraciones», «Avisos de apps», «Correos». El grupo cambia porque «Movimientos» choca con la voz de marca (§8).",o:{a:"Integraciones · Avisos de apps · Correos · grupo «Se anotan solos»",b:"Conexiones · Avisos de tus apps · Correos reenviados · grupo «Llegan solos»",c:"Integraciones · Avisos de apps · Correos · el primer grupo sin nombre"}},
+ chips:{t:"Qué dice el chip de Correos",r:"correos",why:"Recomiendo tu forma, «Leyendo 3 correos», contando quién te escribe. Los nombres son más claros, pero se cortan en pantallas chicas. Cualquiera necesita saber el remitente: servidor (M) o aproximado en el iPhone (S).",o:{correos:"«Leyendo 3 correos»",rem:"«3 remitentes»",nombres:"«BCP, Rappi +1»"}},
+ app_o_banco:{t:"Avisos de apps: qué se elige",r:"app",why:"Recomiendo elegir la app: la persona igual la elige en Atajos, y con ella Yala sigue dando estado, pausa y cuenta por app. Sin elegir nada, eso se pierde para las apps que Yala no reconoce por el texto.",o:{app:"Se elige la app (Yape, tu banco u «Otra app»); el campo «Banco» de Atajos pasa a llamarse «App»",nada:"No se elige nada: Yala adivina la app por el texto del aviso"}},
+ pantalla:{t:"Cómo se dice qué lee Yala en los avisos",r:"texto",why:"Recomiendo la exacta: Yala no ve la pantalla, recibe el texto de la notificación. «Pantalla» puede asustar a quien cuida su privacidad.",o:{texto:"«tu iPhone le pasa el texto de la notificación a Yala»",pantalla:"«Yala lee tu pantalla cada vez que llega una notificación»"}},
+ guarda:{t:"Qué pasa con lo que Yala entiende",r:"bandeja",why:"Recomiendo la exacta: hoy todo llega a la Bandeja y espera a que lo guardes. «Lo guarda» prometería algo que la app no hace.",o:{bandeja:"«deja el gasto en tu Bandeja para que lo revises»",guarda:"«si hay un registro, lo guarda»"}},
+ palabras:{t:"Palabras que solo conoce quien usa Yala",r:"mezcla",why:"Recomiendo la mezcla de la tabla: palabra simple donde se puede, y explicación la primera vez para las que son nombres de algo (Bandeja, Atajos, Pro).",o:{mezcla:"La mezcla que propone la tabla",simples:"Siempre la palabra simple",explicar:"Siempre la palabra de Yala, explicada la primera vez"}},
+ facilidades:{t:"Qué facilidades se construyen primero",r:"f1",why:"Recomiendo lo que ya existe más lo pequeño: sale sin servidor y sin medir nada nuevo. El atajo ya creado es lo que más pasos quita, pero hay que medirlo antes en un iPhone.",o:{f1:"Lo que ya existe + «Copiar «Yala»» + «Mandarme el enlace» + interruptor de Apple Pay (S)",f2:"Lo anterior + atajo ya creado para Avisos y Apple Pay (M; medir antes)",f3:"Todo, con servidor: remitentes, pausa de Correos e IA (M y M)"}},
+ correos_cualquiera:{t:"Correos de cualquier remitente",r:"ampliar",why:"Recomiendo ajustar la lectura del servidor y probarla con recibos reales: es pequeño y es lo que pediste. Lo despliega Dan.",o:{ampliar:"Ajustar la lectura a recibos (Rappi, Uber…) y probarla",bancos:"Dejarla como está y decir «funciona mejor con bancos»"}},
+ filtros:{t:"Varios remitentes en Gmail",r:"uno",why:"Recomiendo un filtro por remitente: es lo que está medido. Un solo filtro con «OR» es más corto, pero no lo probamos.",o:{uno:"Un filtro por remitente, repitiendo el paso",or:"Un solo filtro con varias direcciones («a@… OR b@…»), sin verificar"}},
+ web_siri:{t:"Siri no tiene guía en la web",r:"indice",why:"Recomiendo llevar a todas las guías: Siri no se configura, y una guía nueva costaría un video.",o:{indice:"El botón lleva a todas las guías",nueva:"Pedir una guía nueva de Siri para la web"}},
+ web_nombres:{t:"Nombres de las guías de la web",r:"renombrar",why:"Recomiendo renombrarlas con la versión, redirigiendo las direcciones viejas: si no, la app dice «Avisos de apps» y la web «Aviso del banco».",o:{renombrar:"Renombrar «Aviso del banco» y «Correo del banco», con sus direcciones (y redirección desde las viejas)",dejar:"Dejar los nombres de la web como están"}},
+ qr:{t:"El código QR que pediste",r:"web",why:"Recomiendo el QR en la guía de la web: la cámara del iPhone lo lee y te deja en el paso exacto de Yala. Un QR en el iPhone para la computadora casi nunca se puede escanear; para eso está «Mandarme el enlace».",o:{web:"En la guía de la web: abre en el iPhone la guía de Yala en ese paso",app:"En el iPhone, en el paso de Gmail, para abrirlo en otro aparato",no:"Sin QR: basta «Mandarme el enlace»"}},
+ accion:{t:"La acción de Atajos «Registrar movimiento desde texto»",r:"dejar",why:"Recomiendo dejarla: quien ya la usa la busca por ese nombre, y las guías y videos lo muestran. Renombrarla cumple la voz de marca (§8), pero obliga a regrabar.",o:{dejar:"Dejar el nombre",renombrar:"Renombrarla a «Registrar un gasto desde un aviso» y actualizar guías y videos"}}
+};
+$("#dec").innerHTML=Object.entries(TEMAS).map(([k,t])=>`<fieldset><legend>${q(t.t)}</legend><div class="why">${q(t.why)}</div>${Object.entries(t.o).map(([v,o])=>`<label><input type="radio" name="${k}" value="${v}"><span>${q(o)}${v===t.r?' <span class="pill g">Recomendada</span>':""}</span></label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(t.t)}"></fieldset>`).join("");
+const statusEl=$("#status"),saveBtn=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:"";};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true;};
+const offline=()=>{statusEl.textContent="Para guardar, ábrelo en claude.ai con tu cuenta.";};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{
+  db=d;if(!db){offline();return;}
+  const t=setTimeout(()=>{statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";},10000);
+  db.collection("decisiones").get().then(r=>{clearTimeout(t);let n=0;
+   r.docs.forEach(s=>{if(!TEMAS[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++;});
+   statusEl.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);statusEl.textContent="No se pudo leer lo guardado; puedes guardar igual.";});
+ }).catch(()=>offline());
+}else offline();
+saveBtn.addEventListener("click",async()=>{
+ if(!db){offline();return;}
+ const todo=Object.keys(TEMAS).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){statusEl.textContent="Elige al menos una opción.";return;}
+ saveBtn.disabled=true;statusEl.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);statusEl.textContent=`Guardado: ${todo.length} temas. Frank lo lee desde aquí.`;}
+ catch(err){statusEl.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección.";}
+ finally{saveBtn.disabled=false;}
+});
+
+phone("ph-main");ctrls();render("ph-main");
+}
+</script>
+</body>
+</html>
