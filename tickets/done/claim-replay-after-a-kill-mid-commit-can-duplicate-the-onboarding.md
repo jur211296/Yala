@@ -1,11 +1,12 @@
 ---
 id: claim-replay-after-a-kill-mid-commit-can-duplicate-the-onboarding
-status: backlog
+status: done
 priority: low
 area: "modo-nube, groups"
 created: 2026-09-24
+card: tablero-si-la-app-se-cierra-justo-despues-de-gua-zcwx
 source: "review adversarial de `claim-promotion-lost-response-blocks-the-retry` (2026-09-24), las dos lentes"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # Si la app muere justo después de guardar el onboarding, repetir la activación puede duplicarlo
@@ -43,3 +44,19 @@ tengo dos juegos de cuentas y categorías.
 - Sin reproducir aún el kill entre `persistOnboarding` y el primer push; ningún commit ni test cita este ticket.
 
 Triage 2026-10-08: abierto · low → low · el plan sigue sin marca durable y sigue sin reproducir; ventana estrecha porque con red el motor suele subir antes.
+
+## Resuelto (lote L23, 2026-12-08)
+
+**Qué cambia.** Si la app se cierra después de guardar las cuentas y categorías de «Activar Yala completo» en la nube y antes
+de subirlas, repetir la activación ya no las guarda otra vez.
+
+**Arreglo.** Una marca durable por cuenta (`FullModeActivationFlowLogic.CloudOnboardingPersistedMark`, el `CloudBeacon.hash`
+del `sub`) se escribe justo después de `.persistOnboarding` en la rama de la nube; el reintento la lee y salta el paso
+(`skipsPersistOnboarding`) solo si además hay alguna cuenta propia en el teléfono (prueba de que [P] llegó al store; si el
+guardado falló o se borró lo local, se guarda otra vez); `completeFullActivation` la retira. Otra cuenta no la hereda.
+
+**Prueba.** `YalaTests/LoteL23Nube/ActivacionNubeNoRepiteElOnboardingTests`: la decisión pura y el cableado de la pantalla
+por source-scan (orden consulta → guardado → marca, y la retirada al completar).
+
+**Residual aceptado.** Un cierre forzado entre el guardado y la marca (microsegundos) sigue pudiendo duplicar. No se reprodujo
+el kill en el simulador: el arreglo cubre el caso por construcción.

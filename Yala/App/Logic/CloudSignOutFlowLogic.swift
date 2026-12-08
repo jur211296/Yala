@@ -1203,15 +1203,16 @@ nonisolated enum CloudSignOutFlowLogic {
         return now.isSubset(of: accepted)
     }
 
-    /// **La mitad del History de Grupos: lo aceptado sin leer no cubre nada nuevo** (ticket
-    /// `stuck-groups-loss-without-a-count-covers-own-edits-made-after-the-notice`, decisión A de Jürgen del 2026-10-05). Desde
+    /// **La mitad del History, de Grupos y personal: lo aceptado sin leer no cubre nada nuevo** (ticket
+    /// `stuck-groups-loss-without-a-count-covers-own-edits-made-after-the-notice`, decisión A de Jürgen del 2026-10-05; la
+    /// personal desde el 2026-12-08, ticket `personal-loss-without-a-count-covers-own-edits-made-after-the-notice`). Desde
     /// ese día ninguna oferta de grupos sale con esa mitad sin leer (`groupsLossShownReason`), así que una aceptación así solo
     /// puede venir de antes. A diferencia de `lossHalfCovers` —que las filas y el espejo conservan, decisión B2—, aquí
     /// «aceptado sin cifra» solo cubre que no quede nada fuera del outbox: un cambio del History que ningún aviso contó no se
     /// pierde por una aceptación que no lo vio. La usan `CausedLossAcceptance.coversUncaptured` y la tercera mitad de
-    /// `FreshStartGroupsLoss.covers`. La mitad personal (`PersonalLossAcceptance`) sigue con `lossHalfCovers`: ticket
-    /// `personal-loss-without-a-count-covers-own-edits-made-after-the-notice`.
-    static func groupsHistoryHalfCovers(accepted: Set<String>?, now: Set<String>?) -> Bool {
+    /// `FreshStartGroupsLoss.covers` y, desde el 2026-12-08, la mitad personal (`PersonalLossAcceptance.coversUncaptured`):
+    /// dos reglas distintas para la misma pregunta es justo lo que `lossHalfCovers` quiso evitar.
+    static func historyHalfCovers(accepted: Set<String>?, now: Set<String>?) -> Bool {
         guard accepted != nil else { return now?.isEmpty == true }
         return lossHalfCovers(accepted: accepted, now: now)
     }
@@ -1326,11 +1327,11 @@ nonisolated enum CloudSignOutFlowLogic {
         /// ¿Aceptar ESTO cubre lo que hay AHORA? Cada mitad por separado: lo de ahora tiene que estar entre lo aceptado.
         /// Una fila o una entrada del espejo aceptadas sin leer (`nil`, el aviso salió sin cifra) cubren cualquiera, como
         /// `LossAcceptance.uncounted`; una mitad de ahora que no se pudo leer solo la cubre eso. **La del History no**: sin
-        /// leer solo cubre «nada fuera del outbox» (`groupsHistoryHalfCovers`, 2026-10-05).
+        /// leer solo cubre «nada fuera del outbox» (`historyHalfCovers`, 2026-10-05).
         func covers(_ now: FreshStartGroupsLoss) -> Bool {
             CloudSignOutFlowLogic.lossHalfCovers(accepted: rows, now: now.rows)
                 && CloudSignOutFlowLogic.lossHalfCovers(accepted: mirrorKeys, now: now.mirrorKeys)
-                && CloudSignOutFlowLogic.groupsHistoryHalfCovers(accepted: uncaptured, now: now.uncaptured)
+                && CloudSignOutFlowLogic.historyHalfCovers(accepted: uncaptured, now: now.uncaptured)
         }
     }
 
@@ -1421,7 +1422,7 @@ nonisolated enum CloudSignOutFlowLogic {
     /// `groups-drain-that-always-aborts-takes-the-loss-exit-away`): los cambios de grupos que el drain no capturó y que el aviso
     /// contó (`GroupsLoss`). `[]` = el aviso salió con la captura completa y no leyó el History; `nil` = lo leyó y no pudo. Desde
     /// el 2026-10-05 una oferta así no se hace (`groupsLossShownReason`), y una aceptación vieja con `nil` no cubre ningún
-    /// cambio nuevo de esa mitad (`groupsHistoryHalfCovers`).
+    /// cambio nuevo de esa mitad (`historyHalfCovers`).
     struct CausedLossAcceptance: Equatable {
         let rows: LossAcceptance
         let cause: LossCause
@@ -1442,10 +1443,10 @@ nonisolated enum CloudSignOutFlowLogic {
         /// (`groupsResidualUncapturedAllowsSignOut`).
         var readsUncaptured: Bool { uncaptured != [] }
 
-        /// ¿Cubre lo aceptado los cambios sin capturar de AHORA? (`groupsHistoryHalfCovers`: lo aceptado sin leer no cubre
+        /// ¿Cubre lo aceptado los cambios sin capturar de AHORA? (`historyHalfCovers`: lo aceptado sin leer no cubre
         /// nada nuevo desde el 2026-10-05).
         func coversUncaptured(_ now: Set<String>?) -> Bool {
-            CloudSignOutFlowLogic.groupsHistoryHalfCovers(accepted: uncaptured, now: now)
+            CloudSignOutFlowLogic.historyHalfCovers(accepted: uncaptured, now: now)
         }
     }
 
@@ -1471,7 +1472,8 @@ nonisolated enum CloudSignOutFlowLogic {
     /// Lo que la persona aceptó perder de sus cambios PERSONALES en el cierre en la nube, con la causa del aviso que lo
     /// enseñó. Es `CausedLossAcceptance` con la mitad del History (2026-10-05): **cada mitad se compara con la suya**, y una
     /// fila o un cambio que no estaban en el aviso hacen que vuelva. `uncaptured == nil` = el aviso salió sin poder leer el
-    /// History, y lo aceptado cubre cualquier cambio de esa mitad, como `LossAcceptance.uncounted` con las filas.
+    /// History: desde el 2026-12-08 esa oferta ya no se hace (`personalUploadBlockDecision`), y una aceptación así solo cubre
+    /// «nada fuera del outbox» (`historyHalfCovers`), no cualquier cambio de esa mitad.
     struct PersonalLossAcceptance: Equatable {
         let rows: LossAcceptance
         let uncaptured: Set<String>?
@@ -1490,10 +1492,10 @@ nonisolated enum CloudSignOutFlowLogic {
             self.cause = cause
         }
 
-        /// ¿Cubre lo aceptado los cambios sin capturar de AHORA? Sin ninguno, siempre; aceptado sin leer, cualquiera; ahora
-        /// sin leer, solo eso; y si no, todos tienen que estar entre los aceptados.
+        /// ¿Cubre lo aceptado los cambios sin capturar de AHORA? Sin ninguno, siempre; aceptado sin leer, ninguno más; ahora
+        /// sin leer, nada; y si no, todos tienen que estar entre los aceptados (`historyHalfCovers`).
         func coversUncaptured(_ now: Set<String>?) -> Bool {
-            CloudSignOutFlowLogic.lossHalfCovers(accepted: uncaptured, now: now)
+            CloudSignOutFlowLogic.historyHalfCovers(accepted: uncaptured, now: now)
         }
     }
 
@@ -1559,6 +1561,14 @@ nonisolated enum CloudSignOutFlowLogic {
         let shown = reason == .attestUnavailable ? .personalAttestUnavailable : personalPushAllShownReason(reason)
         guard let cause = personalLossCause(shown), cause != .noSession || ownersSessionIsGone else {
             return .block(shown: shown)
+        }
+        // 5. **Sin cifra no hay oferta** (2026-12-08, opción A, la de Grupos): con los cambios del History sin leer el aviso
+        //    salía sin cifra y lo aceptado cubría también lo apuntado después. Se enseña el atasco, sin salida, hasta poder
+        //    contar (ticket `personal-loss-without-a-count-covers-own-edits-made-after-the-notice`).
+        //    Sin sesión del dueño se bloquea con su propio motivo: «vuelve a entrar» no pierde nada y deja abierta la puerta
+        //    para hacerlo (review del lote L23); «cierra y abre Yala» no lo arreglaría.
+        guard pending.uncaptured != nil else {
+            return .block(shown: cause == .noSession ? shown : .personalCaptureUnfinished)
         }
         return .offerLoss(shown: shown, cause: cause)
     }

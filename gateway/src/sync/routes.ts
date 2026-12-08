@@ -226,6 +226,13 @@ async function applyOneDelta(c: Ctx, auth: AuthedUser, delta: SyncDelta): Promis
         outcome: { http: 422 },
       };
     }
+    if (shape.type === "non_finite_number") {
+      // Canario cloudSyncPushNonFiniteNumber (lote L23, ticket `gateway-push-accepts-non-finite-numbers`): >0 = un cliente
+      // que no pasa por el códec intentó guardar un NaN o un infinito; aceptado, rompía el Merkle de la cuenta entera.
+      console.log(`[canary] cloudSyncPushNonFiniteNumber (${shape.detail})`);
+      serverCanary(c.env, "cloudSyncPushNonFiniteNumber", delta.entity_type);
+      return { ...base, reason: `non_finite_number:${shape.detail}`, outcome: { http: 422 } };
+    }
     return { ...base, reason: `${shape.type}:${shape.detail}` };
   }
 

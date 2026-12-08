@@ -469,6 +469,9 @@ final class CloudSyncRuntime {
         // el backend conoce ANTES del primer drain y del primer pull (ticket
         // `adopt-window-late-leader-identity-export-can-duplicate-after-the-remount`). Sin la marca del adopt no hace nada.
         engine.restoreAdoptedRelayIdentitiesIfPinned(context: context)
+        // Los relojes por unidad que un drain de antes del 23-sep duplicó se funden una vez, antes de que el primer drain y el
+        // primer pull los lean (ticket `unit-clocks-duplicated-before-the-fix-are-never-merged`).
+        engine.mergeDuplicateUnitClocksOnce(context: context)
         // Un drain que no terminó hizo rollback: una edición local sin capturar no está en el outbox y el guard D-1
         // del drenaje de cuarentena no la vería (F-8). La cuarentena es durable: espera al próximo arranque (ticket
         // `drain-duplicates-the-unit-clock-when-its-row-cannot-be-read`).

@@ -224,6 +224,29 @@ enum FullModeActivationFlowLogic {
         }
     }
 
+    /// **El onboarding de la nube ya guardado para ESTA cuenta no se vuelve a guardar** (lote L23, ticket
+    /// `claim-replay-after-a-kill-mid-commit-can-duplicate-the-onboarding`). Si la app muere después de `.persistOnboarding`
+    /// y antes de que el motor suba, el servidor sigue viendo la cuenta vacía y el reintento del mismo teléfono recibe
+    /// `created` (g16_01): el plan volvía a guardar cuentas y categorías con identidades nuevas y quedaban dos juegos. La
+    /// marca es durable y va atada a la cuenta (`CloudBeacon.hash` del `sub`): otra persona en este teléfono no la hereda.
+    /// Solo la rama de la nube: la privada no promueve nada en el servidor y su reintento no pasa por aquí. Y solo si lo de
+    /// [P] SIGUE en el teléfono (`storeHasOwnAccounts`: alguna cuenta que no es de sistema): una marca que sobrevive a un
+    /// guardado que falló o a un borrado de lo local dejaría la cuenta sin cuentas ni categorías (review del lote L23).
+    static func skipsPersistOnboarding(source: OnboardingSource, markedAccount: String?, currentAccount: String?,
+                                       storeHasOwnAccounts: Bool) -> Bool {
+        guard source == .freshCloud, storeHasOwnAccounts, let markedAccount, let currentAccount else { return false }
+        return markedAccount == currentAccount
+    }
+
+    /// Dónde vive esa marca. Describe un paso a medias de ESTE teléfono: se retira al completar la activación.
+    enum CloudOnboardingPersistedMark {
+        static let key = "fullActivation.cloudOnboardingPersistedAccount"
+
+        static func read(_ defaults: UserDefaults = .standard) -> String? { defaults.string(forKey: key) }
+        static func write(account: String, _ defaults: UserDefaults = .standard) { defaults.set(account, forKey: key) }
+        static func clear(_ defaults: UserDefaults = .standard) { defaults.removeObject(forKey: key) }
+    }
+
     /// Restaurar con los datos completos no pasa por el onboarding: el resumen restaurado ya trae todo.
     static let restoredWithoutOnboardingPlan: [CommitStep] = [.completeActivation, .convergeGroupsBridge]
 

@@ -1,10 +1,11 @@
 ---
 id: gateway-push-accepts-non-finite-numbers
-status: backlog
+status: done
 priority: low
 area: "cloud-backend, gateway"
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-el-servidor-acepta-un-importe-nan-al-sub-xhs0
 source: medido en wire-decoder-accepts-non-finite-money (2026-10-08)
 ---
 
@@ -46,3 +47,19 @@ Fuera de alcance de la sesión que lo encontró: no se toca el servidor ni las m
 - Ninguna app de Yala lo emite (`Canonc1Codec`); hace falta un cliente propio o PostgREST. En Grupos un miembro podría dejar sin verificación de integridad al grupo entero.
 
 Triage 2026-10-08: abierto · low → low · el push sigue sin validar el valor; solo lo alcanza un cliente que no sea la app.
+
+## Resuelto (lote L23, 2026-12-08)
+
+**Arreglo.** `validateUpsertShape` (personal `gateway/src/sync/manifest.ts` y Grupos `gateway/src/groups/manifest.ts`, que es
+también la puerta de la escritura web) rechaza un no finito en una columna `decimal_fixed` con `non_finite_number`; las dos
+rutas responden 422 con su canario (`cloudSyncPushNonFiniteNumber`, `groupSyncPushNonFiniteNumber`, añadidos a la lista
+cerrada de `serverCanary.ts` y a `qa/cloud/README.md`).
+
+**CHECK en Postgres.** Recomendado como segunda red (PostgREST directo no pasa por el Worker), pero es SQL que despliega Dan:
+queda fuera de este PR.
+
+**Prueba.** `gateway/test/sync.l23-nube.test.ts` (18 casos: `NaN`, `Infinity`, `-Infinity`, mayúsculas, espacios; columna de
+grupo y singleton; controles finitos). Mutante: quitar el bucle del valor en cada manifest tumba 8 y 7 casos. Suite completa
+del gateway: 1006 verdes.
+
+**Despliegue.** No vale hasta que Dan despliegue el Worker (sin cambio de DDL ni de manifest).

@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "modo-nube, migración"
 created: 2026-09-24
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-un-movimiento-que-borro-en-el-segundo-te-9qh4
 source: "ticket `lineage-coverage-blocks-forever-after-a-row-deleted-during-the-wait` (2026-09-24), decisión D4 del Paso 0"
 ---
 
@@ -37,3 +38,20 @@ había subido. El segundo toma el relevo y termina de activar la nube: el movimi
 - Decisión pendiente (criterio 1). A) asumirlo y cerrar: el daño es repetir un borrado. B) tombstonear solo en las tablas de identidad propia, con testigo positivo en el historial. C) B más las sintéticas casando por `LineageTwinKey`. Recomendada: B. La prioridad sigue en low con B: no se pierde nada.
 
 Triage 2026-10-08: abierto · low → low · sigue pasando y ningún commit tras el 24-sep lo toca; reaparece un borrado, no se pierde un dato, y falta decidir si merece la pena.
+
+## Lote L23 (2026-12-08) — decidida la opción B, sin implementar en este lote
+
+Jürgen aprobó la recomendación (B: tombstone solo en las tablas de identidad propia, y solo con testigo positivo del borrado
+en el History, sin el autor del espejo) el 2026-12-08. No cupo con su prueba en el lote, y el encargo pide no cerrarla a
+medias. El mapa para quien la implemente:
+
+- **Dónde.** En el relevo, tras `resolveLineageCoverage` (`MigrationWorkExecutor`), las filas vivas del backend que faltan
+  aquí y no se explicaron (`unexplained`) en tablas de identidad propia (cuentas, subcategorías, presupuestos, etiquetas,
+  avisos, flujo de caja, preferencias de puente).
+- **Testigo.** Un `DefaultHistoryDelete` de ese tipo en una transacción SIN el autor del espejo cuyo valor preservado de la
+  identidad (`shortcutID` / `id`) sea esa del backend. Sin testigo, no se borra nada (falla cerrado).
+- **Emisión.** Un tombstone en el outbox de la subida del relevo, con el mismo camino que el drain (`tombstoneReason`).
+- **Prueba.** Escena de relevo de `MigrationWorkExecutorTests` con una fila del líder borrada aquí antes del relevo: sale su
+  tombstone; control con la fila borrada por el espejo (no sale) y con una sintética (no sale).
+
+El daño sigue siendo un borrado que hay que repetir; no se pierde ningún dato.

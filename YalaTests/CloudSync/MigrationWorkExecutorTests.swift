@@ -7120,6 +7120,117 @@ struct MigrationWorkExecutorTests {
                 "control: y el borrado del espejo también")
     }
 
+    /// **Lote L23, card «Al entrar en tu cuenta de la nube, un importe que cambias justo antes de reabrir puede subir con el
+    /// valor viejo que trajo iCloud»** (ticket `adopt-window-user-edit-uploads-the-value-the-mirror-wrote-over-it`). En la
+    /// ventana del adopt la persona edita una fila que el backend conoce y DESPUÉS el espejo la pisa con la versión vieja de
+    /// iCloud. El drain construye el cambio desde la fila viva: subía el valor del espejo con HLC fresco. Ahora no sale nada
+    /// de esa fila (manda el backend). Control en la misma escena: la edición local que el espejo NO pisa después sí sale.
+    /// Mutante: sin `changedID` en el update (o sin el mapa `adoptWindowLastMirrorTouch`), la fila pisada vuelve a subir.
+    @Test("adopt: la edición local que el espejo pisa después en la ventana no sube el valor del espejo")
+    func adoptLateImport_localEditOverwrittenByTheMirrorLaterDoesNotUpload() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        try seedLeaderMarker(for: "sub-1", in: context)
+        let overwritten = UUID(), keptHere = UUID(), otherField = UUID()
+        let rows = [overwritten, keptHere, otherField].enumerated().map {
+            makeCategory("importada-\($0.offset)", syncID: $0.element, in: context)
+        }
+        try saveAsImported(context)
+        let stub = RoutingStub()
+        let source = try backend([overwritten, keptHere, otherField].map { (table: "categories", id: $0) }, stub: stub)
+        let engine = CloudSyncEngine()
+        let executor = makeExecutor(context, engine, stub, FakeSession(token: "jwt", userID: "sub-1"), FakeBeaconStore(),
+                                    personalStoreURL: dir.appendingPathComponent("personal.sqlite"), tombstoneSource: source())
+        #expect(await executor.runAdoptOrphanReconcile() == .completed(uploaded: 0, identityAssigned: 0))
+        engine.fastForwardHistoryBaseline(context: context)
+
+        // La persona edita las dos en este teléfono…
+        rows[0].name = "9,00 de la persona"
+        rows[1].name = "editada aquí y nadie la pisa"
+        rows[2].name = "nombre de la persona"
+        try context.save()
+        // …y después el espejo baja la versión vieja de la primera, y en la tercera solo cambia OTRO campo (review del lote).
+        rows[0].name = "4,00 de iCloud"
+        rows[2].colorHex = "#000000"
+        try saveAsImported(context)
+
+        let remounted = try remount(dir)
+        #expect(remounted.engine.restoreAdoptedRelayIdentitiesIfPinned(context: remounted.context))
+        #expect(remounted.engine.drainOnce(context: remounted.context))
+        let upserts = try outboxUpserts(remounted.context)
+        #expect(!upserts.contains(overwritten), "no sube el valor que el espejo escribió encima de la edición")
+        #expect(upserts.contains(keptHere), "control: la edición local que nadie pisó sale como siempre")
+        #expect(upserts.contains(otherField), "el espejo pisó otro campo: el nombre de la persona sigue en la fila y sube")
+    }
+
+    /// **Lote L23, card «Una edición o un borrado que el primer teléfono aún no subió puede perder frente a la copia que subió
+    /// el segundo al entrar en la cuenta»** (ticket `adopt-orphan-with-a-fresh-hlc-beats-the-absent-leaders-edit`). La
+    /// huérfana que este teléfono solo conoce por el espejo sube con el HLC SUELO: la edición o el borrado del líder ausente,
+    /// con su HLC real, gana. Lo creado aquí, o editado aquí, sigue con HLC fresco (es de esta persona y es reciente).
+    /// Mutante: sin `floorStamped` en el enqueue (o con `arrivedOnlyByTheMirror` devolviendo `false`), la del espejo sube con
+    /// HLC fresco. Y al revés: si ignorara la edición local, la editada aquí saldría con el suelo.
+    @Test("adopt: la huérfana que solo trajo el espejo sube con el HLC suelo; la creada o editada aquí, con uno fresco")
+    func adoptOrphan_onlyFromTheMirror_isFloorStamped() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        try seedLeaderMarker(for: "sub-1", in: context)
+        let shared = UUID(), fromMirror = UUID(), editedHere = UUID(), createdHere = UUID()
+        _ = makeCategory("compartida", syncID: shared, in: context)
+        _ = makeCategory("del espejo", syncID: fromMirror, in: context)
+        let edited = makeCategory("del espejo y editada aquí", syncID: editedHere, in: context)
+        try saveAsImported(context)
+        edited.name = "editada aquí"
+        _ = makeCategory("creada aquí", syncID: createdHere, in: context)
+        try context.save()
+
+        let stub = RoutingStub()
+        let source = try backend([(table: "categories", id: shared)], stub: stub)
+        let executor = makeExecutor(context, CloudSyncEngine(), stub, FakeSession(token: "jwt", userID: "sub-1"),
+                                    FakeBeaconStore(), personalStoreURL: dir.appendingPathComponent("personal.sqlite"),
+                                    tombstoneSource: source())
+        guard case .completed(let uploaded, _) = await executor.runAdoptOrphanReconcile() else {
+            Issue.record("el adopt no terminó"); return
+        }
+        #expect(uploaded == 3)
+        var hlcBySyncID: [String: String] = [:]
+        for delta in stub.lastPushedDeltas {
+            if let id = delta["sync_id"] as? String, let hlc = delta["hlc"] as? String { hlcBySyncID[id.lowercased()] = hlc }
+        }
+        let floorPrefix = "1970-01-01T00:00:00.000Z-0000-"
+        #expect(hlcBySyncID[fromMirror.uuidString.lowercased()]?.hasPrefix(floorPrefix) == true,
+                "la que solo trajo el espejo pierde ante cualquier edición real")
+        #expect(hlcBySyncID[editedHere.uuidString.lowercased()].map { !$0.hasPrefix(floorPrefix) } == true,
+                "editada aquí: HLC fresco")
+        #expect(hlcBySyncID[createdHere.uuidString.lowercased()].map { !$0.hasPrefix(floorPrefix) } == true,
+                "creada aquí: HLC fresco")
+    }
+
+    /// Lote L23 (review): con el History ilegible no hay prueba de que la huérfana llegara solo por el espejo, y sube como
+    /// antes, con HLC fresco; el adopt no se para por esta red. Seam `adopt-orphan-history`.
+    @Test("adopt: con el History ilegible, la huérfana del espejo sube con HLC fresco y el adopt termina")
+    func adoptOrphan_unreadableHistory_uploadsFreshAndCompletes() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        try seedLeaderMarker(for: "sub-1", in: context)
+        let shared = UUID(), fromMirror = UUID()
+        _ = makeCategory("compartida", syncID: shared, in: context)
+        _ = makeCategory("del espejo", syncID: fromMirror, in: context)
+        try saveAsImported(context)
+        let stub = RoutingStub()
+        let source = try backend([(table: "categories", id: shared)], stub: stub)
+        let executor = makeExecutor(context, CloudSyncEngine(), stub, FakeSession(token: "jwt", userID: "sub-1"),
+                                    FakeBeaconStore(), personalStoreURL: dir.appendingPathComponent("personal.sqlite"),
+                                    tombstoneSource: source())
+        executor._testInventoryFetchThrows = { step, _ in step == "adopt-orphan-history" }
+        defer { executor._testInventoryFetchThrows = nil }
+        guard case .completed(let uploaded, _) = await executor.runAdoptOrphanReconcile() else {
+            Issue.record("el adopt no terminó"); return
+        }
+        #expect(uploaded == 1)
+        let hlc = stub.lastPushedDeltas.first { ($0["sync_id"] as? String)?.lowercased() == fromMirror.uuidString.lowercased() }?["hlc"] as? String
+        #expect(hlc.map { !$0.hasPrefix("1970-01-01T00:00:00.000Z-0000-") } == true, "sin prueba, HLC fresco")
+    }
+
     /// Lo que no subió lo trae el pull con la versión de la nube, sobre la misma fila: el backend manda y no se duplica.
     @Test("adopt: lo que el espejo importó tarde toma la versión de la nube en el primer pull, sin duplicarse")
     func adoptLateImport_thePullBringsTheCloudVersion() async throws {
@@ -7225,7 +7336,8 @@ struct MigrationWorkExecutorTests {
     }
 
     /// Un adopt que se reintenta y sale por backend vacío no deja la lista de una pasada anterior (review): ya no describe el
-    /// backend.
+    /// backend. Desde el 2026-12-08 la reemplaza por una VACÍA, con la marca del adopt (ticket
+    /// `adopt-empty-backend-exit-leaves-the-window-unmeasured`): la ventana existe y no salta nada.
     @Test("adopt: la salida por backend vacío quita lo que una pasada anterior guardó como conocido")
     func adoptLateImport_emptyBackendExitClearsAnOldList() async throws {
         let dir = freshDir(); defer { cleanup(dir) }
@@ -7240,7 +7352,12 @@ struct MigrationWorkExecutorTests {
                                     FakeBeaconStore(), personalStoreURL: dir.appendingPathComponent("personal.sqlite"),
                                     tombstoneSource: FakeTombstoneSource())
         #expect(await executor.runAdoptOrphanReconcile() == .abortedEmptyBackend)
-        #expect(!RelayIdentityLedger.hasAdoptBackendKnown(for: ledgerURL(dir)))
+        #expect(try RelayIdentityLedger.loadAdoptBackendKnown(for: ledgerURL(dir)).isEmpty)
+        // Lote L23, card «Al entrar en una cuenta de la nube vacía…»: la ventana queda MEDIBLE —lista presente (vacía) y
+        // marca del adopt—, que es lo que el canario `cloudAdoptLateImportUnproven` exige para contar. Con la salida de
+        // antes (borrar la lista, sin marca) estas dos caen.
+        #expect(RelayIdentityLedger.hasAdoptBackendKnown(for: ledgerURL(dir)), "la lista vacía está: el drain no salta nada")
+        #expect(RelayIdentityLedger.isAdoptPinned(ledgerURL(dir)), "con la marca, el arranque la deja lista para contar")
     }
 
     /// Un fichero que no se deja leer no para el motor: el drain termina y todo sale como antes del ticket.

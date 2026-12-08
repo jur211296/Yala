@@ -41,6 +41,10 @@ export const SERVER_CANARIES = [
   "groupSyncCoherenceGroupPartial",
   /** Un delta personal llegó con una unidad de coherencia a medias. `d` = entidad. */
   "cloudSyncCoherenceGroupPartial",
+  /** Un delta personal traía un NaN o un infinito en una columna de dinero o de tasa, y se rechazó (422). `d` = entidad. */
+  "cloudSyncPushNonFiniteNumber",
+  /** Lo mismo en un delta de Grupos. `d` = entidad. */
+  "groupSyncPushNonFiniteNumber",
   /** Yala web: una escritura en Grupos topó con el límite por cuenta (`web_groups_write`). */
   "webGroupsWriteLimited",
   /** Yala web: PostgREST rechazó una escritura en Grupos. `d` = `entidad/status` o `invite/status`. */

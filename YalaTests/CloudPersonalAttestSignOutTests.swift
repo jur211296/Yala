@@ -284,13 +284,14 @@ struct CloudStuckDrainPersonalLossLogicTests {
         // Una fila nueva, igual que antes.
         #expect(decide(.init(rows: [a, b], uncaptured: ["k1"]))
                 == .offerLoss(shown: .personalAttestUnavailable, cause: .attestUnavailable))
-        // El History que no se deja leer ahora no lo cubre una aceptación que sí lo contó.
-        #expect(decide(.init(rows: [a], uncaptured: nil))
-                == .offerLoss(shown: .personalAttestUnavailable, cause: .attestUnavailable))
+        // El History que no se deja leer ahora no lo cubre una aceptación que sí lo contó, y sin cifra no hay oferta
+        // (2026-12-08, opción A: ticket `personal-loss-without-a-count-covers-own-edits-made-after-the-notice`).
+        #expect(decide(.init(rows: [a], uncaptured: nil)) == .block(shown: .personalCaptureUnfinished))
 
-        // Aceptado SIN poder leer el History (el aviso salió sin cifra): cubre cualquier cambio de esa mitad, no las filas.
+        // Aceptado SIN poder leer el History (una aceptación de antes del 2026-12-08): solo cubre «nada fuera del outbox».
         let sinCifra = L.PersonalLossAcceptance(offer: .init(rows: [a], uncaptured: nil), cause: .attestUnavailable)
-        #expect(sinCifra.coversUncaptured(["x", "y"]) && sinCifra.coversUncaptured(nil))
+        #expect(!sinCifra.coversUncaptured(["x", "y"]) && !sinCifra.coversUncaptured(nil))
+        #expect(sinCifra.coversUncaptured([]))
         #expect(L.personalUploadBlockDecision(reason: .attestUnavailable, pending: .init(rows: [a, b], uncaptured: ["x"]),
                                               acceptance: sinCifra, ownersSessionIsGone: false)
                 == .offerLoss(shown: .personalAttestUnavailable, cause: .attestUnavailable))
@@ -334,7 +335,8 @@ struct CloudStuckDrainPersonalLossLogicTests {
         #expect(!L.residualUncapturedAllowsSignOut(now: ["k1", "k2"], acceptance: aceptado), "k2 llegó después del aviso")
         #expect(!L.residualUncapturedAllowsSignOut(now: nil, acceptance: aceptado), "un History sin leer no se borra a ciegas")
         let sinCifra = L.PersonalLossAcceptance(rows: .uncounted, uncaptured: nil, cause: .attestUnavailable)
-        #expect(L.residualUncapturedAllowsSignOut(now: nil, acceptance: sinCifra))
+        #expect(!L.residualUncapturedAllowsSignOut(now: nil, acceptance: sinCifra), "sin cifra no cubre nada que no se lea")
+        #expect(L.residualUncapturedAllowsSignOut(now: [], acceptance: sinCifra))
         #expect(L.residualUncapturedAllowsSignOut(now: ["x"], acceptance: nil), "sin aceptación, como antes")
     }
 

@@ -1826,6 +1826,10 @@ final class GroupsSyncClient {
         var descriptor = FetchDescriptor<GroupSyncCursor>()
         descriptor.fetchLimit = 1
         if let existing = try context.fetch(descriptor).first { return existing }
+        // Lo pendiente del contexto, antes y con su autor: el save de abajo lo firmaría como del canal y el drain lo
+        // descartaría como eco (gemelo de `CloudSyncEngine.loadOrCreateCursor`, ticket
+        // `first-drain-cursor-creation-saves-pending-edits-under-the-engine-author`).
+        if context.hasChanges { try context.save() }
         let cursor = GroupSyncCursor()
         context.insert(cursor)
         try saveWithAuthor(context) { }

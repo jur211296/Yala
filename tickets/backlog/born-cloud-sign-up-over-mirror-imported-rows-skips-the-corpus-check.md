@@ -4,8 +4,9 @@ status: backlog
 priority: low
 area: "modo-nube, onboarding"
 created: 2026-09-29
+card: tablero-crear-una-cuenta-nueva-en-la-nube-puede-t8vf
 source: "review adversarial de `groups-invite-neutral-gate-has-no-way-out-when-the-exit-cell-cannot-wipe` (2026-09-29), lente de datos cruzados. INFERIDO: medir antes de trabajarlo"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # El alta nacida en la nube no mira si el espejo ya bajó filas del Apple ID
@@ -37,3 +38,22 @@ Un alta nacida en la nube nunca sube filas que no escribió esa persona.
 - Sigue sin medir si se llega ahí con el espejo ya montado y filas importadas. Si la medida lo confirma, sube a `very-high`: es el corpus de otra persona en una cuenta ajena.
 
 Triage 2026-10-08: abierto · low → low · el chequeo de corpus sigue sin existir, pero el camino es inferido con confianza baja y las puertas del Welcome pueden cortarlo; medir antes.
+
+## Medido en el lote L23 (2026-12-08) — queda con opciones
+
+**Lo que el código confirma.** El camino existe: la puerta que deja iCloud aparte antes de firmar
+(`WelcomeCloudSignInView.leavesICloudAsideInsteadOfSigningIn`) excluye el alta a propósito (`if case .bornCloud … return
+false`, «nunca en el alta (no adopta)»); `BornCloudSignUpService.activateBornCloudStorage` arma `.cloud` sin mirar el corpus
+y, con el espejo montado, sale por `.relaunch`; y en el alta no hay `fastForwardHistoryBaseline`, así que el primer drain sin
+cursor (relectura completa del History) traduciría también lo que el espejo importó. **Lo que no está medido** es si se
+llega al alta con el espejo montado y filas importadas: el Welcome de una instalación nueva monta neutro, y las otras entradas
+(«Crear otra cuenta», la del aviso tardío) no se reprodujeron en el simulador en este lote.
+
+**Opciones (decide Jürgen):**
+- **A (recomendada).** Que el alta pase también por «dejar iCloud aparte antes de firmar»: quitar la exclusión de `.bornCloud`
+  en `leavesICloudAsideInsteadOfSigningIn`. Reusa una pantalla que ya existe; no pide texto nuevo.
+- **B.** En el alta con espejo y datos, adelantar el baseline del History antes de armar: lo local se queda sin subir. Deja
+  datos visibles que la nube no tiene.
+- **C.** Asumirlo hasta reproducirlo.
+
+Por qué no se tocó: es una decisión de qué ve la persona en el alta, y sin la reproducción no se sabe si alguien llega ahí.

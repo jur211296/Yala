@@ -1,10 +1,11 @@
 ---
 id: first-drain-cursor-creation-saves-pending-edits-under-the-engine-author
-status: backlog
+status: done
 priority: low
 area: "modo-nube, sync"
 created: 2026-09-23
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-la-primera-vez-que-arranca-la-nube-en-un-h9j2
 source: "review adversarial de `drain-duplicates-the-unit-clock-when-its-row-cannot-be-read` (2026-09-23), lentes de rollback y de equivalencia"
 ---
 
@@ -34,3 +35,14 @@ salva. Solo alcanza a la creación del cursor: primer drain de la instalación o
 - Ningún commit posterior al 2026-09-23 toca esa función. El primer criterio (medir si puede haber cambios pendientes del usuario en ese instante) sigue sin hacerse.
 
 Triage 2026-10-08: abierto · low → low · la creación del cursor sigue guardando lo pendiente bajo el autor del motor; solo ocurre una vez por instalación y sigue sin medir si hay algo pendiente en ese instante.
+
+## Resuelto (lote L23, 2026-12-08)
+
+**Medido** (criterio 1): sí puede haber un cambio pendiente: el drain corre sobre el contexto compartido, y un movimiento
+insertado y sin guardar en ese instante se iba con el save del cursor bajo el autor del motor. Con el test de abajo y el
+arreglo quitado, el outbox queda en 0.
+
+**Arreglo.** `CloudSyncEngine.loadOrCreateCursor` guarda lo pendiente ANTES de crear el cursor, con el autor que traiga. Lo
+mismo en su gemelo de Grupos (`GroupsSyncClient.loadOrCreateCursor`), que tenía el mismo patrón.
+
+**Prueba.** `YalaTests/LoteL23Nube/PrimerDrainGuardaLoPendienteConSuAutorTests` (con control con el cursor ya creado).

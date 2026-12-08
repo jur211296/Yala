@@ -4,7 +4,8 @@ status: backlog
 priority: low
 area: "modo-nube, sync, groups"
 created: 2026-10-07
-updated: 2026-10-08
+updated: 2026-12-08
+card: tablero-con-la-hora-del-iphone-atrasada-tu-edici-6wpl
 source: "residual de `personal-clock-ahead-wins-every-conflict-until-real-time-catches-up` y `groups-clock-ahead-wins-every-conflict-until-real-time-catches-up` (2026-10-07)"
 ---
 
@@ -46,3 +47,19 @@ servidor (su HLC está en el pasado).
 - Recomendación sobre la decisión: integrar sin guarda solo lo que baja del servidor con el tope de `hlc01` puesto (acota el salto a la hora real + 1 min), y mantener la guarda contra un servidor legacy. La prioridad es la que tendría con esa opción.
 
 Triage 2026-10-08: abierto · low → low · el hueco sigue, pero exige el reloj atrasado más de 5 min a mano; mismo peldaño que sus gemelos del reloj adelantado, en qa como low.
+
+## Medido en el lote L23 (2026-12-08) — la opción recomendada no es segura tal cual
+
+**Lo que se midió.** El reloj HLC es UNO por canal (`SyncCursor.clockLatestHLC`) y lo comparten dos emisores distintos:
+`sendLocal` (drain, sin guarda) y `send` (subida del snapshot de la ida, huérfanas del adopt y remap de identidad), que
+CONSERVA la guarda de 5 min de deriva. Integrar sin guarda lo que baja del servidor con el teléfono una hora atrasado dejaría
+`latest` una hora por delante de su hora de pared, y entonces `send` lanzaría `ClockDriftError` en cada llamada hasta que la
+hora real alcance… que en un teléfono atrasado de forma fija no llega nunca. Sus llamadores la tratan como pasajera
+(`.transient`): la ida y el adopt de ese teléfono se quedarían esperando sin avanzar. Es justo la población del ticket.
+
+**Opciones:**
+- **A (recomendada).** Integrar sin guarda lo que baja **y** que `send` mida la deriva contra `max(hora de pared, último HLC
+  visto del servidor)`: si la hora del servidor ya va por delante, la del teléfono no es la de referencia. Toca `HLC.swift` y
+  los tres pulls; pide su banco (`ClockAheadServerCapTests` como molde).
+- **B.** Integrar sin guarda solo en el canal de Grupos y en las preferencias (no usan `send`), y dejar el personal.
+- **C.** Asumirlo: exige el reloj atrasado más de 5 min a mano.
