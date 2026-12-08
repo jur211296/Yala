@@ -4,7 +4,8 @@
 //
 //  Las guías por pasos con la forma de la referencia del 2026-09-15 (`YalaStepGuide`). Fija el antes → después:
 //  «Registrar con Apple Pay» ya no es el carrusel de vídeo de los tutoriales, y la guía de Face ID ya no es una lista
-//  fija. En las dos: progreso doble arriba, un solo paso accionable, garantía y dos salidas al pie.
+//  fija. En Face ID: progreso doble arriba, un solo paso accionable, garantía y dos salidas al pie. Apple Pay es desde
+//  2.4 la guía de un paso por pantalla de Integraciones.
 //
 //  El idioma lo fija `launchForUITest` (es_PE), así que el texto del progreso se compara en español.
 //  Abrir Atajos (paso 1 de Apple Pay) saca de la app y no se toca aquí: el avance se prueba con «Hecho» en Face ID.
@@ -20,41 +21,48 @@ final class StepGuideUITests: XCTestCase {
 
     // MARK: - Apple Pay
 
+    /// Desde 2.4 (Integraciones, parte 2) Apple Pay es la guía de un paso por pantalla (`IntegracionGuiaView`), en la
+    /// sección «Integraciones» de Tutoriales: arriba las rayitas y «x de n», un solo paso a la vista con lo que Yala deja
+    /// listo, «¿Tienes problemas?» (sustituye a «Me atasqué») y abajo Atrás y Siguiente. Sin «Listo» que deje terminar
+    /// sin hacer los pasos: el último espera el primer pago.
     func test_applePayTutorial_opensAsStepGuide() {
         let app = launchAndOpenProfile()
         tapRow("profile_help_tutorials", in: app)
-        tapRow("tutorial_row_applePay", in: app)
+        tapRow("tutorial_row_guia_applePay", in: app)
 
         XCTAssertTrue(
-            app.descendants(matching: .any)["applepay_guide_root"].waitForExistence(timeout: 5),
-            "«Registrar con Apple Pay» no abrió la guía por pasos (seguía el carrusel)."
+            app.descendants(matching: .any)["integracion_guia_applePay"].firstMatch.waitForExistence(timeout: 5),
+            "«Apple Pay» de Tutoriales no abrió la guía de pasos."
         )
-        // Cinco pasos desde el 2026-11-20: el último conecta la tarjeta (opcional, `CuentaSolaAlLeer`).
-        assertProgress("Paso 1 de 5", in: app)
-        assertSingleActiveStep(0, of: 5, in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["step_guide_guarantee"].exists, "Falta la línea de garantía.")
-        XCTAssertTrue(app.descendants(matching: .any)["step_guide_preview"].exists, "Falta «Lo que vas a ver».")
-        XCTAssertTrue(app.buttons["step_guide_stuck"].exists, "Falta la salida «Me atasqué».")
-        // Sin «Listo» hasta el último paso: el pie dice cuánto falta (auditoría UX 2.2, L15-10).
-        assertRemaining("Te faltan 5 pasos", in: app)
+        // Seis pasos y la espera del primer pago.
+        XCTAssertTrue(app.buttons["integracion_guia_dot_6"].exists && !app.buttons["integracion_guia_dot_7"].exists)
+        XCTAssertTrue(app.buttons["integracion_guia_dot_0"].isSelected, "No empieza en el paso 1.")
+        XCTAssertTrue(app.buttons["integracion_guia_fac_abrirAtajos"].exists, "El paso 1 no ofrece abrir Atajos.")
+        XCTAssertTrue(app.buttons["integracion_guia_problems"].exists, "Falta «¿Tienes problemas?».")
+        XCTAssertFalse(app.buttons["step_guide_stuck"].exists, "Sigue «Me atasqué».")
+        XCTAssertTrue(app.buttons["integracion_guia_next"].exists && app.buttons["integracion_guia_back"].exists)
         XCTAssertFalse(app.buttons["primary_button"].exists, "«Listo» deja terminar sin hacer los pasos.")
     }
 
-    /// La cabecera dice lo que Yala sabe: sin ningún pago de Apple Pay todavía, lo dice. Antes ponía «Pagos de Apple Pay
-    /// en tu bandeja: 0», igual con la automatización creada y todo aprobado que sin ella (lote 03 de las necesarias 2.3).
+    /// Lo que Yala sabe de verdad: sin ningún pago de Apple Pay todavía, el último paso lo espera y no celebra nada
+    /// (antes, la cabecera decía «Todavía no llegó ningún pago de Apple Pay»; lote 03 de las necesarias 2.3).
     func test_applePayGuide_headerSaysNoPaymentHasArrivedYet() {
         let app = launchAndOpenProfile()
         tapRow("profile_help_tutorials", in: app)
-        tapRow("tutorial_row_applePay", in: app)
-        XCTAssertTrue(app.descendants(matching: .any)["applepay_guide_root"].waitForExistence(timeout: 5), "No se abrió la guía.")
-
-        let noneYet = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Todavía no llegó ningún pago de Apple Pay")).firstMatch
+        tapRow("tutorial_row_guia_applePay", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_applePay"].firstMatch.waitForExistence(timeout: 5),
+                      "No se abrió la guía.")
+        let escuchando = app.staticTexts["integracion_guia_listening"]
+        for _ in 0..<7 where !escuchando.exists {
+            app.buttons["integracion_guia_next"].tap()
+            _ = escuchando.waitForExistence(timeout: 1)
+        }
         let shot = XCTAttachment(screenshot: app.screenshot())
-        shot.name = "applepay-cabecera"
+        shot.name = "applepay-esperando"
         shot.lifetime = .keepAlways
         add(shot)
-        XCTAssertTrue(noneYet.waitForExistence(timeout: 5), "La cabecera no dice que aún no llegó ningún pago.")
-        XCTAssertFalse(app.staticTexts["Pagos de Apple Pay en tu bandeja: 0"].exists, "Sigue el contador a cero.")
+        XCTAssertTrue(escuchando.exists, "El último paso no dice que espera el primer pago.")
+        XCTAssertFalse(app.staticTexts["integracion_guia_arrived"].exists, "Celebra sin que haya llegado ningún pago.")
     }
 
     // MARK: - Face ID

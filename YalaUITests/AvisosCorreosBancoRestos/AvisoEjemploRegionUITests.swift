@@ -21,7 +21,8 @@ final class AvisoEjemploRegionUITests: XCTestCase {
         for (tema, argumento) in [("claro", "1"), ("oscuro", "2")] {
             let app = XCUIApplication()
             app.launchForUITest(seed: "minimal", appleLocale: "es_US",
-                                extraArguments: ["-defaultCurrencyCode", "USD", "-userTheme", argumento])
+                                extraArguments: ["-defaultCurrencyCode", "USD", "-userTheme", argumento]
+                                    + XCUIApplication.bankNoticeSeedArguments("other"))
             XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
             let ejemplo = openOtherBankSample(app)
             capture(app, "ejemplo-eeuu-\(tema)")
@@ -35,7 +36,8 @@ final class AvisoEjemploRegionUITests: XCTestCase {
     func test_enPeru_elEjemploSigueEnSoles() {
         for (tema, argumento) in [("claro", "1"), ("oscuro", "2")] {
             let app = XCUIApplication()
-            app.launchForUITest(seed: "minimal", extraArguments: ["-defaultCurrencyCode", "PEN", "-userTheme", argumento])
+            app.launchForUITest(seed: "minimal", extraArguments: ["-defaultCurrencyCode", "PEN", "-userTheme", argumento]
+                                    + XCUIApplication.bankNoticeSeedArguments("other"))
             XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
             let ejemplo = openOtherBankSample(app)
             capture(app, "ejemplo-peru-\(tema)")
@@ -48,11 +50,8 @@ final class AvisoEjemploRegionUITests: XCTestCase {
 
     /// Ajustes › Avisos del banco › «Tu banco o app» (u «Otro banco» en Perú), hasta el aviso de ejemplo.
     private func openOtherBankSample(_ app: XCUIApplication) -> XCUIElement {
-        app.openIntegracionGuide("avisos")  // Integraciones 2.4: antes, la fila «Avisos del banco».
-        let other = app.buttons["bank_notices_bank_other"]
-        XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 10), "No se abrió «Avisos del banco».")
-        scrollTo(other, in: app)   // en Perú va detrás de los seis bancos con reglas
-        other.tap()
+        // Integraciones 2.4 (parte 2): la pantalla de «Otra app» se abre desde el detalle de Avisos de apps.
+        app.openBankNoticePage("other")
         let button = app.buttons["bank_notice_test_button"]
         scrollTo(button, in: app)
         let sample = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "con tu tarjeta ****3456")).firstMatch

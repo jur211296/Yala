@@ -48,14 +48,11 @@ final class CapturaAtajoParte2UITests: XCTestCase {
     /// activo» (la activación la fija `AvisosDelBancoActivacionUITests`).
     func test_bankNotices_rowOpensTheBank_andTheSampleIsRead() {
         let app = XCUIApplication()
-        app.launchForUITest(seed: "minimal")
+        app.launchForUITest(seed: "minimal", extraArguments: XCUIApplication.bankNoticeSeedArguments("bcp"))
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        // Integraciones 2.4: Ajustes › Integraciones › Avisos de apps › «Empezar» (antes, la fila «Avisos del banco»).
-        app.openIntegracionGuide("avisos")
-
-        let bcp = app.buttons["bank_notices_bank_bcp"]
-        XCTAssertTrue(bcp.waitForExistence(timeout: 10), "No se abrió «¿De qué banco?» con el BCP.")
-        bcp.tap()
+        // Integraciones 2.4 (parte 2): «¿De qué banco?» es ahora el primer paso de la guía; la pantalla del BCP se abre
+        // desde el detalle de Avisos de apps («Cuenta para BCP»).
+        app.openBankNoticePage("bcp")
 
         let status = app.staticTexts["bank_notice_status_title"].firstMatch
         XCTAssertTrue(status.waitForExistence(timeout: 10), "La pantalla del BCP no enseña su estado.")

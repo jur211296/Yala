@@ -1,0 +1,148 @@
+/*
+  IntegracionesGuias24.strings
+  Yala
+
+  De handleidingen van Integraties (2.4, deel 2): één stap per scherm, met Terug en Volgende. Eigen tabel, gelezen met de taal van de app (`L10n.IntegracionesGuias24`). Yala, Apple Pay, Siri, Claude, ChatGPT, Grok, Gmail, Outlook, iCloud Mail, Safari, Yape en de banken zijn merken en worden niet vertaald. De namen van wat je in iOS aantikt staan zoals iOS ze in deze taal noemt. “Transactie vastleggen uit tekst” en “Apple Pay-betaling boeken” zijn de namen van de acties van Opdrachten en worden niet veranderd (besluit 16 van ronde 2).
+*/
+
+"integracionesGuia.exit" = "Sluiten";
+"integracionesGuia.exit.hint" = "We bewaren je voortgang. Als je terugkomt, ga je hier verder.";
+"integracionesGuia.stepOf" = "%1$d van %2$d";
+"integracionesGuia.dots" = "Stappen";
+"integracionesGuia.dot.seen" = "Ga naar stap %d";
+"integracionesGuia.dot.notYet" = "Stap %d, nog niet";
+"integracionesGuia.back" = "Terug";
+"integracionesGuia.next" = "Volgende";
+"integracionesGuia.readyToTest" = "Klaar, uitproberen";
+"integracionesGuia.inApp" = "In %@";
+"integracionesGuia.app.settings" = "Instellingen";
+"integracionesGuia.app.shortcuts" = "Opdrachten";
+"integracionesGuia.app.other" = "Andere app";
+"integracionesGuia.app.yours" = "jouw app";
+
+"integracionesGuia.guide.avisos" = "Appmeldingen";
+"integracionesGuia.guide.applePay" = "Apple Pay";
+"integracionesGuia.guide.correos" = "E-mails";
+"integracionesGuia.guide.ia" = "Claude, ChatGPT en Grok";
+"integracionesGuia.guide.siri" = "Siri";
+"integracionesGuia.stepsCount" = "%d stappen";
+
+"integracionesGuia.paso.avisos.app.titulo" = "Van welke app wil je de meldingen lezen?";
+"integracionesGuia.paso.avisos.app.cuerpo" = "Kies de app die je een melding stuurt als je betaalt of geld krijgt: Yape, je bank of een andere. Later kun je er meer toevoegen.";
+"integracionesGuia.paso.avisos.previsualizacion.titulo" = "Laat de tekst van de melding zien";
+"integracionesGuia.paso.avisos.previsualizacion.cuerpo" = "Tik in de Instellingen van de iPhone op “Meldingen”, dan op %@, dan op “Toon voorvertoningen” en kies “Altijd”. Zo bevat de melding het bedrag, ook als de iPhone is vergrendeld.";
+"integracionesGuia.paso.avisos.mas.titulo" = "Open de app Opdrachten en tik op +";
+"integracionesGuia.paso.avisos.mas.cuerpo" = "Opdrachten staat al op je iPhone. De + staat onderaan, in het midden. “Nieuwe opdracht” gaat open.";
+"integracionesGuia.paso.avisos.notificacion.titulo" = "Kies “Melding”";
+"integracionesGuia.paso.avisos.notificacion.cuerpo" = "Tik in het venster onderaan op het tabblad “Automatisering”. Scrol omlaag naar “Apps” en tik op “Melding”.";
+"integracionesGuia.paso.avisos.appDelAviso.titulo" = "Kies %@";
+"integracionesGuia.paso.avisos.appDelAviso.cuerpo" = "Tik in het blok bovenaan op “App” en kies %@. Stel geen filter in.";
+"integracionesGuia.paso.avisos.accion.titulo" = "Voeg de actie van Yala toe";
+"integracionesGuia.paso.avisos.accion.cuerpo" = "Typ in het zoekveld van het venster “Yala” en tik op “Transactie vastleggen uit tekst”. Ze komt onder de melding te staan.";
+"integracionesGuia.paso.avisos.variable.titulo" = "Kies welke tekst gelezen wordt";
+"integracionesGuia.paso.avisos.variable.cuerpo" = "Tik op “Tekst”, dan op “Selecteer variabele” en kies “Melding”.";
+"integracionesGuia.paso.avisos.campoApp.titulo" = "Geef aan welke app het is en bewaar";
+"integracionesGuia.paso.avisos.campoApp.cuerpo" = "Tik op de pijl › van de actie en kies bij “App” %@. Tik linksboven op ‹ om te bewaren.";
+
+"integracionesGuia.paso.applePay.cartera.titulo" = "Kies “Wallet”";
+"integracionesGuia.paso.applePay.cartera.cuerpo" = "Tik in het venster onderaan op het tabblad “Automatisering” en kies “Wallet”. Vink de kaarten aan die je gebruikt.";
+"integracionesGuia.paso.applePay.accion.titulo" = "Voeg de actie van Yala toe";
+"integracionesGuia.paso.applePay.accion.cuerpo" = "Typ in het zoekveld “Yala” en tik op “Apple Pay-betaling boeken”.";
+"integracionesGuia.paso.applePay.cantidad.titulo" = "Geef het bedrag door";
+"integracionesGuia.paso.applePay.cantidad.cuerpo" = "Tik op “Bedrag”, kies “Invoer van opdracht” en daarna “Bedrag”.";
+"integracionesGuia.paso.applePay.comercio.titulo" = "Geef de winkel door en bewaar";
+"integracionesGuia.paso.applePay.comercio.cuerpo" = "Tik op “Verkoper”, kies “Invoer van opdracht” en daarna “Verkoper”. Zie je “Toon bij uitvoeren”, zet het dan uit. Tik op ‹ om te bewaren.";
+"integracionesGuia.paso.applePay.tarjeta.titulo" = "Geef aan met welke kaart je betaalde (mag je overslaan)";
+"integracionesGuia.paso.applePay.tarjeta.cuerpo" = "Tik in de actie van Yala op “Toon meer” en kies bij “Kaart” de variabele “Kaart”.";
+
+"integracionesGuia.paso.correos.remitentes.titulo" = "Welke e-mails moet Yala lezen?";
+"integracionesGuia.paso.correos.remitentes.cuerpo" = "Die van je bank, van Rappi, van Uber… Open van elk een e-mail en kijk bij “Van” wie hem stuurt. Dat adres heb je nodig.";
+"integracionesGuia.paso.correos.correo.titulo" = "Welke e-mail gebruik je?";
+"integracionesGuia.paso.correos.correo.cuerpo" = "Gmail, Outlook of iCloud Mail. We laten je de stappen daarvoor zien.";
+"integracionesGuia.paso.correos.direccion.titulo" = "Kopieer je Yala-adres";
+"integracionesGuia.paso.correos.direccion.cuerpo" = "Het is alleen van jou. Kopieer het: je plakt het in %@.";
+"integracionesGuia.paso.correos.gmail.escritorio.titulo" = "Open Gmail in de desktopversie";
+"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "Alleen de eerste keer: open in Safari mail.google.com, tik op de menuknop in de adresbalk, “Websiteinstellingen…” en zet “Desktopwebsite vragen” aan. Je kunt het ook op de computer doen.";
+"integracionesGuia.paso.correos.gmail.reenvio.titulo" = "Voeg je Yala-adres toe";
+"integracionesGuia.paso.correos.gmail.reenvio.cuerpo" = "Typ je Gmail en tik op “Gmail openen”: het opent op “Doorsturen en POP/IMAP”. Tik op “Een doorstuuradres toevoegen”, plak je adres en tik op “Volgende”, “Doorgaan” en “OK”.";
+"integracionesGuia.paso.correos.gmail.confirmar.titulo" = "Bevestig het doorsturen";
+"integracionesGuia.paso.correos.gmail.confirmar.cuerpo" = "Gmail stuurt Yala een e-mail ter bevestiging. Yala zoekt hem zelf: zodra hij aankomt, tik je op de knop en bevestig je in Gmail.";
+"integracionesGuia.paso.correos.gmail.filtro.titulo" = "Maak een filter voor elke afzender";
+"integracionesGuia.paso.correos.gmail.filtro.cuerpo" = "Tik in Gmail op “Zoekopties weergeven”. Typ bij “Van” het adres van Rappi en tik op “Filter maken”. Vink “Doorsturen naar” aan, kies je Yala-adres en tik op “Filter maken”. Herhaal dit voor elke afzender.";
+"integracionesGuia.paso.correos.outlook.abrir.titulo" = "Open de regels van Outlook";
+"integracionesGuia.paso.correos.outlook.abrir.cuerpo" = "Tik op “Outlook openen”. Outlook opent in Safari, bij de regels. Log in als erom wordt gevraagd.";
+"integracionesGuia.paso.correos.outlook.regla.titulo" = "Maak een regel voor elke afzender";
+"integracionesGuia.paso.correos.outlook.regla.cuerpo" = "Tik op “Nieuwe regel toevoegen” en geef hem een naam, bijvoorbeeld “Yala”. Kies bij de voorwaarde “Van” en typ het adres van de afzender. Kies bij de actie “Doorsturen naar” en plak je Yala-adres. Tik op “Opslaan”. Herhaal dit voor elke afzender.";
+"integracionesGuia.paso.correos.icloud.abrir.titulo" = "Open de regels van iCloud Mail";
+"integracionesGuia.paso.correos.icloud.abrir.cuerpo" = "Tik op “iCloud Mail openen”. iCloud.com opent in Safari; log in met je Apple Account als erom wordt gevraagd. Tik op het tandwiel en kies “Regels”.";
+"integracionesGuia.paso.correos.icloud.regla.titulo" = "Maak een regel voor elke afzender";
+"integracionesGuia.paso.correos.icloud.regla.cuerpo" = "Tik op “Een regel toevoegen”. Kies bij “Als een bericht” de optie “is van” en typ het adres van de afzender. Kies bij “Dan” de optie “Doorsturen naar” en plak je Yala-adres. Tik op “Gereed”. Herhaal dit voor elke afzender.";
+
+"integracionesGuia.paso.ia.elegir.titulo" = "Welke AI gebruik je?";
+"integracionesGuia.paso.ia.elegir.cuerpo" = "Claude, ChatGPT of Grok. De stappen verschillen een beetje per AI.";
+"integracionesGuia.paso.ia.direccion.titulo" = "Kopieer het Yala-adres voor je AI";
+"integracionesGuia.paso.ia.direccion.cuerpo" = "Het is het adres dat je AI met Yala verbindt. Je plakt het in %@.";
+"integracionesGuia.paso.ia.claude.conector.titulo" = "Voeg het toe in Claude";
+"integracionesGuia.paso.ia.claude.conector.cuerpo" = "Tik in Claude op “Instellingen”, dan op “Connectors” en “Aangepaste connector toevoegen”. Noem hem “Yala” en plak het adres.";
+"integracionesGuia.paso.ia.claude.permiso.titulo" = "Verbind en geef toestemming";
+"integracionesGuia.paso.ia.claude.permiso.cuerpo" = "Tik op “Verbinden”, geef Yala toestemming en log in met Apple of Google, met hetzelfde account als in Yala.";
+"integracionesGuia.paso.ia.chatgpt.conector.titulo" = "Zet de ontwikkelaarsmodus aan";
+"integracionesGuia.paso.ia.chatgpt.conector.cuerpo" = "Tik in ChatGPT op “Instellingen”, dan op “Apps en connectors”, dan op “Geavanceerde instellingen” en zet de ontwikkelaarsmodus aan. Je hebt een betaald ChatGPT-abonnement nodig.";
+"integracionesGuia.paso.ia.chatgpt.permiso.titulo" = "Maak de connector “Yala”";
+"integracionesGuia.paso.ia.chatgpt.permiso.cuerpo" = "Maak een connector met de naam “Yala”, met OAuth-authenticatie, en plak het adres. Geef toestemming en log in met Apple of Google.";
+"integracionesGuia.paso.ia.grok.conector.titulo" = "Voeg het toe in Grok";
+"integracionesGuia.paso.ia.grok.conector.cuerpo" = "Zoek in Grok de optie om een aangepaste connector (MCP) toe te voegen. Noem hem “Yala” en plak het adres.";
+"integracionesGuia.paso.ia.grok.permiso.titulo" = "Geef toestemming";
+"integracionesGuia.paso.ia.grok.permiso.cuerpo" = "Geef Yala toestemming en log in met Apple of Google, met hetzelfde account als in Yala.";
+
+"integracionesGuia.paso.siri.decir.titulo" = "Probeer het meteen";
+"integracionesGuia.paso.siri.decir.cuerpo" = "Zeg “Hé Siri, maak een boeking in Yala” en dicteer hoeveel en waarvoor. Je hoeft niets in te stellen.";
+"integracionesGuia.paso.siri.misAtajos.titulo" = "Je Yala-opdrachten";
+"integracionesGuia.paso.siri.misAtajos.cuerpo" = "In de app Opdrachten staan “Mijn uitgaven”, “Mijn saldo”, “Boeken met foto of bestand” en meer. Houd er een ingedrukt om hem op je beginscherm te zetten.";
+
+"integracionesGuia.fac.openShortcuts" = "Opdrachten openen";
+"integracionesGuia.fac.openShortcuts.detail" = "Opent de app, geen bepaald menu";
+"integracionesGuia.fac.copyYala" = "“Yala” kopiëren";
+"integracionesGuia.fac.copyYala.detail" = "Om het in het zoekveld te plakken";
+"integracionesGuia.fac.copied" = "Gekopieerd";
+"integracionesGuia.fac.copyAddress" = "Adres kopiëren";
+"integracionesGuia.fac.sendLink" = "Stuur me de link";
+"integracionesGuia.fac.sendLink.detail" = "Om het op de computer te doen: AirDrop, Berichten of e-mail";
+"integracionesGuia.fac.openMail" = "%@ openen";
+"integracionesGuia.fac.openGmail.detail" = "Opent het tabblad Doorsturen van je account";
+"integracionesGuia.fac.gmailAccount" = "Je Gmail";
+"integracionesGuia.fac.confirm.searching" = "Zoeken naar de e-mail van Gmail…";
+"integracionesGuia.fac.confirm.search" = "Opnieuw zoeken";
+"integracionesGuia.fac.confirm.link" = "Bevestigen in Gmail";
+"integracionesGuia.fac.confirm.code" = "Code %@ kopiëren";
+"integracionesGuia.fac.confirm.done" = "Gmail stuurt al door naar Yala";
+"integracionesGuia.fac.openIA" = "%@ openen";
+"integracionesGuia.fac.openIA.detail" = "Opent de app";
+"integracionesGuia.fac.openMyShortcuts" = "Mijn Yala-opdrachten openen";
+"integracionesGuia.address.loading" = "Je adres wordt voorbereid…";
+"integracionesGuia.address.failed" = "We konden je adres niet ophalen. Controleer je verbinding en probeer het opnieuw.";
+"integracionesGuia.address.retry" = "Opnieuw proberen";
+"integracionesGuia.address.needsAccount" = "Hiervoor moeten je gegevens in je Yala-account staan en niet alleen in je iCloud. Verplaats ze via Instellingen › Integraties en kom hier terug.";
+
+"integracionesGuia.listen.title" = "Wachten op je eerste uitgave";
+"integracionesGuia.listen.test.avisos" = "Doe een kleine betaling met %@. Je kunt ook tikken op “Probeer met een voorbeeldmelding”.";
+"integracionesGuia.listen.test.applePay" = "Betaal iets met Apple Pay: een koffie is genoeg.";
+"integracionesGuia.listen.test.correos" = "Stuur een oud Rappi-bonnetje of een melding van je bank door naar je Yala-adres.";
+"integracionesGuia.listen.test.ia" = "Zeg tegen %@: “Noteer een lunch van 25 in Yala”.";
+"integracionesGuia.listen.test.siri" = "Zeg tegen Siri: “Maak een boeking in Yala” en dan “12 voor taxi”.";
+"integracionesGuia.listen.sample" = "Probeer met een voorbeeldmelding";
+"integracionesGuia.listen.sample.understood" = "Yala begreep: %@. Zo komt een echte melding in je Inbox. Dit voorbeeld wordt niet bewaard.";
+"integracionesGuia.listen.sample.notUnderstood" = "Yala begreep dit voorbeeld niet. Een echte melding blijft in je Inbox staan, zodat je hem aanvult.";
+"integracionesGuia.listen.later" = "Ik probeer het later";
+"integracionesGuia.arrived.title" = "Je eerste uitgave is vanzelf aangekomen!";
+"integracionesGuia.arrived.body" = "Hij staat in je Inbox, waar uitgaven wachten op controle. Bewaar hem en hij telt mee.";
+"integracionesGuia.arrived.inbox" = "Inbox";
+"integracionesGuia.arrived.see" = "Bekijk hem in de Inbox";
+"integracionesGuia.arrived.finish" = "Klaar";
+
+"integracionesGuia.tutorials.section" = "Integraties";
+"integracionesGuia.siri.seeSteps" = "Bekijk de stappen";
+
+"integracionesGuia.intent.app" = "App";
+"integracionesGuia.intent.app.other" = "Andere app";
+"integracionesGuia.gmail.forwardsEverything" = "Let op: kies je ‘Forward a copy of incoming mail’, dan stuurt Gmail al je e-mail door naar Yala, niet alleen die van je bank. Laat ‘Disable forwarding’ geselecteerd: de filters in de laatste stap sturen alleen de e-mails die je kiest.";

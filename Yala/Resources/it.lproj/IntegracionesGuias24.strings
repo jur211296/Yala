@@ -1,0 +1,148 @@
+/*
+  IntegracionesGuias24.strings
+  Yala
+
+  Le guide delle Integrazioni (2.4, parte 2): un passaggio per schermata, con Indietro e Avanti. Tabella a parte, letta con la lingua dell’app (`L10n.IntegracionesGuias24`). Yala, Apple Pay, Siri, Claude, ChatGPT, Grok, Gmail, Outlook, iCloud Mail, Safari, Yape e le banche sono marchi e non si traducono. I nomi di ciò che si tocca in iOS sono scritti come li chiama iOS in questa lingua. «Registra movimento da testo» e «Registra pagamento Apple Pay» sono i nomi delle azioni di Comandi rapidi e non cambiano (decisione 16 del round 2).
+*/
+
+"integracionesGuia.exit" = "Esci";
+"integracionesGuia.exit.hint" = "Salviamo i tuoi progressi. Quando torni, riprendi da qui.";
+"integracionesGuia.stepOf" = "%1$d di %2$d";
+"integracionesGuia.dots" = "Passaggi";
+"integracionesGuia.dot.seen" = "Vai al passaggio %d";
+"integracionesGuia.dot.notYet" = "Passaggio %d, non ancora";
+"integracionesGuia.back" = "Indietro";
+"integracionesGuia.next" = "Avanti";
+"integracionesGuia.readyToTest" = "Pronto, proviamo";
+"integracionesGuia.inApp" = "In %@";
+"integracionesGuia.app.settings" = "Impostazioni";
+"integracionesGuia.app.shortcuts" = "Comandi rapidi";
+"integracionesGuia.app.other" = "Altra app";
+"integracionesGuia.app.yours" = "la tua app";
+
+"integracionesGuia.guide.avisos" = "Avvisi delle app";
+"integracionesGuia.guide.applePay" = "Apple Pay";
+"integracionesGuia.guide.correos" = "E-mail";
+"integracionesGuia.guide.ia" = "Claude, ChatGPT e Grok";
+"integracionesGuia.guide.siri" = "Siri";
+"integracionesGuia.stepsCount" = "%d passaggi";
+
+"integracionesGuia.paso.avisos.app.titulo" = "Di quale app vuoi leggere gli avvisi?";
+"integracionesGuia.paso.avisos.app.cuerpo" = "Scegli l’app che ti avvisa quando paghi o ti pagano: Yape, la tua banca o un’altra. Dopo puoi aggiungerne altre.";
+"integracionesGuia.paso.avisos.previsualizacion.titulo" = "Fai vedere il testo dell’avviso";
+"integracionesGuia.paso.avisos.previsualizacion.cuerpo" = "Nelle Impostazioni dell’iPhone, tocca «Notifiche», poi %@, poi «Anteprime» e scegli «Sempre». Così l’avviso porta l’importo anche con l’iPhone bloccato.";
+"integracionesGuia.paso.avisos.mas.titulo" = "Apri l’app Comandi rapidi e tocca +";
+"integracionesGuia.paso.avisos.mas.cuerpo" = "Comandi rapidi è già sul tuo iPhone. Il + è in basso, al centro. Si apre «Nuovo comando rapido».";
+"integracionesGuia.paso.avisos.notificacion.titulo" = "Scegli «Notifica»";
+"integracionesGuia.paso.avisos.notificacion.cuerpo" = "Nel foglio in basso, tocca la scheda «Automazione». Scorri fino a «App» e tocca «Notifica».";
+"integracionesGuia.paso.avisos.appDelAviso.titulo" = "Scegli %@";
+"integracionesGuia.paso.avisos.appDelAviso.cuerpo" = "Nel blocco in alto, tocca «App» e scegli %@. Non mettere nessun filtro.";
+"integracionesGuia.paso.avisos.accion.titulo" = "Aggiungi l’azione di Yala";
+"integracionesGuia.paso.avisos.accion.cuerpo" = "Nella ricerca del foglio, scrivi «Yala» e tocca «Registra movimento da testo». Resta sotto la notifica.";
+"integracionesGuia.paso.avisos.variable.titulo" = "Scegli quale testo leggere";
+"integracionesGuia.paso.avisos.variable.cuerpo" = "Tocca «Testo», poi «Seleziona variabile» e scegli «Notifica».";
+"integracionesGuia.paso.avisos.campoApp.titulo" = "Indica di che app si tratta e salva";
+"integracionesGuia.paso.avisos.campoApp.cuerpo" = "Tocca la freccia › dell’azione e, in «App», scegli %@. Tocca ‹ in alto a sinistra per salvare.";
+
+"integracionesGuia.paso.applePay.cartera.titulo" = "Scegli «Wallet»";
+"integracionesGuia.paso.applePay.cartera.cuerpo" = "Nel foglio in basso, tocca la scheda «Automazione» e scegli «Wallet». Seleziona le carte che usi.";
+"integracionesGuia.paso.applePay.accion.titulo" = "Aggiungi l’azione di Yala";
+"integracionesGuia.paso.applePay.accion.cuerpo" = "Nella ricerca, scrivi «Yala» e tocca «Registra pagamento Apple Pay».";
+"integracionesGuia.paso.applePay.cantidad.titulo" = "Passa l’importo";
+"integracionesGuia.paso.applePay.cantidad.cuerpo" = "Tocca «Importo», scegli «Input del comando rapido» e poi «Importo».";
+"integracionesGuia.paso.applePay.comercio.titulo" = "Passa l’esercente e salva";
+"integracionesGuia.paso.applePay.comercio.cuerpo" = "Tocca «Esercente», scegli «Input del comando rapido» e poi «Esercente». Se vedi «Mostra all’esecuzione», disattivalo. Tocca ‹ per salvare.";
+"integracionesGuia.paso.applePay.tarjeta.titulo" = "Indica con quale carta hai pagato (puoi saltarlo)";
+"integracionesGuia.paso.applePay.tarjeta.cuerpo" = "Nell’azione di Yala, tocca «Mostra altro» e, in «Carta», scegli la variabile «Carta».";
+
+"integracionesGuia.paso.correos.remitentes.titulo" = "Quali e-mail deve leggere Yala?";
+"integracionesGuia.paso.correos.remitentes.cuerpo" = "Quelle della tua banca, di Rappi, di Uber… Apri un’e-mail di ciascuno e guarda chi la manda, in «Da». Quell’indirizzo ti servirà.";
+"integracionesGuia.paso.correos.correo.titulo" = "Quale posta usi?";
+"integracionesGuia.paso.correos.correo.cuerpo" = "Gmail, Outlook o iCloud Mail. Ti mostriamo i passaggi di quella.";
+"integracionesGuia.paso.correos.direccion.titulo" = "Copia il tuo indirizzo Yala";
+"integracionesGuia.paso.correos.direccion.cuerpo" = "È solo tuo. Copialo: lo incollerai in %@.";
+"integracionesGuia.paso.correos.gmail.escritorio.titulo" = "Apri Gmail nella versione desktop";
+"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "Solo la prima volta: in Safari apri mail.google.com, tocca il pulsante del menu nella barra degli indirizzi, «Impostazioni sito web…» e attiva «Richiedi sito desktop». Puoi farlo anche dal computer.";
+"integracionesGuia.paso.correos.gmail.reenvio.titulo" = "Aggiungi il tuo indirizzo Yala";
+"integracionesGuia.paso.correos.gmail.reenvio.cuerpo" = "Scrivi il tuo Gmail e tocca «Apri Gmail»: si apre su «Inoltro e POP/IMAP». Tocca «Aggiungi un indirizzo di inoltro», incolla il tuo indirizzo e tocca «Avanti», «Procedi» e «OK».";
+"integracionesGuia.paso.correos.gmail.confirmar.titulo" = "Conferma l’inoltro";
+"integracionesGuia.paso.correos.gmail.confirmar.cuerpo" = "Gmail manda a Yala un’e-mail di conferma. Yala la cerca da sola: quando arriva, tocca il pulsante e conferma in Gmail.";
+"integracionesGuia.paso.correos.gmail.filtro.titulo" = "Crea un filtro per ogni mittente";
+"integracionesGuia.paso.correos.gmail.filtro.cuerpo" = "In Gmail tocca «Mostra opzioni di ricerca». In «Da» scrivi l’indirizzo di Rappi e tocca «Crea filtro». Seleziona «Inoltra a», scegli il tuo indirizzo Yala e tocca «Crea filtro». Ripeti per ogni mittente.";
+"integracionesGuia.paso.correos.outlook.abrir.titulo" = "Apri le regole di Outlook";
+"integracionesGuia.paso.correos.outlook.abrir.cuerpo" = "Tocca «Apri Outlook». Outlook si apre in Safari, nella sezione delle regole. Se richiesto, accedi.";
+"integracionesGuia.paso.correos.outlook.regla.titulo" = "Crea una regola per ogni mittente";
+"integracionesGuia.paso.correos.outlook.regla.cuerpo" = "Tocca «Aggiungi nuova regola» e dalle un nome, per esempio «Yala». Come condizione, scegli «Da» e scrivi l’indirizzo del mittente. Come azione, scegli «Inoltra a» e incolla il tuo indirizzo Yala. Tocca «Salva». Ripeti per ogni mittente.";
+"integracionesGuia.paso.correos.icloud.abrir.titulo" = "Apri le regole di iCloud Mail";
+"integracionesGuia.paso.correos.icloud.abrir.cuerpo" = "Tocca «Apri iCloud Mail». Si apre iCloud.com in Safari; se richiesto, accedi con il tuo ID Apple. Tocca l’ingranaggio e scegli «Regole».";
+"integracionesGuia.paso.correos.icloud.regla.titulo" = "Crea una regola per ogni mittente";
+"integracionesGuia.paso.correos.icloud.regla.cuerpo" = "Tocca «Aggiungi una regola». In «Se un messaggio», scegli «è da» e scrivi l’indirizzo del mittente. In «Allora», scegli «Inoltra a» e incolla il tuo indirizzo Yala. Tocca «Fine». Ripeti per ogni mittente.";
+
+"integracionesGuia.paso.ia.elegir.titulo" = "Quale IA usi?";
+"integracionesGuia.paso.ia.elegir.cuerpo" = "Claude, ChatGPT o Grok. I passaggi cambiano un po’ in ciascuna.";
+"integracionesGuia.paso.ia.direccion.titulo" = "Copia l’indirizzo di Yala per la tua IA";
+"integracionesGuia.paso.ia.direccion.cuerpo" = "È l’indirizzo che collega la tua IA a Yala. Lo incollerai in %@.";
+"integracionesGuia.paso.ia.claude.conector.titulo" = "Aggiungilo in Claude";
+"integracionesGuia.paso.ia.claude.conector.cuerpo" = "In Claude, tocca «Impostazioni», poi «Connettori» e «Aggiungi connettore personalizzato». Chiamalo «Yala» e incolla l’indirizzo.";
+"integracionesGuia.paso.ia.claude.permiso.titulo" = "Collega e accetta l’autorizzazione";
+"integracionesGuia.paso.ia.claude.permiso.cuerpo" = "Tocca «Connetti», accetta l’autorizzazione di Yala e accedi con Apple o Google, con lo stesso account che usi in Yala.";
+"integracionesGuia.paso.ia.chatgpt.conector.titulo" = "Attiva la modalità sviluppatore";
+"integracionesGuia.paso.ia.chatgpt.conector.cuerpo" = "In ChatGPT, tocca «Impostazioni», poi «App e connettori», poi «Impostazioni avanzate», e attiva la modalità sviluppatore. Serve un piano a pagamento di ChatGPT.";
+"integracionesGuia.paso.ia.chatgpt.permiso.titulo" = "Crea il connettore «Yala»";
+"integracionesGuia.paso.ia.chatgpt.permiso.cuerpo" = "Crea un connettore chiamato «Yala», con autenticazione OAuth, e incolla l’indirizzo. Accetta l’autorizzazione e accedi con Apple o Google.";
+"integracionesGuia.paso.ia.grok.conector.titulo" = "Aggiungilo in Grok";
+"integracionesGuia.paso.ia.grok.conector.cuerpo" = "In Grok, cerca l’opzione per aggiungere un connettore personalizzato (MCP). Chiamalo «Yala» e incolla l’indirizzo.";
+"integracionesGuia.paso.ia.grok.permiso.titulo" = "Accetta l’autorizzazione";
+"integracionesGuia.paso.ia.grok.permiso.cuerpo" = "Accetta l’autorizzazione di Yala e accedi con Apple o Google, con lo stesso account che usi in Yala.";
+
+"integracionesGuia.paso.siri.decir.titulo" = "Provalo subito";
+"integracionesGuia.paso.siri.decir.cuerpo" = "Di’ «Ehi Siri, crea un registro in Yala» e detta l’importo e cos’era. Non c’è niente da configurare.";
+"integracionesGuia.paso.siri.misAtajos.titulo" = "I tuoi comandi rapidi di Yala";
+"integracionesGuia.paso.siri.misAtajos.cuerpo" = "Nell’app Comandi rapidi ci sono «Le mie spese», «Il mio saldo», «Registra con foto o file» e altri. Tieni premuto su uno per metterlo nella schermata Home.";
+
+"integracionesGuia.fac.openShortcuts" = "Apri Comandi rapidi";
+"integracionesGuia.fac.openShortcuts.detail" = "Apre l’app, non un menu preciso";
+"integracionesGuia.fac.copyYala" = "Copia «Yala»";
+"integracionesGuia.fac.copyYala.detail" = "Per incollarlo nella ricerca";
+"integracionesGuia.fac.copied" = "Copiato";
+"integracionesGuia.fac.copyAddress" = "Copia indirizzo";
+"integracionesGuia.fac.sendLink" = "Mandami il link";
+"integracionesGuia.fac.sendLink.detail" = "Per farlo sul computer: AirDrop, Messaggi o e-mail";
+"integracionesGuia.fac.openMail" = "Apri %@";
+"integracionesGuia.fac.openGmail.detail" = "Apre la scheda dell’inoltro del tuo account";
+"integracionesGuia.fac.gmailAccount" = "Il tuo Gmail";
+"integracionesGuia.fac.confirm.searching" = "Cerco l’e-mail di Gmail…";
+"integracionesGuia.fac.confirm.search" = "Cerca di nuovo";
+"integracionesGuia.fac.confirm.link" = "Conferma in Gmail";
+"integracionesGuia.fac.confirm.code" = "Copia il codice %@";
+"integracionesGuia.fac.confirm.done" = "Gmail ora inoltra a Yala";
+"integracionesGuia.fac.openIA" = "Apri %@";
+"integracionesGuia.fac.openIA.detail" = "Apre l’app";
+"integracionesGuia.fac.openMyShortcuts" = "Apri i miei comandi di Yala";
+"integracionesGuia.address.loading" = "Preparo il tuo indirizzo…";
+"integracionesGuia.address.failed" = "Non siamo riusciti a recuperare il tuo indirizzo. Controlla la connessione e riprova.";
+"integracionesGuia.address.retry" = "Riprova";
+"integracionesGuia.address.needsAccount" = "Per questo, i tuoi dati devono stare nel tuo account Yala e non solo nel tuo iCloud. Spostali da Impostazioni › Integrazioni e torna qui.";
+
+"integracionesGuia.listen.title" = "In attesa della tua prima spesa";
+"integracionesGuia.listen.test.avisos" = "Fai un piccolo pagamento con %@. Puoi anche toccare «Prova con un avviso di esempio».";
+"integracionesGuia.listen.test.applePay" = "Paga qualcosa con Apple Pay: basta un caffè.";
+"integracionesGuia.listen.test.correos" = "Inoltra al tuo indirizzo Yala una vecchia ricevuta di Rappi o un avviso della tua banca.";
+"integracionesGuia.listen.test.ia" = "Di’ a %@: «Annota un pranzo da 25 in Yala».";
+"integracionesGuia.listen.test.siri" = "Di’ a Siri: «Crea un registro in Yala» e poi «12 di taxi».";
+"integracionesGuia.listen.sample" = "Prova con un avviso di esempio";
+"integracionesGuia.listen.sample.understood" = "Yala ha capito: %@. Così arriva un avviso vero nella tua Posta in arrivo. Questo esempio non viene salvato.";
+"integracionesGuia.listen.sample.notUnderstood" = "Yala non ha capito questo esempio. Un avviso vero resta nella tua Posta in arrivo, così lo completi.";
+"integracionesGuia.listen.later" = "Lo provo dopo";
+"integracionesGuia.arrived.title" = "La tua prima spesa è arrivata da sola!";
+"integracionesGuia.arrived.body" = "È nella tua Posta in arrivo, dove le spese aspettano di essere controllate. Salvala e conta.";
+"integracionesGuia.arrived.inbox" = "Posta in arrivo";
+"integracionesGuia.arrived.see" = "Vedila nella Posta in arrivo";
+"integracionesGuia.arrived.finish" = "Fine";
+
+"integracionesGuia.tutorials.section" = "Integrazioni";
+"integracionesGuia.siri.seeSteps" = "Vedi i passaggi";
+
+"integracionesGuia.intent.app" = "App";
+"integracionesGuia.intent.app.other" = "Altra app";
+"integracionesGuia.gmail.forwardsEverything" = "Attenzione: se scegli «Forward a copy of incoming mail», Gmail inoltra a Yala tutta la tua posta, non solo quella della banca. Lascia selezionato «Disable forwarding»: i filtri dell’ultimo passo inviano solo le email che scegli.";

@@ -43,6 +43,9 @@ struct TutorialsListView: View {
                     .listRowSeparator(.hidden)
                 }
 
+                // Las guías de Integraciones (2.4, parte 2), con Apple Pay: se hacen fuera de Yala, un paso por pantalla.
+                integracionesSection
+
                 // Sections
                 ForEach(TutorialCategory.allCases) { category in
                     categorySection(category)
@@ -65,12 +68,15 @@ struct TutorialsListView: View {
         .onAppear { completed = Set(Tutorial.allCases.filter(\.isCompleted)) }
         .navigationDestination(for: Tutorial.self) { tutorial in
             // Apple Pay se hace fuera de Yala, en Atajos: es una guía por pasos (referencia del 2026-09-15), no el
-            // carrusel de vídeo de los tutoriales que se hacen dentro de la app.
+            // carrusel de vídeo de los tutoriales que se hacen dentro de la app. Desde 2.4 vive en «Integraciones».
             if tutorial.usesStepGuide {
-                ApplePayAutomationGuideView()
+                IntegracionGuiaView(.applePay)
             } else {
                 TutorialDetailView(tutorial: tutorial)
             }
+        }
+        .navigationDestination(for: IntegracionGuiaID.self) { guia in
+            IntegracionGuiaView(guia)
         }
     }
 
@@ -80,7 +86,8 @@ struct TutorialsListView: View {
     private func categorySection(_ category: TutorialCategory) -> some View {
         YalaSettingsSection(category.title) {
             // En una `List`, el `NavigationLink` pinta su propio chevron: la fila ya no lleva el suyo.
-            ForEach(category.tutorials) { tutorial in
+            // Apple Pay sale en «Integraciones», arriba: aquí estaría dos veces.
+            ForEach(category.tutorials.filter { !$0.usesStepGuide }) { tutorial in
                 NavigationLink(value: tutorial) {
                     tutorialRow(tutorial)
                 }
@@ -89,6 +96,41 @@ struct TutorialsListView: View {
             }
         }
     }
+
+    // MARK: - Integraciones
+
+    private var integracionesSection: some View {
+        YalaSettingsSection(L10n.IntegracionesGuias24.tutorialsSection) {
+            ForEach(IntegracionGuiaID.allCases) { guia in
+                NavigationLink(value: guia) {
+                    HStack(spacing: DS.Spacing.md) {
+                        Image(systemName: Self.icono(guia))
+                            .font(DS.Typography.subheadline).fontWeight(.medium)
+                            .foregroundStyle(.white)
+                            .frame(width: 28, height: 28)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Self.color(guia)))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                            Text(L10n.IntegracionesGuias24.guideTitle(guia))
+                                .font(DS.Typography.bodyBold)
+                                .foregroundStyle(.thPrimaryText)
+                            Text(L10n.IntegracionesGuias24.stepsCount(IntegracionGuiaCatalogo.pasos(guia).count))
+                                .font(DS.Typography.labelSmall)
+                                .foregroundStyle(.thSecondaryText)
+                        }
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("tutorial_row_guia_\(guia.rawValue)")
+            }
+        }
+    }
+
+    /// El icono y el color de la fila de cada integración en Ajustes › Integraciones (`IntegracionKind`).
+    private static func icono(_ guia: IntegracionGuiaID) -> String { kind(guia).icono }
+    private static func color(_ guia: IntegracionGuiaID) -> Color { kind(guia).color }
+    private static func kind(_ guia: IntegracionGuiaID) -> IntegracionKind { guia.kind(ia: .claude) }
 
     // MARK: - Tutorial Row
 

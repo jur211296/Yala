@@ -259,19 +259,15 @@ struct BankNoticeBankView: View {
 
     private var guideSection: some View {
         YalaSettingsSection(L10n.CapturaAtajoParte2.Bank.guideSection) {
-            guideStep(1, L10n.CapturaAtajoParte2.Bank.guideStep1Title, L10n.CapturaAtajoParte2.Bank.guideStep1Detail)
-            guideStep(2, L10n.CapturaAtajoParte2.Bank.guideStep2Title, guideVersion.step2Detail)
-            guideStep(3, L10n.CapturaAtajoParte2.Bank.guideStep3Title(guideApp), guideVersion.step3Detail(guideApp))
-            guideStep(4, L10n.CapturaAtajoParte2.Bank.guideStep4Title, guideVersion.step4Detail)
-            guideStep(5, L10n.CapturaAtajoParte2.Bank.guideStep5Title, guideVersion.step5Detail(shortcutBankValue))
-            guideStep(6, L10n.CapturaAtajoParte2.Bank.guideStep6Title, L10n.CapturaAtajoParte2.Bank.guideStep6Detail)
-            if let link = BankNoticeShortcutLinks.url(for: bank) {
-                Button(L10n.CapturaAtajoParte2.Bank.addShortcut) { open(link) }
-                    .accessibilityIdentifier("bank_notice_add_shortcut")
-            } else {
-                Button(L10n.CapturaAtajoParte2.Bank.openShortcuts) { openShortcuts() }
-                    .accessibilityIdentifier("bank_notice_open_shortcuts")
+            // Los pasos viven en la guía de un paso por pantalla (Integraciones 2.4, parte 2), con esta app ya elegida.
+            NavigationLink {
+                IntegracionGuiaView(.avisos, eleccion: { $0.app = bank })
+            } label: {
+                Text(L10n.Integraciones24.stepsAgain)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(.thAccentText)
             }
+            .accessibilityIdentifier("bank_notice_see_steps")
             if !isActive {
                 Button(L10n.CapturaAtajoParte2.Bank.confirmSetup) { confirmSetup() }
                     .font(DS.Typography.bodyBold)

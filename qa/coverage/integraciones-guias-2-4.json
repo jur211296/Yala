@@ -1,0 +1,15 @@
+{
+  "area": "integraciones-guias-2-4",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/IntegracionesGuia/**",
+    "Yala/App/Logic/IntegracionesGuia/**",
+    "Yala/Resources/*.lproj/IntegracionesGuias24.strings"
+  ],
+  "scenarioIDs": [
+    "2026-12-07-maquetas-integraciones-2-4"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/IntegracionesGuia24/IntegracionesGuia24UITests | 2026-12-08 (Integraciones 2.4, parte 2): las guías de un paso por pantalla. «Empezar» abre la guía de Avisos de apps, que pide la app (Yape, tu banco u «Otra app»); Atrás y Siguiente siempre abajo; las rayitas solo llevan a un paso visto; «Salir» guarda y «Seguir donde quedaste» retoma en el mismo paso; el último paso espera el primer gasto y, con el aviso sembrado (-uitest-integracion-guia-llega), lo celebra con el gasto de la Bandeja. Las pruebas viejas que llegaban a las pantallas de cada guía (Avisos, Apple Pay, Correos, Tu IA) recorren la guía nueva. unit:YalaTests/IntegracionesGuia24 (avance y retomar, saltar a un paso visto, pasos de cada guía y de cada correo, lo sin verificar en un iPhone, paso final por fuente, enlace del QR de la web, la app elegida llega a la acción de Atajos con el mismo identificador, los 16 idiomas y la voz de marca, cableado de las pantallas viejas). Device-QA en el iPhone 14: solo mirar pantallas; una automatización real con el teléfono bloqueado queda para Jürgen.",
+  "owner": "",
+  "lastVerified": "2026-12-08"
+}

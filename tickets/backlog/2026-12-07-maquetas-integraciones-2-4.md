@@ -10,9 +10,9 @@ source: Pedido de Jürgen (7-dic-2026, t2312u y t2313u) y su segunda ronda (8-di
 # Integraciones: una sola página en Preferencias, con chips, detalle por integración y guías de pasos exactos (2.4)
 
 **Elegido el 8-dic (t2318u): las 16 recomendadas.** Se construye en tres partes: la **parte 1** (la página, el detalle
-por integración, el «?» y los interruptores) está hecha: `tickets/done/2026-12-08-integraciones-2-4-parte-1.md`. Quedan
-la parte 2 (las guías de pasos exactos, «Banco» → «App» en Atajos, los nombres de iOS) y la parte 3 (leer recibos de
-comercios en el servidor). Este ticket describe la **segunda ronda**, que sustituye a la primera. Las
+por integración, el «?» y los interruptores) está hecha: `tickets/done/2026-12-08-integraciones-2-4-parte-1.md`. La **parte 2**
+(las guías de pasos exactos, «Banco» → «App» en Atajos, los nombres de iOS) también:
+`tickets/done/2026-12-08-integraciones-2-4-parte-2.md`. Queda la parte 3 (leer recibos de comercios en el servidor). Este ticket describe la **segunda ronda**, que sustituye a la primera. Las
 maquetas están en el artifact https://claude.ai/artifact/EPcmRBsPrHUSnnjgbMfZZq (fuente:
 `docs/propuestas/integraciones-2-4/ronda-2/index.html`). La ronda 1 sigue en
 https://claude.ai/artifact/XR7b6YebrMuEVeZXCk6x9Y para comparar, y ya no manda.

@@ -26,11 +26,14 @@ final class CorreoBancoGratisUITests: XCTestCase {
         // Integraciones 2.4: Ajustes › Integraciones › Correos › «Empezar» (antes, la fila «Correo del banco»).
         app.openIntegracionGuide("correos")
 
-        // Presencia que discrimina: la dirección ya llegó (la respuesta vieja se leyó) y las guías están pintadas.
-        let address = app.descendants(matching: .any)["bank_email_address"]
+        // Integraciones 2.4 (parte 2): la guía de un paso por pantalla; el correo se elige en el paso 2 y la dirección
+        // sale en el 3. Presencia que discrimina: la dirección ya llegó (la respuesta vieja se leyó) y las guías están.
+        app.buttons["integracion_guia_next"].tap()
+        XCTAssertTrue(app.buttons["integracion_guia_choice_gmail"].waitForExistence(timeout: 5), "No están las guías.")
+        app.buttons["integracion_guia_next"].tap()
+        let address = app.descendants(matching: .any)["integracion_guia_address"].firstMatch
         XCTAssertTrue(address.waitForExistence(timeout: 10), "No salió la dirección de Yala.")
         XCTAssertEqual(address.label, "auto+k7m2xq9wpb@yalainbox.com")
-        XCTAssertTrue(app.buttons["bank_email_provider_gmail"].exists, "No están las guías.")
 
         XCTAssertFalse(app.descendants(matching: .any)["bank_email_quota"].exists, "Sigue la línea del cupo de prueba.")
         XCTAssertFalse(app.descendants(matching: .any)["bank_email_see_pro"].exists, "Sigue el botón «Ver Yala Pro».")
