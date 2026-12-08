@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: "groups, modo-nube"
 created: 2026-09-28
-updated: 2026-10-08
+updated: 2026-12-08
 source: "residual de `groups-outbox-rows-without-a-live-session-have-no-exit` (review adversarial, 2026-09-28)"
 ---
 
@@ -50,3 +50,14 @@ Triage 2026-10-08: abierto · low → low · las filas sin dueño probado siguen
   El canario que pide medir la población vive en `MetricsService`, fuera del `toca:`.
 - Para Jürgen: (A) primero el canario (cuántos teléfonos caen aquí) en un lote propio, y decidir con el número; (B) el gesto
   «estos cambios son míos» con confirmación; (C) dejarlo así (no hay pérdida silenciosa: el cierre las cuenta y avisa).
+
+## Canario puesto el 2026-12-08 (decisión de Jürgen del 8-dic, opción A) — espera decisión
+
+- `MetricsService.groupsOutboxRowsWithoutProvenOwner`: justo después de `adoptOwnersForUnownedRows` en `performDrain`, cuenta las
+  filas de `GroupSyncOutbox` con `ownerUserID == nil`. `value` = filas; `detail` = tramo (`rows=1`, `2-5`, `6-20`, `21+`). Una
+  vez por proceso y solo con filas: cuenta arranques con el problema, no personas. Sin datos personales ni importes.
+- No cambia «retener gana a reatribuir» ni sube esas filas. Ampliación del alcance autorizada por Frank: una línea en
+  `GroupsSyncClient.swift`.
+- Test: `YalaTests/GruposDecisiones8Dic/CanarioFilasSinDuenoTests` (recuento, tramos y cableado).
+- Sigue abierto: con el número del canario, Jürgen decide entre (B) el gesto «estos cambios son míos» con confirmación o
+  (C) dejarlo así.

@@ -470,6 +470,7 @@ final class GroupTransactionBridge {
                 realSubcat: realSubcat,
                 optInCoversSubcategory: optInCoversSubcategory || splitLinesCoverSubcategory,
                 virtualAccount: virtualAccount,
+                groupName: group.name,
                 context: context
             )
             // La pata que el Caso B deja: la conservada, la rehecha en otra divisa o la nueva (con la receta trasplantada).
@@ -554,6 +555,7 @@ final class GroupTransactionBridge {
                 realSubcat: realSubcat,
                 optInCoversSubcategory: optInCoversSubcategory,
                 virtualAccount: virtualAccount,
+                groupName: group.name,
                 context: context
             )
             // Puente apagado: la receta no se aplica (D5).
@@ -882,6 +884,7 @@ final class GroupTransactionBridge {
         realSubcat: Subcategory?,
         optInCoversSubcategory: Bool,
         virtualAccount: Account,
+        groupName: String,
         context: ModelContext
     ) throws -> TransactionItem? {
         var realTx = existingRealTx
@@ -891,9 +894,24 @@ final class GroupTransactionBridge {
         }
 
         // Preserve+update del real superviviente: SOLO monto/fecha/grupo (jamás cuenta/
-        // note/tags ni una subcat ya puesta). Gateado por currency compatible para no
-        // corromper data del user.
-        if let realTx, realTx.currencyCode == expense.currencyCode {
+        // note/tags ni una subcat ya puesta). Con la divisa cambiada no se toca: se conserva y se avisa.
+        if let realTx, realTx.currencyCode != expense.currencyCode {
+            // Decisión B de Jürgen (8-dic-2026, ticket `bridge-virtual-only-currency-mismatch-is-silent`): con el puente
+            // apagado, un gasto cuya divisa ya no es la del registro real CONSERVA el registro (es de la persona, y el
+            // puente apagado no borra nada suyo), NO crea la pata virtual en la divisa nueva (compensaría un registro que
+            // no cuadra) y deja en la Bandeja el mismo aviso «cambió de divisa» que el puente encendido.
+            if let preservedVirtual { try deleteLegWithEntries(preservedVirtual, context: context) }
+            createDraftCaseA(
+                expense: expense,
+                reason: .currencyChanged,
+                actorName: nil,  // sync remoto no expone "modifiedBy" → impersonal.
+                groupName: groupName,
+                needsSubcategory: realSubcat == nil,
+                context: context
+            )
+            return nil
+        }
+        if let realTx {
             realTx.amount = -totalAmount
             realTx.date = expense.date
             realTx.splitTotalAmount = totalAmount
@@ -1645,8 +1663,11 @@ final class GroupTransactionBridge {
     /// pendientes de «¿a qué cuenta llegó?» no cuentan). `expectsOutflow` es el sentido que la liquidación tiene HOY para
     /// mí (yo pago ⇒ `true`), `nil` si no se pudo resolver. Devuelve si escribió algo.
     ///
-    /// El aviso lleva la cuenta y la subcategoría de la transacción real (solo para enseñarlo) y NO se enlaza a ella
-    /// (`InboxDraft.isSettlementAmountChangeNotice` dice por qué): ajustar la resuelve por la marca.
+    /// El aviso NO lleva cuenta ni subcategoría (Jürgen, 8-dic-2026): la fila y la hoja las leen de la transacción real a
+    /// través de la marca (`InboxDraft.settlementAmountChangeTarget(in:)`), que es lo único que el ajuste toca. Copiarlas
+    /// al aviso hacía que un dispositivo anterior a la marca lo tomara por un borrador listo y lo registrara en esa cuenta.
+    /// Tampoco se enlaza a la transacción (`InboxDraft.isSettlementAmountChangeNotice` dice por qué): ajustar la resuelve
+    /// por la marca. Un aviso pendiente de antes de este cambio pierde las dos en la siguiente pasada.
     @discardableResult
     static func reconcileAmountChangeNotices(
         for settlement: SplitSettlement,
@@ -1679,17 +1700,14 @@ final class GroupTransactionBridge {
 
         var wrote = false
         if let amount = plan.pendingAmount,
-           let mark = marks.first(where: { $0.approvedTransaction != nil }),
-           let transaction = mark.approvedTransaction {
+           let mark = marks.first(where: { $0.approvedTransaction != nil }) {
             if let index = plan.keepPendingIndex {
                 // Solo lo que cambia: el arranque pasa por aquí cada vez, y una reescritura idéntica guardaría para nada.
                 let notice = notices[index]
                 var changed = false
                 if notice.amount != amount { notice.amount = amount; changed = true }
-                if let account = transaction.account, notice.account?.persistentModelID != account.persistentModelID {
-                    notice.account = account
-                    changed = true
-                }
+                if notice.account != nil { notice.account = nil; changed = true }
+                if notice.subcategory != nil { notice.subcategory = nil; changed = true }
                 if let counterpartName, notice.originActorName != counterpartName {
                     notice.originActorName = counterpartName
                     changed = true
@@ -1707,8 +1725,8 @@ final class GroupTransactionBridge {
                     note: settlement.note ?? mark.note,
                     amount: amount,
                     date: settlement.date,
-                    account: transaction.account,
-                    subcategory: transaction.subcategory ?? mark.subcategory,
+                    account: nil,
+                    subcategory: nil,
                     sourceType: .groupSettlement,
                     confidenceAmount: 1.0,
                     confidenceDate: 1.0,

@@ -20,6 +20,7 @@
 
 import CryptoKit
 import Foundation
+import SwiftData
 
 // MARK: - Catálogo de canarios
 
@@ -444,6 +445,12 @@ enum MetricsCanary: String {
     /// El cierre siguió sin subir esos cambios, con la persona conforme. Mismo `detail`. Frente al anterior, cuántos eligieron
     /// salir sin volver a entrar.
     case groupsSignOutLossDiscarded
+    /// Tras buscarles dueño (`GroupsSyncClient.adoptOwnersForUnownedRows`), quedan en la cola de Grupos cambios cuyo dueño no
+    /// se pudo probar y que por eso no sube nadie (ticket `groups-outbox-rows-without-a-provable-owner-never-upload`; mide
+    /// la población antes de decidir, opción A de Jürgen del 8-dic-2026). `value` = cuántas filas; `detail` = el tramo
+    /// (`rows=1`, `rows=2-5`, `rows=6-20`, `rows=21+`), sin PII ni importes. Una vez por proceso y solo con filas: cuenta
+    /// ARRANQUES con el problema, no personas.
+    case groupsOutboxRowsWithoutProvenOwner
 
     // Tus datos en la nube con un teléfono sin App Attest (ticket `cloud-phone-without-app-attest-cannot-sign-out-with-personal-changes`)
     /// Un cierre de sesión en la NUBE se bloqueó en los cambios PERSONALES de un teléfono con la racha terminal y dejó
@@ -746,6 +753,39 @@ extension MetricsService {
             detail: "\(model)|\(context.rawValue)",
             value: Double(count)
         )
+    }
+
+    /// Filas de la cola de Grupos sin dueño probado (`ownerUserID == nil`), contadas en el store. Sin efectos.
+    static func unownedGroupsOutboxRowCount(in context: ModelContext) throws -> Int {
+        try context.fetchCount(FetchDescriptor<GroupSyncOutbox>(predicate: #Predicate { $0.ownerUserID == nil }))
+    }
+
+    /// El tramo que viaja en `detail`: el número exacto va en `value`, el tramo sirve para agrupar sin sumar.
+    nonisolated static func unownedGroupsOutboxBucket(_ count: Int) -> String {
+        switch count {
+        case ...1: return "rows=1"
+        case 2...5: return "rows=2-5"
+        case 6...20: return "rows=6-20"
+        default: return "rows=21+"
+        }
+    }
+
+    /// Canario `groupsOutboxRowsWithoutProvenOwner`: lo llama el drain del canal de Grupos justo después de buscar dueño a
+    /// las filas que no lo tienen. Solo cuenta: no cambia «retener gana a reatribuir» ni sube nada.
+    static func groupsOutboxRowsWithoutProvenOwner(context: ModelContext) {
+        guard isStarted else { return }
+        let count: Int
+        do {
+            count = try unownedGroupsOutboxRowCount(in: context)
+        } catch {
+            #if DEBUG
+            print("MetricsService: groupsOutboxRowsWithoutProvenOwner: Error: \(error)")
+            #endif
+            return
+        }
+        guard count > 0 else { return }
+        canaryOnce(.groupsOutboxRowsWithoutProvenOwner, key: "drain",
+                   detail: unownedGroupsOutboxBucket(count), value: Double(count))
     }
 
     static func routingIntentSuperseded(droppedID: String, by incomingID: String) {

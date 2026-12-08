@@ -1275,6 +1275,7 @@ final class GroupsSyncClient {
             let signInLog = signInLogProvider()
             drainSignInLog = signInLog
             adoptOwnersForUnownedRows(context: context, log: signInLog)
+            MetricsService.groupsOutboxRowsWithoutProvenOwner(context: context)
 
             // C2-bis (CRÍTICO #1): partición POR-GRUPO simétrica del push. Solo los grupos del canal BACKEND
             // (`isBackendGroup`) drenan al outbox — sin este muro, editar un grupo CloudKit bajo flag ON

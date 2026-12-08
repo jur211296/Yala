@@ -121,8 +121,9 @@ struct GroupSettlementAmountChangeSheet: View {
             person, group, before, now, target.accountName, inAccount)
     }
 
+    /// La categoría de la transacción que se ajusta, leída por la marca: el aviso no lleva categoría desde el 8-dic-2026.
     private var categoryReadOnly: (name: String, iconName: String, colorHex: String)? {
-        guard let sub = draft.subcategory else { return nil }
+        guard let sub = draft.settlementAmountChangeSubcategory(in: modelContext) else { return nil }
         return (sub.name, sub.iconName ?? sub.safeCategory.iconName ?? "folder", sub.safeCategory.colorHex)
     }
 

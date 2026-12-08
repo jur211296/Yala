@@ -254,6 +254,29 @@ final class InboxDraft: Identifiable {
         sourceType == .groupSettlement && originReasonKey == DraftOriginReason.settlementAmountChanged.rawValue
     }
 
+    /// **Lo que ajusta este aviso, resuelto por la marca** (`GroupTransactionBridge.amountChangeTarget`): la marca viva y su
+    /// transacción. `nil` si no es un aviso, si no hay marca viva o si hay dos. El aviso no lleva cuenta ni subcategoría
+    /// propias desde el 8-dic-2026, así que la fila y la hoja leen de aquí la cuenta, la categoría y el icono.
+    @MainActor
+    func settlementAmountChangeTarget(in context: ModelContext) -> (mark: InboxDraft, transaction: TransactionItem)? {
+        guard isSettlementAmountChangeNotice else { return nil }
+        do {
+            return try GroupTransactionBridge.amountChangeTarget(settlementID: splitSettlementID, in: context)
+        } catch {
+            #if DEBUG
+            print("InboxDraft: settlementAmountChangeTarget: Error: \(error)")
+            #endif
+            return nil
+        }
+    }
+
+    /// La categoría que enseña el aviso de importe cambiado: la de la transacción que ajusta o, si no tiene, la de la marca.
+    @MainActor
+    func settlementAmountChangeSubcategory(in context: ModelContext) -> Subcategory? {
+        guard let target = settlementAmountChangeTarget(in: context) else { return nil }
+        return target.transaction.subcategory ?? target.mark.subcategory
+    }
+
     /// **El aviso de que las líneas de tu parte ya no cuadran** (Grupos B, D6 del ticket `grupos-tu-parte-en-lineas`).
     /// El gasto cambió de importe o de reparto y la receta ya no suma tu parte: el puente dejó tu parte en una sola línea,
     /// conservó la receta y pide aquí la categoría de esa línea. Aprobarlo retira la receta (`DraftService`); «Partir»
@@ -275,6 +298,9 @@ final class InboxDraft: Identifiable {
     /// Para drafts pendientes usa las relaciones vivas
     var hasAllRequiredFields: Bool {
         guard amount != nil else { return false }
+        // El aviso de importe cambiado nace sin cuenta ni subcategoría (Jürgen, 8-dic-2026): la fila las lee de la
+        // transacción a través de la marca (`settlementAmountChangeTarget(in:)`). No le falta nada que la persona elija.
+        if isSettlementAmountChangeNotice { return true }
 
         switch status {
         case .approved, .rejected:

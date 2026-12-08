@@ -1,11 +1,11 @@
 ---
 id: settlement-amount-change-notice-on-a-build-before-the-approval-mark
-status: backlog
+status: done
 priority: low
 area: "groups, sync, inbox"
 created: 2026-10-05
 source: "review adversarial de `settlement-amount-edited-after-approval-leaves-the-bank-stale` (2026-10-05, lentes de dinero y de consumidores); leído en código, NO reproducido"
-updated: 2026-10-08
+updated: 2026-12-08
 ---
 
 # Un dispositivo con una versión de antes del 28-sep puede registrar dos veces el pago de un aviso de importe cambiado
@@ -52,3 +52,13 @@ Triage 2026-10-08: abierto · low → low · sigue pasando y la versión publica
   `toca:` del lote: sin ellos, la fila del aviso saldría como «incompleta» en el build nuevo.
 - Para Jürgen: (A) ampliar el alcance a esos tres ficheros en un lote propio, o (B) aceptar la ventana, que es la de los
   dispositivos que no se han actualizado desde 2.0.4.
+
+## Resuelto el 2026-12-08 (decisión de Jürgen del 8-dic, opción A)
+
+- El aviso nace sin cuenta ni subcategoría (`reconcileAmountChangeNotices`), y uno pendiente de antes las pierde en la
+  siguiente pasada. Un build sin `groupSettlementAlreadyRegistered` ya no lo puede aprobar sin elegir cuenta a mano.
+- `InboxDraft.hasAllRequiredFields` lo da por completo; `isReadyToApprove` sigue en falso. La fila y la hoja leen cuenta,
+  categoría e icono por la marca (`InboxDraft.settlementAmountChangeTarget(in:)` y `settlementAmountChangeSubcategory(in:)`).
+  Ampliación del alcance autorizada: `GroupSettlementAmountChangeSheet.swift`.
+- Test: `YalaTests/GruposDecisiones8Dic/AvisoImporteSinCuentaTests` y el aserto puesto al día en
+  `SettlementAmountChangeNoticeTests`. Capturas antes y después en `capturas/2026-12-08-grupos-decisiones-2-4/`.
