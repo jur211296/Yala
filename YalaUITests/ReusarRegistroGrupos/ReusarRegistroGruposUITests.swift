@@ -96,6 +96,13 @@ final class ReusarRegistroGruposUITests: XCTestCase {
         XCTAssertTrue(pago.waitForExistence(timeout: 10), "El pago compartido no aparece en la lista.")
         adjuntar(app, "reusar-pago-creado")
 
+        // El aviso «Recurrente creado · este registro es su primer pago» vive en su propia ventana, encima de todo, y
+        // durante sus 5 s tapa la fila: el toque caía en él y el detalle no se abría (7-dic-2026, rojo también en
+        // `origin/2.3.1`; con el aviso ya ido la fila abre su detalle). Se espera a que se vaya y a que la fila quede quieta.
+        let aviso = app.descendants(matching: .any)["saved_record_notice"]
+        XCTAssertTrue(aviso.waitForNonExistence(timeout: 10), "El aviso de guardado no se fue.")
+        XCTAssertTrue(app.waitForSettledLayout(of: pago), "La fila del pago no se quedó quieta.")
+
         // Al abrirlo es compartido de «Jurpi», con su división (el gasto quedó como su primer pago).
         pago.tap()
         let editar = app.buttons["pencil"].firstMatch

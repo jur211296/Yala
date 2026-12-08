@@ -12,6 +12,7 @@ struct LimitReachedBanner: View {
     // MARK: - Environment
 
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     // MARK: - Properties
 
@@ -32,28 +33,25 @@ struct LimitReachedBanner: View {
     /// Presupuestos (UX 2.2 · L9-9): informa sin alarmar. Sin rojo ni estrella con brillo, y la cifra es el límite del
     /// plan, no «6 de 3».
     private func budgetsNeutralBanner(limit: Int) -> some View {
-        HStack(spacing: DS.Spacing.md) {
-            Image(systemName: "info.circle")
-                .font(DS.Typography.body)
-                .foregroundStyle(.secondary)
-                .accessibilityHidden(true)
-
-            Text(L10n.UXL9.freePlanBanner(limit))
-                .font(DS.Typography.subheadline)
-                .foregroundStyle(.thPrimaryText)
-                .fixedSize(horizontal: false, vertical: true)
-
-            Spacer(minLength: DS.Spacing.sm)
-
-            Button {
-                onUpgrade()
-            } label: {
-                Text(L10n.UXL9.seePro)
-                    .font(DS.Typography.labelSmall)
-                    .foregroundStyle(.thAccentText)
+        Group {
+            // A tamaños de accesibilidad, el icono arriba, el texto a todo lo ancho y «Ver Pro» debajo: en una fila, en el
+            // SE con el mayor tamaño el texto se partía en sílabas («presu-pues-tos», barrido final de 2.3.1, H2). A
+            // tamaño normal, la fila de siempre.
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+                    budgetsInfoIcon
+                    budgetsBannerText(limit: limit)
+                    budgetsSeeProButton
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            } else {
+                HStack(spacing: DS.Spacing.md) {
+                    budgetsInfoIcon
+                    budgetsBannerText(limit: limit)
+                    Spacer(minLength: DS.Spacing.sm)
+                    budgetsSeeProButton
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("budgets_free_plan_see_pro")
         }
         .padding(DS.Spacing.md)
         .background(
@@ -61,6 +59,32 @@ struct LimitReachedBanner: View {
                 .fill(Color(.tertiarySystemFill))
         )
         .accessibilityIdentifier("budgets_free_plan_banner")
+    }
+
+    private var budgetsInfoIcon: some View {
+        Image(systemName: "info.circle")
+            .font(DS.Typography.body)
+            .foregroundStyle(.secondary)
+            .accessibilityHidden(true)
+    }
+
+    private func budgetsBannerText(limit: Int) -> some View {
+        Text(L10n.UXL9.freePlanBanner(limit))
+            .font(DS.Typography.subheadline)
+            .foregroundStyle(.thPrimaryText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var budgetsSeeProButton: some View {
+        Button {
+            onUpgrade()
+        } label: {
+            Text(L10n.UXL9.seePro)
+                .font(DS.Typography.labelSmall)
+                .foregroundStyle(.thAccentText)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("budgets_free_plan_see_pro")
     }
 
     private var alertBanner: some View {
