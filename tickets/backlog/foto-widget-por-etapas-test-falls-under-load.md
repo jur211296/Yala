@@ -4,7 +4,7 @@ status: backlog
 priority: high
 area: "widgets, pruebas"
 created: 2026-11-22
-updated: 2026-12-07
+updated: 2026-12-08
 source: "gate de `welcome-returns-after-the-account-is-ready` (2026-11-22, Mini)"
 ---
 
@@ -49,3 +49,9 @@ rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
 2 de 2 veces: `vueltas >= 3` y que la foto llegue a estar en marcha. Con la pausa, verdes.
 
 **Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.
+
+## Medición del 8-dic
+
+Del 3-dic (entrada en la lista) al 8-dic 00:00 Lima: ningún rescate, ni dentro ni fuera de la lista. El arreglo
+mergeó el 7-dic a las 12:40, con menos de un día de CI detrás: **sigue en la lista** hasta una semana sin rescate o
+hasta el 17-dic. Cifras: `docs/verificacion/medicion-2026-12-01/README.md`, §4.
