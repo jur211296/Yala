@@ -52,7 +52,8 @@ struct ArreglosFinde23IdiomaTests {
     @Test func elCableado_noVuelveAlIdiomaDelTelefono() throws {
         let perfil = try Fuente.leer("Yala/App/Views/Profile/ProfileView.swift")
         #expect(!perfil.contains("String(localized: \"settings.siriShortcuts\")"))
-        #expect(perfil.contains("title: L10n.ArreglosFinde23.siriShortcutsRow"))
+        // Integraciones 2.4: la fila de Siri salió de Ajustes; la de Integraciones también sigue el idioma de Yala.
+        #expect(perfil.contains("title: L10n.Integraciones24.title"))
         let contenido = try Fuente.leer("Yala/App/ContentView.swift")
         #expect(contenido.contains("Tab(L10n.Tab.search, systemImage: \"magnifyingglass\", value: .search, role: .search)"))
         #expect(!contenido.contains("Tab(value: .search, role: .search)"))

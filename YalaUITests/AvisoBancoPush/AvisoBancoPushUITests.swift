@@ -99,18 +99,8 @@ final class AvisoBancoPushUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: ["-uitest-bank-email", permission, "-stepGuide.progress.bankEmailGmail", "3"])
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        let profile = app.buttons["profile_avatar"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20), "No apareció profile_avatar.")
-        profile.tap()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        let row = app.buttons["profile_bank_email"]
-        var attempts = 0
-        while !(row.exists && row.isHittable) && attempts < 10 {
-            app.swipeUp()
-            attempts += 1
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No apareció la fila «Correo del banco».")
-        row.tap()
+        // Integraciones 2.4: Ajustes › Integraciones › Correos › «Empezar» (antes, la fila «Correo del banco»).
+        app.openIntegracionGuide("correos")
         let gmail = app.buttons["bank_email_provider_gmail"]
         XCTAssertTrue(gmail.waitForExistence(timeout: 10), "No se abrió «Correo del banco».")
         gmail.tap()

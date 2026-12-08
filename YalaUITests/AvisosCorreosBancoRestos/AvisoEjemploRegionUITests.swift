@@ -48,11 +48,7 @@ final class AvisoEjemploRegionUITests: XCTestCase {
 
     /// Ajustes › Avisos del banco › «Tu banco o app» (u «Otro banco» en Perú), hasta el aviso de ejemplo.
     private func openOtherBankSample(_ app: XCUIApplication) -> XCUIElement {
-        app.openProfile()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        let row = app.buttons["profile_bank_notices"]
-        scrollTo(row, in: app)
-        row.tap()
+        app.openIntegracionGuide("avisos")  // Integraciones 2.4: antes, la fila «Avisos del banco».
         let other = app.buttons["bank_notices_bank_other"]
         XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 10), "No se abrió «Avisos del banco».")
         scrollTo(other, in: app)   // en Perú va detrás de los seis bancos con reglas

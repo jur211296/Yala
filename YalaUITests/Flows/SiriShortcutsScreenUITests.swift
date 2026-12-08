@@ -19,12 +19,8 @@ final class SiriShortcutsScreenUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest()
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        let profile = app.buttons["profile_avatar"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20), "No apareció profile_avatar.")
-        profile.tap()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        scrollTo(app.buttons["Siri y Atajos"], in: app)
-        app.buttons["Siri y Atajos"].tap()
+        // Integraciones 2.4: Ajustes › Integraciones › Siri › «Abrir mis atajos de Yala» (antes, la fila «Siri y Atajos»).
+        app.openIntegracionGuide("siri")
 
         // Los nombres de Atajos, y ya no los de antes («Registro rápido», «Entrada por voz»).
         XCTAssertTrue(app.staticTexts["Nuevo registro"].waitForExistence(timeout: 5))
@@ -107,12 +103,8 @@ final class SiriShortcutsScreenUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: ["-uitest-siri-model", model])
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        let profile = app.buttons["profile_avatar"]
-        XCTAssertTrue(profile.waitForExistence(timeout: 20), "No apareció profile_avatar.")
-        profile.tap()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        scrollTo(app.buttons["Siri y Atajos"], in: app)
-        app.buttons["Siri y Atajos"].tap()
+        // Integraciones 2.4: Ajustes › Integraciones › Siri › «Abrir mis atajos de Yala» (antes, la fila «Siri y Atajos»).
+        app.openIntegracionGuide("siri")
         return app
     }
 

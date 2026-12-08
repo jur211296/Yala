@@ -1,6 +1,6 @@
 ---
 name: una-linea-fuera-del-toca
-description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov y 6-dic-2026)
+description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov, 6-dic y 8-dic-2026)
 metadata:
   type: feedback
   indice: raiz
@@ -22,3 +22,9 @@ Segunda vez, 6-dic-2026 (tirones 2.3.1 · 8): la causa medida de un congelamient
 `RecordsStandaloneView`, fuera del `toca:`. Pregunté con A (tocar solo esas líneas) y B (ticket); Jürgen contestó en el chat
 en minutos «Sí, adelante… amplía tu toca a esos tres archivos». Al final `RecordsStandaloneView` no hizo falta: medir antes
 de tocar dejó el cambio en dos. Pregunta por el máximo que podrías necesitar y toca solo lo que la medida pida.
+
+Tercera vez, 8-dic-2026 (Integraciones 2.4, parte 1): quitar filas de Ajustes rompía **pruebas** fuera del `toca:` —ocho
+XCUITest que llegaban a su guía por la fila vieja y, que no vi a la primera, tres scans unitarios que leen
+`ProfileView.swift`—. Salieron dos consultas en vez de una y las dos se aprobaron (A). **Antes de preguntar, busca las dos
+clases de consumidores de lo que quitas: los `accessibilityIdentifier` en `YalaUITests` y el nombre del fichero en
+`YalaTests` (los scans leen la fuente)**, y pide todo junto.

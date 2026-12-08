@@ -28,18 +28,11 @@ final class ConectaTuIAUITests: XCTestCase {
         return app
     }
 
+    /// Integraciones 2.4: Ajustes › Integraciones › Claude › «Ver los pasos otra vez» (antes, la fila «Tu IA»).
     private func openTuIA(_ app: XCUIApplication) {
-        app.openProfile()
-        let row = app.buttons["profile_conecta_tu_ia"]
-        var swipes = 0
-        while !(row.exists && row.isHittable) && swipes < 10 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(row.exists, "Falta la fila «Tu IA» en Ajustes.")
-        row.tap()
+        app.openIntegracionGuide("claude")
         XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_header"].firstMatch.waitForExistence(timeout: 10),
-                      "«Tu IA» no abrió «Conecta tu IA».")
+                      "El detalle de Claude no abrió «Conecta tu IA».")
     }
 
     private func openInbox(_ app: XCUIApplication) {
@@ -49,8 +42,15 @@ final class ConectaTuIAUITests: XCTestCase {
     }
 
     func test_ajustes_sinLaCuentaDeYala_loDicePrimero_yChatGPTAvisaDelPlan() {
-        let app = launch()
-        openTuIA(app)
+        // Integraciones 2.4: sin la cuenta, el detalle de la IA en Ajustes dice por qué la necesita; la página «Conecta
+        // tu IA» sin cuenta se abre desde la Bandeja vacía, como antes.
+        let ajustes = launch()
+        ajustes.openIntegracion("claude")
+        XCTAssertTrue(ajustes.descendants(matching: .any)["integracion_needs_account"].firstMatch.waitForExistence(timeout: 5),
+                      "Sin la cuenta de Yala, el detalle de Claude tiene que decir qué falta.")
+        let app = launch(["-uitest-inbox-empty"])
+        openInbox(app)
+        app.buttons["inbox_conecta_ia_connect"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_needs_account"].firstMatch.waitForExistence(timeout: 5),
                       "Sin la cuenta de Yala, la página tiene que decir qué falta.")
         XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_step_1"].firstMatch.exists, "Faltan los pasos.")

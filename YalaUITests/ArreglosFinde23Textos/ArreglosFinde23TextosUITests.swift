@@ -40,11 +40,12 @@ final class ArreglosFinde23TextosUITests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 15), "Ajustes no volvió tras cambiar el idioma.")
         back.tap()
 
-        let siri = app.buttons["profile_siri_shortcuts"]
+        // Integraciones 2.4: la fila de Siri pasó a Integraciones; la última fila de Preferencias es la que se mira.
+        let siri = app.buttons["profile_integraciones"]
         var swipes = 0
         while !siri.exists && swipes < 8 { app.swipeUp(); swipes += 1 }
-        XCTAssertTrue(siri.waitForExistence(timeout: 5), "No apareció la fila de Siri.")
-        XCTAssertTrue(siri.label.contains("Siri & Shortcuts"),
+        XCTAssertTrue(siri.waitForExistence(timeout: 5), "No apareció la fila de Integraciones.")
+        XCTAssertTrue(siri.label.contains("Integrations"),
                       "La fila sigue el idioma del teléfono, no el de Yala: «\(siri.label)».")
 
         let close = app.buttons.matching(NSPredicate(format: "label IN %@", ["Close", "Cerrar"])).firstMatch
@@ -149,16 +150,8 @@ final class ArreglosFinde23TextosUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: ["-uitest-bank-email"] + extra)
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        app.openProfile(timeout: 20)
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        let row = app.buttons["profile_bank_email"]
-        var attempts = 0
-        while !(row.exists && row.isHittable) && attempts < 10 {
-            app.swipeUp()
-            attempts += 1
-        }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No apareció la fila «Correo del banco».")
-        row.tap()
+        // Integraciones 2.4: Ajustes › Integraciones › Correos › «Empezar» (antes, la fila «Correo del banco»).
+        app.openIntegracionGuide("correos")
         XCTAssertTrue(app.buttons["bank_email_provider_gmail"].waitForExistence(timeout: 10), "No se abrió «Correo del banco».")
         return app
     }

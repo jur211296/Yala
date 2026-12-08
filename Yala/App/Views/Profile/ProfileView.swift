@@ -558,15 +558,6 @@ struct ProfileView: View {
     /// exactamente `CloudAuthService.shared.hasSession` (byte-idéntico); `UITestHooks.fakeBackendSession`
     /// es inerte fuera de DEBUG (`hasArg` → false) y solo lo fuerza a `true` para QA/XCUITest del diálogo
     /// D5 en el simulador, donde no hay sign-in backend real (SIWA/Google no corren). NO crea sesión real.
-    /// «Correo del banco» (2.3): solo con los datos en la nube y sesión, y fuera de solo-grupos.
-    private var showsBankEmailRow: Bool {
-        CloudSessionRevision.shared.track()
-        return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow(
-            storageIsCloud: CloudSyncFlags.storageMode == .cloud,
-            hasSession: CloudAuthService.shared.hasSession,
-            isGroupsFocusedShell: isGroupsOnlyShell)
-    }
-
     ///
     /// **Desde el 2026-11-25 (bugs de cuenta nube) también con los datos en la nube y la sesión perdida**: la cuenta existe y
     /// «Eliminar mi cuenta» no puede desaparecer (`AccountDeletionRowLogic.shouldShow(hasSession:storageIsCloud:)`). Al
@@ -1425,6 +1416,14 @@ struct ProfileView: View {
                 ComerciosEnComunAjustesView()
             case .conectaTuIA:
                 ConectaTuIAView()
+            case .integraciones:
+                IntegracionesView()
+            case .integracion(let kind):
+                IntegracionDetalleView(kind: kind)
+            case .integracionGuiaApplePay:
+                ApplePayAutomationGuideView()
+            case .integracionCuentaApp(let bank):
+                BankNoticeBankView(bank: bank)
             case .recurringProposals:
                 RecurringProposalsSettingsView(presentation: .pushed)
             case .permissions:
@@ -1489,10 +1488,11 @@ struct ProfileView: View {
     private func paintsOwnBackButton(_ destination: ProfileDestination) -> Bool {
         switch destination {
         case .accounts, .categories, .tags, .themes, .personalization, .appIcon, .notifications, .budgets,
-             .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode:
+             .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode,
+             .integraciones, .integracion:
             true
         case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .comerciosEnComun,
-             .storageMode, .conectaTuIA, .recurringProposals,
+             .storageMode, .conectaTuIA, .recurringProposals, .integracionGuiaApplePay, .integracionCuentaApp,
              .yalaAccount:
             false
         }
@@ -1721,29 +1721,15 @@ struct ProfileView: View {
                     icon: "paintpalette.fill", title: L10n.Settings.theme, iconColor: .pink,
                     destination: .themes)
                 .accessibilityIdentifier("profile_theme")
-                // D23: «Siri y Atajos» es una preferencia de cómo registras, no seguridad. Registra gastos personales: fuera
-                // de alcance en solo-grupos.
+                // «Integraciones» (2.4, parte 1): la última fila de Preferencias. Sustituye a Siri y Atajos, Avisos del banco,
+                // Correo del banco y Tu IA, que ahora se abren desde el detalle de cada integración. Registran gastos
+                // personales: fuera en solo-grupos, como esas filas.
                 if !isGroupsOnlyShell {
                     SubsectionDivider()
                     profileRow(
-                        icon: "mic.badge.plus", title: L10n.ArreglosFinde23.siriShortcutsRow,
-                        iconColor: .blue, destination: .siriShortcuts)
-                    .accessibilityIdentifier("profile_siri_shortcuts")
-                    // Avisos del banco (2.3, B2): registran gastos personales desde Atajos; fuera en solo-grupos, como Siri.
-                    SubsectionDivider()
-                    profileRow(
-                        icon: "bell.badge.fill", title: L10n.CapturaAtajoParte2.Bank.rowTitle,
-                        iconColor: .teal, destination: .bankNotices)
-                    .accessibilityIdentifier("profile_bank_notices")
-                }
-                // Correo del banco (2.3): exige los datos en la nube con sesión. Registra gastos personales: fuera en
-                // solo-grupos (lo decide `BankEmailEntryLogic`).
-                if showsBankEmailRow {
-                    SubsectionDivider()
-                    profileRow(
-                        icon: "envelope.badge.fill", title: L10n.BankEmail.title,
-                        iconColor: .indigo, destination: .bankEmail)
-                    .accessibilityIdentifier("profile_bank_email")
+                        icon: "point.3.connected.trianglepath.dotted", title: L10n.Integraciones24.title,
+                        iconColor: .teal, destination: .integraciones)
+                    .accessibilityIdentifier("profile_integraciones")
                 }
             }
         }
@@ -1910,19 +1896,9 @@ struct ProfileView: View {
     }
 
     /// D23 · «Tu cuenta», su propio bloque (antes una subsección al final de la seguridad). Sale solo si tiene alguna fila:
-    /// «Tu cuenta de Yala» con sesión backend viva y «Cerrar sesión» cuando no se fue a su tarjeta propia (L20-6).
+    /// «Tu cuenta de Yala» con sesión backend viva y «Cerrar sesión» cuando no se fue a su tarjeta propia (L20-6). «Tu IA»
+    /// ya no vive aquí: es una integración más (2.4, parte 1).
     private var showsAccountSection: Bool {
-        showsConectaTuIARow || showsYalaAccountRow || !signOutRowRemovesDeviceData
-    }
-
-    /// «Tu IA» («Conecta tu IA», 2.3, opción C): junto a «Tu cuenta de Yala», también sin la cuenta (su página dice qué
-    /// falta). Fuera en la vista de solo grupos: el conector lee las finanzas personales.
-    private var showsConectaTuIARow: Bool {
-        !isGroupsOnlyShell
-    }
-
-    /// Bajo «Tu IA» va «Tu cuenta de Yala» o «Cerrar sesión» (si no se fue a su tarjeta del final): entonces lleva línea.
-    private var conectaTuIAHasARowBelow: Bool {
         showsYalaAccountRow || !signOutRowRemovesDeviceData
     }
 
@@ -1931,18 +1907,6 @@ struct ProfileView: View {
             VStack(spacing: DS.Spacing.none) {
                 // §3.2: «Tu cuenta de Yala →» (mapa/explainer, §3.3.5) — SOLO con sesión backend viva. Desde el paso 9
                 // es también la puerta de «Eliminar mi cuenta»; «Cerrar sesión» sigue debajo.
-                if showsConectaTuIARow {
-                    settingsLink(ProfileDestination.conectaTuIA) {
-                        settingsRowContent(
-                            icon: "sparkles",
-                            title: L10n.ConectaTuIA.title,
-                            subtitle: L10n.ConectaTuIA.rowSubtitle,
-                            iconColor: .purple)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("profile_conecta_tu_ia")
-                    if conectaTuIAHasARowBelow { SubsectionDivider() }
-                }
                 if showsYalaAccountRow {
                     settingsLink(ProfileDestination.yalaAccount) {
                         settingsRowContent(

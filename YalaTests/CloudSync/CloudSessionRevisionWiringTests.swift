@@ -73,8 +73,12 @@ struct CloudSessionRevisionWiringTests {
          hasSession: UITestHooks.fakeBackendSession || CloudAuthService.shared.hasSession,
          storageIsCloud: CloudSyncFlags.storageMode == .cloud)
          """),
-        ("Yala/App/Views/Profile/ProfileView.swift",
-         "private var showsBankEmailRow: Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
+        // Integraciones 2.4: la fila de «Correo del banco» salió de Ajustes; su cálculo, con su repintado, vive en la
+        // página nueva (Correos y las IA).
+        ("Yala/App/Views/Settings/Integraciones/IntegracionesCuenta.swift",
+         "static func correos() -> Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
+        ("Yala/App/Views/Settings/Integraciones/IntegracionesCuenta.swift",
+         "static func ia() -> Bool {", "return ConectaTuIALogic.availability("),
         ("Yala/App/Views/Panel/PrimerosPasosHomeScreenPresentation.swift",
          "private var showsMail: Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
         // «Avisos del banco» (encargo del 23-nov-2026): la fila y el botón que llevan a «Correo del banco».

@@ -1,0 +1,97 @@
+/*
+  Integraciones24.strings
+  Yala
+
+  Ajustes › Integraciones (2.4, parte 1): la página, el detalle de cada integración, la hoja «?» y «¿Tienes problemas?».
+  Tabla propia, leída con el idioma de la app (`L10n.Integraciones24`). Apple Pay, Siri, Claude, ChatGPT, Grok y Yala son
+  marcas y no se traducen. Plurales sin .stringsdict: .one / .few (polaco) / .other.
+*/
+
+"integraciones24.account.body" = "そのためには、データをiCloudだけでなくYalaのアカウントに置く必要があります。そうすれば、iPhoneの電源が切れていてもYalaにデータが届きます。";
+"integraciones24.account.button" = "データをアカウントに移す";
+"integraciones24.account.header" = "はじめる前に";
+"integraciones24.accountFor" = "%@の口座";
+"integraciones24.accountFor.detail" = "通知に支払い方法がないときに使います";
+"integraciones24.accounts.header" = "アプリごとの設定";
+"integraciones24.app.last" = "最後の通知：%@";
+"integraciones24.app.paused" = "一時停止中：届いた内容は無視されます";
+"integraciones24.app.silent.one" = "%d日間、何も届いていません";
+"integraciones24.app.silent.other" = "%d日間、何も届いていません";
+"integraciones24.app.toggle" = "%@の通知を読み取る";
+"integraciones24.app.waiting" = "最初の通知を待っています";
+"integraciones24.app.working" = "最後の通知 %1$@ ・今月：%2$d件";
+"integraciones24.applePay.active" = "オン";
+"integraciones24.applePay.activeDetail" = "届いた内容は受信箱に入ります";
+"integraciones24.applePay.last" = "最後の支払い：%@";
+"integraciones24.applePay.noneYet" = "まだ支払いは届いていません。";
+"integraciones24.applePay.pausedDetail" = "一時停止中：届いた内容は無視されます";
+"integraciones24.apps.add" = "アプリを追加";
+"integraciones24.apps.footer" = "アプリごとに個別に一時停止できます。届いた内容は無視され、保存されません。ショートカットを操作する必要はありません。";
+"integraciones24.apps.header" = "あなたのアプリ";
+"integraciones24.apps.silentFooter" = "%@を使い続けている場合は、ショートカットでオートメーションがオンのままか確認してください。";
+"integraciones24.cancel" = "キャンセル";
+"integraciones24.chip.apps.one" = "%d個のアプリ";
+"integraciones24.chip.apps.other" = "%d個のアプリ";
+"integraciones24.chip.conectado" = "接続済み";
+"integraciones24.chip.enPausa" = "一時停止中";
+"integraciones24.chip.leyendo.one" = "メール%d通を読み取り中";
+"integraciones24.chip.leyendo.other" = "メール%d通を読み取り中";
+"integraciones24.chip.listo" = "準備完了";
+"integraciones24.chip.necesitaTuCuenta" = "アカウントが必要";
+"integraciones24.chip.revisar" = "要確認";
+"integraciones24.chip.sinConectar" = "未接続";
+"integraciones24.chip.vuelveAConectar" = "再接続";
+"integraciones24.correos.addressHeader" = "あなたのYalaアドレス";
+"integraciones24.correos.copied" = "アドレスをコピーしました。";
+"integraciones24.correos.copyHint" = "タップするとコピーします。";
+"integraciones24.correos.footer" = "転送をやめるには、Gmailでフィルタを削除してください。Yalaはメールを保存しません。";
+"integraciones24.correos.last" = "最後のメール：%@";
+"integraciones24.correos.loading" = "メールを探しています…";
+"integraciones24.correos.never" = "まだメールは届いていません。試すには、古いメールを転送してください。";
+"integraciones24.correos.other" = "ほかの人のメールを読み取る";
+"integraciones24.desc.applePay" = "Apple Payで支払うたびに、金額と店名が受信箱に届くので、確認できます。";
+"integraciones24.desc.avisos" = "Yapeなどのアプリや銀行から支払いの通知が届くと、iPhoneがその文面をYalaに渡します。Yalaが読み取り、支出を受信箱に入れるので、あとで確認できます。文面がiPhoneの外に出ることはありません。";
+"integraciones24.desc.correos" = "銀行やRappi、Uberなど、好きなメールをYalaのアドレスに転送します。Yalaが読み取り、支払い済みとわかる内容なら、支出を受信箱に入れます。メールは保存しません。";
+"integraciones24.desc.ia" = "%@を接続します。口座や記録を読んで答えたり、頼んだ内容を受信箱に入れたりできます。削除や変更はできません。";
+"integraciones24.desc.iaGrupo" = "いつも使っているアシスタントを接続します。口座や記録を読んで答えたり、頼んだ内容を受信箱に入れたりできます。削除や変更はできません。";
+"integraciones24.desc.siri" = "Siriに「Yalaに記録を作成」と話しかけ、金額と内容を伝えます。設定は不要です。";
+"integraciones24.group.asistentes" = "アシスタント";
+"integraciones24.group.solo" = "自動で記録";
+"integraciones24.help.button" = "それぞれの仕組み";
+"integraciones24.help.done" = "わかりました";
+"integraciones24.help.footer" = "届いた内容は、確認待ちの支出リストである受信箱で待っています。保存するまでは何も反映されません。";
+"integraciones24.help.iaTitle" = "Claude、ChatGPT、Grok";
+"integraciones24.help.title" = "それぞれの仕組み";
+"integraciones24.ia.connected" = "接続済み";
+"integraciones24.ia.connectedDetail" = "オフにすると%@の接続を解除します";
+"integraciones24.ia.disconnectBody" = "%@はすぐにデータを見られなくなります。再び使うには、手順をやり直します。1分で終わります。";
+"integraciones24.ia.disconnectConfirm" = "接続を解除";
+"integraciones24.ia.disconnectFailed" = "接続を解除できませんでした。もう一度お試しください。";
+"integraciones24.ia.disconnectTitle" = "%@の接続を解除しますか？";
+"integraciones24.ia.loading" = "アシスタントを探しています…";
+"integraciones24.ia.lost" = "%@のアクセスが切れました。もう一度接続してください。データはそのままです。";
+"integraciones24.ia.reconnect" = "もう一度接続";
+"integraciones24.ia.since" = "%@から接続中";
+"integraciones24.lock" = "Yalaは届いた内容を読むだけです。支払いやお金の移動はできません。";
+"integraciones24.name.avisos" = "アプリの通知";
+"integraciones24.name.correos" = "メール";
+"integraciones24.need.applePay" = "1回だけ、3分ほど。iPhoneに最初から入っているショートカットアプリで行います。";
+"integraciones24.need.avisos" = "アプリごとに1回、3分ほど。iPhoneに最初から入っているショートカットアプリで行います。";
+"integraciones24.need.correos" = "1回だけ、数分ほど。Safariやパソコンのブラウザで、メールのWebサイトを開いて行います。";
+"integraciones24.need.header" = "必要なもの";
+"integraciones24.need.ia" = "2分ほど。お使いのアシスタントのアプリで行います。";
+"integraciones24.problems" = "困ったときは";
+"integraciones24.problems.body" = "完全なガイドはYalaのWebサイトにあります。動画とPDFがあります。";
+"integraciones24.problems.close" = "閉じる";
+"integraciones24.problems.pdf" = "ガイドをPDFで見る";
+"integraciones24.problems.siriBody" = "SiriのガイドはWebサイトにありません。Yalaのガイド一覧に移動します。";
+"integraciones24.problems.web" = "Webでガイドを開く";
+"integraciones24.problems.write" = "Yalaにメッセージ";
+"integraciones24.resume" = "続きから再開";
+"integraciones24.row.hint" = "詳細を開きます。";
+"integraciones24.siri.footer" = "SiriをYalaからオフにすることはできません。iPhoneの仕様です。";
+"integraciones24.siri.open" = "Yalaのショートカットを開く";
+"integraciones24.start" = "はじめる";
+"integraciones24.status.header" = "状態";
+"integraciones24.stepsAgain" = "手順をもう一度見る";
+"integraciones24.title" = "連携";

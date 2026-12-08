@@ -198,11 +198,7 @@ enum TextosGrandesNavegacion {
     /// Ajustes › Avisos del banco › el banco pedido, hasta el aviso de ejemplo (el texto con la tarjeta «****»).
     @discardableResult
     static func openBankSample(_ app: XCUIApplication, bankID: String) -> XCUIElement {
-        app.openProfile()
-        XCTAssertTrue(app.buttons["profile_accounts"].waitForExistence(timeout: 10), "No se abrió Ajustes.")
-        let row = app.buttons["profile_bank_notices"]
-        scrollTo(row, in: app)
-        row.tap()
+        app.openIntegracionGuide("avisos")  // Integraciones 2.4: antes, la fila «Avisos del banco».
         let bank = app.buttons[bankID]
         XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 10), "No se abrió «Avisos del banco».")
         scrollTo(bank, in: app)
