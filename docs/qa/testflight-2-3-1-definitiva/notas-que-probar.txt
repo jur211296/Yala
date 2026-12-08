@@ -1,0 +1,26 @@
+Yala 2.3.1 (5). La build definitiva de 2.3.1: el aviso del banco que ya no se pierde y los pagos planificados con su cuenta.
+
+Frente a la 2.3.1 (4)
+- Bandeja: el aviso del banco ya no se pierde entre tus teléfonos. Si el movimiento tarda, la Bandeja te dice «Aparecerá aquí en cuanto llegue.» con «Reintentar», y lo abre sola cuando llega.
+- Pagos planificados: el asistente pregunta «¿De qué cuenta sale?» antes del monto, con la moneda de esa cuenta. Un pago que empieza hoy aparece en la Bandeja al guardarlo, sin cerrar la app.
+- Flujo de caja: la fila que cuadra el mes nombra su motivo («Tipo de cambio», «Transferencias con cuentas que no suman», «Parte de gastos de grupo que no es tuya») o dice «Otros movimientos del saldo» y, al tocarla, enseña de qué se compone.
+- Estadísticas se traba menos al entrar con mucho historial.
+- Crear un presupuesto desde «Presupuestos en el Panel» abre el asistente por pasos.
+- Presupuesto: el chip de «¿Qué gastos cuenta?» nombra la categoría («Comida +1»), y con texto grande ya no se sale.
+- Cerrar sesión ya no congela la app, y su pantalla de progreso termina como mucho en 1 minuto.
+- «Crear mi primer grupo» ya no puede quedarse girando sin salida, y «Tu salud financiera» se lee entera con el texto más grande.
+
+Frente a la 2.3, resumido
+- Más fluida con muchos registros, «Solo gastos», un solo «+» para registrar, Bandeja con más formas de emparejar y que abre el movimiento del banco desde la notificación, pagos de varios días, logo del catálogo en todos tus equipos, Flujo de caja que cuadra y Compartido que sigue la categoría del grupo.
+
+Qué probar primero (5 min)
+1. Con un movimiento del banco recién avisado, toca la notificación: la Bandeja lo busca y lo abre, o te dice que todavía no llegó.
+2. Crea un pago planificado de prueba que empiece hoy: sale en la Bandeja sin cerrar la app. Después bórralo.
+3. Flujo de caja, diciembre: la fila de la partida del mes nombra su motivo.
+
+Conocido, no frena
+- Cerrar sesión cuando iCloud no confirma: la pantalla «Quitando tus datos de este dispositivo…» puede tardar más de 2 minutos. Antes de 2.3.1 la app se congelaba.
+- Con el texto de accesibilidad máximo, el plan de Flujo de caja corta los importes y el aviso de presupuestos parte palabras.
+- Sin nombre propio, el título del Panel mezcla idiomas en inglés y japonés («Usuario's Panel»).
+
+Si algo falla, envía una captura desde TestFlight.
