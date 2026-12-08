@@ -35,3 +35,7 @@ siguiente línea que empiece por un nombre de campo conocido (`contexto`, `sigui
 **Y un `ver | grep enlaces` no enseña los enlaces (2026-10-28):** los enlaces del segundo en adelante salen en líneas de
 continuación sin la palabra `enlaces`; el grep enseñó solo el ticket y borré el «PR #623» de tres cards. Se repuso porque
 `editar` imprime el antes. Para leerlos, `ver` entero, o la línea `EDITADA … enlaces: [antes] → [después]` del propio comando.
+
+**Y en un bucle sobre varias cards es donde más cae (2026-12-08):** al pasar las seis del lote P10 a «in qa» con un
+`for` que añadía artifact y PR, tres perdieron su enlace previo (recorrido E14, Clever). En un bucle no hay `ver`
+delante de cada una: si el lote lleva `--enlace`, léelas primero todas y arma los `--enlace` por card.
