@@ -1,6 +1,11 @@
 ---
-import SeoShell from './SeoShell.astro';
+// Una página por función: lo que alguien busca («app que lee el correo del banco», «dividir boleta»),
+// con la captura o el clip de la app real al lado, los pasos y lo que conviene saber. Solo español e inglés.
+import SiteShell from './site/SiteShell.astro';
+import Media from './site/Media.astro';
 import { ui, features, featureUrl, seoPaths, APP_STORE_URL, type Feature, type SeoLang } from '../content/seo';
+import { FEATURE_MEDIA } from '../content/featuresNew';
+import { getHome } from '../content/home';
 
 interface Props {
   lang: SeoLang;
@@ -10,69 +15,85 @@ interface Props {
 const { lang, feature } = Astro.props;
 const t = ui[lang];
 const f = feature.text[lang];
-const other: SeoLang = lang === 'es' ? 'en' : 'es';
+const home = getHome(lang);
 const planLabel = { free: t.planFree, pro: t.planPro, mixed: t.planMixed }[feature.plan];
 const others = features.filter((x) => x.id !== feature.id);
+const m = FEATURE_MEDIA[feature.id];
+const langHrefs = { es: featureUrl(feature, 'es'), en: featureUrl(feature, 'en') };
+const mediaAlt = lang === 'es' ? `La app de Yala: ${f.nav}` : `The Yala app: ${f.nav}`;
 ---
 
-<SeoShell
-  lang={lang}
-  otherLangHref={featureUrl(feature, other)}
-  crumbs={[
-    { label: t.home, href: lang === 'es' ? '/' : '/en/' },
-    { label: t.features, href: seoPaths.features[lang] },
-    { label: f.nav },
-  ]}
->
-  <article class="seo-card p-8 rounded-3xl">
-    <p class="text-sm font-medium text-yala-cyan mb-3">{planLabel}</p>
-    <h1 class="text-3xl md:text-4xl font-bold text-white mb-5 leading-tight">{f.h1}</h1>
-    <p class="text-lg text-neutral-300 leading-relaxed">{f.lede}</p>
-
-    <section class="mt-10">
-      <h2 class="text-xl font-semibold text-white mb-4">{t.howTitle}</h2>
-      <ol class="space-y-3 list-decimal pl-6 text-neutral-300 leading-relaxed">
-        {f.steps.map((s) => <li>{s}</li>)}
+<SiteShell lang={lang} langHrefs={langHrefs}>
+  <div class="y-wrap y-page">
+    <nav aria-label={lang === 'es' ? 'Ruta' : 'Breadcrumb'}>
+      <ol class="y-crumbs" style="list-style:none;padding:0">
+        <li><a href={lang === 'es' ? '/' : '/en/'}>{t.home}</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href={seoPaths.features[lang]}>{t.features}</a></li>
+        <li aria-hidden="true">/</li>
+        <li aria-current="page">{f.nav}</li>
       </ol>
-    </section>
+    </nav>
 
-    <section class="mt-10">
-      <h2 class="text-xl font-semibold text-white mb-4">{t.detailsTitle}</h2>
-      <ul class="space-y-3 list-disc pl-6 text-neutral-300 leading-relaxed">
-        {f.details.map((d) => <li>{d}</li>)}
-      </ul>
-    </section>
+    <article class="y-split">
+      <header class="y-split-head">
+        <p><span class="y-plan">{planLabel}</span></p>
+        <h1 class="y-display y-h2" style="margin-top:1rem">{f.h1}</h1>
+        <p class="y-lede" style="margin-top:1.25rem">{f.lede}</p>
+      </header>
 
-    <section class="mt-10">
-      <h2 class="text-xl font-semibold text-white mb-4">{t.planTitle}</h2>
-      <p class="text-neutral-300 leading-relaxed">{f.planNote}</p>
-    </section>
+      <div class="y-split-body">
+        <section class="y-block" style="margin-top:0">
+          <h2 class="y-h3">{t.howTitle}</h2>
+          <ol class="y-steps">{f.steps.map((s) => <li><span>{s}</span></li>)}</ol>
+        </section>
 
-    <section class="mt-10">
-      <h2 class="text-xl font-semibold text-white mb-4">{t.faqTitle}</h2>
-      <dl class="space-y-5">
-        {f.faq.map(({ q, a }) => (
-          <div>
-            <dt class="font-semibold text-white">{q}</dt>
-            <dd class="text-neutral-300 leading-relaxed mt-1">{a}</dd>
+        <section class="y-block" id={feature.id === 'groups' ? 'splitwise' : undefined}>
+          <h2 class="y-h3">{t.detailsTitle}</h2>
+          <ul class="y-prose">{f.details.map((d) => <li>{d}</li>)}</ul>
+        </section>
+
+        <section class="y-block">
+          <h2 class="y-h3">{t.planTitle}</h2>
+          <p class="y-prose">{f.planNote}</p>
+        </section>
+
+        <section class="y-block">
+          <h2 class="y-h3">{t.faqTitle}</h2>
+          <div class="y-faq" style="margin-top:0">
+            {f.faq.map(({ q, a }) => (
+              <details open>
+                <summary>{q}</summary>
+                <p>{a}</p>
+              </details>
+            ))}
           </div>
+        </section>
+
+        <div class="y-block" style="justify-items:start">
+          <a href={APP_STORE_URL} target="_blank" rel="noopener" class="y-btn">{t.download}<span class="sr-only"> ({t.newTab})</span></a>
+          <span class="y-small">{t.platform}</span>
+        </div>
+      </div>
+
+      {m && (
+        <div class="y-split-phone">
+          <div class="y-phone">
+            {m.kind === 'video'
+              ? <Media name={m.name} kind="video" lang={lang} alt={mediaAlt} width={450} height={978} eager pauseLabel={home.video.pause} playLabel={home.video.play} />
+              : <Media name={m.name} lang={lang} alt={mediaAlt} eager />}
+          </div>
+        </div>
+      )}
+    </article>
+
+    <section class="y-block">
+      <h2 class="y-display y-h2-sm">{t.moreFeatures}</h2>
+      <nav class="y-index" aria-label={t.moreFeatures}>
+        {others.map((o) => (
+          <a href={featureUrl(o, lang)}><span style="font-size:clamp(1.25rem,4vw,1.625rem)">{o.text[lang].nav}</span></a>
         ))}
-      </dl>
+      </nav>
     </section>
-
-    <div class="mt-10 flex flex-col sm:flex-row sm:items-center gap-4">
-      <a href={APP_STORE_URL} target="_blank" rel="noopener" class="btn-primary inline-flex justify-center">{t.download}<span class="sr-only"> ({t.newTab})</span></a>
-      <span class="text-sm text-neutral-400">{t.platform}</span>
-    </div>
-  </article>
-
-  <section class="mt-12">
-    <h2 class="text-xl font-semibold text-white mb-4">{t.moreFeatures}</h2>
-    <ul class="grid sm:grid-cols-2 gap-3">
-      {others.map((o) => (
-        <li><a href={featureUrl(o, lang)} class="seo-card block rounded-2xl px-5 py-4 text-neutral-300 hover:text-yala-cyan transition-colors">{o.text[lang].nav}</a></li>
-      ))}
-    </ul>
-    <p class="mt-6 text-sm text-neutral-400"><a href={seoPaths.faq[lang]} class="underline underline-offset-2 hover:text-yala-cyan">{t.faq}</a></p>
-  </section>
-</SeoShell>
+  </div>
+</SiteShell>

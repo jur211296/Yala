@@ -44,6 +44,11 @@ struct CashFlowMonth {
     let accumulatedBalance: Double?
     /// Con lo que empieza el mes (el cierre del anterior). `nil` sin cuentas que sumen.
     var openingBalance: Double? = nil
+    /// Lo que mueve el saldo de tus cuentas y no es entrada ni salida del mes, por motivo (ajustes de saldo,
+    /// transferencias, gastos de grupo, tipo de cambio): `openingBalance + totalIncome − totalExpense +
+    /// balanceAdjustment.total == accumulatedBalance`, siempre (encargo «el mes que no cuadra», 6-dic-2026). `nil` sin
+    /// cuentas que sumen.
+    var balanceAdjustment: FlujoPartidaDeSaldo.Partida? = nil
     /// Lo que ya entró y salió (fechado antes de mañana).
     var realIncome: Double = 0
     var realExpense: Double = 0
@@ -342,6 +347,12 @@ struct CashFlowProjectionCalculator {
     /// - `historyTransactions`: de dónde salen los límites de las líneas (promedios) y la mediana de «otros». Todos los
     ///   movimientos, sea quien sea quien llama, para que el Panel y el flujo de caja proyecten lo mismo. `nil` =
     ///   `transactions`.
+    /// - `movimientosCalculados` / `historiaCalculada`: lo que daría `FlujoMotorMesEntrada.movimientos` sobre
+    ///   `transactions` y sobre `historyTransactions`, ya hecho por quien llama con el mismo `now` y `calendar` (el Flujo
+    ///   de caja lo hace por tramos, cediendo el hilo: tirones 2.3.1 · 7). `nil` = se calculan aquí, como siempre.
+    /// - `saldosCalculados`: los saldos de `balance` ya hechos por quien llama (`FuenteSaldo.precalcular` sobre
+    ///   `instantesDeSaldo`, con el mismo `now`): el Flujo de caja los suma por tramos (tirones 2.3.1 · 8). `nil` = se
+    ///   calculan aquí con `balance`, como siempre.
     /// - `includesSubcategoryBreakdown`: el desglose por subcategoría de cada línea, que solo pintan las vistas del
     ///   flujo de caja (el flujo proyectado del Panel no lo calcula).
     /// - `allExpenseCategories` / `allIncomeCategories` ya no se usan: «otros» sale de los movimientos, con lo sin
@@ -361,6 +372,9 @@ struct CashFlowProjectionCalculator {
         balance: FlujoMotorMesEntrada.FuenteSaldo? = nil,
         occurrences: [ProjectedFlowBuilder.Occurrence]? = nil,
         historyTransactions: [TransactionItem]? = nil,
+        movimientosCalculados: (movimientos: [FlujoMotorMes.Movimiento], aproximado: Bool)? = nil,
+        historiaCalculada: [FlujoMotorMes.Movimiento]? = nil,
+        saldosCalculados: FlujoMotorMesEntrada.SaldosCalculados? = nil,
         includesSubcategoryBreakdown: Bool = true,
         excludedFutureFixed: Set<String>? = nil,
         now: Date = .now,
@@ -380,16 +394,16 @@ struct CashFlowProjectionCalculator {
         let planOrder = enabled.sorted { ($0.sortOrder, $0.id.uuidString) < ($1.sortOrder, $1.id.uuidString) }
         let motorLines = planOrder.map { FlujoMotorMesEntrada.linea($0) }
 
-        let resolved = FlujoMotorMesEntrada.movimientos(
+        let resolved = movimientosCalculados ?? FlujoMotorMesEntrada.movimientos(
             transactions, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             startOfTomorrow: startOfTomorrow, calendar: calendar
         )
         let movimientos = resolved.movimientos
         let history = historyTransactions ?? transactions
-        let historia = historyTransactions == nil ? movimientos : FlujoMotorMesEntrada.movimientos(
+        let historia = historiaCalculada ?? (historyTransactions == nil ? movimientos : FlujoMotorMesEntrada.movimientos(
             history, currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             startOfTomorrow: startOfTomorrow, calendar: calendar
-        ).movimientos
+        ).movimientos)
 
         // Índice para las estimaciones de cada línea (promedios de meses completos), con lo que el motor da a cada línea.
         var index = TransactionIndex(movimientos: historia, calendar: calendar)
@@ -463,13 +477,20 @@ struct CashFlowProjectionCalculator {
         let isApproximate = resolved.aproximado || planned.values.contains { $0.values.contains(where: \.isApproximate) }
 
         // Saldos: el real de tus cuentas hasta el mes en curso (cada cierre a la tasa de su fecha); desde ahí, encadenados.
-        let pastInstants: [Date] = months.filter { $0 <= currentMonthStart }.compactMap { month in
-            month == currentMonthStart ? month : calendar.date(byAdding: .month, value: 1, to: month)
-        } + (months.first.map { [$0] } ?? [])
-        let pastBalances = balance?.saldos(antesDe: Array(Set(pastInstants)), now: now, calendar: calendar) ?? [:]
+        let pastInstants = instantesDeSaldo(months: months, currentMonthStart: currentMonthStart, calendar: calendar)
+        let pastBalances = balance == nil ? [:]
+            : saldosCalculados?.pasados ?? balance?.saldos(antesDe: pastInstants, now: now, calendar: calendar) ?? [:]
         let startingBalance = balance == nil ? nil : pastBalances[currentMonthStart]
-        let todayBalance = balance?.saldoDeHoy(now)
+        let todayBalance = balance == nil ? nil : saldosCalculados?.saldoDeHoy ?? balance?.saldoDeHoy(now)
         var previousClosing: Double? = months.first.flatMap { pastBalances[$0] }
+        // Lo que explica cada movimiento de la partida de saldo de cada mes (sin el tipo de cambio, que es el resto).
+        let explicadoPorMes: [Date: FlujoPartidaDeSaldo.Partida] = balance.map { fuente in
+            FlujoPartidaDeSaldo.explicadoPorMes(
+                transacciones: fuente.transactions, cuentas: fuente.accounts,
+                desde: months.first ?? currentMonthStart, hasta: startOfTomorrow,
+                currencyCode: currencyCode, adjustment: adjustment, converter: converter, calendar: calendar
+            )
+        } ?? [:]
         let ownership = FlujoMotorMes.Dueños(lineas: motorLines)
         let movimientosPorMes = includesSubcategoryBreakdown
             ? Dictionary(grouping: movimientos.filter { !$0.esFechado }, by: \.mes) : [:]
@@ -516,6 +537,14 @@ struct CashFlowProjectionCalculator {
             let expenseResults = expenseLines.map(lineResults)
             let totalIncome = result.ingresos.total
             let totalExpense = result.gastos.total
+            let opening = result.esEnCurso ? startingBalance : previousClosing
+            var partida: FlujoPartidaDeSaldo.Partida?
+            if balance != nil, let opening, let closing {
+                partida = FlujoPartidaDeSaldo.cuadrar(
+                    explicadoPorMes[month] ?? FlujoPartidaDeSaldo.Partida(),
+                    diferencia: closing - (opening + totalIncome - totalExpense)
+                )
+            }
             projectedMonths.append(CashFlowMonth(
                 monthKey: mKey, date: month, isPast: result.esPasado, isCurrent: result.esEnCurso,
                 incomeLines: incomeResults, expenseLines: expenseResults,
@@ -526,7 +555,8 @@ struct CashFlowProjectionCalculator {
                 totalIncome: totalIncome, totalExpense: totalExpense,
                 netFlow: totalIncome - totalExpense,
                 accumulatedBalance: closing,
-                openingBalance: result.esEnCurso ? startingBalance : previousClosing,
+                openingBalance: opening,
+                balanceAdjustment: partida,
                 realIncome: result.ingresos.real,
                 realExpense: result.gastos.real,
                 incomeGroups: groups(result.ingresos, results: incomeResults, categories: categoriesByID),
@@ -718,6 +748,27 @@ struct CashFlowProjectionCalculator {
                 unassignedAmount: group.sinSubcategoria
             )
         }
+    }
+
+    // MARK: - Instantes de saldo
+
+    /// Los instantes cuyo saldo real necesita la proyección: el cierre de cada mes pasado (el inicio del siguiente), el
+    /// inicio del mes en curso y el del primer mes. Es lo que `calculate` pide a `FuenteSaldo`; quien precalcula los
+    /// saldos (`saldosCalculados`) pide estos mismos.
+    static func instantesDeSaldo(months: [Date], currentMonthStart: Date, calendar: Calendar) -> [Date] {
+        let instantes: [Date] = months.filter { $0 <= currentMonthStart }.compactMap { month in
+            month == currentMonthStart ? month : calendar.date(byAdding: .month, value: 1, to: month)
+        } + (months.first.map { [$0] } ?? [])
+        return Array(Set(instantes))
+    }
+
+    /// Los de `calculate(monthsBack:monthsAhead:now:calendar:)`, sin la proyección.
+    static func instantesDeSaldo(monthsBack: Int, monthsAhead: Int, now: Date, calendar: Calendar) -> [Date] {
+        guard let currentMonthStart = calendar.dateInterval(of: .month, for: now)?.start else { return [] }
+        let months = generateMonthRange(
+            from: currentMonthStart, monthsBack: monthsBack, monthsAhead: monthsAhead, calendar: calendar
+        )
+        return instantesDeSaldo(months: months, currentMonthStart: currentMonthStart, calendar: calendar)
     }
 
     // MARK: - Month Range

@@ -3,6 +3,8 @@ name: upload-ok-no-es-build-aceptado
 description: En una subida a TestFlight, `asc builds upload` exit 0 y `altool --validate-app` OK no significan aceptado; el rechazo sale en `asc builds uploads list` (state FAILED, solo códigos)
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Upload OK no es build aceptado"
 ---
 
 **Tras `asc builds upload`, el veredicto se lee en `asc builds uploads list --app 6758253109`

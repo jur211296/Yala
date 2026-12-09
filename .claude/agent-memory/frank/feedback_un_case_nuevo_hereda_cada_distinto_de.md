@@ -3,6 +3,8 @@ name: un-case-nuevo-hereda-cada-distinto-de
 description: Un case nuevo de un enum entra en silencio en cada `!= .x` / `== .x` del repo; grep los usos por igualdad del tipo antes de añadirlo.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un case nuevo hereda cada `!=` del repo"
 ---
 
 El compilador obliga a clasificar un case nuevo en los `switch`, pero **no en las comparaciones**. Al añadir

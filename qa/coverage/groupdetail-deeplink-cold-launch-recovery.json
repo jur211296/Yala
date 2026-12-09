@@ -1,0 +1,16 @@
+{
+  "area": "groupdetail-deeplink-cold-launch-recovery",
+  "codeGlobs": [
+    "Yala/App/Logic/DeferredIntentBufferLogic.swift",
+    "Yala/App/Models/DeferredIntentBuffer.swift",
+    "Yala/App/Models/RouterEntryGate.swift",
+    "Yala/App/Views/Groups/GroupDetailView.swift",
+    "Yala/App/Views/Groups/GroupHeaderBalanceBar.swift",
+    "Yala/App/Views/Groups/GroupsContainerView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "unit:YalaTests/DeferredIntentBufferLogicTests + xcuitest:YalaUITests/GroupDetailDeeplinkColdLaunchUITests (e2e cold launch: siembra grupos → termina app → relanza con yala://groups/seeded-first PRE-init por handleIncomingURL → defer→drain → rutea al detalle; hook -uitest-deeplink-url + seededGroupIDKey) + manual (sync CloudKit real device/TestFlight) | 2026-10-10: `.presentSharedImage` también se serializa (por la ruta de la foto) y el buffer se drena además al completar el onboarding. | 2026-10-11: el buffer guarda además las entradas de widget/Siri que `AppRouter.resetTransients` aparca al pasar a segundo plano (voz, imagen, nuevo registro, consentimiento de IA), con caducidad propia de 15 min (`DeferredIntentBufferLogic.ttl(for:fallback:)`). unit:YalaTests/WidgetAndSiriEntriesBackgroundTests. | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR. + xcuitest:YalaUITests/GroupPushOpensWithTheChangeUITests (card th4n, 2026-11-03: el aviso de grupo abre el grupo ya con el cambio que avisa —en frío, delante con gasto nuevo, editado y liquidación, y en segundo plano con ese grupo abierto—; los de frío y delante caen sin la espera a la vuelta en vuelo) + unit:YalaTests/CloudSync/GroupsSyncClientPushTests (syncNowFromUI_withARunInFlight_*), YalaTests/GroupNotificationOpeningTests",
+  "owner": "",
+  "lastVerified": "2026-11-26"
+}

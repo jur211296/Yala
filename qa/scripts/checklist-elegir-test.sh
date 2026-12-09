@@ -65,8 +65,8 @@ espera() { # espera <caso> <exit> [texto que tiene que salir] [texto que NO tien
   local c="$1" ex="$2" si="${3:-}" no="${4:-}" got
   got="$(cat "$T/$c.exit")"
   if [ "$got" != "$ex" ]; then mal "$c: exit $got, esperaba $ex" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
-  if [ -n "$si" ] && ! grep -qF -- "$si" "$T/$c.out" "$T/$c.err"; then mal "$c: falta «$si»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
-  if [ -n "$no" ] && grep -qF -- "$no" "$T/$c.out" "$T/$c.err"; then mal "$c: sobra «$no»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
+  if [ -n "$si" ] && ! grep -qF -- "$si" "$T/$c.out" "$T/$c.err"; then mal "$c: falta «${si}»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
+  if [ -n "$no" ] && grep -qF -- "$no" "$T/$c.out" "$T/$c.err"; then mal "$c: sobra «${no}»" "$(cat "$T/$c.out" "$T/$c.err")"; return; fi
   ok "$c"
 }
 limpia() { git checkout -q -- . && git clean -qfd; }
@@ -176,6 +176,36 @@ python3 -I "$SEL" --base base --reglas sin-reglas > "$T/sin.out" 2>&1; ex=$?
 printf 'version: 1\nitems: [ {id: x\n' > "$T/roto.yaml"
 python3 -I "$SEL" --base base --checklist "$T/roto.yaml" > "$T/roto.out" 2>&1; ex=$?
 [ "$ex" = 2 ] && grep -qF "ilegible" "$T/roto.out" && ok "yaml_roto: exit 2" || mal "yaml_roto: exit $ex" "$(cat "$T/roto.out")"
+
+# 18. La checklist real: un cambio en la lógica de ocurrencias de pagos planificados dispara el revisor (hallazgo de
+#     2.3.1: una sesión tuvo que correrlo a mano y halló tres fallos). Un comentario en el mismo fichero, no.
+if [ -f "$RAIZ/qa/checklist-confiabilidad.yaml" ]; then
+  git checkout -q -b ocurrencias base
+  mkdir -p Yala/App/Logic/Calculators
+  printf 'enum PlannedOccurrenceBuilder {\n  static func f() {\n    for date in dates {\n      // Recorre las fechas.\n    }\n  }\n}\n' \
+    > Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift
+  git add -A && git commit -qm "ocurrencias"
+  sed -i.bak 's|      // Recorre las fechas.|      // Recorre las fechas del mes.|' Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift
+  rm Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift.bak
+  python3 -I "$SEL" --base ocurrencias --checklist "$RAIZ/qa/checklist-confiabilidad.yaml" --formato json \
+    > "$T/ocurrencia_comentario.out" 2>&1
+  grep -qF '"ocurrencia-de-pago-planificado"' "$T/ocurrencia_comentario.out" \
+    && mal "ocurrencias: un comentario no dispara" "$(cat "$T/ocurrencia_comentario.out")" \
+    || ok "ocurrencias: un comentario no dispara"
+  git checkout -q -- .
+  sed -i.bak 's|    for date in dates {|    for date in dates where !sp.isDateSkipped(date) {|' \
+    Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift
+  rm Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift.bak
+  python3 -I "$SEL" --base ocurrencias --checklist "$RAIZ/qa/checklist-confiabilidad.yaml" --formato json \
+    > "$T/ocurrencia.out" 2> "$T/ocurrencia.err"; ex=$?
+  python3 - "$T/ocurrencia.out" <<'PY' && [ "$ex" = 0 ] && ok "ocurrencias: PlannedOccurrenceBuilder dispara el revisor" \
+    || mal "ocurrencias: exit $ex" "$(cat "$T/ocurrencia.out" "$T/ocurrencia.err")"
+import json, sys
+d = json.load(open(sys.argv[1]))
+sys.exit(0 if d["aplica"] and "ocurrencia-de-pago-planificado" in [x["id"] for x in d["elegidos"]] else 1)
+PY
+  git checkout -q -- . && git checkout -q trabajo
+fi
 
 # 17. La checklist real del árbol (si existe) se lee sin error.
 cd "$RAIZ" || exit 1

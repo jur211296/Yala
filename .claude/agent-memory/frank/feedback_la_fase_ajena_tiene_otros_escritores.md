@@ -3,6 +3,8 @@ name: la-fase-ajena-tiene-otros-escritores
 description: Si lo que pinto sale de una fase que OTROS también escriben, mi «en vuelo» necesita marcar la vuelta — un `.idle` que yo creía transitorio lo pone otra pantalla y me deja un progreso eterno. Cazado el 15-sep por dos lentes a la vez, con la suite en verde.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La fase ajena tiene otros escritores"
 ---
 
 **Cuando derivo lo que enseña una pantalla de una fase compartida, un estado propio «pedí la operación» no

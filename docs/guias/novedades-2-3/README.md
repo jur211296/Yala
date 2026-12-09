@@ -1,15 +1,19 @@
-# Guía de novedades 2.3 (TestFlight 2.3 (16))
+# Guía de novedades 2.3 (TestFlight 2.3.1 (4))
 
-Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3 (13) de
-TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»: https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr
-(publicada desde la Mini el 30-nov, pública con enlace). Las 304 notas de la guía de la build 12 se copiaron a esta por
-id. Las versiones anteriores quedan en https://claude.ai/artifact/9f7BMc2FVzXqysUL4RXkA8 (2.3 (12), de otra cuenta: por
-eso la build 13 estrena URL), https://claude.ai/artifact/NqVZFcKkUpXLP6p44QFtzJ (2.3 (11), de otra
-cuenta: esta sesión solo podía leerla, por eso la build 12 estrena URL), https://claude.ai/artifact/G74UBFLDowih9f2Rt5xaoS
-(hasta la 2.3 (10)) y https://claude.ai/artifact/3PhSbBHvWRMX3pohZw5Gty (2.3 (7)).
+Artifact para que Jürgen recorra como usuario antiguo o nuevo todo lo que cambió de la 2.2 publicada a la 2.3.1 (3)
+de TestFlight, con lo que todavía no llegó, y deje notas «me gusta / mejorar / bug»:
+https://claude.ai/artifact/Eb8WZFpfP9XUx9HHjnQJBT (publicada desde la Max el 6-dic, pública con enlace). Las 304
+notas de la guía anterior se copiaron a esta por id. Las versiones anteriores quedan en
+https://claude.ai/artifact/DCdK3iFdof1A7f4zYmqAcr (2.3 (16), publicada desde la Mini: la cuenta de la Max no puede
+escribir en ella, por eso la 2.3.1 estrena URL), https://claude.ai/artifact/9f7BMc2FVzXqysUL4RXkA8 (2.3 (12), de otra
+cuenta: por eso la build 13 estrenó URL), https://claude.ai/artifact/NqVZFcKkUpXLP6p44QFtzJ (2.3 (11), de otra
+cuenta), https://claude.ai/artifact/G74UBFLDowih9f2Rt5xaoS (hasta la 2.3 (10)) y
+https://claude.ai/artifact/3PhSbBHvWRMX3pohZw5Gty (2.3 (7)).
 
 Sus notas se guardan en la base del artifact, colección `notas` (un documento por ítem, con `veredicto`,
-`comentario`, `titulo` y `area`). Una sesión las lee con `ArtifactData list` sobre esa URL.
+`comentario`, `titulo` y `area`). Una sesión las lee con `ArtifactData list` (o `db_list`) sobre esa URL. La página
+declara la base con `db` (lectura `view`, escritura `interact`) y `user`; una guía con URL nueva necesita esa
+declaración, o las notas se quedan solo en el navegador.
 
 ## Qué hay aquí
 
@@ -20,8 +24,11 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
   desde la versión anterior de la guía).
 - `plantilla.html`: la página; `__DATA__` se sustituye por el inventario con capturas. Los dos recorridos guiados
   (`ROUTES.existente` y `ROUTES.nuevo`) van escritos ahí, por id.
-- `construir.py <salida.html> [capturas.json]`: arma la página. Las capturas (un objeto id → data URI) no se guardan:
-  se sacan del bloque `<script id="data">` del artifact publicado.
+- `capturas.json`: las 37 capturas de la guía (un objeto id → data URI JPEG, 1,5 MB), guardadas desde el 6-dic para
+  no depender del artifact publicado. Una captura nueva se suma aquí por id.
+- `construir.py <salida.html> [capturas.json]`: arma la página con el inventario y las capturas.
+- `extraer_capturas.mjs <url> <capturas.json>`: vuelve a sacar las capturas del bloque `<script id="data">` de una
+  guía publicada y pública (Chrome sin cuenta; corre en la Max, la Mini no tiene Chrome).
 - `actualizar_2026_11_16.py`: el delta del 16-nov aplicado sobre el inventario del 15-nov (ya aplicado; no se repite).
   La próxima actualización: un script igual, que primero ponga `nuevo_guia` a false en todo.
 - `armar_datos.py`: las correcciones aplicadas sobre la clasificación de los PR (estados medidos en producción,
@@ -213,3 +220,31 @@ Sus notas se guardan en la base del artifact, colección `notas` (un documento p
   desarrollo (`cktool export-schema`, 1-dic, 23:51). La instantánea de Grupos del repo sigue con los dos campos de
   `SplitMember` que ningún código usa.
 - **Script:** `actualizar_2026_12_01_build16.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 4-dic-2026 (TestFlight 2.3.1 (1))
+
+- **Alcance:** los PR mergeados en `2.3.1` desde el corte de la 2.3 (16) hasta el de la 2.3.1 (1), la limpieza técnica
+  dos. 38 PR revisados: 21 ítems nuevos de 18 PR que cambian la app y 20 descartados (CI, docs, web, proceso), con su
+  motivo en `delta_2026_12_04_2_3_1_build1.json`.
+- **`build` "2.3.1-1"**, con su propia etiqueta en la plantilla: «1» ya es la 2.3 (1).
+- **La Bandeja con IA va como `activable`**: `BANDEJA_IA = "off"` en producción; se enciende desde el servidor.
+- **Script:** `actualizar_2026_12_04_2_3_1_build1.py` aplica el delta (ya aplicado; no se repite).
+
+## Actualización del 6-dic-2026 (TestFlight 2.3.1 (3))
+
+- **Alcance:** los PR mergeados en `2.3.1` desde el corte de la 2.3.1 (1) (merge de #1319) hasta el de la 2.3.1 (2)
+  (merge de #1349). La 2.3.1 (3) lleva el mismo código que la (2); suma el despliegue de iCloud, Supabase y el gateway
+  que «Dejar para después» con grupo necesitaba. 22 PR revisados: 20 ítems nuevos de 13 PR que cambian la app y 9
+  descartados, con su motivo en `delta_2026_12_06_2_3_1_build3.json`.
+- **`build` "2.3.1-2"**: la 2.3.1 (2) no tuvo actualización propia de la guía; la etiqueta dice dónde llegó cada cosa.
+- **Artifact:** quedó en la 2.3 (16) hasta la republicación del 6-dic (abajo).
+- **Script:** `actualizar_2026_12_06_2_3_1_build3.py` aplica el delta (ya aplicado; no se repite).
+
+## Republicación del 6-dic-2026 (2.3.1 (3), desde la Max)
+
+- **Capturas:** las 37 del artifact de la 2.3 (16), sacadas sin cuenta del bloque `<script id="data">` con
+  `extraer_capturas.mjs` y guardadas en `capturas.json`. Todas tienen su ítem en el inventario; los 20 ítems nuevos de
+  la 2.3.1 van con texto, sin captura.
+- **URL nueva:** la cuenta de la Max no es editora del artifact de la Mini (`not a writer` al republicar), así que la
+  guía estrena https://claude.ai/artifact/Eb8WZFpfP9XUx9HHjnQJBT, pública con enlace (comprobado sin cuenta).
+- **Notas:** las 304 de la guía anterior, copiadas por id con `db_write`; ninguna nueva desde el 30-nov.

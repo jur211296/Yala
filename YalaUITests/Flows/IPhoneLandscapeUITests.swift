@@ -73,13 +73,13 @@ final class IPhoneLandscapeUITests: XCTestCase {
     /// barra en los dos anchos: en compacto Registros y Grupos van dentro de «Más» (configuración por defecto).
     func test_appFollowsTheDeviceToLandscape_andNavigatesThePages() {
         let app = launch(deeplink: "panel")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 15), "El Panel no montó.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 15), "El Panel no montó.")
         rotate(app, to: .landscapeLeft)
 
         let pages: [(label: String, content: String)] = [
             ("Estadísticas", "stats_tab_insights"),
             ("Planificación", "planning_chip_scheduledPayments"),
-            ("Panel", "panel_action_new"),
+            ("Panel", "fab_new_transaction"),
         ]
         for page in pages {
             let entry = pageEntry(app, page.label)
@@ -91,7 +91,7 @@ final class IPhoneLandscapeUITests: XCTestCase {
         }
 
         rotate(app, to: .portrait)
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10), "Al volver a vertical se perdió el Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "Al volver a vertical se perdió el Panel.")
     }
 
     /// Un registro abierto sigue abierto al girar a horizontal y al volver.
@@ -241,9 +241,9 @@ final class IPhoneLandscapeUITests: XCTestCase {
     /// El formulario de nuevo registro a medias conserva lo escrito al girar y al volver.
     func test_rotatingKeepsAHalfWrittenNewRecord() {
         let app = launch(deeplink: "panel")
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 15), "El Panel no enseña «Nuevo registro».")
-        new.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "No se abrió el formulario de nuevo registro.")
         amount.tap()

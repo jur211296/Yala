@@ -3,6 +3,8 @@ name: una-cifra-igual-a-la-semilla-no-prueba-nada
 description: «Cargar datos de prueba» usa semilla fija: la misma cifra en dos sitios (2351) no prueba que uno copie al otro; mide antes y después de cargar
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Una cifra igual a la semilla no prueba nada"
 ---
 
 La card 4lld del barrido infería que una cuenta en la nube exportaba al iCloud del teléfono porque «Volver a tu iCloud»

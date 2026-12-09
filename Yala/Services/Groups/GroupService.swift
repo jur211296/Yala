@@ -370,6 +370,9 @@ final class GroupService {
     /// corre por `removeMemberLocal` (su `enqueueSave` queda no-op por C2). RPC falla → throw, local INTACTO.
     /// Flag OFF → camino CloudKit byte-idéntico.
     func removeMember(_ member: SplitMember, from group: SplitGroup) async throws {
+        // Las guardas locales ANTES del servidor (hallazgo h-7e12bb881c, lote A de 2.3.1): quitarse a uno mismo, al dueño
+        // o a alguien de otro grupo mandaba `remove_member` y fallaba después en local, con el servidor ya cambiado.
+        try validateMemberRemoval(member, from: group, context: try requireContext())
         if routesMembershipToBackend(group) {
             guard let memberKey = member.memberKey else { throw GroupServiceError.missingMemberKey }
             _ = try await backendMembershipFactory().remove(
@@ -382,21 +385,8 @@ final class GroupService {
     /// que la rama backend de C5 lo reuse tras el RPC (el `enqueueSave` queda no-op por el guard C2).
     private func removeMemberLocal(_ member: SplitMember, from group: SplitGroup) throws {
         let context = try requireContext()
-        // C-10: red service-level. El detalle de un grupo congelado pasó a ser alcanzable, y estas
-        // escrituras irían a una zona CloudKit muerta: se perderían en silencio.
-        try validateGroupIsWritable(group)
-        try requireCurrentUserAdmin(in: group, context: context)
-
-        guard member.groupZoneID == group.cloudKitZoneID else { throw GroupServiceError.memberNotInGroup }
-        guard !member.isCurrentUser else { throw GroupServiceError.cannotRemoveSelf }
-        guard !member.isGroupOwner else { throw GroupServiceError.ownerMemberImmutable }
+        try validateMemberRemoval(member, from: group, context: context)
         guard member.isActive else { return }
-
-        // Cannot remove the last admin
-        if member.role == "admin" {
-            let adminCount = try activeAdminCount(in: group, context: context)
-            guard adminCount > 1 else { throw GroupServiceError.lastAdmin }
-        }
 
         member.memberStatus = .removed
         // NOTE: `isCurrentUser` no se setea aquí — es device-local, no se sincroniza vía
@@ -410,6 +400,29 @@ final class GroupService {
         }
 
         SessionState.shared.incrementDataVersion()
+    }
+
+    /// Lo que `removeMember` comprueba sin preguntar a nadie, en el orden de siempre. Lo llaman el camino del servidor
+    /// (antes del RPC) y el local.
+    private func validateMemberRemoval(_ member: SplitMember, from group: SplitGroup, context: ModelContext) throws {
+        // C-10: red service-level. El detalle de un grupo congelado pasó a ser alcanzable, y estas
+        // escrituras irían a una zona CloudKit muerta: se perderían en silencio.
+        try validateGroupIsWritable(group)
+        try requireCurrentUserAdmin(in: group, context: context)
+
+        guard member.groupZoneID == group.cloudKitZoneID else { throw GroupServiceError.memberNotInGroup }
+        // Por fila y con la identidad resuelta, no el flag pelado: el pull no enciende el flag del recién llegado por
+        // enlace, y una red que no reconoce al usuario deja de ser red (card del lote L08, 2.3.1).
+        guard GroupExpenseService.resolveAllCurrentUserMembers(from: [member]).isEmpty else {
+            throw GroupServiceError.cannotRemoveSelf
+        }
+        guard !member.isGroupOwner else { throw GroupServiceError.ownerMemberImmutable }
+
+        // Cannot remove the last admin
+        if member.isActive, member.role == "admin" {
+            let adminCount = try activeAdminCount(in: group, context: context)
+            guard adminCount > 1 else { throw GroupServiceError.lastAdmin }
+        }
     }
 
     /// members awaiting admin approval (status `.pendingApproval`).

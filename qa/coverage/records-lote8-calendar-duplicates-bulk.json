@@ -1,0 +1,18 @@
+{
+  "area": "records-lote8-calendar-duplicates-bulk",
+  "codeGlobs": [
+    "Yala/App/Logic/BulkEditLogic.swift",
+    "Yala/App/Logic/RecordsCalendarDaySummaryLogic.swift",
+    "Yala/App/Logic/RecordsDuplicateLogic.swift",
+    "Yala/App/Logic/Calculators/DailySpendingCalculator.swift",
+    "Yala/App/Views/Records/Components/RecordsCalendarView.swift",
+    "Yala/App/Views/Records/Components/RecordsOverflowMenu.swift",
+    "Yala/Utils/L10n+UXAudit22Lote8B.swift",
+    "Yala/App/Logic/RecordsCalendarLayout.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/RecordsCalendarWeek23UITests + unit:YalaTests/RecordsCalendarFoldTests | 2026-11-16 (desbloqueo tras traer 2.3): el plegado y su salto a la semana rehechos sobre `viewModeArea` (decisiones 77 y 78: calendario con la lista vacía, error sin selector) y junto al salto de mes (RecordsMonthJump23UITests); verificado también con RecordsVoiceOver23UITests. | 2026-11-11 (revisión 2.3, decisión 19, C2): al elegir un día el mes se pliega a su semana, con «13–19 oct 2026 ▾» en el sitio del mes (tocarla lo despliega), y la página sube para dejar el resumen y la lista del día a la vista. | xcuitest:YalaUITests/RecordsLote8BUITests | 2026-10-17 (auditoría UX 2.2, lote 8: L8-10 resumen del día y punto de ingresos en el calendario, L8-11 modo duplicados agrupado con «Quitar repetidos» tras alerta, L8-13 editar varios elige y luego «Aplicar a N registros»). También xcuitest:YalaUITests/BulkEditUITests. Unit: YalaTests/UXAudit22Lote8BTests. | 2026-10-25 (lote 12.5): fila del modo duplicados con fecha sin el criterio «Fecha» (RecordsLote8BUITests). | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "owner": "",
+  "lastVerified": "2026-11-16"
+}

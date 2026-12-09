@@ -3,6 +3,8 @@ name: el-flaky-de-entorno-se-mide-lanzando-a-mano
 description: Un rojo intermitente que un ticket da por «es el entorno» se clasifica con N arranques a mano (simctl launch --console-pty) e instrumentación, no con más corridas de XCUITest
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Un flaky «de entorno» se mide a mano"
 ---
 
 Cuando mi test nuevo cae 1 de N y la firma casa con un flaky viejo cuyo ticket concluye «es el entorno», no lo

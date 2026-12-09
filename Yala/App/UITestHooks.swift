@@ -781,9 +781,9 @@ final class UITestHooks {
     ///
     /// **Quien lo encienda tiene que saber lo que compra:** con él la puerta ejecuta el cierre de sesión
     /// privado de verdad, y ése ARMA el boot-wipe (`StorageModePersistence.armSignOutWipe`) sin guard de
-    /// uitest — el guard está en el EJECUTOR. La key es `cloudSync.*`, que ni `-uitest-reset` limpia ni
-    /// `DataWipeService` toca, así que una corrida que llegue hasta el arm deja el simulador con el borrado
-    /// puesto para el siguiente arranque MANUAL, donde el ejecutor sí corre. Un test que use este seam
+    /// uitest — el guard está en el EJECUTOR. La key es `cloudSync.*`, que `DataWipeService` no toca y
+    /// `-uitest-reset` solo retira desde el 5-dic, así que una corrida que llegue hasta el arm deja el simulador
+    /// con el borrado puesto para el siguiente arranque MANUAL, donde el ejecutor sí corre. Un test que use este seam
     /// tiene que limpiar el arm al terminar.
     nonisolated static var groupsGateMirrorLive: Bool { hasArg("-uitest-groups-gate-mirror-live") }
 
@@ -845,6 +845,21 @@ final class UITestHooks {
     /// aprendido y aún sin vencer (se adelanta con el monto real); y Netflix fijo, aprendido, con su Apple Pay. No decide
     /// nada: los cargos entran por la unión de producción (`InboxArrivalJoin`).
     nonisolated static var seedInboxPlannedMatch: Bool { hasArg("-uitest-inbox-planned-match") }
+
+    /// `-uitest-bandeja-ia-apple`: la semilla de borradores añade Apple One (−14,58) e iCloud (−12,76), fijos y que vencen
+    /// hoy, y dos cargos de Apple Pay «APPLE.COM/BILL» de −14,80 y −12,72 (el caso de la card de la capa de IA liviana,
+    /// 2-dic-2026). No decide nada: los cargos entran por la unión de producción.
+    nonisolated static var seedBandejaIAApple: Bool { hasArg("-uitest-bandeja-ia-apple") }
+
+    /// `-uitest-bandeja-ia`: enciende la capa de IA liviana de la Bandeja sin red, con la respuesta de
+    /// `BandejaIAUITestRespuesta` (nombre limpio y la pareja de importe más parecido). Lo que hace con la respuesta es lo de
+    /// producción (`BandejaIAServicio`).
+    nonisolated static var bandejaIAFake: Bool { hasArg("-uitest-bandeja-ia") }
+
+    /// `-uitest-inbox-apple-pair` (lote L09): Apple One (-14,58, vence mañana) e iCloud+ (-12,76, vence hoy) planificados
+    /// y dos correos «APPLE.COM/BILL»: -14,80 ayer a las 23:50 y -12,72 hoy a la 1:00. La pareja la decide el emparejador
+    /// de producción: por importe, aunque el de -12,72 llegue más cerca de Apple One.
+    nonisolated static var seedInboxApplePair: Bool { hasArg("-uitest-inbox-apple-pair") }
 
     /// «Conecta tu IA»: `-uitest-inbox-empty` deja la Bandeja sin los dos borradores de la semilla (para ver su puerta), y
     /// `-uitest-inbox-ai-drafts` los siembra como apuntados por una IA, «Claude» y «ChatGPT» (la etiqueta y el filtro
@@ -931,6 +946,53 @@ final class UITestHooks {
             rawAmount: "S/ 18,50", merchant: merchant, savedAt: Date.now.timeIntervalSince1970
         ))
         InboundCaptureDrain.drain(context: context)
+    }
+
+    /// `-uitest-bandeja-ia-apple`: los dos cobros de Apple Pay «APPLE.COM/BILL» del caso de la card (−14,80 ayer a las
+    /// 23:50 y −12,72 hoy a la 1:00), encolados como los deja la automatización de Wallet y drenados por el helper de
+    /// siempre, que guarda, une y, con `-uitest-bandeja-ia`, lanza la capa de IA liviana. Va tras la siembra, como
+    /// `materializeApplePayPayment`.
+    @MainActor
+    static func materializeBandejaIAApple(context: ModelContext) async {
+        // La cola del App Group sobrevive a `-uitest-reset`: lo que dejó una corrida anterior se retira antes de sembrar.
+        ApplePayPendingStore.remove(keys: ApplePayPendingStore.peekAll().map(\.key))
+        let today = Calendar.current.startOfDay(for: Date.now)
+        for (amount, at) in [("S/ 14.80", today.addingTimeInterval(-10 * 60)), ("S/ 12.72", today.addingTimeInterval(60 * 60))] {
+            ApplePayPendingStore.append(ApplePayPendingExpense(
+                rawAmount: amount, merchant: "APPLE.COM/BILL", savedAt: at.timeIntervalSince1970))
+        }
+        // Recién sembrado, la importación puede no estar quieta (Apple Pay aplaza la cola) o la sesión privada no estar
+        // escrita todavía (el drenaje deja la cola en el App Group): se reintenta el drenaje, como mucho 10 s, DENTRO del
+        // arranque. Drenado después, con la app en pantalla, el aviso de los borradores nuevos cerraba la Bandeja que el
+        // XCUITest acababa de abrir (medido el 2026-12-03). La espera pregunta al propio drenaje y no repite sus gates: así
+        // esta semilla no es un lector más de la marca de sesión privada (censo de `PrivateSessionMarkTests`).
+        // `wipeArmed: false`: una prueba anterior puede dejar armado el borrado del cierre de sesión en los ajustes del
+        // simulador (`cloudSync.signOutWipeArmed`), y entonces el drenaje no materializa nada (medido el 2026-12-03).
+        // Desde el 5-dic `-uitest-reset` lo retira (`retireSignOutWipeArmForReset`); esto sigue para un lanzamiento sin
+        // reset. La semilla no cierra ninguna sesión: ese arm no es de esta prueba.
+        var creados = 0
+        for intento in 0..<20 {
+            creados = InboundCaptureDrain.drain(context: context, wipeArmed: false)
+            if creados > 0 || intento == 19 { break }
+            do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+        }
+        print("UITestHooks.materializeBandejaIAApple: \(creados) cobros a la Bandeja")
+    }
+
+    /// `-uitest-reset` retira el borrado del cierre de sesión que una prueba anterior dejó ARMADO en los ajustes del
+    /// simulador (`cloudSync.signOutWipeArmed` y su pareja «incluye grupos»). El ejecutor de ese borrado no corre bajo
+    /// `-uitest` (`SwiftDataConfiguration.performSignOutWipeIfArmed` lo corta), así que nadie lo desarmaba: el arm se
+    /// quedaba para siempre y `InboundCaptureDrain` y el aviso del banco no dejaban nada en la Bandeja en ninguna prueba
+    /// posterior, sin error (card 8v73, 5-dic-2026). Lo deja así, por ejemplo,
+    /// `WipeAndDeleteAccountLandingUITests`, que recorre el cierre local de verdad. Solo con `-uitest-reset` (lo llama
+    /// el bloque de reset de `AppBootstrapper.applyUITestHooksEarly`): fuera del modo de pruebas nada cambia, y una
+    /// prueba que relance SIN reset conserva el arm que acaba de escribir. El par se retira en el orden del arranque
+    /// real: primero la marca de grupos, el arm el último.
+    @MainActor
+    static func retireSignOutWipeArmForReset() {
+        guard isActive, shouldReset else { return }
+        StorageModePersistence.clearSignOutWipeIncludesGroups()
+        StorageModePersistence.clearSignOutWipeArm()
     }
 
     /// El cambio de `-uitest-group-push-change` en el primer grupo sembrado («Viaje a Cusco»), guardado y anunciado por
@@ -1039,8 +1101,8 @@ final class UITestHooks {
     /// del coordinador— todo es el camino de producción.
     ///
     /// **Ningún test debe CONFIRMAR con este hook solo.** Un cierre que termina bien arma un boot-wipe
-    /// REAL (`armSignOutWipe` no tiene guard de test) y su key sobrevive a `-uitest-reset`: el arranque
-    /// manual siguiente del simulador borraría el store. Para recorrer la fase de bloqueo, acompáñalo de
+    /// REAL (`armSignOutWipe` no tiene guard de test); `-uitest-reset` lo retira desde el 5-dic, pero el arranque
+    /// manual siguiente del simulador, sin reset, borraría el store. Para recorrer la fase de bloqueo, acompáñalo de
     /// `-uitest-groups-outbox-pending`.
     nonisolated static var showAppleIDChangedNotice: Bool { hasArg("-uitest-apple-id-changed") }
 
@@ -1317,6 +1379,11 @@ final class UITestHooks {
     /// Solo pone la ENTRADA: el freeze lo sigue decidiendo `GroupFreezeLogic.isFrozen`. Existe para el XCUITest de la
     /// card jqgy: en un grupo congelado, «Saldos iniciales» se ve pero no deja guardar.
     nonisolated static var inviteeGroupFrozen: Bool { hasArg("-uitest-invitee-frozen") }
+
+    /// `-uitest-opening-balance-legacy-pair`: en `grupos-invitado`, dos saldos iniciales de la MISMA pareja y moneda (Beto
+    /// le debe a Ana), como los que quedaron de antes de la regla «uno por pareja». Para el XCUITest de la pregunta de
+    /// «Reemplazar» al añadir (hallazgo h-ccbb43d7c5, lote A de 2.3.1): tiene que nombrar los dos.
+    nonisolated static var openingBalanceLegacyPair: Bool { hasArg("-uitest-opening-balance-legacy-pair") }
 
     /// Valor de `-uitest-opening-balance-server-rejection <código>` (`yala_opening_balance_not_admin|…_locked|
     /// …_group_closed`): al abrir un grupo, deja en el buzón ese rechazo del servidor como si acabara de volver de una

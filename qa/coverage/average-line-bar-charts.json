@@ -1,0 +1,16 @@
+{
+  "area": "average-line-bar-charts",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/CashFlowWidget.swift",
+    "Yala/App/Views/Panel/NeedTrendWidget.swift",
+    "Yala/App/Views/Settings/PersonalizationSettingsView.swift",
+    "Yala/App/Views/Statistics/TrendsTabView.swift"
+  ],
+  "scenarioIDs": [
+    "F-BUD-05"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

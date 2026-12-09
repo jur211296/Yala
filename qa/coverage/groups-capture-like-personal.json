@@ -1,0 +1,19 @@
+{
+  "area": "groups-capture-like-personal",
+  "codeGlobs": [
+    "Yala/App/Views/Groups/Captura/**",
+    "Yala/App/Views/Groups/GroupReceiptEntry.swift",
+    "Yala/App/Views/Groups/GroupReceiptSplitView.swift",
+    "Yala/Utils/L10n+GruposCaptura.swift"
+  ],
+  "scenarioIDs": [
+    "groups-capture-voice",
+    "groups-capture-photo",
+    "groups-capture-ai",
+    "groups-detail-fab-on-scroll"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/GroupReceiptSplitUITests + xcuitest:YalaUITests/GruposCapturaFlotanteUITests + unit:YalaTests/GruposCapturaEnrutadoTests,GruposCapturaPiezasDePersonalTests,GruposCapturaFlotanteTests | 2026-11-16 (encargo «Grupos: voz, foto y Yala IA idénticos a personal»): Voz, Foto y Yala IA de un grupo usan las piezas de personal (onda y frase en vivo, orbe, fichas Cámara/Fotos/Archivo, burbujas y barra del chat) con el motor de recibos de Grupos (GroupCaptureModel, cupo receipt sin candado) y terminan en Nuevo gasto relleno; el «+» del detalle sale solo al desplazar la fila de «Nuevo gasto» (revealsFloatingActionWhenScrolledAway), medido también en un iPhone SE. Device-QA en el iPhone 14 pendiente (micro y cámara reales). | 2026-12-01 (lote bugs del barrido build 15): unit:YalaTests/LoteBugsBarridoBuild15/PropinaPedidaNoAvisaTests,EntreTodosEsTodoElGrupoTests",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

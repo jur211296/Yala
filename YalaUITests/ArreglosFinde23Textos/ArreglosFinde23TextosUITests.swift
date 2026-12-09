@@ -130,7 +130,7 @@ final class ArreglosFinde23TextosUITests: XCTestCase {
         app.launchForUITest(seed: nil, extraArguments: ["-uitest-skeleton-had-data", "-uitest-panel-skeleton-hold"])
         let shape = app.descendants(matching: .any)["panel_data_shape_skeleton"]
         XCTAssertTrue(shape.waitForExistence(timeout: 30), "No salió el esqueleto con forma de Panel.")
-        XCTAssertFalse(app.buttons["panel_create_first_account"].exists,
+        XCTAssertFalse(app.buttons["fab_create_first_account"].exists,
                        "El esqueleto enseña el bloque de «Crea tu primera cuenta» a quien ya tenía datos.")
     }
 

@@ -25,7 +25,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("GroupBridge → CloudSync · e2e bridge→drain→outbox", .serialized)
+@Suite("GroupBridge → CloudSync · e2e bridge→drain→outbox", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeCloudSyncIntegrationTests {
 

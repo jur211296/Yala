@@ -28,6 +28,9 @@ struct InboxView: View {
 
     @State private var viewModel = InboxViewModel()
     @State private var selectedFilter: InboxFilter = .pending
+    /// El aviso para aceptar el permiso de IA (opción A del 4-dic-2026). Se mide al abrir la Bandeja; el aviso lo apaga al
+    /// cerrarlo o al aceptar el permiso.
+    @State private var showsAIConsentNotice = false
     /// «Conecta tu IA» desde la Bandeja vacía: la página de Ajustes › Tu IA, en una hoja.
     @State private var showsConectaTuIA = false
     @State private var selectedDraft: InboxDraft?
@@ -543,6 +546,7 @@ struct InboxView: View {
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
                 viewModel.setContext(modelContext)
+                showsAIConsentNotice = BandejaIAAvisoLogic.showsNow()
                 openRequestedBankEmailDraft()
             }
             .onChange(of: sessionState.dataVersion) { _, _ in
@@ -555,28 +559,32 @@ struct InboxView: View {
         }
     }
 
-    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si la app aún no lo creó (estaba cerrada), la
-    /// petición espera: la vuelta a primer plano lo trae, sube `dataVersion` y se vuelve a mirar. Si se creó pero ya no
-    /// está pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
+    /// Qué enseña la Bandeja del movimiento del banco cuya notificación se tocó: buscando, que no llegó, o nada.
+    private var estadoAvisoBanco: BuscandoAvisoBancoView.Estado? {
+        let busqueda = BusquedaAvisoBanco.shared
+        if busqueda.buscando != nil { return .buscando }
+        if busqueda.sinLlegar != nil { return .sinLlegar }
+        return nil
+    }
+
+    /// Tocar la notificación de un aviso del banco (2.3) abre ESE borrador. Si aún no llegó, la petición espera: lo trae
+    /// la búsqueda del toque (`BusquedaAvisoBanco`) o la vuelta a primer plano, sube `dataVersion` y se vuelve a mirar. Se
+    /// reconoce también si lo creó otro teléfono de la cuenta (por su identidad en la nube). Si llegó y ya no está
+    /// pendiente (se unió a otro, se aprobó), la petición se suelta y queda la Bandeja.
     private func openRequestedBankEmailDraft() {
         guard let mailDraftID = AvisoBancoApertura.shared.pendiente,
-              let createdAt = AvisoBancoPush.Localizador.createdAt(mailDraftID: mailDraftID) else { return }
-        let from = createdAt.addingTimeInterval(-0.001)
-        let to = createdAt.addingTimeInterval(0.001)
-        let pending = DraftStatus.pending.rawValue
-        let found: InboxDraft?
-        do {
-            found = try modelContext.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
-                $0.createdAt >= from && $0.createdAt <= to && $0.statusRaw == pending
-            })).first
-        } catch {
-            #if DEBUG
-            print("InboxView: Error: \(error)")
-            #endif
+              let estado = BorradorDeAvisoBanco.estado(mailDraftID: mailDraftID, in: modelContext) else { return }
+        switch estado {
+        case .noLlego:
             return
+        case .resuelto:
+            AvisoBancoApertura.shared.consumir()
+            BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
+        case .pendiente(let id):
+            AvisoBancoApertura.shared.consumir()
+            BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
+            if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
         }
-        AvisoBancoApertura.shared.consumir()
-        if let found { openDraftAfterDelay(found) }
     }
 
     // MARK: - Selection Bar
@@ -690,6 +698,22 @@ struct InboxView: View {
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.top, DS.Spacing.sm)
                 .padding(.bottom, DS.Spacing.md)
+
+            // El movimiento del banco cuya notificación se tocó todavía no llegó: se dice encima de lo que ya hay, también
+            // cuando la búsqueda se acabó sin encontrarlo (con «Reintentar»).
+            if let estadoAviso = estadoAvisoBanco, !filteredDrafts.isEmpty && !isSelectionMode {
+                BuscandoAvisoBancoView(forma: .aviso, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, DS.Spacing.sm)
+            }
+
+            // La IA de la Bandeja encendida y sin el permiso de IA: los cargos que llegan se quedan sin ordenar. El aviso
+            // lo dice y abre el permiso; se cierra por 30 días (opción A de Jürgen del 4-dic-2026).
+            if !isSelectionMode && selectedFilter.isPendingList {
+                BandejaIAAvisoView(isShown: $showsAIConsentNotice)
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.bottom, showsAIConsentNotice ? DS.Spacing.sm : DS.Spacing.none)
+            }
 
             // Gastos de grupo a los que les sobra un borrador o un préstamo (bug del 2026-11-09): se quitan aquí, viendo qué.
             if !isSelectionMode && selectedFilter.isPendingList {
@@ -1086,11 +1110,17 @@ struct InboxView: View {
         switch selectedFilter {
         case .pending, .fromAI:
             VStack(spacing: DS.Spacing.lg) {
-                YalaEmptyState(
-                    icon: "tray",
-                    title: L10n.Inbox.noPending,
-                    message: L10n.Inbox.noPendingDescription
-                )
+                // Tras tocar la notificación de un movimiento del banco que aún no llegó: «Buscando…», no un vacío mudo; y si
+                // la búsqueda se acaba sin encontrarlo, que no llegó, con «Reintentar».
+                if let estadoAviso = estadoAvisoBanco {
+                    BuscandoAvisoBancoView(forma: .vacio, estado: estadoAviso) { BusquedaAvisoBanco.shared.reintentar() }
+                } else {
+                    YalaEmptyState(
+                        icon: "tray",
+                        title: L10n.Inbox.noPending,
+                        message: L10n.Inbox.noPendingDescription
+                    )
+                }
                 // «Conecta tu IA» (decisión D8): la puerta en la Bandeja vacía, hasta que una IA apunte algo.
                 if ConectaTuIALogic.showsInboxDoor(isPendingFilter: selectedFilter == .pending,
                                                    hasAnyAIDraft: viewModel.hasAnyAIDraft,

@@ -460,7 +460,8 @@ struct GroupExpenseFormView: View {
                     selectedAccount: $viewModel.selectedAccount,
                     title: L10n.Transaction.account,
                     currencyFilter: viewModel.currencyCode,
-                    sizing: .mediumFirst
+                    sizing: .mediumFirst,
+                    onCreatedAccount: adoptCreatedAccount
                 )
             }
             // Card 10u2: con dos homónimas, la que se queda es la que leerá el puente.
@@ -502,6 +503,15 @@ struct GroupExpenseFormView: View {
     private var hasUnsavedInput: Bool {
         guard !showSuccessScreen else { return false }
         return GroupFormDiscardLogic.asksBeforeDiscarding(current: viewModel.formSnapshot, baseline: formBaseline)
+    }
+
+    /// La cuenta que la hoja de cuentas acaba de crear no cuenta como cambio (pulido 2.3.1): se pone y entra en la foto de
+    /// partida si hasta entonces nada había cambiado.
+    private func adoptCreatedAccount(_ account: Account) {
+        let before = viewModel.formSnapshot
+        viewModel.selectedAccount = account
+        formBaseline = GroupFormDiscardLogic.baselineAfterCreatedAccount(
+            baseline: formBaseline, beforePick: before, afterPick: viewModel.formSnapshot)
     }
 
     private func closeOrAskToDiscard() {

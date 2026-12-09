@@ -1,8 +1,10 @@
 ---
 name: una-linea-fuera-del-toca
-description: Un arreglo que pide una línea fuera del `toca:` se consulta con opciones y se aprueba si nadie más la tiene en su toca (29-nov-2026)
+description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov y 6-dic-2026)
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Una línea fuera del toca"
 ---
 
 El 29-nov-2026 el punto 3 del encargo «Repintado SE, Estadísticas y moneda» pedía cambiar una línea de
@@ -15,3 +17,8 @@ abierto que la tenga en su toca), anótalo en «Decidido sin consultar»».
 **How to apply:** ante un arreglo que necesita salir del `toca:`, deja todo lo posible dentro, mide antes con
 `turno_merge.py ver` si otra sesión o PR tiene el fichero, y pregunta con la opción mínima recomendada; mientras
 llega, avanza con lo demás. La aprobación va a «Decidido sin consultar» del cierre. Ver [[la-condicion-del-encargo-puede-no-ser-suya]].
+
+Segunda vez, 6-dic-2026 (tirones 2.3.1 · 8): la causa medida de un congelamiento vivía en `PanelView`, `PanelShell` y
+`RecordsStandaloneView`, fuera del `toca:`. Pregunté con A (tocar solo esas líneas) y B (ticket); Jürgen contestó en el chat
+en minutos «Sí, adelante… amplía tu toca a esos tres archivos». Al final `RecordsStandaloneView` no hizo falta: medir antes
+de tocar dejó el cambio en dos. Pregunta por el máximo que podrías necesitar y toca solo lo que la medida pida.

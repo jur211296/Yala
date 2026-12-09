@@ -32,7 +32,7 @@ struct ActivarDesdeSoloGruposConvergePlanTests {
     }
 }
 
-@Suite("Activar desde solo Grupos · lo traído no cambia de forma tras activar (bridge real)", .serialized,
+@Suite("Activar desde solo Grupos · lo traído no cambia de forma tras activar (bridge real)", .serialized, .privateSessionMarksIsolated,
        .wipeAppGroupMirrorIsolated)
 @MainActor
 struct ActivarDesdeSoloGruposConvergeBehaviourTests {

@@ -366,8 +366,6 @@
 "import.continue" = "继续";
 "import.noAccountsAvailable" = "没有可用账户";
 "import.createAccountFirst" = "导入记录前请至少创建一个账户。";
-"import.completed" = "导入完成";
-"import.error" = "导入时出现问题";
 "import.templateGenerated" = "模板已生成";
 "import.templateGeneratedMessage" = "它在你保存的位置（例如“文件”App）。用 Numbers 或 Excel 打开，把示例行换成你的数据，再回到这里导入。";
 "import.introDescription" = "从 CSV 或 Excel 文件导入记录，比如你记账用的表格。";
@@ -1125,18 +1123,11 @@
 "profile.yourName" = "你的名字";
 "profile.aliasPlaceholder" = "user_123";
 "profile.characters" = "字符";
-"profile.minChars" = "至少 3 个字符";
-"profile.maxChars" = "最多 20 个字符";
-"profile.allowedChars" = "只能包含字母、数字和下划线";
-"profile.aliasAvailable" = "别名可用";
 "profile.aliasHelper" = "3-20 个字符。只能包含字母、数字和下划线。";
 "profile.privacyTitle" = "你的数据存放在哪里";
 "profile.privacyDesc" = "数据在你的 iCloud 中时，保存在你的设备和你的 iCloud 中。数据在你的 Yala 账户中时，保存在 Yala 的服务器上。你在群组中记录的内容会连同你的昵称保存在 Yala 的服务器上，以便群组成员查看。AI 功能(语音、图片和洞察)是可选的：你发送的内容会经由我们的服务器传到 AI 服务进行处理。具体是哪项服务，请见隐私政策。数据在你的 Yala 账户中时，AI 还可以读取为准确、详细所需的你的所有数据。";
 "profile.aliasFutureNote" = "注意:别名唯一性验证将在共享支出功能上线时可用。";
 "profile.proMember" = "PRO 会员";
-"profile.choosePhoto" = "选择照片";
-"profile.chooseIcon" = "选择图标";
-"profile.removeAvatar" = "移除";
 "profile.editAvatar" = "编辑头像";
 
 "settings.currencyDescription" = "选择你的主货币并查看最新汇率。";
@@ -1997,6 +1988,8 @@
 "inbox.delete" = "删除";
 "inbox.noPending" = "没有待处理草稿";
 "inbox.noPendingDescription" = "Yala 替你记下的内容会出现在这里：语音、照片、Apple Pay、Siri 和计划付款。";
+"inbox.bankSearch.title" = "正在查找银行交易…";
+"inbox.bankSearch.message" = "到达后会立即显示在这里。";
 "inbox.bulkHint" = "点击 ✓ 可一次选择多个";
 "inbox.status.rejected" = "已丢弃";
 "inbox.status.approved" = "已保存";
@@ -2031,6 +2024,7 @@
 "inbox.createAnyway" = "仍然保存";
 "inbox.bulkDuplicates.skipped" = "可能重复，未保存：%d";
 "inbox.saveLater" = "稍后处理";
+"inbox.planned.linkExisting" = "我已记录：选择记录";
 "inbox.deleteTitle" = "删除草稿";
 "inbox.deleteMessage" = "此操作无法撤销。";
 "inbox.reject" = "丢弃";
@@ -3122,7 +3116,6 @@
 "devseed.budgetFriendsOutings" = "朋友聚会";
 "devseed.budgetPersonalCare" = "个人护理";
 "devseed.budgetHomeEssentials" = "家居必需品";
-"devseed.budgetPet" = "Maia 🐶";
 // Scheduled Payments
 "devseed.spGym" = "健身房";
 "devseed.spRent" = "租金";
@@ -4946,7 +4939,8 @@
 "settings.signOutPendingTitle" = "请再稍等片刻";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "我们还在保存一些更改。请稍等几秒后再试一次。";
+"settings.signOutPendingMessage" = "我们仍在保存你最近的更改，确保不会丢失任何内容。更改较多时可能需要几分钟。请稍后再试。";
+"settings.signOutPendingProgress" = "待上传的更改：%d 项";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "已退出群组登录。返回主屏幕，然后重新打开 Yala；你的个人数据仍保留在此设备上。";
@@ -7637,6 +7631,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "带走你的记录";
 "l20d.export.subtitle" = "一个可在 Excel 或 Google 表格中打开的文件。";
+"l20d.export.expensesOnlyNote" = "也包含你在“仅支出”中看不到的收入。";
 "l20d.export.periodAll" = "全部";
 "l20d.export.periodDates" = "选择日期…";
 "l20d.export.formatExcel" = "Excel";
@@ -7705,6 +7700,8 @@
 "l20n.sheet.photosDetail" = "Yala 不会保存这些照片，也不会上传到你的账户。";
 "l20n.relaunch.almostTitle" = "快完成了";
 "l20n.relaunch.doneSignedOut" = "已退出登录";
+"l07.relaunch.doneGroupsReady" = "这台设备已为你的群组准备好";
+"l07.relaunch.doneAccountReady" = "这台设备已准备好登录你的账户";
 "l20n.relaunch.afterSignOut" = "再次打开后，Yala 会完成从这台设备上移除你的数据。";
 "l20n.relaunch.afterGroupsOnly" = "你的个人数据仍保留在这台设备上。";
 "l20n.relaunch.doneInCloud" = "你的数据已在你的 Yala 账户中";
@@ -8733,6 +8730,7 @@
 "receiptSplit.review.extrasFooter" = "不会自动分摊。请为每项选择计入方式，或添加小费。";
 "receiptSplit.review.perPerson" = "每人";
 "receiptSplit.review.everyone" = "所有人";
+"receiptSplit.review.participants" = "参与者分摊";
 "receiptSplit.review.whoHadIt" = "谁吃了这个";
 "receiptSplit.review.total" = "合计";
 "receiptSplit.review.use" = "使用此分摊";
@@ -10245,6 +10243,7 @@
 "iaGuided.debt.sentenceYouOwe" = "你欠 %2$@ %1$@";
 "iaGuided.debt.sentenceOwesYou" = "%1$@ 欠你 %2$@";
 "iaGuided.debt.replaces" = "该货币已有一笔之前的欠款（%@），这笔会替换它。";
+"iaGuided.debt.replacesChanged" = "在你确认时，这笔欠款要替换的内容发生了变化。请查看上方提示后再次确认。";
 "iaGuided.expense.description.question" = "是什么支出？";
 "iaGuided.expense.description.placeholder" = "晚餐、打车、超市…";
 "iaGuided.expense.amount.question" = "总共多少钱？";
@@ -10377,3 +10376,7 @@
 /* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
 "devseed.drafts.teamLunch" = "团队午餐";
 "devseed.drafts.airportTaxi" = "机场出租车";
+
+/* Widget de Pagos planificados vacío con el Panel en un período que no es desde hoy (6-dic-2026). */
+"scheduled.widget.empty.periodTitle" = "%@ 没有待付款项";
+"scheduled.widget.empty.periodMessage" = "选择本月的时间段即可查看即将到期的付款。";

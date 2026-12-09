@@ -3,6 +3,8 @@ name: medir-lectura-de-boleta-contra-staging
 description: Cómo medir qué devuelve receipt.photo (Dividir una boleta) con una frase, contra staging o, con un campo nuevo sin desplegar, contra OpenAI con la clave del banco.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir la lectura de una boleta contra staging"
 ---
 
 Medido el 30-nov-2026 (bug «Negro» por «Nero» del QA guiado de la 2.3 build 13).

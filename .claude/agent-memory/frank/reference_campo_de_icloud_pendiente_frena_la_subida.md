@@ -3,6 +3,8 @@ name: campo-de-icloud-pendiente-frena-la-subida
 description: Antes de archivar una build de TestFlight, mirar pendingProductionDeploy y el esquema vivo de Producción con cktool (hay token en la Mini); un campo sin desplegar para la subida y es decisión de Dan y Jürgen.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Campo de iCloud pendiente frena la subida"
 ---
 
 Medido el 2026-11-25 (build 9 de 2.3, Mini): la build escribía `CD_InboxDraft.CD_joinRecordRaw` y Producción no lo

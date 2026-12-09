@@ -204,6 +204,18 @@ struct CategoriesTabView: View {
         viewModel.selectedTransactionNatures == [.income]
     }
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         scrollBody
             .navigationDestination(item: $openCategoryDetail) { route in categoryDetailDestination(route) }
@@ -301,14 +313,12 @@ struct CategoriesTabView: View {
             StatsGuideSlot()
             if pageCalculated {
                 heroSummary
-                // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                StatsQuickActionsSlot()
                 filterBarPanel
 
                 if hasNoData {
                     YalaEmptyState(
                         icon: "chart.pie",
-                        title: L10n.Empty.noData
+                        title: expensesOnlyAwareEmptyTitle(L10n.Empty.noData)
                     )
                     .padding(.top, DS.Spacing.xxxxl)
                 } else {
@@ -346,9 +356,9 @@ struct CategoriesTabView: View {
 
             distributionInsightCard
         }
-        // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-        // por encima de los dos (mismo margen que `RecordsTabView`).
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+        // por encima de él (mismo margen que `RecordsTabView`).
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     /// Date range of all transactions (for custom period picker limits)
@@ -699,7 +709,8 @@ struct CategoriesTabView: View {
                 AmountText(
                     value: viewModel.sankeyData.totalExpense,
                     currencyCode: defaultCurrencyCode,
-                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                    font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                    isEstimate: viewModel.sankeyData.totalExpenseIsApproximate
                 )
             }
 
@@ -1248,6 +1259,12 @@ struct CategoriesTabView: View {
                 .foregroundStyle(.primary)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
+
+            // El mismo texto que Observaciones: si se escribió con cifras que ya no son las de ahora, lo dice con su hora y
+            // «Actualizar», como allí (lote B de hallazgos 2.3.1). Con las mismas cifras no sale.
+            if let writtenAt = insightsViewModel.aiWrittenWithOlderDataAt {
+                AIStaleMarkView(writtenAt: writtenAt, viewModel: insightsViewModel, horizontalPadding: 0)
+            }
 
             // Footer balanceado: tag identitario izq + chip Regenerar der.
             HStack {

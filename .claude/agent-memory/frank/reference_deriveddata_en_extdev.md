@@ -3,6 +3,8 @@ name: deriveddata-en-extdev
 description: En la Mini el DerivedData de Xcode vive en /Volumes/ExtDev/DerivedData; disk-report lo da como 0B y borrarlo desde Bash está denegado
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "DerivedData en /Volumes/ExtDev"
 ---
 
 El DerivedData real de las sesiones de Yala está en **`/Volumes/ExtDev/DerivedData/Yala-<hash>`**

@@ -27,36 +27,10 @@ nonisolated enum ErrorReportingService {
         ) else { return }
 
         let environment = currentEnvironment
-        SentrySDK.start { options in
-            options.dsn = dsn
-            options.environment = environment
-            options.sendDefaultPii = false
-            // Ni capturas de pantalla, ni jerarquía de vistas, ni grabación de sesión: enseñarían importes y nombres.
-            options.attachScreenshot = false
-            options.attachViewHierarchy = false
-            options.sessionReplay.sessionSampleRate = 0
-            options.sessionReplay.onErrorSampleRate = 0
-            // Solo errores y caídas: sin trazas de rendimiento, que llevan URLs y nombres de pantallas por petición.
-            options.tracesSampleRate = 0
-            options.enableAutoPerformanceTracing = false
-            options.enableNetworkTracking = false
-            options.enableFileIOTracing = false
-            options.enableCoreDataTracing = false
-            options.enableUserInteractionTracing = false
-            // Un fallo HTTP no es una caída; y su captura llevaría la petición.
-            options.enableCaptureFailedRequests = false
-            options.enableLogs = false
-            // Memoria agotada y cuelgues: App Store y TestFlight (ver `ErrorReportContextLogic.tracksHangsAndWatchdog`).
-            let tracksHangs = ErrorReportContextLogic.tracksHangsAndWatchdog(environment: environment)
-                || forcesHangTrackingForTest
-            options.enableWatchdogTerminationTracking = tracksHangs
-            options.enableAppHangTracking = tracksHangs
-            options.beforeSend = { event in scrub(event) }
-            options.beforeBreadcrumb = { crumb in scrub(crumb) }
-        }
+        SentrySDK.start { options in configure(options, dsn: dsn, environment: environment) }
         // «Usuarios afectados»: un id aleatorio de esta instalación, nada de la persona (ver `installID`).
         SentrySDK.setUser(User(userId: anonymousInstallID))
-        // Memoria, avisos de memoria baja y pestaña: lo que un cierre por memoria necesita traer (YALA-IOS-B).
+        // Memoria, avisos de memoria baja y pestaña: viajan con cada caída y con el aviso de memoria baja (YALA-IOS-B).
         Task { @MainActor in MemoryDiagnostics.shared.start() }
 
         #if DEV_BUILD
@@ -74,36 +48,43 @@ nonisolated enum ErrorReportingService {
                 NotificationCenter.default.post(name: UIApplication.didReceiveMemoryWarningNotification, object: nil)
             }
         }
-        // `-sentry-test-hang`: bloquea el hilo principal 4 s a los 5 s del arranque, con el seguimiento de cuelgues
-        // encendido, para comprobar en Sentry el título con los segundos, el usuario, el entorno y la huella.
-        if forcesHangTrackingForTest {
-            Task { @MainActor in
-                do {
-                    try await Task.sleep(for: .seconds(5))
-                } catch {
-                    return
-                }
-                blockMainThreadForSentryTest()
-            }
-        }
         #endif
     }
 
-    #if DEV_BUILD
-    /// Un cuelgue de verdad: el hilo principal no atiende nada durante 4 s. Lleva nombre propio para que la regla de
-    /// huella del proyecto lo agrupe aparte («prueba de Sentry»).
-    @MainActor
-    private static func blockMainThreadForSentryTest() {
-        Thread.sleep(forTimeInterval: 4)
-    }
-    #endif
-
-    private static var forcesHangTrackingForTest: Bool {
-        #if DEV_BUILD
-        return ProcessInfo.processInfo.arguments.contains("-sentry-test-hang")
-        #else
-        return false
-        #endif
+    /// Qué hace el SDK. Solo avisos de caídas y de errores: nada que vigile el hilo principal ni que se enganche a cada
+    /// toque (decisión de Jürgen del 6-dic-2026, «prefiero que la aplicación fluya bien»). Medido en TestFlight 2.3.1 (2):
+    /// registrar cada toque era ~10 % de cada tirón al cambiar de pestaña, y el vigilante de cuelgues despertaba la app
+    /// ~124 veces por segundo, también en reposo. Interna para que `SentryFluidezTests` lea la configuración real.
+    static func configure(_ options: Options, dsn: String, environment: String) {
+        options.dsn = dsn
+        options.environment = environment
+        options.sendDefaultPii = false
+        // Ni capturas de pantalla, ni jerarquía de vistas, ni grabación de sesión: enseñarían importes y nombres.
+        options.attachScreenshot = false
+        options.attachViewHierarchy = false
+        options.sessionReplay.sessionSampleRate = 0
+        options.sessionReplay.onErrorSampleRate = 0
+        // Solo errores y caídas: sin trazas de rendimiento, que llevan URLs y nombres de pantallas por petición.
+        options.tracesSampleRate = 0
+        options.enableAutoPerformanceTracing = false
+        options.enableNetworkTracking = false
+        options.enableFileIOTracing = false
+        options.enableCoreDataTracing = false
+        options.enableUserInteractionTracing = false
+        options.enableUIViewControllerTracing = false
+        // Sin enganches (swizzling): el SDK intercepta cada toque (`sendAction`) y cada pantalla que aparece para dejar
+        // un rastro. Apagarlo quita también los rastros de cada petición de red, que viajan con ese mismo enganche.
+        options.enableSwizzling = false
+        options.enableNetworkBreadcrumbs = false
+        // Un fallo HTTP no es una caída; y su captura llevaría la petición.
+        options.enableCaptureFailedRequests = false
+        options.enableLogs = false
+        // Sin vigilante de cuelgues ni «el sistema la cerró por memoria»: en esta versión del SDK los dos montan el
+        // mismo vigilante (un hilo que sondea el principal y un `CADisplayLink` en cada fotograma).
+        options.enableAppHangTracking = false
+        options.enableWatchdogTerminationTracking = false
+        options.beforeSend = { event in scrub(event) }
+        options.beforeBreadcrumb = { crumb in scrub(crumb) }
     }
 
     /// Ni en unit tests, ni en XCUITest, ni dentro de una preview de Xcode. Una preview corre la app de desarrollo en el
@@ -153,10 +134,15 @@ nonisolated enum ErrorReportingService {
 
     // MARK: - Limpieza
 
-    private static func scrub(_ event: Event) -> Event? {
+    /// Interna y no privada para que `SentrySinCiudadTests` lea lo que sale por el cable.
+    static func scrub(_ event: Event) -> Event? {
         // Del usuario solo viaja el id anónimo de la instalación: ni IP, ni correo, ni nombre, ni geolocalización.
-        let installID = event.user?.userId
-        event.user = installID.map { User(userId: $0) }
+        // Y siempre un `geo` vacío, también sin id: sin él, Sentry geolocaliza la IP de quien envía aunque `infer_ip`
+        // sea `never` (medido el 4-dic con eventos de prueba: llegaba «Lima»; con `geo` vacío, ninguna ciudad).
+        let user = User()
+        user.userId = event.user?.userId
+        user.geo = Geo()
+        event.user = user
         event.request = nil
         event.extra = nil
         event.serverName = nil
@@ -180,7 +166,8 @@ nonisolated enum ErrorReportingService {
         // El `userInfo` de un NSError viaja como contexto «user info» sin pasar por ningún filtro: medido, llevaba
         // el correo y el importe del error de prueba tal cual. Su texto ya va (limpio) en la excepción.
         event.context?.removeValue(forKey: "user info")
-        // Sin esto Sentry toma la IP de quien envía el evento y la geolocaliza (medido: «Lima» en el primer evento).
+        // Sin esto Sentry toma la IP de quien envía el evento y la guarda (medido: «Lima» en el primer evento).
+        // No basta para la ciudad: esa la corta el `geo` vacío de arriba.
         var sdk = event.sdk ?? [:]
         sdk["settings"] = ["infer_ip": "never"]
         event.sdk = sdk

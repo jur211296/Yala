@@ -1,0 +1,14 @@
+{
+  "area": "tirones-2-3-1-trabas-restantes",
+  "codeGlobs": [
+    "Yala/App/Logic/Rendimiento231/RegistrosPasadaFirma.swift",
+    "Yala/App/ViewModels/CashFlowPlanViewModel.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowTableView.swift",
+    "Yala/App/Views/Reports/CashFlow/CashFlowSetupView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa | unit:YalaTests/Rendimiento231b7/FlujoEntradaPorTramosTests,RegistrosVolverSinRehacerTests,DrainIndexaSoloSusFilasTests,BandejaPanelEsperaCableadoTests — 2026-12-05 (tirones de 2.3.1 · 7): entrar en Flujo de caja calcula la proyección por tramos que ceden el hilo y publica al final (CashFlowPlanViewModel.recalcularPorTramos; el calculador recibe los movimientos ya hechos), y la pantalla de configuración ya no calcula sugerencias mientras se mira si hay plan; con la Bandeja abierta el Panel de atrás apunta y recalcula una vez al cerrarla; volver a Registros sin cambios no repite la pasada de filtros (RegistrosPasadaFirma); el drain de la nube carga solo las filas que traduce (tope de 400 por tipo, por encima la tabla entera). Medido en el iPhone 14 (3.100 registros, Release-Dev) y en el simulador (ciclo de la nube); cifras en docs/rendimiento-2-3-1/README.md, encargo 7. | 2026-12-06 (tirones 2.3.1 · 8): ver tirones-2-3-1-lote-8.",
+  "owner": "frank",
+  "lastVerified": "2026-12-06"
+}

@@ -3,6 +3,8 @@ name: plegar-la-lista-de-un-split-en-el-ipad
 description: XCUITest en el iPad vertical — el botón que pliega la lista de un ListDetailSplit no es `ToggleSideBar` (ese abre la barra de páginas); va por la etiqueta «Ocultar barra lateral»
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Plegar la lista de un split en el iPad"
 ---
 
 En el iPad Pro 13 vertical hay DOS botones de barra lateral, y el que trae id no es el que pliega la lista:

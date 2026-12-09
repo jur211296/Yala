@@ -3,6 +3,8 @@ name: cron-de-actions-no-dispara
 description: El `schedule` de Actions estuvo muerto en Yala y REVIVIÓ el 2026-09-08, con 4h35 de retraso. Lo que eso rompe — el margen del vigilante — y por qué un disparo no es todavía un reloj.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "cron-de-actions-no-dispara"
 ---
 
 **Estuvo muerto y revivió el mismo día.** Esta ficha nació el 2026-09-08 por la mañana diciendo que

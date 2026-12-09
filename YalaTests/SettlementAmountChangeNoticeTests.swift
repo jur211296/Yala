@@ -111,7 +111,7 @@ struct SettlementAmountChangeLogicTests {
 
 // MARK: - Contra el bridge y DraftService reales
 
-@Suite("Aviso de importe cambiado tras aprobar, contra el bridge real", .serialized)
+@Suite("Aviso de importe cambiado tras aprobar, contra el bridge real", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct SettlementAmountChangeBehaviourTests {
 

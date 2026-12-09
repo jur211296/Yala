@@ -74,7 +74,7 @@ private final class RecordingKVStore: BeaconKeyValueStore, @unchecked Sendable {
 }
 
 @MainActor
-@Suite(.serialized)
+@Suite(.serialized, .privateSessionMarksIsolated)
 struct HandoverGroupsDomainTests {
 
     /// Siembra un dominio Grupos completo (los 5 `Split*` + el override del bridge) más una TX

@@ -3,6 +3,8 @@ name: ui-compleja-capturas-antes-de-cerrar
 description: En UI compleja, Jürgen aprueba sobre capturas del simulador antes del gate/PR, y suele pedir más aire que la maqueta
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "UI compleja: capturas antes de cerrar"
 ---
 
 **Con UI compleja, mándale capturas del simulador (SendUserFile) y espera su «aprobado» antes del gate, el
@@ -24,3 +26,9 @@ texto en vez de los tres botones redondos de vista; se construyeron, pasaron el 
 verlos dijo «Revierte los chips en texto, a los iconos a la derecha, no me gusta como queda». Lo pedido en palabras no
 es lo aprobado en pantalla: un cambio de aspecto de un control visible va con captura (SendUserFile) ANTES del
 auto-merge, también en semi. El resto del lote (íconos, hueco, texto) sí lo dio por bueno.
+
+**Y un cambio que mueve la acción principal de varias pantallas pide el antes/después de TODAS (2026-12-02, variante B
+del flotante).** Con el «+» decidido en el análisis y las respuestas dadas, pidió a mitad de construcción: «Al terminar
+quiero verificar los antes y después de todas las páginas que tienen el FAB». ⇒ cuando un cambio toca un patrón común a
+varias pantallas, la tira de capturas cubre cada una (arriba, desplazada y con el menú abierto si cambió), con la build
+base como «antes», y el auto-merge espera su sí.

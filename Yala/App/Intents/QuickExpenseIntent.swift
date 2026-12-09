@@ -304,7 +304,9 @@ struct SiriNaturalEntryIntent: AppIntent {
         // Step 4: Parse with LLM (con offline fallback). Las subcategorías salen de la caché. Sin el consentimiento de
         // IA el texto no sale del teléfono: solo la lectura local del monto (auditoría UX 2.2, lote 15).
         // En el teléfono (`.onDevice`) el texto no sale de él, así que no hace falta ese consentimiento.
-        let aiConsentAccepted = UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted)
+        // Aceptado con el texto VIGENTE, como la voz, la foto y la Bandeja: quien aceptó una versión anterior del
+        // permiso no ha visto lo que viaja hoy (lote E de hallazgos 2.3.1).
+        let aiConsentAccepted = AIConsentRevision.hasCurrentProcessingConsent()
         let (parsedTransactions, isOfflineFallback) = await Self.parseTransactions(
             finalText,
             consentAccepted: route == .onDevice || aiConsentAccepted

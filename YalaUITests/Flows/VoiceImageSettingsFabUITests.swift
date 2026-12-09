@@ -78,10 +78,8 @@ final class VoiceImageSettingsFabUITests: XCTestCase {
         app.launchForUITest(pro: false)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        // Desde 2026-09-02 el FAB NO está a la vista con el Panel arriba del todo:
-        // las acciones viven en la fila del hero (`panel_quick_actions`) y los
-        // flotantes sólo entran cuando el scroll se la lleva. Hay que bajar para
-        // llegar a ellos — el molde del `scrollTo` de `YalaAccountUITests`.
+        // Desde la variante B (2-dic-2026) el FAB está siempre a la vista; el bucle
+        // solo baja si algo lo tapara (no debería entrar nunca).
         let fab = app.buttons["fab_new_transaction"]
         var intentos = 0
         while !fab.isHittable && intentos < 14 {

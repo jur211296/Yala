@@ -3,6 +3,8 @@ name: un-motivo-que-abre-una-perdida-hereda-sus-falsos-positivos
 description: Cuando un motivo que solo elegía un TEXTO pasa a abrir una salida que pierde datos, sus falsos positivos pasan a costar datos; exige prueba aparte.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un motivo que abre una pérdida hereda sus falsos positivos"
 ---
 
 Antes de colgar una salida destructiva de un motivo existente, **enumera qué más produce ese motivo**. Si el clasificador

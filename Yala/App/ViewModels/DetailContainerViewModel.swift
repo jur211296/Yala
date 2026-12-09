@@ -57,9 +57,16 @@ final class DetailContainerViewModel {
     // MARK: - Setup
 
     func setContext(_ context: ModelContext) {
+        if bindContext(context) { loadData() }
+    }
+
+    /// Ata el contexto sin leer nada. `true` si es otro que el de antes: quien lo llama debe cargar (Registros lo hace por
+    /// tramos, `loadDataInSlices`; Estadísticas sigue con `setContext`, que lee de una vez).
+    @discardableResult
+    func bindContext(_ context: ModelContext) -> Bool {
         let isNewContext = self.modelContext !== context
         boundStore.bind(context)
-        if isNewContext { loadData() }
+        return isNewContext
     }
 
     /// - Parameter dataVersion: el `SessionState.dataVersion` en el momento de recargar; `nil` lo lee del singleton.
@@ -67,7 +74,6 @@ final class DetailContainerViewModel {
     func loadData(dataVersion: Int? = nil) {
         guard let context = modelContext else { return }
         let dataVersion = dataVersion ?? SessionState.shared.dataVersion
-        var changed = false
 
         // Load transactions
         let transactionsDescriptor = FetchDescriptor<TransactionItem>(
@@ -76,19 +82,78 @@ final class DetailContainerViewModel {
                 SortDescriptor(\.createdAt, order: .reverse)
             ]
         )
+        let fetchedTransactions: [TransactionItem]?
         do {
-            // Lo que espera su borrado con «Deshacer» no cuenta en ninguna cifra (`RecordPendingDeletion`).
             #if DEBUG
             if UITestHooks.recordsLoadFails { throw UITestHooks.SimulatedLoadFailure() }
             #endif
-            let fetched = RecordPendingDeletion.shared.visible(try context.fetch(transactionsDescriptor))
-            if fetched != allTransactions { allTransactions = fetched; changed = true }
-            if transactionsLoadFailed { transactionsLoadFailed = false }
+            fetchedTransactions = try context.fetch(transactionsDescriptor)
         } catch {
-            if !transactionsLoadFailed { transactionsLoadFailed = true }
+            fetchedTransactions = nil
             #if DEBUG
             print("DetailContainerViewModel: Error loading transactions: \(error)")
             #endif
+        }
+        publish(fetchedTransactions: fetchedTransactions, context: context, dataVersion: dataVersion)
+    }
+
+    /// Lo que lee `loadDataInSlices` en cada tramo: ~20 ms en el iPhone 14 (1.500, el tramo del Panel, eran ~43 ms;
+    /// medido el 5-dic-2026), por debajo de los 25 ms de `CesionDelHilo`.
+    nonisolated static let transactionSliceSize = 750
+
+    /// La misma carga que `loadData`, con los movimientos leídos por tramos que ceden el hilo entre uno y otro (tirones
+    /// 2.3.1 · 6, 5-dic-2026). Leídos de una vez, entrar en Registros con 3.100 registros bloqueaba ~93 ms en el iPhone 14
+    /// dentro del `onAppear`. La lectura es la del Panel (`LecturaMovimientosPorTramos`): mismo orden, mismas filas.
+    ///
+    /// Devuelve `false` si se cortó (tarea cancelada, almacén soltado u otro contexto montado): entonces **no publica
+    /// nada**, ni los movimientos ni las tablas pequeñas, y quien la pidió vuelve a pedirla. Con `true` el estado queda
+    /// exactamente como lo dejaría `loadData` (`dataGeneration`, `hasLoadedOnce`, `transactionsLoadFailed`).
+    func loadDataInSlices(dataVersion: Int? = nil, sliceSize: Int = DetailContainerViewModel.transactionSliceSize) async -> Bool {
+        guard let context = modelContext else { return false }
+        let dataVersion = dataVersion ?? SessionState.shared.dataVersion
+        #if DEBUG
+        if UITestHooks.recordsLoadFails {
+            publish(fetchedTransactions: nil, context: context, dataVersion: dataVersion)
+            return true
+        }
+        #endif
+        let lectura = LecturaMovimientosPorTramos(context: context, tamano: sliceSize)
+        repeat {
+            // Cede ANTES de cada tramo, también del primero: al entrar, el montaje de la página ya tuvo el hilo ~340 ms
+            // (medido) y leer pegado a él alargaba el congelamiento. Un milisegundo y no `Task.yield()`: lo que hace
+            // falta es que el run loop atienda toques y pintados.
+            do { try await Task.sleep(for: .milliseconds(1)) } catch { return false }
+            guard !Task.isCancelled, !boundStore.isDetached, let current = modelContext, current === context else {
+                return false
+            }
+        } while !lectura.leerTramo()
+        lastLoadSlices = lectura.tramos
+        if let fallo = lectura.fallo {
+            #if DEBUG
+            print("DetailContainerViewModel: Error loading transactions (tramo \(lectura.tramos)): \(fallo)")
+            #endif
+            publish(fetchedTransactions: nil, context: context, dataVersion: dataVersion)
+        } else {
+            publish(fetchedTransactions: lectura.vivos, context: context, dataVersion: dataVersion)
+        }
+        return true
+    }
+
+    /// Tramos de la última `loadDataInSlices` (testigo de `YalaTests/RendimientoRegistros231b/`).
+    @ObservationIgnored private(set) var lastLoadSlices = 0
+
+    /// Publica una carga: los movimientos ya leídos (`nil` si la lectura falló) y las tablas pequeñas, que se leen aquí de
+    /// una vez. Solo escribe lo que cambia, para no repintar de más.
+    private func publish(fetchedTransactions: [TransactionItem]?, context: ModelContext, dataVersion: Int) {
+        var changed = false
+
+        // Lo que espera su borrado con «Deshacer» no cuenta en ninguna cifra (`RecordPendingDeletion`).
+        if let fetchedTransactions {
+            let fetched = RecordPendingDeletion.shared.visible(fetchedTransactions)
+            if fetched != allTransactions { allTransactions = fetched; changed = true }
+            if transactionsLoadFailed { transactionsLoadFailed = false }
+        } else {
+            if !transactionsLoadFailed { transactionsLoadFailed = true }
         }
 
         // Load accounts
@@ -216,7 +281,15 @@ final class DetailContainerViewModel {
     ///
     /// Una pasada (mínimo y máximo), no un `sorted()`: Registros y Estadísticas lo leen en su `body`, así que corre en
     /// cada repintado sobre todo el histórico (2026-10-30, encargo `eficiencia-carga-por-vista`). Mismo resultado.
+    ///
+    /// Desde el 2-dic-2026 (fluidez del Panel y del scroll) se guarda con la `dataGeneration` que lo calculó: la pasada
+    /// leía la fecha de SwiftData de cada movimiento en cada repintado (~26 ms con 16.004 en el iPhone 14, y Registros
+    /// repinta al desplazarse). Toda recarga que cambie una fecha cambia la generación (edición en sitio incluida, por
+    /// `dataVersion`), así que lo guardado nunca es de otros datos. Sin movimientos no se guarda: «hoy» cambia.
     func computeTransactionDateRange() -> (start: Date, end: Date) {
+        if let cached = cachedDateRange, cached.generation == dataGeneration, !allTransactions.isEmpty {
+            return cached.range
+        }
         guard var start = allTransactions.first?.date else { return (Date.now, Date.now) }
         var end = start
         for tx in allTransactions.dropFirst() {
@@ -224,6 +297,12 @@ final class DetailContainerViewModel {
             if date < start { start = date }
             if date > end { end = date }
         }
+        dateRangeComputations &+= 1
+        cachedDateRange = (dataGeneration, (start, end))
         return (start, end)
     }
+
+    @ObservationIgnored private var cachedDateRange: (generation: Int, range: (start: Date, end: Date))?
+    /// Cuántas veces recorrió el historial de verdad (testigo de `YalaTests/FluidezPanelScroll/`).
+    @ObservationIgnored private(set) var dateRangeComputations = 0
 }

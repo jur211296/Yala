@@ -3,6 +3,8 @@ name: perder-la-sesion-no-es-otra-persona
 description: Una marca de «misma persona» atada a la sesión se invalida por la PRESENCIA de otra cuenta, no por la ausencia de la propia
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Perder la sesión no es otra persona"
 ---
 
 Al atar una marca de «esto es de quien está delante» a una sesión, **solo la invalida OTRA cuenta abierta**; quedarse

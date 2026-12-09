@@ -23,6 +23,7 @@
 import AuthenticationServices
 import CryptoKit
 import Foundation
+import OSLog
 import UIKit
 
 import Auth
@@ -147,6 +148,14 @@ final class CloudAuthService: NSObject {
     private var googleSignInInFlight = false
 
     private var didRegisterRevocationObserver = false
+
+    /// Una sola renovación forzada en vuelo (`forceRefreshAccessToken`): dos canjes a la vez mandan el MISMO refresh
+    /// token y, con la rotación del servidor, el segundo recibe `refresh_token_already_used`, que el SDK resuelve
+    /// borrando la sesión guardada (ticket `sesion-cerrada-tras-cerrar-a-la-fuerza`, hipótesis 1).
+    private let forcedRenewal = SessionRenewalSingleFlight()
+
+    /// Quién pidió el cierre, para el rastro de `signOut()`. Ver su docblock.
+    @TaskLocal static var signOutReason: String = "user"
 
     /// vb1f · la credencial de Google del último canje y el `sub` de la sesión que abrió. En memoria y nada más: no
     /// sobrevive al proceso, la olvidan `takeGoogleCredentialForReuse()`, `signOut()` y el comienzo de cualquier otro
@@ -332,14 +341,22 @@ final class CloudAuthService: NSObject {
     /// esto siempre rota: el retry-once del 401 del canal de Grupos (H-2026-07-18-4) lo necesita para
     /// rescatar un 401 disparado en la ventana de expiry (un `accessToken()` normal ahí devolvería el
     /// MISMO token vencido). `nil` sin config / sin sesión / fallo (do/catch, jamás `try?` silenciador).
+    ///
+    /// Quien llama con una renovación ya en vuelo espera su resultado y no canjea otra vez (`forcedRenewal`). Lo llaman
+    /// a la vez el reintento por 401 de cada tramo de Grupos y la migración.
     func forceRefreshAccessToken() async -> String? {
         guard let client else { return nil }
-        do {
-            let session = try await client.refreshSession()
-            return session.accessToken
-        } catch {
-            CloudSyncBreadcrumb.authAccessTokenUnavailable()
-            return nil
+        return await forcedRenewal.run {
+            let couldRenewBefore = client.currentSession != nil
+            do {
+                let session = try await client.refreshSession()
+                return session.accessToken
+            } catch {
+                CloudSyncBreadcrumb.authAccessTokenUnavailable()
+                CloudAuthRenewalBreadcrumb.forcedRenewalFailed(
+                    error: error, couldRenewBefore: couldRenewBefore, canRenewAfter: client.currentSession != nil)
+                return nil
+            }
         }
     }
 
@@ -795,6 +812,12 @@ final class CloudAuthService: NSObject {
     /// Solo lo pasa `CloudMigrationController.closeSessionIfOpened`. **Con el default no se apunta nada**, y es el lado
     /// seguro: tras una revocación de Apple o un cierre sin borrado la persona sigue siendo la que cerró, y en los cierres con
     /// borrado no queda nada que fechar.
+    ///
+    /// El rastro del cierre (`authSignedOut`) lleva `signOutReason`: `"user"` salvo que quien llama lo fije con
+    /// `CloudAuthService.$signOutReason.withValue(…)`. Así lo hacen el chequeo de la credencial de Apple y su aviso de
+    /// revocación, para saber quién cerró una sesión que nadie cerró a mano (ticket `sesion-cerrada-tras-cerrar-a-la-fuerza`).
+    /// Valor de tarea y no parámetro: la firma la fijan varios source-scans. La migración (`closeSessionIfOpened`) no lo
+    /// fija: su cuerpo entero lo fija `MigrationIdentityGateWiringTests`, y su cierre se distingue por la sesión que vuelve.
     @discardableResult
     func signOut(returningToPreviousAccount: Bool = false) async -> Bool {
         #if DEBUG
@@ -829,7 +852,7 @@ final class CloudAuthService: NSObject {
         await AccountEntitlementService.shared.handleSignOut()
         do {
             try await client.signOut(scope: .local)
-            CloudSyncBreadcrumb.authSignedOut(reason: "user")
+            CloudSyncBreadcrumb.authSignedOut(reason: Self.signOutReason)
         } catch {
             #if DEBUG
             print("CloudAuthService.signOut: \(error)")
@@ -927,9 +950,12 @@ final class CloudAuthService: NSObject {
             return  // transitorio — no tocamos la sesión ante un fallo de consulta
         }
         switch state {
-        case .revoked, .notFound:
+        case .revoked:
             CloudSyncBreadcrumb.authCredentialRevoked()
-            await signOut()
+            await Self.$signOutReason.withValue("apple-credential-revoked") { _ = await signOut() }
+        case .notFound:
+            CloudSyncBreadcrumb.authCredentialRevoked()
+            await Self.$signOutReason.withValue("apple-credential-not-found") { _ = await signOut() }
         case .authorized, .transferred:
             break
         @unknown default:
@@ -966,7 +992,7 @@ final class CloudAuthService: NSObject {
             guard let self else { return }
             MainActor.assumeIsolated {
                 CloudSyncBreadcrumb.authCredentialRevoked()
-                Task { await self.signOut() }
+                Task { await Self.$signOutReason.withValue("apple-revocation-notice") { _ = await self.signOut() } }
             }
         }
     }
@@ -1218,5 +1244,42 @@ extension CloudAuthService: ASAuthorizationControllerPresentationContextProvidin
             }
             return UIWindow(windowScene: scene)
         }
+    }
+}
+
+// MARK: - Una sola renovación forzada en vuelo
+
+/// Junta las renovaciones forzadas que llegan a la vez en una sola: la primera canjea y las demás esperan su resultado.
+/// `@MainActor`: mirar y fijar la tarea en vuelo no tiene suspensión entre medias, así que dos llamadas no pueden
+/// arrancar dos canjes. Al terminar se suelta, y la siguiente llamada canjea de nuevo (con el token ya rotado).
+@MainActor
+final class SessionRenewalSingleFlight {
+    private var inFlight: Task<String?, Never>?
+
+    func run(_ renew: @escaping @MainActor () async -> String?) async -> String? {
+        if let inFlight { return await inFlight.value }
+        let task = Task { @MainActor in await renew() }
+        inFlight = task
+        let value = await task.value
+        if inFlight == task { inFlight = nil }
+        return value
+    }
+}
+
+/// El rastro de una renovación forzada que falló: qué rechazó y si la sesión guardada seguía antes y sigue después. Sin
+/// datos personales: el código del SDK o el de red, nunca el mensaje ni el token. Misma categoría que `CloudSyncBreadcrumb`.
+enum CloudAuthRenewalBreadcrumb {
+    nonisolated private static let logger = Logger(subsystem: "com.yala", category: "CloudSync")
+
+    nonisolated static func forcedRenewalFailed(error: Error, couldRenewBefore: Bool, canRenewAfter: Bool) {
+        let kind = errorKind(error)
+        logger.notice(
+            "CloudSyncAuth forcedRenewalFailed error=\(kind, privacy: .public) before=\(couldRenewBefore, privacy: .public) after=\(canRenewAfter, privacy: .public)")
+    }
+
+    nonisolated static func errorKind(_ error: Error) -> String {
+        if let authError = error as? AuthError { return "auth:\(authError.errorCode.rawValue)" }
+        if let urlError = error as? URLError { return "network:\(urlError.code.rawValue)" }
+        return String(describing: type(of: error))
     }
 }

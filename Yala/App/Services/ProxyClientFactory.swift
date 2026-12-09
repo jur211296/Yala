@@ -40,6 +40,10 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
     /// La nota de un recibo, transcrita con su propia tarea para contar en el cubo `receipt` (5 al día en Free, 50 en
     /// Pro; decisión de Jürgen del 2026-11-14) y no en la prueba de voz de personal.
     case receiptTranscribe = "receipt.transcribe"
+    /// Capa de IA liviana de la Bandeja (2.3.1): ordena un cargo de Apple Pay, del aviso o del correo del banco (nombre
+    /// limpio, categoría, cuenta y con qué planificado se junta). Cubo propio, gratis con cupo diario. Detrás del
+    /// interruptor `BANDEJA_IA` (`BandejaIAInterruptor`).
+    case inboxEnrich = "inbox.enrich"
 
     /// El cubo de cuota de la tarea: el mismo que el gateway asigna a esa tarea. Se manda también en
     /// `X-Yala-Category` para los gateways anteriores a la sesión 2, que lo leían de ahí.
@@ -50,6 +54,7 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
         case .chatAnswer, .chatExplore: .chat
         case .textParse, .voiceTranscribe: .voice
         case .receiptPhoto, .receiptVoice, .receiptTranscribe: .receipt
+        case .inboxEnrich: .inbox
         case .insightsCards, .insightsCashflow, .insightsDeviation, .trendsSummary, .insightsAnts: .insights
         }
     }
@@ -58,7 +63,7 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
 enum ProxyClientFactory {
     /// Categoría de cuota (header X-Yala-Category) — el gateway elige el bucket de límite.
     nonisolated enum Category: String, Sendable {
-        case chat, vision, voice, insights, suggestions, receipt
+        case chat, vision, voice, insights, suggestions, receipt, inbox
     }
 
     /// Timeout de red de cada petición, el de siempre. El camino ampliado de Yala IA pasa otro (varias llamadas al

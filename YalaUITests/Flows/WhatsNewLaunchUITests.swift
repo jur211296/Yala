@@ -16,8 +16,8 @@ final class WhatsNewLaunchUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Un usuario de 2.1 que actualiza ve la hoja de la versión que corre, y no vuelve a verla. Desde el 22-nov-2026 la hoja
-    /// de 2.3 abre con el anuncio del iPhone Duo (decisión 118); sus ocho tarjetas las fija `NovedadesPanelNota/`. La de
+    /// Un usuario de 2.1 que actualiza ve la hoja de la versión que corre, y no vuelve a verla. Desde el 4-dic-2026 la hoja
+    /// de 2.3 abre con «Tus cuentas, como tarjetas»; sus cinco tarjetas las fija `PulidoWebCapturas231/`. La de
     /// 2.2 y sus cuatro tarjetas, `UXAudit22Lote5LogicTests`.
     func test_updateFrom2_1_showsTheSheetOnce() {
         let app = XCUIApplication()
@@ -25,7 +25,7 @@ final class WhatsNewLaunchUITests: XCTestCase {
 
         let title = app.staticTexts["whats_new_title"]
         XCTAssertTrue(title.waitForExistence(timeout: 60), "La hoja de Novedades no salió al venir de 2.1.3.")
-        XCTAssertEqual(app.staticTexts["whats_new_feature_title_0"].label, "Hecha para el iPhone Duo")
+        XCTAssertEqual(app.staticTexts["whats_new_feature_title_0"].label, "Tus cuentas, como tarjetas")
 
         app.buttons["whats_new_continue"].tap()
         XCTAssertTrue(title.waitForNonExistence(timeout: 10), "La hoja no se cerró con Continuar.")

@@ -18,11 +18,16 @@ import SwiftUI
 final class RecurringProposalsModel {
     private(set) var items: [RecurringProposalsSource.Item] = []
     private var isStale = true
+    /// La detección corre después de pintar, no en el `onAppear` (tirones 2.3.1 · 5: entrar congelaba 902 ms).
+    private let afterPaint = RefrescoTrasPintar()
 
     /// Con la función apagada no se lee nada: queda pendiente para cuando se encienda.
     func refreshIfNeeded(context: ModelContext, isEnabled: Bool) {
         guard isStale, isEnabled else { return }
-        refresh(context: context)
+        afterPaint.pedir(context: context) { [weak self] live in
+            guard let self, self.isStale else { return }
+            self.refresh(context: live)
+        }
     }
 
     func markStale() { isStale = true }

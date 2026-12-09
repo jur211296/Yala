@@ -10,7 +10,7 @@ Lo llama el paso «Veredicto de la tanda» del job `ui` de `qa.yml`, después de
 línea con la cuarentena y los rescates, para el aviso), y deja la tabla en el resumen del job.
 
 **1. Cuarentena para la UI.** Hasta hoy `qa/cuarentena.json` solo la leían los unit. La lista es la
-misma y se lee igual, de `origin/2.3` y nunca del PR (el paso de la tanda la baja). Una prueba de UI
+misma y se lee igual, de la rama base y nunca del PR (el paso de la tanda la baja). Una prueba de UI
 se apunta como `YalaUITests/Suite/test_caso()` (o `YalaUITests/Suite` para la suite entera). Su rojo
 final no pinta la tanda: sale aparte, con dueño, ticket y días, en el resumen y en el aviso. El modo
 `observar`/`bloquear` del fichero no aplica a la UI, que es advisory: la cuarentena solo separa.
@@ -129,7 +129,7 @@ def juzga(cuarentena, ids):
         if c[0] == "DENTRO" and len(c) >= 5:
             dentro[c[1]] = (c[2], c[3], c[4])
         elif c[0] == "ESTADO" and len(c) > 1 and c[1] != "ok":
-            anota("warning", "Cuarentena de UI", f"La cuarentena de 2.3 no se pudo leer ({' '.join(c[1:])}): cuenta como vacía.")
+            anota("warning", "Cuarentena de UI", f"La cuarentena de la rama base no se pudo leer ({' '.join(c[1:])}): cuenta como vacía.")
         elif c[0] == "MALA" and len(c) > 1:
             anota("warning", "Cuarentena: entrada mala", c[1])
     return dentro

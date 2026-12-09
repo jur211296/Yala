@@ -1,0 +1,11 @@
+/*
+  BotonMas.strings
+  Yala
+
+  El «+» de Panel, Registros, Estadísticas y Compartido: la hoja que abre con un toque y la pista de mantenerlo
+  pulsado (encargo «Fluidez del panel y del scroll», 2-dic-2026). Tabla propia, leída con el idioma de la app
+  (`BotonMasText`).
+*/
+
+"botonMas.groupTitle" = "新的群组支出";
+"botonMas.holdHint" = "长按 + 即可直接选择，无需打开此菜单。";

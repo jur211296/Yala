@@ -2,11 +2,13 @@
 
 <!-- INDICE:inicio — generado por scripts/indexar_doc.py, no editar a mano -->
 
-## Índice (153 entradas)
+## Índice (155 entradas)
 
-> **No hace falta leer este fichero entero** — son 370 KB. Localiza la entrada
+> **No hace falta leer este fichero entero** — son 374 KB. Localiza la entrada
 > aquí y salta a ella.
 
+- `2026-12-05` [Lote del 5-dic (06:17-09:29): vocabulario de la web, build 2 de 2.3.1 y botones del Panel sin vidrio](#2026-12-05-lote-del-5-dic-0617-0929-vocabulario-de-la-web-build-2-de-231-y-botones-del-panel-sin-vidrio)
+- `2026-12-04` [Lote del 4-dic (22:17-23:08): cierre sin esperar el merge, Bandeja y «Solo gastos», despliegues con ](#2026-12-04-lote-del-4-dic-2217-2308-cierre-sin-esperar-el-merge-bandeja-y-solo-gastos-despliegues-con-dan-y-la-cuenta-real-en-el-iphone-14)
 - `2026-12-01` [Lote del 1-dic (17:16-18:29): la build 16 es la última de 2.3, «entre todos» en Grupos y lo que pasa](#2026-12-01-lote-del-1-dic-1716-1829-la-build-16-es-la-ltima-de-23-entre-todos-en-grupos-y-lo-que-pasa-a-24)
 - `2026-12-01` [Lote del 1-dic (09:53-09:57): cuarentena con fecha para bloquear, miles en 2.4 y barrido en el iPhon](#2026-12-01-lote-del-1-dic-0953-0957-cuarentena-con-fecha-para-bloquear-miles-en-24-y-barrido-en-el-iphone-14)
 - `2026-11-29` [Todo en Compartido es gratis, Dividir una boleta incluido](#2026-11-29-todo-en-compartido-es-gratis-dividir-una-boleta-incluido)
@@ -179,6 +181,20 @@ Cada decisión sigue esta estructura:
 ---
 
 ## Decisiones Activas
+
+### [2026-12-05] Lote del 5-dic (06:17-09:29): vocabulario de la web, build 2 de 2.3.1 y botones del Panel sin vidrio
+**Contexto:** Decisiones de Jürgen en el chat del 5-dic (06:17 a 09:29, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del vocabulario de la web, que solo ejecuta (1) en lo que toca a la web.
+**Decisión:** (1) **Se encolan** las guías de la web en video, la web con el vocabulario de la app —incluidas política y términos— y el lote de pruebas y pulido de los hallazgos del 5-dic, con el arreglo de «Ya lo pagué → elegir el registro». (2) **Build 2 de 2.3.1:** cuando cierren todas las sesiones de los tirones, una sesión en la Max la sube a TestFlight y verifica en el iPhone 14, con la cuenta real y sin dejar rastro, que la fluidez mejoró, con antes y después. (3) **Panel liviano:** los botones de vidrio dentro del contenido que se desplaza (píldora de período, chips de cuentas, «?» de widgets, círculos de sección, «Hoy») pasan a relleno sólido (opción B); barras, pestañas y «+» siguen de vidrio. (4) Ese relleno **no es gris** (5) **ni morado**. (6) **Dirección elegida:** blanco puro con sombra suave sobre fondo gris muy claro, sin vidrio.
+**Razones:** Las da Jürgen. (3)-(6) El vidrio dentro del contenido que se desplaza pesa al hacer scroll; el contraste blanco sobre gris claro es el de la referencia que eligió.
+**Consecuencias:** (1) La web ya dice «tu cuenta de Yala» y «Tú le das a Guardar» en SEO, datos estructurados, llms.txt, política y términos. (2) es una sesión aparte en la Max. (3)-(6) van al lote del Panel liviano.
+**Estado:** Activa
+
+### [2026-12-04] Lote del 4-dic (22:17-23:08): cierre sin esperar el merge, Bandeja y «Solo gastos», despliegues con Dan y la cuenta real en el iPhone 14
+**Contexto:** Decisiones de Jürgen en el chat del 4-dic (22:17 a 23:08, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión de los tirones de 2.3.1, que solo ejecuta (1), (7) y (9).
+**Decisión:** (1) **Las sesiones de Yala vuelven a cerrar apenas dejan el PR abierto con auto-merge y el CI en marcha**; no esperan el merge. Lo rojo o trabado lo recoge el destrabe diario de noche. Sustituye a la del 2026-11-19 (12:55). (2) **Bandeja: «Dejar para después» con un grupo elegido guarda el grupo de verdad** (opción A): un campo nuevo en el borrador que sincroniza con iCloud y el servidor; antes de publicar hay que desplegar el esquema de iCloud a producción y la columna del servidor. (3) **Bandeja: aviso discreto arriba que lleva al permiso de IA** (opción A, texto vigente), solo con la capa liviana encendida y sin permiso; se puede cerrar y vuelve a los 30 días, sin maqueta previa. (4) **«Solo gastos»: Editar cuenta conserva «Otras divisas»** y la línea nueva nace en 0 sin preguntar el saldo (opción B). (5) **«Solo gastos»: el aviso de cambio de divisa usa un texto propio** que habla de los gastos y no del saldo (opción A). (6) **«Solo gastos»: Primeros pasos se salta la pregunta del saldo** y la cuenta nace en 0, como el asistente de Nueva cuenta (opción A). (7) **Esta noche, si la sesión de tirones deja encargos o pide cards, Frank las crea y encola al final de la cola sin preguntar.** (8) **Los despliegues de Yala** (esquema de iCloud a producción, SQL de Supabase y Worker del gateway) **los hace Dan**; Frank le avisa con los pasos cuando cierran los lotes. (9) **En el iPhone 14 con la cuenta real de Jürgen** la sesión puede crear datos de prueba y debe borrarlos todos antes de cerrar; nunca toca datos existentes ni Compartido (sustituye a la de 23:08 de solo lectura).
+**Razones:** Las da Jürgen. (1) Esperar el merge costaba horas de sesión y el destrabe nocturno ya retoma lo colgado. (9) Medir con datos reales es la reproducción fiel de los tirones.
+**Consecuencias:** (1) La memoria de Frank y el modo cola de `/cerrar-total` siguen esta regla. (2)-(6) van a sus lotes de Bandeja y «Solo gastos»; (2) suma un despliegue para Dan. (7) Los cinco encargos de `docs/rendimiento-2-3-1/encargos/` se encolan al cerrar la sesión de tirones. (9) La sesión de tirones no necesitó crear datos: midió navegando.
+**Estado:** Activa
 
 ### [2026-12-01] Lote del 1-dic (17:16-18:29): la build 16 es la última de 2.3, «entre todos» en Grupos y lo que pasa a 2.4
 **Contexto:** Decisiones de Jürgen en el chat del 1-dic (17:16 a 18:29, Lima), capturadas por el bot dueño (ADR-082 de casa). Las registra la sesión del lote de bugs del barrido antes de la 2.3 final, que ejecuta solo la de Grupos.

@@ -3,6 +3,8 @@ name: maqueta-de-variantes-por-xcuitest
 description: Para enseñar N variantes de UI en el simulador, un argumento -mockv N en la maqueta y un XCUITest que guarda PNG en el Mac; launchForUITest pisa launchArguments
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Maqueta de variantes por XCUITest"
 ---
 
 Receta medida el 2026-10-13 (variantes L1UI, 72 capturas en ~6 min de simulador):

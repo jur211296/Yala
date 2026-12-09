@@ -75,10 +75,18 @@ enum GroupsOnlySignUpPreferenceReset {
     ///   widgets (`WidgetDataCache.saveSnapshot`) y el widget lee.
     ///
     /// - Returns: las keys que estaban presentes, para que quien llama sepa qué copias en memoria avisar.
+    ///
+    /// - **El idioma que la persona acaba de elegir en el selector se queda** (lote L07, ticket
+    ///   `groups-only-sign-up-drops-a-language-chosen-just-before-it`): con `LanguageChosenAtEntryMark` puesta hace menos de
+    ///   24 h y el mismo código, no es el del dueño sino el suyo. Sin la marca, o con otro idioma, se retira como siempre.
     @discardableResult
-    static func removeLocal(from stores: Stores) -> Set<PrefSyncKey> {
+    static func removeLocal(from stores: Stores, now: Date = .now) -> Set<PrefSyncKey> {
         var removed: Set<PrefSyncKey> = []
+        let keepsChosenLanguage = LanguageChosenAtEntryMark.protects(
+            override: stores.language.string(forKey: PrefSyncKey.appLanguageOverride.rawValue),
+            defaults: stores.standard, now: now)
         for key in PrefSyncKey.allCases where !keptConsentKeys.contains(key) {
+            if key == .appLanguageOverride, keepsChosenLanguage { continue }
             let store = key == .appLanguageOverride ? stores.language : stores.standard
             if store.object(forKey: key.rawValue) != nil { removed.insert(key) }
             store.removeObject(forKey: key.rawValue)

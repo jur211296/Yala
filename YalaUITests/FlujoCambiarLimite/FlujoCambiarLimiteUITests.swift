@@ -74,12 +74,11 @@ final class FlujoCambiarLimiteUITests: XCTestCase {
         only.tap()
         XCTAssertTrue(only.isSelected)
 
-        // El toque, en el borde derecho: deja el cursor al final y los borrados se llevan todo. Con un toque al centro el
-        // cursor puede caer delante del texto; los borrados no hacen nada y el «0» se escribe delante («02,200», que el
-        // filtro deja en 2,200). Así se lee el rojo de la nocturna del 1-dic-2026: lo guardado era el mismo límite.
+        // El toque, en el borde derecho: deja el cursor al final. Con un toque al centro el cursor puede caer delante del
+        // texto; los borrados no hacen nada y el «0» se escribe delante («02,200», que el filtro deja en 2,200). Así se
+        // lee el rojo de la nocturna del 1-dic-2026: lo guardado era el mismo límite.
         field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
-        let fieldText = (field.value as? String) ?? ""
-        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: fieldText.count + 2))
+        emptyAmountField(field)
         field.typeText("0")
         XCTAssertEqual(field.value as? String, "0", "El campo no quedó en 0 antes de guardar.")
 
@@ -101,6 +100,29 @@ final class FlujoCambiarLimiteUITests: XCTestCase {
         let nextAfter = lineRow(app, named: name)
         XCTAssertTrue(nextAfter.waitForExistence(timeout: 5))
         XCTAssertEqual(nextAfter.label, nextBefore, "«Solo este mes» cambió también el mes siguiente.")
+    }
+
+    /// Vacía el campo del monto de una tecla en una. El campo pone la coma de miles con cada tecla, y una tecla que llega
+    /// mientras se reformatea se pierde (`swiftui-ds.md`, «Un `TextField` de SwiftUI que se reformatea…»): los ⌫ de una
+    /// sola ráfaga dejaban «2,200» o «20» en el runner del CI (nocturnas del 1 y el 7-dic-2026). Cada ⌫ espera a que el
+    /// valor cambie; si no cambia, el cursor no estaba al final y se vuelve a tocar el borde derecho.
+    private func emptyAmountField(_ field: XCUIElement) {
+        let placeholder = field.placeholderValue ?? ""
+        func current() -> String {
+            let value = (field.value as? String) ?? ""
+            return value == placeholder ? "" : value
+        }
+        for _ in 0..<20 {
+            let before = current()
+            if before.isEmpty { return }
+            field.typeText(XCUIKeyboardKey.delete.rawValue)
+            let changed = XCTNSPredicateExpectation(
+                predicate: NSPredicate { _, _ in current() != before }, object: nil)
+            if XCTWaiter().wait(for: [changed], timeout: 2) != .completed {
+                field.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+            }
+        }
+        XCTAssertEqual(current(), "", "El campo del monto no se vació.")
     }
 
     private func lineRow(_ app: XCUIApplication, named name: String) -> XCUIElement {

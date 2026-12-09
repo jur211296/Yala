@@ -3,6 +3,8 @@ name: un-no-definitivo-en-la-vuelta-ya-no-espera-72h
 description: PR #209 — el 401/403 del Merkle en la vuelta a iCloud sale tipado y ya no cae en el techo de 72 h; la review cazó 7 defectos míos y dejó 2 residuales con ticket.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "un-no-definitivo-en-la-vuelta-ya-no-espera-72h"
 ---
 
 PR **#209** a `2.1`. Ticket `reverse-verify-network-bucket-hides-a-definitive-server-no`, a `qa` con guion de 5 pasos

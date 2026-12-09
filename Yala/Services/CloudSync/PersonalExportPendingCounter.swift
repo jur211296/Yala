@@ -38,6 +38,15 @@
 //     subcategoría de serie o de sistema; aviso de serie con sus valores de serie). Si la persona lo editó, cuenta.
 //  Un borrado cuenta siempre (salvo de tipos de cambio): no se sabe si lo borrado estaba ya en iCloud.
 //
+//  **Y el mantenimiento que la app hace tras importar** (lote L07, 2-dic-2026; card «Instalación nueva por «Dividir gastos
+//  con amigos»: un minuto de espera y el aviso de que se perderán 82 cambios»). Medido en el iPhone 14 con una instalación
+//  nueva sobre un iCloud con datos: 679 «pendientes», ninguno de la persona (664 copias `tagIDs` reconstruidas, 5 `Tag.id`
+//  reparados, 7 avisos de serie deduplicados, un borrador de un pago programado y su anotación en cuenta y subcategoría).
+//  Tampoco cuentan: las copias CSV y los ids que solo repara la app (`appMaintainedAttributes`), el lado «muchos» de una
+//  relación uno-a-muchos (`oneToManyInverseSides`), las deduplicaciones que la app firma
+//  (`PrivateSignOutExportGateLogic.appMaintenanceAuthor`) y el borrador de un pago programado que nadie tocó. Un borrado
+//  de la persona sigue contando siempre.
+//
 
 import Foundation
 import SwiftData
@@ -48,7 +57,12 @@ enum PersonalExportPendingCounter {
     /// Holgura del fetch por timestamp: se pide un segundo antes del ancla y el filtro exacto lo hace la
     /// lógica pura. El predicado `>` sobre `timestamp` es el que el motor ya usa en producción
     /// (`CloudSyncEngine.recoverIfHistoryTokenIncomparable`); no se estrena otro.
-    static let fetchSlack: TimeInterval = 1
+    nonisolated static let fetchSlack: TimeInterval = 1
+
+    /// Solape entre la lectura fuera del hilo principal (`scanHistory`) y el tramo que se lee después en él: lo que se
+    /// guardó mientras la lectura de fondo corría entra por el tramo aunque su hora sea unos segundos anterior a su
+    /// llegada. Leer dos veces lo mismo no cuenta dos veces (se cuentan OBJETOS en conjuntos); dejar un hueco sí perdería.
+    nonisolated static let scanOverlap: TimeInterval = 5
 
     /// Cambios locales pendientes de subir. `nil` = no hay forma honesta de dar un número:
     ///  - el historial no se pudo leer, o
@@ -61,57 +75,183 @@ enum PersonalExportPendingCounter {
     /// El historial es por CONTAINER (tres stores); se acota al personal por NOMBRE DE ENTIDAD, que es la
     /// única vía: `storeIdentifier` no es un keypath soportado en el `#Predicate` de un `HistoryDescriptor`
     /// (medido en `GroupsDrainHistoryStoreAnchorTests`).
-    static func pendingChangeCount(context: ModelContext, confirmedExportStart: Date?) -> Int? {
+    ///
+    /// **Con `scan`, en el hilo principal solo se lee lo nuevo** (lote «cierre de sesión y pruebas» de 2.3.1, card «Cerrar
+    /// sesión congela Yala mientras cuenta»). Leer el historial entero aquí dejaba la app sin responder segundos (más de
+    /// 30 en el CI) durante «Subiendo tus cambios a iCloud». El grueso lo lee `scanHistory` en otro hilo; aquí se suma el
+    /// tramo desde poco antes de que empezara esa lectura y se termina igual que siempre. Cuenta lo mismo que la lectura
+    /// entera (lo fija `YalaTests/CierreSesion231/`). Un `scan` de otra ancla no vale y se lee todo, como antes.
+    static func pendingChangeCount(
+        context: ModelContext, confirmedExportStart: Date?, since scan: HistoryScan? = nil
+    ) -> Int? {
+        var tally: HistoryTally
+        let cutoff: Date?
+        if let scan, scan.confirmedExportStart == confirmedExportStart, scan.clockHeldSteady() {
+            tally = scan.tally
+            cutoff = scan.deltaFrom
+        } else {
+            tally = HistoryTally()
+            cutoff = confirmedExportStart.map { $0.addingTimeInterval(-fetchSlack) }
+        }
         let transactions: [DefaultHistoryTransaction]
         do {
-            if let confirmedExportStart {
-                let cutoff = confirmedExportStart.addingTimeInterval(-fetchSlack)
-                transactions = try context.fetchHistory(
-                    HistoryDescriptor<DefaultHistoryTransaction>(predicate: #Predicate { $0.timestamp > cutoff }))
-            } else {
-                transactions = try context.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>())
-            }
+            transactions = try fetchTransactions(context: context, after: cutoff)
         } catch {
             #if DEBUG
             print("PersonalExportPendingCounter: Error leyendo el historial: \(error)")
             #endif
             return nil
         }
+        tally.add(transactions, confirmedExportStart: confirmedExportStart,
+                  personalEntityNames: CloudSyncEngine.personalStoreEntityNames,
+                  inverseSides: oneToManyInverseSides(context: context))
+        return finish(tally, context: context, confirmedExportStart: confirmedExportStart)
+    }
 
+    /// La lectura gruesa del historial, en otro hilo y con su propio contexto: el hilo principal queda libre mientras dura.
+    /// Devuelve lo acumulado y desde dónde tiene que leer el tramo siguiente; `nil` si el historial no se pudo leer (el
+    /// recuento lo lee entonces entero, como antes, y da su `nil` si tampoco puede).
+    nonisolated static func scanHistory(
+        container: ModelContainer, confirmedExportStart: Date?, personalEntityNames: Set<String>
+    ) async -> HistoryScan? {
+        await Task.detached(priority: .userInitiated) {
+            let startedAt = Date()
+            let startedAtMonotonic = ContinuousClock.now
+            let context = ModelContext(container)
+            let cutoff = confirmedExportStart.map { $0.addingTimeInterval(-fetchSlack) }
+            let transactions: [DefaultHistoryTransaction]
+            do {
+                transactions = try fetchTransactions(context: context, after: cutoff)
+            } catch {
+                #if DEBUG
+                print("PersonalExportPendingCounter: Error leyendo el historial fuera del hilo principal: \(error)")
+                #endif
+                return nil
+            }
+            var tally = HistoryTally()
+            tally.add(transactions, confirmedExportStart: confirmedExportStart,
+                      personalEntityNames: personalEntityNames,
+                      inverseSides: oneToManyInverseSides(context: context))
+            let overlapFrom = startedAt.addingTimeInterval(-scanOverlap)
+            return HistoryScan(confirmedExportStart: confirmedExportStart,
+                               deltaFrom: cutoff.map { max($0, overlapFrom) } ?? overlapFrom,
+                               tally: tally, wallStart: startedAt, monotonicStart: startedAtMonotonic)
+        }.value
+    }
+
+    /// Lo leído fuera del hilo principal: con qué ancla, desde dónde sigue el tramo y lo acumulado.
+    nonisolated struct HistoryScan: Sendable {
+        let confirmedExportStart: Date?
+        let deltaFrom: Date
+        let tally: HistoryTally
+        /// La hora del sistema y la monotónica al empezar la lectura. El tramo se corta por la hora de cada transacción,
+        /// que es la del sistema: si esa hora se movió más que el solape desde entonces (la persona cambió la hora, o el
+        /// reloj se corrigió hacia atrás), un guardado de esa ventana podría llevar una hora anterior al corte y no entrar
+        /// en ninguna de las dos lecturas. Entonces la lectura no se usa y se lee entero (review del lote, 7-dic-2026).
+        let wallStart: Date
+        let monotonicStart: ContinuousClock.Instant
+
+        /// `false` si la hora del sistema avanzó distinto que el reloj monotónico más de lo que cubre el solape.
+        func clockHeldSteady(now: Date = Date(), monotonicNow: ContinuousClock.Instant = .now) -> Bool {
+            let monotonic = monotonicNow - monotonicStart
+            let monotonicSeconds = Double(monotonic.components.seconds) + Double(monotonic.components.attoseconds) / 1e18
+            return abs(now.timeIntervalSince(wallStart) - monotonicSeconds) < PersonalExportPendingCounter.scanOverlap / 2
+        }
+    }
+
+    /// Lo acumulado del historial, por objeto. Sumar transacciones repetidas no cambia nada: son conjuntos.
+    nonisolated struct HistoryTally: Sendable {
         // Altas y el resto por separado: una alta sin nada después puede ser algo que la app creó sola.
         var inserted: Set<PersistentIdentifier> = []
         var touched: Set<PersistentIdentifier> = []
-        for transaction in transactions where PrivateSignOutExportGateLogic.isPendingLocalWrite(
-            timestamp: transaction.timestamp,
-            author: transaction.author,
-            confirmedExportStart: confirmedExportStart
+        // Lote L07 · lo que borró una deduplicación firmada (`appMaintenanceAuthor`): ni su borrado ni su alta son de la
+        // persona. El alta, aunque fuera de antes, ya no existe; si llegó a iCloud, la deduplicación de los otros
+        // teléfonos la vuelve a quitar.
+        var removedByApp: Set<PersistentIdentifier> = []
+        #if DEBUG
+        var why: [PersistentIdentifier: String] = [:]
+        #endif
+
+        /// Lote L07 · `inverseSides`: el lado «muchos» de una relación uno-a-muchos (`Account.inboxDrafts`) solo anota lo que
+        /// cambió en el otro lado, que ya cuenta por sí mismo. Se lee del esquema, así que una relación nueva entra sola.
+        mutating func add(
+            _ transactions: [DefaultHistoryTransaction], confirmedExportStart: Date?,
+            personalEntityNames: Set<String>, inverseSides: [String: Set<String>]
         ) {
-            for change in transaction.changes {
-                let identifier = change.changedPersistentIdentifier
-                guard CloudSyncEngine.personalStoreEntityNames.contains(identifier.entityName),
-                      !rebuildableEntityNames.contains(identifier.entityName) else { continue }
-                switch change {
-                case .insert:
-                    inserted.insert(identifier)
-                case .delete:
-                    touched.insert(identifier)
-                case .update(let update):
-                    if personUpdatedAttributeCount(update) > 0 { touched.insert(identifier) }
-                @unknown default:
-                    touched.insert(identifier)  // un cambio que no sabemos leer cuenta: el lado seguro
+            for transaction in transactions where transaction.author == PrivateSignOutExportGateLogic.appMaintenanceAuthor {
+                for change in transaction.changes {
+                    if case .delete = change { removedByApp.insert(change.changedPersistentIdentifier) }
+                }
+            }
+            for transaction in transactions where PrivateSignOutExportGateLogic.isPendingLocalWrite(
+                timestamp: transaction.timestamp,
+                author: transaction.author,
+                confirmedExportStart: confirmedExportStart
+            ) {
+                for change in transaction.changes {
+                    let identifier = change.changedPersistentIdentifier
+                    guard personalEntityNames.contains(identifier.entityName),
+                          !PersonalExportPendingCounter.rebuildableEntityNames.contains(identifier.entityName) else { continue }
+                    switch change {
+                    case .insert:
+                        inserted.insert(identifier)
+                    case .delete:
+                        touched.insert(identifier)
+                        #if DEBUG
+                        why[identifier] = "delete (autor \(transaction.author ?? "ninguno"))"
+                        #endif
+                    case .update(let update):
+                        let ignored = inverseSides[identifier.entityName] ?? []
+                        if PersonalExportPendingCounter.personUpdatedAttributeCount(update, ignoringNames: ignored) > 0 {
+                            touched.insert(identifier)
+                            #if DEBUG
+                            why[identifier] = "update "
+                                + PersonalExportPendingCounter.personUpdatedAttributeNames(update, ignoringNames: ignored)
+                            #endif
+                        }
+                    @unknown default:
+                        touched.insert(identifier)  // un cambio que no sabemos leer cuenta: el lado seguro
+                    }
                 }
             }
         }
-        let onlyInserted = inserted.subtracting(touched)
-        let appDefaults = untouchedAppDefaults(among: onlyInserted, context: context)
-        let pending = inserted.union(touched).subtracting(appDefaults).count
+    }
+
+    /// El historial desde `cutoff` (exclusivo), o entero sin él.
+    nonisolated static func fetchTransactions(
+        context: ModelContext, after cutoff: Date?
+    ) throws -> [DefaultHistoryTransaction] {
+        if let cutoff {
+            return try context.fetchHistory(
+                HistoryDescriptor<DefaultHistoryTransaction>(predicate: #Predicate { $0.timestamp > cutoff }))
+        }
+        return try context.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>())
+    }
+
+    /// De lo acumulado al número: fuera lo que la app creó sola y nadie tocó, y lo que borró su mantenimiento.
+    private static func finish(_ tally: HistoryTally, context: ModelContext, confirmedExportStart: Date?) -> Int? {
+        let onlyInserted = tally.inserted.subtracting(tally.touched)
+        let appDefaults = untouchedAppDefaults(among: onlyInserted, context: context).union(tally.removedByApp)
+        let pending = tally.inserted.union(tally.touched).subtracting(appDefaults).count
+        #if DEBUG
+        // Lote L07 · el desglose de lo que se cuenta, por entidad y motivo: «82 cambios» en una instalación nueva no se
+        // podía explicar sin él. Solo en DEBUG, en la consola del proceso.
+        if pending > 0 {
+            var lines: [String: Int] = [:]
+            for id in tally.inserted.union(tally.touched).subtracting(appDefaults) {
+                lines["\(id.entityName) · \(tally.why[id] ?? "insert")", default: 0] += 1
+            }
+            let detail = lines.sorted { $0.key < $1.key }.map { "\($0.value)× \($0.key)" }.joined(separator: " | ")
+            print("PersonalExportPendingCounter: \(pending) pendientes (ancla \(confirmedExportStart.map { "\($0)" } ?? "ninguna")): \(detail)")
+        }
+        #endif
         if confirmedExportStart == nil { return pending == 0 ? 0 : nil }
         return pending
     }
 
     /// Entidades del store personal que la app reconstruye sola y que nunca son un cambio de la persona: los tipos de
     /// cambio vienen de la API y se vuelven a bajar al entrar (`ExchangeRateService.preloadHistoricalIfNeeded`).
-    static let rebuildableEntityNames: Set<String> = ["ExchangeRate"]
+    nonisolated static let rebuildableEntityNames: Set<String> = ["ExchangeRate"]
 
     /// De las altas sin nada posterior, las que la app vuelve a crear igual al entrar: categorías y subcategorías de
     /// serie o de sistema, y avisos de serie que siguen con sus valores de serie. Un fallo al leer devuelve `[]`: entonces
@@ -137,6 +277,14 @@ enum PersonalExportPendingCounter {
             for notification in try context.fetch(FetchDescriptor<NotificationItem>())
             where serie[notification.typeRaw] == NotificationDefaultShape(notification) {
                 defaults.insert(notification.persistentModelID)
+            }
+            // Lote L07 · el borrador que la app deja sola para un pago programado que venció (`ScheduledPaymentDraftService`).
+            // Cualquier teléfono con ese pago lo vuelve a dejar; si la persona lo tocó, ya no es un alta sola y cuenta.
+            let payments = Set(try context.fetch(FetchDescriptor<ScheduledPayment>()).map { $0.id.uuidString })
+            for draft in try context.fetch(FetchDescriptor<InboxDraft>(
+                predicate: #Predicate { $0.sourceScheduledPaymentID != nil }))
+            where draft.sourceScheduledPaymentID.map(payments.contains) == true {
+                defaults.insert(draft.persistentModelID)
             }
             return candidates.intersection(defaults)
         } catch {
@@ -168,11 +316,62 @@ enum PersonalExportPendingCounter {
     /// Atributos que solo escribe la app, y que cualquier teléfono vuelve a calcular igual al arrancar. Medido en el
     /// simulador (2026-11-19): el segundo arranque de una cuenta nueva escribe el papel de sistema de tres subcategorías de
     /// serie (`SubcategorySystemRoleBackfill`, en cada arranque), y sin esto salían como «3 cambios por subir».
-    static let appMaintainedAttributes: Set<AnyKeyPath> = [\Subcategory.systemRoleRaw]
+    ///
+    /// **Lote L07 (2-dic-2026), medido en el iPhone 14 con una instalación nueva sobre un iCloud con datos:** tras importar,
+    /// `migrateShortcutIDsAndRebuildCSVMirrors` repara las etiquetas con id repetido (`Tag.id`) y reconstruye las copias
+    /// CSV de las etiquetas, cuentas y subcategorías (664 registros con `tagIDs`). La persona no escribe nunca un `id` ni una
+    /// copia sola: cuando cambia etiquetas o filtros, cambia también la relación real (`tags`, `subcategories`…), y esa
+    /// cuenta.
+    nonisolated(unsafe) static let appMaintainedAttributes: Set<AnyKeyPath> = [
+        \Subcategory.systemRoleRaw,
+        \Tag.id,
+        \TransactionItem.tagIDs, \InboxDraft.tagIDs, \FavoritePayment.tagIDs, \ScheduledPayment.tagIDs,
+        \Budget.subcategoryIDs, \Budget.accountIDs, \Budget.tagIDs,
+    ]
+
+    /// Por entidad, los nombres de sus relaciones «a muchos» cuyo inverso es «a uno»: el lado que solo anota.
+    /// Las de muchos-a-muchos (`TransactionItem.tags`) NO entran: ahí el cambio de la persona vive en los dos lados.
+    nonisolated static func oneToManyInverseSides(context: ModelContext) -> [String: Set<String>] {
+        let schema = context.container.schema
+        let byName = Dictionary(schema.entities.map { ($0.name, $0) }, uniquingKeysWith: { first, _ in first })
+        var sides: [String: Set<String>] = [:]
+        for entity in schema.entities {
+            for relationship in entity.relationships where !relationship.isToOneRelationship {
+                guard let destination = byName[relationship.destination] else { continue }
+                let inverse = destination.relationships.first { other in
+                    other.destination == entity.name
+                        && (other.name == relationship.inverseName || other.inverseName == relationship.name)
+                }
+                if let inverse, inverse.isToOneRelationship {
+                    sides[entity.name, default: []].insert(relationship.name)
+                }
+            }
+        }
+        return sides
+    }
+
+    /// El nombre de la propiedad de un keypath de historial: `\Account.inboxDrafts` → `inboxDrafts`.
+    nonisolated static func attributeName(_ keyPath: AnyKeyPath) -> String {
+        let text = String(describing: keyPath)
+        return text.split(separator: ".").last.map(String.init) ?? text
+    }
 
     /// Abre el existencial del update para contar sus atributos (el tipo del modelo es su `associatedtype`), sin los que
     /// solo escribe la app (`appMaintainedAttributes`).
-    private static func personUpdatedAttributeCount<U: HistoryUpdate>(_ update: U) -> Int {
-        update.updatedAttributes.filter { !appMaintainedAttributes.contains($0) }.count
+    nonisolated fileprivate static func personUpdatedAttributeCount<U: HistoryUpdate>(_ update: U, ignoringNames: Set<String>) -> Int {
+        personAttributes(update.updatedAttributes.map { $0 as AnyKeyPath }, ignoringNames: ignoringNames).count
     }
+
+    /// Los atributos de un cambio que cuentan como de la persona. Puro sobre keypaths, para probarlo sin historial.
+    nonisolated static func personAttributes(_ keyPaths: [AnyKeyPath], ignoringNames: Set<String>) -> [AnyKeyPath] {
+        keyPaths.filter { !appMaintainedAttributes.contains($0) && !ignoringNames.contains(attributeName($0)) }
+    }
+
+    #if DEBUG
+    /// Los atributos que cuentan, para el desglose de la consola.
+    nonisolated fileprivate static func personUpdatedAttributeNames<U: HistoryUpdate>(_ update: U, ignoringNames: Set<String>) -> String {
+        personAttributes(update.updatedAttributes.map { $0 as AnyKeyPath }, ignoringNames: ignoringNames)
+            .map { String(describing: $0) }.sorted().joined(separator: ",")
+    }
+    #endif
 }

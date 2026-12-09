@@ -12,6 +12,8 @@
 "asistentePago.createShort" = "创建";
 "asistentePago.name.question" = "怎么称呼它？";
 "asistentePago.name.detail" = "它会以这个名字显示在列表和提醒中。";
+"asistentePago.account.question" = "从哪个账户支付？";
+"asistentePago.account.detail" = "金额使用这个账户的货币。";
 "asistentePago.amount.question" = "每次付多少？";
 "asistentePago.amount.detail" = "如果每次金额不同，请填写平常的金额并打开“每次都不一样”。";
 "asistentePago.frequency.question" = "多久付一次？";
@@ -50,7 +52,6 @@
 "asistentePago.split.change" = "更改分摊方式";
 "asistentePago.extra.question" = "还有其他吗？";
 "asistentePago.extra.detail" = "一切就绪。可以修改任何内容，或直接继续。";
-"asistentePago.extra.account" = "账户";
 "asistentePago.extra.note" = "描述（可选）";
 "asistentePago.extra.tags" = "标签";
 "asistentePago.extra.ends" = "有结束日期";

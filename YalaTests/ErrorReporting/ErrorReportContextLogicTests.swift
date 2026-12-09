@@ -27,14 +27,6 @@ struct ErrorReportContextLogicTests {
         #expect(ErrorReportContextLogic.environment(flavor: .debug, receiptFileName: "sandboxReceipt") == "debug")
     }
 
-    @Test("cuelgues y watchdog en App Store y TestFlight, no en desarrollo")
-    func hangTrackingFollowsTheEnvironment() {
-        #expect(ErrorReportContextLogic.tracksHangsAndWatchdog(environment: "production"))
-        #expect(ErrorReportContextLogic.tracksHangsAndWatchdog(environment: "testflight"))
-        #expect(!ErrorReportContextLogic.tracksHangsAndWatchdog(environment: "development"))
-        #expect(!ErrorReportContextLogic.tracksHangsAndWatchdog(environment: "debug"))
-    }
-
     @Test("el id de la instalación se conserva si es un UUID y se crea si no")
     func installID() {
         let fixed = UUID(uuidString: "6F9619FF-8B86-D011-B42D-00C04FC964FF") ?? UUID()

@@ -117,7 +117,7 @@ struct RecordRowView: View {
                 VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xs) {
                     // Amount with currency
                     AmountText(
-                        value: record.amount,
+                        value: shownAmount,
                         currencyCode: record.currencyCode,
                         font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
                         tint: .color(amountColor),
@@ -367,6 +367,11 @@ struct RecordRowView: View {
 
     private var isIncome: Bool {
         TransactionClassificationLogic.isIncome(record)
+    }
+
+    /// Con «Solo gastos», un gasto sin «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+    private var shownAmount: Double {
+        SoloGastosPulidoLogic.shownAmount(record)
     }
 
     /// Ingreso en su color, gasto en el del texto, y transferencias y ajustes de saldo en gris (L8-3).

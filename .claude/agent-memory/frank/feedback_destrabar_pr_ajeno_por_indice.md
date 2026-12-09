@@ -3,6 +3,8 @@ name: destrabar-pr-ajeno-por-indice
 description: Un PR ajeno con auto-merge atascado solo por una fila de un índice (docs/TICKETS.md) y sin hueco de Yala para su sesión de arreglo: Jürgen aprueba destrabarlo desde la sesión que lo espera.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Destrabar un PR ajeno por un índice"
 ---
 
 Si un PR de otra sesión, con auto-merge, lleva rato en conflicto **solo por un índice** y la sesión de arreglo que

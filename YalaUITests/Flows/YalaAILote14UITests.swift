@@ -23,9 +23,7 @@ final class YalaAILote14UITests: XCTestCase {
         app.launchForUITest(pro: true, extraArguments: ["-uitest-chat-suggestions"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let entry = app.buttons["panel_action_ai"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 15), "No aparece la píldora de Yala IA en el Panel.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 15), "No aparece la píldora de Yala IA en el Panel.")  // Yala IA, en la hoja del «+»
 
         // L14-2: lo primero es la presentación, no el aviso del sistema.
         let next = app.buttons["yala_ai_onboarding_continue"]
@@ -79,8 +77,7 @@ final class YalaAILote14UITests: XCTestCase {
         let close = app.buttons["chat_close"]
         XCTAssertTrue(close.waitForExistence(timeout: 5), "Falta la X del chat.")
         close.tap()
-        XCTAssertTrue(entry.waitForHittable(timeout: 10), "No se volvió al Panel.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 10), "No se volvió al Panel o el «+» no abrió Yala IA.")
         XCTAssertTrue(input.waitForExistence(timeout: 10), "La segunda vez la entrada debe abrir el chat directo.")
         XCTAssertFalse(next.exists, "La presentación no debe volver a salir.")
         XCTAssertEqual(app.alerts.count, 0, "El permiso ya aceptado no debe volver a pedirse.")

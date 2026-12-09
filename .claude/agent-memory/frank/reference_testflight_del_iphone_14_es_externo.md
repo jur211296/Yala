@@ -3,6 +3,8 @@ name: testflight-del-iphone-14-es-externo
 description: La cuenta de TestFlight del iPhone 14 es la de test; desde el 15-nov está en el grupo interno y ve cada build sin revisión de Apple
 metadata:
   type: reference
+  indice: entorno
+  titulo: "TestFlight del iPhone 14"
 ---
 
 Medido el 2026-11-15 con la 2.3 (1). La app TestFlight del iPhone 14 usa la cuenta **test** del dominio. El «Correo electrónico admin@…» que sale en la ficha de la app dentro de TestFlight es el **correo de contacto de la app, no la cuenta del tester**. Me confundió una vez y me llevó a buscar en el grupo equivocado.

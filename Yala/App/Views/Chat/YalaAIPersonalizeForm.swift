@@ -179,7 +179,11 @@ struct YalaAIPersonalizeForm: View {
 
     private func focusQuote(for focus: InsightFocus) -> String {
         switch focus {
-        case .balanced: return L10n.YalaAI.Onboarding.step4FocusBalancedQuote
+        case .balanced:
+            // H1 del barrido de 2.3.1: con «Solo gastos» la vista previa no habla de ingresos.
+            return appPreferences.expensesOnlyMode
+                ? YalaIASoloGastosTexto.focusBalancedQuote
+                : L10n.YalaAI.Onboarding.step4FocusBalancedQuote
         case .saver:    return L10n.YalaAI.Onboarding.step4FocusSaverQuote(demoAmountText(demoAmounts.saverSavingPerMonth))
         case .cautious: return L10n.YalaAI.Onboarding.step4FocusCautiousQuote
         }
@@ -187,7 +191,10 @@ struct YalaAIPersonalizeForm: View {
 
     private func focusDescription(for focus: InsightFocus) -> String {
         switch focus {
-        case .balanced: return L10n.YalaAI.Onboarding.step4FocusBalancedDescription
+        case .balanced:
+            return appPreferences.expensesOnlyMode
+                ? YalaIASoloGastosTexto.focusBalancedDescription
+                : L10n.YalaAI.Onboarding.step4FocusBalancedDescription
         case .saver:    return L10n.YalaAI.Onboarding.step4FocusSaverDescription
         case .cautious: return L10n.YalaAI.Onboarding.step4FocusCautiousDescription
         }

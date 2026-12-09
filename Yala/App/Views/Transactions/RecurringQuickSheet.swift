@@ -178,8 +178,13 @@ struct RecurringQuickSheet: View {
         return name.isEmpty ? record.transactionType.displayName : name
     }
 
+    /// Con «Solo gastos» un gasto va sin «-», como en Registros (`SoloGastosPulidoLogic`).
     private var amountText: String {
-        appPreferences.currency(record.amount, currencyCode: record.currencyCode)
+        let shown = SoloGastosPulidoLogic.shownAmount(
+            record.amount,
+            isExpense: record.transactionType == .expense,
+            isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode)
+        return appPreferences.currency(shown, currencyCode: record.currencyCode)
     }
 
     private var summaryCard: some View {

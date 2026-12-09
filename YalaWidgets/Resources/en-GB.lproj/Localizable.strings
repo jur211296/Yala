@@ -17,6 +17,7 @@
 "widget.gallery.cashFlow.desc" = "What came in and went out this period. Tap to see it in Trends.";
 "widget.gallery.balance" = "Balance";
 "widget.gallery.balance.desc" = "What you have in your accounts and its trend. Tap to see the Panel.";
+"widget.gallery.balance.desc.expensesOnly" = "What you've spent this period and how it adds up. Tap to see the Panel.";
 "widget.gallery.budgets" = "Budgets";
 "widget.gallery.budgets.desc" = "How your budgets are going. Tap to see Budgets.";
 "widget.gallery.latestRecords" = "Latest Records";

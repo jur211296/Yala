@@ -200,7 +200,9 @@ final class InsightsViewModel {
         period: DetailPeriod,
         customRange: DateInterval?,
         preferredCurrencyCode: String,
-        adjustment: GroupBridgeStatsAdjustment = .none
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        indice: IndiceFechasMovimientos<TransactionItem>? = nil,
+        now: Date = .now
     ) {
         let includeBridgedGroupTx = (UserDefaults.standard.object(forKey: AppPreferences.Keys.includeGroupTransactionsInStats) as? Bool) ?? true
         let newScore = FinancialScoreCalculator.calculate(
@@ -212,10 +214,14 @@ final class InsightsViewModel {
             period: period,
             customRange: customRange,
             preferredCurrencyCode: preferredCurrencyCode,
+            now: now,
             includeBridgedGroupTx: includeBridgedGroupTx,
             adjustment: adjustment,
             // «Lo que te queda» no cuenta en «Solo gastos», como en el Panel (lote 2 de la nota de salud).
-            countsSavings: !SessionState.shared.isExpensesOnlyMode
+            countsSavings: !SessionState.shared.isExpensesOnlyMode,
+            // Fluidez del Panel (2-dic-2026): con el índice, cada ciclo de presupuesto pide sus movimientos por búsqueda
+            // binaria en vez de recorrer el historial entero. Misma nota: el índice devuelve en el orden original.
+            indice: indice
         )
         if newScore != financialScore { financialScore = newScore }
     }

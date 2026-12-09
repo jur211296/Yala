@@ -3,6 +3,8 @@ name: en-dev-google-lo-eliges-tu
 description: Para entrar en Yala Dev (staging) en el iPhone 14, Google con la sesión ya abierta y la cuenta la eliges tú; no pedirle Face ID para Apple
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "En dev, Google lo eliges tú"
 ---
 
 En Yala Dev (staging), para crear o abrir una cuenta de Yala en el iPhone 14, se entra con **Google** y la cuenta la

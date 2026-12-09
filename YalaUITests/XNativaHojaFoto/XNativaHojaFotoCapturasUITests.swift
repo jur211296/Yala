@@ -72,7 +72,8 @@ final class XNativaHojaFotoCapturasUITests: XCTestCase {
         app.launchForUITest(pro: true, deeplink: "records", aiConsent: true,
                             extraArguments: ["-uitest-image-result", profile] + textSizeArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        XCTAssertTrue(tapWhenHittable(app.buttons["stats_action_image"]))
+        XCTAssertTrue(tapWhenHittable(app.buttons["fab_new_transaction"]))
+        XCTAssertTrue(tapWhenHittable(app.buttons["fab_image"]))
         XCTAssertTrue(app.buttons["image_source_photos"].waitForExistence(timeout: 15))
         pause(1)
         return app

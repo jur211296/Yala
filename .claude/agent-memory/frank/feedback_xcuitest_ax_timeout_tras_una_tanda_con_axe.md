@@ -3,6 +3,8 @@ name: xcuitest-ax-timeout-tras-una-tanda-con-axe
 description: tras ~40 min conduciendo el simulador con axe, el XCUITest no arranca («Timed out waiting for AX loaded»); reiniciar el simulador lo cura
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "AX timeout tras una tanda con axe"
 ---
 
 Tras una tanda larga de capturas conduciendo el simulador con `axe` (describe-ui, tap, swipe; sin teclear), las dos

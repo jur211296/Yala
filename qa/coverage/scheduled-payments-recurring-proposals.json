@@ -1,0 +1,14 @@
+{
+  "area": "scheduled-payments-recurring-proposals",
+  "codeGlobs": [
+    "Yala/App/Logic/PagosRecurrentes/**",
+    "Yala/App/Views/Planning/PagosRecurrentes/**"
+  ],
+  "scenarioIDs": [
+    "S1 de docs/ux/atajo-banco-y-suscripciones"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-11-17 (banner y hoja, Jürgen): la tarjeta con la lista pasa a un banner de una frase con plural («Encontramos N pagos que se repiten…») que abre una hoja grande con todos los casos; tocar uno abre el formulario completo de Nuevo pago planificado prellenado (frecuencia, día, suscripción, monto variable, divisa); descartar por deslizamiento o menú. unit:YalaTests/PagosRecurrentesBanner/PagosRecurrentesBannerTests (prellenado, primer aviso, plural en 16 idiomas, cableado) · device-qa en el iPhone 14 || device-qa + unit:YalaTests/TironesArranquePagos231/RefrescoTrasPintarTests,TironesArranquePagosCableadoTests | 2026-12-05 (tirones 2.3.1 · 5): «Pagos que se repiten» y los avisos de precio y de baja detectan después de que Pagos planificados pinta (antes, en su onAppear: 902 ms congelado con la cuenta real); cada nombre de cobro se normaliza una vez por detección. | 2026-11-22 (S2): dos series de una marca se proponen por separado (PagosRecurrentesS2Tests). | 2026-11-29 (lote 5 de 2.3): fila «Pagos que se repiten» en Ajustes › Organización (ProfileDestination.recurringProposals), que empuja la pantalla sin su NavigationStack ni «Listo»; la tarjeta y el pie siguen abriéndola en hoja. xcuitest:YalaUITests/Finde23ProductoDecidido/Finde23ProductoDecididoUITests (test_ajustes_filaPagosQueSeRepiten_abreSuPantalla)",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}

@@ -3,6 +3,8 @@ name: reference-ui-onboarding-login
 description: Referencia de UI que Jürgen señaló el 2026-09-15 para el onboarding de Yala — pantalla de entrada con Google, correo y «explorar sin cuenta»; captura en docs/design/referencias, con los rasgos que la hacen buena
 metadata:
   type: reference
+  indice: entorno
+  titulo: "reference-ui-onboarding-login"
 ---
 
 Jürgen mandó el 2026-09-15 una pantalla de entrada de otra app («¡Hola de nuevo!») como «vista

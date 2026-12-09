@@ -1,0 +1,330 @@
+//
+//  BotonMas.swift
+//  Yala
+//
+//  El «+» de Panel, Registros, Estadísticas y Compartido (encargo «Fluidez del panel y del scroll», diseño aprobado por
+//  Jürgen el 2-dic-2026). Un toque abre una hoja con las cuatro opciones; mantenerlo pulsado convierte el «+» en una X
+//  y abre un abanico: arrastrar resalta una opción y soltar la elige. Sustituye al menú que crecía hacia arriba y al
+//  botón aparte de Yala IA.
+//
+
+import SwiftUI
+
+/// Una opción del «+»: la misma en la hoja y en el abanico.
+struct BotonMasOpcion: Identifiable {
+    /// Identificador de accesibilidad del botón de la hoja; también la clave de la opción en el abanico.
+    let id: String
+    let icono: String
+    let texto: String
+    let relleno: Color
+    var iconoColor: Color = .white
+    /// Función de Pro sin Pro: el círculo sale al 50 % con el candado dorado. Elegirla sigue llamando a `elegir`, y
+    /// quien monta el botón decide (el paywall).
+    var conCandado = false
+}
+
+struct BotonMas: View {
+    /// El título de la hoja («Nuevo registro», «Nuevo gasto del grupo»).
+    let titulo: String
+    let opciones: [BotonMasOpcion]
+    /// Identificador de accesibilidad del «+».
+    let idBoton: String
+    /// Ancla de las guías que señalan el «+».
+    let anclaGuia: String
+    var etiqueta: String = L10n.Accessibility.newRecord
+    /// Corre al abrir la hoja o el abanico (el aviso de «Guardado» se retira: empieza otro registro).
+    var alAbrir: () -> Void = {}
+    /// La opción elegida, por su `id`. En la hoja corre cuando la hoja ya se cerró, para que lo que se presente
+    /// después no choque con ella.
+    let elegir: (String) -> Void
+
+    @Environment(\.yalaTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var arcoAbierto = false
+    @State private var resaltada: String?
+    @State private var hojaAbierta = false
+    /// Lo elegido en la hoja, a la espera de que termine de cerrarse.
+    @State private var elegidaEnHoja: String?
+    /// El dedo sobre el «+»: el rebote de `BouncyButtonStyle` (0,9 con muelle), como el «+» de antes.
+    @GestureState private var apretado = false
+
+    /// El hueco del gesto, algo mayor que el círculo visible para que el dedo no se salga.
+    static let ladoGesto: CGFloat = 62
+    private static let radio: CGFloat = 104
+    private static let ladoOpcion: CGFloat = 48
+
+    var body: some View {
+        ZStack(alignment: .bottomTrailing) {
+            if arcoAbierto {
+                Color.black.opacity(0.35)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+            ZStack {
+                ForEach(Array(opciones.enumerated()), id: \.element.id) { indice, opcion in
+                    opcionDelAbanico(opcion, en: indice)
+                }
+                boton
+            }
+            .frame(width: Self.ladoGesto, height: Self.ladoGesto)
+            .padding(.trailing, DS.Spacing.xl)
+            // El borde de abajo del círculo visible queda a `compactFabLift` de la barra de pestañas.
+            .padding(.bottom, DS.Button.compactFabLift - (Self.ladoGesto - DS.Button.compactFabSize) / 2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+        .animation(reduceMotion ? nil : .spring(response: 0.32, dampingFraction: 0.72), value: arcoAbierto)
+        .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.7), value: resaltada)
+        .sensoryFeedback(.selection, trigger: resaltada)
+        .sensoryFeedback(.impact(weight: .medium), trigger: arcoAbierto)
+        .sheet(isPresented: $hojaAbierta, onDismiss: soltarLoElegidoEnHoja) {
+            BotonMasHoja(titulo: titulo, opciones: opciones) { id in
+                elegidaEnHoja = id
+                hojaAbierta = false
+            }
+        }
+    }
+
+    // MARK: - El «+»
+
+    private var boton: some View {
+        Image(systemName: "plus")
+            .font(.system(size: 21, weight: .medium)) // A11Y-DT: glifo dentro de un círculo de tamaño fijo
+            .rotationEffect(.degrees(arcoAbierto ? 45 : 0))
+            .foregroundStyle(theme.onAccent)
+            .frame(width: DS.Button.compactFabSize, height: DS.Button.compactFabSize)
+            // La sombra va en el relleno del círculo, no en la vista: flota sobre el scroll y una sombra de vista se
+            // recalcula fuera de pantalla en cada fotograma (lote 5 de eficiencia).
+            .background(Circle().fill(theme.accent.shadow(.drop(color: theme.accent.opacity(0.28), radius: 6, y: 3))))
+            .scaleEffect(apretado || arcoAbierto ? 0.9 : 1)
+            .dsAnimation(.spring(response: 0.3, dampingFraction: 0.6), value: apretado, reduceMotion: reduceMotion)
+            .frame(width: Self.ladoGesto, height: Self.ladoGesto)
+            .contentShape(Circle())
+            .onTapGesture { abrirHoja() }
+            .gesture(mantenerYArrastrar)
+            .accessibilityElement()
+            .accessibilityLabel(etiqueta)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { abrirHoja() }
+            .accessibilityIdentifier(idBoton)
+            .coachMarkAnchor(anclaGuia)
+    }
+
+    private func abrirHoja() {
+        DS.Haptic.medium()
+        alAbrir()
+        hojaAbierta = true
+    }
+
+    private func soltarLoElegidoEnHoja() {
+        guard let id = elegidaEnHoja else { return }
+        elegidaEnHoja = nil
+        elegir(id)
+    }
+
+    // MARK: - El abanico
+
+    private func opcionDelAbanico(_ opcion: BotonMasOpcion, en indice: Int) -> some View {
+        let elegida = resaltada == opcion.id
+        let apagada = resaltada != nil && !elegida
+        return VStack(spacing: DS.Spacing.xs) {
+            if elegida {
+                Text(opcion.texto)
+                    .font(DS.Typography.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, DS.Spacing.md)
+                    .padding(.vertical, DS.Spacing.xs)
+                    .background(Capsule().fill(Color.black.opacity(0.75)))
+                    .fixedSize()
+                    .transition(.opacity)
+            }
+            BotonMasCirculo(opcion: opcion, lado: Self.ladoOpcion)
+                .scaleEffect(elegida ? 1.25 : (apagada ? 0.9 : 1))
+                .shadow(color: opcion.relleno.opacity(elegida ? 0.6 : 0.25), radius: elegida ? 14 : 5)
+        }
+        .opacity(apagada ? 0.35 : 1)
+        .offset(arcoAbierto ? posicion(indice) : .zero)
+        .scaleEffect(arcoAbierto ? 1 : 0.3)
+        .opacity(arcoAbierto ? 1 : 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    /// Del arco: de la izquierda (180°) hasta arriba (90°), en el orden de la hoja.
+    private func posicion(_ indice: Int) -> CGSize {
+        let paso = 90.0 / Double(max(opciones.count - 1, 1))
+        let radianes = (180.0 - paso * Double(indice)) * .pi / 180
+        return CGSize(width: cos(radianes) * Self.radio, height: -sin(radianes) * Self.radio)
+    }
+
+    private var mantenerYArrastrar: some Gesture {
+        LongPressGesture(minimumDuration: 0.3)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            // Un gesto en paralelo para el rebote le quitaba el dedo a la pulsación larga (medido: el abanico no
+            // abría). La propia pulsación avisa mientras el dedo está puesto, también en un toque corto.
+            .updating($apretado) { _, estado, _ in estado = true }
+            .onChanged { valor in
+                // `.first(true)` llega al APOYAR el dedo, antes del tiempo: abrir ahí dejaba el abanico abierto detrás
+                // de la hoja en un toque corto (medido). El abanico abre al pasar a `.second`, con la pulsación cumplida.
+                switch valor {
+                case .second(true, let arrastre):
+                    abrirAbanico()
+                    resaltada = arrastre.flatMap { BotonMasAbanico.cercana(a: $0.translation, de: opciones.map(\.id),
+                                                                          posicion: posicion) }
+                default:
+                    break
+                }
+            }
+            .onEnded { _ in
+                let elegida = resaltada
+                arcoAbierto = false
+                resaltada = nil
+                if let elegida { elegir(elegida) }
+            }
+    }
+
+    private func abrirAbanico() {
+        guard !arcoAbierto else { return }
+        alAbrir()
+        arcoAbierto = true
+    }
+}
+
+/// La opción más cercana al dedo. Lógica pura para poder probarla.
+enum BotonMasAbanico {
+    /// `nil` si el dedo no se alejó del «+» lo bastante (menos de casi la mitad del radio): soltar ahí no elige nada.
+    static func cercana(a dedo: CGSize, de ids: [String], posicion: (Int) -> CGSize, radio: CGFloat = 104) -> String? {
+        guard hypot(dedo.width, dedo.height) > radio * 0.45 else { return nil }
+        let distancias = ids.indices.map { indice -> (String, CGFloat) in
+            let punto = posicion(indice)
+            return (ids[indice], hypot(punto.width - dedo.width, punto.height - dedo.height))
+        }
+        return distancias.min { $0.1 < $1.1 }?.0
+    }
+}
+
+/// El círculo de color de una opción, con el candado dorado si es de Pro.
+struct BotonMasCirculo: View {
+    let opcion: BotonMasOpcion
+    let lado: CGFloat
+
+    var body: some View {
+        Image(systemName: opcion.icono)
+            .font(.system(size: lado * 0.38, weight: .semibold)) // A11Y-DT: icono dentro de un círculo de tamaño fijo
+            .foregroundStyle(opcion.iconoColor)
+            .frame(width: lado, height: lado)
+            .background(Circle().fill(opcion.relleno.opacity(opcion.conCandado ? 0.5 : 1)))
+            .overlay(alignment: .topTrailing) {
+                if opcion.conCandado {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: lado * 0.17, weight: .bold)) // A11Y-DT: insignia decorativa
+                        .foregroundStyle(.black.opacity(0.8))
+                        .frame(width: lado * 0.32, height: lado * 0.32)
+                        .background(Circle().fill(Color.proGoldOnCard))
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+/// La hoja del toque: las cuatro opciones iguales, con su nombre, y la pista de mantener pulsado.
+struct BotonMasHoja: View {
+    let titulo: String
+    let opciones: [BotonMasOpcion]
+    let elegir: (String) -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+                Text(titulo)
+                    .font(DS.Typography.headline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityAddTraits(.isHeader)
+                opcionesLayout {
+                    ForEach(opciones) { opcion in
+                        Button {
+                            DS.Haptic.selection()
+                            elegir(opcion.id)
+                        } label: {
+                            opcionLabel(opcion)
+                        }
+                        .buttonStyle(BouncyButtonStyle())
+                        .accessibilityLabel(opcion.texto)
+                        .accessibilityValue(opcion.conCandado ? L10n.Accessibility.proFeature : "")
+                        .accessibilityIdentifier(opcion.id)
+                    }
+                }
+                Text(BotonMasText.holdHint)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, DS.Spacing.xl)
+            .padding(.top, DS.Spacing.xxl)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents(dynamicTypeSize.isAccessibilitySize ? [.large] : [.height(250)])
+        .presentationDragIndicator(.visible)
+        .yalaScreenBackground(.transparent)
+    }
+
+    /// Las cuatro en fila; con el texto de accesibilidad, una debajo de otra con el nombre al lado.
+    private var opcionesLayout: AnyLayout {
+        dynamicTypeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: DS.Spacing.md))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: DS.Spacing.sm))
+    }
+
+    @ViewBuilder
+    private func opcionLabel(_ opcion: BotonMasOpcion) -> some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            HStack(spacing: DS.Spacing.md) {
+                BotonMasCirculo(opcion: opcion, lado: 62)
+                Text(opcion.texto)
+                    .font(DS.Typography.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        } else {
+            VStack(spacing: DS.Spacing.sm) {
+                BotonMasCirculo(opcion: opcion, lado: 62)
+                Text(opcion.texto)
+                    .font(DS.Typography.subheadline.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(Rectangle())
+        }
+    }
+}
+
+// MARK: - Textos
+
+/// Los textos del «+», en su tabla propia (`BotonMas.strings`). Se leen con la misma cadena que `ls()` de
+/// `L10n.swift`: el idioma elegido dentro de Yala, su variante y su idioma padre.
+enum BotonMasText {
+    static let table = "BotonMas"
+
+    static func string(_ key: String, resolution: LocaleResolution = LanguageManager.resolved) -> String {
+        let sentinel = "__YALA_MISSING__"
+        let fullKey = "botonMas.\(key)"
+        var value = resolution.bundle.localizedString(forKey: fullKey, value: sentinel, table: table)
+        if value == sentinel, let parent = resolution.parentBundle {
+            value = parent.localizedString(forKey: fullKey, value: sentinel, table: table)
+        }
+        if value == sentinel {
+            value = Bundle.main.localizedString(forKey: fullKey, value: sentinel, table: table)
+        }
+        return value == sentinel ? fullKey : value
+    }
+
+    /// «Nuevo gasto del grupo», título de la hoja en Compartido.
+    static var groupTitle: String { string("groupTitle") }
+    /// «Mantén pulsado el + para elegir sin abrir esta hoja.»
+    static var holdHint: String { string("holdHint") }
+}

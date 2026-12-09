@@ -54,6 +54,10 @@ GROUPS_BACKEND_ROLLOUT_PERCENT = "100"
 # Yala IA en modo nube con herramientas (`chat.explore`, src/ai/explore/). STAGING al 100 (paso previo a 2.2):
 # QA con Yala Dev. Producción sigue en 0 hasta 2.2 publicada (luego 10→50→100). Ver docs/ai-cloud-vs-private-2026-10.md §7.
 AI_CLOUD_EXPLORE_ROLLOUT_PERCENT = "100"
+# Capa de IA liviana de la Bandeja (2.3.1, `inbox.enrich`): manda a la IA el cargo de Apple Pay o del aviso del banco y
+# los planificados cercanos. STAGING encendido para probar con Yala Dev; producción APAGADO hasta que la política de
+# privacidad lo diga (lo enciende el lote Legal de 2.3.1). Ver test/config.test.ts.
+BANDEJA_IA = "on"
 # «Otra cuenta de Apple» en la app (inicio de sesión web de Apple). Staging tiene el proveedor web de Apple en su
 # Supabase (Services ID `pe.yala.app.web`); producción NO (2026-11-06). Ver test/config.test.ts.
 APPLE_WEB_SIGN_IN_ROLLOUT_PERCENT = "100"
@@ -198,6 +202,10 @@ GROUPS_BACKEND_ROLLOUT_PERCENT = "100"
 # Kill-switch INMEDIATO: "0" (el gateway corta `chat.explore` en cuanto deja de ser > 0, `exploreEnabled`) y la app
 # contesta con el camino de siempre. Cómo, sin redesplegar código: gateway/RUNBOOK.md, «Yala IA ampliada».
 AI_CLOUD_EXPLORE_ROLLOUT_PERCENT = "100"
+# Capa de IA liviana de la Bandeja: APAGADA hasta que la política de privacidad publicada (rama 1.0) diga que el cargo
+# de Apple Pay o del aviso del banco y los planificados cercanos van a la IA. La enciende el lote Legal de 2.3.1, sin
+# release: "on" + deploy. Apagada, la app no manda nada y el gateway contesta 403 `yala_feature_off` sin llamar al modelo.
+BANDEJA_IA = "off"
 # «Otra cuenta de Apple»: APAGADO hasta que el Services ID tenga la URL de vuelta del Supabase de producción y ese
 # Supabase tenga `pe.yala.app.web` + su secreto (decisión A de Jürgen, 2026-11-06).
 APPLE_WEB_SIGN_IN_ROLLOUT_PERCENT = "0"

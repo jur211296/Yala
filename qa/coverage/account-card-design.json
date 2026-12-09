@@ -1,0 +1,17 @@
+{
+  "area": "account-card-design",
+  "codeGlobs": [
+    "Yala/App/Logic/DisenoTarjeta/**",
+    "Yala/App/Views/Panel/DisenoTarjeta/**",
+    "Yala/Utils/L10n+DisenoTarjeta.swift",
+    "Yala/App/Views/Panel/AccountCardView.swift",
+    "Yala/App/Views/Panel/AccountsCarouselView.swift"
+  ],
+  "scenarioIDs": [
+    "2026-11-15-tarjetas-personalizables"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CardDesignUITests#test_designCard_withTemplateAndLastFour_showsOnThePanelCard | xcuitest:YalaUITests/CardDesignUITests#test_cancel_keepsTheCardAsItWas | xcuitest:YalaUITests/CardDesignUITests#test_groupsCard_hasNoPaletteButton | unit:YalaTests/DisenoTarjeta/CardDesignStoreTests (guardar y leer por cuenta, diseño por defecto, sin campo de esquema) | unit:YalaTests/DisenoTarjeta/CardLookContrastTests (contraste WCAG de las 27 plantillas, todos los patrones y una barrida de colores; catálogo; solo 4 dígitos; VoiceOver «terminada en»).",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}

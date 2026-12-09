@@ -3,11 +3,9 @@
 //  YalaUITests
 //
 //  Mejoras necesarias 2.3 · Panel (PN-6 de la revisión por vistas): con el texto en tamaños de accesibilidad, las
-//  acciones rápidas bajo la cifra del Panel se salían de la pantalla. La fila es un scroll horizontal y «Nuevo
-//  registro» solo ya era más ancho que el iPhone: «Foto» cortado y «Yala IA» fuera. Desde el arreglo, con texto de
-//  accesibilidad la fila se reparte en varias líneas (`PanelQuickActionsRow.accessibilityActions`) y las cuatro
-//  acciones quedan enteras dentro de su fila (en el iPad, media columna). A tamaño normal la fila es la de siempre: una
-//  sola línea.
+//  acciones rápidas del Panel se salían de la pantalla. Desde la variante B del encargo «Fluidez del scroll» (Jürgen,
+//  2-dic-2026) ya no hay fila bajo la cifra: las acciones viven en el menú del «+» flotante. Lo que se sigue afirmando
+//  es lo mismo para quien usa texto grande: con AX5 el «+» y cada opción de su menú quedan enteros dentro de la ventana.
 //
 //  Seed `realista` y scheme Yala Dev.
 //
@@ -20,7 +18,7 @@ final class PanelQuickActionsLargeTextUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    private let actionIDs = ["panel_action_new", "panel_action_voice", "panel_action_image", "panel_action_ai"]
+    private let menuOptionIDs = ["fab_voice", "fab_image", "fab_manual"]
 
     func test_accessibilityXXXL_everyQuickActionIsWhollyOnScreen() {
         let app = XCUIApplication()
@@ -29,51 +27,57 @@ final class PanelQuickActionsLargeTextUITests: XCTestCase {
         ])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let first = app.buttons["panel_action_new"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 15), "No aparece «Nuevo registro» en el Panel (panel_action_new).")
+        let plus = app.buttons["fab_new_transaction"].firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 15), "No aparece el «+» en el Panel (fab_new_transaction).")
+        XCTAssertTrue(plus.waitForHittable(timeout: 10), "Con AX5 el «+» del Panel no es alcanzable.")
+        let window = app.windows.firstMatch.frame
+        assertWhollyInside(plus.frame, window, "el «+»")
+
+        plus.tap()
+        XCTAssertTrue(app.buttons["fab_manual"].waitForExistence(timeout: 5), "Con AX5 el «+» no abrió su menú.")
 
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "panel-acciones-ax5"
         shot.lifetime = .keepAlways
         add(shot)
 
-        // Se mide contra la propia fila, no contra la pantalla: en el iPad la fila vive en media columna y lo que se sale
-        // de ella queda recortado aunque siga dentro de la ventana (medido sobre origin/2.3: «Voz» cortado, «Foto» y
-        // «Yala IA» fuera, con las cuatro dentro de la ventana).
-        let row = app.descendants(matching: .any)["panel_quick_actions"].firstMatch
-        XCTAssertTrue(row.exists, "No aparece la fila de acciones (panel_quick_actions).")
-        let bounds = row.frame.intersection(app.windows.firstMatch.frame)
-        for id in actionIDs {
-            let action = app.buttons[id].firstMatch
-            XCTAssertTrue(action.exists, "Con AX5 falta la acción \(id) en el Panel.")
-            let frame = action.frame
-            XCTAssertGreaterThanOrEqual(frame.minX, bounds.minX - 0.5,
-                                        "Con AX5 la acción \(id) empieza fuera de su fila (\(frame), fila \(bounds)).")
-            XCTAssertLessThanOrEqual(frame.maxX, bounds.maxX + 0.5,
-                                     "Con AX5 la acción \(id) se sale de su fila por la derecha (\(frame), fila \(bounds)).")
+        for id in menuOptionIDs {
+            let option = app.buttons[id].firstMatch
+            XCTAssertTrue(option.exists, "Con AX5 falta la opción \(id) en el menú del «+».")
+            assertWhollyInside(option.frame, window, "la opción \(id)")
         }
     }
 
-    /// Control a tamaño normal: la fila sigue siendo UNA línea, con las cuatro acciones a la misma altura. Sin esto el
-    /// caso de arriba pasaría también apilando las acciones siempre.
-    func test_defaultTextSize_quickActionsStayInOneRow() {
+    /// Control a tamaño normal: no hay fila de acciones bajo la cifra y el «+» está a la vista sin desplazar. Sin esto
+    /// el caso de arriba pasaría también con la fila de vuelta y el «+» escondido tras ella.
+    func test_defaultTextSize_noActionsRow_plusOnScreen() {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let first = app.buttons["panel_action_new"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 15), "No aparece «Nuevo registro» en el Panel (panel_action_new).")
+        let plus = app.buttons["fab_new_transaction"].firstMatch
+        XCTAssertTrue(plus.waitForExistence(timeout: 15), "No aparece el «+» en el Panel (fab_new_transaction).")
+        XCTAssertTrue(plus.waitForHittable(timeout: 10), "El «+» del Panel no es alcanzable sin desplazar.")
 
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "panel-acciones-normal"
         shot.lifetime = .keepAlways
         add(shot)
 
-        for id in actionIDs.dropFirst() {
-            let action = app.buttons[id].firstMatch
-            XCTAssertTrue(action.exists, "A tamaño normal falta la acción \(id).")
-            XCTAssertEqual(action.frame.midY, first.frame.midY, accuracy: 1,
-                           "A tamaño normal \(id) no va en la misma fila que «Nuevo registro».")
-        }
+        XCTAssertFalse(app.descendants(matching: .any)["panel_quick_actions"].exists,
+                       "Volvió la fila de acciones bajo la cifra del Panel (variante B).")
+    }
+
+    private func assertWhollyInside(_ frame: CGRect, _ bounds: CGRect, _ what: String,
+                                    file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertGreaterThanOrEqual(frame.minX, bounds.minX - 0.5,
+                                    "Con AX5 \(what) empieza fuera de la ventana (\(frame), ventana \(bounds)).",
+                                    file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxX, bounds.maxX + 0.5,
+                                 "Con AX5 \(what) se sale por la derecha (\(frame), ventana \(bounds)).",
+                                 file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxY, bounds.maxY + 0.5,
+                                 "Con AX5 \(what) se sale por abajo (\(frame), ventana \(bounds)).",
+                                 file: file, line: line)
     }
 }

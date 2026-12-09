@@ -3,6 +3,8 @@ name: lentes-adversariales-se-contradicen
 description: Dos lentes de una misma review pueden afirmar lo contrario sobre un hecho verificable, y la CORRECCIÓN de una lente también puede venir incompleta. El desempate es medirlo yo, siempre.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Las lentes se contradicen entre sí"
 ---
 
 **Cuando dos lentes de la misma review adversarial se contradicen sobre un HECHO, no elijas: mídelo.**

@@ -143,7 +143,7 @@ struct DevSeedFichaTests {
 
         let nombres = try context.fetch(FetchDescriptor<Budget>()).map(\.name)
         #expect(nombres.contains(DevSeedGroups.FichaCasa.textos(for: AppLocale.current).budgetPet), "\(nombres)")
-        #expect(!nombres.contains(L10n.DevSeed.budgetPet), "El nombre propio de la mascota no sale en material público: \(nombres)")
+        #expect(!nombres.contains { $0.contains("Maia") }, "El nombre propio de la mascota no sale en material público: \(nombres)")
     }
 
     @Test func budgets_withoutPublicMaterial_keepTheRealistaNames() throws {
@@ -152,7 +152,7 @@ struct DevSeedFichaTests {
         context.insert(account)
         DevSeedBudgets.create(account: account, subcategoryLookup: [:], in: context, publicMaterial: false)
 
-        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name).contains(L10n.DevSeed.budgetPet))
+        #expect(try context.fetch(FetchDescriptor<Budget>()).map(\.name).contains(L10n.Category.pets))
     }
 
     // MARK: - Vida personal

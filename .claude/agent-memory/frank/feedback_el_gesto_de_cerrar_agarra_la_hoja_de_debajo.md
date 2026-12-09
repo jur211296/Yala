@@ -3,6 +3,8 @@ name: el-gesto-de-cerrar-agarra-la-hoja-de-debajo
 description: XCUITest de «cerrar deslizando» con navigationBars.firstMatch arrastra la hoja de DEBAJO; el test sale verde con el bug dentro
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Cerrar deslizando agarra la hoja de debajo"
 ---
 
 Un XCUITest que cierra una hoja apilada deslizando desde `app.navigationBars.firstMatch` agarra la barra de la hoja

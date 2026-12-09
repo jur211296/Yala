@@ -92,7 +92,8 @@ struct ScheduledPaymentRowView: View {
     }
 
     private func amountLabel(_ state: ScheduledPaymentRowState) -> some View {
-        Text(Self.amountText(summary, appPreferences: appPreferences))
+        Text(Self.amountText(
+            summary, appPreferences: appPreferences, isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode))
             .font(DS.Typography.headline)
             .foregroundStyle(Self.amountColor(state: state, isIncome: summary.payment.isIncome))
             .lineLimit(1)
@@ -122,9 +123,13 @@ struct ScheduledPaymentRowView: View {
 
     // MARK: - Shared formatting (lista y línea de tiempo)
 
-    /// «-S/ 45.00» (o «+» en un ingreso); con «≈» si el monto es estimado y aún no se pagó.
-    static func amountText(_ summary: ScheduledPaymentSummary, appPreferences: AppPreferences) -> String {
-        let prefix = summary.payment.isIncome ? "+" : "-"
+    /// «-S/ 45.00» (o «+» en un ingreso); con «≈» si el monto es estimado y aún no se pagó. Con «Solo gastos», un gasto
+    /// va sin el «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+    static func amountText(
+        _ summary: ScheduledPaymentSummary, appPreferences: AppPreferences, isExpensesOnlyMode: Bool
+    ) -> String {
+        let prefix = SoloGastosPulidoLogic.scheduledPrefix(
+            isIncome: summary.payment.isIncome, isExpensesOnlyMode: isExpensesOnlyMode)
         let isEstimate = summary.paidAmount == nil && summary.payment.isVariableAmount
         return prefix + appPreferences.currency(
             summary.displayAmount, currencyCode: summary.displayCurrencyCode,

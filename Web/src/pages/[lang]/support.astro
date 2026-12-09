@@ -1,0 +1,19 @@
+---
+// La ayuda en cada idioma activo que no es español. Ver `[lang]/index.astro`.
+import Layout from '../../layouts/Layout.astro';
+import HelpPage from '../../components/HelpPage.astro';
+import { getHelp } from '../../content/help';
+import { ACTIVE_LANGS, copyLang } from '../../content/site';
+import { helpJsonLd } from '../../content/help';
+
+export function getStaticPaths() {
+  return ACTIVE_LANGS.filter((l) => l !== 'es').map((lang) => ({ params: { lang } }));
+}
+
+const { lang } = Astro.params as { lang: string };
+const t = getHelp(copyLang(lang));
+---
+
+<Layout title={t.meta.title} description={t.meta.description} lang={lang as 'en'} jsonLd={helpJsonLd(lang)} v4>
+  <HelpPage lang={lang} />
+</Layout>

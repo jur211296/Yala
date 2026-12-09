@@ -59,7 +59,7 @@ final class RegistroB1PantallasCapturasUITests: XCTestCase {
     func test_capture_1_nuevoRegistro() throws {
         try requireCaptureRun()
         let app = launch(seed: "tarjeta-dos-lineas", extra: ["-uitest-seed-registro-unificado"])
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 5), "No se abrió el formulario.")
         amount.tap()

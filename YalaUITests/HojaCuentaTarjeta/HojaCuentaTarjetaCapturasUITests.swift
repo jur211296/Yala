@@ -32,7 +32,7 @@ final class HojaCuentaTarjetaCapturasUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: env["CAPTURA_SEMILLA"] ?? "tarjeta-corte", extraArguments: extra)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 15), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 15), "La app no llegó al Panel.")
 
         let first = app.buttons["panel_account_card_0"]
         if !first.waitForExistence(timeout: 3) {

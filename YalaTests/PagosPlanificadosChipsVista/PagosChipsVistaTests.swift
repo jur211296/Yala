@@ -191,14 +191,17 @@ struct PagosChipsVistaCableadoTests {
         #expect(fila.contains("Image(systemName: summary.icon)"))
     }
 
-    @Test("Sin hueco entre la lista y el enlace: el sitio del «+» va debajo de todo, el de un botón")
+    /// Desde el 2-dic-2026 (encargo de fluidez, Jürgen) Pagos no lleva «+» flotante: debajo de todo, solo el aire de
+    /// siempre, y ningún hueco entre la lista y el enlace.
+    @Test("Sin hueco entre la lista y el enlace, y debajo de todo solo el aire de siempre")
     func sinHuecoBajoLaLista() throws {
         let lista = Self.codeOnly(try Self.source(Self.lista))
         #expect(!lista.contains("DS.Spacing.safeBottom"))
         let contenedor = Self.codeOnly(try Self.source(Self.contenedor))
         let enlace = try #require(contenedor.range(of: "RecurringProposalsFooterLink()"))
-        let reserva = try #require(contenedor.range(of: ".padding(.bottom, DS.Button.fabStackClearance(buttons: 1))"))
-        #expect(enlace.upperBound < reserva.lowerBound, "el sitio del «+» va DEBAJO del enlace, no entre la lista y él")
+        let reserva = try #require(contenedor.range(of: ".padding(.bottom, DS.Spacing.xxl)"))
+        #expect(enlace.upperBound < reserva.lowerBound, "el aire va DEBAJO del enlace, no entre la lista y él")
+        #expect(!contenedor.contains("fabStackClearance"), "sin «+» flotante no hay sitio que reservarle")
         let pie = Self.codeOnly(try Self.source(Self.pie))
         #expect(pie.contains(".padding(.top, DS.Spacing.lg)"))
     }

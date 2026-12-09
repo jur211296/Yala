@@ -3,6 +3,8 @@ name: consola-del-iphone-con-core-data-llena-el-disco
 description: devicectl --console con -com.apple.CoreData.Logging.stderr 1 escribe GB en minutos y llenó la Mini; filtrar con grep --line-buffered y sin cut detrás; parar la consola cierra la app
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Consola del iPhone con Core Data llena el disco"
 ---
 
 Medido el 2026-11-17 de madrugada en la Mini (encargo de la vuelta a iCloud que vaciaba el store): una ida de 3.260 filas

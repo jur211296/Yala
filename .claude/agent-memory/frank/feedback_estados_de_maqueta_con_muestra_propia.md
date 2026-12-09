@@ -3,6 +3,8 @@ name: estados-de-maqueta-con-muestra-propia
 description: Capturar los N estados de una maqueta cuando la semilla queda fuera del `toca`: muestra DEBUG propia en la carpeta de la vista, por argumento de lanzamiento.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Estados de maqueta con muestra propia"
 ---
 
 Para enseñar los seis estados de la maqueta de Salud financiera (20-nov-2026) hacía falta datos que ninguna semilla

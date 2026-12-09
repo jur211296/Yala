@@ -21,6 +21,7 @@
 
 import CloudKit
 import Foundation
+import OSLog
 import SwiftData
 
 @MainActor
@@ -30,7 +31,8 @@ final class CloudSessionSignOut {
     static let shared = CloudSessionSignOut()
     private init() {}
 
-    enum Phase: Equatable {
+    /// `nonisolated`: es un valor, y su `Equatable` se usa fuera del actor principal (en las pruebas).
+    nonisolated enum Phase: Equatable {
         case idle
         /// Push-all + teardown en curso (spinner en el dialog/fila).
         case working
@@ -124,6 +126,73 @@ final class CloudSessionSignOut {
     /// destino del invitado puede ser `nil`. Viaja con el cierre hasta el arm —también a los que retoman un bloqueo— y se
     /// retira al armar o al reconocer el bloqueo, como el destino.
     private var neutralReturnFromGroupsGate = false
+
+    // MARK: - El techo de la vuelta al neutro de la puerta de Grupos (fallas visibles 2.3.1 · H1)
+
+    /// **«Crear mi primer grupo» no puede girar sin salida** (barrido de 2.3.1 del 5-dic, iPhone 14: más de 7 min en el
+    /// progreso de la puerta, 1 de 3 intentos). Varias esperas del cierre no tienen techo efectivo: el desregistro del token
+    /// de avisos espera a todas sus tareas aunque venza su plazo (`PushTokenSignOutSeam`), un ciclo de red del canal de
+    /// Grupos no tiene tope propio, y el tope de 45 s de la subida solo se mira entre intentos. Mientras la fase siga en
+    /// `.working` la puerta pinta el progreso y no ofrece ningún botón. Pasado el techo, el cierre se ABANDONA: la fase pasa
+    /// a `.blocked(.transient)` —la puerta ya tiene su aviso con «Volver»— y la corrida que siga viva no arma nada.
+    ///
+    /// **Solo antes de soltar la sesión.** Después, abandonar dejaría a la persona sin sesión y sin borrado armado; el tramo
+    /// que queda tiene su propio techo (la espera de la copia, 45 s) y sus avisos con salida, y con el borrado armado la
+    /// salida es la pantalla de reabrir.
+    ///
+    /// La corrida se identifica con un valor de la TAREA (`@TaskLocal`) y no con un contador del coordinador: tras «Volver»
+    /// la persona puede empezar otra antes de que la abandonada despierte, y un contador ya habría avanzado.
+    @TaskLocal static var neutralReturnRun: Int?
+
+    /// Sustituye el techo en los tests. `nil` = el de producción (`GroupsGateNeutralReturnCeiling.ceiling`).
+    var neutralReturnCeilingOverride: Duration?
+
+    private var neutralReturnRunCount = 0
+    private var abandonedNeutralReturnRuns: Set<Int> = []
+    private var neutralReturnRunsPastCredentials: Set<Int> = []
+
+    /// ¿La corrida en la que se está es una vuelta al neutro que el techo ya abandonó? Se mira tras cada `await` del cierre
+    /// por archivos y pegado al arm: lo que despierta tarde no escribe la fase ni arma el borrado.
+    private var isAbandonedNeutralReturn: Bool {
+        GroupsGateNeutralReturnCeiling.runIsAbandoned(Self.neutralReturnRun, abandoned: abandonedNeutralReturnRuns)
+    }
+
+    /// Corre `work` con el techo si este cierre es la vuelta al neutro de la puerta; si no, tal cual (Ajustes y la hoja del
+    /// cambio de Apple ID no cambian).
+    private func withNeutralReturnCeiling(_ work: () async -> Void) async {
+        guard neutralReturnFromGroupsGate else {
+            await work()
+            return
+        }
+        neutralReturnRunCount += 1
+        let run = neutralReturnRunCount
+        let ceiling = neutralReturnCeilingOverride ?? GroupsGateNeutralReturnCeiling.ceiling
+        let watchdog = Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: ceiling)
+            } catch {
+                return  // la corrida terminó antes del techo
+            }
+            self?.abandonNeutralReturnIfStillWorking(run: run)
+        }
+        defer { watchdog.cancel() }
+        await Self.$neutralReturnRun.withValue(run) {
+            await work()
+        }
+    }
+
+    private func abandonNeutralReturnIfStillWorking(run: Int) {
+        guard GroupsGateNeutralReturnCeiling.abandons(
+            phaseIsWorking: phase == .working,
+            credentialsReleased: neutralReturnRunsPastCredentials.contains(run)) else { return }
+        abandonedNeutralReturnRuns.insert(run)
+        waitingForPending = false
+        phase = .blocked(pendingCount: 0, reason: .transient)
+        // Rastro en Console.app (`com.yala` / `CloudSignOut`): es la medida de si pasa en un aparato.
+        Self.neutralReturnLogger.notice("CloudSignOut neutral return abandoned after its ceiling run=\(run)")
+    }
+
+    nonisolated private static let neutralReturnLogger = Logger(subsystem: "com.yala", category: "CloudSignOut")
 
     /// Vuelve a `.idle` tras un `.blocked` (el usuario cerró el error).
     func acknowledgeBlocked() {
@@ -238,7 +307,7 @@ final class CloudSessionSignOut {
             guard let plan = CloudSignOutFlowLogic.exitPlan(
                 path: path, confirmedWithoutICloudCopy: confirmedWithoutICloudCopy,
                 mountAttachesMirror: Self.personalMountAttachesMirror) else { return }
-            await performSessionExit(context: context, plan: plan)
+            await withNeutralReturnCeiling { await performSessionExit(context: context, plan: plan) }
         }
     }
 
@@ -865,9 +934,41 @@ final class CloudSessionSignOut {
     }
 
     /// Solo el historial del store personal, sin tocar las colas del App Group.
+    ///
+    /// Con la lectura gruesa ya hecha fuera del hilo principal (`refreshPersonalHistoryScan`), aquí solo se lee lo que
+    /// llegó después: el recuento sigue siendo síncrono —el de pegado al arm no puede tener un `await` delante— sin
+    /// congelar la app (card «Cerrar sesión congela Yala mientras cuenta los cambios», 2.3.1).
     private static func personalHistoryPendingCount(context: ModelContext) -> Int? {
         PersonalExportPendingCounter.pendingChangeCount(
-            context: context, confirmedExportStart: iCloudSyncService.shared.confirmedExportStart)
+            context: context, confirmedExportStart: iCloudSyncService.shared.confirmedExportStart,
+            since: personalHistoryScanContainer === context.container ? personalHistoryScan : nil)
+    }
+
+    /// La última lectura gruesa del historial personal, hecha en otro hilo, y el almacén que leyó (sin retenerlo: el
+    /// cambio en caliente necesita que muera). `pendingChangeCount` la descarta si el ancla cambió o la hora saltó.
+    private static var personalHistoryScan: PersonalExportPendingCounter.HistoryScan?
+    private static weak var personalHistoryScanContainer: ModelContainer?
+
+    /// Cuánto vale una lectura de fondo: pasado esto, el tramo que queda para el hilo principal ya no es corto y se
+    /// vuelve a leer de fondo. Dentro, «Esperar» tras el aviso no repite la lectura entera (medido el 7-dic-2026 en el
+    /// simulador: repetirla dejaba más de 10 s sin la tarjeta «Subiendo tus cambios a iCloud»).
+    private static let personalHistoryScanReuse: Duration = .seconds(10 * 60)
+
+    /// Deja lista la lectura gruesa del historial personal, fuera del hilo principal: reutiliza la que hay si es de este
+    /// almacén, de la misma ancla, con el reloj estable y reciente; si no, la hace. El hilo queda libre mientras dura.
+    private static func refreshPersonalHistoryScan(context: ModelContext) async {
+        let anchor = iCloudSyncService.shared.confirmedExportStart
+        if let scan = personalHistoryScan, personalHistoryScanContainer === context.container,
+           scan.confirmedExportStart == anchor, scan.clockHeldSteady(),
+           ContinuousClock.now - scan.monotonicStart < personalHistoryScanReuse {
+            return
+        }
+        let container = context.container
+        let scan = await PersonalExportPendingCounter.scanHistory(
+            container: container, confirmedExportStart: anchor,
+            personalEntityNames: CloudSyncEngine.personalStoreEntityNames)
+        personalHistoryScan = scan
+        personalHistoryScanContainer = scan == nil ? nil : container
     }
 
     /// ¿El store de grupos guarda filas del canal BACKEND? Son re-descargables (las devuelve el pull), así
@@ -967,6 +1068,11 @@ final class CloudSessionSignOut {
     /// el número nuevo en vez de llevárselos sin decirlo (review adversarial del paso 9: antes solo se
     /// comparaba al tocar). Los grupos NO se descartan nunca: el cierre los vuelve a subir.
     func exitDiscardingUnconfirmed(context: ModelContext) async {
+        // 2.3.1 · con cifra que comparar, el grueso del historial se lee fuera del hilo principal ANTES de los `guard`: tras
+        // ellos no hay ni un `await` hasta soltar `blockedExit`, así que un segundo toque sigue sin poder colarse.
+        if case .blocked(let shown, .exportUnconfirmed) = phase, shown > 0, blockedExit != nil {
+            await Self.refreshPersonalHistoryScan(context: context)
+        }
         guard case .blocked(let shown, .exportUnconfirmed) = phase else { return }
         guard let blocked = blockedExit else { return }
         // Un 0 en el aviso es «no pudimos confirmar», sin cifra: lo aceptado no tiene número con que comparar.
@@ -978,11 +1084,13 @@ final class CloudSessionSignOut {
         blockedExit = nil
         CloudSyncBreadcrumb.signOutExportDiscarded()
         MetricsService.canary(.privateSignOutExportDiscarded, detail: accepted.map { "pending=\($0)" } ?? "pending=unknown")
-        if blocked.credentialsReleased {
-            phase = .working
-            await armAfterCredentials(context: context, kind: blocked.kind, export: .acceptLoss(upTo: accepted))
-        } else {
-            await finalizeSessionExit(context: context, kind: blocked.kind, export: .acceptLoss(upTo: accepted))
+        await withNeutralReturnCeiling {
+            if blocked.credentialsReleased {
+                phase = .working
+                await armAfterCredentials(context: context, kind: blocked.kind, export: .acceptLoss(upTo: accepted))
+            } else {
+                await finalizeSessionExit(context: context, kind: blocked.kind, export: .acceptLoss(upTo: accepted))
+            }
         }
     }
 
@@ -996,11 +1104,13 @@ final class CloudSessionSignOut {
         blockedExit = nil
         phase = .working
         defer { waitingForPending = false }
-        if blocked.credentialsReleased {
-            await armAfterCredentials(context: context, kind: blocked.kind, export: .confirm)
-        } else {
-            guard await confirmExportOrBlock(context: context, kind: blocked.kind, credentialsReleased: false) else { return }
-            await finalizeSessionExit(context: context, kind: blocked.kind, export: .confirm)
+        await withNeutralReturnCeiling {
+            if blocked.credentialsReleased {
+                await armAfterCredentials(context: context, kind: blocked.kind, export: .confirm)
+            } else {
+                guard await confirmExportOrBlock(context: context, kind: blocked.kind, credentialsReleased: false) else { return }
+                await finalizeSessionExit(context: context, kind: blocked.kind, export: .confirm)
+            }
         }
     }
 
@@ -1033,9 +1143,9 @@ final class CloudSessionSignOut {
         defer { waitingForPending = false }
         switch offer.resume {
         case .sessionExit(let plan):
-            await performSessionExit(context: context, plan: plan)
+            await withNeutralReturnCeiling { await performSessionExit(context: context, plan: plan) }
         case .finalize(let kind, let export):
-            await finalizeSessionExit(context: context, kind: kind, export: export)
+            await withNeutralReturnCeiling { await finalizeSessionExit(context: context, kind: kind, export: export) }
         case .cloud:
             await performCloudSecureSignOut(context: context)
         }
@@ -1164,7 +1274,11 @@ final class CloudSessionSignOut {
         guard Self.liveGroupsPendingCount(context: context) > 0 || Self.hasBackendGroupRows(context: context) else {
             return true
         }
-        guard await Self.awaitPersonalQuiescenceForGroupsSignOut() else {
+        let quiescent = await Self.awaitPersonalQuiescenceForGroupsSignOut()
+        // Fallas visibles 2.3.1 · H1: lo que despierta tras el techo no escribe ningún aviso (pisaría el de «Volver» o un
+        // intento nuevo).
+        if isAbandonedNeutralReturn { return false }
+        guard quiescent else {
             phase = .blocked(pendingCount: Self.liveGroupsPendingCount(context: context), reason: .transient)
             CloudSyncBreadcrumb.signOutPushBlocked(pending: Self.liveGroupsPendingCount(context: context))
             return false
@@ -1172,7 +1286,9 @@ final class CloudSessionSignOut {
         // **Con la captura atascada el cierre sigue** (2026-10-05, ticket `groups-drain-that-always-aborts-takes-the-loss-exit-away`):
         // `blockIfGroupsCannotUpload` cuenta entonces también el History que el drain no capturó, y su aviso ofrece perderlo.
         // Hasta ese día esto bloqueaba con «inténtalo en un rato» en cada intento, y sin sesión esperar no lo cura nunca.
-        guard await captureGroupsForExit(context: context, witness: exitWitness) != .unfinished else {
+        let capture = await captureGroupsForExit(context: context, witness: exitWitness)
+        if isAbandonedNeutralReturn { return false }
+        guard capture != .unfinished else {
             let pending = Self.liveGroupsPendingCount(context: context)
             phase = .blocked(pendingCount: pending, reason: CloudSignOutFlowLogic.freshStartUncapturedReason)
             CloudSyncBreadcrumb.signOutPushBlocked(pending: pending)
@@ -1342,6 +1458,8 @@ final class CloudSessionSignOut {
         // de verdad (`onWaiting`), así que un export ya confirmado no la enciende ni un instante.
         var lastCounted: Int?
         defer { iCloudExportWait = nil }
+        // 2.3.1 · el grueso del historial se lee en otro hilo antes de la primera vuelta; las vueltas solo leen lo nuevo.
+        await Self.refreshPersonalHistoryScan(context: context)
         let verdict = await PrivateSignOutExportGateLogic.awaitConfirmedExport(
             pendingCount: {
                 let counted = PrivateSignOutExportGateLogic.pendingCountMaterializingInbound(
@@ -1373,12 +1491,17 @@ final class CloudSessionSignOut {
             sleep: { seconds in
                 do {
                     try await Task.sleep(for: .seconds(seconds))
-                    return true
                 } catch {
                     return false  // cancelación del caller → «no se pudo demostrar», jamás borrar
                 }
+                // Un export que terminó movió el ancla: la lectura gruesa de la otra ya no vale, se rehace fuera del hilo.
+                if Self.personalHistoryScan?.confirmedExportStart != iCloudSyncService.shared.confirmedExportStart {
+                    await Self.refreshPersonalHistoryScan(context: context)
+                }
+                return true
             })
         guard case .stalled(let pending) = verdict else { return true }
+        if isAbandonedNeutralReturn { return false }  // fallas visibles 2.3.1 · H1: tras el techo, ningún aviso más
         blockedExit = BlockedExit(kind: kind, credentialsReleased: credentialsReleased)
         phase = .blocked(pendingCount: pending ?? 0, reason: .exportUnconfirmed)
         CloudSyncBreadcrumb.signOutExportUnconfirmed(pending: pending)
@@ -1402,6 +1525,8 @@ final class CloudSessionSignOut {
     /// queda en la pantalla de reabrir, que es lo que el cierre solo-grupos ya hacía (`PersonalSwapReleaseTests`
     /// fija que el swap vive solo en `.cloud`).
     private func finalizeSessionExit(context: ModelContext, kind: CloudSignOutFlowLogic.ExitKind, export: ExportPolicy) async {
+        // Fallas visibles 2.3.1 · H1: una vuelta al neutro que el techo abandonó no vuelve a `.working` al despertar.
+        if isAbandonedNeutralReturn { return }
         phase = .working
         // **La migración otra vez, antes de soltar nada** (review adversarial del 2026-09-27). Aquí entran también los que
         // RETOMAN un cierre sin pasar por `performSessionExit` —«Cerrar sesión igualmente», «Esperar», «Cerrar sesión y
@@ -1411,6 +1536,7 @@ final class CloudSessionSignOut {
             // La celda C vuelve a capturar tras la espera de iCloud (2026-09-28): lo que se apuntó en grupos mientras esperaba
             // solo vive en el History, y el recuento pegado al arm, que no admite `await`, no lo vería.
             guard await captureGroupsBeforeCountingThem(context: context, kind: kind) else { return }
+            if isAbandonedNeutralReturn { return }
             if blockIfGroupsCannotUpload(context: context, kind: kind, lossExit: .finalize(kind: kind, export: export)) {
                 return
             }
@@ -1421,6 +1547,7 @@ final class CloudSessionSignOut {
             guard await pushGroupsForSignOut(context: context, lossExit: .finalize(kind: kind, export: export)) else {
                 return
             }
+            if isAbandonedNeutralReturn { return }
         }
         // Un marker `includesGroups` huérfano de una corrida anterior no puede colarse en este wipe.
         StorageModePersistence.clearSignOutWipeIncludesGroups()
@@ -1429,6 +1556,7 @@ final class CloudSessionSignOut {
         // Canal de Grupos→backend: loop fuera + espejo del outbox en el App Group purgado. Idempotente.
         GroupsSyncClient.shared.teardownForSignOut()
         await PushTokenSignOutSeam.clearForSignOut()  // G8-2: desregistro best-effort del push token
+        if isAbandonedNeutralReturn { return }
         if kind.pushesGroups {
             // S2 (molde del camino `.cloud`): una fila encolada entre el push-all y el teardown moriría con el
             // wipe. Tras el teardown ya no se puede subir, así que es `.permanent`, como allí.
@@ -1457,9 +1585,14 @@ final class CloudSessionSignOut {
         // queda como con el bloqueo S2 de arriba —canal cortado— y reintentar es el gesto entero. Lo que `signOut()` suelta
         // antes de tocar la sesión (caché del entitlement, tipo de cuenta, Google) sí se va, igual que en el desasociar.
         guard await CloudAuthService.shared.signOut() else {
+            if isAbandonedNeutralReturn { return }
             blockBecauseSessionSurvived(path: Self.breadcrumbPath(kind))
             return
         }
+        if isAbandonedNeutralReturn { return }
+        // Con la sesión ya suelta el techo deja de abandonar: abandonar aquí dejaría a la persona sin sesión, sin borrado y sin
+        // un bloqueo que retomar. Lo que queda tiene su propio techo (la espera de la copia, 45 s) y sus avisos con salida.
+        if let run = Self.neutralReturnRun { neutralReturnRunsPastCredentials.insert(run) }
         if kind.pushesGroups {
             // CR-2: sin esto, un kill entre `signOut()` y el arm dejaría el consent de una sesión que ya no
             // existe, y la cuenta siguiente se saltaría su pantalla. Desde C1 es local puro. **Detrás de la comprobación**
@@ -1540,10 +1673,17 @@ final class CloudSessionSignOut {
     /// con `blockedExit.credentialsReleased`: ni «Esperar» ni «Cerrar sesión igualmente» vuelven a empezar un
     /// cierre que ya soltó la sesión.
     private func armAfterCredentials(context: ModelContext, kind: CloudSignOutFlowLogic.ExitKind, export: ExportPolicy) async {
+        // Fallas visibles 2.3.1 · H1: aquí la sesión ya está suelta, también en las dos entradas que retoman un bloqueo con
+        // `credentialsReleased`, que no vuelven a pasar por `CloudAuthService.signOut()`. El techo deja de abandonar.
+        if let run = Self.neutralReturnRun { neutralReturnRunsPastCredentials.insert(run) }
+        // 2.3.1 · con cifra aceptada, el grueso del historial se lee fuera del hilo principal AQUÍ, antes de los recuentos:
+        // entre cada recuento y el arm sigue sin haber ni un `await`.
+        if case .acceptLoss(.some) = export { await Self.refreshPersonalHistoryScan(context: context) }
         switch export {
         case .confirm:
             while true {
                 guard await confirmExportOrBlock(context: context, kind: kind, credentialsReleased: true) else { return }
+                if isAbandonedNeutralReturn { return }
                 if Self.pendingPersonalExportCount(context: context) == 0 { break }
             }
         case .acceptLoss(let accepted):
@@ -1560,6 +1700,8 @@ final class CloudSessionSignOut {
             break
         }
         // ── Desde aquí no hay ni un `await` hasta el arm. ──
+        // Fallas visibles 2.3.1 · H1: la corrida que el techo abandonó no arma nada; la persona ya vio el aviso con «Volver».
+        if isAbandonedNeutralReturn { return }
         if blockIfGroupsCannotUpload(context: context, kind: kind, lossExit: .finalize(kind: kind, export: export)) { return }
         // **La migración se re-lee aquí, pegada al arm** (ticket `private-sign-out-proceeds-with-a-migration-in-flight`).
         // Desde el principio del cierre han pasado la subida de grupos, la espera de iCloud y la suelta de la sesión, y
@@ -1898,7 +2040,9 @@ final class CloudSessionSignOut {
         if let accepted = acceptedGroupsLoss {
             waitingForPending = true
             if await Self.awaitPersonalQuiescenceForGroupsSignOut() {
-                switch await pushAllPendingGroupsForSignOut(context: context, witness: exitWitness) {
+                let acceptedOutcome = await pushAllPendingGroupsForSignOut(context: context, witness: exitWitness)
+                if isAbandonedNeutralReturn { return false }  // fallas visibles 2.3.1 · H1
+                switch acceptedOutcome {
                 case .drained:
                     return true
                 case .blocked(_, let reason):
@@ -1916,7 +2060,10 @@ final class CloudSessionSignOut {
             acceptedGroupsLoss = nil
         }
 
-        switch await pushGroupsWithinBudget(context: context, witness: exitWitness) {
+        let outcome = await pushGroupsWithinBudget(context: context, witness: exitWitness)
+        // Fallas visibles 2.3.1 · H1: una subida colgada que vuelve tras el techo no saca otro aviso ni ofrece perder nada.
+        if isAbandonedNeutralReturn { return false }
+        switch outcome {
         case .drained:
             return true
         case .surfacePermanent(let pending, let reason):

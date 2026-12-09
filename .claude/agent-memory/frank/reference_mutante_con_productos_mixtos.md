@@ -3,6 +3,8 @@ name: mutante-con-productos-mixtos
 description: Probar que un XCUITest nuevo cae con la app de antes sin recompilar la base — productos mixtos (runner nuevo + Yala.app vieja) y test-without-building.
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Mutante con productos mixtos"
 ---
 
 Para saber si un caso de regresión nuevo cae con el código de antes, sin otro build de la base: copia los productos del

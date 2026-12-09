@@ -819,6 +819,8 @@ final class AppBootstrapper {
         if uiTestActive { await applyUITestSeed(context: context) }
         // Lote P1: el paso 4 (vencidos → borradores) no corre bajo test y la siembra llega después; con el seam, corre aquí.
         if uiTestActive, UITestHooks.processDueScheduled { processDueScheduledPayments(context: context) }
+        // Capa de IA liviana de la Bandeja (2.3.1): los dos cobros de Apple Pay del caso Apple One / iCloud, tras la siembra.
+        if uiTestActive, UITestHooks.seedBandejaIAApple { await UITestHooks.materializeBandejaIAApple(context: context) }
         // Toque fingido en la notificación de Apple Pay: el pago que la notificación anuncia (los borradores de la semilla
         // son manuales y el aviso no los cuenta), materializado como en el paso 4, y el paso 5 repetido ahora que hay
         // cuentas, delante del paso 20 como en producción.
@@ -986,6 +988,7 @@ final class AppBootstrapper {
             //  · la marca de una «Eliminar cuenta» a medias (`cloudSync.*`, fuera del barrido): pegada, la corrida siguiente
             //    retomaría un cierre que borra el store sin que nadie lo pidiera.
             StorageModePersistence.clearAccountDeletedAwaitingLocalClose()
+            UITestHooks.retireSignOutWipeArmForReset()
             //  · y su PAREJA, la marca del mount neutro solo-grupos. Limpiar el eje sin limpiar esto es
             //    peor que no limpiar ninguno de los dos, porque el backfill del arranque DERIVA el eje de
             //    esta marca: una corrida que arme el mount neutro —«Activar Yala completo» y las dos altas
@@ -1447,6 +1450,8 @@ final class AppBootstrapper {
         if UITestHooks.seedRecordForms {
             DevSeedRecordForms.create(in: context)
         }
+        // ~3.100 registros DESPUÉS del arranque: sembrados aquí, el iPhone real cierra la app a los 20 s (tirones 2.3.1).
+        DevSeedVolumenRegistros.programarSiSePide(context: context)
         #endif
         // Liquidación aprobada cuyo importe cambia después: el aviso de importe cambiado en el Inbox.
         if UITestHooks.seedSettlementAmountChange {
@@ -1966,7 +1971,9 @@ final class AppBootstrapper {
             forName: .NSPersistentStoreRemoteChange,
             object: nil,
             queue: .main
-        ) { _ in
+        ) { aviso in
+            // Tirones 2.3.1: la contabilidad de la nube se guarda en cada ciclo sin cambiar nada que la app enseñe.
+            guard AvisoCambioRemoto.cuentaParaLaApp(aviso) else { return }
             MainActor.assumeIsolated {
                 let bootstrapper = AppBootstrapper.shared
 
@@ -2514,7 +2521,7 @@ final class AppBootstrapper {
             //
             // Alinear esto de verdad pide resolver TODAS mis filas de la zona, no una, y eso es un
             // consumidor nuevo del resolvedor que no existe todavía. Queda en
-            // `tickets/backlog/joiner-flag-residuals-cosmetic-and-service-guard.md`: el precio de dejarlo
+            // `tickets/backlog/removed-self-cleanup-only-if-no-active-row.md`: el precio de dejarlo
             // es que a quien expulsan antes de su siguiente arranque no se le limpia el grupo — molesto,
             // recuperable y silencioso. El precio de equivocarse al alinearlo es un borrado.
             let removedSelfMembers = try context.fetch(FetchDescriptor<SplitMember>(
@@ -2553,10 +2560,14 @@ final class AppBootstrapper {
     /// subsequent ones are genuine warm resumes.
     private var hasSeenInitialActive = false
 
-    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app: trae la cola con el contexto del arranque.
-    /// Sin contexto montado (el arranque no llegó a configurarlo) no hace nada: el borrador llega al abrir. Acotado por
-    /// `timeout` porque iOS corta la ventana de segundo plano.
+    /// El push del aviso del banco (2.3, aviso-banco-push) despertó a la app en segundo plano. **Ya no trae la cola**
+    /// (ticket `2026-12-07-movimiento-banco-perdido-bandeja`, `AvisoBancoPush.traeLaCola`): confirmarla desde aquí la vaciaba
+    /// en un teléfono que podía suspenderse antes de subir el borrador, y el teléfono donde se tocaba el aviso no lo veía
+    /// nunca. El borrador lo trae la búsqueda del toque (`buscarAvisoDelBanco`) o la vuelta a primer plano. El resto del
+    /// cuerpo queda detrás de la política, por si vuelve a cambiar: acotado por `timeout` porque iOS corta la ventana de
+    /// segundo plano.
     func syncBankEmailFromPush(timeout: Duration) async -> Int {
+        guard AvisoBancoPush.traeLaCola(desde: .avisoEnSegundoPlano) else { return 0 }
         guard let context = remoteChangeModelContext else { return 0 }
         let work = Task { @MainActor in await BankEmailDraftService.syncFromPush(context: context) }
         let watchdog = Task {
@@ -2569,8 +2580,51 @@ final class AppBootstrapper {
         }
         let created = await work.value
         watchdog.cancel()
-        if created > 0 { sessionState.incrementDataVersion() }
+        if created > 0 {
+            sessionState.incrementDataVersion()
+            // Los demás teléfonos de la cuenta también recibieron el aviso, y la cola ya no lo tiene (este lo confirmó): solo
+            // les llega por la nube. Se sube ya, en estos segundos de segundo plano, en vez de esperar a que abran este.
+            // Sin cancelar el ciclo si tarda: se deja de esperar y iOS lo retoma o lo corta como a cualquier otro.
+            if let runtime = CloudSyncRuntime.shared {
+                await EsperaAcotada.comoMucho(segundos: 6) { _ = await runtime.cicloDesdeAviso() }
+            }
+        }
         return created
+    }
+
+    /// Tocar la notificación de un movimiento del banco (`NotificationService.routeTap`): busca el borrador unos segundos
+    /// —cola y nube— hasta que llega, y la Bandeja dice «Buscando…» mientras (ticket
+    /// `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`). En frío espera a que el arranque monte el contexto.
+    func buscarAvisoDelBanco(mailDraftID: String) {
+        #if DEBUG
+        BusquedaAvisoBancoUITest.olvidarCorridaAnterior(mailDraftID: mailDraftID)
+        #endif
+        BusquedaAvisoBanco.shared.empezar(mailDraftID: mailDraftID, motor: BusquedaAvisoBanco.Motor(
+            listo: { [weak self] in
+                guard let self else { return false }
+                return self.isInitialized && self.remoteChangeModelContext != nil
+            },
+            estado: { [weak self] id in
+                guard let context = self?.remoteChangeModelContext else { return nil }
+                return BorradorDeAvisoBanco.estado(mailDraftID: id, in: context)
+            },
+            pedirLoNuevo: { [weak self] in
+                guard let self, let context = self.remoteChangeModelContext else { return }
+                #if DEBUG
+                if BusquedaAvisoBancoUITest.isRequested {
+                    if BusquedaAvisoBancoUITest.llegaAhora(in: context) { self.sessionState.incrementDataVersion() }
+                    return
+                }
+                #endif
+                // Sin esperar al sondeo de 2 min; si hay otra pregunta en curso, esta sale en 0 y la siguiente vuelta la
+                // repite. El ciclo de la nube no se espera: con uno en vuelo se encola, y lo que baje sube `dataVersion`.
+                // La Bandeja está delante: este teléfono sí trae la cola (`AvisoBancoPush.traeLaCola(desde: .toqueDelAviso)`).
+                if AvisoBancoPush.traeLaCola(desde: .toqueDelAviso),
+                   await BankEmailDraftService.syncFromPush(context: context) > 0 { self.sessionState.incrementDataVersion() }
+                if let runtime = CloudSyncRuntime.shared { Task { @MainActor in _ = await runtime.cicloDesdeAviso() } }
+            },
+            alEncontrar: { [weak self] in self?.sessionState.incrementDataVersion() }
+        ))
     }
 
     /// Llamar cuando la app se activa (scenePhase == .active)
@@ -2864,7 +2918,7 @@ final class AppBootstrapper {
                 RouterEntryGate.shared.submit(.presentUpgradeSheet(.voice))
                 return
             }
-            if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+            if AIConsentRevision.hasCurrentProcessingConsent() {
                 RouterEntryGate.shared.submit(.presentVoiceEntry)
             } else {
                 RouterEntryGate.shared.submit(.requestAIConsent(.voice))
@@ -2874,7 +2928,7 @@ final class AppBootstrapper {
                 RouterEntryGate.shared.submit(.presentUpgradeSheet(.image))
                 return
             }
-            if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+            if AIConsentRevision.hasCurrentProcessingConsent() {
                 RouterEntryGate.shared.submit(.presentImageEntry)
             } else {
                 RouterEntryGate.shared.submit(.requestAIConsent(.image))
@@ -3866,7 +3920,7 @@ final class AppBootstrapper {
     func presentDroppedReceiptFailure(_ failure: ImageEntryFailure) {
         SceneRegistry.shared.routingNavigation?.pendingImageEntryFailure = failure
         RouterEntryGate.shared.submit(.navigate(.panel))
-        if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+        if AIConsentRevision.hasCurrentProcessingConsent() {
             RouterEntryGate.shared.submit(.presentImageEntry)
         } else {
             RouterEntryGate.shared.submit(.requestAIConsent(.image))
@@ -3907,7 +3961,7 @@ final class AppBootstrapper {
         // consentimiento abre la misma hoja después y la lee de ahí.
         SceneRegistry.shared.routingNavigation?.pendingSharedImageURL = url
         RouterEntryGate.shared.submit(.navigate(.panel))
-        if UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+        if AIConsentRevision.hasCurrentProcessingConsent() {
             RouterEntryGate.shared.submit(.presentSharedImage(url))
         } else {
             RouterEntryGate.shared.submit(.requestAIConsent(.image))

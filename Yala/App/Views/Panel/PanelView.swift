@@ -17,9 +17,7 @@ struct PanelView: View {
     @Environment(\.yalaTheme) private var theme
     @Environment(\.horizontalSizeClass) private var sizeClass
     /// La página que se ve: la guía de «días después» no arranca con el Panel oculto.
-    @Environment(\.isRootPageShown) private var isRootPageShown
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(SessionState.self) private var sessionState
     @Environment(SceneNavigation.self) private var navigation
     @Environment(ExchangeRateService.self) private var exchangeRateService
@@ -27,9 +25,6 @@ struct PanelView: View {
 
     let viewModel: PanelViewModel
     @Binding var sheets: PanelSheetState
-
-    /// La pantalla tiene poco alto: Yala IA y «+» en fila (UX 2.2 · L15-14).
-    @State private var fabShortContainer = false
 
     /// **El veredicto de App Attest de ESTE teléfono.** Es lo único del aviso que no se puede leer reactivamente:
     /// sale de `UserDefaults` y depende del reloj. Lo mantiene al día `cloudAttestVerdictWatcher`; las otras dos
@@ -76,18 +71,6 @@ struct PanelView: View {
     private static let inlineTitleShowAt: CGFloat = 8
     private static let inlineTitleHideAt: CGFloat = 0
 
-    /// Los botones flotantes sólo aparecen cuando el scroll se lleva la fila de
-    /// acciones del hero (`PanelQuickActionsRow`). Arriba sobran —las acciones
-    /// están a la vista, y ahí es donde tapaban cifras—; a partir de media
-    /// pantalla hacen falta, porque este Panel son cuatro pantallas de scroll y
-    /// subir del todo para registrar un gasto se paga todos los días.
-    ///
-    /// Mismos dos umbrales con histéresis que el título de la barra, y por el
-    /// mismo motivo: con un solo umbral, el scroll inercial cerca del límite
-    /// hace parpadear el botón.
-    @State private var showFloatingActions = false
-    private static let floatingActionsShowAt: CGFloat = 180
-    private static let floatingActionsHideAt: CGFloat = 150
 
     /// Check if voice input is locked (Pro feature)
     private var isVoiceLocked: Bool {
@@ -123,6 +106,13 @@ struct PanelView: View {
     /// La llegada tranquila (Y23-05): el mazo es la única acción del Panel.
     private var isQuietArrival: Bool {
         showsSetupDeck && SetupChecklistManager.shared.isQuietArrival
+    }
+
+    /// Con el esqueleto «con forma de datos» (tenía datos la última vez) no hay «+» ni salida a lo que falta: mientras
+    /// carga, el Panel aún no sabe si hay cuenta, y ofrecer «Crea tu primera cuenta» a quien ya tenía datos es falso
+    /// (lote nocturno A de 2.3.1). El esqueleto de primera vez sí la conserva.
+    private var hidesFABForDataSkeleton: Bool {
+        skeletonShowsDataShape && (!viewModel.isReady || PanelSkeletonMemory.holdsForUITest)
     }
 
     /// Lo que el Panel deja ver con Primeros pasos a medias (Panel progresivo, acuerdo de Jürgen del 19-nov-2026).
@@ -274,7 +264,7 @@ struct PanelView: View {
         case .tryVoiceInput:
             FeatureGateService.shared.enableSetupTrial(for: .voiceInput)
             sheets.isVoiceSetupTrial = true
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 sheets.showVoiceRecording = true
             } else {
                 sheets.pendingAIInput = .voice
@@ -284,7 +274,7 @@ struct PanelView: View {
             FeatureGateService.shared.enableSetupTrial(for: .imageInput)
             sheets.isImageSetupTrial = true
             sheets.setupTrialExampleImages = loadExampleImages()
-            if appPreferences.aiDataConsentAccepted {
+            if appPreferences.hasCurrentAIDataConsent {
                 sheets.showImageSelection = true
             } else {
                 sheets.pendingAIInput = .image
@@ -303,36 +293,6 @@ struct PanelView: View {
             "ExampleImages/example-transaction-list-\(suffix)"
         ].compactMap { UIImage(named: $0) }
         return images.isEmpty ? nil : images
-    }
-
-    // MARK: - Entrada de registros (fila de acciones y FAB comparten decisión)
-
-    /// Voz e imagen: gate Pro → consentimiento de datos → acción. `PanelView` es
-    /// el ÚNICO dueño de esta decisión a propósito. `FABStackView` monta su
-    /// propia `.aiConsentAlert` para su menú; si la fila de acciones montara
-    /// otra, serían dos anchors ante el mismo estado —regla 4 de presentaciones—
-    /// así que la fila sólo llama aquí y la alerta sigue siendo la de
-    /// `PanelSheetsModifier`. Mismo reparto que ya usaba `handleSetupStep`.
-    private func startAIEntry(_ input: PendingAIInput) {
-        switch input {
-        case .voice where isVoiceLocked:
-            sheets.showUpgradeForVoice = true
-            return
-        case .image where isImageLocked:
-            sheets.showUpgradeForImage = true
-            return
-        default:
-            break
-        }
-        guard appPreferences.aiDataConsentAccepted else {
-            sheets.pendingAIInput = input
-            sheets.showAIConsentAlert = true
-            return
-        }
-        switch input {
-        case .voice: sheets.showVoiceRecording = true
-        case .image: sheets.showImageSelection = true
-        }
     }
 
     /// Chat: gate Pro → onboarding/consentimiento → chat. Reusa el pure-logic
@@ -486,14 +446,15 @@ struct PanelView: View {
             showTodayFXCoachMark = true
         }
         .appliesPendingRemoteChanges(sessionState)
-        // Guías «dónde vive cada cosa» y «días después» (Y23-15).
-        .placeGuidePanelHost(isPageShown: isRootPageShown)
-        // Paso 5 (Y23-13): «Tus grupos, a un toque» al volver de crear o unirse a un grupo.
-        .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+        // Guías «dónde vive cada cosa» y «días después» (Y23-15) y el paso 5 (Y23-13). Con ellas, «¿está el Panel a la
+        // vista?» y la fase de la escena se leen en su propio modificador (`PanelSegunLaPaginaVisible`): leídas en este
+        // `body`, cada cambio de pestaña o de fase repintaba el Panel entero (tirones 2.3.1 · 8).
+        .modifier(PanelSegunLaPaginaVisible(sheets: $sheets, handleScenePhase: handleScenePhase))
         // Panel progresivo: lo que el mazo abre o cierra cambia las secciones que se pintan, y los consejos de TipKit.
         .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
         .onAppear {
             LoadTimeMarks.begin(.panel)
+            viewModel.setPageShown(true)
             // Inject AppPreferences BEFORE setContext so the first performCalculation
             // sees per-widget visibility state (P20-03 guards).
             viewModel.setAppPreferences(appPreferences)
@@ -518,28 +479,8 @@ struct PanelView: View {
         }
         .onChange(of: sessionState.dataVersion) { _, _ in refreshCloudAdoptMarker() }
         .onDisappear {
+            viewModel.setPageShown(false)
             viewModel.cancelRecalculation()
-        }
-        .onChange(of: scenePhase) { _, newPhase in
-            switch newPhase {
-            case .background, .inactive:
-                viewModel.setBackground(true)
-            case .active:
-                // Volver no recalcula lo que no cambió (lote 1 de eficiencia, `VueltaAPrimerPlano`): con el Panel a la
-                // vista, su firma decide (`reloadOnAppearIfStale`); oculto, no calcula y su `onAppear` lo hará al volver
-                // a él. Recargar siempre costaba 7-16 s de hilo principal por vuelta con 16 k movimientos.
-                VueltaAPrimerPlano.alVolver(
-                    "panel",
-                    paginaVisible: isRootPageShown,
-                    soltarFreno: { viewModel.setBackground(false) },
-                    comprobar: {
-                        viewModel.reloadOnAppearIfStale()
-                        refreshCloudAdoptMarker()
-                    }
-                )
-            @unknown default:
-                break
-            }
         }
         .onChange(of: appPreferences.defaultCurrencyCode) { _, newValue in
             viewModel.updateDefaultCurrencyCode(newValue.rawValue)
@@ -604,6 +545,30 @@ struct PanelView: View {
     /// pollute the typed set.
     static func parseHiddenSections(_ raw: [String]) -> Set<PanelSectionKind> {
         Set(raw.compactMap(PanelSectionKind.init(rawValue:)))
+    }
+
+    /// Lo que hace el Panel al cambiar la fase de la escena (lo llama `PanelSegunLaPaginaVisible`, que lee la fase y si la
+    /// página está a la vista fuera de este `body`).
+    private func handleScenePhase(_ newPhase: ScenePhase, isRootPageShown: Bool) {
+        switch newPhase {
+        case .background, .inactive:
+            viewModel.setBackground(true)
+        case .active:
+            // Volver no recalcula lo que no cambió (lote 1 de eficiencia, `VueltaAPrimerPlano`): con el Panel a la
+            // vista, su firma decide (`reloadOnAppearIfStale`); oculto, no calcula y su `onAppear` lo hará al volver
+            // a él. Recargar siempre costaba 7-16 s de hilo principal por vuelta con 16 k movimientos.
+            VueltaAPrimerPlano.alVolver(
+                "panel",
+                paginaVisible: isRootPageShown,
+                soltarFreno: { viewModel.setBackground(false) },
+                comprobar: {
+                    viewModel.reloadOnAppearIfStale()
+                    refreshCloudAdoptMarker()
+                }
+            )
+        @unknown default:
+            break
+        }
     }
 
     /// Sincroniza `appPreferences.accountsSortOrderNames` con las cuentas activas:
@@ -846,26 +811,8 @@ struct PanelView: View {
                         .headerBandColumn(.leading)
                         }
 
-                        if !isQuietArrival {
-                        PanelQuickActionsRow(
-                            canCreateRecords: viewModel.canUseVoiceInput,
-                            hasAccounts: viewModel.accounts.contains { !$0.isArchived },
-                            onCreateFirstAccount: { sheets.accountFormSheet = AccountFormSheet(account: nil) },
-                            needsCategories: viewModel.quickActionsState == .needsCategories,
-                            onCreateCategories: { createCategoriesFromPanel() },
-                            isVoiceLocked: isVoiceLocked,
-                            isImageLocked: isImageLocked,
-                            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                            isChatVisible: appPreferences.chatFABVisible,
-                            onManualTap: { sheets.showNewTransaction = true },
-                            onVoiceTap: { startAIEntry(.voice) },
-                            onImageTap: { startAIEntry(.image) },
-                            onChatTap: { startChat() }
-                        )
-                        .headerBandColumn(.leading)
-                        }
 
-                        // Primeros pasos (Y23-05): el mazo, debajo de las acciones; en la llegada, la única acción.
+                        // Primeros pasos (Y23-05): el mazo, debajo del saldo; en la llegada, la única acción.
                         if showsSetupDeck {
                             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
                                 if centersSetupDeck {
@@ -977,9 +924,9 @@ struct PanelView: View {
                     .environment(\.hidesPeriodVariations, PanelEarlyMonthLogic.hidesVariations(
                         period: sessionState.selectedPeriod, now: .now, calendar: .current
                     ))
-                    // Al final del scroll están a la vista Yala IA y «+» (`showFloatingActions`): el último widget
-                    // sube por encima de los dos.
-                    .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                    // El «+» flota siempre (variante B, Jürgen 2-dic-2026): el último widget
+                    // sube justo por encima de él.
+                    .padding(.bottom, DS.Button.compactFabClearance)
                 }
                 .scrollViewGlassEdges(horizontalMargin: DS.Adaptive.horizontalPadding(sizeClass))
                 // El alto entre las barras, para centrar el mazo del paso 1: el marco del scroll ya acaba en la barra de
@@ -996,16 +943,6 @@ struct PanelView: View {
                     if showInlineTitle != shouldShowTitle {
                         // En seco: el título de la barra es de UIKit y ninguna implícita lo funde (card oxyr).
                         showInlineTitle = shouldShowTitle
-                    }
-
-                    // Los flotantes entran cuando la fila de acciones sale por
-                    // arriba, y se van cuando vuelve. Dos umbrales, no uno.
-                    let shouldShowFABs = showFloatingActions
-                        ? offsetY > Self.floatingActionsHideAt
-                        : offsetY >= Self.floatingActionsShowAt
-                    if showFloatingActions != shouldShowFABs {
-                        // Lo anima la implícita de `showFloatingActions` (card oxyr).
-                        showFloatingActions = shouldShowFABs
                     }
                 }
                 .refreshable {
@@ -1030,47 +967,36 @@ struct PanelView: View {
                 }
             }
 
-            // Botón flotante de nuevo registro + Chat FAB. Sólo mientras la
-            // fila de acciones del hero NO esté a la vista (ver
-            // `showFloatingActions`): con las dos a la vez, la acción principal
-            // saldría dos veces en la misma pantalla. El tour Pro ya no los
-            // fuerza: señala la fila de acciones de arriba (UX 2.2 · L5-12).
-            if showFloatingActions && !isQuietArrival {
-                VStack {
-                    Spacer()
-                    HStack {
-                        Spacer()
-                        FABStackView(
-                            canUseVoiceInput: viewModel.canUseVoiceInput,
-                            isVoiceLocked: isVoiceLocked,
-                            isImageLocked: isImageLocked,
-                            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                            chatFABVisible: appPreferences.chatFABVisible,
-                            isShortContainer: fabShortContainer,
-                            missingStep: viewModel.quickActionsState,
-                            onResolveMissingStep: { resolveMissingStepFromFAB() },
-                            onVoiceTap: { sheets.showVoiceRecording = true },
-                            onImageTap: { sheets.showImageSelection = true },
-                            onManualTap: { sheets.showNewTransaction = true },
-                            onUpgradeVoice: { sheets.showUpgradeForVoice = true },
-                            onUpgradeImage: { sheets.showUpgradeForImage = true },
-                            // Misma decisión que la fila de acciones del hero, en
-                            // un solo sitio: `FABStackView` ya gatea el Pro antes
-                            // de llamar aquí y `startChat()` lo vuelve a comprobar
-                            // sin efecto, para que la fila pueda usar el helper.
-                            onChatTap: { startChat() },
-                            onUpgradeChat: { sheets.showUpgradeForChat = true }
-                        )
-                    }
-                }
-                // Con poco alto, los dos botones van en fila (UX 2.2 · L15-14).
-                .measuresShortContainer($fabShortContainer)
+            // El «+» flota siempre (variante B del análisis «flotante vs botones del hero», Jürgen 2-dic-2026):
+            // sin la fila bajo el saldo, el Panel gana alto y el scroll deja de cambiar estado al cruzar un umbral. Solo
+            // se esconden en la llegada callada de Primeros pasos, donde el mazo es la única acción.
+            if !isQuietArrival && !hidesFABForDataSkeleton {
+                FABStackView(
+                    canUseVoiceInput: viewModel.canUseVoiceInput,
+                    isVoiceLocked: isVoiceLocked,
+                    isImageLocked: isImageLocked,
+                    isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
+                    chatFABVisible: appPreferences.chatFABVisible,
+                    missingStep: viewModel.quickActionsState,
+                    onResolveMissingStep: { resolveMissingStepFromFAB() },
+                    onVoiceTap: { sheets.showVoiceRecording = true },
+                    onImageTap: { sheets.showImageSelection = true },
+                    onManualTap: { sheets.showNewTransaction = true },
+                    onUpgradeVoice: { sheets.showUpgradeForVoice = true },
+                    onUpgradeImage: { sheets.showUpgradeForImage = true },
+                    // Misma decisión que la fila de acciones del hero, en
+                    // un solo sitio: `FABStackView` ya gatea el Pro antes
+                    // de llamar aquí y `startChat()` lo vuelve a comprobar
+                    // sin efecto, para que la fila pueda usar el helper.
+                    onChatTap: { startChat() },
+                    onUpgradeChat: { sheets.showUpgradeForChat = true }
+                )
                 .transition(.opacity)
             }
         }
-        // Los flotantes entran y salen fundiéndose al desplazar, y el título pequeño también. Implícita: el
-        // `withAnimation` del scroll no anima dentro de una pestaña (card 8atf).
-        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingActions)
+        // Los flotantes entran fundiéndose al terminar la llegada callada. Implícita: un `withAnimation` no anima
+        // dentro de una pestaña (card 8atf).
+        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: isQuietArrival)
     }
 
     private func scrollToTodayFXHint(_ proxy: ScrollViewProxy) {
@@ -1199,5 +1125,23 @@ private struct PanelAccountAlertOpening: ViewModifier {
             print("PanelAccountAlertOpening: Error: \(error)")
             #endif
         }
+    }
+}
+
+/// «¿Está el Panel a la vista?» y la fase de la escena, leídos aquí y no en el `body` del Panel (tirones 2.3.1 · 8): un
+/// `@Environment` declarado en la vista la invalida entera cuando cambia, aunque el `body` no lo lea, y el Panel se
+/// repintaba en cada cambio de pestaña y al ir y volver de segundo plano. Este modificador se repinta solo.
+private struct PanelSegunLaPaginaVisible: ViewModifier {
+    @Environment(\.isRootPageShown) private var isRootPageShown
+    @Environment(\.scenePhase) private var scenePhase
+    @Binding var sheets: PanelSheetState
+    let handleScenePhase: (_ fase: ScenePhase, _ isRootPageShown: Bool) -> Void
+
+    func body(content: Content) -> some View {
+        content
+            // Guías «dónde vive cada cosa» y «días después» (Y23-15).
+            .placeGuidePanelHost(isPageShown: isRootPageShown)
+            .modifier(PrimerosPasosGroupsGuideObserver(sheets: $sheets, isPageShown: isRootPageShown))
+            .onChange(of: scenePhase) { _, fase in handleScenePhase(fase, isRootPageShown) }
     }
 }

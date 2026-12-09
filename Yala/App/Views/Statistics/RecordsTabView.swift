@@ -69,9 +69,6 @@ struct RecordsTabView: View {
                         .animation(reduceMotion ? nil : DS.Animation.appear, value: viewModel.duplicateRemovalCount)
                     } else {
                         heroSummary
-                        // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe). En modo
-                        // duplicados no: ahí lo que se hace es revisar, no apuntar.
-                        StatsQuickActionsSlot()
                     }
 
                     if quickFiltersHostViewMode {
@@ -376,6 +373,11 @@ struct RecordsTabView: View {
 
     // MARK: - Records List Content
 
+    /// La lista enseña todos los días de `groupedRecords` (no solo el día elegido del calendario).
+    private var showsWholeList: Bool {
+        !(viewModel.recordsViewMode == .calendar && viewModel.selectedCalendarDay != nil)
+    }
+
     /// Grupos a mostrar: todos, o solo el día seleccionado en modo calendario.
     private var displayedGroups: [(date: Date, records: [TransactionItem])] {
         guard viewModel.recordsViewMode == .calendar, let day = viewModel.selectedCalendarDay else {
@@ -411,11 +413,16 @@ struct RecordsTabView: View {
         // Revisión 2.3, decisión 17 (T1 + T2): la lista va por meses. Lo único fijo es el separador de mes, con banda
         // opaca (decisión 79), y solo cuando la lista cruza meses; la cabecera de día va con el scroll (desde 2.2: sin
         // fondo, fija arriba, se escribía encima de las filas) y dice lo gastado ese día, con el año si no es el actual.
-        let months = RecordsMonthSectionsLogic.months(groups) { records in
-            DailySpendingCalculator.dayTotals(
-                records: records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode
-            ).expense
-        }
+        // Tirones 2.3.1: la lista entera sale ya agrupada y sumada de `applyFilters` (`monthSections`, con su firma);
+        // antes se agrupaba y se sumaba cada día aquí, en cada evaluación del `body` (80-106 ms con 3.100 registros en el
+        // iPhone 14). Solo el día elegido del calendario, que es una lista corta, se suma aquí.
+        let months = showsWholeList
+            ? viewModel.monthSections(currencyCode: defaultCurrencyCode)
+            : RecordsMonthSectionsLogic.months(groups) { records in
+                DailySpendingCalculator.dayTotals(
+                    records: records, adjustment: viewModel.statsAdjustment, currencyCode: defaultCurrencyCode
+                ).expense
+            }
         let showsSeparator = RecordsMonthSectionsLogic.showsMonthSeparator(monthCount: months.count)
         let options = showsSeparator ? months.map(monthOption) : []
         return ScrollViewReader { proxy in
@@ -447,10 +454,9 @@ struct RecordsTabView: View {
         .padding(.top, DS.Spacing.sm)
         // Card C3: borrar, deshacer o añadir una fila se anima; cambiar de filtro o de período, no.
         .animatesRowEdits(ids: groups.flatMap { $0.records.map(\.persistentModelID) })
-        // Las dos páginas que montan esta lista (Registros y Estadísticas › Registros) le ponen encima Yala IA y
-        // «+»: al final del scroll, la última fila sube por encima de los dos. Dos aunque Yala IA esté oculto —
-        // sobrar 68 pt al final no se ve; quedarse corto tapa el importe.
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        // Las dos páginas que montan esta lista (Registros y Estadísticas › Registros) le ponen encima el «+»: al
+        // final del scroll, la última fila sube justo por encima de él.
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     private func recordRow(_ record: TransactionItem) -> some View {
@@ -473,7 +479,10 @@ struct RecordsTabView: View {
 
     /// Lo gastado, con el formato de importes de la app y en negativo, como las filas: «S/ -231.40».
     private func spentText(_ spent: Double) -> String {
-        appPreferences.currency(-spent, currencyCode: defaultCurrencyCode)
+        // Con «Solo gastos», sin «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+        appPreferences.currency(
+            SoloGastosPulidoLogic.shownAmount(-spent, isExpense: true, isExpensesOnlyMode: sessionState.isExpensesOnlyMode),
+            currencyCode: defaultCurrencyCode)
     }
 
     /// «Octubre 2026»: mayúscula solo en la primera letra, como el calendario.
@@ -586,7 +595,7 @@ struct RecordsTabView: View {
         }
         .padding(.top, DS.Spacing.sm)
         .animatesRowEdits(ids: rowIDs)
-        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+        .padding(.bottom, DS.Button.compactFabClearance)
     }
 
     /// «No encontramos registros repetidos» y qué se miró, según los criterios de «Coincidir por».
@@ -771,19 +780,34 @@ struct RecordsTabView: View {
             // Modo duplicados sin resultados: el encabezado de arriba sigue visible para desactivar.
             duplicatesEmptyState
         } else {
+            let empty = recordsEmpty
             YalaEmptyState(
                 icon: "list.bullet.rectangle",
-                title: L10n.Records.noRecords,
-                message: viewModel.hasActiveFilters
-                    ? L10n.Statistics.noRecordsFiltered
-                    : L10n.Statistics.noRecordsDescription,
-                actionTitle: viewModel.hasActiveFilters ? L10n.Filters.clearFilters : nil,
-                action: viewModel.hasActiveFilters ? {
+                title: empty.title,
+                message: empty.message,
+                actionTitle: empty.offersClearFilters ? L10n.Filters.clearFilters : nil,
+                action: empty.offersClearFilters ? {
                     viewModel.clearFilters()
                     onFilterChange()
                 } : nil
             )
         }
+    }
+
+    /// En «Solo gastos» el «Gasto» que fija el modo no cuenta como filtro: sin otro, la lista vacía dice «Sin gastos
+    /// aún» o «Sin gastos en este período» y no ofrece «Limpiar filtros» (lote C de la auditoría «Solo gastos», C2).
+    private var recordsEmpty: SoloGastosEstadisticasLogic.RecordsEmpty {
+        SoloGastosEstadisticasLogic.recordsEmpty(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            hasActiveFilters: viewModel.hasActiveFilters,
+            userFilterCount: viewModel.userFilterCount(isExpensesOnlyMode: sessionState.isExpensesOnlyMode),
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: L10n.Records.noRecords,
+            filteredMessage: L10n.Statistics.noRecordsFiltered,
+            emptyMessage: L10n.Statistics.noRecordsDescription
+        )
     }
 }
 

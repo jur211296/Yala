@@ -263,6 +263,7 @@ CREATE TABLE inbox_drafts (
   schema_version INTEGER NOT NULL DEFAULT 1,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   join_record_raw TEXT,  -- g36_01 (2026-11-24): lo que la Bandeja unió al llegar (JSON, `InboxJoinRecord`); manifest v11
+  chosen_group_id TEXT,  -- g40_01 (2026-12-05): el grupo elegido de un borrador dejado para después (UUID en minúsculas); manifest v13
   PRIMARY KEY (user_id, sync_id)
 );
 
@@ -348,6 +349,7 @@ CREATE TABLE scheduled_payments (
   split_participant_ids_raw TEXT,
   split_values_raw TEXT,
   custom_logo_ref TEXT,
+  brand_logo_id TEXT,  -- g41_01 (2026-12-06): el logo del catálogo elegido a mano (id o `none`; NULL = automático); manifest v14
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,
@@ -427,6 +429,7 @@ CREATE TABLE tx_items (
   split_divisor NUMERIC(18,4),
   created_at TIMESTAMPTZ,
   split_lines_raw TEXT,  -- g28_01 (2026-11-01): tu parte de un gasto de grupo en líneas (receta del puente, Grupos B · card 1); aplicada con el Worker v6 el 2026-11-01
+  subcategory_from_group_id TEXT,  -- g39_01 (2026-12-04): la categoría que el grupo le puso a tu registro de un gasto de grupo (regla A: la sigue solo si no la tocaste); manifest v12
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

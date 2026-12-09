@@ -1,0 +1,12 @@
+{
+  "area": "tirones-2-3-1-desplazar",
+  "codeGlobs": [
+    "Yala/App/Views/Shared/ToolbarVerticalBar.swift",
+    "Yala/App/DesignSystem/ContentControlFill.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa | unit:YalaTests/Rendimiento231/GeometriaPorCuadroCableadoTests,ControlesDelContenidoSinVidrioTests — 2026-12-05 (tirones de 2.3.1 · 4): los lectores del Duo dentro del scroll (pliegue, recorte de la barra vertical y fundido de los carruseles) solo miden su marco en `.global` con pliegue o barra vertical, en un fondo condicional; en el iPhone ya no se reevalúan en cada cuadro del desplazamiento. Inventario medido en el iPhone 14 (Release-Dev, `-uitest -uitest-seed-volumen`, plantilla SwiftUI): ~890 actualizaciones de SwiftUI por cuadro al desplazar el Panel, la mayoría del vidrio de los controles del contenido (el «?» de cada widget ~129); con la versión final ~126 (−86 %; 310 ms de SwiftUI en 6,5 s frente a 623): opción B de Jürgen (sin vidrio; tono: superficie blanca de tarjeta con sombra suave, en oscuro +12 % de blanco), aplicada con `contentControlFill` en las piezas compartidas del contenido (el «?», la píldora de período, chips de filtro y de cuentas, cabeceras de sección, «Hoy»). Detalle: docs/rendimiento-2-3-1/04-desplazar-medicion.md.",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}

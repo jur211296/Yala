@@ -3,6 +3,8 @@ name: el-generador-regenera-lo-que-edito
 description: Un generador que sincroniza derivados hay que re-correrlo DESPUÉS de editar a mano, no solo antes. El orden equivocado me dejó dos locales con el texto viejo y un marcador sin traducir, y solo lo vi porque miré la pantalla.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El generador regenera lo que edito"
 ---
 
 **Cuando una herramienta genera o sincroniza ficheros derivados, el orden es: generar → editar a mano →

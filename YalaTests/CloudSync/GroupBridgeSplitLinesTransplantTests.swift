@@ -16,7 +16,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos B · la receta sobrevive a un cambio de pagador o de divisa", .serialized)
+@Suite("Grupos B · la receta sobrevive a un cambio de pagador o de divisa", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeSplitLinesTransplantTests {
 

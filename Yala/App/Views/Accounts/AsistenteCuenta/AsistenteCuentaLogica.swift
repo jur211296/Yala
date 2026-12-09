@@ -38,8 +38,9 @@ nonisolated enum AsistenteCuentaLogica {
     static let tipoSugerido: Tipo = .checking
 
     /// Las preguntas, en orden, con lo respondido.
-    static func pasos(tipo: Tipo, diaDePago: Int?) -> [Paso] {
-        var pasos: [Paso] = [.tipo, .moneda, .nombre, .saldo]
+    /// Con «Solo gastos» no se pregunta el saldo: la cuenta nace en 0 y lo que importa es lo que se gasta en ella.
+    static func pasos(tipo: Tipo, diaDePago: Int?, soloGastos: Bool = false) -> [Paso] {
+        var pasos: [Paso] = soloGastos ? [.tipo, .moneda, .nombre] : [.tipo, .moneda, .nombre, .saldo]
         if tipo.isCard {
             pasos += [.cierre, .pago]
             if diaDePago != nil { pasos.append(.recordatorio) }

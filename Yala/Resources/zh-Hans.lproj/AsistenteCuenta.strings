@@ -29,3 +29,13 @@
 "asistenteCuenta.summary.payment" = "还款日";
 "asistenteCuenta.summary.reminder" = "提醒";
 "asistenteCuenta.summary.day" = "%d日";
+
+/* «Solo gastos»: crear y editar una cuenta sin saldos (lote A de la auditoría 2.4). */
+"asistenteCuenta.currency.subtitleExpensesOnly" = "这是记录支出所用的货币。";
+"asistenteCuenta.expensesOnly.spentToDate" = "截至今天的支出";
+"asistenteCuenta.expensesOnly.sinceThisMonth" = "自 %1$@ 起 · 本月：%2$@";
+"asistenteCuenta.expensesOnly.addMissing" = "补记一笔漏记的支出";
+"asistenteCuenta.expensesOnly.perDay" = "每日支出";
+"asistenteCuenta.expensesOnly.perWeek" = "每周支出";
+"asistenteCuenta.expensesOnly.perMonth" = "每月支出";
+"asistenteCuenta.expensesOnly.perYear" = "每年支出";

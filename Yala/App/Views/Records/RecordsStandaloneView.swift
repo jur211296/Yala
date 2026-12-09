@@ -4,9 +4,8 @@
 //
 //  Standalone Records view accessible from "More" tab.
 //  Provides full Records functionality with selection mode and filter sync. Desde la card 97gc (decisión de Jürgen del
-//  2-nov) es idéntica a Estadísticas › Registros: la acción principal va en la fila bajo la cabecera
-//  (`StatsQuickActionsSlot`) y el flotante solo sale cuando el scroll se lleva esa fila (card rtyu, 4-nov: quitarlo
-//  también al bajar fue leer de más el «sin FAB»; el patrón de toda la app es el de kzhe, del 24-oct).
+//  2-nov) es idéntica a Estadísticas › Registros. Desde el 2-dic-2026 (variante B) sin fila de acciones bajo la cabecera:
+//  el «+» flota siempre, salvo en modo selección y revisando repetidos.
 //
 
 import SwiftData
@@ -36,13 +35,11 @@ struct RecordsStandaloneView: View {
 
     // MARK: - ViewModels
 
-    /// La fila de acciones salió de la vista al bajar: entran Yala IA y «+» flotantes (card rtyu).
-    @State private var showFloatingActions = false
-    /// La pantalla tiene poco alto: Yala IA y «+» en fila (UX 2.2 · L15-14).
-    @State private var fabShortContainer = false
-
     @State private var dataViewModel = DetailContainerViewModel()
     @State private var recordsViewModel = RecordsViewModel()
+    /// «Tu dinero hoy» del hero, guardado con su firma: volver a Registros no lo recalcula si nada cambió (fluidez,
+    /// 2-dic-2026: ~0,4 s por entrada en el iPhone 14 con 16.004 movimientos). Lo mismo que hace Estadísticas.
+    @State private var moneyTodayMemory = StatsMoneyTodayMemory()
 
     // MARK: - UI State
 
@@ -125,7 +122,7 @@ struct RecordsStandaloneView: View {
                 isPresentingSettings: $isPresentingSettings,
                 modelContext: modelContext,
                 recalculateData: recalculateData,
-                reloadAndRecalculate: reloadAndRecalculate
+                reloadAndRecalculate: { reloadAndRecalculate() }
             ))
             // «Editar» del aviso tras guardar abre el registro con la hoja de editar de Registros (UX 2.2 · L2-5).
             .environment(\.savedRecordEditorOpener, recordsViewModel.savedRecordEditorOpener)
@@ -151,8 +148,9 @@ struct RecordsStandaloneView: View {
                 allTransactions: dataViewModel.allTransactions
             ))
             .onAppear {
-                dataViewModel.setContext(modelContext)
-                appearAfterSetContext()
+                // Tirones 2.3.1 · 6: atar el contexto no lee nada; la primera carga va por tramos en la tarea de la
+                // aparición (`calculateOnAppear(reload:)`). Antes, `setContext` leía todo aquí, de una vez.
+                appearAfterSetContext(isNewContext: dataViewModel.bindContext(modelContext))
             }
             .onDisappear {
                 recalculateTask?.cancel()
@@ -279,45 +277,34 @@ struct RecordsStandaloneView: View {
                 onRetryLoad: { reloadAndRecalculate() },
                 keepsCalendarAtReadableWidth: horizontalSizeClass == .regular
             )
-            // La fila de acciones bajo la cabecera, la misma de Estadísticas › Registros (card 97gc). Al bajar y perderla
-            // de vista, la fila enciende `showFloatingActions` y salen los flotantes, como en Estadísticas (card rtyu).
-            .environment(\.statsQuickActions, recordsQuickActions)
+            .environment(\.statsMoneyTodayMemory, moneyTodayMemory)
             .overlay(alignment: .bottom) {
                 ZStack(alignment: .bottom) {
                     // Un contenedor propio para los flotantes: su animación no alcanza a la barra de selección.
                     ZStack {
-                        if showFloatingActions && !recordsViewModel.isSelectionMode {
-                            VStack {
-                                Spacer()
-                                HStack {
-                                    Spacer()
-                                    FABStackView(
-                                        canUseVoiceInput: canUseVoiceInput,
-                                        isVoiceLocked: isVoiceLocked,
-                                        isImageLocked: isImageLocked,
-                                        isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-                                        chatFABVisible: appPreferences.chatFABVisible,
-                                        isShortContainer: fabShortContainer,
-                                        missingStep: dataViewModel.visibleMissingStep,
-                                        onResolveMissingStep: { resolveMissingStep() },
-                                        onVoiceTap: { showVoiceRecording = true },
-                                        onImageTap: { showImageSelection = true },
-                                        onManualTap: { recordsViewModel.showNewTransaction = true },
-                                        onUpgradeVoice: { showUpgradeForVoice = true },
-                                        onUpgradeImage: { showUpgradeForImage = true },
-                                        onChatTap: { startChat() },
-                                        onUpgradeChat: { showUpgradeForChat = true }
-                                    )
-                                }
-                            }
-                            // Con poco alto, los dos botones van en fila (UX 2.2 · L15-14).
-                            .measuresShortContainer($fabShortContainer)
+                        if showsFloatingActions {
+                            FABStackView(
+                                canUseVoiceInput: canUseVoiceInput,
+                                isVoiceLocked: isVoiceLocked,
+                                isImageLocked: isImageLocked,
+                                isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
+                                chatFABVisible: appPreferences.chatFABVisible,
+                                missingStep: dataViewModel.visibleMissingStep,
+                                onResolveMissingStep: { resolveMissingStep() },
+                                onVoiceTap: { showVoiceRecording = true },
+                                onImageTap: { showImageSelection = true },
+                                onManualTap: { recordsViewModel.showNewTransaction = true },
+                                onUpgradeVoice: { showUpgradeForVoice = true },
+                                onUpgradeImage: { showUpgradeForImage = true },
+                                onChatTap: { startChat() },
+                                onUpgradeChat: { showUpgradeForChat = true }
+                            )
                             .transition(.opacity)
                         }
                     }
-                    // Entran y salen fundiéndose al desplazar, como en Estadísticas. Implícita: quien enciende
-                    // `showFloatingActions` lo hace desde el scroll, donde un `withAnimation` no anima.
-                    .animation(reduceMotion ? nil : DS.Animation.appear, value: showFloatingActions)
+                    // Entran y salen fundiéndose con el modo selección y el de repetidos. Implícita: dentro de la
+                    // pestaña un `withAnimation` no anima.
+                    .animation(reduceMotion ? nil : DS.Animation.appear, value: showsFloatingActions)
 
                     // Modo selección: qué hacer y, con algo elegido, Eliminar y Editar (L8-12).
                     if recordsViewModel.isSelectionMode {
@@ -348,47 +335,10 @@ struct RecordsStandaloneView: View {
             .navigationBarBackButtonHidden(recordsViewModel.isSelectionMode)
     }
 
-    /// Lo que la fila de acciones necesita: las mismas puertas que Estadísticas (`DetailContainerView.statsQuickActions`).
-    /// La fila escribe en `showsFloating` cuando el scroll se la lleva (`revealsFloatingActionWhenScrolledAway`).
-    private var recordsQuickActions: StatsQuickActions {
-        StatsQuickActions(
-            canCreateRecords: canUseVoiceInput,
-            missingStep: dataViewModel.visibleMissingStep,
-            onCreateFirstAccount: { resolveMissingStep() },
-            onCreateCategories: { resolveMissingStep() },
-            isVoiceLocked: isVoiceLocked,
-            isImageLocked: isImageLocked,
-            isChatLocked: !FeatureGateService.shared.canAccess(.chatAssistant),
-            isChatVisible: appPreferences.chatFABVisible,
-            onManualTap: { recordsViewModel.showNewTransaction = true },
-            onVoiceTap: { startAIEntry(.voice) },
-            onImageTap: { startAIEntry(.image) },
-            onChatTap: { startChat() },
-            showsFloating: $showFloatingActions
-        )
-    }
-
-    /// Voz y foto desde la fila: Pro → permiso de IA → la entrada (el orden de `DetailContainerView.startAIEntry`).
-    private func startAIEntry(_ input: PendingAIInput) {
-        switch input {
-        case .voice where isVoiceLocked:
-            showUpgradeForVoice = true
-            return
-        case .image where isImageLocked:
-            showUpgradeForImage = true
-            return
-        default:
-            break
-        }
-        guard appPreferences.aiDataConsentAccepted else {
-            pendingAIInput = input
-            showAIConsentAlert = true
-            return
-        }
-        switch input {
-        case .voice: showVoiceRecording = true
-        case .image: showImageSelection = true
-        }
+    /// El «+» flota siempre (variante B del análisis «flotante vs botones del hero», Jürgen 2-dic-2026), salvo
+    /// en modo selección y revisando repetidos: ahí se revisa, no se apunta.
+    private var showsFloatingActions: Bool {
+        !recordsViewModel.isSelectionMode && !recordsViewModel.duplicateModeActive
     }
 
     /// Yala IA: Pro → presentación, permiso o chat (`YalaAIOnboardingLogic`).
@@ -455,25 +405,26 @@ struct RecordsStandaloneView: View {
     }
 
     /// Data mutations (dataVersion, sheet dismiss) — reload DB + recalculate
-    private func reloadAndRecalculate() {
-        scheduleRecalculation(reload: true)
+    private func reloadAndRecalculate(desdeLaEntrada: Bool = false) {
+        scheduleRecalculation(reload: true, desdeLaEntrada: desdeLaEntrada)
     }
 
-    private func scheduleRecalculation(reload: Bool) {
+    private func scheduleRecalculation(reload: Bool, desdeLaEntrada: Bool = false) {
         if reload { pendingReload = true }
         // Pedida y no terminada: si el freno la descarta o la corta, la vuelta a primer plano la rehace.
         calculationInFlight = true
         guard !isInBackground else { return }
+        // Tirones 2.3.1: con otra pestaña delante no se calcula; la aparición lo hace (`appearAfterSetContext`).
+        guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown, desdeLaEntrada: desdeLaEntrada) == .calcularAhora
+        else { return }
         recalculateTask?.cancel()
         recalculateTask = Task { @MainActor in
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
             // Card 7e60: con el almacén de esta pantalla ya soltado (cerrar sesión en la nube), ni recarga ni recalcula.
             guard !Task.isCancelled, !dataViewModel.isDetachedFromMountedStore else { return }
-            if pendingReload {
-                dataViewModel.loadData()
-                pendingReload = false
-            }
-            performCalculation()
+            guard await reloadIfPending() else { return }
+            // Cancelada o cortada a medias, `calculationInFlight` sigue en true: la vuelta o la aparición la rehacen.
+            guard await performCalculationInSteps() else { return }
             calculationInFlight = false
         }
     }
@@ -517,41 +468,72 @@ struct RecordsStandaloneView: View {
         #if DEBUG
         print("RecordsStandaloneView: volver → \(reload ? "recarga" : "sin cambios, no recarga")")
         #endif
-        if reload { reloadAndRecalculate() }
+        if reload { reloadAndRecalculate(desdeLaEntrada: true) }
     }
 
     /// Aparecer tras una vuelta con la página oculta: recarga si algo cambió desde que la app se fue; si no, la pasada de
-    /// siempre sobre lo cargado.
-    private func appearAfterSetContext() {
+    /// siempre sobre lo cargado. Con un contexto nuevo (la primera entrada), la carga por tramos y la pasada, sin la
+    /// espera de 150 ms.
+    private func appearAfterSetContext(isNewContext: Bool) {
         let reload = frescura.alAparecer(
             ahora: currentFirma(),
             trabajoSinTerminar: calculationInFlight || pendingReload,
             cambiosSinGuardar: modelContext.hasChanges
         )
-        if reload == true {
-            reloadAndRecalculate()
+        if isNewContext {
+            calculateOnAppear(reload: true)
+        } else if reload == true || pendingReload {
+            // Lo que se pidió con la página oculta y traía recarga (tirones 2.3.1) también recarga aquí.
+            reloadAndRecalculate(desdeLaEntrada: true)
         } else {
-            performRecalculation()
+            calculateOnAppear()
         }
     }
 
-    /// Initial onAppear calculation. `setContext` already fetched if the context was new,
-    /// so this only runs the synchronous calc pass. Subsequent reloads go through
-    /// `reloadAndRecalculate` (dataVersion / scene foreground).
-    private func performRecalculation() {
-        performCalculation()
+    /// La pasada de la aparición, sobre lo cargado (`setContext` ya leyó si el contexto era nuevo). Tirones 2.3.1: va en
+    /// una tarea que cede el hilo, sin la espera de 150 ms, para que el esqueleto (o la lista de antes) se pinte primero.
+    /// Antes corría entera dentro del `onAppear`. Con `reload`, lee antes por tramos (la primera entrada).
+    private func calculateOnAppear(reload: Bool = false) {
+        if reload { pendingReload = true }
+        calculationInFlight = true
+        recalculateTask?.cancel()
+        recalculateTask = Task { @MainActor in
+            guard await reloadIfPending() else { return }
+            guard await performCalculationInSteps() else { return }
+            calculationInFlight = false
+        }
     }
 
-    private func performCalculation() {
-        recordsViewModel.applyFilters(
-            transactions: dataViewModel.allTransactions,
-            accounts: dataViewModel.accounts,
-            categories: dataViewModel.categories,
-            tags: dataViewModel.tags,
-            context: modelContext,
-            currencyCode: appPreferences.defaultCurrencyCode.rawValue
-        )
+    /// La recarga pendiente, por tramos que ceden el hilo (tirones 2.3.1 · 6). Si se corta no publica nada y la deja
+    /// pendiente: la siguiente pasada (o la vuelta, o la aparición) la rehace. `false` si se cortó.
+    private func reloadIfPending() async -> Bool {
+        guard pendingReload else { return true }
+        guard await dataViewModel.loadDataInSlices() else { return false }
+        pendingReload = false
+        return true
+    }
+
+    /// Filtra, agrupa y resume por tramos que ceden el hilo (`CesionDelHilo`, el molde del Panel). Devuelve false si se
+    /// canceló o el almacén se soltó a medias: entonces no publica nada.
+    private func performCalculationInSteps() async -> Bool {
+        let cesion = CesionDelHilo(sigue: { !dataViewModel.isDetachedFromMountedStore })
+        do {
+            try await cesion.ceder()
+            try await recordsViewModel.applyFiltersInSteps(
+                transactions: dataViewModel.allTransactions,
+                tags: dataViewModel.tags,
+                context: modelContext,
+                currencyCode: appPreferences.defaultCurrencyCode.rawValue,
+                cesion: cesion
+            )
+        } catch {
+            #if DEBUG
+            print("RecordsStandaloneView: cálculo por tramos cortado: \(error)")
+            #endif
+            return false
+        }
         LoadTimeMarks.ready(.records)
+        return true
     }
 
     private func handleEditAction() {
@@ -951,7 +933,7 @@ private struct RecordsStandaloneObservers: ViewModifier {
 extension RecordsStandaloneSheets {
     /// El mismo camino que tocar Voz o Foto siendo Pro, con su consentimiento de datos si aún no se dio.
     fileprivate func openAIEntryAfterUnlock(_ input: PendingAIInput) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             pendingAIInput = input
             showAIConsentAlert = true
             return

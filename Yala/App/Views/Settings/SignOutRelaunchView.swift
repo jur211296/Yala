@@ -23,8 +23,14 @@ struct SignOutRelaunchView: View {
 
     /// Card p9q0 (13-nov-2026) · tras eliminar la cuenta, lo hecho es eso, no «Sesión cerrada» (E05 del recorrido).
     private var doneLine: String {
-        AccountDeletionService.shared.phase == .awaitingRelaunch
-            ? L10n.UXCS.relaunchAccountDeleted : L10n.UXL20N.relaunchDoneSignedOut
+        if AccountDeletionService.shared.phase == .awaitingRelaunch { return L10n.UXCS.relaunchAccountDeleted }
+        // Lote L07 · tras la puerta de Grupos del Welcome (una instalación nueva, a menudo) no se cerró ninguna sesión de
+        // la persona: lo hecho es dejar el teléfono listo para su grupo. El destino lo escribe esa puerta al armar.
+        switch SignOutRelaunchDoneLine.kind(after: WelcomePendingDestinationStore.peek()) {
+        case .groupsReady: return L10n.UXL20N.relaunchDoneGroupsReady
+        case .accountReady: return L10n.UXL20N.relaunchDoneAccountReady
+        case .signedOut: return L10n.UXL20N.relaunchDoneSignedOut
+        }
     }
 
     /// Card p9q0 · reabrir solo es imprescindible con iCloud montado (un almacén con espejo no se cambia en caliente), y
@@ -56,5 +62,23 @@ struct SignOutRelaunchView: View {
         // `.contain`: el id de la pantalla no pisa los de sus pasos (`relaunch_step_<n>`).
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("signout_relaunch_screen")
+    }
+}
+
+/// Qué dice la línea hecha de «Ya casi está» según lo que deja armado la vuelta al neutro. Los cuatro destinos de la puerta
+/// de Grupos solo los escribe esa puerta al armar el borrado (`WelcomeGroupsGateView.Purpose.destinationAfterNeutralReturn`).
+nonisolated enum SignOutRelaunchDoneLine: Equatable {
+    case signedOut
+    /// Crear el primer grupo o aceptar una invitación.
+    case groupsReady
+    /// «Solo crear mi cuenta» (o entrar con ella) dejando aparte el iCloud del teléfono.
+    case accountReady
+
+    static func kind(after destination: WelcomeMirrorRelaunchLogic.Destination?) -> Self {
+        switch destination {
+        case .groupsOrganizer, .groupsInvite: .groupsReady
+        case .cloudSignInAppleKeepingICloudAside, .cloudSignInGoogleKeepingICloudAside: .accountReady
+        default: .signedOut
+        }
     }
 }

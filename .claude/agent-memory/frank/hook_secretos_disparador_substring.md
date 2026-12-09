@@ -3,6 +3,8 @@ name: hook-secretos-disparador-substring
 description: El hook pre_push_secretos está DESACTIVADO desde el 2026-09-01 (ADR-009); si se reactiva, vuelve su trampa — bloquea cualquier comando que diga "git" y "push", aunque no empuje nada
 metadata:
   type: project
+  indice: entorno
+  titulo: "El hook de secretos está desactivado"
 ---
 
 **Estado al 2026-09-01, medido: el hook NO está registrado en ningún `settings.json`** (ni el

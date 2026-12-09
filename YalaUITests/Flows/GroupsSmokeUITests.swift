@@ -87,11 +87,10 @@ final class GroupsSmokeUITests: XCTestCase {
         return app
     }
 
-    /// groups-form: «Nuevo grupo» de arriba abre el formulario de crear grupo.
+    /// groups-form: «Nuevo grupo» de la barra abre el formulario de crear grupo.
     func test_groupFormOpens() {
         let app = launchOnGroupsWithSession()
 
-        // Desde la card kzhe «Nuevo grupo» está arriba, bajo el resumen; el flotante solo sale al bajar.
         // Desde el 2026-11-14 «Nuevo grupo» va en la barra (con grupos) y en la fila solo sin grupos: vale cualquiera.
         let newGroup = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["groups_toolbar_new_group", "groups_action_new_group"])).firstMatch
         XCTAssertTrue(newGroup.waitForExistence(timeout: 10), "No apareció «Nuevo grupo» arriba en Grupos.")
@@ -121,7 +120,6 @@ final class GroupsSmokeUITests: XCTestCase {
     func test_groupFormCurrencyRowOpensSelector() {
         let app = launchOnGroupsWithSession()
 
-        // Desde la card kzhe «Nuevo grupo» está arriba, bajo el resumen; el flotante solo sale al bajar.
         // Desde el 2026-11-14 «Nuevo grupo» va en la barra (con grupos) y en la fila solo sin grupos: vale cualquiera.
         let newGroup = app.buttons.matching(NSPredicate(format: "identifier IN %@", ["groups_toolbar_new_group", "groups_action_new_group"])).firstMatch
         XCTAssertTrue(newGroup.waitForExistence(timeout: 10), "No apareció «Nuevo grupo» arriba en Grupos.")
@@ -159,15 +157,13 @@ final class GroupsSmokeUITests: XCTestCase {
         )
     }
 
-    /// groups-expense-form: desde el tab, «Nuevo gasto» de arriba abre el composer con el chip de
+    /// groups-expense-form: desde el tab, «Nuevo gasto» del «+» abre el composer con el chip de
     /// grupo editable (2 grupos en el seed) y el cambio de grupo desde el selector.
     func test_groupExpenseFromTabFAB() {
         let app = launchOnGroups()
 
-        // Desde la card kzhe «Nuevo gasto» está arriba, bajo el resumen; el flotante solo sale al bajar.
-        let newExpense = app.buttons["groups_action_new_expense"]
-        XCTAssertTrue(newExpense.waitForExistence(timeout: 10), "No apareció «Nuevo gasto» arriba en Grupos.")
-        newExpense.tap()
+        // Variante B (2-dic-2026): con grupos, «Nuevo gasto» va en el menú del «+», siempre a la vista.
+        XCTAssertTrue(app.tapGroupsFABOption("groups_fab_new_expense"), "No se abrió «Nuevo gasto» desde el «+» de Grupos.")
 
         XCTAssertTrue(
             app.textFields["group_expense_amount"].waitForExistence(timeout: 5),

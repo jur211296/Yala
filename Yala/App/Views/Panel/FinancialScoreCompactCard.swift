@@ -18,45 +18,16 @@ struct FinancialScoreCompactCard: View {
     @ScaledMetric(relativeTo: .title2) private var ringSize: CGFloat = 46
 
     @State private var showsDetail = false
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         Button {
             showsDetail = true
         } label: {
-            HStack(alignment: .center, spacing: DS.Spacing.md) {
-                ring
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(L10n.Panel.Health.cardTitle)
-                        .font(DS.Typography.subheadlineEmphasized)
-                        .foregroundStyle(.primary)
-                    Text(FinancialScoreCopy.cardMessage(for: score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode))
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("health_compact_message")
-                    if let unseen = FinancialScoreCopy.unseenLine(
-                        for: score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode
-                    ) {
-                        Text(unseen)
-                            .font(DS.Typography.caption)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("health_unseen")
-                    }
-                }
-                .multilineTextAlignment(.leading)
-
-                Spacer(minLength: 0)
-
-                Image(systemName: "chevron.right")
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.tertiary)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
+            cardContent
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .solidCard(padding: DS.Spacing.lg, radius: DS.Panel.widgetRadius)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("panel_health_compact")
@@ -69,6 +40,59 @@ struct FinancialScoreCompactCard: View {
                 hasBudgets: hasBudgets
             )
         }
+    }
+
+    /// Con tamaños de accesibilidad el anillo va arriba y el texto toma el ancho entero (fallas visibles 2.3.1 · H1 del
+    /// barrido del logo y Flujo): al lado del anillo, la columna se quedaba tan estrecha que el título se partía en sílabas
+    /// («Tu / salud / finan- / ciera»). A tamaño normal, la fila de siempre, sin cambios.
+    @ViewBuilder private var cardContent: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                HStack(alignment: .center, spacing: DS.Spacing.md) {
+                    ring
+                    Spacer(minLength: 0)
+                    chevron
+                }
+                texts
+            }
+        } else {
+            HStack(alignment: .center, spacing: DS.Spacing.md) {
+                ring
+                texts
+                Spacer(minLength: 0)
+                chevron
+            }
+        }
+    }
+
+    private var chevron: some View {
+        Image(systemName: "chevron.right")
+            .font(DS.Typography.caption)
+            .foregroundStyle(.tertiary)
+            .accessibilityHidden(true)
+    }
+
+    private var texts: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+            Text(L10n.Panel.Health.cardTitle)
+                .font(DS.Typography.subheadlineEmphasized)
+                .foregroundStyle(.primary)
+            Text(FinancialScoreCopy.cardMessage(for: score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode))
+                .font(DS.Typography.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("health_compact_message")
+            if let unseen = FinancialScoreCopy.unseenLine(
+                for: score, isExpensesOnlyMode: sessionState.isExpensesOnlyMode
+            ) {
+                Text(unseen)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("health_unseen")
+            }
+        }
+        .multilineTextAlignment(.leading)
     }
 
     private var ring: some View {

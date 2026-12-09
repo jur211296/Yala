@@ -3,6 +3,8 @@ name: el-negativo-previo-corre-contra-el-arreglo
 description: Un XCUITest de «antes no está, luego aparece» con un seam de reloj: el plazo del seam tiene que superar la navegación, o con el arreglo cae en el negativo
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "El negativo previo corre contra el arreglo"
 ---
 
 Un XCUITest que afirma «sin X todavía, la fila no está» y luego espera a que aparezca, con X llegando por un seam de

@@ -3,6 +3,8 @@ name: arnes-de-maquetas-dentro-de-la-app
 description: Para maquetas «realistas» de una hoja de Yala, un arnés DEBUG con `-mockupNR` dentro de la app pinta la hoja real y las variantes con piezas reales; se guarda como parche, no como rama.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Arnés de maquetas dentro de la app"
 ---
 Ronda 2 de Nuevo registro (2026-11-19): el arnés sustituye a `ContentView` en `YalaApp.leaderContent` cuando hay
 `-mockupNR <variante>:<escenario>`, espera `isBootstrapSettled`, siembra lo suyo y presenta con `.sheet(item:)`.

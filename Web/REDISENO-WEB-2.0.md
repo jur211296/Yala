@@ -1,5 +1,12 @@
 # Rediseño web Yala 2.0 — Resumen
 
+> **Estado (4-dic-2026): este documento es historia.** Describe el rediseño «liquid glass» de la 2.0, que la v3 del
+> 4-sep ya había retirado (aurora, cristal, botón en degradado y marquesina). El diseño vigente es el de diciembre de
+> 2026: su dirección está en [`docs/web-renovacion-2026-12/direccion-de-diseno.md`](../docs/web-renovacion-2026-12/direccion-de-diseno.md),
+> los idiomas en [`idiomas.md`](../docs/web-renovacion-2026-12/idiomas.md) y la hoja en `Web/src/styles/v4.css`.
+> De aquí siguen valiendo dos reglas: sin librerías de interfaz (CSS y JS propios) y «privado por diseño», nunca
+> «100 % privado».
+
 Trabajo commiteado en `2.0` (rama oficial); respaldo en `web/redesign-2.0`. Stack intacto: Astro 5, Tailwind, i18n (es/en/de/fr/it/pt), middleware de routing por idioma. **No se tocaron rutas ni el sistema i18n.** Build verde (`npm run build`).
 
 ---

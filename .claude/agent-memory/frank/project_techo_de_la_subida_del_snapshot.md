@@ -3,6 +3,8 @@ name: techo-de-la-subida-del-snapshot
 description: PR del 2026-09-22 — la subida de la ida (55 %) tiene techo 15 min/72 h, texto por motivo y «Cancelar»; la review cazó 10 defectos míos y dejó 2 tickets.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "techo-de-la-subida-del-snapshot"
 ---
 
 Ticket `snapshot-upload-has-no-ceiling-and-no-way-out`, a `qa` con guion de 7 pasos en teléfono (modo avión a mitad

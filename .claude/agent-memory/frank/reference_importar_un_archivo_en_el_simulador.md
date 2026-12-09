@@ -3,6 +3,8 @@ name: reference-importar-un-archivo-en-el-simulador
 description: Cómo pasar un archivo real al selector de iOS del simulador y conducir el import de Yala; axe no sirve ahí, un XCUITest temporal sí.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Importar un archivo en el simulador"
 ---
 
 Para probar el import con un archivo real (barrido 2026-10-30, Excel de Jürgen):

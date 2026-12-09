@@ -3,6 +3,8 @@ name: el-iphone-14-lo-ve-tambien-la-otra-maquina
 description: El iPhone 14 se conduce desde la Mini y la Max a la vez (devicectl y Device MCP por red); antes de probar, mira si la otra sesión de Yala lo usa
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El iPhone 14 lo ve también la otra máquina"
 ---
 
 El iPhone 14 va por cable a una máquina, pero la sesión de Yala de la OTRA máquina lo alcanza por red con `devicectl`

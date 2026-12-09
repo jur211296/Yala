@@ -3,6 +3,8 @@ name: apple-id-cierra-la-sesion-privada
 description: PR #159 — cambiar el Apple ID del teléfono ya cierra la sesión privada, con confirmación. El ticket decía «alinear un aviso» y en realidad no había detección que alinear; la review cazó 14 defectos míos.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "apple-id-cierra-la-sesion-privada"
 ---
 
 **PR #159 (2026-09-14): cambiar la cuenta de iCloud del teléfono con una sesión privada viva ya ofrece

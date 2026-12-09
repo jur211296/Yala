@@ -59,8 +59,42 @@ paths:
 - **Corolario en Estadísticas (medido el 2026-10-09): la señal de «datos nuevos» es `DetailContainerViewModel.dataGeneration`, no `allTransactions.count` ni `dataVersion`.** `.count` no ve una edición en sitio (mismas filas) y `dataVersion` salta 150 ms antes de la recarga del contenedor, así que quien lo observe lee los arrays viejos. Y la señal no puede avanzar en cada recarga: el contenedor recarga **dos veces por alta** (al guardar, por `dataVersion`, y al cerrar la pantalla de éxito, por el `onDisappear` del sheet), y un contador por recarga duplicaba el recálculo de Distribución. Por eso solo avanza si la recarga trae algo (otro `dataVersion` o arrays distintos). Una pestaña que precalcule cuelga de ella (`CategoriesTabView` y, desde el 2026-10-25, `TrendsTabView`).
 
 
+- **Una página montada pero OCULTA no recalcula: apunta y lo hace al aparecer (tirones 2.3.1, 5-dic-2026).** La barra
+  monta las seis páginas desde el 29-sep, y cada `dataVersion` (un guardado, lo que baja la nube, el cambio remoto que
+  la siguiente pantalla aplica al aparecer) recalculaba Panel, Estadísticas y Registros a la vez en el hilo principal,
+  aunque nadie los mirara: medido con la cuenta real de Jürgen (3.078 registros), abrir Flujo de caja recargó los tres
+  ocultos (1,7 s). Las tres pasan por `PaginaOcultaEspera` (`Logic/Rendimiento231/`): sus observadores con la página
+  oculta apuntan (`hasInterruptedWork`, `calculationInFlight`/`pendingReload`), y la aparición pasa `desdeLaEntrada:
+  true`, porque su `onAppear` puede llegar antes que el `isRootPageShown` nuevo. Reportes ya lo hacía (20-nov). ⇒ **una
+  página de pestaña nueva que recalcule por observadores pasa por la misma puerta**, y lo que pida su aparición corre
+  siempre. Pin: `YalaTests/Rendimiento231/`.
+  **Las demás páginas, desde el encargo 1 de tirones (5-dic):** Grupos, el detalle de grupo y el detalle de persona de
+  Compartido callan su `onChange(of: dataVersion)` ocultas, porque su `onAppear` carga SIEMPRE (`setContext` →
+  `loadData`). Presupuestos y Pagos planificados no recargan al aparecer (solo calculan): pasan por
+  `RecargaApuntadaAlVolver`, que apunta oculta y recarga al volver la página a la vista (un detalle empujado encima sigue
+  a su fila de la lista, y el `onAppear` de la lista no corre). ⇒ antes de callar un observador, mira si su aparición
+  recarga; si solo calcula, apunta. La Bandeja no lleva puerta: es una hoja del Panel y solo existe mientras se ve.
+  **Y el aviso de cambio remoto ya no cuenta los guardados de la contabilidad de la nube** (`YalaSyncMeta*`, cada ciclo
+  de 60 s): lo decide `AvisoCambioRemoto` en el observador de `AppBootstrapper`; el pull de Grupos marca pendiente solo
+  si la página cambió algo (`lastAppliedPageChangedData`).
+- **Una página de pestaña no lee la pestaña elegida en su `body` (tirones 2.3.1 · 8, 6-dic-2026).** Un
+  `.onChange(of: navigation.selectedMainTab)` escrito en el `body` de una página la hace depender de la pestaña: cada cambio,
+  a cualquier pestaña, la evalúa entera aunque esté oculta. Y un `@Environment` declarado en la vista la invalida cuando
+  cambia aunque el `body` no lo lea: `\.isRootPageShown` y `\.scenePhase` en `PanelView` repintaban el Panel al irse y al
+  volver de segundo plano. Medido en el iPhone 14 con 3.100 registros: cambiar Panel ↔ Registros, de 377-511 a 227-352 ms.
+  ⇒ **la reacción al cambio de pestaña pasa por `.alCambiarLaPestanaPrincipal`** (`Logic/Rendimiento231/`), y lo que una
+  página pesada necesite de la página visible o de la fase lo lee un modificador propio (molde `PanelSegunLaPaginaVisible`,
+  que pasa el valor a sus hijos y al manejador de la fase). Se comprueba con `let _ = Self._printChanges()` en el `body`:
+  al cambiar de pestaña solo deben salir la página que se va y la que llega. Pin: `YalaTests/Tirones231Lote8/`.
+- **La lista de Registros no calcula sus meses en el `body`, y su entrada filtra por tramos (tirones 2.3.1 · 3,
+  5-dic-2026).** Meses y totales por día salen de `RecordsViewModel.monthSections`, guardados con su firma; los deja
+  hechos `calculateSummary`, y `groupedRecords` sube una revisión al cambiar. Medido en el iPhone 14 con 3.100
+  registros: entrar de 956 a 534 ms de congelamiento. ⇒ **un dato nuevo que la lista pinte por mes o por día entra en esa
+  firma** (`MonthSectionsKey`), o la lista enseña cifras viejas; y **la entrada de Registros va por
+  `applyFiltersInSteps`**, que no publica si la cesión la corta (página soltada o almacén cambiado). La vista de
+  calendario con un día elegido sigue calculando a mano: es una lista corta. Pin: `YalaTests/RendimientoRegistros231/`.
 - **Volver al Panel ya no recarga por costumbre: recarga si cambió su firma (2026-11-04, card zpgm).** La página sigue
-  montada y sus observadores recalculan con ella oculta, así que el `onAppear` solo recarga si cambió `dataVersion`, si
+  montada (y desde el 5-dic, oculta no recalcula: arriba), así que el `onAppear` solo recarga si cambió `dataVersion`, si
   hubo CUALQUIER guardado de SwiftData en el proceso (`StoreSaveCounter`, `ModelContext.didSave` de cualquier contexto),
   si cambió el día, si el contexto tiene cambios sin guardar o si un cálculo se canceló a medias
   (`PanelReloadFreshness`). Ahorra ~0,7 s de hilo principal por vuelta con 2.337 movimientos. ⇒ **un escritor que
@@ -178,6 +212,21 @@ paths:
   borrar un movimiento entre dos tramos: un guardado que deja borrado algo del cálculo lo corta y pide la recarga
   (`lostRowsToADeletion`). Lo que sigue de una vez: la proyección del saldo (~0,9 s, motor del flujo de caja). Pin:
   `YalaTests/EficienciaRecalculoPanel/`.
+  **Y lo del arranque que no pinta el Panel, después de sus cifras (2026-12-05, tirones 2.3.1 · 5).** La foto de los
+  widgets y la reconciliación de Spotlight iban por tramos, pero empezaban 1-2 s tras el arranque y sus tramos se metían
+  entre las etapas del primer cálculo del Panel. Ahora esperan a `PanelConCifras` (`Logic/FotoWidgetsArranque/`): el
+  Panel la abre al terminar su primer cálculo y, si no hay Panel que calcule (solo grupos, bienvenida, almacén que espera
+  a la nube), la abre un techo de 6 s contado desde la primera espera. ⇒ **un trabajo nuevo del arranque que no pinte el
+  Panel pasa por `await PanelConCifras.esperar()`**; lo del paso a segundo plano no espera
+  (`WidgetDataCache.flushPendingUpdate`). Pin: `YalaTests/TironesArranquePagos231/`.
+  **Y una tarjeta que lee el historial no detecta en su `onAppear` (2026-12-05, tirones 2.3.1 · 5).** Entrar en Pagos
+  planificados congelaba 902 ms con la cuenta real porque «Pagos que se repiten» y los avisos de precio y de baja
+  detectaban antes del primer cuadro. Ahora piden el trabajo con `RefrescoTrasPintar` (`Logic/PagosRecurrentes/`), que
+  corre en el hilo principal un cuadro después, con el contexto atado al almacén (`BoundStoreContext`). ⇒ **una tarjeta
+  nueva que recorra el historial al aparecer pide su refresco por ahí**, y lo que se repite por cobro (normalizar un
+  nombre, buscar su marca) se calcula una vez por nombre o se indexa una vez (`SubscriptionBrandCatalog.matchKeys`).
+  Medido en el iPhone 14 con 3.100 registros: entrar pasa de ~700 a ~500 ms y la detección (~80 ms, antes ~200) ya no
+  cae dentro. Pin: `YalaTests/TironesArranquePagos231/`.
 
 - **«Solo grupos» tiene dos orígenes desde el 2026-10-26 (card p0iu), y la shell los lee juntos.** Sin sesión privada
   (`!hasPrivateSession`, el eje) o con sesión privada y «Solo grupos» elegido en «Cómo usas Yala» (`GroupsOnlyViewMark`,
@@ -808,7 +857,18 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
 
 ## iOS 26 Liquid Glass (OBLIGATORIO)
 - `ToolbarSpacer(.fixed, placement: .topBarTrailing)` — placement es OBLIGATORIO.
-- `.glassEffect()` para chips, barras flotantes, elementos translúcidos.
+- `.glassEffect()` para barras flotantes y elementos translúcidos que NO se desplazan.
+- **Un control DENTRO del contenido que se desplaza lleva superficie sólida, no vidrio (opción B de Jürgen, 5-dic-2026,
+  tirones 2.3.1 · 4): `.contentControlFill(forma)` (`DesignSystem/ContentControlFill.swift`).** El tono también es
+  suyo: la superficie blanca de las tarjetas con sombra suave sobre el fondo gris claro (en oscuro, +12 % de blanco); ni
+  gris («demasiado gris») ni tinte de marca. Un vidrio que se mueve
+  con el scroll se recalcula en cada cuadro: medido en el iPhone 14 con 3.100 registros, desplazar el Panel pedía ~890
+  actualizaciones de SwiftUI por cuadro, la mayoría del «?» de cada widget; sin esos vidrios, ~126. Quitar solo el
+  `.interactive()` no cambiaba nada. El vidrio se queda en la barra de arriba, la de pestañas y el «+». Las piezas
+  compartidas (el «?», la píldora de período, las cabeceras de sección, los chips de filtro y de cuentas) ya lo llevan;
+  una nueva lo usa también, o vuelven los dos estilos. Pin: `YalaTests/Rendimiento231/ControlesDelContenidoSinVidrioTests`.
+  Quedan con vidrio controles propios de Grupos, Informes y Planificación (no medidos). Cómo medirlo:
+  `docs/rendimiento-2-3-1/04-desplazar-medicion.md` (plantilla SwiftUI lanzando la app desde Instruments).
 - Si existe API iOS 26 que mejore integración con sistema, USARLA.
 
 ## Design System (en cambios UI)
@@ -902,7 +962,6 @@ La tabla vista por vista y lo que queda en cards: `docs/fluidez/AUDITORIA-FLUIDE
   - `.subtle` — `theme.background` plano. CUALQUIER sheet desde el bottom (sin detents o `[.large]`); TODO el stack del sheet de Profile (los ~20 Settings + sub-navegación); y success/celebración.
   - `.transparent` — sin fondo (DESNUDO, muestra el fondo de sistema del sheet — decisión owner, NO glassSheet). Sheets con detent PARCIAL fijo (`.medium`/`.height`/`.fraction`) que NO pasan por `.yalaSheetDetents`.
   - `.partialSheet` — sheets cuyo detent sale de `.yalaSheetDetents(_:)`: `.transparent` en ventana compacta, `.subtle` cuando la ventana lo fuerza a `.large`. Dual-detent `[.medium,.large]` con `selection: $selectedDetent` → `isLargeDetent ? .subtle : .transparent`.
-- `.compact` ELIMINADA. `AnimatedMeshBackground` + `MeshConfigResolver` borrados (dead code).
 - **El tamaño de una hoja lo decide la VENTANA, no el aparato (2026-09-28).** Una hoja con detent parcial que en ventana ancha deba ser grande usa `.yalaSheetDetents(_:)` (o `(_:selection:)`) en vez de `.presentationDetents`: en ventana de ancho regular (iPad a pantalla completa, iPhone Duo abierto) o en Mac fuerza `.large`; en compacta (iPhone, iPad en ventana estrecha o Split View) deja los detents. Hoy **19 hojas con detent parcial siguen con `.presentationDetents` a secas** y salen iguales en todas partes (Panel, Flujo de caja, puente de grupos…; ticket `partial-sheets-that-never-adapted-to-the-window`); una hoja nueva que las copie hereda eso. Una vista que necesite el booleano lee `@Environment(\.usesLargeSheets)`. **Nunca** `UIDevice.current.userInterfaceIdiom` para layout, y **nunca** el `horizontalSizeClass` leído dentro de la hoja: ahí lo fija la presentación y no tiene por qué ser el de la ventana que la presenta. Por eso `\.usesLargeSheets` se calcula UNA vez, en la raíz (`YalaApp.rootView` → `.sizesSheetsByWindow()`), y los valores propios del entorno sí llegan intactos a las hojas. Una escena nueva sin ese modificador deja todas sus hojas con los detents de iPhone. Test: `YalaTests/AdaptiveSheetSizingTests.swift`.
 - Param `ignoredEdges: Edge.Set?`: si `nil`, default `.all`. Para vistas con `safeAreaInset` pasar edges específicos (`[.top]`, `[.bottom]`).
 - OUT: WelcomeFlow/onboarding (`DS.Gradients.heroIndigoBlack` especializado), InboxAlertModal (custom modal Color.black backdrop), popovers (iOS nativo).

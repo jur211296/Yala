@@ -114,9 +114,10 @@ final class AccountFormViewModel {
         isApplyingCountsInMoney = false
     }
 
-    /// Si el formulario enseña el interruptor de «Tu dinero hoy».
+    /// Si el formulario enseña el interruptor de «Tu dinero hoy». Con «Solo gastos» no hay saldo que sumar.
     var showsCountsInMoneyToggle: Bool {
-        AccountMoneyToggleLogic.showsToggle(
+        guard !hidesBalances else { return false }
+        return AccountMoneyToggleLogic.showsToggle(
             isArchived: isArchived, excludeFromStatistics: excludeFromStatistics, ownsCardSettings: ownsCardSettings
         )
     }
@@ -319,8 +320,45 @@ final class AccountFormViewModel {
     /// editar, la persona escribe cuánto tiene HOY y elige cómo se corrige. La vista lo enciende fuera del
     /// modo «solo gastos», donde el saldo de hoy no se enseña y el campo sigue pidiendo el saldo de partida.
     ///
-    /// Va apagado por defecto: los dos sentidos del campo conviven, y el viejo es el del modo «solo gastos».
+    /// Va apagado por defecto: los dos sentidos del campo conviven.
     var editsTodayBalance: Bool = false
+
+    // MARK: - «Solo gastos»: sin saldos (lote A de la auditoría 2.4)
+
+    /// Con «Solo gastos» el formulario no habla de saldos: al crear no pide «Saldo inicial» (la cuenta nace en 0) y al
+    /// editar enseña «Gastado hasta hoy» en vez de «Ajuste» y «Nuevo saldo». La vista lo pone desde el modo.
+    var hidesBalances: Bool = false
+
+    /// Qué enseña el formulario en el sitio del saldo.
+    enum BalanceArea: Equatable {
+        /// Nada: una cuenta nueva con «Solo gastos».
+        case none
+        /// «Saldo inicial»: una cuenta nueva sin el modo.
+        case entry
+        /// «Gastado hasta hoy» y «Agregar un gasto que faltó»: editar con el modo.
+        case spentToDate
+        /// «Editar el saldo» (L7-6): editar sin el modo.
+        case todayBalanceEditor
+        /// El editor de antes («Ajuste» y «Nuevo saldo»): editar con `editsTodayBalance` apagado y sin el modo.
+        case legacyEditor
+    }
+
+    var balanceArea: BalanceArea {
+        switch (isEditing, hidesBalances) {
+        case (true, true): return .spentToDate
+        case (false, true): return .none
+        case (true, false): return editsTodayBalance ? .todayBalanceEditor : .legacyEditor
+        case (false, false): return .entry
+        }
+    }
+
+    /// Lo gastado en la cuenta hasta hoy, con la regla de la tarjeta de cuenta del Panel.
+    var gastadoHastaHoy: GastadoHastaHoyLogica.Resumen {
+        GastadoHastaHoyLogica.resumen(accountTransactions.map {
+            GastadoHastaHoyLogica.Fila(fecha: $0.date, importe: $0.amount, tipoAjuste: $0.balanceAdjustmentType,
+                                       categoriaEsIngreso: $0.category?.isIncome)
+        })
+    }
 
     /// La corrección que se aplicará al guardar, con la diferencia y el saldo de partida nuevo.
     /// `nil` al crear la cuenta o con el campo vacío.
@@ -414,6 +452,8 @@ final class AccountFormViewModel {
 
     /// The parsed balance amount from user input
     var parsedBalanceAmount: Double? {
+        // Con «Solo gastos» no hay campo de saldo: lo que quedara escrito no se guarda.
+        guard !hidesBalances else { return nil }
         let trimmed = balanceText.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return nil }
         let magnitude = AmountInputHelper.parseDecimal(trimmed)
@@ -587,7 +627,7 @@ final class AccountFormViewModel {
 
     /// Call this after transactions are loaded to pre-fill the initial balance
     func initializeBalanceIfNeeded() {
-        guard isEditing, !hasInitializedBalance else { return }
+        guard isEditing, !hasInitializedBalance, !hidesBalances else { return }
 
         // If the account has no initial balance transaction, show "Saldo inicial" mode
         // instead of "Ajustar por registro" — e.g., default account from onboarding
@@ -671,6 +711,8 @@ final class AccountFormViewModel {
     }
 
     var isBalanceValid: Bool {
+        // Con «Solo gastos» no se pide saldo: la cuenta nace en 0.
+        if hidesBalances { return true }
         // For new accounts, must have an initial balance
         // For existing accounts, balance change is optional
         if isEditing {

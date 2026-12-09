@@ -41,6 +41,11 @@ extension L10n {
             date.formatted(.dateTime.day().month(.wide).locale(LanguageManager.resolved.locale))
         }
 
+        /// «1 dic»: día y mes corto, para una cápsula.
+        static func diaYMesCorto(_ date: Foundation.Date) -> String {
+            date.formatted(.dateTime.day().month(.abbreviated).locale(LanguageManager.resolved.locale))
+        }
+
         /// «noviembre»: el mes de una fecha.
         static func mes(_ date: Foundation.Date) -> String {
             date.formatted(.dateTime.month(.wide).locale(LanguageManager.resolved.locale))
@@ -72,6 +77,7 @@ extension L10n {
         static func motivo(_ motivo: L.MotivoSinNota) -> String {
             switch motivo {
             case .creaUno: s("capsule.createOne")
+            case .cuentaDesde(let desde): f("capsule.countsFrom", diaYMesCorto(desde))
             case .agregaPagos: s("capsule.addPayments")
             case .registraHoy: s("capsule.recordToday")
             case .sinDatos: s("capsule.noData")
@@ -79,6 +85,16 @@ extension L10n {
             }
         }
         static var capsulaPista: String { s("capsule.hint") }
+
+        // MARK: Presupuestos que aún no cuentan
+
+        /// Por qué la parte de presupuestos aún no cuenta y desde cuándo: el período que mira la nota es anterior.
+        static func aunNoCuentan(_ pendiente: L.AunNoCuentan) -> String {
+            if pendiente.nombres.count == 1, let nombre = pendiente.nombres.first {
+                return f("budgets.notYetOne", nombre, diaYMes(pendiente.desde))
+            }
+            return f("budgets.notYetOther", diaYMes(pendiente.desde))
+        }
 
         // MARK: Consejo bajo la nota
 

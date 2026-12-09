@@ -3,6 +3,8 @@ name: girar-simulador-sin-simulator-app
 description: Esta Mac no tiene Simulator.app; girar, ESTRECHAR y ENSANCHAR la ventana del iPad se hace desde XCUITest (helper XCUIApplication+Window). Medido 2026-09-26 y 2026-09-29
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Girar y estrechar el iPad sin Simulator.app"
 ---
 
 **Esta Mac no tiene Simulator.app** (Xcode 27; `open -a Simulator` falla y no está en

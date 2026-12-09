@@ -3,6 +3,8 @@ name: reference-sentry-api-workflows
 description: Cómo tocar alertas y agrupado de Sentry de Yala por API — /rules/ da 404, las alertas son /workflows/; token del Llavero tiene escritura
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Sentry por API: workflows, no rules"
 ---
 
 Medido el 2026-11-21 (encargo de afinar Sentry).

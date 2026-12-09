@@ -46,7 +46,7 @@ items:
       - {fecha: "2026-09-22", ref: "PR #211", que: "el verify leyó un fetch fallido como outbox vacío"}
       - {fecha: "2026-09-26", ref: "PR #271", que: "el outbox de preferencias ilegible se pisaba"}
       - {fecha: "2026-10-06", ref: "PR #378", que: "una muestra ilegible de la vuelta esperaba 72 h"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:385-420", ".claude/rules/swiftdata-cloudkit.md:593-648", ".claude/rules/archivo/swiftdata-cloudkit.md:79-87", ".claude/rules/swiftdata-cloudkit.md:2019-2036"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:401-436", ".claude/rules/swiftdata-cloudkit.md:609-664", ".claude/rules/archivo/swiftdata-cloudkit.md:79-87", ".claude/rules/swiftdata-cloudkit.md:2057-2074"]
     ultimo_disparo: null
 
   - id: cierre-sin-perder-lo-pendiente
@@ -66,7 +66,7 @@ items:
       - {fecha: "2026-09-26", ref: "PR #256", que: "«Empezar de cero» mataba escrituras de grupo sin subir"}
       - {fecha: "2026-09-26", ref: "PR #257", que: "un drain de Grupos a medias se leía «nada pendiente» al borrar"}
       - {fecha: "2026-09-26", ref: "PR #269", que: "el cierre privado perdía capturas de Apple Pay y Siri sin materializar"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:325-383", ".claude/rules/swiftdata-cloudkit.md:475-523", ".claude/rules/swiftdata-cloudkit.md:1741-1741", ".claude/rules/archivo/swiftdata-cloudkit.md:112-112"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:341-399", ".claude/rules/swiftdata-cloudkit.md:491-539", ".claude/rules/swiftdata-cloudkit.md:1741-1741", ".claude/rules/archivo/swiftdata-cloudkit.md:112-112"]
     ultimo_disparo: null
 
   - id: hlc-sendlocal-y-orden-de-subida
@@ -84,7 +84,7 @@ items:
     origen:
       - {fecha: "2026-09-26", ref: "PR #259", que: "el reloj por delante encallaba el drain de Grupos para siempre"}
       - {fecha: "2026-10-07", ref: "commit a1b7297c5", que: "un teléfono con la hora adelantada ganaba todos los conflictos"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:524-583"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:540-599"]
     ultimo_disparo: null
 
   - id: columna-de-sync-declara-since
@@ -100,7 +100,7 @@ items:
     origen:
       - {fecha: "2026-10-18", ref: "commit 968335ddb", que: "una columna a secas divergía el Merkle en teléfonos viejos"}
       - {fecha: "2026-10-24", ref: "PR #623", que: "Grupos sin cabecera de capability apagaba el Merkle del parque viejo"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:179-187"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:183-191"]
     ultimo_disparo: null
 
   - id: campo-de-modelo-es-campo-de-cloudkit
@@ -117,7 +117,7 @@ items:
     origen:
       - {fecha: "2026-06-27", ref: "commit 9f64e02c1", que: "«isOpeningBalance» entró sin desplegar el esquema: el sync de Grupos quedó muerto cuatro días"}
       - {fecha: "2026-10-10", ref: "PR #442", que: "faltaban 14 campos en el esquema de producción y 31 en el de desarrollo"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:177-177"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:181-181"]
     ultimo_disparo: null
 
   - id: drain-y-apply-sin-tablas-enteras
@@ -134,7 +134,7 @@ items:
     origen:
       - {fecha: "2026-10-31", ref: "PR #723", que: "la app se congelaba segundos en el drain (YALA-IOS-2)"}
       - {fecha: "2026-11-13", ref: "commit b3e31c700", que: "el apply buscaba fila a fila, 4 s por página (YALA-IOS-J)"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:1943-1961", ".claude/rules/swiftdata-cloudkit.md:2019-2036"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:1981-1999", ".claude/rules/swiftdata-cloudkit.md:2057-2074"]
     ultimo_disparo: null
 
   - id: token-nil-no-es-sesion-caducada
@@ -168,7 +168,7 @@ items:
     origen:
       - {fecha: "2026-09-23", ref: "PR #230", que: "la sesión del adopt sobrevivía a su salida"}
       - {fecha: "2026-09-26", ref: "PR #255", que: "el desasociar no verificaba que la sesión se cerrara"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:1343-1380", ".claude/rules/swiftdata-cloudkit.md:1776-1802"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:1359-1396", ".claude/rules/swiftdata-cloudkit.md:1814-1840"]
     ultimo_disparo: null
 
   - id: frontera-de-persona-no-hereda
@@ -189,7 +189,7 @@ items:
       - {fecha: "2026-09-17", ref: "PR #192", que: "la sesión de la persona anterior sobrevivía a empezar de cero y reinstalar"}
       - {fecha: "2026-09-29", ref: "PR #298", que: "otra cuenta entraba sobre el corpus y el outbox de la primera"}
       - {fecha: "2026-10-01", ref: "PR #317", que: "quien entraba por un grupo heredaba las preferencias del dueño"}
-    regla: [".claude/rules/archivo/swiftdata-cloudkit.md:100-100", ".claude/rules/swiftdata-cloudkit.md:1705-1705", ".claude/rules/archivo/swiftdata-cloudkit.md:106-106", ".claude/rules/swiftdata-cloudkit.md:1902-1923"]
+    regla: [".claude/rules/archivo/swiftdata-cloudkit.md:100-100", ".claude/rules/swiftdata-cloudkit.md:1705-1705", ".claude/rules/archivo/swiftdata-cloudkit.md:106-106", ".claude/rules/swiftdata-cloudkit.md:1940-1961"]
     ultimo_disparo: null
 
   # ───────────────────────────────── Puente de Grupos ─────────────────────────────────
@@ -224,7 +224,7 @@ items:
       - {fecha: "2026-07-30", ref: "commit ad9371481", que: "el gasto de grupo que llegaba por sync se quedaba sin registro personal"}
       - {fecha: "2026-08-02", ref: "commit 830516882", que: "quien recibía el borrado de un gasto se quedaba la transacción"}
       - {fecha: "2026-09-05", ref: "commit ac8880de8", que: "el gasto de quien acababa de unirse no llegaba a su cuenta sin relanzar"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:1693-1693", ".claude/rules/swiftdata-cloudkit.md:1711-1711"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:1709-1709", ".claude/rules/swiftdata-cloudkit.md:1727-1727"]
     ultimo_disparo: null
 
   - id: gasto-de-grupo-cuenta-mi-parte-una-vez
@@ -264,7 +264,7 @@ items:
       - {fecha: "2026-09-22", ref: "PR #215", que: "un journal ilegible se leía como «notStarted» y concedía"}
       - {fecha: "2026-09-27", ref: "PR #273", que: "el cambio de Apple ID se comprobaba antes de existir el controller"}
       - {fecha: "2026-09-27", ref: "PR #274", que: "el cierre privado borraba lo local con una migración en vuelo"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:221-323"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:237-339"]
     ultimo_disparo: null
 
   - id: esperas-de-migracion-con-techo
@@ -284,7 +284,7 @@ items:
       - {fecha: "2026-09-22", ref: "PR #212", que: "la subida del snapshot se quedaba al 55 % sin techo"}
       - {fecha: "2026-09-23", ref: "PR #223", que: "causas definitivas alternando nunca llegaban al techo corto"}
       - {fecha: "2026-09-23", ref: "PR #226", que: "el efecto del adopt reintentaba para siempre"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:683-845", ".claude/rules/swiftdata-cloudkit.md:1384-1384", ".claude/rules/swiftdata-cloudkit.md:1411-1548"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:699-861", ".claude/rules/swiftdata-cloudkit.md:1400-1400", ".claude/rules/swiftdata-cloudkit.md:1427-1564"]
     ultimo_disparo: null
 
   - id: salir-de-fase-repone-pendientes
@@ -301,7 +301,7 @@ items:
     origen:
       - {fecha: "2026-09-16", ref: "PR #186", que: "«migration_in_progress» se quedaba puesto en el backend para siempre"}
       - {fecha: "2026-09-27", ref: "PR #275", que: "Activar la nube perdía el «completeReverseServer»"}
-    regla: [".claude/rules/swiftdata-cloudkit.md:1386-1386", ".claude/rules/swiftdata-cloudkit.md:1607-1620"]
+    regla: [".claude/rules/swiftdata-cloudkit.md:1402-1402", ".claude/rules/swiftdata-cloudkit.md:1623-1636"]
     ultimo_disparo: null
 
   - id: syncid-cambiado-escribe-testigo
@@ -425,7 +425,7 @@ items:
       - {fecha: "2026-09-09", ref: "PR #111", que: "la marca no llegaba a las superficies secundarias"}
       - {fecha: "2026-09-09", ref: "PR #113", que: "el gasto de grupo perdía la marca de sus patas"}
       - {fecha: "2026-10-12", ref: "commit f6c68cc18", que: "dos criterios de aproximado en la misma pantalla"}
-    regla: [".claude/rules/currency-fx.md:190-248"]
+    regla: [".claude/rules/currency-fx.md:208-266"]
     ultimo_disparo: null
 
   # ─────────────────────────────────── Fechas y períodos ───────────────────────────────────
@@ -466,6 +466,27 @@ items:
     regla: [".claude/rules/currency-fx.md:117-133", ".claude/rules/ingreso-gasto.md:67-75"]
     ultimo_disparo: null
 
+  - id: ocurrencia-de-pago-planificado
+    area: fechas
+    titulo: "Qué ocurrencia de un pago planificado retiene, salta o paga un gesto, con el mismo calendario que Planificación."
+    disparador:
+      rutas: ["Yala/App/Logic/ScheduledDraftOccurrenceLogic.swift", "Yala/App/Logic/Calculators/PlannedOccurrenceBuilder.swift", "Yala/Utils/ScheduledPaymentDateCalculator.swift", "Yala/App/Services/ScheduledPaymentDraftService.swift", "Yala/App/Services/ScheduledPaymentPayNow.swift", "Yala/App/Services/InboxPlannedJoin.swift", "Yala/App/ViewModels/ScheduledPaymentsViewModel.swift", "Yala/Services/DraftService.swift", "Yala/Models/ScheduledPayment.swift"]
+      patrones: ['[Oo]ccurrence', '\bnextDueDate\b', '\blastPaidDate\b', '[Ss]kip(ped)?Dates?', 'DateSkipped', '\bselectedWeekdays\b', '\bpaymentDates\w*\(', '\badvanceToNextDueDate\b', '\bdateCalculatorParams\b', '\bretreat\(']
+    comprobacion: >-
+      El gesto (aprobar, descartar, asociar un registro, saltar, «Pagar ahora») actúa sobre la ocurrencia que la persona
+      eligió: un pendiente atrasado retiene la suya y no la próxima fecha; la próxima fecha avanza solo si se resolvió la
+      vigente (o un adelanto), y la fecha de pago no retrocede; resolver una fecha deja los pendientes de las demás. El
+      calendario de `ScheduledDraftOccurrenceLogic` coincide con el de `ScheduledPaymentDateCalculator` también en un
+      pago semanal de varios días, cada N semanas, el 29 de febrero y el fin de mes. El caso trae una ocurrencia
+      atrasada y otra vigente del mismo pago.
+    pruebas: [PagoSemanalVariosDiasOcurrenciaTests, AsociarOcurrenciaAtrasadaTests, AsociarPlanificadoRetiraSoloSuPendienteTests, ScheduledDraftOccurrenceLogicTests, PlannedOccurrenceBuilderTests]
+    origen:
+      - {fecha: "2026-11-05", ref: "commit 889f00f1a", que: "el avance y la vuelta atrás del pago anual del 29 de febrero no seguían el calendario"}
+      - {fecha: "2026-12-03", ref: "commit 8180e2ad7", que: "asociar o saltar una fecha retiraba todos los pendientes; el revisor, corrido a mano, halló tres bordes más"}
+      - {fecha: "2026-12-04", ref: "tickets/done/2026-12-04-pagos-planificados-atrasados-multi-dia.md", que: "un pago de lunes y jueves leía el jueves atrasado como la próxima fecha, y asociar una atrasada la adelantaba"}
+    regla: ["tickets/done/2026-12-03-hallazgos-lote-e-permiso-y-bandeja.md:34-42", "tickets/done/2026-12-04-pagos-planificados-atrasados-multi-dia.md:1-12"]
+    ultimo_disparo: null
+
   # ─────────────────────────────── Formulario de Nuevo registro ───────────────────────────────
 
   - id: nuevo-registro-cambia-de-alto
@@ -481,7 +502,7 @@ items:
     origen:
       - {fecha: "2026-11-15", ref: "PR #920", que: "las categorías a un toque bajaron las acciones y rompieron tres pruebas"}
       - {fecha: "2026-11-16", ref: "PR #1009", que: "en SE la guía señalaba Categoría bajo Guardar"}
-    regla: ["tickets/done/2026-11-16-ui-tests-rojos-tandas.md:64-69", ".claude/rules/swiftui-ds.md:425-431"]
+    regla: ["tickets/done/2026-11-16-ui-tests-rojos-tandas.md:82-87", ".claude/rules/swiftui-ds.md:517-523"]
     ultimo_disparo: null
 
   - id: borrador-sobrevive-a-la-hoja

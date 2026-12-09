@@ -18,6 +18,7 @@
 "widget.gallery.cashFlow.desc" = "Was im Zeitraum hereinkam und hinausging. Tippe, um es in Trends zu sehen.";
 "widget.gallery.balance" = "Kontostand";
 "widget.gallery.balance.desc" = "Was du auf deinen Konten hast, und sein Verlauf. Tippe, um das Panel zu sehen.";
+"widget.gallery.balance.desc.expensesOnly" = "Was du im Zeitraum ausgegeben hast, und der Verlauf. Tippe, um das Panel zu sehen.";
 "widget.gallery.budgets" = "Budgets";
 "widget.gallery.budgets.desc" = "Wie es um deine Budgets steht. Tippe, um Budgets zu sehen.";
 "widget.gallery.latestRecords" = "Letzte Einträge";

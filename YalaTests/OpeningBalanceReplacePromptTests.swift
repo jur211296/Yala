@@ -14,7 +14,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Saldo inicial: qué reemplazaría añadir otro", .serialized)
+@Suite("Saldo inicial: qué reemplazaría añadir otro", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct OpeningBalanceReplacePromptTests {
 

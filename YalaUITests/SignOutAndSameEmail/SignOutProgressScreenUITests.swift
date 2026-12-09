@@ -56,7 +56,12 @@ final class SignOutProgressScreenUITests: XCTestCase {
         let survived = app.alerts.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "sigue abierta")).firstMatch
         let exportPending = app.alerts.buttons.matching(NSPredicate(
             format: "label IN %@", ["Cerrar sesión igualmente", "Quitar mis datos igualmente"])).firstMatch
-        let deadline = Date().addingTimeInterval(120)
+        // La espera es del producto, no de la prueba: sin iCloud en el simulador el export nunca se confirma y cada vuelta
+        // de la espera agota sus 45 s (`PrivateSignOutExportGateLogic.budgetSeconds`) antes del aviso. Medido el 5-dic: en
+        // la Max, una vuelta (48 s de este bucle, 75,7 s la prueba); en la Mini, 116–118 s la prueba, que cuadra con dos
+        // vueltas (inferido: la espera también corre pegada al arm, `armAfterCredentials`). Con 120 s el margen era de
+        // ~20 s y la Max cayó el 4-dic. Dos vueltas más un minuto de holgura.
+        let deadline = Date().addingTimeInterval(2 * 45 + 60)
         while !survived.exists && Date() < deadline {
             if exportPending.exists { exportPending.tap() }
             _ = survived.waitForExistence(timeout: 2)

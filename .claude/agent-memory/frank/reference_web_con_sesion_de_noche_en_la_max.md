@@ -3,6 +3,8 @@ name: web-con-sesion-de-noche-en-la-max
 description: De noche en la Max, la prueba con sesión de Yala web en producción y el artifact público pueden no tener vía (iPhone 14 reflejado por otra app, Chrome sin extensión); staging con Playwright en la Mini sí funciona.
 metadata:
   type: reference
+  indice: entorno
+  titulo: "Yala web con sesión, de noche en la Max"
 ---
 
 Medido el 2026-11-16 (lote 5 de Yala web, sesión nocturna en la Max, ~21:45 Lima):

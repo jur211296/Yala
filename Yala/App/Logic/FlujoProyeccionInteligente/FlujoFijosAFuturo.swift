@@ -67,6 +67,23 @@ enum FlujoFijosAFuturo {
             .union(store.stringArray(forKey: legacyDefaultsKey) ?? [])
     }
 
+    /// Un fijo apagado se queda apagado aunque cambie cómo se detecta (encargo «el mes que no cuadra», 6-dic-2026): de
+    /// un mes a otro, un gasto puede pasar de detectarse por su grupo («Gimnasio») a por un comercio de ese grupo
+    /// («Gimnasio · SmartFit»), o al revés, y su clave estable cambia. Está apagado si lo está su clave o la del mismo
+    /// lado y grupo al otro nivel: el grupo entero apaga sus comercios, y un comercio apagado apaga el grupo cuando el
+    /// fijo pasa a ser el grupo entero.
+    static func estaApagado(_ fijo: FlujoProyeccionInteligente.Fijo, en excluidos: Set<String>) -> Bool {
+        guard !excluidos.isEmpty else { return false }
+        let clave = fijo.claveEstable
+        if excluidos.contains(clave) { return true }
+        let grupo = fijo.claveEstableDelGrupo
+        if fijo.clave.comercio != nil { return excluidos.contains(grupo) }
+        return excluidos.contains { $0.hasPrefix(grupo + separador) }
+    }
+
+    /// El separador de las partes de una clave estable (`Fijo.claveEstable`).
+    static let separador = "|"
+
     // MARK: - Escritura
 
     /// Lo olvida todo (al reiniciar el plan). Viaja: los otros teléfonos vuelven a considerarlo todo.
@@ -74,11 +91,20 @@ enum FlujoFijosAFuturo {
         guardar([], defaults: defaults)
     }
 
-    /// Enciende o apaga una partida. Devuelve el conjunto que queda guardado.
+    /// Enciende o apaga una partida. Devuelve el conjunto que queda guardado. Encender retira también lo que la apagaba
+    /// al otro nivel (`estaApagado`): su grupo, o los comercios de su grupo; si no, el interruptor no volvería a
+    /// encenderse.
     @discardableResult
     static func considerar(_ clave: String, _ considerar: Bool, defaults: UserDefaults? = nil) -> Set<String> {
         var actuales = excluidos(defaults: defaults)
-        if considerar { actuales.remove(clave) } else { actuales.insert(clave) }
+        if considerar {
+            actuales.remove(clave)
+            let grupo = grupoDe(clave)
+            actuales.remove(grupo)
+            actuales = actuales.filter { !$0.hasPrefix(grupo + separador) }
+        } else {
+            actuales.insert(clave)
+        }
         guardar(actuales, defaults: defaults)
         return actuales
     }
@@ -96,6 +122,12 @@ enum FlujoFijosAFuturo {
     private static func guardar(_ conjunto: Set<String>, defaults: UserDefaults?) {
         publicar(codificar(conjunto), defaults: defaults)
         (defaults ?? almacen).removeObject(forKey: legacyDefaultsKey)
+    }
+
+    /// La clave del grupo de una clave estable: lado y grupo, sin el comercio (`in|n`, `out|s:…`).
+    static func grupoDe(_ clave: String) -> String {
+        let partes = clave.components(separatedBy: separador)
+        return partes.prefix(2).joined(separator: separador)
     }
 
     // MARK: - Formato

@@ -347,6 +347,53 @@ if printf '%s\n' "$salida" | grep -qxE 'SubUITests|OtraUITests'; then mal "fuera
 git checkout -q c9
 espera "anfitrión sin ramas → el fichero entero" "$(sel --base base --cabeza HEAD)" "HostUITests AnchoUITests"
 
+# 23 · quitar comentarios (2026-12-03). El recorrido carácter a carácter pasó a una expresión regular
+# para que el banco no llegue al tope de 300 s del CI. Cada fila es la salida del recorrido viejo:
+# cadena que cierra en el salto de línea, `\` que se come la comilla o el salto, `/* */` que deja sus
+# saltos, `//` dentro de una cadena, comentario sin cerrar y `/*/`.
+resultado=$(python3 -I - "$PY" <<'PY'
+import importlib.util, sys
+s = importlib.util.spec_from_file_location('sel', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+tabla = [
+    ('"a//b" // c\nx', '"a//b" \nx'),
+    ('"abierta // no\nsig // si', '"abierta // no\nsig '),
+    ('a/*b\nc', 'a\n'),
+    ('p /* "x */ q "y', 'p  q "y'),
+    ('"esc\\" // c', '"esc\\" // c'),
+    ('"\\\n"//', '"\\\n"'),
+    ('/*/x*/y', 'y'),
+    ('a/*b\n*/c', 'a\nc'),
+    ('"\\', '"\\'),
+]
+mal = [(e, m.sin_comentarios(e), q) for e, q in tabla if m.sin_comentarios(e) != q]
+print('ok' if not mal else '; '.join(f'{e!r} → {o!r}, esperado {q!r}' for e, o, q in mal))
+PY
+)
+if [ "$resultado" = ok ]; then ok "comentarios fuera, cadenas intactas"; else mal "comentarios fuera, cadenas intactas" "$resultado"; fi
+
+# 24 · clon parcial (2026-12-03). El checkout del CI no trae el contenido de los ficheros de un commit
+# viejo, y `cat-file --batch` lo bajaba uno a uno: 105 s en la primera llamada real del banco. El
+# lector lo pide de una vez. Aquí, sin red: un clon `--filter=blob:none` del árbol de mentira por
+# file://, que lee todo igual que el original con UNA sola descarga.
+git config uploadpack.allowFilter true && git config uploadpack.allowAnySHA1InWant true
+if git clone -q --filter=blob:none --no-checkout "file://$A" "$TMP/parcial" 2>"$TMP/stderr"; then
+  resultado=$(cd "$TMP/parcial" && GIT_TRACE2="$TMP/traza-parcial" python3 -I - "$PY" "$A" <<'PY'
+import importlib.util, subprocess, sys
+s = importlib.util.spec_from_file_location('sel', sys.argv[1]); m = importlib.util.module_from_spec(s); s.loader.exec_module(m)
+d = m.DeGit('.', 'origin/base')
+d.precargar(d.ficheros)
+mal = [r for r in d.ficheros
+       if d.leer(r) != subprocess.run(['git', '-C', sys.argv[2], 'show', f'base:{r}'], capture_output=True, text=True).stdout]
+print('ok' if d.ficheros and not mal else f'{len(d.ficheros)} ficheros; distintos: {mal[:5]}')
+PY
+)
+  descargas=$(grep -c 'cmd_name fetch' "$TMP/traza-parcial" 2>/dev/null)
+  if [ "$resultado" = ok ] && [ "${descargas:-0}" -le 1 ]; then ok "clon parcial: se lee todo con una sola descarga"
+  else mal "clon parcial: se lee todo con una sola descarga" "lectura: $resultado · descargas: ${descargas:-0}"; fi
+else
+  mal "clon parcial: se lee todo con una sola descarga" "no se pudo clonar: $(cat "$TMP/stderr")"
+fi
+
 cd "$RAIZ" || exit 1
 
 # ── Casos reales ───────────────────────────────────────────────────────────────────────────────
@@ -362,7 +409,13 @@ if [ "$REALES" = si ]; then
     # techo, clases que tienen que salir DENTRO
     for caso in "30 SplitCalculatorUITests" "40 SplitCalculatorUITests AccountCardPickersUITests"; do
       techo=${caso%% *}; dentro_esperadas=${caso#* }
+      t0=$SECONDS
       python3 -I "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min "$techo" --json-a "$TMP/p920.json" >/dev/null 2>"$TMP/stderr"
+      # Techo por llamada (2026-12-03): antes del arreglo de `tipos()` cada una tardaba ~19 s en una
+      # Mac y el banco entero 246-301 s en el CI (tope 300). Hoy ~1 s en la Mac. Si una vuelve a pasar
+      # de 60 s, el banco lo dice con nombre antes de que el CI lo corte sin decir por qué.
+      seg=$((SECONDS - t0))
+      if [ "$seg" -gt 60 ]; then mal "#920 · techo $techo: la llamada tardó ${seg} s (más de 60)"; fi
       resultado=$(python3 - "$TMP/p920.json" $dentro_esperadas <<'PY'
 import json, sys
 p = json.load(open(sys.argv[1]))
@@ -377,6 +430,16 @@ PY
       nombre="#920 · techo $techo: dentro ${dentro_esperadas// /, }; las cuatro del mínimo, en el informe"
       if [ "$resultado" = ok ]; then ok "$nombre"; else mal "$nombre" "$resultado"; fi
     done
+    # Misma salida con otra semilla de hash (2026-12-07). Recorrer conjuntos en su orden de hash
+    # decidía qué identificador puntuaba y qué miembros se seguían: sobre este merge, 8 semillas
+    # daban 8 planes distintos (puntos, orden y motivos). Sin `-I`, que ignora `PYTHONHASHSEED`.
+    for semilla in 1 2; do
+      PYTHONHASHSEED=$semilla python3 -s "$PY" --base "$M920^1" --cabeza "$M920" --arbol-de "$M920" --techo-min 30 \
+        --json-a "$TMP/semilla-$semilla.json" >/dev/null 2>"$TMP/stderr"
+    done
+    nombre="#920 · dos semillas de hash, el mismo plan"
+    if [ -s "$TMP/semilla-1.json" ] && cmp -s "$TMP/semilla-1.json" "$TMP/semilla-2.json"; then ok "$nombre"
+    else mal "$nombre" "$(diff "$TMP/semilla-1.json" "$TMP/semilla-2.json" 2>&1 | head -6)"; fi
   fi
 fi
 

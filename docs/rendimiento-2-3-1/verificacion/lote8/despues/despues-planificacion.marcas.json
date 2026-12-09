@@ -1,0 +1,38 @@
+[
+ {
+  "t": 1796573492.2946959,
+  "evento": "bloque-planificacion"
+ },
+ {
+  "t": 1796573492.294709,
+  "evento": "mas-volver-2"
+ },
+ {
+  "t": 1796573494.453753,
+  "evento": "presupuestos-entrar"
+ },
+ {
+  "t": 1796573499.4971159,
+  "evento": "presupuestos-desplazar"
+ },
+ {
+  "t": 1796573502.592345,
+  "evento": "presupuestos-desplazar:fin"
+ },
+ {
+  "t": 1796573504.107021,
+  "evento": "pagos-planificados-entrar"
+ },
+ {
+  "t": 1796573508.4554088,
+  "evento": "pagos-planificados-desplazar"
+ },
+ {
+  "t": 1796573514.551727,
+  "evento": "pagos-planificados-desplazar:fin"
+ },
+ {
+  "t": 1796573516.106855,
+  "evento": "fin-en-panel"
+ }
+]

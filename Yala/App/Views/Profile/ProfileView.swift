@@ -1256,8 +1256,18 @@ struct ProfileView: View {
         .alert(L10n.Settings.signOutPendingTitle, isPresented: $showSignOutPendingAlert) {
             signOutBlockedButtons(identifier: "signout_pending_ok")
         } message: {
-            Text(L10n.Settings.signOutPendingMessage)
+            Text(signOutPendingMessage)
         }
+    }
+
+    /// El texto del aviso pasajero y, si se sabe, cuántos cambios faltan por subir (pulido 2.3.1): entre un intento y
+    /// el siguiente la persona ve que avanza.
+    private var signOutPendingMessage: String {
+        guard case .blocked(let pending, .transient) = signOutCoordinator.phase,
+              let count = CloudSignOutFlowLogic.transientProgressCount(pending) else {
+            return L10n.Settings.signOutPendingMessage
+        }
+        return L10n.Settings.signOutPendingMessage + "\n\n" + L10n.Settings.signOutPendingProgress(count)
     }
 
     private func deleteAccountPresentations<Content: View>(_ content: Content) -> some View {

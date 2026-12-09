@@ -1,0 +1,25 @@
+{
+  "area": "more-dashboard-icons",
+  "codeGlobs": [
+    "Yala/App/Views/More/**",
+    "Yala/App/Views/Profile/ProfileView.swift",
+    "Yala/App/Views/Settings/PersonalizationSettingsView.swift",
+    "Yala/App/Views/Shared/ProfileToolbarButton.swift",
+    "Yala/App/ContentView.swift",
+    "Yala/App/Tips/ProTourManager.swift",
+    "Yala/App/Views/Favorites/FavoritesListView.swift",
+    "Yala/App/Views/Groups/GroupsContainerView.swift",
+    "Yala/App/Views/More/MoreView.swift",
+    "Yala/App/Views/Panel/PanelSheetsModifier.swift",
+    "Yala/App/Views/Planning/PlanningView.swift",
+    "Yala/App/Views/Profile/YalaAccountView.swift",
+    "Yala/App/Views/Records/RecordsStandaloneView.swift",
+    "Yala/App/Views/Reports/FinancialReportView.swift",
+    "Yala/App/Views/Statistics/DetailContainerView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "device-qa + unit:YalaTests/YalaThemeColorfulIconsTests (forcesMonochromeIcons/effectiveColorfulIcons) + xcuitest:YalaUITests/PersonalizationColorfulIconsUITests (toggle alterna)",
+  "owner": "",
+  "lastVerified": "2026-12-02"
+}

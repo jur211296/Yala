@@ -40,11 +40,14 @@ enum InviteLinkService {
         guard let shareData = shareURL.absoluteString.data(using: .utf8) else { return nil }
         let encoded = base64URLEncode(shareData)
 
+        // Mis filas por fila, no el flag pelado: al recién llegado por enlace el pull no le enciende el flag hasta reabrir
+        // la app, y la vista previa ponía su nombre en vez del de quien invita (card del lote L08, 2.3.1).
+        let mine = Set(GroupExpenseService.resolveAllCurrentUserMembers(from: members).map(\.id))
         let memberNames = members
             .filter(\.isActive)
             .prefix(5)
             .map { member -> String in
-                if member.isCurrentUser {
+                if mine.contains(member.id) {
                     return String(inviterName.prefix(20))
                 }
                 return String(member.displayName.prefix(20))
@@ -103,11 +106,14 @@ enum InviteLinkService {
         else { return nil }
         let encoded = base64URLEncode(innerData)
 
+        // Mis filas por fila, no el flag pelado: al recién llegado por enlace el pull no le enciende el flag hasta reabrir
+        // la app, y la vista previa ponía su nombre en vez del de quien invita (card del lote L08, 2.3.1).
+        let mine = Set(GroupExpenseService.resolveAllCurrentUserMembers(from: members).map(\.id))
         let memberNames = members
             .filter(\.isActive)
             .prefix(5)
             .map { member -> String in
-                if member.isCurrentUser {
+                if mine.contains(member.id) {
                     return String(inviterName.prefix(20))
                 }
                 return String(member.displayName.prefix(20))
@@ -205,8 +211,9 @@ enum InviteLinkService {
     // MARK: - Extract Metadata
 
     /// Metadata branded del invite link (parámetros n/i/c/m del URL). Usada
-    /// para personalizar el banner de invitación con identidad del grupo.
-    struct BrandedMetadata: Equatable, Sendable, Codable {
+    /// para personalizar el banner de invitación con identidad del grupo. `nonisolated`: viaja dentro de
+    /// `PendingJoinEntry`, que se compara y codifica fuera del actor principal.
+    nonisolated struct BrandedMetadata: Equatable, Sendable, Codable {
         let name: String?
         let icon: String?
         let color: String?

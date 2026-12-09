@@ -97,6 +97,9 @@ struct NewTransactionView: View {
     /// La foto del formulario al abrirse, ya con lo precargado (UX 2.2 · L2-4): si lo de ahora es distinto, hay algo
     /// escrito o elegido a mano y cerrar pregunta.
     @State private var formBaseline: NewTransactionViewModel.FormSnapshot?
+    /// El favorito marcado en la fila de favoritos. Vive aquí y no en la fila porque la fila se pliega con el teclado
+    /// (pulido 2.3.1); se quita al cambiar de tipo de registro y al empezar un registro nuevo.
+    @State private var chosenFavorite: PersistentIdentifier?
     /// El formulario abrió con lo que se escribía antes de que iOS cerrara Yala (card 77j1): sale la línea que lo dice.
     @State private var restoredDraft = false
     /// Este formulario escribió o recuperó el borrador guardado, y por eso lo borra al cerrarse. Otro formulario (uno
@@ -559,7 +562,8 @@ struct NewTransactionView: View {
                             IconFavoritesRow(
                                 transactionType: viewModel.transactionType,
                                 onSelect: { prefillFromFavorite($0) },
-                                onSeeAll: { viewModel.showFavoritesSheet = true }
+                                onSeeAll: { viewModel.showFavoritesSheet = true },
+                                chosen: $chosenFavorite
                             )
                             .padding(.top, DS.Spacing.sm)
                         }
@@ -663,7 +667,8 @@ struct NewTransactionView: View {
                     // Solo las cuentas de la moneda junto al monto (Jürgen, 23-nov-2026); para cambiarla, la cápsula
                     // «S/ ▾». En Caso A ya manda la divisa fija del grupo.
                     currencyScope: isBridgedCasoA ? nil : viewModel.amountCurrencyCode,
-                    sizing: .mediumFirst
+                    sizing: .mediumFirst,
+                    onCreatedAccount: { adoptCreatedAccount($0, into: \.selectedAccount) }
                 )
             }
             .sheet(isPresented: $viewModel.showSourceAccountSelector, onDismiss: returnToKeyboardBarField) {
@@ -671,7 +676,8 @@ struct NewTransactionView: View {
                     selectedAccount: $viewModel.sourceAccount,
                     title: L10n.Transaction.sourceAccount,
                     excludeAccount: viewModel.destinationAccount,
-                    sizing: .mediumFirst
+                    sizing: .mediumFirst,
+                    onCreatedAccount: { adoptCreatedAccount($0, into: \.sourceAccount) }
                 )
             }
             .sheet(isPresented: $viewModel.showDestinationAccountSelector, onDismiss: returnToKeyboardBarField) {
@@ -680,7 +686,8 @@ struct NewTransactionView: View {
                     title: L10n.Transaction.destinationAccount,
                     excludeAccount: viewModel.sourceAccount,
                     sizing: .mediumFirst,
-                    offersCreatingAccount: true
+                    offersCreatingAccount: true,
+                    onCreatedAccount: { adoptCreatedAccount($0, into: \.destinationAccount) }
                 )
             }
             .sheet(isPresented: $viewModel.showSubcategorySelector, onDismiss: returnToKeyboardBarField) {
@@ -892,7 +899,7 @@ struct NewTransactionView: View {
             type: viewModel.transactionType,
             onAccountChange: followSelectedAccount,
             onCanSaveChange: celebrateCompleteIfNeeded,
-            onTypeChange: reloadForeignRate
+            onTypeChange: followTypeChange
         ))
         .onChange(of: viewModel.destinationAccount) { _, _ in
             Task {
@@ -1089,46 +1096,19 @@ struct NewTransactionView: View {
     /// - Parameter compact: con poco alto (un iPhone SE) el aire entre bloques baja de `xxl` a `md`, para que la pregunta
     ///   del monto, la pista y los chips en dos filas (lote decidido 2.2 · 02, sesión B) quepan sin desplazar: la card de
     ///   L2-10 pide «Etiquetas» a la vista sin deslizar también en el SE. En un iPhone normal no cambia nada.
-    /// Las descripciones anteriores como cápsulas. Tocar una pone su texto exacto.
+    /// Las descripciones anteriores como cápsulas. Tocar una pone su texto exacto. La fila es la misma que la de la hoja de
+    /// un pendiente de la Bandeja (`DescriptionSuggestionChipsRow`).
     private func descriptionSuggestionsRow(_ suggestions: [String]) -> some View {
-        // Centradas bajo el campo cuando caben; si no, se desplazan a los lados.
-        ViewThatFits(in: .horizontal) {
-            descriptionSuggestionChips(suggestions)
-                .padding(.horizontal, DS.Spacing.lg)
-            ScrollView(.horizontal, showsIndicators: false) {
-                descriptionSuggestionChips(suggestions)
-                    .padding(.horizontal, DS.Spacing.lg)
-            }
-            .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-            .fadesTowardVerticalBar()
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(L10n.Transaction.descriptionSuggestions)
-        .accessibilityIdentifier("new_transaction_description_suggestions")
-    }
-
-    private func descriptionSuggestionChips(_ suggestions: [String]) -> some View {
-        HStack(spacing: DS.Spacing.sm) {
-            ForEach(suggestions, id: \.self) { text in
-                Button {
-                    DS.Haptic.selection()
-                    // En un registro nuevo, también la cuenta, la subcategoría y las etiquetas en las que coinciden los
-                    // anteriores con ese texto, sin pisar lo elegido a mano (ajuste 4 de la hoja B1).
-                    viewModel.applyDescriptionSuggestion(
-                        text, baselineAccount: formBaseline?.account,
-                        autofills: transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly)
-                } label: {
-                    Text(text)
-                        .font(DS.Typography.subheadline)
-                        .lineLimit(1)
-                        .padding(.horizontal, DS.Spacing.md)
-                        .padding(.vertical, DS.Spacing.xs)
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(.plain)
-                .glassEffect(.regular.interactive(), in: .capsule)
-                .accessibilityIdentifier("new_transaction_description_suggestion")
-            }
+        DescriptionSuggestionChipsRow(
+            suggestions: suggestions,
+            rowIdentifier: "new_transaction_description_suggestions",
+            chipIdentifier: "new_transaction_description_suggestion"
+        ) { text in
+            // En un registro nuevo, también la cuenta, la subcategoría y las etiquetas en las que coinciden los
+            // anteriores con ese texto, sin pisar lo elegido a mano (ajuste 4 de la hoja B1).
+            viewModel.applyDescriptionSuggestion(
+                text, baselineAccount: formBaseline?.account,
+                autofills: transactionToEdit == nil && viewModel.editingTransaction == nil && !isBridgedReadOnly)
         }
     }
 
@@ -2270,6 +2250,7 @@ struct NewTransactionView: View {
         draft?.adopt(next)
         splitFieldState.reset()
         formBaseline = next.formSnapshot
+        chosenFavorite = nil
         draft?.baseline = formBaseline
 
         DS.Haptic.success()
@@ -2600,6 +2581,13 @@ struct NewTransactionView: View {
         reloadForeignRate()
     }
 
+    /// Otro tipo de registro: la tasa se recarga y el favorito marcado deja de valer (pulido 2.3.1). Va por el observador
+    /// del formulario, no por la fila, que con el teclado puesto no está montada.
+    private func followTypeChange() {
+        chosenFavorite = nil
+        reloadForeignRate()
+    }
+
     private func reloadForeignRate() {
         Task { await viewModel.loadForeignExchangeRate(context: modelContext, keepManual: false) }
     }
@@ -2681,6 +2669,7 @@ struct NewTransactionView: View {
         draft?.adopt(fresh)
         splitFieldState.reset()
         formBaseline = fresh.formSnapshot
+        chosenFavorite = nil
         draft?.baseline = formBaseline
         NewRecordDraftStore.clear()
         setOwnsSavedDraft(false)
@@ -2718,6 +2707,18 @@ struct NewTransactionView: View {
     private var hasUnsavedInput: Bool {
         guard !isBridgedReadOnly, let formBaseline else { return false }
         return viewModel.formSnapshot != formBaseline
+    }
+
+    /// La cuenta que la hoja de cuentas acaba de crear no cuenta como cambio (pulido 2.3.1): se pone y entra en la foto de
+    /// partida (también la del borrador) si hasta entonces nada había cambiado. Con algo cambiado, cerrar sigue preguntando.
+    private func adoptCreatedAccount(
+        _ account: Account, into slot: ReferenceWritableKeyPath<NewTransactionViewModel, Account?>
+    ) {
+        let before = viewModel.formSnapshot
+        viewModel[keyPath: slot] = account
+        formBaseline = GroupFormDiscardLogic.baselineAfterCreatedAccount(
+            baseline: formBaseline, beforePick: before, afterPick: viewModel.formSnapshot)
+        draft?.baseline = formBaseline
     }
 
     private func closeOrAskToDiscard() {

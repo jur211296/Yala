@@ -12,16 +12,21 @@ paths:
 
 # CI de GitHub: qué frena el merge
 
-El ruleset de `2.1` exige tres checks: `tests`, `coverage-index` y `gateway`. El auto-merge
-(ADR-054 de casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
-`gh api repos/jur211296/Yala/rulesets/24270515`.
+Los rulesets de `1.0`, `2.3.1` y `2.4` exigen tres checks: `tests`, `coverage-index` y `gateway`,
+con `strict` apagado (no hace falta rebasar sobre la base para mergear). El auto-merge (ADR-054 de
+casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
+`gh api repos/jur211296/Yala/rulesets/28591626` (el de `2.3.1`; `gh api repos/jur211296/Yala/rulesets`
+los lista). El de `2.2` se borró el 2026-12-04 junto con su rama.
+
+El push a `2.3.1` solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. El push a
+`2.4` y a `1.0` corre las tandas de unit enteras (`on.push` y job `build` de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
 | Unit pure-logic y context-based | **Sí**, desde el 2026-10-10 | jobs `build` → `unit` (3 tandas) → `tests` |
 | UI (XCUITest) | No: advisory y solo en la nocturna | job `ui` |
 | UI de lo tocado | No corre en el CI: solo en el paso 3 de `/gate`, en local | `qa/scripts/interfaz-de-lo-tocado.py` |
-| Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de 2.3) |
+| Revisor con checklist | No corre en el CI: paso 4 bis de `/gate`, en local y en observar | `qa/scripts/checklist-elegir.py` (de la rama base) |
 | El aviso a Grok | No, salvo que no quede ningún canal | job `aviso` |
 
 ## Los unit van en tres jobs, y `tests` es solo su veredicto (2026-11-21)
@@ -29,12 +34,12 @@ El ruleset de `2.1` exige tres checks: `tests`, `coverage-index` y `gateway`. El
 Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR que compilaba tardaba
 ~66 min en el p50: build desde cero (~27), pure-logic (~23) y context-based (~4) en serie en un runner.
 
-- **`build`** compila una vez y sube los productos. **Reusa el DerivedData del último build de 2.3**
+- **`build`** compila una vez y sube los productos. **Reusa el DerivedData del último build de su rama base**
   (`actions/cache`, clave = Xcode + `Package.resolved` + commit). Medido en la Max: frío 214 s; mismo
   checkout 23 s; cambio dentro de una vista 47 s; solo un test 65 s; cambio de interfaz en un fichero
   central 192 s. **La ruta tiene que ser la misma** (copiado a otra, recompila entero) y la caché de
   compilación de Xcode sola, sin el resto del DerivedData, no gana nada (218 s).
-  Guarda el push a 2.3/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
+  Guarda el push a 2.3.1/2.4/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
   rompe el run (`continue-on-error`): compila desde cero.
   **Desde el 2026-11-25 la caché sí recorta** (clave `ddp-v2`): medido sobre 63 PR del 19 al 25-nov, se
   restauraba y el build tardaba igual (~29 min), porque el checkout deja todas las fechas nuevas y el
@@ -80,7 +85,7 @@ GitHub servía el cron de `qa.yml` con 6-10 h de retraso (entre las 09:00 y las 
 
 ## `coverage-index` corre dos bancos en segundo plano (2026-11-21)
 
-`interfaz-de-lo-tocado-test.sh` (~100 s) y `sim-lock-test.sh` (~82 s) se lanzan con
+`interfaz-de-lo-tocado-test.sh` (~6 s en la Mac desde el arreglo del 3-dic; medido el 7-dic) y `sim-lock-test.sh` (~82 s) se lanzan con
 `qa/scripts/bancos-en-fondo.sh lanzar` y un último paso (`if: !cancelled()`) los espera. **El sitio en
 el job importa**: `sim-lock-test` cuenta procesos `xcodebuild` y va después de los bancos que crean uno
 de mentira; `interfaz-de-lo-tocado-test` hace `git fetch` y va después del otro paso que lo hace. Un
@@ -101,8 +106,11 @@ por PR sin un presupuesto de macOS aprobado.
 - **Lo que queda**: el script elige las clases del paso 3 de `/gate` en la Mini o la Max (gratis),
   con techo de 30 min y la lista de lo que deja fuera. Su banco (`interfaz-de-lo-tocado-test.sh`)
   corre en `coverage-index`, que es ubuntu y no cuesta.
+  **El plan no depende del orden de hash de Python** (7-dic): todo recorrido que decide un empate va
+  en orden, y un caso del banco corre el merge real dos veces con `PYTHONHASHSEED` distinto y exige el
+  mismo JSON. Antes, 8 semillas daban 8 planes distintos sobre el mismo diff.
 - **Lo que eso significa**: la interfaz no tiene red en el PR. Un PR que se cuele sin gate (o con
-  el paso 3 saltado) solo se ve en la nocturna, ya dentro de `2.3`. Por eso el paso 3 del gate no
+  el paso 3 saltado) solo se ve en la nocturna, ya dentro de la rama de integración. Por eso el paso 3 del gate no
   se salta, y lo que el script deja FUERA va al informe del gate como no corrido.
 
 ## La regla: un unit en rojo pone `tests` en rojo
@@ -133,27 +141,38 @@ Desde el 2026-11-17 (propuesta P1 de verificación, `docs/verificacion/`). Del 1
 rescates en 47 de 338 corridas, todos de la familia `CurrencyConverter*`: un rojo rescatado
 mergeaba en verde y nadie se enteraba.
 
-- **La lista es `qa/cuarentena.json`, y el CI la lee de `origin/2.3`, nunca del PR** (paso
-  «Cuarentena de pruebas inestables» de cada tanda del job `unit`). Apuntar una prueba es un PR propio a 2.3, con
-  dueño, ticket, fecha de entrada y motivo; no viaja dentro del PR que la rescata.
+- **La lista es `qa/cuarentena.json`, y el CI la lee de la RAMA BASE, nunca del PR** (paso
+  «Cuarentena de pruebas inestables» de cada tanda del job `unit`): la base del PR, o la propia rama en un
+  push o la nocturna. Hasta el 2026-12-03 se leía siempre de `origin/2.3`; con 2.3 congelada mientras
+  Apple la revisa, los PR a `2.3.1` y `2.4` se juzgaban con una lista que nadie podía tocar. Apuntar una
+  prueba es un PR propio a la rama de integración, con dueño, ticket, fecha de entrada y motivo; no viaja
+  dentro del PR que la rescata. **Cada rama de integración tiene su lista**: lo que se apunta en `2.3.1`
+  no llega a los PR de `2.4` hasta que `2.3.1` se mergea en `2.4`.
 - `ci-reintentar-rojos.sh --cuarentena` juzga cada rescate: en la lista, aviso con dueño y días;
   fuera, aviso «Rescate fuera de cuarentena» en el PR (anotación) y en el resumen del job. Los
   arranques fallidos del simulador no pasan por la lista: son infraestructura.
 - **Modo observar**: el rescate fuera de lista se anota y no frena. El interruptor es `_meta.modo`
-  (`observar` → `bloquear`) en el fichero de 2.3. **El 1-dic-2026 no se promovió**: en dos semanas,
+  (`observar` → `bloquear`) en el fichero de la rama base. **El 1-dic-2026 no se promovió**: en dos semanas,
   54 rescates fuera de lista en 47 corridas, 24 de 192 PR con unit (12,5 %; el criterio era ≤ 5 %), y
-  `PanelVueltaSinRecalcularTests` sin ticket ni dueño. La decisión es de Jürgen, con las opciones en
-  `docs/verificacion/medicion-2026-12-01/`. Esa misma sesión decide si un fichero ilegible bloquea
-  (hoy cuenta como lista vacía en observar, con un error visible; ojo: un `git fetch` caído también
-  deja el fichero ilegible).
+  `PanelVueltaSinRecalcularTests` sin ticket ni dueño (`docs/verificacion/medicion-2026-12-01/`).
+  **Jürgen eligió la opción A el 1-dic**: las tres familias vivas entran con dueño y ticket (hecho el
+  3-dic: `PanelVueltaSinRecalcularTests`, `FotoWidgetPorEtapasTests` y un caso de `GroupsSyncClientTests`,
+  vencen el 17-dic) y la cuarentena **se promueve el 8-dic si esa semana ningún PR cayó por un rescate
+  fuera de lista**; si cayó alguno, no se promueve y se le informa con las cifras.
+- **Una lista ilegible bloquea desde que se promueve** (decisión del 1-dic). Ilegible es JSON roto o un
+  `git fetch` de la base que falla 3 veces. El interruptor es `CUARENTENA_ILEGIBLE` (arriba de `qa.yml`):
+  en `observar` cuenta como lista vacía en observar, con error visible; en `bloquear`, como lista vacía en
+  bloquear (todo rescate, rojo). **Promover es cambiar las dos líneas en el mismo PR**: `_meta.modo` en la
+  lista de la rama de integración y `CUARENTENA_ILEGIBLE` en el workflow. Un fichero AUSENTE en la base
+  sigue contando en observar.
 - **Antes de promover, mide**: `recoger.py` y `analizar.py` de esa carpeta sacan los rescates fuera
   de lista por PR y familia de las anotaciones de los jobs. Una familia que cae a diario sin ticket
   se apunta primero; promover con ella fuera pone en rojo PR que no la tocan.
 - **A los 14 días sin arreglo, la prueba se borra con su porqué** (o sale de la lista si ya está
   arreglada). El CI la lista como vencida en el resumen del job; no borra nada solo.
 - Banco: `cuarentena-test.sh` (valida la lista del árbol y el lector) y
-  `ci-reintentar-rojos-test.sh`, casos 21-28. Los dos en `coverage-index`.
-- Solo la LISTA se lee de 2.3; el script que la aplica sigue siendo el del PR. Leer también las
+  `ci-reintentar-rojos-test.sh`, casos 21-28 (26 bis y ter, la lista ilegible). Los dos en `coverage-index`.
+- Solo la LISTA se lee de la rama base; el script que la aplica sigue siendo el del PR. Leer también las
   reglas del gate de la rama base es la propuesta P4.
 - **Vale también para la UI de la nocturna (2026-11-25).** Se apunta como `YalaUITests/Suite/test_caso()`
   (o `YalaUITests/Suite`). La prueba corre igual; si su rojo final está en la lista, el paso «Veredicto de
@@ -161,16 +180,17 @@ mergeaba en verde y nadie se enteraba.
   ticket y días. Sin modo bloquear para la UI (es advisory); la caducidad de 14 días, igual. Banco:
   `ci-ui-veredicto-test.sh`.
 
-## Revisor con checklist: en el gate, en observar, leído de 2.3
+## Revisor con checklist: en el gate, en observar, leído de la rama base
 
 Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). Paso 4 bis de `/gate`: un solo agente
 `revisor-checklist` recibe el diff y los ítems de `qa/checklist-confiabilidad.yaml` que dispara, y
 hace hasta tres rondas con la sesión. No corre en el CI: es local, como la interfaz de lo tocado.
 
-- **Se leen de `origin/2.3`, nunca del PR**: la checklist, `qa/scripts/checklist-elegir.py` (el gate
+- **Se leen de la rama base del lote, nunca del PR** (desde el 2026-12-03 la elige
+  `qa/scripts/base-de-la-rama.sh`: `origin/2.3.1` en un lote de 2.3.1; antes, siempre `origin/2.3`): la checklist, `qa/scripts/checklist-elegir.py` (el gate
   lo saca con `git show`) y las instrucciones del revisor (el selector mete el cuerpo de
-  `.claude/agents/revisor-checklist.md` de 2.3 en el encargo). Un PR que cambie cualquiera de los tres
-  se juzga con los de 2.3, y el informe lo avisa. Cambiar las reglas es un PR propio a 2.3.
+  `.claude/agents/revisor-checklist.md` de la base en el encargo). Un PR que cambie cualquiera de los tres
+  se juzga con los de la base, y el informe lo avisa. Cambiar las reglas es un PR propio a esa rama.
 - **Solo lógica cara**: aplica si dispara un ítem de nube, dinero, migración, fechas o formulario. Los
   de `pruebas` acompañan y no lo disparan solos. Tope de 10 ítems; no se rellena hasta 3.
 - **Medido sobre los 215 PR mergeados a 2.3 del 3 al 17-nov** (con los 30 ítems de la checklist): el
@@ -179,15 +199,15 @@ hace hasta tres rondas con la sesión. No corre en el CI: es local, como la inte
 - **Validado** sobre el PR de categorías a un toque (#920): el revisor señaló
   `SplitCalculatorUITests` y `AccountCardPickersUITests`, las dos que ese PR rompió sin correrlas. No
   es una prueba ciega: ese PR es uno de los dos orígenes del ítem.
-- **Modo observar**: no bloquea. El interruptor es la constante `MODO` del selector, en 2.3. El
+- **Modo observar**: no bloquea. El interruptor es la constante `MODO` del selector, en la rama de trabajo. El
   resultado va al cuerpo del PR («Revisor con checklist», con los ids) y a la línea `Verificado:`
   (`· revisor N ítems, H hallazgos, K aceptados`). `ultimo_disparo` no se escribe en el YAML: la
   revisión mensual (P5) lo cuenta de los PR.
 - **Cuándo pasa a bloquear**: no antes del **15-dic-2026** ni de **30 PR con revisor**. Se cuenta con
-  `git log origin/2.3 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
+  `git log origin/2.3.1 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
   Se promueve si al menos la mitad de los hallazgos acabaron aceptados (arreglados) y menos de uno de
   cada diez PR quedó «sin acuerdo». Bloquear significa: sin sello mientras quede un hallazgo sin
-  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en 2.3.
+  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en la rama de trabajo (`2.3.1`).
 - Banco: `qa/scripts/checklist-elegir-test.sh` (repo de mentira con su rama de reglas), en
   `coverage-index`.
 
@@ -249,7 +269,9 @@ aparecen en ningún sitio**. Pasó del 23 al 29-oct de 2026: las tres tandas se 
   una en frío con tope de 25 y el runner tarda de 11 a 25+ min: cuatro de ocho se quedaron sin
   tests el 4-nov. No se vuelve a compilar por tanda. `-only-testing` no recorta el build:
   `build-for-testing` compila `YalaTests` igual.
-- **`max-parallel` deja un `macOS` libre para el CI de los PR**: GitHub sirve la nocturna de día.
+- **`max-parallel: 4` deja un `macOS` libre para el CI de los PR** (desde el 2026-12-01; antes, 3 y
+  dos libres). Cuatro tandas a la vez acaban la nocturna antes de la mañana; si vuelve a meterse en la
+  jornada, mira primero a qué hora la lanzó el vigilante antes de subir el número.
 - **El primer test de cada tanda paga el arranque del simulador** si nadie lo calienta antes
   (`ci-calentar-simulador.sh`). Un rojo que siempre cae en el primer caso de una tanda es eso, no
   el test.

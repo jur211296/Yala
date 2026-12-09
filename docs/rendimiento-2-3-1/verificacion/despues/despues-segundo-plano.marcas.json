@@ -1,0 +1,18 @@
+[
+ {
+  "t": 1796541530.207993,
+  "evento": "bloque-segundo-plano"
+ },
+ {
+  "t": 1796541530.2080672,
+  "evento": "segundo-plano"
+ },
+ {
+  "t": 1796541540.391094,
+  "evento": "volver"
+ },
+ {
+  "t": 1796541550.647404,
+  "evento": "fin"
+ }
+]

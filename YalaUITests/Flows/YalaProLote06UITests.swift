@@ -26,10 +26,10 @@ final class YalaProLote06UITests: XCTestCase {
     }
 
     private func tapVoice(_ app: XCUIApplication) {
-        let voice = app.buttons["panel_action_voice"]
-        XCTAssertTrue(voice.waitForExistence(timeout: 10), "No apareció Voz en el Panel.")
-        XCTAssertTrue(voice.waitForHittable(timeout: 10), "Voz existe pero no se puede tocar.")
-        voice.tap()
+        let voice = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(voice.waitForExistence(timeout: 10), "No apareció el «+» en el Panel.")
+        XCTAssertTrue(voice.waitForHittable(timeout: 10), "El «+» existe pero no se puede tocar.")
+        app.openVoiceEntryFromFAB()
     }
 
     private func openFromOutside(_ app: XCUIApplication, _ link: String) {
@@ -237,7 +237,7 @@ final class YalaProLote06UITests: XCTestCase {
     /// Control de L17-7: con más de 5 días por delante, nada en el Panel.
     func test_trialBanner_hiddenBeforeTheLastFiveDays() {
         let app = launch { $0.launchForUITest(pro: true, fakePrices: true, proTrialDays: 12) }
-        XCTAssertTrue(app.buttons["panel_action_voice"].waitForExistence(timeout: 10), "El Panel no cargó.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "El Panel no cargó.")
         XCTAssertFalse(app.staticTexts["trial_banner_line"].waitForExistence(timeout: 3),
                        "El banner de la prueba salió con 12 días por delante.")
     }

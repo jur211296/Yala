@@ -3,6 +3,8 @@ name: restore-start-fresh-pasa-por-la-puerta
 description: PR #155 (2026-09-14) — «Empezar desde cero» en Restaurar entra a la puerta de iCloud y borra de verdad. Qué quedó fuera, con qué ticket, y qué falta verificar en device.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "restore-start-fresh-pasa-por-la-puerta"
 ---
 
 **«Empezar desde cero» en la pantalla de Restaurar ya borra: entra a la puerta de iCloud del paso 4.**

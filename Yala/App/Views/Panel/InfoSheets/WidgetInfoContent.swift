@@ -92,6 +92,13 @@ extension WidgetInfoKind {
         }
     }
 
+    /// El nombre del «?» para VoiceOver. Con «Solo gastos» la tendencia es de gastos, no de saldo: «Tendencia de gastos»
+    /// (lote E de la auditoría 2.4). Los demás, y sin el modo, el título de la hoja.
+    func accessibilityTitle(isExpensesOnlyMode: Bool) -> String {
+        if isExpensesOnlyMode, self == .trend { return SoloGastosPulidoText.trendInfoTitle }
+        return title
+    }
+
     /// Alto del previewBox del sheet pedagógico, calibrado al contenido más alto
     /// del kind. Evita que el preview se apriete (pies large + leyenda lateral,
     /// tops large con 5 filas + barras) o sobre todo en widgets con stacked chart.
@@ -149,7 +156,9 @@ struct WidgetInfoContent {
     /// interacción).
     let sections: (WidgetSize) -> [InfoSection]
 
-    static func content(for kind: WidgetInfoKind) -> WidgetInfoContent {
+    /// - Parameter isExpensesOnlyMode: «Solo gastos». Hoy solo cambia la ayuda del «Flujo del dinero», que con el modo
+    ///   no habla de ingresos (lote B de hallazgos 2.3.1).
+    static func content(for kind: WidgetInfoKind, isExpensesOnlyMode: Bool = false) -> WidgetInfoContent {
         switch kind {
         case .trend:
             let interactiveChip = InfoChip(label: L10n.Panel.WidgetInfo.Trend.chip1,
@@ -612,7 +621,10 @@ struct WidgetInfoContent {
                     [
                         InfoSection(
                             question: L10n.Panel.WidgetInfo.Sankey.whatQ,
-                            answer: L10n.Panel.WidgetInfo.Sankey.whatA
+                            // Con «Solo gastos» el flujo no tiene ingresos: «por dónde entra (ingresos)» no se ve.
+                            answer: isExpensesOnlyMode
+                                ? HallazgosLoteBText.sankeyWhatExpensesOnly
+                                : L10n.Panel.WidgetInfo.Sankey.whatA
                         ),
                         InfoSection(
                             question: L10n.Panel.WidgetInfo.Sankey.howQ,

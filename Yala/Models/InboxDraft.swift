@@ -190,6 +190,15 @@ final class InboxDraft: Identifiable {
     /// anterior a 2.3 no lo conoce y ve el borrador unido, sin más.
     var joinRecordRaw: String?
 
+    // MARK: - Grupo elegido (Bandeja, decisión A de Jürgen del 4-dic-2026)
+
+    /// El grupo (o la persona) elegido en el botón «Compartido» del editor, guardado al «Dejar para después» para que el
+    /// borrador vuelva con él. UUID del `SplitGroup` en minúsculas (como `splitGroupZoneID`): un `String` y no un `UUID`
+    /// porque es un puntero a otro store (Grupos), no una identidad de este, y así viaja tal cual a CloudKit y a la nube.
+    /// `nil` en todo borrador de antes y en los personales. Si el grupo ya no es elegible al volver, el editor lo ignora
+    /// (`BandejaGrupoGuardadoLogic`). Una versión anterior a 2.3.1 no lo conoce y ve el borrador personal.
+    var chosenGroupID: String?
+
     // MARK: - Computed Properties
 
     var sourceType: DraftSourceType {
@@ -365,8 +374,12 @@ final class InboxDraft: Identifiable {
     ///
     /// El aviso de importe cambiado tampoco: aprobarlo es AJUSTAR una transacción que ya existe, y eso se decide en su hoja,
     /// viendo las dos cifras, no deslizando ni en «Aprobar todo».
+    ///
+    /// Un borrador con un grupo guardado tampoco (decisión A de Jürgen del 4-dic-2026): deslizar lo registraría como gasto
+    /// personal; su editor lo convierte en gasto del grupo (`BandejaGrupoGuardadoLogic.blocksQuickApproval`).
     var requiresApprovalForm: Bool {
         sourceType == .groupScheduledExpense || isSettlementAmountChangeNotice || isSplitLinesMismatchNotice
+            || BandejaGrupoGuardadoLogic.blocksQuickApproval(storedGroupID: chosenGroupID)
     }
 
     // MARK: - Init

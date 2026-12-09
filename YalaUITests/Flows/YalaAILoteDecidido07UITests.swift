@@ -37,9 +37,7 @@ final class YalaAILoteDecidido07UITests: XCTestCase {
                 + (undoNoticeSeconds.map { ["-uitest-undo-notice-seconds", String($0)] } ?? [])
         )
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let chatEntry = app.buttons["stats_action_ai"]  // Registros sin flotante (card 97gc): la fila de arriba
-        XCTAssertTrue(chatEntry.waitForExistence(timeout: 15), "No aparece la entrada de Yala IA en Registros.")
-        chatEntry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 15), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
         XCTAssertTrue(app.textFields["chat_input"].waitForExistence(timeout: 10), "No se abrió Yala IA.")
         return app
     }
@@ -220,9 +218,7 @@ final class YalaAILoteDecidido07UITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: false, deeplink: "panel", fakePrices: true)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        let entry = app.buttons["panel_action_ai"]
-        XCTAssertTrue(entry.waitForExistence(timeout: 15), "No aparece la píldora de Yala IA.")
-        entry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 15), "No aparece la píldora de Yala IA.")  // Yala IA, en la hoja del «+»
 
         XCTAssertTrue(app.buttons["upgrade_prompt_cta"].waitForExistence(timeout: 10), "No salió la hoja de Pro.")
         XCTAssertTrue(app.descendants(matching: .any)["upgrade_prompt_chat_demo"].exists,

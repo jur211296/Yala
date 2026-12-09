@@ -45,8 +45,8 @@ final class Bienvenida23BaseUITests: XCTestCase {
         XCTAssertTrue(deck.waitForExistence(timeout: 10), "No salió el mazo de Primeros pasos.")
         XCTAssertTrue(deck.label.contains("1 de 7"), "El mazo empieza en el paso 1: «\(deck.label)».")
         XCTAssertTrue(deck.label.contains("Crea tu primera cuenta"), "Paso 1 por su nombre: «\(deck.label)».")
-        XCTAssertFalse(app.buttons["panel_create_first_account"].exists, "En la llegada, el mazo es la única acción.")
-        XCTAssertFalse(app.buttons["panel_action_new"].exists, "En la llegada, el mazo es la única acción.")
+        XCTAssertFalse(app.buttons["fab_create_first_account"].exists, "En la llegada, el mazo es la única acción.")
+        XCTAssertFalse(app.buttons["fab_new_transaction"].exists, "En la llegada, el mazo es la única acción.")
         attach(app, "llegada-mazo")
 
         // Desde el 20-nov-2026 (opción B de Jürgen) no hay hoja «Ver los 7 pasos»: el progreso va en el mazo.

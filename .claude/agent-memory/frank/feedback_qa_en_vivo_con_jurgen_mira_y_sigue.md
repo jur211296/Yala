@@ -3,6 +3,8 @@ name: qa-en-vivo-con-jurgen-mira-y-sigue
 description: Cuando Jürgen prueba él mismo en el iPhone 14, no lanzar request_human_action ni tocar: mirar la pantalla con capturas y seguirle; y lo que la prueba destapa va a su card, no al PR.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "QA en vivo: mira y sigue"
 ---
 
 Cuando Jürgen está probando en el iPhone 14, **no le lances `request_human_action`** (lo rechazó el 2026-11-13: «estoy

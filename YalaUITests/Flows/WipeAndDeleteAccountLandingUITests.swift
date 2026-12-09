@@ -62,7 +62,7 @@ final class WipeAndDeleteAccountLandingUITests: XCTestCase {
             Tras vaciar no salió el aviso de empezar de cero: la persona queda en un Panel vacío sin saber por dónde seguir.
             """)
         XCTAssertTrue(toast.label.contains("empezaste de cero"), "El aviso no es el de vaciar: «\(toast.label)».")
-        XCTAssertTrue(app.buttons["panel_create_first_account"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["fab_create_first_account"].waitForExistence(timeout: 5),
                       "El Panel vacío no ofrece «Crea tu primera cuenta».")
         XCTAssertFalse(app.buttons["welcome_access_icloud"].exists, "Vaciar llevó al Welcome.")
 

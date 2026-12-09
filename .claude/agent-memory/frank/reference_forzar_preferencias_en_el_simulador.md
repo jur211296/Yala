@@ -3,6 +3,8 @@ name: forzar-preferencias-en-el-simulador
 description: Receta medida para escribir UserDefaults de Yala en el simulador sin -uitest (estados de días: Nº de registros, fechas, pasos) — cfprefsd y la trampa de plutil con claves con puntos
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Forzar preferencias en el simulador"
 ---
 
 Para auditar lo que se oculta bajo `-uitest` (tips, «Primeros pasos», banners) hay que conducir la app SIN `-uitest`

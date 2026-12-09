@@ -277,6 +277,48 @@ struct PreviousPeriodHelperTests {
 
     @Test func formatVariation_zero() {
         let result = PreviousPeriodHelper.formatVariation(0.0)
-        #expect(result == "+0%")
+        #expect(result == "0%")
+    }
+
+    // MARK: - El signo sale del valor redondeado (pulido 2.3.1)
+
+    @Test func formatVariationValue_smallPositiveRoundsToZero_hasNoPlus() {
+        #expect(PreviousPeriodHelper.formatVariationValue(0.04) == "0%")
+    }
+
+    @Test func formatVariationValue_smallNegativeRoundsToZero_hasNoMinus() {
+        #expect(PreviousPeriodHelper.formatVariationValue(-0.04) == "0%")
+    }
+
+    @Test func formatVariationValue_exactZero_isPlainZero() {
+        #expect(PreviousPeriodHelper.formatVariationValue(0) == "0%")
+        #expect(PreviousPeriodHelper.formatVariationValue(-0.0) == "0%")
+    }
+
+    @Test func formatVariationValue_halfTenthThatRoundsToZero_hasNoSign() {
+        // El formateador redondea a la par: 0,05 pinta «0».
+        let result = PreviousPeriodHelper.formatVariationValue(0.05)
+        let digits = result.filter(\.isNumber)
+        if digits.allSatisfy({ $0 == "0" }) {
+            #expect(result == "0%")
+        } else {
+            #expect(result.hasPrefix("+"))
+        }
+    }
+
+    @Test func formatVariationValue_largeValues_keepTheirSign() {
+        #expect(PreviousPeriodHelper.formatVariationValue(1234.56).hasPrefix("+"))
+        #expect(PreviousPeriodHelper.formatVariationValue(1234.56).hasSuffix("%"))
+        #expect(PreviousPeriodHelper.formatVariationValue(-1234.56).hasPrefix("-"))
+        #expect(PreviousPeriodHelper.formatVariationValue(0.06) == "+0.1%"
+            || PreviousPeriodHelper.formatVariationValue(0.06) == "+0,1%")
+        #expect(PreviousPeriodHelper.formatVariationValue(-0.06).hasPrefix("-"))
+    }
+
+    @Test func displaysAsZero_isTheSameBoundaryAsTheText() {
+        for value in [0.0, 0.04, -0.04, 0.05, -0.05, 0.06, -0.06, 12.5] {
+            let text = PreviousPeriodHelper.formatVariationValue(value)
+            #expect(PreviousPeriodHelper.displaysAsZero(value) == (text == "0%"))
+        }
     }
 }

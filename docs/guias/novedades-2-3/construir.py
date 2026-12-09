@@ -2,8 +2,8 @@
 
 Uso: python3 construir.py <salida.html> [capturas.json]
 
-`capturas.json` es un objeto {id: "data:image/jpeg;base64,..."}. Las capturas no se guardan en el repo: se sacan del
-artifact publicado (el `img` de cada ítem en el bloque `<script id="data">`) o de un barrido nuevo.
+`capturas.json` es un objeto {id: "data:image/jpeg;base64,..."}; el de esta carpeta tiene las capturas de la guía
+(desde el 6-dic). Para volver a sacarlas de un artifact publicado: extraer_capturas.mjs.
 """
 import json
 import os

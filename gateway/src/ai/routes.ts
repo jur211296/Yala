@@ -1,4 +1,4 @@
-import { CHAT_REWRITE_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
+import { CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
 import type { TaskId } from "./tasks";
 
 /**
@@ -305,6 +305,18 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     provider: "openai",
     model: "gpt-6-luna",
     params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: RECEIPT_SPLIT_SCHEMA, strictSchema: true, maxOutputTokens: 4000 },
+    retries: 0,
+  },
+  // Capa de IA liviana de la Bandeja (2.3.1): el modelo y el esfuerzo de la lectura del correo del banco
+  // (`MAIL_READ_ROUTE`), que ya lee estos mismos cargos, y JSON estricto. Sin proveedor nuevo: OpenAI, como la política
+  // nombra. Tope: el JSON cabe en ~120 tokens; con el razonamiento `low`, 600 como la lectura del correo. Banco del
+  // 2026-12-02 (`bench/results/2026-12-02-bandeja-ia/`): 40/40 en 20 casos × 2 (nombre limpio 15 % → 100 %, pareja con su
+  // planificado 77 % → 100 %), p50 1,8 s, 0,126 USD por 1 000. Detrás del interruptor `BANDEJA_IA` (handler.ts).
+  "inbox.enrich": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: INBOX_ENRICH_SCHEMA, strictSchema: true, maxOutputTokens: 600 },
     retries: 0,
   },
   // Banco de voz del 2026-10-07 (docs/ai-voice-bench-2026-10.md): de 15 variantes medidas, la que menos se equivoca.

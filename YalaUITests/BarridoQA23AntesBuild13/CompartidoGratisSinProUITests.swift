@@ -55,9 +55,9 @@ final class CompartidoGratisSinProUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: false, deeplink: "records", aiConsent: true)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        let action = app.buttons["stats_action_image"]
+        let action = app.buttons["fab_new_transaction"]
         XCTAssertTrue(action.waitForHittable(timeout: 15), "Falta la acción de foto de Registros.")
-        action.tap()
+        app.openImageEntryFromFAB()
         XCTAssertTrue(app.descendants(matching: .any)["upgrade_prompt_title"].waitForExistence(timeout: 10),
                       "En una cuenta gratis la foto personal debería pedir Pro: la cuenta de la prueba no es gratis.")
         attach(app, "00-control-foto-personal-pide-pro")
@@ -142,7 +142,7 @@ final class CompartidoGratisSinProUITests: XCTestCase {
                             extraArguments: ["-uitest-seed-compartido-persona"] + sizeArguments)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         // Marta se siembra al abrir Compartido: se entra por ahí y se vuelve al Panel.
-        XCTAssertTrue(app.buttons["groups_action_new_expense"].waitForExistence(timeout: 15), "No abrió Compartido.")
+        XCTAssertTrue(app.buttons["groups_fab_new"].waitForExistence(timeout: 15), "No abrió Compartido.")
         app.selectTab(.panel)
         app.revealPanelFAB().tap()
         let manual = app.buttons["fab_manual"]

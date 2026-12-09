@@ -3,6 +3,8 @@ name: feedback_el_gemelo_vive_en_el_mismo_save
 description: Al cerrar un «default optimista», el criterio de alcance es qué corre DENTRO del mismo save/transacción, no la lista de sitios del ticket.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El gemelo vive en el mismo save"
 ---
 
 El ticket nombraba tres sitios; dentro del MISMO `applyPage` había dos gemelos más (búsqueda de fila y

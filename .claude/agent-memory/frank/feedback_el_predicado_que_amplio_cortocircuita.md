@@ -3,6 +3,8 @@ name: el-predicado-que-amplio-cortocircuita
 description: Ampliar un predicado no solo añade población — si quien lo lee cortocircuita, TAPA los estados que venían detrás; mide qué se vuelve inalcanzable
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El predicado que amplío CORTOCIRCUITA"
 ---
 
 **Antes de añadir un término a un predicado, mira el `if` que lo consume: si cortocircuita, el

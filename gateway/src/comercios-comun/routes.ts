@@ -13,6 +13,7 @@ import type { Context } from "hono";
 import type { Env } from "../env";
 import { allowsDevBypass } from "../env";
 import { requireSession } from "../auth";
+import { conReintentoD1 } from "../d1-reintento";
 import { jsonError } from "../errors";
 import { MIN_DEVICE_AGE_MS, normalizeKind, normalizeMerchant, WEEKLY_CAP } from "./rules";
 import { type Contribution, deviceHash, ingest, todaysList } from "./store";
@@ -24,9 +25,14 @@ export const clock = { now: () => Date.now() };
 
 /** Un teléfono aporta con 7 días o más desde su primera atestación. Sin fila (token de desarrollo), solo fuera de prod. */
 async function deviceIsOldEnough(env: Env, keyId: string, nowMs: number): Promise<boolean> {
-  const row = await env.DB.prepare("SELECT created_at, revoked FROM attest_keys WHERE key_id = ?1")
-    .bind(keyId)
-    .first<{ created_at: number; revoked: number }>();
+  // Una lectura: con D1 saturada se repite (lote nocturno C, 5-dic-2026; `d1-reintento.ts`).
+  const row = await conReintentoD1(
+    () =>
+      env.DB.prepare("SELECT created_at, revoked FROM attest_keys WHERE key_id = ?1")
+        .bind(keyId)
+        .first<{ created_at: number; revoked: number }>(),
+    { etiqueta: "comercios-device-age" },
+  );
   if (!row) return allowsDevBypass(env);
   if (Number(row.revoked) !== 0) return false;
   return nowMs - Number(row.created_at) >= MIN_DEVICE_AGE_MS;

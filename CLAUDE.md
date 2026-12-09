@@ -18,7 +18,7 @@ Yala es una app iOS de finanzas personales. Objetivo: entender gastos, cuentas, 
 | `/abrir` | Qué está en curso. **No hay fichero de estado** desde el 2026-09-30 (ADR-053 de casa): lo que pasó está en los PRs mergeados, lo que sigue en `tickets/in-progress/` y lo que espera de Jürgen en el tablero (`tablero listar --proyecto yala --asignado jurgen`) |
 | `docs/HANDOFF.md` | Traspaso de sesión |
 | `docs/DECISIONS.md` | Registro de decisiones |
-| `docs/TICKETS.md` | Índice + schema de tickets |
+| `docs/TICKETS.md` | Reglas y schema de tickets. El índice, `docs/TICKETS-INDEX.md`, se genera solo (ignorado por git) |
 | `docs/sessions/` | Sesiones vivas; las obsoletas van a `docs/sessions/_archive/` |
 | `tickets/` | Tickets vivos (`backlog` · `in-progress` · `qa` · `done` · `blocked` · `discarded`) |
 | `qa/README.md` | QA automatizado (suites y scripts) |
@@ -70,11 +70,21 @@ Captura → Diseño → Construcción → Gate → Commit → QA → Cierre
 
 - **`/spec`** desarrolla el plan dentro del ticket en `tickets/`. Luego **Plan Mode + `/review-plan`** — su sección de "Diferidos" es lo que evita el retrabajo; no la saltes.
 - **Construcción**: sesión larga y autónoma. `/verify-ios` para el bucle corto de «¿compila?».
-- **Revisión de lógica cara: un solo revisor con la checklist**, en el paso 4 bis de `/gate` (desde el 2026-11-17, en observar). Un script elige los ítems de `qa/checklist-confiabilidad.yaml` que dispara el diff —nube, dinero, migraciones, fechas, formulario de registro— y un agente `revisor-checklist` los repasa en hasta tres rondas; todo se lee de `origin/2.3`. Sustituye a la review «con varias lentes»: un revisor bien informado rinde más que varios en paralelo. Para l10n, rebranding o polish visual no aplica.
+- **Revisión de lógica cara: un solo revisor con la checklist**, en el paso 4 bis de `/gate` (desde el 2026-11-17, en observar). Un script elige los ítems de `qa/checklist-confiabilidad.yaml` que dispara el diff —nube, dinero, migraciones, fechas, formulario de registro— y un agente `revisor-checklist` los repasa en hasta tres rondas; todo se lee de la rama base del lote (`qa/scripts/base-de-la-rama.sh`). Sustituye a la review «con varias lentes»: un revisor bien informado rinde más que varios en paralelo. Para l10n, rebranding o polish visual no aplica.
 - **`/gate`** antes de commitear: build ×2, unit, XCUITest de las áreas tocadas, audit y validación del índice. Sella el árbol; el hook de pre-commit comprueba ese sello.
 - **`/qa`** es por lotes: una sesión drena varios tickets `qa_`, no uno.
 - **QA de una versión con Jürgen: dos sesiones, en orden.** `/barrido-qa` prueba en el simulador lo que se pueda y le deja solo lo que pide su iPhone o su aprobación; después `/qa-guiado` lo guía paso a paso en el teléfono.
 - **`/cerrar`** al terminar: nada abierto, ticket sincronizado y disco liberado.
+
+### Recarga en caliente (solo simulador, opcional)
+
+Para iterar un ajuste visual sin recompilar: `scripts/hot-reload/hr.sh build`, `launch` y, tras cada
+guardado, `hr.sh wait <archivo>` antes de capturar. Solo sirve para **valores dentro de una función**
+(espaciado, color o fuente del mismo tipo, texto, lógica). Añadir o quitar un modificador o una vista,
+una propiedad guardada, catálogos, assets y archivos de widgets o Share **exigen reconstruir**, y `wait`
+lo avisa saliendo con algo distinto de 0. **Cada recarga remonta la pantalla** (`HotReloadRemount`, solo en
+DEBUG): se cierra la hoja, el scroll vuelve arriba y la navegación a la raíz; hay que volver a abrirla.
+La recarga no sustituye al build: `/gate` antes de commitear, como siempre. Detalle: `docs/hot-reload-swift.md`.
 
 ### Dónde se commitea (2026-09-01)
 
@@ -82,30 +92,30 @@ La rama depende de **dónde corre la sesión** —comprobable con un comando— 
 
 | Dónde corre | Cómo entrega |
 |---|---|
-| **Árbol principal** (`~/Yala`) | Commit directo en `2.3`. Sin rama y sin PR, **también para código**. |
+| **Árbol principal** (`~/Yala`) | Commit directo en `2.3.1`. Sin rama y sin PR, **también para código**. |
 | **Worktree** (`lanzar-sesion`, Grokbot) | Rama + PR, siempre. |
 
 Se comprueba con `git rev-parse --git-common-dir`: si devuelve algo distinto de `.git`, es worktree. «Quién está trabajando primero» NO es comprobable y por eso no es el criterio: dos sesiones que arranquen a la vez se creerían ambas la primera.
 
-Dos condiciones innegociables para commitear directo en `2.3`:
+Dos condiciones innegociables para commitear directo en `2.3.1`:
 
 1. **`/gate` en verde.** Sin PR, el gate es la única red que queda. Si no pasa, no hay commit.
 2. **El árbol es tuyo.** Si `git status` trae cambios que no son de esta sesión, parar y avisar. Dos sesiones sobre el mismo árbol se arrastran y el aislamiento por hunks no funciona.
 
-**Sin nada que compilar** —diffs que caen ENTEROS en `docs/` · `tickets/` · `marketing/` · `Web/` · `.github/` · `README.md` · `CLAUDE.md` · `LICENSE*`— va directo a `2.3` **desde cualquier sesión**, worktree incluido, y el gate salta a la validación del índice.
+**Sin nada que compilar** —diffs que caen ENTEROS en `docs/` · `tickets/` · `marketing/` · `Web/` · `.github/` · `README.md` · `CLAUDE.md` · `LICENSE*`— va directo a `2.3.1` **desde cualquier sesión**, worktree incluido, y el gate salta a la validación del índice.
 
 Esta lista **ya no es** «la del job `changes` de `.github/workflows/qa.yml` menos `.claude/`». Las dos responden preguntas distintas —«¿hay que compilar antes de commitear?» aquí, «¿puede este diff romper el build?» allí— y divergen en dos sitios, los dos a propósito:
 
 - **`.claude/` está aquí fuera y allí dentro.** Hooks, rules y permisos no rompen el build —por eso el CI los deja pasar— pero cambian cómo trabaja todo el mundo, así que van por PR.
 - **`.github/` está aquí dentro y allí fuera** (2026-09-03). En local no hay nada que compilar, así que el gate no aporta; en CI un cambio al workflow **tiene** que disparar la suite, o el CI dejaría de probar sus propios cambios — que es justo lo que hay que evitar después de un día ejecutando cero tests.
 
-**Ramas desde el 12-nov-2026** (2.2 publicada; antes, desde el 22-oct con 2.1): `1.0` es la oficial de la app y de la web —Vercel publica desde ella—, solo admite PR con CI verde y recibe cada versión al publicarse. El trabajo se integra en `2.3`. Un arreglo urgente sobre lo publicado sale de `1.0`, se etiqueta `v2.2.x` y se mergea también a `2.3`: `docs/FLUJO-RAMAS-Y-HOTFIX.md`. Un cambio en `Web/` que deba verse ya es un hotfix: en `2.3` no se publica hasta la próxima versión.
+**Ramas desde el 4-dic-2026** (antes, desde el 2-dic con 2.3 en revisión): `1.0` es la oficial de la app y de la web —Vercel publica desde ella—, solo admite PR con CI verde y recibe cada versión al publicarse. La 2.3 está publicada, cerrada en `1.0` y su rama borrada. `2.3.1` es la rama por defecto y la base de `lanzar-sesion`; al publicarse, se mergea a `1.0`. `2.4` se borró el 6-dic-2026 hasta que se trabaje en ella (decisión de Jürgen): todo lote, también los que `docs/roadmap/2.4/README.md` marca como 2.4, parte de `origin/2.3.1` y abre su PR contra `2.3.1`. Las dos ramas de integración tienen ruleset con `tests`, `coverage-index` y `gateway`. Un arreglo urgente sobre lo publicado sale de `1.0`, se etiqueta `v2.2.x` y se mergea también a la rama de integración. Un cambio en `Web/` que deba verse ya es un hotfix. Detalle: `docs/FLUJO-RAMAS-Y-HOTFIX.md`.
 
-**El release sigue siendo de Jürgen**, y un PR abierto lo mergea él salvo que pida otra cosa. Un encargo en **MODO AUTÓNOMO ya lo pide**: ahí la sesión deja su propio PR **en cola de auto-merge**, espera como mucho 5 min a saber si choca y cierra sin esperar al CI (ADR-054 y ADR-131 de casa). GitHub lo mergea cuando pasan `tests` y `coverage-index`, que el ruleset de `2.3` exige. Mergear no es release; subir un build sigue siendo suyo. Lo que desaparece es el PR como trámite para el trabajo de una sesión única, no su criterio.
+**El release sigue siendo de Jürgen**, y un PR abierto lo mergea él salvo que pida otra cosa. Un encargo en **MODO AUTÓNOMO ya lo pide**: ahí la sesión deja su propio PR **en cola de auto-merge**, espera como mucho 5 min a saber si choca y cierra sin esperar al CI (ADR-054 y ADR-131 de casa). GitHub lo mergea cuando pasan `tests`, `coverage-index` y `gateway`, que exige el ruleset de cada rama de integración (`2.3.1`, `2.4`). Mergear no es release; subir un build sigue siendo suyo. Lo que desaparece es el PR como trámite para el trabajo de una sesión única, no su criterio.
 
 **Documentación: dos superficies, no cinco.** El ticket en `tickets/` (qué y por qué, mientras el trabajo vive) y la regla durable en `.claude/rules/` (lo que el yo-futuro no debe romper). Git y el cuerpo de cada PR ya guardan el qué y el cuándo; `docs/DECISIONS.md` es narrativa de proceso, no bitácora de cada commit.
 
-**Regla QA (contrato anti-drift):** la SSOT de cobertura es `qa/coverage-index.json` (validar: `bash qa/validate-coverage.sh`). Al tocar código bajo `Yala/`, en el MISMO commit actualizar el área correspondiente (`coverage`, `lastVerified`). Cobertura por clasificación: `deterministic` → XCUITest en `YalaUITests`; `agentic` → `/qa`; `manual` → documentada. El **ratchet** BLOQUEA si el backlog determinista crece respecto a `_meta.backlogBaseline` — escribe el test o baja el baseline conscientemente.
+**Regla QA (contrato anti-drift):** la SSOT de cobertura es `qa/coverage/`: un archivo por área (`qa/coverage/<area>.json`) y `qa/coverage/_meta.json` con los baselines; los contadores se calculan, no se guardan (desde el 2026-12-04; validar: `bash qa/validate-coverage.sh`). Al tocar código bajo `Yala/`, en el MISMO commit actualizar el archivo del área correspondiente (`coverage`, `lastVerified`). Cobertura por clasificación: `deterministic` → XCUITest en `YalaUITests`; `agentic` → `/qa`; `manual` → documentada. El **ratchet** BLOQUEA si el backlog determinista crece respecto a `_meta.backlogBaseline` — escribe el test o baja el baseline conscientemente.
 
 ## Corrección de errores
 

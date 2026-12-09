@@ -544,6 +544,8 @@ extension L10n {
         static func debtSentenceOwesYou(_ a0: String, _ a1: String) -> String { iaGuidedString("iaGuided.debt.sentenceOwesYou", a0, a1) }
         /// «Ya tenían una deuda de antes en esta moneda (%@): esta la reemplaza.»
         static func debtReplaces(_ a0: String) -> String { iaGuidedString("iaGuided.debt.replaces", a0) }
+        /// «Mientras confirmabas, cambió lo que esta deuda reemplaza. Revisa el aviso de arriba y vuelve a confirmar.»
+        static var debtReplacesChanged: String { iaGuidedString("iaGuided.debt.replacesChanged") }
         /// «¿Qué fue?»
         static var expenseDescriptionQuestion: String { iaGuidedString("iaGuided.expense.description.question") }
         /// «Cena, taxi, súper…»

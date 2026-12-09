@@ -3,6 +3,8 @@ name: un-permiso-se-consume-en-la-primera-linea-del-gesto
 description: Un «sí» de un solo uso (aceptar perder datos) se retira al EMPEZAR el gesto que lo usa, no en el paso que lo lee — las salidas tempranas lo dejaban vivo para otro gesto.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un permiso se consume en la primera línea del gesto"
 ---
 
 Un permiso de un uso que abre una pérdida —aquí, «Perderlos y empezar de cero»— se toma y se retira en la

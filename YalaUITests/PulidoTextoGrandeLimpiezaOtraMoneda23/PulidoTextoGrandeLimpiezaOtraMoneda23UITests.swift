@@ -137,9 +137,9 @@ final class PulidoTextoGrandeLimpiezaOtraMoneda23UITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "minimal",
                             extraArguments: ["-UIPreferredContentSizeCategoryName", Self.axXXXL])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 15), "Sin el botón de nuevo registro en el Panel.")
-        new.tap()
+        app.openNewRecordFromFAB()
         let amount = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 10), "No se abrió Nuevo registro.")
         let date = app.buttons["new_transaction_date_chip"]
@@ -201,6 +201,7 @@ final class PulidoTextoGrandeLimpiezaOtraMoneda23UITests: XCTestCase {
         pause(1)
 
         // El asistente de «Nuevo presupuesto» y, desde él, el formulario con su selector de tipo.
+        // El «+» flotante de Presupuestos se retiró con el «+» único (L01): el botón vigente es el de la página.
         let create = app.buttons["budgets_create_button"]
         XCTAssertTrue(create.waitForExistence(timeout: 10), "Sin «Nuevo presupuesto».")
         create.tap()

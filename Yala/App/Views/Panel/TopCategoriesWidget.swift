@@ -56,6 +56,9 @@ struct TopCategoriesWidget: View {
     var previousTotalAmount: Double? = nil
     var showVariationHeader: Bool = false
     var variationDisplay: VariationDisplayConfig = .full
+    /// «≈» del total: es la suma de las mismas categorías que la tarta de categorías, así que lleva su marca
+    /// (`PieTotalApproximateMark`; lote B de hallazgos 2.3.1). Las filas siguen sin marca (`fx-category-totals-unmarked`).
+    var totalIsApproximate: Bool = false
 
     private var totalAmount: Double {
         categories.reduce(0) { $0 + $1.amount }
@@ -146,7 +149,8 @@ struct TopCategoriesWidget: View {
                         AmountText(
                             value: totalAmount,
                             currencyCode: currencyCode,
-                            font: DS.Typography.headline, secondaryFont: DS.Typography.caption
+                            font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
+                            isEstimate: totalIsApproximate
                         )
 
                         if variationDisplay.showsPreviousAmountLabel, let prevAmount = previousTotalAmount {

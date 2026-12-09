@@ -18,7 +18,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Bandeja · el segundo borrador de cuenta de un gasto de grupo no crea otra pata", .serialized)
+@Suite("Bandeja · el segundo borrador de cuenta de un gasto de grupo no crea otra pata", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupExpenseSecondAccountDraftTests {
 

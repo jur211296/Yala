@@ -364,8 +364,6 @@
 "import.continue" = "Continuer";
 "import.noAccountsAvailable" = "Aucun compte disponible";
 "import.createAccountFirst" = "Créez au moins un compte avant d'importer des enregistrements.";
-"import.completed" = "Importation terminée";
-"import.error" = "Erreur d'importation";
 "import.templateGenerated" = "Modèle généré";
 "import.templateGeneratedMessage" = "Tu la trouveras là où tu l'as enregistrée (par exemple dans Fichiers). Ouvre-la avec Numbers ou Excel, remplace les lignes d'exemple par les tiennes et reviens ici pour l'importer.";
 "import.introDescription" = "Importe tes enregistrements depuis un fichier CSV ou Excel, par exemple le tableau où tu notes déjà tes dépenses.";
@@ -1127,18 +1125,11 @@
 "profile.yourName" = "Ton nom";
 "profile.aliasPlaceholder" = "utilisateur_123";
 "profile.characters" = "caractères";
-"profile.minChars" = "Minimum 3 caractères";
-"profile.maxChars" = "Maximum 20 caractères";
-"profile.allowedChars" = "Uniquement lettres, chiffres et underscores";
-"profile.aliasAvailable" = "Alias disponible";
 "profile.aliasHelper" = "3-20 caractères. Uniquement lettres, chiffres et underscores.";
 "profile.privacyTitle" = "Où vivent tes données";
 "profile.privacyDesc" = "Dans ton iCloud, tes données sont stockées sur ton appareil et dans ton iCloud. Dans ton compte Yala, elles sont stockées sur les serveurs de Yala. Ce que tu ajoutes dans un groupe, avec ton alias, est stocké sur les serveurs de Yala pour que le groupe le voie. Les fonctions d'IA (voix, image et insights) sont optionnelles : ce que tu leur envoies passe par notre serveur jusqu'à un service d'IA, qui le traite. La Politique de confidentialité précise lequel. Avec tes données dans ton compte Yala, l’IA peut aussi lire toutes tes données nécessaires pour être précise et détaillée.";
 "profile.aliasFutureNote" = "Note : La validation de l'unicité de l'alias sera disponible lorsque la fonctionnalité de dépenses partagées sera implémentée.";
 "profile.proMember" = "Membre PRO";
-"profile.choosePhoto" = "Choisir une photo";
-"profile.chooseIcon" = "Choisir une icône";
-"profile.removeAvatar" = "Supprimer";
 "profile.editAvatar" = "Modifier l'avatar";
 
 "settings.currencyDescription" = "Choisis ta devise principale et consulte les taux de change actualisés.";
@@ -1995,6 +1986,8 @@
 "inbox.delete" = "Supprimer";
 "inbox.noPending" = "Aucun brouillon en attente";
 "inbox.noPendingDescription" = "C’est ici qu’arrive ce que Yala enregistre pour toi : voix, photos, Apple Pay, Siri et paiements planifiés.";
+"inbox.bankSearch.title" = "Recherche de l’opération bancaire…";
+"inbox.bankSearch.message" = "Elle apparaîtra ici dès son arrivée.";
 "inbox.bulkHint" = "Touche ✓ pour en choisir plusieurs";
 "inbox.status.rejected" = "écarté";
 "inbox.status.approved" = "enregistré";
@@ -2029,6 +2022,7 @@
 "inbox.createAnyway" = "Enregistrer quand même";
 "inbox.bulkDuplicates.skipped" = "Non enregistrés, doublon possible : %d";
 "inbox.saveLater" = "Laisser pour plus tard";
+"inbox.planned.linkExisting" = "Je l’ai déjà enregistré : choisir l’opération";
 "inbox.deleteTitle" = "Supprimer le brouillon";
 "inbox.deleteMessage" = "Cette action ne peut pas être annulée.";
 "inbox.reject" = "Écarter";
@@ -3112,7 +3106,6 @@
 "devseed.budgetFriendsOutings" = "Sorties entre amis";
 "devseed.budgetPersonalCare" = "Soins personnels";
 "devseed.budgetHomeEssentials" = "Charges fixes";
-"devseed.budgetPet" = "Maia 🐶";
 // Scheduled Payments
 "devseed.spGym" = "Salle de sport";
 "devseed.spRent" = "Loyer";
@@ -4935,7 +4928,8 @@
 "settings.signOutPendingTitle" = "Encore un instant";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "Nous finissons d'enregistrer quelques modifications. Attends quelques secondes puis réessaie.";
+"settings.signOutPendingMessage" = "Nous finissons d'enregistrer tes dernières modifications pour que rien ne se perde. S'il y en a beaucoup, cela peut prendre quelques minutes. Réessaie dans un instant.";
+"settings.signOutPendingProgress" = "Modifications à envoyer : %d";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "Tu as été déconnecté des groupes. Reviens à l'écran d'accueil puis rouvre Yala ; tes données personnelles restent sur cet appareil.";
@@ -7626,6 +7620,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "Emporte tes enregistrements";
 "l20d.export.subtitle" = "Un fichier à ouvrir dans Excel ou Google Sheets.";
+"l20d.export.expensesOnlyNote" = "Inclut aussi les revenus que tu ne vois pas en « Dépenses uniquement ».";
 "l20d.export.periodAll" = "Tout";
 "l20d.export.periodDates" = "Dates…";
 "l20d.export.formatExcel" = "Excel";
@@ -7694,6 +7689,8 @@
 "l20n.sheet.photosDetail" = "Yala ne les garde pas et ne les envoie pas sur ton compte.";
 "l20n.relaunch.almostTitle" = "C'est presque fini";
 "l20n.relaunch.doneSignedOut" = "Session fermée";
+"l07.relaunch.doneGroupsReady" = "Cet appareil est prêt pour ton groupe";
+"l07.relaunch.doneAccountReady" = "Cet appareil est prêt pour te connecter à ton compte";
 "l20n.relaunch.afterSignOut" = "Quand tu la rouvriras, Yala finira de retirer tes données de cet appareil.";
 "l20n.relaunch.afterGroupsOnly" = "Tes données personnelles restent sur cet appareil.";
 "l20n.relaunch.doneInCloud" = "Tes données sont déjà dans ton compte Yala";
@@ -8722,6 +8719,7 @@
 "receiptSplit.review.extrasFooter" = "Ils ne sont pas partagés automatiquement. Choisis comment chacun est compté, ou ajoute un pourboire.";
 "receiptSplit.review.perPerson" = "Par personne";
 "receiptSplit.review.everyone" = "Tout le monde";
+"receiptSplit.review.participants" = "Entre les participants";
 "receiptSplit.review.whoHadIt" = "Qui a pris ceci";
 "receiptSplit.review.total" = "Total";
 "receiptSplit.review.use" = "Utiliser ce partage";
@@ -10234,6 +10232,7 @@
 "iaGuided.debt.sentenceYouOwe" = "Tu dois %1$@ à %2$@";
 "iaGuided.debt.sentenceOwesYou" = "%1$@ te doit %2$@";
 "iaGuided.debt.replaces" = "Il y avait déjà une dette d’avant dans cette devise (%@) : celle-ci la remplace.";
+"iaGuided.debt.replacesChanged" = "Pendant que tu confirmais, ce que cette dette remplace a changé. Vérifie l’avis ci-dessus et confirme à nouveau.";
 "iaGuided.expense.description.question" = "C’était quoi ?";
 "iaGuided.expense.description.placeholder" = "Dîner, taxi, courses…";
 "iaGuided.expense.amount.question" = "Combien au total ?";
@@ -10366,3 +10365,7 @@
 /* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
 "devseed.drafts.teamLunch" = "Déjeuner d’équipe";
 "devseed.drafts.airportTaxi" = "Taxi pour l’aéroport";
+
+/* Widget de Pagos planificados vacío con el Panel en un período que no es desde hoy (6-dic-2026). */
+"scheduled.widget.empty.periodTitle" = "Rien à payer en %@";
+"scheduled.widget.empty.periodMessage" = "Tes prochains paiements s’affichent avec la période de ce mois-ci.";

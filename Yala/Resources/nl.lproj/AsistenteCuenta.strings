@@ -29,3 +29,13 @@
 "asistenteCuenta.summary.payment" = "Betaaldag";
 "asistenteCuenta.summary.reminder" = "Herinnering";
 "asistenteCuenta.summary.day" = "Dag %d";
+
+/* «Solo gastos»: crear y editar una cuenta sin saldos (lote A de la auditoría 2.4). */
+"asistenteCuenta.currency.subtitleExpensesOnly" = "Het is de valuta waarin je de uitgaven noteert.";
+"asistenteCuenta.expensesOnly.spentToDate" = "Uitgegeven tot nu";
+"asistenteCuenta.expensesOnly.sinceThisMonth" = "Sinds %1$@ · Deze maand: %2$@";
+"asistenteCuenta.expensesOnly.addMissing" = "Vergeten uitgave toevoegen";
+"asistenteCuenta.expensesOnly.perDay" = "Uitgaven per dag";
+"asistenteCuenta.expensesOnly.perWeek" = "Uitgaven per week";
+"asistenteCuenta.expensesOnly.perMonth" = "Uitgaven per maand";
+"asistenteCuenta.expensesOnly.perYear" = "Uitgaven per jaar";

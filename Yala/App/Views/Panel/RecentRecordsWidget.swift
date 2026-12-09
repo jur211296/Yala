@@ -157,7 +157,7 @@ struct RecentRecordsWidget: View {
             // Right Column: Amount + Nature (matches RecordRowView)
             VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xs) {
                 AmountText(
-                    value: record.amount,
+                    value: shownAmount(for: record),
                     currencyCode: record.currencyCode,
                     font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
                     tint: .color(amountColor(for: record)),
@@ -237,6 +237,11 @@ struct RecentRecordsWidget: View {
         parts.append(dateStr)
 
         return parts.joined(separator: " • ")
+    }
+
+    /// Con «Solo gastos», un gasto sin «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+    private func shownAmount(for record: TransactionItem) -> Double {
+        SoloGastosPulidoLogic.shownAmount(record)
     }
 
     private func amountColor(for record: TransactionItem) -> Color {

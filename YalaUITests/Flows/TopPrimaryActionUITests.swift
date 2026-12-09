@@ -2,13 +2,12 @@
 //  TopPrimaryActionUITests.swift
 //  YalaUITests
 //
-//  El patrón del Panel en las demás páginas principales (card kzhe, Jürgen 2026-10-24): la acción principal es un
-//  botón arriba, bajo la cabecera, y el «+» flotante solo sale cuando el scroll se lleva ese botón. Lo decide
-//  `revealsFloatingActionWhenScrolledAway` (`Views/Shared/TopPrimaryAction.swift`).
+//  Encargo «Fluidez del scroll» (Jürgen, 2-dic-2026): el «+» ya no depende de que un botón de arriba se vaya con el
+//  scroll (card kzhe), que repintaba la página entera cada vez que el botón entraba o salía de la vista. En Panel,
+//  Estadísticas y Registros el «+» está siempre; en Presupuestos (y Pagos) queda solo la fila de arriba, sin flotante.
 //
-//  Cada caso afirma las dos mitades: arriba, botón alcanzable y SIN flotante; tras bajar, flotante alcanzable. La
-//  primera cae si el flotante vuelve a ser fijo; la segunda, si el botón de arriba se queda sin quien encienda el
-//  flotante. Seed `realista` y Pro: hace falta contenido para desplazar y que el límite de presupuestos no salte.
+//  Cada caso afirma las dos mitades: arriba y tras bajar. Seed `realista` y Pro: hace falta contenido para desplazar y
+//  que el límite de presupuestos no salte.
 //
 
 import XCTest
@@ -19,17 +18,15 @@ final class TopPrimaryActionUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Baja hasta que `top` deja de verse y devuelve si `floating` llegó a ser alcanzable.
-    private func scrollUntilFloatingShows(_ app: XCUIApplication, top: XCUIElement, floating: XCUIElement) -> Bool {
-        var swipes = 0
-        while !floating.isHittable && swipes < 10 {
-            app.swipeUp()
-            swipes += 1
-        }
+    /// Baja unas pantallas y devuelve si `floating` sigue alcanzable, ya quieto.
+    private func floatingStaysAfterScrolling(_ app: XCUIApplication, floating: XCUIElement, swipes: Int = 4) -> Bool {
+        for _ in 0..<swipes { app.swipeUp() }
         return floating.waitForHittable(timeout: 5)
     }
 
-    func test_budgets_newButtonOnTop_floatingOnlyAfterScrolling() {
+    /// Jürgen, 2-dic-2026: en Presupuestos vuelve «Nuevo presupuesto» arriba, bajo el hero, y NO hay «+» flotante, ni
+    /// arriba ni al bajar. La fila es la única entrada.
+    func test_budgets_newButtonOnTop_neverAFloating() {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: "budgets")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
@@ -38,7 +35,8 @@ final class TopPrimaryActionUITests: XCTestCase {
         XCTAssertTrue(top.waitForExistence(timeout: 15), "Falta «Nuevo presupuesto» arriba (budgets_create_button).")
         XCTAssertTrue(top.waitForHittable(timeout: 5), "«Nuevo presupuesto» no es alcanzable arriba.")
         let floating = app.buttons["budgets_create_fab"]
-        XCTAssertFalse(floating.exists, "Con «Nuevo presupuesto» a la vista, el «+» flotante sobra: volvió a ser fijo.")
+        XCTAssertFalse(floating.exists, "Volvió el «+» flotante a Presupuestos.")
+        XCTAssertFalse(app.buttons["fab_new_transaction"].exists, "El «+» de registros asoma en Presupuestos.")
 
         // Jürgen, 2026-10-28 (card ca00): el selector de tipo (Semanal / Mensual / Anual / Único) es la píldora de
         // calendario de las demás pantallas, en la MISMA fila que «Nuevo presupuesto» y a su derecha; arranca en Mensual.
@@ -58,66 +56,41 @@ final class TopPrimaryActionUITests: XCTestCase {
         XCTAssertLessThan(picker.frame.maxY, period.frame.minY, "El selector de tipo va encima del navegador del período.")
         XCTAssertEqual(picker.value as? String, "Mensual", "El selector de tipo no arranca en Mensual.")
 
-        XCTAssertTrue(
-            scrollUntilFloatingShows(app, top: top, floating: floating),
-            "Al bajar, el «+» flotante de Presupuestos no apareció.")
+        // Sin flotante, el hueco de abajo es corto (24 pt) y con esta semilla la lista llega al final con la fila aún bajo la
+        // barra: el control es que la lista se desplazó, no que la fila saliera del todo.
+        let topBefore = top.frame.minY
+        for _ in 0..<4 { app.swipeUp() }
+        XCTAssertLessThan(top.frame.minY, topBefore - 60, "Control: la lista no se desplazó.")
+        XCTAssertFalse(floating.waitForExistence(timeout: 3), "Al bajar, salió un «+» flotante en Presupuestos.")
     }
 
-    /// Card 2m2r (2026-11-02): lo que la página oye con otra pestaña delante se ignora, y el flotante se queda como
-    /// estaba al salir. Con la lista bajada, al volver tiene que seguir ahí. (Que no asome al volver con el botón de
-    /// arriba a la vista dura 2-3 fotogramas y se midió en vídeo: un XCUITest no lo ve.)
-    func test_budgets_returningWithTheListScrolled_keepsTheFloating() {
-        let app = XCUIApplication()
-        app.launchForUITest(pro: true, seed: "realista", deeplink: "budgets")
-        XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-
-        let top = app.buttons["budgets_create_button"]
-        XCTAssertTrue(top.waitForExistence(timeout: 15), "Falta «Nuevo presupuesto» arriba (budgets_create_button).")
-        let floating = app.buttons["budgets_create_fab"]
-        XCTAssertTrue(scrollUntilFloatingShows(app, top: top, floating: floating),
-                      "Control: al bajar, el «+» flotante de Presupuestos no apareció.")
-        // Un poco más abajo, para que nada de lo que sigue devuelva el botón de arriba al umbral.
-        app.swipeUp()
-
-        // Con la lista bajada la barra de pestañas del iPhone se encoge a la pestaña elegida y Panel no está en el árbol:
-        // tocarla la despliega sin mover la lista. En el iPad no hay barra de abajo que encoger.
-        app.selectTabExpandingCompactBar(.panel)
-        XCTAssertTrue(floating.waitForNonExistence(timeout: 5), "Control: con el Panel delante, el «+» de Presupuestos sigue.")
-
-        app.selectTabExpandingCompactBar(.planning)
-        XCTAssertTrue(floating.waitForExistence(timeout: 5),
-                      "Al volver a Presupuestos con la lista bajada, el «+» flotante ya no estaba.")
-    }
-
-    func test_statistics_actionsRowOnTop_floatingOnlyAfterScrolling() {
+    func test_statistics_floatingNewAlwaysShown_noActionsRow() {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: "statistics")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let top = app.buttons["stats_action_new"]
-        XCTAssertTrue(top.waitForExistence(timeout: 15), "Falta «Nuevo registro» bajo el hero (stats_action_new).")
-        XCTAssertTrue(top.waitForHittable(timeout: 5), "«Nuevo registro» no es alcanzable bajo el hero.")
         let floating = app.buttons["fab_new_transaction"]
-        XCTAssertFalse(floating.exists, "Con la fila a la vista, el «+» flotante sobra: volvió a ser fijo.")
+        XCTAssertTrue(floating.waitForExistence(timeout: 15), "Falta el «+» de Estadísticas (fab_new_transaction).")
+        XCTAssertTrue(floating.waitForHittable(timeout: 5), "El «+» de Estadísticas no es alcanzable sin desplazar.")
+        XCTAssertFalse(app.buttons["stats_action_new"].exists, "Volvió la fila de botones bajo el hero (variante B).")
 
-        XCTAssertTrue(
-            scrollUntilFloatingShows(app, top: top, floating: floating),
-            "Al bajar, el «+» flotante de Estadísticas no apareció.")
+        XCTAssertTrue(floatingStaysAfterScrolling(app, floating: floating),
+                      "Al bajar, el «+» de Estadísticas dejó de estar a la vista.")
     }
 
     // MARK: - Registros (página), card rtyu
 
-    /// Registros desde Más (`-uitest-deeplink records`): fila arriba y sin flotante; al bajar, flotante; quieto abajo, se
-    /// queda; al volver arriba, se va. Antes de la card rtyu la página no montaba el flotante nunca (97gc leído de más).
-    func test_recordsPage_actionsRowOnTop_floatingOnlyAfterScrolling() {
+    /// Registros desde Más (`-uitest-deeplink records`): «+» arriba sin fila; al bajar y quieto abajo, sigue; de vuelta
+    /// arriba, sigue.
+    func test_recordsPage_floatingNewAlwaysShown_noActionsRow() {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "realista", deeplink: "records")
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        assertRecordsPageRevealsTheFloating(app, capturePrefix: "registros-desde-mas")
+        assertRecordsPageKeepsTheFloating(app, capturePrefix: "registros-desde-mas")
     }
 
     /// Registros como pestaña de la barra personalizada: la misma página, el mismo comportamiento.
-    func test_recordsTab_fromTheCustomTabBar_floatingOnlyAfterScrolling() {
+    func test_recordsTab_fromTheCustomTabBar_floatingNewAlwaysShown() {
         let app = XCUIApplication()
         // Entre comillas de plist: sin ellas `{…}` llega como diccionario y `@AppStorage` lo ignora (testing.md).
         app.launchForUITest(pro: true, seed: "realista", extraArguments: [
@@ -127,38 +100,29 @@ final class TopPrimaryActionUITests: XCTestCase {
         let recordsTab = app.tabBars.buttons["Registros"].firstMatch
         XCTAssertTrue(recordsTab.waitForExistence(timeout: 15), "La barra personalizada no lleva la pestaña Registros.")
         recordsTab.tap()
-        assertRecordsPageRevealsTheFloating(app, capturePrefix: "registros-pestana")
+        assertRecordsPageKeepsTheFloating(app, capturePrefix: "registros-pestana")
     }
 
-    private func assertRecordsPageRevealsTheFloating(_ app: XCUIApplication, capturePrefix: String) {
-        let top = app.buttons["stats_action_new"]
-        XCTAssertTrue(top.waitForExistence(timeout: 15), "Falta «Nuevo registro» arriba en Registros (stats_action_new).")
-        XCTAssertTrue(top.waitForHittable(timeout: 5), "«Nuevo registro» no es alcanzable arriba en Registros.")
+    private func assertRecordsPageKeepsTheFloating(_ app: XCUIApplication, capturePrefix: String) {
+        let floating = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(floating.waitForExistence(timeout: 15), "Falta el «+» de Registros (fab_new_transaction).")
+        XCTAssertTrue(floating.waitForHittable(timeout: 5), "El «+» de Registros no es alcanzable sin desplazar.")
+        XCTAssertFalse(app.buttons["stats_action_new"].exists, "Volvió la fila de botones arriba en Registros (variante B).")
         XCTAssertTrue(app.buttons.matching(identifier: "record_row").firstMatch.waitForExistence(timeout: 15),
                       "Control: Registros no tiene filas que desplazar.")
-        let floating = app.buttons["fab_new_transaction"]
-        // Se espera a que se vaya y no se mira al instante: en el runner del CI el «+» de la pantalla de antes seguía en el
-        // árbol al llegar (rojo de una vez el 17-nov). Si volviera a ser fijo no se iría nunca, así que el caso sigue cayendo.
-        XCTAssertTrue(floating.waitForNonExistence(timeout: 5),
-                      "Con la fila a la vista, el «+» flotante sobra en Registros: volvió a ser fijo.")
         attach(app, "\(capturePrefix)-arriba")
 
-        let shown = scrollUntilFloatingShows(app, top: top, floating: floating)
+        let shown = floatingStaysAfterScrolling(app, floating: floating)
         attach(app, "\(capturePrefix)-abajo")
-        XCTAssertTrue(shown, "Al bajar en Registros, el «+» flotante no apareció.")
+        XCTAssertTrue(shown, "Al bajar en Registros, el «+» dejó de estar a la vista.")
 
-        // Quieto abajo: el flotante se queda (no es un destello del desplazamiento).
-        XCTAssertFalse(floating.waitForNonExistence(timeout: 3), "Con la lista quieta abajo, el «+» flotante se fue.")
-        XCTAssertTrue(floating.isHittable, "Con la lista quieta abajo, el «+» flotante no es alcanzable.")
+        // Quieto abajo: el «+» se queda (no es un destello del desplazamiento).
+        XCTAssertFalse(floating.waitForNonExistence(timeout: 3), "Con la lista quieta abajo, el «+» se fue.")
+        XCTAssertTrue(floating.isHittable, "Con la lista quieta abajo, el «+» no es alcanzable.")
 
-        // De vuelta arriba, se va.
-        var swipes = 0
-        while !top.isHittable && swipes < 12 {
-            app.swipeDown()
-            swipes += 1
-        }
-        XCTAssertTrue(top.waitForHittable(timeout: 5), "Control: no se pudo volver a la fila de arriba.")
-        XCTAssertTrue(floating.waitForNonExistence(timeout: 5), "De vuelta arriba en Registros, el «+» flotante sigue.")
+        // De vuelta arriba, sigue: ya no hay botón de arriba que lo releve.
+        for _ in 0..<6 { app.swipeDown() }
+        XCTAssertTrue(floating.waitForHittable(timeout: 5), "De vuelta arriba en Registros, el «+» ya no estaba.")
     }
 
     private func attach(_ app: XCUIApplication, _ name: String) {

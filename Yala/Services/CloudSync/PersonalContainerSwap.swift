@@ -183,7 +183,20 @@ enum PersonalContainerSwap {
         /// (store vacío, par `.icloud`, neutro armado) y la pantalla es el cover terminal: el arranque
         /// siguiente monta neutro y aterriza en el Welcome.
         case abortedRemount
+        /// Venció `signOutSwapCeiling` sin llegar al remonte (lo que sigue en vuelo es reponer el container de antes).
+        /// La pantalla de progreso se retira y el cierre queda en la de reabrir, con el borrado armado para el arranque.
+        case ceilingReached
     }
+
+    /// **Techo del cambio en caliente tras el arm** (lote «cierre de sesión y pruebas» de 2.3.1, card «Esperas sin techo del
+    /// cierre de sesión»). El re-arranque encadena ~12 esperas al almacén con techos de hasta ~240 s y pasos de red, y
+    /// mientras dura lo que se ve es la pantalla de progreso. Vencido el techo, la espera se suelta: con el almacén nuevo
+    /// ya montado, la persona entra en la app y el re-arranque termina detrás; sin él, va a la pantalla de reabrir. El
+    /// cambio en sí no se abandona (corre en su propia tarea): solo deja de esperarlo quien lo pidió.
+    ///
+    /// 60 s: el cambio normal tarda unos segundos (el re-arranque de un almacén vacío), así que el techo solo lo alcanza
+    /// uno atascado, y una persona no se queda más de un minuto mirando «Cerrando sesión…».
+    static let signOutSwapCeiling: Duration = .seconds(60)
 
     /// Cuánto se espera a que el container muera. El eje 1 del spike lo midió en **0 ms** (dealloc
     /// síncrono), así que esto no es un presupuesto de latencia esperada: es el techo de una espera que en
@@ -213,7 +226,45 @@ enum PersonalContainerSwap {
         // cancelación hacía que `awaitVerifiedRelease` devolviera el veredicto pesimista en su primer sondeo (aborto con la
         // tolerancia a cero) y, si salía bien, que el re-bootstrap corriera cancelado (tasas, StoreKit y red fallando en
         // seco). Un cambio a medias no se puede abandonar: o se consuma o se repone.
-        await Task { @MainActor in await performSignOutSwap() }.value
+        //
+        // 2.3.1 · y quien lo pide lo espera como mucho `signOutSwapCeiling` (`awaitBounded`).
+        await awaitBounded(ceiling: signOutSwapCeiling, remountInFlight: { inPlaceRemountInFlight }) {
+            await Task { @MainActor in await performSignOutSwap() }.value
+        }
+    }
+
+    /// Espera a `swap` como mucho `ceiling`. Vencido, devuelve `.swapped` si el almacén nuevo ya está montado
+    /// (`remountInFlight`: el borrado se consumó y solo falta el re-arranque, que sigue detrás) y `.ceilingReached` si no.
+    /// Va con una continuación y no con un `TaskGroup`: el grupo esperaría al cambio colgado al cerrar (molde de
+    /// `AppAttestClient.awaitRefresh`). El cambio no se cancela: un cambio a medias no se puede abandonar.
+    static func awaitBounded(
+        ceiling: Duration,
+        remountInFlight: @escaping @MainActor () -> Bool,
+        swap: @escaping @MainActor () async -> Outcome
+    ) async -> Outcome {
+        let outcome: Outcome? = await withCheckedContinuation { continuation in
+            let once = SwapCeilingResume(continuation)
+            let timer = Task { @MainActor in
+                do {
+                    try await Task.sleep(for: ceiling)
+                } catch {
+                    return
+                }
+                once.resume(nil)
+            }
+            Task { @MainActor in
+                let result = await swap()
+                timer.cancel()
+                once.resume(result)
+            }
+        }
+        if let outcome { return outcome }
+        let landed = remountInFlight()
+        #if DEBUG
+        print("PersonalContainerSwap: el cambio en caliente pasó su techo (\(ceiling)); "
+              + (landed ? "el almacén nuevo ya está montado, se entra en la app" : "se pide reabrir Yala"))
+        #endif
+        return landed ? .swapped : .ceilingReached
     }
 
     /// `true` desde que el contenedor nuevo se monta hasta que el re-bootstrap termina. En esa ventana la jerarquía nueva
@@ -356,5 +407,20 @@ enum PersonalContainerSwap {
         case .abortObjectAlive: return "container-alive"
         case .abortDescriptorsOpen(let count): return "descriptors-open:\(count)"
         }
+    }
+}
+
+/// Reanuda la espera del cambio en caliente UNA sola vez: lo llaman el techo y el cambio, y el segundo no hace nada.
+private final class SwapCeilingResume {
+    private var continuation: CheckedContinuation<PersonalContainerSwap.Outcome?, Never>?
+
+    init(_ continuation: CheckedContinuation<PersonalContainerSwap.Outcome?, Never>) {
+        self.continuation = continuation
+    }
+
+    func resume(_ value: PersonalContainerSwap.Outcome?) {
+        guard let continuation else { return }
+        self.continuation = nil
+        continuation.resume(returning: value)
     }
 }

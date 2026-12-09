@@ -20,7 +20,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Saldos iniciales en un grupo congelado (card jqgy)", .serialized)
+@Suite("Saldos iniciales en un grupo congelado (card jqgy)", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupOpeningBalanceFrozenTests {
 

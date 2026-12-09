@@ -232,23 +232,32 @@ struct FotoWidgetsFilasParidadTests {
         }
     }
 
-    @Test("Con plan de flujo de caja no se convierte nada por adelantado: manda el plan")
-    func conPlan_noSePrecalcula() throws {
+    /// Hasta el 6-dic-2026 con plan no se convertía nada por adelantado y el calculador del plan lo hacía de una vez
+    /// (~150 ms en el iPhone 14). Desde los tirones 2.3.1 · 8 se convierte también con plan y `planRemaining` lo recibe:
+    /// la cifra tiene que ser la misma que de una vez.
+    @Test("Con plan de flujo de caja también se convierte por adelantado, y el armado da lo mismo")
+    func conPlan_sePrecalculaYDaLoMismo() throws {
         let context = try makeTestContext()
         let now = FotoFilasFixture.ahora
         try FotoFilasFixture.seed(context, count: 300, now: now)
         context.insert(CashFlowPlan(name: "Plan"))
         try context.save()
+        let todos = try context.fetch(FetchDescriptor<TransactionItem>())
         let calendar = Calendar.current
         let month = try #require(calendar.dateInterval(of: .month, for: now))
         let days = ProjectedFlowCalculator.futureDays(
             in: DateInterval(start: month.start, end: month.end), today: now, calendar: calendar)
+        try #require(!days.isEmpty)
         let inputs = ProjectedFlowBuilder.Inputs(
             today: now, calendar: calendar, overdueWindowStart: month.start, days: days,
-            allTransactions: [], countedTransactions: [], hasSessionFilters: false, scheduledPayments: [],
+            allTransactions: todos, countedTransactions: todos, hasSessionFilters: false, scheduledPayments: [],
             paymentFilter: .none, currencyCode: "PEN", adjustment: .none, converter: CurrencyConverter.shared)
+        let deUnaVez = ProjectedFlowBuilder.build(inputs, context: context)
+        #expect(deUnaVez.incomeSource == .plan, "con plan, manda el plan")
         let precalculo = ProjectedFlowBuilder.PrecalculoMotor(inputs, context: context)
-        #expect(precalculo.avanzar())
-        #expect(precalculo.resultado == nil)
+        while !precalculo.avanzar() {}
+        let motor = try #require(precalculo.resultado, "con plan también se precalcula")
+        #expect(!motor.historia.isEmpty, "con plan, la historia también se convierte")
+        #expect(ProjectedFlowBuilder.build(inputs, context: context, motor: motor) == deUnaVez)
     }
 }

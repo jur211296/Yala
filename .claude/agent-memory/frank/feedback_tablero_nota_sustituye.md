@@ -3,6 +3,8 @@ name: tablero-nota-sustituye
 description: `tablero editar --nota` y `--enlace` SUSTITUYEN el campo entero; para añadir, lee con `tablero ver` y repite lo que había
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "`tablero --nota`/`--enlace` sustituyen"
 ---
 
 `tablero editar <id> --nota "…"` reemplaza la nota, no la amplía. El 2026-10-05 borró la decisión de Jürgen (opción A, con

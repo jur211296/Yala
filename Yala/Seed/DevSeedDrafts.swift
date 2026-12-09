@@ -28,11 +28,15 @@ struct DevSeedDrafts {
         subcategoryLookup: [String: Subcategory],
         in context: ModelContext
     ) {
-        // Subcategoría determinista (primera por nombre): con cuenta + monto +
-        // subcategoría y `needsUserInput` vacío, el draft es `isReadyToApprove`.
-        guard let subcategory = subcategoryLookup.sorted(by: { $0.key < $1.key }).first?.value else {
+        // Con cuenta + monto + subcategoría y `needsUserInput` vacío, el draft es `isReadyToApprove`. Cada borrador lleva
+        // la subcategoría de su comercio (el almuerzo en Restaurantes, el taxi en Taxis y apps): la primera por nombre
+        // caía en «Accesorios y juguetes» y así salía en las capturas de la web. La primera por nombre queda solo de red,
+        // por si el catálogo no trae la del comercio.
+        guard let fallback = subcategoryLookup.sorted(by: { $0.key < $1.key }).first?.value else {
             return
         }
+        let subcategory = subcategoryLookup[L10n.Subcategory.restaurants] ?? fallback
+        let subcategoryB = subcategoryLookup[L10n.Subcategory.rideshare] ?? fallback
 
         // Los DOS borradores se fechaban en `Date.now`, y eso hacía el fixture CIEGO para
         // cualquier AC sobre la fecha: al convertir un borrador se veía «Hoy» en el formulario
@@ -55,9 +59,9 @@ struct DevSeedDrafts {
         // importe y cuenta) y caían los cuatro XCUITest que lo guardan (nocturna del 18-nov, 3 de 3). Con céntimos no
         // puede igualar nada que genere la semilla; el gemelo que un test SÍ quiere lo siembra
         // `-uitest-inbox-duplicate-draft`.
-        let defs: [(note: String, amount: Double, date: Date)] = [
-            (draftNoteA, -42.50, Date.now),
-            (draftNoteB, -18.40, pastDate),
+        let defs: [(note: String, amount: Double, date: Date, subcategory: Subcategory)] = [
+            (draftNoteA, -42.50, Date.now, subcategory),
+            (draftNoteB, -18.40, pastDate, subcategoryB),
         ]
 
         if UITestHooks.seedInboxEmpty { return }
@@ -68,7 +72,7 @@ struct DevSeedDrafts {
                 amount: def.amount,
                 date: def.date,
                 account: account,
-                subcategory: subcategory,
+                subcategory: def.subcategory,
                 sourceType: UITestHooks.seedInboxAIDrafts ? .aiConnector : .manual,
                 evidence: UITestHooks.seedInboxAIDrafts ? aiNames[index % aiNames.count] : nil,
                 needsUserInput: [],
@@ -126,7 +130,51 @@ struct DevSeedDrafts {
         }
 
         if UITestHooks.seedInboxPlannedMatch {
-            seedPlannedMatch(account: account, subcategory: subcategory, in: context)
+            seedPlannedMatch(account: account, subcategory: fallback, in: context)
+        }
+        if UITestHooks.seedBandejaIAApple {
+            seedBandejaIAApple(account: account, subcategory: fallback, in: context)
+        }
+        if UITestHooks.seedInboxApplePair {
+            seedApplePair(account: account, subcategory: fallback, in: context)
+        }
+    }
+
+    /// `-uitest-bandeja-ia-apple` (capa de IA liviana, 2.3.1): Apple One (−14,58) e iCloud (−12,76), fijos y que vencen hoy.
+    /// Sus dos cobros de Apple Pay los encola y drena `UITestHooks.materializeBandejaIAApple`, tras la siembra.
+    @MainActor
+    private static func seedBandejaIAApple(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        for (name, amount) in [("Apple One", 14.58), ("iCloud", 12.76)] {
+            let payment = ScheduledPayment(
+                name: name, amount: amount, currencyCode: account.currencyCode, account: account, subcategory: subcategory,
+                nextDueDate: today, dayOfMonth: calendar.component(.day, from: today), isVariableAmount: false)
+            context.insert(payment)
+            _ = ScheduledPaymentDraftService.createDraftForOccurrence(from: payment, date: today, context: context)
+        }
+        // Los dos pagos de Apple Pay entran después de la siembra (`UITestHooks.materializeBandejaIAApple`), como el seam de
+        // la notificación de Apple Pay: drenar dentro de la siembra no materializa nada.
+    }
+
+    /// `-uitest-inbox-apple-pair` (lote L09): el caso de Jürgen del 2-dic. Sin borradores de los planificados: solo
+    /// sus fechas, como dos suscripciones que aún no vencen o vencen hoy.
+    private static func seedApplePair(account: Account, subcategory: Subcategory, in context: ModelContext) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date.now)
+        func planned(_ name: String, _ amount: Double, dueIn days: Int) {
+            let due = calendar.date(byAdding: .day, value: days, to: today) ?? today
+            context.insert(ScheduledPayment(
+                name: name, amount: amount, currencyCode: account.currencyCode, account: account, subcategory: subcategory,
+                nextDueDate: due, dayOfMonth: calendar.component(.day, from: due), isVariableAmount: false))
+        }
+        planned("Apple One", 14.58, dueIn: 1)
+        planned("iCloud+", 12.76, dueIn: 0)
+        for (amount, offset) in [(-14.80, -10.0 * 60), (-12.72, 3600.0)] {
+            context.insert(InboxDraft(
+                note: "APPLE.COM/BILL", amount: amount, date: today.addingTimeInterval(offset), account: account,
+                sourceType: .emailAlert, rawText: "BCP · ****4821", evidence: "BCP · ****4821", confidenceAmount: 0.9,
+                confidenceDate: 0.9, needsUserInput: [DraftInputRequirement.subcategory], status: .pending))
         }
     }
 

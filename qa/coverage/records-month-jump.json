@@ -1,0 +1,14 @@
+{
+  "area": "records-month-jump",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsMonthSectionsLogic.swift",
+    "Yala/App/Views/Records/Components/RecordsMonthSeparator.swift",
+    "Yala/App/Logic/AmountFilterTextLogic.swift",
+    "Yala/Utils/L10n+RecordsMonthJump23.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/RecordsMonthJump23UITests#test_monthSeparator_jumpsToAMonthOfLastYear_andItsDaysCarryTheYear | 2026-11-12 (decisiones 17, 79, 73 y 74 de 2.3): Registros va por meses; con la lista cruzando meses, el separador de mes queda fijo arriba con banda opaca y su menú lleva a otro mes; la cabecera de día dice «vie 17 oct», lo gastado ese día y el año solo fuera del año en curso. «Período» con tilde en todo el español, «Nota contiene…» tipográfico en 16 idiomas y el marcador del monto del filtro con los decimales y el separador de la persona (lo escrito se lee con ese separador). unit:YalaTests/RecordsMonthJump23Tests.",
+  "owner": "",
+  "lastVerified": "2026-12-05"
+}

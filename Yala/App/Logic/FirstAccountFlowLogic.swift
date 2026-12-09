@@ -80,8 +80,16 @@ nonisolated enum FirstAccountFlowLogic {
     /// El orden de las preguntas. Una pregunta de saldo por moneda; en tarjeta, cierre y pago, y el recordatorio solo
     /// si se sabe el día de pago (sin día de pago no hay qué recordar: se salta).
     static func steps(kind: Kind?, currencyCount: Int, paymentDay: DayAnswer?) -> [Step] {
+        steps(kind: kind, currencyCount: currencyCount, paymentDay: paymentDay, asksBalance: true)
+    }
+
+    /// El mismo orden, con o sin las preguntas del saldo. Con «Solo gastos» (opción A de Jürgen del 4-dic-2026) no hay
+    /// paso del saldo: la cuenta nace en 0 en cada moneda, como en el asistente de «Nueva cuenta».
+    static func steps(kind: Kind?, currencyCount: Int, paymentDay: DayAnswer?, asksBalance: Bool) -> [Step] {
         var steps: [Step] = [.kind, .currencies, .name]
-        steps += (0..<max(1, currencyCount)).map { Step.balance(index: $0) }
+        if asksBalance {
+            steps += (0..<max(1, currencyCount)).map { Step.balance(index: $0) }
+        }
         if kind?.isCard == true {
             steps += [.statementDay, .paymentDay]
             if paymentDay == nil || paymentDay?.day != nil { steps.append(.reminder) }
@@ -92,9 +100,22 @@ nonisolated enum FirstAccountFlowLogic {
 
     /// La pregunta que sigue a `step`.
     static func next(after step: Step, kind: Kind?, currencyCount: Int, paymentDay: DayAnswer?) -> Step {
-        let all = steps(kind: kind, currencyCount: currencyCount, paymentDay: paymentDay)
+        next(after: step, kind: kind, currencyCount: currencyCount, paymentDay: paymentDay, asksBalance: true)
+    }
+
+    /// La pregunta que sigue a `step`, con o sin las preguntas del saldo.
+    static func next(after step: Step, kind: Kind?, currencyCount: Int, paymentDay: DayAnswer?, asksBalance: Bool) -> Step {
+        let all = steps(kind: kind, currencyCount: currencyCount, paymentDay: paymentDay, asksBalance: asksBalance)
         guard let index = all.firstIndex(of: step), index + 1 < all.count else { return .done }
         return all[index + 1]
+    }
+
+    /// ¿Pregunta el flujo el saldo? No con «Solo gastos»: el modo no enseña saldos.
+    static func asksBalance(expensesOnly: Bool) -> Bool { !expensesOnly }
+
+    /// Los saldos con que nace la cuenta cuando el flujo no los pregunta: 0 en cada moneda.
+    static func balancesWithoutAsking(currencies: [String]) -> [String: Double] {
+        Dictionary(normalizedCurrencies(currencies).map { ($0, 0.0) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// Si se puede añadir otra moneda.

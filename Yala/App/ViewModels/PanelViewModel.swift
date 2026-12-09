@@ -301,6 +301,9 @@ final class PanelViewModel {
     /// Un recálculo pedido que se canceló sin correr (salir del Panel en su espera): la próxima vuelta lo hace.
     @ObservationIgnored
     private(set) var hasInterruptedWork = false
+    /// El Panel es la página que la barra enseña (`PanelView`, `onAppear`/`onDisappear`). Oculto, sus observadores no
+    /// calculan: apuntan y `reloadOnAppearIfStale` lo hace al volver (tirones 2.3.1, `PaginaOcultaEspera`).
+    @ObservationIgnored private(set) var isPageShown = true
 
     /// Hay un cálculo por etapas en marcha (`finishRecalculation`). Lote 3 de eficiencia.
     @ObservationIgnored
@@ -3157,6 +3160,16 @@ final class PanelViewModel {
     }
 
     /// Cancel any pending recalculation
+    func setPageShown(_ shown: Bool) {
+        isPageShown = shown
+    }
+
+    /// Lo que se pidió con el Panel oculto: queda apuntado para `reloadOnAppearIfStale` (tirones 2.3.1).
+    private func apuntarOculto(_ reload: Bool) {
+        if reload { pendingReload = true }
+        hasInterruptedWork = true
+    }
+
     func cancelRecalculation() {
         if recalculateTask != nil || heroSliceTask != nil { hasInterruptedWork = true }
         firmaCargaEnCurso = nil
@@ -3311,6 +3324,8 @@ final class PanelViewModel {
             missedWhileInactive = true
             return
         }
+        // Tirones 2.3.1: con otra pestaña delante no se calcula; se apunta y la vuelta al Panel lo hace.
+        guard PaginaOcultaEspera.decidir(paginaVisible: isPageShown) == .calcularAhora else { return apuntarOculto(reload) }
         if reload { pendingReload = true }
         hasInterruptedWork = false
         // Un cálculo por etapas en marcha ya leyó los filtros de las etapas hechas: lo pedido ahora corre detrás de él
@@ -3385,6 +3400,8 @@ final class PanelViewModel {
             return
         }
         recalculateTask = nil
+        // La foto de los widgets y Spotlight del arranque esperaban a este primer cálculo (tirones 2.3.1 · 5).
+        PanelConCifras.marcar()
         if isReady {
             LoadTimeMarks.ready(.coldLaunch)
             LoadTimeMarks.ready(.panel)

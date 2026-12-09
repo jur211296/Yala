@@ -3,6 +3,8 @@ name: sin-telefono-guion-para-otra-sesion
 description: Si Jürgen no puede prestar el iPhone, no se espera: tests y simulador, y la lista de pruebas en el iPhone con pasos y resultado esperado va al cierre y a la card para una sesión aparte
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Sin teléfono: guion para otra sesión"
 ---
 
 Cuando el encargo pide probar en el iPhone 14 y Jürgen está fuera, no se espera al teléfono: se prueba con tests y en el

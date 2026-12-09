@@ -9,8 +9,11 @@
 import type { SSRManifest } from 'astro';
 import { App } from 'astro/app';
 import { handle } from '@astrojs/cloudflare/handler';
+import { ACTIVE } from './content/site.config.mjs';
 
-const IDIOMAS_DE_PORTADA = ['en', 'de', 'fr', 'it', 'pt'] as const;
+// Solo los idiomas que hoy tienen portada (2 o 6: `content/site.config.mjs`). Un idioma que salió no se ofrece
+// aquí: su ruta `/xx/` ya redirige, y mandar `/` hacia ella sería dar dos saltos.
+const IDIOMAS_DE_PORTADA = (ACTIVE as string[]).filter((idioma) => idioma !== 'es');
 
 const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
   'X-Content-Type-Options': 'nosniff',

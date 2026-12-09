@@ -73,7 +73,10 @@ enum SpotlightIndexService {
             } catch {
                 return
             }
-            guard requestedGeneration == generation else { return }
+            // En el arranque, espera a que el Panel enseñe sus cifras (`PanelConCifras`, tirones 2.3.1 · 5): leer todos
+            // los movimientos competía con su primer cálculo. Con el techo vencido no espera.
+            await PanelConCifras.esperar()
+            guard !Task.isCancelled, requestedGeneration == generation else { return }
             // La petición ya no espera: lo que corre ahora es la reconciliación (`reconcileTask`).
             pendingReconcile = nil
             reconcile(context: context)

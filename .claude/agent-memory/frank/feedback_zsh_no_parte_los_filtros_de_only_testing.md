@@ -3,6 +3,8 @@ name: feedback-zsh-no-parte-los-filtros-de-only-testing
 description: En el Bash de la sesión (zsh) `$F` con varios -only-testing no se parte en palabras: xcodebuild corre 0 casos y sale TEST SUCCEEDED
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "zsh no parte los filtros de -only-testing"
 ---
 
 Con la salida de `suites-de-fichero.py` en una variable, `xcodebuild … test $F` en zsh pasa UN argumento con saltos de

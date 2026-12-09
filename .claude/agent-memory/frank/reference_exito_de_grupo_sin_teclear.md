@@ -3,6 +3,8 @@ name: exito-de-grupo-sin-teclear
 description: Cómo llegar a la pantalla de éxito de un gasto de grupo y al formulario de 3+ en el simulador sin teclear (y sin romper el teclado de los XCUITest)
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Éxito de grupo sin teclear"
 ---
 
 Seed `grupos` + `-uitest-deeplink groups`: «Viaje a Cusco» (3 miembros) → fila `group_expense_row_Souvenirs` →

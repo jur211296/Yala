@@ -3,6 +3,8 @@ name: el-escritor-que-imagina-el-ticket
 description: El ticket imaginaba al líder escribiendo a diario sin marcador; medido, eso no existe. El escritor real era un adoptador, y eso cambió la solución entera.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El escritor que imagina el ticket"
 ---
 
 Antes de diseñar la señal que desbloquea un caso, mide **quién** produce el estado del ticket en el camino real.

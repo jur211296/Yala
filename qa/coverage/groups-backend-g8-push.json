@@ -1,0 +1,17 @@
+{
+  "area": "groups-backend-g8-push",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/Groups/PushTokenRegistrationClient.swift",
+    "Yala/Services/CloudSync/Groups/PushTokenRegistrar.swift",
+    "Yala/Services/CloudSync/Groups/PushTokenSignOutSeam.swift",
+    "YalaTests/CloudSync/PushTokenRegistrationClientTests.swift",
+    "YalaTests/CloudSync/PushTokenRegistrarTests.swift",
+    "YalaTests/CloudSync/PushTokenSignOutSeamTests.swift",
+    "YalaTests/CloudSync/GroupsSyncClientPushTests.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "agentic",
+  "coverage": "2026-12-07 (lote «cierre de sesión y pruebas» de 2.3.1): el desregistro del token al cerrar sesión corta de verdad a los 4 s con la petición colgada (continuación en vez de `withTaskGroup`). unit:YalaTests/CierreSesion231/DesregistroAvisosCortaTests | G8-2 cliente APNs (DARK tras CloudSyncFlags.groupsBackendEnabled=false): subida del device token (/push/register), seam de desregistro en sign-out (/push/unregister, best-effort timeout-acotado), y recepción→sync (AppDelegate rama 'yala' → GroupsSyncClient.syncNowFromPush con context retenido). unit:PushTokenRegistrationClientTests (6: body JSON exacto register/unregister, 200/401→sessionExpired/400→serverRejected/5xx→transient, token nil sin request) + PushTokenRegistrarTests (4: capture persiste+dispara, attemptUpload gateado por flag OFF y sesion ausente cero-red, platform por build) + PushTokenSignOutSeamTests (4: flag OFF/sin sesion no-op, con sesion+token unregister invocado, error del cliente NO propaga) + GroupsSyncClientPushTests (2: flag OFF false sin red, timeout dispara). El push real (entrega APNs) es device-only → agentic. PENDIENTE: device-QA del silent push del gateway (Console.app subsystem:com.yala category:Push) + encendido del flag. + FIX 2026-07-31 (App Attest): el header `X-Yala-Attest-Session` NO viajaba en las rutas que lo exigen — 9 construcciones de producción se habían quedado con el default `{ nil }` de su init. En producción (`ENFORCE=\"enforce\"`) eso es 401 `yala_attest_required`; en staging (`\"observe\"`) pasa sin bloquear, y esa asimetría es la razón de que todo el incremento se validara en verde con el canal roto. Cableado `AttestSessionProvider.live` decidido RUTA POR RUTA leyendo la guard de cada handler (`requireUserAndAttest` vs `requireUser`); sobreviven 5 `{ nil }` en `CloudAccountClient`, todos de rutas PRE-SESIÓN y con su porqué en el código. Pinneado por unit:YalaTests/CloudSync/AttestWiringTests (source-scan de las 15 construcciones sobre 8 clients, con conteo esperado por client — sin él un escáner roto pasaría en verde) + AttestHeaderTransportTests (el header viaja/no viaja, par completo por client). VERIFICADO POR MUTACIÓN, 2 mutantes en exit 65: construcción sin `attestProvider` y con `{ nil }` EXPLÍCITO (que cumple la forma y reintroduce el 401), cada uno cazado por su propio test. El e2e en device contra producción lo hace el owner con un build nuevo: no es ejercitable desde el repo (staging no exige attest, y a producción no se puede llamar desde un test). Regla durable: `.claude/rules/gateway-attest.md`.",
+  "owner": "",
+  "lastVerified": "2026-12-07"
+}

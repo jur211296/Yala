@@ -3,6 +3,8 @@ name: capturas-simulador-para-la-web
 description: Receta y trampas medidas el 2026-09-04 al sacar del simulador el set de capturas de la web (ES y EN)
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Capturas del simulador para la web"
 ---
 
 **Para sacar capturas de marketing del simulador, esta receta funciona** (medida el 2026-09-04; el set

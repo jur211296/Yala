@@ -3,6 +3,8 @@ name: un-return-suelto-no-es-mutante
 description: Mutar con `return` al principio de una función Void falla si la línea siguiente es un switch/if expresión — Swift lo toma como su argumento y lo ejecuta.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Un `return` suelto no es mutante"
 ---
 
 Un mutante «`return // MUTANTE`» encima de un `switch` NO desactiva nada: Swift 5.9+ lee `return` + `switch` de la línea

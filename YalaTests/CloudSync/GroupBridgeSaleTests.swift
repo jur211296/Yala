@@ -17,7 +17,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos B · una venta queda por cobrar en «Grupos»", .serialized)
+@Suite("Grupos B · una venta queda por cobrar en «Grupos»", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeSaleTests {
 

@@ -249,7 +249,9 @@ struct GroupSplitMemberList: View {
                 .foregroundStyle(.primary)
                 .lineLimit(1)
             // «Tú» una sola vez (UX 2.2 · L10-16): si el nombre ya es «Tú», no se le añade «(Tú)».
-            if member.isCurrentUser,
+            // La unión del flag y la identidad resuelta (molde de `GroupMembersView`): el pull no enciende el flag del
+            // recién llegado por enlace hasta reabrir la app (card del lote L08, 2.3.1).
+            if member.isCurrentUser || id == viewModel.currentUserMemberID,
                (viewModel.memberNameLookup[id] ?? member.resolvedDisplayName)
                 .localizedCaseInsensitiveCompare(L10n.Groups.Member.youName) != .orderedSame {
                 Text(L10n.Groups.Member.you)

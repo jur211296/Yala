@@ -1,10 +1,10 @@
 ---
 id: foto-widget-por-etapas-test-falls-under-load
 status: backlog
-priority: low
+priority: high
 area: "widgets, pruebas"
 created: 2026-11-22
-updated: 2026-11-22
+updated: 2026-12-07
 source: "gate de `welcome-returns-after-the-account-is-ready` (2026-11-22, Mini)"
 ---
 
@@ -18,3 +18,34 @@ máquina. Sola, con `-test-iterations 3`: 3/3 en verde.
 **Inferido, sin medir:** la prueba cuenta vueltas del hilo principal durante la foto del widget, y con la CPU ocupada
 caben menos vueltas en el mismo tiempo. Si el CI la tumba, es candidata a la cuarentena o a contar etapas en vez de
 vueltas.
+
+## En la cuarentena desde el 2026-12-03 (lote L06 de 2.3.1)
+
+**Lo medido en el CI:** 11 rescates del 21-nov al 1-dic (medición del 1-dic, `docs/verificacion/medicion-2026-12-01/`).
+El arreglo del 27-nov (`tickets/done/2026-11-27-foto-widget-por-etapas-rojo-en-la-suite-completa.md`) no bastó:
+del 27-nov al 3-dic, 2 rescates más de `laFotoPedida_cedeElHiloEntreEtapasYQuedaPublicada()`, el último el 1-dic.
+
+La suite entera está en `qa/cuarentena.json` desde el 2026-12-03, con dueño Frank (dueño también de este ticket) y este ticket, para que la
+promoción a «bloquear» del 8-dic no ponga en rojo PR que no la tocan. **Vence el 2026-12-17**: para entonces,
+la prueba cuenta etapas (o espera una condición) en vez de vueltas del hilo, o se borra con su porqué. Sube de
+`low` a `high` por esa fecha.
+
+Gemelo sin cerrar: `widget-staged-snapshot-tests-fail-only-in-the-full-suite` (la misma suite, en la corrida
+entera de `YalaTests` del 20-nov). Se cierran juntos.
+
+## Arreglado en PR #1365 (2026-12-07)
+
+La prueba ya no cuenta vueltas del hilo en una ventana de reloj (`measured.turns >= 8`). Ahora cuenta cuántas veces el
+hilo principal consigue turno **mientras la foto se hace** (`Task.yield` hasta que `debugIsStagedBuildRunning` baja,
+tope de 60 s) y exige al menos 3. Una máquina lenta tarda más en hacer la foto, pero no cede menos veces. Las tres
+esperas de la suite (que arranque, que se publique, que acabe una foto ajena) esperan a su condición con tope
+(`YalaTests/InestablesCI231/EsperaConTope.swift`).
+
+**Cifras en la Mini** (`Yala Dev`, iPhone 17 Pro con iOS 27.2, 10 iteraciones seguidas por caso, `yes` en todos los núcleos):
+antes del arreglo, 10/10 con carga ~21 y 10/10 con carga ~44; después, 10/10 con carga ~71. **La Mini no reproduce el
+rojo del CI**, así que la prueba que discrimina es el mutante, no la cuenta.
+
+**Mutante:** sin la pausa entre etapas (`WidgetDataCache.swift`, el `Task.sleep(for: stagePause)`) caen 3 de los 4 casos,
+2 de 2 veces: `vueltas >= 3` y que la foto llegue a estar en marcha. Con la pausa, verdes.
+
+**Sigue en `qa/cuarentena.json`**: sale tras una semana de CI sin rescate, en un PR propio.

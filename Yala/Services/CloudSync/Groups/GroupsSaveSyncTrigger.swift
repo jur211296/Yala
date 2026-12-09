@@ -15,8 +15,9 @@ import Foundation
 import UIKit
 
 /// Handle del `beginBackgroundTask` de iOS. El valor no implica que el sistema haya concedido
-/// segundos extra — `.invalid` es una respuesta válida.
-struct GroupsBackgroundTaskID: Equatable, Sendable {
+/// segundos extra — `.invalid` es una respuesta válida. `nonisolated`: es un valor, y `End` lo compara fuera del
+/// actor principal en el target por defecto `MainActor` (en Swift 6 sería error).
+nonisolated struct GroupsBackgroundTaskID: Equatable, Sendable {
     let rawValue: Int
     static let invalid = GroupsBackgroundTaskID(rawValue: UIBackgroundTaskIdentifier.invalid.rawValue)
 }
@@ -26,8 +27,10 @@ final class GroupsSaveSyncTrigger {
 
     static let shared = GroupsSaveSyncTrigger()
 
-    typealias Begin = (_ name: String, _ expiration: @escaping () -> Void) -> GroupsBackgroundTaskID
-    typealias End = (GroupsBackgroundTaskID) -> Void
+    /// En el actor principal, como `UIApplication`; el expiration es el tipo que pide UIKit.
+    typealias Begin = @MainActor (_ name: String, _ expiration: @escaping @MainActor @Sendable () -> Void)
+        -> GroupsBackgroundTaskID
+    typealias End = @MainActor (GroupsBackgroundTaskID) -> Void
 
     var beginBackgroundTask: Begin
     var endBackgroundTask: End
@@ -70,10 +73,8 @@ final class GroupsSaveSyncTrigger {
     func requestAfterLocalSave() {
         if backgroundTask == .invalid {
             backgroundTask = beginBackgroundTask("yala.groups.save-sync") { [weak self] in
-                // UIKit entrega el expiration en el main thread; cancel() es @MainActor.
-                MainActor.assumeIsolated {
-                    self?.cancel()
-                }
+                // UIKit entrega el expiration en el main thread: el cierre es @MainActor, como cancel().
+                self?.cancel()
             }
         }
 

@@ -1,0 +1,13 @@
+{
+  "area": "cloud-bgtask-migration-gate",
+  "codeGlobs": [
+    "Yala/Services/CloudSync/BGTaskMigrationGate.swift",
+    "Yala/Services/CloudSync/MigrationPhaseStore.swift",
+    "Yala/App/BackgroundTaskManager.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "manual",
+  "coverage": "2026-11-05 (card 7e60): `registerTasks()` corre una vez por proceso (el cambio de almacén en caliente re-ejecuta el arranque y el segundo `BGTaskScheduler.register` abortaba). unit:YalaTests/BackgroundTaskRegistrationOnceTests. | 2026-11-06 (YALA-IOS-E): los tres BGTasks se registran UNA vez por proceso; el re-bootstrap del swap de persona ya no re-registra (crash «Launch handler … has already been registered»). unit:YalaTests/BackgroundTaskRegistrationTests (mutante sin la bandera: 2 fallos). | 2026-09-22: la fase llega como LECTURA (`MigrationPhaseStore.currentPhaseRead`); con el journal ilegible el gate aplica la disciplina TRANSITORIA (`BGTaskMigrationGate.decide(read:)`). unit:YalaTests/CloudSync/MigrationJournalUnreadableTests. unit:YalaTests/CloudSync/BGTaskMigrationGateTests (matriz EXHAUSTIVA fase×rol×quiescencia — 12 POSITIVOS explícitos primero [estables notStarted/done/failedRollback × reader/writer × quiescent/no → .run incondicional, guard del bug invertido], transitorios reader→suspend siempre, writer→quiescent?run:defer, cutover 5 sub-estados, invariantes recíprocos) + YalaTests/CloudSync/MigrationPhaseStoreTests (override DEBUG round-trip + mapeo espejo→MigrationPhase). Gate §i.9 LIVE en BackgroundTaskManager: hoy fase real=.notStarted constante → .run (idéntico al actual) hasta I10-wiring. device: spike S7 (panel CloudSyncDebugView, DEV_BUILD) — mitad POSITIVA (sin override, disparar los 3 BGTask IDs vía lldb, reports corren) + transitorios simulados (widget SUSPENDE, escritores DIFIEREN, 0 crash) PENDIENTE.",
+  "owner": "",
+  "lastVerified": "2026-11-09"
+}

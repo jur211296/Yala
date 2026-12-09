@@ -12,6 +12,8 @@
 "asistentePago.createShort" = "作成";
 "asistentePago.name.question" = "名前はどうしますか？";
 "asistentePago.name.detail" = "リストと通知にこの名前で表示されます。";
+"asistentePago.account.question" = "どの口座から支払いますか？";
+"asistentePago.account.detail" = "金額はこの口座の通貨で入力します。";
 "asistentePago.amount.question" = "毎回いくら支払いますか？";
 "asistentePago.amount.detail" = "毎回変わる場合は、いつもの金額を入れて「毎回変わる」をオンにしてください。";
 "asistentePago.frequency.question" = "どのくらいの頻度で支払いますか？";
@@ -50,7 +52,6 @@
 "asistentePago.split.change" = "分け方を変更";
 "asistentePago.extra.question" = "ほかに何かありますか？";
 "asistentePago.extra.detail" = "準備はできています。必要なら変更するか、そのまま進んでください。";
-"asistentePago.extra.account" = "口座";
 "asistentePago.extra.note" = "説明（任意）";
 "asistentePago.extra.tags" = "タグ";
 "asistentePago.extra.ends" = "終了日あり";

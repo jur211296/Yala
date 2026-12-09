@@ -10,7 +10,9 @@
 import Foundation
 import SwiftData
 
-struct ChatTransactionDraft: Identifiable, Codable, Equatable {
+/// `nonisolated`: es un valor, y su `Codable` se usa fuera del actor principal (las pruebas lo codifican); en el
+/// target con aislamiento por defecto `MainActor` la conformidad quedaba aislada y en Swift 6 sería error.
+nonisolated struct ChatTransactionDraft: Identifiable, Codable, Equatable {
     let id: UUID
     var amount: Decimal?
     var currencyCode: String

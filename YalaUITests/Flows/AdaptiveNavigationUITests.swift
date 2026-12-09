@@ -401,9 +401,7 @@ final class AdaptiveNavigationUITests: XCTestCase {
 
         let rows = app.buttons.matching(identifier: "record_row")
         XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 15), "No hay filas de registro.")
-        let chatEntry = app.buttons["stats_action_ai"]  // Registros sin flotante (card 97gc): la fila de arriba
-        XCTAssertTrue(chatEntry.waitForExistence(timeout: 10), "No aparece la entrada de Yala IA en Registros.")
-        chatEntry.tap()
+        XCTAssertTrue(app.openYalaAIFromFAB(timeout: 10), "No aparece la entrada de Yala IA en Registros.")  // Yala IA, en la hoja del «+»
 
         let input = app.textFields["chat_input"]
         XCTAssertTrue(input.waitForExistence(timeout: 10), "No se abrió Yala IA.")
@@ -444,21 +442,27 @@ final class AdaptiveNavigationUITests: XCTestCase {
         app.staticTexts.matching(NSPredicate(format: "label == %@", text)).firstMatch
     }
 
-    /// Fase 2b: en ancho (horizontal), «Tus finanzas» sube a la derecha del saldo y las acciones, en la misma
-    /// banda; en iPhone sigue debajo de las acciones.
+    /// Fase 2b: en ancho (horizontal), «Tus finanzas» sube a la derecha del saldo, en la misma banda; en iPhone sigue
+    /// debajo. Se compara con el saldo (`panel_hero_figure`, columna `.leading` de `HeaderBandLayout`): desde el 2-dic-2026
+    /// `fab_new_transaction` es el «+» flotante de abajo y no una fila de la cabecera (lote 2.3.1 «cierre de sesión y
+    /// pruebas», card «La prueba de la cabecera del Panel busca el +»).
     func test_panelHeader_putsYourFinancesBesideTheBalance_inWideWindow() {
         if expectsWideWindow { XCUIDevice.shared.orientation = .landscapeLeft }
         let app = launch(deeplink: "panel")
-        let newRecord = app.buttons["panel_action_new"]
+        let balance = app.descendants(matching: .any)["panel_hero_figure"].firstMatch
         let finances = label("Tus finanzas", in: app)
-        XCTAssertTrue(newRecord.waitForExistence(timeout: 15), "No está la fila de acciones del Panel.")
+        XCTAssertTrue(balance.waitForExistence(timeout: 15), "No está el saldo del Panel.")
         XCTAssertTrue(finances.waitForExistence(timeout: 10), "No está «Tus finanzas».")
+        XCTAssertTrue(app.waitForSettledLayout(of: finances), "«Tus finanzas» no dejó de moverse.")
 
         if expectsWideWindow {
-            XCTAssertLessThan(finances.frame.minY, newRecord.frame.maxY, "«Tus finanzas» no está en la banda de la cabecera.")
-            XCTAssertGreaterThan(finances.frame.minX, newRecord.frame.maxX, "«Tus finanzas» no está a la derecha de las acciones.")
+            XCTAssertLessThan(finances.frame.minY, balance.frame.maxY,
+                              "«Tus finanzas» no está en la banda del saldo (saldo \(balance.frame), «Tus finanzas» \(finances.frame)).")
+            XCTAssertGreaterThan(finances.frame.minX, balance.frame.maxX,
+                                 "«Tus finanzas» no está a la derecha del saldo (saldo \(balance.frame), «Tus finanzas» \(finances.frame)).")
         } else {
-            XCTAssertGreaterThan(finances.frame.minY, newRecord.frame.maxY, "En iPhone «Tus finanzas» dejó de ir debajo.")
+            XCTAssertGreaterThan(finances.frame.minY, balance.frame.maxY,
+                                 "En iPhone «Tus finanzas» dejó de ir debajo del saldo (saldo \(balance.frame), «Tus finanzas» \(finances.frame)).")
         }
     }
 

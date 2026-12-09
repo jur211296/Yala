@@ -2,10 +2,10 @@
 """Cuándo se disparó por última vez cada ítem de la checklist de confiabilidad, sobre lo ya mergeado.
 
 Uso:
-    python3 -I docs/verificacion/escapes/ultimo_disparo.py [--dias 90] [--rama origin/2.3] [--json salida.json]
+    python3 -I docs/verificacion/escapes/ultimo_disparo.py [--dias 90] [--rama origin/HEAD] [--json salida.json]
 
 Por qué existe: `ultimo_disparo` del YAML no lo escribe nadie (el selector no cambia el YAML desde un PR, a
-propósito). Así que la revisión mensual lo RECALCULA: pasa el selector de 2.3
+propósito). Así que la revisión mensual lo RECALCULA: pasa el selector de la rama de trabajo
 (`qa/scripts/checklist-elegir.py`, leído con `git show` de `--rama`) por el diff de cada aterrizaje de los
 últimos `--dias` días de la rama, y anota la fecha más reciente en que eligió cada ítem. Es determinista: dos
 sesiones que lo corran el mismo día sacan lo mismo.
@@ -42,7 +42,8 @@ def git(*args: str) -> str:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--rama", default="origin/2.3")
+    ap.add_argument("--rama", default="origin/HEAD",
+                    help="rama de trabajo (por defecto la del remoto: 2.3 hasta el 2-dic-2026, 2.3.1 después)")
     ap.add_argument("--dias", type=int, default=90)
     ap.add_argument("--reglas", help="leer selector y checklist de esta ref en vez de --rama (pruebas)")
     ap.add_argument("--json", help="escribe aquí el detalle")

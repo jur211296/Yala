@@ -170,6 +170,7 @@ final class ScheduledPaymentEditorViewModel {
             : paymentDate
 
         let paymentID: UUID
+        let savedPayment: ScheduledPayment
         var createdNew = false
 
         if let existingPayment = existing {
@@ -210,6 +211,7 @@ final class ScheduledPaymentEditorViewModel {
             existingPayment.setSplitConfig(participantIDs: splitParticipantIDs, values: splitValues)
 
             paymentID = existingPayment.id
+            savedPayment = existingPayment
         } else {
             // Create new
             let newPayment = ScheduledPayment(
@@ -249,11 +251,15 @@ final class ScheduledPaymentEditorViewModel {
             newPayment.setSplitConfig(participantIDs: splitParticipantIDs, values: splitValues)
 
             paymentID = newPayment.id
+            savedPayment = newPayment
             createdNew = true
         }
 
         do {
             try context.save()
+            // Vence hoy o ya venció: su borrador entra en la Bandeja ahora, no en el próximo arranque. Una vuelta del
+            // main actor después, cuando quien guarda ya terminó (ver `bandejaTrasGuardar`).
+            Self.bandejaTrasGuardar = Self.llevarALaBandejaTrasEsteGuardado(savedPayment, context: context)
             WidgetDataCache.updateCache(context: context)
             SessionState.shared.incrementDataVersion()
             ScheduledPaymentNotificationService.shared.requestSummaryReplan()
@@ -269,6 +275,48 @@ final class ScheduledPaymentEditorViewModel {
             showSaveError = true
             return nil
         }
+    }
+
+    // MARK: - A la Bandeja en el acto
+
+    /// El paso a la Bandeja que dejó pendiente el último guardado. No va dentro de `savePayment` sino una vuelta del
+    /// main actor después: quien guarda puede marcar en esa misma vuelta el registro de origen como primer pago, ya
+    /// pagado (`RecurringFromRecordService.linkAsFirstPayment` desde el `onSaved` de «Hacer recurrente», del registro,
+    /// de la Bandeja o de un gasto de grupo), y entonces el pago ya no vence hoy. Dentro del guardado, ese registro
+    /// recién apuntado dejaba su gemelo pendiente en la Bandeja (lo cazaron `RecurrenteDesdeRegistroUITests` y
+    /// `ReusarRegistroGruposUITests` en el gate del 7-dic-2026). Las pruebas lo esperan con `.value`.
+    private(set) static var bandejaTrasGuardar: Task<Void, Never>?
+
+    /// Programa `llevarALaBandejaSiVence` para cuando termine la vuelta actual del main actor, con el pago tal como lo
+    /// haya dejado quien guardó. Un pago borrado entre medias no se lee.
+    static func llevarALaBandejaTrasEsteGuardado(_ payment: ScheduledPayment, context: ModelContext) -> Task<Void, Never> {
+        Task { @MainActor in
+            guard !payment.isDeleted, payment.modelContext != nil else { return }
+            if llevarALaBandejaSiVence(payment, context: context) > 0 {
+                SessionState.shared.incrementDataVersion()
+            }
+        }
+    }
+
+    /// Si el pago, ya guardado, vence hoy o venció antes y está activo. Solo entonces hace falta crear su borrador ahora.
+    static func venceHoyOAntes(isActive: Bool, nextDueDate: Date, now: Date = .now,
+                               calendar: Calendar = .current) -> Bool {
+        guard isActive else { return false }
+        guard let manana = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) else {
+            return false
+        }
+        return nextDueDate < manana
+    }
+
+    /// Crea en el acto el borrador de un pago que vence hoy o ya venció (encargo del 7-dic-2026: un pago de hoy no salía
+    /// en la Bandeja hasta cerrar y volver a abrir Yala, porque los borradores de los vencidos solo se creaban al
+    /// arrancar y al volver del fondo). Pasa por `processDuePayments`, el mismo camino del arranque: no duplica lo que
+    /// ya tiene borrador, junta los gemelos y respeta la pausa de «Solo grupos» y la importación de iCloud. Lo usan
+    /// guardar (asistente, formulario, editar, activar, guiado de Yala IA) y reanudar. Devuelve los borradores creados.
+    @discardableResult
+    static func llevarALaBandejaSiVence(_ payment: ScheduledPayment, context: ModelContext, now: Date = .now) -> Int {
+        guard venceHoyOAntes(isActive: payment.isActive, nextDueDate: payment.nextDueDate, now: now) else { return 0 }
+        return ScheduledPaymentDraftService.processDuePayments(context: context)
     }
 
     /// La primera fecha del calendario del pago en `start` o después (`ScheduledPaymentDateCalculator.firstOccurrence`).

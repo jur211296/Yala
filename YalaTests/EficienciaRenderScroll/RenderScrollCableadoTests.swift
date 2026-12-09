@@ -8,8 +8,10 @@
 //
 //  1. La fila de lista (`ListRowCardModifier`) dibuja su fondo y su sombra con la forma, sin recortar el contenido ni
 //     ponerle una sombra de vista (esa se calculaba fuera de pantalla una vez por fila y por fotograma).
-//  2. Las píldoras de acción rápida del Panel llevan la sombra en el relleno de la cápsula, no en el botón.
-//  3. Los dos botones flotantes de cristal van en un solo `GlassEffectContainer`. Fue la pieza que más pesó.
+//  2. Las píldoras de acción rápida del Panel llevaban la sombra en el relleno de la cápsula; desde la variante B
+//     (2-dic-2026) ya no existen.
+//  3. Los dos botones flotantes de cristal iban en un solo `GlassEffectContainer` (la pieza que más pesó). Desde la
+//     variante B flota un solo «+» sólido (`BotonMas`), sin cristal y con la sombra en el relleno del círculo.
 //
 
 import Foundation
@@ -78,42 +80,29 @@ struct RenderScrollCableadoTests {
 
     // MARK: - 2. Píldoras de acción rápida
 
-    @Test func pildoras_sombraEnElRelleno_noEnElBoton() throws {
-        let code = Self.codeOnly(try Self.repoFile("Yala/App/Views/Panel/Components/PanelQuickActionsRow.swift"))
-        #expect(code.contains("Capsule().fill(theme.accent.shadow(Self.pillShadow))"), "la principal")
-        #expect(code.contains("Capsule() .fill(theme.card.shadow(Self.pillShadow))"), "las secundarias")
-        #expect(!code.contains(".buttonStyle(.plain) .shadow("), "la sombra de vista sobre el botón vuelve")
+    /// La variante B (encargo «Fluidez del panel y del scroll», 2-dic-2026) quitó la fila de píldoras del Panel: sus
+    /// acciones van en el «+» flotante. Si vuelve una fila así, su sombra va en el relleno de la cápsula, no en el botón.
+    @Test func pildoras_yaNoEstanEnElPanel() throws {
+        #expect(throws: (any Error).self) {
+            try Self.repoFile("Yala/App/Views/Panel/Components/PanelQuickActionsRow.swift")
+        }
+        let panel = Self.codeOnly(try Self.repoFile("Yala/App/Views/Panel/PanelView.swift"))
+        #expect(!panel.contains("PanelQuickActionsRow("))
     }
 
-    @Test func pildoras_conservanLaSombraPequenaDelDS() throws {
-        let code = Self.codeOnly(try Self.repoFile("Yala/App/Views/Panel/Components/PanelQuickActionsRow.swift"))
-        #expect(code.contains(
-            "private static let pillShadow: ShadowStyle = .drop( color: DS.Shadow.small.color, radius: DS.Shadow.small.radius, "
-                + "x: DS.Shadow.small.x, y: DS.Shadow.small.y )"
-        ))
+    // MARK: - 3. El «+» flotante
+
+    @Test func botonFlotante_esUnCirculoSolidoSinCristal() throws {
+        let boton = try Self.body(of: "private var boton: some View", in: "Yala/App/Views/Shared/BotonMas.swift")
+        #expect(!boton.isEmpty)
+        #expect(!boton.contains("glassEffect"), "el cristal sobre el scroll vuelve a pedir pasadas fuera de pantalla")
+        #expect(boton.contains(".background(Circle().fill(theme.accent.shadow(.drop("), "la sombra va en el relleno")
+        #expect(!boton.contains(".shadow(color:"), "una sombra de vista se calcula fuera de pantalla en cada fotograma")
     }
 
-    // MARK: - 3. Botones flotantes
-
-    @Test func botonesFlotantes_vanEnUnSoloContenedorDeCristal() throws {
-        let body = try Self.body(of: "var body: some View", in: "Yala/App/Views/Shared/FABStackView.swift")
-        let container = try #require(body.range(of: "GlassEffectContainer(spacing: DS.Spacing.xs)"))
-        let inside = Self.block(from: container.upperBound, in: body)
-        #expect(inside.contains("fabButtons(fabBackground)"), "los dos círculos tienen que ir dentro del contenedor")
-        #expect(!body.replacingOccurrences(of: inside, with: "").contains("fabButtons("), "y solo dentro")
-    }
-
-    @Test func botonesFlotantes_losDosCirculosSalenDeLaMismaPieza() throws {
-        let buttons = try Self.body(of: "private func fabButtons(_ fabBackground: Color) -> some View",
-                                    in: "Yala/App/Views/Shared/FABStackView.swift")
-        #expect(buttons.contains("aiFAB.transition(Self.fabScaleTransition)"))
-        #expect(buttons.contains("transactionFAB(background: fabBackground)"))
-        #expect(buttons.contains("fabLayout {"))
-    }
-
-    @MainActor @Test func botonesFlotantes_elEspaciadoDelContenedorNoLosFunde() {
-        // El contenedor funde dos cristales que quedan a menos de su espaciado. Entre los dos botones hay `md`; el del
-        // contenedor tiene que quedar por debajo o se verían como una sola gota.
-        #expect(DS.Spacing.xs < DS.Spacing.md)
+    @Test func botonFlotante_yaNoHayDosCirculosQueFundir() throws {
+        let fab = Self.codeOnly(try Self.repoFile("Yala/App/Views/Shared/FABStackView.swift"))
+        #expect(!fab.contains("GlassEffectContainer"))
+        #expect(fab.contains("BotonMas("))
     }
 }

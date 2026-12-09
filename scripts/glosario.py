@@ -221,25 +221,59 @@ def construir(decs):
     return out
 
 
-def render(term, total):
+RE_LINEA = re.compile(r'^- \*\*(.+?)\*\*')
+
+
+def terminos_existentes(viejo):
+    """Las lineas del bloque generado que ya hay en el fichero, por termino.
+
+    Regenerar NO borra terminos (lote de ajustes 2.3.1, 7-dic-2026): el liston de repeticion
+    escala con el corpus y, al crecer DECISIONS.md, un termino que ya estaba dejaba de pasarlo
+    y desaparecia (177 -> 53 ese dia). Lo que ya esta se queda con su linea tal cual."""
+    if MARCA_G0 not in viejo:
+        return {}
+    i = viejo.index(MARCA_G0)
+    j = viejo.index(MARCA_G1) if MARCA_G1 in viejo else len(viejo)
+    out = {}
+    for ln in viejo[i:j].splitlines():
+        m = RE_LINEA.match(ln)
+        if m:
+            out[m.group(1)] = ln
+    return out
+
+
+def linea(t, e):
+    lista = e['vivos'] or e['muertos']
+    refs = lista[:6]
+    cit = ', '.join('[%s](%s)' % (d['ref'], d['enlace']) for d in refs)
+    extra = ' +%d' % (len(lista) - len(refs)) if len(lista) > len(refs) else ''
+    marca = '' if e['vivos'] else u' *(histórico)*'
+    return u'- **%s**%s — %s%s' % (t, marca, cit, extra)
+
+
+def unir(term, existentes):
+    """Termino -> linea: las existentes tal cual y, debajo en el orden, las nuevas."""
+    lineas = dict(existentes)
+    for t, e in term.items():
+        if t not in lineas:
+            lineas[t] = linea(t, e)
+    return lineas
+
+
+def render(lineas, total):
     L = [MARCA_G0, '']
-    L.append(u'## Dónde se decide cada término (%d)' % len(term))
+    L.append(u'## Dónde se decide cada término (%d)' % len(lineas))
     L.append('')
     L.append(u'> **No leas este bloque entero** — está ordenado alfabéticamente para buscar dentro')
     L.append(u'> (`grep -i termino docs/glosario.md`), no para leerse. Sale de las %d decisiones del' % total)
     L.append(u'> repo con `python3 scripts/glosario.py --repo . --apply`, así que **no se edita a mano**:')
-    L.append(u'> lo que escribas aquí se pierde en la siguiente regeneración. La parte que se mantiene')
+    L.append(u'> lo que escribas aquí se pierde en la siguiente regeneración. Regenerar **une**: un término que')
+    L.append(u'> ya está no se borra ni se reescribe, solo se añaden los nuevos. La parte que se mantiene')
     L.append(u'> a mano es la de arriba. Un término marcado *(histórico)* solo vive en decisiones')
     L.append(u'> superadas: si lo ves en el código, quedó algo por limpiar.')
     L.append('')
-    for t in sorted(term, key=clave):
-        e = term[t]
-        lista = e['vivos'] or e['muertos']
-        refs = lista[:6]
-        cit = ', '.join('[%s](%s)' % (d['ref'], d['enlace']) for d in refs)
-        extra = ' +%d' % (len(lista) - len(refs)) if len(lista) > len(refs) else ''
-        marca = '' if e['vivos'] else u' *(histórico)*'
-        L.append(u'- **%s**%s — %s%s' % (t, marca, cit, extra))
+    for t in sorted(lineas, key=clave):
+        L.append(lineas[t])
     L.append('')
     L.append(MARCA_G1)
     return '\n'.join(L)
@@ -291,9 +325,16 @@ def main():
         print(u'%s: solo %d terminos en %d decisiones — todavia no hay glosario que hacer'
               % (os.path.basename(os.path.abspath(repo)), len(term), len(decs)))
         return 0
-    gen = render(term, len(decs))
-
     viejo = norm(io.open(out, encoding='utf-8', errors='replace').read()) if os.path.isfile(out) else ''
+    existentes = terminos_existentes(viejo)
+    lineas = unir(term, existentes)
+    perdidos = sorted(set(existentes) - set(lineas), key=clave)
+    if perdidos or len(lineas) < len(existentes):
+        # Red por si la union falla: nunca se escribe un glosario con menos terminos que el de disco.
+        print(u'NO se escribe %s: borraría %d de sus %d términos (%s). Regenerar solo puede añadir.'
+              % (out, len(perdidos), len(existentes), ', '.join(perdidos[:10])))
+        return 2
+    gen = render(lineas, len(decs))
 
     if MARCA_G0 in viejo:
         i = viejo.index(MARCA_G0)
@@ -315,11 +356,14 @@ def main():
         if d and not os.path.isdir(d):
             os.makedirs(d)
         io.open(out, 'w', encoding='utf-8').write(nuevo)
-        print('escrito %s | %d terminos | %d decisiones (%s)' % (out, len(term), len(decs), base))
+        print('escrito %s | %d terminos (%d ya estaban, %d nuevos) | %d decisiones (%s)'
+              % (out, len(lineas), len(existentes), len(lineas) - len(existentes), len(decs), base))
     else:
-        print('[dry-run] %s | %d terminos | %d decisiones (%s)' % (out, len(term), len(decs), base))
-        for t in sorted(term, key=clave)[:60]:
-            print('   %s' % t)
+        nuevos = sorted(set(lineas) - set(existentes), key=clave)
+        print('[dry-run] %s | %d terminos (%d ya estaban, %d nuevos) | %d decisiones (%s)'
+              % (out, len(lineas), len(existentes), len(nuevos), len(decs), base))
+        for t in nuevos[:60]:
+            print('   + %s' % t)
     return 0
 
 

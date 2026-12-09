@@ -27,11 +27,12 @@ struct AsistentePagoCompartidoLogicTests {
     @Test("sin grupos no se pregunta; con grupos, «¿Es compartido?»; con uno elegido, también «¿Cómo lo dividen?»")
     func pasos() {
         #expect(Logica.pasos(tieneGrupos: false, conGrupo: false)
-                == [.tipo, .nombre, .monto, .frecuencia, .dia, .aviso, .algoMas, .resumen])
+                == [.tipo, .nombre, .cuenta, .monto, .frecuencia, .dia, .aviso, .algoMas, .resumen])
         #expect(Logica.pasos(tieneGrupos: true, conGrupo: false)
-                == [.tipo, .nombre, .monto, .compartido, .frecuencia, .dia, .aviso, .algoMas, .resumen])
+                == [.tipo, .nombre, .cuenta, .monto, .compartido, .frecuencia, .dia, .aviso, .algoMas, .resumen])
         #expect(Logica.pasos(tieneGrupos: true, conGrupo: true)
-                == [.tipo, .nombre, .monto, .compartido, .reparto, .frecuencia, .dia, .aviso, .algoMas, .resumen])
+                == [.tipo, .nombre, .cuenta, .monto, .compartido, .reparto, .frecuencia, .dia, .aviso, .algoMas,
+                    .resumen])
         // Sin grupos, un grupo elegido de antes no hace aparecer la división.
         #expect(!Logica.pasos(tieneGrupos: false, conGrupo: true).contains(.reparto))
     }
@@ -99,7 +100,7 @@ struct AsistentePagoCompartidoLogicTests {
 
 // MARK: - Lo que crea y lo que la Bandeja hace con ello
 
-@Suite("Pago compartido · se crea, se registra con el monto real y el saldo cuadra", .serialized)
+@Suite("Pago compartido · se crea, se registra con el monto real y el saldo cuadra", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct AsistentePagoCompartidoCreacionTests {
 
@@ -307,7 +308,7 @@ struct AsistentePagoCompartidoTextosTests {
         typealias A = L10n.AsistentePagoPlanificado
         let leidos = [A.compartidoPregunta, A.compartidoDetalle, A.soloMio, A.soloMioPista, A.grupoPista(2, "PEN"),
                       A.repartoPregunta, A.repartoDetalle, A.repartoMoneda, A.repartoDivision, A.repartoCambiar,
-                      A.algoMasPregunta, A.algoMasDetalle, A.algoMasCuenta, A.algoMasNota, A.algoMasEtiquetas,
+                      A.algoMasPregunta, A.algoMasDetalle, A.cuentaPregunta, A.cuentaDetalle, A.algoMasNota, A.algoMasEtiquetas,
                       A.algoMasTermina, A.algoMasUltimoPago, A.resumenCompartido, A.resumenDivision, A.resumenCuenta,
                       A.resumenNota, A.resumenEtiquetas, A.resumenTermina, A.resumenEstado, A.pausado, A.faltaGrupo,
                       A.faltaDivision]

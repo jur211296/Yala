@@ -45,4 +45,12 @@ struct FabStackClearanceTests {
     @Test func clearance_neverDropsBelowOneButton() {
         #expect(DS.Button.fabStackClearance(buttons: 0) == DS.Button.fabStackClearance(buttons: 1))
     }
+
+    /// El «+» único de la variante B (2-dic-2026): círculo de 50 a 13 pt de la barra y `Spacing.sm` de aire encima. Es el
+    /// margen que Jürgen pidió reducir «lo más posible»: 71 pt, frente a los 164 de la pila de dos.
+    @Test func compactClearance_leavesJustTheAirAboveTheSinglePlus() {
+        #expect(DS.Button.compactFabClearance == DS.Button.compactFabSize + DS.Button.compactFabLift + DS.Spacing.sm)
+        #expect(DS.Button.compactFabClearance == 71)
+        #expect(DS.Button.compactFabClearance < DS.Button.fabStackClearance(buttons: 1))
+    }
 }

@@ -779,6 +779,33 @@ struct SyncPushClientTests {
         #expect(try context.fetch(FetchDescriptor<SyncOutbox>()).isEmpty)
     }
 
+    /// Tirones 2.3.1 · 2: las confirmaciones de un push se purgan en UN tramo (una lectura y un guardado), no una a una.
+    /// Con un rechazo en medio, que se marca al vuelo y su fila se queda.
+    @Test func applyResults_variasConfirmadas_seConfirmanEnUnSoloTramo() async throws {
+        let dir = freshDir(); defer { cleanup(dir) }
+        let context = try makeContext(dir)
+        let engine = CloudSyncEngine()
+        var results: [SyncDeltaResult] = []
+        for i in 0..<5 {
+            let cmid = UUID(); let sid = UUID()
+            _ = makeUpsertRow(
+                fieldsJSON: #"{"note":"a"}"#, fieldHlcsJSON: #"{"note":"h"}"#, hlc: "hlc-lote-\(i)",
+                syncID: sid, clientMutationID: cmid, context: context
+            )
+            results.append(makeResult(syncID: sid, cmid: cmid, status: i == 2 ? "rejected" : "applied",
+                                      reason: i == 2 ? "coherence_group_partial:money" : nil))
+        }
+        let rows = try context.fetch(FetchDescriptor<SyncOutbox>())
+        let client = stubClient(StubHTTPSession())
+        await client.applyResults(results, rows: rows, engine: engine, context: context)
+
+        #expect(engine._testConfirmChunks == 1)
+        let after = try context.fetch(FetchDescriptor<SyncOutbox>())
+        #expect(after.count == 1)
+        #expect(after.first?.hlc == "hlc-lote-2")
+        #expect(after.first?.rejectedReason == "coherence_group_partial:money")
+    }
+
     @Test func applyResults_rejected_setsDeadLetter_andKeepsRow() async throws {
         let dir = freshDir(); defer { cleanup(dir) }
         let context = try makeContext(dir)

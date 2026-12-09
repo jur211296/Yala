@@ -104,3 +104,8 @@
 "saludDetalle.streak.start" = "Registra un movimento oggi per iniziarne una.";
 "saludDetalle.streak.cta" = "Registra";
 "saludDetalle.streak.caption" = "Ultimi %d giorni";
+
+/* Presupuestos que aún no cuentan: el período que mira la nota es anterior a ellos (6-dic-2026). */
+"saludDetalle.capsule.countsFrom" = "Dal %@";
+"saludDetalle.budgets.notYetOne" = "%1$@ conta nel tuo voto dal %2$@. Il periodo che stai guardando nel Panel è precedente, quindi questa parte non conta ancora.";
+"saludDetalle.budgets.notYetOther" = "I tuoi budget contano nel tuo voto dal %@. Il periodo che stai guardando nel Panel è precedente, quindi questa parte non conta ancora.";

@@ -126,7 +126,7 @@ struct InboxDraftRowView: View {
     private var accessibilityText: String {
         let origin = draft.joinedSources.map { L10n.BandejaUnir.llegoPor(fuentes: $0.map(\.name).joined(separator: ", ")) }
             ?? draft.sourceDisplayName
-        var base = L10n.Accessibility.draftRow(shownNote, draft.amount.map { appPreferences.currency($0, currencyCode: currencyCode) } ?? L10n.Inbox.noAmount, L10n.Inbox.status(draft.status)) + ", " + origin
+        var base = L10n.Accessibility.draftRow(shownNote, draft.amount.map { appPreferences.currency(shownAmount($0), currencyCode: currencyCode) } ?? L10n.Inbox.noAmount, L10n.Inbox.status(draft.status)) + ", " + origin
         if let before = draft.plannedEstimateBeforeText { base += ", " + L10n.BandejaUnir.antesEstimado(before) }
         guard let detail = settlementAmountChangeDetail(accountName: draft.displayAccountName ?? "") else { return base }
         return "\(base), \(detail)"
@@ -308,11 +308,17 @@ struct InboxDraftRowView: View {
 
     // MARK: - Amount Column
 
+    /// Con «Solo gastos», un gasto sin «-»: todo lo que se ve es gasto (lote E de la auditoría 2.4).
+    private func shownAmount(_ amount: Double) -> Double {
+        SoloGastosPulidoLogic.shownAmount(
+            amount, isExpense: amount < 0, isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode)
+    }
+
     private var amountColumn: some View {
         VStack(alignment: .trailingUnlessStacked(dynamicTypeSize), spacing: DS.Spacing.xs) {
             if let amount = draft.amount {
                 AmountText(
-                    value: amount,
+                    value: shownAmount(amount),
                     currencyCode: currencyCode,
                     font: DS.Typography.headline, secondaryFont: DS.Typography.caption,
                     tint: .color(Color.amountTint(isIncome: amount >= 0)),

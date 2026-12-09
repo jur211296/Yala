@@ -106,6 +106,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // cerrada, lo trae la vuelta a primer plano).
         if let mailDraftID = AvisoBancoPush.mailDraftID(fromDeepLink: destination) {
             AvisoBancoApertura.shared.pedir(mailDraftID: mailDraftID)
+            // Y se busca: el borrador puede no estar todavía (otro teléfono de la cuenta se lo llevó de la cola, o la
+            // pregunta de la vuelta a primer plano chocó con la del push). Ticket
+            // `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`.
+            AppBootstrapper.shared.buscarAvisoDelBanco(mailDraftID: mailDraftID)
         }
         // El aviso de un grupo (`groups/<id>`) del servidor: el grupo se abre con el cambio que avisa, no con lo de antes
         // (card th4n).
@@ -942,9 +946,17 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         let duplicates = NotificationDeduplicationLogic.indicesToDelete(candidates).map { all[$0] }
         guard !duplicates.isEmpty else { return }
         let identifiers = duplicates.flatMap { Self.scheduledRequestIdentifiers(for: $0.id) }
+        let hadChangesBeforeDedup = context.hasChanges
         for duplicate in duplicates {
             context.delete(duplicate)
         }
+        // Lote L07: firmado como mantenimiento de la app, para que el cierre de sesión no lo cuente como un cambio de la
+        // persona (`PrivateSignOutExportGateLogic.appMaintenanceAuthor`).
+        // Solo si el contexto no traía cambios de la persona sin guardar: este `save()` los guardaría firmados y el cierre
+        // de sesión dejaría de contarlos (review del lote L07). Con cambios suyos, el guardado va sin firma, como antes.
+        let previousAuthor = context.author
+        if !hadChangesBeforeDedup { context.author = PrivateSignOutExportGateLogic.appMaintenanceAuthor }
+        defer { context.author = previousAuthor }
         do {
             SaveBreadcrumb.willSave("NotificationService.dedupe")
             try context.save()

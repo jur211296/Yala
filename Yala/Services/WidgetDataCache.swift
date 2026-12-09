@@ -397,6 +397,9 @@ enum WidgetDataCache {
         #endif
         pendingRebuild = Task { @MainActor in
             do { try await Task.sleep(for: rebuildDelay) } catch { return }
+            // En el arranque, la foto espera a que el Panel enseñe sus cifras (`PanelConCifras`, tirones 2.3.1 · 5): sus
+            // tramos se metían entre las etapas del Panel y retrasaban su primer saldo. Con el techo vencido no espera.
+            await PanelConCifras.esperar()
             guard !Task.isCancelled else { return }
             await rebuildPendingInStages()
         }
@@ -933,7 +936,8 @@ enum WidgetDataCache {
             // Build widget scheduled payments
             let today = Calendar.current.startOfDay(for: Date.now)
             widgetPayments = scheduledPayments.map { payment in
-                let (icon, color) = getPaymentDisplayProperties(payment: payment)
+                // El criterio común de Pagos planificados y del Flujo de caja: el widget no tiene uno propio.
+                let (icon, color) = ScheduledPaymentsViewModel.paymentDisplayProperties(for: payment)
 
                 return WidgetScheduledPayment(
                     id: payment.id.uuidString,
@@ -1364,23 +1368,6 @@ enum WidgetDataCache {
             isExchangeRateProvisional: resolved.approximateMagnitude > 0,
             isReceivable: GroupSaleBridgeLogic.isReceivable(tx.balanceAdjustmentType)
         )
-    }
-
-    /// Extracts display properties (icon, color) from a budget based on its subcategories
-    /// Extracts display properties (icon, color) from a scheduled payment
-    private static func getPaymentDisplayProperties(payment: ScheduledPayment) -> (icon: String, color: String) {
-        if let subcategory = payment.subcategory {
-            // Use subcategory icon/color, or fallback to category
-            let icon = subcategory.iconName ?? subcategory.safeCategory.iconName ?? "creditcard.fill"
-            let color = subcategory.colorHex ?? subcategory.safeCategory.colorHex
-            return (icon, color)
-        }
-
-        // No subcategory: use icon based on payment category
-        if payment.paymentCategory == "subscription" {
-            return ("creditcard.and.123", "#6366F1")
-        }
-        return ("arrow.trianglehead.2.clockwise.rotate.90", "#6366F1")
     }
 
     static func buildTrendData(

@@ -36,6 +36,10 @@ final class AsistentePagoPlanificadoUITests: XCTestCase {
         nombre.clearAndType("Luz QA")
         siguiente(app)
 
+        // «¿De qué cuenta sale?» (7-dic-2026): llega con la cuenta propuesta, «Siguiente» encendido.
+        pregunta(app, es: "¿De qué cuenta sale?")
+        siguiente(app)
+
         pregunta(app, es: "¿Cuánto pagas cada vez?")
         let monto = app.textFields["asistente_pago_monto"]
         XCTAssertTrue(monto.waitForExistence(timeout: 5))
@@ -92,6 +96,7 @@ final class AsistentePagoPlanificadoUITests: XCTestCase {
         nombre.tap()
         nombre.clearAndType("Depa QA")
         siguiente(app)
+        siguiente(app)   // ¿De qué cuenta sale?
         let monto = app.textFields["asistente_pago_monto"]
         XCTAssertTrue(monto.waitForExistence(timeout: 5))
         monto.tap()
@@ -188,6 +193,8 @@ final class AsistentePagoPlanificadoUITests: XCTestCase {
         adjuntar(app, "\(prefijo)-1-tipo")
         siguiente(app)
         adjuntar(app, "\(prefijo)-2-nombre")
+        siguiente(app)
+        adjuntar(app, "\(prefijo)-2b-cuenta")
         siguiente(app)
         let monto = app.textFields["asistente_pago_monto"]
         XCTAssertTrue(monto.waitForExistence(timeout: 5))

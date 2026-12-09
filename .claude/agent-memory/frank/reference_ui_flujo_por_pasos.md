@@ -3,6 +3,8 @@ name: reference-ui-flujo-por-pasos
 description: Referencia de UI que Jürgen señaló el 2026-09-15 para todo lo que en Yala requiera pasos — captura en docs/design/referencias, con los seis rasgos que la hacen buena
 metadata:
   type: reference
+  indice: entorno
+  titulo: "reference-ui-flujo-por-pasos"
 ---
 
 Jürgen mandó el 2026-09-15 una pantalla de otra app («Cancel in the App Store», pasos para

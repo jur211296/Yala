@@ -148,9 +148,8 @@ final class PulidoUIChico23UITests: XCTestCase {
         app.launchForUITest(pro: true, seed: "grupos", deeplink: "groups", aiConsent: true,
                             extraArguments: ["-uitest-receipt-split", "cusco"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90))
-        let photo = app.buttons["groups_receipt_photo"]
-        XCTAssertTrue(photo.waitForExistence(timeout: 15), "No está Foto en el inicio de Grupos.")
-        photo.tap()
+        // Variante B (2-dic-2026): Foto va en el menú del «+» de Grupos.
+        XCTAssertTrue(app.tapGroupsFABOption("groups_fab_photo", timeout: 15), "No está Foto en el «+» de Grupos.")
         // Con varios grupos, primero se elige uno.
         let pickerRow = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "group_picker_row_")).firstMatch
         if !app.buttons["group_photo_source_photos"].waitForExistence(timeout: 3), pickerRow.waitForExistence(timeout: 3) {

@@ -53,6 +53,10 @@ struct TrendDataProcessor {
         /// último punto (ticket `fx-historical-balance-curve-unmarked`). Hasta el 2026-11-23 el período cerrado no se
         /// medía y la marca desaparecía al pasar de «Este mes» a «Mes pasado». `false` fuera de `.balance`.
         let finalBalanceIsApproximate: Bool
+        /// «≈» de `totalIncome` / `totalExpense`, por lado (`SideApproximateMark`): el KPI de ingresos o de gastos de
+        /// Tendencias (lote B de hallazgos 2.3.1). `false` sin movimientos.
+        var totalIncomeIsApproximate: Bool = false
+        var totalExpenseIsApproximate: Bool = false
     }
 
     // MARK: - Main Processing Entry Point
@@ -88,6 +92,7 @@ struct TrendDataProcessor {
 
         var totalIncome: Double = 0
         var totalExpense: Double = 0
+        var totalsMark = SideApproximateMark()
         var minDate: Date?
         var maxDate: Date?
 
@@ -105,17 +110,20 @@ struct TrendDataProcessor {
                 // `resolvedAmount` lo lleva a `currencyCode` aunque la fila se guardara en otra
                 // divisa principal: es la regla del hero del Panel, que comparte pantalla con este
                 // total (`stats-aggregators-sum-stored-amounts-from-other-preferred-currencies`).
-                let amount = CashFlowCalculator.resolvedAmount(
+                let resolved = CashFlowCalculator.resolvedAmount(
                     transaction, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-                ).value
+                )
+                let amount = resolved.value
                 // La categoría decide el bucket; acumulación signed (paridad con
                 // CashFlowCalculator): un monto de signo contrario a su categoría
                 // reduce el bucket (reembolso), no suma magnitud.
-                if TransactionClassificationLogic.isIncome(transaction) {
+                let isIncome = TransactionClassificationLogic.isIncome(transaction)
+                if isIncome {
                     totalIncome += amount
                 } else {
                     totalExpense -= amount
                 }
+                totalsMark.add(isIncome: isIncome, value: amount, approximateMagnitude: resolved.approximateMagnitude)
             }
 
             let date = transaction.date
@@ -169,7 +177,9 @@ struct TrendDataProcessor {
                 liveAnchor: nil,
                 liveAnchorNativeBalances: nil,
                 liveAnchorIsApproximate: false,
-                finalBalanceIsApproximate: false
+                finalBalanceIsApproximate: false,
+                totalIncomeIsApproximate: totalsMark.incomeIsApproximate,
+                totalExpenseIsApproximate: totalsMark.expenseIsApproximate
             )
         }
 
@@ -329,7 +339,9 @@ struct TrendDataProcessor {
             liveAnchor: liveAnchor,
             liveAnchorNativeBalances: liveAnchorNativeBalances,
             liveAnchorIsApproximate: liveAnchorIsApproximate,
-            finalBalanceIsApproximate: finalBalanceIsApproximate
+            finalBalanceIsApproximate: finalBalanceIsApproximate,
+            totalIncomeIsApproximate: totalsMark.incomeIsApproximate,
+            totalExpenseIsApproximate: totalsMark.expenseIsApproximate
         )
     }
 
