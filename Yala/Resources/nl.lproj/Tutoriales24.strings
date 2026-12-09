@@ -1,0 +1,238 @@
+/*
+  Tutoriales24.strings
+  Yala
+
+  "Learn Yala" (tutorials 2.4, part 1): the Settings › Tutorials library, each tutorial's short story,
+  its steps and the last "Do it in your app" step. Own table, read in the app's language (`L10n.Tutoriales24`).
+  The text above and below the steps ("Exit", "Back", "Next", "Having trouble?") lives in IntegracionesGuias24.
+  Each `%@` in a step is the exact name of a Yala button in that language (the app fills it in): it is not translated here.
+  Yala, Gmail, Apple Pay and Yala AI are brand names and are not translated.
+*/
+
+/* La biblioteca */
+"tutoriales24.title" = "Leer Yala kennen";
+"tutoriales24.subtitle" = "Yala van vandaag, in een paar minuten en op je eigen schermen.";
+"tutoriales24.essentials.progress" = "Het belangrijkste · %1$d van %2$d";
+"tutoriales24.group.esencial" = "Het belangrijkste";
+"tutoriales24.group.cuandoLoNecesites" = "Wanneer je het nodig hebt";
+"tutoriales24.row.meta" = "Doe het in je app · %d min";
+"tutoriales24.status.done" = "Klaar";
+"tutoriales24.status.waiting" = "Wacht op je melding";
+"tutoriales24.status.nothingArrived" = "Er is niets binnengekomen";
+"tutoriales24.status.new" = "Nieuw";
+"tutoriales24.status.soon" = "Binnenkort";
+"tutoriales24.status.soon.hint" = "Deze tutorial komt binnenkort.";
+"tutoriales24.guides.section" = "Gidsen voor elk scherm";
+"tutoriales24.guides.reset" = "Gidsen opnieuw bekijken";
+"tutoriales24.guides.reset.detail" = "De gidsen voor elk scherm verschijnen nog één keer.";
+"tutoriales24.guides.reset.done" = "Klaar. De gidsen voor elk scherm verschijnen nog één keer.";
+
+/* Los 15 tutoriales */
+"tutoriales24.row.registrar.title" = "Leg een uitgave vast";
+"tutoriales24.row.cuentas.title" = "Je rekeningen en hun saldo";
+"tutoriales24.row.correo.title" = "Koppel de e-mail van je bank";
+"tutoriales24.row.bandeja.title" = "Keur goed wat in de Inbox binnenkomt";
+"tutoriales24.row.grupos.title" = "Verdeel uitgaven met Groepen en Personen";
+"tutoriales24.row.yalaIA.title" = "Zo vraag je iets aan Yala AI";
+"tutoriales24.row.presupuestos.title" = "Budgetten";
+"tutoriales24.row.pagos.title" = "Geplande betalingen";
+"tutoriales24.row.importar.title" = "Importeer een rekeningoverzicht";
+"tutoriales24.row.applePay.title" = "Apple Pay zonder Yala te openen";
+"tutoriales24.row.inicio.title" = "Yala op je beginscherm";
+"tutoriales24.row.graficas.title" = "Je grafieken en Statistieken";
+"tutoriales24.row.panel.title" = "Stel je Panel samen";
+"tutoriales24.row.categorias.title" = "Categorieën en labels";
+"tutoriales24.row.favoritos.title" = "Favorieten";
+
+/* La historia: tres partes por tutorial */
+"tutoriales24.story.start" = "Beginnen";
+
+"tutoriales24.story.registrar.1.title" = "Leg een uitgave vast in seconden";
+"tutoriales24.story.registrar.1.body" = "Wat je vastlegt, telt Yala op. Zo weet je waar je geld heen gaat.";
+"tutoriales24.story.registrar.2.title" = "Zoals het jou uitkomt";
+"tutoriales24.story.registrar.2.body" = "Typ het, spreek het in of fotografeer de bon. Alles komt op dezelfde plek.";
+"tutoriales24.story.registrar.3.title" = "Je past het aan wanneer je wilt";
+"tutoriales24.story.registrar.3.body" = "Tik op een registratie om het bedrag, de categorie of de datum te corrigeren.";
+
+"tutoriales24.story.cuentas.1.title" = "Je geld leeft in rekeningen";
+"tutoriales24.story.cuentas.1.body" = "Contant, bank, spaargeld of kaart: elk met zijn eigen saldo.";
+"tutoriales24.story.cuentas.2.title" = "Begin met wat je vandaag hebt";
+"tutoriales24.story.cuentas.2.body" = "Vul het saldo van vandaag in en Yala past het aan bij elke uitgave die je vastlegt.";
+"tutoriales24.story.cuentas.3.title" = "Met één tik bijgewerkt";
+"tutoriales24.story.cuentas.3.body" = "Klopt het saldo niet met je bank, pas het dan aan en Yala rekent mee.";
+
+"tutoriales24.story.bandeja.1.title" = "Sommige uitgaven komen vanzelf";
+"tutoriales24.story.bandeja.1.body" = "Meldingen van je bank, Apple Pay, spraak of een betaling die bijna moet, wachten in de Inbox.";
+"tutoriales24.story.bandeja.2.title" = "Niets telt mee tot je het bewaart";
+"tutoriales24.story.bandeja.2.body" = "Zo komt er geen uitgave in je cijfers zonder dat je hem hebt gezien.";
+"tutoriales24.story.bandeja.3.title" = "Controleer, pas aan en bewaar";
+"tutoriales24.story.bandeja.3.body" = "Pas aan wat nodig is en bewaar met één tik.";
+
+"tutoriales24.story.grupos.1.title" = "Gedeelde uitgaven, zonder rekenwerk";
+"tutoriales24.story.grupos.1.body" = "Een reis, het huis of een etentje: leg vast wie betaalde en Yala verdeelt.";
+"tutoriales24.story.grupos.2.title" = "Iedereen weet zijn deel";
+"tutoriales24.story.grupos.2.body" = "Yala rekent uit wie wie wat schuldig is.";
+"tutoriales24.story.grupos.3.title" = "Verreken wanneer je wilt";
+"tutoriales24.story.grupos.3.body" = "Als iemand je terugbetaalt, leg je het vast en zijn saldo staat weer op nul.";
+
+"tutoriales24.story.presupuestos.1.title" = "Een limiet voor alles";
+"tutoriales24.story.presupuestos.1.body" = "Kies hoeveel je per maand aan een categorie wilt uitgeven.";
+"tutoriales24.story.presupuestos.2.title" = "Zie hoe je ervoor staat";
+"tutoriales24.story.presupuestos.2.body" = "De balk loopt vol met elke uitgave in die categorie.";
+"tutoriales24.story.presupuestos.3.title" = "Yala waarschuwt je";
+"tutoriales24.story.presupuestos.3.body" = "Kom je dicht bij de limiet, dan krijg je een melding.";
+
+"tutoriales24.story.pagos.1.title" = "Wat je elke maand betaalt";
+"tutoriales24.story.pagos.1.body" = "Huur, stroom, je telefoon of een termijn: je legt het één keer vast.";
+"tutoriales24.story.pagos.2.title" = "Yala herinnert je eraan";
+"tutoriales24.story.pagos.2.body" = "Voor de betaaldag krijg je een melding.";
+"tutoriales24.story.pagos.3.title" = "Het komt vanzelf in de Inbox";
+"tutoriales24.story.pagos.3.body" = "Op de betaaldag staat het klaar om te bewaren.";
+
+"tutoriales24.story.inicio.1.title" = "Yala, zonder Yala te openen";
+"tutoriales24.story.inicio.1.body" = "Zet een widget op je beginscherm en zie je cijfers in één oogopslag.";
+"tutoriales24.story.inicio.2.title" = "Eén tik en je bent binnen";
+"tutoriales24.story.inicio.2.body" = "Tik op de widget en Yala opent precies bij wat hij toont.";
+"tutoriales24.story.inicio.3.title" = "In de grootte die je wilt";
+"tutoriales24.story.inicio.3.body" = "Er zijn kleine, middelgrote en grote widgets. Kies de widget die je mooi vindt.";
+
+"tutoriales24.story.graficas.1.title" = "Waar gaat je geld heen?";
+"tutoriales24.story.graficas.1.body" = "Zie waaraan je het meeste uitgeeft, maand voor maand.";
+"tutoriales24.story.graficas.2.title" = "Vergelijk met eerder";
+"tutoriales24.story.graficas.2.body" = "De grafieken laten zien of het deze maand beter of slechter gaat dan vorige maand.";
+"tutoriales24.story.graficas.3.title" = "Alles komt uit je registraties";
+"tutoriales24.story.graficas.3.body" = "Hoe meer je vastlegt, hoe duidelijker het wordt.";
+
+"tutoriales24.story.panel.1.title" = "Je Panel, op jouw manier";
+"tutoriales24.story.panel.1.body" = "Kies wat je ziet als je Yala opent.";
+"tutoriales24.story.panel.2.title" = "Voeg onderdelen toe of haal ze weg";
+"tutoriales24.story.panel.2.body" = "Wat je het meest bekijkt, bovenaan; wat je niet gebruikt, eruit.";
+"tutoriales24.story.panel.3.title" = "Je past het aan wanneer je wilt";
+"tutoriales24.story.panel.3.body" = "Er wordt niets gewist: alleen wat je ziet verandert.";
+
+"tutoriales24.story.categorias.1.title" = "Orden je uitgaven";
+"tutoriales24.story.categorias.1.body" = "Categorieën laten zien waaraan je uitgeeft: eten, huis, vervoer.";
+"tutoriales24.story.categorias.2.title" = "Labels voor wat door elkaar loopt";
+"tutoriales24.story.categorias.2.body" = "Een label brengt uitgaven uit meerdere categorieën samen, zoals “Reis naar Cusco”.";
+"tutoriales24.story.categorias.3.title" = "Op jouw manier";
+"tutoriales24.story.categorias.3.body" = "Maak aan, pas aan of verberg wat je wilt.";
+
+"tutoriales24.story.favoritos.1.title" = "Wat je herhaalt, met één tik";
+"tutoriales24.story.favoritos.1.body" = "Je koffie, de taxi, het lunchmenu: bewaar het als favoriet.";
+"tutoriales24.story.favoritos.2.title" = "Leg het vast zonder te typen";
+"tutoriales24.story.favoritos.2.body" = "Kies de favoriet en bewaar. Het bedrag en de categorie staan al klaar.";
+"tutoriales24.story.favoritos.3.title" = "Altijd actueel";
+"tutoriales24.story.favoritos.3.body" = "Verandert de prijs, dan pas je de favoriet aan en klaar.";
+
+/* Los pasos */
+"tutoriales24.app.homeScreen" = "Op je beginscherm";
+
+"tutoriales24.step.registrar.mas.title" = "Tik op de “+” onderaan";
+"tutoriales24.step.registrar.mas.body" = "Hij staat rechtsonder, boven de balk. Je ziet hem op elk scherm.";
+"tutoriales24.step.registrar.monto.title" = "Vul in hoeveel en waarvoor";
+"tutoriales24.step.registrar.monto.body" = "Eerst het bedrag. Kies dan de categorie en de rekening waar het geld vandaan kwam.";
+"tutoriales24.step.registrar.guardar.title" = "Tik op “%@”";
+"tutoriales24.step.registrar.guardar.body" = "Klaar: de uitgave telt nu mee in je Panel.";
+
+"tutoriales24.step.cuentas.ajustes.title" = "Open %@";
+"tutoriales24.step.cuentas.ajustes.body" = "Tik op je foto, rechtsboven in het Panel.";
+"tutoriales24.step.cuentas.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.cuentas.entrar.body" = "Daar staan al je rekeningen.";
+"tutoriales24.step.cuentas.nueva.title" = "Tik op “+” en vul het saldo van vandaag in";
+"tutoriales24.step.cuentas.nueva.body" = "Geef de rekening een naam die je herkent, zoals “Contant”, en tik op “%@”.";
+
+"tutoriales24.step.bandeja.abrir.title" = "Tik op “%@”, linksboven in het Panel";
+"tutoriales24.step.bandeja.abrir.body" = "Het getal zegt hoeveel uitgaven wachten.";
+"tutoriales24.step.bandeja.revisar.title" = "Tik op een uitgave om hem te controleren";
+"tutoriales24.step.bandeja.revisar.body" = "Kijk naar het bedrag, de categorie en de rekening. Pas aan wat niet klopt.";
+"tutoriales24.step.bandeja.guardar.title" = "Tik op “%@”";
+"tutoriales24.step.bandeja.guardar.body" = "De uitgave gaat naar je registraties en telt nu mee.";
+
+"tutoriales24.step.grupos.pestana.title" = "Tik op het tabblad “%@”";
+"tutoriales24.step.grupos.pestana.body" = "Het staat in de balk onderaan.";
+"tutoriales24.step.grupos.nuevo.title" = "Tik op “%@”";
+"tutoriales24.step.grupos.nuevo.body" = "Geef het een naam en voeg de personen toe.";
+"tutoriales24.step.grupos.gasto.title" = "Leg de eerste uitgave vast";
+"tutoriales24.step.grupos.gasto.body" = "Zeg wie betaalde en tussen wie het wordt verdeeld. Yala rekent het uit.";
+
+"tutoriales24.step.presupuestos.mas.title" = "Tik op “%@”";
+"tutoriales24.step.presupuestos.mas.body" = "Het staat in de balk onderaan, rechts.";
+"tutoriales24.step.presupuestos.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.presupuestos.entrar.body" = "Daar staan al je budgetten.";
+"tutoriales24.step.presupuestos.nuevo.title" = "Tik op “+”";
+"tutoriales24.step.presupuestos.nuevo.body" = "Kies de categorie en hoeveel je per maand wilt uitgeven, en tik op “%@”.";
+
+"tutoriales24.step.pagos.mas.title" = "Tik op “%@”";
+"tutoriales24.step.pagos.mas.body" = "Het staat in de balk onderaan, rechts.";
+"tutoriales24.step.pagos.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.pagos.entrar.body" = "Daar staan de betalingen die zich herhalen.";
+"tutoriales24.step.pagos.nuevo.title" = "Tik op “+”";
+"tutoriales24.step.pagos.nuevo.body" = "Vul in hoeveel je betaalt, hoe vaak en vanaf welke dag, en tik op “%@”.";
+
+"tutoriales24.step.graficas.mas.title" = "Tik op “%@”";
+"tutoriales24.step.graficas.mas.body" = "Het staat in de balk onderaan, rechts.";
+"tutoriales24.step.graficas.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.graficas.entrar.body" = "Daar staan je grafieken: waaraan je uitgeeft en hoe het elke maand verandert.";
+"tutoriales24.step.graficas.periodo.title" = "Wijzig de periode";
+"tutoriales24.step.graficas.periodo.body" = "Tik bovenaan op de periode om een andere maand of het hele jaar te zien.";
+
+"tutoriales24.step.panel.configurar.title" = "Tik op “%@”, bovenaan in het Panel";
+"tutoriales24.step.panel.configurar.body" = "Het staat bovenaan, naast je foto.";
+"tutoriales24.step.panel.secciones.title" = "Zet onderdelen aan of uit";
+"tutoriales24.step.panel.secciones.body" = "Wat je aanzet, verschijnt in je Panel. Sleep om de volgorde te wijzigen.";
+
+"tutoriales24.step.categorias.ajustes.title" = "Open %@";
+"tutoriales24.step.categorias.ajustes.body" = "Tik op je foto, rechtsboven in het Panel.";
+"tutoriales24.step.categorias.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.categorias.entrar.body" = "Ga voor de labels naar “%@”.";
+"tutoriales24.step.categorias.nueva.title" = "Tik op “+”";
+"tutoriales24.step.categorias.nueva.body" = "Geef het een naam, een kleur en een symbool, en tik op “%@”.";
+
+"tutoriales24.step.favoritos.ajustes.title" = "Open %@";
+"tutoriales24.step.favoritos.ajustes.body" = "Tik op je foto, rechtsboven in het Panel.";
+"tutoriales24.step.favoritos.entrar.title" = "Ga naar “%@”";
+"tutoriales24.step.favoritos.entrar.body" = "Daar staan de uitgaven die je herhaalt.";
+"tutoriales24.step.favoritos.nuevo.title" = "Tik op “+”";
+"tutoriales24.step.favoritos.nuevo.body" = "Vul het bedrag, de categorie en de rekening in en tik op “%@”.";
+
+"tutoriales24.step.inicio.mantener.title" = "Houd je vinger op een lege plek";
+"tutoriales24.step.inicio.mantener.body" = "Op je beginscherm, tot de symbolen gaan wiebelen.";
+"tutoriales24.step.inicio.agregar.title" = "Tik op “Wijzig” en dan op “Voeg widget toe”";
+"tutoriales24.step.inicio.agregar.body" = "Ze staan linksboven.";
+"tutoriales24.step.inicio.yala.title" = "Zoek “Yala” en kies er een";
+"tutoriales24.step.inicio.yala.body" = "Tik op “Voeg widget toe” en zet hem waar je wilt.";
+
+/* Hazlo en tu app */
+"tutoriales24.do.title" = "Doe het nu in je app";
+"tutoriales24.do.body" = "We brengen je naar het scherm en wijzen aan waar je moet tikken. Als je het hebt gedaan, is deze tutorial klaar.";
+"tutoriales24.do.body.homeScreen" = "Verlaat Yala en zet de widget neer. Als hij op je beginscherm staat, is deze tutorial klaar.";
+"tutoriales24.do.go" = "Breng me erheen";
+"tutoriales24.do.later" = "Ik doe het later";
+"tutoriales24.done.title" = "Gelukt!";
+"tutoriales24.done.registrar" = "Je eerste uitgave telt nu mee in je Panel.";
+"tutoriales24.done.cuentas" = "Je rekening staat nu in Yala, met zijn saldo.";
+"tutoriales24.done.bandeja" = "Je hebt je eerste uitgave uit de Inbox bewaard.";
+"tutoriales24.done.grupos" = "Je hebt nu je eerste groep.";
+"tutoriales24.done.presupuestos" = "Je eerste budget telt nu mee wat je uitgeeft.";
+"tutoriales24.done.pagos" = "Yala herinnert je nu aan je eerste betaling.";
+"tutoriales24.done.inicio" = "Yala staat nu op je beginscherm.";
+"tutoriales24.done.graficas" = "Je weet nu waar je je grafieken ziet.";
+"tutoriales24.done.panel" = "Je Panel is nu op jouw manier.";
+"tutoriales24.done.categorias" = "Je uitgaven zijn nu op jouw manier geordend.";
+"tutoriales24.done.favoritos" = "Je eerste favoriet staat klaar.";
+"tutoriales24.already.title" = "Dit heb je al gedaan";
+"tutoriales24.already.body" = "Je kunt de stappen altijd nog eens doornemen.";
+
+/* El correo que no llega */
+"tutoriales24.mail.nothing.title" = "Twee dagen zijn voorbij en er is niets binnengekomen";
+"tutoriales24.mail.nothing.intro" = "Meestal is het een van deze drie dingen:";
+"tutoriales24.mail.nothing.cause1" = "Het filter heeft de e-mail van je bank niet als afzender.";
+"tutoriales24.mail.nothing.cause2" = "Het adres van Yala is niet helemaal geplakt.";
+"tutoriales24.mail.nothing.cause3" = "Gmail vroeg om het doorsturen te bevestigen en dat is nog niet gebeurd.";
+"tutoriales24.mail.nothing.gmail" = "Bevestig in Gmail";
+"tutoriales24.mail.nothing.stillOpen" = "De tutorial blijft open en wordt pas als klaar gemarkeerd als de eerste melding binnenkomt.";
+"tutoriales24.mail.nothing.backToGuide" = "Bekijk de stappen";
+"tutoriales24.mail.nothing.keepWaiting" = "Blijf wachten";
+
+/* ¿Tienes problemas? */
+"tutoriales24.problems.body" = "Op het web staat deze tutorial stap voor stap uitgelegd. Lukt het dan nog niet, schrijf ons.";

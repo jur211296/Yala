@@ -1,0 +1,238 @@
+/*
+  Tutoriales24.strings
+  Yala
+
+  "Learn Yala" (tutorials 2.4, part 1): the Settings › Tutorials library, each tutorial's short story,
+  its steps and the last "Do it in your app" step. Own table, read in the app's language (`L10n.Tutoriales24`).
+  The text above and below the steps ("Exit", "Back", "Next", "Having trouble?") lives in IntegracionesGuias24.
+  Each `%@` in a step is the exact name of a Yala button in that language (the app fills it in): it is not translated here.
+  Yala, Gmail, Apple Pay and Yala AI are brand names and are not translated.
+*/
+
+/* La biblioteca */
+"tutoriales24.title" = "了解 Yala";
+"tutoriales24.subtitle" = "今天的 Yala，几分钟搞定，就在你自己的屏幕上。";
+"tutoriales24.essentials.progress" = "基础 · %1$d/%2$d";
+"tutoriales24.group.esencial" = "基础";
+"tutoriales24.group.cuandoLoNecesites" = "需要时再看";
+"tutoriales24.row.meta" = "在 App 中操作 · %d 分钟";
+"tutoriales24.status.done" = "已完成";
+"tutoriales24.status.waiting" = "等待你的通知";
+"tutoriales24.status.nothingArrived" = "什么都没收到";
+"tutoriales24.status.new" = "新";
+"tutoriales24.status.soon" = "即将推出";
+"tutoriales24.status.soon.hint" = "这个教程即将推出。";
+"tutoriales24.guides.section" = "每个页面的引导";
+"tutoriales24.guides.reset" = "重新查看引导";
+"tutoriales24.guides.reset.detail" = "每个页面的引导会再显示一次。";
+"tutoriales24.guides.reset.done" = "好了。每个页面的引导会再显示一次。";
+
+/* Los 15 tutoriales */
+"tutoriales24.row.registrar.title" = "记一笔支出";
+"tutoriales24.row.cuentas.title" = "你的账户和余额";
+"tutoriales24.row.correo.title" = "连接银行的邮件";
+"tutoriales24.row.bandeja.title" = "批准收到收件箱的内容";
+"tutoriales24.row.grupos.title" = "用群组和联系人分摊支出";
+"tutoriales24.row.yalaIA.title" = "怎么向 Yala AI 提需求";
+"tutoriales24.row.presupuestos.title" = "预算";
+"tutoriales24.row.pagos.title" = "计划付款";
+"tutoriales24.row.importar.title" = "导入账单";
+"tutoriales24.row.applePay.title" = "不打开 Yala 也能用 Apple Pay";
+"tutoriales24.row.inicio.title" = "主屏幕上的 Yala";
+"tutoriales24.row.graficas.title" = "你的图表和统计";
+"tutoriales24.row.panel.title" = "搭建你的面板";
+"tutoriales24.row.categorias.title" = "类别和标签";
+"tutoriales24.row.favoritos.title" = "收藏";
+
+/* La historia: tres partes por tutorial */
+"tutoriales24.story.start" = "开始";
+
+"tutoriales24.story.registrar.1.title" = "几秒记一笔支出";
+"tutoriales24.story.registrar.1.body" = "你记下的，Yala 就会汇总。这样你就知道钱花在哪了。";
+"tutoriales24.story.registrar.2.title" = "怎么方便怎么来";
+"tutoriales24.story.registrar.2.body" = "可以输入、说出来，或给小票拍张照。都会到同一个地方。";
+"tutoriales24.story.registrar.3.title" = "随时可以改";
+"tutoriales24.story.registrar.3.body" = "点一下记录，就能修改金额、类别或日期。";
+
+"tutoriales24.story.cuentas.1.title" = "你的钱存放在账户里";
+"tutoriales24.story.cuentas.1.body" = "现金、银行、储蓄或银行卡：每个都有自己的余额。";
+"tutoriales24.story.cuentas.2.title" = "从你今天有的开始";
+"tutoriales24.story.cuentas.2.body" = "填上今天的余额，每记一笔支出，Yala 都会随之调整。";
+"tutoriales24.story.cuentas.3.title" = "一点就更新";
+"tutoriales24.story.cuentas.3.body" = "如果余额和银行对不上，改一下，Yala 会跟着调整。";
+
+"tutoriales24.story.bandeja.1.title" = "有些支出会自己到来";
+"tutoriales24.story.bandeja.1.body" = "银行的通知、Apple Pay、语音，或到期的付款，都会在收件箱里等你。";
+"tutoriales24.story.bandeja.2.title" = "保存之前，什么都不算数";
+"tutoriales24.story.bandeja.2.body" = "这样，没经过你的确认，任何支出都不会进入你的数字。";
+"tutoriales24.story.bandeja.3.title" = "查看、修改、保存";
+"tutoriales24.story.bandeja.3.body" = "该改的改一下，点一下就保存。";
+
+"tutoriales24.story.grupos.1.title" = "共同支出，不用手算";
+"tutoriales24.story.grupos.1.body" = "一次旅行、一个家或一顿饭：记下谁付的钱，Yala 来分摊。";
+"tutoriales24.story.grupos.2.title" = "每个人都清楚自己的部分";
+"tutoriales24.story.grupos.2.body" = "Yala 会算出谁欠谁多少。";
+"tutoriales24.story.grupos.3.title" = "想结清就结清";
+"tutoriales24.story.grupos.3.body" = "有人还你钱时，记一笔，他的余额就回到零。";
+
+"tutoriales24.story.presupuestos.1.title" = "每一项都有上限";
+"tutoriales24.story.presupuestos.1.body" = "为一个类别选好每月想花多少。";
+"tutoriales24.story.presupuestos.2.title" = "看看进度";
+"tutoriales24.story.presupuestos.2.body" = "这个类别每有一笔支出，进度条就多一点。";
+"tutoriales24.story.presupuestos.3.title" = "Yala 会提醒你";
+"tutoriales24.story.presupuestos.3.body" = "快到上限时，你会收到通知。";
+
+"tutoriales24.story.pagos.1.title" = "每月要付的钱";
+"tutoriales24.story.pagos.1.body" = "房租、电费、手机费或分期：只需记一次。";
+"tutoriales24.story.pagos.2.title" = "Yala 会提醒你";
+"tutoriales24.story.pagos.2.body" = "付款日之前，你会收到通知。";
+"tutoriales24.story.pagos.3.title" = "自动进入收件箱";
+"tutoriales24.story.pagos.3.body" = "付款当天，它已经准备好，等你保存。";
+
+"tutoriales24.story.inicio.1.title" = "不打开 Yala，也能看";
+"tutoriales24.story.inicio.1.body" = "在主屏幕放一个小组件，你的数字一目了然。";
+"tutoriales24.story.inicio.2.title" = "点一下就进去";
+"tutoriales24.story.inicio.2.body" = "点小组件，Yala 会直接打开它显示的内容。";
+"tutoriales24.story.inicio.3.title" = "大小随你";
+"tutoriales24.story.inicio.3.body" = "有小、中、大三种小组件，选你喜欢的。";
+
+"tutoriales24.story.graficas.1.title" = "钱都去哪了？";
+"tutoriales24.story.graficas.1.body" = "看看你花得最多的是什么，一个月一个月地看。";
+"tutoriales24.story.graficas.2.title" = "和之前比一比";
+"tutoriales24.story.graficas.2.body" = "图表会告诉你，这个月比上个月好还是差。";
+"tutoriales24.story.graficas.3.title" = "一切都来自你的记录";
+"tutoriales24.story.graficas.3.body" = "记得越多，看得越清楚。";
+
+"tutoriales24.story.panel.1.title" = "你的面板，你说了算";
+"tutoriales24.story.panel.1.body" = "选择打开 Yala 时看到什么。";
+"tutoriales24.story.panel.2.title" = "增加或去掉板块";
+"tutoriales24.story.panel.2.body" = "常看的放上面，不用的去掉。";
+"tutoriales24.story.panel.3.title" = "随时可以改";
+"tutoriales24.story.panel.3.body" = "什么都不会删除：只是你看到的变了。";
+
+"tutoriales24.story.categorias.1.title" = "把支出整理好";
+"tutoriales24.story.categorias.1.body" = "类别说明你把钱花在哪：餐饮、住房、交通。";
+"tutoriales24.story.categorias.2.title" = "用标签串起跨类别的支出";
+"tutoriales24.story.categorias.2.body" = "一个标签可以把几个类别的支出放在一起，比如“库斯科之旅”。";
+"tutoriales24.story.categorias.3.title" = "按你的方式";
+"tutoriales24.story.categorias.3.body" = "想建就建，想改就改，想藏就藏。";
+
+"tutoriales24.story.favoritos.1.title" = "常做的，点一下就好";
+"tutoriales24.story.favoritos.1.body" = "你的咖啡、打车、午餐套餐：存成收藏。";
+"tutoriales24.story.favoritos.2.title" = "不用打字就能记";
+"tutoriales24.story.favoritos.2.body" = "选好收藏，保存。金额和类别已经填好了。";
+"tutoriales24.story.favoritos.3.title" = "始终是最新的";
+"tutoriales24.story.favoritos.3.body" = "价格变了，编辑一下收藏就行。";
+
+/* Los pasos */
+"tutoriales24.app.homeScreen" = "在你的主屏幕上";
+
+"tutoriales24.step.registrar.mas.title" = "点底部的“+”";
+"tutoriales24.step.registrar.mas.body" = "在右下角，标签栏上方。每个页面都能看到。";
+"tutoriales24.step.registrar.monto.title" = "填写花了多少、花在哪";
+"tutoriales24.step.registrar.monto.body" = "先填金额。再选类别，以及这笔钱从哪个账户出的。";
+"tutoriales24.step.registrar.guardar.title" = "点“%@”";
+"tutoriales24.step.registrar.guardar.body" = "好了：这笔支出已经计入你的面板。";
+
+"tutoriales24.step.cuentas.ajustes.title" = "打开%@";
+"tutoriales24.step.cuentas.ajustes.body" = "点面板右上角你的头像。";
+"tutoriales24.step.cuentas.entrar.title" = "进入“%@”";
+"tutoriales24.step.cuentas.entrar.body" = "你的所有账户都在这里。";
+"tutoriales24.step.cuentas.nueva.title" = "点“+”，填上今天的余额";
+"tutoriales24.step.cuentas.nueva.body" = "起一个你认得的名字，比如“现金”，然后点“%@”。";
+
+"tutoriales24.step.bandeja.abrir.title" = "点面板左上角的“%@”";
+"tutoriales24.step.bandeja.abrir.body" = "数字表示有多少笔支出在等你。";
+"tutoriales24.step.bandeja.revisar.title" = "点一笔支出来查看";
+"tutoriales24.step.bandeja.revisar.body" = "看看金额、类别和账户，不对的地方改一下。";
+"tutoriales24.step.bandeja.guardar.title" = "点“%@”";
+"tutoriales24.step.bandeja.guardar.body" = "这笔支出会进入你的记录，并开始计入。";
+
+"tutoriales24.step.grupos.pestana.title" = "点“%@”标签";
+"tutoriales24.step.grupos.pestana.body" = "它在底部栏。";
+"tutoriales24.step.grupos.nuevo.title" = "点“%@”";
+"tutoriales24.step.grupos.nuevo.body" = "起个名字，并添加成员。";
+"tutoriales24.step.grupos.gasto.title" = "记下第一笔支出";
+"tutoriales24.step.grupos.gasto.body" = "说明谁付的钱、几个人分摊。Yala 来算。";
+
+"tutoriales24.step.presupuestos.mas.title" = "点“%@”";
+"tutoriales24.step.presupuestos.mas.body" = "它在底部栏的右侧。";
+"tutoriales24.step.presupuestos.entrar.title" = "进入“%@”";
+"tutoriales24.step.presupuestos.entrar.body" = "你的所有预算都在这里。";
+"tutoriales24.step.presupuestos.nuevo.title" = "点“+”";
+"tutoriales24.step.presupuestos.nuevo.body" = "选好类别和每月想花的金额，然后点“%@”。";
+
+"tutoriales24.step.pagos.mas.title" = "点“%@”";
+"tutoriales24.step.pagos.mas.body" = "它在底部栏的右侧。";
+"tutoriales24.step.pagos.entrar.title" = "进入“%@”";
+"tutoriales24.step.pagos.entrar.body" = "这里是会重复的付款。";
+"tutoriales24.step.pagos.nuevo.title" = "点“+”";
+"tutoriales24.step.pagos.nuevo.body" = "填上付多少、多久一次、从哪天开始，然后点“%@”。";
+
+"tutoriales24.step.graficas.mas.title" = "点“%@”";
+"tutoriales24.step.graficas.mas.body" = "它在底部栏的右侧。";
+"tutoriales24.step.graficas.entrar.title" = "进入“%@”";
+"tutoriales24.step.graficas.entrar.body" = "你的图表在这里：钱花在哪、每月怎么变化。";
+"tutoriales24.step.graficas.periodo.title" = "切换时间范围";
+"tutoriales24.step.graficas.periodo.body" = "点上方的时间范围，可以看别的月份或整年。";
+
+"tutoriales24.step.panel.configurar.title" = "点面板顶部的“%@”";
+"tutoriales24.step.panel.configurar.body" = "它在上方，头像旁边。";
+"tutoriales24.step.panel.secciones.title" = "打开或关闭板块";
+"tutoriales24.step.panel.secciones.body" = "你打开的会显示在面板里。拖动可以调整顺序。";
+
+"tutoriales24.step.categorias.ajustes.title" = "打开%@";
+"tutoriales24.step.categorias.ajustes.body" = "点面板右上角你的头像。";
+"tutoriales24.step.categorias.entrar.title" = "进入“%@”";
+"tutoriales24.step.categorias.entrar.body" = "标签请进入“%@”。";
+"tutoriales24.step.categorias.nueva.title" = "点“+”";
+"tutoriales24.step.categorias.nueva.body" = "起个名字，选好颜色和图标，然后点“%@”。";
+
+"tutoriales24.step.favoritos.ajustes.title" = "打开%@";
+"tutoriales24.step.favoritos.ajustes.body" = "点面板右上角你的头像。";
+"tutoriales24.step.favoritos.entrar.title" = "进入“%@”";
+"tutoriales24.step.favoritos.entrar.body" = "这里是你常重复的支出。";
+"tutoriales24.step.favoritos.nuevo.title" = "点“+”";
+"tutoriales24.step.favoritos.nuevo.body" = "填上金额、类别和账户，然后点“%@”。";
+
+"tutoriales24.step.inicio.mantener.title" = "按住空白处不放";
+"tutoriales24.step.inicio.mantener.body" = "在主屏幕上，按到图标开始晃动。";
+"tutoriales24.step.inicio.agregar.title" = "点“编辑”，再点“添加小组件”";
+"tutoriales24.step.inicio.agregar.body" = "它们在左上角。";
+"tutoriales24.step.inicio.yala.title" = "找到“Yala”，选一个";
+"tutoriales24.step.inicio.yala.body" = "点“添加小组件”，放在你想放的地方。";
+
+/* Hazlo en tu app */
+"tutoriales24.do.title" = "现在，在你的 App 里试试";
+"tutoriales24.do.body" = "我们带你到那个页面，并指出该点哪里。你做完后，这个教程就完成了。";
+"tutoriales24.do.body.homeScreen" = "退出 Yala，放上小组件。它出现在主屏幕后，这个教程就完成了。";
+"tutoriales24.do.go" = "带我去";
+"tutoriales24.do.later" = "稍后再做";
+"tutoriales24.done.title" = "你做到了！";
+"tutoriales24.done.registrar" = "你的第一笔支出已计入面板。";
+"tutoriales24.done.cuentas" = "你的账户已在 Yala 里，带着余额。";
+"tutoriales24.done.bandeja" = "你保存了收件箱里的第一笔支出。";
+"tutoriales24.done.grupos" = "你有了第一个群组。";
+"tutoriales24.done.presupuestos" = "你的第一个预算已开始统计你的花销。";
+"tutoriales24.done.pagos" = "Yala 现在会提醒你第一笔付款。";
+"tutoriales24.done.inicio" = "Yala 已在你的主屏幕上。";
+"tutoriales24.done.graficas" = "你已经知道在哪看图表了。";
+"tutoriales24.done.panel" = "你的面板已经按你的方式来了。";
+"tutoriales24.done.categorias" = "你的支出已经按你的方式整理好了。";
+"tutoriales24.done.favoritos" = "你的第一个收藏已就绪。";
+"tutoriales24.already.title" = "这一步你已经做过了";
+"tutoriales24.already.body" = "你可以随时回顾这些步骤。";
+
+/* El correo que no llega */
+"tutoriales24.mail.nothing.title" = "两天过去了，什么都没收到";
+"tutoriales24.mail.nothing.intro" = "通常是这三种情况之一：";
+"tutoriales24.mail.nothing.cause1" = "筛选条件里没有把银行的邮件设为发件人。";
+"tutoriales24.mail.nothing.cause2" = "Yala 的地址没有完整粘贴。";
+"tutoriales24.mail.nothing.cause3" = "Gmail 要求确认转发，但还没确认。";
+"tutoriales24.mail.nothing.gmail" = "在 Gmail 中确认";
+"tutoriales24.mail.nothing.stillOpen" = "教程保持打开，直到收到第一条通知才会标为完成。";
+"tutoriales24.mail.nothing.backToGuide" = "检查步骤";
+"tutoriales24.mail.nothing.keepWaiting" = "继续等待";
+
+/* ¿Tienes problemas? */
+"tutoriales24.problems.body" = "网页上有这个教程的分步讲解。如果还是不行，请联系我们。";

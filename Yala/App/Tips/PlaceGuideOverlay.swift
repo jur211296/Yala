@@ -447,7 +447,7 @@ struct PlaceGuideCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-            Text(stage.eyebrow)
+            Text(eyebrow)
                 .font(DS.Typography.labelSmall.bold())
                 .foregroundStyle(theme.onAccent)
                 .padding(.horizontal, DS.Spacing.sm)
@@ -461,8 +461,22 @@ struct PlaceGuideCard: View {
                     .scrollBounceBehavior(.basedOnSize)
             }
 
-            if stage.showsSkip || stage.advance != .tapTab || stage.closeLabel != nil {
+            if stage.showsSkip || stage.advance != .tapTab || stage.closeLabel != nil || center.canGoBack {
                 HStack {
+                    // «Atrás» de las guías de Integraciones, cuando la arrancó un tutorial de «Aprende Yala».
+                    if center.canGoBack {
+                        Button {
+                            center.goBack()
+                        } label: {
+                            Label(L10n.IntegracionesGuias24.back, systemImage: "chevron.left")
+                                .font(DS.Typography.labelSmall)
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: DS.Button.actionSize, minHeight: DS.Button.actionSize)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("place_guide_back")
+                    }
                     if stage.showsSkip {
                         Button {
                             center.skip()
@@ -528,6 +542,14 @@ struct PlaceGuideCard: View {
         .accessibilityIdentifier("place_guide_card")
         .onAppear { titleFocused = true }
         .onChange(of: stage.title) { _, _ in titleFocused = true }
+    }
+
+    /// Desde un tutorial de «Aprende Yala», el nombre del tutorial y «x de n», como arriba de las guías de Integraciones.
+    private var eyebrow: String {
+        guard let title = center.tutorialTitle, let guide = center.guide else { return stage.eyebrow }
+        let total = guide.stages.count
+        guard total > 1 else { return title }
+        return "\(title) · \(L10n.IntegracionesGuias24.stepOf(center.stageIndex + 1, total))"
     }
 
     private var texts: some View {

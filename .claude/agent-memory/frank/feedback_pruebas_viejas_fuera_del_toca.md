@@ -17,3 +17,7 @@ borra sin reemplazo; y cada archivo va por su nombre en «Decidido sin consultar
 **How to apply:** antes de pedir, barre TODO lo que referencia los ids y los ficheros reemplazados (UI con `grep` de
 ids, y unitarias de source-scan con `grep` del nombre del fichero) y pide la lista completa en una sola consulta.
 Relacionado: [[una-linea-fuera-del-toca]].
+
+Segunda vez, 8-dic-2026 (tutoriales 2.4, parte 1): una sola consulta con las dos pruebas por nombre y el cambio exacto de
+cada una; llegó «sí, mismo criterio» en minutos. Antes de preguntar, mira si el cableado se puede dejar donde la prueba
+vieja lo busca sin trampa (aquí, `IntegracionGuiaView(guia)` siguió en `TutorialsListView` y una de las tres ya no hizo falta).

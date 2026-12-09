@@ -1,0 +1,238 @@
+/*
+  Tutoriales24.strings
+  Yala
+
+  "Learn Yala" (tutorials 2.4, part 1): the Settings › Tutorials library, each tutorial's short story,
+  its steps and the last "Do it in your app" step. Own table, read in the app's language (`L10n.Tutoriales24`).
+  The text above and below the steps ("Exit", "Back", "Next", "Having trouble?") lives in IntegracionesGuias24.
+  Each `%@` in a step is the exact name of a Yala button in that language (the app fills it in): it is not translated here.
+  Yala, Gmail, Apple Pay and Yala AI are brand names and are not translated.
+*/
+
+/* La biblioteca */
+"tutoriales24.title" = "Aprende o Yala";
+"tutoriales24.subtitle" = "O Yala de hoje, em poucos minutos e nos teus próprios ecrãs.";
+"tutoriales24.essentials.progress" = "O essencial · %1$d de %2$d";
+"tutoriales24.group.esencial" = "O essencial";
+"tutoriales24.group.cuandoLoNecesites" = "Quando precisares";
+"tutoriales24.row.meta" = "Faz na tua app · %d min";
+"tutoriales24.status.done" = "Feito";
+"tutoriales24.status.waiting" = "À espera do teu aviso";
+"tutoriales24.status.nothingArrived" = "Não chegou nada";
+"tutoriales24.status.new" = "Novo";
+"tutoriales24.status.soon" = "Em breve";
+"tutoriales24.status.soon.hint" = "Este tutorial chega em breve.";
+"tutoriales24.guides.section" = "Guias de cada ecrã";
+"tutoriales24.guides.reset" = "Ver os guias outra vez";
+"tutoriales24.guides.reset.detail" = "Os guias de cada ecrã vão aparecer mais uma vez.";
+"tutoriales24.guides.reset.done" = "Pronto. Os guias de cada ecrã vão aparecer mais uma vez.";
+
+/* Los 15 tutoriales */
+"tutoriales24.row.registrar.title" = "Regista uma despesa";
+"tutoriales24.row.cuentas.title" = "As tuas contas e o saldo";
+"tutoriales24.row.correo.title" = "Liga o e-mail do teu banco";
+"tutoriales24.row.bandeja.title" = "Aprova o que chega à Caixa de entrada";
+"tutoriales24.row.grupos.title" = "Divide despesas com Grupos e Pessoas";
+"tutoriales24.row.yalaIA.title" = "Como pedir coisas à Yala IA";
+"tutoriales24.row.presupuestos.title" = "Orçamentos";
+"tutoriales24.row.pagos.title" = "Pagamentos agendados";
+"tutoriales24.row.importar.title" = "Importa um extrato";
+"tutoriales24.row.applePay.title" = "Apple Pay sem abrir o Yala";
+"tutoriales24.row.inicio.title" = "O Yala no teu ecrã principal";
+"tutoriales24.row.graficas.title" = "Os teus gráficos e Estatísticas";
+"tutoriales24.row.panel.title" = "Monta o teu Painel";
+"tutoriales24.row.categorias.title" = "Categorias e etiquetas";
+"tutoriales24.row.favoritos.title" = "Favoritos";
+
+/* La historia: tres partes por tutorial */
+"tutoriales24.story.start" = "Começar";
+
+"tutoriales24.story.registrar.1.title" = "Regista uma despesa em segundos";
+"tutoriales24.story.registrar.1.body" = "O que registas é o que o Yala soma. Assim sabes para onde vai o teu dinheiro.";
+"tutoriales24.story.registrar.2.title" = "Como te ficar mais cómodo";
+"tutoriales24.story.registrar.2.body" = "Escreve, dita ou tira uma foto ao recibo. Tudo chega ao mesmo sítio.";
+"tutoriales24.story.registrar.3.title" = "Mudas quando quiseres";
+"tutoriales24.story.registrar.3.body" = "Toca num registo para corrigir o valor, a categoria ou a data.";
+
+"tutoriales24.story.cuentas.1.title" = "O teu dinheiro vive em contas";
+"tutoriales24.story.cuentas.1.body" = "Dinheiro, banco, poupanças ou cartão: cada um com o seu saldo.";
+"tutoriales24.story.cuentas.2.title" = "Começa com o que tens hoje";
+"tutoriales24.story.cuentas.2.body" = "Indica o saldo de hoje e o Yala atualiza-o a cada despesa que registas.";
+"tutoriales24.story.cuentas.3.title" = "Em dia com um toque";
+"tutoriales24.story.cuentas.3.body" = "Se o saldo não bate certo com o teu banco, alteras e o Yala ajusta.";
+
+"tutoriales24.story.bandeja.1.title" = "Algumas despesas chegam sozinhas";
+"tutoriales24.story.bandeja.1.body" = "Os avisos do teu banco, o Apple Pay, a voz ou um pagamento que vence esperam na Caixa de entrada.";
+"tutoriales24.story.bandeja.2.title" = "Nada conta até guardares";
+"tutoriales24.story.bandeja.2.body" = "Assim nenhuma despesa entra nos teus números sem a veres.";
+"tutoriales24.story.bandeja.3.title" = "Revê, corrige e guarda";
+"tutoriales24.story.bandeja.3.body" = "Muda o que for preciso e guarda com um toque.";
+
+"tutoriales24.story.grupos.1.title" = "Despesas partilhadas, sem contas à mão";
+"tutoriales24.story.grupos.1.body" = "Uma viagem, a casa ou um jantar: regista quem pagou e o Yala divide.";
+"tutoriales24.story.grupos.2.title" = "Cada um sabe o seu";
+"tutoriales24.story.grupos.2.body" = "O Yala calcula quem deve a quem.";
+"tutoriales24.story.grupos.3.title" = "Acerta quando quiseres";
+"tutoriales24.story.grupos.3.body" = "Quando alguém te paga, registas e o saldo dessa pessoa volta a zero.";
+
+"tutoriales24.story.presupuestos.1.title" = "Um limite para cada coisa";
+"tutoriales24.story.presupuestos.1.body" = "Escolhe quanto queres gastar por mês numa categoria.";
+"tutoriales24.story.presupuestos.2.title" = "Vê como estás";
+"tutoriales24.story.presupuestos.2.body" = "A barra enche a cada despesa dessa categoria.";
+"tutoriales24.story.presupuestos.3.title" = "O Yala avisa-te";
+"tutoriales24.story.presupuestos.3.body" = "Se chegares perto do limite, recebes um aviso.";
+
+"tutoriales24.story.pagos.1.title" = "O que pagas todos os meses";
+"tutoriales24.story.pagos.1.body" = "Renda, luz, o telemóvel ou uma prestação: registas uma só vez.";
+"tutoriales24.story.pagos.2.title" = "O Yala lembra-te";
+"tutoriales24.story.pagos.2.body" = "Antes do dia do pagamento, recebes um aviso.";
+"tutoriales24.story.pagos.3.title" = "Chega sozinho à Caixa de entrada";
+"tutoriales24.story.pagos.3.body" = "No dia do pagamento, encontras o pagamento pronto a guardar.";
+
+"tutoriales24.story.inicio.1.title" = "O Yala, sem abrir o Yala";
+"tutoriales24.story.inicio.1.body" = "Põe um widget no ecrã principal e vê os teus números de relance.";
+"tutoriales24.story.inicio.2.title" = "Um toque e entras";
+"tutoriales24.story.inicio.2.body" = "Toca no widget e o Yala abre mesmo no que ele mostra.";
+"tutoriales24.story.inicio.3.title" = "Do tamanho que quiseres";
+"tutoriales24.story.inicio.3.body" = "Há widgets pequenos, médios e grandes. Escolhe o que mais gostares.";
+
+"tutoriales24.story.graficas.1.title" = "Para onde vai o teu dinheiro?";
+"tutoriales24.story.graficas.1.body" = "Vê em que gastas mais, mês a mês.";
+"tutoriales24.story.graficas.2.title" = "Compara com antes";
+"tutoriales24.story.graficas.2.body" = "Os gráficos mostram se este mês está melhor ou pior do que o anterior.";
+"tutoriales24.story.graficas.3.title" = "Tudo vem dos teus registos";
+"tutoriales24.story.graficas.3.body" = "Quanto mais registas, mais claro fica.";
+
+"tutoriales24.story.panel.1.title" = "O teu Painel, à tua maneira";
+"tutoriales24.story.panel.1.body" = "Escolhe o que vês ao abrir o Yala.";
+"tutoriales24.story.panel.2.title" = "Adiciona ou tira secções";
+"tutoriales24.story.panel.2.body" = "O que mais vês, no topo; o que não usas, fora.";
+"tutoriales24.story.panel.3.title" = "Mudas quando quiseres";
+"tutoriales24.story.panel.3.body" = "Nada é apagado: só muda o que vês.";
+
+"tutoriales24.story.categorias.1.title" = "Organiza as tuas despesas";
+"tutoriales24.story.categorias.1.body" = "As categorias dizem em que gastas: comida, casa, transportes.";
+"tutoriales24.story.categorias.2.title" = "Etiquetas para o que se cruza";
+"tutoriales24.story.categorias.2.body" = "Uma etiqueta junta despesas de várias categorias, como “Viagem a Cusco”.";
+"tutoriales24.story.categorias.3.title" = "À tua maneira";
+"tutoriales24.story.categorias.3.body" = "Cria, muda ou esconde as que quiseres.";
+
+"tutoriales24.story.favoritos.1.title" = "O que repetes, com um toque";
+"tutoriales24.story.favoritos.1.body" = "O teu café, o táxi, o almoço: guarda como favorito.";
+"tutoriales24.story.favoritos.2.title" = "Regista sem escrever";
+"tutoriales24.story.favoritos.2.body" = "Escolhe o favorito e guarda. O valor e a categoria já estão preenchidos.";
+"tutoriales24.story.favoritos.3.title" = "Sempre em dia";
+"tutoriales24.story.favoritos.3.body" = "Se o preço mudar, editas o favorito e pronto.";
+
+/* Los pasos */
+"tutoriales24.app.homeScreen" = "No teu ecrã principal";
+
+"tutoriales24.step.registrar.mas.title" = "Toca no “+” em baixo";
+"tutoriales24.step.registrar.mas.body" = "Está no canto inferior direito, por cima da barra. Vês em qualquer ecrã.";
+"tutoriales24.step.registrar.monto.title" = "Indica quanto e em quê";
+"tutoriales24.step.registrar.monto.body" = "Primeiro o valor. Depois escolhe a categoria e a conta de onde saiu o dinheiro.";
+"tutoriales24.step.registrar.guardar.title" = "Toca em “%@”";
+"tutoriales24.step.registrar.guardar.body" = "Pronto: a despesa já conta no teu Painel.";
+
+"tutoriales24.step.cuentas.ajustes.title" = "Abre %@";
+"tutoriales24.step.cuentas.ajustes.body" = "Toca na tua foto, no topo à direita do Painel.";
+"tutoriales24.step.cuentas.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.cuentas.entrar.body" = "Estão aqui todas as tuas contas.";
+"tutoriales24.step.cuentas.nueva.title" = "Toca em “+” e indica o saldo de hoje";
+"tutoriales24.step.cuentas.nueva.body" = "Dá-lhe um nome que reconheças, como “Dinheiro”, e toca em “%@”.";
+
+"tutoriales24.step.bandeja.abrir.title" = "Toca em “%@”, no topo à esquerda do Painel";
+"tutoriales24.step.bandeja.abrir.body" = "O número diz quantas despesas estão à espera.";
+"tutoriales24.step.bandeja.revisar.title" = "Toca numa despesa para a rever";
+"tutoriales24.step.bandeja.revisar.body" = "Vê o valor, a categoria e a conta. Muda o que não estiver certo.";
+"tutoriales24.step.bandeja.guardar.title" = "Toca em “%@”";
+"tutoriales24.step.bandeja.guardar.body" = "A despesa passa para os teus registos e já conta.";
+
+"tutoriales24.step.grupos.pestana.title" = "Toca no separador “%@”";
+"tutoriales24.step.grupos.pestana.body" = "Fica na barra de baixo.";
+"tutoriales24.step.grupos.nuevo.title" = "Toca em “%@”";
+"tutoriales24.step.grupos.nuevo.body" = "Dá-lhe um nome e adiciona as pessoas.";
+"tutoriales24.step.grupos.gasto.title" = "Regista a primeira despesa";
+"tutoriales24.step.grupos.gasto.body" = "Diz quem pagou e entre quem se divide. O Yala faz a conta.";
+
+"tutoriales24.step.presupuestos.mas.title" = "Toca em “%@”";
+"tutoriales24.step.presupuestos.mas.body" = "Fica na barra de baixo, à direita.";
+"tutoriales24.step.presupuestos.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.presupuestos.entrar.body" = "Estão aqui todos os teus orçamentos.";
+"tutoriales24.step.presupuestos.nuevo.title" = "Toca em “+”";
+"tutoriales24.step.presupuestos.nuevo.body" = "Escolhe a categoria e quanto queres gastar por mês, e toca em “%@”.";
+
+"tutoriales24.step.pagos.mas.title" = "Toca em “%@”";
+"tutoriales24.step.pagos.mas.body" = "Fica na barra de baixo, à direita.";
+"tutoriales24.step.pagos.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.pagos.entrar.body" = "Estão aqui os pagamentos que se repetem.";
+"tutoriales24.step.pagos.nuevo.title" = "Toca em “+”";
+"tutoriales24.step.pagos.nuevo.body" = "Indica quanto pagas, de quanto em quanto tempo e a partir de que dia, e toca em “%@”.";
+
+"tutoriales24.step.graficas.mas.title" = "Toca em “%@”";
+"tutoriales24.step.graficas.mas.body" = "Fica na barra de baixo, à direita.";
+"tutoriales24.step.graficas.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.graficas.entrar.body" = "Estão aqui os teus gráficos: em que gastas e como isso muda todos os meses.";
+"tutoriales24.step.graficas.periodo.title" = "Muda o período";
+"tutoriales24.step.graficas.periodo.body" = "Toca no período, no topo, para ver outro mês ou o ano inteiro.";
+
+"tutoriales24.step.panel.configurar.title" = "Toca em “%@”, no topo do Painel";
+"tutoriales24.step.panel.configurar.body" = "Fica no topo, junto à tua foto.";
+"tutoriales24.step.panel.secciones.title" = "Liga ou desliga secções";
+"tutoriales24.step.panel.secciones.body" = "O que ligares aparece no teu Painel. Arrasta para mudar a ordem.";
+
+"tutoriales24.step.categorias.ajustes.title" = "Abre %@";
+"tutoriales24.step.categorias.ajustes.body" = "Toca na tua foto, no topo à direita do Painel.";
+"tutoriales24.step.categorias.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.categorias.entrar.body" = "Para as etiquetas, entra em “%@”.";
+"tutoriales24.step.categorias.nueva.title" = "Toca em “+”";
+"tutoriales24.step.categorias.nueva.body" = "Dá-lhe um nome, uma cor e um ícone, e toca em “%@”.";
+
+"tutoriales24.step.favoritos.ajustes.title" = "Abre %@";
+"tutoriales24.step.favoritos.ajustes.body" = "Toca na tua foto, no topo à direita do Painel.";
+"tutoriales24.step.favoritos.entrar.title" = "Entra em “%@”";
+"tutoriales24.step.favoritos.entrar.body" = "Estão aqui as despesas que repetes.";
+"tutoriales24.step.favoritos.nuevo.title" = "Toca em “+”";
+"tutoriales24.step.favoritos.nuevo.body" = "Indica o valor, a categoria e a conta, e toca em “%@”.";
+
+"tutoriales24.step.inicio.mantener.title" = "Mantém o dedo num espaço vazio";
+"tutoriales24.step.inicio.mantener.body" = "No teu ecrã principal, até os ícones começarem a tremer.";
+"tutoriales24.step.inicio.agregar.title" = "Toca em “Editar” e depois em “Adicionar widget”";
+"tutoriales24.step.inicio.agregar.body" = "Ficam no topo, à esquerda.";
+"tutoriales24.step.inicio.yala.title" = "Procura “Yala” e escolhe um";
+"tutoriales24.step.inicio.yala.body" = "Toca em “Adicionar widget” e coloca onde quiseres.";
+
+/* Hazlo en tu app */
+"tutoriales24.do.title" = "Agora, faz na tua app";
+"tutoriales24.do.body" = "Levamos-te ao ecrã e mostramos onde tocar. Quando o fizeres, este tutorial fica concluído.";
+"tutoriales24.do.body.homeScreen" = "Sai do Yala e coloca o widget. Quando estiver no teu ecrã principal, este tutorial fica concluído.";
+"tutoriales24.do.go" = "Leva-me lá";
+"tutoriales24.do.later" = "Faço depois";
+"tutoriales24.done.title" = "Conseguiste!";
+"tutoriales24.done.registrar" = "A tua primeira despesa já conta no teu Painel.";
+"tutoriales24.done.cuentas" = "A tua conta já está no Yala, com o saldo.";
+"tutoriales24.done.bandeja" = "Guardaste a tua primeira despesa da Caixa de entrada.";
+"tutoriales24.done.grupos" = "Já tens o teu primeiro grupo.";
+"tutoriales24.done.presupuestos" = "O teu primeiro orçamento já conta o que gastas.";
+"tutoriales24.done.pagos" = "O Yala já te lembra o teu primeiro pagamento.";
+"tutoriales24.done.inicio" = "O Yala já está no teu ecrã principal.";
+"tutoriales24.done.graficas" = "Já sabes onde ver os teus gráficos.";
+"tutoriales24.done.panel" = "O teu Painel já é à tua maneira.";
+"tutoriales24.done.categorias" = "As tuas despesas já se organizam à tua maneira.";
+"tutoriales24.done.favoritos" = "O teu primeiro favorito já está pronto.";
+"tutoriales24.already.title" = "Isto já fizeste";
+"tutoriales24.already.body" = "Podes rever os passos quando quiseres.";
+
+/* El correo que no llega */
+"tutoriales24.mail.nothing.title" = "Passaram 2 dias e não chegou nada";
+"tutoriales24.mail.nothing.intro" = "Costuma ser uma destas três coisas:";
+"tutoriales24.mail.nothing.cause1" = "O filtro não tem o e-mail do teu banco como remetente.";
+"tutoriales24.mail.nothing.cause2" = "O endereço do Yala não foi colado por inteiro.";
+"tutoriales24.mail.nothing.cause3" = "O Gmail pediu para confirmar o reencaminhamento e falta confirmar.";
+"tutoriales24.mail.nothing.gmail" = "Confirmar no Gmail";
+"tutoriales24.mail.nothing.stillOpen" = "O tutorial continua aberto e só fica feito quando chegar o primeiro aviso.";
+"tutoriales24.mail.nothing.backToGuide" = "Rever os passos";
+"tutoriales24.mail.nothing.keepWaiting" = "Continuar à espera";
+
+/* ¿Tienes problemas? */
+"tutoriales24.problems.body" = "Na web tens este tutorial explicado passo a passo. Se mesmo assim não correr bem, escreve-nos.";

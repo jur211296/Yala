@@ -12,6 +12,8 @@ import SwiftUI
 struct IntegracionGuiaDibujoView: View {
     let dibujo: IntegracionGuiaDibujo
     let app: IntegracionGuiaApp
+    /// «Aprende Yala» (tutoriales 2.4): el símbolo de lo que se toca, en vez del del dibujo. `nil` en Integraciones.
+    var simbolo: String? = nil
 
     @Environment(\.yalaTheme) private var theme
     @ScaledMetric(relativeTo: .title) private var alto: CGFloat = 150 // A11Y-DT: @ScaledMetric
@@ -30,7 +32,7 @@ struct IntegracionGuiaDibujoView: View {
                 ForEach(0..<3, id: \.self) { fila in
                     if fila == filaResaltada {
                         HStack(spacing: DS.Spacing.xs) {
-                            Image(systemName: Self.simbolo(dibujo))
+                            Image(systemName: simbolo ?? Self.simbolo(dibujo))
                                 .font(DS.Typography.bodyBold)
                                 .foregroundStyle(tinte)
                             Capsule().fill(tinte.opacity(0.35)).frame(height: 8)

@@ -280,8 +280,10 @@ struct UXAudit22Decidido15WiringTests {
         #expect(profile.contains("leaveSettings(then: [.navigate(.panel), .presentInboxSheet])"))
         #expect(!profile.contains(".autoOpenBudgetEditor]") && !profile.contains(".autoOpenScheduledEditor]"),
                 "«Hacerlo ahora» no abre el editor encima: lleva a la pantalla")
+        // Desde «Aprende Yala» (2.4) el estado sale de los datos y la lista lo vuelve a medir cada vez que aparece.
         let list = try Self.code("Yala/App/Views/Settings/TutorialsListView.swift")
-        #expect(list.contains("completed.contains(tutorial)"), "la lista vuelve a leer `isCompleted` sin observarlo")
+        #expect(list.contains("Tutorial24Logica.estado(") && list.contains(".task { await medir() }"),
+                "la lista no vuelve a leer el estado al aparecer")
     }
 
     @Test("L16-17: la lista termina con «Escríbenos», que abre el soporte")
