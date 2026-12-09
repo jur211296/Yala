@@ -1,0 +1,78 @@
+/* Notificaciones 2.4, parte 1: avisos que piden algo, silencio de noche y avisos en la Bandeja. Tabla propia. */
+
+/* Perfil › Notificaciones: el interruptor general. */
+"avisos24.ajustes.general" = "Yalaのお知らせ";
+/* Pie del interruptor general. */
+"avisos24.ajustes.general.pie" = "オフにすると、Yalaからのお知らせは届きません。起きたことは引き続き受信箱で確認できます。";
+/* Cabecera de la lista corta: lo que suena al momento. */
+"avisos24.ajustes.suenan" = "音で知らせる";
+/* Pie de la lista corta. */
+"avisos24.ajustes.suenan.pie" = "それ以外（レポート、グループのアクティビティ、予算の90%到達）は、受信箱 › お知らせに音なしで表示されます。";
+"avisos24.ajustes.gastosPorRevisar" = "確認待ちの支出";
+"avisos24.ajustes.gastosPorRevisar.detalle" = "Apple Pay、Siri、銀行からのメール";
+"avisos24.ajustes.pagos" = "自動支払いと支払期日";
+"avisos24.ajustes.pagos.detalle" = "お知らせから承認";
+"avisos24.ajustes.tarjeta" = "クレジットカードの支払い";
+"avisos24.ajustes.grupos" = "グループ";
+"avisos24.ajustes.grupos.detalle" = "あなたの支払い番になったときや、参加リクエストが届いたとき";
+"avisos24.ajustes.deudas" = "止まっている貸し借り";
+"avisos24.ajustes.deudas.detalle" = "貸し借りが何週間も動いていないとき";
+/* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
+"avisos24.ajustes.deudas.sinGrupos" = "先にグループのお知らせをオンにしてください";
+"avisos24.ajustes.presupuesto" = "予算オーバー";
+"avisos24.ajustes.presupuesto.detalle" = "100%に達したときのみ";
+"avisos24.ajustes.sinAnotar" = "今日まだ何も記録していないとき";
+/* %@: la hora del recordatorio, por ejemplo «8:00 p. m.». */
+"avisos24.ajustes.sinAnotar.detalle" = "%@に";
+/* Cabecera de las horas de silencio. */
+"avisos24.ajustes.silencio" = "おやすみ時間";
+/* %1$@ y %2$@: la hora en que empieza y termina el silencio. */
+"avisos24.ajustes.silencio.rango" = "%1$@〜%2$@";
+/* %@: la hora en que termina el silencio. */
+"avisos24.ajustes.silencio.detalle" = "夜間のお知らせは%@に音なしで届きます";
+"avisos24.ajustes.silencio.desde" = "開始";
+"avisos24.ajustes.silencio.hasta" = "終了";
+"avisos24.ajustes.silencio.pie" = "「今日が期日」も終了まで待ちます。";
+/* Cabecera de los recordatorios e informes, que no suenan. */
+"avisos24.ajustes.enLaBandeja" = "受信箱に表示（音なし）";
+"avisos24.ajustes.enLaBandeja.pie" = "タップすると時刻や文面を変更できます。";
+"avisos24.ajustes.iosApagado.titulo" = "iOSでYalaのお知らせがオフになっています。";
+"avisos24.ajustes.iosApagado.cuerpo" = "設定 › Yala › 通知 でオンにしてください。";
+"avisos24.ajustes.abrirAjustes" = "設定を開く";
+
+/* Bandeja › Avisos. */
+"avisos24.bandeja.titulo" = "お知らせ";
+/* %d: cuántos avisos sin leer. */
+"avisos24.bandeja.encabezado" = "お知らせ · 未読%d件";
+/* %d: cuántos avisos hay en total. */
+"avisos24.bandeja.verTodos" = "%d件すべて表示";
+"avisos24.bandeja.marcarLeidos" = "すべて既読にする";
+"avisos24.bandeja.descartar" = "削除";
+/* VoiceOver: el punto de un aviso que no se ha leído. */
+"avisos24.bandeja.sinLeer" = "未読";
+"avisos24.bandeja.vacio.titulo" = "すべて確認済み";
+"avisos24.bandeja.vacio.cuerpo" = "Yalaからのお知らせは、音の有無にかかわらず30日間ここに残ります。";
+"avisos24.bandeja.listo" = "完了";
+"avisos24.bandeja.abrir" = "開く";
+/* VoiceOver: el nivel del aviso, antes del título. */
+"avisos24.bandeja.nivel.accion" = "要対応";
+"avisos24.bandeja.nivel.saber" = "参考";
+"avisos24.bandeja.nivel.registro" = "記録用";
+
+/* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
+"avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ 承認できます";
+"avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ 要確認";
+/* %1$@: la cuenta; %2$@: la subcategoría. */
+"avisos24.pagoAutomatico.detalle" = "今日の自動支払い · %1$@ · %2$@";
+"avisos24.pagoAutomatico.detalleIncompleto" = "今日の自動支払いです。Yalaで口座とカテゴリーを選んでください。";
+"avisos24.pagoAutomatico.guardado" = "%1$@ · %2$@ 保存しました";
+"avisos24.pagoAutomatico.guardadoDetalle" = "記録に追加しました。";
+/* Si «Aprobar» desde el aviso no pudo: en positivo, nada negativo en la pantalla bloqueada. %@: el nombre del pago. */
+"avisos24.pagoAutomatico.espera" = "%@が受信箱で待っています";
+"avisos24.pagoAutomatico.esperaDetalle" = "Yalaで開いて承認してください。";
+
+/* Botones del aviso (se ven al mantenerlo pulsado). */
+"avisos24.accion.aprobar" = "承認する";
+"avisos24.accion.recordarEnUnaHora" = "1時間後に再通知";
+"avisos24.accion.cambiarEnYala" = "Yalaで変更";
+"avisos24.accion.completarEnYala" = "Yalaで入力を完了";

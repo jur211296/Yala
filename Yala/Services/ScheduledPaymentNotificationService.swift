@@ -23,7 +23,7 @@ import SwiftData
 final class ScheduledPaymentNotificationService {
     static let shared = ScheduledPaymentNotificationService()
 
-    private var modelContext: ModelContext?
+    private(set) var modelContext: ModelContext?
 
     /// Tracker de dedup. Inyectable como seam de test (default: singleton compartido).
     let tracker: ScheduledPaymentNotificationTracker
@@ -402,18 +402,10 @@ final class ScheduledPaymentNotificationService {
             // a ON cruzando la hora); si hoy ya había disparado, se conserva (anti doble-banner).
             plans = []
 
-        case .active(let hour, let minute):
-            let payments = fetchActivePayments(context: context)
-            let inputs = payments.map { payment in
-                ScheduledPaymentSummaryPlanner.PaymentInput(
-                    params: payment.dateCalculatorParams,
-                    notifyOnDueDate: payment.notifyOnDueDate,
-                    skippedDateKeys: payment.skippedDates
-                )
-            }
-            plans = ScheduledPaymentSummaryPlanner.plan(
-                payments: inputs, hour: hour, minute: minute, now: now
-            )
+        case .active:
+            // 2.4 (Paso 0, decisión 4): el resumen de pagos deja de programarse. Cada pago avisa por su cuenta —el
+            // pago automático con su borrador, el resto con «vence hoy»— y el plan vacío retira lo que quedó agendado.
+            plans = []
         }
 
         let outcome = await replaceSummaries(plans, todayKey: todayKey, todayAlreadyMarked: todayMarked)

@@ -1,0 +1,78 @@
+/* Notificaciones 2.4, parte 1: avisos que piden algo, silencio de noche y avisos en la Bandeja. Tabla propia. */
+
+/* Perfil › Notificaciones: el interruptor general. */
+"avisos24.ajustes.general" = "Meldingen van Yala";
+/* Pie del interruptor general. */
+"avisos24.ajustes.general.pie" = "Staat dit uit, dan meldt Yala niets. Wat er gebeurt, zie je nog steeds in je Inbox.";
+/* Cabecera de la lista corta: lo que suena al momento. */
+"avisos24.ajustes.suenan" = "Met geluid";
+/* Pie de la lista corta. */
+"avisos24.ajustes.suenan.pie" = "De rest (rapporten, groepsactiviteit, budget op 90%) zie je in Inbox › Meldingen, zonder geluid.";
+"avisos24.ajustes.gastosPorRevisar" = "Uitgaven om na te kijken";
+"avisos24.ajustes.gastosPorRevisar.detalle" = "Apple Pay, Siri en e-mail van de bank";
+"avisos24.ajustes.pagos" = "Automatische betalingen en vervaldata";
+"avisos24.ajustes.pagos.detalle" = "Goedkeuren vanuit de melding";
+"avisos24.ajustes.tarjeta" = "Creditcardbetalingen";
+"avisos24.ajustes.grupos" = "Groepen";
+"avisos24.ajustes.grupos.detalle" = "Als jij moet betalen of iemand wil meedoen";
+"avisos24.ajustes.deudas" = "Openstaande schulden";
+"avisos24.ajustes.deudas.detalle" = "Als een schuld al weken stilstaat";
+/* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
+"avisos24.ajustes.deudas.sinGrupos" = "Zet eerst de meldingen van Groepen aan";
+"avisos24.ajustes.presupuesto" = "Budget overschreden";
+"avisos24.ajustes.presupuesto.detalle" = "Pas bij 100%";
+"avisos24.ajustes.sinAnotar" = "Als je vandaag niets hebt geboekt";
+/* %@: la hora del recordatorio, por ejemplo «8:00 p. m.». */
+"avisos24.ajustes.sinAnotar.detalle" = "Om %@";
+/* Cabecera de las horas de silencio. */
+"avisos24.ajustes.silencio" = "Stille uren";
+/* %1$@ y %2$@: la hora en que empieza y termina el silencio. */
+"avisos24.ajustes.silencio.rango" = "Van %1$@ tot %2$@";
+/* %@: la hora en que termina el silencio. */
+"avisos24.ajustes.silencio.detalle" = "Wat ’s nachts binnenkomt, verschijnt om %@, zonder geluid";
+"avisos24.ajustes.silencio.desde" = "Van";
+"avisos24.ajustes.silencio.hasta" = "Tot";
+"avisos24.ajustes.silencio.pie" = "‘Vandaag te betalen’ wacht ook tot ze voorbij zijn.";
+/* Cabecera de los recordatorios e informes, que no suenan. */
+"avisos24.ajustes.enLaBandeja" = "In de Inbox, zonder geluid";
+"avisos24.ajustes.enLaBandeja.pie" = "Tik erop om het tijdstip of de tekst te wijzigen.";
+"avisos24.ajustes.iosApagado.titulo" = "iOS heeft de meldingen van Yala uitgezet.";
+"avisos24.ajustes.iosApagado.cuerpo" = "Zet ze aan in Instellingen › Yala › Berichtgeving.";
+"avisos24.ajustes.abrirAjustes" = "Instellingen openen";
+
+/* Bandeja › Avisos. */
+"avisos24.bandeja.titulo" = "Meldingen";
+/* %d: cuántos avisos sin leer. */
+"avisos24.bandeja.encabezado" = "Meldingen · %d ongelezen";
+/* %d: cuántos avisos hay en total. */
+"avisos24.bandeja.verTodos" = "Alle %d bekijken";
+"avisos24.bandeja.marcarLeidos" = "Alles als gelezen markeren";
+"avisos24.bandeja.descartar" = "Negeren";
+/* VoiceOver: el punto de un aviso que no se ha leído. */
+"avisos24.bandeja.sinLeer" = "Ongelezen";
+"avisos24.bandeja.vacio.titulo" = "Helemaal bij";
+"avisos24.bandeja.vacio.cuerpo" = "Alles waarover Yala je iets meldt, met of zonder geluid, blijft hier 30 dagen staan.";
+"avisos24.bandeja.listo" = "Klaar";
+"avisos24.bandeja.abrir" = "Open";
+/* VoiceOver: el nivel del aviso, antes del título. */
+"avisos24.bandeja.nivel.accion" = "Vraagt iets van je";
+"avisos24.bandeja.nivel.saber" = "Goed om te weten";
+"avisos24.bandeja.nivel.registro" = "Voor je administratie";
+
+/* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
+"avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ klaar om goed te keuren";
+"avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ om na te kijken";
+/* %1$@: la cuenta; %2$@: la subcategoría. */
+"avisos24.pagoAutomatico.detalle" = "Automatische betaling van vandaag · %1$@ · %2$@";
+"avisos24.pagoAutomatico.detalleIncompleto" = "Automatische betaling van vandaag. Kies de rekening en de categorie in Yala.";
+"avisos24.pagoAutomatico.guardado" = "%1$@ · %2$@ opgeslagen";
+"avisos24.pagoAutomatico.guardadoDetalle" = "Staat nu bij je boekingen.";
+/* Si «Aprobar» desde el aviso no pudo: en positivo, nada negativo en la pantalla bloqueada. %@: el nombre del pago. */
+"avisos24.pagoAutomatico.espera" = "%@ staat klaar in je Inbox";
+"avisos24.pagoAutomatico.esperaDetalle" = "Open het in Yala om het goed te keuren.";
+
+/* Botones del aviso (se ven al mantenerlo pulsado). */
+"avisos24.accion.aprobar" = "Goedkeuren";
+"avisos24.accion.recordarEnUnaHora" = "Over 1 uur herinneren";
+"avisos24.accion.cambiarEnYala" = "Wijzigen in Yala";
+"avisos24.accion.completarEnYala" = "Aanvullen in Yala";

@@ -187,7 +187,7 @@ final class UXAudit22Lote11DecididasUITests: XCTestCase {
         app.openSettingsSection("profile_notifications")
 
         let weekly = app.staticTexts["Resumen semanal"].firstMatch
-        XCTAssertTrue(weekly.waitForExistence(timeout: 10), "Falta el resumen semanal en la lista.")
+        XCTAssertTrue(weekly.waitForExistence(timeout: 10) || scrollTo(app, weekly), "Falta el resumen semanal en la lista.")
         weekly.tap()
 
         let line = element(app, "notification_upcoming_line")

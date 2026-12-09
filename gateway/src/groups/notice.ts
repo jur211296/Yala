@@ -288,3 +288,30 @@ export function parseGroupPushNotice(raw: unknown): GroupPushNotice | undefined 
   }
   return { actors: strMap(r.actors), groups: strMap(r.groups), rows };
 }
+
+/**
+ * Notificaciones 2.4 (parte 1): qué aviso de grupo suena. Solo suena lo que pide algo —un gasto nuevo donde te toca
+ * pagar—; la actividad que no te toca (ediciones, borrados, pagos entre otros, «te pagaron», cambios del grupo, varios
+ * a la vez) llega sin sonar. `mutable-content` deja pasar el push por la extensión de la app, que además lo calla en
+ * las horas de silencio que eligió la persona (el servidor no las conoce).
+ *
+ * Sin desplegar: lo conecta `routes.ts` al armar el `aps` (nota «Para Dan» del PR de la parte 1).
+ */
+export type GroupNoticeLevel = "active" | "passive";
+
+export function groupNoticeLevel(alert: GroupNoticeAlert | null): GroupNoticeLevel {
+  if (!alert) return "passive";
+  const sounding = new Set([
+    "notifications.groups.push.expenseAdded",
+    "notifications.groups.push.expenseAddedNoConcept",
+    "notifications.groups.push.openingAdded",
+  ]);
+  return sounding.has(alert.locKey) ? "active" : "passive";
+}
+
+/** Los campos que se suman al `aps` de un aviso de grupo con texto (nunca al push silencioso). */
+export function groupNoticeApsFields(
+  alert: GroupNoticeAlert | null,
+): { "mutable-content": 1; "interruption-level": GroupNoticeLevel } {
+  return { "mutable-content": 1, "interruption-level": groupNoticeLevel(alert) };
+}

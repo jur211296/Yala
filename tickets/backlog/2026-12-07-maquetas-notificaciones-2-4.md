@@ -4,13 +4,15 @@ status: backlog
 priority: medium
 area: notifications
 created: 2026-12-07
-updated: 2026-12-07
+updated: 2026-12-08
 source: tablero tablero-lote-l14-notificaciones-desde-cero-7mi0 (lote L14 de 2.4; maquetas pedidas por Jürgen el 7-dic)
 ---
 # Notificaciones 2.4: solo suena lo que pide algo, y se resuelve desde el aviso
 
 Diseño en el artifact https://claude.ai/artifact/C8Ca4CspvxCHPKR8NLiciL (fuente: `docs/propuestas/notificaciones-2-4/`).
-**Espera la elección de Jürgen**: este ticket describe la recomendación de la sesión (B1). Si elige otra variante, se
+**Elegida B1 (8-dic-2026). Parte 1 construida**: `tickets/done/2026-12-08-notificaciones-2-4-parte-1.md`. Quedan la parte 2 (vista ampliada del aviso del pago automático) y la parte 3 (reloj de la deuda atrasada).
+
+Antes: **Espera la elección de Jürgen**: este ticket describe la recomendación de la sesión (B1). Si elige otra variante, se
 reescribe la sección «Qué se construye» antes de encolar. Pasa a `done/` cuando el diseño quede elegido y este ticket
 reescrito con lo elegido; la construcción se encola como lotes aparte.
 

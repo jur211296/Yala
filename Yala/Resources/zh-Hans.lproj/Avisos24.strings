@@ -1,0 +1,78 @@
+/* Notificaciones 2.4, parte 1: avisos que piden algo, silencio de noche y avisos en la Bandeja. Tabla propia. */
+
+/* Perfil › Notificaciones: el interruptor general. */
+"avisos24.ajustes.general" = "Yala 提醒";
+/* Pie del interruptor general. */
+"avisos24.ajustes.general.pie" = "关闭后，Yala 不会再提醒你任何事。发生的事仍可在收件箱中查看。";
+/* Cabecera de la lista corta: lo que suena al momento. */
+"avisos24.ajustes.suenan" = "有声提醒";
+/* Pie de la lista corta. */
+"avisos24.ajustes.suenan.pie" = "其他内容（报表、群组动态、预算达到 90%）会静音显示在收件箱 › 提醒中。";
+"avisos24.ajustes.gastosPorRevisar" = "待确认的支出";
+"avisos24.ajustes.gastosPorRevisar.detalle" = "Apple Pay、Siri 和银行邮件";
+"avisos24.ajustes.pagos" = "自动付款和到期日";
+"avisos24.ajustes.pagos.detalle" = "在提醒中直接批准";
+"avisos24.ajustes.tarjeta" = "信用卡还款";
+"avisos24.ajustes.grupos" = "群组";
+"avisos24.ajustes.grupos.detalle" = "轮到你付款或有人申请加入时";
+"avisos24.ajustes.deudas" = "待处理的债务";
+"avisos24.ajustes.deudas.detalle" = "某笔债务数周没有变动时";
+/* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
+"avisos24.ajustes.deudas.sinGrupos" = "请先打开群组提醒";
+"avisos24.ajustes.presupuesto" = "超出预算";
+"avisos24.ajustes.presupuesto.detalle" = "仅在达到 100% 时";
+"avisos24.ajustes.sinAnotar" = "如果今天还没有记录";
+/* %@: la hora del recordatorio, por ejemplo «8:00 p. m.». */
+"avisos24.ajustes.sinAnotar.detalle" = "于 %@";
+/* Cabecera de las horas de silencio. */
+"avisos24.ajustes.silencio" = "勿扰时段";
+/* %1$@ y %2$@: la hora en que empieza y termina el silencio. */
+"avisos24.ajustes.silencio.rango" = "%1$@ 至 %2$@";
+/* %@: la hora en que termina el silencio. */
+"avisos24.ajustes.silencio.detalle" = "夜间的提醒会在 %@ 静音送达";
+"avisos24.ajustes.silencio.desde" = "开始";
+"avisos24.ajustes.silencio.hasta" = "结束";
+"avisos24.ajustes.silencio.pie" = "“今天到期”也会等到结束后再送达。";
+/* Cabecera de los recordatorios e informes, que no suenan. */
+"avisos24.ajustes.enLaBandeja" = "在收件箱中，静音";
+"avisos24.ajustes.enLaBandeja.pie" = "轻点一项即可更改时间或文字。";
+"avisos24.ajustes.iosApagado.titulo" = "iOS 已关闭 Yala 的提醒。";
+"avisos24.ajustes.iosApagado.cuerpo" = "请在 设置 › Yala › 通知 中打开。";
+"avisos24.ajustes.abrirAjustes" = "打开设置";
+
+/* Bandeja › Avisos. */
+"avisos24.bandeja.titulo" = "提醒";
+/* %d: cuántos avisos sin leer. */
+"avisos24.bandeja.encabezado" = "提醒 · %d 条未读";
+/* %d: cuántos avisos hay en total. */
+"avisos24.bandeja.verTodos" = "查看全部 %d 条";
+"avisos24.bandeja.marcarLeidos" = "全部标为已读";
+"avisos24.bandeja.descartar" = "忽略";
+/* VoiceOver: el punto de un aviso que no se ha leído. */
+"avisos24.bandeja.sinLeer" = "未读";
+"avisos24.bandeja.vacio.titulo" = "全部处理完毕";
+"avisos24.bandeja.vacio.cuerpo" = "Yala 的提醒，无论是否发声，都会在这里保留 30 天。";
+"avisos24.bandeja.listo" = "完成";
+"avisos24.bandeja.abrir" = "打开";
+/* VoiceOver: el nivel del aviso, antes del título. */
+"avisos24.bandeja.nivel.accion" = "需要处理";
+"avisos24.bandeja.nivel.saber" = "供你了解";
+"avisos24.bandeja.nivel.registro" = "供你记录";
+
+/* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
+"avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ 待批准";
+"avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ 待确认";
+/* %1$@: la cuenta; %2$@: la subcategoría. */
+"avisos24.pagoAutomatico.detalle" = "今天的自动付款 · %1$@ · %2$@";
+"avisos24.pagoAutomatico.detalleIncompleto" = "今天的自动付款。请在 Yala 中选择账户和类别。";
+"avisos24.pagoAutomatico.guardado" = "%1$@ · %2$@ 已保存";
+"avisos24.pagoAutomatico.guardadoDetalle" = "已添加到你的记录中。";
+/* Si «Aprobar» desde el aviso no pudo: en positivo, nada negativo en la pantalla bloqueada. %@: el nombre del pago. */
+"avisos24.pagoAutomatico.espera" = "%@ 还在你的收件箱中";
+"avisos24.pagoAutomatico.esperaDetalle" = "在 Yala 中打开即可批准。";
+
+/* Botones del aviso (se ven al mantenerlo pulsado). */
+"avisos24.accion.aprobar" = "批准";
+"avisos24.accion.recordarEnUnaHora" = "1 小时后提醒";
+"avisos24.accion.cambiarEnYala" = "在 Yala 中更改";
+"avisos24.accion.completarEnYala" = "在 Yala 中补全";

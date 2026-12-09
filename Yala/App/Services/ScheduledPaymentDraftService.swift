@@ -52,6 +52,8 @@ struct ScheduledPaymentDraftService {
         }
 
         var draftsCreated = 0
+        // Los borradores nuevos, para su aviso (2.4) una vez guardados.
+        var createdForNotice: [(draft: InboxDraft, payment: ScheduledPayment)] = []
         // Antes de nada, un vencimiento con varios borradores idénticos (uno por dispositivo) se queda con uno.
         var hasChanges = mergeIdenticalPendingDrafts(context: context)
         // Antes de crear nada: los pendientes de una ocurrencia que la persona ya descartó se archivan.
@@ -107,6 +109,7 @@ struct ScheduledPaymentDraftService {
             context.insert(draft)
             draftsCreated += 1
             hasChanges = true
+            createdForNotice.append((draft, payment))
         }
 
         // Save changes (includes advances from skipped/paid dates, not just new drafts)
@@ -115,6 +118,10 @@ struct ScheduledPaymentDraftService {
                 SaveBreadcrumb.willSave("ScheduledPaymentDraftService.processDuePayments")
                 try context.save()
                 SaveBreadcrumb.didSave("ScheduledPaymentDraftService.processDuePayments")
+                // «Netflix · S/ 44.90 listo para aprobar» (2.4): solo con el borrador ya guardado, que es lo que abre.
+                if !createdForNotice.isEmpty {
+                    Task { await Avisos24PagoAutomatico.avisar(borradores: createdForNotice, context: context) }
+                }
             } catch {
                 #if DEBUG
                 print("ScheduledPaymentDraftService: Error saving drafts: \(error)")
