@@ -12,14 +12,14 @@ paths:
 
 # CI de GitHub: qué frena el merge
 
-Los rulesets de `1.0`, `2.3.1` y `2.4` exigen tres checks: `tests`, `coverage-index` y `gateway`,
+Los rulesets de `1.0` y `2.4` exigen tres checks: `tests`, `coverage-index` y `gateway`,
 con `strict` apagado (no hace falta rebasar sobre la base para mergear). El auto-merge (ADR-054 de
 casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
 `gh api repos/jur211296/Yala/rulesets/28591627` (el de `2.4`; `gh api repos/jur211296/Yala/rulesets`
 los lista). El de `2.2` se borró el 2026-12-04 junto con su rama.
 
 El push a la rama por defecto solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. Desde el
-2026-12-09 esa rama es `2.4`; el push a `2.3.1` y a `1.0` corre las tandas de unit enteras (`on.push` y job `build`
+2026-12-09 esa rama es `2.4`; el push a `1.0` corre las tandas de unit enteras (`on.push` y job `build`
 de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
@@ -40,7 +40,7 @@ Auditoría de tiempos del CI (`docs/auditorias/2026-11-21-ci-tiempos.md`). Un PR
   checkout 23 s; cambio dentro de una vista 47 s; solo un test 65 s; cambio de interfaz en un fichero
   central 192 s. **La ruta tiene que ser la misma** (copiado a otra, recompila entero) y la caché de
   compilación de Xcode sola, sin el resto del DerivedData, no gana nada (218 s).
-  Guarda el push a 2.3.1/2.4/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
+  Guarda el push a 2.4/1.0 y la nocturna; un PR solo si no encontró nada. Un fallo de caché nunca
   rompe el run (`continue-on-error`): compila desde cero.
   **Desde el 2026-11-25 la caché sí recorta** (clave `ddp-v2`): medido sobre 63 PR del 19 al 25-nov, se
   restauraba y el build tardaba igual (~29 min), porque el checkout deja todas las fechas nuevas y el

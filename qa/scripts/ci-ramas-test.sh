@@ -21,9 +21,9 @@ WF=".github/workflows/qa.yml"
 
 # Ramas que deben disparar el CI en push. `1.0` es producción; las demás, de integración. `2.3` salió
 # el 2026-12-04: publicada, cerrada en `1.0` y borrada.
-ESPERADAS=("2.3.1" "2.4" "1.0")
+ESPERADAS=("2.4" "1.0")
 # Ramas de integración que deben exigir los mismos checks que `1.0` antes de mergear.
-CON_RULESET=("2.3.1" "2.4")
+CON_RULESET=("2.4")
 CHECKS_EXIGIDOS=("tests" "coverage-index" "gateway")
 
 fallos=0
@@ -46,7 +46,7 @@ done <<< "$ramas"
 
 # `pull_request` sin filtro de ramas: cubre los PR contra cualquier base.
 pr=$(awk '/^  pull_request:/ {print; getline; print; exit}' "$WF")
-if echo "$pr" | grep -q "branches"; then mal "pull_request tiene filtro de ramas: los PR contra 2.3.1 o 2.4 podrían quedar sin CI"; else ok "pull_request sin filtro de ramas"; fi
+if echo "$pr" | grep -q "branches"; then mal "pull_request tiene filtro de ramas: los PR contra 2.4 podrían quedar sin CI"; else ok "pull_request sin filtro de ramas"; fi
 
 if [ "${1:-}" = "--rulesets" ]; then
     command -v gh >/dev/null || { echo "falta gh"; exit 1; }
