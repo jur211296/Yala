@@ -13,6 +13,8 @@
  *  - `/groups/pull` y `/groups/merkle` anuncian `manifest_version`.
  *  - v3 (g29_01, card xi74, 2026-11-02): `split_expenses.last_edited_by_member_key` y
  *    `split_settlements.recorded_by_member_key`; `v2` (y la ausencia de cabecera) no las bajan ni las hashean.
+ *  - v5 (g43_01, notificaciones 2.4 parte 3, 2026-12-09): `split_expenses.edited_at` y `split_settlements.recorded_at`;
+ *    `v4` y anteriores no las bajan ni las hashean.
  *
  * Los casos de rutas pasan por `app.fetch` con `verifyUserToken` mockeado y `fetch` stubbeado (molde de
  * `groups.attest401.test.ts`), así que no tocan la red. A mano: `npm test -- test/groups.capability.test.ts`.
@@ -117,7 +119,8 @@ const EXPENSE_ROW: Record<string, unknown> = {
   is_opening_balance: false,
   subcategory_name: null,
   last_edited_by_member_key: "member-jurgen",
-  field_hlcs: { gmoney: HLC, expense_description: HLC, last_edited_by_member_key: HLC },
+  edited_at: "2026-11-20T10:00:00.000Z",
+  field_hlcs: { gmoney: HLC, expense_description: HLC, last_edited_by_member_key: HLC, edited_at: HLC },
   hlc: HLC,
   deleted: false,
   server_seq: 8,
@@ -184,8 +187,8 @@ afterEach(() => {
 });
 
 describe("capability-set de Grupos por versión del manifest", () => {
-  it("el manifest de Grupos va por la v4: el presupuesto en v2, los dos autores en v3 y la marca de persona en v4", () => {
-    expect(GROUP_MANIFEST_VERSION).toBe(4);
+  it("el manifest de Grupos va por la v5: el presupuesto en v2, los dos autores en v3, la marca de persona en v4 y las fechas del sistema en v5", () => {
+    expect(GROUP_MANIFEST_VERSION).toBe(5);
     expect(GROUP_CAPABILITY_LEVEL_WITHOUT_HEADER).toBe(2);
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(groupManifest.entities)) {
@@ -199,6 +202,8 @@ describe("capability-set de Grupos por versión del manifest", () => {
       "split_expenses.last_edited_by_member_key@3",
       "split_settlements.recorded_by_member_key@3",
       "split_groups.is_person@4",
+      "split_expenses.edited_at@5",
+      "split_settlements.recorded_at@5",
     ].sort());
   });
 
@@ -226,14 +231,19 @@ describe("capability-set de Grupos por versión del manifest", () => {
     expect(groupColumnsUpTo(GROUP_CAPABILITY_LEVEL_WITHOUT_HEADER).split_groups.has("budget_limit_amount")).toBe(true);
   });
 
-  it("v4, vN mayor y full = set completo; v3 sin la marca de persona; v2 sin los autores; v0 se lee como v1; un valor ilegible = completo", () => {
-    for (const raw of ["v4", "v99", "full", "basura", "{no-json"]) {
+  it("v5, vN mayor y full = set completo; v4 sin las fechas del sistema; v3 sin la marca de persona; v2 sin los autores; v0 se lee como v1; un valor ilegible = completo", () => {
+    for (const raw of ["v5", "v99", "full", "basura", "{no-json"]) {
       expect(resolveGroupCapabilitySet(raw)).toEqual({});
     }
     expect(resolveGroupCapabilitySet("v3")).toEqual({ columns: groupColumnsUpTo(3) });
     expect(groupColumnsUpTo(3).split_groups.has("is_person")).toBe(false);
     expect(groupColumnsUpTo(3).split_expenses.has("last_edited_by_member_key")).toBe(true);
     expect(groupColumnsUpTo(4).split_groups.has("is_person")).toBe(true);
+    expect(resolveGroupCapabilitySet("v4")).toEqual({ columns: groupColumnsUpTo(4) });
+    expect(groupColumnsUpTo(4).split_expenses.has("edited_at")).toBe(false);
+    expect(groupColumnsUpTo(4).split_settlements.has("recorded_at")).toBe(false);
+    expect(groupColumnsUpTo(5).split_expenses.has("edited_at")).toBe(true);
+    expect(groupColumnsUpTo(5).split_settlements.has("recorded_at")).toBe(true);
     expect(resolveGroupCapabilitySet("v2")).toEqual({ columns: groupColumnsUpTo(2) });
     expect(resolveGroupCapabilitySet("v0")).toEqual({ columns: groupColumnsUpTo(1) });
   });
@@ -292,10 +302,10 @@ describe("capability-set de Grupos por versión del manifest", () => {
 });
 
 describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
-  it("GET /groups/pull con v1 poda budget_limit_amount y anuncia manifest_version 4", async () => {
+  it("GET /groups/pull con v1 poda budget_limit_amount y anuncia manifest_version 5", async () => {
     stubUpstream();
     const body = await pull("v1");
-    expect(body.manifest_version).toBe(4);
+    expect(body.manifest_version).toBe(5);
     const delta = body.deltas.find((d) => d.entity_type === "split_groups");
     expect(delta).toBeDefined();
     expect(delta!.fields).not.toHaveProperty("budget_limit_amount");
@@ -307,7 +317,7 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     for (const capability of ["v2", undefined]) {
       stubUpstream();
       const body = await pull(capability);
-      expect(body.manifest_version).toBe(4);
+      expect(body.manifest_version).toBe(5);
       const delta = body.deltas.find((d) => d.entity_type === "split_groups");
       expect(delta?.fields.budget_limit_amount).toBe("1500.0000");
       expect(delta?.field_hlcs.budget_limit_amount).toBe(HLC);
@@ -315,10 +325,10 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     }
   });
 
-  it("GET /groups/merkle con v1 hashea split_groups sin budget_limit_amount y anuncia manifest_version 4", async () => {
+  it("GET /groups/merkle con v1 hashea split_groups sin budget_limit_amount y anuncia manifest_version 5", async () => {
     stubUpstream();
     const body = await merkle("v1");
-    expect(body.manifest_version).toBe(4);
+    expect(body.manifest_version).toBe(5);
     expect(body.entities.split_groups.hash).toBe(await splitGroupsHash(SPLIT_GROUPS_V1));
     // Control: el hash de v1 no es el de las 12 columnas (si coincidieran, el caso no mediría la poda).
     expect(body.entities.split_groups.hash).not.toBe(await splitGroupsHash([...SPLIT_GROUPS_V1, "budget_limit_amount"]));
@@ -330,7 +340,7 @@ describe("las rutas de Grupos leen la cabecera y anuncian su versión", () => {
     for (const capability of ["v2", undefined]) {
       stubUpstream();
       const body = await merkle(capability);
-      expect(body.manifest_version).toBe(4);
+      expect(body.manifest_version).toBe(5);
       expect(body.entities.split_groups.hash).toBe(full);
       roots.push(body.root);
       vi.unstubAllGlobals();
@@ -371,7 +381,8 @@ describe("v3 · el autor del gasto (g29_01, card xi74)", () => {
     vi.unstubAllGlobals();
     stubUpstream();
     const v3 = await merkle("v3");
-    expect(v3.entities.split_expenses.hash).toBe(await splitExpensesHash(full));
+    expect(v3.entities.split_expenses.hash)
+      .toBe(await splitExpensesHash(merkleColumnsGroup("split_expenses", resolveGroupCapabilitySet("v3"))));
     // Control: si los dos hashes coincidieran, el caso no mediría la poda.
     expect(v3.entities.split_expenses.hash).not.toBe(v2.entities.split_expenses.hash);
   });
@@ -410,5 +421,42 @@ describe("v4 · la persona como grupo de dos (g37_01, Compartido lote 1)", () =>
     expect(v4.entities.split_groups.hash)
       .toBe(await splitGroupsHash([...SPLIT_GROUPS_V1, "budget_limit_amount", "is_person"]));
     expect(v4.entities.split_groups.hash).not.toBe(v3.entities.split_groups.hash);
+  });
+});
+
+describe("v5 · las fechas del sistema de la actividad (g43_01, notificaciones 2.4 parte 3)", () => {
+  it("el pull de v5 baja edited_at con su HLC; el de v4, v2 y sin cabecera, no", async () => {
+    stubUpstream();
+    const v5 = await pull("v5");
+    const d5 = v5.deltas.find((d) => d.entity_type === "split_expenses");
+    expect(d5?.fields.edited_at).toBe("2026-11-20T10:00:00.000Z");
+    expect(d5?.field_hlcs.edited_at).toBe(HLC);
+    vi.unstubAllGlobals();
+    for (const capability of ["v4", "v2", undefined]) {
+      stubUpstream();
+      const body = await pull(capability);
+      const d = body.deltas.find((x) => x.entity_type === "split_expenses");
+      expect(d).toBeDefined();
+      expect(d!.fields).not.toHaveProperty("edited_at");
+      expect(d!.field_hlcs).not.toHaveProperty("edited_at");
+      expect(d!.fields.expense_description).toBe("Cena");
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("el Merkle de v4 hashea split_expenses sin edited_at; el de v5, con él", async () => {
+    const v4Columns = merkleColumnsGroup("split_expenses", resolveGroupCapabilitySet("v4"));
+    expect(v4Columns).not.toContain("edited_at");
+    const full = merkleColumnsGroup("split_expenses");
+    expect(full).toContain("edited_at");
+    stubUpstream();
+    const v4 = await merkle("v4");
+    expect(v4.entities.split_expenses.hash).toBe(await splitExpensesHash(v4Columns));
+    vi.unstubAllGlobals();
+    stubUpstream();
+    const v5 = await merkle("v5");
+    expect(v5.entities.split_expenses.hash).toBe(await splitExpensesHash(full));
+    // Control: si los dos hashes coincidieran, el caso no mediría la poda.
+    expect(v5.entities.split_expenses.hash).not.toBe(v4.entities.split_expenses.hash);
   });
 });

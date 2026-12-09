@@ -112,13 +112,14 @@ struct GroupsChangeAuthorChannelTests {
         #expect(GroupsSyncCapability.since(table: "split_settlements", column: "recorded_by_member_key") == 3)
         #expect(GroupEntityEmissionMap.splitExpense.columns.contains("last_edited_by_member_key"))
         #expect(GroupEntityEmissionMap.splitSettlement.columns.contains("recorded_by_member_key"))
-        // En v2 no viajan ni se hashean (el Merkle reusa esta emisión): las dos tablas pierden SOLO su autor.
+        // En v2 no viajan ni se hashean (el Merkle reusa esta emisión): las dos tablas pierden su autor (y la columna de la v5).
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 2)
-                == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key"]))
+                == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key", "edited_at"]))
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: 2)
-                == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_by_member_key"]))
+                == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_by_member_key", "recorded_at"]))
+        // Desde la v5 (g43_01) `edited_at` es posterior: v3 conserva el autor y solo le falta esa.
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 3)
-                == GroupEntityEmissionMap.splitExpense.columns)
+                == GroupEntityEmissionMap.splitExpense.columns.subtracting(["edited_at"]))
     }
 
     /// Los ocho campos que escribe `GroupExpenseService.updateExpense` arrastran el autor; los que no son del formulario, no.

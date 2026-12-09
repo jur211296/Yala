@@ -3832,6 +3832,9 @@ final class GroupsSyncClient {
         // anterior a la columna): conservar el autor local divergiría del Merkle en cada fila vieja. Sin la key —un Worker o
         // un nivel declarado que no la conocen— el autor local se queda como estaba.
         if let v = f["last_edited_by_member_key"] { model.lastEditedByMemberID = wireString(v) }
+        // g43_01 (v5, 2.4 parte 3): cuándo se editó. Mismo criterio que el autor: con la key manda el servidor, también su
+        // NULL; sin ella (Worker o nivel anteriores) se queda lo local. Un gasto nacido en remoto nace con `nil`.
+        if let v = f["edited_at"] { model.editedAt = wireDate(v) }
         if existing == nil { context.insert(model) }
         // Lote 4 de 2.3: idéntico a lo que ya había = el eco de lo que este teléfono subió. Ni cambia datos ni se puentea
         // otra vez (salvo lo que decida `GroupPageEchoTally.addBackStillNeeded`).
@@ -3906,6 +3909,15 @@ final class GroupsSyncClient {
         if let v = wireBool(f["is_confirmed"]) { model.isConfirmed = v }
         // g29_01 (v3, card xi74): quién la registró. Mismo criterio que el autor del gasto (`applyExpense`).
         if let v = f["recorded_by_member_key"] { model.recordedByMemberID = wireString(v) }
+        // g43_01 (v5, 2.4 parte 3): cuándo se registró. Con la key manda el servidor, también su NULL. Sin ella, una fila
+        // existente conserva lo suyo y una NACIDA aquí se queda en nil: el init le puso la hora de ahora, que sería la del
+        // pull y no la del registro (la «primera observación» que el ticket descarta: tras una restauración, todas las
+        // deudas parecerían recién movidas). Con nil, la actividad cae a `date`, como antes de 2.4.
+        if let v = f["recorded_at"] {
+            model.recordedAt = wireDate(v)
+        } else if existing == nil {
+            model.recordedAt = nil
+        }
         if existing == nil { context.insert(model) }
         // Lote 4 de 2.3: mismo criterio que el gasto (`applyExpense`).
         if let before, before == GroupSettlementEchoSnapshot(model) {
@@ -4951,6 +4963,7 @@ struct GroupExpenseEchoSnapshot: Equatable {
     let isOpeningBalance: Bool
     let subcategoryName: String?
     let lastEditedByMemberID: String?
+    let editedAt: Int64?
 
     init(_ e: SplitExpense) {
         groupZoneID = e.groupZoneID
@@ -4966,6 +4979,7 @@ struct GroupExpenseEchoSnapshot: Equatable {
         isOpeningBalance = e.isOpeningBalance
         subcategoryName = e.subcategoryName
         lastEditedByMemberID = e.lastEditedByMemberID
+        editedAt = e.editedAt.map { GroupPageEchoTally.millis($0) }
     }
 }
 
@@ -4997,6 +5011,7 @@ struct GroupSettlementEchoSnapshot: Equatable {
     let date: Int64
     let isConfirmed: Bool
     let recordedByMemberID: String?
+    let recordedAt: Int64?
 
     init(_ s: SplitSettlement) {
         groupZoneID = s.groupZoneID
@@ -5008,5 +5023,6 @@ struct GroupSettlementEchoSnapshot: Equatable {
         date = GroupPageEchoTally.millis(s.date)
         isConfirmed = s.isConfirmed
         recordedByMemberID = s.recordedByMemberID
+        recordedAt = s.recordedAt.map { GroupPageEchoTally.millis($0) }
     }
 }

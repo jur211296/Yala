@@ -40,6 +40,11 @@ final class SplitExpense {
     // projection + regenerar goldens. Hoy es invisible al wire (no declarado), como bridgePending.
     var lastEditedByMemberID: String?
     var createdAt: Date = Date.now
+    // Cuándo se editó por última vez (hora del sistema, no la que teclea la persona). Lo escribe el path LOCAL al editar
+    // (GroupExpenseService); viaja como `split_expenses.edited_at` (manifest de Grupos v5) y no como `updated_at`, que en
+    // el servidor es una columna del sistema que no viaja. nil = nunca editado, o un gasto de antes del campo: la
+    // actividad del recordatorio de deuda cae entonces a `createdAt` (`GroupSettlementReminderService.activities`).
+    var editedAt: Date?
     var ckSystemFieldsData: Data?            // CKRecord system fields for conflict-free uploads
 
     // bridgePending / bridgeAttempts: device-local retry state for the personal-TX/Draft bridge.

@@ -258,10 +258,11 @@ final class GroupSettlementReminderService {
         let myDebtIDs = debts.filter { $0.fromMemberID == me }.map(\.id)
         guard !myDebtIDs.isEmpty else { return }
 
+        let lastActivityByPair = SettlementReminderLogic.lastActivityByPair(activities, now: now)
         let due = SettlementReminderLogic.dueReminders(
             debts: debts,
             currentMemberID: me,
-            lastActivityByPair: SettlementReminderLogic.lastActivityByPair(activities, now: now),
+            lastActivityByPair: lastActivityByPair,
             lastNotifiedByDebt: tracker.lastNotified(forDebtIDs: myDebtIDs),
             now: now
         )
@@ -273,13 +274,20 @@ final class GroupSettlementReminderService {
         )
         // El copy se elige por número de ACREEDORES, no de deudas — ver `namesASingleCreditor`, que es
         // donde vive el criterio y donde está pinneado.
-        let body: String
+        var body: String
         if SettlementReminderLogic.namesASingleCreditor(due) {
             let creditor = nameLookup[oldest.toMemberID] ?? L10n.Notifications.Group.fallbackMember
             let amount = YalaFormatterStatic.currency(value: oldest.amount, currencyCode: oldest.currencyCode)
             body = L10n.Notifications.Group.settlementReminder(amount, creditor)
         } else {
             body = L10n.Notifications.Group.settlementReminderMultiple
+        }
+        // «Última actividad: 2 de noviembre.» (2.4, parte 3): la fecha concreta del último gasto o pago entre los dos,
+        // que es lo que hace verificable el «lleva semanas sin moverse». Ver `lastActivityShown`.
+        if let lastActivity = SettlementReminderLogic.lastActivityShown(due: due, lastActivityByPair: lastActivityByPair) {
+            let dateText = SettlementReminderLogic.activityDateText(
+                lastActivity, now: now, locale: LanguageManager.resolved.locale)
+            body += "\n" + Avisos24DeudaText.ultimaActividad(dateText)
         }
 
         let delivered = await send(
@@ -300,7 +308,10 @@ final class GroupSettlementReminderService {
         if let override = sendOverride {
             return await override(title, body, deepLink)
         }
-        return await NotificationService.shared.sendNotification(title: title, body: body, deepLink: deepLink)
+        // `tipo: .deuda` explícito: desde 2.4 parte 3 el cuerpo lleva la línea de la última actividad y ya no casa con el
+        // formato con el que `ClasificadorAvisos24` reconocía la deuda por su texto. Sin esto, salía como `.grupoActividad`.
+        return await NotificationService.shared.sendNotification(
+            title: title, body: body, deepLink: deepLink, tipo: .deuda)
     }
 
     // MARK: - Actividad
@@ -310,8 +321,12 @@ final class GroupSettlementReminderService {
     /// **Qué fecha lleva cada hecho, y por qué:**
     /// - Gasto ⇒ `createdAt`, no `date`. `date` es cuándo se gastó y puede ser retroactiva; un gasto
     ///   registrado hoy con fecha del mes pasado ES actividad de hoy, y con `date` no resetearía el
-    ///   contador — el usuario acabaría recibiendo un aviso justo después de tocar la deuda.
-    /// - Liquidación ⇒ `date`, que es el único campo temporal que `SplitSettlement` tiene.
+    ///   contador — el usuario acabaría recibiendo un aviso justo después de tocar la deuda. Y desde 2.4 la mayor
+    ///   entre `createdAt` y `editedAt`: editar hoy un gasto de hace dos meses cambia la deuda hoy.
+    /// - Liquidación ⇒ la mayor entre `date` (la tecleada) y `recordedAt` (cuándo se registró, desde 2.4): un pago
+    ///   retro-fechado registrado hoy es actividad de hoy.
+    /// Los dos campos nuevos son `nil` en filas de antes, y entonces cuenta lo de siempre
+    /// (`SettlementReminderLogic.activityDate`).
     ///
     /// **Las liquidaciones SIN confirmar también cuentan**, aunque no muevan el saldo: registrar un
     /// pago es movimiento, y recordarle la deuda a quien acaba de decir que la pagó y espera
@@ -332,16 +347,46 @@ final class GroupSettlementReminderService {
             let participants = Set(sharesByExpense[expense.id]?.map(\.memberID) ?? []).union([expense.paidByMemberID])
             guard participants.contains(me) else { continue }
             for other in participants where other != me {
-                result.append(DebtActivity(memberA: me, memberB: other, at: expense.createdAt))
+                result.append(DebtActivity(
+                    memberA: me, memberB: other,
+                    at: SettlementReminderLogic.activityDate(user: expense.createdAt, system: expense.editedAt)))
             }
         }
 
         for settlement in settlements {
             let pair = [settlement.fromMemberID, settlement.toMemberID]
             guard pair.contains(me), let other = pair.first(where: { $0 != me }) else { continue }
-            result.append(DebtActivity(memberA: me, memberB: other, at: settlement.date))
+            result.append(DebtActivity(
+                memberA: me, memberB: other,
+                at: SettlementReminderLogic.activityDate(user: settlement.date, system: settlement.recordedAt)))
         }
 
         return result
+    }
+}
+
+// MARK: - Textos (2.4, parte 3)
+
+/// Tabla propia (`Avisos24Deuda.strings`), leída con el idioma de la app como `AvisosAprobar24Text`. Va aparte de
+/// `Localizable.strings` y de `Avisos24.strings` para que el lote no choque con los otros que tocan esas tablas.
+enum Avisos24DeudaText {
+    static let table = "Avisos24Deuda"
+
+    static func string(_ key: String, resolution: LocaleResolution = LanguageManager.resolved) -> String {
+        let sentinel = "__YALA_MISSING__"
+        let fullKey = "avisos24Deuda.\(key)"
+        var value = resolution.bundle.localizedString(forKey: fullKey, value: sentinel, table: table)
+        if value == sentinel, let parent = resolution.parentBundle {
+            value = parent.localizedString(forKey: fullKey, value: sentinel, table: table)
+        }
+        if value == sentinel {
+            value = Bundle.main.localizedString(forKey: fullKey, value: sentinel, table: table)
+        }
+        return value == sentinel ? fullKey : value
+    }
+
+    /// «Última actividad: 2 de noviembre.»
+    static func ultimaActividad(_ fecha: String) -> String {
+        String(format: string("ultimaActividad"), locale: LanguageManager.resolved.locale, fecha)
     }
 }

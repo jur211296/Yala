@@ -1,10 +1,10 @@
 ---
 id: groups-settlement-reminder-stale-clock
-status: backlog
+status: qa
 priority: low
 area: groups
 created: 2026-09-07
-updated: 2026-10-28
+updated: 2026-12-09
 ---
 
 # El reloj del recordatorio de deuda no ve las ediciones ni los pagos retro-fechados
@@ -56,10 +56,11 @@ si el device es nuevo (restore), porque entonces «primera observación» es la 
 
 ## Acceptance Criteria
 
-- [ ] Registrar hoy una liquidación con fecha de hace 45 días resetea el contador de esa deuda.
-- [ ] Editar hoy el importe de un gasto viejo resetea el contador de ese par.
-- [ ] Los records anteriores a la migración no producen ningún aviso prematuro ni pierden el suyo.
-- [ ] Tests pure-logic sobre `GroupSettlementReminderService.activities` para los dos casos.
+- [x] Registrar hoy una liquidación con fecha de hace 45 días resetea el contador de esa deuda.
+- [x] Editar hoy el importe de un gasto viejo resetea el contador de ese par.
+- [x] Los records anteriores a la migración no producen ningún aviso prematuro ni pierden el suyo (sin fecha del sistema se mide como antes).
+- [x] Tests pure-logic sobre `GroupSettlementReminderService.activities` para los dos casos.
+- [x] El recordatorio dice la fecha del último movimiento («Última actividad: 2 de noviembre.»).
 
 ## Medido en 2.1 (triage 2026-10-08)
 - `GroupSettlementReminderService.swift:335` usa `expense.createdAt` y `:342` `settlement.date`.
@@ -68,3 +69,38 @@ si el device es nuevo (restore), porque entonces «primera observación» es la 
 - Baja a `low`: el daño es un aviso prematuro, nunca un importe falso.
 
 Triage 2026-10-08: abierto · medium → low · El reloj del recordatorio sigue usando SplitExpense.createdAt y SplitSettlement.date; ningún modelo ni el manifest de Grupos tiene updatedAt/recordedAt.
+
+## Hecho (2026-12-09, notificaciones 2.4 parte 3)
+
+- `SplitSettlement.recordedAt: Date?` (se sella al crear) y `SplitExpense.editedAt: Date?` (lo sella
+  `GroupExpenseService.updateExpense`, por donde pasan también los dos saldos iniciales). `editedAt` y no
+  `updatedAt`: `updated_at` ya es columna del sistema en el servidor.
+- La actividad es `SettlementReminderLogic.activityDate(user:system:)`: la mayor de las dos; sin la del sistema, la de
+  siempre. Una liquidación nacida en el pull SIN la columna queda en `nil` (no con la hora del pull).
+- El aviso añade «Última actividad: <fecha>.» en una línea aparte, tabla propia `Avisos24Deuda.strings` (16 idiomas).
+- Canal: manifest de Grupos v5 (`since: 5` en las dos columnas), migración `qa/cloud/g43_01_group_activity_dates.sql`
+  con su rollback y su script remoto. **Sin aplicar en ningún entorno.**
+- Tests: `YalaTests/Avisos24Deuda/`.
+- **Confirmar un pago no mueve el reloj, a propósito.** `recordedAt` se sella al REGISTRAR la liquidación, no al
+  confirmarla (`GroupExpenseService.confirmSettlement`). Es coherente con lo que ya se decidió: la liquidación sin
+  confirmar cuenta como actividad desde que se apunta, así que confirmarla días después no es un movimiento nuevo.
+  Si algún día se quiere que confirmar cuente, la pieza es `confirmSettlement` (señalado por el revisor del gate).
+
+## Para Dan — despliegue (BLOQUEANTE para que el reloj nuevo viaje entre teléfonos)
+
+La app funciona sin nada de esto: contra un Worker v4 no manda ni pide las columnas, y el reloj cae a lo de antes en
+lo que baja de otros teléfonos. El orden importa:
+
+1. **Migración g43_01** en staging: `bash qa/cloud/g43_01-remote.sh staging apply` (antes, `state`). En producción,
+   **solo después de g37_01** (la v4, hoy solo en staging): el Worker v5 también lleva `is_person`, y el guard del
+   predeploy (`check-groups-columns-applied.mjs`) no deja desplegar sin las columnas.
+2. **Worker** con `group_capability_manifest.json` v5 (staging, luego producción).
+3. **La app** (la build que lleve este cambio). Puede salir antes que 1-2: declara la versión que el Worker anuncia.
+
+Marcha atrás: Worker anterior primero (`wrangler rollback`), luego `bash qa/cloud/g43_01-remote.sh <env> rollback`.
+
+## QA en device (pendiente, no bloquea)
+
+Con Dan desplegado en staging, en Yala Dev: apuntar en un grupo de prueba un pago con fecha de hace 45 días y
+comprobar que esa noche no sale el recordatorio de esa deuda; con otra deuda vieja, ver que el aviso trae la línea
+«Última actividad: …».
