@@ -10,7 +10,8 @@ source: Lote P10 del roadmap 2.4 (tutoriales y guías nuevos). Diseño en docs/p
 # Tutoriales y guías 2.4: biblioteca rehecha, importar en la bienvenida, guía de Yala IA y guías que no se repiten
 
 > **Parte 1 construida el 8-dic** (la biblioteca «Aprende Yala», sección 1 de abajo): ticket
-> `tickets/done/2026-12-08-tutoriales-2-4-parte-1.md`. Quedan las partes 2 (bienvenida) y 3 (Yala IA y segundo teléfono).
+> `tickets/done/2026-12-08-tutoriales-2-4-parte-1.md`. **Parte 3 construida el 8-dic** (secciones 3 y 4: la hoja «?»
+> de Yala IA y el segundo teléfono): `tickets/done/2026-12-08-tutoriales-2-4-parte-3.md`. Queda la parte 2 (bienvenida).
 
 **Espera la elección de Jürgen.** Las maquetas están en el artifact
 https://claude.ai/artifact/V7gSLPi6YCgfw227PtvkDi (fuente: `docs/propuestas/tutoriales-2-4/index.html`). La elección

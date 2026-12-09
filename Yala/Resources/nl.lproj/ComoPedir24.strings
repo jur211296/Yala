@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "Zo vraag je iets aan Yala AI";
+"comoPedir24.button" = "Zo vraag je het";
+"comoPedir24.subtitle.chat" = "Tik op een voorbeeld: het komt onderaan te staan en je past het aan voor je het verstuurt.";
+"comoPedir24.subtitle.library" = "Tik op een voorbeeld: Yala AI opent met het voorbeeld erin en je past het aan voor je het verstuurt.";
+"comoPedir24.subtitle.noPro" = "Yala AI hoort bij Yala Pro. Je kunt de voorbeelden lezen; om ze te versturen, probeer Pro.";
+"comoPedir24.offline" = "Geen verbinding: het voorbeeld blijft staan en je verstuurt het als je weer online bent.";
+"comoPedir24.tab.anotar" = "Noteren";
+"comoPedir24.tab.preguntar" = "Vragen";
+"comoPedir24.tab.crear" = "Maken";
+"comoPedir24.section.good" = "Zo werkt het het best";
+"comoPedir24.section.avoid" = "Liever niet";
+"comoPedir24.anotar.tip" = "Was het niet vandaag, zeg dan wanneer: ‘gisteren’, ‘maandag’, ‘de 3e’. Eén zin kan meerdere uitgaven bevatten.";
+"comoPedir24.example.hint.chat" = "Komt onderaan te staan, zonder te versturen.";
+"comoPedir24.example.hint.library" = "Opent Yala AI met deze tekst erin, zonder te versturen.";
+"comoPedir24.example.hint.noPro" = "Om het te versturen heb je Yala Pro nodig.";
+"comoPedir24.avoid.label" = "Liever niet";
+"comoPedir24.done" = "Klaar";
+"comoPedir24.quoted" = "‘%@’";
+"comoPedir24.anotar.good.1.text" = "Lunch 25";
+"comoPedir24.anotar.good.1.why" = "Het bedrag en waarvoor. Yala zet de datum van vandaag en je gewone rekening.";
+"comoPedir24.anotar.good.2.text" = "Taxi 18 en koffie 9";
+"comoPedir24.anotar.good.2.why" = "Twee uitgaven in één zin.";
+"comoPedir24.anotar.good.3.text" = "Gisteren 120 betaald bij de supermarkt met de kaart";
+"comoPedir24.anotar.good.3.why" = "Zeg wanneer, en met welke rekening als het niet de gewone is.";
+"comoPedir24.anotar.good.4.text" = "Netflix 44,90";
+"comoPedir24.anotar.good.4.why" = "De naam van de winkel helpt de categorie te kiezen.";
+"comoPedir24.anotar.avoid.1.text" = "Bewaar het ergens";
+"comoPedir24.anotar.avoid.1.why" = "Het zegt niet hoeveel of waarvoor.";
+"comoPedir24.anotar.avoid.2.text" = "Ik heb uitgegeven";
+"comoPedir24.anotar.avoid.2.why" = "Het bedrag ontbreekt.";
+"comoPedir24.anotar.avoid.3.text" = "Zoals altijd";
+"comoPedir24.anotar.avoid.3.why" = "Yala weet niet wat ‘zoals altijd’ is. Daar zijn favorieten voor: je vaste uitgaven met één tik.";
+"comoPedir24.preguntar.good.1.text" = "Hoeveel heb ik deze maand aan bezorging uitgegeven?";
+"comoPedir24.preguntar.good.2.text" = "Waar heb ik vorige maand het meest aan uitgegeven?";
+"comoPedir24.preguntar.good.3.text" = "Hoe sta ik ervoor met mijn budget voor eten?";
+"comoPedir24.preguntar.good.4.text" = "Vergelijk deze maand met vorige maand";
+"comoPedir24.preguntar.avoid.1.text" = "Gaat het goed?";
+"comoPedir24.preguntar.avoid.1.why" = "Te open: zeg waarover (uitgaven, sparen of een budget).";
+"comoPedir24.preguntar.avoid.2.text" = "Vertel me alles";
+"comoPedir24.preguntar.avoid.2.why" = "Eén ding tegelijk: het antwoord wordt duidelijker.";
+"comoPedir24.crear.good.1.text" = "Maak een budget van 600 voor eten per maand";
+"comoPedir24.crear.good.2.text" = "Herinner me eraan de huur van 1500 elke 1e te betalen";
+"comoPedir24.crear.good.3.text" = "Ik wil een categorie voor de sportschool";
+"comoPedir24.crear.good.4.text" = "Maak een groep voor de reis naar Lissabon";
+"comoPedir24.crear.avoid.1.text" = "Maak een budget voor me";
+"comoPedir24.crear.avoid.1.why" = "Het mist waarvoor en hoeveel. Yala vraagt het je, maar als je het zegt gaat het sneller.";

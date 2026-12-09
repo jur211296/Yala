@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "So bittest du Yala AI um etwas";
+"comoPedir24.button" = "So fragst du";
+"comoPedir24.subtitle.chat" = "Tippe auf ein Beispiel: Es wird unten eingetragen und du änderst es vor dem Senden.";
+"comoPedir24.subtitle.library" = "Tippe auf ein Beispiel: Yala AI öffnet sich mit dem Beispiel und du änderst es vor dem Senden.";
+"comoPedir24.subtitle.noPro" = "Yala AI gehört zu Yala Pro. Du kannst die Beispiele lesen; zum Senden probiere Pro.";
+"comoPedir24.offline" = "Keine Verbindung: Das Beispiel bleibt stehen und du sendest es, wenn du wieder online bist.";
+"comoPedir24.tab.anotar" = "Eintragen";
+"comoPedir24.tab.preguntar" = "Fragen";
+"comoPedir24.tab.crear" = "Erstellen";
+"comoPedir24.section.good" = "So klappt es am besten";
+"comoPedir24.section.avoid" = "Besser vermeiden";
+"comoPedir24.anotar.tip" = "Wenn es nicht heute war, sag wann: „gestern“, „am Montag“, „am 3.“. Ein Satz kann mehrere Ausgaben enthalten.";
+"comoPedir24.example.hint.chat" = "Wird unten eingetragen, nicht gesendet.";
+"comoPedir24.example.hint.library" = "Öffnet Yala AI mit diesem Text, ohne ihn zu senden.";
+"comoPedir24.example.hint.noPro" = "Zum Senden brauchst du Yala Pro.";
+"comoPedir24.avoid.label" = "Besser vermeiden";
+"comoPedir24.done" = "Fertig";
+"comoPedir24.quoted" = "„%@“";
+"comoPedir24.anotar.good.1.text" = "Mittagessen 25";
+"comoPedir24.anotar.good.1.why" = "Betrag und wofür. Yala setzt das heutige Datum und dein übliches Konto.";
+"comoPedir24.anotar.good.2.text" = "Taxi 18 und Kaffee 9";
+"comoPedir24.anotar.good.2.why" = "Zwei Ausgaben in einem Satz.";
+"comoPedir24.anotar.good.3.text" = "Gestern 120 im Supermarkt mit der Karte bezahlt";
+"comoPedir24.anotar.good.3.why" = "Sag wann und mit welchem Konto, wenn es nicht das übliche ist.";
+"comoPedir24.anotar.good.4.text" = "Netflix 44,90";
+"comoPedir24.anotar.good.4.why" = "Der Name des Geschäfts hilft bei der Kategorie.";
+"comoPedir24.anotar.avoid.1.text" = "Speicher das irgendwo";
+"comoPedir24.anotar.avoid.1.why" = "Es sagt weder wie viel noch wofür.";
+"comoPedir24.anotar.avoid.2.text" = "Ich habe ausgegeben";
+"comoPedir24.anotar.avoid.2.why" = "Der Betrag fehlt.";
+"comoPedir24.anotar.avoid.3.text" = "Wie immer";
+"comoPedir24.anotar.avoid.3.why" = "Yala weiß nicht, was „wie immer“ ist. Dafür gibt es Favoriten: deine üblichen Ausgaben mit einem Tipp.";
+"comoPedir24.preguntar.good.1.text" = "Wie viel habe ich diesen Monat für Lieferdienste ausgegeben?";
+"comoPedir24.preguntar.good.2.text" = "Wofür habe ich letzten Monat am meisten ausgegeben?";
+"comoPedir24.preguntar.good.3.text" = "Wie stehe ich bei meinem Budget für Essen?";
+"comoPedir24.preguntar.good.4.text" = "Vergleiche diesen Monat mit dem letzten";
+"comoPedir24.preguntar.avoid.1.text" = "Geht es mir gut?";
+"comoPedir24.preguntar.avoid.1.why" = "Zu offen: Sag, worum es geht (Ausgaben, Sparen oder ein Budget).";
+"comoPedir24.preguntar.avoid.2.text" = "Sag mir alles";
+"comoPedir24.preguntar.avoid.2.why" = "Eins nach dem anderen: Die Antwort wird klarer.";
+"comoPedir24.crear.good.1.text" = "Erstelle ein Budget von 600 für Essen pro Monat";
+"comoPedir24.crear.good.2.text" = "Erinnere mich, die Miete von 1500 an jedem 1. zu zahlen";
+"comoPedir24.crear.good.3.text" = "Ich möchte eine Kategorie für das Fitnessstudio";
+"comoPedir24.crear.good.4.text" = "Erstelle eine Gruppe für die Reise nach Lissabon";
+"comoPedir24.crear.avoid.1.text" = "Mach mir ein Budget";
+"comoPedir24.crear.avoid.1.why" = "Es fehlt wofür und wie viel. Yala fragt nach, aber wenn du es sagst, geht es schneller.";
