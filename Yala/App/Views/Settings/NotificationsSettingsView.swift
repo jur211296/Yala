@@ -2,7 +2,8 @@
 //  NotificationsSettingsView.swift
 //  Yala
 //
-//  Vista de configuración de notificaciones.
+//  Perfil › Notificaciones (2.4, propuesta B1): un interruptor general, la lista corta de lo que SUENA, las horas de
+//  silencio y, aparte, lo que llega a la Bandeja sin sonar (informes, «Hora de comer» y los recordatorios propios).
 //
 
 import SwiftData
@@ -19,47 +20,38 @@ struct NotificationsSettingsView: View {
 
     private var isGroupsOnlyShell: Bool { SessionState.shared.isGroupsFocusedShell }
 
-    /// En solo-grupos solo la notificación de grupos (event-driven); el resto son
-    /// recordatorios/reportes/pagos personales. Regla en `GroupsOnlyVisibilityPolicy`.
     /// El maestro de avisos de Grupos (`NotificationItem` de tipo `.groups`).
     ///
-    /// **Mismo criterio que el gate del servicio** (`GroupSettlementReminderService`
-    /// `isGroupsNotificationActive`), incluido el fail-CERRADO cuando el item no existe: si el
-    /// servicio no va a avisar, la tarjeta no debe dejar encender nada. Si los dos criterios se
-    /// separan, vuelve el estado mentiroso que este cambio vino a cerrar.
-    ///
-    /// Se lee de `viewModel.notifications` —los mismos items que la pantalla ya tiene cargados— y no
-    /// con un fetch propio, para que la tarjeta reaccione al toggle de Grupos en la misma pantalla.
+    /// **Mismo criterio que el gate del servicio** (`GroupSettlementReminderService` `isGroupsNotificationActive`),
+    /// incluido el fail-CERRADO cuando el item no existe: si el servicio no va a avisar, «Deudas que esperan» no debe
+    /// dejar encender nada. Se lee de `viewModel.notifications` para reaccionar al interruptor de Grupos en la misma
+    /// pantalla.
     private var isGroupsMasterActive: Bool {
-        viewModel.notifications.first { $0.notificationType == .groups }?.isActive ?? false
+        viewModel.item(.groups)?.isActive ?? false
     }
 
-    private var visibleNotifications: [NotificationItem] {
+    /// Lo que va en «En la Bandeja, sin sonar». En solo-grupos no hay nada: son avisos personales
+    /// (`GroupsOnlyVisibilityPolicy`).
+    private var inboxItems: [NotificationItem] {
         let visibleTypes = Set(GroupsOnlyVisibilityPolicy.visibleNotificationTypes(
             NotificationType.allCases, isGroupsOnlyShell: isGroupsOnlyShell))
-        return viewModel.notifications.filter { visibleTypes.contains($0.notificationType) }
+        return viewModel.enLaBandeja.filter { visibleTypes.contains($0.notificationType) }
     }
 
+    private var isGeneralOff: Bool { !viewModel.avisosGeneral }
+
     var body: some View {
-        ScrollView {
-            VStack(spacing: DS.Spacing.xxl) {
-                    // Notificaciones configurables con budgetAlerts integrado.
-                    // En solo-grupos se filtra a la notif de grupos (sin budgetAlerts ni "+").
-                    if visibleNotifications.isEmpty {
-                        if !isGroupsOnlyShell {
-                            // Solo mostrar estas secciones cuando no hay otras notificaciones
-                            settlementRemindersSection
-                            budgetAlertsSection
-                            emptyState
-                        }
-                    } else {
-                        notificationsListWithBudgetAlerts
-                    }
-                }
-                .padding(.horizontal, DS.Spacing.lg)
-                .padding(.vertical, DS.Spacing.xxxl)
-                .padding(.bottom, DS.Spacing.safeBottom)
+        YalaSettingsList {
+            if viewModel.permissionStatus == .denied {
+                iosOffSection
             }
+            generalSection
+            soundingSection
+            quietHoursSection
+            if !isGroupsOnlyShell {
+                inboxSection
+            }
+        }
         .yalaScreenBackground(.subtle)
         .navigationTitle(L10n.Notifications.title)
         .navigationBarTitleDisplayMode(.inline)
@@ -107,21 +99,23 @@ struct NotificationsSettingsView: View {
             isPresented: $viewModel.showPermissionAlert
         ) {
             Button(L10n.Notifications.openSettings) {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    openURL(url)
-                }
+                openIOSSettings()
             }
             Button(L10n.Action.cancel, role: .cancel) {}
         } message: {
             Text(L10n.Notifications.permissionMessage)
         }
         .onAppear {
+            Avisos24Siembra.sembrarSiHaceFalta(context: modelContext)
             viewModel.setContext(modelContext)
         }
         .task {
-            // En UI tests no se solicita el permiso de notificaciones del sistema:
-            // el prompt nativo no es determinista y bloquearía la automatización (estilo F1c).
-            guard !UITestHooks.isActive else { return }
+            // En UI tests no se solicita el permiso de notificaciones del sistema: el prompt nativo no es determinista y
+            // bloquearía la automatización (estilo F1c). El estado «iOS los tiene apagados» se finge con su seam.
+            guard !UITestHooks.isActive else {
+                if Avisos24Siembra.iosApagado { viewModel.permissionStatus = .denied }
+                return
+            }
 
             viewModel.permissionStatus = await NotificationService.shared.checkPermissionStatus()
 
@@ -134,13 +128,11 @@ struct NotificationsSettingsView: View {
                 if granted {
                     await NotificationService.shared.rescheduleAllNotifications(items: viewModel.notifications)
                 }
-            } else if viewModel.permissionStatus == .denied {
-                // Show alert if previously denied
-                viewModel.showPermissionAlert = true
             } else if viewModel.permissionStatus == .authorized || viewModel.permissionStatus == .provisional {
                 // Ensure active notifications are scheduled
                 await NotificationService.shared.rescheduleAllNotifications(items: viewModel.notifications)
             }
+            // Con `.denied` ya no sale una alerta al entrar: el aviso de arriba lo dice y ofrece «Abrir Ajustes».
         }
     }
 
@@ -151,96 +143,171 @@ struct NotificationsSettingsView: View {
         ScheduledPaymentNotificationService.shared.requestSummaryReplan()
     }
 
-    // MARK: - Empty State
-
-    private var emptyState: some View {
-        YalaEmptyState(
-            icon: "bell.slash",
-            title: L10n.Notifications.emptyTitle,
-            message: L10n.Notifications.emptyMessage,
-            actionTitle: L10n.Notifications.addNew
-        ) {
-            viewModel.isCreatingNew = true
+    private func openIOSSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
         }
-        .padding(.top, DS.Spacing.sheetTop)
     }
 
-    // MARK: - Notifications List
+    // MARK: - iOS apagado
 
-    /// Notifications list with budgetAlertsSection at the end
-    private var notificationsListWithBudgetAlerts: some View {
-        VStack(spacing: DS.Spacing.md) {
-            ForEach(visibleNotifications) { notification in
-                notificationCard(for: notification)
+    private var iosOffSection: some View {
+        YalaSettingsSection {
+            Avisos24IOSOffRow(onOpenSettings: openIOSSettings)
+        }
+    }
+
+    // MARK: - General
+
+    private var generalSection: some View {
+        YalaSettingsSection {
+            Avisos24ToggleRow(title: Avisos24Text.Ajustes.general, isOn: $viewModel.avisosGeneral)
+                .accessibilityIdentifier("avisos24_general")
+        } footer: {
+            if isGeneralOff {
+                Text(Avisos24Text.Ajustes.generalPie)
             }
+        }
+    }
 
-            // Recordatorios de deuda: son de GRUPOS, así que se muestran también en modo solo-grupos
-            // — al revés que las alertas de presupuesto, que son de finanzas personales. (En la rama
-            // de lista vacía sí queda dentro del gate, pero ahí tampoco hay `NotificationItem`
-            // `.groups` que encender, así que el toggle no serviría de nada.)
-            settlementRemindersSection
+    // MARK: - Suenan
 
-            // Alertas de presupuesto: finanzas personales — ocultas en solo-grupos.
+    private var soundingSection: some View {
+        @Bindable var prefs = appPreferences
+        return YalaSettingsSection(Avisos24Text.Ajustes.suenan) {
             if !isGroupsOnlyShell {
-                budgetAlertsSection
+                Avisos24ToggleRow(title: Avisos24Text.Ajustes.gastosPorRevisar,
+                                  detail: Avisos24Text.Ajustes.gastosPorRevisarDetalle,
+                                  isOn: $viewModel.gastosPorRevisar, isDisabled: isGeneralOff)
+                    .accessibilityIdentifier("avisos24_gastosPorRevisar")
+                itemRow(.scheduledPayments, title: Avisos24Text.Ajustes.pagos,
+                        detail: Avisos24Text.Ajustes.pagosDetalle, identifier: "avisos24_pagos")
+                Avisos24ToggleRow(title: Avisos24Text.Ajustes.tarjeta, isOn: $viewModel.tarjeta, isDisabled: isGeneralOff)
+                    .accessibilityIdentifier("avisos24_tarjeta")
+            }
+            itemRow(.groups, title: Avisos24Text.Ajustes.grupos, detail: Avisos24Text.Ajustes.gruposDetalle,
+                    identifier: "avisos24_grupos")
+            // Con el maestro de Grupos apagado el servicio no entrega NADA: que no se pueda encender, y que diga por qué
+            // (decisión de Jürgen del 2026-09-08).
+            Avisos24ToggleRow(title: Avisos24Text.Ajustes.deudas,
+                              detail: isGroupsMasterActive ? Avisos24Text.Ajustes.deudasDetalle
+                                                           : Avisos24Text.Ajustes.deudasSinGrupos,
+                              isOn: $prefs.groupSettlementRemindersEnabled,
+                              isDisabled: isGeneralOff || !isGroupsMasterActive)
+                .accessibilityIdentifier("avisos24_deudas")
+            if !isGroupsOnlyShell {
+                Avisos24ToggleRow(title: Avisos24Text.Ajustes.presupuesto,
+                                  detail: Avisos24Text.Ajustes.presupuestoDetalle,
+                                  isOn: $prefs.budgetAlertsEnabled, isDisabled: isGeneralOff)
+                    .accessibilityIdentifier("avisos24_presupuesto")
+                itemRow(.endOfDay, title: Avisos24Text.Ajustes.sinAnotar,
+                        detail: viewModel.item(.endOfDay).map { Avisos24Text.Ajustes.sinAnotarDetalle($0.formattedTime) },
+                        identifier: "avisos24_sinAnotar")
+            }
+        } footer: {
+            if !isGroupsOnlyShell {
+                Text(Avisos24Text.Ajustes.suenanPie)
             }
         }
     }
 
-    private func notificationCard(for notification: NotificationItem) -> some View {
-        NotificationCard(
-            notification: notification,
-            onToggle: { isActive in
-                notification.isActive = isActive
-                viewModel.saveContext()
-                Task {
-                    if isActive {
-                        let status = await NotificationService.shared.checkPermissionStatus()
+    /// Una fila cuyo interruptor es el de un `NotificationItem` de sistema. Sin item (aún sin sembrar), no se pinta.
+    @ViewBuilder
+    private func itemRow(_ type: NotificationType, title: String, detail: String?, identifier: String) -> some View {
+        if let item = viewModel.item(type) {
+            Avisos24ItemToggleRow(item: item, title: title, detail: detail, isDisabled: isGeneralOff) { isActive in
+                itemToggled(item, isActive: isActive)
+            }
+            .accessibilityIdentifier(identifier)
+        }
+    }
 
-                        switch status {
-                        case .notDetermined:
-                            let granted = await NotificationService.shared.requestPermission()
-                            if granted {
-                                await NotificationService.shared.scheduleNotification(for: notification)
-                            } else {
-                                await MainActor.run {
-                                    notification.isActive = false
-                                    viewModel.saveContext()
-                                }
-                            }
+    // MARK: - Horas de silencio
 
-                        case .denied:
-                            await MainActor.run {
-                                notification.isActive = false
-                                viewModel.saveContext()
-                                viewModel.showPermissionAlert = true
-                            }
+    private var quietHoursSection: some View {
+        let desde = Silencio24.texto(minuto: viewModel.silencio.desde)
+        let hasta = Silencio24.texto(minuto: viewModel.silencio.hasta)
+        return YalaSettingsSection(Avisos24Text.Ajustes.silencio) {
+            Avisos24ToggleRow(title: Avisos24Text.Ajustes.silencioRango(desde, hasta),
+                              detail: Avisos24Text.Ajustes.silencioDetalle(hasta),
+                              isOn: $viewModel.silencio.encendido, isDisabled: isGeneralOff)
+                .accessibilityIdentifier("avisos24_silencio")
+            if viewModel.silencio.encendido {
+                DatePicker(Avisos24Text.Ajustes.silencioDesde, selection: $viewModel.silencioDesde,
+                           displayedComponents: .hourAndMinute)
+                    .font(DS.Typography.body)
+                    .disabled(isGeneralOff)
+                    .accessibilityIdentifier("avisos24_silencio_desde")
+                DatePicker(Avisos24Text.Ajustes.silencioHasta, selection: $viewModel.silencioHasta,
+                           displayedComponents: .hourAndMinute)
+                    .font(DS.Typography.body)
+                    .disabled(isGeneralOff)
+                    .accessibilityIdentifier("avisos24_silencio_hasta")
+            }
+        } footer: {
+            if viewModel.silencio.encendido {
+                Text(Avisos24Text.Ajustes.silencioPie)
+            }
+        }
+    }
 
-                        case .authorized, .provisional, .ephemeral:
-                            await NotificationService.shared.scheduleNotification(for: notification)
+    // MARK: - En la Bandeja, sin sonar
 
-                        @unknown default:
-                            break
+    private var inboxSection: some View {
+        YalaSettingsSection(Avisos24Text.Ajustes.enLaBandeja) {
+            ForEach(inboxItems) { item in
+                Avisos24InboxReminderRow(item: item, isDisabled: isGeneralOff,
+                                         onOpen: { viewModel.selectedNotification = item },
+                                         onToggle: { itemToggled(item, isActive: $0) })
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        if item.notificationType.isDeletable {
+                            Button(L10n.Action.delete, role: .destructive) { deleteNotification(item) }
                         }
-                    } else {
-                        await NotificationService.shared.cancelNotification(for: notification)
                     }
-                    // Toggle honesto del item de pagos: ON agenda las summaries diarias,
-                    // OFF las cancela (scheduleNotification es no-op para tipos dinámicos —
-                    // el re-plan es el efecto real de este toggle).
-                    replanPaymentSummariesIfNeeded(for: notification)
-                }
-            },
-            onTap: notification.notificationType.isEditable ? {
-                viewModel.selectedNotification = notification
-            } : {},
-            onDelete: notification.notificationType.isDeletable ? {
-                deleteNotification(notification)
-            } : nil
-        )
+            }
+        } footer: {
+            Text(Avisos24Text.Ajustes.enLaBandejaPie)
+        }
     }
 
     // MARK: - Actions
+
+    /// Lo que pasa al cambiar el interruptor de un `NotificationItem` (el item ya trae el valor nuevo).
+    private func itemToggled(_ notification: NotificationItem, isActive: Bool) {
+        viewModel.saveContext()
+        Task {
+            if isActive {
+                let status = await NotificationService.shared.checkPermissionStatus()
+
+                switch status {
+                case .notDetermined:
+                    let granted = await NotificationService.shared.requestPermission()
+                    viewModel.permissionStatus = granted ? .authorized : .denied
+                    if granted {
+                        await NotificationService.shared.scheduleNotification(for: notification)
+                    } else {
+                        notification.isActive = false
+                        viewModel.saveContext()
+                    }
+
+                case .denied:
+                    notification.isActive = false
+                    viewModel.saveContext()
+                    viewModel.showPermissionAlert = true
+
+                case .authorized, .provisional, .ephemeral:
+                    await NotificationService.shared.scheduleNotification(for: notification)
+
+                @unknown default:
+                    break
+                }
+            } else {
+                await NotificationService.shared.cancelNotification(for: notification)
+            }
+            // Toggle honesto del item de pagos: re-plan de las summaries agendadas (desde 2.4, retira lo que quede).
+            replanPaymentSummariesIfNeeded(for: notification)
+        }
+    }
 
     private func deleteNotification(_ notification: NotificationItem) {
         Task {
@@ -248,205 +315,129 @@ struct NotificationsSettingsView: View {
         }
         viewModel.deleteNotification(notification)
     }
+}
 
-    // MARK: - Settlement Reminders Section
+// MARK: - Filas
 
-    /// Toggle del nudge de deuda parada. Hermano de `budgetAlertsSection`: mismo patrón de tarjeta y
-    /// misma mecánica `@Bindable`.
-    ///
-    /// El COLOR sale del SSOT del tipo `.groups`, para que la tarjeta siga cualquier cambio de
-    /// identidad de Grupos. El ICONO, en cambio, es propio y deliberadamente distinto del suyo
-    /// (`person.2.fill`): la tarjeta de Grupos puede quedar justo encima con el mismo círculo morado, y
-    /// dos filas idénticas que hacen cosas distintas se leen mal.
-    private var settlementRemindersSection: some View {
-        @Bindable var prefs = appPreferences
-        return HStack(spacing: DS.Spacing.md) {
-            ZStack {
-                Circle()
-                    .fill(Color(hex: NotificationType.groups.defaultColor))
-                    .frame(width: 44, height: 44)
+/// Fila con interruptor y, debajo del título, una línea que dice cuándo suena. La fila entera es el interruptor (como
+/// en Ajustes de iOS); tocar el título no lo cambia.
+private struct Avisos24ToggleRow: View {
+    let title: String
+    var detail: String?
+    @Binding var isOn: Bool
+    var isDisabled = false
 
-                Image(systemName: "hand.wave.fill")
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.white)
-            }
-
+    var body: some View {
+        Toggle(isOn: $isOn) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.Notifications.settlementRemindersTitle)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-
-                // Con el maestro de Grupos apagado el servicio no entrega NADA, y hasta el
-                // 2026-09-08 eso pasaba en silencio: se podía encender el toggle, verlo en verde y no
-                // recibir nunca un aviso. Decisión de Jürgen: que no se pueda encender, y que diga
-                // por qué — un toggle encendido que no entrega nada es peor que uno apagado.
-                Text(isGroupsMasterActive
-                     ? L10n.Notifications.settlementRemindersHint
-                     : L10n.Notifications.settlementRemindersGroupsOff)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
+                Text(title)
+                    .font(DS.Typography.body)
+                    .foregroundStyle(isDisabled ? .thSecondaryText : .thPrimaryText)
+                if let detail {
+                    Text(detail)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                }
             }
-
-            Spacer()
-
-            Toggle(L10n.Notifications.settlementRemindersTitle, isOn: $prefs.groupSettlementRemindersEnabled)
-                .labelsHidden()
-                .disabled(!isGroupsMasterActive)
-
+            .padding(.vertical, DS.Spacing.xxs)
         }
-        .opacity(isGroupsMasterActive ? 1 : 0.6)
-        .padding(DS.Spacing.lg)
-        .background(.thCard)
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.xl)
-                .stroke(Color.primary.opacity(0.05), lineWidth: 1)
-        )
-        .shadow(color: DS.Shadow.subtle.color, radius: DS.Shadow.medium.radius, x: 0, y: DS.Shadow.medium.y)
-    }
-
-    // MARK: - Budget Alerts Section
-
-    private var budgetAlertsSection: some View {
-        @Bindable var prefs = appPreferences
-        return HStack(spacing: DS.Spacing.md) {
-            // Icon (estilo NotificationCard)
-            ZStack {
-                Circle()
-                    .fill(Color.hotPink)
-                    .frame(width: 44, height: 44)
-
-                Image(systemName: "chart.bar.fill")
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.white)
-            }
-
-            // Content
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.Notifications.budgetAlertsTitle)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-
-                Text(L10n.Notifications.budgetAlertsHint)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(2)
-            }
-
-            Spacer()
-
-            // Toggle
-            Toggle(L10n.Notifications.budgetAlertsTitle, isOn: $prefs.budgetAlertsEnabled)
-                .labelsHidden()
-
-        }
-        .padding(DS.Spacing.lg)
-        .background(.thCard)
-        .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl))
-        .overlay(
-            RoundedRectangle(cornerRadius: DS.Radius.xl)
-                .stroke(Color.primary.opacity(0.05), lineWidth: 1)
-        )
-        .shadow(color: DS.Shadow.subtle.color, radius: DS.Shadow.medium.radius, x: 0, y: DS.Shadow.medium.y)
+        .disabled(isDisabled)
     }
 }
 
-// MARK: - Notification Card
-
-struct NotificationCard: View {
-    let notification: NotificationItem
+/// La misma fila, atada al `isActive` de un `NotificationItem`.
+private struct Avisos24ItemToggleRow: View {
+    @Bindable var item: NotificationItem
+    let title: String
+    let detail: String?
+    let isDisabled: Bool
     let onToggle: (Bool) -> Void
-    let onTap: () -> Void
-    let onDelete: (() -> Void)?
 
-    @State private var isActive: Bool
+    var body: some View {
+        Avisos24ToggleRow(title: title, detail: detail, isOn: $item.isActive, isDisabled: isDisabled)
+            .onChange(of: item.isActive) { oldValue, newValue in
+                guard oldValue != newValue else { return }
+                onToggle(newValue)
+            }
+    }
+}
 
-    init(
-        notification: NotificationItem,
-        onToggle: @escaping (Bool) -> Void,
-        onTap: @escaping () -> Void,
-        onDelete: (() -> Void)?
-    ) {
-        self.notification = notification
-        self.onToggle = onToggle
-        self.onTap = onTap
-        self.onDelete = onDelete
-        self._isActive = State(initialValue: notification.isActive)
+/// Un recordatorio de «En la Bandeja»: tocar el nombre abre su editor; el interruptor, a la derecha, lo enciende.
+/// Dos controles en la misma fila de una `List`: cada uno con su estilo, o la fila entera se queda el toque.
+private struct Avisos24InboxReminderRow: View {
+    @Bindable var item: NotificationItem
+    let isDisabled: Bool
+    let onOpen: () -> Void
+    let onToggle: (Bool) -> Void
+
+    private var detail: String {
+        item.notificationType.isEventDriven ? item.displayText : item.formattedTime
     }
 
     var body: some View {
-        Button(action: onTap) {
-            HStack(spacing: DS.Spacing.md) {
-                // Icon
-                ZStack {
-                    Circle()
-                        .fill(Color(hex: notification.colorHex))
-                        .frame(width: 44, height: 44)
-
-                    Image(systemName: notification.iconName)
-                        .font(DS.Typography.headline)
-                        .foregroundStyle(.white)
-                }
-
-                // Content
+        HStack(spacing: DS.Spacing.md) {
+            Button(action: onOpen) {
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    HStack {
-                        Text(notification.localizedName)
-                            .font(DS.Typography.headline)
-                            .foregroundStyle(.primary)
-                            .lineLimit(2)
-
-                        Spacer()
-
-                        if !notification.notificationType.isEventDriven {
-                            Text(notification.formattedTime)
-                                .font(DS.Typography.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-
-                    Text(notification.displayText)
+                    Text(item.localizedName)
+                        .font(DS.Typography.body)
+                        .foregroundStyle(isDisabled ? .thSecondaryText : .thPrimaryText)
+                    Text(detail)
                         .font(DS.Typography.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
                         .lineLimit(2)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, DS.Spacing.xxs)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!item.notificationType.isEditable)
 
-                // Toggle (stops propagation)
-                Toggle(notification.localizedName, isOn: $isActive)
-                    .labelsHidden()
+            Toggle(item.localizedName, isOn: $item.isActive)
+                .labelsHidden()
+                .disabled(isDisabled)
+        }
+        .onChange(of: item.isActive) { oldValue, newValue in
+            guard oldValue != newValue else { return }
+            onToggle(newValue)
+        }
+    }
+}
 
-                    .onChange(of: isActive) { _, newValue in
-                        onToggle(newValue)
-                    }
+/// «iOS tiene los avisos de Yala apagados», con la salida a Ajustes de iOS.
+private struct Avisos24IOSOffRow: View {
+    let onOpenSettings: () -> Void
 
-                // Delete button (only for deletable notifications)
-                if let onDelete = onDelete {
-                    Button(role: .destructive) {
-                        onDelete()
-                    } label: {
-                        Image(systemName: "trash")
-                            .font(DS.Typography.subheadline)
-                            .foregroundStyle(DS.Semantic.errorForeground.opacity(0.7))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.Action.delete)
+    var body: some View {
+        VStack(alignment: .leading, spacing: DS.Spacing.sm) {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
+                Image(systemName: "bell.slash.fill")
+                    .foregroundStyle(DS.Semantic.warningForeground)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(Avisos24Text.Ajustes.iosApagadoTitulo)
+                        .font(DS.Typography.bodyBold)
+                        .foregroundStyle(.thPrimaryText)
+                    Text(Avisos24Text.Ajustes.iosApagadoCuerpo)
+                        .font(DS.Typography.subheadline)
+                        .foregroundStyle(Color(uiColor: .secondaryLabel))
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            .padding(DS.Spacing.lg)
-            .background(.thCard)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.xl))
-            .overlay(
-                RoundedRectangle(cornerRadius: DS.Radius.xl)
-                    .stroke(Color.primary.opacity(0.05), lineWidth: 1)
-            )
-            .shadow(color: DS.Shadow.subtle.color, radius: DS.Shadow.medium.radius, x: 0, y: DS.Shadow.medium.y)
+            // La zona de toque (44 pt) va DENTRO de la etiqueta: fuera del botón solo agranda el hueco.
+            Button(action: onOpenSettings) {
+                Text(Avisos24Text.Ajustes.abrirAjustes)
+                    .font(DS.Typography.bodyBold)
+                    .foregroundStyle(.thAccentText)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .accessibilityIdentifier("avisos24_abrir_ajustes")
         }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-        .onChange(of: notification.isActive) { _, newValue in
-            isActive = newValue
-        }
+        .padding(.vertical, DS.Spacing.xs)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("avisos24_ios_apagado")
     }
 }
 

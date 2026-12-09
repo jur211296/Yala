@@ -50,3 +50,17 @@ Confirmación en verde (`#1F8A4C` / `#4FD08A`), error en rojo (`#C8352A` / `#FF7
   «Hoy toca pagar» lleva a `scheduledPayments/<id>`, no a la Bandeja.
 - Recordatorio de deuda: umbral 21 días y cada 7 (`SettlementReminderLogic`); el reloj usa `SplitExpense.createdAt` y
   `SplitSettlement.date` (ticket `groups-settlement-reminder-stale-clock`).
+
+## Parte 1 construida (8-dic-2026) — Para Dan
+
+La app ya decide qué suena, el silencio y la Bandeja › Avisos. Del servidor falta una línea, sin desplegar:
+
+1. En `gateway/src/groups/routes.ts`, donde se arma el `aps` de un aviso de grupo CON texto (rama `t.silent == false`),
+   sumar `...groupNoticeApsFields(alert)` (exportada de `gateway/src/groups/notice.ts`). Al push silencioso, nada.
+2. Correr `npx vitest run test/groups.avisos24.test.ts` y la suite del gateway.
+3. Desplegar el Worker.
+
+Qué cambia al desplegar: la actividad del grupo que no te toca llega sin sonar (`interruption-level: passive`), y
+`mutable-content: 1` hace pasar todo aviso de grupo por la extensión `YalaNotificacionSinDuplicar`, que lo calla en las
+horas de silencio y con «Avisos de Yala» apagado. Mientras no se despliegue, los avisos de grupo suenan como hasta hoy
+(la app no puede tocar un push que no pasa por la extensión).

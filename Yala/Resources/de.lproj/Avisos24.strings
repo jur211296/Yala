@@ -1,0 +1,78 @@
+/* Notificaciones 2.4, parte 1: avisos que piden algo, silencio de noche y avisos en la Bandeja. Tabla propia. */
+
+/* Perfil › Notificaciones: el interruptor general. */
+"avisos24.ajustes.general" = "Hinweise von Yala";
+/* Pie del interruptor general. */
+"avisos24.ajustes.general.pie" = "Aus heißt: Yala weist dich auf nichts hin. Was passiert, siehst du weiterhin im Posteingang.";
+/* Cabecera de la lista corta: lo que suena al momento. */
+"avisos24.ajustes.suenan" = "Mit Ton";
+/* Pie de la lista corta. */
+"avisos24.ajustes.suenan.pie" = "Alles andere (Berichte, Gruppenaktivität, Budget bei 90 %) siehst du unter Posteingang › Hinweise, ohne Ton.";
+"avisos24.ajustes.gastosPorRevisar" = "Ausgaben zum Prüfen";
+"avisos24.ajustes.gastosPorRevisar.detalle" = "Apple Pay, Siri und E-Mails der Bank";
+"avisos24.ajustes.pagos" = "Automatische Zahlungen und Fälligkeiten";
+"avisos24.ajustes.pagos.detalle" = "Direkt im Hinweis genehmigen";
+"avisos24.ajustes.tarjeta" = "Kreditkartenzahlungen";
+"avisos24.ajustes.grupos" = "Gruppen";
+"avisos24.ajustes.grupos.detalle" = "Wenn du zahlen musst oder jemand beitreten möchte";
+"avisos24.ajustes.deudas" = "Offene Schulden";
+"avisos24.ajustes.deudas.detalle" = "Wenn sich eine Schuld seit Wochen nicht bewegt";
+/* Detalle de «Deudas que esperan» con los avisos de Grupos apagados. */
+"avisos24.ajustes.deudas.sinGrupos" = "Schalte zuerst die Hinweise für Gruppen ein";
+"avisos24.ajustes.presupuesto" = "Budget überschritten";
+"avisos24.ajustes.presupuesto.detalle" = "Erst bei 100 %";
+"avisos24.ajustes.sinAnotar" = "Wenn du heute nichts erfasst hast";
+/* %@: la hora del recordatorio, por ejemplo «8:00 p. m.». */
+"avisos24.ajustes.sinAnotar.detalle" = "Um %@";
+/* Cabecera de las horas de silencio. */
+"avisos24.ajustes.silencio" = "Ruhezeiten";
+/* %1$@ y %2$@: la hora en que empieza y termina el silencio. */
+"avisos24.ajustes.silencio.rango" = "Von %1$@ bis %2$@";
+/* %@: la hora en que termina el silencio. */
+"avisos24.ajustes.silencio.detalle" = "Was nachts kommt, erscheint um %@, ohne Ton";
+"avisos24.ajustes.silencio.desde" = "Von";
+"avisos24.ajustes.silencio.hasta" = "Bis";
+"avisos24.ajustes.silencio.pie" = "Auch „Heute fällig“ wartet, bis sie enden.";
+/* Cabecera de los recordatorios e informes, que no suenan. */
+"avisos24.ajustes.enLaBandeja" = "Im Posteingang, ohne Ton";
+"avisos24.ajustes.enLaBandeja.pie" = "Tippe auf einen, um Uhrzeit oder Text zu ändern.";
+"avisos24.ajustes.iosApagado.titulo" = "In iOS sind die Hinweise von Yala ausgeschaltet.";
+"avisos24.ajustes.iosApagado.cuerpo" = "Schalte sie ein unter Einstellungen › Yala › Mitteilungen.";
+"avisos24.ajustes.abrirAjustes" = "Einstellungen öffnen";
+
+/* Bandeja › Avisos. */
+"avisos24.bandeja.titulo" = "Hinweise";
+/* %d: cuántos avisos sin leer. */
+"avisos24.bandeja.encabezado" = "Hinweise · %d ungelesen";
+/* %d: cuántos avisos hay en total. */
+"avisos24.bandeja.verTodos" = "Alle %d ansehen";
+"avisos24.bandeja.marcarLeidos" = "Alle als gelesen markieren";
+"avisos24.bandeja.descartar" = "Verwerfen";
+/* VoiceOver: el punto de un aviso que no se ha leído. */
+"avisos24.bandeja.sinLeer" = "Ungelesen";
+"avisos24.bandeja.vacio.titulo" = "Alles erledigt";
+"avisos24.bandeja.vacio.cuerpo" = "Alles, worauf Yala dich hinweist, mit oder ohne Ton, bleibt hier 30 Tage.";
+"avisos24.bandeja.listo" = "Fertig";
+"avisos24.bandeja.abrir" = "Öffnen";
+/* VoiceOver: el nivel del aviso, antes del título. */
+"avisos24.bandeja.nivel.accion" = "Braucht dich";
+"avisos24.bandeja.nivel.saber" = "Zur Info";
+"avisos24.bandeja.nivel.registro" = "Für deine Einträge";
+
+/* El aviso del pago automático. %1$@: el nombre del pago; %2$@: el monto con su moneda. */
+"avisos24.pagoAutomatico.listo" = "%1$@ · %2$@ bereit zum Genehmigen";
+"avisos24.pagoAutomatico.porRevisar" = "%1$@ · %2$@ zum Prüfen";
+/* %1$@: la cuenta; %2$@: la subcategoría. */
+"avisos24.pagoAutomatico.detalle" = "Automatische Zahlung von heute · %1$@ · %2$@";
+"avisos24.pagoAutomatico.detalleIncompleto" = "Automatische Zahlung von heute. Wähle Konto und Kategorie in Yala.";
+"avisos24.pagoAutomatico.guardado" = "%1$@ · %2$@ gespeichert";
+"avisos24.pagoAutomatico.guardadoDetalle" = "Steht jetzt in deinen Einträgen.";
+/* Si «Aprobar» desde el aviso no pudo: en positivo, nada negativo en la pantalla bloqueada. %@: el nombre del pago. */
+"avisos24.pagoAutomatico.espera" = "%@ wartet in deinem Posteingang";
+"avisos24.pagoAutomatico.esperaDetalle" = "Öffne den Eintrag in Yala, um ihn zu genehmigen.";
+
+/* Botones del aviso (se ven al mantenerlo pulsado). */
+"avisos24.accion.aprobar" = "Genehmigen";
+"avisos24.accion.recordarEnUnaHora" = "In 1 Stunde erinnern";
+"avisos24.accion.cambiarEnYala" = "In Yala ändern";
+"avisos24.accion.completarEnYala" = "In Yala vervollständigen";

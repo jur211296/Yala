@@ -98,6 +98,8 @@ final class ReportNotificationService {
     func sendDueReports(context: ModelContext) async {
         // Card p0iu: con «Solo grupos» elegido sobre Yala completo, los avisos personales esperan (`PersonalRemindersPause`).
         guard !PersonalRemindersPause.isPaused() else { return }
+        // 2.4: «Si hoy no anotaste nada» se reprograma en cada vuelta a primer plano (salta hoy si ya anotaste).
+        await NotificationService.shared.refrescarSiHoyNoAnotaste(context: context)
         guard !isSendingReports else { return }
         isSendingReports = true
         defer { isSendingReports = false }

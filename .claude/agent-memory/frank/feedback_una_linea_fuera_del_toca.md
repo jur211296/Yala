@@ -1,6 +1,6 @@
 ---
 name: una-linea-fuera-del-toca
-description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov, 6-dic y 8-dic-2026)
+description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov, 6-dic y 8-dic-2026 ×3)
 metadata:
   type: feedback
   indice: raiz
@@ -28,3 +28,13 @@ XCUITest que llegaban a su guía por la fila vieja y, que no vi a la primera, tr
 `ProfileView.swift`—. Salieron dos consultas en vez de una y las dos se aprobaron (A). **Antes de preguntar, busca las dos
 clases de consumidores de lo que quitas: los `accessibilityIdentifier` en `YalaUITests` y el nombre del fichero en
 `YalaTests` (los scans leen la fuente)**, y pide todo junto.
+
+Cuarta vez, también el 8-dic-2026 (notificaciones 2.4, parte 1): una prueba vieja de otra área
+(`UXAudit22Lote11DecididasUITests`) dejó de ver una fila porque la pantalla nueva la bajó. Ofrecí A (una línea de
+desplazamiento en el test) o B (mover la sección y apartarse de la maqueta), con A recomendada; eligió A. Cuando la
+alternativa es desviarse del diseño elegido, prefiere tocar la prueba.
+
+Ese mismo día, segunda pregunta del lote: un test de cableado que fija línea a línea el `didReceive` de
+`NotificationService` (`NotificationColdLaunchTapTests`) cayó porque el encargo pedía atender ahí los botones del aviso.
+Opciones: A actualizar la lista fijada, B quitar los botones; eligió A en el acto. Un pin de source-scan que el propio
+encargo obliga a romper se actualiza, no se esquiva.

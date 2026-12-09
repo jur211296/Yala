@@ -68,8 +68,9 @@ final class NotificationsSettingsUITests: XCTestCase {
         let created = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label CONTAINS %@", notifName))
             .firstMatch
+        // Desde 2.4 los recordatorios propios van al final, en «En la Bandeja, sin sonar», y la lista es perezosa.
         XCTAssertTrue(
-            created.waitForExistence(timeout: 5),
+            created.waitForExistence(timeout: 5) || bringIntoView(app, created),
             "El recordatorio creado no apareció en la lista."
         )
     }
@@ -89,7 +90,8 @@ final class NotificationsSettingsUITests: XCTestCase {
             createCustomReminder(app, name: name)
         }
         for name in names {
-            XCTAssertTrue(reminder(app, name).waitForExistence(timeout: 5), "La pantalla no dejó crear «\(name)».")
+            XCTAssertTrue(reminder(app, name).waitForExistence(timeout: 5) || bringIntoView(app, reminder(app, name)),
+                          "La pantalla no dejó crear «\(name)».")
         }
 
         app.terminate()
@@ -100,10 +102,20 @@ final class NotificationsSettingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["notifications_add"].waitForExistence(timeout: 5), "No se montó la pantalla de avisos.")
 
         XCTAssertTrue(reminder(app, names[0]).waitForExistence(timeout: 5)
+                      || bringIntoView(app, reminder(app, names[0]))
                       || reminder(app, names[1]).exists || reminder(app, names[2]).exists,
                       "Control: tras relanzar no queda ningún recordatorio propio; el store no sobrevivió al relanzamiento.")
-        let missing = names.filter { !reminder(app, $0).exists }
+        let missing = names.filter { !(reminder(app, $0).exists || bringIntoView(app, reminder(app, $0))) }
         XCTAssertTrue(missing.isEmpty, "Al abrir la app se borraron recordatorios propios: \(missing)")
+    }
+
+    /// La lista de Notificaciones es perezosa: baja (y, si hace falta, sube) hasta que la fila existe.
+    private func bringIntoView(_ app: XCUIApplication, _ element: XCUIElement) -> Bool {
+        let list = app.collectionViews.firstMatch
+        guard list.exists else { return element.exists }
+        for _ in 0..<8 where !element.exists { list.swipeUp() }
+        for _ in 0..<8 where !element.exists { list.swipeDown() }
+        return element.exists
     }
 
     private func reminder(_ app: XCUIApplication, _ name: String) -> XCUIElement {

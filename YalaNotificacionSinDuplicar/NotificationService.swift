@@ -26,6 +26,16 @@ final class NotificationService: UNNotificationServiceExtension {
         self.contentHandler = contentHandler
         original = request.content
         let ahora = Date()
+        // Horas de silencio (2.4): un push de Grupos que llega de noche, o con los avisos de Yala apagados, entra sin
+        // sonar. Un push no se puede aplazar; se baja a pasivo y queda en el Centro de Notificaciones.
+        if SilencioEnLaExtension.debeCallar(userInfo: request.content.userInfo, ahora: ahora),
+           let callado = request.content.mutableCopy() as? UNMutableNotificationContent {
+            callado.interruptionLevel = .passive
+            callado.sound = nil
+            original = callado
+            contentHandler(callado)
+            return
+        }
         guard let llegada = NotificacionSinDuplicar.llegada(dePush: request.content.userInfo, ahora: ahora),
               let carpeta = ResumenBandejaAlmacen.carpetaURL(appGroup: WidgetURLHelper.appGroupIdentifier) else {
             contentHandler(request.content)
@@ -53,5 +63,39 @@ final class NotificationService: UNNotificationServiceExtension {
         if let contentHandler, let original {
             contentHandler(original)
         }
+    }
+}
+
+/// El horario de silencio leído del App Group con las claves de la app (`Ajustes24Almacen`). Copia mínima a propósito: la
+/// extensión no comparte ficheros con `Yala/App/Logic/Avisos24` sin tocar el proyecto. `Avisos24ExtensionParidadTests`
+/// compara las claves y la regla con las de la app.
+enum SilencioEnLaExtension {
+    static let claveGeneral = "avisos24.general"
+    static let claveSilencioEncendido = "avisos24.silencio.encendido"
+    static let claveSilencioDesde = "avisos24.silencio.desde"
+    static let claveSilencioHasta = "avisos24.silencio.hasta"
+
+    /// Solo los push de Grupos: los del banco no llegan de noche por diseño y ya tienen su texto.
+    static func esDeGrupos(_ userInfo: [AnyHashable: Any]) -> Bool {
+        (userInfo["deepLink"] as? String)?.hasPrefix("groups") == true || userInfo["yala"] != nil
+    }
+
+    static func debeCallar(userInfo: [AnyHashable: Any], ahora: Date,
+                           defaults: UserDefaults? = UserDefaults(suiteName: WidgetURLHelper.appGroupIdentifier),
+                           calendar: Calendar = .current) -> Bool {
+        guard esDeGrupos(userInfo), let d = defaults else { return false }
+        if d.object(forKey: claveGeneral) != nil, !d.bool(forKey: claveGeneral) { return true }
+        let encendido = d.object(forKey: claveSilencioEncendido) == nil ? true : d.bool(forKey: claveSilencioEncendido)
+        guard encendido else { return false }
+        let desde = d.object(forKey: claveSilencioDesde) == nil ? 22 * 60 : d.integer(forKey: claveSilencioDesde)
+        let hasta = d.object(forKey: claveSilencioHasta) == nil ? 7 * 60 : d.integer(forKey: claveSilencioHasta)
+        let c = calendar.dateComponents([.hour, .minute], from: ahora)
+        let minuto = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        return contiene(minuto: minuto, desde: desde, hasta: hasta)
+    }
+
+    static func contiene(minuto: Int, desde: Int, hasta: Int) -> Bool {
+        if desde == hasta { return false }
+        return desde < hasta ? (minuto >= desde && minuto < hasta) : (minuto >= desde || minuto < hasta)
     }
 }

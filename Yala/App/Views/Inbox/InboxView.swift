@@ -33,6 +33,9 @@ struct InboxView: View {
     @State private var showsAIConsentNotice = false
     /// «Conecta tu IA» desde la Bandeja vacía: la página de Ajustes › Tu IA, en una hoja.
     @State private var showsConectaTuIA = false
+    /// Bandeja › Avisos (2.4): lo que Yala avisó, suene o no.
+    @State private var avisos24 = Avisos24BandejaModelo()
+    @State private var showsAvisos24List = false
     @State private var selectedDraft: InboxDraft?
     @State private var selectedTransaction: TransactionItem?
 
@@ -247,10 +250,16 @@ struct InboxView: View {
 
                     // Content
                     if filteredDrafts.isEmpty {
-                        if headerScrollsWithContent {
+                        if headerScrollsWithContent || showsAvisos24 {
                             ScrollView {
                                 VStack(spacing: DS.Spacing.none) {
-                                    inboxHeader
+                                    if headerScrollsWithContent {
+                                        inboxHeader
+                                    }
+                                    if showsAvisos24 {
+                                        avisos24Section
+                                            .padding(.horizontal, DS.Spacing.lg)
+                                    }
                                     emptyState
                                         .padding(.vertical, DS.Spacing.xxl)
                                 }
@@ -545,13 +554,20 @@ struct InboxView: View {
             // presented as a sheet, and mutating @Observable during sheet transition
             // causes watchdog 0x8BADF00D. Reacts to remote changes via .onChange below.
             .task {
+                Avisos24Siembra.sembrarSiHaceFalta(context: modelContext)
                 viewModel.setContext(modelContext)
                 showsAIConsentNotice = BandejaIAAvisoLogic.showsNow()
                 openRequestedBankEmailDraft()
+                openRequestedAutoPaymentDraft()
             }
             .onChange(of: sessionState.dataVersion) { _, _ in
                 viewModel.loadData()
                 openRequestedBankEmailDraft()
+                openRequestedAutoPaymentDraft()
+            }
+            .modifier(Avisos24InboxObservers(modelo: avisos24, onRequestedDraft: openRequestedAutoPaymentDraft))
+            .sheet(isPresented: $showsAvisos24List) {
+                Avisos24ListView(modelo: avisos24, onOpen: openAviso24)
             }
             .onChange(of: AvisoBancoApertura.shared.pendiente) { _, _ in
                 openRequestedBankEmailDraft()
@@ -585,6 +601,42 @@ struct InboxView: View {
             BusquedaAvisoBanco.shared.olvidarSinLlegar(mailDraftID)
             if let found: InboxDraft = modelContext.registeredModel(for: id) { openDraftAfterDelay(found) }
         }
+    }
+
+    // MARK: - Bandeja › Avisos (2.4)
+
+    /// La sección va en «Pendientes» y fuera del modo selección, con algo que enseñar.
+    private var showsAvisos24: Bool {
+        selectedFilter == .pending && !isSelectionMode && avisos24.hayAvisos
+    }
+
+    private var avisos24Section: some View {
+        Avisos24InboxSection(modelo: avisos24, onOpen: openAviso24, onSeeAll: { showsAvisos24List = true })
+    }
+
+    /// Tocar un aviso lo deja leído y lleva a su sitio. Si es de la Bandeja (el borrador de un pago automático), se
+    /// queda aquí y lo abre; si es de otra pantalla, cierra la Bandeja y va.
+    private func openAviso24(_ aviso: AvisoGuardado24) {
+        AvisosGuardados24Almacen.marcarLeido(aviso.id)
+        guard let destino = aviso.destino else { return }
+        showsAvisos24List = false
+        if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destino) {
+            Avisos24AperturaBorrador.shared.pedir(clave)
+            openRequestedAutoPaymentDraft()
+            return
+        }
+        guard destino != "inbox" else { return }
+        dismiss()
+        NotificationService.routeTap(deepLink: destino, targetSessionID: nil)
+    }
+
+    /// El aviso del pago automático (2.4) pide abrir ESE borrador. Si ya no está pendiente (se aprobó desde el aviso),
+    /// la petición se suelta y queda la Bandeja.
+    private func openRequestedAutoPaymentDraft() {
+        guard let clave = Avisos24AperturaBorrador.shared.pendiente else { return }
+        Avisos24AperturaBorrador.shared.consumir()
+        guard let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: modelContext) else { return }
+        openDraftAfterDelay(draft)
     }
 
     // MARK: - Selection Bar
@@ -884,6 +936,15 @@ struct InboxView: View {
                 Section {
                     inboxHeader
                         .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+            }
+            if showsAvisos24 {
+                Section {
+                    avisos24Section
+                        .listRowInsets(EdgeInsets(top: DS.Spacing.xs, leading: DS.Spacing.lg,
+                                                  bottom: DS.Spacing.sm, trailing: DS.Spacing.lg))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }

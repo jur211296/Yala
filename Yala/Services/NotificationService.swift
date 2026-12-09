@@ -31,6 +31,9 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// `notification-delegate-assigned-after-launch`). Por eso el `init` ya no lo asigna: un solo escritor.
     static func installAsCenterDelegate() {
         shared.notificationCenter.delegate = shared
+        // Los botones del aviso del pago automático (2.4): se registran con el delegado, antes del primer aviso.
+        shared.notificationCenter.setNotificationCategories(Avisos24Categorias.todas())
+        Avisos24Siembra.vaciarAlArrancarPruebas()
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -41,7 +44,13 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        // Show banner, sound, and badge even when app is open
+        // Con la app delante, cada aviso respeta su nivel (2.4): lo que no suena va solo a la lista. Un aviso sin nivel
+        // (push del servidor o de antes de 2.4) se muestra como siempre.
+        let info = notification.request.content.userInfo
+        if let raw = info[Interrupcion24.claveUserInfo] as? String, let interrupcion = Interrupcion24(rawValue: raw) {
+            completionHandler(interrupcion.opcionesConLaAppDelante)
+            return
+        }
         completionHandler([.banner, .sound, .badge])
     }
 
@@ -55,6 +64,22 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // Con varias ventanas, la notificación tocada trae la escena a la que el sistema la entrega: lo que encole va
         // sellado a ESA ventana (fase 4 del carril adaptativo).
         let targetSessionID = response.targetScene?.session.persistentIdentifier
+
+        // Los botones del aviso del pago automático (2.4). «Aprobar» y «Recordar» no abren Yala.
+        let accion = response.actionIdentifier
+        if accion == Avisos24Categorias.aprobar || accion == Avisos24Categorias.recordar {
+            let request = response.notification.request
+            let clave = (userInfo[NotificacionesQueSeLimpian.claveDraftID] as? String) ?? ""
+            Task { @MainActor in
+                if accion == Avisos24Categorias.aprobar {
+                    await Avisos24PagoAutomatico.aprobar(clave: clave)
+                } else {
+                    await Avisos24PagoAutomatico.recordarEnUnaHora(request)
+                }
+                completionHandler()
+            }
+            return
+        }
 
         if let destination = userInfo["deepLink"] as? String {
             // El push del servidor (`yala`) avisa de un cambio que puede no haber bajado aún; los avisos locales de Grupos
@@ -111,6 +136,12 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             // `2026-12-06-bandeja-no-se-actualiza-desde-notificacion`.
             AppBootstrapper.shared.buscarAvisoDelBanco(mailDraftID: mailDraftID)
         }
+        // El aviso del pago automático (`inbox/draft/<clave>`, 2.4): la Bandeja abre ese borrador al llegar.
+        if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destination) {
+            Avisos24AperturaBorrador.shared.pedir(clave)
+        }
+        // Lo tocado desde Bandeja › Avisos o desde iOS queda leído.
+        AvisosGuardados24Almacen.marcarLeidoPorDestino(destination)
         // El aviso de un grupo (`groups/<id>`) del servidor: el grupo se abre con el cambio que avisa, no con lo de antes
         // (card th4n).
         if awaitsRemoteChange, case .groupDetail(let groupID) = dest {
@@ -150,6 +181,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         }
         // Aviso del banco: "inbox/mail/{id}" abre la Bandeja; el borrador lo apunta `routeTap` (2.3).
         if AvisoBancoPush.mailDraftID(fromDeepLink: destination) != nil {
+            return .inbox
+        }
+        // El aviso del pago automático (2.4): "inbox/draft/<clave>" abre la Bandeja con ese borrador.
+        if Avisos24PagoAutomatico.clave(fromDeepLink: destination) != nil {
             return .inbox
         }
 
@@ -196,7 +231,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         guard SetupCompleteTrialOfferLogic.schedulesReminder(at: fireDate, now: now), let fireDate,
               SetupCompleteTrialOfferLogic.canScheduleReminder(await checkPermissionStatus()) else { return false }
         let identifier = SetupCompleteTrialOfferLogic.reminderIdentifier
-        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: fireDate)
+        // 2.4: la prueba de Pro suena, pero dentro del silencio espera a que termine (sin sonar). Con el interruptor
+        // general apagado no se agenda, y quien llama no promete el aviso.
+        guard let programado = DecidirAviso24.programado(.pruebaPro, para: fireDate, ajustes: Ajustes24Almacen.leer(),
+                                                         calendar: calendar) else { return false }
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: programado.fecha)
         let pending = await notificationCenter.pendingNotificationRequests().first { $0.identifier == identifier }
         if let trigger = pending?.trigger as? UNCalendarNotificationTrigger, trigger.dateComponents == components {
             return true
@@ -206,6 +245,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         content.title = L10n.PrimerosPasos23.Final.reminderTitle
         content.body = L10n.PrimerosPasos23.Final.reminderMessage(ProPresentation.longDate(chargeDate))
         content.sound = .default
+        Avisos24Envio.aplicar(programado.interrupcion, tipo: .pruebaPro, a: content)
         let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         do {
             try await notificationCenter.add(UNNotificationRequest(identifier: identifier, content: content, trigger: trigger))
@@ -289,6 +329,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // Cancel existing notifications for this item first
         await cancelNotification(for: item)
 
+        // 2.4: el interruptor general apaga también lo programado; al encenderlo, Ajustes lo reprograma todo.
+        let ajustes = Ajustes24Almacen.leer()
+        guard ajustes.general else { return }
+        let tipo = Self.tipoProgramado(item.notificationType)
+
         // Create content
         let content = UNMutableNotificationContent()
         content.title = item.localizedName
@@ -303,21 +348,33 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             break
         }
 
+        // «Si hoy no anotaste nada»: avisos sueltos de los próximos días, y hoy no si ya hay un registro de hoy. Lo
+        // refresca cada vuelta a primer plano (`refrescarSiHoyNoAnotaste`).
+        if item.notificationType == .endOfDay {
+            await programarSiHoyNoAnotaste(item, content: content, tipo: tipo, ajustes: ajustes)
+            return
+        }
+
         // Check if notification has specific weekdays selected
         let selectedWeekdays = item.selectedWeekdays
 
         if item.notificationType.supportsWeekdaySelection && !selectedWeekdays.isEmpty {
             // Create separate request for each selected weekday
             for weekday in selectedWeekdays {
+                guard let hora = Self.horaProgramada(tipo, hora: item.hour, minuto: item.minute, ajustes: ajustes)
+                else { continue }
                 var dateComponents = DateComponents()
-                dateComponents.hour = item.hour
-                dateComponents.minute = item.minute
-                dateComponents.weekday = weekday
+                dateComponents.hour = hora.hora
+                dateComponents.minute = hora.minuto
+                // Corrido al final del silencio pasada la medianoche: es el día siguiente.
+                dateComponents.weekday = hora.diaSiguiente ? weekday % 7 + 1 : weekday
+                let contenido = content.mutableCopy() as? UNMutableNotificationContent ?? content
+                Avisos24Envio.aplicar(hora.interrupcion, tipo: tipo, a: contenido)
 
                 let trigger = UNCalendarNotificationTrigger(dateMatching: dateComponents, repeats: true)
                 let request = UNNotificationRequest(
                     identifier: "\(item.id.uuidString)-\(weekday)",
-                    content: content,
+                    content: contenido,
                     trigger: trigger
                 )
 
@@ -333,8 +390,11 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                 }
             }
         } else {
+            guard let hora = Self.horaProgramada(tipo, hora: item.hour, minuto: item.minute, ajustes: ajustes)
+            else { return }
+            Avisos24Envio.aplicar(hora.interrupcion, tipo: tipo, a: content)
             // Standard trigger (daily or based on type)
-            let trigger = createTrigger(for: item)
+            let trigger = createTrigger(for: item, hora: hora.hora, minuto: hora.minuto)
 
             let request = UNNotificationRequest(
                 identifier: item.id.uuidString,
@@ -350,6 +410,114 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
                 print("Error scheduling notification: \(error)")
                 #endif
             }
+        }
+    }
+
+    // MARK: - Avisos 2.4 programados
+
+    /// Con «Avisos de Yala» apagado, lo que esperaba al final del silencio tampoco sale.
+    func retirarAplazados24() async {
+        let ids = await notificationCenter.pendingNotificationRequests().filter(Self.esAvisoAplazado24).map(\.identifier)
+        if !ids.isEmpty { notificationCenter.removePendingNotificationRequests(withIdentifiers: ids) }
+    }
+
+    /// Un aviso de `sendNotification` que espera al final del silencio. Los recordatorios llevan también el tipo, pero
+    /// esos sí se reprograman desde su fila.
+    nonisolated static func esAvisoAplazado24(_ request: UNNotificationRequest) -> Bool {
+        guard let raw = request.content.userInfo[Interrupcion24.claveTipo] as? String,
+              let tipo = TipoAviso24(rawValue: raw) else { return false }
+        return tipo != .recordatorio && tipo != .recordatorioLibre
+    }
+
+    /// Los recordatorios programados: «Si hoy no anotaste nada» suena; «Hora de comer» y los tuyos van a la Bandeja.
+    nonisolated static func tipoProgramado(_ tipo: NotificationType) -> TipoAviso24 {
+        tipo == .endOfDay ? .recordatorio : .recordatorioLibre
+    }
+
+    /// La hora efectiva de un recordatorio que se repite: si suena y cae dentro del silencio, se corre al final, sin
+    /// sonar. `diaSiguiente` cuando el corrimiento cruza la medianoche. `nil` si no se manda.
+    nonisolated static func horaProgramada(_ tipo: TipoAviso24, hora: Int, minuto: Int, ajustes: Ajustes24)
+        -> (hora: Int, minuto: Int, interrupcion: Interrupcion24, diaSiguiente: Bool)?
+    {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0) ?? .current
+        let referencia = cal.date(from: DateComponents(year: 2001, month: 1, day: 1, hour: hora, minute: minuto))
+            ?? Date(timeIntervalSinceReferenceDate: 0)
+        guard let p = DecidirAviso24.programado(tipo, para: referencia, ajustes: ajustes, calendar: cal) else { return nil }
+        let c = cal.dateComponents([.day, .hour, .minute], from: p.fecha)
+        return (c.hour ?? hora, c.minute ?? minuto, p.interrupcion, (c.day ?? 1) != 1)
+    }
+
+    /// Días que se programan por adelantado de «Si hoy no anotaste nada».
+    nonisolated static let diasSiHoyNoAnotaste = 7
+
+    /// Las fechas de «Si hoy no anotaste nada»: los próximos días a su hora, sin hoy si ya pasó o ya anotaste. Dentro
+    /// del silencio no se corre a la mañana (no tendría sentido): sale a su hora, sin sonar.
+    nonisolated static func fechasSiHoyNoAnotaste(hora: Int, minuto: Int, ahora: Date, anotasteHoy: Bool,
+                                                  ajustes: Ajustes24, calendar: Calendar = .current)
+        -> [(fecha: Date, interrupcion: Interrupcion24)]
+    {
+        let hoy = calendar.startOfDay(for: ahora)
+        return (0..<diasSiHoyNoAnotaste).compactMap { offset in
+            guard let dia = calendar.date(byAdding: .day, value: offset, to: hoy),
+                  let fecha = calendar.date(bySettingHour: hora, minute: minuto, second: 0, of: dia),
+                  fecha > ahora, !(offset == 0 && anotasteHoy),
+                  let p = DecidirAviso24.programado(.recordatorio, para: fecha, ajustes: ajustes, calendar: calendar)
+            else { return nil }
+            return p.fecha == fecha ? p : (fecha, .pasivo)
+        }
+    }
+
+    private func programarSiHoyNoAnotaste(_ item: NotificationItem, content: UNMutableNotificationContent,
+                                          tipo: TipoAviso24, ajustes: Ajustes24) async {
+        let fechas = Self.fechasSiHoyNoAnotaste(hora: item.hour, minuto: item.minute, ahora: .now,
+                                                anotasteHoy: Self.anotasteHoy(en: item.modelContext), ajustes: ajustes)
+        for (indice, programado) in fechas.enumerated() {
+            let contenido = content.mutableCopy() as? UNMutableNotificationContent ?? content
+            Avisos24Envio.aplicar(programado.interrupcion, tipo: tipo, a: contenido)
+            let componentes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: programado.fecha)
+            // Los sufijos 1-7 son los que `cancelNotification` ya retira (`scheduledRequestIdentifiers`).
+            let request = UNNotificationRequest(
+                identifier: "\(item.id.uuidString)-\(indice + 1)", content: contenido,
+                trigger: UNCalendarNotificationTrigger(dateMatching: componentes, repeats: false))
+            guard !PersonalRemindersPause.isPaused() else { return }
+            do {
+                try await notificationCenter.add(request)
+            } catch {
+                #if DEBUG
+                print("NotificationService: Error programando «si hoy no anotaste»: \(error)")
+                #endif
+            }
+        }
+    }
+
+    /// ¿Hay algún registro creado hoy? Sin contexto o sin poder leer, `false`: avisar de más es mejor que callar.
+    static func anotasteHoy(en context: ModelContext?, ahora: Date = .now) -> Bool {
+        guard let context else { return false }
+        let inicio = Calendar.current.startOfDay(for: ahora)
+        var descriptor = FetchDescriptor<TransactionItem>(predicate: #Predicate { $0.createdAt >= inicio })
+        descriptor.fetchLimit = 1
+        do {
+            return try context.fetchCount(descriptor) > 0
+        } catch {
+            #if DEBUG
+            print("NotificationService: Error contando los registros de hoy: \(error)")
+            #endif
+            return false
+        }
+    }
+
+    /// Cada vuelta a primer plano: «Si hoy no anotaste nada» se vuelve a programar (salta hoy si ya anotaste y
+    /// mantiene los próximos días puestos).
+    func refrescarSiHoyNoAnotaste(context: ModelContext) async {
+        let tipoRaw = NotificationType.endOfDay.rawValue
+        let descriptor = FetchDescriptor<NotificationItem>(predicate: #Predicate { $0.typeRaw == tipoRaw && $0.isActive })
+        do {
+            for item in try context.fetch(descriptor) { await scheduleNotification(for: item) }
+        } catch {
+            #if DEBUG
+            print("NotificationService: Error leyendo «si hoy no anotaste»: \(error)")
+            #endif
         }
     }
 
@@ -377,20 +545,35 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     ///     usan `draft-<referencia>` (`NotificacionesQueSeLimpian.identificador`) para poder retirarlos al resolverlo.
     ///   - userInfo: lo que se suma al `userInfo` además del `deepLink` (`yala.pendingId`, `yala.kind`…).
     ///   - threadIdentifier: el hilo del Centro de Notificaciones (por borrador en los avisos de un borrador).
+    ///   - tipo: qué aviso es (2.4). Sin él, se reconoce por lo que trae (`Avisos24Envio.tipo`). Decide si suena, si espera
+    ///     al final de las horas de silencio y si queda en Bandeja › Avisos.
+    ///   - categoria: los botones del aviso (`Avisos24Categorias`).
+    ///   Con los avisos apagados por la persona (interruptor general o el de su tipo) devuelve `true` sin mandar nada: es
+    ///   su decisión, y quien deduplica no debe reintentarlo en cada pasada.
     @discardableResult
     func sendNotification(
         title: String, body: String, deepLink: String? = nil, identifier: String? = nil,
-        userInfo extraUserInfo: [String: String] = [:], threadIdentifier: String? = nil
+        userInfo extraUserInfo: [String: String] = [:], threadIdentifier: String? = nil,
+        tipo: TipoAviso24? = nil, categoria: String? = nil
     ) async -> Bool {
+        // §5.2.1 — choke point: con un wipe personal armado, esta entrega llevaría montos y nombres de
+        // la cuenta que acaba de cerrar sesión. Ver `isPersonalWipeArmed`.
+        guard !isPersonalWipeArmed else { return false }
+        let tipoAviso = tipo ?? Avisos24Envio.tipo(
+            identificador: identifier, enlace: deepLink, userInfo: extraUserInfo, cuerpo: body)
+        // Sin identificador, uno estable por día y texto: un aviso que se reintenta no se duplica en la Bandeja.
+        let requestID = identifier ?? Self.identificadorEstable(title: title, body: body, deepLink: deepLink)
+        // Bandeja › Avisos lo guarda también con los avisos de iOS apagados: «igual los ves aquí».
+        Avisos24Envio.guardar(tipo: tipoAviso, id: requestID, titulo: title, cuerpo: body, destino: deepLink)
+        let decision = DecidirAviso24.decidir(tipoAviso, ajustes: Ajustes24Almacen.leer(), ahora: .now)
+        if decision == .noSeManda { return true }
+
         let settings = await notificationCenter.notificationSettings()
         let authorized = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
         #if DEBUG
         print("NotifService[#16-debug]: sendNotification title=\"\(title)\" authStatus=\(settings.authorizationStatus.rawValue) authorized=\(authorized) alert=\(settings.alertSetting.rawValue) center=\(settings.notificationCenterSetting.rawValue) lockScreen=\(settings.lockScreenSetting.rawValue)")
         #endif
         guard authorized else { return false }
-        // §5.2.1 — choke point: con un wipe personal armado, esta entrega llevaría montos y nombres de
-        // la cuenta que acaba de cerrar sesión. Ver `isPersonalWipeArmed`.
-        guard !isPersonalWipeArmed else { return false }
 
         let content = UNMutableNotificationContent()
         content.title = title
@@ -407,12 +590,26 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         if let threadIdentifier {
             content.threadIdentifier = threadIdentifier
         }
+        if let categoria {
+            content.categoryIdentifier = categoria
+        }
 
-        // Trigger in 1 second
-        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        // Ahora (en 1 s) o, dentro de las horas de silencio, al terminar: llega sin sonar.
+        let trigger: UNNotificationTrigger
+        switch decision {
+        case .ahora(let interrupcion):
+            Avisos24Envio.aplicar(interrupcion, tipo: tipoAviso, a: content)
+            trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        case .aplazado(let hasta):
+            Avisos24Envio.aplicar(.pasivo, tipo: tipoAviso, a: content)
+            let componentes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: hasta)
+            trigger = UNCalendarNotificationTrigger(dateMatching: componentes, repeats: false)
+        case .noSeManda:
+            return true
+        }
 
         let request = UNNotificationRequest(
-            identifier: identifier ?? "notification-\(UUID().uuidString)",
+            identifier: requestID,
             content: content,
             trigger: trigger
         )
@@ -429,6 +626,19 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             #endif
             return false
         }
+    }
+
+    /// El identificador de un aviso que no trae uno: el día y un hash FNV-1a del texto y el destino (`hashValue` cambia en
+    /// cada arranque y no sirve para reconocer el mismo aviso).
+    nonisolated static func identificadorEstable(title: String, body: String, deepLink: String?, ahora: Date = .now,
+                                                 calendar: Calendar = .current) -> String {
+        let dia = calendar.dateComponents([.year, .month, .day], from: ahora)
+        var hash: UInt64 = 0xcbf29ce484222325
+        for byte in "\(title)|\(body)|\(deepLink ?? "")".utf8 {
+            hash ^= UInt64(byte)
+            hash = hash &* 0x100000001b3
+        }
+        return "aviso24-\(dia.year ?? 0)-\(dia.month ?? 0)-\(dia.day ?? 0)-\(String(hash, radix: 16))"
     }
 
     /// Send a test notification immediately (for preview) - wrapper for compatibility
@@ -580,23 +790,29 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             return CreditCardReplaceOutcome(scheduled: [], removedPending: Set(stale))
         }
 
+        // 2.4: interruptor general, el de «Pago de tarjetas» y el silencio (dentro, se corre al final sin sonar).
+        let ajustes = Ajustes24Almacen.leer()
         for request in requests {
             // §5.2.1 — el mismo choke point que `sendNotification`, en el instante de cada `add`; y la pausa de «Solo
             // grupos» (card p0iu), como en los resúmenes.
             guard !isPersonalWipeArmed, !PersonalRemindersPause.isPaused() else { break }
             // Un trigger con fecha pasada se acepta y no dispara nunca: el aviso de hoy ya pasado lo manda el
             // programador al momento.
-            guard request.fireDate > Date.now else { continue }
+            guard request.fireDate > Date.now,
+                  let programado = DecidirAviso24.programado(.tarjeta, para: request.fireDate, ajustes: ajustes,
+                                                            calendar: request.calendar)
+            else { continue }
 
             let content = UNMutableNotificationContent()
             content.title = request.title
             content.body = request.body
             content.sound = .default
             content.userInfo = ["deepLink": request.deepLink]
+            Avisos24Envio.aplicar(programado.interrupcion, tipo: .tarjeta, a: content)
 
             // Con año: un trigger que no se repite no puede volver a casar el mismo día de otro año.
             let components = request.calendar.dateComponents(
-                [.year, .month, .day, .hour, .minute], from: request.fireDate)
+                [.year, .month, .day, .hour, .minute], from: programado.fecha)
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
             do {
                 try await notificationCenter.add(
@@ -658,6 +874,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         notificationCenter.removeAllDeliveredNotifications()
         // El resumen de la Bandeja que lee la extensión de notificaciones lleva importes y comercios de la misma cuenta.
         AvisosDeBandeja.borrarTodo()
+        // Bandeja › Avisos también (2.4): sus avisos llevan importes y nombres de la cuenta que se va.
+        AvisosGuardados24Almacen.borrarTodo()
     }
 
     // MARK: - Avisos que se limpian solos (2.3)
@@ -676,6 +894,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     /// Retira los avisos de estos borradores, sigan o no pendientes (guardado editado, aprobado, rechazado, borrado).
     func limpiarAvisos(deBorradores claves: Set<String>) async {
+        // Bandeja › Avisos: lo resuelto deja de pedir algo.
+        for clave in claves { AvisosGuardados24Almacen.descartar(NotificacionesQueSeLimpian.identificador(referencia: clave)) }
         guard !claves.isEmpty else { return }
         let avisos = await avisosParaLimpiar()
         let ids = NotificacionesQueSeLimpian.deBorradores(
@@ -808,7 +1028,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // Tampoco el aviso de la tarjeta (`creditCardReminder_*`, card nmtk): este método no lo vuelve a programar, y
         // su marca de dedup se puso al programarlo, así que borrarlo aquí perdía el aviso del día.
         // Ni el aviso antes del cobro de la prueba de Pro (Y23-18): se agenda una vez, al confirmar la prueba.
-        let nonSummaryIDs = pending.map(\.identifier).filter {
+        // Ni los avisos 2.4 aplazados al final del silencio (`sendNotification`): nadie los vuelve a mandar.
+        let nonSummaryIDs = pending.filter { !Self.esAvisoAplazado24($0) }.map(\.identifier).filter {
             !$0.hasPrefix(Self.summaryIdentifierPrefix) && !$0.hasPrefix(CreditCardReminderScheduler.identifierPrefix)
                 && $0 != SetupCompleteTrialOfferLogic.reminderIdentifier
         }
@@ -824,10 +1045,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - Trigger Creation
 
-    private func createTrigger(for item: NotificationItem) -> UNNotificationTrigger {
+    private func createTrigger(for item: NotificationItem, hora: Int? = nil, minuto: Int? = nil) -> UNNotificationTrigger {
         var dateComponents = DateComponents()
-        dateComponents.hour = item.hour
-        dateComponents.minute = item.minute
+        dateComponents.hour = hora ?? item.hour
+        dateComponents.minute = minuto ?? item.minute
 
         switch item.notificationType {
         case .weeklyReport:
@@ -913,7 +1134,31 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             #if DEBUG
             print("NotificationService: Error saving default notifications: \(error)")
             #endif
+            return
         }
+
+        // 2.4 (decisión 8 del encargo): una instalación nueva nace con los avisos de Grupos y de deudas encendidos;
+        // quien actualiza conserva lo suyo. Sin permiso de iOS no suena nada igual: la tarjeta de Grupos lo sigue pidiendo.
+        let esInstalacionNueva = existing.allSatisfy { $0.typeRaw == "announcements" }
+        Avisos24Envio.migrarSiHaceFalta(
+            esInstalacionNueva: esInstalacionNueva,
+            encenderGrupos: {
+                let tipoGrupos = NotificationType.groups.rawValue
+                do {
+                    let grupos = try context.fetch(FetchDescriptor<NotificationItem>(
+                        predicate: #Predicate { $0.typeRaw == tipoGrupos }))
+                    for item in grupos { item.isActive = true }
+                    try context.save()
+                } catch {
+                    #if DEBUG
+                    print("NotificationService: Error encendiendo los avisos de Grupos: \(error)")
+                    #endif
+                }
+            },
+            encenderDeudas: {
+                // Por `PreferenceSyncService`, como la hoja de permiso: la clave viaja a los otros dispositivos.
+                PreferenceSyncService.shared.set(bool: true, forKey: AppPreferences.Keys.groupSettlementRemindersEnabled)
+            })
     }
 
     /// Borra los avisos de sistema duplicados y se queda con uno por tipo (el activo, si lo hay). Qué se junta lo decide
