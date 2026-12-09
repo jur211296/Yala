@@ -12,7 +12,7 @@ name: Relanzar jobs no adquiridos
 # el job `coverage-index` de `qa.yml`: solo PR y push, solo el intento 1, solo el commit vigente, y nunca un
 # rojo de verdad.
 #
-# `workflow_run` solo dispara con el fichero de la RAMA POR DEFECTO (hoy `2.3.1`): un cambio aqui no se
+# `workflow_run` solo dispara con el fichero de la RAMA POR DEFECTO (hoy `2.4`): un cambio aqui no se
 # estrena en su propio PR, sino cuando entra en la rama por defecto.
 # ---------------------------------------------------------------------------------
 

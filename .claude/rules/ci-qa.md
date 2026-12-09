@@ -15,11 +15,12 @@ paths:
 Los rulesets de `1.0`, `2.3.1` y `2.4` exigen tres checks: `tests`, `coverage-index` y `gateway`,
 con `strict` apagado (no hace falta rebasar sobre la base para mergear). El auto-merge (ADR-054 de
 casa) mergea en cuanto los tres salen verdes. Leerlo cuesta un comando:
-`gh api repos/jur211296/Yala/rulesets/28591626` (el de `2.3.1`; `gh api repos/jur211296/Yala/rulesets`
+`gh api repos/jur211296/Yala/rulesets/28591627` (el de `2.4`; `gh api repos/jur211296/Yala/rulesets`
 los lista). El de `2.2` se borró el 2026-12-04 junto con su rama.
 
-El push a `2.3.1` solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. El push a
-`2.4` y a `1.0` corre las tandas de unit enteras (`on.push` y job `build` de `qa.yml`).
+El push a la rama por defecto solo compila desde el 2026-12-01: sus unit y su UI los cubre la nocturna. Desde el
+2026-12-09 esa rama es `2.4`; el push a `2.3.1` y a `1.0` corre las tandas de unit enteras (`on.push` y job `build`
+de `qa.yml`).
 
 | Qué | ¿Frena el merge? | Dónde |
 |---|---|---|
@@ -187,7 +188,7 @@ Desde el 2026-11-17 (propuesta P4 de `docs/verificacion/`). Paso 4 bis de `/gate
 hace hasta tres rondas con la sesión. No corre en el CI: es local, como la interfaz de lo tocado.
 
 - **Se leen de la rama base del lote, nunca del PR** (desde el 2026-12-03 la elige
-  `qa/scripts/base-de-la-rama.sh`: `origin/2.3.1` en un lote de 2.3.1; antes, siempre `origin/2.3`): la checklist, `qa/scripts/checklist-elegir.py` (el gate
+  `qa/scripts/base-de-la-rama.sh`: `origin/2.4` en un lote de 2.4, `origin/2.3.1` en uno de 2.3.1; antes, siempre `origin/2.3`): la checklist, `qa/scripts/checklist-elegir.py` (el gate
   lo saca con `git show`) y las instrucciones del revisor (el selector mete el cuerpo de
   `.claude/agents/revisor-checklist.md` de la base en el encargo). Un PR que cambie cualquiera de los tres
   se juzga con los de la base, y el informe lo avisa. Cambiar las reglas es un PR propio a esa rama.
@@ -204,10 +205,10 @@ hace hasta tres rondas con la sesión. No corre en el CI: es local, como la inte
   (`· revisor N ítems, H hallazgos, K aceptados`). `ultimo_disparo` no se escribe en el YAML: la
   revisión mensual (P5) lo cuenta de los PR.
 - **Cuándo pasa a bloquear**: no antes del **15-dic-2026** ni de **30 PR con revisor**. Se cuenta con
-  `git log origin/2.3.1 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
+  `git log origin/2.4 --format=%B | grep -o 'revisor [0-9]* ítems*, [0-9]* hallazgos*, [0-9]* aceptados*'`.
   Se promueve si al menos la mitad de los hallazgos acabaron aceptados (arreglados) y menos de uno de
   cada diez PR quedó «sin acuerdo». Bloquear significa: sin sello mientras quede un hallazgo sin
-  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en la rama de trabajo (`2.3.1`).
+  acuerdo tras la ronda 3. Lo decide Jürgen, en una sesión corta que cambia `MODO` en la rama de trabajo (`2.4`).
 - Banco: `qa/scripts/checklist-elegir-test.sh` (repo de mentira con su rama de reglas), en
   `coverage-index`.
 
