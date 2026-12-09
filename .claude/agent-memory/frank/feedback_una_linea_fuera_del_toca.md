@@ -1,6 +1,6 @@
 ---
 name: una-linea-fuera-del-toca
-description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov, 6-dic y 8-dic-2026 ×3)
+description: Un arreglo que pide salir del `toca:` (una línea o pocos ficheros) se consulta con opciones y se aprueba si nadie más los tiene (29-nov, 6-dic, 8-dic-2026 ×3 y 9-dic)
 metadata:
   type: feedback
   indice: raiz
@@ -38,3 +38,10 @@ Ese mismo día, segunda pregunta del lote: un test de cableado que fija línea a
 `NotificationService` (`NotificationColdLaunchTapTests`) cayó porque el encargo pedía atender ahí los botones del aviso.
 Opciones: A actualizar la lista fijada, B quitar los botones; eligió A en el acto. Un pin de source-scan que el propio
 encargo obliga a romper se actualiza, no se esquiva.
+
+Quinta vez, 9-dic-2026 (borrado que reaparece, 2.4): emitir un tombstone exigía una función nueva en `CloudSyncEngine.swift`
+(el motor solo sabía encolar upserts desde fuera). Pregunté por el bot con A (una función gemela, solo añadir), B (escribir el
+outbox a mano, desaconsejada) y C (no hacerlo); contestó en minutos: A, «amplía tu toca solo con ese fichero… sigue sin
+esperar más», y él mismo comprobó que ningún PR ni sesión viva lo tenía. Avancé con el ejecutor mientras llegaba y no perdí
+nada. **«Solo» es literal**: lo demás fuera del `toca:` (aquí, dos ficheros de cobertura de otras áreas) va anotado como
+decisión aparte, no se cuela en la misma aprobación.
