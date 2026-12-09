@@ -32,6 +32,9 @@ final class SetupChecklistManager {
         static let planningShownInPanel = "setup.panel.planningShown"
         /// Secciones que la persona encendió en «Configurar Panel» con el mazo a medias: la puerta las deja ver.
         static let sectionsOpenedByHand = "setup.panel.sectionsOpenedByHand"
+        /// Registros que entraron con «Empieza con tu último mes» (Tutoriales y guías 2.4, parte 2): no cuentan para
+        /// «Aprende a registrar».
+        static let importedRecords = "setup.importedRecords"
         // Step keys: SetupStepID.storageKey ("setup.step.N.completed")
     }
 
@@ -302,6 +305,14 @@ final class SetupChecklistManager {
         checkAllComplete()
     }
 
+    /// Deshace un paso que se dio por hecho y no llegó a quedarse: la cuenta que «Empieza con tu último mes» crea al
+    /// enseñar «Esto leí» se retira si la persona vuelve atrás o sale sin guardar (Tutoriales y guías 2.4, parte 2).
+    func undoCompleted(_ step: SetupStepID) {
+        guard stepCompleted[step] == true else { return }
+        stepCompleted[step] = false
+        UserDefaults.standard.removeObject(forKey: step.storageKey)
+    }
+
     /// «Ahora no» en la práctica de voz o de foto (UX 2.2 · L5-2): el paso queda saltado, no hecho. No suma al
     /// progreso, se ve en gris con «Probar», y si con él se resuelve la lista, el final no dice «¡Ya eres experto!».
     /// Antes «Ahora no» lo marcaba como hecho, con ✓.
@@ -412,9 +423,25 @@ final class SetupChecklistManager {
     ) {
         if accountCount > 0 { markCompleted(.firstAccount) }
         if groupCount > 0 { markCompleted(.groups) }
-        if transactionCount > 0 { markCompleted(.firstExpense) }
+        if SetupImportedRecordsLogic.countsAsFirstRecord(transactionCount: transactionCount,
+                                                         importedRecords: importedRecords) {
+            markCompleted(.firstExpense)
+        }
         if budgetCount > 0 { markCompleted(.firstBudget) }
         if scheduledCount > 0 { markCompleted(.scheduledPayment) }
+    }
+
+    /// Registros que entraron importando el último estado de cuenta (Tutoriales y guías 2.4, parte 2).
+    var importedRecords: Int {
+        UserDefaults.standard.integer(forKey: Keys.importedRecords)
+    }
+
+    /// Suma los registros que acaba de guardar la importación del último estado de cuenta. Se llama ANTES de aprobarlos
+    /// (con los que se van a aprobar) y se corrige después con los que entraron de verdad: el Panel detecta los pasos
+    /// mientras se guardan, y si viera los registros sin la cuenta hecha daría por hecho «Aprende a registrar».
+    func noteImportedRecords(_ delta: Int) {
+        let next = max(0, importedRecords + delta)
+        UserDefaults.standard.set(next, forKey: Keys.importedRecords)
     }
 
     /// Toggle collapsed state.
@@ -467,6 +494,7 @@ final class SetupChecklistManager {
         defaults.removeObject(forKey: Keys.completedDismissed)
         defaults.removeObject(forKey: SetupCompleteTrialOfferLogic.cardOfferDeclinedKey)
         defaults.removeObject(forKey: Keys.recordTutorialRunning)
+        defaults.removeObject(forKey: Keys.importedRecords)
         defaults.removeObject(forKey: Keys.planningShownInPanel)
         defaults.removeObject(forKey: Keys.sectionsOpenedByHand)
         // Keep isNewInstall — a new install remains new after wipe
@@ -529,5 +557,14 @@ final class SetupChecklistManager {
             MetricsService.used(.primerosPasosCompleta)
             onAllStepsCompleted()
         }
+    }
+}
+
+/// Si los registros que hay ya dan por hecho «Aprende a registrar». Los que entraron importando el último estado de cuenta
+/// no cuentan: el criterio 5 de Tutoriales y guías 2.4 pide llegar al Panel con Primeros pasos en «2 de 7» (la cuenta
+/// hecha, el paso de registrar por hacer). Con uno más que los importados, sí.
+enum SetupImportedRecordsLogic {
+    static func countsAsFirstRecord(transactionCount: Int, importedRecords: Int) -> Bool {
+        transactionCount > max(0, importedRecords)
     }
 }

@@ -188,6 +188,33 @@ struct PanelView: View {
          viewModel.scheduledPayments.count]
     }
 
+    /// Registros que apuntó la persona (sin el «Saldo inicial» ni los ajustes).
+    private var userRecordCount: Int {
+        viewModel.transactions.count(where: {
+            SetupChecklistManager.countsAsUserRecord(balanceAdjustmentType: $0.balanceAdjustmentType)
+        })
+    }
+
+    /// Lo que decide si «Empieza con tu último mes» se abre al llegar (Tutoriales y guías 2.4, parte 2).
+    private var importar24Llegada: Importar24Logica.Llegada {
+        Importar24Logica.Llegada(
+            deckShown: showsSetupDeck,
+            panelReady: viewModel.isReady,
+            firstAccountPending: SetupChecklistManager.shared.currentStep?.id == .firstAccount,
+            accountCount: viewModel.accounts.count(where: \.isBillableUserAccount),
+            userRecordCount: userRecordCount,
+            alreadyOffered: UserDefaults.standard.bool(forKey: Importar24Logica.Clave.ofrecido),
+            uiTestBlocks: UITestHooks.isActive && !Importar24SemillaUITest.permiteLlegada)
+    }
+
+    /// El aviso del Panel vacío (I3): desde «Recuérdamelo mañana» hasta el primer registro.
+    private var importar24AvisoDesde: Date? {
+        let desde = Importar24Apertura.shared.recordatorioDesde
+        guard Importar24Logica.muestraAviso(deckShown: showsSetupDeck, recordatorioDesde: desde,
+                                            userRecordCount: userRecordCount) else { return nil }
+        return desde
+    }
+
     /// Da por hechos los pasos que los datos ya cumplen.
     private func detectSetupSteps() {
         SetupChecklistManager.shared.autoDetect(
@@ -459,6 +486,9 @@ struct PanelView: View {
         .modifier(PanelSegunLaPaginaVisible(sheets: $sheets, handleScenePhase: handleScenePhase))
         // Panel progresivo: lo que el mazo abre o cierra cambia las secciones que se pintan, y los consejos de TipKit.
         .modifier(PrimerosPasosPanelGateObserver(gate: panelGate, viewModel: viewModel))
+        // Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes», al llegar de la bienvenida y desde el aviso.
+        .modifier(Importar24PanelPresentacion(llegada: { importar24Llegada }, clave: importar24Llegada,
+                                              alCerrar: { viewModel.reloadAndRecalculate() }))
         .onAppear {
             LoadTimeMarks.begin(.panel)
             viewModel.setPageShown(true)
@@ -822,6 +852,9 @@ struct PanelView: View {
                         // Primeros pasos (Y23-05): el mazo, debajo del saldo; en la llegada, la única acción.
                         if showsSetupDeck {
                             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                                if let desde = importar24AvisoDesde {
+                                    Importar24AvisoPanel(desde: desde)
+                                }
                                 if centersSetupDeck {
                                     setupDeckGreeting
                                         .transition(.opacity)

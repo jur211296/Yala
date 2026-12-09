@@ -1,0 +1,75 @@
+/*
+  Importar24.strings
+  Yala
+
+  Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes» (importar el último estado de cuenta al terminar la
+  bienvenida) y el aviso del Panel vacío. Tabla propia, leída con el idioma de la app (`L10n.Importar24`). Yala, Yala IA,
+  Yala Pro, Excel, CSV y PDF no se traducen. «Panel», «Bandeja» y «Primeros pasos» van como en el resto de la app.
+*/
+
+"importar24.title" = "上个月";
+"importar24.choose.title" = "从上个月开始";
+"importar24.choose.body" = "上传银行对账单，Yala 用你的真实记录搭建面板。保存前你可以全部检查一遍。";
+"importar24.choose.pdf" = "银行 PDF";
+"importar24.choose.pdf.sub" = "也支持带密码的";
+"importar24.choose.pdf.gift" = "第一次读取免费";
+"importar24.choose.table" = "Excel 或 CSV";
+"importar24.choose.table.sub" = "使用 Yala 的列";
+"importar24.choose.table.free" = "始终免费";
+"importar24.choose.withoutPro" = "读取 PDF 会用到 Yala AI，它属于 Yala Pro：第一次免费。Excel 和 CSV 不使用 AI。";
+"importar24.choose.privacy" = "你的对账单不会被保存：Yala 取出记录后就会丢弃它。";
+"importar24.choose.notAtHand" = "现在不在手边";
+"importar24.choose.blank" = "从空白开始";
+"importar24.choose.file" = "选择文件";
+"importar24.read.title" = "你的对账单";
+"importar24.read.opening" = "正在打开 %@";
+"importar24.read.pages.one" = "正在读取 1 页";
+"importar24.read.pages.other" = "正在读取 %d 页";
+"importar24.read.page" = "正在读取第 %1$d 页，共 %2$d 页";
+"importar24.records.one" = "1 条记录";
+"importar24.records.other" = "%d 条记录";
+"importar24.read.done" = "读取了 %@";
+"importar24.read.failed.one" = "第 %@ 页读不清楚";
+"importar24.read.failed.other" = "第 %@ 页读不清楚";
+"importar24.read.partial.one" = "从第 %2$@ 页读取了 %1$@。";
+"importar24.read.partial.other" = "从第 %2$@ 页读取了 %1$@。";
+"importar24.read.continue.one" = "用读到的这条继续";
+"importar24.read.continue.other" = "用这 %d 条继续";
+"importar24.read.again.one" = "重新读取第 %@ 页";
+"importar24.read.again.other" = "重新读取第 %@ 页";
+"importar24.read.leftOut" = "已读取前 %d 页，其余这次没有放进来。";
+"importar24.read.see" = "查看读取内容";
+"importar24.read.nothing.title" = "没有找到记录";
+"importar24.read.nothing.body" = "请确认这是当月的对账单，包含收支明细，而不只是封面。";
+"importar24.read.noConnection" = "没有网络连接。恢复联网后再试一次。";
+"importar24.read.error" = "读取时出了点问题。请稍后再试。";
+"importar24.read.unreadable" = "无法打开这个文件。请用银行下载的原始文件再试。";
+"importar24.read.tryAgain" = "再试一次";
+"importar24.read.otherFile" = "选择其他文件";
+"importar24.review.title" = "读取内容";
+"importar24.review.range" = "%1$@至%2$@";
+"importar24.account.title" = "为你创建账户";
+"importar24.account.name" = "账户名称";
+"importar24.account.kind" = "账户类型";
+"importar24.account.balanceOn" = "%@ 的余额（据你的银行）";
+"importar24.account.balance" = "余额（据你的银行）";
+"importar24.account.balanceHelp" = "按对账单上的金额填写。留空的话，账户从零开始，随时可以修改。";
+"importar24.review.save.one" = "保存记录";
+"importar24.review.save.other" = "保存这 %d 条";
+"importar24.review.inbox" = "先放进收件箱，稍后再检查";
+"importar24.review.tableAll" = "列表中的全部都会导入。";
+"importar24.review.saveFailed" = "无法保存。请稍后再试。";
+"importar24.done.title" = "完成！你的上个月已在 Yala 中";
+"importar24.done.saved" = "已创建 %1$@ 并保存了 %2$@。";
+"importar24.done.inbox" = "已创建 %1$@，并把 %2$@ 放进收件箱，等待你检查。";
+"importar24.done.step" = "「入门」中的「创建你的第一个账户」已完成。";
+"importar24.done.panel" = "前往我的面板";
+"importar24.notAtHand.title" = "没关系";
+"importar24.notAtHand.body" = "在银行的 App 或网站的「对账单」里可以找到。下载 PDF，准备好后再回来。";
+"importar24.notAtHand.remind" = "明天提醒我";
+"importar24.notAtHand.byHand" = "先手动记录";
+"importar24.notice.title" = "你的面板是空的";
+"importar24.notice.titleReminder" = "提醒你一下";
+"importar24.notice.body" = "有上个月的对账单吗？一分钟就能看到你真实的一个月。";
+"importar24.notice.action" = "上传对账单";
+"importar24.problems.body" = "Yala 网站上有分步指南。如果遇到问题，给我们写信，我们来帮你。";

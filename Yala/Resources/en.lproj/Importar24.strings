@@ -1,0 +1,75 @@
+/*
+  Importar24.strings
+  Yala
+
+  Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes» (importar el último estado de cuenta al terminar la
+  bienvenida) y el aviso del Panel vacío. Tabla propia, leída con el idioma de la app (`L10n.Importar24`). Yala, Yala IA,
+  Yala Pro, Excel, CSV y PDF no se traducen. «Panel», «Bandeja» y «Primeros pasos» van como en el resto de la app.
+*/
+
+"importar24.title" = "Your last month";
+"importar24.choose.title" = "Start with your last month";
+"importar24.choose.body" = "Upload your bank statement and Yala builds your Panel with your real records. You review everything before saving.";
+"importar24.choose.pdf" = "Bank PDF";
+"importar24.choose.pdf.sub" = "Password-protected too";
+"importar24.choose.pdf.gift" = "Your first read is free";
+"importar24.choose.table" = "Excel or CSV";
+"importar24.choose.table.sub" = "With Yala's columns";
+"importar24.choose.table.free" = "Always free";
+"importar24.choose.withoutPro" = "Reading a PDF uses Yala AI, which is part of Yala Pro: the first time is on us. Excel and CSV don't use AI.";
+"importar24.choose.privacy" = "Your statement isn't kept: Yala takes out the records and discards it.";
+"importar24.choose.notAtHand" = "I don't have it handy";
+"importar24.choose.blank" = "Start from scratch";
+"importar24.choose.file" = "Choose the file";
+"importar24.read.title" = "Your statement";
+"importar24.read.opening" = "Opening %@";
+"importar24.read.pages.one" = "Reading 1 page";
+"importar24.read.pages.other" = "Reading %d pages";
+"importar24.read.page" = "Reading page %1$d of %2$d";
+"importar24.records.one" = "1 record";
+"importar24.records.other" = "%d records";
+"importar24.read.done" = "I read %@";
+"importar24.read.failed.one" = "Page %@ can't be read clearly";
+"importar24.read.failed.other" = "Pages %@ can't be read clearly";
+"importar24.read.partial.one" = "I read %1$@ from page %2$@.";
+"importar24.read.partial.other" = "I read %1$@ from pages %2$@.";
+"importar24.read.continue.one" = "Continue with the one I read";
+"importar24.read.continue.other" = "Continue with %d";
+"importar24.read.again.one" = "Read page %@ again";
+"importar24.read.again.other" = "Read pages %@ again";
+"importar24.read.leftOut" = "I read the first %d pages; the rest didn't fit this time.";
+"importar24.read.see" = "See what I read";
+"importar24.read.nothing.title" = "I didn't find any records";
+"importar24.read.nothing.body" = "Check that it's the month's statement, with the list of what came in and went out, not just the cover page.";
+"importar24.read.noConnection" = "No connection. Try again when you're back online.";
+"importar24.read.error" = "Something went wrong while reading it. Try again in a moment.";
+"importar24.read.unreadable" = "I couldn't open this file. Try the file just as your bank downloads it.";
+"importar24.read.tryAgain" = "Try again";
+"importar24.read.otherFile" = "Choose another file";
+"importar24.review.title" = "What I read";
+"importar24.review.range" = "From %1$@ to %2$@";
+"importar24.account.title" = "We're creating your account";
+"importar24.account.name" = "Account name";
+"importar24.account.kind" = "Account type";
+"importar24.account.balanceOn" = "Balance on %@, per your bank";
+"importar24.account.balance" = "Balance per your bank";
+"importar24.account.balanceHelp" = "Type it just as it appears on your statement. If you leave it empty, the account starts at zero and you can change it anytime.";
+"importar24.review.save.one" = "Save the record";
+"importar24.review.save.other" = "Save all %d";
+"importar24.review.inbox" = "Send them to the Inbox, I'll review later";
+"importar24.review.tableAll" = "Everything on the list goes in.";
+"importar24.review.saveFailed" = "I couldn't save it. Try again in a moment.";
+"importar24.done.title" = "Done! Your month is in Yala";
+"importar24.done.saved" = "We created %1$@ and saved %2$@.";
+"importar24.done.inbox" = "We created %1$@ and left %2$@ in the Inbox, where they wait for your review.";
+"importar24.done.step" = "“Create your first account” in Getting started is done.";
+"importar24.done.panel" = "Go to my Panel";
+"importar24.notAtHand.title" = "No problem";
+"importar24.notAtHand.body" = "You'll find it in your bank's app or website, under “Statements”. Download it as a PDF and come back when you have it.";
+"importar24.notAtHand.remind" = "Remind me tomorrow";
+"importar24.notAtHand.byHand" = "Start by recording by hand";
+"importar24.notice.title" = "Your Panel is empty";
+"importar24.notice.titleReminder" = "Here's your reminder";
+"importar24.notice.body" = "Got your last bank statement? In a minute you'll see your real month.";
+"importar24.notice.action" = "Upload statement";
+"importar24.problems.body" = "Yala's website has step-by-step guides. If something doesn't work, write to us and we'll help.";

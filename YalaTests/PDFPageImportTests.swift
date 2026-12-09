@@ -232,3 +232,49 @@ struct PDFPageReadOutcomeTests {
         #expect(!ImageEntryFlowLogic.skipsRemainingReads(after: .noAmount))
     }
 }
+
+// MARK: - La moneda de un mismo documento (ticket pdf-statement-pages-without-currency-pick-no-account)
+
+@MainActor
+struct PDFDocumentCurrencyTests {
+
+    private func pagina(_ monedas: [String?]) -> VisionResponse {
+        VisionResponse(
+            imageType: "list",
+            transactions: monedas.enumerated().map { indice, moneda in
+                VisionTransaction(amount: -Double(indice + 1), date: "2026-11-30", merchant: "PRUEBA \(indice)",
+                                  note: nil, currency: moneda)
+            },
+            confidence: VisionConfidence(overall: 0.9, imageType: 0.9))
+    }
+
+    /// El resumen escribe «PEN»; las páginas de detalle vuelven sin moneda y la heredan.
+    @Test func lasPaginasSinMoneda_heredanLaUnicaDelDocumento() {
+        let paginas = [pagina(["PEN", "PEN"]), pagina([nil, nil]), pagina([nil])]
+        #expect(PDFPageImport.documentCurrency(paginas) == "PEN")
+        let heredadas = PDFPageImport.inheritingDocumentCurrency(paginas)
+        #expect(heredadas.flatMap(\.transactions).allSatisfy { $0.currency == "PEN" })
+        #expect(heredadas.map(\.transactions.count) == [2, 2, 1])
+    }
+
+    /// Una moneda que la página sí escribió no se toca, y con dos monedas escritas no se hereda ninguna.
+    @Test func conDosMonedas_noSeHeredaNada() {
+        let paginas = [pagina(["PEN"]), pagina(["USD", nil])]
+        #expect(PDFPageImport.documentCurrency(paginas) == nil)
+        let heredadas = PDFPageImport.inheritingDocumentCurrency(paginas)
+        #expect(heredadas.flatMap(\.transactions).map(\.currency) == ["PEN", "USD", nil])
+    }
+
+    @Test func sinNingunaMoneda_quedanSinMoneda() {
+        let paginas = [pagina([nil]), pagina([" "])]
+        #expect(PDFPageImport.documentCurrency(paginas) == nil)
+        #expect(PDFPageImport.inheritingDocumentCurrency(paginas).flatMap(\.transactions).map(\.currency) == [nil, " "])
+    }
+
+    /// «pen» en minúsculas y con espacios cuenta como la misma moneda.
+    @Test func laMonedaSeNormaliza() {
+        let paginas = [pagina([" pen "]), pagina(["PEN", nil])]
+        #expect(PDFPageImport.documentCurrency(paginas) == "PEN")
+        #expect(PDFPageImport.inheritingDocumentCurrency(paginas).last?.transactions.last?.currency == "PEN")
+    }
+}

@@ -1,0 +1,16 @@
+{
+  "area": "importar-24",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/Importar24/**",
+    "Yala/App/Logic/Importar24/**",
+    "Yala/Resources/*.lproj/Importar24.strings"
+  ],
+  "scenarioIDs": [
+    "2026-12-07-maquetas-tutoriales-2-4",
+    "2026-12-08-tutoriales-2-4-parte-2"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Importar24/Importar24UITests | 2026-12-08 (Tutoriales y guías 2.4, parte 2): «Empieza con tu último mes» se abre al llegar al Panel (-uitest-importar24); el PDF inventado de 3 páginas (-uitest-importar24-lectura completa) termina en el Panel con la cuenta creada y Primeros pasos en 2 de 7; la página 3 que no se lee ofrece «Volver a leer la página 3» y «Seguir con los N»; el PDF con contraseña pide la de la hoja de la foto; «No lo tengo a mano» › «Recuérdamelo mañana» deja el aviso del Panel vacío, que vuelve a abrir el paso; «Empezar en blanco» no vuelve; Excel o CSV en el formato de Yala (-uitest-importar24-tabla). unit:YalaTests/Importar24 (cuándo se ofrece, el aviso, el desenlace página a página, el saldo inicial y el escrito, la puerta de Pro, lo importado no cuenta para «Aprende a registrar», el lector con contraseña, la página que se vuelve a leer sola y el cupo agotado, guardar o a la Bandeja con la cuenta y retirarla sin guardar) y YalaTests/PDFPageImportTests (PDFDocumentCurrencyTests: la moneda del documento). Device-QA en el iPhone 14 con un PDF inventado: pendiente, no bloquea.",
+  "owner": "",
+  "lastVerified": "2026-12-08"
+}
