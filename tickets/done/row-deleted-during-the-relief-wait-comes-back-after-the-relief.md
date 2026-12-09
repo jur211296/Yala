@@ -1,10 +1,10 @@
 ---
 id: row-deleted-during-the-relief-wait-comes-back-after-the-relief
-status: backlog
+status: done
 priority: low
 area: "modo-nube, migración"
 created: 2026-09-24
-updated: 2026-12-08
+updated: 2026-12-09
 card: tablero-un-movimiento-que-borro-en-el-segundo-te-9qh4
 source: "ticket `lineage-coverage-blocks-forever-after-a-row-deleted-during-the-wait` (2026-09-24), decisión D4 del Paso 0"
 ---
@@ -28,8 +28,8 @@ había subido. El segundo toma el relevo y termina de activar la nube: el movimi
 
 ## Criterios de aceptación
 
-- [ ] Decidido si merece la pena: el daño es un borrado que hay que repetir, no un dato perdido.
-- [ ] Si se hace: solo se tombstonea lo que tiene testigo positivo del borrado.
+- [x] Decidido si merece la pena: el daño es un borrado que hay que repetir, no un dato perdido.
+- [x] Si se hace: solo se tombstonea lo que tiene testigo positivo del borrado.
 
 ## Medido en 2.1 (triage 2026-10-08)
 
@@ -55,3 +55,29 @@ medias. El mapa para quien la implemente:
   tombstone; control con la fila borrada por el espejo (no sale) y con una sintética (no sale).
 
 El daño sigue siendo un borrado que hay que repetir; no se pierde ningún dato.
+
+## Hecho (2026-12-09, lote propio de 2.4, opción B)
+
+Encargo «Nube 2.4: un movimiento borrado en el segundo teléfono ya no reaparece tras activar la nube», decisión de Jürgen
+del 2026-12-09 (t2325u). Ticket del lote: `2026-12-09-movimiento-borrado-relevo-2-4`.
+
+- **Qué cambia para la persona.** Lo que borró en el segundo teléfono antes de terminar de activar la nube —una cuenta, una
+  subcategoría, un presupuesto, una etiqueta, un aviso, un pago programado, algo del flujo de caja o una preferencia de
+  Grupos— ya no vuelve al acabar: sale del servidor con su borrado. **Un movimiento (y una categoría, un borrador, un
+  favorito o un comercio) sigue volviendo**: son tablas de identidad sintética y quedan fuera de B (sería la opción C).
+- **Dónde.** `MigrationWorkExecutor.checkForwardLineage`, solo con la cobertura `.proven`: `reliefOwnIdentityMissing` (las
+  vivas del backend que faltan aquí en las diez tablas de identidad propia, en todas y no solo en las que suben),
+  `reliefDeleteWitnesses` (testigo: `DefaultHistoryDelete` con la identidad preservada, en una transacción sin el autor
+  del espejo ni el del motor) y `tombstoneReliefWitnessedDeletes`. El `reason` sigue el criterio de
+  `classifyTombstoneReason`.
+- **Emisión.** `CloudSyncEngine.enqueueSnapshotTombstones`, gemela de `enqueueSnapshotRows` para borrados (aprobada por
+  Jürgen al salir del `toca:`): no repite un `syncID` con tombstone vivo en el outbox. Viaja con la primera página de la
+  subida, que empuja el outbox entero.
+- **Falla cerrado y no para el relevo.** Sin testigo no sale nada; un historial ilegible o un encolado que falla dejan
+  rastro (`migrationInventoryReadFailed`, paso `relief-witnessed-deletes`) y el relevo sigue como antes.
+- **Pruebas.** `YalaTests/LoteMovimientoBorradoRelevo/BorradoAntesDelRelevoTests` (10 casos): sale el tombstone de una
+  cuenta y un presupuesto, viaja con la primera página, un reintento no lo duplica; no salen la fila borrada por el
+  espejo, la borrada por el motor, una categoría (sintética), la fila sin testigo ni nada con el historial ilegible; el
+  filtro de tablas puro y la función del motor. Cinco mutantes, cada uno cae en su prueba: quitar el testigo, quitar el
+  filtro de tablas, quitar la exclusión del espejo, quitar el «no repetir» del motor y quitar la llamada.
+- **Residual.** No hay canario propio de cuántos borrados salen así (solo el rastro de fallo).

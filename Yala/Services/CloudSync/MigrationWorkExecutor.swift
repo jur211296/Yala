@@ -3423,6 +3423,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
             switch proof {
             case .proven(let sharedRows, _):
                 CloudSyncBreadcrumb.forwardLineageChecked(verdict: "proven", liveRows: liveRows, sharedRows: sharedRows)
+                tombstoneReliefWitnessedDeletes(inventory: inventory, liveByTable: enumeration.liveByTable)
                 return .proven(sharedRows: sharedRows)
             case .accountRowsMissing(let table, let missing):
                 CloudSyncBreadcrumb.forwardLineageAccountRowsMissing(table: table, missing: missing, sharedRows: shared)
@@ -3441,6 +3442,161 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         }
         CloudSyncBreadcrumb.forwardLineageChecked(verdict: "unproven", liveRows: liveRows, sharedRows: 0)
         return .unproven(liveRows: liveRows)
+    }
+
+    // MARK: - Lo borrado aquí antes del relevo (ticket `row-deleted-during-the-relief-wait-comes-back-after-the-relief`)
+
+    /// Las tablas de IDENTIDAD PROPIA (la identidad es un UUID persistido que nace con la fila y se preserva al borrar) →
+    /// nombre de clase del outbox. Las sintéticas (`LineageTwinKey.syntheticTables`) quedan fuera a propósito: un borrado
+    /// hecho antes de que llegara su identidad deja un tombstone sin ella, y ahí «se borró aquí» no se distingue de «no llegó
+    /// nunca» (opción B de Jürgen, 2026-12-08). Tampoco entra lo re-identificado por el espejo: son tipos sintéticos.
+    static let reliefOwnIdentityTables: [String: String] = [
+        EntityEmissionMap.account.table: SyncEntityType.account,
+        EntityEmissionMap.subcategory.table: SyncEntityType.subcategory,
+        EntityEmissionMap.budget.table: SyncEntityType.budget,
+        EntityEmissionMap.scheduledPayment.table: SyncEntityType.scheduledPayment,
+        EntityEmissionMap.tag.table: SyncEntityType.tag,
+        EntityEmissionMap.notificationItem.table: SyncEntityType.notificationItem,
+        EntityEmissionMap.cashFlowPlan.table: SyncEntityType.cashFlowPlan,
+        EntityEmissionMap.cashFlowLine.table: SyncEntityType.cashFlowLine,
+        EntityEmissionMap.cashFlowOverride.table: SyncEntityType.cashFlowOverride,
+        EntityEmissionMap.groupBridgePreference.table: SyncEntityType.groupBridgePreference,
+    ]
+
+    /// Las filas VIVAS del backend que faltan aquí, por tabla, solo en `reliefOwnIdentityTables`. En TODAS esas tablas, no
+    /// solo en las que tienen algo que subir (`lineageMissingRows`): una cuenta borrada aquí falta igual aunque en `accounts`
+    /// no suba nada. En identidad propia no hay casado por clave, así que lo que falta es lo que queda sin explicar.
+    static func reliefOwnIdentityMissing(inventory: [(table: String, syncID: UUID?)],
+                                         liveByTable: [String: Set<UUID>]) -> [String: Set<UUID>] {
+        let local = Dictionary(grouping: inventory, by: \.table).mapValues { Set($0.compactMap(\.syncID)) }
+        var out: [String: Set<UUID>] = [:]
+        for table in reliefOwnIdentityTables.keys {
+            let missing = (liveByTable[table] ?? []).subtracting(local[table] ?? [])
+            if !missing.isEmpty { out[table] = missing }
+        }
+        return out
+    }
+
+    /// **Opción B.** Con el relevo ya probado (`checkForwardLineage` → `.proven`), lo que el líder subió y este teléfono
+    /// BORRÓ antes de la subida sale del backend con su tombstone, en el outbox que empuja la primera página. El baseline del
+    /// historial que fija la subida deja esos borrados fuera del drain, y sin esto la fila volvía con el `verify`/pull.
+    ///
+    /// **Falla cerrado: solo con testigo positivo** (`reliefDeleteWitnesses`). Una fila que falta sin su borrado en el
+    /// historial no sale. Y es best-effort: un historial ilegible o un encolado que falla no paran el relevo —sería peor que
+    /// el daño, que es repetir un borrado—; dejan rastro y el relevo sigue como antes del ticket. El camino feliz (no falta
+    /// nada) no lee el historial.
+    private func tombstoneReliefWitnessedDeletes(inventory: [(table: String, syncID: UUID?)],
+                                                 liveByTable: [String: Set<UUID>]) {
+        let missing = Self.reliefOwnIdentityMissing(inventory: inventory, liveByTable: liveByTable)
+        guard !missing.isEmpty else { return }
+        let witnessed: [SnapshotTombstoneInput]
+        do {
+            witnessed = try reliefDeleteWitnesses(missing: missing)
+        } catch {
+            return
+        }
+        guard !witnessed.isEmpty else { return }
+        do {
+            try engine.enqueueSnapshotTombstones(witnessed, context: context, now: now())
+        } catch {
+            #if DEBUG
+            print("MigrationWorkExecutor: encolar los borrados del relevo falló: \(error)")
+            #endif
+            // No es una lectura: el paso lo separa del historial ilegible y la «entidad» nombra el error del encolado.
+            CloudSyncBreadcrumb.migrationInventoryReadFailed(step: "relief-witnessed-deletes-enqueue",
+                                                             entity: String(describing: type(of: error)))
+        }
+    }
+
+    /// El testigo de cada fila de `missing`: un `DefaultHistoryDelete` de su tipo cuya identidad preservada es la del
+    /// backend, en una transacción que NO firmó el espejo de CloudKit (lo que BAJÓ) ni el motor (lo que aplicó del
+    /// servidor). El `reason` sale con el criterio de `CloudSyncEngine.classifyTombstoneReason`: autor de migración →
+    /// `migration`; la transacción borra un padre de cascada → `cascade`; si no, `user`. LANZA si el historial no se deja
+    /// leer (con rastro).
+    private func reliefDeleteWitnesses(missing: [String: Set<UUID>]) throws -> [SnapshotTombstoneInput] {
+        let transactions: [DefaultHistoryTransaction]
+        do {
+            if _testInventoryFetchThrows?("relief-witnessed-deletes", "History") == true { throw CocoaError(.fileReadCorruptFile) }
+            transactions = try context.fetchHistory(HistoryDescriptor<DefaultHistoryTransaction>())
+        } catch {
+            #if DEBUG
+            print("MigrationWorkExecutor: el historial de los borrados del relevo no se deja leer: \(error)")
+            #endif
+            CloudSyncBreadcrumb.migrationInventoryReadFailed(step: "relief-witnessed-deletes", entity: "History")
+            throw error
+        }
+        func preserved<M: PersistentModel>(_ change: HistoryChange, _ type: M.Type,
+                                           _ identity: (DefaultHistoryDelete<M>) -> UUID?) -> UUID? {
+            guard case .delete(let delete) = change, let typed = delete as? DefaultHistoryDelete<M> else { return nil }
+            return identity(typed)
+        }
+        var out: [SnapshotTombstoneInput] = []
+        var found: Set<UUID> = []
+        for transaction in transactions {
+            if let author = transaction.author,
+               author.hasPrefix(PrivateSignOutExportGateLogic.mirrorAuthorPrefix) || author == CloudSyncEngine.outboxSaveAuthor {
+                continue
+            }
+            var reason: SyncTombstoneReason?
+            for change in transaction.changes {
+                guard case .delete = change else { continue }
+                let table: String
+                let identity: UUID?
+                switch change.changedPersistentIdentifier.entityName {
+                case "Account":
+                    table = EntityEmissionMap.account.table
+                    identity = preserved(change, Account.self) { $0.tombstone[\.shortcutID] as? UUID }
+                case "Subcategory":
+                    table = EntityEmissionMap.subcategory.table
+                    identity = preserved(change, Subcategory.self) { $0.tombstone[\.shortcutID] as? UUID }
+                case "Budget":
+                    table = EntityEmissionMap.budget.table
+                    identity = preserved(change, Budget.self) { $0.tombstone[\.id] as? UUID }
+                case "ScheduledPayment":
+                    table = EntityEmissionMap.scheduledPayment.table
+                    identity = preserved(change, ScheduledPayment.self) { $0.tombstone[\.id] as? UUID }
+                case "Tag":
+                    table = EntityEmissionMap.tag.table
+                    identity = preserved(change, Tag.self) { $0.tombstone[\.id] as? UUID }
+                case "NotificationItem":
+                    table = EntityEmissionMap.notificationItem.table
+                    identity = preserved(change, NotificationItem.self) { $0.tombstone[\.id] as? UUID }
+                case "CashFlowPlan":
+                    table = EntityEmissionMap.cashFlowPlan.table
+                    identity = preserved(change, CashFlowPlan.self) { $0.tombstone[\.id] as? UUID }
+                case "CashFlowLine":
+                    table = EntityEmissionMap.cashFlowLine.table
+                    identity = preserved(change, CashFlowLine.self) { $0.tombstone[\.id] as? UUID }
+                case "CashFlowOverride":
+                    table = EntityEmissionMap.cashFlowOverride.table
+                    identity = preserved(change, CashFlowOverride.self) { $0.tombstone[\.id] as? UUID }
+                case "GroupBridgePreference":
+                    table = EntityEmissionMap.groupBridgePreference.table
+                    identity = preserved(change, GroupBridgePreference.self) { $0.tombstone[\.id] as? UUID }
+                default:
+                    continue
+                }
+                guard let identity, missing[table]?.contains(identity) == true, !found.contains(identity),
+                      let className = Self.reliefOwnIdentityTables[table] else { continue }
+                found.insert(identity)
+                let txReason = reason ?? Self.reliefTombstoneReason(transaction)
+                reason = txReason
+                out.append(SnapshotTombstoneInput(syncID: identity, entityType: className, reason: txReason))
+            }
+        }
+        return out
+    }
+
+    /// El criterio de `CloudSyncEngine.classifyTombstoneReason` (privado allí), con sus mismas dos tablas.
+    private static func reliefTombstoneReason(_ transaction: DefaultHistoryTransaction) -> SyncTombstoneReason {
+        if let author = transaction.author, CloudSyncEngine.migrationAuthors.contains(author) { return .migration }
+        for change in transaction.changes {
+            guard case .delete = change else { continue }
+            if CloudSyncEngine.cascadeParentEntityNames.contains(change.changedPersistentIdentifier.entityName) {
+                return .cascade
+            }
+        }
+        return .user
     }
 
     /// DRY-RUN read-only (panel DEBUG, §3.4): pasos 1,3,4 SIN backfill (paso 2) NI upload (paso 6). Enumera el
