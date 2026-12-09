@@ -4465,6 +4465,49 @@ final class CloudSyncEngine {
         }
     }
 
+    /// La gemela de `enqueueSnapshotRows` para BORRADOS (ticket `row-deleted-during-the-relief-wait-comes-back-after-the-relief`,
+    /// opción B): un tombstone por `input`, con el `reason` que trae y el mismo save que la subida (filas + relojes por unidad
+    /// + reloj, autor del motor). La usa el relevo de la ida para los borrados que este teléfono hizo ANTES de la subida, que
+    /// el baseline del historial deja fuera del drain. Un `syncID` con un tombstone vivo en el outbox no se vuelve a encolar:
+    /// un reintento tras un kill no lo duplica. Devuelve cuántos encoló.
+    ///
+    /// **Estampa con `sendLocal(eventTime: now)`, no con `send(now:)`** (lo cazó el revisor con checklist): su llamador da el
+    /// relevo por probado aunque esto falle y no vuelve a mirar, así que una deriva que lanzara perdería el borrado para
+    /// siempre en un teléfono con el reloj lógico adelantado. Con `max(l, now)` el HLC queda por encima del que subió el
+    /// líder y gana por LWW; el servidor lo acota a `now() + 60 s`. Lanza solo por relojes por unidad ilegibles (antes de
+    /// insertar), un año fuera de rango o el save.
+    @discardableResult
+    func enqueueSnapshotTombstones(_ inputs: [SnapshotTombstoneInput], context: ModelContext, now: Date) throws -> Int {
+        guard !inputs.isEmpty else { return 0 }
+        let cursor = try loadOrCreateCursor(context)
+        loadClock(from: cursor)
+        var seen = try existingOutboxKeys(context)
+        let tombstoneOp = SyncOutboxOp.tombstone.rawValue
+        let pending = Set(try context.fetch(FetchDescriptor<SyncOutbox>(
+            predicate: #Predicate<SyncOutbox> { $0.opRaw == tombstoneOp && $0.rejectedAt == nil })).map(\.syncID))
+        var rows: [PendingOutboxRow] = []
+        var queued: Set<UUID> = []
+        for input in inputs where !pending.contains(input.syncID) && !queued.contains(input.syncID) {
+            queued.insert(input.syncID)
+            let hlc = try clock.sendLocal(eventTime: now).description
+            let key = dedupKey(syncID: input.syncID, hlc: hlc, op: .tombstone)
+            guard !seen.contains(key) else { continue }
+            seen.insert(key)
+            rows.append(PendingOutboxRow(
+                syncID: input.syncID, entityType: input.entityType, op: .tombstone, hlc: hlc,
+                clientMutationID: UUID(), fieldsJSON: "{}", fieldHlcsJSON: nil,
+                author: Self.outboxSaveAuthor, tombstoneReason: input.reason.rawValue, createdAt: now))
+        }
+        guard !rows.isEmpty else { return 0 }
+        let unitClocks = try prepareUnitClocks(for: rows, context: context)
+        try saveWithAuthor(context, Self.outboxSaveAuthor) {
+            for row in rows { context.insert(row.makeModel()) }
+            unitClocks.apply(context: context)
+            cursor.clockLatestHLC = clock.latest?.description
+        }
+        return rows.count
+    }
+
     /// El HLC suelo de las huérfanas del adopt que solo llegaron por el espejo (`enqueueSnapshotRows(floorStamped:)`): el
     /// instante 0 del reloj, con el nodo de este teléfono. Pierde ante cualquier HLC real y no mueve el reloj.
     static func adoptFloorHLC(nodeID: NodeID) throws -> HLC {
@@ -4811,6 +4854,14 @@ struct SnapshotRowInput {
     let syncID: UUID
     let entityType: String
     let makePayload: (String) -> (fieldsJSON: String, fieldHlcsJSON: String?)?
+}
+
+/// Insumo de UN borrado para `CloudSyncEngine.enqueueSnapshotTombstones`: la identidad que conoce el backend, el NOMBRE DE
+/// CLASE (`SyncEntityType.*`) y el `reason` ya clasificado por quien encontró el borrado.
+struct SnapshotTombstoneInput: Equatable {
+    let syncID: UUID
+    let entityType: String
+    let reason: SyncTombstoneReason
 }
 
 /// Error de los seams `_testThrowOnDrainOutboxSave`/`_testThrowOnDrainCursorSave` (un save del drain que falla tras
