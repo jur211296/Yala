@@ -76,43 +76,43 @@ final class AvisoBancoPushUITests: XCTestCase {
 
     func test_alTerminarElPaso4_explicaYPideElPermiso() {
         let app = launchGuideAtFilterStep(permission: "-uitest-bank-email-notify-ask")
-        app.buttons["step_guide_action"].tap()
+        app.buttons["integracion_guia_next"].tap()
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "Al terminar el paso 4 no salió el aviso del permiso.")
         XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "movimiento")).firstMatch.exists,
                       "El aviso no dice para qué es.")
         XCTAssertTrue(alert.buttons["Avisarme"].exists)
         alert.buttons["Ahora no"].tap()
-        assertProgress("Paso 5 de 5", in: app)
+        assertListening(app)
     }
 
     func test_conElPermisoYaDado_noLoVuelveAPedir() {
         let app = launchGuideAtFilterStep(permission: "-uitest-bank-email-notify-granted")
-        app.buttons["step_guide_action"].tap()
-        assertProgress("Paso 5 de 5", in: app)
+        app.buttons["integracion_guia_next"].tap()
+        assertListening(app)
         XCTAssertFalse(app.alerts.firstMatch.waitForExistence(timeout: 3), "Con el permiso concedido volvió a pedirlo.")
     }
 
     // MARK: - Ayudantes
 
+    /// La guía de Correos (Gmail) abierta en el paso del filtro, el último antes de «Listo, a probar». Integraciones 2.4
+    /// (parte 2): un paso por pantalla; el filtro es el 7.º de Gmail (índice 6) y el avance se guarda en la misma clave.
     private func launchGuideAtFilterStep(permission: String) -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchForUITest(extraArguments: ["-uitest-bank-email", permission, "-stepGuide.progress.bankEmailGmail", "3"])
+        app.launchForUITest(extraArguments: ["-uitest-bank-email", permission, "-stepGuide.progress.bankEmailGmail", "6",
+                                             "-integracionGuia.eleccion.bankEmailGmail", "app=yape;correo=gmail;ia=claude"])
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        // Integraciones 2.4: Ajustes › Integraciones › Correos › «Empezar» (antes, la fila «Correo del banco»).
         app.openIntegracionGuide("correos")
-        let gmail = app.buttons["bank_email_provider_gmail"]
-        XCTAssertTrue(gmail.waitForExistence(timeout: 10), "No se abrió «Correo del banco».")
-        gmail.tap()
-        assertProgress("Paso 4 de 5", in: app)
+        let filtro = app.buttons["integracion_guia_dot_6"]
+        XCTAssertTrue(filtro.waitForExistence(timeout: 10), "No se abrió la guía de Correos.")
+        let elegido = NSPredicate(format: "isSelected == true")
+        XCTAssertEqual(XCTWaiter().wait(for: [expectation(for: elegido, evaluatedWith: filtro)], timeout: 5), .completed,
+                       "La guía no retomó en el paso del filtro.")
         return app
     }
 
-    private func assertProgress(_ expected: String, in app: XCUIApplication) {
-        let progress = app.descendants(matching: .any)["step_guide_progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 5), "Falta el progreso de arriba.")
-        let matched = expectation(for: NSPredicate(format: "label CONTAINS %@", expected), evaluatedWith: progress)
-        XCTAssertEqual(XCTWaiter().wait(for: [matched], timeout: 5), .completed,
-                       "El progreso no dice «\(expected)»: «\(progress.label)».")
+    private func assertListening(_ app: XCUIApplication) {
+        XCTAssertTrue(app.staticTexts["integracion_guia_listening"].waitForExistence(timeout: 5),
+                      "Tras el filtro no se llegó a «Esperando tu primer gasto».")
     }
 }

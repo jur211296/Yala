@@ -1489,10 +1489,10 @@ struct ProfileView: View {
         switch destination {
         case .accounts, .categories, .tags, .themes, .personalization, .appIcon, .notifications, .budgets,
              .subscription, .tips, .faq, .siriShortcuts, .bankEmail, .bankNotices, .permissions, .usageMode,
-             .integraciones, .integracion:
+             .integraciones, .integracion, .conectaTuIA, .integracionGuiaApplePay:
             true
         case .currency, .favorites, .userDataReset, .faceIDProtectionGuide, .iCloudSync, .aiPrivacy, .comerciosEnComun,
-             .storageMode, .conectaTuIA, .recurringProposals, .integracionGuiaApplePay, .integracionCuentaApp,
+             .storageMode, .recurringProposals, .integracionCuentaApp,
              .yalaAccount:
             false
         }

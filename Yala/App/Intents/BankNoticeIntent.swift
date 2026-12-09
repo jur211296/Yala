@@ -18,10 +18,16 @@ import AppIntents
 import Foundation
 
 /// El banco del atajo instalado. Cada atajo listo por enlace (B2, opción I2) lo trae puesto; sin él, se deduce del texto.
+///
+/// Desde 2.4 (Integraciones, parte 2, decisión 6 de la ronda 2) el campo se ENSEÑA como «App» y su última opción como
+/// «Otra app»: lo que se elige es la app que avisa (Yape, tu banco u otra). Solo cambian los títulos visibles, en la
+/// tabla `IntegracionesGuias24`; el identificador del parámetro (`bank`) y los valores (`bcp`, `yape`… `other`) son los
+/// mismos, así que las automatizaciones que ya existen siguen funcionando (`BankNoticeIntentAppTests`).
 enum BankNoticeBankChoice: String, AppEnum {
     case bcp, yape, interbank, plin, bbva, scotiabank, other
 
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "shortcut.bankNotice.param.bank"
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = TypeDisplayRepresentation(
+        name: LocalizedStringResource("integracionesGuia.intent.app", table: "IntegracionesGuias24"))
 
     static var caseDisplayRepresentations: [BankNoticeBankChoice: DisplayRepresentation] = [
         .bcp: "BCP",
@@ -30,7 +36,8 @@ enum BankNoticeBankChoice: String, AppEnum {
         .plin: "Plin",
         .bbva: "BBVA",
         .scotiabank: "Scotiabank",
-        .other: "shortcut.bankNotice.bank.other",
+        .other: DisplayRepresentation(
+            title: LocalizedStringResource("integracionesGuia.intent.app.other", table: "IntegracionesGuias24")),
     ]
 
     var bank: BankNoticeBank { BankNoticeBank(rawValue: rawValue) ?? .other }
@@ -75,7 +82,7 @@ struct BankNoticeIntent: AppIntent {
     )
     var text: String?
 
-    @Parameter(title: "shortcut.bankNotice.param.bank")
+    @Parameter(title: LocalizedStringResource("integracionesGuia.intent.app", table: "IntegracionesGuias24"))
     var bank: BankNoticeBankChoice?
 
     @Parameter(title: LocalizedStringResource("atajoParte2.intent.source", table: "CapturaAtajoParte2"))

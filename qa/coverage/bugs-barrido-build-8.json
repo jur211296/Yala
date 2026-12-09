@@ -10,7 +10,7 @@
   ],
   "scenarioIDs": [],
   "classification": "agentic",
-  "coverage": "device-qa | unit:YalaTests/BugsBarridoBuild8/ | 2026-11-24 (barrido de la build 8, iPhone 14 con iOS 27.2.1): guía de Atajos de iOS 27 recorrida con Atajos de verdad y un aviso de BCP simulado (recordatorio) que llegó a la Bandeja y dejó el BCP «Funcionando»; «Ver detalle ›» abre Estadísticas 3 de 3 y el ojo sigue ocultando; cifra del hero con texto AX5 en iPhone 14, SE e iPad Pro 13 (Estadísticas, Registros y «Te falta pagar»); saldo grande visible mientras la semilla `pesado` escribe; esqueleto del hero al cambiar de período en Estadísticas (con `-uitest-stats-calculation-delay-seconds`).",
+  "coverage": "device-qa | unit:YalaTests/BugsBarridoBuild8/ | 2026-11-24 (barrido de la build 8, iPhone 14 con iOS 27.2.1): guía de Atajos de iOS 27 recorrida con Atajos de verdad y un aviso de BCP simulado (recordatorio) que llegó a la Bandeja y dejó el BCP «Funcionando»; «Ver detalle ›» abre Estadísticas 3 de 3 y el ojo sigue ocultando; cifra del hero con texto AX5 en iPhone 14, SE e iPad Pro 13 (Estadísticas, Registros y «Te falta pagar»); saldo grande visible mientras la semilla `pesado` escribe; esqueleto del hero al cambiar de período en Estadísticas (con `-uitest-stats-calculation-delay-seconds`). | 2026-12-08 (Integraciones 2.4, parte 2): la pantalla vieja abre la guía de un paso por pantalla; sus pruebas recorren el camino nuevo.",
   "owner": "frank",
-  "lastVerified": "2026-11-24"
+  "lastVerified": "2026-12-08"
 }

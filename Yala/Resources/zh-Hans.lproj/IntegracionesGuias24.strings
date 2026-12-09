@@ -1,0 +1,148 @@
+/*
+  IntegracionesGuias24.strings
+  Yala
+
+  集成指南（2.4，第2部分）：每个屏幕一个步骤，带“返回”和“下一步”。独立的表，按 App 的语言读取（`L10n.IntegracionesGuias24`）。Yala、Apple Pay、Siri、Claude、ChatGPT、Grok、Gmail、Outlook、iCloud Mail、Safari、Yape 和各家银行是品牌名，不翻译。在 iOS 中点按的项目，使用 iOS 在该语言中的名称。“从文本记录交易”和“记录 Apple Pay 付款”是快捷指令操作的名称，不更改（第2轮决定16）。
+*/
+
+"integracionesGuia.exit" = "退出";
+"integracionesGuia.exit.hint" = "我们会保存你的进度。你回来时，从这里继续。";
+"integracionesGuia.stepOf" = "第 %1$d 步，共 %2$d 步";
+"integracionesGuia.dots" = "步骤";
+"integracionesGuia.dot.seen" = "前往第 %d 步";
+"integracionesGuia.dot.notYet" = "第 %d 步，还不能前往";
+"integracionesGuia.back" = "返回";
+"integracionesGuia.next" = "下一步";
+"integracionesGuia.readyToTest" = "准备好了，去试试";
+"integracionesGuia.inApp" = "在 %@ 中";
+"integracionesGuia.app.settings" = "设置";
+"integracionesGuia.app.shortcuts" = "快捷指令";
+"integracionesGuia.app.other" = "其他 App";
+"integracionesGuia.app.yours" = "你的 App";
+
+"integracionesGuia.guide.avisos" = "App 通知";
+"integracionesGuia.guide.applePay" = "Apple Pay";
+"integracionesGuia.guide.correos" = "邮件";
+"integracionesGuia.guide.ia" = "Claude、ChatGPT 和 Grok";
+"integracionesGuia.guide.siri" = "Siri";
+"integracionesGuia.stepsCount" = "%d 步";
+
+"integracionesGuia.paso.avisos.app.titulo" = "要读取哪个 App 的通知？";
+"integracionesGuia.paso.avisos.app.cuerpo" = "选择在你付款或收款时通知你的 App：Yape、你的银行或其他 App。之后还可以添加更多。";
+"integracionesGuia.paso.avisos.previsualizacion.titulo" = "让通知的文字可见";
+"integracionesGuia.paso.avisos.previsualizacion.cuerpo" = "在 iPhone 的“设置”中，轻点“通知”，再轻点 %@，然后轻点“显示预览”并选择“始终”。这样即使 iPhone 已锁定，通知里也会带有金额。";
+"integracionesGuia.paso.avisos.mas.titulo" = "打开“快捷指令”App，轻点 +";
+"integracionesGuia.paso.avisos.mas.cuerpo" = "“快捷指令”已在你的 iPhone 上。+ 在底部中间。会打开“新建快捷指令”。";
+"integracionesGuia.paso.avisos.notificacion.titulo" = "选择“通知”";
+"integracionesGuia.paso.avisos.notificacion.cuerpo" = "在下方的面板中，轻点“自动化”标签。向下滑到“App”，轻点“通知”。";
+"integracionesGuia.paso.avisos.appDelAviso.titulo" = "选择 %@";
+"integracionesGuia.paso.avisos.appDelAviso.cuerpo" = "在上方的区块中，轻点“App”并选择 %@。不要设置任何过滤条件。";
+"integracionesGuia.paso.avisos.accion.titulo" = "添加 Yala 的操作";
+"integracionesGuia.paso.avisos.accion.cuerpo" = "在面板的搜索栏中输入“Yala”，轻点“从文本记录交易”。它会排在通知下方。";
+"integracionesGuia.paso.avisos.variable.titulo" = "选择要读取的文字";
+"integracionesGuia.paso.avisos.variable.cuerpo" = "轻点“文本”，再轻点“选择变量”，选择“通知”。";
+"integracionesGuia.paso.avisos.campoApp.titulo" = "告诉它是哪个 App，然后保存";
+"integracionesGuia.paso.avisos.campoApp.cuerpo" = "轻点操作上的 › 箭头，在“App”中选择 %@。轻点左上角的 ‹ 保存。";
+
+"integracionesGuia.paso.applePay.cartera.titulo" = "选择“钱包”";
+"integracionesGuia.paso.applePay.cartera.cuerpo" = "在下方的面板中，轻点“自动化”标签，选择“钱包”。勾选你使用的卡片。";
+"integracionesGuia.paso.applePay.accion.titulo" = "添加 Yala 的操作";
+"integracionesGuia.paso.applePay.accion.cuerpo" = "在搜索栏中输入“Yala”，轻点“记录 Apple Pay 付款”。";
+"integracionesGuia.paso.applePay.cantidad.titulo" = "传入金额";
+"integracionesGuia.paso.applePay.cantidad.cuerpo" = "轻点“金额”，选择“快捷指令输入”，再选择“金额”。";
+"integracionesGuia.paso.applePay.comercio.titulo" = "传入商家，然后保存";
+"integracionesGuia.paso.applePay.comercio.cuerpo" = "轻点“商家”，选择“快捷指令输入”，再选择“商家”。如果看到“运行时显示”，请关闭它。轻点 ‹ 保存。";
+"integracionesGuia.paso.applePay.tarjeta.titulo" = "告诉它你用哪张卡付款（可以跳过）";
+"integracionesGuia.paso.applePay.tarjeta.cuerpo" = "在 Yala 的操作中，轻点“显示更多”，在“卡片”中选择变量“卡片”。";
+
+"integracionesGuia.paso.correos.remitentes.titulo" = "要让 Yala 读取哪些邮件？";
+"integracionesGuia.paso.correos.remitentes.cuerpo" = "你银行的、Rappi 的、Uber 的……每家打开一封邮件，在“发件人”中看是谁发的。你会用到这个地址。";
+"integracionesGuia.paso.correos.correo.titulo" = "你用哪个邮箱？";
+"integracionesGuia.paso.correos.correo.cuerpo" = "Gmail、Outlook 或 iCloud Mail。我们会显示对应的步骤。";
+"integracionesGuia.paso.correos.direccion.titulo" = "复制你的 Yala 地址";
+"integracionesGuia.paso.correos.direccion.cuerpo" = "它只属于你。复制它：你要把它粘贴到 %@ 中。";
+"integracionesGuia.paso.correos.gmail.escritorio.titulo" = "用桌面版打开 Gmail";
+"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "只需第一次：在 Safari 中打开 mail.google.com，轻点地址栏的菜单按钮，选择“网站设置…”，并打开“请求桌面网站”。你也可以在电脑上操作。";
+"integracionesGuia.paso.correos.gmail.reenvio.titulo" = "添加你的 Yala 地址";
+"integracionesGuia.paso.correos.gmail.reenvio.cuerpo" = "输入你的 Gmail，轻点“打开 Gmail”：会打开“转发和 POP/IMAP”。轻点“添加转发地址”，粘贴你的地址，然后依次轻点“下一步”“继续”和“确定”。";
+"integracionesGuia.paso.correos.gmail.confirmar.titulo" = "确认转发";
+"integracionesGuia.paso.correos.gmail.confirmar.cuerpo" = "Gmail 会给 Yala 发一封确认邮件。Yala 会自己查找：邮件到达后，轻点按钮并在 Gmail 中确认。";
+"integracionesGuia.paso.correos.gmail.filtro.titulo" = "为每个发件人创建过滤器";
+"integracionesGuia.paso.correos.gmail.filtro.cuerpo" = "在 Gmail 中轻点“显示搜索选项”。在“发件人”中输入 Rappi 的地址，轻点“创建过滤器”。勾选“将其转发到”，选择你的 Yala 地址，再轻点“创建过滤器”。对每个发件人重复这些步骤。";
+"integracionesGuia.paso.correos.outlook.abrir.titulo" = "打开 Outlook 的规则";
+"integracionesGuia.paso.correos.outlook.abrir.cuerpo" = "轻点“打开 Outlook”。Outlook 会在 Safari 中打开，进入规则部分。如有提示，请登录。";
+"integracionesGuia.paso.correos.outlook.regla.titulo" = "为每个发件人创建规则";
+"integracionesGuia.paso.correos.outlook.regla.cuerpo" = "轻点“添加新规则”，起个名字，例如“Yala”。条件选择“发件人”，输入发件人的地址。操作选择“转发到”，粘贴你的 Yala 地址。轻点“保存”。对每个发件人重复这些步骤。";
+"integracionesGuia.paso.correos.icloud.abrir.titulo" = "打开 iCloud 邮件的规则";
+"integracionesGuia.paso.correos.icloud.abrir.cuerpo" = "轻点“打开 iCloud Mail”。会在 Safari 中打开 iCloud.com；如有提示，请用你的 Apple 账户登录。轻点齿轮，选择“规则”。";
+"integracionesGuia.paso.correos.icloud.regla.titulo" = "为每个发件人创建规则";
+"integracionesGuia.paso.correos.icloud.regla.cuerpo" = "轻点“添加规则”。在“如果邮件”中选择“来自”，输入发件人的地址。在“然后”中选择“转发到”，粘贴你的 Yala 地址。轻点“完成”。对每个发件人重复这些步骤。";
+
+"integracionesGuia.paso.ia.elegir.titulo" = "你用哪个 AI？";
+"integracionesGuia.paso.ia.elegir.cuerpo" = "Claude、ChatGPT 或 Grok。每个的步骤略有不同。";
+"integracionesGuia.paso.ia.direccion.titulo" = "复制给你的 AI 用的 Yala 地址";
+"integracionesGuia.paso.ia.direccion.cuerpo" = "这个地址把你的 AI 和 Yala 连起来。你要把它粘贴到 %@ 中。";
+"integracionesGuia.paso.ia.claude.conector.titulo" = "在 Claude 中添加";
+"integracionesGuia.paso.ia.claude.conector.cuerpo" = "在 Claude 中，轻点“设置”，再轻点“连接器”和“添加自定义连接器”。命名为“Yala”，并粘贴地址。";
+"integracionesGuia.paso.ia.claude.permiso.titulo" = "连接并接受权限";
+"integracionesGuia.paso.ia.claude.permiso.cuerpo" = "轻点“连接”，接受 Yala 的权限，并用 Apple 或 Google 登录，使用你在 Yala 中用的同一个账户。";
+"integracionesGuia.paso.ia.chatgpt.conector.titulo" = "打开开发者模式";
+"integracionesGuia.paso.ia.chatgpt.conector.cuerpo" = "在 ChatGPT 中，轻点“设置”，再轻点“App 和连接器”，然后轻点“高级设置”，打开开发者模式。需要 ChatGPT 的付费套餐。";
+"integracionesGuia.paso.ia.chatgpt.permiso.titulo" = "创建连接器“Yala”";
+"integracionesGuia.paso.ia.chatgpt.permiso.cuerpo" = "创建一个名为“Yala”的连接器，认证方式选 OAuth，并粘贴地址。接受权限，并用 Apple 或 Google 登录。";
+"integracionesGuia.paso.ia.grok.conector.titulo" = "在 Grok 中添加";
+"integracionesGuia.paso.ia.grok.conector.cuerpo" = "在 Grok 中，找到添加自定义连接器（MCP）的选项。命名为“Yala”，并粘贴地址。";
+"integracionesGuia.paso.ia.grok.permiso.titulo" = "接受权限";
+"integracionesGuia.paso.ia.grok.permiso.cuerpo" = "接受 Yala 的权限，并用 Apple 或 Google 登录，使用你在 Yala 中用的同一个账户。";
+
+"integracionesGuia.paso.siri.decir.titulo" = "现在就试试";
+"integracionesGuia.paso.siri.decir.cuerpo" = "说“嘿 Siri，在 Yala 中创建一条记录”，再口述金额和用途。无需任何设置。";
+"integracionesGuia.paso.siri.misAtajos.titulo" = "你的 Yala 快捷指令";
+"integracionesGuia.paso.siri.misAtajos.cuerpo" = "在“快捷指令”App 中有“我的支出”“我的余额”“用照片或文件在 Yala 中记录”等。按住其中一个，可以把它放到主屏幕上。";
+
+"integracionesGuia.fac.openShortcuts" = "打开快捷指令";
+"integracionesGuia.fac.openShortcuts.detail" = "打开 App，而不是某个具体菜单";
+"integracionesGuia.fac.copyYala" = "复制“Yala”";
+"integracionesGuia.fac.copyYala.detail" = "用于粘贴到搜索栏";
+"integracionesGuia.fac.copied" = "已复制";
+"integracionesGuia.fac.copyAddress" = "复制地址";
+"integracionesGuia.fac.sendLink" = "把链接发给我";
+"integracionesGuia.fac.sendLink.detail" = "用于在电脑上操作：隔空投送、信息或邮件";
+"integracionesGuia.fac.openMail" = "打开 %@";
+"integracionesGuia.fac.openGmail.detail" = "打开你账户的转发标签";
+"integracionesGuia.fac.gmailAccount" = "你的 Gmail";
+"integracionesGuia.fac.confirm.searching" = "正在查找 Gmail 的邮件…";
+"integracionesGuia.fac.confirm.search" = "再找一次";
+"integracionesGuia.fac.confirm.link" = "在 Gmail 中确认";
+"integracionesGuia.fac.confirm.code" = "复制代码 %@";
+"integracionesGuia.fac.confirm.done" = "Gmail 已转发给 Yala";
+"integracionesGuia.fac.openIA" = "打开 %@";
+"integracionesGuia.fac.openIA.detail" = "打开 App";
+"integracionesGuia.fac.openMyShortcuts" = "打开我的 Yala 快捷指令";
+"integracionesGuia.address.loading" = "正在准备你的地址…";
+"integracionesGuia.address.failed" = "无法获取你的地址。请检查网络连接后重试。";
+"integracionesGuia.address.retry" = "重试";
+"integracionesGuia.address.needsAccount" = "为此，你的数据必须在 Yala 账户中，而不只是在 iCloud 中。请从“设置 › 集成”迁移后，再回到这里。";
+
+"integracionesGuia.listen.title" = "正在等待你的第一笔支出";
+"integracionesGuia.listen.test.avisos" = "用 %@ 付一笔小额款项。你也可以轻点“用示例通知试试”。";
+"integracionesGuia.listen.test.applePay" = "用 Apple Pay 付点什么：一杯咖啡就够了。";
+"integracionesGuia.listen.test.correos" = "把一张旧的 Rappi 收据或银行通知转发到你的 Yala 地址。";
+"integracionesGuia.listen.test.ia" = "对 %@ 说：“在 Yala 中记一笔 25 的午餐”。";
+"integracionesGuia.listen.test.siri" = "对 Siri 说：“在 Yala 中创建一条记录”，再说“打车 12”。";
+"integracionesGuia.listen.sample" = "用示例通知试试";
+"integracionesGuia.listen.sample.understood" = "Yala 理解为：%@。真实的通知就是这样进入你的收件箱的。这个示例不会被保存。";
+"integracionesGuia.listen.sample.notUnderstood" = "Yala 没有看懂这个示例。真实的通知会留在你的收件箱里，等你补全。";
+"integracionesGuia.listen.later" = "稍后再试";
+"integracionesGuia.arrived.title" = "你的第一笔支出自己来了！";
+"integracionesGuia.arrived.body" = "它在你的收件箱里，待检查的支出都在这里。保存后就会计入。";
+"integracionesGuia.arrived.inbox" = "收件箱";
+"integracionesGuia.arrived.see" = "在收件箱中查看";
+"integracionesGuia.arrived.finish" = "完成";
+
+"integracionesGuia.tutorials.section" = "集成";
+"integracionesGuia.siri.seeSteps" = "查看步骤";
+
+"integracionesGuia.intent.app" = "App";
+"integracionesGuia.intent.app.other" = "其他 App";
+"integracionesGuia.gmail.forwardsEverything" = "注意：如果选择「Forward a copy of incoming mail」，Gmail 会把你的所有邮件都转发给 Yala，而不只是银行的邮件。请保持选中「Disable forwarding」：最后一步的过滤器只会转发你选择的邮件。";

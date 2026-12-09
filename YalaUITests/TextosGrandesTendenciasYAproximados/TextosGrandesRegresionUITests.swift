@@ -105,8 +105,10 @@ final class TextosGrandesRegresionUITests: XCTestCase {
 
     func test_avisoDeEjemplo_enIngles_vaEnIngles_yLaPruebaLoLee() {
         let app = XCUIApplication()
+        // Integraciones 2.4 (parte 2): la pantalla de «Otra app» se abre desde el detalle de Avisos de apps, con la app
+        // sembrada (`XCUIApplication.bankNoticeSeedArguments`).
         app.launchForUITest(seed: "minimal", appleLanguages: "(en)", appleLocale: "en_US",
-                            extraArguments: ["-defaultCurrencyCode", "USD"])
+                            extraArguments: ["-defaultCurrencyCode", "USD"] + XCUIApplication.bankNoticeSeedArguments("other"))
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
         TextosGrandesNavegacion.openBankSample(app, bankID: "bank_notices_bank_other")
         let sample = app.staticTexts["bank_notice_sample"]

@@ -28,11 +28,22 @@ final class ConectaTuIAUITests: XCTestCase {
         return app
     }
 
-    /// Integraciones 2.4: Ajustes › Integraciones › Claude › «Ver los pasos otra vez» (antes, la fila «Tu IA»).
+    /// Integraciones 2.4: Ajustes › Integraciones › Claude › «Ver los pasos otra vez» (antes, la fila «Tu IA»). Desde la
+    /// parte 2 abre la guía de un paso por pantalla, que empieza por «¿Qué IA usas?».
     private func openTuIA(_ app: XCUIApplication) {
         app.openIntegracionGuide("claude")
-        XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_header"].firstMatch.waitForExistence(timeout: 10),
-                      "El detalle de Claude no abrió «Conecta tu IA».")
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_ia"].firstMatch.waitForExistence(timeout: 10),
+                      "El detalle de Claude no abrió la guía de tu IA.")
+    }
+
+    /// Del primer paso de la guía de las IA al de la dirección, con esa IA elegida.
+    private func goToAddress(_ app: XCUIApplication, ia: String) {
+        let choice = app.buttons["integracion_guia_choice_\(ia)"]
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "La guía no ofrece \(ia).")
+        choice.tap()
+        app.buttons["integracion_guia_next"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_address"].firstMatch.waitForExistence(timeout: 5),
+                      "No se llegó al paso de la dirección.")
     }
 
     private func openInbox(_ app: XCUIApplication) {
@@ -51,38 +62,47 @@ final class ConectaTuIAUITests: XCTestCase {
         let app = launch(["-uitest-inbox-empty"])
         openInbox(app)
         app.buttons["inbox_conecta_ia_connect"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_needs_account"].firstMatch.waitForExistence(timeout: 5),
-                      "Sin la cuenta de Yala, la página tiene que decir qué falta.")
-        XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_step_1"].firstMatch.exists, "Faltan los pasos.")
-        XCTAssertFalse(app.buttons["conecta_ia_copy"].isEnabled, "Sin la cuenta, «Copiar» va apagado.")
-        XCTAssertFalse(app.descendants(matching: .any)["conecta_ia_row"].firstMatch.exists,
-                       "Sin la cuenta no hay lista de conectadas.")
+        // Integraciones 2.4 (parte 2): la hoja abre la guía de un paso por pantalla; los pasos siguen a la vista y, sin
+        // la cuenta, el de la dirección dice qué falta y no deja copiar.
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_ia"].firstMatch.waitForExistence(timeout: 10),
+                      "Faltan los pasos.")
+        goToAddress(app, ia: "claude")
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_needs_account"].firstMatch.exists,
+                      "Sin la cuenta de Yala, la guía tiene que decir qué falta.")
+        XCTAssertFalse(app.buttons["integracion_guia_fac_copiarDireccionIA"].isEnabled, "Sin la cuenta, «Copiar» va apagado.")
         capture(app, "despues-1-ajustes-tu-ia-sin-cuenta")
-        app.segmentedControls["conecta_ia_provider"].buttons["ChatGPT"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_chatgpt_note"].firstMatch.waitForExistence(timeout: 5),
-                      "ChatGPT tiene que avisar del plan de pago y el modo desarrollador.")
+        app.buttons["integracion_guia_back"].tap()
+        goToAddress(app, ia: "chatgpt")
+        app.buttons["integracion_guia_next"].tap()
+        let body = app.staticTexts["integracion_guia_body"]
+        XCTAssertTrue(body.waitForExistence(timeout: 5) && body.label.contains("plan de pago"),
+                      "ChatGPT tiene que avisar del plan de pago y el modo desarrollador: «\(body.label)».")
     }
 
     func test_ajustes_conLaDemo_listaLasConectadas_yDesconectarQuitaUna() {
         let app = launch(["-uitest-conecta-tu-ia-demo"])
         openTuIA(app)
-        XCTAssertFalse(app.descendants(matching: .any)["conecta_ia_needs_account"].firstMatch.exists,
+        goToAddress(app, ia: "claude")
+        XCTAssertFalse(app.descendants(matching: .any)["integracion_guia_needs_account"].firstMatch.exists,
                        "Con la cuenta de Yala no hay aviso.")
-        let claude = app.buttons["conecta_ia_disconnect_demoClaude01"]
-        var swipes = 0
-        while !(claude.exists && claude.isHittable) && swipes < 8 {
-            app.swipeUp()
-            swipes += 1
-        }
-        XCTAssertTrue(claude.exists, "Falta «Desconectar» de Claude.")
-        XCTAssertTrue(app.buttons["conecta_ia_disconnect_demoChatGPT1"].exists, "Falta ChatGPT en la lista.")
+        XCTAssertTrue(app.buttons["integracion_guia_fac_copiarDireccionIA"].isEnabled)
         capture(app, "despues-2-ajustes-tu-ia-conectadas")
-        claude.tap()
+        // Integraciones 2.4: las conectadas y «Desconectar» viven en el detalle de cada IA (parte 1); desconectar una,
+        // tras confirmar, no se lleva la otra.
+        app.buttons["integracion_guia_exit"].tap()
+        let toggle = app.switches["integracion_ia_toggle"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "Falta «Desconectar» de Claude.")
+        toggle.switches.firstMatch.tap()
         let confirm = app.alerts.buttons["Desconectar"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Desconectar tiene que preguntar antes.")
         confirm.tap()
-        XCTAssertTrue(claude.waitForNonExistence(timeout: 10), "Claude sigue en la lista tras desconectar.")
-        XCTAssertTrue(app.buttons["conecta_ia_disconnect_demoChatGPT1"].exists, "ChatGPT no se tenía que ir.")
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 10), "Claude sigue conectada tras desconectar.")
+        let back = app.buttons.matching(NSPredicate(format: "label IN %@", ["Atrás", "Back"])).firstMatch
+        back.tap()
+        let chatgpt = app.descendants(matching: .any)["integraciones_chip_chatgpt"].firstMatch
+        XCTAssertTrue(chatgpt.waitForExistence(timeout: 5))
+        let conectada = expectation(for: NSPredicate(format: "label CONTAINS %@", "Conectado"), evaluatedWith: chatgpt)
+        XCTAssertEqual(XCTWaiter().wait(for: [conectada], timeout: 10), .completed, "ChatGPT no se tenía que ir.")
     }
 
     func test_bandejaVacia_tieneLaPuerta_queAbreLaPaginaEnUnaHoja() {
@@ -92,10 +112,11 @@ final class ConectaTuIAUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 10), "La Bandeja vacía tiene que ofrecer «Apunta desde tu IA».")
         capture(app, "despues-3-bandeja-vacia-puerta")
         app.buttons["inbox_conecta_ia_connect"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["conecta_ia_header"].firstMatch.waitForExistence(timeout: 10),
-                      "«Conectar» no abrió la página.")
-        let done = app.buttons["conecta_ia_done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 5), "La hoja necesita «Listo».")
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_ia"].firstMatch.waitForExistence(timeout: 10),
+                      "«Conectar» no abrió la guía.")
+        // Integraciones 2.4 (parte 2): en la hoja, «Salir» la cierra (antes, «Listo»).
+        let done = app.buttons["integracion_guia_exit"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "La hoja necesita «Salir».")
         done.tap()
         XCTAssertTrue(card.waitForExistence(timeout: 10), "Al cerrar, vuelve la Bandeja.")
     }

@@ -55,6 +55,16 @@ struct SiriShortcutsView: View {
                     }
                     .padding(.top, DS.Spacing.xxxl)
 
+                    // La guía de pasos de Siri (Integraciones 2.4, parte 2): la misma forma que las demás guías.
+                    NavigationLink {
+                        IntegracionGuiaView(.siri)
+                    } label: {
+                        YalaSecondaryButton(L10n.IntegracionesGuias24.siriSeeSteps, icon: "list.number") {}
+                            .allowsHitTesting(false)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("siri_shortcuts_see_steps")
+
                     // Section 1: Siri (highlighted)
                     siriSection
 

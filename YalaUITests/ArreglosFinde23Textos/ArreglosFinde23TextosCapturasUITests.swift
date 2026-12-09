@@ -122,16 +122,17 @@ final class ArreglosFinde23TextosCapturasUITests: XCTestCase {
     }
 
     func test_5_gmailPasosDosYTres() {
-        for (progress, name) in [("1", "9-gmail-paso-2"), ("2", "10-gmail-paso-3")] {
+        // Integraciones 2.4 (parte 2): la guía de un paso por pantalla; agregar la dirección es el paso 5 (índice 4) y
+        // confirmar, el 6 (índice 5).
+        for (progress, name) in [("4", "9-gmail-paso-2"), ("5", "10-gmail-paso-3")] {
             let app = XCUIApplication()
             app.launchForUITest(extraArguments: ["-uitest-bank-email", "-stepGuide.progress.bankEmailGmail", progress])
             _ = app.waitForUITestReady()
-            app.openIntegracionGuide("correos")  // Integraciones 2.4: antes, la fila «Correo del banco».
-            let gmail = app.buttons["bank_email_provider_gmail"]
-            guard gmail.waitForExistence(timeout: 10) else { return }
-            gmail.tap()
+            app.openIntegracionGuide("correos")
+            guard app.descendants(matching: .any)["integracion_guia_correos"].firstMatch.waitForExistence(timeout: 10)
+            else { return }
             sleep(2)
-            let action = app.buttons["step_guide_action"]
+            let action = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "integracion_guia_fac_")).firstMatch
             scrollTo(app, action, max: 4)
             capture(app, name)
             app.swipeUp()

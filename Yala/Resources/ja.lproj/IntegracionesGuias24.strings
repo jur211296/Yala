@@ -1,0 +1,148 @@
+/*
+  IntegracionesGuias24.strings
+  Yala
+
+  連携ガイド（2.4 パート2）：1画面に1ステップ、「戻る」と「次へ」付き。専用のテーブルで、アプリの言語で読み込みます（`L10n.IntegracionesGuias24`）。Yala、Apple Pay、Siri、Claude、ChatGPT、Grok、Gmail、Outlook、iCloud Mail、Safari、Yape、銀行名はブランド名のため翻訳しません。iOSで操作する項目の名前は、iOSがこの言語で使っている表記にしています。「テキストから取引を記録」と「Apple Payの支払いを記録」はショートカットのアクション名で、変更しません（ラウンド2の決定16）。
+*/
+
+"integracionesGuia.exit" = "終了";
+"integracionesGuia.exit.hint" = "進み具合は保存されます。戻ってきたら、ここから続けられます。";
+"integracionesGuia.stepOf" = "%1$d / %2$d";
+"integracionesGuia.dots" = "ステップ";
+"integracionesGuia.dot.seen" = "ステップ%dへ";
+"integracionesGuia.dot.notYet" = "ステップ%d、まだ進めません";
+"integracionesGuia.back" = "戻る";
+"integracionesGuia.next" = "次へ";
+"integracionesGuia.readyToTest" = "準備OK、試してみる";
+"integracionesGuia.inApp" = "%@で";
+"integracionesGuia.app.settings" = "設定";
+"integracionesGuia.app.shortcuts" = "ショートカット";
+"integracionesGuia.app.other" = "その他のアプリ";
+"integracionesGuia.app.yours" = "お使いのアプリ";
+
+"integracionesGuia.guide.avisos" = "アプリの通知";
+"integracionesGuia.guide.applePay" = "Apple Pay";
+"integracionesGuia.guide.correos" = "メール";
+"integracionesGuia.guide.ia" = "Claude、ChatGPT、Grok";
+"integracionesGuia.guide.siri" = "Siri";
+"integracionesGuia.stepsCount" = "%dステップ";
+
+"integracionesGuia.paso.avisos.app.titulo" = "どのアプリの通知を読み取りますか？";
+"integracionesGuia.paso.avisos.app.cuerpo" = "支払いや入金を知らせてくれるアプリを選びます。Yape、銀行のアプリ、その他でもOKです。あとから追加できます。";
+"integracionesGuia.paso.avisos.previsualizacion.titulo" = "通知の文面が見えるようにします";
+"integracionesGuia.paso.avisos.previsualizacion.cuerpo" = "iPhoneの「設定」で「通知」をタップし、%@を開き、「プレビューを表示」で「常に」を選びます。こうすると、iPhoneがロックされていても通知に金額が入ります。";
+"integracionesGuia.paso.avisos.mas.titulo" = "ショートカットAppを開いて＋をタップ";
+"integracionesGuia.paso.avisos.mas.cuerpo" = "ショートカットはiPhoneに最初から入っています。＋は下の中央にあります。「新規ショートカット」が開きます。";
+"integracionesGuia.paso.avisos.notificacion.titulo" = "「通知」を選びます";
+"integracionesGuia.paso.avisos.notificacion.cuerpo" = "下のシートで「オートメーション」タブをタップします。「App」まで下にスクロールして「通知」をタップします。";
+"integracionesGuia.paso.avisos.appDelAviso.titulo" = "%@を選びます";
+"integracionesGuia.paso.avisos.appDelAviso.cuerpo" = "上のブロックで「App」をタップし、%@を選びます。フィルタは何も設定しません。";
+"integracionesGuia.paso.avisos.accion.titulo" = "Yalaのアクションを追加します";
+"integracionesGuia.paso.avisos.accion.cuerpo" = "シートの検索欄に「Yala」と入力し、「テキストから取引を記録」をタップします。通知の下に入ります。";
+"integracionesGuia.paso.avisos.variable.titulo" = "読み取るテキストを選びます";
+"integracionesGuia.paso.avisos.variable.cuerpo" = "「テキスト」をタップし、「変数を選択」から「通知」を選びます。";
+"integracionesGuia.paso.avisos.campoApp.titulo" = "どのアプリか伝えて保存します";
+"integracionesGuia.paso.avisos.campoApp.cuerpo" = "アクションの›をタップし、「App」で%@を選びます。左上の‹をタップして保存します。";
+
+"integracionesGuia.paso.applePay.cartera.titulo" = "「ウォレット」を選びます";
+"integracionesGuia.paso.applePay.cartera.cuerpo" = "下のシートで「オートメーション」タブをタップし、「ウォレット」を選びます。使っているカードにチェックを入れます。";
+"integracionesGuia.paso.applePay.accion.titulo" = "Yalaのアクションを追加します";
+"integracionesGuia.paso.applePay.accion.cuerpo" = "検索欄に「Yala」と入力し、「Apple Payの支払いを記録」をタップします。";
+"integracionesGuia.paso.applePay.cantidad.titulo" = "金額を渡します";
+"integracionesGuia.paso.applePay.cantidad.cuerpo" = "「金額」をタップし、「ショートカットの入力」から「金額」を選びます。";
+"integracionesGuia.paso.applePay.comercio.titulo" = "店名を渡して保存します";
+"integracionesGuia.paso.applePay.comercio.cuerpo" = "「店舗」をタップし、「ショートカットの入力」から「店舗」を選びます。「実行時に表示」が見えたらオフにします。‹をタップして保存します。";
+"integracionesGuia.paso.applePay.tarjeta.titulo" = "どのカードで払ったか伝えます（省略できます）";
+"integracionesGuia.paso.applePay.tarjeta.cuerpo" = "Yalaのアクションで「さらに表示」をタップし、「カード」で変数「カード」を選びます。";
+
+"integracionesGuia.paso.correos.remitentes.titulo" = "Yalaにどのメールを読ませますか？";
+"integracionesGuia.paso.correos.remitentes.cuerpo" = "銀行、Rappi、Uberなどのメールです。それぞれのメールを1通開いて、「差出人」で誰が送っているか確認します。そのアドレスが必要になります。";
+"integracionesGuia.paso.correos.correo.titulo" = "どのメールを使っていますか？";
+"integracionesGuia.paso.correos.correo.cuerpo" = "Gmail、Outlook、iCloud Mailのどれかを選びます。そのメールの手順を表示します。";
+"integracionesGuia.paso.correos.direccion.titulo" = "Yalaのアドレスをコピー";
+"integracionesGuia.paso.correos.direccion.cuerpo" = "あなた専用のアドレスです。コピーしてください。%@に貼り付けます。";
+"integracionesGuia.paso.correos.gmail.escritorio.titulo" = "GmailをPC版で開きます";
+"integracionesGuia.paso.correos.gmail.escritorio.cuerpo" = "最初の1回だけ：Safariでmail.google.comを開き、アドレスバーのメニューボタンから「Webサイト設定…」をタップして「デスクトップ用Webサイトを表示」をオンにします。パソコンで行うこともできます。";
+"integracionesGuia.paso.correos.gmail.reenvio.titulo" = "Yalaのアドレスを追加します";
+"integracionesGuia.paso.correos.gmail.reenvio.cuerpo" = "Gmailのアドレスを入力して「Gmailを開く」をタップすると、「転送とPOP/IMAP」が開きます。「転送先アドレスを追加」をタップし、Yalaのアドレスを貼り付けて、「次へ」「続行」「OK」をタップします。";
+"integracionesGuia.paso.correos.gmail.confirmar.titulo" = "転送を確認します";
+"integracionesGuia.paso.correos.gmail.confirmar.cuerpo" = "GmailがYalaに確認メールを送ります。Yalaが自動で探します。届いたらボタンをタップし、Gmailで確認します。";
+"integracionesGuia.paso.correos.gmail.filtro.titulo" = "送信元ごとにフィルタを作ります";
+"integracionesGuia.paso.correos.gmail.filtro.cuerpo" = "Gmailで「検索オプションを表示」をタップします。「From」にRappiのアドレスを入力し、「フィルタを作成」をタップします。「次のアドレスに転送する」にチェックを入れ、Yalaのアドレスを選んで「フィルタを作成」をタップします。送信元ごとに繰り返します。";
+"integracionesGuia.paso.correos.outlook.abrir.titulo" = "Outlookのルールを開きます";
+"integracionesGuia.paso.correos.outlook.abrir.cuerpo" = "「Outlookを開く」をタップします。SafariでOutlookのルールの画面が開きます。求められたらログインします。";
+"integracionesGuia.paso.correos.outlook.regla.titulo" = "送信元ごとにルールを作ります";
+"integracionesGuia.paso.correos.outlook.regla.cuerpo" = "「新しいルールを追加」をタップし、「Yala」など名前を付けます。条件は「差出人」を選び、送信元のアドレスを入力します。アクションは「転送先」を選び、Yalaのアドレスを貼り付けます。「保存」をタップします。送信元ごとに繰り返します。";
+"integracionesGuia.paso.correos.icloud.abrir.titulo" = "iCloud Mailのルールを開きます";
+"integracionesGuia.paso.correos.icloud.abrir.cuerpo" = "「iCloud Mailを開く」をタップします。Safariでicloud.comが開きます。求められたらApple Accountでサインインします。歯車をタップして「ルール」を選びます。";
+"integracionesGuia.paso.correos.icloud.regla.titulo" = "送信元ごとにルールを作ります";
+"integracionesGuia.paso.correos.icloud.regla.cuerpo" = "「ルールを追加」をタップします。「メッセージが」で「の差出人である」を選び、送信元のアドレスを入力します。「実行する処理」で「転送先」を選び、Yalaのアドレスを貼り付けます。「完了」をタップします。送信元ごとに繰り返します。";
+
+"integracionesGuia.paso.ia.elegir.titulo" = "どのAIを使っていますか？";
+"integracionesGuia.paso.ia.elegir.cuerpo" = "Claude、ChatGPT、Grokのどれかです。手順は少しずつ違います。";
+"integracionesGuia.paso.ia.direccion.titulo" = "AI用にYalaのアドレスをコピー";
+"integracionesGuia.paso.ia.direccion.cuerpo" = "AIとYalaをつなぐアドレスです。%@に貼り付けます。";
+"integracionesGuia.paso.ia.claude.conector.titulo" = "Claudeに追加します";
+"integracionesGuia.paso.ia.claude.conector.cuerpo" = "Claudeで「設定」をタップし、「コネクタ」から「カスタムコネクタを追加」を選びます。名前を「Yala」にして、アドレスを貼り付けます。";
+"integracionesGuia.paso.ia.claude.permiso.titulo" = "接続して許可します";
+"integracionesGuia.paso.ia.claude.permiso.cuerpo" = "「接続」をタップし、Yalaの許可を承認して、AppleまたはGoogleでログインします。Yalaで使っているのと同じアカウントです。";
+"integracionesGuia.paso.ia.chatgpt.conector.titulo" = "開発者モードをオンにします";
+"integracionesGuia.paso.ia.chatgpt.conector.cuerpo" = "ChatGPTで「設定」をタップし、「アプリとコネクタ」、「詳細設定」の順に開いて、開発者モードをオンにします。ChatGPTの有料プランが必要です。";
+"integracionesGuia.paso.ia.chatgpt.permiso.titulo" = "コネクタ「Yala」を作ります";
+"integracionesGuia.paso.ia.chatgpt.permiso.cuerpo" = "「Yala」という名前のコネクタを、OAuth認証で作り、アドレスを貼り付けます。許可を承認して、AppleまたはGoogleでログインします。";
+"integracionesGuia.paso.ia.grok.conector.titulo" = "Grokに追加します";
+"integracionesGuia.paso.ia.grok.conector.cuerpo" = "Grokで、カスタムコネクタ（MCP）を追加するオプションを探します。名前を「Yala」にして、アドレスを貼り付けます。";
+"integracionesGuia.paso.ia.grok.permiso.titulo" = "許可を承認します";
+"integracionesGuia.paso.ia.grok.permiso.cuerpo" = "Yalaの許可を承認して、AppleまたはGoogleでログインします。Yalaで使っているのと同じアカウントです。";
+
+"integracionesGuia.paso.siri.decir.titulo" = "今すぐ試せます";
+"integracionesGuia.paso.siri.decir.cuerpo" = "「Hey Siri、Yalaに記録を作成」と話しかけ、金額と内容を伝えます。設定は不要です。";
+"integracionesGuia.paso.siri.misAtajos.titulo" = "Yalaのショートカット";
+"integracionesGuia.paso.siri.misAtajos.cuerpo" = "ショートカットAppに「支出」「残高」「Yalaに写真やファイルで記録」などがあります。どれかを長押しすると、ホーム画面に置けます。";
+
+"integracionesGuia.fac.openShortcuts" = "ショートカットを開く";
+"integracionesGuia.fac.openShortcuts.detail" = "Appを開きます（特定のメニューではありません）";
+"integracionesGuia.fac.copyYala" = "「Yala」をコピー";
+"integracionesGuia.fac.copyYala.detail" = "検索欄に貼り付けるため";
+"integracionesGuia.fac.copied" = "コピーしました";
+"integracionesGuia.fac.copyAddress" = "アドレスをコピー";
+"integracionesGuia.fac.sendLink" = "リンクを自分に送る";
+"integracionesGuia.fac.sendLink.detail" = "パソコンで行う場合：AirDrop、メッセージ、メール";
+"integracionesGuia.fac.openMail" = "%@を開く";
+"integracionesGuia.fac.openGmail.detail" = "アカウントの転送タブを開きます";
+"integracionesGuia.fac.gmailAccount" = "あなたのGmail";
+"integracionesGuia.fac.confirm.searching" = "Gmailのメールを探しています…";
+"integracionesGuia.fac.confirm.search" = "もう一度探す";
+"integracionesGuia.fac.confirm.link" = "Gmailで確認";
+"integracionesGuia.fac.confirm.code" = "コード%@をコピー";
+"integracionesGuia.fac.confirm.done" = "GmailはすでにYalaに転送しています";
+"integracionesGuia.fac.openIA" = "%@を開く";
+"integracionesGuia.fac.openIA.detail" = "Appを開きます";
+"integracionesGuia.fac.openMyShortcuts" = "Yalaのショートカットを開く";
+"integracionesGuia.address.loading" = "アドレスを準備しています…";
+"integracionesGuia.address.failed" = "アドレスを取得できませんでした。接続を確認して、もう一度お試しください。";
+"integracionesGuia.address.retry" = "もう一度試す";
+"integracionesGuia.address.needsAccount" = "この設定には、データがiCloudだけでなくYalaのアカウントにある必要があります。「設定 › 連携」から移して、ここに戻ってください。";
+
+"integracionesGuia.listen.title" = "最初の支出を待っています";
+"integracionesGuia.listen.test.avisos" = "%@で少額の支払いをしてみてください。「サンプル通知で試す」をタップしても試せます。";
+"integracionesGuia.listen.test.applePay" = "Apple Payで何か支払ってみてください。コーヒー1杯で十分です。";
+"integracionesGuia.listen.test.correos" = "古いRappiのレシートや銀行の通知を、Yalaのアドレスに転送します。";
+"integracionesGuia.listen.test.ia" = "%@に「Yalaに25のランチを記録して」と伝えます。";
+"integracionesGuia.listen.test.siri" = "Siriに「Yalaに記録を作成」と言い、続けて「タクシー12」と言います。";
+"integracionesGuia.listen.sample" = "サンプル通知で試す";
+"integracionesGuia.listen.sample.understood" = "Yalaは「%@」と理解しました。本物の通知もこうして受信箱に届きます。このサンプルは保存されません。";
+"integracionesGuia.listen.sample.notUnderstood" = "Yalaはこのサンプルを理解できませんでした。本物の通知は受信箱に残るので、あとで入力を完成できます。";
+"integracionesGuia.listen.later" = "あとで試す";
+"integracionesGuia.arrived.title" = "最初の支出が自動で届きました！";
+"integracionesGuia.arrived.body" = "確認待ちの支出が入る受信箱にあります。保存すると集計に入ります。";
+"integracionesGuia.arrived.inbox" = "受信箱";
+"integracionesGuia.arrived.see" = "受信箱で見る";
+"integracionesGuia.arrived.finish" = "完了";
+
+"integracionesGuia.tutorials.section" = "連携";
+"integracionesGuia.siri.seeSteps" = "手順を見る";
+
+"integracionesGuia.intent.app" = "App";
+"integracionesGuia.intent.app.other" = "その他のアプリ";
+"integracionesGuia.gmail.forwardsEverything" = "注意：「Forward a copy of incoming mail」を選ぶと、Gmail は銀行のメールだけでなく、すべてのメールを Yala に転送します。「Disable forwarding」を選んだままにしてください。最後のステップのフィルタが、選んだメールだけを送ります。";

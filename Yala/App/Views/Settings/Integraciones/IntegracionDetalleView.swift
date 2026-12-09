@@ -28,6 +28,9 @@ struct IntegracionDetalleView: View {
     @State private var copiada = false
     /// Sube al cancelar «Desconectar»: rehace el interruptor de la IA, que vuelve a encendido.
     @State private var desconexionesCanceladas = 0
+    /// Sube cada vez que el detalle aparece: el avance de las guías de un paso por pantalla (2.4, parte 2) vive en
+    /// `UserDefaults` y nadie lo observa, así que al volver de «Salir» el botón tiene que releerlo.
+    @State private var apariciones = 0
 
     var body: some View {
         let correosTieneCuenta = IntegracionesCuenta.correos()
@@ -80,7 +83,10 @@ struct IntegracionDetalleView: View {
         } message: {
             Text(L10n.Integraciones24.iaDisconnectBody(kind.nombre))
         }
-        .onAppear { estado.refrescarLocal(context: modelContext) }
+        .onAppear {
+            estado.refrescarLocal(context: modelContext)
+            apariciones += 1
+        }
         .task { await refrescarRemoto() }
         .onChange(of: scenePhase) { _, fase in
             guard fase == .active else { return }
@@ -164,7 +170,10 @@ struct IntegracionDetalleView: View {
         switch kind {
         case .correos: estado.correosAvance
         case .applePay: estado.applePayAvance
-        default: false
+        // Las guías de un paso por pantalla (2.4, parte 2) guardan su avance también en Avisos y en las IA.
+        case .avisos, .claude, .chatgpt, .grok:
+            apariciones >= 0 && IntegracionGuiaProgresoStore.tieneAvance(IntegracionGuiaID.de(kind).progresoID)
+        case .siri: false
         }
     }
 

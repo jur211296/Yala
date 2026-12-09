@@ -82,8 +82,9 @@ struct CloudSessionRevisionWiringTests {
         ("Yala/App/Views/Panel/PrimerosPasosHomeScreenPresentation.swift",
          "private var showsMail: Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
         // «Avisos del banco» (encargo del 23-nov-2026): la fila y el botón que llevan a «Correo del banco».
-        ("Yala/App/Views/Settings/AtajoBanco/BankNoticesView.swift",
-         "private var offersBankEmail: Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
+        // Integraciones 2.4 (parte 2): `BankNoticesView` abre la guía nueva; quien pinta según la cuenta es su paso.
+        ("Yala/App/Views/Settings/IntegracionesGuia/IntegracionGuiaPasoView.swift",
+         "private var correosTieneCuenta: Bool {", "return UITestHooks.bankEmailFake || IntegracionesCuenta.correos()"),
         ("Yala/App/Views/Settings/AtajoBanco/BankNoticeBankView.swift",
          "private var offersBankEmail: Bool {", "return UITestHooks.bankEmailFake || BankEmailEntryLogic.showsRow("),
         ("Yala/App/Views/Profile/YalaAccountView.swift",
@@ -92,8 +93,9 @@ struct CloudSessionRevisionWiringTests {
          "guard verdictIsTerminal else { return false }", "return CloudAttestNoticeLogic.showsNotice("),
         ("Yala/App/Views/Shared/AppleIDCloseNoticeView.swift",
          "private var currentCell: CloudSignOutFlowLogic.Path {", "return CloudSignOutFlowLogic.path("),
-        ("Yala/App/Views/Settings/ConectaTuIA/ConectaTuIAView.swift",
-         "private var availability: ConectaTuIALogic.Availability {", "return ConectaTuIALogic.availability("),
+        // Integraciones 2.4 (parte 2): `ConectaTuIAView` abre la guía nueva; el paso de la dirección pinta según la cuenta.
+        ("Yala/App/Views/Settings/IntegracionesGuia/IntegracionGuiaPasoView.swift",
+         "private var iaTieneCuenta: Bool {", "return IntegracionesCuenta.ia()"),
         ("Yala/App/Views/Groups/GroupInviteOnboardingView.swift",
          "private var joinTapRoute: GroupInviteGroupFirstLogic.JoinTapRoute {",
          "return GroupInviteGroupFirstLogic.joinTapRoute("),

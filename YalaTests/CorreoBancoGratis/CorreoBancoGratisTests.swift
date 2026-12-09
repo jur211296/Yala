@@ -71,12 +71,14 @@ struct CorreoBancoGratisScreenTests {
     ]
 
     @Test func laVista_noPintaCupoNiSinLeerNiYalaPro() throws {
-        let view = CorreoBancoGratisSource.codeOnly(try CorreoBancoGratisSource.read("Yala/App/Views/Settings/BankEmailForwardingView.swift"))
+        // Integraciones 2.4 (parte 2): la dirección de Yala y los correos se pintan en el paso de la guía nueva.
+        let view = CorreoBancoGratisSource.codeOnly(try CorreoBancoGratisSource.read(
+            "Yala/App/Views/Settings/IntegracionesGuia/IntegracionGuiaPasoView.swift"))
         for forbidden in Self.forbiddenInView {
             #expect(!view.contains(forbidden), "La pantalla del correo del banco vuelve a mirar el cupo o Pro: \(forbidden).")
         }
         // Control: la lectura es del fichero bueno (sigue pintando la dirección y las guías).
-        #expect(view.contains("bank_email_address") && view.contains("bank_email_provider_"))
+        #expect(view.contains("integracion_guia_address") && view.contains("BankEmailProvider.allCases"))
     }
 
     @Test func elModelo_noDependeDelCupo() throws {

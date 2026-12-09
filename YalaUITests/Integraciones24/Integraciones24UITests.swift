@@ -75,8 +75,9 @@ final class Integraciones24UITests: XCTestCase {
         app.openIntegracion("avisos")
         XCTAssertTrue(app.buttons["integracion_start"].waitForExistence(timeout: 5), "Sin conectar, falta «Empezar».")
         app.buttons["integracion_start"].tap()
-        XCTAssertTrue(app.descendants(matching: .any)["bank_notices_root"].firstMatch.waitForExistence(timeout: 10),
-                      "«Empezar» no abrió la guía de Avisos de hoy.")
+        // Integraciones 2.4 (parte 2): «Empezar» abre la guía nueva de un paso por pantalla (antes, la pantalla vieja).
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_avisos"].firstMatch.waitForExistence(timeout: 10),
+                      "«Empezar» no abrió la guía de Avisos de apps.")
     }
 
     func test_sinCuenta_correosDicePorQue() {

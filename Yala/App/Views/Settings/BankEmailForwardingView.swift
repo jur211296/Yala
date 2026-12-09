@@ -386,119 +386,21 @@ final class BankEmailModel {
     }
 }
 
+/// Ajustes › Integraciones › Correos › «Empezar» (2.4, parte 2): la guía de pasos exactos de un paso por pantalla
+/// (`IntegracionGuiaView`), que pide la dirección de Yala, abre Gmail, Outlook o iCloud Mail y busca la confirmación de
+/// Gmail con el mismo `BankEmailModel`. `BankEmailGuideView` (la guía por correo de 2.3) se queda sin entrada en la app.
 struct BankEmailForwardingView: View {
-    @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.settingsListIsAlongside) private var settingsListIsAlongside
-    @State private var model = BankEmailModel()
-    @State private var copied = false
 
     var body: some View {
-        YalaSettingsList {
-            Section {
-                VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                    Image(systemName: "envelope.badge.fill")
-                        .font(DS.Typography.amountLarge)
-                        .foregroundStyle(.thAccentText)
-                        .accessibilityHidden(true)
-                    Text(L10n.BankEmail.intro)
-                        .font(DS.Typography.body)
-                        .foregroundStyle(.thSecondaryText)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                // Aire lateral del bloque, como las cabeceras de sección: con la fila sin márgenes y el texto alineado a la
-                // izquierda, `sm` dejaba cortado el borde de los glifos de la primera columna (medido en la captura).
-                .padding(.horizontal, DS.Spacing.lg)
-                .padding(.top, DS.Spacing.lg)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .listRowBackground(Color.clear)
-                .listRowInsets(EdgeInsets())
-                .listRowSeparator(.hidden)
+        IntegracionGuiaView(.correos)
+            .task {
+                // Lo que ya llegó pasa a la Bandeja sin esperar a la próxima vuelta a primer plano, como antes.
+                await BankEmailDraftService.syncIfNeeded(context: modelContext)
             }
-
-            // Sin cupo ni «Ver Yala Pro» desde el 2026-11-29: el correo del banco es gratis y sin límite para todos.
-            YalaSettingsSection(L10n.BankEmail.addressCaption) {
-                addressContent
-            }
-
-            YalaSettingsSection(L10n.BankEmail.guidesCaption) {
-                ForEach(BankEmailProvider.allCases) { provider in
-                    NavigationLink(value: provider) {
-                        Text(provider.name)
-                            .foregroundStyle(.thPrimaryText)
-                    }
-                    .disabled(model.info == nil)
-                    .accessibilityIdentifier("bank_email_provider_\(provider.rawValue)")
-                }
-            } footer: {
-                Text(L10n.BankEmail.privacyFooter)
-            }
-        }
-        .yalaScreenBackground(.subtle)
-        .navigationTitle(L10n.BankEmail.title)
-        .navigationBarTitleDisplayMode(.inline)
-        .swipeBack()
-        .toolbar {
-            if !settingsListIsAlongside {
-                ToolbarItem(placement: .topBarLeading) {
-                    YalaToolbarButton(systemName: "chevron.left", label: L10n.Action.back) { dismiss() }
-                }
-            }
-        }
-        .navigationDestination(for: BankEmailProvider.self) { provider in
-            BankEmailGuideView(provider: provider, model: model)
-        }
-        .task {
-            await model.refresh()
-            // Con la dirección lista, lo que ya llegó pasa a la Bandeja sin esperar a la próxima vuelta a primer plano.
-            await BankEmailDraftService.syncIfNeeded(context: modelContext)
-        }
-        .accessibilityIdentifier("bank_email_root")
-    }
-
-    @ViewBuilder
-    private var addressContent: some View {
-        switch model.phase {
-        case .loading:
-            HStack(spacing: DS.Spacing.sm) {
-                ProgressView()
-                Text(L10n.BankEmail.addressLoading)
-                    .foregroundStyle(.thSecondaryText)
-            }
-        case .failed:
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                Text(L10n.BankEmail.addressError)
-                    .foregroundStyle(.thSecondaryText)
-                    .fixedSize(horizontal: false, vertical: true)
-                Button(L10n.BankEmail.retry) {
-                    Task { await model.refresh() }
-                }
-                .accessibilityIdentifier("bank_email_retry")
-            }
-        case .ready(let info):
-            VStack(alignment: .leading, spacing: DS.Spacing.sm) {
-                Text(verbatim: info.address)
-                    .font(DS.Typography.bodyBold)
-                    .foregroundStyle(.thPrimaryText)
-                    .textSelection(.enabled)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.7)
-                    .accessibilityIdentifier("bank_email_address")
-                Button {
-                    UIPasteboard.general.string = info.address
-                    copied = true
-                    DS.Haptic.success()
-                } label: {
-                    Label(copied ? L10n.BankEmail.copied : L10n.BankEmail.copyAddress,
-                          systemImage: copied ? "checkmark" : "doc.on.doc")
-                }
-                .accessibilityIdentifier("bank_email_copy")
-            }
-        }
     }
 }
 
-// MARK: - Guía por correo
 
 struct BankEmailGuideView: View {
     let provider: BankEmailProvider

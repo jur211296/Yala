@@ -105,7 +105,8 @@ final class TextosGrandesCapturasUITests: XCTestCase {
                                                  ("peru", "en_PE", "PEN", "bank_notices_bank_bcp")] {
             let app = XCUIApplication()
             app.launchForUITest(seed: "minimal", appleLanguages: "(en)", appleLocale: locale,
-                                extraArguments: ["-defaultCurrencyCode", moneda] + sizeArgs)
+                                extraArguments: ["-defaultCurrencyCode", moneda] + sizeArgs
+                                    + XCUIApplication.bankNoticeSeedArguments(TextosGrandesNavegacion.bank(banco)))
             XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente.")
             TextosGrandesNavegacion.openBankSample(app, bankID: banco)
             pause(1)
@@ -195,20 +196,20 @@ enum TextosGrandesNavegacion {
         }
     }
 
-    /// Ajustes › Avisos del banco › el banco pedido, hasta el aviso de ejemplo (el texto con la tarjeta «****»).
+    /// Ajustes › Integraciones › Avisos de apps › «Cuenta para <app>», hasta el aviso de ejemplo (el texto con la tarjeta
+    /// «****»). Integraciones 2.4 (parte 2): la app se siembra con `XCUIApplication.bankNoticeSeedArguments`.
     @discardableResult
     static func openBankSample(_ app: XCUIApplication, bankID: String) -> XCUIElement {
-        app.openIntegracionGuide("avisos")  // Integraciones 2.4: antes, la fila «Avisos del banco».
-        let bank = app.buttons[bankID]
-        XCTAssertTrue(app.staticTexts.firstMatch.waitForExistence(timeout: 10), "No se abrió «Avisos del banco».")
-        scrollTo(bank, in: app)
-        bank.tap()
+        app.openBankNoticePage(bank(bankID))
         let button = app.buttons["bank_notice_test_button"]
         scrollTo(button, in: app)
         let sample = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", " · ")).firstMatch
         XCTAssertTrue(sample.waitForExistence(timeout: 5), "No se ve el aviso de ejemplo.")
         return sample
     }
+
+    /// `bank_notices_bank_bcp` → `bcp`: el id de la fila de antes, que siguen usando las pruebas, a la app que se siembra.
+    static func bank(_ bankID: String) -> String { bankID.replacingOccurrences(of: "bank_notices_bank_", with: "") }
 
     static func scrollTo(_ element: XCUIElement, in app: XCUIApplication) {
         var scrolls = 0

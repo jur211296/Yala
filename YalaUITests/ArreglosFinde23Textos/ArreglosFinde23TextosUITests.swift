@@ -101,26 +101,25 @@ final class ArreglosFinde23TextosUITests: XCTestCase {
 
     // MARK: - Reenviar desde Gmail
 
-    /// La dirección ya estaba confirmada y Gmail no manda otro correo: «Ya la confirmé en Gmail» lleva al filtro.
+    /// La dirección ya estaba confirmada y Gmail no manda otro correo: se sigue al filtro. Integraciones 2.4 (parte 2):
+    /// en la guía de un paso por pantalla «Siguiente» está siempre abajo, así que no hace falta «Ya la confirmé en Gmail».
     func test_gmailConfirm_withoutAnything_alreadyConfirmedExitMovesToTheFilter() {
-        let app = launchAndOpenBankEmail(extra: ["-stepGuide.progress.bankEmailGmail", "2"])
-        app.buttons["bank_email_provider_gmail"].tap()
-        assertProgress("Paso 3 de 5", in: app)
-        let exit = app.buttons["step_guide_secondary_action"]
-        XCTAssertTrue(exit.waitForExistence(timeout: 5), "El paso de confirmar no tiene salida si no llega nada.")
-        XCTAssertTrue(exit.label.contains("Ya la confirmé en Gmail"), "«\(exit.label)»")
-        exit.tap()
-        assertProgress("Paso 4 de 5", in: app)
+        let app = launchAndOpenBankEmail(extra: ["-stepGuide.progress.bankEmailGmail", "5"])
+        assertStep(5, in: app)
+        XCTAssertFalse(app.staticTexts["integracion_guia_confirm_done"].exists, "No llegó nada y dice que ya reenvía.")
+        let next = app.buttons["integracion_guia_next"]
+        XCTAssertTrue(next.waitForExistence(timeout: 5) && next.isEnabled, "El paso de confirmar no tiene salida si no llega nada.")
+        next.tap()
+        assertStep(6, in: app)
     }
 
     /// El paso de añadir la dirección pregunta con qué cuenta de Gmail se abre (varias cuentas en Safari).
     func test_gmailAdd_asksWhichGmailAccountToOpen() {
-        let app = launchAndOpenBankEmail(extra: ["-stepGuide.progress.bankEmailGmail", "1"])
-        app.buttons["bank_email_provider_gmail"].tap()
-        assertProgress("Paso 2 de 5", in: app)
-        let field = app.textFields["bank_email_gmail_account"]
+        let app = launchAndOpenBankEmail(extra: ["-stepGuide.progress.bankEmailGmail", "4"])
+        assertStep(4, in: app)
+        let field = app.textFields["integracion_guia_gmail_account"]
         XCTAssertTrue(field.waitForExistence(timeout: 5), "Falta el campo del correo de Gmail.")
-        XCTAssertTrue(app.buttons["step_guide_action"].label.contains("Abrir Gmail"))
+        XCTAssertTrue(app.buttons["integracion_guia_fac_abrirCorreo"].label.contains("Abrir Gmail"))
     }
 
     // MARK: - Esqueleto del Panel
@@ -146,21 +145,22 @@ final class ArreglosFinde23TextosUITests: XCTestCase {
 
     // MARK: - Helpers
 
+    /// Integraciones 2.4 (parte 2): la guía de Correos de un paso por pantalla; los de Gmail son 4 reenvío · 5 confirmar ·
+    /// 6 filtro, y el avance se guarda en la misma clave.
     private func launchAndOpenBankEmail(extra: [String]) -> XCUIApplication {
         let app = XCUIApplication()
         app.launchForUITest(extraArguments: ["-uitest-bank-email"] + extra)
         XCTAssertTrue(app.waitForUITestReady(), "La app no señaló uitest_ready.")
-        // Integraciones 2.4: Ajustes › Integraciones › Correos › «Empezar» (antes, la fila «Correo del banco»).
         app.openIntegracionGuide("correos")
-        XCTAssertTrue(app.buttons["bank_email_provider_gmail"].waitForExistence(timeout: 10), "No se abrió «Correo del banco».")
+        XCTAssertTrue(app.descendants(matching: .any)["integracion_guia_correos"].firstMatch.waitForExistence(timeout: 10),
+                      "No se abrió la guía de Correos.")
         return app
     }
 
-    private func assertProgress(_ expected: String, in app: XCUIApplication) {
-        let progress = app.descendants(matching: .any)["step_guide_progress"]
-        XCTAssertTrue(progress.waitForExistence(timeout: 5), "Falta el progreso de arriba.")
-        let matched = expectation(for: NSPredicate(format: "label CONTAINS %@", expected), evaluatedWith: progress)
-        XCTAssertEqual(XCTWaiter().wait(for: [matched], timeout: 5), .completed,
-                       "El progreso no dice «\(expected)»: «\(progress.label)».")
+    private func assertStep(_ index: Int, in app: XCUIApplication) {
+        let dot = app.buttons["integracion_guia_dot_\(index)"]
+        XCTAssertTrue(dot.waitForExistence(timeout: 5), "Falta la rayita \(index).")
+        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: dot)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 5), .completed, "La guía no está en el paso \(index + 1).")
     }
 }
