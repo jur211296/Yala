@@ -113,17 +113,23 @@ enum Avisos24Envio {
 
 // MARK: - Categorías
 
-/// Los botones del aviso del pago automático. La parte 2 añade la vista ampliada sobre estas mismas categorías.
+/// Los botones del aviso del pago automático. La parte 2 añade la vista ampliada (`YalaNotificacionAprobar`) sobre estas
+/// mismas categorías y la de «no se pudo guardar».
 nonisolated enum Avisos24Categorias {
     /// Borrador completo: «Aprobar», «Recordar en 1 hora», «Cambiar en Yala».
     static let pagoListo = "yala.avisos24.pagoListo"
     /// Borrador al que le falta cuenta o subcategoría: solo «Completar en Yala».
     static let pagoIncompleto = "yala.avisos24.pagoIncompleto"
 
-    static let aprobar = "yala.avisos24.aprobar"
-    static let recordar = "yala.avisos24.recordar"
-    static let cambiar = "yala.avisos24.cambiar"
-    static let completar = "yala.avisos24.completar"
+    /// «Aprobar» no pudo guardar (parte 2): solo «Abrir Yala para terminar».
+    static let pagoNoGuardado = Avisos24AprobarBotones.categoriaNoGuardado
+
+    // Los mismos identificadores que rehace la vista ampliada (`Avisos24AprobarBotones`, compartido con la extensión).
+    static let aprobar = Avisos24AprobarBotones.aprobar
+    static let recordar = Avisos24AprobarBotones.recordar
+    static let cambiar = Avisos24AprobarBotones.cambiar
+    static let completar = Avisos24AprobarBotones.completar
+    static let abrirParaTerminar = Avisos24AprobarBotones.abrirParaTerminar
 
     /// La categoría que le toca a un borrador. «Aprobar» solo sale con el borrador completo.
     static func categoria(borradorCompleto: Bool) -> String {
@@ -144,10 +150,15 @@ nonisolated enum Avisos24Categorias {
         let completarAccion = UNNotificationAction(
             identifier: completar, title: Avisos24Text.PagoAutomatico.completarEnYala,
             options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "chevron.right"))
+        let terminarAccion = UNNotificationAction(
+            identifier: abrirParaTerminar, title: AvisosAprobar24Text.abrirParaTerminar,
+            options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "chevron.right"))
         return [
             UNNotificationCategory(identifier: pagoListo, actions: [aprobarAccion, recordarAccion, cambiarAccion],
                                    intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: pagoIncompleto, actions: [completarAccion],
+                                   intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: pagoNoGuardado, actions: [terminarAccion],
                                    intentIdentifiers: [], options: []),
         ]
     }

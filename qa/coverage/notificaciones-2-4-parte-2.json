@@ -1,0 +1,17 @@
+{
+  "area": "notificaciones-2-4-parte-2",
+  "codeGlobs": [
+    "YalaNotificacionAprobar/**",
+    "Yala/App/Logic/Avisos24/Avisos24Aprobar*.swift",
+    "Yala/Resources/*.lproj/AvisosAprobar24.strings"
+  ],
+  "scenarioIDs": [
+    "N24-06",
+    "N24-07",
+    "N24-08"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Avisos24Aprobar/Avisos24AprobarUITests (vista ampliada del aviso del pago automático sobre la vitrina -uitest-avisos24-aprobar-vista: lo sugerido elegido, tocar otro chip lo cambia, «Otra…» pide abrir Yala, chips de 44 pt, incompleto sin «Aprobar», no guardado y resuelto) + unit:YalaTests/Avisos24Aprobar/Avisos24AprobarLogicaTests,Avisos24AprobarAlmacenTests,Avisos24AprobarTokensTests,Avisos24AprobarAplicarTests (chips, botones, cola del App Group, tokens de la extensión copia literal de DesignTokens, lo elegido se guarda, aprobar dos veces da un gasto, incompleto y cuenta archivada no guardan). La notificación real y Face ID: device-QA en el iPhone 14 (guion en el PR). 2026-12-09, notificaciones 2.4 parte 2 (B1).",
+  "owner": "",
+  "lastVerified": "2026-12-09"
+}

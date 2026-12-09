@@ -95,11 +95,21 @@ enum Avisos24PagoAutomatico {
             } else {
                 cuerpo = Avisos24Text.PagoAutomatico.detalleIncompleto
             }
+            // La vista ampliada (parte 2) se dibuja con esta ficha: chips, lo sugerido y sus textos.
+            var info = [NotificacionesQueSeLimpian.claveDraftID: clave]
+            let motivo = Avisos24AprobarFichas.motivo(
+                tieneCuenta: draft.account != nil, tieneSubcategoria: draft.subcategory != nil,
+                pideFormulario: draft.requiresApprovalForm, esImporteVariable: payment.isVariableAmount)
+            if let ficha = Avisos24AprobarFichas.ficha(
+                draft: draft, comercio: payment.name, monto: monto, moneda: payment.currencyCode,
+                estado: completo ? .listo : .incompleto, motivo: motivo, context: context, ahora: now).comoTexto() {
+                info[Avisos24AprobarFicha.claveUserInfo] = ficha
+            }
             let enviado = await NotificationService.shared.sendNotification(
                 title: titulo, body: cuerpo,
                 deepLink: Avisos24PagoAutomaticoLogica.enlace(clave: clave),
                 identifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
-                userInfo: [NotificacionesQueSeLimpian.claveDraftID: clave],
+                userInfo: info,
                 threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
                 tipo: .pagoAutomatico,
                 categoria: Avisos24Categorias.categoria(borradorCompleto: completo))
@@ -125,11 +135,27 @@ enum Avisos24PagoAutomatico {
         }
     }
 
-    /// «Aprobar» desde el aviso (pide Face ID con el teléfono bloqueado: `authenticationRequired`). Solo con el borrador
-    /// completo; si algo falla, avisa y el borrador sigue en la Bandeja.
-    static func aprobar(clave: String) async {
-        guard let context = ScheduledPaymentNotificationService.shared.modelContext,
-              let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: context) else { return }
+    /// «Aprobar» desde el aviso (pide Face ID con el teléfono bloqueado: `authenticationRequired`). Antes que nada pone
+    /// en el borrador lo que se eligió en la vista ampliada (la cola del App Group), así lo conserva pase lo que pase.
+    /// Guarda solo con el borrador completo y con las reglas de deslizar en la Bandeja: una cuenta archivada o un
+    /// posible repetido no se guardan, y el aviso pide revisarlo en Yala. Si guardar falla, el borrador sigue en la
+    /// Bandeja con lo elegido y llega «No se pudo guardar» con «Abrir Yala para terminar». Aplicarlo dos veces no
+    /// duplica: un borrador ya aprobado deja de estar pendiente y aquí no se encuentra.
+    /// `context` y `defaults` solo los pasan las pruebas; en la app salen del almacén montado y del App Group.
+    static func aprobar(clave: String, context contextoDado: ModelContext? = nil,
+                        defaults: UserDefaults? = Avisos24AprobarAlmacen.defaults) async {
+        let decision = Avisos24AprobarAlmacen.decision(para: clave, en: defaults)
+        // Sin almacén montado, la decisión se queda en la cola: la aplica la próxima vuelta a primer plano.
+        guard let context = contextoDado ?? Avisos24AprobarCola.contexto() else { return }
+        guard let draft = Avisos24AperturaBorrador.borrador(clave: clave, in: context) else {
+            if let decision { Avisos24AprobarAlmacen.quitar(ids: [decision.id], en: defaults) }
+            Avisos24AprobarAlmacen.marcarResueltos([clave], en: defaults)
+            return
+        }
+        if let decision {
+            Avisos24AprobarCola.aplicarEleccion(decision, a: draft, context: context)
+            Avisos24AprobarAlmacen.quitar(ids: [decision.id], en: defaults)
+        }
         let nombre = draft.note
         let monto = YalaFormatterStatic.currency(value: abs(draft.amount ?? 0),
                                                  currencyCode: draft.displayCurrencyCode ?? "", isEstimate: false)
@@ -140,9 +166,27 @@ enum Avisos24PagoAutomatico {
             await avisarQueSigueEnLaBandeja(nombre: nombre, clave: clave)
             return
         }
+        if let cuenta = draft.account, cuenta.isArchived {
+            await avisarQueSigueEnLaBandeja(nombre: nombre, clave: clave,
+                                            detalle: AvisosAprobar24Text.cuentaArchivada(cuenta.name))
+            return
+        }
+        // Posible repetido: como al deslizar, no se guarda sin que la persona lo vea. Una lectura que falla guarda.
+        do {
+            if try InboxDuplicateCheck.possibleDuplicate(of: draft, in: context) != nil {
+                await avisarQueSigueEnLaBandeja(nombre: nombre, clave: clave,
+                                                detalle: AvisosAprobar24Text.parecidoRepetido)
+                return
+            }
+        } catch {
+            #if DEBUG
+            print("Avisos24PagoAutomatico: Error buscando repetidos: \(error)")
+            #endif
+        }
         DraftService.shared.setContext(context)
         do {
             _ = try DraftService.shared.approveDraft(draft, currencyConverter: CurrencyConverter.shared)
+            Avisos24AprobarAlmacen.marcarResueltos([clave], en: defaults)
             await NotificationService.shared.sendNotification(
                 title: Avisos24Text.PagoAutomatico.guardado(nombre, monto),
                 body: Avisos24Text.PagoAutomatico.guardadoDetalle,
@@ -151,16 +195,41 @@ enum Avisos24PagoAutomatico {
             #if DEBUG
             print("Avisos24PagoAutomatico: Error al aprobar: \(error)")
             #endif
-            await avisarQueSigueEnLaBandeja(nombre: nombre, clave: clave)
+            await avisarQueNoSeGuardo(nombre: nombre, monto: monto, clave: clave, draft: draft, context: context)
         }
     }
 
-    private static func avisarQueSigueEnLaBandeja(nombre: String, clave: String) async {
+    private static func avisarQueSigueEnLaBandeja(nombre: String, clave: String,
+                                                  detalle: String? = nil) async {
         await NotificationService.shared.sendNotification(
             title: Avisos24Text.PagoAutomatico.espera(nombre),
-            body: Avisos24Text.PagoAutomatico.esperaDetalle,
+            body: detalle ?? Avisos24Text.PagoAutomatico.esperaDetalle,
             deepLink: Avisos24PagoAutomaticoLogica.enlace(clave: clave),
+            identifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
+            userInfo: [NotificacionesQueSeLimpian.claveDraftID: clave],
+            threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
             tipo: .pagoNoAprobado)
+    }
+
+    /// «Netflix sigue en tu Bandeja» con su vista ampliada «No se pudo guardar» y «Abrir Yala para terminar». Mismo
+    /// identificador que el aviso del borrador: se retira solo al resolverlo.
+    private static func avisarQueNoSeGuardo(nombre: String, monto: String, clave: String, draft: InboxDraft,
+                                            context: ModelContext) async {
+        var info = [NotificacionesQueSeLimpian.claveDraftID: clave]
+        if let ficha = Avisos24AprobarFichas.ficha(
+            draft: draft, comercio: nombre, monto: monto, moneda: draft.displayCurrencyCode, estado: .noGuardado,
+            motivo: "", context: context).comoTexto() {
+            info[Avisos24AprobarFicha.claveUserInfo] = ficha
+        }
+        await NotificationService.shared.sendNotification(
+            title: Avisos24Text.PagoAutomatico.espera(nombre),
+            body: AvisosAprobar24Text.noGuardadoAviso,
+            deepLink: Avisos24PagoAutomaticoLogica.enlace(clave: clave),
+            identifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
+            userInfo: info,
+            threadIdentifier: NotificacionesQueSeLimpian.identificador(referencia: clave),
+            tipo: .pagoNoAprobado,
+            categoria: Avisos24AprobarBotones.categoriaNoGuardado)
     }
 
     /// «Recordar en 1 hora»: el mismo aviso, una hora después (o al terminar el silencio, sin sonar).

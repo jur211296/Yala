@@ -1,0 +1,52 @@
+/* Notificaciones 2.4, parte 2: aprobar el pago automático desde la vista ampliada del aviso. Tabla propia. */
+
+/* Vista ampliada del aviso del pago automático: rótulo de arriba. */
+"avisosAprobar24.encabezado" = "自动付款";
+/* Comercio y día concreto del pago: «Netflix · hoy, miércoles 9». */
+"avisosAprobar24.comercioYFecha" = "%1$@ · 今天，%2$@";
+/* Rótulo de la fila de chips de cuentas. */
+"avisosAprobar24.cuenta" = "账户";
+/* Rótulo de la fila de chips de categorías (en la app la subcategoría se llama «Categoría»). */
+"avisosAprobar24.subcategoria" = "类别";
+/* Último chip de cada fila: abre Yala para elegir otra. */
+"avisosAprobar24.otra" = "其他…";
+/* VoiceOver del chip «Otra…» de cuentas. */
+"avisosAprobar24.vo.otraCuenta" = "其他账户。将打开 Yala。";
+/* VoiceOver del chip «Otra…» de categorías. */
+"avisosAprobar24.vo.otraSubcategoria" = "其他类别。将打开 Yala。";
+/* VoiceOver de un chip de cuenta: «Cuenta, Visa BBVA 5512». */
+"avisosAprobar24.vo.cuenta" = "账户，%@";
+/* VoiceOver de un chip de categoría: «Categoría, Streaming». */
+"avisosAprobar24.vo.subcategoria" = "类别，%@";
+/* VoiceOver: valor del chip elegido. */
+"avisosAprobar24.vo.seleccionada" = "已选择";
+/* Botón del sistema bajo la vista: «Aprobar S/ 44.90». Pide Face ID con el teléfono bloqueado. */
+"avisosAprobar24.aprobar" = "批准 %@";
+/* Botón cuando no se pudo guardar. */
+"avisosAprobar24.abrirParaTerminar" = "打开 Yala 完成";
+/* Botón cuando el pago ya está resuelto. */
+"avisosAprobar24.abrirYala" = "打开 Yala";
+/* Por qué no se aprueba desde el aviso: falta la cuenta. */
+"avisosAprobar24.motivo.faltaCuenta" = "还未选择账户。请在 Yala 中完成。";
+/* Por qué no se aprueba desde el aviso: falta la categoría. */
+"avisosAprobar24.motivo.faltaSubcategoria" = "还未选择类别。请在 Yala 中完成。";
+/* Por qué no se aprueba desde el aviso: faltan las dos. */
+"avisosAprobar24.motivo.faltanAmbas" = "还未选择账户和类别。请在 Yala 中完成。";
+/* Por qué no se aprueba desde el aviso: pago de importe variable. */
+"avisosAprobar24.motivo.montoVariable" = "金额是估算值。请在 Yala 中确认。";
+/* Por qué no se aprueba desde el aviso: pide el formulario (gasto de grupo, cuota). */
+"avisosAprobar24.motivo.enYala" = "这笔付款需在 Yala 中完成。";
+/* Estado de la vista cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.titulo" = "未能保存";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.noGuardado.detalle" = "%@ 仍在你的收件箱中，保留了你的选择。";
+/* Cuerpo del aviso que llega cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.aviso" = "未能保存。你的选择已保留：请在 Yala 中完成。";
+/* Estado de la vista cuando el pago ya se aprobó o se cambió en Yala. */
+"avisosAprobar24.resuelto.titulo" = "已处理";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.resuelto.detalle" = "%@ 已不在你的收件箱中等待。";
+/* Cuerpo del aviso cuando «Aprobar» encuentra un posible repetido. */
+"avisosAprobar24.espera.repetido" = "看起来你已经记过这笔了。请在 Yala 中查看。";
+/* Cuerpo del aviso cuando la cuenta elegida está archivada: el nombre de la cuenta. */
+"avisosAprobar24.espera.archivada" = "账户 %@ 已归档。请在 Yala 中选择其他账户。";

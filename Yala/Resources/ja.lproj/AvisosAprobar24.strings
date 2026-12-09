@@ -1,0 +1,52 @@
+/* Notificaciones 2.4, parte 2: aprobar el pago automático desde la vista ampliada del aviso. Tabla propia. */
+
+/* Vista ampliada del aviso del pago automático: rótulo de arriba. */
+"avisosAprobar24.encabezado" = "自動支払い";
+/* Comercio y día concreto del pago: «Netflix · hoy, miércoles 9». */
+"avisosAprobar24.comercioYFecha" = "%1$@ · 今日 %2$@";
+/* Rótulo de la fila de chips de cuentas. */
+"avisosAprobar24.cuenta" = "口座";
+/* Rótulo de la fila de chips de categorías (en la app la subcategoría se llama «Categoría»). */
+"avisosAprobar24.subcategoria" = "カテゴリー";
+/* Último chip de cada fila: abre Yala para elegir otra. */
+"avisosAprobar24.otra" = "その他…";
+/* VoiceOver del chip «Otra…» de cuentas. */
+"avisosAprobar24.vo.otraCuenta" = "ほかの口座。Yalaが開きます。";
+/* VoiceOver del chip «Otra…» de categorías. */
+"avisosAprobar24.vo.otraSubcategoria" = "ほかのカテゴリー。Yalaが開きます。";
+/* VoiceOver de un chip de cuenta: «Cuenta, Visa BBVA 5512». */
+"avisosAprobar24.vo.cuenta" = "口座、%@";
+/* VoiceOver de un chip de categoría: «Categoría, Streaming». */
+"avisosAprobar24.vo.subcategoria" = "カテゴリー、%@";
+/* VoiceOver: valor del chip elegido. */
+"avisosAprobar24.vo.seleccionada" = "選択中";
+/* Botón del sistema bajo la vista: «Aprobar S/ 44.90». Pide Face ID con el teléfono bloqueado. */
+"avisosAprobar24.aprobar" = "%@を承認";
+/* Botón cuando no se pudo guardar. */
+"avisosAprobar24.abrirParaTerminar" = "Yalaを開いて完了";
+/* Botón cuando el pago ya está resuelto. */
+"avisosAprobar24.abrirYala" = "Yalaを開く";
+/* Por qué no se aprueba desde el aviso: falta la cuenta. */
+"avisosAprobar24.motivo.faltaCuenta" = "口座が未選択です。Yalaで完了してください。";
+/* Por qué no se aprueba desde el aviso: falta la categoría. */
+"avisosAprobar24.motivo.faltaSubcategoria" = "カテゴリーが未選択です。Yalaで完了してください。";
+/* Por qué no se aprueba desde el aviso: faltan las dos. */
+"avisosAprobar24.motivo.faltanAmbas" = "口座とカテゴリーが未選択です。Yalaで完了してください。";
+/* Por qué no se aprueba desde el aviso: pago de importe variable. */
+"avisosAprobar24.motivo.montoVariable" = "金額は見込みです。Yalaで確認してください。";
+/* Por qué no se aprueba desde el aviso: pide el formulario (gasto de grupo, cuota). */
+"avisosAprobar24.motivo.enYala" = "この支払いはYalaで完了します。";
+/* Estado de la vista cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.titulo" = "保存できませんでした";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.noGuardado.detalle" = "%@は選んだ内容のまま受信箱に残っています。";
+/* Cuerpo del aviso que llega cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.aviso" = "保存できませんでした。選んだ内容は残っています。Yalaで完了してください。";
+/* Estado de la vista cuando el pago ya se aprobó o se cambió en Yala. */
+"avisosAprobar24.resuelto.titulo" = "処理済みです";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.resuelto.detalle" = "%@はもう受信箱で待っていません。";
+/* Cuerpo del aviso cuando «Aprobar» encuentra un posible repetido. */
+"avisosAprobar24.espera.repetido" = "すでに記録済みのようです。Yalaで確認してください。";
+/* Cuerpo del aviso cuando la cuenta elegida está archivada: el nombre de la cuenta. */
+"avisosAprobar24.espera.archivada" = "口座「%@」はアーカイブ済みです。Yalaで別の口座を選んでください。";
