@@ -110,7 +110,7 @@ final class WelcomeTrasCuentaListaUITests: XCTestCase {
 
         answerTheConversation(app)
         // Desde el 25-nov-2026 «Solo gastos» no crea la cuenta de gastos: el Panel llega con «Crea tu primera cuenta».
-        XCTAssertTrue(app.buttons["panel_create_first_account"].waitForExistence(timeout: 20),
+        XCTAssertTrue(app.buttons["fab_create_first_account"].waitForExistence(timeout: 20),
                       "No llegó al Panel (sin cuenta, con «Crea tu primera cuenta»).")
         assertLandsInTheAppAndStays(app, "Cuenta nueva con iCloud privado")
     }

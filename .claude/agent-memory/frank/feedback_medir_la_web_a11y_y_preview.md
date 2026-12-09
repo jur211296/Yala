@@ -3,6 +3,8 @@ name: medir-la-web-a11y-y-preview
 description: Trampas medidas el 2026-09-03 al auditar Web/ con axe, Lighthouse y un preview de Vercel — y una de zsh que me borró un bloque de código
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Medir la web: axe, Lighthouse, preview"
 ---
 
 **Al medir la web, cuatro cosas que ya me engañaron una vez:**

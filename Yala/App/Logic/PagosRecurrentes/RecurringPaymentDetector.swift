@@ -310,9 +310,7 @@ enum RecurringPaymentDetector {
     static func brand(forChargeName name: String) -> SubscriptionBrand? {
         guard let brand = SubscriptionBrandCatalog.match(name: name) else { return nil }
         let normalized = merchantName(name)
-        for candidate in [brand.name] + brand.aliases {
-            let alias = merchantName(candidate)
-            guard !alias.isEmpty else { continue }
+        for alias in brandMerchantAliases[brand.id] ?? [] {
             if normalized == alias { return brand }
             guard normalized.hasPrefix(alias + " ") else { continue }
             let rest = normalized.dropFirst(alias.count + 1).split(separator: " ").map(String.init)
@@ -320,6 +318,13 @@ enum RecurringPaymentDetector {
         }
         return nil
     }
+
+    /// El nombre y los alias de cada servicio como `merchantName`, armados una vez (tirones 2.3.1 · 5): `brand(forChargeName:)`
+    /// corre por cada cobro y los normalizaba en cada llamada. Sin los vacíos, en el orden del catálogo.
+    private static let brandMerchantAliases: [String: [String]] = Dictionary(
+        uniqueKeysWithValues: SubscriptionBrandCatalog.all.map { brand in
+            (brand.id, ([brand.name] + brand.aliases).map(merchantName).filter { !$0.isEmpty })
+        })
 
     // MARK: - Utilidades
 
@@ -330,7 +335,7 @@ enum RecurringPaymentDetector {
 
     /// El nombre del comercio para agrupar: normalizado como el catálogo de marcas y sin las palabras que son solo
     /// números (referencias, últimos dígitos de la tarjeta).
-    static func merchantName(_ raw: String) -> String {
+    nonisolated static func merchantName(_ raw: String) -> String {
         SubscriptionBrandCatalog.normalize(raw)
             .split(separator: " ")
             .filter { !$0.allSatisfy(\.isNumber) }

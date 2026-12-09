@@ -3,6 +3,8 @@ name: feedback-pgrep-f-casa-con-los-prompts-de-otras-sesiones
 description: `pgrep -f '[x]codebuild'` cuenta procesos `claude` cuyo prompt menciona xcodebuild: una espera por «no hay xcodebuild» no acaba nunca
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "pgrep -f casa con prompts de otras sesiones"
 ---
 
 Para saber si hay un `xcodebuild` vivo, `pgrep -x xcodebuild`, nunca `pgrep -f`.

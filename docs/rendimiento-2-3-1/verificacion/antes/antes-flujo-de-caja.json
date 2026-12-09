@@ -1,0 +1,56 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-flujo-de-caja.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 5,
+ "congelamientos_total_50": 9,
+ "peor_total_ms": 2307,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-volver-1",
+   "inicio_s": 2.85,
+   "duracion_s": 4.7,
+   "congelamientos_100": 1,
+   "congelamientos_50": 3,
+   "peor_ms": 245,
+   "entrada_ms": 754,
+   "cps_mediana": 32.0,
+   "cps_min": 2,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-entrar",
+   "inicio_s": 7.56,
+   "duracion_s": 6.6,
+   "congelamientos_100": 4,
+   "congelamientos_50": 6,
+   "peor_ms": 2307,
+   "entrada_ms": 3201,
+   "cps_mediana": 0.5,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-desplazar",
+   "inicio_s": 14.14,
+   "duracion_s": 6.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 58,
+   "cps_min": 56,
+   "cpu_yala_pct": null
+  }
+ ]
+}

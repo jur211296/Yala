@@ -25,6 +25,8 @@ struct CashFlowTableView: View {
     @State private var showTour = false
     @State private var tourIndex = 0
     @State private var scrollProxy: ScrollViewProxy?
+    /// El cálculo por tramos de la entrada (tirones 2.3.1 · 7): se cancela al salir o si empieza otro.
+    @State private var calculoDeEntrada: Task<Void, Never>?
 
     @Environment(\.yalaTheme) private var theme
 
@@ -84,7 +86,11 @@ struct CashFlowTableView: View {
             appPreferences.hasSeenCashFlowTableTour = true
         }
         .onAppear {
-            recalculate()
+            recalcularPorTramos()
+        }
+        .onDisappear {
+            calculoDeEntrada?.cancel()
+            calculoDeEntrada = nil
         }
         .onChange(of: viewModel.planRevision) { _, _ in recalculate() }
         .task {
@@ -93,6 +99,10 @@ struct CashFlowTableView: View {
             } catch {
                 return
             }
+            // La proyección de la entrada llega por tramos (tirones 2.3.1 · 7): sin esperarla, con la máquina cargada la
+            // guía miraba antes de que hubiera proyección y no salía tras crear el plan.
+            await calculoDeEntrada?.value
+            if Task.isCancelled { return }
             // UX 2.2 · L18-6: la guía de 3 pasos solo sale justo después de crear el plan, una vez. Abrir un plan que ya
             // existía (o que llegó de otro teléfono) no la enseña.
             if viewModel.projection != nil && viewModel.planJustCreated && !appPreferences.hasSeenCashFlowTableTour {
@@ -138,18 +148,9 @@ struct CashFlowTableView: View {
     /// hoja de una línea que solo se miró o volver de Registros ya no repiten el cálculo entero (encargo de fluidez del
     /// 20-nov-2026). Un cambio del plan sube `planRevision` o guarda, y los dos entran en la firma.
     private func recalculate() {
-        let firma = FlujoRecalculoFirma(
-            planRevision: viewModel.planRevision,
-            dataVersion: SessionState.shared.dataVersion,
-            storeSaves: StoreSaveCounter.shared.count,
-            transacciones: transactions.count,
-            pagosProgramados: scheduledPayments.count,
-            cuentas: accounts.count,
-            categorias: categories.count,
-            currencyCode: currencyCode,
-            includeGroups: appPreferences.includeGroupsInPanelTotal,
-            dia: Calendar.current.startOfDay(for: .now)
-        )
+        calculoDeEntrada?.cancel()
+        calculoDeEntrada = nil
+        let firma = firmaDelCalculo()
         FlujoFluidezMedida.medir(.flujoRecalcular) {
             viewModel.recalculate(
                 transactions: transactions,
@@ -163,5 +164,47 @@ struct CashFlowTableView: View {
                 firma: firma
             )
         }
+    }
+
+    /// La entrada calcula por tramos que ceden el hilo (tirones 2.3.1 · 7): la pantalla responde mientras tanto y, sin
+    /// proyección todavía, enseña la rueda de siempre. Con la misma firma que la última, no calcula (como `recalculate`).
+    private func recalcularPorTramos() {
+        calculoDeEntrada?.cancel()
+        let firma = firmaDelCalculo()
+        let transactions = transactions
+        let categories = categories
+        let scheduledPayments = scheduledPayments
+        let accounts = accounts
+        let currencyCode = currencyCode
+        let includeGroups = appPreferences.includeGroupsInPanelTotal
+        calculoDeEntrada = Task {
+            await viewModel.recalcularPorTramos(
+                transactions: transactions,
+                allExpenseCategories: categories.filter { !$0.isIncome },
+                allIncomeCategories: categories.filter { $0.isIncome },
+                scheduledPayments: scheduledPayments,
+                currencyCode: currencyCode,
+                converter: CurrencyConverter.shared,
+                accounts: accounts,
+                includeGroups: includeGroups,
+                firma: firma
+            )
+        }
+    }
+
+    private func firmaDelCalculo() -> FlujoRecalculoFirma {
+        let firma = FlujoRecalculoFirma(
+            planRevision: viewModel.planRevision,
+            dataVersion: SessionState.shared.dataVersion,
+            storeSaves: StoreSaveCounter.shared.count,
+            transacciones: transactions.count,
+            pagosProgramados: scheduledPayments.count,
+            cuentas: accounts.count,
+            categorias: categories.count,
+            currencyCode: currencyCode,
+            includeGroups: appPreferences.includeGroupsInPanelTotal,
+            dia: Calendar.current.startOfDay(for: .now)
+        )
+        return firma
     }
 }

@@ -1,0 +1,56 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas/despues-flujo-de-caja.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.9,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 3,
+ "congelamientos_total_50": 5,
+ "peor_total_ms": 654,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-volver-1",
+   "inicio_s": 2.88,
+   "duracion_s": 4.8,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 112,
+   "entrada_ms": 699,
+   "cps_mediana": 32.5,
+   "cps_min": 2,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-entrar",
+   "inicio_s": 7.63,
+   "duracion_s": 6.6,
+   "congelamientos_100": 2,
+   "congelamientos_50": 3,
+   "peor_ms": 654,
+   "entrada_ms": 2707,
+   "cps_mediana": 0.0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "flujo-de-caja-desplazar",
+   "inicio_s": 14.2,
+   "duracion_s": 6.5,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 42,
+   "entrada_ms": null,
+   "cps_mediana": 58,
+   "cps_min": 57,
+   "cpu_yala_pct": null
+  }
+ ]
+}

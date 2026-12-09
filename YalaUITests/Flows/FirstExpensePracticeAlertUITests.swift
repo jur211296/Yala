@@ -24,9 +24,9 @@ final class FirstExpensePracticeAlertUITests: XCTestCase {
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
         // La píldora del hero y no el FAB: con cero registros el Panel puede no tener scroll para que el FAB entre.
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForHittable(timeout: 10), "No apareció «Nuevo registro» en el hero del Panel.")
-        newRecord.tap()
+        app.openNewRecordFromFAB()
 
         let amountField = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amountField.waitForExistence(timeout: 5), "No apareció new_transaction_amount.")

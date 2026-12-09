@@ -307,7 +307,9 @@ struct FinancialScoreDetailSheet: View {
             return L10n.Panel.Health.totalHeadlineLow
         case .budget:
             guard let score else {
-                return hasBudgets ? L10n.Panel.Health.budgetHeadlineStartsNextMonth : L10n.Panel.Health.budgetHeadlineEmpty
+                // Un presupuesto cuenta desde el período en que se creó: con presupuestos y sin nota, ninguno cubre el
+                // período elegido («Mes pasado» con uno de este mes). «Empieza a contar el mes que viene» ya no era cierto.
+                return hasBudgets ? HallazgosLoteBText.budgetHeadlineNotThisPeriod : L10n.Panel.Health.budgetHeadlineEmpty
             }
             if score >= 90 { return L10n.Panel.Health.budgetHeadlineHigh }
             if score >= 70 { return L10n.Panel.Health.budgetHeadlineMid }

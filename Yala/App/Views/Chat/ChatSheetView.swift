@@ -777,7 +777,7 @@ struct ChatSheetView: View {
         // Jürgen, `ChatVoiceInputGateLogic`).
         switch ChatVoiceInputGateLogic.action(
             isRecording: viewModel.isRecording,
-            dataConsentAccepted: appPreferences.aiDataConsentAccepted
+            dataConsentAccepted: appPreferences.hasCurrentAIDataConsent
         ) {
         case .stop:
             await viewModel.stopVoiceInput()

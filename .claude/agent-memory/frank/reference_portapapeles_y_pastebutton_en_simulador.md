@@ -3,6 +3,8 @@ name: portapapeles-y-pastebutton-en-simulador
 description: En iOS 27.0, simctl pbcopy no llega al simulador y el PasteButton del sistema ignora los toques sintéticos de XCUITest; cómo se prueba igual un «pegar»
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Portapapeles y PasteButton en el simulador"
 ---
 
 Medido el 2026-10-21 (lote decidido 2.2 · 14, «Pega tu enlace»):

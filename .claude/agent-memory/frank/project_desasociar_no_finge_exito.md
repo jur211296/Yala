@@ -3,6 +3,8 @@ name: desasociar-no-finge-exito
 description: PR #144 — si el borrado local falla al soltar la cuenta de grupos, la app lo dice y no limpia la asociación; la review cazó 2 ALTAS en mi propio rediseño y el device-QA NO es simulable
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "desasociar-no-finge-exito"
 ---
 
 **`detach-failure-looks-like-success` cerrado en código el 2026-09-11 (PR #144), a `qa/`.** Siguiente

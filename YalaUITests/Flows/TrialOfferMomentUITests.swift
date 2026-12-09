@@ -23,7 +23,7 @@ final class TrialOfferMomentUITests: XCTestCase {
         app.launchForUITest(seed: "sin-registros", trialOfferArmed: true)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
         let offer = app.buttons["trial_offer_dismiss"]
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForHittable(timeout: 10), "No apareció «Nuevo registro» en el hero del Panel.")
 
         // El arranque de quien ya terminó el alta: la oferta sigue armada y NO sale.
@@ -35,7 +35,7 @@ final class TrialOfferMomentUITests: XCTestCase {
         XCTAssertFalse(offer.waitForExistence(timeout: 8),
                        "La oferta salió al arrancar, antes de cualquier registro (UX 2.2 · L1-12).")
 
-        newRecord.tap()
+        app.openNewRecordFromFAB()
         let amountField = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amountField.waitForExistence(timeout: 5), "No apareció new_transaction_amount.")
         amountField.tap()

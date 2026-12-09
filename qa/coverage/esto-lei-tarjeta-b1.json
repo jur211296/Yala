@@ -1,0 +1,25 @@
+{
+  "area": "esto-lei-tarjeta-b1",
+  "codeGlobs": [
+    "Yala/App/Views/Voice/VoiceDraftReviewCard.swift",
+    "Yala/App/Views/Voice/MultiDraftReviewList.swift",
+    "Yala/App/Views/Voice/EstoLeiInboxNotice.swift",
+    "Yala/App/Views/Voice/VoiceRecordingView.swift",
+    "Yala/App/Views/Image/ImageSelectionView.swift",
+    "Yala/App/Views/Image/EstoLeiPhotoViewer.swift",
+    "Yala/App/Views/Image/EntrySheetCloseButton.swift",
+    "Yala/App/Views/Image/DraftNoteInlineEditor.swift",
+    "Yala/App/Views/Inbox/InboxDraftEditSheet.swift",
+    "Yala/App/Logic/VoiceEntryFlowLogic.swift"
+  ],
+  "scenarioIDs": [
+    "esto-lei-card-b1",
+    "esto-lei-see-all-pushed",
+    "esto-lei-other-photo-adds",
+    "esto-lei-close-inbox-notice"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/EstoLeiRecorridoUITests + unit:YalaTests/EstoLeiLogicTests | 2026-11-22 (opción A de «Esto leí», elegida por Jürgen): un registro es una tarjeta B1 (cápsula de moneda, categoría bajo el monto o «Elige categoría» en ámbar, fila Hoy · Cuenta · #, línea ✦ en una línea); varios, la vista de siempre con la fila desplegable y «· N por completar»; «Ver todo» empuja el editor de la Bandeja en la misma hoja con ‹ (InboxDraftEditSheet onBack); «Otra foto» y «Otra vez» suman sin preguntar; cerrar sin guardar avisa «quedó en tu Bandeja · Ver». Capturas antes/después con EstoLeiCapturasUITests (iPhone claro y oscuro, iPad). Actualizados XNativaHojaFotoUITests, CaptureConvertToGroupUITests, ImageEntryReviewUITests, MultiDraftReviewUITests, VozFotoAvisos23UITests y VoiceEntryReviewUITests. | 2026-11-25 (ajustes de Jürgen): moneda editable con el menú de Nuevo registro y selector de cuenta acotado a esa moneda; descripción en headline; «Ver todo» es un chevron a la derecha; la fila desplegada de varios es la misma tarjeta (EstoLeiCardStyle.row); un incompleto no cuenta como marcado. unit:YalaTests/EstoLeiAjustesCard/EstoLeiAjustesCardTests",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

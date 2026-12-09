@@ -1,0 +1,18 @@
+{
+  "area": "cuentas-categorias-etiquetas-lote09-necesarias-2-3",
+  "codeGlobs": [
+    "Yala/App/Logic/CuentasCategoriasLote09Logic.swift",
+    "Yala/App/Views/Settings/CurrencySettingsView.swift",
+    "Yala/App/ViewModels/AccountsSettingsListViewModel.swift",
+    "Yala/App/Views/Settings/AccountsSettingsListView.swift",
+    "Yala/App/ViewModels/CategoriesSettingsListViewModel.swift",
+    "Yala/App/ViewModels/CategoryDetailViewModel.swift",
+    "Yala/App/Views/Tags/TagFormView.swift",
+    "Yala/App/ViewModels/TagFormViewModel.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CuentasCategoriasNecesariasLote09UITests + unit:YalaTests/CuentasCategoriasNecesariasLote09Tests | 2026-11-10 (lote 09 de mejoras necesarias 2.3, zona 39): sin monedas secundarias «Tipo de cambio» no enseña divisas que nadie eligió (solo «Ver todas»); la lista de cuentas escribe el saldo con la preferencia código/símbolo, como el Panel; la categoría nueva que quedó a medias al cerrarse la app (insertada sin nombre y guardada con su primera subcategoría) se borra al abrir Categorías o al arrancar (`NewCategoryDraftMark`, solo con la marca de este teléfono y sin registros); el formulario de etiqueta avisa del límite de 20 («20 de 20: el resto no cabe»), nombra el color («Seleccionado: Amarillo», también para VoiceOver) y su X pregunta con cambios. Cada XCUITest, rojo en la base y verde con el arreglo.",
+  "owner": "",
+  "lastVerified": "2026-11-10"
+}

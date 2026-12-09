@@ -25,7 +25,7 @@ caso() {
   if [ "$rc" = "$rc_esp" ] && [ "$pure" = "$pure_esp" ] && [ "$ctx" = "$ctx_esp" ]; then
     ok "$etiqueta"
   else
-    mal "$etiqueta — rc $rc (esperado $rc_esp), unit_pure «$pure» («$pure_esp»), unit_context «$ctx» («$ctx_esp»)"
+    mal "$etiqueta — rc $rc (esperado $rc_esp), unit_pure «${pure}» («${pure_esp}»), unit_context «${ctx}» («${ctx_esp}»)"
   fi
 }
 

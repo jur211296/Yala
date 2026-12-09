@@ -29,7 +29,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos · el gasto del recién llegado llega a su cuenta real", .serialized)
+@Suite("Grupos · el gasto del recién llegado llega a su cuenta real", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupJoinerBridgeReachesRealAccountTests {
 

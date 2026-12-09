@@ -3,6 +3,8 @@ name: el-antes-sale-del-build-del-rojo
 description: Las capturas del «antes» y el rojo del XCUITest nuevo salen de UN build con el arreglo revertido a mano (copia en el scratchpad), antes de compilar el arreglo.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El «antes» sale del build del rojo"
 ---
 
 Cuando el encargo pide capturas de antes/después y un XCUITest nuevo, el «antes» se saca de un único build con el

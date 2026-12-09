@@ -215,6 +215,11 @@ enum EntityEmissionMap {
             // Grupos B (card 1): la receta de tu parte en líneas, tal cual se guarda. Columna posterior al lanzamiento:
             // no viaja hasta que el backend anuncia la versión que la conoce.
             ColumnEmitter("split_lines_raw", since: SyncCapability.splitLinesSince) { m, _ in Emit.text(m.splitLinesRaw) },
+            // La categoría que el grupo le puso al registro (regla A, 2026-12-03). `nil` en todo registro de antes y en
+            // los que no son de un gasto de grupo: la columna nace NULL en el servidor, sin valor por defecto que divergir.
+            ColumnEmitter("subcategory_from_group_id", since: SyncCapability.subcategoryFromGroupSince) { m, _ in
+                Emit.text(m.subcategoryFromGroupID)
+            },
         ],
         columnKeyPaths: [
             \TransactionItem.date: ["date", "local_day"],
@@ -243,6 +248,7 @@ enum EntityEmissionMap {
             \TransactionItem.splitDivisor: ["split_divisor"],
             \TransactionItem.createdAt: ["created_at"],
             \TransactionItem.splitLinesRaw: ["split_lines_raw"],
+            \TransactionItem.subcategoryFromGroupID: ["subcategory_from_group_id"],
         ]
     )
 
@@ -285,6 +291,9 @@ enum EntityEmissionMap {
             // Logo propio (2026-11-20): la referencia de la foto en Storage, nunca la foto. Columna posterior al
             // lanzamiento: no viaja hasta que el backend anuncia la versión que la conoce.
             ColumnEmitter("custom_logo_ref", since: SyncCapability.customLogoSince) { m, _ in Emit.text(m.customLogoRef) },
+            // Logo del catálogo elegido a mano (2026-12-06): `nil` = automático por el nombre (NULL, como toda fila de
+            // antes), `"none"` = «Sin logo» o foto propia, o el id del comercio. Columna posterior al lanzamiento.
+            ColumnEmitter("brand_logo_id", since: SyncCapability.brandLogoSince) { m, _ in Emit.text(m.brandLogoID) },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -320,6 +329,7 @@ enum EntityEmissionMap {
             \ScheduledPayment.splitParticipantIDsRaw: ["split_participant_ids_raw"],
             \ScheduledPayment.splitValuesRaw: ["split_values_raw"],
             \ScheduledPayment.customLogoRef: ["custom_logo_ref"],
+            \ScheduledPayment.brandLogoID: ["brand_logo_id"],
         ]
     )
 
@@ -415,9 +425,15 @@ enum EntityEmissionMap {
             ColumnEmitter("join_record_raw", since: SyncCapability.inboxJoinRecordSince) { m, _ in
                 Emit.text(m.joinRecordRaw)
             },
+            // El grupo elegido de un borrador dejado para después (decisión A, 2026-12-04). `nil` en todo borrador de antes
+            // y en los personales: la columna nace NULL en el servidor, sin valor por defecto que divergir.
+            ColumnEmitter("chosen_group_id", since: SyncCapability.inboxChosenGroupSince) { m, _ in
+                Emit.text(m.chosenGroupID)
+            },
         ],
         columnKeyPaths: [
             \InboxDraft.joinRecordRaw: ["join_record_raw"],
+            \InboxDraft.chosenGroupID: ["chosen_group_id"],
             \InboxDraft.note: ["note"],
             \InboxDraft.amount: ["amount"],
             \InboxDraft.date: ["date"],

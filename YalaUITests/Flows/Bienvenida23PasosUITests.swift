@@ -176,8 +176,8 @@ final class Bienvenida23PasosUITests: XCTestCase {
         attach(app, "paso2-8-guia-bandeja")
         tapWhenSettled(app, "place_guide_advance")
         XCTAssertTrue(guide.waitForNonExistence(timeout: 5))
-        XCTAssertTrue(element(app, "panel_action_new").waitForExistence(timeout: 10),
-                      "Al terminar, vuelven las acciones del Panel.")
+        XCTAssertTrue(element(app, "fab_new_transaction").waitForExistence(timeout: 10),
+                      "Al terminar, vuelve el «+» del Panel.")
         expectation(for: NSPredicate(format: "label CONTAINS %@", "3 de 7"), evaluatedWith: deck)
         waitForExpectations(timeout: 10)
         attach(app, "paso2-9-panel-lleno")

@@ -23,6 +23,8 @@ struct PanelSheetsModifier: ViewModifier {
     @Environment(SceneNavigation.self) private var navigation
 
     @Environment(AppPreferences.self) private var appPreferences
+    /// Si la pestaña del Panel está delante: al cerrar la Bandeja, solo entonces vuelve a contar como visible.
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     /// Lo escrito en «Nuevo registro» mientras su hoja siga abierta: si SwiftUI rehace el contenido de la hoja (entrada
     /// desde fuera con el formulario a medias), el formulario lo retoma. Se descarta al cerrarse la hoja.
@@ -168,12 +170,17 @@ struct PanelSheetsModifier: ViewModifier {
             }
             .sheet(isPresented: $sheets.showInbox, onDismiss: {
                 navigation.isInboxSheetVisible = false
-                viewModel.reloadAndRecalculate()
+                // Tirones 2.3.1 · 7: con la Bandeja encima, el Panel esperó oculto; al cerrarla recalcula una vez, y solo
+                // si algo cambió. Si la Bandeja llevó a otra pestaña, lo hará el `onAppear` del Panel.
+                viewModel.setPageShown(isRootPageShown)
+                if isRootPageShown { viewModel.reloadOnAppearIfStale() }
             }) {
                 InboxView(onNavigateToRecords: {
                     viewModel.navigateToStatistics(.records, in: navigation)
                 })
                 .onAppear {
+                    // Cada aprobación guarda y subía `dataVersion`: el Panel tapado se recalculaba entero cada vez.
+                    viewModel.setPageShown(false)
                     navigation.isInboxSheetVisible = true
                     RouterEntryGate.shared.inboxSheetDidAppear()
                 }
@@ -240,7 +247,7 @@ struct PanelSheetsModifier: ViewModifier {
                 // Sin aceptar (Cancelar o la política de privacidad), el fallo de un soltar no espera a la próxima vez
                 // que se abra el registro por imagen: ahí ya no explicaría nada. Y la práctica de «Primeros pasos» que
                 // esperaba a este aviso se apaga: su hoja no se va a abrir (`endSetupTrialsThatNeverOpened`).
-                if !showing, !UserDefaults.standard.bool(forKey: AppPreferences.Keys.aiDataConsentAccepted) {
+                if !showing, !AIConsentRevision.hasCurrentProcessingConsent() {
                     navigation.pendingImageEntryFailure = nil
                     for feature in sheets.endSetupTrialsThatNeverOpened() {
                         FeatureGateService.shared.disableSetupTrial(for: feature)
@@ -276,7 +283,7 @@ struct PanelSheetsModifier: ViewModifier {
     /// Tras comprar Pro desde «Función Pro» (UX 2.2 · L17-9): el mismo camino que tocar Voz o Foto siendo Pro, con su
     /// consentimiento de datos si aún no se dio.
     private func openAIEntryAfterUnlock(_ input: PendingAIInput) {
-        guard appPreferences.aiDataConsentAccepted else {
+        guard appPreferences.hasCurrentAIDataConsent else {
             sheets.pendingAIInput = input
             sheets.showAIConsentAlert = true
             return

@@ -1,0 +1,19 @@
+{
+  "area": "inbox-success-screens",
+  "codeGlobs": [
+    "Yala/App/Views/Inbox/InboxApproveSuccessView.swift",
+    "Yala/App/Views/Inbox/InboxBulkApproveSuccessView.swift",
+    "Yala/App/Views/Inbox/InboxDraftRowView.swift",
+    "Yala/App/Logic/InboxHeroSubtitleLogic.swift",
+    "Yala/App/Logic/InboxBulkApproveSummaryLogic.swift"
+  ],
+  "scenarioIDs": [
+    "F-INB-02",
+    "F-INB-03",
+    "F-INB-04"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa + unit:YalaTests/ExitoGruposBandejaTests + xcuitest:YalaUITests/ExitoGruposBandejaCapturasUITests | 2026-11-24 (encargo «éxito de Grupos y Bandeja como el personal»): aprobar uno enseña «Gasto guardado»/«Ingreso guardado» con check del color del tipo, la nota sobre el monto sin signo y fecha, cuenta y categoría en una tarjeta sin rótulos; aprobar varios, «N registros guardados» con el total grande si comparten moneda (si no, cuántos), la cuenta común y lo que se quedó como filas de aviso. El check suave de L4-13 se retira. | device-qa + unit:YalaTests/InboxBulkApproveSummaryLogicTests | 2026-10-14 (auditoría UX 2.2, lote 4, L4-13 v2): las dos pantallas usan el mismo check verde SUAVE (InboxApproveSuccessCheck, sin halo, degradado ni sombra); al aprobar varios, «S/ 60.50 en total · Cuenta Principal» bajo el número, cada parte solo si es la misma para todos (divisa y sentido para el total, cuenta para la cuenta). Capturas antes/después en el PR #493.",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

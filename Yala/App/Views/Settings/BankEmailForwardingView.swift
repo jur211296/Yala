@@ -596,7 +596,10 @@ struct BankEmailGuideView: View {
         case .gmail:
             var add = StepGuideStep(id: 1, title: L10n.CorreosBancoGuia.Gmail.addTitle, detail: L10n.CorreosBancoGuia.Gmail.addDetail)
             add.action = openAction(title: L10n.BankEmail.openProvider(provider.name))
-            add.footnote = AnyView(GmailAccountField(account: $gmailAccount))
+            add.footnote = AnyView(VStack(alignment: .leading, spacing: DS.Spacing.md) {
+                GmailForwardsEverythingWarning()
+                GmailAccountField(account: $gmailAccount)
+            })
             list.append(add)
 
             list.append(gmailConfirmStep)
@@ -686,6 +689,26 @@ struct BankEmailGuideView: View {
 
 /// Bajo «Abrir Gmail»: con qué cuenta de Google se abre. Con varias cuentas en Safari, `u/0` abría siempre la primera y
 /// Google pedía validar otra cuenta (Jürgen, 27-nov). Se guarda al escribir, solo en este teléfono.
+/// Paso 2 de Gmail: que «Reenviar una copia del correo entrante» manda TODO el correo a Yala, no solo el del banco. Va a la
+/// vista, con su icono, junto al botón que abre Gmail (card «Reenvío desde Gmail», 2.3.1); hasta entonces era la última
+/// frase del texto del paso.
+private struct GmailForwardsEverythingWarning: View {
+    var body: some View {
+        Label {
+            Text(L10n.CorreosBancoGuia.Gmail.forwardsEverything)
+                .font(DS.Typography.caption.weight(.semibold))
+                .foregroundStyle(.thPrimaryText)
+                .fixedSize(horizontal: false, vertical: true)
+        } icon: {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(DS.Typography.caption)
+                .foregroundStyle(DS.Semantic.warningForeground)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("bank_email_gmail_forwards_everything")
+    }
+}
+
 private struct GmailAccountField: View {
     @Binding var account: String
 

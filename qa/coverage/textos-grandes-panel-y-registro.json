@@ -1,0 +1,18 @@
+{
+  "area": "textos-grandes-panel-y-registro",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/Sections/PanelThematicSection.swift",
+    "Yala/App/Views/Panel/BudgetsWidget.swift",
+    "Yala/App/Views/Panel/ScheduledPaymentsWidget.swift",
+    "Yala/App/Views/Panel/CashFlowWidget.swift",
+    "Yala/App/Views/Transactions/NewTransactionView.swift",
+    "Yala/App/Views/Transactions/Components/NuevoRegistroB1Pieces.swift",
+    "Yala/App/Views/Statistics/TrendsTabView.swift",
+    "Yala/App/Views/Reports/CashFlow/DetalleMes/FlujoDetalleMesGrupoView.swift",
+    "Yala/App/Views/Records/QuickFilters/RecordsQuickCategorySheet.swift"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/TextosGrandesPanelYRegistroUITests + unit:YalaTests/AmountCapsuleRowFitTests,QuickCategoryGridFitTests,TextosGrandesPanelYRegistroWiringTests | 2026-11-29 (texto grande en el Panel y Nuevo registro): el par Presupuestos / Pagos planificados mide lo mismo con texto grande (la pequeña de Presupuestos se topa en AX1 como su pareja); con texto de accesibilidad el monto baja de letra hasta un 70 % para seguir junto a la cápsula y, si haría falta más, la cápsula «Fr. ▾» sube encima (CHF a AXL y AX5; «S/ ▾ 0.00» sigue en fila en el SE a AX5); los chips de Nuevo registro en el SE a AX5 suben con un arrastre largo (sin cambio de código); «22 nov» ya no pisa «29 nov» (resolución de choques de Swift Charts); el grupo del Flujo, el selector de Tendencias y la rejilla del filtro de categorías no parten palabras con guion. El «+» del muro de voz con texto grande ya pasaba en la base. Rojos en la base por el motivo esperado (par y monto).",
+  "owner": "frank",
+  "lastVerified": "2026-12-03"
+}

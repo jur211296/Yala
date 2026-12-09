@@ -145,14 +145,24 @@ struct StatsHeroView<Period: View>: View {
     @State private var heroInfo: HeroInfoRequest?
     /// «Tu dinero hoy» ya calculado; `nil` hasta el primer cálculo, para no pintar un 0 que luego rueda.
     @State private var moneyFigure: StatsMoneyTodayLogic.Figure?
+    /// La última petición de recalcular «Tu dinero hoy» tras un cambio: las anteriores, aún en espera, no calculan.
+    @State private var moneyRequest = 0
 
     var body: some View {
         let figure = displayedFigure
         let isClosed = self.isClosed
+        // «Solo gastos» sin gastos (lote C, 2026-12): el rótulo se queda y en el sitio de la cifra va «Sin gastos aún» o
+        // «Sin gastos en este período». Fuera del modo, `nil` y el hero sigue como siempre (sin rótulo ni cifra).
+        let emptyText = SoloGastosEstadisticasLogic.heroEmptyText(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            caption: caption,
+            hasFigure: figure != nil,
+            isClosed: isClosed
+        )
         SummaryHeaderStack(isShort: isShort, verticalPadding: verticalPadding) {
             period
         } caption: {
-            if figure != nil {
+            if figure != nil || emptyText != nil {
                 HStack(spacing: DS.Spacing.xs) {
                     HeroHeaderLabel(text: caption.text(isClosed: isClosed))
                         .accessibilityIdentifier("stats_hero_caption")
@@ -177,6 +187,14 @@ struct StatsHeroView<Period: View>: View {
                 )
                 .accessibilityIdentifier(figureIdentifier)
                 .yalaSkeleton(figuresPending)
+            } else if let emptyText {
+                Text(emptyText.text)
+                    .font(DS.Typography.title3)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .dynamicTypeSize(...HeroFigureFonts.sidesMaxTypeSize)
+                    .accessibilityIdentifier("stats_hero_empty")
+                    .yalaSkeleton(figuresPending)
             }
         } detail: {
             if figure != nil {
@@ -196,8 +214,10 @@ struct StatsHeroView<Period: View>: View {
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isHeader)
         .heroInfoSheet($heroInfo, currencyCode: currencyCode)
-        .onChange(of: moneyInputs, initial: true) { _, inputs in
-            recalculateMoney(inputs)
+        .onChange(of: moneyInputs, initial: true) { old, inputs in
+            // Al montarse, en el acto: una página que vuelve encuentra la cifra en la memoria y no parpadea. Cuando cambian
+            // los datos o los filtros, una vuelta después (tirones 2.3.1).
+            if old == inputs { recalculateMoney(inputs) } else { recalculateMoneyAfterThisUpdate() }
         }
     }
 
@@ -245,6 +265,24 @@ struct StatsHeroView<Period: View>: View {
         }
         let figure = memory.figure(for: inputs, day: Calendar.current.startOfDay(for: .now)) { computeMoney(inputs) }
         if figure != moneyFigure { moneyFigure = figure }
+    }
+
+    /// «Tu dinero hoy» recorre todo el historial (73-146 ms con 3.100 registros en el iPhone 14). Calculado dentro del
+    /// cambio que lo pide, se sumaba al repintado de la lista en el mismo bloqueo: al entrar en Registros llegaban juntos
+    /// los datos, la lista y esta cifra. Va una vuelta del hilo después, con la cifra anterior a la vista mientras, y con
+    /// las entradas de ESE momento: si llegan otras antes, la última manda y la anterior no calcula.
+    private func recalculateMoneyAfterThisUpdate() {
+        moneyRequest &+= 1
+        let request = moneyRequest
+        Task { @MainActor in
+            do {
+                try await Task.sleep(for: .milliseconds(1))
+            } catch {
+                return
+            }
+            guard request == moneyRequest else { return }
+            recalculateMoney(moneyInputs)
+        }
     }
 
     private func computeMoney(_ inputs: StatsHeroMoneyInputs) -> StatsMoneyTodayLogic.Figure {

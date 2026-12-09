@@ -3,6 +3,8 @@ name: reference-medir-la-entrada-a-la-cuenta-en-el-iphone
 description: Cómo medir paso a paso «Conectando con tu cuenta» en el iPhone 14: prints con hora bajo DEBUG + devicectl --console, misma cuenta y reinstalación entre corridas
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Medir la entrada a la cuenta en el iPhone"
 ---
 
 Medido el 2026-11-14 (card «Conectar con la cuenta tarda 22–50 s»).

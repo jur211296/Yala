@@ -3,6 +3,8 @@ name: el-centinela-no-vigila-un-timeout
 description: sim-libre.sh --vigilar necesita el PID del xcodebuild; envuelto en `timeout` vigila el timeout y sale 2 sin medir nada
 metadata:
   type: feedback
+  indice: entorno
+  titulo: "El centinela no vigila un `timeout`"
 ---
 
 Para vigilar la corrida de interfaz del gate, lanza `bash qa/scripts/sim-lock.sh -- xcodebuild … &` sin `timeout`

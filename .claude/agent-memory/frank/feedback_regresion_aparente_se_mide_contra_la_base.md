@@ -3,6 +3,8 @@ name: regresion-aparente-se-mide-contra-la-base
 description: Si un cambio parece romper algo vecino (iPad, otra pestaña), se compila origin en un worktree aparte y se mide igual antes de arreglarlo o de culparse
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Regresión aparente: se mide contra la base"
 ---
 
 Cuando un arreglo deja a la vista un fallo vecino que no buscaba —aquí, en el iPad, cambiar de chip en Planificación

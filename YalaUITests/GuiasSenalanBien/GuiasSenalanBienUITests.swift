@@ -88,21 +88,31 @@ final class GuiasSenalanBienUITests: XCTestCase {
 
     /// Paso 3 terminado con la barra de pestañas ENCOGIDA: el aviso «Tus presupuestos viven en Más» la despliega, y
     /// tocar «Más» sigue la guía hasta Presupuestos.
+    ///
+    /// Con texto XXXL (el mayor que no es de accesibilidad): el Panel progresivo del paso 3 casi cabe en la pantalla a
+    /// tamaño normal y ningún arrastre encogía la barra (medido el 7-dic-2026 en la Max: ni seis arrastres de hasta el 70 %
+    /// del alto). Con el texto grande el contenido pasa del alto de la pantalla y el arrastre tiene recorrido. Lo que se
+    /// prueba —que el aviso despliega la barra y que tocar «Más» sigue la guía— no depende del tamaño del texto.
     func test_avisoVivenEnMas_despliegaLaBarra_yTocarMasSigue() {
         let app = XCUIApplication()
         app.launchForUITest(
             seed: "cuenta-con-movimientos",
-            extraArguments: ["-uitest-fresh-install", "-uitest-show-setup-deck", "-uitest-setup-deck-at", "3"])
+            extraArguments: ["-uitest-fresh-install", "-uitest-show-setup-deck", "-uitest-setup-deck-at", "3",
+                             "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
         XCTAssertTrue(app.waitForUITestReady())
         let deck = element(app, "setup_deck_current")
         XCTAssertTrue(deck.waitForExistence(timeout: 10))
 
-        // Un arrastre corto encoge la barra sin perder el mazo de vista.
+        // Se arrastra hasta que «Más» desaparezca, con techo de intentos. El Panel progresivo del paso 3 casi cabe en la
+        // pantalla y tres arrastres cortos no lo movían lo bastante para encoger la barra (lote 2.3.1 «cierre de sesión y
+        // pruebas», card «La prueba de la guía no encoge la barra»): cada intento arrastra más que el anterior.
         let more = app.tabEntry(.more)
         XCTAssertTrue(more.waitForExistence(timeout: 5))
-        for _ in 0..<3 where more.exists {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)))
+        let drags: [(from: CGFloat, to: CGFloat)] = [(0.7, 0.55), (0.75, 0.45), (0.8, 0.35), (0.85, 0.25), (0.85, 0.2), (0.85, 0.15)]
+        for drag in drags where more.exists {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: drag.from))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: drag.to)))
+            _ = more.waitForNonExistence(timeout: 1)
         }
         XCTAssertFalse(more.exists, "El escenario necesita la barra encogida, sin «Más» a la vista.")
         if !deck.isHittable {

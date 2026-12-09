@@ -44,6 +44,28 @@ nonisolated enum AvisoBancoPush {
     /// Los ids de la cola del gateway son UUID (`crypto.randomUUID`).
     static func isDraftID(_ id: String) -> Bool { UUID(uuidString: id) != nil }
 
+    // MARK: - Quién trae la cola
+
+    /// Desde dónde se pregunta a la cola del correo.
+    enum OrigenDeLaPregunta: Equatable, Sendable {
+        /// El aviso despertó a la app en segundo plano: nadie la está mirando.
+        case avisoEnSegundoPlano
+        /// Se tocó la notificación: la Bandeja está delante, buscando ese movimiento.
+        case toqueDelAviso
+        /// La app vuelve a primer plano o ya está delante.
+        case primerPlano
+    }
+
+    /// ¿Trae este teléfono la cola desde ahí? Solo donde alguien mira (ticket
+    /// `2026-12-07-movimiento-banco-perdido-bandeja`). Traer la cola es confirmarla, y el gateway borra lo confirmado
+    /// (`ackDrafts`). Un teléfono que el aviso despierta en segundo plano tiene unos segundos antes de que iOS lo suspenda,
+    /// y el borrador puede no llegar a subir a la nube. Entonces los demás teléfonos de la cuenta no lo ven nunca: ni en la
+    /// cola, ya vacía, ni en la nube. Medido el 7-dic-2026 en producción con un gasto de 10,68 USD. Sin traerla, el
+    /// movimiento sigue en la cola hasta que lo trae el teléfono donde se toca o se abre la app, que es el que lo enseña.
+    static func traeLaCola(desde origen: OrigenDeLaPregunta) -> Bool {
+        origen != .avisoEnSegundoPlano
+    }
+
     // MARK: - Localizador: id del servidor → borrador local
 
     enum Localizador {

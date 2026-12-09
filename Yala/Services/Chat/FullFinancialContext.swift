@@ -63,7 +63,10 @@ struct FullFinancialContext: Codable, Equatable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = .sortedKeys
         encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(self)
+        var data = try encoder.encode(self)
+        if metadata.expensesOnly == true {
+            data = try ExpensesOnlyContextRedaction.redact(data)
+        }
         guard let str = String(data: data, encoding: .utf8) else {
             throw EncodingError.invalidValue(self, .init(codingPath: [], debugDescription: "JSON no es UTF-8"))
         }
@@ -87,9 +90,13 @@ extension FullFinancialContext {
         /// Qué mes (AAAA-MM) es cada período mensual de `periods` y de los `total_*` de categorías: el banco midió que
         /// «hace tres meses» se leía como `two_months_ago`.
         var periodMonths: [String: String]? = nil
+        /// La persona usa «Solo gastos» (lote D, auditoría 2.4): el JSON sale sin ingresos ni saldos
+        /// (`toJSONString`) y el prompt lleva su regla. `nil` sin el modo, así que la clave no aparece.
+        var expensesOnly: Bool? = nil
 
         enum CodingKeys: String, CodingKey {
             case periodMonths = "period_months"
+            case expensesOnly = "expenses_only"
             case dateToday = "date_today"
             case weekday
             case monthLabel = "month_label"
@@ -640,5 +647,60 @@ extension FullFinancialContext {
         let amount: Double
         let merchant: String? // canonicalized
         let account: String?
+    }
+}
+
+// MARK: - «Solo gastos»
+
+/// Lo que el contexto de Yala IA quita con «Solo gastos» (lote D de la auditoría 2.4, C6): ingresos y saldos, en toda
+/// sección. Se QUITAN, no se ponen a cero: con un `income: 0` el modelo contesta «no tuviste ingresos», y la persona
+/// solo eligió no verlos. Lo que queda (gastos, categorías, presupuestos, pagos de gasto) sale con los mismos valores.
+///
+/// Va sobre el JSON ya codificado, y solo con el modo: sin él `toJSONString` no lo llama y el contexto sale byte a byte
+/// como siempre. Una clave nueva de ingresos o saldos se añade aquí; `SoloGastosYalaIAContextTests` busca en el JSON
+/// cualquier clave con «income», «balance» o «saving».
+nonisolated enum ExpensesOnlyContextRedaction {
+    /// Secciones enteras de la raíz.
+    static let rootKeys: Set<String> = ["balances", "income_categories"]
+    /// Claves de cada resumen de período (`periods.*`, `last_4_weeks[]`), de cada mes del historial y de su resumen.
+    static let figureKeys: Set<String> = [
+        "income", "income_is_approximate", "balance", "balance_is_approximate", "savings_rate_percent",
+        "top_income", "average_income", "average_balance", "pending_income_until_month_end",
+    ]
+    /// Listas de pagos programados de las que salen los que son ingreso.
+    static let recurringListKeys: Set<String> = ["active", "pending_next_30_days", "paid_this_month"]
+
+    static func redact(_ data: Data) throws -> Data {
+        guard var root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw EncodingError.invalidValue(data, .init(codingPath: [], debugDescription: "El contexto no es un objeto"))
+        }
+        for key in rootKeys { root.removeValue(forKey: key) }
+        for key in Array(root.keys) where key != "recurring" {
+            root[key] = strippingFigures(root[key] as Any)
+        }
+        if var recurring = root["recurring"] as? [String: Any] {
+            for key in recurringListKeys {
+                guard let list = recurring[key] as? [[String: Any]] else { continue }
+                recurring[key] = list
+                    .filter { ($0["is_income"] as? Bool) != true }
+                    .map { entry in entry.filter { $0.key != "is_income" } }
+            }
+            root["recurring"] = recurring
+        }
+        return try JSONSerialization.data(withJSONObject: root, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+
+    private static func strippingFigures(_ value: Any) -> Any {
+        if let dict = value as? [String: Any] {
+            var out: [String: Any] = [:]
+            for (key, inner) in dict where !figureKeys.contains(key) {
+                out[key] = strippingFigures(inner)
+            }
+            return out
+        }
+        if let array = value as? [Any] {
+            return array.map { strippingFigures($0) }
+        }
+        return value
     }
 }

@@ -119,8 +119,11 @@ struct UXAudit22Lote5LogicTests {
     @Test func proTour_doesNotForceTheFloatingButtons() throws {
         let code = try Self.source("Yala/App/Views/Panel/PanelView.swift")
         #expect(!code.contains("showFloatingActions || showProFabTour"))
-        // Y23-05: en la llegada tranquila tampoco salen (el mazo es la única acción).
-        #expect(code.contains("if showFloatingActions && !isQuietArrival {"))
+        // Y23-05: en la llegada tranquila tampoco salen (el mazo es la única acción). Desde la variante B (2-dic-2026)
+        // esa es la única condición: el flotante ya no espera a que se pierda de vista una fila de botones.
+        // Lote nocturno A de 2.3.1: y bajo el esqueleto con forma de datos.
+        #expect(code.contains("if !isQuietArrival && !hidesFABForDataSkeleton {"))
+        #expect(!code.contains("showFloatingActions"))
     }
 
     /// L5-9: tocar la zona oscura cierra la guía (como «Omitir guía»), ya no avanza.

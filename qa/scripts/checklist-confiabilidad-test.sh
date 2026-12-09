@@ -286,7 +286,7 @@ caso() {
   if [ "$obtenido" = "$esperado" ] && { [ -z "$motivo" ] || grep -qF -- "$motivo" "$T/$1.log"; }; then
     echo "ok   $nombre ($obtenido)"
   else
-    echo "FALLO $nombre: $obtenido (esperado: $esperado${motivo:+, con «$motivo»})"
+    echo "FALLO $nombre: $obtenido (esperado: $esperado${motivo:+, con «${motivo}»})"
     sed 's/^/      | /' "$T/$1.log"
     fallos=$((fallos + 1))
   fi

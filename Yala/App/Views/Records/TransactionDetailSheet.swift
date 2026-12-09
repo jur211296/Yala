@@ -424,7 +424,8 @@ struct TransactionDetailSheet: View {
                 heroBadge
 
                 AmountText(
-                    value: transaction.amount,
+                    // Con «Solo gastos», un gasto sin «-» (lote E de la auditoría 2.4).
+                    value: SoloGastosPulidoLogic.shownAmount(transaction),
                     currencyCode: transaction.currencyCode,
                     font: DS.Typography.largeTitle,
                     secondaryFont: DS.Typography.body,

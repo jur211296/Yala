@@ -3074,7 +3074,8 @@ final class GroupsSyncClient {
     // MARK: - Apply de una página → Split*
 
     /// Aplica una `GroupPulledPage` a los `@Model` `Split*` bajo `Self.outboxSaveAuthor`, avanza los
-    /// cursores por grupo, y al cierre dispara `markRemoteChangePending` + el gate 5/5 del bridge remoto.
+    /// cursores por grupo, y al cierre dispara `markRemoteChangePending` (solo si la página cambió algo) + el gate 5/5 del
+    /// bridge remoto.
     /// Devuelve `true` si el `saveWithAuthor` tuvo éxito (mirror de `SyncApplyEngine.applyPage`, A1): un
     /// `false` = el cursor NO avanzó → `pullUntilExhausted` corta. `internal` para tests (cursores).
     /// Lote 4 de 2.3: la ÚLTIMA página aplicada cambió algo de lo que la app enseña —una fila nueva, un campo distinto, un
@@ -3237,7 +3238,6 @@ final class GroupsSyncClient {
         if !cursorResetGroupIDs.isEmpty {
             GroupsSyncBreadcrumb.groupsRejoinCursorReset(groups: cursorResetGroupIDs.count)
         }
-        SessionState.shared.markRemoteChangePending()
         // Fase del join intent: la aprobación (o el rechazo) del admin llega por ESTE pull y es lo único que
         // puede retirar el banner «esperando aprobación». Va aquí, lo ANTES posible tras el save y antes de
         // notificaciones/freeze/bridge, porque todo lo que sigue puede morir y a partir de esta línea el
@@ -3267,6 +3267,9 @@ final class GroupsSyncClient {
         if drainUnbridge(expenseIDs: unbridgeExpenseIDs, settlementIDs: unbridgeSettlementIDs) {
             lastAppliedPageChangedData = true
         }
+        // Tirones 2.3.1: el eco de lo propio no marca pendiente; si no, la siguiente pantalla recalculaba por nada. Va
+        // después del des-puenteo, que también cambia lo que la app enseña.
+        if lastAppliedPageChangedData { SessionState.shared.markRemoteChangePending() }
         scheduleBridge(expenseIDs: bridgeExpenseIDs, settlementIDs: bridgeSettlementIDs)
         // «Me sacaron del grupo». Va AL FINAL y no compite con nada de arriba: lo de arriba trabaja sobre las
         // zonas que ESTA página trajo y esto sobre las que NO trajo. Segundo call-site — el otro está en la

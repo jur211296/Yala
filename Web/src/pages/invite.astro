@@ -2,7 +2,10 @@
 export const prerender = false;
 
 import '../styles/global.css';
+import '../styles/v4.css';
+import qrcode from 'qrcode-generator';
 import { detectLanguage, getTranslations } from '../i18n/translations';
+import { IS_PREVIEW } from '../content/site';
 
 // i18n: detect locale via Accept-Language (SSR), fallback handled by detectLanguage
 const lang = detectLanguage(Astro.request.headers.get('accept-language'));
@@ -99,6 +102,30 @@ const personTexts: Record<string, { title: string; titleNoName: string; subtitle
   },
 };
 const personText = personTexts[lang] || personTexts.es;
+
+// Rediseño de dic-2026 («Qué te espera», con el QR): quien llega aquí no eligió Yala, así que la página le dice en
+// cinco segundos qué va a encontrar, que no cuesta y qué botón tocar. SIN importes: la web promete que solo los ven
+// quienes comparten. Los textos viven aquí, como los de la invitación a una persona, en los idiomas de esta página.
+const moreTexts: Record<string, { awaits: string; list: string[]; free: string; qrTitle: string; qrText: string; qrAlt: string }> = {
+  es: { awaits: 'Qué te espera', list: ['Cada gasto, con quién lo pagó', 'Yala calcula quién le debe a quién', 'Saldan todo o una parte, cuando quieran'], free: 'Compartir en Yala es gratis. Solo iPhone.', qrTitle: '¿Estás en una computadora?', qrText: 'Escanea el código con tu iPhone y sigue ahí.', qrAlt: 'Código QR de esta invitación' },
+  en: { awaits: 'What to expect', list: ['Every expense, with who paid it', 'Yala works out who owes whom', 'Settle all or part of it, whenever you like'], free: 'Sharing in Yala is free. iPhone only.', qrTitle: 'On a computer?', qrText: 'Scan the code with your iPhone and continue there.', qrAlt: 'QR code for this invitation' },
+  de: { awaits: 'Was dich erwartet', list: ['Jede Ausgabe, mit wer sie bezahlt hat', 'Yala rechnet aus, wer wem etwas schuldet', 'Ihr begleicht alles oder einen Teil, wann ihr wollt'], free: 'Teilen in Yala ist kostenlos. Nur für iPhone.', qrTitle: 'Am Computer?', qrText: 'Scanne den Code mit deinem iPhone und mach dort weiter.', qrAlt: 'QR-Code dieser Einladung' },
+  fr: { awaits: 'Ce qui t’attend', list: ['Chaque dépense, avec qui l’a payée', 'Yala calcule qui doit quoi à qui', 'Vous réglez tout ou une partie, quand vous voulez'], free: 'Partager dans Yala est gratuit. iPhone uniquement.', qrTitle: 'Sur un ordinateur ?', qrText: 'Scanne le code avec ton iPhone et continue là-bas.', qrAlt: 'Code QR de cette invitation' },
+  it: { awaits: 'Cosa ti aspetta', list: ['Ogni spesa, con chi l’ha pagata', 'Yala calcola chi deve cosa a chi', 'Saldate tutto o una parte, quando volete'], free: 'Condividere in Yala è gratis. Solo iPhone.', qrTitle: 'Sei al computer?', qrText: 'Inquadra il codice con il tuo iPhone e continua lì.', qrAlt: 'Codice QR di questo invito' },
+  pt: { awaits: 'O que te espera', list: ['Cada gasto, com quem pagou', 'O Yala calcula quem deve a quem', 'Vocês acertam tudo ou uma parte, quando quiserem'], free: 'Compartilhar no Yala é grátis. Só para iPhone.', qrTitle: 'Está no computador?', qrText: 'Escaneie o código com seu iPhone e continue por lá.', qrAlt: 'Código QR deste convite' },
+  nl: { awaits: 'Wat je kunt verwachten', list: ['Elke uitgave, met wie hem betaalde', 'Yala rekent uit wie wie iets schuldig is', 'Jullie verrekenen alles of een deel, wanneer je wilt'], free: 'Delen in Yala is gratis. Alleen voor iPhone.', qrTitle: 'Op een computer?', qrText: 'Scan de code met je iPhone en ga daar verder.', qrAlt: 'QR-code van deze uitnodiging' },
+  pl: { awaits: 'Co cię czeka', list: ['Każdy wydatek i kto za niego zapłacił', 'Yala liczy, kto komu jest winien', 'Rozliczacie całość albo część, kiedy chcecie'], free: 'Dzielenie wydatków w Yala jest bezpłatne. Tylko iPhone.', qrTitle: 'Jesteś przy komputerze?', qrText: 'Zeskanuj kod iPhone’em i kontynuuj tam.', qrAlt: 'Kod QR tego zaproszenia' },
+  ja: { awaits: 'できること', list: ['支出ごとに、誰が払ったかがわかる', '誰が誰にいくら払うかは Yala が計算', '好きなときに、全額でも一部でも精算'], free: 'Yala での共有は無料です。iPhone 専用。', qrTitle: 'パソコンで開いていますか？', qrText: 'iPhone でコードを読み取って、続きは iPhone で。', qrAlt: 'この招待の QR コード' },
+  'zh-Hans': { awaits: '你会看到', list: ['每一笔开支，以及是谁付的', 'Yala 算清谁该给谁多少', '随时结清全部或一部分'], free: '在 Yala 里共享开支免费。仅限 iPhone。', qrTitle: '正在用电脑？', qrText: '用 iPhone 扫码，在手机上继续。', qrAlt: '此邀请的二维码' },
+};
+const more = moreTexts[lang] || moreTexts.es;
+
+// El QR lleva esta misma dirección: quien abre la invitación en una computadora la sigue en el iPhone. Se dibuja
+// en el servidor (la página ya es dinámica) y solo se enseña en pantallas anchas.
+const qr = qrcode(0, 'M');
+qr.addData(url.href);
+qr.make();
+const qrSvg = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
 const personTitle = inviterName ? personText.title.replace('{inviter}', inviterName) : personText.titleNoName;
 const inviterInitials = (inviterName || 'Yala')
   .split(/\s+/)
@@ -230,106 +257,108 @@ const iconSVG = sfSymbolSVGs[iconParam] || sfSymbolSVGs['person.2.fill'];
     <!-- Fuente propia, en diferido igual que en el resto del sitio -->
     <link rel="stylesheet" href="/fonts/fonts.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="/fonts/fonts.css"></noscript>
+    {IS_PREVIEW && <meta name="robots" content="noindex, nofollow" />}
 
     <title>{pageTitle} — Yala</title>
   </head>
 
-  <body class="bg-yala-slate text-neutral-100 font-sans min-h-screen flex flex-col items-center justify-center px-4 py-8">
-  <main class="w-full flex flex-col items-center">
+  <body class="y inv">
+    <script is:inline>
+      try { if (localStorage.getItem('theme') === 'light') document.body.classList.add('light'); } catch (e) {}
+    </script>
+  <main class="inv-main">
 
-    <!-- Logo -->
-    <div class="mb-8">
-      <img src="/images/logo.png" alt="Yala" class="h-12" width="1200" height="400" style="width:auto" />
-    </div>
+    <a href="/" class="inv-logo" aria-label="Yala">
+      <img src="/images/logo.png" alt="" class="h-10 logo-dark" width="1200" height="400" style="width:auto" />
+      <img src="/images/logo-light.png" alt="" class="h-10 logo-light" width="1200" height="400" style="width:auto" />
+    </a>
 
-    <!-- Invite Card -->
-    <div class="w-full max-w-sm rounded-2xl border p-6 text-center"
-         style={`background: rgba(28, 41, 71, 0.6); border-color: rgba(51, 65, 85, 0.6);`}>
-
-      {isPersonInvite ? (
-        <>
-          <!-- Compartido · invitación a una persona: la inicial de quien invita, «te invita a Yala» y el porqué -->
-          <div class="mx-auto mb-4 w-16 h-16 rounded-full flex items-center justify-center bg-yala-indigo text-white text-2xl font-bold" aria-hidden="true">
-            {inviterInitials}
-          </div>
-          <h1 class="text-xl font-bold text-white mb-1">{personTitle}</h1>
-          <p class="text-sm text-neutral-300 mb-3">{personText.subtitle}</p>
-          <p class="text-sm text-neutral-400 mb-5">{personText.message}</p>
-        </>
-      ) : (
-        <>
-      <!-- Group Icon -->
-      <div class="mx-auto mb-4 w-16 h-16 rounded-full flex items-center justify-center"
-           style={`background: ${groupColor}20; border: 2px solid ${groupColor};`}>
-        <svg class="w-7 h-7" aria-hidden="true" fill={groupColor} viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-          <Fragment set:html={iconSVG} />
-        </svg>
-      </div>
-
-      <!-- Group Name -->
-      <h1 class="text-xl font-bold text-white mb-1">{groupName}</h1>
-
-      <!-- L12-15 · quién invita, en la tarjeta (antes solo salía en el título de la pestaña) -->
-      {invitedByLine && (
-        <p class="text-sm text-neutral-300 mb-4">{invitedByLine}</p>
-      )}
-
-      <!-- Members -->
-      {members.length > 0 && (
-        <div class="mb-5">
-          <p class="text-sm text-neutral-400 mb-2">{t.inviteMembers}</p>
-          <div class="flex flex-wrap justify-center gap-2">
-            {members.map((name: string) => (
-              <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium border text-neutral-100"
-                    style={`background: ${groupColor}22; border-color: ${groupColor}66;`}>
-                {name}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {members.length === 0 && (
-        <p class="text-sm text-neutral-400 mb-5">{t.inviteInvitedFallback}</p>
-      )}
-        </>
-      )}
-
-      <!-- L12-15 · qué hacer: dos pasos. Sin la app, «Abrir en Yala» no lleva a ningún sitio, así que primero se descarga -->
-      {appDeepLink && (
-        <ol class="text-left space-y-2 mb-5">
-          <li class="flex items-center gap-3 text-sm text-neutral-200">
-            <span class="flex-none w-6 h-6 rounded-full bg-yala-indigo text-white text-xs font-bold flex items-center justify-center" aria-hidden="true">1</span>
-            <span>{t.inviteStep1}</span>
-          </li>
-          <li class="flex items-center gap-3 text-sm text-neutral-200">
-            <span class="flex-none w-6 h-6 rounded-full bg-yala-indigo text-white text-xs font-bold flex items-center justify-center" aria-hidden="true">2</span>
-            <span>{t.inviteStep2}</span>
-          </li>
-        </ol>
-      )}
-
-      <!-- CTA Buttons: descargar primero, «Abrir en Yala» como segundo botón -->
-      <div class="space-y-3">
-        <a href={appStoreURL} target="_blank" rel="noopener"
-           class="block w-full px-6 py-3 rounded-xl font-semibold bg-yala-indigo text-white text-center transition-all duration-300 hover:shadow-yala hover:scale-[1.02] active:scale-[0.98]">
-          {t.inviteDownloadAppStore}
-        </a>
-
-        {appDeepLink && (
-          <a href={appDeepLink}
-             class="block w-full text-center btn-secondary">
-            {t.inviteOpenInYala}
-          </a>
+    <div class="inv-grid">
+      <div class="inv-card">
+        {isPersonInvite ? (
+          <>
+            <!-- Compartido · invitación a una persona: la inicial de quien invita, «te invita a Yala» y el porqué -->
+            <div class="inv-avatar" aria-hidden="true">{inviterInitials}</div>
+            <h1 class="y-display inv-title">{personTitle}</h1>
+            <p class="y-lede">{personText.subtitle}</p>
+          </>
+        ) : (
+          <>
+            <div class="inv-avatar" style={`background:${groupColor}`} aria-hidden="true">
+              <svg class="w-7 h-7" fill="#fff" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><Fragment set:html={iconSVG} /></svg>
+            </div>
+            <h1 class="y-display inv-title">{groupName}</h1>
+            <!-- L12-15 · quién invita, en la tarjeta (antes solo salía en el título de la pestaña) -->
+            {invitedByLine && <p class="y-lede">{invitedByLine}</p>}
+            {members.length > 0 && (
+              <div>
+                <p class="y-small">{t.inviteMembers}</p>
+                <ul class="inv-members">
+                  {members.map((name: string) => <li>{name}</li>)}
+                </ul>
+              </div>
+            )}
+            {members.length === 0 && !invitedByLine && <p class="y-lede">{t.inviteInvitedFallback}</p>}
+          </>
         )}
-      </div>
-    </div>
 
-    <!-- Footer -->
-    <p class="mt-8 text-xs text-neutral-500">
-      {t.inviteFooter}
-    </p>
+        <!-- Qué te espera: sin importes, que solo ven quienes comparten -->
+        <div>
+          <h2 class="y-small">{more.awaits}</h2>
+          <ul class="y-rows inv-awaits">
+            {more.list.map((item) => <li>{item}</li>)}
+          </ul>
+        </div>
+
+        <!-- L12-15 · qué hacer: dos pasos. Sin la app, «Abrir en Yala» no lleva a ningún sitio, así que primero se descarga -->
+        {appDeepLink && (
+          <ol class="y-steps inv-steps">
+            <li><span>{t.inviteStep1}</span></li>
+            <li><span>{t.inviteStep2}</span></li>
+          </ol>
+        )}
+
+        <div class="inv-cta">
+          <a href={appStoreURL} target="_blank" rel="noopener" class="y-btn">{t.inviteDownloadAppStore}</a>
+          {appDeepLink && <a href={appDeepLink} class="y-btn inv-btn-2">{t.inviteOpenInYala}</a>}
+        </div>
+        <p class="y-small">{more.free}</p>
+      </div>
+
+      <!-- Solo en pantallas anchas: en una computadora no hay App Store ni app que abrir -->
+      <aside class="inv-qr" aria-labelledby="qr-title">
+        <div class="inv-qr-code" role="img" aria-label={more.qrAlt}><Fragment set:html={qrSvg} /></div>
+        <div>
+          <h2 id="qr-title" class="y-h3">{more.qrTitle}</h2>
+          <p class="y-small">{more.qrText}</p>
+        </div>
+      </aside>
+    </div>
 
   </main>
   </body>
+
+  <style is:global>
+    body.inv { min-height: 100vh; }
+    .inv-main { max-width: 60rem; margin-inline: auto; padding: clamp(1.5rem, 5vw, 3rem) var(--y-pad) 3rem; }
+    .inv-logo { display: inline-flex; margin-bottom: clamp(1.5rem, 5vw, 3rem); }
+    .inv-grid { display: grid; gap: 2.5rem; }
+    .inv-card { display: grid; gap: 1.5rem; max-width: 28rem; }
+    .inv-avatar { width: 4rem; height: 4rem; border-radius: 999px; display: grid; place-items: center; background: var(--y-action); color: #fff; font-family: var(--y-display); font-weight: 800; font-size: 1.5rem; }
+    .inv-title { font-size: clamp(2.5rem, 11vw, 4rem); overflow-wrap: anywhere; }
+    .inv-members { list-style: none; margin: 0.5rem 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.375rem 1.25rem; font-weight: 650; }
+    .inv-awaits { list-style: none; margin: 0.5rem 0 0; padding: 0; }
+    .inv-awaits li { padding: 0.75rem 0; color: var(--y-ink-2); }
+    .inv-steps li { color: var(--y-ink); }
+    .inv-cta { display: grid; gap: 0.75rem; }
+    .inv-btn-2 { background: transparent; color: var(--y-ink); box-shadow: inset 0 0 0 1.5px var(--y-ink-3); }
+    .inv-btn-2:hover { background: var(--y-tag); }
+    .inv-qr { display: none; }
+    @media (min-width: 900px) and (hover: hover) {
+      .inv-grid { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); column-gap: clamp(3rem, 8vw, 7rem); align-items: start; }
+      .inv-qr { display: grid; gap: 1rem; justify-items: start; position: sticky; top: 3rem; }
+      .inv-qr-code { width: 11rem; height: 11rem; background: #fff; border-radius: 0.875rem; padding: 0.5rem; }
+      .inv-qr-code svg { display: block; width: 100%; height: 100%; }
+    }
+  </style>
 </html>

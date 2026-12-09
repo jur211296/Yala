@@ -3,6 +3,8 @@ name: el-atasco-se-prueba-con-segundos-y-el-mismo-cambio
 description: Para dar algo por «atascado» (y abrir una salida que pierde datos) Jürgen exige reintentos con backoff durante varios segundos y el MISMO fallo repetido; 3×250 ms no vale.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "El atasco se prueba con segundos y el mismo cambio"
 ---
 
 Clasificar un fallo como permanente para abrir una salida destructiva exige **reintentos espaciados con espera creciente

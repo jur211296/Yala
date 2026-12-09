@@ -12,25 +12,26 @@ struct BudgetsListView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(SceneNavigation.self) private var navigation
     @Environment(SessionState.self) private var sessionState
-    @Environment(\.yalaTheme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.isRootPageShown) private var isRootPageShown
 
     // ViewModel
     @State private var viewModel = BudgetsViewModel()
     @State private var selectedSegment: Int = 1  // 0=Weekly, 1=Monthly, 2=Yearly, 3=Unique
     @State private var showPeriodSelector = false
     @State private var showUpgradeSheet = false
-    /// El «+» flotante, solo cuando el scroll se lleva «Nuevo presupuesto» de arriba (card kzhe).
-    @State private var showFloatingNew = false
     /// Sube al cerrarse el editor: es cuando se pregunta «¿era de prueba?» (UX 2.2 · L5-5).
     @State private var budgetEditorClosedToken = 0
     /// Lo respondido en el asistente de «Nuevo presupuesto». Vive aquí, en quien presenta la hoja, y se tira al cerrarla:
     /// el contenido de una hoja puede rehacerse sin cerrarla (`swiftui-ds.md`).
     @State private var newBudgetWizard = AsistentePresupuestoEstado()
+    /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
+    @State private var recargaApuntada = false
+    /// La primera carga, un cuadro después de aparecer (tirones 2.3.1 · 8); se cancela si la página se va antes.
+    @State private var primeraCarga: Task<Void, Never>?
 
     private var activeBudgetsCount: Int {
         viewModel.activeBudgetsCount
@@ -54,8 +55,8 @@ struct BudgetsListView: View {
                         }
                     }
 
-                    // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe). A su derecha y en la
-                    // misma fila, el selector de tipo (Semanal / Mensual / Anual / Único) con la píldora de calendario de las
+                    // La acción principal arriba, bajo el hero, y sin «+» flotante al bajar: la fila es la única entrada (Jürgen,
+                    // 2-dic-2026, encargo de fluidez). A su derecha y en la misma fila, el selector de tipo (Semanal / Mensual / Anual / Único) con la píldora de calendario de las
                     // demás pantallas, en vez del segmento a lo ancho (Jürgen, 2026-10-28, card ca00).
                     HStack(spacing: DS.Spacing.sm) {
                         TopPrimaryActionPill(
@@ -64,7 +65,6 @@ struct BudgetsListView: View {
                             accessibilityIdentifier: "budgets_create_button",
                             action: createBudget
                         )
-                        .revealsFloatingActionWhenScrolledAway($showFloatingNew)
 
                         Spacer(minLength: 0)
 
@@ -96,16 +96,7 @@ struct BudgetsListView: View {
                 .padding(.top, DS.Spacing.sm)
             }
             .scrollViewGlassEdges()
-
-            // FAB button for new budget: solo cuando el scroll se lleva el botón de arriba (card kzhe).
-            if showFloatingNew {
-                newBudgetFAB
-                    .transition(.opacity)
-            }
         }
-        // El flotante entra y sale fundiéndose al desplazar. Implícita: el `withAnimation` de quien lo enciende no
-        // anima dentro de una pestaña (card 8atf).
-        .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.normal), value: showFloatingNew)
         .yalaScreenBackground(.panel)
         .navigationDestination(for: BudgetNavigationID.self) { navID in
             BudgetDetailDestination(budgetID: navID.id, viewModel: viewModel)
@@ -147,7 +138,15 @@ struct BudgetsListView: View {
         .practiceCleanupPrompt(for: [.firstBudget], editorClosedToken: budgetEditorClosedToken) { refreshData() }
         .appliesPendingRemoteChanges(sessionState)
         .onAppear {
+            // La primera entrada lee y calcula un cuadro después (tirones 2.3.1 · 8): dentro del `onAppear`, la lectura de
+            // los movimientos y el cálculo de cada presupuesto (~65 ms en el iPhone 14 con la cuenta real) se sumaban al
+            // armado de la página en el mismo congelamiento. Mientras, la lista no enseña el vacío (`hasLoadedOnce`).
+            guard viewModel.hasLoadedOnce else {
+                primeraCargaTrasPintar()
+                return
+            }
             viewModel.setContext(modelContext)
+            cargarLoApuntado()
             viewModel.refreshBudgetData(
                 hideInactive: appPreferences.budgetsHideInactive,
                 defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
@@ -157,14 +156,17 @@ struct BudgetsListView: View {
             // drain handler below sets showBudgetEditor on .autoOpenBudgetEditor.
         }
         .onDisappear {
+            primeraCarga?.cancel()
+            primeraCarga = nil
             viewModel.cancelRecalculation()
         }
         .onChange(of: scenePhase) { _, phase in
             viewModel.setBackground(phase != .active)
         }
-        .onChange(of: sessionState.dataVersion) { _, _ in
-            refreshData()
-        }
+        // Tirones 2.3.1: con Planificación oculta, los datos nuevos se apuntan y se recargan al volver a la vista.
+        .modifier(RecargaApuntadaAlVolver(
+            dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown,
+            recargaApuntada: $recargaApuntada, recargar: refreshData))
         // Peek first so we only drain intents this view handles —
         // ScheduledPaymentsView shares the .planning consumer.
         .routerConsumer(.planning) {
@@ -231,8 +233,11 @@ struct BudgetsListView: View {
     private var listContent: some View {
         ZStack(alignment: .top) {
             if viewModel.groupedBudgets.isEmpty {
-                emptyState
-                    .transition(.stateSwap)
+                // Antes de la primera carga (un cuadro, tirones 2.3.1 · 8) no se sabe si hay presupuestos: ni vacío ni filas.
+                if viewModel.hasLoadedOnce {
+                    emptyState
+                        .transition(.stateSwap)
+                }
             } else {
                 budgetsList
                     .transition(.stateSwap)
@@ -335,7 +340,7 @@ struct BudgetsListView: View {
                 }
             }
         }
-        .padding(.bottom, DS.Spacing.safeBottom)  // Space for FAB
+        .padding(.bottom, DS.Spacing.xxl)  // Sin «+» flotante en Presupuestos (Jürgen, 2-dic-2026)
         // Card C3: crear o borrar un presupuesto se anima; cambiar de tipo de período, no. Los ids, con el mismo filtro
         // que las filas (sin los borrados que esperan la recarga).
         .animatesRowEdits(ids: viewModel.groupedBudgets.flatMap { section in
@@ -371,27 +376,6 @@ struct BudgetsListView: View {
         }
     }
 
-    private var newBudgetFAB: some View {
-        VStack {
-            Spacer()
-
-            HStack {
-                Spacer()
-
-                CircularPlusFAB(
-                    tint: theme.accent,
-                    accessibilityLabel: L10n.Accessibility.newBudget,
-                    accessibilityIdentifier: "budgets_create_fab"
-                ) {
-                    createBudget()
-                }
-                .dsFloatingShadow()
-            }
-            .padding(.trailing, DS.Spacing.xl)
-            .padding(.bottom, DS.Spacing.xxl)
-        }
-    }
-
     // MARK: - Widget (UX 2.2 · L9-12)
 
     private func toggleShownInWidget(_ budget: Budget) {
@@ -418,6 +402,29 @@ struct BudgetsListView: View {
             hideInactive: appPreferences.budgetsHideInactive,
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
+    }
+
+    /// La primera aparición: deja pintar la página y, una vuelta del hilo después, lee y calcula lo que el `onAppear`
+    /// hacía en el acto. Las mismas llamadas, en el mismo orden.
+    private func primeraCargaTrasPintar() {
+        primeraCarga?.cancel()
+        primeraCarga = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(1)) } catch { return }
+            guard !Task.isCancelled else { return }
+            viewModel.setContext(modelContext)
+            cargarLoApuntado()
+            viewModel.refreshBudgetData(
+                hideInactive: appPreferences.budgetsHideInactive,
+                defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
+            )
+        }
+    }
+
+    /// La aparición recarga lo que se apuntó oculta, antes de calcular (`refreshBudgetData` solo calcula).
+    private func cargarLoApuntado() {
+        guard recargaApuntada else { return }
+        recargaApuntada = false
+        viewModel.loadData()
     }
 
     /// Recompute only (no re-fetch). Use when a filter or period changed

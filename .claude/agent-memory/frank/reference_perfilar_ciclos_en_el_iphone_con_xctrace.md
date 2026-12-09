@@ -3,6 +3,8 @@ name: perfilar-ciclos-en-el-iphone-con-xctrace
 description: Cómo medir en el iPhone 14 «irse a otra app y volver» con xctrace y devicectl, y qué falla (attach, ventana de signposts, consola, informes de iOS, gesto que dispara tirar-para-actualizar)
 metadata:
   type: reference
+  indice: medir-y-entregar
+  titulo: "Perfilar ciclos en el iPhone con xctrace"
 ---
 
 Medido el 2026-11-26 en la Max (iPhone 14 por cable, iOS 27.2.1, análisis de calentamiento):

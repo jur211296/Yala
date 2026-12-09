@@ -1,0 +1,23 @@
+Yala 2.3.1 (3). Es la build final de 2.3.1, con todo dentro.
+
+Frente a la 2.3.1 (2)
+- La app es la misma. Lo nuevo está en la nube: «Dejar para después» en la Bandeja guarda el grupo elegido y ahora también lo sincroniza con iCloud y con Yala web.
+
+Frente a la 2.3, resumido
+- Más fluida con muchos registros: cambiar de pestaña, entrar en Registros, cambiar de período, Flujo de caja y desplazar las listas, sin tirones.
+- «Solo gastos»: cuentas sin saldos, Estadísticas sin ingresos, gastos sin «-» y Yala IA sin hablar de ingresos.
+- Un solo «+» para registrar en Panel, Registros, Estadísticas y Grupos.
+- Bandeja: emparejar por importe, asociar un pago que ya hiciste, chips de descripción y «Dejar para después» con grupo.
+- Pagos planificados: un pago de varios días avisa cada día, y un pendiente atrasado se lee de su día.
+- Compartido sigue la categoría nueva del grupo si no la tocaste. Dividir una boleta reparte el céntimo justo.
+- La IA te vuelve a pedir el permiso si el que aceptaste es de una versión vieja.
+
+Qué probar primero (5 min, con tu cuenta)
+1. Bandeja: abre un pendiente, elige un grupo y toca «Dejar para después». Vuelve a abrirlo: el grupo sigue elegido.
+2. Si tienes otro equipo con Yala o Yala web abierto, mira que ese pendiente llegue con el mismo grupo.
+
+Conocido, no frena
+- En una instalación nueva, «Crear mi primer grupo» puede quedarse girando en «Estamos subiendo tus últimos cambios a iCloud…». Pasa a veces (1 de 3 en el barrido). Cerrar Yala la devuelve a la bienvenida y el segundo intento suele pasar; no se pierde nada.
+- Estadísticas y volver del segundo plano todavía tardan lo mismo que en la 2.3.1 (2).
+
+Si algo falla, envía una captura desde TestFlight.

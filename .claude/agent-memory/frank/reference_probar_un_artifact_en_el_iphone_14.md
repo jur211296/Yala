@@ -3,6 +3,8 @@ name: probar-un-artifact-en-el-iphone-14
 description: Cómo abrir y probar un artifact privado de claude.ai en el iPhone 14 de pruebas con Device MCP, y qué falla de un prototipo web dentro del marco del artifact en móvil.
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Probar un artifact en el iPhone 14"
 ---
 
 Medido el 2026-11-07 (propuestas de bienvenida 2.3, artifact privado):

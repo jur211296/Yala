@@ -66,7 +66,7 @@ struct FinancialScoreView: View {
                         .fontWeight(.semibold)
                         .foregroundStyle(Color.primary)
                         .frame(width: DS.Panel.widgetAccessorySize, height: DS.Panel.widgetAccessorySize)
-                        .glassEffect(.regular.interactive(), in: Circle())
+                        .contentControlFill(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(L10n.Panel.Health.totalSheetTitle)

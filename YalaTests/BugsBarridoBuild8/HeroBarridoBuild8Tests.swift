@@ -105,6 +105,8 @@ struct HeroBarridoBuild8WiringTests {
         // El período de las cifras se apunta al TERMINAR la pasada, con lo que ella leyó.
         #expect(container.contains("let period = StatsHeroPeriodKey(period: inputs.period, customRange: inputs.customRange)"))
         let hero = try Self.source("Yala/App/Views/Statistics/StatsHeroView.swift")
-        #expect(hero.components(separatedBy: ".yalaSkeleton(figuresPending)").count - 1 == 3)
+        // Cuatro: la cifra, los dos lados y, desde el lote C de «Solo gastos» (2026-12), el «Sin gastos aún» que ocupa
+        // el sitio de la cifra.
+        #expect(hero.components(separatedBy: ".yalaSkeleton(figuresPending)").count - 1 == 4)
     }
 }

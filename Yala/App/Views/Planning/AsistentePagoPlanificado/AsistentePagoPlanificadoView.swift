@@ -6,9 +6,10 @@
 //  «Usar formulario» arriba y, al final, el resumen con «Crear pago». Segundo asistente sobre `AsistenteCreacionView`
 //  (molde: `AsistentePresupuestoView`). Las respuestas de tipo, día y aviso son las de Primeros pasos
 //  (`FirstScheduledPaymentFlowView`). Desde el 21-nov pregunta también si es un gasto compartido (solo con algún grupo
-//  activo: grupo, moneda y división) y «¿Algo más?» (cuenta, descripción, etiquetas, fecha de fin y activo, ya puestos),
-//  en `AsistentePagoCompartidoPasos`, y guarda con `AsistentePagoPlanificadoCreador`. Lo que no pregunta (cobro en vez
-//  de pago, «Cada N») queda como en el formulario recién abierto.
+//  activo: grupo, moneda y división) y «¿Algo más?» (descripción, etiquetas, fecha de fin y activo, ya puestos), en
+//  `AsistentePagoCompartidoPasos`, y guarda con `AsistentePagoPlanificadoCreador`. Desde el 7-dic-2026 pregunta «¿De qué
+//  cuenta sale?» justo antes del monto (`AsistentePasoCuenta`), y el monto va en la moneda de esa cuenta. Lo que no
+//  pregunta (cobro en vez de pago, «Cada N») queda como en el formulario recién abierto.
 //
 
 import SwiftData
@@ -35,7 +36,6 @@ struct AsistentePagoPlanificadoView: View {
     // Datos de la persona (se vuelven a leer si el contenido se rehace: no son respuestas).
     @State private var subcategoriasPorTipo: [Logica.Tipo: Subcategory] = [:]
     @State private var cuentaNombre = ""
-    @State private var moneda = CurrencyCode.usd.rawValue
     @State private var didLoad = false
     @State private var muestraOtra = false
     /// La subcategoría elegida en «Otra subcategoría» (la hoja escribe aquí).
@@ -96,6 +96,7 @@ struct AsistentePagoPlanificadoView: View {
         switch paso {
         case .tipo: return T.kindQuestion
         case .nombre: return A.nombrePregunta
+        case .cuenta: return A.cuentaPregunta
         case .monto: return A.montoPregunta
         case .compartido: return A.compartidoPregunta
         case .reparto: return A.repartoPregunta
@@ -111,6 +112,7 @@ struct AsistentePagoPlanificadoView: View {
         switch paso {
         case .tipo: return T.kindSubtitle
         case .nombre: return A.nombreDetalle
+        case .cuenta: return A.cuentaDetalle
         case .monto: return A.montoDetalle
         case .compartido: return A.compartidoDetalle
         case .reparto: return A.repartoDetalle
@@ -129,17 +131,19 @@ struct AsistentePagoPlanificadoView: View {
         switch paso {
         case .tipo: tipo
         case .nombre: nombre
+        case .cuenta:
+            AsistentePasoCuenta(estado: estado, cuentas: cuentas, grupos: grupos, cuentaPorDefecto: cuentaPorDefecto)
         case .monto: monto
         case .compartido:
             AsistentePasoCompartido(estado: estado, grupos: grupos,
                                     miembrosActivos: { miembrosPorZona[$0.cloudKitZoneID] ?? 0 })
-        case .reparto: AsistentePasoReparto(estado: estado, grupos: grupos)
+        case .reparto:
+            AsistentePasoReparto(estado: estado, grupos: grupos, cuentas: cuentas, cuentaPorDefecto: cuentaPorDefecto)
         case .frecuencia: frecuencia
         case .dia: dia
         case .aviso: aviso
         case .algoMas:
-            AsistentePasoAlgoMas(estado: estado, cuentas: cuentas, etiquetas: etiquetas,
-                                 cuentaPorDefecto: cuentaPorDefectoActual)
+            AsistentePasoAlgoMas(estado: estado, etiquetas: etiquetas)
         case .resumen: resumen
         }
     }
@@ -208,10 +212,12 @@ struct AsistentePagoPlanificadoView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.md) {
             AsistenteTarjeta {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
-                    Text(CurrencyCode(rawValue: moneda)?.symbol ?? moneda)
+                    // La moneda de la cuenta elegida (o del reparto): VoiceOver la dice con su código.
+                    Text(CurrencyCode(rawValue: monedaVisible)?.symbol ?? monedaVisible)
                         .font(DS.Typography.title2)
                         .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
+                        .accessibilityLabel(monedaVisible)
+                        .accessibilityIdentifier("asistente_pago_monto_moneda")
                     TextField("", text: $estado.montoTexto, selection: $montoSeleccion,
                               prompt: Text(verbatim: "0").yalaFieldPrompt())
                         .font(DS.Typography.largeTitle.weight(.bold))
@@ -342,6 +348,10 @@ struct AsistentePagoPlanificadoView: View {
                 fila(.tipo, A.resumenTipo, valorTipo)
                 Divider().padding(.leading, DS.Spacing.lg)
                 fila(.nombre, A.resumenNombre, Logica.nombreLimpio(draft.name))
+                if estado.tieneCuentas {
+                    Divider().padding(.leading, DS.Spacing.lg)
+                    fila(.cuenta, A.resumenCuenta, valorCuenta)
+                }
                 Divider().padding(.leading, DS.Spacing.lg)
                 fila(.monto, A.resumenMonto, estado.monto.map(dinero) ?? "—")
                 Divider().padding(.leading, DS.Spacing.lg)
@@ -360,23 +370,34 @@ struct AsistentePagoPlanificadoView: View {
                 }
             }
             AsistenteTarjeta {
-                fila(.algoMas, A.resumenCuenta, cuentaPorDefectoActual?.name ?? "—")
-                if !Logica.nombreLimpio(estado.extras.note).isEmpty {
-                    Divider().padding(.leading, DS.Spacing.lg)
+                if conNota {
                     fila(.algoMas, A.resumenNota, Logica.nombreLimpio(estado.extras.note))
                 }
-                if estado.reparto.grupoZona == nil && !estado.extras.tagIDs.isEmpty {
-                    Divider().padding(.leading, DS.Spacing.lg)
+                if conEtiquetas {
+                    if conNota { Divider().padding(.leading, DS.Spacing.lg) }
                     fila(.algoMas, A.resumenEtiquetas, valorEtiquetas)
                 }
                 if let fin = estado.extras.endDate, draft.frequency.isRecurring {
-                    Divider().padding(.leading, DS.Spacing.lg)
+                    if conNota || conEtiquetas { Divider().padding(.leading, DS.Spacing.lg) }
                     fila(.algoMas, A.resumenTermina, ScheduledPaymentDateText.dayMonthLong(fin))
                 }
-                Divider().padding(.leading, DS.Spacing.lg)
+                if conNota || conEtiquetas || (estado.extras.endDate != nil && draft.frequency.isRecurring) {
+                    Divider().padding(.leading, DS.Spacing.lg)
+                }
                 fila(.algoMas, A.resumenEstado, estado.extras.isActive ? L10n.Scheduled.Editor.active : A.pausado)
             }
         }
+    }
+
+    private var conNota: Bool { !Logica.nombreLimpio(estado.extras.note).isEmpty }
+    private var conEtiquetas: Bool { estado.reparto.grupoZona == nil && !estado.extras.tagIDs.isEmpty }
+
+    /// «Visa · USD»: la tarjeta (no el nombre de su línea, que ya lleva la divisa) y la moneda en que se guarda.
+    private var valorCuenta: String {
+        guard let cuenta = cuentaPorDefectoActual else { return "—" }
+        let tarjeta = AsistentePasoCuenta.tarjetas(cuentas)
+            .first { $0.members.contains { $0.persistentModelID == cuenta.persistentModelID } }
+        return "\(tarjeta?.head.name ?? cuenta.name) · \(cuenta.currencyCode)"
     }
 
     /// «No, es solo mío» o el nombre del grupo.
@@ -399,8 +420,8 @@ struct AsistentePagoPlanificadoView: View {
             .formatted(.list(type: .and).locale(AppLocale.current))
     }
 
-    /// La cuenta con la que se guardará: la elegida en «¿Algo más?» o la última usada (de la moneda del gasto, si es
-    /// compartido).
+    /// La cuenta con la que se guardará: la elegida en «¿De qué cuenta sale?» o la última usada (de la moneda del gasto,
+    /// si es compartido).
     private var cuentaPorDefectoActual: Account? {
         let moneda = estado.reparto.grupoZona == nil ? nil : estado.reparto.moneda
         if let id = estado.extras.accountID, let elegida = cuentas.first(where: { $0.persistentModelID == id }),
@@ -475,9 +496,12 @@ struct AsistentePagoPlanificadoView: View {
         estado.compartido == nil ? estado.monto : estado.reparto.miParte
     }
 
-    /// La moneda en que se enseñan los montos: la del gasto compartido, o la de la cuenta.
+    /// La moneda en que se escribe y se enseña el monto: la del gasto compartido, o la de la cuenta elegida (la misma
+    /// con que se guarda).
     private var monedaVisible: String {
-        estado.reparto.grupoZona == nil ? moneda : estado.reparto.moneda
+        Logica.monedaDelMonto(cuenta: cuentaPorDefectoActual?.currencyCode,
+                              reparto: estado.reparto.grupoZona == nil ? nil : estado.reparto.moneda,
+                              porDefecto: appPreferences.defaultCurrencyCode.rawValue)
     }
 
     private func dinero(_ valor: Double) -> String {
@@ -495,8 +519,10 @@ struct AsistentePagoPlanificadoView: View {
         let cuenta = viewModel.lastUsedAccount() ?? viewModel.activeAccounts.first
         cuentaNombre = cuenta?.name ?? ""
         cuentaPorDefecto = cuenta
-        moneda = cuenta?.currencyCode ?? appPreferences.defaultCurrencyCode.rawValue
         cuentas = viewModel.activeAccounts
+        // «¿De qué cuenta sale?» llega con la que propone el formulario; sin cuentas, no se pregunta.
+        estado.tieneCuentas = !cuentas.isEmpty
+        if estado.extras.accountID == nil { estado.extras.accountID = cuenta?.persistentModelID }
         etiquetas = viewModel.activeTags
         subcategoriasPorTipo = Flujo.kindSubcategories(in: modelContext)
         cargarGrupos()

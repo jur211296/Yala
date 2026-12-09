@@ -298,7 +298,8 @@ nonisolated struct QuickReply: Codable, Identifiable, Equatable {
 
 /// Variant adjunto a un `ChatMessage` o `QAPair` cuando la respuesta del assistant
 /// requiere UI interactiva (cards de drafts, chips de aclaración).
-enum ChatAttachment: Codable, Equatable {
+/// `nonisolated`, como `QAPair` y `ChatMessage`, que lo llevan dentro: su `Codable` se usa fuera del actor principal.
+nonisolated enum ChatAttachment: Codable, Equatable {
     case drafts([ChatTransactionDraft])
     case ambiguous(canned: String, choices: [QuickReply])
     /// Un guiado de Yala IA (crear un presupuesto, un pago planificado…) con sus tarjetas y su estado.

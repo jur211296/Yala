@@ -3,6 +3,8 @@ name: project_drain_reloj_no_se_duplica
 description: PR del 23-sep (drain-duplicates-the-unit-clock-…): el drain ya no duplica el reloj por unidad; a done sin device-QA, seis tickets nuevos de la review.
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "project_drain_reloj_no_se_duplica"
 ---
 
 Cerrado sin device-QA (una base local ilegible no se provoca en un iPhone). Cierra la familia de

@@ -3,6 +3,8 @@ name: tours-de-ajustes-y-pro-no-se-capturan
 description: Guías, tours y avisos que -uitest calla se capturan reales recorriendo la bienvenida en el simulador sin iCloud: iCloud privado → «Seguir así» → relanzar.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturar lo que -uitest calla"
 ---
 
 Medido el 2026-11-20 (maquetas de Primeros pasos, simulador de la Max): `ProfileView` calla el tour de Ajustes y el

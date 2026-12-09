@@ -15,7 +15,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Yala IA · guiados de Grupos: lo que se ofrece y lo que se guarda", .serialized)
+@Suite("Yala IA · guiados de Grupos: lo que se ofrece y lo que se guarda", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct ChatGuidedGroupStoreTests {
 
@@ -151,7 +151,7 @@ struct ChatGuidedGroupStoreTests {
             #expect(GroupExpenseService.shared.openingBalanceDebtorMemberID(of: expense) == f.luis.id.uuidString)
 
             // Otra vez entre los mismos: la confirmación avisa del reemplazo y se reemplaza (no queda una segunda).
-            #expect(ChatGuidedCreator.openingBalanceToReplace(answers, context: context) != nil)
+            #expect(!ChatGuidedCreator.openingBalancesToReplace(answers, context: context).isEmpty)
             answers.amount = 80
             _ = try ChatGuidedCreator.create(try confirmed(.groupOpeningBalance, answers),
                                              data: ChatGuidedData(mainCurrency: "PEN"), context: context,

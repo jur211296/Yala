@@ -3,6 +3,8 @@ name: el-techo-que-se-resetea-no-es-un-techo
 description: Antes de implementar un tope, enumera quién lo resetea y a quién muerde — si un camino legítimo de UI lo reinicia no acota a nadie, y si el que sí muerde es el usuario legítimo, se retira en vez de apuntalarse
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El techo que se resetea no es un techo"
 ---
 
 Un tope se juzga por **dos** preguntas, y las dos se miden antes de escribirlo: **¿quién lo

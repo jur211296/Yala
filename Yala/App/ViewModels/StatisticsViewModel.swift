@@ -241,6 +241,11 @@ final class StatisticsViewModel: Filterable {
     /// Total expense for the current period (calculated from transactions)
     var totalExpense: Double = 0
 
+    /// «≈» de `totalIncome` / `totalExpense` (`SideApproximateMark`): el KPI de ingresos o de gastos de Tendencias lleva
+    /// la marca cuando la parte convertida con una tasa dudosa pesa en su lado (lote B de hallazgos 2.3.1).
+    var totalIncomeIsApproximate: Bool = false
+    var totalExpenseIsApproximate: Bool = false
+
     /// Current actual balance (sum of accounts' current balance)
     var currentBalance: Double = 0
 
@@ -379,6 +384,8 @@ final class StatisticsViewModel: Filterable {
         let searchText: String
         /// Lo oculto de cada dimensión: ocultar una cuenta, etiqueta, categoría… cambia el flujo.
         let excluded: ExcludedEntitiesKey
+        /// «Solo gastos» quita la columna de ingresos y el sobrante: cambiar el modo recalcula el flujo.
+        let expensesOnly: Bool
     }
 
     /// Los excluidos de todas las dimensiones, como clave de recálculo.
@@ -408,7 +415,8 @@ final class StatisticsViewModel: Filterable {
             needs: selectedNeeds,
             amountCondition: amountCondition,
             searchText: searchText,
-            excluded: excludedEntitiesKey
+            excluded: excludedEntitiesKey,
+            expensesOnly: SessionState.shared.isExpensesOnlyMode
         )
     }
 
@@ -429,10 +437,79 @@ final class StatisticsViewModel: Filterable {
         adjustment: GroupBridgeStatsAdjustment = .none,
         scheduledPayments: [ScheduledPayment] = [],
         context: ModelContext? = nil,
-        now: Date = .now
+        now: Date = .now,
+        proyeccionAparte: Bool = false
     ) {
+        let entrada = TrendPasada(
+            accounts: accounts, transactions: transactions, allTags: allTags, defaultCurrencyCode: defaultCurrencyCode,
+            adjustment: adjustment, scheduledPayments: scheduledPayments, context: context, now: now,
+            proyeccionAparte: proyeccionAparte)
+        let filtrado = trendFiltrar(entrada)
+        trendTotales(entrada, filtrado)
+        trendCurva(entrada, filtrado)
+        trendHistoricos(entrada)
+    }
+
+    /// La misma pasada que `calculateTrendData`, en cuatro tramos que ceden el hilo entre uno y otro (lote de ajustes
+    /// 2.3.1, 7-dic-2026). Medido en el simulador con 3.100 registros: de una vez era un bloque de ~90-140 ms del hilo
+    /// principal al entrar en Estadísticas, y ninguna de sus piezas pasaba de ~25 ms. Son las MISMAS funciones, en el
+    /// mismo orden y con las mismas entradas que `calculateTrendData`: las cifras no cambian. Si la cesión se corta, lo
+    /// publicado hasta ahí se queda (lo tapa el esqueleto de la primera pasada) y la pasada siguiente lo rehace entero.
+    func calculateTrendDataInSteps(
+        accounts: [Account],
+        transactions: [TransactionItem],
+        allTags: [Tag],
+        defaultCurrencyCode: String,
+        adjustment: GroupBridgeStatsAdjustment = .none,
+        scheduledPayments: [ScheduledPayment] = [],
+        context: ModelContext? = nil,
+        now: Date = .now,
+        proyeccionAparte: Bool = false,
+        cesion: CesionDelHilo
+    ) async throws {
+        let entrada = TrendPasada(
+            accounts: accounts, transactions: transactions, allTags: allTags, defaultCurrencyCode: defaultCurrencyCode,
+            adjustment: adjustment, scheduledPayments: scheduledPayments, context: context, now: now,
+            proyeccionAparte: proyeccionAparte)
+        let filtrado = trendFiltrar(entrada)
+        try await cesion.ceder()
+        trendTotales(entrada, filtrado)
+        try await cesion.ceder()
+        trendCurva(entrada, filtrado)
+        try await cesion.ceder()
+        trendHistoricos(entrada)
+        cesion.cerrar()
+    }
+
+    /// Lo que `calculateTrendData` recibe, junto, para pasarlo entre sus tramos.
+    private struct TrendPasada {
+        let accounts: [Account]
+        let transactions: [TransactionItem]
+        let allTags: [Tag]
+        let defaultCurrencyCode: String
+        let adjustment: GroupBridgeStatsAdjustment
+        let scheduledPayments: [ScheduledPayment]
+        let context: ModelContext?
+        let now: Date
+        let proyeccionAparte: Bool
+    }
+
+    /// Lo que el primer tramo deja a los siguientes.
+    private struct TrendFiltrado {
+        let interval: DateInterval
+        let criteria: FilterCriteria
+        let filtered: [TransactionItem]
+        let eligibleAccounts: [Account]
+    }
+
+    /// Tramo 1: el intervalo, la granularidad de la curva y el filtro del historial.
+    private func trendFiltrar(_ entrada: TrendPasada) -> TrendFiltrado {
+        let transactions = entrada.transactions
+        let accounts = entrada.accounts
+        let now = entrada.now
         // Enforce metric lock based on filters
         enforceMetricLock()
+        proyeccionPendiente = nil
 
         // Get interval
         let interval = panelDateInterval
@@ -454,7 +531,7 @@ final class StatisticsViewModel: Filterable {
         if newGrouping != trendGrouping { trendGrouping = newGrouping }
 
         // Build filter criteria and apply
-        let criteria = buildTrendFilterCriteria(interval: interval, allTags: allTags)
+        let criteria = buildTrendFilterCriteria(interval: interval, allTags: entrada.allTags)
 
         let filtered = FilterService.filterForTrends(
             transactions: transactions,
@@ -463,16 +540,35 @@ final class StatisticsViewModel: Filterable {
         )
 
         let eligibleAccounts = computeEligibleAccounts(from: accounts)
+        return TrendFiltrado(interval: interval, criteria: criteria, filtered: filtered, eligibleAccounts: eligibleAccounts)
+    }
 
+    /// Tramo 2: los totales del período.
+    private func trendTotales(_ entrada: TrendPasada, _ filtrado: TrendFiltrado) {
         // Calculate totals from filtered data
         calculateTotals(
-            filtered: filtered,
-            eligibleAccounts: eligibleAccounts,
-            allTransactions: transactions,
-            defaultCurrencyCode: defaultCurrencyCode,
-            adjustment: adjustment
+            filtered: filtrado.filtered,
+            eligibleAccounts: filtrado.eligibleAccounts,
+            allTransactions: entrada.transactions,
+            defaultCurrencyCode: entrada.defaultCurrencyCode,
+            adjustment: entrada.adjustment
         )
+    }
 
+    /// Tramo 3: la curva (o las curvas por cuenta), la proyección pendiente, los últimos registros y el conteo.
+    private func trendCurva(_ entrada: TrendPasada, _ filtrado: TrendFiltrado) {
+        let accounts = entrada.accounts
+        let transactions = entrada.transactions
+        let defaultCurrencyCode = entrada.defaultCurrencyCode
+        let adjustment = entrada.adjustment
+        let scheduledPayments = entrada.scheduledPayments
+        let context = entrada.context
+        let now = entrada.now
+        let proyeccionAparte = entrada.proyeccionAparte
+        let interval = filtrado.interval
+        let criteria = filtrado.criteria
+        let filtered = filtrado.filtered
+        let eligibleAccounts = filtrado.eligibleAccounts
         // Calculate trend points based on metric using unified TrendDataProcessor
         if isAggregatedView {
             let trendType = mapMetricToTrendType(selectedMetric)
@@ -499,12 +595,20 @@ final class StatisticsViewModel: Filterable {
             yDomain = result.yDomain
             if result.totalIncome != totalIncome { totalIncome = result.totalIncome }
             if result.totalExpense != totalExpense { totalExpense = result.totalExpense }
+            if result.totalIncomeIsApproximate != totalIncomeIsApproximate {
+                totalIncomeIsApproximate = result.totalIncomeIsApproximate
+            }
+            if result.totalExpenseIsApproximate != totalExpenseIsApproximate {
+                totalExpenseIsApproximate = result.totalExpenseIsApproximate
+            }
             if result.liveAnchor != trendLiveAnchor { trendLiveAnchor = result.liveAnchor }
             if result.liveAnchorNativeBalances != trendLiveAnchorBreakdown { trendLiveAnchorBreakdown = result.liveAnchorNativeBalances }
             if result.liveAnchorIsApproximate != trendLiveAnchorIsApproximate { trendLiveAnchorIsApproximate = result.liveAnchorIsApproximate }
             if result.finalBalanceIsApproximate != trendFinalBalanceIsApproximate { trendFinalBalanceIsApproximate = result.finalBalanceIsApproximate }
-            let newProjection = calculateProjection(
+            let pendiente = ProyeccionPendiente(
                 metric: trendType,
+                grouping: trendGrouping,
+                period: detailPeriod,
                 interval: interval,
                 criteria: criteria,
                 accounts: accounts,
@@ -518,7 +622,13 @@ final class StatisticsViewModel: Filterable {
                 context: context,
                 now: now
             )
-            if newProjection != projection { projection = newProjection }
+            if proyeccionAparte {
+                // La primera pasada de Estadísticas la calcula en su propio tramo, cediendo (tirones 2.3.1 · 8).
+                proyeccionPendiente = pendiente
+            } else {
+                let newProjection = calculateProjection(pendiente)
+                if newProjection != projection { projection = newProjection }
+            }
             dataMetric = selectedMetric
         } else {
             if projection != nil { projection = nil }
@@ -540,73 +650,133 @@ final class StatisticsViewModel: Filterable {
             interval.contains(tx.date) && tx.balanceAdjustmentType == nil ? partial + 1 : partial
         }
         if count != periodTransactionCount { periodTransactionCount = count }
+    }
 
+    /// Tramo 4: los totales de todo el historial.
+    private func trendHistoricos(_ entrada: TrendPasada) {
         calculateHistoricalTotals(
-            accounts: accounts,
-            transactions: transactions,
-            allTags: allTags,
-            defaultCurrencyCode: defaultCurrencyCode,
-            adjustment: adjustment
+            accounts: entrada.accounts,
+            transactions: entrada.transactions,
+            allTags: entrada.allTags,
+            defaultCurrencyCode: entrada.defaultCurrencyCode,
+            adjustment: entrada.adjustment
         )
     }
 
     // MARK: - Flujo proyectado
 
+    /// Lo que la proyección de la tarjeta de tendencia lee, tomado en `calculateTrendData`.
+    struct ProyeccionPendiente {
+        let metric: TrendType
+        let grouping: TrendGrouping
+        let period: DetailPeriod
+        let interval: DateInterval
+        let criteria: FilterCriteria
+        let accounts: [Account]
+        let transactions: [TransactionItem]
+        let filtered: [TransactionItem]
+        let realPoints: [PanelViewModel.BarPoint]
+        let liveAnchorValue: Double?
+        let defaultCurrencyCode: String
+        let adjustment: GroupBridgeStatsAdjustment
+        let scheduledPayments: [ScheduledPayment]
+        let context: ModelContext?
+        let now: Date
+    }
+
+    /// La proyección que `calculateTrendData(proyeccionAparte: true)` dejó para su propio tramo. La borra la pasada
+    /// siguiente de `calculateTrendData`: una proyección pedida por una pasada no la publica otra.
+    private var proyeccionPendiente: ProyeccionPendiente?
+
+    /// Calcula la proyección que quedó pendiente, por tramos que ceden el hilo (tirones 2.3.1 · 8, 6-dic-2026). Medido en
+    /// el iPhone 14 con la cuenta real (3.078 registros): en la entrada a Estadísticas el tramo de tendencias encadenaba
+    /// la curva y esta proyección, ~150 ms de proyección de una vez. Las cifras son las de `calculateProjection`: mismo
+    /// filtro (por trozos, en el mismo orden) y el mismo armado (`ProjectedFlowBuilder.build` con cesión). Si la cesión la
+    /// corta, no publica nada y lanza.
+    func calcularProyeccionPendiente(cesion: CesionDelHilo) async throws {
+        guard let pendiente = proyeccionPendiente else { return }
+        let newProjection = try await calculateProjection(pendiente, cesion: cesion)
+        // Otra pasada pudo empezar mientras se cedía: esa pidió (o calculó) la suya.
+        guard proyeccionPendiente.map({ $0.now == pendiente.now }) == true else { throw CancellationError() }
+        proyeccionPendiente = nil
+        if newProjection != projection { projection = newProjection }
+    }
+
     /// La proyección de la tarjeta de tendencia (card «Flujo proyectado en Tendencias y Panel»). Lee los mismos filtros
     /// que la curva; sin recorte de fecha, porque el ritmo mira los últimos tres meses y los movimientos futuros quedan
     /// fuera del período de la curva.
+    private func calculateProjection(_ p: ProyeccionPendiente) -> ProjectedFlowCalculator.Projection? {
+        guard let inputs = prepararProyeccion(p, historyCounted: historyCounted(p)) else { return nil }
+        let built = ProjectedFlowBuilder.build(inputs, context: p.context)
+        return terminarProyeccion(p, days: inputs.days, built: built)
+    }
+
+    /// `calculateProjection` por tramos que ceden: el filtro sin recorte de fecha por trozos y el armado por etapas.
     private func calculateProjection(
-        metric: TrendType,
-        interval: DateInterval,
-        criteria: FilterCriteria,
-        accounts: [Account],
-        transactions: [TransactionItem],
-        filtered: [TransactionItem],
-        realPoints: [PanelViewModel.BarPoint],
-        liveAnchorValue: Double?,
-        defaultCurrencyCode: String,
-        adjustment: GroupBridgeStatsAdjustment,
-        scheduledPayments: [ScheduledPayment],
-        context: ModelContext?,
-        now: Date
-    ) -> ProjectedFlowCalculator.Projection? {
-        let calendar = Calendar.current
-        let horizon = ProjectedFlowCalculator.horizon(for: detailPeriod, interval: interval, calendar: calendar)
-        let days = ProjectedFlowCalculator.futureDays(in: horizon, today: now, calendar: calendar)
-        guard !days.isEmpty else { return nil }
-        var undated = criteria
+        _ p: ProyeccionPendiente, cesion: CesionDelHilo
+    ) async throws -> ProjectedFlowCalculator.Projection? {
+        let history: [TransactionItem]
+        if p.criteria.dateInterval == nil {
+            history = p.filtered
+        } else {
+            var undated = p.criteria
+            undated.dateInterval = nil
+            history = try await cesion.porTrozos(p.transactions) {
+                FilterService.filterForTrends(transactions: $0, accounts: p.accounts, criteria: undated)
+            }
+        }
+        guard let inputs = prepararProyeccion(p, historyCounted: history) else { return nil }
+        let built = try await ProjectedFlowBuilder.build(inputs, context: p.context, cesion: cesion)
+        return terminarProyeccion(p, days: inputs.days, built: built)
+    }
+
+    private func historyCounted(_ p: ProyeccionPendiente) -> [TransactionItem] {
+        guard p.criteria.dateInterval != nil else { return p.filtered }
+        var undated = p.criteria
         undated.dateInterval = nil
-        let historyCounted = criteria.dateInterval == nil
-            ? filtered
-            : FilterService.filterForTrends(transactions: transactions, accounts: accounts, criteria: undated)
+        return FilterService.filterForTrends(transactions: p.transactions, accounts: p.accounts, criteria: undated)
+    }
+
+    private func prepararProyeccion(
+        _ p: ProyeccionPendiente, historyCounted: [TransactionItem]
+    ) -> ProjectedFlowBuilder.Inputs? {
+        let calendar = Calendar.current
+        let horizon = ProjectedFlowCalculator.horizon(for: p.period, interval: p.interval, calendar: calendar)
+        let days = ProjectedFlowCalculator.futureDays(in: horizon, today: p.now, calendar: calendar)
+        guard !days.isEmpty else { return nil }
         // La proyección del saldo sigue a las cuentas que suman, como la del Panel (`balanceTransactions`): una cuenta
         // archivada no va a moverse y no entra en ese ritmo (decisión 6 de 2.3). La de ingresos o gastos, con todo.
-        let counted = metric == .balance
+        let counted = p.metric == .balance
             ? historyCounted.filter { $0.account?.isArchivedByThePerson != true } : historyCounted
         let inputs = ProjectedFlowBuilder.Inputs(
-            today: now,
+            today: p.now,
             calendar: calendar,
-            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: now, calendar: calendar),
+            overdueWindowStart: ProjectedFlowBuilder.overdueWindowStart(today: p.now, calendar: calendar),
             days: days,
-            allTransactions: transactions,
+            allTransactions: p.transactions,
             countedTransactions: counted,
-            hasSessionFilters: ProjectedFlowBuilder.filtersNarrowData(criteria),
-            scheduledPayments: scheduledPayments,
-            paymentFilter: projectionPaymentFilter(metric: metric, criteria: criteria, accounts: accounts),
-            currencyCode: defaultCurrencyCode,
-            adjustment: adjustment,
+            hasSessionFilters: ProjectedFlowBuilder.filtersNarrowData(p.criteria),
+            scheduledPayments: p.scheduledPayments,
+            paymentFilter: projectionPaymentFilter(metric: p.metric, criteria: p.criteria, accounts: p.accounts),
+            currencyCode: p.defaultCurrencyCode,
+            adjustment: p.adjustment,
             converter: CurrencyConverter.shared
         )
-        let built = ProjectedFlowBuilder.build(inputs, context: context)
-        return ProjectedFlowBuilder.chartProjection(
-            metric: metric,
-            grouping: trendGrouping,
-            realPoints: realPoints,
-            liveAnchorValue: liveAnchorValue,
+        return inputs
+    }
+
+    private func terminarProyeccion(
+        _ p: ProyeccionPendiente, days: [Date], built: ProjectedFlowBuilder.Result
+    ) -> ProjectedFlowCalculator.Projection? {
+        ProjectedFlowBuilder.chartProjection(
+            metric: p.metric,
+            grouping: p.grouping,
+            realPoints: p.realPoints,
+            liveAnchorValue: p.liveAnchorValue,
             result: built,
             days: days,
-            today: now,
-            calendar: calendar
+            today: p.now,
+            calendar: Calendar.current
         )
     }
 
@@ -770,7 +940,8 @@ final class StatisticsViewModel: Filterable {
             plannedSplit: .byKind,
             propagatePlannedToCategories: true,
             adjustment: adjustment,
-            periodIsClosed: PeriodTenseLogic.isClosed(period: detailPeriod, customRange: customDateRange)
+            periodIsClosed: PeriodTenseLogic.isClosed(period: detailPeriod, customRange: customDateRange),
+            expensesOnly: SessionState.shared.isExpensesOnlyMode
         )
         if newData != sankeyData { sankeyData = newData }
     }
@@ -908,16 +1079,20 @@ final class StatisticsViewModel: Filterable {
         currencyCode: String,
         adjustment: GroupBridgeStatsAdjustment,
         converter: CurrencyConverting = CurrencyConverter.shared
-    ) -> (income: Double, expense: Double) {
+    ) -> (income: Double, expense: Double, marks: SideApproximateMark) {
         var income: Double = 0
         var expense: Double = 0
+        var marks = SideApproximateMark()
         for tx in filtered where tx.balanceAdjustmentType == nil && !adjustment.isSuppressed(tx) {
-            let value = CashFlowCalculator.resolvedAmount(
+            let resolved = CashFlowCalculator.resolvedAmount(
                 tx, currencyCode: currencyCode, adjustment: adjustment, converter: converter
-            ).value
-            if TransactionClassificationLogic.isIncome(tx) { income += value } else { expense -= value }
+            )
+            let isIncome = TransactionClassificationLogic.isIncome(tx)
+            if isIncome { income += resolved.value } else { expense -= resolved.value }
+            // «≈» del KPI por lado, como el hero (lote B de hallazgos 2.3.1).
+            marks.add(isIncome: isIncome, value: resolved.value, approximateMagnitude: resolved.approximateMagnitude)
         }
-        return (income, expense)
+        return (income, expense, marks)
     }
 
     /// Calculate total income, expense, and current balance
@@ -933,6 +1108,12 @@ final class StatisticsViewModel: Filterable {
         )
         if totals.income != totalIncome { totalIncome = totals.income }
         if totals.expense != totalExpense { totalExpense = totals.expense }
+        if totals.marks.incomeIsApproximate != totalIncomeIsApproximate {
+            totalIncomeIsApproximate = totals.marks.incomeIsApproximate
+        }
+        if totals.marks.expenseIsApproximate != totalExpenseIsApproximate {
+            totalExpenseIsApproximate = totals.marks.expenseIsApproximate
+        }
 
         // KPI Saldo Actual: usa LiveBalanceCalculator (TC actual sobre saldo
         // nativo) en vez de sumar snapshots históricos — coherente con la

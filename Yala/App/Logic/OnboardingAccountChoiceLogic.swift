@@ -22,7 +22,8 @@
 import Foundation
 
 /// Una opción del paso «¿Dónde está tu dinero?».
-enum OnboardingAccountChoice: Equatable {
+/// `nonisolated`: es un valor, y su `Equatable` se usa fuera del actor principal (en las pruebas).
+nonisolated enum OnboardingAccountChoice: Equatable {
     case single
     case type(AccountType)
 }

@@ -252,8 +252,10 @@ final class ScheduledPaymentsViewModel {
 
     func skipOccurrence(payment: ScheduledPayment, date: Date) {
         guard let context = modelContext else { return }
+        let schedule = payment.occurrenceSchedule
+        let skippedBefore = payment.skippedDates
         payment.skipDate(date)
-        rejectPendingDraft(for: payment)
+        rejectPendingDraft(for: payment, occurrence: date, schedule: schedule, skippedBefore: skippedBefore)
         do {
             try persistAndRefresh(context: context)
         } catch {
@@ -283,7 +285,13 @@ final class ScheduledPaymentsViewModel {
         return saved
     }
 
-    private func rejectPendingDraft(for payment: ScheduledPayment) {
+    /// Retira el pendiente de la ocurrencia que se acaba de resolver (asociada o saltada), y SOLO ese: los de otras
+    /// fechas del mismo pago siguen en la Bandeja (`ScheduledDraftOccurrenceLogic.retiresOnResolving`, lote E de
+    /// hallazgos 2.3.1). `schedule` y `skippedBefore` son los del pago antes de este gesto.
+    private func rejectPendingDraft(
+        for payment: ScheduledPayment, occurrence: Date, schedule: ScheduledDraftOccurrenceLogic.Schedule,
+        skippedBefore: Set<String>
+    ) {
         guard let context = modelContext else { return }
         let paymentID = payment.id.uuidString
         do {
@@ -293,7 +301,10 @@ final class ScheduledPaymentsViewModel {
                 }
             )
             let drafts = try context.fetch(descriptor)
-            for draft in drafts where draft.sourceScheduledPaymentID == paymentID {
+            for draft in drafts where draft.sourceScheduledPaymentID == paymentID
+                && ScheduledDraftOccurrenceLogic.retiresOnResolving(
+                    draftDate: draft.effectiveDate, occurrence: occurrence, schedule: schedule,
+                    isAccountedFor: { skippedBefore.contains(ScheduledPayment.dateKey(for: $0)) }) {
                 draft.statusRaw = "rejected"
             }
         } catch {
@@ -324,6 +335,10 @@ final class ScheduledPaymentsViewModel {
         }
         do {
             try persistAndRefresh(context: context)
+            // Reanudado y con la próxima fecha hoy: su borrador entra en la Bandeja ahora, no en el próximo arranque.
+            if !paused, ScheduledPaymentEditorViewModel.llevarALaBandejaSiVence(payment, context: context) > 0 {
+                SessionState.shared.incrementDataVersion()
+            }
             // Pausar o reanudar, una vez guardado (card C4; mapa de `DS.Haptic`).
             DS.Haptic.success()
         } catch {
@@ -733,16 +748,45 @@ final class ScheduledPaymentsViewModel {
         }
     }
 
-    /// Associate a transaction with a scheduled payment
-    func associateTransaction(_ transaction: TransactionItem, to payment: ScheduledPayment) {
+    /// Asocia un registro ya hecho a la ocurrencia `occurrence` del pago («Ya lo pagué» desde el pago o desde la Bandeja).
+    ///
+    /// La próxima fecha avanza con la MISMA regla que aprobar el pendiente (`approvalAdvancesPointer`): no avanza si
+    /// `occurrence` es una ocurrencia atrasada sin cubrir, porque se comería la siguiente (hallazgo de 2.3.1: avanzaba
+    /// siempre). Se mide ANTES de enlazar el registro, que no cuenta como «otro que ya la cubre», y solo cuenta otro
+    /// registro del MISMO día: con lunes y martes, la ventana de ±1 día tomaba el del martes por el del lunes (revisor con
+    /// checklist, ronda 1).
+    ///
+    /// La fecha de pago no retrocede, como en `ScheduledPaymentDraftService.recordPaidOccurrence`. Si la próxima fecha no
+    /// avanza, la fecha de pago es la de la ocurrencia y no la del registro: un registro fechado después de la próxima
+    /// fecha la dejaba por encima y el arranque siguiente (`processDuePayments`) se comía la vigente igual.
+    func associateTransaction(_ transaction: TransactionItem, to payment: ScheduledPayment, occurrence: Date) {
+        let schedule = payment.occurrenceSchedule
+        let skippedBefore = payment.skippedDates
+        let advances = ScheduledDraftOccurrenceLogic.approvalAdvancesPointer(
+            draftDate: occurrence, schedule: schedule,
+            isAccountedFor: { day in
+                skippedBefore.contains(ScheduledPayment.dateKey(for: day))
+                    || hasOtherLinkedTransaction(of: payment, sameDayAs: day, excluding: transaction)
+            }
+        )
         transaction.scheduledPaymentID = payment.id.uuidString
 
-        // Update paid date and advance to next occurrence (fixes duplicate draft bug)
-        payment.lastPaidDate = transaction.date
-        ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment)
+        let paidDate = advances ? transaction.date : Calendar.current.startOfDay(for: occurrence)
+        let previousPaidDate = payment.lastPaidDate
+        let resolvedOccurrence = payment.nextDueDate
+        payment.lastPaidDate = max(previousPaidDate ?? paidDate, paidDate)
+        if advances {
+            ScheduledPaymentDraftService.advanceToNextDueDate(payment: payment)
+            // Mismo borde que aprobar (lote nocturno A): el registro del viernes asociado al lunes de un pago de lunes y
+            // jueves dejaba la fecha de pago en el jueves o después, y el arranque saltaba el jueves sin pendiente.
+            if let lastPaid = payment.lastPaidDate {
+                payment.lastPaidDate = ScheduledPaymentDraftService.paidDateBelowNextDue(
+                    lastPaid, previous: previousPaidDate, resolved: resolvedOccurrence, nextDue: payment.nextDueDate)
+            }
+        }
 
-        // Reject any pending draft for this payment
-        rejectPendingDraft(for: payment)
+        // El pendiente de esa ocurrencia sobra; los de otras fechas, no.
+        rejectPendingDraft(for: payment, occurrence: occurrence, schedule: schedule, skippedBefore: skippedBefore)
 
         guard let context = modelContext else { return }
         do {
@@ -753,6 +797,30 @@ final class ScheduledPaymentsViewModel {
             #if DEBUG
             print("ScheduledPaymentsViewModel: Error associating transaction: \(error)")
             #endif
+        }
+    }
+
+    /// Si OTRO registro ya está enlazado al pago en el mismo día que `day`, como lee Planificación una fecha pagada
+    /// (`unlinkTransactionsForDate`). Si la lectura falla, `false`: la próxima fecha no avanza y no se pierde la siguiente.
+    private func hasOtherLinkedTransaction(
+        of payment: ScheduledPayment, sameDayAs day: Date, excluding transaction: TransactionItem
+    ) -> Bool {
+        guard let context = modelContext else { return false }
+        let calendar = Calendar.current
+        let windowStart = calendar.startOfDay(for: day)
+        guard let windowEnd = calendar.date(byAdding: .day, value: 1, to: windowStart) else { return false }
+        let paymentID = payment.id.uuidString
+        let excludedID = transaction.persistentModelID
+        do {
+            let linked = try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate<TransactionItem> { tx in
+                tx.scheduledPaymentID == paymentID && tx.date >= windowStart && tx.date < windowEnd
+            }))
+            return linked.contains { $0.persistentModelID != excludedID }
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentsViewModel: Error checking linked transactions: \(error)")
+            #endif
+            return false
         }
     }
 

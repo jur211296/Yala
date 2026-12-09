@@ -845,10 +845,6 @@ enum L10n {
             static var budgetCTACreate: String {
                 ls("panel.health.budget.cta.create", comment: "CTA label: Create first budget")
             }
-            // UX 2.2 · L3-13: con presupuestos creados este mes, la nota de presupuestos aún no cuenta.
-            static var budgetHeadlineStartsNextMonth: String {
-                ls("panel.health.budget.headline.startsNextMonth", comment: "Health budget sheet when budgets exist but none counts yet")
-            }
             // UX 2.2 · L3-14: de dónde sale la nota.
             static func partTitle(_ name: String, weight: Int) -> String {
                 String(format: ls("panel.health.part.title", comment: "Health breakdown row: part name and its weight. %1$@ = name, %2$d = percent"), name, weight)
@@ -4529,12 +4525,6 @@ enum L10n {
         static var createAccountFirst: String {
             ls("import.createAccountFirst", comment: "")
         }
-        static var completed: String {
-            ls("import.completed", comment: "")
-        }
-        static var importError: String {
-            ls("import.error", comment: "")
-        }
         static var templateGenerated: String {
             ls("import.templateGenerated", comment: "")
         }
@@ -4846,6 +4836,11 @@ enum L10n {
             static var count: String { ls("scheduled.widget.count", comment: "") }
             static var emptyTitle: String { ls("scheduled.widget.empty.title", comment: "") }
             static var emptyMessage: String { ls("scheduled.widget.empty.message", comment: "") }
+            /// El vacío cuando el widget mira un mes que no es desde hoy (el Panel en «Mes pasado» o en un rango pasado).
+            static func emptyPeriodTitle(_ periodo: String) -> String {
+                String(format: ls("scheduled.widget.empty.periodTitle", comment: ""), periodo)
+            }
+            static var emptyPeriodMessage: String { ls("scheduled.widget.empty.periodMessage", comment: "") }
             static var daysAgo: String { ls("scheduled.widget.daysAgo", comment: "") }
             static var tomorrow: String { ls("scheduled.widget.tomorrow", comment: "") }
             static var inDays: String { ls("scheduled.widget.inDays", comment: "") }
@@ -5275,6 +5270,8 @@ enum L10n {
         static var signOutWorking: String { ls("settings.signOutWorking", comment: "") }
         static var signOutPendingTitle: String { ls("settings.signOutPendingTitle", comment: "") }
         static var signOutPendingMessage: String { ls("settings.signOutPendingMessage", comment: "") }
+        /// «Cambios por subir: %d»: cuántos faltan, para que entre intentos se vea que avanza (pulido 2.3.1).
+        static func signOutPendingProgress(_ count: Int) -> String { String(format: ls("settings.signOutPendingProgress", comment: ""), locale: AppLocale.current, count) }
         // Decisión del owner 2026-09-03 — la sesión de VISITA suma «salir igualmente» al aviso de
         // bloqueo: está en el móvil de otra persona y hay que devolverlo, así que un cierre que no se
         // puede completar la deja atrapada.
@@ -5556,12 +5553,6 @@ enum L10n {
             ls("profile.aliasPlaceholder", comment: "")
         }
         static var characters: String { ls("profile.characters", comment: "") }
-        static var minChars: String { ls("profile.minChars", comment: "") }
-        static var maxChars: String { ls("profile.maxChars", comment: "") }
-        static var allowedChars: String { ls("profile.allowedChars", comment: "") }
-        static var aliasAvailable: String {
-            ls("profile.aliasAvailable", comment: "")
-        }
         static var aliasHelper: String { ls("profile.aliasHelper", comment: "") }
         static var privacyTitle: String { ls("profile.privacyTitle", comment: "") }
         static var privacyDesc: String { ls("profile.privacyDesc", comment: "") }
@@ -5571,8 +5562,6 @@ enum L10n {
         static var proMember: String {
             ls("profile.proMember", comment: "Pro member subtitle")
         }
-        static var choosePhoto: String { ls("profile.choosePhoto", comment: "") }
-        static var chooseIcon: String { ls("profile.chooseIcon", comment: "") }
         /// Nombre visible de cada icono de perfil (`IconPickerSheet`). Antes eran literales en español en los 16 idiomas.
         static var iconPerson: String { ls("profile.icon.person", comment: "Name of a profile avatar icon") }
         static var iconSmiley: String { ls("profile.icon.smiley", comment: "Name of a profile avatar icon") }
@@ -5586,7 +5575,6 @@ enum L10n {
         static var iconSun: String { ls("profile.icon.sun", comment: "Name of a profile avatar icon") }
         static var iconCloud: String { ls("profile.icon.cloud", comment: "Name of a profile avatar icon") }
         static var iconDrop: String { ls("profile.icon.drop", comment: "Name of a profile avatar icon") }
-        static var removeAvatar: String { ls("profile.removeAvatar", comment: "") }
         static var editAvatar: String { ls("profile.editAvatar", comment: "") }
     }
 
@@ -7186,6 +7174,13 @@ enum L10n {
         static var noPendingDescription: String {
             ls("inbox.noPendingDescription", comment: "")
         }
+        /// Tras tocar la notificación de un movimiento del banco, mientras la app lo trae (`BusquedaAvisoBanco`).
+        static var bankSearchTitle: String {
+            ls("inbox.bankSearch.title", comment: "")
+        }
+        static var bankSearchMessage: String {
+            ls("inbox.bankSearch.message", comment: "")
+        }
         static var bulkHint: String {
             ls("inbox.bulkHint", comment: "")
         }
@@ -7315,6 +7310,10 @@ enum L10n {
         }
         static var saveLater: String {
             ls("inbox.saveLater", comment: "")
+        }
+        /// Enlace de un pendiente de pago planificado: asociarlo a un registro ya guardado (lote L09).
+        static var plannedLinkExisting: String {
+            ls("inbox.planned.linkExisting", comment: "")
         }
         static var deleteTitle: String {
             ls("inbox.deleteTitle", comment: "")
@@ -9269,7 +9268,6 @@ enum L10n {
         static var budgetFriendsOutings: String { ls("devseed.budgetFriendsOutings", comment: "") }
         static var budgetPersonalCare: String { ls("devseed.budgetPersonalCare", comment: "") }
         static var budgetHomeEssentials: String { ls("devseed.budgetHomeEssentials", comment: "") }
-        static var budgetPet: String { ls("devseed.budgetPet", comment: "") }
         // Scheduled Payments
         static var spGym: String { ls("devseed.spGym", comment: "") }
         static var spRent: String { ls("devseed.spRent", comment: "") }

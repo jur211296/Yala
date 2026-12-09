@@ -1,0 +1,22 @@
+[
+ {
+  "t": 1796542705.7747982,
+  "evento": "bloque-estadisticas"
+ },
+ {
+  "t": 1796542705.774848,
+  "evento": "mas-entrar"
+ },
+ {
+  "t": 1796542709.953212,
+  "evento": "estadisticas-resumen"
+ },
+ {
+  "t": 1796542715.543871,
+  "evento": "estadisticas-resumen-desplazar"
+ },
+ {
+  "t": 1796542721.97492,
+  "evento": "estadisticas-resumen-desplazar:fin"
+ }
+]

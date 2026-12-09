@@ -21,10 +21,10 @@ final class NuevoRegistroB1UITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(seed: seed)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        let new = app.buttons["panel_action_new"]
+        let new = app.buttons["fab_new_transaction"]
         XCTAssertTrue(new.waitForExistence(timeout: 10), "No apareció «Nuevo» en el Panel.")
         XCTAssertTrue(new.waitForHittable(timeout: 10), "«Nuevo» existe pero no se puede tocar.")
-        new.tap()
+        app.openNewRecordFromFAB()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
         return app
     }

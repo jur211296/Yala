@@ -95,7 +95,9 @@ struct AsistenteCuentaView: View {
     private var detalle: String? {
         switch paso {
         case .tipo: return A.tipoDetalle
-        case .moneda: return esTarjeta ? A.monedaDetalleTarjeta : A.monedaDetalle
+        case .moneda:
+            if estado.soloGastos { return A.monedaDetalleSoloGastos }
+            return esTarjeta ? A.monedaDetalleTarjeta : A.monedaDetalle
         case .nombre: return T.nameSubtitle
         case .saldo: return esTarjeta ? T.balanceSubtitleCard : T.balanceSubtitle
         case .cierre: return T.statementSubtitle
@@ -277,7 +279,8 @@ struct AsistenteCuentaView: View {
         VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             FirstAccountCardPreview(
                 draft: Logica.borrador(estado.respuestas),
-                suggestedName: Logica.nombreLimpio(estado.nombre)
+                suggestedName: Logica.nombreLimpio(estado.nombre),
+                showsBalance: !estado.soloGastos
             )
             AsistenteTarjeta {
                 fila(.tipo, A.resumenTipo, FirstAccountFlowView.kindTitle(estado.tipo))
@@ -285,8 +288,10 @@ struct AsistenteCuentaView: View {
                 fila(.moneda, A.resumenMoneda, valorMoneda)
                 Divider().padding(.leading, DS.Spacing.lg)
                 fila(.nombre, A.resumenNombre, Logica.nombreLimpio(estado.nombre))
-                Divider().padding(.leading, DS.Spacing.lg)
-                fila(.saldo, esTarjeta ? A.resumenDeuda : A.resumenSaldo, valorSaldo)
+                if !estado.soloGastos {
+                    Divider().padding(.leading, DS.Spacing.lg)
+                    fila(.saldo, esTarjeta ? A.resumenDeuda : A.resumenSaldo, valorSaldo)
+                }
                 if esTarjeta {
                     Divider().padding(.leading, DS.Spacing.lg)
                     fila(.cierre, A.resumenCierre, valorDia(estado.diaDeCierre))

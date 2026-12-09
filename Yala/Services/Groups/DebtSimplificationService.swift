@@ -38,7 +38,9 @@ enum DebtSimplificationService {
         let grouped = Dictionary(grouping: debts, by: \.currencyCode)
         var result: [Debt] = []
 
-        for (currencyCode, currencyDebts) in grouped {
+        // Por código de moneda, no en el orden del `Dictionary`: ese orden cambia en cada lanzamiento.
+        for currencyCode in grouped.keys.sorted() {
+            guard let currencyDebts = grouped[currencyCode] else { continue }
             result.append(contentsOf: simplifyForCurrency(currencyDebts, currencyCode: currencyCode))
         }
 
@@ -62,9 +64,9 @@ enum DebtSimplificationService {
 
         // 2. Iteratively settle: match max creditor with max debtor
         while true {
-            guard let maxCreditor = netBalance.max(by: { $0.value < $1.value }),
+            guard let maxCreditor = pick(.creditor, in: netBalance),
                   maxCreditor.value > epsilon,
-                  let maxDebtor = netBalance.min(by: { $0.value < $1.value }),
+                  let maxDebtor = pick(.debtor, in: netBalance),
                   maxDebtor.value < -epsilon else {
                 break
             }
@@ -94,6 +96,28 @@ enum DebtSimplificationService {
         }
 
         return result
+    }
+
+    private enum Side { case creditor, debtor }
+
+    /// El mayor acreedor o el mayor deudor, con un desempate determinista. `max`/`min` sobre el `Dictionary` se quedaban
+    /// con el primero que encontraban, y ese orden depende de la semilla de hash del proceso: ante un empate, «quién paga
+    /// a quién» salía distinto en cada apertura y en cada resumen compartido (card del lote L08, 2.3.1). Se compara en
+    /// céntimos redondeados —dos saldos iguales que llegan sumados en otro orden pueden diferir en el último bit— y, a
+    /// igual importe, gana el menor `memberID`, que es el mismo en todos los dispositivos.
+    private static func pick(_ side: Side, in balances: [String: Double]) -> (key: String, value: Double)? {
+        balances.min { lhs, rhs in
+            let left = cents(lhs.value)
+            let right = cents(rhs.value)
+            if left != right {
+                return side == .creditor ? left > right : left < right
+            }
+            return lhs.key < rhs.key
+        }
+    }
+
+    private static func cents(_ value: Double) -> Int {
+        Int((value * 100).rounded())
     }
 
     /// Rounds to 2 decimal places using banker's rounding.

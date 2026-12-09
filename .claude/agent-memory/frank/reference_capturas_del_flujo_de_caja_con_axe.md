@@ -3,6 +3,8 @@ name: capturas-del-flujo-de-caja-con-axe
 description: Cómo capturar Flujo de caja (mes futuro y hojas «Otros») con axe sin XCUITest: plan que no persiste, barra plegada en el SE, gestos en el iPad, hojas fuera del árbol
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Capturas del flujo de caja con axe"
 ---
 
 Medido el 2026-11-19 (proyección inteligente), con `YalaUITests/` vedado por el encargo:

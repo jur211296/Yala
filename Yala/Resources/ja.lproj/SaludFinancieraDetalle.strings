@@ -104,3 +104,8 @@
 "saludDetalle.streak.start" = "今日1件記録して、連続記録を始めましょう。";
 "saludDetalle.streak.cta" = "記録する";
 "saludDetalle.streak.caption" = "直近%d日";
+
+/* Presupuestos que aún no cuentan: el período que mira la nota es anterior a ellos (6-dic-2026). */
+"saludDetalle.capsule.countsFrom" = "%@から";
+"saludDetalle.budgets.notYetOne" = "%1$@は%2$@からスコアに反映されます。パネルで見ている期間はそれより前なので、この部分はまだ反映されません。";
+"saludDetalle.budgets.notYetOther" = "予算は%@からスコアに反映されます。パネルで見ている期間はそれより前なので、この部分はまだ反映されません。";

@@ -3,6 +3,8 @@ name: discard-gate-vuelve-sin-prometer
 description: PR #160 — «Empezar desde cero» sin iCloud vuelve a Restaurar en vez de mentir; la review cazó que MI extensión al estado K creaba un camino muerto
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "discard-gate-vuelve-sin-prometer"
 ---
 
 **PR #160** (2026-09-14), hermano del #159 y del ticket padre

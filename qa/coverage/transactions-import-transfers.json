@@ -1,0 +1,14 @@
+{
+  "area": "transactions-import-transfers",
+  "codeGlobs": [
+    "Yala/App/Views/Import/**",
+    "Yala/Utils/TransactionCSVImportService.swift"
+  ],
+  "scenarioIDs": [
+    "F-IMP-02"
+  ],
+  "classification": "manual",
+  "coverage": "manual || 2026-11-13 (papel estable): las filas de transferencia y ajuste —también las de la subcategoría sembrada de transferencia en cualquier idioma— van a la subcategoría con ese PAPEL (`Subcategory.systemRole`), no a una con su nombre; una homónima del usuario queda normal. unit:YalaTests/SubcategoryStableRoleTests + YalaTests/ImportTransfersByLanguageTests + YalaTests/TransferNamesParityTests. | 2026-10-29 (S27l, H2 ynsq): transferencias y ajustes importados se reconocen con los nombres de los 16 idiomas en las cuatro rutas (`systemAdjustmentType`), y el ajuste ya no depende del idioma actual. unit:YalaTests/TransferNamesParityTests + YalaTests/ImportTransfersByLanguageTests. | 2026-10-25 (lote 12.6, d4od): la fila importada va a la categoría de la naturaleza de su signo; reembolsos y transferencias de «Otros» se quedan donde está su subcategoría. unit:YalaTests/CategoryImportNatureLogicTests + YalaTests/CSVImportCategoryNatureTests.",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

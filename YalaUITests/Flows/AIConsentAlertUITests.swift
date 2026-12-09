@@ -21,9 +21,9 @@ final class AIConsentAlertUITests: XCTestCase {
         app.launchForUITest(pro: true)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let voice = app.buttons["panel_action_voice"]
+        let voice = app.buttons["fab_new_transaction"]
         XCTAssertTrue(voice.waitForExistence(timeout: 10), "No apareció la píldora de Voz del Panel.")
-        voice.tap()
+        app.openVoiceEntryFromFAB()
 
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "El aviso de voz y foto no salió desde su ancla de fondo.")

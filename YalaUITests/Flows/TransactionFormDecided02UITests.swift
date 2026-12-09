@@ -198,12 +198,15 @@ final class TransactionFormDecided02UITests: XCTestCase {
         let notice = element(app, "saved_record_notice")
         XCTAssertTrue(notice.waitForExistence(timeout: 3), "Control: el aviso salió.")
 
-        // «Nuevo registro» de arriba del Panel: el «+» flotante queda debajo del aviso esos segundos (ticket
+        // «Nuevo registro» desde el «+» del Panel, que el aviso tapa en parte esos segundos (ticket
         // `saved-record-notice-covers-the-panel-plus-button`).
-        let panelNew = app.buttons["panel_action_new"]
-        if !panelNew.isHittable { app.swipeDown() }
+        let panelNew = app.buttons["fab_new_transaction"]
         XCTAssertTrue(panelNew.waitForExistence(timeout: 5))
-        panelNew.tap()
+        // El aviso pisa la mitad baja del «+»: se toca la parte que asoma, como en el caso siguiente.
+        panelNew.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        let manual = app.buttons["fab_manual"]
+        XCTAssertTrue(manual.waitForHittable(timeout: 3), "El toque al «+» no abrió su hoja con el aviso visible.")
+        manual.tap()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
         XCTAssertTrue(notice.waitForNonExistence(timeout: 3), "Con otro formulario abierto, el aviso debía retirarse.")
     }
@@ -309,6 +312,13 @@ final class TransactionFormDecided02UITests: XCTestCase {
         let app = launch()
         openForm(app)
         typeAmount(app, "25")
+        // Tocar justo después de `typeText` pierde el toque en iOS 27 (`testing.md`): la hoja de fecha no llegaba a
+        // abrirse, también en 2.3.1 sin cambios (2-dic-2026). Se cierra el teclado en la pregunta del monto, quieta.
+        let question = app.staticTexts["new_transaction_amount_question"]
+        XCTAssertTrue(question.waitForExistence(timeout: 5))
+        _ = app.waitForSettledLayout(of: question)
+        question.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "El teclado no se cerró.")
         app.buttons["new_transaction_date_chip"].tap()
 
         let note = element(app, "date_picker_future_note")

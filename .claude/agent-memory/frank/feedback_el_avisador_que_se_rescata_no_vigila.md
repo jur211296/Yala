@@ -3,6 +3,8 @@ name: el-avisador-que-se-rescata-no-vigila
 description: Un mecanismo con canal de respaldo sale VERDE el día que su canal muere — si su trabajo es detectar esa muerte, el respaldo lo anula; y `always()` en un job de aviso lo dispara al cancelar el run A MANO
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El avisador que se rescata no vigila"
 ---
 
 **Cuando añadas un canal de respaldo a un aviso, pregúntate si ese aviso existe para detectar que

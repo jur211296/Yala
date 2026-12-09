@@ -25,6 +25,14 @@ struct ChatGuidedGroupRequest: Equatable {
     let showDebtsInSingleCurrency: Bool
 }
 
+/// Resultado de mirar qué reemplazaría una deuda de antes: nada, cuáles, o que no se pudo mirar (con el texto del
+/// formulario para ese error).
+enum ChatGuidedReplaceLookup {
+    case nothing
+    case replaces([SplitExpense])
+    case failed(String)
+}
+
 extension ChatGuidedCreator {
 
     // MARK: - Deuda de antes
@@ -35,6 +43,12 @@ extension ChatGuidedCreator {
               let amount = answers.amount, ChatGuidedEngine.isValidAmount(amount),
               let currency = answers.currencyCode else { throw ChatGuidedCreationError.incomplete }
         let group = try splitGroup(answers.groupZoneID, context: context)
+        // Como el formulario (`askBeforeReplacing`): si no se pudo mirar qué reemplazaría, no se guarda. Sin esto, una
+        // consulta fallida se leía como «nada que reemplazar» y el guardado podía reemplazar sin el aviso (h-ade830b1a8).
+        if case .failed(let message) = openingBalanceReplaceLookup(
+            in: group, debtorMemberID: debtor, creditorMemberID: creditor, currencyCode: currency) {
+            throw ChatGuidedCreationError.message(message)
+        }
         do {
             _ = try GroupExpenseService.shared.setOpeningBalance(
                 in: group,
@@ -54,20 +68,43 @@ extension ChatGuidedCreator {
         return ChatGuidedCreation(id: group.id, name: group.name, dueDate: nil, zoneID: group.cloudKitZoneID)
     }
 
-    /// La deuda de antes que esta reemplazaría (la que ya tienen esas dos personas en esa moneda), para avisarlo en la
-    /// confirmación. `nil`: ninguna, o no se pudo mirar (el guardado lo dirá).
-    static func openingBalanceToReplace(_ answers: ChatGuidedAnswers, context: ModelContext) -> SplitExpense? {
+    /// Las deudas de antes que esta reemplazaría (las que ya tienen esas dos personas en esa moneda: con datos de antes
+    /// de la regla «uno por pareja» pueden ser varias, y se funden todas; hallazgo h-ccbb43d7c5), para avisarlo en la
+    /// confirmación. `[]`: ninguna, o no se pudo mirar; en ese caso el guardado no sigue (`createOpeningBalance`).
+    static func openingBalancesToReplace(_ answers: ChatGuidedAnswers, context: ModelContext) -> [SplitExpense] {
+        if case .replaces(let balances) = openingBalanceReplaceLookup(answers, context: context) { return balances }
+        return []
+    }
+
+    /// Qué reemplazaría guardar esta deuda, distinguiendo «nada» de «no se pudo mirar» (hallazgo h-ade830b1a8: una
+    /// consulta fallida no es «no hay nada»). `.nothing` también con las respuestas aún incompletas.
+    static func openingBalanceReplaceLookup(_ answers: ChatGuidedAnswers, context: ModelContext) -> ChatGuidedReplaceLookup {
         guard let debtor = answers.debtorMemberID, let creditor = answers.creditorMemberID, debtor != creditor,
-              let currency = answers.currencyCode else { return nil }
+              let currency = answers.currencyCode else { return .nothing }
+        let group: SplitGroup
         do {
-            let group = try splitGroup(answers.groupZoneID, context: context)
-            return try GroupExpenseService.shared.openingBalanceThatAddingWouldReplace(
-                in: group, debtorMemberID: debtor, creditorMemberID: creditor, currencyCode: currency)
+            group = try splitGroup(answers.groupZoneID, context: context)
         } catch {
             #if DEBUG
             print("ChatGuidedCreator: Error: looking for an opening balance to replace: \(error)")
             #endif
-            return nil
+            return .failed(OpeningBalanceErrorCopyLogic.message(for: error))
+        }
+        return openingBalanceReplaceLookup(in: group, debtorMemberID: debtor, creditorMemberID: creditor,
+                                           currencyCode: currency)
+    }
+
+    private static func openingBalanceReplaceLookup(in group: SplitGroup, debtorMemberID: String, creditorMemberID: String,
+                                                    currencyCode: String) -> ChatGuidedReplaceLookup {
+        do {
+            let found = try GroupExpenseService.shared.openingBalancesThatAddingWouldReplace(
+                in: group, debtorMemberID: debtorMemberID, creditorMemberID: creditorMemberID, currencyCode: currencyCode)
+            return found.isEmpty ? .nothing : .replaces(found)
+        } catch {
+            #if DEBUG
+            print("ChatGuidedCreator: Error: looking for an opening balance to replace: \(error)")
+            #endif
+            return .failed(OpeningBalanceErrorCopyLogic.message(for: error))
         }
     }
 

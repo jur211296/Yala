@@ -54,6 +54,10 @@ extension L10n {
 
         static var relaunchAlmostTitle: String { l20n("l20n.relaunch.almostTitle") }
         static var relaunchDoneSignedOut: String { l20n("l20n.relaunch.doneSignedOut") }
+        /// Lote L07 · la vuelta al neutro de la puerta de Grupos: lo hecho es dejar el teléfono listo, no cerrar una sesión.
+        static var relaunchDoneGroupsReady: String { l20n("l07.relaunch.doneGroupsReady") }
+        /// La entrada a la cuenta desde la puerta de Grupos, que dejó aparte el iCloud del teléfono.
+        static var relaunchDoneAccountReady: String { l20n("l07.relaunch.doneAccountReady") }
         static var relaunchAfterSignOut: String { l20n("l20n.relaunch.afterSignOut") }
         static var relaunchAfterGroupsOnly: String { l20n("l20n.relaunch.afterGroupsOnly") }
         static var relaunchDoneInCloud: String { l20n("l20n.relaunch.doneInCloud") }

@@ -3,6 +3,8 @@ name: revision-html-en-la-max
 description: Montar una revisión HTML+PDF en la Max — sin Pillow ni Ghostscript; magick, Chrome headless con marco de 390 px y --print-to-pdf
 metadata:
   type: reference
+  indice: raiz
+  titulo: "Revisión HTML en la Max"
 ---
 
 En la Max (9-nov-2026, revisión de la zona 41) faltan dos cosas que el molde de las revisiones por vistas daba por hechas:

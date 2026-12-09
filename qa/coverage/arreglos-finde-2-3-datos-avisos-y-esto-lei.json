@@ -1,0 +1,14 @@
+{
+  "area": "arreglos-finde-2-3-datos-avisos-y-esto-lei",
+  "codeGlobs": [
+    "Yala/Utils/DataWipeService.swift",
+    "Yala/App/Logic/PagosRecurrentes/RecurringProposalPreferences.swift",
+    "Yala/Services/ScheduledPaymentNotificationService.swift",
+    "Yala/App/Views/Voice/VoiceDraftReviewCard.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/EstoLeiTextoGrandeUITests + unit:YalaTests/ArreglosFinde23Datos/VaciarDatosBorraPagosQueSeRepitenTests,AvisoQueCruzaFinDeMesTests | 2026-11-28 (Arreglos 2.3, 1 de 3): «Vaciar datos» y «Eliminar cuenta» borran lo contestado en «Pagos que se repiten» (comercios descartados y pospuestos en todo borrado de filas; el interruptor con las preferencias) y recargan la copia en memoria; el aviso «N días antes» busca la fecha en el mes de esa fecha (30-nov avisa del 1-dic, 26/28-feb de marzo) y lee lo pagado de ese mes; «Esto leí» con texto de accesibilidad pone la moneda encima del monto, fecha, cuenta y # uno por fila y topa la flecha de «Ver todo». Medido en el iPhone SE (3.ª gen) y el 17 Pro a AX5 (antes 41,5 y 51 pt de monto frente a ~63 de una línea de la descripción; después 82). Mutantes verificados en rojo (mes de hoy, borrado sin las claves, tarjeta vieja).",
+  "owner": "frank",
+  "lastVerified": "2026-12-05"
+}

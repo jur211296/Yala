@@ -1,0 +1,17 @@
+{
+  "area": "onboarding-privacy-and-tutorials",
+  "codeGlobs": [
+    "Yala/App/Views/Onboarding/OnboardingView.swift",
+    "Yala/App/Views/Settings/TutorialsListView.swift",
+    "Yala/App/Views/Settings/TutorialDetailView.swift",
+    "Yala/App/Views/Settings/TutorialCompletionView.swift"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-ONB-06"
+  ],
+  "classification": "agentic",
+  "coverage": "device-qa | 2026-10-10 (`in-app-ai-privacy-claims-need-a-policy-check`): la tarjeta «IA segura» del último paso pasa a «IA a través de nuestro servidor» + «Tú decides si usarla» (título + subtítulo, solo esa tarjeta). Verificado en simulador iPhone SE (3.ª gen, iOS 27.0) en es-419, en y pl: entra sin truncar. Las frases viejas quedan vetadas en los 16 idiomas por unit:YalaTests/PrivacyCopyForbiddenPhrasesTests. | 2026-10-22 (lote decidido 2.2 · 15, Ajustes, ayuda y preferencias): ver el área settings-lote15-decidido. | 2026-11-13 (E14): los puntos de un tutorial de la biblioteca son sus pasos (sin portada ni final): la Bandeja dice «4 pasos» y enseña 4. unit:YalaTests/StepSevenAndTutorialDotsTests.",
+  "owner": "",
+  "lastVerified": "2026-11-13"
+}

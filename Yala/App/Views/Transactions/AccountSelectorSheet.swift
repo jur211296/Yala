@@ -33,6 +33,9 @@ struct AccountSelectorSheet: View {
     /// El destino de una transferencia (UX 2.2 · L2-6): sin otra cuenta a la que pasar dinero, la hoja lo dice y ofrece
     /// «Crear otra cuenta», que vuelve con la cuenta nueva ya puesta. Antes decía «Aún no tienes cuentas» con una puesta.
     var offersCreatingAccount: Bool = false
+    /// Avisa a quien presenta la hoja de que la cuenta elegida es una que la hoja acaba de crear, ANTES de ponerla. Crear una
+    /// cuenta no es un cambio del registro: el formulario la incorpora a su foto de partida y cerrar no pregunta (pulido 2.3.1).
+    var onCreatedAccount: ((Account) -> Void)?
     @State private var showsAccountForm = false
     @State private var showsUpgradeForAccounts = false
     /// Las cuentas que había al abrir el formulario de cuenta: la nueva es la que no estaba.
@@ -61,7 +64,8 @@ struct AccountSelectorSheet: View {
         routingCurrency: String? = nil,
         currencyScope: String? = nil,
         sizing: SelectorSheetSizing = .large,
-        offersCreatingAccount: Bool = false
+        offersCreatingAccount: Bool = false,
+        onCreatedAccount: ((Account) -> Void)? = nil
     ) {
         _selectedAccount = selectedAccount
         self.title = title ?? L10n.Account.selectAccount
@@ -71,6 +75,7 @@ struct AccountSelectorSheet: View {
         self.currencyScope = currencyScope
         self.sizing = sizing
         self.offersCreatingAccount = offersCreatingAccount
+        self.onCreatedAccount = onCreatedAccount
     }
 
     var body: some View {
@@ -93,7 +98,11 @@ struct AccountSelectorSheet: View {
                     // Con una moneda que filtra de verdad, la lista es plana como con la divisa fija.
                     let isFlatList = currencyFilter != nil || (currencyScope != nil && !scoped.isFallback)
 
-                    if filteredAccounts.isEmpty, offersCreatingAccount {
+                    let emptyOffer = AccountSelectorEmptyOffer.decide(
+                        showsNoAccount: filteredAccounts.isEmpty,
+                        hasAnyActiveAccount: !viewModel.activeAccounts.isEmpty,
+                        offersCreatingAccount: offersCreatingAccount)
+                    if emptyOffer == .createAnother {
                         YalaEmptyState(
                             icon: "arrow.left.arrow.right",
                             title: L10n.UXL2.needsAnotherAccount,
@@ -101,6 +110,17 @@ struct AccountSelectorSheet: View {
                             actionTitle: L10n.UXL2.createAnotherAccount,
                             action: startCreatingAccount,
                             actionAccessibilityIdentifier: "account_selector_create_another"
+                        )
+                    } else if emptyOffer == .createFirst {
+                        // Sin ninguna cuenta (alta nueva sin cuenta creada sola, o desde solo Grupos): la hoja ofrece
+                        // crear la primera y vuelve con ella puesta, sin cerrar el registro (lote L07, 2-dic-2026).
+                        YalaEmptyState(
+                            icon: "creditcard.fill",
+                            title: L10n.Empty.noAccounts,
+                            message: L10n.Empty.accountsDescription,
+                            actionTitle: L10n.Panel.createFirstAccount,
+                            action: startCreatingAccount,
+                            actionAccessibilityIdentifier: "account_selector_create_first"
                         )
                     } else if filteredAccounts.isEmpty {
                         YalaEmptyState.noAccounts()
@@ -226,6 +246,11 @@ struct AccountSelectorSheet: View {
         guard let created = viewModel.activeAccounts.first(where: {
             !accountIDsBeforeCreating.contains($0.persistentModelID)
         }) else { return }
+        // Con divisa fija (gasto de grupo, liquidación) solo vale una cuenta en esa divisa: otra no se pone, y la hoja
+        // sigue abierta con lo que haya.
+        guard AccountSelectorEmptyOffer.acceptsCreated(
+            currencyCode: created.currencyCode, currencyFilter: currencyFilter) else { return }
+        onCreatedAccount?(created)
         selectedAccount = created
         dismiss()
     }
@@ -251,6 +276,35 @@ struct AccountSelectorSheet: View {
     private func isSelected(_ account: Account) -> Bool {
         guard let selected = selectedAccount else { return false }
         return selected.persistentModelID == account.persistentModelID
+    }
+}
+
+// MARK: - Hoja vacía: qué ofrece
+
+/// Qué enseña la hoja de cuenta cuando no tiene filas que ofrecer (lote L07, 2-dic-2026). Sin NINGUNA cuenta, toda hoja
+/// ofrece crear la primera: antes solo lo hacía el destino de una transferencia (`offersCreatingAccount`), y un usuario
+/// nuevo se quedaba sin salida en Nuevo registro y en Nuevo gasto de Grupos. Pura para probarla sin SwiftData
+/// (`YalaTests/PrimerUsoSinTropiezos/`).
+nonisolated enum AccountSelectorEmptyOffer: Equatable {
+    /// Hay filas: la lista de siempre.
+    case list
+    /// Destino de una transferencia sin otra cuenta: «Crear otra cuenta» (UX 2.2 · L2-6).
+    case createAnother
+    /// Ninguna cuenta: «Crea tu primera cuenta».
+    case createFirst
+    /// Hay cuentas, pero ninguna pasa el filtro de esta hoja: el vacío de siempre.
+    case empty
+
+    static func decide(showsNoAccount: Bool, hasAnyActiveAccount: Bool, offersCreatingAccount: Bool) -> Self {
+        guard showsNoAccount else { return .list }
+        if offersCreatingAccount { return .createAnother }
+        return hasAnyActiveAccount ? .empty : .createFirst
+    }
+
+    /// ¿Se pone la cuenta recién creada? Con divisa fija, solo si está en esa divisa.
+    static func acceptsCreated(currencyCode: String, currencyFilter: String?) -> Bool {
+        guard let currencyFilter else { return true }
+        return currencyCode.uppercased() == currencyFilter.uppercased()
     }
 }
 

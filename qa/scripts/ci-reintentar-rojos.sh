@@ -59,15 +59,19 @@
 # que repetir la suite.
 #
 # CUARENTENA (2026-11-17, propuesta P1 de verificación). Un rescate solo vale si la prueba está en
-# la cuarentena (`qa/cuarentena.json`), que el CI lee de `origin/2.3` y nunca del PR. Con
+# la cuarentena (`qa/cuarentena.json`), que el CI lee de la RAMA BASE (la del PR, o la del push) y
+# nunca del PR (desde el 2026-12-03; antes, siempre de `origin/2.3`). Con
 # `--cuarentena FICHERO`, cada rescatado se busca en la lista (el caso exacto, o su suite
 # `Bundle/Suite`):
 #   - en la lista: aviso «Rescatado en cuarentena» con dueño, ticket y días que lleva;
 #   - fuera de la lista y `_meta.modo` = `observar`: aviso «Rescate fuera de cuarentena» en el PR
 #     y en el resumen del job; el paso sigue verde;
 #   - fuera de la lista y `_meta.modo` = `bloquear`: error, el caso pasa a `rojos` y el paso sale 1.
-# Un fichero ausente o ilegible cuenta como lista vacía en modo observar, con su aviso: en el CI del
-# PR que creó la cuarentena el fichero aún no estaba en 2.3. Los arranques fallidos del simulador
+# Un fichero ausente cuenta como lista vacía en modo observar, con su aviso: en el CI del PR que creó
+# la cuarentena el fichero aún no estaba en la base. Uno ILEGIBLE (JSON roto, o el `git fetch` de la
+# base falló) cuenta como lista vacía en el modo de `CUARENTENA_ILEGIBLE` (`observar` por defecto;
+# `bloquear` lo pone el workflow el día que la cuarentena se promueve, 2026-12-03): así un fichero
+# roto no apaga la cuarentena sin querer. Los arranques fallidos del simulador
 # no pasan por la cuarentena: son infraestructura, no una prueba.
 #   --informe-cuarentena F  solo escribe el estado y las vencidas (≥ `caducidadDias`) en el resumen
 #                           del job y como avisos; sale 0 siempre. No corre ningún test.
@@ -93,6 +97,8 @@ MAX_ROJOS=100
 DIR="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/reintentar-rojos"
 CUARENTENA=""
 HOY="${HOY:-$(date -u +%F)}"
+CUARENTENA_ILEGIBLE="${CUARENTENA_ILEGIBLE:-observar}"
+case "$CUARENTENA_ILEGIBLE" in observar|bloquear) ;; *) echo "CUARENTENA_ILEGIBLE tiene que ser observar o bloquear, no «${CUARENTENA_ILEGIBLE}»" >&2; exit 2 ;; esac
 
 uso() { echo "uso: $0 [--vueltas N] [--max-rojos M] [--dir DIR] [--cuarentena F] -- <comunes> --- <selección>" >&2
        echo "     $0 --informe-cuarentena F | --validar-cuarentena F" >&2; exit 2; }
@@ -203,15 +209,17 @@ anota() { local s="${2//'%'/%25}"; s="${s//$'\r'/%0D}"; s="${s//$'\n'/%0A}"; ech
 lee_cuarentena() { python3 -I -c "$PYC" "$@"; }
 campo() { printf '%s\n' "$1" | awk -F'\t' -v k="$2" '$1 == k { print $'"${3:-2}"'; exit }'; }
 resumen() { [ -n "${GITHUB_STEP_SUMMARY:-}" ] && printf '%s\n' "$@" >> "$GITHUB_STEP_SUMMARY"; return 0; }
+# El modo que manda: el del fichero, salvo que sea ilegible (entonces, `CUARENTENA_ILEGIBLE`).
+modo_de() { if [ "$(campo "$1" ESTADO)" = "ilegible" ]; then echo "$CUARENTENA_ILEGIBLE"; else campo "$1" MODO; fi; }
 
 # Avisos comunes: fichero ausente o ilegible, y entradas malas.
 avisa_estado_cuarentena() { # $1 = salida del lector
   local estado det
   estado="$(campo "$1" ESTADO)"; det="$(campo "$1" ESTADO 3)"
   case "$estado" in
-    ausente) anota warning "No hay cuarentena en 2.3 ($det): cuenta como lista vacía, en modo observar." "Cuarentena ausente" ;;
+    ausente) anota warning "No hay cuarentena en la rama base ($det): cuenta como lista vacía, en modo observar." "Cuarentena ausente" ;;
     ok) ;;
-    *) anota error "No pude leer la cuarentena de 2.3 (${det:-el lector no devolvió nada}): cuenta como lista vacía, en modo observar. Arréglala en 2.3." "Cuarentena ilegible" ;;
+    *) anota error "No pude leer la cuarentena de la rama base (${det:-el lector no devolvió nada}): cuenta como lista vacía, en modo $CUARENTENA_ILEGIBLE. Arréglala en la rama base." "Cuarentena ilegible" ;;
   esac
   printf '%s\n' "$1" | awk -F'\t' '$1 == "MALA" { print $2 }' | while IFS= read -r m; do
     anota warning "Entrada de la cuarentena que no cuenta: $m" "Cuarentena: entrada mala"
@@ -233,10 +241,10 @@ fi
 if [ "$MODO_SOLO" = "informe" ]; then
   sal="$(lee_cuarentena informe "$CUARENTENA" "$HOY")"
   avisa_estado_cuarentena "$sal"
-  modo="$(campo "$sal" MODO)"; n="$(campo "$sal" N)"; desde="$(campo "$sal" DESDE)"; cad="$(campo "$sal" CADUCA)"
+  modo="$(modo_de "$sal")"; n="$(campo "$sal" N)"; desde="$(campo "$sal" DESDE)"; cad="$(campo "$sal" CADUCA)"
   vencidas="$(printf '%s\n' "$sal" | awk -F'\t' '$1 == "VENCIDA"')"
   echo "── cuarentena ($(campo "$sal" ESTADO)): ${n:-0} prueba(s), modo ${modo:-observar}."
-  resumen "### Cuarentena de pruebas inestables (leída de 2.3)" "" \
+  resumen "### Cuarentena de pruebas inestables (leída de la rama base)" "" \
     "Modo **${modo:-observar}** · ${n:-0} prueba(s) en la lista · estado del fichero: $(campo "$sal" ESTADO)." ""
   [ "$modo" = "observar" ] && [ -n "$desde" ] && [ "$desde" != "?" ] && \
     resumen "Un rescate fuera de la lista se anota y no frena. Pasa a bloquear el $desde, en una sesión aparte." ""
@@ -436,7 +444,7 @@ fuera=() fuera_bloquea=""
 if [ -n "$CUARENTENA" ] && [ "${#rescatados[@]}" -gt 0 ]; then
   sal="$(lee_cuarentena juzgar "$CUARENTENA" "$HOY" "${rescatados[@]}")"
   avisa_estado_cuarentena "$sal"
-  modo="$(campo "$sal" MODO)"; cad="$(campo "$sal" CADUCA)"
+  modo="$(modo_de "$sal")"; cad="$(campo "$sal" CADUCA)"
   while IFS=$'\t' read -r tipo id du t dias; do
     case "$tipo" in
       DENTRO) anota notice "$id está en cuarentena (dueño $du, ticket $t, día $dias de ${cad:-14}): el rescate vale." "Rescatado en cuarentena" ;;
@@ -445,13 +453,13 @@ if [ -n "$CUARENTENA" ] && [ "${#rescatados[@]}" -gt 0 ]; then
   done <<< "$sal"
   if [ "${#fuera[@]}" -gt 0 ]; then
     resumen "### Rescates fuera de la cuarentena" "" \
-      "Estas pruebas fallaron y pasaron al repetirlas, y no están en \`qa/cuarentena.json\` de 2.3. Modo **$modo**." ""
+      "Estas pruebas fallaron y pasaron al repetirlas, y no están en \`qa/cuarentena.json\` de la rama base. Modo **$modo**." ""
     for id in "${fuera[@]}"; do
       resumen "- \`$id\`"
       if [ "$modo" = "bloquear" ]; then
-        anota error "$id falló y pasó al repetirlo, y no está en la cuarentena de 2.3: un rescate fuera de la lista es un rojo. Arréglala, o apúntala con dueño y ticket en 2.3." "Rescate fuera de cuarentena"
+        anota error "$id falló y pasó al repetirlo, y no está en la cuarentena de la rama base: un rescate fuera de la lista es un rojo. Arréglala, o apúntala con dueño y ticket en la rama base." "Rescate fuera de cuarentena"
       else
-        anota warning "$id falló y pasó al repetirlo, y no está en la cuarentena de 2.3. Modo observar: no frena; desde que pase a bloquear, sí. Arréglala, o apúntala con dueño y ticket." "Rescate fuera de cuarentena (observar)"
+        anota warning "$id falló y pasó al repetirlo, y no está en la cuarentena de la rama base. Modo observar: no frena; desde que pase a bloquear, sí. Arréglala, o apúntala con dueño y ticket." "Rescate fuera de cuarentena (observar)"
       fi
     done
     resumen ""

@@ -17,7 +17,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos B · lo cobrado de una venta cuenta el día del pago", .serialized)
+@Suite("Grupos B · lo cobrado de una venta cuenta el día del pago", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeCollectedTests {
 

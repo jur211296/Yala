@@ -100,10 +100,10 @@ struct AvisoBancoCategoriaTests {
     }
 
     @Test func applePay_sinPro_noPideIA_niConTodoPuesto() {
-        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: false, tieneCuenta: false, tieneCategoria: false, tieneComercio: true))
-        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: true, tieneCuenta: true, tieneCategoria: true, tieneComercio: true))
-        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: true, tieneCuenta: false, tieneCategoria: false, tieneComercio: false))
-        #expect(AvisoBancoIALogica.applePayPideIA(esPro: true, tieneCuenta: true, tieneCategoria: false, tieneComercio: true))
+        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: false, permisoIA: true, tieneCuenta: false, tieneCategoria: false, tieneComercio: true))
+        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: true, permisoIA: true, tieneCuenta: true, tieneCategoria: true, tieneComercio: true))
+        #expect(!AvisoBancoIALogica.applePayPideIA(esPro: true, permisoIA: true, tieneCuenta: false, tieneCategoria: false, tieneComercio: false))
+        #expect(AvisoBancoIALogica.applePayPideIA(esPro: true, permisoIA: true, tieneCuenta: true, tieneCategoria: false, tieneComercio: true))
     }
 
     @Test func applePay_laFrase_noLlevaMasQueImporteComercioYTarjeta() {

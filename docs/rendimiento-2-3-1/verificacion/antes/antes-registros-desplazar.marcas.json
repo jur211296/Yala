@@ -1,0 +1,18 @@
+[
+ {
+  "t": 1796524923.4794948,
+  "evento": "bloque-registros-desplazar"
+ },
+ {
+  "t": 1796524923.479535,
+  "evento": "registros-desplazar"
+ },
+ {
+  "t": 1796524936.203816,
+  "evento": "registros-desplazar:fin"
+ },
+ {
+  "t": 1796524937.816313,
+  "evento": "fin-en-panel"
+ }
+]

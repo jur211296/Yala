@@ -328,7 +328,9 @@ struct GroupSettingsRecomputeWiringTests {
         let dismiss = try #require(body.range(of: "GroupDetailDismissDecision.shouldDismiss("))
         let schedule = try #require(body.range(of: "viewModel.reloadAndRecalculate()"))
         #expect(dismiss.lowerBound < schedule.lowerBound)
-        #expect(body.hasSuffix("close() return } viewModel.reloadAndRecalculate()"))
+        // Tirones 2.3.1: entre el cierre y la recarga, la puerta de la página oculta (`PaginaOcultaEspera`).
+        #expect(body.hasSuffix(
+            "close() return } guard PaginaOcultaEspera.decidir(paginaVisible: isRootPageShown) == .calcularAhora else { return } viewModel.reloadAndRecalculate()"))
 
         let settings = code.components(separatedBy: "GroupSettingsView(group: group, viewModel: viewModel)").count - 1
         #expect(settings == 1)

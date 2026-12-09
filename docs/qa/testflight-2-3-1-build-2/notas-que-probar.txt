@@ -1,0 +1,36 @@
+Yala 2.3.1 (2). Novedades desde la 2.3.1 (1):
+
+Más fluida con muchos registros
+- Las pantallas que no estás viendo ya no recalculan al navegar: cambiar de pestaña ya no rehace toda la app.
+- Registros: entrar carga por tramos y cambiar de período («Este mes», «Todo el tiempo») ya no congela la pantalla.
+- Desplazar el Panel y las listas pide mucho menos trabajo por cuadro.
+- Entrar en Flujo de caja ya no congela la pantalla, y volver a Registros sin cambios no repite el filtrado.
+- Aprobar pendientes en la Bandeja ya no hace recalcular el Panel de detrás en cada aprobación.
+- La sincronización de fondo confirma por tandas y suelta la pantalla mientras trabaja.
+- Al abrir, los widgets y Spotlight esperan a que el Panel tenga sus cifras; Pagos planificados busca cambios de suscripciones después de pintarse.
+
+Bandeja y pagos planificados
+- «Dejar para después» guarda el grupo que elegiste: el pendiente vuelve con ese grupo.
+- Arriba de la Bandeja, un aviso para activar la IA si la tienes encendida y sin permiso; la X lo cierra 30 días.
+- Contestar «No es ese pago» a un cobro ya no contesta también por su gemelo de la misma tanda.
+- Un pago de lunes y jueves deja su pendiente y su aviso cada día, no solo los lunes. «Ya lo pagué» con un registro posterior ya no se salta el jueves.
+
+Solo gastos
+- Yala IA ya no habla de ingresos en su presentación.
+- «Registros sin cuenta» enseña los gastos sin «-».
+- Una línea en otra divisa y la cuenta de Primeros pasos nacen en 0, sin preguntar el saldo; el aviso de cambio de moneda habla de los gastos.
+
+Pulido
+- «Crear mi primer grupo» abre el formulario del grupo aunque Yala no se reabra.
+- Al cerrar el teclado, el favorito que tocaste queda marcado.
+- Cerrar sesión tras vaciar tus datos enseña el progreso y no cierra antes de subir lo borrado.
+- Crear una cuenta desde la hoja «Cuenta» ya no cuenta como cambio al descartar.
+- Voz, foto, Yala IA y Dividir una boleta no mandan nada a la IA si el permiso que aceptaste es de una versión vieja: antes te lo vuelven a pedir.
+- «0%» en vez de «+0%» al comparar con el período anterior.
+
+Qué probar primero (10 min, con tu cuenta):
+1. Navega Panel, Registros, Estadísticas y Más > Flujo de caja como siempre. Debería ir sin tirones y sin calentar el teléfono.
+2. Registros: cambia a «Todo el tiempo» y vuelve a «Este mes». No debería congelarse.
+3. Bandeja: elige un grupo en un pendiente, toca «Dejar para después» y vuelve a abrirlo: el grupo sigue elegido.
+
+Si algo falla, envía una captura desde TestFlight.

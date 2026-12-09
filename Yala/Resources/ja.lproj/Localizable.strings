@@ -366,8 +366,6 @@
 "import.continue" = "続ける";
 "import.noAccountsAvailable" = "利用可能な口座がありません";
 "import.createAccountFirst" = "記録をインポートする前に少なくとも1つの口座を作成してください。";
-"import.completed" = "インポートが完了しました";
-"import.error" = "インポート中に問題が発生しました";
 "import.templateGenerated" = "テンプレートを生成しました";
 "import.templateGeneratedMessage" = "保存した場所（「ファイル」など）にあります。Numbers や Excel で開き、例の行を自分のデータに書き換えてから、ここに戻ってインポートしてください。";
 "import.introDescription" = "CSV や Excel ファイルから記録を取り込めます。支出をつけている表計算シートなどです。";
@@ -1125,18 +1123,11 @@
 "profile.yourName" = "お名前";
 "profile.aliasPlaceholder" = "user_123";
 "profile.characters" = "文字";
-"profile.minChars" = "最小3文字";
-"profile.maxChars" = "最大20文字";
-"profile.allowedChars" = "英数字とアンダースコアのみ";
-"profile.aliasAvailable" = "このエイリアスは利用可能です";
 "profile.aliasHelper" = "3〜20文字。英数字とアンダースコアのみ。";
 "profile.privacyTitle" = "データの保存先";
 "profile.privacyDesc" = "あなたの iCloud では、データはこの端末とあなたの iCloud に保存されます。あなたの Yala アカウントでは、Yala のサーバーに保存されます。グループに記録した内容はニックネームとともにYalaのサーバーに保存され、グループのメンバーが見られるようになります。AI機能(音声、画像、インサイト)は任意です。送信した内容は当社のサーバーを経由してAIサービスに届き、そこで処理されます。どのサービスかはプライバシーポリシーに記載しています。データがあなたの Yala アカウントにある場合、正確で詳しく読み取るために必要なデータをすべてAIが読み取れます。";
 "profile.aliasFutureNote" = "備考: エイリアスの一意性チェックは、シェア支出機能の実装時に利用可能になります。";
 "profile.proMember" = "PROメンバー";
-"profile.choosePhoto" = "写真を選ぶ";
-"profile.chooseIcon" = "アイコンを選ぶ";
-"profile.removeAvatar" = "削除";
 "profile.editAvatar" = "アバターを編集";
 
 "settings.currencyDescription" = "メイン通貨を選択し、最新の為替レートを確認します。";
@@ -1997,6 +1988,8 @@
 "inbox.delete" = "削除";
 "inbox.noPending" = "保留中のドラフトはありません";
 "inbox.noPendingDescription" = "Yalaが代わりに記録したもの（音声・写真・Apple Pay・Siri・予定支払い）がここに届きます。";
+"inbox.bankSearch.title" = "銀行の取引を探しています…";
+"inbox.bankSearch.message" = "届きしだい、ここに表示されます。";
 "inbox.bulkHint" = "✓をタップすると複数選択できます";
 "inbox.status.rejected" = "破棄済み";
 "inbox.status.approved" = "保存済み";
@@ -2031,6 +2024,7 @@
 "inbox.createAnyway" = "それでも保存";
 "inbox.bulkDuplicates.skipped" = "重複の可能性があり未保存：%d件";
 "inbox.saveLater" = "あとで";
+"inbox.planned.linkExisting" = "記録済み：記録を選ぶ";
 "inbox.deleteTitle" = "ドラフトを削除";
 "inbox.deleteMessage" = "この操作は取り消せません。";
 "inbox.reject" = "破棄";
@@ -3122,7 +3116,6 @@
 "devseed.budgetFriendsOutings" = "友人との外出";
 "devseed.budgetPersonalCare" = "パーソナルケア";
 "devseed.budgetHomeEssentials" = "生活必需品";
-"devseed.budgetPet" = "Maia 🐶";
 // Scheduled Payments
 "devseed.spGym" = "ジム";
 "devseed.spRent" = "家賃";
@@ -4946,7 +4939,8 @@
 "settings.signOutPendingTitle" = "もう少しお待ちください";
 
 /* H-2026-07-18-6 — transient sign-out block alert message */
-"settings.signOutPendingMessage" = "いくつかの変更をまだ保存しています。数秒待ってからもう一度お試しください。";
+"settings.signOutPendingMessage" = "何も失われないよう、最新の変更をまだ保存しています。変更が多いと数分かかることがあります。少ししてからもう一度お試しください。";
+"settings.signOutPendingProgress" = "アップロード待ちの変更：%d件";
 
 /* H-2026-07-18-6 — groups-only terminal cover body (personal data intact) */
 "storage.relaunch.bodyAutoExitGroupsOnly" = "グループからサインアウトしました。ホーム画面に戻り、もう一度 Yala を開いてください。個人データはこのデバイスに残ります。";
@@ -7637,6 +7631,7 @@
 /* Lote decidido 2.2 · 03 — Exportar y Vaciar (L20-1…L20-8, L19-12, L19-16) */
 "l20d.export.title" = "記録を持ち出す";
 "l20d.export.subtitle" = "Excel や Google スプレッドシートで開けるファイルです。";
+"l20d.export.expensesOnlyNote" = "「支出のみ」では表示されない収入も含まれます。";
 "l20d.export.periodAll" = "すべて";
 "l20d.export.periodDates" = "期間を指定…";
 "l20d.export.formatExcel" = "Excel";
@@ -7705,6 +7700,8 @@
 "l20n.sheet.photosDetail" = "Yalaは写真を保存せず、アカウントにもアップロードしません。";
 "l20n.relaunch.almostTitle" = "あと少しです";
 "l20n.relaunch.doneSignedOut" = "サインアウトしました";
+"l07.relaunch.doneGroupsReady" = "この端末はグループの準備ができました";
+"l07.relaunch.doneAccountReady" = "この端末でアカウントにログインする準備ができました";
 "l20n.relaunch.afterSignOut" = "もう一度開くと、Yala がこの端末からデータを取り除き終えます。";
 "l20n.relaunch.afterGroupsOnly" = "個人のデータはこの端末に残ります。";
 "l20n.relaunch.doneInCloud" = "データはすでにあなたの Yala アカウントにあります";
@@ -8733,6 +8730,7 @@
 "receiptSplit.review.extrasFooter" = "自動では割りません。それぞれの扱いを選ぶか、チップを追加してください。";
 "receiptSplit.review.perPerson" = "1人あたり";
 "receiptSplit.review.everyone" = "全員";
+"receiptSplit.review.participants" = "参加者で";
 "receiptSplit.review.whoHadIt" = "誰が食べた";
 "receiptSplit.review.total" = "合計";
 "receiptSplit.review.use" = "この割り勘を使う";
@@ -10245,6 +10243,7 @@
 "iaGuided.debt.sentenceYouOwe" = "あなたは%2$@に%1$@借りています";
 "iaGuided.debt.sentenceOwesYou" = "%1$@はあなたに%2$@借りています";
 "iaGuided.debt.replaces" = "この通貨の以前の借り（%@）がすでにあります。これで置き換えます。";
+"iaGuided.debt.replacesChanged" = "確認している間に、この借りで置き換える内容が変わりました。上のお知らせを確認して、もう一度確定してください。";
 "iaGuided.expense.description.question" = "何に使いましたか？";
 "iaGuided.expense.description.placeholder" = "夕食、タクシー、スーパー…";
 "iaGuided.expense.amount.question" = "合計はいくらでしたか？";
@@ -10377,3 +10376,7 @@
 /* Los dos gastos de ejemplo que la IA deja en la Bandeja (semilla de dev y uitest). */
 "devseed.drafts.teamLunch" = "チームランチ";
 "devseed.drafts.airportTaxi" = "空港までのタクシー";
+
+/* Widget de Pagos planificados vacío con el Panel en un período que no es desde hoy (6-dic-2026). */
+"scheduled.widget.empty.periodTitle" = "%@の未払いはありません";
+"scheduled.widget.empty.periodMessage" = "今後の支払いは今月の期間で表示されます。";

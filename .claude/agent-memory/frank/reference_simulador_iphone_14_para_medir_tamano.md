@@ -3,6 +3,8 @@ name: simulador-iphone-14-para-medir-tamano
 description: Con el iPhone 14 ocupado por otra sesión, un simulador «iPhone 14» (390×844) con simctl io + axe mide si algo cabe; Device MCP Free no lo espeja
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Simulador iPhone 14 para medir tamaño"
 ---
 
 Para un bug de «no cabe en el iPhone 14» con el teléfono en manos de otra sesión (13-nov, la de la Mini lo tenía

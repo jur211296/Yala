@@ -3,6 +3,8 @@ name: fichero-vetado-si-el-resultado-lo-pide
 description: Si cumplir un punto exige tocar un fichero vetado o fuera de toca:, se pregunta con opciones; Jürgen autoriza líneas mínimas
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Fichero vetado si el resultado lo pide"
 ---
 
 Cuando el resultado pedido («el mismo que en Ver todo») vive en un fichero que el encargo veta o deja fuera de `toca:`,

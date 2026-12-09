@@ -1,0 +1,7 @@
+/* «Solo gastos», lote E de la auditoría 2.4 (pulido). */
+
+/* Pagos planificados, bajo «Te falta pagar», con «Solo gastos»: el modo ya no enseña ingresos. */
+"soloGastosPulido.scheduledHeroScope" = "Sin pagos pausados";
+
+/* Nombre para VoiceOver del «?» de la tarjeta de tendencia con «Solo gastos»: la gráfica es de gastos. */
+"soloGastosPulido.trendInfoTitle" = "Tendencia de gastos";

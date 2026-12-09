@@ -3,6 +3,8 @@ name: el-guion-del-antes-se-ensaya-antes-de-la-base
 description: Un conductor de capturas que falla a mitad obliga a otra vuelta a la base (build + revertir); se ensaya entero sobre el árbol sin tocar y cada fila se busca por dos rasgos
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El guion del antes se ensaya antes de la base"
 ---
 
 El guion XCUITest de capturas del «antes» se ensaya ENTERO contra el build del árbol sin tocar antes de empezar a editar,

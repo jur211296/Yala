@@ -262,7 +262,7 @@ struct SaludFinancieraDetalleView: View {
                     pastilla(estado)
                 }
             }
-            Text(Texto.peso(Int((seccion.peso * 100).rounded())))
+            Text(Texto.peso(seccion.pesoVisible(isExpensesOnlyMode: soloGastos)))
                 .font(DS.Typography.caption)
                 .foregroundStyle(.secondary)
             contenido()
@@ -321,6 +321,11 @@ struct SaludFinancieraDetalleView: View {
                 tarjeta {
                     VStack(alignment: .leading, spacing: DS.Spacing.sm) {
                         frase(frasePresupuestos(presupuestos), id: "health_budgets_lead")
+                        // La nota mira el período del Panel; si es anterior a los presupuestos, se dice por qué esta
+                        // parte aún no cuenta y desde cuándo (encargo de claridad, 6-dic-2026).
+                        if let pendiente = Logica.aunNoCuentan(presupuestos, score: nota, now: .now, calendar: .current) {
+                            lineaSecundaria(Texto.aunNoCuentan(pendiente), id: "health_budgets_not_yet")
+                        }
                     }
                     .padding(DS.Spacing.md)
                     let visibles = Array(presupuestos.prefix(Logica.maximoPresupuestos))
@@ -529,7 +534,8 @@ struct SaludFinancieraDetalleView: View {
     private func sinPresupuestos(_ datos: Datos) -> some View {
         tarjeta {
             VStack(alignment: .leading, spacing: DS.Spacing.md) {
-                frase(Texto.sinPresupuestos(peso: Int((FinancialScoreCalculator.weightBudget * 100).rounded())),
+                frase(Texto.sinPresupuestos(peso: FinancialScoreCalculator.shownWeightPercent(
+                    FinancialScoreCalculator.weightBudget, isExpensesOnlyMode: soloGastos)),
                       id: "health_budgets_empty_lead")
                 if let sugerida = datos.categoriaSugerida {
                     HStack(alignment: .top, spacing: DS.Spacing.sm) {
@@ -932,7 +938,8 @@ struct SaludFinancieraDetalleView: View {
     private func filaParte(_ titulo: String, _ detalle: String, _ peso: Double, _ valor: Int?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.sm) {
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.Panel.Health.partTitle(titulo, weight: Int((peso * 100).rounded())))
+                Text(L10n.Panel.Health.partTitle(
+                    titulo, weight: FinancialScoreCalculator.shownWeightPercent(peso, isExpensesOnlyMode: soloGastos)))
                     .font(DS.Typography.subheadlineEmphasized)
                 Text(detalle)
                     .font(DS.Typography.caption)

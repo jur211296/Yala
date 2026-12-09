@@ -80,7 +80,7 @@ struct VariationChip: View {
     private var variationColor: Color {
         guard let variation = variation else { return DS.Semantic.disabledForeground }
 
-        if abs(variation) < 0.05 {
+        if PreviousPeriodHelper.displaysAsZero(variation) {
             return DS.Semantic.disabledForeground
         }
 
@@ -105,13 +105,13 @@ struct VariationChip: View {
         // Hide entirely when showVariations is OFF, or when the Panel says the month just started.
         if !appPreferences.showVariations || hidesPeriodVariations {
             EmptyView()
-        } else if usesWords, let variation, abs(variation) < 0.05 {
+        } else if usesWords, let variation, PreviousPeriodHelper.displaysAsZero(variation) {
             wordChip(L10n.UXL18.changeSame)
                 .accessibilityLabel(Self.accessibilityText(for: variation))
         } else if let variation = variation {
             // Show formatted variation percentage
             HStack(spacing: DS.Spacing.xxs) {
-                if abs(variation) < 0.05 {
+                if PreviousPeriodHelper.displaysAsZero(variation) {
                     Image(systemName: "equal")
                         .font(size.font)
                         .accessibilityHidden(true)
@@ -165,7 +165,7 @@ extension VariationChip {
     /// Lo que lee VoiceOver. Sin cambio (la misma franja en la que el chip pinta «=») dice «Sin cambio», no
     /// «Aumento +0 %» (UX 2.2 · L18-4).
     static func accessibilityText(for variation: Double) -> String {
-        if abs(variation) < 0.05 { return L10n.Accessibility.variationNoChange }
+        if PreviousPeriodHelper.displaysAsZero(variation) { return L10n.Accessibility.variationNoChange }
         return variation >= 0
             ? L10n.Accessibility.variationIncrease(PreviousPeriodHelper.formatVariationValue(variation))
             : L10n.Accessibility.variationDecrease(PreviousPeriodHelper.formatVariationValue(variation))

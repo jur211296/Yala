@@ -3,6 +3,8 @@ name: bisect-de-un-flaky-miente
 description: Bisecar un rojo no determinista produce correlaciones falsas convincentes — 4/6 con cambios contra 0/2 sin ellos, todo azar. Lo que zanja no es otra muestra: es la muestra IMPOSIBLE, un mutante inerte que falla igual. Y el rojo que se muda de test lo confirma gratis.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Bisecar un flaky miente"
 ---
 
 **Cuando el rojo que biseco no es determinista, el bisect me da una respuesta clara y equivocada.** La
@@ -84,3 +86,8 @@ rama significa nada por debajo de N≈10**, porque cada veredicto de N=1 separa 
 
 **El entorno era la variable**: 16 sesiones de Claude Code vivas, 6,4 GB de swap de 7,1, y el sistema matando
 tandas de tests por memoria. Un caso que espera 45 s a que una presentación aparezca se pone rojo con eso solo.
+
+**Recaída, 2026-12-05 (pulido 2.3.1, F1 de favoritos):** base 4/4 contra mi árbol 4/6 me hizo probar dos «arreglos»
+(sacar el estado a un objeto, quitar un rasgo de accesibilidad) que seguían en 2/6 y 2/8; la base ×8 dio 3/8. ⇒ **la
+muestra de la base, al menos del tamaño de la tuya, y antes del primer arreglo**: con un 25-30 % de fallo, 4/4 sale una
+de cada cuatro veces por azar.

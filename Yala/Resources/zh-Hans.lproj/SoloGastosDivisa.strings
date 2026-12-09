@@ -1,0 +1,4 @@
+/* «Solo gastos»: el aviso de cambio de moneda de una cuenta habla de los gastos (opción A de Jürgen del 4-dic-2026). */
+
+/* Primera línea del aviso al cambiar la moneda de una cuenta con «Solo gastos». %@ = la moneda nueva (código ISO, p. ej. USD). Todos los registros de la cuenta pasan a esa moneda con el tipo de cambio de su fecha. */
+"soloGastosDivisa.expensesLine" = "此账户的支出将以 %@ 显示。";

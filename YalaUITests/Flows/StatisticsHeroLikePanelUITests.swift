@@ -22,7 +22,7 @@ final class StatisticsHeroLikePanelUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    /// Lo que el hero tiene que cumplir en cada sitio: rótulo a la vista y a la izquierda, y los dos flotantes.
+    /// Lo que el hero tiene que cumplir en cada sitio: rótulo a la vista y a la izquierda, y el «+» flotante.
     private func assertPanelHero(_ app: XCUIApplication, in place: String, file: StaticString = #filePath, line: UInt = #line) {
         let caption = app.staticTexts["stats_hero_caption"]
         XCTAssertTrue(caption.waitForExistence(timeout: 15), "\(place): no se ve el rótulo del hero.", file: file, line: line)
@@ -32,13 +32,13 @@ final class StatisticsHeroLikePanelUITests: XCTestCase {
             "\(place): el rótulo del hero (\(caption.frame)) no está a la izquierda como en el Panel: volvió la "
                 + "cabecera centrada.",
             file: file, line: line)
-        // Desde la card kzhe, como en el Panel: la fila de acciones bajo el hero, y los flotantes solo al bajar.
+        // Variante B (2-dic-2026), como en el Panel: sin fila bajo el hero; flota un solo «+» y Yala IA va en su hoja.
         XCTAssertTrue(
-            app.buttons["stats_action_new"].waitForExistence(timeout: 5),
-            "\(place): falta «Nuevo registro» (stats_action_new) bajo el hero, como en el Panel.", file: file, line: line)
-        XCTAssertTrue(
-            app.buttons["stats_action_ai"].exists,
-            "\(place): falta Yala IA (stats_action_ai) en la fila de acciones.", file: file, line: line)
+            app.buttons["fab_new_transaction"].waitForExistence(timeout: 5),
+            "\(place): falta el «+» (fab_new_transaction), como en el Panel.", file: file, line: line)
+        XCTAssertFalse(
+            app.buttons["fab_chat"].exists,
+            "\(place): Yala IA (fab_chat) volvió a flotar junto al «+»; va dentro de su hoja.", file: file, line: line)
     }
 
     /// El hero queda a la misma distancia de los chips que el contenido de Planificación o del detalle de grupo, el aire
@@ -177,10 +177,10 @@ final class StatisticsHeroLikePanelUITests: XCTestCase {
         XCTAssertTrue(heroAmount.waitForExistence(timeout: 15), "No se ve la cifra del hero de Distribución.")
         let before = heroAmount.label
 
-        let newRecord = app.buttons["stats_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForExistence(timeout: 5), "Falta «Nuevo registro» en Distribución.")
         XCTAssertTrue(newRecord.waitForHittable(timeout: 5), "«Nuevo registro» no es alcanzable en Distribución.")
-        newRecord.tap()
+        app.openNewRecordFromFAB()
 
         let amountField = app.textFields["new_transaction_amount"]
         XCTAssertTrue(amountField.waitForExistence(timeout: 5), "No apareció new_transaction_amount.")

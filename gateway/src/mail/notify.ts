@@ -48,9 +48,13 @@ export interface BankMailAlert {
   "loc-args": string[];
 }
 
-export function composeBankMailAlert(payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant">): BankMailAlert {
+export function composeBankMailAlert(
+  payload: Pick<DraftPayload, "kind" | "amount" | "currency" | "merchant" | "merchant_name">,
+): BankMailAlert {
   const amount = formatNoticeAmount(payload.amount, payload.currency);
-  const merchant = payload.merchant?.replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX) ?? "";
+  // El nombre limpio si la lectura lo dio (2.3.1): «Apple» en vez de «APPLE.COM/BILL».
+  const shown = payload.merchant_name?.trim() ? payload.merchant_name : payload.merchant;
+  const merchant = shown?.replace(/\s+/g, " ").trim().slice(0, MERCHANT_MAX) ?? "";
   const income = payload.kind === "income";
   const base = income ? "notifications.bankMail.income" : "notifications.bankMail.expense";
   return merchant.length > 0

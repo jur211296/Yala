@@ -18,7 +18,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Grupos · editar la cuenta de un gasto que pagaste mueve tu registro", .serialized)
+@Suite("Grupos · editar la cuenta de un gasto que pagaste mueve tu registro", .serialized, .privateSessionMarksIsolated)
 @MainActor
 struct GroupBridgeEditedAccountTests {
 

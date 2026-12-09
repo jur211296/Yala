@@ -25,7 +25,7 @@ final class AccountCardPickersUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "tarjeta-dos-lineas")
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
         return app
     }
 
@@ -36,7 +36,7 @@ final class AccountCardPickersUITests: XCTestCase {
     /// anidado se mira en el origen de una transferencia.
     func test_selector_nestsTheLineUnderItsCard_inATransfer() {
         let app = launch()
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         app.chooseNewTransactionType("transfer")
 
         // La primera fila sigue siendo una cabeza: los UITests que eligen la primera fila no cambian de cuenta.
@@ -63,7 +63,7 @@ final class AccountCardPickersUITests: XCTestCase {
     /// línea ni «Dólares QA»). Tocar la tarjeta y pasar a dólares deja el registro en la línea, con el nombre de la tarjeta.
     func test_selector_inSoles_showsOnlyTheSolesAccounts_andTheCapsulePicksTheLine() {
         let app = launch()
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
 
         let cardRow = app.buttons["account_selector_row_\(card)"]
@@ -91,7 +91,7 @@ final class AccountCardPickersUITests: XCTestCase {
     /// que ya no cabe: con el monto en dólares la tarjeta en soles no sale en el selector.
     func test_selector_inDollars_showsOnlyTheDollarAccounts_andTheCapsuleGoesBackToThePrincipal() {
         let app = launch()
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
         let cardRow = app.buttons["account_selector_row_\(card)"]
         XCTAssertTrue(cardRow.waitForExistence(timeout: 5), "No está la fila de la tarjeta.")

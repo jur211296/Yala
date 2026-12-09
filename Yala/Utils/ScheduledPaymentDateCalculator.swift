@@ -141,6 +141,29 @@ enum ScheduledPaymentDateCalculator {
         return dates
     }
 
+    /// La ocurrencia que sigue a `current` en un pago semanal de VARIOS días (lunes y jueves): el siguiente día elegido, en
+    /// una semana que toca contando desde la de `current`. Es la regla de `weeklyDates`, que ancla en la semana de la próxima
+    /// fecha. Conserva la hora de `current`. Devuelve `nil` con uno o ningún día elegido: ahí manda el paso de semanas de
+    /// siempre, que es también el que deshace `ScheduledDraftOccurrenceLogic.isOccurrence` (lote nocturno A de 2.3.1).
+    static func nextMultiWeekdayDate(
+        after current: Date, selectedWeekdays: String?, interval: Int, calendar: Calendar = .current
+    ) -> Date? {
+        let weekdays = parseWeekdays(selectedWeekdays)
+        guard weekdays.count > 1 else { return nil }
+        let step = max(1, interval)
+        guard let anchorWeek = calendar.dateInterval(of: .weekOfYear, for: current)?.start else { return nil }
+        // Como mucho, el resto de esta semana y la semana entera que toca después.
+        for offset in 1...(7 * (step + 1)) {
+            guard let candidate = calendar.date(byAdding: .day, value: offset, to: current) else { return nil }
+            guard weekdays.contains(calendar.component(.weekday, from: candidate)) else { continue }
+            if step == 1 { return candidate }
+            guard let week = calendar.dateInterval(of: .weekOfYear, for: candidate)?.start else { continue }
+            let days = calendar.dateComponents([.day], from: anchorWeek, to: week).day ?? 0
+            if (days / 7) % step == 0 { return candidate }
+        }
+        return nil
+    }
+
     // MARK: - Weekly (BUG-26 fix: respect recurrenceInterval)
 
     private static func weeklyDates(

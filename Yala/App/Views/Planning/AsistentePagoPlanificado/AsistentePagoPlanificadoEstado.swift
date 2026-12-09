@@ -32,11 +32,15 @@ final class AsistentePagoPlanificadoEstado {
     var nombreEditado = false
     /// Lo compartido: grupo, moneda y división (encargo del 21-nov). Sin grupo, el pago es solo tuyo.
     var reparto = AsistentePagoPlanificadoReparto()
-    /// «¿Algo más?»: cuenta, descripción, etiquetas, fecha de fin y activo, con lo de un pago nuevo ya puesto.
+    /// La cuenta (se elige en «¿De qué cuenta sale?», encargo del 7-dic-2026) y lo de «¿Algo más?»: descripción,
+    /// etiquetas, fecha de fin y activo, con lo de un pago nuevo ya puesto.
     var extras = ScheduledPaymentWizardExtras()
     /// La persona tiene algún grupo activo: solo entonces se pregunta si es compartido. Lo lee la vista al cargar (no
     /// es una respuesta, y por eso empezar de nuevo no lo toca).
     var tieneGrupos = false
+    /// La persona tiene alguna cuenta activa: solo entonces se pregunta de cuál sale. Como `tieneGrupos`, lo lee la
+    /// vista al cargar.
+    var tieneCuentas = true
     /// Ya se preparó para esta apertura de la hoja: un contenido rehecho no vuelve a empezar.
     private(set) var preparado = false
 
@@ -73,14 +77,15 @@ final class AsistentePagoPlanificadoEstado {
     }
 
     var respuestas: Logica.Respuestas {
-        Logica.Respuestas(tieneTipo: draft.subcategoryID != nil, nombre: draft.name, monto: monto,
+        Logica.Respuestas(tieneTipo: draft.subcategoryID != nil, nombre: draft.name,
+                          tieneCuenta: extras.accountID != nil, monto: monto,
                           frecuencia: draft.frequency, diaDelMes: draft.dayOfMonth, fecha: draft.date,
                           conGrupo: reparto.grupoZona != nil, repartoListo: reparto.listo, fin: extras.endDate)
     }
 
     /// Las preguntas que tocan con lo respondido (lo compartido aparece y desaparece).
     var pasos: [Logica.Paso] {
-        Logica.pasos(tieneGrupos: tieneGrupos, conGrupo: reparto.grupoZona != nil)
+        Logica.pasos(tieneGrupos: tieneGrupos, conGrupo: reparto.grupoZona != nil, tieneCuentas: tieneCuentas)
     }
 
     var puedeSeguir: Bool { Logica.puedeSeguir(en: navegador.actual, respuestas) }

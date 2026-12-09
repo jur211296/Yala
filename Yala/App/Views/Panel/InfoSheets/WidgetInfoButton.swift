@@ -35,7 +35,7 @@ struct WidgetInfoButton<Preview: View>: View {
             }
             .buttonStyle(.plain)
             .widgetHelpCircleAlignment()
-            .accessibilityLabel(kind.title)
+            .accessibilityLabel(kind.accessibilityTitle(isExpensesOnlyMode: SessionState.shared.isExpensesOnlyMode))
             .accessibilityIdentifier("widget_info_\(kind.rawValue)")
             .sheet(isPresented: $showSheet) {
                 WidgetInfoSheet(

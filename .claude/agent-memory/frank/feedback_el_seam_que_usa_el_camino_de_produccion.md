@@ -3,6 +3,8 @@ name: el-seam-que-usa-el-camino-de-produccion
 description: Mi seam de QA escribía el estado por el camino de producción — que es lo correcto — y por eso mismo ensuciaba el UserDefaults real del simulador. La purga simétrica en el `else` no basta: hay que desviar el almacén.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El seam que usa el camino de producción"
 ---
 
 **Un seam de QA que escribe por el camino de PRODUCCIÓN hereda su persistencia. La purga simétrica cubre

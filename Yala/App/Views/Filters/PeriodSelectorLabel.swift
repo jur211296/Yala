@@ -64,7 +64,7 @@ struct PeriodSelectorLabel: View {
         .padding(.horizontal, DS.Spacing.md)
         .padding(.vertical, DS.Spacing.sm)
         .foregroundStyle(.thPrimaryText)
-        .glassEffect(.regular.interactive(), in: .capsule)
+        .contentControlFill(Capsule())
         // Ensure entire capsule is tappable
         .contentShape(Capsule())
         // CRITICAL: Prevent truncation even if parent animates/constrains width

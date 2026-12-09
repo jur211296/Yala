@@ -3,6 +3,8 @@ name: feedback-la-captura-es-del-binario-que-lanzas
 description: Al capturar a mano tras compilar, comprueba qué bundle lanzas; `-configuration Debug` deja un Yala.app de producción (com.jurgenschmidt.yala) junto al de Yala Dev (.dev) y yo capturaba el viejo.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La captura es del binario que lanzas"
 ---
 
 Antes de dar por buena una captura del «después», mira que el bundle lanzado sea el que acabas de compilar.

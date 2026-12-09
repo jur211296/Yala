@@ -1,0 +1,18 @@
+{
+  "area": "yala-ai-onboarding",
+  "codeGlobs": [
+    "Yala/App/Views/Chat/Onboarding/YalaAIOnboardingView.swift",
+    "Yala/App/Logic/YalaAIOnboardingLogic.swift",
+    "Yala/App/Views/Chat/ChatSheetView.swift",
+    "Yala/App/Views/Chat/AIPersonalizationSheet.swift",
+    "Yala/Utils/L10n+UXAudit22Lote14.swift",
+    "Yala/App/Logic/YalaAIOnboardingDemoAmounts.swift"
+  ],
+  "scenarioIDs": [
+    "F-WEL-04"
+  ],
+  "classification": "agentic",
+  "coverage": "xcuitest:YalaUITests/YalaAILote14UITests#test_firstTime_presentationAsksConsentLast_andThenTheEntryOpensTheChat + unit:YalaTests/YalaAIOnboardingLogicTests + unit:YalaTests/YalaAIAuditLote14Tests | 2026-10-18 (auditoría UX 2.2 · lote 14, L14-2 y L14-3): la presentación va PRIMERO y pide el permiso de datos en su último paso, «Antes de empezar» (tres filas: qué lee, qué no hace, dónde se apaga); el aviso del sistema queda solo para quien ya vio la presentación y retiró el permiso. Tono y estilo en un solo paso, «Hazla a tu manera», con lo elegido relleno y un ejemplo que junta los dos: cuatro pasos en vez de cinco. | antes: device-qa | 2026-10-20 (UX 2.2 L14-10): el paso «Hazla a tu manera» es la vista compartida YalaAIPersonalizeForm, la misma de la hoja «Tono de Yala IA». | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "owner": "",
+  "lastVerified": "2026-11-17"
+}

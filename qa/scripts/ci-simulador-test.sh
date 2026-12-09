@@ -109,9 +109,9 @@ caso() {
   crea=$(wc -l < "$d/creados" 2>/dev/null || echo 0); crea=$((crea+0)); local desc; desc=$(wc -l < "$d/descargas"); desc=$((desc+0))
   local extra=ok
   # LOG_TIENE: texto que el log tiene que traer (el preflight, un aviso…).
-  if [ -n "${LOG_TIENE:-}" ] && ! grep -qF -- "$LOG_TIENE" "$d/log"; then extra="falta en el log «$LOG_TIENE»"; fi
+  if [ -n "${LOG_TIENE:-}" ] && ! grep -qF -- "$LOG_TIENE" "$d/log"; then extra="falta en el log «${LOG_TIENE}»"; fi
   # SALIDA_TIENE: línea que $GITHUB_OUTPUT tiene que traer.
-  if [ -n "${SALIDA_TIENE:-}" ] && ! grep -qxF -- "$SALIDA_TIENE" "$d/out"; then extra="falta en la salida «$SALIDA_TIENE»"; fi
+  if [ -n "${SALIDA_TIENE:-}" ] && ! grep -qxF -- "$SALIDA_TIENE" "$d/out"; then extra="falta en la salida «${SALIDA_TIENE}»"; fi
   if [ "$extra" = ok ] && [ "$ex" = "$exit_esp" ] && [ "$udid" = "$udid_esp" ] && [ "$rein" = "$rein_esp" ] && [ "$crea" = "$crea_esp" ] && [ "$desc" = "$desc_esp" ]; then
     echo "ok   $nombre"
   else

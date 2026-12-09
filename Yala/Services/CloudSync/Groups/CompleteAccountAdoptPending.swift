@@ -19,7 +19,8 @@ import Foundation
 @MainActor
 enum CompleteAccountAdoptPending {
     /// Cuánto aguanta el candado sin que el adopt empiece. Cubre la firma, la hoja y un relanzamiento; no un abandono.
-    static let ttl: TimeInterval = 60 * 60
+    /// `nonisolated`: es una constante, y `decide` (pura, `nonisolated`) la lee.
+    nonisolated static let ttl: TimeInterval = 60 * 60
 
     static let subKey = "groupsSync.completeAccountAdoptPendingSub"
     static let sinceKey = "groupsSync.completeAccountAdoptPendingSince"

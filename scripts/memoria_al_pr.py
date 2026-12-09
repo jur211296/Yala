@@ -19,6 +19,10 @@ Dos orígenes, porque se miden los dos:
   Lo dudoso no se copia ni se borra: se anota para el cuerpo del PR.
 - **`MEMORY.md` va por líneas.** Una línea añadida al índice del principal se lleva si enlaza a
   una nota que esta sesión lleva y su transcript prueba que escribió esa línea.
+- **Desde el 2026-12-04, si el árbol trae `scripts/indice_memoria.py`, el índice no se toca a mano.**
+  La línea solo sirve de pista: su sección pasa a `metadata.indice` de la nota llevada y el índice
+  entero lo reescribe el generador (ordenado, una nota por línea: dos PR ya no chocan en él). Sin el
+  generador (2.4 y 1.0 hasta su merge de 2.3.1) sigue el camino viejo de insertar la línea.
 
 Dos fases:
 
@@ -62,6 +66,37 @@ def git(args: list[str], cwd: Path, check: bool = True) -> str:
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip()}")
     return r.stdout
+
+
+def base_cercana(wt: Path) -> str:
+    """La rama de integración de la que sale el worktree, como `origin/<rama>`.
+
+    Hallazgo h-f2fab3b980 (lote F de 2.3.1, 3-dic): el valor por defecto era `origin/HEAD`, que en Yala apunta a 2.3 (la
+    rama por defecto, congelada mientras Apple revisa). Un lote de 2.3.1 cortaba entonces en un punto viejo de 2.3 y
+    «lo que la rama ya lleva» incluía la memoria que entró en 2.3.1 por otros PR. La base es la rama remota de primer
+    nivel (sin `/`: las de trabajo son `encargo/…`) con menos commits propios de HEAD encima; empata la que tenga menos
+    por detrás, y después `origin/HEAD`. Sin historia común con ninguna, `origin/HEAD` como antes. `--base` sigue
+    mandando. La misma regla que `turno_merge.rama_base_cercana` (`~/.claude/scripts/turno_merge.py`).
+    """
+    defecto = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], wt, check=False).strip()
+    preferida = defecto.split("/", 1)[1] if "/" in defecto else None
+    mejor: tuple[tuple[int, int, int], str] | None = None
+    for ref in git(["for-each-ref", "--format=%(refname:short)", "refs/remotes/origin"], wt, check=False).split():
+        if not ref.startswith("origin/"):
+            continue
+        rama = ref[len("origin/"):]
+        if not rama or rama == "HEAD" or "/" in rama:
+            continue
+        if not git(["merge-base", ref, "HEAD"], wt, check=False).strip():
+            continue
+        cuentas = git(["rev-list", "--left-right", "--count", f"{ref}...HEAD"], wt, check=False).split()
+        if len(cuentas) != 2:
+            continue
+        detras, delante = int(cuentas[0]), int(cuentas[1])
+        clave = (delante, detras, 0 if rama == preferida else 1)
+        if mejor is None or clave < mejor[0]:
+            mejor = (clave, ref)
+    return mejor[1] if mejor else "origin/HEAD"
 
 
 def blob_en(ref: str, rel: str, cwd: Path) -> str | None:
@@ -225,10 +260,20 @@ def planificar(ctx: dict, agente: str, base: str | None = None) -> dict:
     sucio_wt = sucios(wt, carpeta)
     plan["del_worktree"] = sorted(sucio_wt)
     # Y lo que la rama ya lleva respecto de su base: un segundo `llevar` lo tiene que seguir contando.
-    base = base or "origin/HEAD"
+    base = base or base_cercana(wt)
     corte = git(["merge-base", "HEAD", base], wt, check=False).strip()
     if corte:
         plan["en_rama"] = sorted(set(git(["diff", "--name-only", f"{corte}..HEAD", "--", carpeta], wt).split()))
+
+    # Con generador, la nota que viaja ya no es la del principal (lleva su sección): un segundo `llevar` la
+    # reconoce por el `hash_rama` que dejó el primero, o la daría por «otra versión» y soltaría su línea.
+    previo: dict = {}
+    estado_previo = ctx["gitdir"] / f"memoria-al-pr-{agente}.json"
+    if estado_previo.exists():
+        try:
+            previo = {n["ruta"]: n for n in json.loads(estado_previo.read_text()).get("notas", [])}
+        except (ValueError, KeyError, TypeError, AttributeError):
+            previo = {}
 
     # 2 · Lo del principal: se atribuye por el transcript.
     sucio_pr = sucios(principal, carpeta)
@@ -262,11 +307,13 @@ def planificar(ctx: dict, agente: str, base: str | None = None) -> dict:
         base_wt = blob_en("HEAD", rel, wt)
         base_pr = blob_en("HEAD", rel, principal)
         en_wt = hash_de(wt / rel)
+        antes = previo.get(rel, {})
+        transformada = antes.get("hash") == h and antes.get("hash_rama")
         if rel in sucio_wt:
-            accion = "ya-en-worktree" if en_wt == h else None
+            accion = "ya-en-worktree" if en_wt in (h, transformada) else None
         elif base_wt == base_pr:
             accion = "copiar"
-        elif base_wt == h:
+        elif base_wt in (h, transformada):
             accion = "ya-en-base"
         else:
             accion = None
@@ -362,7 +409,10 @@ def llevar(ctx: dict, agente: str, seco: bool, base: str | None = None) -> dict:
         if n["accion"] == "copiar":
             (wt / n["ruta"]).parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(principal / n["ruta"], wt / n["ruta"])
-    if plan["lineas"]:
+    generador = generador_de(wt)
+    if generador is not None:
+        regenerar_indice(generador, wt, principal, plan)
+    elif plan["lineas"]:
         insertar_lineas(wt / plan["carpeta"] / INDICE, plan["lineas"])
     if (wt / plan["carpeta"]).is_dir():
         git(["add", "-A", "--", plan["carpeta"]], wt)
@@ -376,6 +426,46 @@ def llevar(ctx: dict, agente: str, seco: bool, base: str | None = None) -> dict:
         plan["commit"] = git(["rev-parse", "HEAD"], wt).strip()
     (ctx["gitdir"] / f"memoria-al-pr-{agente}.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2))
     return plan
+
+
+def generador_de(wt: Path):
+    """El módulo `scripts/indice_memoria.py` del worktree, o None si ese árbol aún no lo trae."""
+    ruta = wt / "scripts" / "indice_memoria.py"
+    if not ruta.is_file():
+        return None
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("indice_memoria_wt", ruta)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def regenerar_indice(gen, wt: Path, principal: Path, plan: dict) -> None:
+    """Las líneas del principal son pistas: su sección va a la nota llevada; el índice lo escribe el generador."""
+    carpeta_wt = wt / plan["carpeta"]
+    if not carpeta_wt.is_dir():
+        return
+    colocar = gen.colocaciones_a_mano(gen.Disco(str(principal / plan["carpeta"])))
+    for item in plan["lineas"]:
+        for destino in ENLACE.findall(item["linea"]):
+            nota = Path(destino).name
+            ruta = carpeta_wt / nota
+            if nota not in colocar or not ruta.is_file():
+                continue
+            texto = ruta.read_text()
+            datos = gen.leer_nota(texto)
+            if datos.get("indice") in gen.SECCIONES:
+                continue
+            seccion, titulo = colocar[nota]
+            ruta.write_text(gen.poner_en_nota(texto, seccion, None if datos.get("titulo") else titulo))
+    r = subprocess.run([sys.executable, str(wt / "scripts" / "indice_memoria.py"), "--repo", str(wt),
+                        "--agente", plan["agente"], "--apply"], cwd=wt, capture_output=True, text=True)
+    if r.returncode != 0:
+        # Sin esto, el índice viejo viajaría al PR sin aviso.
+        raise SystemExit(f"memoria_al_pr: el generador del índice falló:\n{r.stdout}{r.stderr}")
+    # La versión que va en la rama ya no es la del principal (trae su sección): `limpiar` compara con ésta.
+    for n in plan["notas"]:
+        n["hash_rama"] = hash_de(wt / n["ruta"])
 
 
 # ----------------------------------------------------------------------------------- limpiar
@@ -403,7 +493,7 @@ def limpiar(ctx: dict, agente: str) -> dict:
         if hash_de(ruta) != n["hash"]:
             res["dudas"].append({"ruta": rel, "motivo": "cambió en el principal después de llevarla; se queda"})
             continue
-        if blob_en(remota, rel, wt) != n["hash"]:
+        if blob_en(remota, rel, wt) not in {h for h in (n["hash"], n.get("hash_rama")) if h}:
             res["dudas"].append({"ruta": rel, "motivo": "la rama remota no tiene esta versión; se queda"})
             continue
         if blob_en("HEAD", rel, principal):
@@ -417,8 +507,12 @@ def limpiar(ctx: dict, agente: str) -> dict:
         idx = principal / rel
         remoto = git(["show", f"{remota}:{rel}"], wt, check=False).splitlines()
         filas = idx.read_text().splitlines() if idx.exists() else []
+        generado = generador_de(wt) is not None
         for item in plan["lineas"]:
-            if item["linea"] not in remoto:
+            notas_linea = [Path(x).name for x in ENLACE.findall(item["linea"])]
+            en_remoto = generado and notas_linea and all(
+                blob_en(remota, plan["carpeta"] + n, wt) for n in notas_linea)
+            if item["linea"] not in remoto and not en_remoto:
                 res["dudas"].append({"ruta": rel, "motivo": "una línea del índice no llegó a la rama remota; se queda"})
                 continue
             if item["linea"] in filas:
@@ -503,7 +597,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--seco", action="store_true", help="llevar: muestra el plan sin tocar nada")
     p.add_argument("--json", action="store_true", help="salida en JSON")
     p.add_argument("--pr", help="limpiar: añade el resultado al cuerpo de este PR")
-    p.add_argument("--base", help="llevar: rama base del PR (por defecto, origin/HEAD)")
+    p.add_argument("--base", help="llevar: rama base del PR (por defecto, la rama de integración de la que sale el worktree)")
     a = p.parse_args(argv)
 
     ctx = contexto(Path.cwd())

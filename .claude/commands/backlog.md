@@ -6,7 +6,7 @@ Muestra el estado del Backlog de features.
 
 ## PASO 1: LEER BACKLOG
 
-Leer todos los archivos `.md` en `tickets/backlog/` y `tickets/in-progress/` (ignorar `.gitkeep` y README.md). Índice: `docs/TICKETS.md`.
+Leer todos los archivos `.md` en `tickets/backlog/` y `tickets/in-progress/` (ignorar `.gitkeep` y README.md). Índice (generado): `docs/TICKETS-INDEX.md`.
 Para cada archivo, extraer del frontmatter: `status`, `priority`, `area`, `created`.
 
 ## PASO 2: MOSTRAR TABLA

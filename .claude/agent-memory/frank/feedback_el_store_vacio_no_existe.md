@@ -3,6 +3,8 @@ name: el-store-vacio-no-existe
 description: Una condición «sin nada que subir / store vacío» se mide con el inventario de un teléfono REAL — el arranque ya siembra filas antes del Welcome
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El store vacío no existe"
 ---
 
 Cuando una guarda exime el caso «no hay nada local» (un recién instalado, el 2.º dispositivo de una cuenta nacida en la

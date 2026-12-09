@@ -25,6 +25,8 @@ enum ScheduledDraftOccurrenceLogic {
         let lastPaidDate: Date?
         /// Día del pago anual (el 29 de febrero), para volver a él al retroceder como el avance (lote P1).
         var yearlyDay: Int? = nil
+        /// Días elegidos de un pago semanal («2,5» = lunes y jueves; domingo es 1), como en `ScheduledPayment`.
+        var selectedWeekdays: String? = nil
     }
 
     /// Los orígenes cuyo borrador retiene una ocurrencia de un pago programado.
@@ -61,6 +63,39 @@ enum ScheduledDraftOccurrenceLogic {
             return nil
         }
         return held
+    }
+
+    /// Si un borrador PENDIENTE se retira al resolver a mano la ocurrencia `occurrence` del pago: asociarle un registro
+    /// («Ya lo pagué» desde el pago o desde la Bandeja) o saltarla. Solo el que retiene ESA ocurrencia; los de otras
+    /// fechas siguen pendientes (lote E de hallazgos 2.3.1: se retiraban todos los del pago, y «Deshacer» el salto solo
+    /// devolvía el suyo). `schedule` es el calendario de ANTES de avanzar la próxima fecha, y `isAccountedFor` dice si una
+    /// ocurrencia ya estaba saltada ANTES de este gesto.
+    ///
+    /// Se retira el pendiente fechado ESE día (desde la Bandeja la hoja se abre con la fecha del propio pendiente, también
+    /// si la persona la editó) y el que retiene esa ocurrencia. La fecha que llega no se reinterpreta: con un pago de
+    /// lunes y jueves, leer un jueves como la próxima fecha retiraba el pendiente del lunes (revisor con checklist,
+    /// ronda 2). Un pendiente fechado en una ocurrencia anterior ya cubierta (pagada ese día o saltada) es un adelanto de
+    /// la próxima fecha, como en `approvalAdvancesPointer`.
+    static func retiresOnResolving(
+        draftDate: Date, occurrence: Date, schedule: Schedule,
+        isAccountedFor: (Date) -> Bool = { _ in false }, calendar: Calendar = .current
+    ) -> Bool {
+        let target = calendar.startOfDay(for: occurrence)
+        if calendar.startOfDay(for: draftDate) == target { return true }
+        return resolvedHeldOccurrence(draftDate: draftDate, schedule: schedule, isAccountedFor: isAccountedFor,
+                                      calendar: calendar) == target
+    }
+
+    /// `heldOccurrence`, salvo que la ocurrencia retenida ya estuviera cubierta: entonces el pendiente es un adelanto de
+    /// la próxima fecha.
+    private static func resolvedHeldOccurrence(
+        draftDate: Date, schedule: Schedule, isAccountedFor: (Date) -> Bool, calendar: Calendar
+    ) -> Date {
+        let held = heldOccurrence(draftDate: draftDate, schedule: schedule, calendar: calendar)
+        let pointer = calendar.startOfDay(for: schedule.nextDueDate)
+        guard held < pointer else { return held }
+        let paidThatDay = schedule.lastPaidDate.map { calendar.isDate($0, inSameDayAs: held) } ?? false
+        return paidThatDay || isAccountedFor(held) ? pointer : held
     }
 
     /// La ocurrencia que hay que DESHACER del salto al devolver un borrador a pendientes, o `nil`.
@@ -145,11 +180,24 @@ enum ScheduledDraftOccurrenceLogic {
 
     /// Si `day` es una ocurrencia del pago anterior a `pointer`. Recorre hacia atrás desde la próxima fecha
     /// con el MISMO paso que `ScheduledPaymentDraftService.advanceToNextDueDate` (y no con
-    /// `ScheduledPaymentDateCalculator`, que filtra por `createdAt` y por los días de la semana: un pago dado de
-    /// alta con fecha pasada perdería su primera ocurrencia).
+    /// `ScheduledPaymentDateCalculator`, que filtra por `createdAt`: un pago dado de alta con fecha pasada perdería su
+    /// primera ocurrencia).
+    ///
+    /// Un pago semanal de VARIOS días es la excepción: retroceder de semana en semana desde la próxima fecha solo pasa por
+    /// su día de la semana, y el jueves atrasado de un pago de lunes y jueves se leía como la próxima fecha (hallazgo de
+    /// 2.3.1). Ahí manda la regla de `ScheduledPaymentDateCalculator.weeklyDates`: uno de los días elegidos, en una semana
+    /// que toca contando desde la de la próxima fecha. Con un solo día elegido, el paso de siempre.
     static func isOccurrence(_ day: Date, before pointer: Date, schedule: Schedule, calendar: Calendar = .current) -> Bool {
         guard schedule.isRecurring else { return false }
         let target = calendar.startOfDay(for: day)
+        if schedule.recurrenceType == RecurrenceType.weekly.rawValue {
+            let weekdays = ScheduledPaymentDateCalculator.parseWeekdays(schedule.selectedWeekdays)
+            if weekdays.count > 1 {
+                return isMultiWeekdayOccurrence(
+                    target, before: calendar.startOfDay(for: pointer), weekdays: weekdays,
+                    interval: max(1, schedule.recurrenceInterval), calendar: calendar)
+            }
+        }
         var current = calendar.startOfDay(for: pointer)
         let targetDay = schedule.dayOfMonth ?? calendar.component(.day, from: current)
         var steps = 0
@@ -160,6 +208,18 @@ enum ScheduledDraftOccurrenceLogic {
             steps += 1
         }
         return current == target
+    }
+
+    /// La regla de `ScheduledPaymentDateCalculator.weeklyDates` para un día anterior a la próxima fecha.
+    private static func isMultiWeekdayOccurrence(
+        _ target: Date, before pointer: Date, weekdays: Set<Int>, interval: Int, calendar: Calendar
+    ) -> Bool {
+        guard target < pointer, weekdays.contains(calendar.component(.weekday, from: target)) else { return false }
+        guard interval > 1 else { return true }
+        guard let pointerWeek = calendar.dateInterval(of: .weekOfYear, for: pointer)?.start,
+              let targetWeek = calendar.dateInterval(of: .weekOfYear, for: target)?.start else { return false }
+        let days = calendar.dateComponents([.day], from: pointerWeek, to: targetWeek).day ?? 0
+        return (days / 7) % interval == 0
     }
 
     private static func retreat(_ date: Date, schedule: Schedule, monthlyDay: Int, calendar: Calendar) -> Date? {
@@ -199,7 +259,8 @@ extension ScheduledPayment {
             dayOfMonth: dayOfMonth,
             nextDueDate: nextDueDate,
             lastPaidDate: lastPaidDate,
-            yearlyDay: yearlyDay
+            yearlyDay: yearlyDay,
+            selectedWeekdays: selectedWeekdays
         )
     }
 }

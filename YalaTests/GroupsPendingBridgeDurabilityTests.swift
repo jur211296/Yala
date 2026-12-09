@@ -39,7 +39,7 @@ import Testing
 @testable import Yala
 
 @MainActor
-@Suite("Bridge remoto · durable y sin perder lo que no se cumplió", .serialized)
+@Suite("Bridge remoto · durable y sin perder lo que no se cumplió", .serialized, .privateSessionMarksIsolated)
 struct GroupsPendingBridgeDurabilityTests {
 
     // MARK: - Infra

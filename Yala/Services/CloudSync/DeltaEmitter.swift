@@ -79,6 +79,11 @@ enum DeltaEmitter {
             if account.creditCardReminderDaysBefore != 0 { withValue.insert("credit_card_reminder_days_before") }
             SyncCapability.noteSuppressedCreditCardCycle(account.shortcutID, columns: withValue.intersection(changedColumns))
         }
+        // Y con la categoría que el grupo le puso al registro (v12, 2026-12-03).
+        if capabilityLevel < SyncCapability.subcategoryFromGroupSince, changedColumns.contains("subcategory_from_group_id"),
+           let item = model as? TransactionItem, item.subcategoryFromGroupID != nil, let syncID = item.syncID {
+            SyncCapability.noteSuppressedSubcategoryFromGroup(syncID)
+        }
         // Y con la receta de líneas de tu parte de un gasto de grupo (v6, Grupos B · card 1).
         if capabilityLevel < SyncCapability.splitLinesSince, changedColumns.contains("split_lines_raw"),
            let item = model as? TransactionItem, item.splitLinesRaw != nil, let syncID = item.syncID {
@@ -101,6 +106,11 @@ enum DeltaEmitter {
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {
             SyncCapability.noteSuppressedInboxJoinRecord(draftSyncID)
         }
+        // Y con el grupo elegido de un borrador de la Bandeja (v13, 2026-12-04).
+        if capabilityLevel < SyncCapability.inboxChosenGroupSince, changedColumns.contains("chosen_group_id"),
+           let draft = model as? InboxDraft, draft.chosenGroupID != nil, let draftSyncID = draft.syncID {
+            SyncCapability.noteSuppressedInboxChosenGroup(draftSyncID)
+        }
         // Y con el límite de una tarjeta (v10, 2026-11-22).
         if capabilityLevel < SyncCapability.creditLimitSince, changedColumns.contains("credit_limit"),
            let account = model as? Account, account.creditLimit != nil {
@@ -115,6 +125,11 @@ enum DeltaEmitter {
         if capabilityLevel < SyncCapability.customLogoSince, changedColumns.contains("custom_logo_ref"),
            let payment = model as? ScheduledPayment, payment.customLogoRef != nil {
             SyncCapability.noteSuppressedCustomLogo(payment.id)
+        }
+        // Y con el logo del catálogo de un pago planificado (v14, 2026-12-06).
+        if capabilityLevel < SyncCapability.brandLogoSince, changedColumns.contains("brand_logo_id"),
+           let payment = model as? ScheduledPayment, payment.brandLogoID != nil {
+            SyncCapability.noteSuppressedBrandLogo(payment.id)
         }
         // 1) Índices de grupo desde los emisores: group_key → [columnas], y columna → group_key.
         var columnsByGroup: [String: [String]] = [:]

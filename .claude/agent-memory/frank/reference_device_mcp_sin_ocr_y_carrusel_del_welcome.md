@@ -3,6 +3,8 @@ name: device-mcp-sin-ocr-y-carrusel-del-welcome
 description: iPhone 14 con Device MCP — scroll_to/wait_for caen al OCR y fallan, overwrite pide aprobación, Device Hub retiene el espejo; y el carrusel de la bienvenida mueve los botones.
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Device MCP sin OCR y carrusel del Welcome"
 ---
 
 Medido el 2026-11-13 (iPhone 14, iOS 27.2.1, Yala Dev):

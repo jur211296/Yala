@@ -1,71 +1,92 @@
 # Yala
 
-> App de finanzas personales para iPhone (iOS 26 o superior). Anota gastos e ingresos, presupuestos con
-> alertas, pagos planificados, Grupos para dividir gastos, widgets, más de 50 divisas, importación y
-> exportación en CSV/Excel. Con Yala Pro: lectura de capturas y recibos, dictado por voz, el asistente
-> Yala IA y reportes avanzados. Los datos viven en el iPhone y el iCloud personal del usuario, o en su
-> cuenta en la nube de Yala si la elige; Yala no se conecta a bancos ni pide credenciales bancarias.
-> Hecha en Lima, Perú. En la App Store desde marzo de 2026.
+> App de finanzas personales para iPhone (iOS 26 o superior). Los gastos llegan a una Bandeja como
+> borradores (por Apple Pay, por el aviso o el correo del banco, por una captura, por voz o por el
+> asistente de IA del usuario) o se anotan a mano en dos toques; el usuario los revisa y los guarda.
+> Compartido, para llevar gastos con una persona, dividir una boleta o armar un grupo, es gratis.
+> Presupuestos con alertas, pagos planificados, widgets, más de 50 divisas, importación y exportación
+> en CSV/Excel. Los datos viven en el iPhone y el iCloud privado del usuario, o en su cuenta de
+> Yala si la elige; Yala no se conecta a bancos ni pide credenciales bancarias. Hecha en Lima, Perú.
+> En la App Store desde marzo de 2026.
 
 ## Qué es y qué no es
 
 - **Es** una app de registro y visualización de finanzas personales, gratuita con una suscripción opcional
   (Yala Pro, S/ 12.90 al mes o S/ 99.90 al año en Perú; el precio se localiza por país en la App Store).
   Un mes de prueba gratis; al dejar Pro no se pierden datos, solo se apagan las funciones Pro.
-- **No es** asesoría financiera, ni un agregador bancario: no se conecta a bancos ni pide credenciales.
-- **Plataformas:** solo iPhone, iOS 26 o superior. No hay Android ni versión web.
-- **Plan Gratis:** hasta 4 cuentas y 3 presupuestos con alertas, anotar a mano y con Siri, pagos
-  planificados, widgets, más de 50 divisas, Grupos, importar y exportar en CSV/Excel. **Yala Pro** agrega
-  cuentas y presupuestos ilimitados, lectura de capturas, dictado y foto del recibo, Yala IA y reportes
-  avanzados.
+- **No es** asesoría financiera, ni un agregador bancario: no se conecta a bancos, no pide credenciales y
+  no lee el correo del usuario (solo los avisos que él reenvía a su dirección de Yala).
+- **Plataformas:** iPhone, iOS 26 o superior.
+- **Plan Gratis:** anotar a mano, con atajos de Siri y widgets; 4 cuentas y 3 presupuestos con alertas;
+  Compartido completo (personas, boletas y grupos); Apple Pay, aviso y correo del banco en la Bandeja;
+  Tu IA (Claude, ChatGPT o Grok conectados); más de 50 divisas; importar y exportar en CSV/Excel; 5 notas
+  de voz y 5 fotos de prueba.
+- **Yala Pro** agrega ocho cosas: dictar los gastos; leer recibos, capturas y PDF; Yala IA (el asistente
+  dentro de la app); resúmenes del mes con IA; cuentas sin límite; presupuestos sin límite; temas Pro e
+  íconos premium.
 - **Para quién:** quien quiere saber a dónde se va su dinero sin pasar tiempo anotando; también parejas,
-  amigos o quienes comparten departamento y dividen gastos con Grupos.
+  amigos o quienes comparten departamento y dividen gastos.
 
-## Cómo se anotan los gastos
+## La Bandeja: cómo llegan los gastos
+
+- **Apple Pay:** con un atajo que se activa una vez, cada pago deja un borrador.
+- **Aviso del banco:** otro atajo lee la notificación del banco en el teléfono.
+- **Correo del banco:** Yala da una dirección propia; el usuario reenvía ahí los avisos de consumo de su
+  banco. Gratis, con la cuenta de Yala.
+- **Tu IA:** Claude, ChatGPT o Grok, conectados por el usuario, dejan borradores. Leen y dejan borradores;
+  no cambian ni borran nada. Gratis, con la cuenta de Yala.
+- **Captura o foto** y **voz** (Pro, con 5 de prueba).
+- Nada entra a las cuentas hasta que el usuario lo guarda.
+
+## Otras formas de anotar
 
 - **A mano**, escribiendo la descripción y el monto; con `@cuenta`, `!categoría` y `#etiqueta` se completa
   sin salir del teclado. También con un atajo de Siri.
-- **Compartiendo una captura** (Pro): un comprobante de pago, o la captura de un estado de cuenta con
-  varios movimientos, se comparte a Yala desde el menú de compartir y los lee todos de una vez.
-- **Dictando o fotografiando el recibo** (Pro).
 - **Importando** un CSV o Excel del banco.
-- **Pidiéndoselo a Yala IA** en lenguaje natural (Pro), p. ej. «registra 24 soles de pizza con amigos».
+- **Pidiéndoselo a Yala IA** en lenguaje natural (Pro).
+- **Solo gastos:** un modo que deja de mostrar saldos e ingresos para quien solo quiere seguir lo que gasta.
 
-## Dividir gastos (Grupos)
+## Compartido (antes «Grupos»)
 
-- Se reparte cada gasto en partes iguales, por porcentaje, por monto exacto o por partes; Yala simplifica
-  las deudas y dice quién le paga a quién. Cada miembro usa Yala en su iPhone; se invita con un enlace.
-- Está en el plan Gratis y pide iniciar sesión con Apple o Google.
+- Tres maneras: con una persona (sin crear un grupo), dividiendo una boleta con una foto (por igual o
+  línea por línea) o con un grupo. Se puede traer un grupo de Splitwise o Tricount.
+- Cada gasto se reparte en partes iguales, por porcentaje, por monto exacto o por partes; Yala simplifica
+  las deudas y dice quién le paga a quién. Se salda todo o una parte.
+- Es gratis completo y pide iniciar sesión con Apple o Google. Cada persona usa Yala en su iPhone; se
+  invita con un enlace. Los importes solo los ven quienes comparten.
 
 ## Privacidad
 
-- El usuario elige dónde viven sus datos: en el iPhone y su iCloud personal, sin cuenta de Yala, o en su
-  cuenta en la nube de Yala, con inicio de sesión de Apple o Google y servidores en Estados Unidos. No hay
-  contraseña de Yala.
-- Sale información del teléfono con la cuenta en la nube y con Grupos (que también pide iniciar sesión),
-  cuando el usuario activa Yala IA, la voz o la foto —se le avisa antes—, para consultar tipos de cambio y
-  en una analítica mínima sin datos financieros.
-- Grupos comparte gastos, saldos y el alias con los demás miembros del grupo.
+- El usuario elige dónde viven sus datos: en el iPhone y su iCloud privado, sin cuenta de Yala, o en su
+  cuenta de Yala, con inicio de sesión de Apple o Google y servidores en Estados Unidos. No hay
+  contraseña de Yala. Puede pasar de un modo al otro.
+- Sale información del teléfono con la cuenta de Yala y con Compartido, cuando el usuario activa Yala
+  IA, la voz o la foto (se le avisa antes), si reenvía avisos al correo del banco o conecta su IA, para
+  consultar tipos de cambio y en una analítica mínima sin datos financieros.
+- Yala no vende datos, no pone publicidad y no rastrea entre apps y webs de otras empresas.
 - Exportar todos los datos en CSV o Excel es gratis.
 - Detalle: /privacy · Términos: /terms
 
 ## Páginas
 
-- [Inicio](https://yala-app.pe/): qué hace la app, planes y dudas frecuentes. También en
-  /en/, /de/, /fr/, /it/ y /pt/.
+- [Inicio](https://yala-app.pe/): qué hace la app, planes y dudas. En inglés: https://yala-app.pe/en/
 - [Privacidad](https://yala-app.pe/privacy): qué datos se guardan, dónde y qué sale del dispositivo.
 - [Términos](https://yala-app.pe/terms): condiciones de uso y suscripciones.
-- [Ayuda](https://yala-app.pe/support): primeros pasos, cuentas, importación y contacto.
-- [Preguntas frecuentes](https://yala-app.pe/preguntas-frecuentes/): precio, planes, datos, bancos,
-  plataformas. En inglés: https://yala-app.pe/en/faq/
+- [Ayuda](https://yala-app.pe/support/): dudas por tema (Bandeja y correo del banco, Compartido, Tu IA,
+  Pro y pagos, tus datos), guías y contacto. En inglés: https://yala-app.pe/en/support/
 - [Funciones](https://yala-app.pe/funciones/): una página por función. En inglés:
   https://yala-app.pe/en/features/
+  - [La Bandeja](https://yala-app.pe/funciones/bandeja/)
+  - [Correo del banco](https://yala-app.pe/funciones/correo-del-banco/)
+  - [Compartido](https://yala-app.pe/funciones/dividir-gastos/)
+  - [Dividir una boleta](https://yala-app.pe/funciones/dividir-una-boleta/)
+  - [Tu IA](https://yala-app.pe/funciones/tu-ia/)
   - [Anotar gastos en segundos](https://yala-app.pe/funciones/anotar-gastos/)
+  - [Presupuestos con alertas](https://yala-app.pe/funciones/presupuestos/)
+  - [Solo gastos](https://yala-app.pe/funciones/solo-gastos/)
+  - [Yala IA](https://yala-app.pe/funciones/yala-ia/) (Pro)
   - [Leer comprobantes y estados de cuenta](https://yala-app.pe/funciones/leer-comprobantes-de-pago/) (Pro)
   - [Por voz o con la foto del recibo](https://yala-app.pe/funciones/anotar-gastos-por-voz-y-foto/) (Pro)
-  - [Yala IA](https://yala-app.pe/funciones/yala-ia/) (Pro)
-  - [Presupuestos con alertas](https://yala-app.pe/funciones/presupuestos/)
-  - [Dividir gastos en grupo](https://yala-app.pe/funciones/dividir-gastos/)
 - [App Store](https://apps.apple.com/pe/app/yala-finanzas-sin-esfuerzo/id6758253109)
 
 ## Contacto
@@ -74,13 +95,16 @@ admin@yala-app.pe
 
 ## In English
 
-Yala is a personal finance app for iPhone (iOS 26 or later), made in Lima, Peru. You log expenses and
-income in seconds (typing, Siri shortcuts, CSV/Excel import; with Yala Pro also payment screenshots, voice
-and receipt photos), set budgets with alerts, split expenses with Groups and, with Yala Pro, ask the Yala AI
-assistant about your money. It doesn't connect to banks or ask for bank credentials. Free plan: up to 4
-accounts and 3 budgets. Yala Pro: S/ 12.90 a month or S/ 99.90 a year in Peru (localized by the App Store),
-one-month free trial. iPhone only: no Android or web version.
+Yala is a personal finance app for iPhone (iOS 26 or later), made in Lima, Peru. Expenses land in an Inbox
+as drafts (through Apple Pay, the bank notification or email, a screenshot, voice or the user's own AI
+assistant) or are logged by hand in two taps; the user reviews and saves them. Shared (expenses with one
+person, splitting a bill, or a group) is free. Budgets with alerts, widgets, more than 50 currencies,
+CSV/Excel import and export. It never connects to banks, asks for bank credentials or reads the user's
+mail. Free plan: 4 accounts and 3 budgets, all of Shared, Apple Pay and bank email in the Inbox, Your AI
+(Claude, ChatGPT or Grok). Yala Pro adds dictation, reading receipts, screenshots and PDFs, Yala AI, AI
+summaries, unlimited accounts and budgets, Pro themes and premium icons: S/ 12.90 a month or S/ 99.90 a
+year in Peru (localized by the App Store), one-month free trial. iPhone only.
 
 - [Features](https://yala-app.pe/en/features/): one page per feature.
-- [FAQ](https://yala-app.pe/en/faq/): price, plans, data, banks, platforms.
+- [Help](https://yala-app.pe/en/support/): questions by topic, guides and contact.
 - [Home](https://yala-app.pe/en/) · [Privacy](https://yala-app.pe/en/privacy/) · [Terms](https://yala-app.pe/en/terms/)

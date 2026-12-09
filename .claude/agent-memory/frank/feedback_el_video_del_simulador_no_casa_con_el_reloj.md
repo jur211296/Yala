@@ -3,6 +3,8 @@ name: el-video-del-simulador-no-casa-con-el-reloj
 description: simctl recordVideo solo escribe fotogramas cuando cambia la pantalla; recortar por hora del reloj sale corrido. Graba solo el tramo con apretón de manos test↔host
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El vídeo del simulador no casa con el reloj"
 ---
 
 Al regrabar los vídeos de Tutoriales (2026-10-22) recorté el `.mov` de `simctl io recordVideo` por la hora en que el

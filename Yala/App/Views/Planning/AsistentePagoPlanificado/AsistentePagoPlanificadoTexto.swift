@@ -40,6 +40,8 @@ extension L10n {
 
         static var nombrePregunta: String { s("name.question") }
         static var nombreDetalle: String { s("name.detail") }
+        static var cuentaPregunta: String { s("account.question") }
+        static var cuentaDetalle: String { s("account.detail") }
         static var montoPregunta: String { s("amount.question") }
         static var montoDetalle: String { s("amount.detail") }
         static var frecuenciaPregunta: String { s("frequency.question") }
@@ -92,7 +94,6 @@ extension L10n {
         static var repartoCambiar: String { s("split.change") }
         static var algoMasPregunta: String { s("extra.question") }
         static var algoMasDetalle: String { s("extra.detail") }
-        static var algoMasCuenta: String { s("extra.account") }
         static var algoMasNota: String { s("extra.note") }
         static var algoMasEtiquetas: String { s("extra.tags") }
         static var algoMasTermina: String { s("extra.ends") }

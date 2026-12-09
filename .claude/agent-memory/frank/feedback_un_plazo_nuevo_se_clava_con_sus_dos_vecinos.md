@@ -3,6 +3,8 @@ name: un-plazo-nuevo-se-clava-con-sus-dos-vecinos
 description: Un número de tiempo nuevo necesita un caso en cada lado de su borde y un argumento de por qué ESE número — sin eso, el mutante que lo cambia sobrevive y los dos lados tienen daño distinto
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un plazo nuevo se clava con sus dos vecinos"
 ---
 
 Al introducir un plazo (frescura, gracia, timeout), **clávalo con sus dos vecinos** —un caso justo

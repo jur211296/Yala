@@ -131,6 +131,15 @@ extension AccountFormViewModel {
 
     // MARK: - Escritura
 
+    /// «Solo gastos» (opción B de Jürgen del 4-dic-2026): «Otras divisas» se queda en Editar cuenta, pero la línea nueva no
+    /// pregunta su saldo, que en el modo es otro saldo: nace en 0, como la cuenta del asistente de «Nueva cuenta».
+    var asksNewLineBalance: Bool { !hidesBalances }
+
+    /// El saldo con que nace la línea nueva: lo escrito, o 0 con «Solo gastos» (sin preguntar nada).
+    func newLineInitialBalance(typed: Double?) -> Double? {
+        asksNewLineBalance ? typed : 0
+    }
+
     /// Añade una línea en `currency`. Devuelve si se añadió; si no, deja el motivo en `lineActionError` para la hoja.
     @discardableResult
     func addLine(currency: CurrencyCode, initialBalance: Double?) -> Bool {

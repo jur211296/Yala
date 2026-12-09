@@ -3,6 +3,8 @@ name: medir-que-cabe-sobre-un-boton-fijo
 description: Cómo medir en la app qué se ve sin bajar sobre una safeAreaBar (oferta Pro, 20-nov-2026): frame .global contra el minY del botón, no ScrollGeometry
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "Medir qué cabe sobre un botón fijo"
 ---
 
 Para decir «qué entra sin scroll» en una hoja con botón fijo (`safeAreaBar`), mide en la app y no en la captura:

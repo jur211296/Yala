@@ -41,10 +41,9 @@ final class EdgeCasesUITests: XCTestCase {
         app.launchForUITest()  // seed minimal (cuentas + subcategorías)
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        // El MENÚ del FAB (manual/voz/imagen) sigue siendo cosa del flotante: la
-        // fila del hero lleva a cada entrada directamente, sin desplegar. Así que
-        // aquí se baja hasta el FAB en vez de cambiar de camino, que perdería
-        // justo lo que este test cubre.
+        // El MENÚ del FAB (manual/voz/imagen) es lo que este test cubre. Desde la
+        // variante B (2-dic-2026) el FAB está siempre a la vista; el bucle solo
+        // baja si algo lo tapara.
         let fabMenu = app.buttons["fab_new_transaction"]
         var intentos = 0
         while !fabMenu.isHittable && intentos < 14 {
@@ -85,12 +84,8 @@ final class EdgeCasesUITests: XCTestCase {
         app.dismissTransactionSuccess()
 
         // Misma red del 2026-08-04: afirmar el regreso al Panel con el sheet aún
-        // puesto daba verde en falso. El testigo sigue siendo el FLOTANTE y no la
-        // fila del hero — medido el 2026-09-02: al cerrar el éxito el Panel NO
-        // rebobina, se queda donde lo dejó el scroll de arriba, así que la fila
-        // está fuera de pantalla (existe en el árbol pero no es hittable) y el
-        // flotante sí se ve. La primera versión de este arreglo dio por hecho lo
-        // contrario y puso el test en rojo.
+        // puesto daba verde en falso. El testigo es el FLOTANTE alcanzable: con el
+        // sheet encima existe en el árbol pero no se puede tocar.
         let fab = app.buttons["fab_new_transaction"]
         XCTAssertTrue(
             fab.waitForExistence(timeout: 10),

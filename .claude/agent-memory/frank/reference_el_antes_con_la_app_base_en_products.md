@@ -3,6 +3,8 @@ name: el-antes-con-la-app-base-en-products
 description: Para regrabar el «antes» de un vídeo sin otra build de la base, copia el Yala.app base y cámbialo por el de Products antes de test-without-building; el runner del conductor no lo enlaza
 metadata:
   type: reference
+  indice: simulador-y-capturas
+  titulo: "El «antes» con la app base en Products"
 ---
 
 Para un vídeo antes/después con un conductor XCUITest ([[capturas-con-conductor-xcuitest]]): en cuanto termina la

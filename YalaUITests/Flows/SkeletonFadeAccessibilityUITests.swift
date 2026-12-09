@@ -42,7 +42,7 @@ final class SkeletonFadeAccessibilityUITests: XCTestCase {
         app.launchForUITest(extraArguments: ["-uitest-skeleton-fade-seconds", "20"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
 
-        let newRecord = app.buttons["panel_action_new"]
+        let newRecord = app.buttons["fab_new_transaction"]
         XCTAssertTrue(newRecord.waitForExistence(timeout: 10), "No apareció la fila de acciones del Panel.")
         for _ in 0..<3 {
             let duplicated = duplicatedPanelIdentifiers(in: app)
@@ -50,7 +50,7 @@ final class SkeletonFadeAccessibilityUITests: XCTestCase {
         }
 
         // A mitad del fundido, «Nuevo» es uno solo y abre el formulario.
-        newRecord.tap()
+        app.openNewRecordFromFAB()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5),
                       "Tocar «Nuevo» a mitad del fundido no abrió el formulario.")
     }

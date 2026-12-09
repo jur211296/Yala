@@ -57,7 +57,9 @@ struct GroupMemberRow: View {
                         .font(DS.Typography.body)
                         .foregroundStyle(member.isActive ? .primary : .secondary)
 
-                    if member.isCurrentUser {
+                    // `isSelf`, no el flag pelado: al recién llegado por enlace el pull no le enciende el flag hasta
+                    // reabrir la app, y su fila salía sin «(tú)» (card del lote L08, 2.3.1).
+                    if isSelf {
                         Text(L10n.Groups.Member.you)
                             .font(DS.Typography.captionSmall)
                             .foregroundStyle(.secondary)

@@ -3,6 +3,8 @@ name: el-motivo-que-cae-no-retira-el-mecanismo
 description: Quité la petición de convergencia del receptor porque «su premisa ya no se cumple», y seguía cubriendo otros tres casos; lo cazó la lente de grupos (2026-09-28).
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "El motivo que cae no retira el mecanismo"
 ---
 
 **Cuando mi arreglo hace falsa la premisa por la que se creó un mecanismo, no lo retiro por eso: primero enumero qué

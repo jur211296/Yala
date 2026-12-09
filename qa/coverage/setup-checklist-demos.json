@@ -1,0 +1,25 @@
+{
+  "area": "setup-checklist-demos",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/SetupChecklistCard.swift",
+    "Yala/App/Views/Panel/SetupStepRow.swift",
+    "Yala/App/Models/SetupChecklistManager.swift",
+    "Yala/App/Models/SetupStep.swift",
+    "Yala/App/Views/Voice/VoiceRecordingView.swift",
+    "Yala/App/Views/Image/ImageSelectionView.swift"
+  ],
+  "scenarioIDs": [
+    "F-ONB-01",
+    "F-ONB-02",
+    "F-ONB-03",
+    "F-ONB-04",
+    "F-ONB-05",
+    "F-ONB-06",
+    "F-ONB-07",
+    "F-ONB-08"
+  ],
+  "classification": "agentic",
+  "coverage": "2026-11-29 (robustez de avisos y correo): en pantalla baja (iPhone SE) y texto normal, la oferta del mes gratis va tras el título de la tarjeta final y su botón se ve sin bajar. unit:YalaTests/RobustezAvisosYCorreo/OfertaFinalEnPantallaBajaTests + xcuitest:YalaUITests/OfertaProMazoCentrado/OfertaProMazoCentradoUITests (SE por UDID y 17 Pro). | device-qa + unit:YalaTests/SetupChecklistManagerTests (markFirstCreation / isOnlyOneOfItsKind) + xcuitest:YalaUITests/FirstExpensePracticeAlertUITests (el aviso del primer gasto sale tras la pantalla de éxito, 2026-10-11) | 2026-10-07 (`advisory-ui-tests-fail-every-retry`): «¿era de prueba?» tras el primer gasto/presupuesto/pago planificado se ofrece SOLO si lo guardado es lo único de su tipo en el store (recuento real, mismo criterio que autoDetect). Antes bastaba la marca del paso, que autoDetect pone desde el onAppear del Panel: si los datos llegaban después (iCloud, seed de XCUITest), un guardado con historial se trataba como el primero y la alerta cerraba el formulario antes de la pantalla de éxito. Control rojo determinista forzando la carrera. | 2026-10-07: la práctica de voz y foto es un cupo de prueba de 5 notas y 5 fotos en total por instalación (gateway); agotado, la hoja lo dice y ofrece Yala Pro. | 2026-10-13 (UX 2.2 · L1-12): completar «Primeros pasos» pide la oferta de prueba (`onAllStepsCompleted`, SetupChecklistManagerTests#completingTheList_notifiesOnce_andKnowsTheLastStep); el último paso ya no abre el paywall general si es el que la completa + 2026-10-14 (auditoría UX 2.2 lote 5): el «Saldo inicial» y los ajustes ya no cuentan como «primer gasto» — unit:YalaTests/SetupChecklistManagerTests (countsAsUserRecord / userRecordsDescriptor / autoDetect_onlyTheOpeningBalance…); cancelar el aviso de IA apaga la práctica — unit:YalaTests/SetupTrialConsentDeclinedTests; imágenes de ejemplo por idioma base — unit:YalaTests/BaseLanguageCodeTests · 2026-10-17 (UX 2.2 · lote 5): «Primeros pasos» sin candados y en otro orden, paso saltado en gris, último paso «Prueba Yala Pro gratis 30 días», un solo paso grande con «Empezar», y «¿Era de prueba?» al cerrar el editor. unit:YalaTests/UXAudit22Lote5LogicTests + unit:YalaTests/SetupChecklistManagerTests; recorrido en simulador. | 2026-11-02 (fluidez C2/C5/C6, sesión S35m): lo que se anima dentro de las pestañas lo hace con animación implícita en su contenedor (los withAnimation muertos, fuera), Ajustes desde Más sin el apagado de animaciones y las animaciones de checklist, anillo, barra de selección, formularios de cuenta y grupo y Yala IA respetan Reducir movimiento. unit:YalaTests/TabImplicitAnimationsWiringTests,ReduceMotionWiringTests; vídeo antes/después en el PR.",
+  "owner": "",
+  "lastVerified": "2026-11-29"
+}

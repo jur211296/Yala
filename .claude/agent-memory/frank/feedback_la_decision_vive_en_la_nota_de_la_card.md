@@ -3,6 +3,8 @@ name: la-decision-vive-en-la-nota-de-la-card
 description: La decisión de Jürgen de una card está en su `note`, y `tablero listar --json` no trae ese campo; hay que leer cada card con `tablero ver`
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "La decisión vive en la nota de la card"
 ---
 
 Antes de implementar un lote de cards, lee la nota de cada una con `tablero ver <id>`: ahí está lo que Jürgen

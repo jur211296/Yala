@@ -27,7 +27,7 @@ final class LimiteTarjetaUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: seed, extraArguments: ["-defaultPeriod", "last30Days"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
         return app
     }
 

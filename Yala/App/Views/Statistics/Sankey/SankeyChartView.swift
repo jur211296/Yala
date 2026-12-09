@@ -55,10 +55,17 @@ struct SankeyChartView: View {
         !selectedCategoryIDs.isEmpty || !selectedSubcategoryIDs.isEmpty
     }
 
-    /// ¿Caben las cuatro columnas sin desplazar? (el iPad). Ahí la columna de subcategorías ya se ve y no hay botón.
+    /// ¿Caben todas las columnas sin desplazar? (el iPad). Ahí la columna de subcategorías ya se ve y no hay botón.
     private var fitsAllColumns: Bool {
-        SankeyColumnLayoutLogic.columns(containerWidth: containerWidth, hasCategorySelection: false)
-            .visible.count == SankeyColumn.allCases.count
+        SankeyColumnLayoutLogic.columns(
+            containerWidth: containerWidth, hasCategorySelection: false, showsIncome: showsIncomeColumn
+        ).visible.contains(.expenseSubcategory)
+    }
+
+    /// «Solo gastos» llega sin nodos de ingresos ni «Otros fondos» (`SankeyFlowCalculator.compute(expensesOnly:)`), y
+    /// entonces la columna no ocupa sitio. Fuera del modo, con flujo siempre hay alguno: ingresos o «Otros fondos».
+    private var showsIncomeColumn: Bool {
+        data.nodes.contains { $0.column == .income }
     }
 
     private var showsSubcategoryToggle: Bool {
@@ -79,7 +86,8 @@ struct SankeyChartView: View {
     private var columns: SankeyColumnLayoutLogic.Columns {
         SankeyColumnLayoutLogic.columns(
             containerWidth: containerWidth,
-            hasCategorySelection: hasCategorySelection || showsExpandedSubcategories
+            hasCategorySelection: hasCategorySelection || showsExpandedSubcategories,
+            showsIncome: showsIncomeColumn
         )
     }
 

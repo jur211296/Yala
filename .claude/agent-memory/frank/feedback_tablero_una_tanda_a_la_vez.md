@@ -3,6 +3,8 @@ name: tablero-una-tanda-a-la-vez
 description: Dos tandas de `tablero` en paralelo se pisan con 409 y fallan cards sueltas; además, la tanda larga puede deshacer lo que decides mientras corre.
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Tablero: una tanda a la vez"
 ---
 
 El 21-oct lancé 435 cambios de versión en segundo plano y, a la vez, otra tanda de decisiones. Las dos chocaron: `tablero`

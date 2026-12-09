@@ -82,6 +82,33 @@ describe("el código de Gmail, en sus formas", () => {
   });
 });
 
+describe("el código de Gmail con una dirección de muchas cifras (lote nocturno C, 5-dic-2026)", () => {
+  // El código de la dirección (`auto+<10>@yalainbox.com`) lleva cifras: si salen 8 o más seguidas, eran un segundo número
+  // suelto y el código real se perdía (o, tras un rótulo, se tomaba el de la dirección).
+  const ADDR = "auto+k23456789m@yalainbox.com";
+
+  it("con el código en el asunto", () => {
+    expect(gmailConfirmationCode({ subject: `(#482913765) Gmail Forwarding Confirmation - Receive Mail from ${ADDR}`, text: `Reenviar a ${ADDR}` })).toBe("482913765");
+  });
+
+  it("con el código en el cuerpo, con rótulo", () => {
+    expect(gmailConfirmationCode({ subject: SUBJECT_2026, text: `yo@gmail.com pidió reenviar a ${ADDR}.\nConfirmation code: 482913765` })).toBe("482913765");
+    // El rótulo justo antes de la dirección no se queda con sus cifras.
+    expect(gmailConfirmationCode({ subject: SUBJECT_2026, text: `Confirmation code sent to <${ADDR}>: 482913765` })).toBe("482913765");
+  });
+
+  it("con el código en el cuerpo, sin rótulo", () => {
+    expect(gmailConfirmationCode({ subject: SUBJECT_2026, text: `yo@gmail.com pidió reenviar a ${ADDR}. Escribe 482913765 en Gmail.` })).toBe("482913765");
+    // Remitente y destinatario citados como encabezados, y la dirección en un `mailto:`.
+    const citado = `From: yo+12345678@gmail.com\nTo: <${ADDR}>\nmailto:${ADDR}\nEscribe 482913765 en Gmail.`;
+    expect(gmailConfirmationCode({ subject: SUBJECT_2026, text: citado })).toBe("482913765");
+  });
+
+  it("dos números sueltos de verdad distintos siguen sin dar código", () => {
+    expect(gmailConfirmationCode({ subject: SUBJECT_2026, text: `Reenviar a ${ADDR}: 482913765 o 111222333` })).toBeNull();
+  });
+});
+
 describe("el enlace de confirmación", () => {
   it("lo saca del texto y del href del HTML", () => {
     expect(gmailConfirmationLink({ text: `click the link: ${LINK}.` })).toBe(LINK);

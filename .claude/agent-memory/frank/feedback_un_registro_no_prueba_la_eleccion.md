@@ -3,6 +3,8 @@ name: un-registro-no-prueba-la-eleccion
 description: Bloqueé la puerta en el `nil` de la asociación y las dos lentes cazaron que el `true` lo fabricaba un cinturón con la sesión de otra persona; antes de fiarte de un registro como prueba de elección, cuenta sus ESCRITORES
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Un registro no prueba la elección"
 ---
 
 **Cuando una regla lee un registro como «la persona eligió esto», no basta decidir qué valor bloquear: hay que contar

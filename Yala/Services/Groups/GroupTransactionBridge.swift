@@ -586,7 +586,17 @@ final class GroupTransactionBridge {
         var recreatedNote: String?
         var recreatedTagIDs: Set<UUID> = []
         var recreatedNeed: String?
+        var recreatedSubcat: Subcategory?
+        var recreatedFromGroup: String?
         if editedAccount == .recreateInChosenAccount, let stale = existingRealTx {
+            // La categoría viaja solo si la elegiste tú; si la puso el grupo, la nueva nace con la del gasto.
+            if GroupBridgeChosenCategoryLogic.decide(
+                currentSubcategoryID: stale.subcategory?.shortcutID,
+                groupSubcategoryID: realSubcat?.shortcutID,
+                fromGroupRaw: stale.subcategoryFromGroupID) == .keep, let chosen = stale.subcategory {
+                recreatedSubcat = chosen
+                recreatedFromGroup = stale.subcategoryFromGroupID
+            }
             recreatedNote = stale.note
             recreatedTagIDs = stale.resolvedTagIDs() ?? []
             recreatedNeed = stale.needOverride
@@ -604,17 +614,10 @@ final class GroupTransactionBridge {
                 realTx.splitType = expense.splitType
                 // Card 8933: la única excepción a «nunca pisar la cuenta» es la cuenta que la persona eligió al editar.
                 if editedAccount == .move, let chosen = accountForCurrentUser { realTx.account = chosen }
-                // NUNCA pisar account (salvo esa)/note/tags/currencyCode ni una subcat ya puesta.
-                // Excepción: rellenar subcat+category SOLO si la TX nunca tuvo (creada sin
-                // clasificar) y el gasto ahora resuelve una — refleja el chip elegido al
-                // editar el gasto, sin sobrescribir una clasificación manual del usuario.
-                if GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-                    currentSubcatIsNil: realTx.subcategory == nil,
-                    resolvedSubcatAvailable: realSubcat != nil
-                ), let realSubcat {
-                    realTx.subcategory = realSubcat
-                    realTx.category = realSubcat.safeCategory
-                }
+                // NUNCA pisar account (salvo esa)/note/tags/currencyCode. La categoría sigue la del gasto solo si
+                // la que tiene el registro la puso el grupo (no la tocaste), y una vacía se rellena: la regla A de
+                // «la categoría elegida por ti se respeta» (`GroupBridgeChosenCategoryLogic`).
+                Self.applyGroupCategory(realSubcat, to: realTx)
                 // Recalcular conversión a moneda preferida: amount/date cambiaron.
                 realTx.recalculatePreferredCurrency(context: context)
             } else {
@@ -646,8 +649,16 @@ final class GroupTransactionBridge {
             realTx.splitGroupZoneID = expense.groupZoneID
             realTx.splitTotalAmount = totalAmount
             realTx.splitType = expense.splitType
+            // Nace con la categoría del grupo: se apunta para que la siga mientras no la toques.
+            realTx.subcategoryFromGroupID = realSubcat?.shortcutID.uuidString
             context.insert(realTx)
             if editedAccount == .recreateInChosenAccount {
+                // La categoría que elegiste en el registro viejo viaja al nuevo, con su apunte (regla A).
+                if let recreatedSubcat {
+                    realTx.subcategory = recreatedSubcat
+                    realTx.category = recreatedSubcat.safeCategory
+                    realTx.subcategoryFromGroupID = recreatedFromGroup
+                }
                 if let recreatedNote { realTx.note = recreatedNote }
                 Self.carryTransplantedMetadata(
                     to: realTx, tagIDs: recreatedTagIDs, needOverride: recreatedNeed, context: context)
@@ -742,6 +753,28 @@ final class GroupTransactionBridge {
 
         try finishExpensePass(expense, shouldSave: shouldSave, context: context)
         return true
+    }
+
+    // MARK: - La categoría de tu registro (regla A, 3-dic-2026)
+
+    /// Aplica a un registro que el puente CONSERVA la categoría que resuelve el gasto: la pone si el registro no tenía o si
+    /// tenía justo la que había puesto el grupo, y en esos casos la apunta en `subcategoryFromGroupID`. La que elegiste tú
+    /// se queda. La decisión es `GroupBridgeChosenCategoryLogic`; aquí solo se escribe, y solo lo que cambia (una
+    /// reescritura idéntica dejaría el contexto sucio sin motivo).
+    static func applyGroupCategory(_ groupSubcategory: Subcategory?, to tx: TransactionItem) {
+        let decision = GroupBridgeChosenCategoryLogic.decide(
+            currentSubcategoryID: tx.subcategory?.shortcutID,
+            groupSubcategoryID: groupSubcategory?.shortcutID,
+            fromGroupRaw: tx.subcategoryFromGroupID)
+        guard let groupSubcategory else { return }
+        if GroupBridgeChosenCategoryLogic.setsGroupSubcategory(decision) {
+            tx.subcategory = groupSubcategory
+            tx.category = groupSubcategory.safeCategory
+        }
+        if GroupBridgeChosenCategoryLogic.stampsFromGroup(decision) {
+            let raw = groupSubcategory.shortcutID.uuidString
+            if tx.subcategoryFromGroupID != raw { tx.subcategoryFromGroupID = raw }
+        }
     }
 
     // MARK: - Venta por cobrar (Grupos B · card 8)
@@ -865,15 +898,8 @@ final class GroupTransactionBridge {
             realTx.date = expense.date
             realTx.splitTotalAmount = totalAmount
             realTx.splitType = expense.splitType
-            // Excepción (igual que bridgeExpense): rellenar subcat+category solo si la TX
-            // nunca tuvo una y el gasto ahora resuelve una.
-            if GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-                currentSubcatIsNil: realTx.subcategory == nil,
-                resolvedSubcatAvailable: realSubcat != nil
-            ), let realSubcat {
-                realTx.subcategory = realSubcat
-                realTx.category = realSubcat.safeCategory
-            }
+            // La categoría, con la misma regla que `bridgeExpense`: sigue la del gasto si no la tocaste.
+            Self.applyGroupCategory(realSubcat, to: realTx)
             realTx.recalculatePreferredCurrency(context: context)
         }
 
@@ -1037,25 +1063,27 @@ final class GroupTransactionBridge {
             existing.note = derivedNote
             existing.splitTotalAmount = expense.amount
             existing.splitType = expense.splitType
-            // Rellenar subcat+category SOLO si la TX nunca tuvo una y el gasto resuelve una.
+            // La categoría sigue la del gasto si no la tocaste; una vacía se rellena (`GroupBridgeChosenCategoryLogic`).
             // Residual documentado: `subcategory` es to-one CloudKit-lazy
             // SIN mirror CSV — en la ventana de hidratación multi-device puede leerse nil y
             // este fill pisar una subcat manual aún no hidratada con el auto-match. NO es
             // regresión (el delete+recreate previo la pisaba SIEMPRE); el cierre real exige
             // un mirror de subcat en TransactionItem (cambio de schema, fuera de este fix).
-            if GroupDraftFinalizationLogic.shouldFillPreservedSubcategory(
-                currentSubcatIsNil: existing.subcategory == nil,
-                resolvedSubcatAvailable: realSubcat != nil
-            ), let realSubcat {
-                existing.subcategory = realSubcat
-                existing.category = realSubcat.safeCategory
-            }
+            Self.applyGroupCategory(realSubcat, to: existing)
             existing.recalculatePreferredCurrency(context: context)
             tx = existing
         } else if let existing {
             // Currency INCOMPATIBLE (el gasto cambió de moneda): delete + recreate CON
             // trasplante de los metadatos del usuario (independientes de la moneda).
-            let carriedSubcat = existing.subcategory
+            // La categoría viaja si la elegiste tú; si la puso el grupo, la nueva lleva la de ahora (`GroupBridgeChosenCategoryLogic`).
+            let categoryDecision = GroupBridgeChosenCategoryLogic.decide(
+                currentSubcategoryID: existing.subcategory?.shortcutID,
+                groupSubcategoryID: realSubcat?.shortcutID,
+                fromGroupRaw: existing.subcategoryFromGroupID)
+            let carriedSubcat = GroupBridgeChosenCategoryLogic.setsGroupSubcategory(categoryDecision)
+                ? realSubcat : existing.subcategory
+            let carriedFromGroup = GroupBridgeChosenCategoryLogic.stampsFromGroup(categoryDecision)
+                ? realSubcat?.shortcutID.uuidString : existing.subcategoryFromGroupID
             // Tags CSV-first (regla CSV mirror): la relación M2M puede venir nil en ventana
             // lazy con sync activo — leerla directo perdería las etiquetas del usuario.
             let carriedTags = TagResolver.fetchOrEmpty(
@@ -1074,6 +1102,7 @@ final class GroupTransactionBridge {
             )
             newTx.needOverride = carriedNeedOverride
             newTx.splitLinesRaw = carriedSplitLines
+            newTx.subcategoryFromGroupID = carriedSubcat == nil ? nil : carriedFromGroup
             newTx.setTags(from: carriedTags)
             tx = newTx
         } else {
@@ -1083,6 +1112,8 @@ final class GroupTransactionBridge {
                 subcategory: realSubcat, virtualAccount: virtualAccount,
                 context: context
             )
+            // Nace con la categoría del grupo: se apunta para que la siga mientras no la toques.
+            tx.subcategoryFromGroupID = realSubcat?.shortcutID.uuidString
         }
 
         // Draft TX-puntero para asignar subcat si la TX quedó sin clasificar (path heredado

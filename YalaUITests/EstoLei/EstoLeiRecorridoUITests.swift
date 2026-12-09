@@ -23,16 +23,10 @@ final class EstoLeiRecorridoUITests: XCTestCase {
             extraArguments: ["-uitest-image-result", profile, "-uitest-image-autoclose-seconds", "6",
                              "-uitest-undo-notice-seconds", "30"])
         XCTAssertTrue(app.waitForUITestReady(), "uitest_ready ausente — bootstrap/seed no completó.")
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            let image = app.buttons["panel_action_image"]
-            XCTAssertTrue(image.waitForHittable(timeout: 10), "Falta la acción de imagen del Panel.")
-            image.tap()
-        } else {
-            app.revealPanelFAB().tap()
-            let image = app.buttons["fab_image"]
-            XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
-            image.tap()
-        }
+        app.revealPanelFAB().tap()
+        let image = app.buttons["fab_image"]
+        XCTAssertTrue(image.waitForExistence(timeout: 5), "El menú del FAB no ofreció imagen (fab_image).")
+        image.tap()
         let photos = app.buttons["image_source_photos"]
         XCTAssertTrue(photos.waitForExistence(timeout: 15), "La hoja no abrió eligiendo (image_source_photos).")
         photos.tap()

@@ -1,0 +1,56 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-estadisticas.trace",
+ "termico": [
+  "Fair"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   24.8,
+   "Fair"
+  ]
+ ],
+ "congelamientos_total_100": 7,
+ "congelamientos_total_50": 14,
+ "peor_total_ms": 1357,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "mas-entrar",
+   "inicio_s": 2.59,
+   "duracion_s": 4.2,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 225,
+   "entrada_ms": 783,
+   "cps_mediana": 48,
+   "cps_min": 3,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "estadisticas-resumen",
+   "inicio_s": 6.76,
+   "duracion_s": 5.6,
+   "congelamientos_100": 2,
+   "congelamientos_50": 4,
+   "peor_ms": 1155,
+   "entrada_ms": 2974,
+   "cps_mediana": 4,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "estadisticas-resumen-desplazar",
+   "inicio_s": 12.32,
+   "duracion_s": 6.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 35,
+   "entrada_ms": null,
+   "cps_mediana": 58,
+   "cps_min": 21,
+   "cpu_yala_pct": null
+  }
+ ]
+}

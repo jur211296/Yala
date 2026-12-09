@@ -297,6 +297,8 @@ struct SharedStateIsolationTests {
             ("CloudSync/GroupsOutboxOwnershipTests.swift", ".privateSessionCellPinned"),
             ("CloudSync/PrivateSignOutMigrationGuardTests.swift", ".privateSessionCellPinned"),
             ("GroupLegWithoutAccountTests.swift", ".privateSessionCellPinned"),
+            // Hallazgo h-ab9ae097e2 (lote A de 2.3.1): asignaba la sesión privada a mano y dejaba la marca en el simulador.
+            ("SettlementRetryDuplicateTests.swift", ".privateSessionCellPinned"),
         ]
         for (file, trait) in cableado {
             let applied = try code(of: file).components(separatedBy: trait).count - 1

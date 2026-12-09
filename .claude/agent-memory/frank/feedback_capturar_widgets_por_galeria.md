@@ -3,6 +3,8 @@ name: capturar-widgets-por-galeria
 description: Para el antes/después de un widget, el banco qa/widget-render (sin galería); la galería real solo para comprobar unos pocos, con un script que busca por etiqueta y proporción.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Capturar widgets por galería"
 ---
 
 Añadir widgets de Yala Dev en el simulador (iOS 27) pasa por la galería, que pagina **un tamaño por página** (Balance S, Balance M, Gastos S…; el XL «Resumen del mes» es la 18) y **vuelve a la página 1 tras cada «Agregar widget»**. Cuatro widgets en dos iPads fueron ~120 swipes del MCP.

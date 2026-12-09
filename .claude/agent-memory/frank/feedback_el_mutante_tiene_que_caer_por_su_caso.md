@@ -3,6 +3,8 @@ name: el-mutante-tiene-que-caer-por-su-caso
 description: Un banco donde TODO está rojo mata todos los mutantes; exige que cada mutante tumbe el caso de su regla, no «algún rojo».
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "El mutante tiene que caer por su caso"
 ---
 
 Un mutante «muerto» solo cuenta si cae el caso de SU regla. Comprobarlo por nombre de caso, no por «hubo algún rojo».

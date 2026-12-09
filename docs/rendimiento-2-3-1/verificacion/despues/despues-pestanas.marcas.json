@@ -1,0 +1,30 @@
+[
+ {
+  "t": 1796540721.0349178,
+  "evento": "bloque-pestanas"
+ },
+ {
+  "t": 1796540721.0349782,
+  "evento": "pestanas-registros-1"
+ },
+ {
+  "t": 1796540723.1458502,
+  "evento": "pestanas-panel-1"
+ },
+ {
+  "t": 1796540726.317626,
+  "evento": "pestanas-registros-2"
+ },
+ {
+  "t": 1796540729.4346611,
+  "evento": "pestanas-panel-2"
+ },
+ {
+  "t": 1796540732.520607,
+  "evento": "pestanas-registros-3"
+ },
+ {
+  "t": 1796540735.591914,
+  "evento": "pestanas-panel-3"
+ }
+]

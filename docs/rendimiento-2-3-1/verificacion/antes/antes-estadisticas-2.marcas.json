@@ -1,0 +1,30 @@
+[
+ {
+  "t": 1796525206.0056021,
+  "evento": "bloque-estadisticas-2"
+ },
+ {
+  "t": 1796525206.005669,
+  "evento": "estadisticas-tendencias"
+ },
+ {
+  "t": 1796525210.2094579,
+  "evento": "estadisticas-tendencias-desplazar"
+ },
+ {
+  "t": 1796525216.687315,
+  "evento": "estadisticas-tendencias-desplazar:fin"
+ },
+ {
+  "t": 1796525218.2359629,
+  "evento": "estadisticas-distribucion"
+ },
+ {
+  "t": 1796525222.5290282,
+  "evento": "estadisticas-distribucion-desplazar"
+ },
+ {
+  "t": 1796525228.6385438,
+  "evento": "estadisticas-distribucion-desplazar:fin"
+ }
+]

@@ -406,36 +406,93 @@ extension XCUIApplication {
             .waitForExistence(timeout: timeout)
     }
 
-    /// Baja por el Panel hasta que el FAB flotante sea alcanzable, y lo devuelve.
+    /// Devuelve el «+» flotante del Panel ya alcanzable.
     ///
-    /// Desde `a4445a26` (2026-09-02) el FAB NO está montado con el Panel arriba del todo: las
-    /// acciones bajaron al flujo, viven en la fila del hero (`panel_quick_actions`) y los
-    /// flotantes solo entran cuando el scroll se la lleva — `PanelView.swift:591`
-    /// (`if showFloatingActions`), con umbrales 180/150 e histéresis (`:63-65`, `:543-548`).
-    /// Un `waitForExistence` sobre `fab_new_transaction` nada más arrancar espera por un nodo
-    /// que, por diseño, todavía no existe, y agota el timeout entero antes de rendirse.
-    ///
-    /// Se BAJA hasta el flotante en vez de cambiar de camino a la píldora `panel_action_new`
-    /// porque el MENÚ (voz / imagen / manual / grupo) sigue siendo exclusivo del flotante: la
-    /// fila del hero lleva a cada entrada directamente, sin desplegarlo. Cambiar de camino
-    /// dejaría sin cubrir justo lo que estas suites cubren.
+    /// Desde la variante B (encargo «Fluidez del panel y del scroll», 2-dic-2026) el «+» está siempre montado: la fila de
+    /// píldoras bajo el hero se quitó y sus entradas (voz, imagen, manual) van en el menú del «+». Solo falta en la llegada
+    /// tranquila (el mazo es la única acción). Por eso primero se ESPERA a que exista y solo se baja si existe pero algo
+    /// lo deja sin punto de toque.
     ///
     /// Se comprueba `isHittable` y no `exists`: el nodo puede estar en el árbol y no tener
     /// punto de impacto, y entonces el tap se sintetiza en `{-1, -1}` y se pierde en silencio
     /// — el rojo mudo que documenta `openProfile` más abajo.
     @discardableResult
-    func revealPanelFAB(maxSwipes: Int = 14, timeout: TimeInterval = 10) -> XCUIElement {
+    func revealPanelFAB(maxSwipes: Int = 4, timeout: TimeInterval = 10) -> XCUIElement {
         let fab = buttons["fab_new_transaction"]
+        XCTAssertTrue(
+            fab.waitForExistence(timeout: timeout),
+            "No apareció el «+» del Panel (fab_new_transaction). ¿La app no llegó al Panel o está en la llegada tranquila?"
+        )
         var intentos = 0
         while !fab.isHittable && intentos < maxSwipes {
             swipeUp()
             intentos += 1
         }
-        XCTAssertTrue(
-            fab.waitForExistence(timeout: timeout),
-            "No apareció el FAB del Panel (fab_new_transaction) tras \(intentos) scrolls. Si el Panel cambió de umbral, mira `showFloatingActions` en PanelView."
-        )
         return fab
+    }
+
+    /// Toca el «+» (abre su hoja) y una de sus opciones (encargo «Fluidez del scroll», 2-dic-2026).
+    ///
+    /// `main` es el «+» (`fab_new_transaction` en Panel, Registros y Estadísticas; `groups_fab_new` en Compartido con
+    /// grupos) y `optionID` la opción de la hoja (`fab_manual`, `fab_voice`, `fab_image`, `fab_chat`;
+    /// `groups_fab_new_expense`, `groups_fab_voice`, `groups_fab_photo`, `groups_fab_ai`). Devuelve `false` si alguno de
+    /// los dos no llegó a ser alcanzable.
+    @discardableResult
+    func tapFABOption(
+        _ optionID: String,
+        main mainID: String = "fab_new_transaction",
+        timeout: TimeInterval = 10,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) -> Bool {
+        let main = buttons[mainID]
+        guard main.waitForExistence(timeout: timeout), main.waitForHittable(timeout: timeout) else {
+            XCTFail("El «+» flotante (\(mainID)) no es alcanzable.", file: file, line: line)
+            return false
+        }
+        main.tap()
+        let option = buttons[optionID]
+        guard option.waitForExistence(timeout: timeout), option.waitForHittable(timeout: timeout) else {
+            XCTFail("El menú del «+» (\(mainID)) no enseñó la opción \(optionID).", file: file, line: line)
+            return false
+        }
+        option.tap()
+        return true
+    }
+
+    /// Variante B: «Nuevo registro» manual desde el «+» del Panel, Registros o Estadísticas (antes, la píldora
+    /// `panel_action_new` / `stats_action_new` bajo el hero).
+    @discardableResult
+    func openNewRecordFromFAB(timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        tapFABOption("fab_manual", main: "fab_new_transaction", timeout: timeout, file: file, line: line)
+    }
+
+    /// Variante B: «Leer una foto» desde el «+» (antes, `panel_action_image` / `stats_action_image`).
+    @discardableResult
+    func openImageEntryFromFAB(timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        tapFABOption("fab_image", main: "fab_new_transaction", timeout: timeout, file: file, line: line)
+    }
+
+    /// Yala IA desde la hoja del «+» (antes, el botón dorado aparte, `fab_chat`, siempre a la vista).
+    @discardableResult
+    func openYalaAIFromFAB(timeout: TimeInterval = 15, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        tapFABOption("fab_chat", main: "fab_new_transaction", timeout: timeout, file: file, line: line)
+    }
+
+    /// Variante B: «Dictar» desde el «+» (antes, `panel_action_voice` / `stats_action_voice`).
+    @discardableResult
+    func openVoiceEntryFromFAB(timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        tapFABOption("fab_voice", main: "fab_new_transaction", timeout: timeout, file: file, line: line)
+    }
+
+    /// Una opción del «+» de Compartido con grupos activos (`groups_fab_new_expense`, `groups_fab_voice`,
+    /// `groups_fab_photo`, `groups_fab_ai`). Sin grupos, la fila de captura sigue y su «Nuevo gasto» es
+    /// `groups_action_new_expense`.
+    @discardableResult
+    func tapGroupsFABOption(
+        _ optionID: String, timeout: TimeInterval = 10, file: StaticString = #filePath, line: UInt = #line
+    ) -> Bool {
+        tapFABOption(optionID, main: "groups_fab_new", timeout: timeout, file: file, line: line)
     }
 
     // MARK: - Navegación reutilizable

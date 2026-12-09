@@ -3,6 +3,8 @@ name: alcance-minimo-salvo-incoherencia
 description: Jürgen escoge el alcance mínimo en cada decisión, pero amplía cuando el propio cambio dejaría una incoherencia visible al usuario
 metadata:
   type: feedback
+  indice: raiz
+  titulo: "Alcance mínimo, salvo incoherencia"
 ---
 
 Al registrar el ticket de los predeterminados del Panel (2026-09-04) le puse cuatro decisiones

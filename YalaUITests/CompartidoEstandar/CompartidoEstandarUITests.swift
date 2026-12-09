@@ -51,7 +51,7 @@ final class CompartidoEstandarUITests: XCTestCase {
     func test_nuevoRegistro_compartido_persona_llegaAlFormularioConLoEscrito() {
         // Marta se siembra al abrir Compartido (`CompartidoUITestSeed`): se entra por ahí y se vuelve al Panel.
         let app = launch(deeplink: "groups")
-        XCTAssertTrue(app.buttons["groups_action_new_expense"].waitForExistence(timeout: 15), "No abrió Compartido.")
+        XCTAssertTrue(app.buttons["groups_fab_new"].waitForExistence(timeout: 15), "No abrió Compartido.")
         app.selectTab(.panel)
         app.revealPanelFAB().tap()
         let manual = app.buttons["fab_manual"]
@@ -122,9 +122,8 @@ final class CompartidoEstandarUITests: XCTestCase {
     /// El grupo elegido va arriba, en el botón; abre la misma hoja y cambiar a una persona cambia el formulario.
     func test_gastoCompartido_botonArriba_cambiaAPersona() {
         let app = launch(deeplink: "groups")
-        let newExpense = app.buttons["groups_action_new_expense"]
-        XCTAssertTrue(newExpense.waitForExistence(timeout: 15))
-        newExpense.tap()
+        // Variante B (2-dic-2026): con grupos, «Nuevo gasto» va en el menú del «+».
+        XCTAssertTrue(app.tapGroupsFABOption("groups_fab_new_expense", timeout: 15))
         let amount = app.textFields["group_expense_amount"]
         XCTAssertTrue(amount.waitForExistence(timeout: 8))
 

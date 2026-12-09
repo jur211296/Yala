@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """interfaz-de-lo-tocado.py — del diff a las clases de `YalaUITests` que pasan por lo tocado.
 
-    python3 -I qa/scripts/interfaz-de-lo-tocado.py                      # diff contra origin/2.3, árbol de trabajo incluido
+    python3 -I qa/scripts/interfaz-de-lo-tocado.py                      # diff contra la base de la rama, árbol de trabajo incluido
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --formato only-testing
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --base A --cabeza B --arbol-de B --json-a plan.json   # un merge pasado
     python3 -I qa/scripts/interfaz-de-lo-tocado.py --archivos Yala/App/Views/X.swift …                # sin git
@@ -73,6 +73,12 @@ import subprocess
 import sys
 from collections import defaultdict
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+try:
+    import cobertura  # noqa: E402  (qa/cobertura.py: el índice por área, con caída al archivo viejo)
+except ImportError:   # copiado suelto (un banco) o un árbol sin el cargador: solo el archivo único
+    cobertura = None
+
 CAPAS = ['prueba', 'ayudante', 'indice', 'identificador', 'texto', 'anfitrion']
 POR_CASO = 46            # s por caso sin dato medido (qa.yml, «POR QUE OCHO»)
 GLOB_ANCHO = 0.25        # un glob que casa con más de esta fracción de la app es «ancho»
@@ -112,6 +118,20 @@ def git(*args, repo='.'):
     return r.stdout
 
 
+def base_por_defecto(repo):
+    """La base de `qa/scripts/base-de-la-rama.sh` (2026-12-03): la rama de versión más cercana a HEAD.
+    Hasta ese día era `origin/2.3` fijo, y un lote de 2.3.1 contaba como suyos 16 commits ajenos."""
+    top = git('rev-parse', '--show-toplevel', repo=repo).strip()
+    script = os.path.join(top, 'qa/scripts/base-de-la-rama.sh')
+    if not os.path.isfile(script):
+        print('interfaz-de-lo-tocado: este repo no trae base-de-la-rama.sh; comparo con origin/2.3', file=sys.stderr)
+        return 'origin/2.3'
+    r = subprocess.run(['bash', script], cwd=repo, capture_output=True, text=True)
+    if r.returncode != 0 or not r.stdout.strip():
+        uso(f'base-de-la-rama.sh falló: {r.stderr.strip() or r.returncode}')
+    return r.stdout.strip()
+
+
 def leer(ruta):
     try:
         with open(ruta, encoding='utf-8', errors='replace') as f:
@@ -120,26 +140,26 @@ def leer(ruta):
         return ''
 
 
+# Lo que `sin_comentarios` reconoce, en el orden en que lo miraba el recorrido carácter a carácter
+# que sustituye (2026-12-03): una cadena de una línea (cierra en `"`, en el salto de línea, que se
+# queda, o al final; `\` se come el carácter siguiente, sea cual sea), un `//` hasta el salto (que
+# se queda) y un `/* */` (o hasta el final si no cierra), que deja solo sus saltos de línea. Aquel
+# bucle en Python se llevaba ~11 s de cada llamada sobre el árbol real y, con `tipos()`, el banco
+# llegaba al tope de 300 s del CI. Este hace lo mismo en el motor de expresiones regulares.
+COMENTARIO_O_CADENA_RE = re.compile(r'"(?:[^"\\\n]|\\[\s\S]?)*(?:["\n]|\Z)|//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)')
+PALABRA_RE = re.compile(r'\w+')
+
+
+def _sin_comentario(m):
+    t = m.group(0)
+    if t[0] == '"':
+        return t
+    return '' if t[1] == '/' else '\n' * t.count('\n')
+
+
 def sin_comentarios(src):
     """Quita // y /* */ sin tocar las cadenas de una línea (aquí las cadenas son lo que se busca)."""
-    out, i, n = [], 0, len(src)
-    while i < n:
-        c = src[i]
-        if c == '"':
-            j = i + 1
-            while j < n and src[j] not in '"\n':
-                j += 2 if src[j] == '\\' else 1
-            out.append(src[i:j + 1]); i = j + 1
-        elif src.startswith('//', i):
-            j = src.find('\n', i)
-            i = n if j < 0 else j
-        elif src.startswith('/*', i):
-            j = src.find('*/', i + 2)
-            fin = n if j < 0 else j + 2
-            out.append('\n' * src.count('\n', i, fin)); i = fin
-        else:
-            out.append(c); i += 1
-    return ''.join(out)
+    return COMENTARIO_O_CADENA_RE.sub(_sin_comentario, src)
 
 
 def literales(src):
@@ -227,7 +247,9 @@ def casa_id(token, exactos, prefijos):
     """Qué identificador de la app casa con un token de prueba, o None."""
     if token in exactos:
         return token
-    for p in prefijos:
+    # Con dos prefijos que casan, el más largo (y a igual largo, el primero en orden): recorrer el
+    # conjunto en su orden de hash daba un identificador distinto en cada corrida (2026-12-07).
+    for p in sorted(prefijos, key=lambda x: (-len(x), x)):
         if token.startswith(p) or (es_prefijo(token) and p.startswith(token)):
             return p
     if es_prefijo(token):
@@ -279,7 +301,8 @@ def zona_desplazada(src, lineas):
         exactos.update(ex); prefijos.update(pr)
         if nivel == 0 or ref is None:
             return
-        for n in set(ref.findall(sin_comentarios(texto))):
+        # En orden: quién se visita primero decide hasta qué nivel se sigue a los demás.
+        for n in sorted(set(ref.findall(sin_comentarios(texto)))):
             if n not in vistos:
                 vistos.add(n)
                 sumar(cuerpo_de[n][0], nivel - 1, vistos)
@@ -329,17 +352,48 @@ class DeGit:
         self.repo, self.ref = repo, ref
         self.nombre = f'{ref} (de git)'
         sha = git('rev-parse', '--verify', f'{ref}^{{commit}}', repo=repo).strip()
-        self.ficheros = git('ls-tree', '-r', '--name-only', sha, repo=repo).split('\n')
+        self.oid = {}
+        for linea in git('ls-tree', '-r', sha, repo=repo).split('\n'):
+            cab, _, ruta = linea.partition('\t')
+            partes = cab.split()
+            if ruta and len(partes) == 3:
+                self.oid[ruta] = partes[2]
+        self.ficheros = list(self.oid)
         self.sha = sha
         self._cache = {}
 
     def listar(self, top):
         return [f for f in self.ficheros if f.startswith(top + '/')]
 
+    def traer_de_una_vez(self, rels):
+        """En un clon parcial (el checkout del CI), pide de UNA vez el contenido que falta.
+
+        Sin esto, `cat-file --batch` lo baja fichero a fichero, una petición HTTPS por cada uno:
+        medido el 2026-12-03 en el job `coverage-index`, 105,6 s en la primera llamada real del
+        banco (la segunda, con todo ya en local, ~2 s). En un clon completo no falta nada y no
+        hace nada. Si la petición falla, `cat-file` vuelve a bajarlos uno a uno: más lento, igual.
+        """
+        oids = sorted({self.oid[r] for r in rels if r in self.oid})
+        if not oids:
+            return
+        sin_red = dict(os.environ, GIT_NO_LAZY_FETCH='1')
+        check = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch-check'], env=sin_red,
+                               input=''.join(f'{o}\n' for o in oids), capture_output=True, text=True)
+        faltan = [l.split()[0] for l in check.stdout.split('\n') if l.endswith(' missing')]
+        if not faltan:
+            return
+        remotos = subprocess.run(['git', '-C', self.repo, 'config', '--get-regexp', r'^remote\..*\.promisor$'],
+                                 capture_output=True, text=True).stdout.split()
+        remoto = remotos[0][len('remote.'):-len('.promisor')] if remotos else 'origin'
+        subprocess.run(['git', '-C', self.repo, '-c', 'fetch.negotiationAlgorithm=noop', 'fetch', remoto,
+                        '--no-tags', '--no-write-fetch-head', '--recurse-submodules=no', '--filter=blob:none',
+                        '--stdin'], input=''.join(f'{o}\n' for o in faltan), capture_output=True, text=True)
+
     def precargar(self, rels):
         faltan = [r for r in rels if r not in self._cache]
         if not faltan:
             return
+        self.traer_de_una_vez(faltan)
         entrada = ''.join(f'{self.sha}:{r}\n' for r in faltan).encode()
         out = subprocess.run(['git', '-C', self.repo, 'cat-file', '--batch'], input=entrada,
                              capture_output=True).stdout
@@ -370,7 +424,7 @@ class Arbol:
             uso(f'no hay YalaUITests/*.swift en {lector.nombre}')
         self.app = sorted(r for top in ('Yala', 'YalaWidgets') for r in lector.listar(top) if r.endswith('.swift'))
         if hasattr(lector, 'precargar'):
-            lector.precargar(pruebas + self.app + ['qa/coverage-index.json', 'qa/ci-ui-tiempos.json'])
+            lector.precargar(pruebas + self.app + ['qa/ci-ui-tiempos.json'])
         self.clases_de = {}        # fichero de prueba -> [clases]
         self.casos = {}            # clase -> nº de casos
         self.fuente_prueba = {}    # fichero de prueba -> fuente
@@ -393,7 +447,7 @@ class Arbol:
             for nombre, cuerpo, _ in miembros_de(src):
                 self.tokens_miembro[nombre].update(tokens_de_prueba(cuerpo))
         self._llamadores = {}
-        self.indice = self._json('qa/coverage-index.json').get('areas', [])
+        self.indice = self._indice()
         self.tiempos = self._json('qa/ci-ui-tiempos.json').get('suites', {})
         self._fuente_app = {}
         self._tipos = None
@@ -401,14 +455,27 @@ class Arbol:
         self.tokens = {}
         self.df = defaultdict(int)
         for rel, src in self.fuente_prueba.items():
-            toks = dict.fromkeys(tokens_de_prueba(src), 'directo')
+            # En orden: el primero de los tokens que casan con un identificador es el que puntúa
+            # (`por_ids`), y en el orden de hash de un conjunto cambiaba de corrida a corrida.
+            toks = dict.fromkeys(sorted(tokens_de_prueba(src)), 'directo')
             for nombre, tm in self.tokens_miembro.items():
                 if tm and rel in self.llamadores(nombre):
-                    for t in tm:
+                    for t in sorted(tm):
                         toks.setdefault(t, f'vía {nombre}')
             self.tokens[rel] = toks
             for t in toks:
                 self.df[t] += len(self.clases_de[rel])
+
+    def _indice(self):
+        """Las áreas del índice de cobertura, en el formato que traiga el árbol (`qa/cobertura.py`)."""
+        if cobertura is None:
+            return self._json('qa/coverage-index.json').get('areas', [])
+        try:
+            return cobertura.cargar(lector=self.lector).get('areas', [])
+        except FileNotFoundError:
+            return []
+        except ValueError as e:
+            uso(f'índice de cobertura ilegible: {e}')
 
     def _json(self, rel):
         txt = self.lector.leer(rel)
@@ -441,17 +508,19 @@ class Arbol:
     def tipos(self):
         """(tipo -> fichero que lo declara, tipo -> ficheros de la app que lo nombran)."""
         if self._tipos is None:
+            # Cada fichero se limpia UNA vez. Y los usos salen de cruzar sus palabras (`\w+`) con los
+            # tipos declarados: un nombre de tipo es `[A-Z]\w+`, así que casa con lo mismo que la
+            # alternancia `\b(Tipo1|Tipo2|…)\b` de antes, que con miles de tipos se llevaba ~16 s.
+            limpio = {rel: sin_comentarios(self.fuente(rel)) for rel in self.app}
             decl = {}
             for rel in self.app:
-                for t in TIPO_RE.findall(sin_comentarios(self.fuente(rel))):
+                for t in TIPO_RE.findall(limpio[rel]):
                     decl.setdefault(t, rel)
             usos = defaultdict(set)
-            if decl:
-                pat = re.compile(r'\b(' + '|'.join(sorted(map(re.escape, decl), key=len, reverse=True)) + r')\b')
-                for rel in self.app:
-                    for t in set(pat.findall(sin_comentarios(self.fuente(rel)))):
-                        if decl[t] != rel:
-                            usos[t].add(rel)
+            for rel in self.app:
+                for t in set(PALABRA_RE.findall(limpio[rel])) & decl.keys():
+                    if decl[t] != rel:
+                        usos[t].add(rel)
             self._tipos = (decl, usos)
         return self._tipos
 
@@ -542,7 +611,7 @@ def planear(arbol, diff, techo_min, techo_clases):
                     usados.setdefault(k, (t, via))
             if not usados:
                 continue
-            ej = sorted(usados, key=lambda k: arbol.df[usados[k][0]])[:3]
+            ej = sorted(usados, key=lambda k: (arbol.df[usados[k][0]], k))[:3]
             vias = sorted({v for _, v in usados.values() if v != 'directo'})
             motivo = f'{origen}: {", ".join(ej)}' + (' …' if len(usados) > 3 else '') + (f' ({vias[0]})' if vias and len(vias) == len(usados) else '')
             for c in arbol.clases_de[rel]:
@@ -576,7 +645,7 @@ def planear(arbol, diff, techo_min, techo_clases):
             avisos.add(f'{f}: sin líneas tocadas que caigan en un miembro; cuenta el fichero entero ({len(nombres)} miembros)')
         for m in sorted(nombres):
             llam = arbol.llamadores(m)
-            for rel in llam:
+            for rel in sorted(llam):
                 for c in arbol.clases_de[rel]:
                     anotar(c, 'ayudante', 1.0 / len(llam), f'llama a {m} ({os.path.basename(f)})', f)
 
@@ -629,7 +698,7 @@ def planear(arbol, diff, techo_min, techo_clases):
             frontera, vistos = {f}, {f}
             for salto in (1, 2):
                 siguiente = set()
-                for g in frontera:
+                for g in sorted(frontera):
                     for t in por_fichero.get(g, []):
                         u = usos.get(t, set())
                         if len(u) > MAX_ANFITRIONES:
@@ -713,7 +782,7 @@ def informe(plan):
 
 def main():
     ap = argparse.ArgumentParser(description='Clases de YalaUITests que pasan por lo tocado.')
-    ap.add_argument('--base', default='origin/2.3', help='rama o commit base (default origin/2.3)')
+    ap.add_argument('--base', help='rama o commit base (por defecto, la de qa/scripts/base-de-la-rama.sh)')
     ap.add_argument('--cabeza', help='commit cabeza; sin él, el árbol de trabajo (con lo no versionado)')
     ap.add_argument('--archivos', nargs='+', help='lista de ficheros en vez de git (sin líneas ni textos)')
     ap.add_argument('--repo', default='.', help='repo donde correr git (default .)')
@@ -740,7 +809,7 @@ def main():
         top = None
     else:
         top = git('rev-parse', '--show-toplevel', repo=a.repo).strip()
-        diff = Diff.de_git(top, a.base, a.cabeza)
+        diff = Diff.de_git(top, a.base or base_por_defecto(a.repo), a.cabeza)
     if a.arbol_de:
         lector = DeGit(top or a.repo, a.arbol_de)
     else:

@@ -42,9 +42,11 @@ const CODE_IN_BODY = new RegExp(`(?:${CODE_LABELS.map(escapeRegExp).join("|")})\
 
 export function gmailConfirmationCode(mail: Pick<ParsedMail, "subject" | "text">): string | null {
   // Asunto: «(#123456789) …», «(n.º 123456789) …», «(Nr. 123456789) …».
-  const inSubject = /\([^)\d]{0,12}(\d{6,12})\s*\)/.exec(mail.subject);
+  const inSubject = /\([^)\d]{0,12}(\d{6,12})\s*\)/.exec(stripAddresses(mail.subject));
   if (inSubject) return inSubject[1];
-  const body = stripUrls(mail.text);
+  // Fuera enlaces y direcciones de correo (la nuestra, `auto+<código>@…`, lleva cifras y puede traer 8 seguidas; también
+  // el remitente o el destinatario citados en el cuerpo): sus cifras no son el código, ni con rótulo delante ni sueltas.
+  const body = stripAddresses(stripUrls(mail.text));
   const labelled = CODE_IN_BODY.exec(body);
   if (labelled) return labelled[1];
   // Sin rótulo reconocible: el único número suelto de 8 a 10 cifras del cuerpo (el código de Gmail mide 9). Si hay más de
@@ -101,6 +103,11 @@ export function gmailTemplateShape(mail: GmailMail, maxChars = 700): string {
 
 function stripUrls(s: string): string {
   return s.replace(/https?:\/\/[^\s"'<>]+/gi, " ");
+}
+
+/** Quita las direcciones de correo (`algo+12345678@dominio`, con o sin `<>` o `mailto:`). */
+function stripAddresses(s: string): string {
+  return s.replace(/[^\s@<>"'(),;:\[\]]+@[^\s@<>"'(),;:\[\]]+/g, " ");
 }
 
 function decodeHtmlAttr(s: string): string {

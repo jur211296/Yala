@@ -192,10 +192,7 @@ struct AccountsCarouselView: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .foregroundStyle(Color(card: look.foreground))
                 .frame(width: DS.Icon.badgeMedium, height: DS.Icon.badgeMedium)
-                .glassEffect(
-                    .regular.tint(look.hasLightText ? Color.black.opacity(0.25) : Color.white.opacity(0.5)).interactive(),
-                    in: Circle()
-                )
+                .contentControlFill(Circle(), tint: look.hasLightText ? Color.black.opacity(0.25) : Color.white.opacity(0.5))
                 .frame(width: AccountCardView.designButtonSize, height: AccountCardView.designButtonSize)
                 .contentShape(Circle())
         }

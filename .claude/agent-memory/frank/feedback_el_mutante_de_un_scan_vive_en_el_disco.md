@@ -3,6 +3,8 @@ name: el-mutante-de-un-scan-vive-en-el-disco
 description: Un source-scan lee el fichero al CORRER, no al compilar; una tanda que compila el mutante y restaura antes de correr da por vivos a todos los mutantes de cableado.
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El mutante de un scan vive en el disco"
 ---
 
 **Los mutantes que solo caza un source-scan se aplican en disco DURANTE la corrida**, no solo en el build.

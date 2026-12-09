@@ -42,7 +42,8 @@ struct ChatVoiceInputGateTests {
             contentsOf: Self.repoRoot.appendingPathComponent("Yala/App/Views/Chat/ChatSheetView.swift"), encoding: .utf8)
         let inicio = try #require(code.range(of: "private func toggleVoiceInput() async {"))
         let cuerpo = code[inicio.upperBound...].prefix(900)
-        #expect(cuerpo.contains("dataConsentAccepted: appPreferences.aiDataConsentAccepted"))
+        // Con la versión vigente del permiso (lote nocturno A de 2.3.1).
+        #expect(cuerpo.contains("dataConsentAccepted: appPreferences.hasCurrentAIDataConsent"))
         #expect(cuerpo.contains("case .askConsent:"))
         #expect(cuerpo.contains("showVoiceConsentAlert = true"))
         // La única llamada a grabar fuera de la regla es la del «Activar» de la alerta.

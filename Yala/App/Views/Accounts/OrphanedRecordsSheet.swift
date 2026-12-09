@@ -132,6 +132,14 @@ struct OrphanedRecordsSheet: View {
         }
     }
 
+    /// Con «Solo gastos» un gasto va sin «-», como en Registros (`SoloGastosPulidoLogic`). El registro se lee del
+    /// contexto que lo cargó; si ya no está o se borró, el importe tal cual.
+    private func shownAmount(of record: OrphanedRecordsViewModel.Record) -> Double {
+        guard let transaction: TransactionItem = modelContext.registeredModel(for: record.id),
+              !transaction.isDeleted, transaction.modelContext != nil else { return record.amount }
+        return SoloGastosPulidoLogic.shownAmount(transaction)
+    }
+
     private func recordRow(_ record: OrphanedRecordsViewModel.Record) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
             VStack(alignment: .leading, spacing: DS.Spacing.xs) {
@@ -143,7 +151,7 @@ struct OrphanedRecordsSheet: View {
                     .foregroundStyle(.secondary)
             }
             Spacer(minLength: DS.Spacing.sm)
-            AmountText(value: record.amount, currencyCode: record.currencyCode)
+            AmountText(value: shownAmount(of: record), currencyCode: record.currencyCode)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("orphaned_records_row")

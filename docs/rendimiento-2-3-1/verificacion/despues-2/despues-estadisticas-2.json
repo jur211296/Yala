@@ -1,0 +1,68 @@
+{
+ "traza": "/Users/max-jur/Claude/entregas/2026-12-06-tirones-2-3-1-verificar-continuar/trazas-pasada2/despues-estadisticas-2.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   28.8,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 3,
+ "congelamientos_total_50": 4,
+ "peor_total_ms": 811,
+ "cpu_yala_total_pct": null,
+ "despertares_yala_s": null,
+ "tramos": [
+  {
+   "tramo": "estadisticas-tendencias",
+   "inicio_s": 2.52,
+   "duracion_s": 4.1,
+   "congelamientos_100": 2,
+   "congelamientos_50": 2,
+   "peor_ms": 409,
+   "entrada_ms": 594,
+   "cps_mediana": 55,
+   "cps_min": 51,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "estadisticas-tendencias-desplazar",
+   "inicio_s": 6.62,
+   "duracion_s": 6.6,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 55.5,
+   "cps_min": 14,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "estadisticas-distribucion",
+   "inicio_s": 14.82,
+   "duracion_s": 4.3,
+   "congelamientos_100": 1,
+   "congelamientos_50": 2,
+   "peor_ms": 811,
+   "entrada_ms": 996,
+   "cps_mediana": 0.0,
+   "cps_min": 0,
+   "cpu_yala_pct": null
+  },
+  {
+   "tramo": "estadisticas-distribucion-desplazar",
+   "inicio_s": 19.08,
+   "duracion_s": 6.4,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": null,
+   "cps_mediana": 35,
+   "cps_min": 26,
+   "cpu_yala_pct": null
+  }
+ ]
+}

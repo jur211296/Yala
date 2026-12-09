@@ -3,6 +3,8 @@ name: mi-arreglo-empeora-un-ticket-hermano
 description: Un motivo nuevo que viaja por un canal compartido puede empeorar el síntoma de OTRO ticket abierto — mídelo y anótalo allí, en vez de arreglarlo por motivo, que deja sin aviso al gesto legítimo.
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "Mi arreglo empeora un ticket HERMANO"
 ---
 
 Cuando cambias por qué motivo sale un aviso, recorre **quién más escucha ese canal**. Si un ticket abierto ya

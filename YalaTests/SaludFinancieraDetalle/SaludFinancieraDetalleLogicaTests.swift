@@ -377,7 +377,10 @@ struct SaludFinancieraDetalleTextosTests {
         ]
         leidas += L.Seccion.allCases.map(T.seccion)
         leidas += [L.Estado.bien, .paraRevisar, .sinDatos].map(T.estado)
-        leidas += [L.MotivoSinNota.creaUno, .agregaPagos, .registraHoy, .sinDatos].map(T.motivo)
+        leidas += [L.MotivoSinNota.creaUno, .cuentaDesde(fecha), .agregaPagos, .registraHoy, .sinDatos].map(T.motivo)
+        // Presupuestos que aún no cuentan (encargo de claridad, 6-dic-2026): tres claves más.
+        leidas += [T.aunNoCuentan(L.AunNoCuentan(desde: fecha, nombres: ["x"])),
+                   T.aunNoCuentan(L.AunNoCuentan(desde: fecha, nombres: ["x", "y"]))]
         leidas += [L.Consejo.noAlcanza(finDeMes: fecha), .presupuestoPasado(nombre: "x"), .variosPasados(2),
                    .pagoVencido(nombre: "x"), .creaPresupuesto, .agregaPagos,
                    .registraMasSeguido, .todoBien].map(T.consejo)
@@ -385,7 +388,7 @@ struct SaludFinancieraDetalleTextosTests {
         for texto in leidas {
             #expect(!texto.contains("saludDetalle."), "Clave sin texto: \(texto)")
         }
-        #expect(try Self.table("es").count == 90)
+        #expect(try Self.table("es").count == 93)
     }
 
     @Test(arguments: locales)

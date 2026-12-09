@@ -65,10 +65,10 @@ final class ReceiptDropUITests: XCTestCase {
         cancel.tap()
         XCTAssertTrue(consent.waitForNonExistence(timeout: 10), "El aviso de consentimiento no se cerró.")
 
-        // La fila de acciones del Panel y no el flotante: en el iPad el Panel cabe sin scroll y el flotante no entra.
-        let image = app.buttons["panel_action_image"]
-        XCTAssertTrue(image.waitForHittable(timeout: 10), "Falta la acción de imagen del Panel (panel_action_image).")
-        image.tap()
+        // Variante B: el «+» está siempre, también en el iPad.
+        let image = app.buttons["fab_new_transaction"]
+        XCTAssertTrue(image.waitForHittable(timeout: 10), "Falta el «+» del Panel (fab_new_transaction).")
+        app.openImageEntryFromFAB()
 
         let again = app.alerts.firstMatch
         XCTAssertTrue(again.waitForExistence(timeout: 10), "Abrir el registro por imagen tenía que pedir consentimiento.")

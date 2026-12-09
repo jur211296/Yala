@@ -155,9 +155,10 @@ struct CerrarSesionCuentaVaciaTests {
         #expect(count(context, since: anchorBeforeEverything) == 1, "contó \(String(describing: count(context, since: anchorBeforeEverything)))")
     }
 
-    /// Borrar una subcategoría de serie cuenta, y su categoría también: el historial anota el cambio de la relación en la
-    /// categoría madre (medido, 2026-11-19). Es lo que el contador hacía antes de este arreglo; aquí solo se fija que lo
-    /// de la persona no desaparece por venir de algo que creó la app.
+    /// Borrar una subcategoría de serie cuenta. Hasta el lote L07 (2-dic-2026) contaba también la categoría madre, porque
+    /// el historial anota ahí el cambio de la relación (medido, 2026-11-19); desde entonces ese lado «muchos» de un
+    /// uno-a-muchos no cuenta por sí solo (`PersonalExportPendingCounter.oneToManyInverseSides`): el borrado ya lo dice.
+    /// Lo que se fija sigue siendo lo mismo: lo de la persona no desaparece por venir de algo que creó la app.
     @Test("borrar una subcategoría de serie cuenta: el borrado tiene que viajar")
     func deletedSeed_counts() throws {
         let dir = try freshDir(); defer { discardTestStoreDirectory(dir) }
@@ -166,7 +167,7 @@ struct CerrarSesionCuentaVaciaTests {
         context.delete(account.seedSubcategory)
         try context.save()
 
-        #expect(count(context, since: anchorBeforeEverything) == 2, "contó \(String(describing: count(context, since: anchorBeforeEverything)))")
+        #expect(count(context, since: anchorBeforeEverything) == 1, "contó \(String(describing: count(context, since: anchorBeforeEverything)))")
     }
 
     @Test("un aviso de serie que la persona activa cuenta")

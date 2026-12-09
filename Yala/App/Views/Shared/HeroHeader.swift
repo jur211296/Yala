@@ -232,7 +232,7 @@ struct HeroClaroRows: Layout {
     }
 }
 
-/// El «?» junto al rótulo del hero: el mismo círculo de vidrio que el del Panel y que la ayuda de los widgets, y como
+/// El «?» junto al rótulo del hero: el mismo círculo (relleno sólido, `contentControlFill`) que el del Panel y que la ayuda de los widgets, y como
 /// ellos solo con «Mostrar ayudas» encendido. No presenta nada: avisa a quien lo monta, que es quien cuelga la hoja.
 struct HeroInfoButton: View {
     let identifier: String

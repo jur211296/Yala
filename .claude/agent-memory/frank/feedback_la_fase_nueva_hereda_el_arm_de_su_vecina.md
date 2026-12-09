@@ -3,6 +3,8 @@ name: la-fase-nueva-hereda-el-arm-de-su-vecina
 description: Una fase de fallo nueva copiada de `.failed` heredó su salida sin desarmar, y un bloqueo que dura semanas convirtió la reanudación a ciegas en un borrado diferido
 metadata:
   type: feedback
+  indice: lecciones-de-codigo
+  titulo: "La fase nueva hereda el arm de su vecina"
 ---
 
 Al añadir una fase de fallo copiando la vecina (`.groupsPending` desde `.failed` en el aviso del espejo tardío), copié su «Dejarlo por ahora» = `dismiss()` sin retirar el arm. Las tres lentes de la review lo cazaron a la vez: el arranque reanudaba el borrado a ciegas en cada arranque, y como el motivo nuevo dura semanas (sesión caducada, canal en pausa), el borrado acababa corriendo cuando los cambios subían, llevándose todo lo creado entretanto.

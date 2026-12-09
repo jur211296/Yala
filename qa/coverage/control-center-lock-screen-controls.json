@@ -1,0 +1,14 @@
+{
+  "area": "control-center-lock-screen-controls",
+  "codeGlobs": [
+    "YalaWidgets/ControlWidgets.swift",
+    "Yala/Shared/ControlCenterIntents.swift"
+  ],
+  "scenarioIDs": [
+    "F-WCS-04"
+  ],
+  "classification": "manual",
+  "coverage": "2026-11-01 (S35f2): control «Nuevo registro» (NewRecordControl + OpenNewTransactionIntent deja new-transaction en pendingControlAction) y la app lo atiende en checkForPendingControlAction. unit:YalaTests/ControlCenterNewRecordWiringTests (cada acción escrita por un intent tiene su caso; camino de executeAction; registro en el bundle; textos en 16 idiomas) + simulador: clave escrita en el App Group → al abrir, Nuevo registro y la clave consumida. Añadir el control al Centro de Control y tocarlo: device-QA | manual",
+  "owner": "",
+  "lastVerified": "2026-11-01"
+}

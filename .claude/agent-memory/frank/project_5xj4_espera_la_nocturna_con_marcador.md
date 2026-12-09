@@ -3,6 +3,8 @@ name: project-5xj4-espera-la-nocturna-con-marcador
 description: Por qué la card 5xj4 (formulario a medias vuelve vacío en el CI) sigue en in-progress tras el PR #724 (2026-11-01)
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "project-5xj4-espera-la-nocturna-con-marcador"
 ---
 
 La card `tablero-un-nuevo-registro-a-medias-vuelve-vacio-5xj4` queda en `in progress` (frank) esperando la primera

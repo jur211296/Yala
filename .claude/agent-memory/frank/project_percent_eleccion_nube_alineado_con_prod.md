@@ -3,6 +3,8 @@ name: percent-eleccion-nube-alineado-con-prod
 description: PR #128 — el repo ya no puede apagar la card born-cloud del Welcome en un deploy; desplegado y verificado en prod, y deja viva una ventana en que una card miente a la visita
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "percent-eleccion-nube-alineado-con-prod"
 ---
 
 **Paso 1 del rediseño de sesiones, cerrado y DESPLEGADO el 2026-09-10** (PR #128, merge `c4d5967a`).

@@ -3,6 +3,8 @@ name: aviso-attest-personal-en-dos-superficies
 description: PR #177 — el aviso fijo del canal personal cerró el hermano de #176, y de paso arregló un check verde «Todo sincronizado» que salía con el motor parado; el «agujero» del 401 de attest se midió el 16-sep y no era del aviso
 metadata:
   type: project
+  indice: estado-del-trabajo
+  titulo: "aviso-attest-personal-en-dos-superficies"
 ---
 
 **El aviso fijo de «este teléfono no puede sincronizar tus datos» ya existe para el canal personal, en

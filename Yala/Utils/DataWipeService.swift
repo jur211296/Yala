@@ -1250,6 +1250,10 @@ final class DataWipeService {
         defaults.removeObject(forKey: InboxGroupDraftsHiddenHere.key)   // Gastos de grupo quitados de la Bandeja solo aquí
         defaults.removeObject(forKey: InboxSameExpenseDistinct.key)     // «Son distintos» y «Separar» de la Bandeja (solo aquí)
         defaults.removeObject(forKey: InboxPlannedDistinct.key)         // «No es ese pago» de la Bandeja (solo aquí)
+        defaults.removeObject(forKey: BandejaIAParejas.key)             // Parejas que propuso la IA de la Bandeja (solo aquí)
+        // El día en que se cerró «La IA puede ordenar estos cargos por ti» (lote nocturno D): tras vaciar, la Bandeja
+        // empieza de cero y el aviso vuelve a ofrecerse, en los dos borrados (el que conserva los ajustes y el que no).
+        defaults.removeObject(forKey: BandejaIAAvisoLogic.dismissedAtKey)
         defaults.removeObject(forKey: "lastSplitType")            // Memoria del split del formulario de TX
         defaults.removeObject(forKey: "lastSplitPercentage")
         defaults.removeObject(forKey: DescriptionShortcutHintLogic.openingsKey) // Pista de los atajos del formulario (L2-8)
@@ -1342,6 +1346,9 @@ final class DataWipeService {
         // vaciado de la shell sin sesión privada) devuelven a Yala completo. «Vaciar datos» con vida personal conserva los
         // ajustes, y con ellos esta marca: la persona sigue en la vista que eligió (encargo S27i).
         GroupsOnlyViewMark.clear(defaults)
+        // Lote L07: el idioma elegido al entrar y «venía a crear su primer grupo» son de esta persona, no de la siguiente
+        // (`PrimerUsoMarcas`). Salvo en la vuelta al neutro de la puerta de Grupos, que es de la misma persona entrando.
+        PrimerUsoMarcas.forgetForNextPerson(defaults)
         // El grupo en el que abre «Nuevo gasto» (decisión 39 de 2.3): de esta persona, no de la siguiente.
         LastExpenseGroupMark.clear(defaults)
 

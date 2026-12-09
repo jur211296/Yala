@@ -1,0 +1,23 @@
+{
+  "area": "photo-sheet-native-close-inline-note-autoclose",
+  "codeGlobs": [
+    "Yala/App/Views/Image/ImageSelectionView.swift",
+    "Yala/App/Views/Image/EntrySheetCloseButton.swift",
+    "Yala/App/Views/Image/DraftNoteInlineEditor.swift",
+    "Yala/App/Views/Image/ImageEntryAutoClose.swift",
+    "Yala/App/Views/Voice/VoiceDraftReviewCard.swift",
+    "Yala/App/Views/Voice/MultiDraftReviewList.swift",
+    "Yala/App/Views/Groups/Captura/GroupCaptureChrome.swift",
+    "Yala/App/Views/Groups/Captura/GroupPhotoCaptureView.swift",
+    "Yala/App/Views/Groups/GroupReceiptSplitView.swift"
+  ],
+  "scenarioIDs": [
+    "photo-sheet-native-close",
+    "photo-sheet-inline-note",
+    "photo-sheet-autoclose"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/XNativaHojaFotoUITests + xcuitest:YalaUITests/ImageEntryReviewUITests + unit:YalaTests/XNativaHojaFotoNoteTests,XNativaHojaFotoAutoCloseTests,XNativaHojaFotoWiringTests | 2026-11-17 (encargo «Hoja de foto: X nativa, cabecera ordenada, descripción editable y cierre automático»): la X del sistema (role .close, 44 pt) en la misma fila que el título y las miniaturas, en personal y en Voz/Foto de Grupos; la descripción de «Esto leí» se corrige tocándola (solo la hoja de foto) y el nombre de cada línea del reparto de Grupos igual; con todo guardado y sin avisos la hoja enseña «Guardado» ~0,6 s y se cierra sola. Device-QA en el iPhone 14 pendiente (teclado real en la fila). | 2026-11-22 (opción A de «Esto leí»): la X pasa a la izquierda y el título al centro; tocar la fila ya no abre el formulario (es «Ver todo», `test_review_seeAll_opensTheFullFormInTheSameSheet_andBackReturns`). | 2026-12-01 (lote bugs del barrido build 15): unit:YalaTests/LoteBugsBarridoBuild15/PropinaPedidaNoAvisaTests,EntreTodosEsTodoElGrupoTests",
+  "owner": "",
+  "lastVerified": "2026-12-03"
+}

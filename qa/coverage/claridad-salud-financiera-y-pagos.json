@@ -1,0 +1,19 @@
+{
+  "area": "claridad-salud-financiera-y-pagos",
+  "codeGlobs": [
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleLogica.swift",
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleCargador.swift",
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleTexto.swift",
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleView.swift",
+    "Yala/App/Views/Panel/Sheets/SaludFinanciera/SaludFinancieraDetalleMuestra.swift",
+    "Yala/App/Views/Panel/ScheduledPaymentsWidget.swift",
+    "Yala/App/Logic/SetupDeckLogic.swift",
+    "Yala/App/Models/SetupChecklistManager.swift",
+    "Yala/App/Views/Panel/PanelSectionsConfigView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/ClaridadSaludYPagosUITests + unit:YalaTests/ClaridadSaludYPagos/PresupuestoQueAunNoCuentaTests,PagosDelMismoMesTests,WidgetPagosVacioTests,ConfigurarPanelConMazoTests | 2026-12-06 (Claridad en Salud financiera y pagos): con la nota mirando un período anterior a los presupuestos, la cápsula dice «Desde el …» y la sección explica por qué aún no cuenta y desde cuándo (un presupuesto de fechas ya terminado no promete fecha); «Te falta pagar este mes» y su «hasta el …» cuentan el mismo mes (fijado, ya resuelto); el vacío del widget de Pagos planificados dice qué mes mira cuando no es desde hoy («Nada pendiente en …»); lo que se enciende en «Configurar Panel» con Primeros pasos a medias sale enseguida y cada interruptor dice lo que el Panel enseña. Capturas antes/después en el iPhone 17 Pro.",
+  "owner": "frank",
+  "lastVerified": "2026-12-06"
+}

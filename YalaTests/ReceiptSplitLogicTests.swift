@@ -193,9 +193,10 @@ struct ReceiptPeopleMatcherTests {
         #expect(ReceiptPeopleMatcher.resolve(["Luis Gómez"], members: members).memberIDs == ["luis2"])
     }
 
-    @Test("«todos» deja la línea entre todos aunque nombre a alguien más")
+    @Test("«todos» solo deja la línea entre todos si nadie más la reclama: un nombre gana (lote L08, 2.3.1)")
     func allToken() {
-        #expect(ReceiptPeopleMatcher.resolve(["Ana", "@all"], members: members).memberIDs.isEmpty)
+        #expect(ReceiptPeopleMatcher.resolve(["@all"], members: members).memberIDs.isEmpty)
+        #expect(ReceiptPeopleMatcher.resolve(["Ana", "@all"], members: members).memberIDs == ["ana"])
     }
 
     @Test("la respuesta de la IA: extras sin incluir, nombres resueltos y avisos sin repetir")

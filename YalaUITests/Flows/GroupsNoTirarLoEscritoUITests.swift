@@ -29,9 +29,9 @@ final class GroupsNoTirarLoEscritoUITests: XCTestCase {
     // MARK: - Ayudas
 
     private func openNewExpenseFromList(_ app: XCUIApplication) {
-        let newExpense = app.buttons["groups_action_new_expense"]
-        XCTAssertTrue(newExpense.waitForExistence(timeout: 15), "No apareció «Nuevo gasto» arriba en Grupos.")
-        newExpense.tap()
+        // Variante B (2-dic-2026): con grupos, «Nuevo gasto» va en el menú del «+».
+        XCTAssertTrue(app.tapGroupsFABOption("groups_fab_new_expense", timeout: 15),
+                      "No apareció «Nuevo gasto» en el «+» de Grupos.")
         XCTAssertTrue(app.textFields["group_expense_description"].waitForExistence(timeout: 10),
                       "«Nuevo gasto» no abrió el formulario.")
     }

@@ -23,7 +23,7 @@ struct PanelSection<Content: View, Footer: View>: View {
     let title: String
     var subtitle: String? = nil
     var onPreferences: (() -> Void)? = nil
-    /// Acción inline "ver más" mostrada como chevron glass al lado del título.
+    /// Acción inline "ver más" mostrada como chevron en círculo sólido al lado del título.
     /// Mismo lenguaje visual que el toggle de "Tus finanzas" (`minus`/`plus`)
     /// — permite navegar al detalle sin un footer aparte.
     var onSeeMore: (() -> Void)? = nil
@@ -107,7 +107,7 @@ struct PanelSection<Content: View, Footer: View>: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(Color.primary)
                 .frame(width: DS.Panel.headerChevronSize, height: DS.Panel.headerChevronSize)
-                .glassEffect(.regular.interactive(), in: Circle())
+                .contentControlFill(Circle())
         }
         .accessibilityLabel(seeMoreAccessibilityLabel ?? "")
         .accessibilityHint(seeMoreAccessibilityHint ?? "")
@@ -123,7 +123,7 @@ struct PanelSection<Content: View, Footer: View>: View {
                 .fontWeight(.medium)
                 .foregroundStyle(Color.primary)
                 .frame(width: DS.Panel.headerAccessorySize, height: DS.Panel.headerAccessorySize)
-                .glassEffect(.regular.interactive(), in: Circle())
+                .contentControlFill(Circle())
         }
         .accessibilityLabel(L10n.Accessibility.widgetPreferences)
     }

@@ -92,3 +92,68 @@ export function makeD1Saturable(): D1Saturable {
     },
   };
 }
+
+export type OperacionEnvuelta = Operacion | "all";
+
+export interface D1Envuelto {
+  db: D1Database;
+  /** Llamadas que llegaron al D1 (ejecutadas o fallidas), en orden. */
+  llamadas: { op: OperacionEnvuelta; sql: string; fallo: boolean }[];
+  inyectar: (i: ((op: OperacionEnvuelta, sql: string) => Error | null) | null) => void;
+}
+
+/**
+ * El mismo punto de inyección sobre OTRO D1 de prueba (lote nocturno C, 5-dic-2026): el de `makeMailD1`, que trae las
+ * tablas del correo, el conector, el attest y Comercios en común, y sabe `.all()` y los `?1` numerados. Un fallo
+ * inyectado no ejecuta la sentencia, igual que arriba.
+ */
+export function envolverSaturable(base: D1Database): D1Envuelto {
+  const llamadas: D1Envuelto["llamadas"] = [];
+  let inyector: ((op: OperacionEnvuelta, sql: string) => Error | null) | null = null;
+  const pasar = (op: OperacionEnvuelta, sql: string) => {
+    const err = inyector ? inyector(op, sql) : null;
+    llamadas.push({ op, sql, fallo: err != null });
+    if (err) throw err;
+  };
+  type Stmt = { bind: (...p: unknown[]) => Stmt; first: <T>() => Promise<T | null>; all: <T>() => Promise<D1Result<T>>; run: () => Promise<D1Result> };
+  const envolver = (sql: string, real: Stmt): Stmt & { __real: Stmt; __sql: string } => {
+    let actual = real;
+    const stmt = {
+      __sql: sql,
+      get __real() {
+        return actual;
+      },
+      bind(...p: unknown[]) {
+        actual = actual.bind(...p);
+        return stmt;
+      },
+      async first<T>() {
+        pasar("first", sql);
+        return actual.first<T>();
+      },
+      async all<T>() {
+        pasar("all", sql);
+        return actual.all<T>();
+      },
+      async run() {
+        pasar("run", sql);
+        return actual.run();
+      },
+    };
+    return stmt;
+  };
+  const db = {
+    prepare: (sql: string) => envolver(sql, base.prepare(sql) as unknown as Stmt),
+    async batch(stmts: { __real: Stmt; __sql: string }[]) {
+      pasar("batch", stmts.map((s) => s.__sql).join(" ;; "));
+      return base.batch(stmts.map((s) => s.__real) as unknown as D1PreparedStatement[]);
+    },
+  } as unknown as D1Database;
+  return {
+    db,
+    llamadas,
+    inyectar: (i) => {
+      inyector = i;
+    },
+  };
+}

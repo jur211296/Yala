@@ -93,8 +93,22 @@ struct PersonalCloudKitSchemaParityTests {
     /// decisión de Jürgen del 24-nov-2026): como el anterior, solo los esquemas de desarrollo; Production lo despliega Dan
     /// antes de publicar un build que lo escriba. Ticket `2026-11-24-bandeja-unir-al-llegar`.
     ///
-    /// Los dos ya están en Production (`CD_creditLimit` el 23-nov y `CD_joinRecordRaw` el 25-nov-2026, desplegados por
-    /// Dan y re-exportados con `cktool`): la lista queda vacía.
+    /// **`CD_TransactionItem.CD_subcategoryFromGroupID`** (la categoría que el grupo le puso a tu registro de un gasto de
+    /// grupo, decisión A de Jürgen del 3-dic-2026): como los anteriores, solo los esquemas de desarrollo; Production lo
+    /// despliega Jürgen (o Dan con su OK) antes de publicar un build que lo escriba. Ticket
+    /// `2026-12-03-compartido-categoria-elegida-por-ti`.
+    ///
+    /// Los tres ya están en Production: `CD_creditLimit` el 23-nov, `CD_joinRecordRaw` el 25-nov y
+    /// `CD_subcategoryFromGroupID` el 4-dic-2026, en los dos contenedores (`yala` y `yala.dev`). Los ocho `.ckdb` se
+    /// re-exportaron con `cktool export-schema` el 4-dic-2026 y Development coincide con Production.
+    ///
+    /// **`CD_InboxDraft.CD_chosenGroupID`** (el grupo elegido de un borrador de la Bandeja dejado para después, decisión A
+    /// de Jürgen del 4-dic-2026): solo los esquemas de desarrollo; Production lo despliega Jürgen ANTES de publicar 2.3.1,
+    /// el build que lo escribe. Ticket `2026-12-03-bandeja-dejar-para-despues-pierde-el-grupo`.
+    ///
+    /// Ya está en Production: lo desplegó Dan el 6-dic-2026 en los dos contenedores (`yala` y `yala.dev`), y los cuatro
+    /// `.ckdb` de `yala*` se re-exportaron con `cktool export-schema` ese día (Development coincide con Production). La
+    /// lista queda vacía hasta el próximo campo.
     static let pendingProductionDeploy: [String: Set<String>] = [:]
 
     private static var schemasDir: URL {

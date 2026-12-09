@@ -3,6 +3,8 @@ name: medir-en-simulador-salida-y-pid
 description: Dos trampas medidas el 2026-10-05 al instrumentar y vigilar corridas en el simulador — dónde sale el print de la app y qué PID recibe el centinela
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "Medir en simulador: salida y PID"
 ---
 
 **Para leer un `print` temporal de la app, lanza con `simctl launch --console-pty` en background.**

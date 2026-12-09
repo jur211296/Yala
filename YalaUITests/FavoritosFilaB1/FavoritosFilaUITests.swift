@@ -23,7 +23,7 @@ final class FavoritosFilaUITests: XCTestCase {
         let extra = extraFavorites > 0 ? ["-uitest-seed-extra-favorites", "\(extraFavorites)"] : []
         app.launchForUITest(pro: true, seed: "formulario", extraArguments: extra)
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         XCTAssertTrue(app.textFields["new_transaction_amount"].waitForExistence(timeout: 5), "No se abrió el formulario.")
         XCTAssertTrue(app.buttons["new_transaction_favorites_see_all"].waitForExistence(timeout: 5),
                       "No salió la fila de favoritos.")

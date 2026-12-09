@@ -3,6 +3,8 @@ name: el-final-del-scroll-se-mide-hasta-que-para
 description: Medir «al final del scroll» en XCUITest — N arrastres fijos no llegan con 2 años de datos ni con AX5; arrastrar hasta que la pantalla deje de cambiar, semilla corta, y el arrastre en la columna del botón (no en la barra lateral)
 metadata:
   type: feedback
+  indice: simulador-y-capturas
+  titulo: "El final del scroll se mide hasta que para"
 ---
 
 «Al final del scroll» se mide arrastrando **hasta que dos capturas seguidas sean iguales** (con `sleep(2)` entre

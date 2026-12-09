@@ -1,0 +1,15 @@
+{
+  "area": "records-list-search",
+  "codeGlobs": [
+    "Yala/App/Logic/RecordsListSearchLogic.swift",
+    "Yala/App/Views/Records/Components/RecordsListSearchField.swift",
+    "Yala/Seed/DevSeedRecordsSearch.swift",
+    "Yala/App/Views/Records/Compartida/**",
+    "Yala/App/Views/Search/GlobalSearchView.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/RecordsListSearchUITests#test_records_pullingDown_noLongerRevealsASearchField,#test_searchTab_findsARecordByItsAmount + xcuitest:YalaUITests/RegistrosEstadisticasIguales/RegistrosEstadisticasIgualesUITests + unit:YalaTests/RegistrosFluidez/BuscarSinBarraEnRegistrosTests + unit:YalaTests/RecordsListSearchTests (RecordsListSearchLogicTests) | 2026-11-20 (Jürgen): se quita «Buscar en Registros» de Registros y de Estadísticas › Registros (la pestaña Buscar cumple esa función). Lo que hacía y Buscar no —importe y sin tildes— pasa a «Todo» de Buscar con la misma regla (`RecordsListSearchLogic`); los chips de un campo comparan sin tildes. Buscar solo dentro del período y los filtros a la vista queda en la card «Buscar: buscar solo dentro del período y los filtros que tengo puestos». El campo se queda para la hoja «Reusar» de Pagos planificados. || xcuitest:YalaUITests/RecordsListSearchUITests#test_pullingDown_revealsTheField_andAnAmountFindsItsRecord | 2026-11-11 (decisión 14 de 2.3, B1): «Buscar en Registros» asoma al tirar de la lista hacia abajo, busca en nota, categoría, subcategoría, cuenta, etiquetas e importe (al céntimo con decimales; parte entera sin ellos) dentro del período y los filtros, y la cabecera suma lo encontrado. Es de la lista, no de la sesión: no filtra el Panel ni las otras pestañas de Estadísticas. unit:YalaTests/RecordsListSearchTests (RecordsListSearchLogicTests, RecordsListSearchScreenTests). + unit:YalaTests/BugsUILote1/BugsUILote1Tests (14-nov: sin campo, el hueco no pinta un contenedor vacío; la animación y la escucha del texto cuelgan de la pila de RecordsTabView) | 2026-11-17: también en Estadísticas › Registros (lo ofrece RecordsSharedList). xcuitest:YalaUITests/RegistrosEstadisticasIguales/RegistrosEstadisticasIgualesUITests | 2026-11-17 (encargo «Reusar»): el campo deja de ser privado y lo usa también, siempre a la vista, la hoja de «Reusar». RecordsListSearch*Tests en verde.",
+  "owner": "",
+  "lastVerified": "2026-11-20"
+}

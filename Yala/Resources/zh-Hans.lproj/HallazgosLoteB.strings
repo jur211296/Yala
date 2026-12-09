@@ -1,0 +1,9 @@
+/* Lote B de hallazgos de 2.3.1 (3-dic-2026): textos que habían quedado desfasados. Tabla propia, leída con el idioma
+   de la app, para no tocar `Localizable.strings`, que editan a la vez otros lotes. */
+
+/* Ayuda del «Flujo del dinero» de Distribución con «Solo gastos»: el modo no enseña ingresos. */
+"hallazgosLoteB.sankeyWhatExpensesOnly" = "你这段时间的支出路径：钱流向哪里，按需求类型分组。色带越宽，支出越大。";
+
+/* Hoja de la parte «Presupuestos» de la nota cuando hay presupuestos pero ninguno cubre el período elegido
+   (p. ej. «Mes pasado» con uno creado este mes). */
+"hallazgosLoteB.budgetHeadlineNotThisPeriod" = "你的预算都不覆盖这段时间，所以这部分不计入。";

@@ -1,0 +1,32 @@
+{
+ "traza": "/private/tmp/claude-501/s/089713933469/scratchpad/trazas/antes/antes-reposo-5.trace",
+ "termico": [
+  "Nominal"
+ ],
+ "termico_intervalos": [
+  [
+   0.0,
+   60.9,
+   "Nominal"
+  ]
+ ],
+ "congelamientos_total_100": 0,
+ "congelamientos_total_50": 0,
+ "peor_total_ms": 0,
+ "cpu_yala_total_pct": 1.3,
+ "despertares_yala_s": 124.0,
+ "tramos": [
+  {
+   "tramo": "reposo",
+   "inicio_s": 2.81,
+   "duracion_s": 2.0,
+   "congelamientos_100": 0,
+   "congelamientos_50": 0,
+   "peor_ms": 0,
+   "entrada_ms": 0,
+   "cps_mediana": null,
+   "cps_min": null,
+   "cpu_yala_pct": 1.1
+  }
+ ]
+}

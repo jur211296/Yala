@@ -29,7 +29,7 @@ final class RegistroUnificadoUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchForUITest(pro: true, seed: "tarjeta-dos-lineas", extraArguments: ["-uitest-seed-registro-unificado"])
         XCTAssertTrue(app.waitForUITestReady(timeout: 90), "uitest_ready ausente — bootstrap/seed no completó.")
-        XCTAssertTrue(app.buttons["panel_action_new"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
+        XCTAssertTrue(app.buttons["fab_new_transaction"].waitForExistence(timeout: 10), "La app no llegó al Panel.")
         return app
     }
 
@@ -60,7 +60,7 @@ final class RegistroUnificadoUITests: XCTestCase {
     /// El chip dice la tarjeta y la cápsula de moneda del monto elige la línea.
     func test_nuevoRegistro_tarjetaConDosLineas_laCapsulaDeMonedaEligeLaLinea() {
         let app = launchWithCard()
-        app.buttons["panel_action_new"].tap()
+        app.openNewRecordFromFAB()
         _ = app.openSelectorFirstRow(chip: "new_transaction_account_chip", rowPrefix: "account_selector_row_")
         let cardRow = app.buttons["account_selector_row_\(card)"]
         XCTAssertTrue(cardRow.waitForExistence(timeout: 5), "No está la fila de la tarjeta.")

@@ -70,20 +70,30 @@ struct InsightsTabView: View {
 
     // MARK: - Body
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         ScrollView(.vertical, showsIndicators: false) {
             if let data = viewModel.insightData {
                 VStack(spacing: DS.Spacing.md) {
                     StatsGuideSlot()
                     heroSummary(data.periodSummary)
-                    // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                    StatsQuickActionsSlot()
                     filterBarPanel
 
                     if data.periodSummary.transactionCount == 0 {
                         YalaEmptyState(
                             icon: "sparkles",
-                            title: L10n.Insights.emptyTitle,
+                            title: expensesOnlyAwareEmptyTitle(L10n.Insights.emptyTitle),
                             message: L10n.Insights.emptyBody
                         )
                         .padding(.top, DS.Spacing.xxxxl)
@@ -140,9 +150,9 @@ struct InsightsTabView: View {
                         // 12 + 8 = 20 pt sobre la primera sección, el mismo aire que entre tarjetas: con 12 el título
                         // «Tu salud financiera» colgaba de la fila de acciones en vez de encabezar su tarjeta.
                         .padding(.top, DS.Spacing.sm)
-                        // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-                        // por encima de los dos (mismo margen que `RecordsTabView`).
-                        .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                        // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+                        // por encima de él (mismo margen que `RecordsTabView`).
+                        .padding(.bottom, DS.Button.compactFabClearance)
                     }
                 }
                 .padding(.top, DS.Spacing.sm)
@@ -253,7 +263,7 @@ struct InsightsTabView: View {
                     // Escrito con cifras que ya no son las de ahora: se dice, con su hora y «Actualizar» (opción B de
                     // Jürgen, 2026-11-17). Con las mismas cifras no sale.
                     if let writtenAt = viewModel.aiWrittenWithOlderDataAt {
-                        aiStaleMark(writtenAt: writtenAt)
+                        AIStaleMarkView(writtenAt: writtenAt, viewModel: viewModel)
                     }
                 }
             } else if let error = viewModel.aiError, contentMode != .observations {
@@ -269,63 +279,6 @@ struct InsightsTabView: View {
         } else {
             generateAIButton
         }
-    }
-
-    // MARK: - Texto de IA con cifras viejas
-
-    /// «Escrito con tus datos de las 18:05 · Actualizar», debajo del resumen. En fila si cabe; con texto grande,
-    /// «Actualizar» baja a su línea. Con el techo del día gastado, o si la regeneración falló, dice por qué debajo.
-    private func aiStaleMark(writtenAt: Date) -> some View {
-        let label = Text(L10n.ResumenIAHora.writtenAt(L10n.ResumenIAHora.time(writtenAt)))
-            .font(DS.Typography.caption)
-            .foregroundStyle(.secondary)
-        let button = Button {
-            Task { await viewModel.refreshStaleAI() }
-        } label: {
-            Text(L10n.ResumenIAHora.refresh)
-                .font(DS.Typography.labelSmall)
-                .foregroundStyle(theme.accentText)
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityHint(L10n.ResumenIAHora.refreshHint)
-        .accessibilityIdentifier("insights_ai_stale_refresh")
-
-        return VStack(alignment: .leading, spacing: 0) {
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: DS.Spacing.xs) {
-                    label.fixedSize()
-                    Text(verbatim: "·")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    button.fixedSize()
-                }
-                VStack(alignment: .leading, spacing: 0) {
-                    label.fixedSize(horizontal: false, vertical: true)
-                    button
-                }
-            }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("insights_ai_stale_mark")
-            if let reason = staleRefreshProblem {
-                Text(reason)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(DS.Semantic.warningForeground)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("insights_ai_stale_problem")
-            }
-        }
-        .padding(.horizontal, DS.Spacing.lg)
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    /// Por qué «Actualizar» no trajo un texto nuevo: el techo del día o el fallo de la llamada. Nunca en silencio.
-    private var staleRefreshProblem: String? {
-        if viewModel.staleRefreshBlockedByDailyCap { return L10n.ResumenIAHora.dailyCapReached }
-        if let error = viewModel.aiError { return AIInsightCardComponents.message(for: error) }
-        return nil
     }
 
     // MARK: - Generate AI Button

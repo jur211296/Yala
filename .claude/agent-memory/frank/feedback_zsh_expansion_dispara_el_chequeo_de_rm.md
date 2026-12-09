@@ -3,6 +3,8 @@ name: zsh-expansion-dispara-el-chequeo-de-rm
 description: Una expansión de zsh como ${(f)"$(…)"} hace que el chequeo de seguridad de Bash rechace el comando aunque no haya ningún rm; el filtro -only-testing se arma en un script bash 3.2 sin mapfile.
 metadata:
   type: feedback
+  indice: medir-y-entregar
+  titulo: "Expansión de zsh y el chequeo de rm"
 ---
 
 Para pasar N filtros `-only-testing` a `xcodebuild`, no armes el array en línea con expansiones de zsh

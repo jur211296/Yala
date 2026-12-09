@@ -149,6 +149,18 @@ struct TrendsTabView: View {
 
     // MARK: - Body
 
+    /// «Solo gastos» sin gastos: el cuerpo vacío dice lo mismo que el hero, «Sin gastos aún» o «Sin gastos en este
+    /// período» (lote C de la auditoría «Solo gastos», 2026-12). Fuera del modo, el título de siempre.
+    private func expensesOnlyAwareEmptyTitle(_ defaultTitle: String) -> String {
+        SoloGastosEstadisticasLogic.pageEmptyTitle(
+            isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+            isClosed: PeriodTenseLogic.isClosed(
+                period: sessionState.selectedPeriod, customRange: sessionState.customDateRange
+            ),
+            defaultTitle: defaultTitle
+        )
+    }
+
     var body: some View {
         // El lector del scroll deja «Entradas y salidas» a la vista cuando lo pide el widget (UX 2.2 · L15-3).
         ScrollViewReader { scrollProxy in
@@ -156,15 +168,13 @@ struct TrendsTabView: View {
             VStack(spacing: DS.Spacing.md) {
                 StatsGuideSlot()
                 heroSummary
-                // La acción principal arriba, como en el Panel; el flotante solo al bajar (card kzhe).
-                StatsQuickActionsSlot()
                 filterBarPanel
 
                 // Hero siempre montado: period menu accesible incluso con 0 tx.
                 if hasNoData {
                     YalaEmptyState(
                         icon: "chart.line.uptrend.xyaxis",
-                        title: L10n.Empty.noData
+                        title: expensesOnlyAwareEmptyTitle(L10n.Empty.noData)
                     )
                     .padding(.top, DS.Spacing.xxxxl)
                 } else {
@@ -186,9 +196,9 @@ struct TrendsTabView: View {
                             StatisticsCardsSkeleton()
                         }
                     }
-                    // Yala IA y «+» flotan encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
-                    // por encima de los dos (mismo margen que `RecordsTabView`).
-                    .padding(.bottom, DS.Button.fabStackClearance(buttons: 2))
+                    // El «+» flota encima en las cuatro pestañas de Estadísticas: al final del scroll, la última tarjeta sube
+                    // por encima de él (mismo margen que `RecordsTabView`).
+                    .padding(.bottom, DS.Button.compactFabClearance)
                 }
             }
             .padding(.top, DS.Spacing.sm)
@@ -738,7 +748,8 @@ struct TrendsTabView: View {
             weekdaySpending: weekdaySpending,
             currencyCode: defaultCurrencyCode,
             weekdayCardShown: weekdayWaiting == nil,
-            periodInProgress: trendsViewModel.panelDateInterval.contains(.now)
+            periodInProgress: trendsViewModel.panelDateInterval.contains(.now),
+            expensesOnly: sessionState.isExpensesOnlyMode
         )
     }
 
@@ -982,7 +993,8 @@ struct TrendsTabView: View {
             previousTotal: comparable ? previousPeriodTotal : nil,
             history: trendsViewModel.historicalTotals,
             historyUnit: TrendHistoryLogic.unit(for: trendsViewModel.detailPeriod),
-            cashFlow: cashFlowSummary,
+            // «Solo gastos»: la IA tampoco recibe ingresos frente a gastos (la misma frase que calla la versión gratis).
+            cashFlow: sessionState.isExpensesOnlyMode ? nil : cashFlowSummary,
             weekdaySpending: weekdaySpending,
             weekdayNames: Dictionary(uniqueKeysWithValues: (1...7).map { ($0, weekdayName($0)) }),
             currencyCode: defaultCurrencyCode,
@@ -1125,7 +1137,10 @@ struct TrendsTabView: View {
             // «Entradas y salidas» y no «Flujo de Efectivo», que se confundía con el «Flujo de caja» de Reportes; y el
             // selector en texto, que los tres iconos no decían qué cambiaban (UX 2.2 · L11-10). El widget del Panel y
             // el de la pantalla de inicio se llaman igual desde L15-1.
-            Text(L10n.UXL11D.inAndOut)
+            // Con «Solo gastos» no hay entradas: «Gasto por día/semana/mes/año», según la agrupación de la gráfica
+            // (lote A de la auditoría 2.4).
+            Text(sessionState.isExpensesOnlyMode
+                 ? L10n.AsistenteCuenta.SoloGastos.gastoPor(cashFlowGrouping) : L10n.UXL11D.inAndOut)
                 .font(DS.Typography.headline)
                 .foregroundStyle(.primary)
                 .accessibilityAddTraits(.isHeader)
@@ -1466,9 +1481,14 @@ struct TrendsTabView: View {
     /// (`TrendDataProcessor.finalBalanceIsApproximate`, ticket `fx-historical-balance-curve-unmarked`). Al recorrer la
     /// curva con el dedo el número es otro punto y no se mide; ingresos y gastos no son este ticket.
     private var currentKPIIsApproximate: Bool {
-        trendsViewModel.selectedMetric == .balance
-            && trendsViewModel.focusedDate == nil
-            && trendsViewModel.trendFinalBalanceIsApproximate
+        // Con el dedo sobre la gráfica la cifra es la de un punto, que no se mide: sin marca.
+        guard trendsViewModel.focusedDate == nil else { return false }
+        switch trendsViewModel.selectedMetric {
+        case .balance: return trendsViewModel.trendFinalBalanceIsApproximate
+        // Ingresos y gastos del período, con la marca de su lado (lote B de hallazgos 2.3.1).
+        case .income: return trendsViewModel.totalIncomeIsApproximate
+        case .expense: return trendsViewModel.totalExpenseIsApproximate
+        }
     }
 
     private var kpiIsLiveBalance: Bool {
