@@ -276,7 +276,9 @@ nonisolated struct PrefsOutbox {
     /// más bajo, pierda en el servidor (`noop/stale`), purgue su cambio y se quede mostrando un valor que el servidor no
     /// tiene (`personal-clock-ahead-wins-every-conflict-until-real-time-catches-up`). Hasta este cambio el reloj de prefs solo
     /// lo avanzaban sus propios `enqueue`. El servidor acota todo HLC guardado a `now() + 60 s`
-    /// (`qa/cloud/hlc01_cap_future_hlc.sql`), así que la guarda de 5 min solo deja fuera un remoto de verdad adelantado.
+    /// (`qa/cloud/hlc01_cap_future_hlc.sql`), y desde el 2026-12-09 se integra SIN guarda de deriva: con la hora del
+    /// teléfono atrasada, la guarda dejaba fuera la preferencia que acababa de ver (ticket
+    /// `phone-with-the-clock-behind-loses-after-seeing-the-row`).
     /// - Returns: el motivo de cada HLC que no se pudo integrar (para el rastro del llamador). Uno que no supera al reloj
     ///   propio no cuenta; uno que no parsea, tampoco (no es un reloj que mover).
     /// - Throws: `.readFailed` sin escribir si el archivo no se deja leer; `.persistFailed` en la escritura.

@@ -108,7 +108,9 @@ struct WelcomeOtherAccountWiringTests {
         #expect(flow[check.upperBound...].hasPrefix("\n            onLeaveICloudAside(provider)\n            return"))
         let fn = try body(of: "private func leavesICloudAsideInsteadOfSigningIn()", in: source)
         #expect(fn.contains("guard !CloudAuthService.shared.hasSession else { return false }"))
-        #expect(fn.contains("if case .bornCloud = activeEntry { return false }"))
+        // Desde el 2026-12-09 el alta también pasa por aquí (ticket `born-cloud-sign-up-over-mirror-imported-rows-skips-the-corpus-check`):
+        // la exclusión del alta ya no existe. Que el alta LLAME a esta función lo fija `AltaConDatosDeICloudWiringTests`.
+        #expect(!fn.contains("bornCloud"), "El alta volvió a quedar fuera de la puerta que deja iCloud aparte.")
         #expect(fn.contains("ICloudAsideEntryLogic.exit("))
         #expect(fn.contains("ICloudRestoreSessionSignal.isRestoringNow"))
         #expect(fn.contains("CloudClaimActionStore.shared.hasAnyClaim()"))
