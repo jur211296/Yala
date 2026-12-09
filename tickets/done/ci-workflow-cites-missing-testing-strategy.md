@@ -1,10 +1,11 @@
 ---
 id: ci-workflow-cites-missing-testing-strategy
-status: backlog
+status: done
 priority: very-low
 area: ci
 created: 2026-09-07
-updated: 2026-10-10
+updated: 2026-12-09
+card: tablero-el-workflow-del-ci-remite-tres-veces-a-t-vfr7
 source: medido de camino en el-job-de-tests-del-ci-no-tiene-timeout
 ---
 
@@ -69,10 +70,10 @@ Barrer de paso las otras citas sin ruta: `tickets/backlog/unit-suite-nondetermin
 
 ## Acceptance Criteria
 
-- [ ] Las tres citas de `TESTING-STRATEGY.md` en `.github/workflows/qa.yml` resuelven a algo que
+- [x] Las tres citas de `TESTING-STRATEGY.md` en `.github/workflows/qa.yml` resuelven a algo que
       existe desde el repo.
-- [ ] Decidido cuál de las dos vías, y escrito el porqué en el propio ticket.
-- [ ] Las otras cuatro citas sin ruta, barridas con el mismo criterio.
+- [x] Decidido cuál de las dos vías, y escrito el porqué en el propio ticket.
+- [x] Las otras cuatro citas sin ruta, barridas con el mismo criterio.
 
 ## Medido en 2.1 (triage 2026-10-08)
 
@@ -87,3 +88,27 @@ Triage 2026-10-08: abierto · low → very-low · las citas rotas siguen, pero e
 porqué vive ahora en el propio `qa.yml` («LOS UNIT BLOQUEAN», sobre el job `tests`) y en
 `.claude/rules/ci-qa.md`. `grep -c TESTING-STRATEGY .github/workflows/qa.yml` da 0. Queda el barrido
 de las otras citas sin ruta (`.claude/rules/testing.md` y `.claude/commands/cerrar.md`).
+
+## 2026-12-09 · cerrado (lote de arreglos internos 2.4)
+
+**Vía elegida: ninguna de las dos originales, una tercera — apuntar cada cita a lo que hoy cumple
+ese papel dentro del repo.** La vía 1 (traer el documento) ya no hace falta: el porqué del CI vive
+en `qa.yml` y `ci-qa.md` desde el 10-oct, y la «Lista Negra» la sustituyó la cuarentena
+(`qa/cuarentena.json`, con dueño y fecha). La vía 2 (ruta al vault) contradice que la SSOT sea el repo.
+
+- `.claude/commands/cerrar.md` (paso 3, disco): remite a `CLAUDE.md` «Corrección de errores» y a
+  `qa/scripts/disk-report.sh`, que es donde vive hoy la lección del disco lleno.
+- `.claude/workflows/full-review.js` (auditor de higiene, punto 4): cada `.disabled(` debe tener
+  dueño y fecha — entrada en `qa/cuarentena.json` o ticket citado en el propio `.disabled("…")`,
+  la regla vigente de `.claude/rules/testing.md`.
+- `.claude/rules/testing.md:74` ya era una mención histórica correcta (dice que el fichero no
+  existe y a dónde fue lo inestable): se deja.
+
+`git grep TESTING-STRATEGY -- .claude` queda solo con esa mención histórica.
+
+**Fuera de alcance, listadas y sin tocar** (comentarios Swift, `docs/`, cobertura y otros):
+`Yala/Utils/SwiftDataConfiguration.swift` (2), `YalaTests/TestHelpers.swift` (3),
+`YalaTests/CloudSync/IdentityRemapEmissionTests.swift`, `YalaTests/GroupsExportBuilderTests.swift`,
+`YalaUITests/Flows/GroupExpenseSuccessUITests.swift`, `YalaUITests/Flows/GroupsSmokeUITests.swift`,
+`docs/DECISIONS.md` (2), `docs/modo-nube/` (2), `docs/verificacion/` (3), `qa/coverage/groups-*.json` (4),
+`qa/scripts/disk-report.sh`, y tickets y encargos ya cerrados.
