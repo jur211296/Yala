@@ -40,4 +40,4 @@ y todo lo que apuntaba a `2.3.1` como rama de trabajo pasa a `2.4`. Mismo proced
 | Rulesets | **Verificado.** `1.0`, `2.3.1` y `2.4` exigían `tests`, `coverage-index` y `gateway`; no se tocaron. |
 | Rama `2.3.1` | **Borrada** el 9-dic por decisión de Jürgen (sí, en el chat de la sesión). Su punta es el tag `v2.3.1` (`2f92108bf`). Sale del push de `qa.yml` y de `ci-ramas-test.sh`. Su ruleset (28591626) queda huérfano: se propone borrarlo aparte. |
 | App Store | Jürgen liberó 2.3.1 en App Store Connect el 9-dic. |
-| GitHub Release | Sin hacer: se explicó y queda a decisión de Jürgen (2.1 y 2.2 tuvieron, 2.3 no). |
+| GitHub Release | **Hecha** con el sí de Jürgen: «Yala 2.3.1» en el tag `v2.3.1`, con las novedades publicadas en la App Store (es y en). |
