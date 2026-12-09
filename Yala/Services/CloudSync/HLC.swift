@@ -257,7 +257,8 @@ nonisolated struct HLC: Comparable, Hashable, Sendable, Codable, CustomStringCon
 /// `Date()` internamente. Struct con `mutating` (valor con estado explícito, sin isolation implícita).
 nonisolated struct HLCClock {
 
-    /// Máximo skew tolerado entre el reloj lógico y el de pared: 5 minutos. Lo aplican `send` y `receive`; `sendLocal` no.
+    /// Máximo skew tolerado entre el reloj lógico y el de pared: 5 minutos. Lo aplican `send` y `receive`; `sendLocal` y
+    /// `observePulled` no. En `send` la referencia no es solo la hora de pared: ver `serverReference`.
     static let maxDriftMillis: Int64 = 5 * 60 * 1_000
 
     /// Identidad de este nodo. Estampa todo timestamp emitido.
@@ -266,9 +267,21 @@ nonisolated struct HLCClock {
     /// Último timestamp conocido por el reloj (nil = aún no emitió/recibió nada).
     private(set) var latest: HLC?
 
-    init(nodeID: NodeID, latest: HLC? = nil) {
+    /// El HLC más alto que este reloj vio BAJAR del servidor (`observePulled`). Es la otra referencia de `send`: con la hora
+    /// del teléfono atrasada, lo que baja deja `latest` por delante de la hora de pared, y medir la deriva solo contra ella
+    /// hacía lanzar a `send` en cada llamada (ticket `phone-with-the-clock-behind-loses-after-seeing-the-row`, opción A de
+    /// Jürgen del 2026-12-09). Si la hora del servidor ya va por delante, la del teléfono no es la referencia.
+    ///
+    /// Vive en memoria: no se persiste con `latest`. Persistirla pediría un campo en el cursor; sin él, tras relanzar
+    /// renace con el primer HLC que baje, y hasta entonces `send` puede lanzar como antes, acotado por cuánto va atrasado el
+    /// teléfono (la hora de pared alcanza al `latest` persistido), no para siempre. Quien recrea el reloj desde el estado
+    /// durable la conserva (`CloudSyncEngine.loadClock`).
+    private(set) var serverReference: HLC?
+
+    init(nodeID: NodeID, latest: HLC? = nil, serverReference: HLC? = nil) {
         self.nodeID = nodeID
         self.latest = latest
+        self.serverReference = serverReference
     }
 
     /// Componente físico previo, o `Int64.min` si no hay `latest` (nunca gana el `max`).
@@ -277,6 +290,11 @@ nonisolated struct HLCClock {
 
     /// Emite un timestamp para un evento LOCAL. `l' = max(l, pt)`; mismo ms → counter+1; el reloj de
     /// pared avanza → counter=0; el reloj de pared retrocede → `l` manda y counter+1.
+    ///
+    /// La deriva se mide contra `max(hora de pared, serverReference)`: un `latest` que va por delante porque lo subió un
+    /// HLC del servidor no es deriva de este teléfono. Uno que va por delante por la hora PROPIA adelantada (un cambio
+    /// hecho con la hora puesta por delante que luego volvió) sigue lanzando como siempre: el servidor guarda todo acotado
+    /// a su `now() + 60 s`, así que su referencia no llega hasta ahí.
     /// - Throws: `ClockDriftError.counterOverflow`, `.driftExceeded`, o `CanonicalTimeError`.
     mutating func send(now: Date = .now) throws -> HLC {
         let wallMs = CanonicalTime.physicalMillis(from: now)
@@ -292,7 +310,8 @@ nonisolated struct HLCClock {
             newCounter = 0
         }
 
-        let result = try makeTimestamp(physicalMs: newPhysical, counter: newCounter, wallMs: wallMs)
+        let referenceMs = max(wallMs, serverReference?.physicalMs ?? Int64.min)
+        let result = try makeTimestamp(physicalMs: newPhysical, counter: newCounter, wallMs: referenceMs)
         latest = result
         return result
     }
@@ -364,31 +383,54 @@ nonisolated struct HLCClock {
 
     /// Lo que pasó al integrar un HLC que BAJÓ del servidor (`observePulled`).
     enum PulledOutcome: Equatable {
-        /// El reloj lo integró (`receive` sin error).
+        /// El reloj lo integró.
         case integrated
-        /// El remoto no supera al reloj propio: no hay nada que integrar, porque `sendLocal` ya emite por encima de él.
-        /// Es el caso del teléfono que tuvo la hora adelantada: la guarda de deriva salta por SU reloj, no por el remoto.
+        /// El remoto no supera al reloj propio: no hay nada que integrar, porque `send` y `sendLocal` ya emiten por encima
+        /// de él. Es el caso del teléfono que tuvo la hora adelantada. El reloj no se mueve.
         case alreadyAhead
-        /// El remoto va por delante y no se pudo integrar (deriva > 5 min, contador agotado o año fuera de rango).
+        /// El remoto va por delante y no se pudo integrar. Desde el 2026-12-09 solo queda un motivo: un año fuera de
+        /// 0001–9999. La deriva ya no rechaza (ver `observePulled`).
         case rejected(reason: String)
     }
 
-    /// Integra un HLC que bajó del servidor (pull de los tres canales: personal, Grupos y preferencias). Es `receive`
-    /// sin lanzar, con una distinción que el llamador necesita para no ensuciar el canario
-    /// (`personal-clock-ahead-wins-every-conflict-until-real-time-catches-up`): si falla y el remoto no supera al reloj
-    /// propio, la culpa es del reloj propio adelantado y no hay nada que integrar → `.alreadyAhead`. Solo un remoto que de
-    /// verdad va por delante y no entra es `.rejected`.
+    /// Integra un HLC que bajó del servidor (pull de los tres canales: personal, Grupos y preferencias), **sin guarda de
+    /// deriva**, y lo apunta como `serverReference`. Es lo que hace que, tras VER una fila, el cambio siguiente de este
+    /// teléfono se estampe por encima de ella y gane en el servidor en vez de perder en silencio y quedarse divergente.
     ///
-    /// El servidor acota todo HLC guardado a `now() + 60 s` (`qa/cloud/hlc01_cap_future_hlc.sql`), así que con su reloj
-    /// en hora un teléfono integra cualquier cosa que baje: la guarda de 5 min deja de saltar por un remoto honrado.
-    /// Integrar es lo que hace que, tras VER una fila, el cambio siguiente de este teléfono se estampe por encima de ella
-    /// y gane en el servidor en vez de perder en silencio y quedarse divergente.
+    /// Sin guarda desde el 2026-12-09 (ticket `phone-with-the-clock-behind-loses-after-seeing-the-row`, opción A de Jürgen):
+    /// con la hora del teléfono atrasada más de 5 min, la guarda dejaba fuera justo las filas que acababa de ver. El
+    /// servidor acota todo HLC guardado a `now() + 60 s` (`qa/cloud/hlc01_cap_future_hlc.sql`), así que integrar lleva el
+    /// reloj como mucho a la hora real + 1 min. Precio aceptado: un servidor SIN esa migración contagiaría el adelanto de
+    /// otro teléfono. `send` deja de lanzar por lo integrado porque mide contra `serverReference`.
+    ///
+    /// Un remoto que no supera al reloj propio no se integra (`.alreadyAhead`): no hay nada que ganar, y así el reloj
+    /// adelantado por la hora propia no se mueve. El contador agotado avanza 1 ms, como `sendLocal`.
     mutating func observePulled(_ remote: HLC, now: Date) -> PulledOutcome {
+        if serverReference.map({ remote > $0 }) ?? true { serverReference = remote }
+        if let latest, remote <= latest { return .alreadyAhead }
+
+        let wallMs = CanonicalTime.physicalMillis(from: now)
+        let oldPhysical = latestPhysical
+        let msgPhysical = remote.physicalMs
+        var newPhysical = max(oldPhysical, msgPhysical, wallMs)
+        var newCounter: Int
+        if newPhysical == oldPhysical && newPhysical == msgPhysical {
+            newCounter = max(latestCounter, Int(remote.counter)) + 1
+        } else if newPhysical == oldPhysical {
+            newCounter = latestCounter + 1
+        } else if newPhysical == msgPhysical {
+            newCounter = Int(remote.counter) + 1
+        } else {
+            newCounter = 0
+        }
+        if newCounter > Int(UInt16.max) {
+            newPhysical += 1
+            newCounter = 0
+        }
         do {
-            _ = try receive(remote: remote, now: now)
+            latest = try HLC(physicalMs: newPhysical, counter: UInt16(newCounter), nodeID: nodeID)
             return .integrated
         } catch {
-            if let latest, remote <= latest { return .alreadyAhead }
             return .rejected(reason: "\(error)")
         }
     }

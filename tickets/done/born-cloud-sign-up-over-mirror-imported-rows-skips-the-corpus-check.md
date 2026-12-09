@@ -1,12 +1,12 @@
 ---
 id: born-cloud-sign-up-over-mirror-imported-rows-skips-the-corpus-check
-status: backlog
+status: done
 priority: low
 area: "modo-nube, onboarding"
 created: 2026-09-29
 card: tablero-crear-una-cuenta-nueva-en-la-nube-puede-t8vf
 source: "review adversarial de `groups-invite-neutral-gate-has-no-way-out-when-the-exit-cell-cannot-wipe` (2026-09-29), lente de datos cruzados. INFERIDO: medir antes de trabajarlo"
-updated: 2026-12-08
+updated: 2026-12-09
 ---
 
 # El alta nacida en la nube no mira si el espejo ya bajó filas del Apple ID
@@ -57,3 +57,26 @@ llega al alta con el espejo montado y filas importadas: el Welcome de una instal
 - **C.** Asumirlo hasta reproducirlo.
 
 Por qué no se tocó: es una decisión de qué ve la persona en el alta, y sin la reproducción no se sabe si alguien llega ahí.
+
+## Cerrado (2026-12-09) — opción A
+
+Decisión de Jürgen del 2026-12-09: opción A. Lote `2026-12-09-decisiones-nube-reloj-alta-cruce-2-4`.
+
+- `leavesICloudAsideInsteadOfSigningIn` ya no excluye el alta. Quitar la línea no bastaba: el alta nunca llamaba a la
+  comprobación. Ahora la consultan las dos entradas del alta: los botones «Registrarse con Apple» y «Crear cuenta con
+  Google», ANTES del consentimiento (si no, se pediría dos veces, antes y después de reabrir), y `runBornCloudFlow`
+  antes de abrir la hoja de inicio de sesión (cubre el consentimiento ya aceptado de `switchToSignUp` y «Reintentar»).
+- Con datos del iCloud privado y copia en iCloud, el alta deja esos datos en iCloud, pide reabrir y vuelve por el acceso
+  único con el mismo método; con la cuenta que no existe, ese acceso ofrece «Vamos a crear tu cuenta». Ningún texto nuevo.
+  Matiz aceptado: la pantalla de la puerta dice «dejando el dispositivo listo para entrar a tu cuenta» también en el alta.
+- Sin datos en el teléfono, el alta sigue igual.
+- Pruebas: `YalaTests/LoteDecisionesNube/AltaConDatosDeICloudTests.swift` (la lógica, incluida «alta sin datos: sigue
+  igual», y el cableado de las dos entradas) y `WelcomeOtherAccountTests` (la exclusión ya no existe). Cuatro mutantes
+  del cableado, los cuatro muertos.
+- Visto en el simulador con datos sembrados y el espejo fingido (`-uitest-groups-gate-mirror-live`): antes, «Registrarse
+  con Apple» abría el consentimiento y seguía a la firma; ahora abre la puerta que deja iCloud aparte. Capturas en el PR
+  del lote.
+
+**Lo que sigue sin medir:** si una persona llega de verdad al alta con el espejo montado y filas importadas (el Welcome de
+una instalación nueva monta neutro). El arreglo cierra el camino tanto si se llega como si no.
+

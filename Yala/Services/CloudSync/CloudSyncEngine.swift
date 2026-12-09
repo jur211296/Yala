@@ -3675,12 +3675,14 @@ final class CloudSyncEngine {
 
     /// D-3: carga el `HLCClock` desde el estado durable del cursor (`clockLatestHLC`). Send y receive
     /// parten de aquí → un crash revierte reloj y cursor juntos. `nil`/malformado → conserva el reloj
-    /// en memoria (fresco en el primer arranque). Preserva el `nodeID` de esta instancia.
+    /// en memoria (fresco en el primer arranque). Preserva el `nodeID` de esta instancia y la referencia del servidor
+    /// (`HLCClock.serverReference`, solo en memoria): sin ella, un teléfono con la hora atrasada que ya integró lo que bajó
+    /// volvía a lanzar la deriva en cada `send` (ticket `phone-with-the-clock-behind-loses-after-seeing-the-row`).
     func loadClock(from cursor: SyncCursor) {
         guard let raw = cursor.clockLatestHLC else { return }
         do {
             let hlc = try HLC.parse(raw)
-            clock = HLCClock(nodeID: clock.nodeID, latest: hlc)
+            clock = HLCClock(nodeID: clock.nodeID, latest: hlc, serverReference: clock.serverReference)
         } catch {
             #if DEBUG
             print("CloudSyncEngine: loadClock parse falló para \(raw): \(error)")
@@ -3688,14 +3690,13 @@ final class CloudSyncEngine {
         }
     }
 
-    /// D-3: integra un HLC remoto en el reloj (apply). No propaga el error (drift/overflow del remoto no
-    /// debe abortar el apply de una página): breadcrumb + canario y sigue — el reloj conserva su `latest`
-    /// previo. SEMÁNTICA INTENCIONAL (F-5): el guard de drift existe para NO envenenar el reloj local con
-    /// un remoto insano (>5min en el futuro); la pérdida de causalidad bajo skew extremo es un residual
-    /// DOCUMENTADO vigilado server-side por `cloudSyncSuspectClockWin` — aquí solo se hace visible.
-    /// Desde `qa/cloud/hlc01_cap_future_hlc.sql` el servidor guarda todo HLC acotado a `now() + 60 s`, así que un remoto
-    /// honrado ya no salta la guarda: integrarlo es lo que hace que la edición siguiente de este teléfono, tras VER la fila,
-    /// gane en el servidor en vez de perder en silencio y quedarse divergente (`HLCClock.observePulled`).
+    /// D-3: integra un HLC remoto en el reloj (apply). No propaga el error (un año fuera de rango no debe abortar el apply
+    /// de una página): breadcrumb + canario y sigue — el reloj conserva su `latest` previo.
+    /// Desde `qa/cloud/hlc01_cap_future_hlc.sql` el servidor guarda todo HLC acotado a `now() + 60 s`, y desde el
+    /// 2026-12-09 lo que baja se integra SIN guarda de deriva (opción A del ticket
+    /// `phone-with-the-clock-behind-loses-after-seeing-the-row`): con la hora del teléfono atrasada, la guarda dejaba fuera
+    /// justo la fila que acababa de ver. Integrarlo es lo que hace que la edición siguiente de este teléfono, tras VER la
+    /// fila, gane en el servidor en vez de perder en silencio y quedarse divergente (`HLCClock.observePulled`).
     func receiveRemoteClock(_ remote: HLC, now: Date) {
         switch clock.observePulled(remote, now: now) {
         case .integrated:

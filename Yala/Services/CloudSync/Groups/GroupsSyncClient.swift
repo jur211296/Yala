@@ -1874,9 +1874,10 @@ final class GroupsSyncClient {
         }
     }
 
-    /// Integra en el reloj el HLC de una fila bajada (`HLCClock.observePulled`). Devuelve el motivo si el remoto va más de
-    /// 5 min por delante de la hora del teléfono y no se integró (el llamador lo cuenta y deja UN rastro por página); un HLC
-    /// que no supera al reloj propio no es un rechazo. La fila se aplica igual en los tres casos.
+    /// Integra en el reloj el HLC de una fila bajada (`HLCClock.observePulled`, sin guarda de deriva desde el 2026-12-09:
+    /// con la hora del teléfono atrasada, la guarda dejaba fuera la fila que acababa de ver). Devuelve el motivo si no se
+    /// integró —hoy solo un año fuera de rango— (el llamador lo cuenta y deja UN rastro por página); un HLC que no supera
+    /// al reloj propio no es un rechazo. La fila se aplica igual en los tres casos.
     private func integratePulledClock(_ raw: String) -> String? {
         let remote: HLC
         do {

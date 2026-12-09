@@ -1,10 +1,10 @@
 ---
 id: claim-takeover-races-the-leader-cutover-without-cas
-status: backlog
+status: blocked
 priority: low
 area: "modo-nube, migración, backend"
 created: 2026-09-24
-updated: 2026-12-08
+updated: 2026-12-09
 card: tablero-si-dos-telefonos-se-cruzan-en-el-servido-4fg0
 source: "review adversarial de `claim-grants-a-takeover-after-the-leader-passed-the-cutover` (2026-09-24), lente de servidor"
 ---
@@ -60,3 +60,28 @@ escribir su CAS ni probarlo con dos sesiones y `pg_sleep`, que es lo que pide el
 - **B.** Solo el CAS del relevo (`claim_account`): cierra el orden «B lee, A estampa, B escribe»; el orden contrario sigue
   abierto hasta tener el cuerpo del cutover.
 - **C.** Asumirlo: producción tenía 0 perfiles con migración en curso al medirlo (2026-09-24).
+
+## Hecho en el lote 2.4 (2026-12-09) — opción A, a falta de aplicarla
+
+Decisión de Jürgen del 2026-12-09: opción A. Lote `2026-12-09-decisiones-nube-reloj-alta-cruce-2-4`.
+
+**Bloqueado en el despliegue, que hace Dan.** Los criterios se cumplen en el banco local y no en el servidor hasta que
+se aplique `g42_01`. Instrucciones para Dan en el PR del lote.
+
+- `qa/cloud/g42_01_claim_and_cutover_cas.sql`: CAS en los dos UPDATE. El relevo de `claim_account` exige migración en
+  curso, `migrated_at` nulo y el latido leído; si no hay `found`, relee la fila y clasifica (`created` idempotente para
+  el mismo líder, `claiming_in_progress` con otro líder vivo, `existing_stable` con la migración cerrada). El `cutover`
+  de `migration_progress` exige `leader_device_id = p_device_id` y si no devuelve `other_leader`.
+- El cuerpo vivo de `migration_progress` se reconstruyó y casa con su md5 (`776dac35…`). La migración transforma los dos
+  cuerpos con `replace()` y guarda md5: partida `122f05d7…`/`776dac35…`, llegada `6a0c66fc…`/`a0b3fa4e…`. Con la
+  llegada es un no-op y con otro cuerpo aborta sin tocar nada.
+- `g42_01_rollback.sql` devuelve exactamente el md5 de partida. `g42_01-remote.sh` hace `state`, `probe` (aplica y
+  deshace), `apply` y `rollback`, cada uno en una transacción con `lock_timeout` de 5 s.
+- Banco local de dos sesiones con `pg_sleep` (Postgres 17): sin la migración se reproducen los tres cruces (relevo que
+  da `created` sobre `migrated_at`, cutover del líder desplazado, relevo sobre una migración completada); con ella se
+  resuelven los tres. Cinco mutantes, cinco muertos.
+- El cliente no cambia: ya trata `claiming_in_progress`, `existing_stable` y el `other_leader` del cutover
+  (`MigrationWorkExecutor.confirmCutoverServer`).
+
+**Para pasar a done:** Dan aplica en staging (`state` → `probe` → `apply` → `state`) y, con el visto bueno de Jürgen, en
+producción. Entonces se marcan los dos criterios.

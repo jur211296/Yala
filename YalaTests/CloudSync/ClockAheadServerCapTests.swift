@@ -13,9 +13,12 @@
 //  bajan (`HLCClock.observePulled`): el personal ya lo hacía y fallaba por la deriva; Grupos y preferencias no lo hacían.
 //  Con las dos, el cambio que un teléfono hace tras VER una fila se estampa por encima de ella y gana en el servidor.
 //
-//  «Lo más adelantado que el servidor deja guardar» se modela con un HLC a `ahora + 50 s` (dentro del tope de 60 s). El
-//  control de cada canal usa un HLC un día por delante —lo que el servidor guardaba antes del tope—: ahí el reloj no
-//  integra y el cambio siguiente queda por DEBAJO, que es la divergencia del ticket.
+//  «Lo más adelantado que el servidor deja guardar» se modela con un HLC a `ahora + 50 s` (dentro del tope de 60 s).
+//
+//  Desde el 2026-12-09 (ticket `phone-with-the-clock-behind-loses-after-seeing-the-row`, opción A de Jürgen) lo que baja
+//  se integra SIN guarda de deriva. Los casos con un HLC un día por delante —lo que guardaría un servidor sin el tope—
+//  ya no dejan el cambio siguiente por debajo: se integra y el reloj salta. Es el precio aceptado de la opción A; el
+//  caso del teléfono con la hora atrasada vive en `YalaTests/LoteDecisionesNube/`.
 //
 
 import Foundation
@@ -60,16 +63,13 @@ struct HLCObservePulledTests {
         #expect(clock.latest == ahead)
     }
 
-    /// Un remoto un día por delante, con el reloj propio en hora: no se integra y SÍ es un rechazo (el canario se queda
-    /// para esto). El reloj no se mueve.
-    @Test func remoteFarAhead_isRejected_andTheClockStays() throws {
+    /// Un remoto un día por delante, con el reloj propio en hora: desde la opción A se integra igual (sin guarda). Es el
+    /// precio aceptado: un servidor sin el tope `hlc01` contagiaría ese adelanto.
+    @Test func remoteFarAhead_isIntegrated_withoutTheGuard() throws {
         var clock = HLCClock(nodeID: NodeID.generate())
-        let outcome = clock.observePulled(try remoteHLC(offset: oneDay), now: .now)
-        guard case .rejected = outcome else {
-            Issue.record("un remoto un día por delante tenía que rechazarse: \(outcome)")
-            return
-        }
-        #expect(clock.latest == nil)
+        let remote = try remoteHLC(offset: oneDay)
+        #expect(clock.observePulled(remote, now: .now) == .integrated)
+        #expect(try #require(clock.latest) > remote)
     }
 
     /// El remoto IGUAL al reloj propio adelantado (la fila que este mismo teléfono subió y vuelve a bajar sin acotar, de un
@@ -82,18 +82,15 @@ struct HLCObservePulledTests {
         #expect(clock.latest == ahead)
     }
 
-    /// Los dos adelantados y el remoto POR ENCIMA del propio: es un remoto adelantado de verdad, no deriva propia. Fija el
-    /// orden de la comparación (`remote <= latest`), que es lo único que separa los dos casos.
-    @Test func bothAhead_remoteAboveTheOwnClock_isRejected_notAlreadyAhead() throws {
+    /// Los dos adelantados y el remoto POR ENCIMA del propio: se integra (no es `.alreadyAhead`). Fija el orden de la
+    /// comparación (`remote <= latest`), que es lo único que separa los dos casos.
+    @Test func bothAhead_remoteAboveTheOwnClock_isIntegrated_notAlreadyAhead() throws {
         let ahead = try HLC(physicalMs: CanonicalTime.physicalMillis(from: Date().addingTimeInterval(oneDay)),
                             counter: 0, nodeID: NodeID.generate())
         var clock = HLCClock(nodeID: ahead.nodeID, latest: ahead)
-        let outcome = clock.observePulled(try remoteHLC(offset: 2 * oneDay), now: .now)
-        guard case .rejected = outcome else {
-            Issue.record("un remoto por encima del reloj propio adelantado es un rechazo: \(outcome)")
-            return
-        }
-        #expect(clock.latest == ahead)
+        let remote = try remoteHLC(offset: 2 * oneDay)
+        #expect(clock.observePulled(remote, now: .now) == .integrated)
+        #expect(try #require(clock.latest) > remote)
     }
 }
 
@@ -160,12 +157,12 @@ struct PersonalPullIntegratesTheCappedClockTests {
         #expect(try pullThenEdit(remote: remote) > remote)
     }
 
-    /// **Control: sin el tope del servidor.** Con la fila guardada un día por delante el reloj de B no la integra (deriva)
-    /// y su edición sale por DEBAJO: el servidor la da por perdida (`all_units_stale`), B purga y sigue mostrando su valor.
-    /// Es por qué la mitad del servidor hace falta: el cliente solo no lo cierra.
-    @Test func control_withoutTheCap_theEditAfterSeeingTheRowIsStampedBelowIt() throws {
+    /// **Sin el tope del servidor**, con la fila guardada un día por delante: desde la opción A (2026-12-09) el reloj de B
+    /// la integra sin guarda y su edición sale por ENCIMA. Antes salía por debajo y se perdía; el precio aceptado es que el
+    /// reloj de B salta con ella.
+    @Test func withoutTheCap_theRowIsIntegratedAnyway_andTheEditGoesAbove() throws {
         let remote = try remoteHLC(offset: oneDay)
-        #expect(try pullThenEdit(remote: remote) < remote)
+        #expect(try pullThenEdit(remote: remote) > remote)
     }
 }
 
@@ -361,11 +358,11 @@ struct GroupsPullIntegratesTheClockTests {
         #expect(try pullThenEdit(remote: remote) > remote)
     }
 
-    /// **Control: sin el tope del servidor** la fila un día por delante no se integra (deriva) y la edición sale por debajo:
-    /// `all_units_stale` en el servidor. El pull aplica la fila igual —eso no cambia—.
-    @Test func control_withoutTheCap_theEditIsStampedBelowTheRow() throws {
+    /// **Sin el tope del servidor**, la fila un día por delante también se integra desde la opción A (2026-12-09) y la
+    /// edición sale por encima. El pull aplica la fila igual —eso no cambia—.
+    @Test func withoutTheCap_theRowIsIntegratedAnyway_andTheEditGoesAbove() throws {
         let remote = try remoteHLC(offset: oneDay)
-        #expect(try pullThenEdit(remote: remote) < remote)
+        #expect(try pullThenEdit(remote: remote) > remote)
     }
 
     /// **El pull no baja un reloj adelantado.** Con el reloj persistido un día por delante y un cliente recién creado (sin
@@ -432,15 +429,15 @@ struct PrefsPullIntegratesTheClockTests {
         #expect(try stampOfNextChange(outbox) < remote)
     }
 
-    /// Un remoto un día por delante (sin el tope) no se integra: se devuelve su motivo para el rastro y el reloj no salta
-    /// un día.
-    @Test func remoteFarAhead_isReported_andTheClockDoesNotJump() throws {
+    /// Un remoto un día por delante (sin el tope) se integra desde la opción A (2026-12-09): no se reporta, y el cambio
+    /// siguiente sale por encima. El precio aceptado es que el reloj salta un día.
+    @Test func remoteFarAhead_isIntegrated_andTheNextChangeGoesAbove() throws {
         let dir = freshDir(); defer { cleanup(dir) }
         let outbox = PrefsOutbox(directoryURL: dir)
         let remote = try remoteHLC(offset: oneDay)
         let rejected = try outbox.recordPull(newCursor: nil, pulledHLCs: [remote.description])
-        #expect(rejected.count == 1)
-        #expect(try stampOfNextChange(outbox) < remote)
+        #expect(rejected.isEmpty)
+        #expect(try stampOfNextChange(outbox) > remote)
     }
 
     /// Con el reloj propio adelantado (una preferencia cambiada con la hora puesta por delante), lo que baja no lo supera:

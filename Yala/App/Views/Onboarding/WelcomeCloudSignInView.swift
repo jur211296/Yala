@@ -351,12 +351,17 @@ struct WelcomeCloudSignInView: View {
     }
 
     /// ¿Se deja iCloud aparte en vez de firmar? Solo si todavía no hay sesión —con una viva (la que trae la puerta de Grupos,
-    /// o la de «¿Cargamos…?») ya no hay hoja que ahorrar, y decide el guard de siempre—, nunca en el alta (no adopta) y con
-    /// las condiciones vivas de `WelcomeLeaveICloudBeforeSignIn`, leídas como las lee el guard cross-cuenta tras firmar
-    /// (`runSignInFlow`) y la puerta que va a vaciar (`WelcomeGroupsGateView.cloudAccountEntryPhase`).
+    /// o la de «¿Cargamos…?») ya no hay hoja que ahorrar, y decide el guard de siempre— y con las condiciones vivas de
+    /// `WelcomeLeaveICloudBeforeSignIn`, leídas como las lee el guard cross-cuenta tras firmar (`runSignInFlow`) y la puerta
+    /// que va a vaciar (`WelcomeGroupsGateView.cloudAccountEntryPhase`).
+    ///
+    /// **El alta también** (opción A de Jürgen, 2026-12-09, ticket `born-cloud-sign-up-over-mirror-imported-rows-skips-the-corpus-check`).
+    /// Hasta ese día el alta se excluía porque no adopta, pero sí arma `.cloud` sobre lo que el espejo haya bajado del Apple ID
+    /// del teléfono, y el primer drain lo subiría a la cuenta nueva: el corpus del dueño de ese iCloud en la cuenta de otra
+    /// persona. Tras reabrir sin iCloud, la entrada vuelve por el acceso único con el mismo método, y para una cuenta que no
+    /// existe ese acceso ofrece crearla («Vamos a crear tu cuenta»): no hace falta pantalla ni texto nuevo.
     private func leavesICloudAsideInsteadOfSigningIn() -> Bool {
         guard !CloudAuthService.shared.hasSession else { return false }
-        if case .bornCloud = activeEntry { return false }
         let hasLocalData = hasLocalDataNow()
         guard hasLocalData else { return false }
         return WelcomeLeaveICloudBeforeSignIn.leavesICloudAsideFirst(
@@ -751,6 +756,12 @@ struct WelcomeCloudSignInView: View {
     /// del sheet, que es lo que mantiene el orden consent → sign-in.
     private func beginBornCloudSignUp(with provider: CloudSignInProvider) {
         chosenProvider = provider
+        // El alta deja iCloud aparte antes de nada, y aquí antes del consentimiento, que si no se pediría dos veces (antes
+        // y después de reabrir): el acceso único lo lleva dentro de «Vamos a crear tu cuenta».
+        if leavesICloudAsideInsteadOfSigningIn() {
+            onLeaveICloudAside(provider)
+            return
+        }
         showConsent = true
     }
 
@@ -1649,6 +1660,12 @@ struct WelcomeCloudSignInView: View {
     /// journal se queda en `notStarted`, que YA es estable para el runtime) y no conduce ninguna
     /// máquina de migración: en born-cloud no hay corpus que mover.
     private func runBornCloudFlow() async {
+        // La misma puerta para las entradas que llegan aquí sin pasar por el intro (el consentimiento ya aceptado de
+        // `switchToSignUp`, «Reintentar»). Con la sesión viva no hay hoja que ahorrar y contesta que no.
+        if leavesICloudAsideInsteadOfSigningIn() {
+            onLeaveICloudAside(provider)
+            return
+        }
         phase = .creating
         guard await ensureSignedIn() else { return }
 
