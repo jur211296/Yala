@@ -193,6 +193,35 @@ final class AudioRecorderService: NSObject {
         return audioData
     }
 
+    // MARK: - Pausa (Live Activities 2.4)
+
+    /// La grabación está pausada: salir de Yala la para (no hay audio en segundo plano) y «Seguir» la retoma en el mismo
+    /// archivo. `state` sigue en `.recording`: «Listo» y «Cancelar» la cierran igual.
+    private(set) var isPaused = false
+
+    /// Pausa sin cerrar el archivo y suelta el micro, para que la música de otra app pueda volver.
+    func pauseRecording() {
+        guard state == .recording, !isPaused, let recorder = audioRecorder else { return }
+        recorder.pause()
+        durationTimer?.invalidate()
+        durationTimer = nil
+        recordingDuration = recorder.currentTime
+        audioLevel = 0
+        isPaused = true
+        releaseAudioSession()
+    }
+
+    /// Retoma la grabación pausada en el mismo archivo. Lanza si el micro no vuelve (otra app lo tiene).
+    func resumeRecording() throws {
+        guard state == .recording, isPaused, let recorder = audioRecorder else { return }
+        let audioSession = AVAudioSession.sharedInstance()
+        try audioSession.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
+        try audioSession.setActive(true)
+        guard recorder.record() else { throw RecordingError.failedToStartRecording }
+        isPaused = false
+        startDurationTimer()
+    }
+
     func cancelRecording() {
         durationTimer?.invalidate()
         durationTimer = nil
@@ -262,6 +291,7 @@ final class AudioRecorderService: NSObject {
 
         audioRecorder = nil
         recordingURL = nil
+        isPaused = false
         state = .idle
         recordingDuration = 0
         audioLevel = 0

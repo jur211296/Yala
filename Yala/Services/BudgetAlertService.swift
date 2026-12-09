@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import UIKit
 import SwiftData
 
 /// Service for checking budgets and sending alerts when thresholds are crossed
@@ -118,7 +119,9 @@ final class BudgetAlertService {
 
         // Calculate spending
         let interval = getCurrentPeriodInterval(for: budget)
-        let spending = calculateSpending(budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
+        let checked = BudgetsViewModel.calculateSpendingChecked(
+            budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
+        let spending = checked.spent
 
         // El límite del período con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra de las pantallas.
         let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite
@@ -144,7 +147,8 @@ final class BudgetAlertService {
             newThresholds: newThresholds,
             spent: spending,
             limit: limit,
-            currencyCode: currencyCode
+            currencyCode: currencyCode,
+            approximateMagnitude: checked.approximateMagnitude
         )
     }
 
@@ -168,7 +172,8 @@ final class BudgetAlertService {
         newThresholds: [Int],
         spent: Double,
         limit: Double,
-        currencyCode: String
+        currencyCode: String,
+        approximateMagnitude: Double = 0
     ) async {
         guard let maxThreshold = newThresholds.max() else { return }
 
@@ -184,7 +189,8 @@ final class BudgetAlertService {
             threshold: maxThreshold,
             spent: spent,
             limit: limit,
-            currencyCode: currencyCode
+            currencyCode: currencyCode,
+            approximateMagnitude: approximateMagnitude
         )
         if delivered {
             tracker.markNotified(budgetID: budgetID, periodKey: periodKey, threshold: maxThreshold)
@@ -200,17 +206,6 @@ final class BudgetAlertService {
         BudgetPeriodInterval.current(for: budget, now: now, calendar: userConfiguredCalendar())
     }
 
-    // MARK: - Spending Calculation
-
-    private func calculateSpending(
-        budget: Budget,
-        transactions: [TransactionItem],
-        interval: DateInterval,
-        adjustment: GroupBridgeStatsAdjustment = .none
-    ) -> Double {
-        BudgetsViewModel.calculateSpending(budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
-    }
-
     // MARK: - Notifications
 
     /// Envía la notificación del threshold. Retorna `true` si iOS aceptó el request
@@ -221,7 +216,8 @@ final class BudgetAlertService {
         threshold: Int,
         spent: Double,
         limit: Double,
-        currencyCode: String
+        currencyCode: String,
+        approximateMagnitude: Double
     ) async -> Bool {
         if let override = sendOverride {
             return await override(budgetName, threshold, spent, limit, currencyCode)
@@ -238,6 +234,17 @@ final class BudgetAlertService {
         case 90: message = L10n.Budgets.alertMessage90(budgetName, spentStr, limitStr)
         case 100: message = L10n.Budgets.alertMessage100(budgetName, spentStr, limitStr)
         default: message = "\(budgetName): \(threshold)%"
+        }
+
+        // Live Activities 2.4: con la app delante, la tarjeta del presupuesto con su barra, y esta alerta 5 minutos
+        // detrás como respaldo. Si no se puede abrir, la alerta de siempre.
+        if UIApplication.shared.applicationState == .active,
+           await LiveActivities24Presupuesto.abrir(
+               LiveActivities24Presupuesto.Datos(
+                   presupuestoID: budgetID, nombre: budgetName, umbral: threshold, gastado: spent, limite: limit,
+                   divisa: currencyCode, magnitudDudosa: approximateMagnitude),
+               titulo: Self.notificationTitle, cuerpo: message) {
+            return true
         }
 
         // Título «Presupuestos» y el nombre solo en el cuerpo, que ya lo trae; el toque abre ESE presupuesto

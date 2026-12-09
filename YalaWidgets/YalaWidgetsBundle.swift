@@ -36,6 +36,12 @@ struct YalaWidgetsBundle: WidgetBundle {
         QuickVoiceEntryWidget()
         QuickImageEntryWidget()
 
+        // Live Activities 2.4: las tarjetas de la pantalla bloqueada y la isla
+        TarjetaApplePayLiveActivity()
+        TarjetaPagoLiveActivity()
+        TarjetaPresupuestoLiveActivity()
+        TarjetaVozLiveActivity()
+
         // Control Center widgets (iOS 18+)
         if #available(iOS 18.0, *) {
             NewRecordControl()

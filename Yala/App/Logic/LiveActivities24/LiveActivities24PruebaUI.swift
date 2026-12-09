@@ -1,0 +1,150 @@
+//
+//  LiveActivities24PruebaUI.swift
+//  Yala
+//
+//  Ganchos de XCUITest de Live Activities 2.4 (solo DEBUG). Un XCUITest no puede tocar la pantalla bloqueada, así que
+//  estos ganchos hacen lo que haría el botón de la tarjeta, por el MISMO camino (`LiveActivities24Puente` y el enlace
+//  `live`), y el test mira el resultado en la app:
+//
+//  - `-uitest-live-applepay guardar|guardar-deshacer`: encola un pago de Apple Pay de prueba («PRUEBA-Tambo»), lo
+//    convierte en borrador como lo hace Yala, pulsa «Guardar» de la tarjeta y, con `guardar-deshacer`, «Deshacer». Luego
+//    abre la Bandeja.
+//  - `-uitest-live-edit-tap <nombre>`: «Editar» de la tarjeta del pago planificado con ese nombre.
+//  - `-uitest-live-demo <estado>`: abre una tarjeta en ese estado, con datos `PRUEBA-…`, para las capturas
+//    (`capturas/2026-12-08-live-activities-2-4/`). Los estados, en `demo(_:)`.
+//
+
+#if DEBUG
+import ActivityKit
+import Foundation
+import SwiftData
+
+@MainActor
+enum LiveActivities24PruebaUI {
+    static let comercio = "PRUEBA-Tambo"
+
+    static var modoApplePay: String? {
+        UITestHooks.parseValue(after: "-uitest-live-applepay", from: ProcessInfo.processInfo.arguments)
+    }
+
+    static var pagoAEditar: String? {
+        UITestHooks.parseValue(after: "-uitest-live-edit-tap", from: ProcessInfo.processInfo.arguments)
+    }
+
+    static var estadoDemo: String? {
+        UITestHooks.parseValue(after: "-uitest-live-demo", from: ProcessInfo.processInfo.arguments)
+    }
+
+    /// Lo llama el arranque, con el seed ya puesto. `abrir` recibe el enlace como si lo hubiera tocado la persona.
+    static func correr(context: ModelContext, abrir: (URL) -> Void) async {
+        // Los botones de la tarjeta trabajan con la app ya arrancada (`LiveActivities24Contexto.actual`): se espera a
+        // que lo esté, como cuando la persona toca la tarjeta con Yala abierta.
+        for _ in 0..<200 where !AppBootstrapper.shared.isInitialized {
+            do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
+        }
+        if let modo = modoApplePay { await applePay(modo, context: context) }
+        if let nombre = pagoAEditar { editarPago(nombre, context: context, abrir: abrir) }
+        if let estado = estadoDemo { await demo(estado) }
+    }
+
+    private static func applePay(_ modo: String, context: ModelContext) async {
+        do {
+            let cuentas = try context.fetch(FetchDescriptor<Account>())
+            let subcategorias = try context.fetch(FetchDescriptor<Subcategory>())
+            guard let cuenta = cuentas.first(where: { !$0.isSystemAccount && !$0.isArchived }),
+                  let sub = subcategorias.first(where: { $0.category?.isIncome == false })
+            else { return }
+            let pendiente = ApplePayPendingExpense(rawAmount: "S/ 12.50", merchant: comercio,
+                                                   savedAt: Date.now.timeIntervalSince1970)
+            guard ApplePayPendingStore.append(pendiente) else { return }
+            // Por la puerta de siempre: nadie fuera de `InboundCaptureDrain` drena la cola (`PrivateExitInboundCaptureTests`).
+            _ = InboundCaptureDrain.drain(context: context)
+            let referencia = NotificacionesQueSeLimpian.referenciaApplePay(pendiente.id)
+            ApplePayPedidosTarjeta.guardarDatos(ApplePayTarjetaDatos(
+                referencia: referencia, monto: "S/ 12.50", comercio: comercio, tarjeta: nil,
+                cuentaID: cuenta.shortcutID.uuidString, cuentaNombre: cuenta.name,
+                subcategoriaID: sub.shortcutID.uuidString, subcategoriaNombre: sub.name, clave: nil,
+                creadaEn: Date.now.timeIntervalSince1970), defaults: LiveActivities24ApplePay.defaults)
+            await LiveActivities24Puente.atender(.guardarApplePay, referencia: referencia)
+            if modo == "guardar-deshacer" {
+                await LiveActivities24Puente.atender(.deshacerApplePay, referencia: referencia)
+            }
+            NotificationService.routeTap(deepLink: "inbox", targetSessionID: nil)
+        } catch {
+            print("LiveActivities24PruebaUI: Error: \(error)")
+        }
+    }
+
+    private static func editarPago(_ nombre: String, context: ModelContext, abrir: (URL) -> Void) {
+        do {
+            let pagos = try context.fetch(FetchDescriptor<ScheduledPayment>(predicate: #Predicate { $0.name == nombre }))
+            guard let pago = pagos.first,
+                  let url = URL(string: LiveActivities24Pago.enlaceEditor(pago.id)) else { return }
+            abrir(url)
+        } catch {
+            print("LiveActivities24PruebaUI: Error: \(error)")
+        }
+    }
+
+    // MARK: Capturas
+
+    private static func demo(_ estado: String) async {
+        // Una captura, una tarjeta: las de la corrida anterior se cierran antes.
+        for a in Activity<TarjetaApplePayAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        for a in Activity<TarjetaPagoAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        for a in Activity<TarjetaPresupuestoAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        for a in Activity<TarjetaVozAtributos>.activities { await a.end(nil, dismissalPolicy: .immediate) }
+        let ref = "applepay:prueba-\(estado)"
+        var pago = ApplePayTarjetaDatos(
+            referencia: ref, monto: "S/ 42.90", comercio: "PRUEBA-Tambo", tarjeta: "Interbank Visa",
+            cuentaID: nil, cuentaNombre: "PRUEBA-Cuenta", subcategoriaID: nil, subcategoriaNombre: "Supermercado",
+            clave: nil, creadaEn: Date.now.timeIntervalSince1970)
+        let plan = LiveActivities24Pago.Datos(pagoID: UUID(), vencimiento: Date.now, nombre: "PRUEBA-Netflix",
+                                              monto: "S/ 44.90", cuenta: "PRUEBA-Cuenta")
+        func presupuesto(_ umbral: Int, _ gastado: Double) -> LiveActivities24Presupuesto.Datos {
+            .init(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: umbral, gastado: gastado, limite: 500, divisa: "PEN")
+        }
+        switch estado {
+        case "applepay": abrirApplePay(pago, .propuesta)
+        case "applepay-sin-cuenta": pago.cuentaNombre = nil; abrirApplePay(pago, .propuesta)
+        case "applepay-sin-monto": pago.monto = nil; abrirApplePay(pago, .propuesta)
+        case "applepay-guardado": abrirApplePay(pago, .guardado)
+        case "pago": abrirPago(plan, .vence)
+        case "pago-sin-cuenta": var p = plan; p.cuenta = nil; abrirPago(p, .vence)
+        case "pago-pagado": abrirPago(plan, .pagado)
+        case "presupuesto-50": abrirPresupuesto(presupuesto(50, 250))
+        case "presupuesto-90": abrirPresupuesto(presupuesto(90, 455))
+        case "presupuesto-100": abrirPresupuesto(presupuesto(100, 500))
+        case "presupuesto-pasado": abrirPresupuesto(presupuesto(100, 560))
+        case "voz": abrirVoz(.escuchando, texto: "almuerzo en el centro veinticinco soles")
+        case "voz-pausa": abrirVoz(.pausa, texto: "")
+        case "voz-bandeja": abrirVoz(.bandeja, texto: "S/ 25.00 · PRUEBA-Almuerzo")
+        case "voz-error": abrirVoz(.error, texto: "")
+        default: break
+        }
+    }
+
+    private static func abrirApplePay(_ datos: ApplePayTarjetaDatos, _ fase: LiveActivities24Logica.FaseApplePay) {
+        _ = LiveActivities24Gestor.abrir(TarjetaApplePayAtributos(referencia: datos.referencia),
+                                         estado: LiveActivities24ApplePay.estado(datos, fase: fase))
+    }
+
+    private static func abrirPago(_ datos: LiveActivities24Pago.Datos, _ fase: LiveActivities24Logica.FasePago) {
+        let ref = LiveActivities24Pago.referencia(pagoID: datos.pagoID, vencimiento: datos.vencimiento)
+        _ = LiveActivities24Gestor.abrir(
+            TarjetaPagoAtributos(pagoID: ref, vencimiento: datos.vencimiento.timeIntervalSince1970),
+            estado: LiveActivities24Pago.estado(datos, fase: fase))
+    }
+
+    private static func abrirPresupuesto(_ datos: LiveActivities24Presupuesto.Datos) {
+        _ = LiveActivities24Gestor.abrir(
+            TarjetaPresupuestoAtributos(presupuestoID: datos.presupuestoID.uuidString, umbral: datos.umbral),
+            estado: LiveActivities24Presupuesto.estado(datos))
+    }
+
+    private static func abrirVoz(_ fase: LiveActivities24Logica.FaseVoz, texto: String) {
+        _ = LiveActivities24Gestor.abrir(TarjetaVozAtributos(sesion: UUID().uuidString),
+                                         estado: LiveActivities24Voz.estado(fase, duracion: 14, texto: texto))
+    }
+}
+#endif

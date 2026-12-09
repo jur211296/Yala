@@ -70,7 +70,8 @@ final class AppBootstrapper {
     private var raceCleanerModelContext: ModelContext?
     /// Cached on the main actor so the `.NSPersistentStoreRemoteChange` observer
     /// can run the subcategory dedup without capturing a non-Sendable `ModelContext`.
-    private var remoteChangeModelContext: ModelContext?
+    /// Live Activities 2.4 lo lee (`LiveActivities24Contexto`): es el contexto del almacén montado, y se suelta en el swap.
+    private(set) var remoteChangeModelContext: ModelContext?
     /// Token del observer del fan-out del Modo Nube (paso 14.7, DARK). Retenido para poder removerlo
     /// (fix MENOR del review de I9: descartarlo con `_ =` lo hacía irremovible).
     private var cloudSyncFanOutObserver: NSObjectProtocol?
@@ -1511,6 +1512,13 @@ final class AppBootstrapper {
                 #endif
             }
         }
+        #if DEBUG
+        // Live Activities 2.4: lo que haría un botón de la tarjeta, por su mismo camino (`LiveActivities24PruebaUI`).
+        if LiveActivities24PruebaUI.modoApplePay != nil || LiveActivities24PruebaUI.pagoAEditar != nil
+            || LiveActivities24PruebaUI.estadoDemo != nil {
+            Task { await LiveActivities24PruebaUI.correr(context: context) { self.handleIncomingURL($0) } }
+        }
+        #endif
         if let name = UITestHooks.accountAlertTapName {
             do {
                 // «*» = la primera cuenta del usuario: el nombre de la del seed está localizado.
@@ -2669,6 +2677,10 @@ final class AppBootstrapper {
         // Apply any pending remote CloudKit changes on foreground resume
         sessionState.applyPendingChangesIfNeeded()
 
+        // Live Activities 2.4: las tarjetas que nadie tocó y ya pasaron sus 5 minutos se retiran al volver a Yala (iOS
+        // no deja cerrarlas desde segundo plano); su aviso de respaldo ya salió.
+        Task { await LiveActivities24Gestor.barrer() }
+
         // La zona del teléfono viaja como preferencia: el conector de Claude la usa para saber qué día es hoy y dónde
         // empieza el mes. Solo escribe si cambió o si aún no llegó a esta cuenta.
         if !UITestHooks.isActive { PreferenceSyncService.shared.reportDeviceTimeZoneIfNeeded() }
@@ -3274,6 +3286,17 @@ final class AppBootstrapper {
                 AlertDeepLinkTarget.account.request(accountID)
             }
             setOrDeferDeepLink(.panel)
+
+        case LiveActivities24Enlaces.host:
+            // Un botón de una tarjeta de Live Activities 2.4 («Editar», «Completar», «Elegir cuenta», tocar el
+            // presupuesto): el mismo destino que su notificación, por el mismo camino.
+            if let (destino, abrirEditor, respaldo) = LiveActivities24Enlaces.leer(url) {
+                if abrirEditor, let pagoID = AlertDeepLink.scheduledPayment.id(fromDeepLink: destino) {
+                    LiveActivities24AbrirEditor.shared.pedir(pagoID)
+                }
+                if let respaldo { LiveActivities24Puente.alTocar(respaldo: respaldo) }
+                NotificationService.routeTap(deepLink: destino, targetSessionID: nil)
+            }
 
         case "groups":
             if let groupID = url.pathComponents.last, groupID != "/" {

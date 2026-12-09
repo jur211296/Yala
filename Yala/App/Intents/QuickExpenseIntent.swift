@@ -69,6 +69,9 @@ struct ImageEntryIntent: AppIntent {
 
 // MARK: - Apple Pay Transaction Intent
 
+/// `LiveActivityIntent` (Live Activities 2.4): con ella iOS deja abrir la tarjeta del pago desde la automatización de
+/// Wallet, con Yala en segundo plano o cerrada (`LiveActivityStartingIntent` está obsoleta desde iOS 17 y Apple remite a
+/// esta). Sin ella, `Activity.request` solo funciona con la app delante. Medirlo en el iPhone: guion del Paso 0.
 struct ApplePayTransactionIntent: AppIntent {
 
     static var title: LocalizedStringResource = "shortcut.applePay.title"
@@ -186,6 +189,15 @@ struct ApplePayTransactionIntent: AppIntent {
         let joined = Self.joinedNotice(
             amount: -abs(parsed.amount), currency: parsed.ambiguousSymbol == nil ? parsed.currency : nil,
             merchant: merchantText, card: cardText, at: Date(timeIntervalSince1970: pendingExpense.savedAt))
+        // Live Activities 2.4 (recibo A1): si se puede, el pago sale como tarjeta con «Editar» y «Guardar», y este mismo
+        // aviso espera 5 minutos por si nadie la toca. Un pago ya unido a otro borrador no abre tarjeta: su aviso dice
+        // otra cosa. Con Live Activities apagadas o el aviso que hoy no saldría al momento, todo como siempre.
+        if joined == nil,
+           await LiveActivities24ApplePay.abrirConRespaldo(
+               pendiente: pendingExpense, monto: notifAmount, titulo: notifTitle,
+               cuerpo: L10n.Shortcut.Notification.applePayBody, referencia: reference) {
+            return .result()
+        }
         await NotificationService.shared.sendNotification(
             title: joined?.titulo ?? notifTitle,
             body: joined?.cuerpo ?? L10n.Shortcut.Notification.applePayBody,
@@ -507,3 +519,7 @@ enum LastUsedAccountStore {
             .set(shortcutID, forKey: AppPreferences.Keys.lastUsedAccountID)
     }
 }
+
+// Live Activities 2.4: abre la tarjeta tras encolar el pago. En extensión para que la firma del intent siga siendo la que
+// leen los tests de cableado (`UsageModeWiringTests`).
+extension ApplePayTransactionIntent: LiveActivityIntent {}
