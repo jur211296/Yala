@@ -205,6 +205,9 @@ enum TransactionUpdateService {
                 #if DEBUG
                 print("TransactionUpdateService: store sin transacciones; el barrido se reintenta en el próximo arranque")
                 #endif
+                // Ticket `fx-repair-sweep-has-no-canary`: es lo único que distingue, en la flota, «no había nada que
+                // curar» de «nunca llegó a mirar».
+                MetricsService.canary(.fxRepairSweepOutcome, detail: "emptyStore", value: 0)
                 return (0, 0)
             }
 
@@ -214,6 +217,11 @@ enum TransactionUpdateService {
                 "TransactionUpdateService: repair sweep fixed \(fixedCount) in place and reopened \(reopenedCount) of \(candidates.count) candidates"
             )
             #endif
+            // El reparto, solo conteos. Sin él no había forma de saber si el rebobinado de la `.v2` sirvió de algo.
+            MetricsService.canary(
+                .fxRepairSweepOutcome,
+                detail: "sealed fixed=\(fixedCount) reopened=\(reopenedCount) candidates=\(candidates.count)",
+                value: Double(fixedCount + reopenedCount))
             return (fixed: fixedCount, reopened: reopenedCount)
         } catch {
             // Sin marcar el flag: si el fetch falló, el barrido no ha corrido y debe reintentarse en el
@@ -349,6 +357,11 @@ enum TransactionUpdateService {
             // `save()` fallido no hay nada nuevo en disco que recargar.
             if savedCleanly {
                 SessionState.shared.incrementDataVersion()
+                // El widget de inicio vive en otro proceso y no oye `dataVersion`: sin pedirle la foto, tras reparar
+                // fuera del arranque («Empezar de cero», importar) seguía con las cifras de antes hasta el siguiente
+                // registro (ticket `fx-repair-outside-boot-does-not-refresh-the-home-widget`). Es el mismo hook que
+                // usa `ExchangeRateService.announceRatesPersisted` al guardar tasas, no otro camino.
+                service.widgetRefresh(context)
             }
         }
 

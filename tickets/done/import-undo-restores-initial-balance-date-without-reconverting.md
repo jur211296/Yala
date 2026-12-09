@@ -1,6 +1,6 @@
 ---
 id: import-undo-restores-initial-balance-date-without-reconverting
-status: backlog
+status: done
 priority: low
 area: "fx, importar"
 created: 2026-12-08
@@ -34,6 +34,12 @@ Una línea tras `transaction.date = date`: `transaction.recalculatePreferredCurr
 
 ## Criterio de hecho (AC)
 
-- [ ] El saldo inicial devuelto a su fecha se vuelve a convertir con la tasa de esa fecha.
-- [ ] Prueba con mutante: sin la línea, el importe convertido conserva la tasa de la fecha de la importación.
-- [ ] Exención retirada del detector.
+- [x] El saldo inicial devuelto a su fecha se vuelve a convertir con la tasa de esa fecha.
+- [x] Prueba con mutante: sin la línea, el importe convertido conserva la tasa de la fecha de la importación.
+- [x] Exención retirada del detector.
+
+## Hecho (lote restos de tasas 2.4, 2026-12-08)
+
+Una línea tras `transaction.date = date` en `ImportUndoService.performUndo`: `recalculatePreferredCurrency(context:)`. Sin
+`save()` nuevo. Exención retirada de `EntradaDeConversionSinRecalcularTests`: verde sin ella, rojo si se quita el arreglo.
+Prueba: `YalaTests/LoteRestosTasas/DeshacerImportacionReconvierteElSaldoTests`, con mutante.
