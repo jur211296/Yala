@@ -55,7 +55,7 @@ Una regla nueva y duradera va a `.claude/rules/` o a CLAUDE.md — una vez cada 
 
 ## 3 · Disco (fire-and-forget)
 
-**Esto es lo que evita el fallo que cuesta horas.** Con el disco casi lleno CoreSimulator no lanza apps en los clones de `xcodebuild` y los XCUITest fallan con errores que no mencionan el disco (`RequestDenied (SBMainWorkspace)`). Ver TESTING-STRATEGY.md, 2026-07-24.
+**Esto es lo que evita el fallo que cuesta horas.** Con el disco casi lleno CoreSimulator no lanza apps en los clones de `xcodebuild` y los XCUITest fallan con errores que no mencionan el disco (`RequestDenied (SBMainWorkspace)`). Ver `CLAUDE.md`, «Corrección de errores» (antes de culpar al código, `bash qa/scripts/disk-report.sh`).
 
 No preguntes. No hagas dry-run de espera. Informa en el cierre qué se borró y cuánto se recuperó.
 

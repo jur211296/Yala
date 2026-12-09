@@ -1,5 +1,14 @@
 name: CI en sombra (runner de la Mini)
 
+# APARCADO desde el 2026-09-30 (ADR-054 de casa): montado y medido, no compensa mientras Yala
+# sea público. No corre solo a propósito: su última corrida es del 30-sep sobre `2.1`, y el 9-dic
+# GitHub no tenía ningún runner propio registrado ni existía el usuario `ci` en la Mini.
+# Para reactivarlo haría falta, en este orden: (1) una decisión de Jürgen que levante ADR-054;
+# (2) volver a crear el usuario `ci` y registrar el runner con la etiqueta `yala-mini`
+# (`qa/scripts/ci-runner/`); (3) lanzarlo a mano con `workflow_dispatch`. NO engancharlo a
+# `schedule`, `push` ni `pull_request` mientras el repo sea público: correría en la Mini el código
+# de cualquiera. El resto de esta cabecera describe cómo funcionaba en la fase 4.
+
 # Fase 4 del CI propio (ADR-053 de casa, plan en `~/Claude/casa/docs/ci-propio-yala.md`).
 # Corre el job `tests` de `qa.yml` en el runner de la Mini (usuario `ci`, etiqueta
 # `yala-mini`) para compararlo con GitHub antes de mudar el CI de verdad.

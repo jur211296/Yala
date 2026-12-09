@@ -882,14 +882,25 @@ final class AppBootstrapper {
 
         #if DEBUG
         // Trigger del spike device S2 (purga de History en `.icloud` REAL — patrón UITestHooks).
-        // NO depende de `syncRuntimeEnabled`: el spike mide si `deleteHistory` sobre el container
+        // Desde el 2026-12-09 respeta `CloudSyncFlags.historyPurgeEnabled` (`SpikeS2PurgeGate`): es el
+        // interruptor que gobierna la purga en producción y está apagado desde el 2026-11-17 porque una
+        // purga dejó vacío el store al volver a iCloud. `syncRuntimeEnabled` no sirve: está siempre en
+        // `true`. Historia del spike: medía si `deleteHistory` sobre el container
         // compartido invalida el token del mirror personal de NSPersistentCloudKitContainer (y el del
         // CKSyncEngine de Grupos) en un device con datos reales. Lo corre el OWNER con el launch arg
         // EXACTO `-spike-s2-purge-history` (guion en el vault). Engine efímero: solo necesita el
         // helper + el corte seguro. **Desde el 2026-09-26 la purga corta en el ancla del drain personal
         // (`SyncCursor.lastDrainedTxAt`) y sin ancla no purga**: en `.icloud` no hay drain que la deje, así
         // que este spike sale `purged=0` sin haber purgado. Para volver a medirlo hace falta un cursor con ancla.
-        if ProcessInfo.processInfo.arguments.contains("-spike-s2-purge-history") {
+        switch SpikeS2PurgeGate.decide(
+            arguments: ProcessInfo.processInfo.arguments,
+            historyPurgeEnabled: CloudSyncFlags.historyPurgeEnabled
+        ) {
+        case .notRequested:
+            break
+        case .skippedPurgeDisabled:
+            logger.notice("Spike S2: -spike-s2-purge-history ignorado: historyPurgeEnabled está apagado, no se purga nada")
+        case .purge:
             let spikeEngine = CloudSyncEngine()
             let purged = spikeEngine.purgeHistoryOnce(context: context)
             logger.notice("Spike S2: purgeHistoryOnce purged=\(purged ?? 0, privacy: .public)")
@@ -4069,3 +4080,20 @@ enum BootStoreLiveness {
         isMounted(context, mountedContainer: PersonalContainerHost.shared.container)
     }
 }
+
+#if DEBUG
+/// Decisión pura del spike S2 (`-spike-s2-purge-history`): solo purga si se pidió por argumento Y el
+/// interruptor de la purga de History (`CloudSyncFlags.historyPurgeEnabled`) está encendido.
+enum SpikeS2PurgeGate: Equatable {
+    case notRequested
+    case skippedPurgeDisabled
+    case purge
+
+    static let launchArgument = "-spike-s2-purge-history"
+
+    static func decide(arguments: [String], historyPurgeEnabled: Bool) -> SpikeS2PurgeGate {
+        guard arguments.contains(launchArgument) else { return .notRequested }
+        return historyPurgeEnabled ? .purge : .skippedPurgeDisabled
+    }
+}
+#endif
