@@ -485,6 +485,17 @@ enum MetricsCanary: String {
     /// Una lectura del dictado con el modelo del iPhone. `detail` = `ok` | `noAmount` (leyó, pero sin importe) |
     /// `failed:<tipo>#<código>`; `value` = milisegundos que tardó. Sin el texto, nunca.
     case siriOnDeviceParse
+
+    // Barrido one-shot de tasas 1:1 viejas (ticket `fx-repair-sweep-has-no-canary`, lote restos de tasas 2.4)
+    /// El barrido `fxOneToOneRepairSweep.v2` (`TransactionUpdateService.repairLegacyOneToOneRatesIfNeeded`) miró el
+    /// corpus. Dos desenlaces, separados por `detail`, y solo conteos (nada de la fila):
+    /// - `sealed fixed=F reopened=R candidates=C`: se selló. `F` curadas en el sitio, `R` devueltas a la cola del
+    ///   reparador, `C` candidatas totales (incluidas las que ya estaban en la cola y no se tocaron). `value` = `F + R`.
+    ///   Sale una vez por dispositivo: dice si el rebobinado sirvió de algo y cuánto daño había de verdad.
+    /// - `emptyStore`: no se selló porque el store no tenía ninguna transacción; se reintenta en el próximo arranque.
+    ///   Un usuario nuevo lo emite en cada arranque hasta su primer registro. Sostenido en dispositivos que SÍ tienen
+    ///   datos (un restore lento, una sesión de iCloud aún no lista) es la señal de un sellado prematuro.
+    case fxRepairSweepOutcome
 }
 
 // MARK: - Servicio

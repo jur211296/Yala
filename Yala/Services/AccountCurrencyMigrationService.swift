@@ -73,23 +73,25 @@ enum AccountCurrencyMigrationService {
     /// Hoy entra siempre que haya algo que pedir, así que una cuenta sin movimientos pero con un
     /// alquiler programado también exige la fila de hoy antes de tocar nada — la misma regla
     /// todo-o-nada que el historial (decisión D2).
+    /// - Parameter service: quién pide las tasas. `nil` es `ExchangeRateService.shared`, que es lo que usa producción; un
+    ///   test pasa uno con un proveedor falso para que llegue a guardar filas sin red.
     static func prepareRates(
         rows: [TransactionItem],
         extra: RateNeeds = .none,
         to newCurrencyCode: String,
-        context: ModelContext
+        context: ModelContext,
+        service: ExchangeRateService? = nil
     ) async -> Bool {
         guard !rows.isEmpty || !extra.isEmpty else { return true }
 
         let missing = missingRateDates(rows: rows, extra: extra, to: newCurrencyCode, context: context)
         if missing.isEmpty { return true }
 
-        _ = await ExchangeRateService.shared.fetchRates(for: missing, context: context)
-        // `fetchRates` persiste filas nuevas pero **no** postea la notificación que invalida la caché
-        // en memoria de `convertWithLatestRate` (solo lo hacen `forceUpdateToday` y
-        // `forceRefreshRates`). Sin esto, lo que la app pinta a «tasa de hoy» —presupuestos, saldo
-        // vivo— seguiría leyendo la tasa anterior justo después de que este flujo la trajera.
-        NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+        // `fetchRates` ya avisa con `.yalaExchangeRatesUpdated` (y pide la foto del widget de inicio) cuando guarda
+        // alguna fila, desde el lote L18 (`ExchangeRateService.announceRatesPersisted`). Aquí se posteaba además a mano
+        // y el aviso salía doble: cada pantalla abierta recalculaba dos veces (ticket
+        // `account-currency-migration-posts-rates-notice-twice`). Sin filas nuevas no hay nada que avisar.
+        _ = await (service ?? ExchangeRateService.shared).fetchRates(for: missing, context: context)
 
         // **Se vuelve a preguntar en vez de fiarse del `Bool` de `fetchRates`.** Ese booleano dice si
         // las peticiones salieron bien, no si el proveedor trajo las divisas pedidas: los dos fallos

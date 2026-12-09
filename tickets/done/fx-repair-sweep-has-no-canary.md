@@ -1,6 +1,6 @@
 ---
 id: fx-repair-sweep-has-no-canary
-status: backlog
+status: done
 priority: low
 area: "currency, telemetría"
 created: 2026-09-08
@@ -32,10 +32,10 @@ mirar».
 
 ## Criterio de hecho (AC)
 
-- [ ] El barrido emite un canario con el reparto: curadas en el sitio, reabiertas, candidatas totales.
-- [ ] Emite también el caso de «no sellado por falta de corpus», que es el que avisaría de un sellado
+- [x] El barrido emite un canario con el reparto: curadas en el sitio, reabiertas, candidatas totales.
+- [x] Emite también el caso de «no sellado por falta de corpus», que es el que avisaría de un sellado
       prematuro sistemático.
-- [ ] El caso nuevo va **al final** del enum de canarios, no en medio: su posición se lee fuera.
+- [x] El caso nuevo va **al final** del enum de canarios, no en medio: su posición se lee fuera.
 
 ## Medido en 2.1 (triage 2026-10-08)
 
@@ -47,3 +47,14 @@ Triage 2026-10-08: abierto · low → low · el barrido one-shot sigue sin canar
 ## Lote L18 (2026-12-08): no entra, espera una decisión
 
 El canario necesita un caso nuevo en `MetricsService` (al final del enum), y ese archivo queda fuera del `toca:` del lote. Se dejó como BLOQUEANTE en el cierre del lote para que Jürgen decida si se amplía el `toca:` o va en un lote propio. No se tocó código.
+
+## Hecho (lote restos de tasas 2.4, 2026-12-08)
+
+Canario nuevo `fxRepairSweepOutcome`, al final de `MetricsCanary`. Solo conteos:
+
+- al sellar, `sealed fixed=F reopened=R candidates=C` (value = F + R): una vez por dispositivo;
+- sin sellar por store vacío, `emptyStore` (value 0): cada arranque hasta el primer registro.
+
+El nombre pasa la forma que valida el gateway (`NAME_RE`) y no hay lista cerrada de canarios: no hace falta despliegue.
+Pruebas: `YalaTests/LoteRestosTasas/CanarioDelBarridoUnoAUnoTests` (5 casos, con el spool real de `MetricsService`),
+mutantes verificados: quitar cada emisión y contar mal las candidatas.

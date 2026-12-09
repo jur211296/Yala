@@ -256,6 +256,10 @@ enum ImportUndoService {
                 guard let accountID = transaction.account?.shortcutID, let date = previous[accountID],
                       transaction.date < date else { continue }
                 transaction.date = date
+                // La fecha es una entrada de la conversión: sin esto el saldo inicial quedaba convertido con la tasa
+                // del día al que lo movió la importación (ticket
+                // `import-undo-restores-initial-balance-date-without-reconverting`). El guardado de abajo lo persiste.
+                transaction.recalculatePreferredCurrency(context: context)
             }
         }
         if context.hasChanges { try context.save() }

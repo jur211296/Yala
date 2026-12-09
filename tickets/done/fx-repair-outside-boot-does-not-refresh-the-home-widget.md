@@ -1,6 +1,6 @@
 ---
 id: fx-repair-outside-boot-does-not-refresh-the-home-widget
-status: backlog
+status: done
 priority: low
 area: currency
 created: 2026-12-08
@@ -31,5 +31,16 @@ reparar: el orden también hay que corregirlo.
 
 ## Criterio de hecho (AC)
 
-- [ ] Una reparación que guardó importes fuera del arranque refresca el widget.
-- [ ] Prueba con mutante (sin la llamada, el refresco no ocurre).
+- [x] Una reparación que guardó importes fuera del arranque refresca el widget.
+- [x] Prueba con mutante (sin la llamada, el refresco no ocurre).
+
+## Hecho (lote restos de tasas 2.4, 2026-12-08)
+
+`TransactionUpdateService.updateProvisionalTransactions` pide la foto del widget con `ExchangeRateService.widgetRefresh`
+(el mismo hook de `announceRatesPersisted`) dentro de `if savedCleanly`, junto a `incrementDataVersion()`: solo cuando
+guardó algún cambio. Va en el escritor, así que cubre también el arranque (`updateCache` funde las peticiones de una
+ventana). El orden de `ImportIntroSheet`, que refresca antes de reparar, queda cubierto sin tocar esa vista: la reparación
+pide su foto después. No se midió el coste de la foto: es la misma petición fundida que ya hace cada guardado.
+
+Pruebas: `YalaTests/LoteRestosTasas/ReparacionRefrescaElWidgetTests` (comportamiento + cableado). El mutante «pedirla
+siempre tras recorrer la cola» solo lo caza el caso de cableado: sin red no se alcanza «cola con filas y nada cambió».

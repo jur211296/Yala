@@ -42,9 +42,6 @@ struct EntradaDeConversionSinRecalcularTests {
             "semilla DEBUG: cambia la etiqueta de divisa de un corpus sembrado, con las mismas cifras a propósito",
         "Yala/Seed/DevSeedService.swift::relabelPersonalDataToMXN":
             "semilla DEBUG: multiplica importe y convertido por el mismo factor (`*=`), sin pasar por el converter",
-        "Yala/Services/ImportUndoService.swift::performUndo":
-            "BUG con ticket `import-undo-restores-initial-balance-date-without-reconverting`: devuelve la fecha del "
-            + "saldo inicial sin reconvertir",
     ]
 
     @Test func lasFuncionesQueNoReconviertenSonLasExentas() throws {
