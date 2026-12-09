@@ -4,7 +4,7 @@ status: backlog
 priority: low
 area: image, ai
 created: 2026-10-08
-updated: 2026-10-08
+updated: 2026-12-08
 source: banco multipágina del ticket pdf-statement-reads-only-the-first-page (2026-10-08)
 ---
 
@@ -27,3 +27,13 @@ elegir la cuenta en cada fila.
 
 Si otra página del MISMO PDF trajo divisa (una sola), heredarla en las que volvieron con `null`, antes de crear los
 borradores. Medirlo con `stmt-us` y comprobar que no pisa una divisa que la página sí escribió.
+
+## Avance (2026-12-08, Tutoriales y guías 2.4, parte 2)
+
+- Hecho: `PDFPageImport.documentCurrency` y `PDFPageImport.inheritingDocumentCurrency` heredan la moneda que escribe UNA
+  sola página en las que volvieron sin ella, sin pisar la que la página sí escribió y sin tocar nada con dos monedas
+  (`PDFDocumentCurrencyTests`). Lo usa la lectura nueva del estado de cuenta (`EstadoDeCuentaLector`, «Empieza con tu
+  último mes» en la bienvenida), que lee el PDF entero antes de crear los borradores.
+- Falta: la hoja de la foto de siempre (`ImageSelectionView.read`) crea los borradores página a página y no sabe qué
+  páginas son del mismo PDF; cablearla pide juntar las respuestas por documento antes de `VisionDraftFactory`. Quedó fuera
+  del encargo (fichero fuera de su `toca:`). Con eso este ticket se cierra.

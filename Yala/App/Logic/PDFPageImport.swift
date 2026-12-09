@@ -80,6 +80,40 @@ enum PDFPageImport {
         // `thumbnail(of:)` pinta a escala 1: el tamaño pedido son los píxeles que salen (medido en `PDFPageCeilingTests`).
         page.thumbnail(of: renderPixelSize(mediaBox: page.bounds(for: .mediaBox).size, maxEdge: maxEdge), for: .mediaBox)
     }
+
+    // MARK: - La moneda de un mismo documento
+
+    /// La moneda del documento, si sus páginas escriben UNA sola (ticket `pdf-statement-pages-without-currency-pick-no-account`).
+    /// Muchos bancos escriben «S/» o «$» solo en el resumen de la primera página, y las de detalle vuelven con
+    /// `currency: null`. Con dos monedas distintas escritas no hay una que heredar: `nil`.
+    static func documentCurrency(_ pages: [VisionResponse]) -> String? {
+        let written = Set(pages.flatMap(\.transactions).compactMap { transaction -> String? in
+            guard let code = transaction.currency?.trimmingCharacters(in: .whitespacesAndNewlines).uppercased(),
+                  !code.isEmpty else { return nil }
+            return code
+        })
+        return written.count == 1 ? written.first : nil
+    }
+
+    /// Las páginas de UN mismo PDF con la moneda del documento puesta en los movimientos que volvieron sin ella. Nunca
+    /// cambia una moneda que la página sí escribió, y sin una moneda única no toca nada. Va antes de crear los borradores:
+    /// sin moneda, `DraftBuilder.chooseAccount` no encuentra cuenta.
+    static func inheritingDocumentCurrency(_ pages: [VisionResponse]) -> [VisionResponse] {
+        guard let currency = documentCurrency(pages) else { return pages }
+        return pages.map { page in
+            VisionResponse(
+                imageType: page.imageType,
+                transactions: page.transactions.map { transaction in
+                    let hasCurrency = !(transaction.currency?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "").isEmpty
+                    guard !hasCurrency else { return transaction }
+                    return VisionTransaction(
+                        amount: transaction.amount, date: transaction.date, merchant: transaction.merchant,
+                        note: transaction.note, currency: currency, payment: transaction.payment,
+                        account: transaction.account, merchantKind: transaction.merchantKind)
+                },
+                confidence: page.confidence)
+        }
+    }
 }
 
 /// Los ficheros que se eligieron en Archivo o se soltaron, en orden, convertidos en las fotos que se van a leer: cada

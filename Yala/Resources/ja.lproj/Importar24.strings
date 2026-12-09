@@ -1,0 +1,75 @@
+/*
+  Importar24.strings
+  Yala
+
+  Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes» (importar el último estado de cuenta al terminar la
+  bienvenida) y el aviso del Panel vacío. Tabla propia, leída con el idioma de la app (`L10n.Importar24`). Yala, Yala IA,
+  Yala Pro, Excel, CSV y PDF no se traducen. «Panel», «Bandeja» y «Primeros pasos» van como en el resto de la app.
+*/
+
+"importar24.title" = "先月の明細";
+"importar24.choose.title" = "先月の明細から始めよう";
+"importar24.choose.body" = "銀行の明細書をアップロードすると、Yalaが実際の記録でパネルを作ります。保存する前にすべて確認できます。";
+"importar24.choose.pdf" = "銀行のPDF";
+"importar24.choose.pdf.sub" = "パスワード付きもOK";
+"importar24.choose.pdf.gift" = "最初の読み取りは無料";
+"importar24.choose.table" = "ExcelまたはCSV";
+"importar24.choose.table.sub" = "Yalaの列で";
+"importar24.choose.table.free" = "いつでも無料";
+"importar24.choose.withoutPro" = "PDFの読み取りにはYala Proの機能であるYala AIを使います。初回は無料です。ExcelとCSVはAIを使いません。";
+"importar24.choose.privacy" = "明細書は保存されません。Yalaが記録を取り出したら破棄します。";
+"importar24.choose.notAtHand" = "今は手元にない";
+"importar24.choose.blank" = "白紙から始める";
+"importar24.choose.file" = "ファイルを選ぶ";
+"importar24.read.title" = "あなたの明細書";
+"importar24.read.opening" = "%@を開いています";
+"importar24.read.pages.one" = "1ページを読んでいます";
+"importar24.read.pages.other" = "%dページを読んでいます";
+"importar24.read.page" = "%2$dページ中%1$dページ目を読んでいます";
+"importar24.records.one" = "記録1件";
+"importar24.records.other" = "記録%d件";
+"importar24.read.done" = "%@を読み取りました";
+"importar24.read.failed.one" = "%@ページがうまく読めません";
+"importar24.read.failed.other" = "%@ページがうまく読めません";
+"importar24.read.partial.one" = "%2$@ページから%1$@を読み取りました。";
+"importar24.read.partial.other" = "%2$@ページから%1$@を読み取りました。";
+"importar24.read.continue.one" = "読み取った1件で進む";
+"importar24.read.continue.other" = "%d件で進む";
+"importar24.read.again.one" = "%@ページをもう一度読む";
+"importar24.read.again.other" = "%@ページをもう一度読む";
+"importar24.read.leftOut" = "最初の%dページを読み取りました。残りは今回は入りませんでした。";
+"importar24.read.see" = "読み取った内容を見る";
+"importar24.read.nothing.title" = "記録が見つかりません";
+"importar24.read.nothing.body" = "表紙だけでなく、入出金の一覧がある月の明細書か確認してください。";
+"importar24.read.noConnection" = "接続がありません。インターネットに戻ったら、もう一度お試しください。";
+"importar24.read.error" = "読み取り中に問題が起きました。少ししてからもう一度お試しください。";
+"importar24.read.unreadable" = "このファイルを開けませんでした。銀行からダウンロードしたままのファイルでお試しください。";
+"importar24.read.tryAgain" = "もう一度試す";
+"importar24.read.otherFile" = "別のファイルを選ぶ";
+"importar24.review.title" = "読み取った内容";
+"importar24.review.range" = "%1$@から%2$@まで";
+"importar24.account.title" = "口座を作成します";
+"importar24.account.name" = "口座の名前";
+"importar24.account.kind" = "口座の種類";
+"importar24.account.balanceOn" = "%@時点の残高（銀行による）";
+"importar24.account.balance" = "残高（銀行による）";
+"importar24.account.balanceHelp" = "明細書のとおりに入力してください。空欄のままなら口座は0から始まり、いつでも変更できます。";
+"importar24.review.save.one" = "記録を保存";
+"importar24.review.save.other" = "%d件を保存";
+"importar24.review.inbox" = "受信箱に入れて、あとで確認する";
+"importar24.review.tableAll" = "一覧のすべてが取り込まれます。";
+"importar24.review.saveFailed" = "保存できませんでした。少ししてからもう一度お試しください。";
+"importar24.done.title" = "完了！先月がYalaに入りました";
+"importar24.done.saved" = "%1$@を作成し、%2$@を保存しました。";
+"importar24.done.inbox" = "%1$@を作成し、%2$@を受信箱に入れました。そこで確認を待っています。";
+"importar24.done.step" = "「はじめに」の「最初の口座を作成」が完了しました。";
+"importar24.done.panel" = "パネルへ";
+"importar24.notAtHand.title" = "大丈夫です";
+"importar24.notAtHand.body" = "銀行のアプリまたはウェブサイトの「明細書」にあります。PDFでダウンロードして、手元に用意できたら戻ってきてください。";
+"importar24.notAtHand.remind" = "明日リマインドする";
+"importar24.notAtHand.byHand" = "手入力で始める";
+"importar24.notice.title" = "パネルが空です";
+"importar24.notice.titleReminder" = "リマインドです";
+"importar24.notice.body" = "先月の明細書はありますか？1分で実際の1か月が見られます。";
+"importar24.notice.action" = "明細書をアップロード";
+"importar24.problems.body" = "Yalaのウェブサイトにステップごとのガイドがあります。うまくいかないときは、お問い合わせください。";

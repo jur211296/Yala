@@ -1,0 +1,75 @@
+/*
+  Importar24.strings
+  Yala
+
+  Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes» (importar el último estado de cuenta al terminar la
+  bienvenida) y el aviso del Panel vacío. Tabla propia, leída con el idioma de la app (`L10n.Importar24`). Yala, Yala IA,
+  Yala Pro, Excel, CSV y PDF no se traducen. «Panel», «Bandeja» y «Primeros pasos» van como en el resto de la app.
+*/
+
+"importar24.title" = "Seu último mês";
+"importar24.choose.title" = "Comece com seu último mês";
+"importar24.choose.body" = "Envie o extrato do seu banco e o Yala monta seu Painel com seus registros reais. Você revisa tudo antes de salvar.";
+"importar24.choose.pdf" = "PDF do banco";
+"importar24.choose.pdf.sub" = "Também com senha";
+"importar24.choose.pdf.gift" = "A primeira leitura é de presente";
+"importar24.choose.table" = "Excel ou CSV";
+"importar24.choose.table.sub" = "Com as colunas do Yala";
+"importar24.choose.table.free" = "Sempre grátis";
+"importar24.choose.withoutPro" = "Ler um PDF usa o Yala IA, que é do Yala Pro: a primeira vez é de presente. Excel e CSV não usam IA.";
+"importar24.choose.privacy" = "Seu extrato não fica salvo: o Yala tira os registros e o descarta.";
+"importar24.choose.notAtHand" = "Não tenho em mãos";
+"importar24.choose.blank" = "Começar do zero";
+"importar24.choose.file" = "Escolher o arquivo";
+"importar24.read.title" = "Seu extrato";
+"importar24.read.opening" = "Abrindo %@";
+"importar24.read.pages.one" = "Lendo 1 página";
+"importar24.read.pages.other" = "Lendo %d páginas";
+"importar24.read.page" = "Lendo a página %1$d de %2$d";
+"importar24.records.one" = "1 registro";
+"importar24.records.other" = "%d registros";
+"importar24.read.done" = "Li %@";
+"importar24.read.failed.one" = "A página %@ não está legível";
+"importar24.read.failed.other" = "As páginas %@ não estão legíveis";
+"importar24.read.partial.one" = "Li %1$@ da página %2$@.";
+"importar24.read.partial.other" = "Li %1$@ das páginas %2$@.";
+"importar24.read.continue.one" = "Seguir com o que li";
+"importar24.read.continue.other" = "Seguir com os %d";
+"importar24.read.again.one" = "Ler de novo a página %@";
+"importar24.read.again.other" = "Ler de novo as páginas %@";
+"importar24.read.leftOut" = "Li as primeiras %d páginas; o resto não coube desta vez.";
+"importar24.read.see" = "Ver o que li";
+"importar24.read.nothing.title" = "Não encontrei registros";
+"importar24.read.nothing.body" = "Confira se é o extrato do mês, com a lista do que entrou e saiu, e não só a capa.";
+"importar24.read.noConnection" = "Sem conexão. Tente de novo quando voltar a ter internet.";
+"importar24.read.error" = "Algo deu errado ao ler. Tente de novo em um momento.";
+"importar24.read.unreadable" = "Não consegui abrir este arquivo. Tente com o arquivo do jeito que o seu banco baixa.";
+"importar24.read.tryAgain" = "Tentar de novo";
+"importar24.read.otherFile" = "Escolher outro arquivo";
+"importar24.review.title" = "Isto eu li";
+"importar24.review.range" = "De %1$@ a %2$@";
+"importar24.account.title" = "Criamos sua conta";
+"importar24.account.name" = "Nome da conta";
+"importar24.account.kind" = "Tipo de conta";
+"importar24.account.balanceOn" = "Saldo em %@, segundo seu banco";
+"importar24.account.balance" = "Saldo segundo seu banco";
+"importar24.account.balanceHelp" = "Escreva como aparece no seu extrato. Se deixar em branco, a conta começa em zero e você muda quando quiser.";
+"importar24.review.save.one" = "Salvar o registro";
+"importar24.review.save.other" = "Salvar os %d";
+"importar24.review.inbox" = "Melhor na Caixa de Entrada, reviso depois";
+"importar24.review.tableAll" = "Entram todos os da lista.";
+"importar24.review.saveFailed" = "Não consegui salvar. Tente de novo em um momento.";
+"importar24.done.title" = "Pronto! Seu mês já está no Yala";
+"importar24.done.saved" = "Criamos %1$@ e salvamos %2$@.";
+"importar24.done.inbox" = "Criamos %1$@ e deixamos %2$@ na Caixa de Entrada, onde esperam sua revisão.";
+"importar24.done.step" = "“Crie sua primeira conta” dos Primeiros passos está feito.";
+"importar24.done.panel" = "Ir para meu Painel";
+"importar24.notAtHand.title" = "Sem problema";
+"importar24.notAtHand.body" = "Você encontra no app ou no site do seu banco, em “Extratos”. Baixe em PDF e volte quando tiver.";
+"importar24.notAtHand.remind" = "Lembre-me amanhã";
+"importar24.notAtHand.byHand" = "Começar registrando à mão";
+"importar24.notice.title" = "Seu Painel está vazio";
+"importar24.notice.titleReminder" = "Aqui está seu lembrete";
+"importar24.notice.body" = "Trouxe seu último extrato? Em um minuto você vê seu mês real.";
+"importar24.notice.action" = "Enviar extrato";
+"importar24.problems.body" = "No site do Yala há guias passo a passo. Se algo não der certo, escreva para nós e ajudamos.";

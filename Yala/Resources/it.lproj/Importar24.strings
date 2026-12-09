@@ -1,0 +1,75 @@
+/*
+  Importar24.strings
+  Yala
+
+  Tutoriales y guías 2.4, parte 2: «Empieza con tu último mes» (importar el último estado de cuenta al terminar la
+  bienvenida) y el aviso del Panel vacío. Tabla propia, leída con el idioma de la app (`L10n.Importar24`). Yala, Yala IA,
+  Yala Pro, Excel, CSV y PDF no se traducen. «Panel», «Bandeja» y «Primeros pasos» van como en el resto de la app.
+*/
+
+"importar24.title" = "Il tuo ultimo mese";
+"importar24.choose.title" = "Inizia con il tuo ultimo mese";
+"importar24.choose.body" = "Carica l'estratto conto della tua banca e Yala costruisce il tuo Panel con le tue registrazioni reali. Controlli tutto prima di salvare.";
+"importar24.choose.pdf" = "PDF della banca";
+"importar24.choose.pdf.sub" = "Anche con password";
+"importar24.choose.pdf.gift" = "La prima lettura è in regalo";
+"importar24.choose.table" = "Excel o CSV";
+"importar24.choose.table.sub" = "Con le colonne di Yala";
+"importar24.choose.table.free" = "Sempre gratis";
+"importar24.choose.withoutPro" = "Leggere un PDF usa Yala IA, che fa parte di Yala Pro: la prima volta è in regalo. Excel e CSV non usano l'IA.";
+"importar24.choose.privacy" = "Il tuo estratto conto non viene salvato: Yala estrae le registrazioni e lo scarta.";
+"importar24.choose.notAtHand" = "Non ce l'ho a portata di mano";
+"importar24.choose.blank" = "Inizia da zero";
+"importar24.choose.file" = "Scegli il file";
+"importar24.read.title" = "Il tuo estratto conto";
+"importar24.read.opening" = "Apertura di %@";
+"importar24.read.pages.one" = "Lettura di 1 pagina";
+"importar24.read.pages.other" = "Lettura di %d pagine";
+"importar24.read.page" = "Lettura della pagina %1$d di %2$d";
+"importar24.records.one" = "1 registrazione";
+"importar24.records.other" = "%d registrazioni";
+"importar24.read.done" = "Ho letto %@";
+"importar24.read.failed.one" = "La pagina %@ non si legge bene";
+"importar24.read.failed.other" = "Le pagine %@ non si leggono bene";
+"importar24.read.partial.one" = "Ho letto %1$@ dalla pagina %2$@.";
+"importar24.read.partial.other" = "Ho letto %1$@ dalle pagine %2$@.";
+"importar24.read.continue.one" = "Continua con quella letta";
+"importar24.read.continue.other" = "Continua con le %d";
+"importar24.read.again.one" = "Rileggi la pagina %@";
+"importar24.read.again.other" = "Rileggi le pagine %@";
+"importar24.read.leftOut" = "Ho letto le prime %d pagine; il resto questa volta non è entrato.";
+"importar24.read.see" = "Vedi cosa ho letto";
+"importar24.read.nothing.title" = "Nessuna registrazione trovata";
+"importar24.read.nothing.body" = "Controlla che sia l'estratto conto del mese, con l'elenco di entrate e uscite, e non solo la copertina.";
+"importar24.read.noConnection" = "Nessuna connessione. Riprova quando torni online.";
+"importar24.read.error" = "Qualcosa è andato storto durante la lettura. Riprova tra un momento.";
+"importar24.read.unreadable" = "Non riesco ad aprire questo file. Prova con il file così come lo scarica la tua banca.";
+"importar24.read.tryAgain" = "Riprova";
+"importar24.read.otherFile" = "Scegli un altro file";
+"importar24.review.title" = "Ecco cosa ho letto";
+"importar24.review.range" = "Dal %1$@ al %2$@";
+"importar24.account.title" = "Creiamo il tuo conto";
+"importar24.account.name" = "Nome del conto";
+"importar24.account.kind" = "Tipo di conto";
+"importar24.account.balanceOn" = "Saldo al %@, secondo la tua banca";
+"importar24.account.balance" = "Saldo secondo la tua banca";
+"importar24.account.balanceHelp" = "Scrivilo come appare sul tuo estratto conto. Se lo lasci vuoto, il conto parte da zero e lo cambi quando vuoi.";
+"importar24.review.save.one" = "Salva la registrazione";
+"importar24.review.save.other" = "Salva tutte le %d";
+"importar24.review.inbox" = "Meglio nella Posta in arrivo, le controllo dopo";
+"importar24.review.tableAll" = "Entrano tutte quelle dell'elenco.";
+"importar24.review.saveFailed" = "Non sono riuscito a salvare. Riprova tra un momento.";
+"importar24.done.title" = "Fatto! Il tuo mese è in Yala";
+"importar24.done.saved" = "Abbiamo creato %1$@ e salvato %2$@.";
+"importar24.done.inbox" = "Abbiamo creato %1$@ e lasciato %2$@ nella Posta in arrivo, dove aspettano la tua revisione.";
+"importar24.done.step" = "«Crea il tuo primo conto» dei Primi passi è fatto.";
+"importar24.done.panel" = "Vai al mio Panel";
+"importar24.notAtHand.title" = "Nessun problema";
+"importar24.notAtHand.body" = "Lo trovi nell'app o sul sito della tua banca, in «Estratti conto». Scaricalo in PDF e torna quando ce l'hai.";
+"importar24.notAtHand.remind" = "Ricordamelo domani";
+"importar24.notAtHand.byHand" = "Inizia registrando a mano";
+"importar24.notice.title" = "Il tuo Panel è vuoto";
+"importar24.notice.titleReminder" = "Ecco il tuo promemoria";
+"importar24.notice.body" = "Hai il tuo ultimo estratto conto? In un minuto vedi il tuo mese reale.";
+"importar24.notice.action" = "Carica estratto conto";
+"importar24.problems.body" = "Sul sito di Yala trovi le guide passo passo. Se qualcosa non va, scrivici e ti aiutiamo.";
