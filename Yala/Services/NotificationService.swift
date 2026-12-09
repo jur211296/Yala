@@ -34,6 +34,10 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         // Los botones del aviso del pago automático (2.4): se registran con el delegado, antes del primer aviso.
         shared.notificationCenter.setNotificationCategories(Avisos24Categorias.todas())
         Avisos24Siembra.vaciarAlArrancarPruebas()
+        #if DEBUG
+        // La vista ampliada del aviso (2.4, parte 2) en una vitrina, para XCUITest y capturas.
+        Avisos24AprobarVitrina.montarSiLaPiden()
+        #endif
     }
 
     // MARK: - UNUserNotificationCenterDelegate
@@ -138,6 +142,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         }
         // El aviso del pago automático (`inbox/draft/<clave>`, 2.4): la Bandeja abre ese borrador al llegar.
         if let clave = Avisos24PagoAutomatico.clave(fromDeepLink: destination) {
+            // Con lo que se eligió en la vista ampliada («Otra…», «Cambiar en Yala»), si se eligió algo (parte 2).
+            Avisos24AprobarCola.alAbrirBorrador(clave: clave)
             Avisos24AperturaBorrador.shared.pedir(clave)
         }
         // Lo tocado desde Bandeja › Avisos o desde iOS queda leído.
@@ -876,6 +882,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
         AvisosDeBandeja.borrarTodo()
         // Bandeja › Avisos también (2.4): sus avisos llevan importes y nombres de la cuenta que se va.
         AvisosGuardados24Almacen.borrarTodo()
+        // Y lo elegido en la vista ampliada del aviso que aún no se aplicó (2.4, parte 2).
+        Avisos24AprobarAlmacen.borrarTodo()
     }
 
     // MARK: - Avisos que se limpian solos (2.3)
@@ -883,6 +891,8 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
     /// Retira lo que ya no sirve: con `incluyeGenerales` (al pasar a primer plano), las generales entregadas; siempre, los
     /// avisos de borradores que ya no están en `pendientes` (claves de `ClaveBorrador`). Best-effort: no bloquea nada.
     func limpiarAvisos(pendientes: Set<String>, incluyeGenerales: Bool) async {
+        // Lo que la vista ampliada del aviso dejó en la cola del App Group y no llegó a aplicarse (2.4, parte 2).
+        await Avisos24AprobarCola.alActualizar(pendientes: pendientes)
         let avisos = await avisosParaLimpiar()
         let vinculos = vinculosDeAvisos()
         let intocables: Set<String> = [SetupCompleteTrialOfferLogic.reminderIdentifier]

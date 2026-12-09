@@ -15,5 +15,5 @@
   "classification": "deterministic",
   "coverage": "xcuitest:YalaUITests/Avisos24/Avisos24UITests (ajustes: general, silencio, iOS apagado; Bandeja › Avisos: no leídos, vacío, vencido; toque del pago automático abre su borrador) + unit:YalaTests/Avisos24/Avisos24LogicaTests (día del artifact suenan 8 de 15, informativo sin sonar, interruptores, bordes del silencio 21:59/22:00/6:59/7:00 y cambio de día, migración una vez, «Aprobar» solo con el borrador completo, clasificación, identificador estable, paridad de claves con la extensión). 2026-12-08, notificaciones 2.4 parte 1 (B1).",
   "owner": "",
-  "lastVerified": "2026-12-08"
+  "lastVerified": "2026-12-09"
 }

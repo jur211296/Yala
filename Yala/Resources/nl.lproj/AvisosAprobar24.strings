@@ -1,0 +1,52 @@
+/* Notificaciones 2.4, parte 2: aprobar el pago automático desde la vista ampliada del aviso. Tabla propia. */
+
+/* Vista ampliada del aviso del pago automático: rótulo de arriba. */
+"avisosAprobar24.encabezado" = "Automatische betaling";
+/* Comercio y día concreto del pago: «Netflix · hoy, miércoles 9». */
+"avisosAprobar24.comercioYFecha" = "%1$@ · vandaag, %2$@";
+/* Rótulo de la fila de chips de cuentas. */
+"avisosAprobar24.cuenta" = "Rekening";
+/* Rótulo de la fila de chips de categorías (en la app la subcategoría se llama «Categoría»). */
+"avisosAprobar24.subcategoria" = "Categorie";
+/* Último chip de cada fila: abre Yala para elegir otra. */
+"avisosAprobar24.otra" = "Andere…";
+/* VoiceOver del chip «Otra…» de cuentas. */
+"avisosAprobar24.vo.otraCuenta" = "Andere rekening. Opent Yala.";
+/* VoiceOver del chip «Otra…» de categorías. */
+"avisosAprobar24.vo.otraSubcategoria" = "Andere categorie. Opent Yala.";
+/* VoiceOver de un chip de cuenta: «Cuenta, Visa BBVA 5512». */
+"avisosAprobar24.vo.cuenta" = "Rekening, %@";
+/* VoiceOver de un chip de categoría: «Categoría, Streaming». */
+"avisosAprobar24.vo.subcategoria" = "Categorie, %@";
+/* VoiceOver: valor del chip elegido. */
+"avisosAprobar24.vo.seleccionada" = "geselecteerd";
+/* Botón del sistema bajo la vista: «Aprobar S/ 44.90». Pide Face ID con el teléfono bloqueado. */
+"avisosAprobar24.aprobar" = "%@ goedkeuren";
+/* Botón cuando no se pudo guardar. */
+"avisosAprobar24.abrirParaTerminar" = "Yala openen om af te ronden";
+/* Botón cuando el pago ya está resuelto. */
+"avisosAprobar24.abrirYala" = "Yala openen";
+/* Por qué no se aprueba desde el aviso: falta la cuenta. */
+"avisosAprobar24.motivo.faltaCuenta" = "De rekening ontbreekt nog. Rond het af in Yala.";
+/* Por qué no se aprueba desde el aviso: falta la categoría. */
+"avisosAprobar24.motivo.faltaSubcategoria" = "De categorie ontbreekt nog. Rond het af in Yala.";
+/* Por qué no se aprueba desde el aviso: faltan las dos. */
+"avisosAprobar24.motivo.faltanAmbas" = "Rekening en categorie ontbreken nog. Rond het af in Yala.";
+/* Por qué no se aprueba desde el aviso: pago de importe variable. */
+"avisosAprobar24.motivo.montoVariable" = "Het bedrag is een schatting. Bevestig het in Yala.";
+/* Por qué no se aprueba desde el aviso: pide el formulario (gasto de grupo, cuota). */
+"avisosAprobar24.motivo.enYala" = "Deze betaling rond je af in Yala.";
+/* Estado de la vista cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.titulo" = "Opslaan is niet gelukt";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.noGuardado.detalle" = "%@ staat nog in je Inbox, met wat je koos.";
+/* Cuerpo del aviso que llega cuando «Aprobar» no pudo guardar. */
+"avisosAprobar24.noGuardado.aviso" = "Opslaan is niet gelukt. Je keuze blijft bewaard: rond het af in Yala.";
+/* Estado de la vista cuando el pago ya se aprobó o se cambió en Yala. */
+"avisosAprobar24.resuelto.titulo" = "Al afgehandeld";
+/* Detalle de ese estado: el comercio. */
+"avisosAprobar24.resuelto.detalle" = "%@ staat niet meer klaar in je Inbox.";
+/* Cuerpo del aviso cuando «Aprobar» encuentra un posible repetido. */
+"avisosAprobar24.espera.repetido" = "Het lijkt erop dat je dit al hebt genoteerd. Controleer het in Yala.";
+/* Cuerpo del aviso cuando la cuenta elegida está archivada: el nombre de la cuenta. */
+"avisosAprobar24.espera.archivada" = "De rekening %@ is gearchiveerd. Kies een andere in Yala.";

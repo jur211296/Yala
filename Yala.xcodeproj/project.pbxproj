@@ -17,6 +17,7 @@
 		CFB1B6B12F30EC930083BC08 /* SwiftUI.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = CFB1B6B02F30EC930083BC08 /* SwiftUI.framework */; };
 		CFB1B6C02F30EC940083BC08 /* YalaWidgetsExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CFB1B6AC2F30EC930083BC08 /* YalaWidgetsExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		D76D5B0FEBD120F6644FDC67 /* YalaNotificacionSinDuplicar.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 9AE0AD3E24037D0ED57FA71A /* YalaNotificacionSinDuplicar.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CC61D3A299899552858DC35F /* YalaNotificacionAprobar.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -55,6 +56,13 @@
 			remoteGlobalIDString = AF398B6B9FE995E573F14245;
 			remoteInfo = YalaNotificacionSinDuplicar;
 		};
+		70505BD7880EED22E2AD277B /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 96CFFF8B2EC3CF06002AC31C /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = EA0DF92C8E06F99EEBC66DAD;
+			remoteInfo = YalaNotificacionAprobar;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -67,6 +75,7 @@
 				CFADC3C22F2A42810040D198 /* YalaShare.appex in Embed Foundation Extensions */,
 				CFB1B6C02F30EC940083BC08 /* YalaWidgetsExtension.appex in Embed Foundation Extensions */,
 				D76D5B0FEBD120F6644FDC67 /* YalaNotificacionSinDuplicar.appex in Embed Foundation Extensions */,
+				CC61D3A299899552858DC35F /* YalaNotificacionAprobar.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -83,9 +92,26 @@
 		CFB1B6AE2F30EC930083BC08 /* WidgetKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = WidgetKit.framework; path = System/Library/Frameworks/WidgetKit.framework; sourceTree = SDKROOT; };
 		CFB1B6B02F30EC930083BC08 /* SwiftUI.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = SwiftUI.framework; path = System/Library/Frameworks/SwiftUI.framework; sourceTree = SDKROOT; };
 		9AE0AD3E24037D0ED57FA71A /* YalaNotificacionSinDuplicar.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YalaNotificacionSinDuplicar.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = YalaNotificacionAprobar.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		3B19A094917C79569DF4539D /* Exceptions for "Yala" folder in "YalaNotificacionAprobar" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				App/Logic/Avisos24/Avisos24Aprobar.swift,
+				App/Logic/Avisos24/Avisos24AprobarVista.swift,
+				"Utils/Color+Hex.swift",
+			);
+			target = EA0DF92C8E06F99EEBC66DAD /* YalaNotificacionAprobar */;
+		};
+		823A3A6A01E153636AC5C565 /* Exceptions for "YalaNotificacionAprobar" folder in "YalaNotificacionAprobar" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = EA0DF92C8E06F99EEBC66DAD /* YalaNotificacionAprobar */;
+		};
 		96CFFFB62EC3CF09002AC31C /* Exceptions for "Yala" folder in "Yala" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
@@ -177,6 +203,7 @@
 				96CFFFB62EC3CF09002AC31C /* Exceptions for "Yala" folder in "Yala" target */,
 				CFA3952D2F33BC1500ED1D89 /* Exceptions for "Yala" folder in "YalaWidgetsExtension" target */,
 				1B999DD49EFF7516C6950579 /* Exceptions for "Yala" folder in "YalaNotificacionSinDuplicar" target */,
+				3B19A094917C79569DF4539D /* Exceptions for "Yala" folder in "YalaNotificacionAprobar" target */,
 			);
 			path = Yala;
 			sourceTree = "<group>";
@@ -219,9 +246,24 @@
 			path = YalaNotificacionSinDuplicar;
 			sourceTree = "<group>";
 		};
+		7968D47EADEAB9BBFB5CECCD /* YalaNotificacionAprobar */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				823A3A6A01E153636AC5C565 /* Exceptions for "YalaNotificacionAprobar" folder in "YalaNotificacionAprobar" target */,
+			);
+			path = YalaNotificacionAprobar;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		3BBB18A8887C0846C89976CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		96CFFF902EC3CF06002AC31C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -284,6 +326,7 @@
 				CFADC3B92F2A42810040D198 /* YalaShare */,
 				CFB1B6B22F30EC930083BC08 /* YalaWidgets */,
 				C2461E6DFD9A57BE93F21DE4 /* YalaNotificacionSinDuplicar */,
+				7968D47EADEAB9BBFB5CECCD /* YalaNotificacionAprobar */,
 				CFB1B6AD2F30EC930083BC08 /* Frameworks */,
 				96CFFF942EC3CF06002AC31C /* Products */,
 			);
@@ -298,6 +341,7 @@
 				CFADC3B82F2A42810040D198 /* YalaShare.appex */,
 				CFB1B6AC2F30EC930083BC08 /* YalaWidgetsExtension.appex */,
 				9AE0AD3E24037D0ED57FA71A /* YalaNotificacionSinDuplicar.appex */,
+				2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -314,6 +358,26 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		EA0DF92C8E06F99EEBC66DAD /* YalaNotificacionAprobar */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F6E3596B6E6793874FF732AF /* Build configuration list for PBXNativeTarget "YalaNotificacionAprobar" */;
+			buildPhases = (
+				5BC21B6ED1B0A6CA05BA20CE /* Sources */,
+				3BBB18A8887C0846C89976CD /* Frameworks */,
+				DAEFC108FD48DE7A67E10A5A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7968D47EADEAB9BBFB5CECCD /* YalaNotificacionAprobar */,
+			);
+			name = YalaNotificacionAprobar;
+			productName = YalaNotificacionAprobar;
+			productReference = 2317CDDC3C86EB2C9FB3DEC9 /* YalaNotificacionAprobar.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		96CFFF922EC3CF06002AC31C /* Yala */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 96CFFFB72EC3CF09002AC31C /* Build configuration list for PBXNativeTarget "Yala" */;
@@ -329,6 +393,7 @@
 				CFADC3C12F2A42810040D198 /* PBXTargetDependency */,
 				CFB1B6BF2F30EC940083BC08 /* PBXTargetDependency */,
 				C448F3FF6ABA4581FE6B49A7 /* PBXTargetDependency */,
+				59AFB633C04201F161C841EB /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				96CFFF952EC3CF06002AC31C /* Yala */,
@@ -477,6 +542,9 @@
 					AF398B6B9FE995E573F14245 = {
 						CreatedOnToolsVersion = 26.2;
 					};
+					EA0DF92C8E06F99EEBC66DAD = {
+						CreatedOnToolsVersion = 26.2;
+					};
 				};
 			};
 			buildConfigurationList = 96CFFF8E2EC3CF06002AC31C /* Build configuration list for PBXProject "Yala" */;
@@ -521,11 +589,19 @@
 				CFADC3B72F2A42810040D198 /* YalaShare */,
 				CFB1B6AB2F30EC930083BC08 /* YalaWidgetsExtension */,
 				AF398B6B9FE995E573F14245 /* YalaNotificacionSinDuplicar */,
+				EA0DF92C8E06F99EEBC66DAD /* YalaNotificacionAprobar */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		DAEFC108FD48DE7A67E10A5A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		96CFFF912EC3CF06002AC31C /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -571,6 +647,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		5BC21B6ED1B0A6CA05BA20CE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		96CFFF8F2EC3CF06002AC31C /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -616,6 +699,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		59AFB633C04201F161C841EB /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = EA0DF92C8E06F99EEBC66DAD /* YalaNotificacionAprobar */;
+			targetProxy = 70505BD7880EED22E2AD277B /* PBXContainerItemProxy */;
+		};
 		96CFFFA62EC3CF09002AC31C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 96CFFF922EC3CF06002AC31C /* Yala */;
@@ -1701,9 +1789,156 @@
 			};
 			name = "Release-Dev";
 		};
+		67FBE81E00CAB175171F7E44 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.jurgenschmidt.yala;
+				CODE_SIGN_ENTITLEMENTS = YalaNotificacionAprobar/YalaNotificacionAprobar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 3WKFFVD66J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YalaNotificacionAprobar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YalaNotificacionAprobar;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jurgenschmidt.yala.NotificacionAprobar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		F4E2EA4F0EA83B74EBA96975 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.jurgenschmidt.yala;
+				CODE_SIGN_ENTITLEMENTS = YalaNotificacionAprobar/YalaNotificacionAprobar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 3WKFFVD66J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YalaNotificacionAprobar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YalaNotificacionAprobar;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jurgenschmidt.yala.NotificacionAprobar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		928FE72A177399D38F457115 /* Debug-Dev */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.jurgenschmidt.yala.dev;
+				CODE_SIGN_ENTITLEMENTS = YalaNotificacionAprobar/YalaNotificacionAprobar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 3WKFFVD66J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YalaNotificacionAprobar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YalaNotificacionAprobar;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jurgenschmidt.yala.dev.NotificacionAprobar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = "Debug-Dev";
+		};
+		B136BCADC03407E0692E2A0C /* Release-Dev */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_GROUP_IDENTIFIER = group.com.jurgenschmidt.yala.dev;
+				CODE_SIGN_ENTITLEMENTS = YalaNotificacionAprobar/YalaNotificacionAprobar.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 5;
+				DEVELOPMENT_TEAM = 3WKFFVD66J;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YalaNotificacionAprobar/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YalaNotificacionAprobar;
+				INFOPLIST_KEY_NSHumanReadableCopyright = "";
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 2.3.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.jurgenschmidt.yala.dev.NotificacionAprobar;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = "Release-Dev";
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		F6E3596B6E6793874FF732AF /* Build configuration list for PBXNativeTarget "YalaNotificacionAprobar" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				67FBE81E00CAB175171F7E44 /* Debug */,
+				F4E2EA4F0EA83B74EBA96975 /* Release */,
+				928FE72A177399D38F457115 /* Debug-Dev */,
+				B136BCADC03407E0692E2A0C /* Release-Dev */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		96CFFF8E2EC3CF06002AC31C /* Build configuration list for PBXProject "Yala" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
