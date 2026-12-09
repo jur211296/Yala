@@ -17,6 +17,11 @@ Medido el 2026-10-15 (lote 15, iPhone 17 Pro, iOS 27.0, Yala Dev):
   ve, no se escribe.
 - **Notificaciones**: `simctl push` falla con «Source is not authorized» si la app no tiene permiso, y
   `simctl privacy grant` no acepta `notifications`. El destino del toque se mide con `-uitest-deeplink <destino>`.
+  **Cómo dar el permiso de verdad (2026-12-09, iOS 27.2):** con `-uitest`, Ajustes › Notificaciones y encender un
+  interruptor apagado («Si hoy no anotaste nada») saca el diálogo del sistema; «Permitir» y desde ahí `simctl push`
+  pinta el banner (app cerrada, pantalla de inicio). Los toques con XcodeBuildMCP (`snapshot_ui` + `tap`): ese día
+  `axe tap` no llegaba a la app en el simulador sin Simulator.app abierto. Tras capturar, `simctl erase` antes del gate.
+  **El banner corta el cuerpo a dos líneas**; el centro de notificaciones (arrastrar desde arriba) lo enseña entero.
 - **Widgets en la galería**: si la app y el widget discrepan en la divisa, falta `defaultCurrencyCode` en
   `UserDefaults` (la semilla no pasa por el onboarding): `-defaultCurrencyCode PEN` como argumento lo arregla.
 - **Girar o abrir ventanas** sin Simulator.app: XCUITest temporal ([[girar-simulador-sin-simulator-app]]). Las
