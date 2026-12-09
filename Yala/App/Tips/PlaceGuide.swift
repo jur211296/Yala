@@ -29,6 +29,8 @@ enum PlaceGuide: String, CaseIterable, Equatable {
     case groups
     /// Al terminar el paso 2 (Y23-10): la Bandeja, arriba a la izquierda del Panel.
     case inbox
+    /// «Arma tu Panel» de «Aprende Yala» (tutoriales 2.4): el botón «Configurar Panel», con el texto de `chartsLater`.
+    case panelConfigure
 
     var stages: [PlaceGuideStage] {
         switch self {
@@ -97,6 +99,16 @@ enum PlaceGuide: String, CaseIterable, Equatable {
                     eyebrow: L10n.Accessibility.inbox,
                     title: L10n.PrimerosPasos23.Record.inboxGuideTitle,
                     message: L10n.PrimerosPasos23.Record.inboxGuideMessage,
+                    advance: .button(L10n.Common.understood),
+                    showsSkip: false),
+            ]
+        case .panelConfigure:
+            return [
+                PlaceGuideStage(
+                    target: .panelConfigure,
+                    eyebrow: L10n.Panel.SectionsConfig.title,
+                    title: L10n.PlaceGuide.configureTitle,
+                    message: L10n.PlaceGuide.configureMessage,
                     advance: .button(L10n.Common.understood),
                     showsSkip: false),
             ]
@@ -187,6 +199,10 @@ final class PlaceGuideCenter {
     private(set) var guide: PlaceGuide?
     /// El momento de la guía en curso.
     private(set) var stageIndex = 0
+    /// El tutorial de «Aprende Yala» que la arrancó, o `nil` (Primeros pasos, «días después»). Con él, la tarjeta lleva
+    /// arriba el nombre del tutorial y «x de n», y «Atrás» entre momentos de la misma pantalla, como las guías de
+    /// Integraciones.
+    private(set) var tutorialTitle: String?
 
     /// Lo que pasa al terminarla entera (no al omitirla). Lo pasa quien la arranca: el paso 6 la da por hecha.
     @ObservationIgnored private var onFinish: (() -> Void)?
@@ -229,7 +245,27 @@ final class PlaceGuideCenter {
         stageIndex = 0
         self.onFinish = onFinish
         self.onSkip = onSkip
+        tutorialTitle = nil
         return true
+    }
+
+    /// La arranca un tutorial de «Aprende Yala»: lo mismo, con el nombre del tutorial en la tarjeta.
+    @discardableResult
+    func start(_ guide: PlaceGuide, fromTutorial title: String) -> Bool {
+        guard start(guide, onFinish: nil, onSkip: nil) else { return false }
+        tutorialTitle = title
+        return true
+    }
+
+    /// «Atrás» de la tarjeta: solo entre momentos de la misma pestaña (volver a otra pestaña cerraría la guía).
+    var canGoBack: Bool {
+        guard let guide, tutorialTitle != nil else { return false }
+        return PlaceGuideLogic.canGoBack(from: stageIndex, in: guide)
+    }
+
+    func goBack() {
+        guard canGoBack else { return }
+        stageIndex -= 1
     }
 
     /// El botón de la tarjeta.
@@ -276,6 +312,7 @@ final class PlaceGuideCenter {
         stageIndex = 0
         onFinish = nil
         onSkip = nil
+        tutorialTitle = nil
     }
 }
 
@@ -291,6 +328,13 @@ enum PlaceGuideLogic {
         case advance
         case close
         case stay
+    }
+
+    /// «Atrás» desde un tutorial: hay un momento antes y está en la misma pestaña que el de ahora.
+    static func canGoBack(from index: Int, in guide: PlaceGuide) -> Bool {
+        let stages = guide.stages
+        guard index > 0, index < stages.count else { return false }
+        return stages[index - 1].target.tab == stages[index].target.tab
     }
 
     /// La clave de `ContextualGuideBanner.panel()` (`guide.<id>.dismissed`) y de `PanelView.panelGuideDismissed`.

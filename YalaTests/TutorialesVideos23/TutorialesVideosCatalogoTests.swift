@@ -7,6 +7,11 @@
 //  `tutorial-*.mp4` que ningún paso enseñe: un clip huérfano pesa en el paquete sin que nadie lo vea, y un paso sin
 //  clip enseña una pantalla vacía.
 //
+//  Desde «Aprende Yala» (tutoriales 2.4, parte 1) la lista de Ajustes › Tutoriales ya no enseña ningún vídeo ni captura:
+//  los tutoriales enseñan la app de la versión instalada. Los 38 clips siguen en el paquete hasta que un cambio aparte
+//  los retire (cuando se confirme que nadie los usa); mientras tanto, las pruebas de arriba siguen atando catálogo y clips,
+//  y `aprendeYalaNoEnsenaVideos` fija que la lista nueva no los abre.
+//
 
 import Foundation
 import Testing
@@ -58,6 +63,26 @@ struct TutorialesVideosCatalogoTests {
     func ningunClipHuerfano() {
         let huerfanos = clipsEnElPaquete.subtracting(nombresEsperados)
         #expect(huerfanos.isEmpty, "Clips sin paso en el catálogo: \(huerfanos.sorted())")
+    }
+
+    @Test("«Aprende Yala» no enseña vídeos ni capturas: ni la lista ni sus tutoriales los abren")
+    func aprendeYalaNoEnsenaVideos() throws {
+        let raiz = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent()
+        var rutas = ["Yala/App/Views/Settings/TutorialsListView.swift"]
+        for carpeta in ["Yala/App/Views/Tutoriales24", "Yala/App/Logic/Tutoriales24"] {
+            let dir = raiz.appendingPathComponent(carpeta)
+            let ficheros = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasSuffix(".swift") }
+            #expect(!ficheros.isEmpty, "\(carpeta) está vacía")
+            rutas += ficheros.map { "\(carpeta)/\($0)" }
+        }
+        for ruta in rutas {
+            let codigo = try String(contentsOf: raiz.appendingPathComponent(ruta), encoding: .utf8)
+            for prohibido in ["TutorialDetailView(", "TutorialCompletionView(", "videoURL", "screenshotName", ".mp4",
+                              "AVPlayer", "VideoPlayer"] {
+                #expect(!codigo.contains(prohibido), "\(ruta) usa «\(prohibido)»")
+            }
+        }
     }
 
     @Test("El paquete lleva exactamente los clips que pide el catálogo")

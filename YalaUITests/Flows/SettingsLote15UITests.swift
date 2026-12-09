@@ -224,30 +224,36 @@ final class SettingsLote15UITests: XCTestCase {
 
     // MARK: - L16-16 · Tutoriales
 
-    /// Al terminar un tutorial: «Ya sabes cómo…», «Hacerlo ahora» lleva a la pantalla, y la lista lo marca hecho.
+    /// Al terminar un tutorial: el último paso NO felicita sin haberlo hecho, «Llévame ahí» lleva a la pantalla, y la
+    /// lista lo marca hecho cuando los datos lo prueban. Desde «Aprende Yala» (tutoriales 2.4) el camino es la fila de
+    /// Favoritos (sin favoritos en la semilla) › historia › pasos › «Ahora, hazlo en tu app»; antes era el tutorial en vídeo
+    /// de etiquetas, que ya no existe.
     func test_tutorial_closesWithDoItNow_andTheListMarksItDone() {
         let app = launch()
         app.openProfile()
         scrollTo(app, "profile_help_tutorials").tap()
-        let row = app.buttons["tutorial_row_createTags"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No apareció el tutorial de etiquetas.")
+        let row = scrollTo(app, "tutorial24_row_favoritos")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No apareció el tutorial de favoritos.")
         row.tap()
 
-        // Intro → pasos → cierre.
-        for _ in 0..<6 {
-            if app.buttons["tutorial_do_it_now"].exists { break }
-            let next = app.buttons.matching(NSPredicate(format: "label IN %@", ["Empezar", "Siguiente", "Listo"])).firstMatch
+        // Historia → pasos → último paso.
+        let start = app.buttons["tutorial24_story_start"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "No se abrió la historia del tutorial.")
+        start.tap()
+        let doItNow = app.buttons["tutorial24_do_go"]
+        for _ in 0..<6 where !doItNow.exists {
+            let next = app.buttons["tutorial24_next"]
             guard next.waitForExistence(timeout: 5) else { break }
             next.tap()
         }
-        let doItNow = app.buttons["tutorial_do_it_now"]
-        XCTAssertTrue(doItNow.waitForExistence(timeout: 10), "El cierre no ofrece «Hacerlo ahora».")
-        XCTAssertTrue(app.staticTexts["Ya sabes cómo crear etiquetas"].exists, "El cierre sigue felicitando por algo hecho.")
+        XCTAssertTrue(doItNow.waitForExistence(timeout: 10), "El cierre no ofrece «Llévame ahí».")
+        XCTAssertTrue(app.staticTexts["tutorial24_do_title"].exists, "Falta «Ahora, hazlo en tu app».")
+        XCTAssertFalse(app.staticTexts["tutorial24_done"].exists, "El cierre felicita por algo que no se hizo.")
         capture(app, "L16-16-tutorial-cierre")
         doItNow.tap()
-        XCTAssertTrue(app.navigationBars["Etiquetas"].waitForExistence(timeout: 10)
-                      || app.staticTexts["Etiquetas"].waitForExistence(timeout: 2),
-                      "«Hacerlo ahora» no llevó a Etiquetas.")
+        XCTAssertTrue(app.navigationBars["Favoritos"].waitForExistence(timeout: 10)
+                      || app.staticTexts["Favoritos"].waitForExistence(timeout: 2),
+                      "«Llévame ahí» no llevó a Favoritos.")
     }
 
     // MARK: - L16-17 · Preguntas frecuentes
