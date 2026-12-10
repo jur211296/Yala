@@ -252,18 +252,23 @@ struct FirstPaymentRowPreview: View {
     let due: String?
     let amount: String
     let isEstimate: Bool
+    /// Con logo, se pinta el logo en el sitio del icono, con la pieza de la lista de pagos (`PagoLogoDistintivo`) y el
+    /// mismo marco de 36 pt. `nil` (por defecto) deja el icono de siempre.
+    var logo: PaymentLogo? = nil
 
     @Environment(\.yalaTheme) private var theme
 
     var body: some View {
         // A tamaños de accesibilidad el monto baja bajo el nombre (molde de `ScheduledPaymentRowView`).
         AdaptiveRowStack(spacing: DS.Spacing.md, stackedSpacing: DS.Spacing.xs) {
-            Image(systemName: icon)
-                .font(DS.Typography.body.weight(.semibold))
-                .foregroundStyle(.white)
-                .frame(width: 36, height: 36)
-                .background(RoundedRectangle(cornerRadius: DS.Radius.md).fill(color))
-                .accessibilityHidden(true)
+            PagoLogoDistintivo(logo: logo, diameter: 36) {
+                Image(systemName: icon)
+                    .font(DS.Typography.body.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: DS.Radius.md).fill(color))
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                 Text(name).font(DS.Typography.subheadline.weight(.semibold))
                     .fixedSize(horizontal: false, vertical: true)

@@ -344,7 +344,11 @@ struct AsistentePagoPlanificadoView: View {
                 subcategoryName: subcategoriaElegida?.name,
                 accountName: cuentaPorDefectoActual?.name ?? cuentaNombre,
                 isSubscription: draft.isSubscription,
-                summary: frase
+                summary: frase,
+                // El logo que se va a guardar, con la regla de la fila «Logo» (opción B de Jürgen, 2026-12-09).
+                logo: MerchantLogoRowValue.logo(brandLogoID: estado.extras.brandLogoID,
+                                                customLogoData: estado.extras.customLogoData,
+                                                paymentName: Logica.nombreLimpio(draft.name))
             )
             AsistenteTarjeta {
                 fila(.tipo, A.resumenTipo, valorTipo)

@@ -678,6 +678,9 @@ struct FirstPaymentCardPreview: View {
     let accountName: String
     let isSubscription: Bool
     let summary: String?
+    /// El logo que se va a guardar (resumen del asistente de pago planificado, opción B del 2026-12-09). `nil` deja el
+    /// icono de la categoría, como siempre: Primeros pasos y los flujos guiados no lo pasan.
+    var logo: PaymentLogo? = nil
 
     @Environment(\.yalaTheme) private var theme
 
@@ -691,7 +694,8 @@ struct FirstPaymentCardPreview: View {
                 color: look.color,
                 due: due,
                 amount: amount ?? "—",
-                isEstimate: isEstimate && amount != nil
+                isEstimate: isEstimate && amount != nil,
+                logo: logo
             )
             FlowLayout(spacing: DS.Spacing.xs) {
                 if let subcategoryName { metaChip(icon: look.icon, text: subcategoryName) }

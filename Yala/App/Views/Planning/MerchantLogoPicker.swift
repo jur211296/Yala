@@ -30,6 +30,16 @@ enum MerchantLogoRowValue {
         }
         return resolved?.name ?? L10n.Scheduled.logoNone
     }
+
+    /// El logo que pinta la tarjeta del resumen del asistente (opción B de Jürgen, 2026-12-09): el mismo que dice
+    /// `text` y que verá la lista. La foto propia gana; «Ninguno» no pinta logo (queda el icono de la categoría); si no,
+    /// el elegido o el que propone el nombre, con la regla de la lista (`PaymentLogoResolver`).
+    static func logo(brandLogoID: String?, customLogoData: Data?, paymentName: String) -> PaymentLogo? {
+        if let customLogoData, let photo = PhotoIntake.image(from: customLogoData, maxEdge: PagoLogoPropioFoto.lado) {
+            return PaymentLogo(photo: photo, paymentName: paymentName)
+        }
+        return PaymentLogoResolver.resolve(storedID: brandLogoID, name: paymentName)
+    }
 }
 
 struct MerchantLogoPickerSheet: View {
