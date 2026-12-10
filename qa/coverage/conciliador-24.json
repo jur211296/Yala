@@ -1,0 +1,14 @@
+{
+  "area": "conciliador-24",
+  "codeGlobs": [
+    "Yala/App/Logic/Conciliador/**",
+    "Yala/App/Views/Accounts/Conciliador/**"
+  ],
+  "scenarioIDs": [
+    "2026-12-07-maquetas-conciliador-2-4"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Conciliador/ConciliadorUITests | 2026-12-09 (conciliador 2.4, A1 + hoja de la cuenta + P2 + registrar directo): sin Pro la fila de la hoja de «PRUEBA Sueldo» dice «1 gratis»; el PDF inventado (-uitest-conciliador datos) da el resultado con 4 que faltan ya marcados, el monto distinto, lo solo en Yala y la etiqueta del saldo; la transferencia sin categoría apaga «Registrar» con su aviso y al desmarcarla se registra y la pantalla final dice que se usó la gratis; con el regalo usado (-uitest-conciliador-regalo-usado) la fila dice «Pro» y abre la oferta; con Pro, «Todo cuadra» (cuadra) y la página 2 que no se lee con «Seguir con lo leído» (error). unit:YalaTests/Conciliador (ConciliadorMotorTests: tabla de emparejado con tolerancia de monto, ventana de días, otro nombre, desempates, signo, ajustes, otra moneda, fuera del mes, el último segundo del mes y el saldo con lo marcado; ConciliadorLogicaTests: mes por defecto, 13 meses, fecha del ajuste, quién ve la fila, el regalo, la pantalla tras leer, por día y cuándo se ofrece «Ajustar»), con mutantes. Capturas: YalaUITests/Conciliador/ConciliadorCapturasUITests (a mano). Device-QA en el iPhone 14 con un PDF inventado: ver el PR.",
+  "owner": "",
+  "lastVerified": "2026-12-10"
+}

@@ -386,6 +386,7 @@ final class InboxDraft: Identifiable {
         case .manual: return "square.and.pencil"
         case .groupScheduledExpense: return "arrow.trianglehead.2.clockwise.rotate.90"
         case .aiConnector: return "sparkles"
+        case .bankStatement: return "doc.text.magnifyingglass"
         }
     }
 

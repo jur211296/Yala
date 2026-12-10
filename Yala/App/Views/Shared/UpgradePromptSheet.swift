@@ -48,6 +48,9 @@ enum ProGateManualEntryLogic {
 enum ProGatePreview: Equatable {
     case theme(AppTheme, variant: TranslucentVariant)
     case icon(AppIconOption)
+    /// El conciliador de 2.4 (P2 de Jürgen, 9-dic-2026): la segunda conciliación sin Pro abre esta hoja con la puerta de la
+    /// foto, que es la que paga la lectura, y su propio título, ejemplo e icono.
+    case conciliador
 }
 
 // MARK: - Upgrade Prompt Sheet
@@ -197,6 +200,10 @@ struct UpgradePromptSheet: View {
             previewBlock {
                 AppIconPreviewImage(icon: icon, size: 96)
             }
+        case .conciliador:
+            tile(systemName: "arrow.left.arrow.right", hidden: false)
+                .accessibilityLabel(ConciliadorTexto.proTitulo)
+                .accessibilityIdentifier("upgrade_prompt_feature_row")
         case nil:
             if context == .proFeature, feature == .chatAssistant {
                 // UX 2.2 · L14-13 (opción C): la demo animada del paso 1 de la presentación de Yala IA —registrar,
@@ -353,7 +360,9 @@ struct UpgradePromptSheet: View {
         case .proFeature:
             switch feature {
             case .voiceInput: return L10n.UXPro.gateTitleVoice
-            case .imageInput: return L10n.UXPro.gateTitlePhoto
+            case .imageInput:
+                if preview == .conciliador { return ConciliadorTexto.proTitulo }
+                return L10n.UXPro.gateTitlePhoto
             case .smartInsightsAI: return L10n.UXPro.gateTitleInsights
             case .chatAssistant: return L10n.UXPro.gateTitleChat
             case .proThemes:
@@ -388,7 +397,8 @@ struct UpgradePromptSheet: View {
     private var featureExample: String? {
         switch feature {
         case .voiceInput: return L10n.FeatureGate.voiceExample
-        case .imageInput: return L10n.FeatureGate.imageExample
+        case .imageInput:
+            return preview == .conciliador ? ConciliadorTexto.proEjemplo : L10n.FeatureGate.imageExample
         default: return nil
         }
     }

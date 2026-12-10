@@ -76,6 +76,23 @@ final class EstadoDeCuentaLector {
         }
     }
 
+    /// Abre fotos o capturas del estado de cuenta (el conciliador de 2.4): cada imagen es una página, con el mismo tope de
+    /// 10 por tanda que el PDF.
+    func abrirImagenes(_ imagenes: [Data]) -> Apertura {
+        datos = nil
+        var lote = ImageFileBatch(files: imagenes.map { .image($0) })
+        switch lote.advance(password: nil) {
+        case .needsPassword:
+            return .ilegible
+        case .finished:
+            guard !lote.images.isEmpty else { return .ilegible }
+            paginas = lote.images.enumerated().map { Pagina(numero: $0.offset + 1, imagen: $0.element) }
+            // Una imagen suelta por encima del tope se queda fuera sin contarse en el lote: se cuenta aquí.
+            paginasFuera = max(0, imagenes.count - lote.unreadableFiles - lote.images.count)
+            return .abierto(paginas: paginas.count, fuera: paginasFuera)
+        }
+    }
+
     // MARK: - Leer
 
     /// Lee las páginas pedidas (todas, o solo las que fallaron). Una página leída antes no se vuelve a pedir: cada página

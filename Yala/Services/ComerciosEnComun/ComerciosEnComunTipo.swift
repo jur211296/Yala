@@ -23,7 +23,9 @@ enum ComerciosEnComunTipo {
         case .voice, .siri, .receiptPhoto, .screenshotList, .screenshotSingle, .emailAlert, .applePay, .automation:
             return true
         case .scheduledPayment, .subscription, .groupExpense, .groupSettlement, .manual, .groupScheduledExpense,
-             .aiConnector:
+             .aiConnector, .bankStatement:
+            // `bankStatement` (conciliador de 2.4): el nombre lo propone la lectura del estado de cuenta entero, no una
+            // captura del momento; hasta decidirlo, no aporta.
             return false
         }
     }

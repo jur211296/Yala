@@ -28,6 +28,9 @@ enum DraftSourceType: String, Codable {
     /// app lo recogió de la cola común del gateway (`BankEmailDraftService`, `source: "ai"`). La IA concreta va en `evidence`. Una app anterior
     /// a 2.3 no conoce el valor y lo pinta como `.voice` (el fallback de `sourceType`); el raw se conserva.
     case aiConnector
+    /// Lo leyó el conciliador de 2.4 en un estado de cuenta y la persona lo mandó a la Bandeja («A la Bandeja»). Lo que
+    /// escribe el banco va en `evidence`. Una app anterior a 2.4 lo pinta como `.voice` (el fallback de `sourceType`).
+    case bankStatement
 
     /// True para los sources que crea el bridge de grupos. Decide el ruteo del aprobar en lote
     /// (`BulkApproveRoutingLogic`). Si se pueden rechazar o borrar lo decide `blocksInboxDismissal`.

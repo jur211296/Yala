@@ -40,6 +40,7 @@ struct AccountDetailSheet: View {
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(SessionState.self) private var sessionState
     @Environment(\.usesLargeSheets) private var usesLargeSheets
+    @Environment(\.modelContext) private var modelContext
 
     @State private var isEditing = false
     @State private var selectedDetent: PresentationDetent = .medium
@@ -57,6 +58,11 @@ struct AccountDetailSheet: View {
     /// Tarjeta con varias divisas: la línea que enseñan la cuenta del período, la curva y los movimientos. `nil` = la
     /// principal. Cada línea es una cuenta de una divisa: sus cálculos no cambian de premisa.
     @State private var selectedLineID: PersistentIdentifier?
+    /// El conciliador de 2.4: el que se presenta y el que se soltará al cerrarse (la lectura cuesta IA: lo guarda quien
+    /// presenta la hoja).
+    @State private var conciliador: ConciliadorModelo?
+    @State private var conciliadorAbierto: ConciliadorModelo?
+    @State private var muestraProConciliador = false
 
     /// Las cuentas de la tarjeta, la principal primero. Una sola = cuenta de una divisa.
     private var cardMembers: [Account] {
@@ -114,6 +120,7 @@ struct AccountDetailSheet: View {
                     statementBlock
                     linePicker
                     balanceEquation
+                    entradaConciliador
                     filterButton
                     if let analysis {
                         AccountAnalysisCharts(
@@ -169,6 +176,34 @@ struct AccountDetailSheet: View {
         .sheet(isPresented: $isEditing, onDismiss: onAccountChanged) {
             AccountFormView(existingNames: otherAccountNames, accountToEdit: shown)
         }
+        .modifier(ConciliadorPresentaciones(conciliador: $conciliador, abierto: $conciliadorAbierto,
+                                            muestraPro: $muestraProConciliador, alCerrar: onAccountChanged))
+    }
+
+    // MARK: - Conciliador (2.4)
+
+    @ViewBuilder
+    private var entradaConciliador: some View {
+        if ConciliadorLogica.ofreceConciliar(
+            esCuentaDeSistema: account.isSystemAccount,
+            esTarjetaDeCredito: AccountType(rawValue: account.type) == .creditCard,
+            archivada: account.isArchived
+        ) {
+            ConciliadorEntradaFila(acceso: ConciliadorLogica.accesoActual) { abrirConciliador() }
+        }
+    }
+
+    private func abrirConciliador() {
+        let acceso = ConciliadorLogica.accesoActual
+        guard acceso != .oferta else {
+            muestraProConciliador = true
+            return
+        }
+        let modelo = ConciliadorModelo(
+            cuenta: account, mes: ConciliadorLogica.mesPorDefecto(), acceso: acceso,
+            lectura: ConciliadorLogica.lectura(monedaPrincipal: appPreferences.defaultCurrencyCode.rawValue))
+        conciliadorAbierto = modelo
+        conciliador = modelo
     }
 
     // MARK: - Lo de arriba (media altura)

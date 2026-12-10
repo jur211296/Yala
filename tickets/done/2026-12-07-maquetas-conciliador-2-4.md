@@ -1,19 +1,19 @@
 ---
 id: 2026-12-07-maquetas-conciliador-2-4
-status: backlog
+status: done
 priority: medium
 area: accounts
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-09
 source: Idea de Jürgen (26-nov-2026), lote P01 del roadmap 2.4. Diseño en docs/propuestas/conciliador-2-4/. Cards tablero-conciliador-automatico-de-estados-de-cue-shgd (diseño) y tablero-conciliador-2-4-construir-el-diseno-eleg-6c62 (construir)
 ---
 # Conciliador: subir el estado de cuenta del mes y registrar lo que falta para cuadrar con el banco (2.4)
 
-**Espera la elección de Jürgen.** Las maquetas están en el artifact
-https://claude.ai/artifact/YAjg7qtfXsTWNqrtuyKEY8 (fuente: `docs/propuestas/conciliador-2-4/index.html`). La
-elección se guarda en su base, colección `decisiones` (`propuesta`, `entrada`, `pro`, `destino`; cada documento con
-`opcion` y `nota`). Este ticket describe la **recomendación: A1, entrada en la hoja de la cuenta, P2 y registrar
-directo**. Si Jürgen elige otra cosa, se reescriben las secciones afectadas antes de encolarlo.
+**Decidido por Jürgen el 9-dic-2026: «todo lo recomendado»** — resultado A1, entrada en la hoja de la cuenta, P2 (sin
+Pro, la primera conciliación es gratis) y «Registrar» guarda directo. Las maquetas están en el artifact
+https://claude.ai/artifact/YAjg7qtfXsTWNqrtuyKEY8 (fuente: `docs/propuestas/conciliador-2-4/index.html`). Construido
+en el encargo `2026-12-09-conciliador-2-4-construir`; las decisiones menores de la construcción, en su Paso 0 y en el
+cuerpo del PR.
 
 ## Qué cambia para la persona
 
@@ -83,3 +83,11 @@ directo**. Si Jürgen elige otra cosa, se reescriben las secciones afectadas ant
 
 - Proponer el conciliador en la bienvenida para empezar con datos (card aparte de 2.4).
 - Varios meses a la vez y tarjetas de crédito con ciclo de facturación.
+
+## Cierre (9-dic-2026)
+
+Construido en el encargo `2026-12-09-conciliador-2-4-construir` (PR contra `2.4`). Pruebas: 2 suites unitarias con
+tabla de casos (21 mutantes, todos mueren), 5 XCUITest, capturas en claro, oscuro, Liquid Glass y AX5 en
+`capturas/2026-12-09-conciliador-2-4/`, y device-QA en el iPhone 14 con la semilla (estado de cuenta inventado): resultado,
+editar categoría, mover a otra cuenta, «Cuadra», registrar y la segunda pasada «Noviembre cuadra». La lectura real de
+un PDF por el gateway es la misma de «Empieza con tu último mes» y no se volvió a probar en el teléfono.
