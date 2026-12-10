@@ -10,12 +10,11 @@ borrado de `2.4` (6-dic-2026) y su reapertura (7-dic-2026), y con el cierre de l
 |---|---|---|
 | `1.0` | La oficial: lo que está en la App Store y lo que publica la web (Vercel, proyecto `yala-app`, yala-app.pe). | Solo por PR con el CI en verde (`tests`, `coverage-index`, `gateway`). Sin push directo, para nadie. |
 | `2.4` | La rama de trabajo. Nació el 7-dic de la punta de `2.3.1` (tag `v2.3.1`). Desde el 9-dic es la rama por defecto de GitHub, la de la nocturna y la base de `lanzar-sesion` (`~/.claude/scripts/ramas-base.conf`). Se publica en `1.0`. | PR de cada sesión con base `2.4`; el ruleset exige `tests`, `coverage-index` y `gateway`. |
-| `2.3.1` | Publicada: Apple la aprobó y entró en `1.0` el 9-dic-2026. Sigue viva hasta que Jürgen decida borrarla; no recibe lotes nuevos. | Nada nuevo. Un hotfix sale de `1.0` (abajo). |
 
 `2.4` se borró el 6-dic-2026 por decisión de Jürgen (sus 3 commits propios entraron en `2.3.1`, PR #1354) y se reabrió el
 7-dic desde la punta de `2.3.1`, con la build 5 de 2.3.1 ya en revisión de Apple.
 
-`2.1`, `2.2` y `2.3` ya no existen. Su historia está entera en `1.0`; `v2.3` está en el commit de la build 16 dentro de 2.3, como `v2.2`. El tag `v2.1` (= `v2.1.0`) está en el merge de 2.1;
+`2.1`, `2.2`, `2.3` y `2.3.1` ya no existen. Su historia está entera en `1.0`; `v2.3` está en el commit de la build 16 dentro de 2.3, como `v2.2`, y `v2.3.1` en la punta de 2.3.1 (build 5). El tag `v2.1` (= `v2.1.0`) está en el merge de 2.1;
 `v2.2` está en el commit de la build 9 dentro de 2.2 (el que se subió a la App Store), no en el merge, por orden de
 Jürgen del 11-nov.
 
@@ -33,12 +32,12 @@ El orden y el `toca:` de cada lote están en `docs/roadmap/2.4/README.md`. Desde
 
 ### CI de cada rama
 
-`qa.yml` corre en el push a `2.3.1`, `2.4` y `1.0`, y en todo PR, sea cual sea su base. El push a la rama por
-defecto (`2.4`) solo compila; el de `2.3.1` y `1.0` corre también las tandas de unit, porque la nocturna solo
-cubre la rama por defecto. `2.3.1` sale de esa lista cuando se borre la rama. Cada push guarda la caché de compilación que leen los PR contra esa rama.
+`qa.yml` corre en el push a `2.4` y `1.0`, y en todo PR, sea cual sea su base. El push a la rama por
+defecto (`2.4`) solo compila; el de `1.0` corre también las tandas de unit, porque la nocturna solo
+cubre la rama por defecto. Cada push guarda la caché de compilación que leen los PR contra esa rama.
 
-Cada rama de integración tiene su ruleset, copia del de `2.3`: «2.3.1 exige tests y coverage-index» y «2.4 exige
-tests y coverage-index». Los tres exigen `tests`, `coverage-index` y `gateway`, y el auto-merge espera a esos checks.
+Cada rama de integración tiene su ruleset, copia del de `2.3`: «2.4 exige tests, coverage-index y gateway». El de
+`2.3.1` sigue en GitHub aunque la rama ya no existe (no protege nada; borrarlo es aparte). Los de `1.0` y `2.4` exigen `tests`, `coverage-index` y `gateway`, y el auto-merge espera a esos checks.
 `bash qa/scripts/ci-ramas-test.sh --rulesets` comprueba las dos cosas: el push del workflow y los rulesets, que
 necesitan `gh` con acceso de admin. El CI corre la misma prueba sin `--rulesets`.
 
@@ -47,8 +46,8 @@ necesitan `gh` con acceso de admin. El CI corre la misma prueba sin `--rulesets`
 1. **2.3**, hecho el 4-dic-2026: entró en `1.0` por PR, `1.0` se mergeó en `2.3.1` y en `2.4`, y la rama `2.3` se
    borró.
 2. **2.3.1**, hecho el 9-dic-2026 (Apple la aprobó; orden de Jürgen): entró en `1.0` por PR, con merge commit y sin
-   choques, y `1.0` se mergeó en `2.4`. El tag `v2.3.1` sigue en la punta de `2.3.1` (build 5). La rama `2.3.1` no se
-   borró: es decisión de Jürgen.
+   choques, y `1.0` se mergeó en `2.4`. El tag `v2.3.1` guarda la punta de `2.3.1` (build 5). La rama `2.3.1` se
+   borró el mismo día, por decisión de Jürgen.
 3. La rama por defecto, `ramas-base.conf`, `nocturna-vigilante.yml` y `avisar-grok-push-principal.yml` pasaron a
    `2.3.1` el 4-dic, al cerrar la 2.3, y a `2.4` el 9-dic, al cerrar la 2.3.1.
 
@@ -74,14 +73,14 @@ que verse hoy.
 2. Arreglo mínimo, `/gate`, y PR contra `1.0`. Si es de la app, sube `MARKETING_VERSION` a `2.2.x` en el mismo PR.
 3. Merge con el CI en verde.
 4. **Tag `v2.2.x`** en el commit del merge, y su GitHub Release. Un cambio que solo toca `Web/` no lleva tag.
-5. **Merge también a `2.3.1` y a `2.4`:** PR de `1.0` contra cada una, o `git merge origin/1.0` en una rama nacida de
-   `origin/2.3.1` (u `origin/2.4`). Sin este paso, la versión siguiente vuelve a traer el bug.
+5. **Merge también a `2.4`:** PR de `1.0` contra ella, o `git merge origin/1.0` en una rama nacida de
+   `origin/2.4`. Sin este paso, la versión siguiente vuelve a traer el bug.
 
 La subida del build a TestFlight y a la App Store sigue siendo de Jürgen, desde la Mini o la Max (10-nov).
 
 ## La web
 
-Vercel publica en producción solo lo que entra en `1.0`. Un cambio en `Web/` mergeado en `2.3.1` o `2.4` se ve en un deploy
+Vercel publica en producción solo lo que entra en `1.0`. Un cambio en `Web/` mergeado en `2.4` se ve en un deploy
 de preview, no en yala-app.pe, hasta que esa versión se publique. Si tiene que verse antes, es un hotfix.
 
 **Un deploy CANCELED no es un error.** El «Ignored Build Step» del proyecto cancela el build cuando `Web/` no cambió
