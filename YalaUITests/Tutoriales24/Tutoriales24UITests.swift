@@ -74,10 +74,10 @@ final class Tutoriales24UITests: XCTestCase {
         XCTAssertEqual(app.buttons["tutorial24_row_registrar"].value as? String, "Hecho")
         XCTAssertEqual(app.buttons["tutorial24_row_grupos"].value as? String, "Nuevo")
         XCTAssertEqual(app.buttons["tutorial24_row_bandeja"].value as? String, "")
-        // Lo que construyen las partes 2 y 3 dice «Pronto» y no abre nada.
-        let ia = fila("tutorial24_row_yalaIA", en: app)
-        XCTAssertTrue(ia.label.contains("Pronto"), "Yala IA dice «\(ia.label)».")
-        XCTAssertFalse(app.buttons["tutorial24_row_yalaIA"].exists, "«Pronto» no es un botón.")
+        // Lo que construye la parte 2 dice «Pronto» y no abre nada. Yala IA ya abre su hoja (parte 3): «Nuevo».
+        let importar = bajarHasta(fila("tutorial24_row_importar", en: app), en: app)
+        XCTAssertTrue(importar.label.contains("Pronto"), "Importar dice «\(importar.label)».")
+        XCTAssertFalse(app.buttons["tutorial24_row_importar"].exists, "«Pronto» no es un botón.")
     }
 
     func test_abrirYSalir_noMarcaHecho() {

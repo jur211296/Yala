@@ -23,6 +23,8 @@ struct TutorialsListView: View {
     @State private var datos = Tutorial24Datos()
     @State private var correoEsperaDesde: Date?
     @State private var guiasReiniciadas = false
+    /// «Cómo pedirle cosas a Yala IA» (parte 3): la fila abre la hoja del «?» del chat.
+    @State private var muestraComoPedir = false
 
     var body: some View {
         YalaSettingsList {
@@ -51,6 +53,7 @@ struct TutorialsListView: View {
             }
         }
         .task { await medir() }
+        .comoPedir24DesdeLaBiblioteca(isPresented: $muestraComoPedir)
         .navigationDestination(for: Tutorial24.self) { tutorial in
             // Apple Pay abre su guía de Integraciones tal cual; el correo, también, salvo que lleve 2 días esperando.
             if case .integracion(let guia) = tutorial.modo, tutorial != .correo {
@@ -116,8 +119,26 @@ struct TutorialsListView: View {
 
     @ViewBuilder
     private func fila(_ tutorial: Tutorial24) -> some View {
-        let estado = Tutorial24Logica.estado(tutorial, datos: datos, correoEsperaDesde: correoEsperaDesde, ahora: .now)
-        if estado == .pronto {
+        let estado = estadoDeLaFila(tutorial)
+        if tutorial == .yalaIA {
+            // Parte 3: abre la hoja «Cómo pedirle cosas», la misma del «?» del chat de Yala IA.
+            Button {
+                muestraComoPedir = true
+            } label: {
+                // El mismo chevron que pinta el `NavigationLink` de las demás filas.
+                HStack(spacing: DS.Spacing.sm) {
+                    etiqueta(tutorial, estado: estado)
+                    Image(systemName: "chevron.right")
+                        .font(DS.Typography.chevron)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier(tutorial.rowID)
+            .accessibilityValue(L10n.Tutoriales24.status(estado) ?? "")
+        } else if estado == .pronto {
             // Lo construyen las partes 2 y 3: la fila se ve, dice «Pronto» y no abre nada roto.
             etiqueta(tutorial, estado: estado)
                 .accessibilityElement(children: .combine)
@@ -181,6 +202,11 @@ struct TutorialsListView: View {
             }
         }
         .contentShape(Rectangle())
+    }
+
+    private func estadoDeLaFila(_ tutorial: Tutorial24) -> Tutorial24Estado {
+        let base = Tutorial24Logica.estado(tutorial, datos: datos, correoEsperaDesde: correoEsperaDesde, ahora: .now)
+        return tutorial == .yalaIA ? ComoPedir24Catalogo.estadoDeLaFila(base) : base
     }
 
     // MARK: - Volver a ver las guías

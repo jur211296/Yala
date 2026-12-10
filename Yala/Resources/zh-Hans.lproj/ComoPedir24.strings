@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "怎么向 Yala AI 提需求";
+"comoPedir24.button" = "如何提要求";
+"comoPedir24.subtitle.chat" = "点一个例子：它会写在下方，发送前你可以修改。";
+"comoPedir24.subtitle.library" = "点一个例子：Yala AI 会打开并写好这句话，发送前你可以修改。";
+"comoPedir24.subtitle.noPro" = "Yala AI 属于 Yala Pro。你可以阅读这些例子；要发送，请试用 Pro。";
+"comoPedir24.offline" = "没有网络：例子会保留在输入框里，网络恢复后再发送。";
+"comoPedir24.tab.anotar" = "记账";
+"comoPedir24.tab.preguntar" = "提问";
+"comoPedir24.tab.crear" = "创建";
+"comoPedir24.section.good" = "这样效果最好";
+"comoPedir24.section.avoid" = "最好避免";
+"comoPedir24.anotar.tip" = "如果不是今天，请说明时间：“昨天”“周一”“3号”。一句话可以包含多笔支出。";
+"comoPedir24.example.hint.chat" = "写在下方，不会发送。";
+"comoPedir24.example.hint.library" = "打开 Yala AI 并写好这句话，不会发送。";
+"comoPedir24.example.hint.noPro" = "发送需要 Yala Pro。";
+"comoPedir24.avoid.label" = "最好避免";
+"comoPedir24.done" = "完成";
+"comoPedir24.quoted" = "“%@”";
+"comoPedir24.anotar.good.1.text" = "午饭 25";
+"comoPedir24.anotar.good.1.why" = "金额和用途。Yala 会填上今天的日期和你常用的账户。";
+"comoPedir24.anotar.good.2.text" = "打车 18，咖啡 9";
+"comoPedir24.anotar.good.2.why" = "一句话里两笔支出。";
+"comoPedir24.anotar.good.3.text" = "昨天在超市刷卡付了 120";
+"comoPedir24.anotar.good.3.why" = "说明是哪天；如果不是常用账户，也说明是哪个账户。";
+"comoPedir24.anotar.good.4.text" = "Netflix 44.90";
+"comoPedir24.anotar.good.4.why" = "商家名称有助于选择分类。";
+"comoPedir24.anotar.avoid.1.text" = "随便存一下";
+"comoPedir24.anotar.avoid.1.why" = "没有说多少钱，也没有说用在哪里。";
+"comoPedir24.anotar.avoid.2.text" = "我花了钱";
+"comoPedir24.anotar.avoid.2.why" = "缺少金额。";
+"comoPedir24.anotar.avoid.3.text" = "老样子";
+"comoPedir24.anotar.avoid.3.why" = "Yala 不知道“老样子”是什么。这正是收藏的用处：常用支出一点即记。";
+"comoPedir24.preguntar.good.1.text" = "这个月外卖花了多少？";
+"comoPedir24.preguntar.good.2.text" = "上个月哪方面花得最多？";
+"comoPedir24.preguntar.good.3.text" = "我的餐饮预算情况怎么样？";
+"comoPedir24.preguntar.good.4.text" = "比较这个月和上个月";
+"comoPedir24.preguntar.avoid.1.text" = "我还好吗？";
+"comoPedir24.preguntar.avoid.1.why" = "太宽泛了：请说明是关于什么（支出、储蓄或某个预算）。";
+"comoPedir24.preguntar.avoid.2.text" = "告诉我全部";
+"comoPedir24.preguntar.avoid.2.why" = "一次问一件事，回答会更清楚。";
+"comoPedir24.crear.good.1.text" = "创建每月 600 的餐饮预算";
+"comoPedir24.crear.good.2.text" = "每月 1 号提醒我付 1500 的房租";
+"comoPedir24.crear.good.3.text" = "我想要一个健身房分类";
+"comoPedir24.crear.good.4.text" = "为去成都的旅行创建一个群组";
+"comoPedir24.crear.avoid.1.text" = "帮我做个预算";
+"comoPedir24.crear.avoid.1.why" = "缺少用途和金额。Yala 会追问，但你直接说会更快。";

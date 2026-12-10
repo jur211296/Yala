@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "Yala AIへの頼み方";
+"comoPedir24.button" = "頼み方";
+"comoPedir24.subtitle.chat" = "例をタップすると下に入力されます。送る前に変えられます。";
+"comoPedir24.subtitle.library" = "例をタップすると、その文が入った状態でYala AIが開きます。送る前に変えられます。";
+"comoPedir24.subtitle.noPro" = "Yala AIはYala Proの機能です。例は読めます。送るにはProをお試しください。";
+"comoPedir24.offline" = "接続がありません。例は入力されたまま残るので、インターネットが戻ったら送れます。";
+"comoPedir24.tab.anotar" = "記録";
+"comoPedir24.tab.preguntar" = "質問";
+"comoPedir24.tab.crear" = "作成";
+"comoPedir24.section.good" = "うまくいく頼み方";
+"comoPedir24.section.avoid" = "避けたほうがいい頼み方";
+"comoPedir24.anotar.tip" = "今日でなければ、いつかを伝えてください：「昨日」「月曜日」「3日」。1つの文に複数の支出を入れられます。";
+"comoPedir24.example.hint.chat" = "下に入力されます。送信はされません。";
+"comoPedir24.example.hint.library" = "この文が入った状態でYala AIを開きます。送信はされません。";
+"comoPedir24.example.hint.noPro" = "送るにはYala Proが必要です。";
+"comoPedir24.avoid.label" = "避けたほうがいい頼み方";
+"comoPedir24.done" = "完了";
+"comoPedir24.quoted" = "「%@」";
+"comoPedir24.anotar.good.1.text" = "ランチ 1200";
+"comoPedir24.anotar.good.1.why" = "金額と内容。日付は今日、口座はいつもの口座になります。";
+"comoPedir24.anotar.good.2.text" = "タクシー 1800 とコーヒー 500";
+"comoPedir24.anotar.good.2.why" = "1つの文に支出が2つ。";
+"comoPedir24.anotar.good.3.text" = "昨日スーパーでカードで3000払った";
+"comoPedir24.anotar.good.3.why" = "今日でなければいつか、いつもと違うならどの口座かを伝えてください。";
+"comoPedir24.anotar.good.4.text" = "Netflix 1490";
+"comoPedir24.anotar.good.4.why" = "店名がカテゴリ選びの手がかりになります。";
+"comoPedir24.anotar.avoid.1.text" = "どこかに保存して";
+"comoPedir24.anotar.avoid.1.why" = "金額も内容もわかりません。";
+"comoPedir24.anotar.avoid.2.text" = "使った";
+"comoPedir24.anotar.avoid.2.why" = "金額がありません。";
+"comoPedir24.anotar.avoid.3.text" = "いつもの";
+"comoPedir24.anotar.avoid.3.why" = "Yalaには「いつもの」がわかりません。そのためにお気に入りがあります。いつもの支出をワンタップで。";
+"comoPedir24.preguntar.good.1.text" = "今月デリバリーにいくら使った？";
+"comoPedir24.preguntar.good.2.text" = "先月いちばんお金を使ったのは何？";
+"comoPedir24.preguntar.good.3.text" = "食費の予算はどう？";
+"comoPedir24.preguntar.good.4.text" = "今月と先月を比べて";
+"comoPedir24.preguntar.avoid.1.text" = "大丈夫？";
+"comoPedir24.preguntar.avoid.1.why" = "範囲が広すぎます。何について（支出、貯金、予算）か伝えてください。";
+"comoPedir24.preguntar.avoid.2.text" = "全部教えて";
+"comoPedir24.preguntar.avoid.2.why" = "1つずつのほうが、答えがわかりやすくなります。";
+"comoPedir24.crear.good.1.text" = "食費の予算を月3万円で作って";
+"comoPedir24.crear.good.2.text" = "毎月1日に家賃8万円を払うようリマインドして";
+"comoPedir24.crear.good.3.text" = "ジム用のカテゴリがほしい";
+"comoPedir24.crear.good.4.text" = "沖縄旅行のグループを作って";
+"comoPedir24.crear.avoid.1.text" = "予算を作って";
+"comoPedir24.crear.avoid.1.why" = "何の予算でいくらかが抜けています。Yalaが聞き返しますが、最初に言えば早く済みます。";

@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "How to ask Yala AI for things";
+"comoPedir24.button" = "How to ask";
+"comoPedir24.subtitle.chat" = "Tap an example: it’s typed below and you change it before sending.";
+"comoPedir24.subtitle.library" = "Tap an example: Yala AI opens with it typed and you change it before sending.";
+"comoPedir24.subtitle.noPro" = "Yala AI is part of Yala Pro. You can read the examples; to send them, try Pro.";
+"comoPedir24.offline" = "No connection: the example stays typed and you send it when you’re back online.";
+"comoPedir24.tab.anotar" = "Log";
+"comoPedir24.tab.preguntar" = "Ask";
+"comoPedir24.tab.crear" = "Create";
+"comoPedir24.section.good" = "Works best";
+"comoPedir24.section.avoid" = "Better avoid";
+"comoPedir24.anotar.tip" = "If it wasn’t today, say when: “yesterday”, “on Monday”, “on the 3rd”. One sentence can hold several expenses.";
+"comoPedir24.example.hint.chat" = "It’s typed below, not sent.";
+"comoPedir24.example.hint.library" = "Opens Yala AI with this text typed, not sent.";
+"comoPedir24.example.hint.noPro" = "Sending it needs Yala Pro.";
+"comoPedir24.avoid.label" = "Better avoid";
+"comoPedir24.done" = "Done";
+"comoPedir24.quoted" = "“%@”";
+"comoPedir24.anotar.good.1.text" = "Lunch 25";
+"comoPedir24.anotar.good.1.why" = "The amount and what for. Yala adds today’s date and your usual account.";
+"comoPedir24.anotar.good.2.text" = "Taxi 18 and coffee 9";
+"comoPedir24.anotar.good.2.why" = "Two expenses in one sentence.";
+"comoPedir24.anotar.good.3.text" = "Yesterday I paid 120 at the supermarket with my card";
+"comoPedir24.anotar.good.3.why" = "Say when, and which account if it isn’t your usual one.";
+"comoPedir24.anotar.good.4.text" = "Netflix 44.90";
+"comoPedir24.anotar.good.4.why" = "The shop’s name helps pick the category.";
+"comoPedir24.anotar.avoid.1.text" = "Save it somewhere";
+"comoPedir24.anotar.avoid.1.why" = "It doesn’t say how much or what for.";
+"comoPedir24.anotar.avoid.2.text" = "I spent";
+"comoPedir24.anotar.avoid.2.why" = "The amount is missing.";
+"comoPedir24.anotar.avoid.3.text" = "The usual";
+"comoPedir24.anotar.avoid.3.why" = "Yala doesn’t know what “the usual” is. That’s what favourites are for: your usual expenses, one tap away.";
+"comoPedir24.preguntar.good.1.text" = "How much did I spend on takeaway this month?";
+"comoPedir24.preguntar.good.2.text" = "What did I spend the most on last month?";
+"comoPedir24.preguntar.good.3.text" = "How am I doing with my food budget?";
+"comoPedir24.preguntar.good.4.text" = "Compare this month with last month";
+"comoPedir24.preguntar.avoid.1.text" = "Am I OK?";
+"comoPedir24.preguntar.avoid.1.why" = "Too open: tell it what about (spending, savings or a budget).";
+"comoPedir24.preguntar.avoid.2.text" = "Tell me everything";
+"comoPedir24.preguntar.avoid.2.why" = "One thing at a time: the answer comes out clearer.";
+"comoPedir24.crear.good.1.text" = "Create a budget of 600 for food per month";
+"comoPedir24.crear.good.2.text" = "Remind me to pay the rent of 1500 every 1st";
+"comoPedir24.crear.good.3.text" = "I want a category for the gym";
+"comoPedir24.crear.good.4.text" = "Create a group for the trip to Lisbon";
+"comoPedir24.crear.avoid.1.text" = "Make me a budget";
+"comoPedir24.crear.avoid.1.why" = "It’s missing what for and how much. Yala will ask, but saying it is faster.";

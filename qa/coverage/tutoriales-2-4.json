@@ -3,13 +3,16 @@
   "codeGlobs": [
     "Yala/App/Views/Tutoriales24/**",
     "Yala/App/Logic/Tutoriales24/**",
-    "Yala/Resources/*.lproj/Tutoriales24.strings"
+    "Yala/Resources/*.lproj/Tutoriales24.strings",
+    "Yala/App/Views/Chat/ComoPedir24/**",
+    "Yala/App/Logic/ComoPedir24/**",
+    "Yala/Resources/*.lproj/ComoPedir24.strings"
   ],
   "scenarioIDs": [
     "2026-12-07-maquetas-tutoriales-2-4"
   ],
   "classification": "deterministic",
-  "coverage": "xcuitest:YalaUITests/Tutoriales24/Tutoriales24UITests | 2026-12-08 (Tutoriales 2.4, parte 1): «Aprende Yala» en Ajustes › Tutoriales. 15 filas en dos grupos con la barra «Lo esencial · N de 6»; «Hecho» solo cuando los datos lo prueban (abrir y salir no lo marca); «Pronto» para importar y Yala IA, que no abren nada; historia de tres partes y pasos con el marco de las guías de Integraciones (Salir que guarda, «x de n», rayitas, Atrás, Siguiente, «¿Tienes problemas?»); «Llévame ahí» pone la guía de foco encima del Panel con el nombre del tutorial y «Atrás»; el correo con un borrador sembrado (-uitest-bank-mail-draft) queda hecho y abre la guía de Integraciones; a los 2 días sin aviso, las tres causas y la confirmación de Gmail; «Volver a ver las guías». unit:YalaTests/Tutoriales24 («hecho» de cada tutorial contra datos sembrados, estados de la fila, espera de 2 días, qué se celebra, qué borra «Volver a ver las guías», Atrás de la guía de foco, textos y voz de marca). Device-QA en el iPhone 14: solo mirar pantallas; el correo de punta a punta, Jürgen con una cuenta de pruebas.",
+  "coverage": "xcuitest:YalaUITests/Tutoriales24/Tutoriales24UITests | 2026-12-08 (Tutoriales 2.4, parte 1): «Aprende Yala» en Ajustes › Tutoriales. 15 filas en dos grupos con la barra «Lo esencial · N de 6»; «Hecho» solo cuando los datos lo prueban (abrir y salir no lo marca); «Pronto» para importar y Yala IA, que no abren nada; historia de tres partes y pasos con el marco de las guías de Integraciones (Salir que guarda, «x de n», rayitas, Atrás, Siguiente, «¿Tienes problemas?»); «Llévame ahí» pone la guía de foco encima del Panel con el nombre del tutorial y «Atrás»; el correo con un borrador sembrado (-uitest-bank-mail-draft) queda hecho y abre la guía de Integraciones; a los 2 días sin aviso, las tres causas y la confirmación de Gmail; «Volver a ver las guías». unit:YalaTests/Tutoriales24 («hecho» de cada tutorial contra datos sembrados, estados de la fila, espera de 2 días, qué se celebra, qué borra «Volver a ver las guías», Atrás de la guía de foco, textos y voz de marca). Device-QA en el iPhone 14: solo mirar pantallas; el correo de punta a punta, Jürgen con una cuenta de pruebas. | 2026-12-08 (Tutoriales 2.4, parte 3): la fila «Cómo pedirle cosas a Yala IA» deja «Pronto», dice «Nuevo»/«Hecho» y abre la hoja «Cómo pedirle cosas» (la del «?» de Yala IA); sin Pro, el ejemplo abre la oferta. Segundo teléfono (S2): con datos no salen Primeros pasos ni las guías de pantalla, tampoco mientras bajan los datos. xcuitest:YalaUITests/ComoPedir24/ComoPedir24UITests (hoja del chat, fila sin Pro, segundo teléfono con datos y mientras bajan, cada uno con su control). unit:YalaTests/ComoPedir24/ComoPedir24Tests,YalaTests/ReturningUserBeginnerTipsTests (SegundoTelefonoGuiasTests).",
   "owner": "",
   "lastVerified": "2026-12-08"
 }

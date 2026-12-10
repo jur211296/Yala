@@ -51,6 +51,12 @@ struct ChatSheetView: View {
     @State private var courtesyGuideIndex = 0
     /// Los registros guardados desde este chat que ya se avisaron a la prueba.
     @State private var reportedSavedIDs: Set<PersistentIdentifier> = []
+    /// Un ejemplo de «Cómo pedirle cosas» que se escribe en la caja al abrir el chat, sin enviarlo (tutoriales 2.4, parte 3:
+    /// la fila de «Aprende Yala» abre Yala IA con el ejemplo elegido). `nil` = la caja vacía de siempre.
+    var initialInput: String?
+    /// La hoja «Cómo pedirle cosas» del «?» (opción G1) y el ejemplo que se eligió en ella: se escribe al CERRARSE la hoja.
+    @State private var showsComoPedir = false
+    @State private var comoPedirElegido: String?
 
     var body: some View {
         Group {
@@ -79,6 +85,7 @@ struct ChatSheetView: View {
             // cubrimos el caso del signal in-memory llegado mientras el sheet
             // estaba abierto pero antes del primer .onChange.
             consumeChatDraftSavedSignal()
+            writeInitialInputIfAny()
         }
         .onDisappear {
             viewModel.persistSession()
@@ -108,6 +115,11 @@ struct ChatSheetView: View {
                     ToolbarItem(placement: closesFromTrailingEdge ? .topBarTrailing : .cancellationAction) {
                         YalaToolbarButton(systemName: "xmark", label: L10n.Action.close, action: close)
                             .accessibilityIdentifier("chat_close")
+                    }
+                    if showsComoPedirButton {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            comoPedirButton
+                        }
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         aiSettingsButton
@@ -175,6 +187,11 @@ struct ChatSheetView: View {
         .sheet(isPresented: $showAISettingsSheet) {
             AIPersonalizationSheet()
         }
+        .modifier(ComoPedir24ChatSheetModifier(
+            isPresented: $showsComoPedir,
+            isOffline: viewModel.availability == .offline,
+            onChosen: { comoPedirElegido = $0 },
+            onDismiss: writeComoPedirElegido))
         .sheet(isPresented: $showTopicsSheet, onDismiss: sendTopicAwaitingSheetDismissal) {
             // Las áreas se arman al montar la hoja con los datos del usuario (UX 2.2 · L14-6). Dentro del cierre y no
             // en un `@State` aparte: un estado que el `body` no lee fuera del cierre llega vacío a la hoja
@@ -238,6 +255,36 @@ struct ChatSheetView: View {
         }
     }
 
+    // MARK: - Cómo pedirle cosas (tutoriales 2.4, parte 3)
+
+    /// La prueba de cortesía de Primeros pasos solo apunta: la hoja enseñaría a preguntar y crear, que ahí no se puede.
+    private var showsComoPedirButton: Bool { courtesyTrial == nil }
+
+    private var comoPedirButton: some View {
+        YalaToolbarButton(systemName: "questionmark", label: L10n.ComoPedir24.button) {
+            showsComoPedir = true
+        }
+        .accessibilityIdentifier("chat_como_pedir")
+    }
+
+    /// El ejemplo elegido en la hoja se escribe en la caja, sin enviarlo, con el teclado abierto: la persona lo cambia y lo
+    /// envía ella. Sin conexión la caja está apagada, pero el texto queda escrito y se envía al volver internet.
+    private func writeComoPedirElegido() {
+        guard let texto = comoPedirElegido else { return }
+        comoPedirElegido = nil
+        writeIntoInput(texto)
+    }
+
+    private func writeInitialInputIfAny() {
+        guard let initialInput, viewModel.inputText.isEmpty else { return }
+        writeIntoInput(initialInput)
+    }
+
+    private func writeIntoInput(_ texto: String) {
+        viewModel.inputText = texto
+        isInputFocused = true
+    }
+
     private var aiSettingsButton: some View {
         YalaToolbarButton(systemName: "slider.horizontal.3", label: L10n.AISettings.title) {
             showAISettingsSheet = true
@@ -252,6 +299,10 @@ struct ChatSheetView: View {
                 .font(DS.Typography.headline)
                 .accessibilityAddTraits(.isHeader)
             Spacer(minLength: DS.Spacing.none)
+            if showsComoPedirButton {
+                comoPedirButton
+                    .buttonStyle(.glass)
+            }
             aiSettingsButton
                 .buttonStyle(.glass)
             YalaToolbarButton(systemName: "xmark", label: L10n.Action.close, action: onClose)
@@ -821,5 +872,19 @@ private extension View {
     func readableChatWidth() -> some View {
         frame(maxWidth: DS.Adaptive.readableWidth)
             .frame(maxWidth: .infinity)
+    }
+}
+
+/// La hoja «Cómo pedirle cosas» del chat, en su propio modificador: la cadena del contenido del chat ya va cargada.
+private struct ComoPedir24ChatSheetModifier: ViewModifier {
+    @Binding var isPresented: Bool
+    let isOffline: Bool
+    let onChosen: (String) -> Void
+    let onDismiss: () -> Void
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented, onDismiss: onDismiss) {
+            ComoPedir24Sheet(origen: .chat, tienePro: true, sinConexion: isOffline, onElegir: onChosen)
+        }
     }
 }

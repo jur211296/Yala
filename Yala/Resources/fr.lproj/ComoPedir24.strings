@@ -1,0 +1,56 @@
+/*
+  ComoPedir24.strings
+  Yala
+
+  «Cómo pedirle cosas a Yala IA» (tutoriales 2.4, parte 3, opción G1): la hoja del «?» del chat de Yala IA y de la fila
+  de «Aprende Yala». Tres pestañas (Anotar · Preguntar · Crear), ejemplos que se tocan y ejemplos que mejor evitar, con
+  su porqué. Tabla propia, leída con el idioma de la app (`L10n.ComoPedir24`).
+  Los ejemplos se escriben como los diría la persona en este idioma: no son traducción literal. Yala y Yala IA son marcas.
+*/
+
+"comoPedir24.title" = "Comment demander des choses à Yala IA";
+"comoPedir24.button" = "Comment demander";
+"comoPedir24.subtitle.chat" = "Touchez un exemple : il s’écrit en bas et vous le modifiez avant de l’envoyer.";
+"comoPedir24.subtitle.library" = "Touchez un exemple : Yala IA s’ouvre avec l’exemple écrit et vous le modifiez avant de l’envoyer.";
+"comoPedir24.subtitle.noPro" = "Yala IA fait partie de Yala Pro. Vous pouvez lire les exemples ; pour les envoyer, essayez Pro.";
+"comoPedir24.offline" = "Pas de connexion : l’exemple reste écrit et vous l’envoyez quand internet revient.";
+"comoPedir24.tab.anotar" = "Noter";
+"comoPedir24.tab.preguntar" = "Demander";
+"comoPedir24.tab.crear" = "Créer";
+"comoPedir24.section.good" = "Ce qui marche le mieux";
+"comoPedir24.section.avoid" = "Mieux vaut éviter";
+"comoPedir24.anotar.tip" = "Si ce n’était pas aujourd’hui, dites quand : « hier », « lundi », « le 3 ». Une phrase peut contenir plusieurs dépenses.";
+"comoPedir24.example.hint.chat" = "Il s’écrit en bas, sans être envoyé.";
+"comoPedir24.example.hint.library" = "Ouvre Yala IA avec ce texte écrit, sans l’envoyer.";
+"comoPedir24.example.hint.noPro" = "Pour l’envoyer, il faut Yala Pro.";
+"comoPedir24.avoid.label" = "Mieux vaut éviter";
+"comoPedir24.done" = "OK";
+"comoPedir24.quoted" = "« %@ »";
+"comoPedir24.anotar.good.1.text" = "Déjeuner 25";
+"comoPedir24.anotar.good.1.why" = "Le montant et pour quoi. Yala met la date du jour et votre compte habituel.";
+"comoPedir24.anotar.good.2.text" = "Taxi 18 et café 9";
+"comoPedir24.anotar.good.2.why" = "Deux dépenses en une seule phrase.";
+"comoPedir24.anotar.good.3.text" = "Hier j’ai payé 120 au supermarché avec la carte";
+"comoPedir24.anotar.good.3.why" = "Dites quand, et avec quel compte si ce n’est pas l’habituel.";
+"comoPedir24.anotar.good.4.text" = "Netflix 44,90";
+"comoPedir24.anotar.good.4.why" = "Le nom du commerce aide à choisir la catégorie.";
+"comoPedir24.anotar.avoid.1.text" = "Range ça quelque part";
+"comoPedir24.anotar.avoid.1.why" = "Ça ne dit ni combien ni pour quoi.";
+"comoPedir24.anotar.avoid.2.text" = "J’ai dépensé";
+"comoPedir24.anotar.avoid.2.why" = "Il manque le montant.";
+"comoPedir24.anotar.avoid.3.text" = "Comme d’habitude";
+"comoPedir24.anotar.avoid.3.why" = "Yala ne sait pas ce qu’est « comme d’habitude ». Les favoris sont faits pour ça : vos dépenses habituelles, en un toucher.";
+"comoPedir24.preguntar.good.1.text" = "Combien j’ai dépensé en livraison ce mois-ci ?";
+"comoPedir24.preguntar.good.2.text" = "Où ai-je le plus dépensé le mois dernier ?";
+"comoPedir24.preguntar.good.3.text" = "Où en est mon budget courses ?";
+"comoPedir24.preguntar.good.4.text" = "Compare ce mois-ci avec le mois dernier";
+"comoPedir24.preguntar.avoid.1.text" = "Est-ce que ça va ?";
+"comoPedir24.preguntar.avoid.1.why" = "Trop vague : dites de quoi il s’agit (dépenses, épargne ou un budget).";
+"comoPedir24.preguntar.avoid.2.text" = "Dis-moi tout";
+"comoPedir24.preguntar.avoid.2.why" = "Une chose à la fois : la réponse est plus claire.";
+"comoPedir24.crear.good.1.text" = "Crée un budget de 600 pour la nourriture par mois";
+"comoPedir24.crear.good.2.text" = "Rappelle-moi de payer le loyer de 1500 chaque 1er du mois";
+"comoPedir24.crear.good.3.text" = "Je veux une catégorie pour la salle de sport";
+"comoPedir24.crear.good.4.text" = "Crée un groupe pour le voyage à Lisbonne";
+"comoPedir24.crear.avoid.1.text" = "Fais-moi un budget";
+"comoPedir24.crear.avoid.1.why" = "Il manque pour quoi et combien. Yala vous le demandera, mais en le disant vous allez plus vite.";
