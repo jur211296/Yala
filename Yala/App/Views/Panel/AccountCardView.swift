@@ -292,7 +292,27 @@ struct AccountCardView: View {
                     isEstimate: true
                 )
             }
+
+            // Cuentas 2.4 · 2: una tarjeta de crédito con límite dice qué parte del límite debe («41 % del límite»).
+            if let delLimite = creditLimitUsage {
+                Text(delLimite)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(secondaryText)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("account_card_limit_usage")
+            }
         }
+    }
+
+    /// «41 % del límite» bajo lo que se debe. Solo una tarjeta de crédito de una divisa, con límite y fuera de «Solo
+    /// gastos» (`CuentasAjustes24Logica.muestraLimite`).
+    private var creditLimitUsage: String? {
+        guard CuentasAjustes24Logica.muestraLimite(
+            esTarjetaDeCredito: isCreditCard, tieneLineas: hasLines, soloGastos: isExpensesOnlyMode),
+            let uso = CuentasAjustes24Logica.usoDelLimite(saldo: currentBalance, limite: account.creditLimit)
+        else { return nil }
+        return L10n.Cuentas24.delLimite(
+            CuentasAjustes24Logica.porcentaje(uso.fraccionUsada, locale: LanguageManager.resolved.locale))
     }
 
     /// La tarjeta con varias divisas: una fila por línea, cada una en su divisa, y el total en la preferida con «≈»
@@ -444,6 +464,7 @@ struct AccountCardView: View {
         if let converted = convertedToDefault(shown, kind: kind) {
             parts += " (≈ \(AmountPrivacy.spoken(appPreferences.currency(converted, currencyCode: appPreferences.defaultCurrencyCode.rawValue), hidden: amountsHidden)))"
         }
+        if let delLimite = creditLimitUsage { parts += ". \(delLimite)" }
         return parts
     }
 

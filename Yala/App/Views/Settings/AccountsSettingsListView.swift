@@ -18,16 +18,24 @@ struct AccountsSettingsListView: View {
     @Environment(SessionState.self) private var sessionState
     @Environment(\.yalaTheme) private var theme
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(CurrencyConverter.self) private var currencyConverter
 
     @State private var viewModel = AccountsSettingsListViewModel()
+    /// El saldo de hoy de cada cuenta, en su divisa: se calcula al cargar, no en cada pintado (cuentas 2.4).
+    @State private var saldos: [PersistentIdentifier: Double] = [:]
+    /// La cuenta abierta con un toque: su análisis, la misma hoja que abre su tarjeta en el Panel (cuentas 2.4, punto 5).
+    @State private var cuentaAbierta: Account?
+    /// La hoja de la cuenta lee sus cifras de un `PanelViewModel`; la lista tiene el suyo, cargado al abrir la primera.
+    @State private var analisis = PanelViewModel()
+    @State private var analisisPreparado = false
     @State private var showUpgradeSheet = false
     /// Lo respondido en el asistente de «Nueva cuenta»: vive aquí, en quien presenta la hoja (`swiftui-ds.md`).
     @State private var newAccountWizard = AsistenteCuentaEstado()
     /// Alto de cada fila de la lista (el `List` no se desplaza: su alto lo calcula la pantalla). Escala con el tamaño del
-    /// texto: fijo, la línea anidada de una tarjeta quedaba fuera con texto grande. A tamaño normal, los 80 y 48 de
-    /// siempre.
+    /// texto: fijo, la línea anidada de una tarjeta quedaba fuera con texto grande. A tamaño normal, 68 (cuentas 2.4: la
+    /// fila pasó de tres líneas a dos) y los 48 de siempre.
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .headline) private var rowHeight: CGFloat = 80 // A11Y-DT: @ScaledMetric
+    @ScaledMetric(relativeTo: .headline) private var rowHeight: CGFloat = 68 // A11Y-DT: @ScaledMetric
     @ScaledMetric(relativeTo: .subheadline) private var lineRowHeight: CGFloat = 48 // A11Y-DT: @ScaledMetric
 
     private var activeAccountsCount: Int {
@@ -58,6 +66,8 @@ struct AccountsSettingsListView: View {
                         emptyState
                     } else {
                         if !viewModel.orderedActiveAccounts.isEmpty {
+                            // Cuántas activas y lo que suman en la divisa preferida (cuentas 2.4, punto 5).
+                            CuentasCabecera24(activas: activeAccountsCount, total: totalActivas)
                             listBasedSection
                         }
 
@@ -70,7 +80,7 @@ struct AccountsSettingsListView: View {
                         }
 
                         if !viewModel.archivedAccounts.isEmpty {
-                            accountsSection(title: L10n.Common.archived, accounts: viewModel.archivedAccounts)
+                            archivedRow
                         }
                     }
                 }
@@ -113,18 +123,27 @@ struct AccountsSettingsListView: View {
         // Crear abre el asistente por pasos, que lleva dentro «Usar formulario» (encargo del 18-nov); editar, el formulario.
         .sheet(isPresented: $viewModel.isPresentingCreateAccount, onDismiss: {
             newAccountWizard.terminar()
-            viewModel.loadData()
+            refrescar()
         }) {
             NuevaCuentaHoja(estado: newAccountWizard, nombresExistentes: viewModel.existingNames) {
                 viewModel.isPresentingCreateAccount = false
             }
         }
         .sheet(item: $viewModel.accountToEdit, onDismiss: {
-            viewModel.loadData()
+            refrescar()
         }) { account in
             AccountFormView(
                 existingNames: viewModel.existingNamesExcluding(account),
                 accountToEdit: account
+            )
+        }
+        // Tocar una cuenta abre la cuenta (su análisis); se edita con «Editar», dentro (cuentas 2.4, punto 5).
+        .sheet(item: $cuentaAbierta, onDismiss: { refrescar() }) { account in
+            AccountDetailSheet(
+                account: account,
+                viewModel: analisis,
+                isExpensesOnlyMode: sessionState.isExpensesOnlyMode,
+                onAccountChanged: { analisis.reloadAndRecalculate() }
             )
         }
         // Si compra Pro ahí, al cerrarse se abre la cuenta nueva que se quería crear (UX 2.2 · L17-9).
@@ -135,6 +154,7 @@ struct AccountsSettingsListView: View {
             LoadTimeMarks.begin(.settingsAccounts)
             MetricsService.used(.cuentas)
             viewModel.setContext(modelContext)
+            recalcularSaldos()
             viewModel.accountsSortOrderNames = appPreferences.accountsSortOrderNames
             LoadTimeMarks.ready(.settingsAccounts)
         }
@@ -212,18 +232,24 @@ struct AccountsSettingsListView: View {
                     VStack(spacing: DS.Spacing.none) {
                         Button {
                             if !viewModel.isEditMode {
-                                viewModel.accountToEdit = card.head
+                                abrir(card.head)
                             }
                         } label: {
-                            listAccountRow(card.head)
+                            CuentaFila24(
+                                account: card.head,
+                                saldo: saldos[card.head.persistentModelID] ?? 0,
+                                tieneLineas: !card.lines.isEmpty,
+                                muestraChevron: !viewModel.isEditMode
+                            )
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("accounts_row_\(card.head.name)")
 
                         ForEach(card.lines, id: \.id) { line in
                             Button {
+                                // La línea es parte de la tarjeta: abre la tarjeta, que enseña cada divisa.
                                 if !viewModel.isEditMode {
-                                    viewModel.accountToEdit = line
+                                    abrir(card.head)
                                 }
                             } label: {
                                 listLineRow(line)
@@ -290,71 +316,92 @@ struct AccountsSettingsListView: View {
         .contentShape(Rectangle())
     }
 
-    private func listAccountRow(_ account: Account) -> some View {
-        let normalizedCode = normalizeCurrencyCode(account.currencyCode)
-        let currency = CurrencyCode(rawValue: normalizedCode) ?? .pen
-        let currencyInfoData = currencyInfo(for: currency)
-        let primaryText: String = {
-            if let number = account.accountNumber, !number.isEmpty { return number }
-            return account.name
-        }()
+    // MARK: - Cuentas 2.4 · punto 5
 
-        // Con el texto en los tamaños de accesibilidad, el importe (de ancho fijo) se comía la fila entera: el nombre
-        // desaparecía y la cifra se cortaba contra el borde (barrido final 2.2, 2026-11-05). Apilada, como las demás
-        // filas de concepto e importe; a tamaño normal es el mismo `HStack` de siempre.
-        let isAccessibilityText = dynamicTypeSize.isAccessibilitySize
-        return AdaptiveRowStack(spacing: DS.Spacing.md) {
-            Circle()
-                .fill(colorForHex(account.colorHex))
-                .frame(width: DS.Icon.badgeMedium, height: DS.Icon.badgeMedium)
-                .overlay(
-                    Image(systemName: displayIconName(for: account))
-                        .font(DS.Typography.subheadline)
-                        .foregroundStyle(.white)
-                )
-
-            VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                // Con texto de accesibilidad, hasta dos líneas: a AX5 en el SE «Cuenta Principal» se quedaba en
-                // «Cuenta P…» y «Cuenta corriente» en «Cuenta cor…» (arreglos del 29-nov-2026). A esos tamaños la
-                // fila ya va apilada y crece con su contenido.
-                Text(primaryText)
+    /// «Archivadas · 4»: abre su lista, donde se desarchivan varias a la vez.
+    private var archivedRow: some View {
+        NavigationLink {
+            ArchivadasCuentas24View(
+                archivadas: viewModel.archivedAccounts,
+                saldos: saldos,
+                activas: activeAccountsCount,
+                onAbrir: { viewModel.accountToEdit = $0 },
+                onCambio: { refrescar() }
+            )
+        } label: {
+            HStack(spacing: DS.Spacing.md) {
+                Image(systemName: "archivebox")
+                    .font(DS.Typography.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(width: DS.Icon.badgeMedium)
+                    .accessibilityHidden(true)
+                Text(L10n.Cuentas24.archivadas)
                     .font(DS.Typography.headline)
                     .foregroundStyle(.primary)
-                    .lineLimit(isAccessibilityText ? 2 : 1)
-
-                // Una línea a tamaño normal, como el nombre y la moneda: la lista tiene alto fijo por fila (80) y,
-                // al reordenar, el asa estrecha la fila y «Cuenta corriente» partía en dos, empujando la moneda
-                // fuera de la celda (auditoría UX 2.2, lote 7, B8).
-                Text(accountTypeText(for: account))
+                Spacer()
+                Text(viewModel.archivedAccounts.count.formatted())
                     .font(DS.Typography.subheadline)
                     .foregroundStyle(.secondary)
-                    .lineLimit(isAccessibilityText ? 2 : 1)
-
-                Text(currencyInfoData.name.capitalized)
-                    .font(DS.Typography.subheadline)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
+                Image(systemName: "chevron.right")
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
-        } trailing: {
-            HStack(spacing: DS.Spacing.xs) {
-                if !sessionState.isExpensesOnlyMode {
-                    Text(viewModel.formattedBalance(for: account, displayFormat: appPreferences.currencyDisplayFormat))
-                        .font(DS.Typography.headline)
-                        .lineLimit(1)
-                        .fixedSize(horizontal: !isAccessibilityText, vertical: false)
-                        .minimumScaleFactor(isAccessibilityText ? 0.6 : 1)
-                        .foregroundStyle(.primary)
-                }
-
-                if !viewModel.isEditMode {
-                    Image(systemName: "chevron.right")
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.tertiary)
-                }
-            }
+            .padding(.horizontal, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
+        .buttonStyle(.plain)
+        .solidCard()
+        .accessibilityIdentifier("accounts_archived_row")
+    }
+
+    /// Lo que suman las activas (todas las de cada tarjeta) en la divisa preferida, sin las excluidas.
+    private var totalActivas: CuentasAjustes24Logica.Total {
+        let cuentas = viewModel.orderedCards.flatMap(\.members).map { account in
+            CuentasAjustes24Logica.SaldoDeCuenta(
+                saldo: saldos[account.persistentModelID] ?? 0,
+                divisa: normalizeCurrencyCode(account.currencyCode),
+                sumaEnSaldo: account.sumsInBalance
+            )
+        }
+        let converter = currencyConverter
+        return CuentasAjustes24Logica.total(
+            cuentas, divisaPreferida: appPreferences.defaultCurrencyCode.rawValue
+        ) { monto, desde in
+            let resultado = converter.convertCheckedWithLatestRate(
+                Decimal(monto), from: desde, to: appPreferences.defaultCurrencyCode.rawValue)
+            return ((resultado.amount as NSDecimalNumber).doubleValue, resultado.quality.isExact)
+        }
+    }
+
+    /// Abre la cuenta. La primera vez prepara el `PanelViewModel` de la hoja; las siguientes solo lo recarga.
+    private func abrir(_ account: Account) {
+        if !analisisPreparado {
+            analisis.setAppPreferences(appPreferences)
+            analisis.setContext(
+                modelContext,
+                currencyConverter: currencyConverter,
+                defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue,
+                sessionState: sessionState
+            )
+            analisis.setPageShown(true)
+            analisis.syncFromSessionState(sessionState)
+            analisisPreparado = true
+        }
+        analisis.reloadAndRecalculate()
+        cuentaAbierta = account
+    }
+
+    private func refrescar() {
+        viewModel.loadData()
+        recalcularSaldos()
+    }
+
+    private func recalcularSaldos() {
+        let calculados = AccountBalanceCalculator.batchCalculateBalances(
+            accounts: viewModel.accounts, transactions: viewModel.transactions, converter: currencyConverter)
+        saldos = calculados.mapValues { ($0 as NSDecimalNumber).doubleValue }
     }
 
     private func moveAccountList(from source: IndexSet, to destination: Int) {
@@ -378,10 +425,8 @@ struct AccountsSettingsListView: View {
         let currency = CurrencyCode(rawValue: normalizedCode) ?? .pen
         let currencyInfoTuple = currencyInfo(for: currency)
 
-        let primaryText: String = {
-            if let number = account.accountNumber, !number.isEmpty { return number }
-            return account.name
-        }()
+        // El nombre siempre (cuentas 2.4, punto 5): antes salía el número de cuenta si lo había.
+        let primaryText = account.name
 
         let baseRow = HStack(spacing: DS.Spacing.md) {
             RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)

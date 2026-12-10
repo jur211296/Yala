@@ -90,6 +90,9 @@ struct PanelWidgetRouter: View {
                 showVariations: showVariations,
                 reduceMotion: reduceMotion
             )
+        case .gastoDelMes:
+            // Cuentas 2.4 · 3: dónde gastas y con qué cuenta, en una tarjeta.
+            TuGastoDelMesWidget(viewModel: viewModel, sessionState: sessionState, currencyCode: currencyCode)
         }
     }
 }

@@ -1,0 +1,44 @@
+/*
+  Cuentas24.strings
+  Yala
+
+  Cuentas 2.4 (decisión de Jürgen del 2026-12-09): la deuda de la tarjeta, Ajustes › Cuentas, el formulario con
+  vista previa y el widget «Tu gasto del mes». Tabla propia, fuera de Localizable.strings.
+*/
+
+"cuentas24.limite.porcentaje" = "额度的%@";
+"cuentas24.lista.activas.una" = "1 个有效";
+"cuentas24.lista.activas.varias" = "%d 个有效";
+"cuentas24.lista.enTotal" = "合计";
+"cuentas24.lista.archivadas" = "已归档";
+"cuentas24.archivadas.pie" = "不会出现在面板或记账时。它们的记录仍保留在历史中。";
+"cuentas24.archivadas.vacio" = "你没有已归档的账户";
+"cuentas24.archivadas.seleccionar" = "选择";
+"cuentas24.archivadas.seleccionarTodo" = "全选";
+"cuentas24.archivadas.desarchivar" = "取消归档";
+"cuentas24.archivadas.deshacer" = "撤销";
+"cuentas24.archivadas.seleccionadas.una" = "已选 1 个";
+"cuentas24.archivadas.seleccionadas.varias" = "已选 %d 个";
+"cuentas24.archivadas.devueltas.una" = "1 个账户已回到有效";
+"cuentas24.archivadas.devueltas.varias" = "%d 个账户已回到有效";
+"cuentas24.archivadas.limite.titulo" = "免费版最多可有 %d 个有效账户";
+"cuentas24.archivadas.limite.mensaje.una" = "要取消归档，请先归档另一个账户或升级到 Yala Pro。";
+"cuentas24.archivadas.limite.mensaje.varias" = "要取消归档 %d 个，请先归档其他账户或升级到 Yala Pro。";
+"cuentas24.archivadas.limite.verPro" = "查看 Yala Pro";
+"cuentas24.archivadas.limite.ahoraNo" = "以后再说";
+"cuentas24.formulario.asiSeVera" = "在面板上会这样显示";
+"cuentas24.formulario.tienesMenos" = "你的钱比 Yala 认为的少：可能有一笔支出没记。";
+"cuentas24.formulario.tienesMas" = "你的钱比 Yala 认为的多：可能有一笔收入没记。";
+"cuentas24.gasto.titulo" = "本月支出";
+"cuentas24.gasto.dondeGastas" = "钱花在哪";
+"cuentas24.gasto.conQueCuenta" = "用哪个账户";
+"cuentas24.gasto.esteMes" = "本月";
+"cuentas24.gasto.compras.una" = "1 次购买 · 占支出 %@";
+"cuentas24.gasto.compras.varias" = "%d 次购买 · 占支出 %@";
+"cuentas24.gasto.otros.uno" = "另有 1 个商家 · %@";
+"cuentas24.gasto.otros.varios" = "另有 %d 个商家 · %@";
+"cuentas24.gasto.sinComercio" = "无描述 · %@";
+"cuentas24.gasto.otrasCuentas" = "其他 %d 个";
+"cuentas24.gasto.vacio.titulo" = "本月还没有支出";
+"cuentas24.gasto.vacio.comercios" = "记录购买后，这里会显示你在哪里花得最多。";
+"cuentas24.gasto.vacio.cuentas" = "这里会显示你的支出来自哪个账户或卡。";

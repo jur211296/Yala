@@ -32,7 +32,7 @@ final class SecondaryCurrencyPromptUITests: XCTestCase {
     private func openAccountEditor(_ app: XCUIApplication, named name: String) {
         let row = app.buttons["accounts_row_\(name)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No apareció la cuenta '\(name)' del seed.")
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(
             app.buttons["toolbar_save_button"].waitForExistence(timeout: 5),
             "No se montó el editor de cuenta."

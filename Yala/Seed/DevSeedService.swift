@@ -132,6 +132,8 @@ enum DevSeedProfile: String {
     /// El formulario de registro tras un onboarding de una sola cuenta: categorías y «Cuenta Principal», sin registros
     /// (UX 2.2 · L2-1 y L2-6). Ver `DevSeedTransactionForm`.
     case unaCuenta = "una-cuenta"
+    /// Cuentas 2.4: 15 activas y 4 archivadas, con una tarjeta con límite y una cuenta en dólares. Ver `DevSeedCuentas24`.
+    case cuentas24 = "cuentas-24"
     /// El formulario de registro con favoritos: las dos cuentas de siempre, sin registros, y cuatro favoritos (un gasto, un
     /// ingreso, una transferencia con destino y una transferencia vieja sin destino). UX 2.2 · L2-13 y L2-14.
     case formulario
@@ -151,7 +153,7 @@ enum DevSeedProfile: String {
              .sinCategoriasConGrupos, .fichaMX,
              .cuentaConMovimientos, .movimientosSinCuenta, .gastoDeGrupoSinSuGrupo, .gruposRepetidos, .pataDeGrupoSinCuenta,
              .tarjetaDosLineas, .cuentasDeGrupos, .tarjetaCorte, .tarjetaLimite, .tarjetaLimiteDosMonedas,
-             .unaCuenta, .formulario: return 7
+             .unaCuenta, .formulario, .cuentas24: return 7
         case .fichaMXVida: return 365
         case .realista, .ficha, .rendimiento: return 730
         case .pesado: return 3650
@@ -294,6 +296,18 @@ final class DevSeedService {
             }
             // Escribió tipos de cambio: el conversor lo tiene que saber (ver el final de `seed`).
             NotificationCenter.default.post(name: .yalaExchangeRatesUpdated, object: nil)
+            UserDefaults.standard.set(true, forKey: "devSeedDataExecuted")
+            hasSeeded = true
+            SessionState.shared.incrementDataVersion()
+            return
+        }
+        if profile == .cuentas24 {
+            defer { isSeeding = false }
+            seedCategoriesIfNeeded(in: context)
+            DevSeedCuentas24.create(subcategoryLookup: buildSubcategoryLookup(in: context), in: context)
+            do { try context.save() } catch {
+                print("DevSeedService: \(profile.rawValue) save error: \(error)")
+            }
             UserDefaults.standard.set(true, forKey: "devSeedDataExecuted")
             hasSeeded = true
             SessionState.shared.incrementDataVersion()

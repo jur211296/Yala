@@ -21,6 +21,8 @@ enum WidgetType: String, Codable, CaseIterable, Identifiable {
     case scheduledPayments = "pagos_planificados"
     case weekdayBar = "gasto_por_dia"
     case tagsPie = "distribucion_por_etiquetas"
+    /// «Tu gasto del mes» (cuentas 2.4, punto 3): dónde gastas y con qué cuenta.
+    case gastoDelMes = "gasto_del_mes"
 
     // `"resumen_grupos"` persisted in v1.x prefs is dropped by
     // `buildOrderedRawWidgets` self-healing (removed in P20-11).
@@ -42,6 +44,7 @@ enum WidgetType: String, Codable, CaseIterable, Identifiable {
         case .scheduledPayments: return L10n.WidgetType.scheduledPayments
         case .weekdayBar: return L10n.WidgetType.weekdayBar
         case .tagsPie: return L10n.WidgetType.expensesByTag
+        case .gastoDelMes: return L10n.Cuentas24.gastoTitulo
         }
     }
 
@@ -60,6 +63,7 @@ enum WidgetType: String, Codable, CaseIterable, Identifiable {
         case .scheduledPayments: return "calendar.badge.clock"
         case .weekdayBar: return "calendar.day.timeline.left"
         case .tagsPie: return "tag.fill"
+        case .gastoDelMes: return "storefront"
         }
     }
 
@@ -78,6 +82,7 @@ enum WidgetType: String, Codable, CaseIterable, Identifiable {
         case .scheduledPayments: return [.small, .medium]  // PP2-06b
         case .weekdayBar: return [.small, .large]  // PP2-06c
         case .tagsPie: return [.small, .large]  // PP2-06
+        case .gastoDelMes: return [.medium]  // Tamaño único (cuentas 2.4)
         }
     }
 

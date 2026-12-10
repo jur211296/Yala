@@ -165,7 +165,7 @@ final class SoloGastosCuentasUITests: XCTestCase {
     private func abrirCuentaPrincipal(_ app: XCUIApplication) {
         let fila = app.buttons["accounts_row_Cuenta Principal"]
         XCTAssertTrue(fila.waitForExistence(timeout: 10), "Falta «Cuenta Principal» en Cuentas.")
-        fila.tap()
+        app.openAccountForm(fromRow: fila)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 8), "No abrió Editar cuenta.")
     }
 

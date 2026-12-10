@@ -1,10 +1,10 @@
 ---
 id: account-form-redesign
-status: backlog
+status: done
 priority: medium
 area: "accounts, ui"
 created: 2026-10-03
-updated: 2026-10-08
+updated: 2026-12-10
 source: diseño aprobado por Jürgen el 2026-10-03 (lienzo «Cuentas del Panel — propuestas», página «Rediseño de cuentas», pantallas 5 y 8)
 ---
 
@@ -36,3 +36,12 @@ Tercera entrega del rediseño de cuentas, **después** de `account-form-as-mediu
 - Desde el 03-oct el formulario solo cambió por `b8a371f9d` (archivar excluye) y `4ec6f0c5e` (PR #400, divisas): ninguno es esta entrega.
 
 Triage 2026-10-08: abierto · medium → medium · ninguna pieza de la tercera entrega está hecha y el color sigue sin poder elegirse (colorSection sin montar, AccountFormView.swift:669).
+
+## Hecho en cuentas 2.4 (2026-12-10)
+
+Construido con la decisión de Jürgen del 2026-12-09 (maquetas de cuentas 2.4, punto 6):
+
+- Arriba, «Así se verá en tu Panel»: la tarjeta del Panel (`AccountCardView`) sobre una cuenta de muestra que no se guarda; cambia con cada tecla del nombre y del saldo, con el tipo, el color y el límite. Al editar con «Solo gastos» no sale (no hay saldo que enseñar).
+- El color vuelve al formulario: `colorSection` montada tras «General».
+- «Corregir el saldo» dice bajo la diferencia «Tienes menos de lo que Yala cree: quizá falta anotar un gasto» (o «más…: un ingreso»); «Al guardar, X queda en…» ya existía.
+- Fuera: «Más opciones» plegado al editar y el editor de saldo de una línea de otra divisa (corrige el saldo inicial, no el de hoy).

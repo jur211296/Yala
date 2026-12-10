@@ -113,7 +113,7 @@ final class AccountsCrudUITests: XCTestCase {
     }
 
     private func openDeleteAlert(app: XCUIApplication, rowID: String) {
-        app.buttons[rowID].tap()
+        app.openAccountForm(fromRow: app.buttons[rowID])  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         let delete = app.buttons["account_delete_button"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "No apareció «Eliminar cuenta» en el formulario.")

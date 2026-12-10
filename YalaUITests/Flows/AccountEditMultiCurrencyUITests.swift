@@ -30,7 +30,7 @@ final class AccountEditMultiCurrencyUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(card)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No sale la tarjeta en Ajustes › Cuentas.")
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 5), "No se abrió Editar cuenta.")
         return app
     }
@@ -53,10 +53,13 @@ final class AccountEditMultiCurrencyUITests: XCTestCase {
     /// Editar abre a pantalla completa: el nombre queda arriba, no a media pantalla.
     func test_editForm_opensFullScreen() {
         let app = openCardForm()
-        let name = app.textFields["account_name_field"]
+        // Cuentas 2.4: lo primero del formulario es la vista previa de la tarjeta (el nombre va debajo de ella), así que
+        // la altura de la hoja se mide por la vista previa.
+        let name = app.descendants(matching: .any)["account_form_preview"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "El formulario no enseña la vista previa.")
         let window = app.windows.firstMatch.frame
         XCTAssertLessThan(name.frame.minY, window.height * 0.3,
-                          "Editar cuenta abrió a media altura: el nombre está en y=\(name.frame.minY) de \(window.height).")
+                          "Editar cuenta abrió a media altura: la vista previa está en y=\(name.frame.minY) de \(window.height).")
     }
 
     /// El selector PEN | USD: la línea guarda su saldo inicial con «Guardar» y al reabrir lo trae.
@@ -72,7 +75,7 @@ final class AccountEditMultiCurrencyUITests: XCTestCase {
         app.buttons["toolbar_save_button"].tap()
         XCTAssertTrue(app.buttons["accounts_row_\(card)"].waitForExistence(timeout: 5), "El formulario no se cerró al guardar.")
 
-        app.buttons["accounts_row_\(card)"].tap()
+        app.openAccountForm(fromRow: app.buttons["accounts_row_\(card)"])  // Cuentas 2.4
         XCTAssertTrue(picker(app).waitForExistence(timeout: 5))
         selectSegment(app, "USD")
         let reopened = app.textFields["account_line_initial_balance_field"]
