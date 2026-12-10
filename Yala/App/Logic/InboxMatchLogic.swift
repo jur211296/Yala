@@ -62,7 +62,7 @@ nonisolated enum InboxMatchLogic {
         case .automation: return isBankNotice ? .bankNotice : .web
         case .aiConnector: return .aiConnector
         case .voice, .receiptPhoto, .screenshotList, .screenshotSingle, .scheduledPayment, .subscription, .siri,
-             .groupExpense, .groupSettlement, .manual, .groupScheduledExpense:
+             .groupExpense, .groupSettlement, .manual, .groupScheduledExpense, .bankStatement:
             return nil
         }
     }

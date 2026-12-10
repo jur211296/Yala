@@ -518,6 +518,8 @@ struct InboxDraftRowView: View {
             return Color.hotPink             // brand pink — gasto de grupo recurrente
         case .aiConnector:
             return theme.accent              // tema — lo apuntó la IA de la persona
+        case .bankStatement:
+            return Color.priorityNeedNew     // purple — lo leyó la IA de un estado de cuenta, como la foto
         }
     }
 

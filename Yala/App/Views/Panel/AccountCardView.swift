@@ -8,6 +8,7 @@
 //  tinte dice qué está filtrado. Sin botón de editar: el toque abre la ficha, y editar se hace desde ahí.
 //
 
+import SwiftData
 import SwiftUI
 
 // MARK: - Tarjeta de cuenta
@@ -19,6 +20,7 @@ struct AccountCardView: View {
     @Environment(\.amountsHidden) private var amountsHidden
     @Environment(CurrencyConverter.self) private var currencyConverter
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.modelContext) private var modelContext
 
     let account: Account
     /// Saldo actual de la cuenta en su moneda nativa, ya calculado externamente.
@@ -217,6 +219,10 @@ struct AccountCardView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilitySummary)
         .accessibilityAddTraits(style == .tinted ? .isSelected : [])
+        #if DEBUG
+        // Solo XCUITest (`-uitest-conciliador`): la cuenta «PRUEBA Sueldo» del conciliador, una vez por proceso.
+        .task { ConciliadorSemillaUITest.sembrarSiHaceFalta(context: modelContext) }
+        #endif
     }
 
     /// El saldo abajo a la izquierda y «•••• 1256» abajo a la derecha, como en una tarjeta de verdad. Con texto de

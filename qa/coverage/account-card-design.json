@@ -13,5 +13,5 @@
   "classification": "deterministic",
   "coverage": "xcuitest:YalaUITests/CardDesignUITests#test_designCard_withTemplateAndLastFour_showsOnThePanelCard | xcuitest:YalaUITests/CardDesignUITests#test_cancel_keepsTheCardAsItWas | xcuitest:YalaUITests/CardDesignUITests#test_groupsCard_hasNoPaletteButton | unit:YalaTests/DisenoTarjeta/CardDesignStoreTests (guardar y leer por cuenta, diseño por defecto, sin campo de esquema) | unit:YalaTests/DisenoTarjeta/CardLookContrastTests (contraste WCAG de las 27 plantillas, todos los patrones y una barrida de colores; catálogo; solo 4 dígitos; VoiceOver «terminada en»).",
   "owner": "frank",
-  "lastVerified": "2026-12-05"
+  "lastVerified": "2026-12-10"
 }
