@@ -385,7 +385,7 @@ struct PrediccionPresupuestoFila: View {
 
     @ViewBuilder
     private func contenido(_ resultado: PrediccionGasto.Resultado) -> some View {
-        let limite = PrediccionGastoEntrada.limiteParaPrediccion(summary.budget)
+        let limite = PrediccionGastoEntrada.limiteParaPrediccion(summary)
         switch resultado {
         case .sinHistoria(let desde):
             if detalle { PrediccionGastoAvisoSinHistoria(desde: desde, presupuesto: true) }

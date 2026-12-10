@@ -77,6 +77,21 @@ struct LimiteDelPresupuestoParidadTests {
         #expect(abs(summary.percentage - 10) < 0.0001, "El porcentaje usa el límite por regla, no el monto escrito.")
     }
 
+    /// La predicción del lote 1 («cómo cierra el mes») compara contra el MISMO límite que la fila: con «20 % de lo que
+    /// ganas», 600 y no los 700 escritos. Sin esto, la fila decía lo que queda de 600 y la predicción medía contra 700.
+    @Test func laPrediccionComparaContraElLimiteDelMes() throws {
+        let (context, budget) = try escenario(regla: .segunIngresos)
+        let planificacion = BudgetsViewModel()
+        planificacion.setContext(context)
+        let summary = planificacion.buildSummary(for: budget, defaultCurrencyCode: "PEN")
+        #expect(PrediccionGastoEntrada.limiteParaPrediccion(summary) == 600)
+        #expect(PrediccionGastoEntrada.limiteParaPrediccion(summary) == summary.limit)
+
+        let vistas = Self.codigo(try Self.fuente("Yala/App/Logic/PrediccionGasto/PrediccionGastoVistas.swift"))
+        #expect(vistas.contains("limiteParaPrediccion(summary)"), "La fila y el detalle no leen el límite del mes.")
+        #expect(!vistas.contains("budget.limitAmount"), "La predicción lee `limitAmount` a pelo.")
+    }
+
     @Test func unPresupuestoDeAntesSigueIgualEnTodas() throws {
         let (context, budget) = try escenario(regla: .fijo)
         #expect(LimiteDelPresupuesto.enCurso(budget).limite == 700)

@@ -57,11 +57,11 @@ de `capability_manifest.json` (v15: `budgets.limit_rule` text y `budgets.limit_r
 regla se queda en el teléfono que la eligió y los demás ven el monto escrito. Molde: el commit del logo del catálogo
 (`brand_logo_id`, v14). Orden para Dan: DDL → Worker → app.
 
-## Residual: la marca «≈» del límite por regla en dos sitios (decide Jürgen)
+## Residual: la marca «≈» del límite por regla en cuatro sitios (decide Jürgen)
 
 Un límite por regla puede salir de una tasa aproximada (un sueldo en otra divisa sin la tasa del día). La fila marca ya
 «lo que queda» con lo gastado y el límite dudosos, y el detalle con la misma regla (`rowApproximateMarks`); VoiceOver, el
-detalle y el editor marcan el límite. Faltan dos, fuera del alcance del lote:
+detalle y el editor marcan el límite. Faltan cuatro, fuera del alcance del lote:
 
 - **El «de S/ Y» de la línea gris** (`BudgetSpentLine`, en `Yala/App/Views/Planning/Components/BudgetRemainingViews.swift`):
   solo sabe marcar lo gastado. Arreglo: un `limitIsEstimate` en esa vista, pasado desde la fila y el Panel.
@@ -69,4 +69,13 @@ detalle y el editor marcan el límite. Faltan dos, fuera del alcance del lote:
   gastado aproximado (el Panel no lleva `spentApproximateMagnitudes`); añadir solo la parte del límite daría un tercer
   criterio. Arreglo: llevar al Panel las magnitudes de lo gastado y usar `rowApproximateMarks`.
 
-Lo encontró el revisor con checklist (ítem `marca-aproximado-sobre-lo-mostrado`, ronda 2).
+- **Las gráficas del presupuesto** (`Yala/App/Views/Planning/BudgetChartsView.swift`): el límite de la tarjeta, la
+  anotación de su línea y su etiqueta de VoiceOver salen sin `isEstimate`. Arreglo: `summary.limitIsApproximate` en las tres.
+- **La predicción «cómo cierra el mes»** (lote 1, `PrediccionGastoVistas.swift`): desde el rebase sobre el lote 1 compara
+  contra el límite del mes (`BudgetSummary.limit`), el mismo que enseña la fila. Con «según lo que ganas» y una tasa
+  aproximada ese límite puede ser dudoso entero, y «te pasarás por X» y «para llegar, X por día» salen como exactos. El
+  lote 1 tampoco marca la parte de lo gastado en esas restas, así que añadir solo la del límite daría un tercer criterio.
+  Arreglo: llevar a `PrediccionGastoFrase` las magnitudes de lo gastado y del límite y marcar sobre |diferencia|.
+
+Lo encontró el revisor con checklist (ítem `marca-aproximado-sobre-lo-mostrado`, ronda 2; las dos últimas, en la sesión
+que destrabó el conflicto del PR con 2.4, el 2026-12-10).
