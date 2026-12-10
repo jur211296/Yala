@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "今月は約%@で締まる見込み";
+"prediccion.entre" = "%1$@〜%2$@で締まる見込み";
+"prediccion.sobre" = "予定より%@多い";
+"prediccion.debajo" = "予定より%@少ない";
+"prediccion.justo" = "予定どおり";
+"prediccion.poca.uno" = "確度低め：記録はまだ1か月分です。";
+"prediccion.poca.varios" = "確度低め：記録はまだ%dか月分です。";
+"prediccion.rango" = "予想範囲：%1$@〜%2$@（%3$dか月分の記録から）";
+"prediccion.pista.uno" = "記録が1か月分だけなので、目安として見てください。";
+"prediccion.pista.varios" = "記録が少ないので、目安として見てください。";
+"prediccion.pagos.fila" = "%@で締まる：予定の支払い";
+"prediccion.pagos.titulo" = "%@で締まる";
+"prediccion.pagos.detalle" = "予定の支払いです：金額と日付どおりに計上されます。";
+"prediccion.sinHistoria.aviso" = "%@から、1か月分の記録がそろうと各項目で月末の見込みがわかります。";
+"prediccion.sinHistoria.titulo" = "まだ月末の見込みは出せません";
+"prediccion.sinHistoria.detalle" = "1か月分の記録がそろう%@から。";
+"prediccion.sinHistoria.presupuesto" = "%@から、1か月分の記録がそろうとここで月末の見込みがわかります。";
+"prediccion.deDonde.titulo" = "算出の根拠。";
+"prediccion.deDonde.base" = "これまでの支出に、いつもの%1$d日〜%2$d日の支出を足しています。";
+"prediccion.deDonde.dias" = "%1$@と%2$@が%3$d %%を占めます。";
+"prediccion.deDonde.aislado.uno" = "繰り返さない支出は含めません：%2$@の%1$@。";
+"prediccion.deDonde.aislado.varios" = "繰り返さない支出%d件は含めません。";
+"prediccion.deDonde.recta" = "直線で計算すると約%@。";
+"prediccion.paraLlegar" = "予定内に収めるには、%2$d日まで1日あたり約%1$@。";
+"prediccion.barra" = "支出%1$@、見込み約%2$@、予定%3$@";
+"prediccion.dia.1" = "日曜";
+"prediccion.dia.2" = "月曜";
+"prediccion.dia.3" = "火曜";
+"prediccion.dia.4" = "水曜";
+"prediccion.dia.5" = "木曜";
+"prediccion.dia.6" = "金曜";
+"prediccion.dia.7" = "土曜";

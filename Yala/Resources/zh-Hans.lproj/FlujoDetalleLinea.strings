@@ -18,8 +18,6 @@
 "flujoDetalleLinea.left.expense" = "还剩 %@";
 "flujoDetalleLinea.left.income" = "还差 %@ 未收到";
 "flujoDetalleLinea.exceeded" = "已超出 %@。不再做更多预测。";
-"flujoDetalleLinea.pace" = "按本月节奏，你会达到约 %@。";
-"flujoDetalleLinea.pace.over" = "按本月节奏，你会达到约 %1$@：比上限多 %2$@。";
 "flujoDetalleLinea.scheduled" = "已安排：%@";
 "flujoDetalleLinea.closed.expense" = "你花了 %1$@，上限 %2$@";
 "flujoDetalleLinea.closed.income" = "你收到 %1$@，预期 %2$@";

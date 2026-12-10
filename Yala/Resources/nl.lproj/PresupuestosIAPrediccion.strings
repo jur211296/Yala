@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Je sluit de maand af op ~%@";
+"prediccion.entre" = "Je sluit af tussen %1$@ en %2$@";
+"prediccion.sobre" = "%@ boven het plan";
+"prediccion.debajo" = "%@ onder het plan";
+"prediccion.justo" = "Precies volgens plan";
+"prediccion.poca.uno" = "Weinig zekerheid: je hebt pas één maand aan gegevens.";
+"prediccion.poca.varios" = "Weinig zekerheid: je hebt pas %d maanden aan gegevens.";
+"prediccion.rango" = "Waarschijnlijk bereik: %1$@ tot %2$@, uit %3$d maanden geschiedenis.";
+"prediccion.pista.uno" = "Met maar één maand aan gegevens is het een hint.";
+"prediccion.pista.varios" = "Met maar weinig maanden aan gegevens is het een hint.";
+"prediccion.pagos.fila" = "Eindigt op %@: geplande betalingen";
+"prediccion.pagos.titulo" = "Eindigt op %@";
+"prediccion.pagos.detalle" = "Dit zijn geplande betalingen: ze tellen met hun bedrag en datum.";
+"prediccion.sinHistoria.aviso" = "Vanaf %@ zegt elke regel je, met een volle maand aan gegevens, hoe de maand afloopt.";
+"prediccion.sinHistoria.titulo" = "Nog niet genoeg om te zeggen hoe het afloopt";
+"prediccion.sinHistoria.detalle" = "Met een volle maand aan gegevens, vanaf %@.";
+"prediccion.sinHistoria.presupuesto" = "Vanaf %@ zie je hier, met een volle maand aan gegevens, hoe je afsluit.";
+"prediccion.deDonde.titulo" = "Waar het vandaan komt.";
+"prediccion.deDonde.base" = "Wat je tot nu toe uitgaf plus wat je meestal uitgeeft van de %1$d tot de %2$d.";
+"prediccion.deDonde.dias" = "Je %1$@ en %2$@ wegen %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "Eén uitgave die niet terugkomt telt niet mee: %1$@ op %2$@.";
+"prediccion.deDonde.aislado.varios" = "%d uitgaven die niet terugkomen tellen niet mee.";
+"prediccion.deDonde.recta" = "In een rechte lijn zou het ~%@ zijn.";
+"prediccion.paraLlegar" = "Om binnen te blijven, ongeveer %1$@ per dag tot de %2$d.";
+"prediccion.barra" = "Uitgegeven %1$@, einde ~%2$@, gepland %3$@";
+"prediccion.dia.1" = "zondagen";
+"prediccion.dia.2" = "maandagen";
+"prediccion.dia.3" = "dinsdagen";
+"prediccion.dia.4" = "woensdagen";
+"prediccion.dia.5" = "donderdagen";
+"prediccion.dia.6" = "vrijdagen";
+"prediccion.dia.7" = "zaterdagen";

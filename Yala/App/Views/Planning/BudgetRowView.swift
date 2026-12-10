@@ -104,6 +104,7 @@ struct BudgetRowView: View {
                 )
 
                 BudgetStatusLabel(status: budgetStatus)
+                PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode)
 
                 // Sin filtros cuenta TODO lo gastado (UX 2.2 · L9-2): «Viajes» salió al 1522% sin que nada lo dijera.
                 if summary.budget.countsAllExpenses {

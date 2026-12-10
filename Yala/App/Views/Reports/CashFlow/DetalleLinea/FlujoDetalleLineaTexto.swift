@@ -25,8 +25,6 @@ extension L10n {
             "flujoDetalleLinea.left.expense",
             "flujoDetalleLinea.left.income",
             "flujoDetalleLinea.exceeded",
-            "flujoDetalleLinea.pace",
-            "flujoDetalleLinea.pace.over",
             "flujoDetalleLinea.scheduled",
             "flujoDetalleLinea.closed.expense",
             "flujoDetalleLinea.closed.income",
@@ -189,10 +187,6 @@ extension L10n {
         static func quedan(_ monto: String, esIngreso: Bool) -> String { f("left.\(lado(esIngreso))", monto) }
         /// «Te pasaste por S/ 120. No se proyecta más.»
         static func excedida(_ monto: String) -> String { f("exceeded", monto) }
-        /// «Al ritmo de este mes llegarías a ~S/ 1,100.»
-        static func ritmo(_ monto: String) -> String { f("pace", monto) }
-        /// «Al ritmo de este mes llegarías a ~S/ 1,100: S/ 200 más que el límite.»
-        static func ritmoSePasa(_ monto: String, exceso: String) -> String { f("pace.over", monto, exceso) }
         /// «Ya programado: S/ 150».
         static func programado(_ monto: String) -> String { f("scheduled", monto) }
         /// «Gastaste S/ 820 de S/ 900» / «Recibiste S/ 820 de S/ 900».

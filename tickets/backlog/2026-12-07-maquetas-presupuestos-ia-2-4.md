@@ -4,18 +4,27 @@ status: backlog
 priority: medium
 area: planning
 created: 2026-12-07
-updated: 2026-12-08
+updated: 2026-12-09
 source: Pedido de Jürgen (7-dic-2026, sesión 6 de 8 de maquetas 2.4). Diseño en docs/propuestas/presupuestos-ia-2-4/. Lote P12 del roadmap 2.4. Cards tablero-lote-p12-presupuestos-y-avisos-con-ia-a1vw, tablero-prediccion-del-gasto-del-mes-en-curso-de-c5dg, tablero-presupuesto-que-se-adapta-a-tus-ingresos-ro56, tablero-presupuestos-recomendados-con-ia-utmy y tablero-notificaciones-inteligentes-con-ia-rfmz. Recoge tickets/backlog/cashflow-spend-prediction.md, budget-tied-to-income-or-expense.md y ai-recommended-budgets.md
 ---
 # Presupuestos y avisos con IA (2.4)
 
-**Espera la elección de Jürgen.** Las maquetas están en el artifact
-https://claude.ai/artifact/ELMy5zGd1MTxGgDd7GeQoj (fuente: `docs/propuestas/presupuestos-ia-2-4/index.html`). La elección se
-guarda en su base, colección `decisiones`, un documento por tema con `opcion`, `nota` y `cuando`: `propuesta` (A1…C2),
-`autonomia`, `historial`, `pro`, `prediccion`, `adapta`, `avisos`, `umbrales`.
+**Elegido por Jürgen el 2026-12-09** (t2331u): «Sobre los presupuestos y avisos con IA vamos con todo lo recomendado».
+Se construye la recomendación tal como está escrita abajo: **A1 con P1**, la predicción desde el primer mes con rango
+(`historial`), dentro de la línea (`prediccion`), el límite que puede seguir una regla que la persona elige (`adapta`),
+suena solo «a punto de pasarte» (`avisos`) y al encender los avisos inteligentes se quitan los umbrales de 50, 75 y 90 %
+(`umbrales`). Maquetas: https://claude.ai/artifact/ELMy5zGd1MTxGgDd7GeQoj (fuente:
+`docs/propuestas/presupuestos-ia-2-4/index.html`).
 
-Este ticket describe la **recomendación: A1 con P1**. Si Jürgen elige otra cosa, se reescriben las secciones afectadas
-antes de encolarlo. Lo que no conteste se construye con lo recomendado.
+En tres lotes a la vez: lote 1 (predicción, card `tablero-prediccion-del-gasto-del-mes-en-curso-de-c5dg`), lote 2 (la
+regla del límite) y lote 3 (la IA y los avisos), que pasa este ticket a `done/` al cerrar.
+
+**Lote 1, hecho (2026-12-09):** motor en `Yala/App/Logic/PrediccionGasto/`; fila y hoja de la línea del Flujo de caja
+(sustituye a «Al ritmo de este mes llegarías a…»), fila y detalle del presupuesto. Dos cosas decididas sin consultar:
+(1) el límite del presupuesto sale de `Budget.limitAmount` detrás de `PrediccionGastoEntrada.limiteParaPrediccion`
+hasta que el lote 2 tenga el cálculo único del límite del mes: el lote 2 lo cambia ahí; (2) «Para llegar, unos S/ X por
+día» usa la cifra del cupo del día que el detalle ya enseña (`DailyAllowanceLogic`), para que la misma tarjeta no diga
+dos cantidades por día. Solo predicen los presupuestos mensuales en su mes en curso.
 
 ## Qué cambia para la persona (A1 · P1)
 

@@ -1,0 +1,12 @@
+{
+  "area": "presupuestos-ia-prediccion",
+  "codeGlobs": [
+    "Yala/App/Logic/PrediccionGasto/**",
+    "Yala/Utils/L10n+PresupuestosIAPrediccion.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PresupuestosIAPrediccion/PrediccionGastoUITests | unit:YalaTests/PresupuestosIAPrediccion/PrediccionGastoTests,YalaTests/PresupuestosIAPrediccion/PrediccionGastoTextosTests — 2026-12-09 (Presupuestos y avisos con IA 2.4, lote 1): cada línea de gasto del mes en curso del Flujo de caja y cada presupuesto mensual dicen cómo cierran el mes (lo gastado + lo que se suele gastar del día siguiente a fin de mes, por día del mes y de la semana, sin los aislados de FlujoProyeccionInteligente), con rango que se estrecha con 1, 3 y 12 meses y «poca certeza» con 1; sin un mes completo, el aviso «Desde el 1 de…»; pagos planificados por su monto; ingresos sin predicción. Sustituye a «Al ritmo de este mes llegarías a…» de la hoja de la línea. Semilla -uitest-prediccion <comida|cero|uno|tres|doce|bajo>. Capturas en capturas/2026-12-09-presupuestos-ia-prediccion/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-09"
+}

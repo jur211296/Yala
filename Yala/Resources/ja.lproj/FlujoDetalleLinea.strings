@@ -18,8 +18,6 @@
 "flujoDetalleLinea.left.expense" = "残り %@";
 "flujoDetalleLinea.left.income" = "未受取 %@";
 "flujoDetalleLinea.exceeded" = "%@ 超過しました。これ以上は予測しません。";
-"flujoDetalleLinea.pace" = "今月のペースだと約%@になります。";
-"flujoDetalleLinea.pace.over" = "今月のペースだと約%1$@になります（上限より%2$@多い）。";
 "flujoDetalleLinea.scheduled" = "予定済み：%@";
 "flujoDetalleLinea.closed.expense" = "%2$@ のうち %1$@ を使いました";
 "flujoDetalleLinea.closed.income" = "%2$@ のうち %1$@ を受け取りました";

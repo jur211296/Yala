@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "You'll end the month at ~%@";
+"prediccion.entre" = "You'll end between %1$@ and %2$@";
+"prediccion.sobre" = "%@ over plan";
+"prediccion.debajo" = "%@ under plan";
+"prediccion.justo" = "Right on plan";
+"prediccion.poca.uno" = "Low certainty: you only have one month of records.";
+"prediccion.poca.varios" = "Low certainty: you only have %d months of records.";
+"prediccion.rango" = "Likely range: %1$@ to %2$@, from %3$d months of history.";
+"prediccion.pista.uno" = "With a single month of records, take it as a hint.";
+"prediccion.pista.varios" = "With only a few months of records, take it as a hint.";
+"prediccion.pagos.fila" = "Ends at %@: planned payments";
+"prediccion.pagos.titulo" = "Ends at %@";
+"prediccion.pagos.detalle" = "These are planned payments: they count by their amount and date.";
+"prediccion.sinHistoria.aviso" = "From %@, with a full month of records, each line tells you how the month will end.";
+"prediccion.sinHistoria.titulo" = "Not enough to tell how it ends yet";
+"prediccion.sinHistoria.detalle" = "With a full month of records, from %@.";
+"prediccion.sinHistoria.presupuesto" = "From %@, with a full month of records, you'll see here how you'll end the month.";
+"prediccion.deDonde.titulo" = "Where it comes from.";
+"prediccion.deDonde.base" = "What you've spent so far plus what you usually spend from the %1$d to the %2$d.";
+"prediccion.deDonde.dias" = "Your %1$@ and %2$@ carry %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "One expense that doesn't repeat isn't counted: %1$@ on %2$@.";
+"prediccion.deDonde.aislado.varios" = "%d expenses that don't repeat aren't counted.";
+"prediccion.deDonde.recta" = "On a straight line it would be ~%@.";
+"prediccion.paraLlegar" = "To stay on track, about %1$@ a day until the %2$d.";
+"prediccion.barra" = "Spent %1$@, ending at ~%2$@, planned %3$@";
+"prediccion.dia.1" = "Sundays";
+"prediccion.dia.2" = "Mondays";
+"prediccion.dia.3" = "Tuesdays";
+"prediccion.dia.4" = "Wednesdays";
+"prediccion.dia.5" = "Thursdays";
+"prediccion.dia.6" = "Fridays";
+"prediccion.dia.7" = "Saturdays";

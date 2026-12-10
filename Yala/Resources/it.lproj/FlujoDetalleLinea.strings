@@ -18,8 +18,6 @@
 "flujoDetalleLinea.left.expense" = "Ti restano %@";
 "flujoDetalleLinea.left.income" = "Mancano %@ da ricevere";
 "flujoDetalleLinea.exceeded" = "Hai superato di %@. Non si proietta altro.";
-"flujoDetalleLinea.pace" = "Al ritmo di questo mese arriveresti a ~%@.";
-"flujoDetalleLinea.pace.over" = "Al ritmo di questo mese arriveresti a ~%1$@: %2$@ oltre il limite.";
 "flujoDetalleLinea.scheduled" = "Già programmato: %@";
 "flujoDetalleLinea.closed.expense" = "Hai speso %1$@ di %2$@";
 "flujoDetalleLinea.closed.income" = "Hai ricevuto %1$@ di %2$@";

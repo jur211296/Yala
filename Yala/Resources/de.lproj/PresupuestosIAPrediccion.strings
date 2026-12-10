@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Du schließt den Monat mit ~%@ ab";
+"prediccion.entre" = "Du schließt zwischen %1$@ und %2$@ ab";
+"prediccion.sobre" = "%@ über Plan";
+"prediccion.debajo" = "%@ unter Plan";
+"prediccion.justo" = "Genau im Plan";
+"prediccion.poca.uno" = "Wenig Sicherheit: Du hast erst einen Monat an Einträgen.";
+"prediccion.poca.varios" = "Wenig Sicherheit: Du hast erst %d Monate an Einträgen.";
+"prediccion.rango" = "Wahrscheinlicher Bereich: %1$@ bis %2$@, aus %3$d Monaten Verlauf.";
+"prediccion.pista.uno" = "Mit nur einem Monat an Einträgen ist das nur ein Hinweis.";
+"prediccion.pista.varios" = "Mit wenigen Monaten an Einträgen ist das nur ein Hinweis.";
+"prediccion.pagos.fila" = "Endet bei %@: geplante Zahlungen";
+"prediccion.pagos.titulo" = "Endet bei %@";
+"prediccion.pagos.detalle" = "Das sind geplante Zahlungen: Sie zählen mit Betrag und Datum.";
+"prediccion.sinHistoria.aviso" = "Ab dem %@ zeigt dir jede Zeile mit einem vollen Monat an Einträgen, wie der Monat endet.";
+"prediccion.sinHistoria.titulo" = "Noch nicht genug, um das Monatsende zu sagen";
+"prediccion.sinHistoria.detalle" = "Mit einem vollen Monat an Einträgen, ab dem %@.";
+"prediccion.sinHistoria.presupuesto" = "Ab dem %@ siehst du hier mit einem vollen Monat an Einträgen, wie du abschließt.";
+"prediccion.deDonde.titulo" = "Woher das kommt.";
+"prediccion.deDonde.base" = "Was du bisher ausgegeben hast plus was du sonst vom %1$d. bis %2$d. ausgibst.";
+"prediccion.deDonde.dias" = "Deine %1$@ und %2$@ machen %3$d %% aus.";
+"prediccion.deDonde.aislado.uno" = "Eine Ausgabe, die sich nicht wiederholt, zählt nicht: %1$@ am %2$@.";
+"prediccion.deDonde.aislado.varios" = "%d Ausgaben, die sich nicht wiederholen, zählen nicht.";
+"prediccion.deDonde.recta" = "Linear gerechnet wären es ~%@.";
+"prediccion.paraLlegar" = "Um im Rahmen zu bleiben, etwa %1$@ pro Tag bis zum %2$d.";
+"prediccion.barra" = "Ausgegeben %1$@, Monatsende ~%2$@, geplant %3$@";
+"prediccion.dia.1" = "Sonntage";
+"prediccion.dia.2" = "Montage";
+"prediccion.dia.3" = "Dienstage";
+"prediccion.dia.4" = "Mittwoche";
+"prediccion.dia.5" = "Donnerstage";
+"prediccion.dia.6" = "Freitage";
+"prediccion.dia.7" = "Samstage";

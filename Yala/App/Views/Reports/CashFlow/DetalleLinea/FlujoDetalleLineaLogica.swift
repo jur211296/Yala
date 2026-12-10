@@ -6,7 +6,7 @@
 //  encargo `2026-11-18-flujo-detalle-de-linea`):
 //  - los registros del mes que el reparto del motor (`FlujoMotorMes.Dueños`) da a ESA línea, por día, con el mismo
 //    alcance de cuentas que su cifra: la lista suma lo que dice la línea;
-//  - si sigue al ritmo (solo gastos del mes en curso);
+//  - cuánto se pasó del límite (solo gastos del mes en curso; cómo cierra lo dice `PrediccionGasto`);
 //  - seis meses de real contra límite, con el mismo reparto y el mismo cálculo del límite que el motor
 //    (`CashFlowProjectionCalculator.resolvePlanned`), aunque el plan guarde menos meses atrás;
 //  - el período con el que «Ver en Registros» abre ese mes.
@@ -90,30 +90,17 @@ enum FlujoDetalleLineaLogica {
         return orden.sorted(by: >).map { Dia(fecha: $0, registros: porDia[$0] ?? []) }
     }
 
-    // MARK: - Ritmo
+    // MARK: - Exceso
 
-    enum Ritmo: Equatable {
-        /// Lo real y lo fechado pasan del límite: cuenta lo que hay y no proyecta más (P2).
-        case excedida(porCuanto: Double)
-        /// Al ritmo de lo que va del mes, lo gastado llegaría a `llegarias` a fin de mes.
-        case alRitmo(llegarias: Double, sePasa: Bool)
-        /// Sin frase: ingresos (llegan en bloque), un mes que no es el actual o nada gastado todavía.
-        case ninguno
-    }
-
-    /// El ritmo de un gasto en el mes en curso: lo real dividido por los días que van, por los días del mes.
-    static func ritmo(
-        real: Double, limite: Double, isExceeded: Bool, esIngreso: Bool, esMesActual: Bool,
-        realMasFechado: Double, now: Date, calendar: Calendar
-    ) -> Ritmo {
-        guard !esIngreso, esMesActual else { return .ninguno }
-        if isExceeded { return .excedida(porCuanto: max(0, realMasFechado - limite)) }
-        guard real > 0,
-              let diasDelMes = calendar.range(of: .day, in: .month, for: now)?.count else { return .ninguno }
-        let diasQueVan = calendar.component(.day, from: now)
-        guard diasQueVan > 0 else { return .ninguno }
-        let llegarias = real / Double(diasQueVan) * Double(diasDelMes)
-        return .alRitmo(llegarias: llegarias, sePasa: llegarias > limite + 0.005)
+    /// Lo que lo real y lo fechado de un gasto del mes en curso pasan del límite (P2: cuenta lo que hay y no proyecta
+    /// más), o `nil` si no se pasó, es un ingreso o es otro mes. La cuenta en línea recta que vivía aquí («Al ritmo de
+    /// este mes llegarías a…») la sustituye la predicción del cierre (`PrediccionGasto`, lote 1 de «Presupuestos y
+    /// avisos con IA» 2.4).
+    static func exceso(
+        limite: Double, isExceeded: Bool, esIngreso: Bool, esMesActual: Bool, realMasFechado: Double
+    ) -> Double? {
+        guard !esIngreso, esMesActual, isExceeded else { return nil }
+        return max(0, realMasFechado - limite)
     }
 
     // MARK: - Seis meses
