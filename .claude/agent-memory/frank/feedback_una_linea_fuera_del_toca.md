@@ -45,3 +45,9 @@ outbox a mano, desaconsejada) y C (no hacerlo); contestó en minutos: A, «ampl�
 esperar más», y él mismo comprobó que ningún PR ni sesión viva lo tenía. Avancé con el ejecutor mientras llegaba y no perdí
 nada. **«Solo» es literal**: lo demás fuera del `toca:` (aquí, dos ficheros de cobertura de otras áreas) va anotado como
 decisión aparte, no se cuela en la misma aprobación.
+
+Sexta vez, 9-dic-2026 (opción C del borrado en el relevo): el revisor con checklist cazó una expectativa vieja en
+`MigrationWorkExecutorTests` que C dejaba en rojo; pregunté A/B y llegó «suma SOLO ese archivo al toca». **Un ticket
+nuevo también es un fichero fuera del `toca:`**: el residual que había abierto aparte en `tickets/backlog/` lo fundí en
+el ticket del lote (sección «Residual») y su card apunta ahí. Antes de crear un ticket que el encargo no nombra, mételo
+en un fichero que el `toca:` ya tenga.
