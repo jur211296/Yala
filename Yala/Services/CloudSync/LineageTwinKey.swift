@@ -93,6 +93,15 @@ nonisolated enum LineageTwinKey {
         }
     }
 
+    /// La fila viva del backend NO tiene clave por diseño, y no porque sus campos no se dejen leer: hoy solo una categoría
+    /// del usuario (`is_default_seed == false`, legible). No puede chocar con la clave de una semilla (`seed:`), así que no
+    /// apaga la unicidad de su tabla. Lo usa el borrado del relevo (opción C del ticket
+    /// `row-deleted-during-the-relief-wait-comes-back-after-the-relief`), que exige la tabla entera legible.
+    static func backendKeylessByDesign(table: String, fields: [String: WireValue]) -> Bool {
+        guard table == "categories", case .bool(false)? = fields["is_default_seed"] else { return false }
+        return true
+    }
+
     // MARK: - Clave de fusión (los deduplicadores del arranque)
 
     /// Subcategoría semilla: su icono, el criterio con el que `CategoryDeduplicationService` funde las subcategorías de dos
