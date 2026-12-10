@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Planificados, Cuotas y Metas 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de una app de finanzas personales de iPhone: la pantalla de planificación con cuatro pestañas (presupuestos, pagos planificados con préstamos del banco, compras en cuotas con tarjeta y metas de ahorro atadas a cuentas). Un mapa de escenarios filtrable, un iPhone que se puede recorrer en claro y oscuro, y decisiones abiertas con opciones A, B y C, pros, contras y un selector que guarda la elección. Parecido a una revisión de diseño de producto.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: Planificación de Yala con sus cuatro chips como mapa: cada cosa vive en un solo sitio y se ve cómo cuenta en los demás.
+   PICTURE: el plano «dónde vive cada cosa» arriba, un iPhone vivo para recorrer y un iPhone por decisión con A, B y C.
+   COLOUR and TYPE: los de Yala y de la primera vuelta: gris claro y tarjetas blancas, índigo de la app, rosa de marca para lo que se pasa; Space Grotesk + Inter.
+   LAYOUT: qué decidir, dónde vive cada cosa, escenarios, recorrer, decisiones, hoy. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--pink:#FF0080;--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:4px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tabs button{font:600 17px var(--f-d);min-height:48px;padding:10px 22px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:18px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.35fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:14px}
+@media(min-width:880px){.lab{grid-template-columns:auto 1fr}}
+.phcol{display:grid;gap:10px;justify-items:center}
+.cap{max-width:320px;font-size:13px;color:var(--muted);text-align:center;min-height:40px}
+.ctrls{display:grid;gap:12px}
+@media(min-width:1120px){.ctrls{grid-template-columns:1fr 1fr}}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}.ctrl.wide{grid-column:1/-1}
+.ctrl .hint{font-size:13px;color:var(--muted);margin-top:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.gal figure{flex:none;margin:0;width:200px;scroll-snap-align:start}
+.gal img{width:200px;height:auto;border-radius:22px;border:1px solid var(--line);display:block;background:#1a1840}
+.gal figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.gal figcaption b{color:var(--ink)}
+.cmp{display:grid;gap:18px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));justify-items:center}
+.cmp .phcol h3{font-size:16px;text-align:center}
+.cards3{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.pc h3{margin-bottom:6px}.pc .k{font-size:13px;font-weight:700;margin-top:10px}
+.pc.rec{border:2px solid var(--acc)}
+.scroll{overflow-x:auto}
+table.rules{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
+table.rules th,table.rules td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.rules th{font-size:13px;color:var(--muted);font-weight:600}
+form.dec{display:grid;gap:12px;margin-top:12px;max-width:760px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card);margin:0}
+legend{font-weight:700;font-size:15px;padding:0 4px}
+fieldset .opts{display:flex;flex-wrap:wrap;gap:4px 18px}
+fieldset label{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:15px;cursor:pointer;min-height:40px}
+fieldset input[type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:70px}
+.status{font-size:14px;color:var(--muted);min-height:22px}
+.panel[hidden]{display:none}
+footer{font-size:13px;color:var(--muted)}
+@media(max-width:600px){table.rules{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.6em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--muted)}.stack td:first-child{font-weight:700;padding-inline-start:12px}.stack td:first-child::before{display:none}}
+/* ---- el iPhone (piezas de Yala) ---- */
+.phone{width:316px;height:664px;border-radius:46px;padding:9px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;font:14px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.scr.l{--p-bgi:#F2F2F7;--p-card:#FFFFFF;--p-ink:#111114;--p-mut:#74747E;--p-line:#E6E6EC;--p-acc:#5457E8;--p-acc-bg:#ECECFD;--p-fill:#E8E8EE;--p-ok:#0E9F8A;--p-ok-bg:#DDF5F1;--p-warn:#A86400;--p-warn-bg:#FFF1DB;--p-bad:#D70F5F;--p-bad-bg:#FFE3EE;--p-tb:rgba(255,255,255,.86);--p-sh:0 1px 2px rgba(0,0,0,.05)}
+.scr.d{--p-bgi:linear-gradient(180deg,#2B2878 0%,#17154A 38%,#0B0A22 100%);--p-card:rgba(255,255,255,.065);--p-ink:#F4F4FB;--p-mut:#A3A2C2;--p-line:rgba(255,255,255,.10);--p-acc:#7E80FF;--p-acc-bg:rgba(126,128,255,.20);--p-fill:rgba(255,255,255,.10);--p-ok:#2DD4BF;--p-ok-bg:rgba(45,212,191,.16);--p-warn:#F4B860;--p-warn-bg:rgba(244,184,96,.16);--p-bad:#FF5FA2;--p-bad-bg:rgba(255,95,162,.17);--p-tb:rgba(52,49,110,.86);--p-sh:none}
+.scr{background:var(--p-bgi);color:var(--p-ink)}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:600;font-size:14px}
+.sb .isl{width:96px;height:28px;border-radius:20px;background:#000}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 86px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.nb{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:2px;gap:6px}
+.nb .bk,.nb .rt{color:var(--p-acc);font-size:15px;background:none;border:0;padding:4px 0;cursor:pointer;font-family:inherit}
+.nb .rt{font-weight:600}
+.nb .av0{width:32px;height:32px;border-radius:16px;background:var(--p-card);border:1px solid var(--p-line);display:grid;place-items:center;font-size:15px;color:var(--p-acc)}
+.lt{font:700 28px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:2px 2px 10px}
+.mt{font-weight:600;font-size:16px;text-align:center;flex:1}
+.chips{display:flex;gap:7px;overflow:hidden;margin-bottom:12px}
+.chips span{flex:none;padding:7px 12px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:13px;font-weight:500;white-space:nowrap}
+.chips span.on{background:var(--p-acc);border-color:transparent;color:#fff}
+.chips span.new{outline:2px dashed var(--p-ok);outline-offset:1px}
+.psg{display:flex;background:var(--p-fill);border-radius:10px;padding:2px;margin-bottom:12px}
+.psg span{flex:1;text-align:center;font-size:11.5px;padding:6px 2px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psg span.on{background:var(--p-card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scr.d .psg span.on{background:rgba(255,255,255,.18)}
+.pk{background:var(--p-card);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--p-sh)}
+.scr.d .pk,.scr.d .rows .pr{border:1px solid var(--p-line)}
+.sh{font-size:15px;font-weight:700;margin:14px 2px 8px}
+.hero{margin:2px 2px 12px}
+.hero .lbl{font-size:13px;color:var(--p-mut)}
+.hero .big{font:700 34px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:4px 0 6px;letter-spacing:-.5px}
+.hero .big small{font-size:16px;font-weight:500;color:var(--p-mut);letter-spacing:0}
+.hero .sub{font-size:12.5px;color:var(--p-mut)}
+.hero .sub2{font-size:13px;font-weight:600;margin-top:6px}
+.pk.hero{margin:0 0 10px}
+.pr{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
+.pk>.pr+.pr{border-top:1px solid var(--p-line)}
+.rows .pr{background:var(--p-card);border-radius:18px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--p-sh)}
+.ic{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;flex:none}
+.pr .tx{flex:1;min-width:0}
+.pr .t1{font-size:14.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.pr .t2{font-size:12px;color:var(--p-mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
+.pr .am{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
+.pr .am small{display:block;font-weight:400;font-size:11.5px;color:var(--p-mut)}
+.bar{height:7px;border-radius:9px;background:var(--p-fill);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--p-acc)}
+.bar i.ok{background:var(--p-ok)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;background:var(--p-acc-bg);color:var(--p-acc);margin-right:4px;vertical-align:1px}
+.chip.ok{background:var(--p-ok-bg);color:var(--p-ok)}.chip.w{background:var(--p-warn-bg);color:var(--p-warn)}.chip.b{background:var(--p-bad-bg);color:var(--p-bad)}
+.pb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:600 15px -apple-system,var(--f-b);border:0;border-radius:99px;padding:12px;margin-top:8px;background:var(--p-acc);color:#fff;cursor:pointer}
+.pb.sec{background:var(--p-card);color:var(--p-ink);border:1px solid var(--p-line)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.trio .pb{padding:11px 6px;font-size:14px}
+.tb{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;background:var(--p-tb);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:10px;color:var(--p-mut);border:1px solid var(--p-line)}
+.tb span{display:grid;justify-items:center;gap:3px}.tb span.on{color:var(--p-acc);font-weight:600}
+.tb i{width:20px;height:18px;border-radius:5px;background:currentColor;opacity:.85;display:block}
+.fr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:14.5px;gap:10px}
+.fr+.fr{border-top:1px solid var(--p-line)}
+.fr .v{color:var(--p-mut);text-align:right}
+.fr .v.inp{color:var(--p-ink);font-weight:600}
+.fr .v.err{color:var(--p-bad);font-weight:600}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--p-fill);position:relative;flex:none}
+.tog.on{background:#34C759}.tog::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog.on::after{left:20px}
+.msg{font-size:12.5px;padding:9px 11px;border-radius:14px;margin:0 0 10px;line-height:1.38}
+.msg.i{background:var(--p-acc-bg)}.msg.w{background:var(--p-warn-bg)}.msg.b{background:var(--p-bad-bg)}
+.msg b{font-weight:600}
+.lock{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:linear-gradient(90deg,#FF0080,#7A5CFF);color:#fff;vertical-align:1px}
+.blur{filter:blur(3.5px);opacity:.55;pointer-events:none}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl td,.tbl th{padding:6px 2px;border-bottom:1px solid var(--p-line);text-align:right;white-space:nowrap}
+.tbl th{color:var(--p-mut);font-weight:500}.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl tr.pg td{color:var(--p-mut)}.tbl tr.nx td{font-weight:700}
+.mstrip{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.mstrip span{flex:none;padding:7px 11px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:12.5px;cursor:pointer}
+.mstrip span.on{background:var(--p-acc);border-color:transparent;color:#fff;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:96px;margin:8px 0 4px}
+.cols div{flex:1;display:grid;gap:3px;justify-items:center;font-size:10px;color:var(--p-mut);cursor:pointer}
+.cols b{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--p-acc);opacity:.35}
+.cols div.on b{opacity:1}.cols b.neg{background:var(--p-bad)}
+.cols em{font-style:normal;font-size:9.5px;color:var(--p-ok);font-weight:700;height:12px}
+.ln{display:flex;justify-content:space-between;font-size:13.5px;padding:8px 0;gap:8px}
+.ln+.ln{border-top:1px solid var(--p-line)}
+.ln .n{display:flex;gap:7px;align-items:center;min-width:0}
+.ln .n span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .q{white-space:nowrap;font-weight:600}
+.ln.sub{padding-left:15px;font-size:12.5px;color:var(--p-mut);cursor:pointer}.ln.sub .q{font-weight:500}
+.ln.new{background:var(--p-acc-bg);border-radius:10px;padding-left:8px;padding-right:8px}
+.dot{width:8px;height:8px;border-radius:4px;flex:none;display:inline-block}
+.lockscr{background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%);border-radius:18px;padding:10px;margin-bottom:12px}
+.scr.d .lockscr{background:linear-gradient(170deg,#1B1A3A 0%,#10303A 55%,#3A1830 100%)}
+.ntf{background:rgba(255,255,255,.9);color:#111;border-radius:16px;padding:10px 12px;font-size:13px;display:flex;gap:9px}
+.scr.d .ntf{background:rgba(40,40,48,.94);color:#F2F2F7}
+.ntf .ap{width:30px;height:30px;border-radius:8px;background:#5457E8;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.ntf b{display:block}.ntf small{opacity:.6;float:right;font-size:11px}
+.av{width:24px;height:24px;border-radius:12px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;margin-right:-6px;border:2px solid var(--p-card)}
+.empty{text-align:center;padding:24px 10px 12px}
+.empty .ill{width:62px;height:62px;border-radius:31px;background:var(--p-acc-bg);margin:0 auto 12px;display:grid;place-items:center;color:var(--p-acc);font:700 24px -apple-system}
+.empty h4{margin:0 0 6px;font-size:17px}.empty p{font-size:13px;color:var(--p-mut);margin:0 auto 6px;max-width:30ch}
+.note{font-size:12px;color:var(--p-mut);margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+@media(max-width:360px){.phone{transform:scale(.92);transform-origin:top center;margin-bottom:-52px}}
+/* ---- segunda vuelta ---- */
+.chips.sc{overflow-x:auto;scrollbar-width:none}.chips.sc::-webkit-scrollbar{display:none}
+.chips span{cursor:pointer}
+.psg span{cursor:pointer}
+.lt .dd{font-size:18px;color:var(--p-acc);vertical-align:3px}
+.phone.sm{width:296px;height:632px}
+.scr.xl .body{zoom:1.22}
+.tcard{border-radius:16px;padding:14px;color:#fff;margin-bottom:10px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.tcard b{font-size:16px}.tcard span{font-size:12px;opacity:.85}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kv .pk{margin:0;padding:10px 12px}.kv .l{font-size:12px;color:var(--p-mut)}.kv .v{font-weight:700;font-size:16px;margin-top:2px}.kv .f{font-size:11px;color:var(--p-mut);margin-top:3px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.opt+.opt{border-top:1px solid var(--p-line)}
+.opt .rd{width:20px;height:20px;border-radius:10px;border:2px solid var(--p-line);flex:none;margin-top:1px}.opt .rd.on{border:6px solid var(--p-acc)}
+.opt small{display:block;color:var(--p-mut);font-size:12px;margin-top:2px}
+.hl{outline:2px solid var(--p-acc);outline-offset:-2px;border-radius:12px}
+.cub{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:var(--p-mut);margin-top:5px;flex-wrap:wrap}
+.cub i{font-style:normal;padding:1px 6px;border-radius:6px;background:var(--p-fill)}
+.ev{font-size:12.5px;padding:8px 10px;border-radius:12px;background:var(--p-fill);margin:6px 0}
+/* página */
+.sum{display:grid;gap:16px;margin-top:18px}
+@media(min-width:900px){.sum{grid-template-columns:1.6fr 1fr}}
+.sumt{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.sumt th,.sumt td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sumt th{font-size:13px;color:var(--muted);font-weight:600}
+.sumt a{color:var(--acc);font-weight:600;text-decoration:none}
+.yd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.yd li{margin:6px 0}
+.mapa{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.lug{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.lug h3{font-size:17px;margin-bottom:4px}.lug .new{color:var(--good);font-size:12px;font-weight:700}
+.lug ul{margin:8px 0 0;padding-left:18px;font-size:14px}.lug li{margin:4px 0}
+.lug.ext{border-style:dashed}
+.rule{margin-top:14px;background:var(--acc-soft);border-radius:14px;padding:12px 16px;font-size:15px}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.flt button{font:600 14px var(--f-b);min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.flt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scs{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.esc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.esc h3{font-size:16px;font-family:var(--f-b);font-weight:700;line-height:1.3}
+.esc .tg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.esc dl{margin:0;display:grid;grid-template-columns:7.2em 1fr;gap:4px 10px;font-size:13.5px}
+.esc dt{color:var(--muted);font-weight:600}.esc dd{margin:0}
+.esc .go{margin-top:10px;font:600 13px var(--f-b);color:var(--acc);background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}
+.dcs{display:grid;gap:22px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.dc>.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.dc .ctx{color:var(--muted);margin-top:6px}
+.dc .inner{display:grid;gap:18px;margin-top:12px;align-items:start}
+@media(min-width:900px){.dc .inner{grid-template-columns:auto 1fr}}
+.ops{display:grid;gap:10px}
+.op{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg)}
+.op.rec{border:2px solid var(--acc)}
+.op h4{margin:0 0 4px;font-size:15.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.op .k{font-size:12.5px;font-weight:700;margin-top:6px;color:var(--muted)}
+.op ul{margin:2px 0 0;padding-left:18px;font-size:14px}
+.op .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.op label{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer;min-height:40px}
+.op input[type=radio]{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.dc textarea{min-height:52px;margin-top:6px}
+.savebar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <span class="pill">Yala 2.4 · cuotas, préstamos y metas · segunda vuelta</span>
+  <h1 style="margin-top:12px">Planificación con cuatro chips: Presupuestos, Planificados, Cuotas y Metas</h1>
+  <p class="lead">Tu respuesta del 9 de diciembre separa tres cosas que la primera vuelta juntaba: la compra en cuotas con tarjeta, el préstamo del banco y las metas. Aquí está cada escenario con su tratamiento, un iPhone para recorrerlo y las decisiones que faltan, cada una con opciones y una recomendación.</p>
+  <div class="sum" id="resumen">
+   <div>
+    <h2>Qué tienes que decidir</h2>
+    <div class="scroll"><table class="sumt"><thead><tr><th>Decisión</th><th>Recomiendo</th><th>Tu elección</th></tr></thead><tbody id="sum-rows"></tbody></table></div>
+    <div class="savebar"><button class="btn ghost" id="all-rec" type="button">Marcar todo lo recomendado</button><button class="btn" id="save-all" type="button">Guardar mis elecciones</button><span class="status" id="save-st" aria-live="polite"></span></div>
+   </div>
+   <div class="yd">
+    <h3>Ya decidido (no se reabre)</h3>
+    <ul class="tight">
+     <li>Planificación pasa a <b>4 chips</b>. «Pagos planificados» se llama <b>Planificados</b>.</li>
+     <li><b>Cuotas</b> son compras en cuotas con tarjeta: en la tarjeta es una sola compra y cada mes suma su cuota a lo que toca pagar. <b>No crean pagos planificados.</b></li>
+     <li><b>Préstamos del banco</b> viven dentro de Planificados con su avance, y <b>sí crean</b> un pago planificado mensual.</li>
+     <li>Una <b>cubeta es una cuenta</b>: cada meta se ata a una o varias cuentas, y lo que entra en ellas llena las metas (9 dic, 17:28).</li>
+     <li>Cuotas, préstamos y metas son <b>gratis</b>: sin candados ni muro de pago (9 dic, 19:38).</li>
+    </ul>
+    <p class="small muted" style="margin-top:8px">Antes de tu respuesta, «cubeta» podía ser también un apartado dentro de una cuenta o una alcancía sin cuenta. Ya elegiste cuenta, así que no se pregunta.</p>
+   </div>
+  </div>
+ </div>
+</header>
+<nav class="nav scroll" aria-label="Secciones"><a href="#resumen">Qué decidir</a><a href="#lugar">Dónde vive cada cosa</a><a href="#escenarios">Escenarios</a><a href="#recorrer">Recorrer</a><a href="#decisiones">Decisiones</a><a href="#hoy">Hoy en Yala</a></nav>
+<main>
+ <section class="band" id="lugar"><div class="wrap">
+  <h2>Dónde vive cada cosa</h2>
+  <p class="muted">Cada cosa vive en un solo chip. Los demás sitios (Panel, tarjeta, Flujo de caja) la muestran, pero no la vuelven a contar.</p>
+  <div class="mapa" id="mapa"></div>
+  <div class="rule"><b>La regla que separa Cuotas de Planificados:</b> si se paga <b>dentro del pago de una tarjeta</b>, es una cuota y vive en Cuotas. Si tiene <b>su propia fecha y su propio pago</b>, es un préstamo y vive en Planificados. Por eso el «efectivo en cuotas» que da la tarjeta va a Cuotas, aunque el banco lo llame préstamo.</div>
+ </div></section>
+ <section class="band" id="escenarios"><div class="wrap">
+  <h2>Todos los escenarios y su tratamiento</h2>
+  <p class="muted">Cada tarjeta dice en qué chip vive, qué ve la persona y cómo cuenta en la tarjeta, en Planificados, en el Panel, en el gasto del mes y en el Flujo de caja. Yala no tiene un mes financiero propio (medido en el código): el gasto del mes es el del calendario. Donde el tratamiento depende de una decisión abierta, se dice cuál. Los marcados «agregado» no estaban en el pedido.</p>
+  <div class="flt" id="flt" role="group" aria-label="Filtrar escenarios"></div>
+  <div class="scs" id="scs"></div>
+ </div></section>
+ <section class="band" id="recorrer"><div class="wrap">
+  <h2>Recorre los cuatro chips</h2>
+  <p class="muted">Toca dentro del iPhone: chips, filas, botones y meses llevan a otra pantalla. Usa lo que elijas en las decisiones de abajo; mientras no elijas, muestra lo recomendado. Datos de ejemplo de Perú, en soles; ninguno es real.</p>
+  <div class="lab"><div class="phcol"><div class="phone" id="ph-main"></div><div class="cap" id="cap-main" aria-live="polite"></div></div><div class="ctrls" id="ctrl-main"></div></div>
+ </div></section>
+ <section class="band" id="decisiones"><div class="wrap">
+  <h2>Decisiones abiertas</h2>
+  <p class="muted">Cada una con su iPhone: toca A, B o C para verla. Marca la que eliges y guarda arriba o al final. Se guarda en la base de este artifact (colección <code>decisiones</code>, un documento por decisión); Frank lo lee desde ahí para reescribir el lote.</p>
+  <div class="dcs" id="dcs"></div>
+  <div class="savebar"><button class="btn" id="save-all2" type="button">Guardar mis elecciones</button><span class="status" id="save-st2" aria-live="polite"></span></div>
+ </div></section>
+ <section class="band" id="hoy"><div class="wrap">
+  <h2>Hoy en Yala</h2>
+  <p class="muted">Capturas de la primera vuelta (Yala Dev en el simulador, datos de demo). Hoy no hay cuotas, ni préstamos con avance, ni metas. La tarjeta ya calcula «Facturado» y «Por facturar» con el saldo al corte: una compra en cuotas entraría entera.</p>
+  <div class="gal" id="gal"></div>
+ </div></section>
+</main>
+<footer class="band"><div class="wrap">
+ <p>Datos de ejemplo: personas, montos y comercios inventados con nombres de bancos y tiendas de Perú; ningún dato es de una persona real. Los cálculos son reales: método francés con TEM = (1 + TEA)^(1/12) − 1, TCEA por bisección con la cuota del banco, redondeo a céntimos con la última cuota absorbiendo el residuo. Tipo de cambio de ejemplo: S/ 3.75 por dólar. Fecha de las maquetas: 9 de diciembre de 2026.</p>
+ <p>Medido en el código de la rama 2.4: Planificación tiene dos chips en una fila que se desplaza; Pagos planificados tiene los segmentos Todos, Recurrentes y Suscripciones y el hero «Te falta pagar»; un pago planificado no guarda cuotas ni tasa; la tarjeta guarda día de corte, día de pago y línea, y calcula «Facturado» con la deuda al corte menos lo pagado; el aviso de la tarjeta dice «Paga S/ X antes del …»; en el Flujo de caja el pago de la tarjeta es una fila informativa que no suma y las transferencias no cuentan; no existen cuotas, metas, tasas en cuentas ni un mes financiero configurable. Primera vuelta: <a href="https://claude.ai/artifact/JuJaweDsosp1wch3PkeREf">Cuotas y ahorros 2.4</a>. Préstamos con personas: <a href="https://claude.ai/artifact/5j37Q8VbiNqQRNsnKhBz3P">su propia maqueta</a>.</p>
+</div></footer>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MESL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const num=(n,d=2)=>{const s=Math.abs(n).toFixed(d).split(".");s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return s.join(".");};
+const fm=(n,cur="S/",d=2)=>(n<0?"−":"")+cur+" "+num(n,d);
+const f0=n=>fm(n,"S/",0);
+const big=(n,cur="S/")=>{const s=num(n).split(".");return `<small>${cur}</small>${s[0]}<small>.${s[1]}</small>`;};
+const pct=n=>(n*100).toFixed(1).replace(".0","")+" %";
+const r2=x=>Math.round(x*100)/100;
+const mi=(y,m)=>y*12+m;const HOYI=mi(2026,11);const TC=3.75;
+const mlab=i=>MES[i%12]+(Math.floor(i/12)!==2026?" "+String(Math.floor(i/12)).slice(2):"");
+const mlarga=i=>MESL[i%12]+" de "+Math.floor(i/12);
+
+/* ---------- cálculo (método francés) ---------- */
+function plan(P,tea,n){const i=tea?Math.pow(1+tea,1/12)-1:0;const c=i?r2(P*i/(1-Math.pow(1+i,-n))):r2(P/n);let s=P;const rows=[];for(let k=1;k<=n;k++){const it=r2(s*i);const cap=k===n?s:r2(c-it);s=Math.max(0,r2(s-cap));rows.push({k,it,cap,cu:r2(cap+it),saldo:s});}return{i,c,rows};}
+function tcea(P,c,n){let lo=1e-6,hi=.2;for(let t=0;t<80;t++){const r=(lo+hi)/2;const v=c*(1-Math.pow(1+r,-n))/r;if(v>P)lo=r;else hi=r;}return Math.pow(1+(lo+hi)/2,12)-1;}
+const anu=(S,i,m)=>r2(S*i/(1-Math.pow(1+i,-m)));
+
+/* ---------- préstamos del banco (Planificados) ---------- */
+const PR=[
+ {id:"bcp",nom:"Préstamo personal",ent:"BCP",ic:"BCP",col:"#0033A0",P:10000,tea:.185,n:24,ini:mi(2026,4),dia:15,cta:"BCP Soles",pag:7,extra:8.32,extraTxt:"desgravamen y envío de estado de cuenta"},
+ {id:"auto",nom:"Crédito vehicular",ent:"Interbank",ic:"IB",col:"#00A94F",P:42000,tea:.129,n:60,ini:mi(2025,2),dia:28,cta:"Interbank Sueldo",pag:21,extra:52.40,extraTxt:"seguro vehicular y desgravamen",desde:19}];
+PR.forEach(x=>{x.pl=plan(x.P,x.tea,x.n);x.cuota=r2(x.pl.c+x.extra);x.tc=tcea(x.P,x.cuota,x.n);x.debe=x.pl.rows[x.pag-1].saldo;x.fin=x.ini+x.n-1;x.intTot=r2(x.pl.rows.reduce((a,r)=>a+r.it,0));x.intFalta=r2(x.pl.rows.slice(x.pag).reduce((a,r)=>a+r.it,0));});
+const prEn=(x,M)=>(M>=x.ini&&M<=x.fin)?x.cuota:0;
+
+/* ---------- tarjetas y compras en cuotas ---------- */
+const TJ=[
+ {id:"ibk",nom:"Visa Interbank",ic:"VI",col:"#00A94F",g:"linear-gradient(135deg,#0B7A3B,#00A94F)",corte:28,pago:18,lim:8000,comp:842.30,porf:214.90,cur:"S/"},
+ {id:"bbva",nom:"Mastercard BBVA",ic:"MC",col:"#004481",g:"linear-gradient(135deg,#072146,#1464A5)",corte:25,pago:15,lim:6000,comp:516.40,porf:132.00,cur:"S/"},
+ {id:"bcpus",nom:"Visa BCP dólares",ic:"VB",col:"#F26E21",g:"linear-gradient(135deg,#B9470B,#F26E21)",corte:3,pago:23,lim:2000,comp:58.90,porf:0,cur:"US$"}];
+const CU=[
+ {id:"cel",nom:"Celular Samsung Galaxy",com:"Plaza Vea",ic:"SA",col:"#1428A0",tj:"ibk",P:1000,tea:0,n:10,pag:3,compra:"18 ago"},
+ {id:"lap",nom:"Laptop Lenovo IdeaPad",com:"Saga Falabella",ic:"LE",col:"#6E9A1E",tj:"ibk",P:3600,tea:0,n:6,pag:3,compra:"2 sep"},
+ {id:"refri",nom:"Refrigeradora LG",com:"Oechsle",ic:"LG",col:"#A50034",tj:"bbva",P:2899,tea:.649,n:12,pag:1,compra:"20 oct"},
+ {id:"col",nom:"Colchón Paraíso",com:"Promart",ic:"PR",col:"#E85D04",tj:"bbva",P:1199.90,tea:0,n:6,pag:0,dif:mi(2027,2),compra:"30 nov"},
+ {id:"nike",nom:"Zapatillas Nike",com:"nike.com",ic:"NK",col:"#111111",tj:"bcpus",P:240,tea:0,n:3,pag:1,compra:"1 nov",cur:"US$"}];
+CU.forEach(x=>{x.pl=plan(x.P,x.tea,x.n);x.cur=x.cur||"S/";x.m1=x.dif!=null?x.dif:HOYI-x.pag;x.fin=x.m1+x.n-1;x.t=TJ.find(t=>t.id===x.tj);x.tc=x.tea?tcea(x.P,x.pl.c,x.n):0;
+ x.falta=r2(x.pl.rows.slice(x.pag).reduce((a,r)=>a+r.cu,0));x.porVenir=r2(x.pl.rows.slice(x.dif!=null?0:x.pag+1).reduce((a,r)=>a+r.cu,0));});
+const cuEn=(x,M)=>{const k=M-x.m1+1;return k>=1&&k<=x.n?x.pl.rows[k-1].cu:0;};
+const sol=(v,cur)=>cur==="US$"?v*TC:v;
+const tjCu=t=>CU.filter(x=>x.tj===t.id);
+const tjCuMes=(t,M)=>r2(tjCu(t).reduce((a,x)=>a+cuEn(x,M),0));
+const tjFact=t=>r2(t.comp+tjCuMes(t,HOYI));
+const tjVenir=t=>r2(tjCu(t).reduce((a,x)=>a+x.porVenir,0));
+const fechaPago=(t,M)=>t.pago+" "+mlab(M);
+
+/* ---------- metas: cubetas = cuentas ---------- */
+const CT=[{id:"a1",nom:"Ahorros Interbank",ic:"IB",col:"#00A94F",saldo:9580,trea:.035},{id:"a2",nom:"Ahorro Viajes BBVA",ic:"BB",col:"#004481",saldo:850,trea:.01},{id:"a3",nom:"Depósito a plazo Caja Arequipa",ic:"CA",col:"#B91C1C",saldo:14550,trea:.065}];
+const ME=[
+ {id:"emer",nom:"Fondo de emergencia",ic:"FE",col:"#0E9F8A",obj:12000,as:{a1:7400},fecha:null,mon:500,por:.25,rit:[480,520,560],pri:2},
+ {id:"cusco",nom:"Viaje a Cusco",ic:"CU",col:"#C2410C",obj:3000,as:{a2:850,a1:400},fecha:mi(2027,6),mon:300,por:.15,rit:[180,210,240],pri:1},
+ {id:"depa",nom:"Inicial del depa",ic:"DP",col:"#5457E8",obj:40000,as:{a3:14550,a1:600},fecha:mi(2029,11),mon:600,por:.30,rit:[600,640,680],pri:3}];
+const ctN=id=>CT.find(c=>c.id===id);
+const act=m=>Object.values(m.as).reduce((a,b)=>a+b,0);
+const ritmo=m=>m.rit.reduce((a,b)=>a+b,0)/m.rit.length;
+const libre=c=>r2(c.saldo-ME.reduce((a,m)=>a+(m.as[c.id]||0),0));
+function llega(m){let s=act(m),i=HOYI;const tr=Object.entries(m.as).reduce((a,[k,v])=>a+v*ctN(k).trea,0)/act(m);const r=Math.pow(1+tr,1/12)-1;while(s<m.obj&&i<HOYI+240){i++;s=s*(1+r)+ritmo(m);}return i;}
+const necesita=m=>m.fecha?r2((m.obj-act(m))/(m.fecha-HOYI)):null;
+const ENTRA=2000;
+function reparto(o){
+ if(o==="C"){let q=ENTRA;return [...ME].sort((a,b)=>a.pri-b.pri).map(m=>{const v=Math.min(q,m.obj-act(m));q-=v;return [m,r2(v),"prioridad "+m.pri];}).concat([[null,r2(q),""]]);}
+ const rows=ME.map(m=>[m,o==="B"?r2(ENTRA*m.por):m.mon,o==="B"?pct(m.por):"monto fijo"]);const u=rows.reduce((a,r)=>a+r[1],0);return rows.concat([[null,r2(ENTRA-u),o==="B"?pct(1-u/ENTRA):""]]);}
+const FIJOS=[["Plan Claro","CL","#DA291C",69.90,22,"Recurrente"],["Spotify","SP","#1DB954",21.90,19,"Suscripción"],["Netflix","NF","#B20710",44.90,26,"Suscripción"]];
+const fijosMes=r2(FIJOS.reduce((a,f)=>a+f[3],0));
+const ING={base:6800,grati:3400},GASTOS=3150;
+
+/* ---------- decisiones abiertas ---------- */
+const DEC=[
+ {id:"chips",t:"Cómo caben los cuatro chips",ctx:"«Presupuestos · Planificados · Cuotas · Metas» no cabe entero en un iPhone chico ni con texto grande. Prueba el tamaño en el iPhone de esta decisión.",scr:"pl",z:"chico",rec:"A",o:[
+  {k:"A",t:"Fila que se desplaza, como hoy",d:"Los cuatro chips en la misma fila de hoy. Si no caben, el último asoma cortado y se desliza.",p:["Es el control que ya existe: nada nuevo que aprender","Con texto grande sigue funcionando: solo se desliza más"],c:["En un iPhone chico «Metas» queda fuera hasta deslizar"],x:"S"},
+  {k:"B",t:"Control segmentado de cuatro",d:"Cuatro partes iguales, siempre visibles.",p:["Los cuatro siempre a la vista"],c:["Con texto grande los nombres se cortan («Planifi…»)","No es como los chips del resto de la app"],x:"S"},
+  {k:"C",t:"Título con menú",d:"El título grande dice el chip actual («Cuotas ⌄») y al tocarlo se elige otro.",p:["Cabe en cualquier tamaño","Libera una fila de la pantalla"],c:["Esconde las otras tres: cuesta descubrirlas","Un toque más para cambiar"],x:"M"}]},
+ {id:"registro_cuotas",t:"Cómo se registra una compra en cuotas",ctx:"La compra es un gasto de la tarjeta. La pregunta es desde dónde se le dice a Yala que va en cuotas.",scr:"nueva",rec:"C",o:[
+  {k:"A",t:"Desde el movimiento de la tarjeta",d:"En un gasto ya guardado de la tarjeta aparece «Pasar a cuotas».",p:["Nunca duplica la compra: parte del gasto que ya existe","Sirve para lo que el banco te ofrece pasar a cuotas después"],c:["Primero hay que anotar el gasto y luego volver a él","El chip Cuotas no tiene botón de agregar"],x:"S"},
+  {k:"B",t:"Desde el chip Cuotas",d:"«＋ Compra en cuotas» en el chip abre un formulario propio, que crea el gasto si no existe.",p:["Se encuentra donde se miran las cuotas"],c:["Dos formularios para un gasto de tarjeta","Si el gasto ya estaba (importado, Bandeja), hay que casarlo para no duplicar"],x:"M"},
+  {k:"C",t:"Los dos, con el mismo formulario",d:"El formulario de gasto, con una tarjeta de crédito elegida, muestra «Pagar en cuotas». El ＋ del chip abre ese mismo formulario ya en cuotas, y un gasto guardado tiene «Pasar a cuotas».",p:["Un solo formulario, tres entradas","Cubre la compra nueva, la ya anotada y la que el banco pasa a cuotas después"],c:["Tres puntos de entrada que probar"],x:"M"}]},
+ {id:"gasto_cuotas",t:"Cómo cuenta la compra en cuotas en el gasto del mes",ctx:"Dijiste que en la tarjeta es una sola transacción de S/ 1,000. Eso fija la tarjeta, no el presupuesto ni las estadísticas: ¿el celular es gasto de agosto o S/ 100 de cada mes?",scr:"flujo",rec:"A",o:[
+  {k:"A",t:"Entero el día de la compra",d:"El celular cuenta S/ 1,000 en agosto, como hoy. Las cuotas solo reparten lo que toca pagar de la tarjeta.",p:["Igual que la tarjeta y que el banco: una sola compra","El saldo, el Panel y las Estadísticas no cambian de lógica","En el Flujo de caja la cuota va dentro del pago de la tarjeta, que ya no suma: no se cuenta dos veces"],c:["Un mes con una compra grande se ve muy alto en el presupuesto"],x:"S"},
+  {k:"B",t:"Repartido mes a mes",d:"El celular cuenta S/ 100 en cada uno de los 10 meses, en presupuestos y estadísticas.",p:["El presupuesto refleja lo que de verdad sale cada mes"],c:["El gasto de la categoría deja de cuadrar con los movimientos de la tarjeta","Hay que enseñar a todas las calculadoras a partir un gasto: es la parte cara","El Flujo de caja gana una línea «Cuotas» que sí suma"],x:"L"}]},
+ {id:"prestamos_lugar",t:"Dónde viven los préstamos dentro de Planificados",ctx:"Planificados ya tiene los segmentos Todos, Recurrentes y Suscripciones, y el hero «Te falta pagar».",scr:"pl",rec:"A",o:[
+  {k:"A",t:"Sección «Préstamos» arriba de la lista",d:"Encima de «Por pagar», con cuánto debes y cuánto pagas al mes. Cada préstamo, una fila con «Cuota 8 de 24».",p:["Se ve el avance sin tocar nada","La cuota del mes también sale en «Por pagar», como cualquier planificado"],c:["Alarga la lista cuando hay varios préstamos"],x:"S"},
+  {k:"B",t:"Segmento «Préstamos»",d:"Un cuarto segmento junto a Todos, Recurrentes y Suscripciones, con su propio hero «Debes».",p:["Cada cosa en su filtro, como hoy las suscripciones"],c:["En «Todos» el préstamo es una fila más: el avance queda a un toque"],x:"S"},
+  {k:"C",t:"Tarjeta resumen que abre una pantalla",d:"Una tarjeta «Préstamos · debes S/ …» arriba de la lista abre la pantalla de préstamos.",p:["Ocupa una sola fila","La pantalla propia puede crecer (terminados, refinanciados)"],c:["Una pantalla más que construir y navegar"],x:"M"}]},
+ {id:"metas_base",t:"De dónde sale el dinero de las metas",ctx:"Dijiste que las metas se llenan con lo que entra y se reparten «basado en el acumulado total». ¿Lo que ya hay en la cuenta cuenta para las metas?",scr:"nmeta",rec:"A",o:[
+  {k:"A",t:"Del saldo acumulado, y luego de lo que entra",d:"Al crear la meta repartes parte de lo que ya hay en sus cuentas. Desde ahí, lo que entra se reparte con la regla.",p:["La meta arranca con el dinero que ya ahorraste","Lo no repartido se ve como «sin asignar»"],c:["Hay que elegir montos al crear la meta"],x:"M"},
+  {k:"B",t:"Solo lo que entra desde hoy",d:"La meta empieza en S/ 0 y se llena con lo que entra a sus cuentas desde que la creas.",p:["Más simple: no se reparte nada al crear"],c:["Lo ya ahorrado queda fuera de toda meta","Una meta nueva se ve vacía aunque la cuenta tenga plata"],x:"S"}]},
+ {id:"reparto",t:"Cómo se reparte lo que entra",ctx:"Ejemplo: entran S/ 2,000.00 a Ahorros Interbank, que llena tres metas.",scr:"rep",rec:"A",o:[
+  {k:"A",t:"Monto fijo por meta",d:"Cada meta recibe su monto: S/ 500, S/ 300 y S/ 600. Lo que sobra queda «sin asignar» en la cuenta.",p:["Es lo que dijiste: qué monto va a qué meta","Cuadra con «te faltan S/ 250 al mes»"],c:["Si entra menos que la suma, hay que decir qué meta espera"],x:"S"},
+  {k:"B",t:"Porcentaje",d:"25 %, 15 % y 30 % de lo que entra. El resto queda sin asignar.",p:["Se adapta solo a meses buenos y malos"],c:["Cuesta saber cuánto recibe cada meta","Un ingreso grande (gratificación) llena de más"],x:"S"},
+  {k:"C",t:"Por prioridad",d:"Llena la meta 1 hasta completarla y pasa a la siguiente.",p:["Termina antes la meta más urgente"],c:["Las demás no avanzan mientras tanto"],x:"S"}]},
+ {id:"reparto_cuando",t:"Cuándo se reparte",ctx:"Dijiste que cada vez que entra dinero se llenan las metas.",scr:"rep",rec:"A",o:[
+  {k:"A",t:"Solo, al entrar",d:"Se reparte en cuanto entra, con un aviso. Puedes mover montos después.",p:["Es lo que describiste","Las metas están siempre al día"],c:["Un ingreso que no era para metas también se reparte (se puede deshacer)"],x:"S"},
+  {k:"B",t:"Yala propone y tú confirmas",d:"El reparto queda en la Bandeja hasta que lo confirmas.",p:["Nada se mueve sin tu visto bueno"],c:["Una tarea más cada vez que entra dinero","Si no confirmas, las metas se atrasan"],x:"M"}]},
+ {id:"saldo_baja",t:"Qué pasa si la cuenta baja por un gasto que no es de la meta",ctx:"Pagas S/ 1,500.00 en una clínica desde Ahorros Interbank. Sus metas tenían S/ 8,400 y la cuenta queda en S/ 8,080.",scr:"baja",rec:"A",o:[
+  {k:"A",t:"Primero lo sin asignar; luego te pregunta",d:"Se usa lo sin asignar (S/ 1,180). Faltan S/ 320, y Yala pregunta de qué meta salen, o si el gasto fue de una meta («Usar»).",p:["Las metas no bajan sin que lo sepas","Un gasto que sí era de la meta se marca en el mismo paso"],c:["Una pregunta cuando pasa"],x:"M"},
+  {k:"B",t:"Bajan todas en proporción",d:"Los S/ 320 se reparten según lo que cada meta tiene en la cuenta.",p:["Sin preguntas"],c:["Baja metas que querías proteger (el fondo de emergencia)"],x:"S"},
+  {k:"C",t:"Baja la de menor prioridad",d:"Sale de la meta con prioridad más baja.",p:["Sin preguntas y protege lo urgente"],c:["Hay que poner prioridad a cada meta"],x:"S"}]},
+ {id:"metas_flujo",t:"Cómo se ven las metas en el Flujo de caja",ctx:"El Flujo de caja dice cuánto te queda cada mes. Apartar para una meta no es gasto: el dinero sigue en tu cuenta.",scr:"flujo",rec:"A",o:[
+  {k:"A",t:"Línea «Para metas» que resta del «te queda»",d:"Lo que la regla aparta cada mes sale como una línea, y el mes en que llegas a cada meta queda marcado.",p:["El «te queda» es lo que de verdad puedes gastar","Se ve cuándo llegas a cada meta"],c:["El «te queda» baja respecto de hoy"],x:"M"},
+  {k:"B",t:"Solo la marca del mes en que llegas",d:"El «te queda» no cambia. Cada meta aparece como una marca en su mes.",p:["No cambia las cifras de hoy"],c:["El «te queda» incluye dinero que ya tiene destino"],x:"S"}]}];
+const REC={};DEC.forEach(d=>REC[d.id]=d.rec);
+const elec={};
+const ops=()=>{const o={};DEC.forEach(d=>o[d.id]=elec[d.id]||d.rec);return o;};
+
+/* ---------- piezas del iPhone ---------- */
+const sb=()=>`<div class="sb"><span>9:41</span><span class="isl"></span><span>●●● ▮</span></div>`;
+const nb=(back,title,right)=>`<div class="nb">${back?`<button class="bk" data-go="${back[0]}">‹ ${esc(back[1])}</button>`:"<span></span>"}${title?`<span class="mt">${esc(title)}</span>`:""}${right?`<button class="rt" data-go="${right[0]}">${esc(right[1])}</button>`:`<span class="av0">●</span>`}</div>`;
+const tb=on=>`<div class="tb">${[["Panel","panel"],["Estadísticas","est"],["Planificación","plan"],["Más","mas"],["Buscar","bus"]].map(([t,k])=>`<span class="${k===on?"on":""}"${k==="panel"?' data-go="panel"':k==="plan"?' data-go="pl"':""}><i></i>${t}</span>`).join("")}</div>`;
+const ic=(t,c)=>`<span class="ic" style="background:${c}">${esc(t)}</span>`;
+const bar=(p,cls="")=>`<div class="bar"><i class="${cls}" style="width:${Math.max(2,Math.min(100,p*100)).toFixed(1)}%"></i></div>`;
+const msg=(k,h)=>`<div class="msg ${k}">${h}</div>`;
+const fr=(k,v,cls="")=>`<div class="fr"><span>${k}</span><span class="v ${cls}">${v}</span></div>`;
+const tog=on=>`<span class="tog ${on?"on":""}"></span>`;
+const L=(dot,name,q,cls="",go="")=>`<div class="ln ${cls}"${go?` data-go="${go}"`:""}><span class="n">${dot?`<span class="dot" style="background:${dot}"></span>`:""}<span>${name}</span></span><span class="q">${q}</span></div>`;
+const CH=[["Presupuestos","bud"],["Planificados","pl"],["Cuotas","cu"],["Metas","me"]];
+function head(s,on){
+ const o=s.o.chips;const nm=CH.find(c=>c[1]===on)[0];
+ let h=nb(null,null,null);
+ if(o==="C")return h+`<div class="lt" data-go="menu">${nm} <span class="dd">⌄</span></div>`+(s.menu?`<div class="pk">${CH.map(([t,k])=>`<div class="pr" data-go="${k}"><div class="tx"><div class="t1">${k===on?"✓ ":""}${t}</div></div></div>`).join("")}</div>`:"")+free(s);
+ h+=`<div class="lt">Planificación</div>`;
+ if(o==="B")h+=`<div class="psg">${CH.map(([t,k])=>`<span class="${k===on?"on":""}" data-go="${k}">${t}</span>`).join("")}</div>`;
+ else h+=`<div class="chips sc">${CH.map(([t,k],i)=>`<span class="${k===on?"on":""} ${i>1?"new":""}" data-go="${k}">${t}</span>`).join("")}</div>`;
+ return h+free(s);
+}
+const free=s=>s.D==="sinpro"?msg("i","<b>Sin Pro se ve igual.</b> Cuotas, préstamos y metas son gratis y sin límite."):"";
+const vacio=s=>s.D==="vacio";
+
+/* ---------- Presupuestos (sin cambios) ---------- */
+function sBud(s){return head(s,"bud")+`<div class="hero"><div class="lbl">Te queda este mes</div><div class="big">${big(1240.60)}</div>${bar(.62)}<div class="sub">Gastaste S/ 2,009.40 de S/ 3,250.00</div></div><div class="rows">${[["Comida","CO","#E85D04",.71],["Transporte","TR","#0891B2",.48],["Ocio","OC","#A855F7",.9]].map(([n,i,c,p])=>`<div class="pr">${ic(i,c)}<div class="tx"><div class="t1">${n}</div>${bar(p)}</div><div class="am">${Math.round(p*100)} %</div></div>`).join("")}</div><p class="note">Presupuestos no cambia en esta vuelta.</p>`;}
+
+/* ---------- Planificados con préstamos ---------- */
+const prRow=x=>`<div class="pr" data-go="pres:${x.id}">${ic(x.ic,x.col)}<div class="tx"><div class="t1">${esc(x.nom)} · ${esc(x.ent)}</div><div class="t2"><span class="chip">Cuota ${x.pag+1} de ${x.n}</span>${x.dia} dic · debes ${f0(x.debe)}</div>${bar(x.pag/x.n,"ok")}</div><div class="am">−${fm(x.cuota)}</div></div>`;
+const prLine=x=>`<div class="pr" data-go="pres:${x.id}">${ic(x.ic,x.col)}<div class="tx"><div class="t1">${esc(x.nom)}</div><div class="t2"><span class="chip">${x.pag+1} de ${x.n}</span>${x.dia} dic · Préstamo</div></div><div class="am">−${fm(x.cuota)}</div></div>`;
+const fijoRow=f=>`<div class="pr">${ic(f[1],f[2])}<div class="tx"><div class="t1">${f[0]}</div><div class="t2"><span class="chip">En ${f[4]-9} días</span>${f[4]} dic · ${f[5]}</div></div><div class="am">−${fm(f[3])}</div></div>`;
+function sPl(s){
+ const Ls=vacio(s)?[]:PR;const o=s.o.prestamos_lugar;const seg=s.seg||(o==="B"&&Ls.length?"pr":"todos");
+ const prMes=r2(Ls.reduce((a,x)=>a+x.cuota,0)),debe=r2(Ls.reduce((a,x)=>a+x.debe,0));
+ let h=head(s,"pl");
+ h+=`<div class="psg">${[["Todos","todos"],["Recurrentes","rec"],["Suscripciones","sus"]].concat(o==="B"?[["Préstamos","pr"]]:[]).map(([t,k])=>`<span class="${k===seg?"on":""}" data-go="seg:${k}">${t}</span>`).join("")}</div>`;
+ if(o==="B"&&seg==="pr"){
+  if(!Ls.length)return h+emptyPr();
+  return h+`<div class="hero"><div class="lbl">Debes en préstamos</div><div class="big">${big(debe)}</div><div class="sub">Pagas ${fm(prMes)} al mes · el último termina en ${mlarga(Math.max(...Ls.map(x=>x.fin)))}</div></div><div class="rows">${Ls.map(prRow).join("")}</div>`+np();
+ }
+ h+=`<div class="hero"><div class="lbl">Te falta pagar</div><div class="big">${big(fijosMes+prMes)}</div>${bar(.04)}<div class="sub2">Pagaste S/ 0.00 de ${fm(fijosMes+prMes)}</div></div>`;
+ h+=msg("i",`Las compras en cuotas con tarjeta no están aquí: suman al pago de su tarjeta. <b data-go="cu" style="color:var(--p-acc);cursor:pointer">Ver Cuotas ›</b>`);
+ if(o==="A"){h+=Ls.length?`<div class="sh">Préstamos · debes ${f0(debe)}</div><div class="rows">${Ls.map(prRow).join("")}</div>`:emptyPr();}
+ if(o==="C"){h+=Ls.length?`<div class="pk pr" data-go="prl">${ic("%","#5457E8")}<div class="tx"><div class="t1">Préstamos</div><div class="t2">Debes ${f0(debe)} · ${Ls.length} activos · ${fm(prMes)} al mes</div></div><div class="am">›</div></div>`:emptyPr();}
+ h+=`<div class="sh">Por pagar · ${3+Ls.length}</div><div class="rows">${Ls.map(prLine).concat(FIJOS.map(fijoRow)).join("")}</div>`;
+ return h+np();
+}
+const np=()=>`<button class="pb" data-go="npp">＋ Nuevo pago planificado</button>`;
+const emptyPr=()=>`<div class="pk empty"><div class="ill">%</div><h4>Sin préstamos</h4><p>Anota un préstamo del banco y Yala te dice cuánto debes, cuántas cuotas faltan y te avisa cada mes.</p><button class="pb" data-go="npp">＋ Agregar préstamo</button></div>`;
+function sPrl(s){return nb(["pl","Planificados"],"Préstamos",["npp","＋"])+`<div class="hero"><div class="lbl">Debes en préstamos</div><div class="big">${big(r2(PR.reduce((a,x)=>a+x.debe,0)))}</div><div class="sub">Pagas ${fm(r2(PR.reduce((a,x)=>a+x.cuota,0)))} al mes</div></div><div class="rows">${PR.map(prRow).join("")}</div><div class="sh">Terminados</div><div class="rows"><div class="pr">${ic("✓","#0E9F8A")}<div class="tx"><div class="t1">Préstamo de estudios · Scotiabank</div><div class="t2">36 de 36 · terminó en mar 2026</div></div><div class="am">—</div></div></div>`;}
+function sPres(s){
+ const x=PR.find(p=>p.id===s.sel)||PR[0];const nx=x.pag+1;
+ let h=nb(["pl","Planificados"],null,["pres","Editar"])+`<div class="lt">${esc(x.nom)}</div>`;
+ h+=`<div class="hero"><div class="lbl">Debes (capital)</div><div class="big">${big(x.debe)}</div>${bar(x.pag/x.n,"ok")}<div class="sub2">Cuota ${nx} de ${x.n} · ${fm(x.cuota)} el ${x.dia} dic</div><div class="sub">Termina en ${mlarga(x.fin)} · ${esc(x.ent)}</div></div>`;
+ if(x.desde)h+=msg("i",`Lo registraste en la cuota ${x.desde}. Las anteriores no son movimientos en Yala: el calendario arranca ahí.`);
+ h+=msg("i",`<b>Crea un pago planificado mensual</b> de ${fm(x.cuota)} el día ${x.dia}: sale en «Por pagar», te avisa y entra en el Flujo de caja.`);
+ h+=`<div class="pk">${fr("Te prestaron",fm(x.P))}${fr("TEA",pct(x.tea))}${fr("Cuota calculada",fm(x.pl.c))}${fr("+ "+x.extraTxt,fm(x.extra))}${fr("Cuota del banco",fm(x.cuota),"inp")}${fr("TCEA (con seguros)",pct(x.tc))}${fr("Interés que falta",fm(x.intFalta))}${fr("Se paga desde",esc(x.cta))}</div>`;
+ const a=Math.max(0,x.pag-2),rows=x.pl.rows.slice(a,a+7);
+ h+=`<div class="sh">Calendario</div><div class="pk"><table class="tbl"><tr><th>Cuota</th><th>Capital</th><th>Interés</th><th>Total</th></tr>${rows.map(r=>`<tr class="${r.k<=x.pag?"pg":r.k===nx?"nx":""}"><td>${r.k} · ${mlab(x.ini+r.k-1)}</td><td>${num(r.cap)}</td><td>${num(r.it)}</td><td>${num(r2(r.cu+x.extra))}</td></tr>`).join("")}</table><p class="note">${x.pag} pagadas · faltan ${x.n-x.pag}. Total incluye ${esc(x.extraTxt)}.</p></div>`;
+ h+=`<div class="trio"><button class="pb sec" data-go="prepago:${x.id}">Adelantar</button><button class="pb sec" data-go="refi:${x.id}">Refinanciar</button><button class="pb sec" data-go="tarde:${x.id}">Atrasada</button></div>`;
+ return h;
+}
+function sPrepago(s){
+ const x=PR.find(p=>p.id===s.sel)||PR[0];const A=2000,S1=r2(x.debe-A),m=x.n-x.pag,i=x.pl.i;
+ const nc=r2(anu(S1,i,m)+x.extra);const nper=Math.ceil(-Math.log(1-S1*i/x.pl.c)/Math.log(1+i));
+ const ahorroPlazo=r2((x.pl.c*m-x.debe)-(x.pl.c*nper-S1));const ahorroCuota=r2((x.pl.c*m-x.debe)-((nc-x.extra)*m-S1));
+ return nb(["pres:"+x.id,x.nom],"Adelantar pago",null)+`<div class="pk">${fr("Monto que adelantas",fm(A),"inp")}${fr("Fecha","9 dic 2026","inp")}${fr("Desde","BCP Soles","inp")}</div><div class="sh">¿Qué hizo el banco?</div><div class="pk"><div class="opt"><span class="rd on"></span><div><b>Bajó la cuota</b><small>Pagas ${fm(nc)} en vez de ${fm(x.cuota)} · mismas ${m} cuotas · ahorras ${fm(ahorroCuota)} de interés</small></div></div><div class="opt"><span class="rd"></span><div><b>Acortó el plazo</b><small>Sigues pagando ${fm(x.cuota)} · terminas ${m-nper} meses antes, en ${mlarga(x.ini+x.pag+nper-1)} · ahorras ${fm(ahorroPlazo)} de interés</small></div></div></div>${msg("i","Yala rehace el calendario y el pago planificado: nueva cuota o nueva fecha de fin. Si no sabes qué hizo el banco, míralo en tu estado de cuenta.")}<button class="pb">Guardar adelanto</button>`;
+}
+function sRefi(s){const x=PR.find(p=>p.id===s.sel)||PR[0];return nb(["pres:"+x.id,x.nom],"Refinanciar",null)+msg("i",`El banco cancela este préstamo y te da uno nuevo por lo que debías (${fm(x.debe)}).`)+`<div class="pk">${fr("Nuevo monto",fm(x.debe),"inp")}${fr("Nueva TEA","15.9 %","inp")}${fr("Cuotas","36","inp")}${fr("Primera cuota","15 ene 2027","inp")}</div><div class="pk">${fr("Cuota nueva",fm(r2(plan(x.debe,.159,36).c+x.extra)))}${fr("El préstamo de hoy","Pasa a Terminados")}${fr("Pago planificado","Se cambia por el nuevo")}</div><p class="note">El historial queda enlazado: el nuevo dice «Refinanció el Préstamo personal».</p><button class="pb">Refinanciar</button>`;}
+function sTarde(s){const x=PR.find(p=>p.id===s.sel)||PR[0];return nb(["pres:"+x.id,x.nom],"Cuota atrasada",null)+`<div class="pr pk">${ic(x.ic,x.col)}<div class="tx"><div class="t1">Cuota ${x.pag} de ${x.n}</div><div class="t2"><span class="chip b">Vencida hace 3 días</span>${x.dia} nov</div></div><div class="am">−${fm(x.cuota)}</div></div>${msg("w","<b>Pagada tarde:</b> márcala pagada con la fecha real. Si el banco cobró mora o interés extra, anótalo aparte: no cambia el calendario.")}${msg("i","<b>Reprogramada por el banco (cuota saltada):</b> «Mover al final» la pasa después de la última y alarga el plazo un mes. Lo que debes no baja.")}<div class="trio"><button class="pb">Pagada</button><button class="pb sec">Mora aparte</button><button class="pb sec">Al final</button></div><p class="note">Un movimiento de la Bandeja casa con la cuota igual que hoy con cualquier planificado: mismo monto y ±5 días.</p>`;}
+function sNpp(s){const x=PR[0];return nb(["pl","Planificados"],"Nuevo pago",null)+`<div class="psg"><span>Pago fijo</span><span>Suscripción</span><span class="on">Préstamo</span></div><div class="pk">${fr("Banco","BCP","inp")}${fr("Te prestaron",fm(x.P),"inp")}${fr("TEA",pct(x.tea),"inp")}${fr("Cuotas",x.n,"inp")}${fr("Primera cuota","15 may 2026","inp")}${fr("Se paga desde",x.cta,"inp")}</div><div class="pk">${fr("¿Ya va empezado?",`${x.pag} pagadas`,"inp")}${fr("Cuota que cobra el banco <small>(opcional)</small>",fm(x.cuota),"inp")}</div><div class="pk"><div class="kv" style="margin:0"><div><div class="l">Cuota</div><div class="v">${fm(x.cuota)}</div><div class="f">calculada ${fm(x.pl.c)}</div></div><div><div class="l">TCEA</div><div class="v">${pct(x.tc)}</div><div class="f">interés total ${fm(x.intTot)}</div></div></div></div>${msg("i",`Crea un pago planificado de ${fm(x.cuota)} cada día ${x.dia}, hasta ${mlarga(x.fin)}.`)}<button class="pb">Guardar préstamo</button>`;}
+
+/* ---------- Cuotas de tarjeta ---------- */
+function cuSub(x){if(x.dif!=null&&x.m1>HOYI)return `<span class="chip w">Empieza en ${mlab(x.m1)}</span>${fm(x.P,x.cur)} · ${x.n} cuotas sin intereses`;return `<span class="chip">${x.pag+1} de ${x.n}</span>${x.tea?"TEA "+pct(x.tea):"sin intereses"} · quedan ${fm(x.falta,x.cur)}`;}
+const cuRow=x=>`<div class="pr" data-go="cuo:${x.id}">${ic(x.ic,x.col)}<div class="tx"><div class="t1">${esc(x.nom)}</div><div class="t2">${cuSub(x)}</div>${bar(x.pag/x.n,"ok")}</div><div class="am">${cuEn(x,HOYI)?"−"+fm(cuEn(x,HOYI),x.cur):"—"}<small>este mes</small></div></div>`;
+function sCu(s){
+ let h=head(s,"cu");const o=s.o.registro_cuotas;
+ const add=o==="A"?`<button class="pb sec" data-go="nueva">Cómo agregar: desde el gasto de la tarjeta</button>`:`<button class="pb" data-go="nueva">＋ Compra en cuotas</button>`;
+ if(vacio(s))return h+`<div class="pk empty"><div class="ill">÷</div><h4>Sin compras en cuotas</h4><p>Cuando compres con tu tarjeta en cuotas, márcalo y Yala suma cada cuota al pago de la tarjeta.</p></div>`+add;
+ const mes=r2(CU.reduce((a,x)=>a+sol(cuEn(x,HOYI),x.cur),0)),falta=r2(CU.reduce((a,x)=>a+sol(x.falta,x.cur),0));
+ h+=`<div class="hero"><div class="lbl">En tus pagos de diciembre van</div><div class="big">${big(mes)}</div><div class="sub">en cuotas · te falta pagar ${f0(falta)} · la última termina en ${mlarga(Math.max(...CU.map(x=>x.fin)))}</div></div>`;
+ h+=msg("i","Las cuotas <b>no son pagos planificados</b>: cada mes suman a lo que toca pagar de su tarjeta.")+add;
+ TJ.forEach(t=>{const lst=tjCu(t);h+=`<div class="sh" data-go="tj:${t.id}" style="cursor:pointer">${esc(t.nom)} · pago del ${fechaPago(t,HOYI)} ›</div><div class="rows">${lst.map(cuRow).join("")}</div>`;});
+ h+=`<div class="sh">Terminadas</div><div class="rows"><div class="pr">${ic("✓","#0E9F8A")}<div class="tx"><div class="t1">Audífonos Sony</div><div class="t2">Visa Interbank · 6 de 6 · terminó en oct</div></div><div class="am">—</div></div></div>`;
+ return h+`<button class="pb sec" data-go="imp">Llegó «Cuota 03/10» de un correo</button><button class="pb sec" data-go="flujo">Ver en el Flujo de caja</button>`;
+}
+function sCuo(s){
+ const x=CU.find(c=>c.id===s.sel)||CU[0];const t=x.t,nx=x.pag+1,dif=x.m1>HOYI;
+ let h=nb(["cu","Cuotas"],null,["cuo","Editar"])+`<div class="lt">${esc(x.nom)}</div>`;
+ h+=`<div class="hero"><div class="lbl">Te falta pagar</div><div class="big">${big(x.falta,x.cur)}</div>${bar(x.pag/x.n,"ok")}<div class="sub2">${dif?`Primera cuota en el pago del ${fechaPago(t,x.m1)}`:`Cuota ${nx} de ${x.n} · ${fm(cuEn(x,HOYI),x.cur)} en el pago del ${fechaPago(t,HOYI)}`}</div><div class="sub">Termina en ${mlarga(x.fin)} · ${esc(t.nom)}</div></div>`;
+ h+=msg("i",`En tu tarjeta es <b>una sola compra de ${fm(x.P,x.cur)}</b>. Cada mes suma su cuota a lo que toca pagar. No crea pagos planificados.`);
+ if(dif)h+=msg("w",`Cuotas diferidas: compraste el ${x.compra} y nada suma a tu tarjeta hasta ${mlarga(x.m1)}.`);
+ if(x.cur==="US$")h+=msg("w","Se cobra en dólares, dentro del pago en dólares de la tarjeta. En soles se ve al tipo de cambio del día (S/ 3.75).");
+ h+=`<div class="pk">${fr("Compra",`${fm(x.P,x.cur)} · ${x.compra} · ${esc(x.com)}`)}${fr("Intereses",x.tea?`TEA ${pct(x.tea)} · TCEA ${pct(x.tc)}`:"Sin intereses")}${x.tea?fr("Interés total",fm(r2(x.pl.rows.reduce((a,r)=>a+r.it,0)),x.cur)):""}${fr("Ver el gasto","En Visa · "+x.compra+" ›")}</div>`;
+ h+=`<div class="sh">Calendario</div><div class="pk"><table class="tbl"><tr><th>Cuota</th><th>Pago</th>${x.tea?"<th>Interés</th>":""}<th>Monto</th></tr>${x.pl.rows.map(r=>`<tr class="${r.k<=x.pag?"pg":r.k===nx&&!dif?"nx":""}"><td>${r.k}</td><td>${t.pago} ${mlab(x.m1+r.k-1)}</td>${x.tea?`<td>${num(r.it)}</td>`:""}<td>${num(r.cu)}</td></tr>`).join("")}</table>${x.id==="col"?'<p class="note">La última es S/ 200.00: absorbe los céntimos del redondeo. Si el banco cobra otro monto, se edita esa cuota.</p>':""}</div>`;
+ h+=`<div class="trio"><button class="pb sec" data-go="adel:${x.id}">Pagar todo</button><button class="pb sec" data-go="devol:${x.id}">Devolución</button><button class="pb sec" data-go="borrar:${x.id}">Borrar</button></div>`;
+ return h;
+}
+function sAdel(s){const x=CU.find(c=>c.id===s.sel)||CU[0];const it=r2(x.pl.rows.slice(x.pag).reduce((a,r)=>a+r.it,0));const cap=r2(x.falta-it);
+ return nb(["cuo:"+x.id,x.nom],"Pagar todo",null)+`<div class="pk"><div class="opt"><span class="rd on"></span><div><b>En el próximo pago de la tarjeta</b><small>Los ${fm(x.tea?cap:x.falta,x.cur)} que faltan se suman al pago del ${fechaPago(x.t,HOYI)}</small></div></div><div class="opt"><span class="rd"></span><div><b>Ya se lo pagué al banco</b><small>Anota el pago a la tarjeta y la compra queda terminada</small></div></div></div>${x.tea?msg("i",`Con intereses, el banco descuenta el interés que falta: pagas ${fm(cap,x.cur)} en vez de ${fm(x.falta,x.cur)}.`):""}${msg("i","La compra pasa a Terminadas y desde el mes siguiente se libera su cuota en el Flujo de caja.")}<button class="pb">Pagar todo</button>`;}
+function sDevol(s){const x=CU.find(c=>c.id===s.sel)||CU[0];const cob=r2(x.P-x.falta);
+ return nb(["cuo:"+x.id,x.nom],"Devolución",null)+`<div class="pk">${fr("La tienda devolvió",fm(x.P,x.cur),"inp")}${fr("Fecha","9 dic","inp")}</div><div class="pk">${L("#0E9F8A","Ingreso «Devolución» en la tarjeta","+"+fm(x.P,x.cur))}${L("#D70F5F",`Se cancelan ${x.n-x.pag} cuotas que faltan`,fm(x.falta,x.cur))}${L("#5457E8","Lo ya cobrado vuelve como saldo a favor",fm(cob,x.cur))}</div>${msg("i","El gasto del mes de la compra no cambia; la devolución resta en el mes en que entra, como hoy un reembolso.")}${msg("w","Devolución parcial: escribe el monto y Yala baja las cuotas que faltan en proporción.")}<button class="pb">Registrar devolución</button>`;}
+function sBorrar(s){const x=CU.find(c=>c.id===s.sel)||CU[0];return nb(["cuo:"+x.id,x.nom],"Borrar",null)+`<div class="pk"><div class="opt"><span class="rd on"></span><div><b>Solo las cuotas</b><small>El gasto de ${fm(x.P,x.cur)} queda en la tarjeta como una compra normal</small></div></div><div class="opt"><span class="rd"></span><div><b>Las cuotas y el gasto</b><small>Desaparece también el movimiento de la tarjeta</small></div></div></div>${msg("w","Yala pregunta porque borrar mueve tu saldo. (Agregado por la sesión.)")}<button class="pb" style="background:var(--p-bad)">Borrar</button>`;}
+function sNueva(s){
+ const o=s.o.registro_cuotas;const x=CU[0];
+ const form=`<div class="pk">${fr("Cuotas",x.n,"inp")}${fr("Intereses",`Sin intereses ${tog(1)}`)}${fr("Primera cuota",`en el pago del 18 sep`,"inp")}${fr("¿Ya van cobradas?","0","inp")}</div><div class="pk">${fr("Cada mes",fm(x.pl.c)+" al pago de Visa Interbank")}${fr("Termina en",mlarga(x.fin))}</div>`;
+ if(o==="A")return nb(["cu","Cuotas"],"Gasto",null)+`<div class="pk pr">${ic(x.ic,x.col)}<div class="tx"><div class="t1">${esc(x.nom)}</div><div class="t2">Visa Interbank · 18 ago · Plaza Vea</div></div><div class="am">−${fm(x.P)}</div></div><div class="pk hl">${fr("<b>Pasar a cuotas</b>","›")}</div>`+form+msg("i","Parte del gasto que ya existe: nunca se duplica. Sirve también cuando el banco te ofrece pasar una compra a cuotas después.")+`<button class="pb">Guardar cuotas</button>`;
+ if(o==="B")return nb(["cu","Cuotas"],"Compra en cuotas",null)+`<div class="pk">${fr("Qué compraste",esc(x.nom),"inp")}${fr("Monto total",fm(x.P),"inp")}${fr("Tarjeta","Visa Interbank","inp")}${fr("Fecha de compra","18 ago 2026","inp")}${fr("Comercio",esc(x.com),"inp")}</div>`+form+msg("w","Si el gasto de S/ 1,000.00 ya está en la tarjeta (importado o de la Bandeja), Yala lo encuentra y lo usa en vez de crear otro.")+`<button class="pb">Guardar</button>`;
+ return nb(["cu","Cuotas"],"Nuevo gasto",null)+`<div class="hero" style="text-align:center"><div class="big">${big(x.P)}</div></div><div class="pk">${fr("Cuenta","Visa Interbank","inp")}${fr("Categoría","Tecnología","inp")}${fr("Comercio",esc(x.com),"inp")}${fr("Fecha","18 ago 2026","inp")}</div><div class="pk hl">${fr("<b>Pagar en cuotas</b>",tog(1))}</div>`+form+msg("i","Aparece solo con una tarjeta de crédito elegida. El ＋ del chip Cuotas abre este mismo formulario ya en cuotas, y un gasto guardado tiene «Pasar a cuotas».")+`<button class="pb">Guardar</button>`;
+}
+function sImp(s){const x=CU[0];return nb(["cu","Cuotas"],"Bandeja",null)+`<div class="pk"><div class="t2" style="font-size:12px;color:var(--p-mut)">Correo de Interbank · hoy 8:12</div><div class="pr">${ic("✉","#8E8E93")}<div class="tx"><div class="t1">PLAZA VEA · Cuota 03/10</div><div class="t2">Visa Interbank · consumo en cuotas</div></div><div class="am">−${fm(100)}</div></div></div>${msg("i",`<b>Ya la tienes:</b> es la cuota 3 de ${esc(x.nom)}. Yala no la anota otra vez: ya está dentro del pago de la tarjeta.`)}<div class="trio" style="grid-template-columns:1fr 1fr"><button class="pb">Es esa compra</button><button class="pb sec">No es</button></div><div class="sh">Si no la tuvieras</div><div class="pk"><div class="opt"><span class="rd on"></span><div><b>Crear la compra en cuotas, empezada en la 3 de 10</b><small>Monto total S/ 1,000.00 · cuotas 1 y 2 cuentan como ya cobradas</small></div></div><div class="opt"><span class="rd"></span><div><b>El gasto de S/ 1,000.00 ya está en la tarjeta</b><small>Se enlaza: no se crea otro gasto</small></div></div></div>`;}
+function sTj(s){
+ const t=TJ.find(x=>x.id===s.sel)||TJ[0];const lst=tjCu(t);const cm=tjCuMes(t,HOYI),fa=tjFact(t),pv=tjVenir(t),deuda=r2(fa+t.porf+pv),cur=t.cur;
+ let h=nb(["cu","Cuotas"],null,null)+`<div class="tcard" style="background:${t.g}"><b>${esc(t.nom)}</b><span>•••• 4021 · corte ${t.corte} · pago ${t.pago}</span></div>`;
+ h+=`<div class="sh" style="margin-top:4px">Estado de cuenta · corte del ${t.corte} ${mlab(t.corte>9?HOYI-1:HOYI)}</div><div class="kv"><div class="pk"><div class="l">Facturado</div><div class="v">${fm(fa,cur)}</div><div class="f">Paga antes del ${fechaPago(t,HOYI)}</div></div><div class="pk"><div class="l">Por facturar</div><div class="v">${fm(t.porf,cur)}</div><div class="f">Entra en el corte del ${t.corte} ${mlab(t.corte>9?HOYI:HOYI+1)}</div></div></div>`;
+ h+=`<div class="pk">${L("#8E8E93","Compras del ciclo",fm(t.comp,cur))}${L("#5457E8",`Cuotas · ${lst.filter(x=>cuEn(x,HOYI)).length}`,fm(cm,cur),"","cu")}${lst.filter(x=>cuEn(x,HOYI)).map(x=>L("", `${esc(x.nom)} · ${x.pag+1}/${x.n}`,fm(cuEn(x,HOYI),cur),"sub","cuo:"+x.id)).join("")}</div>`;
+ h+=`<div class="pk" data-go="cu">${L("#C2410C","<b>En cuotas, por venir</b>",fm(pv,cur))}<p class="note">No es de este pago: entra en los cortes siguientes. ${lst.length} compras ›</p></div>`;
+ h+=`<div class="pk">${fr("Por pagar (deuda de hoy)",fm(deuda,cur))}<div class="note">${fm(deuda,cur)} usado · ${fm(r2(t.lim-deuda),cur)} disponible de ${fm(t.lim,cur)}</div>${bar(deuda/t.lim)}<p class="note">Toda la compra ocupa la línea; cada cuota pagada la libera.</p></div>`;
+ if(t.id==="ibk")h+=msg("w",`Hoy Yala diría <b>Facturado ${fm(r2(fa+pv))}</b>: las dos compras entraron enteras antes del corte. Con Cuotas, lo que falta de ellas se resta del facturado.`);
+ h+=`<div class="lockscr"><div class="ntf"><span class="ap">Y</span><div><b>${esc(t.nom)} <small>ahora</small></b>Paga ${fm(fa,cur)} antes del ${fechaPago(t,HOYI)}. Incluye ${lst.filter(x=>cuEn(x,HOYI)).length} cuotas (${fm(cm,cur)}).</div></div></div>`;
+ return h;
+}
+
+/* ---------- Metas ---------- */
+const metaSub=m=>{const n=necesita(m),ll=llega(m);return m.fecha?(ll>m.fecha?`Te faltan ${f0(n)} al mes para ${mlab(m.fecha)}`:`Vas a tiempo: llegas en ${mlab(ll)}`):`A tu ritmo llegas en ${mlab(ll)}`;};
+const cubs=m=>`<div class="cub">${Object.keys(m.as).map(k=>`<i>${esc(ctN(k).nom)}</i>`).join("")}</div>`;
+const meRow=m=>`<div class="pr" data-go="meta:${m.id}">${ic(m.ic,m.col)}<div class="tx"><div class="t1">${esc(m.nom)}</div><div class="t2">${f0(act(m))} de ${f0(m.obj)} · ${metaSub(m)}</div>${bar(act(m)/m.obj,"ok")}${cubs(m)}</div></div>`;
+function sMe(s){
+ let h=head(s,"me");
+ if(vacio(s))return h+`<div class="pk empty"><div class="ill">◎</div><h4>Sin metas</h4><p>Elige una o varias cuentas y Yala va llenando tus metas con lo que entra en ellas.</p><button class="pb" data-go="nmeta">＋ Nueva meta</button></div>`;
+ const tot=ME.reduce((a,m)=>a+act(m),0),obj=ME.reduce((a,m)=>a+m.obj,0);
+ h+=`<div class="hero"><div class="lbl">En tus metas</div><div class="big">${big(tot)}</div>${bar(tot/obj,"ok")}<div class="sub">de ${f0(obj)} · 3 metas · este mes apartaste el 21 % de lo que entró</div></div>`;
+ const lib=libre(CT[0]);if(lib>0)h+=msg("i",`Tienes <b>${fm(lib)} sin asignar</b> en ${esc(CT[0].nom)}. <b data-go="rep" style="color:var(--p-acc);cursor:pointer">Repartir ›</b>`);
+ h+=`<div class="sh">Metas</div><div class="rows">${ME.map(meRow).join("")}</div>`;
+ h+=`<div class="sh">Cuentas que llenan tus metas · 3</div><div class="pk">${CT.map(c=>`<div class="pr">${ic(c.ic,c.col)}<div class="tx"><div class="t1">${esc(c.nom)}</div><div class="t2">Saldo ${f0(c.saldo)} · TREA ${pct(c.trea)}${libre(c)>0?` · <span class="chip w">${f0(libre(c))} sin asignar</span>`:""}</div></div></div>`).join("")}</div>`;
+ h+=`<div class="sh">Cumplidas</div><div class="rows"><div class="pr">${ic("✓","#0E9F8A")}<div class="tx"><div class="t1">Laptop para la chamba</div><div class="t2">S/ 2,500 · cumplida en oct · la usaste el 2 nov</div></div></div></div>`;
+ return h+`<button class="pb" data-go="nmeta">＋ Nueva meta</button><button class="pb sec" data-go="baja">Pagué la clínica desde Ahorros Interbank</button><button class="pb sec" data-go="flujo">Ver en el Flujo de caja</button>`;
+}
+function sMeta(s){
+ const m=ME.find(x=>x.id===s.sel)||ME[1];const o=s.o.reparto;const ll=llega(m),n=necesita(m);
+ let h=nb(["me","Metas"],null,["meta","Editar"])+`<div class="lt">${esc(m.nom)}</div><div class="hero"><div class="lbl">Llevas</div><div class="big">${big(act(m))}</div>${bar(act(m)/m.obj,"ok")}<div class="sub2">de ${fm(m.obj)}${m.fecha?" para "+mlarga(m.fecha):" · sin fecha"}</div></div>`;
+ h+=`<div class="trio"><button class="pb sec">Agregar</button><button class="pb sec">Retirar</button><button class="pb sec">Usar</button></div>`;
+ h+=`<div class="sh">Dónde está</div><div class="pk">${Object.entries(m.as).map(([k,v])=>L(ctN(k).col,esc(ctN(k).nom),fm(v))).join("")}</div>`;
+ const late=m.fecha&&ll>m.fecha;
+ h+=`<div class="sh">Proyección</div><div class="pk"><div class="cols">${m.rit.map((v,i)=>`<div><em></em><b style="height:${(v/700*80).toFixed(0)}px;opacity:1;background:var(--p-ok)"></b>${["sep","oct","nov"][i]}</div>`).join("")}${[1,2,3,4,5].map(i=>`<div class="${HOYI+i===ll?"on":""}"><em>${HOYI+i===ll?"✓":""}</em><b style="height:${(ritmo(m)/700*80).toFixed(0)}px"></b>${mlab(HOYI+i)}</div>`).join("")}</div><p class="note">Barras verdes: lo que entró a la meta. Claras: tu ritmo de ahora (${f0(ritmo(m))} al mes, promedio de 3 meses, con el interés de la cuenta).</p>${m.fecha?(late?msg("w",`A este ritmo llegas en <b>${mlarga(ll)}</b>, ${ll-m.fecha} meses tarde. Para ${MESL[m.fecha%12]} necesitas <b>${fm(n)} al mes</b>.`):msg("i",`Llegas en ${mlarga(ll)}, antes de tu fecha.`)):msg("i",`A este ritmo llegas en <b>${mlarga(ll)}</b>.`)}</div>`;
+ h+=`<div class="pk">${fr("Recibe de lo que entra",o==="B"?pct(m.por):o==="C"?"Prioridad "+m.pri:fm(m.mon)+" al mes","inp")}${fr("Si la cuenta baja","Ver «Saldo baja» ›")}</div>`;
+ h+=msg("i","<b>Retirar</b> la devuelve a «sin asignar» o la pasa a otra cuenta. <b>Usar</b> registra un gasto pagado desde la meta: la meta baja y el gasto no cuenta en tu presupuesto del mes.");
+ return h;
+}
+function sNmeta(s){
+ const o=s.o.metas_base,r=s.o.reparto;
+ return nb(["me","Metas"],"Nueva meta",null)+`<div class="pk">${fr("Nombre","Viaje a Cusco","inp")}${fr("Objetivo",fm(3000),"inp")}${fr("Fecha <small>(opcional)</small>","julio 2027","inp")}</div><div class="sh">Cuentas que la llenan</div><div class="pk">${CT.map((c,i)=>`<div class="opt"><span class="rd ${i<2?"on":""}"></span><div><b>${esc(c.nom)}</b><small>Saldo ${f0(c.saldo)}${libre(c)>0?" · "+f0(libre(c))+" sin asignar":""}</small></div></div>`).join("")}</div>`+
+ (o==="A"?`<div class="sh">Para empezar, de lo que ya hay</div><div class="pk">${fr("De Ahorro Viajes BBVA",fm(850),"inp")}${fr("De Ahorros Interbank",fm(400),"inp")}<p class="note">Arranca en S/ 1,250.00. Tienes ${fm(libre(CT[0])+400)} sin asignar en Ahorros Interbank.</p></div>`:msg("i","Empieza en S/ 0.00: se llena con lo que entre a estas cuentas desde hoy. Lo que ya hay en ellas no cuenta."))+
+ `<div class="sh">De lo que entre</div><div class="pk">${fr(r==="B"?"Porcentaje":r==="C"?"Prioridad":"Monto",r==="B"?"15 %":r==="C"?"1 (primera)":fm(300)+" al mes","inp")}</div>${msg("i",`Para julio te faltan ${fm(necesita(ME[1]))} al mes.`)}<button class="pb">Crear meta</button>`;
+}
+function sRep(s){
+ const o=s.o.reparto,w=s.o.reparto_cuando;const R=reparto(o);
+ let h=nb(["me","Metas"],"Lo que entró",null)+`<div class="ev"><b>Entraron ${fm(ENTRA)}</b> a Ahorros Interbank · transferencia desde Interbank Sueldo · 1 dic</div>`;
+ h+=`<div class="pk">${R.map(([m,v,t])=>m?L(m.col,`${esc(m.nom)} <small style="color:var(--p-mut)">${t}</small>`,"+"+fm(v)):L("#8E8E93","<b>Queda sin asignar</b>"+(t?` <small style="color:var(--p-mut)">${t}</small>`:""),fm(v))).join("")}</div>`;
+ h+=w==="B"?`<div class="trio" style="grid-template-columns:1fr 1fr"><button class="pb">Confirmar</button><button class="pb sec">Cambiar</button></div>${msg("i","Queda en la Bandeja hasta que lo confirmes.")}`:msg("i","<b>Se repartió solo al entrar.</b> Toca un monto para moverlo a otra meta o dejarlo sin asignar.");
+ h+=msg("i","Lo sin asignar sigue en tu cuenta y se ve en Metas. Se reparte cuando quieras; nunca se pierde.");
+ h+=`<p class="note">No se reparte: un préstamo recibido, un ajuste de saldo ni el dinero que pasa entre dos cuentas de metas. El interés de la cuenta se reparte en proporción a lo que cada meta tiene ahí.</p>`;
+ return h;
+}
+function sBaja(s){
+ const o=s.o.saldo_baja,c=CT[0],lib=libre(c),G=1500,falt=r2(G-lib),asg=ME.filter(m=>m.as.a1);const tot=asg.reduce((a,m)=>a+m.as.a1,0);
+ let h=nb(["me","Metas"],"Ahorros Interbank",null)+`<div class="ev"><b>Pagaste ${fm(G)}</b> en Clínica Internacional desde Ahorros Interbank · 8 dic</div><div class="pk">${fr("Saldo de la cuenta",`${f0(c.saldo)} → ${f0(c.saldo-G)}`)}${fr("En metas",f0(tot))}${fr("Sin asignar usado",fm(lib))}${fr("Faltan",fm(falt),"err")}</div>`;
+ if(o==="A")h+=`<div class="sh">¿De qué meta salen ${fm(falt)}?</div><div class="pk">${asg.map((m,i)=>`<div class="opt"><span class="rd ${i===2?"on":""}"></span><div><b>${esc(m.nom)}</b><small>tiene ${fm(m.as.a1)} aquí</small></div></div>`).join("")}<div class="opt"><span class="rd"></span><div><b>Fue un gasto de una meta</b><small>Se marca «Usar»: la meta baja y no cuenta en el presupuesto</small></div></div></div><button class="pb">Listo</button>`;
+ else if(o==="B")h+=`<div class="pk">${asg.map(m=>L(m.col,esc(m.nom),"−"+fm(r2(falt*m.as.a1/tot)))).join("")}</div>`+msg("i","Bajaron todas en proporción a lo que tenían en la cuenta. Puedes moverlo después.");
+ else {const m=[...asg].sort((a,b)=>b.pri-a.pri)[0];h+=`<div class="pk">${L(m.col,esc(m.nom)+" <small>prioridad "+m.pri+"</small>","−"+fm(falt))}</div>`+msg("i","Salió de la meta con menor prioridad.");}
+ return h;
+}
+
+/* ---------- Flujo de caja ---------- */
+function sFlujo(s){
+ const M=s.mes,g=s.o.gasto_cuotas,f=s.o.metas_flujo,em=vacio(s);
+ const ing=ING.base+(M%12===11||M%12===6?ING.grati:0);const pr=em?0:r2(PR.reduce((a,x)=>a+prEn(x,M),0));
+ const cuS=em?0:r2(CU.reduce((a,x)=>a+sol(cuEn(x,M),x.cur),0));const met=em?0:ME.reduce((a,m)=>a+m.mon,0);
+ const tjs=em?0:r2(TJ.reduce((a,t)=>a+sol(t.comp,t.cur),0)+cuS);
+ const queda=r2(ing-GASTOS-pr-(g==="B"?cuS:0)-(f==="A"?met:0));
+ let h=nb(["pl","Planificación"],"Flujo de caja",null)+`<div class="mstrip">${[0,1,2,3,4,5,6].map(i=>`<span class="${HOYI+i===M?"on":""}" data-go="mes:${HOYI+i}">${mlab(HOYI+i)}</span>`).join("")}</div>`;
+ h+=`<div class="hero pk"><div class="lbl">Te queda en ${MESL[M%12]}</div><div class="big">${big(queda)}</div></div><div class="pk">`;
+ h+=L("#0E9F8A","Ingresos",fm(ing))+L("#D70F5F","Gastos (por categorías)","−"+fm(GASTOS));
+ if(pr)h+=L("#5457E8","Préstamos · planificados","−"+fm(pr),"","pl")+PR.filter(x=>prEn(x,M)).map(x=>L("",`${esc(x.nom)} · ${M-x.ini+1}/${x.n}`,"−"+fm(x.cuota),"sub","pres:"+x.id)).join("");
+ if(g==="B"&&cuS)h+=L("#C2410C","Cuotas de tarjeta","−"+fm(cuS),"new","cu");
+ if(f==="A"&&met)h+=L("#0891B2","Para metas","−"+fm(met),"new","me");
+ h+=`</div>`;
+ if(tjs)h+=`<div class="pk">${L("#8E8E93",`Pagas tus tarjetas`,"≈ "+fm(tjs))}<p class="note">${g==="A"?`Incluye ${fm(cuS)} en cuotas. No suma: esas compras ya contaron como gasto el día que las hiciste.`:`Incluye ${fm(cuS)} en cuotas, que arriba sí suman mes a mes.`}</p></div>`;
+ const ev=[];if(!em){CU.forEach(x=>{if(x.fin===M-1)ev.push(`Desde ${MESL[M%12]} se liberan ${fm(x.pl.rows[x.n-1].cu,x.cur)}: terminó ${esc(x.nom)}.`);if(x.dif===M)ev.push(`Empiezan las cuotas de ${esc(x.nom)}.`);});ME.forEach(m=>{if(llega(m)===M)ev.push(`Llegas a ${esc(m.nom)}.`);});}
+ if(f==="B"&&!em)ev.push(`Metas: ${ME.map(m=>esc(m.nom)+" en "+mlab(llega(m))).join(" · ")}.`);
+ if(ev.length)h+=`<div class="sh">Este mes</div>`+ev.map(e=>`<div class="ev">${e}</div>`).join("");
+ return h;
+}
+function sPanel(s){
+ const ctas=r2(CT.reduce((a,c)=>a+c.saldo,0)+4380.75+612.40);const met=ME.reduce((a,m)=>a+act(m),0);
+ const pr=r2(PR.reduce((a,x)=>a+x.cuota,0)),tj=r2(TJ.reduce((a,t)=>a+sol(tjFact(t),t.cur),0)),cuS=r2(CU.reduce((a,x)=>a+sol(cuEn(x,HOYI),x.cur),0));
+ return nb(null,null,null)+`<div class="lt">Panel</div><div class="hero pk"><div class="lbl">Saldo total</div><div class="big">${big(ctas)}</div><div class="sub">De esto, ${fm(met)} está en metas · ${fm(r2(ctas-met))} sin destino</div></div><div class="sh">Te falta pagar en diciembre · ${fm(r2(pr+tj+fijosMes))}</div><div class="pk">${L("#5457E8","Préstamos · 2",fm(pr),"","pl")}${L("#C2410C","Tarjetas · 3",fm(tj),"","tj:ibk")}${L("","incluye cuotas",fm(cuS),"sub","cu")}${L("#8E8E93","Pagos fijos · 3",fm(fijosMes),"","pl")}</div><p class="note">Cada cuota se cuenta una vez: dentro del pago de su tarjeta. El préstamo, una vez: su pago planificado. Las metas no restan del saldo: el dinero sigue en tus cuentas.</p><div class="sh">Debes en total</div><div class="pk">${L("#5457E8","Préstamos (capital)",fm(r2(PR.reduce((a,x)=>a+x.debe,0))))}${L("#C2410C","Tarjetas (con cuotas por venir)",fm(r2(TJ.reduce((a,t)=>a+sol(r2(tjFact(t)+t.porf+tjVenir(t)),t.cur),0))))}</div>`;
+}
+
+/* ---------- router y render ---------- */
+const SCR={bud:sBud,pl:sPl,prl:sPrl,pres:sPres,prepago:sPrepago,refi:sRefi,tarde:sTarde,npp:sNpp,cu:sCu,cuo:sCuo,adel:sAdel,devol:sDevol,borrar:sBorrar,nueva:sNueva,imp:sImp,tj:sTj,me:sMe,meta:sMeta,nmeta:sNmeta,rep:sRep,baja:sBaja,flujo:sFlujo,panel:sPanel};
+const TAB={bud:"plan",pl:"plan",prl:"plan",pres:"plan",prepago:"plan",refi:"plan",tarde:"plan",npp:"plan",cu:"plan",cuo:"plan",adel:"plan",devol:"plan",borrar:"plan",nueva:"plan",imp:"plan",tj:"panel",me:"plan",meta:"plan",nmeta:"plan",rep:"plan",baja:"plan",flujo:"plan",panel:"panel"};
+const CAP={bud:"Presupuestos no cambia.",pl:"Planificados: préstamos del banco con su avance; cada uno crea su pago planificado mensual.",prl:"La pantalla propia de préstamos (opción C).",pres:"Detalle del préstamo: cuánto debes, cuota del banco con seguros, TCEA y calendario.",prepago:"Adelanto parcial: bajar la cuota o acortar el plazo, con lo que ahorras.",refi:"Refinanciar: termina el préstamo y nace otro enlazado.",tarde:"Cuota pagada tarde o reprogramada por el banco.",npp:"El asistente de pago planificado gana el tipo «Préstamo».",cu:"Cuotas: compras en cuotas por tarjeta. Suman al pago de la tarjeta; no son planificados.",cuo:"Detalle de una compra en cuotas: «cuota 4 de 10», cuánto queda y el calendario.",adel:"Pagar toda la deuda de una compra en cuotas.",devol:"Devolución o anulación a mitad de las cuotas.",borrar:"Borrar una compra en cuotas: Yala pregunta qué borrar.",nueva:"Registrar una compra en cuotas, según la decisión «Cómo se registra».",imp:"Llega un correo con «Cuota 03/10»: Yala no lo duplica.",tj:"La tarjeta: el facturado incluye la cuota del mes; lo que falta de la compra va aparte.",me:"Metas atadas a cuentas, con lo sin asignar a la vista.",meta:"Detalle de una meta con varias cuentas, ritmo y proyección.",nmeta:"Crear una meta con una o varias cuentas.",rep:"Cómo se reparte el dinero que entra.",baja:"La cuenta baja por un gasto que no era de la meta.",flujo:"Flujo de caja: préstamos, cuotas dentro de las tarjetas y metas. Toca los meses.",panel:"Panel: el saldo no baja por las metas y cada cuota se cuenta una vez."};
+function paint(el,s){
+ const fn=SCR[s.scr]||sPl;let body;try{body=fn(s);}catch(e){body=`<p class="note">Error: ${esc(e.message)}</p>`;}
+ el.className="phone"+(s.Z==="chico"?" sm":"");
+ el.innerHTML=`<div class="scr ${s.T==="l"?"l":"d"} ${s.Z==="grande"?"xl":""}">${sb()}<div class="body">${body}</div>${tb(TAB[s.scr]||"plan")}</div>`;
+ const on=el.querySelector(".chips .on");if(on){const r=on.parentElement;r.scrollLeft=Math.max(0,on.offsetLeft-r.offsetLeft+on.offsetWidth-r.clientWidth+24);}
+ el.onclick=e=>{const t=e.target.closest("[data-go]");if(!t)return;go(s,t.dataset.go);paint(el,s);if(el.onpaint)el.onpaint();};
+}
+function go(s,g){
+ if(g==="menu"){s.menu=!s.menu;return;}s.menu=false;
+ const [k,v]=g.split(":");
+ if(k==="seg"){s.seg=v;return;}
+ if(k==="mes"){s.mes=+v;return;}
+ if(!SCR[k])return;
+ s.scr=k;if(v)s.sel=v;s.seg=null;
+ const sc=el=>el&&el.querySelector(".body")&&(el.querySelector(".body").scrollTop=0);sc(s.el);
+}
+const M={scr:"pl",T:"d",D:"datos",Z:"normal",mes:HOYI,sel:null,el:null};
+const P=[["Planificados","pl"],["Préstamo","pres:bcp"],["Préstamo empezado","pres:auto"],["Nuevo préstamo","npp"],["Adelantar","prepago:bcp"],["Cuotas","cu"],["Celular 4 de 10","cuo:cel"],["Con interés","cuo:refri"],["Diferida","cuo:col"],["En dólares","cuo:nike"],["Nueva compra","nueva"],["Correo «03/10»","imp"],["Devolución","devol:cel"],["Tarjeta","tj:ibk"],["Metas","me"],["Meta con 2 cuentas","meta:cusco"],["Meta sin fecha","meta:emer"],["Nueva meta","nmeta"],["Reparto","rep"],["Saldo baja","baja"],["Flujo de caja","flujo"],["Panel","panel"]];
+function mainRender(){M.o=ops();M.el=$("#ph-main");paint(M.el,M);$("#cap-main").textContent=CAP[M.scr]||"";M.el.onpaint=()=>{$("#cap-main").textContent=CAP[M.scr]||"";ctrlMain();};}
+function seg(title,items,cur,fn,wide){return `<div class="ctrl ${wide?"wide":""}"><h3>${title}</h3><div class="seg">${items.map(([t,v])=>`<button type="button" aria-pressed="${v===cur}" data-v="${esc(v)}" data-f="${fn}">${t}</button>`).join("")}</div></div>`;}
+function ctrlMain(){
+ const cur=M.scr+(M.sel&&["pres","cuo","tj","meta","prepago","devol"].includes(M.scr)?":"+M.sel:"");
+ $("#ctrl-main").innerHTML=seg("Pantalla",P,P.some(p=>p[1]===cur)?cur:M.scr,"scr",1)+seg("Tema",[["Oscuro","d"],["Claro","l"]],M.T,"T")+seg("Datos",[["Con datos","datos"],["Vacío","vacio"],["Sin Pro","sinpro"]],M.D,"D")+seg("Tamaño",[["iPhone 17 Pro","normal"],["iPhone chico","chico"],["Texto grande","grande"]],M.Z,"Z")+`<div class="ctrl"><h3>Con tus elecciones</h3><p class="small muted" style="margin:0">${DEC.map(d=>`${esc(d.t.split(" ").slice(0,3).join(" "))}…: <b>${ops()[d.id]}</b>`).join(" · ")}</p></div>`;
+ $$("#ctrl-main [data-f]").forEach(b=>b.onclick=()=>{const f=b.dataset.f,v=b.dataset.v;if(f==="scr"){go(M,v);}else M[f]=v;mainRender();ctrlMain();});
+}
+
+/* ---------- dónde vive cada cosa ---------- */
+const LUG=[["Presupuestos","",["Sin cambios en esta vuelta"]],["Planificados","antes «Pagos planificados»",["Pagos fijos y suscripciones, como hoy","<b>Préstamos del banco</b>: personal, vehicular, hipotecario","Cada préstamo crea su pago planificado mensual"]],["Cuotas","chip nuevo",["<b>Compras en cuotas con tarjeta</b>, agrupadas por tarjeta","Cada cuota suma al pago de su tarjeta","No crean pagos planificados"]],["Metas","chip nuevo",["Metas atadas a <b>una o varias cuentas</b>","Lo que entra a esas cuentas llena las metas","Ritmo, proyección y Flujo de caja"]],["Compartido › Personas","fuera de Planificación",["<b>Préstamos con personas</b> («Le presté», «Me prestó»)","Sin tasa, con abonos libres","<a href='https://claude.ai/artifact/5j37Q8VbiNqQRNsnKhBz3P'>Su propia maqueta</a>"]]];
+$("#mapa").innerHTML=LUG.map(([t,n,li],i)=>`<div class="lug ${i===4?"ext":""}"><h3>${t}</h3>${n?`<span class="new">${n}</span>`:""}<ul>${li.map(x=>`<li>${x}</li>`).join("")}</ul></div>`).join("");
+
+/* ---------- escenarios ---------- */
+const N="—",DG="(depende de «Cómo cuenta en el gasto del mes»; recomendado: entero)";
+const SC=[
+ {g:"cu",t:"Celular de S/ 1,000 en 10 cuotas sin intereses",ch:"Cuotas",ve:"«Celular · 4 de 10 · S/ 100.00 este mes · quedan S/ 600.00»",tj:"Una sola compra de S/ 1,000 que ocupa la línea. Cada corte factura S/ 100",pl:"No crea nada",pa:"El pago de la tarjeta de cada mes trae S/ 100 más",me:"S/ 1,000 en agosto, el mes de la compra "+DG,fl:"Dentro del pago de la tarjeta; desde jul 2027 se liberan S/ 100",go:"cuo:cel"},
+ {g:"cu",t:"Compra en cuotas con intereses (TEA y TCEA del banco)",ch:"Cuotas",ve:"Refrigeradora a TEA 64.9 % en 12: cuota, interés de cada mes, interés total y TCEA",tj:"Cada corte factura capital más interés. El interés sube la deuda: Yala lo deja en la Bandeja como gasto «Intereses» para confirmar",pl:"No crea nada",pa:"El pago de la tarjeta trae la cuota completa",me:"La compra en su mes; el interés, en el mes en que se cobra",fl:"Dentro del pago de la tarjeta",go:"cuo:refri"},
+ {g:"cu",t:"Cuotas de distinto monto",ch:"Cuotas",ve:"Colchón de S/ 1,199.90 en 6: cinco de S/ 199.98 y la última de S/ 200.00. Si el banco cobra otro monto, se edita esa cuota",tj:"Cada corte factura el monto de esa cuota",pl:N,pa:"Igual",me:"Igual que sin intereses",fl:"El monto exacto de cada mes",go:"cuo:col"},
+ {g:"cu",t:"Pagar por adelantado o cancelar toda la deuda",ch:"Cuotas",ve:"«Pagar todo»: en el próximo pago o «ya se lo pagué al banco». Con intereses, el banco descuenta el interés que falta",tj:"El próximo facturado suma lo que faltaba; «por venir» queda en S/ 0",pl:N,pa:"Ese mes el pago de la tarjeta sube",me:"No cambia: la compra ya contó",fl:"Se liberan las cuotas desde el mes siguiente",go:"adel:refri"},
+ {g:"cu",t:"Devolución o anulación a mitad de las cuotas",ch:"Cuotas",ve:"«Devuelta · se cancelaron 6 cuotas»; la compra pasa a Terminadas",tj:"Ingreso «Devolución» por S/ 1,000. Lo ya cobrado queda a favor en el próximo corte. Parcial: las cuotas bajan en proporción",pl:N,pa:"El pago de la tarjeta baja",me:"La devolución resta en el mes en que entra, como hoy un reembolso",fl:"Las cuotas futuras desaparecen",go:"devol:cel"},
+ {g:"cu",t:"Llega del correo o del estado de cuenta con «cuota 3/10»",ch:"Cuotas y Bandeja",ve:"Si la compra existe: «Ya la tienes» y no se anota. Si no: «Crear la compra en cuotas, empezada en la 3 de 10», enlazando el gasto si ya está",tj:"Nunca se duplica: la cuota ya va dentro del facturado",pl:N,pa:"Sin cambio",me:"Sin doble conteo",fl:"Sin cambio",go:"imp"},
+ {g:"cu",t:"Cuotas en varias tarjetas a la vez",ch:"Cuotas",ve:"Agrupadas por tarjeta, cada grupo con su fecha de pago; el hero suma todas",tj:"Cada tarjeta factura solo las suyas",pl:N,pa:"Cada tarjeta en su fila",me:N,fl:"Cada tarjeta en su fecha",go:"cu"},
+ {g:"cu",t:"Cambia la fecha de corte o de pago de la tarjeta",ch:"Cuotas",ve:"El calendario se rehace con las fechas nuevas; ninguna cuota se pierde ni se duplica. Si el banco cobra dos en un mes, se edita",tj:"Cada cuota cae en el corte que le toca",pl:N,pa:"Cambia la fecha del pago",me:N,fl:"Se mueve de fecha",go:"tj:ibk"},
+ {g:"cu",t:"Compra en dólares",ch:"Cuotas",ve:"Zapatillas de US$ 240 en 3: cuotas en dólares; el hero de Cuotas convierte a soles al tipo del día",tj:"Suma al pago en dólares de la tarjeta",pl:N,pa:"En dólares, convertido en el total",me:"Como hoy un gasto en dólares",fl:"Convertido a soles",go:"cuo:nike"},
+ {g:"cu",t:"Cuotas diferidas: «compra hoy, primera cuota en marzo»",ch:"Cuotas",ve:"«Empieza en mar» en amarillo; nada suma hasta entonces",tj:"Ocupa la línea desde hoy; factura desde marzo",pl:N,pa:"No suma hasta marzo",me:"La compra cuenta en su mes",fl:"Aparece desde marzo",go:"cuo:col"},
+ {g:"cu",t:"El banco te ofrece pasar a cuotas una compra ya hecha",ch:"Cuotas",ve:"«Pasar a cuotas» en el gasto guardado",tj:"Desde el corte siguiente factura cuotas",pl:N,pa:"El próximo pago baja",me:"La compra no cambia de mes",fl:"Se reparte desde el mes siguiente",add:1,go:"nueva"},
+ {g:"cu",t:"Borrar una compra en cuotas",ch:"Cuotas",ve:"Yala pregunta: solo las cuotas o también el gasto",tj:"Si se borra el gasto, la deuda baja",pl:N,pa:"Cambia el pago",me:"Solo si se borra el gasto",fl:"Desaparecen las cuotas",add:1,go:"borrar:cel"},
+ {g:"cu",t:"«Efectivo en cuotas» que da la tarjeta",ch:"Cuotas",ve:"Igual que una compra en cuotas con intereses",tj:"Se paga dentro del pago de la tarjeta, por eso no es préstamo de Planificados",pl:"No crea nada",pa:"Dentro del pago de la tarjeta",me:"Entra como «Préstamo recibido»: no es ingreso ni gasto",fl:"Dentro del pago de la tarjeta",add:1,go:"cu"},
+ {g:"pr",t:"Préstamo personal de banco",ch:"Planificados",ve:"«Préstamo personal · Cuota 8 de 24 · debes S/ …» con barra",tj:N,pl:"Un pago planificado mensual de S/ 503.20 el día 15",pa:"Dentro de «Te falta pagar»",me:"Cada cuota es gasto del mes en que la pagas; recibir el préstamo no es ingreso",fl:"Línea «Préstamos» hasta abr 2028",go:"pres:bcp"},
+ {g:"pr",t:"Préstamo vehicular",ch:"Planificados",ve:"Igual, con el seguro vehicular dentro de la cuota",tj:N,pl:"Su planificado mensual",pa:"Igual",me:"Igual",fl:"Igual",go:"pres:auto"},
+ {g:"pr",t:"Préstamo hipotecario (20 años)",ch:"Planificados",ve:"Igual; el calendario se ve por año y lleva seguro del inmueble y desgravamen",tj:N,pl:"Su planificado mensual",pa:"Igual",me:"Igual",fl:"Igual",go:"pres:bcp"},
+ {g:"pr",t:"Con tasa",ch:"Planificados",ve:"Pones monto, TEA y cuotas; Yala calcula la cuota (S/ 10,000 a 18.5 % en 24: S/ 494.88) y el calendario",tj:N,pl:"La cuota calculada",pa:"Igual",me:"Igual",fl:"Igual",go:"npp"},
+ {g:"pr",t:"Con desgravamen y comisiones dentro de la cuota",ch:"Planificados",ve:"Escribes la cuota del banco (S/ 503.20); Yala muestra el desglose y la TCEA",tj:N,pl:"El planificado usa la cuota del banco",pa:"Igual",me:"La cuota completa",fl:"La cuota completa",go:"pres:bcp"},
+ {g:"pr",t:"Adelanto parcial: bajar la cuota o acortar el plazo",ch:"Planificados",ve:"«Adelantar»: monto y qué hizo el banco; muestra el interés que ahorras",tj:N,pl:"Cambia el monto o la fecha de fin del planificado",pa:"Igual",me:"El adelanto es gasto de ese mes",fl:"Se rehace la línea",go:"prepago:bcp"},
+ {g:"pr",t:"Refinanciación",ch:"Planificados",ve:"El préstamo pasa a Terminados y nace otro enlazado por lo que debías",tj:N,pl:"Termina un planificado y nace otro",pa:"Igual",me:"Sin cambio",fl:"Nueva línea",go:"refi:bcp"},
+ {g:"pr",t:"Préstamo que ya iba empezado",ch:"Planificados",ve:"«¿Ya va empezado? 19 pagadas»: las anteriores no se anotan",tj:N,pl:"Empieza en la cuota siguiente",pa:"Igual",me:"Solo cuentan las cuotas desde hoy",fl:"Igual",go:"pres:auto"},
+ {g:"pr",t:"Cuota pagada tarde o saltada",ch:"Planificados",ve:"«Vencida hace 3 días» en rojo. La mora va aparte. Una reprogramación del banco pasa la cuota al final",tj:N,pl:"El planificado queda vencido hasta marcarlo; la Bandeja lo casa por monto y fecha (±5 días)",pa:"Sigue en «Te falta pagar»",me:"En el mes en que la pagas",fl:"Se mueve al mes del pago",go:"tarde:bcp"},
+ {g:"pr",t:"Recibes el dinero del préstamo",ch:"Planificados",ve:"Opcional: «Préstamo recibido» en la cuenta",tj:N,pl:N,pa:"El saldo sube",me:"No es ingreso",fl:"No suma a ingresos",add:1,go:"npp"},
+ {g:"pr",t:"Última cuota pagada",ch:"Planificados",ve:"Pasa a Terminados y se apaga su planificado",tj:N,pl:"Se apaga solo",pa:"Deja de sumar",me:N,fl:"La línea termina",add:1,go:"prl"},
+ {g:"pe",t:"Le prestas a una persona",ch:"Compartido › Personas",ve:"«Le presté» en su ficha (maqueta aparte)",tj:N,pl:"No crea planificado",pa:"«Por cobrar»",me:"Prestar no es gasto",fl:"«Diego te devuelve» si hay fecha"},
+ {g:"pe",t:"Te presta una persona y le devuelves por partes",ch:"Compartido › Personas",ve:"«Me prestó» con abonos libres",tj:N,pl:"No es planificado: el recordatorio es el de la persona",pa:"«Por pagar»",me:"Devolver no es gasto",fl:"Según su fecha"},
+ {g:"pe",t:"Cómo se distingue de un préstamo de banco",ch:"—",ve:"Banco: tasa, cuota fija, calendario y planificado. Persona: sin tasa, abonos libres y saldo con esa persona",tj:N,pl:"Solo el de banco",pa:"Distintas líneas",me:N,fl:N},
+ {g:"pe",t:"Por qué no se mezclan con Grupos",ch:"—",ve:"Un préstamo de banco no tiene otra persona. Uno con persona vive en su ficha, no en un grupo de viaje",tj:N,pl:N,pa:N,me:N,fl:N},
+ {g:"me",t:"Una meta con una cuenta",ch:"Metas",ve:"Fondo de emergencia ← Ahorros Interbank",tj:N,pl:N,pa:"«En metas» dentro del saldo",me:"Apartar no es gasto",fl:"«Para metas»",go:"meta:emer"},
+ {g:"me",t:"Una meta con varias cuentas",ch:"Metas",ve:"Viaje a Cusco ← Ahorro Viajes BBVA (S/ 850) + Ahorros Interbank (S/ 400)",tj:N,pl:N,pa:"Igual",me:N,fl:"Igual",go:"meta:cusco"},
+ {g:"me",t:"Una cuenta para varias metas",ch:"Metas",ve:"Ahorros Interbank llena tres metas; lo sin asignar se ve",tj:N,pl:N,pa:"Igual",me:N,fl:"Igual",go:"me"},
+ {g:"me",t:"Reparto por monto fijo",ch:"Metas",ve:"S/ 500, S/ 300 y S/ 600 de cada ingreso; lo que sobra queda sin asignar",tj:N,pl:N,pa:N,me:N,fl:"La suma de los montos",go:"rep"},
+ {g:"me",t:"Reparto por porcentaje",ch:"Metas",ve:"25 %, 15 % y 30 %; el 30 % restante queda sin asignar",tj:N,pl:N,pa:N,me:N,fl:"Según lo que entra",go:"rep"},
+ {g:"me",t:"Lo que sobra del reparto",ch:"Metas",ve:"«Sin asignar» en la cuenta, con «Repartir». Nunca se pierde",tj:N,pl:N,pa:"Parte del saldo sin destino",me:N,fl:"No resta",go:"me"},
+ {g:"me",t:"Meta sin fecha",ch:"Metas",ve:"«A tu ritmo llegas en sep 2027»",tj:N,pl:N,pa:N,me:N,fl:"Marca del mes en que llegas",go:"meta:emer"},
+ {g:"me",t:"Meta con fecha",ch:"Metas",ve:"«Te faltan S/ 250 al mes para jul»; si el ritmo no alcanza, cuántos meses tarde",tj:N,pl:N,pa:N,me:N,fl:"Igual",go:"meta:cusco"},
+ {g:"me",t:"Meta cumplida",ch:"Metas",ve:"Aviso y pasa a Cumplidas; el dinero sigue en la meta hasta usarlo o liberarlo",tj:N,pl:N,pa:N,me:N,fl:"Deja de apartar",go:"me"},
+ {g:"me",t:"Retirar dinero de una meta",ch:"Metas",ve:"Vuelve a «sin asignar» o se transfiere a otra cuenta",tj:N,pl:N,pa:"Si se transfiere fuera, «en metas» baja",me:"No es gasto",fl:N,go:"meta:cusco"},
+ {g:"me",t:"Usar el dinero de una meta",ch:"Metas",ve:"Gasto pagado desde la meta, marcado «de la meta»",tj:N,pl:N,pa:"Baja el saldo y la meta",me:"No cuenta en el presupuesto del mes",fl:"Ya estaba apartado",go:"meta:cusco"},
+ {g:"me",t:"Proyección según el ritmo",ch:"Metas",ve:"Promedio de lo que entró a la meta los últimos 3 meses, con el interés de la cuenta",tj:N,pl:N,pa:N,me:N,fl:"Mes marcado",go:"meta:depa"},
+ {g:"me",t:"Flujo de caja: cuándo llegas",ch:"Metas y Flujo",ve:"Línea «Para metas» y «Llegas a Viaje a Cusco» en su mes",tj:N,pl:N,pa:N,me:N,fl:"(depende de «Metas en el Flujo de caja»)",go:"flujo"},
+ {g:"me",t:"La cuenta baja por un gasto que no es de la meta",ch:"Metas",ve:"Primero se usa lo sin asignar; lo que falte, según la decisión",tj:N,pl:N,pa:"El saldo baja",me:"El gasto cuenta normal",fl:N,go:"baja"},
+ {g:"me",t:"Dinero entre dos cuentas de metas",ch:"Metas",ve:"No es dinero nuevo: no se reparte otra vez; la parte de cada meta viaja con él",tj:N,pl:N,pa:N,me:N,fl:N,add:1,go:"rep"},
+ {g:"me",t:"Interés que gana la cuenta",ch:"Metas",ve:"Se reparte en proporción a lo que cada meta tiene en esa cuenta",tj:N,pl:N,pa:N,me:"Ingreso «Intereses»",fl:N,add:1,go:"rep"},
+ {g:"me",t:"Borras o archivas una cuenta de metas",ch:"Metas",ve:"Yala pregunta a qué cuenta pasa la parte de cada meta",tj:N,pl:N,pa:N,me:N,fl:N,add:1,go:"me"},
+ {g:"me",t:"Cuenta en dólares como cubeta",ch:"Metas",ve:"La meta en soles al tipo del día: puede subir o bajar con el cambio",tj:N,pl:N,pa:N,me:N,fl:N,add:1,go:"me"},
+ {g:"cr",t:"Panel: saldo",ch:"Panel",ve:"El saldo no baja por las metas; dice cuánto está en metas",tj:N,pl:N,pa:"«De esto, S/ … está en metas»",me:N,fl:N,go:"panel"},
+ {g:"cr",t:"Panel: lo que falta pagar",ch:"Panel",ve:"Préstamos + tarjetas (con sus cuotas dentro) + pagos fijos",tj:"La cuota se cuenta solo dentro de la tarjeta",pl:"El préstamo, solo por su planificado",pa:"Nada dos veces",me:N,fl:N,go:"panel"},
+ {g:"cr",t:"Gasto del mes (presupuesto y estadísticas)",ch:"—",ve:"Yala no tiene mes financiero propio: es el mes del calendario",tj:N,pl:N,pa:N,me:"Compra en cuotas según la decisión; cuota de préstamo cuando la pagas; apartar para metas no es gasto; «Usar» no cuenta",fl:N},
+ {g:"cr",t:"Compras en cuotas lo que ahorrabas",ch:"Cuotas y Metas",ve:"Laptop en 6 cuotas; la meta «Laptop» paga cada pago de la tarjeta con «Usar»",tj:"La compra en la tarjeta",pl:N,pa:"La meta baja con cada pago",me:"La compra cuenta una vez",fl:"La meta deja de apartar",go:"cu"},
+ {g:"cr",t:"El préstamo entra en una cuenta de metas",ch:"Planificados y Metas",ve:"«Préstamo recibido» no llena metas",tj:N,pl:"Su planificado",pa:"Sube el saldo, no las metas",me:"No es ingreso",fl:N,add:1,go:"rep"},
+ {g:"cr",t:"Ya tenías un planificado a mano «Pagar Visa»",ch:"Planificados y Cuotas",ve:"Yala avisa que la tarjeta ya tiene su aviso con las cuotas, para no contarlo dos veces",tj:"El aviso de la tarjeta trae las cuotas",pl:"Sugiere pausarlo",pa:"Sin doble conteo",me:N,fl:N,add:1,go:"tj:ibk"}];
+const GR=[["todos","Todos"],["cu","Cuotas de tarjeta"],["pr","Préstamos"],["pe","Con personas"],["me","Metas"],["cr","Cruces"]];
+let gsel="todos";
+function renderSC(){
+ $("#flt").innerHTML=GR.map(([k,t])=>`<button type="button" aria-pressed="${k===gsel}" data-g="${k}">${t} · ${k==="todos"?SC.length:SC.filter(x=>x.g===k).length}</button>`).join("");
+ $$("#flt button").forEach(b=>b.onclick=()=>{gsel=b.dataset.g;renderSC();});
+ const DL=[["Dónde vive","ch"],["Qué ve","ve"],["En la tarjeta","tj"],["Planificados","pl"],["Panel","pa"],["Gasto del mes","me"],["Flujo de caja","fl"]];
+ $("#scs").innerHTML=SC.filter(x=>gsel==="todos"||x.g===gsel).map(x=>`<article class="esc"><h3>${esc(x.t)}</h3><div class="tg"><span class="pill">${esc(GR.find(g=>g[0]===x.g)[1])}</span>${x.add?'<span class="pill w">Agregado por la sesión</span>':""}</div><dl>${DL.filter(([,k])=>x[k]&&x[k]!==N).map(([l,k])=>`<dt>${l}</dt><dd>${esc(x[k])}</dd>`).join("")}</dl>${x.go?`<button class="go" type="button" data-go="${x.go}">Ver en el iPhone ›</button>`:x.g==="pe"?`<a class="go" href="https://claude.ai/artifact/5j37Q8VbiNqQRNsnKhBz3P" style="display:inline-block;text-decoration:none">Ver su maqueta ›</a>`:""}</article>`).join("");
+ $$("#scs .go[data-go]").forEach(b=>b.onclick=()=>{go(M,b.dataset.go);mainRender();ctrlMain();$("#recorrer").scrollIntoView({behavior:"smooth"});});
+}
+
+/* ---------- decisiones ---------- */
+const DS={};
+function renderDec(){
+ $("#dcs").innerHTML=DEC.map(d=>`<article class="dc" id="d-${d.id}"><div class="top"><h3 style="font-size:20px">${esc(d.t)}</h3><span class="pill">Recomiendo ${d.rec}</span></div><p class="ctx">${esc(d.ctx)}</p><div class="inner"><div class="phcol"><div class="seg" id="dv-${d.id}">${d.o.map(o=>`<button type="button" data-k="${o.k}" aria-pressed="${o.k===d.rec}">${o.k}</button>`).join("")}</div><div class="phone" id="dp-${d.id}"></div></div><div class="ops">${d.o.map(o=>`<div class="op ${o.k===d.rec?"rec":""}"><h4>${o.k} · ${esc(o.t)} <span class="pill ${o.x==="S"?"g":o.x==="L"?"b":"w"}">Construir: ${o.x}</span>${o.k===d.rec?'<span class="pill">Recomendada</span>':""}</h4><p class="small" style="margin:0">${esc(o.d)}</p><div class="k">A favor</div><ul>${o.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul>${o.c.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="row"><label><input type="radio" name="r-${d.id}" value="${o.k}"> Elijo ${o.k}</label></div></div>`).join("")}<label class="small" for="n-${d.id}"><b>Nota</b> (opcional)</label><textarea id="n-${d.id}" maxlength="600" placeholder="Lo que quieras que cambie"></textarea></div></div></article>`).join("");
+ DEC.forEach(d=>{
+  const st={scr:d.scr,T:"d",D:"datos",Z:d.z||"normal",mes:HOYI,sel:d.scr==="pl"?null:null,o:{...ops(),[d.id]:d.rec}};
+  st.el=$("#dp-"+d.id);DS[d.id]=st;paint(st.el,st);
+  $$(`#dv-${d.id} button`).forEach(b=>b.onclick=()=>{st.o={...ops(),[d.id]:b.dataset.k};st.scr=d.scr;st.seg=null;$$(`#dv-${d.id} button`).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));paint(st.el,st);});
+  $$(`input[name="r-${d.id}"]`).forEach(r=>r.onchange=()=>{elec[d.id]=r.value;sumRows();mainRender();ctrlMain();});
+ });
+}
+function sumRows(){$("#sum-rows").innerHTML=DEC.map(d=>{const o=d.o.find(x=>x.k===d.rec);const e=elec[d.id];const eo=e&&d.o.find(x=>x.k===e);return `<tr><td><a href="#d-${d.id}">${esc(d.t)}</a></td><td><b>${d.rec}</b> · ${esc(o.t)}</td><td>${eo?`<b>${e}</b> · ${esc(eo.t)}`:'<span class="muted">sin elegir</span>'}</td></tr>`;}).join("");}
+function setRadio(id,v){const r=$(`input[name="r-${id}"][value="${v}"]`);if(r){r.checked=true;elec[id]=v;}}
+$("#all-rec").onclick=()=>{DEC.forEach(d=>setRadio(d.id,d.rec));sumRows();mainRender();ctrlMain();$("#save-st").textContent="Marcado lo recomendado. Falta guardar.";};
+
+/* ---------- base del artifact ---------- */
+let db=null;
+const stat=t=>{$("#save-st").textContent=t;$("#save-st2").textContent=t;};
+async function saveAll(){
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length} decisiones. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo Jürgen puede guardar la elección.");
+}
+$("#save-all").onclick=saveAll;$("#save-all2").onclick=saveAll;
+function loadSaved(){
+ if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(snap=>{const v=snap.data();if(!DEC.some(x=>x.id===snap.id))return;if(v.opcion){setRadio(snap.id,String(v.opcion));n++;}const ta=$("#n-"+snap.id);if(ta)ta.value=String(v.nota||"");});sumRows();mainRender();ctrlMain();stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+
+/* ---------- hoy ---------- */
+$("#gal").innerHTML=[["hoy-pagos-planificados","Pagos planificados","segmentos Todos, Recurrentes y Suscripciones y el hero «Te falta pagar»; un préstamo no sabe cuántas cuotas faltan"],["hoy-nuevo-pago","Nuevo pago planificado","monto, frecuencia y fecha; ni cuotas ni tasa"],["hoy-tarjeta","Ficha de la tarjeta","Facturado, Por facturar y corte; no sabe de cuotas"],["hoy-flujo-de-caja","Flujo de caja","por categorías; sin préstamos con fin ni metas"],["hoy-cuenta-ahorros","Cuenta de ahorros","saldo sin tasa ni meta"]].map(([f,t,d])=>`<figure><img src="img/${f}.jpg" alt="Captura actual: ${esc(t)}" loading="lazy" width="200" height="435"><figcaption><b>${esc(t)}</b>: ${esc(d)}.</figcaption></figure>`).join("");
+
+/* ---------- arranque ---------- */
+renderSC();renderDec();sumRows();mainRender();ctrlMain();loadSaved();
+}
+</script>
+</body>
+</html>
