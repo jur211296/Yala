@@ -3423,7 +3423,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
             switch proof {
             case .proven(let sharedRows, _):
                 CloudSyncBreadcrumb.forwardLineageChecked(verdict: "proven", liveRows: liveRows, sharedRows: sharedRows)
-                tombstoneReliefWitnessedDeletes(inventory: inventory, liveByTable: enumeration.liveByTable)
+                tombstoneReliefWitnessedDeletes(inventory: inventory, enumeration: enumeration)
                 return .proven(sharedRows: sharedRows)
             case .accountRowsMissing(let table, let missing):
                 CloudSyncBreadcrumb.forwardLineageAccountRowsMissing(table: table, missing: missing, sharedRows: shared)
@@ -3447,9 +3447,9 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
     // MARK: - Lo borrado aquí antes del relevo (ticket `row-deleted-during-the-relief-wait-comes-back-after-the-relief`)
 
     /// Las tablas de IDENTIDAD PROPIA (la identidad es un UUID persistido que nace con la fila y se preserva al borrar) →
-    /// nombre de clase del outbox. Las sintéticas (`LineageTwinKey.syntheticTables`) quedan fuera a propósito: un borrado
-    /// hecho antes de que llegara su identidad deja un tombstone sin ella, y ahí «se borró aquí» no se distingue de «no llegó
-    /// nunca» (opción B de Jürgen, 2026-12-08). Tampoco entra lo re-identificado por el espejo: son tipos sintéticos.
+    /// nombre de clase del outbox. Las sintéticas (`LineageTwinKey.syntheticTables`) no van aquí: un borrado hecho antes de que
+    /// llegara su identidad deja un tombstone sin ella, y ahí «se borró aquí» no se distingue de «no llegó nunca» (opción B
+    /// de Jürgen, 2026-12-08). Las cubre la opción C (`reliefSyntheticTables`), con un filtro más estricto.
     static let reliefOwnIdentityTables: [String: String] = [
         EntityEmissionMap.account.table: SyncEntityType.account,
         EntityEmissionMap.subcategory.table: SyncEntityType.subcategory,
@@ -3477,6 +3477,81 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         return out
     }
 
+    /// **Opción C** (Jürgen, 2026-12-09): las tablas SINTÉTICAS que el borrado del relevo cubre → nombre de clase. Fuera
+    /// `exchange_rates` (sin clave de linaje: `LineageTwinKey.backend` da `nil`).
+    ///
+    /// Medido al construirla: estos modelos solo conservan `syncID` al borrar (`.preserveValueOnDeletion`), no la clave. Así
+    /// que el testigo es la IDENTIDAD EXACTA —el `syncID` del borrado es el de la fila del backend— y la clave solo FILTRA
+    /// (`reliefSyntheticEligible`). Un borrado hecho antes de que llegara la identidad deja el `syncID` nulo: no sale, y la
+    /// fila vuelve como antes (residual).
+    static let reliefSyntheticTables: [String: String] = [
+        EntityEmissionMap.transactionItem.table: SyncEntityType.transactionItem,
+        EntityEmissionMap.inboxDraft.table: SyncEntityType.inboxDraft,
+        EntityEmissionMap.category.table: SyncEntityType.category,
+        EntityEmissionMap.favoritePayment.table: SyncEntityType.favoritePayment,
+        EntityEmissionMap.merchantMemory.table: SyncEntityType.merchantMemory,
+    ]
+
+    /// Las filas VIVAS del backend que faltan aquí, solo en `reliefSyntheticTables` (el ÚNICO filtro de tablas de la opción
+    /// C). Lo que la prueba de cobertura acaba de casar por clave puede salir aquí (el inventario se leyó antes): lo descarta
+    /// `reliefSyntheticEligible`, porque la fila casada está viva aquí con esa misma clave.
+    static func reliefSyntheticMissing(inventory: [(table: String, syncID: UUID?)],
+                                       liveByTable: [String: Set<UUID>]) -> [String: Set<UUID>] {
+        let local = Dictionary(grouping: inventory, by: \.table).mapValues { Set($0.compactMap(\.syncID)) }
+        var out: [String: Set<UUID>] = [:]
+        for table in reliefSyntheticTables.keys {
+            let missing = (liveByTable[table] ?? []).subtracting(local[table] ?? [])
+            if !missing.isEmpty { out[table] = missing }
+        }
+        return out
+    }
+
+    /// El filtro de la opción C, más estricto que el de la B: de `missing`, solo las filas cuya clave de linaje
+    /// - se lee (`liveKeys`), y su tabla en el backend es ENTERA legible: cada fila viva tiene clave o no la tiene por diseño
+    ///   (`liveKeylessByDesign`, la categoría del usuario). Una fila ilegible podría repetir cualquier clave;
+    /// - sale UNA vez entre las vivas de su tabla en el backend;
+    /// - no la lleva ninguna fila VIVA de aquí (`localKeys`): esa puede ser la misma fila con otra identidad —la superviviente
+    ///   de un deduplicador, lo vuelto a crear, lo casado por clave—, y entonces el borrado no prueba que la persona la quitara.
+    /// Cualquier duda deja la fila fuera (falla cerrado): en el peor caso vuelve y se borra otra vez.
+    static func reliefSyntheticEligible(missing: [String: Set<UUID>], liveByTable: [String: Set<UUID>],
+                                        liveKeys: [UUID: String], liveKeylessByDesign: Set<UUID>,
+                                        localKeys: [String: Set<String>]) -> [String: Set<UUID>] {
+        var out: [String: Set<UUID>] = [:]
+        for (table, rows) in missing {
+            let tableLive = liveByTable[table] ?? []
+            guard tableLive.allSatisfy({ liveKeys[$0] != nil || liveKeylessByDesign.contains($0) }) else { continue }
+            let backendKeyCount = Dictionary(grouping: tableLive.compactMap { liveKeys[$0] }, by: { $0 }).mapValues(\.count)
+            let local = localKeys[table] ?? []
+            let eligible = rows.filter { id in
+                guard let key = liveKeys[id], backendKeyCount[key] == 1, !local.contains(key) else { return false }
+                return true
+            }
+            if !eligible.isEmpty { out[table] = eligible }
+        }
+        return out
+    }
+
+    /// Las claves de linaje de TODAS las filas vivas de aquí en `tables` (con identidad o sin ella). Lanza si una tabla no se
+    /// deja leer (con el rastro de `fetchInventory`): sin saber qué hay aquí, la opción C no puede descartar una gemela.
+    private func reliefSyntheticLocalKeys(tables: Set<String>) throws -> [String: Set<String>] {
+        var out: [String: Set<String>] = [:]
+        func add<M: PersistentModel>(_ type: M.Type, table: String, key: (M) -> String?) throws {
+            guard tables.contains(table) else { return }
+            out[table] = Set(try fetchInventory(M.self, step: "relief-synthetic-local-keys").compactMap(key))
+        }
+        try add(TransactionItem.self, table: EntityEmissionMap.transactionItem.table) { LineageTwinKey.created($0.createdAt) }
+        try add(InboxDraft.self, table: EntityEmissionMap.inboxDraft.table) { LineageTwinKey.created($0.createdAt) }
+        try add(Category.self, table: EntityEmissionMap.category.table) {
+            LineageTwinKey.category(isDefaultSeed: $0.isDefaultSeed, iconName: $0.iconName, colorHex: $0.colorHex,
+                                    isIncome: $0.isIncome)
+        }
+        try add(FavoritePayment.self, table: EntityEmissionMap.favoritePayment.table) { LineageTwinKey.created($0.createdAt) }
+        try add(MerchantMemory.self, table: EntityEmissionMap.merchantMemory.table) {
+            LineageTwinKey.merchant($0.merchantCanonical)
+        }
+        return out
+    }
+
     /// **Opción B.** Con el relevo ya probado (`checkForwardLineage` → `.proven`), lo que el líder subió y este teléfono
     /// BORRÓ antes de la subida sale del backend con su tombstone, en el outbox que empuja la primera página. El baseline del
     /// historial que fija la subida deja esos borrados fuera del drain, y sin esto la fila volvía con el `verify`/pull.
@@ -3485,9 +3560,24 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
     /// historial no sale. Y es best-effort: un historial ilegible o un encolado que falla no paran el relevo —sería peor que
     /// el daño, que es repetir un borrado—; dejan rastro y el relevo sigue como antes del ticket. El camino feliz (no falta
     /// nada) no lee el historial.
+    ///
+    /// **Opción C**: también en `reliefSyntheticTables`, solo con las filas que pasan `reliefSyntheticEligible`. Si las filas
+    /// de aquí no se dejan leer, las sintéticas no salen y las de identidad propia sí.
     private func tombstoneReliefWitnessedDeletes(inventory: [(table: String, syncID: UUID?)],
-                                                 liveByTable: [String: Set<UUID>]) {
-        let missing = Self.reliefOwnIdentityMissing(inventory: inventory, liveByTable: liveByTable)
+                                                 enumeration: BackendEnumeration) {
+        var missing = Self.reliefOwnIdentityMissing(inventory: inventory, liveByTable: enumeration.liveByTable)
+        let syntheticMissing = Self.reliefSyntheticMissing(inventory: inventory, liveByTable: enumeration.liveByTable)
+        if !syntheticMissing.isEmpty {
+            do {
+                let localKeys = try reliefSyntheticLocalKeys(tables: Set(syntheticMissing.keys))
+                let eligible = Self.reliefSyntheticEligible(
+                    missing: syntheticMissing, liveByTable: enumeration.liveByTable, liveKeys: enumeration.liveKeys,
+                    liveKeylessByDesign: enumeration.liveKeylessByDesign, localKeys: localKeys)
+                missing.merge(eligible) { own, _ in own }
+            } catch {
+                // `fetchInventory` ya dejó rastro; lo de identidad propia sigue.
+            }
+        }
         guard !missing.isEmpty else { return }
         let witnessed: [SnapshotTombstoneInput]
         do {
@@ -3573,11 +3663,28 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
                 case "GroupBridgePreference":
                     table = EntityEmissionMap.groupBridgePreference.table
                     identity = preserved(change, GroupBridgePreference.self) { $0.tombstone[\.id] as? UUID }
+                // Opción C: las sintéticas conservan solo `syncID`; nulo si se borró antes de que llegara su identidad.
+                case "TransactionItem":
+                    table = EntityEmissionMap.transactionItem.table
+                    identity = preserved(change, TransactionItem.self) { $0.tombstone[\.syncID] as? UUID }
+                case "InboxDraft":
+                    table = EntityEmissionMap.inboxDraft.table
+                    identity = preserved(change, InboxDraft.self) { $0.tombstone[\.syncID] as? UUID }
+                case "Category":
+                    table = EntityEmissionMap.category.table
+                    identity = preserved(change, Category.self) { $0.tombstone[\.syncID] as? UUID }
+                case "FavoritePayment":
+                    table = EntityEmissionMap.favoritePayment.table
+                    identity = preserved(change, FavoritePayment.self) { $0.tombstone[\.syncID] as? UUID }
+                case "MerchantMemory":
+                    table = EntityEmissionMap.merchantMemory.table
+                    identity = preserved(change, MerchantMemory.self) { $0.tombstone[\.syncID] as? UUID }
                 default:
                     continue
                 }
                 guard let identity, missing[table]?.contains(identity) == true, !found.contains(identity),
-                      let className = Self.reliefOwnIdentityTables[table] else { continue }
+                      let className = Self.reliefOwnIdentityTables[table] ?? Self.reliefSyntheticTables[table]
+                else { continue }
                 found.insert(identity)
                 let txReason = reason ?? Self.reliefTombstoneReason(transaction)
                 reason = txReason
@@ -3642,6 +3749,9 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         var liveKeys: [UUID: String] = [:]
         /// La clave de fusión (`LineageTwinKey.fusion`) de cada fila VIVA que la tiene: semillas que un deduplicador funde.
         var liveFusionKeys: [UUID: String] = [:]
+        /// Las filas VIVAS sin clave de linaje POR DISEÑO (`LineageTwinKey.backendKeylessByDesign`): legibles, solo que su
+        /// tabla no les da clave. Sin entrada en `liveKeys` ni aquí = ilegible.
+        var liveKeylessByDesign: Set<UUID> = []
         /// El instante (ms, componente físico del HLC) de la última escritura que conoce el backend, upserts y tombstones.
         /// `nil` si alguna no se deja leer o no hay ninguna: entonces ninguna fila local se da por nacida después.
         var lastWriteMs: Int64?
@@ -3664,6 +3774,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
         var liveByTable: [String: Set<UUID>] = [:]
         var liveKeys: [UUID: String] = [:]
         var liveFusionKeys: [UUID: String] = [:]
+        var liveKeylessByDesign: Set<UUID> = []
         var lastWriteMs: Int64?
         var lastWriteReadable = true
         var liveExchangeRateAnchors: [UUID: String] = [:]
@@ -3687,11 +3798,17 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
                         liveByTable[delta.entityType]?.remove(delta.syncID)
                         liveKeys[delta.syncID] = nil
                         liveFusionKeys[delta.syncID] = nil
+                        liveKeylessByDesign.remove(delta.syncID)
                         liveExchangeRateAnchors[delta.syncID] = nil
                     } else {
                         liveByTable[delta.entityType, default: []].insert(delta.syncID)
                         liveKeys[delta.syncID] = LineageTwinKey.backend(table: delta.entityType, fields: delta.fields)
                         liveFusionKeys[delta.syncID] = LineageTwinKey.fusion(table: delta.entityType, fields: delta.fields)
+                        if LineageTwinKey.backendKeylessByDesign(table: delta.entityType, fields: delta.fields) {
+                            liveKeylessByDesign.insert(delta.syncID)
+                        } else {
+                            liveKeylessByDesign.remove(delta.syncID)
+                        }
                         if delta.entityType == EntityEmissionMap.exchangeRate.table {
                             liveExchangeRateAnchors[delta.syncID] = AdoptExchangeRateRebind.backendAnchor(fields: delta.fields)
                         }
@@ -3701,6 +3818,7 @@ final class MigrationWorkExecutor: MigrationWorkExecuting {
                 if page.deltas.isEmpty || next <= cursor {   // agotado / sin progreso
                     return BackendEnumeration(known: known, liveByTable: liveByTable, liveKeys: liveKeys,
                                               liveFusionKeys: liveFusionKeys,
+                                              liveKeylessByDesign: liveKeylessByDesign,
                                               lastWriteMs: lastWriteReadable ? lastWriteMs : nil,
                                               liveExchangeRateAnchors: liveExchangeRateAnchors)
                 }

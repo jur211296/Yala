@@ -5327,7 +5327,10 @@ struct MigrationWorkExecutorTests {
         #expect(await executor.checkForwardLineage() == .proven(sharedRows: 2))
         #expect(mine.syncID == nil, "no casa con la borrada: su identidad la acuña el backfill, después")
         #expect(stub.pushedSyncIDs.isEmpty)
-        #expect(try context.fetch(FetchDescriptor<SyncOutbox>()).isEmpty)
+        // Desde la opción C (2026-12-09) el movimiento borrado aquí, con testigo y clave única, sale con su tombstone.
+        let outbox = try context.fetch(FetchDescriptor<SyncOutbox>())
+        #expect(outbox.map(\.syncID) == [deleted])
+        #expect(outbox.allSatisfy { $0.opRaw == SyncOutboxOp.tombstone.rawValue })
     }
 
     /// **Sin reabrir el duplicado de #241.** Mismo borrado, pero aquí queda además un movimiento del LÍDER que llegó sin su

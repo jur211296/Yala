@@ -81,3 +81,26 @@ del 2026-12-09 (t2325u). Ticket del lote: `2026-12-09-movimiento-borrado-relevo-
   filtro de tablas puro y la función del motor. Cinco mutantes, cada uno cae en su prueba: quitar el testigo, quitar el
   filtro de tablas, quitar la exclusión del espejo, quitar el «no repetir» del motor y quitar la llamada.
 - **Residual.** No hay canario propio de cuántos borrados salen así (solo el rastro de fallo).
+
+## Hecho (2026-12-09, lote propio de 2.4, opción C)
+
+Encargo «Nube 2.4: lo que borras en el segundo teléfono antes de activar la nube ya no vuelve tampoco en movimientos,
+categorías, borradores, favoritos y comercios», decisión de Jürgen del 2026-12-09 (t2326u, «2. Lo recomendado»). Ticket
+del lote: `2026-12-09-borrado-sintetico-relevo-2-4`.
+
+- **Qué cambia para la persona.** Un movimiento, un borrador, un favorito, un comercio o una categoría semilla que borró
+  en el segundo teléfono antes de terminar de activar la nube ya no vuelve, **si le había llegado con su identidad de la
+  nube** (lo normal: el primero la asigna antes de subir y viaja por iCloud).
+- **Medido al construirla: la clave no se conserva al borrar.** Esas cinco tablas solo marcan `syncID` con
+  `.preserveValueOnDeletion`. Por eso el testigo es la identidad EXACTA (el `syncID` conservado del borrado es el de la
+  fila del servidor) y la clave de linaje solo FILTRA, y falla cerrado: tiene que leerse, salir una sola vez en su tabla
+  del servidor (con la tabla entera legible; la categoría del usuario no la apaga, `LineageTwinKey.backendKeylessByDesign`)
+  y no estar en ninguna fila viva de aquí (la superviviente de un deduplicador, lo casado por clave, lo vuelto a crear).
+- **Dónde.** `MigrationWorkExecutor`: `reliefSyntheticTables`, `reliefSyntheticMissing`, `reliefSyntheticEligible`,
+  `reliefSyntheticLocalKeys` y los cinco casos nuevos de `reliefDeleteWitnesses`. La enumeración del servidor guarda las
+  filas sin clave por diseño (`liveKeylessByDesign`). Emite con el mismo `enqueueSnapshotTombstones` de B.
+- **No para el relevo.** Historial ilegible: no sale nada. Filas de aquí ilegibles: no salen las sintéticas y las de
+  identidad propia sí.
+- **Pruebas.** `YalaTests/LoteBorradoSinteticoRelevo/BorradoSinteticoRelevoTests`.
+- **Residual (sigue volviendo).** Lo borrado antes de que llegara la identidad (`syncID` nulo, ticket
+  `2026-12-09-borrado-sintetico-relevo-2-4`, sección «Residual»), las categorías del usuario y los tipos de cambio.
