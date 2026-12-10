@@ -61,6 +61,14 @@ final class Budget {
     // Shared expenses
     var includeSharedExpenses: Bool = true
 
+    // Cómo se fija el límite (Presupuestos y avisos con IA 2.4, lote 2): `fixed` (el de siempre), `incomePercent` (un
+    // porcentaje de lo que ganas en el mes) o `typicalSpending` (lo que sueles gastar). Se guarda la regla, NO un límite
+    // por mes: la cifra se deriva en `LimiteDelPresupuesto.delPeriodo`, así dos teléfonos dan la misma. Un presupuesto
+    // de antes nace en `fixed` sin migración. CloudKit: defaults obligatorios (`CD_limitRule`, `CD_limitRulePercent`).
+    var limitRule: String = "fixed"
+    /// El porcentaje de «según lo que ganas» (0…100). 0 en las otras reglas.
+    var limitRulePercent: Double = 0
+
     init(
         id: UUID = UUID(),
         currencyCode: String,

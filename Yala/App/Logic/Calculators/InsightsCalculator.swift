@@ -855,9 +855,11 @@ struct InsightsCalculator {
         var allBudgets: [BudgetAtRisk] = []
         for budget in budgets {
             guard budget.isActive else { continue }
-            guard budget.limitAmount > 0 else { continue }
 
             let budgetInterval = currentBudgetInterval(for: budget, now: now)
+            // El límite con la regla del presupuesto (`LimiteDelPresupuesto`), la misma cifra que Planificación.
+            let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: budgetInterval, ahora: now).limite
+            guard limit > 0 else { continue }
             let checked = BudgetsViewModel.calculateSpendingChecked(
                 budget: budget,
                 transactions: allTransactions,
@@ -867,7 +869,7 @@ struct InsightsCalculator {
             )
             let spent = checked.spent
 
-            let usage = (spent / budget.limitAmount) * 100
+            let usage = (spent / limit) * 100
             // El icono sale del espejo CSV, que viaja con el presupuesto (`Budget.computeDisplayProperties`, armado por
             // quien llama en el hilo principal). La relación M2M puede llegar vacía al abrir la app en frío y daba el
             // icono genérico; solo se lee si falta en el lookup (tests, previews).
@@ -878,7 +880,7 @@ struct InsightsCalculator {
                 icon: display.icon,
                 usagePercent: usage,
                 spent: spent,
-                limit: budget.limitAmount,
+                limit: limit,
                 colorHex: budget.category?.colorHex ?? display.color,
                 currencyCode: budget.currencyCode,
                 daysRemaining: BudgetPeriodInterval.summaryDaysRemaining(now: now, in: budgetInterval, calendar: calendar),

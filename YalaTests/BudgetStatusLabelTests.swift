@@ -94,7 +94,8 @@ struct BudgetStatusLabelTests {
 
     @Test func budgetRow_paintsBarAndWordFromOneStatus_andVoiceOverSaysIt() throws {
         let row = try source("Yala/App/Views/Planning/BudgetRowView.swift")
-        #expect(row.contains("BudgetStatusCounter.classify(spent: summary.spent, limit: summary.budget.limitAmount)"))
+        // El límite del período con la regla del presupuesto (Presupuestos y avisos con IA 2.4, lote 2): `summary.limit`.
+        #expect(row.contains("BudgetStatusCounter.classify(spent: summary.spent, limit: summary.limit)"))
         #expect(row.contains("isExceeded: budgetStatus == .overLimit,"))
         #expect(row.contains("BudgetStatusLabel(status: budgetStatus)"))
         #expect(row.contains("if let word = BudgetStatusLabel.word(for: budgetStatus) { parts.append(word) }"))
@@ -102,7 +103,7 @@ struct BudgetStatusLabelTests {
 
     @Test func budgetDetail_paintsBarAndWordFromOneStatus() throws {
         let detail = try source("Yala/App/Views/Planning/BudgetDetailView.swift")
-        #expect(detail.contains("let status = BudgetStatusCounter.classify(spent: summary.spent, limit: budget.limitAmount)"))
+        #expect(detail.contains("let status = BudgetStatusCounter.classify(spent: summary.spent, limit: summary.limit)"))
         #expect(detail.contains("isExceeded: status == .overLimit"))
         #expect(detail.contains("BudgetStatusLabel(status: status, font: DS.Typography.label)"))
     }

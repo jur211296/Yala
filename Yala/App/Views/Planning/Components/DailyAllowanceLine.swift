@@ -21,7 +21,7 @@ struct DailyAllowanceLine: View {
     private var guide: DailyAllowanceLogic.Guide? {
         guard summary.status != .inactive else { return nil }
         return DailyAllowanceLogic.guide(
-            limit: summary.budget.limitAmount,
+            limit: summary.limit,
             spent: summary.spent,
             spentToday: summary.spentToday,
             daysRemaining: summary.daysRemaining

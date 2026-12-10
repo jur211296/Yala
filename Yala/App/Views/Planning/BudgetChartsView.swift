@@ -376,7 +376,9 @@ struct BudgetChartsView: View {
             in: localDateInterval
         )
         let primaryColor = theme.accent
-        let yTop = max(budget.limitAmount, data.last?.cumulative ?? 0) * 1.1
+        // El límite del período que se mira, con la regla del presupuesto (`LimiteDelPresupuesto`).
+        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: localDateInterval).limite
+        let yTop = max(limit, data.last?.cumulative ?? 0) * 1.1
 
         return Group {
             if data.isEmpty {
@@ -401,12 +403,12 @@ struct BudgetChartsView: View {
                     }
 
                     // Limit line
-                    RuleMark(y: .value("Limit", budget.limitAmount))
+                    RuleMark(y: .value("Limit", limit))
                         .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                         .foregroundStyle(Color.hotPink.opacity(0.7))
                         // Arriba a la izquierda de la línea: a la derecha se montaba sobre la etiqueta del eje (L9-7).
                         .annotation(position: .top, alignment: .leading, spacing: DS.Spacing.xxs) {
-                            Text(L10n.UXL9.limitShort(Self.shortK(budget.limitAmount)))
+                            Text(L10n.UXL9.limitShort(Self.shortK(limit)))
                                 .font(DS.Typography.captionSmall)
                                 .foregroundStyle(Color.overBudgetText)
                         }
@@ -657,7 +659,7 @@ struct BudgetChartsView: View {
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
         let spentText = appPreferences.currency(summary.spent, currencyCode: budget.currencyCode)
-        let limitText = appPreferences.currency(budget.limitAmount, currencyCode: budget.currencyCode)
+        let limitText = appPreferences.currency(summary.limit, currencyCode: budget.currencyCode)
 
         return HStack(spacing: DS.Spacing.md) {
             ZStack {

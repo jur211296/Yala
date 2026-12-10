@@ -271,8 +271,8 @@ struct BudgetsWidget: View {
 
                     // Lo que queda, con su rótulo (UX 2.2 · L9-10): antes era lo gastado, sin decir que lo era. La forma
                     // que cabe la elige `SmallRemainingText`.
-                    let remaining = BudgetRemainingLogic.remaining(limit: summary.budget.limitAmount, spent: summary.spent)
-                    let isOver = BudgetRemainingLogic.isOver(limit: summary.budget.limitAmount, spent: summary.spent)
+                    let remaining = BudgetRemainingLogic.remaining(limit: summary.limit, spent: summary.spent)
+                    let isOver = BudgetRemainingLogic.isOver(limit: summary.limit, spent: summary.spent)
                     let label = isOver ? L10n.UXL9.overLabel : L10n.UXL9.remainingLabel
                     let figure = AmountPrivacy.text(
                         appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode),

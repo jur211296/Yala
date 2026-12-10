@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "Come si fissa il limite?";
+"presupuestoLimite.rule.fixed.title" = "Un importo fisso";
+"presupuestoLimite.rule.fixed.detail" = "%@ ogni mese";
+"presupuestoLimite.rule.income.title" = "In base a quanto guadagni";
+"presupuestoLimite.rule.income.detail" = "%1$@ delle tue entrate → %2$@ a %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Una percentuale delle tue entrate del mese";
+"presupuestoLimite.rule.spending.title" = "In base a quanto spendi";
+"presupuestoLimite.rule.spending.detail" = "La tua spesa tipica di 3 mesi, senza quelle isolate → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "La tua spesa tipica di 3 mesi, senza quelle isolate";
+"presupuestoLimite.percent.label" = "Percentuale";
+"presupuestoLimite.income.monthLabel" = "Entrate di %@";
+"presupuestoLimite.income.footer" = "Se un'entrata non arriva, il limite scende quel giorno e te lo dico. Quello che hai già speso non cambia.";
+"presupuestoLimite.income.noData" = "Non so ancora quanto guadagni al mese. Nel frattempo il limite è %@; quando arriverà la tua prima entrata, lo ricalcolo.";
+"presupuestoLimite.spending.footer" = "Si ricalcola il 1° di ogni mese con i tuoi ultimi 3 mesi. Gli acquisti isolati (come un viaggio) non contano.";
+"presupuestoLimite.spending.provisional" = "Con meno di 3 mesi uso quello che hai e lo segno come provvisorio.";
+"presupuestoLimite.spending.noData" = "Non hai ancora un mese completo di registrazioni. Nel frattempo il limite è %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Limite finché non ci sono dati";
+"presupuestoLimite.badge.income" = "%@ di quanto guadagni";
+"presupuestoLimite.badge.spending" = "In base a quanto spendi";
+"presupuestoLimite.badge.spendingProvisional" = "In base a quanto spendi · provvisorio";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ non è arrivato il giorno %2$d: il limite è sceso di %3$@.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Un'entrata fissa di %1$@ non è arrivata il giorno %2$d: il limite è sceso di %3$@.";
+"presupuestoLimite.onlyMonthly" = "Le regole sono per i budget mensili.";

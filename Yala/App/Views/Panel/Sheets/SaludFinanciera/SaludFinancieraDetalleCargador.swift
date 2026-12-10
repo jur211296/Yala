@@ -77,7 +77,10 @@ final class SaludFinancieraDetalleCargador {
         let payments: [ScheduledPayment]
         let accounts: [Account]
         do {
-            budgets = try context.fetch(FetchDescriptor<Budget>()).filter { $0.isActive && $0.limitAmount > 0 }
+            // Con la regla del presupuesto (`LimiteDelPresupuesto`): un límite por regla cuenta igual que uno fijo.
+            budgets = try context.fetch(FetchDescriptor<Budget>()).filter {
+                $0.isActive && LimiteDelPresupuesto.limiteEnCurso($0, ahora: now) > 0
+            }
             payments = ScheduledPaymentPendingDeletion.shared.visible(try context.fetch(FetchDescriptor<ScheduledPayment>()))
             accounts = try context.fetch(FetchDescriptor<Account>())
         } catch {
@@ -266,7 +269,10 @@ final class SaludFinancieraDetalleCargador {
 
         let ventana = Self.ventanaEnLaNota(budget, calendar: calendar)
         return .init(id: budget.id, nombre: budget.name, icono: display.icon, color: display.color,
-                     gastado: spent, limite: budget.limitAmount, moneda: budget.currencyCode,
+                     gastado: spent,
+                     limite: LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval, ahora: now,
+                                                             calendar: calendar).limite,
+                     moneda: budget.currencyCode,
                      historial: historial,
                      dondeMasPesa: dondeMasPesa(budget, transactions: transactions, interval: interval,
                                                 adjustment: adjustment, converter: converter),

@@ -1,0 +1,12 @@
+{
+  "area": "presupuestos-ia-limite",
+  "codeGlobs": [
+    "Yala/App/Logic/LimiteDelPresupuesto/**",
+    "Yala/Utils/L10n+PresupuestosIALimite.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PresupuestosIALimite/LimiteDelPresupuestoUITests (tres reglas solo en mensual; «según lo que ganas» guardado y cuadrando en fila y detalle) + unit:YalaTests/PresupuestosIALimite/LimiteDelPresupuestoTests (reglas, ingreso que no llega, mes cerrado y futuro, porcentaje 0/100, aislados, 0-2 meses, divisa distinta, medianoche del día 1, semanal/anual/único, dos teléfonos; 4 mutantes en rojo) + LimiteDelPresupuestoParidadTests (Planificación y Yala IA con la misma cifra; cableado de las 14 superficies) | 2026-12-10 (Presupuestos y avisos con IA 2.4, lote 2; decisión de Jürgen del 9-dic, A1 con P1): el límite de un presupuesto mensual puede seguir una regla —fijo, según lo que ganas (lo cobrado más los ingresos fijos del Flujo de caja que aún no llegan; el que pasa su día sin llegar deja de contar ese día y se dice) o según lo que gastas (mediana de 3 meses completos sin aislados)—. Se guarda la regla y no la cifra: una sola función (`LimiteDelPresupuesto.delPeriodo`) que leen Planificación, Panel, Salud financiera, la nota de salud, Insights, el widget, Yala IA y los avisos.",
+  "owner": "",
+  "lastVerified": "2026-12-10"
+}

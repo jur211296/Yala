@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "上限の決め方";
+"presupuestoLimite.rule.fixed.title" = "固定の金額";
+"presupuestoLimite.rule.fixed.detail" = "毎月 %@";
+"presupuestoLimite.rule.income.title" = "収入に合わせる";
+"presupuestoLimite.rule.income.detail" = "収入の%1$@ → %3$@は%2$@";
+"presupuestoLimite.rule.income.detailEmpty" = "その月の収入に対する割合";
+"presupuestoLimite.rule.spending.title" = "支出に合わせる";
+"presupuestoLimite.rule.spending.detail" = "3か月の標準的な支出（単発を除く）→ %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "3か月の標準的な支出（単発を除く）";
+"presupuestoLimite.percent.label" = "割合";
+"presupuestoLimite.income.monthLabel" = "%@の収入";
+"presupuestoLimite.income.footer" = "収入が入らなかった場合、その日に上限が下がり、お知らせします。すでに使った分は変わりません。";
+"presupuestoLimite.income.noData" = "まだ月の収入がわかりません。それまでの上限は%@です。最初の収入が入ったら計算し直します。";
+"presupuestoLimite.spending.footer" = "毎月1日に直近3か月で計算し直します。単発の買い物（旅行など）は含みません。";
+"presupuestoLimite.spending.provisional" = "3か月未満の場合はある分で計算し、暫定として表示します。";
+"presupuestoLimite.spending.noData" = "まだ1か月分の記録がそろっていません。それまでの上限は%@です。";
+"presupuestoLimite.amount.fallbackLabel" = "データがない間の上限";
+"presupuestoLimite.badge.income" = "収入の%@";
+"presupuestoLimite.badge.spending" = "支出に合わせる";
+"presupuestoLimite.badge.spendingProvisional" = "支出に合わせる・暫定";
+"presupuestoLimite.notice.incomeMissing" = "%1$@が%2$d日に入りませんでした：上限が%3$@下がりました。";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "%1$@の固定収入が%2$d日に入りませんでした：上限が%3$@下がりました。";
+"presupuestoLimite.onlyMonthly" = "ルールは月ごとの予算で使えます。";

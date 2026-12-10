@@ -262,7 +262,9 @@ final class BudgetEditorViewModel {
         selectedNeeds: Set<SubcategoryNeed>,
         alertEnabled: Bool,
         alertThresholds: Set<Int>,
-        includeSharedExpenses: Bool
+        includeSharedExpenses: Bool,
+        limitRule: LimiteDelPresupuesto.Regla = .fijo,
+        limitRulePercent: Double = 0
     ) -> PersistentIdentifier? {
         guard let context = modelContext else { return nil }
         // El editor ya lo frena al encender el interruptor; esto cubre cualquier otro camino al guardado.
@@ -274,6 +276,10 @@ final class BudgetEditorViewModel {
         let tagsArray = activeTags.filter { selectedTags.contains($0.persistentModelID) }
         let naturesString = selectedNeeds.isEmpty ? nil : selectedNeeds.map { $0.rawValue }.joined(separator: ",")
         let thresholdsString = alertThresholds.isEmpty ? nil : alertThresholds.sorted().map { String($0) }.joined(separator: ",")
+        // La regla del límite solo vale en mensuales (`LimiteDelPresupuesto.admiteRegla`); el porcentaje, solo con
+        // «según lo que ganas». `limitAmount` sigue siendo el monto escrito: el respaldo sin datos.
+        let rule = LimiteDelPresupuesto.admiteRegla(periodType: periodType.rawValue) ? limitRule : .fijo
+        let rulePercent = rule == .segunIngresos ? LimiteDelPresupuesto.acotado(limitRulePercent) : 0
 
         var savedBudgetID: PersistentIdentifier?
         var newBudgetUUID: UUID?
@@ -297,6 +303,8 @@ final class BudgetEditorViewModel {
             existingBudget.alertEnabled = alertEnabled
             existingBudget.alertThresholds = thresholdsString
             existingBudget.includeSharedExpenses = includeSharedExpenses
+            if existingBudget.limitRule != rule.rawValue { existingBudget.limitRule = rule.rawValue }
+            if existingBudget.limitRulePercent != rulePercent { existingBudget.limitRulePercent = rulePercent }
         } else {
             // Create new budget (init populates M2M; setFilters then mirrors to CSV).
             let newBudget = Budget(
@@ -320,6 +328,8 @@ final class BudgetEditorViewModel {
                 subcategories: subcategoriesArray,
                 tags: tagsArray
             )
+            newBudget.limitRule = rule.rawValue
+            newBudget.limitRulePercent = rulePercent
             context.insert(newBudget)
             newBudgetUUID = newBudget.id
         }
@@ -352,6 +362,46 @@ final class BudgetEditorViewModel {
             showSaveError = true
             return nil
         }
+    }
+
+    // MARK: - Vista previa de la regla del límite
+
+    /// El límite que daría la regla con lo que hay en el formulario, sin guardar nada: un presupuesto que NO entra al
+    /// almacén (solo los espejos CSV de los filtros, sin relaciones) y la misma función que las pantallas
+    /// (`LimiteDelPresupuesto.delPeriodo`) sobre el mes en curso.
+    func vistaPreviaDelLimite(
+        regla: LimiteDelPresupuesto.Regla,
+        porcentaje: Double,
+        limiteFijo: Double,
+        currencyCode: String,
+        selectedAccounts: Set<PersistentIdentifier>,
+        selectedSubcategories: Set<PersistentIdentifier>,
+        selectedTags: Set<PersistentIdentifier>,
+        selectedNeeds: Set<SubcategoryNeed>,
+        includeSharedExpenses: Bool,
+        now: Date = .now
+    ) -> LimiteDelPresupuesto.Resultado? {
+        guard let context = modelContext, regla != .fijo else { return nil }
+        let accounts = activeAccounts.filter { selectedAccounts.contains($0.persistentModelID) }.map(\.shortcutID)
+        let subcategories = allSubcategories.filter { selectedSubcategories.contains($0.persistentModelID) }.map(\.shortcutID)
+        let tags = activeTags.filter { selectedTags.contains($0.persistentModelID) }.map(\.id)
+        let borrador = Budget(
+            currencyCode: currencyCode,
+            limitAmount: limiteFijo,
+            periodType: BudgetPeriodType.monthly.rawValue,
+            natures: selectedNeeds.isEmpty ? nil : selectedNeeds.map(\.rawValue).sorted().joined(separator: ","),
+            includeSharedExpenses: includeSharedExpenses,
+            subcategoryIDs: CSVMirrorCodec.encode(subcategories),
+            accountIDs: CSVMirrorCodec.encode(accounts),
+            tagIDs: CSVMirrorCodec.encode(tags)
+        )
+        borrador.limitRule = regla.rawValue
+        borrador.limitRulePercent = porcentaje
+        let calendar = userConfiguredCalendar()
+        return LimiteDelPresupuesto.delPeriodo(
+            borrador, intervalo: BudgetPeriodInterval.current(for: borrador, now: now, calendar: calendar),
+            ahora: now, contexto: context, calendar: calendar
+        )
     }
 
     // MARK: - Delete Operation

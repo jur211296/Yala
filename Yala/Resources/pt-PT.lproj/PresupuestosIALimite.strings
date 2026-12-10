@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "Como é definido o limite?";
+"presupuestoLimite.rule.fixed.title" = "Um montante fixo";
+"presupuestoLimite.rule.fixed.detail" = "%@ todos os meses";
+"presupuestoLimite.rule.income.title" = "Segundo o que ganhas";
+"presupuestoLimite.rule.income.detail" = "%1$@ dos teus rendimentos → %2$@ em %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Uma percentagem dos teus rendimentos do mês";
+"presupuestoLimite.rule.spending.title" = "Segundo o que gastas";
+"presupuestoLimite.rule.spending.detail" = "O teu gasto típico de 3 meses, sem pontuais → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "O teu gasto típico de 3 meses, sem pontuais";
+"presupuestoLimite.percent.label" = "Percentagem";
+"presupuestoLimite.income.monthLabel" = "Rendimentos de %@";
+"presupuestoLimite.income.footer" = "Se um rendimento não chegar, o limite baixa nesse dia e eu digo-te. O que já gastaste não muda.";
+"presupuestoLimite.income.noData" = "Ainda não sei quanto ganhas por mês. Entretanto, o limite é %@; quando chegar o teu primeiro rendimento, recalculo-o.";
+"presupuestoLimite.spending.footer" = "É recalculado no dia 1 de cada mês com os teus últimos 3 meses. Compras pontuais (como uma viagem) não contam.";
+"presupuestoLimite.spending.provisional" = "Com menos de 3 meses, uso o que tiveres e marco-o como provisório.";
+"presupuestoLimite.spending.noData" = "Ainda não tens um mês completo de registos. Entretanto, o limite é %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Limite enquanto não houver dados";
+"presupuestoLimite.badge.income" = "%@ do que ganhas";
+"presupuestoLimite.badge.spending" = "Segundo o que gastas";
+"presupuestoLimite.badge.spendingProvisional" = "Segundo o que gastas · provisório";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ não chegou no dia %2$d: o limite baixou %3$@.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Um rendimento fixo de %1$@ não chegou no dia %2$d: o limite baixou %3$@.";
+"presupuestoLimite.onlyMonthly" = "As regras são para orçamentos mensais.";

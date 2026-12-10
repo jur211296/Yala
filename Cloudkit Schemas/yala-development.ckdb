@@ -62,6 +62,8 @@ DEFINE SCHEMA
         CD_isActive              INT64 QUERYABLE SORTABLE,
         CD_isFavorite            INT64 QUERYABLE SORTABLE,
         CD_limitAmount           DOUBLE QUERYABLE SORTABLE,
+        CD_limitRule             STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_limitRulePercent      DOUBLE QUERYABLE SORTABLE,
         CD_month                 INT64 QUERYABLE SORTABLE,
         CD_name                  STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_natures               STRING QUERYABLE SEARCHABLE SORTABLE,

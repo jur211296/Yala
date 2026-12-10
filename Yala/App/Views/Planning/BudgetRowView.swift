@@ -22,7 +22,8 @@ struct BudgetRowView: View {
 
     private var approximateMarks: (spent: Bool, remaining: Bool) {
         BudgetsViewModel.rowApproximateMarks(
-            limit: summary.budget.limitAmount, spent: summary.spent, approximateMagnitude: spentApproximateMagnitude)
+            limit: summary.limit, spent: summary.spent, approximateMagnitude: spentApproximateMagnitude,
+            limitApproximateMagnitude: summary.limitResult?.magnitudAproximada ?? 0)
     }
 
     private var spentIsApproximate: Bool { approximateMarks.spent }
@@ -76,14 +77,14 @@ struct BudgetRowView: View {
                     // Lo que queda, o lo que te pasaste (UX 2.2 · L9-1): es lo que se viene a mirar. Lo gastado va en la
                     // línea gris de la izquierda; la fila no crece.
                     HStack(alignment: .lastTextBaseline, spacing: DS.Spacing.xxs) {
-                        if BudgetRemainingLogic.isOver(limit: summary.budget.limitAmount, spent: summary.spent) {
+                        if BudgetRemainingLogic.isOver(limit: summary.limit, spent: summary.spent) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .font(DS.Typography.captionSmall)
                                 .foregroundStyle(Color.overBudgetText)
                                 .accessibilityHidden(true)
                         }
                         BudgetRemainingFigure(
-                            limit: summary.budget.limitAmount,
+                            limit: summary.limit,
                             spent: summary.spent,
                             currencyCode: currencyCode,
                             daysRemaining: summary.daysRemaining,
@@ -105,6 +106,9 @@ struct BudgetRowView: View {
 
                 BudgetStatusLabel(status: budgetStatus)
                 PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode)
+
+                // Cómo se fija el límite, si sigue una regla («20 % de lo que ganas»), y si un ingreso no llegó.
+                LimiteReglaNota(summary: summary, identificador: "budget_row_rule_label_\(summary.budget.name)")
 
                 // Sin filtros cuenta TODO lo gastado (UX 2.2 · L9-2): «Viajes» salió al 1522% sin que nada lo dijera.
                 if summary.budget.countsAllExpenses {
@@ -144,7 +148,7 @@ struct BudgetRowView: View {
     private var statusInfo: some View {
         BudgetSpentLine(
             spent: summary.spent,
-            limit: summary.budget.limitAmount,
+            limit: summary.limit,
             currencyCode: currencyCode,
             suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil,
             spentIsEstimate: spentIsApproximate
@@ -152,7 +156,7 @@ struct BudgetRowView: View {
     }
 
     private var budgetStatus: BudgetCounterStatus {
-        BudgetStatusCounter.classify(spent: summary.spent, limit: summary.budget.limitAmount)
+        BudgetStatusCounter.classify(spent: summary.spent, limit: summary.limit)
     }
 
     /// La fila combina sus hijos con etiqueta propia: sin añadirla aquí, VoiceOver no diría la palabra del estado. Lleva lo
@@ -162,11 +166,15 @@ struct BudgetRowView: View {
         let base = L10n.Accessibility.budgetRow(summary.budget.name, Int(summary.percentage), formattedSpent, formattedLimit)
         var parts = [base, remainingSpoken, L10n.UXL9.shortDays(summary.daysRemaining)]
         if let word = BudgetStatusLabel.word(for: budgetStatus) { parts.append(word) }
+        if let regla = LimiteReglaNota.textoHablado(summary, fijo: appPreferences.currency(
+            summary.budget.limitAmount, currencyCode: currencyCode)) {
+            parts.append(regla)
+        }
         return parts.joined(separator: ", ")
     }
 
     private var remainingSpoken: String {
-        let limit = summary.budget.limitAmount
+        let limit = summary.limit
         let label = BudgetRemainingLogic.figureLabel(limit: limit, spent: summary.spent, daysRemaining: summary.daysRemaining)
         let amount = appPreferences.currency(abs(BudgetRemainingLogic.remaining(limit: limit, spent: summary.spent)),
                                              currencyCode: currencyCode, isEstimate: remainingIsApproximate)
@@ -180,6 +188,6 @@ struct BudgetRowView: View {
     }
 
     private var formattedLimit: String {
-        appPreferences.currency(summary.budget.limitAmount, currencyCode: currencyCode)
+        appPreferences.currency(summary.limit, currencyCode: currencyCode, isEstimate: summary.limitIsApproximate)
     }
 }
