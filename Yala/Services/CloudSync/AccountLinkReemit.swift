@@ -467,6 +467,64 @@ extension CloudSyncEngine {
             reemitted += inputs.count
         }
 
+        // La compra en cuotas y el préstamo del banco (Cuotas 2.4), por columna como la v8. Nadie escribía estas columnas
+        // antes de este build, así que lo apuntado basta (no hace falta el barrido por reloj de la v14).
+        let pendingInstallments = level >= SyncCapability.cuotasSince ? SyncCapability.suppressedInstallments : [:]
+        if !pendingInstallments.isEmpty {
+            let items = try context.fetch(FetchDescriptor<TransactionItem>()).filter {
+                $0.syncID.map { pendingInstallments[$0] != nil } ?? false
+            }
+            let emission = EntityEmissionMap.transactionItem
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = items.compactMap { item in
+                guard let syncID = item.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.transactionItem) { hlc in
+                    let result = DeltaEmitter.emit(model: item, emission: emission,
+                                                   changedColumns: pendingInstallments[syncID] ?? [], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el movimiento: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.transactionItem,
+                                                           reason: "installmentsReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+        let pendingLoans = level >= SyncCapability.cuotasSince ? SyncCapability.suppressedLoans : [:]
+        if !pendingLoans.isEmpty {
+            let payments = try context.fetch(FetchDescriptor<ScheduledPayment>()).filter { pendingLoans[$0.id] != nil }
+            let emission = EntityEmissionMap.scheduledPayment
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs = payments.map { payment in
+                SnapshotRowInput(syncID: payment.id, entityType: SyncEntityType.scheduledPayment) { hlc in
+                    let result = DeltaEmitter.emit(model: payment, emission: emission,
+                                                   changedColumns: pendingLoans[payment.id] ?? [], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el pago: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
+                                                           reason: "loansReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
         let cursor = try loadOrCreateCursor(context)
         if cursor.serverSeqCursor != 0 {
             try saveWithAuthor(context, Self.outboxSaveAuthor) {
@@ -487,6 +545,8 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedSubcategoriesFromGroup(pendingFromGroup)
         SyncCapability.clearSuppressedInboxChosenGroups(pendingChosenGroups)
         SyncCapability.clearSuppressedBrandLogos(pendingBrandLogos)
+        SyncCapability.clearSuppressedInstallments(pendingInstallments)
+        SyncCapability.clearSuppressedLoans(pendingLoans)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

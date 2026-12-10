@@ -30,6 +30,8 @@ struct ScheduledPaymentsView: View {
     @State private var newPaymentWizard = AsistentePagoPlanificadoEstado()
     /// Llegaron datos nuevos con Planificación oculta: la próxima aparición recarga (tirones 2.3.1, `PaginaOcultaEspera`).
     @State private var recargaApuntada = false
+    /// Cuotas 2.4: «Agregar préstamo» abre el formulario del préstamo del banco.
+    @State private var showsLoanEditor = false
 
     var body: some View {
         ZStack {
@@ -47,6 +49,9 @@ struct ScheduledPaymentsView: View {
                         onUpdateAmount: { payment, amount in viewModel.updateAmount(payment, to: amount) },
                         onPause: { payment in viewModel.setPaused(payment, paused: true) }
                     )
+
+                    // Cuotas 2.4 (`prestamos_lugar: A`): los préstamos del banco, arriba de la lista, con su avance.
+                    PrestamosBancoSection(payments: viewModel.allPayments) { showsLoanEditor = true }
 
                     // Tab segmented control
                     tabSelector
@@ -96,6 +101,9 @@ struct ScheduledPaymentsView: View {
                         refreshData()
                     }
             }
+        }
+        .sheet(isPresented: $showsLoanEditor, onDismiss: { refreshData() }) {
+            PrestamoBancoEditorView(payment: nil)
         }
         .sheet(isPresented: $showsRecordPicker, onDismiss: { refreshData() }) {
             // «Reusar»: grande desde el principio, como Registros (encargo del 17-nov).

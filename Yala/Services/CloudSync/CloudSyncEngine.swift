@@ -3278,6 +3278,17 @@ final class CloudSyncEngine {
                let line = model as? CashFlowLine {
                 SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: changedColumns)
             }
+            // Y con la compra en cuotas y el préstamo del banco (Cuotas 2.4), también cuando se quitan.
+            if level < SyncCapability.cuotasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.installmentColumns),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedInstallments(itemSyncID, columns: changedColumns)
+            }
+            if level < SyncCapability.cuotasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.loanColumns),
+               let payment = model as? ScheduledPayment {
+                SyncCapability.noteSuppressedLoans(payment.id, columns: changedColumns)
+            }
             // Y con lo que la Bandeja unió al llegar (v11), también cuando «Separar» lo vacía.
             if level < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
                let draft = model as? InboxDraft, let draftSyncID = draft.syncID {

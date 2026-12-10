@@ -101,6 +101,27 @@ enum DeltaEmitter {
             if line.limitForeignAmount != nil { withValue.insert("limit_foreign_amount") }
             SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: withValue.intersection(changedColumns))
         }
+        // Y con la compra en cuotas y el préstamo del banco (Cuotas 2.4): solo las columnas con valor, que es el NULL con
+        // el que nacen en el servidor.
+        if capabilityLevel < SyncCapability.cuotasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.installmentColumns),
+           let item = model as? TransactionItem, let itemSyncID = item.syncID {
+            var withValue: Set<String> = []
+            if item.installmentCount != nil { withValue.insert("installment_count") }
+            if item.installmentAnnualRate != nil { withValue.insert("installment_annual_rate") }
+            if item.installmentFirstDueDate != nil { withValue.insert("installment_first_due_date") }
+            SyncCapability.noteSuppressedInstallments(itemSyncID, columns: withValue.intersection(changedColumns))
+        }
+        if capabilityLevel < SyncCapability.cuotasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.loanColumns),
+           let payment = model as? ScheduledPayment {
+            var withValue: Set<String> = []
+            if payment.loanPrincipal != nil { withValue.insert("loan_principal") }
+            if payment.loanAnnualRate != nil { withValue.insert("loan_annual_rate") }
+            if payment.loanInstallmentCount != nil { withValue.insert("loan_installment_count") }
+            if payment.loanFirstDueDate != nil { withValue.insert("loan_first_due_date") }
+            SyncCapability.noteSuppressedLoans(payment.id, columns: withValue.intersection(changedColumns))
+        }
         // Y con lo que la Bandeja unió al llegar (v11, 2026-11-24).
         if capabilityLevel < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {

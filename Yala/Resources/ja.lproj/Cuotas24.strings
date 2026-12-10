@@ -1,0 +1,111 @@
+/* 分割払い 2.4（ロットP04）：カードの分割払いと銀行ローン。 */
+
+/* 計画のチップ */
+"cuotas.chip.title" = "分割払い";
+"planificados.chip.title" = "予定支払い";
+
+/* 分割払いチップ */
+"cuotas.hero.label" = "今月の分割払い";
+"cuotas.hero.count %d" = "分割払いの買い物：%d件";
+"cuotas.card.upcoming %@" = "分割払いの今後の支払い：%@";
+"cuotas.card.noStatementDay" = "締め日なし：分割払いはカードの支払日に請求されます。";
+"cuotas.row.progress %1$d %2$d" = "%2$d回中%1$d回目";
+"cuotas.row.startsOn %@" = "%@から開始";
+"cuotas.row.left %@" = "残り%@";
+"cuotas.row.finished" = "支払い済み";
+"cuotas.row.perMonth %@" = "月%@";
+"cuotas.section.finished" = "完了";
+"cuotas.empty.title" = "分割払いの買い物はありません";
+"cuotas.empty.message" = "カードで分割払いをしたら、ここか、支出の「分割払いにする」から記録しましょう。買い物は購入した日に全額として計上され、ここでは毎月のカード支払いにいくら加わるかが分かります。";
+"cuotas.add" = "分割払いの買い物を記録";
+"cuotas.noCards.title" = "クレジットカードを追加しましょう";
+"cuotas.noCards.message" = "分割払いはクレジットカードで行います。口座でカードを追加して、ここに戻ってきてください。";
+
+/* フォーム */
+"cuotas.editor.newTitle" = "分割払いの買い物";
+"cuotas.editor.convertTitle" = "分割払いにする";
+"cuotas.editor.editTitle" = "分割払いを編集";
+"cuotas.editor.purchase" = "買い物";
+"cuotas.editor.description" = "内容";
+"cuotas.editor.descriptionPlaceholder" = "例：スマートフォン";
+"cuotas.editor.amount" = "購入金額";
+"cuotas.editor.card" = "カード";
+"cuotas.editor.date" = "購入日";
+"cuotas.editor.category" = "カテゴリ";
+"cuotas.editor.chooseCategory" = "選択";
+"cuotas.editor.installments" = "分割払い";
+"cuotas.editor.count" = "支払い回数";
+"cuotas.editor.withInterest" = "利息あり";
+"cuotas.editor.rate" = "年率（%）";
+"cuotas.editor.rateFooter" = "銀行から案内された実質年率です。利息がない場合は、毎回同じ金額になります。";
+"cuotas.editor.firstPayment" = "初回の支払い";
+"cuotas.editor.firstPaymentFooter %@" = "%@にカードで支払います。銀行から据置期間があった場合は、もっと先の月を選んでください。";
+"cuotas.editor.summary" = "こうなります";
+"cuotas.editor.summaryInstallment" = "1回あたり";
+"cuotas.editor.summaryInterest" = "利息の合計";
+"cuotas.editor.summaryTotal" = "支払い総額";
+"cuotas.editor.lastAbsorbs %@" = "端数を合わせるため、最後の1回は%@です。";
+"cuotas.editor.countsWhole" = "買い物は購入した日に全額が支出として計上されます。分割払いは、カードが毎月請求する金額を分けるだけです。";
+"cuotas.editor.missing" = "金額、カード、カテゴリを入力してください。";
+"cuotas.editor.saveError" = "保存できませんでした。もう一度お試しください。";
+
+/* 詳細 */
+"cuotas.detail.title" = "分割払いの買い物";
+"cuotas.detail.rate %@" = "年率%@";
+"cuotas.detail.noInterest" = "利息なし";
+"cuotas.detail.schedule" = "スケジュール";
+"cuotas.detail.paid" = "支払い済み";
+"cuotas.detail.thisMonth" = "今月";
+"cuotas.detail.upcoming" = "今後";
+"cuotas.detail.interestNote" = "各回の利息は、銀行が明細で請求します。届いたら記録してください。";
+"cuotas.detail.edit" = "編集";
+"cuotas.detail.remove" = "分割払いを解除";
+"cuotas.detail.removeTitle" = "分割払いを解除しますか？";
+"cuotas.detail.removeMessage" = "この買い物は通常のカード支出に戻り、締め日に全額が請求されます。";
+"cuotas.detail.removeConfirm" = "解除";
+
+/* 記録の詳細 */
+"cuotas.record.convert" = "分割払いにする";
+"cuotas.record.label" = "分割払い";
+
+/* カード支払いのお知らせ */
+"cuotas.notice.includes %@" = "含まれるもの：%@";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@（%3$d回中%2$d回目）";
+
+/* 予定支払いの銀行ローン */
+"prestamo.section.title" = "ローン";
+"prestamo.add" = "ローンを追加";
+"prestamo.row.progress %1$d %2$d" = "%2$d回中%1$d回目";
+"prestamo.row.owe %@" = "残り%@";
+"prestamo.row.finished" = "完済";
+"prestamo.editor.newTitle" = "銀行ローン";
+"prestamo.editor.editTitle" = "ローンを編集";
+"prestamo.editor.loan" = "ローン";
+"prestamo.editor.name" = "名前";
+"prestamo.editor.namePlaceholder" = "例：個人向けローン";
+"prestamo.editor.principal" = "借入金額";
+"prestamo.editor.noInterest" = "利息なし";
+"prestamo.editor.rate" = "年率（%）";
+"prestamo.editor.count" = "支払い回数";
+"prestamo.editor.firstDue" = "初回の支払期日";
+"prestamo.editor.alreadyPaid" = "支払い済みの回数";
+"prestamo.editor.bank" = "銀行の請求";
+"prestamo.editor.bankInstallment" = "銀行の毎回の支払額";
+"prestamo.editor.bankInstallmentFooter" = "銀行の支払額が異なる場合（保険料や手数料を含む場合など）は入力してください。Yalaは毎月その金額を使い、総コスト率を計算します。";
+"prestamo.editor.account" = "支払い元";
+"prestamo.editor.chooseAccount" = "口座を選択";
+"prestamo.editor.category" = "カテゴリ";
+"prestamo.editor.calculated" = "計算された支払額";
+"prestamo.editor.tcea %@" = "総コスト率%@";
+"prestamo.editor.interestTotal" = "利息の合計";
+"prestamo.editor.ends %@" = "支払いは%@に終わります。";
+"prestamo.editor.createsPayment" = "Yalaは予定支払いに毎月の支払いとして追加し、最後の支払いが終わると自動的にオフになります。";
+"prestamo.editor.missing" = "名前、金額、回数、口座を入力してください。";
+"prestamo.detail.progress %1$d %2$d" = "%2$d回中%1$d回支払い済み";
+"prestamo.detail.owe" = "残高";
+"prestamo.detail.interestLeft" = "残りの利息";
+"prestamo.detail.otherCharges %@" = "銀行のその他の費用：月%@";
+"prestamo.detail.schedule" = "スケジュール";
+"prestamo.detail.interest" = "利息";
+"prestamo.detail.capital" = "元本";
+"prestamo.detail.editLoan" = "ローンを編集";

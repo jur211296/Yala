@@ -1,0 +1,111 @@
+/* Rate 2.4 (lotto P04): acquisti a rate con carta e prestiti della banca. */
+
+/* Chip della Pianificazione */
+"cuotas.chip.title" = "Rate";
+"planificados.chip.title" = "Programmati";
+
+/* Chip Rate */
+"cuotas.hero.label" = "Questo mese paghi a rate";
+"cuotas.hero.count %d" = "Acquisti a rate: %d";
+"cuotas.card.upcoming %@" = "A rate, in arrivo: %@";
+"cuotas.card.noStatementDay" = "Nessun giorno di chiusura: le rate cadono il giorno di pagamento della carta.";
+"cuotas.row.progress %1$d %2$d" = "Rata %1$d di %2$d";
+"cuotas.row.startsOn %@" = "Inizia a %@";
+"cuotas.row.left %@" = "Mancano %@";
+"cuotas.row.finished" = "Pagata";
+"cuotas.row.perMonth %@" = "%@ al mese";
+"cuotas.section.finished" = "Concluse";
+"cuotas.empty.title" = "Nessun acquisto a rate";
+"cuotas.empty.message" = "Se paghi qualcosa a rate con la tua carta, registralo qui o dalla spesa con «Trasforma in rate». L'acquisto conta per intero il giorno in cui l'hai fatto; qui vedi quanto aggiunge ogni mese al pagamento della carta.";
+"cuotas.add" = "Registra acquisto a rate";
+"cuotas.noCards.title" = "Aggiungi una carta di credito";
+"cuotas.noCards.message" = "Gli acquisti a rate si fanno con una carta di credito. Aggiungila in Conti e torna qui.";
+
+/* Modulo */
+"cuotas.editor.newTitle" = "Acquisto a rate";
+"cuotas.editor.convertTitle" = "Trasforma in rate";
+"cuotas.editor.editTitle" = "Modifica rate";
+"cuotas.editor.purchase" = "Acquisto";
+"cuotas.editor.description" = "Descrizione";
+"cuotas.editor.descriptionPlaceholder" = "Es. Telefono";
+"cuotas.editor.amount" = "Importo dell'acquisto";
+"cuotas.editor.card" = "Carta";
+"cuotas.editor.date" = "Data dell'acquisto";
+"cuotas.editor.category" = "Categoria";
+"cuotas.editor.chooseCategory" = "Scegli";
+"cuotas.editor.installments" = "Rate";
+"cuotas.editor.count" = "Numero di rate";
+"cuotas.editor.withInterest" = "Con interessi";
+"cuotas.editor.rate" = "Tasso annuo (%)";
+"cuotas.editor.rateFooter" = "Il tasso effettivo annuo che ti indica la banca. Senza interessi, le rate sono uguali.";
+"cuotas.editor.firstPayment" = "Prima rata";
+"cuotas.editor.firstPaymentFooter %@" = "Si paga con la tua carta il %@. Se la banca ti ha dato mesi di preammortamento, scegli un mese successivo.";
+"cuotas.editor.summary" = "Ecco come viene";
+"cuotas.editor.summaryInstallment" = "Rata";
+"cuotas.editor.summaryInterest" = "Interessi totali";
+"cuotas.editor.summaryTotal" = "Paghi in totale";
+"cuotas.editor.lastAbsorbs %@" = "L'ultima rata è di %@ per far quadrare i centesimi.";
+"cuotas.editor.countsWhole" = "L'acquisto conta per intero nelle tue spese il giorno in cui l'hai fatto. Le rate ripartiscono solo ciò che la carta ti addebita ogni mese.";
+"cuotas.editor.missing" = "Compila importo, carta e categoria.";
+"cuotas.editor.saveError" = "Impossibile salvare. Riprova.";
+
+/* Dettaglio */
+"cuotas.detail.title" = "Acquisto a rate";
+"cuotas.detail.rate %@" = "Tasso %@";
+"cuotas.detail.noInterest" = "Senza interessi";
+"cuotas.detail.schedule" = "Calendario";
+"cuotas.detail.paid" = "Pagata";
+"cuotas.detail.thisMonth" = "Questo mese";
+"cuotas.detail.upcoming" = "In arrivo";
+"cuotas.detail.interestNote" = "La banca addebita gli interessi di ogni rata nel tuo estratto conto: annotali quando arrivano.";
+"cuotas.detail.edit" = "Modifica";
+"cuotas.detail.remove" = "Rimuovi le rate";
+"cuotas.detail.removeTitle" = "Rimuovere le rate?";
+"cuotas.detail.removeMessage" = "L'acquisto resta una normale spesa della carta e viene fatturato per intero alla sua chiusura.";
+"cuotas.detail.removeConfirm" = "Rimuovi";
+
+/* Dettaglio di una registrazione */
+"cuotas.record.convert" = "Trasforma in rate";
+"cuotas.record.label" = "Rate";
+
+/* Avviso di pagamento della carta */
+"cuotas.notice.includes %@" = "Include: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d di %3$d)";
+
+/* Prestiti della banca in Programmati */
+"prestamo.section.title" = "Prestiti";
+"prestamo.add" = "Aggiungi prestito";
+"prestamo.row.progress %1$d %2$d" = "Rata %1$d di %2$d";
+"prestamo.row.owe %@" = "Devi %@";
+"prestamo.row.finished" = "Concluso";
+"prestamo.editor.newTitle" = "Prestito della banca";
+"prestamo.editor.editTitle" = "Modifica prestito";
+"prestamo.editor.loan" = "Prestito";
+"prestamo.editor.name" = "Nome";
+"prestamo.editor.namePlaceholder" = "Es. Prestito personale";
+"prestamo.editor.principal" = "Importo finanziato";
+"prestamo.editor.noInterest" = "Senza interessi";
+"prestamo.editor.rate" = "Tasso annuo (%)";
+"prestamo.editor.count" = "Numero di rate";
+"prestamo.editor.firstDue" = "Prima scadenza";
+"prestamo.editor.alreadyPaid" = "Già pagate";
+"prestamo.editor.bank" = "Cosa addebita la banca";
+"prestamo.editor.bankInstallment" = "Rata della banca";
+"prestamo.editor.bankInstallmentFooter" = "Se la tua banca addebita un'altra rata (con assicurazione o altre spese), scrivila: Yala la usa ogni mese e calcola il tasso di costo totale.";
+"prestamo.editor.account" = "Paghi da";
+"prestamo.editor.chooseAccount" = "Scegli conto";
+"prestamo.editor.category" = "Categoria";
+"prestamo.editor.calculated" = "Rata calcolata";
+"prestamo.editor.tcea %@" = "Tasso di costo totale %@";
+"prestamo.editor.interestTotal" = "Interessi totali";
+"prestamo.editor.ends %@" = "Finisci di pagare a %@.";
+"prestamo.editor.createsPayment" = "Yala lo aggiunge a Programmati come pagamento mensile che si spegne da solo quando paghi l'ultima rata.";
+"prestamo.editor.missing" = "Compila nome, importo, rate e conto.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d rate pagate su %2$d";
+"prestamo.detail.owe" = "Devi";
+"prestamo.detail.interestLeft" = "Interessi rimanenti";
+"prestamo.detail.otherCharges %@" = "Altri addebiti della banca: %@ al mese";
+"prestamo.detail.schedule" = "Calendario";
+"prestamo.detail.interest" = "Interessi";
+"prestamo.detail.capital" = "Capitale";
+"prestamo.detail.editLoan" = "Modifica prestito";

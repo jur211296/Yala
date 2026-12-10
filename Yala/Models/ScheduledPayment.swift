@@ -161,6 +161,21 @@ final class ScheduledPayment {
     /// CSV de pares "uuid:value" (valor por participante en %/monto/partes). nil en modo equal.
     var splitValuesRaw: String?
 
+    // MARK: - Préstamo del banco (Cuotas 2.4, lote P04; CloudKit: opcionales)
+
+    /// El monto financiado de un préstamo del banco. `nil` = no es un préstamo (todo lo de antes). `amount` sigue siendo
+    /// la cuota que se paga cada mes (la calculada o la del banco, si es otra): es lo que leen todos los consumidores.
+    /// Viaja por iCloud (`CD_loanPrincipal`) y en Modo Nube desde la v16 (`scheduled_payments.loan_principal`).
+    var loanPrincipal: Double?
+    /// La TEA del préstamo, como fracción (0.185 = 18.5 %). 0 = sin intereses.
+    var loanAnnualRate: Double?
+    /// En cuántas cuotas se paga el préstamo.
+    var loanInstallmentCount: Int?
+    /// El vencimiento de la PRIMERA cuota (también si el préstamo ya iba empezado). El número de la cuota que toca sale
+    /// de los meses entre esta fecha y `nextDueDate`, así que marcar una cuota pagada no escribe nada más
+    /// (`PrestamoBancoLogic`).
+    var loanFirstDueDate: Date?
+
     // MARK: - Skipped Dates
 
     var skippedDates: Set<String> {

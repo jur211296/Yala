@@ -1,0 +1,111 @@
+/* Raten 2.4 (Lot P04): Ratenkäufe mit Kreditkarte und Bankkredite. */
+
+/* Chips der Planung */
+"cuotas.chip.title" = "Raten";
+"planificados.chip.title" = "Geplant";
+
+/* Chip Raten */
+"cuotas.hero.label" = "Diesen Monat zahlst du in Raten";
+"cuotas.hero.count %d" = "Ratenkäufe: %d";
+"cuotas.card.upcoming %@" = "In Raten, noch offen: %@";
+"cuotas.card.noStatementDay" = "Kein Abrechnungstag: Die Raten fallen auf den Zahltag der Karte.";
+"cuotas.row.progress %1$d %2$d" = "Rate %1$d von %2$d";
+"cuotas.row.startsOn %@" = "Beginnt im %@";
+"cuotas.row.left %@" = "Noch %@";
+"cuotas.row.finished" = "Bezahlt";
+"cuotas.row.perMonth %@" = "%@ pro Monat";
+"cuotas.section.finished" = "Abgeschlossen";
+"cuotas.empty.title" = "Keine Ratenkäufe";
+"cuotas.empty.message" = "Wenn du etwas mit deiner Karte in Raten zahlst, erfasse es hier oder über die Ausgabe mit „In Raten umwandeln“. Der Kauf zählt am Tag, an dem du ihn gemacht hast, in voller Höhe; hier siehst du, wie viel jeder Monat zur Kartenzahlung beiträgt.";
+"cuotas.add" = "Ratenkauf erfassen";
+"cuotas.noCards.title" = "Füge eine Kreditkarte hinzu";
+"cuotas.noCards.message" = "Ratenkäufe laufen über eine Kreditkarte. Füge sie unter Konten hinzu und komm hierher zurück.";
+
+/* Formular */
+"cuotas.editor.newTitle" = "Ratenkauf";
+"cuotas.editor.convertTitle" = "In Raten umwandeln";
+"cuotas.editor.editTitle" = "Raten bearbeiten";
+"cuotas.editor.purchase" = "Kauf";
+"cuotas.editor.description" = "Beschreibung";
+"cuotas.editor.descriptionPlaceholder" = "z. B. Handy";
+"cuotas.editor.amount" = "Kaufbetrag";
+"cuotas.editor.card" = "Karte";
+"cuotas.editor.date" = "Kaufdatum";
+"cuotas.editor.category" = "Kategorie";
+"cuotas.editor.chooseCategory" = "Auswählen";
+"cuotas.editor.installments" = "Raten";
+"cuotas.editor.count" = "Anzahl der Raten";
+"cuotas.editor.withInterest" = "Mit Zinsen";
+"cuotas.editor.rate" = "Jahreszins (%)";
+"cuotas.editor.rateFooter" = "Der effektive Jahreszins, den dir die Bank nennt. Ohne Zinsen sind die Raten gleich hoch.";
+"cuotas.editor.firstPayment" = "Erste Rate";
+"cuotas.editor.firstPaymentFooter %@" = "Sie wird am %@ mit deiner Karte bezahlt. Wenn dir die Bank tilgungsfreie Monate gewährt hat, wähle einen späteren Monat.";
+"cuotas.editor.summary" = "So sieht es aus";
+"cuotas.editor.summaryInstallment" = "Rate";
+"cuotas.editor.summaryInterest" = "Zinsen gesamt";
+"cuotas.editor.summaryTotal" = "Du zahlst insgesamt";
+"cuotas.editor.lastAbsorbs %@" = "Die letzte Rate beträgt %@, damit die Cent aufgehen.";
+"cuotas.editor.countsWhole" = "Der Kauf zählt am Tag, an dem du ihn gemacht hast, in voller Höhe zu deinen Ausgaben. Die Raten verteilen nur, was die Karte dir jeden Monat abbucht.";
+"cuotas.editor.missing" = "Fülle Betrag, Karte und Kategorie aus.";
+"cuotas.editor.saveError" = "Speichern nicht möglich. Versuch es noch einmal.";
+
+/* Detail */
+"cuotas.detail.title" = "Ratenkauf";
+"cuotas.detail.rate %@" = "Zins %@";
+"cuotas.detail.noInterest" = "Ohne Zinsen";
+"cuotas.detail.schedule" = "Zahlplan";
+"cuotas.detail.paid" = "Bezahlt";
+"cuotas.detail.thisMonth" = "Diesen Monat";
+"cuotas.detail.upcoming" = "Anstehend";
+"cuotas.detail.interestNote" = "Die Bank berechnet die Zinsen jeder Rate auf deiner Abrechnung: Erfasse sie, wenn sie ankommen.";
+"cuotas.detail.edit" = "Bearbeiten";
+"cuotas.detail.remove" = "Raten entfernen";
+"cuotas.detail.removeTitle" = "Raten entfernen?";
+"cuotas.detail.removeMessage" = "Der Kauf bleibt eine normale Kartenausgabe und wird bei der Abrechnung in voller Höhe berechnet.";
+"cuotas.detail.removeConfirm" = "Entfernen";
+
+/* Detail eines Eintrags */
+"cuotas.record.convert" = "In Raten umwandeln";
+"cuotas.record.label" = "Raten";
+
+/* Hinweis zur Kartenzahlung */
+"cuotas.notice.includes %@" = "Enthält: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d von %3$d)";
+
+/* Bankkredite unter Geplant */
+"prestamo.section.title" = "Kredite";
+"prestamo.add" = "Kredit hinzufügen";
+"prestamo.row.progress %1$d %2$d" = "Rate %1$d von %2$d";
+"prestamo.row.owe %@" = "Du schuldest %@";
+"prestamo.row.finished" = "Abgeschlossen";
+"prestamo.editor.newTitle" = "Bankkredit";
+"prestamo.editor.editTitle" = "Kredit bearbeiten";
+"prestamo.editor.loan" = "Kredit";
+"prestamo.editor.name" = "Name";
+"prestamo.editor.namePlaceholder" = "z. B. Privatkredit";
+"prestamo.editor.principal" = "Finanzierter Betrag";
+"prestamo.editor.noInterest" = "Ohne Zinsen";
+"prestamo.editor.rate" = "Jahreszins (%)";
+"prestamo.editor.count" = "Anzahl der Raten";
+"prestamo.editor.firstDue" = "Erste Fälligkeit";
+"prestamo.editor.alreadyPaid" = "Schon bezahlt";
+"prestamo.editor.bank" = "Was die Bank verlangt";
+"prestamo.editor.bankInstallment" = "Rate der Bank";
+"prestamo.editor.bankInstallmentFooter" = "Wenn deine Bank eine andere Rate verlangt (mit Restschuldversicherung oder Gebühren), trag sie ein: Yala nutzt sie jeden Monat und berechnet den Gesamtkostensatz.";
+"prestamo.editor.account" = "Du zahlst von";
+"prestamo.editor.chooseAccount" = "Konto auswählen";
+"prestamo.editor.category" = "Kategorie";
+"prestamo.editor.calculated" = "Berechnete Rate";
+"prestamo.editor.tcea %@" = "Gesamtkostensatz %@";
+"prestamo.editor.interestTotal" = "Zinsen gesamt";
+"prestamo.editor.ends %@" = "Du bist im %@ fertig mit Zahlen.";
+"prestamo.editor.createsPayment" = "Yala fügt ihn unter Geplant als monatliche Zahlung hinzu, die sich nach der letzten Rate von selbst abschaltet.";
+"prestamo.editor.missing" = "Fülle Name, Betrag, Raten und Konto aus.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d von %2$d Raten bezahlt";
+"prestamo.detail.owe" = "Du schuldest";
+"prestamo.detail.interestLeft" = "Restliche Zinsen";
+"prestamo.detail.otherCharges %@" = "Weitere Bankgebühren: %@ pro Monat";
+"prestamo.detail.schedule" = "Zahlplan";
+"prestamo.detail.interest" = "Zinsen";
+"prestamo.detail.capital" = "Kapital";
+"prestamo.detail.editLoan" = "Kredit bearbeiten";

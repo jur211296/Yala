@@ -1,0 +1,159 @@
+//
+//  CompraEnCuotasLogic.swift
+//  Yala
+//
+//  Una compra en cuotas con tarjeta de crédito (Cuotas 2.4, lote P04). Es un gasto normal de la tarjeta que además dice en
+//  cuántas cuotas se paga (`TransactionItem.installmentCount`): la compra cuenta ENTERA el día de la compra, en el gasto
+//  y en el presupuesto (decisión `gasto_cuotas: A` de Jürgen, 10-dic-2026), y en la tarjeta es UNA compra que ocupa la
+//  línea. Lo único que reparten las cuotas es lo que la tarjeta FACTURA cada mes: la cuota k se paga en el pago de la
+//  tarjeta del mes `primer pago + k − 1`. No crean pagos planificados.
+//
+//  Pura: recibe los datos, no lee SwiftData ni la hora.
+//
+
+import Foundation
+
+nonisolated enum CompraEnCuotasLogic {
+
+    /// Las condiciones de una compra en cuotas.
+    struct Terminos: Equatable, Sendable {
+        /// Lo que costó la compra (positivo), en la moneda de la línea de la tarjeta.
+        let monto: Double
+        let cuotas: Int
+        /// TEA como fracción. 0 = sin intereses.
+        let tea: Double
+        /// Fecha de pago de la tarjeta en que se paga la primera cuota.
+        let primerPago: Date
+
+        init(monto: Double, cuotas: Int, tea: Double, primerPago: Date) {
+            self.monto = abs(monto)
+            self.cuotas = cuotas
+            self.tea = max(0, tea.isFinite ? tea : 0)
+            self.primerPago = primerPago
+        }
+
+        var plan: CuotasCalculo.Plan? { CuotasCalculo.plan(monto: monto, tea: tea, cuotas: cuotas) }
+    }
+
+    /// Las condiciones guardadas en un gasto, o `nil` si no es una compra en cuotas válida.
+    static func terminos(amount: Double, installmentCount: Int?, annualRate: Double?, firstDueDate: Date?) -> Terminos? {
+        guard let count = installmentCount, CuotasCalculo.cuotasRange.contains(count), let first = firstDueDate,
+              amount < 0, amount.isFinite
+        else { return nil }
+        return Terminos(monto: amount, cuotas: count, tea: annualRate ?? 0, primerPago: first)
+    }
+
+    // MARK: - Cuándo se paga la primera cuota
+
+    /// La fecha de pago de la tarjeta en que cae la primera cuota de una compra hecha en `fechaCompra`: el pago del corte
+    /// que cierra después de la compra (una compra del mismo día de corte entra en ese corte). Sin día de corte, el
+    /// primer día de pago a partir del día siguiente a la compra; sin días, el mismo día del mes siguiente.
+    static func primerPagoPorDefecto(fechaCompra: Date, statementDay: Int?, paymentDay: Int?, calendar: Calendar) -> Date {
+        let compra = calendar.startOfDay(for: fechaCompra)
+        if let statementDay = CreditCardStatementLogic.validDay(statementDay),
+           let paymentDay = CreditCardStatementLogic.validDay(paymentDay),
+           let cycle = CreditCardStatementLogic.cycle(statementDay: statementDay, paymentDay: paymentDay,
+                                                      now: compra, calendar: calendar) {
+            if compra < cycle.statementClosesAt { return cycle.paymentDate }
+            if let next = CreditCardStatementLogic.nextCycle(after: cycle, statementDay: statementDay,
+                                                             paymentDay: paymentDay, calendar: calendar) {
+                return next.paymentDate
+            }
+        }
+        if let paymentDay = CreditCardStatementLogic.validDay(paymentDay) {
+            let day = calendar.component(.day, from: compra)
+            let monthOffset = paymentDay > day ? 0 : 1
+            let parts = calendar.dateComponents([.year, .month], from: compra)
+            if let monthStart = calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: 1)),
+               let month = calendar.date(byAdding: .month, value: monthOffset, to: monthStart),
+               let date = calendar.date(bySetting: .day, value: paymentDay, of: month) {
+                return calendar.startOfDay(for: date)
+            }
+        }
+        return calendar.date(byAdding: .month, value: 1, to: compra) ?? compra
+    }
+
+    /// La primera cuota de una compra que se pasa a cuotas HOY (el gasto ya estaba guardado): si el corte de la compra ya
+    /// cerró, el banco factura las cuotas desde el corte siguiente («Desde el corte siguiente factura cuotas»).
+    static func primerPagoAlPasarACuotas(fechaCompra: Date, hoy: Date, statementDay: Int?, paymentDay: Int?,
+                                         calendar: Calendar) -> Date {
+        let desdeCompra = primerPagoPorDefecto(fechaCompra: fechaCompra, statementDay: statementDay,
+                                               paymentDay: paymentDay, calendar: calendar)
+        let desdeHoy = primerPagoPorDefecto(fechaCompra: hoy, statementDay: statementDay,
+                                            paymentDay: paymentDay, calendar: calendar)
+        return max(desdeCompra, desdeHoy)
+    }
+
+    // MARK: - Qué cuota toca
+
+    /// El número de la cuota que se paga en el pago de la tarjeta del mes de `fechaPago` (1…n), o `nil` si ese mes no
+    /// lleva cuota de esta compra.
+    static func numeroDeCuota(_ t: Terminos, enPagoDe fechaPago: Date, calendar: Calendar) -> Int? {
+        let k = CuotasCalculo.meses(desde: t.primerPago, hasta: fechaPago, calendar: calendar) + 1
+        return (1...t.cuotas).contains(k) ? k : nil
+    }
+
+    /// Cuántas cuotas se facturan hasta el pago del mes de `fechaPago`, incluido (0…n).
+    static func cuotasFacturadas(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Int {
+        let k = CuotasCalculo.meses(desde: t.primerPago, hasta: fechaPago, calendar: calendar) + 1
+        return min(max(k, 0), t.cuotas)
+    }
+
+    /// El capital de las cuotas facturadas hasta ese pago: lo que la tarjeta ya cobra de esta compra.
+    static func capitalFacturado(_ t: Terminos, hastaPagoDe fechaPago: Date, calendar: Calendar) -> Double {
+        let n = cuotasFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
+        guard n > 0, let plan = t.plan else { return 0 }
+        if n == t.cuotas { return t.monto }
+        return Double(plan.filas.prefix(n).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.capital) }) / 100
+    }
+
+    /// Lo que aún no factura la tarjeta de esta compra después del pago del mes de `fechaPago`.
+    static func capitalPorFacturar(_ t: Terminos, despuesDelPagoDe fechaPago: Date, calendar: Calendar) -> Double {
+        max(0, (CuotasCalculo.cents(t.monto)
+                - CuotasCalculo.cents(capitalFacturado(t, hastaPagoDe: fechaPago, calendar: calendar))).asMoney)
+    }
+
+    // MARK: - Lo que se ve en Cuotas
+
+    enum Estado: Equatable, Sendable {
+        /// La primera cuota aún no llega («Empieza en mar»).
+        case porEmpezar(primerPago: Date)
+        /// La cuota `numero` es la de este mes (o la próxima, si la de este mes ya pasó).
+        case enCurso(numero: Int, fechaPago: Date, cuota: Double, quedan: Double)
+        /// Todas las cuotas ya se pagaron.
+        case terminada
+    }
+
+    /// Dónde va una compra a `hoy`: la cuota del pago de este mes; si el pago de este mes ya pasó, la del siguiente.
+    static func estado(_ t: Terminos, hoy: Date, calendar: Calendar) -> Estado {
+        guard let plan = t.plan else { return .terminada }
+        let today = calendar.startOfDay(for: hoy)
+        for fila in plan.filas {
+            let fecha = CuotasCalculo.fecha(cuota: fila.numero, primera: t.primerPago, calendar: calendar)
+            let mismoMes = calendar.isDate(fecha, equalTo: today, toGranularity: .month)
+            if fecha >= today || mismoMes {
+                if fila.numero == 1 && fecha > today && !mismoMes { return .porEmpezar(primerPago: fecha) }
+                let quedan = plan.filas.dropFirst(fila.numero).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }
+                return .enCurso(numero: fila.numero, fechaPago: fecha, cuota: fila.cuota, quedan: quedan.asMoney)
+            }
+        }
+        return .terminada
+    }
+
+    /// La cuota (capital + interés) que la compra suma al pago de la tarjeta del mes de `fechaPago`, o 0.
+    static func cuotaEnPago(_ t: Terminos, deFecha fechaPago: Date, calendar: Calendar) -> Double {
+        guard let k = numeroDeCuota(t, enPagoDe: fechaPago, calendar: calendar), let plan = t.plan else { return 0 }
+        return plan.filas[k - 1].cuota
+    }
+
+    /// Lo que falta pagar de la compra, sin contar la cuota del mes de `fechaPago` ni las anteriores.
+    static func faltaDespues(_ t: Terminos, delPagoDe fechaPago: Date, calendar: Calendar) -> Double {
+        guard let plan = t.plan else { return 0 }
+        let n = cuotasFacturadas(t, hastaPagoDe: fechaPago, calendar: calendar)
+        return plan.filas.dropFirst(n).reduce(Int64(0)) { $0 + CuotasCalculo.cents($1.cuota) }.asMoney
+    }
+}
+
+private extension Int64 {
+    nonisolated var asMoney: Double { Double(self) / 100 }
+}

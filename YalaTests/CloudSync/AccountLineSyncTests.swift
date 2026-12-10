@@ -146,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(14)
+        SyncCapability.recordBackendManifestVersion(15)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 14, "v14: el logo del catálogo de un pago planificado")
+        #expect(SyncCapability.declaredLevel == 15, "v15: la compra en cuotas y el préstamo del banco (Cuotas 2.4)")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -198,8 +198,10 @@ struct AccountLineSyncTests {
             "cashflow_lines": ["amount_changes_raw": 3, "scheduled_payment_ids_raw": 8, "limit_extra_amount": 8,
                                "limit_currency_code": 8, "limit_foreign_amount": 8],
             "favorite_payments": ["destination_account_ref": 4],
-            "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12],
-            "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14],
+            "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12, "installment_count": 15,
+                         "installment_annual_rate": 15, "installment_first_due_date": 15],
+            "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14, "loan_principal": 15,
+                                   "loan_annual_rate": 15, "loan_installment_count": 15, "loan_first_due_date": 15],
             "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
         ], "control: el test lee algo")
         #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,

@@ -606,6 +606,36 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `cuotas_2_4_columns.sql` — compras en cuotas y préstamos del banco (PENDIENTE, 2026-12-10)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los siete `CD_` en
+`pendingProductionDeploy`); para la nube no es bloqueante: la app declara la versión más baja entre la suya y la del
+Worker, así que sin este despliegue las cuotas y los préstamos viajan por iCloud y en Modo Nube se apuntan y se suben al
+llegar la v15.
+
+Qué es: `tx_items.installment_count integer`, `installment_annual_rate numeric(18,8)`, `installment_first_due_date
+timestamptz` y `scheduled_payments.loan_principal numeric(18,4)`, `loan_annual_rate numeric(18,8)`, `loan_installment_count
+integer`, `loan_first_due_date timestamptz`. Todas nullable, sin CHECK, grants de tabla heredados. Manifest personal
+**v15** (si al mergear otra columna ya tomó la 15, esta pasa a la siguiente libre: cambia `since`, `manifest_version` y
+`SyncCapability.cuotasSince` juntos).
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/cuotas_2_4-remote.sh staging state`. Con las siete filas (`integer`, `numeric`,
+   `timestamp with time zone`, todas `YES`) ya está: salta al paso 3.
+2. **Aplicar.** `bash qa/cloud/cuotas_2_4-remote.sh staging apply`. Responde `[]` y luego el estado. Aborta entera si una
+   columna existe con otro tipo o si `authenticated` no hereda los grants. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`.
+   El `predeploy` corre `check-manifest-not-older`.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción
+   traen `"manifestVersion":15`.
+5. **La app** puede ir antes o después: con un Worker v14 apunta los cambios por columna y los sube al llegar la v15.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
+`bash qa/cloud/cuotas_2_4-remote.sh <entorno> rollback`, que aborta si alguna fila ya tiene valor en ellas.
+
 ## `g41_01_scheduled_payment_brand_logo.sql` — el logo del catálogo elegido a mano en un pago planificado (PENDIENTE, 2026-12-06)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
