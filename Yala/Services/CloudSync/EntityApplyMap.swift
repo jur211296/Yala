@@ -475,6 +475,15 @@ enum EntityApplyMap {
             "alert_enabled": Apply.boolReq(\.alertEnabled),
             "alert_thresholds": Apply.csvOpt(\.alertThresholds),
             "include_shared_expenses": Apply.boolReq(\.includeSharedExpenses),
+            // La regla del límite (`since: 15`): solo llega si este teléfono pidió `v15`. Con la key presente manda el
+            // servidor, también con NULL, que es «fijo» y 0 (la vuelta a fijo de otro teléfono). Una regla que esta
+            // versión no entiende se guarda tal cual: `LimiteDelPresupuesto.Regla(guardada:)` la lee como fijo.
+            "limit_rule": ColumnApplier { m, v, _ in
+                m.limitRule = BudgetLimitRuleWire.ruleFromWire(WireValueDecoder.string(v))
+            },
+            "limit_rule_percent": ColumnApplier(isMoney: true) { m, v, _ in
+                m.limitRulePercent = BudgetLimitRuleWire.percentFromWire(WireValueDecoder.double(v))
+            },
         ]
     )
 

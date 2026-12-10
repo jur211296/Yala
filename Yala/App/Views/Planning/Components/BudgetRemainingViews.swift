@@ -73,8 +73,11 @@ struct BudgetSpentLine: View {
     /// Lo que va tras el «·» (los días, o el porcentaje en el Panel). `nil` = nada.
     var suffix: String?
     var font: Font = DS.Typography.captionSmall
-    /// Lo gastado salió en parte de una tasa aproximada y pesa (`ApproximateMarkThreshold`): lleva «≈». El límite no.
+    /// Lo gastado salió en parte de una tasa aproximada y pesa (`ApproximateMarkThreshold`): lleva «≈».
     var spentIsEstimate = false
+    /// El límite sigue una regla y salió de ingresos o gastos en otra divisa con tasa aproximada que pesa
+    /// (`BudgetSummary.limitIsApproximate`): lleva «≈». Un límite fijo nunca.
+    var limitIsEstimate = false
 
     @Environment(AppPreferences.self) private var appPreferences
 
@@ -97,7 +100,7 @@ struct BudgetSpentLine: View {
     private func text(decimals: Int) -> String {
         let identifier = appPreferences.currencyIdentifier(for: currencyCode)
         let spentText = CurrencyFormattingHelper.currency(spent, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: spentIsEstimate)
-        let limitText = CurrencyFormattingHelper.currency(limit, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: false)
+        let limitText = CurrencyFormattingHelper.currency(limit, decimals: decimals, identifier: identifier, forceSign: false, isEstimate: limitIsEstimate)
         let base = L10n.UXL9.spentOfLimit(spentText, limitText)
         guard let suffix, !suffix.isEmpty else { return base }
         return "\(base) · \(suffix)"

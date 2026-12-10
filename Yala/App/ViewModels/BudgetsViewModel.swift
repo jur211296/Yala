@@ -535,14 +535,29 @@ final class BudgetsViewModel {
 
     /// Returns spending vs limit for N previous periods (for charts).
     /// Returns empty array for `.unique` budgets (no recurring periods).
-    func getHistoricalSpending(budget: Budget, periods: Int, defaultCurrencyCode: String) -> [(label: String, spent: Double, limit: Double)] {
+    /// Una barra del historial: lo gastado del período y SU límite (con una regla, el de ese período), con su «≈».
+    struct HistoryBar: Equatable {
+        let label: String
+        let spent: Double
+        let limit: Double
+        let limitIsApproximate: Bool
+    }
+
+    /// Con todos los límites iguales (un monto fijo) la gráfica dibuja una sola línea, como siempre; si cambian de un
+    /// período a otro (una regla), cada barra lleva la marca de su límite.
+    static func historyLimitIsUniform(_ bars: [HistoryBar]) -> Bool {
+        guard let first = bars.first else { return true }
+        return bars.allSatisfy { $0.limit == first.limit && $0.limitIsApproximate == first.limitIsApproximate }
+    }
+
+    func getHistoricalSpending(budget: Budget, periods: Int, defaultCurrencyCode: String) -> [HistoryBar] {
         guard let periodType = BudgetPeriodType(rawValue: budget.periodType),
               periodType != .unique else {
             return []
         }
 
         let calendar = userConfiguredCalendar()
-        var results: [(label: String, spent: Double, limit: Double)] = []
+        var results: [HistoryBar] = []
         let adjustment = modelContext.map {
             GroupBridgeStatsAdjustment.build(from: allTransactions, context: $0)
         } ?? .none
@@ -573,9 +588,11 @@ final class BudgetsViewModel {
             }
 
             let spent = Self.calculateSpending(budget: budget, transactions: allTransactions, interval: interval, adjustment: adjustment)
-            // Cada período con su límite: con una regla, el de ese mes (se deriva, no se guardó).
-            results.append((label: label, spent: spent,
-                            limit: LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite))
+            // Cada período con su límite: con una regla, el de ese mes (se deriva, no se guardó), con la misma función
+            // que la fila y el Panel, y su «≈» si sale de una tasa aproximada.
+            let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
+            results.append(HistoryBar(label: label, spent: spent, limit: limite.limite,
+                                      limitIsApproximate: limite.esAproximado))
         }
 
         return results

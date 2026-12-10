@@ -382,6 +382,16 @@ enum EntityEmissionMap {
             ColumnEmitter("alert_enabled") { m, _ in .bool(m.alertEnabled) },
             ColumnEmitter("alert_thresholds") { m, _ in Emit.csvTextArray(m.alertThresholds) },
             ColumnEmitter("include_shared_expenses") { m, _ in .bool(m.includeSharedExpenses) },
+            // Cómo se fija el límite (2026-12-10, lote 4 de Presupuestos y avisos con IA 2.4). Columnas posteriores al
+            // lanzamiento y `safe`, no del grupo `budget`: el Worker exige el grupo ENTERO sin mirar la versión, así que
+            // dentro de él un teléfono v14 que cambia el monto recibiría 422. «Fijo» viaja NULL, como nace toda fila de
+            // antes en el servidor: así el Merkle de un presupuesto sin regla es el mismo a los dos lados.
+            ColumnEmitter("limit_rule", since: SyncCapability.budgetLimitRuleSince) { m, _ in
+                Emit.text(BudgetLimitRuleWire.ruleOnWire(m.limitRule))
+            },
+            ColumnEmitter("limit_rule_percent", since: SyncCapability.budgetLimitRuleSince) { m, _ in
+                Emit.money(BudgetLimitRuleWire.percentOnWire(m.limitRulePercent))
+            },
         ],
         columnKeyPaths: [
             \Budget.name: ["name"],
@@ -406,6 +416,8 @@ enum EntityEmissionMap {
             \Budget.alertEnabled: ["alert_enabled"],
             \Budget.alertThresholds: ["alert_thresholds"],
             \Budget.includeSharedExpenses: ["include_shared_expenses"],
+            \Budget.limitRule: ["limit_rule"],
+            \Budget.limitRulePercent: ["limit_rule_percent"],
         ]
     )
 
@@ -951,5 +963,39 @@ enum EntityEmissionMap {
             cashFlowLine.table: later(cashFlowLine), cashFlowOverride.table: later(cashFlowOverride),
             groupBridgePreference.table: later(groupBridgePreference),
         ].filter { !$0.value.isEmpty }
+    }
+}
+
+// MARK: - La regla del límite de un presupuesto en el cable (v15)
+
+/// Cómo viajan `Budget.limitRule` y `Budget.limitRulePercent` por el Modo Nube. «Fijo» y 0 viajan NULL: es lo que tiene
+/// en el servidor toda fila de antes de la v15 (la columna nace NULL), así que un presupuesto sin regla hashea igual a los
+/// dos lados y bajarlo no lo cambia. Ida y vuelta, en un solo sitio para que emisión y aplicación no diverjan.
+nonisolated enum BudgetLimitRuleWire {
+    static let fixedRaw = "fixed"
+
+    static func ruleOnWire(_ rule: String) -> String? {
+        rule == fixedRaw ? nil : rule
+    }
+
+    static func ruleFromWire(_ wire: String?) -> String {
+        guard let wire, !wire.isEmpty else { return fixedRaw }
+        return wire
+    }
+
+    static func percentOnWire(_ percent: Double) -> Double? {
+        percent == 0 ? nil : percent
+    }
+
+    static func percentFromWire(_ wire: Double?) -> Double {
+        wire ?? 0
+    }
+
+    /// Las columnas de la regla que no están en su valor por defecto: las que el servidor no tendría sin subirlas.
+    static func columnsWithValue(rule: String, percent: Double) -> Set<String> {
+        var columns: Set<String> = []
+        if ruleOnWire(rule) != nil { columns.insert("limit_rule") }
+        if percentOnWire(percent) != nil { columns.insert("limit_rule_percent") }
+        return columns
     }
 }

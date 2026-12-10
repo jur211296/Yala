@@ -3319,6 +3319,13 @@ final class CloudSyncEngine {
                let payment = model as? ScheduledPayment {
                 SyncCapability.noteSuppressedBrandLogo(payment.id)
             }
+            // Y con la regla del límite de un presupuesto (v15), también cuando vuelve a «fijo».
+            if level < SyncCapability.budgetLimitRuleSince,
+               !changedColumns.isDisjoint(with: SyncCapability.budgetLimitRuleColumns),
+               let budget = model as? Budget {
+                SyncCapability.noteSuppressedBudgetLimitRule(
+                    budget.id, columns: changedColumns.intersection(SyncCapability.budgetLimitRuleColumns))
+            }
             changedColumns.formIntersection(emission.columns(upTo: level))
             guard !changedColumns.isEmpty else { return }
             try appendUpsert(model: model, emission: emission, syncID: syncID, entityType: entityType,

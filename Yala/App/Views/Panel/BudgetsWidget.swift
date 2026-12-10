@@ -41,6 +41,17 @@ struct BudgetsWidget: View {
     /// Slot pedagógico opcional inyectado en el header (Panel Polish #2).
     var headerInfoButton: AnyView? = nil
 
+    /// Cuánto de lo gastado de cada presupuesto salió de una tasa aproximada (`PanelViewModel
+    /// .budgetSpentApproximateMagnitudes`). Cada fila decide su «≈» con `BudgetsViewModel.rowApproximateMarks`.
+    var spentApproximateMagnitudes: [PersistentIdentifier: Double] = [:]
+
+    private func approximateMarks(for summary: BudgetSummary) -> (spent: Bool, remaining: Bool) {
+        BudgetsViewModel.rowApproximateMarks(
+            limit: summary.limit, spent: summary.spent,
+            approximateMagnitude: spentApproximateMagnitudes[summary.budget.persistentModelID] ?? 0,
+            limitApproximateMagnitude: summary.limitResult?.magnitudAproximada ?? 0)
+    }
+
     private var limit: Int {
         switch size {
         case .small: return 2
@@ -143,7 +154,8 @@ struct BudgetsWidget: View {
                 } label: {
                     BudgetWidgetRow(
                         summary: summary,
-                        currencyCode: currencyCode
+                        currencyCode: currencyCode,
+                        approximateMarks: approximateMarks(for: summary)
                     )
                     .contentShape(Rectangle())
                     .opacity(shouldDim ? 0.3 : 1.0)
@@ -274,14 +286,16 @@ struct BudgetsWidget: View {
                     let remaining = BudgetRemainingLogic.remaining(limit: summary.limit, spent: summary.spent)
                     let isOver = BudgetRemainingLogic.isOver(limit: summary.limit, spent: summary.spent)
                     let label = isOver ? L10n.UXL9.overLabel : L10n.UXL9.remainingLabel
+                    let remainingIsEstimate = approximateMarks(for: summary).remaining
                     let figure = AmountPrivacy.text(
-                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode),
+                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode,
+                                                isEstimate: remainingIsEstimate),
                         hidden: amountsHidden)
                     let wholeFigure = AmountPrivacy.text(
                         CurrencyFormattingHelper.currency(
                             abs(remaining), decimals: 0,
                             identifier: appPreferences.currencyIdentifier(for: summary.budget.currencyCode),
-                            forceSign: false, isEstimate: false),
+                            forceSign: false, isEstimate: remainingIsEstimate),
                         hidden: amountsHidden)
                     SmallRemainingText(label: label, figure: figure, wholeFigure: wholeFigure)
                         .foregroundStyle(isOver ? Color.overBudgetText : Color.secondary)

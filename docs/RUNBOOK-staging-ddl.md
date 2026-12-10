@@ -606,6 +606,34 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `g44_01_budget_limit_rule.sql` — la regla del límite de un presupuesto (PENDIENTE, 2026-12-10)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Lo despliega Dan. No es bloqueante: la app declara la versión más baja entre la suya y la del Worker, así que sin este
+despliegue todo sigue como hoy (la regla viaja por iCloud, no por la nube).
+
+Qué es: `budgets.limit_rule text` y `budgets.limit_rule_percent numeric(18,4)`, nullables y sin CHECK. NULL en la regla es
+«fijo» y NULL en el porcentaje es 0: la app emite NULL para esos valores, así que los presupuestos de antes cuadran en el
+Merkle sin reescribir ninguna fila. Grants de tabla heredados para `authenticated`. Manifest personal **v15**. Medido el
+2026-12-10: los dos gateways anuncian `manifestVersion: 14` en `/config`.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/g44_01-remote.sh staging state`. Con las dos columnas (`text YES` y `numeric YES`) ya está:
+   salta al paso 3.
+2. **Aplicar.** `bash qa/cloud/g44_01-remote.sh staging apply`. Responde `[]` y luego el estado de las dos columnas. Aborta
+   entera si una existe con otro tipo o escala, o si `authenticated` no hereda los grants. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde la rama `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras aplicar el paso 2 en producción, `npm run deploy:production`.
+   El `predeploy` corre `check-manifest-not-older`.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y
+   `curl -s -A yala https://yala-gateway-production.misty-surf-6866.workers.dev/config` traen `"manifestVersion":16`: desde
+   2026-12-10 `2.4` lleva también las cuotas (v16, entrada `cuotas_2_4_columns.sql`), así que el Worker que sale de `2.4`
+   pide las DOS migraciones aplicadas antes del paso 3.
+5. **La app** puede ir antes o después: con un Worker v14 apunta los cambios de regla y los sube al llegar la v15 o la v16.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
+`bash qa/cloud/g44_01-remote.sh <entorno> rollback`, que aborta si algún presupuesto ya tiene una regla guardada.
 ## `cuotas_2_4_columns.sql` — compras en cuotas y préstamos del banco (PENDIENTE, 2026-12-10)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.

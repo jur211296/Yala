@@ -63,6 +63,8 @@ CREATE TABLE budgets (
   alert_enabled BOOLEAN,
   alert_thresholds TEXT[],
   include_shared_expenses BOOLEAN,
+  limit_rule TEXT,  -- g44_01 (2026-12-10): cómo se fija el límite (`incomePercent`, `typicalSpending`; NULL = fijo); manifest v15
+  limit_rule_percent NUMERIC(18,4),  -- g44_01: el porcentaje de «según lo que ganas» (0…100; NULL = 0); manifest v15
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

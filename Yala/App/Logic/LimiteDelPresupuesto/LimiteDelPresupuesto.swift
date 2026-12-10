@@ -78,6 +78,11 @@ enum LimiteDelPresupuesto {
         /// `spentApproximateMagnitudes` lo es de lo gastado.
         var magnitudAproximada: Double = 0
 
+        /// El límite lleva «≈»: lo aproximado pesa en la cifra (`ApproximateMarkThreshold`). Un límite fijo nunca.
+        var esAproximado: Bool {
+            ApproximateMarkThreshold.marks(approximate: magnitudAproximada, total: limite)
+        }
+
         static func fijo(_ limite: Double, elegida: Regla = .fijo, notas: [Nota] = []) -> Resultado {
             Resultado(limite: limite, reglaElegida: elegida, siguioLaRegla: false, notas: notas)
         }
