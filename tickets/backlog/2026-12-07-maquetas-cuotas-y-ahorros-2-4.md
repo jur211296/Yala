@@ -4,12 +4,59 @@ status: backlog
 priority: medium
 area: planning
 created: 2026-12-07
-updated: 2026-12-08
+updated: 2026-12-09
 source: Pedido de Jürgen (7-dic-2026, sesión 4 de 8 de maquetas 2.4). Diseño en docs/propuestas/cuotas-y-ahorros-2-4/. Lotes P04 y P06 del roadmap 2.4. Cards tablero-pagos-en-cuotas-registrar-una-compra-a-p-7jy1 y tablero-seguimiento-de-ahorros-con-metas-rhvi. Recoge las ideas de tickets/backlog/debt-tracking.md y savings-tracking.md
 ---
 # Cuotas y préstamos, y ahorros con metas (2.4)
 
-**Espera la elección de Jürgen.** Las maquetas están en el artifact
+## Segunda vuelta (9-dic-2026): espera la elección de Jürgen
+
+Jürgen respondió a la primera vuelta el 9-dic (16:05 Lima) y pidió una segunda. **Lo de abajo («Cuotas (P04,
+recomendación A2)» y «Ahorros (P06, recomendación A1)») queda superado en lo que contradiga esto, y no se reescribe
+hasta que él elija.** Maquetas de la segunda vuelta: artifact https://claude.ai/artifact/PEFrKAsposvrs8jDtEcade
+(fuente: `docs/propuestas/cuotas-metas-2-4-segunda-vuelta/index.html`).
+
+Ya decidido por Jürgen (no se reabre):
+
+- Planificación pasa a cuatro chips: Presupuestos · **Planificados** (antes «Pagos planificados») · **Cuotas** · **Metas**.
+- **Cuotas** = compras en cuotas con tarjeta de crédito. En la tarjeta es una sola compra; cada mes su cuota suma a lo
+  que toca pagar de la tarjeta. **No crean pagos planificados.**
+- **Préstamos del banco** viven dentro de Planificados con su avance y **sí crean** un pago planificado mensual.
+- Una **cubeta es una cuenta**: cada meta se ata a una o varias cuentas y lo que entra en ellas llena las metas
+  (9-dic, 17:28).
+- Cuotas, préstamos y metas son **gratis**, sin candados ni muro de pago (9-dic, 19:38). Sustituye `pro: gratis` /
+  `pro: dos` de la primera vuelta.
+
+Decisiones abiertas. La elección se guarda en la base del artifact nuevo, colección `decisiones`, un documento por
+decisión con `opcion`, `nota` y `cuando`. Entre paréntesis, la recomendación de la sesión:
+
+| Documento | Pregunta | Opciones |
+|---|---|---|
+| `chips` | Cómo caben los cuatro chips | **A** fila desplazable como hoy · B segmentado · C título con menú |
+| `registro_cuotas` | Desde dónde se registra una compra en cuotas | A desde el gasto («Pasar a cuotas») · B desde el chip · **C** los dos, mismo formulario |
+| `gasto_cuotas` | Cómo cuenta en el gasto del mes | **A** entera el día de la compra · B repartida mes a mes (L) |
+| `prestamos_lugar` | Dónde viven los préstamos en Planificados | **A** sección arriba de la lista · B segmento · C tarjeta que abre pantalla |
+| `metas_base` | De dónde sale el dinero de las metas | **A** del saldo acumulado y luego de lo que entra · B solo lo que entra |
+| `reparto` | Cómo se reparte lo que entra | **A** monto fijo · B porcentaje · C prioridad |
+| `reparto_cuando` | Cuándo se reparte | **A** solo, al entrar · B propuesta que se confirma en la Bandeja |
+| `saldo_baja` | Si la cuenta baja por un gasto ajeno | **A** primero lo sin asignar, luego pregunta · B proporcional · C menor prioridad |
+| `metas_flujo` | Metas en el Flujo de caja | **A** línea «Para metas» que resta · B solo la marca del mes en que llegas |
+
+Hallazgos medidos en el código que el lote tendrá que resolver (no son decisiones):
+
+- **El facturado de la tarjeta cambia.** `CreditCardStatementLogic` calcula «Facturado» con la deuda al corte menos lo
+  pagado: una compra en cuotas entera antes del corte saldría completa. Con Cuotas, lo que falta de cada compra se
+  resta del facturado y se muestra aparte («En cuotas, por venir»); el aviso de la tarjeta dice qué cuotas incluye.
+- **El interés de una cuota de tarjeta sube la deuda**: hay que anotarlo cada corte (la maqueta lo deja en la Bandeja
+  para confirmar).
+- Yala **no tiene mes financiero configurable**: «gasto del mes» es el mes del calendario.
+- En el Flujo de caja el pago de la tarjeta es una fila informativa que no suma y las transferencias no cuentan; con
+  `gasto_cuotas: A` no hace falta línea nueva de cuotas.
+
+El mapa de escenarios del artifact (52, de ellos 11 agregados por la sesión) es la lista de casos que el lote debe
+cubrir con pruebas.
+
+**Primera vuelta.** Las maquetas están en el artifact
 https://claude.ai/artifact/JuJaweDsosp1wch3PkeREf (fuente: `docs/propuestas/cuotas-y-ahorros-2-4/index.html`). La
 elección se guarda en su base, colección `decisiones`, un documento por tema con `opcion` y `nota`:
 
