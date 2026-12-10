@@ -4810,6 +4810,60 @@
 /* G14: aviso al cruzar 50 */
 "groups.budget.alertBody50" = "O grupo já gastou metade do orçamento.";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Emprestei";
+"prestamos.boton.mePresto" = "Pedi emprestado";
+"prestamos.boton.abono" = "Registar pagamento";
+"prestamos.boton.recordarle" = "Lembrar";
+"prestamos.chip" = "Empréstimo";
+"prestamos.filaPrestamo" = "%1$@ emprestou a %2$@";
+"prestamos.desglose.prestamo" = "Empréstimo de %@";
+"prestamos.desglose.resto" = "Sem grupo";
+"prestamos.desglose.restoOtros" = "O resto";
+"prestamos.desglose.abonoDeEl" = "Pagou %1$@ de %2$@";
+"prestamos.desglose.abonoTuyo" = "Pagaste %1$@ de %2$@";
+"prestamos.nota.porCobrar" = "Os %@ estão em «A receber», incluídos no teu saldo e no Fluxo de caixa.";
+"prestamos.nota.porPagar" = "Os %@ estão em «A pagar», incluídos no teu saldo e no Fluxo de caixa.";
+"prestamos.fecha.fila" = "Data de devolução";
+"prestamos.alta.titulo.lePreste" = "Emprestei a %@";
+"prestamos.alta.titulo.mePresto" = "%@ emprestou-me";
+"prestamos.alta.cuanto" = "Quanto?";
+"prestamos.alta.desde" = "De";
+"prestamos.alta.entraA" = "Entra em";
+"prestamos.alta.fecha" = "Data";
+"prestamos.alta.paraCuando" = "Para quando?";
+"prestamos.alta.opcional" = "Opcional";
+"prestamos.alta.sinFecha" = "Sem data";
+"prestamos.alta.recordarme" = "Lembrar-me nesse dia";
+"prestamos.alta.nota" = "Nota";
+"prestamos.alta.explica.lePreste" = "Sem juros: %@ devolve-te o mesmo que lhe emprestaste. Vai para «A receber», não é uma despesa.";
+"prestamos.alta.explica.mePresto" = "Sem juros: devolves a %@ o mesmo que te emprestou. Vai para «A pagar», não é uma receita.";
+"prestamos.alta.guardar" = "Guardar empréstimo";
+"prestamos.alta.elegirCuenta" = "Escolhe uma conta";
+"prestamos.error.guardar" = "Não foi possível guardar o empréstimo. Verifica a tua ligação e tenta novamente.";
+"prestamos.abono.titulo.deEl" = "Pagamento de %@";
+"prestamos.abono.titulo.tuyo" = "Pagamento a %@";
+"prestamos.abono.teDebe" = "Deve-te %1$@ de %2$@";
+"prestamos.abono.leDebes" = "Deves %1$@ de %2$@";
+"prestamos.abono.todo" = "Tudo · %@";
+"prestamos.abono.parte" = "Uma parte";
+"prestamos.abono.saleDe" = "Sai de";
+"prestamos.abono.despues" = "Depois deste pagamento · faltam %@";
+"prestamos.abono.explica.entra" = "Passa de «A receber» para %@. Não é uma receita.";
+"prestamos.abono.explica.sale" = "Sai de %@ e reduz «A pagar». Não é uma despesa.";
+"prestamos.abono.apuntar" = "Guardar pagamento";
+"prestamos.abono.error" = "Não foi possível guardar o pagamento. O que %@ devia mantém-se. Verifica a tua ligação e tenta novamente.";
+"prestamos.aviso.titulo" = "%@: hoje era a data combinada";
+"prestamos.aviso.cuerpo" = "Deve-te %1$@ dos %2$@ de %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ deve-te %2$@";
+"prestamos.bandeja.cuerpo" = "Hoje era a data combinada. Só tu recebes este aviso.";
+"prestamos.imagen.titulo" = "%1$@ emprestou-te %2$@";
+"prestamos.imagen.faltan" = "Faltam %@";
+"prestamos.imagen.abonaste" = "Pagaste %1$@ a %2$@";
+"prestamos.imagen.compartir" = "Partilhar imagem";
+"prestamos.flujo.teDevuelve" = "%@ devolve-te";
+"prestamos.flujo.aPersona" = "Para %@";
+
 /* G14: aviso al cruzar 75 */
 "groups.budget.alertBody75" = "O grupo já gastou três quartos do orçamento.";
 

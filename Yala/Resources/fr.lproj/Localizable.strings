@@ -5185,6 +5185,60 @@
 "settings.yalaAccountDeleteScope" = "Tout est supprimé, pour toujours.";
 
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "J'ai prêté";
+"prestamos.boton.mePresto" = "On m'a prêté";
+"prestamos.boton.abono" = "Ajouter un remboursement";
+"prestamos.boton.recordarle" = "Lui rappeler";
+"prestamos.chip" = "Prêt";
+"prestamos.filaPrestamo" = "%1$@ a prêté à %2$@";
+"prestamos.desglose.prestamo" = "Prêt du %@";
+"prestamos.desglose.resto" = "Sans groupe";
+"prestamos.desglose.restoOtros" = "Le reste";
+"prestamos.desglose.abonoDeEl" = "A remboursé %1$@ sur %2$@";
+"prestamos.desglose.abonoTuyo" = "Tu as remboursé %1$@ sur %2$@";
+"prestamos.nota.porCobrar" = "Les %@ sont dans « À encaisser », inclus dans ton solde et le Flux de trésorerie.";
+"prestamos.nota.porPagar" = "Les %@ sont dans « À payer », inclus dans ton solde et le Flux de trésorerie.";
+"prestamos.fecha.fila" = "Date de remboursement";
+"prestamos.alta.titulo.lePreste" = "J'ai prêté à %@";
+"prestamos.alta.titulo.mePresto" = "%@ m'a prêté";
+"prestamos.alta.cuanto" = "Combien ?";
+"prestamos.alta.desde" = "Depuis";
+"prestamos.alta.entraA" = "Vers";
+"prestamos.alta.fecha" = "Date";
+"prestamos.alta.paraCuando" = "Pour quand ?";
+"prestamos.alta.opcional" = "Facultatif";
+"prestamos.alta.sinFecha" = "Sans date";
+"prestamos.alta.recordarme" = "Me le rappeler ce jour-là";
+"prestamos.alta.nota" = "Note";
+"prestamos.alta.explica.lePreste" = "Sans intérêts : %@ te rend exactement ce que tu as prêté. Ça va dans « À encaisser », ce n'est pas une dépense.";
+"prestamos.alta.explica.mePresto" = "Sans intérêts : tu rends à %@ exactement ce qu'on t'a prêté. Ça va dans « À payer », ce n'est pas un revenu.";
+"prestamos.alta.guardar" = "Enregistrer le prêt";
+"prestamos.alta.elegirCuenta" = "Choisis un compte";
+"prestamos.error.guardar" = "Impossible d'enregistrer le prêt. Vérifie ta connexion et réessaie.";
+"prestamos.abono.titulo.deEl" = "Remboursement de %@";
+"prestamos.abono.titulo.tuyo" = "Remboursement à %@";
+"prestamos.abono.teDebe" = "Te doit %1$@ sur %2$@";
+"prestamos.abono.leDebes" = "Tu dois %1$@ sur %2$@";
+"prestamos.abono.todo" = "Tout · %@";
+"prestamos.abono.parte" = "Une partie";
+"prestamos.abono.saleDe" = "Depuis";
+"prestamos.abono.despues" = "Après ce remboursement · reste %@";
+"prestamos.abono.explica.entra" = "Passe de « À encaisser » à %@. Ce n'est pas un revenu.";
+"prestamos.abono.explica.sale" = "Sort de %@ et réduit « À payer ». Ce n'est pas une dépense.";
+"prestamos.abono.apuntar" = "Enregistrer le remboursement";
+"prestamos.abono.error" = "Impossible d'enregistrer le remboursement. Ce que devait %@ reste inchangé. Vérifie ta connexion et réessaie.";
+"prestamos.aviso.titulo" = "%@ : c'était aujourd'hui la date convenue";
+"prestamos.aviso.cuerpo" = "Te doit %1$@ sur les %2$@ du %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ te doit %2$@";
+"prestamos.bandeja.cuerpo" = "C'était aujourd'hui la date convenue. Ce rappel n'est envoyé qu'à toi.";
+"prestamos.imagen.titulo" = "%1$@ t'a prêté %2$@";
+"prestamos.imagen.faltan" = "Reste %@";
+"prestamos.imagen.abonaste" = "Tu as remboursé %1$@ le %2$@";
+"prestamos.imagen.compartir" = "Partager l'image";
+"prestamos.flujo.teDevuelve" = "%@ te rembourse";
+"prestamos.flujo.aPersona" = "À %@";
+
 /* Header de la subseccion Tu cuenta en Seguridad (§3.2) */
 "settings.accountSubsectionTitle" = "Ton compte";
 

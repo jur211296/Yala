@@ -36,6 +36,17 @@ final class SplitSettlement {
     var recordedAt: Date?
     var ckSystemFieldsData: Data?            // CKRecord system fields for conflict-free uploads
 
+    // Préstamos con personas (2.4). Un préstamo es un pago marcado: «Le presté» es un pago tuyo a la persona y «Me
+    // prestó», uno de la persona a ti. El puente lo trata como movimiento de dinero (por cobrar o por pagar), no como
+    // gasto. Los tres campos son SOLO DE ESTE DISPOSITIVO, como `SplitExpense.bridgePending`: no están en el mapa de
+    // emisión, así que el servidor recibe un pago normal y una versión anterior lo lee igual. Viajarán cuando se
+    // despliegue la columna de `qa/cloud/prestamos_2_4_*.sql` (ticket hijo bloqueado).
+    var isLoan: Bool = false
+    // La fecha acordada para devolverlo, opcional. Solo la usa quien prestó, para su recordatorio.
+    var loanDueDate: Date?
+    // «Recordármelo ese día»: un aviso a las 9:00 de la fecha acordada, solo a quien prestó.
+    var loanRemindMe: Bool = false
+
     init(
         groupZoneID: String = "",
         fromMemberID: String = "",

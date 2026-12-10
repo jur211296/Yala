@@ -1477,6 +1477,11 @@ final class UITestHooks {
     /// cada par (tú → Ana 40, Beto → Ana 40, Beto → tú 30), así que Saldos enseña la línea al pie.
     nonisolated static var seedGroupCrossDebtsSimplified: Bool { hasArg("-uitest-seed-group-cross-debts-simplified") }
     nonisolated static let seededEmptyGroupName = "Grupo sin gastos"
+    /// `-uitest-seed-person-loans` (préstamos con personas, 2.4): con el perfil `grupos`, Diego como persona «sin grupo»
+    /// (el grupo de dos oculto, `isPerson`) con un gasto sin grupo de S/ 85 que pagaste tú a medias: te debe S/ 42.50, el
+    /// resto del desglose del criterio 3. No siembra ningún préstamo: los crea la prueba desde la ficha.
+    nonisolated static var seedPersonLoans: Bool { hasArg("-uitest-seed-person-loans") }
+    nonisolated static let seededLoanPersonName = "Diego"
 
     /// `-uitest-scheduled-due-today`: añade al seed UN pago planificado «una sola vez» que vence
     /// HOY (`DevSeedScheduledPayments.dueTodayName`). Los 8 del fixture base se reparten por el

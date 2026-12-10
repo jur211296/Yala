@@ -5186,6 +5186,60 @@
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "Your data returns to your iCloud; your account is paused.";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "I lent";
+"prestamos.boton.mePresto" = "I borrowed";
+"prestamos.boton.abono" = "Log repayment";
+"prestamos.boton.recordarle" = "Remind them";
+"prestamos.chip" = "Loan";
+"prestamos.filaPrestamo" = "%1$@ lent %2$@ money";
+"prestamos.desglose.prestamo" = "Loan from %@";
+"prestamos.desglose.resto" = "No group";
+"prestamos.desglose.restoOtros" = "Everything else";
+"prestamos.desglose.abonoDeEl" = "Paid back %1$@ of %2$@";
+"prestamos.desglose.abonoTuyo" = "You paid back %1$@ of %2$@";
+"prestamos.nota.porCobrar" = "The %@ is in “Owed to you”, counted in your balance and Cash Flow.";
+"prestamos.nota.porPagar" = "The %@ is in “You owe”, counted in your balance and Cash Flow.";
+"prestamos.fecha.fila" = "Pay-back date";
+"prestamos.alta.titulo.lePreste" = "Lent to %@";
+"prestamos.alta.titulo.mePresto" = "Borrowed from %@";
+"prestamos.alta.cuanto" = "How much?";
+"prestamos.alta.desde" = "From";
+"prestamos.alta.entraA" = "Into";
+"prestamos.alta.fecha" = "Date";
+"prestamos.alta.paraCuando" = "Pay back by?";
+"prestamos.alta.opcional" = "Optional";
+"prestamos.alta.sinFecha" = "No date";
+"prestamos.alta.recordarme" = "Remind me that day";
+"prestamos.alta.nota" = "Note";
+"prestamos.alta.explica.lePreste" = "No interest: %@ pays you back exactly what you lent. It goes to “Owed to you” and isn't an expense.";
+"prestamos.alta.explica.mePresto" = "No interest: you pay %@ back exactly what they lent you. It goes to “You owe” and isn't income.";
+"prestamos.alta.guardar" = "Save loan";
+"prestamos.alta.elegirCuenta" = "Choose an account";
+"prestamos.error.guardar" = "Couldn't save the loan. Check your connection and try again.";
+"prestamos.abono.titulo.deEl" = "Repayment from %@";
+"prestamos.abono.titulo.tuyo" = "Repayment to %@";
+"prestamos.abono.teDebe" = "Owes you %1$@ of %2$@";
+"prestamos.abono.leDebes" = "You owe %1$@ of %2$@";
+"prestamos.abono.todo" = "All · %@";
+"prestamos.abono.parte" = "Part of it";
+"prestamos.abono.saleDe" = "From";
+"prestamos.abono.despues" = "After this repayment · %@ left";
+"prestamos.abono.explica.entra" = "Moves from “Owed to you” to %@. It's not income.";
+"prestamos.abono.explica.sale" = "Comes out of %@ and lowers “You owe”. It's not an expense.";
+"prestamos.abono.apuntar" = "Save repayment";
+"prestamos.abono.error" = "Couldn't save the repayment. What %@ owed hasn't changed. Check your connection and try again.";
+"prestamos.aviso.titulo" = "%@: today was the agreed date";
+"prestamos.aviso.cuerpo" = "Owes you %1$@ of the %2$@ from %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ owes you %2$@";
+"prestamos.bandeja.cuerpo" = "Today was the agreed date. Only you were notified.";
+"prestamos.imagen.titulo" = "%1$@ lent you %2$@";
+"prestamos.imagen.faltan" = "%@ to go";
+"prestamos.imagen.abonaste" = "You paid back %1$@ on %2$@";
+"prestamos.imagen.compartir" = "Share image";
+"prestamos.flujo.teDevuelve" = "%@ pays you back";
+"prestamos.flujo.aPersona" = "To %@";
+
 /* Alcance del desenlace Eliminar mi cuenta */
 "settings.yalaAccountDeleteScope" = "Everything is deleted, forever.";
 

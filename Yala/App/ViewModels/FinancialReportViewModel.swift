@@ -181,14 +181,16 @@ final class FinancialReportViewModel: Filterable {
         period: DetailPeriod? = nil,
         comparisonMode: ComparisonMode? = nil,
         expensesOnly: Bool? = nil,
-        converter: CurrencyConverting = CurrencyConverter.shared
+        converter: CurrencyConverting = CurrencyConverter.shared,
+        context: ModelContext? = nil
     ) {
         // Proyección "mi parte" (neto) desde el set AMPLIO (`transactions` completo, con AMBAS
         // hermanas del bridge, antes de cualquier filtro por cuenta/etiqueta).
-        // Sin `context` aquí (evita tocar la firma de FinancialReportView, cuyo body está al
-        // límite del type-checker): `build(from:)` cubre los casos comunes; residual conocido —
-        // la rara pata de préstamo SUELTA (payer con parte 0) no se suprime en el informe.
-        let adjustment = GroupBridgeStatsAdjustment.build(from: transactions)
+        // Con `context` (lo pasa `FinancialReportView.recalculate`, fuera del body), el ajuste conoce además
+        // los préstamos con personas (2.4): prestar y devolver no son gasto ni ingreso, igual que en el
+        // Panel y en Estadísticas. Sin él (tests), `build(from:)` cubre los casos comunes.
+        let adjustment = context.map { GroupBridgeStatsAdjustment.build(from: transactions, context: $0) }
+            ?? GroupBridgeStatsAdjustment.build(from: transactions)
         let resolvedPeriod = period ?? detailPeriod
         let resolvedMode = comparisonMode ?? SessionState.shared.comparisonMode
         let resolvedExpensesOnly = expensesOnly ?? SessionState.shared.isExpensesOnlyMode

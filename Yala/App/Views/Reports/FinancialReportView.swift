@@ -571,7 +571,8 @@ struct FinancialReportView: View {
             transactions: transactions,
             accounts: accounts,
             preferredCurrency: preferredCurrencyCode,
-            allTags: tags
+            allTags: tags,
+            context: modelContext
         )
         }
     }

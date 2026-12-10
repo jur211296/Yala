@@ -5189,6 +5189,60 @@
 /* Desenlace Volver a iCloud (la Reversa) */
 "settings.yalaAccountReturnICloud" = "Wróć do swojego iCloud";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Pożyczka dla kogoś";
+"prestamos.boton.mePresto" = "Pożyczka od kogoś";
+"prestamos.boton.abono" = "Dodaj spłatę";
+"prestamos.boton.recordarle" = "Przypomnij";
+"prestamos.chip" = "Pożyczka";
+"prestamos.filaPrestamo" = "%1$@ pożyczył(a) %2$@";
+"prestamos.desglose.prestamo" = "Pożyczka z %@";
+"prestamos.desglose.resto" = "Bez grupy";
+"prestamos.desglose.restoOtros" = "Reszta";
+"prestamos.desglose.abonoDeEl" = "Spłacono %1$@ z %2$@";
+"prestamos.desglose.abonoTuyo" = "Twoja spłata: %1$@ z %2$@";
+"prestamos.nota.porCobrar" = "Kwota %@ jest w «Do odebrania» i wlicza się do salda oraz do Przepływu środków.";
+"prestamos.nota.porPagar" = "Kwota %@ jest w «Do zapłaty» i wlicza się do salda oraz do Przepływu środków.";
+"prestamos.fecha.fila" = "Termin zwrotu";
+"prestamos.alta.titulo.lePreste" = "Pożyczka dla: %@";
+"prestamos.alta.titulo.mePresto" = "Pożyczka od: %@";
+"prestamos.alta.cuanto" = "Ile?";
+"prestamos.alta.desde" = "Z konta";
+"prestamos.alta.entraA" = "Na konto";
+"prestamos.alta.fecha" = "Data";
+"prestamos.alta.paraCuando" = "Do kiedy?";
+"prestamos.alta.opcional" = "Opcjonalnie";
+"prestamos.alta.sinFecha" = "Bez daty";
+"prestamos.alta.recordarme" = "Przypomnij mi tego dnia";
+"prestamos.alta.nota" = "Notatka";
+"prestamos.alta.explica.lePreste" = "Bez odsetek: %@ oddaje dokładnie tyle, ile pożyczono. Trafia do «Do odebrania», to nie wydatek.";
+"prestamos.alta.explica.mePresto" = "Bez odsetek: %@ dostaje zwrot dokładnie tego, co pożyczono. Trafia do «Do zapłaty», to nie przychód.";
+"prestamos.alta.guardar" = "Zapisz pożyczkę";
+"prestamos.alta.elegirCuenta" = "Wybierz konto";
+"prestamos.error.guardar" = "Nie udało się zapisać pożyczki. Sprawdź połączenie i spróbuj ponownie.";
+"prestamos.abono.titulo.deEl" = "Spłata od: %@";
+"prestamos.abono.titulo.tuyo" = "Spłata dla: %@";
+"prestamos.abono.teDebe" = "Do odebrania: %1$@ z %2$@";
+"prestamos.abono.leDebes" = "Do oddania: %1$@ z %2$@";
+"prestamos.abono.todo" = "Całość · %@";
+"prestamos.abono.parte" = "Część";
+"prestamos.abono.saleDe" = "Z konta";
+"prestamos.abono.despues" = "Po tej spłacie · zostaje %@";
+"prestamos.abono.explica.entra" = "Przechodzi z «Do odebrania» na %@. To nie przychód.";
+"prestamos.abono.explica.sale" = "Schodzi z %@ i zmniejsza «Do zapłaty». To nie wydatek.";
+"prestamos.abono.apuntar" = "Zapisz spłatę";
+"prestamos.abono.error" = "Nie udało się zapisać spłaty. Stan długu (%@) się nie zmienia. Sprawdź połączenie i spróbuj ponownie.";
+"prestamos.aviso.titulo" = "%@: dziś mijał uzgodniony termin";
+"prestamos.aviso.cuerpo" = "Do oddania: %1$@ z %2$@ (pożyczka z %3$@).";
+"prestamos.bandeja.titulo" = "%1$@ – do oddania %2$@";
+"prestamos.bandeja.cuerpo" = "Dziś mijał uzgodniony termin. To przypomnienie dostajesz tylko ty.";
+"prestamos.imagen.titulo" = "%1$@ pożycza ci %2$@";
+"prestamos.imagen.faltan" = "Zostało %@";
+"prestamos.imagen.abonaste" = "Twoja spłata: %1$@, %2$@";
+"prestamos.imagen.compartir" = "Udostępnij obraz";
+"prestamos.flujo.teDevuelve" = "%@ oddaje";
+"prestamos.flujo.aPersona" = "Dla: %@";
+
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "Twoje dane wracają do Twojego iCloud; konto zostaje wstrzymane.";
 

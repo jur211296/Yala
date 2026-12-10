@@ -24,6 +24,8 @@ struct CompartidoPersonDetailView: View {
         case newOpeningBalance(groupKey: String)
         case settlement(groupKey: String, debt: Debt)
         case settleAll([CompartidoPersonDetailLogic.SettleItem])
+        /// Préstamos con personas (2.4): alta, abono, fecha para devolver e imagen para recordarle.
+        case prestamo(PrestamosFichaHoja)
 
         var id: String {
             switch self {
@@ -33,6 +35,7 @@ struct CompartidoPersonDetailView: View {
             case .newOpeningBalance(let key): "new-opening-\(key)"
             case .settlement(let key, let debt): "settle-\(key)-\(debt.id)"
             case .settleAll(let items): "settle-all-\(items.map(\.id).joined(separator: ","))"
+            case .prestamo(let hoja): "prestamo-\(hoja.id)"
             }
         }
     }
@@ -192,18 +195,60 @@ struct CompartidoPersonDetailView: View {
         CompartidoGroupFilterMenu(options: filterOptions, selection: $filter, label: filterLabel)
     }
 
-    private func hero(onTap: (() -> Void)?) -> AnyView {
+    /// `prestamos`: qué parte del bloque de préstamos va bajo la cifra. En «Gastos», solo el resumen: las acciones van
+    /// bajo la fila de «Nuevo gasto» (`prestamosAcciones`).
+    private func hero(onTap: (() -> Void)?, prestamos: PrestamosFichaBloque.Parte = .todo) -> AnyView {
         let groupName: String
         if case .group(let key) = filter { groupName = viewModel.tagName(for: key) } else { groupName = "" }
-        return AnyView(CompartidoPersonHero(
-            personName: person.name,
-            hero: CompartidoPersonDetailLogic.hero(slices, filter: filter),
-            filter: filter,
-            filterGroupName: groupName,
-            estimatedCurrencies: CompartidoPersonDetailLogic.estimatedCurrencies(slices, filter: filter),
-            hasOpposingGroups: CompartidoPersonDetailLogic.hasOpposingGroups(slices, filter: filter),
-            filterMenu: filterMenu,
-            onTap: onTap))
+        return AnyView(VStack(alignment: .leading, spacing: DS.Spacing.lg) {
+            CompartidoPersonHero(
+                personName: person.name,
+                hero: CompartidoPersonDetailLogic.hero(slices, filter: filter),
+                filter: filter,
+                filterGroupName: groupName,
+                estimatedCurrencies: CompartidoPersonDetailLogic.estimatedCurrencies(slices, filter: filter),
+                hasOpposingGroups: CompartidoPersonDetailLogic.hasOpposingGroups(slices, filter: filter),
+                filterMenu: filterMenu,
+                onTap: onTap)
+            prestamosBloque(prestamos)
+        })
+    }
+
+    // MARK: - Préstamos (2.4)
+
+    /// Los préstamos viven en el grupo de dos de la persona («Sin grupo»), el que ya existe: no se crea ninguno.
+    private var prestamosFicha: PrestamosFichaModelo? {
+        guard let group = viewModel.liveGroups.first(where: \.isPerson) else { return nil }
+        let key = group.cloudKitZoneID
+        guard let vm = viewModel.viewModel(for: key) else { return nil }
+        return PrestamosFichaModelo(
+            persona: person.name, group: group, viewModel: vm, personMemberIDs: viewModel.personMemberIDs(in: key),
+            puedeAnotar: eligibleGroups.contains { $0.cloudKitZoneID == key })
+    }
+
+    /// Las acciones de préstamo bajo la fila de «Nuevo gasto» de la página «Gastos»; `nil` si no hay bloque.
+    private var prestamosAcciones: AnyView? {
+        guard let ficha = prestamosFicha, PrestamosFichaModelo.muestra(filter: filter, personKey: ficha.groupKey) else {
+            return nil
+        }
+        return AnyView(prestamosBloque(.acciones))
+    }
+
+    @ViewBuilder
+    private func prestamosBloque(_ parte: PrestamosFichaBloque.Parte) -> some View {
+        if let ficha = prestamosFicha, PrestamosFichaModelo.muestra(filter: filter, personKey: ficha.groupKey) {
+            PrestamosFichaBloque(
+                persona: person.name,
+                prestamos: ficha.prestamos,
+                netoPorDivisa: CompartidoPersonDetailLogic.netCents(slices, filter: filter),
+                tieneOtrosGrupos: filter == .all && slices.contains { $0.groupKey != ficha.groupKey },
+                puedeAnotar: ficha.puedeAnotar,
+                onNuevo: { sheet = .prestamo(.alta(groupKey: ficha.groupKey, sentido: $0)) },
+                onAbono: { sheet = .prestamo(.abono(groupKey: ficha.groupKey, prestamo: $0)) },
+                onRecordarle: { sheet = .prestamo(.imagen(groupKey: ficha.groupKey, prestamo: $0)) },
+                onFecha: { sheet = .prestamo(.fecha(groupKey: ficha.groupKey, prestamo: $0)) },
+                parte: parte)
+        }
     }
 
     // MARK: - Gastos
@@ -265,7 +310,8 @@ struct CompartidoPersonDetailView: View {
             onReceipt: canAdd ? { source in startReceipt(source) } : nil,
             onRefresh: { await viewModel.refreshFromCloud() },
             showsFloatingNew: $showFloatingNew,
-            header: hero(onTap: { selectPage(.balances) }),
+            header: hero(onTap: { selectPage(.balances) }, prestamos: .resumen),
+            belowActions: prestamosAcciones,
             currentMemberIDForExpense: { expense in
                 groupOfItem[expense.id].flatMap { viewModel.viewModel(for: $0)?.currentMemberID }
             },
@@ -630,7 +676,15 @@ struct CompartidoPersonDetailView: View {
                 onConfirm: { recordAll(plan) }
             )
             .yalaSheetDetents([.medium, .large])
+        case .prestamo(let hoja):
+            if let ficha = prestamosFicha, ficha.groupKey == hoja.groupKey {
+                PrestamosHojaRouter(hoja: hoja, ficha: ficha, onGuardado: prestamoGuardado)
+            }
         }
+    }
+
+    private func prestamoGuardado() {
+        for vm in viewModel.viewModels.values { vm.loadData() }
     }
 
     /// El aviso de «Saldar» del detalle de grupo (decisión 37 de 2.3, C3): qué pasó, cómo queda la pareja y «Deshacer».

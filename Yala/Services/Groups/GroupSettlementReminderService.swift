@@ -43,6 +43,7 @@
 
 import Foundation
 import SwiftData
+import UserNotifications
 
 @MainActor
 final class GroupSettlementReminderService {
@@ -56,6 +57,9 @@ final class GroupSettlementReminderService {
     /// Sustituye el envío real en tests. Mismo contrato que `NotificationService.sendNotification`:
     /// `true` = iOS aceptó el request.
     var sendOverride: ((_ title: String, _ body: String, _ deepLink: String) async -> Bool)?
+
+    /// Sustituye la programación real de los avisos de préstamo en tests: lo que se programa y lo que se retira.
+    var prestamosOverride: ((_ programar: [ProgramacionPrestamo], _ retirar: [String]) -> Void)?
 
     private init() {
         self.tracker = .shared
@@ -73,6 +77,9 @@ final class GroupSettlementReminderService {
     // MARK: - Chequeo principal
 
     func checkPendingSettlementsAndNotify(now: Date = .now) async {
+        // Préstamos (2.4): su aviso no depende del interruptor de este nudge ni del maestro de Grupos; lo gobiernan
+        // los ajustes de avisos 2.4 al programarlo. Aquí solo se apunta en la Bandeja lo que ya tocó.
+        revisarPrestamosVencidos(now: now)
         // Gate 1 — el toggle propio (default false: nadie recibe esto sin encenderlo).
         guard UserDefaults.standard.bool(forKey: AppPreferences.Keys.groupSettlementRemindersEnabled) else { return }
 
@@ -388,5 +395,145 @@ enum Avisos24DeudaText {
     /// «Última actividad: 2 de noviembre.»
     static func ultimaActividad(_ fecha: String) -> String {
         String(format: string("ultimaActividad"), locale: LanguageManager.resolved.locale, fecha)
+    }
+}
+
+// MARK: - Préstamos con personas (2.4)
+
+/// El recordatorio suave de un préstamo: a las 9:00 del día acordado, solo a quien prestó, con el nivel «Te conviene
+/// saber» de los avisos 2.4 (no suena; va a Bandeja › Avisos). No hay un tipo propio de préstamo y añadirlo cae fuera
+/// del encargo (`TipoAviso24.swift`): va como `.grupoTePagaron`, el aviso de dinero de Grupos de ese nivel.
+///
+/// Dos caminos que se cubren: la notificación de calendario que iOS entrega a su hora (y que `recogerEntregados` pasa
+/// a la Bandeja al volver), y `revisarPrestamosVencidos`, que al volver a primer plano apunta en la Bandeja los que ya
+/// tocaron aunque las notificaciones estén apagadas. Los dos con el mismo id, así que no se duplican.
+extension GroupSettlementReminderService {
+    nonisolated static func idPrestamo(_ id: UUID) -> String { "prestamo-\(id.uuidString)" }
+
+    /// Sustituible en tests: lo que se programaría (id, fecha) y lo que se retira.
+    nonisolated struct ProgramacionPrestamo: Equatable, Sendable {
+        let id: String
+        let fecha: Date
+        let titulo: String
+        let cuerpo: String
+    }
+
+    /// Qué hay que programar y qué retirar para los préstamos de una persona. Puro.
+    nonisolated static func planPrestamos(_ prestamos: [PrestamosLogic.Prestamo], persona: String, ahora: Date,
+                                          calendar: Calendar = .current,
+                                          texto: (PrestamosLogic.Prestamo) -> (titulo: String, cuerpo: String))
+        -> (programar: [ProgramacionPrestamo], retirar: [String])
+    {
+        var programar: [ProgramacionPrestamo] = []
+        var retirar: [String] = []
+        for prestamo in prestamos {
+            let id = idPrestamo(prestamo.id)
+            guard let momento = PrestamosLogic.momentoDelAviso(prestamo, calendar: calendar), momento > ahora else {
+                retirar.append(id)
+                continue
+            }
+            let (titulo, cuerpo) = texto(prestamo)
+            programar.append(ProgramacionPrestamo(id: id, fecha: momento, titulo: titulo, cuerpo: cuerpo))
+        }
+        return (programar, retirar)
+    }
+
+    /// El texto del aviso: «Diego: hoy era la fecha acordada» / «Te debe S/ 350.00 de los S/ 500.00 del 14 nov.».
+    static func textoPrestamo(_ prestamo: PrestamosLogic.Prestamo, persona: String) -> (titulo: String, cuerpo: String) {
+        (PrestamosTexto.avisoTitulo(persona),
+         PrestamosTexto.avisoCuerpo(
+            pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa),
+            total: PrestamosFichaDatos.dinero(prestamo.montoCentimos, prestamo.divisa),
+            fecha: PrestamosFichaDatos.fechaCorta(prestamo.fecha)))
+    }
+
+    /// Reprograma los avisos de los préstamos de una persona tras crear, abonar o mover la fecha.
+    func sincronizarPrestamos(_ prestamos: [PrestamosLogic.Prestamo], persona: String, ahora: Date = .now) {
+        let plan = Self.planPrestamos(prestamos, persona: persona, ahora: ahora) {
+            Self.textoPrestamo($0, persona: persona)
+        }
+        if let override = prestamosOverride {
+            override(plan.programar, plan.retirar)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: plan.retirar + plan.programar.map(\.id))
+        let ajustes = Ajustes24Almacen.leer()
+        for item in plan.programar {
+            guard let efectivo = DecidirAviso24.programado(.grupoTePagaron, para: item.fecha, ajustes: ajustes) else {
+                continue
+            }
+            let content = UNMutableNotificationContent()
+            content.title = item.titulo
+            content.body = item.cuerpo
+            content.userInfo = ["deepLink": "compartido"]
+            Avisos24Envio.aplicar(efectivo.interrupcion, tipo: .grupoTePagaron, a: content)
+            let partes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: efectivo.fecha)
+            let request = UNNotificationRequest(
+                identifier: item.id, content: content,
+                trigger: UNCalendarNotificationTrigger(dateMatching: partes, repeats: false))
+            center.add(request) { error in
+                #if DEBUG
+                if let error { print("GroupSettlementReminderService: Error scheduling loan reminder: \(error)") }
+                #endif
+            }
+        }
+    }
+
+    /// Al volver a primer plano: los préstamos cuyo aviso ya tocó se apuntan en la Bandeja (una vez, por id).
+    func revisarPrestamosVencidos(now: Date = .now) {
+        guard let context = modelContext else { return }
+        let pagos: [SplitSettlement]
+        let grupos: [SplitGroup]
+        do {
+            pagos = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate<SplitSettlement> { $0.isLoan }))
+            grupos = try context.fetch(FetchDescriptor<SplitGroup>())
+        } catch {
+            #if DEBUG
+            print("GroupSettlementReminderService: Error fetching loans: \(error)")
+            #endif
+            return
+        }
+        guard !pagos.isEmpty else { return }
+        let yaEnBandeja = Set(AvisosGuardados24Almacen.leer().map(\.id))
+        for grupo in grupos where grupo.isPerson && !grupo.isDeleted {
+            let key = grupo.cloudKitZoneID
+            let delGrupo = pagos.filter { $0.groupZoneID == key }
+            guard !delGrupo.isEmpty else { continue }
+            let miembros: [SplitMember]
+            do {
+                miembros = try GroupService.shared.fetchMembers(for: grupo)
+            } catch {
+                #if DEBUG
+                print("GroupSettlementReminderService: Error fetching members: \(error)")
+                #endif
+                continue
+            }
+            // Identidad RESUELTA, no el flag `isCurrentUser`: en el canal backend nace apagado.
+            guard let yoMiembro = GroupExpenseService.resolveCurrentUserMember(from: miembros) else { continue }
+            let yo = yoMiembro.id.uuidString
+            let otros = miembros.filter { $0.id != yoMiembro.id }
+            let persona = otros.first?.displayName ?? grupo.name
+            let todos: [SplitSettlement]
+            do {
+                todos = try GroupExpenseService.shared.fetchSettlements(for: grupo)
+            } catch {
+                #if DEBUG
+                print("GroupSettlementReminderService: Error fetching settlements: \(error)")
+                #endif
+                continue
+            }
+            let prestamos = PrestamosLogic.prestamos(PrestamosFichaDatos.pagos(
+                settlements: todos, myMemberID: yo, personMemberIDs: Set(otros.map { $0.id.uuidString })))
+            for prestamo in prestamos where PrestamosLogic.avisoVencido(prestamo, ahora: now)
+                && !yaEnBandeja.contains(Self.idPrestamo(prestamo.id)) {
+                let texto = PrestamosTexto.bandejaTitulo(
+                    persona: persona, pendiente: PrestamosFichaDatos.dinero(prestamo.pendienteCentimos, prestamo.divisa))
+                Avisos24Envio.guardar(
+                    tipo: .grupoTePagaron, id: Self.idPrestamo(prestamo.id), titulo: texto,
+                    cuerpo: PrestamosTexto.bandejaCuerpo, destino: "compartido",
+                    ahora: PrestamosLogic.momentoDelAviso(prestamo) ?? now)
+            }
+        }
     }
 }

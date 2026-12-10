@@ -176,6 +176,7 @@ struct GroupBridgeStatsAdjustment {
     static func build(
         from transactions: [TransactionItem],
         loanToGroupsSubcatIDs: Set<PersistentIdentifier> = [],
+        personLoanLegIDs: Set<PersistentIdentifier> = [],
         converter: CurrencyConverting = CurrencyConverter.shared
     ) -> GroupBridgeStatsAdjustment {
         // Agrupar SOLO gastos bridgeados. Settlements usan `splitSettlementID` (splitExpenseID nil)
@@ -252,6 +253,13 @@ struct GroupBridgeStatsAdjustment {
             }
         }
 
+        // Préstamos con personas (2.4): las filas de un préstamo o de su devolución no son gasto ni ingreso. Valen cero
+        // para lo que suma gastos y se saltan en lo que separa ingresos de gastos (`PrestamosEnEstadisticas`).
+        for id in personLoanLegIDs {
+            adjustedReal[id] = AdjustedAmounts(native: 0, preferred: 0, approximatePreferred: 0)
+            suppressed.insert(id)
+        }
+
         return GroupBridgeStatsAdjustment(adjustedReal: adjustedReal, suppressed: suppressed)
     }
 
@@ -303,6 +311,7 @@ struct GroupBridgeStatsAdjustment {
         build(
             from: transactions,
             loanToGroupsSubcatIDs: GroupBridgeSystemEntities.loanToGroupsSubcategoryIDs(context: context),
+            personLoanLegIDs: PrestamosEnEstadisticas.filas(de: transactions, context: context),
             converter: converter
         )
     }

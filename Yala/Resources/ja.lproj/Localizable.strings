@@ -5189,6 +5189,60 @@
 /* Desenlace Volver a iCloud (la Reversa) */
 "settings.yalaAccountReturnICloud" = "iCloud に戻す";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "貸した";
+"prestamos.boton.mePresto" = "借りた";
+"prestamos.boton.abono" = "返済を記録";
+"prestamos.boton.recordarle" = "リマインド";
+"prestamos.chip" = "貸し借り";
+"prestamos.filaPrestamo" = "%1$@ が %2$@ に貸しました";
+"prestamos.desglose.prestamo" = "%@の貸し借り";
+"prestamos.desglose.resto" = "グループなし";
+"prestamos.desglose.restoOtros" = "その他";
+"prestamos.desglose.abonoDeEl" = "%2$@のうち%1$@を返済済み";
+"prestamos.desglose.abonoTuyo" = "%2$@のうち%1$@を返済しました";
+"prestamos.nota.porCobrar" = "%@は「未回収」にあり、残高とキャッシュフローに含まれます。";
+"prestamos.nota.porPagar" = "%@は「未払い」にあり、残高とキャッシュフローに含まれます。";
+"prestamos.fecha.fila" = "返済日";
+"prestamos.alta.titulo.lePreste" = "%@に貸した";
+"prestamos.alta.titulo.mePresto" = "%@から借りた";
+"prestamos.alta.cuanto" = "いくら？";
+"prestamos.alta.desde" = "出金元";
+"prestamos.alta.entraA" = "入金先";
+"prestamos.alta.fecha" = "日付";
+"prestamos.alta.paraCuando" = "いつまでに？";
+"prestamos.alta.opcional" = "任意";
+"prestamos.alta.sinFecha" = "日付なし";
+"prestamos.alta.recordarme" = "その日に通知する";
+"prestamos.alta.nota" = "メモ";
+"prestamos.alta.explica.lePreste" = "利息なし：%@は貸した額をそのまま返します。「未回収」に入り、支出にはなりません。";
+"prestamos.alta.explica.mePresto" = "利息なし：%@に借りた額をそのまま返します。「未払い」に入り、収入にはなりません。";
+"prestamos.alta.guardar" = "貸し借りを保存";
+"prestamos.alta.elegirCuenta" = "口座を選択";
+"prestamos.error.guardar" = "保存できませんでした。接続を確認して、もう一度お試しください。";
+"prestamos.abono.titulo.deEl" = "%@からの返済";
+"prestamos.abono.titulo.tuyo" = "%@への返済";
+"prestamos.abono.teDebe" = "%2$@のうち%1$@が未回収";
+"prestamos.abono.leDebes" = "%2$@のうち%1$@が未払い";
+"prestamos.abono.todo" = "全額 · %@";
+"prestamos.abono.parte" = "一部";
+"prestamos.abono.saleDe" = "出金元";
+"prestamos.abono.despues" = "この返済後 · 残り%@";
+"prestamos.abono.explica.entra" = "「未回収」から%@に移ります。収入ではありません。";
+"prestamos.abono.explica.sale" = "%@から出て、「未払い」が減ります。支出ではありません。";
+"prestamos.abono.apuntar" = "返済を記録";
+"prestamos.abono.error" = "返済を記録できませんでした。%@の残額は変わりません。接続を確認して、もう一度お試しください。";
+"prestamos.aviso.titulo" = "%@：今日が約束の日でした";
+"prestamos.aviso.cuerpo" = "%3$@の%2$@のうち、%1$@が未回収です。";
+"prestamos.bandeja.titulo" = "%1$@の未回収：%2$@";
+"prestamos.bandeja.cuerpo" = "今日が約束の日でした。この通知はあなたにだけ届いています。";
+"prestamos.imagen.titulo" = "%1$@があなたに%2$@を貸しました";
+"prestamos.imagen.faltan" = "残り%@";
+"prestamos.imagen.abonaste" = "%2$@に%1$@を返済";
+"prestamos.imagen.compartir" = "画像を共有";
+"prestamos.flujo.teDevuelve" = "%@が返済";
+"prestamos.flujo.aPersona" = "%@へ";
+
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "データはあなたの iCloud に戻り、アカウントは一時停止になります。";
 

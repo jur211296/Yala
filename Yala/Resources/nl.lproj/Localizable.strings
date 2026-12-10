@@ -5189,6 +5189,60 @@
 /* Desenlace Volver a iCloud (la Reversa) */
 "settings.yalaAccountReturnICloud" = "Terug naar je iCloud";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Uitgeleend";
+"prestamos.boton.mePresto" = "Geleend";
+"prestamos.boton.abono" = "Terugbetaling toevoegen";
+"prestamos.boton.recordarle" = "Herinneren";
+"prestamos.chip" = "Lening";
+"prestamos.filaPrestamo" = "%1$@ heeft %2$@ geld geleend";
+"prestamos.desglose.prestamo" = "Lening van %@";
+"prestamos.desglose.resto" = "Zonder groep";
+"prestamos.desglose.restoOtros" = "De rest";
+"prestamos.desglose.abonoDeEl" = "Betaalde %1$@ van %2$@ terug";
+"prestamos.desglose.abonoTuyo" = "Je betaalde %1$@ van %2$@ terug";
+"prestamos.nota.porCobrar" = "De %@ staat bij “Te ontvangen” en telt mee in je saldo en in Kasstroom.";
+"prestamos.nota.porPagar" = "De %@ staat bij “Te betalen” en telt mee in je saldo en in Kasstroom.";
+"prestamos.fecha.fila" = "Terugbetaaldatum";
+"prestamos.alta.titulo.lePreste" = "Uitgeleend aan %@";
+"prestamos.alta.titulo.mePresto" = "Geleend van %@";
+"prestamos.alta.cuanto" = "Hoeveel?";
+"prestamos.alta.desde" = "Van";
+"prestamos.alta.entraA" = "Naar";
+"prestamos.alta.fecha" = "Datum";
+"prestamos.alta.paraCuando" = "Wanneer terug?";
+"prestamos.alta.opcional" = "Optioneel";
+"prestamos.alta.sinFecha" = "Geen datum";
+"prestamos.alta.recordarme" = "Herinner me die dag";
+"prestamos.alta.nota" = "Notitie";
+"prestamos.alta.explica.lePreste" = "Zonder rente: %@ betaalt je precies terug wat je hebt uitgeleend. Het komt bij “Te ontvangen” en is geen uitgave.";
+"prestamos.alta.explica.mePresto" = "Zonder rente: je betaalt %@ precies terug wat je hebt geleend. Het komt bij “Te betalen” en is geen inkomen.";
+"prestamos.alta.guardar" = "Lening opslaan";
+"prestamos.alta.elegirCuenta" = "Kies een rekening";
+"prestamos.error.guardar" = "De lening kon niet worden opgeslagen. Controleer je verbinding en probeer het opnieuw.";
+"prestamos.abono.titulo.deEl" = "Terugbetaling van %@";
+"prestamos.abono.titulo.tuyo" = "Terugbetaling aan %@";
+"prestamos.abono.teDebe" = "Is je %1$@ van %2$@ schuldig";
+"prestamos.abono.leDebes" = "Je bent %1$@ van %2$@ schuldig";
+"prestamos.abono.todo" = "Alles · %@";
+"prestamos.abono.parte" = "Een deel";
+"prestamos.abono.saleDe" = "Van";
+"prestamos.abono.despues" = "Na deze terugbetaling · nog %@";
+"prestamos.abono.explica.entra" = "Gaat van “Te ontvangen” naar %@. Het is geen inkomen.";
+"prestamos.abono.explica.sale" = "Gaat van %@ af en verlaagt “Te betalen”. Het is geen uitgave.";
+"prestamos.abono.apuntar" = "Terugbetaling opslaan";
+"prestamos.abono.error" = "De terugbetaling kon niet worden opgeslagen. Wat %@ schuldig was, blijft gelijk. Controleer je verbinding en probeer het opnieuw.";
+"prestamos.aviso.titulo" = "%@: vandaag was de afgesproken datum";
+"prestamos.aviso.cuerpo" = "Is je %1$@ schuldig van de %2$@ van %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ is je %2$@ schuldig";
+"prestamos.bandeja.cuerpo" = "Vandaag was de afgesproken datum. Alleen jij krijgt deze melding.";
+"prestamos.imagen.titulo" = "%1$@ leende je %2$@";
+"prestamos.imagen.faltan" = "Nog %@";
+"prestamos.imagen.abonaste" = "Je betaalde %1$@ terug op %2$@";
+"prestamos.imagen.compartir" = "Afbeelding delen";
+"prestamos.flujo.teDevuelve" = "%@ betaalt je terug";
+"prestamos.flujo.aPersona" = "Aan %@";
+
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "Je gegevens gaan terug naar je iCloud; je account wordt gepauzeerd.";
 

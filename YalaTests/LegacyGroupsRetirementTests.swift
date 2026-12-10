@@ -638,7 +638,9 @@ struct LegacyGroupsRetirementWiringTests {
         // debajo de su `SplitGroup(`, como su hermano `createAsPendingMember`.
         // 11 desde el 2026-11-10: «Piso compartido» y «Grupo sin gastos» (`-uitest-seed-group-cross-debts`, mejoras
         // necesarias 2.3 · lote 06) nacen backend en `seedCrossDebtsGroups`, cada uno justo debajo de su `SplitGroup(`.
-        #expect(constructions == 11,"Cambió el número de grupos del seed; revisa que todos sigan siendo backend.")
+        // 12 desde el 2026-12-10: el grupo de dos de Diego (`-uitest-seed-person-loans`, préstamos con personas 2.4)
+        // nace backend en `seedPersonLoansGroup`, justo debajo de su `SplitGroup(`.
+        #expect(constructions == 12,"Cambió el número de grupos del seed; revisa que todos sigan siendo backend.")
         #expect(marks == constructions,
                 "Un grupo del seed volvió a nacer legacy: la retirada lo oculta y los XCUITest de Grupos se quedan sin datos.")
     }

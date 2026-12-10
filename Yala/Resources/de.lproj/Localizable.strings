@@ -5184,6 +5184,60 @@
 "settings.yalaAccountDeleteScope" = "Alles wird gelöscht, für immer.";
 
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Verliehen";
+"prestamos.boton.mePresto" = "Geliehen";
+"prestamos.boton.abono" = "Rückzahlung erfassen";
+"prestamos.boton.recordarle" = "Erinnern";
+"prestamos.chip" = "Darlehen";
+"prestamos.filaPrestamo" = "%1$@ hat %2$@ Geld geliehen";
+"prestamos.desglose.prestamo" = "Darlehen vom %@";
+"prestamos.desglose.resto" = "Ohne Gruppe";
+"prestamos.desglose.restoOtros" = "Alles andere";
+"prestamos.desglose.abonoDeEl" = "Hat %1$@ von %2$@ zurückgezahlt";
+"prestamos.desglose.abonoTuyo" = "Du hast %1$@ von %2$@ zurückgezahlt";
+"prestamos.nota.porCobrar" = "Die %@ stehen unter „Ausstehend“ und zählen zu deinem Saldo und zum Cashflow.";
+"prestamos.nota.porPagar" = "Die %@ stehen unter „Zu zahlen“ und zählen zu deinem Saldo und zum Cashflow.";
+"prestamos.fecha.fila" = "Rückzahlungsdatum";
+"prestamos.alta.titulo.lePreste" = "Verliehen an %@";
+"prestamos.alta.titulo.mePresto" = "Geliehen von %@";
+"prestamos.alta.cuanto" = "Wie viel?";
+"prestamos.alta.desde" = "Von";
+"prestamos.alta.entraA" = "Geht auf";
+"prestamos.alta.fecha" = "Datum";
+"prestamos.alta.paraCuando" = "Bis wann?";
+"prestamos.alta.opcional" = "Optional";
+"prestamos.alta.sinFecha" = "Kein Datum";
+"prestamos.alta.recordarme" = "An dem Tag erinnern";
+"prestamos.alta.nota" = "Notiz";
+"prestamos.alta.explica.lePreste" = "Ohne Zinsen: %@ zahlt dir genau das zurück, was du verliehen hast. Es landet unter „Ausstehend“ und ist keine Ausgabe.";
+"prestamos.alta.explica.mePresto" = "Ohne Zinsen: Du zahlst %@ genau das zurück, was du geliehen hast. Es landet unter „Zu zahlen“ und ist keine Einnahme.";
+"prestamos.alta.guardar" = "Darlehen speichern";
+"prestamos.alta.elegirCuenta" = "Wähle ein Konto";
+"prestamos.error.guardar" = "Das Darlehen konnte nicht gespeichert werden. Prüf deine Verbindung und versuch es noch mal.";
+"prestamos.abono.titulo.deEl" = "Rückzahlung von %@";
+"prestamos.abono.titulo.tuyo" = "Rückzahlung an %@";
+"prestamos.abono.teDebe" = "Schuldet dir %1$@ von %2$@";
+"prestamos.abono.leDebes" = "Du schuldest %1$@ von %2$@";
+"prestamos.abono.todo" = "Alles · %@";
+"prestamos.abono.parte" = "Einen Teil";
+"prestamos.abono.saleDe" = "Von";
+"prestamos.abono.despues" = "Nach dieser Rückzahlung · noch %@";
+"prestamos.abono.explica.entra" = "Geht von „Ausstehend“ auf %@. Keine Einnahme.";
+"prestamos.abono.explica.sale" = "Geht von %@ ab und senkt „Zu zahlen“. Keine Ausgabe.";
+"prestamos.abono.apuntar" = "Rückzahlung speichern";
+"prestamos.abono.error" = "Die Rückzahlung konnte nicht gespeichert werden. Was %@ schuldete, bleibt gleich. Prüf deine Verbindung und versuch es noch mal.";
+"prestamos.aviso.titulo" = "%@: Heute war der vereinbarte Tag";
+"prestamos.aviso.cuerpo" = "Schuldet dir %1$@ von den %2$@ vom %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ schuldet dir %2$@";
+"prestamos.bandeja.cuerpo" = "Heute war der vereinbarte Tag. Nur du bekommst diese Erinnerung.";
+"prestamos.imagen.titulo" = "%1$@ hat dir %2$@ geliehen";
+"prestamos.imagen.faltan" = "Noch %@";
+"prestamos.imagen.abonaste" = "Du hast am %2$@ %1$@ zurückgezahlt";
+"prestamos.imagen.compartir" = "Bild teilen";
+"prestamos.flujo.teDevuelve" = "%@ zahlt dir zurück";
+"prestamos.flujo.aPersona" = "An %@";
+
 /* Header de la subseccion Tu cuenta en Seguridad (§3.2) */
 "settings.accountSubsectionTitle" = "Dein Konto";
 

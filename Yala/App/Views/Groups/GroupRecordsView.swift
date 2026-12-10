@@ -58,6 +58,9 @@ struct GroupRecordsView: View {
     /// Compartido · detalle de persona (lote 2): la cabecera propia (la cifra con el filtro de grupo) en el sitio de la
     /// del grupo. `nil` en el detalle de grupo.
     var header: AnyView?
+    /// Compartido · detalle de persona (préstamos 2.4): lo que va justo debajo de la fila de «Nuevo gasto» («Le presté
+    /// / Me prestó», la fecha para devolver). La maqueta lo pone ahí, y encima empujaría la fila hacia abajo.
+    var belowActions: AnyView? = nil
     /// Compartido · detalle de persona: los gastos vienen de varios grupos y tu fila de miembro cambia en cada uno.
     /// `nil` → `currentMemberID` (un grupo).
     var currentMemberIDForExpense: ((SplitExpense) -> String?)?
@@ -117,6 +120,11 @@ struct GroupRecordsView: View {
             quickActions
                 .padding(.horizontal, DS.Spacing.lg)
                 .padding(.top, DS.Spacing.sm)
+            if let belowActions {
+                belowActions
+                    .padding(.horizontal, DS.Spacing.lg)
+                    .padding(.top, DS.Spacing.md)
+            }
             YalaEmptyState(
                 icon: "receipt",
                 title: L10n.Groups.Expense.noExpenses,
@@ -165,6 +173,11 @@ struct GroupRecordsView: View {
                     .padding(.bottom, DS.Spacing.sm)
                     .transaction { $0.animation = nil }
                     .modifier(FloatingNewReveal(showsFloating: showsFloatingNew))
+                if let belowActions {
+                    belowActions
+                        .padding(.bottom, DS.Spacing.sm)
+                        .transaction { $0.animation = nil }
+                }
                 // Presupuesto del grupo (G14). Deliberadamente COMPACTA: la primera fila de gastos
                 // tiene que seguir siendo alcanzable sin scroll (`GroupsSmokeUITests` la tapea así).
                 if let budgetProgress {
@@ -378,12 +391,15 @@ struct GroupRecordsView: View {
                 .background(Circle().fill(Color(.secondarySystemFill)))
 
             VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                Text(L10n.Groups.Settlement.entryDescription)
+                // Préstamos con personas (2.4): el préstamo se nombra como tal; sus abonos siguen como pagos.
+                Text(settlement.isLoan ? PrestamosTexto.chip : L10n.Groups.Settlement.entryDescription)
                     .font(DS.Typography.label)
                     .foregroundStyle(.primary)
                     .lineLimit(1)
 
-                Text(L10n.Groups.Settlement.feedRow(fromName, toName))
+                Text(settlement.isLoan
+                     ? PrestamosTexto.filaPrestamo(fromName, toName)
+                     : L10n.Groups.Settlement.feedRow(fromName, toName))
                     .font(DS.Typography.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

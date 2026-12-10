@@ -719,6 +719,9 @@ final class CashFlowPlanViewModel {
             } ?? .none,
             currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             lastMonth: lastMonth, now: now, calendar: calendar
+        ) + PrestamosEnFlujo.ocurrencias(
+            context: modelContext, divisa: currencyCode, converter: converter,
+            ahora: now, ultimoMes: lastMonth, calendar: calendar
         )
         projection = CashFlowProjectionCalculator.calculate(
             plan: plan,
@@ -834,6 +837,9 @@ final class CashFlowPlanViewModel {
                 } ?? .none,
                 currencyCode: currencyCode, adjustment: adjustment, converter: converter,
                 lastMonth: lastMonth, now: now, calendar: calendar
+            ) + PrestamosEnFlujo.ocurrencias(
+                context: modelContext, divisa: currencyCode, converter: converter,
+                ahora: now, ultimoMes: lastMonth, calendar: calendar
             )
             try await cesion.ceder()
 

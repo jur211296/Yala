@@ -11,5 +11,5 @@
   "classification": "deterministic",
   "coverage": "xcuitest:YalaUITests/CompartidoSeccionPersonasUITests + unit:YalaTests/CompartidoSeccionPersonas/CompartidoPersonasLogicTests,CompartidoChipLogicTests,CompartidoCableadoTests | 2026-11-26 (lote 1 de Compartido, 2.3): la pestaña Grupos se llama «Compartido» en los 16 idiomas sin cambiar de id; chips «Grupos | Personas» de Planificación; en los dos, el mismo «Te deben en total», la fila de captura y «Dividir una boleta»; Grupos igual que hoy; Personas con una tarjeta por persona (juntada por cuenta entre grupos, neto por moneda con las deudas de cada tarjeta de grupo, archivados incluidos) y «Ver liquidadas (N)» plegable; «Añadir persona» en la barra del chip Personas. Capturas claro/oscuro en CompartidoCapturasUITests. Device-QA en el ticket.",
   "owner": "frank",
-  "lastVerified": "2026-11-26"
+  "lastVerified": "2026-12-10"
 }

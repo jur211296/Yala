@@ -1,0 +1,12 @@
+{
+  "area": "prestamos-personas-2-4",
+  "codeGlobs": [
+    "Yala/App/Views/Compartido/Prestamos*.swift",
+    "Yala/App/Logic/Prestamos/*.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PrestamosPersonasUITests + unit:YalaTests/Prestamos/PrestamosLogicTests,PrestamosPuenteTests,PrestamosFlujoTests | 2026-12-10 (préstamos con personas, 2.4): «Le presté / Me prestó» en la ficha de la persona sin grupo, con abonos (todo o una parte), saldo «por cobrar» que no cuenta como gasto ni ingreso, desglose junto a lo sin grupo, barra de lo abonado, fecha acordada con recordatorio para quien prestó, la marca «Préstamo» en la tarjeta de Personas y el Flujo de caja con lo pendiente en su fecha. Semilla `-uitest-seed-person-loans`. El sync a otro dispositivo espera la columna del servidor (qa/cloud/prestamos_2_4_*).",
+  "owner": "frank",
+  "lastVerified": "2026-12-10"
+}

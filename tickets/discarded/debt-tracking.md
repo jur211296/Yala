@@ -1,13 +1,14 @@
 ---
 id: debt-tracking
-status: backlog
+status: discarded
 priority: low
 area: general
 created: 2026-07-01
-updated: 2026-10-08
+updated: 2026-12-10
 source: YalaWiki/Ideas/Tracking de deudas.md
 ---
 
+Why: Discarded 2026-12-10. Lo sustituye el préstamo con personas de 2.4 (`tickets/done/2026-12-07-maquetas-prestamos-personas-2-4.md`, opción A1 de Jürgen del 9-dic); los préstamos de banco con cuotas van en la card de Cuotas.
 
 # Tracking de deudas
 
