@@ -61,6 +61,12 @@ struct BudgetEditorView: View {
     @State private var selectedTags: Set<PersistentIdentifier> = []
     @State private var selectedNeeds: Set<SubcategoryNeed> = []
     @State private var includeSharedExpenses: Bool = true
+
+    // Cómo se fija el límite (Presupuestos y avisos con IA 2.4, lote 2). Solo en mensuales.
+    @State private var limitRule: LimiteDelPresupuesto.Regla = .fijo
+    @State private var limitRulePercentText: String = "20"
+    /// Lo que daría la regla con lo que hay en el formulario (`BudgetEditorViewModel.vistaPreviaDelLimite`).
+    @State private var limitPreview: LimiteDelPresupuesto.Resultado?
     /// «Contar mi parte de los gastos de grupo» solo sale con algún grupo (UX 2.2 · L9-13).
     @State private var hasGroups = false
 
@@ -98,6 +104,11 @@ struct BudgetEditorView: View {
 
                     // Basic Information Section
                     basicInfoSection
+
+                    // ¿Cómo se fija el límite? (lote 2 de 2.4): un monto fijo, según lo que ganas o según lo que gastas.
+                    if selectedPeriodType == .monthly {
+                        limitRuleSection
+                    }
 
                     // Qué gastos cuenta, bajo el límite (UX 2.2 · L9-2): es lo que más cambia el número, y estaba al final.
                     whatCountsSection
@@ -246,7 +257,7 @@ struct BudgetEditorView: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: DS.Spacing.xs) {
                         // El importe lleva rótulo (UX 2.2 · L9-2): sin él no se sabía que era el límite.
-                        Text("\(L10n.UXL9.limitLabel) · \(currencyCode)")
+                        Text("\(followsLimitRule ? L10n.PresupuestosIALimite.montoRespaldo : L10n.UXL9.limitLabel) · \(currencyCode)")
                             .font(DS.Typography.caption)
                             .foregroundStyle(.secondary)
                         TextField("0.00", text: $limitAmount, selection: $amountSelection)
@@ -277,6 +288,202 @@ struct BudgetEditorView: View {
                 .padding()
             }
         }
+    }
+
+    // MARK: - ¿Cómo se fija el límite? (lote 2 de 2.4)
+
+    /// La regla cuenta solo en un mensual; en los demás el editor no la ofrece y se guarda «fijo».
+    private var followsLimitRule: Bool { selectedPeriodType == .monthly && limitRule != .fijo }
+
+    /// El porcentaje escrito, de 1 a 100. `nil` si no se entiende o se sale.
+    private var parsedLimitRulePercent: Double? {
+        let text = limitRulePercentText.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: ".")
+        guard let value = Double(text), value >= 1, value <= 100 else { return nil }
+        return value
+    }
+
+    static func percentText(_ value: Double) -> String {
+        value.rounded() == value ? String(Int(value)) : String(format: "%.1f", value)
+    }
+
+    /// Lo que cambia la vista previa: la regla y todo lo que decide qué gastos cuenta.
+    private struct LimitPreviewKey: Hashable {
+        let rule: LimiteDelPresupuesto.Regla
+        let percent: Double
+        let amount: Double
+        let currency: String
+        let accounts: Set<PersistentIdentifier>
+        let subcategories: Set<PersistentIdentifier>
+        let tags: Set<PersistentIdentifier>
+        let needs: Set<SubcategoryNeed>
+        let shared: Bool
+    }
+
+    private var limitPreviewKey: LimitPreviewKey {
+        LimitPreviewKey(rule: limitRule, percent: parsedLimitRulePercent ?? 0,
+                        amount: AmountInputHelper.parseDecimal(limitAmount), currency: currencyCode,
+                        accounts: selectedAccounts, subcategories: selectedSubcategories, tags: selectedTags,
+                        needs: selectedNeeds, shared: includeSharedExpenses)
+    }
+
+    private var limitRuleSection: some View {
+        SectionBox(title: L10n.PresupuestosIALimite.seccion) {
+            limitRuleRow(.fijo, title: L10n.PresupuestosIALimite.fijo,
+                         detail: L10n.PresupuestosIALimite.fijoDetalle(formattedRuleAmount(
+                             AmountInputHelper.parseDecimal(limitAmount))), key: "fixed")
+            SubsectionDivider()
+            limitRuleRow(.segunIngresos, title: L10n.PresupuestosIALimite.segunIngresos, detail: incomeRuleDetail,
+                         key: "income")
+            if limitRule == .segunIngresos {
+                SubsectionDivider()
+                limitRulePercentRow
+                if let preview = limitPreview, preview.siguioLaRegla, let ingresos = preview.ingresosDelMes {
+                    SubsectionDivider()
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(L10n.PresupuestosIALimite.ingresosDe(L10n.PresupuestosIALimite.nombreDelMes(.now)))
+                            .font(DS.Typography.body)
+                        Spacer(minLength: DS.Spacing.sm)
+                        Text(appPreferences.currency(ingresos, currencyCode: currencyCode, isEstimate:
+                            ApproximateMarkThreshold.marks(approximate: preview.ingresosAproximados, total: ingresos)))
+                            .font(DS.Typography.body)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("budget_limit_rule_income_detail")
+                    }
+                    .padding()
+                }
+            }
+            SubsectionDivider()
+            limitRuleRow(.segunGasto, title: L10n.PresupuestosIALimite.segunGasto, detail: spendingRuleDetail,
+                         key: "spending")
+            if let footer = limitRuleFooter {
+                Text(footer)
+                    .font(DS.Typography.caption)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal)
+                    .padding(.bottom)
+                    .accessibilityIdentifier("budget_limit_rule_footer")
+            }
+        }
+        .task(id: limitPreviewKey) { refreshLimitPreview() }
+    }
+
+    private func limitRuleRow(_ rule: LimiteDelPresupuesto.Regla, title: String, detail: String, key: String) -> some View {
+        let isSelected = limitRule == rule
+        return Button {
+            limitRule = rule
+            DS.Haptic.selection()
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.md) {
+                Image(systemName: isSelected ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(isSelected ? AnyShapeStyle(ThemeColor.thAccentText) : AnyShapeStyle(Color.secondary))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                    Text(title)
+                        .font(DS.Typography.body)
+                        .foregroundStyle(.primary)
+                    Text(detail)
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: DS.Spacing.none)
+            }
+            .padding()
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+        .accessibilityValue(isSelected ? "1" : "0")
+        .accessibilityIdentifier("budget_limit_rule_\(key)")
+    }
+
+    private var limitRulePercentRow: some View {
+        HStack {
+            Text(L10n.PresupuestosIALimite.porcentaje)
+                .font(DS.Typography.body)
+            Spacer(minLength: DS.Spacing.sm)
+            TextField(L10n.PresupuestosIALimite.porcentaje, text: $limitRulePercentText, prompt: Text(verbatim: "20"))
+                .labelsHidden()
+                .keyboardType(.numberPad)
+                .multilineTextAlignment(.trailing)
+                .font(DS.Typography.body)
+                .frame(maxWidth: 80)
+                .accessibilityIdentifier("budget_limit_rule_percent_field")
+            Text(verbatim: "%")
+                .font(DS.Typography.body)
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
+        }
+        .padding()
+    }
+
+    private func formattedRuleAmount(_ value: Double) -> String {
+        appPreferences.currency(value, currencyCode: currencyCode)
+    }
+
+    /// «20 % de tus ingresos → S/ 1,050.00 en diciembre», o la regla sin cifra si aún no hay datos.
+    private var incomeRuleDetail: String {
+        if let preview = limitPreview, preview.reglaElegida == .segunIngresos, preview.siguioLaRegla {
+            return L10n.PresupuestosIALimite.segunIngresosDetalle(
+                porcentaje: L10n.PresupuestosIALimite.porcentajeTexto(parsedLimitRulePercent ?? 0),
+                monto: appPreferences.currency(preview.limite, currencyCode: currencyCode, isEstimate:
+                    ApproximateMarkThreshold.marks(approximate: preview.magnitudAproximada, total: preview.limite)),
+                mes: L10n.PresupuestosIALimite.nombreDelMes(.now)
+            )
+        }
+        return L10n.PresupuestosIALimite.segunIngresosDetalleVacio
+    }
+
+    private var spendingRuleDetail: String {
+        if let preview = limitPreview, preview.reglaElegida == .segunGasto, preview.siguioLaRegla {
+            return L10n.PresupuestosIALimite.segunGastoDetalle(appPreferences.currency(
+                preview.limite, currencyCode: currencyCode,
+                isEstimate: ApproximateMarkThreshold.marks(approximate: preview.magnitudAproximada, total: preview.limite)))
+        }
+        return L10n.PresupuestosIALimite.segunGastoDetalleVacio
+    }
+
+    /// Cómo se recalcula, o por qué aún usa el monto escrito. Con monto fijo, nada.
+    private var limitRuleFooter: String? {
+        let amount = formattedRuleAmount(AmountInputHelper.parseDecimal(limitAmount))
+        switch limitRule {
+        case .fijo:
+            return nil
+        case .segunIngresos:
+            if let preview = limitPreview, preview.notas.contains(.sinIngresos) {
+                return L10n.PresupuestosIALimite.ingresosSinDatos(amount)
+            }
+            return L10n.PresupuestosIALimite.ingresosPie
+        case .segunGasto:
+            guard let preview = limitPreview else { return L10n.PresupuestosIALimite.gastoPie }
+            if preview.notas.contains(.sinHistoria) { return L10n.PresupuestosIALimite.gastoSinDatos(amount) }
+            if preview.notas.contains(where: { if case .provisional = $0 { return true } else { return false } }) {
+                return L10n.PresupuestosIALimite.gastoProvisional
+            }
+            return L10n.PresupuestosIALimite.gastoPie
+        }
+    }
+
+    /// La vista previa con lo que hay en el formulario. Con «fijo» no hay nada que calcular. Para «según lo que ganas»
+    /// se calcula con el porcentaje escrito; las otras dos reglas, aparte, para que cada fila diga su cifra.
+    private func refreshLimitPreview() {
+        guard limitRule != .fijo else {
+            limitPreview = nil
+            return
+        }
+        limitPreview = viewModel.vistaPreviaDelLimite(
+            regla: limitRule,
+            porcentaje: parsedLimitRulePercent ?? 0,
+            limiteFijo: AmountInputHelper.parseDecimal(limitAmount),
+            currencyCode: currencyCode,
+            selectedAccounts: selectedAccounts,
+            selectedSubcategories: selectedSubcategories,
+            selectedTags: selectedTags,
+            selectedNeeds: selectedNeeds,
+            includeSharedExpenses: includeSharedExpenses
+        )
     }
 
     // MARK: - Period Section
@@ -919,6 +1126,7 @@ struct BudgetEditorView: View {
         guard !name.isEmpty, !limitAmount.isEmpty, parsedAmount > 0 else {
             return false
         }
+        if followsLimitRule, limitRule == .segunIngresos, parsedLimitRulePercent == nil { return false }
         // Un «Único» va de un día a otro, los dos incluidos: el mismo día vale (lote 04 de mejoras necesarias 2.3).
         if selectedPeriodType == .unique
             && !Self.uniqueRangeIsValid(start: startDate, end: endDate, calendar: .current) {
@@ -973,6 +1181,10 @@ struct BudgetEditorView: View {
         )
         selectedPeriodType = BudgetPeriodType(rawValue: budget.periodType) ?? .monthly
         isActive = budget.isActive
+        limitRule = LimiteDelPresupuesto.Regla(guardada: budget.limitRule)
+        if budget.limitRulePercent > 0 { limitRulePercentText = Self.percentText(budget.limitRulePercent) }
+        // Con un presupuesto que ya existe, el prefill solo trae el límite y su regla («Ajustar a S/ X» de un aviso).
+        if let prefill { applyLimitPrefill(prefill) }
 
         if let start = budget.startDate {
             startDate = start
@@ -1069,7 +1281,9 @@ struct BudgetEditorView: View {
             selectedNeeds: selectedNeeds,
             alertEnabled: alertEnabled,
             alertThresholds: selectedThresholds,
-            includeSharedExpenses: includeSharedExpenses
+            includeSharedExpenses: includeSharedExpenses,
+            limitRule: limitRule,
+            limitRulePercent: parsedLimitRulePercent ?? 0
         )
 
         if let savedID = saved {
@@ -1128,6 +1342,15 @@ struct BudgetEditorView: View {
         )
         alertEnabled = !prefill.alertThresholds.isEmpty
         selectedThresholds = prefill.alertThresholds
+        applyLimitPrefill(prefill)
+    }
+
+    /// El límite y su regla del prefill, también sobre un presupuesto que ya existe: «Ajustar a S/ X» del aviso «a punto
+    /// de pasarte» (lote 3) abre este editor con el monto escrito y, si la trae, la regla.
+    private func applyLimitPrefill(_ prefill: BudgetEditorPrefill) {
+        if let limit = prefill.limit { limitAmount = AmountInputHelper.formatWithGrouping(limit) }
+        if let raw = prefill.limitRule { limitRule = LimiteDelPresupuesto.Regla(guardada: raw) }
+        if let percent = prefill.limitRulePercent, percent > 0 { limitRulePercentText = Self.percentText(percent) }
     }
 
     /// «Mostrar en el widget» con el mismo orden que Perfil › Presupuestos: entra al final de los favoritos.
@@ -1220,6 +1443,10 @@ nonisolated struct BudgetEditorPrefill: Equatable {
     var subcategoryIDs: [UUID]
     /// Umbrales del aviso. Vacío = sin aviso.
     var alertThresholds: Set<Int>
+    /// Cómo se fija el límite (`LimiteDelPresupuesto.Regla.rawValue`). `nil` = como esté.
+    var limitRule: String? = nil
+    /// El porcentaje de «según lo que ganas». `nil` = como esté.
+    var limitRulePercent: Double? = nil
 }
 
 /// Con lo respondido en el asistente, ni la X ni el gesto de bajar la hoja tiran nada sin preguntar (los mismos textos

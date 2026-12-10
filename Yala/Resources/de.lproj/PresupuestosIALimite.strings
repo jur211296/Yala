@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "Wie wird das Limit festgelegt?";
+"presupuestoLimite.rule.fixed.title" = "Ein fester Betrag";
+"presupuestoLimite.rule.fixed.detail" = "%@ jeden Monat";
+"presupuestoLimite.rule.income.title" = "Nach dem, was du verdienst";
+"presupuestoLimite.rule.income.detail" = "%1$@ deiner Einnahmen → %2$@ im %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Ein Prozentsatz deiner Monatseinnahmen";
+"presupuestoLimite.rule.spending.title" = "Nach dem, was du ausgibst";
+"presupuestoLimite.rule.spending.detail" = "Deine typischen Ausgaben über 3 Monate, ohne Einmaliges → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "Deine typischen Ausgaben über 3 Monate, ohne Einmaliges";
+"presupuestoLimite.percent.label" = "Prozentsatz";
+"presupuestoLimite.income.monthLabel" = "Einnahmen im %@";
+"presupuestoLimite.income.footer" = "Wenn eine Einnahme nicht kommt, sinkt das Limit an diesem Tag und ich sage es dir. Was du schon ausgegeben hast, ändert sich nicht.";
+"presupuestoLimite.income.noData" = "Ich weiß noch nicht, wie viel du im Monat verdienst. Bis dahin liegt das Limit bei %@; wenn deine erste Einnahme kommt, berechne ich es neu.";
+"presupuestoLimite.spending.footer" = "Es wird am 1. jedes Monats mit deinen letzten 3 Monaten neu berechnet. Einmalige Käufe (wie eine Reise) zählen nicht.";
+"presupuestoLimite.spending.provisional" = "Mit weniger als 3 Monaten nutze ich, was du hast, und markiere es als vorläufig.";
+"presupuestoLimite.spending.noData" = "Du hast noch keinen vollständigen Monat an Einträgen. Bis dahin liegt das Limit bei %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Limit, solange keine Daten da sind";
+"presupuestoLimite.badge.income" = "%@ deiner Einnahmen";
+"presupuestoLimite.badge.spending" = "Nach dem, was du ausgibst";
+"presupuestoLimite.badge.spendingProvisional" = "Nach dem, was du ausgibst · vorläufig";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ ist am %2$d. nicht gekommen: Das Limit ist um %3$@ gesunken.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Eine feste Einnahme von %1$@ ist am %2$d. nicht gekommen: Das Limit ist um %3$@ gesunken.";
+"presupuestoLimite.onlyMonthly" = "Regeln gibt es für monatliche Budgets.";

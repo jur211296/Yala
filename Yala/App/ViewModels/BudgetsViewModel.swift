@@ -97,13 +97,15 @@ final class BudgetsViewModel {
     /// Qué cifras de la fila de un presupuesto llevan «≈»: lo gastado, contra lo gastado, y lo que queda (o lo que te
     /// pasaste), contra su valor absoluto, que es lo que se enseña en grande (`ApproximateMarkThreshold`). La misma regla
     /// que «Para decidir hoy» del Resumen (`BudgetAtRisk.marksApproximate(shown:)`).
+    /// Con un límite por regla convertido con una tasa aproximada (`LimiteDelPresupuesto.Resultado.magnitudAproximada`),
+    /// lo que queda suma también esa parte: es una resta de dos cifras dudosas.
     static func rowApproximateMarks(
-        limit: Double, spent: Double, approximateMagnitude: Double
+        limit: Double, spent: Double, approximateMagnitude: Double, limitApproximateMagnitude: Double = 0
     ) -> (spent: Bool, remaining: Bool) {
         let remaining = BudgetRemainingLogic.remaining(limit: limit, spent: spent)
         return (
             ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: spent),
-            ApproximateMarkThreshold.marks(approximate: approximateMagnitude, total: remaining)
+            ApproximateMarkThreshold.marks(approximate: approximateMagnitude + limitApproximateMagnitude, total: remaining)
         )
     }
     /// `true` tras la primera carga de la lista (card 1jvv): antes, una lista vacía es «aún no ha cargado», no «sin
@@ -440,13 +442,16 @@ final class BudgetsViewModel {
             if checked.approximateMagnitude > 0 {
                 approximateMagnitudes[budget.persistentModelID] = checked.approximateMagnitude
             }
-            let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
+            // El límite del período con la regla del presupuesto: la misma función que el Panel, Salud financiera y el
+            // widget (`LimiteDelPresupuesto`).
+            let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: getBudgetDateInterval(budget: budget))
+            let percentage = limite.limite > 0 ? (spent / limite.limite) * 100.0 : 0.0
             let daysRemaining = getDaysRemaining(budget: budget)
             let spentToday = Self.calculateSpentToday(
                 budget: budget, transactions: transactions, period: getBudgetDateInterval(budget: budget),
                 adjustment: adjustment, calendar: userConfiguredCalendar()
             )
-            let status = getBudgetStatus(budget: budget, spending: spent)
+            let status = calculateBudgetStatus(isActive: budget.isActive, spending: spent, limit: limite.limite)
             let (icon, color): (String, String) = {
                 if let ctx = modelContext {
                     return Budget.computeDisplayProperties(for: budget, in: ctx)
@@ -462,7 +467,8 @@ final class BudgetsViewModel {
                 status: status,
                 icon: icon,
                 color: color,
-                spentToday: spentToday
+                spentToday: spentToday,
+                limitResult: limite
             )
         }
 
@@ -497,13 +503,14 @@ final class BudgetsViewModel {
             defaultCurrencyCode: defaultCurrencyCode,
             adjustment: adjustment
         )
-        let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
+        let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: getBudgetDateInterval(budget: budget))
+        let percentage = limite.limite > 0 ? (spent / limite.limite) * 100.0 : 0.0
         let daysRemaining = getDaysRemaining(budget: budget)
         let spentToday = Self.calculateSpentToday(
             budget: budget, transactions: allTransactions, period: getBudgetDateInterval(budget: budget),
             adjustment: adjustment, calendar: userConfiguredCalendar()
         )
-        let status = getBudgetStatus(budget: budget, spending: spent)
+        let status = calculateBudgetStatus(isActive: budget.isActive, spending: spent, limit: limite.limite)
         let (icon, color): (String, String) = {
             if let ctx = modelContext {
                 return Budget.computeDisplayProperties(for: budget, in: ctx)
@@ -519,7 +526,8 @@ final class BudgetsViewModel {
             status: status,
             icon: icon,
             color: color,
-            spentToday: spentToday
+            spentToday: spentToday,
+            limitResult: limite
         )
     }
 
@@ -565,7 +573,9 @@ final class BudgetsViewModel {
             }
 
             let spent = Self.calculateSpending(budget: budget, transactions: allTransactions, interval: interval, adjustment: adjustment)
-            results.append((label: label, spent: spent, limit: budget.limitAmount))
+            // Cada período con su límite: con una regla, el de ese mes (se deriva, no se guardó).
+            results.append((label: label, spent: spent,
+                            limit: LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite))
         }
 
         return results
@@ -915,7 +925,10 @@ final class BudgetsViewModel {
 
     /// Determine budget status based on isActive property and spending
     func getBudgetStatus(budget: Budget, spending: Double) -> BudgetStatus {
-        calculateBudgetStatus(isActive: budget.isActive, spending: spending, limit: budget.limitAmount)
+        calculateBudgetStatus(
+            isActive: budget.isActive, spending: spending,
+            limit: LimiteDelPresupuesto.delPeriodo(budget, intervalo: getBudgetDateInterval(budget: budget)).limite
+        )
     }
 
     /// Pure logic for budget status calculation (testable without SwiftData)

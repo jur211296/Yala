@@ -915,14 +915,17 @@ enum WidgetDataCache {
                     transactionsForBudget = recentTransactions
                 }
                 let spent = calculateBudgetSpent(budget: budget, transactions: transactionsForBudget, adjustment: adjustment)
-                let percentUsed = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100 : 0
+                // El límite del período en curso con la regla del presupuesto (`LimiteDelPresupuesto`): la misma cifra
+                // que Planificación y el Panel. Va en el `limitAmount` de siempre: el DTO del widget no cambia.
+                let limite = LimiteDelPresupuesto.limiteEnCurso(budget)
+                let percentUsed = limite > 0 ? (spent / limite) * 100 : 0
                 // CSV mirror SSOT con fallback M2M para legacy budgets pre-deploy.
                 let (icon, color) = Budget.computeDisplayProperties(for: budget, in: context)
 
                 widgetBudgets.append(WidgetBudget(
                     id: budget.id.uuidString,
                     name: budget.name,
-                    limitAmount: budget.limitAmount,
+                    limitAmount: limite,
                     spentAmount: spent,
                     currencyCode: budget.currencyCode,
                     periodType: budget.periodType,

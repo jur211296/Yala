@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "¿Cómo se fija el límite?";
+"presupuestoLimite.rule.fixed.title" = "Un importe fijo";
+"presupuestoLimite.rule.fixed.detail" = "%@ cada mes";
+"presupuestoLimite.rule.income.title" = "Según lo que ganas";
+"presupuestoLimite.rule.income.detail" = "%1$@ de tus ingresos → %2$@ en %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Un porcentaje de tus ingresos del mes";
+"presupuestoLimite.rule.spending.title" = "Según lo que gastas";
+"presupuestoLimite.rule.spending.detail" = "Tu gasto típico de 3 meses, sin aislados → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "Tu gasto típico de 3 meses, sin aislados";
+"presupuestoLimite.percent.label" = "Porcentaje";
+"presupuestoLimite.income.monthLabel" = "Ingresos de %@";
+"presupuestoLimite.income.footer" = "Si un ingreso no llega, el límite baja ese día y te lo digo. Lo que ya gastaste no cambia.";
+"presupuestoLimite.income.noData" = "Aún no sé cuánto ganas al mes. Mientras, el límite es %@; cuando llegue tu primer ingreso, lo recalculo.";
+"presupuestoLimite.spending.footer" = "Se recalcula el 1 de cada mes con tus 3 últimos meses. Las compras aisladas (como un viaje) no cuentan.";
+"presupuestoLimite.spending.provisional" = "Con menos de 3 meses uso lo que tengas y te lo marco como provisional.";
+"presupuestoLimite.spending.noData" = "Aún no tienes un mes completo de registros. Mientras, el límite es %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Límite mientras no haya datos";
+"presupuestoLimite.badge.income" = "%@ de lo que ganas";
+"presupuestoLimite.badge.spending" = "Según lo que gastas";
+"presupuestoLimite.badge.spendingProvisional" = "Según lo que gastas · provisional";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ no llegó el día %2$d: el límite bajó %3$@.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Un ingreso fijo de %1$@ no llegó el día %2$d: el límite bajó %3$@.";
+"presupuestoLimite.onlyMonthly" = "Las reglas son para presupuestos mensuales.";

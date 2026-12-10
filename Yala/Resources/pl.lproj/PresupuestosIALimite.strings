@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "Jak ustalany jest limit?";
+"presupuestoLimite.rule.fixed.title" = "Stała kwota";
+"presupuestoLimite.rule.fixed.detail" = "%@ co miesiąc";
+"presupuestoLimite.rule.income.title" = "Według tego, ile zarabiasz";
+"presupuestoLimite.rule.income.detail" = "%1$@ twoich dochodów → %2$@ w %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Procent twoich dochodów z miesiąca";
+"presupuestoLimite.rule.spending.title" = "Według tego, ile wydajesz";
+"presupuestoLimite.rule.spending.detail" = "Twoje typowe wydatki z 3 miesięcy, bez jednorazowych → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "Twoje typowe wydatki z 3 miesięcy, bez jednorazowych";
+"presupuestoLimite.percent.label" = "Procent";
+"presupuestoLimite.income.monthLabel" = "Dochody w %@";
+"presupuestoLimite.income.footer" = "Jeśli jakiś dochód nie wpłynie, limit spada tego dnia i dam ci znać. To, co już wydałeś, się nie zmienia.";
+"presupuestoLimite.income.noData" = "Jeszcze nie wiem, ile zarabiasz miesięcznie. Na razie limit wynosi %@; gdy wpłynie twój pierwszy dochód, przeliczę go.";
+"presupuestoLimite.spending.footer" = "Jest przeliczany 1. dnia każdego miesiąca na podstawie ostatnich 3 miesięcy. Zakupy jednorazowe (np. podróż) się nie liczą.";
+"presupuestoLimite.spending.provisional" = "Przy mniej niż 3 miesiącach używam tego, co masz, i oznaczam to jako tymczasowe.";
+"presupuestoLimite.spending.noData" = "Nie masz jeszcze pełnego miesiąca zapisów. Na razie limit wynosi %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Limit, dopóki nie ma danych";
+"presupuestoLimite.badge.income" = "%@ tego, ile zarabiasz";
+"presupuestoLimite.badge.spending" = "Według tego, ile wydajesz";
+"presupuestoLimite.badge.spendingProvisional" = "Według tego, ile wydajesz · tymczasowo";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ nie wpłynął %2$d. dnia: limit spadł o %3$@.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Stały dochód %1$@ nie wpłynął %2$d. dnia: limit spadł o %3$@.";
+"presupuestoLimite.onlyMonthly" = "Reguły są dla budżetów miesięcznych.";

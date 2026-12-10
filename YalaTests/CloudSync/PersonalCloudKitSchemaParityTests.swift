@@ -109,7 +109,15 @@ struct PersonalCloudKitSchemaParityTests {
     /// Ya está en Production: lo desplegó Dan el 6-dic-2026 en los dos contenedores (`yala` y `yala.dev`), y los cuatro
     /// `.ckdb` de `yala*` se re-exportaron con `cktool export-schema` ese día (Development coincide con Production). La
     /// lista queda vacía hasta el próximo campo.
-    static let pendingProductionDeploy: [String: Set<String>] = [:]
+    ///
+    /// **`CD_Budget.CD_limitRule` y `CD_Budget.CD_limitRulePercent`** (cómo se fija el límite de un presupuesto: fijo,
+    /// según lo que ganas o según lo que gastas; Presupuestos y avisos con IA 2.4, lote 2, decisión de Jürgen del
+    /// 9-dic-2026): solo los esquemas de desarrollo; Production lo despliega Dan (autorizado por Jürgen el 9-dic-2026)
+    /// ANTES de publicar el build de 2.4 que los escribe. Ticket `budget-tied-to-income-or-expense`.
+    static let pendingProductionDeploy: [String: Set<String>] = [
+        "yala-production.ckdb": ["CD_Budget: falta CD_limitRule STRING", "CD_Budget: falta CD_limitRulePercent DOUBLE"],
+        "yala_dev-production.ckdb": ["CD_Budget: falta CD_limitRule STRING", "CD_Budget: falta CD_limitRulePercent DOUBLE"],
+    ]
 
     private static var schemasDir: URL {
         URL(fileURLWithPath: #filePath)

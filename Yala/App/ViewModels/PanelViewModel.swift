@@ -3085,14 +3085,16 @@ final class PanelViewModel {
             budget: budget, transactions: transactions, interval: interval, adjustment: statsAdjustment
         )
 
-        let percentage = budget.limitAmount > 0 ? (spent / budget.limitAmount) * 100.0 : 0.0
+        // El límite con la regla del presupuesto, de la misma función que Planificación (`LimiteDelPresupuesto`).
+        let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
+        let percentage = limite.limite > 0 ? (spent / limite.limite) * 100.0 : 0.0
         let daysRemaining = getBudgetDaysRemaining(budget: budget, interval: interval)
         // El cupo del día («Hoy puedes gastar») sale de lo gastado hoy, con la misma función que Planificación.
         let spentToday = BudgetsViewModel.calculateSpentToday(
             budget: budget, transactions: transactions, period: interval,
             adjustment: statsAdjustment, calendar: userConfiguredCalendar()
         )
-        let status = getBudgetStatus(budget: budget, spending: spent)
+        let status = getBudgetStatus(budget: budget, spending: spent, limit: limite.limite)
         let (icon, color): (String, String) = {
             if let ctx = modelContext {
                 return Budget.computeDisplayProperties(for: budget, in: ctx)
@@ -3108,7 +3110,8 @@ final class PanelViewModel {
             status: status,
             icon: icon,
             color: color,
-            spentToday: spentToday
+            spentToday: spentToday,
+            limitResult: limite
         )
     }
 
@@ -3124,10 +3127,10 @@ final class PanelViewModel {
     }
 
     /// Determine budget status
-    private func getBudgetStatus(budget: Budget, spending: Double) -> BudgetStatus {
+    private func getBudgetStatus(budget: Budget, spending: Double, limit: Double) -> BudgetStatus {
         guard budget.isActive else { return .inactive }
         // La misma regla que Planificación: pasado solo por encima del límite (decisión 23 de 2.3).
-        return BudgetRemainingLogic.isOver(limit: budget.limitAmount, spent: spending) ? .exceeded : .active
+        return BudgetRemainingLogic.isOver(limit: limit, spent: spending) ? .exceeded : .active
     }
 
     /// Get display properties for budget
@@ -3998,7 +4001,7 @@ final class PanelViewModel {
         )
         let totalMonthlyBudget = budgets
             .filter { $0.periodType == "monthly" }
-            .reduce(0.0) { $0 + $1.limitAmount }
+            .reduce(0.0) { $0 + LimiteDelPresupuesto.limiteEnCurso($1) }
 
         // Sentry YALA-IOS-N (2026-11-18): la pasada recorre el historial entero leyendo cada `@Model`, y con un historial
         // grande dejaba la app sin responder. Un cálculo nuevo releva al que esté a medias.

@@ -127,7 +127,8 @@ struct BudgetDetailView: View {
 
     private func summaryCard(_ summary: BudgetSummary) -> some View {
         let spentText = appPreferences.currency(summary.spent, currencyCode: budget.currencyCode)
-        let limitText = appPreferences.currency(budget.limitAmount, currencyCode: budget.currencyCode)
+        let limitText = appPreferences.currency(summary.limit, currencyCode: budget.currencyCode,
+                                                isEstimate: summary.limitIsApproximate)
 
         return VStack(spacing: DS.Spacing.lg) {
             // Icon
@@ -152,13 +153,20 @@ struct BudgetDetailView: View {
 
                 // Lo que queda en grande, como la fila (L9-1); lo gastado en una línea gris.
                 BudgetRemainingFigure(
-                    limit: budget.limitAmount,
+                    limit: summary.limit,
                     spent: summary.spent,
                     currencyCode: budget.currencyCode,
                     daysRemaining: summary.daysRemaining,
                     alignment: .center,
                     labelFont: DS.Typography.subheadline,
-                    amountFont: DS.Typography.largeTitle
+                    amountFont: DS.Typography.largeTitle,
+                    // «≈» con la misma regla que la fila (`rowApproximateMarks`): lo gastado y el límite por regla
+                    // que salieron de una tasa aproximada, contra lo que queda.
+                    isEstimate: BudgetsViewModel.rowApproximateMarks(
+                        limit: summary.limit, spent: summary.spent,
+                        approximateMagnitude: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0,
+                        limitApproximateMagnitude: summary.limitResult?.magnitudAproximada ?? 0
+                    ).remaining
                 )
 
                 Text(L10n.UXL9.spentOfLimit(spentText, limitText))
@@ -169,11 +177,16 @@ struct BudgetDetailView: View {
                     // Lo lee `AdaptiveNavigationUITests` para comprobar que, al abrir otro presupuesto en la columna
                     // de detalle, el gastado es el del presupuesto nuevo.
                     .accessibilityIdentifier("budget_detail_spent")
+
+                // Cómo se fija el límite y, si un ingreso fijo no llegó, cuánto bajó (lote 2 de 2.4).
+                LimiteReglaNota(summary: summary, identificador: "budget_detail_rule_label",
+                                font: DS.Typography.caption, alineacion: .center)
+                    .multilineTextAlignment(.center)
             }
 
             // Progress bar
             // Barra y palabra del mismo estado (decisión 23 de 2.3), con el umbral de `BudgetStatusCounter`.
-            let status = BudgetStatusCounter.classify(spent: summary.spent, limit: budget.limitAmount)
+            let status = BudgetStatusCounter.classify(spent: summary.spent, limit: summary.limit)
             BudgetProgressBar(
                 percentage: summary.percentage,
                 color: summary.color,
@@ -398,7 +411,7 @@ struct BudgetDetailView: View {
                 Text(String(
                     format: NSLocalizedString("budgets.exceeded.overByAdjust %@", comment: ""),
                     appPreferences.currency(
-                        max((summary?.spent ?? 0) - budget.limitAmount, 0),
+                        max((summary?.spent ?? 0) - (summary?.limit ?? budget.limitAmount), 0),
                         currencyCode: budget.currencyCode
                     )
                 ))

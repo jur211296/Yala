@@ -469,13 +469,17 @@ enum FinancialScoreCalculator {
         var bucketScores: [Int] = []
 
         for budget in budgets {
-            guard budget.limitAmount > 0 else { continue }
+            // Con una regla, el límite puede ser 0 un mes (sin ingresos) y no otro: se decide por período, abajo.
+            guard budget.limitAmount > 0 || budget.limitRule != LimiteDelPresupuesto.Regla.fijo.rawValue else { continue }
             let buckets = generateBuckets(for: budget, withinInterval: interval, calendar: calendar)
             for bucket in buckets {
                 guard bucketIsValid(bucket, for: budget, calendar: calendar) else { continue }
                 // El gasto se cuenta en el bucket CERRADO en su último segundo: `bucket` termina en la
                 // medianoche del siguiente y un gasto de ese instante contaba en los dos.
                 let closed = BudgetPeriodInterval.closing(bucket, calendar: calendar)
+                // El límite de ESE período con la regla del presupuesto (`LimiteDelPresupuesto`).
+                let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: closed, ahora: now, calendar: calendar).limite
+                guard limit > 0 else { continue }
                 let spending = BudgetsViewModel.calculateSpending(
                     budget: budget,
                     transactions: movimientosEn?(closed) ?? transactions,
@@ -484,7 +488,7 @@ enum FinancialScoreCalculator {
                 )
                 let score = scoreForBucket(
                     spending: spending,
-                    limit: budget.limitAmount,
+                    limit: limit,
                     bucket: bucket,
                     now: now,
                     calendar: calendar

@@ -91,10 +91,11 @@ enum PrediccionGastoEntrada {
 
     // MARK: - Presupuestos
 
-    /// El límite con que se compara la predicción de un presupuesto. Hoy es `limitAmount`; cuando exista el cálculo único
-    /// del límite del mes (lote 2 de «Presupuestos y avisos con IA», el límite por regla), se lee de ahí.
-    static func limiteParaPrediccion(_ budget: Budget) -> Double {
-        budget.limitAmount
+    /// El límite con que se compara la predicción de un presupuesto: el del mes (`BudgetSummary.limit`), que sigue la regla
+    /// del lote 2 de «Presupuestos y avisos con IA» («según lo que ganas / gastas») y cae en `limitAmount` si es fijo.
+    /// Con `limitAmount` a secas, la fila decía lo que queda de un límite y la predicción comparaba contra otro.
+    static func limiteParaPrediccion(_ summary: BudgetSummary) -> Double {
+        summary.limit
     }
 
     /// Solo los presupuestos mensuales en su mes en curso: la curva es por día del mes.

@@ -56,7 +56,7 @@ struct BudgetWidgetRow: View {
                 HStack(alignment: .firstTextBaseline, spacing: DS.Spacing.xs) {
                     BudgetSpentLine(
                         spent: summary.spent,
-                        limit: summary.budget.limitAmount,
+                        limit: summary.limit,
                         currencyCode: summary.budget.currencyCode,
                         suffix: percentText
                     )
@@ -86,11 +86,11 @@ struct BudgetWidgetRow: View {
     }
 
     private var remaining: Double {
-        BudgetRemainingLogic.remaining(limit: summary.budget.limitAmount, spent: summary.spent)
+        BudgetRemainingLogic.remaining(limit: summary.limit, spent: summary.spent)
     }
 
     private var isOver: Bool {
-        BudgetRemainingLogic.isOver(limit: summary.budget.limitAmount, spent: summary.spent)
+        BudgetRemainingLogic.isOver(limit: summary.limit, spent: summary.spent)
     }
 
     // MARK: - Formatters

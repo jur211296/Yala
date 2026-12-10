@@ -1,0 +1,31 @@
+/*
+  PresupuestosIALimite.strings
+  Yala
+
+  Cómo se fija el límite de un presupuesto: un monto fijo, según lo que ganas o según lo que gastas (Presupuestos y
+  avisos con IA 2.4, lote 2). Tabla propia, fuera de Localizable.strings. La lee L10n.PresupuestosIALimite.
+*/
+
+"presupuestoLimite.section.title" = "Hoe wordt de limiet bepaald?";
+"presupuestoLimite.rule.fixed.title" = "Een vast bedrag";
+"presupuestoLimite.rule.fixed.detail" = "%@ elke maand";
+"presupuestoLimite.rule.income.title" = "Op basis van wat je verdient";
+"presupuestoLimite.rule.income.detail" = "%1$@ van je inkomen → %2$@ in %3$@";
+"presupuestoLimite.rule.income.detailEmpty" = "Een percentage van je inkomen van de maand";
+"presupuestoLimite.rule.spending.title" = "Op basis van wat je uitgeeft";
+"presupuestoLimite.rule.spending.detail" = "Je gebruikelijke uitgaven over 3 maanden, zonder eenmalige → %@";
+"presupuestoLimite.rule.spending.detailEmpty" = "Je gebruikelijke uitgaven over 3 maanden, zonder eenmalige";
+"presupuestoLimite.percent.label" = "Percentage";
+"presupuestoLimite.income.monthLabel" = "Inkomen in %@";
+"presupuestoLimite.income.footer" = "Als een inkomen niet binnenkomt, daalt de limiet die dag en laat ik het je weten. Wat je al hebt uitgegeven verandert niet.";
+"presupuestoLimite.income.noData" = "Ik weet nog niet hoeveel je per maand verdient. Tot die tijd is de limiet %@; zodra je eerste inkomen binnenkomt, reken ik hem opnieuw uit.";
+"presupuestoLimite.spending.footer" = "Hij wordt op de 1e van elke maand opnieuw berekend met je laatste 3 maanden. Eenmalige aankopen (zoals een reis) tellen niet mee.";
+"presupuestoLimite.spending.provisional" = "Met minder dan 3 maanden gebruik ik wat je hebt en markeer ik het als voorlopig.";
+"presupuestoLimite.spending.noData" = "Je hebt nog geen volledige maand aan registraties. Tot die tijd is de limiet %@.";
+"presupuestoLimite.amount.fallbackLabel" = "Limiet zolang er geen gegevens zijn";
+"presupuestoLimite.badge.income" = "%@ van wat je verdient";
+"presupuestoLimite.badge.spending" = "Op basis van wat je uitgeeft";
+"presupuestoLimite.badge.spendingProvisional" = "Op basis van wat je uitgeeft · voorlopig";
+"presupuestoLimite.notice.incomeMissing" = "%1$@ is op dag %2$d niet binnengekomen: de limiet is met %3$@ gedaald.";
+"presupuestoLimite.notice.incomeMissingUnnamed" = "Een vast inkomen van %1$@ is op dag %2$d niet binnengekomen: de limiet is met %3$@ gedaald.";
+"presupuestoLimite.onlyMonthly" = "Regels zijn voor maandbudgetten.";

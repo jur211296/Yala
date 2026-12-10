@@ -1104,7 +1104,8 @@ final class FullFinancialContextBuilder {
                     converter: converter
                 )
             )
-            let limit = budget.limitAmount
+            // El límite con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra que la persona ve en la app.
+            let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval, ahora: now, calendar: calendar).limite
             let usagePct: Double? = limit > 0 ? (spent / limit) * 100 : nil
             // Hoy cuenta: el último día del presupuesto queda 1, no 0 (decisión de Jürgen, 2026-09-06).
             let daysLeft = BudgetPeriodInterval.daysLeft(now: now, in: interval, calendar: calendar)

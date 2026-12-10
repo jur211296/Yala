@@ -73,6 +73,16 @@ struct BudgetSummary: Identifiable, Equatable {
     let color: String
     /// Lo gastado HOY dentro del período (el cupo del día, `DailyAllowanceLogic`). 0 si el período no está en curso.
     var spentToday: Double = 0
+    /// El límite del período con la regla del presupuesto (`LimiteDelPresupuesto.delPeriodo`). Sin él, el monto fijo.
+    var limitResult: LimiteDelPresupuesto.Resultado? = nil
+
+    /// El límite que enseñan la fila, el detalle y el Panel: el de la regla, o el monto fijo.
+    var limit: Double { limitResult?.limite ?? budget.limitAmount }
+
+    /// El límite lleva «≈»: salió, en lo que pesa, de una tasa aproximada (`ApproximateMarkThreshold`).
+    var limitIsApproximate: Bool {
+        ApproximateMarkThreshold.marks(approximate: limitResult?.magnitudAproximada ?? 0, total: limit)
+    }
 
     var id: PersistentIdentifier {
         budget.persistentModelID
@@ -87,6 +97,7 @@ struct BudgetSummary: Identifiable, Equatable {
             && lhs.icon == rhs.icon
             && lhs.color == rhs.color
             && lhs.spentToday == rhs.spentToday
+            && lhs.limitResult == rhs.limitResult
     }
 }
 

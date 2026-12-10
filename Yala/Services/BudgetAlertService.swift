@@ -120,8 +120,10 @@ final class BudgetAlertService {
         let interval = getCurrentPeriodInterval(for: budget)
         let spending = calculateSpending(budget: budget, transactions: transactions, interval: interval, adjustment: adjustment)
 
-        guard budget.limitAmount > 0 else { return }
-        let percentage = (spending / budget.limitAmount) * 100.0
+        // El límite del período con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra de las pantallas.
+        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite
+        guard limit > 0 else { return }
+        let percentage = (spending / limit) * 100.0
 
         // Get period key and check for new thresholds
         let periodKey = tracker.periodKey(for: budget)
@@ -141,7 +143,7 @@ final class BudgetAlertService {
             periodKey: periodKey,
             newThresholds: newThresholds,
             spent: spending,
-            limit: budget.limitAmount,
+            limit: limit,
             currencyCode: currencyCode
         )
     }
