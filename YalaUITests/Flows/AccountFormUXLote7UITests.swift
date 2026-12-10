@@ -129,7 +129,7 @@ final class AccountFormUXLote7UITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_Cuenta Principal"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "El seed no dejó «Cuenta Principal».")
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         XCTAssertTrue(app.navigationBars["Editar cuenta"].waitForExistence(timeout: 5), "La edición no se titula «Editar cuenta».")
         XCTAssertTrue(app.staticTexts["account_balance_yala_says"].waitForExistence(timeout: 5), "Falta «Según Yala».")

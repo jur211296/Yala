@@ -1,0 +1,44 @@
+/*
+  Cuentas24.strings
+  Yala
+
+  Cuentas 2.4 (decisión de Jürgen del 2026-12-09): la deuda de la tarjeta, Ajustes › Cuentas, el formulario con
+  vista previa y el widget «Tu gasto del mes». Tabla propia, fuera de Localizable.strings.
+*/
+
+"cuentas24.limite.porcentaje" = "%@ of the limit";
+"cuentas24.lista.activas.una" = "1 active";
+"cuentas24.lista.activas.varias" = "%d active";
+"cuentas24.lista.enTotal" = "in total";
+"cuentas24.lista.archivadas" = "Archived";
+"cuentas24.archivadas.pie" = "They don't show on the Panel or when you log a record. Their records stay in your history.";
+"cuentas24.archivadas.vacio" = "You have no archived accounts";
+"cuentas24.archivadas.seleccionar" = "Select";
+"cuentas24.archivadas.seleccionarTodo" = "Select all";
+"cuentas24.archivadas.desarchivar" = "Unarchive";
+"cuentas24.archivadas.deshacer" = "Undo";
+"cuentas24.archivadas.seleccionadas.una" = "1 selected";
+"cuentas24.archivadas.seleccionadas.varias" = "%d selected";
+"cuentas24.archivadas.devueltas.una" = "1 account back in Active";
+"cuentas24.archivadas.devueltas.varias" = "%d accounts back in Active";
+"cuentas24.archivadas.limite.titulo" = "On the free plan you can have %d active accounts";
+"cuentas24.archivadas.limite.mensaje.una" = "To unarchive it, archive another one or upgrade to Yala Pro.";
+"cuentas24.archivadas.limite.mensaje.varias" = "To unarchive %d, archive others or upgrade to Yala Pro.";
+"cuentas24.archivadas.limite.verPro" = "See Yala Pro";
+"cuentas24.archivadas.limite.ahoraNo" = "Not now";
+"cuentas24.formulario.asiSeVera" = "This is how it will look on your Panel";
+"cuentas24.formulario.tienesMenos" = "You have less than Yala thinks: maybe a purchase wasn't logged.";
+"cuentas24.formulario.tienesMas" = "You have more than Yala thinks: maybe some income wasn't logged.";
+"cuentas24.gasto.titulo" = "Your spending this month";
+"cuentas24.gasto.dondeGastas" = "Where you spend";
+"cuentas24.gasto.conQueCuenta" = "Which account";
+"cuentas24.gasto.esteMes" = "This month";
+"cuentas24.gasto.compras.una" = "1 purchase · %@ of spending";
+"cuentas24.gasto.compras.varias" = "%d purchases · %@ of spending";
+"cuentas24.gasto.otros.uno" = "And 1 more merchant · %@";
+"cuentas24.gasto.otros.varios" = "And %d more merchants · %@";
+"cuentas24.gasto.sinComercio" = "No description · %@";
+"cuentas24.gasto.otrasCuentas" = "%d others";
+"cuentas24.gasto.vacio.titulo" = "No spending this month yet";
+"cuentas24.gasto.vacio.comercios" = "When you log purchases, you'll see where you spend the most.";
+"cuentas24.gasto.vacio.cuentas" = "You'll see which account or card your spending comes from.";

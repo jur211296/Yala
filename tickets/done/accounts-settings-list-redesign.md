@@ -1,10 +1,10 @@
 ---
 id: accounts-settings-list-redesign
-status: backlog
+status: done
 priority: medium
 area: "accounts, settings, ui"
 created: 2026-10-03
-updated: 2026-10-08
+updated: 2026-12-10
 source: diseño aprobado por Jürgen el 2026-10-03 (lienzo «Cuentas del Panel — propuestas», página «Rediseño de cuentas», pantallas 4 y 6)
 ---
 
@@ -35,3 +35,13 @@ Segunda entrega del rediseño de cuentas (la primera es `panel-accounts-redesign
 - Tocar sigue abriendo `AccountFormView` directo (`:104`, `:109`), no `AccountDetailSheet`. No hay filas de colecciones, del sistema ni de archivadas con lote. El fichero no ha cambiado desde el 03-oct.
 
 Triage 2026-10-08: abierto · medium → medium · nada de la segunda entrega está hecho: la fila prioriza el número y tocar abre el formulario (AccountsSettingsListView.swift:293-296).
+
+## Hecho en cuentas 2.4 (2026-12-10)
+
+Construido con la decisión de Jürgen del 2026-12-09 (maquetas de cuentas 2.4, punto 5), PR «Cuentas 2.4: lista, formulario y widget»:
+
+- Arriba, cuántas activas y el total en la divisa preferida (sin las excluidas, «≈» si una tasa no es exacta).
+- Cada fila con icono y color, el NOMBRE (no el número), «tipo · moneda · ••4821» y el saldo; en otra divisa, el equivalente; una tarjeta de crédito, lo que se debe y «41 % del límite».
+- Tocar una cuenta abre la cuenta (`AccountDetailSheet`, el análisis de hoy); el formulario, con «Editar». Las líneas de otra divisa abren su tarjeta.
+- «Archivadas · N» abre su lista: «Seleccionar», marcar, «Desarchivar» y un aviso con «Deshacer». Con el plan gratis, si pasaría de 4 activas, lo dice antes y ofrece Pro; no desarchiva ninguna a medias. Tocar una archivada (sin seleccionar) abre su formulario: la hoja de cuenta no abre archivadas.
+- Fuera: Colecciones de cuentas (sigue en `account-collections`). Las cuentas del sistema siguen en su bloque.

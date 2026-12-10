@@ -200,6 +200,10 @@ struct WidgetInfoPreviewFactory {
                 size: size,
                 onShowMore: nil
             )
+
+        case .gastoDelMes:
+            // Cuentas 2.4: «Tu gasto del mes», con los datos de verdad (tiene un solo tamaño).
+            TuGastoDelMesWidget(viewModel: viewModel, sessionState: sessionState, currencyCode: currencyCode)
         }
     }
 

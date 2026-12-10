@@ -139,7 +139,7 @@ struct PanelPreferencesMigrationTests {
         // así `isSectionEffectivelyEmpty` sigue siendo falso y el botón
         // «Restablecer widgets de Distribución» no aparece.
         #expect(prefs.panelDistribucionOrder == [
-            "categorias_torta", "subcategorias_torta", "gastos_por_naturaleza",
+            "categorias_torta", "subcategorias_torta", "gastos_por_naturaleza", "gasto_del_mes",
             "categorias_principales", "subcategorias_principales", "distribucion_por_etiquetas",
         ])
         #expect(prefs.panelDistribucionHidden == [

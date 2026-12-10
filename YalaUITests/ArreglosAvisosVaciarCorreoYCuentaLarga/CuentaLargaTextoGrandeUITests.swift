@@ -150,7 +150,9 @@ final class CuentaLargaTextoGrandeUITests: XCTestCase {
         // sí cabe, mide una línea de su propio tamaño de letra; el nombre va en `headline`, más grande, así que se
         // compara con margen.
         let name = row.staticTexts["Cuenta Principal"]
-        let currency = row.staticTexts["Sol Peruano"]
+        // Cuentas 2.4: la fila ya no enseña «Sol Peruano» (ahora «tipo · PEN», que a AX5 también puede partir). Se compara
+        // con el importe, que va en la misma letra que el nombre y siempre en una línea.
+        let currency = row.staticTexts["accounts_row_amount_Cuenta Principal"]
         let tree = XCTAttachment(string: row.debugDescription)
         tree.name = "ajustes-cuentas-ax5-arbol"
         tree.lifetime = .keepAlways

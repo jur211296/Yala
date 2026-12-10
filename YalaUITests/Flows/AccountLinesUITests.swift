@@ -92,7 +92,7 @@ final class AccountLinesUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(card)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         let add = app.buttons["account_lines_add"]
         XCTAssertTrue(add.waitForExistence(timeout: 5), "El formulario de la tarjeta no ofrece añadir una línea.")
@@ -119,7 +119,7 @@ final class AccountLinesUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(savings)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5))
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["account_lines_add"].waitForExistence(timeout: 5),
                       "Una cuenta de ahorro no ofrece añadir una línea en otra divisa.")

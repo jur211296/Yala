@@ -1,0 +1,44 @@
+/*
+  Cuentas24.strings
+  Yala
+
+  Cuentas 2.4 (decisión de Jürgen del 2026-12-09): la deuda de la tarjeta, Ajustes › Cuentas, el formulario con
+  vista previa y el widget «Tu gasto del mes». Tabla propia, fuera de Localizable.strings.
+*/
+
+"cuentas24.limite.porcentaje" = "限度額の%@";
+"cuentas24.lista.activas.una" = "有効 1件";
+"cuentas24.lista.activas.varias" = "有効 %d件";
+"cuentas24.lista.enTotal" = "合計";
+"cuentas24.lista.archivadas" = "アーカイブ済み";
+"cuentas24.archivadas.pie" = "パネルや記録時には表示されません。記録は履歴に残ります。";
+"cuentas24.archivadas.vacio" = "アーカイブ済みの口座はありません";
+"cuentas24.archivadas.seleccionar" = "選択";
+"cuentas24.archivadas.seleccionarTodo" = "すべて選択";
+"cuentas24.archivadas.desarchivar" = "アーカイブ解除";
+"cuentas24.archivadas.deshacer" = "取り消す";
+"cuentas24.archivadas.seleccionadas.una" = "1件選択";
+"cuentas24.archivadas.seleccionadas.varias" = "%d件選択";
+"cuentas24.archivadas.devueltas.una" = "1件の口座を有効に戻しました";
+"cuentas24.archivadas.devueltas.varias" = "%d件の口座を有効に戻しました";
+"cuentas24.archivadas.limite.titulo" = "無料プランで有効にできる口座は%d件です";
+"cuentas24.archivadas.limite.mensaje.una" = "解除するには、別の口座をアーカイブするか Yala Pro にアップグレードしてください。";
+"cuentas24.archivadas.limite.mensaje.varias" = "%d件を解除するには、ほかの口座をアーカイブするか Yala Pro にアップグレードしてください。";
+"cuentas24.archivadas.limite.verPro" = "Yala Pro を見る";
+"cuentas24.archivadas.limite.ahoraNo" = "今はしない";
+"cuentas24.formulario.asiSeVera" = "パネルではこう表示されます";
+"cuentas24.formulario.tienesMenos" = "Yala の想定より少ないです。記録していない支出があるかもしれません。";
+"cuentas24.formulario.tienesMas" = "Yala の想定より多いです。記録していない収入があるかもしれません。";
+"cuentas24.gasto.titulo" = "今月の支出";
+"cuentas24.gasto.dondeGastas" = "どこで使っているか";
+"cuentas24.gasto.conQueCuenta" = "どの口座で";
+"cuentas24.gasto.esteMes" = "今月";
+"cuentas24.gasto.compras.una" = "1回の購入 · 支出の%@";
+"cuentas24.gasto.compras.varias" = "%d回の購入 · 支出の%@";
+"cuentas24.gasto.otros.uno" = "ほか1店舗 · %@";
+"cuentas24.gasto.otros.varios" = "ほか%d店舗 · %@";
+"cuentas24.gasto.sinComercio" = "説明なし · %@";
+"cuentas24.gasto.otrasCuentas" = "ほか%d件";
+"cuentas24.gasto.vacio.titulo" = "今月の支出はまだありません";
+"cuentas24.gasto.vacio.comercios" = "購入を記録すると、どこで一番使っているかがここに表示されます。";
+"cuentas24.gasto.vacio.cuentas" = "どの口座やカードから支出しているかがここに表示されます。";

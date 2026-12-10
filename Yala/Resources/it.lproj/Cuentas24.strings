@@ -1,0 +1,44 @@
+/*
+  Cuentas24.strings
+  Yala
+
+  Cuentas 2.4 (decisión de Jürgen del 2026-12-09): la deuda de la tarjeta, Ajustes › Cuentas, el formulario con
+  vista previa y el widget «Tu gasto del mes». Tabla propia, fuera de Localizable.strings.
+*/
+
+"cuentas24.limite.porcentaje" = "%@ del limite";
+"cuentas24.lista.activas.una" = "1 attivo";
+"cuentas24.lista.activas.varias" = "%d attivi";
+"cuentas24.lista.enTotal" = "in totale";
+"cuentas24.lista.archivadas" = "Archiviati";
+"cuentas24.archivadas.pie" = "Non compaiono nella Panel né quando registri. I loro movimenti restano nel tuo storico.";
+"cuentas24.archivadas.vacio" = "Non hai conti archiviati";
+"cuentas24.archivadas.seleccionar" = "Seleziona";
+"cuentas24.archivadas.seleccionarTodo" = "Seleziona tutto";
+"cuentas24.archivadas.desarchivar" = "Ripristina";
+"cuentas24.archivadas.deshacer" = "Annulla";
+"cuentas24.archivadas.seleccionadas.una" = "1 selezionato";
+"cuentas24.archivadas.seleccionadas.varias" = "%d selezionati";
+"cuentas24.archivadas.devueltas.una" = "1 conto di nuovo tra gli Attivi";
+"cuentas24.archivadas.devueltas.varias" = "%d conti di nuovo tra gli Attivi";
+"cuentas24.archivadas.limite.titulo" = "Con il piano gratuito hai %d conti attivi";
+"cuentas24.archivadas.limite.mensaje.una" = "Per ripristinarlo, archiviane un altro o passa a Yala Pro.";
+"cuentas24.archivadas.limite.mensaje.varias" = "Per ripristinarne %d, archiviane altri o passa a Yala Pro.";
+"cuentas24.archivadas.limite.verPro" = "Scopri Yala Pro";
+"cuentas24.archivadas.limite.ahoraNo" = "Non ora";
+"cuentas24.formulario.asiSeVera" = "Ecco come apparirà nella tua Panel";
+"cuentas24.formulario.tienesMenos" = "Hai meno di quanto pensa Yala: forse manca una spesa.";
+"cuentas24.formulario.tienesMas" = "Hai più di quanto pensa Yala: forse manca un'entrata.";
+"cuentas24.gasto.titulo" = "La tua spesa del mese";
+"cuentas24.gasto.dondeGastas" = "Dove spendi";
+"cuentas24.gasto.conQueCuenta" = "Con quale conto";
+"cuentas24.gasto.esteMes" = "Questo mese";
+"cuentas24.gasto.compras.una" = "1 acquisto · %@ della spesa";
+"cuentas24.gasto.compras.varias" = "%d acquisti · %@ della spesa";
+"cuentas24.gasto.otros.uno" = "E 1 altro esercente · %@";
+"cuentas24.gasto.otros.varios" = "E altri %d esercenti · %@";
+"cuentas24.gasto.sinComercio" = "Senza descrizione · %@";
+"cuentas24.gasto.otrasCuentas" = "Altri %d";
+"cuentas24.gasto.vacio.titulo" = "Ancora nessuna spesa questo mese";
+"cuentas24.gasto.vacio.comercios" = "Quando registri acquisti, qui vedrai dove spendi di più.";
+"cuentas24.gasto.vacio.cuentas" = "Qui vedrai da quale conto o carta arriva la tua spesa.";

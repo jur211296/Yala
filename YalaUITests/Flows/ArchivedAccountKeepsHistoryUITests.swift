@@ -40,7 +40,7 @@ final class ArchivedAccountKeepsHistoryUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(account)"]
         guard row.waitForExistence(timeout: 5) else { return XCTFail("El seed no dejó «\(account)».") }
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         let archive = app.switches["account_archive_toggle"]
         guard archive.waitForExistence(timeout: 5) else { return XCTFail("No apareció el interruptor de archivar.") }
