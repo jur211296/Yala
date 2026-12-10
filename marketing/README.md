@@ -6,6 +6,14 @@ borradores, plantillas y herramientas. Publicar en App Store Connect o en redes 
 > **Si una publicación de Yala falla en alguna red, se reintenta siempre, sin esperar la confirmación de
 > Jürgen** (decisión de Jürgen, 15-nov-2026). Después del reintento se comprueba en el perfil que salió una sola vez.
 
+> **Todo vídeo, reel, carrusel y estática de Yala sigue el estilo de Kesef** (Gon, @gonahmias; decisión de Jürgen,
+> 7-dic-2026): abre con un dolor concreto y el logo va después; textos en pantalla de 2 o 3 palabras con la palabra
+> clave en el color de marca; la tarjeta del gasto sale del teléfono para mostrar el resultado; una función por bloque
+> (título + línea de apoyo); cierre con un resumen en chips y la placa de marca con CTA. Siempre modo oscuro y lenguaje
+> simple. En piezas fijas se aplica lo mismo en versión quieta. Manda sobre [`marca/`](marca/) en la estructura; los
+> colores siguen siendo los de Yala. Las plantillas viven en la biblioteca de la Max
+> (`~/Claude/marketing/biblioteca/_fuente/semana8/`).
+
 ## Por dónde empezar
 
 | Quiero… | Ve a |
