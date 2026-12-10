@@ -23,6 +23,8 @@ struct BudgetsListView: View {
     @State private var selectedSegment: Int = 1  // 0=Weekly, 1=Monthly, 2=Yearly, 3=Unique
     @State private var showPeriodSelector = false
     @State private var showUpgradeSheet = false
+    /// «Presupuestos para ti» (2.4, lote 3).
+    @State private var showParaTi = false
     /// Sube al cerrarse el editor: es cuando se pregunta «¿era de prueba?» (UX 2.2 · L5-5).
     @State private var budgetEditorClosedToken = 0
     /// Lo respondido en el asistente de «Nuevo presupuesto». Vive aquí, en quien presenta la hoja, y se tira al cerrarla:
@@ -90,6 +92,9 @@ struct BudgetsListView: View {
                         .padding(.horizontal, DS.Spacing.lg)
                     }
 
+                    // Presupuestos y avisos con IA 2.4, lote 3: ajustes y presupuestos nuevos que propone la IA.
+                    PresupuestosParaTiEntrada(onTap: { showParaTi = true }, onSembrado: refreshData)
+
                     listContent
                 }
                 .frame(maxWidth: .infinity)
@@ -119,6 +124,7 @@ struct BudgetsListView: View {
                     refreshData()
                 }
         }
+        .modifier(PresupuestosParaTiPresentacion(isPresented: $showParaTi, onCambio: refreshData))
         .sheet(isPresented: $showPeriodSelector) {
             BudgetPeriodSelectorSheet(
                 viewModel: viewModel,

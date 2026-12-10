@@ -50,6 +50,12 @@ final class NotificationsSettingsViewModel {
         didSet { guardarAjustes24 { Ajustes24Almacen.guardar(.tarjeta, tarjeta) } }
     }
 
+    /// «Avisos inteligentes» de presupuesto (2.4, lote 3): a punto de pasarte, ritmo alto y buena racha. Encendidos,
+    /// los presupuestos mensuales se quedan sin los umbrales de 50, 75 y 90 % (el de 100 % sigue).
+    var avisosInteligentes = false {
+        didSet { guardarAjustes24 { AvisosInteligentesAjuste.guardar(avisosInteligentes) } }
+    }
+
     /// Las horas de silencio.
     var silencio: Silencio24 = .deFabrica {
         didSet {
@@ -96,6 +102,7 @@ final class NotificationsSettingsViewModel {
         gastosPorRevisar = leidos.estaEncendido(.gastosPorRevisar)
         tarjeta = leidos.estaEncendido(.tarjeta)
         silencio = leidos.silencio
+        avisosInteligentes = AvisosInteligentesAjuste.encendidos(defaults)
     }
 
     /// Guarda y vuelve a programar lo que depende de estos ajustes (recordatorios y avisos de tarjeta), una sola vez si

@@ -127,10 +127,41 @@ export const INBOX_ENRICH_SCHEMA = {
   },
 } as const;
 
+/**
+ * `PresupuestosIARespuesta` de la app (Presupuestos y avisos con IA 2.4, lote 3, `budgets.suggest`). La app manda las
+ * candidatas ya calculadas (ajustes de límite y presupuestos nuevos, cada una con su `id` y su cifra) y la IA devuelve
+ * cuáles propone, en orden, con su porqué; `advice` es la frase de consejero (o null). Sin cifras propias: la app
+ * descarta todo `id` que no mandó y usa siempre su propia cifra.
+ */
+export const BUDGETS_SUGGEST_SCHEMA = {
+  name: "budgets_suggest",
+  schema: {
+    type: "object",
+    additionalProperties: false,
+    required: ["suggestions", "advice"],
+    properties: {
+      suggestions: {
+        type: "array",
+        items: {
+          type: "object",
+          additionalProperties: false,
+          required: ["id", "reason"],
+          properties: {
+            id: { type: "string" },
+            reason: { type: "string" },
+          },
+        },
+      },
+      advice: { type: ["string", "null"] },
+    },
+  },
+} as const;
+
 export const CHAT_AND_NOTE_SCHEMAS = {
   "text.parse": TEXT_PARSE_SCHEMA,
   "chat.rewrite": CHAT_REWRITE_SCHEMA,
   "receipt.photo": RECEIPT_SPLIT_SCHEMA,
   "receipt.voice": RECEIPT_SPLIT_SCHEMA,
   "inbox.enrich": INBOX_ENRICH_SCHEMA,
+  "budgets.suggest": BUDGETS_SUGGEST_SCHEMA,
 } as const;

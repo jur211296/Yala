@@ -16,7 +16,8 @@ extension TipoAviso24 {
         case .pagoAutomatico, .pagoGuardado, .pagoNoAprobado: "arrow.triangle.2.circlepath"
         case .venceHoy, .vencido, .venceProximo, .resumenPagos: "calendar.badge.clock"
         case .tarjeta: "creditcard.fill"
-        case .presupuestoSuperado, .presupuestoParcial, .grupoPresupuesto: "chart.pie.fill"
+        case .presupuestoSuperado, .presupuestoParcial, .grupoPresupuesto, .presupuestoAPunto, .presupuestoRitmoAlto,
+             .presupuestoBuenaRacha: "chart.pie.fill"
         case .grupoTeToca, .grupoActividad, .grupoAprobado: "person.3.fill"
         case .grupoSolicitud: "person.badge.plus"
         case .grupoTePagaron: "arrow.down.circle.fill"

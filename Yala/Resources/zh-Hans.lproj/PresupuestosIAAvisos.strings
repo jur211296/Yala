@@ -1,0 +1,121 @@
+/* Presupuestos y avisos con IA 2.4, lote 3. Tabla propia (no se toca Localizable.strings). */
+
+/* Título del aviso inteligente «a punto de pasarte». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.aPunto.titulo" = "%@：快要超支了";
+
+/* Cuerpo del aviso «a punto». %1$@ = cierre predicho, %2$@ = límite, %3$d = días que quedan. */
+"presupuestosIA.aviso.aPunto.cuerpo" = "预计月底约为%1$@，上限是%2$@。还剩%3$d天可以调整。";
+
+/* Título del aviso «ritmo alto». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.ritmoAlto.titulo" = "%@：花得偏快";
+
+/* Cuerpo del aviso «ritmo alto». %d = porcentaje por encima de lo normal. */
+"presupuestosIA.aviso.ritmoAlto.cuerpo" = "到月中这个时候，你比平时多花了%d %%。";
+
+/* Título del aviso «buena racha». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.buenaRacha.titulo" = "%@：保持得不错";
+
+/* Cuerpo del aviso «buena racha». */
+"presupuestosIA.aviso.buenaRacha.cuerpo" = "连续第二个月没有超出上限。";
+
+/* Botón: abre el editor con el límite propuesto escrito. %@ = monto. */
+"presupuestosIA.accion.ajustar" = "调整为%@";
+
+/* Botón del aviso: abre el presupuesto para ver en qué se gastó. */
+"presupuestosIA.accion.verEnQueSeFue" = "看看花在哪了";
+
+/* Interruptor de Perfil › Notificaciones. */
+"presupuestosIA.ajustes.inteligentes" = "智能提醒";
+
+/* Qué hacen los avisos inteligentes y qué pasa con los umbrales de siempre. */
+"presupuestosIA.ajustes.inteligentes.detalle" = "快要超支、花得偏快和保持得不错。开启后会去掉 50、75 和 90 % 的提醒；100 % 的提醒保留。";
+
+/* Encabezado de la tarjeta de sugerencia en el detalle del presupuesto. */
+"presupuestosIA.tarjeta.titulo" = "你的AI建议";
+
+/* Título de la tarjeta. %@ = monto propuesto. */
+"presupuestosIA.tarjeta.propongo" = "建议设为%@";
+
+/* Botón que cambia el límite desde el mes en curso. %@ = monto. */
+"presupuestosIA.tarjeta.usar" = "使用%@";
+
+/* Botón que pospone la sugerencia. */
+"presupuestosIA.tarjeta.ahoraNo" = "暂不";
+
+/* Tras «Ahora no». %@ = nombre del mes siguiente. */
+"presupuestosIA.tarjeta.pospuesta" = "%@之前不会再建议。";
+
+/* Tras «Usar». %@ = límite nuevo. */
+"presupuestosIA.tarjeta.usada" = "完成：从本月起上限为%@。以前的月份不变。";
+
+/* Mientras la IA contesta. */
+"presupuestosIA.tarjeta.cargando" = "你的AI正在查看你的各个月份…";
+
+/* La IA no contestó (sin desplegar, sin red, error). */
+"presupuestosIA.tarjeta.noDisponible" = "你的AI暂时无法建议上限。请稍后再试。";
+
+/* Botón para volver a pedir a la IA. */
+"presupuestosIA.tarjeta.reintentar" = "重试";
+
+/* Sin el permiso de IA de Estadísticas. */
+"presupuestosIA.tarjeta.sinPermiso" = "要让AI建议上限，请在“统计”中同意AI权限。";
+
+/* Sin Pro: propuesta calculada, sin IA. */
+"presupuestosIA.calculo.titulo" = "按实际调整上限";
+
+/* %1$@ = gasto típico al mes, %2$@ = límite de hoy. */
+"presupuestosIA.calculo.cuerpo" = "最近几个月你每月大约花%1$@。目前上限是%2$@。";
+
+/* Detalle del presupuesto tras un aviso «a punto». %1$@ = cierre predicho, %2$@ = límite. */
+"presupuestosIA.aPunto.cuerpo" = "按你平时的节奏，月底约为%1$@。目前上限是%2$@。";
+
+/* Línea discreta hacia Pro. */
+"presupuestosIA.pro.linea" = "有了Yala Pro，AI会告诉你原因并建议新的预算。";
+
+/* Botón que abre Yala Pro. */
+"presupuestosIA.pro.boton" = "了解Yala Pro";
+
+/* Título de la pantalla y de su entrada en Presupuestos. */
+"presupuestosIA.paraTi.titulo" = "为你推荐的预算";
+
+/* Subtítulo de la entrada en Presupuestos. */
+"presupuestosIA.paraTi.entrada" = "你的AI建议的调整和新预算";
+
+/* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
+"presupuestosIA.paraTi.ajuste" = "调整 · 目前%@";
+
+/* Etiqueta de una propuesta de presupuesto nuevo. */
+"presupuestosIA.paraTi.nuevo" = "新预算";
+
+/* Botón. %1$d = presupuestos a crear, %2$d = a ajustar. */
+"presupuestosIA.paraTi.crearYAjustar" = "新建%1$d个，调整%2$d个";
+
+/* Botón. %d = presupuestos a crear. */
+"presupuestosIA.paraTi.crear" = "新建%d个";
+
+/* Botón. %d = presupuestos a ajustar. */
+"presupuestosIA.paraTi.ajustarN" = "调整%d个";
+
+/* Botón apagado: no hay nada marcado. */
+"presupuestosIA.paraTi.elige" = "请至少选择一个";
+
+/* Vacío: menos de un mes de registros. */
+"presupuestosIA.paraTi.pocaHistoria.titulo" = "暂无建议";
+
+/* %@ = nombre del mes siguiente. */
+"presupuestosIA.paraTi.pocaHistoria.cuerpo" = "你的AI需要完整一个月的记录。从%@1日起即可建议预算。";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.titulo" = "没有需要建议的";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.cuerpo" = "你的预算与支出相符。";
+
+/* Nota con un solo mes de registros. */
+"presupuestosIA.paraTi.unMes" = "只有一个月的记录时，AI只会建议新预算。";
+
+/* Tras crear y ajustar. */
+"presupuestosIA.paraTi.listo" = "完成：你的预算已更新。";
+
+/* Botón de cerrar la hoja. */
+"presupuestosIA.paraTi.cerrar" = "关闭";

@@ -36,6 +36,15 @@ struct FeatureGateTests {
         #expect(ProFeature.premiumIcons.isProOnly == true)
     }
 
+    // MARK: - Presupuestos y avisos con IA (2.4, lote 3, P1)
+
+    /// La IA de presupuestos (sugerencias, «Presupuestos para ti» y su frase de consejero) es Pro; los avisos calculados
+    /// no pasan por ninguna puerta Pro.
+    @Test func budgetSuggestionsAI_isProOnly() {
+        #expect(ProFeature.budgetSuggestionsAI.isProOnly)
+        #expect(ProFeature.budgetSuggestionsAI == .smartInsightsAI)
+    }
+
     // MARK: - Exportar es gratis (2026-10-12)
 
     /// Exportar todos los datos, de cualquier período y en CSV o Excel, es gratis: es portabilidad y la política de

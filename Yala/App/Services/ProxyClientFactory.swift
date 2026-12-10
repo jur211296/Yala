@@ -44,6 +44,9 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
     /// limpio, categoría, cuenta y con qué planificado se junta). Cubo propio, gratis con cupo diario. Detrás del
     /// interruptor `BANDEJA_IA` (`BandejaIAInterruptor`).
     case inboxEnrich = "inbox.enrich"
+    /// Presupuestos y avisos con IA (2.4, lote 3): qué ajustes de límite y qué presupuestos nuevos proponer, con su
+    /// porqué. Las cifras las calcula la app; la IA elige y explica. Pro (cubo `insights`).
+    case budgetsSuggest = "budgets.suggest"
 
     /// El cubo de cuota de la tarea: el mismo que el gateway asigna a esa tarea. Se manda también en
     /// `X-Yala-Category` para los gateways anteriores a la sesión 2, que lo leían de ahí.
@@ -55,7 +58,7 @@ nonisolated enum ProxyTask: String, CaseIterable, Sendable {
         case .textParse, .voiceTranscribe: .voice
         case .receiptPhoto, .receiptVoice, .receiptTranscribe: .receipt
         case .inboxEnrich: .inbox
-        case .insightsCards, .insightsCashflow, .insightsDeviation, .trendsSummary, .insightsAnts: .insights
+        case .insightsCards, .insightsCashflow, .insightsDeviation, .trendsSummary, .insightsAnts, .budgetsSuggest: .insights
         }
     }
 }

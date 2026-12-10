@@ -87,6 +87,15 @@ describe("prompts del banco = prompts de la app", () => {
     };
     for (const [task, file] of Object.entries(files)) expect(swift(file), task).toContain(FINGERPRINTS[task as keyof typeof FINGERPRINTS]);
   });
+
+  // Las tareas que siempre llegan con cabecera no llevan huella (el gateway no las deduce), pero su prompt tiene que seguir
+  // en el Swift que dice el catálogo para que el banco pueda leerlo cuando se mida.
+  it("las tareas con cabecera nuevas: su prompt sigue en el Swift de la app", () => {
+    const prompts: Record<string, { file: string; marker: string }> = {
+      "budgets.suggest": { file: "Yala/Services/InsightsLLMService.swift", marker: "static func budgetSuggestionsSystemPrompt(" },
+    };
+    for (const [task, { file, marker }] of Object.entries(prompts)) expect(swift(file), task).toContain(marker);
+  });
 });
 
 describe("detector de idioma", () => {
