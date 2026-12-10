@@ -153,6 +153,22 @@ struct LiveActivities24LogicaTests {
                 == T.Presupuesto.detalle(f(960, false), f(1_000, false), quedan: f(40, false)))
     }
 
+    /// Un límite «según lo que ganas» con ingresos a tasa provisional lleva «≈» en el límite y en lo que queda, aunque
+    /// lo gastado sea exacto: la misma regla que la fila de Presupuestos (`limitIsApproximate`, `rowApproximateMarks`).
+    @MainActor @Test func elLimiteAproximadoLlevaSuMarcaYLaDeLoQueQueda() {
+        typealias T = LiveActivities24Texto
+        let f = { (v: Double, e: Bool) in YalaFormatterStatic.currency(value: v, currencyCode: "PEN", isEstimate: e) }
+        var datos = LiveActivities24Presupuesto.Datos(presupuestoID: UUID(), nombre: "PRUEBA-Comida", umbral: 90,
+                                                      gastado: 2_750, limite: 3_000, divisa: "PEN",
+                                                      magnitudDudosa: 0, magnitudDudosaDelLimite: 3_000)
+        #expect(LiveActivities24Presupuesto.estado(datos).detalle
+                == T.Presupuesto.detalle(f(2_750, false), f(3_000, true), quedan: f(250, true)))
+
+        datos.magnitudDudosaDelLimite = 0
+        #expect(LiveActivities24Presupuesto.estado(datos).detalle
+                == T.Presupuesto.detalle(f(2_750, false), f(3_000, false), quedan: f(250, false)))
+    }
+
     @MainActor @Test func elPresupuestoNoTieneBotonesYTocarloAbreEsePresupuesto() throws {
         let id = UUID()
         let datos = LiveActivities24Presupuesto.Datos(presupuestoID: id, nombre: "PRUEBA-Comida", umbral: 90,

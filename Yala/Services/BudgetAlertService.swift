@@ -124,7 +124,8 @@ final class BudgetAlertService {
         let spending = checked.spent
 
         // El límite del período con la regla del presupuesto (`LimiteDelPresupuesto`), la cifra de las pantallas.
-        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval).limite
+        let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
+        let limit = limite.limite
         guard limit > 0 else { return }
         let percentage = (spending / limit) * 100.0
 
@@ -148,7 +149,8 @@ final class BudgetAlertService {
             spent: spending,
             limit: limit,
             currencyCode: currencyCode,
-            approximateMagnitude: checked.approximateMagnitude
+            approximateMagnitude: checked.approximateMagnitude,
+            limitApproximateMagnitude: limite.magnitudAproximada
         )
     }
 
@@ -173,7 +175,8 @@ final class BudgetAlertService {
         spent: Double,
         limit: Double,
         currencyCode: String,
-        approximateMagnitude: Double = 0
+        approximateMagnitude: Double = 0,
+        limitApproximateMagnitude: Double = 0
     ) async {
         guard let maxThreshold = newThresholds.max() else { return }
 
@@ -190,7 +193,8 @@ final class BudgetAlertService {
             spent: spent,
             limit: limit,
             currencyCode: currencyCode,
-            approximateMagnitude: approximateMagnitude
+            approximateMagnitude: approximateMagnitude,
+            limitApproximateMagnitude: limitApproximateMagnitude
         )
         if delivered {
             tracker.markNotified(budgetID: budgetID, periodKey: periodKey, threshold: maxThreshold)
@@ -217,7 +221,8 @@ final class BudgetAlertService {
         spent: Double,
         limit: Double,
         currencyCode: String,
-        approximateMagnitude: Double
+        approximateMagnitude: Double,
+        limitApproximateMagnitude: Double = 0
     ) async -> Bool {
         if let override = sendOverride {
             return await override(budgetName, threshold, spent, limit, currencyCode)
@@ -242,7 +247,8 @@ final class BudgetAlertService {
            await LiveActivities24Presupuesto.abrir(
                LiveActivities24Presupuesto.Datos(
                    presupuestoID: budgetID, nombre: budgetName, umbral: threshold, gastado: spent, limite: limit,
-                   divisa: currencyCode, magnitudDudosa: approximateMagnitude),
+                   divisa: currencyCode, magnitudDudosa: approximateMagnitude,
+                   magnitudDudosaDelLimite: limitApproximateMagnitude),
                titulo: Self.notificationTitle, cuerpo: message) {
             return true
         }

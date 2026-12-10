@@ -25,6 +25,9 @@ enum LiveActivities24Presupuesto {
         /// La parte de lo gastado que salió de una tasa aproximada (`BudgetsViewModel.calculateSpendingChecked`): la marca
         /// «≈» de lo gastado y de lo que queda, como la fila de Presupuestos.
         var magnitudDudosa: Double = 0
+        /// La parte del límite que salió de una tasa aproximada (`LimiteDelPresupuesto.Resultado.magnitudAproximada`):
+        /// la marca «≈» del límite y su parte en la de lo que queda, como `BudgetSummary.limitIsApproximate` y la fila.
+        var magnitudDudosaDelLimite: Double = 0
     }
 
     static func porcentaje(_ datos: Datos) -> Double {
@@ -38,12 +41,15 @@ enum LiveActivities24Presupuesto {
         let resto = BudgetRemainingLogic.remaining(limit: datos.limite, spent: datos.gastado)
         let pasado = BudgetRemainingLogic.isOver(limit: datos.limite, spent: datos.gastado)
         let marcas = BudgetsViewModel.rowApproximateMarks(
-            limit: datos.limite, spent: datos.gastado, approximateMagnitude: datos.magnitudDudosa)
+            limit: datos.limite, spent: datos.gastado, approximateMagnitude: datos.magnitudDudosa,
+            limitApproximateMagnitude: datos.magnitudDudosaDelLimite)
         let tramo = LiveActivities24Logica.tramo(porcentaje: pct, pasado: pasado)
         let cifra = "\(Int(pct.rounded(.down))) %"
         let gastado = YalaFormatterStatic.currency(value: datos.gastado, currencyCode: datos.divisa,
                                                    isEstimate: marcas.spent)
-        let limite = YalaFormatterStatic.currency(value: datos.limite, currencyCode: datos.divisa, isEstimate: false)
+        let limite = YalaFormatterStatic.currency(
+            value: datos.limite, currencyCode: datos.divisa,
+            isEstimate: ApproximateMarkThreshold.marks(approximate: datos.magnitudDudosaDelLimite, total: datos.limite))
         let restoTexto = YalaFormatterStatic.currency(value: abs(resto), currencyCode: datos.divisa,
                                                   isEstimate: marcas.remaining)
         let detalle = pasado
