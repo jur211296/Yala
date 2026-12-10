@@ -3,7 +3,7 @@
 --
 -- Solo mientras NINGUNA fila tenga valor en ellas: borrarlas con datos quitaría las cuotas y los préstamos en los
 -- teléfonos de la nube. Con datos, aborta sin tocar nada.
--- Antes, vuelve al Worker anterior (`npx wrangler rollback <id>`): el Worker con `manifest_version: 15` pide las columnas
+-- Antes, vuelve al Worker anterior (`npx wrangler rollback <id>`): el Worker con `manifest_version: 16` pide las columnas
 -- en el Merkle y daría 502 sin ellas.
 
 begin;

@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 15
+    static let clientManifestVersion = 16
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -105,7 +105,7 @@ nonisolated enum SyncCapability {
     /// `tx_items.installment_count`, `installment_annual_rate`, `installment_first_due_date` y
     /// `scheduled_payments.loan_principal`, `loan_annual_rate`, `loan_installment_count`, `loan_first_due_date`.
     /// Por iCloud viajan en sus `CD_` desde el mismo build.
-    static let cuotasSince = 15
+    static let cuotasSince = 16
 
     /// Las tres columnas de la compra en cuotas: se apuntan y se reemiten POR COLUMNA (molde de la v8).
     static let installmentColumns: Set<String> = [

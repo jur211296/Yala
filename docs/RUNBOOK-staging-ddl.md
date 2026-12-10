@@ -612,13 +612,14 @@ su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) 
 Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los siete `CD_` en
 `pendingProductionDeploy`); para la nube no es bloqueante: la app declara la versión más baja entre la suya y la del
 Worker, así que sin este despliegue las cuotas y los préstamos viajan por iCloud y en Modo Nube se apuntan y se suben al
-llegar la v15.
+llegar la v16.
 
 Qué es: `tx_items.installment_count integer`, `installment_annual_rate numeric(18,8)`, `installment_first_due_date
 timestamptz` y `scheduled_payments.loan_principal numeric(18,4)`, `loan_annual_rate numeric(18,8)`, `loan_installment_count
 integer`, `loan_first_due_date timestamptz`. Todas nullable, sin CHECK, grants de tabla heredados. Manifest personal
-**v15** (si al mergear otra columna ya tomó la 15, esta pasa a la siguiente libre: cambia `since`, `manifest_version` y
-`SyncCapability.cuotasSince` juntos).
+**v16**. La v15 es la del límite de presupuestos (PR #1429, `budgets.limit_rule*`): si ya está en `2.4`, el Worker v16
+lleva también sus columnas, así que su DDL se aplica antes que el Worker. Si al mergear otra columna ya tomó la 16, esta pasa a la siguiente libre: cambian `since`,
+`manifest_version` y `SyncCapability.cuotasSince` juntos.
 
 ### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
 
@@ -630,8 +631,8 @@ integer`, `loan_first_due_date timestamptz`. Todas nullable, sin CHECK, grants d
    `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`.
    El `predeploy` corre `check-manifest-not-older`.
 4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción
-   traen `"manifestVersion":15`.
-5. **La app** puede ir antes o después: con un Worker v14 apunta los cambios por columna y los sube al llegar la v15.
+   traen `"manifestVersion":16`.
+5. **La app** puede ir antes o después: con un Worker v14 apunta los cambios por columna y los sube al llegar la v16.
 
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
 `bash qa/cloud/cuotas_2_4-remote.sh <entorno> rollback`, que aborta si alguna fila ya tiene valor en ellas.

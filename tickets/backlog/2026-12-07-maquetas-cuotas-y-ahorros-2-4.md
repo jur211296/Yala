@@ -52,7 +52,7 @@ artifact, colección `decisiones`, al construir P06.
   cuotas, primer vencimiento, cuota del banco si es otra (y su TCEA), «ya llevo pagadas» y «sin intereses». S/ 10,000 a
   TEA 18.5 % en 24 cuotas: S/ 494.88, interés total S/ 1,877.09. Crean su pago planificado mensual, que se apaga solo
   tras la última cuota.
-- Viaja por iCloud (siete campos `CD_`, pendientes de desplegar a Production) y por Modo Nube (manifest v15, apunte por
+- Viaja por iCloud (siete campos `CD_`, pendientes de desplegar a Production) y por Modo Nube (manifest v16, apunte por
   columna con un servidor viejo).
 
 ### Qué quedó fuera de P04

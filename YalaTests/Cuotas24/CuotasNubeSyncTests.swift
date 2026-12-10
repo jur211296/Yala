@@ -3,9 +3,9 @@
 //  YalaTests
 //
 //  Cuotas 2.4 · Modo Nube: la compra en cuotas viaja en `tx_items.installment_*` y el préstamo del banco en
-//  `scheduled_payments.loan_*` (manifest v15). Molde de `LogoCatalogoNubeSyncTests` (v14) y del apunte POR COLUMNA de la
-//  v8: con un Worker v14 las columnas no salen y se apuntan; al subir a v15 se reemiten solas, solo las apuntadas; entre
-//  dos teléfonos v15 llegan, también al quitarlas (NULL); y lo que baja de una versión vieja no las pisa.
+//  `scheduled_payments.loan_*` (manifest v16). Molde de `LogoCatalogoNubeSyncTests` (v14) y del apunte POR COLUMNA de la
+//  v8: con un Worker v14 las columnas no salen y se apuntan; al subir a v16 se reemiten solas, solo las apuntadas; entre
+//  dos teléfonos v16 llegan, también al quitarlas (NULL); y lo que baja de una versión vieja no las pisa.
 //
 
 import Foundation
@@ -14,7 +14,7 @@ import Testing
 
 @testable import Yala
 
-@Suite("Cuotas 2.4 · Modo Nube (installment_* y loan_*, v15)", .serialized)
+@Suite("Cuotas 2.4 · Modo Nube (installment_* y loan_*, v16)", .serialized)
 @MainActor
 struct CuotasNubeSyncTests {
 
@@ -115,7 +115,7 @@ struct CuotasNubeSyncTests {
         return try SyncPullClient.decodePage(Data(json.utf8))
     }
 
-    private func page(for tx: TransactionItem, columns: Set<String>, counter: Int, level: Int = 15) throws -> PulledPage {
+    private func page(for tx: TransactionItem, columns: Set<String>, counter: Int, level: Int = 16) throws -> PulledPage {
         let emission = EntityEmissionMap.transactionItem
         let emitted = DeltaEmitter.emit(model: tx, emission: emission, changedColumns: columns, hlc: hlc(counter),
                                         capabilityLevel: level)
@@ -125,7 +125,7 @@ struct CuotasNubeSyncTests {
     }
 
     private func page(for pago: ScheduledPayment, columns: Set<String>, counter: Int,
-                      level: Int = 15) throws -> PulledPage {
+                      level: Int = 16) throws -> PulledPage {
         let emission = EntityEmissionMap.scheduledPayment
         let emitted = DeltaEmitter.emit(model: pago, emission: emission, changedColumns: columns, hlc: hlc(counter),
                                         capabilityLevel: level)
@@ -136,31 +136,31 @@ struct CuotasNubeSyncTests {
 
     // MARK: - Versión y emisión
 
-    @Test func capability_v15_estrenaLasSieteColumnas() {
-        #expect(SyncCapability.cuotasSince == 15)
+    @Test func capability_v16_estrenaLasSieteColumnas() {
+        #expect(SyncCapability.cuotasSince == 16)
         #expect(SyncCapability.clientManifestVersion >= SyncCapability.cuotasSince)
         for column in SyncCapability.installmentColumns {
             #expect(EntityEmissionMap.transactionItem.columns.contains(column))
             #expect(!EntityEmissionMap.transactionItem.columns(upTo: 14).contains(column),
                     "un teléfono que declara v14 no emite ni hashea \(column)")
-            #expect(EntityEmissionMap.transactionItem.columns(upTo: 15).contains(column))
+            #expect(EntityEmissionMap.transactionItem.columns(upTo: 16).contains(column))
         }
         for column in SyncCapability.loanColumns {
             #expect(EntityEmissionMap.scheduledPayment.columns.contains(column))
             #expect(!EntityEmissionMap.scheduledPayment.columns(upTo: 14).contains(column))
-            #expect(EntityEmissionMap.scheduledPayment.columns(upTo: 15).contains(column))
+            #expect(EntityEmissionMap.scheduledPayment.columns(upTo: 16).contains(column))
         }
     }
 
-    @Test func emission_v15_llevaLasCuotas_v14_no() throws {
+    @Test func emission_v16_llevaLasCuotas_v14_no() throws {
         let context = try makeContext(freshDir())
         let emission = EntityEmissionMap.transactionItem
         let tx = purchase(context, count: 6)
-        let v15 = DeltaEmitter.emit(model: tx, emission: emission, changedColumns: emission.columns,
-                                    hlc: hlc(1), capabilityLevel: 15)
-        #expect(v15.fields["installment_count"] == .int(6))
-        #expect(v15.fields["installment_annual_rate"] == .rate(0.35))
-        #expect(v15.fields["installment_first_due_date"] == .timestamp(firstDue))
+        let v16 = DeltaEmitter.emit(model: tx, emission: emission, changedColumns: emission.columns,
+                                    hlc: hlc(1), capabilityLevel: 16)
+        #expect(v16.fields["installment_count"] == .int(6))
+        #expect(v16.fields["installment_annual_rate"] == .rate(0.35))
+        #expect(v16.fields["installment_first_due_date"] == .timestamp(firstDue))
         let v14 = DeltaEmitter.emit(model: tx, emission: emission, changedColumns: emission.columns,
                                     hlc: hlc(1), capabilityLevel: 14)
         for column in SyncCapability.installmentColumns {
@@ -170,20 +170,20 @@ struct CuotasNubeSyncTests {
         #expect(v14.fields["note"] == .string("Televisor"), "el resto del gasto sí viaja")
 
         let plain = DeltaEmitter.emit(model: purchase(context), emission: emission, changedColumns: emission.columns,
-                                      hlc: hlc(2), capabilityLevel: 15)
+                                      hlc: hlc(2), capabilityLevel: 16)
         #expect(plain.fields["installment_count"] == .null, "un gasto sin cuotas viaja NULL, como nace en el servidor")
     }
 
-    @Test func emission_v15_llevaElPrestamo_v14_no() throws {
+    @Test func emission_v16_llevaElPrestamo_v14_no() throws {
         let context = try makeContext(freshDir())
         let emission = EntityEmissionMap.scheduledPayment
         let loan = payment(context, loan: true)
-        let v15 = DeltaEmitter.emit(model: loan, emission: emission, changedColumns: emission.columns,
-                                    hlc: hlc(1), capabilityLevel: 15)
-        #expect(v15.fields["loan_principal"] == .money(10_000))
-        #expect(v15.fields["loan_annual_rate"] == .rate(0.185))
-        #expect(v15.fields["loan_installment_count"] == .int(24))
-        #expect(v15.fields["loan_first_due_date"] == .timestamp(firstDue))
+        let v16 = DeltaEmitter.emit(model: loan, emission: emission, changedColumns: emission.columns,
+                                    hlc: hlc(1), capabilityLevel: 16)
+        #expect(v16.fields["loan_principal"] == .money(10_000))
+        #expect(v16.fields["loan_annual_rate"] == .rate(0.185))
+        #expect(v16.fields["loan_installment_count"] == .int(24))
+        #expect(v16.fields["loan_first_due_date"] == .timestamp(firstDue))
         let v14 = DeltaEmitter.emit(model: loan, emission: emission, changedColumns: emission.columns,
                                     hlc: hlc(1), capabilityLevel: 14)
         for column in SyncCapability.loanColumns { #expect(v14.fields[column] == nil) }
@@ -192,7 +192,7 @@ struct CuotasNubeSyncTests {
 
     // MARK: - Drain con un Worker viejo y con uno nuevo
 
-    @Test func drain_v14_apuntaSoloLasColumnasConValor_v15_mandaSoloLasCuotas() throws {
+    @Test func drain_v14_apuntaSoloLasColumnasConValor_v16_mandaSoloLasCuotas() throws {
         let restoreCapability = isolateCapability(backend: 14)
         defer { restoreCapability() }
         let context = try makeContext(freshDir())
@@ -211,12 +211,12 @@ struct CuotasNubeSyncTests {
                 "con v14, pasar a cuotas no saca ninguna fila nueva")
         #expect(SyncCapability.suppressedInstallments == [syncID: ["installment_count", "installment_first_due_date"]])
 
-        SyncCapability.defaults.set(15, forKey: SyncCapability.backendManifestVersionKey)
+        SyncCapability.defaults.set(16, forKey: SyncCapability.backendManifestVersionKey)
         tx.installmentCount = 12
         try context.save()
         engine.drainOnce(context: context)
         let update = try #require(try outbox(context).last { $0.syncID == syncID })
-        #expect(Set(try fields(update).keys) == ["installment_count"], "con v15 sale solo la columna cambiada")
+        #expect(Set(try fields(update).keys) == ["installment_count"], "con v16 sale solo la columna cambiada")
     }
 
     /// Desde el chip la compra NACE en cuotas: con el Worker viejo, el alta apunta solo las columnas con valor (aquí sin
@@ -276,7 +276,7 @@ struct CuotasNubeSyncTests {
     // MARK: - Entre dos teléfonos
 
     @Test func criterio_laCompraEnCuotasViajaEntreDosTelefonos_tambienAlQuitarla() throws {
-        let restoreCapability = isolateCapability(backend: 15)
+        let restoreCapability = isolateCapability(backend: 16)
         defer { restoreCapability() }
         let phoneA = try makeContext(freshDir())
         let tx = purchase(phoneA, count: 6)
@@ -303,7 +303,7 @@ struct CuotasNubeSyncTests {
     }
 
     @Test func criterio_elPrestamoViajaEntreDosTelefonos() throws {
-        let restoreCapability = isolateCapability(backend: 15)
+        let restoreCapability = isolateCapability(backend: 16)
         defer { restoreCapability() }
         let phoneA = try makeContext(freshDir())
         let pago = payment(phoneA, loan: true)
@@ -350,9 +350,9 @@ struct CuotasNubeSyncTests {
         #expect(localPago.loanPrincipal == 10_000)
     }
 
-    // MARK: - Subida de v14 a v15
+    // MARK: - Subida de v14 a v16
 
-    @Test func subirAv15_reemiteSoloLasColumnasApuntadas_yLimpiaElApunte() throws {
+    @Test func subirAv16_reemiteSoloLasColumnasApuntadas_yLimpiaElApunte() throws {
         let restoreCapability = isolateCapability(backend: 14)
         defer { restoreCapability() }
         let context = try makeContext(freshDir())
@@ -373,7 +373,7 @@ struct CuotasNubeSyncTests {
         #expect(SyncCapability.suppressedInstallments == [syncID: ["installment_count"]])
 
         SyncCapability.defaults.set(14, forKey: SyncCapability.lastDeclaredLevelKey)
-        SyncCapability.recordBackendManifestVersion(15)
+        SyncCapability.recordBackendManifestVersion(16)
         #expect(SyncCapability.upgradePending)
         #expect(try engine.applyCapabilityUpgradeIfPending(context: context))
 
@@ -387,10 +387,10 @@ struct CuotasNubeSyncTests {
         #expect(SyncCapability.suppressedLoans.isEmpty)
     }
 
-    /// Si los relojes no se dejan leer, la subida a la v15 no se da por hecha: no encola, no limpia lo apuntado y la
+    /// Si los relojes no se dejan leer, la subida a la v16 no se da por hecha: no encola, no limpia lo apuntado y la
     /// petición sigue para el ciclo siguiente (pedido del revisor con checklist, gate del 10-dic; molde de
     /// `LogoCatalogoNubeSyncTests.subirAv14_conLosRelojesIlegibles_noSeDaPorHecha`).
-    @Test func subirAv15_conLosRelojesIlegibles_noSeDaPorHecha() throws {
+    @Test func subirAv16_conLosRelojesIlegibles_noSeDaPorHecha() throws {
         let restoreCapability = isolateCapability(backend: 14)
         defer { restoreCapability() }
         let context = try makeContext(freshDir())
@@ -411,7 +411,7 @@ struct CuotasNubeSyncTests {
         #expect(!loans.isEmpty)
 
         SyncCapability.defaults.set(14, forKey: SyncCapability.lastDeclaredLevelKey)
-        SyncCapability.recordBackendManifestVersion(15)
+        SyncCapability.recordBackendManifestVersion(16)
         EntityApplyMap._testThrowOnFetchOf = ["SyncUnitClock"]
         defer { EntityApplyMap._testThrowOnFetchOf = [] }
         #expect(throws: (any Error).self) { try engine.applyCapabilityUpgradeIfPending(context: context) }

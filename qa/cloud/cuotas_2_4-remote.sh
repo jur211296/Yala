@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # =====================================================================================================
-# cuotas_2_4 · compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`), manifest v15, contra STAGING o PRODUCCIÓN, por la Management API de Supabase.
+# cuotas_2_4 · compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`), manifest v16, contra STAGING o PRODUCCIÓN, por la Management API de Supabase.
 #
 #   bash qa/cloud/cuotas_2_4-remote.sh <staging|production> state     → ¿existen las siete columnas? tipo y nullable
 #   bash qa/cloud/cuotas_2_4-remote.sh <staging|production> apply     → aplica cuotas_2_4_columns.sql

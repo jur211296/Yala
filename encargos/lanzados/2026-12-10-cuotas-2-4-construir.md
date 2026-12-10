@@ -83,7 +83,8 @@ Jürgen, 2026-12-10, t2340u-1, sobre las maquetas de la segunda vuelta (https://
    `loanInstallmentCount`, `loanFirstDueDate`). `amount` sigue siendo la cuota que se paga (calculada o la del banco);
    «cuota del banco» = `amount` distinto de la calculada → TCEA. La cuota que toca = meses entre el primer vencimiento y
    `nextDueDate` + 1; `endDate` = última cuota, así el pago se apaga solo al pagarla (lógica existente).
-3. **Modo Nube** → 7 columnas `since: 15` (provisional: si al rebasar la 15 ya la tomó otro PR, se sube a la libre), con
+3. **Modo Nube** → 7 columnas `since: 16` (empezó en 15; al abrir el PR, el #1429 —límite de presupuestos, ya en
+   auto-merge— también tomaba la 15, y se subió a la libre antes de mergear para que no compartan versión), con
    apunte POR COLUMNA (molde v8) y reemisión al subir. Tasa como `rate` (escala 8). Servidor preparado en `qa/cloud/`, sin
    desplegar (Dan).
 4. **iCloud** → campos en los `.ckdb` de desarrollo + `pendingProductionDeploy`. Producción no se toca.

@@ -334,7 +334,7 @@ struct NonFiniteMoneyApplyTests {
         // Premisa del caso de abajo: sin columnas, el bucle no probaría nada.
         let columns = try Self.manifestMoneyColumns()
         // 14 + el extra y el monto fijo en otra moneda del flujo de caja (v8, 2026-11-21) + el límite de la tarjeta (v10)
-        // + el monto y la tasa del préstamo del banco y la tasa de la compra en cuotas (v15, Cuotas 2.4).
+        // + el monto y la tasa del préstamo del banco y la tasa de la compra en cuotas (v16, Cuotas 2.4).
         #expect(columns.count == 20)
         #expect(columns.contains { $0 == ("scheduled_payments", "loan_principal") })
         #expect(columns.contains { $0 == ("accounts", "credit_limit") })

@@ -350,10 +350,10 @@ CREATE TABLE scheduled_payments (
   split_values_raw TEXT,
   custom_logo_ref TEXT,
   brand_logo_id TEXT,  -- g41_01 (2026-12-06): el logo del catálogo elegido a mano (id o `none`; NULL = automático); manifest v14
-  loan_principal NUMERIC(18,4),  -- cuotas_2_4 (2026-12-10): préstamo del banco, monto financiado (NULL = no es un préstamo); manifest v15
-  loan_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA del préstamo como fracción (NULL = sin intereses); manifest v15
-  loan_installment_count INTEGER,  -- cuotas_2_4: número de cuotas del préstamo; manifest v15
-  loan_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: primer vencimiento del préstamo; manifest v15
+  loan_principal NUMERIC(18,4),  -- cuotas_2_4 (2026-12-10): préstamo del banco, monto financiado (NULL = no es un préstamo); manifest v16
+  loan_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA del préstamo como fracción (NULL = sin intereses); manifest v16
+  loan_installment_count INTEGER,  -- cuotas_2_4: número de cuotas del préstamo; manifest v16
+  loan_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: primer vencimiento del préstamo; manifest v16
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,
@@ -434,9 +434,9 @@ CREATE TABLE tx_items (
   created_at TIMESTAMPTZ,
   split_lines_raw TEXT,  -- g28_01 (2026-11-01): tu parte de un gasto de grupo en líneas (receta del puente, Grupos B · card 1); aplicada con el Worker v6 el 2026-11-01
   subcategory_from_group_id TEXT,  -- g39_01 (2026-12-04): la categoría que el grupo le puso a tu registro de un gasto de grupo (regla A: la sigue solo si no la tocaste); manifest v12
-  installment_count INTEGER,  -- cuotas_2_4 (2026-12-10): compra en cuotas con tarjeta, número de cuotas (NULL = no está en cuotas); manifest v15
-  installment_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA de la compra como fracción (NULL = sin intereses); manifest v15
-  installment_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: el pago de la tarjeta que lleva la cuota 1; manifest v15
+  installment_count INTEGER,  -- cuotas_2_4 (2026-12-10): compra en cuotas con tarjeta, número de cuotas (NULL = no está en cuotas); manifest v16
+  installment_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA de la compra como fracción (NULL = sin intereses); manifest v16
+  installment_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: el pago de la tarjeta que lleva la cuota 1; manifest v16
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

@@ -1,5 +1,5 @@
 -- =====================================================================================================
--- cuotas_2_4 · compras en cuotas con tarjeta y préstamos del banco (manifest v15, `SyncCapability.cuotasSince`)
+-- cuotas_2_4 · compras en cuotas con tarjeta y préstamos del banco (manifest v16, `SyncCapability.cuotasSince`)
 --
 -- QUÉ GANA EL USUARIO. Desde 2.4 un gasto con tarjeta de crédito se puede pasar a cuotas (el chip Cuotas de
 -- Planificación) y un préstamo del banco se registra en Planificados con su TEA y su avance. Por iCloud los datos ya
@@ -27,10 +27,10 @@
 --
 -- === EL ORDEN DE DESPLIEGUE (lo hace Dan; NO lo aplica la sesión que lo escribió) ===
 --   1. Esta migración (staging → producción).
---   2. El Worker con `manifest_version: 15` (staging, luego producción). Al revés, el Merkle del Worker pediría las
---      columnas a PostgREST en tablas que no las tienen → 502 en cada verificación de cada teléfono que hable v15.
+--   2. El Worker con `manifest_version: 16` (staging, luego producción). Al revés, el Merkle del Worker pediría las
+--      columnas a PostgREST en tablas que no las tienen → 502 en cada verificación de cada teléfono que hable v16.
 --   3. La app. La app declara la versión que el Worker ANUNCIA (`SyncCapability`): con un Worker v14 no emite ni hashea
---      las columnas (las apunta por columna y las sube al llegar la v15), así que puede salir antes que 1-2.
+--      las columnas (las apunta por columna y las sube al llegar la v16), así que puede salir antes que 1-2.
 --
 -- === IDEMPOTENTE ===  `add column if not exists`; con una columna ya creada con OTRO tipo aborta (§2).
 --
