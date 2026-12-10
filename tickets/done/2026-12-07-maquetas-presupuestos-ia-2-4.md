@@ -1,10 +1,11 @@
 ---
 id: 2026-12-07-maquetas-presupuestos-ia-2-4
-status: backlog
+status: done
 priority: medium
 area: planning
 created: 2026-12-07
-updated: 2026-12-09
+updated: 2026-12-10
+card: tablero-lote-p12-presupuestos-y-avisos-con-ia-a1vw, tablero-presupuestos-recomendados-con-ia-utmy, tablero-notificaciones-inteligentes-con-ia-rfmz
 source: Pedido de Jürgen (7-dic-2026, sesión 6 de 8 de maquetas 2.4). Diseño en docs/propuestas/presupuestos-ia-2-4/. Lote P12 del roadmap 2.4. Cards tablero-lote-p12-presupuestos-y-avisos-con-ia-a1vw, tablero-prediccion-del-gasto-del-mes-en-curso-de-c5dg, tablero-presupuesto-que-se-adapta-a-tus-ingresos-ro56, tablero-presupuestos-recomendados-con-ia-utmy y tablero-notificaciones-inteligentes-con-ia-rfmz. Recoge tickets/backlog/cashflow-spend-prediction.md, budget-tied-to-income-or-expense.md y ai-recommended-budgets.md
 ---
 # Presupuestos y avisos con IA (2.4)
@@ -105,3 +106,24 @@ dos cantidades por día. Solo predicen los presupuestos mensuales en su mes en c
 - Que la IA cambie límites sola (propuestas B y C del artifact), salvo que Jürgen las elija.
 - Presupuestos de ingresos (metas que alcanzar).
 - Mover lo que sobra de una buena racha a ahorros.
+
+## Hecho (lote 3, 2026-12-10)
+
+Construido en el PR del lote 3 (IA y avisos), tal como la recomendación A1 + P1:
+
+- **Sugerencia de tu IA** en el detalle del presupuesto: «Te propongo S/ X» con su porqué, «Usar S/ X» (cambia el límite
+  desde el mes en curso; los meses pasados conservan el suyo en lo que calcula este lote) y «Ahora no» (no vuelve hasta
+  el 1 del mes siguiente). Sin Pro: «Ajusta el límite a lo real» calculado, que abre el editor con el monto escrito, y una
+  línea hacia Pro, sin llamar al servidor.
+- **Presupuestos para ti** (entrada en Planificación › Presupuestos): ajustes y presupuestos nuevos con su porqué y su
+  casilla, y «Crear 2 y ajustar 1». Con un mes de historia, solo nuevos; con menos, el vacío explicado. Las cifras las
+  calcula la app; la IA elige y explica (tarea `budgets.suggest`, Pro, cubo `insights`; escrita en el gateway, sin
+  desplegar).
+- **Avisos inteligentes** de presupuestos mensuales, con su interruptor en Perfil › Notificaciones (apagado de fábrica):
+  «A punto de pasarte» (suena, botones «Ajustar a S/ X» y «Ver en qué se fue»), «Ritmo alto» y «Buena racha» (sin
+  sonido), con las reglas y los topes del punto 8; al encenderlos se quitan los umbrales de 50, 75 y 90 %. Van a
+  Bandeja › Avisos y respetan el silencio.
+
+Pendiente fuera de este lote: la predicción buena (lote 1) sustituye a la mínima de `PrediccionDelPresupuesto`; la
+gráfica del historial del presupuesto sigue pintando los meses pasados con el límite de hoy; la frase de consejero de la
+IA dentro de la notificación y en la hoja de la línea del Flujo de caja no está.
