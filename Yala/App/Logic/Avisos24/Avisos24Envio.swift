@@ -69,6 +69,9 @@ enum Avisos24Envio {
     /// Al abrir la Bandeja se apuntan los que lleven tipo de 2.4 y no se hayan apuntado ya. Un aviso recogido no vuelve
     /// a entrar aunque se descarte: iOS lo sigue enseñando en el Centro de notificaciones.
     static func recogerEntregados(defaults: UserDefaults = Ajustes24Almacen.defaults) async {
+        #if DEBUG
+        PresupuestosIASiembra.avisoEnBandejaSiHaceFalta()
+        #endif
         let entregadas = await UNUserNotificationCenter.current().deliveredNotifications()
         var recogidos = Set(defaults.stringArray(forKey: claveRecogidos) ?? [])
         let guardados = Set(AvisosGuardados24Almacen.leer().map(\.id))
@@ -136,6 +139,52 @@ nonisolated enum Avisos24Categorias {
         borradorCompleto ? pagoListo : pagoIncompleto
     }
 
+    // MARK: Presupuesto a punto de pasarse (2.4, lote 3)
+
+    /// Prefijo de la categoría del aviso «a punto de pasarte»: una por presupuesto, porque el botón lleva el monto
+    /// («Ajustar a S/ 1,050.00») y el título de un botón es de la categoría, no del aviso.
+    static let presupuestoAPuntoPrefijo = "yala.avisos24.presupuestoAPunto."
+    static let ajustarPresupuesto = "yala.avisos24.ajustarPresupuesto"
+    static let verEnQueSeFue = "yala.avisos24.verEnQueSeFue"
+
+    /// Los dos botones del aviso «a punto». Los dos abren el presupuesto (el enlace del aviso): su detalle enseña arriba
+    /// «Ajustar a S/ X», que abre el editor con el monto escrito.
+    @MainActor
+    static func presupuestoAPunto(id: String, monto: String) -> UNNotificationCategory {
+        let ajustar = UNNotificationAction(
+            identifier: ajustarPresupuesto, title: PresupuestosIAAvisosText.Aviso.ajustar(monto),
+            options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "slider.horizontal.3"))
+        let ver = UNNotificationAction(
+            identifier: verEnQueSeFue, title: PresupuestosIAAvisosText.Aviso.verEnQueSeFue,
+            options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "list.bullet"))
+        return UNNotificationCategory(identifier: id, actions: [ajustar, ver], intentIdentifiers: [], options: [])
+    }
+
+    /// Registra (o renueva) la categoría de un presupuesto sin pisar las demás, y devuelve su identificador.
+    @MainActor
+    static func registrarPresupuestoAPunto(budgetID: UUID, monto: String) async -> String {
+        let id = presupuestoAPuntoPrefijo + budgetID.uuidString
+        let centro = UNUserNotificationCenter.current()
+        var categorias = await centro.notificationCategories().filter { $0.identifier != id }
+        categorias.insert(presupuestoAPunto(id: id, monto: monto))
+        centro.setNotificationCategories(categorias)
+        // Se recuerda para volver a registrarla al arrancar (`todas()`): un aviso aplazado por el silencio llega
+        // después y necesita sus botones.
+        var montos = Ajustes24Almacen.defaults.dictionary(forKey: clavePresupuestosAPunto) as? [String: String] ?? [:]
+        montos[id] = monto
+        Ajustes24Almacen.defaults.set(montos, forKey: clavePresupuestosAPunto)
+        return id
+    }
+
+    static let clavePresupuestosAPunto = "avisos24.presupuestosAPunto"
+
+    /// Las categorías de presupuestos ya registradas alguna vez, para `todas()`.
+    @MainActor
+    static func presupuestosAPuntoRecordados() -> Set<UNNotificationCategory> {
+        let montos = Ajustes24Almacen.defaults.dictionary(forKey: clavePresupuestosAPunto) as? [String: String] ?? [:]
+        return Set(montos.map { presupuestoAPunto(id: $0.key, monto: $0.value) })
+    }
+
     @MainActor
     static func todas() -> Set<UNNotificationCategory> {
         let aprobarAccion = UNNotificationAction(
@@ -153,13 +202,13 @@ nonisolated enum Avisos24Categorias {
         let terminarAccion = UNNotificationAction(
             identifier: abrirParaTerminar, title: AvisosAprobar24Text.abrirParaTerminar,
             options: [.foreground], icon: UNNotificationActionIcon(systemImageName: "chevron.right"))
-        return [
+        return presupuestosAPuntoRecordados().union([
             UNNotificationCategory(identifier: pagoListo, actions: [aprobarAccion, recordarAccion, cambiarAccion],
                                    intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: pagoIncompleto, actions: [completarAccion],
                                    intentIdentifiers: [], options: []),
             UNNotificationCategory(identifier: pagoNoGuardado, actions: [terminarAccion],
                                    intentIdentifiers: [], options: []),
-        ]
+        ])
     }
 }

@@ -1,0 +1,121 @@
+/* Presupuestos y avisos con IA 2.4, lote 3. Tabla propia (no se toca Localizable.strings). */
+
+/* Título del aviso inteligente «a punto de pasarte». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.aPunto.titulo" = "%@: quase estourando";
+
+/* Cuerpo del aviso «a punto». %1$@ = cierre predicho, %2$@ = límite, %3$d = días que quedan. */
+"presupuestosIA.aviso.aPunto.cuerpo" = "Você vai fechar em ~%1$@ e seu limite é %2$@. Faltam %3$d dias para mudar o rumo.";
+
+/* Título del aviso «ritmo alto». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.ritmoAlto.titulo" = "%@: ritmo alto";
+
+/* Cuerpo del aviso «ritmo alto». %d = porcentaje por encima de lo normal. */
+"presupuestosIA.aviso.ritmoAlto.cuerpo" = "Você está %d %% acima do normal para este ponto do mês.";
+
+/* Título del aviso «buena racha». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.buenaRacha.titulo" = "%@: boa sequência";
+
+/* Cuerpo del aviso «buena racha». */
+"presupuestosIA.aviso.buenaRacha.cuerpo" = "Segundo mês seguido dentro do limite.";
+
+/* Botón: abre el editor con el límite propuesto escrito. %@ = monto. */
+"presupuestosIA.accion.ajustar" = "Ajustar para %@";
+
+/* Botón del aviso: abre el presupuesto para ver en qué se gastó. */
+"presupuestosIA.accion.verEnQueSeFue" = "Ver para onde foi";
+
+/* Interruptor de Perfil › Notificaciones. */
+"presupuestosIA.ajustes.inteligentes" = "Avisos inteligentes";
+
+/* Qué hacen los avisos inteligentes y qué pasa con los umbrales de siempre. */
+"presupuestosIA.ajustes.inteligentes.detalle" = "Quase estourando, ritmo alto e boa sequência. Ao ativá-los, saem os avisos de 50, 75 e 90 %; o de 100 % continua.";
+
+/* Encabezado de la tarjeta de sugerencia en el detalle del presupuesto. */
+"presupuestosIA.tarjeta.titulo" = "Sugestão da sua IA";
+
+/* Título de la tarjeta. %@ = monto propuesto. */
+"presupuestosIA.tarjeta.propongo" = "Proponho %@";
+
+/* Botón que cambia el límite desde el mes en curso. %@ = monto. */
+"presupuestosIA.tarjeta.usar" = "Usar %@";
+
+/* Botón que pospone la sugerencia. */
+"presupuestosIA.tarjeta.ahoraNo" = "Agora não";
+
+/* Tras «Ahora no». %@ = nombre del mes siguiente. */
+"presupuestosIA.tarjeta.pospuesta" = "Não vou propor de novo até %@.";
+
+/* Tras «Usar». %@ = límite nuevo. */
+"presupuestosIA.tarjeta.usada" = "Pronto: seu limite é %@ a partir deste mês. Os meses anteriores não mudam.";
+
+/* Mientras la IA contesta. */
+"presupuestosIA.tarjeta.cargando" = "Sua IA está analisando seus meses…";
+
+/* La IA no contestó (sin desplegar, sin red, error). */
+"presupuestosIA.tarjeta.noDisponible" = "Sua IA ainda não pode propor um limite. Tente mais tarde.";
+
+/* Botón para volver a pedir a la IA. */
+"presupuestosIA.tarjeta.reintentar" = "Tentar de novo";
+
+/* Sin el permiso de IA de Estadísticas. */
+"presupuestosIA.tarjeta.sinPermiso" = "Para sua IA propor um limite, aceite a permissão de IA em Estatísticas.";
+
+/* Sin Pro: propuesta calculada, sin IA. */
+"presupuestosIA.calculo.titulo" = "Ajuste o limite à realidade";
+
+/* %1$@ = gasto típico al mes, %2$@ = límite de hoy. */
+"presupuestosIA.calculo.cuerpo" = "Nos últimos meses você gastou cerca de %1$@ por mês. Hoje seu limite é %2$@.";
+
+/* Detalle del presupuesto tras un aviso «a punto». %1$@ = cierre predicho, %2$@ = límite. */
+"presupuestosIA.aPunto.cuerpo" = "No seu ritmo de sempre você fecha em ~%1$@. Hoje seu limite é %2$@.";
+
+/* Línea discreta hacia Pro. */
+"presupuestosIA.pro.linea" = "Com o Yala Pro, sua IA explica o porquê e propõe orçamentos novos.";
+
+/* Botón que abre Yala Pro. */
+"presupuestosIA.pro.boton" = "Conhecer o Yala Pro";
+
+/* Título de la pantalla y de su entrada en Presupuestos. */
+"presupuestosIA.paraTi.titulo" = "Orçamentos para você";
+
+/* Subtítulo de la entrada en Presupuestos. */
+"presupuestosIA.paraTi.entrada" = "Ajustes e orçamentos novos que sua IA propõe";
+
+/* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
+"presupuestosIA.paraTi.ajuste" = "Ajuste · hoje %@";
+
+/* Etiqueta de una propuesta de presupuesto nuevo. */
+"presupuestosIA.paraTi.nuevo" = "Orçamento novo";
+
+/* Botón. %1$d = presupuestos a crear, %2$d = a ajustar. */
+"presupuestosIA.paraTi.crearYAjustar" = "Criar %1$d e ajustar %2$d";
+
+/* Botón. %d = presupuestos a crear. */
+"presupuestosIA.paraTi.crear" = "Criar %d";
+
+/* Botón. %d = presupuestos a ajustar. */
+"presupuestosIA.paraTi.ajustarN" = "Ajustar %d";
+
+/* Botón apagado: no hay nada marcado. */
+"presupuestosIA.paraTi.elige" = "Escolha pelo menos um";
+
+/* Vacío: menos de un mes de registros. */
+"presupuestosIA.paraTi.pocaHistoria.titulo" = "Ainda não há propostas";
+
+/* %@ = nombre del mes siguiente. */
+"presupuestosIA.paraTi.pocaHistoria.cuerpo" = "Sua IA precisa de um mês completo de registros. A partir de 1º de %@ ela poderá propor orçamentos.";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.titulo" = "Nada a propor";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.cuerpo" = "Seus orçamentos estão de acordo com o que você gasta.";
+
+/* Nota con un solo mes de registros. */
+"presupuestosIA.paraTi.unMes" = "Com um mês de registros, sua IA só propõe orçamentos novos.";
+
+/* Tras crear y ajustar. */
+"presupuestosIA.paraTi.listo" = "Pronto: seus orçamentos foram atualizados.";
+
+/* Botón de cerrar la hoja. */
+"presupuestosIA.paraTi.cerrar" = "Fechar";

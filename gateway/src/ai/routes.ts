@@ -1,4 +1,4 @@
-import { CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
+import { BUDGETS_SUGGEST_SCHEMA, CHAT_REWRITE_SCHEMA, INBOX_ENRICH_SCHEMA, RECEIPT_SPLIT_SCHEMA, TEXT_PARSE_SCHEMA } from "./schemas";
 import type { TaskId } from "./tasks";
 
 /**
@@ -396,6 +396,17 @@ export const ROUTES: Readonly<Record<TaskId, Route>> = {
     provider: "openai",
     model: "gpt-6-luna",
     params: { reasoningEffort: "low", responseFormat: "json_object", maxOutputTokens: 800 },
+    retries: 0,
+  },
+  // Presupuestos y avisos con IA (2.4, lote 3): SIN banco todavía. Misma familia que insights.ants (leer agregados, elegir
+  // entre ids que manda la app y escribir una frase por cada uno), así que la misma fila, con JSON estricto: la app solo
+  // acepta ids que mandó. Tope: como mucho 8 candidatas × ~40 tokens + el consejo ≈ 400; con el razonamiento, 900.
+  // Pasarla por el banco antes de cambiarla.
+  "budgets.suggest": {
+    mode: "managed",
+    provider: "openai",
+    model: "gpt-6-luna",
+    params: { reasoningEffort: "low", responseFormat: "json_object", jsonSchema: BUDGETS_SUGGEST_SCHEMA, strictSchema: true, maxOutputTokens: 900 },
     retries: 0,
   },
   // Solo las mandan versiones anteriores al 2026-10-03 o peticiones sin huella: salen byte a byte como siempre.

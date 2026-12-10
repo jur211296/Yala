@@ -111,7 +111,7 @@ struct ProxyTaskHeaderTests {
             #expect(line.contains("category: \"\(task.category.rawValue)\""), "\(task.rawValue): el cubo de la app no es el del gateway")
             #expect(!line.contains("deducedOnly"), "\(task.rawValue) solo la deduce el gateway: con cabecera se ignoraría")
         }
-        #expect(ProxyTask.allCases.count == 17)
+        #expect(ProxyTask.allCases.count == 18)
     }
 
     @Test("cada tarea sale por el SDK con su X-Yala-Task, su cubo y el token")
@@ -355,6 +355,19 @@ struct ProxyTaskHeaderTests {
         expectTask(sent, .insightsDeviation)
     }
 
+    @Test("sugerencias de presupuestos: budgets.suggest (Pro, cubo insights)")
+    func budgetsSuggest() async {
+        let peticion = PresupuestosIAPeticion(language: "es-PE", currency: "PEN", candidates: [
+            .init(id: "a-1", kind: "ajuste", name: "Comida fuera", amount: 1050, currentLimit: 900,
+                  monthlyTotals: [1000, 1100], merchants: nil),
+        ])
+        let sent = await capture {
+            _ = try? await InsightsLLMService().generateBudgetSuggestions(peticion)
+        }
+        expectTask(sent, .budgetsSuggest)
+        #expect(ProxyTask.budgetsSuggest.category == .insights)
+    }
+
     // MARK: - Ningún servicio con la factoría vieja
 
     /// Las tres llamadas que no se pueden lanzar sin montar media app (el chat con su contexto, las sugerencias con su
@@ -380,6 +393,7 @@ struct ProxyTaskHeaderTests {
             ("Yala/App/Services/ReceiptSplitService.swift", "func readPhoto(", ".receiptPhoto"),
             ("Yala/App/Services/ReceiptSplitService.swift", "func readNote(", ".receiptVoice"),
             ("Yala/App/Services/BandejaIAServicio.swift", "static func pedir(", ".inboxEnrich"),
+            ("Yala/Services/InsightsLLMService.swift", "func generateBudgetSuggestions(", ".budgetsSuggest"),
         ]
         for item in expected {
             let source = try String(contentsOf: repoURL(item.file), encoding: .utf8)

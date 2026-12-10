@@ -20,6 +20,11 @@ enum ProFeature: String, CaseIterable {
     case smartInsightsAI
     case chatAssistant       // Ask Yala: AI chat assistant (Pro only)
 
+    /// Presupuestos y avisos con IA (2.4, lote 3, P1): las sugerencias de la IA, «Presupuestos para ti» y su frase de
+    /// consejero son Pro; la predicción, la regla del límite y los avisos calculados, gratis. Es la misma puerta que la IA
+    /// de Estadísticas (Pro-only) y no un `case` propio: un caso nuevo obligaría a tocar las pantallas de la oferta Pro.
+    static let budgetSuggestionsAI: ProFeature = .smartInsightsAI
+
     /// Free tier limit for countable features (nil = no limit in free tier)
     var freeLimit: Int? {
         switch self {

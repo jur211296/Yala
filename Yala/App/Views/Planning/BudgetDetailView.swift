@@ -53,6 +53,8 @@ struct BudgetDetailView: View {
                 ScrollView {
                     VStack(spacing: DS.Spacing.xxl) {
                         summaryCard(summary)
+                        // Presupuestos y avisos con IA 2.4, lote 3: «Ajustar a S/ X» tras un aviso y la sugerencia de la IA.
+                        SugerenciaPresupuestoTarjeta(budget: budget, onCambio: { viewModel.loadData(); refreshSummary() })
                         infoSection
                         statusSection
 

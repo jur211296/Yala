@@ -723,4 +723,71 @@ final class InsightsLLMService {
         JSON: {"comment": "una oración"} o {"comment": null} si no hay nada interesante.
         """
     }
+
+    // MARK: - Presupuestos y avisos con IA (2.4, lote 3)
+
+    /// Qué presupuestos proponer de entre las candidatas que calcula la app (`PresupuestosIACandidatas`), con el porqué de
+    /// cada uno y una frase de consejero. Tarea `budgets.suggest` (Pro). La IA solo devuelve ids y textos: la cifra es
+    /// siempre la calculada (`PresupuestosIARespuestaLogica`).
+    func generateBudgetSuggestions(_ peticion: PresupuestosIAPeticion) async throws -> PresupuestosIARespuesta {
+        let client: OpenAI
+        do {
+            client = try await ProxyClientFactory.makeOpenAI(task: .budgetsSuggest)
+        } catch {
+            throw InsightsLLMError.networkError(error)
+        }
+        let payload: String
+        do {
+            payload = String(decoding: try JSONEncoder().encode(peticion), as: UTF8.self)
+        } catch {
+            throw InsightsLLMError.parseFailed
+        }
+        let query = ChatQuery(
+            messages: try buildChatMessages(
+                system: Self.budgetSuggestionsSystemPrompt(currencyCode: peticion.currency, language: peticion.language),
+                user: payload),
+            model: .gpt4_1_mini,
+            responseFormat: .jsonObject,
+            temperature: 0.3
+        )
+        do {
+            let result = try await client.chats(query: query)
+            guard let content = result.choices.first?.message.content,
+                  let data = content.data(using: .utf8) else { throw InsightsLLMError.parseFailed }
+            do {
+                return try JSONDecoder().decode(PresupuestosIARespuesta.self, from: data)
+            } catch {
+                throw InsightsLLMError.parseFailed
+            }
+        } catch let error as InsightsLLMError {
+            throw error
+        } catch {
+            throw InsightsLLMError.networkError(error)
+        }
+    }
+
+    /// El prompt de sistema de las sugerencias de presupuestos, en el idioma de la app (`language`, BCP-47).
+    static func budgetSuggestionsSystemPrompt(currencyCode: String, language: String) -> String {
+        let currencyDisplay = CurrencyCode(rawValue: currencyCode)?.symbol ?? currencyCode
+        let languageLine = languageInstruction(language)
+        let register = AIPromptLanguage.informalRegister(forBaseLanguage: AIPromptLanguage.baseCode(of: language))
+        return """
+        Eres el asistente de presupuestos de una app de finanzas personales. Recibes candidatas ya calculadas: ajustes del límite de un presupuesto ("adjust") y presupuestos nuevos para una subcategoría sin presupuesto ("new"), cada una con su id, su cifra propuesta (amount), el límite de hoy (currentLimit, solo en ajustes) y lo gastado en cada mes completo (monthlyTotals, del más viejo al más reciente). Puede traer los comercios que más pesan (merchants).
+
+        \(languageLine)
+
+        TAREA:
+        - Elige las candidatas que de verdad ayudan (como mucho 5), en orden de importancia. Puedes no elegir ninguna.
+        - Para cada una, UNA frase (máximo 110 caracteres) con el porqué, apoyada en monthlyTotals o merchants.
+
+        REGLAS CRÍTICAS:
+        - Usa SOLO ids que aparecen en la entrada. NUNCA inventes ids, montos ni nombres
+        - NUNCA propongas otra cifra: la cifra de cada candidata es la que se usará
+        - Trato: \(register). Lidera con el dato, nunca regañes ni juzgues, nunca hagas preguntas
+        - Montos en \(currencyCode): SIEMPRE \(currencyDisplay) NÚMERO (ej: \(currencyDisplay) 1,050). Divisa ANTES del número
+        - "advice": una frase de consejero (máximo 140 caracteres) sobre el conjunto, o null
+
+        JSON: {"suggestions": [{"id": "id de la entrada", "reason": "una frase"}], "advice": "una frase" o null}
+        """
+    }
 }
