@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ventas en cuotas 2.4</title>
+<meta name="claude:search" content="Maquetas interactivas de una app de finanzas personales de iPhone: ventas en cuotas (le vendí mi iPhone a alguien en 6 cuotas) dentro de la pantalla de Cuotas, junto a las compras en cuotas con tarjeta, con la persona opcional que la enlaza a préstamos con personas. Tres variantes tocables, decisiones abiertas con opciones, pros, contras, tamaño y un selector que guarda la elección.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: revisión de producto, calma y clara; se decide tocando, no leyendo.
+   IDEA: la venta en cuotas es el espejo de la compra en cuotas: vive en Cuotas, entra como plata por cobrar y, si tiene persona, se ve en su ficha sin contarse dos veces.
+   PICTURE: tres iPhones lado a lado (C1, C2, C3), un iPhone vivo para recorrer y un iPhone por decisión.
+   COLOUR and TYPE: los de las maquetas de Cuotas y de Préstamos con personas: gris claro y tarjetas blancas, índigo de la app, verde para lo que entra; Space Grotesk + Inter.
+   LAYOUT: qué decidir, tres variantes, recorrer, escenarios, decisiones, cierre, hoy. Una columna en el teléfono. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--pink:#FF0080;--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+  padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:4px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.tabs{display:flex;gap:8px;margin-top:22px;flex-wrap:wrap}
+.tabs button{font:600 17px var(--f-d);min-height:48px;padding:10px 22px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.reco{margin-top:18px;background:var(--card);border-radius:20px;padding:20px;border:1px solid var(--line);display:grid;gap:14px}
+@media(min-width:820px){.reco{grid-template-columns:1.35fr 1fr}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc)}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+ul.tight{margin:6px 0 0;padding-left:18px}ul.tight li{margin:3px 0}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.lab{display:grid;gap:24px;align-items:start;margin-top:14px}
+@media(min-width:880px){.lab{grid-template-columns:auto 1fr}}
+.phcol{display:grid;gap:10px;justify-items:center}
+.cap{max-width:320px;font-size:13px;color:var(--muted);text-align:center;min-height:40px}
+.ctrls{display:grid;gap:12px}
+@media(min-width:1120px){.ctrls{grid-template-columns:1fr 1fr}}
+.ctrl{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.ctrl h3{font-size:15px;margin-bottom:8px}.ctrl.wide{grid-column:1/-1}
+.ctrl .hint{font-size:13px;color:var(--muted);margin-top:8px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.seg button:disabled{opacity:.4;cursor:not-allowed}
+.gal{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px 2px 12px}
+.gal figure{flex:none;margin:0;width:200px;scroll-snap-align:start}
+.gal img{width:200px;height:auto;border-radius:22px;border:1px solid var(--line);display:block;background:#1a1840}
+.gal figcaption{font-size:13px;color:var(--muted);margin-top:8px}
+.gal figcaption b{color:var(--ink)}
+.cmp{display:grid;gap:18px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));justify-items:center}
+.cmp .phcol h3{font-size:16px;text-align:center}
+.cards3{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.pc h3{margin-bottom:6px}.pc .k{font-size:13px;font-weight:700;margin-top:10px}
+.pc.rec{border:2px solid var(--acc)}
+.scroll{overflow-x:auto}
+table.rules{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px;background:var(--card);border-radius:14px;overflow:hidden}
+table.rules th,table.rules td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.rules th{font-size:13px;color:var(--muted);font-weight:600}
+form.dec{display:grid;gap:12px;margin-top:12px;max-width:760px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--card);margin:0}
+legend{font-weight:700;font-size:15px;padding:0 4px}
+fieldset .opts{display:flex;flex-wrap:wrap;gap:4px 18px}
+fieldset label{display:flex;gap:8px;align-items:center;padding:6px 0;font-size:15px;cursor:pointer;min-height:40px}
+fieldset input[type=radio]{width:20px;height:20px;margin:0;flex:none;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:70px}
+.status{font-size:14px;color:var(--muted);min-height:22px}
+.panel[hidden]{display:none}
+footer{font-size:13px;color:var(--muted)}
+@media(max-width:600px){table.rules{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 12px;padding-inline-start:8.6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.6em;margin-inline-start:-8em;white-space:normal;font-weight:600;color:var(--muted)}.stack td:first-child{font-weight:700;padding-inline-start:12px}.stack td:first-child::before{display:none}}
+/* ---- el iPhone (piezas de Yala) ---- */
+.phone{width:316px;height:664px;border-radius:46px;padding:9px;background:#111;box-shadow:0 24px 60px -24px rgba(20,18,60,.45);flex:none;position:relative}
+.scr{position:relative;width:100%;height:100%;border-radius:38px;overflow:hidden;font:14px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.scr.l{--p-bgi:#F2F2F7;--p-card:#FFFFFF;--p-ink:#111114;--p-mut:#74747E;--p-line:#E6E6EC;--p-acc:#5457E8;--p-acc-bg:#ECECFD;--p-fill:#E8E8EE;--p-ok:#0E9F8A;--p-ok-bg:#DDF5F1;--p-warn:#A86400;--p-warn-bg:#FFF1DB;--p-bad:#D70F5F;--p-bad-bg:#FFE3EE;--p-tb:rgba(255,255,255,.86);--p-sh:0 1px 2px rgba(0,0,0,.05)}
+.scr.d{--p-bgi:linear-gradient(180deg,#2B2878 0%,#17154A 38%,#0B0A22 100%);--p-card:rgba(255,255,255,.065);--p-ink:#F4F4FB;--p-mut:#A3A2C2;--p-line:rgba(255,255,255,.10);--p-acc:#7E80FF;--p-acc-bg:rgba(126,128,255,.20);--p-fill:rgba(255,255,255,.10);--p-ok:#2DD4BF;--p-ok-bg:rgba(45,212,191,.16);--p-warn:#F4B860;--p-warn-bg:rgba(244,184,96,.16);--p-bad:#FF5FA2;--p-bad-bg:rgba(255,95,162,.17);--p-tb:rgba(52,49,110,.86);--p-sh:none}
+.scr{background:var(--p-bgi);color:var(--p-ink)}
+.sb{height:44px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-weight:600;font-size:14px}
+.sb .isl{width:96px;height:28px;border-radius:20px;background:#000}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 14px 86px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.nb{display:flex;align-items:center;justify-content:space-between;min-height:36px;margin-bottom:2px;gap:6px}
+.nb .bk,.nb .rt{color:var(--p-acc);font-size:15px;background:none;border:0;padding:4px 0;cursor:pointer;font-family:inherit}
+.nb .rt{font-weight:600}
+.nb .av0{width:32px;height:32px;border-radius:16px;background:var(--p-card);border:1px solid var(--p-line);display:grid;place-items:center;font-size:15px;color:var(--p-acc)}
+.lt{font:700 28px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:2px 2px 10px}
+.mt{font-weight:600;font-size:16px;text-align:center;flex:1}
+.chips{display:flex;gap:7px;overflow:hidden;margin-bottom:12px}
+.chips span{flex:none;padding:7px 12px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:13px;font-weight:500;white-space:nowrap}
+.chips span.on{background:var(--p-acc);border-color:transparent;color:#fff}
+.chips span.new{outline:2px dashed var(--p-ok);outline-offset:1px}
+.psg{display:flex;background:var(--p-fill);border-radius:10px;padding:2px;margin-bottom:12px}
+.psg span{flex:1;text-align:center;font-size:11.5px;padding:6px 2px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.psg span.on{background:var(--p-card);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.scr.d .psg span.on{background:rgba(255,255,255,.18)}
+.pk{background:var(--p-card);border-radius:18px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--p-sh)}
+.scr.d .pk,.scr.d .rows .pr{border:1px solid var(--p-line)}
+.sh{font-size:15px;font-weight:700;margin:14px 2px 8px}
+.hero{margin:2px 2px 12px}
+.hero .lbl{font-size:13px;color:var(--p-mut)}
+.hero .big{font:700 34px/1.1 -apple-system,"SF Pro Display",var(--f-b);margin:4px 0 6px;letter-spacing:-.5px}
+.hero .big small{font-size:16px;font-weight:500;color:var(--p-mut);letter-spacing:0}
+.hero .sub{font-size:12.5px;color:var(--p-mut)}
+.hero .sub2{font-size:13px;font-weight:600;margin-top:6px}
+.pk.hero{margin:0 0 10px}
+.pr{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
+.pk>.pr+.pr{border-top:1px solid var(--p-line)}
+.rows .pr{background:var(--p-card);border-radius:18px;padding:11px 12px;margin-bottom:8px;box-shadow:var(--p-sh)}
+.ic{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;font-size:10.5px;font-weight:700;color:#fff;flex:none}
+.pr .tx{flex:1;min-width:0}
+.pr .t1{font-size:14.5px;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.2}
+.pr .t2{font-size:12px;color:var(--p-mut);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-top:2px}
+.pr .am{font-weight:700;font-size:14px;text-align:right;white-space:nowrap}
+.pr .am small{display:block;font-weight:400;font-size:11.5px;color:var(--p-mut)}
+.bar{height:7px;border-radius:9px;background:var(--p-fill);overflow:hidden;margin-top:7px}
+.bar i{display:block;height:100%;border-radius:9px;background:var(--p-acc)}
+.bar i.ok{background:var(--p-ok)}
+.chip{display:inline-block;font-size:11px;font-weight:600;padding:2px 7px;border-radius:7px;background:var(--p-acc-bg);color:var(--p-acc);margin-right:4px;vertical-align:1px}
+.chip.ok{background:var(--p-ok-bg);color:var(--p-ok)}.chip.w{background:var(--p-warn-bg);color:var(--p-warn)}.chip.b{background:var(--p-bad-bg);color:var(--p-bad)}
+.pb{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;font:600 15px -apple-system,var(--f-b);border:0;border-radius:99px;padding:12px;margin-top:8px;background:var(--p-acc);color:#fff;cursor:pointer}
+.pb.sec{background:var(--p-card);color:var(--p-ink);border:1px solid var(--p-line)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.trio .pb{padding:11px 6px;font-size:14px}
+.tb{position:absolute;left:10px;right:10px;bottom:10px;height:58px;border-radius:30px;display:flex;justify-content:space-around;align-items:center;background:var(--p-tb);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-size:10px;color:var(--p-mut);border:1px solid var(--p-line)}
+.tb span{display:grid;justify-items:center;gap:3px}.tb span.on{color:var(--p-acc);font-weight:600}
+.tb i{width:20px;height:18px;border-radius:5px;background:currentColor;opacity:.85;display:block}
+.fr{display:flex;justify-content:space-between;align-items:center;padding:10px 0;font-size:14.5px;gap:10px}
+.fr+.fr{border-top:1px solid var(--p-line)}
+.fr .v{color:var(--p-mut);text-align:right}
+.fr .v.inp{color:var(--p-ink);font-weight:600}
+.fr .v.err{color:var(--p-bad);font-weight:600}
+.tog{width:44px;height:26px;border-radius:13px;background:var(--p-fill);position:relative;flex:none}
+.tog.on{background:#34C759}.tog::after{content:"";position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:11px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.tog.on::after{left:20px}
+.msg{font-size:12.5px;padding:9px 11px;border-radius:14px;margin:0 0 10px;line-height:1.38}
+.msg.i{background:var(--p-acc-bg)}.msg.w{background:var(--p-warn-bg)}.msg.b{background:var(--p-bad-bg)}
+.msg b{font-weight:600}
+.lock{display:inline-flex;align-items:center;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:linear-gradient(90deg,#FF0080,#7A5CFF);color:#fff;vertical-align:1px}
+.blur{filter:blur(3.5px);opacity:.55;pointer-events:none}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl td,.tbl th{padding:6px 2px;border-bottom:1px solid var(--p-line);text-align:right;white-space:nowrap}
+.tbl th{color:var(--p-mut);font-weight:500}.tbl td:first-child,.tbl th:first-child{text-align:left}
+.tbl tr.pg td{color:var(--p-mut)}.tbl tr.nx td{font-weight:700}
+.mstrip{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.mstrip span{flex:none;padding:7px 11px;border-radius:99px;background:var(--p-card);border:1px solid var(--p-line);font-size:12.5px;cursor:pointer}
+.mstrip span.on{background:var(--p-acc);border-color:transparent;color:#fff;font-weight:600}
+.cols{display:flex;align-items:flex-end;gap:6px;height:96px;margin:8px 0 4px}
+.cols div{flex:1;display:grid;gap:3px;justify-items:center;font-size:10px;color:var(--p-mut);cursor:pointer}
+.cols b{display:block;width:100%;border-radius:5px 5px 2px 2px;background:var(--p-acc);opacity:.35}
+.cols div.on b{opacity:1}.cols b.neg{background:var(--p-bad)}
+.cols em{font-style:normal;font-size:9.5px;color:var(--p-ok);font-weight:700;height:12px}
+.ln{display:flex;justify-content:space-between;font-size:13.5px;padding:8px 0;gap:8px}
+.ln+.ln{border-top:1px solid var(--p-line)}
+.ln .n{display:flex;gap:7px;align-items:center;min-width:0}
+.ln .n span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ln .q{white-space:nowrap;font-weight:600}
+.ln.sub{padding-left:15px;font-size:12.5px;color:var(--p-mut);cursor:pointer}.ln.sub .q{font-weight:500}
+.ln.new{background:var(--p-acc-bg);border-radius:10px;padding-left:8px;padding-right:8px}
+.dot{width:8px;height:8px;border-radius:4px;flex:none;display:inline-block}
+.lockscr{background:linear-gradient(170deg,#D9D6FF 0%,#B9E4EE 55%,#F3D2E6 100%);border-radius:18px;padding:10px;margin-bottom:12px}
+.scr.d .lockscr{background:linear-gradient(170deg,#1B1A3A 0%,#10303A 55%,#3A1830 100%)}
+.ntf{background:rgba(255,255,255,.9);color:#111;border-radius:16px;padding:10px 12px;font-size:13px;display:flex;gap:9px}
+.scr.d .ntf{background:rgba(40,40,48,.94);color:#F2F2F7}
+.ntf .ap{width:30px;height:30px;border-radius:8px;background:#5457E8;flex:none;display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px}
+.ntf b{display:block}.ntf small{opacity:.6;float:right;font-size:11px}
+.av{width:24px;height:24px;border-radius:12px;display:inline-grid;place-items:center;font-size:10px;font-weight:700;color:#fff;margin-right:-6px;border:2px solid var(--p-card)}
+.empty{text-align:center;padding:24px 10px 12px}
+.empty .ill{width:62px;height:62px;border-radius:31px;background:var(--p-acc-bg);margin:0 auto 12px;display:grid;place-items:center;color:var(--p-acc);font:700 24px -apple-system}
+.empty h4{margin:0 0 6px;font-size:17px}.empty p{font-size:13px;color:var(--p-mut);margin:0 auto 6px;max-width:30ch}
+.note{font-size:12px;color:var(--p-mut);margin-top:6px}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .5s ease}}
+@media(max-width:360px){.phone{transform:scale(.92);transform-origin:top center;margin-bottom:-52px}}
+/* ---- segunda vuelta ---- */
+.chips.sc{overflow-x:auto;scrollbar-width:none}.chips.sc::-webkit-scrollbar{display:none}
+.chips span{cursor:pointer}
+.psg span{cursor:pointer}
+.lt .dd{font-size:18px;color:var(--p-acc);vertical-align:3px}
+.phone.sm{width:296px;height:632px}
+.scr.xl .body{zoom:1.22}
+.tcard{border-radius:16px;padding:14px;color:#fff;margin-bottom:10px;min-height:96px;display:flex;flex-direction:column;justify-content:space-between}
+.tcard b{font-size:16px}.tcard span{font-size:12px;opacity:.85}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.kv .pk{margin:0;padding:10px 12px}.kv .l{font-size:12px;color:var(--p-mut)}.kv .v{font-weight:700;font-size:16px;margin-top:2px}.kv .f{font-size:11px;color:var(--p-mut);margin-top:3px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.opt+.opt{border-top:1px solid var(--p-line)}
+.opt .rd{width:20px;height:20px;border-radius:10px;border:2px solid var(--p-line);flex:none;margin-top:1px}.opt .rd.on{border:6px solid var(--p-acc)}
+.opt small{display:block;color:var(--p-mut);font-size:12px;margin-top:2px}
+.hl{outline:2px solid var(--p-acc);outline-offset:-2px;border-radius:12px}
+.cub{display:inline-flex;gap:4px;align-items:center;font-size:11px;color:var(--p-mut);margin-top:5px;flex-wrap:wrap}
+.cub i{font-style:normal;padding:1px 6px;border-radius:6px;background:var(--p-fill)}
+.ev{font-size:12.5px;padding:8px 10px;border-radius:12px;background:var(--p-fill);margin:6px 0}
+/* página */
+.sum{display:grid;gap:16px;margin-top:18px}
+@media(min-width:900px){.sum{grid-template-columns:1.6fr 1fr}}
+.sumt{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--card);border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.sumt th,.sumt td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.sumt th{font-size:13px;color:var(--muted);font-weight:600}
+.sumt a{color:var(--acc);font-weight:600;text-decoration:none}
+.yd{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.yd li{margin:6px 0}
+.mapa{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.lug{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.lug h3{font-size:17px;margin-bottom:4px}.lug .new{color:var(--good);font-size:12px;font-weight:700}
+.lug ul{margin:8px 0 0;padding-left:18px;font-size:14px}.lug li{margin:4px 0}
+.lug.ext{border-style:dashed}
+.rule{margin-top:14px;background:var(--acc-soft);border-radius:14px;padding:12px 16px;font-size:15px}
+.flt{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.flt button{font:600 14px var(--f-b);min-height:40px;padding:8px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.flt button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.scs{display:grid;gap:12px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr))}
+.esc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.esc h3{font-size:16px;font-family:var(--f-b);font-weight:700;line-height:1.3}
+.esc .tg{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}
+.esc dl{margin:0;display:grid;grid-template-columns:7.2em 1fr;gap:4px 10px;font-size:13.5px}
+.esc dt{color:var(--muted);font-weight:600}.esc dd{margin:0}
+.esc .go{margin-top:10px;font:600 13px var(--f-b);color:var(--acc);background:none;border:0;padding:6px 0;cursor:pointer;min-height:36px}
+.dcs{display:grid;gap:22px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:18px}
+.dc>.top{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.dc .ctx{color:var(--muted);margin-top:6px}
+.dc .inner{display:grid;gap:18px;margin-top:12px;align-items:start}
+@media(min-width:900px){.dc .inner{grid-template-columns:auto 1fr}}
+.ops{display:grid;gap:10px}
+.op{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg)}
+.op.rec{border:2px solid var(--acc)}
+.op h4{margin:0 0 4px;font-size:15.5px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.op .k{font-size:12.5px;font-weight:700;margin-top:6px;color:var(--muted)}
+.op ul{margin:2px 0 0;padding-left:18px;font-size:14px}
+.op .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.op label{display:flex;gap:8px;align-items:center;font-weight:600;cursor:pointer;min-height:40px}
+.op input[type=radio]{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.dc textarea{min-height:52px;margin-top:6px}
+.savebar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+/* ---- ventas en cuotas ---- */
+.pr .am.in{color:var(--p-ok)}
+.chip.v{background:var(--p-ok-bg);color:var(--p-ok)}
+.tbl td.ok{color:var(--p-ok);font-weight:600}.tbl td.bad{color:var(--p-bad);font-weight:600}.tbl td.w{color:var(--p-warn);font-weight:600}
+.sheet{background:var(--p-card);border-radius:22px 22px 0 0;padding:14px;margin:0 -14px;border-top:1px solid var(--p-line)}
+.big2{display:flex;gap:10px}.big2 .pk{flex:1;text-align:center;cursor:pointer}.big2 .pk b{display:block;font-size:16px;margin:6px 0 2px}
+.lvl{display:flex;gap:10px;background:var(--p-card);border-radius:16px;padding:11px 12px;margin-bottom:10px;border-left:4px solid var(--p-warn)}
+.lvl .li{width:24px;height:24px;border-radius:12px;background:var(--p-warn);color:#fff;display:grid;place-items:center;font-weight:800;flex:none;font-size:13px}
+.lb{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.lb span{font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--p-acc);color:#fff}.lb span.s{background:var(--p-fill);color:var(--p-ink)}
+.cmp3{display:grid;gap:18px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));justify-items:center}
+.cmp3 h3{font-size:16px;text-align:center}
+.vgrid{display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.vgrid button{text-align:left;font:500 13px var(--f-b);padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:44px}
+.vgrid button b{display:block;font-size:14px}
+.vgrid button[aria-pressed=true]{border:2px solid var(--acc);background:var(--acc-soft)}
+.tam{display:grid;gap:14px;margin-top:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <span class="pill">Yala 2.4 · ventas en cuotas · opción C</span>
+  <h1 style="margin-top:12px">«Le vendí mi iPhone a Diego en 6 cuotas de S/ 300»</h1>
+  <p class="lead">Elegiste la opción C: la venta se anota en <b>Cuotas</b>, como el espejo de una compra en cuotas. Si dices a quién se la vendiste, también aparece en la ficha de esa persona, con el mismo saldo y los mismos cobros. Aquí hay tres formas de hacerlo (C1, C2 y C3), todas tocables, y las preguntas que faltan, cada una con su iPhone.</p>
+  <div class="sum" id="resumen">
+   <div>
+    <h2>Qué tienes que decidir</h2>
+    <div class="scroll"><table class="sumt"><thead><tr><th>Decisión</th><th>Recomiendo</th><th>Tu elección</th></tr></thead><tbody id="sum-rows"></tbody></table></div>
+    <div class="savebar"><button class="btn ghost" id="all-rec" type="button">Marcar todo lo recomendado</button><button class="btn" id="save-all" type="button">Guardar mis elecciones</button><span class="status" id="save-st" aria-live="polite"></span></div>
+   </div>
+   <div class="yd">
+    <h3>Ya decidido (no se reabre)</h3>
+    <ul class="tight">
+     <li>La venta vive en <b>Cuotas</b>, junto a las compras en cuotas con tarjeta (opción C, 9 dic).</li>
+     <li>La <b>persona es opcional</b>. Sin persona, la venta vive solo en Cuotas.</li>
+     <li>Cada cuota por cobrar aparece en <b>Planificados</b> y en el <b>Flujo de caja</b> como plata que va a entrar, y se marca al cobrarse: toda o una parte.</li>
+     <li>Planificación sigue con sus chips <b>Presupuestos · Planificados · Cuotas · Metas</b>. Cuotas se extiende; no se rediseña.</li>
+     <li>Préstamos con personas va con <b>A1</b>: «Le presté» en la ficha, abonos y recordatorio. Las ventas reusan ese saldo, ese abono y ese recordatorio.</li>
+     <li><b>Gratis</b>, sin candados ni muro de pago (9 dic).</li>
+    </ul>
+   </div>
+  </div>
+ </div>
+</header>
+<nav class="nav scroll" aria-label="Secciones"><a href="#resumen">Qué decidir</a><a href="#variantes">C1, C2 y C3</a><a href="#recorrer">Recorrer</a><a href="#escenarios">Escenarios</a><a href="#decisiones">Decisiones</a><a href="#cierre">Cierre</a><a href="#hoy">Hoy en Yala</a></nav>
+<main>
+ <section class="band" id="variantes"><div class="wrap">
+  <h2>Tres formas de juntar compras y ventas en Cuotas</h2>
+  <p class="muted">Es la misma pregunta que «cómo se distingue una venta de una compra». Los tres iPhones tienen los mismos datos. Toca una fila o el botón de alta para ver cómo sigue cada uno.</p>
+  <div class="cmp3" id="cmp3"></div>
+ </div></section>
+ <section class="band" id="recorrer"><div class="wrap">
+  <h2>Recórrelo entero</h2>
+  <p class="muted">Toca dentro del iPhone: filas, botones y meses llevan a otra pantalla. Sigue lo que elijas abajo; mientras no elijas, muestra lo recomendado. Datos de ejemplo de Perú, en soles; ninguno es de una persona real. Fecha de las maquetas: 10 de diciembre de 2026.</p>
+  <div class="lab"><div class="phcol"><div class="phone" id="ph-main"></div><div class="cap" id="cap-main" aria-live="polite"></div></div><div class="ctrls" id="ctrl-main"></div></div>
+ </div></section>
+ <section class="band" id="escenarios"><div class="wrap">
+  <h2>Escenarios y cómo cuenta cada uno</h2>
+  <p class="muted">Cada tarjeta dice qué ve la persona y cómo cuenta en Cuotas, Planificados, el Panel, las estadísticas y el Flujo de caja. Donde depende de una decisión abierta, se dice cuál. Los marcados «agregado» no estaban en el pedido.</p>
+  <div class="scs" id="scs"></div>
+ </div></section>
+ <section class="band" id="decisiones"><div class="wrap">
+  <h2>Decisiones abiertas</h2>
+  <p class="muted">Cada una con su iPhone: toca A, B o C para verla. Marca la que eliges y guarda arriba o al final. Se guarda en la base de este artifact (colección <code>decisiones</code>, un documento por decisión con <code>opcion</code>, <code>nota</code> y <code>cuando</code>). Frank lo lee desde ahí para reescribir el ticket.</p>
+  <div class="dcs" id="dcs"></div>
+  <div class="savebar"><button class="btn" id="save-all2" type="button">Guardar mis elecciones</button><span class="status" id="save-st2" aria-live="polite"></span></div>
+ </div></section>
+ <section class="band" id="cierre"><div class="wrap">
+  <h2>Cierre: qué cuesta cada variante y qué recomiendo</h2>
+  <div class="rule"><b>Recomiendo C1</b>, con ingreso por defecto que cada venta puede cambiar, el ingreso contado cuando cobras cada cuota, la persona elegida en el alta y el mismo recordatorio que préstamos. C1 suma una sección a la pantalla de Cuotas que ya agrupa por tarjeta, así que una venta se lee como «otra tarjeta, pero que te paga a ti». No hay pantalla nueva y la diferencia se ve sin leer: lo que entra va en verde y con «+».</div>
+  <div class="tam" id="tam"></div>
+  <h3 style="margin-top:22px">Qué toca construir con C1 (tamaño M sobre Cuotas ya construido)</h3>
+  <div class="scroll"><table class="rules"><thead><tr><th>Pieza</th><th>Qué cambia</th><th>Dónde</th></tr></thead><tbody id="toca"></tbody></table></div>
+  <p class="small muted" style="margin-top:10px"><b>Depende de dos lotes que aún no están construidos:</b> Cuotas (lote P04, con su modelo de compra en cuotas) y Préstamos con personas (lote P05, con la ficha A1). Medido en la rama 2.4 el 10 dic: no existen todavía ni la pantalla de Cuotas ni «Le presté». Lo que sí existe: un pago planificado ya guarda si es ingreso o gasto, así que el cobro de una cuota cabe en Planificados sin modelo nuevo para eso.</p>
+ </div></section>
+ <section class="band" id="hoy"><div class="wrap">
+  <h2>Hoy en Yala</h2>
+  <p class="muted" id="hoy-txt">Capturas de hoy, 10 de diciembre, en el simulador con Yala Dev y datos de demo. Todavía no hay Cuotas ni ventas: lo más cercano es un pago planificado de tipo ingreso, que no sabe de cuotas ni de personas.</p>
+  <div class="gal" id="gal"></div>
+ </div></section>
+</main>
+<footer class="band"><div class="wrap">
+ <p>Datos de ejemplo: personas, montos y comercios inventados con nombres de bancos y tiendas de Perú; ninguno es de una persona real. Los montos cuadran al céntimo: la suma de lo cobrado más lo que falta es siempre el precio de la venta.</p>
+</div></footer>
+<script>window.HOY_IMG=[["img/hoy-pagos-planificados.jpg","Pagos planificados","dos chips y ningún «Cuotas»; el hero «Te falta pagar» deja fuera los planificados de ingreso"],["img/hoy-nuevo-pago.jpg","Nuevo pago planificado","el asistente pregunta «¿Qué pagas cada cierto tiempo?»: piensa en gastos, no en cobros ni cuotas"],["img/hoy-flujo-de-caja.jpg","Flujo de caja","«Lo que entra» se estima con 6 meses de actividad; no sabe de cobros con fecha"],["img/hoy-personas.jpg","Compartido › Personas","la lista de personas con su saldo; Marta, a mano"],["img/hoy-ficha-persona.jpg","Ficha de la persona","«Con Marta estás a mano», Nuevo gasto, Voz, Foto y Yala IA; todavía sin préstamos ni ventas"]];</script>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const MESL=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const num=(n,d=2)=>{const s=Math.abs(n).toFixed(d).split(".");s[0]=s[0].replace(/\B(?=(\d{3})+(?!\d))/g,",");return s.join(".");};
+const fm=(n,cur="S/")=>(n<0?"−":"")+cur+" "+num(n);
+const big=n=>{const s=num(n).split(".");return `<small>S/</small>${s[0]}<small>.${s[1]}</small>`;};
+const r2=x=>Math.round(x*100)/100;
+const mi=(y,m)=>y*12+m;const HOYI=mi(2026,11);const HOYD=10;
+const mlab=i=>MES[i%12]+(Math.floor(i/12)!==2026?" "+String(Math.floor(i/12)).slice(2):"");
+const mlarga=i=>MESL[i%12]+" de "+Math.floor(i/12);
+
+/* ---------- datos de ejemplo ---------- */
+const PER={diego:{nom:"Diego Ramírez",ini:"DR",col:"#7A5CFF",prest:350,sing:42.50},carla:{nom:"Carla Vega",ini:"CV",col:"#E85D04",prest:0,sing:0},renzo:{nom:"Renzo Salas",ini:"RS",col:"#0891B2",prest:0,sing:0}};
+/* cob: lo cobrado de cada cuota, en orden. modo: ing (ingreso) o dev (me están devolviendo) */
+const V=[
+ {id:"iph",nom:"iPhone 13 de 128 GB",per:"diego",P:1800,n:6,cu:300,dia:15,m1:mi(2026,9),cob:[300,300],modo:"ing",vend:"15 sep",cta:"BCP Soles",ic:"iP",col:"#111114"},
+ {id:"bici",nom:"Bicicleta Trek Marlin",per:null,P:1200,n:4,cu:300,dia:5,m1:mi(2026,10),cob:[300],modo:"ing",vend:"28 oct",cta:"Interbank Sueldo",ic:"BT",col:"#B4232F"},
+ {id:"cel",nom:"Celular Redmi Note 13",per:"carla",P:900,n:5,cu:180,dia:20,m1:mi(2026,8),cob:[180,180,100],modo:"dev",vend:"20 ago",cta:"BBVA Soles",ic:"RN",col:"#E85D04"}];
+const SOFA={id:"sofa",nom:"Sofá de 3 cuerpos",per:"renzo",P:750,n:3,cu:250,dia:1,m1:mi(2026,8),cob:[250,250,250],modo:"ing",vend:"1 ago",cta:"BCP Soles",ic:"SO",col:"#0E9F8A"};
+const CO=[{id:"sam",nom:"Celular Samsung Galaxy",tj:"Visa Interbank",pago:"18 dic",cu:100,k:4,n:10,ic:"SA",col:"#1428A0",falta:700},{id:"refri",nom:"Refrigeradora LG",tj:"Mastercard BBVA",pago:"15 dic",cu:200,k:6,n:12,ic:"LG",col:"#A50034",falta:1400}];
+const CO_MES=r2(CO.reduce((a,x)=>a+x.cu,0));
+function est(v){ /* estado de cada cuota */
+ const rows=[];for(let k=1;k<=v.n;k++){const m=v.m1+k-1;const got=v.cob[k-1]||0;const vence=(m<HOYI)||(m===HOYI&&v.dia<HOYD);
+  let st=got>=v.cu?"ok":got>0?"par":vence?"atr":"pen";rows.push({k,m,got,falta:r2(v.cu-got),st});}
+ return rows;}
+V.concat([SOFA]).forEach(v=>{v.rows=est(v);v.cobrado=r2(v.cob.reduce((a,x)=>a+x,0));v.falta=r2(v.P-v.cobrado);v.fin=v.m1+v.n-1;
+ v.prox=v.rows.find(r=>r.st!=="ok");v.atr=v.rows.filter(r=>(r.st==="atr")||(r.st==="par"&&(r.m<HOYI||(r.m===HOYI&&v.dia<HOYD))));});
+const enMes=(v,M)=>r2(v.rows.filter(r=>r.m===M&&r.st!=="ok").reduce((a,r)=>a+r.falta,0)+(M===HOYI?v.rows.filter(r=>r.m<HOYI&&r.st!=="ok").reduce((a,r)=>a+r.falta,0):0));
+const modo=(v,s)=>s.o.ingreso==="B"?"ing":s.o.ingreso==="C"?"dev":v.modo;
+const perOk=(v,s)=>v.per&&s.o.persona!=="C";
+
+/* ---------- piezas ---------- */
+const sb=()=>`<div class="sb"><span>9:41</span><span class="isl"></span><span>●●● ▮</span></div>`;
+const nb=(back,title,right)=>`<div class="nb">${back?`<button class="bk" data-go="${back[0]}">‹ ${esc(back[1])}</button>`:"<span></span>"}${title?`<span class="mt">${esc(title)}</span>`:""}${right?`<button class="rt" data-go="${right[0]}">${esc(right[1])}</button>`:`<span class="av0">●</span>`}</div>`;
+const tb=on=>`<div class="tb">${[["Panel","panel"],["Estadísticas","est"],["Planificación","plan"],["Compartido","comp"],["Buscar","bus"]].map(([t,k])=>`<span class="${k===on?"on":""}" data-go="${{panel:"panel",est:"efecto",plan:"cu",comp:"persona",bus:""}[k]}"><i></i>${t}</span>`).join("")}</div>`;
+const ic=(t,c)=>`<span class="ic" style="background:${c}">${esc(t)}</span>`;
+const bar=(p,cls="")=>`<div class="bar"><i class="${cls}" style="width:${Math.max(2,Math.min(100,p*100)).toFixed(1)}%"></i></div>`;
+const msg=(k,h)=>`<div class="msg ${k}">${h}</div>`;
+const fr=(k,v,cls="",go="")=>`<div class="fr"${go?` data-go="${go}" style="cursor:pointer"`:""}><span>${k}</span><span class="v ${cls}">${v}</span></div>`;
+const tog=on=>`<span class="tog ${on?"on":""}"></span>`;
+const L=(dot,name,q,cls="",go="")=>`<div class="ln ${cls}"${go?` data-go="${go}"`:""}><span class="n">${dot?`<span class="dot" style="background:${dot}"></span>`:""}<span>${name}</span></span><span class="q">${q}</span></div>`;
+const CH=[["Presupuestos","bud"],["Planificados","pl"],["Cuotas","cu"],["Metas","me"]];
+const head=(on)=>nb(null,null,null)+`<div class="lt">Planificación</div><div class="chips sc">${CH.map(([t,k])=>`<span class="${k===on?"on":""}" data-go="${k==="bud"||k==="me"?"":k}">${t}</span>`).join("")}</div>`;
+const vacio=s=>s.D==="vacio";
+const quien=(v,s)=>perOk(v,s)?PER[v.per].nom.split(" ")[0]:"";
+const vTit=(v,s)=>esc(v.nom)+(quien(v,s)?" · "+quien(v,s):"");
+function vSub(v){
+ if(v.falta<=0)return `<span class="chip ok">Cobrada</span>${v.n} de ${v.n} · terminó en ${MES[v.fin%12]}`;
+ const a=v.atr[0];if(a)return `<span class="chip b">Atrasada · ${HOYD-v.dia+(HOYI-a.m)*30} días</span>cuota ${a.k} de ${v.n}${a.st==="par"?` · faltan ${fm(a.falta)}`:""}`;
+ return `<span class="chip v">${v.prox.k} de ${v.n}</span>${v.dia} ${MES[v.prox.m%12]} · faltan ${fm(v.falta)}`;}
+const vRow=(v,s,chip)=>`<div class="pr" data-go="${v.falta<=0?"sald":v.atr.length&&v.id==="bici"?"atr":"ven:"+v.id}">${ic(v.ic,v.col)}<div class="tx"><div class="t1">${chip?'<span class="chip v">Venta</span>':""}${vTit(v,s)}</div><div class="t2">${vSub(v)}</div>${bar(v.cobrado/v.P,"ok")}</div><div class="am in">${enMes(v,HOYI)?"+"+fm(enMes(v,HOYI)):"—"}<small>este mes</small></div></div>`;
+const cRow=(x,chip)=>`<div class="pr">${ic(x.ic,x.col)}<div class="tx"><div class="t1">${chip?`<span class="chip">Compra</span>`:""}${esc(x.nom)}</div><div class="t2"><span class="chip">${x.k} de ${x.n}</span>${chip?esc(x.tj)+" · ":""}quedan ${fm(x.falta)}</div>${bar((x.k-1)/x.n,"ok")}</div><div class="am">−${fm(x.cu)}<small>este mes</small></div></div>`;
+const VMES=()=>r2(V.reduce((a,v)=>a+enMes(v,HOYI),0));
+const VATR=()=>r2(V.reduce((a,v)=>a+v.atr.reduce((b,r)=>b+r.falta,0),0));
+const VFALTA=()=>r2(V.reduce((a,v)=>a+v.falta,0));
+
+/* ---------- Cuotas (las tres variantes) ---------- */
+function emptyCu(s){return `<div class="pk empty"><div class="ill">÷</div><h4>Sin compras ni ventas en cuotas</h4><p>Si compras con tu tarjeta en cuotas, o le vendes algo a alguien que te paga por partes, anótalo aquí y Yala te dice qué toca cada mes.</p></div>`+altaBtn(s);}
+function altaBtn(s,tipo){const p=s.o.propuesta;
+ if(p==="C2")return `<button class="pb" data-go="alta:${tipo||"venta"}">＋ ${tipo==="compra"?"Nueva compra en cuotas":"Nueva venta en cuotas"}</button>`;
+ if(p==="C3")return `<button class="pb" data-go="elige">＋ Nueva</button>`;
+ return `<button class="pb" data-go="alta:venta">＋ Compra o venta en cuotas</button>`;}
+function sCu(s){
+ const p=s.o.propuesta;let h=head("cu");if(vacio(s))return h+emptyCu(s);
+ const vm=VMES(),atr=VATR();
+ if(p==="C2"){
+  const seg=s.seg||"venta";
+  h+=`<div class="psg"><span class="${seg==="compra"?"on":""}" data-go="seg:compra">Compras · pagas</span><span class="${seg==="venta"?"on":""}" data-go="seg:venta">Ventas · te pagan</span></div>`;
+  if(seg==="compra")return h+`<div class="hero"><div class="lbl">En tus pagos de diciembre van</div><div class="big">${big(CO_MES)}</div><div class="sub">en cuotas de tarjeta · te falta pagar ${fm(r2(CO.reduce((a,x)=>a+x.falta,0)))}</div></div>`+altaBtn(s,"compra")+`<div class="sh">Visa Interbank · pago del 18 dic</div><div class="rows">${cRow(CO[0])}</div><div class="sh">Mastercard BBVA · pago del 15 dic</div><div class="rows">${cRow(CO[1])}</div>`;
+  h+=`<div class="hero"><div class="lbl">Te pagan en diciembre</div><div class="big">${big(vm)}</div><div class="sub">${atr?`incluye ${fm(atr)} atrasados · `:""}te falta cobrar ${fm(VFALTA())}</div></div>`+altaBtn(s,"venta");
+  h+=`<div class="sh">Por cobrar</div><div class="rows">${V.map(v=>vRow(v,s)).join("")}</div><div class="sh">Cobradas</div><div class="rows">${vRow(SOFA,s)}</div>`;
+  return h;
+ }
+ if(p==="C3"){
+  h+=`<div class="kv"><div class="pk"><div class="l">Pagas en dic</div><div class="v">${fm(CO_MES)}</div><div class="f">cuotas de tarjeta</div></div><div class="pk"><div class="l">Te pagan en dic</div><div class="v" style="color:var(--p-ok)">+${fm(vm)}</div><div class="f">${atr?fm(atr)+" atrasados":"ventas"}</div></div></div>`+altaBtn(s);
+  const all=[[V[1],5],[V[0],15],[CO[1],15],[CO[0],18],[V[2],20]];
+  h+=`<div class="sh">Este mes, por fecha</div><div class="rows">${all.map(([x])=>x.cob?vRow(x,s,true):cRow(x,true)).join("")}</div><div class="sh">Terminadas</div><div class="rows">${vRow(SOFA,s,true)}</div>`;
+  return h;
+ }
+ /* C1 */
+ h+=`<div class="kv"><div class="pk"><div class="l">Pagas en dic</div><div class="v">${fm(CO_MES)}</div><div class="f">cuotas de tarjeta</div></div><div class="pk"><div class="l">Te pagan en dic</div><div class="v" style="color:var(--p-ok)">+${fm(vm)}</div><div class="f">${atr?fm(atr)+" atrasados":"ventas"}</div></div></div>`+altaBtn(s);
+ h+=`<div class="sh">Te pagan · ventas</div><div class="rows">${V.map(v=>vRow(v,s)).join("")}</div>`;
+ h+=`<div class="sh">Visa Interbank · pago del 18 dic ›</div><div class="rows">${cRow(CO[0])}</div><div class="sh">Mastercard BBVA · pago del 15 dic ›</div><div class="rows">${cRow(CO[1])}</div>`;
+ h+=`<div class="sh">Terminadas</div><div class="rows">${vRow(SOFA,s)}<div class="pr">${ic("✓","#0E9F8A")}<div class="tx"><div class="t1">Audífonos Sony</div><div class="t2">Visa Interbank · 6 de 6 · terminó en oct</div></div><div class="am">—</div></div></div>`;
+ return h;
+}
+function sElige(s){return sCu(s).replace(/<div class="sh">[\s\S]*$/,"")+`<div class="sheet"><div class="mt" style="margin-bottom:10px">¿Qué quieres anotar?</div><div class="big2"><div class="pk" data-go="alta:compra">${ic("−","#5457E8")}<b>Compré en cuotas</b><span class="note">con mi tarjeta</span></div><div class="pk" data-go="alta:venta">${ic("+","#0E9F8A")}<b>Vendí en cuotas</b><span class="note">me pagan por partes</span></div></div></div>`;}
+
+/* ---------- alta ---------- */
+function sAlta(s){
+ const tipo=s.sel||"venta",p=s.o.propuesta;
+ let h=`<div class="nb"><button class="bk" data-go="cu">Cancelar</button><span class="mt">${tipo==="compra"?"Compra en cuotas":"Venta en cuotas"}</span><span class="rt">Guardar</span></div>`;
+ if(p==="C1")h+=`<div class="psg"><span class="${tipo==="compra"?"on":""}" data-go="alta:compra">Compré</span><span class="${tipo==="venta"?"on":""}" data-go="alta:venta">Vendí</span></div>`;
+ if(tipo==="compra")return h+`<div class="pk">${fr("Qué compraste","Celular Samsung Galaxy","inp")}${fr("Tarjeta","Visa Interbank","inp")}${fr("Monto",fm(1000),"inp")}${fr("Cuotas","10","inp")}${fr("Intereses","Sin intereses","inp")}</div>${msg("i","La compra en cuotas no cambia: es la de las maquetas de Cuotas.")}`;
+ const per=s.o.persona;
+ h+=`<div class="pk">${fr("Qué vendiste","iPhone 13 de 128 GB","inp")}${fr("Precio",fm(1800),"inp")}${fr("Cuotas","6","inp")}${fr("Cuota",fm(300))}${fr("Primera cuota","15 oct 2026","inp")}${fr("Se cobra en","BCP Soles","inp")}</div>`;
+ if(per==="A")h+=`<div class="pk"><div class="fr"><span>¿A quién? <small style="color:var(--p-mut)">(opcional)</small></span><span class="v inp">${ic("DR","#7A5CFF")} Diego Ramírez</span></div><p class="note" style="margin:0 0 4px">Lo eliges entre tus Personas. Si lo dejas vacío, la venta vive solo en Cuotas.</p></div>`;
+ if(per==="B")h+=`<div class="pk"><div class="fr"><span>¿A quién? <small style="color:var(--p-mut)">(opcional)</small></span><span class="v inp">${ic("DR","#7A5CFF")} Diego Ramírez</span></div><p class="note" style="margin:0 0 4px">Se anota también como préstamo en su grupo de dos: si Diego usa Yala, la ve al revés («Le debo a Jürgen»).</p></div>`;
+ if(per==="C")h+=`<div class="pk">${fr("Comprador <small style='color:var(--p-mut)'>(opcional)</small>","Diego","inp")}<p class="note" style="margin:0 0 4px">Solo un nombre: no se enlaza con Personas.</p></div>`;
+ const ing=s.o.ingreso;
+ if(ing==="A")h+=`<div class="pk"><div class="fr"><span>Cuenta como</span><span class="v inp">Ingreso ›</span></div><div class="psg" style="margin:4px 0 6px"><span class="on">Ingreso</span><span>Me están devolviendo</span></div><p class="note" style="margin:0">«Ingreso» si vendes algo tuyo: es plata nueva. «Me están devolviendo» si compraste algo para otra persona y te lo paga: no es ingreso, como un préstamo.</p></div>`;
+ else h+=msg("i",ing==="B"?"Cada cuota cobrada cuenta como <b>ingreso</b>. No se pregunta.":"Cada cuota cobrada <b>no cuenta como ingreso</b>: es plata que vuelve, como un préstamo. No se pregunta.");
+ if(s.o.recordatorio!=="C")h+=`<div class="pk"><div class="fr"><span>Avisarme el día de cada cuota</span>${tog(s.o.recordatorio==="A")}</div>${s.o.recordatorio==="B"?'<p class="note" style="margin:0">En esta opción Yala no avisa sola: solo queda el botón «Recordarle».</p>':""}</div>`;
+ h+=msg("i","Crea 6 cobros planificados de S/ 300.00, el 15 de cada mes de octubre a marzo. Aparecen en Planificados y en el Flujo de caja.");
+ return h+`<button class="pb">Guardar venta</button>`;
+}
+
+/* ---------- detalle de una venta ---------- */
+function calTbl(v){return `<div class="pk"><table class="tbl"><tr><th>Cuota</th><th>Fecha</th><th>Monto</th><th>Estado</th></tr>${v.rows.map(r=>`<tr class="${r.st==="ok"?"pg":v.prox&&r.k===v.prox.k?"nx":""}"><td>${r.k}</td><td>${v.dia} ${mlab(r.m)}</td><td>${num(v.cu)}</td><td class="${r.st==="ok"?"ok":r.st==="atr"?"bad":r.st==="par"?"w":""}">${r.st==="ok"?"✓ cobrada":r.st==="par"?`${num(r.got)} de ${num(v.cu)}`:r.st==="atr"?"atrasada":"por cobrar"}</td></tr>`).join("")}</table></div>`;}
+function modoMsg(v,s){const m=modo(v,s);
+ return msg(m==="ing"?"i":"w",m==="ing"?(s.o.ingreso_cuando==="B"?`Contó como <b>ingreso de ${fm(v.P)} el ${v.vend}</b>, el día de la venta. Cada cobro solo sube tu cuenta.`:`Cada cuota cuenta como <b>ingreso</b> el día que la cobras.`):`<b>Te están devolviendo:</b> cada cobro sube tu cuenta, pero no cuenta como ingreso.`)+(s.o.ingreso==="A"?fr("Cuenta como",m==="ing"?"Ingreso ›":"Me están devolviendo ›"):"");}
+function perRow(v,s){
+ if(!v.per)return fr("Comprador","Sin persona · Enlazar ›","","");
+ if(s.o.persona==="C")return fr("Comprador",esc(PER[v.per].nom.split(" ")[0]));
+ return fr("Comprador",`${ic(PER[v.per].ini,PER[v.per].col)} ${esc(PER[v.per].nom)} ›`,"inp","persona");}
+function sVen(s){
+ const v=V.find(x=>x.id===s.sel)||V[0];
+ let h=nb(["cu","Cuotas"],null,["ven:"+v.id,"Editar"])+`<div class="lt">${esc(v.nom)}</div>`;
+ const nx=v.prox;
+ h+=`<div class="hero"><div class="lbl">Te falta cobrar</div><div class="big">${big(v.falta)}</div>${bar(v.cobrado/v.P,"ok")}<div class="sub2">Cuota ${nx.k} de ${v.n} · ${fm(nx.falta)} el ${v.dia} ${MES[nx.m%12]}</div><div class="sub">Cobraste ${fm(v.cobrado)} de ${fm(v.P)} · termina en ${mlarga(v.fin)}</div></div>`;
+ if(v.id==="cel")h+=msg("w",`La cuota 3 se cobró en parte: ${fm(100)} de ${fm(180)}. Faltan ${fm(80)} de esa cuota y siguen en su fecha.`);
+ h+=`<div class="pk">${perRow(v,s)}${fr("Vendida",`${v.vend} · ${fm(v.P)} en ${v.n} cuotas`)}${fr("Se cobra en",v.cta)}</div>`;
+ h+=`<div class="pk">${modoMsg(v,s)}</div>`;
+ h+=`<div class="sh">Calendario</div>`+calTbl(v);
+ h+=`<div class="trio"><button class="pb" data-go="cobro:${v.id}-todo">Cobré</button><button class="pb sec" data-go="cobro:${v.id}-parte">Una parte</button><button class="pb sec" data-go="aviso:${v.id}">Recordarle</button></div>`;
+ return h;
+}
+function sCobro(s){
+ const [id,t]=(s.sel||"iph-todo").split("-");const v=V.find(x=>x.id===id)||V[0];const nx=v.prox;const par=t==="parte";const monto=par?r2(nx.falta/2):nx.falta;
+ let h=`<div class="nb"><button class="bk" data-go="ven:${v.id}">Cancelar</button><span class="mt">Cobrar cuota ${nx.k}</span><span class="rt">Guardar</span></div>`;
+ h+=`<div class="psg"><span class="${par?"":"on"}" data-go="cobro:${v.id}-todo">Todo</span><span class="${par?"on":""}" data-go="cobro:${v.id}-parte">Una parte</span></div>`;
+ h+=`<div class="pk">${fr("Monto",fm(monto),"inp")}${fr("Fecha","Hoy, 10 dic","inp")}${fr("Entra en",v.cta,"inp")}</div>`;
+ const m=modo(v,s);const cuenta=m==="ing"&&s.o.ingreso_cuando!=="B";
+ h+=msg(cuenta?"i":"w",cuenta?`Cuenta como <b>ingreso de diciembre: ${fm(monto)}</b>.`:`Sube ${esc(v.cta)} en ${fm(monto)}. <b>No cuenta como ingreso</b>${m==="ing"?": ya contó el día de la venta.":": te están devolviendo."}`);
+ if(par)h+=`<div class="pk"><div class="opt"><span class="rd on"></span><div><b>Lo que falta sigue en esta cuota</b><small>Faltan ${fm(r2(nx.falta-monto))} de la cuota ${nx.k}, en la misma fecha. Yala te los recuerda.</small></div></div><div class="opt"><span class="rd"></span><div><b>Pasarlo a la última cuota</b><small>La cuota ${v.n} pasa a ${fm(r2(v.cu+nx.falta-monto))}.</small></div></div></div>`;
+ else h+=msg("i",nx.k<v.n?`Queda la cuota ${nx.k+1} de ${v.n} el ${v.dia} ${MES[(nx.m+1)%12]} · faltan ${fm(r2(v.falta-monto))}.`:"Era la última: la venta pasa a Cobradas.");
+ if(perOk(v,s))h+=msg("i",`En la ficha de ${esc(PER[v.per].nom.split(" ")[0])} se ve el mismo cobro: «Te pagó ${fm(monto)} del ${esc(v.nom)}». Es un solo registro.`);
+ return h+`<button class="pb">Guardar cobro</button>`;
+}
+function sAtr(s){
+ const v=V[1],a=v.atr[0];
+ let h=nb(["cu","Cuotas"],null,null)+`<div class="lt">${esc(v.nom)}</div>`;
+ h+=`<div class="pr pk">${ic(v.ic,v.col)}<div class="tx"><div class="t1">Cuota ${a.k} de ${v.n}</div><div class="t2"><span class="chip b">Venció hace 5 días</span>${v.dia} dic</div></div><div class="am in">+${fm(a.falta)}</div></div>`;
+ h+=msg("w","No la marcaste como cobrada. Yala no la da por cobrada sola: no sabe si te pagaron.");
+ h+=`<div class="trio"><button class="pb" data-go="cobro:bici-todo">Ya me pagó</button><button class="pb sec" data-go="cobro:bici-parte">Una parte</button><button class="pb sec">Mover fecha</button></div>`;
+ if(s.o.recordatorio==="A")h+=`<div class="sh">En Bandeja › Avisos</div><div class="lvl"><span class="li">!</span><div><b style="font-size:14px">Venció la cuota 2 de la Bicicleta Trek</b><div class="note" style="margin:2px 0 0">${fm(300)} desde el 5 dic · sin persona enlazada. Solo te avisamos a ti.</div><div class="lb"><span>Ya me pagó</span><span class="s">Mandarle recordatorio</span><span class="s">Mover fecha</span></div></div></div><p class="note">Si nadie la marca, sigue en Avisos y en el Flujo de caja de diciembre como «atrasada»; no se repite cada día.</p>`;
+ else h+=`<p class="note">${s.o.recordatorio==="B"?"Sin aviso automático: la ves atrasada aquí y en Planificados, y puedes usar «Recordarle».":"Sin aviso ni imagen: la ves atrasada aquí y en Planificados."}</p>`;
+ h+=`<div class="sh">Calendario</div>`+calTbl(v);
+ return h;
+}
+function sSald(s){
+ const v=SOFA;
+ let h=nb(["cu","Cuotas"],null,null)+`<div class="lt">${esc(v.nom)}</div>`;
+ h+=`<div class="hero"><div class="lbl">Cobrada completa</div><div class="big">${big(v.P)}</div>${bar(1,"ok")}<div class="sub2">3 de 3 cuotas · la última, el 1 oct</div></div>`;
+ h+=msg("i","Pasa a <b>Terminadas</b> y sus cobros dejan de salir en Planificados y en el Flujo de caja.");
+ if(perOk(v,s))h+=msg("i","En la ficha de Renzo queda en «Ya cobradas» y no suma a su saldo: por esta venta están a mano.");
+ h+=`<div class="pk">${perRow(v,s)}${fr("Vendida",`${v.vend} · ${fm(v.P)} en 3 cuotas`)}</div><div class="sh">Calendario</div>`+calTbl(v);
+ return h;
+}
+
+/* ---------- Planificados ---------- */
+function sPl(s){
+ let h=head("pl")+`<div class="psg"><span class="on">Todos</span><span>Recurrentes</span><span>Suscripciones</span></div>`;
+ const vm=vacio(s)?0:VMES();
+ h+=`<div class="hero"><div class="lbl">Te falta pagar</div><div class="big">${big(1186.90)}</div>${bar(.04)}<div class="sub2">${vm?`Te van a pagar <span style="color:var(--p-ok)">+${fm(vm)}</span> por ventas en cuotas`:"Pagaste S/ 0.00 de S/ 1,186.90"}</div></div>`;
+ if(!vacio(s)){
+  h+=`<div class="sh">Por cobrar · ventas</div><div class="rows">${V.map(v=>{const a=v.atr[0];return `<div class="pr" data-go="${v.id==="bici"?"atr":"ven:"+v.id}">${ic(v.ic,v.col)}<div class="tx"><div class="t1">${vTit(v,s)}</div><div class="t2">${a?`<span class="chip b">Atrasada</span>cuota ${a.k} de ${v.n}${a.st==="par"?" · resto":""}`:`<span class="chip v">Cuota ${v.prox.k} de ${v.n}</span>${v.dia} dic`}</div></div><div class="am in">+${fm(enMes(v,HOYI))}</div></div>`;}).join("")}</div>`;
+  h+=msg("i",`Salen de <b data-go="cu" style="color:var(--p-acc);cursor:pointer">Cuotas ›</b>. Marcar uno aquí es lo mismo que marcarlo en la venta.`);
+ }
+ h+=`<div class="sh">Por pagar · 3</div><div class="rows">${[["Alquiler","AL","#5457E8",950,15],["Luz del Sur","LS","#F59E0B",146.90,22],["Netflix","NF","#E50914",90,28]].map(f=>`<div class="pr">${ic(f[1],f[2])}<div class="tx"><div class="t1">${f[0]}</div><div class="t2"><span class="chip">En ${f[4]-HOYD} días</span>${f[4]} dic</div></div><div class="am">−${fm(f[3])}</div></div>`).join("")}</div>`;
+ return h;
+}
+
+/* ---------- Flujo de caja ---------- */
+function sFlujo(s){
+ const M=s.mes;const em=vacio(s);const ING=6500,GAS=4180,FIJ=1186.90;
+ let ingV=0,dev=0;const subI=[],subD=[];
+ if(!em)V.forEach(v=>{const q=enMes(v,M);if(!q)return;const m=modo(v,s);const t=`${esc(v.nom)}${quien(v,s)?" · "+quien(v,s):""}`;
+  if(m==="ing"&&s.o.ingreso_cuando!=="B"){ingV+=q;subI.push([t,q,v]);}else{dev+=q;subD.push([t,q,v]);}});
+ ingV=r2(ingV);dev=r2(dev);const queda=r2(ING+ingV+dev-GAS-FIJ-(M===HOYI?CO_MES:CO_MES));
+ let h=nb(["cu","Cuotas"],"Flujo de caja",null)+`<div class="mstrip">${[0,1,2,3,4].map(i=>`<span class="${HOYI+i===M?"on":""}" data-go="mes:${HOYI+i}">${mlab(HOYI+i)}</span>`).join("")}</div>`;
+ h+=`<div class="hero pk"><div class="lbl">Te queda en ${MESL[M%12]}</div><div class="big">${big(queda)}</div></div><div class="pk">`;
+ h+=L("#0E9F8A","Ingresos",fm(r2(ING+ingV)))+L("","Sueldo",fm(ING),"sub");
+ subI.forEach(([t,q,v])=>{h+=L("",`${t}${M===HOYI&&v.atr.length?" (con atrasada)":""}`,"+"+fm(q),"sub new","ven:"+v.id);});
+ if(dev){h+=L("#14B8A6",s.o.ingreso_cuando==="B"&&s.o.ingreso!=="C"?"Cobros de ventas (ya contaron)":"Te devuelven",`+${fm(dev)}`,"new");subD.forEach(([t,q,v])=>{h+=L("",t,"+"+fm(q),"sub","ven:"+v.id);});}
+ h+=L("#D70F5F","Gastos (por categorías)","−"+fm(GAS))+L("#5457E8","Pagos planificados","−"+fm(FIJ),"","pl")+L("#C2410C","Cuotas de tarjeta","−"+fm(CO_MES),"","cu")+`</div>`;
+ h+=`<p class="note">${ingV||dev?"Lo verde nuevo son las ventas: entra en su fecha y se va cuando lo marcas cobrado. Lo atrasado se queda en el mes de hoy.":"Este mes no hay cobros de ventas."}</p>`;
+ const ev=[];if(!em)V.forEach(v=>{if(v.fin===M)ev.push(`Última cuota de ${esc(v.nom)}${quien(v,s)?" ("+quien(v,s)+")":""}.`);});
+ if(ev.length)h+=`<div class="sh">Este mes</div>`+ev.map(e=>`<div class="ev">${e}</div>`).join("");
+ return h;
+}
+
+/* ---------- ficha de la persona ---------- */
+function sPersona(s){
+ const p=PER.diego,v=V[0],o=s.o.persona;const inc=o!=="C";const tot=r2(p.prest+p.sing+(inc?v.falta:0));
+ let h=nb(["cu","Personas"],null,null)+`<div style="display:flex;gap:10px;align-items:center;margin:2px 2px 10px">${ic(p.ini,p.col)}<div class="lt" style="margin:0">${esc(p.nom)}</div></div>`;
+ h+=`<div class="hero pk"><div class="lbl">Te debe</div><div class="big" style="color:var(--p-ok)">${big(tot)}</div><div class="pk" style="padding:0;margin:6px 0 0;box-shadow:none;background:none">${inc?L("#14B8A6",`Venta: ${esc(v.nom)}`,fm(v.falta),"","ven:iph"):""}${L("#7A5CFF","Préstamo del 14 nov",fm(p.prest))}${L("#8E8E93","Sin grupo",fm(p.sing))}</div></div>`;
+ h+=`<div class="trio" style="grid-template-columns:2fr 1fr 1fr;margin-bottom:8px"><button class="pb" style="margin:0">Nuevo gasto</button><button class="pb sec" style="margin:0">Voz</button><button class="pb sec" style="margin:0">Foto</button></div><div class="trio" style="grid-template-columns:1fr 1fr"><button class="pb">Le presté</button><button class="pb sec">Me prestó</button></div>`;
+ if(o==="A")h+=`<div class="sh">Ventas en cuotas</div><div class="rows">${vRow(v,s)}</div><p class="note">La venta vive en Cuotas; aquí se ve y se cobra igual. Diego no la ve en su Yala: es tu registro.</p>`;
+ if(o==="B")h+=`<div class="sh">Préstamos</div><div class="rows"><div class="pr" data-go="ven:iph">${ic("iP","#111114")}<div class="tx"><div class="t1">Venta: ${esc(v.nom)}</div><div class="t2"><span class="chip v">Cuota 3 de 6</span>como préstamo · Diego la ve</div>${bar(v.cobrado/v.P,"ok")}</div><div class="am in">+${fm(300)}<small>este mes</small></div></div></div><p class="note">Se anota también como préstamo del grupo de dos: si Diego usa Yala y aceptó, la ve al revés y puede marcar sus pagos.</p>`;
+ if(o==="C")h+=msg("w","Con esta opción la venta no aparece aquí: solo guarda el nombre «Diego» como texto, en Cuotas.");
+ h+=`<div class="sh">Movimientos</div><div class="pk">${inc?`<div class="pr">${ic("↓","#0E9F8A")}<div class="tx"><div class="t1">Te pagó la cuota 2 del iPhone 13</div><div class="t2">15 nov · BCP Soles</div></div><div class="am in">+300.00</div></div>`:""}<div class="pr">${ic("↓","#0E9F8A")}<div class="tx"><div class="t1">Abonó</div><div class="t2">30 nov · Yape → BCP Soles</div></div><div class="am in">+150.00</div></div><div class="pr">${ic("↑","#7A5CFF")}<div class="tx"><div class="t1">Le prestaste</div><div class="t2">14 nov · BCP Soles</div></div><div class="am">−500.00</div></div></div>`;
+ h+=`<p class="note">${inc?"Se cuenta una sola vez: la venta vive en Cuotas y la ficha la lee. Lo que falta de la venta no entra al saldo total del Panel aunque esté encendido «Incluir grupos en saldo total»: no es plata que ya tuviste.":"El saldo de Diego no incluye la venta."}</p>`;
+ return h;
+}
+
+/* ---------- recordatorio ---------- */
+function sAviso(s){
+ const v=V.find(x=>x.id===s.sel)||V[0];const o=s.o.recordatorio;const yo="Jürgen";
+ let h=nb(["ven:"+v.id,v.nom.split(" ").slice(0,2).join(" ")],null,null);
+ if(o==="C")return h+`<div class="lt" style="font-size:22px">Sin recordatorio</div>${msg("w","En esta opción no hay aviso ni imagen. La cuota se ve en Cuotas, en Planificados y en el Flujo de caja, y nada más.")}`;
+ if(o==="A")h+=`<div class="lt" style="font-size:22px">15 dic</div><div class="lockscr"><div class="ntf"><span class="ap">Y</span><div><small>9:00</small><b>${perOk(v,s)?esc(quien(v,s))+": h":"H"}oy toca la cuota ${v.prox.k} de ${v.n}</b>${esc(v.nom)} · ${fm(v.prox.falta)}. Faltan ${fm(v.falta)}.</div></div></div><div class="sh">En Bandeja › Avisos</div><div class="lvl"><span class="li">!</span><div><b style="font-size:14px">${perOk(v,s)?esc(quien(v,s))+" te paga hoy":"Cuota de hoy"} ${fm(v.prox.falta)}</b><div class="note" style="margin:2px 0 0">Solo te avisamos a ti.</div><div class="lb"><span>Ya me pagó</span><span class="s">Mandarle recordatorio</span><span class="s">Mover fecha</span></div></div></div><p class="note">Nivel «Te conviene saber» de los avisos de 2.4, igual que préstamos: una vez, a las 9:00, fuera de las horas de silencio. Se apaga en la venta.</p>`;
+ else h+=`<div class="lt" style="font-size:22px">Recordarle</div>${msg("i","En esta opción Yala no avisa sola. «Recordarle» arma la imagen para que tú se la mandes.")}`;
+ h+=`<div class="sh">La imagen que le mandas</div><div class="pk" style="text-align:center"><div style="display:flex;justify-content:center;gap:6px;align-items:center">${ic("JS","#5457E8")}<b>${yo} te vendió ${esc(v.nom)}</b></div><div class="note">${v.n} cuotas de ${fm(v.cu)} · desde el ${v.vend}</div><div class="big" style="font:700 24px -apple-system;margin:6px 0">Cuota ${v.prox.k} de ${v.n}: ${fm(v.prox.falta)}</div><div class="bar"><i class="ok" style="width:${(v.cobrado/v.P*100).toFixed(0)}%"></i></div><div class="note">Pagaste ${fm(v.cobrado)} · faltan ${fm(v.falta)}</div></div><button class="pb">Compartir imagen</button><p class="note">En tercera persona: nombra a quien la manda, nunca «yo».</p>`;
+ return h;
+}
+
+/* ---------- efecto en Panel y estadísticas ---------- */
+function sEfecto(s){
+ const ING=6500;const o=s.o.ingreso,c=s.o.ingreso_cuando;
+ const dicCob=V.map(v=>({v,q:v.id==="iph"?300:v.id==="bici"?300:180}));
+ let iv=0,dv=0;if(c!=="B")dicCob.forEach(({v,q})=>{modo(v,s)==="ing"?iv+=q:dv+=q;});else dicCob.forEach(({q})=>dv+=q);
+ let h=nb(null,null,null)+`<div class="lt">Estadísticas</div><div class="psg"><span>Semana</span><span class="on">Mes</span><span>Año</span></div>`;
+ h+=`<p class="note" style="margin:0 0 8px">Diciembre, si cobras las tres cuotas del mes: iPhone ${fm(300)}, bicicleta ${fm(300)} y celular de Carla ${fm(180)}.</p>`;
+ h+=`<div class="kv"><div class="pk"><div class="l">Ingresos</div><div class="v">${fm(r2(ING+iv))}</div><div class="f">sueldo ${fm(ING)}${iv?` + ventas ${fm(iv)}`:""}</div></div><div class="pk"><div class="l">Gastos</div><div class="v">${fm(4180)}</div><div class="f">sin cambios</div></div></div>`;
+ h+=`<div class="pk">${L("#0E9F8A","Ventas en cuotas (ingreso)",iv?fm(iv):"—")}${L("#14B8A6","Te devolvieron (no es ingreso)",dv?fm(dv):"—")}${L("#5457E8","Tasa de ahorro",`${Math.round((ING+iv-4180-1186.90)/(ING+iv)*100)} %`)}</div>`;
+ if(c==="B")h+=msg("w",`Con «entera el día de la venta», el iPhone sumó ${fm(1800)} a los ingresos de septiembre y la bicicleta ${fm(1200)} a los de octubre, aunque los cobraste por partes. En diciembre esos cobros ya no suman.`);
+ h+=`<div class="sh">Panel</div><div class="pk">${L("","Saldo total",fm(12480.35))}${L("#14B8A6","Te deben por ventas",fm(VFALTA()),"","cu")}</div><p class="note">El saldo total no cambia por lo que falta cobrar: entra a tu cuenta cuando te pagan. «Te deben por ventas» es una línea aparte del Panel, no se suma.</p>`;
+ return h;
+}
+function sPanel(s){return sEfecto(s).replace(/^[\s\S]*?<div class="sh">Panel<\/div>/,nb(null,null,null)+`<div class="lt">Panel</div>`);}
+
+/* ---------- router ---------- */
+const SCR={cu:sCu,elige:sElige,alta:sAlta,ven:sVen,cobro:sCobro,atr:sAtr,sald:sSald,pl:sPl,flujo:sFlujo,persona:sPersona,aviso:sAviso,efecto:sEfecto,panel:sPanel};
+const TAB={persona:"comp",efecto:"est",panel:"panel"};
+const CAP={cu:"Cuotas con compras y ventas juntas, según la variante.",elige:"C3: un solo «＋» que pregunta qué anotas.",alta:"Alta de la venta: precio, cuotas, persona opcional y si cuenta como ingreso.",ven:"Detalle de la venta: lo que falta cobrar y el calendario de cuotas.",cobro:"Cobrar una cuota, toda o una parte.",atr:"Cuota atrasada: Yala no la da por cobrada sola.",sald:"Venta cobrada completa.",pl:"Planificados: las cuotas por cobrar, en verde.",flujo:"Flujo de caja: lo que entra por ventas, en su mes.",persona:"La ficha de Diego con la venta enlazada.",aviso:"El recordatorio y la imagen para mandarle.",efecto:"Cómo cuenta en estadísticas y en el Panel.",panel:"El Panel: lo que te deben por ventas, aparte del saldo."};
+function paint(el,s){
+ const fn=SCR[s.scr]||sCu;let body;try{body=fn(s);}catch(e){body=`<p class="note">Error: ${esc(e.message)}</p>`;}
+ el.className="phone";
+ el.innerHTML=`<div class="scr ${s.T==="l"?"l":"d"}">${sb()}<div class="body">${body}</div>${tb(TAB[s.scr]||"plan")}</div>`;
+ const on=el.querySelector(".chips .on");if(on){const r=on.parentElement;r.scrollLeft=Math.max(0,on.offsetLeft-r.offsetLeft+on.offsetWidth-r.clientWidth+24);}
+ el.onclick=e=>{const t=e.target.closest("[data-go]");if(!t||!t.dataset.go)return;go(s,t.dataset.go);paint(el,s);if(el.onpaint)el.onpaint();};
+}
+function go(s,g){
+ const i=g.indexOf(":");const k=i<0?g:g.slice(0,i),v=i<0?null:g.slice(i+1);
+ if(k==="seg"){s.seg=v;return;}if(k==="mes"){s.mes=+v;return;}
+ if(!SCR[k])return;s.scr=k;s.sel=v;if(k!=="cu")s.seg=s.seg;
+ const b=s.el&&s.el.querySelector(".body");if(b)b.scrollTop=0;
+}
+
+/* ---------- decisiones ---------- */
+const DEC=[
+ {id:"propuesta",t:"Cómo se distingue una venta de una compra (C1, C2 o C3)",rec:"C1",scr:"cu",ctx:"La pantalla de Cuotas ya agrupa las compras por tarjeta. La venta tiene que verse distinta sin que la pantalla se rediseñe.",o:[
+  {k:"C1",t:"Sección «Te pagan» en la misma lista",x:"M",d:"Arriba, dos números: «Pagas en dic» y «Te pagan en dic». Debajo, la sección de ventas y luego las tarjetas como hoy. El alta es el mismo formulario con «Compré | Vendí» arriba.",p:["La pantalla de Cuotas no cambia: suma una sección, como si fuera otra tarjeta que te paga a ti.","Se ve de un vistazo qué sale y qué entra este mes.","Un solo botón de alta para las dos cosas."],c:["Con muchas compras, las ventas quedan arriba y empujan las tarjetas hacia abajo.","Dos números en la cabecera en vez de uno."]},
+  {k:"C2",t:"Segmento «Compras · Ventas»",x:"M",d:"Un segmento arriba separa dos listas, cada una con su número grande y su botón de alta.",p:["Cada lista se lee sola, sin mezclar signos.","Cada cabecera tiene un solo número."],c:["Lo que te pagan queda escondido detrás de un toque: si no entras, no ves una cuota atrasada.","Dos pantallas que mantener y dos altas."]},
+  {k:"C3",t:"Una sola lista por fecha, con chip",x:"S",d:"Todo junto, ordenado por fecha de la cuota del mes, con el chip «Venta» o «Compra». Un «＋» pregunta «¿Compraste o vendiste?».",p:["Es lo más barato: una lista y un chip.","Sigue el orden en que llega cada cosa en el mes."],c:["Pierde el agrupado por tarjeta que pide Cuotas para cuadrar con el pago de cada tarjeta.","Mezcla «+» y «−» en la misma lista y obliga a leer el chip."]}]},
+ {id:"ingreso",t:"¿La venta cuenta como ingreso?",rec:"A",scr:"efecto",ctx:"Vender algo tuyo es plata nueva. Pero si compraste algo para otra persona y te lo paga en cuotas, es plata que vuelve, como un préstamo. Mira el efecto en Estadísticas y en el Panel.",o:[
+  {k:"A",t:"Cada venta elige; por defecto, «ingreso»",x:"M",d:"El alta trae «Cuenta como: Ingreso | Me están devolviendo», con «Ingreso» marcado. En el ejemplo, el iPhone y la bicicleta son ingreso y el celular de Carla es devolución.",p:["Cubre los dos casos reales sin inventar otra pantalla.","El caso más común queda sin tocar nada."],c:["Una pregunta más en el alta.","Las estadísticas dependen de lo que marque cada uno."]},
+  {k:"B",t:"Siempre ingreso",x:"S",d:"Todo cobro de una venta suma a ingresos.",p:["Nada que elegir.","Lo más simple de explicar."],c:["Si compraste algo para tu hermana y te lo paga, tus ingresos suben sin que ganes nada."]},
+  {k:"C",t:"Siempre «me están devolviendo»",x:"S",d:"Ningún cobro suma a ingresos; la cuenta sube igual.",p:["Igual que préstamos: nunca infla los ingresos."],c:["Vender tu iPhone sí es plata nueva y no aparecería en ingresos ni en la tasa de ahorro."]}]},
+ {id:"ingreso_cuando",t:"¿Cuándo cuenta el ingreso?",rec:"A",scr:"efecto",ctx:"Solo importa para las ventas que cuentan como ingreso. En las compras en cuotas se recomendó contar el gasto entero el día de la compra, porque la deuda con la tarjeta nace ese día. En una venta pasa lo contrario: la plata todavía no llegó.",o:[
+  {k:"A",t:"Cada cuota, cuando la cobras",x:"S",d:"El ingreso entra en el mes en que marcas la cuota cobrada. Si nunca te pagan, nunca contó.",p:["Las estadísticas cuadran con lo que entró a tu cuenta.","Una venta impaga no infla ningún mes."],c:["No es el espejo exacto de la compra en cuotas, que cuenta entera el día de la compra."]},
+  {k:"B",t:"Entera el día de la venta",x:"M",d:"El precio completo suma a los ingresos del mes de la venta; cada cobro solo sube la cuenta.",p:["Espejo exacto de la compra en cuotas."],c:["Septiembre muestra S/ 1,800.00 de ingresos que todavía no llegaron.","Si Diego deja de pagar, hay que corregir un ingreso ya contado."]}]},
+ {id:"persona",t:"Enlace con la persona",rec:"A",scr:"persona",ctx:"La persona es opcional. Cuando está, la venta tiene que verse en su ficha con el mismo saldo y los mismos cobros, sin contarse dos veces.",o:[
+  {k:"A",t:"Se elige en el alta; la ficha la lee",x:"M",d:"«¿A quién? (opcional)» elige entre tus Personas. La venta vive en Cuotas; la ficha la muestra dentro de «Te debe», con su desglose, y un cobro hecho en cualquiera de los dos sitios es el mismo registro. Diego no la ve en su Yala.",p:["Un solo registro: imposible contarla dos veces.","No toca el servidor de Grupos: no hace falta despliegue."],c:["Si Diego usa Yala, no ve la venta (sí ve los préstamos)."]},
+  {k:"B",t:"Además, como préstamo en su grupo de dos",x:"L",d:"La venta crea también un préstamo del grupo de dos de Diego (la pieza de A1). Si Diego usa Yala, la ve al revés y puede marcar sus pagos.",p:["Los dos ven lo mismo, como en Compartido."],c:["Dos registros que hay que mantener iguales: el riesgo de doble conteo vuelve.","Necesita columna nueva en el servidor de Grupos: despliegue de Dan antes del merge."]},
+  {k:"C",t:"Solo un nombre de texto",x:"S",d:"«Comprador» es texto libre. No se enlaza con Personas y no aparece en ninguna ficha.",p:["Lo más barato."],c:["No cumple la segunda mitad de la opción C: la venta no aparece en la ficha de la persona."]}]},
+ {id:"recordatorio",t:"Recordatorio de la cuota por cobrar",rec:"A",scr:"aviso",ctx:"Préstamos con personas tiene aviso solo para quien prestó e imagen para WhatsApp. La venta puede reusarlo tal cual.",o:[
+  {k:"A",t:"Igual que préstamos",x:"S",d:"El día de cada cuota, a las 9:00, un aviso solo a quien vende, nivel «Te conviene saber», que queda en Bandeja › Avisos con «Ya me pagó», «Mandarle recordatorio» y «Mover fecha». La imagen va en tercera persona.",p:["Reusa la pieza de préstamos: casi no cuesta.","Una cuota atrasada no se olvida."],c:["Un aviso más al mes por cada venta."]},
+  {k:"B",t:"Solo el botón «Recordarle»",x:"S",d:"Sin aviso automático. La imagen se arma cuando tú quieras.",p:["Nada suena sin que lo pidas."],c:["La atrasada solo se ve si entras a Cuotas o a Planificados."]},
+  {k:"C",t:"Sin recordatorio",x:"S",d:"Ni aviso ni imagen.",p:["Cero trabajo extra."],c:["Pierde lo que ya existe en préstamos para el mismo problema."]}]}];
+let elec={};
+const ops=()=>Object.fromEntries(DEC.map(d=>[d.id,elec[d.id]||d.rec]));
+const DS={};
+function renderDec(){
+ $("#dcs").innerHTML=DEC.map(d=>`<article class="dc" id="d-${d.id}"><div class="top"><h3 style="font-size:20px">${esc(d.t)}</h3><span class="pill">Recomiendo ${d.rec}</span></div><p class="ctx">${esc(d.ctx)}</p><div class="inner"><div class="phcol"><div class="seg" id="dv-${d.id}">${d.o.map(o=>`<button type="button" data-k="${o.k}" aria-pressed="${o.k===d.rec}">${o.k}</button>`).join("")}</div><div class="phone" id="dp-${d.id}"></div></div><div class="ops">${d.o.map(o=>`<div class="op ${o.k===d.rec?"rec":""}"><h4>${o.k} · ${esc(o.t)} <span class="pill ${o.x==="S"?"g":o.x==="L"?"b":"w"}">Construir: ${o.x}</span>${o.k===d.rec?'<span class="pill">Recomendada</span>':""}</h4><p class="small" style="margin:0">${esc(o.d)}</p><div class="k">A favor</div><ul>${o.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul>${o.c.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="row"><label><input type="radio" name="r-${d.id}" value="${o.k}"> Elijo ${o.k}</label></div></div>`).join("")}<label class="small" for="n-${d.id}"><b>Nota</b> (opcional)</label><textarea id="n-${d.id}" maxlength="600" placeholder="Lo que quieras que cambie"></textarea></div></div></article>`).join("");
+ DEC.forEach(d=>{
+  const st={scr:d.scr,T:"d",D:"datos",mes:HOYI,sel:null,o:{...ops(),[d.id]:d.rec}};
+  st.el=$("#dp-"+d.id);DS[d.id]=st;paint(st.el,st);
+  $$(`#dv-${d.id} button`).forEach(b=>b.onclick=()=>{st.o={...ops(),[d.id]:b.dataset.k};st.scr=d.scr;st.sel=null;st.seg=null;$$(`#dv-${d.id} button`).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));paint(st.el,st);});
+  $$(`input[name="r-${d.id}"]`).forEach(r=>r.onchange=()=>{elec[d.id]=r.value;sumRows();mainRender();});
+ });
+}
+function sumRows(){$("#sum-rows").innerHTML=DEC.map(d=>{const o=d.o.find(x=>x.k===d.rec);const e=elec[d.id];const eo=e&&d.o.find(x=>x.k===e);return `<tr><td><a href="#d-${d.id}">${esc(d.t)}</a></td><td><b>${d.rec}</b> · ${esc(o.t)}</td><td>${eo?`<b>${e}</b> · ${esc(eo.t)}`:'<span class="muted">sin elegir</span>'}</td></tr>`;}).join("");}
+function setRadio(id,v){const r=$(`input[name="r-${id}"][value="${v}"]`);if(r){r.checked=true;elec[id]=v;}}
+
+/* ---------- comparación C1 C2 C3 ---------- */
+function renderCmp(){
+ $("#cmp3").innerHTML=["C1","C2","C3"].map(k=>{const o=DEC[0].o.find(x=>x.k===k);return `<div class="phcol"><h3>${k} · ${esc(o.t)}${k==="C1"?' <span class="pill">Recomendada</span>':""}</h3><div class="phone" id="cp-${k}"></div><div class="cap">${esc(o.d)}</div></div>`;}).join("");
+ ["C1","C2","C3"].forEach(k=>{const st={scr:"cu",T:"l",D:"datos",mes:HOYI,sel:null,o:{...ops(),propuesta:k}};st.el=$("#cp-"+k);paint(st.el,st);});
+}
+
+/* ---------- iPhone principal ---------- */
+const M={scr:"cu",T:"d",D:"datos",mes:HOYI,sel:null,el:null};
+const ATAJOS=[["Cuotas","cu"],["Alta de venta","alta:venta"],["Detalle con calendario","ven:iph"],["Cobro total","cobro:iph-todo"],["Cobro parcial","cobro:iph-parte"],["Parcial ya hecho","ven:cel"],["Cuota atrasada","atr"],["Venta cobrada","sald"],["Planificados","pl"],["Flujo de caja","flujo"],["Ficha de Diego","persona"],["Recordatorio","aviso:iph"],["Estadísticas","efecto"],["Panel","panel"]];
+function mainRender(){M.o=ops();M.el=$("#ph-main");paint(M.el,M);$("#cap-main").textContent=CAP[M.scr]||"";M.el.onpaint=()=>{$("#cap-main").textContent=CAP[M.scr]||"";ctrlMain();};ctrlMain();}
+const segC=(title,items,cur,fn,wide)=>`<div class="ctrl ${wide?"wide":""}"><h3>${title}</h3><div class="seg">${items.map(([t,v])=>`<button type="button" aria-pressed="${v===cur}" data-v="${esc(v)}" data-f="${fn}">${t}</button>`).join("")}</div></div>`;
+function ctrlMain(){
+ const cur=M.scr+(M.sel?":"+M.sel:"");
+ $("#ctrl-main").innerHTML=segC("Variante",[["C1 · sección","C1"],["C2 · segmento","C2"],["C3 · lista con chip","C3"]],M.o.propuesta,"prop",true)+segC("Tema",[["Claro","l"],["Oscuro","d"]],M.T,"tema")+segC("Datos",[["Con datos","datos"],["Vacío","vacio"]],M.D,"datos")+segC("Ir a",ATAJOS,cur,"ir",true)+`<div class="ctrl wide"><h3>Lo que usa ahora</h3><p class="small" style="margin:0">${DEC.map(d=>`${esc(d.t.split("(")[0].trim())}: <b>${M.o[d.id]}</b>${elec[d.id]?"":" (recomendada)"}`).join(" · ")}</p><p class="hint">Cambia las decisiones abajo y el iPhone las sigue.</p></div>`;
+ $$("#ctrl-main button").forEach(b=>b.onclick=()=>{const v=b.dataset.v,f=b.dataset.f;
+  if(f==="prop"){elec.propuesta=v;setRadio("propuesta",v);sumRows();M.scr="cu";M.seg=null;}
+  if(f==="tema")M.T=v;if(f==="datos")M.D=v;if(f==="ir"){M.seg=null;go(M,v);}
+  mainRender();});
+}
+
+/* ---------- escenarios ---------- */
+const SC=[
+ {t:"Venta con persona: iPhone a Diego en 6 × S/ 300",ve:"Fila en «Te pagan»: cuota 3 de 6, faltan S/ 1,200.00",cu:"Sección de ventas (C1)",pl:"Cobro de S/ 300.00 el 15 dic, en verde",pa:"«Te deben por ventas», aparte del saldo",es:"Ingreso de S/ 300.00 al cobrar (ingreso A, cuándo A)",fl:"+S/ 300.00 dentro de Ingresos",go:"ven:iph"},
+ {t:"Venta sin persona: bicicleta",ve:"La venta vive solo en Cuotas; «Comprador: sin persona · Enlazar»",cu:"Igual que con persona",pl:"Igual",pa:"Igual",es:"Igual",fl:"Igual",go:"ven:bici"},
+ {t:"Cobro de una cuota entera",ve:"«Cobré» marca la cuota, sube la cuenta y pasa a la siguiente",cu:"Falta baja S/ 300.00",pl:"El cobro desaparece",pa:"«Te deben» baja",es:"Ingreso del mes en que cobras",fl:"Se va del mes",go:"cobro:iph-todo"},
+ {t:"Cobro parcial",ve:"«Una parte» cobra S/ 150.00: lo que falta sigue en la misma cuota, o se pasa a la última",cu:"Chip «150.00 de 300.00»",pl:"Queda «resto» por cobrar",pa:"Baja solo lo cobrado",es:"Solo lo cobrado",fl:"El resto sigue en su mes",go:"cobro:iph-parte"},
+ {t:"Cuota atrasada",ve:"Chip rojo «Atrasada · 5 días»; Yala no la da por cobrada sola",cu:"Primera de su sección",pl:"En rojo, en el mes de hoy",pa:"Sin cambio",es:"Nada hasta que la cobres",fl:"Se queda en el mes de hoy, no se pierde",go:"atr"},
+ {t:"Venta cobrada completa",ve:"Pasa a Terminadas con «Cobrada»; en la ficha, «Ya cobradas»",cu:"Terminadas",pl:"Nada",pa:"Nada",es:"Nada más",fl:"Nada más",go:"sald"},
+ {t:"«Me están devolviendo»: celular para Carla",ve:"Cada cobro sube la cuenta pero no es ingreso",cu:"Igual que una venta",pl:"Igual",pa:"Igual",es:"No suma a ingresos ni a la tasa de ahorro",fl:"Línea «Te devuelven», que sí suma al «te queda»",go:"ven:cel"},
+ {t:"Diego tiene un préstamo y una venta",ve:"Ficha: «Te debe S/ 1,592.50» = venta S/ 1,200.00 + préstamo S/ 350.00 + sin grupo S/ 42.50",cu:"La venta",pl:"El cobro de la venta y, si tiene fecha, el del préstamo",pa:"La venta no entra al saldo total; el préstamo sí, con el interruptor de grupos",es:"Solo los cobros de la venta",fl:"Los dos, por separado",go:"persona",add:1},
+ {t:"Borrar una venta a medias",ve:"Yala pregunta: borrar solo lo que falta (los cobros hechos se quedan como ingresos sueltos) o todo",cu:"Desaparece",pl:"Desaparecen los cobros futuros",pa:"«Te deben» baja",es:"Según lo que elijas",fl:"Desaparece",add:1},
+ {t:"La cuota llega por Yape a la Bandeja",ve:"Un ingreso de S/ 300.00 de «Diego R.» cerca del 15 casa con la cuota, igual que hoy un planificado (mismo monto y ±5 días)",cu:"La cuota queda cobrada",pl:"Desaparece",pa:"Baja",es:"Un solo ingreso, no dos",fl:"Se va",add:1},
+ {t:"En dólares",ve:"La venta guarda su moneda; la cuota se ve en soles al tipo de cambio del día",cu:"Monto en US$",pl:"Igual",pa:"En soles",es:"Al tipo del día del cobro",fl:"En soles",add:1}];
+function renderSC(){
+ const DL=[["Qué ve","ve"],["Cuotas","cu"],["Planificados","pl"],["Panel","pa"],["Estadísticas","es"],["Flujo de caja","fl"]];
+ $("#scs").innerHTML=SC.map(x=>`<article class="esc"><h3>${esc(x.t)}</h3>${x.add?'<div class="tg"><span class="pill w">Agregado por la sesión</span></div>':""}<dl>${DL.filter(([,k])=>x[k]).map(([l,k])=>`<dt>${l}</dt><dd>${esc(x[k])}</dd>`).join("")}</dl>${x.go?`<button class="go" type="button" data-go="${x.go}">Ver en el iPhone ›</button>`:""}</article>`).join("");
+ $$("#scs .go").forEach(b=>b.onclick=()=>{M.seg=null;go(M,b.dataset.go);mainRender();$("#recorrer").scrollIntoView({behavior:"smooth"});});
+}
+
+/* ---------- cierre ---------- */
+function renderCierre(){
+ const T=[["C1","Sección «Te pagan»","M",1,["Extiende Cuotas sin pantalla nueva.","Entra y sale del mes de un vistazo.","Un alta para las dos cosas."],["Cabecera con dos números.","Con muchas compras, la lista crece."]],["C2","Segmento","M",0,["Cada lista se lee sola."],["Lo que te deben queda detrás de un toque.","Dos listas y dos altas que mantener."]],["C3","Lista con chip","S",0,["Lo más barato."],["Rompe el agrupado por tarjeta de Cuotas.","Mezcla signos en una lista."]]];
+ $("#tam").innerHTML=T.map(([k,t,x,r,p,c])=>`<div class="pc ${r?"rec":""}"><h3>${k} · ${t} <span class="pill ${x==="S"?"g":"w"}">Construir: ${x}</span>${r?' <span class="pill">Recomendada</span>':""}</h3><div class="k">A favor</div><ul class="tight">${p.map(i=>`<li>${i}</li>`).join("")}</ul><div class="k">En contra</div><ul class="tight">${c.map(i=>`<li>${i}</li>`).join("")}</ul></div>`).join("");
+ const TO=[["Modelo","La compra en cuotas de P04 gana el sentido «venta», el modo («ingreso» o «me están devolviendo»), la persona opcional y lo cobrado por cuota. Migración ligera y sync por iCloud y por la nube.","Modelo de Cuotas (P04), mapas de sync y espejo CSV"],["Cobros","Cada cuota crea un pago planificado de tipo ingreso, que ya existe; el cobro parcial guarda lo cobrado.","Pagos planificados"],["Pantalla de Cuotas","Sección «Te pagan», cabecera con dos números, alta con «Compré | Vendí», detalle con calendario y cobro.","Planificación › Cuotas"],["Ficha de la persona","Línea «Venta» dentro de «Te debe» y la sección «Ventas en cuotas»; un cobro desde la ficha es el mismo registro.","Compartido › Personas (A1)"],["Cálculos","Ingreso por cobro en estadísticas y presupuestos; «me están devolviendo» excluido; «Te deben por ventas» fuera del saldo total.","Estadísticas, Panel, Flujo de caja"],["Recordatorio","El de préstamos con la fecha de cada cuota y su imagen.","Avisos de 2.4"],["Textos","Copy nuevo en los 16 idiomas.","Catálogos"]];
+ $("#toca").innerHTML=TO.map(r=>`<tr><td><b>${r[0]}</b></td><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join("");
+}
+
+/* ---------- base del artifact ---------- */
+let db=null;
+const stat=t=>{$("#save-st").textContent=t;$("#save-st2").textContent=t;};
+async function saveAll(){
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length} decisiones. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo Jürgen puede guardar la elección.");
+}
+$("#save-all").onclick=saveAll;$("#save-all2").onclick=saveAll;
+$("#all-rec").onclick=()=>{DEC.forEach(d=>setRadio(d.id,d.rec));sumRows();mainRender();stat("Marcado lo recomendado. Falta guardar.");};
+function loadSaved(){
+ if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(snap=>{const v=snap.data();if(!DEC.some(x=>x.id===snap.id))return;if(v.opcion){setRadio(snap.id,String(v.opcion));n++;}const ta=$("#n-"+snap.id);if(ta)ta.value=String(v.nota||"");});sumRows();mainRender();stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+
+/* ---------- hoy ---------- */
+const HOY=window.HOY_IMG||[];
+$("#gal").innerHTML=HOY.map(([f,t,d])=>`<figure><img src="${f}" alt="Captura actual: ${esc(t)}" loading="lazy" width="200" height="435"><figcaption><b>${esc(t)}</b>: ${esc(d)}.</figcaption></figure>`).join("");
+
+renderCmp();renderSC();renderDec();renderCierre();sumRows();mainRender();loadSaved();
+}
+</script>
+</body>
+</html>
