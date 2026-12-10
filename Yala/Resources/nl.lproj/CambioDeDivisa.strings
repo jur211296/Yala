@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "Omrekenen naar %@";
+"cambioDeDivisa.paso.tasas" = "Wisselkoersen";
+"cambioDeDivisa.detalle.tasas" = "Dagen: %1$d van %2$d";
+"cambioDeDivisa.paso.registros" = "Transacties omrekenen";
+"cambioDeDivisa.detalle.registros" = "Transacties: %1$d van %2$d";
+"cambioDeDivisa.paso.guardar" = "Bewaar";
+"cambioDeDivisa.quedanSegundos" = "Nog ongeveer %d s";
+"cambioDeDivisa.quedanMinutos" = "Nog ongeveer %d min";
+"cambioDeDivisa.nota" = "Tot het einde wordt er niets bewaard. Als je annuleert, blijft je rekening in %@, zoals ze was.";
+"cambioDeDivisa.terminada.titulo" = "%1$@ staat nu in %2$@";
+"cambioDeDivisa.terminada.registros" = "Transacties omgerekend met de koers van elke dag: %d";
+"cambioDeDivisa.terminada.aproximados" = "Met een geschatte koers: %d";
+"cambioDeDivisa.terminada.planes" = "Geplande betalingen en favorieten: %d";
+"cambioDeDivisa.terminada.borradores" = "Concepten in de inbox: %d";
+"cambioDeDivisa.terminada.listo" = "Klaar";
+"cambioDeDivisa.cancelada.titulo" = "Er is niets veranderd";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@ staat nog in %2$@, met de transacties zoals ze waren. De koersen die al zijn gedownload blijven bewaard: de volgende keer gaat het sneller.";
+"cambioDeDivisa.cancelada.volver" = "Terug";
+"cambioDeDivisa.sinConexion.titulo" = "Geen verbinding";
+"cambioDeDivisa.sinConexion.cuerpo" = "Voor het omrekenen zijn wisselkoersen nodig die nog niet op de telefoon staan. Maak verbinding en probeer het opnieuw: je rekening is niet veranderd.";
+"cambioDeDivisa.accesibilidad.avance" = "Voortgang van het omrekenen";

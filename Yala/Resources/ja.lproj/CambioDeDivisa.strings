@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "%@に換算中";
+"cambioDeDivisa.paso.tasas" = "為替レート";
+"cambioDeDivisa.detalle.tasas" = "日数：%2$d日中%1$d日";
+"cambioDeDivisa.paso.registros" = "記録を換算";
+"cambioDeDivisa.detalle.registros" = "記録：%2$d件中%1$d件";
+"cambioDeDivisa.paso.guardar" = "保存";
+"cambioDeDivisa.quedanSegundos" = "残り約%d秒";
+"cambioDeDivisa.quedanMinutos" = "残り約%d分";
+"cambioDeDivisa.nota" = "最後まで何も保存されません。キャンセルすると、口座は%@のまま元の状態に残ります。";
+"cambioDeDivisa.terminada.titulo" = "%1$@は%2$@になりました";
+"cambioDeDivisa.terminada.registros" = "各日のレートで換算した記録：%d件";
+"cambioDeDivisa.terminada.aproximados" = "概算レートで換算：%d件";
+"cambioDeDivisa.terminada.planes" = "予定の支払いとお気に入り：%d件";
+"cambioDeDivisa.terminada.borradores" = "受信トレイの下書き：%d件";
+"cambioDeDivisa.terminada.listo" = "完了";
+"cambioDeDivisa.cancelada.titulo" = "何も変更されませんでした";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@は%2$@のままで、記録も元のままです。ダウンロード済みのレートは保存されているので、次回はより速くなります。";
+"cambioDeDivisa.cancelada.volver" = "戻る";
+"cambioDeDivisa.sinConexion.titulo" = "接続なし";
+"cambioDeDivisa.sinConexion.cuerpo" = "換算には、まだこの端末にない為替レートが必要です。接続してからもう一度お試しください。口座は変更されていません。";
+"cambioDeDivisa.accesibilidad.avance" = "換算の進行状況";

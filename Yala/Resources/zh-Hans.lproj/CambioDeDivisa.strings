@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "正在换算为 %@";
+"cambioDeDivisa.paso.tasas" = "汇率";
+"cambioDeDivisa.detalle.tasas" = "天数：%1$d / %2$d";
+"cambioDeDivisa.paso.registros" = "换算记录";
+"cambioDeDivisa.detalle.registros" = "记录：%1$d / %2$d";
+"cambioDeDivisa.paso.guardar" = "保存";
+"cambioDeDivisa.quedanSegundos" = "还剩约 %d 秒";
+"cambioDeDivisa.quedanMinutos" = "还剩约 %d 分钟";
+"cambioDeDivisa.nota" = "完成前不会保存任何内容。如果取消，你的账户仍为 %@，保持原样。";
+"cambioDeDivisa.terminada.titulo" = "%1$@ 现在是 %2$@";
+"cambioDeDivisa.terminada.registros" = "按每日汇率换算的记录：%d";
+"cambioDeDivisa.terminada.aproximados" = "使用近似汇率：%d";
+"cambioDeDivisa.terminada.planes" = "计划付款和收藏：%d";
+"cambioDeDivisa.terminada.borradores" = "收件箱草稿：%d";
+"cambioDeDivisa.terminada.listo" = "完成";
+"cambioDeDivisa.cancelada.titulo" = "未做任何更改";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@ 仍为 %2$@，记录保持原样。已下载的汇率会保留：下次会更快。";
+"cambioDeDivisa.cancelada.volver" = "返回";
+"cambioDeDivisa.sinConexion.titulo" = "无网络连接";
+"cambioDeDivisa.sinConexion.cuerpo" = "换算需要手机上还没有的汇率。请联网后重试：你的账户没有变化。";
+"cambioDeDivisa.accesibilidad.avance" = "换算进度";

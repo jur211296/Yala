@@ -1,6 +1,6 @@
 ---
 id: 2026-12-07-maquetas-cuentas-2-4
-status: backlog
+status: done
 priority: medium
 area: accounts
 created: 2026-12-07
@@ -16,8 +16,9 @@ source: Pedido de Jürgen (7-dic-2026, sesión 8 de 8 de maquetas 2.4). Diseño 
 siendo más de 4 cuentas.
 
 **Estado (2026-12-10):** 2, 3, 5 y 6 hechos en el PR «Cuentas 2.4: lista, formulario y widget» (sesión del 2026-12-10).
-**Queda el 7** (cambio de divisa con progreso, Cancelar y sin red no empieza), que hace la sesión
-`Yala/cuentas-2-4-cambio-de-divisa`; por eso este ticket sigue en backlog.
+El 7 (cambio de divisa con progreso, Cancelar y sin red no empieza) quedó hecho el mismo día en el PR «Cuentas 2.4:
+cambiar la divisa de una cuenta enseña el avance, se puede cancelar y no empieza sin internet» (sesión
+`Yala/cuentas-2-4-cambio-de-divisa`). Con eso el ticket pasa a done.
 
 ## Qué cambia para la persona (B1)
 
@@ -48,7 +49,7 @@ siendo más de 4 cuentas.
    se escribe el nombre, se elige tipo o color. El color vuelve al formulario. «Corregir el saldo» parte de «Según Yala»,
    pide «¿Cuánto tienes de verdad hoy?» y enseña la diferencia mientras se escribe («Tienes menos de lo que Yala cree:
    quizá falta anotar un gasto») y el saldo con el que queda la cuenta, antes de guardar.
-8. **Pendiente (otra sesión).** **Cambiar la divisa con salida** (`divisa`). Antes de convertir se avisa si no hay conexión y no se empieza. Durante
+8. **Hecho.** **Cambiar la divisa con salida** (`divisa`). Antes de convertir se avisa si no hay conexión y no se empieza. Durante
    la conversión, progreso real por pasos (tasas, «Convertir 412 registros», guardar), tiempo que falta y **Cancelar**; cancelar deja
    la cuenta como estaba. Al terminar, el resumen. Cierra `account-currency-conversion-overlay-has-no-ceiling`.
 9. **Pro** (`pro`, recomendado): lo nuevo es gratis —el análisis de hoy ya lo es—. Pro sigue siendo más de 4 cuentas
@@ -65,7 +66,7 @@ siendo más de 4 cuentas.
 - **Lote 2 (M) · lista y formulario (L12). Hecho el 2026-12-10.** `Yala/App/Views/Settings/AccountsSettingsListView.swift` (lista, total,
   tocar abre la cuenta, Archivadas con selección), `Yala/App/Views/Accounts/AccountFormView.swift` y
   `AccountFormComponents.swift` (vista previa, color), `AccountLineBalanceEditor.swift` (corregir el saldo explicado).
-- **Lote 3 (S) · divisa. Pendiente: sesión `cuentas-2-4-cambio-de-divisa`.** `Yala/Services/AccountCurrencyMigrationService.swift` y `ExchangeRateService.fetchRates`
+- **Lote 3 (S) · divisa. Hecho el 2026-12-10** (`Yala/App/Views/Accounts/CambioDeDivisa/`, pruebas en `YalaTests/CambioDeDivisa24/` y `YalaUITests/CambioDeDivisa24/`). `Yala/Services/AccountCurrencyMigrationService.swift` y `ExchangeRateService.fetchRates`
   reportan progreso y aceptan cancelar; guard de red antes de empezar; la pantalla de conversión. **Pasa por el revisor
   con checklist** (dinero y sincronización: cancelar no deja la cuenta a medias en ningún teléfono).
 
