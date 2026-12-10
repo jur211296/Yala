@@ -4,7 +4,7 @@
 //
 //  El detalle de una línea del flujo de caja. Desde S3 del replanteo (18-nov-2026, variante A, decisiones en el
 //  «Paso 0» del encargo `2026-11-18-flujo-detalle-de-linea`): arriba el límite del mes con «Cambiar» (abre la hoja de
-//  S4), lo que falta y si sigue al ritmo, y «‹ mes ›» para recorrer el plan; debajo, seis meses de real contra límite y
+//  S4), lo que falta y cómo cierra el mes (`PrediccionGasto`), y «‹ mes ›» para recorrer el plan; debajo, seis meses de real contra límite y
 //  TODOS los registros que el motor da a la línea en ese mes, por día, con «Ver en Registros». Si la línea es una
 //  subcategoría, la cabecera dice su categoría y avisa de lo anotado en la madre sin subcategoría. Se retiraron la
 //  gráfica diaria, la tira de ±2 meses, «Últimos registros» (5) y «Ajustar monto» al pie.
@@ -478,12 +478,13 @@ struct CashFlowCellDetailSheet: View {
         }
     }
 
-    /// Mes en curso: «Llevas S/ 600 de S/ 900», la barra, «Te quedan S/ 300» y el ritmo.
+    /// Mes en curso: «Llevas S/ 600 de S/ 900», la barra, «Te quedan S/ 300» y cómo cierra el mes (la predicción del
+    /// lote 1 de «Presupuestos y avisos con IA» 2.4, que sustituye a «Al ritmo de este mes llegarías a…»).
     private func currentProgress(m: CashFlowMonth, lr: CashFlowLineResult) -> some View {
         let real = lr.realAmount ?? 0
-        let ritmo = FlujoDetalleLineaLogica.ritmo(
-            real: real, limite: lr.plannedAmount, isExceeded: lr.isExceeded, esIngreso: lr.isIncome,
-            esMesActual: true, realMasFechado: real + lr.datedAmount, now: .now, calendar: .current
+        let exceso = FlujoDetalleLineaLogica.exceso(
+            limite: lr.plannedAmount, isExceeded: lr.isExceeded, esIngreso: lr.isIncome, esMesActual: true,
+            realMasFechado: real + lr.datedAmount
         )
         return VStack(alignment: .leading, spacing: DS.Spacing.sm) {
             // «Llevas S/ 600 de S/ 900» en una línea; si no cabe (texto grande), «de S/ 900» baja entero.
@@ -509,19 +510,18 @@ struct CashFlowCellDetailSheet: View {
                 )
             }
 
-            switch ritmo {
             // Pagado en la moneda del límite sin pasar del original: la diferencia es del tipo de cambio, no un exceso
             // (encargo del 2026-11-20).
-            case .excedida where excesoPorTipoDeCambio(m: m, lr: lr) != nil:
+            if exceso != nil, excesoPorTipoDeCambio(m: m, lr: lr) != nil {
                 fxSentence(m: m, lr: lr)
             // Justo en el límite (lo gastado es el límite): no hay exceso que contar. Con límites móviles es lo normal en
             // un gasto fijo de cada mes, y «Te pasaste por S/ 0.00» era falso.
-            case .excedida(let porCuanto) where porCuanto >= 0.005:
+            } else if let exceso, exceso >= 0.005 {
                 sentence(
-                    L10n.FlujoDetalleLinea.excedida(appPreferences.currency(porCuanto, currencyCode: currencyCode)),
+                    L10n.FlujoDetalleLinea.excedida(appPreferences.currency(exceso, currencyCode: currencyCode)),
                     icon: "exclamationmark.circle.fill", tint: DS.Semantic.errorForeground, id: "cashflow_detail_exceeded"
                 )
-            case .excedida, .alRitmo, .ninguno:
+            } else {
                 // Lo que falta: en un gasto, lo que te queda; en un ingreso, lo que aún no recibiste.
                 let left = max(0, lr.plannedAmount - real)
                 if left > 0.005 {
@@ -532,17 +532,8 @@ struct CashFlowCellDetailSheet: View {
                 }
             }
 
-            if case .alRitmo(let llegarias, let sePasa) = ritmo {
-                // Espacio duro: en el SE la frase partía entre «~S/» y la cifra.
-                let total = appPreferences.currency(llegarias, currencyCode: currencyCode)
-                    .replacingOccurrences(of: " ", with: "\u{00A0}")
-                sentence(
-                    sePasa
-                        ? L10n.FlujoDetalleLinea.ritmoSePasa(
-                            total, exceso: appPreferences.currency(llegarias - lr.plannedAmount, currencyCode: currencyCode))
-                        : L10n.FlujoDetalleLinea.ritmo(total),
-                    icon: "speedometer", tint: sePasa ? DS.Semantic.errorForeground : .secondary, id: "cashflow_detail_pace"
-                )
+            if let prediccion = datos?.monthKey == m.monthKey ? datos?.prediccion : nil {
+                PrediccionGastoTarjeta(resultado: prediccion, planeado: lr.plannedAmount, currencyCode: currencyCode)
             }
 
             let scheduled = lr.datedAmount + lr.pendingAmount
@@ -889,7 +880,20 @@ struct CashFlowCellDetailSheet: View {
             datos = nil
             return
         }
-        datos = Datos(monthKey: m.monthKey, historia: historia)
+        datos = Datos(monthKey: m.monthKey, historia: historia, prediccion: prediccion(m: m, planLines: planLines,
+                                                                                      adjustment: adjustment))
+    }
+
+    /// Cómo cierra el mes en curso esta línea (`PrediccionGasto`): nada en un ingreso o en otro mes.
+    private func prediccion(
+        m: CashFlowMonth, planLines: [CashFlowLine], adjustment: GroupBridgeStatsAdjustment
+    ) -> PrediccionGasto.Resultado? {
+        guard m.isCurrent, let lr = activeLineResult, !lr.isIncome else { return nil }
+        let flujo = PrediccionGastoEntrada.flujo(
+            lineasPlan: planLines, transactions: scopedTransactions, historia: transactions, currencyCode: currencyCode,
+            adjustment: adjustment, converter: CurrencyConverter.shared, now: .now, calendar: .current
+        )
+        return PrediccionGastoEntrada.resultado(linea: lr, esMesEnCurso: true, flujo: flujo, now: .now, calendar: .current)
     }
 
     private func loadList() {
@@ -919,6 +923,8 @@ struct CashFlowCellDetailSheet: View {
     struct Datos {
         let monthKey: String
         let historia: FlujoDetalleLineaLogica.Historia
+        /// Cómo cierra el mes en curso (lote 1 de «Presupuestos y avisos con IA» 2.4).
+        var prediccion: PrediccionGasto.Resultado?
     }
 
     struct Lista {

@@ -23,6 +23,9 @@ struct CashFlowDetailLineRow: View {
     let line: CashFlowLine?
     let month: CashFlowMonth
     let currencyCode: String
+    /// La predicción del cierre de un gasto del mes en curso (lote 1 de «Presupuestos y avisos con IA» 2.4): con ella,
+    /// la barra pinta lo predicho rayado y el rango, y debajo va «Cierras en ~S/ X · …».
+    var prediccion: PrediccionGasto.Resultado? = nil
     let onTapLine: () -> Void
     let onDeleteLine: (() -> Void)?
 
@@ -52,7 +55,18 @@ struct CashFlowDetailLineRow: View {
                     trailingFigure
                 }
 
-                if let real = lineResult.realAmount, hasRealData, lineResult.plannedAmount > 0 {
+                if month.isCurrent, let prediccion, let real = lineResult.realAmount,
+                   PrediccionGastoTexto.cierre(prediccion) != nil {
+                    VStack(alignment: .leading, spacing: DS.Spacing.xs) {
+                        PrediccionGastoBarra(
+                            gastado: real, planeado: lineResult.plannedAmount, resultado: prediccion,
+                            currencyCode: currencyCode
+                        )
+                        PrediccionGastoFrase(
+                            resultado: prediccion, planeado: lineResult.plannedAmount, currencyCode: currencyCode
+                        )
+                    }
+                } else if let real = lineResult.realAmount, hasRealData, lineResult.plannedAmount > 0 {
                     // Mes en curso: lo real sólido y lo que falta rayado (decisión 31 de 2.3). Cerrado o superado, la
                     // barra de siempre.
                     if let segments = CashFlowRealEstimateBarLogic.segments(

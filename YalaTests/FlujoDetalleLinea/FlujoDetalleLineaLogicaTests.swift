@@ -4,7 +4,7 @@
 //
 //  S3 del replanteo del flujo de caja (18-nov-2026): el detalle de una línea cuenta lo mismo que su cifra. Los registros
 //  salen del reparto del motor (un solo dueño por movimiento) y suman lo real de la línea; los seis meses dan lo mismo
-//  que la proyección en los meses que ésta tiene; el ritmo, el aviso de la categoría madre y el período de «Ver en
+//  que la proyección en los meses que ésta tiene; el exceso, el aviso de la categoría madre y el período de «Ver en
 //  Registros». El «ahora» es fijo, el 18 de noviembre de 2026 en Lima.
 //
 
@@ -207,45 +207,24 @@ struct FlujoDetalleLineaLogicaTests {
         #expect(meses.allSatisfy { Self.near($0.limite, 150) })
     }
 
-    // MARK: - Ritmo
+    // MARK: - Exceso (la cuenta en línea recta la sustituye `PrediccionGasto`, lote 1 de «Presupuestos y avisos con IA»)
 
-    @Test func ritmo_soloEnGastosDelMesEnCurso() {
-        let base = (real: 300.0, limite: 900.0)
-        #expect(FlujoDetalleLineaLogica.ritmo(
-            real: base.real, limite: base.limite, isExceeded: false, esIngreso: true, esMesActual: true,
-            realMasFechado: base.real, now: Self.now, calendar: Self.calendar) == .ninguno)
-        #expect(FlujoDetalleLineaLogica.ritmo(
-            real: base.real, limite: base.limite, isExceeded: false, esIngreso: false, esMesActual: false,
-            realMasFechado: base.real, now: Self.now, calendar: Self.calendar) == .ninguno)
-        #expect(FlujoDetalleLineaLogica.ritmo(
-            real: 0, limite: base.limite, isExceeded: false, esIngreso: false, esMesActual: true,
-            realMasFechado: 0, now: Self.now, calendar: Self.calendar) == .ninguno)
-    }
-
-    /// 18 de noviembre: 600 en 18 días son 1,000 a fin de mes (30 días), más que 900.
-    @Test func ritmo_alRitmoDelMes() throws {
-        func alRitmo(_ real: Double) throws -> (Double, Bool) {
-            let ritmo = FlujoDetalleLineaLogica.ritmo(
-                real: real, limite: 900, isExceeded: false, esIngreso: false, esMesActual: true,
-                realMasFechado: real, now: Self.now, calendar: Self.calendar)
-            guard case .alRitmo(let llegarias, let sePasa) = ritmo else {
-                Issue.record("Sin ritmo con \(real)")
-                return (0, false)
-            }
-            return (llegarias, sePasa)
-        }
-        let pasa = try alRitmo(600)
-        #expect(Self.near(pasa.0, 1_000) && pasa.1)
-        // Llegar justo al límite no es pasarse.
-        let justo = try alRitmo(540)
-        #expect(Self.near(justo.0, 900) && !justo.1)
+    @Test func exceso_soloEnGastosDelMesEnCursoQuePasaron() {
+        #expect(FlujoDetalleLineaLogica.exceso(
+            limite: 900, isExceeded: true, esIngreso: true, esMesActual: true, realMasFechado: 1_020) == nil)
+        #expect(FlujoDetalleLineaLogica.exceso(
+            limite: 900, isExceeded: true, esIngreso: false, esMesActual: false, realMasFechado: 1_020) == nil)
+        #expect(FlujoDetalleLineaLogica.exceso(
+            limite: 900, isExceeded: false, esIngreso: false, esMesActual: true, realMasFechado: 600) == nil)
     }
 
     /// Excedida (P2): cuenta lo real y lo fechado, y no proyecta más.
-    @Test func ritmo_excedidaNoProyecta() {
-        #expect(FlujoDetalleLineaLogica.ritmo(
-            real: 950, limite: 900, isExceeded: true, esIngreso: false, esMesActual: true,
-            realMasFechado: 1_020, now: Self.now, calendar: Self.calendar) == .excedida(porCuanto: 120))
+    @Test func exceso_cuentaLoRealYLoFechado() {
+        #expect(FlujoDetalleLineaLogica.exceso(
+            limite: 900, isExceeded: true, esIngreso: false, esMesActual: true, realMasFechado: 1_020) == 120)
+        // Justo en el límite: excedida sin nada que contar.
+        #expect(FlujoDetalleLineaLogica.exceso(
+            limite: 900, isExceeded: true, esIngreso: false, esMesActual: true, realMasFechado: 900) == 0)
     }
 
     // MARK: - Categoría madre

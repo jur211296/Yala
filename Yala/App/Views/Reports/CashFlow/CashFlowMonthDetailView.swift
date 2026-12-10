@@ -36,7 +36,11 @@ struct CashFlowMonthDetailView: View {
     /// La línea que el menú contextual pidió borrar; el diálogo la confirma o la suelta.
     @State private var pendingDeleteLine: CashFlowLine?
     @State private var showDeleteLineConfirmation = false
+    /// La predicción del cierre de cada línea de gasto del mes en curso (lote 1 de «Presupuestos y avisos con IA» 2.4):
+    /// se calcula al cambiar el mes, el plan o los movimientos, no en cada pasada del `body`.
+    @State private var prediccion: PrediccionGastoEntrada.Flujo?
 
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.yalaTheme) private var theme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(AppPreferences.self) private var appPreferences
@@ -65,6 +69,7 @@ struct CashFlowMonthDetailView: View {
         .animation(reduceMotion ? nil : .easeInOut(duration: DS.Animation.fast), value: collapsedGroups)
         .padding(.horizontal, DS.Spacing.lg)
         .padding(.bottom, DS.Spacing.lg)
+        .modifier(PrediccionGastoCargaDelMes(clave: prediccionKey, cargar: cargarPrediccion))
         .sheet(isPresented: Binding(
             get: { selectedCellLineID != nil },
             set: { if !$0 { selectedCellLineID = nil } }
@@ -265,6 +270,9 @@ struct CashFlowMonthDetailView: View {
             .coachMarkAnchor("cfTableCell")
 
             if !expenseCollapsed {
+                if month.isCurrent, case .sinHistoria(let desde)? = prediccionSinHistoria {
+                    PrediccionGastoAvisoSinHistoria(desde: desde)
+                }
                 groupedLines(month.expenseLines, groups: month.expenseGroups)
                 uncategorizedRow(
                     result: month.otherExpenses,
@@ -387,6 +395,11 @@ struct CashFlowMonthDetailView: View {
                 line: line,
                 month: month,
                 currencyCode: currencyCode,
+                prediccion: prediccion.flatMap {
+                    PrediccionGastoEntrada.resultado(
+                        linea: lineResult, esMesEnCurso: month.isCurrent, flujo: $0, now: .now, calendar: .current
+                    )
+                },
                 onTapLine: {
                     selectedCellLineID = lineResult.lineID
                 },
@@ -397,6 +410,40 @@ struct CashFlowMonthDetailView: View {
                     }
                 }
             )
+    }
+
+    // MARK: - Predicción del cierre (lote 1 de «Presupuestos y avisos con IA» 2.4)
+
+    /// Lo que cambia la predicción: el mes, el plan y los movimientos.
+    private var prediccionKey: String {
+        "\(month.monthKey)|\(month.isCurrent)|\(viewModel.planRevision)|\(transactions.count)"
+            + "|\(month.expenseLines.map { "\($0.lineID)\($0.realAmount ?? 0)" }.joined())"
+    }
+
+    /// Sin un mes completo de historia, el aviso «Desde el 1 de enero…» (lo mismo para todas las líneas).
+    private var prediccionSinHistoria: PrediccionGasto.Resultado? {
+        guard let prediccion else { return nil }
+        let resultado = PrediccionGasto.predecir(
+            gastado: 0, historia: [], primerMes: prediccion.primerMes, hoy: .now, calendar: .current
+        )
+        if case .sinHistoria = resultado { return resultado }
+        return nil
+    }
+
+    /// Solo el mes en curso: los demás no predicen.
+    private func cargarPrediccion() {
+        guard month.isCurrent, let plan = viewModel.plan else {
+            prediccion = nil
+            return
+        }
+        let alcance = FlujoMotorMesEntrada.alcanceDelSaldo(
+            accounts: accounts, transactions: transactions, includeGroups: appPreferences.includeGroupsInPanelTotal
+        )?.transactions ?? transactions
+        prediccion = PrediccionGastoEntrada.flujo(
+            lineasPlan: plan.lines ?? [], transactions: alcance, historia: transactions, currencyCode: currencyCode,
+            adjustment: GroupBridgeStatsAdjustment.build(from: transactions, context: modelContext),
+            converter: CurrencyConverter.shared, now: .now, calendar: .current
+        )
     }
 
     // MARK: - Uncategorized Row

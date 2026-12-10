@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Você fecha o mês em ~%@";
+"prediccion.entre" = "Você fecha entre %1$@ e %2$@";
+"prediccion.sobre" = "%@ acima do planejado";
+"prediccion.debajo" = "%@ abaixo";
+"prediccion.justo" = "Bem no planejado";
+"prediccion.poca.uno" = "Pouca certeza: você só tem um mês de registros.";
+"prediccion.poca.varios" = "Pouca certeza: você só tem %d meses de registros.";
+"prediccion.rango" = "Faixa provável: %1$@ a %2$@, com %3$d meses de histórico.";
+"prediccion.pista.uno" = "Com um só mês de registros, tome como uma pista.";
+"prediccion.pista.varios" = "Com poucos meses de registros, tome como uma pista.";
+"prediccion.pagos.fila" = "Fecha em %@: pagamentos planejados";
+"prediccion.pagos.titulo" = "Fecha em %@";
+"prediccion.pagos.detalle" = "São pagamentos planejados: entram pelo valor e pela data.";
+"prediccion.sinHistoria.aviso" = "A partir de %@, com um mês completo de registros, cada linha diz como o mês vai fechar.";
+"prediccion.sinHistoria.titulo" = "Ainda não dá para dizer como fecha";
+"prediccion.sinHistoria.detalle" = "Com um mês completo de registros, a partir de %@.";
+"prediccion.sinHistoria.presupuesto" = "A partir de %@, com um mês completo de registros, aqui você vai ver como fecha.";
+"prediccion.deDonde.titulo" = "De onde vem.";
+"prediccion.deDonde.base" = "O que você já gastou mais o que costuma gastar do dia %1$d ao %2$d.";
+"prediccion.deDonde.dias" = "Suas %1$@ e seus %2$@ pesam %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "Não conta um gasto que não se repete: %1$@ em %2$@.";
+"prediccion.deDonde.aislado.varios" = "Não contam %d gastos que não se repetem.";
+"prediccion.deDonde.recta" = "Em linha reta daria ~%@.";
+"prediccion.paraLlegar" = "Para chegar, uns %1$@ por dia até o dia %2$d.";
+"prediccion.barra" = "Gasto %1$@, fecha em ~%2$@, planejado %3$@";
+"prediccion.dia.1" = "domingos";
+"prediccion.dia.2" = "segundas";
+"prediccion.dia.3" = "terças";
+"prediccion.dia.4" = "quartas";
+"prediccion.dia.5" = "quintas";
+"prediccion.dia.6" = "sextas";
+"prediccion.dia.7" = "sábados";

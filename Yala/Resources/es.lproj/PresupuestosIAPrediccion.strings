@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Cierras en ~%@";
+"prediccion.entre" = "Cierras entre %1$@ y %2$@";
+"prediccion.sobre" = "%@ sobre lo planeado";
+"prediccion.debajo" = "%@ por debajo";
+"prediccion.justo" = "Justo en lo planeado";
+"prediccion.poca.uno" = "Poca certeza: solo tienes un mes de registros.";
+"prediccion.poca.varios" = "Poca certeza: solo tienes %d meses de registros.";
+"prediccion.rango" = "Rango probable: %1$@ a %2$@, con %3$d meses de historia.";
+"prediccion.pista.uno" = "Con un solo mes de registros, tómalo como una pista.";
+"prediccion.pista.varios" = "Con pocos meses de registros, tómalo como una pista.";
+"prediccion.pagos.fila" = "Cierra en %@: pagos planificados";
+"prediccion.pagos.titulo" = "Cierra en %@";
+"prediccion.pagos.detalle" = "Son pagos planificados: entran por su monto y su fecha.";
+"prediccion.sinHistoria.aviso" = "Desde el %@, con un mes completo de registros, cada línea te dice cómo cierra el mes.";
+"prediccion.sinHistoria.titulo" = "Aún no te digo cómo cierra";
+"prediccion.sinHistoria.detalle" = "Con un mes completo de registros, desde el %@.";
+"prediccion.sinHistoria.presupuesto" = "Desde el %@, con un mes completo de registros, aquí verás cómo cierras.";
+"prediccion.deDonde.titulo" = "De dónde sale.";
+"prediccion.deDonde.base" = "Lo que llevas más lo que sueles gastar del %1$d al %2$d.";
+"prediccion.deDonde.dias" = "Tus %1$@ y %2$@ pesan %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "No cuenta un gasto que no se repite: %1$@ del %2$@.";
+"prediccion.deDonde.aislado.varios" = "No cuentan %d gastos que no se repiten.";
+"prediccion.deDonde.recta" = "En línea recta saldría ~%@.";
+"prediccion.paraLlegar" = "Para llegar, unos %1$@ por día de aquí al %2$d.";
+"prediccion.barra" = "Llevas %1$@, cierras en ~%2$@, planeado %3$@";
+"prediccion.dia.1" = "domingos";
+"prediccion.dia.2" = "lunes";
+"prediccion.dia.3" = "martes";
+"prediccion.dia.4" = "miércoles";
+"prediccion.dia.5" = "jueves";
+"prediccion.dia.6" = "viernes";
+"prediccion.dia.7" = "sábados";

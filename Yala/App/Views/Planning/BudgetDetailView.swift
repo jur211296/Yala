@@ -200,6 +200,7 @@ struct BudgetDetailView: View {
 
             // El cupo del día (2.3), en tono neutro (decisión 23): una guía para llegar a fin de período, no un aviso.
             DailyAllowanceLine(summary: summary, font: DS.Typography.subheadline)
+            PrediccionPresupuestoFila(summary: summary, currencyCode: budget.currencyCode, detalle: true)
 
             if budget.countsAllExpenses {
                 BudgetCountsAllExpensesNote(font: DS.Typography.caption)

@@ -56,6 +56,21 @@ struct FlujoDetalleLineaTextosTests {
         #expect(try Self.table("en-GB") == Self.table("en"))
     }
 
+    /// «Al ritmo de este mes llegarías a…» salió con la predicción del cierre (lote 1 de «Presupuestos y avisos con IA»
+    /// 2.4): ninguna tabla ni la hoja la conservan.
+    @Test(arguments: locales)
+    func laFraseDelRitmo_yaNoEsta(_ locale: String) throws {
+        let textos = try Self.table(locale)
+        #expect(textos.keys.filter { $0.hasPrefix("flujoDetalleLinea.pace") }.isEmpty, "\(locale): queda el ritmo.")
+    }
+
+    @Test func laHoja_pintaLaPrediccion_yNoElRitmo() throws {
+        let hoja = try Self.source("Yala/App/Views/Reports/CashFlow/CashFlowCellDetailSheet.swift")
+        #expect(!hoja.contains("cashflow_detail_pace"))
+        #expect(!hoja.contains("FlujoDetalleLineaLogica.ritmo("))
+        #expect(hoja.contains("PrediccionGastoTarjeta("))
+    }
+
     @Test func lasClavesDelCodigo_sonLasDeLaTabla() throws {
         #expect(Set(L10n.FlujoDetalleLinea.claves) == Set(try Self.table("es").keys))
         for clave in L10n.FlujoDetalleLinea.claves {

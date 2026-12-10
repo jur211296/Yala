@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Tu finis le mois à ~%@";
+"prediccion.entre" = "Tu finis entre %1$@ et %2$@";
+"prediccion.sobre" = "%@ au-dessus du prévu";
+"prediccion.debajo" = "%@ en dessous";
+"prediccion.justo" = "Pile dans le prévu";
+"prediccion.poca.uno" = "Peu de certitude : tu n'as qu'un mois de données.";
+"prediccion.poca.varios" = "Peu de certitude : tu n'as que %d mois de données.";
+"prediccion.rango" = "Fourchette probable : %1$@ à %2$@, avec %3$d mois d'historique.";
+"prediccion.pista.uno" = "Avec un seul mois de données, prends-le comme un indice.";
+"prediccion.pista.varios" = "Avec peu de mois de données, prends-le comme un indice.";
+"prediccion.pagos.fila" = "Finit à %@ : paiements prévus";
+"prediccion.pagos.titulo" = "Finit à %@";
+"prediccion.pagos.detalle" = "Ce sont des paiements prévus : ils comptent pour leur montant et leur date.";
+"prediccion.sinHistoria.aviso" = "À partir du %@, avec un mois complet de données, chaque ligne te dit comment finit le mois.";
+"prediccion.sinHistoria.titulo" = "Impossible de dire encore comment ça finit";
+"prediccion.sinHistoria.detalle" = "Avec un mois complet de données, à partir du %@.";
+"prediccion.sinHistoria.presupuesto" = "À partir du %@, avec un mois complet de données, tu verras ici comment tu finis.";
+"prediccion.deDonde.titulo" = "D'où ça vient.";
+"prediccion.deDonde.base" = "Ce que tu as dépensé plus ce que tu dépenses d'habitude du %1$d au %2$d.";
+"prediccion.deDonde.dias" = "Tes %1$@ et tes %2$@ pèsent %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "Une dépense qui ne se répète pas ne compte pas : %1$@ le %2$@.";
+"prediccion.deDonde.aislado.varios" = "%d dépenses qui ne se répètent pas ne comptent pas.";
+"prediccion.deDonde.recta" = "En ligne droite, ce serait ~%@.";
+"prediccion.paraLlegar" = "Pour tenir, environ %1$@ par jour jusqu'au %2$d.";
+"prediccion.barra" = "Dépensé %1$@, fin à ~%2$@, prévu %3$@";
+"prediccion.dia.1" = "dimanches";
+"prediccion.dia.2" = "lundis";
+"prediccion.dia.3" = "mardis";
+"prediccion.dia.4" = "mercredis";
+"prediccion.dia.5" = "jeudis";
+"prediccion.dia.6" = "vendredis";
+"prediccion.dia.7" = "samedis";

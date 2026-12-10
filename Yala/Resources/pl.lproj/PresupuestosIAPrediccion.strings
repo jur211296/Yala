@@ -1,0 +1,40 @@
+/*
+  PresupuestosIAPrediccion.strings
+  Yala
+
+  La predicción del cierre del mes (Presupuestos y avisos con IA 2.4, lote 1): fila y hoja de una línea del
+  Flujo de caja, fila y detalle de un presupuesto. Tabla propia (`L10n.PresupuestosIAPrediccion`).
+*/
+
+"prediccion.cierras" = "Zamkniesz miesiąc na ~%@";
+"prediccion.entre" = "Zamkniesz między %1$@ a %2$@";
+"prediccion.sobre" = "%@ ponad plan";
+"prediccion.debajo" = "%@ poniżej planu";
+"prediccion.justo" = "Dokładnie w planie";
+"prediccion.poca.uno" = "Mała pewność: masz dopiero jeden miesiąc zapisów.";
+"prediccion.poca.varios" = "Mała pewność: masz dopiero %d mies. zapisów.";
+"prediccion.rango" = "Prawdopodobny zakres: od %1$@ do %2$@, z %3$d mies. historii.";
+"prediccion.pista.uno" = "Przy jednym miesiącu zapisów traktuj to jako wskazówkę.";
+"prediccion.pista.varios" = "Przy kilku miesiącach zapisów traktuj to jako wskazówkę.";
+"prediccion.pagos.fila" = "Zamknie się na %@: zaplanowane płatności";
+"prediccion.pagos.titulo" = "Zamknie się na %@";
+"prediccion.pagos.detalle" = "To zaplanowane płatności: liczą się według kwoty i daty.";
+"prediccion.sinHistoria.aviso" = "Od %@, z pełnym miesiącem zapisów, każda pozycja powie ci, jak zamknie się miesiąc.";
+"prediccion.sinHistoria.titulo" = "Jeszcze nie da się powiedzieć, jak się zamknie";
+"prediccion.sinHistoria.detalle" = "Z pełnym miesiącem zapisów, od %@.";
+"prediccion.sinHistoria.presupuesto" = "Od %@, z pełnym miesiącem zapisów, zobaczysz tu, jak zamkniesz miesiąc.";
+"prediccion.deDonde.titulo" = "Skąd to się bierze.";
+"prediccion.deDonde.base" = "To, co już wydano, plus to, co zwykle wydajesz od %1$d. do %2$d. dnia.";
+"prediccion.deDonde.dias" = "Twoje %1$@ i %2$@ to %3$d %%.";
+"prediccion.deDonde.aislado.uno" = "Nie liczy się wydatek, który się nie powtarza: %1$@ z %2$@.";
+"prediccion.deDonde.aislado.varios" = "Nie liczą się wydatki, które się nie powtarzają: %d.";
+"prediccion.deDonde.recta" = "W linii prostej wyszłoby ~%@.";
+"prediccion.paraLlegar" = "Żeby się zmieścić, około %1$@ dziennie do %2$d. dnia.";
+"prediccion.barra" = "Wydano %1$@, koniec ~%2$@, plan %3$@";
+"prediccion.dia.1" = "niedziele";
+"prediccion.dia.2" = "poniedziałki";
+"prediccion.dia.3" = "wtorki";
+"prediccion.dia.4" = "środy";
+"prediccion.dia.5" = "czwartki";
+"prediccion.dia.6" = "piątki";
+"prediccion.dia.7" = "soboty";

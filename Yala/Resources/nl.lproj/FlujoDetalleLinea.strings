@@ -18,8 +18,6 @@
 "flujoDetalleLinea.left.expense" = "Nog %@ over";
 "flujoDetalleLinea.left.income" = "Nog %@ te ontvangen";
 "flujoDetalleLinea.exceeded" = "Je ging %@ over de limiet. Er wordt niets meer geprojecteerd.";
-"flujoDetalleLinea.pace" = "In het tempo van deze maand kom je op ~%@.";
-"flujoDetalleLinea.pace.over" = "In het tempo van deze maand kom je op ~%1$@: %2$@ boven de limiet.";
 "flujoDetalleLinea.scheduled" = "Al gepland: %@";
 "flujoDetalleLinea.closed.expense" = "Je gaf %1$@ van %2$@ uit";
 "flujoDetalleLinea.closed.income" = "Je ontving %1$@ van %2$@";
