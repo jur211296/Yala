@@ -5184,6 +5184,60 @@
 "settings.yalaAccountDeleteScope" = "Tudo é apagado, para sempre.";
 
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Emprestei";
+"prestamos.boton.mePresto" = "Peguei emprestado";
+"prestamos.boton.abono" = "Registrar pagamento";
+"prestamos.boton.recordarle" = "Lembrar";
+"prestamos.chip" = "Empréstimo";
+"prestamos.filaPrestamo" = "%1$@ emprestou para %2$@";
+"prestamos.desglose.prestamo" = "Empréstimo de %@";
+"prestamos.desglose.resto" = "Sem grupo";
+"prestamos.desglose.restoOtros" = "O resto";
+"prestamos.desglose.abonoDeEl" = "Pagou %1$@ de %2$@";
+"prestamos.desglose.abonoTuyo" = "Você pagou %1$@ de %2$@";
+"prestamos.nota.porCobrar" = "Os %@ estão em «A receber», dentro do seu saldo e do Fluxo de caixa.";
+"prestamos.nota.porPagar" = "Os %@ estão em «A pagar», dentro do seu saldo e do Fluxo de caixa.";
+"prestamos.fecha.fila" = "Data para devolver";
+"prestamos.alta.titulo.lePreste" = "Emprestei para %@";
+"prestamos.alta.titulo.mePresto" = "%@ me emprestou";
+"prestamos.alta.cuanto" = "Quanto?";
+"prestamos.alta.desde" = "De";
+"prestamos.alta.entraA" = "Entra em";
+"prestamos.alta.fecha" = "Data";
+"prestamos.alta.paraCuando" = "Para quando?";
+"prestamos.alta.opcional" = "Opcional";
+"prestamos.alta.sinFecha" = "Sem data";
+"prestamos.alta.recordarme" = "Me lembrar nesse dia";
+"prestamos.alta.nota" = "Nota";
+"prestamos.alta.explica.lePreste" = "Sem juros: %@ te devolve o mesmo valor que você emprestou. Vai para «A receber», não é um gasto.";
+"prestamos.alta.explica.mePresto" = "Sem juros: você devolve a %@ o mesmo valor que pegou emprestado. Vai para «A pagar», não é uma receita.";
+"prestamos.alta.guardar" = "Salvar empréstimo";
+"prestamos.alta.elegirCuenta" = "Escolha uma conta";
+"prestamos.error.guardar" = "Não foi possível salvar o empréstimo. Verifique sua conexão e tente de novo.";
+"prestamos.abono.titulo.deEl" = "Pagamento de %@";
+"prestamos.abono.titulo.tuyo" = "Pagamento para %@";
+"prestamos.abono.teDebe" = "Te deve %1$@ de %2$@";
+"prestamos.abono.leDebes" = "Você deve %1$@ de %2$@";
+"prestamos.abono.todo" = "Tudo · %@";
+"prestamos.abono.parte" = "Uma parte";
+"prestamos.abono.saleDe" = "Sai de";
+"prestamos.abono.despues" = "Depois deste pagamento · faltam %@";
+"prestamos.abono.explica.entra" = "Passa de «A receber» para %@. Não é uma receita.";
+"prestamos.abono.explica.sale" = "Sai de %@ e reduz «A pagar». Não é um gasto.";
+"prestamos.abono.apuntar" = "Salvar pagamento";
+"prestamos.abono.error" = "Não foi possível salvar o pagamento. O que %@ devia continua igual. Verifique sua conexão e tente de novo.";
+"prestamos.aviso.titulo" = "%@: hoje era a data combinada";
+"prestamos.aviso.cuerpo" = "Te deve %1$@ dos %2$@ de %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ te deve %2$@";
+"prestamos.bandeja.cuerpo" = "Hoje era a data combinada. Só você recebe este aviso.";
+"prestamos.imagen.titulo" = "%1$@ te emprestou %2$@";
+"prestamos.imagen.faltan" = "Faltam %@";
+"prestamos.imagen.abonaste" = "Você pagou %1$@ em %2$@";
+"prestamos.imagen.compartir" = "Compartilhar imagem";
+"prestamos.flujo.teDevuelve" = "%@ te devolve";
+"prestamos.flujo.aPersona" = "Para %@";
+
 /* Header de la subseccion Tu cuenta en Seguridad (§3.2) */
 "settings.accountSubsectionTitle" = "Sua conta";
 

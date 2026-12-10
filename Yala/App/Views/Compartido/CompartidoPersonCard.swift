@@ -16,6 +16,8 @@ struct CompartidoPersonCard: View {
     let person: CompartidoPersonasLogic.Person
     /// Abre el detalle de la persona (lote 2). `nil`: la tarjeta no se toca.
     var onOpen: (() -> Void)?
+    /// Préstamos con personas (2.4): tiene un préstamo abierto, y la tarjeta lleva la marca «Préstamo».
+    var hasOpenLoan: Bool = false
 
     @Environment(AppPreferences.self) private var appPreferences
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
@@ -54,6 +56,9 @@ struct CompartidoPersonCard: View {
                     .font(DS.Typography.headline)
                     .foregroundStyle(.primary)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                if hasOpenLoan {
+                    loanMark
+                }
 
                 Text(subtitle)
                     .font(DS.Typography.caption)
@@ -83,6 +88,17 @@ struct CompartidoPersonCard: View {
         }
     }
 
+    /// La marca «Préstamo»: cápsula con el tono de la tarjeta, el texto secundario y el icono de las manos.
+    private var loanMark: some View {
+        Label(PrestamosTexto.chip, systemImage: "arrow.left.arrow.right")
+            .font(DS.Typography.captionSmall)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, DS.Spacing.sm)
+            .padding(.vertical, DS.Spacing.xxs)
+            .background(Capsule().fill(Color.secondary.opacity(0.12)))
+            .accessibilityIdentifier("compartido_person_loan_mark")
+    }
+
     private var subtitle: String {
         person.isSettled
             ? L10n.Compartido.settledSubtitle(groups: person.groupNames)
@@ -99,6 +115,7 @@ struct CompartidoPersonCard: View {
 
     private var accessibilityText: String {
         var parts = [person.name, subtitle]
+        if hasOpenLoan { parts.append(PrestamosTexto.chip) }
         for row in person.rows { parts.append("\(label(row)) \(amount(row))") }
         return parts.joined(separator: ", ")
     }

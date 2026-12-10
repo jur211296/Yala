@@ -5189,6 +5189,60 @@
 /* Desenlace Volver a iCloud (la Reversa) */
 "settings.yalaAccountReturnICloud" = "返回你的 iCloud";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "我借出";
+"prestamos.boton.mePresto" = "我借入";
+"prestamos.boton.abono" = "记录还款";
+"prestamos.boton.recordarle" = "提醒 TA";
+"prestamos.chip" = "借款";
+"prestamos.filaPrestamo" = "%1$@ 借给了 %2$@";
+"prestamos.desglose.prestamo" = "%@ 的借款";
+"prestamos.desglose.resto" = "无群组";
+"prestamos.desglose.restoOtros" = "其他";
+"prestamos.desglose.abonoDeEl" = "已还 %1$@ / %2$@";
+"prestamos.desglose.abonoTuyo" = "你已还 %1$@ / %2$@";
+"prestamos.nota.porCobrar" = "这 %@ 在“待收款”中，计入你的余额和现金流。";
+"prestamos.nota.porPagar" = "这 %@ 在“待还款”中，计入你的余额和现金流。";
+"prestamos.fecha.fila" = "还款日期";
+"prestamos.alta.titulo.lePreste" = "借给 %@";
+"prestamos.alta.titulo.mePresto" = "%@ 借给我";
+"prestamos.alta.cuanto" = "多少钱？";
+"prestamos.alta.desde" = "转出账户";
+"prestamos.alta.entraA" = "转入账户";
+"prestamos.alta.fecha" = "日期";
+"prestamos.alta.paraCuando" = "何时归还？";
+"prestamos.alta.opcional" = "可选";
+"prestamos.alta.sinFecha" = "无日期";
+"prestamos.alta.recordarme" = "当天提醒我";
+"prestamos.alta.nota" = "备注";
+"prestamos.alta.explica.lePreste" = "无利息：%@ 会如数归还你借出的钱。计入“待收款”，不算支出。";
+"prestamos.alta.explica.mePresto" = "无利息：你如数归还 %@ 借给你的钱。计入“待还款”，不算收入。";
+"prestamos.alta.guardar" = "保存借款";
+"prestamos.alta.elegirCuenta" = "选择账户";
+"prestamos.error.guardar" = "借款未能保存。请检查网络连接后重试。";
+"prestamos.abono.titulo.deEl" = "%@ 的还款";
+"prestamos.abono.titulo.tuyo" = "还给 %@";
+"prestamos.abono.teDebe" = "欠你 %1$@（共 %2$@）";
+"prestamos.abono.leDebes" = "你欠 %1$@（共 %2$@）";
+"prestamos.abono.todo" = "全部 · %@";
+"prestamos.abono.parte" = "部分";
+"prestamos.abono.saleDe" = "转出账户";
+"prestamos.abono.despues" = "本次还款后 · 剩余 %@";
+"prestamos.abono.explica.entra" = "从“待收款”转入 %@。不算收入。";
+"prestamos.abono.explica.sale" = "从 %@ 转出，“待还款”减少。不算支出。";
+"prestamos.abono.apuntar" = "保存还款";
+"prestamos.abono.error" = "还款未能保存。%@ 的欠款保持不变。请检查网络连接后重试。";
+"prestamos.aviso.titulo" = "%@：今天是约定的日期";
+"prestamos.aviso.cuerpo" = "%3$@ 的 %2$@ 中，还欠你 %1$@。";
+"prestamos.bandeja.titulo" = "%1$@ 欠你 %2$@";
+"prestamos.bandeja.cuerpo" = "今天是约定的日期。此提醒仅发送给你。";
+"prestamos.imagen.titulo" = "%1$@ 借给你 %2$@";
+"prestamos.imagen.faltan" = "还差 %@";
+"prestamos.imagen.abonaste" = "你于 %2$@ 还了 %1$@";
+"prestamos.imagen.compartir" = "分享图片";
+"prestamos.flujo.teDevuelve" = "%@ 还你";
+"prestamos.flujo.aPersona" = "给 %@";
+
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "你的数据会回到你的 iCloud；你的账户会暂停。";
 

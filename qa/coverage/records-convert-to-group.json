@@ -14,5 +14,5 @@
   "classification": "deterministic",
   "coverage": "xcuitest:YalaUITests/PersonalToGroupConversionUITests | 2026-11-09 (2.3, «Convertir a gasto compartido» desde Editar de un registro): el «Bus» de hoy pasa a «Viaje a Cusco» — entrada en el editor, selector de grupo, revisión con importe fijo y aviso de qué pasa con el registro, cierre con «Movido a…»; el registro queda enlazado y no vuelve a ofrecerse; cancelar la revisión no cambia nada. unit: PersonalToGroupConversionTests (elegibilidad: ingresos, transferencias, ajustes, de un grupo, cuenta archivada o de otra moneda, sin finanzas personales, «Mi parte»; contra el puente real: un solo gasto y un solo «Préstamo a grupos», registro conservado —importe, moneda, fecha, cuenta, nota, categoría, etiquetas, necesidad—, sin borrador en la Bandeja, saldos personales y del grupo con reparto igual y desigual, otra moneda que la del grupo, puente apagado, doble toque idempotente, grupo archivado, permiso perdido, puente sin preparar y reintento, categoría de ingreso).",
   "owner": "",
-  "lastVerified": "2026-11-25"
+  "lastVerified": "2026-12-10"
 }

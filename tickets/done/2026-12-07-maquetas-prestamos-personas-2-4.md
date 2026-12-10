@@ -1,21 +1,28 @@
 ---
 id: 2026-12-07-maquetas-prestamos-personas-2-4
-status: backlog
+status: done
 priority: medium
 area: groups
 created: 2026-12-08
-updated: 2026-12-08
+updated: 2026-12-10
 source: Pedido de Jürgen (7-dic-2026, sesión 7 de 8 de maquetas 2.4). Diseño en docs/propuestas/prestamos-personas-2-4/. Lote P05 del roadmap 2.4. Card tablero-seguimiento-de-deudas-personales-xjgs. Sustituye a tickets/backlog/debt-tracking.md
 ---
 # Préstamos con personas (2.4)
 
-**Espera la elección de Jürgen.** Las maquetas están en el artifact
-https://claude.ai/artifact/5j37Q8VbiNqQRNsnKhBz3P (fuente: `docs/propuestas/prestamos-personas-2-4/index.html`, capturas de hoy en `img/`). La
-elección se guarda en su base, colección `decisiones`, un documento por tema con `opcion`, `nota` y `cuando`:
-`propuesta` (A1…C2), `alta`, `fecha`, `saldo` y `pro`.
+**Decidido por Jürgen el 9-dic-2026: la recomendación A1, entera.** «El préstamo de personas lo veo bien con lo
+recomendado. Y que Dan despliegue todo lo necesario» (t2332u), y «cuotas y ahorros es todo free, nada pro» (t2329u).
+Maquetas: https://claude.ai/artifact/5j37Q8VbiNqQRNsnKhBz3P (fuente: `docs/propuestas/prestamos-personas-2-4/index.html`).
 
-Este ticket describe la **recomendación: A1**, con fecha opcional y recordatorio suave, el préstamo «por cobrar» dentro
-del saldo y gratis. Si Jürgen elige otra cosa, se reescriben las secciones afectadas antes de encolarlo.
+## Resultado (10-dic-2026, encargo prestamos-personas-2-4)
+
+Hecho en un solo PR. Criterios 1 a 6, 8 y 10 cubiertos por pruebas de unidad (`YalaTests/Prestamos/`, con mutantes) y
+de interfaz (`YalaUITests/Prestamos/`). Lo que queda, cada cosa con su ticket y su card:
+
+- **Criterio 9** (el préstamo viaja a otro teléfono): espera la columna del servidor de Grupos, que despliega Dan →
+  `tickets/blocked/prestamos-personas-sync-needs-the-loan-columns-on-the-groups-server.md`.
+- **Criterio 7, a medias:** el Flujo de caja suma el préstamo en su fecha y lo quita al saldarse, pero sin fila propia,
+  sin el «al 30» y sin el caso «sin fecha» → `tickets/backlog/cash-flow-month-end-ignores-person-loans-dated-this-month.md`.
+- **El aviso** usa el tipo «te pagaron» y abre Compartido → `tickets/backlog/person-loan-reminder-needs-its-own-notice-type.md`.
 
 ## Qué cambia para la persona
 

@@ -1,0 +1,105 @@
+//
+//  PrestamosEnEstadisticas.swift
+//  Yala
+//
+//  Préstamos con personas (2.4): un préstamo y su devolución mueven dinero entre cuentas, no son gasto ni ingreso.
+//
+//  El puente apunta cada pago de grupo como «Liquidación enviada» (gasto) en la cuenta real y su gemela «Pago de
+//  liquidación» (ingreso) en «Grupos», y con el interruptor de Grupos encendido las dos entran en las estadísticas
+//  (`BridgedTransactionFilter`). Para un pago de una deuda de grupo eso es lo de siempre; para un préstamo, no: prestar
+//  S/ 500 subía el gasto del mes en S/ 500. Este tipo dice qué filas son de un préstamo, y `GroupBridgeStatsAdjustment`
+//  las deja en cero y fuera de ingresos y gastos. El saldo no cambia: lo calculan `LiveBalanceCalculator` y compañía, que
+//  no leen el ajuste.
+//
+//  Qué filas: las patas del préstamo, las de un pago que lo devuelve ENTERO (un abono que sobra no: lo que sobra paga
+//  otra cosa) y el registro que la persona aprobó en la Bandeja para la entrada de ese dinero (la marca de aprobación
+//  apunta a él; el registro no lleva `splitSettlementID`).
+//
+
+import Foundation
+import SwiftData
+
+@MainActor
+enum PrestamosEnEstadisticas {
+
+    /// Los pagos que son préstamo o abono entero, por grupo. Puro.
+    nonisolated static func pagosDePrestamo(_ pagos: [PrestamosLogic.Pago]) -> Set<UUID> {
+        let prestamos = PrestamosLogic.prestamos(pagos)
+        guard !prestamos.isEmpty else { return [] }
+        var aplicado: [UUID: Int] = [:]
+        for prestamo in prestamos {
+            for abono in prestamo.abonos { aplicado[abono.pagoID, default: 0] += abono.centimos }
+        }
+        var ids = Set(prestamos.map(\.id))
+        for pago in pagos where !pago.esPrestamo {
+            if let centimos = aplicado[pago.id], centimos == pago.montoCentimos { ids.insert(pago.id) }
+        }
+        return ids
+    }
+
+    /// Los pagos de un grupo vistos desde uno de sus dos lados (da igual cuál: el reparto solo mira sentidos opuestos).
+    static func pagos(de settlements: [SplitSettlement]) -> [PrestamosLogic.Pago] {
+        let vivos = settlements.filter { !$0.isDeleted && $0.isConfirmed }
+        guard let ancla = vivos.first(where: \.isLoan)?.fromMemberID else { return [] }
+        return vivos.compactMap { pago in
+            guard pago.fromMemberID == ancla || pago.toMemberID == ancla else { return nil }
+            return PrestamosLogic.Pago(
+                id: pago.id, deMi: pago.fromMemberID == ancla, montoCentimos: PrestamosLogic.centimos(pago.amount),
+                divisa: pago.currencyCode, fecha: pago.date, esPrestamo: pago.isLoan,
+                fechaAcordada: nil, recordarme: false, nota: nil)
+        }
+    }
+
+    /// Las filas de `transactions` que son de un préstamo. Vacío, sin más lecturas, si no hay ningún préstamo.
+    static func filas(de transactions: [TransactionItem], context: ModelContext) -> Set<PersistentIdentifier> {
+        let marcados: [SplitSettlement]
+        do {
+            marcados = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan }))
+        } catch {
+            #if DEBUG
+            print("PrestamosEnEstadisticas: Error fetching loans: \(error)")
+            #endif
+            return []
+        }
+        guard !marcados.isEmpty else { return [] }
+
+        var pagosDePrestamo: Set<String> = []
+        for zona in Set(marcados.map(\.groupZoneID)) {
+            let delGrupo: [SplitSettlement]
+            do {
+                delGrupo = try context.fetch(FetchDescriptor<SplitSettlement>(
+                    predicate: #Predicate { $0.groupZoneID == zona }))
+            } catch {
+                #if DEBUG
+                print("PrestamosEnEstadisticas: Error fetching settlements: \(error)")
+                #endif
+                continue
+            }
+            for id in Self.pagosDePrestamo(Self.pagos(de: delGrupo)) { pagosDePrestamo.insert(id.uuidString) }
+        }
+        guard !pagosDePrestamo.isEmpty else { return [] }
+
+        var filas: Set<PersistentIdentifier> = []
+        for tx in transactions {
+            if let sid = tx.splitSettlementID, pagosDePrestamo.contains(sid) { filas.insert(tx.persistentModelID) }
+        }
+        // La entrada que la persona apuntó desde la Bandeja: la marca de aprobación lleva el pago y apunta al registro.
+        let aprobado = DraftStatus.approved.rawValue
+        for sid in pagosDePrestamo {
+            let optionalSid: String? = sid
+            do {
+                let marcas = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate {
+                    $0.splitSettlementID == optionalSid && $0.statusRaw == aprobado
+                }))
+                for marca in marcas {
+                    if let tx = marca.approvedTransaction { filas.insert(tx.persistentModelID) }
+                }
+            } catch {
+                #if DEBUG
+                print("PrestamosEnEstadisticas: Error fetching approval marks: \(error)")
+                #endif
+            }
+        }
+        return filas
+    }
+}

@@ -162,6 +162,9 @@ enum DevSeedGroups {
         if UITestHooks.seedGroupCrossDebts {
             seedCrossDebtsGroups(in: context)
         }
+        if UITestHooks.seedPersonLoans {
+            seedPersonLoansGroup(in: context)
+        }
 
         // ── 2º grupo "Viaje a Lima" (yo owner/activo). Habilita el chip EDITABLE del
         //    composer "Nuevo gasto" (>1 grupo elegible) y el cambio de grupo en el picker.
@@ -232,6 +235,32 @@ enum DevSeedGroups {
     /// con Beto (te debe S/ 40), del que Beto ya te pagó S/ 10, confirmados. Quedas debiendo S/ 40 a Ana y Beto te debe
     /// S/ 30: en neto debes S/ 10, y la frase de Saldos no puede decir que nadie te debe nada. Tu nombre es «Lucía» para
     /// ver dónde la app escribe «Tú». «Grupo sin gastos» es un grupo recién creado: tú y Ana, nada apuntado.
+    /// `-uitest-seed-person-loans`: Diego, persona sin grupo, con un gasto de S/ 85 que pagaste tú a medias (te debe 42.50).
+    private static func seedPersonLoansGroup(in context: ModelContext) {
+        let group = SplitGroup(
+            name: UITestHooks.seededLoanPersonName, iconName: "person", currencyCode: "PEN", isOwner: true)
+        group.isBackendGroup = true  // C3: ver el porqué en el primer grupo de `create`.
+        group.isPerson = true
+        context.insert(group)
+        let zone = group.cloudKitZoneID
+        let me = SplitMember(
+            groupZoneID: zone, displayName: "Lucía", cloudKitUserRecordID: "uitest-current-user",
+            role: "admin", status: .active, isGroupOwner: true, isCurrentUser: true)
+        let diego = SplitMember(
+            groupZoneID: zone, displayName: UITestHooks.seededLoanPersonName,
+            cloudKitUserRecordID: "uitest-member-diego", status: .active)
+        for m in [me, diego] { context.insert(m) }
+        let almuerzo = SplitExpense(
+            groupZoneID: zone, amount: 85, currencyCode: "PEN", expenseDescription: "Almuerzo",
+            paidByMemberID: me.id.uuidString, splitType: "equal", subcategoryName: "Restaurantes")
+        almuerzo.date = Date.now
+        context.insert(almuerzo)
+        for m in [me, diego] {
+            context.insert(SplitShare(
+                expenseID: almuerzo.id, memberID: m.id.uuidString, amount: 42.5, isPaid: m.id == me.id, groupZoneID: zone))
+        }
+    }
+
     private static func seedCrossDebtsGroups(in context: ModelContext) {
         let group = SplitGroup(
             name: UITestHooks.seededCrossDebtsGroupName, iconName: "house", currencyCode: "PEN", isOwner: true)

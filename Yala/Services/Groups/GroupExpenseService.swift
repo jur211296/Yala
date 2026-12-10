@@ -889,6 +889,11 @@ final class GroupExpenseService {
         // "X me pagó" y no me llega "X te pagó"). La atribución "X te pagó" sigue siendo fromMemberID.
         settlement.recordedByMemberID = currentUserMemberID(in: group)
         settlement.isConfirmed = confirmed
+        if let loan = loanMarkForNextSettlement {
+            settlement.isLoan = true
+            settlement.loanDueDate = loan.dueDate
+            settlement.loanRemindMe = loan.remindMe
+        }
         context.insert(settlement)
 
         do {
@@ -924,6 +929,77 @@ final class GroupExpenseService {
 
         return settlement
     }
+
+    /// Préstamos con personas (2.4): «Le presté» o «Me prestó». Es un pago confirmado entre tú y la persona con la marca de
+    /// préstamo (`PrestamosLogic`): el puente lo deja en «Por cobrar» o «Por pagar» y mueve la cuenta elegida, sin gasto ni
+    /// ingreso. La marca, la fecha acordada y el recordatorio son solo de este dispositivo (ver `SplitSettlement.isLoan`).
+    /// Los tres campos se escriben ANTES del guardado de `createSettlement`: así el primer drain ya los ve y no hace falta
+    /// un segundo guardado que pudiera fallar dejando un pago sin marca.
+    @discardableResult
+    func createLoan(
+        in group: SplitGroup,
+        sentido: PrestamosLogic.Sentido,
+        personMemberID: String,
+        amount: Double,
+        currencyCode: String,
+        note: String?,
+        date: Date,
+        dueDate: Date?,
+        remindMe: Bool,
+        account: Account?
+    ) throws -> SplitSettlement {
+        guard let me = currentUserMemberID(in: group) else { throw GroupExpenseServiceError.inactiveMember }
+        let from = sentido == .lePreste ? me : personMemberID
+        let to = sentido == .lePreste ? personMemberID : me
+        loanMarkForNextSettlement = (dueDate, remindMe && dueDate != nil && sentido == .lePreste)
+        defer { loanMarkForNextSettlement = nil }
+        return try createSettlement(
+            in: group, fromMemberID: from, toMemberID: to, amount: amount, currencyCode: currencyCode,
+            note: note, date: date, accountForCurrentUser: account, confirmed: true)
+    }
+
+    /// Cambia la fecha acordada de un préstamo y su recordatorio («Mover fecha»). Solo local: no sube nada.
+    func updateLoanDueDate(_ settlement: SplitSettlement, dueDate: Date?, remindMe: Bool) throws {
+        let context = try requireContext()
+        guard settlement.isLoan else { return }
+        let before = (settlement.loanDueDate, settlement.loanRemindMe)
+        settlement.loanDueDate = dueDate
+        settlement.loanRemindMe = remindMe && dueDate != nil
+        do {
+            try context.save()
+        } catch {
+            // Sin `rollback()`: aborta la app con el contexto compartido (`docs/aprendizajes-tecnicos.md`).
+            settlement.loanDueDate = before.0
+            settlement.loanRemindMe = before.1
+            throw GroupExpenseServiceError.saveFailed(error)
+        }
+        SessionState.shared.incrementDataVersion()
+    }
+
+    /// La marca que `createLoan` pasa al próximo `createSettlement` (mismo hilo, mismo gesto).
+    /// Lo que la persona te da (te prestó, o te devuelve) entra en la cuenta que elegiste. El puente deja ese dinero en la
+    /// Bandeja preguntando a qué cuenta llegó (Caso D); aquí ya se sabe, así que se aprueba en el acto por el camino de
+    /// siempre (`DraftService.approveDraft`: registro propio y marca de aprobación). Sin cuenta, o si la aprobación falla,
+    /// el borrador se queda en la Bandeja como cualquier otro cobro de grupo: no se pierde nada.
+    func registerIncomingLoanMoney(_ settlement: SplitSettlement, in account: Account?) {
+        guard let account, let context = modelContext else { return }
+        let settlementID: String? = settlement.id.uuidString
+        let pendiente = DraftStatus.pending.rawValue
+        do {
+            let drafts = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate {
+                $0.splitSettlementID == settlementID && $0.statusRaw == pendiente
+            }))
+            guard let draft = drafts.first(where: { !$0.isDeleted && !$0.isSettlementAmountChangeNotice }) else { return }
+            draft.account = account
+            _ = try DraftService.shared.approveDraft(draft, currencyConverter: CurrencyConverter.shared)
+        } catch {
+            #if DEBUG
+            print("GroupExpenseService: Error registering incoming loan money: \(error)")
+            #endif
+        }
+    }
+
+    private var loanMarkForNextSettlement: (dueDate: Date?, remindMe: Bool)?
 
     /// Confirm a settlement (mark as paid). A0-Bridge: dispara `bridgeSettlement` tras confirmar.
     /// `accountForCurrentUser` permite al caller elegir cuenta (caso C proactivo).

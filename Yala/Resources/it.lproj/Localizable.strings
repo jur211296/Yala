@@ -5190,6 +5190,60 @@
 /* Alcance del desenlace Volver a iCloud */
 "settings.yalaAccountReturnICloudScope" = "I tuoi dati tornano nel tuo iCloud; il tuo account resta in pausa.";
 
+/* Préstamos con personas (2.4, 10-dic-2026). */
+"prestamos.boton.lePreste" = "Ho prestato";
+"prestamos.boton.mePresto" = "Mi hanno prestato";
+"prestamos.boton.abono" = "Registra rimborso";
+"prestamos.boton.recordarle" = "Ricordaglielo";
+"prestamos.chip" = "Prestito";
+"prestamos.filaPrestamo" = "%1$@ ha prestato a %2$@";
+"prestamos.desglose.prestamo" = "Prestito del %@";
+"prestamos.desglose.resto" = "Senza gruppo";
+"prestamos.desglose.restoOtros" = "Il resto";
+"prestamos.desglose.abonoDeEl" = "Ha restituito %1$@ di %2$@";
+"prestamos.desglose.abonoTuyo" = "Hai restituito %1$@ di %2$@";
+"prestamos.nota.porCobrar" = "I %@ sono in «Da incassare», inclusi nel tuo saldo e nel Flusso di cassa.";
+"prestamos.nota.porPagar" = "I %@ sono in «Da pagare», inclusi nel tuo saldo e nel Flusso di cassa.";
+"prestamos.fecha.fila" = "Data di restituzione";
+"prestamos.alta.titulo.lePreste" = "Ho prestato a %@";
+"prestamos.alta.titulo.mePresto" = "%@ mi ha prestato";
+"prestamos.alta.cuanto" = "Quanto?";
+"prestamos.alta.desde" = "Da";
+"prestamos.alta.entraA" = "Entra in";
+"prestamos.alta.fecha" = "Data";
+"prestamos.alta.paraCuando" = "Entro quando?";
+"prestamos.alta.opcional" = "Facoltativo";
+"prestamos.alta.sinFecha" = "Senza data";
+"prestamos.alta.recordarme" = "Ricordamelo quel giorno";
+"prestamos.alta.nota" = "Nota";
+"prestamos.alta.explica.lePreste" = "Senza interessi: %@ ti restituisce esattamente quanto hai prestato. Va in «Da incassare», non è una spesa.";
+"prestamos.alta.explica.mePresto" = "Senza interessi: restituisci a %@ esattamente quanto ti ha prestato. Va in «Da pagare», non è un'entrata.";
+"prestamos.alta.guardar" = "Salva prestito";
+"prestamos.alta.elegirCuenta" = "Scegli un conto";
+"prestamos.error.guardar" = "Impossibile salvare il prestito. Controlla la connessione e riprova.";
+"prestamos.abono.titulo.deEl" = "Rimborso da %@";
+"prestamos.abono.titulo.tuyo" = "Rimborso a %@";
+"prestamos.abono.teDebe" = "Ti deve %1$@ di %2$@";
+"prestamos.abono.leDebes" = "Devi %1$@ di %2$@";
+"prestamos.abono.todo" = "Tutto · %@";
+"prestamos.abono.parte" = "Una parte";
+"prestamos.abono.saleDe" = "Esce da";
+"prestamos.abono.despues" = "Dopo questo rimborso · restano %@";
+"prestamos.abono.explica.entra" = "Passa da «Da incassare» a %@. Non è un'entrata.";
+"prestamos.abono.explica.sale" = "Esce da %@ e riduce «Da pagare». Non è una spesa.";
+"prestamos.abono.apuntar" = "Salva rimborso";
+"prestamos.abono.error" = "Impossibile salvare il rimborso. Quanto doveva %@ resta invariato. Controlla la connessione e riprova.";
+"prestamos.aviso.titulo" = "%@: oggi era la data concordata";
+"prestamos.aviso.cuerpo" = "Ti deve %1$@ dei %2$@ del %3$@.";
+"prestamos.bandeja.titulo" = "%1$@ ti deve %2$@";
+"prestamos.bandeja.cuerpo" = "Oggi era la data concordata. Questo promemoria arriva solo a te.";
+"prestamos.imagen.titulo" = "%1$@ ti ha prestato %2$@";
+"prestamos.imagen.faltan" = "Mancano %@";
+"prestamos.imagen.abonaste" = "Hai restituito %1$@ il %2$@";
+"prestamos.imagen.compartir" = "Condividi immagine";
+"prestamos.flujo.teDevuelve" = "%@ ti restituisce";
+"prestamos.flujo.aPersona" = "A %@";
+
 /* Alcance del desenlace Eliminar mi cuenta */
 "settings.yalaAccountDeleteScope" = "Viene eliminato tutto, per sempre.";
 

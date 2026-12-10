@@ -7,6 +7,7 @@
 //  `navigationChipsInset`. Y la lista de Personas, con «Ver liquidadas (N)» al pie, con el pliegue de «Ver archivados».
 //
 
+import SwiftData
 import SwiftUI
 
 /// El chip elegido en Compartido.
@@ -63,13 +64,19 @@ struct CompartidoPeopleList: View {
     /// Abre el detalle de una persona (lote 2).
     var onOpen: ((CompartidoPersonasLogic.Person) -> Void)?
 
+    /// Préstamos con personas (2.4): los pagos marcados como préstamo, para la marca «Préstamo» de la tarjeta.
+    @Query(filter: #Predicate<SplitSettlement> { $0.isLoan }) private var prestamosMarcados: [SplitSettlement]
+    @Environment(\.modelContext) private var modelContext
+
     var body: some View {
-        LazyVStack(spacing: DS.Spacing.lg) {
+        let conPrestamo = PrestamosEnTarjeta.abiertos(prestamos: prestamosMarcados, context: modelContext)
+        return LazyVStack(spacing: DS.Spacing.lg) {
             if people.active.isEmpty {
                 emptyLine
             }
             ForEach(people.active) { person in
-                CompartidoPersonCard(person: person, onOpen: onOpen.map { open in { open(person) } })
+                CompartidoPersonCard(person: person, onOpen: onOpen.map { open in { open(person) } },
+                                     hasOpenLoan: PrestamosEnTarjeta.tienePrestamo(person, en: conPrestamo))
                     .accessibilityIdentifier("compartido_person_card")
             }
             if !people.settled.isEmpty {
