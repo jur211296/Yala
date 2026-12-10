@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "A converter para %@";
+"cambioDeDivisa.paso.tasas" = "Taxas de câmbio";
+"cambioDeDivisa.detalle.tasas" = "Dias: %1$d de %2$d";
+"cambioDeDivisa.paso.registros" = "Converter os registos";
+"cambioDeDivisa.detalle.registros" = "Registos: %1$d de %2$d";
+"cambioDeDivisa.paso.guardar" = "Guardar";
+"cambioDeDivisa.quedanSegundos" = "Faltam cerca de %d s";
+"cambioDeDivisa.quedanMinutos" = "Faltam cerca de %d min";
+"cambioDeDivisa.nota" = "Nada é guardado até ao fim. Se cancelares, a tua conta fica em %@, como estava.";
+"cambioDeDivisa.terminada.titulo" = "%1$@ já está em %2$@";
+"cambioDeDivisa.terminada.registros" = "Registos convertidos com a taxa de cada dia: %d";
+"cambioDeDivisa.terminada.aproximados" = "Com uma taxa aproximada: %d";
+"cambioDeDivisa.terminada.planes" = "Pagamentos planeados e favoritos: %d";
+"cambioDeDivisa.terminada.borradores" = "Rascunhos da Caixa de entrada: %d";
+"cambioDeDivisa.terminada.listo" = "Concluído";
+"cambioDeDivisa.cancelada.titulo" = "Nada foi alterado";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@ continua em %2$@, com os registos como estavam. As taxas já descarregadas ficam guardadas: da próxima vez será mais rápido.";
+"cambioDeDivisa.cancelada.volver" = "Voltar";
+"cambioDeDivisa.sinConexion.titulo" = "Sem ligação";
+"cambioDeDivisa.sinConexion.cuerpo" = "Para converter são precisas taxas de câmbio que ainda não estão no telemóvel. Liga-te e tenta de novo: a tua conta não mudou.";
+"cambioDeDivisa.accesibilidad.avance" = "Progresso da conversão";

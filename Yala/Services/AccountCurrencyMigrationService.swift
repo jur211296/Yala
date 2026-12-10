@@ -75,12 +75,18 @@ enum AccountCurrencyMigrationService {
     /// todo-o-nada que el historial (decisión D2).
     /// - Parameter service: quién pide las tasas. `nil` es `ExchangeRateService.shared`, que es lo que usa producción; un
     ///   test pasa uno con un proveedor falso para que llegue a guardar filas sin red.
+    /// - Parameter progress: cuántos de los días que faltaban ya se pidieron, y cuántos son (cuentas 2.4). Con todo
+    ///   cubierto no se llama: no hay paso de tasas que enseñar.
+    ///
+    /// **Cancelar la tarea corta la red y devuelve lo que diga la cobertura**: casi siempre `false`. Quien llama
+    /// pregunta `Task.isCancelled` antes de leer el `Bool`, porque «cancelaste» y «no hay tasas» se cuentan distinto.
     static func prepareRates(
         rows: [TransactionItem],
         extra: RateNeeds = .none,
         to newCurrencyCode: String,
         context: ModelContext,
-        service: ExchangeRateService? = nil
+        service: ExchangeRateService? = nil,
+        progress: ((_ doneDays: Int, _ totalDays: Int) -> Void)? = nil
     ) async -> Bool {
         guard !rows.isEmpty || !extra.isEmpty else { return true }
 
@@ -91,7 +97,8 @@ enum AccountCurrencyMigrationService {
         // alguna fila, desde el lote L18 (`ExchangeRateService.announceRatesPersisted`). Aquí se posteaba además a mano
         // y el aviso salía doble: cada pantalla abierta recalculaba dos veces (ticket
         // `account-currency-migration-posts-rates-notice-twice`). Sin filas nuevas no hay nada que avisar.
-        _ = await (service ?? ExchangeRateService.shared).fetchRates(for: missing, context: context)
+        _ = await (service ?? ExchangeRateService.shared).fetchRates(
+            for: missing, context: context, progress: progress)
 
         // **Se vuelve a preguntar en vez de fiarse del `Bool` de `fetchRates`.** Ese booleano dice si
         // las peticiones salieron bien, no si el proveedor trajo las divisas pedidas: los dos fallos
@@ -165,32 +172,123 @@ enum AccountCurrencyMigrationService {
         to newCurrencyCode: String,
         context: ModelContext
     ) -> Outcome {
+        applyHistory(
+            planHistory(rows: rows, to: newCurrencyCode, context: context),
+            rows: rows, context: context)
+    }
+
+    // MARK: - Calcular sin escribir, y escribir de una vez (cuentas 2.4)
+
+    /// Lo que la conversión de UNA fila va a escribir, calculado sin tocar la fila.
+    ///
+    /// Guarda lo que leyó (importe, divisa y fecha) para que `applyHistory` sepa si la fila cambió entre el cálculo y la
+    /// escritura: el cálculo por tramos suelta el hilo principal, y en ese rato la nube puede reescribir una fila.
+    struct RowConversion {
+        let row: TransactionItem
+        let readAmount: Double
+        let readCurrencyCode: String
+        let readDate: Date
+        let convertedAmount: Decimal
+        let isExact: Bool
+    }
+
+    /// El cálculo de toda la conversión, sin una sola escritura. Tirarlo es cancelar.
+    struct HistoryPlan {
+        let target: String
+        let conversions: [RowConversion]
+
+        /// Cuántas filas se van a reexpresar (las que ya están en la divisa destino no cuentan).
+        var count: Int { conversions.count }
+    }
+
+    /// Calcula la conversión de cada fila **sin escribir nada**: no toca importes, divisas ni derivadas.
+    ///
+    /// Es la mitad de `convertHistory` que se puede cancelar: hasta `applyHistory` ningún modelo cambia, así que no hay
+    /// nada que guardar ni nada que viaje a otro teléfono.
+    static func planHistory(
+        rows: [TransactionItem],
+        to newCurrencyCode: String,
+        context: ModelContext
+    ) -> HistoryPlan {
         let target = normalizeCurrencyCode(newCurrencyCode)
+        var conversions: [RowConversion] = []
+        conversions.reserveCapacity(rows.count)
+        for row in rows {
+            if let conversion = planRow(row, to: target, context: context) { conversions.append(conversion) }
+        }
+        return HistoryPlan(target: target, conversions: conversions)
+    }
+
+    /// `planHistory` por tramos: cede el hilo entre uno y otro, avisa de cuántas filas lleva y **lanza
+    /// `CancellationError` si la tarea se cancela**, antes de escribir nada.
+    ///
+    /// - Parameter progress: filas calculadas y filas a calcular (las que ya están en la divisa destino se cuentan como
+    ///   hechas al principio: no hay nada que calcular para ellas).
+    static func planHistoryInSteps(
+        rows: [TransactionItem],
+        to newCurrencyCode: String,
+        context: ModelContext,
+        rowsPerStep: Int = 200,
+        progress: ((_ done: Int, _ total: Int) -> Void)? = nil
+    ) async throws -> HistoryPlan {
+        let target = normalizeCurrencyCode(newCurrencyCode)
+        let pending = rows.filter { normalizeCurrencyCode($0.currencyCode) != target }
+        let total = pending.count
+        var conversions: [RowConversion] = []
+        conversions.reserveCapacity(total)
+        progress?(0, total)
+
+        var index = 0
+        let step = max(1, rowsPerStep)
+        while index < total {
+            try Task.checkCancellation()
+            let end = min(index + step, total)
+            for row in pending[index..<end] {
+                if let conversion = planRow(row, to: target, context: context) { conversions.append(conversion) }
+            }
+            index = end
+            progress?(index, total)
+            await Task.yield()
+        }
+        try Task.checkCancellation()
+        return HistoryPlan(target: target, conversions: conversions)
+    }
+
+    /// Escribe lo calculado. **Síncrono a propósito**: entre la última comprobación del llamador y su `save()` no hay
+    /// ningún punto en el que otra tarea pueda escribir.
+    ///
+    /// `rows` son las filas a convertir LEÍDAS AHORA, no las del cálculo. Una fila que el cálculo no conoce (llegó por la
+    /// nube durante los tramos) o cuyo importe, divisa o fecha cambió desde entonces se calcula aquí, con el mismo
+    /// conversor: lo que se escribe es siempre la conversión del dato que hay en la fila al escribir.
+    @discardableResult
+    static func applyHistory(
+        _ plan: HistoryPlan,
+        rows: [TransactionItem],
+        context: ModelContext
+    ) -> Outcome {
+        let target = plan.target
+        var byRow: [ObjectIdentifier: RowConversion] = [:]
+        for conversion in plan.conversions { byRow[ObjectIdentifier(conversion.row)] = conversion }
+
         var converted = 0
         var approximate = 0
-
         for row in rows {
-            let source = normalizeCurrencyCode(row.currencyCode)
-            // Misma divisa: no hay nada que reexpresar. Se salta ANTES de contar, porque una fila que
-            // ya estaba en la divisa destino no es una fila convertida — decir que sí inflaría el
-            // número que el usuario acaba de confirmar en pantalla.
-            guard source != target else { continue }
+            let planned = byRow[ObjectIdentifier(row)]
+            let conversion: RowConversion?
+            if let planned,
+               planned.readAmount == row.amount,
+               planned.readCurrencyCode == row.currencyCode,
+               planned.readDate == row.date {
+                conversion = planned
+            } else {
+                conversion = planRow(row, to: target, context: context)
+            }
+            // `nil`: misma divisa. No hay nada que reexpresar y no se cuenta: decir que sí inflaría el número que la
+            // persona acaba de confirmar en pantalla.
+            guard let conversion else { continue }
 
-            // `CurrencyConverter` concreto y no el protocolo `CurrencyConverting`: la variante que
-            // recibe `ModelContext` solo existe en la clase. La del protocolo cae al `modelContext`
-            // interno del converter, que en un test recién montado está vacío — y entonces convierte
-            // por la tabla estática sin que nada lo diga.
-            let outcome = CurrencyConverter.shared.convertChecked(
-                Decimal(row.amount),
-                from: source,
-                to: target,
-                on: row.date,
-                context: context
-            )
-
-            let rate = ratio(of: outcome.amount, over: row.amount)
-
-            row.amount = (outcome.amount as NSDecimalNumber).doubleValue
+            let rate = ratio(of: conversion.convertedAmount, over: row.amount)
+            row.amount = (conversion.convertedAmount as NSDecimalNumber).doubleValue
             row.currencyCode = target
             reexpressLocalSplit(of: row, by: rate)
             // Las derivadas se recalculan desde el importe YA reexpresado: leerlas antes las dejaría
@@ -199,7 +297,7 @@ enum AccountCurrencyMigrationService {
             row.recalculatePreferredCurrency(context: context)
 
             converted += 1
-            if !outcome.quality.isExact { approximate += 1 }
+            if !conversion.isExact { approximate += 1 }
         }
 
         #if DEBUG
@@ -207,6 +305,31 @@ enum AccountCurrencyMigrationService {
         #endif
 
         return Outcome(convertedCount: converted, approximateCount: approximate)
+    }
+
+    /// La conversión de una fila a `target` (ya normalizada), o `nil` si ya está en esa divisa. No escribe.
+    private static func planRow(_ row: TransactionItem, to target: String, context: ModelContext) -> RowConversion? {
+        let source = normalizeCurrencyCode(row.currencyCode)
+        guard source != target else { return nil }
+        // `CurrencyConverter` concreto y no el protocolo `CurrencyConverting`: la variante que
+        // recibe `ModelContext` solo existe en la clase. La del protocolo cae al `modelContext`
+        // interno del converter, que en un test recién montado está vacío — y entonces convierte
+        // por la tabla estática sin que nada lo diga.
+        let outcome = CurrencyConverter.shared.convertChecked(
+            Decimal(row.amount),
+            from: source,
+            to: target,
+            on: row.date,
+            context: context
+        )
+        return RowConversion(
+            row: row,
+            readAmount: row.amount,
+            readCurrencyCode: row.currencyCode,
+            readDate: row.date,
+            convertedAmount: outcome.amount,
+            isExact: outcome.quality.isExact
+        )
     }
 
     // MARK: - Lo que no es historial

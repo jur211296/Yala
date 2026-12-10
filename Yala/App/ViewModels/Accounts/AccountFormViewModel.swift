@@ -239,6 +239,13 @@ final class AccountFormViewModel {
     /// pantalla mientras: a media conversión el histórico está partido entre dos divisas.
     var isConvertingCurrency: Bool = false
 
+    /// Lo que enseña la pantalla del cambio de divisa (cuentas 2.4): el avance mientras convierte, y después el resumen,
+    /// el «no se cambió nada» o el «sin conexión». `nil` = no hay pantalla.
+    var cambioDeDivisa: CambioDeDivisaAvance?
+
+    /// La conversión en marcha, para poder cancelarla desde la pantalla.
+    private var currencyConversionTask: Task<Bool, Never>?
+
     /// No se pudieron reunir las tasas que la conversión necesitaba, así que **no se convirtió nada**.
     var isShowingCurrencyRatesUnavailable: Bool = false
 
@@ -1154,34 +1161,110 @@ final class AccountFormViewModel {
     /// **Las tasas antes que los importes**, y por el mismo motivo que en el cambio de divisa
     /// preferida: convertir sobre tasas que no están todavía sella un importe con lo que hubiera —en
     /// el caso normal, `1.0`— y repoblarlas después **no vuelve a convertir nada**.
+    ///
+    /// **Con progreso, cancelable y sin empezar sin red** (cuentas 2.4, ticket
+    /// `account-currency-conversion-overlay-has-no-ceiling`): el avance va en `cambioDeDivisa`; la tarea se puede
+    /// cancelar mientras baja tasas o calcula, que es cuando aún no se escribió nada. `service` e `isOnline` son para los
+    /// tests (`nil` = el servicio compartido y `NetworkMonitor`).
     func confirmCurrencyConversion(
         _ pending: PendingCurrencyConversion,
-        context: ModelContext
+        context: ModelContext,
+        service: ExchangeRateService? = nil,
+        isOnline: (() -> Bool)? = nil
     ) async -> Bool {
         pendingCurrencyConversion = nil
-        isConvertingCurrency = true
-        defer { isConvertingCurrency = false }
 
         if let code = CurrencyCode(rawValue: pending.toCurrencyCode) {
             selectedCurrency = code
+        }
+
+        // **Sin conexión no se empieza** (cuentas 2.4). Solo si faltan tasas: con todas en el teléfono la conversión no
+        // toca la red y se hace igual. Se mira ANTES de tapar nada, y no se escribe nada.
+        let missingDays = AccountCurrencyMigrationService.missingRateDates(
+            rows: rowsPendingReexpression,
+            extra: planRateNeeds(),
+            to: pending.toCurrencyCode,
+            context: context
+        )
+        let avance = CambioDeDivisaAvance(
+            nombreCuenta: trimmedName,
+            desde: originalCurrencyCode ?? pending.fromCurrencyCode,
+            hacia: normalizeCurrencyCode(pending.toCurrencyCode),
+            diasDeTasas: Self.distinctDayCount(missingDays),
+            registros: rowsPendingReexpression.count,
+            fase: .registros(hechos: 0, total: rowsPendingReexpression.count)
+        )
+        if !missingDays.isEmpty, !(isOnline ?? { NetworkMonitor.shared.isConnected })() {
+            var sinRed = avance
+            sinRed.fase = .sinConexion(dias: avance.diasDeTasas)
+            cambioDeDivisa = sinRed
+            cancelCurrencyConversion()
+            return false
+        }
+
+        isConvertingCurrency = true
+        defer { isConvertingCurrency = false }
+        cambioDeDivisa = avance
+        if avance.diasDeTasas > 0 {
+            cambioDeDivisa?.fase = .tasas(hechos: 0, total: avance.diasDeTasas)
         }
 
         let ratesReady = await AccountCurrencyMigrationService.prepareRates(
             rows: rowsPendingReexpression,
             extra: planRateNeeds(),
             to: pending.toCurrencyCode,
-            context: context
+            context: context,
+            service: service,
+            progress: { [weak self] done, total in
+                guard let self, self.cambioDeDivisa?.enCurso == true else { return }
+                self.cambioDeDivisa?.fase = .tasas(hechos: done, total: total)
+            }
         )
+        // **Cancelar antes que «no hay tasas»**: la red cortada a propósito también deja huecos, y decir «no se pudieron
+        // traer las tasas» a quien tocó Cancelar sería mentirle.
+        if Task.isCancelled {
+            finishCancelledCurrencyConversion()
+            return false
+        }
         guard ratesReady else {
             // Sin las tasas del día de cada fila, convertir escribiría en la columna cruda un número
             // salido de la tabla estática —y esa columna no tiene reparador—. Se prefiere no hacer
             // nada y decirlo.
+            cambioDeDivisa = nil
             isShowingCurrencyRatesUnavailable = true
             cancelCurrencyConversion()
             return false
         }
 
-        // **Refetch DESPUÉS del `await`, y no antes.** `allTransactions` se cargó al abrir el
+        // **Calcular sin escribir, por tramos y cancelable** (cuentas 2.4). Hasta `applyHistory` ningún modelo cambia:
+        // cancelar aquí deja la cuenta y sus registros como estaban, en este teléfono y en los demás (no hay nada que
+        // guardar ni que viaje).
+        let rowsToPlan = rowsPendingReexpression
+        cambioDeDivisa?.fase = .registros(hechos: 0, total: rowsToPlan.count)
+        let plan: AccountCurrencyMigrationService.HistoryPlan
+        do {
+            plan = try await AccountCurrencyMigrationService.planHistoryInSteps(
+                rows: rowsToPlan,
+                to: pending.toCurrencyCode,
+                context: context,
+                progress: { [weak self] done, total in
+                    guard let self, self.cambioDeDivisa?.enCurso == true else { return }
+                    self.cambioDeDivisa?.fase = .registros(hechos: done, total: total)
+                }
+            )
+        } catch {
+            #if DEBUG
+            print("AccountFormViewModel: conversión de divisa cancelada al calcular: \(error)")
+            #endif
+            finishCancelledCurrencyConversion()
+            return false
+        }
+
+        // **De aquí al `save` no hay ningún `await`**: lo que sigue se comprueba y se escribe de una vez, y ya no se
+        // puede cancelar (`.guardando`). Así ninguna otra tarea escribe entre la comprobación y el guardado.
+        cambioDeDivisa?.fase = .guardando
+
+        // **Refetch DESPUÉS de los `await`, y no antes.** `allTransactions` se cargó al abrir el
         // formulario, y el refresco de tasas hace red: en esa ventana el sync puede haber escrito en
         // el store una fila nueva de esta cuenta. Convertir sobre el snapshot viejo la dejaría en la
         // divisa anterior, y el gate volvería a leer el mismo array congelado y la daría por
@@ -1189,6 +1272,7 @@ final class AccountFormViewModel {
         loadTransactions()
         loadPlans()
         guard !didFailToLoadTransactions, !didFailToLoadPlans else {
+            cambioDeDivisa = nil
             isShowingSaveError = true
             cancelCurrencyConversion()
             return false
@@ -1200,6 +1284,7 @@ final class AccountFormViewModel {
         // historial, programados y borradores, que el siguiente guardado (o el autosave) persistiría
         // bajo la divisa vieja. Un borrador no lleva etiqueta de divisa: ese daño sería invisible.
         if case .blocked = currencyChangeVerdict {
+            cambioDeDivisa = nil
             isShowingCurrencyChangeBlocked = true
             return false
         }
@@ -1214,6 +1299,7 @@ final class AccountFormViewModel {
             to: pending.toCurrencyCode,
             context: context
         ).isEmpty else {
+            cambioDeDivisa = nil
             isShowingCurrencyRatesUnavailable = true
             cancelCurrencyConversion()
             return false
@@ -1226,15 +1312,17 @@ final class AccountFormViewModel {
         let favorites = favoritesPendingReexpression
         let source = originalCurrencyCode ?? pending.fromCurrencyCode
 
-        AccountCurrencyMigrationService.convertHistory(
+        // Lo calculado se escribe sobre las filas de AHORA: una que llegó o cambió durante el cálculo se convierte aquí
+        // con el dato que tiene (`applyHistory`).
+        let history = AccountCurrencyMigrationService.applyHistory(
+            plan,
             rows: rowsPendingReexpression,
-            to: pending.toCurrencyCode,
             context: context
         )
-        AccountCurrencyMigrationService.convertPendingDrafts(
+        let draftsOutcome = AccountCurrencyMigrationService.convertPendingDrafts(
             drafts, from: source, to: pending.toCurrencyCode, context: context)
         reexpressedDraftIDs.formUnion(drafts.map(\.persistentModelID))
-        AccountCurrencyMigrationService.convertPlans(
+        let plansOutcome = AccountCurrencyMigrationService.convertPlans(
             scheduled: scheduled,
             favorites: favorites,
             fallbackSourceCode: source,
@@ -1242,7 +1330,64 @@ final class AccountFormViewModel {
             context: context
         )
 
-        return saveAccount(context: context)
+        let saved = saveAccount(context: context)
+        if saved {
+            cambioDeDivisa?.fase = .terminada(CambioDeDivisaAvance.Resumen(
+                registros: history.convertedCount,
+                aproximados: history.approximateCount + draftsOutcome.approximateCount
+                    + plansOutcome.approximateCount,
+                planes: plansOutcome.convertedCount,
+                borradores: draftsOutcome.convertedCount
+            ))
+        } else {
+            cambioDeDivisa = nil
+        }
+        return saved
+    }
+
+    /// Empieza la conversión en una tarea que la pantalla puede cancelar. Devuelve si quedó guardada.
+    @discardableResult
+    func startCurrencyConversion(
+        _ pending: PendingCurrencyConversion,
+        context: ModelContext,
+        service: ExchangeRateService? = nil,
+        isOnline: (() -> Bool)? = nil
+    ) async -> Bool {
+        currencyConversionTask?.cancel()
+        let task = Task { @MainActor [weak self] () -> Bool in
+            guard let self else { return false }
+            return await self.confirmCurrencyConversion(
+                pending, context: context, service: service, isOnline: isOnline)
+        }
+        currencyConversionTask = task
+        let saved = await task.value
+        if currencyConversionTask == task { currencyConversionTask = nil }
+        return saved
+    }
+
+    /// «Cancelar» en la pantalla de conversión. Solo corta mientras no se escribe nada (`sePuedeCancelar`).
+    func cancelRunningCurrencyConversion() {
+        guard cambioDeDivisa?.sePuedeCancelar == true else { return }
+        currencyConversionTask?.cancel()
+    }
+
+    /// Cierra la pantalla del cambio de divisa (tras el resumen, el «no se cambió nada» o el «sin conexión»).
+    func dismissCurrencyConversionScreen() {
+        guard cambioDeDivisa?.enCurso != true else { return }
+        cambioDeDivisa = nil
+    }
+
+    /// Cancelada: la divisa del formulario vuelve a la de la cuenta y la pantalla dice que no se cambió nada.
+    private func finishCancelledCurrencyConversion() {
+        cancelCurrencyConversion()
+        cambioDeDivisa?.fase = .cancelada
+    }
+
+    /// Días distintos (por su clave UTC, la de las filas de tasas) de una lista de fechas.
+    private static func distinctDayCount(_ dates: [Date]) -> Int {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
+        return Set(dates.map { calendar.startOfDay(for: $0) }).count
     }
 
     /// Las fechas y divisas que piden los borradores (su fecha, en la divisa de la cuenta) y los

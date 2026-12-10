@@ -1,0 +1,15 @@
+{
+  "area": "cambio-de-divisa-24",
+  "codeGlobs": [
+    "Yala/App/Views/Accounts/CambioDeDivisa/**",
+    "Yala/Seed/DevSeedCambioDeDivisa24.swift"
+  ],
+  "scenarioIDs": [
+    "2026-12-07-maquetas-cuentas-2-4",
+    "account-currency-conversion-overlay-has-no-ceiling"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/CambioDeDivisa24/CambioDeDivisa24UITests | 2026-12-10 (cuentas 2.4, punto 7): sobre la semilla -uitest-seed-cambio-divisa (432 registros en 8 tandas de días sin tasa) y el proveedor lento -uitest-cambio-divisa-tasas-lentas, convertir a USD enseña el paso de tasas avanzando y «Cancelar» deja la cuenta en soles («No se cambió nada»); con -uitest-network-offline no empieza y lo dice; dejarla terminar enseña el resumen y «Listo» cierra el formulario. unit:YalaTests/CambioDeDivisa24 (ConversionTests: sin red no empieza ni pide, sin red pero con tasas convierte, cancelar mientras bajan tasas no guarda nada, cancelar al calcular no escribe, aplicar usa el dato de ahora, progreso de tasas y de registros, resumen; AvanceTests: porcentaje, pasos, Cancelar solo sin escribir, tiempo que falta), con mutantes. Capturas: YalaUITests/CambioDeDivisa24/CambioDeDivisa24CapturasUITests (a mano).",
+  "owner": "",
+  "lastVerified": "2026-12-10"
+}

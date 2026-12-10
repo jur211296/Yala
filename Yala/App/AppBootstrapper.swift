@@ -1399,6 +1399,8 @@ final class AppBootstrapper {
         }
         // Pagos que cambiaron de precio o dejaron de cobrarse (S2 de pagos recurrentes). Aditivo, como el anterior.
         #if DEBUG
+        // Cuentas 2.4: una cuenta con muchos registros en años sin tasas, para convertir y cancelar. Aditiva.
+        DevSeedCambioDeDivisa24.sembrarSiSePide(in: context)
         if UITestHooks.seedRecurringChanges {
             DevSeedRecurringChanges.create(in: context)
         }

@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "Umrechnung in %@";
+"cambioDeDivisa.paso.tasas" = "Wechselkurse";
+"cambioDeDivisa.detalle.tasas" = "Tage: %1$d von %2$d";
+"cambioDeDivisa.paso.registros" = "Einträge umrechnen";
+"cambioDeDivisa.detalle.registros" = "Einträge: %1$d von %2$d";
+"cambioDeDivisa.paso.guardar" = "Speichern";
+"cambioDeDivisa.quedanSegundos" = "Noch etwa %d s";
+"cambioDeDivisa.quedanMinutos" = "Noch etwa %d Min.";
+"cambioDeDivisa.nota" = "Bis zum Ende wird nichts gespeichert. Wenn du abbrichst, bleibt dein Konto in %@, wie es war.";
+"cambioDeDivisa.terminada.titulo" = "%1$@ ist jetzt in %2$@";
+"cambioDeDivisa.terminada.registros" = "Mit dem Kurs des jeweiligen Tages umgerechnete Einträge: %d";
+"cambioDeDivisa.terminada.aproximados" = "Mit einem ungefähren Kurs: %d";
+"cambioDeDivisa.terminada.planes" = "Geplante Zahlungen und Favoriten: %d";
+"cambioDeDivisa.terminada.borradores" = "Entwürfe im Eingang: %d";
+"cambioDeDivisa.terminada.listo" = "Fertig";
+"cambioDeDivisa.cancelada.titulo" = "Nichts wurde geändert";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@ ist weiterhin in %2$@, mit allen Einträgen wie zuvor. Die bereits geladenen Kurse bleiben gespeichert: Beim nächsten Mal geht es schneller.";
+"cambioDeDivisa.cancelada.volver" = "Zurück";
+"cambioDeDivisa.sinConexion.titulo" = "Keine Verbindung";
+"cambioDeDivisa.sinConexion.cuerpo" = "Für die Umrechnung fehlen Wechselkurse, die noch nicht auf dem Telefon sind. Verbinde dich und versuche es erneut: Dein Konto wurde nicht geändert.";
+"cambioDeDivisa.accesibilidad.avance" = "Fortschritt der Umrechnung";

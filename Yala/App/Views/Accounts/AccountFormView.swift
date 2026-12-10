@@ -349,8 +349,13 @@ struct AccountFormView: View {
             onConfirm: handleDeleteTapped
         ))
         .overlay {
-            if viewModel.isConvertingCurrency {
-                currencyConversionOverlay
+            // Cuentas 2.4: progreso, Cancelar, resumen y «sin conexión» (`CambioDeDivisa/`).
+            if let avance = viewModel.cambioDeDivisa {
+                CambioDeDivisaPantalla(
+                    avance: avance,
+                    onCancel: { viewModel.cancelRunningCurrencyConversion() },
+                    onClose: { closeCurrencyConversionScreen(avance) }
+                )
             }
         }
         // A media conversión el histórico está partido entre dos divisas: cerrar el formulario ahí
@@ -636,31 +641,6 @@ struct AccountFormView: View {
             forceSign: false,
             isEstimate: isEstimate
         )
-    }
-
-    /// Tapa la pantalla mientras se reexpresa el histórico. Espeja el overlay del cambio de divisa
-    /// preferida (`CurrencySettingsView`), que resuelve el mismo problema.
-    private var currencyConversionOverlay: some View {
-        ZStack {
-            Color.black.opacity(DS.Opacity.overlay)
-                .ignoresSafeArea()
-
-            VStack(spacing: DS.Spacing.lg) {
-                ProgressView()
-
-                Text(L10n.Account.CurrencyChange.progressTitle)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-
-                Text(L10n.Account.CurrencyChange.progressSubtitle)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(DS.Spacing.xxl)
-            .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg))
-        }
-        .accessibilityIdentifier("account_currency_converting")
     }
 
     // MARK: Secciones de la vista
@@ -1683,12 +1663,19 @@ struct AccountFormView: View {
         _ pending: AccountFormViewModel.PendingCurrencyConversion
     ) {
         Task {
-            if await viewModel.confirmCurrencyConversion(pending, context: modelContext) {
+            if await viewModel.startCurrencyConversion(pending, context: modelContext) {
                 persistCountsInMoney()
-                if viewModel.secondaryCurrencySuggestion == nil {
-                    dismiss()
-                }
+                // El formulario se cierra con «Listo» del resumen (`closeCurrencyConversionScreen`), no aquí.
             }
+        }
+    }
+
+    /// Cierra la pantalla del cambio de divisa. Tras el resumen, además, cierra el formulario como antes cerraba el
+    /// guardado (salvo que toque la pregunta de otra divisa, que se enseña en su lugar).
+    private func closeCurrencyConversionScreen(_ avance: CambioDeDivisaAvance) {
+        viewModel.dismissCurrencyConversionScreen()
+        if case .terminada = avance.fase, viewModel.secondaryCurrencySuggestion == nil {
+            dismiss()
         }
     }
 
