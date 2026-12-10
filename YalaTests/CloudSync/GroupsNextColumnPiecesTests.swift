@@ -112,11 +112,21 @@ struct GroupsNextColumnPiecesTests {
                       GroupEntityEmissionMap.splitSettlement.columns] {
             #expect(!table.isEmpty)
         }
-        // Desde la v3 (g29_01, card xi74) el autor del gasto es posterior: v2 solo le quita esa columna.
+        // Desde la v3 (g29_01, card xi74) el autor del gasto es posterior: v2 le quita esa columna y la de la v5.
         #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 2)
-                == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key"]))
-        #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 3)
+                == GroupEntityEmissionMap.splitExpense.columns.subtracting(["last_edited_by_member_key", "edited_at"]))
+        // Desde la v5 (g43_01, 2.4 parte 3) cuándo se editó el gasto y cuándo se registró el pago son posteriores:
+        // v4 y v3 solo les quitan esas; v2 además el autor; v5 conserva todo.
+        for level in [3, 4] {
+            #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: level)
+                    == GroupEntityEmissionMap.splitExpense.columns.subtracting(["edited_at"]))
+            #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: level)
+                    == GroupEntityEmissionMap.splitSettlement.columns.subtracting(["recorded_at"]))
+        }
+        #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitExpense, level: 5)
                 == GroupEntityEmissionMap.splitExpense.columns)
+        #expect(GroupsSyncCapability.keptColumns(of: GroupEntityEmissionMap.splitSettlement, level: 5)
+                == GroupEntityEmissionMap.splitSettlement.columns)
     }
 
     @Test("(1)(4) lo que viaja y lo que se hashea salen de la misma poda, y el emit del drain lleva el nivel de Grupos")

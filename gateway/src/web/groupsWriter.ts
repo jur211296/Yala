@@ -346,6 +346,9 @@ export async function addWebSettlement(env: Env, token: string, input: WebSettle
     date,
     is_confirmed: confirmed,
     recorded_by_member_key: await ref(recorder),
+    // g43_01 (manifest v5, 2.4 parte 3): cuándo se registró, con la hora del servidor. `date` la teclea la persona y
+    // puede ser de hace semanas; el recordatorio de deuda del iPhone cuenta desde la mayor de las dos.
+    recorded_at: new Date(nowMs).toISOString(),
   };
   if (note) fields.note = note;
   const d = delta("split_settlements", g.group_id, id, fields, hlc);

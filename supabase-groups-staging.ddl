@@ -51,6 +51,11 @@
 --   plain, manifest v4 `since: 4`): the group is a person (Compartido, lote 1). Woven IN-PLACE into §1 (table + column
 --   grant) and into the split_groups pull reader (returned LAST). apply_group_delta and create_group unchanged.
 --   PRODUCTION does NOT have it yet (Jürgen approved staging only).
+--   Then — 2026-12-09, NOT APPLIED ANYWHERE YET (deploy is Dan's) — g43_01_group_activity_dates:
+--   `split_expenses.edited_at` and `split_settlements.recorded_at` (timestamptz NULLABLE, plain, manifest v5 `since: 5`):
+--   when the expense was edited and the settlement was recorded, by the system clock (notificaciones 2.4, parte 3).
+--   Woven IN-PLACE into §1 (tables + column grants) and into the two pull readers (returned LAST).
+--   apply_group_delta unchanged (plain columns).
 --   ⚠️ STAGING IS THREE MIGRATIONS BEHIND: g13_04, g13_05 and g14_01 are applied in PRODUCTION only —
 --   there is no staging DDL credential (re-measured 2026-09-07). This mold therefore describes PRODUCTION;
 --   staging matches it only after those three are applied, in order.
@@ -205,6 +210,7 @@ create table public.split_expenses (
   schema_version integer not null default 1,
   updated_at timestamptz not null default now(),
   last_edited_by_member_key text,  -- g29_01 (2026-11-02): quién creó o editó el gasto; NULL = no se sabe
+  edited_at timestamptz,  -- g43_01 (2026-12-09, SIN APLICAR): cuándo se editó (hora del sistema); NULL = no se sabe
   primary key (group_id, sync_id)
 );
 create index split_expenses_seq on public.split_expenses (group_id, server_seq);
@@ -256,6 +262,7 @@ create table public.split_settlements (
   date timestamptz,
   is_confirmed boolean,
   recorded_by_member_key text,  -- g29_01 (2026-11-02): quién registró la liquidación; NULL = no se sabe
+  recorded_at timestamptz,  -- g43_01 (2026-12-09, SIN APLICAR): cuándo se registró (hora del sistema); NULL = no se sabe
   field_hlcs jsonb,
   hlc text not null,
   deleted boolean not null default false,
@@ -943,7 +950,7 @@ grant update (name, icon_name, color_hex, currency_code, simplify_debts, show_de
 -- el canal G2 nunca necesita mover una fila de grupo/identidad, y el PK-move es patológico.
 revoke update on public.split_expenses from authenticated;
 grant update (amount, currency_code, expense_description, note, date, created_at, paid_by_member_key,
-              split_type, is_settled, is_opening_balance, subcategory_name, last_edited_by_member_key,
+              split_type, is_settled, is_opening_balance, subcategory_name, last_edited_by_member_key, edited_at,
               field_hlcs, hlc, deleted, deleted_hlc, schema_version, updated_at)
   on public.split_expenses to authenticated;
 
@@ -954,7 +961,7 @@ grant update (expense_id, member_key, amount, is_paid,
 
 revoke update on public.split_settlements from authenticated;
 grant update (from_member_key, to_member_key, amount, currency_code, note, date, is_confirmed, recorded_by_member_key,
-              field_hlcs, hlc, deleted, deleted_hlc, schema_version, updated_at)
+              recorded_at, field_hlcs, hlc, deleted, deleted_hlc, schema_version, updated_at)
   on public.split_settlements to authenticated;
 
 
@@ -1557,7 +1564,8 @@ create or replace function public.groups_pull_rows_split_expenses(
   note text, date timestamptz, created_at timestamptz, paid_by_member_key text, split_type text,
   is_settled boolean, is_opening_balance boolean, subcategory_name text, field_hlcs jsonb,
   hlc text, deleted boolean, deleted_hlc text, server_seq bigint, schema_version integer, updated_at timestamptz,
-  last_edited_by_member_key text  -- g29_01, AL FINAL
+  last_edited_by_member_key text,  -- g29_01
+  edited_at timestamptz  -- g43_01, AL FINAL
 ) language sql security invoker stable set search_path = public, extensions as $$
   select
     t.group_id, t.sync_id,
@@ -1567,7 +1575,8 @@ create or replace function public.groups_pull_rows_split_expenses(
     t.date, t.created_at, t.paid_by_member_key, t.split_type,
     t.is_settled, t.is_opening_balance, t.subcategory_name, t.field_hlcs,
     t.hlc, t.deleted, t.deleted_hlc, t.server_seq, t.schema_version, t.updated_at,
-    t.last_edited_by_member_key
+    t.last_edited_by_member_key,
+    t.edited_at
   from public.split_expenses t
   where t.group_id = p_group_id and t.server_seq > p_after_seq
   order by t.server_seq asc
@@ -1598,14 +1607,16 @@ create or replace function public.groups_pull_rows_split_settlements(
   group_id text, sync_id uuid, from_member_key text, to_member_key text, amount text, currency_code text,
   note text, date timestamptz, is_confirmed boolean, field_hlcs jsonb, hlc text, deleted boolean,
   deleted_hlc text, server_seq bigint, schema_version integer, updated_at timestamptz,
-  recorded_by_member_key text  -- g29_01, AL FINAL
+  recorded_by_member_key text,  -- g29_01
+  recorded_at timestamptz  -- g43_01, AL FINAL
 ) language sql security invoker stable set search_path = public, extensions as $$
   select
     t.group_id, t.sync_id, t.from_member_key, t.to_member_key,
     public.yala_try_decrypt(t.amount, p_key), t.currency_code,
     public.yala_try_decrypt(t.note, p_key), t.date, t.is_confirmed, t.field_hlcs,
     t.hlc, t.deleted, t.deleted_hlc, t.server_seq, t.schema_version, t.updated_at,
-    t.recorded_by_member_key
+    t.recorded_by_member_key,
+    t.recorded_at
   from public.split_settlements t
   where t.group_id = p_group_id and t.server_seq > p_after_seq
   order by t.server_seq asc

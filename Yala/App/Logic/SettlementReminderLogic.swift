@@ -110,6 +110,53 @@ nonisolated enum SettlementReminderLogic {
         Set(due.map(\.toMemberID)).count == 1
     }
 
+    // MARK: - La fecha de cada hecho
+
+    /// La fecha de actividad de un hecho: la MAYOR entre la que teclea la persona y la que puso el sistema al apuntarlo.
+    ///
+    /// Un pago en efectivo del 1 de agosto registrado el 15 de septiembre es actividad del 15: con la fecha tecleada a
+    /// secas, el par quedaba «quieto desde hace 45 días» y el aviso podía salir minutos después de registrarlo. Y al revés,
+    /// la tecleada puede ser la mayor (una fecha futura por error): el clamp a `now` de `lastActivityByPair` la acota.
+    /// `system == nil` es una fila de antes del campo, o una que el servidor todavía no manda: cae a la del usuario, que es
+    /// exactamente lo que se medía antes de 2.4.
+    static func activityDate(user: Date, system: Date?) -> Date {
+        guard let system else { return user }
+        return max(user, system)
+    }
+
+    /// La fecha que el aviso enseña como «Última actividad»: la más reciente entre las deudas incluidas.
+    ///
+    /// Con una sola persona todas las deudas son del mismo par (otra moneda con la misma persona), así que es la de ese
+    /// par. Con varias, es la más reciente de todas: «todas llevan quietas desde entonces» sigue siendo verdad, y la más
+    /// vieja afirmaría quietud sobre un par que se movió después. `nil` si alguna deuda no tiene actividad conocida — no
+    /// pasa, porque `dueReminders` ya las descarta, pero un texto no se inventa una fecha.
+    static func lastActivityShown(due: [Debt], lastActivityByPair: [String: Date]) -> Date? {
+        var latest: Date?
+        for debt in due {
+            guard let at = lastActivityByPair[pairKey(debt.fromMemberID, debt.toMemberID)] else { return nil }
+            latest = latest.map { max($0, at) } ?? at
+        }
+        return latest
+    }
+
+    /// «2 de noviembre», en el idioma de la app; con el año solo si no es el año de `now` («28 de diciembre de 2025»).
+    /// Fecha concreta y no «hace semanas»: el encargo de 2.4 lo pide así, y «hace semanas» es justo lo que resultaba falso.
+    static func activityDateText(
+        _ date: Date,
+        now: Date,
+        locale: Locale,
+        calendar: Calendar = .current
+    ) -> String {
+        var style = Date.FormatStyle(date: .omitted, time: .omitted, locale: locale, calendar: calendar,
+                                     timeZone: calendar.timeZone)
+            .day()
+            .month(.wide)
+        if calendar.component(.year, from: date) != calendar.component(.year, from: now) {
+            style = style.year()
+        }
+        return date.formatted(style)
+    }
+
     // MARK: - La decisión
 
     /// Las deudas del usuario que hoy merecen un recordatorio, de la más quieta a la menos.

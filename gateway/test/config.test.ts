@@ -66,7 +66,7 @@ describe("GET /config — shape y semántica fail-closed", () => {
       },
       sync: {
         manifestVersion: 14,
-        groupsManifestVersion: 4,
+        groupsManifestVersion: 5,
       },
     });
   });

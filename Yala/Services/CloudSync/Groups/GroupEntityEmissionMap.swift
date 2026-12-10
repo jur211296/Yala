@@ -79,6 +79,9 @@ enum GroupEntityEmissionMap {
             ColumnEmitter("subcategory_name") { m, _ in Emit.text(m.subcategoryName) },
             // g29_01 (since 3, card xi74): quién creó o editó el gasto. Su `since` vive en `GroupsSyncCapability.columnSince`.
             ColumnEmitter("last_edited_by_member_key") { m, _ in Emit.text(m.lastEditedByMemberID) },
+            // g43_01 (since 5, 2.4 parte 3): cuándo se editó; el recordatorio de deuda cuenta desde ahí. `edited_at` y no
+            // `updated_at`, que en el servidor es columna del sistema. Cada edición lo cambia, así que viaja solo.
+            ColumnEmitter("edited_at") { m, _ in Emit.timestamp(m.editedAt) },
         ],
         // El autor VIAJA CON CADA EDICIÓN del formulario (`GroupExpenseService.updateExpense` escribe estos ocho campos y
         // el autor). Colgado solo de su keypath no saldría cuando el autor no cambia —reescribir el mismo valor no emite
@@ -98,6 +101,7 @@ enum GroupEntityEmissionMap {
             \SplitExpense.isOpeningBalance: ["is_opening_balance"],
             \SplitExpense.subcategoryName: ["subcategory_name", Self.expenseAuthorColumn],
             \SplitExpense.lastEditedByMemberID: [Self.expenseAuthorColumn],
+            \SplitExpense.editedAt: ["edited_at"],
         ]
     )
 
@@ -133,6 +137,8 @@ enum GroupEntityEmissionMap {
             ColumnEmitter("is_confirmed") { m, _ in .bool(m.isConfirmed) },
             // g29_01 (since 3, card xi74): quién registró la liquidación. Nace con ella: el alta emite todas las columnas.
             ColumnEmitter("recorded_by_member_key") { m, _ in Emit.text(m.recordedByMemberID) },
+            // g43_01 (since 5, 2.4 parte 3): cuándo se registró (la `date` la teclea la persona). Nace con la liquidación.
+            ColumnEmitter("recorded_at") { m, _ in Emit.timestamp(m.recordedAt) },
         ],
         columnKeyPaths: [
             \SplitSettlement.fromMemberID: ["from_member_key"],
@@ -143,6 +149,7 @@ enum GroupEntityEmissionMap {
             \SplitSettlement.date: ["date"],
             \SplitSettlement.isConfirmed: ["is_confirmed"],
             \SplitSettlement.recordedByMemberID: ["recorded_by_member_key"],
+            \SplitSettlement.recordedAt: ["recorded_at"],
         ]
     )
 

@@ -52,7 +52,7 @@ import os
 nonisolated enum GroupsSyncCapability {
 
     /// La versión del manifest de Grupos que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 4
+    static let clientManifestVersion = 5
 
     /// Versión del manifest de Grupos que estrena `split_groups.budget_limit_amount` (g14_01).
     static let budgetLimitSince = 2
@@ -65,13 +65,18 @@ nonisolated enum GroupsSyncCapability {
     /// grupo marcado es una persona, un grupo de dos que no se ve como grupo.
     static let personSince = 4
 
+    /// Versión que estrena las fechas del sistema de la actividad (g43_01, notificaciones 2.4 parte 3, 2026-12-09):
+    /// `split_expenses.edited_at` y `split_settlements.recorded_at`. Con ellas el recordatorio de deuda cuenta desde que
+    /// se registró el pago o se editó el gasto, no desde la fecha que tecleó la persona.
+    static let activityDatesSince = 5
+
     /// `since` de cada columna de Grupos posterior a la v1, por tabla (las que no están, 1). Espejo del `since` de
     /// `group_capability_manifest.json`, y `GroupsCapabilityManifestParityTests` exige que casen columna a columna.
     /// Vive aquí y no en el `ColumnEmitter`: ver la trampa de la cabecera.
     static let columnSince: [String: [String: Int]] = [
         "split_groups": ["budget_limit_amount": budgetLimitSince, "is_person": personSince],
-        "split_expenses": ["last_edited_by_member_key": changeAuthorSince],
-        "split_settlements": ["recorded_by_member_key": changeAuthorSince],
+        "split_expenses": ["last_edited_by_member_key": changeAuthorSince, "edited_at": activityDatesSince],
+        "split_settlements": ["recorded_by_member_key": changeAuthorSince, "recorded_at": activityDatesSince],
     ]
 
     /// `since` de una columna de Grupos (1 si no figura en `columnSince`).

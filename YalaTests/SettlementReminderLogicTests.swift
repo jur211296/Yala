@@ -338,6 +338,7 @@ struct SettlementReminderActivityTests {
                                 amount: 50, currencyCode: "PEN")
         s.isConfirmed = false
         s.date = daysAgo(2)
+        s.recordedAt = daysAgo(2)  // desde 2.4 el registro también cuenta; aquí coinciden
 
         let activities = GroupSettlementReminderService.activities(
             me: ME, expenses: [], shares: [], settlements: [s])

@@ -219,6 +219,9 @@ final class GroupExpenseService {
         expense.subcategoryName = subcategoryName
         // Autor de esta edición = el usuario actual (atribución "X actualizó" + autoexclusión del eco).
         expense.lastEditedByMemberID = currentUserMemberID(in: group)
+        // Hora de esta edición (2.4, parte 3): editar hoy un gasto viejo cambia la deuda hoy, y el recordatorio de deuda
+        // cuenta desde aquí. Cubre también los dos caminos del saldo inicial, que editan por este método.
+        expense.editedAt = Date.now
 
         // Create new shares
         for share in shares {

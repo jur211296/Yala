@@ -19,7 +19,7 @@ struct CompartidoMarcaPersonaTests {
 
     @Test("La v4 estrena is_person en split_groups, y su since vive en la capacidad, no en el emisor")
     func versionAndSince() {
-        #expect(GroupsSyncCapability.clientManifestVersion == 4)
+        #expect(GroupsSyncCapability.clientManifestVersion >= 4)  // desde g43_01 (2.4) va por la v5
         #expect(GroupsSyncCapability.personSince == 4)
         #expect(GroupsSyncCapability.since(table: "split_groups", column: "is_person") == 4)
         #expect(GroupEntityEmissionMap.splitGroup.emitters.contains { $0.column == "is_person" })

@@ -29,6 +29,11 @@ final class SplitSettlement {
     // nil = liquidación pre-campo o registrada por app vieja ⇒ fallback al comportamiento legado.
     // TODO(wire backend): CloudKit-only, igual que SplitExpense.lastEditedByMemberID.
     var recordedByMemberID: String?
+    // Cuándo se REGISTRÓ (hora del sistema). `date` la teclea la persona y puede ser de hace semanas: un pago en efectivo
+    // del 1 de agosto apuntado el 15 de septiembre. Lo pone el init, así que todo alta local lo lleva; el apply del pull
+    // lo copia de `split_settlements.recorded_at` (manifest de Grupos v5) o lo deja en nil si el servidor no lo manda.
+    // nil = liquidación de antes del campo: la actividad del recordatorio de deuda cae entonces a `date`.
+    var recordedAt: Date?
     var ckSystemFieldsData: Data?            // CKRecord system fields for conflict-free uploads
 
     init(
@@ -48,5 +53,6 @@ final class SplitSettlement {
         self.currencyCode = currencyCode
         self.note = note
         self.date = date
+        self.recordedAt = Date.now
     }
 }

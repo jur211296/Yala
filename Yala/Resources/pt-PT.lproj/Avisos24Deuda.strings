@@ -1,0 +1,4 @@
+/* Notificaciones 2.4, parte 3: el recordatorio de deuda dice la fecha del último gasto o pago entre las dos personas. Tabla propia. */
+
+/* Segunda línea del recordatorio de deuda. %@ es una fecha con el mes en letras y sin año si es el año en curso: «2 de noviembre». */
+"avisos24Deuda.ultimaActividad" = "Última atividade: %@.";

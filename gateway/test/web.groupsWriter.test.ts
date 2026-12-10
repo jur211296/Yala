@@ -319,6 +319,8 @@ describe("WebGroupsWriter · apuntar un pago", () => {
         date: { date: "2026-11-14T15:00:00.000Z" },
         is_confirmed: { is_confirmed: confirmed },
         recorded_by_member_key: { recorded_by_member_key: await ref("m-ana") },
+        // g43_01 (v5): la hora del servidor al registrarlo, no la `date` que se tecleó (14-nov 15:00).
+        recorded_at: { recorded_at: new Date(NOW).toISOString() },
       });
       const alerts = (fanOut.mock.calls.at(-1) as unknown as unknown[])[6] as Record<string, { locKey: string }>;
       expect(alerts[GID]?.locKey).toBe("notifications.groups.push.settlementAdded");
