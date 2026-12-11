@@ -130,48 +130,11 @@ struct PersonalCloudKitSchemaParityTests {
     /// **Los cinco campos de Ventas en cuotas 2.4 (2026-12-11)**: `CD_ScheduledPayment.CD_saleTotal`,
     /// `CD_saleInstallmentCount`, `CD_saleFirstDueDate`, `CD_saleCountsAs` y `CD_salePersonZoneID`. Solo los esquemas de
     /// desarrollo; Production lo despliega Dan antes de subir a TestFlight un build que los escriba.
-    static let pendingProductionDeploy: [String: Set<String>] = [
-        "yala-production.ckdb": [
-            "CD_Budget: falta CD_limitRule STRING",
-            "CD_Budget: falta CD_limitRulePercent DOUBLE",
-            "CD_ScheduledPayment: falta CD_loanAnnualRate DOUBLE",
-            "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
-            "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
-            "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
-            "CD_ScheduledPayment: falta CD_saleCountsAs STRING",
-            "CD_ScheduledPayment: falta CD_saleFirstDueDate TIMESTAMP",
-            "CD_ScheduledPayment: falta CD_saleInstallmentCount INT64",
-            "CD_ScheduledPayment: falta CD_salePersonZoneID STRING",
-            "CD_ScheduledPayment: falta CD_saleTotal DOUBLE",
-            "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
-            "CD_TransactionItem: falta CD_installmentCount INT64",
-            "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
-            "CD_Account: falta CD_annualYieldRate DOUBLE",
-            "CD_Account: falta CD_termDepositMaturity TIMESTAMP",
-            "CD_TransactionItem: falta CD_metaRef STRING",
-            "CD_SavingsGoal: falta el record type",
-        ],
-        "yala_dev-production.ckdb": [
-            "CD_Budget: falta CD_limitRule STRING",
-            "CD_Budget: falta CD_limitRulePercent DOUBLE",
-            "CD_ScheduledPayment: falta CD_loanAnnualRate DOUBLE",
-            "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
-            "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
-            "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
-            "CD_ScheduledPayment: falta CD_saleCountsAs STRING",
-            "CD_ScheduledPayment: falta CD_saleFirstDueDate TIMESTAMP",
-            "CD_ScheduledPayment: falta CD_saleInstallmentCount INT64",
-            "CD_ScheduledPayment: falta CD_salePersonZoneID STRING",
-            "CD_ScheduledPayment: falta CD_saleTotal DOUBLE",
-            "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
-            "CD_TransactionItem: falta CD_installmentCount INT64",
-            "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
-            "CD_Account: falta CD_annualYieldRate DOUBLE",
-            "CD_Account: falta CD_termDepositMaturity TIMESTAMP",
-            "CD_TransactionItem: falta CD_metaRef STRING",
-            "CD_SavingsGoal: falta el record type",
-        ],
-    ]
+    ///
+    /// Ya están en Production los 17 campos y `CD_SavingsGoal` de arriba: los desplegó Dan el 11-dic-2026 en los dos
+    /// contenedores (`yala` y `yala.dev`), y los cuatro `.ckdb` de `yala*` se re-exportaron con `cktool export-schema`
+    /// ese día (Development coincide con Production). La lista queda vacía hasta el próximo campo.
+    static let pendingProductionDeploy: [String: Set<String>] = [:]
 
     private static var schemasDir: URL {
         URL(fileURLWithPath: #filePath)
