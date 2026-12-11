@@ -731,6 +731,7 @@ final class DevSeedService {
         deleteAll(CashFlowOverride.self, in: context)
         deleteAll(CashFlowLine.self, in: context)
         deleteAll(CashFlowPlan.self, in: context)
+        deleteAll(SavingsGoal.self, in: context)
         deleteAll(Subcategory.self, in: context)
         deleteAll(Category.self, in: context)
 

@@ -335,8 +335,10 @@ struct NonFiniteMoneyApplyTests {
         let columns = try Self.manifestMoneyColumns()
         // 14 + el extra y el monto fijo en otra moneda del flujo de caja (v8, 2026-11-21) + el límite de la tarjeta (v10)
         // + el porcentaje de la regla del límite del presupuesto (v15, 2026-12-10)
-        // + el monto y la tasa del préstamo del banco y la tasa de la compra en cuotas (v16, Cuotas 2.4).
-        #expect(columns.count == 21)
+        // + el monto y la tasa del préstamo del banco y la tasa de la compra en cuotas (v16, Cuotas 2.4)
+        // + la TREA de la cuenta y el objetivo y el monto mensual de la meta (v17, Metas 2.4).
+        #expect(columns.count == 24)
+        #expect(columns.contains { $0 == ("savings_goals", "target_amount") })
         #expect(columns.contains { $0 == ("scheduled_payments", "loan_principal") })
         #expect(columns.contains { $0 == ("budgets", "limit_rule_percent") })
         #expect(columns.contains { $0 == ("accounts", "credit_limit") })

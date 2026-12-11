@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Spaardoelen";
+"metas.hero.label" = "In je spaardoelen";
+"metas.hero.of %@" = "van %@";
+"metas.hero.count %d" = "Spaardoelen: %d";
+"metas.hero.rate %@" = "Deze maand heb je %@ opzijgezet van wat er binnenkwam";
+"metas.unassigned %1$@ %2$@" = "Je hebt %1$@ niet toegewezen op %2$@.";
+"metas.unassigned.action" = "Verdelen";
+"metas.drop.notice %1$@ %2$@" = "%2$@ is %1$@ meer gedaald dan er niet toegewezen was.";
+"metas.drop.action" = "Uit welk doel komt het?";
+"metas.section.goals" = "Spaardoelen";
+"metas.section.accounts" = "Rekeningen die je doelen vullen";
+"metas.section.done" = "Bereikt";
+"metas.row.of %1$@ %2$@" = "%1$@ van %2$@";
+"metas.row.arrives %@" = "In jouw tempo haal je het in %@";
+"metas.row.short %1$@ %2$@" = "Je komt %1$@ per maand tekort voor %2$@";
+"metas.row.onTime %@" = "Op schema: je haalt het in %@";
+"metas.row.never" = "In dit tempo haal je het niet in 20 jaar";
+"metas.row.done" = "Bereikt";
+"metas.account.balance %@" = "Saldo %@";
+"metas.account.rate %@" = "Rente per jaar %@";
+"metas.account.unassigned %@" = "%@ niet toegewezen";
+"metas.add" = "Nieuw spaardoel";
+"metas.empty.title" = "Geen spaardoelen";
+"metas.empty.message" = "Kies een of meer rekeningen en Yala vult je doelen met wat erop binnenkomt.";
+"metas.noAccounts.title" = "Voeg een rekening toe";
+"metas.noAccounts.message" = "Een spaardoel vult zich met wat er op je rekeningen binnenkomt. Voeg er een toe in Rekeningen en kom hier terug.";
+"metas.perMonth %@" = "%@ per maand";
+
+/* Detalle */
+"metas.detail.hero" = "Je hebt";
+"metas.detail.ofFor %1$@ %2$@" = "van %1$@ voor %2$@";
+"metas.detail.ofNoDate %@" = "van %@ · zonder datum";
+"metas.action.add" = "Toevoegen";
+"metas.action.withdraw" = "Opnemen";
+"metas.action.use" = "Gebruiken";
+"metas.detail.where" = "Waar het staat";
+"metas.detail.projection" = "Prognose";
+"metas.detail.arrives %@" = "In dit tempo haal je het in %@.";
+"metas.detail.needs %1$@ %2$@" = "Voor %1$@ heb je %2$@ per maand nodig.";
+"metas.detail.early %@" = "Je haalt het in %@, voor je datum.";
+"metas.detail.never" = "In dit tempo haal je het niet in 20 jaar.";
+"metas.detail.rhythm %@" = "Je tempo: %@ per maand, het gemiddelde van de laatste 3 maanden, met de rente van de rekening.";
+"metas.detail.monthly" = "Krijgt van wat binnenkomt";
+"metas.detail.explain" = "Opnemen zet het geld terug als niet toegewezen. Gebruiken legt een uitgave vast die met het doel is betaald: het doel daalt en de uitgave telt niet mee in je budget van de maand.";
+"metas.detail.doneNotice" = "Gelukt! Het geld blijft in het doel tot je het gebruikt of opneemt.";
+"metas.detail.edit" = "Wijzig";
+"metas.detail.delete" = "Spaardoel verwijderen";
+"metas.delete.title" = "Dit spaardoel verwijderen?";
+"metas.delete.message" = "Het geld blijft op je rekeningen en is weer niet toegewezen.";
+
+/* Formulario */
+"metas.editor.newTitle" = "Nieuw spaardoel";
+"metas.editor.editTitle" = "Spaardoel wijzigen";
+"metas.editor.name" = "Naam";
+"metas.editor.namePlaceholder" = "Bijv. Reis naar Cusco";
+"metas.editor.target" = "Doelbedrag";
+"metas.editor.hasDate" = "Met datum";
+"metas.editor.date" = "Datum";
+"metas.editor.accounts" = "Rekeningen die het vullen";
+"metas.editor.accountsFooter" = "Het doel groeit met wat er op deze rekeningen binnenkomt.";
+"metas.editor.start" = "Om te beginnen, van wat er al is";
+"metas.editor.from %@" = "Van %@";
+"metas.editor.startsAt %@" = "Begint bij %@.";
+"metas.editor.monthly" = "Van wat binnenkomt, per maand";
+"metas.editor.monthlyFooter" = "Elke keer dat er geld op deze rekeningen binnenkomt, krijgt het doel tot dit bedrag in de maand. Een ontvangen lening, een saldocorrectie of geld tussen twee doelrekeningen wordt niet verdeeld.";
+"metas.editor.needs %1$@ %2$@" = "Je komt %1$@ per maand tekort voor %2$@.";
+"metas.editor.missing" = "De naam, het doelbedrag of een rekening ontbreekt";
+"metas.editor.tooMuch" = "Dat is meer dan er op die rekening niet toegewezen is";
+"metas.saveError" = "Opslaan lukt niet. Probeer het opnieuw.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Aan het doel toevoegen";
+"metas.move.withdrawTitle" = "Uit het doel opnemen";
+"metas.move.goal" = "Spaardoel";
+"metas.move.account" = "Rekening";
+"metas.move.amount" = "Bedrag";
+"metas.move.available %@" = "Je kunt tot %@ verplaatsen";
+"metas.move.addFooter" = "Het geld staat al op de rekening: het gaat van niet toegewezen naar het doel.";
+"metas.move.withdrawFooter" = "Het is weer niet toegewezen op de rekening. Om het van de rekening te halen, leg je een overboeking vast.";
+"metas.move.tooMuch" = "Dat is meer dan je kunt verplaatsen";
+"metas.use.title" = "Geld uit het doel gebruiken";
+"metas.use.description" = "Omschrijving";
+"metas.use.descriptionPlaceholder" = "Bijv. Vliegtickets";
+"metas.use.category" = "Categorie";
+"metas.use.chooseCategory" = "Kies";
+"metas.use.date" = "Datum";
+"metas.use.footer" = "Het wordt vastgelegd als uitgave van de rekening. Het doel daalt en de uitgave telt niet mee in je budget van de maand.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "Uit welk doel komt %@?";
+"metas.drop.has %@" = "Heeft hier %@";
+"metas.drop.footer" = "Wat niet toegewezen was, is al gebruikt. Kies het doel dat de rest betaalde.";
+"metas.drop.done" = "Klaar";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Rente van de rekening";
+"metas.interest.rate" = "Rente per jaar (%)";
+"metas.interest.hasMaturity" = "Termijndeposito";
+"metas.interest.maturity" = "Vervalt";
+"metas.interest.projected %@" = "Verwachte rente deze maand: %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Tot %2$@: %1$@";
+"metas.interest.footer" = "Het is een prognose: je saldo's veranderen pas als je de rente vastlegt.";
+"metas.interest.register" = "Rente vastleggen";
+"metas.interest.amount" = "Rente die de bank betaalde";
+"metas.interest.note" = "Rente";
+"metas.interest.registerFooter" = "Het wordt vastgelegd als inkomen op de rekening en verdeeld over de doelen naar wat elk daar heeft.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "Voor spaardoelen";
+"metas.cashflow.arrives %@" = "Je haalt %@.";
+"metas.cashflow.after %@" = "Na je spaardoelen: %@";

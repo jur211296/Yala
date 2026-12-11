@@ -104,6 +104,10 @@ struct EntityApplyParityTests {
         assertParity(EntityEmissionMap.groupBridgePreference, EntityApplyMap.groupBridgePreference)
     }
 
+    @Test func savingsGoal_applyMatchesEmission() {
+        assertParity(EntityEmissionMap.savingsGoal, EntityApplyMap.savingsGoal)
+    }
+
     /// El groupByColumn del apply debe ser EL MISMO objeto lógico que el de emission (LWW por-unidad
     /// coherente con las unidades que viajan en field_hlcs).
     @Test func groupByColumn_isSharedWithEmission() {
@@ -123,5 +127,6 @@ struct EntityApplyParityTests {
         #expect(EntityApplyMap.cashFlowLine.groupByColumn == EntityEmissionMap.cashFlowLine.groupByColumn)
         #expect(EntityApplyMap.cashFlowOverride.groupByColumn == EntityEmissionMap.cashFlowOverride.groupByColumn)
         #expect(EntityApplyMap.groupBridgePreference.groupByColumn == EntityEmissionMap.groupBridgePreference.groupByColumn)
+        #expect(EntityApplyMap.savingsGoal.groupByColumn == EntityEmissionMap.savingsGoal.groupByColumn)
     }
 }

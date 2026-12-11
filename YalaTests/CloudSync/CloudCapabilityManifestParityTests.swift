@@ -62,6 +62,7 @@ struct CloudCapabilityManifestParityTests {
         "scheduled_payments", "inbox_drafts", "favorite_payments", "merchant_memory",
         "exchange_rates", "notification_items", "cashflow_plans", "cashflow_lines",
         "cashflow_overrides", "group_bridge_prefs",
+        "savings_goals",
     ]
 
     // MARK: - Paths (vía #filePath)

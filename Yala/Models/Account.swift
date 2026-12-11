@@ -72,6 +72,14 @@ final class Account {
     /// escriba. Modo Nube: `accounts.capture_rules_raw`, `since: 9`.
     var captureRulesRaw: String?
 
+    /// La TREA de una cuenta de ahorro o un depósito a plazo, como fracción (0.045 = 4.5 %). `nil` = sin interés. Solo
+    /// proyecta el interés ganado en Metas: ningún saldo cambia hasta «Registrar interés» (Metas 2.4, criterio 10). Viaja
+    /// por iCloud (`CD_annualYieldRate`) y en Modo Nube desde la v17 (`accounts.annual_yield_rate`).
+    var annualYieldRate: Double?
+    /// Cuándo vence un depósito a plazo. `nil` = no es un depósito a plazo. Viaja igual que la TREA
+    /// (`accounts.term_deposit_maturity`).
+    var termDepositMaturity: Date?
+
     /// Relación inversa con budgets (muchos-a-muchos) - CloudKit: must be optional
     @Relationship(deleteRule: .nullify)
     var budgets: [Budget]?

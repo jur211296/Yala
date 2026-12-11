@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "目標";
+"metas.hero.label" = "目標に入っている額";
+"metas.hero.of %@" = "%@ のうち";
+"metas.hero.count %d" = "目標：%d";
+"metas.hero.rate %@" = "今月は入ってきたお金の %@ を取り分けました";
+"metas.unassigned %1$@ %2$@" = "%2$@ に未割り当ての %1$@ があります。";
+"metas.unassigned.action" = "振り分ける";
+"metas.drop.notice %1$@ %2$@" = "%2$@ が未割り当て分より %1$@ 多く減りました。";
+"metas.drop.action" = "どの目標から出しますか？";
+"metas.section.goals" = "目標";
+"metas.section.accounts" = "目標を満たす口座";
+"metas.section.done" = "達成済み";
+"metas.row.of %1$@ %2$@" = "%2$@ のうち %1$@";
+"metas.row.arrives %@" = "今のペースなら %@ に達成";
+"metas.row.short %1$@ %2$@" = "%2$@ までに月 %1$@ 足りません";
+"metas.row.onTime %@" = "順調：%@ に達成";
+"metas.row.never" = "このペースでは20年以内に達成できません";
+"metas.row.done" = "達成";
+"metas.account.balance %@" = "残高 %@";
+"metas.account.rate %@" = "年利 %@";
+"metas.account.unassigned %@" = "未割り当て %@";
+"metas.add" = "新しい目標";
+"metas.empty.title" = "目標がありません";
+"metas.empty.message" = "口座を1つ以上選ぶと、Yala がその口座に入ってくるお金で目標を満たしていきます。";
+"metas.noAccounts.title" = "口座を追加";
+"metas.noAccounts.message" = "目標は口座に入ってくるお金で満たされます。「口座」で口座を追加してから戻ってください。";
+"metas.perMonth %@" = "月 %@";
+
+/* Detalle */
+"metas.detail.hero" = "現在";
+"metas.detail.ofFor %1$@ %2$@" = "%1$@ のうち・%2$@ まで";
+"metas.detail.ofNoDate %@" = "%@ のうち・期限なし";
+"metas.action.add" = "追加";
+"metas.action.withdraw" = "引き出す";
+"metas.action.use" = "使う";
+"metas.detail.where" = "保管場所";
+"metas.detail.projection" = "見通し";
+"metas.detail.arrives %@" = "このペースなら %@ に達成します。";
+"metas.detail.needs %1$@ %2$@" = "%1$@ までには月 %2$@ が必要です。";
+"metas.detail.early %@" = "%@ に達成。期限より早いです。";
+"metas.detail.never" = "このペースでは20年以内に達成できません。";
+"metas.detail.rhythm %@" = "あなたのペース：月 %@（直近3か月の平均、口座の利息込み）。";
+"metas.detail.monthly" = "入ってくるお金から受け取る額";
+"metas.detail.explain" = "「引き出す」はお金を未割り当てに戻します。「使う」は目標から支払った支出を記録します。目標の額は減り、その支出は今月の予算に含まれません。";
+"metas.detail.doneNotice" = "達成しました！使うか引き出すまで、お金は目標に残ります。";
+"metas.detail.edit" = "編集";
+"metas.detail.delete" = "目標を削除";
+"metas.delete.title" = "この目標を削除しますか？";
+"metas.delete.message" = "お金は口座に残り、未割り当てに戻ります。";
+
+/* Formulario */
+"metas.editor.newTitle" = "新しい目標";
+"metas.editor.editTitle" = "目標を編集";
+"metas.editor.name" = "名前";
+"metas.editor.namePlaceholder" = "例：クスコ旅行";
+"metas.editor.target" = "目標額";
+"metas.editor.hasDate" = "期限を設定";
+"metas.editor.date" = "期限";
+"metas.editor.accounts" = "この目標を満たす口座";
+"metas.editor.accountsFooter" = "これらの口座に入ってくるお金で目標が増えます。";
+"metas.editor.start" = "まずは、今ある分から";
+"metas.editor.from %@" = "%@ から";
+"metas.editor.startsAt %@" = "%@ からスタート。";
+"metas.editor.monthly" = "入ってくるお金から（月額）";
+"metas.editor.monthlyFooter" = "これらの口座にお金が入るたびに、目標はその月にこの額まで受け取ります。受け取ったローン、残高の調整、目標用の口座どうしの移動は振り分けません。";
+"metas.editor.needs %1$@ %2$@" = "%2$@ までに月 %1$@ 足りません。";
+"metas.editor.missing" = "名前、目標額、または口座がありません";
+"metas.editor.tooMuch" = "その口座の未割り当て額を超えています";
+"metas.saveError" = "保存できませんでした。もう一度お試しください。";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "目標に追加";
+"metas.move.withdrawTitle" = "目標から引き出す";
+"metas.move.goal" = "目標";
+"metas.move.account" = "口座";
+"metas.move.amount" = "金額";
+"metas.move.available %@" = "最大 %@ まで移せます";
+"metas.move.addFooter" = "お金はすでに口座にあります。未割り当てから目標に移ります。";
+"metas.move.withdrawFooter" = "口座の未割り当てに戻ります。口座から出すには、振替を記録してください。";
+"metas.move.tooMuch" = "移せる額を超えています";
+"metas.use.title" = "目標のお金を使う";
+"metas.use.description" = "説明";
+"metas.use.descriptionPlaceholder" = "例：航空券";
+"metas.use.category" = "カテゴリ";
+"metas.use.chooseCategory" = "選択";
+"metas.use.date" = "日付";
+"metas.use.footer" = "口座の支出として記録されます。目標の額は減り、その支出は今月の予算に含まれません。";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "%@ はどの目標から出しますか？";
+"metas.drop.has %@" = "ここに %@";
+"metas.drop.footer" = "未割り当て分はすでに使われています。残りを支払った目標を選んでください。";
+"metas.drop.done" = "完了";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "口座の利息";
+"metas.interest.rate" = "年利（%）";
+"metas.interest.hasMaturity" = "定期預金";
+"metas.interest.maturity" = "満期";
+"metas.interest.projected %@" = "今月の予想利息：%@";
+"metas.interest.toMaturity %1$@ %2$@" = "%2$@ まで：%1$@";
+"metas.interest.footer" = "これは見通しです。利息を記録するまで残高は変わりません。";
+"metas.interest.register" = "利息を記録";
+"metas.interest.amount" = "銀行が支払った利息";
+"metas.interest.note" = "利息";
+"metas.interest.registerFooter" = "口座の収入として記録され、各目標がその口座に持つ額に応じて振り分けられます。";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "目標用";
+"metas.cashflow.arrives %@" = "%@ を達成。";
+"metas.cashflow.after %@" = "目標の後: %@";

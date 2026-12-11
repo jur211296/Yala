@@ -1,0 +1,114 @@
+/* Metas 2.4 (lote P06): ahorros con metas atadas a tus cuentas. */
+
+/* Chip y lista */
+"metas.chip.title" = "Goals";
+"metas.hero.label" = "In your goals";
+"metas.hero.of %@" = "of %@";
+"metas.hero.count %d" = "Goals: %d";
+"metas.hero.rate %@" = "This month you set aside %@ of what came in";
+"metas.unassigned %1$@ %2$@" = "You have %1$@ unassigned in %2$@.";
+"metas.unassigned.action" = "Split it";
+"metas.drop.notice %1$@ %2$@" = "%2$@ dropped %1$@ more than what was unassigned.";
+"metas.drop.action" = "Which goal does it come from?";
+"metas.section.goals" = "Goals";
+"metas.section.accounts" = "Accounts that fill your goals";
+"metas.section.done" = "Reached";
+"metas.row.of %1$@ %2$@" = "%1$@ of %2$@";
+"metas.row.arrives %@" = "At your pace you get there in %@";
+"metas.row.short %1$@ %2$@" = "You need %1$@ more a month for %2$@";
+"metas.row.onTime %@" = "On track: you get there in %@";
+"metas.row.never" = "At this pace you won't get there in 20 years";
+"metas.row.done" = "Reached";
+"metas.account.balance %@" = "Balance %@";
+"metas.account.rate %@" = "APY %@";
+"metas.account.unassigned %@" = "%@ unassigned";
+"metas.add" = "New goal";
+"metas.empty.title" = "No goals";
+"metas.empty.message" = "Pick one or more accounts and Yala fills your goals with what comes into them.";
+"metas.noAccounts.title" = "Add an account";
+"metas.noAccounts.message" = "A goal fills up with what comes into your accounts. Add one in Accounts and come back here.";
+"metas.perMonth %@" = "%@ a month";
+
+/* Detalle */
+"metas.detail.hero" = "You have";
+"metas.detail.ofFor %1$@ %2$@" = "of %1$@ for %2$@";
+"metas.detail.ofNoDate %@" = "of %@ · no date";
+"metas.action.add" = "Add";
+"metas.action.withdraw" = "Withdraw";
+"metas.action.use" = "Use";
+"metas.detail.where" = "Where it is";
+"metas.detail.projection" = "Projection";
+"metas.detail.arrives %@" = "At this pace you get there in %@.";
+"metas.detail.needs %1$@ %2$@" = "For %1$@ you need %2$@ a month.";
+"metas.detail.early %@" = "You get there in %@, ahead of your date.";
+"metas.detail.never" = "At this pace you won't get there in 20 years.";
+"metas.detail.rhythm %@" = "Your pace: %@ a month, the average of the last 3 months, with the account's interest.";
+"metas.detail.monthly" = "Gets from what comes in";
+"metas.detail.explain" = "Withdraw puts the money back as unassigned. Use records an expense paid from the goal: the goal goes down and the expense doesn't count toward this month's budget.";
+"metas.detail.doneNotice" = "You made it! The money stays in the goal until you use it or withdraw it.";
+"metas.detail.edit" = "Edit";
+"metas.detail.delete" = "Delete goal";
+"metas.delete.title" = "Delete this goal?";
+"metas.delete.message" = "The money stays in your accounts and goes back to unassigned.";
+
+/* Formulario */
+"metas.editor.newTitle" = "New goal";
+"metas.editor.editTitle" = "Edit goal";
+"metas.editor.name" = "Name";
+"metas.editor.namePlaceholder" = "E.g. Trip to Cusco";
+"metas.editor.target" = "Target";
+"metas.editor.hasDate" = "With a date";
+"metas.editor.date" = "Date";
+"metas.editor.accounts" = "Accounts that fill it";
+"metas.editor.accountsFooter" = "The goal grows with what comes into these accounts.";
+"metas.editor.start" = "To start, from what's already there";
+"metas.editor.from %@" = "From %@";
+"metas.editor.startsAt %@" = "Starts at %@.";
+"metas.editor.monthly" = "From what comes in, per month";
+"metas.editor.monthlyFooter" = "Every time money comes into these accounts, the goal gets up to this amount for the month. A loan you received, a balance adjustment or money moving between two goal accounts isn't split.";
+"metas.editor.needs %1$@ %2$@" = "You need %1$@ a month for %2$@.";
+"metas.editor.missing" = "The name, target or an account is missing";
+"metas.editor.tooMuch" = "That's more than what's unassigned in that account";
+"metas.saveError" = "Couldn't save. Try again.";
+
+/* Agregar, Retirar y Usar */
+"metas.move.addTitle" = "Add to the goal";
+"metas.move.withdrawTitle" = "Withdraw from the goal";
+"metas.move.goal" = "Goal";
+"metas.move.account" = "Account";
+"metas.move.amount" = "Amount";
+"metas.move.available %@" = "You can move up to %@";
+"metas.move.addFooter" = "The money is already in the account: it goes from unassigned to the goal.";
+"metas.move.withdrawFooter" = "It goes back to unassigned in the account. To take it out of the account, record a transfer.";
+"metas.move.tooMuch" = "That's more than you can move";
+"metas.use.title" = "Use money from the goal";
+"metas.use.description" = "Description";
+"metas.use.descriptionPlaceholder" = "E.g. Plane tickets";
+"metas.use.category" = "Category";
+"metas.use.chooseCategory" = "Choose";
+"metas.use.date" = "Date";
+"metas.use.footer" = "It's recorded as an expense of the account. The goal goes down and the expense doesn't count toward this month's budget.";
+
+/* ¿De qué meta salen? */
+"metas.drop.title %@" = "Which goal does %@ come from?";
+"metas.drop.has %@" = "Has %@ here";
+"metas.drop.footer" = "What was unassigned is already used. Pick the goal that paid the rest.";
+"metas.drop.done" = "Done";
+
+/* Interés de la cuenta */
+"metas.interest.title" = "Account interest";
+"metas.interest.rate" = "APY (%)";
+"metas.interest.hasMaturity" = "Term deposit";
+"metas.interest.maturity" = "Matures";
+"metas.interest.projected %@" = "Projected interest this month: %@";
+"metas.interest.toMaturity %1$@ %2$@" = "Until %2$@: %1$@";
+"metas.interest.footer" = "It's a projection: it doesn't change your balances until you record the interest.";
+"metas.interest.register" = "Record interest";
+"metas.interest.amount" = "Interest the bank paid";
+"metas.interest.note" = "Interest";
+"metas.interest.registerFooter" = "It's recorded as income in the account and split among its goals by what each one has there.";
+
+/* Flujo de caja */
+"metas.cashflow.line" = "For goals";
+"metas.cashflow.arrives %@" = "You reach %@.";
+"metas.cashflow.after %@" = "After your goals: %@";

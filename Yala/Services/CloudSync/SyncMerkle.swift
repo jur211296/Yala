@@ -90,8 +90,10 @@ enum SyncMerkle {
         var digests: [String: Data] = [:]
         var entities: [String: EntitySummary] = [:]
 
-        // Las 16 tablas del manifest parten como vacías (hash de "").
-        for table in EntityEmissionMap.catalog.keys {
+        // Las tablas del manifest que existen en este nivel parten como vacías (hash de ""). Una tabla que estrena una
+        // versión posterior (`savings_goals`, v17) no entra: el Worker tampoco la hashea para este nivel, y el root
+        // divergiría.
+        for table in EntityEmissionMap.catalog.keys where EntityEmissionMap.tableSince(table) <= capabilityLevel {
             digests[table] = emptyDigest
             entities[table] = EntitySummary(count: 0, hashHex: hexString(emptyDigest))
         }
@@ -150,7 +152,11 @@ enum SyncMerkle {
             (EntityEmissionMap.groupBridgePreference.table,
              collectLeaves(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference,
                            identity: { $0.id }, overrides: overrides, level: capabilityLevel, context: context)),
-        ]
+        ] + (EntityEmissionMap.savingsGoal.exists(at: capabilityLevel) ? [
+            (EntityEmissionMap.savingsGoal.table,
+             collectLeaves(SavingsGoal.self, emission: EntityEmissionMap.savingsGoal,
+                           identity: { $0.id }, overrides: overrides, level: capabilityLevel, context: context)),
+        ] : [])
         for (table, leaves) in computed {
             let digest = entityDigest(leaves)
             digests[table] = digest

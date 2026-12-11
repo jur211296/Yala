@@ -147,16 +147,25 @@ struct EntityEmission<Model: AnyObject> {
     /// `tag_refs`). `syncID` NUNCA está aquí (es la PK, no columna de dominio). Vacío en las 10 entidades
     /// aún no cableadas.
     let columnKeyPaths: [PartialKeyPath<Model>: [String]]
+    /// Versión del manifest que estrena la TABLA (`since` de la entidad en `capability_manifest.json`). Con un nivel
+    /// menor la tabla no existe para el backend: ninguna fila se emite, se sube ni se hashea (el Worker la salta entera
+    /// en el pull y en el Merkle). Las 16 de antes de Metas 2.4 son 1.
+    let since: Int
 
     init(
         table: String,
+        since: Int = 1,
         emitters: [ColumnEmitter<Model>],
         columnKeyPaths: [PartialKeyPath<Model>: [String]] = [:]
     ) {
         self.table = table
+        self.since = since
         self.emitters = emitters
         self.columnKeyPaths = columnKeyPaths
     }
+
+    /// ¿Existe la tabla en la versión `level` del manifest?
+    func exists(at level: Int) -> Bool { since <= level }
 
     /// Set de columnas emitidas (para el parity contra el manifest). TODAS, con cualquier `since`.
     var columns: Set<String> { Set(emitters.map(\.column)) }
@@ -229,6 +238,9 @@ enum EntityEmissionMap {
             ColumnEmitter("installment_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
                 Emit.timestamp(m.installmentFirstDueDate)
             },
+            // De qué meta salió el gasto (Metas 2.4): `uso:<meta>` o `interes`. `nil` en todo lo demás: la columna nace
+            // NULL en el servidor.
+            ColumnEmitter("meta_ref", since: SyncCapability.metasSince) { m, _ in Emit.text(m.metaRef) },
         ],
         columnKeyPaths: [
             \TransactionItem.date: ["date", "local_day"],
@@ -261,6 +273,7 @@ enum EntityEmissionMap {
             \TransactionItem.installmentCount: ["installment_count"],
             \TransactionItem.installmentAnnualRate: ["installment_annual_rate"],
             \TransactionItem.installmentFirstDueDate: ["installment_first_due_date"],
+            \TransactionItem.metaRef: ["meta_ref"],
         ]
     )
 
@@ -657,6 +670,12 @@ enum EntityEmissionMap {
             ColumnEmitter("credit_limit", since: SyncCapability.creditLimitSince) { m, _ in
                 Emit.money(m.creditLimit)
             },
+            // La TREA y el vencimiento de una cuenta de ahorro o un depósito a plazo (Metas 2.4). `nil` en toda cuenta
+            // que no los tiene: las columnas nacen NULL en el servidor.
+            ColumnEmitter("annual_yield_rate", since: SyncCapability.metasSince) { m, _ in Emit.rate(m.annualYieldRate) },
+            ColumnEmitter("term_deposit_maturity", since: SyncCapability.metasSince) { m, _ in
+                Emit.timestamp(m.termDepositMaturity)
+            },
         ],
         columnKeyPaths: [
             \Account.name: ["name"],
@@ -676,6 +695,8 @@ enum EntityEmissionMap {
             \Account.creditCardReminderDaysBefore: ["credit_card_reminder_days_before"],
             \Account.captureRulesRaw: ["capture_rules_raw"],
             \Account.creditLimit: ["credit_limit"],
+            \Account.annualYieldRate: ["annual_yield_rate"],
+            \Account.termDepositMaturity: ["term_deposit_maturity"],
         ]
     )
 
@@ -892,6 +913,56 @@ enum EntityEmissionMap {
         ]
     )
 
+    // MARK: savings_goals — CABLEADA (Metas 2.4, v17; identidad = `id`)
+
+    /// La primera tabla que estrena una versión del manifest: la tabla entera y cada columna llevan `since: 17`. Lo que la
+    /// meta lleva no viaja: se deriva del historial de sus cuentas en cada teléfono (`MetasCalculo`). Viaja lo que decidió
+    /// la persona, incluidos los movimientos en JSON.
+    static let savingsGoal = EntityEmission<SavingsGoal>(
+        table: "savings_goals",
+        since: SyncCapability.metasSince,
+        emitters: [
+            ColumnEmitter("name", since: SyncCapability.metasSince) { m, _ in .string(m.name) },
+            ColumnEmitter("target_amount", since: SyncCapability.metasSince) { m, _ in .money(m.targetAmount) },
+            ColumnEmitter("target_date", since: SyncCapability.metasSince) { m, _ in Emit.timestamp(m.targetDate) },
+            ColumnEmitter("monthly_amount", since: SyncCapability.metasSince) { m, _ in .money(m.monthlyAmount) },
+            ColumnEmitter("currency_code", since: SyncCapability.metasSince) { m, _ in .string(m.currencyCode) },
+            ColumnEmitter("account_ids_raw", since: SyncCapability.metasSince) { m, _ in .string(m.accountIDsRaw) },
+            ColumnEmitter("initial_allocations_raw", since: SyncCapability.metasSince) { m, _ in
+                .string(m.initialAllocationsRaw)
+            },
+            ColumnEmitter("movements_raw", since: SyncCapability.metasSince) { m, _ in .string(m.movementsRaw) },
+            ColumnEmitter("color_hex", since: SyncCapability.metasSince) { m, _ in .string(m.colorHex) },
+            ColumnEmitter("icon_name", since: SyncCapability.metasSince) { m, _ in .string(m.iconName) },
+            ColumnEmitter("sort_order", since: SyncCapability.metasSince) { m, _ in .int(m.sortOrder) },
+            ColumnEmitter("completed_at", since: SyncCapability.metasSince) { m, _ in Emit.timestamp(m.completedAt) },
+            ColumnEmitter("is_archived", since: SyncCapability.metasSince) { m, _ in .bool(m.isArchived) },
+            ColumnEmitter("created_at", since: SyncCapability.metasSince) { m, _ in .timestamp(m.createdAt) },
+        ],
+        columnKeyPaths: [
+            \SavingsGoal.name: ["name"],
+            \SavingsGoal.targetAmount: ["target_amount"],
+            \SavingsGoal.targetDate: ["target_date"],
+            \SavingsGoal.monthlyAmount: ["monthly_amount"],
+            \SavingsGoal.currencyCode: ["currency_code"],
+            \SavingsGoal.accountIDsRaw: ["account_ids_raw"],
+            \SavingsGoal.initialAllocationsRaw: ["initial_allocations_raw"],
+            \SavingsGoal.movementsRaw: ["movements_raw"],
+            \SavingsGoal.colorHex: ["color_hex"],
+            \SavingsGoal.iconName: ["icon_name"],
+            \SavingsGoal.sortOrder: ["sort_order"],
+            \SavingsGoal.completedAt: ["completed_at"],
+            \SavingsGoal.isArchived: ["is_archived"],
+            \SavingsGoal.createdAt: ["created_at"],
+        ]
+    )
+
+    /// tabla → versión del manifest que la estrena. 1 para las 16 de antes. Lo consultan los sitios que recorren las
+    /// tablas sin una `EntityEmission` tipada a mano (Merkle, subida de la migración, adopt).
+    static func tableSince(_ table: String) -> Int {
+        table == savingsGoal.table ? savingsGoal.since : 1
+    }
+
     // MARK: - Mapeo NOMBRE-DE-CLASE → tabla Postgres (para el sender I8e)
 
     /// El `SyncOutbox.entityType` guarda el NOMBRE DE CLASE (`SyncEntityType.*`, ej. `"TransactionItem"`),
@@ -919,6 +990,7 @@ enum EntityEmissionMap {
         case SyncEntityType.cashFlowLine: return cashFlowLine.table
         case SyncEntityType.cashFlowOverride: return cashFlowOverride.table
         case SyncEntityType.groupBridgePreference: return groupBridgePreference.table
+        case SyncEntityType.savingsGoal: return savingsGoal.table
         default: return nil
         }
     }
@@ -944,6 +1016,7 @@ enum EntityEmissionMap {
             cashFlowLine.table: (cashFlowLine.columns, cashFlowLine.groupByColumn),
             cashFlowOverride.table: (cashFlowOverride.columns, cashFlowOverride.groupByColumn),
             groupBridgePreference.table: (groupBridgePreference.columns, groupBridgePreference.groupByColumn),
+            savingsGoal.table: (savingsGoal.columns, savingsGoal.groupByColumn),
         ]
     }
 
@@ -961,7 +1034,7 @@ enum EntityEmissionMap {
             exchangeRate.table: later(exchangeRate), account.table: later(account), subcategory.table: later(subcategory),
             tag.table: later(tag), notificationItem.table: later(notificationItem), cashFlowPlan.table: later(cashFlowPlan),
             cashFlowLine.table: later(cashFlowLine), cashFlowOverride.table: later(cashFlowOverride),
-            groupBridgePreference.table: later(groupBridgePreference),
+            groupBridgePreference.table: later(groupBridgePreference), savingsGoal.table: later(savingsGoal),
         ].filter { !$0.value.isEmpty }
     }
 }

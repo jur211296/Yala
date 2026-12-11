@@ -118,6 +118,13 @@ final class TransactionItem {
     /// cuotas después del corte la necesitan, y así un cambio del día de corte no mueve el mes de ninguna cuota.
     var installmentFirstDueDate: Date?
 
+    // MARK: - Metas de ahorro (Metas 2.4, lote P06; CloudKit: opcional)
+    /// De qué meta salió este gasto. `"uso:<id de la meta>"` = se pagó con el dinero de esa meta (botón «Usar»): no cuenta
+    /// en el presupuesto de su categoría (criterio 9 del ticket). `"interes"` = el interés registrado de una cuenta de
+    /// ahorro, que se reparte entre sus metas en proporción y no como un ingreso (`MetasEntradas`). `nil` = todo lo demás.
+    /// Viaja por iCloud (`CD_metaRef`) y en Modo Nube desde la v17 (`tx_items.meta_ref`, `SyncCapability.metasSince`).
+    var metaRef: String?
+
     // MARK: - Metadata
     /// Timestamp de creación del registro (usado para ordenar registros del mismo día)
     var createdAt: Date = Date.now

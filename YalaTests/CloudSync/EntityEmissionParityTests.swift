@@ -135,14 +135,14 @@ struct EntityEmissionParityTests {
         }
     }
 
-    // MARK: - (d) cobertura EXACTA de las 16 entidades de dominio
+    // MARK: - (d) cobertura EXACTA de las 17 entidades de dominio (la 17.ª, las metas de ahorro de la v17)
 
-    @Test("(d) el emisor cubre exactamente las 16 tablas del manifest")
+    @Test("(d) el emisor cubre exactamente las 17 tablas del manifest")
     func catalog_coversAllDomainEntities() throws {
         let manifest = try Self.loadManifestColumns()
         let catalog = EntityEmissionMap.catalog
         #expect(Set(catalog.keys) == Set(manifest.keys),
                 "emisor \(catalog.keys.sorted()) != manifest \(manifest.keys.sorted())")
-        #expect(catalog.count == 16, "el emisor debe cubrir 16 entidades, tiene \(catalog.count)")
+        #expect(catalog.count == 17, "el emisor debe cubrir 17 entidades, tiene \(catalog.count)")
     }
 }

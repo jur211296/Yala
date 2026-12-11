@@ -1681,6 +1681,7 @@ final class CloudSyncEngine {
         "CashFlowLine",
         "CashFlowOverride",
         "GroupBridgePreference",
+        "SavingsGoal",
     ]
 
     /// Los 17 entity names del STORE personal — `personalEntityNames` + `CloudMigrationMarker`. Sirve para
@@ -3051,6 +3052,7 @@ final class CloudSyncEngine {
         var cashFlowLine: [PersistentIdentifier: CashFlowLine] = [:]
         var cashFlowOverride: [PersistentIdentifier: CashFlowOverride] = [:]
         var groupBridgePreference: [PersistentIdentifier: GroupBridgePreference] = [:]
+        var savingsGoal: [PersistentIdentifier: SavingsGoal] = [:]
     }
 
     /// Despacha el cambio al handler concreto por entity name. Los tipos personales aún NO cableados
@@ -3166,10 +3168,31 @@ final class CloudSyncEngine {
                                 identityKeyPath: \GroupBridgePreference.id, emission: EntityEmissionMap.groupBridgePreference,
                                 lookup: lookups.groupBridgePreference, tx: tx,
                                 tombstoneReason: tombstoneReason, rows: &rows, seen: &seen)
+        case SyncEntityType.savingsGoal:
+            try translateChange(change, type: SavingsGoal.self, entityType: entityName,
+                                liveSyncID: { $0.id }, tombstoneSyncID: { $0.tombstone[\.id] as? UUID },
+                                identityKeyPath: \SavingsGoal.id, emission: EntityEmissionMap.savingsGoal,
+                                lookup: lookups.savingsGoal, tx: tx,
+                                tombstoneReason: tombstoneReason, rows: &rows, seen: &seen)
         default:
             // Personal-pero-aún-sin-identidad (las restantes de los 16). No se traduce todavía.
             return
         }
+    }
+
+    /// Apunta la fila viva de una tabla que el backend aún no conoce. Hoy solo `SavingsGoal` (Metas 2.4).
+    private func noteSuppressedTableRow<T: PersistentModel>(
+        _ change: HistoryChange, lookup: [PersistentIdentifier: T], liveSyncID: (T) -> UUID?
+    ) {
+        guard T.self == SavingsGoal.self else { return }
+        let changedID: PersistentIdentifier
+        switch change {
+        case .insert(let insert): changedID = insert.changedPersistentIdentifier
+        case .update(let update): changedID = update.changedPersistentIdentifier
+        default: return
+        }
+        guard let model = lookup[changedID], let syncID = liveSyncID(model) else { return }
+        SyncCapability.noteSuppressedSavingsGoal(syncID)
     }
 
     /// Traduce UN cambio de un tipo concreto `T` a (a lo sumo) una fila de outbox. El payload de dominio
@@ -3193,6 +3216,13 @@ final class CloudSyncEngine {
         rows: inout [PendingOutboxRow],
         seen: inout Set<String>
     ) throws {
+        // Una TABLA que el backend aún no conoce (`savings_goals` con un nivel menor que la v17, Metas 2.4) no emite
+        // nada: el Worker rechazaría la fila entera con `unknown_entity`. El alta y el cambio se apuntan y suben al subir
+        // de versión (`applyCapabilityUpgradeIfPending`). El borrado de una meta que nunca subió no tiene nada que subir.
+        guard emission.exists(at: SyncCapability.declaredLevel) else {
+            noteSuppressedTableRow(change, lookup: lookup, liveSyncID: liveSyncID)
+            return
+        }
         switch change {
         case .insert(let insert):
             // El entityName ya coincide; el `is` confirma el tipo concreto (defensivo).
@@ -3288,6 +3318,17 @@ final class CloudSyncEngine {
                !changedColumns.isDisjoint(with: SyncCapability.loanColumns),
                let payment = model as? ScheduledPayment {
                 SyncCapability.noteSuppressedLoans(payment.id, columns: changedColumns)
+            }
+            // Y con la TREA y el vencimiento de una cuenta de ahorro (Metas 2.4, v17), también cuando se quitan.
+            if level < SyncCapability.metasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.savingsYieldColumns),
+               let account = model as? Account {
+                SyncCapability.noteSuppressedSavingsYields(account.shortcutID, columns: changedColumns)
+            }
+            // Y con la meta de la que salió un gasto (Metas 2.4, v17), también cuando se quita.
+            if level < SyncCapability.metasSince, changedColumns.contains("meta_ref"),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedMetaRef(itemSyncID)
             }
             // Y con lo que la Bandeja unió al llegar (v11), también cuando «Separar» lo vacía.
             if level < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
@@ -3609,6 +3650,11 @@ final class CloudSyncEngine {
             lookups.groupBridgePreference = try indexRows(w, entity: SyncEntityType.groupBridgePreference, context: context,
                 some: FetchDescriptor<GroupBridgePreference>(predicate: #Predicate<GroupBridgePreference> { w.contains($0.persistentModelID) }),
                 all: FetchDescriptor<GroupBridgePreference>())
+        }
+        if let w = wants(SyncEntityType.savingsGoal) {
+            lookups.savingsGoal = try indexRows(w, entity: SyncEntityType.savingsGoal, context: context,
+                some: FetchDescriptor<SavingsGoal>(predicate: #Predicate<SavingsGoal> { w.contains($0.persistentModelID) }),
+                all: FetchDescriptor<SavingsGoal>())
         }
         return lookups
     }

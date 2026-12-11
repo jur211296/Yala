@@ -43,6 +43,8 @@ nonisolated enum SyncEntityType {
     static let cashFlowLine = "CashFlowLine"
     static let cashFlowOverride = "CashFlowOverride"
     static let groupBridgePreference = "GroupBridgePreference"
+    // Metas 2.4 (v17): la primera entidad que estrena una versión del manifest (`EntityEmission.since`).
+    static let savingsGoal = "SavingsGoal"
 }
 
 /// Fila testigo de identidad de sync. Una por cada entidad sincronizable materializada.

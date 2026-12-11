@@ -1,0 +1,15 @@
+{
+  "area": "metas-2-4",
+  "codeGlobs": [
+    "Yala/Models/Metas24/*.swift",
+    "Yala/App/Logic/Metas24/*.swift",
+    "Yala/App/Views/Planning/Metas24/*.swift",
+    "Yala/App/Views/Reports/CashFlow/Metas24/*.swift",
+    "Yala/Utils/L10n+Metas24.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Metas24UITests | unit:YalaTests/Metas24/MetasCalculoTests,YalaTests/Metas24/MetasEntradasTests,YalaTests/Metas24/MetasEnFlujoTests,YalaTests/Metas24/MetasServicioTests,YalaTests/Metas24/MetasNubeSyncTests — 2026-12-10 (Metas 2.4, lote P06): Planificación con el chip Metas; cada meta va atada a una o varias cuentas y parte del saldo que ya tienen (monto inicial), luego se llena con un monto fijo de lo que entra en esas cuentas, solo al entrar; Agregar, Retirar y Usar («Usar» crea un gasto que no cuenta en el presupuesto); si una cuenta baja, primero sale de lo no asignado y luego la app pregunta de qué meta; TREA con interés proyectado que no toca saldos hasta «Registrar interés»; la tasa de ahorro del mes arriba; el mes del Flujo de caja enseña «Para metas» y «Después de tus metas» sin cambiar el saldo proyectado. Gratis, sin límite de metas. Viaja por iCloud (campos CD_ pendientes de Production) y por Modo Nube (manifest v17: tabla savings_goals, meta_ref y la TREA). Capturas en capturas/2026-12-10-metas-2-4/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-10"
+}

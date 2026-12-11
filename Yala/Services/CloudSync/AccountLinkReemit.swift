@@ -32,6 +32,8 @@
 //  Y desde la v14 (2026-12-06), con el logo del catálogo de un pago planificado (`scheduled_payments.brand_logo_id`).
 //  Y desde la v15 (2026-12-10), con la regla del límite de un presupuesto (`budgets.limit_rule` y `limit_rule_percent`).
 //  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
+//  Y desde la v17 (Metas 2.4), con la TABLA entera de las metas (`savings_goals`, la fila completa de cada meta apuntada),
+//  la TREA y el vencimiento de una cuenta (por columna) y la meta de la que salió un gasto (`tx_items.meta_ref`).
 //  Y desde la v8 (2026-11-20), con los límites del flujo de caja con pagos y en otra moneda (las cuatro columnas de
 //  `SyncCapability.cashFlowLimitColumns`), por columna como la v5.
 //
@@ -576,6 +578,89 @@ extension CloudSyncEngine {
             reemitted += inputs.count
         }
 
+        // Metas 2.4 (v17). Nadie escribía estas columnas ni esta tabla antes de este build: lo apuntado basta.
+        let pendingGoals = level >= SyncCapability.metasSince ? SyncCapability.suppressedSavingsGoals : []
+        if !pendingGoals.isEmpty {
+            let goals = try context.fetch(FetchDescriptor<SavingsGoal>()).filter { pendingGoals.contains($0.id) }
+            let emission = EntityEmissionMap.savingsGoal
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = goals.map { goal in
+                SnapshotRowInput(syncID: goal.id, entityType: SyncEntityType.savingsGoal) { hlc in
+                    let result = DeltaEmitter.emit(model: goal, emission: emission,
+                                                   changedColumns: emission.columns, hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la meta: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.savingsGoal,
+                                                           reason: "savingsGoalReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+        let pendingYields = level >= SyncCapability.metasSince ? SyncCapability.suppressedSavingsYields : [:]
+        if !pendingYields.isEmpty {
+            let accounts = try context.fetch(FetchDescriptor<Account>()).filter { pendingYields[$0.shortcutID] != nil }
+            let emission = EntityEmissionMap.account
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs = accounts.map { account in
+                SnapshotRowInput(syncID: account.shortcutID, entityType: SyncEntityType.account) { hlc in
+                    let result = DeltaEmitter.emit(model: account, emission: emission,
+                                                   changedColumns: pendingYields[account.shortcutID] ?? [], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la cuenta: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.account,
+                                                           reason: "savingsYieldReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+        let pendingMetaRefs = level >= SyncCapability.metasSince ? SyncCapability.suppressedMetaRefs : []
+        if !pendingMetaRefs.isEmpty {
+            let items = try context.fetch(FetchDescriptor<TransactionItem>()).filter {
+                $0.syncID.map { pendingMetaRefs.contains($0) } ?? false
+            }
+            let emission = EntityEmissionMap.transactionItem
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = items.compactMap { item in
+                guard let syncID = item.syncID else { return nil }
+                return SnapshotRowInput(syncID: syncID, entityType: SyncEntityType.transactionItem) { hlc in
+                    let result = DeltaEmitter.emit(model: item, emission: emission,
+                                                   changedColumns: ["meta_ref"], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el movimiento: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.transactionItem,
+                                                           reason: "metaRefReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
         let cursor = try loadOrCreateCursor(context)
         if cursor.serverSeqCursor != 0 {
             try saveWithAuthor(context, Self.outboxSaveAuthor) {
@@ -599,6 +684,9 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedInstallments(pendingInstallments)
         SyncCapability.clearSuppressedLoans(pendingLoans)
         SyncCapability.clearSuppressedBudgetLimitRules(pendingLimitRules)
+        SyncCapability.clearSuppressedSavingsGoals(pendingGoals)
+        SyncCapability.clearSuppressedSavingsYields(pendingYields)
+        SyncCapability.clearSuppressedMetaRefs(pendingMetaRefs)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

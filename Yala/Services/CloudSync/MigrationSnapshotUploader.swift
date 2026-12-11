@@ -540,6 +540,8 @@ final class MigrationSnapshotUploader {
                      className: SyncEntityType.cashFlowOverride, identity: { $0.id }),
             makeSpec(GroupBridgePreference.self, emission: EntityEmissionMap.groupBridgePreference,
                      className: SyncEntityType.groupBridgePreference, identity: { $0.id }),
+            makeSpec(SavingsGoal.self, emission: EntityEmissionMap.savingsGoal,
+                     className: SyncEntityType.savingsGoal, identity: { $0.id }),
         ]
         specs.sort { Canonc1Codec.utf8BytesLess($0.table, $1.table) }
         return specs
@@ -555,6 +557,31 @@ final class MigrationSnapshotUploader {
     ) -> SnapshotEntitySpec {
         // `weak`: las specs viven en `self`, y el seam se lee en cada llamada, no al construirlas.
         SnapshotEntitySpec(table: emission.table) { [weak self, context, calendar] afterSyncID, limit in
+            // Una tabla que el backend aún no conoce (`savings_goals` con un Worker de nivel menor, Metas 2.4) no sube: el
+            // Worker rechazaría cada fila. Página vacía y completa; sus filas suben por la reemisión de la subida de
+            // versión (`SyncCapability.suppressedSavingsGoals`, que las apunta aquí).
+            guard emission.exists(at: SyncCapability.declaredLevel) else {
+                if M.self == SavingsGoal.self {
+                    do {
+                        // El seam va DENTRO del `do`, como el del inventario: el test recorre el `catch` real.
+                        if self?._testThrowOnInventoryFetchOf.contains("SavingsGoal") == true {
+                            throw CocoaError(.fileReadCorruptFile)
+                        }
+                        for goal in try context.fetch(FetchDescriptor<SavingsGoal>()) {
+                            SyncCapability.noteSuppressedSavingsGoal(goal.id)
+                        }
+                    } catch {
+                        // Sin apuntarlas no suben al subir de versión: es la misma avería local que el resto de la
+                        // subida trata como tal.
+                        #if DEBUG
+                        print("MigrationSnapshotUploader: Error: no se pudieron leer las metas: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.migrationInventoryReadFailed(step: "snapshot", entity: "SavingsGoal")
+                        throw MigrationExecutorError.inventoryUnreadable(entity: "SavingsGoal")
+                    }
+                }
+                return ([], nil, false, 0)
+            }
             let entity = String(describing: M.self)
             let models: [M]
             do {
@@ -596,7 +623,8 @@ final class MigrationSnapshotUploader {
             // suben nunca (`identityGap`), y por eso al terminar la cifra se da por completa.
             return (inputs, lastSyncID, filtered.count > pageSlice.count, pairs.count - filtered.count)
         } count: { [context] in
-            try context.fetchCount(FetchDescriptor<M>())
+            guard emission.exists(at: SyncCapability.declaredLevel) else { return 0 }
+            return try context.fetchCount(FetchDescriptor<M>())
         }
     }
 

@@ -240,6 +240,8 @@ enum EntityApplyMap {
             "installment_count": Apply.intOpt(\.installmentCount),
             "installment_annual_rate": Apply.moneyOpt(\.installmentAnnualRate),
             "installment_first_due_date": Apply.dateOpt(\.installmentFirstDueDate),
+            // De qué meta salió el gasto (`since: Metas 2.4`): con la key presente manda el servidor, también con NULL.
+            "meta_ref": Apply.textOpt(\.metaRef),
         ]
     )
 
@@ -604,6 +606,10 @@ enum EntityApplyMap {
             // El límite de la tarjeta (`since: 10`): solo llega si este teléfono pidió `v10`. Con la key presente manda el
             // servidor, también con NULL (sin límite). Dinero: un no finito va a cuarentena, como el resto.
             "credit_limit": Apply.moneyOpt(\.creditLimit),
+            // La TREA y el vencimiento (`since: Metas 2.4`). La TREA pasa por el factory de dinero para que un no finito
+            // vaya a cuarentena.
+            "annual_yield_rate": Apply.moneyOpt(\.annualYieldRate),
+            "term_deposit_maturity": Apply.dateOpt(\.termDepositMaturity),
         ]
     )
 
@@ -1081,6 +1087,35 @@ enum EntityApplyMap {
         m.configurationData = config.toData()
     }
 
+    // MARK: savings_goals — SavingsGoal (Metas 2.4, v17; identidad = `id`)
+
+    /// Solo baja si este teléfono pidió `v17`: el Worker salta la tabla entera para un nivel menor.
+    static let savingsGoal = EntityApply<SavingsGoal>(
+        table: "savings_goals",
+        entityTypeName: SyncEntityType.savingsGoal,
+        make: { ctx in let m = SavingsGoal(name: "", targetAmount: 0); ctx.insert(m); return m },
+        setSyncID: { $0.id = $1 },
+        fetchBySyncID: { try findSavingsGoal(byID: $0, context: $1) },
+        anchor: { SyncContentAnchor.stableID($0.id) },
+        groupByColumn: EntityEmissionMap.savingsGoal.groupByColumn,
+        appliers: [
+            "name": Apply.stringReq(\.name),
+            "target_amount": Apply.moneyReq(\.targetAmount),
+            "target_date": Apply.dateOpt(\.targetDate),
+            "monthly_amount": Apply.moneyReq(\.monthlyAmount),
+            "currency_code": Apply.stringReq(\.currencyCode),
+            "account_ids_raw": Apply.stringReq(\.accountIDsRaw),
+            "initial_allocations_raw": Apply.stringReq(\.initialAllocationsRaw),
+            "movements_raw": Apply.stringReq(\.movementsRaw),
+            "color_hex": Apply.stringReq(\.colorHex),
+            "icon_name": Apply.stringReq(\.iconName),
+            "sort_order": Apply.intReq(\.sortOrder),
+            "completed_at": Apply.dateOpt(\.completedAt),
+            "is_archived": Apply.boolReq(\.isArchived),
+            "created_at": Apply.dateReq(\.createdAt),
+        ]
+    )
+
     // MARK: - Dispatch tabla → EntityApply (invierte EntityEmissionMap.table(forClass:))
 
     /// Las 6 tablas cableadas al apply (las que el cliente MATERIALIZA en v1). Consumidas también por
@@ -1090,7 +1125,8 @@ enum EntityApplyMap {
          favoritePayment.table, merchantMemory.table, exchangeRate.table,
          budget.table, scheduledPayment.table,
          account.table, subcategory.table, tag.table, notificationItem.table,
-         cashFlowPlan.table, cashFlowLine.table, cashFlowOverride.table, groupBridgePreference.table]
+         cashFlowPlan.table, cashFlowLine.table, cashFlowOverride.table, groupBridgePreference.table,
+         savingsGoal.table]
     }
 
     /// `true` si la tabla está cableada al apply. El apply consulta esto para decidir materializar vs
@@ -1103,7 +1139,8 @@ enum EntityApplyMap {
              favoritePayment.table, merchantMemory.table, exchangeRate.table,
              budget.table, scheduledPayment.table,
              account.table, subcategory.table, tag.table, notificationItem.table,
-             cashFlowPlan.table, cashFlowLine.table, cashFlowOverride.table, groupBridgePreference.table:
+             cashFlowPlan.table, cashFlowLine.table, cashFlowOverride.table, groupBridgePreference.table,
+             savingsGoal.table:
             return true
         default:
             return false
@@ -1131,6 +1168,7 @@ enum EntityApplyMap {
         case cashFlowLine.table:          return cashFlowLine.nonFiniteMoneyColumns(in: fields)
         case cashFlowOverride.table:      return cashFlowOverride.nonFiniteMoneyColumns(in: fields)
         case groupBridgePreference.table: return groupBridgePreference.nonFiniteMoneyColumns(in: fields)
+        case savingsGoal.table:           return savingsGoal.nonFiniteMoneyColumns(in: fields)
         default:                          return []
         }
     }
@@ -1162,6 +1200,7 @@ enum EntityApplyMap {
         case cashFlowLine.table:      return try deleteMatching(CashFlowLine.self, id: { $0.id }, syncIDs, context)
         case cashFlowOverride.table:  return try deleteMatching(CashFlowOverride.self, id: { $0.id }, syncIDs, context)
         case groupBridgePreference.table: return try deleteMatching(GroupBridgePreference.self, id: { $0.id }, syncIDs, context)
+        case savingsGoal.table:       return try deleteMatching(SavingsGoal.self, id: { $0.id }, syncIDs, context)
         default:                      return 0
         }
     }
@@ -1211,6 +1250,7 @@ enum EntityApplyMap {
         case SyncEntityType.cashFlowLine:         return fetchCashFlowLine(byID: syncID, context: context) != nil
         case SyncEntityType.cashFlowOverride:     return fetchCashFlowOverride(byID: syncID, context: context) != nil
         case SyncEntityType.groupBridgePreference: return fetchGroupBridgePreference(byID: syncID, context: context) != nil
+        case SyncEntityType.savingsGoal:          return fetchSavingsGoal(byID: syncID, context: context) != nil
         default:                                  return false
         }
     }
@@ -1319,6 +1359,13 @@ enum EntityApplyMap {
     }
     static func findCashFlowOverride(byID id: UUID, context: ModelContext) throws -> CashFlowOverride? {
         try fetchFirstOrThrow(FetchDescriptor<CashFlowOverride>(predicate: #Predicate { $0.id == id }), context)
+    }
+    static func fetchSavingsGoal(byID id: UUID, context: ModelContext) -> SavingsGoal? {
+        lenient("SavingsGoal") { try findSavingsGoal(byID: id, context: context) }
+    }
+    static func findSavingsGoal(byID id: UUID, context: ModelContext) throws -> SavingsGoal? {
+        if let hit = pageLookup(SavingsGoal.self, id, context) { return hit }
+        return try fetchFirstOrThrow(FetchDescriptor<SavingsGoal>(predicate: #Predicate { $0.id == id }), context)
     }
     static func fetchGroupBridgePreference(byID id: UUID, context: ModelContext) -> GroupBridgePreference? {
         lenient("GroupBridgePreference") { try findGroupBridgePreference(byID: id, context: context) }
@@ -1526,6 +1573,10 @@ enum EntityApplyMap {
         case groupBridgePreference.table:
             lookups.load(GroupBridgePreference.self, ids: ids, key: { $0.id }) { chunk in
                 try fetchAllOrThrow(FetchDescriptor<GroupBridgePreference>(predicate: #Predicate { chunk.contains($0.id) }), context)
+            }
+        case savingsGoal.table:
+            lookups.load(SavingsGoal.self, ids: ids, key: { $0.id }) { chunk in
+                try fetchAllOrThrow(FetchDescriptor<SavingsGoal>(predicate: #Predicate { chunk.contains($0.id) }), context)
             }
         default:
             break  // cuentas, categorías, subcategorías y etiquetas ya van enteras; el resto se busca como siempre.

@@ -2334,6 +2334,19 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## metas_2_4 — metas de ahorro (`savings_goals`), TREA de la cuenta (`accounts.annual_yield_rate`, `term_deposit_maturity`) y marca de meta (`tx_items.meta_ref`) (2026-12-10)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker v17 va SOLO después. Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada
+metas_2_4.
+
+Fichero: `qa/cloud/metas_2_4_tables.sql`; marcha atrás `qa/cloud/metas_2_4_rollback.sql` (aborta si hay metas o valores
+en las columnas nuevas). Se aplica y se mide con `bash qa/cloud/metas_2_4-remote.sh <staging|production> <state|apply|rollback>`.
+Primera tabla personal nueva: `savings_goals` con la forma de las otras 16 (PK `(user_id, sync_id)`, `server_seq`,
+`field_hlcs`, tombstone, RLS de cuatro políticas, `stamp_server_seq`, `cap_future_hlc`, grants sin DELETE), y tres columnas
+nullable sin CHECK. `apply_delta` y `claim_account` ganan `savings_goals` en su lista cerrada de tablas. Manifest personal
+v17 (`since: 17` en la entidad y en cada columna, `SyncCapability.metasSince`).
+
 ## g44_01 — `budgets.limit_rule` y `limit_rule_percent`: la regla del límite de un presupuesto (2026-12-10)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
@@ -2346,6 +2359,7 @@ presupuesto tiene una regla guardada). Se aplica y se mide con `bash qa/cloud/g4
 emite para un presupuesto sin regla. Columnas `safe`, fuera del grupo de coherencia `budget`: el Worker exige el grupo
 entero sin mirar la versión, y un teléfono v14 que cambia el monto recibiría 422. Manifest personal v15 (`since: 15`).
 `apply_delta` no cambia.
+
 ## cuotas_2_4 — compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`) (2026-12-10)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción

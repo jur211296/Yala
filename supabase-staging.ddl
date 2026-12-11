@@ -39,6 +39,8 @@ CREATE TABLE accounts (
   credit_card_reminder_days_before INTEGER,  -- g26_01 (2026-10-27): días antes del pago para el aviso; aplicada con el Worker v5 según la card nmtk
   capture_rules_raw TEXT,  -- 2026-11-21: reglas de captura de la cuenta (JSON, `AccountCaptureRule`); manifest v9
   credit_limit NUMERIC(18,4),  -- 2026-11-22: límite de la tarjeta de crédito, en la divisa de la cuenta; manifest v10
+  annual_yield_rate NUMERIC(18,8),  -- metas_2_4 (2026-12-10): TREA de la cuenta de ahorros como fracción (NULL = sin TREA); manifest v17
+  term_deposit_maturity TIMESTAMPTZ,  -- metas_2_4: vencimiento del depósito a plazo; manifest v17
   PRIMARY KEY (user_id, sync_id)
 );
 
@@ -439,6 +441,38 @@ CREATE TABLE tx_items (
   installment_count INTEGER,  -- cuotas_2_4 (2026-12-10): compra en cuotas con tarjeta, número de cuotas (NULL = no está en cuotas); manifest v16
   installment_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA de la compra como fracción (NULL = sin intereses); manifest v16
   installment_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: el pago de la tarjeta que lleva la cuota 1; manifest v16
+  meta_ref TEXT,  -- metas_2_4 (2026-12-10): a qué meta va el registro («uso:<id>», «interes»; NULL = ninguna); manifest v17
+  field_hlcs JSONB,
+  hlc TEXT NOT NULL,
+  deleted BOOLEAN NOT NULL DEFAULT false,
+  deleted_hlc TEXT,
+  server_seq BIGINT NOT NULL,
+  schema_version INTEGER NOT NULL DEFAULT 1,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, sync_id)
+);
+
+-- ============ savings_goals · metas de ahorro (metas_2_4, 2026-12-10; manifest v17, `since` de la ENTIDAD) ============
+-- Primera tabla personal posterior al lanzamiento: el Worker no la sirve a un cliente que declare v16 o menos. Lleva lo
+-- mismo que las 16 de arriba (índice, stamp_server_seq, cap_future_hlc, RLS, grants sin DELETE) y entra en la lista
+-- cerrada de `apply_delta` y de `claim_account` (qa/cloud/metas_2_4_tables.sql §3).
+CREATE TABLE savings_goals (
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  sync_id UUID NOT NULL,
+  name TEXT,
+  target_amount NUMERIC(18,4),
+  target_date TIMESTAMPTZ,
+  monthly_amount NUMERIC(18,4),
+  currency_code TEXT,
+  account_ids_raw TEXT,
+  initial_allocations_raw TEXT,
+  movements_raw TEXT,
+  color_hex TEXT,
+  icon_name TEXT,
+  sort_order INTEGER,
+  completed_at TIMESTAMPTZ,
+  is_archived BOOLEAN,
+  created_at TIMESTAMPTZ,
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,
@@ -613,3 +647,4 @@ CREATE TRIGGER cap_future_hlc BEFORE INSERT OR UPDATE ON subcategories FOR EACH 
 CREATE TRIGGER cap_future_hlc BEFORE INSERT OR UPDATE ON tags FOR EACH ROW EXECUTE FUNCTION cap_future_hlc();
 CREATE TRIGGER cap_future_hlc BEFORE INSERT OR UPDATE ON tx_items FOR EACH ROW EXECUTE FUNCTION cap_future_hlc();
 CREATE TRIGGER cap_future_hlc BEFORE INSERT OR UPDATE ON user_preferences FOR EACH ROW EXECUTE FUNCTION cap_future_hlc();
+CREATE TRIGGER cap_future_hlc BEFORE INSERT OR UPDATE ON savings_goals FOR EACH ROW EXECUTE FUNCTION cap_future_hlc();  -- metas_2_4

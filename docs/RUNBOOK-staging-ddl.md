@@ -606,6 +606,40 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `metas_2_4_tables.sql` — metas de ahorro, TREA de la cuenta y marca de meta (PENDIENTE, 2026-12-10)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los `CD_` de `CD_SavingsGoal`,
+`CD_annualYieldRate`, `CD_termDepositMaturity` y `CD_metaRef` en `pendingProductionDeploy`); para la nube no es
+bloqueante: la app declara la versión más baja entre la suya y la del Worker, así que sin este despliegue las metas viajan
+por iCloud y en Modo Nube se apuntan y se suben al llegar la v17. **La app funciona con un servidor sin la tabla.**
+
+Qué es: la **primera tabla personal nueva** desde el lanzamiento (`savings_goals`, con la forma de las otras 16: PK
+`(user_id, sync_id)`, `server_seq`, `field_hlcs`, tombstone, RLS, `stamp_server_seq` y `cap_future_hlc`), más
+`accounts.annual_yield_rate numeric(18,8)`, `accounts.term_deposit_maturity timestamptz` y `tx_items.meta_ref text`, todas
+nullable y sin CHECK. Añade `savings_goals` a la lista cerrada de `apply_delta` y de `claim_account` (§3 del fichero,
+reescritura desde `pg_get_functiondef` con una sustitución comprobada). Manifest personal **v17**. Si al mergear otra
+columna ya tomó la 17, esta pasa a la siguiente libre: cambian `since`, `manifest_version` y `SyncCapability.metasSince`
+juntos.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/metas_2_4-remote.sh staging state`. Con la tabla, las tres columnas y `apply_delta`
+   aceptando `savings_goals`, ya está: salta al paso 3.
+2. **Aplicar.** `bash qa/cloud/metas_2_4-remote.sh staging apply`. Aborta entera si algo no es lo esperado (§4). Repetir
+   1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno**, desde `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`. Al
+   revés, el pull y el Merkle de un teléfono v17 piden `savings_goals` a PostgREST sin la tabla: 502 en cada ciclo.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción
+   traen `"manifestVersion":17`. El Worker que sale de `2.4` lleva también la regla del límite (v15, `g44_01`) y las
+   cuotas (v16, `cuotas_2_4_columns.sql`): pide las TRES migraciones aplicadas en ese entorno antes del paso 3.
+5. **La app** puede ir antes o después: con un Worker v16 no emite ni hashea la tabla, apunta lo que cambia y lo sube al
+   llegar la v17.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Tabla y columnas:
+`bash qa/cloud/metas_2_4-remote.sh <entorno> rollback`, que aborta si hay metas o valores en las columnas nuevas.
+
 ## `g44_01_budget_limit_rule.sql` — la regla del límite de un presupuesto (PENDIENTE, 2026-12-10)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
@@ -634,6 +668,7 @@ Merkle sin reescribir ninguna fila. Grants de tabla heredados para `authenticate
 
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
 `bash qa/cloud/g44_01-remote.sh <entorno> rollback`, que aborta si algún presupuesto ya tiene una regla guardada.
+
 ## `cuotas_2_4_columns.sql` — compras en cuotas y préstamos del banco (PENDIENTE, 2026-12-10)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.

@@ -14,6 +14,8 @@ enum PlanningTab: String, CaseIterable, Identifiable {
     case scheduledPayments
     /// Compras en cuotas con tarjeta (Cuotas 2.4, lote P04).
     case installments
+    /// Ahorros con metas atadas a tus cuentas (Metas 2.4, lote P06).
+    case goals
 
     var id: String { rawValue }
 
@@ -23,6 +25,7 @@ enum PlanningTab: String, CaseIterable, Identifiable {
         case .budgets: return L10n.Planning.budgets
         case .scheduledPayments: return L10n.Planning.scheduledPayments
         case .installments: return Cuotas24Text.chipCuotas
+        case .goals: return Metas24Text.chipMetas
         }
     }
 
@@ -32,6 +35,7 @@ enum PlanningTab: String, CaseIterable, Identifiable {
         case .budgets: return L10n.Planning.budgets
         case .scheduledPayments: return Cuotas24Text.chipPlanificados
         case .installments: return Cuotas24Text.chipCuotas
+        case .goals: return Metas24Text.chipMetas
         }
     }
 
@@ -40,6 +44,7 @@ enum PlanningTab: String, CaseIterable, Identifiable {
         case .budgets: return "chart.pie.fill"
         case .scheduledPayments: return "calendar.badge.clock"
         case .installments: return "creditcard.fill"
+        case .goals: return "target"
         }
     }
 }
@@ -161,6 +166,8 @@ struct PlanningView: View {
             scheduledPaymentsContent
         case .installments:
             CuotasListView()
+        case .goals:
+            MetasListView()
         }
     }
 
@@ -203,7 +210,7 @@ struct PlanningView: View {
             ContextualGuideBanner.budgets()
         case .scheduledPayments:
             ContextualGuideBanner.scheduledPayments()
-        case .installments:
+        case .installments, .goals:
             EmptyView()
         }
     }

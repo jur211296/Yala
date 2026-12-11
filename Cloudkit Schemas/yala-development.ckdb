@@ -18,6 +18,7 @@ DEFINE SCHEMA
     RECORD TYPE CD_Account (
         CD_accountNumber                STRING,
         CD_adjustmentMode               STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_annualYieldRate              DOUBLE,
         CD_captureRulesRaw              STRING,
         CD_colorHex                     STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_creditCardPaymentDay         INT64 QUERYABLE SORTABLE,
@@ -34,6 +35,7 @@ DEFINE SCHEMA
         CD_name                         STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_parentAccountID              STRING,
         CD_shortcutID                   STRING QUERYABLE SEARCHABLE SORTABLE,
+        CD_termDepositMaturity          TIMESTAMP,
         CD_type                         STRING QUERYABLE SEARCHABLE SORTABLE,
         "___createTime"                 TIMESTAMP,
         "___createdBy"                  REFERENCE,
@@ -353,6 +355,34 @@ DEFINE SCHEMA
         GRANT READ TO "_world"
     );
 
+    RECORD TYPE CD_SavingsGoal (
+        CD_accountIDsRaw          STRING,
+        CD_colorHex               STRING,
+        CD_completedAt            TIMESTAMP,
+        CD_createdAt              TIMESTAMP,
+        CD_currencyCode           STRING,
+        CD_entityName             STRING,
+        CD_iconName               STRING,
+        CD_id                     STRING,
+        CD_initialAllocationsRaw  STRING,
+        CD_isArchived             INT64,
+        CD_monthlyAmount          DOUBLE,
+        CD_movementsRaw           STRING,
+        CD_name                   STRING,
+        CD_sortOrder              INT64,
+        CD_targetAmount           DOUBLE,
+        CD_targetDate             TIMESTAMP,
+        "___createTime"           TIMESTAMP,
+        "___createdBy"            REFERENCE,
+        "___etag"                 STRING,
+        "___modTime"              TIMESTAMP,
+        "___modifiedBy"           REFERENCE,
+        "___recordID"             REFERENCE,
+        GRANT WRITE TO "_creator",
+        GRANT CREATE TO "_icloud",
+        GRANT READ TO "_world"
+    );
+
     RECORD TYPE CD_ScheduledPayment (
         CD_account                STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_amount                 DOUBLE QUERYABLE SORTABLE,
@@ -590,6 +620,7 @@ DEFINE SCHEMA
         CD_installmentCount          INT64,
         CD_installmentFirstDueDate   TIMESTAMP,
         CD_isExchangeRateProvisional INT64 QUERYABLE SORTABLE,
+        CD_metaRef                   STRING,
         CD_natureOverride            STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_needOverride              STRING QUERYABLE SEARCHABLE SORTABLE,
         CD_note                      STRING QUERYABLE SEARCHABLE SORTABLE,
