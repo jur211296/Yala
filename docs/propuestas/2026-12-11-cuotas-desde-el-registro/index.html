@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuotas desde el registro</title>
+<meta name="claude:search" content="Maquetas de una app de finanzas personales de iPhone: elegir en cuántas cuotas pagas una compra con tarjeta de crédito desde el formulario de gasto y desde la bandeja, ver «Pasar a cuotas» en el detalle sin desplazar, y entender en qué corte entra la primera cuota y qué día se paga. Capturas de hoy frente a tres opciones por punto, con pros y contras y un selector que guarda la elección.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#F4F4F6,#0E0D1C);--card:light-dark(#FFFFFF,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+  --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--acc:light-dark(#4E4BD8,#8F8CFF);
+  --acc-soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);--warn:light-dark(#A35A00,#F2B35A);
+  --bad:light-dark(#B4232F,#FF8A8A);--teal:#00C2CB;
+  --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip}
+.band{padding:clamp(24px,4vw,48px) max(5vw,16px)}
+.band+.band{padding-top:8px}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,48px)}h2{font-size:clamp(23px,3.2vw,30px);margin-bottom:10px}h3{font-size:18px}
+p{margin:0 0 10px;max-width:72ch}.muted{color:var(--muted)}.small{font-size:13px}
+.lead{font-size:17px;color:var(--muted);max-width:66ch;margin-top:12px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line)}
+.nav a{flex:none;color:var(--ink);text-decoration:none;font-size:14px;font-weight:600;padding:8px 12px;border-radius:99px;background:var(--card);border:1px solid var(--line)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--acc-soft);color:var(--acc);vertical-align:middle}
+.pill.g{background:light-dark(#E3F4EA,#153424);color:var(--good)}.pill.w{background:light-dark(#FBEEDC,#3A2A12);color:var(--warn)}.pill.b{background:light-dark(#FCE4E8,#3A1520);color:var(--bad)}
+.btn{font:600 15px var(--f-b);border:0;border-radius:12px;padding:11px 16px;min-height:44px;cursor:pointer;background:var(--acc);color:#fff}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hero{display:grid;gap:28px;align-items:center;margin-top:10px}
+@media(min-width:880px){.hero{grid-template-columns:1.1fr auto}}
+.sum{display:grid;gap:10px;margin-top:18px}
+.sum div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sum b{font-family:var(--f-d)}
+.row3{display:grid;gap:22px;margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+.opt{display:grid;gap:10px;justify-items:center}
+.opt h3{font-size:16px;text-align:center}
+.opt .pc{width:100%;max-width:320px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}
+.opt.rec .pc{border:2px solid var(--acc)}
+.k{font-size:12px;font-weight:700;color:var(--muted);margin-top:6px}
+ul.t{margin:4px 0 0;padding-left:18px}ul.t li{margin:2px 0}
+.today{display:grid;gap:22px;margin-top:14px;align-items:start}
+@media(min-width:820px){.today{grid-template-columns:auto 1fr}}
+.shot{width:230px;border-radius:30px;border:6px solid #111;display:block;background:#000}
+.shots{display:flex;gap:14px;flex-wrap:wrap}
+figure{margin:0;display:grid;gap:6px;justify-items:center}
+figcaption{font-size:13px;color:var(--muted);max-width:230px;text-align:center}
+.note{background:var(--card);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-top:12px;max-width:80ch}
+.note.w{border-left-color:var(--warn)}
+.seg{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.seg button{font:500 14px var(--f-b);min-height:40px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.cases{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin-top:14px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.case h3{font-size:16px;margin-bottom:6px}
+.dec{display:grid;gap:12px;margin-top:14px}
+.dc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.dc .ch{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.dc label.r{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px}
+.dc input[type=radio]{width:18px;height:18px;accent-color:var(--acc)}
+textarea{width:100%;font:16px var(--f-b);border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);color:var(--ink);min-height:56px;margin-top:8px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+#st{font-size:14px;color:var(--muted)}
+
+/* ---------- iPhone de Yala (tema por defecto, oscuro) ---------- */
+.phone{width:290px;height:600px;border-radius:44px;background:#000;padding:8px;box-shadow:0 14px 40px rgba(0,0,0,.25)}
+.scr{position:relative;width:100%;height:100%;border-radius:36px;overflow:hidden;background:#0A0915;color:#F2F1FA;font:13px/1.3 -apple-system,"SF Pro Text",var(--f-b);display:flex;flex-direction:column}
+.scr .sb{display:flex;justify-content:space-between;padding:12px 26px 4px;font-weight:600;font-size:13px}
+.sheet{position:absolute;left:6px;right:6px;bottom:6px;top:var(--t,48px);background:#1A1928;border-radius:30px;display:flex;flex-direction:column;overflow:hidden}
+.sheet.full{left:0;right:0;bottom:0;top:34px;border-radius:30px 30px 0 0;background:#0B0A16}
+.dim{position:absolute;inset:0;background:linear-gradient(#272468,#0A0915 55%);opacity:.9}
+.tb{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+.cb{width:32px;height:32px;border-radius:50%;background:#2A2940;display:grid;place-items:center;font-size:15px;color:#ddd}
+.cb.ok{background:#7C79FF;color:#fff}
+.tt{font-weight:600;font-size:14px}
+.ed{font-size:12px;font-weight:600;background:#2A2940;border-radius:99px;padding:7px 12px}
+.ico{width:30px;height:30px;border-radius:50%;background:#FF0080;display:grid;place-items:center;color:#fff;font-size:13px;font-weight:700}
+.amt{font:700 30px/1 -apple-system,"SF Pro Rounded",var(--f-b);letter-spacing:-.5px}
+.amt small{font-size:13px;font-weight:600;opacity:.6}
+.amt .c{font-size:15px;opacity:.6}
+.pink{color:#FF2E93}
+.cardx{background:#24233A;border-radius:16px;margin:0 12px}
+.r{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #2F2E46;font-size:12.5px}
+.r:last-child{border-bottom:0}
+.r .l{color:#8F8DAB;display:flex;gap:7px;align-items:center}
+.r .v{text-align:right;font-weight:500}
+.r.hl{background:#2C2A55;outline:2px solid #7C79FF;outline-offset:-2px;border-radius:10px}
+.acc{color:#A9A6FF}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#E0245E;margin-right:5px}
+.foot{position:absolute;left:0;right:0;bottom:0;display:flex;gap:6px;padding:10px 10px 14px;background:linear-gradient(transparent,#1A1928 30%)}
+.fb{flex:1;background:#2A2940;border-radius:99px;padding:9px 4px;text-align:center;font-size:11px;font-weight:600}
+.fb.del{background:#3A1A28;color:#FF5A6E}
+.fb.hl{background:#3B3880;outline:2px solid #7C79FF}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.ch{display:inline-flex;align-items:center;gap:5px;background:#22213A;border-radius:99px;padding:7px 11px;font-size:12px;font-weight:600;white-space:nowrap}
+.ch.yo{background:rgba(110,107,255,.22);color:#B3B0FF}
+.ch.on{background:#6E6BFF;color:#fff}
+.ch.hl{outline:2px solid #7C79FF;outline-offset:2px}
+.ch.cat{background:transparent;border:1.5px solid #7C79FF;color:#ddd}
+.save{display:flex;gap:8px;padding:0 12px}
+.sv{flex:1;border-radius:99px;padding:12px 6px;text-align:center;font-weight:700;font-size:13px;background:#2E2D45;color:#ccc}
+.sv.p{background:#6E6BFF;color:#fff}
+.sheet.full>.sv{flex:none}
+.menu{position:absolute;background:#2B2A40;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.6);font-size:13px;overflow:hidden;z-index:3}
+.menu div{padding:9px 14px;border-bottom:1px solid #393854;display:flex;gap:8px}
+.menu div:last-child{border-bottom:0}
+.menu .ck{width:12px;color:#A9A6FF}
+.frm{padding:0 14px;display:grid;gap:8px}
+.gh{font-size:12px;font-weight:600;color:#8F8DAB;padding:6px 4px 0}
+.gf{font-size:11px;color:#8F8DAB;padding:0 4px;line-height:1.35}
+.gf b{color:#D8D6F5;font-weight:600}
+.grp{background:#1F1E30;border-radius:14px}
+.grp .r{border-bottom-color:#2B2A40}
+.tog{width:38px;height:22px;border-radius:99px;background:#3A3955;position:relative}
+.tog::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:2px;left:2px}
+.tog.on{background:#6E6BFF}.tog.on::after{left:18px}
+.step{display:flex;align-items:center;background:#2E2D45;border-radius:99px;font-size:13px}
+.step span{padding:3px 10px}
+.tl{display:flex;justify-content:space-between;position:relative;margin:4px 6px 2px}
+.tl::before{content:"";position:absolute;left:12%;right:12%;top:8px;height:2px;background:#4A4870}
+.tl div{position:relative;text-align:center;font-size:10.5px;color:#B9B7D6;width:33%}
+.tl i{display:block;width:12px;height:12px;border-radius:50%;background:#4A4870;margin:2px auto 5px}
+.tl .now i{background:#7C79FF;box-shadow:0 0 0 4px rgba(124,121,255,.3)}
+.tl b{display:block;color:#fff;font-size:11.5px}
+.toast{position:absolute;left:12px;right:12px;bottom:24px;background:#2B2A40;border-radius:16px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;font-size:12px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.okc{width:58px;height:58px;border-radius:50%;background:#1E8C5A;display:grid;place-items:center;font-size:28px;color:#fff;margin:0 auto}
+.drow{display:flex;gap:10px;align-items:center;background:#1C1B2C;border-radius:14px;padding:10px 12px;margin:0 12px 8px}
+.drow .n{flex:1}.drow .n b{display:block;font-size:12.5px}.drow .n span{font-size:11px;color:#8F8DAB}
+.mi{display:inline-block;width:14px;height:11px;border:1.5px solid currentColor;border-radius:2px;position:relative;top:1px}
+.ax .ch{font-size:15px;padding:9px 13px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap hero">
+  <div>
+   <p class="pill">Maquetas · Cuotas 2.4 · para que elijas</p>
+   <h1 style="margin-top:10px">Las cuotas se eligen al registrar el gasto</h1>
+   <p class="lead">Propongo un chip «1 cuota» junto a «Yo» en Nuevo registro y en la Bandeja. «Pasar a cuotas» pasa a ser una fila del detalle, a la vista. La primera cuota dirá en qué corte entra y qué día la pagas. Para cada punto hay tres opciones; tú eliges al final.</p>
+   <div class="sum" id="sum"></div>
+  </div>
+  <div class="opt"><div class="phone" id="ph-hero"></div><div class="small muted" style="max-width:290px;text-align:center">Lo recomendado: un gasto de S/ 799 con la BCP Crédito, en 6 cuotas, sin salir del formulario.</div></div>
+ </div>
+</header>
+<nav class="nav" aria-label="Secciones"><a href="#p1">1 · Detalle</a><a href="#p2">2 · Bandeja</a><a href="#p3">3 · Nuevo registro</a><a href="#p4">4 · Primera cuota</a><a href="#casos">Casos</a><a href="#hallazgo">Hallazgo</a><a href="#elegir">Elegir</a></nav>
+
+<section class="band" id="p1"><div class="wrap">
+ <h2>1 · «Pasar a cuotas» tiene que verse sin desplazar</h2>
+ <p class="muted">El detalle abre a media altura. Hoy «Pasar a cuotas» es una tarjeta suelta debajo de los detalles, y el pie (Duplicar · Recurrente · Eliminar) la tapa: hay que arrastrar la hoja para encontrarla.</p>
+ <div class="shots"><figure><img class="shot" src="img/hoy-detalle.jpg" alt="Hoy: detalle de un gasto con tarjeta a media altura; no se ve Pasar a cuotas" width="230" height="500"><figcaption><b>Hoy, al abrir</b>: Tipo, Cuenta, Categoría, Necesidad. Ni rastro de cuotas.</figcaption></figure><figure><img class="shot" src="img/hoy-detalle-desplazado.jpg" alt="Hoy: tras arrastrar la hoja aparece Pasar a cuotas justo encima del pie" width="230" height="500"><figcaption><b>Hoy, tras arrastrar</b>: aparece encima del pie.</figcaption></figure></div>
+ <div class="row3" id="o1"></div>
+</div></section>
+
+<section class="band" id="p2"><div class="wrap">
+ <h2>2 · La Bandeja también tiene que ofrecer cuotas</h2>
+ <p class="muted">Al guardar un borrador de la Bandeja nunca aparece la opción: ni en su editor, ni al deslizar para aprobar, ni al aprobar en lote. Solo se puede pasar a cuotas después, desde el detalle del registro.</p>
+ <div class="shots"><figure><img class="shot" src="img/hoy-bandeja-editor.jpg" alt="Hoy: editor de un borrador de la Bandeja con BCP Crédito y sin opción de cuotas" width="230" height="500"><figcaption><b>Hoy</b>: un cargo de la BCP Crédito llegado por correo. Ninguna opción de cuotas.</figcaption></figure></div>
+ <div class="row3" id="o2"></div>
+</div></section>
+
+<section class="band" id="p3"><div class="wrap">
+ <h2>3 · Elegir las cuotas desde el inicio del registro</h2>
+ <p class="muted">Tu idea: un segundo chip al lado de «Yo». Si eliges más de una cuota, al guardar te lleva a las cuotas para poner intereses y lo demás. Hoy el formulario de gasto no tiene nada de cuotas, aunque la cuenta sea una tarjeta de crédito.</p>
+ <div class="shots"><figure><img class="shot" src="img/hoy-nuevo-registro.jpg" alt="Hoy: Nuevo gasto sin ninguna opción de cuotas" width="230" height="500"><figcaption><b>Hoy</b>: Nuevo gasto. «Yo» sale arriba de la descripción cuando tienes grupos; en esta semilla no hay.</figcaption></figure></div>
+ <div class="row3" id="o3"></div>
+ <div class="note"><b>Cómo funciona la A, paso a paso.</b> Toca los pasos para verlo en el primer iPhone.<div class="seg" id="seg3" style="justify-content:flex-start;margin-top:8px"></div></div>
+</div></section>
+
+<section class="band" id="p4"><div class="wrap">
+ <h2>4 · «Primera cuota: feb. 2027» es correcto, pero no se entiende</h2>
+ <p class="muted">Una compra del 11 dic con corte el 10 y pago el 5 entra en el corte del 10 ene y se paga el 5 feb. El selector solo dice el mes. La frase que nombra el día desaparece al encender «Con intereses». Y si pasas a cuotas una compra cuyo corte ya cerró, Yala cuenta desde el corte siguiente: la cuota salta un mes más y nada lo dice.</p>
+ <div class="shots"><figure><img class="shot" src="img/hoy-pasar-a-cuotas.jpg" alt="Hoy: Pasar a cuotas con Primera cuota ene 2027 y la frase del día de pago" width="230" height="500"><figcaption><b>Hoy</b>: «ene 2027» y «Se paga con tu tarjeta el 22 ene 2027». No dice que la compra del 28 nov ya entró en el corte del 1 dic.</figcaption></figure><figure><img class="shot" src="img/hoy-con-intereses.jpg" alt="Hoy: con intereses encendido desaparece la frase del día de pago" width="230" height="500"><figcaption><b>Hoy, con intereses</b>: la frase del día de pago desaparece.</figcaption></figure><figure><img class="shot" src="img/hoy-selector-primera-cuota.jpg" alt="Hoy: el selector de primera cuota solo lista meses" width="230" height="500"><figcaption><b>Hoy, el selector</b>: solo meses.</figcaption></figure></div>
+ <div class="row3" id="o4"></div>
+ <div class="note"><b>La frase de la A según la tarjeta.</b> Elige un caso y mira el primer iPhone.<div class="seg" id="seg4" style="justify-content:flex-start;margin-top:8px"></div></div>
+</div></section>
+
+<section class="band" id="casos"><div class="wrap">
+ <h2>Casos que la propuesta tiene que aguantar</h2>
+ <div class="cases" id="cases"></div>
+ <div class="shots" style="margin-top:16px"><figure><img class="shot" src="img/hoy-detalle-debito.jpg" alt="Hoy: detalle de un gasto con cuenta de ahorros, sin cuotas" width="230" height="500"><figcaption><b>Hoy, débito</b>: un gasto de «Ahorros QA» no ofrece cuotas. Así sigue.</figcaption></figure><div class="opt"><div class="phone" id="ph-ax"></div><div class="small muted" style="max-width:290px;text-align:center">Texto de accesibilidad: «Yo» y el chip de cuotas, uno debajo del otro.</div></div></div>
+</div></section>
+
+<section class="band" id="hallazgo"><div class="wrap">
+ <h2>Hallazgo: el chip cierra una decisión que quedó a medias</h2>
+ <div class="note w"><p>El 7 dic elegiste la <b>opción C de «Cómo se registra una compra en cuotas»</b>: tres entradas con el mismo formulario. Una era que <b>el formulario de gasto, con una tarjeta de crédito elegida, mostrara «Pagar en cuotas»</b>. Se construyeron las otras dos (el chip Cuotas de Planificación y «Pasar a cuotas» en el detalle). Esa no se construyó, y tampoco quedó en la lista de lo que faltaba. Tu chip es esa entrada.</p></div>
+</div></section>
+
+<section class="band" id="elegir"><div class="wrap">
+ <h2>Elegir</h2>
+ <p class="muted">Una opción por punto. Lo que guardes aquí lo lee Frank para ajustar el ticket antes de construir.</p>
+ <div class="dec" id="dec"></div>
+ <div class="bar"><button class="btn" id="save" type="button">Guardar mi elección</button><button class="btn ghost" id="allrec" type="button">Marcar lo recomendado</button><span id="st" aria-live="polite">Cargando…</span></div>
+ <p class="small muted" style="margin-top:18px">Datos de ejemplo: «Lego», S/ 799, BCP Crédito con corte el 10 y pago el 5. Las capturas de «Hoy» son del simulador (Yala Dev, build de 2.4) con datos de prueba.</p>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const card='<span class="mi"></span>';
+const sb='<div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const ph=(inner,extra="")=>`<div class="scr ${extra}">${sb}${inner}</div>`;
+
+/* --- piezas --- */
+const heroDet=`<div style="text-align:center;padding:4px 0 12px"><div style="display:flex;gap:8px;justify-content:center;align-items:center"><div class="ico">L</div><div class="amt"><span class="c">S/ </span>-799<small>.00</small></div></div><div style="font-size:12px;color:#B9B7D6;margin-top:4px">Lego · 11 dic 2026</div></div>`;
+const rows=(extra)=>`<div class="cardx"><div class="r"><span class="l">↓ Tipo</span><span class="v">Gasto</span></div><div class="r"><span class="l">${card} Cuenta</span><span class="v"><span class="dot"></span>BCP Crédito</span></div>${extra||""}<div class="r"><span class="l">◇ Categoría</span><span class="v">Juguetes</span></div><div class="r"><span class="l">◐ Necesidad</span><span class="v">Opcional</span></div></div>`;
+const foot=(b)=>`<div class="foot">${b||'<div class="fb">Duplicar</div><div class="fb">Recurrente</div><div class="fb del">Eliminar</div>'}</div>`;
+const detSheet=(body,f)=>`<div class="dim"></div><div class="sheet" style="--t:150px"><div class="tb"><div class="cb">✕</div><div class="ed">Editar</div></div>${body}${foot(f)}</div>`;
+
+const formTop=(chips)=>`<div class="tb"><div class="cb">✕</div><div class="tt">Nuevo gasto ⌄</div><div class="cb">···</div></div><div style="padding:18px 0 0"><div class="chips">${chips}</div><div style="text-align:center;font-weight:600;font-size:15px;margin-top:14px">Lego</div><div style="text-align:center;font-size:11px;color:#8F8DAB;margin-top:10px">¿Cuánto gastaste?</div><div style="text-align:center;margin-top:4px" class="amt pink"><span class="c" style="color:#ccc">S/ </span>799.00</div><div class="chips" style="margin-top:12px"><span class="ch cat">◇ Juguetes</span></div></div>`;
+const formBottom=(acc="BCP Crédito")=>`<div style="margin-top:auto;padding-bottom:16px;display:grid;gap:10px"><div class="chips"><span class="ch">▦ Hoy</span><span class="ch"><span class="dot"></span>${acc}</span><span class="ch">#</span></div><div class="save"><div class="sv">+ Agregar otro</div><div class="sv p">✓ Guardar</div></div></div>`;
+const yo='<span class="ch yo">● Yo</span>';
+const cuo=(n,hl,on)=>`<span class="ch ${on?"on":"yo"} ${hl?"hl":""}">▤ ${n===1?"1 cuota":n+" cuotas"}</span>`;
+
+const editor=(o)=>{ // o: {title, first, foot, interest, timeline, firstRow}
+ return `<div class="sheet full"><div class="tb"><div class="cb">✕</div><div class="tt">${o.title||"Editar cuotas"}</div><div class="cb ok">✓</div></div><div class="frm"><div class="gh">Cuotas</div>${o.timeline||""}<div class="grp"><div class="r"><span>Número de cuotas</span><span style="display:flex;gap:8px;align-items:center"><span style="color:#8F8DAB">6</span><span class="step"><span>−</span><span>+</span></span></span></div><div class="r"><span>Con intereses</span><span class="tog ${o.interest?"on":""}"></span></div>${o.interest?'<div class="r"><span style="color:#8F8DAB">TEA (%)</span><span>45.5</span></div>':""}${o.firstRow||`<div class="r"><span>Primera cuota</span><span class="acc">${o.first} ⌃⌄</span></div>`}</div><div class="gf">${o.foot}</div><div class="gh">Así queda</div><div class="grp"><div class="r"><span>Cuota</span><span>S/ ${o.interest?"143.90":"133.17"}</span></div><div class="r"><span>Pagas en total</span><span>S/ ${o.interest?"863.40":"799.00"}</span></div></div></div></div>`;
+};
+
+/* --- frases de la primera cuota (4A) --- */
+const CASOS4=[
+ ["fechas","Con corte y pago","5 feb 2027","Entra en tu <b>corte del 10 ene</b> · la pagas el <b>5 feb</b>."],
+ ["tarde","Pasada a cuotas después","5 feb 2027","La compra del 5 dic entró en tu corte del 10 dic, que ya cerró. Las cuotas empiezan en tu <b>corte del 10 ene</b> · la pagas el <b>5 feb</b>."],
+ ["gracia","Con 1 mes de gracia","5 mar 2027","Entra en tu corte del 10 ene · con <b>1 mes de gracia</b>, la pagas el <b>5 mar</b>."],
+ ["pago","Solo día de pago","5 ene 2027","La pagas el <b>5 ene</b>. Sin día de corte, contamos desde el día siguiente a la compra."],
+ ["sin","Sin fechas","11 ene 2027","Tu tarjeta no tiene fechas. Contamos <b>un mes desde la compra: 11 ene</b>.<br><span class='acc' style='font-weight:600'>Poner las fechas de la tarjeta ›</span>"]];
+let caso4="fechas";
+const ed4A=(interest)=>{const c=CASOS4.find(x=>x[0]===caso4);return ph(editor({title:"Editar cuotas",first:c[2],interest,foot:c[3]+(interest?"<br><br>La TEA es la tasa efectiva anual que te da el banco.":"")}));};
+
+/* --- opciones --- */
+const O={
+ 1:[{k:"A",t:"Fila «Cuotas» bajo Cuenta",rec:1,x:"S",
+   s:()=>ph(detSheet(heroDet+rows('<div class="r hl"><span class="l">▤ Cuotas</span><span class="v acc">Pasar a cuotas ›</span></div>'))),
+   d:"Dentro de la tarjeta de detalles, justo bajo la cuenta. Al contado dice «Pasar a cuotas ›»; con cuotas, «6 cuotas · Cuota 2 de 6 ›».",
+   p:["Se ve al abrir, a media altura","Queda pegada a la tarjeta, que es lo que la permite","Dice el estado: al contado o en qué cuota vas"],
+   c:["La tarjeta de detalles crece una fila"]},
+  {k:"B",t:"Botón en el pie",x:"S",
+   s:()=>ph(detSheet(heroDet+rows(),'<div class="fb">Duplicar</div><div class="fb">Recurrente</div><div class="fb hl">Cuotas</div><div class="fb del">Eliminar</div>')),
+   d:"«Cuotas» entra en el pie, junto a Recurrente, solo en gastos con tarjeta de crédito.",
+   p:["Siempre a la vista","Junto a Recurrente, que también transforma el registro"],
+   c:["Cuatro botones en el pie: más apretado","Con texto grande el pie ya ocupa casi toda la hoja","No dice si ya está en cuotas"]},
+  {k:"C",t:"Cápsula bajo el importe",x:"S",
+   s:()=>ph(detSheet(heroDet.replace('11 dic 2026</div></div>','11 dic 2026</div><div style="margin-top:8px"><span class="ch yo hl">▤ Pasar a cuotas ›</span></div></div>')+rows())),
+   d:"Una cápsula bajo el importe, lo primero que se lee.",
+   p:["Lo más visible","Ligada a la cifra que se reparte"],
+   c:["Carga la cabecera, que hoy es limpia","Compite con el importe"]}],
+ 2:[{k:"A",t:"El mismo chip en el editor",rec:1,x:"S",
+   s:()=>ph(`<div class="sheet full"><div class="tb"><div class="cb">✕</div><div class="tt">Editar gasto ⌄</div><div class="cb">···</div></div><div style="padding:16px 0 0"><div class="chips">${yo}${cuo(6,1,1)}</div><div style="text-align:center;font-weight:600;font-size:15px;margin-top:14px">LEGO PLAZA NORTE</div><div style="text-align:center;margin-top:10px" class="amt pink"><span class="c" style="color:#ccc">S/ </span>799.00</div><div class="chips" style="margin-top:12px"><span class="ch cat">◇ Juguetes</span></div><div class="chips" style="margin-top:10px"><span class="ch" style="font-weight:500;color:#999">✉ Correo ⌄</span></div></div><div style="margin-top:auto;padding-bottom:16px;display:grid;gap:10px"><div class="chips"><span class="ch">▦ Hoy</span><span class="ch"><span class="dot"></span>BCP Crédito</span><span class="ch">#</span></div><div class="save"><div class="sv" style="color:#A9A6FF">Dejar para después</div><div class="sv p">Guardar</div></div></div></div>`),
+   d:"Al lado de «Yo», con las mismas reglas que en Nuevo registro. Con más de una cuota, «Guardar» aprueba y abre «Editar cuotas».",
+   p:["Un solo gesto, igual que en el registro","Se decide mientras se revisa el borrador"],
+   c:["Deslizar y aprobar en lote no lo ofrecen: van por el detalle"]},
+  {k:"B",t:"Pregunta al terminar de aprobar",x:"S",
+   s:()=>ph(`<div class="sheet full" style="justify-content:center;gap:12px;padding:0 18px"><div class="okc">✓</div><div style="text-align:center;font:700 18px var(--f-d)">Guardado</div><div style="text-align:center;color:#B9B7D6">Lego · S/ 799.00 · BCP Crédito</div><div class="cardx" style="margin:10px 0 0"><div class="r hl"><span>¿Lo pagaste en cuotas?</span><span class="acc">Pasar a cuotas ›</span></div></div><div class="sv p" style="margin-top:20px">Listo</div></div>`),
+   d:"Tras aprobar un borrador de tarjeta de crédito, la pantalla de éxito pregunta.",
+   p:["Cubre también el deslizar","El editor del borrador no cambia"],
+   c:["Llega tarde: ya lo diste por hecho","Una pantalla más en el camino corto"]},
+  {k:"C",t:"Chip en el editor y aviso al deslizar",x:"M",
+   s:()=>ph(`<div class="sheet full"><div class="tb"><div class="cb">✕</div><div class="cb">✓</div></div><div style="padding:0 16px"><div style="font:700 24px var(--f-d)">Bandeja de Entrada</div><div style="color:#8F8DAB;font-size:11px;margin:6px 0 14px">11 de diciembre</div></div><div class="drow"><div class="ico" style="background:#2E2D60">✉</div><div class="n"><b>TAMBO SAN ISIDRO</b><span>BCP Crédito</span></div><b>-25.90</b></div><div class="drow"><div class="ico" style="background:#2E2D60">✉</div><div class="n"><b>FALABELLA</b><span>BCP Crédito</span></div><b>-1,299.00</b></div><div class="toast"><span>Guardado «Lego»</span><span class="acc" style="font-weight:700">En cuotas</span></div></div>`),
+   d:"La A, y además el aviso de «Guardado» al deslizar trae «En cuotas» cuando la cuenta es de crédito.",
+   p:["Cubre los tres caminos menos el lote"],
+   c:["El aviso dura unos segundos","Dos sitios más que probar"]}],
+ 3:[{k:"A",t:"Chip junto a «Yo»; afinar al guardar",rec:1,x:"M",
+   s:()=>stepA3(),
+   d:"«1 cuota» al lado de «Yo». Abre un menú corto: 1, 3, 6, 12, 24 u otro número. Con más de una, «Guardar» guarda el gasto ya en cuotas y abre «Editar cuotas» para la TEA y la primera cuota.",
+   p:["Es tu idea","Se decide sin salir del formulario","Si cancelas el segundo paso no pierdes nada: las cuotas ya están guardadas"],
+   c:["Dos pantallas al guardar cuando hay intereses","Un chip más arriba del formulario"]},
+  {k:"B",t:"Chip que abre las cuotas antes de guardar",x:"M",
+   s:()=>ph(`<div class="dim" style="opacity:.6"></div>`+editor({title:"Cuotas",first:"5 feb 2027",foot:"Entra en tu corte del 10 ene · la pagas el 5 feb."}).replace('class="cb ok">✓','class="cb ok">✓')),
+   d:"El chip abre el formulario de cuotas entero, encima de Nuevo registro. «Listo» vuelve y «Guardar» lo guarda todo junto.",
+   p:["Un solo guardado","Todo decidido antes de guardar"],
+   c:["Una hoja sobre otra hoja","Para «6 sin intereses» son más toques que la A"]},
+  {k:"C",t:"Sin chip: oferta al guardar",x:"S",
+   s:()=>ph(`<div class="sheet full" style="justify-content:center;gap:12px;padding:0 18px"><div class="okc">✓</div><div style="text-align:center;font:700 18px var(--f-d)">Gasto guardado</div><div style="text-align:center;color:#B9B7D6">Lego · S/ 799.00</div><div class="cardx" style="margin:10px 0 0"><div class="r hl"><span>¿Lo pagas en cuotas?</span><span class="acc">Pasar a cuotas ›</span></div></div><div class="sv p" style="margin-top:20px">Listo</div></div>`),
+   d:"El formulario no cambia. Tras guardar un gasto con tarjeta de crédito, la pantalla de éxito ofrece pasarlo a cuotas.",
+   p:["El formulario sigue igual"],
+   c:["No es «desde el inicio», que es lo que pediste","Fácil de saltarse"]}],
+ 4:[{k:"A",t:"Fecha de pago y la frase del corte",rec:1,x:"S",
+   s:()=>ed4A(false),
+   d:"El selector dice la fecha del pago, no solo el mes. Debajo, siempre, también con intereses: en qué corte entra y qué día la pagas.",
+   p:["Responde la duda en una línea","Cubre la tarjeta sin fechas y la compra pasada a cuotas después","Usa el mismo cálculo de hoy"],
+   c:["Una línea de texto más"]},
+  {k:"B",t:"Línea de tiempo",x:"M",
+   s:()=>ph(editor({first:"5 feb 2027",foot:"Si el banco te dio meses de gracia, elige un pago más adelante.",timeline:'<div class="tl"><div><i></i><b>11 dic</b>Compra</div><div><i></i><b>10 ene</b>Corte</div><div class="now"><i></i><b>5 feb</b>Pagas</div></div>'})),
+   d:"Tres puntos encima del selector: compra, corte y pago.",
+   p:["Se entiende de un vistazo","Enseña cómo funciona la tarjeta"],
+   c:["Ocupa más alto","Con texto grande los tres puntos no caben en una fila"]},
+  {k:"C",t:"Hoja con las próximas fechas",x:"M",
+   s:()=>ph(editor({first:"",foot:"",firstRow:'<div class="r"><span>Primera cuota</span><span class="acc">5 feb ›</span></div>'})+`<div class="menu" style="left:10px;right:10px;bottom:10px"><div><span class="ck">✓</span><span><b>5 feb 2027</b><br><span style="color:#8F8DAB;font-size:11px">Corte del 10 ene · te toca</span></span></div><div><span class="ck"></span><span>5 mar 2027<br><span style="color:#8F8DAB;font-size:11px">1 mes de gracia</span></span></div><div><span class="ck"></span><span>5 abr 2027<br><span style="color:#8F8DAB;font-size:11px">2 meses de gracia</span></span></div></div>`),
+   d:"«Primera cuota · 5 feb ›» abre una hoja con las próximas fechas, cada una con su corte o sus meses de gracia.",
+   p:["Cada opción se explica sola","Los meses de gracia dejan de ser un misterio"],
+   c:["Un toque más que hoy","Otra hoja que mantener"]}]
+};
+
+/* paso a paso de 3A */
+let step3=0;
+const STEPS3=["1 · Eliges la tarjeta","2 · Tocas el chip","3 · Eliges 6","4 · Guardas"];
+function stepA3(){
+ if(step3===0)return ph(formTop(yo+cuo(1,1,0))+formBottom());
+ if(step3===1)return ph(formTop(yo+cuo(1,1,0))+formBottom()+`<div class="menu" style="left:120px;top:126px;width:140px"><div><span class="ck">✓</span>1 · al contado</div><div><span class="ck"></span>3 cuotas</div><div><span class="ck"></span>6 cuotas</div><div><span class="ck"></span>12 cuotas</div><div><span class="ck"></span>24 cuotas</div><div><span class="ck"></span>Otro número…</div></div>`);
+ if(step3===2)return ph(formTop(yo+cuo(6,1,1))+formBottom());
+ return ph(`<div class="dim" style="opacity:.6"></div>`+editor({title:"Editar cuotas",first:"5 feb 2027",foot:"Entra en tu corte del 10 ene · la pagas el 5 feb.<br><br><b>El gasto ya está guardado en 6 cuotas.</b> Aquí pones la TEA si hay intereses."}));
+}
+
+function opts(n){
+ $("#o"+n).innerHTML=O[n].map((o,i)=>`<div class="opt ${o.rec?"rec":""}"><h3>${n}${o.k} · ${esc(o.t)}</h3><div class="phone" id="ph-${n}-${i}">${o.s()}</div><div class="pc">${o.rec?'<span class="pill">Recomendada</span> ':""}<span class="pill ${o.x==="S"?"g":"w"}">Construir: ${o.x}</span><p class="small" style="margin:8px 0 0">${esc(o.d)}</p><div class="k">A favor</div><ul class="t">${o.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><div class="k">En contra</div><ul class="t">${o.c.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div></div>`).join("");
+}
+[1,2,3,4].forEach(opts);
+
+$("#seg3").innerHTML=STEPS3.map((t,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===0}">${t}</button>`).join("");
+$("#seg3").onclick=e=>{const b=e.target.closest("button");if(!b)return;step3=+b.dataset.i;$("#seg3").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#ph-3-0").innerHTML=stepA3();};
+$("#seg4").innerHTML=CASOS4.map(c=>`<button type="button" data-k="${c[0]}" aria-pressed="${c[0]===caso4}">${c[1]}</button>`).join("");
+$("#seg4").onclick=e=>{const b=e.target.closest("button");if(!b)return;caso4=b.dataset.k;$("#seg4").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#ph-4-0").innerHTML=ed4A(false);};
+
+/* portada */
+$("#ph-hero").innerHTML=ph(formTop(yo+cuo(6,0,1))+formBottom());
+$("#sum").innerHTML=[["1","Detalle","fila «Cuotas» bajo Cuenta, a la vista al abrir."],["2","Bandeja","el mismo chip en el editor del borrador."],["3","Nuevo registro","chip «1 cuota» junto a «Yo»; al guardar con más, se afina."],["4","Primera cuota","«Entra en tu corte del 10 ene · la pagas el 5 feb», siempre."]].map(r=>`<div><b>${r[0]} · ${r[1]}</b>: ${r[2]}</div>`).join("");
+
+/* texto grande */
+$("#ph-ax").innerHTML=ph(`<div class="sheet full ax"><div class="tb"><div class="cb">✕</div><div class="tt" style="font-size:16px">Nuevo gasto ⌄</div><div class="cb">···</div></div><div style="padding:14px 0 0;display:grid;gap:8px;justify-items:center">${yo}${cuo(6,0,1)}<div style="font-weight:600;font-size:20px;margin-top:8px">Lego</div><div class="amt pink" style="font-size:40px"><span class="c" style="color:#ccc">S/ </span>799.00</div></div></div>`);
+
+/* casos */
+const CASES=[
+ ["Débito, efectivo, ingreso o transferencia","El chip no aparece. Solo sale con un gasto y una cuenta de tipo tarjeta de crédito, la misma regla que hoy decide si el detalle ofrece «Pasar a cuotas»."],
+ ["Cambias de cuenta con 6 cuotas elegidas","Si la nueva cuenta no es de crédito, el chip se va, vuelve a 1 y sale un aviso breve: «Las cuotas solo van con tarjeta de crédito»."],
+ ["Gasto compartido con un grupo o persona","Si en «Yo» eliges un grupo o una persona, el chip de cuotas no aparece. Hoy un gasto de grupo tampoco se puede pasar a cuotas desde el detalle."],
+ ["Bandeja con varios movimientos","Aprobar en lote no pregunta por cuotas: sería una pregunta por cada uno. Cada gasto se pasa después desde su detalle, con la fila «Cuotas» a la vista."],
+ ["Editar después","En un registro guardado, el chip enseña sus cuotas («6 cuotas») y tocarlo abre «Editar cuotas». La fila del detalle dice en qué cuota vas."],
+ ["Tarjeta sin día de corte ni de pago","Se cuenta un mes desde la compra, como hoy, pero se dice, con un botón para poner las fechas de la tarjeta. Prueba «Sin fechas» en el punto 4."],
+ ["Texto grande y VoiceOver","El chip se lee «Cuotas, 6 cuotas, botón». A tamaños de accesibilidad «Yo» y el chip van uno debajo del otro, enteros. La frase del corte se lee completa; nada depende del color."]];
+$("#cases").innerHTML=CASES.map(c=>`<div class="case"><h3>${esc(c[0])}</h3><p class="small" style="margin:0">${esc(c[1])}</p></div>`).join("");
+
+/* elegir */
+const DEC=[{id:"p1",t:"1 · Detalle"},{id:"p2",t:"2 · Bandeja"},{id:"p3",t:"3 · Nuevo registro"},{id:"p4",t:"4 · Primera cuota"}];
+const elec={};
+$("#dec").innerHTML=DEC.map((d,n)=>`<div class="dc"><h3>${d.t}</h3><div class="ch">${O[n+1].map(o=>`<label class="r"><input type="radio" name="r-${d.id}" value="${o.k}"> ${o.k} · ${esc(o.t)}${o.rec?" (recomendada)":""}</label>`).join("")}</div><textarea id="n-${d.id}" maxlength="600" placeholder="Nota (opcional)" aria-label="Nota para ${d.t}"></textarea></div>`).join("");
+const setRadio=(id,k)=>{const r=document.querySelector(`input[name="r-${id}"][value="${k}"]`);if(r){r.checked=true;elec[id]=k;}};
+document.querySelectorAll('#dec input[type=radio]').forEach(r=>r.onchange=()=>{elec[r.name.slice(2)]=r.value;});
+let db=null;
+const stat=t=>{$("#st").textContent=t;};
+$("#allrec").onclick=()=>{DEC.forEach((d,n)=>setRadio(d.id,O[n+1].find(o=>o.rec).k));stat("Marcado lo recomendado. Falta guardar.");};
+$("#save").onclick=async()=>{
+ if(!db){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+ const ids=DEC.filter(d=>elec[d.id]);if(!ids.length){stat("Elige al menos una opción.");return;}
+ stat("Guardando…");let ok=0;
+ for(const d of ids){try{await db.doc("decisiones/"+d.id).set({opcion:elec[d.id],nota:($("#n-"+d.id).value||"").slice(0,600),cuando:new Date().toISOString()});ok++;}catch(e){}}
+ stat(ok===ids.length?`Guardado: ${ok} de ${DEC.length}. Frank lo lee desde aquí.`:ok?`Se guardaron ${ok} de ${ids.length}. Vuelve a intentar.`:"No se pudo guardar. Solo el dueño puede guardar la elección.");
+};
+if(!(window.claude&&window.claude.use)){stat("Para guardar, ábrelo en claude.ai con tu cuenta.");}
+else{
+ const tm=setTimeout(()=>stat("No se pudo leer lo guardado; puedes guardar igual."),10000);
+ window.claude.use("db").then(d=>{db=d;if(!db){clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");return;}
+  db.collection("decisiones").get().then(q=>{clearTimeout(tm);let n=0;q.docs.forEach(s=>{const v=s.data();if(!DEC.some(x=>x.id===s.id))return;if(v.opcion){setRadio(s.id,String(v.opcion));n++;}const ta=$("#n-"+s.id);if(ta)ta.value=String(v.nota||"");});stat(n?`Ya hay ${n} elecciones guardadas. Puedes cambiarlas.`:"Aún no hay nada guardado.");}).catch(()=>{clearTimeout(tm);stat("No se pudo leer lo guardado; puedes guardar igual.");});
+ }).catch(()=>{clearTimeout(tm);stat("Para guardar, ábrelo en claude.ai con tu cuenta.");});
+}
+}
+</script>
+</body>
+</html>
