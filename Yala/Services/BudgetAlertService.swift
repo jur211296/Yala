@@ -95,6 +95,9 @@ final class BudgetAlertService {
         for budget in budgets {
             await checkBudget(budget, transactions: transactions, adjustment: adjustment)
         }
+        // Avisos inteligentes (2.4, lote 3): a punto de pasarte, ritmo alto y buena racha, con lo ya leído.
+        await AvisosInteligentesMotor.evaluarYEnviar(
+            budgets: budgets, transacciones: transactions, ajuste: adjustment, tracker: tracker)
     }
 
     // MARK: - Budget Check
@@ -102,7 +105,8 @@ final class BudgetAlertService {
     private func checkBudget(_ budget: Budget, transactions: [TransactionItem], adjustment: GroupBridgeStatsAdjustment = .none) async {
         // Parse configured thresholds
         guard let thresholdsString = budget.alertThresholds else { return }
-        let configuredThresholds = Set(
+        // Con los avisos inteligentes encendidos, un presupuesto mensual se queda solo con el 100 % (2.4, lote 3).
+        let configuredThresholds = AvisosInteligentesAjuste.umbralesEfectivos(Set(
             thresholdsString.split(separator: ",").compactMap { component -> Int? in
                 let trimmed = component.trimmingCharacters(in: .whitespaces)
                 guard let value = Int(trimmed) else {
@@ -113,7 +117,7 @@ final class BudgetAlertService {
                 }
                 return value
             }
-        )
+        ), inteligentesEncendidos: AvisosInteligentesMotor.aplicaA(periodType: budget.periodType))
         guard !configuredThresholds.isEmpty else { return }
 
         // Calculate spending

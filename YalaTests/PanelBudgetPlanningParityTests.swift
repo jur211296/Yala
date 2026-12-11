@@ -77,9 +77,11 @@ struct PanelBudgetPlanningParityTests {
     func panelHasNoOwnBudgetFilter() throws {
         let source = try String(contentsOfFile: sourcePath("Yala/App/ViewModels/PanelViewModel.swift"), encoding: .utf8)
         let start = try #require(source.range(of: "private func calculateBudgetSummary("))
-        let end = try #require(source.range(of: "return BudgetSummary(", range: start.upperBound..<source.endIndex))
+        // Hasta el constructor del resumen (desde el lote 4 de presupuestos 2.4 es `let summary = BudgetSummary(`).
+        let end = try #require(source.range(of: "BudgetSummary(", range: start.upperBound..<source.endIndex))
         let body = String(source[start.upperBound..<end.lowerBound])
-        #expect(body.contains("BudgetsViewModel.calculateSpending("))
+        // `calculateSpendingChecked` es `calculateSpending` con la calidad de cada conversión: la misma suma.
+        #expect(body.contains("BudgetsViewModel.calculateSpendingChecked("))
         #expect(body.contains("adjustment: statsAdjustment"))
         #expect(!body.contains(".filter"))
     }

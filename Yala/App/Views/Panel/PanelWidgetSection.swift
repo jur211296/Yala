@@ -672,7 +672,8 @@ private struct PanelBudgetsSection: View {
             onShowMore: { navigation.navigateToBudgets() },
             onEditFavorites: { showBudgetFavoritesSettings = true },
             size: mapBudgetsWidgetSize(size),
-            headerInfoButton: budgetsInfoButton(displayCurrency: displayCurrency)
+            headerInfoButton: budgetsInfoButton(displayCurrency: displayCurrency),
+            spentApproximateMagnitudes: viewModel.budgetSpentApproximateMagnitudes
         )
     }
 
@@ -689,7 +690,8 @@ private struct PanelBudgetsSection: View {
                     onSelectBudget: nil,
                     onShowMore: nil,
                     onEditFavorites: nil,
-                    size: mapBudgetsWidgetSize(previewSize)
+                    size: mapBudgetsWidgetSize(previewSize),
+                    spentApproximateMagnitudes: viewModel.budgetSpentApproximateMagnitudes
                 )
             }
         )

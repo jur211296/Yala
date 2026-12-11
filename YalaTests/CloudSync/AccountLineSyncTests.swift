@@ -148,7 +148,7 @@ struct AccountLineSyncTests {
         defer { restoreCapability() }
         SyncCapability.recordBackendManifestVersion(16)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 16, "v16: la compra en cuotas y el préstamo del banco (Cuotas 2.4)")
+        #expect(SyncCapability.declaredLevel == 16, "v16: la compra en cuotas y el préstamo del banco (Cuotas 2.4); la v15 es la regla del límite de un presupuesto")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -203,6 +203,7 @@ struct AccountLineSyncTests {
             "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14, "loan_principal": 16,
                                    "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16],
             "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
+            "budgets": ["limit_rule": 15, "limit_rule_percent": 15],
         ], "control: el test lee algo")
         #expect(manifest.manifest_version == SyncCapability.clientManifestVersion,
                 "subir el manifest sin subir lo que entiende el cliente (o al revés) deja una columna sin gate")

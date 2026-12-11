@@ -10,6 +10,9 @@ import SwiftUI
 struct BudgetWidgetRow: View {
     let summary: BudgetSummary
     let currencyCode: String
+    /// Qué cifras llevan «≈» (`BudgetsViewModel.rowApproximateMarks`, la regla de la fila de Planificación): lo gastado y
+    /// lo que queda. El límite lo dice el propio resumen (`BudgetSummary.limitIsApproximate`).
+    var approximateMarks: (spent: Bool, remaining: Bool) = (false, false)
 
     @Environment(AppPreferences.self) private var appPreferences
     /// «Ocultar montos» del Panel (`AmountPrivacy`).
@@ -44,7 +47,8 @@ struct BudgetWidgetRow: View {
 
                     // En la divisa del presupuesto, que es en la que está lo gastado (antes, la del Panel).
                     Text(AmountPrivacy.text(
-                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode),
+                        appPreferences.currency(abs(remaining), currencyCode: summary.budget.currencyCode,
+                                                isEstimate: approximateMarks.remaining),
                         hidden: amountsHidden
                     ))
                         .font(DS.Typography.headline)
@@ -58,7 +62,9 @@ struct BudgetWidgetRow: View {
                         spent: summary.spent,
                         limit: summary.limit,
                         currencyCode: summary.budget.currencyCode,
-                        suffix: percentText
+                        suffix: percentText,
+                        spentIsEstimate: approximateMarks.spent,
+                        limitIsEstimate: summary.limitIsApproximate
                     )
 
                     Spacer(minLength: DS.Spacing.xs)

@@ -200,6 +200,11 @@ struct NotificationsSettingsView: View {
                                   detail: Avisos24Text.Ajustes.presupuestoDetalle,
                                   isOn: $prefs.budgetAlertsEnabled, isDisabled: isGeneralOff)
                     .accessibilityIdentifier("avisos24_presupuesto")
+                Avisos24ToggleRow(title: PresupuestosIAAvisosText.Ajustes.inteligentes,
+                                  detail: PresupuestosIAAvisosText.Ajustes.inteligentesDetalle,
+                                  isOn: $viewModel.avisosInteligentes,
+                                  isDisabled: isGeneralOff || !prefs.budgetAlertsEnabled)
+                    .accessibilityIdentifier("presupuestosIA_avisosInteligentes")
                 itemRow(.endOfDay, title: Avisos24Text.Ajustes.sinAnotar,
                         detail: viewModel.item(.endOfDay).map { Avisos24Text.Ajustes.sinAnotarDetalle($0.formattedTime) },
                         identifier: "avisos24_sinAnotar")

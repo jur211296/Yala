@@ -152,6 +152,15 @@ enum DeltaEmitter {
            let payment = model as? ScheduledPayment, payment.brandLogoID != nil {
             SyncCapability.noteSuppressedBrandLogo(payment.id)
         }
+        // Y con la regla del límite de un presupuesto (v15, 2026-12-10): solo las que no están en su valor por defecto
+        // («fijo» y 0), que es el NULL con el que nacen en el servidor.
+        if capabilityLevel < SyncCapability.budgetLimitRuleSince,
+           !changedColumns.isDisjoint(with: SyncCapability.budgetLimitRuleColumns),
+           let budget = model as? Budget {
+            let withValue = BudgetLimitRuleWire.columnsWithValue(rule: budget.limitRule,
+                                                                 percent: budget.limitRulePercent)
+            SyncCapability.noteSuppressedBudgetLimitRule(budget.id, columns: withValue.intersection(changedColumns))
+        }
         // 1) Índices de grupo desde los emisores: group_key → [columnas], y columna → group_key.
         var columnsByGroup: [String: [String]] = [:]
         var groupByColumn: [String: String] = [:]

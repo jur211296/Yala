@@ -53,6 +53,12 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
     case presupuestoParcial
     /// Presupuesto al 100 %.
     case presupuestoSuperado
+    /// Aviso inteligente (2.4, lote 3 de presupuestos): la predicción pasa el límite y quedan al menos 7 días.
+    case presupuestoAPunto
+    /// Aviso inteligente: va un 25 % o más por encima de lo normal a esta altura del mes.
+    case presupuestoRitmoAlto
+    /// Aviso inteligente: segundo mes seguido dentro del límite.
+    case presupuestoBuenaRacha
     /// Resumen del día, de la semana o del mes.
     case informe
     /// «Si hoy no anotaste nada»: el recordatorio de cierre del día.
@@ -89,9 +95,11 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
         case .captura, .banco, .pagoAutomatico, .venceHoy, .vencido, .tarjeta, .presupuestoSuperado,
              .grupoTeToca, .grupoSolicitud, .deuda, .pruebaPro, .pagoNoAprobado, .otro:
             return .accion
-        case .venceProximo, .presupuestoParcial, .grupoTePagaron, .grupoAprobado, .grupoPresupuesto, .errorAtajo:
+        case .venceProximo, .presupuestoParcial, .grupoTePagaron, .grupoAprobado, .grupoPresupuesto, .errorAtajo,
+             .presupuestoAPunto, .presupuestoRitmoAlto:
             return .saber
-        case .resumenPagos, .informe, .recordatorio, .recordatorioLibre, .grupoActividad, .pagoGuardado:
+        case .resumenPagos, .informe, .recordatorio, .recordatorioLibre, .grupoActividad, .pagoGuardado,
+             .presupuestoBuenaRacha:
             return .registro
         }
     }
@@ -101,10 +109,10 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
         switch self {
         case .captura, .banco, .pagoAutomatico, .venceHoy, .vencido, .tarjeta, .presupuestoSuperado,
              .grupoTeToca, .grupoSolicitud, .grupoAprobado, .deuda, .pruebaPro, .errorAtajo, .otro, .recordatorio,
-             .pagoNoAprobado:
+             .pagoNoAprobado, .presupuestoAPunto:
             return true
         case .venceProximo, .resumenPagos, .presupuestoParcial, .informe, .recordatorioLibre, .grupoActividad,
-             .grupoTePagaron, .grupoPresupuesto, .pagoGuardado:
+             .grupoTePagaron, .grupoPresupuesto, .pagoGuardado, .presupuestoRitmoAlto, .presupuestoBuenaRacha:
             return false
         }
     }
@@ -121,7 +129,9 @@ nonisolated enum TipoAviso24: String, Codable, Sendable, CaseIterable {
         case .grupoTeToca, .grupoActividad, .grupoTePagaron, .grupoSolicitud, .grupoAprobado, .grupoPresupuesto:
             return .grupos
         case .deuda: return .deudas
-        case .presupuestoParcial, .presupuestoSuperado: return .presupuesto
+        case .presupuestoParcial, .presupuestoSuperado, .presupuestoAPunto, .presupuestoRitmoAlto,
+             .presupuestoBuenaRacha:
+            return .presupuesto
         case .recordatorio: return .sinAnotar
         case .informe, .recordatorioLibre, .pruebaPro, .errorAtajo, .pagoGuardado, .pagoNoAprobado, .otro: return nil
         }

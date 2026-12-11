@@ -1,0 +1,121 @@
+/* Presupuestos y avisos con IA 2.4, lote 3. Tabla propia (no se toca Localizable.strings). */
+
+/* Título del aviso inteligente «a punto de pasarte». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.aPunto.titulo" = "%@: kurz vor dem Limit";
+
+/* Cuerpo del aviso «a punto». %1$@ = cierre predicho, %2$@ = límite, %3$d = días que quedan. */
+"presupuestosIA.aviso.aPunto.cuerpo" = "Du schließt bei ~%1$@ ab, dein Limit ist %2$@. Noch %3$d Tage, um gegenzusteuern.";
+
+/* Título del aviso «ritmo alto». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.ritmoAlto.titulo" = "%@: hohes Tempo";
+
+/* Cuerpo del aviso «ritmo alto». %d = porcentaje por encima de lo normal. */
+"presupuestosIA.aviso.ritmoAlto.cuerpo" = "Du liegst %d %% über deinem üblichen Stand zu diesem Zeitpunkt im Monat.";
+
+/* Título del aviso «buena racha». %@ = nombre del presupuesto. */
+"presupuestosIA.aviso.buenaRacha.titulo" = "%@: gute Serie";
+
+/* Cuerpo del aviso «buena racha». */
+"presupuestosIA.aviso.buenaRacha.cuerpo" = "Zweiter Monat in Folge innerhalb deines Limits.";
+
+/* Botón: abre el editor con el límite propuesto escrito. %@ = monto. */
+"presupuestosIA.accion.ajustar" = "Auf %@ anpassen";
+
+/* Botón del aviso: abre el presupuesto para ver en qué se gastó. */
+"presupuestosIA.accion.verEnQueSeFue" = "Wofür es ausgegeben wurde";
+
+/* Interruptor de Perfil › Notificaciones. */
+"presupuestosIA.ajustes.inteligentes" = "Intelligente Hinweise";
+
+/* Qué hacen los avisos inteligentes y qué pasa con los umbrales de siempre. */
+"presupuestosIA.ajustes.inteligentes.detalle" = "Kurz vor dem Limit, hohes Tempo und gute Serie. Beim Einschalten entfallen die Hinweise bei 50, 75 und 90 %; der bei 100 % bleibt.";
+
+/* Encabezado de la tarjeta de sugerencia en el detalle del presupuesto. */
+"presupuestosIA.tarjeta.titulo" = "Vorschlag deiner KI";
+
+/* Título de la tarjeta. %@ = monto propuesto. */
+"presupuestosIA.tarjeta.propongo" = "Ich schlage %@ vor";
+
+/* Botón que cambia el límite desde el mes en curso. %@ = monto. */
+"presupuestosIA.tarjeta.usar" = "%@ übernehmen";
+
+/* Botón que pospone la sugerencia. */
+"presupuestosIA.tarjeta.ahoraNo" = "Jetzt nicht";
+
+/* Tras «Ahora no». %@ = nombre del mes siguiente. */
+"presupuestosIA.tarjeta.pospuesta" = "Ich schlage es dir bis %@ nicht mehr vor.";
+
+/* Tras «Usar». %@ = límite nuevo. */
+"presupuestosIA.tarjeta.usada" = "Erledigt: Dein Limit ist ab diesem Monat %@. Vergangene Monate ändern sich nicht.";
+
+/* Mientras la IA contesta. */
+"presupuestosIA.tarjeta.cargando" = "Deine KI prüft deine Monate…";
+
+/* La IA no contestó (sin desplegar, sin red, error). */
+"presupuestosIA.tarjeta.noDisponible" = "Deine KI kann noch kein Limit vorschlagen. Versuch es später noch einmal.";
+
+/* Botón para volver a pedir a la IA. */
+"presupuestosIA.tarjeta.reintentar" = "Erneut versuchen";
+
+/* Sin el permiso de IA de Estadísticas. */
+"presupuestosIA.tarjeta.sinPermiso" = "Damit deine KI ein Limit vorschlagen kann, akzeptiere die KI-Erlaubnis in Statistiken.";
+
+/* Sin Pro: propuesta calculada, sin IA. */
+"presupuestosIA.calculo.titulo" = "Limit an die Realität anpassen";
+
+/* %1$@ = gasto típico al mes, %2$@ = límite de hoy. */
+"presupuestosIA.calculo.cuerpo" = "In den letzten Monaten hast du etwa %1$@ pro Monat ausgegeben. Dein Limit ist heute %2$@.";
+
+/* Detalle del presupuesto tras un aviso «a punto». %1$@ = cierre predicho, %2$@ = límite. */
+"presupuestosIA.aPunto.cuerpo" = "In deinem üblichen Tempo schließt du bei ~%1$@ ab. Dein Limit ist heute %2$@.";
+
+/* Línea discreta hacia Pro. */
+"presupuestosIA.pro.linea" = "Mit Yala Pro erklärt dir deine KI das Warum und schlägt neue Budgets vor.";
+
+/* Botón que abre Yala Pro. */
+"presupuestosIA.pro.boton" = "Yala Pro ansehen";
+
+/* Título de la pantalla y de su entrada en Presupuestos. */
+"presupuestosIA.paraTi.titulo" = "Budgets für dich";
+
+/* Subtítulo de la entrada en Presupuestos. */
+"presupuestosIA.paraTi.entrada" = "Anpassungen und neue Budgets, die deine KI vorschlägt";
+
+/* Etiqueta de una propuesta de ajuste. %@ = límite de hoy. */
+"presupuestosIA.paraTi.ajuste" = "Anpassung · heute %@";
+
+/* Etiqueta de una propuesta de presupuesto nuevo. */
+"presupuestosIA.paraTi.nuevo" = "Neues Budget";
+
+/* Botón. %1$d = presupuestos a crear, %2$d = a ajustar. */
+"presupuestosIA.paraTi.crearYAjustar" = "%1$d erstellen und %2$d anpassen";
+
+/* Botón. %d = presupuestos a crear. */
+"presupuestosIA.paraTi.crear" = "%d erstellen";
+
+/* Botón. %d = presupuestos a ajustar. */
+"presupuestosIA.paraTi.ajustarN" = "%d anpassen";
+
+/* Botón apagado: no hay nada marcado. */
+"presupuestosIA.paraTi.elige" = "Wähle mindestens eines";
+
+/* Vacío: menos de un mes de registros. */
+"presupuestosIA.paraTi.pocaHistoria.titulo" = "Noch keine Vorschläge";
+
+/* %@ = nombre del mes siguiente. */
+"presupuestosIA.paraTi.pocaHistoria.cuerpo" = "Deine KI braucht einen vollen Monat an Einträgen. Ab dem 1. %@ kann sie Budgets vorschlagen.";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.titulo" = "Nichts vorzuschlagen";
+
+/* Vacío: nada que proponer. */
+"presupuestosIA.paraTi.nada.cuerpo" = "Deine Budgets passen zu deinen Ausgaben.";
+
+/* Nota con un solo mes de registros. */
+"presupuestosIA.paraTi.unMes" = "Mit einem Monat an Einträgen schlägt deine KI nur neue Budgets vor.";
+
+/* Tras crear y ajustar. */
+"presupuestosIA.paraTi.listo" = "Erledigt: Deine Budgets wurden aktualisiert.";
+
+/* Botón de cerrar la hoja. */
+"presupuestosIA.paraTi.cerrar" = "Schließen";

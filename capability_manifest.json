@@ -250,6 +250,19 @@
           "pg_type": "boolean",
           "format": "bool_tristate",
           "safe": true
+        },
+        "limit_rule": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 15
+        },
+        "limit_rule_percent": {
+          "pg_type": "numeric",
+          "scale": 4,
+          "format": "decimal_fixed",
+          "safe": true,
+          "since": 15
         }
       }
     },

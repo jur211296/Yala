@@ -79,6 +79,10 @@ export const TASKS = {
   // Gastos hormiga Pro (2.3): qué compras pequeñas son la misma tienda escrita de otra forma, y un consejo corto.
   // Siempre llega con cabecera: ninguna versión instalada la manda.
   "insights.ants": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "AntExpensesAIService.generate", maxBodyBytes: 128 * KB },
+  // Presupuestos y avisos con IA (2.4, lote 3): qué ajustes de límite y qué presupuestos nuevos proponer, con su porqué.
+  // Las cifras las calcula la app; la IA elige entre las candidatas que recibe y escribe la razón. Pro (cubo `insights`).
+  // Siempre llega con cabecera: ninguna versión instalada la manda.
+  "budgets.suggest": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateBudgetSuggestions", maxBodyBytes: 128 * KB },
   // Retirada de la app el 2026-10-03 (5c12ffcd3); las versiones instaladas anteriores aún la mandan.
   "insights.hero": { category: "insights", endpoint: "chat", legacyModel: "gpt-4.1-mini", source: "InsightsLLMService.generateHeroMessage (versiones anteriores al 2026-10-03)", maxBodyBytes: 256 * KB, deducedOnly: true },
   // Cualquier petición con gpt-4.1-mini que ninguna huella reconoce: sale exactamente como hoy.

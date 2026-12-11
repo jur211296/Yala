@@ -90,6 +90,7 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             // (recordatorio de saldar, alerta de presupuesto, «te aprobaron») no traen nada que bajar (card th4n).
             let awaitsRemoteChange = userInfo["yala"] != nil
             Task { @MainActor in
+                Self.noteAction(accion, deepLink: destination)
                 Self.routeTap(deepLink: destination, targetSessionID: targetSessionID, awaitsRemoteChange: awaitsRemoteChange)
             }
         }
@@ -157,6 +158,15 @@ final class NotificationService: NSObject, UNUserNotificationCenterDelegate {
             SceneRegistry.shared.noteFocused(sessionID: targetSessionID)
         }
         RouterEntryGate.shared.submit(.navigate(dest))
+    }
+
+    /// Lo que pide un botón del aviso además de su enlace. «Ajustar a S/ X» del aviso «a punto» (lote 4) abre el editor
+    /// sobre el detalle del presupuesto (`EditorDesdeElAviso`); el detalle lo abre el enlace, como el toque.
+    @MainActor
+    static func noteAction(_ action: String, deepLink destination: String) {
+        guard action == Avisos24Categorias.ajustarPresupuesto,
+              let budgetID = BudgetAlertRouting.budgetID(fromDeepLink: destination) else { return }
+        EditorDesdeElAviso.shared.pedir(budgetID)
     }
 
     /// Parse deep link string to DeepLinkDestination

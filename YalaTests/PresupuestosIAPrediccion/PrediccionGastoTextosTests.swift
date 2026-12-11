@@ -102,9 +102,14 @@ struct PrediccionGastoTextosTests {
 
     @Test func laFilaYElDetalleDelPresupuesto_pintanLaPrediccion() throws {
         let fila = try Self.source("Yala/App/Views/Planning/BudgetRowView.swift")
-        #expect(fila.contains("PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode)"))
+        // Desde el lote 4 de presupuestos 2.4 las dos llamadas pasan además lo gastado aproximado (para el «≈»):
+        // se compara con los espacios colapsados porque la llamada ocupa dos líneas.
+        let colapsar = { (s: String) in s.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
+        #expect(colapsar(fila).contains(
+            "PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode, gastadoAproximado: spentApproximateMagnitude)"))
         let detalle = try Self.source("Yala/App/Views/Planning/BudgetDetailView.swift")
-        #expect(detalle.contains("PrediccionPresupuestoFila(summary: summary, currencyCode: budget.currencyCode, detalle: true)"))
+        #expect(colapsar(detalle).contains(
+            "PrediccionPresupuestoFila( summary: summary, currencyCode: budget.currencyCode, detalle: true, gastadoAproximado: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0)"))
     }
 
     /// Lo gastado del presupuesto y su historia salen de la regla de `calculateSpending` (filtro y conversión).

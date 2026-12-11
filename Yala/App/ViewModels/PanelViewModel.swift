@@ -74,6 +74,10 @@ struct PanelCashFlowData: Equatable {
 struct PanelBudgetsData: Equatable {
     var topBudgetSummaries: [BudgetSummary] = []
     var hasBudgetsButNoFavorites: Bool = false
+    /// Cuánto de lo gastado de cada presupuesto salió de una tasa aproximada, como `BudgetsViewModel
+    /// .spentApproximateMagnitudes`: la fila del Panel decide su «≈» con la misma regla que la de Planificación
+    /// (`BudgetsViewModel.rowApproximateMarks`).
+    var spentApproximateMagnitudes: [PersistentIdentifier: Double] = [:]
 }
 
 struct PanelExchangeRateData: Equatable {
@@ -907,6 +911,7 @@ final class PanelViewModel {
     var latestRecords: [TransactionItem] { _latestRecords }
     var topBudgetSummaries: [BudgetSummary] { budgetsWidget.topBudgetSummaries }
     var hasBudgetsButNoFavorites: Bool { budgetsWidget.hasBudgetsButNoFavorites }
+    var budgetSpentApproximateMagnitudes: [PersistentIdentifier: Double] { budgetsWidget.spentApproximateMagnitudes }
     var exchangeRateWidgetData: ExchangeRateWidgetData? { exchangeRateWidget.exchangeRateWidgetData }
     var exchangeRateGrouping: TrendGrouping { exchangeRateWidget.exchangeRateGrouping }
     var processedTrendPoints: [BarPoint] { trendChart.processedTrendPoints }
@@ -3009,7 +3014,7 @@ final class PanelViewModel {
     ) {
         let indice = IndiceFechasMovimientos(transactions, fecha: \.date)
         let shown = budgetsShownInWidget(budgets)
-        let computed = shown.budgets.compactMap { budget -> BudgetSummary? in
+        let computed = shown.budgets.compactMap { budget -> (summary: BudgetSummary, approximate: Double)? in
             calculateBudgetSummary(budget: budget, indice: indice, defaultCurrencyCode: defaultCurrencyCode)
         }
         publishBudgetsWidget(computed, hasBudgetsButNoFavorites: shown.hasBudgetsButNoFavorites)
@@ -3025,7 +3030,7 @@ final class PanelViewModel {
         cesion: CesionDelHilo
     ) async throws {
         let shown = budgetsShownInWidget(budgets)
-        var computed: [BudgetSummary] = []
+        var computed: [(summary: BudgetSummary, approximate: Double)] = []
         for budget in shown.budgets {
             if let summary = calculateBudgetSummary(budget: budget, indice: indice, defaultCurrencyCode: defaultCurrencyCode) {
                 computed.append(summary)
@@ -3051,24 +3056,33 @@ final class PanelViewModel {
         return (shown, newHasBudgetsButNoFavorites)
     }
 
-    private func publishBudgetsWidget(_ computed: [BudgetSummary], hasBudgetsButNoFavorites newHasBudgetsButNoFavorites: Bool) {
+    private func publishBudgetsWidget(
+        _ computed: [(summary: BudgetSummary, approximate: Double)],
+        hasBudgetsButNoFavorites newHasBudgetsButNoFavorites: Bool
+    ) {
+        let all = computed.map(\.summary)
         let summaries = newHasBudgetsButNoFavorites
-            ? PanelBudgetsFallbackLogic.mostUsed(computed, percentage: \.percentage)
-            : computed
+            ? PanelBudgetsFallbackLogic.mostUsed(all, percentage: \.percentage)
+            : all
+        var magnitudes: [PersistentIdentifier: Double] = [:]
+        for entry in computed where entry.approximate > 0 {
+            magnitudes[entry.summary.budget.persistentModelID] = entry.approximate
+        }
 
         let newBudgets = PanelBudgetsData(
             topBudgetSummaries: summaries,
-            hasBudgetsButNoFavorites: newHasBudgetsButNoFavorites
+            hasBudgetsButNoFavorites: newHasBudgetsButNoFavorites,
+            spentApproximateMagnitudes: magnitudes
         )
         if newBudgets != budgetsWidget { budgetsWidget = newBudgets }
     }
 
-    /// Calculate summary for a single budget
+    /// Calculate summary for a single budget, con la parte de lo gastado que salió de una tasa aproximada.
     private func calculateBudgetSummary(
         budget: Budget,
         indice: IndiceFechasMovimientos<TransactionItem>,
         defaultCurrencyCode: String
-    ) -> BudgetSummary? {
+    ) -> (summary: BudgetSummary, approximate: Double)? {
         // Get budget period date interval
         let interval = getBudgetDateInterval(budget: budget)
         // Solo los de su período, en su orden (lote 4): lo gastado y lo de hoy filtran por dentro igual que con todos, y
@@ -3081,9 +3095,12 @@ final class PanelViewModel {
         // sumaba el gasto de grupo entero, y además restaba las categorías excluidas con el filtro de sesión, que
         // Planificación no mira. «Te quedan» podía salir distinto en las dos pantallas (ticket
         // `panel-budget-spent-diverges-from-planning`).
-        let spent = BudgetsViewModel.calculateSpending(
+        // La suma con la calidad de cada conversión (`calculateSpendingChecked`, la de la lista de Planificación): la
+        // misma cifra, y con ella la parte aproximada para el «≈» de la fila.
+        let checked = BudgetsViewModel.calculateSpendingChecked(
             budget: budget, transactions: transactions, interval: interval, adjustment: statsAdjustment
         )
+        let spent = checked.spent
 
         // El límite con la regla del presupuesto, de la misma función que Planificación (`LimiteDelPresupuesto`).
         let limite = LimiteDelPresupuesto.delPeriodo(budget, intervalo: interval)
@@ -3102,7 +3119,7 @@ final class PanelViewModel {
             return budget.displayProperties
         }()
 
-        return BudgetSummary(
+        let summary = BudgetSummary(
             budget: budget,
             spent: spent,
             percentage: percentage,
@@ -3113,6 +3130,7 @@ final class PanelViewModel {
             spentToday: spentToday,
             limitResult: limite
         )
+        return (summary, checked.approximateMagnitude)
     }
 
     /// Periodo EN CURSO del presupuesto. Cierra en su último segundo (`BudgetPeriodInterval`):

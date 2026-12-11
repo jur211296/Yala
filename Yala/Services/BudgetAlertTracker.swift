@@ -107,6 +107,27 @@ final class BudgetAlertTracker {
             .sorted()
     }
 
+    // MARK: - Avisos inteligentes (2.4, lote 3)
+
+    /// Lo ya avisado este período por los avisos inteligentes («aPunto», «ritmoAlto», «buenaRacha»): uno de cada uno
+    /// por presupuesto y mes. Lleva el prefijo de siempre y el período al final, así la limpieza de 3 meses y el borrado
+    /// de «Vaciar datos» lo alcanzan igual.
+    func avisosInteligentesEnviados(budgetID: UUID, periodKey: String) -> Set<String> {
+        Set(defaults.stringArray(forKey: Self.inteligentesKey(budgetID: budgetID, periodKey: periodKey)) ?? [])
+    }
+
+    func marcarAvisoInteligente(_ clave: String, budgetID: UUID, periodKey: String) {
+        let key = Self.inteligentesKey(budgetID: budgetID, periodKey: periodKey)
+        var actuales = defaults.stringArray(forKey: key) ?? []
+        guard !actuales.contains(clave) else { return }
+        actuales.append(clave)
+        defaults.set(actuales, forKey: key)
+    }
+
+    static func inteligentesKey(budgetID: UUID, periodKey: String) -> String {
+        "\(keyPrefix)\(budgetID.uuidString)_inteligentes_\(periodKey)"
+    }
+
     // MARK: - Cleanup
 
     /// Clean up old entries (> 3 months)

@@ -30,6 +30,7 @@
 //  Y desde la v12 (2026-12-03), con la categoría que el grupo le puso a tu registro (`tx_items.subcategory_from_group_id`).
 //  Y desde la v13 (2026-12-04), con el grupo elegido de un borrador de la Bandeja (`inbox_drafts.chosen_group_id`).
 //  Y desde la v14 (2026-12-06), con el logo del catálogo de un pago planificado (`scheduled_payments.brand_logo_id`).
+//  Y desde la v15 (2026-12-10), con la regla del límite de un presupuesto (`budgets.limit_rule` y `limit_rule_percent`).
 //  Y desde la v10 (2026-11-22), con el límite de una tarjeta de crédito (`accounts.credit_limit`).
 //  Y desde la v8 (2026-11-20), con los límites del flujo de caja con pagos y en otra moneda (las cuatro columnas de
 //  `SyncCapability.cashFlowLimitColumns`), por columna como la v5.
@@ -275,6 +276,56 @@ extension CloudSyncEngine {
                         #endif
                         CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
                                                            reason: "brandLogoReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
+
+        // La regla del límite de un presupuesto (v15, 2026-12-10), por columna como la v5 y con el molde del logo del
+        // catálogo (v14) para lo que no se apuntó: el lote 2 ya guardaba la regla sin apuntar nada, así que también sube
+        // la columna con valor cuyo reloj no la tiene. Sin eso, la re-bajada desde 0 trae NULL («fijo», 0) y borra la
+        // regla elegida. Lo que bajó de otro teléfono v15 tiene reloj y no se reemite. Un presupuesto sin fila de reloj no
+        // se ha subido nunca y sale entero con el drain. La lectura de los relojes LANZA, como arriba.
+        let notedLimitRules = level >= SyncCapability.budgetLimitRuleSince ? SyncCapability.suppressedBudgetLimitRules : [:]
+        var limitRuleColumns: [(Budget, Set<String>)] = []
+        if level >= SyncCapability.budgetLimitRuleSince {
+            func withValue(_ budget: Budget) -> Set<String> {
+                BudgetLimitRuleWire.columnsWithValue(rule: budget.limitRule, percent: budget.limitRulePercent)
+            }
+            let candidates = try context.fetch(FetchDescriptor<Budget>()).filter {
+                notedLimitRules[$0.id] != nil || !withValue($0).isEmpty
+            }
+            let clocks = try SyncUnitClockStore.findRows(syncIDs: candidates.map(\.id), context: context)
+            for budget in candidates {
+                var columns = notedLimitRules[budget.id] ?? []
+                if let clock = clocks[budget.id] {
+                    let units = SyncUnitClockStore.decodeMap(clock.unitHlcsJSON)
+                    columns.formUnion(withValue(budget).filter { units[$0] == nil })
+                }
+                if !columns.isEmpty { limitRuleColumns.append((budget, columns)) }
+            }
+        }
+        let pendingLimitRules = notedLimitRules
+        if !limitRuleColumns.isEmpty {
+            let pending = limitRuleColumns
+            let emission = EntityEmissionMap.budget
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs: [SnapshotRowInput] = pending.compactMap { budget, columns in
+                SnapshotRowInput(syncID: budget.id, entityType: SyncEntityType.budget) { hlc in
+                    let result = DeltaEmitter.emit(model: budget, emission: emission,
+                                                   changedColumns: columns, hlc: hlc, capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó el presupuesto: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.budget,
+                                                           reason: "budgetLimitRuleReemit:\(error)")
                         return nil
                     }
                 }
@@ -547,6 +598,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedBrandLogos(pendingBrandLogos)
         SyncCapability.clearSuppressedInstallments(pendingInstallments)
         SyncCapability.clearSuppressedLoans(pendingLoans)
+        SyncCapability.clearSuppressedBudgetLimitRules(pendingLimitRules)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

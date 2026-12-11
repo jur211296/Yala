@@ -299,6 +299,8 @@ struct BudgetChartsView: View {
             periods: BudgetsViewModel.historyPeriodCount,
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
+        // Un monto fijo: una sola línea, como siempre. Con una regla cada período tiene su límite y lo marca su barra.
+        let uniformLimit = BudgetsViewModel.historyLimitIsUniform(data)
 
         return Group {
             if data.isEmpty {
@@ -332,11 +334,25 @@ struct BudgetChartsView: View {
                             .accessibilityLabel("\(item.label): \(appPreferences.currency(item.spent, currencyCode: budget.currencyCode))")
                     }
 
-                    if let first = data.first, first.limit > 0 {
+                    if uniformLimit, let first = data.first, first.limit > 0 {
                         RuleMark(y: .value("Limit", first.limit))
                             .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 4]))
                             .foregroundStyle(.secondary)
-                            .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(first.limit, currencyCode: budget.currencyCode)))
+                            .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                                first.limit, currencyCode: budget.currencyCode, isEstimate: first.limitIsApproximate)))
+                    } else if !uniformLimit, item.limit > 0 {
+                        // El límite de ESTE período: una raya a lo ancho de su barra.
+                        PointMark(
+                            x: .value("Period", item.label),
+                            y: .value("Limit", item.limit)
+                        )
+                        .symbol {
+                            Rectangle()
+                                .fill(Color.secondary)
+                                .frame(width: 22, height: 2)
+                        }
+                        .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                            item.limit, currencyCode: budget.currencyCode, isEstimate: item.limitIsApproximate)))
                     }
                 }
                 .chartXAxis {
@@ -376,8 +392,10 @@ struct BudgetChartsView: View {
             in: localDateInterval
         )
         let primaryColor = theme.accent
-        // El límite del período que se mira, con la regla del presupuesto (`LimiteDelPresupuesto`).
-        let limit = LimiteDelPresupuesto.delPeriodo(budget, intervalo: localDateInterval).limite
+        // El límite del período que se mira, con la regla del presupuesto (`LimiteDelPresupuesto`), y su «≈».
+        let limiteDelPeriodo = LimiteDelPresupuesto.delPeriodo(budget, intervalo: localDateInterval)
+        let limit = limiteDelPeriodo.limite
+        let limitLabel = (limiteDelPeriodo.esAproximado ? "≈ " : "") + Self.shortK(limit)
         let yTop = max(limit, data.last?.cumulative ?? 0) * 1.1
 
         return Group {
@@ -408,9 +426,12 @@ struct BudgetChartsView: View {
                         .foregroundStyle(Color.hotPink.opacity(0.7))
                         // Arriba a la izquierda de la línea: a la derecha se montaba sobre la etiqueta del eje (L9-7).
                         .annotation(position: .top, alignment: .leading, spacing: DS.Spacing.xxs) {
-                            Text(L10n.UXL9.limitShort(Self.shortK(limit)))
+                            Text(L10n.UXL9.limitShort(limitLabel))
                                 .font(DS.Typography.captionSmall)
                                 .foregroundStyle(Color.overBudgetText)
+                                .accessibilityLabel(L10n.Budgets.chartLimitAccessibility(appPreferences.currency(
+                                    limit, currencyCode: budget.currencyCode,
+                                    isEstimate: limiteDelPeriodo.esAproximado)))
                         }
 
                     // Scrub interaction
@@ -658,8 +679,15 @@ struct BudgetChartsView: View {
             for: budget,
             defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue
         )
-        let spentText = appPreferences.currency(summary.spent, currencyCode: budget.currencyCode)
-        let limitText = appPreferences.currency(summary.limit, currencyCode: budget.currencyCode)
+        // Lo gastado lleva «≈» con la misma regla que la fila de Planificación: la tarjeta y la fila no discrepan.
+        let spentIsEstimate = BudgetsViewModel.rowApproximateMarks(
+            limit: summary.limit, spent: summary.spent,
+            approximateMagnitude: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0,
+            limitApproximateMagnitude: summary.limitResult?.magnitudAproximada ?? 0).spent
+        let spentText = appPreferences.currency(summary.spent, currencyCode: budget.currencyCode,
+                                                isEstimate: spentIsEstimate)
+        let limitText = appPreferences.currency(summary.limit, currencyCode: budget.currencyCode,
+                                                isEstimate: summary.limitIsApproximate)
 
         return HStack(spacing: DS.Spacing.md) {
             ZStack {

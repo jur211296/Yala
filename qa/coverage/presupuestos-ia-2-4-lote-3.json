@@ -1,0 +1,21 @@
+{
+  "area": "presupuestos-ia-2-4-lote-3",
+  "codeGlobs": [
+    "Yala/App/Logic/PresupuestosIA/**",
+    "Yala/App/Views/Planning/PresupuestosIA/**",
+    "Yala/Utils/L10n+PresupuestosIAAvisos.swift",
+    "Yala/Resources/*.lproj/PresupuestosIAAvisos.strings"
+  ],
+  "scenarioIDs": [
+    "PIA-01",
+    "PIA-02",
+    "PIA-03",
+    "PIA-04",
+    "PIA-05",
+    "PIA-06"
+  ],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/PresupuestosIAAvisos/PresupuestosIAAvisosUITests (tarjeta con «Usar» y «Ahora no», sin Pro con su línea, error de la IA; «Presupuestos para ti» con «Crear 2 y ajustar 1», un mes, vacío y sin Pro; interruptor de avisos inteligentes; aviso en Bandeja › Avisos) + unit:YalaTests/PresupuestosIAAvisos (reglas de cada aviso y su tope: 7 días, +25 %, segunda racha; 0 y 1 mes de historia; umbrales al encender; bordes del silencio; nunca rojo; corte de Pro sin llamar al servidor; gateway sin la tarea; «Ahora no» hasta enero; meses pasados que no cambian al usar; «Crear 2 y ajustar 1»; privacidad). 2026-12-10, presupuestos y avisos con IA 2.4, lote 3.",
+  "owner": "",
+  "lastVerified": "2026-12-10"
+}

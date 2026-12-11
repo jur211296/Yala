@@ -2334,6 +2334,18 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## g44_01 — `budgets.limit_rule` y `limit_rule_percent`: la regla del límite de un presupuesto (2026-12-10)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker (v16 desde que `2.4` lleva también cuotas_2_4) va SOLO después de las dos. Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada
+g44_01.
+
+Fichero: `qa/cloud/g44_01_budget_limit_rule.sql`; marcha atrás `qa/cloud/g44_01_rollback.sql` (aborta si algún
+presupuesto tiene una regla guardada). Se aplica y se mide con `bash qa/cloud/g44_01-remote.sh <staging|production> <state|apply|rollback>`.
+`limit_rule text` y `limit_rule_percent numeric(18,4)`, nullables y sin CHECK: NULL es «fijo» y 0, que es lo que la app
+emite para un presupuesto sin regla. Columnas `safe`, fuera del grupo de coherencia `budget`: el Worker exige el grupo
+entero sin mirar la versión, y un teléfono v14 que cambia el monto recibiría 422. Manifest personal v15 (`since: 15`).
+`apply_delta` no cambia.
 ## cuotas_2_4 — compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`) (2026-12-10)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
