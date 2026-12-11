@@ -5,7 +5,18 @@ Todo en solo lectura: esta sesión no desplegó nada.
 
 ## Veredicto
 
-**ESTADO_VEREDICTO**
+**Se subió Yala 2.4 (1)**, archivada sobre el commit de versión de esta rama (base `origin/2.4` en `c7e1b5d31`).
+
+- **Archivado y preflight:** `asc xcode archive` (firma automática con `-allowProvisioningUpdates`) y
+  `scripts/asc-preflight.sh` → OK. App y cuatro extensiones en 2.4 (1) según `plutil`;
+  `YalaNotificacionSinDuplicar.appex` dentro de `PlugIns/` y firmada (`codesign --verify --deep --strict`).
+- **Sentry:** el post-action subió los 5 dSYM y asoció los commits a `com.jurgenschmidt.yala@2.4+1`; la pasada a mano
+  confirmó «all files are on the server».
+- **App Store Connect:** subida a las 13:19 (Lima) con `asc xcode export --wait`; procesada `VALID`, cifrado exento. Ya
+  está en el grupo «Test interno» (recibe todas las builds, 2 testers, los mismos de 2.3.1). «Qué probar» cargado en
+  es-MX desde `notas-que-probar.txt`.
+- **Aviso del exportado, no frena:** Xcode no pudo subir a Apple los símbolos de `Sentry.framework` (el paquete de Sentry
+  no trae su dSYM). Los de Yala sí están en Sentry.
 
 - **Barrido, parte A** (`docs/qa/barrido-2-4-build-1/parte-a/informe.md`): «La subida puede seguir (parte A): sí». Un
   hallazgo de gravedad baja (los chips de Planificación).
