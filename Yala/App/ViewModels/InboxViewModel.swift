@@ -91,7 +91,27 @@ final class InboxViewModel {
         // Puente síncrono para que la capa de servicio pode filas antes de borrar (crash iOS 27,
         // ver InboxRowPruneCoordinator). weak: se libera solo al cerrarse el Inbox.
         InboxRowPruneCoordinator.shared.viewModel = self
-        if isNewContext { loadData() }
+        if isNewContext {
+            retireCopiesOfRecordedPayments(context: context)
+            loadData()
+        }
+    }
+
+    /// Al abrir la Bandeja, antes de montar sus filas: las copias de un pago planificado que ya tiene su registro se
+    /// quitan (card YAL-380). Llegan por la nube desde otro dispositivo y, con la Bandeja ya abierta, el barrido de
+    /// `processDuePayments` espera a que se cierre.
+    private func retireCopiesOfRecordedPayments(context: ModelContext) {
+        guard ScheduledPaymentDraftService.retireDraftsOfPaidOccurrences(context: context, whileInboxLoads: true) > 0
+        else { return }
+        do {
+            SaveBreadcrumb.willSave("InboxViewModel.retireCopiesOfRecordedPayments")
+            try context.save()
+            SaveBreadcrumb.didSave("InboxViewModel.retireCopiesOfRecordedPayments")
+        } catch {
+            #if DEBUG
+            print("InboxViewModel: Error saving retired copies of recorded payments: \(error)")
+            #endif
+        }
     }
 
     func loadData() {
