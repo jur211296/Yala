@@ -1,5 +1,5 @@
 ---
-updated: 2026-11-01
+updated: 2026-12-11
 tags: [runbook, staging, ddl, owner]
 ---
 
@@ -36,6 +36,30 @@ tags: [runbook, staging, ddl, owner]
 > y el pull cuesta 5 peticiones por grupo. Ahora los goldens relevan sus grupos a un usuario custodio al
 > terminar y lo acumulado se purgó por la misma vía. Antes de culpar a una migración por un timeout de
 > los goldens de Grupos, cuenta los grupos de A y B: `qa/cloud/README.md` §«Corpus de Grupos de staging».
+
+## 2.4 · las seis migraciones, aplicadas en staging y producción (2026-12-11, aplicado por Dan)
+
+Dan las aplicó el 2026-12-11 en staging y en producción desde `origin/2.4` (`c7e1b5d316`), con el `apply` de cada
+script `qa/cloud/<migración>-remote.sh`. Todas devolvieron `[]`; `g42_01` (`g42_01_claim_and_cutover_cas.sql`) ya estaba
+aplicada y no se repitió.
+
+| Migración | Fichero | Staging | Producción |
+|---|---|---|---|
+| `g43_01` | `qa/cloud/g43_01_group_activity_dates.sql` | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `prestamos_2_4` | `qa/cloud/prestamos_2_4_loan_columns.sql` | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `g44_01` | `qa/cloud/g44_01_budget_limit_rule.sql` (entrada abajo) | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `cuotas_2_4` | `qa/cloud/cuotas_2_4_columns.sql` (entrada abajo) | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `metas_2_4` | `qa/cloud/metas_2_4_tables.sql` (entrada abajo) | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `ventas_cuotas_2_4` | `qa/cloud/ventas_cuotas_2_4_columns.sql` (entrada abajo) | aplicada 2026-12-11 (Dan) | aplicada 2026-12-11 (Dan) |
+| `g42_01` | `qa/cloud/g42_01_claim_and_cutover_cas.sql` | ya estaba | ya estaba |
+
+**Después de las migraciones:**
+
+- **Worker de producción:** versión `e26ef88f`, manifest personal **v18** y de grupos **v5**.
+- **iCloud (CloudKit):** esquema importado a Development y **Deploy a Production** a las 12:45 (Lima), solo altas, en los
+  dos contenedores, `yala` y `yala.dev`.
+
+Los pasos de cada entrada de abajo quedan como registro de cómo se hace; en esos dos entornos ya no hay nada pendiente.
 
 ## Cómo se hizo (registro)
 
@@ -606,7 +630,7 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
-## `ventas_cuotas_2_4_columns.sql` — ventas en cuotas (PENDIENTE, 2026-12-11)
+## `ventas_cuotas_2_4_columns.sql` — ventas en cuotas (APLICADA en staging y producción el 2026-12-11, aplicado por Dan)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
 Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los cinco `CD_sale*` en
@@ -637,7 +661,7 @@ que este Worker**. Si al mergear otra columna ya tomó la 18, esta pasa a la sig
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
 `bash qa/cloud/ventas_cuotas_2_4-remote.sh <entorno> rollback`, que aborta si alguna fila ya tiene valor en ellas.
 
-## `metas_2_4_tables.sql` — metas de ahorro, TREA de la cuenta y marca de meta (PENDIENTE, 2026-12-10)
+## `metas_2_4_tables.sql` — metas de ahorro, TREA de la cuenta y marca de meta (APLICADA en staging y producción el 2026-12-11, aplicado por Dan)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
 Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los `CD_` de `CD_SavingsGoal`,
@@ -671,7 +695,7 @@ juntos.
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Tabla y columnas:
 `bash qa/cloud/metas_2_4-remote.sh <entorno> rollback`, que aborta si hay metas o valores en las columnas nuevas.
 
-## `g44_01_budget_limit_rule.sql` — la regla del límite de un presupuesto (PENDIENTE, 2026-12-10)
+## `g44_01_budget_limit_rule.sql` — la regla del límite de un presupuesto (APLICADA en staging y producción el 2026-12-11, aplicado por Dan)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
 Lo despliega Dan. No es bloqueante: la app declara la versión más baja entre la suya y la del Worker, así que sin este
@@ -700,7 +724,7 @@ Merkle sin reescribir ninguna fila. Grants de tabla heredados para `authenticate
 **Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
 `bash qa/cloud/g44_01-remote.sh <entorno> rollback`, que aborta si algún presupuesto ya tiene una regla guardada.
 
-## `cuotas_2_4_columns.sql` — compras en cuotas y préstamos del banco (PENDIENTE, 2026-12-10)
+## `cuotas_2_4_columns.sql` — compras en cuotas y préstamos del banco (APLICADA en staging y producción el 2026-12-11, aplicado por Dan)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
 Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los siete `CD_` en
