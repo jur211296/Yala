@@ -1,0 +1,111 @@
+/* Raty 2.4 (partia P04): zakupy na raty kartą kredytową i kredyty bankowe. */
+
+/* Chipy Planowania */
+"cuotas.chip.title" = "Raty";
+"planificados.chip.title" = "Zaplanowane";
+
+/* Chip Raty */
+"cuotas.hero.label" = "W tym miesiącu płacisz w ratach";
+"cuotas.hero.count %d" = "Zakupy na raty: %d";
+"cuotas.card.upcoming %@" = "W ratach, jeszcze przed tobą: %@";
+"cuotas.card.noStatementDay" = "Brak dnia rozliczenia: raty przypadają w dniu spłaty karty.";
+"cuotas.row.progress %1$d %2$d" = "Rata %1$d z %2$d";
+"cuotas.row.startsOn %@" = "Zaczyna się: %@";
+"cuotas.row.left %@" = "Zostało %@";
+"cuotas.row.finished" = "Spłacona";
+"cuotas.row.perMonth %@" = "%@ miesięcznie";
+"cuotas.section.finished" = "Zakończone";
+"cuotas.empty.title" = "Brak zakupów na raty";
+"cuotas.empty.message" = "Jeśli płacisz kartą w ratach, zapisz to tutaj albo z poziomu wydatku przez „Rozłóż na raty”. Zakup liczy się w całości w dniu, w którym go zrobisz; tutaj widzisz, ile każdy miesiąc dodaje do płatności za kartę.";
+"cuotas.add" = "Zapisz zakup na raty";
+"cuotas.noCards.title" = "Dodaj kartę kredytową";
+"cuotas.noCards.message" = "Zakupy na raty idą z kartą kredytową. Dodaj ją w Kontach i wróć tutaj.";
+
+/* Formularz */
+"cuotas.editor.newTitle" = "Zakup na raty";
+"cuotas.editor.convertTitle" = "Rozłóż na raty";
+"cuotas.editor.editTitle" = "Edytuj raty";
+"cuotas.editor.purchase" = "Zakup";
+"cuotas.editor.description" = "Opis";
+"cuotas.editor.descriptionPlaceholder" = "Np. Telefon";
+"cuotas.editor.amount" = "Kwota zakupu";
+"cuotas.editor.card" = "Karta";
+"cuotas.editor.date" = "Data zakupu";
+"cuotas.editor.category" = "Kategoria";
+"cuotas.editor.chooseCategory" = "Wybierz";
+"cuotas.editor.installments" = "Raty";
+"cuotas.editor.count" = "Liczba rat";
+"cuotas.editor.withInterest" = "Z odsetkami";
+"cuotas.editor.rate" = "Roczne oprocentowanie (%)";
+"cuotas.editor.rateFooter" = "Efektywna roczna stopa, którą podaje bank. Bez odsetek raty są równe.";
+"cuotas.editor.firstPayment" = "Pierwsza rata";
+"cuotas.editor.firstPaymentFooter %@" = "Płacisz ją kartą dnia %@. Jeśli bank dał ci miesiące karencji, wybierz późniejszy miesiąc.";
+"cuotas.editor.summary" = "Tak to wygląda";
+"cuotas.editor.summaryInstallment" = "Rata";
+"cuotas.editor.summaryInterest" = "Odsetki łącznie";
+"cuotas.editor.summaryTotal" = "Zapłacisz łącznie";
+"cuotas.editor.lastAbsorbs %@" = "Ostatnia rata wynosi %@, żeby zgadzały się grosze.";
+"cuotas.editor.countsWhole" = "Zakup liczy się w całości w twoich wydatkach w dniu, w którym go zrobisz. Raty tylko rozkładają to, co karta pobiera od ciebie co miesiąc.";
+"cuotas.editor.missing" = "Uzupełnij kwotę, kartę i kategorię.";
+"cuotas.editor.saveError" = "Nie udało się zapisać. Spróbuj ponownie.";
+
+/* Szczegóły */
+"cuotas.detail.title" = "Zakup na raty";
+"cuotas.detail.rate %@" = "Oprocentowanie %@";
+"cuotas.detail.noInterest" = "Bez odsetek";
+"cuotas.detail.schedule" = "Harmonogram";
+"cuotas.detail.paid" = "Spłacona";
+"cuotas.detail.thisMonth" = "W tym miesiącu";
+"cuotas.detail.upcoming" = "Nadchodzące";
+"cuotas.detail.interestNote" = "Odsetki od każdej raty bank pobiera na twoim wyciągu: zapisz je, gdy się pojawią.";
+"cuotas.detail.edit" = "Edytuj";
+"cuotas.detail.remove" = "Usuń raty";
+"cuotas.detail.removeTitle" = "Usunąć raty?";
+"cuotas.detail.removeMessage" = "Zakup zostaje zwykłym wydatkiem na karcie i jest rozliczany w całości w dniu zamknięcia wyciągu.";
+"cuotas.detail.removeConfirm" = "Usuń";
+
+/* Szczegóły zapisu */
+"cuotas.record.convert" = "Rozłóż na raty";
+"cuotas.record.label" = "Raty";
+
+/* Powiadomienie o płatności za kartę */
+"cuotas.notice.includes %@" = "Zawiera: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d z %3$d)";
+
+/* Kredyty bankowe w Zaplanowanych */
+"prestamo.section.title" = "Kredyty";
+"prestamo.add" = "Dodaj kredyt";
+"prestamo.row.progress %1$d %2$d" = "Rata %1$d z %2$d";
+"prestamo.row.owe %@" = "Jesteś winien %@";
+"prestamo.row.finished" = "Zakończony";
+"prestamo.editor.newTitle" = "Kredyt bankowy";
+"prestamo.editor.editTitle" = "Edytuj kredyt";
+"prestamo.editor.loan" = "Kredyt";
+"prestamo.editor.name" = "Nazwa";
+"prestamo.editor.namePlaceholder" = "Np. Kredyt gotówkowy";
+"prestamo.editor.principal" = "Kwota finansowania";
+"prestamo.editor.noInterest" = "Bez odsetek";
+"prestamo.editor.rate" = "Roczne oprocentowanie (%)";
+"prestamo.editor.count" = "Liczba rat";
+"prestamo.editor.firstDue" = "Pierwszy termin płatności";
+"prestamo.editor.alreadyPaid" = "Już spłacone";
+"prestamo.editor.bank" = "Co pobiera bank";
+"prestamo.editor.bankInstallment" = "Rata banku";
+"prestamo.editor.bankInstallmentFooter" = "Jeśli twój bank pobiera inną ratę (z ubezpieczeniem lub opłatami), wpisz ją: Yala używa jej co miesiąc i liczy całkowity koszt kredytu.";
+"prestamo.editor.account" = "Płacisz z";
+"prestamo.editor.chooseAccount" = "Wybierz konto";
+"prestamo.editor.category" = "Kategoria";
+"prestamo.editor.calculated" = "Obliczona rata";
+"prestamo.editor.tcea %@" = "Całkowity koszt %@";
+"prestamo.editor.interestTotal" = "Odsetki łącznie";
+"prestamo.editor.ends %@" = "Kończysz spłacać: %@.";
+"prestamo.editor.createsPayment" = "Yala dodaje go do Zaplanowanych jako płatność miesięczną, która wyłącza się sama po ostatniej racie.";
+"prestamo.editor.missing" = "Uzupełnij nazwę, kwotę, raty i konto.";
+"prestamo.detail.progress %1$d %2$d" = "Spłacono %1$d z %2$d rat";
+"prestamo.detail.owe" = "Jesteś winien";
+"prestamo.detail.interestLeft" = "Pozostałe odsetki";
+"prestamo.detail.otherCharges %@" = "Inne opłaty banku: %@ miesięcznie";
+"prestamo.detail.schedule" = "Harmonogram";
+"prestamo.detail.interest" = "Odsetki";
+"prestamo.detail.capital" = "Kapitał";
+"prestamo.detail.editLoan" = "Edytuj kredyt";

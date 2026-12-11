@@ -1,0 +1,111 @@
+/* Paiements en plusieurs fois 2.4 (lot P04) : achats en plusieurs fois par carte et prêts bancaires. */
+
+/* Puces de Planification */
+"cuotas.chip.title" = "Mensualités";
+"planificados.chip.title" = "Planifiés";
+
+/* Puce Mensualités */
+"cuotas.hero.label" = "Ce mois-ci, tu paies en plusieurs fois";
+"cuotas.hero.count %d" = "Achats en plusieurs fois : %d";
+"cuotas.card.upcoming %@" = "En plusieurs fois, à venir : %@";
+"cuotas.card.noStatementDay" = "Pas de jour d'arrêté : les mensualités tombent le jour de paiement de la carte.";
+"cuotas.row.progress %1$d %2$d" = "Mensualité %1$d sur %2$d";
+"cuotas.row.startsOn %@" = "Commence en %@";
+"cuotas.row.left %@" = "Il reste %@";
+"cuotas.row.finished" = "Payée";
+"cuotas.row.perMonth %@" = "%@ par mois";
+"cuotas.section.finished" = "Terminées";
+"cuotas.empty.title" = "Aucun achat en plusieurs fois";
+"cuotas.empty.message" = "Si tu paies quelque chose en plusieurs fois avec ta carte, enregistre-le ici ou depuis la dépense avec « Payer en plusieurs fois ». L'achat compte en entier le jour où tu l'as fait ; ici, tu vois ce que chaque mois ajoute au paiement de la carte.";
+"cuotas.add" = "Enregistrer un achat en plusieurs fois";
+"cuotas.noCards.title" = "Ajoute une carte de crédit";
+"cuotas.noCards.message" = "Les achats en plusieurs fois se font avec une carte de crédit. Ajoute-la dans Comptes et reviens ici.";
+
+/* Formulaire */
+"cuotas.editor.newTitle" = "Achat en plusieurs fois";
+"cuotas.editor.convertTitle" = "Payer en plusieurs fois";
+"cuotas.editor.editTitle" = "Modifier les mensualités";
+"cuotas.editor.purchase" = "Achat";
+"cuotas.editor.description" = "Description";
+"cuotas.editor.descriptionPlaceholder" = "Ex. : Téléphone";
+"cuotas.editor.amount" = "Montant de l'achat";
+"cuotas.editor.card" = "Carte";
+"cuotas.editor.date" = "Date de l'achat";
+"cuotas.editor.category" = "Catégorie";
+"cuotas.editor.chooseCategory" = "Choisir";
+"cuotas.editor.installments" = "Mensualités";
+"cuotas.editor.count" = "Nombre de mensualités";
+"cuotas.editor.withInterest" = "Avec intérêts";
+"cuotas.editor.rate" = "Taux annuel (%)";
+"cuotas.editor.rateFooter" = "Le taux effectif annuel que t'indique la banque. Sans intérêts, les mensualités sont égales.";
+"cuotas.editor.firstPayment" = "Première mensualité";
+"cuotas.editor.firstPaymentFooter %@" = "Elle est payée avec ta carte le %@. Si la banque t'a accordé des mois de différé, choisis un mois plus tard.";
+"cuotas.editor.summary" = "Voilà ce que ça donne";
+"cuotas.editor.summaryInstallment" = "Mensualité";
+"cuotas.editor.summaryInterest" = "Intérêts totaux";
+"cuotas.editor.summaryTotal" = "Tu paies au total";
+"cuotas.editor.lastAbsorbs %@" = "La dernière mensualité est de %@ pour arrondir les centimes.";
+"cuotas.editor.countsWhole" = "L'achat compte en entier dans tes dépenses le jour où tu l'as fait. Les mensualités répartissent seulement ce que la carte te prélève chaque mois.";
+"cuotas.editor.missing" = "Renseigne le montant, la carte et la catégorie.";
+"cuotas.editor.saveError" = "Enregistrement impossible. Réessaie.";
+
+/* Détail */
+"cuotas.detail.title" = "Achat en plusieurs fois";
+"cuotas.detail.rate %@" = "Taux %@";
+"cuotas.detail.noInterest" = "Sans intérêts";
+"cuotas.detail.schedule" = "Échéancier";
+"cuotas.detail.paid" = "Payée";
+"cuotas.detail.thisMonth" = "Ce mois-ci";
+"cuotas.detail.upcoming" = "À venir";
+"cuotas.detail.interestNote" = "La banque prélève les intérêts de chaque mensualité sur ton relevé : note-les quand ils arrivent.";
+"cuotas.detail.edit" = "Modifier";
+"cuotas.detail.remove" = "Retirer les mensualités";
+"cuotas.detail.removeTitle" = "Retirer les mensualités ?";
+"cuotas.detail.removeMessage" = "L'achat reste une dépense normale de la carte et est facturé en entier à son arrêté.";
+"cuotas.detail.removeConfirm" = "Retirer";
+
+/* Détail d'un enregistrement */
+"cuotas.record.convert" = "Payer en plusieurs fois";
+"cuotas.record.label" = "Mensualités";
+
+/* Avis de paiement de la carte */
+"cuotas.notice.includes %@" = "Inclut : %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d sur %3$d)";
+
+/* Prêts bancaires dans Planifiés */
+"prestamo.section.title" = "Prêts";
+"prestamo.add" = "Ajouter un prêt";
+"prestamo.row.progress %1$d %2$d" = "Mensualité %1$d sur %2$d";
+"prestamo.row.owe %@" = "Tu dois %@";
+"prestamo.row.finished" = "Terminé";
+"prestamo.editor.newTitle" = "Prêt bancaire";
+"prestamo.editor.editTitle" = "Modifier le prêt";
+"prestamo.editor.loan" = "Prêt";
+"prestamo.editor.name" = "Nom";
+"prestamo.editor.namePlaceholder" = "Ex. : Prêt personnel";
+"prestamo.editor.principal" = "Montant financé";
+"prestamo.editor.noInterest" = "Sans intérêts";
+"prestamo.editor.rate" = "Taux annuel (%)";
+"prestamo.editor.count" = "Nombre de mensualités";
+"prestamo.editor.firstDue" = "Première échéance";
+"prestamo.editor.alreadyPaid" = "Déjà payées";
+"prestamo.editor.bank" = "Ce que prélève la banque";
+"prestamo.editor.bankInstallment" = "Mensualité de la banque";
+"prestamo.editor.bankInstallmentFooter" = "Si ta banque prélève une autre mensualité (avec assurance emprunteur ou frais), saisis-la : Yala l'utilise chaque mois et calcule le taux de coût total.";
+"prestamo.editor.account" = "Tu paies depuis";
+"prestamo.editor.chooseAccount" = "Choisir un compte";
+"prestamo.editor.category" = "Catégorie";
+"prestamo.editor.calculated" = "Mensualité calculée";
+"prestamo.editor.tcea %@" = "Taux de coût total %@";
+"prestamo.editor.interestTotal" = "Intérêts totaux";
+"prestamo.editor.ends %@" = "Tu finis de payer en %@.";
+"prestamo.editor.createsPayment" = "Yala l'ajoute à Planifiés comme un paiement mensuel qui s'arrête tout seul après la dernière mensualité.";
+"prestamo.editor.missing" = "Renseigne le nom, le montant, les mensualités et le compte.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d mensualités payées sur %2$d";
+"prestamo.detail.owe" = "Tu dois";
+"prestamo.detail.interestLeft" = "Intérêts restants";
+"prestamo.detail.otherCharges %@" = "Autres frais de la banque : %@ par mois";
+"prestamo.detail.schedule" = "Échéancier";
+"prestamo.detail.interest" = "Intérêts";
+"prestamo.detail.capital" = "Capital";
+"prestamo.detail.editLoan" = "Modifier le prêt";

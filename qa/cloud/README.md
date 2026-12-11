@@ -2334,6 +2334,19 @@ staging el 2026-09-24, tras aplicar g16_01:** 34/35 en verde, con el 1, el de g3
 rojo es el 20, el timeout de 5010 ms que ya lleva `account-goldens-freeze-read-test-times-out`. Antes de correrlos
 hubo que borrar las filas de `profiles` de A, B y C, con el `delete` de la sección de I7a ampliado a C.
 
+## cuotas_2_4 — compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`) (2026-12-10)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker v16 va SOLO después. Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada
+cuotas_2_4.
+
+Fichero: `qa/cloud/cuotas_2_4_columns.sql`; marcha atrás `qa/cloud/cuotas_2_4_rollback.sql` (aborta si alguna fila tiene
+valor en ellas). Se aplica y se mide con `bash qa/cloud/cuotas_2_4-remote.sh <staging|production> <state|apply|rollback>`.
+Siete columnas nullable y sin CHECK: `tx_items.installment_count integer`, `installment_annual_rate numeric(18,8)`,
+`installment_first_due_date timestamptz`, y `scheduled_payments.loan_principal numeric(18,4)`, `loan_annual_rate
+numeric(18,8)`, `loan_installment_count integer`, `loan_first_due_date timestamptz`. Grants de tabla heredados para
+`authenticated`. Manifest personal v16 (`since: 16`, `SyncCapability.cuotasSince`). `apply_delta` no cambia.
+
 ## g41_01 — `scheduled_payments.brand_logo_id`: el logo del catálogo elegido a mano en un pago planificado (2026-12-06)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción

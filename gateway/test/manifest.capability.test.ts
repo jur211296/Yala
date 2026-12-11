@@ -30,6 +30,9 @@
  * para después. `v12` es todo menos esa columna.
  * Desde el 2026-12-06 hay una v14: `scheduled_payments.brand_logo_id`, el logo del catálogo elegido a mano en un pago
  * planificado (o «Sin logo»). `v13` es todo menos esa columna.
+ * Desde el 2026-12-10 hay una v16: la compra en cuotas con tarjeta (`tx_items.installment_count`,
+ * `installment_annual_rate`, `installment_first_due_date`) y el préstamo del banco (`scheduled_payments.loan_principal`,
+ * `loan_annual_rate`, `loan_installment_count`, `loan_first_due_date`). `v14` es todo menos esas siete.
  */
 import { describe, expect, it } from "vitest";
 import { canonRowC1, merkleColumns } from "../src/sync/canon";
@@ -78,8 +81,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 14, y ninguna columna es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(14);
+  it("el Worker anuncia la versión 16, y ninguna columna es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(16);
     for (const spec of Object.values(manifest.entities)) {
       for (const c of Object.values(spec.columns) as Array<{ since?: number }>) {
         expect(c.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
@@ -87,7 +90,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13) y el logo del catálogo de un pago (14)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13) el logo del catálogo de un pago (14) y las cuotas y los préstamos del banco (16)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -110,6 +113,13 @@ describe("capability-set por versión del manifest", () => {
       "inbox_drafts.join_record_raw@11",
       "scheduled_payments.brand_logo_id@14",
       "scheduled_payments.custom_logo_ref@7",
+      "scheduled_payments.loan_annual_rate@16",
+      "scheduled_payments.loan_first_due_date@16",
+      "scheduled_payments.loan_installment_count@16",
+      "scheduled_payments.loan_principal@16",
+      "tx_items.installment_annual_rate@16",
+      "tx_items.installment_count@16",
+      "tx_items.installment_first_due_date@16",
       "tx_items.split_lines_raw@6",
       "tx_items.subcategory_from_group_id@12",
     ]);
@@ -180,7 +190,7 @@ describe("capability-set por versión del manifest", () => {
     expect(tx).not.toContain("split_lines_raw");
     expect(tx.sort()).toEqual(
       Object.keys(manifest.entities.tx_items.columns)
-        .filter((c) => c !== "split_lines_raw" && c !== "subcategory_from_group_id").sort(),
+        .filter((c) => c !== "split_lines_raw" && c !== "subcategory_from_group_id" && !c.startsWith("installment_")).sort(),
     );
   });
 
@@ -193,7 +203,7 @@ describe("capability-set por versión del manifest", () => {
     expect(payments).not.toContain("brand_logo_id");
     expect(payments.sort()).toEqual(
       Object.keys(manifest.entities.scheduled_payments.columns)
-        .filter((c) => c !== "custom_logo_ref" && c !== "brand_logo_id").sort(),
+        .filter((c) => c !== "custom_logo_ref" && c !== "brand_logo_id" && !c.startsWith("loan_")).sort(),
     );
   });
 
@@ -279,8 +289,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v14, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v14", "v99", "full", null]) {
+  it("v16, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v16", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -299,6 +309,41 @@ describe("capability-set por versión del manifest", () => {
     const empty = { sync_id: row.sync_id, name: "Zip Visa", capture_rules_raw: null };
     expect(canonRowC1("accounts", empty, merkleColumns("accounts", resolveCapabilitySet("v9")))).toContain('"capture_rules_raw":null');
     expect(validateUpsertShape("accounts", { capture_rules_raw: null }, { capture_rules_raw: HLC })).toBeNull();
+  });
+
+  // La compra en cuotas con tarjeta y el préstamo del banco (v16, 2026-12-10).
+  it("v14 no baja ni hashea las cuotas ni el préstamo; v16 sí (como null en un gasto o un pago normal)", () => {
+    const tx = { sync_id: "9e5f6a70-5555-4666-8777-c88899990000", note: "Celular", installment_count: 10,
+      installment_annual_rate: "0.00000000", installment_first_due_date: "2026-11-05T05:00:00.000Z" };
+    const txStored = { note: HLC, installment_count: HLC, installment_annual_rate: HLC, installment_first_due_date: HLC };
+    const v14 = projectRowToDelta("tx_items", tx, txStored, resolveCapabilitySet("v14"));
+    for (const col of ["installment_count", "installment_annual_rate", "installment_first_due_date"]) {
+      expect(v14.fields).not.toHaveProperty(col);
+      expect(v14.field_hlcs).not.toHaveProperty(col);
+      expect(merkleColumns("tx_items", resolveCapabilitySet("v14"))).not.toContain(col);
+      expect(merkleColumns("tx_items", resolveCapabilitySet("v16"))).toContain(col);
+    }
+    expect(v14.fields.note).toBe("Celular");
+    const v16 = projectRowToDelta("tx_items", tx, txStored, resolveCapabilitySet("v16"));
+    expect(v16.fields.installment_count).toBe(10);
+    expect(v16.field_hlcs.installment_first_due_date).toBe(HLC);
+    const plain = { ...tx, installment_count: null, installment_annual_rate: null, installment_first_due_date: null };
+    expect(canonRowC1("tx_items", plain, merkleColumns("tx_items", resolveCapabilitySet("v16")))).toContain('"installment_count":null');
+
+    const loan = { sync_id: "0f6a7b80-6666-4777-8888-d9990000aaaa", name: "Préstamo BCP", loan_principal: "10000.0000",
+      loan_annual_rate: "0.18500000", loan_installment_count: 24, loan_first_due_date: "2026-01-15T05:00:00.000Z" };
+    const loanStored = { name: HLC, loan_principal: HLC, loan_annual_rate: HLC, loan_installment_count: HLC, loan_first_due_date: HLC };
+    const p14 = projectRowToDelta("scheduled_payments", loan, loanStored, resolveCapabilitySet("v14"));
+    for (const col of ["loan_principal", "loan_annual_rate", "loan_installment_count", "loan_first_due_date"]) {
+      expect(p14.fields).not.toHaveProperty(col);
+      expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v14"))).not.toContain(col);
+      expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v16"))).toContain(col);
+    }
+    expect([...(resolveCapabilitySet("v14").columns!.scheduled_payments ?? [])]).toContain("brand_logo_id");
+    const p16 = projectRowToDelta("scheduled_payments", loan, loanStored, resolveCapabilitySet("v16"));
+    expect(p16.fields.loan_installment_count).toBe(24);
+    expect(validateUpsertShape("scheduled_payments", { loan_principal: null }, { loan_principal: HLC })).toBeNull();
+    expect(validateUpsertShape("tx_items", { installment_count: 6 }, { installment_count: HLC })).toBeNull();
   });
 
   // El logo del catálogo elegido a mano en un pago planificado (v14, 2026-12-06).

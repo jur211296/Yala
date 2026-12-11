@@ -19,6 +19,8 @@
 //  - Facturado = deuda al corte − lo pagado, sin bajar de 0 y sin pasar de la deuda de hoy. Por facturar = lo que
 //    falta hasta la deuda de hoy. Los dos suman la deuda de hoy: el «Por pagar» de la ficha no cambia.
 //  - Días 1…28, como el día de pago de siempre: todos los meses los tienen.
+//  - Una compra en cuotas (Cuotas 2.4) se factura por partes: de «Facturado» sale lo que aún no cobra en este corte, y lo
+//    que no cobra ni en el siguiente va aparte, «En cuotas, por venir». Los tres siguen sumando la deuda de hoy.
 //
 
 import Foundation
@@ -120,6 +122,16 @@ nonisolated enum CreditCardStatementLogic {
         let amount: Double
         /// Saldo inicial o ajuste de saldo (`balanceAdjustmentType != nil`): cuenta en el saldo, no como pago.
         let isBalanceAdjustment: Bool
+        /// Una compra en cuotas (Cuotas 2.4): la tarjeta la factura por partes, no entera en su corte.
+        let installments: CompraEnCuotasLogic.Terminos?
+
+        init(date: Date, amount: Double, isBalanceAdjustment: Bool,
+             installments: CompraEnCuotasLogic.Terminos? = nil) {
+            self.date = date
+            self.amount = amount
+            self.isBalanceAdjustment = isBalanceAdjustment
+            self.installments = installments
+        }
     }
 
     struct Statement: Equatable, Sendable {
@@ -131,8 +143,22 @@ nonisolated enum CreditCardStatementLogic {
         let debtToday: Double
         /// Lo que falta pagar de ese corte.
         let billed: Double
-        /// Lo gastado desde el corte que aún no se ha facturado.
+        /// Lo gastado desde el corte que aún no se ha facturado (de una compra en cuotas, solo la cuota del corte
+        /// siguiente).
         let unbilled: Double
+        /// «En cuotas, por venir» (Cuotas 2.4): lo que las compras en cuotas aún no facturan, ni en este corte ni en el
+        /// siguiente. `billed + unbilled + upcomingInstallments` es la deuda de hoy.
+        let upcomingInstallments: Double
+
+        init(debtAtStatement: Double, paidSinceStatement: Double, debtToday: Double, billed: Double, unbilled: Double,
+             upcomingInstallments: Double = 0) {
+            self.debtAtStatement = debtAtStatement
+            self.paidSinceStatement = paidSinceStatement
+            self.debtToday = debtToday
+            self.billed = billed
+            self.unbilled = unbilled
+            self.upcomingInstallments = upcomingInstallments
+        }
     }
 
     static func statement(entries: [Entry], cycle: Cycle, now: Date, calendar: Calendar) -> Statement {
@@ -141,6 +167,11 @@ nonisolated enum CreditCardStatementLogic {
         var atStatement = Decimal(0)
         var today = Decimal(0)
         var paid = Decimal(0)
+        // Cuotas 2.4: lo que una compra en cuotas aún no factura en ESTE corte (sale de «Facturado») y lo que no factura
+        // ni en el siguiente («En cuotas, por venir»). En capital: es lo que la deuda de Yala refleja.
+        var deferredAtStatement = Decimal(0)
+        var upcoming = Decimal(0)
+        let nextPayment = calendar.date(byAdding: .month, value: 1, to: cycle.paymentDate) ?? cycle.paymentDate
         for entry in entries where entry.date < startOfTomorrow {
             let amount = Decimal(entry.amount)
             today += amount
@@ -149,14 +180,23 @@ nonisolated enum CreditCardStatementLogic {
             } else if entry.amount > 0 && !entry.isBalanceAdjustment {
                 paid += amount
             }
+            if let terms = entry.installments, entry.amount < 0 {
+                if entry.date < cycle.statementClosesAt {
+                    deferredAtStatement += Decimal(CompraEnCuotasLogic.capitalPorFacturar(
+                        terms, despuesDelPagoDe: cycle.paymentDate, calendar: calendar))
+                }
+                upcoming += Decimal(CompraEnCuotasLogic.capitalPorFacturar(
+                    terms, despuesDelPagoDe: nextPayment, calendar: calendar))
+            }
         }
         let debtAtStatement = max(0, -atStatement)
         let debtToday = max(0, -today)
-        let billed = min(debtToday, max(0, debtAtStatement - paid))
-        let unbilled = max(0, debtToday - billed)
+        let billed = min(debtToday, max(0, debtAtStatement - deferredAtStatement - paid))
+        let upcomingInstallments = min(max(0, debtToday - billed), upcoming)
+        let unbilled = max(0, debtToday - billed - upcomingInstallments)
         return Statement(
             debtAtStatement: rounded(debtAtStatement), paidSinceStatement: rounded(paid), debtToday: rounded(debtToday),
-            billed: rounded(billed), unbilled: rounded(unbilled))
+            billed: rounded(billed), unbilled: rounded(unbilled), upcomingInstallments: rounded(upcomingInstallments))
     }
 
     private static func rounded(_ value: Decimal) -> Double {

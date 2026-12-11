@@ -220,6 +220,15 @@ enum EntityEmissionMap {
             ColumnEmitter("subcategory_from_group_id", since: SyncCapability.subcategoryFromGroupSince) { m, _ in
                 Emit.text(m.subcategoryFromGroupID)
             },
+            // La compra en cuotas con tarjeta (Cuotas 2.4): número de cuotas, TEA (fracción, `nil` sin intereses) y
+            // primera cuota. `nil` en todo gasto que no está en cuotas: las columnas nacen NULL en el servidor.
+            ColumnEmitter("installment_count", since: SyncCapability.cuotasSince) { m, _ in Emit.int(m.installmentCount) },
+            ColumnEmitter("installment_annual_rate", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.rate(m.installmentAnnualRate)
+            },
+            ColumnEmitter("installment_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.timestamp(m.installmentFirstDueDate)
+            },
         ],
         columnKeyPaths: [
             \TransactionItem.date: ["date", "local_day"],
@@ -249,6 +258,9 @@ enum EntityEmissionMap {
             \TransactionItem.createdAt: ["created_at"],
             \TransactionItem.splitLinesRaw: ["split_lines_raw"],
             \TransactionItem.subcategoryFromGroupID: ["subcategory_from_group_id"],
+            \TransactionItem.installmentCount: ["installment_count"],
+            \TransactionItem.installmentAnnualRate: ["installment_annual_rate"],
+            \TransactionItem.installmentFirstDueDate: ["installment_first_due_date"],
         ]
     )
 
@@ -294,6 +306,16 @@ enum EntityEmissionMap {
             // Logo del catálogo elegido a mano (2026-12-06): `nil` = automático por el nombre (NULL, como toda fila de
             // antes), `"none"` = «Sin logo» o foto propia, o el id del comercio. Columna posterior al lanzamiento.
             ColumnEmitter("brand_logo_id", since: SyncCapability.brandLogoSince) { m, _ in Emit.text(m.brandLogoID) },
+            // El préstamo del banco (Cuotas 2.4): monto financiado, TEA (fracción), número de cuotas y primer
+            // vencimiento. `nil` en todo pago que no es un préstamo: las columnas nacen NULL en el servidor.
+            ColumnEmitter("loan_principal", since: SyncCapability.cuotasSince) { m, _ in Emit.money(m.loanPrincipal) },
+            ColumnEmitter("loan_annual_rate", since: SyncCapability.cuotasSince) { m, _ in Emit.rate(m.loanAnnualRate) },
+            ColumnEmitter("loan_installment_count", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.int(m.loanInstallmentCount)
+            },
+            ColumnEmitter("loan_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.timestamp(m.loanFirstDueDate)
+            },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -330,6 +352,10 @@ enum EntityEmissionMap {
             \ScheduledPayment.splitValuesRaw: ["split_values_raw"],
             \ScheduledPayment.customLogoRef: ["custom_logo_ref"],
             \ScheduledPayment.brandLogoID: ["brand_logo_id"],
+            \ScheduledPayment.loanPrincipal: ["loan_principal"],
+            \ScheduledPayment.loanAnnualRate: ["loan_annual_rate"],
+            \ScheduledPayment.loanInstallmentCount: ["loan_installment_count"],
+            \ScheduledPayment.loanFirstDueDate: ["loan_first_due_date"],
         ]
     )
 

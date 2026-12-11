@@ -114,9 +114,35 @@ struct PersonalCloudKitSchemaParityTests {
     /// según lo que ganas o según lo que gastas; Presupuestos y avisos con IA 2.4, lote 2, decisión de Jürgen del
     /// 9-dic-2026): solo los esquemas de desarrollo; Production lo despliega Dan (autorizado por Jürgen el 9-dic-2026)
     /// ANTES de publicar el build de 2.4 que los escribe. Ticket `budget-tied-to-income-or-expense`.
+    ///
+    /// **Los siete campos de Cuotas 2.4 (lote P04, 2026-12-10)**: `CD_TransactionItem.CD_installmentCount`,
+    /// `CD_installmentAnnualRate` y `CD_installmentFirstDueDate` (la compra en cuotas con tarjeta) y
+    /// `CD_ScheduledPayment.CD_loanPrincipal`, `CD_loanAnnualRate`, `CD_loanInstallmentCount` y `CD_loanFirstDueDate`
+    /// (el préstamo del banco). Solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a TestFlight
+    /// un build que los escriba (`scripts/asc-preflight.sh` lo frena mientras sigan aquí).
     static let pendingProductionDeploy: [String: Set<String>] = [
-        "yala-production.ckdb": ["CD_Budget: falta CD_limitRule STRING", "CD_Budget: falta CD_limitRulePercent DOUBLE"],
-        "yala_dev-production.ckdb": ["CD_Budget: falta CD_limitRule STRING", "CD_Budget: falta CD_limitRulePercent DOUBLE"],
+        "yala-production.ckdb": [
+            "CD_Budget: falta CD_limitRule STRING",
+            "CD_Budget: falta CD_limitRulePercent DOUBLE",
+            "CD_ScheduledPayment: falta CD_loanAnnualRate DOUBLE",
+            "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
+            "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
+            "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
+            "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
+            "CD_TransactionItem: falta CD_installmentCount INT64",
+            "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
+        ],
+        "yala_dev-production.ckdb": [
+            "CD_Budget: falta CD_limitRule STRING",
+            "CD_Budget: falta CD_limitRulePercent DOUBLE",
+            "CD_ScheduledPayment: falta CD_loanAnnualRate DOUBLE",
+            "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
+            "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
+            "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
+            "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
+            "CD_TransactionItem: falta CD_installmentCount INT64",
+            "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
+        ],
     ]
 
     private static var schemasDir: URL {
