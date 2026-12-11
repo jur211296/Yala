@@ -103,7 +103,8 @@ extension WidgetType {
         switch self {
         case .trend, .cashFlow, .weekdayBar:
             return .tendencias
-        case .categoriesPie, .subcategoriesPie, .topSpending, .topSubcategories, .tagsPie, .expensesByNeed:
+        case .categoriesPie, .subcategoriesPie, .topSpending, .topSubcategories, .tagsPie, .expensesByNeed,
+             .gastoDelMes:
             return .distribucion
         case .budgets, .scheduledPayments:
             return .planificacion
@@ -129,7 +130,7 @@ extension WidgetType {
              .categoriesPie, .subcategoriesPie, .budgets, .scheduledPayments,
              .trend, .weekdayBar, .tagsPie:
             return true
-        case .latestRecords, .exchangeRate:
+        case .latestRecords, .exchangeRate, .gastoDelMes:
             return false
         }
     }

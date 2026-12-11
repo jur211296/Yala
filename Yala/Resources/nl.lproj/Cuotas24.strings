@@ -1,0 +1,111 @@
+/* Termijnen 2.4 (batch P04): aankopen in termijnen met creditcard en bankleningen. */
+
+/* Chips van Planning */
+"cuotas.chip.title" = "Termijnen";
+"planificados.chip.title" = "Gepland";
+
+/* Chip Termijnen */
+"cuotas.hero.label" = "Deze maand betaal je in termijnen";
+"cuotas.hero.count %d" = "Aankopen in termijnen: %d";
+"cuotas.card.upcoming %@" = "In termijnen, nog te komen: %@";
+"cuotas.card.noStatementDay" = "Geen afsluitdag: de termijnen vallen op de betaaldag van de kaart.";
+"cuotas.row.progress %1$d %2$d" = "Termijn %1$d van %2$d";
+"cuotas.row.startsOn %@" = "Begint in %@";
+"cuotas.row.left %@" = "Nog %@";
+"cuotas.row.finished" = "Betaald";
+"cuotas.row.perMonth %@" = "%@ per maand";
+"cuotas.section.finished" = "Afgerond";
+"cuotas.empty.title" = "Geen aankopen in termijnen";
+"cuotas.empty.message" = "Betaal je iets in termijnen met je kaart? Leg het hier vast of via de uitgave met “In termijnen betalen”. De aankoop telt volledig mee op de dag dat je hem deed; hier zie je hoeveel elke maand bijdraagt aan de kaartbetaling.";
+"cuotas.add" = "Aankoop in termijnen vastleggen";
+"cuotas.noCards.title" = "Voeg een creditcard toe";
+"cuotas.noCards.message" = "Aankopen in termijnen gaan via een creditcard. Voeg er een toe bij Rekeningen en kom hier terug.";
+
+/* Formulier */
+"cuotas.editor.newTitle" = "Aankoop in termijnen";
+"cuotas.editor.convertTitle" = "In termijnen betalen";
+"cuotas.editor.editTitle" = "Termijnen bewerken";
+"cuotas.editor.purchase" = "Aankoop";
+"cuotas.editor.description" = "Omschrijving";
+"cuotas.editor.descriptionPlaceholder" = "Bijv. Telefoon";
+"cuotas.editor.amount" = "Aankoopbedrag";
+"cuotas.editor.card" = "Kaart";
+"cuotas.editor.date" = "Aankoopdatum";
+"cuotas.editor.category" = "Categorie";
+"cuotas.editor.chooseCategory" = "Kiezen";
+"cuotas.editor.installments" = "Termijnen";
+"cuotas.editor.count" = "Aantal termijnen";
+"cuotas.editor.withInterest" = "Met rente";
+"cuotas.editor.rate" = "Jaarlijkse rente (%)";
+"cuotas.editor.rateFooter" = "Het effectieve jaarpercentage dat je bank je geeft. Zonder rente zijn de termijnen even groot.";
+"cuotas.editor.firstPayment" = "Eerste termijn";
+"cuotas.editor.firstPaymentFooter %@" = "Wordt op %@ met je kaart betaald. Heeft de bank je uitstelmaanden gegeven, kies dan een latere maand.";
+"cuotas.editor.summary" = "Zo ziet het eruit";
+"cuotas.editor.summaryInstallment" = "Termijn";
+"cuotas.editor.summaryInterest" = "Totale rente";
+"cuotas.editor.summaryTotal" = "Je betaalt in totaal";
+"cuotas.editor.lastAbsorbs %@" = "De laatste termijn is %@ om de centen kloppend te maken.";
+"cuotas.editor.countsWhole" = "De aankoop telt volledig mee in je uitgaven op de dag dat je hem deed. De termijnen verdelen alleen wat de kaart je elke maand in rekening brengt.";
+"cuotas.editor.missing" = "Vul het bedrag, de kaart en de categorie in.";
+"cuotas.editor.saveError" = "Opslaan is niet gelukt. Probeer het opnieuw.";
+
+/* Detail */
+"cuotas.detail.title" = "Aankoop in termijnen";
+"cuotas.detail.rate %@" = "Rente %@";
+"cuotas.detail.noInterest" = "Zonder rente";
+"cuotas.detail.schedule" = "Schema";
+"cuotas.detail.paid" = "Betaald";
+"cuotas.detail.thisMonth" = "Deze maand";
+"cuotas.detail.upcoming" = "Komend";
+"cuotas.detail.interestNote" = "De bank rekent de rente van elke termijn aan op je afschrift: noteer die zodra hij binnenkomt.";
+"cuotas.detail.edit" = "Bewerken";
+"cuotas.detail.remove" = "Termijnen verwijderen";
+"cuotas.detail.removeTitle" = "Termijnen verwijderen?";
+"cuotas.detail.removeMessage" = "De aankoop blijft een gewone kaartuitgave en wordt volledig gefactureerd bij de afsluiting.";
+"cuotas.detail.removeConfirm" = "Verwijderen";
+
+/* Detail van een boeking */
+"cuotas.record.convert" = "In termijnen betalen";
+"cuotas.record.label" = "Termijnen";
+
+/* Melding over de kaartbetaling */
+"cuotas.notice.includes %@" = "Bevat: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d van %3$d)";
+
+/* Bankleningen onder Gepland */
+"prestamo.section.title" = "Leningen";
+"prestamo.add" = "Lening toevoegen";
+"prestamo.row.progress %1$d %2$d" = "Termijn %1$d van %2$d";
+"prestamo.row.owe %@" = "Je bent %@ schuldig";
+"prestamo.row.finished" = "Afgerond";
+"prestamo.editor.newTitle" = "Banklening";
+"prestamo.editor.editTitle" = "Lening bewerken";
+"prestamo.editor.loan" = "Lening";
+"prestamo.editor.name" = "Naam";
+"prestamo.editor.namePlaceholder" = "Bijv. Persoonlijke lening";
+"prestamo.editor.principal" = "Gefinancierd bedrag";
+"prestamo.editor.noInterest" = "Zonder rente";
+"prestamo.editor.rate" = "Jaarlijkse rente (%)";
+"prestamo.editor.count" = "Aantal termijnen";
+"prestamo.editor.firstDue" = "Eerste vervaldatum";
+"prestamo.editor.alreadyPaid" = "Al betaald";
+"prestamo.editor.bank" = "Wat de bank rekent";
+"prestamo.editor.bankInstallment" = "Termijn van de bank";
+"prestamo.editor.bankInstallmentFooter" = "Rekent je bank een andere termijn (met verzekering of kosten), vul die dan in: Yala gebruikt hem elke maand en berekent het totale kostenpercentage.";
+"prestamo.editor.account" = "Je betaalt vanaf";
+"prestamo.editor.chooseAccount" = "Rekening kiezen";
+"prestamo.editor.category" = "Categorie";
+"prestamo.editor.calculated" = "Berekende termijn";
+"prestamo.editor.tcea %@" = "Totaal kostenpercentage %@";
+"prestamo.editor.interestTotal" = "Totale rente";
+"prestamo.editor.ends %@" = "Je bent klaar met betalen in %@.";
+"prestamo.editor.createsPayment" = "Yala zet het bij Gepland als maandelijkse betaling die zichzelf uitzet na de laatste termijn.";
+"prestamo.editor.missing" = "Vul de naam, het bedrag, de termijnen en de rekening in.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d van %2$d termijnen betaald";
+"prestamo.detail.owe" = "Je bent schuldig";
+"prestamo.detail.interestLeft" = "Resterende rente";
+"prestamo.detail.otherCharges %@" = "Andere kosten van de bank: %@ per maand";
+"prestamo.detail.schedule" = "Schema";
+"prestamo.detail.interest" = "Rente";
+"prestamo.detail.capital" = "Hoofdsom";
+"prestamo.detail.editLoan" = "Lening bewerken";

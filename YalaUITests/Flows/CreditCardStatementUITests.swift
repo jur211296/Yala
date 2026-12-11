@@ -44,7 +44,7 @@ final class CreditCardStatementUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let row = app.buttons["accounts_row_\(card)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No sale la tarjeta en Ajustes › Cuentas.")
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         let statement = app.buttons["account_cc_statement_day"]
         XCTAssertTrue(statement.waitForExistence(timeout: 8), "No hay selector de día de corte.")

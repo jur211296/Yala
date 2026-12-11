@@ -41,7 +41,15 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
     // MARK: - Singleton (for backward compatibility)
 
     /// Shared instance for backward compatibility. Prefer @Environment injection in Views.
-    static let shared = ExchangeRateService(provider: ExchangeRateAPIService())
+    static let shared = ExchangeRateService(provider: makeSharedProvider())
+
+    /// El proveedor de siempre; en DEBUG, el lento de prueba si el XCUITest del cambio de divisa lo pide.
+    private static func makeSharedProvider() -> ExchangeRateProviderProtocol {
+        #if DEBUG
+        if CambioDeDivisaTasasDePrueba.sePide { return CambioDeDivisaTasasDePrueba() }
+        #endif
+        return ExchangeRateAPIService()
+    }
 
     // MARK: - Properties
 
@@ -368,19 +376,42 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
     ///   red es transitorio y merece reintento, mientras que «pedí y el proveedor no trae esa divisa»
     ///   es permanente. Quien decide si un barrido fue estéril necesita saber cuál de los dos fue, o
     ///   sella como imposible lo que solo estaba sin cobertura.
+    ///
+    /// **Avanza y se deja cancelar** (cuentas 2.4, cambio de divisa con progreso, ticket
+    /// `account-currency-conversion-overlay-has-no-ceiling`). `progress` recibe, tras cada rango pedido, cuántos de los
+    /// días pedidos ya pasaron por la red y cuántos son en total (días distintos, por su clave UTC), bien o mal. Con la
+    /// tarea cancelada no se pide el rango siguiente y se devuelve `false`: «no se pidió todo» es lo mismo que una
+    /// petición fallida para quien decide si se puede convertir. Lo ya guardado se queda: son tasas, no datos de nadie.
     @discardableResult
-    func fetchRates(for dates: [Date], context: ModelContext) async -> Bool {
+    func fetchRates(
+        for dates: [Date],
+        context: ModelContext,
+        progress: ((_ doneDays: Int, _ totalDays: Int) -> Void)? = nil
+    ) async -> Bool {
         guard !dates.isEmpty else { return true }
+
+        let keys = Set(dates.map { dateFormatter.string(from: $0) })
+        let totalDays = keys.count
+        var doneKeys: Set<String> = []
+        progress?(0, totalDays)
 
         var allSucceeded = true
         var persistedRows = 0
         defer { if persistedRows > 0 { announceRatesPersisted(context: context) } }
         for range in groupIntoRanges(dates: dates) {
+            if Task.isCancelled {
+                allSucceeded = false
+                break
+            }
+            defer {
+                let startKey = dateFormatter.string(from: range.start)
+                let endKey = dateFormatter.string(from: range.end)
+                doneKeys.formUnion(keys.filter { $0 >= startKey && $0 <= endKey })
+                progress?(doneKeys.count, totalDays)
+            }
             do {
                 persistedRows += try await fetchAndPersistRates(
                     from: range.start, to: range.end, context: context)
-                // Small delay between requests
-                try? await Task.sleep(for: .seconds(0.3))
             } catch {
                 allSucceeded = false
                 #if DEBUG
@@ -388,8 +419,20 @@ final class ExchangeRateService: ExchangeRateServiceProtocol {
                     "ExchangeRateService: Error fetching range \(range): \(error.localizedDescription)"
                 )
                 #endif
+                continue
+            }
+            // Pausa entre peticiones. Si la tarea se cancela durante la pausa, la vuelta siguiente lo ve y corta.
+            do {
+                try await Task.sleep(for: .seconds(0.3))
+            } catch {
+                #if DEBUG
+                print("ExchangeRateService: fetchRates cancelada durante la pausa")
+                #endif
             }
         }
+        // Las claves de los extremos de un rango troceado pueden caer un día al lado de las pedidas: al terminar sin
+        // cancelar, todo lo pedido pasó por la red y el avance se cierra.
+        if !Task.isCancelled { progress?(totalDays, totalDays) }
         return allSucceeded
     }
 

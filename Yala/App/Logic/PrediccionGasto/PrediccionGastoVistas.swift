@@ -47,6 +47,12 @@ enum PrediccionGastoTexto {
     /// La predicción pasa lo planeado (con medio céntimo de tolerancia).
     static func sePasa(cierre: Double, planeado: Double) -> Bool { cierre - planeado >= 0.005 }
 
+    /// La diferencia lleva «≈»: lo aproximado de lo gastado y del límite pesa en ella (`ApproximateMarkThreshold`, contra
+    /// su valor absoluto, que es lo que se enseña). Es una resta de dos cifras dudosas, como lo que queda de la fila.
+    static func diferenciaEsAproximada(cierre: Double, planeado: Double, magnitudAproximada: Double) -> Bool {
+        ApproximateMarkThreshold.marks(approximate: magnitudAproximada, total: abs(cierre - planeado))
+    }
+
     /// «S/ 260.00 sobre lo planeado» / «S/ 140.00 por debajo» / «Justo en lo planeado»; `nil` sin nada planeado.
     static func diferencia(cierre: Double, planeado: Double, formato: (Double) -> String) -> String? {
         guard planeado > 0 else { return nil }
@@ -202,11 +208,19 @@ struct PrediccionGastoFrase: View {
     let currencyCode: String
     /// En un detalle, con 3 a 11 meses dice además el rango («Rango probable: … , con 3 meses de historia»).
     var conRango = false
+    /// Cuánto de lo gastado y del límite salió de una tasa aproximada (suma de magnitudes): decide el «≈» de la
+    /// diferencia con lo planeado (`PrediccionGastoTexto.diferenciaEsAproximada`).
+    var magnitudAproximada: Double = 0
 
     @Environment(AppPreferences.self) private var appPreferences
 
     private func formato(_ valor: Double) -> String {
-        appPreferences.currency(valor, currencyCode: currencyCode).replacingOccurrences(of: " ", with: "\u{00A0}")
+        formato(valor, isEstimate: false)
+    }
+
+    private func formato(_ valor: Double, isEstimate: Bool) -> String {
+        appPreferences.currency(valor, currencyCode: currencyCode, isEstimate: isEstimate)
+            .replacingOccurrences(of: " ", with: "\u{00A0}")
     }
 
     var body: some View {
@@ -243,8 +257,10 @@ struct PrediccionGastoFrase: View {
 
     private func principal(_ prediccion: PrediccionGasto.Prediccion) -> Text {
         let titulo = Text(PrediccionGastoTexto.titulo(prediccion, formato: formato)).foregroundStyle(.primary)
+        let aproximada = PrediccionGastoTexto.diferenciaEsAproximada(
+            cierre: prediccion.cierre, planeado: planeado, magnitudAproximada: magnitudAproximada)
         guard let diferencia = PrediccionGastoTexto.diferencia(
-            cierre: prediccion.cierre, planeado: planeado, formato: formato
+            cierre: prediccion.cierre, planeado: planeado, formato: { formato($0, isEstimate: aproximada) }
         ) else { return titulo }
         let sePasa = PrediccionGastoTexto.sePasa(cierre: prediccion.cierre, planeado: planeado)
         return Text("\(titulo) · \(Text(diferencia).foregroundStyle(PrediccionGastoColor.texto(sePasa: sePasa)))")
@@ -366,6 +382,9 @@ struct PrediccionPresupuestoFila: View {
     let currencyCode: String
     /// En el detalle: la barra, el rango y «Para llegar…».
     var detalle = false
+    /// Cuánto de lo gastado salió de una tasa aproximada (`BudgetsViewModel.spentApproximateMagnitudes`). Con la parte
+    /// aproximada del límite decide el «≈» de la diferencia.
+    var gastadoAproximado: Double = 0
 
     @Environment(\.modelContext) private var modelContext
     @Environment(AppPreferences.self) private var appPreferences
@@ -379,6 +398,11 @@ struct PrediccionPresupuestoFila: View {
         if PrediccionGastoSiembra.pendiente {
             Color.clear.frame(width: 1, height: 1)
                 .onAppear { PrediccionGastoSiembra.sembrarSiHaceFalta(context: modelContext) }
+        }
+        // Solo XCUITest con `-uitest-limite-aproximado` (lote 4): el mismo marcador para el límite con «≈».
+        if LimiteAproximadoSiembra.pendiente {
+            Color.clear.frame(width: 1, height: 1)
+                .onAppear { LimiteAproximadoSiembra.sembrarSiHaceFalta(context: modelContext) }
         }
         #endif
     }
@@ -398,7 +422,9 @@ struct PrediccionPresupuestoFila: View {
                         gastado: summary.spent, planeado: limite, resultado: resultado, currencyCode: currencyCode
                     )
                 }
-                PrediccionGastoFrase(resultado: resultado, planeado: limite, currencyCode: currencyCode, conRango: detalle)
+                PrediccionGastoFrase(
+                    resultado: resultado, planeado: limite, currencyCode: currencyCode, conRango: detalle,
+                    magnitudAproximada: gastadoAproximado + (summary.limitResult?.magnitudAproximada ?? 0))
                 if detalle, prediccion.certeza != .poca,
                    PrediccionGastoTexto.sePasa(cierre: prediccion.cierre, planeado: limite),
                    let porDia = PrediccionGasto.porDiaParaLlegar(

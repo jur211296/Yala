@@ -1,0 +1,111 @@
+/* Instalments 2.4 (batch P04): credit card instalment purchases and bank loans. */
+
+/* Planning chips */
+"cuotas.chip.title" = "Instalments";
+"planificados.chip.title" = "Scheduled";
+
+/* Instalments chip */
+"cuotas.hero.label" = "This month you pay in instalments";
+"cuotas.hero.count %d" = "Instalment purchases: %d";
+"cuotas.card.upcoming %@" = "In instalments, coming up: %@";
+"cuotas.card.noStatementDay" = "No statement day: instalments fall on the card's due date.";
+"cuotas.row.progress %1$d %2$d" = "Instalment %1$d of %2$d";
+"cuotas.row.startsOn %@" = "Starts in %@";
+"cuotas.row.left %@" = "%@ left";
+"cuotas.row.finished" = "Paid off";
+"cuotas.row.perMonth %@" = "%@ a month";
+"cuotas.section.finished" = "Finished";
+"cuotas.empty.title" = "No instalment purchases";
+"cuotas.empty.message" = "If you pay for something in instalments with your card, log it here or from the expense with “Split into instalments”. The purchase counts in full on the day you made it; here you see how much each month adds to your card payment.";
+"cuotas.add" = "Log instalment purchase";
+"cuotas.noCards.title" = "Add a credit card";
+"cuotas.noCards.message" = "Instalment purchases go on a credit card. Add one in Accounts and come back here.";
+
+/* Form */
+"cuotas.editor.newTitle" = "Instalment purchase";
+"cuotas.editor.convertTitle" = "Split into instalments";
+"cuotas.editor.editTitle" = "Edit instalments";
+"cuotas.editor.purchase" = "Purchase";
+"cuotas.editor.description" = "Description";
+"cuotas.editor.descriptionPlaceholder" = "E.g. Phone";
+"cuotas.editor.amount" = "Purchase amount";
+"cuotas.editor.card" = "Card";
+"cuotas.editor.date" = "Purchase date";
+"cuotas.editor.category" = "Category";
+"cuotas.editor.chooseCategory" = "Choose";
+"cuotas.editor.installments" = "Instalments";
+"cuotas.editor.count" = "Number of instalments";
+"cuotas.editor.withInterest" = "With interest";
+"cuotas.editor.rate" = "Annual rate (%)";
+"cuotas.editor.rateFooter" = "The effective annual rate your bank gives you. Without interest, instalments are equal parts.";
+"cuotas.editor.firstPayment" = "First instalment";
+"cuotas.editor.firstPaymentFooter %@" = "It's paid with your card on %@. If the bank gave you grace months, pick a later month.";
+"cuotas.editor.summary" = "Here's how it looks";
+"cuotas.editor.summaryInstallment" = "Instalment";
+"cuotas.editor.summaryInterest" = "Total interest";
+"cuotas.editor.summaryTotal" = "You pay in total";
+"cuotas.editor.lastAbsorbs %@" = "The last instalment is %@ to even out the pennies.";
+"cuotas.editor.countsWhole" = "The purchase counts in full in your expenses on the day you made it. Instalments only spread out what the card charges you each month.";
+"cuotas.editor.missing" = "Fill in the amount, the card and the category.";
+"cuotas.editor.saveError" = "Couldn't save. Try again.";
+
+/* Detail */
+"cuotas.detail.title" = "Instalment purchase";
+"cuotas.detail.rate %@" = "Rate %@";
+"cuotas.detail.noInterest" = "No interest";
+"cuotas.detail.schedule" = "Schedule";
+"cuotas.detail.paid" = "Paid";
+"cuotas.detail.thisMonth" = "This month";
+"cuotas.detail.upcoming" = "Upcoming";
+"cuotas.detail.interestNote" = "The bank charges each instalment's interest on your statement: log it when it arrives.";
+"cuotas.detail.edit" = "Edit";
+"cuotas.detail.remove" = "Remove instalments";
+"cuotas.detail.removeTitle" = "Remove instalments?";
+"cuotas.detail.removeMessage" = "The purchase stays as a regular card expense and is billed in full on its statement.";
+"cuotas.detail.removeConfirm" = "Remove";
+
+/* Record detail */
+"cuotas.record.convert" = "Split into instalments";
+"cuotas.record.label" = "Instalments";
+
+/* Card payment notice */
+"cuotas.notice.includes %@" = "Includes: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d of %3$d)";
+
+/* Bank loans in Scheduled */
+"prestamo.section.title" = "Loans";
+"prestamo.add" = "Add loan";
+"prestamo.row.progress %1$d %2$d" = "Instalment %1$d of %2$d";
+"prestamo.row.owe %@" = "You owe %@";
+"prestamo.row.finished" = "Finished";
+"prestamo.editor.newTitle" = "Bank loan";
+"prestamo.editor.editTitle" = "Edit loan";
+"prestamo.editor.loan" = "Loan";
+"prestamo.editor.name" = "Name";
+"prestamo.editor.namePlaceholder" = "E.g. Personal loan";
+"prestamo.editor.principal" = "Amount financed";
+"prestamo.editor.noInterest" = "No interest";
+"prestamo.editor.rate" = "Annual rate (%)";
+"prestamo.editor.count" = "Number of instalments";
+"prestamo.editor.firstDue" = "First due date";
+"prestamo.editor.alreadyPaid" = "Already paid";
+"prestamo.editor.bank" = "What the bank charges";
+"prestamo.editor.bankInstallment" = "Bank instalment";
+"prestamo.editor.bankInstallmentFooter" = "If your bank charges a different instalment (with life insurance or other fees), enter it: Yala uses it every month and works out the total cost rate.";
+"prestamo.editor.account" = "You pay from";
+"prestamo.editor.chooseAccount" = "Choose account";
+"prestamo.editor.category" = "Category";
+"prestamo.editor.calculated" = "Calculated instalment";
+"prestamo.editor.tcea %@" = "Total cost rate %@";
+"prestamo.editor.interestTotal" = "Total interest";
+"prestamo.editor.ends %@" = "You finish paying in %@.";
+"prestamo.editor.createsPayment" = "Yala adds it to Scheduled as a monthly payment that switches itself off when you pay the last instalment.";
+"prestamo.editor.missing" = "Fill in the name, the amount, the instalments and the account.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d of %2$d instalments paid";
+"prestamo.detail.owe" = "You owe";
+"prestamo.detail.interestLeft" = "Interest left";
+"prestamo.detail.otherCharges %@" = "Other bank charges: %@ a month";
+"prestamo.detail.schedule" = "Schedule";
+"prestamo.detail.interest" = "Interest";
+"prestamo.detail.capital" = "Capital";
+"prestamo.detail.editLoan" = "Edit loan";

@@ -74,6 +74,8 @@ struct TransactionDetailSheet: View {
     @State private var isConfirmingDelete = false
     /// «Recurrente» del pie (encargo del 15-nov): el editor de recurrentes prellenado con este registro.
     @State private var showsRecurringFlow = false
+    /// Cuotas 2.4: «Pasar a cuotas» / «Editar cuotas» de un gasto con tarjeta de crédito.
+    @State private var showsInstallmentsEditor = false
     /// Gasto de grupo (L8-5): su nombre y de dónde sale cada número. Se leen una vez al abrir.
     @State private var groupName: String?
     @State private var groupBreakdown: GroupExpenseBreakdownLogic.Breakdown?
@@ -108,6 +110,7 @@ struct TransactionDetailSheet: View {
             VStack(spacing: DS.Spacing.lg) {
                 compactHero
                 detailsCard
+                installmentsCard
                 groupDeleteHint
             }
             .padding(.horizontal, DS.Spacing.xl)
@@ -136,10 +139,75 @@ struct TransactionDetailSheet: View {
         .sheet(isPresented: $showsRecurringFlow) {
             RecurringFromRecordSheet(record: transaction)
         }
+        .sheet(isPresented: $showsInstallmentsEditor) {
+            CompraEnCuotasEditorView(modo: transaction.installmentCount == nil
+                                     ? .convertir(transaction) : .editar(transaction))
+        }
         .sheet(isPresented: $showsSplitLines) {
             if let expenseID = transaction.splitExpenseID {
                 GroupSplitLinesSheet(splitExpenseID: expenseID) { resolveGroup() }
             }
+        }
+    }
+
+    // MARK: - Cuotas 2.4
+
+    /// Un gasto con tarjeta de crédito se puede pasar a cuotas (o editar sus cuotas). Ni transferencias, ni ajustes,
+    /// ni gastos de grupo: lo que se factura en cuotas es una compra propia de la tarjeta.
+    private var offersInstallments: Bool {
+        transaction.amount < 0
+            && CompraEnCuotasService.esTarjeta(transaction.account)
+            && transaction.balanceAdjustmentType == nil
+            && !isGroupRecord
+    }
+
+    @ViewBuilder
+    private var installmentsCard: some View {
+        if offersInstallments {
+            Button {
+                showsInstallmentsEditor = true
+            } label: {
+                HStack(spacing: DS.Spacing.md) {
+                    Image(systemName: "creditcard.and.123")
+                        .font(DS.Typography.body)
+                        .foregroundStyle(.thAccentText)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
+                        Text(installmentsTitle)
+                            .font(DS.Typography.label)
+                            .foregroundStyle(.primary)
+                        if let detalle = installmentsDetail {
+                            Text(detalle)
+                                .font(DS.Typography.captionSmall)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    Spacer(minLength: DS.Spacing.sm)
+                    Image(systemName: "chevron.right")
+                        .font(DS.Typography.caption)
+                        .foregroundStyle(.tertiary)
+                        .accessibilityHidden(true)
+                }
+                .padding(DS.Spacing.lg)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .solidCard()
+            .accessibilityIdentifier(transaction.installmentCount == nil
+                                     ? "transaction_detail_convert_installments" : "transaction_detail_installments")
+        }
+    }
+
+    private var installmentsTitle: String {
+        transaction.installmentCount == nil ? Cuotas24Text.recordConvert : Cuotas24Text.recordLabel
+    }
+
+    private var installmentsDetail: String? {
+        guard let terms = CreditCardReminderScheduler.installmentTerms(of: transaction) else { return nil }
+        switch CompraEnCuotasLogic.estado(terms, hoy: .now, calendar: .current) {
+        case .enCurso(let k, _, _, _): return Cuotas24Text.rowProgress(k, terms.cuotas)
+        case .porEmpezar(let primerPago): return Cuotas24Text.rowStartsOn(Cuotas24Text.month(primerPago))
+        case .terminada: return Cuotas24Text.rowFinished
         }
     }
 

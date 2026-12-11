@@ -46,36 +46,21 @@ Lo absorbe el lote 2 de `2026-12-07-maquetas-presupuestos-ia-2-4` (Jürgen, 9-di
   `pendingProductionDeploy`: Dan los despliega a Production antes de subir 2.4 (`scripts/asc-preflight.sh` frena la subida
   mientras tanto).
 
-## Pendiente: el canal del Modo Nube (BLOQUEANTE para el lote)
+## Lote 4 (2026-12-10): la regla viaja por la nube y el «≈» en los cuatro sitios
 
-Las dos columnas no viajan todavía por el Modo Nube: la cadena pide archivos fuera del `toca:` del lote
-(`Yala/Services/CloudSync/SyncCapability.swift` —`clientManifestVersion` 15 y su `since`—, `DeltaEmitter.swift`,
-`CloudSyncEngine.swift` y `AccountLinkReemit.swift` —apunte y reemisión al subir de versión—,
-`YalaTests/CloudSync/AccountLineSyncTests.swift`, `gateway/test/config.test.ts` y la migración `qa/cloud/g4x_01_*`), además
-de `capability_manifest.json` (v15: `budgets.limit_rule` text y `budgets.limit_rule_percent` numeric, `group_key: budget`),
-`supabase-staging.ddl`, `EntityApplyMap`/`EntityEmissionMap` y sus pruebas. Hasta entonces, con la cuenta en la nube la
-regla se queda en el teléfono que la eligió y los demás ven el monto escrito. Molde: el commit del logo del catálogo
-(`brand_logo_id`, v14). Orden para Dan: DDL → Worker → app.
+Lo que estaba pendiente o residual aquí lo resolvió el lote 4 de Presupuestos y avisos con IA 2.4:
 
-## Residual: la marca «≈» del límite por regla en cuatro sitios (decide Jürgen)
+- **Modo Nube:** `budgets.limit_rule` y `limit_rule_percent` viajan desde el manifiesto v15 (migración
+  `qa/cloud/g44_01_budget_limit_rule.sql`). Van `safe` y sin `group_key`: dentro del grupo `budget`, un teléfono v14
+  recibiría el grupo incompleto. «Fijo» y el 0 viajan como NULL, y NULL llega como «fijo». Con un Worker v14 el cambio se
+  apunta por columna y se reemite al subir a v15, más lo que la 2.4 guardó sin reloj. Orden para Dan: DDL → Worker → app.
+- **«≈» del límite:** la línea gris de la fila, la tarjeta y las filas del Panel (con las magnitudes de lo gastado y
+  `rowApproximateMarks`), la gráfica (tarjeta, línea y VoiceOver) y la frase de la predicción (sobre |diferencia|).
+- **Meses pasados de la gráfica:** cada mes con su propio límite (`delPeriodo` por período), con «≈» si sale aproximado.
+  Un presupuesto fijo sigue con una sola línea.
+- **«Ajustar a S/ X» del aviso:** abre el editor del presupuesto con el monto puesto y la regla en «fijo»; no guarda nada
+  solo. Sin datos del aviso, abre el detalle como antes.
 
-Un límite por regla puede salir de una tasa aproximada (un sueldo en otra divisa sin la tasa del día). La fila marca ya
-«lo que queda» con lo gastado y el límite dudosos, y el detalle con la misma regla (`rowApproximateMarks`); VoiceOver, el
-detalle y el editor marcan el límite. Faltan cuatro, fuera del alcance del lote:
-
-- **El «de S/ Y» de la línea gris** (`BudgetSpentLine`, en `Yala/App/Views/Planning/Components/BudgetRemainingViews.swift`):
-  solo sabe marcar lo gastado. Arreglo: un `limitIsEstimate` en esa vista, pasado desde la fila y el Panel.
-- **La tarjeta y las filas del Panel** (`BudgetWidgetRow`, `BudgetsWidget`): ya no marcaban «lo que queda» ni con lo
-  gastado aproximado (el Panel no lleva `spentApproximateMagnitudes`); añadir solo la parte del límite daría un tercer
-  criterio. Arreglo: llevar al Panel las magnitudes de lo gastado y usar `rowApproximateMarks`.
-
-- **Las gráficas del presupuesto** (`Yala/App/Views/Planning/BudgetChartsView.swift`): el límite de la tarjeta, la
-  anotación de su línea y su etiqueta de VoiceOver salen sin `isEstimate`. Arreglo: `summary.limitIsApproximate` en las tres.
-- **La predicción «cómo cierra el mes»** (lote 1, `PrediccionGastoVistas.swift`): desde el rebase sobre el lote 1 compara
-  contra el límite del mes (`BudgetSummary.limit`), el mismo que enseña la fila. Con «según lo que ganas» y una tasa
-  aproximada ese límite puede ser dudoso entero, y «te pasarás por X» y «para llegar, X por día» salen como exactos. El
-  lote 1 tampoco marca la parte de lo gastado en esas restas, así que añadir solo la del límite daría un tercer criterio.
-  Arreglo: llevar a `PrediccionGastoFrase` las magnitudes de lo gastado y del límite y marcar sobre |diferencia|.
-
-Lo encontró el revisor con checklist (ítem `marca-aproximado-sobre-lo-mostrado`, ronda 2; las dos últimas, en la sesión
-que destrabó el conflicto del PR con 2.4, el 2026-12-10).
+Queda fuera, anotado: «Para llegar, unos S/ X por día» del detalle de la predicción no lleva «≈» (el lote solo pedía la
+diferencia), y la frase de la predicción en el detalle del Flujo de caja (`CashFlowDetailLineRow`) tampoco, porque ese
+fichero quedaba fuera del lote.

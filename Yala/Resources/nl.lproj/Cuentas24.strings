@@ -1,0 +1,44 @@
+/*
+  Cuentas24.strings
+  Yala
+
+  Cuentas 2.4 (decisión de Jürgen del 2026-12-09): la deuda de la tarjeta, Ajustes › Cuentas, el formulario con
+  vista previa y el widget «Tu gasto del mes». Tabla propia, fuera de Localizable.strings.
+*/
+
+"cuentas24.limite.porcentaje" = "%@ van de limiet";
+"cuentas24.lista.activas.una" = "1 actief";
+"cuentas24.lista.activas.varias" = "%d actief";
+"cuentas24.lista.enTotal" = "in totaal";
+"cuentas24.lista.archivadas" = "Gearchiveerd";
+"cuentas24.archivadas.pie" = "Ze verschijnen niet op het Panel of bij het invoeren. Hun transacties blijven in je geschiedenis.";
+"cuentas24.archivadas.vacio" = "Je hebt geen gearchiveerde rekeningen";
+"cuentas24.archivadas.seleccionar" = "Selecteren";
+"cuentas24.archivadas.seleccionarTodo" = "Alles selecteren";
+"cuentas24.archivadas.desarchivar" = "Dearchiveren";
+"cuentas24.archivadas.deshacer" = "Ongedaan maken";
+"cuentas24.archivadas.seleccionadas.una" = "1 geselecteerd";
+"cuentas24.archivadas.seleccionadas.varias" = "%d geselecteerd";
+"cuentas24.archivadas.devueltas.una" = "1 rekening terug bij Actief";
+"cuentas24.archivadas.devueltas.varias" = "%d rekeningen terug bij Actief";
+"cuentas24.archivadas.limite.titulo" = "Met het gratis abonnement heb je %d actieve rekeningen";
+"cuentas24.archivadas.limite.mensaje.una" = "Archiveer een andere of stap over op Yala Pro om deze te dearchiveren.";
+"cuentas24.archivadas.limite.mensaje.varias" = "Archiveer andere of stap over op Yala Pro om er %d te dearchiveren.";
+"cuentas24.archivadas.limite.verPro" = "Yala Pro bekijken";
+"cuentas24.archivadas.limite.ahoraNo" = "Niet nu";
+"cuentas24.formulario.asiSeVera" = "Zo ziet het eruit op je Panel";
+"cuentas24.formulario.tienesMenos" = "Je hebt minder dan Yala denkt: misschien ontbreekt er een uitgave.";
+"cuentas24.formulario.tienesMas" = "Je hebt meer dan Yala denkt: misschien ontbreekt er een inkomst.";
+"cuentas24.gasto.titulo" = "Je uitgaven deze maand";
+"cuentas24.gasto.dondeGastas" = "Waar je uitgeeft";
+"cuentas24.gasto.conQueCuenta" = "Met welke rekening";
+"cuentas24.gasto.esteMes" = "Deze maand";
+"cuentas24.gasto.compras.una" = "1 aankoop · %@ van de uitgaven";
+"cuentas24.gasto.compras.varias" = "%d aankopen · %@ van de uitgaven";
+"cuentas24.gasto.otros.uno" = "En nog 1 winkel · %@";
+"cuentas24.gasto.otros.varios" = "En nog %d winkels · %@";
+"cuentas24.gasto.sinComercio" = "Zonder omschrijving · %@";
+"cuentas24.gasto.otrasCuentas" = "Nog %d";
+"cuentas24.gasto.vacio.titulo" = "Nog geen uitgaven deze maand";
+"cuentas24.gasto.vacio.comercios" = "Als je aankopen invoert, zie je hier waar je het meest uitgeeft.";
+"cuentas24.gasto.vacio.cuentas" = "Hier zie je van welke rekening of kaart je uitgaven komen.";

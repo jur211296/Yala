@@ -1,0 +1,111 @@
+/* 分期 2.4（批次P04）：信用卡分期购物和银行贷款。 */
+
+/* 计划页的标签 */
+"cuotas.chip.title" = "分期";
+"planificados.chip.title" = "计划付款";
+
+/* 分期标签 */
+"cuotas.hero.label" = "本月你分期支付";
+"cuotas.hero.count %d" = "分期购物：%d 笔";
+"cuotas.card.upcoming %@" = "分期待付：%@";
+"cuotas.card.noStatementDay" = "没有账单日：分期会在信用卡还款日扣款。";
+"cuotas.row.progress %1$d %2$d" = "第 %1$d 期，共 %2$d 期";
+"cuotas.row.startsOn %@" = "%@开始";
+"cuotas.row.left %@" = "还剩 %@";
+"cuotas.row.finished" = "已还清";
+"cuotas.row.perMonth %@" = "每月 %@";
+"cuotas.section.finished" = "已完成";
+"cuotas.empty.title" = "没有分期购物";
+"cuotas.empty.message" = "如果你用信用卡分期付款，可以在这里记录，也可以在支出里选择“转为分期”。这笔购物会在购买当天按全额计入；在这里你可以看到每个月给信用卡还款增加了多少。";
+"cuotas.add" = "记录分期购物";
+"cuotas.noCards.title" = "添加一张信用卡";
+"cuotas.noCards.message" = "分期购物需要用信用卡。先在账户里添加，再回到这里。";
+
+/* 表单 */
+"cuotas.editor.newTitle" = "分期购物";
+"cuotas.editor.convertTitle" = "转为分期";
+"cuotas.editor.editTitle" = "编辑分期";
+"cuotas.editor.purchase" = "购物";
+"cuotas.editor.description" = "说明";
+"cuotas.editor.descriptionPlaceholder" = "例如：手机";
+"cuotas.editor.amount" = "购物金额";
+"cuotas.editor.card" = "信用卡";
+"cuotas.editor.date" = "购买日期";
+"cuotas.editor.category" = "类别";
+"cuotas.editor.chooseCategory" = "选择";
+"cuotas.editor.installments" = "分期";
+"cuotas.editor.count" = "分期期数";
+"cuotas.editor.withInterest" = "有利息";
+"cuotas.editor.rate" = "年利率（%）";
+"cuotas.editor.rateFooter" = "银行告诉你的实际年利率。没有利息时，每期金额相同。";
+"cuotas.editor.firstPayment" = "首期";
+"cuotas.editor.firstPaymentFooter %@" = "将在 %@ 用你的信用卡支付。如果银行给了宽限月数，请选择更晚的月份。";
+"cuotas.editor.summary" = "结果如下";
+"cuotas.editor.summaryInstallment" = "每期";
+"cuotas.editor.summaryInterest" = "利息合计";
+"cuotas.editor.summaryTotal" = "你一共支付";
+"cuotas.editor.lastAbsorbs %@" = "为了凑平零头，最后一期是 %@。";
+"cuotas.editor.countsWhole" = "这笔购物会在购买当天按全额计入你的支出。分期只是把信用卡每月向你收取的金额分开。";
+"cuotas.editor.missing" = "请填写金额、信用卡和类别。";
+"cuotas.editor.saveError" = "无法保存，请再试一次。";
+
+/* 详情 */
+"cuotas.detail.title" = "分期购物";
+"cuotas.detail.rate %@" = "利率 %@";
+"cuotas.detail.noInterest" = "无利息";
+"cuotas.detail.schedule" = "还款计划";
+"cuotas.detail.paid" = "已还";
+"cuotas.detail.thisMonth" = "本月";
+"cuotas.detail.upcoming" = "待还";
+"cuotas.detail.interestNote" = "每期的利息由银行在你的账单里收取：收到后请记录下来。";
+"cuotas.detail.edit" = "编辑";
+"cuotas.detail.remove" = "取消分期";
+"cuotas.detail.removeTitle" = "取消分期？";
+"cuotas.detail.removeMessage" = "这笔购物会变回普通的信用卡支出，并在账单日按全额结算。";
+"cuotas.detail.removeConfirm" = "取消";
+
+/* 记录详情 */
+"cuotas.record.convert" = "转为分期";
+"cuotas.record.label" = "分期";
+
+/* 信用卡还款提醒 */
+"cuotas.notice.includes %@" = "包含：%@。";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@（第 %2$d 期，共 %3$d 期）";
+
+/* 计划付款里的银行贷款 */
+"prestamo.section.title" = "贷款";
+"prestamo.add" = "添加贷款";
+"prestamo.row.progress %1$d %2$d" = "第 %1$d 期，共 %2$d 期";
+"prestamo.row.owe %@" = "还欠 %@";
+"prestamo.row.finished" = "已结清";
+"prestamo.editor.newTitle" = "银行贷款";
+"prestamo.editor.editTitle" = "编辑贷款";
+"prestamo.editor.loan" = "贷款";
+"prestamo.editor.name" = "名称";
+"prestamo.editor.namePlaceholder" = "例如：个人贷款";
+"prestamo.editor.principal" = "贷款金额";
+"prestamo.editor.noInterest" = "无利息";
+"prestamo.editor.rate" = "年利率（%）";
+"prestamo.editor.count" = "还款期数";
+"prestamo.editor.firstDue" = "首次到期日";
+"prestamo.editor.alreadyPaid" = "已还期数";
+"prestamo.editor.bank" = "银行收取的金额";
+"prestamo.editor.bankInstallment" = "银行的每期还款额";
+"prestamo.editor.bankInstallmentFooter" = "如果银行收取的每期金额不同（含人寿保险或其他费用），请填写：Yala 每月都会按这个金额计算，并算出综合成本率。";
+"prestamo.editor.account" = "付款账户";
+"prestamo.editor.chooseAccount" = "选择账户";
+"prestamo.editor.category" = "类别";
+"prestamo.editor.calculated" = "计算出的每期金额";
+"prestamo.editor.tcea %@" = "综合成本率 %@";
+"prestamo.editor.interestTotal" = "利息合计";
+"prestamo.editor.ends %@" = "你将在 %@ 还完。";
+"prestamo.editor.createsPayment" = "Yala 会把它加到计划付款里，作为每月一笔的付款，还完最后一期后自动关闭。";
+"prestamo.editor.missing" = "请填写名称、金额、期数和账户。";
+"prestamo.detail.progress %1$d %2$d" = "已还 %1$d 期，共 %2$d 期";
+"prestamo.detail.owe" = "还欠";
+"prestamo.detail.interestLeft" = "剩余利息";
+"prestamo.detail.otherCharges %@" = "银行的其他费用：每月 %@";
+"prestamo.detail.schedule" = "还款计划";
+"prestamo.detail.interest" = "利息";
+"prestamo.detail.capital" = "本金";
+"prestamo.detail.editLoan" = "编辑贷款";

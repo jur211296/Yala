@@ -12,13 +12,26 @@ import SwiftUI
 enum PlanningTab: String, CaseIterable, Identifiable {
     case budgets
     case scheduledPayments
+    /// Compras en cuotas con tarjeta (Cuotas 2.4, lote P04).
+    case installments
 
     var id: String { rawValue }
 
+    /// El nombre largo, el de Más y los tutoriales («Pagos planificados»).
     var displayName: String {
         switch self {
         case .budgets: return L10n.Planning.budgets
         case .scheduledPayments: return L10n.Planning.scheduledPayments
+        case .installments: return Cuotas24Text.chipCuotas
+        }
+    }
+
+    /// El nombre del chip: con tres chips, «Pagos planificados» pasa a «Planificados» (Cuotas 2.4).
+    var chipTitle: String {
+        switch self {
+        case .budgets: return L10n.Planning.budgets
+        case .scheduledPayments: return Cuotas24Text.chipPlanificados
+        case .installments: return Cuotas24Text.chipCuotas
         }
     }
 
@@ -26,6 +39,7 @@ enum PlanningTab: String, CaseIterable, Identifiable {
         switch self {
         case .budgets: return "chart.pie.fill"
         case .scheduledPayments: return "calendar.badge.clock"
+        case .installments: return "creditcard.fill"
         }
     }
 }
@@ -145,6 +159,8 @@ struct PlanningView: View {
             budgetsContent
         case .scheduledPayments:
             scheduledPaymentsContent
+        case .installments:
+            CuotasListView()
         }
     }
 
@@ -167,7 +183,7 @@ struct PlanningView: View {
 
     private func navigationChipButton(for tab: PlanningTab) -> some View {
         NavigationChipButton(
-            title: tab.displayName, icon: tab.icon, isSelected: selectedTab == tab, showsTitleWhenUnselected: true
+            title: tab.chipTitle, icon: tab.icon, isSelected: selectedTab == tab, showsTitleWhenUnselected: true
         ) {
             // Los dos a la vez: el chip rehace el split (`.id(selectedTab)`), y el `onAppear` del nuevo lee
             // `navigation.selectedPlanningTab` antes de que el `onChange` del viejo llegue a escribirlo; sin esto el chip
@@ -187,6 +203,8 @@ struct PlanningView: View {
             ContextualGuideBanner.budgets()
         case .scheduledPayments:
             ContextualGuideBanner.scheduledPayments()
+        case .installments:
+            EmptyView()
         }
     }
 

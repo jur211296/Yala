@@ -112,6 +112,8 @@ struct NotificationColdLaunchTapTests {
             // Card th4n: solo el push del servidor (`yala`) espera al cambio que avisa.
             "let awaitsRemoteChange = userInfo[\"yala\"] != nil",
             "Task { @MainActor in",
+            // Presupuestos 2.4, lote 4: «Ajustar a S/ X» pide el editor sobre el detalle que abre el enlace.
+            "Self.noteAction(accion, deepLink: destination)",
             "Self.routeTap(deepLink: destination, targetSessionID: targetSessionID, awaitsRemoteChange: awaitsRemoteChange)",
             "}",
             "}",

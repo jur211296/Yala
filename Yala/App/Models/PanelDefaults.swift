@@ -63,7 +63,7 @@ enum PanelDefaults {
             // «Restablecer widgets de Distribución» no llega a aparecer — que es lo
             // que evita la contradicción de restaurar widgets en una sección oculta.
             return SectionDefaults(
-                order: [.categoriesPie, .subcategoriesPie, .expensesByNeed,
+                order: [.categoriesPie, .subcategoriesPie, .expensesByNeed, .gastoDelMes,
                         .topSpending, .topSubcategories, .tagsPie],
                 hidden: [.topSpending, .topSubcategories, .tagsPie]
             )
@@ -131,6 +131,7 @@ enum PanelDefaults {
         case .exchangeRate:       return .medium
         case .weekdayBar:         return .small
         case .tagsPie:            return .small
+        case .gastoDelMes:        return .medium
         }
     }
 

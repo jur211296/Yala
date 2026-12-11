@@ -1,0 +1,111 @@
+/* Cuotas 2.4 (lote P04): compras en cuotas con tarjeta y préstamos del banco. */
+
+/* Chips de Planificación */
+"cuotas.chip.title" = "Cuotas";
+"planificados.chip.title" = "Planificados";
+
+/* Chip Cuotas */
+"cuotas.hero.label" = "Este mes pagás en cuotas";
+"cuotas.hero.count %d" = "Compras en cuotas: %d";
+"cuotas.card.upcoming %@" = "En cuotas, por venir: %@";
+"cuotas.card.noStatementDay" = "Sin día de cierre: las cuotas caen el día de pago de la tarjeta.";
+"cuotas.row.progress %1$d %2$d" = "Cuota %1$d de %2$d";
+"cuotas.row.startsOn %@" = "Empieza en %@";
+"cuotas.row.left %@" = "Quedan %@";
+"cuotas.row.finished" = "Pagada";
+"cuotas.row.perMonth %@" = "%@ por mes";
+"cuotas.section.finished" = "Terminadas";
+"cuotas.empty.title" = "Sin compras en cuotas";
+"cuotas.empty.message" = "Si pagás algo en cuotas con tu tarjeta, registralo acá o desde el gasto con «Pasar a cuotas». La compra cuenta entera el día que la hiciste; acá ves cuánto suma cada mes al pago de la tarjeta.";
+"cuotas.add" = "Registrar compra en cuotas";
+"cuotas.noCards.title" = "Agregá una tarjeta de crédito";
+"cuotas.noCards.message" = "Las compras en cuotas van con una tarjeta de crédito. Agregala en Cuentas y volvé acá.";
+
+/* Formulario */
+"cuotas.editor.newTitle" = "Compra en cuotas";
+"cuotas.editor.convertTitle" = "Pasar a cuotas";
+"cuotas.editor.editTitle" = "Editar cuotas";
+"cuotas.editor.purchase" = "Compra";
+"cuotas.editor.description" = "Descripción";
+"cuotas.editor.descriptionPlaceholder" = "Ej. Celular";
+"cuotas.editor.amount" = "Monto de la compra";
+"cuotas.editor.card" = "Tarjeta";
+"cuotas.editor.date" = "Fecha de la compra";
+"cuotas.editor.category" = "Categoría";
+"cuotas.editor.chooseCategory" = "Elegir";
+"cuotas.editor.installments" = "Cuotas";
+"cuotas.editor.count" = "Cantidad de cuotas";
+"cuotas.editor.withInterest" = "Con intereses";
+"cuotas.editor.rate" = "TEA (%)";
+"cuotas.editor.rateFooter" = "La tasa efectiva anual que te da el banco. Sin intereses, las cuotas son partes iguales.";
+"cuotas.editor.firstPayment" = "Primera cuota";
+"cuotas.editor.firstPaymentFooter %@" = "Se paga con tu tarjeta el %@. Si el banco te dio meses de gracia, elegí un mes más adelante.";
+"cuotas.editor.summary" = "Así queda";
+"cuotas.editor.summaryInstallment" = "Cuota";
+"cuotas.editor.summaryInterest" = "Interés total";
+"cuotas.editor.summaryTotal" = "Pagás en total";
+"cuotas.editor.lastAbsorbs %@" = "La última cuota es de %@ para cuadrar los centavos.";
+"cuotas.editor.countsWhole" = "La compra cuenta entera en tus gastos el día que la hiciste. Las cuotas solo reparten lo que la tarjeta te cobra cada mes.";
+"cuotas.editor.missing" = "Completá el monto, la tarjeta y la categoría.";
+"cuotas.editor.saveError" = "No se pudo guardar. Intentalo de nuevo.";
+
+/* Detalle */
+"cuotas.detail.title" = "Compra en cuotas";
+"cuotas.detail.rate %@" = "TEA %@";
+"cuotas.detail.noInterest" = "Sin intereses";
+"cuotas.detail.schedule" = "Calendario";
+"cuotas.detail.paid" = "Pagada";
+"cuotas.detail.thisMonth" = "Este mes";
+"cuotas.detail.upcoming" = "Por venir";
+"cuotas.detail.interestNote" = "El interés de cada cuota lo cobra el banco en tu resumen: anotalo cuando llegue.";
+"cuotas.detail.edit" = "Editar";
+"cuotas.detail.remove" = "Quitar las cuotas";
+"cuotas.detail.removeTitle" = "¿Quitar las cuotas?";
+"cuotas.detail.removeMessage" = "La compra queda como un gasto normal de la tarjeta y se factura entera en su cierre.";
+"cuotas.detail.removeConfirm" = "Quitar";
+
+/* Detalle de un registro */
+"cuotas.record.convert" = "Pasar a cuotas";
+"cuotas.record.label" = "Cuotas";
+
+/* Aviso de pago de la tarjeta */
+"cuotas.notice.includes %@" = "Incluye: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d de %3$d)";
+
+/* Préstamos del banco en Planificados */
+"prestamo.section.title" = "Préstamos";
+"prestamo.add" = "Agregar préstamo";
+"prestamo.row.progress %1$d %2$d" = "Cuota %1$d de %2$d";
+"prestamo.row.owe %@" = "Debés %@";
+"prestamo.row.finished" = "Terminado";
+"prestamo.editor.newTitle" = "Préstamo del banco";
+"prestamo.editor.editTitle" = "Editar préstamo";
+"prestamo.editor.loan" = "Préstamo";
+"prestamo.editor.name" = "Nombre";
+"prestamo.editor.namePlaceholder" = "Ej. Préstamo personal";
+"prestamo.editor.principal" = "Monto financiado";
+"prestamo.editor.noInterest" = "Sin intereses";
+"prestamo.editor.rate" = "TEA (%)";
+"prestamo.editor.count" = "Cantidad de cuotas";
+"prestamo.editor.firstDue" = "Primer vencimiento";
+"prestamo.editor.alreadyPaid" = "Ya llevo pagadas";
+"prestamo.editor.bank" = "Lo que cobra el banco";
+"prestamo.editor.bankInstallment" = "Cuota del banco";
+"prestamo.editor.bankInstallmentFooter" = "Si tu banco cobra otra cuota (con seguro de vida u otros gastos), escribila: Yala la usa cada mes y calcula la TCEA.";
+"prestamo.editor.account" = "Pagás desde";
+"prestamo.editor.chooseAccount" = "Elegir cuenta";
+"prestamo.editor.category" = "Categoría";
+"prestamo.editor.calculated" = "Cuota calculada";
+"prestamo.editor.tcea %@" = "TCEA %@";
+"prestamo.editor.interestTotal" = "Interés total";
+"prestamo.editor.ends %@" = "Terminás de pagar en %@.";
+"prestamo.editor.createsPayment" = "Yala lo agrega a Planificados como un pago mensual que se apaga solo al pagar la última cuota.";
+"prestamo.editor.missing" = "Completá el nombre, el monto, las cuotas y la cuenta.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d de %2$d cuotas pagadas";
+"prestamo.detail.owe" = "Debés";
+"prestamo.detail.interestLeft" = "Interés que falta";
+"prestamo.detail.otherCharges %@" = "Otros cargos del banco: %@ por mes";
+"prestamo.detail.schedule" = "Calendario";
+"prestamo.detail.interest" = "Interés";
+"prestamo.detail.capital" = "Capital";
+"prestamo.detail.editLoan" = "Editar préstamo";

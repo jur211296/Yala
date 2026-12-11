@@ -521,6 +521,23 @@ extension XCUIApplication {
         return self
     }
 
+    /// Cuentas 2.4 (punto 5, decisión de Jürgen del 2026-12-09): en Ajustes › Cuentas tocar una cuenta abre la CUENTA
+    /// (`AccountDetailSheet`), y el formulario sale con «Editar». Las pruebas que entraban al formulario tocando la fila
+    /// pasan por aquí. Si la hoja de una cuenta sigue abierta (se guardó el formulario y la hoja queda debajo), primero
+    /// se cierra: con ella encima la fila existe en el árbol pero el toque se perdería.
+    func openAccountForm(fromRow row: XCUIElement, timeout: TimeInterval = 10) {
+        let close = buttons["account_detail_close"]
+        if close.exists {
+            close.tap()
+            XCTAssertTrue(close.waitForNonExistence(timeout: timeout), "La hoja de la cuenta no se cerró.")
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: timeout), "No está la fila de la cuenta en Ajustes › Cuentas.")
+        row.tap()
+        let edit = buttons["account_detail_edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: timeout), "Tocar la cuenta no abrió su hoja (account_detail_edit).")
+        edit.tap()
+    }
+
     /// Desde el Perfil abierto, navega a una sección de ajustes (push del NavigationStack).
     /// `rowID` es el accessibilityIdentifier de la fila — ej. "profile_accounts",
     /// "profile_categories", "profile_tags". Reutilizable por todas las áreas de Settings.

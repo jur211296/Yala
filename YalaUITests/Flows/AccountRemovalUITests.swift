@@ -28,7 +28,7 @@ final class AccountRemovalUITests: XCTestCase {
 
         let row = app.buttons["accounts_row_\(source)"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "El seed no dejó «\(source)».")
-        row.tap()
+        app.openAccountForm(fromRow: row)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
 
         let delete = app.buttons["account_delete_button"]
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "No apareció «Eliminar cuenta».")

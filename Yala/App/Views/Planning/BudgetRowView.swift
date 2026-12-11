@@ -105,7 +105,8 @@ struct BudgetRowView: View {
                 )
 
                 BudgetStatusLabel(status: budgetStatus)
-                PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode)
+                PrediccionPresupuestoFila(summary: summary, currencyCode: currencyCode,
+                                          gastadoAproximado: spentApproximateMagnitude)
 
                 // Cómo se fija el límite, si sigue una regla («20 % de lo que ganas»), y si un ingreso no llegó.
                 LimiteReglaNota(summary: summary, identificador: "budget_row_rule_label_\(summary.budget.name)")
@@ -151,7 +152,8 @@ struct BudgetRowView: View {
             limit: summary.limit,
             currencyCode: currencyCode,
             suffix: showsDaysLeft ? L10n.UXL9.shortDays(summary.daysRemaining) : nil,
-            spentIsEstimate: spentIsApproximate
+            spentIsEstimate: spentIsApproximate,
+            limitIsEstimate: summary.limitIsApproximate
         )
     }
 

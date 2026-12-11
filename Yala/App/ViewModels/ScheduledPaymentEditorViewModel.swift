@@ -149,7 +149,9 @@ final class ScheduledPaymentEditorViewModel {
         // Logo de suscripción (card 9nn7): `.none` = no tocar lo guardado; `.some(nil)` = automático por el nombre.
         brandLogoID: String?? = .none,
         // Logo propio (2026-11-20): `.none` = no tocar lo guardado; `.some(nil)` = sin foto.
-        customLogoData: Data?? = .none
+        customLogoData: Data?? = .none,
+        // Préstamo del banco (Cuotas 2.4): `.none` = no tocar lo guardado; `.some(nil)` = ya no es un préstamo.
+        loan: PrestamoBancoLogic.Datos?? = .none
     ) -> UUID? {
         guard let context = modelContext else { return nil }
 
@@ -255,6 +257,8 @@ final class ScheduledPaymentEditorViewModel {
             createdNew = true
         }
 
+        if case .some(let datos) = loan { Self.applyLoan(datos, to: savedPayment) }
+
         do {
             try context.save()
             // Vence hoy o ya venció: su borrador entra en la Bandeja ahora, no en el próximo arranque. Una vuelta del
@@ -275,6 +279,16 @@ final class ScheduledPaymentEditorViewModel {
             showSaveError = true
             return nil
         }
+    }
+
+    // MARK: - Préstamo del banco (Cuotas 2.4)
+
+    /// Escribe los datos del préstamo en el pago (o los quita). La cuota que se paga sigue en `amount`.
+    static func applyLoan(_ datos: PrestamoBancoLogic.Datos?, to payment: ScheduledPayment) {
+        payment.loanPrincipal = datos?.monto
+        payment.loanAnnualRate = datos.flatMap { $0.tea > 0 ? $0.tea : nil }   // vacío = sin intereses, como las cuotas
+        payment.loanInstallmentCount = datos?.cuotas
+        payment.loanFirstDueDate = datos.map { Calendar.current.startOfDay(for: $0.primerVencimiento) }
     }
 
     // MARK: - A la Bandeja en el acto

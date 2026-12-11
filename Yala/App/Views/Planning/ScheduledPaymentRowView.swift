@@ -66,6 +66,14 @@ struct ScheduledPaymentRowView: View {
                 // Con el texto al máximo, dos líneas: en una salía «Recibo ven…».
                 .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
 
+            // Cuotas 2.4: un préstamo del banco dice qué cuota es la de esa fecha («Cuota 8 de 24»).
+            if let cuota = Self.loanInstallmentText(summary.payment, dueDate: summary.dueDate) {
+                Text(cuota)
+                    .font(DS.Typography.captionSmall)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("scheduled_payment_row_loan_installment")
+            }
+
             // Con el texto al máximo, la insignia y la fecha una debajo de otra: al lado, «Pagado» salía «Paga…» (QA físico
             // 2.2, iPhone 14). A tamaño normal, la fila de siempre.
             statusLineLayout {
@@ -119,6 +127,16 @@ struct ScheduledPaymentRowView: View {
                 .foregroundStyle(.white)
         }
         .accessibilityHidden(true)
+    }
+
+    /// «Cuota 8 de 24» para la cuota de un préstamo que vence en `dueDate`; `nil` si el pago no es un préstamo.
+    static func loanInstallmentText(_ payment: ScheduledPayment, dueDate: Date) -> String? {
+        guard let datos = PrestamoBancoLogic.datos(
+            principal: payment.loanPrincipal, annualRate: payment.loanAnnualRate, count: payment.loanInstallmentCount,
+            firstDue: payment.loanFirstDueDate, amount: payment.amount),
+            let k = PrestamoBancoLogic.numeroDeCuota(datos, vencimiento: dueDate, calendar: .current)
+        else { return nil }
+        return Cuotas24Text.prestamoRowProgress(k, datos.cuotas)
     }
 
     // MARK: - Shared formatting (lista y línea de tiempo)

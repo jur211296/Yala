@@ -100,6 +100,9 @@ struct ScheduledPaymentDetailView: View {
                 statusCard
                 detailsCard
 
+                // Cuotas 2.4: un préstamo del banco enseña su avance y su calendario.
+                PrestamoBancoDetailSection(payment: payment)
+
                 if payment.isRecurring && !upcomingOccurrences.isEmpty {
                     occurrencesSection(
                         title: L10n.Scheduled.Detail.upcoming,
@@ -877,7 +880,12 @@ private struct DetailSheets: ViewModifier {
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $showEditor, onDismiss: onRefresh) {
-                ScheduledPaymentEditorView(payment: payment, onDelete: onDelete)
+                // Cuotas 2.4: un préstamo del banco se edita en su propio formulario.
+                if payment.loanPrincipal != nil {
+                    PrestamoBancoEditorView(payment: payment, onDelete: onDelete)
+                } else {
+                    ScheduledPaymentEditorView(payment: payment, onDelete: onDelete)
+                }
             }
             .sheet(item: $paidSheetDate, onDismiss: onPaidSheetDismiss) { target in
                 ScheduledPaymentPaidSheet(

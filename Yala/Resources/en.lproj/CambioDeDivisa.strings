@@ -1,0 +1,23 @@
+/* Cuentas 2.4 · cambiar la divisa de una cuenta con progreso, Cancelar y sin conexión. */
+
+"cambioDeDivisa.titulo" = "Converting to %@";
+"cambioDeDivisa.paso.tasas" = "Exchange rates";
+"cambioDeDivisa.detalle.tasas" = "Days: %1$d of %2$d";
+"cambioDeDivisa.paso.registros" = "Convert the records";
+"cambioDeDivisa.detalle.registros" = "Records: %1$d of %2$d";
+"cambioDeDivisa.paso.guardar" = "Save";
+"cambioDeDivisa.quedanSegundos" = "About %d s left";
+"cambioDeDivisa.quedanMinutos" = "About %d min left";
+"cambioDeDivisa.nota" = "Nothing is saved until the end. If you cancel, your account stays in %@, as it was.";
+"cambioDeDivisa.terminada.titulo" = "%1$@ is now in %2$@";
+"cambioDeDivisa.terminada.registros" = "Records converted with each day's rate: %d";
+"cambioDeDivisa.terminada.aproximados" = "With an approximate rate: %d";
+"cambioDeDivisa.terminada.planes" = "Planned payments and favorites: %d";
+"cambioDeDivisa.terminada.borradores" = "Inbox drafts: %d";
+"cambioDeDivisa.terminada.listo" = "Done";
+"cambioDeDivisa.cancelada.titulo" = "Nothing was changed";
+"cambioDeDivisa.cancelada.cuerpo" = "%1$@ is still in %2$@, with its records as they were. The rates already downloaded stay saved: next time will be faster.";
+"cambioDeDivisa.cancelada.volver" = "Back";
+"cambioDeDivisa.sinConexion.titulo" = "No connection";
+"cambioDeDivisa.sinConexion.cuerpo" = "Converting needs exchange rates that aren't on this phone yet. Connect and try again: your account didn't change.";
+"cambioDeDivisa.accesibilidad.avance" = "Conversion progress";

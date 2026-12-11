@@ -1,5 +1,5 @@
 {
-  "manifest_version": 14,
+  "manifest_version": 16,
   "canon_version": "c1",
   "description": "SSOT of the Modo Nube cloud schema capability-set (I5). Per entity, the DOMAIN columns the iOS client understands, each declaring EXACTLY ONE of {\"safe\":true (independent field-level unit) | \"group_key\":<money|split|budget> (atomic coherence group, d.4bis)}. No silent safe-by-omission default: an unclassified column FAILS the parity build. Server-authored + identity columns are NOT listed (see server_only_columns / identity_columns). Append-only: a column never leaves nor changes its type/scale/group. A column added after launch declares \"since\": <the manifest_version that introduced it> (absent = 1); capability-set \"vN\" (header X-Yala-Capability-Set) is every column with since <= N, so a client that declares an older version never receives, writes nor hashes a newer column. The Worker advertises its manifest_version on /sync/pull and /sync/merkle and the iOS client declares the lower of both (SyncCapability.swift).",
   "server_only_columns": [
@@ -250,6 +250,19 @@
           "pg_type": "boolean",
           "format": "bool_tristate",
           "safe": true
+        },
+        "limit_rule": {
+          "pg_type": "text",
+          "format": "utf8",
+          "safe": true,
+          "since": 15
+        },
+        "limit_rule_percent": {
+          "pg_type": "numeric",
+          "scale": 4,
+          "format": "decimal_fixed",
+          "safe": true,
+          "since": 15
         }
       }
     },
@@ -1045,6 +1058,32 @@
           "format": "utf8",
           "safe": true,
           "since": 14
+        },
+        "loan_principal": {
+          "pg_type": "numeric",
+          "scale": 4,
+          "format": "decimal_fixed",
+          "safe": true,
+          "since": 16
+        },
+        "loan_annual_rate": {
+          "pg_type": "numeric",
+          "scale": 8,
+          "format": "decimal_fixed",
+          "safe": true,
+          "since": 16
+        },
+        "loan_installment_count": {
+          "pg_type": "integer",
+          "format": "int",
+          "safe": true,
+          "since": 16
+        },
+        "loan_first_due_date": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 16
         }
       }
     },
@@ -1276,6 +1315,25 @@
           "format": "utf8",
           "safe": true,
           "since": 12
+        },
+        "installment_count": {
+          "pg_type": "integer",
+          "format": "int",
+          "safe": true,
+          "since": 16
+        },
+        "installment_annual_rate": {
+          "pg_type": "numeric",
+          "scale": 8,
+          "format": "decimal_fixed",
+          "safe": true,
+          "since": 16
+        },
+        "installment_first_due_date": {
+          "pg_type": "timestamptz",
+          "format": "iso8601_ms_utc",
+          "safe": true,
+          "since": 16
         }
       }
     }

@@ -1,10 +1,10 @@
 ---
 name: chips-de-estadisticas-por-ref-y-captura-por-simctl
-description: 3-dic-2026 — axe tap --label/coordenada no cambió de pestaña ni de chip en Estadísticas; el tap por ref de snapshot_ui sí. La captura de XcodeBuildMCP devolvió una imagen vieja
+description: 3-dic y 10-dic-2026 — axe tap (--id, --label o coordenada) no cambia de chip en Estadísticas ni en Planificación; el tap por ref de snapshot_ui sí. La captura de XcodeBuildMCP devolvió una imagen vieja
 metadata:
   type: feedback
   indice: simulador-y-capturas
-  titulo: "Chips de Estadísticas: ref y simctl"
+  titulo: "Chips de Estadísticas y Planificación: ref y simctl"
 ---
 
 El 2026-12-03, al sacar el «después» de Estadísticas (iPhone 17 Pro, iOS 27.2), pasaron dos cosas:
@@ -24,3 +24,10 @@ El 2026-12-03, al sacar el «después» de Estadísticas (iPhone 17 Pro, iOS 27.
 (`stats_tab_*`), no en las etiquetas. Captura con `simctl io`. Es lo contrario de
 [[el-tap-de-xcodebuildmcp-se-pierde-en-pantallas-vivas]]: ninguno de los dos caminos vale siempre, así que verifica
 cada toque.
+
+**Se repitió el 2026-12-10 en Planificación**, con AX5 y sacando capturas de Cuotas 2.4. Ni `axe tap --id
+planning_chip_installments` ni `axe tap --id planning_chip_budgets` cambiaron de chip, aunque los dos estaban en
+pantalla. Parecía un fallo de la app en AX5, porque el XCUITest también había caído ahí, y no lo era: `tap elementRef`
+de XcodeBuildMCP cambió de chip a la primera. `axe swipe` sí desplaza la barra, y `axe tap` sí abrió la tarjeta de
+un detalle. ⇒ antes de apuntar «en AX5 el chip no responde», prueba el ref de `snapshot_ui`.
+

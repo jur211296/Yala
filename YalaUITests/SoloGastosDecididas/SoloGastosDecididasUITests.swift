@@ -72,7 +72,7 @@ final class SoloGastosDecididasUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let fila = app.buttons["accounts_row_Cuenta Principal"]
         XCTAssertTrue(fila.waitForExistence(timeout: 15), "Falta «Cuenta Principal» en Cuentas.")
-        fila.tap()
+        app.openAccountForm(fromRow: fila)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 8), "No abrió Editar cuenta.")
 
         let anadir = element(app, "account_lines_add")
@@ -108,7 +108,7 @@ final class SoloGastosDecididasUITests: XCTestCase {
         app.openSettingsSection("profile_accounts")
         let fila = app.buttons["accounts_row_Cuenta Principal"]
         XCTAssertTrue(fila.waitForExistence(timeout: 15), "Falta «Cuenta Principal» en Cuentas.")
-        fila.tap()
+        app.openAccountForm(fromRow: fila)  // Cuentas 2.4: la fila abre la cuenta; el formulario, «Editar».
         XCTAssertTrue(app.textFields["account_name_field"].waitForExistence(timeout: 8), "No abrió Editar cuenta.")
 
         tapWhenSettled(app, "account_currency_link")

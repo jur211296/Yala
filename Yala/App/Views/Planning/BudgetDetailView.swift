@@ -26,10 +26,26 @@ struct BudgetDetailView: View {
     @Query(sort: \Tag.name) private var allTags: [Tag]
 
     @State private var showEditor = false
+    /// «Ajustar a S/ X» del aviso (`EditorDesdeElAviso`): el editor con el monto y la regla escritos.
+    @State private var editorDelAviso: EditorDelAvisoID?
     @State private var summary: BudgetSummary?
 
     private var isBudgetValid: Bool {
         !budget.isDeleted && budget.modelContext != nil
+    }
+
+    /// El botón «Ajustar a S/ X» del aviso abre este detalle y pide el editor encima. Sin ajuste vigente (el aviso no
+    /// trae datos, o el límite ya lo cubre) no abre nada: el detalle se queda como al tocar el aviso.
+    private func abrirEditorDelAvisoSiToca() {
+        guard isBudgetValid, EditorDesdeElAviso.shared.consumir(para: budget.id) else { return }
+        // «El límite ya lo cubre» se mide contra el límite que se ve (el de la regla, si la hay), no contra el monto fijo.
+        let limiteVisible = (summary ?? viewModel.buildSummary(
+            for: budget, defaultCurrencyCode: appPreferences.defaultCurrencyCode.rawValue)).limit
+        let pendiente = AjustesAPuntoPendientes().vigente(para: budget.id, limite: limiteVisible)
+        guard let prefill = EditorDesdeElAviso.prefill(
+            ajuste: pendiente?.ajuste, nombre: budget.name,
+            periodo: BudgetPeriodType(rawValue: budget.periodType) ?? .monthly) else { return }
+        editorDelAviso = EditorDelAvisoID(prefill: prefill)
     }
 
     private func refreshSummary() {
@@ -77,7 +93,10 @@ struct BudgetDetailView: View {
         .navigationTitle(budget.name)
         .navigationBarTitleDisplayMode(.inline)
         .swipeBack()
-        .onAppear { refreshSummary() }
+        .onAppear {
+            refreshSummary()
+            abrirEditorDelAvisoSiToca()
+        }
         // En ventana ancha la lista sigue a la vista y su ‹ › cambia el período: las cifras lo siguen, como el título
         // (UX 2.2 · L9-6). Antes solo se recalculaban al abrir.
         .onChange(of: listPeriodKey) { _, _ in refreshSummary() }
@@ -122,6 +141,13 @@ struct BudgetDetailView: View {
                     viewModel.loadData()
                     refreshSummary()
                 }
+        }
+        .sheet(item: $editorDelAviso, onDismiss: {
+            guard isBudgetValid else { return }
+            viewModel.loadData()
+            refreshSummary()
+        }) { pedido in
+            BudgetEditorView(budget: budget, prefill: pedido.prefill)
         }
     }
 
@@ -215,7 +241,9 @@ struct BudgetDetailView: View {
 
             // El cupo del día (2.3), en tono neutro (decisión 23): una guía para llegar a fin de período, no un aviso.
             DailyAllowanceLine(summary: summary, font: DS.Typography.subheadline)
-            PrediccionPresupuestoFila(summary: summary, currencyCode: budget.currencyCode, detalle: true)
+            PrediccionPresupuestoFila(
+                summary: summary, currencyCode: budget.currencyCode, detalle: true,
+                gastadoAproximado: viewModel.spentApproximateMagnitudes[budget.persistentModelID] ?? 0)
 
             if budget.countsAllExpenses {
                 BudgetCountsAllExpensesNote(font: DS.Typography.caption)
@@ -548,4 +576,10 @@ private struct BudgetDetailLiveRefresh: ViewModifier {
             .onChange(of: listSummary) { _, _ in onRefresh() }
             .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in onRefresh() }
     }
+}
+
+/// La hoja del editor abierta desde «Ajustar a S/ X» (`.sheet(item:)`: el contenido sale del mismo valor).
+private struct EditorDelAvisoID: Identifiable {
+    let id = UUID()
+    let prefill: BudgetEditorPrefill
 }

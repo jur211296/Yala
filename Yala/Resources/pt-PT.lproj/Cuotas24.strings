@@ -1,0 +1,111 @@
+/* Prestações 2.4 (lote P04): compras a prestações com cartão e empréstimos do banco. */
+
+/* Chips de Planeamento */
+"cuotas.chip.title" = "Prestações";
+"planificados.chip.title" = "Agendados";
+
+/* Chip Prestações */
+"cuotas.hero.label" = "Este mês pagas em prestações";
+"cuotas.hero.count %d" = "Compras a prestações: %d";
+"cuotas.card.upcoming %@" = "Em prestações, por vencer: %@";
+"cuotas.card.noStatementDay" = "Sem dia de fecho: as prestações caem no dia de pagamento do cartão.";
+"cuotas.row.progress %1$d %2$d" = "Prestação %1$d de %2$d";
+"cuotas.row.startsOn %@" = "Começa em %@";
+"cuotas.row.left %@" = "Faltam %@";
+"cuotas.row.finished" = "Paga";
+"cuotas.row.perMonth %@" = "%@ por mês";
+"cuotas.section.finished" = "Concluídas";
+"cuotas.empty.title" = "Sem compras a prestações";
+"cuotas.empty.message" = "Se pagas algo a prestações com o teu cartão, regista aqui ou a partir da despesa com «Passar a prestações». A compra conta inteira no dia em que a fizeste; aqui vês quanto cada mês soma ao pagamento do cartão.";
+"cuotas.add" = "Registar compra a prestações";
+"cuotas.noCards.title" = "Adiciona um cartão de crédito";
+"cuotas.noCards.message" = "As compras a prestações vão com um cartão de crédito. Adiciona-o em Contas e volta aqui.";
+
+/* Formulário */
+"cuotas.editor.newTitle" = "Compra a prestações";
+"cuotas.editor.convertTitle" = "Passar a prestações";
+"cuotas.editor.editTitle" = "Editar prestações";
+"cuotas.editor.purchase" = "Compra";
+"cuotas.editor.description" = "Descrição";
+"cuotas.editor.descriptionPlaceholder" = "Ex.: Telemóvel";
+"cuotas.editor.amount" = "Montante da compra";
+"cuotas.editor.card" = "Cartão";
+"cuotas.editor.date" = "Data da compra";
+"cuotas.editor.category" = "Categoria";
+"cuotas.editor.chooseCategory" = "Escolher";
+"cuotas.editor.installments" = "Prestações";
+"cuotas.editor.count" = "Número de prestações";
+"cuotas.editor.withInterest" = "Com juros";
+"cuotas.editor.rate" = "Taxa anual (%)";
+"cuotas.editor.rateFooter" = "A taxa efetiva anual que o banco te dá. Sem juros, as prestações são partes iguais.";
+"cuotas.editor.firstPayment" = "Primeira prestação";
+"cuotas.editor.firstPaymentFooter %@" = "Paga-se com o teu cartão em %@. Se o banco te deu meses de carência, escolhe um mês mais à frente.";
+"cuotas.editor.summary" = "Fica assim";
+"cuotas.editor.summaryInstallment" = "Prestação";
+"cuotas.editor.summaryInterest" = "Juros totais";
+"cuotas.editor.summaryTotal" = "Pagas no total";
+"cuotas.editor.lastAbsorbs %@" = "A última prestação é de %@ para acertar os cêntimos.";
+"cuotas.editor.countsWhole" = "A compra conta inteira nas tuas despesas no dia em que a fizeste. As prestações só repartem o que o cartão te cobra cada mês.";
+"cuotas.editor.missing" = "Preenche o montante, o cartão e a categoria.";
+"cuotas.editor.saveError" = "Não foi possível guardar. Tenta de novo.";
+
+/* Detalhe */
+"cuotas.detail.title" = "Compra a prestações";
+"cuotas.detail.rate %@" = "Taxa %@";
+"cuotas.detail.noInterest" = "Sem juros";
+"cuotas.detail.schedule" = "Calendário";
+"cuotas.detail.paid" = "Paga";
+"cuotas.detail.thisMonth" = "Este mês";
+"cuotas.detail.upcoming" = "Por vencer";
+"cuotas.detail.interestNote" = "O banco cobra os juros de cada prestação no teu extrato: regista-os quando chegarem.";
+"cuotas.detail.edit" = "Editar";
+"cuotas.detail.remove" = "Remover as prestações";
+"cuotas.detail.removeTitle" = "Remover as prestações?";
+"cuotas.detail.removeMessage" = "A compra fica como uma despesa normal do cartão e é faturada inteira no seu fecho.";
+"cuotas.detail.removeConfirm" = "Remover";
+
+/* Detalhe de um registo */
+"cuotas.record.convert" = "Passar a prestações";
+"cuotas.record.label" = "Prestações";
+
+/* Aviso de pagamento do cartão */
+"cuotas.notice.includes %@" = "Inclui: %@.";
+"cuotas.notice.item %1$@ %2$d %3$d" = "%1$@ (%2$d de %3$d)";
+
+/* Empréstimos do banco em Agendados */
+"prestamo.section.title" = "Empréstimos";
+"prestamo.add" = "Adicionar empréstimo";
+"prestamo.row.progress %1$d %2$d" = "Prestação %1$d de %2$d";
+"prestamo.row.owe %@" = "Deves %@";
+"prestamo.row.finished" = "Concluído";
+"prestamo.editor.newTitle" = "Empréstimo do banco";
+"prestamo.editor.editTitle" = "Editar empréstimo";
+"prestamo.editor.loan" = "Empréstimo";
+"prestamo.editor.name" = "Nome";
+"prestamo.editor.namePlaceholder" = "Ex.: Empréstimo pessoal";
+"prestamo.editor.principal" = "Montante financiado";
+"prestamo.editor.noInterest" = "Sem juros";
+"prestamo.editor.rate" = "Taxa anual (%)";
+"prestamo.editor.count" = "Número de prestações";
+"prestamo.editor.firstDue" = "Primeiro vencimento";
+"prestamo.editor.alreadyPaid" = "Já paguei";
+"prestamo.editor.bank" = "O que o banco cobra";
+"prestamo.editor.bankInstallment" = "Prestação do banco";
+"prestamo.editor.bankInstallmentFooter" = "Se o teu banco cobra outra prestação (com seguro de vida ou outras comissões), escreve-a: a Yala usa-a todos os meses e calcula a taxa de custo total.";
+"prestamo.editor.account" = "Pagas a partir de";
+"prestamo.editor.chooseAccount" = "Escolher conta";
+"prestamo.editor.category" = "Categoria";
+"prestamo.editor.calculated" = "Prestação calculada";
+"prestamo.editor.tcea %@" = "Taxa de custo total %@";
+"prestamo.editor.interestTotal" = "Juros totais";
+"prestamo.editor.ends %@" = "Acabas de pagar em %@.";
+"prestamo.editor.createsPayment" = "A Yala adiciona-o a Agendados como um pagamento mensal que se desliga sozinho ao pagares a última prestação.";
+"prestamo.editor.missing" = "Preenche o nome, o montante, as prestações e a conta.";
+"prestamo.detail.progress %1$d %2$d" = "%1$d de %2$d prestações pagas";
+"prestamo.detail.owe" = "Deves";
+"prestamo.detail.interestLeft" = "Juros em falta";
+"prestamo.detail.otherCharges %@" = "Outros encargos do banco: %@ por mês";
+"prestamo.detail.schedule" = "Calendário";
+"prestamo.detail.interest" = "Juros";
+"prestamo.detail.capital" = "Capital";
+"prestamo.detail.editLoan" = "Editar empréstimo";

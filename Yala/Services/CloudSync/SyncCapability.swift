@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 14
+    static let clientManifestVersion = 16
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -101,6 +101,29 @@ nonisolated enum SyncCapability {
     /// planificado, o «Sin logo»; card del 2026-12-06). Por iCloud ya viajaba en `CD_brandLogoID`.
     static let brandLogoSince = 14
 
+    /// Versión del manifest que estrena `budgets.limit_rule` y `budgets.limit_rule_percent` (cómo se fija el límite de un
+    /// presupuesto: fijo, según lo que ganas o según lo que gastas; Presupuestos y avisos con IA 2.4, lote 4). Por iCloud
+    /// ya viajaban en `CD_limitRule` y `CD_limitRulePercent`. NULL en el servidor = «fijo» (0 de porcentaje).
+    static let budgetLimitRuleSince = 15
+
+    /// Las dos columnas de la regla del límite: viajan juntas en la reemisión y en el apunte.
+    static let budgetLimitRuleColumns: Set<String> = ["limit_rule", "limit_rule_percent"]
+    /// Versión del manifest que estrena las compras en cuotas y los préstamos del banco (Cuotas 2.4, lote P04):
+    /// `tx_items.installment_count`, `installment_annual_rate`, `installment_first_due_date` y
+    /// `scheduled_payments.loan_principal`, `loan_annual_rate`, `loan_installment_count`, `loan_first_due_date`.
+    /// Por iCloud viajan en sus `CD_` desde el mismo build.
+    static let cuotasSince = 16
+
+    /// Las tres columnas de la compra en cuotas: se apuntan y se reemiten POR COLUMNA (molde de la v8).
+    static let installmentColumns: Set<String> = [
+        "installment_count", "installment_annual_rate", "installment_first_due_date",
+    ]
+
+    /// Las cuatro columnas del préstamo del banco, por columna igual.
+    static let loanColumns: Set<String> = [
+        "loan_principal", "loan_annual_rate", "loan_installment_count", "loan_first_due_date",
+    ]
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -117,6 +140,9 @@ nonisolated enum SyncCapability {
     static let suppressedSubcategoriesFromGroupKey = "cloudSync.subcategoriesFromGroupSuppressed"
     static let suppressedInboxChosenGroupsKey = "cloudSync.inboxChosenGroupsSuppressed"
     static let suppressedBrandLogosKey = "cloudSync.brandLogosSuppressed"
+    static let suppressedBudgetLimitRulesKey = "cloudSync.budgetLimitRulesSuppressed"
+    static let suppressedInstallmentsKey = "cloudSync.installmentsSuppressed"
+    static let suppressedLoansKey = "cloudSync.loansSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -333,6 +359,70 @@ nonisolated enum SyncCapability {
         storeSuppressedCashFlowLimits(current)
     }
 
+    // MARK: - Compras en cuotas y préstamos del banco que no subieron (Cuotas 2.4)
+
+    /// Las columnas de la compra en cuotas que este teléfono cambió mientras hablaba una versión que no las conoce, por
+    /// movimiento (`syncID`). POR COLUMNA, como la v8: reemitir las tres con HLC fresco pisaría la que cambió otro
+    /// teléfono.
+    static var suppressedInstallments: [UUID: Set<String>] {
+        readSuppressedColumns(suppressedInstallmentsKey, allowed: installmentColumns)
+    }
+
+    static func noteSuppressedInstallments(_ syncID: UUID, columns: Set<String>) {
+        noteSuppressedColumns(suppressedInstallmentsKey, id: syncID, columns: columns, allowed: installmentColumns)
+    }
+
+    static func clearSuppressedInstallments(_ done: [UUID: Set<String>]) {
+        clearSuppressedColumns(suppressedInstallmentsKey, done: done, allowed: installmentColumns)
+    }
+
+    /// Lo mismo para el préstamo del banco, por pago planificado (`id`).
+    static var suppressedLoans: [UUID: Set<String>] {
+        readSuppressedColumns(suppressedLoansKey, allowed: loanColumns)
+    }
+
+    static func noteSuppressedLoans(_ paymentID: UUID, columns: Set<String>) {
+        noteSuppressedColumns(suppressedLoansKey, id: paymentID, columns: columns, allowed: loanColumns)
+    }
+
+    static func clearSuppressedLoans(_ done: [UUID: Set<String>]) {
+        clearSuppressedColumns(suppressedLoansKey, done: done, allowed: loanColumns)
+    }
+
+    private static func readSuppressedColumns(_ key: String, allowed: Set<String>) -> [UUID: Set<String>] {
+        var result: [UUID: Set<String>] = [:]
+        for entry in defaults.stringArray(forKey: key) ?? [] {
+            let parts = entry.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let id = UUID(uuidString: parts[0]), allowed.contains(parts[1]) else { continue }
+            result[id, default: []].insert(parts[1])
+        }
+        return result
+    }
+
+    private static func storeSuppressedColumns(_ key: String, _ value: [UUID: Set<String>]) {
+        let entries = value.flatMap { id, columns in columns.map { "\(id.uuidString)|\($0)" } }.sorted()
+        if entries.isEmpty { defaults.removeObject(forKey: key) } else { defaults.set(entries, forKey: key) }
+    }
+
+    private static func noteSuppressedColumns(_ key: String, id: UUID, columns: Set<String>, allowed: Set<String>) {
+        let columns = columns.intersection(allowed)
+        guard !columns.isEmpty else { return }
+        var current = readSuppressedColumns(key, allowed: allowed)
+        let before = current[id] ?? []
+        guard !columns.isSubset(of: before) else { return }
+        current[id] = before.union(columns)
+        storeSuppressedColumns(key, current)
+    }
+
+    private static func clearSuppressedColumns(_ key: String, done: [UUID: Set<String>], allowed: Set<String>) {
+        var current = readSuppressedColumns(key, allowed: allowed)
+        for (id, columns) in done {
+            let remaining = (current[id] ?? []).subtracting(columns)
+            current[id] = remaining.isEmpty ? nil : remaining
+        }
+        storeSuppressedColumns(key, current)
+    }
+
     // MARK: - Reglas de captura de cuentas que no subieron (v9)
 
     /// Las cuentas (por `shortcutID`) cuyas reglas de captura este teléfono cambió mientras hablaba una versión que no
@@ -423,6 +513,50 @@ nonisolated enum SyncCapability {
         let remaining = suppressedBrandLogos.subtracting(paymentIDs)
         if remaining.isEmpty { defaults.removeObject(forKey: suppressedBrandLogosKey) }
         else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedBrandLogosKey) }
+    }
+
+    // MARK: - Reglas del límite de presupuestos que no subieron (v15)
+
+    /// Las columnas de la v15 que este teléfono cambió, por presupuesto (`id`), mientras hablaba una versión que no las
+    /// conoce. POR COLUMNA, como la v5 y la v8: reemitir las dos con HLC fresco pisaría por LWW la que cambió otro
+    /// teléfono ya en v15.
+    static var suppressedBudgetLimitRules: [UUID: Set<String>] {
+        var result: [UUID: Set<String>] = [:]
+        for entry in defaults.stringArray(forKey: suppressedBudgetLimitRulesKey) ?? [] {
+            let parts = entry.split(separator: "|", maxSplits: 1).map(String.init)
+            guard parts.count == 2, let id = UUID(uuidString: parts[0]), budgetLimitRuleColumns.contains(parts[1])
+            else { continue }
+            result[id, default: []].insert(parts[1])
+        }
+        return result
+    }
+
+    private static func storeSuppressedBudgetLimitRules(_ value: [UUID: Set<String>]) {
+        let entries = value.flatMap { id, columns in columns.map { "\(id.uuidString)|\($0)" } }.sorted()
+        if entries.isEmpty { defaults.removeObject(forKey: suppressedBudgetLimitRulesKey) }
+        else { defaults.set(entries, forKey: suppressedBudgetLimitRulesKey) }
+    }
+
+    /// Lo llama quien filtró las columnas por la versión, con las que filtró, también al volver a «fijo». Apuntar de más
+    /// es inocuo: la reemisión sube el valor de ese momento.
+    static func noteSuppressedBudgetLimitRule(_ budgetID: UUID, columns: Set<String>) {
+        let columns = columns.intersection(budgetLimitRuleColumns)
+        guard !columns.isEmpty else { return }
+        var current = suppressedBudgetLimitRules
+        let before = current[budgetID] ?? []
+        guard !columns.isSubset(of: before) else { return }
+        current[budgetID] = before.union(columns)
+        storeSuppressedBudgetLimitRules(current)
+    }
+
+    /// Retira las que ya se encolaron. Solo esas: una que se apuntó mientras tanto se queda para la siguiente.
+    static func clearSuppressedBudgetLimitRules(_ done: [UUID: Set<String>]) {
+        var current = suppressedBudgetLimitRules
+        for (id, columns) in done {
+            let remaining = (current[id] ?? []).subtracting(columns)
+            current[id] = remaining.isEmpty ? nil : remaining
+        }
+        storeSuppressedBudgetLimitRules(current)
     }
 
     // MARK: - Grupos elegidos en la Bandeja que no subieron (v13)

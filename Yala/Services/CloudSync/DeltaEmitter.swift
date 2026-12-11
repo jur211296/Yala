@@ -101,6 +101,27 @@ enum DeltaEmitter {
             if line.limitForeignAmount != nil { withValue.insert("limit_foreign_amount") }
             SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: withValue.intersection(changedColumns))
         }
+        // Y con la compra en cuotas y el préstamo del banco (Cuotas 2.4): solo las columnas con valor, que es el NULL con
+        // el que nacen en el servidor.
+        if capabilityLevel < SyncCapability.cuotasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.installmentColumns),
+           let item = model as? TransactionItem, let itemSyncID = item.syncID {
+            var withValue: Set<String> = []
+            if item.installmentCount != nil { withValue.insert("installment_count") }
+            if item.installmentAnnualRate != nil { withValue.insert("installment_annual_rate") }
+            if item.installmentFirstDueDate != nil { withValue.insert("installment_first_due_date") }
+            SyncCapability.noteSuppressedInstallments(itemSyncID, columns: withValue.intersection(changedColumns))
+        }
+        if capabilityLevel < SyncCapability.cuotasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.loanColumns),
+           let payment = model as? ScheduledPayment {
+            var withValue: Set<String> = []
+            if payment.loanPrincipal != nil { withValue.insert("loan_principal") }
+            if payment.loanAnnualRate != nil { withValue.insert("loan_annual_rate") }
+            if payment.loanInstallmentCount != nil { withValue.insert("loan_installment_count") }
+            if payment.loanFirstDueDate != nil { withValue.insert("loan_first_due_date") }
+            SyncCapability.noteSuppressedLoans(payment.id, columns: withValue.intersection(changedColumns))
+        }
         // Y con lo que la Bandeja unió al llegar (v11, 2026-11-24).
         if capabilityLevel < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {
@@ -130,6 +151,15 @@ enum DeltaEmitter {
         if capabilityLevel < SyncCapability.brandLogoSince, changedColumns.contains("brand_logo_id"),
            let payment = model as? ScheduledPayment, payment.brandLogoID != nil {
             SyncCapability.noteSuppressedBrandLogo(payment.id)
+        }
+        // Y con la regla del límite de un presupuesto (v15, 2026-12-10): solo las que no están en su valor por defecto
+        // («fijo» y 0), que es el NULL con el que nacen en el servidor.
+        if capabilityLevel < SyncCapability.budgetLimitRuleSince,
+           !changedColumns.isDisjoint(with: SyncCapability.budgetLimitRuleColumns),
+           let budget = model as? Budget {
+            let withValue = BudgetLimitRuleWire.columnsWithValue(rule: budget.limitRule,
+                                                                 percent: budget.limitRulePercent)
+            SyncCapability.noteSuppressedBudgetLimitRule(budget.id, columns: withValue.intersection(changedColumns))
         }
         // 1) Índices de grupo desde los emisores: group_key → [columnas], y columna → group_key.
         var columnsByGroup: [String: [String]] = [:]

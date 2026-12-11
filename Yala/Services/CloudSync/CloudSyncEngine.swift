@@ -3278,6 +3278,17 @@ final class CloudSyncEngine {
                let line = model as? CashFlowLine {
                 SyncCapability.noteSuppressedCashFlowLimits(line.id, columns: changedColumns)
             }
+            // Y con la compra en cuotas y el préstamo del banco (Cuotas 2.4), también cuando se quitan.
+            if level < SyncCapability.cuotasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.installmentColumns),
+               let item = model as? TransactionItem, let itemSyncID = item.syncID {
+                SyncCapability.noteSuppressedInstallments(itemSyncID, columns: changedColumns)
+            }
+            if level < SyncCapability.cuotasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.loanColumns),
+               let payment = model as? ScheduledPayment {
+                SyncCapability.noteSuppressedLoans(payment.id, columns: changedColumns)
+            }
             // Y con lo que la Bandeja unió al llegar (v11), también cuando «Separar» lo vacía.
             if level < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
                let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
@@ -3307,6 +3318,13 @@ final class CloudSyncEngine {
             if level < SyncCapability.brandLogoSince, changedColumns.contains("brand_logo_id"),
                let payment = model as? ScheduledPayment {
                 SyncCapability.noteSuppressedBrandLogo(payment.id)
+            }
+            // Y con la regla del límite de un presupuesto (v15), también cuando vuelve a «fijo».
+            if level < SyncCapability.budgetLimitRuleSince,
+               !changedColumns.isDisjoint(with: SyncCapability.budgetLimitRuleColumns),
+               let budget = model as? Budget {
+                SyncCapability.noteSuppressedBudgetLimitRule(
+                    budget.id, columns: changedColumns.intersection(SyncCapability.budgetLimitRuleColumns))
             }
             changedColumns.formIntersection(emission.columns(upTo: level))
             guard !changedColumns.isEmpty else { return }

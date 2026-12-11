@@ -105,6 +105,19 @@ final class TransactionItem {
     /// `SyncCapability.subcategoryFromGroupSince`).
     var subcategoryFromGroupID: String?
 
+    // MARK: - Compra en cuotas con tarjeta (Cuotas 2.4, lote P04; CloudKit: opcionales)
+    /// En cuántas cuotas se paga esta compra con la tarjeta. `nil` = no es una compra en cuotas (todo lo de antes). La
+    /// compra cuenta ENTERA en su fecha (decisión `gasto_cuotas: A`); las cuotas solo reparten lo que la tarjeta factura
+    /// cada mes (`CompraEnCuotasLogic`). Viaja por iCloud (`CD_installmentCount`) y en Modo Nube desde la v16
+    /// (`tx_items.installment_count`, `SyncCapability.cuotasSince`).
+    var installmentCount: Int?
+    /// La TEA de las cuotas, como fracción (0.649 = 64.9 %). `nil` o 0 = sin intereses.
+    var installmentAnnualRate: Double?
+    /// La fecha de pago de la tarjeta en que se paga la PRIMERA cuota (inicio del día). Cada cuota siguiente cae en el
+    /// pago del mes siguiente. Se guarda al crear las cuotas: una compra diferida («primera cuota en marzo») o pasada a
+    /// cuotas después del corte la necesitan, y así un cambio del día de corte no mueve el mes de ninguna cuota.
+    var installmentFirstDueDate: Date?
+
     // MARK: - Metadata
     /// Timestamp de creación del registro (usado para ordenar registros del mismo día)
     var createdAt: Date = Date.now

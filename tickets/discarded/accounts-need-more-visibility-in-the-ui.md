@@ -1,10 +1,10 @@
 ---
 id: accounts-need-more-visibility-in-the-ui
-status: backlog
+status: discarded
 priority: low
 area: "accounts, ui"
 created: 2026-09-09
-updated: 2026-10-08
+updated: 2026-12-10
 source: idea Jürgen 2026-09-09
 ---
 
@@ -64,3 +64,7 @@ Falta decidir qué superficie cambia.
 - `panel-accounts-redesign` (done, 03-oct) agrandó las tarjetas y dejó la sección como estaba a propósito: «La sección no crece (eso es `accounts-need-more-visibility-in-the-ui`)» (`encargos/lanzados/2026-10-03-panel-accounts-redesign.md:66`).
 
 Triage 2026-10-08: abierto · medium → low · idea sin spec; el rediseño del 03-oct dejó la sección igual a propósito y falta decidir la superficie (pregunta A/B/C).
+
+## Descartado (2026-12-10)
+
+Jürgen eligió el 2026-12-09 dejar el bloque de cuentas del Panel como está.

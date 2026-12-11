@@ -220,6 +220,15 @@ enum EntityEmissionMap {
             ColumnEmitter("subcategory_from_group_id", since: SyncCapability.subcategoryFromGroupSince) { m, _ in
                 Emit.text(m.subcategoryFromGroupID)
             },
+            // La compra en cuotas con tarjeta (Cuotas 2.4): número de cuotas, TEA (fracción, `nil` sin intereses) y
+            // primera cuota. `nil` en todo gasto que no está en cuotas: las columnas nacen NULL en el servidor.
+            ColumnEmitter("installment_count", since: SyncCapability.cuotasSince) { m, _ in Emit.int(m.installmentCount) },
+            ColumnEmitter("installment_annual_rate", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.rate(m.installmentAnnualRate)
+            },
+            ColumnEmitter("installment_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.timestamp(m.installmentFirstDueDate)
+            },
         ],
         columnKeyPaths: [
             \TransactionItem.date: ["date", "local_day"],
@@ -249,6 +258,9 @@ enum EntityEmissionMap {
             \TransactionItem.createdAt: ["created_at"],
             \TransactionItem.splitLinesRaw: ["split_lines_raw"],
             \TransactionItem.subcategoryFromGroupID: ["subcategory_from_group_id"],
+            \TransactionItem.installmentCount: ["installment_count"],
+            \TransactionItem.installmentAnnualRate: ["installment_annual_rate"],
+            \TransactionItem.installmentFirstDueDate: ["installment_first_due_date"],
         ]
     )
 
@@ -294,6 +306,16 @@ enum EntityEmissionMap {
             // Logo del catálogo elegido a mano (2026-12-06): `nil` = automático por el nombre (NULL, como toda fila de
             // antes), `"none"` = «Sin logo» o foto propia, o el id del comercio. Columna posterior al lanzamiento.
             ColumnEmitter("brand_logo_id", since: SyncCapability.brandLogoSince) { m, _ in Emit.text(m.brandLogoID) },
+            // El préstamo del banco (Cuotas 2.4): monto financiado, TEA (fracción), número de cuotas y primer
+            // vencimiento. `nil` en todo pago que no es un préstamo: las columnas nacen NULL en el servidor.
+            ColumnEmitter("loan_principal", since: SyncCapability.cuotasSince) { m, _ in Emit.money(m.loanPrincipal) },
+            ColumnEmitter("loan_annual_rate", since: SyncCapability.cuotasSince) { m, _ in Emit.rate(m.loanAnnualRate) },
+            ColumnEmitter("loan_installment_count", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.int(m.loanInstallmentCount)
+            },
+            ColumnEmitter("loan_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
+                Emit.timestamp(m.loanFirstDueDate)
+            },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -330,6 +352,10 @@ enum EntityEmissionMap {
             \ScheduledPayment.splitValuesRaw: ["split_values_raw"],
             \ScheduledPayment.customLogoRef: ["custom_logo_ref"],
             \ScheduledPayment.brandLogoID: ["brand_logo_id"],
+            \ScheduledPayment.loanPrincipal: ["loan_principal"],
+            \ScheduledPayment.loanAnnualRate: ["loan_annual_rate"],
+            \ScheduledPayment.loanInstallmentCount: ["loan_installment_count"],
+            \ScheduledPayment.loanFirstDueDate: ["loan_first_due_date"],
         ]
     )
 
@@ -356,6 +382,16 @@ enum EntityEmissionMap {
             ColumnEmitter("alert_enabled") { m, _ in .bool(m.alertEnabled) },
             ColumnEmitter("alert_thresholds") { m, _ in Emit.csvTextArray(m.alertThresholds) },
             ColumnEmitter("include_shared_expenses") { m, _ in .bool(m.includeSharedExpenses) },
+            // Cómo se fija el límite (2026-12-10, lote 4 de Presupuestos y avisos con IA 2.4). Columnas posteriores al
+            // lanzamiento y `safe`, no del grupo `budget`: el Worker exige el grupo ENTERO sin mirar la versión, así que
+            // dentro de él un teléfono v14 que cambia el monto recibiría 422. «Fijo» viaja NULL, como nace toda fila de
+            // antes en el servidor: así el Merkle de un presupuesto sin regla es el mismo a los dos lados.
+            ColumnEmitter("limit_rule", since: SyncCapability.budgetLimitRuleSince) { m, _ in
+                Emit.text(BudgetLimitRuleWire.ruleOnWire(m.limitRule))
+            },
+            ColumnEmitter("limit_rule_percent", since: SyncCapability.budgetLimitRuleSince) { m, _ in
+                Emit.money(BudgetLimitRuleWire.percentOnWire(m.limitRulePercent))
+            },
         ],
         columnKeyPaths: [
             \Budget.name: ["name"],
@@ -380,6 +416,8 @@ enum EntityEmissionMap {
             \Budget.alertEnabled: ["alert_enabled"],
             \Budget.alertThresholds: ["alert_thresholds"],
             \Budget.includeSharedExpenses: ["include_shared_expenses"],
+            \Budget.limitRule: ["limit_rule"],
+            \Budget.limitRulePercent: ["limit_rule_percent"],
         ]
     )
 
@@ -925,5 +963,39 @@ enum EntityEmissionMap {
             cashFlowLine.table: later(cashFlowLine), cashFlowOverride.table: later(cashFlowOverride),
             groupBridgePreference.table: later(groupBridgePreference),
         ].filter { !$0.value.isEmpty }
+    }
+}
+
+// MARK: - La regla del límite de un presupuesto en el cable (v15)
+
+/// Cómo viajan `Budget.limitRule` y `Budget.limitRulePercent` por el Modo Nube. «Fijo» y 0 viajan NULL: es lo que tiene
+/// en el servidor toda fila de antes de la v15 (la columna nace NULL), así que un presupuesto sin regla hashea igual a los
+/// dos lados y bajarlo no lo cambia. Ida y vuelta, en un solo sitio para que emisión y aplicación no diverjan.
+nonisolated enum BudgetLimitRuleWire {
+    static let fixedRaw = "fixed"
+
+    static func ruleOnWire(_ rule: String) -> String? {
+        rule == fixedRaw ? nil : rule
+    }
+
+    static func ruleFromWire(_ wire: String?) -> String {
+        guard let wire, !wire.isEmpty else { return fixedRaw }
+        return wire
+    }
+
+    static func percentOnWire(_ percent: Double) -> Double? {
+        percent == 0 ? nil : percent
+    }
+
+    static func percentFromWire(_ wire: Double?) -> Double {
+        wire ?? 0
+    }
+
+    /// Las columnas de la regla que no están en su valor por defecto: las que el servidor no tendría sin subirlas.
+    static func columnsWithValue(rule: String, percent: Double) -> Set<String> {
+        var columns: Set<String> = []
+        if ruleOnWire(rule) != nil { columns.insert("limit_rule") }
+        if percentOnWire(percent) != nil { columns.insert("limit_rule_percent") }
+        return columns
     }
 }

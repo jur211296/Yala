@@ -1,0 +1,24 @@
+{
+  "area": "cuentas-2-4-lista-formulario-widget",
+  "codeGlobs": [
+    "Yala/App/Views/Settings/AccountsSettingsListView.swift",
+    "Yala/App/Views/Settings/CuentasAjustes24/**",
+    "Yala/App/Views/Accounts/AccountFormView.swift",
+    "Yala/App/Views/Accounts/FormularioCuenta24/**",
+    "Yala/App/Views/Panel/AccountCardView.swift",
+    "Yala/App/Views/Panel/TuGastoDelMes/**",
+    "Yala/App/Views/Panel/PanelWidgetSection.swift",
+    "Yala/App/Logic/GastoDelMes/**",
+    "Yala/App/Models/WidgetModels.swift",
+    "Yala/App/Models/WidgetType+PanelSection.swift",
+    "Yala/App/Models/PanelDefaults.swift",
+    "Yala/App/Views/Panel/InfoSheets/WidgetInfoContent.swift",
+    "Yala/App/Views/Panel/InfoSheets/WidgetInfoPreviewFactory.swift",
+    "Yala/Seed/DevSeedCuentas24.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/Cuentas24UITests | unit:YalaTests/Cuentas24/GastoDelMesCalculoTests,YalaTests/Cuentas24/CuentasAjustes24LogicaTests — 2026-12-10 (cuentas 2.4, puntos 2, 3, 5 y 6): la tarjeta de crédito dice «41 % del límite» bajo lo que se debe; el widget «Tu gasto del mes» con «Dónde gastas» y «Con qué cuenta» suma el gasto del mes del hero (paridad con HeroBucketsCalculator, día 1 a medianoche, devoluciones, sin categoría, transferencias y ajustes fuera, otra divisa); Ajustes › Cuentas con total y activas arriba, tocar abre la cuenta y Archivadas con selección, Desarchivar, Deshacer y límite del plan gratis; formulario con vista previa en vivo, color y la frase de «Corregir el saldo». XCUITest de Archivadas con la semilla `cuentas-24` (15 activas, 4 archivadas): desarchivar 3 y «Deshacer», y el aviso del plan gratis. Las pruebas viejas que entraban al formulario por la fila usan `openAccountForm(fromRow:)`. Capturas en capturas/2026-12-09-cuentas-2-4-lista-formulario-widget/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-10"
+}

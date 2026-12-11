@@ -44,6 +44,8 @@ extension WidgetType {
         case .exchangeRate:      return .exchangeRate
         case .expensesByNeed:    return .expensesByNeed
         case .weekdayBar:        return .weekdayBar
+        // Cuentas 2.4: sin hoja pedagógica propia.
+        case .gastoDelMes:       return nil
         }
     }
 }

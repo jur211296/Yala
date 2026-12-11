@@ -112,7 +112,7 @@ final class CreditCardReminderScheduler {
         }
 
         var requests: [NotificationService.CreditCardReminderRequest] = []
-        var dueToday: [(card: Account, reminder: CreditCardStatementLogic.Reminder)] = []
+        var dueToday: [(card: Account, reminder: CreditCardStatementLogic.Reminder, installments: [String])] = []
         // Card p0iu: con «Solo grupos» elegido, los avisos personales esperan. Plan vacío: retira lo programado (y sus
         // marcas, abajo) y no manda nada; volver a Yala completo replanifica (`UsageModeService`).
         for card in PersonalRemindersPause.isPaused() ? [] : Self.remindableCards(accounts) {
@@ -132,10 +132,13 @@ final class CreditCardReminderScheduler {
                 }
             }
             for reminder in reminders {
+                // Cuotas 2.4: el aviso dice qué cuotas van dentro del pago (solo si ya tiene importe: el corte cerró).
+                let included = reminder.amounts == nil ? []
+                    : Self.installmentsIncluded(in: members, paymentDate: reminder.paymentDate, calendar: calendar)
                 if reminder.fireDate > now {
-                    requests.append(request(for: head, reminder: reminder, calendar: calendar))
+                    requests.append(request(for: head, reminder: reminder, installments: included, calendar: calendar))
                 } else if calendar.isDate(reminder.day, inSameDayAs: now) {
-                    dueToday.append((head, reminder))
+                    dueToday.append((head, reminder, included))
                 }
             }
         }
@@ -154,7 +157,8 @@ final class CreditCardReminderScheduler {
         // El aviso de hoy ya pasado que no salió (no estaba marcado: ni disparó ni se programó) sale ahora, una vez.
         let dueNow = dueToday.filter { !tracker.hasNotifiedCreditCard(accountID: $0.card.shortcutID, date: $0.reminder.day) }
         for item in dueNow {
-            let content = Self.content(for: item.card, reminder: item.reminder, calendar: calendar)
+            let content = Self.content(for: item.card, reminder: item.reminder, installments: item.installments,
+                                       calendar: calendar)
             guard await send(title: content.title, body: content.body,
                              deepLink: AlertDeepLink.account.deepLink(for: item.card.shortcutID)) else { continue }
             tracker.markNotifiedCreditCard(accountID: item.card.shortcutID, date: item.reminder.day)
@@ -181,8 +185,30 @@ final class CreditCardReminderScheduler {
     static func entries(of account: Account) -> [CreditCardStatementLogic.Entry] {
         RecordPendingDeletion.shared.visible(account.transactions ?? []).map {
             CreditCardStatementLogic.Entry(date: $0.date, amount: $0.amount,
-                                           isBalanceAdjustment: isBalanceAdjustment($0.balanceAdjustmentType))
+                                           isBalanceAdjustment: isBalanceAdjustment($0.balanceAdjustmentType),
+                                           installments: installmentTerms(of: $0))
         }
+    }
+
+    /// Las condiciones de una compra en cuotas (Cuotas 2.4), o `nil` si el gasto no es una.
+    static func installmentTerms(of item: TransactionItem) -> CompraEnCuotasLogic.Terminos? {
+        CompraEnCuotasLogic.terminos(amount: item.amount, installmentCount: item.installmentCount,
+                                     annualRate: item.installmentAnnualRate, firstDueDate: item.installmentFirstDueDate)
+    }
+
+    /// Las cuotas que van dentro del pago de la tarjeta del día `paymentDate`, en el orden de la compra: «Celular (4 de
+    /// 10)». Lo que dice el aviso para que no se cuenten dos veces (escenario «Ya tenías un planificado “Pagar Visa”»).
+    static func installmentsIncluded(in members: [Account], paymentDate: Date, calendar: Calendar) -> [String] {
+        members
+            .flatMap { RecordPendingDeletion.shared.visible($0.transactions ?? []) }
+            .compactMap { item -> (Date, String)? in
+                guard let terms = installmentTerms(of: item),
+                      let k = CompraEnCuotasLogic.numeroDeCuota(terms, enPagoDe: paymentDate, calendar: calendar)
+                else { return nil }
+                return (item.date, Cuotas24Text.cuotaEnAviso(CuotasTitulo.titulo(of: item), k, terms.cuotas))
+            }
+            .sorted { $0.0 < $1.0 }
+            .map(\.1)
     }
 
     /// Solo el saldo inicial y el ajuste de saldo. NO `balanceAdjustmentType != nil`: las dos patas de una transferencia
@@ -193,7 +219,7 @@ final class CreditCardReminderScheduler {
 
     // MARK: - El texto
 
-    static func content(for card: Account, reminder: CreditCardStatementLogic.Reminder,
+    static func content(for card: Account, reminder: CreditCardStatementLogic.Reminder, installments: [String] = [],
                         calendar: Calendar) -> (title: String, body: String) {
         let payment = reminderDateFormatter(calendar: calendar).string(from: reminder.paymentDate)
         guard let amounts = reminder.amounts, !amounts.isEmpty else {
@@ -208,7 +234,8 @@ final class CreditCardReminderScheduler {
         let body = reminder.leadDays == 0
             ? L10n.CreditCardStatement.reminderDueToday(formatted)
             : L10n.CreditCardStatement.reminderPayBy(formatted, payment)
-        return (card.name, body)
+        guard !installments.isEmpty else { return (card.name, body) }
+        return (card.name, body + " " + Cuotas24Text.avisoIncluye(installments))
     }
 
     /// «jueves 5»: el día de la semana y el número, en el idioma de la app.
@@ -221,9 +248,9 @@ final class CreditCardReminderScheduler {
         return formatter
     }
 
-    private func request(for card: Account, reminder: CreditCardStatementLogic.Reminder,
+    private func request(for card: Account, reminder: CreditCardStatementLogic.Reminder, installments: [String],
                          calendar: Calendar) -> NotificationService.CreditCardReminderRequest {
-        let content = Self.content(for: card, reminder: reminder, calendar: calendar)
+        let content = Self.content(for: card, reminder: reminder, installments: installments, calendar: calendar)
         return NotificationService.CreditCardReminderRequest(
             identifier: Self.identifierPrefix + card.shortcutID.uuidString + "_"
                 + CreditCardStatementLogic.dayKey(reminder.day, calendar: calendar),

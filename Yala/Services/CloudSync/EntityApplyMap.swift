@@ -235,6 +235,11 @@ enum EntityApplyMap {
             // La categoría que el grupo le puso al registro (`since: 12`): solo llega si este teléfono pidió `v12`. Con la
             // key presente manda el servidor, también con NULL.
             "subcategory_from_group_id": Apply.textOpt(\.subcategoryFromGroupID),
+            // La compra en cuotas (`since: Cuotas 2.4`): con la key presente manda el servidor, también con NULL (se
+            // quitaron las cuotas). La TEA pasa por el factory de dinero para que un no finito vaya a cuarentena.
+            "installment_count": Apply.intOpt(\.installmentCount),
+            "installment_annual_rate": Apply.moneyOpt(\.installmentAnnualRate),
+            "installment_first_due_date": Apply.dateOpt(\.installmentFirstDueDate),
         ]
     )
 
@@ -470,6 +475,15 @@ enum EntityApplyMap {
             "alert_enabled": Apply.boolReq(\.alertEnabled),
             "alert_thresholds": Apply.csvOpt(\.alertThresholds),
             "include_shared_expenses": Apply.boolReq(\.includeSharedExpenses),
+            // La regla del límite (`since: 15`): solo llega si este teléfono pidió `v15`. Con la key presente manda el
+            // servidor, también con NULL, que es «fijo» y 0 (la vuelta a fijo de otro teléfono). Una regla que esta
+            // versión no entiende se guarda tal cual: `LimiteDelPresupuesto.Regla(guardada:)` la lee como fijo.
+            "limit_rule": ColumnApplier { m, v, _ in
+                m.limitRule = BudgetLimitRuleWire.ruleFromWire(WireValueDecoder.string(v))
+            },
+            "limit_rule_percent": ColumnApplier(isMoney: true) { m, v, _ in
+                m.limitRulePercent = BudgetLimitRuleWire.percentFromWire(WireValueDecoder.double(v))
+            },
         ]
     )
 
@@ -542,6 +556,11 @@ enum EntityApplyMap {
             // Logo del catálogo elegido a mano (`since: 14`): solo llega si este teléfono pidió `v14`. Con la key presente
             // manda el servidor, también con NULL (volvió a automático). La foto propia no se toca: si la hay, se pinta.
             "brand_logo_id": Apply.textOpt(\.brandLogoID),
+            // El préstamo del banco (`since: Cuotas 2.4`): con la key presente manda el servidor, también con NULL.
+            "loan_principal": Apply.moneyOpt(\.loanPrincipal),
+            "loan_annual_rate": Apply.moneyOpt(\.loanAnnualRate),
+            "loan_installment_count": Apply.intOpt(\.loanInstallmentCount),
+            "loan_first_due_date": Apply.dateOpt(\.loanFirstDueDate),
         ]
     )
 

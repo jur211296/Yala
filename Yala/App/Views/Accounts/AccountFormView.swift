@@ -349,8 +349,13 @@ struct AccountFormView: View {
             onConfirm: handleDeleteTapped
         ))
         .overlay {
-            if viewModel.isConvertingCurrency {
-                currencyConversionOverlay
+            // Cuentas 2.4: progreso, Cancelar, resumen y «sin conexión» (`CambioDeDivisa/`).
+            if let avance = viewModel.cambioDeDivisa {
+                CambioDeDivisaPantalla(
+                    avance: avance,
+                    onCancel: { viewModel.cancelRunningCurrencyConversion() },
+                    onClose: { closeCurrencyConversionScreen(avance) }
+                )
             }
         }
         // A media conversión el histórico está partido entre dos divisas: cerrar el formulario ahí
@@ -368,7 +373,15 @@ struct AccountFormView: View {
     private var formContent: some View {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
+                        // Cuentas 2.4 · 6: la tarjeta tal como se verá, que cambia con cada tecla, tipo y color.
+                        if showsPreview {
+                            preview
+                        }
                         generalSection
+                        // El color vuelve al formulario (cuentas 2.4 · 6): la sección existía sin montar.
+                        if !viewModel.isCurrencyLockedAsLine {
+                            colorSection
+                        }
                         // Reglas de captura (parte 2 de la cuenta sola al leer): junto al número de cuenta, que también
                         // elige la cuenta al leer.
                         if viewModel.showsCaptureRules {
@@ -416,6 +429,30 @@ struct AccountFormView: View {
                     .dismissKeyboardOnTap()
                 }
                 .scrollDismissesKeyboard(.interactively)
+    }
+
+    /// Con «Solo gastos» al editar no hay saldo que enseñar (la cifra de la tarjeta sería lo gastado del período, que el
+    /// formulario no calcula): sin vista previa. Una línea de otra divisa no tiene tarjeta propia.
+    private var showsPreview: Bool {
+        !(viewModel.isEditing && sessionState.isExpensesOnlyMode) && !viewModel.isCurrencyLockedAsLine
+    }
+
+    private var preview: some View {
+        VistaPreviaCuenta24(
+            nombre: VistaPreviaCuenta24Logica.nombre(viewModel.name, porDefecto: L10n.Account.accountName),
+            tipo: viewModel.selectedType,
+            colorHex: viewModel.selectedColorHex,
+            divisa: viewModel.balanceDisplayCurrency.rawValue,
+            saldo: VistaPreviaCuenta24Logica.saldo(
+                esEdicion: viewModel.isEditing,
+                editaSaldoDeHoy: usesBalanceEditor,
+                saldoActual: viewModel.isEditing ? viewModel.currentBalance : 0,
+                escrito: viewModel.parsedBalanceAmount
+            ),
+            limite: LimiteTarjetaLogica.desdeTexto(viewModel.creditLimitText),
+            cuentaEditada: viewModel.accountToEdit,
+            soloGastos: sessionState.isExpensesOnlyMode
+        )
     }
 
     /// El saldo fuera de «Solo gastos»: el segmento por divisa de una tarjeta con líneas, el editor que toque y la
@@ -604,31 +641,6 @@ struct AccountFormView: View {
             forceSign: false,
             isEstimate: isEstimate
         )
-    }
-
-    /// Tapa la pantalla mientras se reexpresa el histórico. Espeja el overlay del cambio de divisa
-    /// preferida (`CurrencySettingsView`), que resuelve el mismo problema.
-    private var currencyConversionOverlay: some View {
-        ZStack {
-            Color.black.opacity(DS.Opacity.overlay)
-                .ignoresSafeArea()
-
-            VStack(spacing: DS.Spacing.lg) {
-                ProgressView()
-
-                Text(L10n.Account.CurrencyChange.progressTitle)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-
-                Text(L10n.Account.CurrencyChange.progressSubtitle)
-                    .font(DS.Typography.caption)
-                    .foregroundStyle(.secondary)
-            }
-            .padding(DS.Spacing.xxl)
-            .background(.ultraThinMaterial)
-            .clipShape(RoundedRectangle(cornerRadius: DS.Radius.lg))
-        }
-        .accessibilityIdentifier("account_currency_converting")
     }
 
     // MARK: Secciones de la vista
@@ -1290,7 +1302,17 @@ struct AccountFormView: View {
                                         ? DS.Semantic.successForeground : DS.Semantic.errorForeground)
                                     .accessibilityIdentifier("account_balance_difference")
                             }
-                            .padding()
+                            .padding(.horizontal)
+                            .padding(.top)
+                            // Cuentas 2.4 · 6: qué quiere decir la diferencia, en llano.
+                            Text(CorregirSaldo24Logica.explicacion(diferencia: correction.difference))
+                                .font(DS.Typography.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal)
+                                .padding(.bottom)
+                                .accessibilityIdentifier("account_balance_difference_explained")
                         } else {
                             Text(L10n.UXL7.BalanceEdit.matches)
                                 .font(DS.Typography.caption)
@@ -1641,12 +1663,19 @@ struct AccountFormView: View {
         _ pending: AccountFormViewModel.PendingCurrencyConversion
     ) {
         Task {
-            if await viewModel.confirmCurrencyConversion(pending, context: modelContext) {
+            if await viewModel.startCurrencyConversion(pending, context: modelContext) {
                 persistCountsInMoney()
-                if viewModel.secondaryCurrencySuggestion == nil {
-                    dismiss()
-                }
+                // El formulario se cierra con «Listo» del resumen (`closeCurrencyConversionScreen`), no aquí.
             }
+        }
+    }
+
+    /// Cierra la pantalla del cambio de divisa. Tras el resumen, además, cierra el formulario como antes cerraba el
+    /// guardado (salvo que toque la pregunta de otra divisa, que se enseña en su lugar).
+    private func closeCurrencyConversionScreen(_ avance: CambioDeDivisaAvance) {
+        viewModel.dismissCurrencyConversionScreen()
+        if case .terminada = avance.fase, viewModel.secondaryCurrencySuggestion == nil {
+            dismiss()
         }
     }
 

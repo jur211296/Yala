@@ -1,10 +1,10 @@
 ---
 id: account-currency-conversion-overlay-has-no-ceiling
-status: backlog
+status: done
 priority: medium
 area: "accounts, currency, fx, ux"
 created: 2026-09-09
-updated: 2026-10-08
+updated: 2026-12-10
 source: review adversarial de changing-an-account-currency-orphans-its-whole-history (2026-09-09)
 ---
 
@@ -34,8 +34,9 @@ El contraste lo invoca el propio código: el overlay del cambio de divisa **pref
 
 ## Criterio de hecho (AC)
 
-- [ ] La conversión enseña progreso real, o una cota, o se puede cancelar. (Decidir cuál.)
-- [ ] Si no hay red, se dice antes de empezar en vez de tapar la pantalla y agotar timeouts.
+- [x] La conversión enseña progreso real, o una cota, o se puede cancelar. (Decidir cuál.) — las tres: progreso por
+  pasos, tiempo que falta y «Cancelar» (decisión de Jürgen del 2026-12-09, punto 7 de las maquetas de cuentas 2.4).
+- [x] Si no hay red, se dice antes de empezar en vez de tapar la pantalla y agotar timeouts.
 
 ## Relacionados
 
@@ -48,3 +49,17 @@ El contraste lo invoca el propio código: el overlay del cambio de divisa **pref
 - El PR #400 (`4ec6f0c5e`) añadió fechas a pedir (`RateNeeds` de programados, favoritos y borradores), no progreso ni cota.
 
 Triage 2026-10-08: abierto · medium → medium · el velo sigue sin progreso, sin cancelar y sin guard de red; el PR #400 solo añadió fechas a la misma espera.
+
+## Resuelto (cuentas 2.4, 2026-12-10)
+
+Punto 7 de `tickets/backlog/2026-12-07-maquetas-cuentas-2-4.md` (card `tablero-cambiar-la-divisa-de-una-cuenta-con-much-6hkk`).
+
+- **Pantalla nueva** (`Yala/App/Views/Accounts/CambioDeDivisa/`): porcentaje, barra, los tres pasos con su cifra (tasas
+  por días, registros, guardar), «Quedan unos N s» y «Cancelar». Al terminar, el resumen; al cancelar, «No se cambió
+  nada»; sin conexión y con tasas que faltan, no empieza y lo dice.
+- **Cancelar no deja nada a medias**: la conversión se parte en bajar tasas y calcular los importes nuevos sin escribir
+  (los dos cancelables) y escribir + guardar de una vez, sin `await` entre la última comprobación y el `save`
+  (`AccountCurrencyMigrationService.planHistoryInSteps` / `applyHistory`). Lo único que queda de una conversión
+  cancelada son las tasas bajadas.
+- `ExchangeRateService.fetchRates` informa del avance por días y corta entre rangos si la tarea se cancela.
+- Pruebas: `YalaTests/CambioDeDivisa24/` (14 casos, 9 mutantes) y `YalaUITests/CambioDeDivisa24/`.
