@@ -1,0 +1,24 @@
+Yala 2.4 (1). La primera build de 2.4: cuotas, préstamos, metas y presupuestos que te dicen cómo cierras el mes.
+
+Frente a la 2.3.1
+- Cuotas: tus compras en cuotas con tarjeta (con o sin intereses), tus préstamos del banco y, nuevo, lo que te pagan en cuotas por algo que vendiste, con la persona opcional.
+- Préstamos con personas: «Le presté» y «Me prestó», con abonos y saldo.
+- Metas de ahorro atadas a tus cuentas, con el reparto de lo que entra y «Para metas» en el Flujo de caja. Las cuentas de depósito guardan su tasa y su vencimiento.
+- Presupuestos: cada presupuesto dice cómo cierra el mes, el límite puede seguir lo que ganas o lo que gastas, la IA te sugiere presupuestos y avisa antes de pasarte.
+- Cuentas: la tarjeta dice cuánto del límite usas, widget «Tu gasto del mes», Ajustes › Cuentas más clara y formulario con vista previa. Cambiar la divisa de una cuenta enseña el avance y se puede cancelar.
+- Conciliar una cuenta con el estado de cuenta del banco.
+- Vista Más nueva: dos accesos grandes arriba y las secciones en filas. Planificación suma los chips Cuotas y Metas.
+- Avisos: el recordatorio de deuda cuenta desde que registraste el movimiento.
+- Modo Nube: lo que borras en el segundo teléfono antes de activarla ya no vuelve.
+
+Qué probar primero (5 min, sin crear nada)
+1. Paga algo con Apple Pay con Yala cerrada: ¿aparece «Registramos tu gasto» en la pantalla de bloqueo? Si no, debe llegar la notificación de siempre.
+2. Con el teléfono bloqueado, mantén pulsado el aviso de un pago automático: «Aprobar» pide Face ID.
+3. Planificación: los cuatro chips (Presupuestos, Planificados, Cuotas, Metas) están y abren su lista.
+
+Conocido, no frena
+- No edites ventas ni compras en cuotas con el teléfono en una región que usa punto de miles (Brasil, Argentina, Colombia, Chile, España, Alemania, Italia…) hasta la build 2: al editar, el precio de la venta o la tasa de la compra se guarda multiplicado por 100. Crearlas sí funciona. En Perú no pasa.
+- Planificación: con cuatro chips, el elegido puede quedar fuera de pantalla; en un iPhone pequeño con texto grande, «Cuotas» y «Metas» no asoman.
+- La curva proyectada del Panel y de Estadísticas puede contar una venta en cuotas como un ingreso fijo de cada mes. El saldo de hoy no cambia.
+
+Si algo falla, envía una captura desde TestFlight.

@@ -18,5 +18,10 @@ tenía. Lo vi tarde, después del barrido, al leer `scripts/asc-preflight.sh`.
 - **Desplegar a Producción no es mío**: CloudKit Console (cktool no despliega a Producción), Dan con el OK de Jürgen.
   En nocturno: checkpoint y card «Espera decisión».
 
+- **Medido el 2026-12-11 (2.4 build 1, Max):** `cktool export-schema` también funciona en la Max. Dan desplegó a
+  Producción y avisó «listos», pero no tocó el repo: la sesión de subida tuvo que re-exportar los cuatro
+  `Cloudkit Schemas/yala*.ckdb` y vaciar `pendingProductionDeploy` (+ correr la paridad) antes del preflight. Cuéntalo
+  en el plan de la subida desde el principio: no es trabajo de Dan.
+
 **How to apply:** en cualquier encargo de subida, este chequeo va en el Paso 0, antes del barrido, para que la card
 salga a primera hora y no al final. Relacionado: [[upload-ok-no-es-build-aceptado]].
