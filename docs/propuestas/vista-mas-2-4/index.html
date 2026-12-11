@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Rediseño de la vista Más</title>
+<meta name="claude:search" content="Propuesta de rediseño de la pantalla Más de una app de finanzas personales para iPhone. Muestra un diagnóstico con capturas marcadas y tres maquetas comparadas con la pantalla actual, en modo oscuro y claro y con texto grande. Al final hay un bloque para elegir una opción y dejar notas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* VOICE: compañero de producto, claro y directo; se decide en una pasada.
+   IDEA: la mesa de revisión de un diseñador — capturas de hoy al lado de cada maqueta, con marcas numeradas.
+   PICTURE: iPhones de 390 pt dibujados con las piezas reales de Yala (tarjeta, fila, barra de pestañas).
+   COLOUR and TYPE: índigo de Yala como acento, fondo gris claro / casi negro; Space Grotesk títulos, Inter texto.
+   LAYOUT: columna de lectura; filas de iPhones que se deslizan en el celular; bloque «Elegir» al final. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#F4F4F6,#0E0D1C);--surface:light-dark(#fff,#18172B);--ink:light-dark(#16152B,#ECEBF7);
+ --muted:light-dark(#5D5B78,#A3A1BF);--line:light-dark(#E2E1EE,#2B2945);--accent:light-dark(#4E4BD8,#8F8CFF);
+ --soft:light-dark(#ECEBFD,#25234A);--good:light-dark(#1D7A4A,#5BD08F);
+ --f-d:"Space Grotesk",system-ui,sans-serif;--f-b:"Inter",system-ui,-apple-system,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--f-b);overflow-x:clip;
+ padding:24px max(16px,env(safe-area-inset-right)) 64px max(16px,env(safe-area-inset-left))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:44px}
+h1,h2,h3{font-family:var(--f-d);margin:0;line-height:1.1;text-wrap:balance}
+h1{font-size:clamp(28px,5vw,44px)}h2{font-size:clamp(22px,3.6vw,30px)}h3{font-size:18px}
+p{margin:0;max-width:70ch}.muted{color:var(--muted)}.small{font-size:14px}
+.nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}.nav a{flex:none;font-size:14px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--soft);padding:10px 14px;border-radius:999px}
+.pill{display:inline-flex;font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--accent);width:fit-content}
+.pill.g{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px}
+.reco{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.reco>div{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px;align-items:flex-start}
+.row>figure{scroll-snap-align:start;flex:none;margin:0;display:flex;flex-direction:column;gap:8px;align-items:center}
+figcaption{font-size:13px;color:var(--muted);text-align:center;max-width:290px}
+figcaption b{color:var(--ink)}
+.shot{position:relative;width:280px;border-radius:34px;overflow:hidden;border:6px solid #111;box-shadow:0 10px 30px rgb(0 0 0/.18)}
+.shot img{display:block;width:100%}
+.mk{position:absolute;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;background:#FF3B7F;color:#fff;font:700 14px/28px var(--f-b);text-align:center;box-shadow:0 0 0 3px #fff}
+.box{position:absolute;border:3px dashed #FF3B7F;border-radius:14px}
+ol.diag{display:grid;gap:14px;padding:0;margin:0;list-style:none;counter-reset:d}
+ol.diag li{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+ol.diag li::before{counter-increment:d;content:counter(d);width:30px;height:30px;border-radius:50%;background:#FF3B7F;color:#fff;font-weight:700;display:grid;place-items:center}
+.grid2{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr))}
+ul.t{margin:6px 0 0;padding-left:20px}ul.t li{margin:3px 0}
+.prop{display:flex;flex-direction:column;gap:18px;border-top:1px solid var(--line);padding-top:32px}
+.prop.rec{border-top:3px solid var(--good)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}th{font-size:13px;color:var(--muted);font-weight:600}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+legend{font-weight:700;padding:0 6px}
+fieldset label{display:flex;gap:10px;align-items:flex-start;min-height:36px;cursor:pointer}
+fieldset input[type=radio]{width:20px;height:20px;margin-top:2px;accent-color:var(--accent);flex:none}
+input[type=text]{font:16px var(--f-b);padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+.btn{font:600 16px var(--f-b);border:0;border-radius:999px;padding:12px 22px;background:var(--accent);color:#fff;cursor:pointer;min-height:44px}
+.btn:focus-visible,input:focus-visible,.nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+/* ——— iPhone dibujado (390 pt, a escala) ——— */
+.ph{--s:.72;width:calc(390px*var(--s));flex:none}
+.ph .scr{width:390px;zoom:var(--s);border-radius:48px;border:8px solid #111;overflow:hidden;position:relative;font-family:-apple-system,"SF Pro Text",var(--f-b);
+ --pb:#000;--pc:#1C1C1E;--pt:#fff;--ps:#98989F;--pl:#38383A;--pa:#818CF8;--pbar:rgb(40 40 44/.82)}
+.ph.lt .scr{--pb:#F4F4F6;--pc:#fff;--pt:#111;--ps:#6C6C70;--pl:#E5E5EA;--pa:#5B5EE4;--pbar:rgb(255 255 255/.86)}
+.scr{background:var(--pb);color:var(--pt);padding:0 16px}
+.sb{height:54px;display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:17px;padding:0 18px}
+.nb{height:56px;display:flex;align-items:center;justify-content:center;position:relative;font-weight:600;font-size:17px}
+.nb .r{position:absolute;right:0;display:flex;gap:10px}.nb .c{width:44px;height:44px;border-radius:50%;background:var(--pc);display:grid;place-items:center;color:var(--pa)}
+.nb .c svg{width:22px;height:22px}.nb .av{background:#5B5B70;color:#fff;font-weight:700;border:2px solid #E7D84B}
+.cnt{display:flex;flex-direction:column;gap:22px;padding:14px 0 118px}
+.sh{font-size:20px;font-weight:700;margin:0 4px -12px}
+.ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;flex:none;background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint)}
+.ic svg{width:20px;height:20px}
+.blk{background:var(--pc);border-radius:22px;overflow:hidden}
+.ph.lt .blk,.ph.lt .tl,.ph.lt .lc{box-shadow:0 1px 3px rgb(0 0 0/.06)}
+.rw{display:flex;align-items:center;gap:12px;padding:10px 14px;min-height:54px;position:relative}
+.rw+.rw::before{content:"";position:absolute;top:0;left:60px;right:0;border-top:1px solid var(--pl)}
+.rw .tx{flex:1;display:flex;flex-direction:column}.rw b{font-size:16px;font-weight:600}.rw span{font-size:13px;color:var(--ps)}
+.ch{color:var(--ps);opacity:.7;font-size:20px;line-height:1}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tl{background:var(--pc);border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px;min-height:136px}
+.tl .ic{width:46px;height:46px;border-radius:13px}.tl .ic svg{width:26px;height:26px}
+.tl b{font-size:18px;font-weight:700;margin-top:auto}.tl span{font-size:13px;color:var(--ps);margin-top:-8px}
+.lc{background:var(--pc);border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.lc.full{grid-column:1/-1}
+.lc .hd{display:flex;align-items:center;gap:10px}.lc .hd b{font-size:15px;font-weight:600}
+.lc .v{font-size:19px;font-weight:700;letter-spacing:-.2px}.lc .d{font-size:12.5px;color:var(--ps);line-height:1.3}
+.bar{height:6px;border-radius:3px;background:var(--pl);overflow:hidden}.bar i{display:block;height:100%;border-radius:3px}
+.lcg{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tb{position:absolute;left:12px;right:12px;bottom:22px;height:64px;border-radius:32px;background:var(--pbar);backdrop-filter:blur(14px);display:flex;justify-content:space-around;align-items:center;font-size:10.5px;color:var(--pt);box-shadow:0 2px 14px rgb(0 0 0/.25)}
+.tb div{display:flex;flex-direction:column;align-items:center;gap:2px}.tb .on{color:var(--pa)}
+.tb svg{width:24px;height:24px}
+.fold{position:absolute;left:0;right:0;border-top:2px dashed #FF3B7F;font:600 13px var(--f-b);color:#FF3B7F;text-align:right;padding:2px 12px 0;pointer-events:none}
+.ax .rw b{font-size:25px}.ax .rw span{font-size:20px}.ax .sh{font-size:29px}.ax .tiles{grid-template-columns:1fr}.ax .tl{min-height:0}.ax .tl b{font-size:27px}.ax .tl span{font-size:20px;margin-top:0}
+.ax .rw{align-items:flex-start;padding-block:14px}.ax .ic{width:44px;height:44px}.ax .lc .v{font-size:29px}.ax .lc .d{font-size:19px}.ax .lc .hd b{font-size:23px}.ax .lcg{grid-template-columns:1fr}
+.ax .rw+.rw::before{left:72px}
+@media (prefers-reduced-motion:no-preference){.row>figure .scr,.row>figure .shot{transition:transform .2s}.row>figure:hover .scr,.row>figure:hover .shot{transform:translateY(-3px)}}
+@media(max-width:600px){.card{padding:16px}td,th{padding:8px 4px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header style="display:flex;flex-direction:column;gap:12px">
+ <span class="pill">Yala 2.4 · propuesta de diseño · 11 de diciembre</span>
+ <h1>Más se lee mejor si deja de ser una pared de tarjetas iguales</h1>
+ <p class="muted">Hoy la vista Más enseña once tarjetas del mismo gris y tamaño, deja un hueco en la grilla y esconde lo de abajo detrás de la barra de pestañas. Aquí está el diagnóstico con capturas, tres propuestas distintas comparadas con la pantalla de hoy y, al final, lo que hay que elegir.</p>
+ <nav class="nav" aria-label="Secciones"><a href="#diagnostico">Diagnóstico</a><a href="#prop-a">A · Lista</a><a href="#prop-b">B · Destacados + lista</a><a href="#prop-c">C · Tarjetas con dato</a><a href="#comparar">Comparar</a><a href="#elegir">Elegir</a></nav>
+</header>
+
+<section class="card reco" aria-label="Recomendación">
+ <div><span class="pill g">Recomendada: B</span><h3>Dos accesos grandes arriba y el resto en lista</h3>
+ <p class="small">Panel y Registros quedan como dos tarjetas grandes lado a lado; lo demás pasa a filas agrupadas por sección, con solo el título. La vista entera mide una pantalla y un tercio y nada queda bajo la barra.</p></div>
+ <div><h3>Por qué B</h3><p class="small">Arregla todo el diagnóstico con piezas que Yala ya usa (tarjeta blanca y fila de lista), conserva el editor, aguanta el texto grande y no calcula nada nuevo. Tamaño <b>M</b>, unas 2–3 sesiones.</p></div>
+ <div><h3>Qué decides tú</h3><p class="small">La opción (A, B o C) y, dentro de la que elijas: qué va arriba en grande, si las filas llevan subtítulo, el color de los íconos y qué hace el editor. Todo en <a href="#elegir">Elegir</a>.</p></div>
+</section>
+
+<section id="diagnostico" style="display:flex;flex-direction:column;gap:20px">
+ <h2>Por qué cuesta leerla hoy</h2>
+ <p class="muted">Capturas de la app de hoy (rama 2.4) en el simulador del iPhone 17 Pro con datos de prueba, más la tuya del iPhone. Los números rosados en las capturas son los de la lista.</p>
+ <div class="row" id="diag-shots"></div>
+ <ol class="diag" id="diag-list"></ol>
+</section>
+
+<section id="props" style="display:flex;flex-direction:column;gap:44px"></section>
+
+<section id="comparar" style="display:flex;flex-direction:column;gap:14px">
+ <h2>Las tres frente a frente</h2>
+ <div class="card" style="overflow-x:auto"><table id="cmp"></table></div>
+</section>
+
+<section id="elegir" style="display:flex;flex-direction:column;gap:16px">
+ <h2>Elegir</h2>
+ <p class="muted">Marca una opción en cada bloque (la recomendada va primero) y deja una nota si quieres. Se guarda en la página y Frank lo lee desde aquí.</p>
+ <form id="dec" class="grid2"></form>
+ <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><button class="btn" id="save" type="button">Guardar mi elección</button><span id="status" class="small muted" role="status">Cargando…</span></div>
+</section>
+
+<p class="small muted">Datos de ejemplo inventados, en soles. Maquetas a escala del iPhone 14 (390 pt de ancho); la línea rosada marca dónde termina la primera pantalla. Fuente: docs/propuestas/vista-mas-2-4/ en el repo de Yala.</p>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const P={
+ panel:'<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+ records:'<rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 9h10M7 13h10M7 17h6" stroke="currentColor" stroke-width="2"/>',
+ insights:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+ trends:'<path d="M3 18l6-6 4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ dist:'<path d="M11 4a8 8 0 1 0 9 9h-9z"/><path d="M13 2a9 9 0 0 1 9 9h-9z" opacity=".55"/>',
+ budgets:'<circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5H12z"/>',
+ sched:'<rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="2"/>',
+ comp:'<rect x="4" y="10" width="5" height="10" rx="1.5"/><rect x="11" y="5" width="5" height="15" rx="1.5"/><rect x="18" y="13" width="3" height="7" rx="1"/>',
+ flow:'<path d="M3 15c3-6 6 2 9-4s6 0 9-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+ groups:'<circle cx="9" cy="8" r="4"/><circle cx="17" cy="9" r="3"/><path d="M2 20c0-4 3-6 7-6s7 2 7 6zM15 20c0-2-.6-3.6-1.6-4.8 3.6-.6 7.6 1 7.6 4.8z"/>',
+ profile:'<circle cx="12" cy="9" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6z"/>',
+ search:'<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+ more:'<circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/>',
+ sliders:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="7" r="2.4"/><circle cx="15" cy="12" r="2.4"/><circle cx="8" cy="17" r="2.4"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${P[k]}</svg>`;
+const I={panel:["Panel","Tu resumen del día a día","#6366F1"],records:["Registros","Todos tus registros","#E3A600"],
+ insights:["Resumen","Lo importante de tu período","#0A84FF"],trends:["Tendencias","Cómo evoluciona tu dinero","#30B158"],dist:["Distribución","En qué se va tu dinero","#FF9500"],
+ budgets:["Presupuestos","Tus límites y cómo vas","#AF52DE"],sched:["Pagos planificados","Pagos y suscripciones","#00B8AE"],
+ comp:["Comparativa","Este mes contra el anterior","#A2845E"],flow:["Flujo de caja","¿Te alcanza los próximos meses?","#32ADE6"],
+ groups:["Compartido","Gastos con otras personas","#FF2D78"],profile:["Ajustes","Tu perfil y tus preferencias","#8E8E93"]};
+const SEC=[["Estadísticas",["insights","trends","dist"]],["Planificación",["budgets","sched"]],["Reportes",["comp","flow"]],["Más herramientas",["groups","profile"]]];
+const ic=k=>`<div class="ic" style="--tint:${I[k][2]}">${svg(k)}</div>`;
+const row=(k,sub)=>`<div class="rw">${ic(k)}<div class="tx"><b>${I[k][0]}</b>${sub?`<span>${I[k][1]}</span>`:""}</div><span class="ch">›</span></div>`;
+const tile=k=>`<div class="tl">${ic(k)}<b>${I[k][0]}</b><span>${I[k][1]}</span></div>`;
+const tabbar=`<div class="tb"><div>${svg("panel")}Panel</div><div>${svg("groups")}Compartido</div><div>${svg("records")}Registros</div><div class="on">${svg("more")}Más</div><div>${svg("search")}Buscar</div></div>`;
+const top=`<div class="sb"><span>9:41</span><span>▮▮▮</span></div><div class="nb">Más<div class="r"><div class="c">${svg("sliders")}</div><div class="c av">J</div></div></div>`;
+const LIVE={insights:["S/ 640.20","ahorrado en diciembre"],trends:["+8 %","gastas más que en noviembre",[30,42,38,50,46,58]],dist:["Comida 32 %","S/ 1,120.40 de S/ 3,500.00 gastados"],
+ budgets:["S/ 480 libres","Supermercado · 68 % de S/ 1,500",68],sched:["Mañana","Netflix · S/ 44.90 · 3 pagos esta semana"],comp:["12 % menos","que noviembre a esta fecha"],flow:["Hasta marzo","te alcanza con tus pagos planificados"],
+ groups:["S/ 85.00","te deben en Depa Miraflores"],profile:["Claro","tema · Pro activo"]};
+const liveCard=(k,full)=>{const [v,d,x]=LIVE[k];let extra="";
+ if(typeof x==="number")extra=`<div class="bar"><i style="width:${x}%;background:${I[k][2]}"></i></div>`;
+ if(Array.isArray(x)){const m=Math.max(...x);extra=`<svg viewBox="0 0 100 26" preserveAspectRatio="none" style="height:26px;width:100%"><polyline fill="none" stroke="${I[k][2]}" stroke-width="2.4" points="${x.map((y,i)=>`${i*20},${25-y/m*22}`).join(" ")}"/></svg>`;}
+ return `<div class="lc${full?" full":""}"><div class="hd">${ic(k)}<b>${I[k][0]}</b><span class="ch" style="margin-left:auto">›</span></div><div class="v">${v}</div>${extra}<div class="d">${d}</div></div>`};
+const BODY={
+ A:()=>`<div class="sh">Lo principal</div><div class="blk">${row("panel",1)}${row("records",1)}</div>`+SEC.map(([t,ks])=>`<div class="sh">${t}</div><div class="blk">${ks.map(k=>row(k,1)).join("")}</div>`).join(""),
+ B:()=>`<div class="tiles">${tile("panel")}${tile("records")}</div>`+SEC.map(([t,ks])=>`<div class="sh">${t}</div><div class="blk">${ks.map(k=>row(k,0)).join("")}</div>`).join(""),
+ C:()=>SEC.map(([t,ks])=>`<div class="sh">${t}</div><div class="lcg">${ks.map((k,i)=>liveCard(k,ks.length%2&&i===ks.length-1)).join("")}</div>`).join("")+
+   `<div class="sh">Accesos</div><div class="blk">${row("panel",0)}${row("records",0)}</div>`};
+// La línea rosada: 844 pt del iPhone 14 = lo que se ve sin desplazar.
+const phone=(id,light,ax)=>`<div class="ph${light?" lt":""}${ax?" ax":""}"><div class="scr">${top}<div class="cnt">${BODY[id]()}</div><div class="fold" style="top:828px">fin de la primera pantalla</div>${tabbar}</div></div>`;
+
+const SHOTS=[{key:"hoy-jurgen",diag:1,src:"img/hoy-jurgen.jpg",alt:"Vista Más hoy en el iPhone de Jürgen, modo oscuro",cap:"<b>Tu iPhone</b> · oscuro, íconos sin color",
+  boxes:[[51,51,46,14],[3,88,94,12]],marks:[[1,94,18],[6,6,27],[5,11,39],[4,22,47],[2,74,58],[3,50,90]]},
+ {key:"hoy-oscuro",diag:1,src:"img/hoy-oscuro.jpg",alt:"Vista Más hoy en el simulador, modo oscuro",cap:"<b>Simulador</b> · oscuro · primera pantalla",
+  boxes:[[52,55,45,15],[3,91,94,9]],marks:[[1,94,20],[2,75,62],[3,50,92]]},
+ {key:"hoy-oscuro-fin",diag:1,src:"img/hoy-oscuro-fin.jpg",alt:"Vista Más hoy desplazada hasta el final",cap:"<b>Simulador</b> · al final: «Más herramientas» llega tras desplazar casi dos pantallas",
+  marks:[[3,50,70]]},
+ {key:"hoy-claro",diag:0,src:"img/hoy-claro.jpg",alt:"Vista Más hoy en el simulador, modo claro",cap:"Hoy · claro"},
+ {key:"hoy-ax",diag:1,src:"img/hoy-ax.jpg",alt:"Vista Más hoy con el texto más grande",cap:"<b>Texto grande</b> · «Estadísti-cas» partido y subtítulos cortados",
+  marks:[[7,62,70]]},
+ {key:"hoy-ax-2",diag:1,src:"img/hoy-ax-2.jpg",alt:"Vista Más hoy con texto grande, más abajo",cap:"<b>Texto grande</b> · «Comp…», «¿Gas-taste…», «herramien-tas»",
+  marks:[[7,30,20]]}];
+const shotFig=k=>{const s=SHOTS.find(x=>x.key===k);return s?`<div class="shot"><img src="${s.src}" alt="${esc(s.alt)}" loading="lazy"></div>`:""};
+$("#diag-shots").innerHTML=SHOTS.filter(s=>s.diag).map(s=>`<figure><div class="shot"><img src="${s.src}" alt="${esc(s.alt)}" loading="lazy">${(s.boxes||[]).map(b=>`<div class="box" style="left:${b[0]}%;top:${b[1]}%;width:${b[2]}%;height:${b[3]}%"></div>`).join("")}${(s.marks||[]).map(m=>`<div class="mk" style="left:${m[1]}%;top:${m[2]}%">${m[0]}</div>`).join("")}</div><figcaption>${s.cap}</figcaption></figure>`).join("");
+const DIAG=[
+ ["Todo pesa igual.","Once tarjetas del mismo gris, con el mismo título en negrita y el mismo subtítulo gris. Panel y Registros solo se distinguen por ser más anchas, así que la vista no dice por dónde empezar."],
+ ["Un hueco en la grilla.","Estadísticas tiene tres accesos en dos columnas: Distribución queda sola y deja media fila vacía, que se lee como si faltara algo."],
+ ["Lo de abajo queda tapado por la barra.","En la primera pantalla Reportes asoma por detrás del vidrio de la barra de pestañas, y «Más herramientas» (Compartido y Ajustes) ni se ve: hay que desplazar casi dos pantallas para llegar. Al final sí queda a la vista, porque la barra se encoge al desplazar."],
+ ["Subtítulos largos que repiten el título.","Cada tarjeta gasta dos líneas de letra chica gris en una frase («Mira cómo evoluciona tu dinero») que dice casi lo mismo que el título. Es la mitad del alto de cada tarjeta."],
+ ["Íconos iguales y sin color.","Con «Íconos coloridos» apagado todos los íconos son grises sobre gris; lo único con color son los íconos de sección, que compiten con los títulos en vez de ordenar."],
+ ["Lo de arriba repite la barra de pestañas.","Panel está siempre en la barra, y en tu iPhone también Registros. Ocupan el primer lugar de Más sin añadir nada y empujan hacia el fondo lo que solo vive en Más."],
+ ["Con texto grande la grilla se rompe.","Con el tamaño más grande las dos columnas no caben: los títulos se parten a mitad de palabra («Estadísti-cas», «herramien-tas»), los subtítulos se cortan («¿Gas-taste…») y la página se hace larguísima."]];
+$("#diag-list").innerHTML=DIAG.map(([t,d])=>`<li><div><b>${t}</b> <span class="muted">${d}</span></div></li>`).join("");
+
+const PROPS=[
+ {id:"A",t:"Lista agrupada, como Ajustes",size:"S",
+  idea:"Cada sección es un bloque blanco con filas: ícono de color, título y una línea corta. Panel y Registros abren la lista en «Lo principal».",
+  fixes:["<b>Jerarquía:</b> la dan las cabeceras de sección; dentro, todo sigue al mismo nivel.","<b>Sin huecos:</b> una fila por acceso, ninguna media fila vacía.","<b>Nada tapado:</b> la lista termina con aire sobre la barra; la primera pantalla llega hasta Planificación.","<b>Subtítulos:</b> una línea corta, sin repetir el título.","<b>Íconos:</b> en su color, o grises si «Íconos coloridos» está apagado: la fila ya ordena sola."],
+  editor:"Sigue igual: reordenar las secciones y configurar la barra de pestañas.",
+  ax:"Las filas crecen hacia abajo y el título pasa a dos líneas; es la que mejor aguanta texto grande.",
+  pro:["Lo más rápido de construir y de leer de corrido.","El mismo lenguaje que Ajustes: nadie tiene que aprender nada.","Aguanta texto grande sin trucos."],
+  con:["Sigue siendo una lista larga: trece filas, una pantalla y media.","Pierde personalidad: Más se parece a Ajustes.","Panel y Registros siguen arriba sin destacar."],
+  work:"Cambia las tarjetas por filas en bloques; el editor y las guías de lugar siguen. Unas 1–2 sesiones."},
+ {id:"B",t:"Dos accesos grandes arriba y el resto en lista",rec:1,size:"M",
+  idea:"Panel y Registros se quedan como dos tarjetas grandes lado a lado, con su ícono de color y su frase. Debajo, cada sección es un bloque con filas de solo título.",
+  fixes:["<b>Jerarquía:</b> dos tamaños claros, lo grande arriba y lo demás en filas iguales.","<b>Sin huecos:</b> las dos tarjetas llenan su fila; el resto son filas.","<b>Nada tapado:</b> la vista entera mide una pantalla y un tercio y termina con aire sobre la barra; Compartido y Ajustes quedan a un desplazamiento corto.","<b>Subtítulos:</b> fuera de las filas (el título ya lo dice); solo las dos tarjetas grandes llevan su frase.","<b>Íconos:</b> en color en las dos tarjetas grandes; las filas pueden ir en gris sin perderse."],
+  editor:"Se suma una elección: qué dos accesos van arriba en grande (por defecto Panel y Registros). Reordenar secciones y configurar la barra siguen igual.",
+  ax:"Las dos tarjetas grandes se apilan, una por fila, y las filas crecen hacia abajo. Nada se corta.",
+  pro:["Arregla todo el diagnóstico con piezas que Yala ya usa (tarjeta blanca, fila).","La más corta de las tres: una pantalla y un tercio, frente a casi dos de hoy.","El editor gana sentido: pones arriba lo que más usas."],
+  con:["Sin subtítulo, quien no conoce «Comparativa» o «Flujo de caja» entra para saber qué es.","Si Panel y Registros ya están en la barra, las dos tarjetas grandes repiten (se resuelve eligiendo otras en Personalizar).","Un paso más en el editor."],
+  work:"Vista nueva con dos tarjetas y bloques de filas, la elección en Personalizar y su preferencia guardada. Unas 2–3 sesiones."},
+ {id:"C",t:"Tarjetas con un dato vivo",size:"L",
+  idea:"Cada acceso enseña un dato real en vez de una frase: cuánto ahorraste, el presupuesto que más se acerca al límite, el próximo pago. En una sección con un número impar de accesos, el último ocupa la fila entera.",
+  fixes:["<b>Jerarquía:</b> la da la cifra: los ojos van al número grande.","<b>Sin huecos:</b> el último de una sección impar ocupa la fila entera.","<b>Nada tapado:</b> termina con aire sobre la barra, pero mide casi dos pantallas, como hoy.","<b>Subtítulos:</b> cambian por un dato útil.","<b>Íconos:</b> en color, que se repite en la barra o la línea del dato."],
+  editor:"Igual que hoy, más poder apagar el dato de las tarjetas. Con «Ocultar montos» los montos salen tapados.",
+  ax:"Una columna, con cada tarjeta muy alta. Es la más larga con texto grande.",
+  pro:["La más útil: Más pasa a ser un segundo panel y responde algo sin entrar.","La más distinta de hoy: el cambio se nota."],
+  con:["La más cara: cada tarjeta calcula con todo el historial y, con la página oculta, tiene que esperar a verse para no dar tirones.","Repite cifras del Panel y de Estadísticas: dos sitios que pueden no coincidir.","La vista más larga de las tres."],
+  work:"Vista nueva, siete datos con su cálculo, su espera mientras la página está oculta y pruebas de que coinciden con cada pantalla. Unas 5–6 sesiones."}];
+
+$("#props").innerHTML=PROPS.map(p=>`<article class="prop${p.rec?" rec":""}" id="prop-${p.id.toLowerCase()}">
+ <div style="display:flex;gap:8px;flex-wrap:wrap">${p.rec?'<span class="pill g">Recomendada</span>':""}<span class="pill">Propuesta ${p.id} · tamaño ${p.size}</span></div>
+ <h2>${p.id}. ${p.t}</h2><p>${p.idea}</p>
+ <div class="row">
+  <figure>${shotFig("hoy-oscuro")}<figcaption><b>Hoy</b> · oscuro · primera pantalla</figcaption></figure>
+  <figure>${phone(p.id,0)}<figcaption><b>Propuesta ${p.id}</b> · oscuro · vista entera</figcaption></figure>
+  <figure>${shotFig("hoy-claro")}<figcaption><b>Hoy</b> · claro · primera pantalla</figcaption></figure>
+  <figure>${phone(p.id,1)}<figcaption><b>Propuesta ${p.id}</b> · claro · vista entera</figcaption></figure>
+  <figure>${shotFig("hoy-ax")}<figcaption><b>Hoy</b> · texto grande</figcaption></figure>
+  <figure>${phone(p.id,0,1)}<figcaption><b>Propuesta ${p.id}</b> · texto grande</figcaption></figure>
+ </div>
+ <div class="grid2">
+  <div class="card"><h3>Cómo resuelve el diagnóstico</h3><ul class="t small">${p.fixes.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+  <div class="card"><h3>Editor y texto grande</h3><p class="small"><b>Personalizar:</b> ${p.editor}</p><p class="small" style="margin-top:8px"><b>Texto grande:</b> ${p.ax}</p></div>
+  <div class="card"><h3>A favor</h3><ul class="t small">${p.pro.map(x=>`<li>${x}</li>`).join("")}</ul></div>
+  <div class="card"><h3>En contra</h3><ul class="t small">${p.con.map(x=>`<li>${x}</li>`).join("")}</ul><p class="small muted" style="margin-top:8px"><b>Trabajo (${p.size}):</b> ${p.work}</p></div>
+ </div></article>`).join("");
+
+const CMP=[["","A · Lista","B · Destacados + lista","C · Tarjetas con dato"],
+ ["Se entiende de un vistazo","Bien","Muy bien","Muy bien, si los datos cuadran"],["Alto de la vista (hoy: casi 2 pantallas)","~1,5 pantallas","~1,35 pantallas","~1,7 pantallas"],
+ ["Huecos en la grilla","Ninguno","Ninguno","Ninguno"],["Con texto grande","Muy bien","Bien","Larga"],["Riesgo de tirones","Ninguno","Ninguno","Alto: calcula datos"],
+ ["Tamaño","S · 1–2 sesiones","M · 2–3 sesiones","L · 5–6 sesiones"]];
+$("#cmp").innerHTML=CMP.map((r,i)=>`<tr>${r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join("")}</tr>`).join("");
+
+const Q={
+ propuesta:{t:"Qué propuesta",o:{B:"B · Dos accesos grandes + lista (recomendada)",A:"A · Lista agrupada",C:"C · Tarjetas con dato vivo",otra:"Ninguna: otra ronda de maquetas"}},
+ arriba:{t:"Si eliges B: qué va arriba en grande",o:{editor:"Panel y Registros por defecto, y lo cambias en Personalizar (recomendada)",fijo:"Panel y Registros, fijos",fuera_barra:"Siempre lo que no está en tu barra de pestañas"}},
+ subtitulos:{t:"Si eliges A o B: subtítulo en las filas",o:{sin:"Sin subtítulo, solo el título (recomendada)",corto:"Una línea corta debajo del título"}},
+ iconos:{t:"Color de los íconos en Más",o:{ajuste:"Como hoy: lo decide «Íconos coloridos» (recomendada)",siempre:"Siempre en color en Más"}},
+ editor:{t:"Personalizar",o:{igual:"Igual que hoy, más lo que pida la opción elegida (recomendada)",ocultar:"Además, poder ocultar filas que no uso"}}};
+$("#dec").innerHTML=Object.entries(Q).map(([k,q])=>`<fieldset><legend>${esc(q.t)}</legend>${Object.entries(q.o).map(([v,t])=>`<label><input type="radio" name="${k}" value="${v}">${esc(t)}</label>`).join("")}<input type="text" id="nota-${k}" maxlength="500" placeholder="Nota (opcional)" aria-label="Nota sobre ${esc(q.t)}"></fieldset>`).join("");
+const st=$("#status"),sv=$("#save");let db=null;
+const pick=n=>{const r=document.querySelector(`input[name="${n}"]:checked`);return r?r.value:""};
+const setPick=(n,v)=>{const r=[...document.querySelectorAll(`input[name="${n}"]`)].find(x=>x.value===v);if(r)r.checked=true};
+const offline=()=>{st.textContent="Para guardar, ábrelo en claude.ai con tu cuenta."};
+if(window.claude&&window.claude.use){
+ window.claude.use("db").then(d=>{db=d;if(!db){offline();return}
+  const t=setTimeout(()=>{st.textContent="No se pudo leer lo guardado; puedes guardar igual."},10000);
+  db.collection("decisiones").get().then(q=>{clearTimeout(t);let n=0;
+   q.docs.forEach(s=>{if(!Q[s.id])return;const v=s.data();setPick(s.id,String(v.opcion||""));const el=document.getElementById("nota-"+s.id);if(el)el.value=String(v.nota||"");n++});
+   st.textContent=n?`Hay ${n} temas guardados. Puedes cambiarlos.`:"Aún no hay nada guardado.";
+  }).catch(()=>{clearTimeout(t);st.textContent="No se pudo leer lo guardado; puedes guardar igual."});
+ }).catch(()=>offline());
+}else offline();
+sv.addEventListener("click",async()=>{
+ if(!db){offline();return}
+ const todo=Object.keys(Q).map(k=>[k,{opcion:pick(k),nota:(document.getElementById("nota-"+k).value||"").slice(0,500),cuando:new Date().toISOString()}]).filter(([,v])=>v.opcion||v.nota);
+ if(!todo.length){st.textContent="Elige al menos una opción.";return}
+ sv.disabled=true;st.textContent="Guardando…";
+ try{for(const [k,v] of todo)await db.doc("decisiones/"+k).set(v);st.textContent="Guardado: "+todo.map(([k,v])=>Q[k].t+" = "+(v.opcion||"solo nota")).join(" · ")+"."}
+ catch(e){st.textContent="No se pudo guardar. Solo Jürgen puede guardar la elección."}
+ finally{sv.disabled=false}
+});
+}
+</script>
+</body>
+</html>
