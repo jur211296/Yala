@@ -1,0 +1,12 @@
+[
+{"id":"YAL-43","que":"Guardar «Primeros pasos completado» en la cuenta (capa A). Está en QA esperando que decidas si se hace.","por":"Lo de 2.4 ya deduce Primeros pasos de los datos: un segundo teléfono con datos no lo repite. Falta solo el caso de un teléfono sin datos.","rec":"No hacerla y cancelarla: el caso que queda es raro. Si la quieres, pasarla a Espera decisión con esa pregunta."},
+{"id":"YAL-134","que":"«Yala AI haga más que crear registros».","por":"La premisa envejeció: Yala IA ya responde saldos y meses y guía presupuestos, cuentas y pagos. Falta editar y resumir.","rec":"Si la quieres, reescribirla como «Que Yala IA edite registros y resuma». Si no, cancelarla."},
+{"id":"YAL-147","que":"Analizar que Yala IA responda por voz.","por":"Esperaba una revisión de uso de IA que se hizo en octubre sin cubrir la voz de respuesta.","rec":"Si sigue interesando, una sesión propia en 2.5; si no, cancelar."},
+{"id":"YAL-354","que":"Logros y rachas con la mascota.","por":"Se solapa con «Idea: rachas de registros», que tiene más detalle; la mascota sigue sin nombre decidido.","rec":"Juntarlas en una sola card de 2.5 (dejar la de rachas) salvo que quieras los logros aparte."},
+{"id":"YAL-355","que":"Disponible para gastar descontando tarjeta y recurrentes.","por":"La aprobaste como idea el 2-nov, pero el roadmap de 2.4 no la incluye y no tiene versión.","rec":"Ponerla en 2.5 o descartarla."},
+{"id":"YAL-356","que":"Tarjetas con la estética de cada banco peruano.","por":"Desde noviembre hay 27 plantillas de diseño de tarjeta; ninguna imita a un banco, y usar marcas tiene riesgo legal.","rec":"Descartar si te bastan las plantillas; si no, 2.5."},
+{"id":"YAL-353","que":"Atajo de Apple Pay de un toque con Gasto, Ingreso e IA.","por":"Iba a 2.3, que ya salió; desde entonces llegaron la Live Activity de Apple Pay y aprobar desde el aviso.","rec":"Preguntar si aún aporta; si sí, 2.5."},
+{"id":"YAL-142","que":"Conectar Gmail y Outlook con un toque.","por":"Decidiste no pagar la auditoría de Google y retirar el permiso de lectura de Gmail; Outlook sigue siendo posible.","rec":"Reducirla a Outlook y renombrarla."},
+{"id":"YAL-370","que":"Soporte por WhatsApp para quien escribe a Yala.","por":"No consta una decisión tuya sobre tener un número de soporte.","rec":"Dejarla; si no lo quieres, cancelarla."},
+{"id":"YAL-365","que":"Opcional: publicar el aviso a Supabase y probar el conector en staging.","por":"El conector ya salió a producción el 22-nov y ahí se probó; ya no depende de ese fallo de Supabase.","rec":"Cancelarla."}
+]
