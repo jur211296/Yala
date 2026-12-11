@@ -1,0 +1,264 @@
+import XCTest
+
+/// Conductor TEMPORAL del barrido de 2.4 (parte A): recorre la app entera y deja PNG + pasos.txt en
+/// `BARRIDO_OUT/<variante>/`. No afirma nada de producto: si una pantalla no está, lo apunta y sigue.
+/// Sin `BARRIDO_OUT` se salta entero (no corre en el CI ni en el gate).
+/// Variables (prefijo TEST_RUNNER_ en xcodebuild): BARRIDO_OUT, BARRIDO_VARIANTE, BARRIDO_IDIOMA ("(es)"),
+/// BARRIDO_LOCALE ("es_PE"), BARRIDO_OSCURO=1, BARRIDO_TEXTO (categoría UIContentSizeCategory), BARRIDO_SOLO (prefijos),
+/// BARRIDO_SEMILLA ("realista"), BARRIDO_EXTRA (argumentos extra separados por espacio).
+final class ZZBarrido24ARecorridoUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private var env: [String: String] { ProcessInfo.processInfo.environment }
+    private var outDir: URL {
+        URL(fileURLWithPath: env["BARRIDO_OUT"] ?? NSTemporaryDirectory())
+            .appendingPathComponent(env["BARRIDO_VARIANTE"] ?? "base")
+    }
+
+    override func setUpWithError() throws {
+        guard let out = env["BARRIDO_OUT"], !out.isEmpty else { throw XCTSkip("conductor del barrido: sin BARRIDO_OUT") }
+        continueAfterFailure = true
+        try FileManager.default.createDirectory(at: outDir, withIntermediateDirectories: true)
+        if let solo = env["BARRIDO_SOLO"], !solo.isEmpty {
+            let nombre = name.components(separatedBy: " ").last ?? name
+            let prefijos = solo.split(separator: ",").map(String.init)
+            if !prefijos.contains(where: { nombre.contains($0) }) { throw XCTSkip("fuera de BARRIDO_SOLO") }
+        }
+        XCUIDevice.shared.appearance = env["BARRIDO_OSCURO"] == "1" ? .dark : .light
+    }
+
+    private func lanzar(reset: Bool, seed: String? = nil, deeplink: String? = nil, pro: Bool = true, grupos: Bool = false) {
+        app = XCUIApplication()
+        var extra: [String] = []
+        if let texto = env["BARRIDO_TEXTO"], !texto.isEmpty { extra += ["-UIPreferredContentSizeCategoryName", texto] }
+        if let mas = env["BARRIDO_EXTRA"], !mas.isEmpty { extra += mas.split(separator: " ").map(String.init) }
+        app.launchForUITest(reset: reset, pro: pro, seed: seed ?? env["BARRIDO_SEMILLA"] ?? "realista",
+                            deeplink: deeplink,
+                            cloudSession: grupos, groupsConsent: grupos,
+                            appleLanguages: env["BARRIDO_IDIOMA"] ?? "(es)",
+                            appleLocale: env["BARRIDO_LOCALE"] ?? XCUIApplication.uiTestLocaleIdentifier,
+                            extraArguments: extra)
+        let t0 = Date()
+        let listo = app.waitForUITestReady(timeout: 120)
+        apunta("arranque", "listo=\(listo) en \(String(format: "%.1f", Date().timeIntervalSince(t0))) s")
+        saltarGuia()
+    }
+
+    private func saltarGuia() {
+        let skip = app.buttons["coach_mark_skip"]
+        if skip.waitForExistence(timeout: 1.5) { skip.tap(); apunta("guía", "saltada") }
+    }
+
+    private func apunta(_ paso: String, _ texto: String) {
+        let linea = "[\(name.components(separatedBy: " ").last ?? name)] \(paso): \(texto)\n"
+        let url = outDir.appendingPathComponent("pasos.txt")
+        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(Data(linea.utf8)); h.closeFile() }
+        else { try? Data(linea.utf8).write(to: url) }
+    }
+
+    private func foto(_ nombre: String) {
+        Thread.sleep(forTimeInterval: 0.8)
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: outDir.appendingPathComponent("\(nombre).png"))
+    }
+
+    /// Elige pestaña sin cortar el caso: si no está en la barra, prueba por «Más».
+    @discardableResult
+    private func pestana(_ tab: XCUIApplication.RootTab) -> Bool {
+        guard app.waitForRootNavigation(timeout: 15) else { apunta("pestaña", "sin navegación raíz"); return false }
+        let entry = app.tabEntry(tab)
+        if entry.waitForExistence(timeout: 3) && entry.isHittable { entry.tap(); return true }
+        let mas = app.tabEntry(.more)
+        if mas.exists {
+            mas.tap()
+            let id = tab == .records ? "records" : tab == .panel ? "panel" : tab == .groups ? "groups" : tab.rawValue
+            let card = app.buttons["more_card_\(id)"].firstMatch
+            if card.waitForExistence(timeout: 3) { card.tap(); return true }
+        }
+        apunta("pestaña", "no encontré «\(tab.rawValue)»")
+        return false
+    }
+
+    private func chip(_ id: String) -> Bool {
+        let c = app.buttons["planning_chip_\(id)"]
+        if c.waitForExistence(timeout: 6) {
+            let ancho = app.windows.firstMatch.frame.width
+            var intentos = 0
+            while c.frame.maxX > ancho - 8 && intentos < 4 {
+                let y = c.frame.midY
+                app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: ancho * 0.8, dy: y))
+                    .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: .zero)
+                        .withOffset(CGVector(dx: ancho * 0.2, dy: y)))
+                intentos += 1
+            }
+            c.tap(); saltarGuia(); return true
+        }
+        apunta("chip", "no está planning_chip_\(id)")
+        return false
+    }
+
+    private func bajar(_ veces: Int) { for _ in 0..<veces { app.swipeUp(velocity: .fast) } }
+    private func subir(_ veces: Int) { for _ in 0..<veces { app.swipeDown(velocity: .fast) } }
+
+    private func cronometra(_ paso: String, hasta elemento: XCUIElement, _ accion: () -> Void) {
+        let t0 = Date()
+        accion()
+        let ok = elemento.waitForExistence(timeout: 20)
+        apunta(paso, "aparece=\(ok) en \(String(format: "%.2f", Date().timeIntervalSince(t0))) s")
+    }
+
+    // MARK: - Secciones (las prioritarias primero)
+
+    func test_a00_panel() {
+        lanzar(reset: true)
+        foto("01-panel")
+        bajar(2); foto("02-panel-medio")
+        bajar(3); foto("03-panel-final")
+    }
+
+    func test_a01_mas() {
+        lanzar(reset: false)
+        if app.tabEntry(.more).waitForExistence(timeout: 8) {
+            app.tabEntry(.more).tap(); saltarGuia()
+            foto("10-mas"); bajar(2); foto("11-mas-abajo"); bajar(3); foto("12-mas-final")
+        } else { apunta("más", "sin «Más» (barra lateral)") }
+    }
+
+    func test_a02_planificacion() {
+        lanzar(reset: false)
+        pestana(.planning); saltarGuia()
+        if chip("budgets") { foto("20-presupuestos"); bajar(2); foto("21-presupuestos-abajo"); subir(5) }
+        if chip("scheduledPayments") { foto("22-planificados"); bajar(2); foto("23-planificados-abajo"); subir(5) }
+        if chip("installments") { foto("24-cuotas"); subir(2) }
+        if chip("goals") { foto("25-metas") }
+    }
+
+    func test_a03_registros() {
+        lanzar(reset: false)
+        pestana(.records); saltarGuia()
+        foto("30-registros")
+        bajar(3); foto("31-registros-abajo")
+    }
+
+    func test_a04_nuevo_registro() {
+        lanzar(reset: false)
+        pestana(.panel)
+        if app.openNewRecordFromFAB() {
+            foto("35-nuevo-registro")
+            app.closeNewTransactionDiscarding()
+        } else { apunta("nuevo registro", "no abrió el formulario") }
+    }
+
+    func test_a05_flujo_de_caja() {
+        lanzar(reset: false)
+        let t0 = Date()
+        app.openReport("flujoDeCaja")
+        apunta("abrir Flujo de caja", "\(String(format: "%.2f", Date().timeIntervalSince(t0))) s hasta tocar")
+        saltarGuia()
+        foto("40-flujo")
+        bajar(2); foto("41-flujo-medio")
+        bajar(3); foto("42-flujo-final")
+    }
+
+    func test_a06_estadisticas() {
+        lanzar(reset: false)
+        cronometra("abrir Estadísticas", hasta: app.navigationBars.firstMatch) { pestana(.statistics) }
+        saltarGuia()
+        foto("45-estadisticas")
+        bajar(2); foto("46-estadisticas-medio")
+        bajar(3); foto("47-estadisticas-final")
+    }
+
+    func test_a07_bandeja() {
+        lanzar(reset: false, deeplink: "inbox")
+        saltarGuia()
+        foto("50-bandeja")
+        bajar(2); foto("51-bandeja-abajo")
+    }
+
+    func test_a08_ajustes_y_cuentas() {
+        lanzar(reset: false)
+        pestana(.panel)
+        app.openProfile()
+        foto("60-ajustes")
+        app.openSettingsSection("profile_accounts")
+        saltarGuia()
+        foto("63-ajustes-cuentas")
+        bajar(3); foto("64-ajustes-cuentas-abajo")
+    }
+
+    func test_a09_compartido() {
+        lanzar(reset: true, seed: "grupos", deeplink: "groups", grupos: true)
+        saltarGuia()
+        foto("70-compartido")
+        let personas = app.buttons["compartido_chip_personas"]
+        if personas.waitForExistence(timeout: 5) { personas.tap(); saltarGuia(); foto("71-compartido-personas") }
+        else { apunta("personas", "sin chip «Personas»") }
+    }
+
+    /// Fluidez: tres vueltas Panel → Estadísticas → Planificación → Panel.
+    func test_a10_cambiar_pestanas() {
+        lanzar(reset: true)
+        for vuelta in 1...3 {
+            for tab in [XCUIApplication.RootTab.statistics, .planning, .panel] {
+                let t0 = Date()
+                pestana(tab)
+                let barra = app.navigationBars[tab.rawValue]
+                let ok = barra.waitForExistence(timeout: 10)
+                apunta("vuelta \(vuelta) → \(tab.rawValue)", "barra=\(ok) en \(String(format: "%.2f", Date().timeIntervalSince(t0))) s")
+            }
+        }
+        foto("90-tras-vueltas")
+    }
+
+    /// Idiomas y anchos: cada pantalla por enlace directo (no depende del nombre de las pestañas).
+    func test_a12_por_enlace() {
+        let destinos = [("panel", "a1-panel"), ("statistics", "a2-estadisticas"), ("budgets", "a3-presupuestos"),
+                        ("scheduledPayments", "a4-planificados"), ("records", "a5-registros"), ("inbox", "a6-bandeja")]
+        for (i, (enlace, nombre)) in destinos.enumerated() {
+            lanzar(reset: i == 0, deeplink: enlace)
+            foto(nombre)
+            if enlace == "panel" { bajar(3); foto("a1-panel-abajo") }
+        }
+        // Flujo de caja: por la tarjeta de Más o el chip de Reportes (por identificador).
+        lanzar(reset: false, deeplink: "panel")
+        let tarjeta = app.buttons["more_card_flujoDeCaja"]
+        let barraMas = app.tabBars.buttons.element(boundBy: max(0, app.tabBars.buttons.count - 2))
+        if app.tabBars.firstMatch.exists { barraMas.tap() }
+        if tarjeta.waitForExistence(timeout: 4) {
+            var n = 0
+            while !tarjeta.isHittable && n < 6 { app.swipeUp(); n += 1 }
+            tarjeta.tap(); saltarGuia(); foto("a7-flujo"); bajar(3); foto("a7-flujo-abajo")
+        } else {
+            let chip = app.buttons["report_chip_flujoDeCaja"]
+            if chip.waitForExistence(timeout: 4) { chip.tap(); saltarGuia(); foto("a7-flujo"); bajar(3); foto("a7-flujo-abajo") }
+            else { apunta("flujo", "sin tarjeta ni chip de Flujo de caja"); foto("a7-sin-flujo") }
+        }
+    }
+
+    /// Auditoría de accesibilidad del sistema en registrar, presupuestos y metas.
+    func test_a11_auditoria_accesibilidad() {
+        lanzar(reset: false)
+        pestana(.panel)
+        audita("formulario de registro") { _ = app.openNewRecordFromFAB() }
+        app.closeNewTransactionDiscarding()
+        pestana(.planning)
+        audita("presupuestos") { _ = chip("budgets") }
+        audita("metas") { _ = chip("goals") }
+    }
+
+    private func audita(_ pantalla: String, preparar: () -> Void) {
+        preparar()
+        Thread.sleep(forTimeInterval: 1)
+        var problemas: [String] = []
+        do {
+            try app.performAccessibilityAudit { issue in
+                let el = issue.element.map { "\($0.elementType.rawValue) «\($0.label)» id=\($0.identifier)" } ?? "?"
+                problemas.append("\(issue.auditType) — \(issue.compactDescription) — \(el)")
+                return true
+            }
+        } catch { problemas.append("auditoría no corrió: \(error)") }
+        apunta("auditoría \(pantalla)", problemas.isEmpty ? "sin problemas" : "\(problemas.count) problemas")
+        problemas.forEach { apunta("  ·", $0) }
+        foto("a11y-\(pantalla.replacingOccurrences(of: " ", with: "-"))")
+    }
+}
