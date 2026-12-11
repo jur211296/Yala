@@ -229,15 +229,14 @@ struct PrestamoBancoEditorView: View {
         guard let d = PrestamoBancoLogic.datos(
             principal: payment.loanPrincipal, annualRate: payment.loanAnnualRate, count: payment.loanInstallmentCount,
             firstDue: payment.loanFirstDueDate, amount: payment.amount) else { return }
-        let posix = Locale(identifier: "en_US_POSIX")
-        montoTexto = String(format: "%.2f", locale: posix, d.monto)
+        montoTexto = MontoEditableLocal.texto(d.monto)
         sinIntereses = d.tea == 0
-        if d.tea > 0 { teaTexto = String(format: "%.2f", locale: posix, d.tea * 100) }
+        if d.tea > 0 { teaTexto = MontoEditableLocal.texto(d.tea * 100) }
         cuotas = d.cuotas
         primerVencimiento = d.primerVencimiento
         pagadas = min(d.cuotas - 1, PrestamoBancoLogic.pagadas(d, nextDueDate: payment.nextDueDate, calendar: calendar))
         if PrestamoBancoLogic.esCuotaDelBanco(d) {
-            cuotaBancoTexto = String(format: "%.2f", locale: posix, d.cuotaPagada)
+            cuotaBancoTexto = MontoEditableLocal.texto(d.cuotaPagada)
         }
         calendarioAlAbrir = calendarioActual
     }

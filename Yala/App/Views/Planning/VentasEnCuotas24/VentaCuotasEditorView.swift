@@ -257,7 +257,7 @@ struct VentaCuotasEditorView: View {
         case .editar(let payment):
             titulo = payment.name
             if let total = payment.saleTotal {
-                precioTexto = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), total)
+                precioTexto = MontoEditableLocal.texto(total)
             }
             cuotas = min(max(payment.saleInstallmentCount ?? 6, 2), 60)
             primera = payment.saleFirstDueDate ?? payment.nextDueDate

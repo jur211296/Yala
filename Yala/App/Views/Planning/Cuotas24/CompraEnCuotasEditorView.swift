@@ -254,7 +254,7 @@ struct CompraEnCuotasEditorView: View {
         cuotas = min(max(terms.cuotas, 2), 60)
         conIntereses = terms.tea > 0
         if terms.tea > 0 {
-            teaTexto = String(format: "%.2f", locale: Locale(identifier: "en_US_POSIX"), terms.tea * 100)
+            teaTexto = MontoEditableLocal.texto(terms.tea * 100)
         }
         let base = primerPago(gracia: 0)
         mesesDeGracia = min(3, max(0, CuotasCalculo.meses(desde: base, hasta: terms.primerPago, calendar: calendar)))
