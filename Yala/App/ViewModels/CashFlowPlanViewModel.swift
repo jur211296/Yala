@@ -683,6 +683,8 @@ final class CashFlowPlanViewModel {
         migrarLimitesSembradosSiHaceFalta(transactions: transactions, currencyCode: currencyCode)
 
         let lines = (plan.lines ?? []).filter(\.isEnabled)
+        // Ventas en cuotas 2.4: entran cuota a cuota por `VentasEnFlujo`, no como un pago mensual.
+        let scheduledPayments = VentasEnFlujo.sinVentas(scheduledPayments)
 
         // El horizonte entero es gratis a propósito (decisión 2 de la revisión 2.3, 2026-11-09): Free lo tiene desde 2.1,
         // y el recorte a 3 meses adelante y ninguno atrás que había aquí nunca actuaba.
@@ -720,6 +722,9 @@ final class CashFlowPlanViewModel {
             currencyCode: currencyCode, adjustment: adjustment, converter: converter,
             lastMonth: lastMonth, now: now, calendar: calendar
         ) + PrestamosEnFlujo.ocurrencias(
+            context: modelContext, divisa: currencyCode, converter: converter,
+            ahora: now, ultimoMes: lastMonth, calendar: calendar
+        ) + VentasEnFlujo.ocurrencias(
             context: modelContext, divisa: currencyCode, converter: converter,
             ahora: now, ultimoMes: lastMonth, calendar: calendar
         )
@@ -809,6 +814,8 @@ final class CashFlowPlanViewModel {
             try await cesion.ceder()
 
             let lines = (plan.lines ?? []).filter(\.isEnabled)
+            // Ventas en cuotas 2.4: entran cuota a cuota por `VentasEnFlujo`, no como un pago mensual.
+            let scheduledPayments = VentasEnFlujo.sinVentas(scheduledPayments)
             let monthsAhead = plan.defaultMonthsAhead
             let monthsBack = plan.defaultMonthsBack
             let adjustment: GroupBridgeStatsAdjustment = modelContext
@@ -838,6 +845,9 @@ final class CashFlowPlanViewModel {
                 currencyCode: currencyCode, adjustment: adjustment, converter: converter,
                 lastMonth: lastMonth, now: now, calendar: calendar
             ) + PrestamosEnFlujo.ocurrencias(
+                context: modelContext, divisa: currencyCode, converter: converter,
+                ahora: now, ultimoMes: lastMonth, calendar: calendar
+            ) + VentasEnFlujo.ocurrencias(
                 context: modelContext, divisa: currencyCode, converter: converter,
                 ahora: now, ultimoMes: lastMonth, calendar: calendar
             )

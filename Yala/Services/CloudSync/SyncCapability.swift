@@ -39,7 +39,7 @@ import Foundation
 nonisolated enum SyncCapability {
 
     /// La versión del manifest que este build entiende. Súbela SOLO junto con la columna que la estrena.
-    static let clientManifestVersion = 17
+    static let clientManifestVersion = 18
 
     /// Versión del manifest que estrena `accounts.parent_account_id`.
     static let accountLinksSince = 2
@@ -134,6 +134,16 @@ nonisolated enum SyncCapability {
     /// Las dos columnas de la cuenta de ahorro: se apuntan y se reemiten POR COLUMNA (molde de la v8).
     static let savingsYieldColumns: Set<String> = ["annual_yield_rate", "term_deposit_maturity"]
 
+    /// Versión del manifest que estrena las ventas en cuotas (Ventas en cuotas 2.4): `scheduled_payments.sale_total`,
+    /// `sale_installment_count`, `sale_first_due_date`, `sale_counts_as` y `sale_person_zone_id`. La v17 es de Metas
+    /// 2.4 (#1434). Por iCloud viajan en sus `CD_` desde el mismo build.
+    static let ventasCuotasSince = 18
+
+    /// Las cinco columnas de la venta en cuotas, por columna igual que el préstamo.
+    static let saleColumns: Set<String> = [
+        "sale_total", "sale_installment_count", "sale_first_due_date", "sale_counts_as", "sale_person_zone_id",
+    ]
+
     static let backendManifestVersionKey = "cloudSync.backendManifestVersion"
     static let lastDeclaredLevelKey = "cloudSync.lastDeclaredLevel"
     static let upgradePendingKey = "cloudSync.capabilityUpgradePending"
@@ -156,6 +166,7 @@ nonisolated enum SyncCapability {
     static let suppressedSavingsGoalsKey = "cloudSync.savingsGoalsSuppressed"
     static let suppressedSavingsYieldsKey = "cloudSync.savingsYieldsSuppressed"
     static let suppressedMetaRefsKey = "cloudSync.metaRefsSuppressed"
+    static let suppressedSalesKey = "cloudSync.salesSuppressed"
 
     /// Bajo tests NUNCA `.standard`: el host es la app del simulador y un valor de una suite se leería luego en
     /// una corrida a mano. Inyectable (los tests que lo fijan lo restauran en `defer`).
@@ -451,6 +462,19 @@ nonisolated enum SyncCapability {
         let remaining = suppressedMetaRefs.subtracting(syncIDs)
         if remaining.isEmpty { defaults.removeObject(forKey: suppressedMetaRefsKey) }
         else { defaults.set(remaining.map(\.uuidString).sorted(), forKey: suppressedMetaRefsKey) }
+    }
+
+    /// La venta en cuotas, por pago planificado (`id`) y POR COLUMNA.
+    static var suppressedSales: [UUID: Set<String>] {
+        readSuppressedColumns(suppressedSalesKey, allowed: saleColumns)
+    }
+
+    static func noteSuppressedSales(_ paymentID: UUID, columns: Set<String>) {
+        noteSuppressedColumns(suppressedSalesKey, id: paymentID, columns: columns, allowed: saleColumns)
+    }
+
+    static func clearSuppressedSales(_ done: [UUID: Set<String>]) {
+        clearSuppressedColumns(suppressedSalesKey, done: done, allowed: saleColumns)
     }
 
     private static func readSuppressedColumns(_ key: String, allowed: Set<String>) -> [UUID: Set<String>] {

@@ -61,6 +61,9 @@ final class GroupSettlementReminderService {
     /// Sustituye la programación real de los avisos de préstamo en tests: lo que se programa y lo que se retira.
     var prestamosOverride: ((_ programar: [ProgramacionPrestamo], _ retirar: [String]) -> Void)?
 
+    /// Lo mismo para los avisos de las ventas en cuotas (2.4).
+    var ventasOverride: ((_ programar: [ProgramacionPrestamo], _ retirar: [String]) -> Void)?
+
     private init() {
         self.tracker = .shared
     }
@@ -80,6 +83,8 @@ final class GroupSettlementReminderService {
         // Préstamos (2.4): su aviso no depende del interruptor de este nudge ni del maestro de Grupos; lo gobiernan
         // los ajustes de avisos 2.4 al programarlo. Aquí solo se apunta en la Bandeja lo que ya tocó.
         revisarPrestamosVencidos(now: now)
+        // Ventas en cuotas (2.4): el mismo camino que los préstamos.
+        revisarVentasVencidas(now: now)
         // Gate 1 — el toggle propio (default false: nadie recibe esto sin encenderlo).
         guard UserDefaults.standard.bool(forKey: AppPreferences.Keys.groupSettlementRemindersEnabled) else { return }
 
@@ -535,5 +540,112 @@ extension GroupSettlementReminderService {
                     ahora: PrestamosLogic.momentoDelAviso(prestamo) ?? now)
             }
         }
+    }
+}
+
+// MARK: - Ventas en cuotas (2.4)
+
+/// El aviso de cada cuota por cobrar de una venta (decisión `recordatorio: A`, 10-dic-2026): igual que los préstamos,
+/// a las 9:00 del día de la cuota, solo a quien vende, nivel «Te conviene saber». Se programa la próxima cuota sin
+/// cobrar de cada venta; al volver a primer plano, la que ya tocó y sigue sin cobrarse se apunta en la Bandeja.
+extension GroupSettlementReminderService {
+    nonisolated static func idVenta(_ id: UUID, cuota: Int) -> String { "venta-\(id.uuidString)-\(cuota)" }
+
+    /// Qué programar y qué retirar. Puro. `avisa` dice si la persona quiere el aviso de esa venta.
+    nonisolated static func planVentas(_ ventas: [VentaCuotasLogic.Venta], avisa: (UUID) -> Bool, ahora: Date,
+                                       calendar: Calendar = .current,
+                                       texto: (VentaCuotasLogic.Venta, VentaCuotasLogic.Cuota)
+                                           -> (titulo: String, cuerpo: String))
+        -> (programar: [ProgramacionPrestamo], retirar: [String])
+    {
+        var programar: [ProgramacionPrestamo] = []
+        var retirar: [String] = []
+        for venta in ventas {
+            let cuotas = VentaCuotasLogic.calendario(venta, hoy: ahora, calendar: calendar)
+            let proxima = avisa(venta.id)
+                ? cuotas.first { VentaCuotasLogic.momentoDelAviso($0, ahora: ahora, calendar: calendar) != nil }
+                : nil
+            for cuota in cuotas {
+                let id = idVenta(venta.id, cuota: cuota.numero)
+                if let proxima, proxima.numero == cuota.numero,
+                   let momento = VentaCuotasLogic.momentoDelAviso(cuota, ahora: ahora, calendar: calendar) {
+                    let (titulo, cuerpo) = texto(venta, cuota)
+                    programar.append(ProgramacionPrestamo(id: id, fecha: momento, titulo: titulo, cuerpo: cuerpo))
+                } else {
+                    retirar.append(id)
+                }
+            }
+        }
+        return (programar, retirar)
+    }
+
+    /// «Hoy te toca cobrar: iPhone 13» / «Cuota 3 de 6 · S/ 300.00 · Diego».
+    static func textoVenta(_ venta: VentaCuotasLogic.Venta, _ cuota: VentaCuotasLogic.Cuota,
+                           persona: String?) -> (titulo: String, cuerpo: String) {
+        (VentasEnCuotas24Text.avisoTitulo(venta.titulo),
+         VentasEnCuotas24Text.avisoCuerpo(
+            numero: cuota.numero, de: venta.cuotas,
+            monto: PrestamosFichaDatos.dinero(Int(VentaCuotasLogic.centimos(cuota.falta)), venta.moneda),
+            persona: persona))
+    }
+
+    /// Reprograma los avisos de todas las ventas (tras crear, cobrar, editar o borrar una).
+    func sincronizarVentas(context: ModelContext? = nil, ahora: Date = .now) {
+        guard let context = context ?? modelContext else { return }
+        let leidas = VentaCuotasService.ventas(context: context)
+        let nombres = Dictionary(VentaCuotasService.personas(context: context).map { ($0.cloudKitZoneID, $0.name) },
+                                 uniquingKeysWith: { a, _ in a })
+        let plan = Self.planVentas(leidas.map(\.venta), avisa: { VentaAvisoPreferencia.avisa($0) }, ahora: ahora) {
+            Self.textoVenta($0, $1, persona: $0.personaZoneID.flatMap { nombres[$0] })
+        }
+        if let override = ventasOverride {
+            override(plan.programar, plan.retirar)
+            return
+        }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: plan.retirar + plan.programar.map(\.id))
+        let ajustes = Ajustes24Almacen.leer()
+        for item in plan.programar {
+            guard let efectivo = DecidirAviso24.programado(.grupoTePagaron, para: item.fecha, ajustes: ajustes) else {
+                continue
+            }
+            let content = UNMutableNotificationContent()
+            content.title = item.titulo
+            content.body = item.cuerpo
+            content.userInfo = ["deepLink": "planning"]
+            Avisos24Envio.aplicar(efectivo.interrupcion, tipo: .grupoTePagaron, a: content)
+            let partes = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: efectivo.fecha)
+            let request = UNNotificationRequest(
+                identifier: item.id, content: content,
+                trigger: UNCalendarNotificationTrigger(dateMatching: partes, repeats: false))
+            center.add(request) { error in
+                #if DEBUG
+                if let error { print("GroupSettlementReminderService: Error scheduling sale reminder: \(error)") }
+                #endif
+            }
+        }
+    }
+
+    /// Al volver a primer plano: la cuota cuyo aviso ya tocó y sigue sin cobrarse se apunta en la Bandeja (una vez, por
+    /// id), y se reprograma la siguiente.
+    func revisarVentasVencidas(now: Date = .now, calendar: Calendar = .current) {
+        guard let context = modelContext else { return }
+        let leidas = VentaCuotasService.ventas(context: context)
+        guard !leidas.isEmpty else { return }
+        let nombres = Dictionary(VentaCuotasService.personas(context: context).map { ($0.cloudKitZoneID, $0.name) },
+                                 uniquingKeysWith: { a, _ in a })
+        let yaEnBandeja = Set(AvisosGuardados24Almacen.leer().map(\.id))
+        for venta in leidas.map(\.venta) where VentaAvisoPreferencia.avisa(venta.id) {
+            for cuota in VentaCuotasLogic.calendario(venta, hoy: now, calendar: calendar) where cuota.estado != .cobrada {
+                guard let momento = calendar.date(bySettingHour: 9, minute: 0, second: 0, of: cuota.fecha),
+                      momento <= now else { continue }
+                let id = Self.idVenta(venta.id, cuota: cuota.numero)
+                guard !yaEnBandeja.contains(id) else { continue }
+                let texto = Self.textoVenta(venta, cuota, persona: venta.personaZoneID.flatMap { nombres[$0] })
+                Avisos24Envio.guardar(tipo: .grupoTePagaron, id: id, titulo: texto.titulo, cuerpo: texto.cuerpo,
+                                      destino: "planning", ahora: momento)
+            }
+        }
+        sincronizarVentas(context: context, ahora: now)
     }
 }

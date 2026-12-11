@@ -126,6 +126,10 @@ struct PersonalCloudKitSchemaParityTests {
     /// `CD_Account.CD_annualYieldRate` y `CD_termDepositMaturity` (TREA y vencimiento) y `CD_TransactionItem.CD_metaRef`
     /// (a qué meta va un registro). Solo los esquemas de desarrollo; Production lo despliega Dan antes de subir a
     /// TestFlight un build que los escriba.
+    ///
+    /// **Los cinco campos de Ventas en cuotas 2.4 (2026-12-11)**: `CD_ScheduledPayment.CD_saleTotal`,
+    /// `CD_saleInstallmentCount`, `CD_saleFirstDueDate`, `CD_saleCountsAs` y `CD_salePersonZoneID`. Solo los esquemas de
+    /// desarrollo; Production lo despliega Dan antes de subir a TestFlight un build que los escriba.
     static let pendingProductionDeploy: [String: Set<String>] = [
         "yala-production.ckdb": [
             "CD_Budget: falta CD_limitRule STRING",
@@ -134,6 +138,11 @@ struct PersonalCloudKitSchemaParityTests {
             "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
             "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
             "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
+            "CD_ScheduledPayment: falta CD_saleCountsAs STRING",
+            "CD_ScheduledPayment: falta CD_saleFirstDueDate TIMESTAMP",
+            "CD_ScheduledPayment: falta CD_saleInstallmentCount INT64",
+            "CD_ScheduledPayment: falta CD_salePersonZoneID STRING",
+            "CD_ScheduledPayment: falta CD_saleTotal DOUBLE",
             "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
             "CD_TransactionItem: falta CD_installmentCount INT64",
             "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",
@@ -149,6 +158,11 @@ struct PersonalCloudKitSchemaParityTests {
             "CD_ScheduledPayment: falta CD_loanFirstDueDate TIMESTAMP",
             "CD_ScheduledPayment: falta CD_loanInstallmentCount INT64",
             "CD_ScheduledPayment: falta CD_loanPrincipal DOUBLE",
+            "CD_ScheduledPayment: falta CD_saleCountsAs STRING",
+            "CD_ScheduledPayment: falta CD_saleFirstDueDate TIMESTAMP",
+            "CD_ScheduledPayment: falta CD_saleInstallmentCount INT64",
+            "CD_ScheduledPayment: falta CD_salePersonZoneID STRING",
+            "CD_ScheduledPayment: falta CD_saleTotal DOUBLE",
             "CD_TransactionItem: falta CD_installmentAnnualRate DOUBLE",
             "CD_TransactionItem: falta CD_installmentCount INT64",
             "CD_TransactionItem: falta CD_installmentFirstDueDate TIMESTAMP",

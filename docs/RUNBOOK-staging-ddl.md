@@ -606,6 +606,37 @@ entorno, va primero (su sección, arriba).
 alguna línea ya tiene cambios. Tras volver el Worker atrás, un teléfono que ya apuntó «backend = 3» manda la columna hasta
 su siguiente pull, y el Worker v2 rechaza esas filas enteras (`unknown_column`) en ese hueco.
 
+## `ventas_cuotas_2_4_columns.sql` — ventas en cuotas (PENDIENTE, 2026-12-11)
+
+**Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.
+Lo despliega Dan. **Bloquea la subida a TestFlight** solo por el esquema de iCloud (los cinco `CD_sale*` en
+`pendingProductionDeploy`); para la nube no es bloqueante: la app declara la versión más baja entre la suya y la del
+Worker, así que sin este despliegue las ventas viajan por iCloud y en Modo Nube se apuntan por columna y se suben al
+llegar la v18.
+
+Qué es: `scheduled_payments.sale_total numeric(18,4)`, `sale_installment_count integer`, `sale_first_due_date
+timestamptz`, `sale_counts_as text` (`repayment` o NULL = ingreso) y `sale_person_zone_id text`. Todas nullable, sin
+CHECK, grants de tabla heredados. Manifest personal **v18**. La v16 es la de las cuotas (`cuotas_2_4_columns.sql`, #1431) y la v17 la
+de Metas 2.4 (`metas_2_4_tables.sql`, entrada siguiente, #1434): el Worker v18 lleva también sus columnas, así que **los DDL de la v16 y la v17 se aplican antes
+que este Worker**. Si al mergear otra columna ya tomó la 18, esta pasa a la siguiente libre: cambian `since`,
+`manifest_version` y `SyncCapability.ventasCuotasSince` juntos.
+
+### Orden (staging `fostjbbwstyuunmmefuk` primero; luego producción `kefvaiymtgytemwbltlz`)
+
+1. **Medir.** `bash qa/cloud/ventas_cuotas_2_4-remote.sh staging state`. Con las cinco filas (`numeric`, `integer`,
+   `timestamp with time zone`, `text`, `text`, todas `YES`) ya está: salta al paso 3.
+2. **Aplicar.** `bash qa/cloud/ventas_cuotas_2_4-remote.sh staging apply`. Responde `[]` y luego el estado. Aborta entera
+   si una columna existe con otro tipo o si `authenticated` no hereda los grants. Repetir 1 y 2 con `production`.
+3. **Worker, SOLO después del paso 2 en ese entorno** (y de las v16 y v17), desde `2.4` con este cambio mergeado:
+   `cd gateway && npm ci && npm run deploy:staging` y, tras el paso 2 en producción, `npm run deploy:production`.
+   El `predeploy` corre `check-manifest-not-older`.
+4. **Comprobar.** `curl -s -A yala https://yala-gateway-staging.misty-surf-6866.workers.dev/config` y el de producción
+   traen `"manifestVersion":18`.
+5. **La app** puede ir antes o después: con un Worker anterior apunta los cambios por columna y los sube al llegar la v18.
+
+**Marcha atrás.** Worker: `npx wrangler rollback <id anterior>` (con `--env production` en producción). Columnas:
+`bash qa/cloud/ventas_cuotas_2_4-remote.sh <entorno> rollback`, que aborta si alguna fila ya tiene valor en ellas.
+
 ## `metas_2_4_tables.sql` — metas de ahorro, TREA de la cuenta y marca de meta (PENDIENTE, 2026-12-10)
 
 **Estado:** **PENDIENTE en staging y en producción.** Nada aplicado ni desplegado: la sesión que la escribió no despliega.

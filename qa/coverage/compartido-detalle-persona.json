@@ -13,5 +13,5 @@
   "classification": "deterministic",
   "coverage": "xcuitest:YalaUITests/CompartidoDetallePersonaUITests + unit:YalaTests/CompartidoDetallePersona/CompartidoPersonDetailLogicTests,CompartidoDetallePersonaCableadoTests | 2026-11-26 (lote 2 de Compartido, 2.3): la tarjeta de Personas abre el detalle de la persona con «Gastos · Saldos · Estadísticas» y el filtro de grupo («Todos los grupos · <grupos> · Sin grupo») junto a la cifra; Gastos con la etiqueta de grupo; Saldos con el «Saldar» de siempre con un grupo elegido y «Saldar todo» con desglose (un pago por grupo y moneda, suma exacta) con todos; Estadísticas con alias entre grupos y «Por grupo». El detalle de grupo no pasa ninguna pieza nueva (cableado). Capturas claro/oscuro en CompartidoDetallePersonaCapturasUITests.",
   "owner": "frank",
-  "lastVerified": "2026-12-10"
+  "lastVerified": "2026-12-11"
 }

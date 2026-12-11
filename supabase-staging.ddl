@@ -358,6 +358,11 @@ CREATE TABLE scheduled_payments (
   loan_annual_rate NUMERIC(18,8),  -- cuotas_2_4: TEA del préstamo como fracción (NULL = sin intereses); manifest v16
   loan_installment_count INTEGER,  -- cuotas_2_4: número de cuotas del préstamo; manifest v16
   loan_first_due_date TIMESTAMPTZ,  -- cuotas_2_4: primer vencimiento del préstamo; manifest v16
+  sale_total NUMERIC(18,4),  -- ventas_cuotas_2_4 (2026-12-11): venta en cuotas, lo que te pagan en total (NULL = no es una venta); manifest v18
+  sale_installment_count INTEGER,  -- ventas_cuotas_2_4: en cuántas cuotas te pagan; manifest v18
+  sale_first_due_date TIMESTAMPTZ,  -- ventas_cuotas_2_4: la fecha de la primera cuota; manifest v18
+  sale_counts_as TEXT,  -- ventas_cuotas_2_4: `repayment` = «me están devolviendo» (NULL = ingreso); manifest v18
+  sale_person_zone_id TEXT,  -- ventas_cuotas_2_4: el grupo de dos de la persona que paga (NULL = sin persona); manifest v18
   field_hlcs JSONB,
   hlc TEXT NOT NULL,
   deleted BOOLEAN NOT NULL DEFAULT false,

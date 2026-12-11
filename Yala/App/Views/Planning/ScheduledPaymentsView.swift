@@ -53,6 +53,9 @@ struct ScheduledPaymentsView: View {
                     // Cuotas 2.4 (`prestamos_lugar: A`): los préstamos del banco, arriba de la lista, con su avance.
                     PrestamosBancoSection(payments: viewModel.allPayments) { showsLoanEditor = true }
 
+                    // Ventas en cuotas 2.4: lo que te pagan por algo que vendiste, con su detalle propio.
+                    VentasPlanificadosSection()
+
                     // Tab segmented control
                     tabSelector
                         .padding(.horizontal, DS.Spacing.lg)
@@ -141,6 +144,10 @@ struct ScheduledPaymentsView: View {
             ScheduledPaymentDetailDestination(paymentID: paymentID, viewModel: viewModel)
                 .announcesShownInDetailColumn()
         }
+        .navigationDestination(for: VentaRuta.self) { ruta in
+            VentaCuotasDetailView(id: ruta.id)
+                .announcesShownInDetailColumn()
+        }
         // Peek first so we only drain intents this view handles —
         // BudgetsListView shares the .planning consumer.
         .routerConsumer(.planning) {
@@ -171,13 +178,15 @@ struct ScheduledPaymentsView: View {
     // MARK: - Filtered Payments
 
     private var filteredPaymentsForCurrentTab: [ScheduledPayment] {
+        // Las ventas en cuotas van en su sección («Por cobrar · ventas»), no repetidas en la lista.
+        let pagos = VentasEnFlujo.sinVentas(viewModel.allPayments)
         switch viewModel.selectedTab {
         case .all:
-            return viewModel.allPayments
+            return pagos
         case .recurring:
-            return viewModel.getRecurringPayments(from: viewModel.allPayments)
+            return viewModel.getRecurringPayments(from: pagos)
         case .subscriptions:
-            return viewModel.getSubscriptions(from: viewModel.allPayments)
+            return viewModel.getSubscriptions(from: pagos)
         }
     }
 

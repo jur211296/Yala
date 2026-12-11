@@ -14,5 +14,5 @@
   "classification": "manual",
   "coverage": "unit:YalaTests/LoteL23Nube/PrimerDrainGuardaLoPendienteConSuAutorTests,RelojesDuplicadosSeFundenTests,PerdidaPersonalSinCifraTests,ActivacionNubeNoRepiteElOnboardingTests + YalaTests/CloudSync/MigrationWorkExecutorTests (adoptLateImport_localEditOverwrittenByTheMirrorLaterDoesNotUpload, adoptLateImport_emptyBackendExitClearsAnOldList, adoptOrphan_onlyFromTheMirror_isFloorStamped) + YalaTests/CloudPersonalAttestSignOutTests + gateway/test/sync.l23-nube.test.ts | 2026-12-08 (lote L23, entrar y salir de la cuenta en la nube): el primer drain guarda lo pendiente con su autor antes de crear el cursor (personal y Grupos); los relojes por unidad duplicados se funden una vez al arrancar; sin cifra no se ofrece perder los cambios personales al cerrar sesión (opción A) y lo aceptado sin cifra no cubre lo nuevo; la edición local que el espejo pisa después en la ventana del adopt no sube; la salida del adopt por backend vacío deja la ventana medible; las huérfanas del adopt que solo trajo el espejo suben con HLC suelo; el reintento de la activación en la nube no guarda dos veces el onboarding; el gateway rechaza NaN/infinitos en dinero (422 + canario). Mutantes medidos en cada prueba.",
   "owner": "frank",
-  "lastVerified": "2026-12-10"
+  "lastVerified": "2026-12-11"
 }
