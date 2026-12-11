@@ -1,6 +1,6 @@
 ---
 id: 2026-12-09-ventas-en-cuotas-2-4
-status: done
+status: qa
 priority: medium
 area: planning
 created: 2026-12-10
@@ -138,3 +138,26 @@ BCP Soles. Hoy, 10 dic 2026.
   cálculo, sin rastro. Es el mismo molde que su hermano de préstamos (`PrestamosEnEstadisticas`); no se tocó.
 - **Un cobro parcial fechado de la víspera a dos días después de su cuota** puede hacer que el arranque de la Bandeja
   avance esa cuota sin borrador hasta que una pantalla de ventas reconcilia (ventana de `hasLinkedTransaction`, de antes).
+
+## Probado en el iPhone 14 (11-dic-2026, Yala Dev, almacén de prueba)
+
+Venta `PRUEBA-bici` sin persona (900 en 5 cuotas, la primera hoy): se guarda y sale en «Ventas · te pagan»; la cuota
+de hoy deja su borrador en la Bandeja (+$180); «Cobré» la marca cobrada, deja «faltan $720» y **retira el borrador**
+(la Bandeja pasa de 3 a 2 pendientes). Borrada con «Borrar todo, también los cobros». Evidencia:
+`~/Claude/entregas/Yala-2026-12-11-ventas-en-cuotas-2-4-construir/evidencia/iphone14-0*.png`.
+
+**No probado en ningún aparato: el aviso de las 9:00 y su entrada en Bandeja › Avisos.** La revisión solo corre con el
+permiso de avisos concedido, y en modo prueba (`-uitest`) la app no lo pide (Ajustes › Yala Dev no tiene ni la fila de
+Notificaciones). Lo cubren `cuotaVencidaQuedaEnLaBandeja` y `cuotaNoVencidaOCobradaNoVaALaBandeja`, con mutante.
+
+## Guion para el iPhone 14 (Jürgen u otra sesión)
+
+Con Yala Dev arrancada normal (no en modo prueba), en una cuenta de staging y con los avisos permitidos:
+
+1. Planificación › Cuotas › «Ventas · te pagan» › «Venta en cuotas».
+2. Título `PRUEBA-aviso`, precio 300, 3 cuotas, primera cuota **hoy** (después de las 9:00), sin persona. Guardar.
+3. Manda Yala a segundo plano y vuelve a abrirla.
+4. Bandeja › Avisos: tiene que salir una entrada de `PRUEBA-aviso` (cuota 1). Tócala: abre Planificación.
+5. Vuelve a segundo plano y a primer plano: la entrada **no** se duplica.
+6. En la venta, «Cobré». Al día siguiente no debe salir aviso de esa cuota.
+7. Borra la venta.
