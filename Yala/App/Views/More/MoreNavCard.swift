@@ -2,14 +2,15 @@
 //  MoreNavCard.swift
 //  Yala
 //
-//  Mini-card de navegación del dashboard "Más" (lenguaje visual tipo Oura):
-//  icono con glow + título + enunciado corto. Reusa `.panelCard(small:)`.
+//  Tarjeta grande de la vista "Más": desde la opción B (2.4) son los dos accesos de
+//  arriba, con ícono, título y su frase corta. Reusa `.panelCard(small:)`.
 //
 
 import SwiftUI
 
 struct MoreNavCard: View {
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     let icon: String
     let title: String
@@ -34,11 +35,11 @@ struct MoreNavCard: View {
 
                 VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
                     HStack(spacing: DS.Spacing.xs) {
+                        // Vista Más 2.4: con texto grande el título baja de línea; nunca se encoge ni se corta.
                         Text(title)
                             .font(DS.Typography.subheadlineEmphasized)
                             .foregroundStyle(.primary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
+                            .fixedSize(horizontal: false, vertical: true)
 
                         if let badge {
                             Text(badge)
@@ -55,7 +56,8 @@ struct MoreNavCard: View {
                     Text(subtitle)
                         .font(DS.Typography.caption)
                         .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                        // Con texto de accesibilidad la tarjeta va sola en su fila: la frase entera, sin cortar.
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -76,16 +78,21 @@ struct MoreNavCard: View {
 /// dashboard "Más" (card vertical y card hero de Panel).
 struct AccentIconBadge: View {
     @Environment(\.yalaTheme) private var theme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let systemName: String
     var font: Font = DS.Typography.subheadline
     var tint: Color? = nil
+    /// Lado del badge: grande en las tarjetas, mediano en las filas de la vista Más.
+    var size: CGFloat = DS.Icon.badgeLarge
 
     var body: some View {
         let color = tint ?? theme.accent
         Image(systemName: systemName)
             .font(font)
             .foregroundStyle(tint ?? theme.accentText)
-            .frame(width: DS.Icon.badgeLarge, height: DS.Icon.badgeLarge)
+            // Con texto de accesibilidad el ícono crece: el recuadro crece con él en vez de dejarlo salirse.
+            .padding(dynamicTypeSize.isAccessibilitySize ? DS.Spacing.sm : 0)
+            .frame(minWidth: size, minHeight: size)
             .background(
                 RoundedRectangle(cornerRadius: DS.Radius.md, style: .continuous)
                     .fill(color.opacity(0.12))

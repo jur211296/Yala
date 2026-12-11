@@ -1497,6 +1497,7 @@ final class DataWipeService {
         defaults.removeObject(forKey: AppPreferences.Keys.panelMoneyAccountOverrides)  // Qué cuentas suman en «Tu dinero hoy»
         defaults.removeObject(forKey: AppPreferences.Keys.accountCardDesigns)  // El diseño de la tarjeta de cada cuenta
         defaults.removeObject(forKey: AppPreferences.Keys.moreSectionOrder)
+        defaults.removeObject(forKey: AppPreferences.Keys.moreTopAccesses)  // «Arriba, en grande» de la vista Más
         defaults.removeObject(forKey: AppPreferences.Keys.panelAccountsCollapsed)
         defaults.removeObject(forKey: AppPreferences.Keys.panelAmountsHidden)
         defaults.removeObject(forKey: AppPreferences.Keys.panelHeroKPIsOrder)

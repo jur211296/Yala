@@ -2,16 +2,17 @@
 //  MoreView.swift
 //  Yala
 //
-//  Dashboard de navegación de la tab "Más": muestra TODAS las páginas de la app
-//  (las del tab bar + las ocultas) y sus sub-tabs como mini-cards agrupadas en
-//  secciones temáticas (lenguaje visual tipo Oura). El orden de las secciones es
-//  configurable desde el editor del toolbar. En modo `groupInvite` solo muestra
-//  el CTA "Activar Yala completo".
+//  Dashboard de navegación de la tab "Más": TODAS las páginas de la app (las del
+//  tab bar + las ocultas) y sus sub-tabs. Desde la opción B (2.4, decisión de
+//  Jürgen del 11-dic-2026): dos accesos grandes arriba (Panel y Registros, o los
+//  que se elijan en Personalizar) y, debajo, cada sección como un bloque de filas
+//  de solo título. Qué va en cada sitio lo decide `VistaMasArmado`. En la shell de
+//  «Solo grupos» solo muestra el CTA "Activar Yala completo".
 //
 
 import SwiftUI
 
-/// Secciones reordenables del dashboard "Más" (Panel y Registros son las cards hero fijas aparte).
+/// Secciones reordenables del dashboard "Más". Los dos accesos de arriba van aparte (`VistaMasArmado.arriba`).
 enum MoreSectionKind: String, CaseIterable, Identifiable {
     case statistics
     case planning
@@ -64,13 +65,20 @@ struct MoreView: View {
         sessionState.isGroupsFocusedShell
     }
 
-    private let gridColumns = [
-        GridItem(.flexible(), spacing: DS.Spacing.md),
-        GridItem(.flexible(), spacing: DS.Spacing.md),
-    ]
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
+    /// Qué va arriba y qué filas lleva cada sección (sin huecos; respeta el orden guardado y «Solo gastos»).
+    private var armado: VistaMasArmado {
+        VistaMasArmado.armar(
+            ordenSecciones: appPreferences.moreSectionOrder,
+            arribaGuardado: appPreferences.moreTopAccesses,
+            soloGastos: sessionState.isExpensesOnlyMode
+        )
+    }
+
+    /// Las secciones que salen, en el orden de la persona. Una sección sin filas no está.
     private var orderedSectionKinds: [MoreSectionKind] {
-        MoreSectionKind.ordered(from: appPreferences.moreSectionOrder)
+        armado.secciones.map(\.kind)
     }
 
     /// Mismo criterio que `ProfileView.effectiveColorfulIcons`: el toggle de
@@ -166,7 +174,7 @@ struct MoreView: View {
     /// segunda, cuando la pestaña terminó de aparecer.
     private func revealGuideTarget() async {
         guard isRootPageShown, let ids = guideTargetIDs, !isGroupsFocusedShell else { return }
-        let sections = orderedSectionKinds.map { kind in (kind, items(for: kind).map(\.id)) }
+        let sections = orderedSectionKinds.map { kind in (kind, accesos(for: kind).map(\.rawValue)) }
         guard let kind = MorePlaceGuideScroll.section(containing: ids, in: sections) else { return }
         for delay in MorePlaceGuideScroll.revealDelays {
             do { try await Task.sleep(for: delay) } catch { return }
@@ -178,161 +186,66 @@ struct MoreView: View {
 
     @ViewBuilder
     private var dashboardContent: some View {
-        heroPanelCard
-
-        // Registros, junto a Panel: la lista de movimientos es lo que más se mira y antes vivía al fondo, en
-        // «Más herramientas» (auditoría UX 2.2, L8-1, opción B).
-        heroRecordsCard
+        // Arriba, los dos accesos grandes (por defecto Panel y Registros, opción B). Con texto de accesibilidad, uno por
+        // fila: lado a lado no caben sin cortar el título.
+        let arriba = armado.arriba
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                VStack(spacing: DS.Spacing.md) {
+                    ForEach(arriba) { topCard($0) }
+                }
+            } else {
+                HStack(alignment: .top, spacing: DS.Spacing.md) {
+                    ForEach(arriba) { topCard($0) }
+                }
+                // Las dos tarjetas miden lo que la más alta (frase de una o dos líneas).
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
 
         ForEach(orderedSectionKinds) { kind in
-            sectionView(kind)
+            MoreSectionBlock(
+                kind: kind,
+                accesos: accesos(for: kind),
+                tint: { iconColor($0.colorfulTint) },
+                action: open
+            )
         }
     }
 
-    /// Card destacada de Panel (full-width, layout horizontal).
-    private var heroPanelCard: some View {
-        heroCard(
-            icon: ConfigurableTab.panel.iconName,
-            title: L10n.Tab.panel,
-            subtitle: L10n.More.Subtitle.panel,
-            tint: iconColor(.electricIndigo),
-            identifier: "more_card_panel"
-        ) {
-            RouterEntryGate.shared.submit(.navigate(.panel))
-        }
+    /// Una de las dos tarjetas grandes de arriba: ícono, título y su frase corta.
+    private func topCard(_ acceso: MoreAccess) -> some View {
+        MoreNavCard(
+            icon: acceso.icon,
+            title: acceso.title,
+            subtitle: acceso.subtitle,
+            identifier: acceso.cardIdentifier,
+            iconColor: iconColor(acceso.colorfulTint),
+            action: { open(acceso) }
+        )
+        // Un acceso subido arriba sigue siendo destino de su guía «dónde vive cada cosa» (Y23-15).
+        .placeGuideAnchor(acceso.rawValue)
     }
 
-    /// Registros, con la misma forma que Panel y justo debajo (L8-1).
-    private var heroRecordsCard: some View {
-        heroCard(
-            icon: ConfigurableTab.records.iconName,
-            title: ConfigurableTab.records.displayName,
-            subtitle: L10n.More.Subtitle.records,
-            tint: iconColor(.yellow),
-            identifier: "more_card_records"
-        ) {
-            RouterEntryGate.shared.submit(.navigate(.recordsStandalone))
-        }
+    /// Las filas de una sección (sin los que están arriba).
+    private func accesos(for kind: MoreSectionKind) -> [MoreAccess] {
+        armado.secciones.first { $0.kind == kind }?.accesos ?? []
     }
 
-    private func heroCard(
-        icon: String,
-        title: String,
-        subtitle: String,
-        tint: Color,
-        identifier: String,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: DS.Spacing.md) {
-                AccentIconBadge(systemName: icon, font: DS.Typography.headline, tint: tint)
-
-                VStack(alignment: .leading, spacing: DS.Spacing.xxs) {
-                    Text(title)
-                        .font(DS.Typography.subheadlineEmphasized)
-                        .foregroundStyle(.primary)
-                    Text(subtitle)
-                        .font(DS.Typography.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(DS.Typography.chevron)
-                    .foregroundStyle(.tertiary)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .panelCard(small: true)
-        }
-        .buttonStyle(.plain)
-        .contentShape(Rectangle())
-        .accessibilityIdentifier(identifier)
-        .accessibilityElement(children: .combine)
-    }
-
-    private func sectionView(_ kind: MoreSectionKind) -> some View {
-        VStack(alignment: .leading, spacing: DS.Spacing.md) {
-            HStack(spacing: DS.Spacing.sm) {
-                Image(systemName: kind.icon)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(theme.accentText)
-                Text(kind.title)
-                    .font(DS.Typography.headline)
-                    .foregroundStyle(.primary)
-                Spacer()
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(.isHeader)
-
-            LazyVGrid(columns: gridColumns, spacing: DS.Spacing.md) {
-                ForEach(items(for: kind)) { item in
-                    MoreNavCard(
-                        icon: item.icon,
-                        title: item.title,
-                        subtitle: item.subtitle,
-                        identifier: "more_card_\(item.id)",
-                        badge: item.badge,
-                        iconColor: item.iconColor,
-                        action: item.action
-                    )
-                    // Destino de las guías «dónde vive cada cosa» (Y23-15).
-                    .placeGuideAnchor(item.id)
-                }
-            }
-        }
-    }
-
-    private func items(for kind: MoreSectionKind) -> [NavItem] {
-        switch kind {
-        case .statistics:
-            return [
-                NavItem(id: "insights", icon: DetailViewTab.insights.icon, title: DetailViewTab.insights.title, subtitle: L10n.More.Subtitle.insights, iconColor: iconColor(.blue)) {
-                    navigation.navigateToDetail(.insights)
-                },
-                NavItem(id: "trends", icon: DetailViewTab.trends.icon, title: DetailViewTab.trends.title, subtitle: L10n.More.Subtitle.trends, iconColor: iconColor(.green)) {
-                    navigation.navigateToDetail(.trends)
-                },
-                NavItem(id: "categories", icon: DetailViewTab.categories.icon, title: DetailViewTab.categories.title, subtitle: L10n.More.Subtitle.distribution, iconColor: iconColor(.orange)) {
-                    navigation.navigateToDetail(.categories)
-                },
-            ]
-        case .planning:
-            return [
-                NavItem(id: "budgets", icon: PlanningTab.budgets.icon, title: PlanningTab.budgets.displayName, subtitle: L10n.More.Subtitle.budgets, iconColor: iconColor(.purple)) {
-                    navigation.navigateToBudgets()
-                },
-                NavItem(id: "scheduledPayments", icon: PlanningTab.scheduledPayments.icon, title: PlanningTab.scheduledPayments.displayName, subtitle: L10n.More.Subtitle.scheduledPayments, iconColor: iconColor(.mint)) {
-                    navigation.navigateToScheduledPayments()
-                },
-            ]
-        case .reports:
-            var reports: [NavItem] = [
-                NavItem(id: "comparativa", icon: ReportTab.comparativa.icon, title: ReportTab.comparativa.title, subtitle: L10n.More.Subtitle.comparative, iconColor: iconColor(.brown)) {
-                    navigation.navigateToReport(.comparativa)
-                },
-            ]
-            // En Solo Gastos, Flujo de Caja se oculta (SSOT compartido con el chip de Reportes).
-            if ReportTab.visibleTabs(expensesOnly: SessionState.shared.isExpensesOnlyMode).contains(.flujoDeCaja) {
-                reports.append(
-                    NavItem(id: "flujoDeCaja", icon: ReportTab.flujoDeCaja.icon, title: ReportTab.flujoDeCaja.title, subtitle: L10n.More.Subtitle.cashFlow, iconColor: iconColor(.cyan)) {
-                        navigation.navigateToReport(.flujoDeCaja)
-                    }
-                )
-            }
-            return reports
-        case .tools:
-            // Registros ya no va aquí: sube junto a Panel (`heroRecordsCard`, L8-1).
-            return [
-                NavItem(id: "groups", icon: ConfigurableTab.groups.iconName, title: ConfigurableTab.groups.displayName, subtitle: L10n.More.Subtitle.groups, iconColor: iconColor(.hotPink)) {
-                    RouterEntryGate.shared.submit(.navigate(.groups))
-                },
-                NavItem(id: "profile", icon: "person.crop.circle.fill", title: L10n.Profile.title, subtitle: L10n.More.Subtitle.profile, iconColor: iconColor(.gray)) {
-                    showProfile = true
-                },
-            ]
+    /// Adónde lleva cada acceso: los mismos destinos que las tarjetas de antes de la opción B.
+    private func open(_ acceso: MoreAccess) {
+        switch acceso {
+        case .panel: RouterEntryGate.shared.submit(.navigate(.panel))
+        case .records: RouterEntryGate.shared.submit(.navigate(.recordsStandalone))
+        case .insights: navigation.navigateToDetail(.insights)
+        case .trends: navigation.navigateToDetail(.trends)
+        case .categories: navigation.navigateToDetail(.categories)
+        case .budgets: navigation.navigateToBudgets()
+        case .scheduledPayments: navigation.navigateToScheduledPayments()
+        case .comparativa: navigation.navigateToReport(.comparativa)
+        case .flujoDeCaja: navigation.navigateToReport(.flujoDeCaja)
+        case .groups: RouterEntryGate.shared.submit(.navigate(.groups))
+        case .profile: showProfile = true
         }
     }
 
@@ -382,19 +295,6 @@ struct MoreView: View {
         .solidCard(radius: DS.Radius.xl)
         .dsSubtleShadow()
     }
-}
-
-// MARK: - Navigation model
-
-/// Una card del dashboard "Más" (página o sub-tab) con su acción de navegación.
-private struct NavItem: Identifiable {
-    let id: String
-    let icon: String
-    let title: String
-    let subtitle: String
-    var badge: String? = nil
-    var iconColor: Color? = nil
-    let action: () -> Void
 }
 
 /// Dónde desplazar Más para que se vea lo que señala una guía de lugar.

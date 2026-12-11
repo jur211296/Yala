@@ -2,8 +2,9 @@
 //  MoreEditorSheet.swift
 //  Yala
 //
-//  Editor del dashboard "Más" (icono del toolbar): reordenar las secciones del
-//  dashboard y configurar las pestañas del tab bar (reutiliza TabBarConfigView).
+//  Editor del dashboard "Más" (icono del toolbar): elegir los dos accesos de arriba
+//  (vista Más 2.4), reordenar las secciones y configurar las pestañas del tab bar
+//  (reutiliza TabBarConfigView).
 //
 
 import SwiftUI
@@ -21,6 +22,8 @@ struct MoreEditorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: DS.Spacing.xxl) {
+                        // Vista Más 2.4: qué dos accesos van arriba, en grande. Va primero, como en la vista.
+                        MoreTopAccessEditorBlock()
                         sectionsReorderBlock
                         tabBarConfigBlock
                     }
@@ -143,4 +146,5 @@ struct MoreEditorSheet: View {
 #Preview {
     MoreEditorSheet()
         .previewAppPreferences()
+        .environment(SessionState.shared)
 }
