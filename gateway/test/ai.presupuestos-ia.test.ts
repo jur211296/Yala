@@ -7,7 +7,6 @@
  * falso).
  */
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import app from "../src/index";
 import type { Env } from "../src/env";
@@ -173,10 +172,9 @@ describe("budgets.suggest · sugerencias de presupuestos de la IA (Pro)", () => 
   });
 
   it("la app nombra la tarea igual (ProxyTask) y su prompt vive en InsightsLLMService", () => {
-    const root = resolve(__dirname, "../..");
-    const factory = readFileSync(resolve(root, "Yala/App/Services/ProxyClientFactory.swift"), "utf8");
+    const factory = readFileSync(new URL("../../Yala/App/Services/ProxyClientFactory.swift", import.meta.url), "utf8");
     expect(factory).toContain('case budgetsSuggest = "budgets.suggest"');
-    const service = readFileSync(resolve(root, "Yala/Services/InsightsLLMService.swift"), "utf8");
+    const service = readFileSync(new URL("../../Yala/Services/InsightsLLMService.swift", import.meta.url), "utf8");
     expect(service).toContain("ProxyClientFactory.makeOpenAI(task: .budgetsSuggest)");
     expect(service).toContain("static func budgetSuggestionsSystemPrompt(");
   });
