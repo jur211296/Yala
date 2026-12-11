@@ -8,6 +8,7 @@
 
 import Foundation
 import SwiftData
+import OSLog
 
 /// Service that checks for due scheduled payments and creates drafts in the inbox
 @MainActor
@@ -58,6 +59,8 @@ struct ScheduledPaymentDraftService {
         var hasChanges = mergeIdenticalPendingDrafts(context: context)
         // Antes de crear nada: los pendientes de una ocurrencia que la persona ya descartó se archivan.
         if archiveDraftsOfDismissedOccurrences(context: context) { hasChanges = true }
+        // Y las copias de una ocurrencia que ya tiene su registro (las crea otro dispositivo antes de bajar la nube) se quitan.
+        if retireDraftsOfPaidOccurrences(context: context) > 0 { hasChanges = true }
         // Y los «elige categoría» que dejó aprobar un gasto compartido planificado antes del arreglo.
         if classifyPointersOfApprovedGroupPlannedExpenses(context: context) { hasChanges = true }
 
@@ -261,6 +264,85 @@ struct ScheduledPaymentDraftService {
             changed = true
         }
         return changed
+    }
+
+    // MARK: - Copias de un pago ya registrado
+
+    private static let bandejaLogger = Logger(subsystem: "com.yala", category: "BandejaSinReaparecer")
+
+    /// Quita (borra) cada borrador PENDIENTE de un pago planificado que es, con certeza, la copia de una ocurrencia que ya
+    /// tiene su registro (`PagoYaRegistradoLogic`; encargo de la card YAL-380, 11-dic-2026). Es el caso de dos
+    /// dispositivos: uno abre Yala sin haber bajado la nube, `processDuePayments` crea con lo que tiene en local el
+    /// borrador de un pago que el otro ya pagó, y la copia llega al otro por el pull. Se borra y no se archiva: es una copia
+    /// que hizo la app, no una decisión de la persona (mismo criterio que `mergeIdenticalPendingDrafts`), y archivada
+    /// «Volver a pendientes» la devolvería a este barrido. Lo dudoso no se toca. Idempotente; NO guarda: guarda quien llama.
+    ///
+    /// `whileInboxLoads`: la Bandeja lo pide al abrirse, antes de montar sus filas (ninguna hoja de borrador puede estar
+    /// abierta todavía). Los demás llamadores esperan, como la fusión de idénticos, a que la Bandeja no esté a la vista.
+    /// Devuelve cuántos quitó.
+    @discardableResult
+    static func retireDraftsOfPaidOccurrences(context: ModelContext, whileInboxLoads: Bool = false) -> Int {
+        guard whileInboxLoads || !inboxIsOnScreen() else { return 0 }
+        // Borra y quien llama guarda: no durante el import del restore de iCloud (mismo gate que `processDuePayments`).
+        guard iCloudSyncService.shared.isImportQuiescent else { return 0 }
+        let drafts: [InboxDraft]
+        do {
+            drafts = try context.fetch(FetchDescriptor<InboxDraft>(predicate: #Predicate<InboxDraft> {
+                $0.statusRaw == "pending" && $0.sourceScheduledPaymentID != nil && $0.joinRecordRaw == nil
+            }))
+        } catch {
+            #if DEBUG
+            print("ScheduledPaymentDraftService: Error fetching drafts of paid occurrences: \(error)")
+            #endif
+            return 0
+        }
+        let candidates = drafts.filter {
+            $0.sourceType == .scheduledPayment || $0.sourceType == .subscription
+        }
+        guard !candidates.isEmpty else { return 0 }
+
+        let paymentIDs = Set(candidates.compactMap(\.sourceScheduledPaymentID))
+        let payments: [ScheduledPayment]
+        let linked: [TransactionItem]
+        do {
+            payments = try context.fetch(FetchDescriptor<ScheduledPayment>())
+            linked = try context.fetch(FetchDescriptor<TransactionItem>(predicate: #Predicate<TransactionItem> {
+                $0.scheduledPaymentID != nil
+            }))
+        } catch {
+            // Sin leer el pago o sus registros no hay certeza: no se quita nada.
+            #if DEBUG
+            print("ScheduledPaymentDraftService: Error reading payments for paid occurrences: \(error)")
+            #endif
+            return 0
+        }
+        let paymentsByID = Dictionary(payments.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        var recordDatesByPayment: [String: [Date]] = [:]
+        for transaction in linked {
+            guard let paymentID = transaction.scheduledPaymentID, paymentIDs.contains(paymentID) else { continue }
+            recordDatesByPayment[paymentID, default: []].append(transaction.date)
+        }
+
+        var retired = 0
+        for draft in candidates {
+            guard let paymentID = draft.sourceScheduledPaymentID, let payment = paymentsByID[paymentID],
+                  let records = recordDatesByPayment[paymentID] else { continue }
+            let borrador = PagoYaRegistradoLogic.Borrador(
+                fecha: draft.date ?? draft.createdAt, createdAt: draft.createdAt, updatedAt: draft.updatedAt,
+                tieneUnion: draft.joinRecordRaw != nil, esDeGrupo: draft.splitGroupZoneID != nil || payment.isGroupPayment,
+                esAdelanto: draft.originReasonKey == PagoYaRegistradoLogic.marcaDeAdelanto)
+            guard PagoYaRegistradoLogic.esCopiaDeUnPagoRegistrado(
+                borrador, schedule: payment.occurrenceSchedule, pagoActivo: payment.isActive,
+                fechasDeRegistrosEnlazados: records) else { continue }
+            // La fila se desmonta antes del borrado (crash de iOS 27 al leer un modelo borrado, card f8rj).
+            InboxRowPruneCoordinator.shared.pruneRow(draft.persistentModelID)
+            context.delete(draft)
+            retired += 1
+        }
+        if retired > 0 {
+            bandejaLogger.notice("Copias de pagos ya registrados quitadas de la Bandeja: \(retired, privacy: .public)")
+        }
+        return retired
     }
 
     // MARK: - Borradores idénticos
@@ -781,6 +863,8 @@ struct ScheduledPaymentDraftService {
         // Create draft with today's date
         let draft = createDraft(from: payment, context: context)
         draft.date = Calendar.current.startOfDay(for: Date.now)
+        // Para que el barrido de copias no lo tome por copia de la ocurrencia de hoy si ya está pagada (card YAL-380).
+        draft.originReasonKey = PagoYaRegistradoLogic.marcaDeAdelanto
         context.insert(draft)
 
         // Do NOT advance nextDueDate / set lastPaidDate here: same contract as

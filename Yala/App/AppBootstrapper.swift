@@ -63,6 +63,9 @@ final class AppBootstrapper {
     private var remoteChangeLeadingFired = false
     private var lastNotificationCheckDate = Date.distantPast
     private var lastProcessDuePaymentsDate = Date.distantPast
+    /// El paso 4 del arranque espera a tener el almacén al día antes de crear borradores (card YAL-380): mientras tanto,
+    /// el primer plano no los crea con datos viejos.
+    private var bootDuePaymentsWaitingForStore = false
     private let logger = Logger(subsystem: "com.yala", category: "Bootstrap")
     /// Cached on the main actor so the `.transactionsImportedFromSync` observer
     /// can resolve it without capturing a non-Sendable `ModelContext` in its
@@ -298,8 +301,24 @@ final class AppBootstrapper {
         // 3. Load subscription status
         await loadSubscriptionStatus()
 
-        // 4. Process due scheduled payments (create inbox drafts)
-        if !uiTestActive { processDueScheduledPayments(context: context) }
+        // 4. Process due scheduled payments (create inbox drafts). Espera a que el almacén esté al día, como sus vecinos
+        //    (card YAL-380, 11-dic-2026): en la nube, con lo que este teléfono tenía antes de bajar, creaba el borrador de
+        //    pagos que otro dispositivo ya había pagado (medido en producción: Disney+, Supabase y Prime Video). El tope es
+        //    el de la espera (120 s); vencido, crea igual con lo que hay, y lo que sobre lo quita el barrido de copias
+        //    (`retireDraftsOfPaidOccurrences`). Mientras espera, el primer plano no lo adelanta.
+        if !uiTestActive {
+            bootDuePaymentsWaitingForStore = true
+            Task { @MainActor in
+                defer { bootDuePaymentsWaitingForStore = false }
+                // `false` es también la espera vencida: entonces crea igual; solo se calla con el almacén cambiado.
+                _ = await awaitPersonalStoreReady(for: context)
+                guard BootStoreLiveness.isMounted(context) else {
+                    SaveBreadcrumb.deferred("AppBootstrapper.processDueScheduledPayments", "store swapped while waiting")
+                    return
+                }
+                processDueScheduledPayments(context: context)
+            }
+        }
 
         // 4b. Materializar gastos de Apple Pay / dictados de Siri encolados por sus intents
         // (App Group → InboxDraft). Los intents ya no tocan SwiftData; la app crea los borradores
@@ -2781,7 +2800,7 @@ final class AppBootstrapper {
         // Process due scheduled payments (creates inbox drafts for warm resume)
         // Throttle: skip if bootstrap just ran (< 30 seconds ago) to prevent duplicate drafts
         let shouldProcessPayments = Date.now.timeIntervalSince(lastProcessDuePaymentsDate) > 30.0
-        if shouldProcessPayments {
+        if shouldProcessPayments, !bootDuePaymentsWaitingForStore {
             processDueScheduledPayments(context: context)
         }
         // Materializar gastos de Apple Pay / dictados de Siri encolados por sus intents; refrescar
