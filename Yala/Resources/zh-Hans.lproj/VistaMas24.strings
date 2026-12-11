@@ -1,0 +1,4 @@
+/* Vista Más 2.4 (opción B): «Arriba, en grande» en Personalizar. */
+
+"vistamas.editor.top.header" = "顶部大卡片";
+"vistamas.editor.top.footer" = "选择显示在顶部的两个入口。点按其他入口时，会替换在顶部最久的那个。";

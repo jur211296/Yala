@@ -1,0 +1,4 @@
+/* Vista Más 2.4 (opción B): «Arriba, en grande» en Personalizar. */
+
+"vistamas.editor.top.header" = "En haut, en grand";
+"vistamas.editor.top.footer" = "Choisis les deux accès affichés en haut. Si tu en touches un autre, il remplace celui qui y est depuis le plus longtemps.";

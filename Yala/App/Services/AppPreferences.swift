@@ -784,6 +784,15 @@ final class AppPreferences {
         }
     }
 
+    /// Los dos accesos que van arriba, en grande, en la vista Más (rawValues de `MoreAccess`; «Arriba, en grande» en
+    /// Personalizar, vista Más 2.4). Vacío → Panel y Registros. Por aparato, como el orden de secciones.
+    var moreTopAccesses: [String] = [] {
+        didSet {
+            guard oldValue != moreTopAccesses else { return }
+            persistString(moreTopAccesses.joined(separator: ","), forKey: Keys.moreTopAccesses, synced: false)
+        }
+    }
+
     /// One-shot migration sentinel. Per-device (NOT synced via iCloud KV).
     var panelPrefsMigratedV2: Bool = false {
         didSet {
@@ -1418,6 +1427,9 @@ final class AppPreferences {
         if let value = parseList(defaults.string(forKey: Keys.moreSectionOrder)) {
             moreSectionOrder = value
         }
+        if let value = parseList(defaults.string(forKey: Keys.moreTopAccesses)) {
+            moreTopAccesses = value
+        }
         panelPrefsMigratedV2 = defaults.bool(forKey: Keys.panelPrefsMigratedV2)
         panelAccountsCollapsed = loadBool(Keys.panelAccountsCollapsed, defaultIfMissing: true)
         panelAmountsHidden = defaults.bool(forKey: Keys.panelAmountsHidden)
@@ -1703,6 +1715,7 @@ final class AppPreferences {
         static let panelMoneyAccountOverrides = "panelMoneyAccountOverrides"
         static let accountCardDesigns = "accountCardDesigns"
         static let moreSectionOrder = "moreSectionOrder"
+        static let moreTopAccesses = "moreTopAccesses"
         static let panelPrefsMigratedV2 = "panelPrefsMigratedV2"
 
         /// Todo lo que define «lo que ve un usuario nuevo» en el Panel: el centinela

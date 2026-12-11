@@ -1,0 +1,16 @@
+{
+  "area": "vista-mas-2-4",
+  "codeGlobs": [
+    "Yala/App/Logic/VistaMas24/*.swift",
+    "Yala/App/Views/More/VistaMas24/*.swift",
+    "Yala/App/Views/More/MoreView.swift",
+    "Yala/App/Views/More/MoreNavCard.swift",
+    "Yala/App/Views/More/MoreEditorSheet.swift",
+    "Yala/Utils/L10n+VistaMas24.swift"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/VistaMasUITests | unit:YalaTests/VistaMas24/VistaMasArmadoTests — 2026-12-11 (vista Más, opción B elegida por Jürgen): dos accesos grandes arriba (Panel y Registros por defecto, se cambian en Personalizar › «Arriba, en grande»; clave moreTopAccesses, por aparato, la borra «Empezar de cero») y cada sección como bloque de filas de solo título, en el orden de Personalizar, sin secciones vacías y con Flujo de caja oculto en «Solo gastos». Con AX5 las dos tarjetas van una por fila. Capturas en docs/qa/vista-mas-2-4/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-11"
+}

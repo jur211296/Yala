@@ -53,9 +53,12 @@ final class GuiasSenalanBienUITests: XCTestCase {
         for _ in 0..<4 { app.swipeUp() }
         let window = app.frame
         let navBottom = app.navigationBars.firstMatch.frame.maxY
-        XCTAssertFalse(insights.exists && insights.frame.minY >= navBottom && insights.frame.maxY <= window.maxY,
-                       "El escenario necesita Más desplazado, con Estadísticas fuera de la vista.")
-        attach(app, "mas-desplazado")
+        // Vista Más 2.4 (opción B): Más mide poco más de una pantalla y en un iPhone grande Estadísticas puede seguir a
+        // la vista tras desplazar. Ya no es una condición del escenario: se anota y la prueba sigue con lo que fija (la
+        // guía enmarca Estadísticas entera a la vista y «Entendido» vuelve al Panel). El desplazamiento hasta la sección
+        // lo fija `GuiasPaso6Tests.moreRevealsTheTarget`.
+        let statsAlreadyVisible = insights.exists && insights.frame.minY >= navBottom && insights.frame.maxY <= window.maxY
+        attach(app, statsAlreadyVisible ? "mas-desplazado-estadisticas-a-la-vista" : "mas-desplazado")
 
         // De vuelta al Panel, el paso 6.
         app.selectTabExpandingCompactBar(.panel)
