@@ -48,6 +48,10 @@ struct ApplePayDraftService {
 
         // peek (NO consume): un fetch/save fallido o un crash antes del save deja la cola intacta →
         // se reintenta. Solo borramos las keys tras un `save()` exitoso (consume-after-save).
+        // Live Activities 2.4: el «Deshacer» de la tarjeta que llegó con Yala cerrada devuelve ese gasto a la Bandeja.
+        // Los pedidos de la tarjeta viven junto a la cola: un test que inyecta la suya los aísla igual.
+        LiveActivities24ApplePay.cumplirDeshacerPendientes(context: context, defaults: pendingStoreDefaults)
+
         let pending = ApplePayPendingStore.peekAll(defaults: pendingStoreDefaults)
         guard !pending.isEmpty else { return 0 }
 
@@ -77,6 +81,7 @@ struct ApplePayDraftService {
         var droppedKeys: [String] = []
         // Avisos que se limpian solos (2.3): de qué pago encolado sale cada borrador.
         var linked: [(reference: String, key: String)] = []
+        var liveCards: [(referencia: String, tarjeta: String?, draft: InboxDraft)] = []
 
         for (key, payload) in pending {
             // Descartar montos no parseables o cero (un pago real nunca es 0; ej. auth/hold).
@@ -169,6 +174,7 @@ struct ApplePayDraftService {
             arrivals.append(InboxArrivalJoin.Arrival(
                 draft: draft, currencyCode: parsed.ambiguousSymbol == nil ? parsed.currency : nil, last4: payload.card))
             linked.append((NotificacionesQueSeLimpian.referenciaApplePay(payload.id), ClaveBorrador.de(draft.createdAt)))
+            liveCards.append((NotificacionesQueSeLimpian.referenciaApplePay(payload.id), payload.card, draft))
             materializedKeys.append(key)
         }
 
@@ -207,6 +213,9 @@ struct ApplePayDraftService {
         for link in linked {
             VinculosDeAvisos.apuntar(referencia: link.reference, claves: [link.key])
         }
+        // Live Activities 2.4: la sugerencia de la tarjeta para la próxima vez y el «Guardar» que se tocó con Yala cerrada.
+        LiveActivities24ApplePay.alCrearBorradores(
+            liveCards.filter { !joined.isAbsorbed($0.draft) }, context: context, defaults: pendingStoreDefaults)
         // La capa de IA liviana si está encendida (2.3.1); si no, con Pro, lo que faltó lo propone la IA (2.3,
         // aviso-banco-push). Lo absorbido por la Bandeja sin duplicados ya no es un borrador propio: se salta.
         if !BandejaIAServicio.lanzar(bandeja.filter { !joined.isAbsorbed($0.draft) }, context: context) {
@@ -288,6 +297,7 @@ struct ApplePayDraftService {
                 FetchDescriptor<Account>(predicate: #Predicate<Account> { $0.isSystemAccount == false })
             )
             ApplePayCurrencyHint.write(currencyHint(lastUsedShortcutID: LastUsedAccountStore.read(), accounts: accounts))
+            LiveActivities24ApplePay.refrescarSugerencias(context: context)
         } catch {
             #if DEBUG
             print("ApplePayDraftService: Error refreshing currency hint: \(error)")

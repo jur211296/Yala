@@ -144,6 +144,8 @@
 				App/Logic/Helpers/WidgetInsightsLogic.swift,
 				App/Logic/Helpers/ScheduledPaymentWidgetPay.swift,
 				App/Logic/Helpers/WidgetSelectionFallback.swift,
+				App/Intents/LiveActivities24/LiveActivities24Intents.swift,
+				App/Logic/LiveActivities24/LiveActivities24Atributos.swift,
 				Shared/ControlCenterIntents.swift,
 				Shared/ScheduledPaymentWidgetIntents.swift,
 			);

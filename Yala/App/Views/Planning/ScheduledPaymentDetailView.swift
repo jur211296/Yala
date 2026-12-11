@@ -164,6 +164,19 @@ struct ScheduledPaymentDetailView: View {
         .task {
             linkedTransactions = viewModel.fetchLinkedTransactions(for: payment)
         }
+        .task { await openEditorIfALiveActivityAsked() }
+    }
+
+    /// «Editar» o «Elegir cuenta» de la tarjeta del pago (Live Activities 2.4): el detalle llega empujado y el editor se
+    /// abre encima. Espera a que termine el empuje: una hoja pedida a mitad de la animación UIKit la descarta.
+    private func openEditorIfALiveActivityAsked() async {
+        guard LiveActivities24AbrirEditor.shared.consumir(payment.id) else { return }
+        do {
+            try await Task.sleep(for: .milliseconds(450))
+        } catch {
+            return
+        }
+        showEditor = true
     }
 
     // MARK: - Estado y acciones (L10-8 B)

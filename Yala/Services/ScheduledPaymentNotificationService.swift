@@ -16,6 +16,7 @@
 //
 
 import Foundation
+import UIKit
 import SwiftData
 
 /// Service for checking scheduled payments and sending personalized notifications
@@ -230,7 +231,12 @@ final class ScheduledPaymentNotificationService {
                 type: .dueDate
             ) else { continue }
 
-            guard await sendPaymentNotification(payment: payment, type: .dueToday) else { continue }
+            // Live Activities 2.4: con la app delante, el pago sale como tarjeta («Editar» y «Marcar pagado») y este
+            // aviso espera 5 minutos detrás de ella. Si no se puede, el aviso de siempre.
+            let openedCard = await openDueTodayCard(payment: payment, draftDate: draftDate)
+            if !openedCard {
+                guard await sendPaymentNotification(payment: payment, type: .dueToday) else { continue }
+            }
             tracker.markNotified(paymentID: payment.id, date: today, type: .dueDate)
             payment.lastNotifiedDate = today
         }
@@ -505,6 +511,19 @@ final class ScheduledPaymentNotificationService {
         case dueToday
         case dueSoon(days: Int)
         case overdue
+    }
+
+    /// La tarjeta del pago que vence hoy, con el texto del aviso de hoy como respaldo. Solo con la app activa (iOS no
+    /// abre tarjetas desde segundo plano), fuera de los tests con su envío sustituido y si el aviso saldría ahora.
+    private func openDueTodayCard(payment: ScheduledPayment, draftDate: Date) async -> Bool {
+        guard sendOverride == nil, UIApplication.shared.applicationState == .active,
+              LiveActivities24Gestor.permite(.venceHoy) else { return false }
+        let amount = YalaFormatterStatic.currency(
+            value: payment.amount, currencyCode: payment.currencyCode, isEstimate: payment.isVariableAmount)
+        return await LiveActivities24Pago.abrir(
+            payment: payment, vencimiento: draftDate, titulo: payment.name,
+            cuerpo: L10n.Notifications.ScheduledPayment.dueToday(payment.name, amount),
+            enlace: AlertDeepLink.scheduledPayment.deepLink(for: payment.id))
     }
 
     private func sendPaymentNotification(payment: ScheduledPayment, type: PaymentNotificationType) async -> Bool {

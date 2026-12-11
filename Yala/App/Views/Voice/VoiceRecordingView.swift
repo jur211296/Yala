@@ -32,6 +32,7 @@ struct VoiceRecordingView: View {
     @Environment(VoiceTranscriptionService.self) private var voiceTranscriptionService
     @Environment(TranscriptionParserService.self) private var transcriptionParserService
     @Environment(AppPreferences.self) private var appPreferences
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(CurrencyConverter.self) private var currencyConverter
 
     @State private var recorder = AudioRecorderService.shared
@@ -72,6 +73,9 @@ struct VoiceRecordingView: View {
     /// «Apuntarlo a mano» (UX 2.2 · L4-3): cuando la voz no puede, Nuevo registro sube encima y, al cerrarse, se cierra
     /// también esta hoja.
     @State private var showManualEntry = false
+    /// Live Activities 2.4: salir de Yala pausa la grabación (no hay audio en segundo plano); «Seguir» la retoma.
+    @State private var pausedInBackground = false
+    @State private var pausedDuration: TimeInterval = 0
 
     /// Para cambiar a la entrada por imagen cuando no hay conexión.
     var onSwitchToImage: (() -> Void)?
@@ -139,6 +143,11 @@ struct VoiceRecordingView: View {
         .announcesEntryPhase(phaseAnnouncement)
         .task { await startListening() }
         .onDisappear(perform: tearDown)
+        .modifier(VoiceLiveActivityHooks(
+            scenePhase: scenePhase, phase: phase, liveText: liveText, request: LiveActivities24Voz.shared.peticion,
+            onBackground: pauseForBackground, onPhase: reportPhaseToLiveActivity,
+            onLiveText: { LiveActivities24Voz.shared.escuchando(duracion: listeningDuration, texto: $0) },
+            onRequest: handleLiveActivityRequest))
         // «Convertir a gasto compartido» desde la hoja del borrador, como en la Bandeja (bug del 2026-11-03).
         .draftGroupConversionFlow($conversionRequest, onFinished: afterGroupConversion)
         .sheet(isPresented: $showManualEntry, onDismiss: { dismiss() }) {
@@ -337,7 +346,7 @@ struct VoiceRecordingView: View {
     private var listeningContent: some View {
         VStack(spacing: DS.Spacing.md) {
             VStack(spacing: DS.Spacing.xs) {
-                Text(L10n.Chat.listening)
+                Text(pausedInBackground ? LiveActivities24Texto.Voz.pausa : L10n.Chat.listening)
                     .font(DS.Typography.title3)
                     .foregroundStyle(.thPrimaryText)
                 Text(returnsToReview ? L10n.EstoLei.appendNoteVoice : L10n.Chat.voiceHint)
@@ -360,8 +369,14 @@ struct VoiceRecordingView: View {
             HStack(spacing: DS.Spacing.md) {
                 secondaryButton(L10n.Action.cancel, identifier: "voice_cancel", action: cancelListening)
                     .accessibilityLabel(L10n.Accessibility.discardRecording)
-                primaryButton(L10n.Action.done, isEnabled: phase == .listening, identifier: "voice_done") {
-                    Task { await finishListening() }
+                if pausedInBackground {
+                    primaryButton(LiveActivities24Texto.Boton.seguir, isEnabled: true, identifier: "voice_resume") {
+                        resumeAfterPause()
+                    }
+                } else {
+                    primaryButton(L10n.Action.done, isEnabled: phase == .listening, identifier: "voice_done") {
+                        Task { await finishListening() }
+                    }
                 }
             }
         }
@@ -371,7 +386,8 @@ struct VoiceRecordingView: View {
     }
 
     private var listeningDuration: TimeInterval {
-        demoTask != nil ? demoDuration : recorder.recordingDuration
+        if pausedInBackground { return pausedDuration }
+        return demoTask != nil ? demoDuration : recorder.recordingDuration
     }
 
     private var liveText: String {
@@ -801,6 +817,7 @@ struct VoiceRecordingView: View {
         if UITestHooks.voiceResult != nil {
             phase = .listening
             if UITestHooks.voiceLivePreview { startDemoLivePreview() }
+            LiveActivities24Voz.shared.empezar()
             return
         }
         #endif
@@ -808,6 +825,7 @@ struct VoiceRecordingView: View {
             try await recorder.startRecording()
             phase = .listening
             livePreview.start(languageCode: appPreferences.voiceLanguage.isoCode)
+            LiveActivities24Voz.shared.empezar()
             DS.Haptic.medium()
         } catch let error as RecordingError {
             phase = .failure(VoiceEntryFlowLogic.failure(for: error))
@@ -821,6 +839,7 @@ struct VoiceRecordingView: View {
 
     private func finishListening() async {
         recordedDuration = listeningDuration
+        pausedInBackground = false
         stopLivePreview()
         #if DEBUG
         if UITestHooks.voiceResult != nil {
@@ -848,6 +867,8 @@ struct VoiceRecordingView: View {
     private func cancelListening() {
         stopLivePreview()
         recorder.cancelRecording()
+        pausedInBackground = false
+        LiveActivities24Voz.shared.cerrar()
         if returnsToReview {
             backToReview()
         } else {
@@ -876,6 +897,77 @@ struct VoiceRecordingView: View {
         }
         appendsNextRecording = false
         phase = .review
+    }
+
+    // MARK: - Pausa y tarjeta (Live Activities 2.4)
+
+    /// Salir de Yala con la grabación en marcha la pausa: sin audio en segundo plano, iOS la cortaría.
+    private func pauseForBackground() {
+        guard phase == .listening, !pausedInBackground else { return }
+        pausedDuration = listeningDuration
+        pausedInBackground = true
+        stopLivePreview()
+        recorder.pauseRecording()
+        LiveActivities24Voz.shared.pausada(duracion: pausedDuration)
+    }
+
+    /// «Seguir» (en la hoja o en la tarjeta): la misma grabación, desde donde se quedó.
+    private func resumeAfterPause() {
+        guard pausedInBackground else { return }
+        if recorder.state == .recording {
+            do {
+                try recorder.resumeRecording()
+            } catch {
+                #if DEBUG
+                print("VoiceRecordingView: Error resuming recording: \(error)")
+                #endif
+                pausedInBackground = false
+                recorder.cancelRecording()
+                phase = .failure(.generic)
+                return
+            }
+            livePreview.start(languageCode: appPreferences.voiceLanguage.isoCode)
+        }
+        #if DEBUG
+        if UITestHooks.voiceResult != nil, UITestHooks.voiceLivePreview { startDemoLivePreview() }
+        #endif
+        pausedInBackground = false
+        LiveActivities24Voz.shared.reanudada(duracion: pausedDuration)
+        DS.Haptic.medium()
+    }
+
+    private func handleLiveActivityRequest() {
+        guard let request = LiveActivities24Voz.shared.consumir() else { return }
+        switch request {
+        case .seguir:
+            resumeAfterPause()
+        case .listo:
+            guard phase == .listening, !pausedInBackground else { return }
+            Task { await finishListening() }
+        case .cancelar:
+            guard phase == .listening || phase == .starting else { return }
+            cancelListening()
+        }
+    }
+
+    /// Lo entendido queda en la Bandeja: la tarjeta lo dice 2 minutos. Un fallo, también.
+    private func reportPhaseToLiveActivity(_ newPhase: Phase) {
+        switch newPhase {
+        case .review:
+            LiveActivities24Voz.shared.terminar(resumen: liveActivitySummary)
+        case .failure:
+            LiveActivities24Voz.shared.terminar(resumen: nil)
+        case .starting, .listening, .processing:
+            break
+        }
+    }
+
+    private var liveActivitySummary: String {
+        guard let first = drafts.first else { return "" }
+        let amount = YalaFormatterStatic.currency(
+            value: abs(first.amount ?? 0), currencyCode: first.displayCurrencyCode ?? "", isEstimate: false)
+        let base = [amount, first.note].filter { !$0.isEmpty }.joined(separator: " · ")
+        return drafts.count > 1 ? "\(base) (+\(drafts.count - 1))" : base
     }
 
     // MARK: - «Ver todo»
@@ -1184,6 +1276,7 @@ struct VoiceRecordingView: View {
     /// Al cerrar: suelta el micro si seguía abierto, corta lo que se estuviera procesando y, en la práctica guiada, da
     /// el paso por cumplido con el borrador que quedó en la Bandeja.
     private func tearDown() {
+        LiveActivities24Voz.shared.cerrar()
         stopLivePreview()
         if recorder.state == .recording {
             recorder.cancelRecording()
@@ -1436,4 +1529,39 @@ struct VoiceRecordingView: View {
 #Preview {
     VoiceRecordingView()
         .previewAppPreferences()
+}
+
+/// Los observadores de la tarjeta de voz, aparte: el `body` de la hoja ya va justo para el compilador del CI (regla de
+/// `swiftui-ds.md`: como mucho tres modificadores por `ViewModifier` y cierres de una línea).
+private struct VoiceLiveActivityHooks<P: Equatable>: ViewModifier {
+    let scenePhase: ScenePhase
+    let phase: P
+    let liveText: String
+    let request: LiveActivities24Voz.Peticion?
+    let onBackground: () -> Void
+    let onPhase: (P) -> Void
+    let onLiveText: (String) -> Void
+    let onRequest: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scenePhase) { _, newPhase in if newPhase == .background { onBackground() } }
+            .onChange(of: phase) { _, newPhase in onPhase(newPhase) }
+            .modifier(VoiceLiveActivityTextHooks(liveText: liveText, request: request, onLiveText: onLiveText,
+                                                 onRequest: onRequest))
+    }
+}
+
+private struct VoiceLiveActivityTextHooks: ViewModifier {
+    let liveText: String
+    let request: LiveActivities24Voz.Peticion?
+    let onLiveText: (String) -> Void
+    let onRequest: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: liveText) { _, text in onLiveText(text) }
+            .onChange(of: request) { _, _ in onRequest() }
+            .onAppear { onRequest() }
+    }
 }

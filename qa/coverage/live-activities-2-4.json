@@ -1,0 +1,13 @@
+{
+  "area": "live-activities-2-4",
+  "codeGlobs": [
+    "Yala/App/Logic/LiveActivities24/**",
+    "Yala/App/Intents/LiveActivities24/**",
+    "YalaWidgets/LiveActivities24/**"
+  ],
+  "scenarioIDs": [],
+  "classification": "deterministic",
+  "coverage": "xcuitest:YalaUITests/LiveActivities24UITests | unit:YalaTests/LiveActivities24/LiveActivities24LogicaTests,YalaTests/LiveActivities24/LiveActivities24SinPosponerTests — 2026-12-09 (Live Activities 2.4): cuatro tarjetas en la pantalla bloqueada y la isla (Apple Pay A1 «Recibo», pago planificado con «Editar» y sin «Posponer», presupuesto por umbral, voz). XCUITest: la voz se pausa al salir y «Seguir» la retoma; «Guardar» de la tarjeta de Apple Pay saca el gasto de la Bandeja y «Deshacer» lo devuelve; «Editar» del pago abre su editor. Lo que pide la pantalla bloqueada (Face ID, el intent desde Wallet con Yala cerrada) va al guion de device-QA del ticket. Capturas en capturas/2026-12-08-live-activities-2-4/.",
+  "owner": "frank",
+  "lastVerified": "2026-12-10"
+}
