@@ -140,6 +140,18 @@ enum DeltaEmitter {
         if !emission.exists(at: capabilityLevel), let goal = model as? SavingsGoal {
             SyncCapability.noteSuppressedSavingsGoal(goal.id)
         }
+        // Y con la venta en cuotas (Ventas en cuotas 2.4): solo las columnas con valor.
+        if capabilityLevel < SyncCapability.ventasCuotasSince,
+           !changedColumns.isDisjoint(with: SyncCapability.saleColumns),
+           let payment = model as? ScheduledPayment {
+            var withValue: Set<String> = []
+            if payment.saleTotal != nil { withValue.insert("sale_total") }
+            if payment.saleInstallmentCount != nil { withValue.insert("sale_installment_count") }
+            if payment.saleFirstDueDate != nil { withValue.insert("sale_first_due_date") }
+            if payment.saleCountsAs != nil { withValue.insert("sale_counts_as") }
+            if payment.salePersonZoneID != nil { withValue.insert("sale_person_zone_id") }
+            SyncCapability.noteSuppressedSales(payment.id, columns: withValue.intersection(changedColumns))
+        }
         // Y con lo que la Bandeja unió al llegar (v11, 2026-11-24).
         if capabilityLevel < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
            let draft = model as? InboxDraft, draft.joinRecordRaw != nil, let draftSyncID = draft.syncID {

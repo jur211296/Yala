@@ -26,10 +26,53 @@ struct CuotasListView: View {
     @State private var hayTarjetas = true
     @State private var showsEditor = false
     @State private var recargaApuntada = false
+    /// Ventas en cuotas 2.4 (decisión C2): «Compras · Ventas» arriba de Cuotas.
+    @State private var segmento: CuotasAltaTipo = .compra
+    @State private var ventas: [VentaCuotasLogic.Venta] = []
+    @State private var nombres: [String: String] = [:]
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: DS.Spacing.xl) {
+                Picker(VentasEnCuotas24Text.segmentLabel, selection: $segmento) {
+                    Text(VentasEnCuotas24Text.segmentCompras).tag(CuotasAltaTipo.compra)
+                    Text(VentasEnCuotas24Text.segmentVentas).tag(CuotasAltaTipo.venta)
+                }
+                .pickerStyle(.segmented)
+                .accessibilityLabel(VentasEnCuotas24Text.segmentLabel)
+                .accessibilityIdentifier("cuotas_segment")
+                if segmento == .venta {
+                    VentasCuotasSection(ventas: ventas, nombres: nombres, hoy: .now) { showsEditor = true }
+                } else {
+                    comprasContent
+                }
+            }
+            .padding(.horizontal, DS.Spacing.lg)
+            .padding(.vertical, DS.Spacing.md)
+            .padding(.bottom, DS.Spacing.xxl)
+        }
+        .yalaScreenBackground(.panel)
+        .sheet(isPresented: $showsEditor, onDismiss: reload) {
+            CuotasAltaView(tipoInicial: segmento) { tipo in segmento = tipo }
+        }
+        .navigationDestination(for: CuotaRuta.self) { ruta in
+            CompraEnCuotasDetailView(record: ruta.record)
+                .announcesShownInDetailColumn()
+        }
+        .navigationDestination(for: VentaRuta.self) { ruta in
+            VentaCuotasDetailView(id: ruta.id)
+                .announcesShownInDetailColumn()
+        }
+        .onAppear(perform: reload)
+        .modifier(RecargaApuntadaAlVolver(
+            dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown,
+            recargaApuntada: $recargaApuntada, recargar: reload))
+    }
+
+    // MARK: - Partes
+
+    @ViewBuilder
+    private var comprasContent: some View {
                 if resumen.vacio {
                     emptyState
                 } else {
@@ -44,29 +87,10 @@ struct CuotasListView: View {
                             }
                         }
                     }
-                    YalaPrimaryButton(Cuotas24Text.add, icon: "plus") { showsEditor = true }
+                    YalaPrimaryButton(VentasEnCuotas24Text.addBoth, icon: "plus") { showsEditor = true }
                         .accessibilityIdentifier("cuotas_add_button")
                 }
-            }
-            .padding(.horizontal, DS.Spacing.lg)
-            .padding(.vertical, DS.Spacing.md)
-            .padding(.bottom, DS.Spacing.xxl)
-        }
-        .yalaScreenBackground(.panel)
-        .sheet(isPresented: $showsEditor, onDismiss: reload) {
-            CompraEnCuotasEditorView(modo: .nueva)
-        }
-        .navigationDestination(for: CuotaRuta.self) { ruta in
-            CompraEnCuotasDetailView(record: ruta.record)
-                .announcesShownInDetailColumn()
-        }
-        .onAppear(perform: reload)
-        .modifier(RecargaApuntadaAlVolver(
-            dataVersion: sessionState.dataVersion, paginaVisible: isRootPageShown,
-            recargaApuntada: $recargaApuntada, recargar: reload))
     }
-
-    // MARK: - Partes
 
     private var emptyState: some View {
         YalaEmptyState(
@@ -147,6 +171,12 @@ struct CuotasListView: View {
         records = Dictionary(leidas.map { ($0.compra.id, $0.record) }, uniquingKeysWith: { a, _ in a })
         resumen = CuotasTarjetaLogic.resumen(leidas.map(\.compra), hoy: .now, calendar: .current)
         hayTarjetas = !CompraEnCuotasService.tarjetas(context: modelContext).isEmpty
+        // Ventas: un cobro que entró por la Bandeja avanza el pago planificado un mes entero; se devuelve a lo que
+        // dicen los cobros antes de pintar.
+        VentaCuotasService.reconciliarTodas(context: modelContext)
+        ventas = VentaCuotasService.ventas(context: modelContext).map(\.venta)
+        nombres = Dictionary(VentaCuotasService.personas(context: modelContext).map { ($0.cloudKitZoneID, $0.name) },
+                             uniquingKeysWith: { a, _ in a })
     }
 }
 

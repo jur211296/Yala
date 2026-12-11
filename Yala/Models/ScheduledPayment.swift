@@ -176,6 +176,23 @@ final class ScheduledPayment {
     /// (`PrestamoBancoLogic`).
     var loanFirstDueDate: Date?
 
+    // MARK: - Venta en cuotas (Ventas en cuotas 2.4; CloudKit: opcionales)
+
+    /// Lo que te pagan en total por algo que vendiste en cuotas. `nil` = no es una venta (todo lo de antes). El pago es
+    /// de ingreso y mensual; `amount` es lo que falta de la cuota que toca, y `nextDueDate`, su fecha: los rehace
+    /// `VentaCuotasService.reconciliar` desde lo cobrado (los registros enlazados por `scheduledPaymentID`).
+    /// Viaja por iCloud (`CD_saleTotal`) y en Modo Nube desde la v18 (`scheduled_payments.sale_total`).
+    var saleTotal: Double?
+    /// En cuántas cuotas te pagan.
+    var saleInstallmentCount: Int?
+    /// La fecha de la PRIMERA cuota. Las demás caen el mismo día de los meses siguientes.
+    var saleFirstDueDate: Date?
+    /// Cómo cuenta lo que cobras: `"repayment"` = «Me están devolviendo» (fuera de ingresos en Estadísticas);
+    /// `nil` o `"income"` = ingreso.
+    var saleCountsAs: String?
+    /// La persona que te paga: el `cloudKitZoneID` de su grupo de dos (Compartido). `nil` = sin persona.
+    var salePersonZoneID: String?
+
     // MARK: - Skipped Dates
 
     var skippedDates: Set<String> {

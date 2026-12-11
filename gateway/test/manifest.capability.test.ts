@@ -38,6 +38,8 @@
  * Desde el 2026-12-10 (Metas 2.4) hay una v17, y es la primera que estrena una TABLA: `savings_goals` entera (`since` de la
  * entidad), más `accounts.annual_yield_rate`, `accounts.term_deposit_maturity` y `tx_items.meta_ref`. Un cliente v16 no
  * recibe ni hashea ninguna fila de `savings_goals`: con la tabla en su Merkle, la raíz de cada teléfono v16 divergiría.
+ * Desde el 2026-12-11 hay una v18: la venta en cuotas (`scheduled_payments.sale_total`, `sale_installment_count`,
+ * `sale_first_due_date`, `sale_counts_as`, `sale_person_zone_id`), cinco columnas con `since: 18`.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "../src/env";
@@ -109,8 +111,8 @@ const ACCOUNT_ROW = {
 };
 
 describe("capability-set por versión del manifest", () => {
-  it("el Worker anuncia la versión 17, y ninguna columna ni tabla es posterior a ella", () => {
-    expect(MANIFEST_VERSION).toBe(17);
+  it("el Worker anuncia la versión 18, y ninguna columna ni tabla es posterior a ella", () => {
+    expect(MANIFEST_VERSION).toBe(18);
     for (const spec of Object.values(manifest.entities) as Array<{ since?: number }>) {
       expect(spec.since ?? 1).toBeLessThanOrEqual(MANIFEST_VERSION);
     }
@@ -121,7 +123,7 @@ describe("capability-set por versión del manifest", () => {
     }
   });
 
-  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15) y las cuotas y los préstamos del banco (16) y las metas (17)", () => {
+  it("las columnas posteriores: parent_account_id (2), amount_changes_raw (3), destination_account_ref (4) las dos de la tarjeta (5), la receta de líneas (6), el logo propio (7), los límites del flujo de caja (8), las reglas de captura (9), el límite de la tarjeta (10), lo que la Bandeja unió (11), la categoría que puso el grupo (12), el grupo elegido en la Bandeja (13), el logo del catálogo de un pago (14), la regla del límite de un presupuesto (15), las cuotas y los préstamos del banco (16) las metas (17) y las ventas en cuotas (18)", () => {
     const later: string[] = [];
     for (const [entity, spec] of Object.entries(manifest.entities)) {
       for (const [col, c] of Object.entries(spec.columns) as Array<[string, { since?: number }]>) {
@@ -153,6 +155,11 @@ describe("capability-set por versión del manifest", () => {
       "scheduled_payments.loan_first_due_date@16",
       "scheduled_payments.loan_installment_count@16",
       "scheduled_payments.loan_principal@16",
+      "scheduled_payments.sale_counts_as@18",
+      "scheduled_payments.sale_first_due_date@18",
+      "scheduled_payments.sale_installment_count@18",
+      "scheduled_payments.sale_person_zone_id@18",
+      "scheduled_payments.sale_total@18",
       "tx_items.installment_annual_rate@16",
       "tx_items.installment_count@16",
       "tx_items.installment_first_due_date@16",
@@ -248,7 +255,8 @@ describe("capability-set por versión del manifest", () => {
     expect(payments).not.toContain("brand_logo_id");
     expect(payments.sort()).toEqual(
       Object.keys(manifest.entities.scheduled_payments.columns)
-        .filter((c) => c !== "custom_logo_ref" && c !== "brand_logo_id" && !c.startsWith("loan_")).sort(),
+        .filter((c) => c !== "custom_logo_ref" && c !== "brand_logo_id" && !c.startsWith("loan_") && !c.startsWith("sale_"))
+        .sort(),
     );
   });
 
@@ -334,8 +342,8 @@ describe("capability-set por versión del manifest", () => {
       { scheduled_payment_ids_raw: HLC, limit_extra_amount: HLC })).toBeNull();
   });
 
-  it("v17, vN mayor, full y ausente = set completo", () => {
-    for (const raw of ["v17", "v99", "full", null]) {
+  it("v18, vN mayor, full y ausente = set completo", () => {
+    for (const raw of ["v18", "v99", "full", null]) {
       expect(resolveCapabilitySet(raw)).toEqual({});
     }
   });
@@ -424,6 +432,29 @@ describe("capability-set por versión del manifest", () => {
     expect(p16.fields.loan_installment_count).toBe(24);
     expect(validateUpsertShape("scheduled_payments", { loan_principal: null }, { loan_principal: HLC })).toBeNull();
     expect(validateUpsertShape("tx_items", { installment_count: 6 }, { installment_count: HLC })).toBeNull();
+  });
+
+  // La venta en cuotas (v18, 2026-12-11).
+  it("v16 no baja ni hashea la venta en cuotas; v18 sí (como null en un pago normal)", () => {
+    const sale = { sync_id: "1a7b8c90-7777-4888-8999-eaaa0000bbbb", name: "iPhone 13", sale_total: "1800.0000",
+      sale_installment_count: 6, sale_first_due_date: "2026-10-15T05:00:00.000Z", sale_counts_as: null,
+      sale_person_zone_id: "SplitGroup-0000" };
+    const saleStored = { name: HLC, sale_total: HLC, sale_installment_count: HLC, sale_first_due_date: HLC,
+      sale_counts_as: HLC, sale_person_zone_id: HLC };
+    const p16 = projectRowToDelta("scheduled_payments", sale, saleStored, resolveCapabilitySet("v16"));
+    for (const col of ["sale_total", "sale_installment_count", "sale_first_due_date", "sale_counts_as", "sale_person_zone_id"]) {
+      expect(p16.fields).not.toHaveProperty(col);
+      expect(p16.field_hlcs).not.toHaveProperty(col);
+      expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v16"))).not.toContain(col);
+      expect(merkleColumns("scheduled_payments", resolveCapabilitySet("v18"))).toContain(col);
+    }
+    expect(p16.fields.name).toBe("iPhone 13");
+    expect([...(resolveCapabilitySet("v16").columns!.scheduled_payments ?? [])]).toContain("loan_principal");
+    const p18 = projectRowToDelta("scheduled_payments", sale, saleStored, resolveCapabilitySet("v18"));
+    expect(p18.fields.sale_installment_count).toBe(6);
+    expect(p18.fields.sale_person_zone_id).toBe("SplitGroup-0000");
+    expect(validateUpsertShape("scheduled_payments", { sale_total: null, sale_counts_as: "repayment" },
+      { sale_total: HLC, sale_counts_as: HLC })).toBeNull();
   });
 
   // El logo del catálogo elegido a mano en un pago planificado (v14, 2026-12-06).

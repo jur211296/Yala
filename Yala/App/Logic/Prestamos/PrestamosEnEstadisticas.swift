@@ -50,8 +50,40 @@ enum PrestamosEnEstadisticas {
         }
     }
 
-    /// Las filas de `transactions` que son de un préstamo. Vacío, sin más lecturas, si no hay ningún préstamo.
+    /// Las filas de `transactions` que son de un préstamo, más los cobros de una venta en cuotas que cuenta como «Me
+    /// están devolviendo» (Ventas en cuotas 2.4): suben la cuenta, pero no son ingreso.
     static func filas(de transactions: [TransactionItem], context: ModelContext) -> Set<PersistentIdentifier> {
+        filasDePrestamos(de: transactions, context: context)
+            .union(filasDeVentasQueDevuelven(de: transactions, context: context))
+    }
+
+    /// Los cobros (registros enlazados por `scheduledPaymentID`) de las ventas en modo devolución. Vacío, con una sola
+    /// lectura, si no hay ninguna.
+    static func filasDeVentasQueDevuelven(de transactions: [TransactionItem],
+                                          context: ModelContext) -> Set<PersistentIdentifier> {
+        let devolucion: String? = VentaCuotasLogic.Modo.devolucion.rawValue
+        let ventas: [ScheduledPayment]
+        do {
+            ventas = try context.fetch(FetchDescriptor<ScheduledPayment>(predicate: #Predicate {
+                $0.saleCountsAs == devolucion
+            }))
+        } catch {
+            #if DEBUG
+            print("PrestamosEnEstadisticas: Error fetching sales: \(error)")
+            #endif
+            return []
+        }
+        let ids = Set(ventas.filter { !$0.isDeleted && $0.saleTotal != nil }.map(\.id.uuidString))
+        guard !ids.isEmpty else { return [] }
+        var filas: Set<PersistentIdentifier> = []
+        for tx in transactions where !tx.isDeleted {
+            if let sid = tx.scheduledPaymentID, ids.contains(sid) { filas.insert(tx.persistentModelID) }
+        }
+        return filas
+    }
+
+    private static func filasDePrestamos(de transactions: [TransactionItem],
+                                         context: ModelContext) -> Set<PersistentIdentifier> {
         let marcados: [SplitSettlement]
         do {
             marcados = try context.fetch(FetchDescriptor<SplitSettlement>(predicate: #Predicate { $0.isLoan }))

@@ -80,6 +80,8 @@ struct CompartidoPersonDetailView: View {
     @State private var composerPayload: ComposerPayload?
     @State private var receiptRequest: GroupReceiptRequest?
     @State private var showFloatingNew = false
+    /// Ventas en cuotas 2.4: lo que falta cobrar de las ventas a la persona, por moneda.
+    @State private var ventasFalta: [String: Double] = [:]
 
     init(person: CompartidoPersonasLogic.Person, presentation: Presentation = .pushed, onCloseColumn: (() -> Void)? = nil) {
         self.person = person
@@ -203,7 +205,7 @@ struct CompartidoPersonDetailView: View {
         return AnyView(VStack(alignment: .leading, spacing: DS.Spacing.lg) {
             CompartidoPersonHero(
                 personName: person.name,
-                hero: CompartidoPersonDetailLogic.hero(slices, filter: filter),
+                hero: heroConVentas,
                 filter: filter,
                 filterGroupName: groupName,
                 estimatedCurrencies: CompartidoPersonDetailLogic.estimatedCurrencies(slices, filter: filter),
@@ -211,7 +213,39 @@ struct CompartidoPersonDetailView: View {
                 filterMenu: filterMenu,
                 onTap: onTap)
             prestamosBloque(prestamos)
-        })
+            if prestamos != .acciones { ventasBloque }
+        }
+        .task(id: sessionState.dataVersion) { cargarVentas() })
+    }
+
+    // MARK: - Ventas en cuotas (2.4)
+
+    /// La cifra de la ficha con lo que falta de las ventas a la persona, si el filtro enseña su grupo de dos.
+    private var heroConVentas: CompartidoPersonDetailLogic.Hero {
+        let zona = viewModel.liveGroups.first(where: \.isPerson)?.cloudKitZoneID
+        guard let zona, !ventasFalta.isEmpty, PrestamosFichaModelo.muestra(filter: filter, personKey: zona) else {
+            return CompartidoPersonDetailLogic.hero(slices, filter: filter)
+        }
+        return VentasEnFicha.hero(neto: VentasEnFicha.netoConVentas(
+            CompartidoPersonDetailLogic.netCents(slices, filter: filter), ventas: ventasFalta))
+    }
+
+    private func cargarVentas() {
+        guard let zona = viewModel.liveGroups.first(where: \.isPerson)?.cloudKitZoneID else {
+            ventasFalta = [:]
+            return
+        }
+        ventasFalta = VentaCuotasLogic.faltaDePersona(
+            VentaCuotasService.ventas(context: modelContext).map(\.venta), zoneID: zona)
+    }
+
+    /// Las ventas en que se eligió a la persona, con lo que te debe de cada una. Fuera del filtro de otro grupo.
+    @ViewBuilder
+    private var ventasBloque: some View {
+        let zona = viewModel.liveGroups.first(where: \.isPerson)?.cloudKitZoneID
+        if let zona, PrestamosFichaModelo.muestra(filter: filter, personKey: zona) {
+            VentasFichaBloque(personaZoneID: zona)
+        }
     }
 
     // MARK: - Préstamos (2.4)

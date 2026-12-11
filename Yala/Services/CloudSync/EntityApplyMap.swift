@@ -563,6 +563,12 @@ enum EntityApplyMap {
             "loan_annual_rate": Apply.moneyOpt(\.loanAnnualRate),
             "loan_installment_count": Apply.intOpt(\.loanInstallmentCount),
             "loan_first_due_date": Apply.dateOpt(\.loanFirstDueDate),
+            // La venta en cuotas (`since: 18`): con la key presente manda el servidor, también con NULL.
+            "sale_total": Apply.moneyOpt(\.saleTotal),
+            "sale_installment_count": Apply.intOpt(\.saleInstallmentCount),
+            "sale_first_due_date": Apply.dateOpt(\.saleFirstDueDate),
+            "sale_counts_as": Apply.textOpt(\.saleCountsAs),
+            "sale_person_zone_id": Apply.textOpt(\.salePersonZoneID),
         ]
     )
 

@@ -26,6 +26,8 @@ struct CompraEnCuotasEditorView: View {
 
     let modo: Modo
     var onSaved: () -> Void = {}
+    /// Ventas en cuotas 2.4: en el alta compartida («＋ Compra o venta en cuotas»), el «Compré | Vendí» de arriba.
+    var tipo: Binding<CuotasAltaTipo>?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
@@ -53,6 +55,9 @@ struct CompraEnCuotasEditorView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if let tipo, case .nueva = modo {
+                    Section { CuotasAltaTipoPicker(tipo: tipo) }
+                }
                 if case .nueva = modo { compraSection }
                 cuotasSection
                 resumenSection

@@ -329,6 +329,19 @@ enum EntityEmissionMap {
             ColumnEmitter("loan_first_due_date", since: SyncCapability.cuotasSince) { m, _ in
                 Emit.timestamp(m.loanFirstDueDate)
             },
+            // La venta en cuotas (Ventas en cuotas 2.4): total, cuotas, primera cuota, cómo cuenta y la persona. `nil`
+            // en todo pago que no es una venta: las columnas nacen NULL en el servidor.
+            ColumnEmitter("sale_total", since: SyncCapability.ventasCuotasSince) { m, _ in Emit.money(m.saleTotal) },
+            ColumnEmitter("sale_installment_count", since: SyncCapability.ventasCuotasSince) { m, _ in
+                Emit.int(m.saleInstallmentCount)
+            },
+            ColumnEmitter("sale_first_due_date", since: SyncCapability.ventasCuotasSince) { m, _ in
+                Emit.timestamp(m.saleFirstDueDate)
+            },
+            ColumnEmitter("sale_counts_as", since: SyncCapability.ventasCuotasSince) { m, _ in Emit.text(m.saleCountsAs) },
+            ColumnEmitter("sale_person_zone_id", since: SyncCapability.ventasCuotasSince) { m, _ in
+                Emit.text(m.salePersonZoneID)
+            },
         ],
         columnKeyPaths: [
             \ScheduledPayment.name: ["name"],
@@ -369,6 +382,11 @@ enum EntityEmissionMap {
             \ScheduledPayment.loanAnnualRate: ["loan_annual_rate"],
             \ScheduledPayment.loanInstallmentCount: ["loan_installment_count"],
             \ScheduledPayment.loanFirstDueDate: ["loan_first_due_date"],
+            \ScheduledPayment.saleTotal: ["sale_total"],
+            \ScheduledPayment.saleInstallmentCount: ["sale_installment_count"],
+            \ScheduledPayment.saleFirstDueDate: ["sale_first_due_date"],
+            \ScheduledPayment.saleCountsAs: ["sale_counts_as"],
+            \ScheduledPayment.salePersonZoneID: ["sale_person_zone_id"],
         ]
     )
 

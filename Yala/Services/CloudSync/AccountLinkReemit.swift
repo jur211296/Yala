@@ -660,6 +660,33 @@ extension CloudSyncEngine {
             try enqueueSnapshotRows(inputs, context: context, now: now)
             reemitted += inputs.count
         }
+        // Ventas en cuotas 2.4 (v18).
+        let pendingSales = level >= SyncCapability.ventasCuotasSince ? SyncCapability.suppressedSales : [:]
+        if !pendingSales.isEmpty {
+            let payments = try context.fetch(FetchDescriptor<ScheduledPayment>()).filter { pendingSales[$0.id] != nil }
+            let emission = EntityEmissionMap.scheduledPayment
+            let groupedColumns = Set(emission.groupByColumn.keys)
+            let inputs = payments.map { payment in
+                SnapshotRowInput(syncID: payment.id, entityType: SyncEntityType.scheduledPayment) { hlc in
+                    let result = DeltaEmitter.emit(model: payment, emission: emission,
+                                                   changedColumns: pendingSales[payment.id] ?? [], hlc: hlc,
+                                                   capabilityLevel: level)
+                    do {
+                        let fieldsJSON = try Canonc1Codec.encode(result.fields, groupedColumns: groupedColumns)
+                        return (fieldsJSON, self.encodeFieldHlcs(result.fieldHlcs))
+                    } catch {
+                        #if DEBUG
+                        print("CloudSyncEngine.applyCapabilityUpgrade: codec c1 rechazó la venta: \(error)")
+                        #endif
+                        CloudSyncBreadcrumb.encodeRejected(entity: SyncEntityType.scheduledPayment,
+                                                           reason: "salesReemit:\(error)")
+                        return nil
+                    }
+                }
+            }
+            try enqueueSnapshotRows(inputs, context: context, now: now)
+            reemitted += inputs.count
+        }
 
         let cursor = try loadOrCreateCursor(context)
         if cursor.serverSeqCursor != 0 {
@@ -687,6 +714,7 @@ extension CloudSyncEngine {
         SyncCapability.clearSuppressedSavingsGoals(pendingGoals)
         SyncCapability.clearSuppressedSavingsYields(pendingYields)
         SyncCapability.clearSuppressedMetaRefs(pendingMetaRefs)
+        SyncCapability.clearSuppressedSales(pendingSales)
         SyncCapability.upgradePending = false
         CloudSyncBreadcrumb.capabilityUpgradeApplied(reemittedLinks: reemitted)
         return true

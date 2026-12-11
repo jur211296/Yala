@@ -146,9 +146,9 @@ struct AccountLineSyncTests {
     @Test func capability_isCappedByWhatThisBuildUnderstands() {
         let restoreCapability = isolateCapability(backend: nil)
         defer { restoreCapability() }
-        SyncCapability.recordBackendManifestVersion(17)
+        SyncCapability.recordBackendManifestVersion(18)
         #expect(SyncCapability.declaredLevel == SyncCapability.clientManifestVersion)
-        #expect(SyncCapability.declaredLevel == 17, "v17: las metas de ahorro (Metas 2.4); la v16 es la compra en cuotas y el préstamo del banco")
+        #expect(SyncCapability.declaredLevel == 18, "v18: la venta en cuotas (Ventas en cuotas 2.4); la v17 son las metas de ahorro")
     }
 
     @Test func capability_workerRolledBack_goesBackToV1() {
@@ -202,7 +202,9 @@ struct AccountLineSyncTests {
             "tx_items": ["split_lines_raw": 6, "subcategory_from_group_id": 12, "installment_count": 16,
                          "installment_annual_rate": 16, "installment_first_due_date": 16, "meta_ref": 17],
             "scheduled_payments": ["custom_logo_ref": 7, "brand_logo_id": 14, "loan_principal": 16,
-                                   "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16],
+                                   "loan_annual_rate": 16, "loan_installment_count": 16, "loan_first_due_date": 16,
+                                   "sale_total": 18, "sale_installment_count": 18, "sale_first_due_date": 18,
+                                   "sale_counts_as": 18, "sale_person_zone_id": 18],
             "inbox_drafts": ["join_record_raw": 11, "chosen_group_id": 13],
             "budgets": ["limit_rule": 15, "limit_rule_percent": 15],
             // v17 (Metas 2.4): la tabla entera de las metas nace en la 17.

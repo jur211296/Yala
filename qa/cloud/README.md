@@ -2360,6 +2360,20 @@ emite para un presupuesto sin regla. Columnas `safe`, fuera del grupo de coheren
 entero sin mirar la versión, y un teléfono v14 que cambia el monto recibiría 422. Manifest personal v15 (`since: 15`).
 `apply_delta` no cambia.
 
+## ventas_cuotas_2_4 — ventas en cuotas (`scheduled_payments.sale_*`) (2026-12-11)
+
+**Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción
+después, y el Worker v18 va SOLO después. La v17 es de Metas 2.4 (#1434): el Worker que salga de `2.4` con las dos pide
+las dos migraciones aplicadas. Detalle de despliegue y marcha atrás: `docs/RUNBOOK-staging-ddl.md`, entrada
+ventas_cuotas_2_4.
+
+Fichero: `qa/cloud/ventas_cuotas_2_4_columns.sql`; marcha atrás `qa/cloud/ventas_cuotas_2_4_rollback.sql` (aborta si
+alguna fila tiene valor en ellas). Se aplica y se mide con
+`bash qa/cloud/ventas_cuotas_2_4-remote.sh <staging|production> <state|apply|rollback>`.
+Cinco columnas nullable y sin CHECK en `scheduled_payments`: `sale_total numeric(18,4)`, `sale_installment_count integer`,
+`sale_first_due_date timestamptz`, `sale_counts_as text` y `sale_person_zone_id text`. Grants de tabla heredados para
+`authenticated`. Manifest personal v18 (`since: 18`, `SyncCapability.ventasCuotasSince`). `apply_delta` no cambia.
+
 ## cuotas_2_4 — compras en cuotas (`tx_items.installment_*`) y préstamos del banco (`scheduled_payments.loan_*`) (2026-12-10)
 
 **Estado:** **PENDIENTE en los dos entornos.** No se aplicó en ninguno: lo despliega Dan, staging primero y producción

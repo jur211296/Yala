@@ -3330,6 +3330,12 @@ final class CloudSyncEngine {
                let item = model as? TransactionItem, let itemSyncID = item.syncID {
                 SyncCapability.noteSuppressedMetaRef(itemSyncID)
             }
+            // Y con la venta en cuotas (Ventas en cuotas 2.4), también cuando se quita.
+            if level < SyncCapability.ventasCuotasSince,
+               !changedColumns.isDisjoint(with: SyncCapability.saleColumns),
+               let payment = model as? ScheduledPayment {
+                SyncCapability.noteSuppressedSales(payment.id, columns: changedColumns)
+            }
             // Y con lo que la Bandeja unió al llegar (v11), también cuando «Separar» lo vacía.
             if level < SyncCapability.inboxJoinRecordSince, changedColumns.contains("join_record_raw"),
                let draft = model as? InboxDraft, let draftSyncID = draft.syncID {
